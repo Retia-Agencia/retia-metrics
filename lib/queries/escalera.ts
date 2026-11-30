@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { columnasUtmDelEnvio, type utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { columnasUtmDelEnvio, type utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { abonos, calls, deals, programs, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
@@ -134,7 +134,7 @@ function ubicarEnEscalon(hechos: HechosDeEscalera, corte: number | null): Omit<U
 export const SIN_CALIDAD = "Sin calidad";
 
 /** Los UTM crudos del envio que abrio el deal (`utmsDelEnvio` los interpreta); nulo si el deal no tiene envio de origen. */
-export type EnvioDeOrigen = Parameters<typeof utmsDelEnvio>[0];
+export type EnvioDeOrigen = Parameters<typeof utmsDeLaProyeccion>[0];
 
 export interface DealEnLaEscalera extends UbicacionEnLaEscalera {
   dealId: string;

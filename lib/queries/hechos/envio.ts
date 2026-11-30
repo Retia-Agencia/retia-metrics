@@ -2,7 +2,7 @@ import { and, between, eq, or, sql } from "drizzle-orm";
 import { areaSql, canalSql, categoriaUtmSql, columnasIdMetaDelEnvio, cuentaSql, idEnArbolSql } from "@/lib/atribucion/canal-sql";
 import { sources, submissions } from "@/lib/db/schema";
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
-import type { utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import type { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import {
@@ -89,7 +89,7 @@ export interface FilaEnvio {
   categoria: string;
 }
 
-export type GrupoDeTrazaDeEnvio = Parameters<typeof utmsDelEnvio>[0] & {
+export type GrupoDeTrazaDeEnvio = Parameters<typeof utmsDeLaProyeccion>[0] & {
   envios: number;
 };
 

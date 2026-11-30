@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ARBOL_VACIO, emparejar, type ArbolDePauta } from "@/lib/atribucion/emparejar";
-import { utmsDelEnvio, type UtmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { utmsDeLaProyeccion, utmsDelEnvio, type UtmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
 
 const VACIOS: UtmsDelEnvio = {
   fbclid: null,
@@ -88,6 +88,22 @@ describe("UTM crudos del envio", () => {
     const base = { utmSource: "ig", utmMedium: "paid_social", utmCampaign: "c", utmContent: null, utmTerm: null };
     expect(utmsDelEnvio({ ...base, utmId: "120212", respuestas: { utm_id: "viejo" } }).id).toBe("120212");
     expect(utmsDelEnvio({ ...base, utmId: null, respuestas: { utm_id: "viejo" } }).id).toBe("viejo");
+  });
+
+  it("la proyeccion conserva la primera respuesta no vacia aunque una clave equivalente venga vacia antes", () => {
+    const base = {
+      utmSource: null,
+      utmMedium: null,
+      utmCampaign: null,
+      utmContent: null,
+      utmTerm: null,
+      utmId: null,
+    };
+    const respuestas = { " UTM_TERM ": "", utm_term: "anuncio-valido" };
+    const proyectadas = Object.entries(respuestas).map(([key, value]) => ({ key, value }));
+
+    expect(utmsDeLaProyeccion({ ...base, respuestasUtm: proyectadas }))
+      .toEqual(utmsDelEnvio({ ...base, respuestas }));
   });
 });
 

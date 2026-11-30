@@ -39,7 +39,16 @@ async function atender(request: Request): Promise<Response> {
       escritura: sesion.escritura,
       conexionDeLectura: conexionMcpLectura(),
     }),
-    { serverInfo: { name: "retia-crm", version: "1.0.0" }, instructions: INSTRUCCIONES_MCP },
+    {
+      serverInfo: { name: "retia-crm", version: "1.0.0" },
+      instructions: INSTRUCCIONES_MCP,
+      // Herramientas y prompts se fijan al armar el servidor (por rol) y no cambian durante la
+      // conexión. Declararlo hace que `subscriptions/listen` (MCP 2026-07-28) cierre de inmediato
+      // en vez de dejar un SSE abierto: aquí nadie podría notificar (servidor por petición) y
+      // Vercel lo cortaba a los 60 s, cada minuto, por cliente conectado (ticket 471, punto 6).
+      // Si algún día se registran recursos, declararlos igual o el stream vuelve.
+      capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
+    },
   );
   return handler(request);
 }
