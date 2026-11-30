@@ -158,6 +158,16 @@ export interface TableroKanban {
   enProximaCohorte: TarjetaDeal[];
 }
 
+/** Una asignación sigue nueva solo dentro del alcance personal de su dueño. */
+export function esNuevoPara(
+  alcance: AlcanceDeals,
+  fila: { ownerUserId: string | null; ownerNovedadEn: Date | null },
+): boolean {
+  return alcance.tipo === "dueno" &&
+    fila.ownerUserId === alcance.userId &&
+    fila.ownerNovedadEn != null;
+}
+
 export const CAMPOS_DE_ORDEN_KANBAN = ["actividad", "creado", "nombre", "agenda"] as const;
 
 export interface OrdenKanban {
@@ -314,6 +324,42 @@ function condicionesBaseDelTablero(
       ? (previos.conLlamadaEnRango.length > 0 ? inArray(deals.id, previos.conLlamadaEnRango) : sql`false`)
       : undefined,
   );
+}
+
+/**
+ * El universo mínimo del contador de Mi espacio: la misma frontera del tablero
+ * predeterminado, sin construir tarjetas ni leer sus relaciones.
+ */
+export function dealsDelUniversoDelTablero(
+  db: Db,
+  programId: string,
+  alcance: AlcanceDeals,
+) {
+  return db
+    .select({
+      dealId: deals.id,
+      pendiente: deals.pendiente,
+      fechaSeguimiento: deals.fechaSeguimiento,
+      ownerUserId: deals.ownerUserId,
+      ownerNovedadEn: deals.ownerNovedadEn,
+    })
+    .from(deals)
+    .where(and(
+      condicionesBaseDelTablero(
+        db,
+        programId,
+        alcance,
+        rangosDeFecha({}),
+        {},
+        { cerrados: null, conLlamadaEnRango: null },
+        undefined,
+      ),
+      vigente(deals),
+      or(
+        inArray(deals.etapa, COLUMNAS_DE_VISTA[VISTA_PREDETERMINADA]),
+        eq(deals.pendiente, "proxima_cohorte"),
+      ),
+    ));
 }
 
 /**
@@ -541,10 +587,7 @@ export async function tableroKanban(
       cohorteDestinoTexto: f.cohorteDestinoTexto,
       ownerUserId: f.ownerUserId,
       ownerNombre: f.ownerNombre,
-      esNuevo:
-        alcance.tipo === "dueno" &&
-        f.ownerUserId === alcance.userId &&
-        f.ownerNovedadEn != null,
+      esNuevo: esNuevoPara(alcance, f),
       saldo: saldo?.saldo ?? null,
       moneda: saldo?.moneda ?? null,
       cohortId: f.cohortId,

@@ -2,7 +2,12 @@ import { and, inArray } from "drizzle-orm";
 import { calls, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
-import { tableroKanban, type TarjetaDeal } from "@/lib/queries/kanban";
+import {
+  dealsDelUniversoDelTablero,
+  esNuevoPara,
+  tableroKanban,
+  type TarjetaDeal,
+} from "@/lib/queries/kanban";
 import type { AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { vigente } from "@/lib/queries/vigente";
 import { esAtendidaSinGrain } from "@/lib/queries/sin-grain";
@@ -268,12 +273,11 @@ export async function notificacionesCompletasDeChip(
  * El "número sin ver" (ticket 223): cuántos DEALS del closer en el programa tienen algo
  * nuevo que el dueño no ha visto todavía. Un deal cuenta si cumple AL MENOS UNO de:
  *  - tiene una novedad de Calendly SIN leer (`leidaEn` null) para este usuario+programa;
- *  - es nuevo y el dueño no lo ha abierto (`tarjeta.esNuevo`);
+ *  - es nuevo y el dueño no lo ha abierto;
  *  - tiene un pendiente de `reagenda`/`seguimiento` con fecha de hoy o ya vencida (Bogotá).
  *
- * Un deal que cumple dos razones cuenta UNA vez. Reutiliza el mismo universo y los mismos
- * predicados que los chips (nunca una segunda consulta de los mismos hechos): sale de la
- * misma carga del universo y de la misma lectura de novedades de Calendly.
+ * Un deal que cumple dos razones cuenta UNA vez. Lee solo las columnas del deal que estas
+ * reglas necesitan y conserva la misma frontera del tablero predeterminado.
  */
 export async function conteoSinVer(
   db: Db,
@@ -281,30 +285,34 @@ export async function conteoSinVer(
   hoy: string = hoyEnBogota(),
 ): Promise<number> {
   const { programId, userId } = args;
-  const universo = await cargarUniverso(db, programId, userId, hoy);
+  const alcance: AlcanceDeals = { tipo: "dueno", userId };
+  const universo = await unaVezPorSolicitud(
+    db,
+    claveDe("universoDelContador", programId, userId),
+    () => dealsDelUniversoDelTablero(db, programId, alcance),
+  );
   const novedadesCalendly = await idsConNovedadCalendly(db, userId, programId);
 
   let total = 0;
-  for (const t of universo.tarjetas) {
-    if (deberiaVerse(universo, t, novedadesCalendly.sinLeer, hoy)) total += 1;
+  for (const fila of universo) {
+    if (deberiaVerse(alcance, fila, novedadesCalendly.sinLeer, hoy)) total += 1;
   }
   return total;
 }
 
 /** ¿Este deal tiene algo sin ver? Las tres razones del circulito, una basta. */
 function deberiaVerse(
-  u: Universo,
-  t: TarjetaDeal,
+  alcance: AlcanceDeals,
+  fila: Awaited<ReturnType<typeof dealsDelUniversoDelTablero>>[number],
   calendlySinLeer: Set<string>,
   hoy: string,
 ): boolean {
-  if (calendlySinLeer.has(t.dealId)) return true;
-  if (t.esNuevo) return true;
-  const seguimiento = u.fechas.get(t.dealId)?.fechaSeguimiento ?? null;
+  if (calendlySinLeer.has(fila.dealId)) return true;
+  if (esNuevoPara(alcance, fila)) return true;
   const pendienteConFecha =
-    (t.pendiente === "reagenda" || t.pendiente === "seguimiento") &&
-    seguimiento != null &&
-    seguimiento <= hoy;
+    (fila.pendiente === "reagenda" || fila.pendiente === "seguimiento") &&
+    fila.fechaSeguimiento != null &&
+    fila.fechaSeguimiento <= hoy;
   return pendienteConFecha;
 }
 
