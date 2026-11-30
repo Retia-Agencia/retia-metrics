@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { and, eq, isNull } from "drizzle-orm";
 import {
   cohorts, dealEtapaHistorial, dealLineas, deals, leads, plataformasPago,
-  productos, programs, skus, users,
+  programs, skus, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearLineaSinClasificar } from "@/lib/deals/lineas";
@@ -63,14 +63,10 @@ beforeEach(async () => {
   ]).returning();
   cohortId = cohortes[0].id;
   cohort2Id = cohortes[1].id;
-  const [virtual, unoAUno] = await db.insert(productos).values([
-    { programId, nombre: "Programa virtual", slug: "programa_virtual" },
-    { programId, nombre: "Uno a uno", slug: "uno_a_uno" },
-  ]).returning();
   const filasSku = await db.insert(skus).values([
-    { programId, nombre: virtual.nombre, slug: virtual.slug, productoId: virtual.id, cohortId, codigo: "lineas_376_programa_virtual_c1", precioListaUsd: "100", cuentaComoCupo: true, comisionPorcentaje: "10" },
-    { programId, nombre: virtual.nombre, slug: virtual.slug, productoId: virtual.id, cohortId: cohort2Id, codigo: "lineas_376_programa_virtual_c2", precioListaUsd: "120", cuentaComoCupo: true, comisionPorcentaje: "10" },
-    { programId, nombre: unoAUno.nombre, slug: unoAUno.slug, productoId: unoAUno.id, cohortId, codigo: "lineas_376_uno_a_uno_c1", precioListaUsd: "50" },
+    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId, codigo: "lineas_376_programa_virtual_c1", precioListaUsd: "100", cuentaComoCupo: true, comisionPorcentaje: "10" },
+    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId: cohort2Id, codigo: "lineas_376_programa_virtual_c2", precioListaUsd: "120", cuentaComoCupo: true, comisionPorcentaje: "10" },
+    { programId, nombre: "Uno a uno", slug: "uno_a_uno", cohortId, codigo: "lineas_376_uno_a_uno_c1", precioListaUsd: "50" },
   ]).returning();
   virtual1 = filasSku[0].id;
   virtual2 = filasSku[1].id;
@@ -116,15 +112,13 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const cohorte = await crearCohorte(db, closerId, {
       programId, codigo: "PUENTE", metaCupos: 3, fechaInicioVentas: null, fechaCierreVentas: null, fechaInicioClases: null,
     });
-    await skuVirtualDePrueba(db, cohorte.id);
-    const [skuCreado] = await db.select({ sku: skus, producto: productos }).from(skus)
-      .innerJoin(productos, eq(productos.id, skus.productoId))
+    await skuVirtualDePrueba(db, cohorte.id, "275");
+    const [skuCreado] = await db.select({ sku: skus }).from(skus)
       .where(eq(skus.cohortId, cohorte.id));
-    expect(skuCreado.producto).toMatchObject({ nombre: "Programa virtual", slug: "programa_virtual" });
-    const [programa] = await db.select().from(programs).where(eq(programs.id, programId));
     expect(skuCreado.sku).toMatchObject({
+      nombre: "Programa virtual", slug: "programa_virtual",
       codigo: "lineas_376_programa_virtual_puente", precioListaUsd: "275.00", cuentaComoCupo: true,
-      comisionPorcentaje: programa.comisionPorcentaje,
+      comisionPorcentaje: "10.00",
     });
 
     await editarCohorte(db, closerId, cohorte.id, {
