@@ -100,3 +100,56 @@ Daniel en los paneles.
   verdad (la lista se fija por rol al armar el servidor) y es la respuesta del spec: la suscripción se reconoce vacía y
   termina. Se descartó `maxSubscriptions: 0`: el cliente recibe un error `-32603` en vez de un cierre limpio.
 - Pendiente tras desplegar: que en `vercel logs` no aparezcan más `Task timed out after 60 seconds` en `/api/mcp`.
+
+## Medición
+
+Método: resta por `queryid` de dos fotos de `pg_stat_statements` (solo lectura, `DATABASE_URL_DIRECTA`) en
+`~/Desktop/mani/work/retia/diagnosticos/`. MB = filas × ancho medio medido con `pg_column_size` sobre la misma
+proyección (30-nov). Sirve para ranquear: frente al panel de Supabase se queda corto ~2x.
+
+### Antes (27-nov 13:48 UTC → 30-nov 17:28 UTC, 75,7 h; foto `pg_stat_statements-2026-11-30-1728.csv`)
+
+| Consulta (origen) | Llamadas/día | Filas/día | B/fila | MB/día |
+|---|---:|---:|---:|---:|
+| Árbol de Meta, 5 columnas, todos los programas (`arbolesDePauta`, salud de fuentes) | 306 | 1.048.800 | 104 | 109 |
+| Objetos de pauta, 8 columnas por programa (`objetosParaAtribucion`, costo, origen) | 172 | 262.300 | 133 | 35 |
+| Tablero del closer, 23 columnas (contador "sin ver" de Mi espacio) | 187 | 78.300 | 208 | 16 |
+| Ids de campañas, todas (`idsDeCampanas`) | 536 | 239.700 | 41 | 10 |
+| Tablero del programa, 23 columnas (gerencia) | 22 | 43.200 | 208 | 9 |
+
+Punto 3 (deals): la lectura de deals con frontera clara es el contador "sin ver" del menú
+(`/api/mi-espacio/sin-ver` → `conteoSinVer`), que arma el tablero completo del closer para contar tres condiciones.
+El resto (tablero y Hub de gerencia, historial de etapas y líneas por lista de deals) sí muestra lo que lee: queda medido
+aquí y sin cambio en este ticket.
+
+pg_cron (30-nov): `leer-form30x` cada 30 min contra una ruta que ya no existe; `cron.job_run_details` 8,4 MB y 14.004
+filas desde el 16-oct.
+
+### Después
+
+Pendiente: foto 24 h después del despliegue de los PR de los puntos 1 a 4.
+
+### 7. Región (30-nov, antes del cambio)
+
+- **Cómo se mide:** cada página con guarda escribe en el log una línea `{"costo":{ruta, consultas, msEnBase, ms}}`
+  (`lib/db/medidor.ts`). `ms/consulta` (tiempo en base sobre consultas) es la señal de la distancia a la base: no
+  depende de cuántas consultas haga cada pantalla. Se baja con `vercel logs --query msEnBase` en ventanas de 3 h (la
+  CLI devuelve 50 líneas por consulta) y se agrega por ruta. Scripts y datos crudos en
+  `~/Desktop/mani/work/retia/diagnosticos/` (`bajar-costo-por-pagina.sh`, `agregar-costo-por-pagina.py`,
+  `costo-por-pagina-iad1-2026-11-23-al-28.jsonl`). Ocho ventanas tocaron el tope de 50: la muestra es parcial, no total.
+- **Antes, `iad1`, 23 al 28-nov, 781 cargas (p50):**
+
+  | Ruta | n | ms | msEnBase | ms/consulta | consultas |
+  |---|---|---|---|---|---|
+  | Todas | 781 | 667 | 779 | 20,7 | 31 |
+  | `/p/[programa]/hub` | 7 | 1.400 | 2.725 | 25,5 | 108 |
+  | `/p/[programa]/deals` | 377 | 331 | 522 | 17,1 | 30 |
+  | `/p/[programa]/deals/[id]` | 207 | 1.433 | 1.869 | 22,8 | 79 |
+  | `/mi-espacio` | 68 | 948 | 728 | 18,5 | 40 |
+
+  (`msEnBase` puede superar a `ms`: las consultas corren en paralelo y se suman.)
+- **Nerd Stats:** sin visitas en la muestra (se registra como `/[id]`, porque `nerd-stats` no está en
+  `SEGMENTOS_DE_RUTA`). Se mide a mano, con sesión, antes y después.
+- **Criterio:** con `cle1` se espera que `ms/consulta` baje (la base está en `us-east-2`, Ohio; Cleveland queda en el
+  mismo estado). Si el p50 de `ms/consulta` y el `ms` del Hub no bajan tras un día hábil, se revierte el commit de
+  región (rama `471-region-cle1`, aparte de los puntos 5 y 6 para revertirlo solo).
