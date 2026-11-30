@@ -3,8 +3,9 @@ import { resolverCanal } from "@/lib/atribucion/canal";
 import { ARBOL_VACIO, emparejar } from "@/lib/atribucion/emparejar";
 import { esEnvioPago, esPagoSinId } from "@/lib/atribucion/traza-sin-id";
 import { columnasUtmDelEnvio, utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
-import { pautaObjetos, sources, submissions } from "@/lib/db/schema";
+import { sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { objetosDePautaDelPrograma } from "@/lib/pauta/objetos-del-programa";
 import { gastoConvertido } from "@/lib/queries/hechos/gasto";
 import { fechaAnclaEnvio } from "@/lib/queries/metricas-filtros";
 
@@ -35,12 +36,7 @@ export async function trazaPorAnuncio(
 ): Promise<TrazaPorAnuncio> {
   const [gasto, objetos, grupos] = await Promise.all([
     gastoConvertido(db, args.programId, args.rango, "COP"),
-    db.select({
-      idMeta: pautaObjetos.idMeta,
-      nivel: pautaObjetos.nivel,
-      padreIdMeta: pautaObjetos.padreIdMeta,
-      nombre: pautaObjetos.nombre,
-    }).from(pautaObjetos).where(eq(pautaObjetos.programId, args.programId)),
+    objetosDePautaDelPrograma(db, args.programId),
     db.select({ ...columnasUtmDelEnvio, envios: count() })
       .from(submissions)
       .innerJoin(sources, eq(sources.id, submissions.sourceId))

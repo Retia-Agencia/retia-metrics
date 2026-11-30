@@ -1,8 +1,7 @@
-import { inArray } from "drizzle-orm";
 import type { ArbolDePauta } from "@/lib/atribucion/emparejar";
-import { pautaObjetos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { objetosDePautaDeProgramas } from "@/lib/pauta/objetos-del-programa";
 
 function arbolDesdeFilas(filas: {
   idMeta: string;
@@ -28,23 +27,17 @@ function arbolDesdeFilas(filas: {
   };
 }
 
-/** Proyección mínima de los árboles de Meta, en una sola consulta. */
+/** Árboles de Meta armados desde objetos ya leídos (quien también necesita los objetos no lee dos veces). */
+export function arbolesDesdeObjetos(
+  objetosPorPrograma: ReadonlyMap<string, Parameters<typeof arbolDesdeFilas>[0]>,
+): Map<string, ArbolDePauta> {
+  return new Map([...objetosPorPrograma].map(([programId, filas]) => [programId, arbolDesdeFilas(filas)]));
+}
+
+/** Proyección mínima de los árboles de Meta. */
 export async function arbolesDePauta(db: Db, programIds: string[]): Promise<Map<string, ArbolDePauta>> {
   if (programIds.length === 0) return new Map();
-  const filas = await db
-    .select({
-      programId: pautaObjetos.programId,
-      idMeta: pautaObjetos.idMeta,
-      nivel: pautaObjetos.nivel,
-      padreIdMeta: pautaObjetos.padreIdMeta,
-      nombre: pautaObjetos.nombre,
-    })
-    .from(pautaObjetos)
-    .where(inArray(pautaObjetos.programId, programIds));
-  return new Map(programIds.map((programId) => [
-    programId,
-    arbolDesdeFilas(filas.filter((fila) => fila.programId === programId)),
-  ]));
+  return arbolesDesdeObjetos(await objetosDePautaDeProgramas(db, programIds));
 }
 
 /** Proyección mínima del árbol de Meta que consume el emparejador de atribución. */
