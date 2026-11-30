@@ -17,6 +17,7 @@ import {
 } from "./meta-api";
 import { registrarGasto } from "./gasto";
 import type { TokensMeta } from "@/lib/integraciones";
+import { invalidarObjetosDePauta } from "./objetos-del-programa";
 
 export type FetchMeta = typeof globalThis.fetch;
 const LOTE = 200;
@@ -114,6 +115,7 @@ export async function sincronizarPautaEnVentana(
 
   let filas = 0;
   let omitidas = 0;
+  let escribioObjetos = false;
   try {
     const cuentas = await db.select().from(cuentasPublicitarias)
       .where(and(
@@ -153,6 +155,7 @@ export async function sincronizarPautaEnVentana(
           urlTags: anuncio.urlTags,
         }]));
         const arbol = await arbolDeCuenta(cuenta.idMeta, token, conocidos, args.f);
+        escribioObjetos = true;
         await guardarObjetosDePauta(db, cuenta, arbol);
       }
       let objetos = await db.select({ id: pautaObjetos.id, idMeta: pautaObjetos.idMeta })
@@ -183,6 +186,7 @@ export async function sincronizarPautaEnVentana(
         const campanasCrudas = await objetosPorId(
           cuenta.idMeta, "campaigns", idsCampanas, CAMPOS_CAMPANA_META, token, args.f,
         );
+        escribioObjetos = true;
         await guardarObjetosDePauta(db, cuenta, [
           ...mapearObjetosDePauta("campana", campanasCrudas),
           ...mapearObjetosDePauta("conjunto", conjuntosCrudos),
@@ -265,6 +269,8 @@ export async function sincronizarPautaEnVentana(
       estado: "error", fin: new Date(), filas, error: mensaje,
     }).where(eq(pautaSincronizaciones.id, corrida.id));
     return { estado: "error", filas, omitidas, error: mensaje };
+  } finally {
+    if (escribioObjetos) invalidarObjetosDePauta();
   }
 }
 

@@ -7,6 +7,7 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { arbolDePauta } from "@/lib/pauta/arbol";
+import { objetosDePautaDelPrograma } from "@/lib/pauta/objetos-del-programa";
 import { agruparTrazas as agruparTrazasDeAgendas } from "@/lib/queries/hechos/agenda";
 import { agruparTrazas } from "@/lib/queries/hechos/envio";
 import type { Rango } from "@/lib/queries/dashboard";
@@ -125,11 +126,9 @@ export async function origenDelPrograma(
         inArray(pautaObjetos.estado, ["ACTIVE", "active"]),
         eq(cuentasPublicitarias.activo, true),
       ))),
-    unaVezPorSolicitud(db, claveDe("objetosDePautaParaOrigen", args.programId), () => db.select({
-      idMeta: pautaObjetos.idMeta,
-      nombre: pautaObjetos.nombre,
-      padreIdMeta: pautaObjetos.padreIdMeta,
-    }).from(pautaObjetos).where(eq(pautaObjetos.programId, args.programId))),
+    objetosDePautaDelPrograma(db, args.programId).then((filas) => filas.map(
+      ({ idMeta, nombre, padreIdMeta }) => ({ idMeta, nombre, padreIdMeta }),
+    )),
     // Solo las piezas de ESTE programa (frontera, ADR 0043): el codigo de una pieza de otro
     // programa no se reconoce y cae en `pieza_desconocida`, igual que uno que no existe.
     // Se leen TAMBIEN las anuladas (incluyendoAnulados): esto no es una metrica, es el dato del

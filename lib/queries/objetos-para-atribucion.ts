@@ -1,10 +1,8 @@
-import { eq } from "drizzle-orm";
-import { pautaObjetos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { objetosDePautaDelPrograma } from "@/lib/pauta/objetos-del-programa";
 
-export function objetosParaAtribucionDePauta(db: Db, programId: string) {
-  return unaVezPorSolicitud(db, claveDe("objetosDePautaParaRoas", programId), () =>
-    db.select({ idMeta: pautaObjetos.idMeta, nombre: pautaObjetos.nombre, nivel: pautaObjetos.nivel,
-      padreIdMeta: pautaObjetos.padreIdMeta, cuentaId: pautaObjetos.cuentaId }).from(pautaObjetos).where(eq(pautaObjetos.programId, programId)));
+export async function objetosParaAtribucionDePauta(db: Db, programId: string) {
+  return (await objetosDePautaDelPrograma(db, programId)).map(
+    ({ idMeta, nombre, nivel, padreIdMeta, cuentaId }) => ({ idMeta, nombre, nivel, padreIdMeta, cuentaId }),
+  );
 }

@@ -1,4 +1,4 @@
-import { and, count, countDistinct, eq, gte, inArray, isNotNull, isNull, lt, max, or } from "drizzle-orm";
+import { and, count, countDistinct, eq, gte, isNotNull, isNull, lt, max, or } from "drizzle-orm";
 import { tipoDePlantilla } from "@/lib/atribucion/canal";
 import { emparejar } from "@/lib/atribucion/emparejar";
 import { esEnvioPago, esPagoSinId } from "@/lib/atribucion/traza-sin-id";
@@ -8,9 +8,10 @@ import {
   utmsDeLaProyeccion,
 } from "@/lib/atribucion/utm-del-envio";
 import { db as dbDeLaApp } from "@/lib/db";
-import { pautaObjetos, programs, sobresCrudos, sources, submissions } from "@/lib/db/schema";
+import { programs, sobresCrudos, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { arbolesDePauta } from "@/lib/pauta/arbol";
+import { objetosDePautaDelPrograma } from "@/lib/pauta/objetos-del-programa";
 import { alarmasCalendlyDe } from "@/lib/calendly/reconciliar";
 
 /**
@@ -222,20 +223,11 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
   });
   const [arboles, anunciosActivos, alarmas, filasPenultimo] = await Promise.all([
     arbolesDePauta(db, programas),
-    programas.length === 0
-      ? Promise.resolve([])
-      : db
-        .select({
-          programId: pautaObjetos.programId,
-          nombre: pautaObjetos.nombre,
-          urlTags: pautaObjetos.urlTags,
-        })
-        .from(pautaObjetos)
-        .where(and(
-          inArray(pautaObjetos.programId, programas),
-          eq(pautaObjetos.nivel, "anuncio"),
-          eq(pautaObjetos.estado, "ACTIVE"),
-        )),
+    Promise.all(programas.map(async (programId) =>
+      (await objetosDePautaDelPrograma(db, programId))
+        .filter((objeto) => objeto.nivel === "anuncio" && objeto.estado === "ACTIVE")
+        .map(({ nombre, urlTags }) => ({ programId, nombre, urlTags })),
+    )).then((filas) => filas.flat()),
     alarmasCalendlyDe(db, programas, ahora),
     filtrosPenultimo.length === 0
       ? Promise.resolve([])

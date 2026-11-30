@@ -13,6 +13,7 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { tasasDelRango } from "@/lib/trm/consultar";
 import { codigoCortoDeCampana, idsDeCampanas, type PropositoCampana } from "@/lib/pauta/proposito";
 import { EVENTO_AGENDA_META } from "@/lib/pauta/meta-api";
+import { objetosDePautaDelPrograma } from "@/lib/pauta/objetos-del-programa";
 
 export interface NotaSemaforo {
   tipo: "problema" | "info";
@@ -229,12 +230,8 @@ async function programaMideAgendasMeta(db: Db, programId: string): Promise<boole
       isNotNull(gastoPauta.agendasMeta),
     )).limit(1);
     if (fila !== undefined) return true;
-    const [conjunto] = await db.select({ id: pautaObjetos.id }).from(pautaObjetos).where(and(
-      eq(pautaObjetos.programId, programId),
-      eq(pautaObjetos.nivel, "conjunto"),
-      eq(pautaObjetos.eventoOptimizacion, EVENTO_AGENDA_META),
-    )).limit(1);
-    return conjunto !== undefined;
+    return (await objetosDePautaDelPrograma(db, programId)).some((objeto) =>
+      objeto.nivel === "conjunto" && objeto.eventoOptimizacion === EVENTO_AGENDA_META);
   });
 }
 
@@ -369,16 +366,7 @@ export async function costoPorAgendaDeVentana(
   args: { programId: string; desde: string; hasta: string; cohorteId?: string | null; corte?: CortePauta | null },
 ): Promise<CostoPorAgenda> {
   const filas = await gastoParaCostoPorAgenda(db, args.programId, args.desde, args.hasta);
-  const objetos = await unaVezPorSolicitud(db, claveDe("objetosDePautaParaCosto", args.programId), () => db.select({
-    id: pautaObjetos.id,
-    idMeta: pautaObjetos.idMeta,
-    nivel: pautaObjetos.nivel,
-    padreIdMeta: pautaObjetos.padreIdMeta,
-    nombre: pautaObjetos.nombre,
-    estado: pautaObjetos.estado,
-    proposito: pautaObjetos.proposito,
-    cuentaId: pautaObjetos.cuentaId,
-  }).from(pautaObjetos).where(eq(pautaObjetos.programId, args.programId)));
+  const objetos = await objetosDePautaDelPrograma(db, args.programId);
   const objetosPorId = new Map(objetos.map((objeto) => [objeto.id, objeto]));
   const objetosPorIdMeta = new Map(objetos.map((objeto) => [objeto.idMeta, objeto]));
   const filasConCampana: FilaDeGasto[] = filas.map((fila) => {

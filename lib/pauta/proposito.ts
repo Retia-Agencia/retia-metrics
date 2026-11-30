@@ -1,8 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
+import { db as dbDeLaApp } from "@/lib/db";
 import { changeLog, pautaObjetos, reportesWhatsapp } from "@/lib/db/schema";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { invalidarObjetosDePauta, SEGUNDOS_DE_CACHE_DE_PAUTA } from "@/lib/pauta/objetos-del-programa";
 
 export type PropositoCampana = "agenda" | "lanzamiento" | "otro";
 
@@ -19,8 +22,15 @@ export interface ParseoDePropositos {
 
 export async function idsDeCampanas(db: Db): Promise<string[]> {
   return unaVezPorSolicitud(db, claveDe("idsDeCampanas"), async () => {
-    const filas = await db.select({ idMeta: pautaObjetos.idMeta }).from(pautaObjetos)
+    const leer = async (base: Db) => base.select({ idMeta: pautaObjetos.idMeta }).from(pautaObjetos)
       .where(eq(pautaObjetos.nivel, "campana"));
+    const filas = db === dbDeLaApp
+      ? await unstable_cache(
+        () => leer(dbDeLaApp),
+        ["ids-de-campanas"],
+        { tags: ["pauta-objetos"], revalidate: SEGUNDOS_DE_CACHE_DE_PAUTA },
+      )()
+      : await leer(db);
     return filas.map((fila) => fila.idMeta);
   });
 }
@@ -96,7 +106,8 @@ export async function clasificarCampanas(
   }
 
   const idsGlobales = await idsDeCampanas(db);
-  return db.transaction(async (tx) => {
+  let cambioProposito = false;
+  const respuesta = await db.transaction(async (tx) => {
     const campanas = await tx.select({
       id: pautaObjetos.id,
       programId: pautaObjetos.programId,
@@ -133,6 +144,7 @@ export async function clasificarCampanas(
       const [campana] = coincidencias;
       exitos.push(`${campana.nombre} → ${nombreDelProposito(asignacion.proposito)}`);
       if (campana.proposito === asignacion.proposito) continue;
+      cambioProposito = true;
       await tx.update(pautaObjetos)
         .set({ proposito: asignacion.proposito })
         .where(eq(pautaObjetos.id, campana.id));
@@ -158,4 +170,6 @@ export async function clasificarCampanas(
     }
     return lineas.join("\n");
   });
+  if (cambioProposito) invalidarObjetosDePauta();
+  return respuesta;
 }

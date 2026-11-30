@@ -84,6 +84,7 @@ export async function sincronizarDiaEnCurso(
       olvidarDeLaSolicitud("programaMideAgendasMeta:");
       olvidarDeLaSolicitud("arbolDePauta:");
       olvidarDeLaSolicitud("idsDeCampanas");
+      olvidarDeLaSolicitud("objetosDePautaDelPrograma:");
       olvidarDeLaSolicitud("objetosDePautaParaCosto:");
       olvidarDeLaSolicitud("objetosDePautaParaRoas:");
       olvidarDeLaSolicitud("objetosDePautaParaOrigen:");
