@@ -3,7 +3,7 @@ import { calls, cohorts, dealLineas, deals, leadContactos, leads, skus, sources,
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { columnasUtmDelEnvio, utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { columnasDelEnvioConRespuestas, utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import { resolverCanal } from "@/lib/atribucion/canal";
 
 /**
@@ -283,7 +283,7 @@ export async function fichasDeLeads(
       calificacion: submissions.calificacion,
       leadQuality: submissions.leadQuality,
       leadValue: submissions.leadValue,
-      ...columnasUtmDelEnvio,
+      ...columnasDelEnvioConRespuestas,
     })
     .from(submissions)
     .where(inArray(submissions.leadId, idsPresentes));

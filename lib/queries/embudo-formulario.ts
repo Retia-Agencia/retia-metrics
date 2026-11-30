@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray } from "drizzle-orm";
 import { emparejar } from "@/lib/atribucion/emparejar";
 import type { Area } from "@/lib/atribucion/canal";
-import { columnasUtmDelEnvio, utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { columnasUtmDelEnvio, utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { calls, deals, leads, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { agendoElEnvio, esCalidadAlta } from "@/lib/ingesta/etapa-de-entrada";
@@ -246,7 +246,7 @@ export async function embudoDelFormulario(db: Db, { programId, rango }: AlcanceD
 
     const completas = lista.filter((e) => !e.esParcial);
     const conUtm = completas.at(-1) ?? lista[0];
-    const traza = emparejar(utmsDelEnvio(conUtm), arbol);
+    const traza = emparejar(utmsDeLaProyeccion(conUtm), arbol);
     const origen = traza.origen;
     const tipo = origen.regla === "sin_utm" ? "sin_utm" : "canal";
     const clave = tipo === "canal" ? `canal:${origen.area}:${origen.canal?.clave ?? ""}` : tipo;

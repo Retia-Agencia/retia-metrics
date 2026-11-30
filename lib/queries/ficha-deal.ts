@@ -32,7 +32,7 @@ import { columnasCohorteConEstado, estadoDeCohorteSql } from "@/lib/cohortes/est
 import { esEtapaVendida } from "@/lib/deals/etapas";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { inboxDelPrograma, type MotivoAtencion } from "@/lib/queries/inbox";
-import { columnasUtmDelEnvio, utmsDelEnvio, type UtmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { columnasDelEnvioConRespuestas, utmsDelEnvio, type UtmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import { enlacesDePagoVigentes, type EnlaceDeLaPantalla } from "@/lib/queries/recursos";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
 import { linkDeAgenda } from "@/lib/calendly/link-de-agenda";
@@ -515,7 +515,7 @@ export async function fichaDeDeal(
       envioFechaEnvio: submissions.fechaEnvio,
       envioFecha: submissions.createdAt,
       envioCalificacion: submissions.calificacion,
-      ...columnasUtmDelEnvio,
+      ...columnasDelEnvioConRespuestas,
       calendlyUrl: programs.calendlyUrl,
     })
     .from(deals)

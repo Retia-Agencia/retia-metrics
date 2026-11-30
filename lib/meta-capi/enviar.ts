@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, lte, or } from "drizzle-orm";
 import { deals, eventosMeta, leads, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { credencialesMetaCapi } from "@/lib/integraciones";
-import { columnasUtmDelEnvio, utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { columnasUtmDelEnvio, utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { payloadDeVenta } from "./payload";
 
@@ -48,7 +48,7 @@ async function fbclidDelEvento(
     ? (await db.select(seleccion).from(submissions).where(eq(submissions.id, evento.submissionOrigenId)).limit(1))[0]
     : null;
   if (directa) {
-    const fbclid = utmsDelEnvio(directa).fbclid;
+    const fbclid = utmsDeLaProyeccion(directa).fbclid;
     return fbclid ? { fbclid, capturadoEn: directa.createdAt } : null;
   }
   const [primera] = await db.select(seleccion).from(submissions)
@@ -56,7 +56,7 @@ async function fbclidDelEvento(
     .where(and(eq(submissions.leadId, evento.lead.id), eq(sources.programId, evento.programId)))
     .orderBy(asc(submissions.createdAt)).limit(1);
   if (!primera) return null;
-  const fbclid = utmsDelEnvio(primera).fbclid;
+  const fbclid = utmsDeLaProyeccion(primera).fbclid;
   return fbclid ? { fbclid, capturadoEn: primera.createdAt } : null;
 }
 
