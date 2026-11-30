@@ -128,9 +128,23 @@ aquí y sin cambio en este ticket.
 pg_cron (30-nov): `leer-form30x` cada 30 min contra una ruta que ya no existe; `cron.job_run_details` 8,4 MB y 14.004
 filas desde el 16-oct.
 
+### Lo que entró (30-nov)
+
+| Punto | PR | Qué cambia |
+|---|---|---|
+| 1 | #107 (03187d01) | `objetosDePautaDelPrograma`: una lectura de `pauta_objetos` por programa en `unstable_cache` (etiqueta `pauta-objetos`, techo 20 min) para todos los lectores; sincronización de pauta y propósitos por WhatsApp invalidan. Solo cachea dentro de Next (`NEXT_RUNTIME`); sin caché, varios programas en una consulta. Salud de fuentes lee una vez para árboles y anuncios activos. |
+| 2 | #109 (40c2c8d1) | `columnasUtmDelEnvio` es la proyección liviana; el JSON completo de `respuestas` solo en fichas de lead y deal. |
+| 3 | #110 (e1defcb4) | El contador "sin ver" lee 5 columnas de `deals` sin joins (misma frontera del tablero) en vez del tablero completo. |
+| 4 | #105 (42145eab) | Migración 0163 aplicada en producción el 30-nov con el ok de Mani: sin `leer-form30x`; `podar-historial-de-cron` (04:17 UTC, 7 días). |
+
+- Techo de 20 min, no 1 h: el Hub refresca el árbol durante el render y Next no deja invalidar ahí
+  (`createRevalidateDuringRenderError`); con el ritmo de las fotos de pauta nada queda más viejo que antes.
+- Los guardianes de consultas bajaron su tope: `/ajustes/salud` 23→22, `/nerd-stats` 17→16, ficha del programa 30→29.
+
 ### Después
 
-Pendiente: foto 24 h después del despliegue de los PR de los puntos 1 a 4.
+Pendiente: foto de `pg_stat_statements` 24 h después del despliegue de producción del 30-nov (#107 fue el último),
+restada contra `pg_stat_statements-2026-11-30-1728.csv`, más el panel de Supabase de un día hábil.
 
 ### 7. Región (30-nov, antes del cambio)
 
