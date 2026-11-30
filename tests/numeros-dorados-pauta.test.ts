@@ -56,7 +56,7 @@ afterAll(async () => cerrar());
 // conservan la siembra por test (`beforeEach`) para que lo añadido no contamine a los demás.
 async function sembrarBase() {
   await vaciar();
-  programId = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "dorado-pauta", nombre: "Dorado Pauta", ticketUsd: "1000" }).returning())[0].id;
+  programId = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "dorado-pauta", nombre: "Dorado Pauta" }).returning())[0].id;
   sourceId = (await db.insert(sources).values({ programId, nombre: "Formulario" }).returning())[0].id;
   const cuenta = (await db.insert(cuentasPublicitarias).values({
     programId, idMeta: "dor-cuenta", nombre: "Cuenta", moneda: "COP", zonaHoraria: "America/Bogota",

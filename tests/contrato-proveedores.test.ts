@@ -197,7 +197,7 @@ it.each(proveedoresReales)(
     try {
       const [programa] = await db
         .insert(programs)
-        .values({ ...PROGRAMA_DE_PRUEBA, slug: `real-${nombre}`, nombre: `Real ${nombre}`, ticketUsd: "1500" })
+        .values({ ...PROGRAMA_DE_PRUEBA, slug: `real-${nombre}`, nombre: `Real ${nombre}` })
         .returning();
       const [fuente] = await db
         .insert(sources)

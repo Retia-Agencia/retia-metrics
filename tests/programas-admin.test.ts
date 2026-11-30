@@ -101,7 +101,6 @@ async function conectarCalendlyCompleto(base: Db, actorId: string, programId: st
 const programaValido = {
   nombre: "Programa Alfa",
   slug: "programa-alfa",
-  ticketUsd: "797.00",
   webUrl: "https://retia.co/alfa",
   calendlyUrl: "https://calendly.com/retia/alfa",
 };
@@ -157,7 +156,6 @@ describe("esquema de programa", () => {
     const datos = esquemaPrograma.parse({
       nombre: "Sin urls",
       slug: "sin-urls",
-      ticketUsd: "100",
       webUrl: "",
       calendlyUrl: "",
     });
@@ -363,7 +361,6 @@ describe("desactivar y reactivar programa", () => {
       codigo: "C1",
       metaCupos: 30,
       metaLeadsDia: 10,
-      precioUsd: "797.00",
       fechaInicioClases: "2026-08-11",
       fechaInicioVentas: "2026-08-11",
       fechaCierreVentas: "2026-08-11",
@@ -398,7 +395,6 @@ const cohorteBase = {
   codigo: "C1",
   metaCupos: 30,
   metaLeadsDia: 12,
-  precioUsd: "797.00",
   fechaInicioClases: "2026-08-11",
   fechaInicioVentas: "2026-08-11",
   fechaCierreVentas: "2026-08-11",

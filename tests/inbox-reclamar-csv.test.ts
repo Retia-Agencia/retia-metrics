@@ -30,8 +30,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   await vaciar();
   const [programa, otro] = await db.insert(programs).values([
-    { ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P", ticketUsd: "1000" },
-    { ...PROGRAMA_DE_PRUEBA, slug: "otro", nombre: "Otro", ticketUsd: "1000" },
+    { ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P" },
+    { ...PROGRAMA_DE_PRUEBA, slug: "otro", nombre: "Otro" },
   ]).returning();
   programId = programa.id;
   otroProgramId = otro.id;

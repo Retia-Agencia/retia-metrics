@@ -24,8 +24,8 @@ type MetricaDelTablero = (typeof metricas)[number];
 beforeAll(async () => {
   ({ db, cerrar } = await crearBaseDePrueba());
   const programas = await db.insert(programs).values([
-    { ...PROGRAMA_DE_PRUEBA, ticketUsd: "100", slug: "prueba-a", nombre: "A" },
-    { ...PROGRAMA_DE_PRUEBA, ticketUsd: "100", slug: "prueba-b", nombre: "B" },
+    { ...PROGRAMA_DE_PRUEBA, slug: "prueba-a", nombre: "A" },
+    { ...PROGRAMA_DE_PRUEBA, slug: "prueba-b", nombre: "B" },
   ]).returning();
   [programaA, programaB] = programas.map((p) => p.id);
   const [owner] = await db.insert(users).values({ email: "test@example.test", rol: "closer", closerId: "Ana" }).returning();
@@ -223,7 +223,7 @@ describe("137: la cifra, el resumen y todas las páginas cuentan exactamente lo 
 let secuenciaDePrograma = 0;
 async function programaNuevo(prefijo: string) {
   secuenciaDePrograma += 1;
-  const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: `${prefijo}-${secuenciaDePrograma}`, nombre: prefijo, ticketUsd: "100" }).returning();
+  const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: `${prefijo}-${secuenciaDePrograma}`, nombre: prefijo }).returning();
   return p.id;
 }
 
@@ -312,8 +312,8 @@ describe("ticket 148: listas de contratado y sin resultado", () => {
 
   it("contratado suma el valor de sus filas y cohorte acota sin incluir cortesía, anulado ni otro programa", async () => {
     const cohortes = await db.insert(cohorts).values([
-      { programId: prog, codigo: "C1", metaCupos: 10, precioUsd: "100", fechaInicioClases: "2026-11-01", fechaCierreVentas: "2026-10-31" },
-      { programId: prog, codigo: "C2", metaCupos: 10, precioUsd: "100", fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-30" },
+      { programId: prog, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-11-01", fechaCierreVentas: "2026-10-31" },
+      { programId: prog, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-30" },
     ]).returning();
     await vender(prog, { cohortId: cohortes[0].id, valorVendidoUsd: "80" });
     await vender(prog, { cohortId: cohortes[1].id, valorVendidoUsd: "70" });

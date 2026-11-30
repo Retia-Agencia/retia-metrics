@@ -15,12 +15,12 @@ let programId: string, closerId: string, plataformaId: string, c1: string, c2: s
 beforeAll(async () => ({ db, cerrar, vaciar } = await crearBaseReutilizable()));
 beforeEach(async () => {
   await vaciar();
-  [programId] = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "tickets-460-464", nombre: "Tickets 460 y 464", ticketUsd: "100" }).returning()).map((x) => x.id);
+  [programId] = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "tickets-460-464", nombre: "Tickets 460 y 464" }).returning()).map((x) => x.id);
   [closerId] = (await db.insert(users).values({ email: "closer-464@test.local", rol: "closer", closerId: "C464" }).returning()).map((x) => x.id);
   [plataformaId] = (await db.insert(plataformasPago).values({ nombre: "Banco 464" }).returning()).map((x) => x.id);
   const cohortes = await db.insert(cohorts).values([
-    { programId, codigo: "C1", metaCupos: 10, precioUsd: "100" },
-    { programId, codigo: "C2", metaCupos: 10, precioUsd: "200" },
+    { programId, codigo: "C1", metaCupos: 10 },
+    { programId, codigo: "C2", metaCupos: 10 },
   ]).returning();
   c1 = cohortes[0].id; c2 = cohortes[1].id;
 });
@@ -120,8 +120,8 @@ describe("propuestas de SKU y lineas del deal", () => {
   });
 
   it("rechaza una linea con el SKU de otro programa", async () => {
-    const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro-programa-464", nombre: "Otro", ticketUsd: "100" }).returning();
-    const [cohorteAjena] = await db.insert(cohorts).values({ programId: otro.id, codigo: "X1", metaCupos: 10, precioUsd: "100" }).returning();
+    const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro-programa-464", nombre: "Otro" }).returning();
+    const [cohorteAjena] = await db.insert(cohorts).values({ programId: otro.id, codigo: "X1", metaCupos: 10 }).returning();
     const ajeno = (await db.insert(skus).values({ programId: otro.id, nombre: "Ajeno", slug: "ajeno", cohortId: cohorteAjena.id, codigo: "AJENO", precioListaUsd: "100", cuentaComoCupo: true }).returning())[0];
     const persona = await lead();
     const [deal] = await db.insert(deals).values({ leadId: persona.id, programId, etapa: "compromiso_verbal", ownerUserId: closerId }).returning();
