@@ -21,7 +21,7 @@ describe("confirmación oportuna de una cita", () => {
   // Falla si el predicado SQL trata mal los nulos, los estados distintos o el borde temporal de la confirmación,
   // o si la columna de la vista del MCP (crm_definicion.citas) se separa del predicado de la app.
   it("decide bien los cuatro estados que cambian la métrica", async () => {
-    const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "confirmacion-paridad", nombre: "Confirmación paridad", ticketUsd: "100" }).returning();
+    const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "confirmacion-paridad", nombre: "Confirmación paridad" }).returning();
     const [lead] = await db.insert(leads).values({
       programId: programa.id,
       emailNormalizado: "confirmacion-paridad@retia.co",

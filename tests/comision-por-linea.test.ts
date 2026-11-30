@@ -23,10 +23,10 @@ afterAll(async () => cerrar());
 
 beforeEach(async () => {
   await vaciar();
-  const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "com-linea", nombre: "Comisión por línea", ticketUsd: "1000" }).returning();
+  const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "com-linea", nombre: "Comisión por línea" }).returning();
   programId = programa.id;
   [ownerUserId] = (await db.insert(users).values({ email: "com-linea@retia.test", rol: "closer", closerId: "Com Linea" }).returning()).map((u) => u.id);
-  const [cohorte] = await db.insert(cohorts).values({ programId, codigo: "C3", metaCupos: 10, precioUsd: "1000", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" }).returning();
+  const [cohorte] = await db.insert(cohorts).values({ programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" }).returning();
   const [virtual, unoAUno] = await db.insert(productos).values([
     { programId, nombre: "Virtual C3", slug: "virtual-c3" },
     { programId, nombre: "Uno a uno C3", slug: "uno-a-uno-c3" },

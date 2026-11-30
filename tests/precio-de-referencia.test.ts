@@ -26,7 +26,6 @@ beforeEach(async () => {
     ...PROGRAMA_DE_PRUEBA,
     slug: "precio-referencia-461",
     nombre: "Precio referencia 461",
-    ticketUsd: "999",
   }).returning();
   programId = programa.id;
 });

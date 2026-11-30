@@ -22,8 +22,8 @@ beforeEach(async () => {
   await vaciar();
   secuencia = 0;
   const programas = await db.insert(programs).values([
-    { ...PROGRAMA_DE_PRUEBA, slug: "mi-dia", nombre: "Mi día", ticketUsd: "1000" },
-    { ...PROGRAMA_DE_PRUEBA, slug: "mi-dia-otro", nombre: "Otro", ticketUsd: "1000" },
+    { ...PROGRAMA_DE_PRUEBA, slug: "mi-dia", nombre: "Mi día" },
+    { ...PROGRAMA_DE_PRUEBA, slug: "mi-dia-otro", nombre: "Otro" },
   ]).returning();
   [programId, otroProgramId] = programas.map((programa) => programa.id);
   const owners = await db.insert(users).values([

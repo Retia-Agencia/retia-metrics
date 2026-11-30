@@ -88,7 +88,7 @@ beforeEach(async () => {
   secuencia = 0;
   const [programa] = await db
     .insert(programs)
-    .values({ ...PROGRAMA_DE_PRUEBA, slug: "ticket-134", nombre: "Ticket 134", ticketUsd: "999" })
+    .values({ ...PROGRAMA_DE_PRUEBA, slug: "ticket-134", nombre: "Ticket 134" })
     .returning();
   programId = programa.id;
   const [cohorte] = await db
@@ -97,7 +97,6 @@ beforeEach(async () => {
       programId,
       codigo: "C2",
       metaCupos: 30,
-      precioUsd: "797",
       fechaInicioClases: "2026-11-01",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-10-31",
@@ -234,7 +233,6 @@ describe("cohorte y descuento del deal", () => {
         programId,
         codigo: "C3",
         metaCupos: 30,
-        precioUsd: "897",
         fechaInicioClases: "2027-01-15",
         fechaInicioVentas: "2026-11-01",
         fechaCierreVentas: "2999-12-31",

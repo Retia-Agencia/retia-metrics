@@ -31,8 +31,8 @@ beforeAll(async () => ({ db, cerrar, vaciar } = await crearBaseReutilizable()));
 
 // Base común de los dos describe: el uno la siembra una vez y solo lee; el otro la rehace por test porque escribe.
 async function sembrarBase() {
-  programId = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "roas", nombre: "ROAS", ticketUsd: "1000" }).returning())[0].id;
-  otroProgramId = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro-roas", nombre: "Otro", ticketUsd: "1000" }).returning())[0].id;
+  programId = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "roas", nombre: "ROAS" }).returning())[0].id;
+  otroProgramId = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro-roas", nombre: "Otro" }).returning())[0].id;
   sourceId = (await db.insert(sources).values({ programId, nombre: "Formulario" }).returning())[0].id;
   sourceOtro = (await db.insert(sources).values({ programId: otroProgramId, nombre: "Formulario" }).returning())[0].id;
   actor = (await db.insert(users).values({ email: "dev-roas@retia.test", rol: "developer" }).returning())[0].id;

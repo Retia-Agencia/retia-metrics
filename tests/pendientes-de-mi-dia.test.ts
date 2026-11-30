@@ -50,7 +50,6 @@ describe("ventana de seguimiento de Mi día", () => {
       ...PROGRAMA_DE_PRUEBA,
       slug: "pendientes-mi-dia",
       nombre: "Pendientes Mi día",
-      ticketUsd: "1000",
     }).returning())[0].id;
     userId = (await db.insert(users).values({ email: "pendientes@retia.test", rol: "closer" }).returning())[0].id;
   });

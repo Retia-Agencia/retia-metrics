@@ -50,7 +50,7 @@ afterEach(() => {
 beforeEach(async () => {
   await vaciar();
   const [programa] = await db.insert(programs).values({
-    ...PROGRAMA_DE_PRUEBA, slug: "lineas-376", nombre: "Líneas 376", ticketUsd: "100",
+    ...PROGRAMA_DE_PRUEBA, slug: "lineas-376", nombre: "Líneas 376",
   }).returning();
   programId = programa.id;
   [closerId] = (await db.insert(users).values({
@@ -58,8 +58,8 @@ beforeEach(async () => {
   }).returning()).map((fila) => fila.id);
   plataformaId = (await db.insert(plataformasPago).values({ nombre: "Prueba 376" }).returning())[0].id;
   const cohortes = await db.insert(cohorts).values([
-    { programId, codigo: "C1", metaCupos: 10, precioUsd: "100", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" },
-    { programId, codigo: "C2", metaCupos: 10, precioUsd: "120", fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-31", fechaInicioClases: "2027-01-02" },
+    { programId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" },
+    { programId, codigo: "C2", metaCupos: 10, fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-31", fechaInicioClases: "2027-01-02" },
   ]).returning();
   cohortId = cohortes[0].id;
   cohort2Id = cohortes[1].id;
@@ -114,7 +114,7 @@ async function lineaSinClasificar(deal: typeof deals.$inferSelect, monto: number
 describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven en la línea", () => {
   it("el SKU virtual de prueba conserva su precio de lista al editar la cohorte", async () => {
     const cohorte = await crearCohorte(db, closerId, {
-      programId, codigo: "PUENTE", metaCupos: 3, precioUsd: "275", fechaInicioVentas: null, fechaCierreVentas: null, fechaInicioClases: null,
+      programId, codigo: "PUENTE", metaCupos: 3, fechaInicioVentas: null, fechaCierreVentas: null, fechaInicioClases: null,
     });
     await skuVirtualDePrueba(db, cohorte.id);
     const [skuCreado] = await db.select({ sku: skus, producto: productos }).from(skus)
@@ -128,7 +128,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     });
 
     await editarCohorte(db, closerId, cohorte.id, {
-      programId, codigo: "PUENTE", metaCupos: 3, precioUsd: "300", fechaInicioVentas: null, fechaCierreVentas: null, fechaInicioClases: null,
+      programId, codigo: "PUENTE", metaCupos: 3, fechaInicioVentas: null, fechaCierreVentas: null, fechaInicioClases: null,
     });
     expect((await db.select().from(skus).where(eq(skus.id, skuCreado.sku.id)))[0].precioListaUsd)
       .toBe("275.00");
