@@ -11,7 +11,7 @@ import { db as dbDeLaApp } from "@/lib/db";
 import { programs, sobresCrudos, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { arbolesDePauta } from "@/lib/pauta/arbol";
-import { objetosDePautaDelPrograma } from "@/lib/pauta/objetos-del-programa";
+import { objetosDePautaDeProgramas } from "@/lib/pauta/objetos-del-programa";
 import { alarmasCalendlyDe } from "@/lib/calendly/reconciliar";
 
 /**
@@ -221,13 +221,9 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
       ? [and(eq(submissions.sourceId, fuente.sourceId), lt(submissions.createdAt, ultimo))]
       : [];
   });
-  const [arboles, anunciosActivos, alarmas, filasPenultimo] = await Promise.all([
+  const [arboles, objetosPorPrograma, alarmas, filasPenultimo] = await Promise.all([
     arbolesDePauta(db, programas),
-    Promise.all(programas.map(async (programId) =>
-      (await objetosDePautaDelPrograma(db, programId))
-        .filter((objeto) => objeto.nivel === "anuncio" && objeto.estado === "ACTIVE")
-        .map(({ nombre, urlTags }) => ({ programId, nombre, urlTags })),
-    )).then((filas) => filas.flat()),
+    objetosDePautaDeProgramas(db, programas),
     alarmasCalendlyDe(db, programas, ahora),
     filtrosPenultimo.length === 0
       ? Promise.resolve([])
@@ -237,6 +233,9 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
         .where(or(...filtrosPenultimo))
         .groupBy(submissions.sourceId),
   ]);
+  const anunciosActivos = [...objetosPorPrograma].flatMap(([programId, objetos]) => objetos
+    .filter((objeto) => objeto.nivel === "anuncio" && objeto.estado === "ACTIVE")
+    .map(({ nombre, urlTags }) => ({ programId, nombre, urlTags })));
   const programaPorFuente = new Map(fuentes.map((fuente) => [fuente.sourceId, fuente.programId]));
   const trazaDe = new Map<string, Omit<DatosDeTraza, "trazaRota" | "fbclidRoto">>();
   const nombresSinIdDe = new Map<string, string[]>();

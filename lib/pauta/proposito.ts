@@ -5,7 +5,11 @@ import { changeLog, pautaObjetos, reportesWhatsapp } from "@/lib/db/schema";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
-import { invalidarObjetosDePauta, SEGUNDOS_DE_CACHE_DE_PAUTA } from "@/lib/pauta/objetos-del-programa";
+import {
+  invalidarObjetosDePauta,
+  SEGUNDOS_DE_CACHE_DE_PAUTA,
+  usaCacheDePauta,
+} from "@/lib/pauta/objetos-del-programa";
 
 export type PropositoCampana = "agenda" | "lanzamiento" | "otro";
 
@@ -24,7 +28,7 @@ export async function idsDeCampanas(db: Db): Promise<string[]> {
   return unaVezPorSolicitud(db, claveDe("idsDeCampanas"), async () => {
     const leer = async (base: Db) => base.select({ idMeta: pautaObjetos.idMeta }).from(pautaObjetos)
       .where(eq(pautaObjetos.nivel, "campana"));
-    const filas = db === dbDeLaApp
+    const filas = usaCacheDePauta(db)
       ? await unstable_cache(
         () => leer(dbDeLaApp),
         ["ids-de-campanas"],
