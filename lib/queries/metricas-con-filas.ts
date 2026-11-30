@@ -40,7 +40,7 @@ import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { categoriaUtmSql, piezaDesconocidaSql } from "@/lib/atribucion/canal-sql";
 import { categoriaDeUtm } from "@/lib/atribucion/canal";
 import { cargarEscalera, ESCALONES_QUE_PAGARON, GRUPOS_DE_CIERRE, esEscalon, esGrupoDeCierre, filtrarEscalera, type Escalon, type EnvioDeOrigen } from "@/lib/queries/escalera";
-import { utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { cargarRoasDePauta, filtrarEnviosDePauta, type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
 import {
@@ -863,7 +863,7 @@ function hayFiltroDeOrigen(f: FiltrosDeMetrica): boolean {
 function coincideConOrigen(envio: EnvioDeOrigen | null, f: FiltrosDeMetrica): boolean {
   // Un deal sin envio de origen no tiene UTM que filtrar: solo cabe si no se pidio ninguno.
   if (envio === null) return false;
-  const u = utmsDelEnvio(envio);
+  const u = utmsDeLaProyeccion(envio);
   const d = { source: u.source, medium: u.medium, campaign: u.campaign, content: u.content, term: u.term };
   return (f.source === undefined || d.source === f.source)
     && (f.medium === undefined || d.medium === f.medium)

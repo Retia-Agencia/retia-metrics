@@ -41,7 +41,7 @@ async function envio(utmId: string | null, utmCampaign: string | null = null, to
     fechaEnvio: esParcial ? null : new Date("2026-10-02T10:00:00-05:00"),
     createdAt: new Date(esParcial ? "2026-09-30T10:00:00-05:00" : "2026-10-02T10:00:00-05:00"),
   }).returning())[0];
-  return { ...fila, nombre: lead.nombre };
+  return { ...fila, nombre: lead.nombre, respuestasUtm: [] };
 }
 
 async function atribuir(envios: Awaited<ReturnType<typeof envio>>[], parejas: { parcialId: string; completoId: string }[] = []) {

@@ -19,7 +19,7 @@ import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { llamadaSinDealAnulado } from "@/lib/queries/llamada-sin-deal-anulado";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
-import type { utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import type { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 
 export type DimensionAgenda = "dia" | "semana" | "mes" | "hora" | "area" | "canal" | "cuenta" | "utm_source" | "utm_medium" | "categoria" | "tiene_envio" | "dueno" | "cohorte" | "etapa";
@@ -80,7 +80,7 @@ type ConsultaAgendaLista<D extends DimensionAgenda> = ConsultaDeLista<D, D | "ho
   creadaHasta?: Date;
 };
 
-export type GrupoDeTrazaDeAgenda = Parameters<typeof utmsDelEnvio>[0] & { agendas: number };
+export type GrupoDeTrazaDeAgenda = Parameters<typeof utmsDeLaProyeccion>[0] & { agendas: number };
 
 /** Agendas con envío de origen, agregadas en SQL por la tupla UTM que consume el emparejador. */
 export async function agruparTrazas(

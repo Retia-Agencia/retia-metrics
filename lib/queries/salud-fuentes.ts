@@ -3,10 +3,9 @@ import { tipoDePlantilla } from "@/lib/atribucion/canal";
 import { emparejar } from "@/lib/atribucion/emparejar";
 import { esEnvioPago, esPagoSinId } from "@/lib/atribucion/traza-sin-id";
 import {
-  columnasUtmDelEnvioLiviano,
+  columnasUtmDelEnvio,
   esMacro,
-  respuestasUtmDelEnvioLiviano,
-  utmsDelEnvio,
+  utmsDeLaProyeccion,
 } from "@/lib/atribucion/utm-del-envio";
 import { db as dbDeLaApp } from "@/lib/db";
 import { pautaObjetos, programs, sobresCrudos, sources, submissions } from "@/lib/db/schema";
@@ -206,7 +205,7 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
         sourceId: submissions.sourceId,
         esParcial: submissions.esParcial,
         leadQuality: submissions.leadQuality,
-        ...columnasUtmDelEnvioLiviano,
+        ...columnasUtmDelEnvio,
       })
       .from(submissions)
       .where(gte(submissions.createdAt, desde)),
@@ -256,10 +255,7 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
     }
     const programId = programaPorFuente.get(envio.sourceId);
     if (!programId) continue;
-    const utms = utmsDelEnvio({
-      ...envio,
-      respuestas: respuestasUtmDelEnvioLiviano(envio.respuestasUtm),
-    });
+    const utms = utmsDeLaProyeccion(envio);
     if (!esEnvioPago(utms)) continue;
     const conteo = trazaDe.get(envio.sourceId) ?? {
       pagos: 0,
