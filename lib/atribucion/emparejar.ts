@@ -1,5 +1,5 @@
 import { normalizarUtm, resolverCanal, UTM_MEDIUM_CONTENIDO, type ResultadoCanal } from "@/lib/atribucion/canal";
-import { esMacro, utmsDelEnvio, type CampoUtm, type UtmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { esMacro, utmsDeLaProyeccion, type CampoUtm, type UtmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
 
 export interface ArbolDePauta {
   anuncios: readonly { id: string; conjuntoId: string; campanaId: string }[];
@@ -152,9 +152,9 @@ export function emparejar(utms: UtmsDelEnvio, arbol: ArbolDePauta, piezas?: Piez
 
 /** Mantiene la lectura de content/term encapsulada dentro del límite de atribución. */
 export function emparejarFilaDeEnvio(
-  fila: Parameters<typeof utmsDelEnvio>[0],
+  fila: Parameters<typeof utmsDeLaProyeccion>[0],
   arbol: ArbolDePauta,
   piezas?: PiezasDelPrograma,
 ): Traza {
-  return emparejar(utmsDelEnvio(fila), arbol, piezas);
+  return emparejar(utmsDeLaProyeccion(fila), arbol, piezas);
 }

@@ -2,7 +2,7 @@ import { and, between, count, eq } from "drizzle-orm";
 import { resolverCanal } from "@/lib/atribucion/canal";
 import { ARBOL_VACIO, emparejar } from "@/lib/atribucion/emparejar";
 import { esEnvioPago, esPagoSinId } from "@/lib/atribucion/traza-sin-id";
-import { columnasUtmDelEnvio, utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { columnasUtmDelEnvio, utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { pautaObjetos, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { gastoConvertido } from "@/lib/queries/hechos/gasto";
@@ -67,7 +67,7 @@ export async function trazaPorAnuncio(
   let total = 0;
   let sinUtm = 0;
   for (const grupo of grupos) {
-    const utms = utmsDelEnvio(grupo);
+    const utms = utmsDeLaProyeccion(grupo);
     total += grupo.envios;
     if (resolverCanal(utms).regla === "sin_utm") sinUtm += grupo.envios;
     if (!esEnvioPago(utms)) continue;

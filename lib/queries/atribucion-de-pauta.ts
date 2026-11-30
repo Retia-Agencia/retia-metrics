@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { emparejar, type ArbolDePauta } from "@/lib/atribucion/emparejar";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
 import type { Rango } from "@/lib/queries/dashboard";
 
@@ -36,7 +36,7 @@ export function perteneceAlCorte(atribucion: AtribucionDePauta, corte: CortePaut
   return ids[corte.nivel] === corte.id;
 }
 
-export type EnvioParaAtribucion = Parameters<typeof utmsDelEnvio>[0] & {
+export type EnvioParaAtribucion = Parameters<typeof utmsDeLaProyeccion>[0] & {
   id: string; esParcial: boolean; leadId: string | null; nombre: string | null;
   fechaEnvio: Date | null; createdAt: Date;
 };
@@ -77,7 +77,7 @@ export function atribuirEnviosDePauta(
     const completoId = e.esParcial ? completoPorParcial.get(e.id) : undefined;
     const base = completoId ? envioPorId.get(completoId) : e;
     if (!base || !enRango(diaDelEnvio(base), rango)) return [];
-    const traza = emparejar(utmsDelEnvio(base), arbol);
+    const traza = emparejar(utmsDeLaProyeccion(base), arbol);
     if (traza.origen.area !== "paid") return [];
     return [{ envio: e, base, traza }];
   });

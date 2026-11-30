@@ -30,21 +30,21 @@ export const columnasUtmDelEnvio = {
   utmContent: submissions.utmContent,
   utmTerm: submissions.utmTerm,
   utmId: submissions.utmId,
-  respuestas: submissions.respuestas,
+  respuestasUtm: sql<unknown>`jsonb_path_query_array(
+    ${submissions.respuestas},
+    '$.keyvalue() ? (@.key like_regex "^ *(fbclid|utm_content|utm_term|utm_id|ad_id|adset_id|campaign_id) *$" flag "i")'
+  )`,
 };
 
-/** Proyeccion para salud: conserva solo las respuestas que `utmsDelEnvio` consulta. */
-export const columnasUtmDelEnvioLiviano = {
+/** Proyeccion completa reservada para las fichas que muestran las respuestas del formulario. */
+export const columnasDelEnvioConRespuestas = {
   utmSource: submissions.utmSource,
   utmMedium: submissions.utmMedium,
   utmCampaign: submissions.utmCampaign,
   utmContent: submissions.utmContent,
   utmTerm: submissions.utmTerm,
   utmId: submissions.utmId,
-  respuestasUtm: sql<unknown>`jsonb_path_query_array(
-    ${submissions.respuestas},
-    '$.keyvalue() ? (@.key like_regex "^ *(fbclid|utm_content|utm_term|utm_id|ad_id|adset_id|campaign_id) *$" flag "i")'
-  )`,
+  respuestas: submissions.respuestas,
 };
 
 /** Convierte los pares filtrados por SQL en el objeto minimo que espera `utmsDelEnvio`. */
@@ -55,10 +55,22 @@ export function respuestasUtmDelEnvioLiviano(valor: unknown): Record<string, unk
     if (!par || typeof par !== "object") continue;
     const { key, value } = par as { key?: unknown; value?: unknown };
     if (typeof key !== "string") continue;
-    const normalizada = key.trim().toLowerCase();
-    if (!(normalizada in respuestas)) respuestas[normalizada] = value;
+    respuestas[key] = value;
   }
   return respuestas;
+}
+
+/** Interpreta la proyeccion ligera con la misma semantica que el JSON completo. */
+export function utmsDeLaProyeccion(fila: {
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  utmContent: string | null;
+  utmTerm: string | null;
+  utmId: string | null;
+  respuestasUtm: unknown;
+}): UtmsDelEnvio {
+  return utmsDelEnvio({ ...fila, respuestas: respuestasUtmDelEnvioLiviano(fila.respuestasUtm) });
 }
 
 /** Recupera los UTM crudos del envio sin interpretar el significado de cada campo. */
