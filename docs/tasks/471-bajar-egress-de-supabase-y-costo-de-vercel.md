@@ -99,7 +99,10 @@ Daniel en los paneles.
 - **Arreglo:** el servidor declara `capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } }`. Es
   verdad (la lista se fija por rol al armar el servidor) y es la respuesta del spec: la suscripción se reconoce vacía y
   termina. Se descartó `maxSubscriptions: 0`: el cliente recibe un error `-32603` en vez de un cierre limpio.
-- Pendiente tras desplegar: que en `vercel logs` no aparezcan más `Task timed out after 60 seconds` en `/api/mcp`.
+- **Desplegado (PR #106, 30-nov 12:41 Bogotá) y verificado:** `/api/mcp` tuvo 26 `Task timed out after 60 seconds`
+  entre las 11:30 y las 12:30; desde el despliegue, 0 timeouts en 12 peticiones (con un cliente MCP conectado y
+  llamando herramientas). El PR #106 tampoco generó preview de Vercel, ni el #108 después de rebasarse: el punto 5
+  funciona.
 
 ## Medición
 
@@ -148,8 +151,28 @@ Pendiente: foto 24 h después del despliegue de los PR de los puntos 1 a 4.
   | `/mi-espacio` | 68 | 948 | 728 | 18,5 | 40 |
 
   (`msEnBase` puede superar a `ms`: las consultas corren en paralelo y se suman.)
-- **Nerd Stats:** sin visitas en la muestra (se registra como `/[id]`, porque `nerd-stats` no está en
-  `SEGMENTOS_DE_RUTA`). Se mide a mano, con sesión, antes y después.
+- **Nerd Stats:** sin visitas en la muestra; se midió a mano, con sesión, antes y después.
 - **Criterio:** con `cle1` se espera que `ms/consulta` baje (la base está en `us-east-2`, Ohio; Cleveland queda en el
   mismo estado). Si el p50 de `ms/consulta` y el `ms` del Hub no bajan tras un día hábil, se revierte el commit de
-  región (rama `471-region-cle1`, aparte de los puntos 5 y 6 para revertirlo solo).
+  región (PR #108, aparte de los puntos 5 y 6 para revertirlo solo).
+
+### 7. Región: después (30-nov, `cle1` desde el PR #108, 12:50 Bogotá)
+
+Medición a mano, mismo método antes y después: 6 cargas seguidas de cada página desde el navegador con sesión
+(Bogotá), la primera descartada por arranque en frío, más las líneas `costo` del servidor de esas mismas cargas.
+`x-vercel-id` confirma la región (`iad1::iad1` antes, `iad1::cle1` después). Mediana de las cargas tibias:
+
+| Página | ms servidor antes → después | msEnBase antes → después | Navegador total antes → después |
+|---|---|---|---|
+| Hub (`/p/comunicarte/hub`, 110 consultas) | 907 → 585 (−35 %) | 1.144 → 612 (−47 %) | 1.009 → 691 (−32 %) |
+| Nerd Stats (22 consultas) | 327 → 283 (−13 %) | 344 → 285 | 457 → 445 (≈ igual) |
+
+- **Se queda en `cle1`.** El Hub, que hace 110 consultas, gana más porque cada viaje a la base se acorta. En Nerd Stats
+  el servidor baja un poco y el total del navegador casi no cambia: ahí pesa el trayecto Bogotá → Virginia, que la
+  región de las funciones no toca (la entrada sigue en `iad1`).
+- **Ojo con la atribución:** entre las dos mediciones también se desplegó el PR #109 (UTM sin el JSON completo), que
+  aligera lecturas del Hub. La baja de Nerd Stats no depende de él; la del Hub puede ser en parte suya. Las muestras
+  son chicas (3 a 6 cargas).
+- **Pendiente:** confirmar con un día hábil de tráfico real con `bajar-costo-por-pagina.sh` y
+  `agregar-costo-por-pagina.py` (en `diagnosticos/`), contra la tabla de `iad1` de arriba, y revertir el #108 si el
+  p50 de `ms/consulta` no baja.
