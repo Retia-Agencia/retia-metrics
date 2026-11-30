@@ -27,14 +27,17 @@ function arbolDesdeFilas(filas: {
   };
 }
 
+/** Árboles de Meta armados desde objetos ya leídos (quien también necesita los objetos no lee dos veces). */
+export function arbolesDesdeObjetos(
+  objetosPorPrograma: ReadonlyMap<string, Parameters<typeof arbolDesdeFilas>[0]>,
+): Map<string, ArbolDePauta> {
+  return new Map([...objetosPorPrograma].map(([programId, filas]) => [programId, arbolDesdeFilas(filas)]));
+}
+
 /** Proyección mínima de los árboles de Meta. */
 export async function arbolesDePauta(db: Db, programIds: string[]): Promise<Map<string, ArbolDePauta>> {
   if (programIds.length === 0) return new Map();
-  const filasPorPrograma = await objetosDePautaDeProgramas(db, programIds);
-  return new Map([...filasPorPrograma].map(([programId, filas]) => [
-    programId,
-    arbolDesdeFilas(filas),
-  ]));
+  return arbolesDesdeObjetos(await objetosDePautaDeProgramas(db, programIds));
 }
 
 /** Proyección mínima del árbol de Meta que consume el emparejador de atribución. */

@@ -10,7 +10,7 @@ import {
 import { db as dbDeLaApp } from "@/lib/db";
 import { programs, sobresCrudos, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { arbolesDePauta } from "@/lib/pauta/arbol";
+import { arbolesDesdeObjetos } from "@/lib/pauta/arbol";
 import { objetosDePautaDeProgramas } from "@/lib/pauta/objetos-del-programa";
 import { alarmasCalendlyDe } from "@/lib/calendly/reconciliar";
 
@@ -221,8 +221,7 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
       ? [and(eq(submissions.sourceId, fuente.sourceId), lt(submissions.createdAt, ultimo))]
       : [];
   });
-  const [arboles, objetosPorPrograma, alarmas, filasPenultimo] = await Promise.all([
-    arbolesDePauta(db, programas),
+  const [objetosPorPrograma, alarmas, filasPenultimo] = await Promise.all([
     objetosDePautaDeProgramas(db, programas),
     alarmasCalendlyDe(db, programas, ahora),
     filtrosPenultimo.length === 0
@@ -233,6 +232,7 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
         .where(or(...filtrosPenultimo))
         .groupBy(submissions.sourceId),
   ]);
+  const arboles = arbolesDesdeObjetos(objetosPorPrograma);
   const anunciosActivos = [...objetosPorPrograma].flatMap(([programId, objetos]) => objetos
     .filter((objeto) => objeto.nivel === "anuncio" && objeto.estado === "ACTIVE")
     .map(({ nombre, urlTags }) => ({ programId, nombre, urlTags })));
