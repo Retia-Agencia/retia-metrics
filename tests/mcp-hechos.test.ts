@@ -1,5 +1,5 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Session } from "next-auth";
 import { calls, cohorts, dealEtapaHistorial, deals, gastoPauta, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
@@ -19,6 +19,13 @@ let paidId: string;
 let closerId: string;
 let leadId: string;
 let slug: string;
+
+// Escenario de noviembre: sin reloj fijo, la cohorte de noviembre dejó de estar activa el 1-dic y el test se rompió solo.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-20T17:00:00.000Z"));
+});
+afterAll(() => vi.useRealTimers());
 
 // Las consultas del MCP solo LEEN: se siembra una vez. El único test que escribe (sin dueño / sin cohorte)
 // agrega filas propias y solo afirma sobre las agendas "sin dueño" y "sin cohorte", que la siembra no tiene.

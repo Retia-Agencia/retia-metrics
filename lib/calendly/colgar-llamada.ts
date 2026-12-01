@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { calls, dealActividades, deals, leadContactos, leads, miembrosPrograma, miembrosProgramaCalendlyExtra, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -308,7 +308,6 @@ export async function dealDelEnvioConLaCita(
   programId: string,
   uuidInvitado: string,
 ): Promise<(DealAbierto & { leadId: string }) | null> {
-  const patron = `%/invitees/${uuidInvitado.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const filas = await db
     .selectDistinct({ dealId: deals.id, leadId: deals.leadId, ownerUserId: deals.ownerUserId })
     .from(submissions)
@@ -316,7 +315,7 @@ export async function dealDelEnvioConLaCita(
     .innerJoin(deals, and(eq(deals.leadId, submissions.leadId), eq(deals.programId, programId)))
     .where(
       and(
-        sql`${submissions.respuestas}::text like ${patron}`,
+        eq(submissions.calendlyInvitadoUuid, uuidInvitado),
         notInArray(deals.etapa, ["ganado_completo", "cierre_perdido"]),
         vigente(deals),
       ),
