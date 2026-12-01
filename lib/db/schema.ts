@@ -779,6 +779,12 @@ export const submissions = pgTable(
     leadValue: text("lead_value"),
     /** Todas las columnas NO promovidas, con el texto del encabezado como llave. */
     respuestas: jsonb("respuestas"),
+    /**
+     * Evita recorrer todo el JSON en cada cruce de Calendly (1-dic: minimo 160 ms).
+     * Coincidio con la regex anterior por string en las 8.978 filas de produccion.
+     */
+    calendlyInvitadoUuid: text("calendly_invitado_uuid")
+      .generatedAlwaysAs(sql`(regexp_match(respuestas::text, '/invitees/([^/?#[:space:]"''\\\\]+)'))[1]`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -798,6 +804,10 @@ export const submissions = pgTable(
      */
     uniqueIndex("submissions_fuente_token_idx").on(t.sourceId, t.token, t.esParcial),
     index("submissions_lead_idx").on(t.leadId),
+    index("submissions_calendly_invitado_idx")
+      .on(t.calendlyInvitadoUuid)
+      .where(sql`${t.calendlyInvitadoUuid} is not null`),
+    index("submissions_creado_idx").on(t.createdAt),
   ],
 );
 
@@ -874,6 +884,7 @@ export const entregasWebhook = pgTable(
   (t) => [
     index("entregas_webhook_programa_idx").on(t.programId, t.recibidoEn),
     index("entregas_webhook_recibido_idx").on(t.recibidoEn),
+    index("entregas_webhook_sobre_idx").on(t.sobreId),
     check("entregas_webhook_codigo_chk", sql`${t.codigoHttp} in (200, 401, 404)`),
   ],
 );
@@ -2358,6 +2369,7 @@ export const comprasPasarela = pgTable("compras_pasarela", {
 }, (t) => [
   uniqueIndex("compras_pasarela_proveedor_transaccion_idx").on(t.proveedor, t.transaccion),
   index("compras_pasarela_programa_estado_idx").on(t.programId, t.estado),
+  index("compras_pasarela_sobre_idx").on(t.sobreId),
   check("compras_pasarela_moneda_chk", sql`${t.moneda} is null or ${t.moneda} in ('COP', 'USD')`),
   check("compras_pasarela_emparejada_por_chk", sql`${t.emparejadaPor} is null or ${t.emparejadaPor} in ('correo', 'telefono', 'manual')`),
   check("compras_pasarela_motivo_revision_chk", sql`${t.motivoRevision} is null or ${t.motivoRevision} in ('oferta_desconocida', 'sin_oferta', 'moneda_no_soportada', 'sin_cohorte', 'cohorte_ambigua')`),
