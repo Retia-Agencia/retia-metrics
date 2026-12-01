@@ -32,7 +32,6 @@ import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { hoyEnBogota } from "@/lib/format";
-import { estadoDeCohorteSql } from "@/lib/cohortes/estado";
 import { conNombresVigentes } from "@/lib/filtros-alias";
 import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-de-llamada";
 import { diaDeCalendario } from "@/lib/dias-habiles";
@@ -49,6 +48,7 @@ import { propiedadesQueLeFaltan } from "@/lib/deals/requisitos";
 import { proximoContactoVencido } from "@/lib/deals/proximo-contacto";
 import { redondearUsd } from "@/lib/dinero";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
+import { nombreDelSku, opcionesDeSkuYCiclo } from "@/lib/queries/opciones-de-sku";
 
 /**
  * Los deals de un programa agrupados por etapa, para el Kanban (ticket 069).
@@ -276,9 +276,6 @@ export function canalDeLeadSql(): ReturnType<typeof sql<string | null>> {
 }
 
 type RangosDelTablero = ReturnType<typeof rangosDeFecha>;
-
-/** El nombre del SKU, en UN solo lugar: `skus.slug` y `skus.nombre` (459, ADR 0139). */
-const nombreDelSku = { slug: skus.slug, nombre: skus.nombre } as const;
 
 function condicionDeNombreSku(db: Db, programId: string, nombreSku: string) {
   const conNombre = db.select({ dealId: dealLineas.dealId })
@@ -899,22 +896,6 @@ export async function duenosConDealsDelPrograma(db: Db, programId: string): Prom
     id: fila.id,
     nombre: fila.nombre ?? "Sin nombre",
   })).sort((a, b) => a.nombre.localeCompare(b.nombre));
-}
-
-function opcionesDeSkuYCiclo(db: Db, programId: string, hoy: string) {
-  return db.select({
-    id: skus.id,
-    codigo: skus.codigo,
-    cicloId: cohorts.id,
-    cicloCodigo: cohorts.codigo,
-    estado: estadoDeCohorteSql(hoy),
-    slug: nombreDelSku.slug,
-    nombre: nombreDelSku.nombre,
-  })
-    .from(cohorts)
-    .leftJoin(skus, and(eq(skus.cohortId, cohorts.id), eq(skus.programId, cohorts.programId)))
-    .where(eq(cohorts.programId, programId))
-    .orderBy(asc(skus.codigo));
 }
 
 /**

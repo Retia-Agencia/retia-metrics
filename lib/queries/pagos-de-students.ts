@@ -3,6 +3,7 @@ import { abonos, deals, enlacesPago, plataformasPago, users } from "@/lib/db/sch
 import type { Db } from "@/lib/db/tipos";
 import {
   descuentosDeDeals,
+  descuentoDeDeal,
   saldosDeDeals,
   saldosDeLineas,
   type DescuentoDeDeal,
@@ -16,7 +17,6 @@ export interface AbonoDeStudent {
   fecha: string;
   monto: string;
   moneda: string;
-  concepto: "ticket" | "adicional";
   nota: string | null;
   plataformaNombre: string | null;
   enlacePagoNombre: string | null;
@@ -39,10 +39,18 @@ export interface PagosDeStudent {
     lineaId: string;
     skuSlug: string;
     skuNombre: string;
+    skuId: string;
+    skuCodigo: string;
+    cicloId: string;
+    cicloCodigo: string;
+    precioListaUsd: number;
     valorVendidoUsd: number;
+    descuento: DescuentoDeDeal | null;
     abonadoUsd: number;
     saldoUsd: number | null;
     sinSaldoPorque: "moneda_distinta" | null;
+    estado: "vendida" | "propuesta";
+    diaDeVenta: string | null;
   }>;
 }
 
@@ -82,7 +90,6 @@ export async function pagosDeStudents(
         fecha: abonos.fecha,
         monto: abonos.monto,
         moneda: abonos.moneda,
-        concepto: abonos.concepto,
         nota: abonos.nota,
         plataformaId: abonos.plataformaId,
         enlacePagoId: abonos.enlacePagoId,
@@ -145,7 +152,6 @@ export async function pagosDeStudents(
             fecha: abono.fecha,
             monto: abono.monto,
             moneda: abono.moneda,
-            concepto: abono.concepto,
             nota: abono.nota,
             plataformaNombre: abono.plataformaId ? plataformasPorId.get(abono.plataformaId) ?? null : null,
             enlacePagoNombre: abono.enlacePagoId ? enlacesPorId.get(abono.enlacePagoId) ?? null : null,
@@ -161,15 +167,26 @@ export async function pagosDeStudents(
               : null,
           })),
         lineas: [...saldosDeCadaLinea.values()]
-          .filter((linea) => linea.dealId === deal.id && linea.vendida)
+          .filter((linea) => linea.dealId === deal.id)
           .map((linea) => ({
             lineaId: linea.lineaId,
+            skuId: linea.skuId,
             skuSlug: linea.skuSlug,
             skuNombre: linea.skuNombre,
+            skuCodigo: linea.skuCodigo,
+            cicloId: linea.cicloId,
+            cicloCodigo: linea.cicloCodigo,
+            precioListaUsd: linea.precioListaUsd,
             valorVendidoUsd: linea.precio,
+            descuento: descuentoDeDeal(linea.precioListaUsd, linea.precio),
             abonadoUsd: linea.abonado,
             saldoUsd: linea.saldo,
             sinSaldoPorque: linea.sinSaldoPorque,
+            estado: linea.abonosVigentes > 0 ? "vendida" : "propuesta",
+            diaDeVenta: abonosFilas
+              .filter((abono) => abono.lineaId === linea.lineaId && abono.anuladoEn == null)
+              .map((abono) => abono.fecha)
+              .sort()[0] ?? null,
           })),
       } satisfies PagosDeStudent] as const];
     }),

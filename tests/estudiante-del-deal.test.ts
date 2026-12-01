@@ -219,8 +219,8 @@ describe("cambiarCohorte", () => {
     expect(nota.nota).toContain("No pudo empezar en agosto");
 
     // Students es una consulta: cada cohorte lista a quien le da clase.
-    expect((await estudiantesDe(db, programId, { cohortId: septiembre })).map((e) => e.dealId)).toEqual([dealId]);
-    expect(await estudiantesDe(db, programId, { cohortId: agosto })).toHaveLength(0);
+    expect((await estudiantesDe(db, programId, { cicloId: septiembre })).map((e) => e.dealId)).toEqual([dealId]);
+    expect(await estudiantesDe(db, programId, { cicloId: agosto })).toHaveLength(0);
   });
 
   it("el motivo es obligatorio", async () => {
@@ -295,7 +295,7 @@ describe("estudiantesDe: Students es una consulta sobre la etapa", () => {
       .insert(cohorts)
       .values({ programId: otroProg.id, codigo: "Q1", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" })
       .returning();
-    expect(await estudiantesDe(db, programId, { cohortId: ajena.id })).toHaveLength(0);
+    expect(await estudiantesDe(db, programId, { cicloId: ajena.id })).toHaveLength(0);
   });
 
   it("refleja el onboarding", async () => {

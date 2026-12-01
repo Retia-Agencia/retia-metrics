@@ -1,6 +1,6 @@
 import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, deals, enlacesPago, leads, plataformasPago, programs, users } from "@/lib/db/schema";
+import { cohorts, dealLineas, deals, enlacesPago, leads, plataformasPago, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { pagosDeStudents } from "@/lib/queries/pagos-de-students";
 import { saldosDeDeals } from "@/lib/queries/saldo";
@@ -210,5 +210,30 @@ describe("pagosDeStudents", () => {
 
     expect(pagos.abonos).toEqual([]);
     expect(pagos.saldo.abonado).toBe(0);
+  });
+
+  it("atribuye lista, descuento, abonos y saldo por línea e incluye propuestas sin sumarlas", async () => {
+    const deal = await crearDeal();
+    await abonoDePrueba(db, { dealId: deal.id, programId, fecha: "2026-11-02", monto: "400" });
+    const [skuPropuesto] = await db.insert(skus).values({
+      programId, cohortId, nombre: "Uno a uno", slug: "uno-a-uno", codigo: "UNO-P-1",
+      precioListaUsd: "300", comisionPorcentaje: "5",
+    }).returning();
+    await db.insert(dealLineas).values({
+      dealId: deal.id, programId, skuId: skuPropuesto.id,
+      precioListaUsd: "300", valorVendidoUsd: "250",
+    });
+
+    const pagos = (await pagosDeStudents(db, programId, [deal.id])).get(deal.id)!;
+    const vendida = pagos.lineas.find((linea) => linea.estado === "vendida")!;
+    const propuesta = pagos.lineas.find((linea) => linea.estado === "propuesta")!;
+    expect(vendida).toMatchObject({
+      precioListaUsd: 1200, valorVendidoUsd: 1000, descuento: { usd: 200 },
+      abonadoUsd: 400, saldoUsd: 600, diaDeVenta: "2026-11-02", cicloCodigo: "P-1",
+    });
+    expect(propuesta).toMatchObject({
+      precioListaUsd: 300, valorVendidoUsd: 250, descuento: { usd: 50 },
+      abonadoUsd: 0, diaDeVenta: null, estado: "propuesta",
+    });
   });
 });

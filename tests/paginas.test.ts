@@ -312,6 +312,8 @@ vi.mock("@/lib/queries/estudiantes", async (importOriginal) => ({
 }));
 const totalesDeStudents = vi.fn(() => ({ porMoneda: [], sinValorVendido: 0 }));
 vi.mock("@/lib/queries/estudiantes-totales", () => ({ totalesDeStudents }));
+const opcionesDeSkuYCiclo = vi.fn(async () => []);
+vi.mock("@/lib/queries/opciones-de-sku", () => ({ opcionesDeSkuYCiclo }));
 
 // `/mi-dia` (ticket 003) ofrece solo los catalogos ACTIVOS. Sin base en los tests se
 // mockea `.listar()` de cada catalogo para que la guarda de rol sea lo unico bajo
@@ -401,6 +403,8 @@ beforeEach(() => {
   studentsDelPrograma.mockResolvedValue([]);
   totalesDeStudents.mockReset();
   totalesDeStudents.mockReturnValue({ porMoneda: [], sinValorVendido: 0 });
+  opcionesDeSkuYCiclo.mockReset();
+  opcionesDeSkuYCiclo.mockResolvedValue([]);
   programasGestionablesPorUsuario.mockReset();
   programasGestionablesPorUsuario.mockResolvedValue([]);
   listarVacio.mockClear();

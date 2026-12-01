@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/trm/datos-gov-2026-10-01-a-15.json";
-import { gastoPauta, programs, tasasCambio } from "@/lib/db/schema";
+import { cohorts, deals, gastoPauta, programs, tasasCambio } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { tasasDelRango } from "@/lib/trm/consultar";
+import { tasasDelRango, trmDeHoy } from "@/lib/trm/consultar";
 import { leerTrmPublicada } from "@/lib/trm/fuente";
 import { leerTrm } from "@/lib/trm/registrar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
+import { crearLeadDePrueba } from "./helpers/crear-lead-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -65,6 +67,30 @@ describe("TRM oficial", () => {
     const varias = await tasasDelRango(db, "2026-09-30", "2026-10-02");
     expect(varias.faltantes).toEqual(["2026-09-30"]);
     expect(varias.etiqueta).toBe("TRM 3.308 a 3.313");
+  });
+
+  it("lee la última TRM publicada y distingue si cubre hoy", async () => {
+    await db.insert(tasasCambio).values([
+      { vigenteDesde: "2026-11-27", vigenteHasta: "2026-11-30", pesosPorDolar: "3495.77", fuente: "prueba" },
+      { vigenteDesde: "2026-12-01", vigenteHasta: "2026-12-01", pesosPorDolar: "3501.20", fuente: "prueba" },
+    ]);
+    const trm = await trmDeHoy(db);
+    expect(trm?.pesosPorDolar).toBeGreaterThan(0);
+    expect(trm?.vigenteDesde).toMatch(/^2026-/);
+    expect(typeof trm?.cubreHoy).toBe("boolean");
+  });
+
+  it("un abono anterior a la primera tasa baja el relleno hasta su fecha", async () => {
+    await db.insert(tasasCambio).values({
+      vigenteDesde: "2026-10-08", vigenteHasta: "2026-10-08", pesosPorDolar: "3238.88", fuente: "prueba",
+    });
+    const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "trm-abono", nombre: "TRM abono" }).returning();
+    const [cohorte] = await db.insert(cohorts).values({ programId: programa.id, codigo: "C1", metaCupos: 1 }).returning();
+    const lead = await crearLeadDePrueba(db, { programId: programa.id, emailNormalizado: "trm-abono@retia.test" });
+    const [deal] = await db.insert(deals).values({ programId: programa.id, leadId: lead.id, cohortId: cohorte.id }).returning();
+    await abonoDePrueba(db, { programId: programa.id, dealId: deal.id, fecha: "2026-10-01", monto: "50" });
+    const lectura = await leerTrm(db, { hoy: "2026-10-14", fetchImpl: fetchGrabado() });
+    expect(lectura.desde).toBe("2026-10-01");
   });
 
   it.each([

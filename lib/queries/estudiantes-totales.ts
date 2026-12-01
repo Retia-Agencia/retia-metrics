@@ -2,7 +2,7 @@ import { redondearUsd } from "@/lib/dinero";
 import type { SaldoDeDeal } from "@/lib/queries/saldo";
 
 interface FilaConSaldo {
-  saldo: SaldoDeDeal | null;
+  saldo: Pick<SaldoDeDeal, "moneda" | "abonado" | "saldo" | "sinSaldoPorque"> | null;
 }
 
 export interface TotalDeStudentsPorMoneda {
