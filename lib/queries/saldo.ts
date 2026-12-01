@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { abonos, dealLineas, deals, skus } from "@/lib/db/schema";
+import { abonos, cohorts, dealLineas, deals, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -41,6 +41,10 @@ export interface SaldoDeLinea {
   skuId: string;
   skuSlug: string;
   skuNombre: string;
+  skuCodigo: string;
+  cicloId: string;
+  cicloCodigo: string;
+  precioListaUsd: number;
   precio: number;
   comisionPorcentaje: string | null;
   moneda: string | null;
@@ -149,12 +153,15 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
   const [lineas, sumas] = await Promise.all([
     db.select({
       lineaId: dealLineas.id, dealId: dealLineas.dealId, skuId: skus.id, skuSlug: skus.slug,
-      skuNombre: skus.nombre, precio: dealLineas.valorVendidoUsd,
+      skuNombre: skus.nombre, skuCodigo: skus.codigo, cicloId: cohorts.id,
+      cicloCodigo: cohorts.codigo, precioListaUsd: dealLineas.precioListaUsd,
+      precio: dealLineas.valorVendidoUsd,
       comisionPorcentaje: dealLineas.comisionPorcentaje,
       etapa: deals.etapa, cortesia: deals.cortesia, cuentaComoCupo: skus.cuentaComoCupo,
     }).from(dealLineas)
       .innerJoin(deals, and(eq(deals.id, dealLineas.dealId), vigente(deals)))
       .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
+      .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
       .where(and(inArray(dealLineas.dealId, [...dealIds]), vigente(dealLineas))),
     db.select({
       lineaId: abonos.lineaId, moneda: abonos.moneda, total: sumaDeAbonos(),
@@ -179,7 +186,9 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
     const precio = Number(linea.precio);
     resultado.set(linea.lineaId, {
       lineaId: linea.lineaId, dealId: linea.dealId, skuId: linea.skuId, skuSlug: linea.skuSlug,
-      skuNombre: linea.skuNombre, precio, comisionPorcentaje: linea.comisionPorcentaje,
+      skuNombre: linea.skuNombre, skuCodigo: linea.skuCodigo, cicloId: linea.cicloId,
+      cicloCodigo: linea.cicloCodigo, precioListaUsd: Number(linea.precioListaUsd),
+      precio, comisionPorcentaje: linea.comisionPorcentaje,
       moneda: "USD", abonado, abonosVigentes,
       saldo: monedaDistinta ? null : Math.round((precio - abonado) * 100) / 100,
       sinSaldoPorque: monedaDistinta ? "moneda_distinta" : null,

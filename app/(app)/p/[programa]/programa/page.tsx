@@ -113,7 +113,6 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
   const {
     ficha,
     enRecorrido,
-    activa,
     pasos,
     fuentesAdmin,
     membresias,
@@ -327,13 +326,6 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
           {!enRecorrido && seccion === "programa" ? (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Kpi etiqueta="Cohorte activa">
-                  {activa ? (
-                    <p className="cifra text-2xl font-semibold">{activa.codigo}</p>
-                  ) : (
-                    <Badge variant="alerta">Ninguna</Badge>
-                  )}
-                </Kpi>
                 <Kpi etiqueta="Estancado tras">
                   <p className="cifra text-2xl font-semibold">{num(programa.diasSinActividad)}</p>
                   <p className="text-xs text-muted-foreground">días hábiles sin actividad</p>

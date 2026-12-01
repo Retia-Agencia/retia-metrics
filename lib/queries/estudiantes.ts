@@ -1,5 +1,5 @@
-import { and, eq } from "drizzle-orm";
-import { cohorts, deals, leads, users } from "@/lib/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
+import { cohorts, dealLineas, deals, leads, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { etapaVendida } from "@/lib/queries/metricas-filtros";
@@ -33,7 +33,36 @@ export interface Estudiante {
   fechaLimitePago: string | null;
 }
 
-export async function estudiantesDe(db: Db, programId: string, filtro: { cohortId?: string } = {}): Promise<Estudiante[]> {
+export interface FiltroSkuStudents {
+  cicloId?: string | null;
+  nombreSku?: string | null;
+  skuId?: string | null;
+}
+
+export function lineaVendidaCasaFiltro(
+  linea: { estado: "vendida" | "propuesta"; cicloId: string; skuSlug: string; skuId: string },
+  filtro: FiltroSkuStudents,
+): boolean {
+  return linea.estado === "vendida"
+    && (!filtro.cicloId || linea.cicloId === filtro.cicloId)
+    && (!filtro.nombreSku || linea.skuSlug === filtro.nombreSku)
+    && (!filtro.skuId || linea.skuId === filtro.skuId);
+}
+
+export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSkuStudents = {}): Promise<Estudiante[]> {
+  const filtraLineas = filtro.cicloId || filtro.nombreSku || filtro.skuId;
+  const dealsConLinea = filtraLineas
+    ? db.select({ dealId: dealLineas.dealId })
+      .from(dealLineas)
+      .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
+      .where(and(
+        eq(dealLineas.programId, programId),
+        vigente(dealLineas),
+        filtro.cicloId ? eq(skus.cohortId, filtro.cicloId) : undefined,
+        filtro.nombreSku ? eq(skus.slug, filtro.nombreSku) : undefined,
+        filtro.skuId ? eq(skus.id, filtro.skuId) : undefined,
+      ))
+    : null;
   return db
     .select({
       dealId: deals.id,
@@ -58,7 +87,7 @@ export async function estudiantesDe(db: Db, programId: string, filtro: { cohortI
         eq(deals.programId, programId),
         etapaVendida(),
         vigente(deals),
-        filtro.cohortId ? eq(deals.cohortId, filtro.cohortId) : undefined,
+        dealsConLinea ? inArray(deals.id, dealsConLinea) : undefined,
       ),
     )
     .orderBy(leads.emailNormalizado);
@@ -72,8 +101,10 @@ export interface FilaStudents extends Estudiante {
 }
 
 export interface FiltroStudents {
-  /** Nulo = todas las cohortes del programa. */
-  cohortId?: string | null;
+  /** Nulo = todos los SKU y ciclos del programa. */
+  cicloId?: string | null;
+  nombreSku?: string | null;
+  skuId?: string | null;
   onboarded?: OnboardingStudents | null;
   /**
    * Solo los estudiantes de ESTE dueño (ticket 172, "Mis students" de Mi espacio). Nulo
@@ -111,30 +142,36 @@ export const ORDEN_STUDENTS_POR_DEFECTO: OrdenStudents = "correo:asc";
 
 export interface CohorteParaFiltroStudents {
   id: string;
-  estado: string;
 }
 
 /** La única interpretación de los filtros de Students, compartida por la página y el MCP. */
 export function resolverFiltroStudents<T extends CohorteParaFiltroStudents>(args: {
   cohortes: readonly T[];
+  opcionesSku?: readonly { id: string | null; slug: string | null }[];
   cohorte?: string;
+  ciclo?: string;
+  nombreSku?: string;
+  sku?: string;
   onboarding?: string;
   orden?: string;
   leadsCasan?: Set<string> | null;
 }) {
-  const activa = args.cohortes.find((c) => c.estado === "activo") ?? null;
-  const cohorte = args.cohorte === "todas"
+  const valorCiclo = args.ciclo ?? args.cohorte;
+  const cohorte = valorCiclo === "todas" || valorCiclo == null
     ? null
-    : (args.cohortes.find((c) => c.id === args.cohorte) ?? activa);
+    : (args.cohortes.find((c) => c.id === valorCiclo) ?? null);
   const onboarding = ONBOARDING_STUDENTS.find((valor) => valor === args.onboarding) ?? null;
+  const skuId = args.opcionesSku ? args.opcionesSku.find((sku) => sku.id === args.sku)?.id ?? null : args.sku ?? null;
+  const nombreSku = args.opcionesSku ? args.opcionesSku.find((sku) => sku.slug === args.nombreSku)?.slug ?? null : args.nombreSku ?? null;
   const orden = ORDENES_STUDENTS.find((opcion) => opcion.value === args.orden)?.value
     ?? ORDEN_STUDENTS_POR_DEFECTO;
   return {
-    activa,
     cohorte,
     orden,
     filtro: {
-      cohortId: cohorte?.id ?? null,
+      cicloId: cohorte?.id ?? null,
+      nombreSku,
+      skuId,
       onboarded: onboarding,
       leadsCasan: args.leadsCasan ?? null,
       orden,
@@ -154,7 +191,7 @@ export async function studentsDelPrograma(
   filtro: FiltroStudents = {},
   hoy: string = hoyEnBogota(),
 ): Promise<FilaStudents[]> {
-  const todos = await estudiantesDe(db, programId, filtro.cohortId ? { cohortId: filtro.cohortId } : {});
+  const todos = await estudiantesDe(db, programId, filtro);
   const porDueno = filtro.ownerUserId ? todos.filter((e) => e.ownerUserId === filtro.ownerUserId) : todos;
   // Búsqueda: solo los estudiantes cuyo lead casa (`leadsQueCasan`). `null` = sin búsqueda.
   const porBusqueda =

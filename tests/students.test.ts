@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cohorts, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
-import { studentsDelPrograma } from "@/lib/queries/estudiantes";
+import { resolverFiltroStudents, studentsDelPrograma } from "@/lib/queries/estudiantes";
 import { totalesDeStudents } from "@/lib/queries/estudiantes-totales";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -80,17 +80,20 @@ describe("studentsDelPrograma", () => {
     await deal("ganado_completo", "1000", { cohortId: c1 });
     await deal("ganado_parcial", "400", { anuladoEn: new Date(), anuladoPor: closer, motivoAnulacion: "error" });
 
-    const filas = await studentsDelPrograma(db, programId, { cohortId: c2 }, HOY);
+    const filas = await studentsDelPrograma(db, programId, { cicloId: c2 }, HOY);
 
     expect(filas.map((f) => f.dealId).sort()).toEqual([abonado.id, completo.id].sort());
     expect((await studentsDelPrograma(db, programId, {}, HOY)).length).toBe(3);
+    expect(resolverFiltroStudents({ cohortes: [{ id: c1 }, { id: c2 }] }).filtro.cicloId).toBeNull();
+    expect(resolverFiltroStudents({ cohortes: [{ id: c1 }, { id: c2 }], cohorte: c1 }).filtro.cicloId).toBe(c1);
+    expect(resolverFiltroStudents({ cohortes: [{ id: c1 }, { id: c2 }], cohorte: "todas" }).filtro.cicloId).toBeNull();
   });
 
   it("trae el saldo del módulo, el dueño y la cartera vencida con su fecha y días", async () => {
     const vencido = await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-10", acuerdoPago: "el resto el 10" });
     const alDia = await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-30" });
 
-    const filas = await studentsDelPrograma(db, programId, { cohortId: c2 }, HOY);
+    const filas = await studentsDelPrograma(db, programId, { cicloId: c2 }, HOY);
     const v = filas.find((f) => f.dealId === vencido.id)!;
     expect(v.saldo?.saldo).toBe(600);
     expect(v.ownerNombre).toBe("Maru");
@@ -112,7 +115,7 @@ describe("studentsDelPrograma", () => {
     await deal("ganado_completo", "1000");
     await deal("ganado_completo", "750", { cohortId: c1 });
 
-    const filas = await studentsDelPrograma(db, programId, { cohortId: c2 }, HOY);
+    const filas = await studentsDelPrograma(db, programId, { cicloId: c2 }, HOY);
 
     expect(totalesDeStudents(filas)).toEqual({
       porMoneda: [{ moneda: "USD", recaudado: 1400, porCobrar: 600 }],

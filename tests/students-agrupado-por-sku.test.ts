@@ -2,6 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { pagosDeStudents } from "@/lib/queries/pagos-de-students";
+import { lineaVendidaCasaFiltro, studentsDelPrograma } from "@/lib/queries/estudiantes";
+import { opcionesDeSkuYCiclo } from "@/lib/queries/opciones-de-sku";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -17,6 +19,7 @@ let cerrar: () => Promise<void>;
 let vaciar: () => Promise<void>;
 let programId: string;
 let ownerUserId: string;
+let cohortC3: string;
 let skuVirtual: string;
 let skuUnoAUno: string;
 let skuIntensivo: string;
@@ -31,6 +34,7 @@ beforeEach(async () => {
   programId = programa.id;
   [ownerUserId] = (await db.insert(users).values({ email: "students-sku@retia.test", rol: "closer", closerId: "Students Sku" }).returning()).map((u) => u.id);
   const [cohorte] = await db.insert(cohorts).values({ programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" }).returning();
+  cohortC3 = cohorte.id;
   const filas = await db.insert(skus).values([
     { programId, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "1000", cuentaComoCupo: true, comisionPorcentaje: "10" },
     { programId, nombre: "Uno a uno", slug: "uno-a-uno", cohortId: cohorte.id, codigo: "UNO-C3", precioListaUsd: "200", comisionPorcentaje: "5" },
@@ -41,7 +45,7 @@ beforeEach(async () => {
 
 async function dealDeStudent() {
   const [lead] = await db.insert(leads).values({ programId, emailNormalizado: `student-sku-${++n}@retia.test`, entrada: "crm" }).returning();
-  const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId, etapa: "ganado_parcial" }).returning();
+  const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId: cohortC3, ownerUserId, etapa: "ganado_parcial" }).returning();
   await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial" });
   return deal.id;
 }
@@ -90,5 +94,32 @@ describe("Students agrupado por nombre de SKU (462 paso 4)", () => {
 
     expect(gruposPorSku(lineas)).toEqual(new Set(["virtual"]));
     expect(lineas[0]).toMatchObject({ abonadoUsd: 400, saldoUsd: 600 });
+  });
+
+  it("el catálogo ofrece un SKU activo sin ventas", async () => {
+    const opciones = await opcionesDeSkuYCiclo(db, programId, "2026-11-15");
+    expect(opciones.map((opcion) => opcion.id)).toContain(skuIntensivo);
+    expect(await studentsDelPrograma(db, programId, { skuId: skuIntensivo })).toEqual([]);
+  });
+
+  it("el filtro de ciclo conserva solo la línea vendida del ciclo elegido", async () => {
+    const [c4] = await db.insert(cohorts).values({
+      programId, codigo: "C4", metaCupos: 10, fechaInicioVentas: "2026-12-01",
+      fechaCierreVentas: "2026-12-31", fechaInicioClases: "2027-01-05",
+    }).returning();
+    const [skuC4] = await db.insert(skus).values({
+      programId, nombre: "Uno a uno", slug: "uno-a-uno", cohortId: c4.id,
+      codigo: "UNO-C4", precioListaUsd: "200", comisionPorcentaje: "5",
+    }).returning();
+    const dealId = await dealDeStudent();
+    const virtual = await linea(dealId, skuVirtual, "1000");
+    const unoAUno = await linea(dealId, skuC4.id, "200");
+    await abono(dealId, virtual, "400");
+    await abono(dealId, unoAUno, "200");
+    const lineas = (await pagosDeStudents(db, programId, [dealId])).get(dealId)!.lineas;
+    expect((await studentsDelPrograma(db, programId, { cicloId: c4.id })).map((fila) => fila.dealId)).toEqual([dealId]);
+    expect(lineas.filter((item) => lineaVendidaCasaFiltro(item, { cicloId: c4.id })).map((item) => item.lineaId))
+      .toEqual([unoAUno]);
+    expect(lineas.find((item) => item.lineaId === virtual)!.cicloId).toBe(cohortC3);
   });
 });

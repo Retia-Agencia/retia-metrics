@@ -7,8 +7,7 @@ import { esAdministrador, esRolValido, ROLES_QUE_VEN_STUDENTS, trabajaLeads } fr
 import { db } from "@/lib/db";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { ORDENES_STUDENTS } from "@/lib/queries/estudiantes";
-import { totalesDeStudents } from "@/lib/queries/estudiantes-totales";
-import { fecha, fechaDeInstanteEnBogota, monto, num, saldoLegible } from "@/lib/format";
+import { cop, fecha, fechaDeInstanteEnBogota, hoyEnBogota, num, usd } from "@/lib/format";
 import { PageShell } from "@/components/page-shell";
 import { PantallaFija } from "@/components/layout/pantalla-fija";
 import { enlaceConVuelta, origenDeLaPagina } from "@/lib/navegacion/volver";
@@ -22,6 +21,8 @@ import { BuscadorUrl } from "@/components/filtros/buscador-url";
 import type { FiltroDeclarado } from "@/components/filtros/declaracion";
 import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
 import { PagosDeStudentCelda } from "@/components/deals/pagos-de-student";
+import { resumenMonetarioDeLinea, totalesMonetariosDeStudents, type VistaMonedaStudents } from "@/lib/students/moneda";
+import { lineaVendidaCasaFiltro } from "@/lib/queries/estudiantes";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +33,8 @@ type Props = {
 
 /**
  * La tab Students (ticket 099): reemplaza las pestañas `Estudiantes <cohorte>` de las hojas.
- * Un estudiante es un deal vigente en Ganado Pago Parcial o Ganado Pagado Completo (ticket 063); la cohorte define la
- * lista (Mani, 24-sep), y por defecto se ve la activa.
+ * Un estudiante es un deal vigente en Ganado Pago Parcial o Ganado Pagado Completo (ticket 063).
+ * Sin filtros se ven todos los students del programa; SKU y ciclo se leen de sus líneas vendidas.
  *
  * Solo muestra y filtra: el onboarding se marca y la cohorte se cambia en la ficha del deal,
  * donde ya viven esas acciones con su reja (dueño o administrador). El alcance es el de Deals
@@ -57,8 +58,11 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
   const abreFicha = trabajaLeads({ rol, operaComoCloser: session.user.operaComoCloser }) || esAdministrador(rol);
 
   const query = await searchParams;
-  const { cohortes, activa, cohorte, orden, filas, pagos } = await cargarDatosDeStudents(db, { programId: programa.id, busqueda: query });
-  const totales = totalesDeStudents(filas);
+  const { opcionesSku, ciclos, filtro, orden, filas, pagos, trmHoy, tasasPorDia } = await cargarDatosDeStudents(db, { programId: programa.id, busqueda: query });
+  const moneda = query.moneda === "cop" ? "cop" : "usd";
+  const modoTrm = moneda === "cop" && query.trm === "pago" ? "pago" : "hoy";
+  const vistaMoneda: VistaMonedaStudents = { moneda, trm: modoTrm, trmHoy: trmHoy?.pesosPorDolar ?? null, tasasPorDia };
+  const catalogoSku = opcionesSku.filter((opcion): opcion is typeof opcion & { id: string; codigo: string; slug: string; nombre: string } => opcion.id != null && opcion.codigo != null && opcion.slug != null && opcion.nombre != null);
 
   // El origen de ESTA lista para los enlaces al detalle (ticket 174).
   const origen = origenDeLaPagina(`/p/${programa.slug}/students`, query);
@@ -71,31 +75,33 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
     filas: Array<{ student: (typeof filas)[number]; linea: NonNullable<ReturnType<typeof pagos.get>>["lineas"][number] | null }>;
   }>();
   for (const student of filas) {
-    const lineas = pagos.get(student.dealId)?.lineas ?? [];
-    for (const linea of lineas.length > 0 ? lineas : [null]) {
-      const clave = linea?.skuSlug ?? "\u0000sin-sku";
-      const grupo = gruposPorSku.get(clave) ?? { nombre: linea?.skuNombre ?? "Sin SKU", filas: [] };
+    const lineas = (pagos.get(student.dealId)?.lineas ?? []).filter((linea) => lineaVendidaCasaFiltro(linea, filtro));
+    for (const linea of lineas) {
+      const clave = linea.skuSlug;
+      const grupo = gruposPorSku.get(clave) ?? { nombre: linea.skuNombre, filas: [] };
       grupo.filas.push({ student, linea });
       gruposPorSku.set(clave, grupo);
     }
   }
   const filasPorSku = [...gruposPorSku.entries()]
-    .sort(([a], [b]) => a === "\u0000sin-sku" ? 1 : b === "\u0000sin-sku" ? -1 : a.localeCompare(b, "es"))
+    .sort(([a], [b]) => a.localeCompare(b, "es"))
     .flatMap(([, grupo]) => grupo.filas.map((fila, indice) => ({ ...fila, grupo: grupo.nombre, iniciaGrupo: indice === 0 })));
-  // Los filtros declarados de Students (ticket 202): Cohorte a la vista, Onboarding en el
-  // popover. El resumen (completos, sin onboarding, cartera vencida) va a la línea de
-  // estado cuando no hay filtros activos.
   const filtrosStudents: FiltroDeclarado[] = [
     {
       tipo: "select",
       nombre: "cohorte",
-      etiqueta: "Cohorte",
-      todos: "Todas las cohortes",
+      etiqueta: "Ciclo",
+      todos: "Todos los ciclos",
       valorTodos: "todas",
-      porDefecto: activa
-        ? { valor: activa.id, etiqueta: `${activa.codigo} (activa)`, valorTodos: "todas" }
-        : undefined,
-      opciones: cohortes.map((c) => ({ value: c.id, label: `${c.codigo}${c.estado === "activo" ? " (activa)" : ""}` })),
+      opciones: ciclos.map((c) => ({ value: c.id, label: c.codigo })),
+    },
+    {
+      tipo: "select", nombre: "nombre_sku", etiqueta: "Nombre del SKU", todos: "Todos los nombres",
+      opciones: [...new Map(catalogoSku.map((sku) => [sku.slug, { value: sku.slug, label: sku.nombre }])).values()],
+    },
+    {
+      tipo: "select", nombre: "sku", etiqueta: "SKU", todos: "Todos los SKUs",
+      opciones: catalogoSku.map((sku) => ({ value: sku.id, label: sku.codigo })),
     },
     {
       tipo: "select",
@@ -107,6 +113,15 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
       ],
     },
   ];
+  const skuElegido = catalogoSku.find((sku) => sku.id === filtro.skuId);
+  const nombreElegido = catalogoSku.find((sku) => sku.slug === filtro.nombreSku)?.nombre;
+  const cicloElegido = ciclos.find((ciclo) => ciclo.id === filtro.cicloId)?.codigo;
+  const partesTitulo = [skuElegido?.nombre ?? nombreElegido, skuElegido?.cicloCodigo ?? cicloElegido].filter(Boolean);
+  const titulo = partesTitulo.length > 0 ? partesTitulo.join(" · ") : "Todos los students";
+  const lineasVisibles = filasPorSku.flatMap(({ student, linea }) => linea ? [{ ...linea, dealId: student.dealId }] : []);
+  const idsLineasVisibles = new Set(lineasVisibles.map((linea) => linea.lineaId));
+  const abonosVisibles = [...pagos.values()].flatMap((pago) => pago.abonos).filter((abono) => idsLineasVisibles.has(abono.lineaId));
+  const totales = totalesMonetariosDeStudents(lineasVisibles, abonosVisibles, vistaMoneda);
   const resumen = (
     <>
       <span>Completos <span className="cifra font-semibold text-foreground">{num(completos)}</span></span>
@@ -132,21 +147,24 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
               />
             }
             resumen={<span className="flex flex-wrap items-center gap-x-4 gap-y-1">{resumen}</span>}
+            acciones={<SelectorDeMoneda slug={programa.slug} query={query} moneda={moneda} modoTrm={modoTrm} />}
           />
         </div>
 
         <Card className="flex min-h-0 flex-1 flex-col">
           <CardHeader className="shrink-0">
             <CardTitle className="text-base">
-              {cohorte ? `Cohorte ${cohorte.codigo}` : "Todas las cohortes"}
+              {titulo}
             </CardTitle>
           </CardHeader>
           <CardContent className="min-h-0 flex-1 overflow-auto">
-            {filas.length === 0 ? (
+            {filasPorSku.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                {cohortes.length === 0
-                  ? "Este programa no tiene cohortes todavía. Créalas en Ajustes → Programas y cohortes."
-                  : "No hay estudiantes con estos filtros. Un deal aparece aquí cuando entra en Ganado Pago Parcial o Ganado Pagado Completo."}
+                {catalogoSku.length === 0
+                  ? "Este programa no tiene SKUs. Gerencia los crea en Programa → Ventas."
+                  : partesTitulo.length > 0
+                    ? `Nadie ha pagado ${titulo} todavía.`
+                    : "No hay students con ventas en este programa."}
               </p>
             ) : (
               <table className="min-w-[80rem] w-full border-collapse whitespace-nowrap text-sm">
@@ -155,7 +173,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                     <th className="px-2 py-1.5 font-medium">Nombre</th>
                     <th className="px-2 py-1.5 font-medium">Onboarding</th>
                     <th className="px-2 py-1.5 font-medium">Etapa</th>
-                    {!cohorte ? <th className="px-2 py-1.5 font-medium">Cohorte</th> : null}
+                    <th className="px-2 py-1.5 font-medium">Ciclo</th>
                     <th className="px-2 py-1.5 font-medium">Closer</th>
                     <th className="px-2 py-1.5 font-medium">Saldo</th>
                     <th className="px-2 py-1.5 font-medium">Pagos</th>
@@ -164,15 +182,18 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                 </thead>
                 <tbody>
                 {filasPorSku.map(({ student: f, linea, grupo, iniciaGrupo }) => {
-                  const saldo = saldoLegible(
-                    linea?.saldoUsd ?? f.saldo?.saldo ?? null,
-                    "USD",
-                    linea?.sinSaldoPorque ?? f.saldo?.sinSaldoPorque,
-                  );
+                  const resumenLinea = linea ? resumenMonetarioDeLinea(linea, pagos.get(f.dealId)?.abonos.filter((a) => a.lineaId === linea.lineaId) ?? [], vistaMoneda) : null;
+                  const saldo = linea?.sinSaldoPorque === "moneda_distinta"
+                    ? "Moneda distinta"
+                    : resumenLinea?.saldo.valor == null
+                      ? (moneda === "cop" ? "COP sin TRM" : "USD sin definir")
+                      : moneda === "cop"
+                        ? `${cop(resumenLinea.saldo.valor)} a TRM ${num(vistaMoneda.trmHoy!, 2)}`
+                        : usd(resumenLinea.saldo.valor);
                   const href = enlaceConVuelta(`/p/${programa.slug}/deals/${f.dealId}`, origen);
                   const hrefLead = enlaceConVuelta(`/p/${programa.slug}/leads/${f.leadId}`, origen);
                   return <Fragment key={linea?.lineaId ?? `sin-sku:${f.dealId}`}>
-                    {iniciaGrupo ? <tr className="border-b bg-muted/60"><th className="px-2 py-2 text-left font-semibold" colSpan={cohorte ? 7 : 8}>{grupo}</th></tr> : null}
+                    {iniciaGrupo ? <tr className="border-b bg-muted/60"><th className="px-2 py-2 text-left font-semibold" colSpan={8}>{grupo}</th></tr> : null}
                     <tr className={abreFicha ? "cursor-pointer border-b hover:bg-muted/50" : "border-b hover:bg-muted/50"}>
                       <td>
                         <CeldaDeal abreFicha={abreFicha} href={href} hrefBasico={hrefLead} extra="font-medium text-marca-texto" title={f.email} enfocable>
@@ -199,11 +220,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                           <Badge variant={TONO_DE_ETAPA[f.etapa]}>{NOMBRE_DE_ETAPA[f.etapa]}</Badge>
                         </CeldaDeal>
                       </td>
-                      {!cohorte ? (
-                        <td>
-                          <CeldaDeal abreFicha={abreFicha} href={href}>{f.codigoCohorte ?? "Sin cohorte"}</CeldaDeal>
-                        </td>
-                      ) : null}
+                      <td><CeldaDeal abreFicha={abreFicha} href={href}>{linea?.cicloCodigo ?? "Sin ciclo"}</CeldaDeal></td>
                       <td>
                         <CeldaDeal abreFicha={abreFicha} href={href}>{f.ownerNombre ?? (f.ownerUserId ? "Closer sin nombre" : "Sin dueño")}</CeldaDeal>
                       </td>
@@ -212,10 +229,9 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                         <CeldaDeal
                           abreFicha={abreFicha}
                           href={href}
-                          extra={saldo.esCifra ? "cifra" : "text-muted-foreground"}
-                          title={saldo.etiqueta}
+                          extra={resumenLinea?.saldo.valor != null ? "cifra" : "text-muted-foreground"}
                         >
-                          {saldo.valor}
+                          {saldo}
                         </CeldaDeal>
                       </td>
                       <td className="px-2 py-1.5">
@@ -225,6 +241,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                             pagos={pagos.get(f.dealId)!}
                             slug={programa.slug}
                             lineaId={linea?.lineaId}
+                            vista={vistaMoneda}
                           />
                         ) : null}
                       </td>
@@ -250,35 +267,85 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
               </table>
             )}
           </CardContent>
-          {filas.length > 0 ? (
+          {filasPorSku.length > 0 ? (
             <CardFooter className="sticky bottom-0 z-10 shrink-0 flex-col items-stretch gap-1 bg-card text-xs text-muted-foreground">
-              {totales.porMoneda.map((total) => (
-                <div key={total.moneda} className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
+                <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
                   <span>
                     Recaudado{" "}
                     <span className="cifra font-semibold text-foreground">
-                      {monto(total.recaudado, total.moneda)}
+                      {formatearTotalStudents(totales.pagado, vistaMoneda, modoTrm === "pago")}
                     </span>
                   </span>
                   <span>
                     Por cobrar{" "}
                     <span className="cifra font-semibold text-foreground">
-                      {monto(total.porCobrar, total.moneda)}
+                      {formatearTotalStudents(totales.saldo, vistaMoneda)}
                     </span>
                   </span>
                 </div>
-              ))}
-              {totales.sinValorVendido > 0 ? (
-                <p className="text-right text-muted-foreground">
-                  <span className="cifra">{num(totales.sinValorVendido)}</span> sin valor vendido
-                </p>
-              ) : null}
+              {moneda === "cop" ? <p className="text-right">{etiquetaTrm(trmHoy, modoTrm)}</p> : null}
             </CardFooter>
           ) : null}
         </Card>
       </PantallaFija>
     </PageShell>
   );
+}
+
+function SelectorDeMoneda({ slug, query, moneda, modoTrm }: {
+  slug: string;
+  query: Record<string, string | string[] | undefined>;
+  moneda: "usd" | "cop";
+  modoTrm: "hoy" | "pago";
+}) {
+  const clase = (activo: boolean) => `rounded-md px-2 py-1 ${activo ? "bg-foreground text-background" : "hover:bg-muted"}`;
+  return <div className="flex flex-wrap items-center gap-1 text-xs">
+    <span className="text-muted-foreground">Ver en:</span>
+    <Enlace precarga="nunca" href={urlDeStudents(slug, query, { moneda: null, trm: null })} className={clase(moneda === "usd")}>USD</Enlace>
+    <span aria-hidden>·</span>
+    <Enlace precarga="nunca" href={urlDeStudents(slug, query, { moneda: "cop", trm: null })} className={clase(moneda === "cop")}>COP</Enlace>
+    {moneda === "cop" ? <>
+      <span className="ml-2 text-muted-foreground">TRM:</span>
+      <Enlace precarga="nunca" href={urlDeStudents(slug, query, { moneda: "cop", trm: null })} className={clase(modoTrm === "hoy")}>hoy</Enlace>
+      <span aria-hidden>·</span>
+      <Enlace precarga="nunca" href={urlDeStudents(slug, query, { moneda: "cop", trm: "pago" })} className={clase(modoTrm === "pago")}>del día del pago</Enlace>
+    </> : null}
+  </div>;
+}
+
+function urlDeStudents(
+  slug: string,
+  query: Record<string, string | string[] | undefined>,
+  cambios: Record<string, string | null>,
+) {
+  const params = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(query)) {
+    for (const item of Array.isArray(valor) ? valor : valor == null ? [] : [valor]) params.append(clave, item);
+  }
+  for (const [clave, valor] of Object.entries(cambios)) {
+    if (valor == null) params.delete(clave);
+    else params.set(clave, valor);
+  }
+  const cadena = params.toString();
+  return `/p/${slug}/students${cadena ? `?${cadena}` : ""}`;
+}
+
+function formatearTotalStudents(valor: number | null, vista: VistaMonedaStudents, tasasDistintas = false) {
+  if (vista.moneda === "usd") return valor == null ? "USD sin definir" : usd(valor);
+  if (valor == null || (!tasasDistintas && vista.trmHoy == null)) return "COP sin TRM";
+  if (tasasDistintas) return `${cop(valor)} · TRM de cada pago`;
+  return `${cop(valor)} a TRM ${num(vista.trmHoy!, 2)}`;
+}
+
+function etiquetaTrm(
+  trm: { pesosPorDolar: number; vigenteDesde: string; cubreHoy: boolean } | null,
+  modo: "hoy" | "pago",
+) {
+  if (!trm) return "COP sin TRM";
+  if (modo === "pago") return `Recaudado a la TRM de cada pago; Por cobrar a TRM ${num(trm.pesosPorDolar, 2)} de hoy`;
+  return trm.cubreHoy
+    ? `COP a TRM ${num(trm.pesosPorDolar, 2)} vigente hoy, ${fecha(hoyEnBogota())} (Superintendencia Financiera)`
+    : `COP a TRM ${num(trm.pesosPorDolar, 2)} publicada el ${fecha(trm.vigenteDesde)} (Superintendencia Financiera)`;
 }
 
 /**
