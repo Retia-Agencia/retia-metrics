@@ -1,5 +1,5 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "next-auth";
 import { calls, cohorts, dealEtapaHistorial, deals, leads, miembrosPrograma, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -25,6 +25,12 @@ const slug = "paridad-a";
 const RANGO = { desde: "2026-11-01", hasta: "2026-11-30" };
 const periodo = { periodo: "custom" as const, ...RANGO };
 
+// Escenario de noviembre: sin reloj fijo, la cohorte de noviembre dejó de estar activa el 1-dic y el test se rompió solo.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-20T17:00:00.000Z"));
+});
+afterAll(() => vi.useRealTimers());
 beforeAll(async () => ({ db, cerrar, vaciar } = await crearBaseReutilizable()));
 afterAll(async () => cerrar());
 
