@@ -117,3 +117,8 @@ ALTER FUNCTION crm_definicion.id_en_arbol(uuid, text, jsonb) SET search_path = '
   ("brackets [] not balanced"); corregido en `schema.ts` antes del PR.
 - **Punto 3 (`search_path`) va aparte**, con el SQL de arriba: antes se mide con `EXPLAIN` si fijar `search_path` en
   las funciones de `mcp_lectura` (que impide expandirlas en línea) empeora las vistas del MCP.
+- **Migración 0165 aplicada en producción el 1-dic** (antes del merge del PR #112): 1.456 de 8.978 envíos con UUID, los
+  4 índices creados.
+- **Ventana de medición:** foto previa en `~/Desktop/mani/work/retia/diagnosticos/pg_stat_statements-2026-12-01-1712.csv`
+  (acumulado desde el 23-sep) y `pg_stat_statements_reset()` el 1-dic a las 17:12:49 UTC. Leer a partir del 2-dic
+  17:13 UTC y comparar por consulta contra esa foto (promedios; los totales no son comparables).
