@@ -16,6 +16,8 @@ import { fichaDeDeal } from "@/lib/queries/ficha-deal";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { marcarFallida } from "@/lib/deals/llamadas";
 import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { hoyEnBogota } from "@/lib/format";
+import { sumarDias } from "@/lib/dias-habiles";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -443,12 +445,14 @@ describe("deshacer cambios", () => {
   });
 
   it("restaura la cohorte por el dominio y deja todas sus escrituras ligadas a la reversión", async () => {
+    // Relativas a hoy: con fechas fijas "ACT" dejó de vender el 1-dic y el test se rompió solo.
+    const hoy = hoyEnBogota();
     const [activa, futura] = await db.insert(cohorts).values([
       {
-        programId, codigo: "ACT", metaCupos: 10, fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-15",
+        programId, codigo: "ACT", metaCupos: 10, fechaInicioVentas: sumarDias(hoy, -30), fechaCierreVentas: sumarDias(hoy, 30), fechaInicioClases: sumarDias(hoy, 45),
       },
       {
-        programId, codigo: "FUT", metaCupos: 10, fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2027-01-15", fechaInicioClases: "2027-02-01",
+        programId, codigo: "FUT", metaCupos: 10, fechaInicioVentas: sumarDias(hoy, 31), fechaCierreVentas: sumarDias(hoy, 75), fechaInicioClases: sumarDias(hoy, 90),
       },
     ]).returning();
     const [skuActiva, skuFutura] = await Promise.all([activa, futura].map((cohorte) => skuVirtualDePrueba(db, cohorte.id)));
