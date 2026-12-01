@@ -3,8 +3,8 @@ import { and, eq } from "drizzle-orm";
 import { calls, changeLog, deals, leadContactos, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { abrirDeal, abrirDealHistorico } from "@/lib/deals/mover-etapa";
-import { reconciliarCalendly } from "@/lib/calendly/reconciliar";
-import { colgarSueltaEnDeal } from "@/lib/calendly/colgar-llamada";
+import { alarmasCalendly, reconciliarCalendly } from "@/lib/calendly/reconciliar";
+import { colgarSueltaEnDeal, dealDelEnvioConLaCita } from "@/lib/calendly/colgar-llamada";
 import { anularDeal } from "@/lib/deals/anular-deal";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -35,7 +35,7 @@ async function escenario(args: { correo?: string; uuid?: string; etapa?: "regist
     sourceId,
     leadId: lead.id,
     token: `token-${uuid}-${correo}`,
-    respuestas: { agenda: `https://calendly.com/d/abc/entrevista/invitees/${uuid}` },
+    respuestas: { agenda: { enlace: `https://calendly.com/d/abc/entrevista/invitees/${uuid}` } },
   });
   if (args.llamada !== false) {
     await db.insert(calls).values({
@@ -65,6 +65,15 @@ describe("reconciliarCalendly", () => {
       null,
     ));
   }
+
+  it("evita perder el deal cuando el UUID de la cita esta anidado dentro de respuestas", async () => {
+    const caso = await escenario({ llamada: false });
+
+    expect(await dealDelEnvioConLaCita(db, programId, caso.uuid)).toMatchObject({
+      dealId: caso.dealId,
+      leadId: caso.leadId,
+    });
+  });
 
   it("deja suelta la cita si el deal fue anulado después de emparejarlo", async () => {
     const caso = await escenario({});
@@ -116,13 +125,20 @@ describe("reconciliarCalendly", () => {
     expect(await db.select().from(changeLog).where(and(eq(changeLog.tabla, "calls"), eq(changeLog.campo, "dealId")))).toHaveLength(1);
   });
 
-  it("un UUID presente en envíos de dos deals queda suelto y avisa la duda", async () => {
+  it("evita decidir un deal cuando el mismo UUID aparece en dos deals abiertos", async () => {
     const primero = await escenario({ uuid: "uuid-dudoso" });
     await escenario({ correo: "otra@correo.co", uuid: "uuid-dudoso", llamada: false });
+    expect(await dealDelEnvioConLaCita(db, programId, "uuid-dudoso")).toBeNull();
     const resumen = await reconciliarCalendly(db, programId);
     expect(resumen.dudas).toBeGreaterThan(0);
     expect((await db.select().from(calls).where(eq(calls.huellaFila, "calendly:uuid-dudoso")))[0].dealId).toBeNull();
     expect((await db.select().from(deals).where(eq(deals.id, primero.dealId)))[0].etapa).toBe("calificado");
+  });
+
+  it("evita omitir la alarma cuando un deal tiene cita en su envio pero ninguna llamada", async () => {
+    await escenario({ uuid: "uuid-sin-llamada", llamada: false });
+
+    expect(await alarmasCalendly(db, programId)).toMatchObject({ dealsConCitaSinLlamada: 1 });
   });
 
   it("sin UUID solo usa un correo confirmado; nunca uno unido por teléfono sin confirmar", async () => {

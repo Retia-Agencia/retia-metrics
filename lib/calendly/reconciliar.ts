@@ -64,8 +64,6 @@ export async function alarmasCalendlyDe(
     .groupBy(calls.programId);
   for (const fila of llamadasSueltas) resultado.get(fila.programId)!.llamadasSueltasViejas = Number(fila.n);
 
-  // `#>> '{}'` convierte el string jsonb a texto SQL y desescapa su contenido;
-  // el UUID queda igual que al recorrer el objeto en JavaScript.
   const respuestaDealsSinLlamada = await db.execute(sql`
     select "deals"."program_id" as "programId", count(distinct "deals"."id")::int as "n"
     from "deals"
@@ -76,22 +74,14 @@ export async function alarmasCalendlyDe(
         select 1
         from "submissions"
         inner join "sources" on "sources"."id" = "submissions"."source_id"
-        cross join lateral jsonb_path_query("submissions"."respuestas", 'strict $.**') as "valor"("v")
         where "submissions"."lead_id" = "deals"."lead_id"
           and "sources"."program_id" = "deals"."program_id"
-          and jsonb_typeof("valor"."v") = 'string'
-          and (regexp_match(
-            "valor"."v" #>> '{}',
-            '/invitees/([^/?#[:space:]"'']+)'
-          ))[1] is not null
+          and "submissions"."calendly_invitado_uuid" is not null
           and not exists (
             select 1
             from "calls"
             where "calls"."deal_id" = "deals"."id"
-              and ${uuidDeHuellaSql(calls.huellaFila)} = (regexp_match(
-                "valor"."v" #>> '{}',
-                '/invitees/([^/?#[:space:]"'']+)'
-              ))[1]
+              and ${uuidDeHuellaSql(calls.huellaFila)} = "submissions"."calendly_invitado_uuid"
               and ${vigente(calls)}
           )
       )
@@ -163,7 +153,6 @@ export async function reconciliarCalendly(
     const exacto = uuid ? await dealDelEnvioConLaCita(db, programId, uuid) : null;
     let dealId: string | null = exacto && (!alcance || alcance.has(exacto.leadId)) ? exacto.dealId : null;
     if (uuid && !exacto) {
-      const patron = `%/invitees/${uuid.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
       const posibles = await db
         .selectDistinct({ id: deals.id })
         .from(submissions)
@@ -171,7 +160,7 @@ export async function reconciliarCalendly(
         .innerJoin(deals, and(eq(deals.leadId, submissions.leadId), eq(deals.programId, programId)))
         .where(and(
           // La misma forma usada por dealDelEnvioConLaCita; aqui solo contamos la duda.
-          sql`${submissions.respuestas}::text like ${patron}`,
+          eq(submissions.calendlyInvitadoUuid, uuid),
           notInArray(deals.etapa, ["ganado_completo", "cierre_perdido"]),
           vigente(deals),
         ));
