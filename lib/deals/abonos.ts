@@ -1,10 +1,10 @@
-import { and, eq, ne, notInArray } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray } from "drizzle-orm";
 import { z } from "zod";
-import { abonos, archivos, changeLog, deals, enlacesPago, leads, users } from "@/lib/db/schema";
+import { abonos, archivos, changeLog, deals, enlacesPago, leads, plataformasPago, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { dejarNotaDelActor } from "@/lib/deals/nota-del-sistema";
-import { usd } from "@/lib/format";
+import { fecha, monto, usd } from "@/lib/format";
 import { normalizando } from "@/lib/errors-zod";
 import { trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { esquemaAbono } from "@/lib/abonos/esquema";
@@ -83,12 +83,14 @@ export interface AbonoRegistrado {
 export const esquemaPegarComprobante = z.object({
   abonoId: z.string().uuid("El abono no es válido."),
   comprobanteUrl: z.string().url("El comprobante debe ser una URL válida."),
+  motivo: z.string().trim().max(500).optional().transform((v) => v || null),
 });
 export type DatosPegarComprobante = z.input<typeof esquemaPegarComprobante>;
 
 export const esquemaAdjuntarComprobante = z.object({
   abonoId: z.string().uuid("El abono no es válido."),
   archivoId: z.string().uuid("El archivo no es válido."),
+  motivo: z.string().trim().max(500).optional().transform((v) => v || null),
 });
 export type DatosAdjuntarComprobante = z.input<typeof esquemaAdjuntarComprobante>;
 
@@ -97,6 +99,7 @@ export const esquemaCambiarPlataformaDeAbono = z.object({
   plataformaId: z
     .string({ error: "Elige la plataforma por la que entró el pago." })
     .uuid("Plataforma inválida."),
+  motivo: z.string().trim().max(500).optional().transform((v) => v || null),
 });
 export type DatosCambiarPlataformaDeAbono = z.input<typeof esquemaCambiarPlataformaDeAbono>;
 
@@ -322,7 +325,14 @@ export async function pegarComprobante(
     const entrada = esquemaPegarComprobante.parse(datos);
     await (db as unknown as Transaccion).transaction(async (tx) => {
       const [referencia] = await tx
-        .select({ dealId: abonos.dealId })
+        .select({
+          dealId: abonos.dealId,
+          comprobanteUrl: abonos.comprobanteUrl,
+          comprobanteArchivoId: abonos.comprobanteArchivoId,
+          monto: abonos.monto,
+          moneda: abonos.moneda,
+          fecha: abonos.fecha,
+        })
         .from(abonos)
         .where(and(eq(abonos.id, entrada.abonoId), vigente(abonos)));
       if (!referencia) throw new ErrorDeApp("No existe el abono vigente.", 404);
@@ -332,12 +342,23 @@ export async function pegarComprobante(
       if (!puedeTrabajarDeal(actor, deal)) {
         throw new ErrorDeApp("Solo el dueño del deal puede pegar el comprobante.", 403);
       }
-      await editarConRastro(
+      const reemplazo = referencia.comprobanteUrl != null || referencia.comprobanteArchivoId != null;
+      if (reemplazo && !entrada.motivo) {
+        throw new ErrorDeApp("El motivo es obligatorio para reemplazar el comprobante.", 422);
+      }
+      const editado = await editarConRastro(
         { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead },
         entrada.abonoId,
-        { comprobanteUrl: entrada.comprobanteUrl },
+        { comprobanteUrl: entrada.comprobanteUrl, comprobanteArchivoId: null },
       );
-      if (deal.etapa === "ganado_completo") {
+      if (editado && reemplazo) {
+        await dejarNotaDelActor(
+          tx,
+          deal.id,
+          actor.userId,
+          `Se reemplazó el comprobante del abono de ${monto(Number(referencia.monto), referencia.moneda)} del ${fecha(referencia.fecha)}. Motivo: ${entrada.motivo}`,
+        );
+      } else if (!reemplazo && deal.etapa === "ganado_completo") {
         await dejarNotaDelActor(
           tx,
           deal.id,
@@ -359,7 +380,15 @@ export async function adjuntarComprobante(
     const entrada = esquemaAdjuntarComprobante.parse(datos);
     await (db as unknown as Transaccion).transaction(async (tx) => {
       const [referencia] = await tx
-        .select({ dealId: abonos.dealId, programId: abonos.programId })
+        .select({
+          dealId: abonos.dealId,
+          programId: abonos.programId,
+          comprobanteUrl: abonos.comprobanteUrl,
+          comprobanteArchivoId: abonos.comprobanteArchivoId,
+          monto: abonos.monto,
+          moneda: abonos.moneda,
+          fecha: abonos.fecha,
+        })
         .from(abonos)
         .where(and(eq(abonos.id, entrada.abonoId), vigente(abonos)));
       if (!referencia) throw new ErrorDeApp("No existe el abono vigente.", 404);
@@ -370,14 +399,26 @@ export async function adjuntarComprobante(
         throw new ErrorDeApp("Solo el dueño del deal puede adjuntar el comprobante.", 403);
       }
 
+      const reemplazo = referencia.comprobanteUrl != null || referencia.comprobanteArchivoId != null;
+      if (reemplazo && !entrada.motivo) {
+        throw new ErrorDeApp("El motivo es obligatorio para reemplazar el comprobante.", 422);
+      }
+
       await exigirArchivoDelAbono(tx, actor.userId, entrada.archivoId, referencia.programId, true);
 
-      await editarConRastro(
+      const editado = await editarConRastro(
         { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead },
         entrada.abonoId,
-        { comprobanteArchivoId: entrada.archivoId },
+        { comprobanteArchivoId: entrada.archivoId, comprobanteUrl: null },
       );
-      if (deal.etapa === "ganado_completo") {
+      if (editado && reemplazo) {
+        await dejarNotaDelActor(
+          tx,
+          deal.id,
+          actor.userId,
+          `Se reemplazó el comprobante del abono de ${monto(Number(referencia.monto), referencia.moneda)} del ${fecha(referencia.fecha)}. Motivo: ${entrada.motivo}`,
+        );
+      } else if (!reemplazo && deal.etapa === "ganado_completo") {
         await dejarNotaDelActor(
           tx,
           deal.id,
@@ -404,7 +445,15 @@ export async function cambiarPlataformaDeAbono(
 
     await (db as unknown as Transaccion).transaction(async (tx) => {
       const [abono] = await tx
-        .select({ dealId: abonos.dealId, enlacePagoId: abonos.enlacePagoId, anuladoEn: abonos.anuladoEn })
+        .select({
+          dealId: abonos.dealId,
+          enlacePagoId: abonos.enlacePagoId,
+          anuladoEn: abonos.anuladoEn,
+          plataformaId: abonos.plataformaId,
+          monto: abonos.monto,
+          moneda: abonos.moneda,
+          fecha: abonos.fecha,
+        })
         .from(abonos)
         .where(and(eq(abonos.id, entrada.abonoId), incluyendoAnulados(abonos)));
       if (!abono) throw new ErrorDeApp("No existe el abono.", 404);
@@ -415,12 +464,15 @@ export async function cambiarPlataformaDeAbono(
       if (!puedeTrabajarDeal(actor, deal)) {
         throw new ErrorDeApp("Solo el dueño del deal puede cambiar la plataforma del abono.", 403);
       }
+      if (abono.plataformaId != null && abono.plataformaId !== entrada.plataformaId && !entrada.motivo) {
+        throw new ErrorDeApp("El motivo es obligatorio para cambiar la plataforma del abono.", 422);
+      }
 
       await exigirPlataformaActiva(entrada.plataformaId, tx);
       const [enlace] = abono.enlacePagoId
         ? await tx.select({ plataformaId: enlacesPago.plataformaId }).from(enlacesPago).where(eq(enlacesPago.id, abono.enlacePagoId)).limit(1)
         : [];
-      await editarConRastro(
+      const editado = await editarConRastro(
         { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
         entrada.abonoId,
         {
@@ -428,6 +480,21 @@ export async function cambiarPlataformaDeAbono(
           ...(enlace && enlace.plataformaId !== entrada.plataformaId ? { enlacePagoId: null } : {}),
         },
       );
+      if (editado && abono.plataformaId != null) {
+        const filasPlataforma = await tx
+          .select({ id: plataformasPago.id, nombre: plataformasPago.nombre })
+          .from(plataformasPago)
+          .where(inArray(plataformasPago.id, [abono.plataformaId, entrada.plataformaId]));
+        const nombres = new Map(filasPlataforma.map((fila) => [fila.id, fila.nombre]));
+        await dejarNotaDelActor(
+          tx,
+          deal.id,
+          actor.userId,
+          `Cambio de plataforma del abono de ${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}: ${nombres.get(abono.plataformaId)} → ${nombres.get(entrada.plataformaId)}. Motivo: ${entrada.motivo}`,
+          undefined,
+          opciones.origen ?? "app",
+        );
+      }
     });
   });
 }

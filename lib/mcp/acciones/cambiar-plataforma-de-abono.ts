@@ -15,11 +15,13 @@ const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   abono_id: z.string().uuid("Abono inválido."),
   plataforma_id: z.string().uuid("Plataforma inválida."),
+  motivo: z.string().max(500).optional(),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {
   abonoId: string;
   plataformaId: string;
+  motivo?: string;
 }
 
 async function ejecutar(
@@ -34,6 +36,7 @@ async function ejecutar(
   await cambiarPlataformaDeAbono(db, actor, {
     abonoId: objetivo.abonoId,
     plataformaId: objetivo.plataformaId,
+    motivo: objetivo.motivo,
   }, { origen: "mcp" });
   return estadoParaAccionAbono(db, objetivo.abonoId);
 }
@@ -41,18 +44,20 @@ async function ejecutar(
 export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
   clave: "cambiar_plataforma_de_abono",
   titulo: "Cambiar plataforma de abono",
-  cuandoUsarla: "Cuando un abono quedó asociado a la plataforma equivocada.",
+  cuandoUsarla: "Cuando un abono quedó asociado a la plataforma equivocada. Si ya tenía plataforma, requiere el motivo del cambio.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
     abono_id: "00000000-0000-4000-8000-000000000001",
     plataforma_id: "00000000-0000-4000-8000-000000000002",
+    motivo: "La plataforma se registró incorrectamente.",
   },
   puede: (contexto) => puedeVerOperacion(contexto.rol),
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     abonoId: entrada.abono_id,
     plataformaId: entrada.plataforma_id,
+    motivo: entrada.motivo,
   }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;

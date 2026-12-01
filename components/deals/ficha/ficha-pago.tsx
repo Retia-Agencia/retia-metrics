@@ -45,7 +45,7 @@ type Dialogo =
   | { tipo: "abono" }
   | { tipo: "anular"; abono: FichaDeAbono }
   | { tipo: "plataforma"; abono: FichaDeAbono }
-  | { tipo: "comprobante"; abono: FichaDeAbono }
+  | { tipo: "comprobante"; abono: FichaDeAbono; reemplazo: boolean }
   | { tipo: "acuerdo" }
   | { tipo: "descuento" };
 
@@ -252,8 +252,13 @@ export function FichaPago({
                     </a>
                   ) : null}
                   {!a.comprobanteUrl && !a.comprobanteArchivoId && !anulada && puedeTrabajar && !anulado ? (
-                    <Button size="xs" variant="secondary" onClick={() => setDialogo({ tipo: "comprobante", abono: a })}>
+                    <Button size="xs" variant="secondary" onClick={() => setDialogo({ tipo: "comprobante", abono: a, reemplazo: false })}>
                       Agregar comprobante
+                    </Button>
+                  ) : null}
+                  {(a.comprobanteUrl || a.comprobanteArchivoId) && !anulada && puedeTrabajar && !anulado ? (
+                    <Button size="xs" variant="ghost" onClick={() => setDialogo({ tipo: "comprobante", abono: a, reemplazo: true })}>
+                      Cambiar comprobante
                     </Button>
                   ) : null}
                   {!anulada && puedeRegistrar && !anulado ? (
@@ -292,7 +297,7 @@ export function FichaPago({
       ) : null}
       {dialogo?.tipo === "abono" ? <DialogoRegistrarAbono ficha={ficha} opciones={opciones} hoy={hoy} ticketDeshabilitado={cerrado || !aceptaAbono} motivoTicketDeshabilitado={cerrado ? "El deal ya está cerrado." : `Desde ${nombreDeEtapa[ficha.etapa]} aún no se cobra el programa: mueve el deal a una etapa donde el lead ya hable de pagar.`} onCerrar={cerrar} /> : null}
       {dialogo?.tipo === "plataforma" ? <DialogoCambiarPlataforma ficha={ficha} abono={dialogo.abono} opciones={opciones} onCerrar={cerrar} /> : null}
-      {dialogo?.tipo === "comprobante" ? <DialogoComprobante abono={dialogo.abono} onCerrar={cerrar} /> : null}
+      {dialogo?.tipo === "comprobante" ? <DialogoComprobante abono={dialogo.abono} reemplazo={dialogo.reemplazo} onCerrar={cerrar} /> : null}
       {dialogo?.tipo === "acuerdo" ? <DialogoAcuerdo ficha={ficha} onCerrar={cerrar} /> : null}
       {dialogo?.tipo === "descuento" ? <DialogoDescuento ficha={ficha} onCerrar={cerrar} /> : null}
     </Card>
@@ -448,18 +453,20 @@ function DialogoCambiarPlataforma({
 }) {
   const { pendiente, correr } = useAccion();
   const [plataformaId, setPlataformaId] = useState<string | null>(abono.plataformaId);
+  const [motivo, setMotivo] = useState("");
+  const requiereMotivo = abono.plataformaId != null;
   return (
     <DialogoForm
       titulo="Cambiar plataforma"
       descripcion={`${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}. El monto y la fecha no cambian.`}
       pendiente={pendiente}
       onCerrar={onCerrar}
-      deshabilitarConfirmar={!plataformaId}
+      deshabilitarConfirmar={!plataformaId || plataformaId === abono.plataformaId || (requiereMotivo && motivo.trim() === "")}
       confirmar={{
         texto: "Guardar plataforma",
         enCurso: "Guardando…",
         onClick: () => correr(
-          () => cambiarPlataformaDeAbonoAccion({ abonoId: abono.id, plataformaId: plataformaId! }),
+          () => cambiarPlataformaDeAbonoAccion({ abonoId: abono.id, plataformaId: plataformaId!, motivo }),
           { exito: "Plataforma actualizada.", alExito: onCerrar },
         ),
       }}
@@ -472,26 +479,39 @@ function DialogoCambiarPlataforma({
           onValueChange={setPlataformaId}
         />
       </Campo>
+      {requiereMotivo ? (
+        <Campo etiqueta="Motivo del cambio" ayuda="Obligatorio porque el abono ya tiene una plataforma.">
+          <textarea required className={claseTextarea} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        </Campo>
+      ) : null}
     </DialogoForm>
   );
 }
 
-function DialogoComprobante({ abono, onCerrar }: { abono: FichaDeAbono; onCerrar: () => void }) {
+function DialogoComprobante({ abono, reemplazo, onCerrar }: { abono: FichaDeAbono; reemplazo: boolean; onCerrar: () => void }) {
   const { pendiente, correr } = useAccion();
   const [url, setUrl] = useState("");
+  const [motivo, setMotivo] = useState("");
   const [modo, setModo] = useState<"elegir" | "subir" | "link">("elegir");
+  const titulo = reemplazo ? "Cambiar comprobante" : "Agregar comprobante";
+  const descripcion = `${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}.${reemplazo ? " El comprobante actual se reemplaza; el cambio queda en la actividad del deal." : ""}`;
 
   if (modo === "elegir") {
     return (
       <DialogoForm
-        titulo="Agregar comprobante"
-        descripcion={`${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}.`}
+        titulo={titulo}
+        descripcion={descripcion}
         pendiente={false}
         onCerrar={onCerrar}
       >
+        {reemplazo ? (
+          <Campo etiqueta="Motivo del cambio">
+            <textarea required className={claseTextarea} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          </Campo>
+        ) : null}
         <div className="grid gap-2 sm:grid-cols-2">
-          <Button type="button" onClick={() => setModo("subir")}>Subir archivo</Button>
-          <Button type="button" variant="secondary" onClick={() => setModo("link")}>Pegar link</Button>
+          <Button type="button" disabled={reemplazo && motivo.trim() === ""} onClick={() => setModo("subir")}>Subir archivo</Button>
+          <Button type="button" variant="secondary" disabled={reemplazo && motivo.trim() === ""} onClick={() => setModo("link")}>Pegar link</Button>
         </div>
       </DialogoForm>
     );
@@ -500,15 +520,15 @@ function DialogoComprobante({ abono, onCerrar }: { abono: FichaDeAbono; onCerrar
   if (modo === "subir") {
     return (
       <DialogoForm
-        titulo="Subir comprobante"
-        descripcion={`${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}.`}
+        titulo={reemplazo ? "Cambiar comprobante" : "Subir comprobante"}
+        descripcion={descripcion}
         pendiente={false}
         onCerrar={onCerrar}
       >
         <SubirArchivo
           pedirSubida={(meta) => pedirSubidaComprobanteAccion({ abonoId: abono.id, ...meta })}
           alSubir={async (archivoId) => {
-            const resultado = await confirmarComprobanteAccion({ abonoId: abono.id, archivoId });
+            const resultado = await confirmarComprobanteAccion({ abonoId: abono.id, archivoId, motivo });
             if (!resultado.ok) throw new Error(resultado.error);
             onCerrar();
           }}
@@ -519,15 +539,15 @@ function DialogoComprobante({ abono, onCerrar }: { abono: FichaDeAbono; onCerrar
 
   return (
     <DialogoForm
-      titulo="Pegar link del comprobante"
-      descripcion={`${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}.`}
+      titulo={reemplazo ? "Cambiar comprobante" : "Pegar link del comprobante"}
+      descripcion={descripcion}
       pendiente={pendiente}
       onCerrar={onCerrar}
       deshabilitarConfirmar={url.trim() === ""}
       confirmar={{
         texto: "Guardar comprobante",
         enCurso: "Guardando…",
-        onClick: () => correr(() => pegarComprobanteAccion({ abonoId: abono.id, comprobanteUrl: url.trim() }), {
+        onClick: () => correr(() => pegarComprobanteAccion({ abonoId: abono.id, comprobanteUrl: url.trim(), motivo }), {
           exito: "Comprobante guardado.",
           alExito: onCerrar,
         }),

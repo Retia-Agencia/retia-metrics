@@ -151,6 +151,31 @@ describe("adjuntar comprobante", () => {
     }]);
   });
 
+  it("exige motivo al reemplazar un link y conserva la corrección en la actividad", async () => {
+    const { dealId, abonoId } = await nuevoAbono();
+    const comprobanteUrl = "https://drive.google.com/comprobante-anterior";
+    await db.update(abonos).set({ comprobanteUrl }).where(eq(abonos.id, abonoId));
+    const archivoId = await archivoListo();
+
+    const error = await errorDe(adjuntarComprobante(db, actor(), { abonoId, archivoId }));
+    expect(error).toMatchObject({ status: 422 });
+    expect((await db.select().from(abonos).where(eq(abonos.id, abonoId)))[0]).toMatchObject({
+      comprobanteArchivoId: null,
+      comprobanteUrl,
+    });
+
+    const motivo = "El cliente envió un comprobante legible.";
+    await adjuntarComprobante(db, actor(), { abonoId, archivoId, motivo });
+
+    expect((await db.select().from(abonos).where(eq(abonos.id, abonoId)))[0]).toMatchObject({
+      comprobanteArchivoId: archivoId,
+      comprobanteUrl: null,
+    });
+    expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId))).toEqual(
+      expect.arrayContaining([expect.objectContaining({ tipo: "nota", userId: closer, nota: expect.stringContaining(motivo) })]),
+    );
+  });
+
   it("rechaza al closer que no es dueño", async () => {
     const { abonoId } = await nuevoAbono();
     expect((await errorDe(adjuntarComprobante(db, actor(otroCloser), { abonoId, archivoId: await archivoListo(programId, otroCloser) }))).status).toBe(403);
