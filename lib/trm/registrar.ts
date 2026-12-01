@@ -1,6 +1,7 @@
 import { max, min } from "drizzle-orm";
 import { abonos, gastoPauta, tasasCambio } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { vigente } from "@/lib/queries/vigente";
 import { desplazarFecha, fechaBogotaSchema } from "./fecha";
 import { leerTrmPublicada, type TrmPublicada } from "./fuente";
 
@@ -35,7 +36,7 @@ export async function leerTrm(
     db.select({ primeraTasa: min(tasasCambio.vigenteDesde), ultima: max(tasasCambio.vigenteDesde) })
       .from(tasasCambio),
     db.select({ primerGasto: min(gastoPauta.fecha) }).from(gastoPauta),
-    db.select({ primerAbono: min(abonos.fecha) }).from(abonos),
+    db.select({ primerAbono: min(abonos.fecha) }).from(abonos).where(vigente(abonos)),
   ]);
   // Lo normal es repasar la última semana. Pero un gasto anterior a la primera tasa guardada
   // (uno manual cargado tarde) también tiene que poder convertirse: el relleno baja hasta él.

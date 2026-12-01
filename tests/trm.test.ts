@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/trm/datos-gov-2026-10-01-a-15.json";
-import { cohorts, deals, gastoPauta, leads, programs, tasasCambio } from "@/lib/db/schema";
+import { cohorts, deals, gastoPauta, programs, tasasCambio } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { tasasDelRango, trmDeHoy } from "@/lib/trm/consultar";
 import { leerTrmPublicada } from "@/lib/trm/fuente";
@@ -8,6 +8,7 @@ import { leerTrm } from "@/lib/trm/registrar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
+import { crearLeadDePrueba } from "./helpers/crear-lead-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -85,8 +86,8 @@ describe("TRM oficial", () => {
     });
     const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "trm-abono", nombre: "TRM abono" }).returning();
     const [cohorte] = await db.insert(cohorts).values({ programId: programa.id, codigo: "C1", metaCupos: 1 }).returning();
-    const [lead] = await db.insert(leads).values({ programId: programa.id, emailNormalizado: "trm-abono@retia.test" }).returning();
-    const [deal] = await db.insert(deals).values({ programId: programa.id, leadId: lead.id, cohortId: cohorte.id, etapa: "ganado_parcial", valorVendidoUsd: "100" }).returning();
+    const lead = await crearLeadDePrueba(db, { programId: programa.id, emailNormalizado: "trm-abono@retia.test" });
+    const [deal] = await db.insert(deals).values({ programId: programa.id, leadId: lead.id, cohortId: cohorte.id }).returning();
     await abonoDePrueba(db, { programId: programa.id, dealId: deal.id, fecha: "2026-10-01", monto: "50" });
     const lectura = await leerTrm(db, { hoy: "2026-10-14", fetchImpl: fetchGrabado() });
     expect(lectura.desde).toBe("2026-10-01");

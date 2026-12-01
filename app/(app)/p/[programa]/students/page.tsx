@@ -21,8 +21,10 @@ import { BuscadorUrl } from "@/components/filtros/buscador-url";
 import type { FiltroDeclarado } from "@/components/filtros/declaracion";
 import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
 import { PagosDeStudentCelda } from "@/components/deals/pagos-de-student";
-import { resumenMonetarioDeLinea, totalesMonetariosDeStudents, type VistaMonedaStudents } from "@/lib/students/moneda";
+import { copDeAbono, resumenMonetarioDeLinea, type VistaMonedaStudents } from "@/lib/students/moneda";
 import { lineaVendidaCasaFiltro } from "@/lib/queries/estudiantes";
+import { totalesDeStudents } from "@/lib/queries/estudiantes-totales";
+import { Pestanas } from "@/components/layout/pestanas";
 
 export const dynamic = "force-dynamic";
 
@@ -121,7 +123,26 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
   const lineasVisibles = filasPorSku.flatMap(({ student, linea }) => linea ? [{ ...linea, dealId: student.dealId }] : []);
   const idsLineasVisibles = new Set(lineasVisibles.map((linea) => linea.lineaId));
   const abonosVisibles = [...pagos.values()].flatMap((pago) => pago.abonos).filter((abono) => idsLineasVisibles.has(abono.lineaId));
-  const totales = totalesMonetariosDeStudents(lineasVisibles, abonosVisibles, vistaMoneda);
+  const totalesUsd = totalesDeStudents(lineasVisibles.map((linea) => ({
+    saldo: {
+      moneda: "USD",
+      abonado: linea.abonadoUsd,
+      saldo: linea.saldoUsd,
+      sinSaldoPorque: linea.sinSaldoPorque,
+    },
+  })));
+  const totalUsd = totalesUsd.porMoneda.find((total) => total.moneda === "USD")
+    ?? { recaudado: 0, porCobrar: 0 };
+  const abonosVigentes = abonosVisibles.filter((abono) => abono.anuladoEn == null);
+  const recaudadoCopPorPago = abonosVigentes.map((abono) => copDeAbono(abono, vistaMoneda).valor);
+  const totales = moneda === "usd"
+    ? totalUsd
+    : {
+        recaudado: modoTrm === "pago"
+          ? (recaudadoCopPorPago.some((valor) => valor == null) ? null : recaudadoCopPorPago.reduce<number>((suma, valor) => suma + valor!, 0))
+          : (vistaMoneda.trmHoy == null ? null : totalUsd.recaudado * vistaMoneda.trmHoy),
+        porCobrar: vistaMoneda.trmHoy == null ? null : totalUsd.porCobrar * vistaMoneda.trmHoy,
+      };
   const resumen = (
     <>
       <span>Completos <span className="cifra font-semibold text-foreground">{num(completos)}</span></span>
@@ -188,7 +209,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                     : resumenLinea?.saldo.valor == null
                       ? (moneda === "cop" ? "COP sin TRM" : "USD sin definir")
                       : moneda === "cop"
-                        ? `${cop(resumenLinea.saldo.valor)} a TRM ${num(vistaMoneda.trmHoy!, 2)}`
+                        ? cop(resumenLinea.saldo.valor)
                         : usd(resumenLinea.saldo.valor);
                   const href = enlaceConVuelta(`/p/${programa.slug}/deals/${f.dealId}`, origen);
                   const hrefLead = enlaceConVuelta(`/p/${programa.slug}/leads/${f.leadId}`, origen);
@@ -229,7 +250,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                         <CeldaDeal
                           abreFicha={abreFicha}
                           href={href}
-                          extra={resumenLinea?.saldo.valor != null ? "cifra" : "text-muted-foreground"}
+                          extra={resumenLinea?.saldo.valor != null ? "cifra whitespace-nowrap" : "text-muted-foreground"}
                         >
                           {saldo}
                         </CeldaDeal>
@@ -272,17 +293,18 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                 <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
                   <span>
                     Recaudado{" "}
-                    <span className="cifra font-semibold text-foreground">
-                      {formatearTotalStudents(totales.pagado, vistaMoneda, modoTrm === "pago")}
+                    <span className="cifra whitespace-nowrap font-semibold text-foreground">
+                      {formatearTotalStudents(totales.recaudado, vistaMoneda)}
                     </span>
                   </span>
                   <span>
                     Por cobrar{" "}
-                    <span className="cifra font-semibold text-foreground">
-                      {formatearTotalStudents(totales.saldo, vistaMoneda)}
+                    <span className="cifra whitespace-nowrap font-semibold text-foreground">
+                      {formatearTotalStudents(totales.porCobrar, vistaMoneda)}
                     </span>
                   </span>
                 </div>
+              {totalesUsd.sinValorVendido > 0 ? <p className="text-right">{num(totalesUsd.sinValorVendido)} sin valor vendido</p> : null}
               {moneda === "cop" ? <p className="text-right">{etiquetaTrm(trmHoy, modoTrm)}</p> : null}
             </CardFooter>
           ) : null}
@@ -298,18 +320,23 @@ function SelectorDeMoneda({ slug, query, moneda, modoTrm }: {
   moneda: "usd" | "cop";
   modoTrm: "hoy" | "pago";
 }) {
-  const clase = (activo: boolean) => `rounded-md px-2 py-1 ${activo ? "bg-foreground text-background" : "hover:bg-muted"}`;
-  return <div className="flex flex-wrap items-center gap-1 text-xs">
-    <span className="text-muted-foreground">Ver en:</span>
-    <Enlace precarga="nunca" href={urlDeStudents(slug, query, { moneda: null, trm: null })} className={clase(moneda === "usd")}>USD</Enlace>
-    <span aria-hidden>·</span>
-    <Enlace precarga="nunca" href={urlDeStudents(slug, query, { moneda: "cop", trm: null })} className={clase(moneda === "cop")}>COP</Enlace>
-    {moneda === "cop" ? <>
-      <span className="ml-2 text-muted-foreground">TRM:</span>
-      <Enlace precarga="nunca" href={urlDeStudents(slug, query, { moneda: "cop", trm: null })} className={clase(modoTrm === "hoy")}>hoy</Enlace>
-      <span aria-hidden>·</span>
-      <Enlace precarga="nunca" href={urlDeStudents(slug, query, { moneda: "cop", trm: "pago" })} className={clase(modoTrm === "pago")}>del día del pago</Enlace>
-    </> : null}
+  return <div className="flex flex-wrap items-center gap-2">
+    <Pestanas
+      etiqueta="Moneda"
+      activa={moneda}
+      grupos={[{ titulo: "Ver en", pestanas: [
+        { id: "usd", etiqueta: "USD", descripcion: "Cifras en dólares", href: urlDeStudents(slug, query, { moneda: null, trm: null }) },
+        { id: "cop", etiqueta: "COP", descripcion: "Cifras en pesos colombianos a la TRM", href: urlDeStudents(slug, query, { moneda: "cop", trm: null }) },
+      ] }]}
+    />
+    {moneda === "cop" ? <Pestanas
+      etiqueta="TRM"
+      activa={modoTrm}
+      grupos={[{ titulo: "TRM", pestanas: [
+        { id: "hoy", etiqueta: "Hoy", descripcion: "TRM vigente hoy", href: urlDeStudents(slug, query, { moneda: "cop", trm: null }) },
+        { id: "pago", etiqueta: "Del día del pago", descripcion: "Cada abono a la TRM del día en que se pagó", href: urlDeStudents(slug, query, { moneda: "cop", trm: "pago" }) },
+      ] }]}
+    /> : null}
   </div>;
 }
 
@@ -330,11 +357,9 @@ function urlDeStudents(
   return `/p/${slug}/students${cadena ? `?${cadena}` : ""}`;
 }
 
-function formatearTotalStudents(valor: number | null, vista: VistaMonedaStudents, tasasDistintas = false) {
+function formatearTotalStudents(valor: number | null, vista: VistaMonedaStudents) {
   if (vista.moneda === "usd") return valor == null ? "USD sin definir" : usd(valor);
-  if (valor == null || (!tasasDistintas && vista.trmHoy == null)) return "COP sin TRM";
-  if (tasasDistintas) return `${cop(valor)} · TRM de cada pago`;
-  return `${cop(valor)} a TRM ${num(vista.trmHoy!, 2)}`;
+  return valor == null ? "COP sin TRM" : cop(valor);
 }
 
 function etiquetaTrm(
@@ -342,7 +367,9 @@ function etiquetaTrm(
   modo: "hoy" | "pago",
 ) {
   if (!trm) return "COP sin TRM";
-  if (modo === "pago") return `Recaudado a la TRM de cada pago; Por cobrar a TRM ${num(trm.pesosPorDolar, 2)} de hoy`;
+  if (modo === "pago") return trm.cubreHoy
+    ? `Recaudado a la TRM de cada pago; Por cobrar a TRM ${num(trm.pesosPorDolar, 2)} vigente hoy, ${fecha(hoyEnBogota())}.`
+    : `Recaudado a la TRM de cada pago; Por cobrar a TRM ${num(trm.pesosPorDolar, 2)} publicada el ${fecha(trm.vigenteDesde)}.`;
   return trm.cubreHoy
     ? `COP a TRM ${num(trm.pesosPorDolar, 2)} vigente hoy, ${fecha(hoyEnBogota())} (Superintendencia Financiera)`
     : `COP a TRM ${num(trm.pesosPorDolar, 2)} publicada el ${fecha(trm.vigenteDesde)} (Superintendencia Financiera)`;
