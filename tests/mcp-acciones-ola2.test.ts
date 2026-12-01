@@ -360,7 +360,7 @@ describe("acciones MCP ola 2", () => {
   it("cambiar_plataforma_de_abono confirma, deja rastro mcp y, como en la app, no se deshace", async () => {
     const dealId = await nuevoDeal();
     const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", concepto: "adicional", nota: "Mentoría", plataformaId, registradoPorUserId: closerId });
-    const resultado = await aplicar("cambiar_plataforma_de_abono", { deal_id: dealId, abono_id: abono.id, plataforma_id: otraPlataformaId });
+    const resultado = await aplicar("cambiar_plataforma_de_abono", { deal_id: dealId, abono_id: abono.id, plataforma_id: otraPlataformaId, motivo: "Plataforma equivocada" });
     expect((await db.select().from(abonos).where(eq(abonos.id, abono.id)))[0].plataformaId).toBe(otraPlataformaId);
     expect(evento(resultado)).toBeNull();
     const rastro = await db.select().from(changeLog).where(and(eq(changeLog.registroId, abono.id), eq(changeLog.campo, "plataformaId")));
@@ -436,6 +436,7 @@ describe("acciones MCP ola 2", () => {
         deal_id: dealId,
         abono_id: objetivo.id,
         plataforma_id: otraPlataformaId,
+        motivo: "Plataforma equivocada",
       } : {
         deal_id: dealId,
         abono_id: objetivo.id,
