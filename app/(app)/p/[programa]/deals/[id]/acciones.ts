@@ -560,6 +560,7 @@ export async function pedirSubidaParaAbonoAccion(
 const esquemaCambiarPlataformaDeAbonoAccion = z.object({
   abonoId: id("Abono inválido."),
   plataformaId: plataformaObligatoria(),
+  motivo: z.string().max(500).optional(),
 });
 export type EntradaCambiarPlataformaDeAbono = z.input<typeof esquemaCambiarPlataformaDeAbonoAccion>;
 
@@ -605,6 +606,7 @@ export async function crearPlataformaParaAbonoAccion(
 const esquemaComprobanteAccion = z.object({
   abonoId: id("Abono inválido."),
   comprobanteUrl: z.string().url("El comprobante debe ser una URL válida."),
+  motivo: z.string().max(500).optional(),
 });
 export type EntradaPegarComprobante = z.input<typeof esquemaComprobanteAccion>;
 
@@ -651,6 +653,7 @@ export async function pedirSubidaComprobanteAccion(
 const esquemaConfirmarComprobanteAccion = z.object({
   abonoId: id("Abono inválido."),
   archivoId: id("Archivo inválido."),
+  motivo: z.string().max(500).optional(),
 });
 export type EntradaConfirmarComprobante = z.input<typeof esquemaConfirmarComprobanteAccion>;
 

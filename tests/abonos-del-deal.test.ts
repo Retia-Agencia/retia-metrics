@@ -314,13 +314,41 @@ describe("cambiarPlataformaDeAbono", () => {
     const registrada = await registrarAbono(db, comoCloser(), abono(dealId, "300"));
     const nueva = (await db.insert(plataformasPago).values({ nombre: "Wompi" }).returning())[0];
 
-    await cambiarPlataformaDeAbono(db, comoCloser(), { abonoId: registrada.abonoId, plataformaId: nueva.id });
+    await cambiarPlataformaDeAbono(db, comoCloser(), {
+      abonoId: registrada.abonoId,
+      plataformaId: nueva.id,
+      motivo: "Se eligió la plataforma equivocada.",
+    });
 
     const [fila] = await abonosDe(dealId);
     expect(fila).toMatchObject({ enlacePagoId: null, plataformaId: nueva.id, monto: "300.00", fecha: "2026-09-28" });
     const cambios = (await db.select().from(changeLog).where(eq(changeLog.registroId, registrada.abonoId)))
       .filter((c) => c.campo === "plataformaId");
     expect(cambios).toContainEqual(expect.objectContaining({ valorAnterior: plataformaId, valorNuevo: nueva.id, userId: closer }));
+  });
+
+  it("exige motivo para corregir una plataforma existente y deja la corrección en la actividad", async () => {
+    const dealId = await nuevoDeal("atendido");
+    const registrada = await registrarAbono(db, comoCloser(), abono(dealId, "300"));
+    const nueva = (await db.insert(plataformasPago).values({ nombre: "Mercado Pago" }).returning())[0];
+
+    const error = await capturar(
+      cambiarPlataformaDeAbono(db, comoCloser(), { abonoId: registrada.abonoId, plataformaId: nueva.id }),
+    );
+    expect(error).toMatchObject({ status: 422, message: "El motivo es obligatorio para cambiar la plataforma del abono." });
+    expect((await abonosDe(dealId))[0].plataformaId).toBe(plataformaId);
+
+    const motivo = "El soporte confirma que el pago entró por Mercado Pago.";
+    await cambiarPlataformaDeAbono(db, comoCloser(), {
+      abonoId: registrada.abonoId,
+      plataformaId: nueva.id,
+      motivo,
+    });
+
+    expect((await abonosDe(dealId))[0].plataformaId).toBe(nueva.id);
+    expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId))).toEqual(
+      expect.arrayContaining([expect.objectContaining({ tipo: "nota", userId: closer, nota: expect.stringContaining(motivo) })]),
+    );
   });
 
   it("un abono anulado responde 409 y no se modifica", async () => {
@@ -354,7 +382,7 @@ describe("cambiarPlataformaDeAbono", () => {
     await cambiarPlataformaDeAbono(
       db,
       { userId: developer, rol: "developer", operaComoCloser: false },
-      { abonoId: registrada.abonoId, plataformaId: nueva.id },
+      { abonoId: registrada.abonoId, plataformaId: nueva.id, motivo: "Corrección administrativa." },
     );
     expect((await abonosDe(dealId))[0]).toMatchObject({ enlacePagoId: null, plataformaId: nueva.id });
   });
