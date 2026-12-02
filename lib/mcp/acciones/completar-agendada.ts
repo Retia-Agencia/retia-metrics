@@ -1,0 +1,104 @@
+import { z } from "zod";
+import { puedeVerOperacion } from "@/lib/auth/roles";
+import { exigirLlamadaVisible } from "@/lib/deals/alcance";
+import {
+  estadoParaAccionDeal,
+  estadoParaAccionLlamada,
+  huellaDeAccionLlamada,
+} from "@/lib/deals/estado-para-accion";
+import { completarAgendada, esquemaCompletar, instante } from "@/lib/deals/llamadas";
+import { ErrorDeApp } from "@/lib/errors";
+import { ensayar } from "./ensayo";
+import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+
+const argumentos = z.object({
+  deal_id: z.string().uuid("Deal inválido."),
+  llamada_id: z.string().uuid("Llamada inválida."),
+  dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD."),
+  hora: z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM."),
+  link_calendly: z.string().url("El link de la reunión no es una URL válida.").optional(),
+}).strict();
+
+interface Objetivo extends ObjetivoAccionMcp {
+  llamadaId: string;
+  dia: string;
+  hora: string;
+  linkCalendly?: string;
+}
+
+async function ejecutar(
+  db: Parameters<typeof completarAgendada>[0],
+  actor: Parameters<typeof completarAgendada>[1],
+  objetivo: Objetivo,
+) {
+  const llamada = await exigirLlamadaVisible(db, actor, objetivo.llamadaId);
+  if (llamada.dealId !== objetivo.id) {
+    throw new ErrorDeApp("No existe esa llamada en el deal.", 404);
+  }
+  const entrada = esquemaCompletar.parse({
+    callId: objetivo.llamadaId,
+    dia: objetivo.dia,
+    hora: objetivo.hora,
+    linkCalendly: objetivo.linkCalendly,
+  });
+  await completarAgendada(db, actor, {
+    callId: entrada.callId,
+    fechaAgenda: instante(entrada.dia, entrada.hora),
+    linkCalendly: entrada.linkCalendly,
+  }, { origen: "mcp" });
+  return {
+    deal: await estadoParaAccionDeal(db, objetivo.id),
+    llamada: await estadoParaAccionLlamada(db, objetivo.llamadaId),
+  };
+}
+
+export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
+  clave: "completar_agendada",
+  titulo: "Completar cita agendada",
+  cuandoUsarla: "Cuando una cita agendada sin closer necesita fecha, hora y, si existe, enlace de Calendly.",
+  argumentos,
+  ejemplo: {
+    deal_id: "00000000-0000-4000-8000-000000000000",
+    llamada_id: "00000000-0000-4000-8000-000000000001",
+    dia: "2026-12-02",
+    hora: "10:00",
+  },
+  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  objetivos: (entrada) => [{
+    id: entrada.deal_id,
+    llamadaId: entrada.llamada_id,
+    dia: entrada.dia,
+    hora: entrada.hora,
+    linkCalendly: entrada.link_calendly,
+  }],
+  async revisar(db, actor, base) {
+    const objetivo = base as Objetivo;
+    const [deal, llamada] = await Promise.all([
+      estadoParaAccionDeal(db, objetivo.id),
+      estadoParaAccionLlamada(db, objetivo.llamadaId),
+    ]);
+    const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
+    return {
+      antes: deal && llamada
+        ? { etapa: deal.etapa, fechaAgenda: llamada.fechaAgenda?.toISOString() ?? null }
+        : null,
+      despues: prueba.ok
+        ? {
+            etapa: prueba.resultado.deal?.etapa ?? null,
+            fechaAgenda: prueba.resultado.llamada?.fechaAgenda?.toISOString() ?? null,
+          }
+        : null,
+      sePuedeAplicar: prueba.ok,
+      razon: prueba.ok ? null : prueba.razon,
+    };
+  },
+  huella: (db, objetivo, opciones) => huellaDeAccionLlamada(
+    db,
+    objetivo.id,
+    (objetivo as Objetivo).llamadaId,
+    opciones,
+  ),
+  aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  seDeshace: false,
+  efectoExterno: false,
+};

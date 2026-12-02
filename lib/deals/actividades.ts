@@ -38,9 +38,24 @@ export const esquemaRegistrarActividad = z.object({
 });
 export type DatosRegistrarActividad = z.input<typeof esquemaRegistrarActividad>;
 
+const vacioAUndefined = (valor: unknown) =>
+  typeof valor === "string" && valor.trim() === "" ? undefined : valor;
+export const esquemaActividad = z.object({
+  dealId: z.string().uuid("Deal inválido."),
+  tipo: z.enum(["contacto", "nota"]),
+  canal: z.preprocess(vacioAUndefined, z.string().max(60).optional()),
+  nota: z.string(),
+});
+export type EntradaActividad = z.input<typeof esquemaActividad>;
+
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
-export async function registrarActividad(db: Db, actor: ActorDeDeal, datos: DatosRegistrarActividad): Promise<string> {
+export async function registrarActividad(
+  db: Db,
+  actor: ActorDeDeal,
+  datos: DatosRegistrarActividad,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<string> {
   return normalizando(async () => {
     const { dealId, tipo, canal, fecha, nota } = esquemaRegistrarActividad.parse(datos);
 
@@ -64,11 +79,12 @@ export async function registrarActividad(db: Db, actor: ActorDeDeal, datos: Dato
           ownerNuevo: actor.userId,
           actorId: actor.userId,
           etiqueta: emailLead,
+          origen: opciones.origen,
         });
       }
 
       const actividadId = await crearConRastro(
-        { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead },
+        { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
         {
           dealId: deal.id,
           tipo,
@@ -84,11 +100,11 @@ export async function registrarActividad(db: Db, actor: ActorDeDeal, datos: Dato
       // A dónde va lo decide `etapaTrasActividad`, la misma regla con la que la ficha lo explica.
       const destino = etapaTrasActividad(etapa, tipo);
       if (destino !== etapa && etapa !== "en_gestion") {
-        const hecho = await moverEtapa(tx, { dealId: deal.id, a: "en_gestion", actor: sistema });
+        const hecho = await moverEtapa(tx, { dealId: deal.id, a: "en_gestion", actor: sistema, origen: opciones.origen });
         etapa = hecho.a;
       }
       if (destino === "contactado" && etapa === "en_gestion") {
-        const hecho = await moverEtapa(tx, { dealId: deal.id, a: "contactado", actor: sistema });
+        const hecho = await moverEtapa(tx, { dealId: deal.id, a: "contactado", actor: sistema, origen: opciones.origen });
         etapa = hecho.a;
       }
       return actividadId;

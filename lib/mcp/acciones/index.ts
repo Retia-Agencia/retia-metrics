@@ -12,6 +12,10 @@ import { anularLlamadaMcp } from "./anular-llamada";
 import { marcarFallidaMcp } from "./marcar-fallida";
 import { asignarLlamadaSueltaMcp } from "./asignar-llamada-suelta";
 import { reasignarDealMcp } from "./reasignar-deal";
+import { reclamarDealMcp } from "./reclamar-deal";
+import { registrarActividadMcp } from "./registrar-actividad";
+import { anotarMcp } from "./anotar";
+import { completarAgendadaMcp } from "./completar-agendada";
 import { crearSkuMcp, desactivarSkuMcp, editarSkuMcp, reactivarSkuMcp } from "./skus";
 import { anularLineaMcp, asignarSkuMcp, editarValorLineaMcp, quitarLineaMcp } from "./lineas";
 import type { AccionMcp } from "./tipos";
@@ -31,6 +35,10 @@ export const ACCIONES = [
   marcarFallidaMcp,
   asignarLlamadaSueltaMcp,
   reasignarDealMcp,
+  reclamarDealMcp,
+  registrarActividadMcp,
+  anotarMcp,
+  completarAgendadaMcp,
   crearSkuMcp,
   editarSkuMcp,
   desactivarSkuMcp,

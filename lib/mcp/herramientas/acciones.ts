@@ -5,6 +5,7 @@ import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
 import { MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { programaEnAlcance } from "@/lib/auth/alcance";
+import { alcanceDeDeals, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { anotarFila, guardarVistaPrevia, leerVistaPreviaConfirmada, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
@@ -85,11 +86,25 @@ function etapaLegible(valor: unknown): string {
   return typeof valor === "string" ? nombreDeEtapa(valor) : "Sin etapa";
 }
 
-async function ubicacionDeDeal(db: ContextoMcp["db"], dealId: string): Promise<UbicacionDeObjetivoMcp | null> {
-  const estado = await estadoParaAccionDeal(db, dealId);
+async function ubicacionDeDeal(
+  db: ContextoMcp["db"],
+  dealId: string,
+  opciones: { bloquear?: true } = {},
+): Promise<UbicacionDeObjetivoMcp | null> {
+  const estado = await estadoParaAccionDeal(db, dealId, opciones);
   return estado
-    ? { programId: estado.programId, nombre: estado.nombreLead, antes: { etapa: estado.etapa, pendiente: estado.pendiente } }
+    ? { programId: estado.programId, nombre: estado.nombreLead, ownerUserId: estado.ownerUserId, antes: { etapa: estado.etapa, pendiente: estado.pendiente } }
     : null;
+}
+
+async function ubicacionVisibleDeDeal(
+  db: ContextoMcp["db"],
+  alcance: AlcanceDeals,
+  dealId: string,
+  opciones: { bloquear?: true } = {},
+): Promise<UbicacionDeObjetivoMcp | null> {
+  const ubicacion = await ubicacionDeDeal(db, dealId, opciones);
+  return ubicacion && dealVisiblePara(alcance, ubicacion.ownerUserId ?? null) ? ubicacion : null;
 }
 
 function textoDeFila(fila: { nombre: string; antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; detalle?: Record<string, unknown> }): string {
@@ -122,13 +137,14 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     const analisis = accion.argumentos.safeParse(pedido.argumentos);
     if (!analisis.success) throw errorDeArgumentos(analisis.error, accion as (typeof ACCIONES)[number]);
     const actor = actorDe(contexto);
+    const alcance = await alcanceDeDeals(contexto.session);
     const objetivos = accion.objetivos(analisis.data);
     const filas: z.output<typeof filaVista>[] = [];
     const huellas = [];
     for (const objetivo of objetivos) {
       const estado = accion.ubicar
         ? await accion.ubicar(contexto.db, objetivo)
-        : await ubicacionDeDeal(contexto.db, objetivo.id);
+        : await ubicacionVisibleDeDeal(contexto.db, alcance, objetivo.id);
       if (!estado || estado.programId !== visible.id) {
         filas.push({ objetivo_id: objetivo.id, nombre: "Sin nombre", antes: null, despues: null, se_puede_aplicar: false, razon: accion.objetivoAusente ?? "No existe ese deal", efecto_externo: accion.efectoExterno });
         huellas.push({ objetivo_id: objetivo.id, huella: null });
@@ -234,6 +250,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
     const huellas = new Map((guardada.huellas as HuellaGuardada[]).map((fila) => [fila.objetivo_id, fila.huella]));
     const vistas = new Map((guardada.vistaPrevia as VistaGuardada[]).map((fila) => [fila.objetivo_id, fila]));
     const actor = actorDe(contexto);
+    const alcance = await alcanceDeDeals(contexto.session);
     if (esReintento) {
       const resultados = Array.isArray(guardada.resultado) ? guardada.resultado : [];
       const guardados = new Map<string, z.output<typeof filaResultado>>();
@@ -261,6 +278,9 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
       }
       try {
         const aplicado = await contexto.db.transaction(async (tx) => {
+          if (!accion.ubicar && !await ubicacionVisibleDeDeal(tx, alcance, objetivo.id, { bloquear: true })) {
+            throw new ErrorDeApp(accion.objetivoAusente ?? "No existe ese deal", 404);
+          }
           const actual = await accion.huella(tx, objetivo, { bloquear: true });
           if (actual == null || actual !== huellas.get(objetivo.id)) {
             throw new ErrorDeApp("El deal cambió desde la vista previa.", 409);

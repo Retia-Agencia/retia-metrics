@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { trabajaLeads } from "@/lib/auth/roles";
-import { crearConRastro } from "@/lib/crm/rastro";
+import { crearConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { calls, cohorts, dealActividades, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -59,6 +59,7 @@ export async function anotar(
   db: Db,
   actor: ActorDeDeal,
   entrada: DatosAnotar,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<AnotacionHecha> {
   return normalizando(async () => {
     const datos = esquemaAnotar.parse(entrada);
@@ -82,6 +83,7 @@ export async function anotar(
           ownerNuevo: actor.userId,
           actorId: actor.userId,
           etiqueta: emailLead,
+          origen: opciones.origen,
         });
       }
 
@@ -111,7 +113,7 @@ export async function anotar(
 
       if (!datos.proximaCohorte || datos.comentario) {
         await crearConRastro(
-          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead },
+          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
           {
             dealId: original.id,
             tipo: "nota",
@@ -127,7 +129,7 @@ export async function anotar(
 
       if (datos.proximaCohorte && "textoCohorte" in datos.proximaCohorte) {
         await crearConRastro(
-          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead },
+          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
           {
             dealId: original.id,
             tipo: "nota",
@@ -151,6 +153,7 @@ export async function anotar(
           pendiente: "seguimiento",
           actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
           datos: { fechaSeguimiento: datos.proximoContacto },
+          origen: opciones.origen,
         });
         pendiente = mov.pendienteA;
       } else if (datos.proximaCohorte) {
@@ -161,6 +164,7 @@ export async function anotar(
             pendiente: "proxima_cohorte",
             actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
             datos: { cohorteDestinoId: null, cohorteDestinoTexto: datos.proximaCohorte.textoCohorte },
+            origen: opciones.origen,
           });
           pendiente = mov.pendienteA;
         } else {
@@ -183,9 +187,10 @@ export async function anotar(
           pendiente: "proxima_cohorte",
           actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
           datos: { cohorteDestinoId: destino.id, cohorteDestinoTexto: null },
+          origen: opciones.origen,
         });
         await crearConRastro(
-          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead },
+          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
           { dealId: original.id, tipo: "nota", userId: null, nota: `Cohorte asignada: ${destino.codigo}` },
         );
         pendiente = mov.pendienteA;
@@ -200,6 +205,7 @@ export async function anotar(
             pendiente: "reagenda",
             motivoId: datos.reagenda.motivoId,
             actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
+            origen: opciones.origen,
           });
           pendiente = mov.pendienteA;
         }

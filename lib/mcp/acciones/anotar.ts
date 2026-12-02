@@ -1,0 +1,62 @@
+import { z } from "zod";
+import { puedeVerOperacion } from "@/lib/auth/roles";
+import { anotar, esquemaAnotar } from "@/lib/deals/anotar";
+import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
+import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
+import { ensayar } from "./ensayo";
+import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+
+const argumentos = z.object({
+  deal_id: z.string().uuid("Deal inválido."),
+  comentario: z.string().trim().min(1, "Escribe un comentario.").max(4000, "El comentario es muy largo."),
+  proximo_contacto: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.").optional(),
+}).strict();
+
+interface Objetivo extends ObjetivoAccionMcp {
+  comentario: string;
+  proximoContacto?: string;
+}
+
+async function ejecutar(
+  db: Parameters<typeof anotar>[0],
+  actor: Parameters<typeof anotar>[1],
+  objetivo: Objetivo,
+) {
+  const entrada = esquemaAnotar.parse({
+    dealId: objetivo.id,
+    comentario: objetivo.comentario,
+    proximoContacto: objetivo.proximoContacto,
+  });
+  return anotar(db, actor, entrada, { origen: "mcp" });
+}
+
+export const anotarMcp: AccionMcp<typeof argumentos> = {
+  clave: "anotar",
+  titulo: "Anotar siguiente paso",
+  cuandoUsarla: "Cuando la persona deja el siguiente paso de un deal: un comentario y, si quiere, la fecha del próximo contacto.",
+  argumentos,
+  ejemplo: {
+    deal_id: "00000000-0000-4000-8000-000000000000",
+    comentario: "Volver a escribirle la próxima semana.",
+  },
+  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  objetivos: (entrada) => [{ id: entrada.deal_id, comentario: entrada.comentario, proximoContacto: entrada.proximo_contacto }],
+  async revisar(db, actor, base) {
+    const objetivo = base as Objetivo;
+    const antes = await estadoParaAccionDeal(db, objetivo.id);
+    const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
+    return {
+      antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente } : null,
+      despues: prueba.ok
+        ? { etapa: prueba.resultado.etapaDespues, pendiente: prueba.resultado.pendientePuesto }
+        : null,
+      sePuedeAplicar: prueba.ok,
+      razon: prueba.ok ? null : prueba.razon,
+      detalle: prueba.ok ? { resumen: resumenDelCambio(prueba.resultado.cambio).join(" ") } : undefined,
+    };
+  },
+  huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
+  aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  seDeshace: false,
+  efectoExterno: false,
+};

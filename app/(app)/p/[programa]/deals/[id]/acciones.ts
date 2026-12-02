@@ -15,12 +15,11 @@ import { db } from "@/lib/db";
 import { abonos, calls, dealLineas, deals, etapaDealEnum, leadContactos, leads, pendienteDealEnum, programs } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { instanteDeBogota } from "@/lib/format";
 import { adjuntarComprobante, registrarAbono, pegarComprobante, cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
 import { almacenDeArchivos, confirmarArchivo, pedirSubida, verificarArchivo } from "@/lib/archivos";
 import { MAX_BYTES, TIPOS_PERMITIDOS } from "@/lib/archivos/reglas";
 import { puedeTrabajarDeal } from "@/lib/deals/permiso";
-import { registrarActividad } from "@/lib/deals/actividades";
+import { esquemaActividad, registrarActividad, type EntradaActividad } from "@/lib/deals/actividades";
 import { anotar, esquemaAnotar, type DatosAnotar, type AnotacionHecha } from "@/lib/deals/anotar";
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
@@ -29,7 +28,7 @@ import { exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exi
 import { editarDeal } from "@/lib/deals/editar-deal";
 import { marcarLinkEnviado } from "@/lib/deals/handoff";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
-import { agregarLlamada, completarAgendada, corregirResultado, esquemaCorregirResultado, esquemaMarcarConfirmacion, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamada, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion } from "@/lib/deals/llamadas";
+import { agregarLlamada, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamada, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import { eventoParaAgendar, horarioDelEvento, horasDisponibles, reservarCita, type CitaReservada, type HorarioDeEvento } from "@/lib/calendly/escritura";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
 import { cambiarCohorte, desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
@@ -241,12 +240,6 @@ const esquemaHoraElegida = z.discriminatedUnion("tipo", [
     link: z.string().url("El link de la reunión no es una URL válida."),
   }),
 ]);
-
-function instante(d: string, h: string): Date {
-  const i = instanteDeBogota(d, h);
-  if (!i) throw new ErrorDeApp("La fecha y la hora de la cita no son válidas.", 400);
-  return i;
-}
 
 function resolverHoraElegida(elegida: z.infer<typeof esquemaHoraElegida>): { fecha: Date; link?: string } {
   const fecha = elegida.tipo === "calendly" ? elegida.fecha : instante(elegida.dia, elegida.hora);
@@ -481,14 +474,6 @@ export async function proximaCohorteAccion(
     return { resumen: resumenDelCambio(cambio) };
   });
 }
-
-const esquemaActividad = z.object({
-  dealId: id("Deal inválido."),
-  tipo: z.enum(["contacto", "nota"]),
-  canal: textoOpcional(z.string().max(60)),
-  nota: z.string(),
-});
-export type EntradaActividad = z.input<typeof esquemaActividad>;
 
 export async function registrarActividadAccion(entrada: EntradaActividad): Promise<ResultadoFicha> {
   return correr(async (ctx) => {
@@ -730,14 +715,6 @@ export async function cambiarCohorteAccion(entrada: EntradaCohorte): Promise<Res
 }
 
 // ───────────────────────────────────────────── llamadas
-
-const esquemaCompletar = z.object({
-  callId: id("Llamada inválida."),
-  dia,
-  hora,
-  linkCalendly: textoOpcional(z.string().url("El link de la reunión no es una URL válida.")),
-});
-export type EntradaCompletarAgendada = z.input<typeof esquemaCompletar>;
 
 export async function completarAgendadaAccion(entrada: EntradaCompletarAgendada): Promise<ResultadoFicha> {
   return correr(async (ctx) => {

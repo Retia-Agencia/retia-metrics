@@ -11,14 +11,14 @@ por rol (ADR 0129) y la decide `lib/auth/roles.ts`, nunca un rol escrito a mano 
 | Pieza | Qué decide | Fuente |
 |---|---|---|
 | Registro de herramientas | Una herramienta que no está en `HERRAMIENTAS` no existe. `herramientasPara` filtra con `puede(contexto)`. | `lib/mcp/herramientas/index.ts:12-38` |
-| Registro de acciones | 14 acciones. `preparar_accion` y `confirmar_cambio` solo existen con token de escritura. | `lib/mcp/acciones/index.ts:17-32`, `lib/mcp/herramientas/acciones.ts:104,201` |
+| Registro de acciones | 18 acciones. `preparar_accion` y `confirmar_cambio` solo existen con token de escritura. | `lib/mcp/acciones/index.ts`, `lib/mcp/herramientas/acciones.ts` |
 | Token de escritura | `escritura` es `true` solo si el scope es "escritura" y la sesión no es una suplantación. | `lib/mcp/sesion.ts:58` |
 | Acceso total | `developer` pasa toda guarda por `esAccesoTotal`, una sola vez. | `lib/auth/roles.ts:71`, `:189` (`puedeAcceder`) |
 | Gerente y closer | Disjuntos, sin herencia (ADR 0003). | `lib/auth/roles.ts:183-193` |
 | Alcance de programas | developer: todos los activos. gerente, paid_trafficker y media: los de su alcance configurable (o todos si no tienen filas). closer y customer_success: solo con membresía activa. | `lib/auth/alcance.ts:68-110`, `lib/auth/roles.ts:110` |
 | Alcance de deals | gerente y developer ven todos. Cualquier otro rol con operación (closer) ve solo los suyos. | `lib/auth/alcance-deals.ts:8-13` |
 | Quién trabaja un deal | Administrador (gerente, developer) o el closer dueño. Un deal sin dueño se reclama antes. | `lib/deals/permiso.ts:19-22` |
-| Doble reja en `confirmar_cambio` | Revalida programa en alcance y que la acción siga permitida. | `lib/mcp/herramientas/acciones.ts:216,220` |
+| Reja central de deal | Toda acción cuyo objetivo es un deal comprueba que el deal sea visible para el actor al preparar y vuelve a comprobar su dueño actual dentro de la transacción al confirmar. Un deal ajeno responde igual que uno inexistente. | `lib/mcp/herramientas/acciones.ts` |
 
 Funciones de `roles.ts` que aparecen en la matriz (quién las cumple):
 
@@ -45,7 +45,7 @@ closer ya entra por ser gerente; un customer_success con la bandera no entra a l
 Leyenda: SÍ = la herramienta aparece en `capacidades` y se puede llamar. NO = no aparece. "alcance" = qué filas ve.
 La columna "Función" es la que decide `puede`.
 
-### 1.1 Herramientas de lectura y soporte (17)
+### 1.1 Herramientas de lectura y soporte (18)
 
 | Herramienta | Función que decide (línea de la herramienta → roles.ts) | gerente | closer | developer | paid_trafficker | customer_success | media |
 |---|---|---|---|---|---|---|---|
@@ -66,6 +66,7 @@ La columna "Función" es la que decide `puede`.
 | `cartera_vencida` | `veStudents` (`decisiones.ts:56` → `roles.ts:204`) | SÍ | SÍ | SÍ | NO | SÍ | NO |
 | `pauta_roas` | `manejaPauta` (`decisiones.ts:117` → `roles.ts:219`) | SÍ | NO | SÍ | SÍ | NO | NO |
 | `origen_del_programa` | `veTableroDelPrograma` (`decisiones.ts:153`) | SÍ | NO | SÍ | SÍ | NO | NO |
+| `mis_cifras` | `trabajaLeads` (`mis-cifras.ts`) | SÍ si opera como closer | SÍ, siempre propias | SÍ, siempre propias | SÍ si opera como closer | SÍ si opera como closer | NO |
 
 ### 1.2 Herramientas de escritura (2)
 
@@ -74,7 +75,7 @@ La columna "Función" es la que decide `puede`.
 | `preparar_accion` | `contexto.escritura` (`acciones.ts:104`), luego `accion.puede` (`acciones.ts:111`) | Cualquier rol con token de escritura la ve; sin acciones permitidas devuelve 403 con la lista. customer_success, paid_trafficker y media la ven pero no tienen ninguna acción. |
 | `confirmar_cambio` | `contexto.escritura` (`acciones.ts:201`), revalida alcance y acción (`:216,:220`) | Igual. Una vista previa vale diez minutos y se consume una vez. |
 
-### 1.3 Acciones (14), todas con `puede` en su archivo
+### 1.3 Acciones (18), todas con `puede` en su archivo
 
 | Acción | Función | gerente | closer | developer | paid | CS | media | Se deshace |
 |---|---|---|---|---|---|---|---|---|
@@ -92,6 +93,10 @@ La columna "Función" es la que decide `puede`.
 | `marcar_fallida` | `puedeVerOperacion` (`marcar-fallida.ts:60`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
 | `asignar_llamada_suelta` | `puedeVerOperacion` (`asignar-llamada-suelta.ts:49`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
 | `reasignar_deal` | `esAdministrador` (`reasignar-deal.ts:38` → `roles.ts:97`) | SÍ | NO (ADR 0134) | SÍ | NO | NO | NO | sí (`reasignar-deal.ts:80`) |
+| `reclamar_deal` | `puedeVerOperacion` | sí | sin dueño | sí | NO | NO | NO | no |
+| `registrar_actividad` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
+| `anotar` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
+| `completar_agendada` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
 
 "propios" significa: la acción hereda `puedeTrabajarDeal` (`lib/deals/permiso.ts:19`) si la función compartida de la
 pantalla lo aplica. Esa herencia por acción es justo lo que el ticket 386 pide probar forjando la petición; aquí queda
@@ -103,8 +108,8 @@ como "sin fuente verificada por acción" salvo `reasignar_deal`, que se corta en
 - customer_success tiene 4 herramientas de lectura (`programas_visibles`, `capacidades`, `ficha_de_lead`, `cartera_vencida`) y ninguna acción.
 - media tiene 2 (`programas_visibles`, `capacidades`) y ninguna acción.
 - paid_trafficker tiene 10 de lectura (9 si no hay conexión de SQL) y ninguna acción.
-- Ninguna herramienta es huérfana: las 19 están en un `HERRAMIENTAS` exhaustivo y 14 acciones en `ACCIONES`.
-- El closer no ve `resumen_del_hub` ni `consultar_hechos` (el tablero ya no es suyo, `roles.ts:240-244`), así que para cifras propias solo tiene `consultar_metrica` limitada a `no_agendaron`, y `bandeja`, `tablero_de_deals`, `buscar`.
+- Ninguna herramienta es huérfana: las 20 están en un `HERRAMIENTAS` exhaustivo y 18 acciones en `ACCIONES`.
+- El closer no ve `resumen_del_hub` ni `consultar_hechos`; sus cifras propias salen de `mis_cifras`, la misma vista de Mi espacio > Métricas.
 
 ## 2. Matriz rol × requerimiento de negocio × tool
 
@@ -126,10 +131,12 @@ vienen de tres fuentes: lo que el 386 dice que cada rol "necesita hacer", las ca
 | Anular un deal, abono o llamada | `anular_deal`, `anular_abono`, `anular_llamada` |
 | Asignar una llamada suelta | `asignar_llamada_suelta` |
 | Deshacer lo que hizo | `deshacer_evento` |
-| Ver sus ventas y comisión del periodo | falta (`resumen_del_hub` y `consultar_hechos` no son del closer; `consultar_metrica` solo da `no_agendaron`) |
+| Ver sus ventas, caja, citas y comisión del periodo | `mis_cifras` (siempre usa el usuario de la sesión) |
 | Ver cartera vencida de sus estudiantes | `cartera_vencida` |
-| Registrar una actividad, anotar, editar acuerdo de pago | falta (pendiente en `cobertura.ts:106,104,103`) |
-| Reclamar un deal sin dueño | falta (`cobertura.ts:167`) |
+| Registrar una actividad o anotar el siguiente paso | `registrar_actividad`, `anotar` |
+| Reclamar un deal sin dueño | `reclamar_deal` |
+| Completar una cita agendada sin closer | `completar_agendada` |
+| Editar acuerdo de pago | falta (`cobertura.ts`) |
 | Agendar o reagendar llamada | falta (`cobertura.ts:127,123`) |
 | Crear un deal o persona a mano | falta (`cobertura.ts:70,165`) |
 | Ceder su deal a otro closer | falta y fuera de alcance por decisión (ADR 0134; la app tampoco lo permite) |
@@ -145,7 +152,7 @@ vienen de tres fuentes: lo que el 386 dice que cada rol "necesita hacer", las ca
 | Rendimiento de pauta y origen | `pauta_roas`, `origen_del_programa` |
 | Ver todo el pipeline y la bandeja del equipo | `tablero_de_deals`, `bandeja`, `buscar` |
 | Cartera vencida | `cartera_vencida` |
-| Todo lo que hace un closer, sobre cualquier deal | las 13 acciones de operación |
+| Todo lo que hace un closer, sobre cualquier deal | las 17 acciones de operación |
 | Reasignar un deal a otro closer | `reasignar_deal` |
 | Administrar programa, SKUs, fuentes, catálogos, plataformas, objetivos | falta, 62 acciones de configuración pendientes (sección 3) |
 
