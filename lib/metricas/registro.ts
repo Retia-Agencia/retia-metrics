@@ -1273,10 +1273,10 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     [{ nombre: "No asistió", explicacion: "Solo la marcada como no asistió. La cancelada y la cita sin resultado no cuentan." }],
   ),
   asistencia: texto(
-    "De las personas del grupo de citas, qué parte tuvo su cita realizada.", "razon", ["Realizadas", "Citas del grupo"],
+    "De las personas cuya cita ya pasó, qué parte llegó a la llamada.", "razon", ["Llegaron a la llamada", "Personas con cita ya ocurrida"],
     [
-      { nombre: "Realizadas", explicacion: "Personas con una cita atendida: show, compromiso de pago, cerrada o perdida." },
-      { nombre: "Citas del grupo", explicacion: "Personas con al menos una cita que ya debía ocurrir; sin reagendadas, cortesías ni anulados." },
+      { nombre: "Llegaron a la llamada", explicacion: "Personas con una cita atendida: show, compromiso de pago, cerrada o perdida." },
+      { nombre: "Personas con cita ya ocurrida", explicacion: "Personas con al menos una cita del periodo cuya hora ya pasó y tiene resultado. Cada persona cuenta una vez aunque tenga dos citas; sin reagendadas, cortesías ni anulados." },
       { nombre: "Sin marcar", explicacion: "Las citas pasadas que siguen sin resultado quedan fuera y se avisan como parcial." },
     ],
     { unidadesDePartes: ["conteo", "conteo"] },
@@ -1400,10 +1400,10 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     { aliasExcel: "Close Rate (Venta/Agenda) (en la semana: % de cierre agenda a cliente)", unidadesDePartes: ["conteo", "conteo"] },
   ),
   cita_a_venta: texto(
-    "De las personas del grupo de citas, qué parte terminó en venta.", "razon", ["Ventas", "Agendadas del grupo"],
+    "De las personas cuya cita ya pasó, qué parte terminó comprando.", "razon", ["Compraron", "Personas con cita ya ocurrida"],
     [
-      { nombre: "Ventas", explicacion: "Personas del grupo que tuvieron su llamada y hoy están en Abonado o Completo." },
-      { nombre: "Agendadas del grupo", explicacion: "Las personas del mismo grupo de citas de Asistencia." },
+      { nombre: "Compraron", explicacion: "De esas personas, las que llegaron a la llamada y hoy están en Abonado o Completo. No es la tarjeta Ventas: solo cuenta a estas personas." },
+      { nombre: "Personas con cita ya ocurrida", explicacion: "Las mismas personas que cuenta Asistencia: al menos una cita del periodo cuya hora ya pasó y tiene resultado." },
     ],
     { admiteObjetivo: true, unidadesDePartes: ["conteo", "conteo"] },
   ),

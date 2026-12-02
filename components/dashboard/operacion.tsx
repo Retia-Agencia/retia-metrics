@@ -247,7 +247,7 @@ export function Operacion({
         .filter((cifra) => cifra.explicacion.evidencia !== null)
         .map((cifra) => <Cifra key={cifra.concepto} cifra={cifra} mostrarCobertura />)}
     </div></div> : null}
-    <Card><CardHeader><Titulo id="cifras" sinInfo={!!cifras}>Cifras clave</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Tasas por persona sobre las citas que ya debían ocurrir. Más de 10 % sin marcar vuelve parcial la tasa.</p> : null}</CardHeader><CardContent className="space-y-3">
+    <Card><CardHeader><Titulo id="cifras" sinInfo={!!cifras}>Cifras clave</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Estas tasas cuentan personas, no citas: quien tuvo dos citas cuenta una vez. Solo entran las personas cuya cita ya pasó y tiene resultado; si más del 10 % sigue sin marcar, la tasa sale parcial.</p> : null}</CardHeader><CardContent className="space-y-3">
       {cifras ? cifras.clave.sinMarcar ? <Badge variant="alerta"><Cifra cifra={cifras.clave.sinMarcar} tamano="celda" /> personas con cita sin marcar</Badge> : null : grupo.sinMarcar > 0 ? <Badge variant="alerta"><Celda titulo="Personas con cita sin marcar" detalle={detalles?.grupo_pendientes}>{num(grupo.sinMarcar)} personas con cita sin marcar</Celda></Badge> : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cifras ? <>{[cifras.clave.asistencia, cifras.clave.cierreDeVentas, cifras.clave.citaAVenta].map((c) => <Cifra key={c.concepto} cifra={c} mostrarCobertura />)}</> : <>

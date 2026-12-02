@@ -107,7 +107,7 @@ function TarjetaDeCifra({ cifra }: { cifra: CifraDeMetrica }) {
       <span className="flex items-start justify-between gap-2 text-[13px]">
         <span>
           <span className="font-medium">{cifra.rotulo}</span>{" "}
-          <span className="text-muted-foreground">· {cifra.textoDeUniverso}</span>
+          {cifra.textoDeUniverso ? <span className="text-muted-foreground">· {cifra.textoDeUniverso}</span> : null}
         </span>
         <BadgeDeEstado estado={cifra.estado} />
       </span>

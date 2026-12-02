@@ -149,7 +149,8 @@ describe("419 E-2: las cifras clave de Comercial", () => {
     expect(c.citaAVenta.textoDelValor).toBe("30,0%");
     expect(c.citaAVenta.explicacion.formula.conLosNumeros).toBe("Con los números de esta cifra: 3 ÷ 10 = 30,0%");
     expect(c.sinMarcar).toBeNull();
-    expect(c.asistencia.textoDeUniverso).toBe("todas las áreas");
+    // Falla si vuelve «todas las áreas» en Comercial, donde todo cuenta todos los orígenes y el rótulo no distingue nada.
+    expect(c.asistencia.textoDeUniverso).toBeNull();
     // Sin fuente no hay estado, y un periodo cerrado no lleva etiqueta.
     for (const cifra of [c.citas, c.asistencia, c.cierreDeVentas, c.citaAVenta]) {
       expect(cifra.estado).toBeNull();

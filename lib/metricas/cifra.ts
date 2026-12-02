@@ -161,7 +161,8 @@ export interface CifraDeMetrica {
   concepto: string;
   rotulo: string;
   universo: UniversoDeCifra;
-  textoDeUniverso: string;
+  /** `null` cuando la cifra cuenta todos los orígenes: solo se rotula lo que está recortado. */
+  textoDeUniverso: string | null;
   unidad: UnidadDeCifra;
   valor: number | null;
   /** El valor como se lee: "COP 44.800", "—", "0", "Sin datos". */
@@ -329,7 +330,7 @@ export function armarCifra(e: EntradaDeCifra): CifraDeMetrica {
   else if (e.valor === null) lectura.push(["—", `No se puede calcular. ${sinPuntoFinal(e.motivo!)}. ${FRASE_NO_CALCULABLE}`]);
   else if (e.valor === 0) lectura.push(["0", FRASE_CERO]);
   else lectura.push([textoDelValor, `${sinPuntoFinal(x.que)}${e.periodo ? `, ${e.periodo}` : ""}.`]);
-  lectura.push([UNIVERSO[x.universo].corto, UNIVERSO[x.universo].explicacion]);
+  if (x.universo !== "todas") lectura.push([UNIVERSO[x.universo].corto, UNIVERSO[x.universo].explicacion]);
   if (a && barra) {
     const tiempo = num(a.fraccionDeTiempo * 100, 0);
     lectura.push([`de ${fmtAvance(a.meta)}`, `La meta de ${a.de} de ${a.ambito ?? "la cohorte"}. ${a.origenDeLaMeta ?? "La cargan Pauta o Gerencia en Programa › Objetivos."}`]);
@@ -389,7 +390,7 @@ export function armarCifra(e: EntradaDeCifra): CifraDeMetrica {
     concepto: e.concepto,
     rotulo: x.rotulo,
     universo: x.universo,
-    textoDeUniverso: UNIVERSO[x.universo].corto,
+    textoDeUniverso: x.universo === "todas" ? null : UNIVERSO[x.universo].corto,
     unidad: x.unidad,
     valor: e.valor,
     textoDelValor,
