@@ -3,10 +3,12 @@ id: 300
 etapa: hub
 serves: "docs/hub.md O1 · ADR 0086 · reemplaza al 021 (snapshot del dashboard)"
 depends: [299]
-status: todo
+status: descartado  # 2-dic: dependía del reporte diario, que se retira (D-7) (docs/hub-simple.md §6)
 ---
 
 # 300 — El reporte del día: vista imprimible y una foto por día
+
+> **2-dic, descartado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** dependía del reporte diario, que se retira (D-7).
 
 > **Enmendado el 3-nov (fase 2):** el punto 1 (vista imprimible) lo reemplaza el [373](./373-hoy-es-el-reporte-diario.md): Hoy se arma como la plantilla del reporte diario de Michael y se descarga en PDF. Aquí queda solo la foto del día (punto 2 en adelante), sin fecha: nadie la pidió en la weekly del 3-nov.
 

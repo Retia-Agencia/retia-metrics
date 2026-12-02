@@ -8,6 +8,8 @@ status: todo
 
 # 285 — Agendas por hora y día de la semana
 
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** se descarta la parte del Hub; la hora vive en el mensaje del 298.
+
 ## Por qué
 
 Michael (19-oct): *"mete en el cierre de medianoche y en el CRM la distribución de agendas por hora del día y por día

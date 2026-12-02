@@ -3,10 +3,12 @@ id: 288
 etapa: hub
 serves: "Gerencia ve las ventas por canal y plataforma, semana a semana y por programa, con la atribución explicada y los conflictos a la vista (modelo de Daniel Tovar, artifact '30X Cierres por Programa y Plataforma', 19-oct)"
 depends: [123, 250, 262]
-status: todo
+status: descartado  # 2-dic: lo contesta Pauta › ¿Qué trae ventas? (D-12) (docs/hub-simple.md §6)
 ---
 
 # 288 — Hub › Cierres: las ventas por canal y plataforma
+
+> **2-dic, descartado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** lo contesta Pauta › ¿Qué trae ventas? (D-12).
 
 ## Por qué
 

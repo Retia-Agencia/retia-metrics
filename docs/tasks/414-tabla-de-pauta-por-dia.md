@@ -8,6 +8,8 @@ status: en curso
 
 # 414 — Tabla de Pauta por día
 
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** sigue; su bloque Comercial lo cambia el 507 y su fila Agendadas el 503.
+
 ## Alcance
 
 - Paso `dia` en `cargarPautaSemanal` (`lib/queries/hechos/pauta-semanal.ts`) y en la tabla; interruptor Por semana | Por día en

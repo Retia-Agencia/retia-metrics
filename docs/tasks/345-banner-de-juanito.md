@@ -8,6 +8,8 @@ status: todo
 
 # 345 — El banner del Hub cuando Juanito no consulta
 
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** fuera del Hub: va con el ticket de alertas (D-6).
+
 ## Alcance
 
 - Calculado al leer, sin cron: si en horario hábil la última consulta de Juanito tiene más de 20 min, o hay avisos

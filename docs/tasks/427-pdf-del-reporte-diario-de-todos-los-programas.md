@@ -3,10 +3,12 @@ id: 427
 etapa: hub
 serves: "Mani, 13-nov (carril H de `docs/plan-reparto.md` §4): el reporte diario de Michael en PDF con todos los programas · 373 · ADR 0048"
 depends: [373]
-status: en curso
+status: reemplazado  # 2-dic: se retira /hub/reporte en el 506 (D-7) (docs/hub-simple.md §6)
 ---
 
 # 427 — El PDF del reporte diario trae todos los programas
+
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** se retira /hub/reporte en el 506 (D-7).
 
 ## Por qué
 

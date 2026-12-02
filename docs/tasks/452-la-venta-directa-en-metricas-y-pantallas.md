@@ -8,6 +8,8 @@ status: todo
 
 # 452 — La venta directa se lee como tal en el Hub, Students y Deals
 
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** sigue; la venta directa se ve dentro de Ventas, como «Sin llamada».
+
 ## Qué
 Que una venta directa cuente donde debe y no ensucie lo de los closers: venta y caja de la cohorte sí; tasa de cierre,
 comisión y ranking de closers no. En Students y en la ficha del deal se lee "Venta directa".

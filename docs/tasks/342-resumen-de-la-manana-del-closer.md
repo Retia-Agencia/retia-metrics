@@ -3,10 +3,12 @@ id: 342
 etapa: avisos
 serves: "ADR 0114 punto 5 (segunda mitad)"
 depends: [340, 341]
-status: todo
+status: reemplazado  # 2-dic: por el 509 (D-10) (docs/hub-simple.md §6)
 ---
 
 # 342 — El resumen de la mañana del closer
+
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** por el 509 (D-10).
 
 ## Alcance
 

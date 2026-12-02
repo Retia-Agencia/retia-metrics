@@ -3,10 +3,12 @@ id: 257
 etapa: hub
 serves: "ADR 0090 puntos 1 a 3 · docs/hub.md H-7 · la sección \"Planes de acción\" del reporte diario"
 depends: [252]
-status: todo
+status: descartado  # 2-dic: Hoy desaparece y las acciones no tienen pantalla (docs/hub-simple.md §6)
 ---
 
 # 257 — Las acciones: los planes de acción viven en el CRM
+
+> **2-dic, descartado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** Hoy desaparece y las acciones no tienen pantalla.
 
 ## Objetivo
 

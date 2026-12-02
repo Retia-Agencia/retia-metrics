@@ -3,10 +3,12 @@ id: 125
 etapa: E8
 serves: "ADR 0062 · docs/analytics.md PT-15, PT-16, PT-33, DP-18"
 depends: [120, 123]
-status: todo
+status: reemplazado  # 2-dic: por 412, 420 y 458 (¿Qué trae ventas? por campaña y anuncio) (docs/hub-simple.md §6)
 ---
 
 # 125 — La tab Campañas: el árbol de Meta con su embudo
+
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** por 412, 420 y 458 (¿Qué trae ventas? por campaña y anuncio).
 
 ## Objetivo
 

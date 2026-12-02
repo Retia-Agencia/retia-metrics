@@ -8,6 +8,8 @@ status: en curso
 
 # 422 — Hub de todos los programas: la Pauta con la misma forma, sin cruzar programas
 
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** sigue dentro del 508.
+
 Nace del 403 (decisión de Mani, 10-nov): el `/hub` de «todos los programas» quedó con la Pauta vieja cuando el 412 fundió Origen
 y Pauta y construyó la tabla semanal, el cumplimiento y la traza **solo en el Hub de un programa**. No entra al 403 porque no cambia
 ninguna cifra: es una pantalla distinta y su forma depende del 419 y el 420. Este ticket no inventa nada: cada punto del alcance

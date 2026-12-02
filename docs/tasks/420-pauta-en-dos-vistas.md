@@ -8,6 +8,8 @@ status: en curso
 
 # 420 — Hub › Pauta en dos vistas, con la forma aprobada
 
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** sigue; se enmienda su §4.1: el cumplimiento se va a Objetivos (505).
+
 ## Por qué
 
 Hoy Pauta pinta nueve bloques en una pantalla (`app/(app)/p/[programa]/hub/page.tsx:675-694`). Mani aprobó partirla en

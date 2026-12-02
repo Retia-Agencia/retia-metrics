@@ -8,6 +8,8 @@ status: en curso  # 17-nov: fase 1 (dato, pantallas, deshacer y MCP) con la migr
 
 # 421 — Una sola cita con estados, y la cita confirmada
 
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** sigue; el 502 hace real su estado Reagendada; Confirmadas entra como línea del panel de Citas, no como tarjeta.
+
 **DM-8 aprobada (Michael, 17-nov: «Si, cita confirmada así»)** con los estados Agendada, Confirmada, Realizada, No asistió, Reagendada, Cancelada. Falta la D-C del 403. **Diseño (Mani, 17-nov):** la confirmación es una columna aparte del resultado (`calls.confirmacion`, compartida con el 343), para que marcar Asistió nunca borre que el lead había confirmado; en pantalla se ve junto al resultado y se puede cambiar o quitar siempre.
 
 ## Alcance

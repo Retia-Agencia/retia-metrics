@@ -3,10 +3,12 @@ id: 123
 etapa: E7
 serves: "ADR 0063 · docs/analytics.md PT-09, PT-22, PT-25, PT-27 a PT-32, PT-51"
 depends: [085, 089, 115, 120, 244, 247, 262, 351]
-status: todo
+status: reemplazado  # 2-dic: por 412, 420 y 458 (¿Qué trae ventas? por campaña y anuncio) (docs/hub-simple.md §6)
 ---
 
 # 123 — El embudo de Pauta y los costos por etapa
+
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** por 412, 420 y 458 (¿Qué trae ventas? por campaña y anuncio).
 
 ## Objetivo
 

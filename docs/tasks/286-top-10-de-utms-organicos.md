@@ -8,6 +8,8 @@ status: todo
 
 # 286 — El top 10 de UTMs orgánicos cada 15 días
 
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** se descarta la parte del Hub; queda solo lo de Juanito.
+
 ## Por qué
 
 En el mensaje de Michael (19-oct): *"compártele a Anderson el top 10 orgánico cada 15 días"*. El orgánico con UTM ya

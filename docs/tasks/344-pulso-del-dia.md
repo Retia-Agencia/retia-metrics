@@ -3,10 +3,12 @@ id: 344
 etapa: avisos
 serves: "ADR 0114 punto 6"
 depends: [340, 343]
-status: todo
+status: reemplazado  # 2-dic: por el 509 (D-10) (docs/hub-simple.md §6)
 ---
 
 # 344 — El pulso del día en el grupo de ventas
+
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** por el 509 (D-10).
 
 ## Por qué
 

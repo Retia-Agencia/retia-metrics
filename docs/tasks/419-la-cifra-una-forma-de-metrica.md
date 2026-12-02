@@ -3,10 +3,12 @@ id: 419
 etapa: hub
 serves: "docs/diseno-cifra-y-pauta.md §1, §2, §10 (norte aprobado por Mani el 10-nov: el boceto docs/bocetos/una-forma-de-metrica.html, tal cual) · DM-1, DM-2, DM-9 · anotaciones A-186 a A-190 · structure.md §9 contrato de entendimiento · ADR 0067 · ADR 0115 N3 y N5"
 depends: []
-status: en curso  # desde el 10-nov: Alejandro, carril P
+status: reemplazado  # 2-dic: se cierra con lo hecho; lo que faltaba pasa a 504, 506 y 508, o se va con Hoy (docs/hub-simple.md §6)
 ---
 
 # 419 — La Cifra: una forma de métrica y su explicación, en todo el Hub
+
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** se cierra con lo hecho; lo que faltaba pasa a 504, 506 y 508, o se va con Hoy.
 
 ## Por qué
 

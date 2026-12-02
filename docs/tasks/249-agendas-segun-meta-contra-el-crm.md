@@ -3,10 +3,12 @@ id: 249
 etapa: hub
 serves: "ADR 0088 punto 2 · docs/hub.md §2.4 (CA: Meta 51 contra CRM 35), §5.2 (diferencia Meta contra CRM) · runbook-meta-vs-forms del vault, hecho producto"
 depends: [120, 123]
-status: todo
+status: reemplazado  # 2-dic: por la tabla de Pauta, filas Agendadas y Agendas de Meta (414) (docs/hub-simple.md §6)
 ---
 
 # 249 — Las agendas según Meta contra las del CRM: el control
+
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** por la tabla de Pauta, filas Agendadas y Agendas de Meta (414).
 
 ## Objetivo
 
