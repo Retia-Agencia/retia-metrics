@@ -3,7 +3,7 @@ import { paginaConCapacidad } from "@/lib/auth/page-guards";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { rolDeVista } from "@/lib/auth/vista";
 import { veTableroDelPrograma } from "@/lib/auth/roles";
-import { parsearPeriodoUrl } from "@/lib/periodo";
+import { atajosDelHub, parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
 import { hoyEnBogota } from "@/lib/format";
 import { db } from "@/lib/db";
 import { cargarDatosDeHub } from "@/lib/queries/hub-todos";
@@ -20,7 +20,7 @@ import { SelectorDeDia } from "@/components/dashboard/selector-de-dia";
 import { resolverDiaDelReporte } from "@/lib/queries/reporte-diario";
 import { veEquipoComercial } from "@/lib/auth/roles";
 import { PautaPorPrograma } from "./pauta";
-import { queryDePautaDesdeOrigen, RUTA_HUB_TODOS } from "@/lib/nav";
+import { queryDePautaDesdeOrigen, RUTA_HUB_TODOS, type SeccionDelHub } from "@/lib/nav";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
 import { InfoDePagina } from "@/components/hub/info-de-pagina";
 import { seccionesDeInfoDeHoy } from "@/components/dashboard/hoy/info-de-hoy";
@@ -51,7 +51,7 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
     { id: "dinero", etiqueta: "Dinero", descripcion: "Lo vendido, lo recaudado y lo que falta por cobrar de esas ventas; lo que entró a caja, por moneda." },
     { id: "pauta", etiqueta: "Pauta", descripcion: "De dónde vienen los registros y qué rindió la plata, programa por programa." },
   ].map((pestana) => ({ ...pestana, href: urlConSeccion(RUTA_HUB_TODOS, busqueda, pestana.id) }));
-  const seccion = pestanaActiva(typeof busqueda.seccion === "string" ? busqueda.seccion : undefined, pestanas, "hoy");
+  const seccion = pestanaActiva(typeof busqueda.seccion === "string" ? busqueda.seccion : undefined, pestanas, "hoy") as SeccionDelHub;
   // Hoy (252) es siempre de hoy, sin importar el periodo de la URL; por eso no lleva selector.
   const esHoy = seccion === "hoy";
   const origen = origenDeLaPagina(RUTA_HUB_TODOS, busqueda);
@@ -62,7 +62,7 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
   const datos = await cargarDatosDeHub(db, {
     programas,
     hoy,
-    periodo: parsearPeriodoUrl(busqueda),
+    periodo: parsearPeriodoUrl(busqueda, { porDefecto: periodoPorDefectoDelHub(seccion, { todos: true }) }),
     origen,
     seccion: seccion === "comercial" || seccion === "pauta" || seccion === "dinero" ? seccion : "hoy",
     diaDelReporte,
@@ -81,6 +81,7 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
                 periodo={vista.periodo}
                 anteriorDisponible={false}
                 mostrarCohortes={false}
+                atajos={atajosDelHub(false)}
                 variante="chip"
               />
             }

@@ -8,6 +8,9 @@ import type { Rango } from "@/lib/queries/dashboard";
 export const atajosDePeriodo = {
   hoy: "Hoy",
   ayer: "Ayer",
+  ultimos_7: "Últimos 7 días",
+  ultimos_14: "Últimos 14 días",
+  ultimos_28: "Últimos 28 días",
   manana: "Mañana",
   esta_semana: "Esta semana",
   semana_pasada: "Semana pasada",
@@ -17,6 +20,19 @@ export const atajosDePeriodo = {
 } as const;
 
 export type AtajoDePeriodo = keyof typeof atajosDePeriodo;
+
+export function atajosDelHub(conDesdeElInicio: boolean): AtajoDePeriodo[] {
+  return ["ayer", "hoy", "ultimos_7", "ultimos_14", "ultimos_28", ...(conDesdeElInicio ? ["desde_el_inicio" as const] : [])];
+}
+
+export function periodoPorDefectoDelHub(
+  seccion: "hoy" | "comercial" | "dinero" | "pauta",
+  opciones: { todos: boolean },
+): AtajoDePeriodo {
+  if (seccion === "comercial" || seccion === "dinero") return "ayer";
+  if (seccion === "pauta" && !opciones.todos) return "desde_el_inicio";
+  return "hoy";
+}
 
 /**
  * Los atajos que ya no existen en el periodo (377, G-1): "Cohorte actual" y "Cohorte anterior" eran la
@@ -221,7 +237,7 @@ export function descripcionDeComparacion(periodo: PeriodoResuelto): string {
 }
 
 interface OpcionesDeUrl {
-  /** El atajo cuando la URL no dice ninguno. El Hub de un programa abre Desde el inicio (DH-1, ADR 0106). */
+  /** El atajo cuando la URL no dice ninguno; cada pantalla decide su pregunta inicial. */
   porDefecto?: AtajoDePeriodo;
 }
 
@@ -442,6 +458,16 @@ export function resolverPeriodo(
         };
     previo = {
       desde: sumarDias(a.desde, -7),
+      hasta: sumarDias(a.desde, -1),
+    };
+  } else if (preset === "ultimos_7" || preset === "ultimos_14" || preset === "ultimos_28") {
+    const cantidad = preset === "ultimos_7" ? 7 : preset === "ultimos_14" ? 14 : 28;
+    a = {
+      desde: sumarDias(hoy, -cantidad),
+      hasta: sumarDias(hoy, -1),
+    };
+    previo = {
+      desde: sumarDias(a.desde, -cantidad),
       hasta: sumarDias(a.desde, -1),
     };
   } else {

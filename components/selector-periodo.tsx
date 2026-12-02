@@ -11,6 +11,7 @@ import {
   nombreDePedido,
   parametrosDeComparaciones,
   parsearPeriodoUrl,
+  type AtajoDePeriodo,
   type PedidoDeComparacion,
   type PeriodoResuelto,
 } from "@/lib/periodo";
@@ -37,19 +38,37 @@ interface SelectorPeriodoProps {
   soloA?: boolean;
   /** El agregado entre programas no tiene una ventana de cohorte común. */
   mostrarCohortes?: boolean;
+  /** Al recibir esta lista, el Hub confirma el borrador antes de cambiar la URL. */
+  atajos?: readonly AtajoDePeriodo[];
   variante?: "bloque" | "chip";
 }
 
-export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas", soloA = false, mostrarCohortes = true, variante = "bloque" }: SelectorPeriodoProps) {
+interface BorradorDePeriodo {
+  preset: AtajoDePeriodo | "custom";
+  desde: string;
+  hasta: string;
+}
+
+export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas", soloA = false, mostrarCohortes = true, atajos: atajosDelHub, variante = "bloque" }: SelectorPeriodoProps) {
   const searchParams = useSearchParams();
   // Lo pedido sale de la URL con el mismo parser del servidor; lo resuelto, del periodo.
   const pedidos = parsearPeriodoUrl(Object.fromEntries(searchParams.entries())).comparaciones ?? [];
   const resueltas = new Map(comparacionesDe(periodo).map((c) => [claveDePedido(c.pedido), c.rango]));
   const [dialogoPeriodo, setDialogoPeriodo] = useState(false);
+  const [borrador, setBorrador] = useState<BorradorDePeriodo>({ preset: periodo.preset, desde: periodo.a.desde, hasta: periodo.a.hasta });
   const [dialogoComparacion, setDialogoComparacion] = useState(false);
   const { poner } = useFiltrosUrl();
   // "Desde el inicio" cuenta desde la cohorte del filtro: sin cohortes a la vista (todos los programas, listas) no existe.
-  const atajos = Object.entries(atajosDePeriodo).filter(([valor]) => (mostrarCohortes && !soloA) || valor !== "desde_el_inicio");
+  const atajos = atajosDelHub
+    ? atajosDelHub.map((valor) => [valor, atajosDePeriodo[valor]] as const)
+    : Object.entries(atajosDePeriodo).filter(([valor]) => {
+        // Los rangos "Últimos N" se estrenan solo en el Hub; las listas conservan su menú.
+        if (valor.startsWith("ultimos_")) return false;
+        return (mostrarCohortes && !soloA) || valor !== "desde_el_inicio";
+      });
+  const enHub = atajosDelHub !== undefined;
+  const borradorInvalido = borrador.preset === "custom"
+    && (!FECHA_COMPLETA.test(borrador.desde) || !FECHA_COMPLETA.test(borrador.hasta) || borrador.desde > borrador.hasta);
   const legible = (r: PeriodoResuelto["a"]) => r.desde === r.hasta ? fecha(r.desde) : `${fecha(r.desde)} a ${fecha(r.hasta)}`;
   const nombrePreset = periodo.preset === "custom" ? "Fechas elegidas" : atajosDePeriodo[periodo.preset];
   const esCohorte = periodo.preset === "desde_el_inicio";
@@ -69,9 +88,24 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
     navegar(parametrosDeComparaciones(lista), clavesComparacion, () => setDialogoComparacion(false));
   }
 
+  function cambiarDialogoPeriodo(abierto: boolean) {
+    if (abierto) setBorrador({ preset: periodo.preset, desde: periodo.a.desde, hasta: periodo.a.hasta });
+    setDialogoPeriodo(abierto);
+  }
+
+  function aplicarBorrador() {
+    if (borradorInvalido) return;
+    const limpiar = soloA ? [...clavesPeriodo, ...clavesComparacion] : clavesPeriodo;
+    if (borrador.preset === "custom") {
+      navegar({ periodo: "custom", a_desde: borrador.desde, a_hasta: borrador.hasta }, limpiar, () => setDialogoPeriodo(false));
+    } else {
+      navegar({ periodo: borrador.preset }, limpiar, () => setDialogoPeriodo(false));
+    }
+  }
+
   return (
     <div className={variante === "chip" ? "contents" : "flex flex-wrap gap-2"}>
-      {partes !== "comparacion" ? <Dialog open={dialogoPeriodo} onOpenChange={setDialogoPeriodo}>
+      {partes !== "comparacion" ? <Dialog open={dialogoPeriodo} onOpenChange={cambiarDialogoPeriodo}>
         <DialogTrigger
           render={<Button type="button" variant="outline" size={variante === "chip" ? "sm" : "default"} className="h-auto whitespace-normal border-marca-texto/40 text-left aria-expanded:border-ring" />}
           title="Cambiar el periodo: las cifras de esta pantalla se calculan sobre estas fechas"
@@ -86,10 +120,15 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
           <DialogTitle>Periodo</DialogTitle>
           <DialogDescription>Elige un atajo o un rango. Los días son de Bogotá.</DialogDescription>
           <Select
-            value={periodo.preset}
+            value={enHub ? borrador.preset : periodo.preset}
             items={[...atajos.map(([value, label]) => ({ value, label })), { value: "custom", label: "Elegir fechas…" }]}
             onValueChange={(valor) => {
-              if (valor && valor !== "custom") navegar({ periodo: valor }, soloA ? [...clavesPeriodo, ...clavesComparacion] : clavesPeriodo, () => setDialogoPeriodo(false));
+              if (!valor) return;
+              if (enHub) {
+                setBorrador((actual) => ({ ...actual, preset: valor as AtajoDePeriodo | "custom" }));
+              } else if (valor !== "custom") {
+                navegar({ periodo: valor }, soloA ? [...clavesPeriodo, ...clavesComparacion] : clavesPeriodo, () => setDialogoPeriodo(false));
+              }
             }}
           >
             <SelectTrigger aria-label="Atajo del periodo"><SelectValue /></SelectTrigger>
@@ -101,13 +140,14 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
             </SelectContent>
           </Select>
           <form
-            key={`${periodo.a.desde}-${periodo.a.hasta}`}
+            key={enHub ? undefined : `${periodo.a.desde}-${periodo.a.hasta}`}
             className="grid grid-cols-2 gap-2"
             onInput={(e) => (e.currentTarget.elements.namedItem("a_hasta") as HTMLInputElement).setCustomValidity("")}
             onChange={(e) => {
               const data = new FormData(e.currentTarget);
               const desde = String(data.get("a_desde"));
               const hasta = String(data.get("a_hasta"));
+              if (enHub) setBorrador({ preset: "custom", desde, hasta });
               if (!FECHA_COMPLETA.test(desde) || !FECHA_COMPLETA.test(hasta)) return;
               if (desde > hasta) {
                 const input = e.currentTarget.elements.namedItem("a_hasta") as HTMLInputElement;
@@ -115,6 +155,7 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
                 input.reportValidity();
                 return;
               }
+              if (enHub) return;
               navegar({ periodo: "custom", a_desde: desde, a_hasta: hasta }, clavesPeriodo);
             }}
           >
@@ -122,11 +163,13 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
               <legend className="col-span-2 text-sm font-medium">Rango</legend>
               {(["desde", "hasta"] as const).map((extremo) => (
                 <label key={extremo} className="text-sm">{extremo === "desde" ? "Del" : "Al"}
-                  <input className={claseInput} type="date" name={`a_${extremo}`} aria-label={extremo} required defaultValue={periodo.a[extremo]} />
+                  <input className={claseInput} type="date" name={`a_${extremo}`} aria-label={extremo} required
+                    {...(enHub ? { value: extremo === "desde" ? borrador.desde : borrador.hasta, onChange: () => undefined } : { defaultValue: periodo.a[extremo] })} />
                 </label>
               ))}
             </fieldset>
           </form>
+          {enHub ? <Button type="button" disabled={borradorInvalido} onClick={aplicarBorrador}>Aplicar</Button> : null}
         </DialogContent>
       </Dialog> : null}
 
