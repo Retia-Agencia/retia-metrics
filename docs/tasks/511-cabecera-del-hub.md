@@ -50,8 +50,9 @@ claro, oscuro y 375 px. Mani lo aprueba antes de tocar código. La propuesta que
 
 ## Abiertas para el boceto
 
-- Mani mencionó «ordenar y búsqueda» en la cabecera: hoy el Hub no tiene ninguno de los dos. Confirmar si se refería a
-  otra pantalla (Leads, Deals) antes de incluirlo.
+- Mani confirmó (2-dic) que «ordenar y búsqueda» es del Hub. El código del Hub no tiene buscador ni orden propios
+  (`rg "Buscar|Ordenar"` en la página y `components/hub` no da nada), así que se lee como los selectores de la barra.
+  En el boceto Mani señala si se refería a otro control; si es uno que falta, entra como cambio aparte.
 - Si «Comparar con» se usa poco, puede salir de la barra y vivir solo en el panel de cada cifra.
 
 ## Done cuando
