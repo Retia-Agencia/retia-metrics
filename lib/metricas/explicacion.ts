@@ -101,7 +101,7 @@ const FRASE_PARA_TODAS_LAS_AREAS: Partial<Record<ClaveRegistrada, VarianteDeExpl
     variables: [{ nombre: "Cita reservada", explicacion: "La llamada que el lead apartó en el calendario. Cuenta el día en que la reservó, no el día de la llamada." }],
   },
   cierre_de_ventas: { que: "De los deals que asistieron a su cita, qué parte ya compró." },
-  ventas: { que: "Cuántos deals pasaron a Abonado o Completo, vengan de pauta, orgánico, referidos o sin origen." },
+  ventas: { que: "Cuántos deals pasaron a Abonado o Completo, vengan de pauta, orgánico, referidos o sin origen. La venta cuenta para el dueño del deal, aunque otra persona haya tomado la llamada." },
   vendido: { formula: { forma: "suma", terminos: ["valor vendido de cada venta"] } },
 };
 

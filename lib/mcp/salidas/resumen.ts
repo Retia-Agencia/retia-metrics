@@ -7,7 +7,7 @@ import type { ProyeccionDeCohorte } from "@/lib/queries/proyeccion";
 import type { CumplimientoDeCohorteLeido } from "@/lib/metas/cumplimiento-de-cohorte";
 import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import type { CifrasDelDia } from "@/lib/hub/cifras-de-comercial";
-import { campoDeMetrica, campoDeTasa, campoPorMoneda } from "./campos";
+import { campoDeMetrica, campoDeTasa, campoPorMoneda, descripcionDeMetrica } from "./campos";
 
 const programa = z.object({
   nombre: z.string().describe("Nombre legible del programa."),
@@ -50,9 +50,9 @@ export const salidaDeResumen = z.object({
     cierre_de_ventas: campoDeTasa("cierre_de_ventas"),
     cita_a_venta: campoDeTasa("cita_a_venta"),
     show_sin_confirmar: campoDeTasa("show_sin_confirmar"),
-    show_por_cita: campoDeTasa("show_por_cita").extend({ partes: partesDeTasa }),
-    ventas_sobre_llamadas: campoDeTasa("ventas_sobre_llamadas").extend({ partes: partesDeTasa }),
-    ventas_sobre_citas: campoDeTasa("ventas_sobre_citas").extend({ partes: partesDeTasa }),
+    show_por_cita: campoDeTasa("show_por_cita").extend({ partes: partesDeTasa }).describe(descripcionDeMetrica("show_por_cita")),
+    ventas_sobre_llamadas: campoDeTasa("ventas_sobre_llamadas").extend({ partes: partesDeTasa }).describe(descripcionDeMetrica("ventas_sobre_llamadas")),
+    ventas_sobre_citas: campoDeTasa("ventas_sobre_citas").extend({ partes: partesDeTasa }).describe(descripcionDeMetrica("ventas_sobre_citas")),
   }).strict().describe("Tasas del periodo con su cobertura."),
   pauta: z.array(celdaDePauta).describe("Columna Total de cada fila que devuelve la tabla semanal de Pauta para el mismo periodo y cohorte."),
   perdidos: z.array(z.object({

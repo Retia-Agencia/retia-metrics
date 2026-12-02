@@ -1300,7 +1300,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     { aliasExcel: "% de cierre zoom a cliente", unidadesDePartes: ["conteo", "conteo"] },
   ),
   ventas: texto(
-    "Cuántos deals pasaron a Abonado o Completo. La venta cuenta para el dueño del deal, aunque otra persona haya tomado la llamada.", "conteo", ["deals en Abonado o Completo, por la fecha de la venta"],
+    "Cuántos deals de personas de pauta pasaron a Abonado o Completo.", "conteo", ["deals en Abonado o Completo, por la fecha de la venta"],
     [ABONADO_O_COMPLETO],
     { aliasExcel: "Ventas" },
   ),
