@@ -11,6 +11,7 @@ import type { ActorDeDeal } from "./permiso";
 import { cambiarDuenoDeal } from "./cambiar-dueno";
 import { ETAPAS_DE_SETTEO } from "./etapas";
 import { vigente } from "@/lib/queries/vigente";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 
 /**
  * Reclamar un deal SIN dueño (ticket 070): el closer que ve el lead primero lo toma. Es el
@@ -52,7 +53,12 @@ export type DatosReclamarDeal = z.input<typeof esquemaReclamarDeal>;
 
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
-export async function reclamarDeal(db: Db, actor: ActorDeDeal, datos: DatosReclamarDeal): Promise<void> {
+export async function reclamarDeal(
+  db: Db,
+  actor: ActorDeDeal,
+  datos: DatosReclamarDeal,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<void> {
   return normalizando(async () => {
     const { dealId } = esquemaReclamarDeal.parse(datos);
 
@@ -83,6 +89,7 @@ export async function reclamarDeal(db: Db, actor: ActorDeDeal, datos: DatosRecla
         ownerNuevo: actor.userId,
         actorId: actor.userId,
         etiqueta: emailLead,
+        origen: opciones.origen,
       });
     });
   });

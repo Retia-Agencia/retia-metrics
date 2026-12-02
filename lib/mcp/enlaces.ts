@@ -26,3 +26,7 @@ export function enlaceDeSeccionHub(slug: string, seccion: SeccionDelHub): string
   enlace.searchParams.set("seccion", seccion);
   return enlace.toString();
 }
+
+export function enlaceDeMisMetricas(): string {
+  return absoluta("/mi-espacio?tab=metricas");
+}

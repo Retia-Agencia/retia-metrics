@@ -5,7 +5,7 @@ import { calls, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { fechaHoraEnBogota } from "@/lib/format";
+import { fechaHoraEnBogota, instanteDeBogota } from "@/lib/format";
 import { trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -245,6 +245,25 @@ export const esquemaCompletarAgendada = z.object({
 
 export type DatosCompletarAgendada = z.input<typeof esquemaCompletarAgendada>;
 
+const vacioAUndefined = (valor: unknown) =>
+  typeof valor === "string" && valor.trim() === "" ? undefined : valor;
+export const esquemaCompletar = z.object({
+  callId: z.string().uuid("Llamada inválida."),
+  dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD."),
+  hora: z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM."),
+  linkCalendly: z.preprocess(
+    vacioAUndefined,
+    z.string().url("El link de la reunión no es una URL válida.").optional(),
+  ),
+});
+export type EntradaCompletarAgendada = z.input<typeof esquemaCompletar>;
+
+export function instante(dia: string, hora: string): Date {
+  const valor = instanteDeBogota(dia, hora);
+  if (!valor) throw new ErrorDeApp("La fecha y la hora de la cita no son válidas.", 400);
+  return valor;
+}
+
 /**
  * Completa una llamada `agendada` SIN closer (la que crea el sistema, ADR 0049): el
  * dueño del deal escribe fecha y link, y queda como `closer_user_id`. Por
@@ -260,6 +279,7 @@ export async function completarAgendada(
   db: Db,
   actor: ActorDeLlamada,
   datos: DatosCompletarAgendada,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<void> {
   return normalizando(async () => {
     const { callId, fechaAgenda, linkCalendly } =
@@ -276,7 +296,7 @@ export async function completarAgendada(
 
       const { deal } = await dealAbiertoDelActor(tx, call.dealId, actor);
       await editarConRastro(
-        { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: call.emailLead ?? call.id },
+        { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: call.emailLead ?? call.id, origen: opciones.origen ?? "app" },
         call.id,
         { fechaAgenda, closerUserId: actor.userId, ...(linkCalendly !== undefined ? { linkCalendly } : {}) },
       );
@@ -286,6 +306,7 @@ export async function completarAgendada(
           dealId: deal.id,
           a: "agendado",
           actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
+          origen: opciones.origen,
         });
       }
     });

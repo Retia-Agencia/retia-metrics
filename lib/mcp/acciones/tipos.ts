@@ -24,6 +24,7 @@ export interface UbicacionDeObjetivoMcp {
   programId: string;
   nombre: string | null;
   antes: Record<string, unknown> | null;
+  ownerUserId?: string | null;
 }
 
 export interface AplicacionAccionMcp {

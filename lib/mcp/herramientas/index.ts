@@ -7,6 +7,7 @@ import { capacidadesMcp } from "./capacidades";
 import { consultarHechosMcp } from "./hechos";
 import { consultarDatosMcp, definicionesDeMetricasMcp } from "./datos";
 import { confirmarCambioMcp, prepararAccionMcp } from "./acciones";
+import { misCifrasMcp } from "./mis-cifras";
 
 /** Registro exhaustivo: una herramienta que no aparece aquí no existe para el MCP. */
 export const HERRAMIENTAS = [
@@ -27,6 +28,7 @@ export const HERRAMIENTAS = [
   carteraVencidaMcp,
   pautaRoasMcp,
   origenDelProgramaMcp,
+  misCifrasMcp,
   prepararAccionMcp,
   confirmarCambioMcp,
 ] as const satisfies readonly Herramienta[];

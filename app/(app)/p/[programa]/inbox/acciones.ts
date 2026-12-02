@@ -12,11 +12,10 @@ import { db } from "@/lib/db";
 import { calls, deals } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { instanteDeBogota } from "@/lib/format";
 import { reclamarDeal, reclamarDealsPorSettear } from "@/lib/deals/reclamar";
 import { clasificarFilasDeReclamo, reclamarDealsDeCsv } from "@/lib/deals/reclamar-por-csv";
 import { editarDeal } from "@/lib/deals/editar-deal";
-import { completarAgendada } from "@/lib/deals/llamadas";
+import { completarAgendada, esquemaCompletar, instante, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import { asignarLlamadaSuelta, crearDealDesdeSuelta, descartarLlamadaSuelta, esquemaDescartarSuelta } from "@/lib/calendly/colgar-llamada";
 import { buscarDealsAbiertos, type DealAbiertoBuscado } from "@/lib/queries/inbox";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
@@ -128,14 +127,6 @@ export async function asignarCompraAccion(entrada: { compraId:string; leadId:str
 }
 const vacioAUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const textoOpcional = <T extends z.ZodTypeAny>(esquema: T) => z.preprocess(vacioAUndefined, esquema.optional());
-const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.");
-const hora = z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM.");
-
-function instante(d: string, h: string): Date {
-  const i = instanteDeBogota(d, h);
-  if (!i) throw new ErrorDeApp("La fecha y la hora de la cita no son válidas.", 400);
-  return i;
-}
 
 // ───────────────────────────────────────────── reclamar
 
@@ -235,14 +226,6 @@ export async function reasignarDealAccion(entrada: EntradaReasignar): Promise<Re
 }
 
 // ───────────────────────────────────────────── completar la agendada al reclamar
-
-const esquemaCompletar = z.object({
-  callId: id("Llamada inválida."),
-  dia,
-  hora,
-  linkCalendly: textoOpcional(z.string().url("El link de Calendly no es una URL válida.")),
-});
-export type EntradaCompletarAgendada = z.input<typeof esquemaCompletar>;
 
 /**
  * Completar la llamada agendada que el sistema dejo sin fecha, al reclamar un Agendado

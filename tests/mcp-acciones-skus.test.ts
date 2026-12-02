@@ -259,7 +259,7 @@ describe("acciones MCP de líneas de un deal", () => {
     const antes = await lineasDe(dealId);
     for (const [accion, argumentos] of pedidos) {
       expect(await filaDePrevia(accion, argumentos, tokens.closerAjeno)).toMatchObject({
-        se_puede_aplicar: false, razon: "Solo el dueño o quien administra puede editar los SKUs del deal.",
+        se_puede_aplicar: false, razon: "No existe ese deal",
       });
       expect(texto(await preparar(accion, argumentos, tokens.closerOtroPrograma))).not.toContain("se puede aplicar");
       expect(texto(await preparar(accion, argumentos, tokens.paid))).toContain("No puedes usar esa acción");

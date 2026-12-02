@@ -149,6 +149,7 @@ describe("ruta MCP real", () => {
         "opciones_de_filtros",
         "bandeja",
         "cartera_vencida",
+        "mis_cifras",
       ]);
     expect(herramientas.every((herramienta) => herramienta.outputSchema !== undefined)).toBe(true);
     const respuesta = await llamar(tokenCloser.valor);
