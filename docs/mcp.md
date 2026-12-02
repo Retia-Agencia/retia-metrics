@@ -182,6 +182,32 @@ Estas reglas se aplican a **toda** herramienta nueva o modificada. Las marcadas 
 5. Tests en el archivo de su familia: permiso por rol, programa ajeno, paridad con la pantalla, entrada inválida.
 6. `npm run typecheck`, `npm run lint` y `npm test -- tests/mcp-*.test.ts`. Los guardianes fallan si olvidaste algo.
 
+Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
+- **Cada campo de la salida lleva `.describe()`** en palabras de negocio, también los anidados (`mcp-contrato`).
+- **Fila en la tabla de §3** de este documento (`mcp-contrato`), no solo en `INSTRUCCIONES_MCP`.
+- **Las listas esperadas de herramientas** en `tests/mcp-contrato.test.ts` y `tests/mcp-ruta.test.ts` incluyen la nueva,
+  en el orden de `HERRAMIENTAS`.
+- **Nombres canónicos** de `lib/vocabulario-metricas.ts` en todo texto y `describe`: "Entró a caja", nunca "Caja";
+  "Envíos", nunca "Registros" (`tests/rotulos-sinonimos-guardian.test.ts`).
+- **Nada de la request de Next en `lib/mcp`:** ni `rolDeVista`, ni `alcanceDeDeals(session)`, ni `cookies()` o
+  `headers()`. Fuera de una request revientan. El rol efectivo es `contexto.rol`; el alcance de deals,
+  `alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id)` (ADR 0144; las lecturas que aún no lo cumplen: 474).
+
+**Agregar una acción (escritura)**
+1. Un archivo en `lib/mcp/acciones/` con el molde de `marcar-show.ts`: `revisar` ensaya con `ensayar`, `huella`,
+   `aplicar` llama la MISMA función de `lib/deals` que la pantalla, con `{ origen: "mcp" }` (si la función no lo
+   acepta, se le agrega el parámetro opcional; no se duplica la escritura).
+2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
+   archivo de `app/`, se mueve primero.
+3. `ejemplo` usa `00000000-0000-4000-8000-000000000000` como `deal_id`: lo exige `tests/mcp-acciones-alcance.test.ts`,
+   que prueba toda acción de deal contra el deal de otro closer. La visibilidad del deal ya la revisa el centro
+   (ADR 0144); la acción no la repite.
+4. Regístrala en `ACCIONES`, pásala a `expuesta` en `lib/mcp/cobertura.ts` (todas las entradas de la server action,
+   también las duplicadas entre pantallas) y agrégala a la lista esperada de `tests/mcp-acciones.test.ts`.
+5. Test dueño: el dueño prepara y confirma, el efecto queda y `change_log` tiene origen `mcp`. El caso de prueba
+   parte de una etapa donde la regla de negocio permite la acción (p. ej. `anotar` con próximo contacto no se
+   permite desde `contactado`).
+
 **Cambiar quién puede usar una herramienta:** edita la función de `lib/auth/roles.ts` que la herramienta usa (o agrega una) y su test en `tests/roles-operacion.test.ts`. No toques la herramienta.
 
 **Abrir el MCP a otro rol** (ticket 383, hecho): `puedeConectarIa` admite todos los roles; cada persona autoriza con Google, `tools/list` se filtra por las capacidades del rol y la revisión de petición forjada cubre herramientas y programas ajenos. Solo el developer conserva la creación manual de tokens personales mediante `puedeCrearTokenPersonal`.
@@ -196,7 +222,7 @@ Estas reglas se aplican a **toda** herramienta nueva o modificada. Las marcadas 
 
 ## 7. Deuda conocida
 
-La caducidad de credenciales, la retención de 90 días, la paginación SQL, la búsqueda global, los filtros resueltos y la consulta genérica de hechos quedaron resueltos. El tope de 300 llamadas por minuto admite un sobrepaso pequeño bajo ráfaga, margen aceptado para el volumen actual. Quedan los `EXPLAIN` a 10× de las herramientas de operación y las evaluaciones de descubrimiento (386). `consultar_metrica` todavía usa `closer` como código opaco, un concepto distinto del dueño del deal; es candidato a renombrarse en F5.
+La caducidad de credenciales, la retención de 90 días, la paginación SQL, la búsqueda global, los filtros resueltos y la consulta genérica de hechos quedaron resueltos. El tope de 300 llamadas por minuto admite un sobrepaso pequeño bajo ráfaga, margen aceptado para el volumen actual. Quedan los `EXPLAIN` a 10× de las herramientas de operación y las evaluaciones de descubrimiento (386), y que `buscar` y `tablero_de_deals` calculen el alcance desde el rol del contexto y no desde cookies (474). `consultar_metrica` todavía usa `closer` como código opaco, un concepto distinto del dueño del deal; es candidato a renombrarse en F5.
 
 **Alcance y límites del MCP (13-nov, ticket 411, ADR 0129):** la app y el MCP se comparan mediante el registro exhaustivo de `lib/mcp/cobertura.ts`; su guardián detecta funciones nuevas sin clasificar, filas obsoletas y acciones del MCP sin server action cubierta. El trinquete permite hoy 96 capacidades todavía solo en la app (32 de operación y 64 de configuración, 20 «fuera» por seguridad); solo puede bajar. El 97 subió una vez, desde 96, por una capacidad nueva de la app (asignar compras de Hotmart, 451), no por una regresión. Una acción del MCP sin server action propia va en `ACCIONES_SIN_PAR_EN_LA_APP` con su razón: hoy `anular_llamada`, porque la app solo anula una llamada al deshacer su registro. El destino sigue siendo una puerta total con reglas de orientación (todo lo que la app muestra o permite por rol, también por el MCP). Medido el 9-nov en `mcp_llamadas`: el servidor responde en 98 a 3.053 ms por
 llamada (p95: `pauta_roas` 2,8 s, `tablero_de_deals` 2,0 s, `consultar_metrica` 1,0 s) y no se alcanzó el tope de 300/min; las

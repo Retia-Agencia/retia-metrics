@@ -35,6 +35,25 @@ esta sesión (decisión de Mani del 18-nov). Commits con archivos nombrados, pul
 ```
 ## Memory
 
+### 1-dic · MCP del closer: reja central de alcance (386) y guía de onboarding (sesión de Mani)
+- **En main:** PR #115 (squash `24143448`, CI verde). Reja central de visibilidad en `preparar_accion` y `confirmar_cambio`
+  (ADR 0144): un deal ajeno se ve como inexistente y confirmar revalida el dueño actual dentro de la transacción. Tanda
+  alta del closer: `reclamar_deal`, `registrar_actividad`, `anotar` (comentario y próximo contacto), `completar_agendada`
+  y la lectura `mis_cifras`. Test dueño `tests/mcp-acciones-alcance.test.ts` recorre `ACCIONES`.
+- **Estado por rol:** gerencia y pauta tienen la puerta de lectura completa (Hub, métricas, hechos, SQL de 407). El closer
+  opera desde Claude con 21 acciones sobre sus deals. Customer success solo lee (ficha, cartera); media no tiene nada útil.
+- **Lo que costó una vuelta de CI (anotado en `docs/mcp.md` §5 para no repetirlo):** `alcanceDeDeals(session)` lee
+  cookies y revienta dentro del MCP; faltaron los `.describe()` de la salida, la fila de §3, las listas esperadas de
+  `mcp-contrato` y `mcp-ruta`, y los nombres canónicos ("Caja" y "Registros" están prohibidos). Dos tests usaban
+  movimientos que la regla de negocio rechaza. Con el CI rojo se corrieron en local SOLO los 8 archivos que fallaron.
+- **Guía para los equipos:** [Guía de onboarding del MCP](https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc), una pestaña
+  por rol (Closer, Gerencia, Pauta, Customer success, Media). La pestaña Closer ya muestra esta tanda como
+  "Nuevo desde el 1-dic". Sin verificar: que Claude pida el scope `escritura` al
+  conectarse (el CRM solo lo da si se pide; la guía pide revisar la pantalla de permiso).
+- **Sigue, próxima sesión de MCP:** 474 (las lecturas `buscar` y `tablero_de_deals` todavía leen cookies vía
+  `alcanceDeDeals`), tanda media de `docs/mcp-matriz-rol-tool.md` §3.2, `anotar` con reagenda y próxima cohorte, y la
+  matriz revisada con Mani. Fuera por ahora: Calendly, crear persona o deal, subir archivos, ceder deal.
+
 ### 27-nov · Reportes de Maru: comprobante "Error interno", Agendado sin cita y SKUs del "+" (sesión de Mani)
 - **"Error interno" al registrar un pago:** no era el "+" sino la subida del comprobante. Supabase Storage del proyecto `CRM Retia`
   (org "Agencia - Dani", plan **free**) responde 402 a toda petición desde ≤ 27-nov 09:00 UTC (último 200: 26-nov 20:10 UTC). No es

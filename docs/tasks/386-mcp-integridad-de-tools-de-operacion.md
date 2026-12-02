@@ -3,7 +3,7 @@ id: 386
 etapa: mcp
 serves: "ADR 0119 · ADR 0042 (rastro) · ADR 0038 (anular) · ADR 0037 (deal) · ADR 0117 (deshacer)"
 depends: [348, 384]
-status: todo
+status: en curso  # 1-dic: PR #115 (24143448) en main; falta matriz revisada con Mani, tanda media y 474
 ---
 
 # 386 — Integridad de las tools de operación del MCP, por rol y por requerimiento
@@ -24,8 +24,22 @@ status: todo
 4. **Sin duplicación con la app.** Auditoría de literales repetidos entre `app/` y `lib/mcp/` (regla de AGENTS.md
    "Una herramienta del MCP no copia a su pantalla").
 
+## Avance
+
+- **1-dic (PR #115, 24143448):** reja central de alcance en `preparar_accion` y `confirmar_cambio` (ADR 0144) con
+  su test dueño `tests/mcp-acciones-alcance.test.ts`, que recorre `ACCIONES`. Tanda alta del closer: `reclamar_deal`,
+  `registrar_actividad`, `anotar` (solo comentario y próximo contacto), `completar_agendada` y la lectura
+  `mis_cifras` (Mi espacio › Métricas). `esquemaActividad` y `esquemaCompletar` viven en `lib/deals/`.
+- **Sigue (próxima sesión de MCP):** 474 (alcance de las lecturas desde el rol); tanda media de
+  `docs/mcp-matriz-rol-tool.md` §3.2 (acuerdo de pago, link de pago enviado, comprobante tardío, descartar o crear
+  deal desde una llamada suelta); `anotar` con reagenda y próxima cohorte; revisar la matriz con Mani.
+- **Decidido fuera del MCP por ahora:** agendar y reagendar en Calendly, crear persona o deal a mano, subir
+  comprobantes como archivo, ceder un deal (ADR 0134).
+- **Guía para los equipos:** [Guía de onboarding del MCP](https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc),
+  una pestaña por rol; al mergear la tanda media, sumarla en la pestaña Closer.
+
 ## Done cuando
 
 - [ ] Matriz rol × requerimiento × tool, revisada con Mani.
-- [ ] Tests forjados por rol y por escritura en verde; ninguna escritura sin rastro.
+- [x] Tests forjados por rol y por escritura en verde; ninguna escritura sin rastro. (1-dic, PR #115)
 - [ ] Tracker y `status:` iguales (N9).
