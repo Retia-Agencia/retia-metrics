@@ -1,6 +1,6 @@
 import { resolverCorteDePauta, ROTULO_DIAGNOSTICO_SIN_CORTE, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
-import { cifrasClaveDeComercial, cifrasDeCloser } from "@/lib/hub/cifras-de-comercial";
+import { cifrasClaveDeComercial, cifrasDelDia, cifrasDeCloser } from "@/lib/hub/cifras-de-comercial";
 import { cifrasDeEscalera, cifrasDelEmbudoComercial, cifrasDeCaminos, cifrasDeCitasPorSemana, cifrasDeAuditoria } from "@/lib/hub/cifras-de-recorridos";
 import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
 import { explicacionesDeRecorridos } from "@/lib/metricas/explicacion";
@@ -450,6 +450,14 @@ async function CuerpoDelHub({
     const referencia = primeraComparacion ? nombreDePedido(primeraComparacion.pedido, vista.periodo.preset) : undefined;
     const clave = cifrasClaveDeComercial({ embudo: vista.embudo, anterior: vista.anterior?.embudo, referencia,
       detalles, evidencia: datos.evidencia, explicaciones, contexto });
+    const dia = cifrasDelDia({
+      embudo: vista.embudo,
+      showPorCita: datos.showPorCita!,
+      detalles: { ...detalles, citas_sin_marcar: datos.detalleCitasSinMarcarComercial },
+      evidencia: datos.evidencia,
+      explicaciones,
+      contexto,
+    });
     // La lista del grupo no expone quién suma arriba. No se inventa ese indicador en la página.
     for (const cifra of [clave.asistencia, clave.cierreDeVentas, clave.citaAVenta]) {
       if (cifra.explicacion.evidencia) cifra.explicacion.evidencia.nota = "Personas del grupo de abajo de la fórmula. La lista completa permite revisar cada deal.";
@@ -480,7 +488,7 @@ async function CuerpoDelHub({
       };
     }
     const cifrasComercial = {
-      clave, escalera, caminos, embudo,
+      dia, clave, escalera, caminos, embudo,
       semanas: cifrasDeCitasPorSemana({ ...recorridos, semanas: detallesOperacion?.semanas ?? [], proximas: detallesOperacion?.proximas ?? [] }),
       auditoria: cifrasDeAuditoria({ ...recorridos, embudo: {
         ...vista.embudoEtapas,

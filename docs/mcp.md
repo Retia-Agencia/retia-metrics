@@ -75,7 +75,7 @@ Las consultas son de solo lectura. Las escrituras siguen el molde preparar → c
 |---|---|---|---|
 | `programas_visibles` | Programas visibles | Para saber qué programas puede consultar la persona y obtener su slug | todos |
 | `capacidades` | Capacidades | Para descubrir las consultas y, con detalle esquema, sus filtros, dimensiones y medidas | todos |
-| `resumen_del_hub` | Resumen del Hub | Para responder con las cifras de un periodo: ventas, dinero, citas, realizadas y tasas, más pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones | gerente, paid trafficker |
+| `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial —Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje—, más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones | gerente, paid trafficker |
 | `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas | gerente, paid trafficker, closer (según la métrica) |
 | `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo | gerente, paid trafficker (sin trabajo por closer) |
 | `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: qué vistas y columnas existen, qué cuenta cada una, con qué fecha, y qué métricas oficiales del Hub salen de ellas | gerente, paid trafficker, developer (`puedeConsultarDatos`) |

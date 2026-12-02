@@ -15,7 +15,7 @@ import {
   filtroCortesias,
   filtroLeads,
   filtroLlamadas,
-  citaNoCancelada,
+  citaNiCanceladaNiReagendada,
   citaPorVenir,
   citaVencidaSinResultado,
   llamadaOcurrio,
@@ -77,13 +77,13 @@ export interface Rango {
 /** Una sola definicion de los conteos de llamadas que consumen el total y el comparativo. */
 export function conteosDeLlamadas(ahora: Date) {
   return {
-    agendas: sql<number>`count(*) filter (where ${citaNoCancelada()})::int`,
+    agendas: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()})::int`,
     canceladas: sql<number>`count(*) filter (where ${canceladaSql()})::int`,
-    porVenir: sql<number>`count(*) filter (where ${citaNoCancelada()} and ${agendadaSql()} and ${citaPorVenir(ahora)})::int`,
-    sinResultado: sql<number>`count(*) filter (where ${citaNoCancelada()} and ${citaVencidaSinResultado(ahora, "excluir")})::int`,
+    porVenir: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and ${agendadaSql()} and ${citaPorVenir(ahora)})::int`,
+    sinResultado: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and ${citaVencidaSinResultado(ahora, "excluir")})::int`,
     show: sql<number>`count(*) filter (where ${showSql()})::int`,
     noShow: sql<number>`count(*) filter (where ${noAsistioSql()})::int`,
-    otro: sql<number>`count(*) filter (where ${citaNoCancelada()} and not (
+    otro: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and not (
       (${agendadaSql()} and ${citaPorVenir(ahora)})
       or coalesce(${citaVencidaSinResultado(ahora, "excluir")}, false)
       or (${showSql()} or ${noAsistioSql()} or ${reagendadaSql()})
@@ -157,7 +157,6 @@ export interface EmbudoDelRango {
     sinResultado: number;
     show: number;
     noShow: number;
-    reagendadas: number;
     otro: number;
   };
   reagendadas: number;
@@ -548,7 +547,6 @@ async function leerEmbudoDelRango(
       sinResultado: llamadas?.sinResultado ?? 0,
       show: llamadas?.show ?? 0,
       noShow: llamadas?.noShow ?? 0,
-      reagendadas,
       otro: llamadas?.otro ?? 0,
     },
     reagendadas,
@@ -706,7 +704,7 @@ async function leerEmbudoPorCloser(
         closerId,
         agendas: 0,
         canceladas: 0,
-        estadosDeCitas: { porVenir: 0, sinResultado: 0, show: 0, noShow: 0, reagendadas: 0, otro: 0 },
+        estadosDeCitas: { porVenir: 0, sinResultado: 0, show: 0, noShow: 0, otro: 0 },
         reagendadas: 0,
         llamadasConShow: 0,
         razonShow: razonVacia("Sin citas en el periodo"),

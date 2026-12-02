@@ -5,6 +5,11 @@ import type { ExplicacionesDeComercial } from "@/lib/hub/cifras-de-comercial";
 export function explicacionesDeComercial(): ExplicacionesDeComercial {
   return {
     citas: explicacionDe("citas", { universo: "todas" }),
+    shows: explicacionDe("shows", { universo: "todas", rotulo: "Llamadas realizadas" }),
+    ventas: explicacionDe("ventas", { universo: "todas" }),
+    show_por_cita: explicacionDe("show_por_cita", { universo: "todas", rotulo: "% de show" }),
+    ventas_sobre_llamadas: explicacionDe("ventas_sobre_llamadas", { universo: "todas" }),
+    ventas_sobre_citas: explicacionDe("ventas_sobre_citas", { universo: "todas" }),
     asistencia: explicacionDe("asistencia", { universo: "todas" }),
     cierre_de_ventas: explicacionDe("cierre_de_ventas", { universo: "todas" }),
     cita_a_venta: explicacionDe("cita_a_venta", { universo: "todas" }),

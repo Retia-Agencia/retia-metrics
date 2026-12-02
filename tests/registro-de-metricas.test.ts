@@ -122,10 +122,16 @@ describe("registro de métricas (ADR 0120)", () => {
     }
   });
 
-  it("cada id de lista está en el tipo `Metrica` y pertenece a un solo concepto", () => {
-    const ids = claves.flatMap((c) => [...REGISTRO[c].listas]);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(METRICAS_DE_LISTA as readonly string[]).toContain(id);
+  it("cada id de lista está en `Metrica`; solo las razones nombradas comparten la lista de su numerador", () => {
+    const conceptosPorId = new Map<string, string[]>();
+    for (const concepto of claves) for (const id of REGISTRO[concepto].listas) {
+      conceptosPorId.set(id, [...(conceptosPorId.get(id) ?? []), concepto]);
+      expect(METRICAS_DE_LISTA as readonly string[]).toContain(id);
+    }
+    expect(Object.fromEntries([...conceptosPorId].filter(([, conceptos]) => conceptos.length > 1))).toEqual({
+      shows: ["shows", "show_por_cita"],
+      cierres: ["ventas", "ventas_sobre_llamadas", "ventas_sobre_citas"],
+    });
   });
 
   it("cada función citada existe en su archivo y tiene un llamador fuera de tests/ (N7)", () => {

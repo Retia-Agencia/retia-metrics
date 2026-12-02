@@ -3,12 +3,12 @@ import { db as dbDeLaApp } from "@/lib/db";
 import { calls } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Alcance } from "@/lib/queries/dashboard";
-import { citaDebida, citaDebidaSinMarcar, citaNoCancelada, filtroLlamadas, llamadaOcurrio } from "@/lib/queries/metricas-filtros";
+import { citaDebida, citaDebidaSinMarcar, citaNiCanceladaNiReagendada, filtroLlamadas, llamadaOcurrio } from "@/lib/queries/metricas-filtros";
 import { showPorCita } from "@/lib/deals/resultados-de-llamada";
 import { vigente } from "@/lib/queries/vigente";
 
 export interface ShowPorCita {
-  /** Las citas vivas del rango: las canceladas no entran (353). */
+  /** Las citas vivas del rango: canceladas y reagendadas no entran. */
   citasDelDia: number;
   /** El denominador: citas vivas cuya hora ya pasó. */
   citasQueYaDebianOcurrir: number;
@@ -33,7 +33,7 @@ export async function showPorCitaDelRango(
     citasQueYaDebianOcurrir: sql<number>`count(*) filter (where ${citaDebida(ahora)})::int`,
     realizadas: sql<number>`count(*) filter (where ${llamadaOcurrio()} and ${citaDebida(ahora)})::int`,
     sinMarcar: sql<number>`count(*) filter (where ${citaDebidaSinMarcar(ahora)})::int`,
-  }).from(calls).where(and(filtroLlamadas(alcance, db), citaNoCancelada(), vigente(calls)));
+  }).from(calls).where(and(filtroLlamadas(alcance, db), citaNiCanceladaNiReagendada(), vigente(calls)));
   const citasDelDia = fila?.citasDelDia ?? 0;
   const citasQueYaDebianOcurrir = fila?.citasQueYaDebianOcurrir ?? 0;
   const realizadas = fila?.realizadas ?? 0;

@@ -14,7 +14,7 @@ import {
   igualCloser,
   parsearClaveCloser,
 } from "@/lib/closers/identidad";
-import { noAsistioSql, ocurrioSql } from "@/lib/deals/resultados-de-llamada";
+import { noAsistioSql, noReagendadaSql, ocurrioSql } from "@/lib/deals/resultados-de-llamada";
 import { ETAPAS_EN_ORDEN, ETAPAS_VENDIDAS, type EtapaDeal } from "@/lib/deals/etapas";
 import type { Rango } from "@/lib/queries/dashboard";
 import { diaDeCreacionDelDeal, diaDeEnvio, diaEnBogota } from "@/lib/queries/hechos/fechas";
@@ -304,9 +304,9 @@ export function llamadaOcurrio() {
   return ocurrioSql();
 }
 
-/** Una cita viva: las canceladas se informan aparte y nunca inflan la cifra de Citas. */
-export function citaNoCancelada() {
-  return ne(calls.resultado, "cancelada");
+/** Una cita que cuenta: canceladas y reagendadas se informan aparte y nunca inflan Citas. */
+export function citaNiCanceladaNiReagendada() {
+  return and(ne(calls.resultado, "cancelada"), noReagendadaSql());
 }
 
 
@@ -649,12 +649,12 @@ export function llamadaYaDebiaOcurrir(ahora: Date) {
 }
 
 /**
- * La cita que cuenta en el denominador del show (353, 378): ya debía ocurrir y NO está cancelada. Las
- * canceladas se informan aparte y nunca entran a una tasa; la cifra de Hoy y su lista importan esta MISMA
+ * La cita que cuenta en el denominador del show: ya debía ocurrir y no está cancelada ni reagendada. Las
+ * canceladas y reagendadas se informan aparte y nunca entran a una tasa; la cifra de Hoy y su lista importan esta MISMA
  * función. Antes la cifra las contaba y la lista de Citas del día no.
  */
 export function citaDebida(ahora: Date) {
-  return and(citaNoCancelada(), llamadaYaDebiaOcurrir(ahora));
+  return and(citaNiCanceladaNiReagendada(), llamadaYaDebiaOcurrir(ahora));
 }
 
 /**

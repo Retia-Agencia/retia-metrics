@@ -18,7 +18,7 @@ function embudo(faltan = 0): EmbudoDelRango {
   return {
     agendas: 12, canceladas: 0, reagendadas: 0, llamadasConShow: 6, cierres: 3,
     razonShow, razonShowSinConfirmar: razonShow, razonCierre, agendaAVenta: 0.3, pendientesDeResultado: faltan, madurando: false,
-    estadosDeCitas: { porVenir: 0, sinResultado: faltan, show: 6, noShow: 4, reagendadas: 0, otro: 0 },
+    estadosDeCitas: { porVenir: 0, sinResultado: faltan, show: 6, noShow: 4, otro: 0 },
     grupo: { deals: 10, conShow: 6, vendidos: 3, pendientes: faltan, sinMarcar: faltan,
       cobertura: 10 / (10 + faltan), parcial: faltan > 1, agendaAVenta: 0.3, razonShow, razonShowSinConfirmar: razonShow, razonCierre, razonAgendaAVenta },
   };
@@ -29,7 +29,8 @@ describe("419 E-3 Comercial: fichas reales y cifras sin consultas", () => {
     expect(Object.keys(explicaciones)).toEqual([...CONCEPTOS_DE_COMERCIAL]);
     for (const clave of CONCEPTOS_DE_COMERCIAL) {
       const registrada = clave === "citas_sin_marcar" ? "citas_pendientes" : clave;
-      expect(explicaciones[clave]).toEqual(explicacionDe(registrada, { universo: "todas" }));
+      const rotulo = clave === "shows" ? "Llamadas realizadas" : clave === "show_por_cita" ? "% de show" : undefined;
+      expect(explicaciones[clave]).toEqual(explicacionDe(registrada, { universo: "todas", ...(rotulo ? { rotulo } : {}) }));
       expect(explicaciones[clave].que.length).toBeGreaterThan(0);
       expect(explicaciones[clave].formula.terminos.length).toBeGreaterThan(0);
       expect(explicaciones[clave].variables.length).toBeGreaterThan(0);

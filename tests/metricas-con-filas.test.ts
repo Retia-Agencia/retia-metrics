@@ -117,6 +117,24 @@ async function cifra(metrica: MetricaDelTablero, programId: string, claveCloser?
 }
 
 describe("137: la cifra, el resumen y todas las páginas cuentan exactamente lo mismo", () => {
+  it("Citas excluye canceladas y reagendadas en la cifra y en la lista", async () => {
+    const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "citas-vivas", nombre: "Citas vivas" }).returning();
+    const fechaAgenda = new Date("2026-09-15T10:00:00-05:00");
+    const filas = await db.insert(calls).values([
+      { programId: programa.id, fechaAgenda, resultado: "show" },
+      { programId: programa.id, fechaAgenda, resultado: "cancelada" },
+      { programId: programa.id, fechaAgenda, resultado: "reagendada" },
+    ]).returning();
+    const alcance = { programId: programa.id, rango: { desde: "2026-09-15", hasta: "2026-09-15" } };
+    const [embudo, listas] = await Promise.all([
+      embudoDelRango(alcance, db),
+      listaDeMetrica("agendas", { ...alcance, hoy }, 1, db),
+    ]);
+    expect(embudo.agendas).toBe(1);
+    expect(listas[0].subtotal.cantidad).toBe(1);
+    expect(listas[0].filas.map((fila) => fila.id)).toEqual([filas[0].id]);
+  });
+
   it("grupo_pendientes lista tantas filas como anuncia la tasa", async () => {
     const embudo = await embudoDelRango({ programId: programaA, rango }, db, new Date("2026-10-03T12:00:00-05:00"));
     const [lista] = await listaDeMetrica("grupo_pendientes", { programId: programaA, rango, hoy, ahora: new Date("2026-10-03T12:00:00-05:00") }, 1, db);

@@ -34,6 +34,7 @@ import {
   type VistaDelDashboard,
 } from "@/lib/queries/vista-dashboard";
 import { vistaDeEscalera } from "@/lib/queries/vista-escalera";
+import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
 import {
   detalleDeCifra,
   detallesDeOperacion,
@@ -88,6 +89,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
 
   const vistaDeHoy = reporteDeHoy ? await reporteDeHoy : null;
   const vista = vistaDeHoy?.vista ?? await armarVistaDelDashboard(entradaDeVista, db, contexto);
+  const ahoraDeVista = entradaDeVista.ahora ?? new Date();
   const cohorteId = esHoy ? null : vista.filtroDeCohorte.cohorteId;
   const cohorteIdDeB = esHoy ? null : vista.filtroDeCohorte.cohorteIdDeB;
   const { elegida } = vista.filtroDeCohorte;
@@ -120,6 +122,8 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     detalleRegistros,
     detalleCitasDebidas,
     detalleCitasSinMarcar,
+    showPorCita,
+    detalleCitasSinMarcarComercial,
     detallesOperacionCrudos,
     vistaComercial,
     alertas,
@@ -136,6 +140,15 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     esHoy ? listaDelDia("leads") : undefined,
     esHoy ? listaDelDia("citas_debidas") : undefined,
     esHoy ? listaDelDia("citas_sin_marcar") : undefined,
+    seccion === "comercial" && !sinActividad
+      ? showPorCitaDelRango({
+          programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
+          cohorteId, ...vista.filtrosDeSku,
+        }, ahoraDeVista, db)
+      : undefined,
+    seccion === "comercial" && !sinActividad
+      ? detalleDeCifra("citas_sin_marcar", { ...entradaDetalles, ahora: ahoraDeVista }, db)
+      : undefined,
     (esHoy && veEquipo) || (seccion === "comercial" && !sinActividad)
       ? detallesDeOperacion(
           { programId: programa.id, slug, hoy: hoyDeLaPestana, periodo: vista.periodo, cohorteId, origen },
@@ -158,14 +171,17 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   const detallesOperacion = detallesOperacionCrudos ? proyectar(detallesOperacionCrudos) : undefined;
   if (seccion === "comercial") {
     const evidencia = veEquipo && !sinActividad ? Object.fromEntries(await Promise.all(
-      (["agendas", "grupo_citas", "grupo_shows", "grupo_pendientes"] as const).map(async (metrica) => {
+      (["agendas", "shows", "cierres", "citas_sin_marcar", "grupo_citas", "grupo_shows", "grupo_pendientes"] as const).map(async (metrica) => {
         const [lista] = await listaDeMetrica(metrica, {
-          programId: programa.id, hoy, rango: vista.periodo.a, claveCloser: vista.claveCloser, cohorteId,
+          programId: programa.id, hoy, rango: vista.periodo.a, claveCloser: vista.claveCloser, cohorteId, ahora: ahoraDeVista,
         }, 1, db);
         return [metrica, lista.filas.slice(0, 5).map((fila) => [fila.persona?.nombre ?? "Sin nombre", fechaCorta(fila.fecha)])] as const;
       }),
     )) : undefined;
-    return { seccion, vista, cohorteId, sinActividad, detalles, detallesOperacion, vistaComercial, evidencia } as const;
+    return {
+      seccion, vista, cohorteId, sinActividad, detalles, detallesOperacion, vistaComercial, evidencia, showPorCita,
+      detalleCitasSinMarcarComercial: proyectar(detalleCitasSinMarcarComercial),
+    } as const;
   }
 
   if (seccion === "dinero") {

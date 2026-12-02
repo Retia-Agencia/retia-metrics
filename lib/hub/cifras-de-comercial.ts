@@ -17,21 +17,23 @@ import {
 } from "@/lib/hub/contexto-de-cifras";
 import { num } from "@/lib/format";
 import { fraseSinSaldo, fraseSinValorVendido } from "@/lib/hub/cifras-de-dinero";
-import { armarCifra, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
+import { armarCifra, lineaDeBase, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
 import { entradaDesdeRazon } from "@/lib/metricas/razon-a-cifra";
 import type { EmbudoDelRango } from "@/lib/queries/dashboard";
 import type { DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
+import type { ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
 import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
 /** Los conceptos de Comercial que este módulo pinta. El texto de cada uno lo entrega quien llama. */
 export const CONCEPTOS_DE_COMERCIAL = [
-  "citas", "asistencia", "cierre_de_ventas", "cita_a_venta", "citas_sin_marcar", "vendido", "recaudado", "por_cobrar",
+  "citas", "shows", "ventas", "show_por_cita", "ventas_sobre_llamadas", "ventas_sobre_citas",
+  "asistencia", "cierre_de_ventas", "cita_a_venta", "citas_sin_marcar", "vendido", "recaudado", "por_cobrar",
 ] as const;
 export type ConceptoDeComercial = (typeof CONCEPTOS_DE_COMERCIAL)[number];
 export type ExplicacionesDeComercial = Record<ConceptoDeComercial, ExplicacionDeConcepto>;
 
 /** Las listas que abre Comercial: las cinco primeras filas de cada una, ya escritas, las lee la página. */
-export type ListaDeComercial = "agendas" | "grupo_citas" | "grupo_shows" | "grupo_pendientes" | "cierres";
+export type ListaDeComercial = "agendas" | "shows" | "citas_sin_marcar" | "grupo_citas" | "grupo_shows" | "grupo_pendientes" | "cierres";
 
 export type ContextoDeComercial = ContextoDelHub;
 export type { FilasDeEvidencia } from "@/lib/hub/contexto-de-cifras";
@@ -40,6 +42,87 @@ export { periodoDelHub as periodoDeComercial } from "@/lib/hub/contexto-de-cifra
 const BASE_DE_LAS_TASAS = "personas ya tienen resultado marcado";
 const MOTIVO_SIN_CITAS = "Sin citas en el periodo";
 export const MOTIVO_SIN_VENTAS_DEL_CLOSER = "Este closer no tiene ventas en el periodo";
+
+// ---------------------------------------------------------------------------------------------------------------
+// El día: las seis cifras del Excel, con el mismo valor para pantalla y MCP.
+
+export interface CifrasDelDia {
+  citas: CifraDeMetrica;
+  realizadas: CifraDeMetrica;
+  ventas: CifraDeMetrica;
+  showPorCita: CifraDeMetrica;
+  ventasSobreLlamadas: CifraDeMetrica;
+  ventasSobreCitas: CifraDeMetrica;
+  partes: {
+    showPorCita: readonly [number, number];
+    ventasSobreLlamadas: readonly [number, number];
+    ventasSobreCitas: readonly [number, number];
+  };
+}
+
+export interface EntradaDeCifrasDelDia {
+  embudo: EmbudoDelRango;
+  showPorCita: ShowPorCita;
+  detalles?: Partial<Record<ListaDeComercial, DetalleDeCifra>>;
+  evidencia?: Partial<Record<ListaDeComercial, FilasDeEvidencia>>;
+  explicaciones: ExplicacionesDeComercial;
+  contexto: ContextoDeComercial;
+}
+
+export function cifrasDelDia(e: EntradaDeCifrasDelDia): CifrasDelDia {
+  const filtros = filtrosDe(e.contexto);
+  const periodo = periodoEnPalabras(e.contexto);
+  const enCurso = estaEnCurso(e.contexto);
+  const comun = { filtros, periodo, enCurso };
+  const listaSinMarcar = listaDe(e.detalles?.citas_sin_marcar, e.evidencia?.citas_sin_marcar, { nombre: "citas sin resultado", articulo: "las" });
+  const partesShow = [e.showPorCita.realizadas, e.showPorCita.citasQueYaDebianOcurrir] as const;
+  const partesLlamadas = [e.embudo.cierres, e.embudo.llamadasConShow] as const;
+  const partesCitas = [e.embudo.cierres, e.embudo.agendas] as const;
+  const razon = (partes: readonly [number, number], motivo: string) => entradaDesdeRazon({
+    valor: partes[1] === 0 ? null : partes[0] / partes[1],
+    base: partes[1], faltan: 0, motivo: partes[1] === 0 ? motivo : null,
+  });
+  return {
+    citas: armarCifra({
+      concepto: "citas", explicacion: e.explicaciones.citas, valor: e.embudo.agendas,
+      lista: listaDe(e.detalles?.agendas, e.evidencia?.agendas, { nombre: "citas", articulo: "las" }), ...comun,
+    }),
+    realizadas: armarCifra({
+      concepto: "shows", explicacion: e.explicaciones.shows, valor: e.embudo.llamadasConShow,
+      parcial: e.showPorCita.sinMarcar > 0 && listaSinMarcar
+        ? { texto: `${num(e.showPorCita.sinMarcar)} sin resultado`, lista: { href: listaSinMarcar.href, nombre: listaSinMarcar.nombre } }
+        : undefined,
+      lista: listaDe(e.detalles?.shows, e.evidencia?.shows, { nombre: "llamadas realizadas", articulo: "las" }), ...comun,
+    }),
+    ventas: armarCifra({
+      concepto: "ventas", explicacion: e.explicaciones.ventas, valor: e.embudo.cierres,
+      lista: listaDe(e.detalles?.cierres, e.evidencia?.cierres, { nombre: "ventas", articulo: "las" }), ...comun,
+    }),
+    showPorCita: armarCifra({
+      concepto: "show_por_cita", explicacion: e.explicaciones.show_por_cita,
+      valor: e.showPorCita.porcentaje,
+      motivo: e.showPorCita.porcentaje === null
+        ? e.showPorCita.citasQueYaDebianOcurrir === 0 ? "Sin citas que ya debían ocurrir en el periodo" : "Todas las citas debidas siguen sin resultado"
+        : undefined,
+      parcial: e.showPorCita.porcentaje !== null && e.showPorCita.sinMarcar > 0
+        ? `${num(e.showPorCita.sinMarcar)} sin resultado`
+        : undefined,
+      partes: partesShow, linea: lineaDeBase(partesShow),
+      lista: listaDe(e.detalles?.shows, e.evidencia?.shows, { nombre: "llamadas realizadas", articulo: "las", parte: "arriba" }), ...comun,
+    }),
+    ventasSobreLlamadas: armarCifra({
+      concepto: "ventas_sobre_llamadas", explicacion: e.explicaciones.ventas_sobre_llamadas,
+      ...razon(partesLlamadas, "Sin llamadas realizadas en el periodo"), partes: partesLlamadas, linea: lineaDeBase(partesLlamadas),
+      lista: listaDe(e.detalles?.cierres, e.evidencia?.cierres, { nombre: "ventas", articulo: "las", parte: "arriba" }), ...comun,
+    }),
+    ventasSobreCitas: armarCifra({
+      concepto: "ventas_sobre_citas", explicacion: e.explicaciones.ventas_sobre_citas,
+      ...razon(partesCitas, "Sin citas en el periodo"), partes: partesCitas, linea: lineaDeBase(partesCitas),
+      lista: listaDe(e.detalles?.cierres, e.evidencia?.cierres, { nombre: "ventas", articulo: "las", parte: "arriba" }), ...comun,
+    }),
+    partes: { showPorCita: partesShow, ventasSobreLlamadas: partesLlamadas, ventasSobreCitas: partesCitas },
+  };
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Cifras clave
@@ -82,8 +165,8 @@ export interface PartesDelGrupo {
 }
 
 /** El aviso de la tarjeta vieja, en una frase: solo si la razón no trae ya el suyo. */
-function parcialDelGrupo(p: PartesDelGrupo, deLaRazon: { valor?: number | null; parcial?: string }): string | undefined {
-  if (deLaRazon.parcial) return deLaRazon.parcial;
+function parcialDelGrupo(p: PartesDelGrupo, deLaRazon: { valor?: number | null; parcial?: string | { texto: string } }): string | undefined {
+  if (typeof deLaRazon.parcial === "string") return deLaRazon.parcial;
   const g = p.embudo.grupo;
   if (!p.avisarSinMarcarDelGrupo || !g.parcial || deLaRazon.valor == null) return undefined;
   return `Calculado sobre ${num(g.deals)} de ${num(g.deals + g.sinMarcar)} citas: ${num(g.sinMarcar)} sin marcar.`;

@@ -10,7 +10,8 @@ import { esMetricaDeEmbudo, METRICAS_DE_EMBUDO_SIN_PERIODO } from "@/lib/queries
 import { ETIQUETA_DE_AREA } from "@/lib/atribucion/canal";
 import { NOMBRE_DE_ESCALON } from "@/lib/queries/escalera";
 import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, tipoDeLista } from "@/lib/queries/filtros-de-lista";
-import { fecha, hoyEnBogota, monto, num } from "@/lib/format";
+import { fecha, fechaHoraEnBogota, hoyEnBogota, monto, num } from "@/lib/format";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { PageShell } from "@/components/page-shell";
 import { enlaceConVuelta, origenDeLaPagina } from "@/lib/navegacion/volver";
 import { rotuloDeImporte, TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
@@ -114,6 +115,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
   if (!vista) notFound();
   const { periodo, claveCloser } = vista;
   const conVentas = esListaDeVentas(metrica, { escalon, grupo, pago });
+  const esListaDeLlamadas = (["agendas", "citas_debidas", "citas_sin_marcar", "shows"] as const).includes(metrica as never);
   const lista = proyectarListaSegunRol(vista.lista, {
     rol, metrica, esListaDePauta, esListaDeOrigen,
   });
@@ -200,7 +202,17 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
         <Card>
           <CardContent className="overflow-x-auto pt-4">
             {lista.filas.length === 0 ? <p>No hay filas en esta página para los filtros elegidos.</p> : (
-              <table className="w-full text-sm">
+              esListaDeLlamadas ? <table className="w-full text-sm">
+                <thead><tr className="text-left"><th>Persona</th><th>Closer</th><th>Hora</th><th>Resultado</th></tr></thead>
+                <tbody className="divide-y">
+                  {lista.filas.map((fila) => <tr key={fila.id}>
+                    <td className="py-3">{fila.persona ? <Enlace precarga="al-pasar" className="underline underline-offset-2" href={enlaceConVuelta(fila.dealId ? `/p/${encodeURIComponent(slug)}/deals/${fila.dealId}` : `/p/${encodeURIComponent(slug)}/leads/${fila.persona.leadId}`, origen)}>{fila.persona.nombre ?? "Sin nombre"}</Enlace> : "Sin nombre"}</td>
+                    <td>{fila.closer || "Sin closer"}</td>
+                    <td className="cifra">{fila.citaEn ? fechaHoraEnBogota(fila.citaEn) : fecha(fila.fecha)}</td>
+                    <td>{fila.resultado ? ETIQUETA_DE_RESULTADO[fila.resultado as keyof typeof ETIQUETA_DE_RESULTADO] ?? fila.resultado : "Sin resultado"}</td>
+                  </tr>)}
+                </tbody>
+              </table> : <table className="w-full text-sm">
                 <thead><tr className="text-left">{(veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen))) ? <th>Persona</th> : null}{veEquipo ? <th>Closer</th> : null}<th>Etapa</th><th>{metrica === "no_agendaron" ? <Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("envio")}>Fecha de envío</Enlace> : "Fecha"}</th><th>Días</th>{metrica === "no_agendaron" ? <th><Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("actividad")}>Última actividad</Enlace></th> : conVentas ? <CabecerasDeVentas /> : <th>{rotuloDeImporte(metrica)}</th>}{veEquipo ? <th>Deal</th> : null}</tr></thead>
                 <tbody className="divide-y">
                   {lista.filas.map((fila) => (

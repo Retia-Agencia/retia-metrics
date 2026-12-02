@@ -160,7 +160,7 @@ export interface FichaDeMetrica {
   funcionSql: ReferenciaAFuncion;
   /** Su gemela en memoria, si el concepto la tiene (N1: una función SQL y su gemela TS). */
   gemelaTs?: ReferenciaAFuncion;
-  /** Los ids de `Metrica` (`metricas-con-filas.ts`) cuya lista abre esta cifra. Un id pertenece a un solo concepto. */
+  /** Los ids de `Metrica` cuya lista abre esta cifra; una razón puede compartir la lista de su numerador. */
   listas: readonly Metrica[];
 }
 
@@ -529,7 +529,35 @@ const REGISTRO_BASE = {
     cobertura: "exclusiones_contadas_aparte",
     funcionSql: { archivo: "lib/queries/tasa-show-por-cita.ts", nombre: "showPorCitaDelRango" },
     gemelaTs: { archivo: "lib/deals/resultados-de-llamada.ts", nombre: "showPorCita" },
-    listas: [],
+    listas: ["shows"],
+  }),
+  ventas_sobre_llamadas: ficha("venta", {
+    filaDelDiccionario: "Ventas sobre llamadas",
+    tipo: "derivada",
+    de: ["ventas", "shows"],
+    unidad: "porcentaje",
+    monedas: [],
+    anclaDeFecha: "primer_pago_del_deal",
+    dimensiones: [],
+    vigencia: ["calls", "deals"],
+    sumaEntreProgramas: false,
+    cobertura: "razon_con_cobertura",
+    funcionSql: { archivo: "lib/hub/cifras-de-comercial.ts", nombre: "cifrasDelDia" },
+    listas: ["cierres"],
+  }),
+  ventas_sobre_citas: ficha("venta", {
+    filaDelDiccionario: "Ventas sobre citas",
+    tipo: "derivada",
+    de: ["ventas", "citas"],
+    unidad: "porcentaje",
+    monedas: [],
+    anclaDeFecha: "primer_pago_del_deal",
+    dimensiones: [],
+    vigencia: ["calls", "deals"],
+    sumaEntreProgramas: false,
+    cobertura: "razon_con_cobertura",
+    funcionSql: { archivo: "lib/hub/cifras-de-comercial.ts", nombre: "cifrasDelDia" },
+    listas: ["cierres"],
   }),
   // De cita a venta (D-C): show × cierre del mismo grupo de citas; no tiene consulta propia, sale de `grupoDeCitas`.
   cita_a_venta: ficha("cita", {
@@ -1231,12 +1259,14 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     ],
   ),
   citas: texto(
-    "Cuántas citas con closer caen en el periodo, sin contar las canceladas.", "conteo", ["citas del periodo que no se cancelaron"],
+    "Cuántas citas con closer caen en el periodo, sin contar las canceladas ni las reagendadas.", "conteo", ["citas del periodo que no se cancelaron ni reagendaron"],
     [{ nombre: "Cita", explicacion: "La llamada agendada con un closer; cuenta el día de la cita, no el día en que se reservó." }],
+    { aliasExcel: "Agendas del día" },
   ),
   shows: texto(
     "Cuántas citas del periodo ocurrieron de verdad, con la llamada atendida.", "conteo", ["citas del periodo con llamada atendida"],
     [{ nombre: "Atendida", explicacion: "El closer marcó show, compromiso de pago, cerrada o perdida. La cancelada, la no asistida y la que sigue sin resultado no cuentan." }],
+    { aliasExcel: "Llamadas realizadas" },
   ),
   no_asistio: texto(
     "Cuántas citas del periodo ya se resolvieron y la persona no se presentó.", "conteo", ["citas del periodo marcadas como no asistió"],
@@ -1249,7 +1279,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
       { nombre: "Citas del grupo", explicacion: "Personas con al menos una cita que ya debía ocurrir; sin reagendadas, cortesías ni anulados." },
       { nombre: "Sin marcar", explicacion: "Las citas pasadas que siguen sin resultado quedan fuera y se avisan como parcial." },
     ],
-    { aliasExcel: "% de show / % presentación a zoom", unidadesDePartes: ["conteo", "conteo"] },
+    { unidadesDePartes: ["conteo", "conteo"] },
   ),
   show_sin_confirmar: texto(
     "De las personas del grupo de citas que no confirmaron antes de la hora, qué parte sí se conectó.", "razon", ["Se conectaron sin confirmar", "Citas del grupo sin confirmar"],
@@ -1272,6 +1302,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
   ventas: texto(
     "Cuántos deals de personas de pauta pasaron a Abonado o Completo.", "conteo", ["deals en Abonado o Completo, por la fecha de la venta"],
     [ABONADO_O_COMPLETO],
+    { aliasExcel: "Ventas" },
   ),
   skus_vendidos: texto(
     "Cuántas líneas vendidas tienen los deals del periodo; una persona puede comprar más de un SKU en la misma venta.", "conteo", ["líneas vendidas de los deals del periodo"],
@@ -1349,8 +1380,24 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
   ),
   show_por_cita: texto(
     "De las citas que ya debían ocurrir, qué parte ocurrió.", "razon", ["Citas que ocurrieron", "Citas que ya debían ocurrir"],
-    [{ nombre: "Citas que ya debían ocurrir", explicacion: "Las no canceladas cuya hora ya pasó. Las que siguen sin marcar se avisan como parcial." }],
-    { unidadesDePartes: ["conteo", "conteo"] },
+    [{ nombre: "Citas que ya debían ocurrir", explicacion: "Las no canceladas ni reagendadas cuya hora ya pasó. Las que siguen sin marcar se avisan como parcial." }],
+    { aliasExcel: "% Show up (en la semana: % de presentación a zoom)", unidadesDePartes: ["conteo", "conteo"] },
+  ),
+  ventas_sobre_llamadas: texto(
+    "Qué parte de las llamadas realizadas del periodo corresponde a ventas del mismo periodo. Cuenta las ventas del periodo aunque su llamada haya sido otro día, igual que el Excel.", "razon", ["Ventas del periodo", "Llamadas realizadas del periodo"],
+    [
+      { nombre: "Ventas del periodo", explicacion: "Deals vendidos en el periodo por el día de su primer pago; se acreditan al dueño del deal." },
+      { nombre: "Llamadas realizadas del periodo", explicacion: "Citas del periodo con llamada atendida, acreditadas a quien tomó la llamada." },
+    ],
+    { aliasExcel: "Close Rate (Venta/llamada) (en la semana: % de cierre zoom a cliente)", unidadesDePartes: ["conteo", "conteo"] },
+  ),
+  ventas_sobre_citas: texto(
+    "Qué parte de las citas del periodo corresponde a ventas del mismo periodo. Cuenta las ventas del periodo aunque su llamada haya sido otro día, igual que el Excel.", "razon", ["Ventas del periodo", "Citas del periodo"],
+    [
+      { nombre: "Ventas del periodo", explicacion: "Deals vendidos en el periodo por el día de su primer pago; se acreditan al dueño del deal." },
+      { nombre: "Citas del periodo", explicacion: "Citas no canceladas ni reagendadas cuya fecha cae en el periodo." },
+    ],
+    { aliasExcel: "Close Rate (Venta/Agenda) (en la semana: % de cierre agenda a cliente)", unidadesDePartes: ["conteo", "conteo"] },
   ),
   cita_a_venta: texto(
     "De las personas del grupo de citas, qué parte terminó en venta.", "razon", ["Ventas", "Agendadas del grupo"],
@@ -1358,7 +1405,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
       { nombre: "Ventas", explicacion: "Personas del grupo que tuvieron su llamada y hoy están en Abonado o Completo." },
       { nombre: "Agendadas del grupo", explicacion: "Las personas del mismo grupo de citas de Asistencia." },
     ],
-    { aliasExcel: "% de cierre agenda a cliente", admiteObjetivo: true, unidadesDePartes: ["conteo", "conteo"] },
+    { admiteObjetivo: true, unidadesDePartes: ["conteo", "conteo"] },
   ),
   nacio_agenda_del_dia: texto(
     "De las ventas del día, cuántas salieron de una llamada hecha ese mismo día.", "conteo", ["ventas del día con llamada realizada el día de la venta"],

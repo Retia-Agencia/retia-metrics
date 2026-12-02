@@ -105,8 +105,8 @@ export interface EntradaDeCifra {
   periodo?: string;
   /** Chips de "Calculada con", en orden. */
   filtros: ReadonlyArray<readonly [string, string]>;
-  /** Cobertura parcial, con el motivo en palabras. */
-  parcial?: string;
+  /** Cobertura parcial, con el motivo en palabras y, si aplica, la lista de lo que falta. */
+  parcial?: string | { texto: string; lista: { href: string; nombre: string } };
   enCurso?: boolean;
   /** Solo si se pidió comparar (o la columna anterior en una tabla). */
   comparacion?: { referencia: string; valor: number | null; etiqueta?: string };
@@ -174,6 +174,7 @@ export interface CifraDeMetrica {
   linea: { antes: string; cifra?: string; despues?: string } | null;
   comparacion: { texto: string; cifra: string; cambio: string } | null;
   etiquetas: readonly ("Parcial" | "En curso")[];
+  parcial: EntradaDeCifra["parcial"] | null;
   ariaLabel: string;
   explicacion: {
     que: string;
@@ -271,6 +272,12 @@ function sinPuntoFinal(texto: string): string {
   return texto.replace(/\.$/, "");
 }
 
+/** La base visible de una razón: "5 de 13". */
+export function lineaDeBase(partes: readonly [number | null, number | null]): EntradaDeCifra["linea"] {
+  const [numerador, denominador] = partes;
+  return numerador === null || denominador === null ? undefined : { antes: "", cifra: `${num(numerador)} de ${num(denominador)}` };
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 
 export function armarCifra(e: EntradaDeCifra): CifraDeMetrica {
@@ -350,7 +357,7 @@ export function armarCifra(e: EntradaDeCifra): CifraDeMetrica {
       `Comparado con ${e.comparacion.referencia} (${comparacion.cifra}): ${comparacion.cambio}.${x.unidad === "porcentaje" ? ` ${FRASE_PUNTOS}` : ""} ${FRASE_CAMBIO_EN_GRIS}`,
     ]);
   }
-  if (e.parcial) lectura.push(["Parcial", e.parcial]);
+  if (e.parcial) lectura.push(["Parcial", typeof e.parcial === "string" ? e.parcial : e.parcial.texto]);
   if (e.enCurso) lectura.push(["En curso", fraseEnCurso(e.periodo)]);
   for (const nota of e.notas ?? []) lectura.push([nota[0], nota[1]]);
 
@@ -392,6 +399,7 @@ export function armarCifra(e: EntradaDeCifra): CifraDeMetrica {
     linea: e.linea ?? null,
     comparacion,
     etiquetas,
+    parcial: e.parcial ?? null,
     ariaLabel: `${x.rotulo}: ${textoDelValor}${a ? ` de ${fmtAvance(a.meta)}` : ""}. Abrir cómo se calcula`,
     explicacion: {
       que: x.que,
