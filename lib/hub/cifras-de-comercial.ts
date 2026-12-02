@@ -107,17 +107,17 @@ export function cifrasDelDia(e: EntradaDeCifrasDelDia): CifrasDelDia {
       parcial: e.showPorCita.porcentaje !== null && e.showPorCita.sinMarcar > 0
         ? `${num(e.showPorCita.sinMarcar)} sin resultado`
         : undefined,
-      partes: partesShow, linea: lineaDeBase(partesShow),
+      partes: partesShow, linea: lineaDeBase(partesShow, e.showPorCita.porcentaje),
       lista: listaDe(e.detalles?.shows, e.evidencia?.shows, { nombre: "llamadas realizadas", articulo: "las", parte: "arriba" }), ...comun,
     }),
     ventasSobreLlamadas: armarCifra({
       concepto: "ventas_sobre_llamadas", explicacion: e.explicaciones.ventas_sobre_llamadas,
-      ...razon(partesLlamadas, "Sin llamadas realizadas en el periodo"), partes: partesLlamadas, linea: lineaDeBase(partesLlamadas),
+      ...razon(partesLlamadas, "Sin llamadas realizadas en el periodo"), partes: partesLlamadas, linea: lineaDeBase(partesLlamadas, partesLlamadas[1] === 0 ? null : partesLlamadas[0] / partesLlamadas[1]),
       lista: listaDe(e.detalles?.cierres, e.evidencia?.cierres, { nombre: "ventas", articulo: "las", parte: "arriba" }), ...comun,
     }),
     ventasSobreCitas: armarCifra({
       concepto: "ventas_sobre_citas", explicacion: e.explicaciones.ventas_sobre_citas,
-      ...razon(partesCitas, "Sin citas en el periodo"), partes: partesCitas, linea: lineaDeBase(partesCitas),
+      ...razon(partesCitas, "Sin citas en el periodo"), partes: partesCitas, linea: lineaDeBase(partesCitas, partesCitas[1] === 0 ? null : partesCitas[0] / partesCitas[1]),
       lista: listaDe(e.detalles?.cierres, e.evidencia?.cierres, { nombre: "ventas", articulo: "las", parte: "arriba" }), ...comun,
     }),
     partes: { showPorCita: partesShow, ventasSobreLlamadas: partesLlamadas, ventasSobreCitas: partesCitas },
@@ -169,7 +169,7 @@ function parcialDelGrupo(p: PartesDelGrupo, deLaRazon: { valor?: number | null; 
   if (typeof deLaRazon.parcial === "string") return deLaRazon.parcial;
   const g = p.embudo.grupo;
   if (!p.avisarSinMarcarDelGrupo || !g.parcial || deLaRazon.valor == null) return undefined;
-  return `Calculado sobre ${num(g.deals)} de ${num(g.deals + g.sinMarcar)} citas: ${num(g.sinMarcar)} sin marcar.`;
+  return `Calculado sobre ${num(g.deals)} de ${num(g.deals + g.sinMarcar)} personas: ${num(g.sinMarcar)} con su cita sin marcar.`;
 }
 
 const comunDe = (p: PartesDelGrupo) => ({ filtros: p.filtros, periodo: p.periodo, enCurso: p.enCurso });
@@ -242,7 +242,7 @@ export function cifraSinMarcar(p: PartesDelGrupo, explicacion: ExplicacionDeConc
     valor: sinMarcar,
     filtros: p.filtros,
     periodo: p.periodo,
-    lista: listaDe(p.detalles?.grupo_pendientes, p.evidencia?.grupo_pendientes, { nombre: "citas sin marcar", articulo: "las" }),
+    lista: listaDe(p.detalles?.grupo_pendientes, p.evidencia?.grupo_pendientes, { nombre: "personas con cita sin marcar", articulo: "las" }),
   });
 }
 

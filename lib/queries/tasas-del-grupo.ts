@@ -125,7 +125,7 @@ function tasasDe(miembros: readonly MiembroDelGrupo[], sinMarcar = 0): TasasDelG
   const showsSinConfirmar = sinConfirmar.filter((m) => m.conShow).length;
   const vendidos = miembros.filter((m) => m.conShow && m.vendido).length;
   const universo = miembros.length + sinMarcar;
-  const motivo = sinMarcar > 0 ? `${sinMarcar} de ${universo} citas pasadas siguen sin resultado` : null;
+  const motivo = sinMarcar > 0 ? `${sinMarcar} de ${universo} personas tienen su cita pasada sin resultado` : null;
   const cobertura = (base: number) => ({ base, faltan: sinMarcar, motivo, calculable: true });
   return {
     deals: miembros.length,

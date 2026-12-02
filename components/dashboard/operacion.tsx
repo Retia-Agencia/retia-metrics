@@ -167,7 +167,7 @@ function Closers({ vista, detalles, escalera, dinero, cifras, cifrasEscalera }: 
           <td className="cifra text-right"><Celda cifra={cifrasFila?.cierreDeVentas} titulo={nombreLargo("cierre_de_ventas")} detalle={c?.grupo_shows}><CifraDeRazon razon={fila.razonCierre} formato={pct} /></Celda></td>
           <td className="cifra text-right">{cifrasFila ? <Cifra cifra={cifrasFila.citaAVenta} tamano="celda" /> : tasa(fila.agendaAVenta)}</td>
           <td className="w-56 min-w-44 px-4 text-right">{e ? <BarraDeCierre fila={e} cifras={cifrasEscalera?.porCloser.find((c) => c.clave === fila.clave)} /> : "—"}</td>
-          <td className="cifra text-right"><Celda cifra={cifrasFila?.sinMarcar ?? undefined} titulo="Citas sin marcar" detalle={c?.grupo_pendientes}>{fila.grupo.sinMarcar ? num(fila.grupo.sinMarcar) : "—"}</Celda>{fila.grupo.parcial ? <Badge className="ml-2" variant="alerta" title={`Calculado sobre ${num(fila.grupo.deals)} de ${num(base)} citas: ${num(fila.grupo.sinMarcar)} sin marcar`} aria-label={`Calculado sobre ${num(fila.grupo.deals)} de ${num(base)} citas: ${num(fila.grupo.sinMarcar)} sin marcar`}>parcial</Badge> : null}</td>
+          <td className="cifra text-right"><Celda cifra={cifrasFila?.sinMarcar ?? undefined} titulo="Personas con cita sin marcar" detalle={c?.grupo_pendientes}>{fila.grupo.sinMarcar ? num(fila.grupo.sinMarcar) : "—"}</Celda>{fila.grupo.parcial ? <Badge className="ml-2" variant="alerta" title={`Calculado sobre ${num(fila.grupo.deals)} de ${num(base)} personas: ${num(fila.grupo.sinMarcar)} con su cita sin marcar`} aria-label={`Calculado sobre ${num(fila.grupo.deals)} de ${num(base)} personas: ${num(fila.grupo.sinMarcar)} con su cita sin marcar`}>parcial</Badge> : null}</td>
           {([["Vendido", d?.vendido, cifrasFila?.vendido], ["Recaudado", d?.recaudado, cifrasFila?.recaudado], ["Por cobrar", d?.porCobrar, cifrasFila?.porCobrar]] as const).map(([nombre, valor, cifra]) => (
             <td key={nombre} className="cifra whitespace-nowrap pl-4 text-right">
               <Celda cifra={cifra} titulo={`${nombre} del closer`} detalle={c?.cierres}>{d && d.ventas > 0 && valor !== undefined ? usd(valor) : "—"}</Celda>
@@ -235,7 +235,7 @@ export function Operacion({
   const grupo = vista.embudo.grupo;
   const contexto = contextoDeCifra({ cohorte: vista.filtroDeCohorte.elegida?.codigo ?? null, rango: vista.seleccion.rango, hoy, closer: vista.closers.find((c) => c.id === vista.claveCloser)?.label ?? null });
   const totalCitas = grupo.deals + grupo.sinMarcar;
-  const cobertura = `Calculado sobre ${num(grupo.deals)} de ${num(totalCitas)} citas: ${num(grupo.sinMarcar)} sin marcar`;
+  const cobertura = `Calculado sobre ${num(grupo.deals)} de ${num(totalCitas)} personas: ${num(grupo.sinMarcar)} con su cita sin marcar`;
   const ventasSinLlamada = vistaEscalera?.principal.grupos.ventas_sin_llamada;
   const opciones = [{ clave: "todos", etiqueta: "Todos" }, { clave: "completo", etiqueta: "Formulario completo" }, { clave: "parcial", etiqueta: "Parcial" }] as const;
   const embudoCortado = areaEmbudo !== "todas" || origenEmbudo !== "todos";
@@ -248,7 +248,7 @@ export function Operacion({
         .map((cifra) => <Cifra key={cifra.concepto} cifra={cifra} mostrarCobertura />)}
     </div></div> : null}
     <Card><CardHeader><Titulo id="cifras" sinInfo={!!cifras}>Cifras clave</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Tasas por persona sobre las citas que ya debían ocurrir. Más de 10 % sin marcar vuelve parcial la tasa.</p> : null}</CardHeader><CardContent className="space-y-3">
-      {cifras ? cifras.clave.sinMarcar ? <Badge variant="alerta"><Cifra cifra={cifras.clave.sinMarcar} tamano="celda" /> citas sin marcar</Badge> : null : grupo.sinMarcar > 0 ? <Badge variant="alerta"><Celda titulo="Citas sin marcar" detalle={detalles?.grupo_pendientes}>{num(grupo.sinMarcar)} citas sin marcar</Celda></Badge> : null}
+      {cifras ? cifras.clave.sinMarcar ? <Badge variant="alerta"><Cifra cifra={cifras.clave.sinMarcar} tamano="celda" /> personas con cita sin marcar</Badge> : null : grupo.sinMarcar > 0 ? <Badge variant="alerta"><Celda titulo="Personas con cita sin marcar" detalle={detalles?.grupo_pendientes}>{num(grupo.sinMarcar)} personas con cita sin marcar</Celda></Badge> : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cifras ? <>{[cifras.clave.asistencia, cifras.clave.cierreDeVentas, cifras.clave.citaAVenta].map((c) => <Cifra key={c.concepto} cifra={c} mostrarCobertura />)}</> : <>
         <Kpi titulo={nombreCorto("citas")} valor={num(vista.embudo.agendas)} detalle={detalles?.agendas} />
