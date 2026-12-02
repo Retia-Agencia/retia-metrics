@@ -11,6 +11,8 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { sumarDias } from "@/lib/dias-habiles";
+import { hoyEnBogota } from "@/lib/format";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -57,8 +59,10 @@ beforeEach(async () => {
     codigo: "A1",
     metaCupos: 10,
     fechaInicioVentas: "2026-10-01",
-    fechaCierreVentas: "2026-12-01",
-    fechaInicioClases: "2026-12-02",
+    // La cohorte A1 tiene que seguir vendiendo el día en que corre el test: con un cierre fijo
+    // (era 2026-12-01) "cohorte_activa" quedó en null el 2-dic y el CI de main se puso rojo.
+    fechaCierreVentas: sumarDias(hoyEnBogota(), 60),
+    fechaInicioClases: sumarDias(hoyEnBogota(), 61),
   }).returning();
   await skuVirtualDePrueba(db, cohorte.id);
   const [fuente] = await db.insert(sources).values({ programId: programaA, nombre: "Formulario" }).returning();
