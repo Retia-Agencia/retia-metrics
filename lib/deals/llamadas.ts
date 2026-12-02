@@ -667,6 +667,47 @@ export const esquemaReagendar = z.object({
 export type DatosReagendar = z.input<typeof esquemaReagendar>;
 export type DatosReagendarCita = Omit<DatosReagendar, "fechaAgenda" | "linkCalendly"> & { cita: CitaReservada };
 
+type NuevaCitaDeReagenda = Pick<
+  typeof calls.$inferInsert,
+  "closerUserId" | "fechaAgenda" | "huellaFila" | "origen" | "calendlyHostEmail" | "linkCalendly" | "raw" | "notas"
+>;
+
+/**
+ * Parte una cita al reagendarla: la fila anterior conserva su fecha y nace otra con
+ * la fecha nueva. Es el escritor compartido de esta transición para CRM y Calendly;
+ * la adopción de una cita suelta marca la anterior directamente porque no crea otra fila.
+ */
+export async function partirCitaPorReagenda(
+  tx: Db,
+  entrada: {
+    vieja: typeof calls.$inferSelect;
+    nueva: NuevaCitaDeReagenda;
+    actorId: string | null;
+    etiqueta: string;
+    motivoId?: string;
+  },
+): Promise<string> {
+  const { vieja, nueva, actorId, etiqueta, motivoId } = entrada;
+  if (vieja.resultado === "agendada") {
+    await editarConRastro(
+      { db: tx, tabla: calls, nombreTabla: "calls", actorId, etiqueta },
+      vieja.id,
+      { resultado: "reagendada" as const, ...(motivoId ? { motivoId } : {}) },
+    );
+  }
+
+  return crearConRastro(
+    { db: tx, tabla: calls, nombreTabla: "calls", actorId, etiqueta },
+    {
+      dealId: vieja.dealId,
+      programId: vieja.programId,
+      emailLead: vieja.emailLead,
+      ...nueva,
+      resultado: "agendada" as const,
+    },
+  );
+}
+
 /**
  * Reagendar una cita en un solo acto (ticket 177): marca la cita vieja `reagendada` y
  * crea la nueva, TODO en la misma transacción. Antes esto era "agregar una llamada" y
@@ -706,23 +747,14 @@ export async function reagendarLlamada(
         await exigirTextoDelMotivo(db, motivoId, "reagenda", comentarioDelMotivo ?? notas);
       }
 
-      // La vieja queda `reagendada`: deja de contar como "cita sin resultado" y sale del
-      // Inbox (seccionLlamadasDeHoy filtra `resultado = 'agendada'`).
-      await editarConRastro(
-        {
-          db,
-          tabla: calls,
-          nombreTabla: "calls",
-          actorId: actor.userId,
-          etiqueta: vieja.emailLead ?? vieja.id,
-        },
-        vieja.id,
-        { resultado: "reagendada" as const, ...(motivoId ? { motivoId } : {}) },
-      );
-
       if (reservado) {
         const existente = await adoptarSueltaDeCita(db, deal.programId, reservado.uuidInvitado, { id: deal.id, cohortId: deal.cohortId });
         if (existente.estado !== "no_existe") {
+          await editarConRastro(
+            { db, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: vieja.emailLead ?? vieja.id },
+            vieja.id,
+            { resultado: "reagendada" as const, ...(motivoId ? { motivoId } : {}) },
+          );
           if (unaCitaMueveAAgendado(deal.etapa, deal.pendiente)) {
             await moverEtapa(db, {
               dealId: deal.id,
@@ -736,28 +768,20 @@ export async function reagendarLlamada(
 
       // La nueva cita nace exactamente como en `agregarLlamada`: heredando del deal,
       // `agendada`, `origen = "crm"`, y moviendo a Agendado si la regla lo pide.
-      const callId2 = await crearConRastro(
-        {
-          db,
-          tabla: calls,
-          nombreTabla: "calls",
-          actorId: actor.userId,
-          etiqueta: vieja.emailLead ?? deal.id,
-        },
-        {
-          dealId: deal.id,
-          programId: deal.programId,
-          cohortId: deal.cohortId,
-          emailLead: vieja.emailLead,
+      const callId2 = await partirCitaPorReagenda(db, {
+        vieja,
+        actorId: actor.userId,
+        etiqueta: vieja.emailLead ?? deal.id,
+        motivoId,
+        nueva: {
           closerUserId: actor.userId,
           fechaAgenda,
           linkCalendly: linkCalendly ?? null,
           calendlyHostEmail: reservado?.hostEmail ?? null,
           ...(reservado ? { huellaFila: huellaDeCita(reservado.uuidInvitado), origen: "calendly" } : { origen: "crm" }),
-          resultado: "agendada" as const,
           notas: notas ?? null,
         },
-      );
+      });
 
       if (unaCitaMueveAAgendado(deal.etapa, deal.pendiente)) {
         await moverEtapa(db, {

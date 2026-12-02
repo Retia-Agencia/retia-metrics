@@ -53,6 +53,8 @@ const REGLAS_DE_ARQUITECTURA = [
       { selector: "TemplateElement[value.raw=/^calendly:/]", message: "La huella de Calendly la arma huellaDeCita (lib/calendly/huella.ts)." },
     ],
     excepto: [
+      // 502: la reagenda de Calendly crea la cita nueva por el núcleo compartido de lib/deals/llamadas.ts.
+      "lib/calendly/eventos-de-cita.ts",
       "lib/calendly/colgar-llamada.ts",
       "lib/ingesta/regla-de-deals.ts",
       "lib/deals/llamadas.ts",
