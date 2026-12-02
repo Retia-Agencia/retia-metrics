@@ -120,6 +120,10 @@ vi.mock("@/lib/queries/dashboard", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/dashboard")>(),
   dineroDelRango: vi.fn(async () => ({ vendido: 0, recaudado: 0, porCobrar: 0, sobrepago: 0, ventas: 0, sinSaldoCalculable: 0, sinValorVendido: 0 })),
 }));
+vi.mock("@/lib/queries/tasa-show-por-cita", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/queries/tasa-show-por-cita")>(),
+  showPorCitaDelRango: vi.fn(async () => ({ citasDelDia: 0, citasQueYaDebianOcurrir: 0, realizadas: 0, sinMarcar: 0, porcentaje: null })),
+}));
 vi.mock("@/lib/queries/embudo-comercial", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/embudo-comercial")>(),
   cargarEmbudoComercial: vi.fn(async () => []),

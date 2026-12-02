@@ -22,7 +22,7 @@ function datos(resueltos = 1, faltan = 0): DatosDeHoy {
     embudo: {
       agendas: resueltos + faltan, canceladas: 0, llamadasConShow: resueltos, cierres: 3, razonShow: show, razonShowSinConfirmar: show, razonCierre: cierre,
       agendaAVenta: resueltos ? 0 : null, pendientesDeResultado: faltan, reagendadas: 0, madurando: false,
-      estadosDeCitas: { porVenir: 0, sinResultado: faltan, show: resueltos, noShow: 0, reagendadas: 0, otro: 0 },
+      estadosDeCitas: { porVenir: 0, sinResultado: faltan, show: resueltos, noShow: 0, otro: 0 },
       grupo: { deals: resueltos, conShow: resueltos, vendidos: 0, pendientes: faltan, sinMarcar: faltan,
         cobertura: resueltos / (resueltos + faltan || 1), parcial: faltan > 0, agendaAVenta: 0,
         razonShow: show, razonShowSinConfirmar: show, razonCierre: cierre, razonAgendaAVenta: cierre },

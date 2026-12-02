@@ -157,7 +157,6 @@ export interface EmbudoDelRango {
     sinResultado: number;
     show: number;
     noShow: number;
-    reagendadas: number;
     otro: number;
   };
   reagendadas: number;
@@ -548,7 +547,6 @@ async function leerEmbudoDelRango(
       sinResultado: llamadas?.sinResultado ?? 0,
       show: llamadas?.show ?? 0,
       noShow: llamadas?.noShow ?? 0,
-      reagendadas,
       otro: llamadas?.otro ?? 0,
     },
     reagendadas,
@@ -706,7 +704,7 @@ async function leerEmbudoPorCloser(
         closerId,
         agendas: 0,
         canceladas: 0,
-        estadosDeCitas: { porVenir: 0, sinResultado: 0, show: 0, noShow: 0, reagendadas: 0, otro: 0 },
+        estadosDeCitas: { porVenir: 0, sinResultado: 0, show: 0, noShow: 0, otro: 0 },
         reagendadas: 0,
         llamadasConShow: 0,
         razonShow: razonVacia("Sin citas en el periodo"),

@@ -380,7 +380,8 @@ describe("367: citas vivas y canceladas aparte", () => {
       resumenDeMetrica("canceladas", { ...alcance, hoy: DIA, ahora: AHORA }, db).then(([x]) => x),
     ]);
 
-    expect(embudo.agendas).toBe(5);
+    // La reagendada ya no cuenta como cita: su reemplazo es otra fila (D-18).
+    expect(embudo.agendas).toBe(4);
     expect(embudo.canceladas).toBe(1);
     expect(agendas.filas).toHaveLength(embudo.agendas);
     expect(canceladas.filas).toHaveLength(embudo.canceladas);

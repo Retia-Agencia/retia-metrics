@@ -48,7 +48,7 @@ function embudo(o: { deals?: number; conShow?: number; vendidos?: number; sinMar
   const razonCierre = conShow === 0 ? razonVacia("Sin shows en el periodo") : razon(vendidos, conShow, cobertura(conShow));
   return {
     agendas: 6, canceladas: 1,
-    estadosDeCitas: { porVenir: 0, sinResultado: sinMarcar, show: conShow, noShow: d - conShow, reagendadas: 0, otro: 0 },
+    estadosDeCitas: { porVenir: 0, sinResultado: sinMarcar, show: conShow, noShow: d - conShow, otro: 0 },
     reagendadas: 0, llamadasConShow: conShow, razonShow, razonShowSinConfirmar: razonShow, cierres: 2, razonCierre, agendaAVenta: d === 0 ? null : vendidos / d,
     pendientesDeResultado: sinMarcar,
     grupo: {

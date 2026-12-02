@@ -76,7 +76,7 @@ function embudo(o: { deals?: number; conShow?: number; vendidos?: number; sinMar
   const agendaAVenta = d === 0 ? null : vendidos / d;
   return {
     agendas: o.agendas ?? 12, canceladas: 0,
-    estadosDeCitas: { porVenir: 0, sinResultado: sinMarcar, show: conShow, noShow: d - conShow, reagendadas: 0, otro: 0 },
+    estadosDeCitas: { porVenir: 0, sinResultado: sinMarcar, show: conShow, noShow: d - conShow, otro: 0 },
     reagendadas: 0, llamadasConShow: conShow, razonShow, razonShowSinConfirmar: razonShow, cierres: vendidos, razonCierre, agendaAVenta,
     pendientesDeResultado: sinMarcar,
     grupo: {
