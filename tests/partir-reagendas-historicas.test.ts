@@ -1,7 +1,7 @@
 /** El backfill necesita PGlite porque reconstruye llamadas y su rastro en transacciones reales. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { asc, eq } from "drizzle-orm";
-import { calls, changeLog, programs, users } from "@/lib/db/schema";
+import { calls, changeLog, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
 import { partirReagendasHistoricas } from "@/lib/calendly/partir-reagendas-historicas";
@@ -74,8 +74,10 @@ describe("partirReagendasHistoricas", () => {
   it("reconstruye como CRM la cita anterior que no tenía huella", async () => {
     // Falla si una huella anterior nula convierte el placeholder CRM en una cita de Calendly.
     const evento = new Date("2026-11-25T18:00:00Z");
+    const [lead] = await db.insert(leads).values({ programId, emailNormalizado: "crm@correo.co", entrada: "crm" }).returning();
+    const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, etapa: "registrado" }).returning();
     const [actual] = await db.insert(calls).values({
-      programId, emailLead: "crm@correo.co", fechaAgenda: new Date("2026-11-28T15:00:00Z"),
+      programId, dealId: deal.id, emailLead: "crm@correo.co", fechaAgenda: new Date("2026-11-28T15:00:00Z"),
       resultado: "agendada", origen: "calendly", huellaFila: "calendly:C", createdAt: new Date("2026-11-20T14:00:00Z"),
     }).returning();
     await db.insert(changeLog).values([

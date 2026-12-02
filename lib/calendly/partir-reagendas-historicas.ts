@@ -1,4 +1,5 @@
 import { uuidDeHuella } from "./huella";
+import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { calls, changeLog } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -102,7 +103,7 @@ async function leerEventos(db: Db) {
 async function leerCallsPorIds(db: Db, ids: string[]): Promise<Llamada[]> {
   const filas: Llamada[] = [];
   for (let i = 0; i < ids.length; i += LOTE) {
-    filas.push(...await db.select().from(calls).where(inArray(calls.id, ids.slice(i, i + LOTE))));
+    filas.push(...await db.select().from(calls).where(and(inArray(calls.id, ids.slice(i, i + LOTE)), incluyendoAnulados(calls))));
   }
   return filas;
 }
@@ -113,6 +114,7 @@ async function leerRellenos(db: Db): Promise<Llamada[]> {
   do {
     const lote = await db.select().from(calls).where(and(
       sql`${calls.raw} ? 'relleno_reagenda'`,
+      incluyendoAnulados(calls),
       cursor ? gt(calls.id, cursor) : undefined,
     )).orderBy(asc(calls.id)).limit(LOTE);
     filas.push(...lote);
@@ -142,6 +144,7 @@ async function leerHuellasExistentes(db: Db, llamadas: Llamada[], porCall: Map<s
       const filas = await db.select({ huellaFila: calls.huellaFila }).from(calls).where(and(
         eq(calls.programId, programId),
         inArray(calls.huellaFila, candidatas.slice(i, i + LOTE)),
+        incluyendoAnulados(calls),
       ));
       for (const fila of filas) if (fila.huellaFila !== null) existentes.add(`${programId}:${fila.huellaFila}`);
     }
@@ -246,6 +249,7 @@ export async function partirReagendasHistoricas(
               const [choque] = await tx.select({ id: calls.id }).from(calls).where(and(
                 eq(calls.programId, historica.llamada.programId),
                 eq(calls.huellaFila, historica.llamada.huellaFila),
+                incluyendoAnulados(calls),
               )).limit(1);
               if (choque) {
                 omitidasPorHuella += 1;
