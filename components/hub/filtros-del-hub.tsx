@@ -5,7 +5,7 @@ import { SelectorPeriodo } from "@/components/selector-periodo";
 import { useFiltrosUrl } from "@/components/filtros/use-filtros-url";
 import { Select, SelectContent, SelectGroup, SelectLabel, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NIVELES_DE_CORTE, type CorteResuelto, type OpcionDeCorte } from "@/lib/pauta/corte-de-pauta";
-import type { PeriodoResuelto } from "@/lib/periodo";
+import { atajosDelHub, type PeriodoResuelto } from "@/lib/periodo";
 import type { OpcionDeCloser } from "@/lib/queries/dashboard";
 import type { FiltrosDeSku, OpcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 
@@ -23,6 +23,7 @@ import type { FiltrosDeSku, OpcionesDeFiltrosDeSku } from "@/lib/queries/filtros
 export interface FiltrosDelHubProps {
   periodo: PeriodoResuelto;
   anteriorDisponible: boolean;
+  conDesdeElInicio: boolean;
   /** El closer elegido: su `users.id`, o null si se mira todo el programa. */
   claveCloser: string | null;
   closers: readonly OpcionDeCloser[];
@@ -53,6 +54,7 @@ function ControlConEtiqueta({ etiqueta, children }: { etiqueta: string; children
 export function FiltrosDelHub({
   periodo,
   anteriorDisponible,
+  conDesdeElInicio,
   claveCloser,
   closers,
   filtraCloser = true,
@@ -109,7 +111,7 @@ export function FiltrosDelHub({
           </ControlConEtiqueta>
         </> : null}
 
-        <SelectorPeriodo periodo={periodo} anteriorDisponible={anteriorDisponible} partes="periodo" variante="chip" />
+        <SelectorPeriodo periodo={periodo} anteriorDisponible={anteriorDisponible} partes="periodo" variante="chip" atajos={atajosDelHub(conDesdeElInicio)} />
 
         {filtraCloser ? (
           <ControlConEtiqueta etiqueta="Closer">

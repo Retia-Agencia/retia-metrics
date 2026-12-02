@@ -29,10 +29,11 @@ cambio (P-4). Además, la pregunta de todos los días es ayer y hoy hay que busc
    periodo (ticket 505).
 5. Al cambiar de pestaña, la URL conserva el periodo, como hoy. `/hub` (todos los programas) se comporta igual.
 
-## Pregunta abierta (decide Mani al abrir el ticket)
+## Decisiones
 
-- **DQ-1:** ¿«Últimos 7 días» incluye hoy o termina ayer? Recomendación: **termina ayer**, como el «Last 7 days» de Meta, que
-  es lo que mira la trafficker; así 7 días son 7 días cerrados.
+- **DQ-1 (Mani, 2-dic):** «Últimos N días» **termina ayer**, como el «Last 7 days» de Meta; así son días cerrados.
+- **Menú de Pauta:** «Desde el inicio» aparece únicamente en Pauta de un programa, donde sigue siendo el periodo
+  predeterminado. Comercial y Dinero muestran los cinco atajos nuevos más «Elegir fechas»; `/hub` nunca lo muestra.
 
 ## Fuera de este ticket
 

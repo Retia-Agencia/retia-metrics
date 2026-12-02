@@ -3,6 +3,7 @@ import {
   comparacionesDe,
   parametrosDeComparaciones,
   parsearPeriodoUrl,
+  periodoPorDefectoDelHub,
   resolverPeriodo,
   type AtajoDePeriodo,
 } from "@/lib/periodo";
@@ -40,6 +41,17 @@ describe("periodo A contra B", () => {
     expect(resolver("manana", "2026-12-31").a.desde).toBe("2027-01-01");
     expect(resolver("hoy", "2026-09-14").b?.desde).toBe("2026-09-11");
     expect(resolver("hoy", "2026-09-13").b).toBeNull();
+  });
+  it("Últimos 7 días termina ayer y contiene siete días cerrados", () => {
+    expect(resolver("ultimos_7", "2026-12-02").a).toEqual({ desde: "2026-11-25", hasta: "2026-12-01" });
+  });
+  it("Últimos 7 días compara con los siete días inmediatamente anteriores", () => {
+    expect(resolver("ultimos_7", "2026-12-02").b).toEqual({ desde: "2026-11-18", hasta: "2026-11-24" });
+  });
+  it("el Hub abre Comercial y Dinero en Ayer, y Pauta de un programa Desde el inicio", () => {
+    expect(periodoPorDefectoDelHub("comercial", { todos: false })).toBe("ayer");
+    expect(periodoPorDefectoDelHub("dinero", { todos: true })).toBe("ayer");
+    expect(periodoPorDefectoDelHub("pauta", { todos: false })).toBe("desde_el_inicio");
   });
   it("mes pasado completo, aunque febrero sea bisiesto", () => {
     expect(resolver("mes_pasado", "2024-03-01").a).toEqual({ desde: "2024-02-01", hasta: "2024-02-29" });

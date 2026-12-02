@@ -10,7 +10,7 @@ import { explicacionesDeHoy, explicacionesDeClosersDeHoy } from "@/lib/hub/expli
 import { metaDeLeads } from "@/lib/queries/proyeccion";
 import { cifrasDeDinero, cifrasPorCohorte } from "@/lib/hub/cifras-de-dinero";
 import { explicacionesDeDinero } from "@/lib/hub/explicaciones-de-dinero";
-import { comparacionesDe, nombreDePedido } from "@/lib/periodo";
+import { comparacionesDe, nombreDePedido, parsearPeriodoUrl, periodoPorDefectoDelHub, type PeriodoResuelto } from "@/lib/periodo";
 import { after } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { VamosALlegar } from "@/components/metas/vamos-a-llegar";
@@ -27,7 +27,6 @@ import { z } from "zod";
 import { paginaConCapacidad } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaDeTabOConfigurar } from "@/lib/auth/page-guards";
-import { parsearPeriodoUrl, type PeriodoResuelto } from "@/lib/periodo";
 import { num, fecha, hoyEnBogota } from "@/lib/format";
 import { cohorteDeLaPauta, resolverContextoDeVista, type ContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
 import { EsqueletoDelHub, EsqueletoDelNorte } from "@/components/hub/esqueleto-del-hub";
@@ -174,7 +173,7 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
     : {
         programId: programa.id,
         hoy,
-        periodo: parsearPeriodoUrl(busqueda, { porDefecto: "desde_el_inicio" }),
+        periodo: parsearPeriodoUrl(busqueda, { porDefecto: periodoPorDefectoDelHub(seccion, { todos: false }) }),
         // El filtro de cohorte es del Hub y va a la consulta (377); Hoy no lo usa (viene de `armarVistaDeHoy`).
         filtroDeCohorte: { parametro: cohorteDeLaUrl(busqueda.cohorte) },
         filtrosDeSku: filtrosDeSkuDeLaUrl(busqueda),
@@ -255,6 +254,7 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
             <FiltrosDelHub
               periodo={contexto.periodo}
               anteriorDisponible={contexto.anteriorDisponible}
+              conDesdeElInicio={seccion === "pauta"}
               claveCloser={contexto.claveCloser}
               closers={closersDelFiltro}
               filtraCloser={veEquipo}
