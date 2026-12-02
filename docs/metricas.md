@@ -75,7 +75,7 @@ que agrupa, filtra y lista con la **misma** consulta: la lista detrás de una ci
 - **Ojo:**
   - Una cita de Calendly que quedó **suelta** en el Inbox (sin deal) sale con área `sin_envio_origen`: no cuenta
     como Paid hasta que un closer la asigna.
-  - Una cita reagendada crea otra llamada: cuenta como otra agenda el día en que se reagendó.
+  - Una cita reagendada crea otra llamada, tanto desde Calendly como desde el CRM: la anterior conserva su fecha y la nueva cuenta como otra agenda el día en que se reagendó.
 - **Verificar:** en Calendly, las citas creadas ese día en el tipo de evento del programa, contra la lista de la cifra.
 
 ### 1.3 Cita, llamada y show
