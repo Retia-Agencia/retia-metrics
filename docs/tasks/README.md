@@ -28,9 +28,9 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 
 | ✓ | # | Ticket | Depende de | Estado |
 |---|---|---|---|---|
-| [ ] | 500 | [El filtro de periodo con botón Aplicar y Ayer a un clic](./500-filtro-de-periodo-con-aplicar.md) | · | todo |
-| [ ] | 501 | [Las seis tarjetas del Excel de Alejo, arriba de Comercial](./501-las-seis-tarjetas-del-excel-en-comercial.md) | 500 | todo · ADR nuevo |
-| [ ] | 502 | [Una cita nunca cambia de fecha: la reagenda de Calendly crea otra fila](./502-una-cita-nunca-cambia-de-fecha.md) | · | todo · ADR nuevo · relleno histórico con OK de Mani |
+| [x] | 500 | [El filtro de periodo con botón Aplicar y Ayer a un clic](./500-filtro-de-periodo-con-aplicar.md) | · | **hecho · 2-dic** |
+| [x] | 501 | [Las seis tarjetas del Excel de Alejo, arriba de Comercial](./501-las-seis-tarjetas-del-excel-en-comercial.md) | 500 | **hecho · 2-dic** · ADR nuevo |
+| [x] | 502 | [Una cita nunca cambia de fecha: la reagenda de Calendly crea otra fila](./502-una-cita-nunca-cambia-de-fecha.md) | · | **hecho · 2-dic** · ADR nuevo · relleno histórico con OK de Mani |
 | [ ] | 503 | [El tipo de cada cita, y cómo se reparten citas y ventas](./503-el-tipo-de-cada-cita.md) | 501, 502 | todo · migración (vista) |
 | [ ] | 504 | [Comercial podada](./504-comercial-podada.md) | 501 | todo |
 | [ ] | 505 | [La pestaña Objetivos](./505-pestana-objetivos.md) | · | todo |
@@ -39,6 +39,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [ ] | 508 | [El Hub de todos los programas con la misma estructura](./508-hub-de-todos-con-la-misma-estructura.md) | 504 a 507 | todo |
 | [ ] | 509 | [Juanito manda a las 7 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) | 501 | todo · espera O-8 (Alejo) |
 | [ ] | 510 | [Cuadre del Hub con lo real](./510-cuadre-del-hub-con-lo-real.md) | · | todo · sesión principal · espera el Excel de Comunicarte |
+| [ ] | 511 | [La cabecera del Hub: una sola línea de contexto](./511-cabecera-del-hub.md) | 505, 506 | todo · boceto primero, con OK de Mani |
 
 
 ## 26 · SKU y MCP: cuatro grupos de cierre (sesión orquestadora, 21-nov)

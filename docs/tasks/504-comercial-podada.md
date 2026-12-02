@@ -22,7 +22,9 @@ Comercial queda con cinco bloques, en este orden (`docs/hub-simple.md` §5.2). L
 2. **Rendimiento del equipo:** una fila por closer con **Personas que asistieron** (era Asistencia), **Compraron tras
    asistir** (era Cierre de ventas), **Personas con cita que compraron** (era De cita a venta) y Citas sin resultado. Sin
    fila total; sin citas, llamadas ni ventas (eso es El día con el filtro de closer, D-17). Cada celda es la `Cifra` en
-   tamaño celda, con su panel.
+   tamaño celda, con su panel. **Citas sin resultado cuenta citas**, con la misma función que «N sin resultado» de El
+   día (Mani, 2-dic: en pantalla se habla de citas; antes Cifras clave mostraba 27 personas junto a 31 citas y no se
+   entendía). Las tres tasas siguen contando personas por dentro (regla de dedup), y su aviso de parcial lo dice así.
 3. **¿Dónde se pierden?:** el embudo, con Origen y Área.
 4. **¿Cuánto tardan en pagar?:** la escalera, una vez.
 5. **¿Dónde se quedan y cuánto tardan?:** caminos del setter y de la llamada.

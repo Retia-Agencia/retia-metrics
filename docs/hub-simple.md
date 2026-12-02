@@ -384,6 +384,7 @@ Tests: solo los que nombran el bug que atrapan (`docs/agents/tests.md`).
 | 508 | **Hub de todos los programas** con la misma estructura (D-8) | 504 a 507 | `/hub` con las cuatro pestañas; conteos sumados, % por programa (ADR 0048) |
 | 509 | **Juanito a las 7 a. m.** (D-10): el CRM expone el texto del cierre de ayer por programa y closer (citas, llamadas realizadas y ventas) con las funciones de las seis tarjetas; Juanito lo manda al grupo de ventas de cada programa; sin actividad, sin mensaje. Toca el repo de Juanito con OK de Mani | 501 | El mensaje de un día cuadra con Comercial en Ayer filtrado por cada closer (test de paridad); 342 y 344 marcados reemplazados |
 | 510 | **Cuadre con lo real** (§8) | · | Un día de cada programa cuadra, o cada diferencia tiene causa escrita y dueño |
+| 511 | **Cabecera del Hub** (Mani, 2-dic): cada dato de contexto una vez, pestañas y una barra de filtros, «Más filtros», opciones de SKU legibles | 505, 506 | Boceto aprobado; ningún dato de contexto aparece dos veces; claro, oscuro y 375 px |
 
 **Paralelo:** 500, 502, 505 y 510 no dependen de nada y arrancan ya. La 510 usa las cifras que ya existen (Citas, Realizadas,
 Ventas); su resultado puede cambiar 501 y 503, así que conviene tenerla antes de cerrarlos.
