@@ -6,6 +6,7 @@ import type { VistaDeEscalera } from "@/lib/queries/vista-escalera";
 import type { ProyeccionDeCohorte } from "@/lib/queries/proyeccion";
 import type { CumplimientoDeCohorteLeido } from "@/lib/metas/cumplimiento-de-cohorte";
 import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
+import type { CifrasDelDia } from "@/lib/hub/cifras-de-comercial";
 import { campoDeMetrica, campoDeTasa, campoPorMoneda } from "./campos";
 
 const programa = z.object({
@@ -17,6 +18,7 @@ const periodo = z.object({
   hasta: z.string().describe("Último día incluido, en Bogotá, con formato AAAA-MM-DD."),
 }).strict().describe("Periodo de las cifras, en días de Bogotá.");
 const numeroNulo = (descripcion: string) => z.number().nullable().describe(`${descripcion}; null significa que no se puede calcular.`);
+const partesDeTasa = z.tuple([z.number(), z.number()]).describe("Partes de la tasa en orden: numerador y denominador.");
 const celdaDePauta = z.object({
   clave: z.string().describe("Clave canónica devuelta por la tabla semanal de Pauta."),
   nombre: z.string().describe("Nombre legible de la fila de Pauta."),
@@ -40,6 +42,7 @@ export const salidaDeResumen = z.object({
     por_cobrar: campoDeMetrica("por_cobrar", { unidad: "dinero", monedas: ["usd"] }),
     citas: campoDeMetrica("citas", { unidad: "citas", monedas: [] }),
     shows: campoDeMetrica("shows", { unidad: "citas", monedas: [] }),
+    realizadas: campoDeMetrica("shows", { unidad: "citas", monedas: [] }),
   }).strict().describe("Cifras principales del periodo, nombradas con el vocabulario del negocio."),
   entro_a_caja: z.array(campoPorMoneda("entro_a_caja", { unidad: "dinero", monedas: ["usd", "cop"] })).describe("Totales que entraron a caja en el periodo, separados por moneda."),
   tasas: z.object({
@@ -47,6 +50,9 @@ export const salidaDeResumen = z.object({
     cierre_de_ventas: campoDeTasa("cierre_de_ventas"),
     cita_a_venta: campoDeTasa("cita_a_venta"),
     show_sin_confirmar: campoDeTasa("show_sin_confirmar"),
+    show_por_cita: campoDeTasa("show_por_cita").extend({ partes: partesDeTasa }),
+    ventas_sobre_llamadas: campoDeTasa("ventas_sobre_llamadas").extend({ partes: partesDeTasa }),
+    ventas_sobre_citas: campoDeTasa("ventas_sobre_citas").extend({ partes: partesDeTasa }),
   }).strict().describe("Tasas del periodo con su cobertura."),
   pauta: z.array(celdaDePauta).describe("Columna Total de cada fila que devuelve la tabla semanal de Pauta para el mismo periodo y cohorte."),
   perdidos: z.array(z.object({
@@ -163,7 +169,7 @@ type ExtrasDeResumen = {
 };
 
 /** Traduce las vistas canónicas del Hub a un contrato de negocio sin repetir ninguna proyección. */
-export function aSalidaDeResumen(vista: VistaDelDashboard, extras: ExtrasDeResumen, programaVisible: ProgramaDeResumen, enlace: string) {
+export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, extras: ExtrasDeResumen, programaVisible: ProgramaDeResumen, enlace: string) {
   const grupo = vista.embudo.grupo;
   const dias = (escalon: "pago_rapido" | "pago_despues") => extras.escalera.principal.celdas[escalon].diasMedianos;
   const { planeacion, cumplimiento, roasProyectado } = extras;
@@ -178,13 +184,14 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, extras: ExtrasDeResum
     enlace,
     periodo: { desde: vista.periodo.a.desde, hasta: vista.periodo.a.hasta },
     cifras: {
-      ventas: { valor: vista.embudo.cierres, unidad: "cupos" as const },
+      ventas: { valor: elDia.ventas.valor, unidad: "cupos" as const },
       skus_vendidos: { valor: vista.dinero.lineas, unidad: "cupos" as const },
       vendido: { valor: vista.dinero.vendido, unidad: "dinero" as const, moneda: "USD" as const },
       recaudado: { valor: vista.dinero.recaudado, unidad: "dinero" as const, moneda: "USD" as const },
       por_cobrar: { valor: vista.dinero.porCobrar, unidad: "dinero" as const, moneda: "USD" as const },
-      citas: { valor: vista.embudo.agendas, unidad: "citas" as const },
+      citas: { valor: elDia.citas.valor, unidad: "citas" as const },
       shows: { valor: vista.embudo.llamadasConShow, unidad: "citas" as const },
+      realizadas: { valor: elDia.realizadas.valor, unidad: "citas" as const },
     },
     entro_a_caja: cajaConMonedaDelPrograma(vista.caja).map(({ moneda, total }) => ({ moneda, total })),
     tasas: {
@@ -192,6 +199,9 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, extras: ExtrasDeResum
       cierre_de_ventas: { valor: vista.embudo.razonCierre.valor, cobertura: grupo.cobertura, parcial: grupo.parcial },
       cita_a_venta: { valor: vista.embudo.agendaAVenta, cobertura: grupo.cobertura, parcial: grupo.parcial },
       show_sin_confirmar: { valor: vista.embudo.razonShowSinConfirmar.valor, cobertura: grupo.cobertura, parcial: grupo.parcial },
+      show_por_cita: { valor: elDia.showPorCita.valor, cobertura: 1, parcial: elDia.showPorCita.etiquetas.includes("Parcial"), partes: elDia.partes.showPorCita },
+      ventas_sobre_llamadas: { valor: elDia.ventasSobreLlamadas.valor, cobertura: 1, parcial: false, partes: elDia.partes.ventasSobreLlamadas },
+      ventas_sobre_citas: { valor: elDia.ventasSobreCitas.valor, cobertura: 1, parcial: false, partes: elDia.partes.ventasSobreCitas },
     },
     pauta: extras.pauta.map(({ clave, nombre, unidad, celdas }) => ({ clave, nombre, unidad, valor: celdas.total.valor, cobertura: celdas.total.cobertura })),
     perdidos: vista.embudoEtapas.motivosDePerdida.map((fila) => ({ motivo: fila.motivo, deals: fila.deals, ticket_perdido_usd: fila.ticketPerdidoUsd, deals_sin_ticket: fila.dealsSinTicket })),

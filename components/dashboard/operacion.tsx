@@ -1,6 +1,6 @@
 import { Enlace } from "@/components/enlace";
 import type { ReactNode } from "react";
-import type { cifrasClaveDeComercial, CifrasDeCloser } from "@/lib/hub/cifras-de-comercial";
+import type { cifrasClaveDeComercial, cifrasDelDia, CifrasDeCloser } from "@/lib/hub/cifras-de-comercial";
 import type { cifrasDeEscalera, cifrasDelEmbudoComercial, cifrasDeCaminos, cifrasDeCitasPorSemana, cifrasDeAuditoria } from "@/lib/hub/cifras-de-recorridos";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { Cifra, CifraConLista } from "@/components/cifra-con-lista";
@@ -199,6 +199,7 @@ export interface PasoComercialConDetalle extends PasoDelEmbudoComercial {
 }
 
 export interface CifrasDeComercial {
+  dia: ReturnType<typeof cifrasDelDia>;
   clave: ReturnType<typeof cifrasClaveDeComercial>;
   escalera: ReturnType<typeof cifrasDeEscalera>;
   embudo: ReturnType<typeof cifrasDelEmbudoComercial>;
@@ -241,10 +242,15 @@ export function Operacion({
   const opcionesDeArea = [{ clave: "todas", etiqueta: "Todas" }, ...AREAS.map((area) => ({ clave: area, etiqueta: ETIQUETA_DE_AREA[area] }))] as const;
   return <section id="operacion" className="scroll-mt-4 space-y-4">
     <div><h2 className="text-xl font-semibold">Comercial</h2>{cifras ? null : <p className="text-xs text-muted-foreground">{UNIVERSO_COMERCIAL}</p>}<ContextoDeCifra texto={contexto} /></div>
-    <Card><CardHeader><Titulo id="cifras" sinInfo={!!cifras}>Cifras clave</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Citas creadas dentro del periodo. Más de 10 % sin marcar vuelve parcial la tasa. Esas citas nunca cuentan como no-show.</p> : null}</CardHeader><CardContent className="space-y-3">
+    {cifras ? <div className="space-y-3"><h3 className="text-lg font-semibold">El día</h3><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {[cifras.dia.citas, cifras.dia.realizadas, cifras.dia.ventas, cifras.dia.showPorCita, cifras.dia.ventasSobreLlamadas, cifras.dia.ventasSobreCitas]
+        .filter((cifra) => cifra.explicacion.evidencia !== null)
+        .map((cifra) => <Cifra key={cifra.concepto} cifra={cifra} mostrarCobertura />)}
+    </div></div> : null}
+    <Card><CardHeader><Titulo id="cifras" sinInfo={!!cifras}>Cifras clave</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Tasas por persona sobre las citas que ya debían ocurrir. Más de 10 % sin marcar vuelve parcial la tasa.</p> : null}</CardHeader><CardContent className="space-y-3">
       {cifras ? cifras.clave.sinMarcar ? <Badge variant="alerta"><Cifra cifra={cifras.clave.sinMarcar} tamano="celda" /> citas sin marcar</Badge> : null : grupo.sinMarcar > 0 ? <Badge variant="alerta"><Celda titulo="Citas sin marcar" detalle={detalles?.grupo_pendientes}>{num(grupo.sinMarcar)} citas sin marcar</Celda></Badge> : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {cifras ? <>{[cifras.clave.citas, cifras.clave.asistencia, cifras.clave.cierreDeVentas, cifras.clave.citaAVenta].map((c) => <Cifra key={c.concepto} cifra={c} mostrarCobertura />)}</> : <>
+        {cifras ? <>{[cifras.clave.asistencia, cifras.clave.cierreDeVentas, cifras.clave.citaAVenta].map((c) => <Cifra key={c.concepto} cifra={c} mostrarCobertura />)}</> : <>
         <Kpi titulo={nombreCorto("citas")} valor={num(vista.embudo.agendas)} detalle={detalles?.agendas} />
         <Kpi titulo={nombreCorto("asistencia")} valor={valorDeRazon(vista.embudo.razonShow, pct)} base={`${num(grupo.conShow)} de ${num(grupo.deals)}`} detalle={detalles?.grupo_citas} parcial={grupo.parcial} cobertura={cobertura} />
         <Kpi titulo={nombreCorto("cierre_de_ventas")} valor={valorDeRazon(vista.embudo.razonCierre, pct)} base={`${num(grupo.vendidos)} de ${num(grupo.conShow)}`} detalle={detalles?.grupo_shows} parcial={grupo.parcial} cobertura={cobertura} />

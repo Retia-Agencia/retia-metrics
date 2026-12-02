@@ -566,7 +566,7 @@ Ninguna cifra desaparece; lo que se quita es la repetición. La gráfica por dí
 - **"Llamada" deja de ser una métrica:** una llamada es una cita realizada.
 - **Por eso el número del día nunca cuadra:** las 30 agendadas hoy y las 8 realizadas hoy son citas distintas, porque las de hoy
   se reservaron días antes.
-- **Para el Excel:** "Agendas del día" = Agendadas; "Llamadas realizadas" = Realizadas. Cierra Q-2 y Q-3 si lo confirman.
+- **Para el Excel:** "Agendas del día" = Citas; "Llamadas realizadas" = Realizadas. Citas usa el día de la cita y excluye canceladas y reagendadas.
 - **Es compatible con la D-C del audit** ("Agendadas" = creadas, "Citas" = por fecha de cita).
 - **Si se confirma:**
   - Se escribe en `overview.md` §11 y `metricas.md` con N8.

@@ -8,7 +8,7 @@
  */
 export type ClaveDeMetrica =
   | "registros" | "leads" | "deals_desde_completo" | "deals_desde_parcial"
-  | "agendadas" | "citas" | "shows" | "show_por_cita" | "no_asistio"
+  | "agendadas" | "citas" | "shows" | "show_por_cita" | "ventas_sobre_llamadas" | "ventas_sobre_citas" | "no_asistio"
   | "ventas" | "skus_vendidos" | "vendido" | "recaudado" | "por_cobrar" | "entro_a_caja" | "cupos_con_caja"
   | "nacio_agenda_del_dia" | "nacio_seguimiento" | "nacio_sin_llamada"
   | "comision" | "meta" | "esperado_a_hoy" | "faltan" | "por_dia_habil" | "proyeccion"
@@ -41,9 +41,11 @@ export const VOCABULARIO: Record<ClaveDeMetrica, EntradaDeVocabulario> = {
   deals_desde_completo: { corto: "Deals (completo)", largo: "Deals creados desde un formulario completo", definicion: "Oportunidades abiertas por un registro que terminó el formulario." },
   deals_desde_parcial: { corto: "Deals (parcial)", largo: "Deals creados desde un formulario parcial", definicion: "Oportunidades abiertas por un registro que dejó el formulario a medias." },
   agendadas: { corto: "Agendadas", largo: "Agendadas en el periodo", definicion: "Citas creadas en el periodo, vengan para cuando vengan." },
-  citas: { corto: "Citas", largo: "Citas del periodo", definicion: "Citas cuya fecha cae en el periodo y no fueron canceladas." },
+  citas: { corto: "Citas", largo: "Citas del periodo", definicion: "Citas cuya fecha cae en el periodo y no fueron canceladas ni reagendadas." },
   shows: { corto: "Realizadas", largo: "Citas realizadas en el periodo", definicion: "Citas ocurridas en las que se atendió la llamada." },
   show_por_cita: { corto: "% de show por cita", largo: "% de show por cita", definicion: "Citas que ocurrieron ÷ citas vivas que ya debían ocurrir." },
+  ventas_sobre_llamadas: { corto: "Ventas sobre llamadas", largo: "Ventas sobre llamadas", definicion: "Ventas del periodo ÷ llamadas realizadas del periodo." },
+  ventas_sobre_citas: { corto: "Ventas sobre citas", largo: "Ventas sobre citas", definicion: "Ventas del periodo ÷ citas del periodo." },
   no_asistio: { corto: "No asistió", largo: "Citas a las que no asistieron", definicion: "Citas ocurridas sin llamada atendida." },
   ventas: { corto: "Ventas", largo: "Ventas del periodo", definicion: "Deals en Abonado o Completo; cada uno es un cupo." },
   skus_vendidos: { corto: "SKUs vendidos", largo: "SKUs vendidos en el periodo", definicion: "Líneas vendidas; cada línea cuenta una vez y un deal puede aportar varias." },

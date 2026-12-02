@@ -30,6 +30,9 @@ import { sumarDias } from "@/lib/dias-habiles";
 import type { HechoConsultable } from "@/lib/queries/hechos/registro";
 import { consultarHechosMcp } from "./hechos";
 import type { CLAVES_DE_SIGUIENTE_PASO } from "@/lib/mcp/salidas/metrica";
+import { cifrasDelDia } from "@/lib/hub/cifras-de-comercial";
+import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
+import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
 
 function tasaLegible(nombre: string, razon: RazonConCobertura, cobertura: number | null, parcial: boolean): string {
   return `${nombre}: ${textoDeRazon(razon, pct)} · cobertura ${cobertura === null ? "—" : pct(cobertura)}${parcial ? " (parcial)" : ""}`;
@@ -130,7 +133,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
     const cohorteDePauta = contextoDeVista.filtroDeCohorte.elegida?.id ?? null;
     const cohorteDeLaTabla = cohorteDeLaPauta(contextoDeVista);
     const ventanaRitmo = ventanaRitmoDeUrl(undefined);
-    const [pauta, escalera, planeacion, cumplimiento, roasProyectado] = await Promise.all([
+    const [pauta, escalera, planeacion, cumplimiento, roasProyectado, showPorCita] = await Promise.all([
       cargarPautaSemanal(contexto.db, {
         programId: programa.id,
         rango: vista.periodo.a,
@@ -157,17 +160,37 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
         const roas = await cargarRoasDePauta(contexto.db, programa.id, vista.periodo.a, hoy, ahora);
         return calcularProyeccionDeRoas(contexto.db, { programId: programa.id, rango: vista.periodo.a, hoy, ahora, vista: roas });
       })(),
+      showPorCitaDelRango({
+        programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
+        cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku,
+      }, ahora, contexto.db),
     ]);
+    const elDia = cifrasDelDia({
+      embudo: vista.embudo,
+      showPorCita,
+      explicaciones: explicacionesDeComercial(),
+      contexto: {
+        programa: programa.nombre,
+        cohorte: vista.filtroDeCohorte.elegida?.codigo ?? null,
+        rango: vista.periodo.a,
+        hoy,
+        closer: vista.closers.find((closer) => closer.id === vista.claveCloser)?.label ?? null,
+      },
+    });
     const grupo = vista.embudo.grupo;
     const caja = vista.caja.map((valor) => monto(valor.total, valor.moneda));
     const enlace = enlaceDeSeccionHub(programa.slug, "comercial");
     const lineas = [
       `Programa: ${programa.nombre}`,
       `Periodo: ${vista.periodo.a.desde} a ${vista.periodo.a.hasta} (Bogotá)`,
-      `${nombreLargo("ventas")}: ${num(vista.embudo.cierres)}`,
+      `${nombreLargo("ventas")}: ${num(elDia.ventas.valor ?? 0)}`,
       `${nombreCorto("vendido")}: ${monto(vista.dinero.vendido, "USD")}`,
       `${nombreCorto("entro_a_caja")}: ${caja.join(", ")}`,
-      `${nombreCorto("citas")}: ${num(vista.embudo.agendas)} · ${nombreCorto("shows")}: ${num(vista.embudo.llamadasConShow)}`,
+      `${nombreCorto("citas")}: ${num(elDia.citas.valor ?? 0)}`,
+      `Llamadas realizadas: ${num(elDia.realizadas.valor ?? 0)}`,
+      `% de show: ${elDia.showPorCita.valor === null ? "—" : pct(elDia.showPorCita.valor)} · ${num(elDia.partes.showPorCita[0])} de ${num(elDia.partes.showPorCita[1])}`,
+      `${nombreCorto("ventas_sobre_llamadas")}: ${elDia.ventasSobreLlamadas.valor === null ? "—" : pct(elDia.ventasSobreLlamadas.valor)} · ${num(elDia.partes.ventasSobreLlamadas[0])} de ${num(elDia.partes.ventasSobreLlamadas[1])}`,
+      `${nombreCorto("ventas_sobre_citas")}: ${elDia.ventasSobreCitas.valor === null ? "—" : pct(elDia.ventasSobreCitas.valor)} · ${num(elDia.partes.ventasSobreCitas[0])} de ${num(elDia.partes.ventasSobreCitas[1])}`,
       tasaLegible(nombreCorto("asistencia"), vista.embudo.razonShow, grupo.cobertura, grupo.parcial),
       tasaLegible(nombreCorto("cierre_de_ventas"), vista.embudo.razonCierre, grupo.cobertura, grupo.parcial),
       `${nombreCorto("cita_a_venta")}: ${vista.embudo.agendaAVenta === null ? "—" : pct(vista.embudo.agendaAVenta)} · cobertura ${grupo.cobertura === null ? "—" : pct(grupo.cobertura)}${grupo.parcial ? " (parcial)" : ""}`,
@@ -177,6 +200,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
       texto: lineas.join("\n"),
       estructurado: aSalidaDeResumen(
         vista,
+        elDia,
         { hoy, pauta: pauta.filas, escalera, planeacion, cumplimiento, roasProyectado },
         { nombre: programa.nombre, slug: programa.slug },
         enlace,

@@ -5,11 +5,15 @@ import { calls, cohorts, dealEtapaHistorial, deals, leads, miembrosPrograma, pro
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
+import { cifrasDelDia } from "@/lib/hub/cifras-de-comercial";
+import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
 import { consultarHechosMcp } from "@/lib/mcp/herramientas/hechos";
 import { consultarMetricaMcp, periodoAnteriorDe, resumenDelHubMcp } from "@/lib/mcp/herramientas/metricas";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { METRICAS_DE_LISTA } from "@/lib/queries/filtros-de-lista";
 import { vistaDeLista } from "@/lib/queries/vista-metrica";
+import { armarVistaDelDashboard, resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
+import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
@@ -101,6 +105,35 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
     expect(delHub).toBe(1);
     expect(deMetrica).toBe(delHub);
     expect(deHechos).toBe(delHub);
+  });
+
+  it("resumen_del_hub devuelve las mismas seis cifras que las tarjetas de Comercial", async () => {
+    const id = await programaId();
+    const hoy = hoyEnBogota();
+    const ahora = new Date();
+    const entrada = { programId: id, hoy, ahora, periodo: { preset: "custom" as const, a: RANGO, comparaciones: [] }, preset: "custom" };
+    const contextoDeVista = await resolverContextoDeVista(entrada, db);
+    const [vista, showPorCita, salida] = await Promise.all([
+      armarVistaDelDashboard(entrada, db, contextoDeVista),
+      showPorCitaDelRango({ programId: id, rango: RANGO, cohorteId: contextoDeVista.filtroDeCohorte.cohorteId }, ahora, db),
+      resumenDelHubMcp.ejecutar(contexto(), { programa: slug, ...periodo }),
+    ]);
+    const tarjetas = cifrasDelDia({
+      embudo: vista.embudo,
+      showPorCita,
+      explicaciones: explicacionesDeComercial(),
+      contexto: { programa: "Paridad A", cohorte: "P-1", rango: RANGO, hoy, closer: null },
+    });
+    const mcp = salida.estructurado as {
+      cifras: { citas: { valor: number }; realizadas: { valor: number }; ventas: { valor: number } };
+      tasas: Record<"show_por_cita" | "ventas_sobre_llamadas" | "ventas_sobre_citas", { valor: number | null; partes: [number, number] }>;
+    };
+    expect([mcp.cifras.citas.valor, mcp.cifras.realizadas.valor, mcp.cifras.ventas.valor]).toEqual([
+      tarjetas.citas.valor, tarjetas.realizadas.valor, tarjetas.ventas.valor,
+    ]);
+    expect(mcp.tasas.show_por_cita).toMatchObject({ valor: tarjetas.showPorCita.valor, partes: tarjetas.partes.showPorCita });
+    expect(mcp.tasas.ventas_sobre_llamadas).toMatchObject({ valor: tarjetas.ventasSobreLlamadas.valor, partes: tarjetas.partes.ventasSobreLlamadas });
+    expect(mcp.tasas.ventas_sobre_citas).toMatchObject({ valor: tarjetas.ventasSobreCitas.valor, partes: tarjetas.partes.ventasSobreCitas });
   });
 
   it("lo que entro a caja es el mismo monto por moneda en consultar_metrica y consultar_hechos", async () => {

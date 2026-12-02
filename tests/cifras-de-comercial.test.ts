@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { pct } from "@/lib/format";
 import {
   cifrasClaveDeComercial,
+  cifrasDelDia,
   cifrasDeCloser,
   MOTIVO_SIN_VENTAS_DEL_CLOSER,
   periodoDeComercial,
@@ -43,6 +44,11 @@ const plata = (rotulo: string): ExplicacionDeConcepto => ({
 });
 const explicaciones: ExplicacionesDeComercial = {
   citas: conteo("Citas"),
+  shows: conteo("Llamadas realizadas"),
+  ventas: conteo("Ventas"),
+  show_por_cita: tasa("% de show", "Realizadas", "Citas debidas"),
+  ventas_sobre_llamadas: tasa("Ventas sobre llamadas", "Ventas", "Realizadas"),
+  ventas_sobre_citas: tasa("Ventas sobre citas", "Ventas", "Citas"),
   asistencia: tasa("Asistencia", "Personas con cita realizada", "Personas con resultado marcado"),
   cierre_de_ventas: tasa("Cierre de ventas", "Personas vendidas", "Personas con cita realizada"),
   cita_a_venta: tasa("De cita a venta", "Personas vendidas", "Personas del grupo de citas"),
@@ -120,6 +126,18 @@ describe("419 E-2: una razón con cobertura dicha como entrada de la Cifra", () 
 });
 
 describe("419 E-2: las cifras clave de Comercial", () => {
+  it("ventas sobre llamadas queda vacía cuando no hay realizadas", () => {
+    const cifras = cifrasDelDia({
+      embudo: embudo({ conShow: 0, vendidos: 0 }),
+      showPorCita: { citasDelDia: 12, citasQueYaDebianOcurrir: 0, realizadas: 0, sinMarcar: 0, porcentaje: null },
+      explicaciones,
+      contexto,
+    });
+    expect(cifras.ventasSobreLlamadas.valor).toBeNull();
+    expect(cifras.ventasSobreLlamadas.textoDelValor).toBe("—");
+    expect(cifras.ventasSobreLlamadas.linea?.cifra).toBe("0 de 0");
+  });
+
   it("cada valor es el campo de la vista y cada tasa trae las partes del grupo de citas", () => {
     const c = cifrasClaveDeComercial({ embudo: embudo(), explicaciones, contexto });
     expect(c.citas.textoDelValor).toBe("12");

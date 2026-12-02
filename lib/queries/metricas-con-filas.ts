@@ -17,7 +17,7 @@ import { atendidaSinGrain } from "@/lib/queries/sin-grain";
 import { conAbonoVigente, conLlamadaSinGrain, filtroAtendidos, filtroPerdidosConPagos, sinValorVendido } from "@/lib/queries/banderas-del-pulso";
 import {
   fechaAnclaAgendaCreada, fechaAnclaCall, fechaAnclaDealCreado, fechaAnclaEnvio, fechaAnclaLead, filtroAgendasCreadas,
-  closerDeAbono, citaDebida, citaDebidaSinMarcar, citaNoCancelada, dealsDelArea, filtroCaja, filtroCierres, filtroCortesias, filtroDealsCreados, filtroDealsDesde, filtroDealsDesdeQueAgendaron, filtroDealsQueAgendaron, type OrigenDeDeal, filtroLeads, filtroLlamadas, llamadaOcurrio,
+  closerDeAbono, citaDebida, citaDebidaSinMarcar, citaNiCanceladaNiReagendada, dealsDelArea, filtroCaja, filtroCierres, filtroCortesias, filtroDealsCreados, filtroDealsDesde, filtroDealsDesdeQueAgendaron, filtroDealsQueAgendaron, type OrigenDeDeal, filtroLeads, filtroLlamadas, llamadaOcurrio,
   primerosMovimientosDeVenta, ventasConDiaEn, leerVentasConDiaEn, filtroNoShows, citaVencidaSinResultado, filtroAgendasFuturas,
 } from "@/lib/queries/metricas-filtros";
 import { diaEnBogota } from "@/lib/queries/hechos/fechas";
@@ -526,7 +526,7 @@ function consultaDe(
         .where(
           and(
             filtroLlamadas(alcance, db),
-            metrica === "agendas" ? citaNoCancelada() : undefined,
+            metrica === "agendas" ? citaNiCanceladaNiReagendada() : undefined,
             metrica === "citas_debidas" ? citaDebida(filtros.ahora ?? new Date()) : undefined,
             metrica === "citas_sin_marcar" ? citaDebidaSinMarcar(filtros.ahora ?? new Date()) : undefined,
             metrica === "canceladas" ? eq(calls.resultado, "cancelada") : undefined,

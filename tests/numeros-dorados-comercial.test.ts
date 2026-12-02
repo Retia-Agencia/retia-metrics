@@ -70,7 +70,7 @@ beforeEach(async () => {
   await cita(programaA, venta.id, "2026-11-06", "show");
   // No asistió: cuenta como cita resuelta y denominador de asistencia, pero no como realizada.
   await cita(programaA, (await nuevoDeal(programaA)).id, "2026-11-07", "no_show");
-  // Reagendada: la vieja cuenta entre las citas crudas, pero el grupo la excluye y lo representa la nueva, que sí fue show.
+  // Reagendada: la vieja no cuenta en Citas; la nueva sí cuenta y fue show.
   const reagendada = await nuevoDeal(programaA, "atendido");
   await cita(programaA, reagendada.id, "2026-11-08", "reagendada");
   await cita(programaA, reagendada.id, "2026-11-10", "show");
@@ -107,7 +107,7 @@ async function vistaDelHub() {
 describe("dorado de Comercial: el Hub", () => {
   it("da las siete cifras calculadas a mano según el diccionario", async () => {
     const vista = await vistaDelHub();
-    expect(vista.embudo.agendas).toBe(8);
+    expect(vista.embudo.agendas).toBe(7);
     expect(vista.embudo.llamadasConShow).toBe(4);
     expect(vista.embudo.estadosDeCitas.noShow).toBe(1);
     expect(vista.sinResultado).toBe(1);
@@ -132,7 +132,7 @@ describe("dorado de Comercial: resumen_del_hub", () => {
       };
     };
 
-    expect(mcp.cifras.citas.valor).toBe(8);
+    expect(mcp.cifras.citas.valor).toBe(7);
     expect(mcp.cifras.shows.valor).toBe(4);
     expect(mcp.cifras.ventas.valor).toBe(1);
     expect(mcp.tasas.asistencia.valor).toBeCloseTo(2 / 3);

@@ -5,7 +5,8 @@ import { paginaConCapacidad } from "@/lib/auth/page-guards";
 import { esAdministrador } from "@/lib/auth/roles";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { rolDeVista } from "@/lib/auth/vista";
-import { fecha, hoyEnBogota, monto, num } from "@/lib/format";
+import { fecha, fechaHoraEnBogota, hoyEnBogota, monto, num } from "@/lib/format";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { parsearPeriodoUrl, resolverPeriodo } from "@/lib/periodo";
 import { esListaDeVentas, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
@@ -27,7 +28,7 @@ interface Props {
 }
 
 const esquema = z.object({
-  metrica: z.enum(["caja", "agendas", "shows", "shows_sin_grain", "sin_resultado", "cierres", "leads", "contratado", "atendidos_sin_valor", "atendidos_sin_grain", "perdidos_con_pagos"]),
+  metrica: z.enum(["caja", "agendas", "citas_debidas", "citas_sin_marcar", "shows", "shows_sin_grain", "sin_resultado", "cierres", "leads", "contratado", "atendidos_sin_valor", "atendidos_sin_grain", "perdidos_con_pagos"]),
   moneda: z.string().regex(/^[A-Z]{3}$/).optional(),
   pagina: z.string().regex(/^[1-9][0-9]{0,6}$/).transform(Number).pipe(z.number().max(1_000_000)).optional(),
 });
@@ -46,6 +47,7 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
   const { metrica, moneda, pagina = 1 } = validado.data;
   if (moneda && metrica !== "caja") notFound();
   const conVentas = esListaDeVentas(metrica);
+  const esListaDeLlamadas = (["agendas", "citas_debidas", "citas_sin_marcar", "shows"] as const).includes(metrica as never);
   const hoy = hoyEnBogota();
   const periodo = resolverPeriodo(parsearPeriodoUrl(busqueda), { hoy });
   const secciones = await cargarDatosDeListaDelHub(db, { programas, metrica, periodo, hoy, moneda, pagina });
@@ -81,7 +83,18 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
               </CardHeader>
               <CardContent className="overflow-x-auto">
                 {seccion.filas.length === 0 ? <p>No hay filas en esta página para este programa.</p> : (
-                  <table className="w-full text-sm">
+                  esListaDeLlamadas ? <table className="w-full text-sm">
+                    <thead><tr className="text-left"><th>Programa</th><th>Persona</th><th>Closer</th><th>Hora</th><th>Resultado</th></tr></thead>
+                    <tbody className="divide-y">
+                      {seccion.filas.map((fila) => <tr key={fila.id}>
+                        <td className="py-3">{programa.nombre}</td>
+                        <td>{fila.persona ? <Enlace precarga="al-pasar" className="underline underline-offset-2" href={enlaceConVuelta(fila.dealId ? `/p/${encodeURIComponent(programa.slug)}/deals/${fila.dealId}` : `/p/${encodeURIComponent(programa.slug)}/leads/${fila.persona.leadId}`, origen)}>{fila.persona.nombre ?? "Sin nombre"}</Enlace> : "Sin nombre"}</td>
+                        <td>{fila.closer || "Sin closer"}</td>
+                        <td className="cifra">{fila.citaEn ? fechaHoraEnBogota(fila.citaEn) : fecha(fila.fecha)}</td>
+                        <td>{fila.resultado ? ETIQUETA_DE_RESULTADO[fila.resultado as keyof typeof ETIQUETA_DE_RESULTADO] ?? fila.resultado : "Sin resultado"}</td>
+                      </tr>)}
+                    </tbody>
+                  </table> : <table className="w-full text-sm">
                     <thead><tr className="text-left"><th>Closer</th><th>Etapa</th><th>Fecha</th><th>Días</th>{conVentas ? <CabecerasDeVentas /> : <th>{rotuloDeImporte(metrica)}</th>}<th>Deal</th></tr></thead>
                     <tbody className="divide-y">
                       {seccion.filas.map((fila) => (

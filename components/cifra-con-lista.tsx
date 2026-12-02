@@ -96,7 +96,7 @@ function CoberturaDeCifra({ cifra, enCelda }: { cifra: CifraDeMetrica; enCelda: 
   // En una celda el «—» basta: el motivo vive en su explicación y una frase por celda aprieta la tabla.
   const vacio = cifra.vacio && !enCelda ? cifra.explicacion.lectura.find(([nombre]) => nombre === "—") : undefined;
   return <>
-    {parcial ? <span className="text-xs text-muted-foreground">{enCelda ? "Parcial · " : ""}{parcial[1]}{cifra.explicacion.formula.conLosNumeros ? ` ${cifra.explicacion.formula.conLosNumeros}` : ""}</span> : null}
+    {parcial ? <span className="text-xs text-muted-foreground">{enCelda ? "Parcial · " : ""}{typeof cifra.parcial === "object" ? <Enlace precarga="nunca" className="underline underline-offset-2" href={cifra.parcial.lista.href}>{cifra.parcial.texto}</Enlace> : parcial[1]}{cifra.explicacion.formula.conLosNumeros ? ` ${cifra.explicacion.formula.conLosNumeros}` : ""}</span> : null}
     {vacio ? <span className="text-xs text-muted-foreground">{vacio[1]}</span> : null}
   </>;
 }

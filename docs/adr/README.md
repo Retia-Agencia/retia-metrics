@@ -89,6 +89,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0140](./0140-el-ciclo-del-deal-lo-define-su-sku-y-gerencia-marca-predeterminados.md) | El ciclo de un deal sale de sus líneas, no de la fecha; gerencia marca SKUs predeterminados (varios, sin bloqueo) que todo deal nuevo recibe como líneas propuestas; el tablero de Deals filtra por SKU y deja la cohorte activa (enmienda los ADR 0139 y 0137, ticket 464) |
 | [0143](./0143-etapa-a-futuro-y-motivos-libres.md) | A futuro cuenta como deal abierto; toda flecha con motivo acepta texto y puede guardarlo como opción mediante el molde desde el movimiento (ticket 470) |
 | [0144](./0144-reja-central-de-alcance-en-acciones-mcp.md) | Las acciones MCP revisan la visibilidad del deal una vez, en el centro, al preparar y otra vez al confirmar con el dueño actual; un deal ajeno se ve como inexistente; en el MCP el alcance sale del rol del contexto, nunca de cookies (ticket 386) |
+| [0146](./0146-el-hub-en-cuatro-pestanas-y-el-bloque-del-excel.md) | El Hub se organiza en Comercial, Dinero, Pauta y Objetivos; Comercial abre con «El día», las seis cifras del Excel con una lista por tarjeta y base visible en los porcentajes; las tasas por persona permanecen temporalmente en Cifras clave |
 
 **Origen y atribución**
 
