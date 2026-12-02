@@ -5,6 +5,7 @@ import { enlaceDeMisMetricas } from "@/lib/mcp/enlaces";
 import { cargarDatosDeMetricas } from "@/lib/mi-espacio/datos-metricas";
 import type { CifrasDePeriodo } from "@/lib/queries/mi-espacio-metricas";
 import { salidaDeMisCifras } from "@/lib/mcp/salidas/mis-cifras";
+import { nombreLargo } from "@/lib/vocabulario-metricas";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp } from "./periodo";
 import { programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
@@ -81,7 +82,7 @@ export const misCifrasMcp: Herramienta<typeof entrada> = {
         `Programa: ${programa.nombre}`,
         `Periodo: ${vista.periodo.a.desde} a ${vista.periodo.a.hasta} (Bogotá)`,
         `Ventas: ${num(vista.a.cierres)} · citas: ${num(vista.a.agendas)} · realizadas: ${num(vista.a.shows)}`,
-        `Caja: ${caja} · comisión: ${monto(vista.a.comisionUsd, "USD")}`,
+        `${nombreLargo("entro_a_caja")}: ${caja} · comisión: ${monto(vista.a.comisionUsd, "USD")}`,
         enlace,
       ].join("\n"),
       estructurado,

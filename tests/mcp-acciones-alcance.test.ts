@@ -146,10 +146,11 @@ describe("alcance central de acciones MCP", () => {
       name: "preparar_accion",
       arguments: {
         programa: "alcance-acciones",
-        accion: "mover_etapa",
-        argumentos: { movimientos: [{ deal_id: deal.id, a: "calificado" }] },
+        accion: "registrar_actividad",
+        argumentos: { deal_id: deal.id, tipo: "nota", nota: "Nota de prueba" },
       },
     }, tokenA))!;
+    expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
     await editarDeal(
       db,
       { userId: gerenteId, rol: "gerente", operaComoCloser: false },

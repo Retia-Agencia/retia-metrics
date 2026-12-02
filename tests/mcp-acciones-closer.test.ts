@@ -132,7 +132,7 @@ describe("acciones altas del closer por MCP", () => {
   });
 
   it("anota comentario y próximo contacto", async () => {
-    const deal = await nuevoDeal();
+    const deal = await nuevoDeal(closerId, "atendido");
     await aplicar("anotar", {
       deal_id: deal.id,
       comentario: "Escribir después del comité.",

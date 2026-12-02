@@ -5,7 +5,7 @@ import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
 import { MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { programaEnAlcance } from "@/lib/auth/alcance";
-import { alcanceDeDeals, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
+import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { anotarFila, guardarVistaPrevia, leerVistaPreviaConfirmada, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
@@ -137,7 +137,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     const analisis = accion.argumentos.safeParse(pedido.argumentos);
     if (!analisis.success) throw errorDeArgumentos(analisis.error, accion as (typeof ACCIONES)[number]);
     const actor = actorDe(contexto);
-    const alcance = await alcanceDeDeals(contexto.session);
+    const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const objetivos = accion.objetivos(analisis.data);
     const filas: z.output<typeof filaVista>[] = [];
     const huellas = [];
@@ -250,7 +250,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
     const huellas = new Map((guardada.huellas as HuellaGuardada[]).map((fila) => [fila.objetivo_id, fila.huella]));
     const vistas = new Map((guardada.vistaPrevia as VistaGuardada[]).map((fila) => [fila.objetivo_id, fila]));
     const actor = actorDe(contexto);
-    const alcance = await alcanceDeDeals(contexto.session);
+    const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     if (esReintento) {
       const resultados = Array.isArray(guardada.resultado) ? guardada.resultado : [];
       const guardados = new Map<string, z.output<typeof filaResultado>>();
