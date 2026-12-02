@@ -6,6 +6,7 @@ import type { Db } from "@/lib/db/tipos";
 import { abrirDeal } from "@/lib/deals/mover-etapa";
 import { agregarLlamada, reagendarLlamada } from "@/lib/deals/llamadas";
 import { aplicarReglaDeDeal } from "@/lib/ingesta/regla-de-deals";
+import { aplicarEventoDeCalendly } from "@/lib/calendly/eventos-de-cita";
 import { entregasDePrograma, entregasHuerfanas } from "@/lib/queries/entregas-webhook";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -18,7 +19,7 @@ import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
  *  - sin firma buena la base no se mueve; con firma buena el evento NUNCA se pierde
  *    (sobre crudo + 200, aunque no se entienda);
  *  - Calendly reintenta: repetir un evento no duplica ni mueve dos veces;
- *  - una reagenda mueve la MISMA llamada, en los dos ordenes posibles;
+ *  - una reagenda conserva la llamada anterior y crea otra, en los dos ordenes posibles;
  *  - el programa sale de la URL: un evento firmado para otro programa no toca este.
  */
 
@@ -258,6 +259,24 @@ describe("cancelacion y no-show", () => {
     ]);
   });
 
+  it("no retira el no-show viejo cuando el deal ya tiene una cita posterior", async () => {
+    // Falla si borrar el no-show en Calendly revive una cita anterior y deja dos citas agendadas.
+    await enviar(creado("A"));
+    await enviar(noShow("A"));
+    const [vieja] = await llamadas();
+    await db.update(calls).set({ createdAt: new Date("2026-10-01T12:00:00Z") }).where(eq(calls.id, vieja.id));
+    await enviar(creado("B", { inicio: "2026-10-05T16:00:00Z" }));
+    const [posterior] = (await llamadas()).filter((call) => call.huellaFila === "calendly:B");
+    await db.update(calls).set({ createdAt: new Date("2026-10-03T12:00:00Z") }).where(eq(calls.id, posterior.id));
+
+    const efecto = await aplicarEventoDeCalendly(db, programId, {
+      tipo: "no_show_retirado", uuidInvitado: "A", claveEvento: "no-show-retirado:A",
+    });
+
+    expect(efecto).toEqual({ tipo: "sin_cambio", motivo: "El deal ya tiene una cita vigente posterior." });
+    expect((await llamadas()).find((call) => call.id === vieja.id)?.resultado).toBe("no_show");
+  });
+
   it("un no-show no pisa una llamada que ya ocurrio", async () => {
     await enviar(creado("A"));
     await db.update(calls).set({ resultado: "show" }).where(eq(calls.programId, programId));
@@ -266,17 +285,21 @@ describe("cancelacion y no-show", () => {
   });
 });
 
-describe("reagenda: la MISMA llamada, en los dos ordenes", () => {
+describe("reagenda: conserva la cita anterior y crea otra", () => {
   async function verificar() {
     const todas = await llamadas();
-    expect(todas).toHaveLength(1);
-    expect(todas[0].huellaFila).toBe("calendly:NUEVA");
-    expect(todas[0].fechaAgenda?.toISOString()).toBe("2026-10-05T16:00:00.000Z");
-    expect(todas[0].resultado).toBe("agendada");
+    expect(todas).toHaveLength(2);
+    expect(todas.find((call) => call.huellaFila === "calendly:VIEJA")).toMatchObject({
+      dealId, resultado: "reagendada", fechaAgenda: new Date("2026-10-02T15:00:00.000Z"),
+    });
+    expect(todas.find((call) => call.huellaFila === "calendly:NUEVA")).toMatchObject({
+      dealId, resultado: "agendada", fechaAgenda: new Date("2026-10-05T16:00:00.000Z"),
+    });
     expect((await etapa()).etapa).toBe("agendado");
   }
 
   it("primero la cancelacion (rescheduled) y despues la cita nueva", async () => {
+    // Falla si el orden cancelación → creación pierde la cita anterior o no crea la nueva.
     await enviar(creado("VIEJA"));
     await enviar(cancelado("VIEJA", true));
     expect((await etapa()).etapa).toBe("agendado");
@@ -285,37 +308,46 @@ describe("reagenda: la MISMA llamada, en los dos ordenes", () => {
   });
 
   it("primero la cita nueva y despues la cancelacion; y repetir la nueva no duplica", async () => {
+    // Falla si una reagenda nacida en Calendly copia las notas privadas de la cita anterior.
     await enviar(creado("VIEJA"));
+    await db.update(calls).set({ notas: "Nota escrita por la closer" }).where(eq(calls.huellaFila, "calendly:VIEJA"));
     await enviar(creado("NUEVA", { viejo: "VIEJA", inicio: "2026-10-05T16:00:00Z" }));
     await enviar(cancelado("VIEJA", true));
     await enviar(creado("NUEVA", { viejo: "VIEJA", inicio: "2026-10-05T16:00:00Z" }));
     await verificar();
+    expect((await llamadas()).find((call) => call.huellaFila === "calendly:NUEVA")?.notas).toBeNull();
   });
 
-  it("adopta la cita CRM creada por el closer después de marcar la anterior como reagendada", async () => {
+  it("parte también la sucesora CRM sin cambiarle la fecha", async () => {
+    // Falla si adoptar la reagenda de Calendly mueve la fecha propia del placeholder CRM.
     await enviar(creado("VIEJA"));
     const [vieja] = await llamadas();
     const crm = await reagendarLlamada(
       db,
       { userId: maru, rol: "closer", operaComoCloser: false },
-      { callId: vieja.id, fechaAgenda: new Date("2026-10-05T16:00:00Z") },
+      { callId: vieja.id, fechaAgenda: new Date("2026-10-04T16:00:00Z") },
     );
 
     await enviar(creado("NUEVA", { viejo: "VIEJA", inicio: "2026-10-05T16:00:00Z" }));
 
     const todas = await llamadas();
-    expect(todas).toHaveLength(2);
+    expect(todas).toHaveLength(3);
     expect(todas.find((call) => call.id === vieja.id)?.resultado).toBe("reagendada");
     expect(todas.find((call) => call.id === crm.callId)).toMatchObject({
-      resultado: "agendada",
+      resultado: "reagendada",
       origen: "crm",
-      huellaFila: "calendly:NUEVA",
+      huellaFila: null,
+      fechaAgenda: new Date("2026-10-04T16:00:00Z"),
       closerUserId: maru,
+    });
+    expect(todas.find((call) => call.huellaFila === "calendly:NUEVA")).toMatchObject({
+      resultado: "agendada", origen: "calendly", fechaAgenda: new Date("2026-10-05T16:00:00Z"),
     });
     expect(todas.filter((call) => call.resultado === "agendada" && call.anuladoEn == null)).toHaveLength(1);
   });
 
-  it("adopta la cita CRM creada por el closer después de marcar la anterior como no-show", async () => {
+  it("conserva el no-show viejo y parte la sucesora CRM", async () => {
+    // Falla si Calendly revive un no-show o consume el placeholder que creó la closer.
     await enviar(creado("VIEJA"));
     const [vieja] = await llamadas();
     await enviar(noShow("VIEJA"));
@@ -328,18 +360,22 @@ describe("reagenda: la MISMA llamada, en los dos ordenes", () => {
     await enviar(creado("NUEVA", { viejo: "VIEJA", inicio: "2026-10-05T16:00:00Z" }));
 
     const todas = await llamadas();
-    expect(todas).toHaveLength(2);
+    expect(todas).toHaveLength(3);
     expect(todas.find((call) => call.id === vieja.id)?.resultado).toBe("no_show");
     expect(todas.find((call) => call.id === crm.callId)).toMatchObject({
-      resultado: "agendada",
+      resultado: "reagendada",
       origen: "crm",
-      huellaFila: "calendly:NUEVA",
+      huellaFila: null,
       fechaAgenda: new Date("2026-10-05T16:00:00Z"),
+    });
+    expect(todas.find((call) => call.huellaFila === "calendly:NUEVA")).toMatchObject({
+      resultado: "agendada", origen: "calendly", fechaAgenda: new Date("2026-10-05T16:00:00Z"),
     });
     expect(todas.filter((call) => call.resultado === "agendada" && call.anuladoEn == null)).toHaveLength(1);
   });
 
-  it("adopta la cita CRM creada por el closer después de cancelar la anterior", async () => {
+  it("conserva la cancelada y parte la sucesora CRM", async () => {
+    // Falla si Calendly revive una cancelada o consume el placeholder que creó la closer.
     await enviar(creado("VIEJA"));
     const [vieja] = await llamadas();
     await enviar(cancelado("VIEJA"));
@@ -352,34 +388,44 @@ describe("reagenda: la MISMA llamada, en los dos ordenes", () => {
     await enviar(creado("NUEVA", { viejo: "VIEJA", inicio: "2026-10-05T16:00:00Z" }));
 
     const todas = await llamadas();
-    expect(todas).toHaveLength(2);
+    expect(todas).toHaveLength(3);
     expect(todas.find((call) => call.id === vieja.id)?.resultado).toBe("cancelada");
     expect(todas.find((call) => call.id === crm.callId)).toMatchObject({
-      resultado: "agendada",
+      resultado: "reagendada",
       origen: "crm",
-      huellaFila: "calendly:NUEVA",
+      huellaFila: null,
       fechaAgenda: new Date("2026-10-05T16:00:00Z"),
+    });
+    expect(todas.find((call) => call.huellaFila === "calendly:NUEVA")).toMatchObject({
+      resultado: "agendada", origen: "calendly", fechaAgenda: new Date("2026-10-05T16:00:00Z"),
     });
     expect(todas.filter((call) => call.resultado === "agendada" && call.anuladoEn == null)).toHaveLength(1);
   });
 
-  it("una reagenda con otra host cambia el closer de la misma llamada", async () => {
+  it("una reagenda con otra host asigna la nueva llamada a esa closer", async () => {
+    // Falla si cambiar de host reescribe la responsable histórica en vez de asignar la cita nueva.
     const [andrea] = await db.insert(users).values({ email: "andrea@retiagrowth.com", rol: "closer" }).returning();
     await db.insert(miembrosPrograma).values({ userId: andrea.id, programId, calendlyEmail: "andrea@calendly.co" });
     await enviar(creado("VIEJA"));
     const [antes] = await llamadas();
     await enviar(creado("NUEVA", { viejo: "VIEJA", host: "andrea@calendly.co" }));
-    const [despues] = await llamadas();
-    expect(despues.id).toBe(antes.id);
-    expect(despues.closerUserId).toBe(andrea.id);
+    const despues = await llamadas();
+    expect(despues).toHaveLength(2);
+    expect(despues.find((call) => call.id === antes.id)).toMatchObject({ closerUserId: maru, resultado: "reagendada" });
+    expect(despues.find((call) => call.huellaFila === "calendly:NUEVA")).toMatchObject({ closerUserId: andrea.id, resultado: "agendada" });
   });
 
-  it("si la vieja ya estaba cancelada (la cancelacion llego sin marca), la nueva la revive y el deal vuelve a Agendado", async () => {
+  it("si la vieja ya estaba cancelada, conserva ese resultado y el deal vuelve a Agendado", async () => {
+    // Falla si una reagenda borra el resultado cancelada de la cita anterior.
     await enviar(creado("VIEJA"));
     await enviar(cancelado("VIEJA"));
     expect(await etapa()).toMatchObject({ etapa: "agendado", pendiente: "reagenda" });
     await enviar(creado("NUEVA", { viejo: "VIEJA", inicio: "2026-10-05T16:00:00Z" }));
-    await verificar();
+    const todas = await llamadas();
+    expect(todas).toHaveLength(2);
+    expect(todas.find((call) => call.huellaFila === "calendly:VIEJA")?.resultado).toBe("cancelada");
+    expect(todas.find((call) => call.huellaFila === "calendly:NUEVA")?.resultado).toBe("agendada");
+    expect((await etapa()).etapa).toBe("agendado");
   });
 });
 

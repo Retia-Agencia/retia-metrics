@@ -125,6 +125,7 @@ describe("org compartida", () => {
   });
 
   it("una reagenda cuyo old_invitee es una llamada del programa se procesa aunque el evento sea ajeno", async () => {
+    // Falla si el filtro de evento descarta una reagenda cuya cita anterior ya pertenece al programa.
     const uuidViejo = "uuid-viejo";
     await registrarLlamadaDeCalendly(db, programId, {
       uuidInvitado: uuidViejo,
@@ -133,7 +134,7 @@ describe("org compartida", () => {
       correoHost: null,
     });
     const efecto = await aplicarEventoDeCalendly(db, programId, agendada({ uuidInvitado: "uuid-nuevo", uuidAnterior: uuidViejo, eventType: OTRO }));
-    // La reagenda mueve la MISMA llamada; nunca es otro_programa.
+    // La reagenda parte la cita conocida; nunca es otro_programa.
     expect(efecto.tipo).not.toBe("otro_programa");
     expect(await hayLlamada("uuid-nuevo")).toBe(true);
   });

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull } from "drizzle-orm";
 import { calls, changeLog, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { editarConRastro } from "@/lib/crm/rastro";
@@ -13,6 +13,7 @@ import { camposDeInvitadoCalendly, rawDelInvitado, type EventoDeCalendly } from 
 import { closerHost } from "./emparejar-llamada";
 import { conjuntoDeEventosDelPrograma, eventoEsDelPrograma } from "./pertenencia";
 import { registrarNovedadCalendly } from "@/lib/notificaciones-calendly/notificaciones";
+import { partirCitaPorReagenda } from "@/lib/deals/llamadas";
 import type { CitaACancelar } from "./una-cita-activa";
 import {
   closersConCalendly,
@@ -30,16 +31,16 @@ import {
  * | Evento                                   | Llamada                         | Deal                              |
  * | ---------------------------------------- | ------------------------------- | --------------------------------- |
  * | `invitee.created`                        | la registra el escritor         | colgada/suelta (emparejador)      |
- * | `invitee.created` con `old_invitee`      | la MISMA llamada cambia de fecha y de huella | a Agendado si `unaCitaMueveAAgendado` |
+ * | `invitee.created` con `old_invitee`      | conserva la vieja y crea otra llamada | a Agendado si `unaCitaMueveAAgendado` |
  * | `invitee.canceled` (sin reagenda)        | `cancelada` si seguia `agendada`| Agendado + Re-agenda (PR1)        |
- * | `invitee.canceled` de una reagenda       | nada: la otra mitad la mueve    | nada                              |
+ * | `invitee.canceled` de una reagenda       | nada: la cita nueva la procesa  | nada                              |
  * | `invitee_no_show.created`                | `no_show` si seguia `agendada`  | Agendado + Re-agenda (PR1)        |
  * | `invitee_no_show.deleted`                | vuelve a `agendada`             | Agendado, sin pendiente (E7)      |
  *
- * **Idempotente:** Calendly reintenta. Cada rama mira el estado antes de escribir, asi que
+ * **Idempotente:** Calendly reintenta. Cada rama mira la huella antes de escribir, asi que
  * repetir un evento no escribe nada. **Fuera de orden:** la reagenda funciona en los dos
- * ordenes (si la cancelacion llega primero no hace nada; si llega despues, la huella vieja
- * ya no existe). Un evento sobre una cita que el CRM no conoce se guarda en el sobre y no
+ * ordenes: la mitad cancelada nunca escribe y la cita nueva parte la fila anterior. Un
+ * evento sobre una cita que el CRM no conoce se guarda en el sobre y no
  * inventa nada.
  *
  * El motor manda: si al deal le falta un requisito (p. ej. la llamada cancelada no es la
@@ -100,7 +101,7 @@ export async function aplicarEventoDeCalendly(
       };
     case "cancelada":
       if (evento.reagendada) {
-        return { tipo: "sin_cambio", motivo: "Es la mitad vieja de una reagenda: la mueve la cita nueva." };
+        return { tipo: "sin_cambio", motivo: "Es la mitad vieja de una reagenda: la procesa la cita nueva." };
       }
       return marcarFallida(db, programId, evento.uuidInvitado, "cancelada", evento.claveEvento);
     case "no_show":
@@ -142,32 +143,27 @@ async function citaEsDelPrograma(db: Db, programId: string, eventType: string | 
 async function llamadaDeLaCita(tx: Db, programId: string, uuidInvitado: string) {
   const [fila] = await tx
     .select({
-      id: calls.id,
-      dealId: calls.dealId,
-      resultado: calls.resultado,
-      emailLead: calls.emailLead,
-      fechaAgenda: calls.fechaAgenda,
+      llamada: calls,
     })
     .from(calls)
     .where(and(eq(calls.programId, programId), eq(calls.huellaFila, huellaDeCita(uuidInvitado)), vigente(calls)));
   if (!fila) return null;
   let etapa: EtapaDeal | null = null;
   let pendiente: PendienteDeal | null = null;
-  if (fila.dealId) {
+  if (fila.llamada.dealId) {
     const [deal] = await tx
       .select({ etapa: deals.etapa, pendiente: deals.pendiente })
       .from(deals)
-      .where(and(eq(deals.id, fila.dealId), vigente(deals)));
+      .where(and(eq(deals.id, fila.llamada.dealId), vigente(deals)));
     etapa = deal?.etapa ?? null;
     pendiente = deal?.pendiente ?? null;
   }
-  return { ...fila, etapa, pendiente };
+  return { ...fila.llamada, etapa, pendiente };
 }
 
 /**
- * Una REAGENDA mueve la fecha de la MISMA llamada (Mani, 28-sep), no crea otra: la llamada
- * de la cita vieja toma la huella, la fecha y el host de la nueva. Devuelve `null` si no hay
- * llamada vieja que mover, y entonces la cita nueva se registra como cualquier otra.
+ * Una REAGENDA conserva la cita anterior en su fecha y crea otra para la fecha nueva.
+ * Devuelve `null` si no hay llamada vieja, y entonces la nueva se registra normalmente.
  */
 async function reagendar(
   db: Db,
@@ -211,11 +207,7 @@ async function reagendar(
       if (marcaDeReagenda) {
         const [crm] = await tx
           .select({
-            id: calls.id,
-            dealId: calls.dealId,
-            resultado: calls.resultado,
-            emailLead: calls.emailLead,
-            fechaAgenda: calls.fechaAgenda,
+            llamada: calls,
             etapa: deals.etapa,
             pendiente: deals.pendiente,
           })
@@ -233,36 +225,43 @@ async function reagendar(
           ))
           .orderBy(desc(calls.createdAt))
           .limit(1);
-        if (crm) llamadaAAdoptar = crm;
+        if (crm) llamadaAAdoptar = { ...crm.llamada, etapa: crm.etapa, pendiente: crm.pendiente };
       }
     }
 
-    await editarConRastro({ db: tx, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta }, llamadaAAdoptar.id, {
-      huellaFila: huellaDeCita(cita.uuidInvitado),
-      fechaAgenda: cita.inicio,
-      calendlyHostEmail: cita.correoHost,
-      closerUserId: host,
-      resultado: "agendada",
-      raw: rawDelInvitado(cita),
+    const callId = await partirCitaPorReagenda(tx, {
+      vieja: llamadaAAdoptar,
+      actorId: null,
+      etiqueta,
+      nueva: {
+        huellaFila: huellaDeCita(cita.uuidInvitado),
+        fechaAgenda: cita.inicio,
+        calendlyHostEmail: cita.correoHost,
+        closerUserId: host,
+        linkCalendly: cita.joinUrl,
+        origen: "calendly",
+        raw: rawDelInvitado(cita),
+        notas: null,
+      },
     });
 
     if (llamadaAAdoptar.dealId) {
       await registrarNovedadCalendly(tx, {
         programId,
         dealId: llamadaAAdoptar.dealId,
-        callId: llamadaAAdoptar.id,
+        callId,
         tipo: "cita_reagendada",
         claveEvento: cita.claveEvento,
       });
     }
 
     if (!llamadaAAdoptar.dealId || llamadaAAdoptar.etapa === null || llamadaAAdoptar.etapa === "ganado_completo" || llamadaAAdoptar.etapa === "cierre_perdido") {
-      return { tipo: "reagendada", callId: llamadaAAdoptar.id, movioAAgendado: false, citasACancelar: [] } as const;
+      return { tipo: "reagendada", callId, movioAAgendado: false, citasACancelar: [] } as const;
     }
-    const efecto = await efectoSobreElDeal(tx, llamadaAAdoptar.dealId, llamadaAAdoptar.id, host, etiqueta, cita.inicio);
+    const efecto = await efectoSobreElDeal(tx, llamadaAAdoptar.dealId, callId, host, etiqueta, cita.inicio);
     return {
       tipo: "reagendada",
-      callId: llamadaAAdoptar.id,
+      callId,
       movioAAgendado: efecto.movioAAgendado,
       citasACancelar: efecto.citasACancelar,
       rechazo: efecto.rechazo,
@@ -313,6 +312,21 @@ async function retirarNoShow(db: Db, programId: string, uuidInvitado: string, cl
     if (!llamada) return { tipo: "desconocida", uuidInvitado } as const;
     if (llamada.resultado !== "no_show") {
       return { tipo: "sin_cambio", motivo: `La llamada está en ${llamada.resultado}, no en no_show.` } as const;
+    }
+    if (llamada.dealId) {
+      const [posterior] = await tx
+        .select({ id: calls.id })
+        .from(calls)
+        .where(and(
+          eq(calls.dealId, llamada.dealId),
+          gt(calls.createdAt, llamada.createdAt),
+          isNotNull(calls.fechaAgenda),
+          vigente(calls),
+        ))
+        .limit(1);
+      if (posterior) {
+        return { tipo: "sin_cambio", motivo: "El deal ya tiene una cita vigente posterior." } as const;
+      }
     }
     await editarConRastro(
       { db: tx, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta: llamada.emailLead ?? llamada.id },
