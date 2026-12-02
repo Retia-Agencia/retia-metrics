@@ -273,9 +273,10 @@ function sinPuntoFinal(texto: string): string {
 }
 
 /** La base visible de una razón: "5 de 13". */
-export function lineaDeBase(partes: readonly [number | null, number | null]): EntradaDeCifra["linea"] {
+export function lineaDeBase(partes: readonly [number | null, number | null], valor: number | null | undefined): EntradaDeCifra["linea"] {
   const [numerador, denominador] = partes;
-  return numerador === null || denominador === null ? undefined : { antes: "", cifra: `${num(numerador)} de ${num(denominador)}` };
+  // Con «—» la base no se muestra: el motivo ya dice por qué no se calcula y un «0 de 2» al lado parece contradecirlo.
+  return valor == null || numerador === null || denominador === null ? undefined : { antes: "", cifra: `${num(numerador)} de ${num(denominador)}` };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -135,7 +135,8 @@ describe("419 E-2: las cifras clave de Comercial", () => {
     });
     expect(cifras.ventasSobreLlamadas.valor).toBeNull();
     expect(cifras.ventasSobreLlamadas.textoDelValor).toBe("—");
-    expect(cifras.ventasSobreLlamadas.linea?.cifra).toBe("0 de 0");
+    // Falla si vuelve el «0 de 0» junto al «—»: la base solo acompaña un valor que sí se calculó.
+    expect(cifras.ventasSobreLlamadas.linea).toBeNull();
   });
 
   it("cada valor es el campo de la vista y cada tasa trae las partes del grupo de citas", () => {
@@ -185,7 +186,7 @@ describe("419 E-2: las cifras clave de Comercial", () => {
     e.razonShow.motivo = null; e.razonCierre.motivo = null;
     const c = cifrasClaveDeComercial({ embudo: e, explicaciones, contexto });
     expect(c.asistencia.etiquetas).toEqual(["Parcial"]);
-    expect(c.asistencia.explicacion.lectura).toContainEqual(["Parcial", "Calculado sobre 10 de 12 citas: 2 sin marcar."]);
+    expect(c.asistencia.explicacion.lectura).toContainEqual(["Parcial", "Calculado sobre 10 de 12 personas: 2 con su cita sin marcar."]);
     // El cierre ya era parcial por su propia razón (6 de 8): conserva esa frase.
     expect(c.cierreDeVentas.etiquetas).toEqual(["Parcial"]);
     // La fila de un closer no usa esa regla: conserva la de la razón.
@@ -369,7 +370,7 @@ describe("419 E-2: paridad cifra = lista en Comercial", () => {
     expect(c.cierreDeVentas.explicacion.evidencia?.boton).toBe("Ver las 4 personas con cita realizada");
     expect(await totalDeLaLista(grupo_shows)).toBe(vista.grupo.conShow);
     expect(c.citaAVenta.explicacion.evidencia?.boton).toBe("Ver las 8 personas del grupo de citas");
-    expect(c.sinMarcar?.explicacion.evidencia?.boton).toBe("Ver las 3 citas sin marcar");
+    expect(c.sinMarcar?.explicacion.evidencia?.boton).toBe("Ver las 3 personas con cita sin marcar");
     expect(await totalDeLaLista(grupo_pendientes)).toBe(3);
     expect(c.asistencia.explicacion.evidencia?.nota).toBe("Son las personas con resultado marcado de abajo de la fórmula; la última columna dice cuáles suman arriba.");
 
