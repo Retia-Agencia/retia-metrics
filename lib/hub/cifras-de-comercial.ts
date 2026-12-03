@@ -102,7 +102,7 @@ export function cifrasDelDia(e: EntradaDeCifrasDelDia): CifrasDelDia {
       concepto: "show_por_cita", explicacion: e.explicaciones.show_por_cita,
       valor: e.showPorCita.porcentaje,
       motivo: e.showPorCita.porcentaje === null
-        ? e.showPorCita.citasQueYaDebianOcurrir === 0 ? "Sin citas que ya debían ocurrir en el periodo" : "Todas las citas debidas siguen sin resultado"
+        ? e.showPorCita.citasQueYaDebianOcurrir === 0 ? "Sin citas que ya debían ocurrir o ya ocurrieron en el periodo" : "Todas las citas debidas siguen sin resultado"
         : undefined,
       parcial: e.showPorCita.porcentaje !== null && e.showPorCita.sinMarcar > 0
         ? `${num(e.showPorCita.sinMarcar)} sin resultado`
