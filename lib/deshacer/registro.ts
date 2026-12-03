@@ -183,6 +183,7 @@ export const registroCalls = {
   dealId: restaurar(calls, "calls", "dealId"),
   programId: identidad,
   closerUserId: restaurar(calls, "calls", "closerUserId"),
+  setterUserId: restaurar(calls, "calls", "setterUserId"),
   linkCalendly: restaurarDatoDeCita("linkCalendly"),
   linkGrain: restaurar(calls, "calls", "linkGrain"),
   calendlyHostEmail: sistema, emailLead: sistema,

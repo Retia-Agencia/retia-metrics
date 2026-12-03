@@ -43,10 +43,59 @@ y se calcula al leer (D-15). Las razones y las alternativas descartadas están e
 9. **Documentos en el mismo commit:** `docs/metricas.md` (tipo de cita, ventas por tipo y Agendadas de Pauta),
    `docs/overview.md` §11, registro y MCP.
 
-## Pendiente de Mani antes del punto 4
+## Decisiones de Mani (2-dic, tarde) · enmiendan lo de arriba
 
-O-7 (`docs/hub-simple.md` §9): el grupo de la escalera «Cerró con seguimiento» choca con el tipo Seguimiento. Si Mani
-aprueba renombrarlo, lo hace el 504.
+Boceto aprobado: `docs/bocetos/503-tipo-de-cita.html`.
+
+- **D-21 · Una tabla, no tarjetas pequeñas.** Debajo de las seis tarjetas, una tabla «¿Qué tipo de cita fue y cuál cerró
+  la venta?»: filas Primera, Setting, Reagenda, Seguimiento, Sin definir (solo si hay) y Sin llamada; columnas Citas y
+  Ventas; fila Total igual a Citas y a Ventas. Cada celda es la `Cifra` tamaño celda con su panel y su lista.
+- **D-22 · Ventas por SKU no va a Comercial** (enmienda el punto 5): SKUs vendidos ya vive en Dinero
+  (`lib/queries/dashboard.ts:345`). Su panel gana el desglose por nombre de SKU. Una métrica, un lugar (D-12).
+- **D-23 · Una línea vendida cuenta el día en que se vendió:** el de su primer abono vigente (`abonos.linea_id`), en
+  Bogotá; sin abono propio, el día de la venta de su deal. Un Uno a uno vendido en diciembre a una venta de octubre sale
+  en diciembre; Ventas (deals) no cambia. Hoy hereda el día de la venta (`lib/queries/dashboard.ts:332-343`). Mani, 2-dic: Vendido, Recaudado y Por cobrar
+  también van por línea con esa fecha, para que las cuatro sigan describiendo el mismo conjunto (regla del 369).
+- **O-7 resuelto:** el grupo de la escalera «Cerró con seguimiento» pasa a «Pagó después de la llamada».
+- **D-24 · Setting según Mani:** el deal llegó sin cita, alguien lo trabajó y después agendó. Si nunca tuvo quien lo
+  trabajara y agenda solo, es Primera. Se guarda el hecho en la cita: **`calls.setter_user_id`**, escrito una vez y solo
+  por el traspaso (`darDealAlHost`, `lib/calendly/colgar-llamada.ts:505`), cuando acredita al setter. La primera cita
+  del deal con setter es Setting; sin setter, Primera. El setter del deal se lee de su cita; `deals.setter_user_id` se
+  retira en un paso aparte cuando nadie lo lea (con OK de Mani). Descartado: el setter del deal (falla si el deal vuelve
+  a setteo después de su primera cita) y leer `change_log` (frágil y lento).
+- **Bug de datos encontrado:** 1.579 de los 1.583 deals con setter lo recibieron al nacer (setter por defecto del 210,
+  9-oct a 1-nov), no por trabajarlo; el arreglo del 1-nov (234891c7) no limpió los datos. Además bloquean el crédito
+  real: `darDealAlHost` solo acredita si el setter está vacío (`colgar-llamada.ts:517-521`). Medido en producción el
+  2-dic: 1.579 al nacer, 4 por traspaso, 260 de los primeros con cita. **Ensayo en seco del relleno (2-dic):** de los
+  1.585 créditos en `change_log`, 1.581 son sellos al nacer y los 4 restantes no tienen huella del setter (regla
+  vigente de `tieneEvidenciaDeSetter`: 0 actividades suyas). Ninguno califica: `calls.setter_user_id` arranca vacío,
+  no hay relleno que escribir y el script se descartó. El dato malo de `deals.setter_user_id` deja de leerse en 503a y
+  la columna se retira aparte.
+- **D-25 · Rótulos sin ambigüedad:** el tipo es sustantivo (Primera, Setting, Reagenda, Seguimiento) y solo aparece
+  donde se listan citas (ficha del deal y Comercial). El pendiente del deal es verbo, un rótulo cada uno: «Reagendar»
+  (hoy «Por reagendar» y «Re-agenda»), «Hacer seguimiento», «Próxima cohorte». La tarjeta del tablero no muestra el tipo
+  (enmienda el punto 6). Los valores internos no cambian.
+- **D-26 · Ancla de la venta sin abono** (decisión técnica, Claude): la cita que cerró es la última que ocurrió hasta el
+  **día de la venta** (`ventasConDiaEn`: primer pago o, sin abono, entrada a Abonado o Completo). Así las ventas por tipo
+  suman Ventas con la misma fecha. La escalera sigue anclada al primer abono: contesta cuánto tardan en pagar.
+- **D-27 · Citas tiene una sola definición** (decisión técnica, Claude): la vista `crm_definicion.citas` (que lee
+  `consultar_hechos`) hoy cuenta canceladas y reagendadas y el Hub no (`drizzle/0162_mcp_citas_confirmacion.sql:4-25`
+  contra `lib/queries/metricas-filtros.ts:308`). El tipo se calcula sobre todas las citas vigentes del deal (la anterior
+  puede ser una reagendada), pero la medida `citas` excluye canceladas y reagendadas, igual que el Hub.
+
+## Reparto (cada parte, un PR)
+
+| Parte | Qué | Depende de |
+|---|---|---|
+| 503a | `calls.setter_user_id` (migración aditiva), el traspaso lo escribe, la ficha y el detalle lo leen de la cita; script de limpieza y relleno en seco | · |
+| 503b | Tipo de cita: vista, gemela en memoria, paridad, dimensión `tipo`, medida `citas` igual al Hub, tabla en Comercial, tipo en la ficha, ventas por tipo, retiro de «Cómo nació la venta» | 503a |
+| 503c | Agendadas de Pauta = primera cita (D-20) en las dos ramas, `listarAgendasDePauta` y el costo promedio de la cohorte | 503b |
+| 503d | SKUs vendidos: desglose por nombre en su panel y fecha de la línea (D-22, D-23) | · |
+| 503e | Rótulos: pendientes en verbo (D-25) y O-7 | · |
+| 503f | Fallas del MCP y de Citas: «siguiente paso» de Citas y Shows apunta a otro hecho (`lib/mcp/herramientas/metricas.ts:56-57`), la lista de Shows no usa el filtro de su numerador (`lib/queries/tasa-show-por-cita.ts:34` contra `metricas-con-filas.ts:533`), rama muerta `otro` (`lib/queries/dashboard.ts:86-90`), texto de cobertura `nacio_*` (`lib/mcp/cobertura.ts:228-230`) | · |
+
+Hallazgo de rendimiento (va en 503c): `costoPorAgendaDeVentana` cuenta agendas que luego descarta
+(`lib/queries/hechos/costo-agenda-crm.ts:25`) y `pauta-semanal.ts:541-555` la llama dos veces por rango.
 
 ## Done cuando
 

@@ -530,6 +530,7 @@ export async function fichaDeDeal(
   // Las tablas de apoyo, cada una aparte y unidas en memoria.
   const historia = (await historiaDeDeals(db, programId, [deal.id])).get(deal.id)!;
   const llamadasFilas = historia.llamadas;
+  const setterUserId = llamadasFilas.find((llamada) => llamada.anuladoEn === null && llamada.setterUserId !== null)?.setterUserId ?? null;
   const abonosFilas = historia.abonos;
   const actividadesFilas = await db
     .select()
@@ -554,7 +555,7 @@ export async function fichaDeDeal(
     if (id) idsDeUsuarios.add(id);
   };
   sumar(deal.ownerUserId);
-  sumar(deal.setterUserId);
+  sumar(setterUserId);
   sumar(deal.anuladoPor);
   llamadasFilas.forEach((c) => (sumar(c.closerUserId), sumar(c.anuladoPor)));
   abonosFilas.forEach((a) => sumar(a.anuladoPor));
@@ -762,7 +763,7 @@ export async function fichaDeDeal(
       confirmado: c.confirmado,
     })),
     owner: deal.ownerUserId ? { id: deal.ownerUserId, nombre: nombreDe(deal.ownerUserId) } : null,
-    setter: deal.setterUserId ? { id: deal.setterUserId, nombre: nombreDe(deal.setterUserId) } : null,
+    setter: setterUserId ? { id: setterUserId, nombre: nombreDe(setterUserId) } : null,
     handoffEn: deal.handoffEn,
     linkAgenda: fila.calendlyUrl ? linkDeAgenda(fila.calendlyUrl, deal.id) : null,
     tieneCitaVigente: llamadasFilas.some((c) => c.anuladoEn === null && c.resultado === "agendada"),

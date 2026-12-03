@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { calls, dealActividades, deals, leadContactos, leads, miembrosPrograma, miembrosProgramaCalendlyExtra, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -375,7 +375,7 @@ export async function efectoSobreElDeal(
     callIdNueva,
     origen: opciones.origen,
   });
-  const duenoAnterior = await darDealAlHost(tx, dealId, deal.ownerUserId, host, etiqueta ?? dealId, opciones);
+  const duenoAnterior = await darDealAlHost(tx, dealId, callIdNueva, deal.ownerUserId, host, etiqueta ?? dealId, opciones);
 
   if (!unaCitaMueveAAgendado(deal.etapa, deal.pendiente)) {
     return { movioAAgendado: false, duenoAnterior, citasACancelar };
@@ -504,6 +504,7 @@ export async function adoptarSueltasPorCorreo(tx: Db, programId: string, leadId:
 export async function darDealAlHost(
   tx: Db,
   dealId: string,
+  callId: string | null,
   ownerActual: string | null,
   host: string | null,
   etiqueta: string,
@@ -511,12 +512,18 @@ export async function darDealAlHost(
 ): Promise<string | null> {
   if (host === null || host === ownerActual) return null;
   const [actual] = await tx
-    .select({ setterUserId: deals.setterUserId, etapa: deals.etapa })
+    .select({ etapa: deals.etapa })
     .from(deals)
     .where(and(eq(deals.id, dealId), vigente(deals)));
+  const [citaDeSetteo] = await tx
+    .select({ id: calls.id })
+    .from(calls)
+    .where(and(eq(calls.dealId, dealId), isNotNull(calls.setterUserId), vigente(calls)))
+    .limit(1);
   const acreditarSetter =
+    callId !== null &&
     ownerActual !== null &&
-    actual?.setterUserId == null &&
+    citaDeSetteo === undefined &&
     ETAPAS_DE_SETTEO.includes(actual.etapa) &&
     (await tieneEvidenciaDeSetter(tx, dealId, ownerActual));
   await cambiarDuenoDeal(tx, {
@@ -525,9 +532,15 @@ export async function darDealAlHost(
     ownerNuevo: host,
     actorId: null,
     etiqueta,
-    cambiosAdicionales: acreditarSetter ? { setterUserId: ownerActual } : undefined,
     origen: opciones.origen ?? "app",
   });
+  if (acreditarSetter) {
+    await editarConRastro(
+      { db: tx, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta, origen: opciones.origen ?? "app" },
+      callId,
+      { setterUserId: ownerActual },
+    );
+  }
   if (ownerActual === null) return null;
   await crearConRastro(
     { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: null, etiqueta, origen: opciones.origen ?? "app" },
