@@ -31,7 +31,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [x] | 500 | [El filtro de periodo con botón Aplicar y Ayer a un clic](./500-filtro-de-periodo-con-aplicar.md) | · | done · 2-dic |
 | [ ] | 501 | [Las seis tarjetas del Excel de Alejo, arriba de Comercial](./501-las-seis-tarjetas-del-excel-en-comercial.md) | 500 | en main · 2-dic · falta aceptar el ADR · ADR nuevo |
 | [ ] | 502 | [Una cita nunca cambia de fecha: la reagenda de Calendly crea otra fila](./502-una-cita-nunca-cambia-de-fecha.md) | · | en main · 2-dic · falta aceptar el ADR · ADR nuevo · relleno histórico con OK de Mani |
-| [ ] | 503 | [El tipo de cada cita, y cómo se reparten citas y ventas](./503-el-tipo-de-cada-cita.md) | 501, 502 | todo · migración (vista) |
+| [ ] | 503 | [El tipo de cada cita, y cómo se reparten citas y ventas](./503-el-tipo-de-cada-cita.md) | 501, 502 | en main · 3-dic · las seis partes (a-f) mergeadas, migraciones 0166 y 0167 aplicadas · falta el recorrido visual (claro, oscuro, 375 px) |
 | [ ] | 504 | [Comercial podada](./504-comercial-podada.md) | 501 | todo |
 | [ ] | 505 | [La pestaña Objetivos](./505-pestana-objetivos.md) | · | todo |
 | [ ] | 506 | [Se retira la pestaña Hoy](./506-retiro-de-hoy.md) | 501, 504, 505 | todo |

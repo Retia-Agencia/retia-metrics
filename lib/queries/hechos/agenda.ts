@@ -1,8 +1,9 @@
 import { fechaAnclaAgendaCreada } from "@/lib/queries/metricas-filtros";
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { filtrarDealsDelCorte } from "@/lib/queries/deals-del-corte-de-pauta";
-import { and, between, eq, lte, sql } from "drizzle-orm";
-import { calls, definicionAgendas, deals, submissions } from "@/lib/db/schema";
+import { and, between, eq, inArray, lte, sql, type AnyColumn } from "drizzle-orm";
+import { calls, definicionAgendas, definicionCitas, deals, submissions } from "@/lib/db/schema";
+import { TIPOS_DE_PRIMERA_CITA } from "@/lib/deals/tipo-de-cita";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import {
@@ -75,10 +76,13 @@ export interface FilaAgenda {
 
 type ConsultaAgendaAgrupada<D extends DimensionAgenda> = ConsultaAgrupada<D, D | MedidaAgenda> & {
   creadaHasta?: Date;
+  /** D-20: solo la primera cita de cada deal (Agendadas de Pauta). Lo pone `agendasDePauta`, nadie más. */
+  soloPrimeraCita?: boolean;
 };
 
 type ConsultaAgendaLista<D extends DimensionAgenda> = ConsultaDeLista<D, D | "horaMinuto"> & {
   creadaHasta?: Date;
+  soloPrimeraCita?: boolean;
 };
 
 export type GrupoDeTrazaDeAgenda = Parameters<typeof utmsDeLaProyeccion>[0] & { agendas: number };
@@ -103,13 +107,23 @@ export async function agruparTrazas(
     .groupBy(...Object.values(columnasUtmDelEnvio));
 }
 
-function alcance(db: Db, opciones: AlcanceDeHecho & { filtros?: Filtros<DimensionAgenda>; creadaHasta?: Date }) {
+/**
+ * D-20 (hub-simple.md): Agendadas de Pauta cuenta solo la primera cita de cada deal, la que compró la pauta. El tipo lo
+ * decide `crm_definicion.citas.tipo` (Primera o Setting); una reagenda o un seguimiento ya no suman agendas.
+ */
+function esPrimeraCitaDelDeal(db: Db, idDeLaLlamada: AnyColumn) {
+  return inArray(idDeLaLlamada, db.select({ id: definicionCitas.idDeLaLlamada }).from(definicionCitas)
+    .where(inArray(definicionCitas.tipo, [...TIPOS_DE_PRIMERA_CITA])));
+}
+
+function alcance(db: Db, opciones: AlcanceDeHecho & { filtros?: Filtros<DimensionAgenda>; creadaHasta?: Date; soloPrimeraCita?: boolean }) {
   return and(
     eq(definicionAgendas.programaId, opciones.programId),
     condicionDeSkuParaDeal(db, opciones.programId, definicionAgendas.idDelDeal, opciones.filtrosDeSku),
     between(definicionAgendas.dia, opciones.rango.desde, opciones.rango.hasta),
     condicionesDeFiltros(dimensiones, opciones.filtros),
     opciones.creadaHasta ? lte(definicionAgendas.creadaEn, opciones.creadaHasta) : undefined,
+    opciones.soloPrimeraCita ? esPrimeraCitaDelDeal(db, definicionAgendas.idDeLaLlamada) : undefined,
   );
 }
 
@@ -132,13 +146,14 @@ export async function agrupar<D extends DimensionAgenda>(
 ): Promise<Array<Record<D, string | null> & { agendas: number }>> {
   return unaVezPorSolicitud(db, claveDe("agruparAgendas", opciones.programId, opciones.rango.desde,
     opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.pagina,
-    opciones.creadaHasta), async () =>
+    opciones.creadaHasta, opciones.soloPrimeraCita ?? false), async () =>
     await aplicarPagina(consultaAgrupada(db, opciones), opciones.pagina) as Array<Record<D, string | null> & { agendas: number }>);
 }
 
 export async function contarGrupos<D extends DimensionAgenda>(db: Db, opciones: ConsultaAgendaAgrupada<D>): Promise<number> {
   return unaVezPorSolicitud(db, claveDe("contarGruposDeAgendas", opciones.programId, opciones.rango.desde,
-    opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.creadaHasta), () =>
+    opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.creadaHasta,
+    opciones.soloPrimeraCita ?? false), () =>
     totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined })));
 }
 
@@ -147,7 +162,8 @@ export async function listar<D extends DimensionAgenda = DimensionAgenda>(
   opciones: ConsultaAgendaLista<D>,
 ): Promise<ListaPaginada<FilaAgenda>> {
   return unaVezPorSolicitud(db, claveDe("listarAgendas", opciones.programId, opciones.rango.desde,
-    opciones.rango.hasta, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.pagina, opciones.creadaHasta), () =>
+    opciones.rango.hasta, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.pagina, opciones.creadaHasta,
+    opciones.soloPrimeraCita ?? false), () =>
     leerLista(db, opciones));
 }
 
@@ -188,7 +204,7 @@ export function condicionDeAreaDePauta() {
 
 type FilaAgrupada<D extends DimensionAgenda> = Record<D, string | null> & { agendas: number };
 
-/** Agendas de área Paid: citas vigentes creadas en el rango; con `cohorteId` solo las de esa cohorte. */
+/** Agendas de área Paid: primeras citas vigentes de cada deal (D-20) creadas en el rango; con `cohorteId` solo las de esa cohorte. */
 export async function agendasDePauta<D extends DimensionAgenda = "dia">(
   db: Db,
   opciones: {
@@ -205,6 +221,7 @@ export async function agendasDePauta<D extends DimensionAgenda = "dia">(
     agruparPor: (opciones.agruparPor ?? ["dia"]) as readonly D[],
     filtros: { ...filtrosDeAreaDePauta(), ...(opciones.cohorteId ? { cohorte: [opciones.cohorteId] } : {}) } as Filtros<D | "area" | "cohorte">,
     creadaHasta: opciones.creadaHasta,
+    soloPrimeraCita: true,
   }) as Array<FilaAgrupada<D>>;
 }
 
@@ -227,10 +244,10 @@ export async function listarAgendasDePauta(
   db: Db,
   opciones: Omit<ConsultaAgendaLista<"area">, "filtros">,
 ): Promise<ListaPaginada<FilaAgenda>> {
-  return await listar<"area">(db, { ...opciones, filtros: { area: AREA_DE_PAUTA } });
+  return await listar<"area">(db, { ...opciones, filtros: { area: AREA_DE_PAUTA }, soloPrimeraCita: true });
 }
 
-/** Las agendas creadas del corte heredan el envío del deal; conserva el ancla de agendasDePauta. */
+/** Las agendas creadas del corte heredan el envío del deal; conserva el ancla y la primera cita (D-20) de agendasDePauta. */
 export async function agendasPorDiaDelCorte(db: Db, args: {
   programId: string; desde: string; hasta: string; creadaHasta?: Date; cohorteId?: string | null; corte: CortePauta;
 }) {
@@ -240,7 +257,8 @@ export async function agendasPorDiaDelCorte(db: Db, args: {
     .where(and(eq(calls.programId, args.programId), vigente(calls), llamadaSinDealAnulado(db),
       between(dia, args.desde, args.hasta),
       args.creadaHasta ? lte(calls.createdAt, args.creadaHasta) : undefined,
-      args.cohorteId ? dealEnCiclo(db, args.cohorteId) : undefined));
+      args.cohorteId ? dealEnCiclo(db, args.cohorteId) : undefined,
+      esPrimeraCitaDelDeal(db, calls.id)));
   const ids = await filtrarDealsDelCorte(db, args.programId, args.corte,
     citas.map((c) => ({ id: c.dealId, submissionOrigenId: c.envioId })));
   const porDia = new Map<string, number>();

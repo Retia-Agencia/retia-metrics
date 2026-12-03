@@ -3,7 +3,7 @@ id: 503
 etapa: hub
 serves: "docs/hub-simple.md §4.2, §4.3 y §5.4 · D-4, D-5, D-15, D-19, D-20 · pedidos P-11 y P-12 de Alejo"
 depends: [501, 502]
-status: todo
+status: en main
 ---
 
 # 503 · El tipo de cada cita, y cómo se reparten citas y ventas
@@ -87,12 +87,12 @@ Boceto aprobado: `docs/bocetos/503-tipo-de-cita.html`.
 
 | Parte | Qué | Depende de |
 |---|---|---|
-| 503a | `calls.setter_user_id` (migración aditiva), el traspaso lo escribe, la ficha y el detalle lo leen de la cita; script de limpieza y relleno en seco | · |
+| 503a ✅ | `calls.setter_user_id` (migración aditiva), el traspaso lo escribe, la ficha y el detalle lo leen de la cita; script de limpieza y relleno en seco | · |
 | 503b ✅ | Tipo de cita: vista, gemela en memoria, paridad, dimensión `tipo`, medida `citas` igual al Hub, tabla en Comercial, tipo en la ficha, ventas por tipo, retiro de «Cómo nació la venta» | 503a |
-| 503c | Agendadas de Pauta = primera cita (D-20) en las dos ramas, `listarAgendasDePauta` y el costo promedio de la cohorte | 503b |
-| 503d | SKUs vendidos: desglose por nombre en su panel y fecha de la línea (D-22, D-23) | · |
-| 503e | Rótulos: pendientes en verbo (D-25) y O-7 | · |
-| 503f | Fallas del MCP y de Citas: «siguiente paso» de Citas y Shows apunta a otro hecho (`lib/mcp/herramientas/metricas.ts:56-57`), la lista de Shows no usa el filtro de su numerador (`lib/queries/tasa-show-por-cita.ts:34` contra `metricas-con-filas.ts:533`), rama muerta `otro` (`lib/queries/dashboard.ts:86-90`), texto de cobertura `nacio_*` (`lib/mcp/cobertura.ts:228-230`) | · |
+| 503c ✅ | Agendadas de Pauta = primera cita (D-20) en las dos ramas, `listarAgendasDePauta` y el costo promedio de la cohorte | 503b |
+| 503d ✅ | SKUs vendidos: desglose por nombre en su panel y fecha de la línea (D-22, D-23) | · |
+| 503e ✅ | Rótulos: pendientes en verbo (D-25) y O-7 | · |
+| 503f ✅ | Fallas del MCP y de Citas: «siguiente paso» de Citas y Shows apunta a otro hecho (`lib/mcp/herramientas/metricas.ts:56-57`), la lista de Shows no usa el filtro de su numerador (`lib/queries/tasa-show-por-cita.ts:34` contra `metricas-con-filas.ts:533`), rama muerta `otro` (`lib/queries/dashboard.ts:86-90`), texto de cobertura `nacio_*` (`lib/mcp/cobertura.ts:228-230`) | · |
 
 Hallazgo de rendimiento (va en 503c): `costoPorAgendaDeVentana` cuenta agendas que luego descarta
 (`lib/queries/hechos/costo-agenda-crm.ts:25`) y `pauta-semanal.ts:541-555` la llama dos veces por rango.

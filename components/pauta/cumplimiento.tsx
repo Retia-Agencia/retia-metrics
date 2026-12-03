@@ -115,7 +115,7 @@ function cifrasDelRitmo(datos: CumplimientoDeCohorteLeido, filtros: ReadonlyArra
         : undefined,
       partes: [porDia, r.costoPorAgendaMeta], periodo: `de hoy al cierre, el ${fecha(r.cierre)}`, filtros,
       linea: r.inversionDiaPromedio === null ? undefined : { antes: "Al costo promedio real: ", cifra: cop(r.inversionDiaPromedio) },
-      notas: r.costoPorAgendaPromedio === null ? undefined : [["Costo promedio real", `${cop(r.costoPorAgendaPromedio)} por agenda: la inversión de la cohorte entre sus agendadas.`]],
+      notas: r.costoPorAgendaPromedio === null ? undefined : [["Costo promedio real", `${cop(r.costoPorAgendaPromedio)} por agenda: la inversión de la cohorte entre sus agendadas de pauta.`]],
     }));
   }
   return cifras;

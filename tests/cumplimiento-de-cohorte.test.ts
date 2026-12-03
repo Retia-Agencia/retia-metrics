@@ -29,6 +29,7 @@ const base: EntradaDeCumplimiento = {
   ventasTotales: { cantidad: 40, vendidoUsd: 40_000 },
   ventasPauta: { cantidad: 20, vendidoUsd: 20_000 },
   agendas: 40,
+  agendasPauta: 40,
   metas: { agendas: 100, ventasPauta: 50, costoPorAgenda: 50_000, inversion: 5_000_000 },
   gastoCop: 2_000_000,
   proyeccion: { agendasRequeridasDia: { valor: 5, razon: null }, faltan: 60 },
@@ -90,6 +91,8 @@ describe("420: Cupos | Plata y la fila del ritmo", () => {
     expect(r.inversionDiaMeta).toBe(5 * 50_000);
     expect(r.costoPorAgendaPromedio).toBe(2_000_000 / 40);
     expect(r.inversionDiaPromedio).toBe(5 * 50_000);
+    // 503c: el gasto es de pauta; dividirlo entre las agendas de todos los orígenes abarataba el costo real.
+    expect(armarCumplimiento({ ...base, agendasPauta: 20 }).requeridos!.costoPorAgendaPromedio).toBe(2_000_000 / 20);
     const salida = html(base);
     expect(salida).toContain("Agendas por día necesarias");
     expect(salida).toContain("Inversión por día necesaria");

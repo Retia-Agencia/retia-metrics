@@ -92,6 +92,20 @@ describe("agendas: una pregunta por universo", () => {
     expect((await costoPorAgendaDeVentana(db, { programId, desde: DIA, hasta: DIA })).agendasCrm).toBe(4);
   });
 
+  it("D-20: la fila Agendadas de Pauta de la semana no cuenta reagendas ni seguimientos (503c)", async () => {
+    await agenda("paid_social", DIA, c1);
+    const [{ id: dealId }] = await db.select({ id: deals.id }).from(deals);
+    await db.update(calls).set({ resultado: "no_show" });
+    await db.insert(calls).values([
+      { programId, dealId, resultado: "show", createdAt: new Date(`${DIA}T12:00:00-05:00`) },
+      { programId, dealId, createdAt: new Date(`${DIA}T13:00:00-05:00`) },
+    ]);
+    const vista = await cargarPautaSemanal(db, { programId, rango: { desde: DIA, hasta: DIA }, hoy: HOY, cohorteId: c1 });
+    expect(vista.filas.find((f) => f.clave === "agendas")!.celdas.total.valor).toBe(1);
+    // La meta de agendas de la cohorte sigue contando cada cita creada (no es la pregunta de Pauta).
+    expect(await agendasDeLaCohorte(db, { programId, rango: { desde: DIA, hasta: DIA }, cohorteId: c1 })).toBe(3);
+  });
+
   it("una semana con agendas y sin gasto de agenda no inventa COP 0", async () => {
     await agenda("paid_social", DIA, c1);
     const vista = await cargarPautaSemanal(db, { programId, rango: { desde: DIA, hasta: DIA }, hoy: HOY, cohorteId: c1 });
