@@ -102,7 +102,7 @@ export interface CifrasDeHoy {
 
 type Linea = NonNullable<EntradaDeCifra["linea"]>;
 
-export const MOTIVO_SIN_CITAS_DEBIDAS = "Ninguna cita de la semana que ya debía ocurrir tiene resultado";
+export const MOTIVO_SIN_CITAS_DEBIDAS = "Ninguna cita de la semana que ya debía ocurrir o ya ocurrió tiene resultado";
 export const MOTIVO_SIN_LEADS_DE_LA_SEMANA = "No se midieron los leads de la semana";
 
 const fraccion = (llevamos: number, objetivo: number) => (objetivo > 0 ? pct(llevamos / objetivo) : "—");
@@ -202,13 +202,13 @@ export function cifrasDeHoy(e: EntradaDeCifrasDeHoy): CifrasDeHoy {
     concepto: "show_por_cita",
     explicacion: x.show_por_cita,
     valor: s.porcentaje,
-    motivo: s.porcentaje === null ? (s.citasQueYaDebianOcurrir === 0 ? "Todavía no hay citas de la semana que ya debían ocurrir" : MOTIVO_SIN_CITAS_DEBIDAS) : undefined,
+    motivo: s.porcentaje === null ? (s.citasQueYaDebianOcurrir === 0 ? "Todavía no hay citas de la semana que ya debían ocurrir o ya ocurrieron" : MOTIVO_SIN_CITAS_DEBIDAS) : undefined,
     partes: [s.realizadas, s.citasQueYaDebianOcurrir],
     // Una cita sin marcar no es un no show: es un dato que falta.
     parcial: s.porcentaje !== null && s.sinMarcar > 0
       ? `${num(s.sinMarcar)} de ${num(s.citasQueYaDebianOcurrir)} citas ${s.sinMarcar === 1 ? "sigue" : "siguen"} sin resultado marcado por el closer.`
       : undefined,
-    lista: soloEnlace(e.enlacesDeLaSemana?.asistencia, "citas que ya debían ocurrir", "las"),
+    lista: soloEnlace(e.enlacesDeLaSemana?.asistencia, "citas que ya debían ocurrir o ya ocurrieron", "las"),
     ...deLaSemana,
   });
 

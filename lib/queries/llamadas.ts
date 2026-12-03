@@ -7,6 +7,7 @@ import { llamadaVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals"
 import { vigente } from "@/lib/queries/vigente";
 import { z } from "zod";
 import { hoyEnBogota } from "@/lib/format";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { filtroDeFechaDeLaUrl, type FiltroDeFecha } from "@/lib/periodo";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
 
@@ -29,16 +30,8 @@ export type FechaLlamadas = (typeof FECHAS_LLAMADAS)[number];
 
 export const ORDEN_LLAMADAS_POR_DEFECTO: OrdenLlamadas = "llamada:desc";
 
-export const RESULTADOS = [
-  ["agendada", "Agendada"],
-  ["show", "Realizada"],
-  ["no_show", "No asistió"],
-  ["cancelada", "Cancelada"],
-  ["reagendada", "Reagendada"],
-  ["compromiso_pago", "Compromiso de pago"],
-  ["cerrada", "Cerrada"],
-  ["perdida", "Perdida"],
-] as const;
+/** Pares [valor, etiqueta] para filtros y exportes, derivados de la única tabla de etiquetas. */
+export const RESULTADOS = Object.entries(ETIQUETA_DE_RESULTADO) as Array<[keyof typeof ETIQUETA_DE_RESULTADO, string]>;
 
 export type FiltroLlamadas = {
   closerUserId?: string | null;

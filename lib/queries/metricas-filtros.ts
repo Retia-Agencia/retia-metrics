@@ -651,12 +651,12 @@ export function llamadaYaDebiaOcurrir(ahora: Date) {
 }
 
 /**
- * La cita que cuenta en el denominador del show: ya debía ocurrir y no está cancelada ni reagendada. Las
- * canceladas y reagendadas se informan aparte y nunca entran a una tasa; la cifra de Hoy y su lista importan esta MISMA
- * función. Antes la cifra las contaba y la lista de Citas del día no.
+ * La cita que cuenta en el denominador del show: ya debía ocurrir o ya ocurrió, y no está cancelada ni reagendada.
+ * Las canceladas y reagendadas se informan aparte y nunca entran a una tasa; la cifra de Hoy y su lista importan esta
+ * MISMA función. Antes la cifra las contaba y la lista de Citas del día no.
  */
 export function citaDebida(ahora: Date) {
-  return and(citaNiCanceladaNiReagendada(), llamadaYaDebiaOcurrir(ahora));
+  return and(citaNiCanceladaNiReagendada(), or(llamadaYaDebiaOcurrir(ahora), llamadaOcurrio()));
 }
 
 /**

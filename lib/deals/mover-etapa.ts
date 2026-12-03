@@ -23,6 +23,7 @@ import { exigirFechaLimiteValida } from "./pago";
 import { puedeTrabajarDeal } from "./permiso";
 import {
   NOMBRE_DE_ETAPA,
+  NOMBRE_DE_PENDIENTE,
   ETAPAS_VENDIDAS,
   FLECHA_CORRECCION,
   destinosDeCorreccion as destinosDeCorreccionPuros,
@@ -297,7 +298,7 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
       throw new MovimientoRechazado(faltantes[0].mensaje, faltantes, 409);
     }
     if (t.id === "PC" && de === "agendado" && pendienteDe == null) {
-      const faltantes = [{ codigo: "transicion_no_permitida" as const, mensaje: "Agendado solo pasa a Próxima Cohorte cuando ya tiene un pendiente." }];
+      const faltantes = [{ codigo: "transicion_no_permitida" as const, mensaje: `Agendado solo pasa a ${NOMBRE_DE_PENDIENTE.proxima_cohorte} cuando ya tiene un pendiente.` }];
       throw new MovimientoRechazado(faltantes[0].mensaje, faltantes, 409);
     }
 

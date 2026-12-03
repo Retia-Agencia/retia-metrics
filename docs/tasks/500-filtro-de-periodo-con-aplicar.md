@@ -3,7 +3,7 @@ id: 500
 etapa: hub
 serves: "docs/hub-simple.md §7 · D-9 · pedidos P-4 y P-5 de Alejo (reunión de diciembre)"
 depends: []
-status: todo
+status: done
 ---
 
 # 500 · El filtro de periodo con botón Aplicar y Ayer a un clic

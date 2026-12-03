@@ -38,7 +38,7 @@ function tasaLegible(nombre: string, razon: RazonConCobertura, cobertura: number
   return `${nombre}: ${textoDeRazon(razon, pct)} · cobertura ${cobertura === null ? "—" : pct(cobertura)}${parcial ? " (parcial)" : ""}`;
 }
 
-type ArgumentoDePaso = string | number | string[];
+type ArgumentoDePaso = string | number | string[] | Record<string, string[]>;
 interface SiguientePaso {
   clave: (typeof CLAVES_DE_SIGUIENTE_PASO)[number];
   texto: string;
@@ -51,10 +51,15 @@ interface SiguientePaso {
  * El hecho (y su dimension de origen) que abre una metrica por canal o campana. Solo las metricas que son
  * el conteo de un hecho: una lista con otro universo (p. ej. citas_debidas) no se abre por aqui.
  */
-const DESGLOSE_DE_ORIGEN: Partial<Record<(typeof METRICAS_DE_LISTA)[number], { hecho: HechoConsultable; dimension: string; texto: string }>> = {
+const DESGLOSE_DE_ORIGEN: Partial<Record<(typeof METRICAS_DE_LISTA)[number], {
+  hecho: HechoConsultable;
+  dimension: string;
+  texto: string;
+  filtros?: Record<string, string[]>;
+}>> = {
   cierres: { hecho: "venta", dimension: "canal", texto: "Abrir las ventas por canal" },
-  agendas: { hecho: "agenda", dimension: "canal", texto: "Abrir las agendas por canal" },
-  shows: { hecho: "cita", dimension: "canal", texto: "Abrir los shows por canal" },
+  agendas: { hecho: "cita", dimension: "canal", texto: "Abrir las citas por canal" },
+  shows: { hecho: "cita", dimension: "canal", texto: "Abrir los shows por canal", filtros: { ocurrio: ["si"] } },
   caja: { hecho: "abono", dimension: "plataforma", texto: "Abrir lo que entró a caja por plataforma de pago" },
   registros: { hecho: "envio", dimension: "campana", texto: "Abrir los registros por campaña" },
 };
@@ -91,7 +96,15 @@ export function siguientesPasosDeMetrica(
       clave: "desglosar_por_origen",
       texto: desglose.texto,
       herramienta: "consultar_hechos",
-      argumentos: { programa: entrada.programa, hecho: desglose.hecho, periodo: "custom", desde: vista.desde, hasta: vista.hasta, agrupar_por: [desglose.dimension] },
+      argumentos: {
+        programa: entrada.programa,
+        hecho: desglose.hecho,
+        periodo: "custom",
+        desde: vista.desde,
+        hasta: vista.hasta,
+        agrupar_por: [desglose.dimension],
+        ...(desglose.filtros ? { filtros: desglose.filtros } : {}),
+      },
       enlace: null,
     });
   }

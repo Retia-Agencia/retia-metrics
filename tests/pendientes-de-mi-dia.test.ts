@@ -17,9 +17,9 @@ describe("registro y grupos de pendientes de Mi día", () => {
       { tipo: "sin_comprobante", etiqueta: "Sin comprobante", avisaJuanito: true },
       { tipo: "sin_grain", etiqueta: "Sin Grain", avisaJuanito: true },
       { tipo: "vencidos", etiqueta: "Vencido", avisaJuanito: true },
-      { tipo: "reagenda", etiqueta: "Por reagendar", avisaJuanito: true },
+      { tipo: "reagenda", etiqueta: "Reagendar", avisaJuanito: true },
       { tipo: "nuevos", etiqueta: "Nuevo", avisaJuanito: true },
-      { tipo: "seguimiento", etiqueta: "Seguimiento", avisaJuanito: false },
+      { tipo: "seguimiento", etiqueta: "Hacer seguimiento", avisaJuanito: false },
       { tipo: "calendly", etiqueta: "Cambio en Calendly", avisaJuanito: false },
     ]);
   });

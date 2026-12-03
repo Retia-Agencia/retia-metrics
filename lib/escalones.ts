@@ -31,7 +31,7 @@ export const NOMBRE_DE_ESCALON: Record<Escalon, string> = {
 
 export const NOMBRE_DE_GRUPO_DE_CIERRE: Record<GrupoDeCierre, string> = {
   cerro_en_la_llamada: "Cerró en la llamada",
-  cerro_con_seguimiento: "Cerró con seguimiento",
+  cerro_con_seguimiento: "Cerró días después",
   no_cerro: "No cerró",
   ventas_sin_llamada: "Ventas sin llamada registrada",
   no_llegaron_a_la_llamada: "No llegaron a la llamada",

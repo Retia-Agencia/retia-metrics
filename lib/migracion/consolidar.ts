@@ -1,4 +1,4 @@
-import type { EtapaDeal } from "@/lib/deals/etapas";
+import { NOMBRE_DE_PENDIENTE, type EtapaDeal } from "@/lib/deals/etapas";
 import { normalizarTexto } from "./celdas";
 import type { DealTemplate, Extraccion, LlamadaTemplate, RarezaTemplate } from "./template";
 
@@ -138,7 +138,7 @@ function etapaPorLlamada(huella: string, l: LlamadaTemplate): Pick<DealTemplate,
 
   if (l.resultado === "no_show") {
     if (categoria === "rechazo directo") {
-      return { etapa: "agendado", pendiente: "reagenda", rareza: marca(`Su última llamada fue No show con categoría "${l.categoria}": entra Agendado con Re-agenda pendiente y un closer decide si es Cierre Perdido.`) };
+      return { etapa: "agendado", pendiente: "reagenda", rareza: marca(`Su última llamada fue No show con categoría "${l.categoria}": entra Agendado con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda} y un closer decide si es Cierre Perdido.`) };
     }
     return { etapa: "agendado", pendiente: "reagenda" };
   }

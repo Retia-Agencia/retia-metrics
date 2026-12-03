@@ -91,7 +91,7 @@ export function conteosDeLlamadas(ahora: Date) {
     otro: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and not (
       (${agendadaSql()} and ${citaPorVenir(ahora)})
       or coalesce(${citaVencidaSinResultado(ahora, "excluir")}, false)
-      or (${showSql()} or ${noAsistioSql()} or ${reagendadaSql()})
+      or (${showSql()} or ${noAsistioSql()})
     ))::int`,
     reagendadas: sql<number>`count(*) filter (where ${reagendadaSql()})::int`,
     llamadasConShow: sql<number>`count(*) filter (where ${llamadaOcurrio()})::int`,
