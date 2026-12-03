@@ -329,7 +329,7 @@ export async function ventasDelRangoConValor(
     .where(and(filtroCierres(alcance, db), vigente(deals))));
 }
 
-/** Las ventas del rango y sus líneas vendidas, leídas una sola vez; los filtros de SKU acotan las líneas, no solo los deals. */
+/** Las ventas del rango y sus líneas vendidas, leídas una sola vez; los filtros de cohorte y de SKU acotan las líneas, no solo los deals (512). */
 async function ventasConLineasDelRango(
   alcance: Alcance,
   db: Db,
@@ -337,6 +337,7 @@ async function ventasConLineasDelRango(
   const ventas = await ventasDelRangoConValor(alcance, db);
   const saldos = await saldosDeLineas(db, ventas.map((venta) => venta.dealId));
   const lineas = [...saldos.values()].filter((linea) => linea.vendida
+    && (!alcance.cohorteId || linea.cicloId === alcance.cohorteId)
     && (!alcance.nombreDeSku || linea.skuSlug === alcance.nombreDeSku)
     && (!alcance.skuId || linea.skuId === alcance.skuId));
   return { ventas, lineas };
