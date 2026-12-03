@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { JERGA_PROHIBIDA_EN_EL_HUB, VOCABULARIO, rotuloDeImporte } from "@/lib/vocabulario-metricas";
+import { JERGA_PROHIBIDA_EN_EL_HUB, VOCABULARIO, columnaDeImporte } from "@/lib/vocabulario-metricas";
 
 /**
  * Ticket 374 (ADR 0115 N4/N5): ninguna cadena VISIBLE del Hub trae jerga. Una cadena visible es un texto
@@ -54,7 +54,7 @@ describe("el Hub habla un solo idioma (374)", () => {
 
   it("no marca la solución: códigos internos, comentarios y el vocabulario", () => {
     expect(jergaEn(`const c = "macro"; const k = "con_utm"; // Monto, utm_ y macro en un comentario`)).toEqual([]);
-    expect(jergaEn(`<th>{rotuloDeImporte(metrica)}</th><p>Vendido y Recaudado</p>`)).toEqual([]);
+    expect(jergaEn(`<th>{columnaDeImporte(metrica)}</th><p>Vendido y Recaudado</p>`)).toEqual([]);
   });
 
   it("Meta sola no se dice: es Objetivo (378)", () => {
@@ -66,6 +66,8 @@ describe("el Hub habla un solo idioma (374)", () => {
 
   it("el vocabulario no usa palabras prohibidas y el importe nunca es Monto", () => {
     for (const e of Object.values(VOCABULARIO)) expect(jergaEn(`"${e.corto} ${e.largo} ${e.definicion}"`)).toEqual([]);
-    for (const m of ["caja", "contratado", "cierres"]) expect(rotuloDeImporte(m)).not.toBe("Monto");
+    for (const m of ["caja", "skus_vendidos"]) expect(columnaDeImporte(m)).not.toBe("Monto");
+    // Una lista de deals, citas o leads no trae importe: sin columna, no «Vendido —» en cada fila.
+    for (const m of ["deals_creados", "agendas_creadas", "leads", "escalera"]) expect(columnaDeImporte(m)).toBeNull();
   });
 });

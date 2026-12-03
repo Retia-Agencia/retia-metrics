@@ -422,3 +422,18 @@ Objetivo: saber si la diferencia entre el Excel y el CRM es del cálculo o de la
 | O-4 | El Excel de Comunicarte (las discrepancias de la reunión son de Comunicarte; el Excel que hay es de Tactical) | Alejo, vía Mani | Pedírselo antes de la 510 |
 | O-7 | La escalera llama «Cerró con seguimiento» a pagar días después de la llamada; choca con el tipo Seguimiento (la cita que cerró fue un seguimiento) | Mani | Renombrar el grupo a «Cerró días después» en el ticket 504 |
 | O-8 | El mensaje de las 7 a. m. del lunes: ¿trae el domingo solo, o sábado y domingo? ¿Qué grupo de WhatsApp por programa? | Alejo | Lunes con sábado y domingo, uno por día; el grupo de ventas de cada programa |
+
+## 10. Revisión del 3-dic: redundancias y fallas corregidas (503 a 513)
+
+Barrido de lógica, código y pantalla tras cerrar el 503. Cada hallazgo, su arreglo y lo que enseña:
+
+| Hallazgo | Arreglo | Aprendizaje |
+|---|---|---|
+| Agendadas de Pauta contaba toda cita, no la primera del deal; Cumplimiento y Pauta semanal dividían el gasto por bases distintas | D-20: `soloPrimeraCita` lee `crm_definicion.citas` (tipo primera o setting); costo por agenda es una función pura que recibe las agendas (#137) | Un costo por unidad usa la misma lectura que su conteo; nunca una segunda consulta con otro filtro |
+| «SKUs vendidos» mostraba una cifra sin lista (rompía cifra = lista) | Enlace a su lista, con el SKU como columna (#138) | Toda tarjeta nueva nace con su lista; el guardián de explicaciones lo exige |
+| Siete listas sin importe pintaban «Vendido —» en cada fila (710 filas, 0 valores) | `columnaDeImporte` decide la columna por métrica; ambas páginas de lista la comparten (#140) | Una columna existe solo si su métrica trae el dato; dos páginas que muestran la misma fila usan el mismo componente |
+| `deals.setter_user_id` sigue en el esquema sin lectores | Ticket 513 (borrar columna: espera el OK de Mani) | Una columna sin lector se retira con migración propia, nunca de paso |
+
+Verificado en local con el código de cada rama (memoria «Recorrido visual desde worktree»): Comercial 77 citas y 21 ventas
+cuadran con la base; Dinero suma por cohorte igual al total; Pauta 40 agendadas igual al conteo SQL; la ficha muestra los
+chips de tipo y el tablero no (D-25); 375 px sin desbordes.

@@ -14,8 +14,8 @@ import { fecha, fechaHoraEnBogota, hoyEnBogota, monto, num } from "@/lib/format"
 import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { PageShell } from "@/components/page-shell";
 import { enlaceConVuelta, origenDeLaPagina } from "@/lib/navegacion/volver";
-import { rotuloDeImporte, TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
-import { CabecerasDeVentas, CeldasDeVentas, PieDeVentas } from "@/components/dashboard/dinero-de-ventas";
+import { TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
+import { CabeceraDeImporte, CabecerasDeVentas, CeldaDeImporte, CeldasDeVentas, PieDeVentas } from "@/components/dashboard/dinero-de-ventas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -220,7 +220,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                   </tr>)}
                 </tbody>
               </table> : <table className="w-full text-sm">
-                <thead><tr className="text-left">{(veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen))) ? <th>Persona</th> : null}{veEquipo ? <th>Closer</th> : null}<th>Etapa</th><th>{metrica === "no_agendaron" ? <Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("envio")}>Fecha de envío</Enlace> : "Fecha"}</th><th>Días</th>{metrica === "no_agendaron" ? <th><Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("actividad")}>Última actividad</Enlace></th> : conVentas ? <CabecerasDeVentas /> : <th>{rotuloDeImporte(metrica)}</th>}{veEquipo ? <th>Deal</th> : null}</tr></thead>
+                <thead><tr className="text-left">{(veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen))) ? <th>Persona</th> : null}{veEquipo ? <th>Closer</th> : null}<th>Etapa</th><th>{metrica === "no_agendaron" ? <Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("envio")}>Fecha de envío</Enlace> : "Fecha"}</th><th>Días</th>{metrica === "no_agendaron" ? <th><Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("actividad")}>Última actividad</Enlace></th> : conVentas ? <CabecerasDeVentas /> : <CabeceraDeImporte metrica={metrica} />}{veEquipo ? <th>Deal</th> : null}</tr></thead>
                 <tbody className="divide-y">
                   {lista.filas.map((fila) => (
                     <tr key={fila.id}>
@@ -230,10 +230,8 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                       <td>{fila.etapa ? nombreDeEtapa(fila.etapa) : "Sin deal"}</td>
                       <td className="py-3">{fecha(fila.fecha)}</td>
                       <td><Badge variant={tonoDeAntiguedad(fila.bucket)} className="cifra">{num(fila.antiguedad)}</Badge></td>
-                      {conVentas ? <CeldasDeVentas fila={fila} /> : <td>
-                        {metrica === "skus_vendidos" ? <span>{fila.concepto ?? "—"}</span> : <span className="cifra">{metrica === "no_agendaron" ? (fila.ultimaActividad ? fecha(fila.ultimaActividad) : "—") : fila.moneda && fila.monto !== null ? monto(fila.monto, fila.moneda) : "—"}</span>}
-                        {fila.concepto === "adicional" ? <span className="block text-xs">Adicional{fila.nota ? `: ${fila.nota}` : ""}</span> : null}
-                      </td>}
+                      {metrica === "no_agendaron" ? <td><span className="cifra">{fila.ultimaActividad ? fecha(fila.ultimaActividad) : "—"}</span></td>
+                        : conVentas ? <CeldasDeVentas fila={fila} /> : <CeldaDeImporte metrica={metrica} fila={fila} />}
                       {veEquipo ? <td>{fila.dealId ? <Button variant="link" nativeButton={false} render={<Enlace precarga="al-pasar" href={enlaceConVuelta(`/p/${encodeURIComponent(slug)}/deals/${fila.dealId}`, origen)} />}>Ver deal</Button> : "Sin deal"}</td> : null}
                     </tr>
                   ))}

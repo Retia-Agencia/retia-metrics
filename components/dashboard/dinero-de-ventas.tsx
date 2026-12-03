@@ -8,7 +8,8 @@ import type { PeriodoResuelto } from "@/lib/periodo";
 import type { DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { FilaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
-import { definicion, nombreCorto } from "@/lib/vocabulario-metricas";
+import { columnaDeImporte, definicion, nombreCorto } from "@/lib/vocabulario-metricas";
+import { monto } from "@/lib/format";
 
 /**
  * La tarjeta Vendido (ticket 369, G-3): Vendido · Recaudado · Por cobrar lado a lado, sobre el MISMO conjunto
@@ -84,6 +85,24 @@ export function CabecerasDeVentas() {
 const cifra = (valor: number | null | undefined) => (valor === null || valor === undefined ? "—" : usd(valor));
 
 /** Las tres celdas de una venta. Sin saldo calculable las tres se dicen con raya, nunca con cero. */
+/** La columna propia de una lista que no es de ventas (Abono de caja, SKU de una línea); nada si la lista no la trae. */
+export function CabeceraDeImporte({ metrica }: { metrica: string }) {
+  const columna = columnaDeImporte(metrica);
+  return columna ? <th>{columna}</th> : null;
+}
+
+export function CeldaDeImporte({ metrica, fila }: {
+  metrica: string;
+  fila: Pick<FilaDeMetrica, "monto" | "moneda" | "concepto" | "nota">;
+}) {
+  if (!columnaDeImporte(metrica)) return null;
+  if (metrica === "skus_vendidos") return <td>{fila.concepto ?? "—"}</td>;
+  return <td>
+    <span className="cifra">{fila.moneda && fila.monto !== null ? monto(fila.monto, fila.moneda) : "—"}</span>
+    {fila.concepto === "adicional" ? <span className="block text-xs">Adicional{fila.nota ? `: ${fila.nota}` : ""}</span> : null}
+  </td>;
+}
+
 export function CeldasDeVentas({ fila }: { fila: Pick<FilaDeMetrica, "monto" | "recaudado" | "porCobrar"> }) {
   return <>
     <td className="cifra text-right">{cifra(fila.monto)}</td>
