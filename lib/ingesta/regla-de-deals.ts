@@ -465,7 +465,7 @@ async function aplicarReglaDeDealSinAdoptar(
     const citasACancelar = callId
       ? await reemplazarCitasAnteriores(db, { dealId: dealAbierto.id, callIdNueva: callId })
       : [];
-    await darDealAlHost(db, dealAbierto.id, dealAbierto.ownerUserId, host, lead.emailNormalizado);
+    await darDealAlHost(db, dealAbierto.id, callId, dealAbierto.ownerUserId, host, lead.emailNormalizado);
     await notificarCitaNueva(db, { id: dealAbierto.id, programId: lead.programId }, callId, accion.llamada.uuidInvitado);
 
     // `moverEtapa` valida la flecha y escribe el historial; nunca la etapa a mano. Un
@@ -509,7 +509,7 @@ async function aplicarReglaDeDealSinAdoptar(
     const citasACancelar = callId
       ? await reemplazarCitasAnteriores(db, { dealId: dealAbierto.id, callIdNueva: callId })
       : [];
-    await darDealAlHost(db, dealAbierto.id, dealAbierto.ownerUserId, host, lead.emailNormalizado);
+    await darDealAlHost(db, dealAbierto.id, callId, dealAbierto.ownerUserId, host, lead.emailNormalizado);
     await notificarCitaNueva(db, { id: dealAbierto.id, programId: lead.programId }, callId, accion.llamada.uuidInvitado);
     await dejarNotaDelSistema(db, dealAbierto.id, accion.nota);
     return { leadId: lead.id, accion, citasACancelar };

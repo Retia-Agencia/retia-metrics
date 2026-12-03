@@ -71,7 +71,7 @@ async function atribuirLlamadaAlHost(
       ),
     );
   if (!deal || deal.ownerUserId === userId) return false;
-  await darDealAlHost(tx, deal.id, deal.ownerUserId, userId, fila.etiqueta ?? deal.id);
+  await darDealAlHost(tx, deal.id, fila.callId, deal.ownerUserId, userId, fila.etiqueta ?? deal.id);
   return true;
 }
 
