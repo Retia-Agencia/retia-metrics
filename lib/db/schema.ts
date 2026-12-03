@@ -935,11 +935,6 @@ export const deals = pgTable(
      * es una sola operación en `lib/deals/cambiar-dueno.ts`.
      */
     ownerNovedadEn: timestamp("owner_novedad_en", { withTimezone: true }),
-    /** Crédito histórico del setter. Retirado para escrituras por la enmienda 503 del
-     * ADR 0076: el crédito vigente vive en `calls.setter_user_id`. La columna se conserva
-     * hasta el ticket que retire el dato legado.
-     */
-    setterUserId: uuid("setter_user_id").references(() => users.id, { onDelete: "restrict" }),
     /**
      * Cuando el setter marco "Link enviado" (ADR 0076 punto 1). El deal sigue siendo suyo;
      * con esta marca y sin llamada vigente, a 1 dia habil sale la alerta.

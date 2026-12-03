@@ -129,7 +129,7 @@ describe("handoff por la ruta real de Calendly", () => {
     expect((await enviarCita("host@calendly.co", "HANDOFF-1")).status).toBe(200);
 
     const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
-    expect(deal).toMatchObject({ ownerUserId: hostId, setterUserId: null, etapa: "agendado" });
+    expect(deal).toMatchObject({ ownerUserId: hostId, etapa: "agendado" });
     const [llamada] = await db.select().from(calls).where(eq(calls.dealId, dealId));
     expect(llamada).toMatchObject({ closerUserId: hostId, setterUserId: ownerId });
   });
@@ -139,7 +139,7 @@ describe("handoff por la ruta real de Calendly", () => {
     expect((await enviarCita("host@calendly.co", "REAGENDA-1")).status).toBe(200);
 
     const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
-    expect(deal).toMatchObject({ ownerUserId: hostId, setterUserId: null });
+    expect(deal).toMatchObject({ ownerUserId: hostId });
     const [llamada] = await db.select().from(calls).where(eq(calls.dealId, dealId));
     expect(llamada.setterUserId).toBeNull();
   });

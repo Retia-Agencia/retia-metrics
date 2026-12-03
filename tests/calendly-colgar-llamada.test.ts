@@ -129,7 +129,6 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
     const r = await registrarLlamadaDeCalendly(db, programId, cita({ correoHost: "MARU.tactical@calendly.co" }));
     expect(r).toMatchObject({ tipo: "colgada", duenoAnterior: null });
     expect((await deal()).ownerUserId).toBe(maru);
-    expect((await deal()).setterUserId).toBeNull();
     expect((await db.select().from(calls).where(eq(calls.dealId, dealId)))[0].closerUserId).toBe(maru);
     expect(await db.select().from(dealActividades)).toHaveLength(0);
   });
@@ -139,7 +138,6 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
     const r = await registrarLlamadaDeCalendly(db, programId, cita({ correoHost: HOST_MARU }));
     expect(r).toMatchObject({ tipo: "colgada", duenoAnterior: andrea });
     expect((await deal()).ownerUserId).toBe(maru);
-    expect((await deal()).setterUserId).toBeNull();
     expect((await db.select().from(calls).where(eq(calls.dealId, dealId)))[0].setterUserId).toBe(andrea);
     const notas = await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId));
     expect(notas).toHaveLength(1);
@@ -470,7 +468,6 @@ describe("el 052 con la host de la cita", () => {
     );
     const [d] = await db.select().from(deals).where(eq(deals.id, r.dealAbiertoId!));
     expect(d).toMatchObject({ etapa: "agendado", ownerUserId: maru });
-    expect(d.setterUserId).toBeNull();
     const [llamada] = await db.select().from(calls).where(eq(calls.dealId, d.id));
     expect(llamada).toMatchObject({ calendlyHostEmail: HOST_MARU, closerUserId: maru });
   });
@@ -499,6 +496,6 @@ describe("camino D: la closer agrega la cita a mano", () => {
     });
     const [llamada] = await db.select().from(calls).where(eq(calls.id, r.callId));
     expect(llamada).toMatchObject({ dealId, origen: "crm", resultado: "agendada" });
-    expect(await deal()).toMatchObject({ ownerUserId: maru, setterUserId: null, etapa: "agendado" });
+    expect(await deal()).toMatchObject({ ownerUserId: maru, etapa: "agendado" });
   });
 });

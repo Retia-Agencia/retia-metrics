@@ -3,7 +3,7 @@ id: 513
 etapa: crm
 serves: "docs/tasks/503-el-tipo-de-cada-cita.md · D-24 (el setter vive en la cita)"
 depends: [503]
-status: todo
+status: review
 ---
 
 # 513 · Retirar `deals.setter_user_id`
@@ -30,3 +30,12 @@ no por trabajarlo (medido el 2-dic, ticket 503). Ninguna cifra, pantalla ni MCP 
 
 - [ ] Ningún archivo de `lib/`, `app/` ni `components/` nombra `deals.setterUserId`.
 - [ ] La columna ya no existe en producción y el historial viejo de la ficha sigue leyéndose.
+
+## Estado (3-dic)
+
+- Paso 1 hecho: en producción la columna no tiene default ni trigger, ningún código la escribe y el último deal con
+  setter es del 1-nov.
+- PR en borrador listo: quita la columna del esquema, migración 0168 (solo `DROP CONSTRAINT` y `DROP COLUMN`) y el
+  deshacer trata `setterUserId` como campo retirado: un evento viejo que solo cambió el setter dice por qué no se
+  deshace; un handoff viejo que cambió dueño y setter sigue deshaciendo el dueño (sin esa regla daría 409).
+- Falta: el OK de Mani para aplicar la migración (borra 1.585 valores) y mergear.
