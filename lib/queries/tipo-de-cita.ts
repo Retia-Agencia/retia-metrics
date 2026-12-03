@@ -29,6 +29,12 @@ function cerosDeCierres(): ConteosPorTipoDeCierre {
   return Object.fromEntries(Object.keys(NOMBRE_DE_TIPO_DE_CIERRE).map((tipo) => [tipo, 0])) as ConteosPorTipoDeCierre;
 }
 
+/** Solo el id y el tipo de la vista: sus demás columnas (dia, programa_id…) chocarían con las de la consulta que la une. */
+function tiposDeCita(db: Db) {
+  return db.select({ idDeLaLlamada: definicionCitas.idDeLaLlamada, tipo: definicionCitas.tipo })
+    .from(definicionCitas).as("tipos_de_cita");
+}
+
 /**
  * Citas por tipo sobre el mismo conjunto de la tarjeta Citas. La vista solo aporta la dimensión calculada:
  * el universo sigue compuesto por `filtroLlamadas`, `citaNiCanceladaNiReagendada` y `vigente`.
@@ -40,16 +46,17 @@ export function citasPorTipoDelRango(
   return unaVezPorSolicitud(db, claveDe("citasPorTipoDelRango", alcance.programId,
     alcance.rango.desde, alcance.rango.hasta, alcance.claveCloser ?? null, alcance.cohorteId ?? null,
     alcance.nombreDeSku ?? null, alcance.skuId ?? null), async () => {
+    const tipos = tiposDeCita(db);
     const filas = await db
-      .select({ tipo: definicionCitas.tipo, cantidad: sql<number>`count(*)::int` })
+      .select({ tipo: tipos.tipo, cantidad: sql<number>`count(*)::int` })
       .from(calls)
-      .innerJoin(definicionCitas, eq(definicionCitas.idDeLaLlamada, calls.id))
+      .innerJoin(tipos, eq(tipos.idDeLaLlamada, calls.id))
       .where(and(
         filtroLlamadas(alcance, db),
         citaNiCanceladaNiReagendada(),
         vigente(calls),
       ))
-      .groupBy(definicionCitas.tipo);
+      .groupBy(tipos.tipo);
     const conteos = cerosDeCitas();
     for (const fila of filas) conteos[fila.tipo as TipoDeCita] = fila.cantidad;
     return conteos;
@@ -59,7 +66,8 @@ export function citasPorTipoDelRango(
 /** Una fila por venta del alcance, con la última cita ocurrida hasta su día de venta. */
 export function ventasConTipoDeCierreDelAlcance(alcance: Alcance, db: Db) {
   const ventas = ventasDelAlcance(alcance, db).as("ventas_para_tipo_de_cierre");
-  const tipo = sql<TipoDeCierre>`coalesce(${definicionCitas.tipo}, 'sin_llamada')`;
+  const tipos = tiposDeCita(db);
+  const tipo = sql<TipoDeCierre>`coalesce(${tipos.tipo}, 'sin_llamada')`;
   return db
     .selectDistinctOn([ventas.dealId], {
       dealId: ventas.dealId,
@@ -73,7 +81,7 @@ export function ventasConTipoDeCierreDelAlcance(alcance: Alcance, db: Db) {
       lte(fechaAnclaCall(), ventas.dia),
       vigente(calls),
     ))
-    .leftJoin(definicionCitas, eq(definicionCitas.idDeLaLlamada, calls.id))
+    .leftJoin(tipos, eq(tipos.idDeLaLlamada, calls.id))
     .orderBy(ventas.dealId, desc(fechaAnclaCall()), desc(calls.createdAt), desc(calls.id));
 }
 

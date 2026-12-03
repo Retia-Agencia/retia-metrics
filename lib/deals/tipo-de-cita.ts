@@ -1,4 +1,4 @@
-import { RESULTADOS_QUE_NO_OCURRIERON, RESULTADOS_QUE_OCURRIERON } from "@/lib/deals/resultados-de-llamada";
+import { noOcurrio, ocurrio } from "@/lib/deals/resultados-de-llamada";
 
 export const TIPOS_DE_CITA = {
   primera: { nombre: "Primera" },
@@ -27,7 +27,6 @@ interface CitaParaTipar {
   anuladoEn: Date | null;
 }
 
-const incluye = (lista: readonly string[], valor: string) => lista.includes(valor);
 const instante = (cita: CitaParaTipar) => (cita.fechaAgenda ?? cita.fechaLlamada)?.getTime() ?? Number.POSITIVE_INFINITY;
 
 /** Gemela en memoria de `crm_definicion.citas.tipo`: clasifica solo las citas vigentes de cada deal. */
@@ -52,9 +51,7 @@ export function tiposDeCitasDelDeal(citas: readonly CitaParaTipar[]): Map<string
         return;
       }
       const anterior = citasDelDeal[indice - 1]!.resultado;
-      resultado.set(cita.id, incluye(RESULTADOS_QUE_OCURRIERON, anterior)
-        ? "seguimiento"
-        : incluye(RESULTADOS_QUE_NO_OCURRIERON, anterior) ? "reagenda" : "sin_definir");
+      resultado.set(cita.id, ocurrio(anterior) ? "seguimiento" : noOcurrio(anterior) ? "reagenda" : "sin_definir");
     });
   }
   return resultado;

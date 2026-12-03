@@ -621,7 +621,8 @@ function consultaDe(
           metrica === "cierres" && filtros.tipoDeCierre && ventasPorTipo ? inArray(
             deals.id,
             db.select({ dealId: ventasPorTipo.dealId }).from(ventasPorTipo)
-              .where(eq(ventasPorTipo.tipo, filtros.tipoDeCierre)),
+              // `ventasDelAlcance` ya trae vigente(deals) y vigente(calls) adentro: se nombra para el guardián (ADR 0026).
+              .where(and(eq(ventasPorTipo.tipo, filtros.tipoDeCierre), incluyendoAnulados(ventasPorTipo))),
           ) : undefined,
           // La lista de ventas de un área (Pauta, cumplimiento): la misma regla que la cifra de ventas de esa área.
           idsDelCorte ? inArray(deals.id, idsDelCorte) : filtros.area ? inArray(deals.id, dealsDelArea(db, alcance.programId, filtros.area)) : undefined,

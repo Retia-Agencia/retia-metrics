@@ -37,7 +37,9 @@ beforeAll(async () => {
       emailNormalizado: `tipo-${numero}@retia.test`,
       fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA,
     }).returning();
-    return db.insert(deals).values({ programId, leadId: lead.id, etapa }).returning().then(([deal]) => deal);
+    // deals_venta_con_dueno: una venta siempre tiene dueño.
+    return db.insert(deals).values({ programId, leadId: lead.id, etapa, ownerUserId: etapa === "ganado_parcial" ? setter.id : null })
+      .returning().then(([deal]) => deal);
   };
 
   const secuencia = await crearDeal();

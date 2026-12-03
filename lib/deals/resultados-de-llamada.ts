@@ -27,6 +27,11 @@ export function ocurrio(resultado: string): boolean {
   return (RESULTADOS_QUE_OCURRIERON as readonly string[]).includes(resultado);
 }
 
+/** ¿Este resultado prueba que la cita NO ocurrió (no show, cancelada o reagendada)? La siguiente cita es una reagenda. */
+export function noOcurrio(resultado: string): boolean {
+  return (RESULTADOS_QUE_NO_OCURRIERON as readonly string[]).includes(resultado);
+}
+
 /** ¿El closer marcó que la persona no se presentó? */
 export function noAsistio(resultado: string): boolean {
   return resultado === RESULTADO_NO_ASISTIO;
