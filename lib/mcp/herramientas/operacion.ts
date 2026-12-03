@@ -282,7 +282,7 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
           medidas: hecho.medidas,
         }])),
         ...(veEquipo ? { duenos: tablero.owners } : {}),
-        cohortes: tablero.cohortes,
+        cohortes: tablero.ciclos,
         nombres_del_sku: opcionesSku.nombres,
         skus: opcionesSku.skus.map(({ id, codigo }) => ({ id, codigo })),
       };

@@ -47,7 +47,6 @@ export interface DealQueResponde {
 }
 
 export interface OpcionesDeRespuesta {
-  cohortes: OpcionCatalogo[];
   cohortesDestino: OpcionCatalogo[];
   motivos: { id: string; nombre: string; tipo: string; pideTexto?: boolean }[];
   plataformas: { id: string; nombre: string }[];

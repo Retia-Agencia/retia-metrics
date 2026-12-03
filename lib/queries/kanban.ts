@@ -891,7 +891,6 @@ export interface OpcionCanal {
 }
 export interface OpcionesDeTablero {
   owners: OpcionCatalogo[];
-  cohortes: OpcionCatalogo[];
   cohortesDestino: OpcionCatalogo[];
   ciclos: OpcionCatalogo[];
   skus: OpcionCatalogo[];
@@ -991,9 +990,6 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
   const ciclos = [...ciclosConSku.values()].sort(porNombre);
   const nombresDeSku = [...nombresPorSlug.values()].sort(porNombre);
   const owners = ownerFilas;
-  const cohortes = cohorteFilas.map((c) => ({ id: c.id, nombre: c.codigo }));
-  if (activa && !cohortes.some((c) => c.id === activa.id)) cohortes.push({ id: activa.id, nombre: activa.codigo });
-  cohortes.sort((a, b) => a.nombre.localeCompare(b.nombre));
   const cohortesDestino = [...destinosFuturos.values()].sort(porNombre);
   const canales = canalFilas
     .filter((c) => c.utmSource && c.utmMedium)
@@ -1011,7 +1007,7 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
   const inicioDeLaCohorteActiva = activa?.fechaInicioClases ?? null;
   const plataformas = plataformasDelProg.map((p) => ({ id: p.id, nombre: String(p.nombre) }));
 
-  return { owners, cohortes, cohortesDestino, ciclos, skus: opcionesSku, nombresDeSku, canales, leadQualities, leadValues, inicioDeClases, inicioDeLaCohorteActiva, motivos: listaMotivos, plataformas };
+  return { owners, cohortesDestino, ciclos, skus: opcionesSku, nombresDeSku, canales, leadQualities, leadValues, inicioDeClases, inicioDeLaCohorteActiva, motivos: listaMotivos, plataformas };
 }
 
 /** El rango del filtro de fecha, bajo la llave del campo que filtra; los otros, ausentes. */

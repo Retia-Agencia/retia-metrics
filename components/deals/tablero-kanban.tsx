@@ -43,7 +43,6 @@ export interface TableroKanbanProps {
   nombreDePendiente: Record<PendienteDeal, string>;
   tonoDeColumna: Record<ColumnaDelTablero, TonoEtapa>;
   programaSlug: string;
-  cohortes: OpcionCatalogo[];
   cohortesDestino: OpcionCatalogo[];
   motivos: { id: string; nombre: string; tipo: string; pideTexto?: boolean }[];
   plataformas: OpcionCatalogo[];
@@ -76,7 +75,6 @@ export function TableroKanban({
   nombreDePendiente,
   tonoDeColumna,
   programaSlug,
-  cohortes,
   cohortesDestino,
   motivos,
   plataformas,
@@ -98,7 +96,7 @@ export function TableroKanban({
   const animacionRef = useRef<number | null>(null);
   // El servidor ya escribió: se refresca la pantalla actual (router.refresh), NO
   // revalidatePath, que no refresca la ruta que acaba de escribir (AGENTS.md).
-  const { elegir, abrirDestino, dialogo } = useResponder(mapa, { cohortes, cohortesDestino, motivos, plataformas }, nombreDeEtapa, () => router.refresh());
+  const { elegir, abrirDestino, dialogo } = useResponder(mapa, { cohortesDestino, motivos, plataformas }, nombreDeEtapa, () => router.refresh());
 
   const detenerAutoScroll = useCallback(() => {
     velocidadRef.current = 0;
