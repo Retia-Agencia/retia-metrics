@@ -13,6 +13,7 @@ import {
   anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea,
 } from "@/lib/deals/lineas";
 import { tableroKanban } from "@/lib/queries/kanban";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
 import { comisionesPorCloser } from "@/lib/queries/comision";
 import { crearCohorte, editarCohorte } from "@/lib/catalogo/cohortes";
@@ -324,5 +325,17 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
 
     expect(await ids(cohortId)).toContain(deal.id);
     expect(await ids(cohort2Id)).toContain(deal.id);
+  });
+  it("un deal pertenece a cada ciclo de sus líneas, pero solo ocupa cupo donde su SKU es cupo", async () => {
+    const { deal } = await crearDeal("atendido");
+    await asignar(deal, virtual2);
+    await asignar((await db.select().from(deals).where(eq(deals.id, deal.id)))[0], unoAUno1);
+    const esta = async (cohorte: string, soloCupo = false) => (await db.select({ id: deals.id }).from(deals)
+      .where(and(eq(deals.id, deal.id), dealEnCiclo(db, cohorte, { soloCupo })))).length === 1;
+
+    expect(await esta(cohortId)).toBe(true);
+    expect(await esta(cohort2Id)).toBe(true);
+    expect(await esta(cohortId, true)).toBe(false);
+    expect(await esta(cohort2Id, true)).toBe(true);
   });
 });

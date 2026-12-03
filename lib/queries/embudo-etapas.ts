@@ -9,6 +9,7 @@ import { tasa, type Rango } from "@/lib/queries/dashboard";
 import { vigente } from "@/lib/queries/vigente";
 import { etiquetaDeCloser } from "@/lib/closers/identidad";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * Lecturas del embudo por etapas (ticket 065).
@@ -530,7 +531,7 @@ async function dealsParaEntradaDelEmbudo(db: Db, programId: string, cohorteId: s
     .leftJoin(users, eq(users.id, deals.ownerUserId))
     .leftJoin(cohorts, eq(cohorts.id, deals.cohortId))
     .leftJoin(motivos, eq(motivos.id, deals.motivoId))
-    .where(and(eq(deals.programId, programId), cohorteId ? eq(deals.cohortId, cohorteId) : undefined, vigente(deals))));
+    .where(and(eq(deals.programId, programId), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals))));
 }
 
 async function historialParaEntradaDelEmbudo(db: Db, programId: string, cohorteId: string | null) {
@@ -545,7 +546,7 @@ async function historialParaEntradaDelEmbudo(db: Db, programId: string, cohorteI
     .innerJoin(deals, and(
       eq(deals.id, dealEtapaHistorial.dealId),
       eq(deals.programId, programId),
-      cohorteId ? eq(deals.cohortId, cohorteId) : undefined,
+      cohorteId ? dealEnCiclo(db, cohorteId) : undefined,
       vigente(deals),
     ))
     .orderBy(asc(dealEtapaHistorial.fecha), asc(dealEtapaHistorial.id)));
