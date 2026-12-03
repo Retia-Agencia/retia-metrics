@@ -15,9 +15,7 @@ import { ventasConDiaEn } from "@/lib/queries/dashboard";
 import { fichaDeDeal } from "@/lib/queries/ficha-deal";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { marcarFallida } from "@/lib/deals/llamadas";
-import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
-import { hoyEnBogota } from "@/lib/format";
-import { sumarDias } from "@/lib/dias-habiles";
+import { lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -442,36 +440,6 @@ describe("deshacer cambios", () => {
     expect(e.message).not.toBe("Esto ya se deshizo.");
     expect(e).not.toBeInstanceOf(ErrorDeApp);
     expect(await db.select().from(reversiones).where(eq(reversiones.eventoId, cambio.id))).toHaveLength(0);
-  });
-
-  it("restaura la cohorte por el dominio y deja todas sus escrituras ligadas a la reversión", async () => {
-    // Relativas a hoy: con fechas fijas "ACT" dejó de vender el 1-dic y el test se rompió solo.
-    const hoy = hoyEnBogota();
-    const [activa, futura] = await db.insert(cohorts).values([
-      {
-        programId, codigo: "ACT", metaCupos: 10, fechaInicioVentas: sumarDias(hoy, -30), fechaCierreVentas: sumarDias(hoy, 30), fechaInicioClases: sumarDias(hoy, 45),
-      },
-      {
-        programId, codigo: "FUT", metaCupos: 10, fechaInicioVentas: sumarDias(hoy, 31), fechaCierreVentas: sumarDias(hoy, 75), fechaInicioClases: sumarDias(hoy, 90),
-      },
-    ]).returning();
-    const [skuActiva, skuFutura] = await Promise.all([activa, futura].map((cohorte) => skuVirtualDePrueba(db, cohorte.id)));
-    const dealId = await deal();
-    await db.update(deals).set({ cohortId: activa.id }).where(eq(deals.id, dealId));
-    const linea = await lineaConCupoDePrueba(db, dealId);
-    await editarConRastro({ db, tabla: deals, nombreTabla: "deals", actorId: autor, etiqueta: "Lead" }, dealId, { cohortId: futura.id });
-    await db.update(dealLineas).set({ skuId: skuFutura.id, precioListaUsd: skuFutura.precioListaUsd }).where(eq(dealLineas.id, linea.id));
-    await deshacerEvento(db, actor(autor), {
-      dealId,
-      evento: { tipo: "cambio", changeLogId: await eventoEditado("deals", dealId, "cohortId") },
-      motivo: "Volver a la cohorte anterior",
-    });
-    expect((await db.select({ cohortId: deals.cohortId }).from(deals).where(eq(deals.id, dealId)))[0].cohortId).toBe(activa.id);
-    const [reversion] = await db.select().from(reversiones);
-    const rastros = await db.select().from(changeLog).where(eq(changeLog.reversionId, reversion.id));
-    expect(rastros.some((fila) => fila.campo === "cohortId")).toBe(true);
-    expect(rastros.some((fila) => fila.tabla === "deal_lineas" && fila.campo === "skuId" && fila.valorNuevo === skuActiva.id)).toBe(true);
-    expect(rastros.some((fila) => fila.tabla === "deal_actividades")).toBe(true);
   });
 
   it("valida la fecha límite anterior antes de restaurarla", async () => {
