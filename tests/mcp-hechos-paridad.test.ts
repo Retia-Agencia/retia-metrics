@@ -180,6 +180,17 @@ describe("siguientes_pasos de consultar_metrica", () => {
     expect(consultarHechosMcp.entrada.safeParse(desglose.argumentos).success).toBe(true);
     expect(pasos[2]).toMatchObject({ herramienta: null, argumentos: {} });
     expect(pasos[2].enlace).toContain(slug);
+
+    const [agendas, shows] = await Promise.all([
+      consultarMetricaMcp.ejecutar(contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "agendas", ...periodo })),
+      consultarMetricaMcp.ejecutar(contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "shows", ...periodo })),
+    ]);
+    const pasoDeAgendas = (agendas.estructurado.siguientes_pasos as typeof pasos).find((paso) => paso.clave === "desglosar_por_origen");
+    const pasoDeShows = (shows.estructurado.siguientes_pasos as typeof pasos).find((paso) => paso.clave === "desglosar_por_origen");
+    expect(pasoDeAgendas).toMatchObject({ texto: "Abrir las citas por canal", argumentos: { hecho: "cita" } });
+    expect(pasoDeShows).toMatchObject({ argumentos: { hecho: "cita", filtros: { ocurrio: ["si"] } } });
+    expect(consultarHechosMcp.entrada.safeParse(pasoDeAgendas!.argumentos).success).toBe(true);
+    expect(consultarHechosMcp.entrada.safeParse(pasoDeShows!.argumentos).success).toBe(true);
   });
 
   it("ofrece la pagina siguiente solo cuando existe", async () => {
