@@ -26,10 +26,8 @@ describe("explicaciones de Dinero", () => {
 
   it("muestra el desglose de SKUs por nombre en la explicación", () => {
     const cifras = cifrasDeDinero({
-      dinero: {
-        ...dinero,
-        desgloseSkus: [{ nombre: "Programa virtual", cantidad: 3 }, { nombre: "Uno a uno", cantidad: 1 }],
-      },
+      dinero,
+      desgloseSkus: [{ nombre: "Programa virtual", cantidad: 3 }, { nombre: "Uno a uno", cantidad: 1 }],
       caja: [], explicaciones: explicacionesDeDinero(), contexto,
     });
     expect(cifras.skusVendidos.explicacion.lectura).toEqual(expect.arrayContaining([

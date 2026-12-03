@@ -157,12 +157,13 @@ function VentasPorCohorte({ vista, origen }: { vista: VistaDeTodos; origen: stri
       {vista.programas.every((p) => p.dashboard.ventasPorCohorte.length === 0) ? <p>Sin ventas en el periodo.</p> : (
         <Tabla cabeceras={["Programa", "Cohorte", "Ventas", nombreCorto("vendido"), nombreCorto("recaudado"), nombreCorto("por_cobrar")]}>
           {vista.programas.flatMap((fila) => fila.dashboard.ventasPorCohorte.map((cohorte) => {
-            const href = cohorte.cohorteId ? urlDeLista({ slug: fila.programa.slug, metrica: "contratado", periodo: vista.periodo, origen, cohorteId: cohorte.cohorteId }) : null;
+            const hrefDeLineas = cohorte.cohorteId ? urlDeLista({ slug: fila.programa.slug, metrica: "contratado", periodo: vista.periodo, origen, cohorteId: cohorte.cohorteId }) : null;
+            const hrefDeVentas = cohorte.cohorteId ? urlDeLista({ slug: fila.programa.slug, metrica: "cierres", periodo: vista.periodo, origen, cohorteId: cohorte.cohorteId }) : null;
             return <tr key={`${fila.programa.id}:${cohorte.cohorteId}`}>
               <td className="py-2">{fila.programa.nombre}</td><td className="text-right">{cohorte.codigo ?? "Sin cohorte"}</td>
-              <td className="text-right">{href ? <Button variant="link" nativeButton={false} render={<Enlace precarga="nunca" href={href} />}>{num(cohorte.ventas)}</Button> : num(cohorte.ventas)}</td>
+              <td className="text-right">{hrefDeVentas ? <Button variant="link" nativeButton={false} render={<Enlace precarga="nunca" href={hrefDeVentas} />}>{num(cohorte.ventas)}</Button> : num(cohorte.ventas)}</td>
               {[cohorte.dinero.vendido, cohorte.dinero.recaudado, cohorte.dinero.porCobrar].map((valor, i) => (
-                <td key={i} className="text-right">{href ? <Button variant="link" nativeButton={false} render={<Enlace precarga="nunca" href={href} />}>{usd(valor)}</Button> : usd(valor)}</td>
+                <td key={i} className="text-right">{hrefDeLineas ? <Button variant="link" nativeButton={false} render={<Enlace precarga="nunca" href={hrefDeLineas} />}>{usd(valor)}</Button> : usd(valor)}</td>
               ))}
             </tr>;
           }))}

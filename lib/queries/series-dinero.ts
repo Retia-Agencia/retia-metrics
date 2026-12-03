@@ -3,10 +3,10 @@ import { db as dbDeLaApp } from "@/lib/db";
 import { abonos, cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { nombreDeMes } from "@/lib/series-pasos";
-import type { Rango } from "@/lib/queries/dashboard";
+import { lineasVendidasDelRango, type Rango } from "@/lib/queries/dashboard";
 import { filtroCaja, ventasDelAlcance } from "@/lib/queries/metricas-filtros";
 import { leerMetasDelMes } from "@/lib/queries/metas";
-import { sumaDeAbonos, valoresVendidosDeDeals } from "@/lib/queries/saldo";
+import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
 
@@ -15,7 +15,7 @@ export interface VentanaDeDinero {
   rango: Rango;
   /** Ventas (deals en Abonado o Completo) por el día de la venta. */
   cuposPorDia: Map<string, number>;
-  /** Vendido (369): el valor vendido de esas ventas. Un cupo sin valor cuenta como cupo y no suma plata. */
+  /** Vendido (D-23): cada línea cuenta en su propio día. */
   usdPorDia: Map<string, number>;
   sinValorVendido: number;
   /**
@@ -56,8 +56,9 @@ async function leerVentana(
   { rango, cohorteId }: VentanaPedida,
 ): Promise<VentanaDeDinero> {
   const alcance = { programId: entrada.programId, rango, claveCloser: entrada.claveCloser, cohorteId };
-  const [ventas, caja, primerosAbonos] = await Promise.all([
+  const [ventas, lineas, caja, primerosAbonos] = await Promise.all([
     ventasDelAlcance(alcance, db),
+    lineasVendidasDelRango(alcance, db),
     db.select({ dia: abonos.fecha, moneda: abonos.moneda, total: sumaDeAbonos() })
       .from(abonos)
       .where(and(filtroCaja(alcance, db), vigente(abonos)))
@@ -67,18 +68,12 @@ async function leerVentana(
       .where(and(filtroCaja(alcance, db), vigente(abonos)))
       .groupBy(abonos.dealId),
   ]);
-  const valores = await valoresVendidosDeDeals(db, ventas.map((venta) => venta.dealId));
-
   const cuposPorDia = new Map<string, number>();
   const usdPorDia = new Map<string, number>();
-  let sinValorVendido = 0;
   for (const venta of ventas) {
     sumarEn(cuposPorDia, venta.dia, 1);
-    const valor = valores.get(venta.dealId);
-    if (valor === undefined) continue;
-    if (valor === null) sinValorVendido += 1;
-    else sumarEn(usdPorDia, venta.dia, valor);
   }
+  for (const linea of lineas) sumarEn(usdPorDia, linea.dia, linea.precio);
   const cuposConAbonoPorDia = new Map<string, number>();
   for (const fila of primerosAbonos) if (fila.dia) sumarEn(cuposConAbonoPorDia, fila.dia, 1);
   const cajaPorMoneda = new Map<string, Map<string, number>>();
@@ -87,7 +82,7 @@ async function leerVentana(
     sumarEn(dias, fila.dia, Number(fila.total));
     cajaPorMoneda.set(fila.moneda, dias);
   }
-  return { rango, cuposPorDia, usdPorDia, sinValorVendido, cuposConAbonoPorDia, cajaPorMoneda };
+  return { rango, cuposPorDia, usdPorDia, sinValorVendido: 0, cuposConAbonoPorDia, cajaPorMoneda };
 }
 
 /**

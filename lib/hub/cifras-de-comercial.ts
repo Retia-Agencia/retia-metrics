@@ -314,7 +314,7 @@ export function cifrasDeCloser(e: EntradaDeCifrasDeCloser): CifrasDeCloser {
     embudo: e.fila, detalles: e.detalles, evidencia: e.evidencia, filtros, periodo, enCurso,
   };
   const d = e.dinero;
-  const conVentas = d !== undefined && d.ventas > 0;
+  const conVentas = d !== undefined && d.lineas > 0;
   const dinero = (concepto: "vendido" | "recaudado" | "por_cobrar", valor: number | undefined) => armarCifra({
     concepto,
     explicacion: e.explicaciones[concepto],

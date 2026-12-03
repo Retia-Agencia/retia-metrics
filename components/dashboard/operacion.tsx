@@ -170,7 +170,7 @@ function Closers({ vista, detalles, escalera, dinero, cifras, cifrasEscalera }: 
           <td className="cifra text-right"><Celda cifra={cifrasFila?.sinMarcar ?? undefined} titulo="Personas con cita sin marcar" detalle={c?.grupo_pendientes}>{fila.grupo.sinMarcar ? num(fila.grupo.sinMarcar) : "—"}</Celda>{fila.grupo.parcial ? <Badge className="ml-2" variant="alerta" title={`Calculado sobre ${num(fila.grupo.deals)} de ${num(base)} personas: ${num(fila.grupo.sinMarcar)} con su cita sin marcar`} aria-label={`Calculado sobre ${num(fila.grupo.deals)} de ${num(base)} personas: ${num(fila.grupo.sinMarcar)} con su cita sin marcar`}>parcial</Badge> : null}</td>
           {([["Vendido", d?.vendido, cifrasFila?.vendido], ["Recaudado", d?.recaudado, cifrasFila?.recaudado], ["Por cobrar", d?.porCobrar, cifrasFila?.porCobrar]] as const).map(([nombre, valor, cifra]) => (
             <td key={nombre} className="cifra whitespace-nowrap pl-4 text-right">
-              <Celda cifra={cifra} titulo={`${nombre} del closer`} detalle={c?.cierres}>{d && d.ventas > 0 && valor !== undefined ? usd(valor) : "—"}</Celda>
+              <Celda cifra={cifra} titulo={`${nombre} del closer`} detalle={c?.cierres}>{d && d.lineas > 0 && valor !== undefined ? usd(valor) : "—"}</Celda>
             </td>
           ))}
         </tr>;

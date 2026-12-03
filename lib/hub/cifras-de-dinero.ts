@@ -17,7 +17,7 @@ import {
   type ContextoDelHub, type FilasDeEvidencia,
 } from "@/lib/hub/contexto-de-cifras";
 import { armarCifra, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
-import { MONEDA_DE_CAJA, type CajaPorMoneda, type VentasDeCohorte } from "@/lib/queries/dashboard";
+import { MONEDA_DE_CAJA, type CajaPorMoneda, type DesgloseDeSkuVendido, type VentasDeCohorte } from "@/lib/queries/dashboard";
 import type { DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
@@ -55,6 +55,7 @@ export function fraseSinSaldo(dinero: DineroDeVentas): string | undefined {
 
 export interface EntradaDeCifrasDeDinero {
   dinero: DineroDeVentas;
+  desgloseSkus?: readonly DesgloseDeSkuVendido[];
   caja: readonly CajaPorMoneda[];
   /** Lo mismo del periodo de comparación, solo si se pidió comparar. */
   anterior?: { dinero: DineroDeVentas; caja: readonly CajaPorMoneda[] } | null;
@@ -78,6 +79,7 @@ export interface CifrasDeDinero {
 /** Vendido, Recaudado y Por cobrar de un conjunto de ventas: el del periodo, el de una cohorte o el del día. */
 export function tresDeLasVentas(p: {
   dinero: DineroDeVentas;
+  desgloseSkus?: readonly DesgloseDeSkuVendido[];
   anterior?: DineroDeVentas | null;
   referencia?: string;
   lista: ReturnType<typeof listaDeDetalle>;
@@ -98,7 +100,7 @@ export function tresDeLasVentas(p: {
     skusVendidos: armarCifra({
       concepto: "skus_vendidos", explicacion: p.explicaciones.skus_vendidos, valor: d.lineas,
       comparacion: comparacionCon(ref, p.anterior?.lineas), filtros: p.filtros, periodo: p.periodo, enCurso: p.enCurso,
-      notas: d.desgloseSkus?.map((sku) => [sku.nombre, `${num(sku.cantidad)} ${sku.cantidad === 1 ? "línea" : "líneas"}.`] as const),
+      notas: p.desgloseSkus?.map((sku) => [sku.nombre, `${num(sku.cantidad)} ${sku.cantidad === 1 ? "línea" : "líneas"}.`] as const),
     }),
     vendido: armarCifra({
       concepto: "vendido", explicacion: p.explicaciones.vendido, valor: d.vendido,
@@ -139,9 +141,10 @@ export function cifrasDeDinero(e: EntradaDeCifrasDeDinero): CifrasDeDinero {
   return {
     ...tresDeLasVentas({
       dinero: e.dinero,
+      desgloseSkus: e.desgloseSkus,
       anterior: e.anterior?.dinero,
       referencia: e.referencia,
-      lista: listaDeDetalle(e.detalles?.contratado, e.evidencia?.contratado, { nombre: "ventas", articulo: "las" }),
+      lista: listaDeDetalle(e.detalles?.contratado, e.evidencia?.contratado, { nombre: "líneas", articulo: "las" }),
       explicaciones: e.explicaciones,
       filtros,
       periodo,
@@ -193,8 +196,10 @@ function conTotalSinContar<T extends { total: number | null }>(lista: T | undefi
 
 export interface EntradaDeCifrasPorCohorte {
   filas: readonly VentasDeCohorte[];
-  /** La lista de ventas de cada cohorte, por su id; la arma la página solo para quien abre listas. */
+  /** La lista de líneas de cada cohorte, por su id; la arma la página solo para quien abre listas. */
   detalles?: Record<string, DetalleDeCifra>;
+  /** Ventas abre cierres; las tres cifras de dinero abren líneas. */
+  enlacesDeVentas?: Record<string, string>;
   explicaciones: ExplicacionesDeDinero;
   contexto: ContextoDelHub;
 }
@@ -214,12 +219,16 @@ export function cifrasPorCohorte(e: EntradaDeCifrasPorCohorte): CifrasDeCohorte[
   return e.filas.map((fila) => {
     const cohorte = fila.codigo ?? "Sin cohorte";
     const filtros = filtrosDelHub({ ...c, cohorte });
-    const lista = listaDeDetalle(fila.cohorteId ? e.detalles?.[fila.cohorteId] : undefined, undefined, { nombre: "ventas", articulo: "las" });
+    const lista = listaDeDetalle(fila.cohorteId ? e.detalles?.[fila.cohorteId] : undefined, undefined, { nombre: "líneas", articulo: "las" });
+    const hrefDeVentas = fila.cohorteId ? e.enlacesDeVentas?.[fila.cohorteId] : undefined;
+    const listaDeVentas = lista && hrefDeVentas
+      ? { ...lista, href: hrefDeVentas, total: fila.ventas, nombre: "ventas", articulo: "las" as const }
+      : undefined;
     return {
       clave: fila.cohorteId ?? "sin-cohorte",
       cohorte,
       ventas: armarCifra({
-        concepto: "ventas", explicacion: e.explicaciones.ventas, valor: fila.ventas, lista, filtros, periodo, enCurso: enCurso(c),
+        concepto: "ventas", explicacion: e.explicaciones.ventas, valor: fila.ventas, lista: listaDeVentas, filtros, periodo, enCurso: enCurso(c),
       }),
       ...tresDeLasVentas({ dinero: fila.dinero, lista, explicaciones: e.explicaciones, filtros, periodo, enCurso: enCurso(c) }),
     };

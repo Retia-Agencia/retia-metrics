@@ -534,11 +534,14 @@ async function CuerpoDelHub({
     };
     const primeraComparacion = comparacionesDe(vista.periodo)[0];
     const cifras = cifrasDeDinero({
-      dinero: vista.dinero, caja: vista.caja, anterior: vista.anterior,
+      dinero: vista.dinero, desgloseSkus: vista.desgloseSkus, caja: vista.caja, anterior: vista.anterior,
       referencia: primeraComparacion ? nombreDePedido(primeraComparacion.pedido, vista.periodo.preset) : undefined,
       detalles, evidencia: datos.evidencia, explicaciones, contexto: contextoDeCifras,
     });
-    const cohortes = cifrasPorCohorte({ filas: vista.ventasPorCohorte, detalles: datos.detallesPorCohorte, explicaciones, contexto: contextoDeCifras });
+    const cohortes = cifrasPorCohorte({
+      filas: vista.ventasPorCohorte, detalles: datos.detallesPorCohorte,
+      enlacesDeVentas: datos.enlacesDeVentasPorCohorte, explicaciones, contexto: contextoDeCifras,
+    });
     return (
       <DashboardPrograma
         seccion="dinero"

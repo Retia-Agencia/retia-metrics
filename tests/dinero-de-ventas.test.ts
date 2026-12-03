@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { abonos, cohorts, dealLineas, deals, dealEtapaHistorial, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cajaRecaudada, dineroDelRango, lineasVendidasDelRango, ventasDelRangoConValor } from "@/lib/queries/dashboard";
+import { cajaRecaudada, dineroDelRango, dineroYSkusDelRango, lineasVendidasDelRango, ventasDelRangoConValor } from "@/lib/queries/dashboard";
 import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import { listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { saldosDeLineas } from "@/lib/queries/saldo";
@@ -94,27 +94,30 @@ describe("las tres cifras (369)", () => {
 
     const octubre = { desde: "2026-10-01", hasta: "2026-10-31" };
     const diciembre = { desde: "2026-12-01", hasta: "2026-12-31" };
-    const [lineasDeOctubre, lineasDeDiciembre, dineroDeOctubre, dineroDeDiciembre, ventasDeDiciembre] = await Promise.all([
+    const [lineasDeOctubre, lineasDeDiciembre, dineroDeOctubre, diciembreConSkus, ventasDeDiciembre] = await Promise.all([
       lineasVendidasDelRango({ programId, rango: octubre }, db),
       lineasVendidasDelRango({ programId, rango: diciembre }, db),
       dineroDelRango({ programId, rango: octubre }, db),
-      dineroDelRango({ programId, rango: diciembre }, db),
+      dineroYSkusDelRango({ programId, rango: diciembre }, db),
       ventasDelRangoConValor({ programId, rango: diciembre }, db),
     ]);
 
     expect(lineasDeOctubre.map((x) => x.skuNombre)).not.toContain("Uno a uno");
     expect(lineasDeDiciembre.map((x) => [x.skuNombre, x.dia])).toEqual([["Uno a uno", "2026-12-03"]]);
     expect(dineroDeOctubre).toMatchObject({ lineas: 1, vendido: 1000, recaudado: 1000, porCobrar: 0 });
-    expect(dineroDeDiciembre).toMatchObject({
-      lineas: 1, vendido: 300, recaudado: 100, porCobrar: 200,
-      desgloseSkus: [{ nombre: "Uno a uno", cantidad: 1 }],
-    });
+    expect(diciembreConSkus.dinero).toMatchObject({ lineas: 1, vendido: 300, recaudado: 100, porCobrar: 200 });
+    expect(diciembreConSkus.desgloseSkus).toEqual([{ nombre: "Uno a uno", cantidad: 1 }]);
     expect(ventasDeDiciembre).toEqual([]);
 
     const [lista] = await listaDeMetrica("skus_vendidos", {
       programId, rango: diciembre, hoy: "2026-12-31", ahora: new Date("2026-12-31T12:00:00-05:00"),
     }, 1, db);
     expect(lista.filas.map((fila) => [fila.concepto, fila.fecha])).toEqual([["Uno a uno", "2026-12-03"]]);
+    const [listaDeDinero] = await listaDeMetrica("contratado", {
+      programId, rango: diciembre, hoy: "2026-12-31", ahora: new Date("2026-12-31T12:00:00-05:00"),
+    }, 1, db);
+    expect(listaDeDinero.filas.map((fila) => [fila.id, fila.fecha])).toEqual([[linea.id, "2026-12-03"]]);
+    expect(listaDeDinero.dinero).toEqual(diciembreConSkus.dinero);
   });
 
   it("ADR 0137 punto 14: un abono anulado no cuenta y un adicional suma su propia línea vendida", async () => {

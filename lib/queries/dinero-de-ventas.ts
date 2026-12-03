@@ -34,8 +34,6 @@ export interface DineroDeVentas {
   sinSaldoCalculable: number;
   /** Ventas sin valor vendido: alarma de integridad incluida en `sinSaldoCalculable`. */
   sinValorVendido: number;
-  /** Conteo por nombre de SKU cuando el conjunto nació de líneas del rango. */
-  desgloseSkus?: ReadonlyArray<{ nombre: string; cantidad: number }>;
 }
 
 export const SIN_DINERO: DineroDeVentas = {
@@ -126,17 +124,9 @@ export function sumarDineroDeVentas(xs: readonly DineroDeVentas[]): DineroDeVent
     sinSaldoCalculable: t.sinSaldoCalculable + x.sinSaldoCalculable,
     sinValorVendido: t.sinValorVendido + x.sinValorVendido,
   }), { ...SIN_DINERO });
-  const porSku = new Map<string, number>();
-  for (const x of xs) for (const sku of x.desgloseSkus ?? []) {
-    porSku.set(sku.nombre, (porSku.get(sku.nombre) ?? 0) + sku.cantidad);
-  }
   return {
     ...total,
     vendido: centavos(total.vendido), recaudado: centavos(total.recaudado),
     porCobrar: centavos(total.porCobrar), sobrepago: centavos(total.sobrepago),
-    ...(porSku.size > 0 ? {
-      desgloseSkus: [...porSku].map(([nombre, cantidad]) => ({ nombre, cantidad }))
-        .sort((a, b) => b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre)),
-    } : {}),
   };
 }
