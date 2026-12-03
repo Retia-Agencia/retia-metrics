@@ -9,7 +9,7 @@ import { citaPorVenirDeDealAbierto, noAsistio, noAsistioSql, ocurrio, ocurrioSql
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
-import { abonos, calls, deals, dealEtapaHistorial, leads, piezas, sources, submissions, users } from "@/lib/db/schema";
+import { abonos, calls, deals, definicionCitas, dealEtapaHistorial, leads, piezas, sources, submissions, users } from "@/lib/db/schema";
 import { cajaConMonedaDelPrograma, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type Rango } from "@/lib/queries/dashboard";
 import { claveCloserSql, claveDeCloser, claveDeCloserSql, etiquetaDeCloserSql } from "@/lib/closers/identidad";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -43,6 +43,8 @@ import { cargarEscalera, ESCALONES_QUE_PAGARON, GRUPOS_DE_CIERRE, esEscalon, esG
 import { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { cargarRoasDePauta, filtrarEnviosDePauta, type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
+import type { TipoDeCierre, TipoDeCita } from "@/lib/deals/tipo-de-cita";
+import { ventasConTipoDeCierreDelAlcance } from "@/lib/queries/tipo-de-cita";
 import {
   cargarEmbudoComercial,
   esMetricaDelEmbudoComercial,
@@ -164,6 +166,10 @@ export interface FiltrosDeMetrica {
   categoria?: "con_utm" | "sin_utm" | "macro" | "pieza_desconocida";
   /** Solo registros (Envíos, 429): completos o parciales; sin él, los dos. */
   tipo?: "completo" | "parcial";
+  /** Solo Citas: tipo calculado de cada cita dentro de su deal. */
+  tipoDeCita?: TipoDeCita;
+  /** Solo Ventas: tipo de la última cita ocurrida hasta el día de venta. */
+  tipoDeCierre?: TipoDeCierre;
   area?: string;
   canal?: string | null;
   /** Solo registros y agendas creadas: el `utm_campaign` crudo (Pauta profundiza canal, campaña y contenido). */
@@ -190,7 +196,7 @@ export interface FiltrosDeMetrica {
  */
 const CAMPOS_DE_LA_CLAVE = {
   programId: true, rango: true, claveCloser: true, moneda: true, cohorteId: true, nombreDeSku: true, skuId: true, origenDeal: true, ahora: true,
-  hoy: true, etapa: true, antiguedad: true, source: true, medium: true, categoria: true, tipo: true, area: true, canal: true,
+  hoy: true, etapa: true, antiguedad: true, source: true, medium: true, categoria: true, tipo: true, tipoDeCita: true, tipoDeCierre: true, area: true, canal: true,
   campaign: true, resultado: true, orden: true, escalon: true, grupo: true, pago: true, calidad: true, nivel: true,
   idMeta: true, paso: true, corte: true,
 } as const satisfies Record<keyof FiltrosDeMetrica, true>;
@@ -527,6 +533,11 @@ function consultaDe(
           and(
             filtroLlamadas(alcance, db),
             metrica === "agendas" ? citaNiCanceladaNiReagendada() : undefined,
+            metrica === "agendas" && filtros.tipoDeCita ? inArray(
+              calls.id,
+              db.select({ id: definicionCitas.idDeLaLlamada }).from(definicionCitas)
+                .where(eq(definicionCitas.tipo, filtros.tipoDeCita)),
+            ) : undefined,
             metrica === "citas_debidas" ? citaDebida(filtros.ahora ?? new Date()) : undefined,
             metrica === "citas_sin_marcar" ? citaDebidaSinMarcar(filtros.ahora ?? new Date()) : undefined,
             metrica === "canceladas" ? eq(calls.resultado, "cancelada") : undefined,
@@ -596,6 +607,9 @@ function consultaDe(
     case "cierres":
     case "contratado": {
       const ventas = ventasConDiaEn(db, alcance.rango).as(VENTAS_DE_LA_LISTA);
+      const ventasPorTipo = filtros.tipoDeCierre
+        ? ventasConTipoDeCierreDelAlcance(alcance, db).as("ventas_filtradas_por_tipo")
+        : null;
       return db
         .select(campos)
         .from(deals)
@@ -604,6 +618,11 @@ function consultaDe(
         .innerJoin(ventas, and(eq(ventas.dealId, deals.id), incluyendoAnulados(ventas)))
         .where(and(
           filtroCierres(alcance, db),
+          metrica === "cierres" && filtros.tipoDeCierre && ventasPorTipo ? inArray(
+            deals.id,
+            db.select({ dealId: ventasPorTipo.dealId }).from(ventasPorTipo)
+              .where(eq(ventasPorTipo.tipo, filtros.tipoDeCierre)),
+          ) : undefined,
           // La lista de ventas de un área (Pauta, cumplimiento): la misma regla que la cifra de ventas de esa área.
           idsDelCorte ? inArray(deals.id, idsDelCorte) : filtros.area ? inArray(deals.id, dealsDelArea(db, alcance.programId, filtros.area)) : undefined,
           vigente(deals),

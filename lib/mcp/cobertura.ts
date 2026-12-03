@@ -225,9 +225,6 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   citas_del_dia: "Se pide por consultar_hechos: son las citas agrupadas por el día de la cita.",
   show_sin_confirmar: "Cifra de resumen_del_hub: es una tasa del grupo de citas y comparte sus filas.",
   cita_a_venta: "Cifra de resumen_del_hub: es una tasa del grupo de citas y comparte sus filas.",
-  nacio_agenda_del_dia: "Se pide por consultar_hechos: es una clasificación de las ventas según sus llamadas.",
-  nacio_seguimiento: "Se pide por consultar_hechos: es una clasificación de las ventas según sus llamadas.",
-  nacio_sin_llamada: "Se pide por consultar_hechos: es una clasificación de las ventas según sus llamadas.",
   meta: "Cifra de resumen_del_hub: es el objetivo declarado de la cohorte, no filas operativas.",
   objetivo_cohorte: "Cifra de resumen_del_hub: es el objetivo declarado de la cohorte, no filas operativas.",
   objetivo_de_leads: "Cifra de resumen_del_hub: es un objetivo declarado por día, no filas operativas.",
@@ -280,8 +277,9 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
  * 18-nov (auditoría D-2): 52 → 54 por dos conceptos NUEVOS, `vendido_cohorte` y `ventas_cohorte`, el numerador del ROAS que la
  * tabla de Pauta muestra para que ROAS = vendido de la cohorte ÷ inversión se pueda comprobar. Salen en el bloque `pauta`.
  * 26-nov (Mi espacio 2b): 54 → 55 por `show_sin_confirmar`, concepto NUEVO que sale como cifra de resumen_del_hub.
+ * 3-dic (503b): 55 → 52 al retirar las tres claves de «Cómo nació la venta», reemplazadas por el tipo de cierre.
  */
-export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 55;
+export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 52;
 
 /** Solo baja cuando un concepto pendiente entra al MCP. */
 export const TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP = 0;

@@ -25,6 +25,7 @@ import { useAccion } from "./uso-accion";
 import { horaElegidaCompleta, SelectorDeHora, type HoraElegida } from "@/components/calendly/selector-de-hora";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import type { PendienteDeal } from "@/lib/deals/etapas";
+import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 
 /**
  * Las llamadas del deal (ticket 074, ADR 0037, ADR 0015; segunda pasada, ticket 176):
@@ -90,6 +91,7 @@ export function FichaLlamadas({
           {esCitaManual(c.origen) ? (
             <Badge variant="alerta" title="El lead no recibe invitación: avísale tú.">Cita manual</Badge>
           ) : null}
+          {c.tipo ? <Badge variant={c.tipo === "sin_definir" ? "alerta" : "neutro"}>{TIPOS_DE_CITA[c.tipo].nombre}</Badge> : null}
           {c.sinGrain ? <Badge variant="peligro">Sin Grain</Badge> : null}
           <span className={anulada ? "cifra line-through" : "cifra"}>
             {c.fechaAgenda ? `Cita ${fechaHoraEnBogota(c.fechaAgenda)}` : "Sin fecha de cita"}

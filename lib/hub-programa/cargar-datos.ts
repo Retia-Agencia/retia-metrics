@@ -43,6 +43,7 @@ import {
   type DetalleDeCifra,
 } from "@/lib/queries/vista-metrica";
 import type { VentanaRitmo } from "@/lib/queries/proyeccion";
+import { citasPorTipoDelRango, ventasPorTipoDeCierreDelRango } from "@/lib/queries/tipo-de-cita";
 
 export type SeccionDelHubDelPrograma = SeccionDelHub;
 
@@ -126,6 +127,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     detalleCitasSinMarcarComercial,
     detallesOperacionCrudos,
     vistaComercial,
+    distribucionPorTipo,
     alertas,
     configuracionCruda,
   ] = await Promise.all([
@@ -162,6 +164,18 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
           programa, busqueda, vista, cohorteId, cohorteIdDeB, origen, hoy, veEquipo, rol, dineroPorCloserPendiente,
         })
       : null,
+    seccion === "comercial" && !sinActividad
+      ? Promise.all([
+          citasPorTipoDelRango({
+            programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
+            cohorteId, ...vista.filtrosDeSku,
+          }, db),
+          ventasPorTipoDeCierreDelRango({
+            programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
+            cohorteId, ...vista.filtrosDeSku,
+          }, db),
+        ])
+      : null,
     esHoy ? alertasDelPrograma(programa.id, hoy, db) : undefined,
     esHoy && configurar ? leerConfiguracionDeHoy(programa.id, db) : null,
   ]);
@@ -179,7 +193,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       }),
     )) : undefined;
     return {
-      seccion, vista, cohorteId, sinActividad, detalles, detallesOperacion, vistaComercial, evidencia, showPorCita,
+      seccion, vista, cohorteId, sinActividad, detalles, detallesOperacion, vistaComercial, distribucionPorTipo, evidencia, showPorCita,
       detalleCitasSinMarcarComercial: proyectar(detalleCitasSinMarcarComercial),
     } as const;
   }

@@ -5,6 +5,7 @@ import { PASOS_DE_CONVERSION } from "@/lib/queries/embudo-etapas";
 import { ESCALONES, GRUPOS_DE_CIERRE } from "@/lib/queries/escalera";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { camposMcpDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
+import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 
 export const METRICAS_DE_LISTA = [
   "caja", "agendas", "canceladas", "citas_debidas", "citas_sin_marcar", "shows", "no_shows",
@@ -33,6 +34,8 @@ export const camposDeFiltrosDeLista = {
   source: z.string().max(300).optional(),
   medium: z.string().max(300).optional(),
   tipo: z.enum(["completo", "parcial"]).optional(),
+  tipo_de_cita: z.enum(Object.keys(TIPOS_DE_CITA) as [keyof typeof TIPOS_DE_CITA, ...(keyof typeof TIPOS_DE_CITA)[]]).optional(),
+  tipo_de_cierre: z.enum(Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as [keyof typeof NOMBRE_DE_TIPO_DE_CIERRE, ...(keyof typeof NOMBRE_DE_TIPO_DE_CIERRE)[]]).optional(),
   categoria: z.enum(["con_utm", "sin_utm", "macro", "pieza_desconocida"]).optional(),
   area: z.enum(["paid", "organico", "referidos", "sin_utm"]).optional(),
   canal: z.string().max(300).optional(),
@@ -84,9 +87,11 @@ const METRICAS_CON_AREA: readonly string[] = [
 const METRICAS_DE_GRUPO_CON_AREA: readonly string[] = ["grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show", "grupo_pendientes"];
 
 export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }: { esAdmin: boolean }): boolean {
-  const { metrica, tipo, resultado, area, canal, pago, source, medium, campaign, categoria, closer, orden, nivel, id, paso, escalon, grupo, calidad, moneda, origen, etapa, antiguedad } = filtros;
+  const { metrica, tipo, tipo_de_cita, tipo_de_cierre, resultado, area, canal, pago, source, medium, campaign, categoria, closer, orden, nivel, id, paso, escalon, grupo, calidad, moneda, origen, etapa, antiguedad } = filtros;
   const { esListaDePauta, esListaDeOrigen } = tipoDeLista(filtros);
   if (tipo !== undefined && metrica !== "registros") return false;
+  if (tipo_de_cita !== undefined && metrica !== "agendas") return false;
+  if (tipo_de_cierre !== undefined && metrica !== "cierres") return false;
   if (resultado !== undefined && metrica !== "agendas_creadas") return false;
   if (metrica === "escalera" && (area !== undefined || canal !== undefined)) return false;
   if (pago !== undefined && metrica !== "escalera") return false;

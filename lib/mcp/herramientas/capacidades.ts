@@ -25,6 +25,10 @@ const consulta = z.object({
     dimensiones: z.array(z.string()).describe("Formas válidas de agrupar y filtrar este hecho."),
     medidas: z.array(z.string()).describe("Cifras que entrega este hecho."),
     filtros: z.array(z.string()).describe("Filtros disponibles para el rol actual."),
+    valores: z.record(z.string(), z.array(z.object({
+      valor: z.string().describe("Valor estable para agrupar o filtrar."),
+      etiqueta: z.string().describe("Nombre legible del valor."),
+    }).strict())).optional().describe("Valores cerrados de las dimensiones que los tienen."),
   }).strict()).optional().describe("Contrato consultable de cada hecho base."),
 }).strict().describe("Consulta que la persona actual puede usar.");
 
@@ -81,7 +85,12 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
           const veEquipo = veEquipoComercial(contexto.rol);
           base.hechos = Object.fromEntries(Object.entries(HECHOS_CONSULTABLES).map(([nombre, hecho]) => {
             const dimensiones = dimensionesVisibles(hecho.dimensiones, veEquipo);
-            return [nombre, { dimensiones, medidas: hecho.medidas, filtros: dimensiones }];
+            return [nombre, {
+              dimensiones,
+              medidas: hecho.medidas,
+              filtros: dimensiones,
+              ...(hecho.valoresDeDimensiones ? { valores: hecho.valoresDeDimensiones } : {}),
+            }];
           }));
         }
       }
