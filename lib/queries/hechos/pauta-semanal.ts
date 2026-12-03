@@ -537,7 +537,10 @@ export async function cargarPautaSemanal(
   const rangos = [args.rango, ...columnas];
   const [porRango, grupoTotal, gruposDeColumnas] = await Promise.all([
     porColumnas(rangos, async (rango) => {
-      const [gastoUsd, costoMeta, costoCrm, dinero, roas] = await Promise.all([
+      // El denominador del costo es la MISMA cifra que pinta la celda "Agendadas" de ese rango (412 F); la ventana
+      // la recibe en vez de volver a contarla, y el costo del CRM reusa su gasto en vez de leerla otra vez (503c).
+      const agendasCrm = agendas.filter((fila) => enRango(fila.dia, rango)).reduce((n, fila) => n + fila.agendas, 0);
+      const [gastoUsd, costoMeta, dinero, roas] = await Promise.all([
         corte ? null : gastoConvertido(db, args.programId, rango),
         sinDetalleDeAgenda ? null : costoPorAgendaDeVentana(db, {
           programId: args.programId,
@@ -545,19 +548,13 @@ export async function cargarPautaSemanal(
           hasta: rango.hasta,
           corte,
           cohorteId: args.cohorteId,
-        }),
-        // El denominador del costo es la MISMA cifra que pinta la celda "Agendadas" de ese rango (412 F).
-        sinDetalleDeAgenda ? null : costoPorAgendaDelCrm(db, {
-          programId: args.programId,
-          desde: rango.desde,
-          hasta: rango.hasta,
-          corte,
-          agendasCrm: agendas.filter((fila) => enRango(fila.dia, rango)).reduce((n, fila) => n + fila.agendas, 0),
+          agendasCrm,
         }),
         dineroDeVentas(db, ventas.filter((fila) => enRango(fila.dia, rango)).map((fila) => fila.dealId)),
         roasDelPeriodo && rango === args.rango && args.cohorteId === null ? roasDelPeriodo
           : cargarRoasDePauta(db, args.programId, rango, args.hoy, ahora, args.cohorteId, corte),
       ]);
+      const costoCrm = costoMeta ? costoPorAgendaDelCrm(costoMeta, agendasCrm) : null;
       return { gastoUsd, costoMeta, costoCrm, dinero, roas };
     }),
     grupoDeCitas(db, {

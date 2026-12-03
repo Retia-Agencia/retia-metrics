@@ -3,6 +3,7 @@ import { calls, cuentasPublicitarias, deals, gastoPauta, leads, pautaObjetos, pr
 import type { Db } from "@/lib/db/tipos";
 import { agendasDePauta } from "@/lib/queries/hechos/agenda";
 import { costoPorAgendaDelCrm } from "@/lib/queries/hechos/costo-agenda-crm";
+import { costoPorAgendaDeVentana } from "@/lib/semaforo/costo-por-agenda";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -77,7 +78,7 @@ describe("costoPorAgendaDelCrm", () => {
 
     const rango = { desde: "2026-11-05", hasta: "2026-11-05" };
     const agendasCrm = (await agendasDePauta(db, { programId: p.id, rango })).reduce((n, f) => n + f.agendas, 0);
-    const resultado = await costoPorAgendaDelCrm(db, { programId: p.id, ...rango, agendasCrm });
+    const resultado = costoPorAgendaDelCrm(await costoPorAgendaDeVentana(db, { programId: p.id, ...rango, agendasCrm }), agendasCrm);
     // D-2: el costo usa solo el gasto de campañas con propósito agenda (300k); la campaña sin propósito (200k)
     // va aparte en "Otras campañas". Antes del 412 F este test esperaba 500k y "otras" en 0, que contradecía D-2.
     expect(resultado).toEqual({
@@ -96,7 +97,7 @@ describe("costoPorAgendaDelCrm", () => {
 
     const rango = { desde: "2026-11-05", hasta: "2026-11-05" };
     const agendasCrm = (await agendasDePauta(db, { programId: p.id, rango })).reduce((n, f) => n + f.agendas, 0);
-    const resultado = await costoPorAgendaDelCrm(db, { programId: p.id, ...rango, agendasCrm });
+    const resultado = costoPorAgendaDelCrm(await costoPorAgendaDeVentana(db, { programId: p.id, ...rango, agendasCrm }), agendasCrm);
     expect(resultado.agendasCrm).toBe(1);
     expect(resultado.gasto).toBe(0);
     expect(resultado.costo.valor).toBeNull();

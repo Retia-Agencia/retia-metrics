@@ -363,7 +363,11 @@ export async function costoPorAgenda(
 
 export async function costoPorAgendaDeVentana(
   db: Db,
-  args: { programId: string; desde: string; hasta: string; cohorteId?: string | null; corte?: CortePauta | null },
+  args: {
+    programId: string; desde: string; hasta: string; cohorteId?: string | null; corte?: CortePauta | null;
+    /** Las agendas ya contadas por quien pinta la celda (tabla de Pauta): con ellas no se vuelven a leer (503c). */
+    agendasCrm?: number;
+  },
 ): Promise<CostoPorAgenda> {
   const filas = await gastoParaCostoPorAgenda(db, args.programId, args.desde, args.hasta);
   const objetos = await objetosDePautaDelPrograma(db, args.programId);
@@ -390,11 +394,12 @@ export async function costoPorAgendaDeVentana(
   });
   const [idsCampanas, agendasCrm, mide, coberturaGasto] = await Promise.all([
     idsDeCampanas(db),
-    args.corte ? agendasDelCorte(db, { ...args, corte: args.corte }) : agendasDePauta(db, {
-      programId: args.programId,
-      rango: { desde: args.desde, hasta: args.hasta },
-      cohorteId: args.cohorteId,
-    }).then(totalDeAgendas),
+    args.agendasCrm !== undefined ? args.agendasCrm
+      : args.corte ? agendasDelCorte(db, { ...args, corte: args.corte }) : agendasDePauta(db, {
+        programId: args.programId,
+        rango: { desde: args.desde, hasta: args.hasta },
+        cohorteId: args.cohorteId,
+      }).then(totalDeAgendas),
     programaMideAgendasMeta(db, args.programId),
     coberturaDeGasto(db, args.programId, { desde: args.desde, hasta: args.hasta }),
   ]);

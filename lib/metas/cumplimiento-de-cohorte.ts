@@ -9,7 +9,7 @@ import { diasHabilesEntre, esperadoLineal } from "@/lib/dias-habiles";
 import { cohorteActiva, type Cohorte } from "@/lib/queries/cohortes";
 import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
 import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
-import { agendasDeLaCohorte } from "@/lib/queries/hechos/agenda";
+import { agendasDeLaCohorte, agendasDePauta } from "@/lib/queries/hechos/agenda";
 import { gastoConvertido } from "@/lib/queries/hechos/gasto";
 import { listar as listarVentas } from "@/lib/queries/hechos/venta";
 import { listaDeMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
@@ -98,6 +98,8 @@ export interface EntradaDeCumplimiento {
   ventasTotales: { cantidad: number; vendidoUsd: number };
   ventasPauta: { cantidad: number; vendidoUsd: number };
   agendas: number;
+  /** Agendadas de Pauta de la cohorte (D-20, `agendasDePauta`): el denominador del costo promedio, igual que el costo por agenda del CRM. */
+  agendasPauta: number;
   metas: { agendas: number | null; ventasPauta: number | null; costoPorAgenda: number | null; inversion: number | null };
   gastoCop: number;
   proyeccion: { agendasRequeridasDia: ValorDeProyeccion; faltan: number } | null;
@@ -143,7 +145,8 @@ export function armarCumplimiento(entrada: EntradaDeCumplimiento): CumplimientoD
   const metaCumplida = metaAgendas !== null && entrada.agendas >= metaAgendas || entrada.proyeccion?.faltan === 0;
   const agendasDia = entrada.proyeccion?.agendasRequeridasDia ?? null;
   const valorAgendasDia = agendasDia?.valor ?? null;
-  const costoPromedio = entrada.agendas > 0 ? entrada.gastoCop / entrada.agendas : null;
+  // La inversión es solo de pauta: se divide entre las agendadas de pauta, no entre las de todos los orígenes (503c).
+  const costoPromedio = entrada.agendasPauta > 0 ? entrada.gastoCop / entrada.agendasPauta : null;
   const finDelRitmo = c.fechaCierreVentas !== null && c.fechaCierreVentas < entrada.hoy ? c.fechaCierreVentas : entrada.hoy;
   const diasDelRitmo = c.fechaInicioVentas && c.fechaInicioVentas <= entrada.hoy ? diasHabilesEntre(c.fechaInicioVentas, finDelRitmo) : null;
   return {
@@ -194,13 +197,13 @@ export async function leerCumplimientoDeCohorte(
   if (!cohorte) return armarCumplimiento({
     hoy, cohorte: null, esActiva: false,
     ventasTotales: { cantidad: 0, vendidoUsd: 0 }, ventasPauta: { cantidad: 0, vendidoUsd: 0 },
-    agendas: 0, metas: { agendas: null, ventasPauta: null, costoPorAgenda: null, inversion: null },
+    agendas: 0, agendasPauta: 0, metas: { agendas: null, ventasPauta: null, costoPorAgenda: null, inversion: null },
     gastoCop: 0, proyeccion: null,
   });
   const rangoAgendas = cohorte.fechaInicioVentas ? { desde: cohorte.fechaInicioVentas, hasta: hoy } : null;
   const esActiva = activa?.id === cohorte.id;
   const cerrada = cohorte.fechaCierreVentas !== null && hoy > cohorte.fechaCierreVentas;
-  const [ventasTotales, ventasPauta, agendas, objetivos, proyeccion, precioUsd] = await Promise.all([
+  const [ventasTotales, ventasPauta, agendas, agendasPauta, objetivos, proyeccion, precioUsd] = await Promise.all([
     ventasDeLaCohorte(db, cohorte.id, hoy),
     listarVentas(db, {
       programId,
@@ -210,6 +213,8 @@ export async function leerCumplimientoDeCohorte(
       pagina: { limite: 10_000, offset: 0 },
     }),
     rangoAgendas ? agendasDeLaCohorte(db, { programId, rango: rangoAgendas, cohorteId: cohorte.id }) : Promise.resolve(0),
+    rangoAgendas ? agendasDePauta(db, { programId, rango: rangoAgendas, cohorteId: cohorte.id, agruparPor: [] })
+      .then((filas) => filas.reduce((total, fila) => total + fila.agendas, 0)) : Promise.resolve(0),
     objetivosDeCohortes(db, [cohorte.id]),
     esActiva && !cerrada ? leerProyeccion({ programId, hoy }, db) : Promise.resolve(null),
     precioDeReferenciaDelCiclo(db, cohorte.id),
@@ -234,6 +239,7 @@ export async function leerCumplimientoDeCohorte(
     ventasTotales: { cantidad: ventasTotales.length, vendidoUsd: dineroTotal.vendido },
     ventasPauta: { cantidad: ventasPauta.filas.length, vendidoUsd: dineroPauta.vendido },
     agendas,
+    agendasPauta,
     metas: {
       agendas: meta("agendas", null),
       ventasPauta: meta("cupos", "paid"),
