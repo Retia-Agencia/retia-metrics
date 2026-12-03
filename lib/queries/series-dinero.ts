@@ -7,7 +7,7 @@ import { lineasVendidasDelRango, type Rango } from "@/lib/queries/dashboard";
 import { filtroCaja, ventasDelAlcance } from "@/lib/queries/metricas-filtros";
 import { leerMetasDelMes } from "@/lib/queries/metas";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
-import { vigente } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
 
 /** Lo que pasó cada día de una ventana: el insumo de toda gráfica de Dinero (ticket 370). */
@@ -61,7 +61,7 @@ async function leerVentana(
     // El valor vendido del deal viaja en la misma lectura: es la alarma «sin valor vendido» de cada venta.
     db.select({ dealId: ventasDelPeriodo.dealId, dia: ventasDelPeriodo.dia, valorVendidoUsd: deals.valorVendidoUsd })
       .from(ventasDelPeriodo)
-      .innerJoin(deals, and(eq(deals.id, ventasDelPeriodo.dealId), vigente(deals))),
+      .innerJoin(deals, and(eq(deals.id, ventasDelPeriodo.dealId), vigente(deals), incluyendoAnulados(ventasDelPeriodo))),
     lineasVendidasDelRango(alcance, db),
     db.select({ dia: abonos.fecha, moneda: abonos.moneda, total: sumaDeAbonos() })
       .from(abonos)
