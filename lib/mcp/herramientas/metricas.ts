@@ -10,6 +10,8 @@ import {
   TAMANO_PAGINA,
 } from "@/lib/queries/metricas-con-filas";
 import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, tipoDeLista } from "@/lib/queries/filtros-de-lista";
+import { resolverCohorte, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { armarVistaDelDashboard, cohorteDeLaPauta, resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { nombreDeEtapa, proyectarDashboardSegunRol, vistaDeLista } from "@/lib/queries/vista-metrica";
 import type { Herramienta } from "./tipos";
@@ -227,6 +229,8 @@ const entradaMetrica = z.object({
   metrica: z.enum(METRICAS_DE_LISTA),
   ...camposDePeriodoMcp,
   pagina: z.number().int().min(1).max(1_000_000).default(1),
+  /** Nombre o id de la cohorte, o «todas». Sin pedirla, todas: el periodo «Desde el inicio» arranca con el programa. */
+  cohorte: z.string().min(1).max(300).optional(),
   ...camposDeFiltrosDeLista,
 }).strict();
 
@@ -235,7 +239,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
   titulo: "Consultar una métrica",
   descripcion:
     "Úsala cuando necesites explicar una métrica del Hub, filtrarla o abrir sus filas. Devuelve su total, desgloses por responsable, etapa y antigüedad, y hasta 50 filas de la página pedida. " +
-    "Programa y periodo son obligatorios; las fechas son días de Bogotá. Admite los mismos filtros semánticos de las listas del Hub: origen " +
+    "Programa y periodo son obligatorios; las fechas son días de Bogotá. La cohorte acepta nombre o id; sin pedirla son todas. Admite los mismos filtros semánticos de las listas del Hub: origen " +
     "(fuente, medio, categoría, área, canal y campaña), escalera de conversión y jerarquía de pauta; cada filtro solo existe para las métricas donde tiene sentido. " +
     "El filtro closer acepta solo el código opaco que devuelve el CRM. " +
     "Los montos siempre incluyen moneda, — significa que no se puede calcular y la respuesta indica si existe una página siguiente. No mezcla programas ni modifica datos.",
@@ -252,6 +256,11 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       throw new ErrorDeApp("No existe esa lista", 404);
     }
     const busqueda = busquedaDePeriodoMcp(entrada);
+    // Sin cohorte pedida son todas, y se le dice así a la lista: si no, «Desde el inicio» arrancaba
+    // en la cohorte activa mientras la cifra sumaba todas (512).
+    const filtroDeCohorte: FiltroAplicado = entrada.cohorte
+      ? await resolverCohorte(contexto.db, programa.id, programa.nombre, entrada.cohorte)
+      : { campo: "cohorte", id: null, nombre: "Todas", origen: "por_defecto" };
     const { source, medium, canal, campaign } = normalizarFiltrosDeOrigen(entrada);
     const vista = await vistaDeLista({
       programId: programa.id,
@@ -259,6 +268,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       busqueda,
       hoy: hoyEnBogota(),
       codigoCloser: entrada.closer,
+      cohorteId: filtroDeCohorte.id ?? TODAS_LAS_COHORTES,
       moneda: entrada.moneda,
       nombreDeSku: entrada.nombre_del_sku,
       skuId: entrada.sku,
@@ -341,6 +351,10 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
         metrica: entrada.metrica,
         periodo: { desde: vista.periodo.a.desde, hasta: vista.periodo.a.hasta },
         filtros_aplicados: [
+          {
+            campo: "cohorte" as const, id: filtroDeCohorte.id, nombre: filtroDeCohorte.nombre, origen: filtroDeCohorte.origen,
+            ...(filtroDeCohorte.origen === "por_defecto" ? { como_quitarlo: "Pide cohorte con su nombre (por ejemplo C4) para ver una sola." } : {}),
+          },
           ...(entrada.nombre_del_sku ? [{ campo: "nombre_del_sku" as const, id: entrada.nombre_del_sku, nombre: entrada.nombre_del_sku, origen: "pedido" as const }] : []),
           ...(entrada.sku ? [{ campo: "sku" as const, id: entrada.sku, nombre: entrada.sku, origen: "pedido" as const }] : []),
         ],

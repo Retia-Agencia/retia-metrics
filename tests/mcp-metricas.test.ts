@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "next-auth";
-import { calls, deals, dealEtapaHistorial, leads, miembrosPrograma, programs, sources, submissions, users } from "@/lib/db/schema";
+import { calls, cohorts, deals, dealEtapaHistorial, leads, miembrosPrograma, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { consultarMetricaMcp, resumenDelHubMcp } from "@/lib/mcp/herramientas/metricas";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
@@ -207,6 +207,22 @@ describe("herramientas MCP de métricas", () => {
     expect(resumen.total).toBe(pagina.subtotal.cantidad);
     expect(consultarMetricaMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:contratadoUsd|embudo|cierres|dinero)"\s*:/);
+  });
+
+  // Atrapa: el MCP no podía filtrar por cohorte; respondía todas sin decirlo, mientras el Hub filtraba (512).
+  it("consultar_metrica filtra por la cohorte pedida y, sin pedirla, declara que son todas", async () => {
+    await db.insert(cohorts).values({ programId: programaA, codigo: "C9", metaCupos: 5 });
+    const pedir = (cohorte?: string) => consultarMetricaMcp.ejecutar(contexto(gerenteId, "gerente"), {
+      programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
+      ...(cohorte ? { cohorte } : {}),
+    });
+    const [conCohorte, sinCohorte] = [await pedir("C9"), await pedir()];
+
+    expect((conCohorte.estructurado.resumen as { total: number }).total).toBe(0);
+    expect(conCohorte.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "cohorte", nombre: "C9", origen: "pedido" }));
+    expect((sinCohorte.estructurado.resumen as { total: number }).total).toBe(1);
+    expect(sinCohorte.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "cohorte", id: null, origen: "por_defecto" }));
+    expect(consultarMetricaMcp.salida.safeParse(conCohorte.estructurado).success).toBe(true);
   });
 
   it("consultar_metrica aplica los filtros de origen igual que la función de página", async () => {

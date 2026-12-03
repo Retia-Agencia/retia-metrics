@@ -68,11 +68,12 @@ export const salidaDeConsultaDeMetrica = z.object({
   metrica: z.enum(METRICAS_DE_LISTA).describe("Clave canónica o identificador de la métrica aceptado por la consulta."),
   periodo,
   filtros_aplicados: z.array(z.object({
-    campo: z.enum(["nombre_del_sku", "sku"]).describe("Filtro de SKU aplicado."),
-    id: z.string().describe("Valor pedido del filtro: slug del nombre del SKU o código del SKU."),
+    campo: z.enum(["cohorte", "nombre_del_sku", "sku"]).describe("Filtro aplicado: la cohorte o un filtro de SKU."),
+    id: z.string().nullable().describe("Id de la cohorte (null = todas), slug del nombre del SKU o código del SKU."),
     nombre: z.string().describe("Valor del filtro tal como se aplicó."),
-    origen: z.literal("pedido").describe("Todo filtro de SKU lo pidió quien consulta; ninguno es por defecto."),
-  }).strict()).describe("Filtros de SKU aplicados a la misma población del Hub."),
+    origen: z.enum(["pedido", "por_defecto"]).describe("Si lo pidió quien consulta o es el valor por defecto (solo la cohorte: todas)."),
+    como_quitarlo: z.string().optional().describe("Cómo cambiar un valor por defecto."),
+  }).strict()).describe("Cohorte y filtros de SKU aplicados a la misma población del Hub."),
   resumen: z.object({
     disponible: z.boolean().describe("Indica si la métrica se puede calcular con los datos disponibles."),
     total: z.number().describe("Cantidad total de filas que cumplen la métrica y los filtros."),
