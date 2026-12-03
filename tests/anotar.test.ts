@@ -179,7 +179,7 @@ describe("anotar", () => {
       comentario: "Volver cuando confirme presupuesto",
       proximoContacto: "2026-10-12",
     });
-    expect(resumenDelCambio(resultado.cambio).some((linea) => linea.startsWith("Quedó en Seguimiento hasta el"))).toBe(true);
+    expect(resumenDelCambio(resultado.cambio).some((linea) => linea.startsWith("Quedó en Hacer seguimiento hasta el"))).toBe(true);
   });
 
   it("Próxima cohorte asigna destino sin cambiar cohort_id ni etapa", async () => {
@@ -195,7 +195,7 @@ describe("anotar", () => {
       cohorteDestinoId,
     });
     expect(resultado.pendientePuesto).toBe("proxima_cohorte");
-    expect(resumenDelCambio(resultado.cambio)).toEqual(["Quedó en Próxima Cohorte."]);
+    expect(resumenDelCambio(resultado.cambio)).toEqual(["Quedó en Próxima cohorte."]);
     expect(await db.select().from(changeLog).where(eq(changeLog.registroId, deal.id))).toEqual(
       expect.arrayContaining([expect.objectContaining({ campo: "cohorteDestinoId", valorAnterior: null, valorNuevo: cohorteDestinoId })]),
     );

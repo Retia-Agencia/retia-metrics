@@ -39,7 +39,7 @@ export const NOMBRE_DE_ETAPA: Readonly<Record<EtapaDeal, string>> = {
   a_futuro: "A futuro",
 };
 export const NOMBRE_DE_PENDIENTE: Readonly<Record<PendienteDeal, string>> = {
-  reagenda: "Por reagendar", seguimiento: "Seguimiento", proxima_cohorte: "Próxima Cohorte",
+  reagenda: "Reagendar", seguimiento: "Hacer seguimiento", proxima_cohorte: "Próxima cohorte",
 };
 
 export type ColumnaDelTablero = EtapaDeal;

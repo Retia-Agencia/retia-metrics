@@ -22,19 +22,19 @@ describe("resumenDelCambio", () => {
         pendienteDespues: "seguimiento",
         fechaPendiente: "2026-10-12",
       }),
-    ).toEqual(["Quedó en Seguimiento hasta el 12 oct 2026."]);
+    ).toEqual(["Quedó en Hacer seguimiento hasta el 12 oct 2026."]);
   });
 
   it("un pendiente puesto sin fecha no inventa un día", () => {
     expect(
       resumenDelCambio({ ...base, pendienteDespues: "reagenda" }),
-    ).toEqual(["Quedó en Por reagendar."]);
+    ).toEqual(["Quedó en Reagendar."]);
   });
 
   it("un pendiente quitado sin cambio de etapa se anuncia", () => {
     expect(
       resumenDelCambio({ ...base, pendienteAntes: "seguimiento", pendienteDespues: null }),
-    ).toEqual(["Ya no está en Seguimiento."]);
+    ).toEqual(["Ya no está en Hacer seguimiento."]);
   });
 
   it("una llamada creada se dice con su fecha y hora en Bogotá", () => {
@@ -61,7 +61,7 @@ describe("resumenDelCambio", () => {
       }),
     ).toEqual([
       "El deal pasó a Atendido.",
-      "Quedó en Seguimiento hasta el 12 oct 2026.",
+      "Quedó en Hacer seguimiento hasta el 12 oct 2026.",
     ]);
   });
 

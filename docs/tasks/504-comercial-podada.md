@@ -38,7 +38,7 @@ el 505).
 aparecen (Mi espacio, MCP, Juanito) y se dice en el PR qué pantallas cambian de rótulo.
 
 **O-7, si Mani lo aprueba:** el grupo «Cerró con seguimiento» de la escalera (`GRUPOS_DE_CIERRE`,
-`lib/queries/escalera.ts`) pasa a «Pagó después de la llamada».
+`lib/queries/escalera.ts`) pasa a «Cerró días después».
 
 ## Done cuando
 

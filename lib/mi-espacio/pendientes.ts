@@ -1,4 +1,5 @@
 import type { Db } from "@/lib/db/tipos";
+import { NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
 import { diaDeCalendario, sumarDias } from "@/lib/dias-habiles";
 import {
   notificacionesCompletasDeChip,
@@ -11,9 +12,9 @@ export const TIPOS_DE_PENDIENTE = [
   { tipo: "sin_comprobante", chip: "sin_comprobante", etiqueta: "Sin comprobante", accion: "Subir comprobante", avisaJuanito: true },
   { tipo: "sin_grain", chip: "sin_grain", etiqueta: "Sin Grain", accion: "Pegar enlace de Grain", avisaJuanito: true },
   { tipo: "vencidos", chip: "vencidos", etiqueta: "Vencido", accion: "Abrir deal", avisaJuanito: true },
-  { tipo: "reagenda", chip: "reagenda", etiqueta: "Por reagendar", accion: "Reagendar", avisaJuanito: true },
+  { tipo: "reagenda", chip: "reagenda", etiqueta: NOMBRE_DE_PENDIENTE.reagenda, accion: "Agendar nueva cita", avisaJuanito: true },
   { tipo: "nuevos", chip: "nuevos", etiqueta: "Nuevo", accion: "Abrir deal", avisaJuanito: true },
-  { tipo: "seguimiento", chip: "seguimiento", etiqueta: "Seguimiento", accion: "Abrir deal", avisaJuanito: false },
+  { tipo: "seguimiento", chip: "seguimiento", etiqueta: NOMBRE_DE_PENDIENTE.seguimiento, accion: "Abrir deal", avisaJuanito: false },
   { tipo: "calendly", chip: "calendly", etiqueta: "Cambio en Calendly", accion: "Abrir deal", avisaJuanito: false },
 ] as const satisfies readonly {
   tipo: ChipNotificacion;
