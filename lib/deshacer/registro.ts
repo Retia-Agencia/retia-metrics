@@ -159,7 +159,6 @@ export const registroDeals = {
   ownerUserId: restaurarDueno,
   ventaDirectaEn: sistema,
   ownerNovedadEn: sistema,
-  setterUserId: restaurar(deals, "deals", "setterUserId"),
   handoffEn: restaurar(deals, "deals", "handoffEn"),
   etapa: no("La etapa se corrige con el motor."),
   pendiente: no("El pendiente se corrige con el motor."),
@@ -231,8 +230,17 @@ export const registroActividades = {
   anuladoEn: anulacion, anuladoPor: anulacion, motivoAnulacion: anulacion,
 } satisfies Record<keyof typeof dealActividades.$inferSelect, ReglaDeCampo>;
 
+/**
+ * Campos que el deal ya no tiene pero que siguen en eventos viejos del `change_log` (ticket 513: el setter vive en la
+ * cita). Se omiten en un grupo para que el resto del evento (por ejemplo el dueño de un handoff) siga deshaciéndose; un
+ * evento que solo los cambió dice por qué no se deshace.
+ */
+const camposRetiradosDeDeals = {
+  setterUserId: { no: "El setter ya no vive en el deal: el crédito está en la cita.", omitirEnGrupo: true },
+} satisfies Record<string, ReglaDeCampo>;
+
 export const REGISTRO = {
-  deals: registroDeals,
+  deals: { ...registroDeals, ...camposRetiradosDeDeals },
   deal_lineas: registroLineas,
   calls: registroCalls,
   abonos: registroAbonos,

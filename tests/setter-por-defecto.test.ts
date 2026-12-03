@@ -96,7 +96,6 @@ describe("setter por defecto al abrir deals del sistema", () => {
     expect(await dealDe("sin-agenda@lead.test")).toMatchObject({
       etapa: "calificado",
       ownerUserId: setter.id,
-      setterUserId: null,
     });
   });
 
@@ -104,7 +103,7 @@ describe("setter por defecto al abrir deals del sistema", () => {
     await ingerirEntradas(db, programId, [entrada("sin-setter@lead.test", { parcial: true })], {
       aplicarReglaDeDeals: true,
     });
-    expect(await dealDe("sin-setter@lead.test")).toMatchObject({ ownerUserId: null, setterUserId: null });
+    expect(await dealDe("sin-setter@lead.test")).toMatchObject({ ownerUserId: null });
   });
 
   it("con agenda manda la host de Calendly y no el setter", async () => {
@@ -128,7 +127,6 @@ describe("setter por defecto al abrir deals del sistema", () => {
     expect(await dealDe("con-agenda@lead.test")).toMatchObject({
       etapa: "agendado",
       ownerUserId: host.id,
-      setterUserId: null,
     });
   });
 
@@ -144,7 +142,7 @@ describe("setter por defecto al abrir deals del sistema", () => {
     await ingerirEntradas(db, programId, [entrada("setter-inactivo@lead.test", { calidad: "Low" })], {
       aplicarReglaDeDeals: true,
     });
-    expect(await dealDe("setter-inactivo@lead.test")).toMatchObject({ ownerUserId: null, setterUserId: null });
+    expect(await dealDe("setter-inactivo@lead.test")).toMatchObject({ ownerUserId: null });
   });
 
   it("ignora al setter si su rol cambia a customer success", async () => {
@@ -155,7 +153,7 @@ describe("setter por defecto al abrir deals del sistema", () => {
     await ingerirEntradas(db, programId, [entrada("setter-cs@lead.test", { calidad: "High" })], {
       aplicarReglaDeDeals: true,
     });
-    expect(await dealDe("setter-cs@lead.test")).toMatchObject({ ownerUserId: null, setterUserId: null });
+    expect(await dealDe("setter-cs@lead.test")).toMatchObject({ ownerUserId: null });
   });
 
   it("ignora al setter si su usuario fue desactivado", async () => {
@@ -166,7 +164,7 @@ describe("setter por defecto al abrir deals del sistema", () => {
     await ingerirEntradas(db, programId, [entrada("setter-usuario-inactivo@lead.test", { calidad: "High" })], {
       aplicarReglaDeDeals: true,
     });
-    expect(await dealDe("setter-usuario-inactivo@lead.test")).toMatchObject({ ownerUserId: null, setterUserId: null });
+    expect(await dealDe("setter-usuario-inactivo@lead.test")).toMatchObject({ ownerUserId: null });
   });
 });
 
