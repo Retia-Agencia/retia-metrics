@@ -1,5 +1,6 @@
 import type { ZodType } from "zod";
 import type { Db } from "@/lib/db/tipos";
+import { NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
 import type { Catalogo } from "./molde";
 import { esquemaPlataformaPago, plataformasDePago } from "./plataformas";
 import { esquemaMotivo, motivos } from "./motivos";
@@ -82,7 +83,7 @@ export const REGISTRO_CATALOGOS: readonly DefinicionCatalogo[] = [
       etiqueta: "Lista",
       opciones: [
         { valor: "perdida", etiqueta: "Pérdida" },
-        { valor: "reagenda", etiqueta: "Re-agenda" },
+        { valor: "reagenda", etiqueta: NOMBRE_DE_PENDIENTE.reagenda },
         { valor: "retroceso", etiqueta: "Retroceso" },
         { valor: "recuperacion", etiqueta: "Recuperación" },
         { valor: "a_futuro", etiqueta: "A futuro" },

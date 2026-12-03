@@ -13,6 +13,7 @@ import {
 } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { Badge } from "@/components/ui/badge";
 import { ETIQUETA_DE_CONFIRMACION } from "@/lib/deals/estado-de-llamada";
+import { NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
 import type { calls } from "@/lib/db/schema";
 import type { OpcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { Campo, claseTextarea, DialogoForm } from "./campos";
@@ -288,8 +289,8 @@ function DialogoResultado({
       onClick: onShow,
       disabled: !puedeMarcarAtendida,
     },
-    { etiqueta: "No asistió", linea: "No apareció; el deal queda en Re-agenda.", onClick: () => onFallida("no_show") },
-    { etiqueta: "Cancelada", linea: "Avisó y canceló; el deal queda en Re-agenda.", onClick: () => onFallida("cancelada") },
+    { etiqueta: "No asistió", linea: `No apareció; el deal queda con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`, onClick: () => onFallida("no_show") },
+    { etiqueta: "Cancelada", linea: `Avisó y canceló; el deal queda con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`, onClick: () => onFallida("cancelada") },
     ...(conReagenda
       ? [{ etiqueta: "Reagendada", linea: "Cierra esta cita y agenda una nueva con su fecha.", onClick: onReagendada }]
       : []),
@@ -339,7 +340,7 @@ export function DialogoFallida({
   return (
     <DialogoForm
       titulo="La llamada no se dio"
-      descripcion="El deal queda con Re-agenda pendiente. No aparecer y cancelar avisando son cosas distintas: elige la que fue."
+      descripcion={`El deal queda con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}. No aparecer y cancelar avisando son cosas distintas: elige la que fue.`}
       pendiente={pendiente}
       onCerrar={onCerrar}
       confirmar={{
@@ -349,7 +350,7 @@ export function DialogoFallida({
           correr(() => marcarFallidaAccion({ callId, resultado, motivoId: motivoId ?? undefined }), {
             exito: (r) => r.cancelacionPendiente
               ? "Marcada en el CRM. La cancelación en Calendly quedó pendiente."
-              : "Marcada: el deal quedó con Re-agenda pendiente.",
+              : `Marcada: el deal quedó con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`,
             alExito: () => { onCambio?.(); onCerrar(); },
           }),
       }}

@@ -4,8 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { editarConRastro } from "@/lib/crm/rastro";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { moverEtapa, MovimientoRechazado } from "@/lib/deals/mover-etapa";
-import type { EtapaDeal } from "@/lib/deals/etapas";
-import type { PendienteDeal } from "@/lib/deals/etapas";
+import { NOMBRE_DE_PENDIENTE, type EtapaDeal, type PendienteDeal } from "@/lib/deals/etapas";
 import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { normalizarEmail } from "@/lib/sheets/mapeo";
@@ -362,8 +361,8 @@ async function moverDealDeLaLlamada(
     const hecho = await moverEtapa(tx, { dealId: llamada.dealId, a: de, pendiente: pendienteA, actor: { tipo: "sistema" } });
     const fecha = llamada.fechaAgenda ? fechaHoraEnBogota(llamada.fechaAgenda) : "una fecha desconocida";
     const texto = resultado === "agendada"
-      ? `Llegó una cita nueva para el ${fecha}: se limpió Re-agenda pendiente.`
-      : `Calendly marcó la cita del ${fecha} como ${resultado === "no_show" ? "no asistió" : "cancelada"}: queda Re-agenda pendiente.`;
+      ? `Llegó una cita nueva para el ${fecha}: se limpió el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`
+      : `Calendly marcó la cita del ${fecha} como ${resultado === "no_show" ? "no asistió" : "cancelada"}: queda el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`;
     await dejarNotaDelSistema(tx, llamada.dealId, texto);
     return { tipo: "marcada", callId: llamada.id, resultado, etapa: hecho.a };
   } catch (e) {

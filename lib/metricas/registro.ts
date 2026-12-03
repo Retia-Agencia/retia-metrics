@@ -1497,7 +1497,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
       { nombre: "Agendó y no se presentó", explicacion: "Tuvo una cita vencida sin atender, ninguna atendida y no está vendido. Las citas futuras, sin resultado o reagendadas aún no cuentan." },
       { nombre: "Dejó datos y sin cita ocurrida", explicacion: "No tiene una cita atendida ni vencida y no está vendido; incluye los deals que solo tienen citas pendientes." },
       { nombre: "Cerró en la llamada", explicacion: "Agrupa Pagó en la llamada." },
-      { nombre: "Cerró con seguimiento", explicacion: "Agrupa Pagó rápido y Pagó después." },
+      { nombre: "Cerró días después", explicacion: "Agrupa Pagó rápido y Pagó después." },
       { nombre: "No cerró", explicacion: "Agrupa Atendió y no compró." },
       { nombre: "Ventas sin llamada registrada", explicacion: "Agrupa Pagó sin llamada registrada." },
       { nombre: "No llegaron a la llamada", explicacion: "Agrupa Agendó y no se presentó y Dejó datos y sin cita ocurrida." },
