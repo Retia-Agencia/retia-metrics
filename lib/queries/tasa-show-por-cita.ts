@@ -10,7 +10,7 @@ import { vigente } from "@/lib/queries/vigente";
 export interface ShowPorCita {
   /** Las citas vivas del rango: canceladas y reagendadas no entran. */
   citasDelDia: number;
-  /** El denominador: citas vivas cuya hora ya pasó. */
+  /** El denominador: citas vivas cuya hora ya pasó o que ya ocurrieron. */
   citasQueYaDebianOcurrir: number;
   realizadas: number;
   /** De esas, las que el closer todavía no marcó: un dato que falta, no un no show (ADR 0115 N3). */
@@ -20,7 +20,7 @@ export interface ShowPorCita {
 }
 
 /**
- * El show del reporte diario: llamadas ocurridas / citas del día que ya debían ocurrir.
+ * El show del reporte diario: llamadas ocurridas / citas del día que ya debían ocurrir o ya ocurrieron.
  * Es deliberadamente distinto de la tasa por deal de `tasas-del-grupo.ts`.
  */
 export async function showPorCitaDelRango(
@@ -31,7 +31,7 @@ export async function showPorCitaDelRango(
   const [fila] = await db.select({
     citasDelDia: sql<number>`count(*)::int`,
     citasQueYaDebianOcurrir: sql<number>`count(*) filter (where ${citaDebida(ahora)})::int`,
-    realizadas: sql<number>`count(*) filter (where ${llamadaOcurrio()} and ${citaDebida(ahora)})::int`,
+    realizadas: sql<number>`count(*) filter (where ${llamadaOcurrio()})::int`,
     sinMarcar: sql<number>`count(*) filter (where ${citaDebidaSinMarcar(ahora)})::int`,
   }).from(calls).where(and(filtroLlamadas(alcance, db), citaNiCanceladaNiReagendada(), vigente(calls)));
   const citasDelDia = fila?.citasDelDia ?? 0;

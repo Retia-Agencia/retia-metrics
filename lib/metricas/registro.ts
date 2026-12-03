@@ -1379,8 +1379,8 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     [{ nombre: "Canceladas", explicacion: "No cuentan en Citas ni en Asistencia." }],
   ),
   show_por_cita: texto(
-    "De las citas que ya debían ocurrir, qué parte ocurrió.", "razon", ["Citas que ocurrieron", "Citas que ya debían ocurrir"],
-    [{ nombre: "Citas que ya debían ocurrir", explicacion: "Las no canceladas ni reagendadas cuya hora ya pasó. Las que siguen sin marcar se avisan como parcial." }],
+    "De las citas que ya debían ocurrir o ya ocurrieron, qué parte ocurrió.", "razon", ["Citas que ocurrieron", "Citas que ya debían ocurrir o ya ocurrieron"],
+    [{ nombre: "Citas que ya debían ocurrir o ya ocurrieron", explicacion: "Las no canceladas ni reagendadas cuya hora ya pasó o que ya ocurrieron. Las que siguen sin marcar se avisan como parcial." }],
     { aliasExcel: "% Show up (en la semana: % de presentación a zoom)", unidadesDePartes: ["conteo", "conteo"] },
   ),
   ventas_sobre_llamadas: texto(

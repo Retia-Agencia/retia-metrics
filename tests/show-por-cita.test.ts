@@ -53,6 +53,29 @@ describe("% de show por cita en Hub › Hoy", () => {
     const { showPorCita } = await armarVistaDeHoy({ programId: programa.id, dia, ahora }, db);
     expect(showPorCita).toMatchObject({ citasDelDia: 2, citasQueYaDebianOcurrir: 1, realizadas: 1, porcentaje: 1 });
   });
+
+  it("un show marcado antes de su hora cuenta igual en Realizadas, en el numerador del % de show y en su lista", async () => {
+    const dia = "2026-10-14";
+    const ahora = new Date(`${dia}T10:00:00-05:00`);
+    const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "tasas", nombre: "Tasas" }).returning();
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa.id, emailNormalizado: "show-anticipado@retia.co" }).returning();
+    const [deal] = await db.insert(deals).values({ programId: programa.id, leadId: lead.id, etapa: "atendido" }).returning();
+    await db.insert(calls).values({
+      programId: programa.id,
+      dealId: deal.id,
+      fechaAgenda: new Date(`${dia}T15:00:00-05:00`),
+      resultado: "show",
+    });
+
+    const { vista, showPorCita } = await armarVistaDeHoy({ programId: programa.id, dia, ahora }, db);
+    const filtros = { programId: programa.id, rango: { desde: dia, hasta: dia }, hoy: dia, ahora };
+    const [listaDeShows] = await listaDeMetrica("shows", filtros, 1, db);
+
+    expect(vista.embudo.llamadasConShow).toBe(1);
+    expect(showPorCita).toMatchObject({ citasQueYaDebianOcurrir: 1, realizadas: 1, porcentaje: 1 });
+    expect(listaDeShows!.filas).toHaveLength(showPorCita.realizadas);
+  });
+
   it("una cancelada no entra al denominador y una cita sin marcar es un dato que falta (378, ADR 0115 N3)", async () => {
     const dia = "2026-10-14";
     const ahora = new Date(`${dia}T23:59:59.999-05:00`);
