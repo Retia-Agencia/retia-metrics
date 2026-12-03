@@ -1,6 +1,6 @@
 import { and, eq, min } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
-import { abonos, cohorts } from "@/lib/db/schema";
+import { abonos, cohorts, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { nombreDeMes } from "@/lib/series-pasos";
 import { lineasVendidasDelRango, type Rango } from "@/lib/queries/dashboard";
@@ -56,8 +56,12 @@ async function leerVentana(
   { rango, cohorteId }: VentanaPedida,
 ): Promise<VentanaDeDinero> {
   const alcance = { programId: entrada.programId, rango, claveCloser: entrada.claveCloser, cohorteId };
+  const ventasDelPeriodo = ventasDelAlcance(alcance, db).as("ventas_de_la_serie");
   const [ventas, lineas, caja, primerosAbonos] = await Promise.all([
-    ventasDelAlcance(alcance, db),
+    // El valor vendido del deal viaja en la misma lectura: es la alarma «sin valor vendido» de cada venta.
+    db.select({ dealId: ventasDelPeriodo.dealId, dia: ventasDelPeriodo.dia, valorVendidoUsd: deals.valorVendidoUsd })
+      .from(ventasDelPeriodo)
+      .innerJoin(deals, and(eq(deals.id, ventasDelPeriodo.dealId), vigente(deals))),
     lineasVendidasDelRango(alcance, db),
     db.select({ dia: abonos.fecha, moneda: abonos.moneda, total: sumaDeAbonos() })
       .from(abonos)
@@ -70,8 +74,10 @@ async function leerVentana(
   ]);
   const cuposPorDia = new Map<string, number>();
   const usdPorDia = new Map<string, number>();
+  let sinValorVendido = 0;
   for (const venta of ventas) {
     sumarEn(cuposPorDia, venta.dia, 1);
+    if (venta.valorVendidoUsd === null) sinValorVendido += 1;
   }
   for (const linea of lineas) sumarEn(usdPorDia, linea.dia, linea.precio);
   const cuposConAbonoPorDia = new Map<string, number>();
@@ -82,7 +88,7 @@ async function leerVentana(
     sumarEn(dias, fila.dia, Number(fila.total));
     cajaPorMoneda.set(fila.moneda, dias);
   }
-  return { rango, cuposPorDia, usdPorDia, sinValorVendido: 0, cuposConAbonoPorDia, cajaPorMoneda };
+  return { rango, cuposPorDia, usdPorDia, sinValorVendido, cuposConAbonoPorDia, cajaPorMoneda };
 }
 
 /**

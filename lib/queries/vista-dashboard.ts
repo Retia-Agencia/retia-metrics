@@ -302,7 +302,8 @@ export async function armarVistaDelDashboard(
     contratadoUsd: dinero.vendido,
     dinero,
     desgloseSkus,
-    sinValorVendido: dinero.sinValorVendido,
+    // Alarma de integridad por VENTA (no por línea): una venta del periodo sin valor vendido no suma al Vendido.
+    sinValorVendido: ventasConValor.filter((venta) => venta.valorVendidoUsd === null).length,
     sinGrain,
     caja,
     comision: {
