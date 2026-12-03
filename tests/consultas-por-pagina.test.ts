@@ -148,7 +148,8 @@ const PAGINAS = {
     "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 164, escalaConProgramas: true, cargar: datosDelHub("pauta") },
   "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 164, escalaConProgramas: true, cargar: datosDelHub("dinero") },
   "/p/[programa]/hub": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 65, escalaConProgramas: false, cargar: datosDelHubDelPrograma("hoy") },
-  "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 86, // +5 (bloque «El día»): % de show por cita y las citas sin resultado del periodo, una vez por pedido; no crece con deals.
+  "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 88, // +5 (bloque «El día»): % de show por cita y las citas sin resultado del periodo, una vez por pedido; no crece con deals.
+    // +2 (503b): un reparto de Citas y otro de Ventas por tipo, ambos memorizados por solicitud y constantes en cantidad de deals.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },
   "/p/[programa]/hub?seccion=pauta": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 22, escalaConProgramas: false, cargar: datosDelHubDelPrograma("pauta") },
   "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 54, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") },

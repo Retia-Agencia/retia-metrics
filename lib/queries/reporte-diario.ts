@@ -3,13 +3,11 @@ import { db as dbDeLaApp } from "@/lib/db";
 import { abonos, calls, deals, leads, motivos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { etiquetaDeCloser } from "@/lib/closers/identidad";
-import { ocurrioSql } from "@/lib/deals/resultados-de-llamada";
 import { hoyEnBogota } from "@/lib/format";
 import { diaDeLaSemana, sumarDias } from "@/lib/dias-habiles";
-import { nombreCorto } from "@/lib/vocabulario-metricas";
 import { listaDeMetrica, TAMANO_PAGINA, type FilaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
-import { fechaAnclaCall, filtroCaja, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
+import { filtroCaja, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { agrupar as agruparEnvios } from "@/lib/queries/hechos/envio";
 import { armarVistaDeHoy } from "@/lib/queries/vista-hoy";
 import { cajaConMonedaDelPrograma } from "@/lib/queries/dashboard";
@@ -20,42 +18,9 @@ import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 /**
  * Hub › Hoy como el reporte diario de Michael (ticket 373, plantilla v5 del 15-sep). Este módulo NO
  * calcula una métrica nueva: arma el día con `armarVistaDeHoy` (las cifras de 252, 299, 352, 367, 369) y
- * agrega lo que la plantilla pedía y no existía junto: cómo nació cada venta, el desglose de la caja
+ * agrega lo que la plantilla pedía y no existía junto: el desglose de la caja
  * con la venta de origen y qué pasó con cada agenda. El texto interpretativo no se genera.
  */
-
-export type NacimientoDeVenta = "agenda_del_dia" | "seguimiento" | "sin_llamada";
-
-export const ETIQUETA_DE_NACIMIENTO: Record<NacimientoDeVenta, string> = {
-  agenda_del_dia: nombreCorto("nacio_agenda_del_dia"),
-  seguimiento: nombreCorto("nacio_seguimiento"),
-  sin_llamada: nombreCorto("nacio_sin_llamada"),
-};
-
-/**
- * Cómo nació una venta (G-10): la UNICA respuesta. `diasConShow` son los días de Bogotá de las llamadas
- * que ocurrieron del deal. Show el mismo día de la venta = agenda del día; el último show de un día
- * anterior = seguimiento; ninguno hasta ese día = sin llamada. Un show posterior a la venta no la explica.
- */
-export function comoNacioLaVenta(diaDeVenta: string, diasConShow: readonly string[]): NacimientoDeVenta {
-  const hasta = diasConShow.filter((d) => d <= diaDeVenta);
-  if (hasta.length === 0) return "sin_llamada";
-  return hasta.includes(diaDeVenta) ? "agenda_del_dia" : "seguimiento";
-}
-
-async function diasConShowPorDeal(db: Db, dealIds: readonly string[]): Promise<Map<string, string[]>> {
-  const porDeal = new Map<string, string[]>();
-  if (dealIds.length === 0) return porDeal;
-  const filas = await db
-    .select({ dealId: calls.dealId, dia: fechaAnclaCall() })
-    .from(calls)
-    .where(and(inArray(calls.dealId, [...dealIds]), ocurrioSql(), vigente(calls)));
-  for (const f of filas) {
-    if (!f.dealId) continue;
-    porDeal.set(f.dealId, [...(porDeal.get(f.dealId) ?? []), f.dia]);
-  }
-  return porDeal;
-}
 
 export interface VentaDelReporte {
   id: string;
@@ -64,7 +29,6 @@ export interface VentaDelReporte {
   vendido: number | null;
   recaudado: number | null;
   porCobrar: number | null;
-  nacio: NacimientoDeVenta;
 }
 
 export interface AbonoDeCaja {
@@ -212,8 +176,6 @@ export async function armarReporteDiario(
     agruparEnvios(db, { programId, rango: rangoDeLaSemana, agruparPor: [], universo: "completos" }),
     showPorCitaDelRango({ programId, rango: rangoDeLaSemana, claveCloser: null }, base.corte, db),
   ]);
-  const dealIds = filasDeVentas.map((f) => f.dealId).filter((id): id is string => id !== null);
-  const shows = await diasConShowPorDeal(db, dealIds);
   const ventas: VentaDelReporte[] = filasDeVentas.map((f) => ({
     id: f.id,
     persona: f.persona?.nombre ?? null,
@@ -221,7 +183,6 @@ export async function armarReporteDiario(
     vendido: f.monto ?? null,
     recaudado: f.recaudado ?? null,
     porCobrar: f.porCobrar ?? null,
-    nacio: comoNacioLaVenta(dia, f.dealId ? shows.get(f.dealId) ?? [] : []),
   }));
   return {
     ...base,

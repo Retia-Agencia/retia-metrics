@@ -191,7 +191,7 @@ en el CRM, así que el reporte diario ya puede salir de aquí.
 | Caja del día | ✅ por fecha del abono, con la venta de origen de cada abono (373) | Hoy | 373 |
 | Agendas, realizadas, show, ventas y % de cierre, por programa y por closer | ✅ (ADR 0079) | Operación | 252 |
 | El resultado de cada agenda (no-show, reprogramada, motivo) | ✅ en la lista de cada cifra | Operación | · |
-| Cómo nació cada cierre: agenda del día, follow-up o cola | ✅ `comoNacioLaVenta` (373) | Hoy | 373 (reemplazó al 254) |
+| Tipo de la cita y de la cita que cerró cada venta | ✅ tabla por tipo (503b) | Comercial | 503b |
 | Autoagendamiento por el formulario | ✅ embudo del formulario | Pauta | · |
 | Objeciones | ✅ motivos de pérdida | Operación | · |
 | Semana: meta, meta a la fecha, real, cumplimiento | ✅ compensación semanal (146) | Metas | 252 |

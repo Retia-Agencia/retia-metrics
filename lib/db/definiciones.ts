@@ -54,4 +54,6 @@ export const definicionCitas = crm.view("citas", {
   etapa: text("etapa"),
   resultado: text("resultado").notNull(),
   ocurrio: text("ocurrio").notNull(),
+  cuentaEnCitas: text("cuenta_en_citas").notNull(),
+  tipo: text("tipo").notNull(),
 }).existing();

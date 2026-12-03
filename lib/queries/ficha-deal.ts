@@ -38,6 +38,7 @@ import { linkDeAgenda } from "@/lib/calendly/link-de-agenda";
 import { telefonosEnComun } from "@/lib/queries/leads";
 import { cambiosDeDeals } from "@/lib/queries/cambios-de-dueno";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
+import { tiposDeCitasDelDeal, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
 
 /**
  * Todo lo de UN deal para su ficha (ticket 074): cabecera, llamadas, abonos, actividades e
@@ -55,6 +56,7 @@ import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia"
 
 export interface FichaDeLlamada {
   id: string;
+  tipo: TipoDeCita | null;
   resultado: (typeof calls.$inferSelect)["resultado"];
   confirmacion: (typeof calls.$inferSelect)["confirmacion"];
   confirmacionEn: Date | null;
@@ -530,6 +532,7 @@ export async function fichaDeDeal(
   // Las tablas de apoyo, cada una aparte y unidas en memoria.
   const historia = (await historiaDeDeals(db, programId, [deal.id])).get(deal.id)!;
   const llamadasFilas = historia.llamadas;
+  const tiposDeLlamadas = tiposDeCitasDelDeal(llamadasFilas);
   const setterUserId = llamadasFilas.find((llamada) => llamada.anuladoEn === null && llamada.setterUserId !== null)?.setterUserId ?? null;
   const abonosFilas = historia.abonos;
   const actividadesFilas = await db
@@ -799,6 +802,7 @@ export async function fichaDeDeal(
     llamadas: llamadasFilas
       .map((c) => ({
         id: c.id,
+        tipo: tiposDeLlamadas.get(c.id) ?? null,
         resultado: c.resultado,
         fechaAgenda: c.fechaAgenda,
         fechaLlamada: c.fechaLlamada,

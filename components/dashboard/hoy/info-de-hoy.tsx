@@ -106,7 +106,6 @@ function seccionesAnterioresDeInfoDeHoy(programas: ProgramaDelReporte[]): Seccio
         { palabra: nombreCorto("recaudado"), significa: definicion("recaudado") },
         { palabra: nombreCorto("por_cobrar"), significa: definicion("por_cobrar") },
         { palabra: nombreCorto("entro_a_caja"), significa: definicion("entro_a_caja") },
-        { palabra: "Cómo nació", significa: "Agenda del día: la persona tuvo su llamada hoy. Seguimiento: su última llamada fue antes. Sin llamada: nunca tuvo una." },
       ]} />,
     },
     {
@@ -185,7 +184,6 @@ export function seccionesDeInfoDeHoy(programas: ProgramaDelReporte[], cifrasMigr
     { id: "lectura", titulo: "Cómo leer el reporte", contenido: <>
       <Frase>Los leads y las citas son hechos del mismo día, no necesariamente de las mismas personas.</Frase>
       <Frase>La lista muestra cada cita con lo que pasó y agrupada por closer. Cada fila abre el negocio.</Frase>
-      <Frase>Cómo nació: agenda del día si la persona tuvo su llamada hoy; seguimiento si su última llamada fue antes; sin llamada si nunca tuvo una.</Frase>
     </> },
   ];
 }

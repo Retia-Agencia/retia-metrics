@@ -126,6 +126,7 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
     });
     const mcp = salida.estructurado as {
       cifras: { citas: { valor: number }; realizadas: { valor: number }; ventas: { valor: number } };
+      por_tipo_de_cita: Array<{ citas: number | null; ventas: number }>;
       tasas: Record<"show_por_cita" | "ventas_sobre_llamadas" | "ventas_sobre_citas", { valor: number | null; partes: [number, number] }>;
     };
     expect([mcp.cifras.citas.valor, mcp.cifras.realizadas.valor, mcp.cifras.ventas.valor]).toEqual([
@@ -134,6 +135,8 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
     expect(mcp.tasas.show_por_cita).toMatchObject({ valor: tarjetas.showPorCita.valor, partes: tarjetas.partes.showPorCita });
     expect(mcp.tasas.ventas_sobre_llamadas).toMatchObject({ valor: tarjetas.ventasSobreLlamadas.valor, partes: tarjetas.partes.ventasSobreLlamadas });
     expect(mcp.tasas.ventas_sobre_citas).toMatchObject({ valor: tarjetas.ventasSobreCitas.valor, partes: tarjetas.partes.ventasSobreCitas });
+    expect(mcp.por_tipo_de_cita.reduce((suma, fila) => suma + (fila.citas ?? 0), 0)).toBe(mcp.cifras.citas.valor);
+    expect(mcp.por_tipo_de_cita.reduce((suma, fila) => suma + fila.ventas, 0)).toBe(mcp.cifras.ventas.valor);
   });
 
   it("lo que entro a caja es el mismo monto por moneda en consultar_metrica y consultar_hechos", async () => {
