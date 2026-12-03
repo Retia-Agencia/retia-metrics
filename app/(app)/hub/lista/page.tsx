@@ -13,8 +13,8 @@ import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
 import { urlDeListaTodos } from "@/lib/queries/vista-todos";
 import { PageShell } from "@/components/page-shell";
 import { enlaceConVuelta, origenDeLaPagina, origenValido } from "@/lib/navegacion/volver";
-import { rotuloDeImporte, TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
-import { CabecerasDeVentas, CeldasDeVentas, PieDeVentas } from "@/components/dashboard/dinero-de-ventas";
+import { TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
+import { CabeceraDeImporte, CabecerasDeVentas, CeldaDeImporte, CeldasDeVentas, PieDeVentas } from "@/components/dashboard/dinero-de-ventas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,7 +95,7 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
                       </tr>)}
                     </tbody>
                   </table> : <table className="w-full text-sm">
-                    <thead><tr className="text-left"><th>Closer</th><th>Etapa</th><th>Fecha</th><th>Días</th>{conVentas ? <CabecerasDeVentas /> : <th>{rotuloDeImporte(metrica)}</th>}<th>Deal</th></tr></thead>
+                    <thead><tr className="text-left"><th>Closer</th><th>Etapa</th><th>Fecha</th><th>Días</th>{conVentas ? <CabecerasDeVentas /> : <CabeceraDeImporte metrica={metrica} />}<th>Deal</th></tr></thead>
                     <tbody className="divide-y">
                       {seccion.filas.map((fila) => (
                         <tr key={fila.id}>
@@ -103,10 +103,7 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
                           <td>{fila.etapa ? nombreDeEtapa(fila.etapa) : "Sin deal"}</td>
                           <td>{fecha(fila.fecha)}</td>
                           <td className="cifra">{num(fila.antiguedad)}</td>
-                          {conVentas ? <CeldasDeVentas fila={fila} /> : <td>
-                            <span className="cifra">{fila.moneda && fila.monto !== null ? monto(fila.monto, fila.moneda) : "—"}</span>
-                            {fila.concepto === "adicional" ? <span className="block text-xs">Adicional{fila.nota ? `: ${fila.nota}` : ""}</span> : null}
-                          </td>}
+                          {conVentas ? <CeldasDeVentas fila={fila} /> : <CeldaDeImporte metrica={metrica} fila={fila} />}
                           <td>{fila.dealId ? <Button variant="link" nativeButton={false} render={<Enlace precarga="al-pasar" href={enlaceConVuelta(`/p/${encodeURIComponent(programa.slug)}/deals/${fila.dealId}`, origen)} />}>Ver deal</Button> : "Sin deal"}</td>
                         </tr>
                       ))}

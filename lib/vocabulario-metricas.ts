@@ -206,12 +206,15 @@ export const TITULOS_DE_LISTA = {
   pauta_meta: "Pauta por anuncio",
 } as const;
 
-/** El rótulo de la columna de dinero de una lista, según la métrica que la abrió: nunca "Monto". */
-export function rotuloDeImporte(metrica: string): string {
+/**
+ * La columna propia de una lista que no es de ventas, según la métrica que la abrió (nunca "Monto"). Null: esa lista no
+ * trae dato para la columna y no se pinta. Antes toda lista de deals, citas o leads mostraba «Vendido —» en cada fila.
+ */
+export function columnaDeImporte(metrica: string): string | null {
   if (metrica === "caja") return "Abono";
   // Cada fila de SKUs vendidos es una línea: su dato es qué SKU se vendió, no un importe.
   if (metrica === "skus_vendidos") return "SKU";
-  return nombreCorto("vendido");
+  return null;
 }
 
 /** Palabras que ninguna cadena visible del Hub puede traer; las caza `tests/hub-vocabulario-guardian.test.ts`. */
