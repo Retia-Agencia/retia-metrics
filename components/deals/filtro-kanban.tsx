@@ -5,6 +5,7 @@ import { BarraDeLista, ControlDeOrden } from "@/components/filtros/barra-de-list
 import { OPCIONES_DE_ORDEN_DEALS, type FiltroDeclarado } from "@/components/filtros/declaracion";
 import { FiltroFechaLista } from "@/components/filtro-fecha-lista";
 import { CLAVES_DE_FECHA_LISTA } from "@/lib/claves-de-fecha-lista";
+import { NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
 import { useFiltrosUrl } from "@/components/filtros/use-filtros-url";
 import { Button } from "@/components/ui/button";
 import type { PeriodoResuelto } from "@/lib/periodo";
@@ -158,8 +159,8 @@ export function FiltroKanban({
       etiqueta: "Tag",
       todos: "Todos los tags",
       opciones: [
-        { value: "por_reagendar", label: "Por reagendar" },
-        { value: "seguimiento", label: "Seguimiento" },
+        { value: "por_reagendar", label: NOMBRE_DE_PENDIENTE.reagenda },
+        { value: "seguimiento", label: NOMBRE_DE_PENDIENTE.seguimiento },
         { value: "sin", label: "Sin tag" },
       ],
     },

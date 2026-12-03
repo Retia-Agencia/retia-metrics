@@ -416,8 +416,9 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Pendiente:** lo que el closer tiene que hacer con un deal que no avanzó: re-agendar, hacer el
   seguimiento o esperar la próxima cohorte. El deal se queda en su etapa mientras lo tiene, y tiene a lo sumo
   uno. *No es una etapa ni un Estado* (ADR 0070). Desde el 9-oct no se elige: sale de lo que se anota
-  (próximo contacto → Seguimiento, quiere la próxima cohorte → Próxima Cohorte, no-show o reagenda →
-  Re-agenda; ADR 0081). *En la operación le dicen "tag".*
+  (próximo contacto → Hacer seguimiento, quiere la próxima cohorte → Próxima cohorte, no-show o reagenda →
+  Reagendar; ADR 0081). *En la operación le dicen "tag".*
+- Tipo de cita (sustantivo: Primera, Setting, Reagenda, Seguimiento) dice qué fue una cita; el pendiente del deal (verbo: Reagendar, Hacer seguimiento, Próxima cohorte) dice qué falta hacer.
 - **Próxima cohorte (pantalla):** la pantalla del programa con los deals que esperan otra cohorte, vengan de la
   cohorte que vengan, en cards. Dos vistas: **Sin cohorte asignada** (la cohorte todavía no existe y el closer dejó un
   texto: hay que asignarles una) y **Con cohorte asignada** (esperan a que esa cohorte se active). El deal sigue
@@ -599,7 +600,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Hecho:** una cosa que se cuenta (envío, agenda, cita, venta, abono, gasto), con sus dimensiones; toda métrica es una
   agregación sobre un hecho (`docs/hub.md` §8, C-2).
 - **Cerró en la llamada:** el primer pago fue el mismo día de Bogotá que una llamada atendida.
-- **Cerró con seguimiento:** el primer pago llegó después de una llamada atendida, dentro o después del corte de pago rápido del programa.
+- **Cerró días después:** el primer pago llegó después de una llamada atendida, dentro o después del corte de pago rápido del programa.
 - **No cerró:** tuvo una llamada atendida y no compró; corresponde al escalón `atendio_no_compro` de la escalera.
 
 **Las métricas de Pauta**

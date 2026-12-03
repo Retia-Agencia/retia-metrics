@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { EnlaceAInfo } from "@/components/hub/info-de-pagina";
+import { NOMBRE_DE_GRUPO_DE_CIERRE } from "@/lib/escalones";
 import type { GrupoDeCierre } from "@/lib/queries/escalera";
 
 const TONO_DE_CIERRE = {
@@ -13,7 +14,7 @@ const TONO_DE_CIERRE = {
 function textoDeCierre(grupo: GrupoDeCierre, dias: number | null): string {
   if (grupo === "cerro_en_la_llamada") return "Cerró en la llamada";
   if (grupo === "cerro_con_seguimiento") {
-    return `Cerró con seguimiento · ${dias} ${dias === 1 ? "día hábil" : "días hábiles"}`;
+    return `${NOMBRE_DE_GRUPO_DE_CIERRE.cerro_con_seguimiento} · ${dias} ${dias === 1 ? "día hábil" : "días hábiles"}`;
   }
   if (grupo === "no_cerro") return "No cerró";
   if (grupo === "ventas_sin_llamada") return "Venta sin llamada registrada";

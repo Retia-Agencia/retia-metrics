@@ -53,7 +53,12 @@ const siguientePaso = z.object({
   clave: z.enum(CLAVES_DE_SIGUIENTE_PASO).describe("Tipo de análisis que sigue: comparar con el periodo anterior, abrir por canal o campaña, ver la siguiente página de filas o abrir el Hub."),
   texto: z.string().describe("Qué haría este paso, en palabras de negocio."),
   herramienta: z.string().nullable().describe("Herramienta que ejecuta el paso, o null cuando el paso es un enlace."),
-  argumentos: z.record(z.string(), z.union([z.string(), z.number(), z.array(z.string())]))
+  argumentos: z.record(z.string(), z.union([
+    z.string(),
+    z.number(),
+    z.array(z.string()),
+    z.record(z.string(), z.array(z.string())),
+  ]))
     .describe("Argumentos listos para pasar a la herramienta; vacío cuando el paso es un enlace."),
   enlace: z.string().url().nullable().describe("Enlace al CRM cuando el paso es abrir el Hub; null en los demás."),
 }).strict();
