@@ -40,6 +40,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [ ] | 509 | [Juanito manda a las 7 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) | 501 | todo · espera O-8 (Alejo) |
 | [ ] | 510 | [Cuadre del Hub con lo real](./510-cuadre-del-hub-con-lo-real.md) | · | todo · sesión principal · espera el Excel de Comunicarte |
 | [ ] | 511 | [La cabecera del Hub: una sola línea de contexto](./511-cabecera-del-hub.md) | 505, 506 | todo · boceto primero, con OK de Mani |
+| [ ] | 513 | [Retirar `deals.setter_user_id`](./513-retirar-deals-setter-user-id.md) | 503 | todo · migración destructiva con OK de Mani |
 
 
 ## 26 · SKU y MCP: cuatro grupos de cierre (sesión orquestadora, 21-nov)
