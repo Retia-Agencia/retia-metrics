@@ -3,7 +3,7 @@ id: 503
 etapa: hub
 serves: "docs/hub-simple.md §4.2, §4.3 y §5.4 · D-4, D-5, D-15, D-19, D-20 · pedidos P-11 y P-12 de Alejo"
 depends: [501, 502]
-status: en main
+status: done
 ---
 
 # 503 · El tipo de cada cita, y cómo se reparten citas y ventas
