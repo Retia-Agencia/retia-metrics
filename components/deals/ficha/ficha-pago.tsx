@@ -205,18 +205,6 @@ export function FichaPago({
                 )
               ) : null}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                <span className="text-xs font-medium text-muted-foreground">Cohorte: </span>
-                {ficha.cohorte ? ficha.cohorte.codigo : <Badge variant="alerta">Sin cohorte</Badge>}
-              </span>
-            </div>
-            {!ficha.cohorte ? (
-              <p className="text-xs text-muted-foreground">
-                El programa no tenía una cohorte activa al pagar, así que el deal quedó sin cohorte. Asígnala con
-                “Cambiar cohorte”, arriba a la derecha.
-              </p>
-            ) : null}
           </div>
         ) : null}
       </CardContent>

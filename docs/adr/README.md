@@ -91,6 +91,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0144](./0144-reja-central-de-alcance-en-acciones-mcp.md) | Las acciones MCP revisan la visibilidad del deal una vez, en el centro, al preparar y otra vez al confirmar con el dueño actual; un deal ajeno se ve como inexistente; en el MCP el alcance sale del rol del contexto, nunca de cookies (ticket 386) |
 | [0145](./0145-una-cita-nunca-cambia-de-fecha.md) | Una cita nunca cambia de fecha: CRM y Calendly conservan la fila anterior y crean otra; la historia previa se rellena desde `change_log` con ensayo en seco (ticket 502, D-16) |
 | [0146](./0146-el-hub-en-cuatro-pestanas-y-el-bloque-del-excel.md) | El Hub se organiza en Comercial, Dinero, Pauta y Objetivos; Comercial abre con «El día», las seis cifras del Excel con una lista por tarjeta y base visible en los porcentajes; las tasas por persona permanecen temporalmente en Cifras clave |
+| [0147](./0147-la-cohorte-del-deal-se-cambia-cambiando-su-sku.md) | La cohorte del deal cambia al reemplazar una línea por otro SKU; sus abonos se pasan o descartan y un deal pertenece a todos los ciclos de sus líneas vigentes |
 
 **Origen y atribución**
 

@@ -1,5 +1,5 @@
-/** Cohorte y descuento del deal: nacimiento Sin SKU o con SKU, congelado del valor y cambio de cohorte. Es base porque verifica deals, líneas, abonos y actividad. */
-import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+/** Cohorte y descuento del deal: nacimiento Sin SKU o con SKU, congelado del valor. Es base porque verifica deals, líneas, abonos y actividad. */
+import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, afterEach, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
@@ -16,7 +16,6 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import { abrirDeal } from "@/lib/deals/mover-etapa";
 import { editarDeal } from "@/lib/deals/editar-deal";
-import { cambiarCohorte } from "@/lib/deals/estudiante";
 import { descuentoDeDeal } from "@/lib/queries/saldo";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -224,40 +223,4 @@ describe("cohorte y descuento del deal", () => {
     });
   });
 
-  it("cambiarCohorte funciona fuera de Students hacia una cohorte vendiendo, exige motivo y conserva el total vendido", async () => {
-    // Hoy dentro de la ventana de C3, que es la que vende.
-    vi.setSystemTime(new Date("2026-11-15T17:00:00.000Z"));
-    const [futura] = await db
-      .insert(cohorts)
-      .values({
-        programId,
-        codigo: "C3",
-        metaCupos: 30,
-        fechaInicioClases: "2027-01-15",
-        fechaInicioVentas: "2026-11-01",
-        fechaCierreVentas: "2999-12-31",
-      })
-      .returning();
-    await skuVirtualDePrueba(db, futura.id, "897");
-    const deal = await dealDirecto("atendido", { valorVendidoUsd: "697" });
-    await lineaConCupoDePrueba(db, deal.id);
-
-    expect(await capturar(cambiarCohorte(db, actor(), { dealId: deal.id, cohortId: futura.id, motivo: "" }))).toMatchObject({
-      status: 400,
-    });
-    await cambiarCohorte(db, actor(), {
-      dealId: deal.id,
-      cohortId: futura.id,
-      motivo: "Empezará con el siguiente grupo.",
-    });
-
-    const [cambiado] = await db.select().from(deals).where(eq(deals.id, deal.id));
-    const [lineaCambiada] = await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id));
-    // ADR 0137 punto 8: la cohorte cambia sin alterar el valor de la línea propuesta.
-    expect(cambiado).toMatchObject({ cohortId: futura.id, valorVendidoUsd: null });
-    expect(lineaCambiada.valorVendidoUsd).toBe("697.00");
-    expect((await db.select().from(dealActividades).where(eq(dealActividades.dealId, deal.id)))[0].nota).toContain(
-      "Cambio de cohorte: C2 → C3.",
-    );
-  });
 });

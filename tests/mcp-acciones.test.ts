@@ -130,7 +130,7 @@ describe("acciones MCP", () => {
       "registrar_abono", "cambiar_plataforma_de_abono", "anular_deal", "anular_abono", "anular_llamada",
       "marcar_fallida", "asignar_llamada_suelta",
       "reclamar_deal", "registrar_actividad", "anotar", "completar_agendada",
-      "asignar_sku", "editar_valor_linea", "quitar_linea", "anular_linea",
+      "asignar_sku", "editar_valor_linea", "quitar_linea", "anular_linea", "cambiar_sku",
     ]);
     const previa = contenido(await preparar(dealId))!;
     expect((previa.filas as { se_puede_aplicar: boolean }[])[0].se_puede_aplicar).toBe(true);

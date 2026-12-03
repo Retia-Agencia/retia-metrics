@@ -887,7 +887,7 @@ export async function fichaDeDeal(
 
 /** Lo que los formularios de la ficha ofrecen, todo acotado al programa del deal. */
 export interface OpcionesDeFicha {
-  /** Destinos validos para la etapa del deal: vendiendo hoy, o futuras/activas si es estudiante. */
+  /** Cohortes disponibles para respuestas guiadas de la transición; el cambio de SKU no usa esta lista. */
   cohortes: { id: string; nombre: string }[];
   cohortesDestino: { id: string; nombre: string }[];
   motivos: { id: string; nombre: string; tipo: string; pideTexto: boolean }[];
@@ -910,12 +910,12 @@ export async function opcionesDeFicha(
     enlacesDePago?: EnlaceDeLaPantalla[];
   },
 ): Promise<OpcionesDeFicha> {
-  const esEstudiante = etapa === "ganado_parcial" || etapa === "ganado_completo";
   const hoy = hoyEnBogota();
   const cohortesFilas = await db
     .select(columnasCohorteConEstado(hoy))
     .from(cohorts)
     .where(and(eq(cohorts.programId, programId), ne(estadoDeCohorteSql(hoy), "cerrado")));
+  const esEstudiante = etapa === "ganado_parcial" || etapa === "ganado_completo";
   const cohortesParaCambiar = etapa !== undefined && !esEstudiante && !esperandoCorte
     ? yaLeido?.cohortesVendiendoHoy ?? await cohortesVendiendo(db, programId, hoy)
     : cohortesFilas;

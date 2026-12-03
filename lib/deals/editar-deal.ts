@@ -23,7 +23,7 @@ import { cambiarDuenoDeal } from "./cambiar-dueno";
  *
  * Aqui van: descuento, dueño y motivo del Cierre Perdido. **Lo demas
  * ya tiene su puerta y no se duplica**: el acuerdo de pago y su fecha limite son
- * `editarAcuerdoDePago` (`pago.ts`), la cohorte es `cambiarCohorte` (`estudiante.ts`), y
+ * `editarAcuerdoDePago` (`pago.ts`), el ciclo se cambia reemplazando una línea por otro SKU, y
  * **la etapa NUNCA se edita aqui**: solo `moverEtapa()` la escribe (ADR 0037). El esquema
  * ni siquiera tiene el campo, y `editarConRastro` lo rechazaria de todas formas.
  *

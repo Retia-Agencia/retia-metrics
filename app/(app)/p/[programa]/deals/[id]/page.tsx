@@ -33,6 +33,7 @@ import {
   NOMBRE_DE_ESCALON,
 } from "@/lib/queries/escalera";
 import { cargarDatosDeFichaDeDeal } from "@/lib/deals/ficha/cargar-datos";
+import { rutaDelCatalogoDeSkus } from "@/lib/programas/rutas";
 
 export const dynamic = "force-dynamic";
 
@@ -167,7 +168,13 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
               puedeCompletar={puedeRegistrar && ficha.etapa !== "cierre_perdido"}
             />
             <FichaActividades actividades={ficha.actividades} puedeRegistrar={puedeTrabajar} />
-            <FichaSkus dealId={ficha.dealId} lineas={lineas} skus={skusActivos} puedeTrabajar={puedeTrabajar} />
+            <FichaSkus
+              dealId={ficha.dealId}
+              lineas={lineas}
+              skus={skusActivos}
+              puedeTrabajar={puedeTrabajar}
+              rutaCatalogoSkus={rutaDelCatalogoDeSkus(rol, slug)}
+            />
             <FichaPago
               ficha={ficha}
               opciones={opciones}

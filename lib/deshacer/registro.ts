@@ -6,7 +6,6 @@ import { editarConRastro, type Contexto } from "@/lib/crm/rastro";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { and, eq } from "drizzle-orm";
 import { cambiarDuenoDeal } from "@/lib/deals/cambiar-dueno";
-import { cambiarCohorte } from "@/lib/deals/estudiante";
 import { exigirFechaLimiteValida } from "@/lib/deals/pago";
 import { corregirResultado, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
@@ -88,19 +87,6 @@ const restaurarDueno: ReglaDeCampo = {
   },
 };
 
-const restaurarCohorte: ReglaDeCampo = {
-  restaurar: async (tx, actor, registroId, valorAnterior, reversionId, contexto) => {
-    if (valorAnterior == null) {
-      throw new ErrorDeApp("No se puede deshacer un cambio que dejaría el deal sin cohorte.", 409);
-    }
-    await cambiarCohorte(tx, actor, {
-      dealId: registroId,
-      cohortId: valorAnterior,
-      motivo: contexto.motivo ?? "Se deshizo el cambio de cohorte.",
-    }, { reversionId, origen: contexto.origen });
-  },
-};
-
 const restaurarFechaLimite: ReglaDeCampo = {
   restaurar: async (tx, actor, registroId, valorAnterior, reversionId, contexto) => {
     const [deal] = await tx.select().from(deals)
@@ -169,7 +155,7 @@ const restaurarFechaDeConfirmacion: ReglaDeCampo = {
 
 export const registroDeals = {
   id: identidad, leadId: identidad, programId: identidad,
-  cohortId: restaurarCohorte,
+  cohortId: sistema,
   ownerUserId: restaurarDueno,
   ventaDirectaEn: sistema,
   ownerNovedadEn: sistema,
