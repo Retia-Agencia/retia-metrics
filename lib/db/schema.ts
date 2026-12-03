@@ -935,10 +935,9 @@ export const deals = pgTable(
      * es una sola operación en `lib/deals/cambiar-dueno.ts`.
      */
     ownerNovedadEn: timestamp("owner_novedad_en", { withTimezone: true }),
-    /**
-     * El credito del setter (ADR 0076 punto 3): el dueno anterior cuando una cita pasa el
-     * deal a quien da la llamada. Se escribe UNA vez (un re-agendamiento no lo pisa) y
-     * solo lo escribe `darDealAlHost`. Nulo = el deal llego agendado o nadie lo setteo.
+    /** Crédito histórico del setter. Retirado para escrituras por la enmienda 503 del
+     * ADR 0076: el crédito vigente vive en `calls.setter_user_id`. La columna se conserva
+     * hasta el ticket que retire el dato legado.
      */
     setterUserId: uuid("setter_user_id").references(() => users.id, { onDelete: "restrict" }),
     /**
@@ -1309,6 +1308,11 @@ export const calls = pgTable(
      * este sin reclamar (la agendada que crea el sistema).
      */
     closerUserId: uuid("closer_user_id").references(() => users.id, { onDelete: "restrict" }),
+    /**
+     * El crédito del setter pertenece a la cita que consiguió (ADR 0076, ticket 503).
+     * Solo `darDealAlHost` lo escribe y una cita anulada deja de ser la cita de setteo vigente.
+     */
+    setterUserId: uuid("setter_user_id").references(() => users.id, { onDelete: "restrict" }),
     /** Link de la cita en Calendly, que completa el closer al reclamar (ticket 057). */
     linkCalendly: text("link_calendly"),
     /** Link de la grabacion. Pegarlo ES decir que la llamada sucedio (ticket 058). */
@@ -1366,6 +1370,9 @@ export const calls = pgTable(
     }).onDelete("restrict"),
     index("calls_deal_idx").on(t.dealId),
     index("calls_closer_user_idx").on(t.closerUserId),
+    uniqueIndex("calls_una_cita_setteo_vigente_idx")
+      .on(t.dealId)
+      .where(sql`${t.setterUserId} IS NOT NULL AND ${t.anuladoEn} IS NULL`),
     uniqueIndex("calls_huella_idx").on(t.programId, t.huellaFila),
     // Quien y cuando van juntos, y la garantia vive en la base y no solo en zod (ADR 0005).
     // El motivo es opcional desde el ADR 0117 (Mani, 3-nov), pero nunca texto en blanco:

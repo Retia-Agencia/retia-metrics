@@ -129,9 +129,9 @@ describe("handoff por la ruta real de Calendly", () => {
     expect((await enviarCita("host@calendly.co", "HANDOFF-1")).status).toBe(200);
 
     const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
-    expect(deal).toMatchObject({ ownerUserId: hostId, setterUserId: ownerId, etapa: "agendado" });
+    expect(deal).toMatchObject({ ownerUserId: hostId, setterUserId: null, etapa: "agendado" });
     const [llamada] = await db.select().from(calls).where(eq(calls.dealId, dealId));
-    expect(llamada.closerUserId).toBe(hostId);
+    expect(llamada).toMatchObject({ closerUserId: hostId, setterUserId: ownerId });
   });
 
   it("una reagenda cambia el dueño sin acreditar setter", async () => {
@@ -140,6 +140,8 @@ describe("handoff por la ruta real de Calendly", () => {
 
     const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
     expect(deal).toMatchObject({ ownerUserId: hostId, setterUserId: null });
+    const [llamada] = await db.select().from(calls).where(eq(calls.dealId, dealId));
+    expect(llamada.setterUserId).toBeNull();
   });
 
   it("sin cuenta guarda la llamada sin closer y la muestra en el Inbox del programa", async () => {

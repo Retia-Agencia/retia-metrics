@@ -1,7 +1,7 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { calls, changeLog, deals, leads, motivos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { incluyendoAnulados } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-de-llamada";
 
 export interface DetalleDeLlamada {
@@ -49,7 +49,6 @@ export async function detalleDeLlamada(
     .select({
       llamada: calls,
       dealId: deals.id,
-      setterUserId: deals.setterUserId,
       leadNombre: leads.nombre,
       leadEmail: leads.emailNormalizado,
       motivoNombre: motivos.nombre,
@@ -61,7 +60,16 @@ export async function detalleDeLlamada(
     .where(and(eq(calls.id, callId), eq(calls.programId, programId), incluyendoAnulados(calls)));
   if (!fila) return null;
 
-  const idsDeUsuarios = [fila.llamada.closerUserId, fila.setterUserId, fila.llamada.anuladoPor].filter(
+  const [citaDeSetteo] = fila.dealId === null
+    ? []
+    : await db
+      .select({ setterUserId: calls.setterUserId })
+      .from(calls)
+      .where(and(eq(calls.dealId, fila.dealId), isNotNull(calls.setterUserId), vigente(calls)))
+      .limit(1);
+  const setterUserId = citaDeSetteo?.setterUserId ?? null;
+
+  const idsDeUsuarios = [fila.llamada.closerUserId, setterUserId, fila.llamada.anuladoPor].filter(
     (id): id is string => id != null,
   );
   const [usuarios, historial] = await Promise.all([
@@ -84,7 +92,7 @@ export async function detalleDeLlamada(
   ]);
   const usuario = (id: string | null) => usuarios.find((u) => u.id === id) ?? null;
   const closer = usuario(fila.llamada.closerUserId);
-  const setter = usuario(fila.setterUserId);
+  const setter = usuario(setterUserId);
   const anuladoPor = usuario(fila.llamada.anuladoPor);
   const esUuid = (valor: string): boolean => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(valor);
   const valoresDeCampos = (campos: Set<string>): string[] => [...new Set(
@@ -92,7 +100,9 @@ export async function detalleDeLlamada(
       ? [cambio.valorAnterior, cambio.valorNuevo].filter((valor): valor is string => valor != null && esUuid(valor))
       : []),
   )];
-  const idsDeUsuariosDelHistorial = valoresDeCampos(new Set(["closerUserId", "closer_user_id", "anuladoPor", "anulado_por"]));
+  const idsDeUsuariosDelHistorial = valoresDeCampos(new Set([
+    "closerUserId", "closer_user_id", "setterUserId", "setter_user_id", "anuladoPor", "anulado_por",
+  ]));
   const idsDeMotivosDelHistorial = valoresDeCampos(new Set(["motivoId", "motivo_id"]));
   const [usuariosDelHistorial, motivosDelHistorial] = await Promise.all([
     idsDeUsuariosDelHistorial.length === 0
