@@ -13,6 +13,7 @@ import {
   anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea,
 } from "@/lib/deals/lineas";
 import { tableroKanban } from "@/lib/queries/kanban";
+import { cajaRecaudada, dineroDelRango } from "@/lib/queries/dashboard";
 import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
 import { comisionesPorCloser } from "@/lib/queries/comision";
@@ -337,5 +338,18 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(await esta(cohort2Id)).toBe(true);
     expect(await esta(cohortId, true)).toBe(false);
     expect(await esta(cohort2Id, true)).toBe(true);
+  });
+
+  // Atrapa: con el filtro de un ciclo, el dinero sumaba también las líneas y abonos de los otros ciclos del deal.
+  it("filtrado por ciclo, el dinero cuenta solo las líneas y los abonos de ese ciclo", async () => {
+    const { deal } = await crearDeal("ganado_parcial");
+    const lineaC1 = await asignar(deal, virtual1, 100);
+    const lineaC2 = await asignar((await db.select().from(deals).where(eq(deals.id, deal.id)))[0], virtual2, 120);
+    await pago(deal.id, "30", lineaC1.id);
+    await pago(deal.id, "40", lineaC2.id);
+    const alcance = { programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" }, claveCloser: null, cohorteId: cohort2Id };
+
+    expect(await cajaRecaudada(alcance, db)).toEqual([{ moneda: "USD", total: 40 }]);
+    expect(await dineroDelRango(alcance, db)).toMatchObject({ vendido: 120, recaudado: 40, porCobrar: 80, lineas: 1, ventas: 1 });
   });
 });

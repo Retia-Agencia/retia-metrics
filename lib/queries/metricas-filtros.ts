@@ -357,9 +357,29 @@ export function filtroCaja(alcance: Alcance, db: Db) {
     eq(abonos.programId, programId),
     between(abonos.fecha, rango.desde, rango.hasta),
     porClaveConFk(abonos.registradoPorUserId, abonos.closerId, claveCloser, db),
-    cohorteId ? inArray(abonos.dealId, dealsDeLaCohorte(db, programId, cohorteId)) : undefined,
-    nombreDeSku || skuId ? inArray(abonos.dealId, dealsConSku(db, programId, { nombreDeSku, skuId })) : undefined,
+    cohorteId || nombreDeSku || skuId ? inArray(abonos.lineaId, lineasDelFiltro(db, programId, { cohorteId, nombreDeSku, skuId })) : undefined,
   );
+}
+
+/**
+ * Las líneas del ciclo o del SKU pedidos (512): con esos filtros, el dinero se cuenta por línea y no por deal.
+ * Un deal con Virtual C3 y Virtual C4 aporta a C4 solo su línea C4: sus abonos y su valor. La línea anulada
+ * se incluye a propósito, porque la vigencia del dinero la decide el abono (`vigente(abonos)` en cada lector).
+ */
+export function lineasDelFiltro(
+  db: Db,
+  programId: string,
+  { cohorteId, nombreDeSku, skuId }: { cohorteId?: string | null; nombreDeSku?: string | null; skuId?: string | null },
+) {
+  return db.select({ id: dealLineas.id }).from(dealLineas)
+    .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
+    .where(and(
+      eq(dealLineas.programId, programId),
+      incluyendoAnulados(dealLineas),
+      cohorteId ? eq(skus.cohortId, cohorteId) : undefined,
+      nombreDeSku ? eq(skus.slug, nombreDeSku) : undefined,
+      skuId ? eq(skus.id, skuId) : undefined,
+    ));
 }
 
 export function filtroLlamadas(alcance: Alcance, db: Db) {
