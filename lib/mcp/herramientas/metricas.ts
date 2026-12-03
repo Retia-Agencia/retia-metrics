@@ -33,6 +33,8 @@ import type { CLAVES_DE_SIGUIENTE_PASO } from "@/lib/mcp/salidas/metrica";
 import { cifrasDelDia } from "@/lib/hub/cifras-de-comercial";
 import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
 import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
+import { citasPorTipoDelRango, ventasPorTipoDeCierreDelRango } from "@/lib/queries/tipo-de-cita";
+import { NOMBRE_DE_TIPO_DE_CIERRE, type TipoDeCierre } from "@/lib/deals/tipo-de-cita";
 
 function tasaLegible(nombre: string, razon: RazonConCobertura, cobertura: number | null, parcial: boolean): string {
   return `${nombre}: ${textoDeRazon(razon, pct)} · cobertura ${cobertura === null ? "—" : pct(cobertura)}${parcial ? " (parcial)" : ""}`;
@@ -146,7 +148,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
     const cohorteDePauta = contextoDeVista.filtroDeCohorte.elegida?.id ?? null;
     const cohorteDeLaTabla = cohorteDeLaPauta(contextoDeVista);
     const ventanaRitmo = ventanaRitmoDeUrl(undefined);
-    const [pauta, escalera, planeacion, cumplimiento, roasProyectado, showPorCita] = await Promise.all([
+    const [pauta, escalera, planeacion, cumplimiento, roasProyectado, showPorCita, conteosDeCitas, conteosDeVentas] = await Promise.all([
       cargarPautaSemanal(contexto.db, {
         programId: programa.id,
         rango: vista.periodo.a,
@@ -177,6 +179,14 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
         programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
         cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku,
       }, ahora, contexto.db),
+      citasPorTipoDelRango({
+        programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
+        cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku,
+      }, contexto.db),
+      ventasPorTipoDeCierreDelRango({
+        programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
+        cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku,
+      }, contexto.db),
     ]);
     const elDia = cifrasDelDia({
       embudo: vista.embudo,
@@ -200,6 +210,8 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
       `${nombreCorto("vendido")}: ${monto(vista.dinero.vendido, "USD")}`,
       `${nombreCorto("entro_a_caja")}: ${caja.join(", ")}`,
       `${nombreCorto("citas")}: ${num(elDia.citas.valor ?? 0)}`,
+      ...((Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as TipoDeCierre[]).map((tipo) =>
+        `${NOMBRE_DE_TIPO_DE_CIERRE[tipo]}: ${tipo === "sin_llamada" ? "—" : num(conteosDeCitas[tipo])} citas · ${num(conteosDeVentas[tipo])} ventas`)),
       `Llamadas realizadas: ${num(elDia.realizadas.valor ?? 0)}`,
       `% de show: ${elDia.showPorCita.valor === null ? "—" : pct(elDia.showPorCita.valor)} · ${num(elDia.partes.showPorCita[0])} de ${num(elDia.partes.showPorCita[1])}`,
       `${nombreCorto("ventas_sobre_llamadas")}: ${elDia.ventasSobreLlamadas.valor === null ? "—" : pct(elDia.ventasSobreLlamadas.valor)} · ${num(elDia.partes.ventasSobreLlamadas[0])} de ${num(elDia.partes.ventasSobreLlamadas[1])}`,
@@ -214,7 +226,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
       estructurado: aSalidaDeResumen(
         vista,
         elDia,
-        { hoy, pauta: pauta.filas, escalera, planeacion, cumplimiento, roasProyectado },
+        { hoy, pauta: pauta.filas, escalera, planeacion, cumplimiento, roasProyectado, conteosDeCitas, conteosDeVentas },
         { nombre: programa.nombre, slug: programa.slug },
         enlace,
       ),
@@ -263,6 +275,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       nombreDeSku: entrada.nombre_del_sku,
       skuId: entrada.sku,
       origenDeal: entrada.origen,
+      tipoDeCita: entrada.tipo_de_cita,
+      tipoDeCierre: entrada.tipo_de_cierre,
       etapa: entrada.etapa,
       antiguedad: entrada.antiguedad,
       source,

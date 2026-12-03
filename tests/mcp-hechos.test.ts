@@ -8,6 +8,7 @@ import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
 import { consultarHechosMcp } from "@/lib/mcp/herramientas/hechos";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { fichaDeLeadMcp } from "@/lib/mcp/herramientas/operacion";
+import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
@@ -182,8 +183,9 @@ describe("consultar_hechos", () => {
   it("capacidades proyecta por rol y publica el esquema de hechos", async () => {
     const paid = await capacidadesMcp.ejecutar(contexto(paidId, "paid_trafficker"), { detalle: "esquema", herramienta: "consultar_hechos" });
     expect(paid.estructurado.acciones).toEqual([]);
-    const consulta = (paid.estructurado.consultas as Array<{ hechos: Record<string, { dimensiones: string[] }> }>)[0];
+    const consulta = (paid.estructurado.consultas as Array<{ hechos: Record<string, { dimensiones: string[]; valores?: Record<string, Array<{ valor: string; etiqueta: string }>> }> }>)[0];
     expect(consulta.hechos.venta.dimensiones).not.toContain("dueno");
+    expect(consulta.hechos.cita.valores?.tipo).toEqual(Object.entries(TIPOS_DE_CITA).map(([valor, ficha]) => ({ valor, etiqueta: ficha.nombre })));
     const gerente = await capacidadesMcp.ejecutar(contexto(gerenteId, "gerente"), { detalle: "esquema", herramienta: "consultar_hechos" });
     expect((gerente.estructurado.consultas as Array<{ hechos: Record<string, { dimensiones: string[] }> }>)[0].hechos.venta.dimensiones).toContain("dueno");
     const pendientes = gerente.estructurado.todavia_solo_en_la_app as Array<{ grupo: string; capacidad: string }>;

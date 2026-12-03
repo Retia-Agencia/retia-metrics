@@ -70,7 +70,7 @@ function TotalDelDia({ programas }: { programas: ProgramaDelReporte[] }) {
 const FUENTES = {
   cifras: "CRM de Retia, día de Bogotá. Cupos: negocios en Abonado o Completo por el día en que entraron a venta (sin cortesías ni anulados). Leads: personas distintas del día. Entró a caja: abonos vigentes por su fecha, por moneda, sin convertir.",
   embudo: "Citas por la fecha de la cita; las canceladas van aparte. Asistencia: realizadas entre las citas que ya debían ocurrir. Cierre: asistentes que compraron entre los que asistieron.",
-  dinero: "Vendido, recaudado y por cobrar: de las ventas de hoy, con los abonos a hoy. Cómo nació: agenda del día si hubo llamada realizada ese día, seguimiento si fue antes, sin llamada si nunca la hubo.",
+  dinero: "Vendido, recaudado y por cobrar: de las ventas de hoy, con los abonos a hoy.",
   citas: "Citas con fecha de hoy y lo que pasó con cada una, por closer.",
   pendientes: "Pendientes de ahora; no van en el PDF.",
   semana: "CRM de Retia. Semana de lunes a viernes hasta el día del reporte. Objetivo de la semana: compensación semanal de los objetivos del mes; esperado a hoy: repartido por igual entre sus días hábiles.",

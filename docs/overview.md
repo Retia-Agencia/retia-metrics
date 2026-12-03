@@ -623,9 +623,10 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   (se dice «Vendido»).*
 - **Citas del día y Canceladas:** Citas del día son las citas con fecha de hoy sin las canceladas (la misma cita que «Citas», leída en un día);
   Canceladas se muestran aparte y no suman en Citas ni cuentan para la Asistencia (403).
-- **Cómo nació la venta:** de cada venta del día, la llamada que la explica: **Agenda del día** (la persona tuvo su llamada el mismo día
-  que entró a venta), **Seguimiento** (su última llamada fue un día anterior) o **Sin llamada** (ninguna llamada realizada hasta ese día).
-  Un show posterior a la venta no la explica (403).
+- **Tipo de cita:** Primera, Setting, Reagenda, Seguimiento o Sin definir, según la posición de la cita vigente y el
+  resultado de la anterior del mismo deal. El tipo vive en la ficha de cada cita y como dimensión del hecho Cita; la tarjeta
+  del tablero no lo muestra. Comercial reparte Citas y Ventas en una sola tabla. Ventas usa el tipo de la última cita ocurrida
+  hasta el día de la venta y deja en Sin llamada las ventas sin una cita así; ambas columnas suman sus cifras canónicas.
 - **Semana sin gasto cargado:** en la tabla semanal, Inversión, Profit y CPM muestran «—» con «Gasto de Meta desde el …»; 0 es cero
   gastado, «—» es «no se puede calcular» (ADR 0115, enmienda 10-nov).
 - **Vendido de esta cohorte de registro / Ventas de esta cohorte de registro:** el numerador del ROAS y del Profit como fila propia de la tabla semanal de Pauta: lo vendido (USD) y las ventas de las personas de Paid que se registraron en la semana, aunque compraran después. ROAS = Vendido de esta cohorte de registro ÷ gasto en USD (D-2, 18-nov). No es «Vendido» (que cuenta por día de venta).

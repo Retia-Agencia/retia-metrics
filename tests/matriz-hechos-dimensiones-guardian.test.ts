@@ -59,7 +59,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     cuenta_meta: "aun",
   },
   Cita: {
-    tipo: "no:solo el envío tiene parcialidad (429)",
+    tipo: "si",
     dia: "si", semana: "si", mes: "si", hora: "aun",
     area: "si", canal: "si", cuenta: "si", campana: "aun", fuente: "aun", utm_source: "aun", utm_medium: "aun", categoria: "aun", tiene_envio: "aun",
     dueno: "si", cohorte: "si", etapa: "si",
