@@ -16,7 +16,7 @@ import {
   filtroLlamadas,
   ventasDelAlcance,
 } from "@/lib/queries/metricas-filtros";
-import { vigente } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 
 export type ConteosPorTipoDeCita = Record<TipoDeCita, number>;
 export type ConteosPorTipoDeCierre = Record<TipoDeCierre, number>;
@@ -29,7 +29,7 @@ function cerosDeCierres(): ConteosPorTipoDeCierre {
   return Object.fromEntries(Object.keys(NOMBRE_DE_TIPO_DE_CIERRE).map((tipo) => [tipo, 0])) as ConteosPorTipoDeCierre;
 }
 
-/** Solo el id y el tipo de la vista: sus demás columnas (dia, programa_id…) chocarían con las de la consulta que la une. */
+/** La vista ya excluye citas y deals anulados (ADR 0026); se nombra con incluyendoAnulados en cada join. Solo el id y el tipo de la vista: sus demás columnas (dia, programa_id…) chocarían con las de la consulta que la une. */
 function tiposDeCita(db: Db) {
   return db.select({ idDeLaLlamada: definicionCitas.idDeLaLlamada, tipo: definicionCitas.tipo })
     .from(definicionCitas).as("tipos_de_cita");
@@ -50,7 +50,7 @@ export function citasPorTipoDelRango(
     const filas = await db
       .select({ tipo: tipos.tipo, cantidad: sql<number>`count(*)::int` })
       .from(calls)
-      .innerJoin(tipos, eq(tipos.idDeLaLlamada, calls.id))
+      .innerJoin(tipos, and(eq(tipos.idDeLaLlamada, calls.id), incluyendoAnulados(tipos)))
       .where(and(
         filtroLlamadas(alcance, db),
         citaNiCanceladaNiReagendada(),
@@ -81,7 +81,7 @@ export function ventasConTipoDeCierreDelAlcance(alcance: Alcance, db: Db) {
       lte(fechaAnclaCall(), ventas.dia),
       vigente(calls),
     ))
-    .leftJoin(tipos, eq(tipos.idDeLaLlamada, calls.id))
+    .leftJoin(tipos, and(eq(tipos.idDeLaLlamada, calls.id), incluyendoAnulados(tipos)))
     .orderBy(ventas.dealId, desc(fechaAnclaCall()), desc(calls.createdAt), desc(calls.id));
 }
 
