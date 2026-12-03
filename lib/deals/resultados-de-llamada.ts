@@ -11,6 +11,9 @@ import { calls } from "@/lib/db/schema";
 /** Resultados que prueban que la llamada ocurrió, incluso cuando terminó perdida. */
 export const RESULTADOS_QUE_OCURRIERON = ["show", "compromiso_pago", "cerrada", "perdida"] as const;
 
+/** Resultados que prueban que la cita no ocurrió y que la próxima es una reagenda. */
+export const RESULTADOS_QUE_NO_OCURRIERON = ["no_show", "cancelada", "reagendada"] as const;
+
 /** El único resultado que dice "agendó y no se presentó". La cancelada no es un no show: nadie dejó plantado a nadie. */
 export const RESULTADO_NO_ASISTIO = "no_show" as const;
 
