@@ -3,7 +3,7 @@ id: 513
 etapa: crm
 serves: "docs/tasks/503-el-tipo-de-cada-cita.md · D-24 (el setter vive en la cita)"
 depends: [503]
-status: bloqueado
+status: done
 ---
 
 # 513 · Retirar `deals.setter_user_id`
@@ -28,8 +28,8 @@ no por trabajarlo (medido el 2-dic, ticket 503). Ninguna cifra, pantalla ni MCP 
 
 ## Done cuando
 
-- [ ] Ningún archivo de `lib/`, `app/` ni `components/` nombra `deals.setterUserId`.
-- [ ] La columna ya no existe en producción y el historial viejo de la ficha sigue leyéndose.
+- [x] Ningún archivo de `lib/`, `app/` ni `components/` nombra `deals.setterUserId`.
+- [x] La columna ya no existe en producción y el historial viejo de la ficha sigue leyéndose.
 
 ## Estado (3-dic)
 
@@ -38,4 +38,4 @@ no por trabajarlo (medido el 2-dic, ticket 503). Ninguna cifra, pantalla ni MCP 
 - PR en borrador listo: quita la columna del esquema, migración 0168 (solo `DROP CONSTRAINT` y `DROP COLUMN`) y el
   deshacer trata `setterUserId` como campo retirado: un evento viejo que solo cambió el setter dice por qué no se
   deshace; un handoff viejo que cambió dueño y setter sigue deshaciendo el dueño (sin esa regla daría 409).
-- Falta: el OK de Mani para aplicar la migración (borra 1.585 valores) y mergear.
+- Hecho el 3-dic con OK de Mani: #141 mergeado, deploy vivo y luego 0168 aplicada (en ese orden: el código viejo nombra la columna en sus select, borrarla antes del deploy lo rompe). Ficha y tablero leen deals sin error.
