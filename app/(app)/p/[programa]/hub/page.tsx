@@ -3,6 +3,8 @@ import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { cifrasClaveDeComercial, cifrasDelDia, cifrasDeCloser } from "@/lib/hub/cifras-de-comercial";
 import { cifrasDeEscalera, cifrasDelEmbudoComercial, cifrasDeCaminos, cifrasDeCitasPorSemana, cifrasDeAuditoria } from "@/lib/hub/cifras-de-recorridos";
 import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
+import { cifrasPorTipoDeCita } from "@/lib/hub/cifras-por-tipo-de-cita";
+import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA, type TipoDeCierre, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import { explicacionesDeRecorridos } from "@/lib/metricas/explicacion";
 import { cifrasDeHoy } from "@/lib/hub/cifras-de-hoy";
 import { cifrasDeClosersDeHoy } from "@/lib/hub/cifras-de-pendientes-y-closers";
@@ -383,7 +385,7 @@ async function CuerpoDelHub({
   if (datos.seccion === "pauta") throw new Error("La sección de Pauta se arma en SeccionPauta");
 
 
-  const { vista, cohorteId, sinActividad, detalles } = datos;
+  const { vista, sinActividad, detalles } = datos;
   const { elegida } = vista.filtroDeCohorte;
   const semanaDelReporte = rangoDeLaSemanaDelReporte(diaDelReporte);
   const periodoDeLaSemana = { preset: "custom" as const, a: semanaDelReporte, b: null };
@@ -487,8 +489,29 @@ async function CuerpoDelHub({
         nota: "La lista abre el paso anterior completo, incluidos quienes avanzaron.",
       };
     }
+    const [conteosDeCitas, conteosDeVentas] = datos.distribucionPorTipo!;
+    const hrefDeTipo = (metrica: "agendas" | "cierres", tipo: TipoDeCierre) => urlDeLista({
+      slug,
+      metrica,
+      periodo: vista.periodo,
+      origen,
+      claveCloser: vista.claveCloser,
+      cohorteId: datos.cohorteId,
+      ...vista.filtrosDeSku,
+      ...(metrica === "agendas" ? { tipoDeCita: tipo as TipoDeCita } : { tipoDeCierre: tipo }),
+    });
+    const tipos = cifrasPorTipoDeCita({
+      conteosDeCitas,
+      conteosDeVentas,
+      contexto,
+      explicaciones: { citas: explicaciones.citas, ventas: explicaciones.ventas },
+      enlaces: {
+        citas: Object.fromEntries((Object.keys(TIPOS_DE_CITA) as TipoDeCita[]).map((tipo) => [tipo, hrefDeTipo("agendas", tipo)])),
+        ventas: Object.fromEntries((Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as TipoDeCierre[]).map((tipo) => [tipo, hrefDeTipo("cierres", tipo)])),
+      },
+    });
     const cifrasComercial = {
-      dia, clave, escalera, caminos, embudo,
+      dia, tipos, clave, escalera, caminos, embudo,
       semanas: cifrasDeCitasPorSemana({ ...recorridos, semanas: detallesOperacion?.semanas ?? [], proximas: detallesOperacion?.proximas ?? [] }),
       auditoria: cifrasDeAuditoria({ ...recorridos, embudo: {
         ...vista.embudoEtapas,

@@ -1,28 +1,15 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, dealEtapaHistorial, deals, leads, programs, users } from "@/lib/db/schema";
+import { dealEtapaHistorial, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import {
-  armarReporteDiario, comoNacioLaVenta, desgloseDeCaja, resolverDiaDelReporte, resultadosPorCloser, totalDeConteos,
+  armarReporteDiario, desgloseDeCaja, resolverDiaDelReporte, resultadosPorCloser, totalDeConteos,
 } from "@/lib/queries/reporte-diario";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 
 /** Hub › Hoy como el reporte diario de Michael (373). */
-
-describe("cómo nació la venta", () => {
-  it("show el mismo día de la venta: agenda del día", () => {
-    expect(comoNacioLaVenta("2026-11-03", ["2026-11-03"])).toBe("agenda_del_dia");
-  });
-  it("su último show fue un día anterior: seguimiento", () => {
-    expect(comoNacioLaVenta("2026-11-03", ["2026-11-02"])).toBe("seguimiento");
-  });
-  it("sin show: sin llamada; un show posterior a la venta no la explica", () => {
-    expect(comoNacioLaVenta("2026-11-03", [])).toBe("sin_llamada");
-    expect(comoNacioLaVenta("2026-11-03", ["2026-11-04"])).toBe("sin_llamada");
-  });
-});
 
 describe("el día del reporte (?fecha=)", () => {
   it("ausente es hoy, ayer se respeta, una fecha futura o mal escrita se rechaza", () => {
@@ -78,20 +65,6 @@ describe("el reporte contra la base", () => {
     };
     return { programa, closer, venta };
   }
-
-  it("clasifica las ventas del día por cómo nacieron", async () => {
-    const { programa, venta } = await sembrar();
-    const delDia = await venta("a@x.co", DIA, "797", "Con show hoy");
-    const seguimiento = await venta("b@x.co", DIA, "797", "Con show ayer");
-    await venta("c@x.co", DIA, "797", "Sin llamada");
-    await db.insert(calls).values([
-      { programId: programa.id, dealId: delDia.id, fechaAgenda: new Date(`${DIA}T14:00:00Z`), resultado: "cerrada" },
-      { programId: programa.id, dealId: seguimiento.id, fechaAgenda: new Date("2026-11-02T14:00:00Z"), resultado: "show" },
-    ]);
-    const { ventas } = await armarReporteDiario({ programId: programa.id, dia: DIA }, db);
-    const porPersona = Object.fromEntries(ventas.map((v) => [v.persona, v.nacio]));
-    expect(porPersona).toEqual({ "Con show hoy": "agenda_del_dia", "Con show ayer": "seguimiento", "Sin llamada": "sin_llamada" });
-  });
 
   it("un abono de saldo de una venta de otro día entra a caja, no suma cupo y dice la venta y el closer", async () => {
     const { programa, venta } = await sembrar();

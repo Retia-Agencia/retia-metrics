@@ -5,10 +5,7 @@ import { Tabla } from "@/components/dashboard/piezas";
 import { Lado } from "@/components/dashboard/hoy/comunes";
 import type { ProgramaDelReporte } from "@/components/dashboard/hoy/tipos";
 import { fecha, monto, num, usd } from "@/lib/format";
-import { ETIQUETA_DE_NACIMIENTO, type NacimientoDeVenta } from "@/lib/queries/reporte-diario";
 import { nombreCorto } from "@/lib/vocabulario-metricas";
-
-const NACIMIENTOS: NacimientoDeVenta[] = ["agenda_del_dia", "seguimiento", "sin_llamada"];
 
 function Importe({ rotulo, valor, abre }: { rotulo: string; valor: number; abre: React.ReactNode }) {
   return (
@@ -44,21 +41,16 @@ export function DineroDelDia({ programas, veEquipo }: { programas: ProgramaDelRe
                 <Importe rotulo={nombreCorto("por_cobrar")} valor={dinero.porCobrar} abre={abrir(dinero.porCobrar)} />
                 </>}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {num(ventas.length)} {ventas.length === 1 ? "cupo vendido" : "cupos vendidos"}
-                {NACIMIENTOS.map((n) => ({ n, c: ventas.filter((v) => v.nacio === n).length })).filter((x) => x.c > 0)
-                  .map((x) => ` · ${x.c} ${ETIQUETA_DE_NACIMIENTO[x.n].toLowerCase()}`).join("")}
-              </p>
+              <p className="text-xs text-muted-foreground">{num(ventas.length)} {ventas.length === 1 ? "cupo vendido" : "cupos vendidos"}</p>
               {dinero.sinValorVendido > 0 ? <Badge variant="alerta">{num(dinero.sinValorVendido)} sin valor vendido: el total está incompleto</Badge> : null}
               {veEquipo ? (
-                <Tabla cabeceras={["Persona · closer", nombreCorto("vendido"), nombreCorto("recaudado"), nombreCorto("por_cobrar"), "Cómo nació"]}>
+                <Tabla cabeceras={["Persona · closer", nombreCorto("vendido"), nombreCorto("recaudado"), nombreCorto("por_cobrar")]}>
                   {ventas.map((v) => (
                     <tr key={v.id}>
                       <td className="py-2">{v.persona ?? "Sin nombre"} <span className="text-muted-foreground">· {v.closer ?? "Sin closer"}</span></td>
                       <td className="py-2 text-right">{v.vendido === null ? "—" : usd(v.vendido)}</td>
                       <td className="py-2 text-right">{v.recaudado === null ? "—" : usd(v.recaudado)}</td>
                       <td className="py-2 text-right">{v.porCobrar === null ? "—" : usd(v.porCobrar)}</td>
-                      <td className="py-2 pl-2 text-right">{ETIQUETA_DE_NACIMIENTO[v.nacio]}</td>
                     </tr>
                   ))}
                 </Tabla>

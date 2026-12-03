@@ -11,6 +11,9 @@ import { calls } from "@/lib/db/schema";
 /** Resultados que prueban que la llamada ocurrió, incluso cuando terminó perdida. */
 export const RESULTADOS_QUE_OCURRIERON = ["show", "compromiso_pago", "cerrada", "perdida"] as const;
 
+/** Resultados que prueban que la cita no ocurrió y que la próxima es una reagenda. */
+export const RESULTADOS_QUE_NO_OCURRIERON = ["no_show", "cancelada", "reagendada"] as const;
+
 /** El único resultado que dice "agendó y no se presentó". La cancelada no es un no show: nadie dejó plantado a nadie. */
 export const RESULTADO_NO_ASISTIO = "no_show" as const;
 
@@ -22,6 +25,11 @@ const RESULTADO_SHOW = "show" as const;
 /** ¿Este resultado prueba que la llamada ocurrió? */
 export function ocurrio(resultado: string): boolean {
   return (RESULTADOS_QUE_OCURRIERON as readonly string[]).includes(resultado);
+}
+
+/** ¿Este resultado prueba que la cita NO ocurrió (no show, cancelada o reagendada)? La siguiente cita es una reagenda. */
+export function noOcurrio(resultado: string): boolean {
+  return (RESULTADOS_QUE_NO_OCURRIERON as readonly string[]).includes(resultado);
 }
 
 /** ¿El closer marcó que la persona no se presentó? */

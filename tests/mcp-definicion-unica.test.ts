@@ -114,16 +114,17 @@ describe("la app lee la misma definición", () => {
 
   it("citas: la lista, las citas y los shows por día salen de crm_definicion.citas", async () => {
     const definidas = await definicion("citas");
+    const contables = definidas.filter((fila) => fila.cuenta_en_citas === "si");
     const lista = await citaHecho.listar(db, { programId: programaA, ...lib });
-    expect(new Set(lista.filas.map((f) => f.callId))).toEqual(idsDe(definidas, "id_de_la_llamada", programaA));
+    expect(new Set(lista.filas.map((f) => f.callId))).toEqual(idsDe(contables, "id_de_la_llamada", programaA));
     for (const fila of lista.filas) {
       const d = definidas.find((x) => x.id_de_la_llamada === fila.callId)!;
-      expect({ dia: d10(fila.dia), area: fila.area, canal: fila.canal, cuenta: fila.cuenta, dueno: fila.dueno, cohorte: fila.cohorte, etapa: fila.etapa, ocurrio: fila.ocurrio })
-        .toEqual({ dia: d10(d.dia), area: d.area, canal: d.canal, cuenta: d.cuenta, dueno: d.dueno, cohorte: d.cohorte_id, etapa: d.etapa, ocurrio: d.ocurrio });
+      expect({ dia: d10(fila.dia), area: fila.area, canal: fila.canal, cuenta: fila.cuenta, dueno: fila.dueno, cohorte: fila.cohorte, etapa: fila.etapa, ocurrio: fila.ocurrio, tipo: fila.tipo })
+        .toEqual({ dia: d10(d.dia), area: d.area, canal: d.canal, cuenta: d.cuenta, dueno: d.dueno, cohorte: d.cohorte_id, etapa: d.etapa, ocurrio: d.ocurrio, tipo: d.tipo });
     }
     const porDia = await citaHecho.agrupar(db, { programId: programaA, agruparPor: ["dia"], ...lib });
     const esperado = new Map<string, { citas: number; shows: number }>();
-    for (const d of definidas.filter((x) => x.programa_id === programaA)) {
+    for (const d of contables.filter((x) => x.programa_id === programaA)) {
       const acumulado = esperado.get(d10(d.dia)) ?? { citas: 0, shows: 0 };
       esperado.set(d10(d.dia), { citas: acumulado.citas + 1, shows: acumulado.shows + (d.ocurrio === "si" ? 1 : 0) });
     }
@@ -132,7 +133,8 @@ describe("la app lee la misma definición", () => {
 
   it("citas: `ocurrio` de la definición usa los mismos resultados que el TypeScript del embudo", async () => {
     const [{ definicion: texto }] = (await db.execute(sql`select pg_get_viewdef('crm_definicion.citas'::regclass) as definicion`)).rows as Array<{ definicion: string }>;
-    const literales = [...texto.matchAll(/'(show|compromiso_pago|cerrada|perdida|no_show|agendada|cancelada)'::text/g)].map((m) => m[1]);
+    const expresionDeOcurrio = texto.match(/CASE[\s\S]*?THEN 'si'::text[\s\S]*?ELSE 'no'::text[\s\S]*?END AS ocurrio/)?.[0] ?? "";
+    const literales = [...expresionDeOcurrio.matchAll(/'(show|compromiso_pago|cerrada|perdida)'::text/g)].map((m) => m[1]);
     expect([...new Set(literales)].sort()).toEqual([...RESULTADOS_QUE_OCURRIERON].sort());
   });
 

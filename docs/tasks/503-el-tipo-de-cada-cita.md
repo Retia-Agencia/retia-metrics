@@ -88,7 +88,7 @@ Boceto aprobado: `docs/bocetos/503-tipo-de-cita.html`.
 | Parte | Qué | Depende de |
 |---|---|---|
 | 503a | `calls.setter_user_id` (migración aditiva), el traspaso lo escribe, la ficha y el detalle lo leen de la cita; script de limpieza y relleno en seco | · |
-| 503b | Tipo de cita: vista, gemela en memoria, paridad, dimensión `tipo`, medida `citas` igual al Hub, tabla en Comercial, tipo en la ficha, ventas por tipo, retiro de «Cómo nació la venta» | 503a |
+| 503b ✅ | Tipo de cita: vista, gemela en memoria, paridad, dimensión `tipo`, medida `citas` igual al Hub, tabla en Comercial, tipo en la ficha, ventas por tipo, retiro de «Cómo nació la venta» | 503a |
 | 503c | Agendadas de Pauta = primera cita (D-20) en las dos ramas, `listarAgendasDePauta` y el costo promedio de la cohorte | 503b |
 | 503d | SKUs vendidos: desglose por nombre en su panel y fecha de la línea (D-22, D-23) | · |
 | 503e | Rótulos: pendientes en verbo (D-25) y O-7 | · |

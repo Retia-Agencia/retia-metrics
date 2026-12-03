@@ -1170,6 +1170,13 @@
       "when": 1796200000000,
       "tag": "0166_setter_en_la_cita_503",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1796203600000,
+      "tag": "0167_tipo_de_cita_503",
+      "breakpoints": true
     }
   ]
 }

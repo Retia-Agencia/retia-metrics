@@ -132,6 +132,8 @@ export const CATALOGO_DE_VISTAS = {
       ...PERSONA,
       confirmacion: c("texto", "Lo que marcó el closer al confirmar la cita: confirmada, no_confirmada o cancelada_segun_closer; vacía si nadie la marcó."),
       confirmada_antes_de_la_hora: c("texto", "si o no: la cita quedó confirmada antes de su hora. Confirmar después de la hora cuenta como no. Es el criterio de «Se conectó sin confirmar»."),
+      cuenta_en_citas: c("texto", "si o no: la cita cuenta en Citas del Hub (no fue cancelada ni reagendada)."),
+      tipo: c("texto", "primera, setting, reagenda, seguimiento o sin_definir: el tipo de la cita frente a la anterior del mismo deal."),
     },
   },
   ventas: {

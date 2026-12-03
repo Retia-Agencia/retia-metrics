@@ -12,9 +12,12 @@ import {
 } from "@/lib/queries/hechos/consultar";
 import type { ConsultaAgrupada, ConsultaDeLista, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 
-export type DimensionCita = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte" | "etapa" | "ocurrio";
+export type DimensionCita = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte" | "etapa" | "ocurrio" | "tipo";
 export type MedidaCita = "citas" | "shows";
+
+export const VALORES_DE_TIPO_DE_CITA = Object.entries(TIPOS_DE_CITA).map(([valor, ficha]) => ({ valor, etiqueta: ficha.nombre }));
 
 /**
  * LAS CITAS LEEN SU DEFINICIÓN ÚNICA (407 fase 2, migración 0160): `crm_definicion.citas` ya trae la vigencia (llamada y deal
@@ -32,9 +35,11 @@ const dimensiones = {
   cohorte: definicionCitas.cohorteId,
   etapa: definicionCitas.etapa,
   ocurrio: definicionCitas.ocurrio,
+  tipo: definicionCitas.tipo,
 } as const;
 
 const medidaDeShows = sql<number>`count(*) filter (where ${eq(definicionCitas.ocurrio, "si")})::int`;
+const medidaDeCitas = sql<number>`count(*) filter (where ${eq(definicionCitas.cuentaEnCitas, "si")})::int`;
 
 export interface FilaCita {
   callId: string;
@@ -49,6 +54,7 @@ export interface FilaCita {
   cohorte: string | null;
   etapa: string | null;
   ocurrio: string;
+  tipo: string;
 }
 
 function alcance(db: Db, opciones: Pick<ConsultaDeLista<DimensionCita, string>, "programId" | "rango" | "filtros" | "filtrosDeSku">) {
@@ -56,6 +62,7 @@ function alcance(db: Db, opciones: Pick<ConsultaDeLista<DimensionCita, string>, 
     eq(definicionCitas.programaId, opciones.programId),
     condicionDeSkuParaDeal(db, opciones.programId, definicionCitas.idDelDeal, opciones.filtrosDeSku),
     between(definicionCitas.dia, opciones.rango.desde, opciones.rango.hasta),
+    eq(definicionCitas.cuentaEnCitas, "si"),
     condicionesDeFiltros(dimensiones, opciones.filtros),
   );
 }
@@ -67,14 +74,14 @@ function consultaAgrupada<D extends DimensionCita>(
   const elegidas = seleccionarDimensiones(dimensiones, opciones.agruparPor);
   let consulta = db.select({
     ...elegidas,
-    citas: sql<number>`count(*)::int`,
+    citas: medidaDeCitas,
     shows: medidaDeShows,
   }).from(definicionCitas)
     .where(alcance(db, opciones))
     .groupBy(...opciones.agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
   const orden = expresionDeOrden({
     ...dimensiones,
-    citas: sql<number>`count(*)::int`,
+    citas: medidaDeCitas,
     shows: medidaDeShows,
   }, opciones.orden);
   if (orden) consulta = consulta.orderBy(orden);
