@@ -1,4 +1,4 @@
-SET lock_timeout = '5s';
+SET lock_timeout = '5s';--> statement-breakpoint
 
 ALTER TABLE "calls" ADD COLUMN "setter_user_id" uuid;--> statement-breakpoint
 ALTER TABLE "calls" ADD CONSTRAINT "calls_setter_user_id_users_id_fk" FOREIGN KEY ("setter_user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
