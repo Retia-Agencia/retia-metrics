@@ -559,7 +559,7 @@ async function CuerpoDelHub({
     const cifras = cifrasDeDinero({
       dinero: vista.dinero, desgloseSkus: vista.desgloseSkus, caja: vista.caja, anterior: vista.anterior,
       referencia: primeraComparacion ? nombreDePedido(primeraComparacion.pedido, vista.periodo.preset) : undefined,
-      detalles, evidencia: datos.evidencia, explicaciones, contexto: contextoDeCifras,
+      detalles, evidencia: datos.evidencia, enlaceDeSkus: datos.enlaceDeSkus, explicaciones, contexto: contextoDeCifras,
     });
     const cohortes = cifrasPorCohorte({
       filas: vista.ventasPorCohorte, detalles: datos.detallesPorCohorte,

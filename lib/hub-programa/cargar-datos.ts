@@ -223,9 +223,13 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
         ])] as const;
       }),
     )) : undefined;
+    const enlaceDeSkus = veEquipo && !sinActividad ? urlDeLista({
+      slug, metrica: "skus_vendidos", periodo: vista.periodo, origen,
+      claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku,
+    }) : undefined;
     return {
       seccion, vista, cohorteId, sinActividad, detalles, detallesPorCohorte,
-      enlacesDeVentasPorCohorte, evidencia, seriesDeDinero: seriesDeDineroPendientes,
+      enlacesDeVentasPorCohorte, enlaceDeSkus, evidencia, seriesDeDinero: seriesDeDineroPendientes,
     } as const;
   }
 

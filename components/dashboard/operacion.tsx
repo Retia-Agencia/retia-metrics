@@ -311,7 +311,8 @@ function TablaDeTipos({ cifras }: { cifras: CifrasDeComercial }) {
   filas.push("sin_llamada");
   const celda = (cifra: CifraDeMetrica) => cifra.valor
     ? <Cifra cifra={cifra} tamano="celda" />
-    : <span className="cifra">0</span>;
+    // `px-1` = el relleno del botón de la cifra con lista: sin él los ceros quedan corridos en la misma columna.
+    : <span className="cifra px-1">0</span>;
   return <Card>
     <CardHeader>
       <CardTitle className="text-base">¿Qué tipo de cita fue y cuál cerró la venta?</CardTitle>
