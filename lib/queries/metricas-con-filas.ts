@@ -739,7 +739,7 @@ function consultaDe(
         .leftJoin(leads, and(eq(leads.id, deals.leadId), eq(leads.programId, deals.programId)))
         .leftJoin(users, eq(users.id, deals.ownerUserId))
         .where(and(
-          filtroAtendidos(alcance),
+          filtroAtendidos(db, alcance),
           metrica === "atendidos_sin_valor" ? sinValorVendido() : conLlamadaSinGrain(db),
           vigente(deals),
         ));
@@ -750,7 +750,7 @@ function consultaDe(
         .from(deals)
         .leftJoin(leads, and(eq(leads.id, deals.leadId), eq(leads.programId, deals.programId)))
         .leftJoin(users, eq(users.id, deals.ownerUserId))
-        .where(and(filtroPerdidosConPagos(alcance), conAbonoVigente(db), vigente(deals)));
+        .where(and(filtroPerdidosConPagos(db, alcance), conAbonoVigente(db), vigente(deals)));
   }
 }
 

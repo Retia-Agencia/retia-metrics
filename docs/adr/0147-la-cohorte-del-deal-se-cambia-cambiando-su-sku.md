@@ -20,7 +20,7 @@ dejaba dos fuentes de verdad para la misma pertenencia.
    ocurre en una transacción. Nunca escribe `deals.cohort_id` directamente.
 4. Un deal con líneas vigentes de varios ciclos pertenece a todos ellos. El filtro de ciclo del tablero consulta tanto el
    derivado del deal como los ciclos de todas sus líneas vigentes.
-5. Las métricas del Hub por ciclo de la línea se conservan para el ticket 462.
+5. Una sola definición, `dealEnCiclo` (`lib/queries/deal-en-ciclo.ts`), responde "¿este deal pertenece a este ciclo?" en el tablero y en todas las cifras del Hub filtradas por cohorte; con "Todas" cada deal cuenta una vez. Cupos, Llevamos y Faltan preguntan otra cosa ("¿ocupa un cupo?") y solo cuentan líneas de SKUs que cuentan como cupo. Vendido y SKUs vendidos por línea siguen en el ticket 462.
 
 ## Consecuencias
 

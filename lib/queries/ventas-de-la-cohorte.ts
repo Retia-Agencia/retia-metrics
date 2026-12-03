@@ -5,6 +5,7 @@ import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import { porClaveDeDeal, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /** Sin límite inferior a propósito: lo vendido antes de `fecha_inicio_ventas` cuenta (DA-2). */
 const DESDE_SIEMPRE = "2000-01-01";
@@ -38,11 +39,11 @@ export async function ventasDeLaCohorte(
     const filas = claveCloser == null
       ? await db.select(columnas).from(vendidas)
           .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
-          .where(and(eq(deals.cohortId, cohorteId), incluyendoAnulados(vendidas)))
+          .where(and(dealEnCiclo(db, cohorteId, { soloCupo: true }), incluyendoAnulados(vendidas)))
       : await db.select(columnas).from(vendidas)
           .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
           .innerJoin(users, eq(users.id, deals.ownerUserId))
-          .where(and(eq(deals.cohortId, cohorteId), porClaveDeDeal(claveCloser), incluyendoAnulados(vendidas)));
+          .where(and(dealEnCiclo(db, cohorteId, { soloCupo: true }), porClaveDeDeal(claveCloser), incluyendoAnulados(vendidas)));
     return filas.map(({ dealId, dia }) => ({ dealId, dia: diaDeCalendario(dia) }));
   });
 }
@@ -65,7 +66,7 @@ export async function ventasDelFiltro(
       .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
       .where(and(
         eq(deals.programId, programId),
-        cohorteId ? eq(deals.cohortId, cohorteId) : undefined,
+        cohorteId ? dealEnCiclo(db, cohorteId) : undefined,
         incluyendoAnulados(vendidas),
       ));
     return filas.map(({ dealId, dia }) => ({ dealId, dia: diaDeCalendario(dia) }));

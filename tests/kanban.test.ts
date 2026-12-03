@@ -558,17 +558,11 @@ describe("tags y vistas del tablero (ticket 498, ADR 0142)", () => {
 
 describe("opcionesDeTablero", () => {
   beforeEach(sembrarBase);
-  it("incluye la cohorte activa aunque no tenga deals", async () => {
-    const o = await opcionesDeTablero(db, programId);
-    expect(o.cohortes).toEqual([{ id: cohortId, nombre: "C1" }]);
-  });
-
-  it("trae owners, cohortes y canales presentes en los deals, y los catalogos", async () => {
+  it("trae owners y canales presentes en los deals, y los catalogos", async () => {
     await deal({ etapa: "contactado", owner: owner1, utmSource: "meta", utmMedium: "cpc" });
     await deal({ etapa: "contactado", owner: owner2, utmSource: "google", utmMedium: "organic" });
     const o = await opcionesDeTablero(db, programId);
     expect(o.owners.map((x) => x.id).sort()).toEqual([owner1, owner2].sort());
-    expect(o.cohortes.map((x) => x.nombre)).toContain("C1");
     expect(o.canales.map((x) => x.clave).sort()).toEqual(["google|organic", "meta|cpc"]);
   });
 

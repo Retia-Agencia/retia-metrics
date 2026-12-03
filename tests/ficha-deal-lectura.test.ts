@@ -398,7 +398,7 @@ describe("bloques puros de la ficha", () => {
 });
 
 describe("opcionesDeFicha", () => {
-  it("ofrece cohortes no cerradas y limita el destino a futuras distintas de la actual", async () => {
+  it("limita el destino a cohortes futuras distintas de la actual", async () => {
     const [c2, c3] = await db.insert(cohorts).values([
       { programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-11-01", fechaCierreVentas: "2026-10-31" },
       { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-30" },
@@ -410,7 +410,6 @@ describe("opcionesDeFicha", () => {
 
     const o = await opcionesDeFicha(db, programId, closer, c2.id);
 
-    expect(o.cohortes.map((c) => c.nombre)).toEqual(["C1", "C2", "C3"]);
     expect(o.cohortesDestino.map((c) => c.nombre)).toEqual([c3.codigo]);
     // El dueño actual aparece aunque no tenga membresia (para no dejar el selector sin su valor).
     expect(o.owners.map((x) => x.id)).toEqual([closer]);

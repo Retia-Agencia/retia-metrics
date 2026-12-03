@@ -39,38 +39,41 @@ export function FichaSkus({ dealId, lineas, skus, puedeTrabajar, rutaCatalogoSku
     <CardHeader><CardTitle>SKUs</CardTitle></CardHeader>
     <CardContent className="space-y-4">
       {lineas.length === 0 ? <p className="text-sm text-muted-foreground">Sin SKU.</p> : (
-        <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b text-xs text-muted-foreground"><tr>
-              {['SKU', 'Ciclo', 'Lista', 'Vendido', 'Recaudado', 'Por cobrar', 'Estado', 'Acciones'].map((x) => <th key={x} className="px-3 py-2 font-medium">{x}</th>)}
-            </tr></thead>
-            <tbody className="divide-y">{lineas.map((linea) => <tr key={linea.id} className={linea.estado === "anulada" ? "opacity-50" : undefined}>
-              <td className="px-3 py-2"><span className="font-medium">{linea.skuNombre}</span><br/><span className="font-mono text-xs">{linea.skuCodigo}</span></td>
-              <td className="px-3 py-2">{linea.cohorte}</td>
-              <td className="px-3 py-2 whitespace-nowrap">{usd(linea.precioListaUsd)}</td>
-              <td className="px-3 py-2 whitespace-nowrap">{usd(linea.valorVendidoUsd)}</td>
-              <td className="px-3 py-2 whitespace-nowrap">{usd(linea.recaudadoUsd)}</td>
-              <td className="px-3 py-2 whitespace-nowrap">{linea.porCobrarUsd == null ? "—" : usd(linea.porCobrarUsd)}</td>
-              <td className="px-3 py-2"><Badge variant={linea.estado === "vendida" ? "secondary" : "outline"}>{linea.estado}</Badge></td>
-              <td className="px-3 py-2">{puedeTrabajar && linea.estado !== "anulada" ? <div className="flex gap-1">
-                <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => setLineaCambiando(linea)}>Cambiar SKU</Button>
-                <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => {
-                  const valor = window.prompt("Valor vendido USD", String(linea.valorVendidoUsd));
-                  if (valor == null || !Number.isFinite(Number(valor))) return;
-                  void ejecutar(() => editarValorLineaAccion({ dealId, lineaId: linea.id, valorVendidoUsd: Number(valor) }), "Valor actualizado");
-                }}>Editar valor</Button>
-                <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => void ejecutar(
-                  () => linea.abonosVigentes > 0 ? anularLineaAccion({ dealId, lineaId: linea.id }) : quitarLineaAccion({ dealId, lineaId: linea.id }),
-                  linea.abonosVigentes > 0 ? "Línea anulada" : "Línea quitada",
-                )}>{linea.abonosVigentes > 0 ? "Anular" : "Quitar"}</Button>
-              </div> : null}</td>
-            </tr>)}</tbody>
-          </table>
-        </div>
+        <ul className="divide-y rounded-md border">{lineas.map((linea) => <li key={linea.id} className={linea.estado === "anulada" ? "space-y-2 px-3 py-3 text-sm opacity-50" : "space-y-2 px-3 py-3 text-sm"}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{linea.skuNombre}</span>
+            <Badge variant="outline">{linea.cohorte}</Badge>
+            <Badge variant={linea.estado === "vendida" ? "secondary" : "outline"}>{linea.estado}</Badge>
+          </div>
+          <p className="break-all font-mono text-xs text-muted-foreground">{linea.skuCodigo}</p>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+            {([
+              ["Lista", usd(linea.precioListaUsd)],
+              ["Vendido", usd(linea.valorVendidoUsd)],
+              ["Recaudado", usd(linea.recaudadoUsd)],
+              ["Por cobrar", linea.porCobrarUsd == null ? "—" : usd(linea.porCobrarUsd)],
+            ] as const).map(([etiqueta, valor]) => <div key={etiqueta}>
+              <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
+              <dd className="cifra whitespace-nowrap">{valor}</dd>
+            </div>)}
+          </dl>
+          {puedeTrabajar && linea.estado !== "anulada" ? <div className="flex flex-wrap gap-1">
+            <Button size="xs" variant="outline" disabled={pendiente} onClick={() => setLineaCambiando(linea)}>Cambiar SKU</Button>
+            <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => {
+              const valor = window.prompt("Valor vendido USD", String(linea.valorVendidoUsd));
+              if (valor == null || !Number.isFinite(Number(valor))) return;
+              void ejecutar(() => editarValorLineaAccion({ dealId, lineaId: linea.id, valorVendidoUsd: Number(valor) }), "Valor actualizado");
+            }}>Editar valor</Button>
+            <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => void ejecutar(
+              () => linea.abonosVigentes > 0 ? anularLineaAccion({ dealId, lineaId: linea.id }) : quitarLineaAccion({ dealId, lineaId: linea.id }),
+              linea.abonosVigentes > 0 ? "Línea anulada" : "Línea quitada",
+            )}>{linea.abonosVigentes > 0 ? "Anular" : "Quitar"}</Button>
+          </div> : null}
+        </li>)}</ul>
       )}
       {puedeTrabajar ? <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <select className="h-8 rounded-md border bg-background px-2 text-sm" value={skuId} onChange={(e) => setSkuId(e.target.value)}>
+          <select className="h-8 min-w-0 max-w-full flex-1 rounded-md border bg-background px-2 text-sm" value={skuId} onChange={(e) => setSkuId(e.target.value)}>
             {skus.map((sku) => <option key={sku.id} value={sku.id}>{sku.nombre} · {sku.ciclo} · {usd(Number(sku.precioListaUsd))}</option>)}
           </select>
           <Button size="sm" disabled={pendiente || !skuId} onClick={() => void ejecutar(

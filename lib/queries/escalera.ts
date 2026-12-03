@@ -22,6 +22,7 @@ export {
   type Escalon,
   type GrupoDeCierre,
 } from "@/lib/escalones";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * La escalera de conversión (ADR 0109, ticket 319): en qué escalón paga, o se queda, cada deal.
@@ -305,7 +306,7 @@ function dealsDeLaEscalera(db: Db, programId: string, cohorteId: string | null) 
     }).from(deals)
       .leftJoin(users, eq(users.id, deals.ownerUserId))
       .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
-      .where(and(eq(deals.programId, programId), eq(deals.cortesia, false), cohorteId ? eq(deals.cohortId, cohorteId) : undefined, vigente(deals))));
+      .where(and(eq(deals.programId, programId), eq(deals.cortesia, false), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals))));
 }
 
 async function leerEscalera(

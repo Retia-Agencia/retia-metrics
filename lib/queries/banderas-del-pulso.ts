@@ -27,13 +27,13 @@ export const ETAPAS_ATENDIDAS: readonly EtapaDeal[] = [
  * llevan valor vendido, `requisitos.ts`). El closer es el dueño del deal; con una clave histórica
  * exige el join de `users` por `deals.ownerUserId`. La vigencia la pone cada lector en su cadena.
  */
-export function filtroAtendidos({ programId, claveCloser, cohorteId }: { programId: string; claveCloser?: string | null; cohorteId?: string | null }) {
+export function filtroAtendidos(db: Db, { programId, claveCloser, cohorteId }: { programId: string; claveCloser?: string | null; cohorteId?: string | null }) {
   return and(
     eq(deals.programId, programId),
     inArray(deals.etapa, [...ETAPAS_ATENDIDAS]),
     eq(deals.cortesia, false),
     porClaveDeDeal(claveCloser),
-    porCohorteDeDeal(cohorteId),
+    porCohorteDeDeal(db, cohorteId),
   );
 }
 
@@ -68,12 +68,12 @@ export function conLlamadaSinGrain(db: Db) {
  * caso de negocio; hoy no debería haber ninguno y si aparece uno se ve en vez de quedar callado. Foto de hoy,
  * como las otras banderas. El universo vive aquí y lo usan la cifra y la lista (ADR 0067).
  */
-export function filtroPerdidosConPagos({ programId, claveCloser, cohorteId }: { programId: string; claveCloser?: string | null; cohorteId?: string | null }) {
+export function filtroPerdidosConPagos(db: Db, { programId, claveCloser, cohorteId }: { programId: string; claveCloser?: string | null; cohorteId?: string | null }) {
   return and(
     eq(deals.programId, programId),
     eq(deals.etapa, "cierre_perdido"),
     porClaveDeDeal(claveCloser),
-    porCohorteDeDeal(cohorteId),
+    porCohorteDeDeal(db, cohorteId),
   );
 }
 
@@ -116,13 +116,13 @@ async function leerBanderasDelPulso(
     })
     .from(deals)
     .leftJoin(users, eq(users.id, deals.ownerUserId))
-    .where(and(filtroAtendidos(alcance), vigente(deals)));
+    .where(and(filtroAtendidos(db, alcance), vigente(deals)));
 
   const [perdidos] = await db
     .select({ cantidad: sql<number>`count(*)::int` })
     .from(deals)
     .leftJoin(users, eq(users.id, deals.ownerUserId))
-    .where(and(filtroPerdidosConPagos(alcance), conAbonoVigente(db), vigente(deals)));
+    .where(and(filtroPerdidosConPagos(db, alcance), conAbonoVigente(db), vigente(deals)));
 
   const atendidos = fila?.atendidos ?? 0;
   const bandera = (cantidad: number): BanderaDelPulso => ({ cantidad, pct: tasa(cantidad, atendidos) });
