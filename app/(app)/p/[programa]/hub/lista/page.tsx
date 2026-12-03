@@ -231,7 +231,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                       <td className="py-3">{fecha(fila.fecha)}</td>
                       <td><Badge variant={tonoDeAntiguedad(fila.bucket)} className="cifra">{num(fila.antiguedad)}</Badge></td>
                       {conVentas ? <CeldasDeVentas fila={fila} /> : <td>
-                        <span className="cifra">{metrica === "no_agendaron" ? (fila.ultimaActividad ? fecha(fila.ultimaActividad) : "—") : fila.moneda && fila.monto !== null ? monto(fila.monto, fila.moneda) : "—"}</span>
+                        {metrica === "skus_vendidos" ? <span>{fila.concepto ?? "—"}</span> : <span className="cifra">{metrica === "no_agendaron" ? (fila.ultimaActividad ? fecha(fila.ultimaActividad) : "—") : fila.moneda && fila.monto !== null ? monto(fila.monto, fila.moneda) : "—"}</span>}
                         {fila.concepto === "adicional" ? <span className="block text-xs">Adicional{fila.nota ? `: ${fila.nota}` : ""}</span> : null}
                       </td>}
                       {veEquipo ? <td>{fila.dealId ? <Button variant="link" nativeButton={false} render={<Enlace precarga="al-pasar" href={enlaceConVuelta(`/p/${encodeURIComponent(slug)}/deals/${fila.dealId}`, origen)} />}>Ver deal</Button> : "Sin deal"}</td> : null}

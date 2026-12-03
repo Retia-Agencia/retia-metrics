@@ -63,6 +63,8 @@ export interface EntradaDeCifrasDeDinero {
   referencia?: string;
   detalles?: Partial<Record<ListaDeDinero, DetalleDeCifra>>;
   evidencia?: Partial<Record<ListaDeDinero, FilasDeEvidencia>>;
+  /** La lista `skus_vendidos`: las mismas líneas de Vendido con el nombre de su SKU. Sin consulta propia: comparte el total de `contratado`. */
+  enlaceDeSkus?: string;
   explicaciones: ExplicacionesDeDinero;
   contexto: ContextoDelHub;
 }
@@ -83,6 +85,8 @@ export function tresDeLasVentas(p: {
   anterior?: DineroDeVentas | null;
   referencia?: string;
   lista: ReturnType<typeof listaDeDetalle>;
+  /** Cifra = lista: SKUs vendidos abre las mismas líneas, mostradas por SKU. */
+  enlaceDeSkus?: string;
   explicaciones: Pick<ExplicacionesDeDinero, "skus_vendidos" | "vendido" | "recaudado" | "por_cobrar">;
   filtros: Array<readonly [string, string]>;
   periodo: string;
@@ -100,6 +104,7 @@ export function tresDeLasVentas(p: {
     skusVendidos: armarCifra({
       concepto: "skus_vendidos", explicacion: p.explicaciones.skus_vendidos, valor: d.lineas,
       comparacion: comparacionCon(ref, p.anterior?.lineas), filtros: p.filtros, periodo: p.periodo, enCurso: p.enCurso,
+      lista: p.lista && p.enlaceDeSkus ? { ...p.lista, href: p.enlaceDeSkus, filas: [] } : undefined,
       notas: p.desgloseSkus?.map((sku) => [sku.nombre, `${num(sku.cantidad)} ${sku.cantidad === 1 ? "línea" : "líneas"}.`] as const),
     }),
     vendido: armarCifra({
@@ -145,6 +150,7 @@ export function cifrasDeDinero(e: EntradaDeCifrasDeDinero): CifrasDeDinero {
       anterior: e.anterior?.dinero,
       referencia: e.referencia,
       lista: listaDeDetalle(e.detalles?.contratado, e.evidencia?.contratado, { nombre: "líneas", articulo: "las" }),
+      enlaceDeSkus: e.enlaceDeSkus,
       explicaciones: e.explicaciones,
       filtros,
       periodo,

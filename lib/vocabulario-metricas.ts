@@ -209,6 +209,8 @@ export const TITULOS_DE_LISTA = {
 /** El rótulo de la columna de dinero de una lista, según la métrica que la abrió: nunca "Monto". */
 export function rotuloDeImporte(metrica: string): string {
   if (metrica === "caja") return "Abono";
+  // Cada fila de SKUs vendidos es una línea: su dato es qué SKU se vendió, no un importe.
+  if (metrica === "skus_vendidos") return "SKU";
   return nombreCorto("vendido");
 }
 

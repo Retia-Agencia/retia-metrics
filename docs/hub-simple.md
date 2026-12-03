@@ -166,7 +166,7 @@ lleva su «de N» a la vista: «38 % · 5 de 13» (P-3).
 ### 4.2 El tipo de cada cita (D-15, D-16)
 
 **Qué es:** una propiedad de cada cita que dice qué fue esa llamada frente a la anterior del mismo deal. El deal lo
-muestra: su ficha lista sus citas, cada una con su tipo, y la tarjeta del deal muestra el de su cita actual. **No se
+muestra: su ficha lista sus citas, cada una con su tipo (la tarjeta del tablero no lo muestra: D-25, ticket 503). **No se
 guarda: se calcula al leer**, así que si una closer marca tarde un no show, el tipo de la cita siguiente se corrige solo.
 
 **Por qué en la cita y no en el deal** (alternativas descartadas por Mani el 2-dic): un deal pasa por varias citas de tipos

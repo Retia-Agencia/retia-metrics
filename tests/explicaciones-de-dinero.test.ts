@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { explicacionesDeDinero } from "@/lib/hub/explicaciones-de-dinero";
 import { CONCEPTOS_DE_DINERO, cifrasDeDinero, cifrasPorCohorte } from "@/lib/hub/cifras-de-dinero";
 import { explicacionDe } from "@/lib/metricas/explicacion";
+import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
 const contexto = { programa: "Programa", cohorte: null, rango: { desde: "2026-09-01", hasta: "2026-11-14" }, hoy: "2026-11-14", closer: null };
 const dinero = { ventas: 3, lineas: 4, vendido: 2391, recaudado: 0, porCobrar: 2391, sobrepago: 0, sinValorVendido: 0, sinSaldoCalculable: 0 };
@@ -34,6 +35,16 @@ describe("explicaciones de Dinero", () => {
       ["Programa virtual", "3 líneas."],
       ["Uno a uno", "1 línea."],
     ]));
+  });
+
+  it("cifra = lista: SKUs vendidos abre la lista de sus mismas líneas, por SKU (503d quedó sin enlace)", () => {
+    const contratado = { href: "/lista?metrica=contratado", resumen: { disponible: true, subtotal: { cantidad: 4 } } } as unknown as DetalleDeCifra;
+    const cifras = cifrasDeDinero({
+      dinero, caja: [], detalles: { contratado }, enlaceDeSkus: "/lista?metrica=skus_vendidos",
+      explicaciones: explicacionesDeDinero(), contexto,
+    });
+    expect(cifras.skusVendidos.explicacion.evidencia?.href).toBe("/lista?metrica=skus_vendidos");
+    expect(cifras.skusVendidos.explicacion.evidencia?.boton).toBe("Ver las 4 líneas");
   });
 
   it("mantiene las monedas separadas y muestra parcial por concepto y por cohorte", () => {
