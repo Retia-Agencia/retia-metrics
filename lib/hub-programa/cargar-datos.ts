@@ -40,6 +40,7 @@ import {
   detallesDeOperacion,
   detallesDelDashboard,
   proyectarDashboardSegunRol,
+  urlDeLista,
   type DetalleDeCifra,
 } from "@/lib/queries/vista-metrica";
 import type { VentanaRitmo } from "@/lib/queries/proyeccion";
@@ -203,6 +204,14 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       (veEquipo && !sinActividad ? vista.ventasPorCohorte : []).flatMap((fila) => fila.cohorteId ? [fila.cohorteId] : [])
         .map(async (id) => [id, await detalleDeCifra("contratado", { ...entradaDetalles, cohorteId: id }, db)] as const),
     ));
+    const enlacesDeVentasPorCohorte = Object.fromEntries(
+      (veEquipo && !sinActividad ? vista.ventasPorCohorte : []).flatMap((fila) => fila.cohorteId
+        ? [[fila.cohorteId, urlDeLista({
+            slug, metrica: "cierres", periodo: vista.periodo, origen,
+            claveCloser: vista.claveCloser, cohorteId: fila.cohorteId, ...vista.filtrosDeSku,
+          })] as const]
+        : []),
+    );
     const evidencia = veEquipo && !sinActividad ? Object.fromEntries(await Promise.all(
       (["contratado", "caja"] as const).map(async (metrica) => {
         const [lista] = await listaDeMetrica(metrica, {
@@ -214,7 +223,10 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
         ])] as const;
       }),
     )) : undefined;
-    return { seccion, vista, cohorteId, sinActividad, detalles, detallesPorCohorte, evidencia, seriesDeDinero: seriesDeDineroPendientes } as const;
+    return {
+      seccion, vista, cohorteId, sinActividad, detalles, detallesPorCohorte,
+      enlacesDeVentasPorCohorte, evidencia, seriesDeDinero: seriesDeDineroPendientes,
+    } as const;
   }
 
   const reporte = vistaDeHoy!;

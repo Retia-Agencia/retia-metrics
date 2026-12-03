@@ -8,6 +8,7 @@ import {
   cajaRecaudada,
   closersConCuenta,
   dineroDelRango,
+  dineroYSkusDelRango,
   contarCortesias,
   embudoDelRango,
   embudoPorCloser,
@@ -20,6 +21,7 @@ import {
   type EmbudoDelRango,
   type LeadsDelRango,
   type OpcionDeCloser,
+  type DesgloseDeSkuVendido,
   type VistaDeCohorte,
 } from "@/lib/queries/dashboard";
 import { comisionesDeDeals, comisionesPorCloser } from "@/lib/queries/comision";
@@ -102,6 +104,8 @@ export interface VistaDelDashboard {
   contratadoUsd: number;
   /** Vendido, Recaudado y Por cobrar de las MISMAS ventas del periodo y los filtros (369). */
   dinero: DineroDeVentas;
+  /** Desglose exclusivo del panel SKUs vendidos; no forma parte del contrato de dinero. */
+  desgloseSkus: DesgloseDeSkuVendido[];
   sinValorVendido: number;
   sinGrain: Awaited<ReturnType<typeof showsSinGrain>>;
   caja: CajaPorMoneda[];
@@ -260,11 +264,12 @@ export async function armarVistaDelDashboard(
       : Promise.resolve(null),
   ]);
   const idsDeVentas = ventasConValor.map((venta) => venta.dealId);
-  const [dinero, descuentosPorDeal, comisionesPorDeal] = await Promise.all([
-    dineroDelRango(alcance, db),
+  const [dineroYSkus, descuentosPorDeal, comisionesPorDeal] = await Promise.all([
+    dineroYSkusDelRango(alcance, db),
     descuentosDeDeals(db, idsDeVentas),
     comisionesDeDeals(db, idsDeVentas),
   ]);
+  const { dinero, desgloseSkus } = dineroYSkus;
   const comisionPorClave = new Map(comisiones.map((c) => [c.userId ?? claveHistorica(c.closerId ?? ""), c]));
   const comparativo = porCloser.map((c) => ({
     ...c,
@@ -296,7 +301,9 @@ export async function armarVistaDelDashboard(
     anterior,
     contratadoUsd: dinero.vendido,
     dinero,
-    sinValorVendido: dinero.sinValorVendido,
+    desgloseSkus,
+    // Alarma de integridad por VENTA (no por línea): una venta del periodo sin valor vendido no suma al Vendido.
+    sinValorVendido: ventasConValor.filter((venta) => venta.valorVendidoUsd === null).length,
     sinGrain,
     caja,
     comision: {

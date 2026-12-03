@@ -68,6 +68,7 @@ export interface DimensionesPorHecho {
  */
 export type AnclaDeFecha =
   | "primer_pago_del_deal"
+  | "primer_pago_de_la_linea"
   | "fecha_del_abono"
   | "fecha_del_envio"
   | "fecha_de_creacion_de_la_cita"
@@ -337,10 +338,10 @@ const REGISTRO_BASE = {
     tipo: "simple",
     unidad: "cupos",
     monedas: [],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: DIMENSIONES_DE_VENTA,
     criterioDeCloser: "dueno_del_deal",
-    vigencia: ["deals", "deal_lineas"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: true,
     cobertura: "no_aplica",
     funcionSql: { archivo: "lib/queries/dashboard.ts", nombre: "lineasVendidasDelRango" },
@@ -384,10 +385,10 @@ const REGISTRO_BASE = {
     tipo: "simple",
     unidad: "dinero",
     monedas: ["usd"],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: DIMENSIONES_DE_VENTA,
     criterioDeCloser: "dueno_del_deal",
-    vigencia: ["deals", "abonos"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: true,
     cobertura: "exclusiones_contadas_aparte",
     funcionSql: DINERO_DE_VENTAS,
@@ -399,10 +400,10 @@ const REGISTRO_BASE = {
     tipo: "simple",
     unidad: "dinero",
     monedas: ["usd"],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: DIMENSIONES_DE_VENTA,
     criterioDeCloser: "dueno_del_deal",
-    vigencia: ["deals", "abonos"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: true,
     cobertura: "exclusiones_contadas_aparte",
     funcionSql: DINERO_DE_VENTAS,
@@ -415,10 +416,10 @@ const REGISTRO_BASE = {
     de: ["vendido", "recaudado"],
     unidad: "dinero",
     monedas: ["usd"],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: DIMENSIONES_DE_VENTA,
     criterioDeCloser: "dueno_del_deal",
-    vigencia: ["deals", "abonos"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: true,
     cobertura: "exclusiones_contadas_aparte",
     funcionSql: DINERO_DE_VENTAS,
@@ -1258,8 +1259,8 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     { aliasExcel: "Ventas" },
   ),
   skus_vendidos: texto(
-    "Cuántas líneas vendidas tienen los deals del periodo; una persona puede comprar más de un SKU en la misma venta.", "conteo", ["líneas vendidas de los deals del periodo"],
-    [{ nombre: "Línea vendida", explicacion: "Cada SKU con su primer abono vigente cuenta una vez; Ventas sigue contando el deal una sola vez." }],
+    "Cuántas líneas se vendieron. Cada línea cuenta el día en que se vendió. Un deal puede aportar varias líneas: no suman Ventas.", "conteo", ["líneas vendidas en el periodo"],
+    [{ nombre: "Línea vendida", explicacion: "Cada SKU cuenta una vez, en el día de su primer abono vigente; sin abono propio, cuenta el día de la venta del deal." }],
   ),
   cupos_vendidos: texto(
     "Cuántas ventas se cerraron hoy.", "conteo", ["ventas de hoy"],

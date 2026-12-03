@@ -112,27 +112,29 @@ interface EsperadoHub {
  */
 const HUB: Record<Programa, Record<Periodo, EsperadoHub>> = {
   A: {
-    // caja 500 + 600 + 400 + 200 (a3) + 300 + 1000 = 3.000
+    // La línea adicional de a2 se vendió el 1-nov, así que sale de octubre: 4.000 vendidos y 2.800 recaudados.
     mesCerrado: {
-      cierres: 4, dinero: { vendido: 4120, recaudado: 2920, porCobrar: 1200, ventas: 4, sinSaldoCalculable: 0 },
-      caja: [{ moneda: "USD", total: 3000 }], contratadoUsd: 4120, sinValorVendido: 0,
-      // La línea adicional de USD 120 es Vendido pero paga 0 % (ADR 0137, enmienda del 20-nov).
+      cierres: 4, dinero: { vendido: 4000, recaudado: 2800, porCobrar: 1200, ventas: 4, sinSaldoCalculable: 0 },
+      caja: [{ moneda: "USD", total: 3000 }], contratadoUsd: 4000, sinValorVendido: 0,
+      // La comisión de las ventas de octubre conserva todas sus líneas; la adicional paga 0 %.
       comision: { totalUsd: 400, ventasSinComision: 0 }, cortesias: 0,
-      porCohorte: [["C1", 1, 1000, 1000], ["C2", 3, 3120, 1920]], comparativo: [["Ana", 4]],
+      // C2 excluye la línea de USD 120 cuyo día propio es noviembre.
+      porCohorte: [["C1", 1, 1000, 1000], ["C2", 3, 3000, 1800]], comparativo: [["Ana", 4]],
     },
-    // caja 120 (adicional) + 700 + 100 + 150 = 1.070
+    // La línea adicional de a2 se vendió el 1-nov y suma sus USD 120 propios en noviembre.
     mesEnCurso: {
-      cierres: 3, dinero: { vendido: 3000, recaudado: 950, porCobrar: 2050, ventas: 3, sinSaldoCalculable: 0 },
-      caja: [{ moneda: "USD", total: 1070 }], contratadoUsd: 3000, sinValorVendido: 0,
+      cierres: 3, dinero: { vendido: 3120, recaudado: 1070, porCobrar: 2050, ventas: 4, sinSaldoCalculable: 0 },
+      caja: [{ moneda: "USD", total: 1070 }], contratadoUsd: 3120, sinValorVendido: 0,
       comision: { totalUsd: 300, ventasSinComision: 0 }, cortesias: 1,
-      porCohorte: [["C2", 1, 1000, 100], ["C3", 2, 2000, 850]], comparativo: [["Ana", 2], [null, 1]],
+      // C2 incluye la línea de USD 120 de a2, aunque ese deal se vendió en octubre.
+      porCohorte: [["C2", 1, 1120, 220], ["C3", 2, 2000, 850]], comparativo: [["Ana", 2], [null, 1]],
     },
-    // caja 400 (28-oct) + 300 (31-oct) + 1.070 = 1.770; cruza C2 y C3
+    // El rango incluye el 1-nov, así que la línea adicional de a2 suma USD 120 vendido y recaudado.
     custom14: {
-      cierres: 4, dinero: { vendido: 4000, recaudado: 1250, porCobrar: 2750, ventas: 4, sinSaldoCalculable: 0 },
-      caja: [{ moneda: "USD", total: 1770 }], contratadoUsd: 4000, sinValorVendido: 0,
+      cierres: 4, dinero: { vendido: 4120, recaudado: 1370, porCobrar: 2750, ventas: 5, sinSaldoCalculable: 0 },
+      caja: [{ moneda: "USD", total: 1770 }], contratadoUsd: 4120, sinValorVendido: 0,
       comision: { totalUsd: 400, ventasSinComision: 0 }, cortesias: 1,
-      porCohorte: [["C2", 2, 2000, 400], ["C3", 2, 2000, 850]], comparativo: [["Ana", 3], [null, 1]],
+      porCohorte: [["C2", 2, 2120, 520], ["C3", 2, 2000, 850]], comparativo: [["Ana", 3], [null, 1]],
     },
   },
   B: {
@@ -272,12 +274,11 @@ describe("Students y cartera", () => {
     expect(totalesDeStudents(filas)).toEqual({ porMoneda: [{ moneda: "USD", recaudado: 1800, porCobrar: 1200 }], sinValorVendido: 0 });
   });
 
-  it("el recaudado de Students de las ventas del mes en curso coincide con el recaudado del Hub (A, ventas de noviembre)", async () => {
-    // Students de A incluye todas las cohortes; el de noviembre son a5, a6 y a7: 700 + 100 + 150 = 950.
-    // ADR 0137 punto 8: a7 ya tiene el precio de su SKU, así que Students y Hub coinciden.
+  it("Students suma el saldo actual de sus deals y el Hub suma las líneas vendidas en el periodo", async () => {
+    // Los deals vendidos en noviembre recaudaron 950; el Hub agrega la línea de a2 vendida el 1-nov por USD 120.
     const filas = await studentsDelPrograma(db, s.programaA, {}, HOY_DORADO);
     const deNoviembre = filas.filter((f) => ["a5_cohorte3", "a6_sin_cohorte", "a7_sin_valor"].includes(s.claveDe(f.dealId)));
     expect(deNoviembre.reduce((suma, f) => suma + (f.saldo?.abonado ?? 0), 0)).toBe(950);
-    expect((await vistaDe("A", "mesEnCurso")).dinero.recaudado).toBe(950);
+    expect((await vistaDe("A", "mesEnCurso")).dinero.recaudado).toBe(1070);
   });
 });

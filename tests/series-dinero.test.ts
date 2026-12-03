@@ -1,4 +1,4 @@
-import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { cohorts, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
@@ -168,8 +168,9 @@ it("la cohorte elegida filtra A y B con su propia cohorte, y su meta es cupos po
 });
 
 it("no hay historia fija: un periodo de un año trae sus días y un mes sin ventana no inventa meta", async () => {
-  await venta({ dia: "2025-09-10", valor: "40" });
-  await venta({ dia: "2025-09-11", valor: "60" });
+  // Una venta sin abono nace con su línea (modelo B1), como en el registro real.
+  await lineaConCupoDePrueba(db, await venta({ dia: "2025-09-10", valor: "40" }));
+  await lineaConCupoDePrueba(db, await venta({ dia: "2025-09-11", valor: "60" }));
   const serie = await pedir({ a: { rango: { desde: "2025-09-01", hasta: "2026-01-31" }, cohorteId: null } });
   expect(total(serie.a.cuposPorDia)).toBe(2);
   expect(total(serie.a.usdPorDia)).toBe(100);

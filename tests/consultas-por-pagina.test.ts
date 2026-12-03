@@ -152,7 +152,7 @@ const PAGINAS = {
     // +2 (503b): un reparto de Citas y otro de Ventas por tipo, ambos memorizados por solicitud y constantes en cantidad de deals.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },
   "/p/[programa]/hub?seccion=pauta": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 22, escalaConProgramas: false, cargar: datosDelHubDelPrograma("pauta") },
-  "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 54, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") },
+  "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 53, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") },
   "/mi-espacio (closer)": {
     pagina: "app/(app)/mi-espacio/page.tsx",
     tope: 41, // +5 (Mi día, Fase 2a): los pendientes leen el universo del closer una vez (tablero, fechas, abonos, llamadas, Calendly); el costo no crece con deals.
@@ -179,7 +179,9 @@ const PAGINAS = {
   "/ajustes/salud": { pagina: "app/(app)/ajustes/salud/page.tsx", tope: 22, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeSalud(db, { slugPedido: s.programas[0]!.slug, hoy: HOY, ahora: new Date(`${HOY}T12:00:00-05:00`), fetchCalendly: async () => new Response("{}") }) },
   "/ajustes/usuarios": { pagina: "app/(app)/ajustes/usuarios/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeUsuarios(db, { userId: s.closerId, rol: "developer" }) },
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
-  "/hub/reporte": { pagina: "app/(app)/hub/reporte/page.tsx", tope: 136, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeReporteDelHub(db, { programas: s.programas, dia: HOY, puedeVerEquipo: true }) },
+  // +1 por programa (503d): las líneas vendidas por su propio día no se derivan de las ventas del periodo (una línea
+  // puede venderse después que su deal); antes la lectura de saldos se saltaba cuando no había ventas.
+  "/hub/reporte": { pagina: "app/(app)/hub/reporte/page.tsx", tope: 139, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeReporteDelHub(db, { programas: s.programas, dia: HOY, puedeVerEquipo: true }) },
   "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) },
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },
   "/nerd-stats": { pagina: "app/(app)/nerd-stats/page.tsx", tope: 16, escalaConProgramas: false, cargar: (db) => cargarDatosDeNerdStats(db) },

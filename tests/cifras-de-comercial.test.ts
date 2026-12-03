@@ -253,7 +253,7 @@ describe("419 E-2: la fila de un closer, celda por celda", () => {
   const fila = { ...embudo({ agendas: 0 }), clave: "u-ana", closerId: "Ana" };
 
   it("las celdas llevan al closer en «Calculada con» y 0 citas es cero, no «—»", () => {
-    const c = cifrasDeCloser({ fila, dinero: { ...SIN_DINERO, vendido: 3000, recaudado: 1200, porCobrar: 1800, ventas: 3 }, explicaciones, contexto });
+    const c = cifrasDeCloser({ fila, dinero: { ...SIN_DINERO, vendido: 3000, recaudado: 1200, porCobrar: 1800, ventas: 3, lineas: 3 }, explicaciones, contexto });
     expect(c.closer).toBe("Ana");
     expect(c.citas.textoDelValor).toBe("0");
     expect(c.asistencia.explicacion.filtros.at(-1)).toEqual(["Closer", "Ana"]);
@@ -268,7 +268,7 @@ describe("419 E-2: la fila de un closer, celda por celda", () => {
       expect(c.vendido.textoDelValor).toBe("—");
       expect(c.porCobrar.explicacion.lectura[0][1]).toContain(MOTIVO_SIN_VENTAS_DEL_CLOSER);
     }
-    const c = cifrasDeCloser({ fila, dinero: { ...SIN_DINERO, vendido: 1000, recaudado: 1000, ventas: 1, sinSaldoCalculable: 1 }, explicaciones, contexto });
+    const c = cifrasDeCloser({ fila, dinero: { ...SIN_DINERO, vendido: 1000, recaudado: 1000, ventas: 1, lineas: 1, sinSaldoCalculable: 1 }, explicaciones, contexto });
     expect(c.porCobrar.textoDelValor).toBe("USD 0,00");
     expect(c.vendido.etiquetas).toEqual([]);
     expect(c.porCobrar.explicacion.lectura).toContainEqual(["Parcial", "1 venta quedó fuera porque no tiene valor vendido o tiene abonos en otra moneda."]);

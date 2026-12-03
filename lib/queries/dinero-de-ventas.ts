@@ -48,14 +48,21 @@ export async function dineroDeVentas(
   db: Db,
   dealIds: readonly string[],
   lineasElegidas?: readonly SaldoDeLinea[],
+  /**
+   * El Hub de Dinero ya eligió el universo línea por línea; no hay deals vacíos que agregar por fuera.
+   * Ninguna línea de un deal de cortesía es vendida (`esLineaVendida`), así que sus deals no son cortesía.
+   */
+  opciones: { elConjuntoSonLasLineas?: boolean } = {},
 ): Promise<DineroDeVentas> {
   if (dealIds.length === 0) return { ...SIN_DINERO };
   const ids = [...new Set(dealIds)];
-  const [filasDeal, mapaDeLineas] = await Promise.all([
-    db.select({ id: deals.id, cortesia: deals.cortesia }).from(deals)
-      .where(and(inArray(deals.id, ids), incluyendoAnulados(deals))),
-    lineasElegidas ? Promise.resolve(null) : saldosDeLineas(db, ids),
-  ]);
+  const [filasDeal, mapaDeLineas] = lineasElegidas && opciones.elConjuntoSonLasLineas
+    ? [[...new Set(lineasElegidas.map((linea) => linea.dealId))].map((id) => ({ id, cortesia: false })), null] as const
+    : await Promise.all([
+        db.select({ id: deals.id, cortesia: deals.cortesia }).from(deals)
+          .where(and(inArray(deals.id, ids), incluyendoAnulados(deals))),
+        saldosDeLineas(db, ids),
+      ]);
   const lineas = lineasElegidas ?? [...mapaDeLineas!.values()].filter((linea) => linea.vendida);
   const porDeal = new Map<string, SaldoDeLinea[]>();
   for (const linea of lineas) {
@@ -117,5 +124,9 @@ export function sumarDineroDeVentas(xs: readonly DineroDeVentas[]): DineroDeVent
     sinSaldoCalculable: t.sinSaldoCalculable + x.sinSaldoCalculable,
     sinValorVendido: t.sinValorVendido + x.sinValorVendido,
   }), { ...SIN_DINERO });
-  return { ...total, vendido: centavos(total.vendido), recaudado: centavos(total.recaudado), porCobrar: centavos(total.porCobrar), sobrepago: centavos(total.sobrepago) };
+  return {
+    ...total,
+    vendido: centavos(total.vendido), recaudado: centavos(total.recaudado),
+    porCobrar: centavos(total.porCobrar), sobrepago: centavos(total.sobrepago),
+  };
 }

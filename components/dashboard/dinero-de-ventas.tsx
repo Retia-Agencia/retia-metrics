@@ -98,7 +98,7 @@ export function PieDeVentas({ dinero, columnasAntes, columnasDespues = 0 }: { di
   return (
     <tfoot>
       <tr className="border-t font-medium">
-        <td colSpan={columnasAntes} className="py-3">Total de la lista · {num(dinero.ventas)} {dinero.ventas === 1 ? "venta" : "ventas"}</td>
+        <td colSpan={columnasAntes} className="py-3">Total de la lista · {num(dinero.lineas)} {dinero.lineas === 1 ? "línea" : "líneas"}</td>
         <td className="cifra text-right">{usd(dinero.vendido)}</td>
         <td className="cifra text-right">{usd(dinero.recaudado)}</td>
         <td className="cifra text-right">{usd(dinero.porCobrar)}</td>

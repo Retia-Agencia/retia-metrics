@@ -10,7 +10,7 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
 import { abonos, calls, deals, definicionCitas, dealEtapaHistorial, leads, piezas, sources, submissions, users } from "@/lib/db/schema";
-import { cajaConMonedaDelPrograma, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type Rango } from "@/lib/queries/dashboard";
+import { cajaConMonedaDelPrograma, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type LineaVendidaDelRango, type Rango } from "@/lib/queries/dashboard";
 import { claveCloserSql, claveDeCloser, claveDeCloserSql, etiquetaDeCloserSql } from "@/lib/closers/identidad";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { atendidaSinGrain } from "@/lib/queries/sin-grain";
@@ -18,7 +18,7 @@ import { conAbonoVigente, conLlamadaSinGrain, filtroAtendidos, filtroPerdidosCon
 import {
   fechaAnclaAgendaCreada, fechaAnclaCall, fechaAnclaDealCreado, fechaAnclaEnvio, fechaAnclaLead, filtroAgendasCreadas,
   closerDeAbono, citaDebida, citaDebidaSinMarcar, citaNiCanceladaNiReagendada, dealsDelArea, filtroCaja, filtroCierres, filtroCortesias, filtroDealsCreados, filtroDealsDesde, filtroDealsDesdeQueAgendaron, filtroDealsQueAgendaron, type OrigenDeDeal, filtroLeads, filtroLlamadas, llamadaOcurrio,
-  primerosMovimientosDeVenta, ventasConDiaEn, leerVentasConDiaEn, filtroNoShows, citaVencidaSinResultado, filtroAgendasFuturas,
+  primerosMovimientosDeVenta, ventasConDiaEn, filtroNoShows, citaVencidaSinResultado, filtroAgendasFuturas,
 } from "@/lib/queries/metricas-filtros";
 import { diaEnBogota } from "@/lib/queries/hechos/fechas";
 import { grupoDeCitas, miembrosDe, pendientesDe } from "@/lib/queries/tasas-del-grupo";
@@ -1018,8 +1018,10 @@ function paginarOAgrupar(filas: FilaDeMetrica[], pagina: number | null): FilaDeM
   for (const fila of filas) {
     const clave = `${fila.claveCloser}\u0000${fila.etapa}\u0000${fila.bucket}`;
     const existente = grupos.get(clave);
-    if (existente) existente.cantidad += 1;
-    else grupos.set(clave, { ...fila, id: "", dealId: null, fecha: "", antiguedad: 0, persona: null });
+    if (existente) {
+      existente.cantidad += 1;
+      if (existente.monto !== null && fila.monto !== null) existente.monto += fila.monto;
+    } else grupos.set(clave, { ...fila, id: "", dealId: null, fecha: "", antiguedad: 0, persona: null });
   }
   return [...grupos.values()];
 }
@@ -1063,7 +1065,9 @@ async function leerMetricaSinMemoria(
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   if (metrica === "pauta_meta") return leerMetricaDePauta(alcance, filtros, pagina, db);
-  if (metrica === "skus_vendidos") return leerSkusVendidos(alcance, filtros, pagina, db);
+  if (metrica === "skus_vendidos" || metrica === "contratado") {
+    return leerLineasVendidas(metrica, alcance, filtros, pagina, db);
+  }
   if (esMetricaDeGrupo(metrica)) return leerMetricaDeGrupo(metrica, alcance, filtros, pagina, db);
   if (esMetricaDeEmbudo(metrica)) return leerMetricaDeEmbudo(metrica, alcance, filtros, pagina, db);
   if (esMetricaDelEmbudoComercial(metrica)) return leerMetricaDelEmbudoComercial(metrica, alcance, filtros, pagina, db);
@@ -1097,37 +1101,41 @@ async function leerMetricaSinMemoria(
     .offset((pagina - 1) * TAMANO_PAGINA);
 }
 
-async function leerSkusVendidos(
+async function lineasVendidasDeLaLista(
+  alcance: Alcance,
+  filtros: FiltrosDeMetrica,
+  db: Db,
+): Promise<LineaVendidaDelRango[]> {
+  const lineas = await lineasVendidasDelRango(alcance, db);
+  if (!filtros.area || lineas.length === 0) return lineas;
+  const ids = new Set((await dealsLeidosDelArea(db, alcance.programId, filtros.area)).map((fila) => fila.id));
+  return lineas.filter((linea) => ids.has(linea.dealId));
+}
+
+async function leerLineasVendidas(
+  metrica: "skus_vendidos" | "contratado",
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
   pagina: number | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
-  const lineas = await lineasVendidasDelRango(alcance, db);
+  const lineas = await lineasVendidasDeLaLista(alcance, filtros, db);
   const ids = [...new Set(lineas.map((linea) => linea.dealId))];
   if (ids.length === 0) return [];
-  const [ventas, metadatos, personas] = await Promise.all([
-    leerVentasConDiaEn(db, alcance.rango),
-    db.select({
-      dealId: deals.id, etapa: deals.etapa, closer: etiquetaDeCloserSql(),
-      claveCloser: claveCloserSql(users.id, users.closerId),
-    }).from(deals).leftJoin(users, eq(users.id, deals.ownerUserId))
-      .where(and(inArray(deals.id, ids), vigente(deals))),
-    pagina === null ? Promise.resolve(new Map()) : personasDeDeals(db, alcance.programId, ids),
-  ]);
-  const diaPorDeal = new Map(ventas.map((venta) => [venta.dealId, venta.dia]));
-  const metaPorDeal = new Map(metadatos.map((fila) => [fila.dealId, fila]));
-  const filas = lineas.flatMap((linea) => {
-    const meta = metaPorDeal.get(linea.dealId);
-    const dia = diaPorDeal.get(linea.dealId);
-    if (!meta || !dia) return [];
-    return [{
-      ...filaDeDeal({ ...meta, fecha: dia }, filtros.hoy, personas),
+  const personas = pagina === null ? new Map() : await personasDeDeals(db, alcance.programId, ids);
+  const filas = lineas.map((linea) => ({
+      ...filaDeDeal({
+        dealId: linea.dealId, etapa: linea.etapa, closer: linea.closer,
+        claveCloser: linea.claveCloser, fecha: linea.dia,
+      }, filtros.hoy, personas),
       id: linea.lineaId,
-      concepto: linea.skuNombre,
-      nota: linea.skuSlug,
-    }];
-  }).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
+      monto: metrica === "contratado" ? linea.precio : null,
+      moneda: metrica === "contratado" ? "USD" : null,
+      recaudado: metrica === "contratado" && linea.saldo !== null ? linea.abonado : null,
+      porCobrar: metrica === "contratado" && linea.saldo !== null ? Math.max(0, linea.saldo) : null,
+      concepto: metrica === "skus_vendidos" ? linea.skuNombre : null,
+      nota: metrica === "skus_vendidos" ? linea.skuSlug : null,
+    })).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
   return paginarOAgrupar(filas, pagina);
 }
 
@@ -1200,8 +1208,8 @@ function subtotal(grupos: readonly Pick<FilaDeMetrica, "cantidad" | "moneda" | "
 }
 
 /**
- * ¿La lista es de ventas? (369): Vendido, Cupos y los escalones que pagaron. Toda lista de ventas lleva las tres
- * columnas (Vendido · Recaudado · Por cobrar) y su total al pie; las demás conservan su columna de siempre.
+ * ¿La lista lleva dinero? (369): Vendido abre líneas; Ventas y los escalones que pagaron abren deals. Todas llevan
+ * las tres columnas (Vendido · Recaudado · Por cobrar) y su total al pie; las demás conservan su columna de siempre.
  */
 export function esListaDeVentas(metrica: Metrica, filtros: Pick<FiltrosDeMetrica, "escalon" | "grupo" | "pago"> = {}): boolean {
   if (metrica === "contratado" || metrica === "cierres") return true;
@@ -1238,15 +1246,12 @@ export async function resumenDeMetrica(metrica: Metrica, filtros: FiltrosDeMetri
   const leer = async () => {
     const programas = typeof filtros.programId === "string" ? [filtros.programId] : [...new Set(filtros.programId)];
     return Promise.all(programas.map(async (programId) => {
-      const gruposLeidos = await leerMetrica(metrica, { ...filtros, programId }, filtros, null, db);
-      const grupos = metrica === "contratado"
-        ? await Promise.all(gruposLeidos.map(async (grupo) => ({
-            ...grupo,
-            monto: (await dineroDeVentas(db, grupo.dealIds ?? [])).vendido,
-          })))
-        : gruposLeidos;
-      const dinero = esListaDeVentas(metrica, filtros)
-        ? await dineroDeVentas(db, await dealsDeLaListaDeVentas(metrica, { ...filtros, programId }, filtros, db))
+      const alcance = { ...filtros, programId };
+      const grupos = await leerMetrica(metrica, alcance, filtros, null, db);
+      const dinero = metrica === "contratado"
+        ? await dineroDeVentasDeLineas(await lineasVendidasDeLaLista(alcance, filtros, db), db)
+        : esListaDeVentas(metrica, filtros)
+        ? await dineroDeVentas(db, await dealsDeLaListaDeVentas(metrica, alcance, filtros, db))
         : undefined;
       const subtotalSinMonedas = subtotal(grupos);
       // D-3: la lista de «Entró a caja» sin abonos es 0 en la moneda del programa, igual que la cifra.
@@ -1275,6 +1280,12 @@ export async function resumenDeMetrica(metrica: Metrica, filtros: FiltrosDeMetri
   };
   if (filtros.ahora === undefined && dependeDelReloj(metrica)) return leer();
   return unaVezPorSolicitud(db, claveDe("resumenDeMetrica", metrica, filtrosDeLaClave(filtros)), leer);
+}
+
+function dineroDeVentasDeLineas(lineas: readonly LineaVendidaDelRango[], db: Db): Promise<DineroDeVentas> {
+  return dineroDeVentas(
+    db, lineas.map((linea) => linea.dealId), lineas, { elConjuntoSonLasLineas: true },
+  );
 }
 
 /**
@@ -1346,9 +1357,9 @@ export async function listaDeMetrica(
   })));
 }
 
-/** Pone Recaudado y Por cobrar en cada fila de una lista de ventas, con el saldo de `saldosDeDeals` (ADR 0024). */
+/** Pone Recaudado y Por cobrar en listas por deal; las líneas de Vendido ya traen su propio saldo (D-23). */
 async function conDineroPorVenta(metrica: Metrica, filtros: FiltrosDeMetrica, filas: FilaDeMetrica[], db: Db): Promise<FilaDeMetrica[]> {
-  if (!esListaDeVentas(metrica, filtros)) return filas;
+  if (!esListaDeVentas(metrica, filtros) || metrica === "contratado") return filas;
   const ids = filas.flatMap((fila) => (fila.dealId ? [fila.dealId] : []));
   const saldos = await saldosDeDeals(db, ids);
   return filas.map((fila) => {

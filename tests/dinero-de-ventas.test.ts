@@ -1,9 +1,9 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { abonos, cohorts, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { abonos, cohorts, dealLineas, deals, dealEtapaHistorial, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cajaRecaudada } from "@/lib/queries/dashboard";
+import { cajaRecaudada, dineroDelRango, dineroYSkusDelRango, lineasVendidasDelRango, ventasDelRangoConValor } from "@/lib/queries/dashboard";
 import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import { listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { saldosDeLineas } from "@/lib/queries/saldo";
@@ -72,6 +72,52 @@ describe("las tres cifras (369)", () => {
     expect(await dineroDeVentas(db, [pagada.id, parcial.id])).toEqual({
       vendido: 3000, recaudado: 2000, porCobrar: 1000, sobrepago: 0, ventas: 2, lineas: 2, sinSaldoCalculable: 0, sinValorVendido: 0,
     });
+  });
+
+  it("el upsell de diciembre no se queda en octubre por la fecha de venta del deal", async () => {
+    const [cohorte] = await db.insert(cohorts).values({
+      programId, codigo: "C-UPSELL", metaCupos: 10, fechaInicioVentas: "2026-10-01",
+      fechaCierreVentas: "2026-12-31", fechaInicioClases: "2027-01-15",
+    }).returning();
+    const deal = await vender("1000", [1000], { cohortId: cohorte.id, dia: "2026-10-05", etapa: "ganado_completo" });
+    const [unoAUno] = await db.insert(skus).values({
+      programId, cohortId: cohorte.id, nombre: "Uno a uno", slug: "uno-a-uno",
+      codigo: "UNO-A-UNO-UPSELL", precioListaUsd: "300", cuentaComoCupo: false,
+    }).returning();
+    const [linea] = await db.insert(dealLineas).values({
+      dealId: deal.id, programId, skuId: unoAUno.id, precioListaUsd: "300", valorVendidoUsd: "300",
+    }).returning();
+    await abonoDePrueba(db, {
+      programId, dealId: deal.id, lineaId: linea.id, registradoPorUserId: closerA.id,
+      fecha: "2026-12-03", monto: "100", moneda: "USD", concepto: "ticket",
+    });
+
+    const octubre = { desde: "2026-10-01", hasta: "2026-10-31" };
+    const diciembre = { desde: "2026-12-01", hasta: "2026-12-31" };
+    const [lineasDeOctubre, lineasDeDiciembre, dineroDeOctubre, diciembreConSkus, ventasDeDiciembre] = await Promise.all([
+      lineasVendidasDelRango({ programId, rango: octubre }, db),
+      lineasVendidasDelRango({ programId, rango: diciembre }, db),
+      dineroDelRango({ programId, rango: octubre }, db),
+      dineroYSkusDelRango({ programId, rango: diciembre }, db),
+      ventasDelRangoConValor({ programId, rango: diciembre }, db),
+    ]);
+
+    expect(lineasDeOctubre.map((x) => x.skuNombre)).not.toContain("Uno a uno");
+    expect(lineasDeDiciembre.map((x) => [x.skuNombre, x.dia])).toEqual([["Uno a uno", "2026-12-03"]]);
+    expect(dineroDeOctubre).toMatchObject({ lineas: 1, vendido: 1000, recaudado: 1000, porCobrar: 0 });
+    expect(diciembreConSkus.dinero).toMatchObject({ lineas: 1, vendido: 300, recaudado: 100, porCobrar: 200 });
+    expect(diciembreConSkus.desgloseSkus).toEqual([{ nombre: "Uno a uno", cantidad: 1 }]);
+    expect(ventasDeDiciembre).toEqual([]);
+
+    const [lista] = await listaDeMetrica("skus_vendidos", {
+      programId, rango: diciembre, hoy: "2026-12-31", ahora: new Date("2026-12-31T12:00:00-05:00"),
+    }, 1, db);
+    expect(lista.filas.map((fila) => [fila.concepto, fila.fecha])).toEqual([["Uno a uno", "2026-12-03"]]);
+    const [listaDeDinero] = await listaDeMetrica("contratado", {
+      programId, rango: diciembre, hoy: "2026-12-31", ahora: new Date("2026-12-31T12:00:00-05:00"),
+    }, 1, db);
+    expect(listaDeDinero.filas.map((fila) => [fila.id, fila.fecha])).toEqual([[linea.id, "2026-12-03"]]);
+    expect(listaDeDinero.dinero).toEqual(diciembreConSkus.dinero);
   });
 
   it("ADR 0137 punto 14: un abono anulado no cuenta y un adicional suma su propia línea vendida", async () => {

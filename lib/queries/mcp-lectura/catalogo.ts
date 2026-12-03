@@ -249,6 +249,7 @@ export const VISTA_POR_ANCLA = {
   fecha_de_creacion_de_la_cita: "agendas",
   hora_de_la_cita: "citas",
   primer_pago_del_deal: "ventas",
+  primer_pago_de_la_linea: "ventas",
   fecha_del_abono: "abonos",
   fecha_del_gasto: "gasto",
   primera_aplicacion: "leads",

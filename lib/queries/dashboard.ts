@@ -19,27 +19,32 @@ import {
   citaPorVenir,
   citaVencidaSinResultado,
   llamadaOcurrio,
+  ventasConDiaEn,
 } from "@/lib/queries/metricas-filtros";
 export { fechaAnclaCall, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
-import { and, asc, between, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, between, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db as dbDeLaApp } from "@/lib/db";
 import {
   abonos,
   calls,
   cohorts,
+  dealLineas,
   deals,
   leads,
+  skus,
   users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaHabilDe, diasHabilesEntre, esperadoLineal, metaDeHoy, metaLineal } from "@/lib/dias-habiles";
 import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
-import { claveCloserSql, claveDeCloserSql, etiquetaDeCloserSql } from "@/lib/closers/identidad";
+import { claveCloserSql, claveDeCloserSql, claveHistorica, etiquetaDeCloserSql, parsearClaveCloser } from "@/lib/closers/identidad";
 import { cohorteActiva } from "@/lib/queries/cohortes";
-import { vigente } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { dineroDeVentas, SIN_DINERO, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
-import { saldosDeLineas, type SaldoDeLinea } from "@/lib/queries/saldo";
+import type { SaldoDeLinea } from "@/lib/queries/saldo";
+import { esLineaVendida } from "@/lib/deals/lineas";
 import { grupoDeCitas, tasasDelAlcance, type TasasDelGrupo } from "@/lib/queries/tasas-del-grupo";
 import { razonVacia, type RazonConCobertura } from "@/lib/cobertura";
 
@@ -329,38 +334,153 @@ export async function ventasDelRangoConValor(
     .where(and(filtroCierres(alcance, db), vigente(deals))));
 }
 
-/** Las ventas del rango y sus líneas vendidas, leídas una sola vez; los filtros de cohorte y de SKU acotan las líneas, no solo los deals (512). */
-async function ventasConLineasDelRango(
-  alcance: Alcance,
-  db: Db,
-): Promise<{ ventas: VentaDelRangoConValor[]; lineas: SaldoDeLinea[] }> {
-  const ventas = await ventasDelRangoConValor(alcance, db);
-  const saldos = await saldosDeLineas(db, ventas.map((venta) => venta.dealId));
-  const lineas = [...saldos.values()].filter((linea) => linea.vendida
-    && (!alcance.cohorteId || linea.cicloId === alcance.cohorteId)
-    && (!alcance.nombreDeSku || linea.skuSlug === alcance.nombreDeSku)
-    && (!alcance.skuId || linea.skuId === alcance.skuId));
-  return { ventas, lineas };
+export interface LineaVendidaDelRango extends SaldoDeLinea {
+  dia: string;
+  etapa: (typeof deals.$inferSelect)["etapa"];
+  cohorteDelDealId: string | null;
+  cohorteDelDealCodigo: string | null;
+  cohorteDelDealFechaInicioClases: string | null;
+  closer: string | null;
+  claveCloser: string;
+  claveCloserHistorica: string | null;
 }
 
-/** Líneas vendidas de las ventas elegidas (la fuente de SKUs vendidos, Vendido, Recaudado y Por cobrar). */
-export async function lineasVendidasDelRango(
-  alcance: Alcance,
-  db: Db = dbDeLaApp,
-): Promise<SaldoDeLinea[]> {
-  return (await ventasConLineasDelRango(alcance, db)).lineas;
+export interface DesgloseDeSkuVendido {
+  nombre: string;
+  cantidad: number;
 }
 
 /**
- * Vendido, Recaudado y Por cobrar de las ventas del rango (369): las tres sobre el MISMO conjunto de
- * ventas, el que dejan pasar el periodo, la cohorte y el closer. Lo recaudado es a hoy, no por fecha.
+ * Líneas vendidas cuyo propio día cae en el rango: primer abono vigente de la línea y, si no tiene,
+ * día de la venta del deal. La lateral trae fecha y saldo de cada línea en la misma lectura SQL.
  */
-export async function dineroDelRango(alcance: Alcance, db: Db = dbDeLaApp): Promise<DineroDeVentas> {
-  const { ventas, lineas } = await ventasConLineasDelRango(alcance, db);
-  return dineroDeVentas(db, ventas.map((venta) => venta.dealId), lineas);
+export async function lineasVendidasDelRango(
+  alcance: Alcance,
+  db: Db = dbDeLaApp,
+): Promise<LineaVendidaDelRango[]> {
+  const lineas = await lineasVendidasSinCloserDelRango(alcance, db);
+  const clave = parsearClaveCloser(alcance.claveCloser);
+  if (clave === null) return lineas;
+  if (clave.tipo === "usuario") return lineas.filter((linea) => linea.claveCloser === clave.userId);
+  const historica = clave.clave === "" ? "historico:" : claveHistorica(clave.clave);
+  return lineas.filter((linea) => linea.claveCloserHistorica === historica);
 }
 
-/** El dinero de todas las filas del comparativo desde una sola lectura de ventas y otra de sus saldos. */
+async function lineasVendidasSinCloserDelRango(
+  alcance: Omit<Alcance, "claveCloser">,
+  db: Db,
+): Promise<LineaVendidaDelRango[]> {
+  return unaVezPorSolicitud(db, claveDe("lineasVendidasDelRango", alcance.programId, alcance.rango.desde,
+    alcance.rango.hasta, alcance.cohorteId ?? null, alcance.nombreDeSku ?? null, alcance.skuId ?? null), async () => {
+    const cohorteDelDeal = alias(cohorts, "cohorte_del_deal");
+    const ventas = ventasConDiaEn(db).as("ventas_de_las_lineas");
+    const abonosDelDeal = db.select({
+      dealId: abonos.dealId,
+      cuantos: sql<number>`count(*)::int`.as("abonos_vigentes_del_deal"),
+    }).from(abonos).where(vigente(abonos)).groupBy(abonos.dealId).as("abonos_del_deal");
+    const abonosDeLinea = db.select({
+      dia: sql<string | null>`min(${abonos.fecha})`.as("dia_de_la_linea"),
+      abonado: sql<string>`coalesce(sum(${abonos.monto}) filter (where ${abonos.moneda} = 'USD'), 0)`.as("abonado_usd"),
+      cuantos: sql<number>`count(*)::int`.as("abonos_vigentes_de_la_linea"),
+      monedaDistinta: sql<boolean>`coalesce(bool_or(${abonos.moneda} <> 'USD'), false)`.as("moneda_distinta"),
+    }).from(abonos).where(and(eq(abonos.lineaId, dealLineas.id), vigente(abonos))).as("abonos_de_la_linea");
+    const dia = sql<string>`coalesce(${abonosDeLinea.dia}, ${ventas.dia})`;
+    const filas = await db.select({
+      lineaId: dealLineas.id, dealId: dealLineas.dealId, skuId: skus.id, skuSlug: skus.slug,
+      skuNombre: skus.nombre, skuCodigo: skus.codigo, cicloId: cohorts.id, cicloCodigo: cohorts.codigo,
+      cohorteDelDealId: deals.cohortId, cohorteDelDealCodigo: cohorteDelDeal.codigo,
+      cohorteDelDealFechaInicioClases: cohorteDelDeal.fechaInicioClases,
+      precioListaUsd: dealLineas.precioListaUsd, precio: dealLineas.valorVendidoUsd,
+      comisionPorcentaje: dealLineas.comisionPorcentaje, etapa: deals.etapa, cortesia: deals.cortesia,
+      cuentaComoCupo: skus.cuentaComoCupo, dia,
+      abonado: abonosDeLinea.abonado, abonosVigentes: abonosDeLinea.cuantos,
+      abonosVigentesDelDeal: abonosDelDeal.cuantos, monedaDistinta: abonosDeLinea.monedaDistinta,
+      closer: etiquetaDeCloserSql(),
+      claveCloser: claveCloserSql(users.id, users.closerId),
+      claveCloserHistorica: sql<string | null>`case
+        when ${users.id} is null or ${users.closerId} is not null
+          then ${claveCloserSql(sql`null::uuid`, users.closerId)}
+        else null
+      end`,
+    }).from(dealLineas)
+      .innerJoin(deals, and(eq(deals.id, dealLineas.dealId), vigente(deals)))
+      .innerJoin(ventas, and(eq(ventas.dealId, deals.id), incluyendoAnulados(ventas)))
+      .leftJoin(users, eq(users.id, deals.ownerUserId))
+      .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
+      .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
+      .leftJoin(cohorteDelDeal, and(eq(cohorteDelDeal.id, deals.cohortId), eq(cohorteDelDeal.programId, deals.programId)))
+      .leftJoin(abonosDelDeal, and(eq(abonosDelDeal.dealId, deals.id), incluyendoAnulados(abonosDelDeal)))
+      .leftJoinLateral(abonosDeLinea, sql`true`)
+      .where(and(
+        eq(dealLineas.programId, alcance.programId), vigente(dealLineas),
+        between(dia, alcance.rango.desde, alcance.rango.hasta),
+        // 512: la cohorte acota la línea por su propio ciclo, no por la cohorte del deal.
+        alcance.cohorteId ? eq(cohorts.id, alcance.cohorteId) : undefined,
+        alcance.nombreDeSku ? eq(skus.slug, alcance.nombreDeSku) : undefined,
+        alcance.skuId ? eq(skus.id, alcance.skuId) : undefined,
+      ));
+    return filas.flatMap((fila): LineaVendidaDelRango[] => {
+      const abonosVigentes = Number(fila.abonosVigentes ?? 0);
+      const vendida = esLineaVendida({
+        etapa: fila.etapa, cortesia: fila.cortesia, cuentaComoCupo: fila.cuentaComoCupo,
+        abonosVigentes, abonosVigentesDelDeal: Number(fila.abonosVigentesDelDeal ?? 0),
+      });
+      if (!vendida) return [];
+      const abonado = fila.monedaDistinta ? 0 : Number(fila.abonado ?? 0);
+      const precio = Number(fila.precio);
+      return [{
+        lineaId: fila.lineaId, dealId: fila.dealId, skuId: fila.skuId, skuSlug: fila.skuSlug,
+        skuNombre: fila.skuNombre, skuCodigo: fila.skuCodigo, cicloId: fila.cicloId,
+        cicloCodigo: fila.cicloCodigo, precioListaUsd: Number(fila.precioListaUsd), precio,
+        comisionPorcentaje: fila.comisionPorcentaje, moneda: "USD", abonado, abonosVigentes,
+        saldo: fila.monedaDistinta ? null : Math.round((precio - abonado) * 100) / 100,
+        sinSaldoPorque: fila.monedaDistinta ? "moneda_distinta" : null, vendida, dia: fila.dia,
+        etapa: fila.etapa, cohorteDelDealId: fila.cohorteDelDealId,
+        cohorteDelDealCodigo: fila.cohorteDelDealCodigo,
+        cohorteDelDealFechaInicioClases: fila.cohorteDelDealFechaInicioClases,
+        closer: fila.closer, claveCloser: fila.claveCloser,
+        claveCloserHistorica: fila.claveCloserHistorica,
+      }];
+    });
+  });
+}
+
+export function desgloseDeSkusVendidos(
+  lineas: readonly Pick<LineaVendidaDelRango, "skuNombre">[],
+): DesgloseDeSkuVendido[] {
+  const porSku = new Map<string, number>();
+  for (const linea of lineas) porSku.set(linea.skuNombre, (porSku.get(linea.skuNombre) ?? 0) + 1);
+  return [...porSku].map(([nombre, cantidad]) => ({ nombre, cantidad }))
+    .sort((a, b) => b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre));
+}
+
+export interface DineroYSkusDelRango {
+  dinero: DineroDeVentas;
+  desgloseSkus: DesgloseDeSkuVendido[];
+}
+
+export async function dineroYSkusDelRango(
+  alcance: Alcance,
+  db: Db = dbDeLaApp,
+): Promise<DineroYSkusDelRango> {
+  const lineas = await lineasVendidasDelRango(alcance, db);
+  return {
+    dinero: await dineroDeVentas(
+      db, lineas.map((linea) => linea.dealId), lineas, { elConjuntoSonLasLineas: true },
+    ),
+    desgloseSkus: desgloseDeSkusVendidos(lineas),
+  };
+}
+
+/**
+ * Vendido, Recaudado y Por cobrar del rango (369): las tres sobre el MISMO conjunto de líneas vendidas,
+ * elegido por el día de cada línea y por la cohorte y el closer de su deal. Lo recaudado es a hoy.
+ */
+export async function dineroDelRango(alcance: Alcance, db: Db = dbDeLaApp): Promise<DineroDeVentas> {
+  return (await dineroYSkusDelRango(alcance, db)).dinero;
+}
+
+/** El dinero de todas las filas del comparativo desde una sola lectura del conjunto de líneas. */
 export async function dineroPorCloserDelRango(
   alcance: Omit<Alcance, "claveCloser">,
   claves: readonly string[],
@@ -372,19 +492,20 @@ export async function dineroPorCloserDelRango(
   );
   if (unicas.length === 0) return resultado;
 
-  const { ventas, lineas } = await ventasConLineasDelRango(alcance, db);
-  const idsPorCloser = new Map<string, string[]>();
-  for (const venta of ventas) {
-    for (const clave of new Set([venta.claveCloser, venta.claveCloserHistorica])) {
+  const lineas = await lineasVendidasDelRango(alcance, db);
+  const lineasPorCloser = new Map<string, LineaVendidaDelRango[]>();
+  for (const linea of lineas) {
+    for (const clave of new Set([linea.claveCloser, linea.claveCloserHistorica])) {
       if (clave === null || !resultado.has(clave)) continue;
-      const ids = idsPorCloser.get(clave);
-      if (ids) ids.push(venta.dealId);
-      else idsPorCloser.set(clave, [venta.dealId]);
+      const grupo = lineasPorCloser.get(clave);
+      if (grupo) grupo.push(linea);
+      else lineasPorCloser.set(clave, [linea]);
     }
   }
-  for (const [clave, ids] of idsPorCloser) {
-    const conjunto = new Set(ids);
-    resultado.set(clave, await dineroDeVentas(db, ids, lineas.filter((linea) => conjunto.has(linea.dealId))));
+  for (const [clave, grupo] of lineasPorCloser) {
+    resultado.set(clave, await dineroDeVentas(
+      db, grupo.map((linea) => linea.dealId), grupo, { elConjuntoSonLasLineas: true },
+    ));
   }
   return resultado;
 }
@@ -394,47 +515,71 @@ export interface VentasDeCohorte {
   codigo: string | null;
   ventas: number;
   contratadoUsd: number;
-  /** Las tres cifras de esa cohorte (369): lo recaudado es a hoy, lo que falta es el saldo de esas ventas. */
+  /** Las tres cifras de las líneas de esa cohorte cuyo día propio cae en el rango. */
   dinero: DineroDeVentas;
 }
 
-/** Ventas del rango por cohorte, incluidas las que aún no iniciaron clases. */
+/** Ventas y líneas del rango por cohorte, incluidas las que aún no iniciaron clases. */
 export function ventasPorCohorte(alcance: Alcance, db: Db = dbDeLaApp): Promise<VentasDeCohorte[]> {
   return unaVezPorSolicitud(db, claveDe("ventasPorCohorte", alcance.programId, alcance.rango.desde, alcance.rango.hasta,
     alcance.claveCloser ?? null, alcance.cohorteId ?? null, alcance.nombreDeSku ?? null, alcance.skuId ?? null), () => leerVentasPorCohorte(alcance, db));
 }
 
 async function leerVentasPorCohorte(alcance: Alcance, db: Db): Promise<VentasDeCohorte[]> {
-  const ventas = await db
-    .select({
+  const [ventas, lineas] = await Promise.all([
+    db.select({
       dealId: deals.id,
       cohorteId: deals.cohortId,
       codigo: cohorts.codigo,
       fechaInicioClases: cohorts.fechaInicioClases,
     })
-    .from(deals)
-    .leftJoin(users, eq(users.id, deals.ownerUserId))
-    .leftJoin(cohorts, and(eq(cohorts.id, deals.cohortId), eq(cohorts.programId, deals.programId)))
-    .where(and(filtroCierres(alcance, db), vigente(deals)))
-    .orderBy(asc(cohorts.fechaInicioClases));
+      .from(deals)
+      .leftJoin(users, eq(users.id, deals.ownerUserId))
+      .leftJoin(cohorts, and(eq(cohorts.id, deals.cohortId), eq(cohorts.programId, deals.programId)))
+      .where(and(filtroCierres(alcance, db), vigente(deals))),
+    lineasVendidasDelRango(alcance, db),
+  ]);
 
-  const grupos = new Map<string, typeof ventas>();
+  interface GrupoDeCohorte {
+    cohorteId: string | null;
+    codigo: string | null;
+    fechaInicioClases: string | null;
+    ventas: typeof ventas;
+    lineas: LineaVendidaDelRango[];
+  }
+  const grupos = new Map<string, GrupoDeCohorte>();
   for (const venta of ventas) {
     const clave = venta.cohorteId ?? "\u0000sin-cohorte";
-    const grupo = grupos.get(clave) ?? [];
-    grupo.push(venta);
+    const grupo = grupos.get(clave) ?? {
+      cohorteId: venta.cohorteId, codigo: venta.codigo,
+      fechaInicioClases: venta.fechaInicioClases, ventas: [], lineas: [],
+    };
+    grupo.ventas.push(venta);
     grupos.set(clave, grupo);
   }
-  const lineas = await lineasVendidasDelRango(alcance, db);
+  for (const linea of lineas) {
+    const clave = linea.cohorteDelDealId ?? "\u0000sin-cohorte";
+    const grupo = grupos.get(clave) ?? {
+      cohorteId: linea.cohorteDelDealId, codigo: linea.cohorteDelDealCodigo,
+      fechaInicioClases: linea.cohorteDelDealFechaInicioClases, ventas: [], lineas: [],
+    };
+    grupo.lineas.push(linea);
+    grupos.set(clave, grupo);
+  }
 
-  return Promise.all([...grupos.values()].map(async (grupo) => {
-    const ids = grupo.map((venta) => venta.dealId);
-    const conjunto = new Set(ids);
-    const dinero = await dineroDeVentas(db, ids, lineas.filter((linea) => conjunto.has(linea.dealId)));
+  const ordenados = [...grupos.values()].sort((a, b) => {
+    if (a.fechaInicioClases === null) return b.fechaInicioClases === null ? 0 : 1;
+    if (b.fechaInicioClases === null) return -1;
+    return a.fechaInicioClases.localeCompare(b.fechaInicioClases);
+  });
+  return Promise.all(ordenados.map(async (grupo) => {
+    const dinero = await dineroDeVentas(
+      db, grupo.lineas.map((linea) => linea.dealId), grupo.lineas, { elConjuntoSonLasLineas: true },
+    );
     return {
-      cohorteId: grupo[0]!.cohorteId,
-      codigo: grupo[0]!.codigo,
-      ventas: grupo.length,
+      cohorteId: grupo.cohorteId,
+      codigo: grupo.codigo,
+      ventas: grupo.ventas.length,
       contratadoUsd: dinero.vendido,
       dinero,
     };

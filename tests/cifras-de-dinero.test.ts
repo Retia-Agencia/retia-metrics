@@ -217,11 +217,11 @@ describe("419 E-2: paridad cifra = lista en Dinero", () => {
     expect(c.recaudado.etiquetas).toContain("Parcial");
     expect(c.entroACaja.map((x) => x.textoDelValor)).toEqual(["COP 400.000", "USD 2.500,00"]);
 
-    // Las tres abren la misma lista de ventas, y esa lista trae las mismas tres cifras al pie.
+    // Las tres abren la misma lista de líneas, y esa lista trae las mismas tres cifras al pie.
     const ventas = await listaDe(contratado);
-    expect(c.vendido.explicacion.evidencia?.boton).toBe(`Ver las ${ventas.subtotal.cantidad} ventas`);
+    expect(c.vendido.explicacion.evidencia?.boton).toBe(`Ver las ${ventas.subtotal.cantidad} líneas`);
     expect(c.recaudado.explicacion.evidencia?.href).toBe(c.vendido.explicacion.evidencia?.href);
-    expect(ventas.subtotal.cantidad).toBe(dineroDelPeriodo.ventas + dineroDelPeriodo.sinSaldoCalculable);
+    expect(ventas.subtotal.cantidad).toBe(dineroDelPeriodo.lineas);
     expect(ventas.dinero).toEqual(dineroDelPeriodo);
 
     // Con dos monedas, el botón de la caja no dice un total que no es el de esa moneda.
@@ -241,7 +241,8 @@ describe("419 E-2: paridad cifra = lista en Dinero", () => {
     const filas = await ventasPorCohorte({ programId, rango }, db);
     const detalles = Object.fromEntries(await Promise.all(filas.filter((f) => f.cohorteId).map(async (f) =>
       [f.cohorteId!, await detalleDeCifra("contratado", { programId, slug: "e419-d", hoy, periodo, claveCloser: null, origen, cohorteId: f.cohorteId, ahora }, db)] as const)));
-    const c = cifrasPorCohorte({ filas, detalles, explicaciones, contexto: ctx });
+    const enlacesDeVentas = Object.fromEntries(filas.filter((f) => f.cohorteId).map((f) => [f.cohorteId!, `/ventas/${f.cohorteId}`]));
+    const c = cifrasPorCohorte({ filas, detalles, enlacesDeVentas, explicaciones, contexto: ctx });
     expect(c.map((x) => [x.cohorte, x.ventas.textoDelValor, x.vendido.textoDelValor, x.recaudado.textoDelValor, x.porCobrar.textoDelValor]).sort()).toEqual([
       ["C5", "1", "USD 1.500,00", "USD 1.500,00", "USD 0,00"],
       ["C6", "3", "USD 4.000,00", "USD 1.000,00", "USD 2.000,00"],
@@ -251,7 +252,7 @@ describe("419 E-2: paridad cifra = lista en Dinero", () => {
     expect(deC6.porCobrar.etiquetas).toContain("Parcial");
     for (const fila of c) {
       const lista = await listaDe(detalles[fila.clave]);
-      expect(lista.subtotal.cantidad).toBe(fila.ventas.valor);
+      expect(fila.vendido.explicacion.evidencia?.boton).toBe(`Ver las ${lista.subtotal.cantidad} líneas`);
       expect(fila.ventas.explicacion.evidencia?.boton).toBe(`Ver las ${fila.ventas.valor} ventas`);
     }
     // La suma de las cohortes es el total del programa: conteos, que sí son sumables.
