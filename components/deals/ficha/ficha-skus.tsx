@@ -39,14 +39,14 @@ export function FichaSkus({ dealId, lineas, skus, puedeTrabajar, rutaCatalogoSku
     <CardHeader><CardTitle>SKUs</CardTitle></CardHeader>
     <CardContent className="space-y-4">
       {lineas.length === 0 ? <p className="text-sm text-muted-foreground">Sin SKU.</p> : (
-        <ul className="divide-y rounded-md border">{lineas.map((linea) => <li key={linea.id} className={linea.estado === "anulada" ? "space-y-2 px-3 py-3 text-sm opacity-50" : "space-y-2 px-3 py-3 text-sm"}>
+        <ul className="divide-y rounded-md border">{lineas.map((linea) => <li key={linea.id} className={linea.estado === "anulada" ? "@container space-y-2 px-3 py-3 text-sm opacity-50" : "@container space-y-2 px-3 py-3 text-sm"}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{linea.skuNombre}</span>
             <Badge variant="outline">{linea.cohorte}</Badge>
             <Badge variant={linea.estado === "vendida" ? "secondary" : "outline"}>{linea.estado}</Badge>
           </div>
           <p className="break-all font-mono text-xs text-muted-foreground">{linea.skuCodigo}</p>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 @lg:grid-cols-4">
             {([
               ["Lista", usd(linea.precioListaUsd)],
               ["Vendido", usd(linea.valorVendidoUsd)],
