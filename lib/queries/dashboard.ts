@@ -414,7 +414,8 @@ async function lineasVendidasSinCloserDelRango(
       .where(and(
         eq(dealLineas.programId, alcance.programId), vigente(dealLineas),
         between(dia, alcance.rango.desde, alcance.rango.hasta),
-        alcance.cohorteId ? eq(deals.cohortId, alcance.cohorteId) : undefined,
+        // 512: la cohorte acota la línea por su propio ciclo, no por la cohorte del deal.
+        alcance.cohorteId ? eq(cohorts.id, alcance.cohorteId) : undefined,
         alcance.nombreDeSku ? eq(skus.slug, alcance.nombreDeSku) : undefined,
         alcance.skuId ? eq(skus.id, alcance.skuId) : undefined,
       ));

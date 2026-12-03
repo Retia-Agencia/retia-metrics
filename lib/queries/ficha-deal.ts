@@ -26,7 +26,6 @@ import { fecha, fechaHoraEnBogota, hoyEnBogota } from "@/lib/format";
 import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-de-llamada";
 import { duenosPosibles } from "@/lib/deals/duenos";
 import { esAtendidaSinGrain } from "@/lib/queries/sin-grain";
-import { cohortesVendiendo } from "@/lib/cohortes/vendiendo";
 import { descuentosDeDeals, saldosDeDeals, type DescuentoDeDeal, type SaldoDeDeal } from "@/lib/queries/saldo";
 import { columnasCohorteConEstado, estadoDeCohorteSql } from "@/lib/cohortes/estado";
 import { esEtapaVendida } from "@/lib/deals/etapas";
@@ -239,7 +238,6 @@ export interface FichaDeDeal {
   vendido: boolean;
   /** `inicioClases`: nulo si la cohorte futura esta "por definir" (ticket 227). */
   cohorte: { id: string; codigo: string; inicioClases: string | null } | null;
-  cohortesVendiendoHoy: { id: string; codigo: string }[];
   /** Destino legado de un pendiente Próxima Cohorte anterior al ticket 231. */
   cohorteDestino: { id: string; codigo: string; inicioVentas: string | null } | null;
   cohorteDestinoTexto: string | null;
@@ -528,11 +526,11 @@ export async function fichaDeDeal(
 
   const saldo = (await saldosDeDeals(db, [deal.id])).get(deal.id)!;
   const fechaLimiteSugerida = await fechaLimiteMaxima(db, { programId: deal.programId, cohortId: deal.cohortId });
-  const cohortesVendiendoHoy = await cohortesVendiendo(db, deal.programId, hoyEnBogota());
 
   // Las tablas de apoyo, cada una aparte y unidas en memoria.
   const historia = (await historiaDeDeals(db, programId, [deal.id])).get(deal.id)!;
   const llamadasFilas = historia.llamadas;
+  const setterUserId = llamadasFilas.find((llamada) => llamada.anuladoEn === null && llamada.setterUserId !== null)?.setterUserId ?? null;
   const abonosFilas = historia.abonos;
   const actividadesFilas = await db
     .select()
@@ -557,7 +555,7 @@ export async function fichaDeDeal(
     if (id) idsDeUsuarios.add(id);
   };
   sumar(deal.ownerUserId);
-  sumar(deal.setterUserId);
+  sumar(setterUserId);
   sumar(deal.anuladoPor);
   llamadasFilas.forEach((c) => (sumar(c.closerUserId), sumar(c.anuladoPor)));
   abonosFilas.forEach((a) => sumar(a.anuladoPor));
@@ -765,7 +763,7 @@ export async function fichaDeDeal(
       confirmado: c.confirmado,
     })),
     owner: deal.ownerUserId ? { id: deal.ownerUserId, nombre: nombreDe(deal.ownerUserId) } : null,
-    setter: deal.setterUserId ? { id: deal.setterUserId, nombre: nombreDe(deal.setterUserId) } : null,
+    setter: setterUserId ? { id: setterUserId, nombre: nombreDe(setterUserId) } : null,
     handoffEn: deal.handoffEn,
     linkAgenda: fila.calendlyUrl ? linkDeAgenda(fila.calendlyUrl, deal.id) : null,
     tieneCitaVigente: llamadasFilas.some((c) => c.anuladoEn === null && c.resultado === "agendada"),
@@ -783,7 +781,6 @@ export async function fichaDeDeal(
     // deal con abonos en cualquier etapa: un perdido con abono seguia "vendido" solo en esta ficha.
     vendido: esEtapaVendida(deal.etapa),
     cohorte: cohorte ? { id: cohorte.id, codigo: cohorte.codigo, inicioClases: cohorte.fechaInicioClases } : null,
-    cohortesVendiendoHoy,
     cohorteDestino: cohorteDestino
       ? { id: cohorteDestino.id, codigo: cohorteDestino.codigo, inicioVentas: cohorteDestino.fechaInicioVentas }
       : null,
@@ -887,8 +884,6 @@ export async function fichaDeDeal(
 
 /** Lo que los formularios de la ficha ofrecen, todo acotado al programa del deal. */
 export interface OpcionesDeFicha {
-  /** Destinos validos para la etapa del deal: vendiendo hoy, o futuras/activas si es estudiante. */
-  cohortes: { id: string; nombre: string }[];
   cohortesDestino: { id: string; nombre: string }[];
   motivos: { id: string; nombre: string; tipo: string; pideTexto: boolean }[];
   plataformas: { id: string; nombre: string }[];
@@ -902,23 +897,13 @@ export async function opcionesDeFicha(
   programId: string,
   ownerActualId: string | null,
   cohorteActualId: string | null,
-  /** Sin etapa (p. ej. el listado de llamadas) conserva el catalogo general. */
-  etapa?: EtapaDeal,
-  esperandoCorte: boolean = false,
-  yaLeido?: {
-    cohortesVendiendoHoy?: { id: string; codigo: string }[];
-    enlacesDePago?: EnlaceDeLaPantalla[];
-  },
+  yaLeido?: { enlacesDePago?: EnlaceDeLaPantalla[] },
 ): Promise<OpcionesDeFicha> {
-  const esEstudiante = etapa === "ganado_parcial" || etapa === "ganado_completo";
   const hoy = hoyEnBogota();
   const cohortesFilas = await db
     .select(columnasCohorteConEstado(hoy))
     .from(cohorts)
     .where(and(eq(cohorts.programId, programId), ne(estadoDeCohorteSql(hoy), "cerrado")));
-  const cohortesParaCambiar = etapa !== undefined && !esEstudiante && !esperandoCorte
-    ? yaLeido?.cohortesVendiendoHoy ?? await cohortesVendiendo(db, programId, hoy)
-    : cohortesFilas;
   const motivosFilas = await db.select().from(motivos).where(eq(motivos.activo, true));
   const plataformas = (await plataformasDelPrograma(db, programId)).map((p) => ({ id: p.id, nombre: String(p.nombre) }));
   const enlacesDePago = yaLeido?.enlacesDePago ?? await enlacesDePagoVigentes({ programId }, db);
@@ -932,7 +917,6 @@ export async function opcionesDeFicha(
   }
 
   return {
-    cohortes: cohortesParaCambiar.map((c) => ({ id: c.id, nombre: c.codigo })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     cohortesDestino: cohortesFilas
       .filter((c) => c.estado === "futuro" && c.id !== cohorteActualId)
       .map((c) => ({ id: c.id, nombre: c.codigo }))

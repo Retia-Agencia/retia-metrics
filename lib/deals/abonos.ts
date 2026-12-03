@@ -511,6 +511,29 @@ export interface AbonoAnulado {
   movioElDeal: boolean;
 }
 
+/** Escritura compartida de una anulación ya autorizada; el llamador recalcula el deal. */
+export async function anularAbonoVigente(tx: Db, entrada: {
+  abonoId: string;
+  motivo: string | null;
+  actorId: string;
+  etiqueta: string;
+  reversionId?: string;
+  origen?: OrigenOperativo;
+}): Promise<void> {
+  const [abono] = await tx.select().from(abonos)
+    .where(and(eq(abonos.id, entrada.abonoId), incluyendoAnulados(abonos)));
+  if (!abono) throw new ErrorDeApp("No existe el abono.", 404);
+  if (abono.anuladoEn) throw new ErrorDeApp("El abono ya está anulado.", 409);
+  await editarConRastro(
+    {
+      db: tx, tabla: abonos, nombreTabla: "abonos", actorId: entrada.actorId,
+      etiqueta: entrada.etiqueta, reversionId: entrada.reversionId, origen: entrada.origen ?? "app",
+    },
+    abono.id,
+    { anuladoEn: new Date(), anuladoPor: entrada.actorId, motivoAnulacion: entrada.motivo },
+  );
+}
+
 /**
  * Anula un abono (ADR 0026: se anula, no se borra; el motivo es obligatorio) y recalcula
  * la etapa del deal. Quien anula (ADR 0026 punto 5): quien administra, cualquier abono;
@@ -582,11 +605,10 @@ export async function anularAbono(
         }
       }
 
-      await editarConRastro(
-        { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead, reversionId: contexto.reversionId, origen: contexto.origen ?? "app" },
-        abono.id,
-        { anuladoEn: new Date(), anuladoPor: actor.userId, motivoAnulacion: motivo },
-      );
+      await anularAbonoVigente(tx, {
+        abonoId: abono.id, motivo, actorId: actor.userId, etiqueta: emailLead,
+        reversionId: contexto.reversionId, origen: contexto.origen,
+      });
       await recalcularDealPorLineas(tx, deal.id, {
         actorId: actor.userId, etiqueta: emailLead, origen: contexto.origen,
       });

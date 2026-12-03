@@ -49,6 +49,7 @@ import { proximoContactoVencido } from "@/lib/deals/proximo-contacto";
 import { redondearUsd } from "@/lib/dinero";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
 import { nombreDelSku, opcionesDeSkuYCiclo } from "@/lib/queries/opciones-de-sku";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * Los deals de un programa agrupados por etapa, para el Kanban (ticket 069).
@@ -108,6 +109,8 @@ export interface TarjetaDeal {
   saldo: number | null;
   moneda: string | null;
   cohortId: string | null;
+  /** Todos los ciclos de sus líneas vigentes; el deal pertenece a cada uno. */
+  ciclosIds: string[];
   /** UTM del LEAD, para el filtro por canal (source + medium). */
   utmSource: string | null;
   utmMedium: string | null;
@@ -500,10 +503,14 @@ export async function tableroKanban(
   // El saldo y la cartera salen de sus modulos (ADR 0024, 0053), nunca se recalculan.
   // - entradas: la entrada a la etapa actual, para "dias en etapa" (se agrupa aparte).
   // - sinConfirmar: contactos sin confirmar por lead, "unido por telefono" (ADR 0035 punto 4).
-  const [saldos, saldosPorLinea, cartera, entradas, sinConfirmar, sinComprobante, llamadas, actividades, actividadOrdenando] =
+  const [saldos, saldosPorLinea, ciclosDeLineas, cartera, entradas, sinConfirmar, sinComprobante, llamadas, actividades, actividadOrdenando] =
     await Promise.all([
       saldosDeDeals(db, dealIds),
       saldosDeLineas(db, dealIds),
+      db.select({ dealId: dealLineas.dealId, cohortId: skus.cohortId })
+        .from(dealLineas)
+        .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
+        .where(and(inArray(dealLineas.dealId, dealIds), vigente(dealLineas))),
       carteraPendiente,
       entradasAEtapaActual(db, filas),
       leadsConContactoSinConfirmar(db, leadIds),
@@ -547,6 +554,12 @@ export async function tableroKanban(
   for (const linea of saldosPorLinea.values()) {
     valorDeLineasPorDeal.set(linea.dealId, (valorDeLineasPorDeal.get(linea.dealId) ?? 0) + linea.precio);
   }
+  const ciclosPorDeal = new Map<string, Set<string>>();
+  for (const linea of ciclosDeLineas) {
+    const ciclos = ciclosPorDeal.get(linea.dealId) ?? new Set<string>();
+    ciclos.add(linea.cohortId);
+    ciclosPorDeal.set(linea.dealId, ciclos);
+  }
 
   const tarjetas: TarjetaDeal[] = filas.map((f) => {
     const saldo = saldos.get(f.dealId);
@@ -588,6 +601,7 @@ export async function tableroKanban(
       saldo: saldo?.saldo ?? null,
       moneda: saldo?.moneda ?? null,
       cohortId: f.cohortId,
+      ciclosIds: [...(ciclosPorDeal.get(f.dealId) ?? [])],
       utmSource: f.utmSource,
       utmMedium: f.utmMedium,
       leadQuality: f.leadQuality,
@@ -693,7 +707,7 @@ export async function paginaDelTablero(
   const condiciones = and(
     condicionesBaseDelTablero(db, programId, alcance, rangos, filtros, { cerrados, conLlamadaEnRango }),
     filtrosVisibles.ownerUserId ? eq(deals.ownerUserId, filtrosVisibles.ownerUserId) : undefined,
-    filtrosVisibles.cohorteId ? eq(deals.cohortId, filtrosVisibles.cohorteId) : undefined,
+    filtrosVisibles.cohorteId ? dealEnCiclo(db, filtrosVisibles.cohorteId) : undefined,
     filtrosVisibles.canal ? eq(canal, filtrosVisibles.canal) : undefined,
     filtrosVisibles.leadQuality ? eq(leads.leadQuality, filtrosVisibles.leadQuality) : undefined,
     filtrosVisibles.leadValue ? eq(leads.leadValue, filtrosVisibles.leadValue) : undefined,
@@ -779,7 +793,7 @@ function compararTarjetas(
 /** `true` si la tarjeta pasa todos los filtros dados. */
 function pasaFiltros(t: TarjetaDeal, f: FiltrosDeEntradaKanban): boolean {
   if (f.ownerUserId && t.ownerUserId !== f.ownerUserId) return false;
-  if (f.cohorteId && t.cohortId !== f.cohorteId) return false;
+  if (f.cohorteId && t.cohortId !== f.cohorteId && !t.ciclosIds.includes(f.cohorteId)) return false;
   if (f.canal && canalDeLead(t.utmSource, t.utmMedium) !== f.canal) return false;
   if (f.antiguedadMinima != null && t.diasEnEtapa < f.antiguedadMinima) return false;
   if (f.leadQuality && t.leadQuality !== f.leadQuality) return false;
@@ -866,7 +880,6 @@ export interface OpcionCanal {
 }
 export interface OpcionesDeTablero {
   owners: OpcionCatalogo[];
-  cohortes: OpcionCatalogo[];
   cohortesDestino: OpcionCatalogo[];
   ciclos: OpcionCatalogo[];
   skus: OpcionCatalogo[];
@@ -966,9 +979,6 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
   const ciclos = [...ciclosConSku.values()].sort(porNombre);
   const nombresDeSku = [...nombresPorSlug.values()].sort(porNombre);
   const owners = ownerFilas;
-  const cohortes = cohorteFilas.map((c) => ({ id: c.id, nombre: c.codigo }));
-  if (activa && !cohortes.some((c) => c.id === activa.id)) cohortes.push({ id: activa.id, nombre: activa.codigo });
-  cohortes.sort((a, b) => a.nombre.localeCompare(b.nombre));
   const cohortesDestino = [...destinosFuturos.values()].sort(porNombre);
   const canales = canalFilas
     .filter((c) => c.utmSource && c.utmMedium)
@@ -986,7 +996,7 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
   const inicioDeLaCohorteActiva = activa?.fechaInicioClases ?? null;
   const plataformas = plataformasDelProg.map((p) => ({ id: p.id, nombre: String(p.nombre) }));
 
-  return { owners, cohortes, cohortesDestino, ciclos, skus: opcionesSku, nombresDeSku, canales, leadQualities, leadValues, inicioDeClases, inicioDeLaCohorteActiva, motivos: listaMotivos, plataformas };
+  return { owners, cohortesDestino, ciclos, skus: opcionesSku, nombresDeSku, canales, leadQualities, leadValues, inicioDeClases, inicioDeLaCohorteActiva, motivos: listaMotivos, plataformas };
 }
 
 /** El rango del filtro de fecha, bajo la llave del campo que filtra; los otros, ausentes. */

@@ -1163,6 +1163,13 @@
       "when": 1796144422610,
       "tag": "0165_optimizar_consultas_472",
       "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1796200000000,
+      "tag": "0166_setter_en_la_cita_503",
+      "breakpoints": true
     }
   ]
 }

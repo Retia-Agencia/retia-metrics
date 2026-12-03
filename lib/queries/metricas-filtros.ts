@@ -19,6 +19,7 @@ import { ETAPAS_EN_ORDEN, ETAPAS_VENDIDAS, type EtapaDeal } from "@/lib/deals/et
 import type { Rango } from "@/lib/queries/dashboard";
 import { diaDeCreacionDelDeal, diaDeEnvio, diaEnBogota } from "@/lib/queries/hechos/fechas";
 import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * Fecha de calendario (Bogota) que ancla una fila de `calls`. Todo el embudo de
@@ -257,7 +258,7 @@ async function historialParaCerrados(db: Db, programId: string, cohorteId: strin
   return unaVezPorSolicitud(db, claveDe("historialParaCerrados", programId, cohorteId), () => db
     .select({ dealId: dealEtapaHistorial.dealId, a: dealEtapaHistorial.a, fecha: dealEtapaHistorial.fecha })
     .from(dealEtapaHistorial)
-    .innerJoin(deals, and(eq(deals.id, dealEtapaHistorial.dealId), eq(deals.programId, programId), cohorteId ? eq(deals.cohortId, cohorteId) : undefined, vigente(deals)))
+    .innerJoin(deals, and(eq(deals.id, dealEtapaHistorial.dealId), eq(deals.programId, programId), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals)))
     .orderBy(asc(dealEtapaHistorial.fecha), asc(dealEtapaHistorial.id)));
 }
 
@@ -322,7 +323,7 @@ export function dealsDeLaCohorte(db: Db, programId: string, cohorteId: string) {
   return db
     .select({ id: deals.id })
     .from(deals)
-    .where(and(eq(deals.programId, programId), eq(deals.cohortId, cohorteId), vigente(deals)));
+    .where(and(eq(deals.programId, programId), dealEnCiclo(db, cohorteId), vigente(deals)));
 }
 
 /** Deals con una línea vigente del SKU pedido; ambos filtros deben casar en esa misma línea. */
@@ -347,8 +348,8 @@ function porSkuDeDeal(alcance: Pick<Alcance, "programId" | "nombreDeSku" | "skuI
     : undefined;
 }
 
-export function porCohorteDeDeal(cohorteId: string | null | undefined) {
-  return cohorteId ? eq(deals.cohortId, cohorteId) : undefined;
+export function porCohorteDeDeal(db: Db, cohorteId: string | null | undefined) {
+  return cohorteId ? dealEnCiclo(db, cohorteId) : undefined;
 }
 
 /** Una definición del universo por métrica; la vigencia queda visible en cada lector. */
@@ -358,9 +359,29 @@ export function filtroCaja(alcance: Alcance, db: Db) {
     eq(abonos.programId, programId),
     between(abonos.fecha, rango.desde, rango.hasta),
     porClaveConFk(abonos.registradoPorUserId, abonos.closerId, claveCloser, db),
-    cohorteId ? inArray(abonos.dealId, dealsDeLaCohorte(db, programId, cohorteId)) : undefined,
-    nombreDeSku || skuId ? inArray(abonos.dealId, dealsConSku(db, programId, { nombreDeSku, skuId })) : undefined,
+    cohorteId || nombreDeSku || skuId ? inArray(abonos.lineaId, lineasDelFiltro(db, programId, { cohorteId, nombreDeSku, skuId })) : undefined,
   );
+}
+
+/**
+ * Las líneas del ciclo o del SKU pedidos (512): con esos filtros, el dinero se cuenta por línea y no por deal.
+ * Un deal con Virtual C3 y Virtual C4 aporta a C4 solo su línea C4: sus abonos y su valor. La línea anulada
+ * se incluye a propósito, porque la vigencia del dinero la decide el abono (`vigente(abonos)` en cada lector).
+ */
+export function lineasDelFiltro(
+  db: Db,
+  programId: string,
+  { cohorteId, nombreDeSku, skuId }: { cohorteId?: string | null; nombreDeSku?: string | null; skuId?: string | null },
+) {
+  return db.select({ id: dealLineas.id }).from(dealLineas)
+    .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
+    .where(and(
+      eq(dealLineas.programId, programId),
+      incluyendoAnulados(dealLineas),
+      cohorteId ? eq(skus.cohortId, cohorteId) : undefined,
+      nombreDeSku ? eq(skus.slug, nombreDeSku) : undefined,
+      skuId ? eq(skus.id, skuId) : undefined,
+    ));
 }
 
 export function filtroLlamadas(alcance: Alcance, db: Db) {
@@ -380,7 +401,7 @@ function deDealEnAlcance(alcance: Alcance, db: Db) {
   return and(
     eq(deals.programId, alcance.programId),
     porClaveDeDeal(alcance.claveCloser),
-    porCohorteDeDeal(alcance.cohorteId),
+    porCohorteDeDeal(db, alcance.cohorteId),
     alcance.nombreDeSku || alcance.skuId ? porSkuDeDeal(alcance, db) : undefined,
   );
 }
@@ -434,7 +455,7 @@ export function filtroCortesias(alcance: Alcance, db: Db) {
     eq(deals.programId, alcance.programId),
     inArray(deals.id, cortesiasEn(db, alcance.rango)),
     porClaveDeDeal(alcance.claveCloser),
-    porCohorteDeDeal(alcance.cohorteId),
+    porCohorteDeDeal(db, alcance.cohorteId),
     porSkuDeDeal(alcance, db),
   );
 }
@@ -468,7 +489,7 @@ export function filtroLeads(alcance: Alcance, db: Db) {
     // Un lead es de la cohorte si tiene un deal vigente en ella.
     cohorteId && db
       ? inArray(leads.id, db.select({ id: deals.leadId }).from(deals).where(and(
-          eq(deals.programId, programId), eq(deals.cohortId, cohorteId), vigente(deals))))
+          eq(deals.programId, programId), dealEnCiclo(db, cohorteId), vigente(deals))))
       : undefined,
     nombreDeSku || skuId
       ? inArray(leads.id, db.select({ id: deals.leadId }).from(deals).where(and(
@@ -510,7 +531,7 @@ export function filtroDealsCreados(alcance: Alcance, db: Db) {
     eq(deals.programId, programId),
     between(fechaAnclaDealCreado(), rango.desde, rango.hasta),
     claveCloser ? sql`false` : undefined,
-    porCohorteDeDeal(cohorteId),
+    porCohorteDeDeal(db, cohorteId),
     porSkuDeDeal(alcance, db),
   );
 }

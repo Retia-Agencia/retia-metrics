@@ -1,0 +1,307 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boceto 503 · El tipo de cada cita</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: marco negro de Tinta a la izquierda (arriba en celular), hoja gris con bloques blancos; una vista por hash; panel lateral de explicación. */
+:root{
+  --marco:#0a0a0a; --marco-fg:#ededed; --marco-lila:#b57bff;
+  --bg:#f6f4f9; --card:#ffffff; --fg:#0a0a0a; --muted:#6b6b6b; --border:#e5e5e5;
+  --marca:#820ad1; --marca-texto:#820ad1; --marca-suave:#f3e8fc;
+  --exito:#15803d; --exito-suave:#dcfce7; --alerta:#b45309; --alerta-suave:#fef3c7;
+  --peligro:#b91c1c; --peligro-suave:#fee2e2; --info:#1d4ed8; --info-suave:#dbeafe;
+  --neutro:#525252; --neutro-suave:#f0eef3; --ejemplo:#7c2d12; --ejemplo-suave:#ffedd5;
+  --sombra:0 1px 2px rgba(10,10,10,.06),0 1px 3px rgba(10,10,10,.08);
+  --flota:0 10px 30px rgba(10,10,10,.18);
+  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --marco:#050505; --bg:#0a0a0a; --card:#141414; --fg:#ededed; --muted:#a3a3a3; --border:rgba(255,255,255,.08);
+  --marca:#b57bff; --marca-texto:#c9a3ff; --marca-suave:rgba(181,123,255,.14);
+  --exito:#4ade80; --exito-suave:rgba(74,222,128,.14); --alerta:#fbbf24; --alerta-suave:rgba(251,191,36,.14);
+  --peligro:#f87171; --peligro-suave:rgba(248,113,113,.14); --info:#93c5fd; --info-suave:rgba(147,197,253,.14);
+  --neutro:#a3a3a3; --neutro-suave:rgba(255,255,255,.06); --ejemplo:#fdba74; --ejemplo-suave:rgba(253,186,116,.12);
+  --sombra:0 0 0 1px rgba(255,255,255,.06); --flota:0 10px 30px rgba(0,0,0,.6); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --marco:#050505; --bg:#0a0a0a; --card:#141414; --fg:#ededed; --muted:#a3a3a3; --border:rgba(255,255,255,.08);
+  --marca:#b57bff; --marca-texto:#c9a3ff; --marca-suave:rgba(181,123,255,.14);
+  --exito:#4ade80; --exito-suave:rgba(74,222,128,.14); --alerta:#fbbf24; --alerta-suave:rgba(251,191,36,.14);
+  --peligro:#f87171; --peligro-suave:rgba(248,113,113,.14); --info:#93c5fd; --info-suave:rgba(147,197,253,.14);
+  --neutro:#a3a3a3; --neutro-suave:rgba(255,255,255,.06); --ejemplo:#fdba74; --ejemplo-suave:rgba(253,186,116,.12);
+  --sombra:0 0 0 1px rgba(255,255,255,.06); --flota:0 10px 30px rgba(0,0,0,.6); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;margin:0}
+.cifra{font-family:var(--mono);font-variant-numeric:tabular-nums}
+a{color:var(--marca-texto)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--marca);outline-offset:2px;border-radius:6px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.marco{background:var(--marco);color:var(--marco-fg);padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+.firma{font-weight:700;letter-spacing:.02em}.firma span{color:var(--marco-lila)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8a;padding:10px 10px 4px}
+.nav a{color:var(--marco-fg);text-decoration:none;padding:7px 10px;border-radius:8px;transition:background-color .15s}
+.nav a:hover{background:rgba(255,255,255,.06)}
+.nav a[aria-current="page"]{background:rgba(181,123,255,.16);color:#fff}
+.marco p{font-size:12px;color:#8a8a8a;margin:0}
+.hoja{min-width:0;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hoja-int{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.cinta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--ejemplo-suave);color:var(--ejemplo);border-radius:8px;padding:8px 12px;font-size:13px}
+h1{font-size:18px;font-weight:600;margin:0;text-wrap:balance}
+h2{font-size:16px;font-weight:600;margin:0;text-wrap:balance}
+h3{font-size:12px;font-weight:600;margin:0;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sub{color:var(--muted);margin:2px 0 0;max-width:72ch}
+.tarjeta{background:var(--card);border-radius:12px;box-shadow:var(--sombra);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.entre{justify-content:space-between}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:500;white-space:nowrap}
+.b-exito{background:var(--exito-suave);color:var(--exito)}.b-alerta{background:var(--alerta-suave);color:var(--alerta)}
+.b-peligro{background:var(--peligro-suave);color:var(--peligro)}.b-info{background:var(--info-suave);color:var(--info)}
+.b-neutro{background:var(--neutro-suave);color:var(--neutro)}.b-marca{background:var(--marca-suave);color:var(--marca-texto)}
+.b-ejemplo{background:var(--ejemplo-suave);color:var(--ejemplo)}
+.punto{width:8px;height:8px;border-radius:999px;display:inline-block;flex:none}
+.p-exito{background:var(--exito)}.p-alerta{background:var(--alerta)}.p-peligro{background:var(--peligro)}
+.muted{color:var(--muted)}.xs{font-size:12px}
+/* La pieza: Cifra. Rótulo arriba, valor, barra rotulada, una línea de lectura. Nada más a la vista. */
+.cifra-pieza{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:12px;background:var(--card);box-shadow:var(--sombra);border:1px solid transparent;transition:border-color .15s,background-color .15s;min-width:0}
+.cifra-pieza:hover{border-color:var(--marca)}
+.cifra-pieza:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+.rotulo{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-size:13px}
+.rotulo .nombre{font-weight:500}
+.rotulo .uni{color:var(--muted)}
+.valor{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:26px;font-weight:600;line-height:1.1}
+.valor .de{font-family:var(--sans);font-size:13px;font-weight:500;color:var(--muted);margin-left:6px}
+.linea{font-size:12px;color:var(--muted)}
+.linea b{font-family:var(--mono);font-weight:500;color:var(--fg)}
+.vacio{color:var(--muted)}
+.barra-caja{position:relative;padding-bottom:18px}
+.barra{position:relative;height:10px;border-radius:999px;background:var(--neutro-suave);overflow:hidden;display:flex}
+.barra .lleno{height:100%}
+.barra .hueco{height:100%}
+.barra-caja .marca{position:absolute;top:-3px;width:2px;height:16px;background:var(--fg);opacity:.55;border-radius:1px}
+.barra-caja .etq{position:absolute;top:15px;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap}
+.raya-alerta{background:repeating-linear-gradient(45deg,var(--alerta) 0 3px,var(--alerta-suave) 3px 6px)}
+.raya-peligro{background:repeating-linear-gradient(45deg,var(--peligro) 0 3px,var(--peligro-suave) 3px 6px)}
+.raya-exito{background:repeating-linear-gradient(45deg,var(--exito) 0 3px,var(--exito-suave) 3px 6px)}
+.ver{font-size:12px;color:var(--marca-texto);opacity:0;transition:opacity .15s}
+.cifra-pieza:hover .ver,.cifra-pieza:focus-visible .ver{opacity:1}
+/* Controles */
+.seg{display:inline-flex;background:var(--neutro-suave);border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:13px;transition:background-color .15s}
+.seg button[aria-pressed="true"]{background:var(--card);box-shadow:var(--sombra);font-weight:500}
+.seg button:hover{background:var(--card)}
+.chip{border:1px solid var(--border);background:var(--card);border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer;transition:background-color .15s}
+.chip:hover{background:var(--marca-suave)}
+.chip[aria-pressed="true"]{border-color:var(--marca);color:var(--marca-texto)}
+.filtros{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.filtros label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.filtros select,.filtros input{border:1px solid var(--border);background:var(--card);border-radius:8px;padding:5px 8px;font-size:13px;color:var(--fg);min-width:0}
+/* Tabla */
+.tabla-scroll{overflow-x:auto;border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+thead th{font-size:12px;font-weight:500;color:var(--muted)}
+th.total,td.total{background:var(--marca-suave)}
+td.total .celda{font-weight:600}
+tr.grupo td{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:14px;background:var(--card)}
+tr.sub td:first-child{padding-left:24px;color:var(--muted)}
+.celda{all:unset;cursor:pointer;display:inline-flex;flex-direction:column;align-items:flex-end;gap:1px;padding:2px 4px;border-radius:6px;font-family:var(--mono);font-variant-numeric:tabular-nums;transition:background-color .15s}
+.celda:hover{background:var(--marca-suave)}
+.celda:focus-visible{outline:2px solid var(--marca)}
+.celda .v{display:inline-flex;align-items:center;gap:6px}
+.celda .d{font-size:11px;color:var(--muted)}
+/* Panel de explicación */
+.velo{position:fixed;inset:0;background:rgba(10,10,10,.35);z-index:20}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--card);box-shadow:var(--flota);z-index:21;overflow-y:auto;padding:20px max(20px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) 20px}
+.panel .cerrar{float:right;border:0;background:var(--neutro-suave);border-radius:8px;padding:4px 10px;cursor:pointer}
+.ex{display:flex;flex-direction:column;gap:18px}
+.ex section{display:flex;flex-direction:column;gap:8px}
+.ex .que{margin:0;font-size:14px}
+.mate{background:var(--neutro-suave);border-radius:8px;padding:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px}
+.mate .mi{font-weight:600}
+.mate .eq{font-weight:600;color:var(--muted)}
+.frac{display:inline-flex;flex-direction:column;align-items:center;text-align:center}
+.frac .num{padding:0 8px 4px;border-bottom:1.5px solid var(--fg)}
+.frac .den{padding:4px 8px 0}
+.sust{margin:0;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.sust b{color:var(--fg)}
+dl.vars{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:6px 12px;margin:0;font-size:13px}
+dl.vars dt{font-weight:500}
+dl.vars dd{margin:0;color:var(--muted)}
+ul.lectura{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ul.lectura li{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+ul.lectura li b{font-family:var(--mono);font-weight:500}
+ul.lectura li span{color:var(--muted)}
+ul.lista{list-style:none;margin:0;padding:0}
+ul.lista li{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+ul.lista li span:last-child{font-family:var(--mono);text-align:right}
+.btn{border:0;background:var(--marca);color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:500;text-align:center;text-decoration:none;display:block}
+:root[data-theme="dark"] .btn{color:#0a0a0a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#0a0a0a}}
+/* Documentación del boceto */
+pre{background:var(--neutro-suave);border-radius:8px;padding:12px;font-family:var(--mono);font-size:12px;overflow-x:auto;margin:0}
+.tabla-doc td,.tabla-doc th{text-align:left;white-space:normal;vertical-align:top}
+.tabla-doc td:first-child,.tabla-doc th:first-child{position:static}
+.tabla-doc{min-width:760px}
+code{font-family:var(--mono);font-size:12px;background:var(--neutro-suave);padding:0 4px;border-radius:4px}
+.ciclo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ciclo .paso{border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--card);font-size:13px}
+.ciclo .paso.nuevo{border-color:var(--marca);color:var(--marca-texto)}
+.ciclo .flecha{color:var(--muted)}
+.dos-col{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+#grafica{width:100%;height:320px}
+@media (max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr}.dos-col{grid-template-columns:1fr}}
+@media (max-width:720px){.app{grid-template-columns:1fr}.marco{padding:12px max(16px,env(safe-area-inset-left,0px));gap:8px}.nav{flex-direction:row;flex-wrap:wrap}.nav small,.marco p{display:none}.g2{grid-template-columns:1fr}}
+@media (max-width:420px){.g4{grid-template-columns:1fr}ul.lectura li{grid-template-columns:1fr;gap:2px}dl.vars{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Propio del 503 */
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tipo{display:inline-flex;align-items:center;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:500;background:var(--neutro-suave);color:var(--neutro);white-space:nowrap}
+.tipo.t-sin{background:var(--alerta-suave);color:var(--alerta)}
+td.na{color:var(--muted);font-family:var(--mono)}
+tr.suma td{font-weight:600;border-bottom:0}
+.citas-deal{list-style:none;margin:0;padding:0}
+.citas-deal li{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.card-deal{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;max-width:280px;background:var(--card)}
+@media (max-width:1100px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:420px){.g6{grid-template-columns:repeat(2,minmax(0,1fr))}.valor{font-size:22px}}
+</style>
+</head><body>
+<div class="app">
+  <aside class="marco" aria-label="Navegación del boceto">
+    <div class="firma">Retia <span>CRM</span> · boceto</div>
+    <nav class="nav">
+      <small>Ticket 503</small>
+      <a href="#comercial">Comercial › El día</a>
+      <a href="#deal">Ficha y tablero del deal</a>
+      <a href="#dinero">Dinero › SKUs vendidos</a>
+    </nav>
+    <p>2 dic · aprobado por Mani. Boceto: nada de esto es código de producción.</p>
+    <button class="chip" id="tema" style="color:var(--marco-fg);background:transparent;border-color:#333">Cambiar a oscuro</button>
+  </aside>
+
+  <main class="hoja"><div class="hoja-int">
+    <div class="cinta" role="note"><span class="badge b-ejemplo">Datos de ejemplo</span><span>Cifras inventadas para mostrar la forma. Las reglas del tipo son las de <code>docs/hub-simple.md</code> §4.2 y §4.3.</span></div>
+
+    <section id="comercial" class="grid">
+      <div><h1>Comercial › El día</h1><p class="sub">Arriba, las seis tarjetas del 501 (sin cambios). Debajo, una sola tabla nueva: qué tipo de cita hubo y qué tipo de cita cerró cada venta.</p></div>
+
+      <div class="grid g6" id="seis"></div>
+
+      <div class="tarjeta">
+        <div><h2>¿Qué tipo de cita fue y cuál cerró la venta?</h2>
+        <p class="sub">Cada cita se compara con la anterior del mismo deal. La columna Ventas usa la última cita atendida antes del primer pago. Cualquier celda se abre.</p></div>
+        <div class="tabla-scroll"><table id="tabla-tipo"></table></div>
+        <p class="xs muted" style="margin:0">La fila total es la misma Citas y la misma Ventas de arriba: se ve que cuadran. «Sin definir» aparece solo si hay citas cuya anterior aún no tiene resultado.</p>
+      </div>
+    </section>
+
+    <section id="deal" class="grid">
+      <div><h1>Ficha y tablero del deal</h1><p class="sub">El tipo se ve donde se listan las citas. No es un tag del deal: cada cita tiene el suyo y se recalcula si la closer marca tarde un resultado.</p></div>
+      <div class="grid g2">
+        <div class="tarjeta">
+          <h3>Ficha del deal · Citas</h3>
+          <ul class="citas-deal">
+            <li><span>Lun 23 nov · 10:00 · Maru</span><span class="tipo">Primera</span><span class="muted">No show</span></li>
+            <li><span>Mié 25 nov · 15:00 · Maru</span><span class="tipo">Reagenda</span><span class="muted">Show</span></li>
+            <li><span>Vie 27 nov · 11:00 · Andrea</span><span class="tipo">Seguimiento</span><span class="muted">Sin resultado · ya pasó</span></li>
+            <li><span>Mar 1 dic · 09:00 · Andrea</span><span class="tipo t-sin">Sin definir</span><span class="muted">Agendada</span></li>
+          </ul>
+          <p class="xs muted" style="margin:0">La del martes es «Sin definir» porque la del viernes no tiene resultado. Cuando Andrea marque show, pasa sola a Seguimiento; si marca no show, a Reagenda.</p>
+        </div>
+        <div class="tarjeta">
+          <h3>Tablero de deals · tarjeta</h3>
+          <div class="card-deal">
+            <div class="fila entre"><b>Carlos Pinto</b><span class="badge b-alerta">Hacer seguimiento</span></div>
+            <span class="xs muted">Cita jue 3 dic · 9:30 · Andrea</span>
+            <span class="xs muted">Compromiso de pago</span>
+          </div>
+          <p class="xs muted" style="margin:0">La tarjeta no muestra el tipo (D-25): solo su pendiente, en verbo («Reagendar», «Hacer seguimiento», «Próxima cohorte»). El tipo, en sustantivo, vive donde se listan citas.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="dinero" class="grid">
+      <div><h1>Dinero › SKUs vendidos</h1><p class="sub">Decidido: el desglose por nombre de SKU no va a Comercial. Vive en el panel de SKUs vendidos, que ya está en Dinero. Cada línea cuenta el día en que se vendió.</p></div>
+      <div class="grid g4"><div id="skus"></div></div>
+    </section>
+  </div></main>
+</div>
+
+<div class="velo" id="velo" hidden></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-titulo" hidden></aside>
+
+<script>
+const $=s=>document.querySelector(s);
+const CITAS={
+  Primera:[["Ana Ruiz","Maru","9:00","Show"],["Pedro Díaz","Andrea","10:00","No show"],["Sara León","Maru","11:30","Cerrada"],["Juan Mora","Andrea","14:00","Show"],["Lina Vega","Maru","16:00","No show"]],
+  Setting:[["Carlos Pinto","Andrea","9:30","Show"],["Diana Rey","Maru","12:00","No show"],["Óscar Gil","Andrea","15:00","Show"]],
+  Reagenda:[["Marta Cruz","Maru","10:30","Show"],["Felipe Ortiz","Andrea","13:00","No show"],["Rosa Peña","Maru","17:00","Show"]],
+  Seguimiento:[["Laura Gómez","Andrea","11:00","Cerrada"],["Tomás Silva","Maru","16:30","Show"]],
+};
+const VENTAS={Primera:[["Sara León","Maru","1 dic"]],Setting:[],Reagenda:[],Seguimiento:[["Laura Gómez","Andrea","1 dic"]],"Sin llamada":[["Elena Duarte","Sin dueño","1 dic"]]};
+const REGLA={
+  Primera:"Es la primera cita del deal y el deal no tiene setter acreditado.",
+  Setting:"Es la primera cita del deal y el deal tiene setter acreditado (la agendó un setter).",
+  Reagenda:"La cita anterior del mismo deal no ocurrió: no show, cancelada o reagendada.",
+  Seguimiento:"La cita anterior del mismo deal ocurrió: show, compromiso de pago, cerrada o perdida.",
+  "Sin definir":"La cita anterior del mismo deal todavía no tiene resultado. Se resuelve solo cuando la closer lo marque.",
+  "Sin llamada":"La venta no tuvo ninguna cita atendida antes de su primer pago (por ejemplo, compra directa por el link).",
+};
+const n=k=>(CITAS[k]||[]).length, v=k=>(VENTAS[k]||[]).length;
+const TOT_C=Object.keys(CITAS).reduce((a,k)=>a+n(k),0), TOT_V=Object.keys(VENTAS).reduce((a,k)=>a+v(k),0);
+
+function pieza(rotulo,valor,de,linea,abre){return `<button class="cifra-pieza" data-abre="${abre}"><div class="rotulo"><span class="nombre">${rotulo}</span></div><div class="valor">${valor}${de?`<span class="de">${de}</span>`:""}</div><div class="linea">${linea}</div><span class="ver">Ver la explicación</span></button>`;}
+$("#seis").innerHTML=[
+  pieza("Citas",TOT_C,"","Ayer, todas las áreas","citas-total"),
+  pieza("Llamadas realizadas",8,"","Ayer","x"),
+  pieza("Ventas",TOT_V,"","Por día del primer pago","ventas-total"),
+  pieza("% de show","62 %","8 de 13","Ayer","x"),
+  pieza("Ventas sobre llamadas","38 %","3 de 8","Ayer","x"),
+  pieza("Ventas sobre citas","23 %","3 de 13","Ayer","x"),
+].join("");
+
+function celda(id,val){return `<button class="celda" data-abre="${id}"><span class="v">${val}</span></button>`;}
+function pintarTabla(){
+  const filas=["Primera","Setting","Reagenda","Seguimiento"];
+  if(n("Sin definir")) filas.push("Sin definir");
+  filas.push("Sin llamada");
+  let h=`<thead><tr><th>Tipo de cita</th><th>Citas</th><th>Ventas</th></tr></thead><tbody>`;
+  for(const k of filas){
+    const tieneC=k!=="Sin llamada";
+    h+=`<tr><td><span class="tipo ${k==="Sin definir"?"t-sin":""}">${k}</span></td>${tieneC?`<td>${celda("c:"+k,n(k))}</td>`:`<td class="na" title="Una venta sin llamada no tiene cita">·</td>`}<td>${celda("v:"+k,v(k))}</td></tr>`;
+  }
+  h+=`<tr class="suma"><td>Total</td><td class="total">${celda("citas-total",TOT_C)}</td><td class="total">${celda("ventas-total",TOT_V)}</td></tr></tbody>`;
+  $("#tabla-tipo").innerHTML=h;
+}
+pintarTabla();
+
+$("#skus").innerHTML=pieza("SKUs vendidos",4,"","Ayer · 3 ventas","skus");
+
+function lista(cab,filas){return `<ul class="lista"><li class="muted"><span>${cab[0]}</span><span>${cab[1]}</span><span>${cab[2]}</span></li>${filas.map(f=>`<li><span>${f[0]}</span><span>${f[1]}</span><span>${f[2]}</span></li>`).join("")}</ul>`;}
+function abrir(id){
+  let t,cuerpo;
+  if(id.startsWith("c:")){const k=id.slice(2);t=`Citas · ${k}`;
+    cuerpo=`<section><p class="que">Citas de ayer cuyo tipo es <b>${k}</b>.</p></section><section><h3>Cómo se decide el tipo</h3><p class="que">${REGLA[k]}</p><p class="xs muted" style="margin:0">Las citas del deal se ordenan por fecha de la cita. Nunca se mira otro deal ni otro programa.</p></section><section><h3>Calculada con</h3><p class="xs muted" style="margin:0">Ayer (1 dic) · Comunicarte · todos los closers. Suma con los demás tipos: ${TOT_C} = Citas.</p></section><section><h3>La evidencia</h3>${lista(["Persona","Closer · hora","Resultado"],CITAS[k].map(f=>[f[0],f[1]+" · "+f[2],f[3]]))}</section>`;}
+  else if(id.startsWith("v:")){const k=id.slice(2);t=`Ventas · cerradas en ${k==="Sin llamada"?"ninguna cita":k}`;
+    cuerpo=`<section><p class="que">Ventas de ayer cuya cita de cierre fue <b>${k}</b>.</p></section><section><h3>Cuál es la cita que cerró</h3><p class="que">La última cita del deal que ocurrió hasta el día de su primer pago. ${REGLA[k]}</p></section><section><h3>Calculada con</h3><p class="xs muted" style="margin:0">Ventas por día del primer pago · a quién cuenta: dueño del deal. Suma con los demás tipos: ${TOT_V} = Ventas.</p></section><section><h3>La evidencia</h3>${VENTAS[k].length?lista(["Persona","Dueño","Primer pago"],VENTAS[k]):'<p class="xs muted">Ninguna venta ayer con este tipo.</p>'}</section>`;}
+  else if(id==="skus"){t="SKUs vendidos";
+    cuerpo=`<section><p class="que">Líneas vendidas en el periodo. Un deal puede aportar varias, así que no suman Ventas: 3 ventas, 4 SKUs.</p></section><section><h3>Por nombre de SKU</h3><ul class="lectura"><li><b>2</b><span>Comunicarte Virtual</span></li><li><b>1</b><span>Uno a uno <span class="badge b-info">upsell · venta del 14 oct</span></span></li><li><b>1</b><span>Black</span></li></ul><p class="xs muted" style="margin:0">Cada línea cuenta el día en que se vendió. El Uno a uno se vendió ayer a un deal que ya era venta en octubre: sale ayer, y Ventas de ayer no cambia.</p></section>`;}
+  else {t="Del 501";cuerpo=`<p class="que">Tarjeta del 501, sin cambios en este ticket.</p>`;}
+  $("#panel").innerHTML=`<button class="cerrar" onclick="cerrar()">Cerrar</button><h2 id="panel-titulo">${t}</h2><div class="ex" style="margin-top:14px">${cuerpo}</div>`;
+  $("#panel").hidden=false;$("#velo").hidden=false;
+}
+function cerrar(){$("#panel").hidden=true;$("#velo").hidden=true;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-abre]");if(b)abrir(b.dataset.abre);});
+$("#velo").onclick=cerrar;document.addEventListener("keydown",e=>{if(e.key==="Escape")cerrar();});
+$("#tema").onclick=()=>{const r=document.documentElement,osc=r.dataset.theme!=="dark";r.dataset.theme=osc?"dark":"light";$("#tema").textContent=osc?"Cambiar a claro":"Cambiar a oscuro";};
+</script>
+</body></html>

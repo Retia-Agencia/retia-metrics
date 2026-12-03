@@ -19,6 +19,7 @@ import { ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { valoresVendidosDeDeals } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { diaDeEnvio } from "@/lib/queries/hechos/fechas";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 export { diaDelEnvio } from "@/lib/queries/atribucion-de-pauta";
 
@@ -244,7 +245,7 @@ async function leerRoasDePauta(
       const dias = ventasConDiaEn(db, rango).as("ventas_por_fecha_roas");
       return db.select({ dealId: dias.dealId }).from(dias)
         .innerJoin(deals, and(eq(deals.id, dias.dealId), eq(deals.programId, programId),
-          cohorteId === null ? undefined : eq(deals.cohortId, cohorteId), vigente(deals)))
+          cohorteId === null ? undefined : dealEnCiclo(db, cohorteId), vigente(deals)))
         .where(incluyendoAnulados(dias));
     })(),
     // El mismo hecho de gasto en COP: la inversión y el costo por agenda de "¿Qué trae ventas?" (420).
@@ -282,7 +283,7 @@ async function leerRoasDePauta(
   const idsEnvio = [...filaPorEnvioId.keys()];
   const dealsDelUniverso = idsEnvio.length === 0 ? [] : await db.select({ id: deals.id, submissionOrigenId: deals.submissionOrigenId,
     etapa: deals.etapa }).from(deals).where(and(eq(deals.programId, programId), eq(deals.cortesia, false),
-      cohorteId === null ? undefined : eq(deals.cohortId, cohorteId),
+      cohorteId === null ? undefined : dealEnCiclo(db, cohorteId),
       inArray(deals.submissionOrigenId, idsEnvio), vigente(deals)));
   const idsDeal = dealsDelUniverso.map((d) => d.id);
   const envioPorDeal = atribucionPorDeal(filaPorEnvioId, dealsDelUniverso);
@@ -449,7 +450,7 @@ async function origenesHistoricosDeVentas(
   return unaVezPorSolicitud(db, claveDe("origenesHistoricosDeVentas", programId, cohorteId, dealIds), () => db.select({
     dealId: deals.id, envioId: submissions.id, fechaEnvio: submissions.fechaEnvio, createdAt: submissions.createdAt,
   }).from(deals).leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
-    .where(and(eq(deals.programId, programId), cohorteId === null ? undefined : eq(deals.cohortId, cohorteId),
+    .where(and(eq(deals.programId, programId), cohorteId === null ? undefined : dealEnCiclo(db, cohorteId),
       inArray(deals.id, [...dealIds]), vigente(deals))));
 }
 

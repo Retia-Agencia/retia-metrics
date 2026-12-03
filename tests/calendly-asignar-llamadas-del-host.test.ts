@@ -221,7 +221,8 @@ describe("asignarLlamadasDelHost", () => {
     expect((await db.select().from(calls).where(eq(calls.id, c.id)))[0].closerUserId).toBe(maru);
     const [despues] = await db.select().from(deals).where(eq(deals.id, dealId));
     expect(despues.ownerUserId).toBe(maru);
-    expect(despues.setterUserId).toBe(andrea);
+    // 503 D-24: el setter queda en la cita que nació del setteo, no en el deal.
+    expect((await db.select().from(calls).where(eq(calls.id, c.id)))[0].setterUserId).toBe(andrea);
   });
 
   it("una cita a futuro sobre un deal CERRADO no mueve el dueño", async () => {

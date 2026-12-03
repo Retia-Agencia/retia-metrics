@@ -6,6 +6,7 @@ import { hoyEnBogota } from "@/lib/format";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * La cartera vencida de un programa (ticket 061, ADR 0053): los deals vigentes en Abonado con
@@ -69,7 +70,7 @@ export async function carteraVencida(db: Db, programId: string, hoy: string = ho
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
     .leftJoin(cohorts, and(eq(cohorts.id, deals.cohortId), eq(cohorts.programId, deals.programId)))
-    .where(and(eq(deals.programId, programId), eq(deals.etapa, "ganado_parcial"), cohorteId ? eq(deals.cohortId, cohorteId) : undefined, vigente(deals))),
+    .where(and(eq(deals.programId, programId), eq(deals.etapa, "ganado_parcial"), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals))),
     cohorteActiva(programId, db, hoy),
   ]);
   if (filas.length === 0) return { vencidos: [], sinFechaDeReferencia: 0 };

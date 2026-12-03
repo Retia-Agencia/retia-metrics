@@ -167,6 +167,8 @@ function reconstruir(llamada: Llamada, eventos: Evento[], existentes: Llamada[],
       dealId: estado.dealId,
       programId: estado.programId,
       emailLead: estado.emailLead,
+      // El crédito del setter se queda en la fila que ya existía; la histórica nunca lo hereda.
+      setterUserId: null,
       closerUserId: evento.cambios.has("closerUserId") ? valorAnterior(evento.cambios.get("closerUserId")) : estado.closerUserId,
       calendlyHostEmail: evento.cambios.has("calendlyHostEmail") ? valorAnterior(evento.cambios.get("calendlyHostEmail")) : estado.calendlyHostEmail,
       huellaFila: huellaAnterior,

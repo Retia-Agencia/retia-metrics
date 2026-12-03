@@ -47,7 +47,6 @@ beforeEach(async () => {
     leadId: lead.id,
     etapa: "agendado",
     ownerUserId: closer.id,
-    setterUserId: setter.id,
   }).returning();
   const [motivo] = await db.insert(motivos).values({ nombre: "Pidió otra fecha", tipo: "reagenda" }).returning();
   const [llamada, anulada, suelta] = await db.insert(calls).values([
@@ -55,6 +54,7 @@ beforeEach(async () => {
       programId,
       dealId: deal.id,
       closerUserId: closer.id,
+      setterUserId: setter.id,
       emailLead: lead.emailNormalizado,
       resultado: "reagendada",
       fechaAgenda: new Date("2026-10-02T15:00:00-05:00"),

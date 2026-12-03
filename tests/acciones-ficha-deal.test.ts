@@ -441,13 +441,12 @@ describe("el customer success solo marca onboarding, por la server action (ticke
     expect((await deal(dealId)).onboardedAt).toBeNull();
   });
 
-  it("ni con membresía toca lo demás: anular, cohorte y actividad lo rechaza el requireRole", async () => {
+  it("ni con membresía toca lo demás: anular y actividad lo rechaza el requireRole", async () => {
     const dealId = await dealGanado(programaA);
     auth.mockResolvedValue(sesion(await cs({ conMembresia: true }), "customer_success", null));
     const a = await acciones();
     expect(await a.anularDealAccion({ dealId, motivo: "forjado" })).toMatchObject({ ok: false });
     expect((await deal(dealId)).anuladoEn).toBeNull();
-    expect(await a.cambiarCohorteAccion({ dealId, cohortId: "00000000-0000-0000-0000-000000000000", motivo: "x" })).toMatchObject({ ok: false });
     const actividades = await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId));
     expect(await a.registrarActividadAccion({ dealId, tipo: "nota", nota: "forjada" })).toMatchObject({ ok: false });
     expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId))).toHaveLength(actividades.length);

@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, afterEach, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, cohorts, dealActividades, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { changeLog, cohorts, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
-import { cambiarCohorte, desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
+import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
 import { ErrorDeApp } from "@/lib/errors";
 import { estudiantesDe } from "@/lib/queries/estudiantes";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -204,75 +204,6 @@ describe("desmarcarOnboarded", () => {
   });
 });
 
-describe("cambiarCohorte", () => {
-  it("mueve al estudiante con quién y por qué, y la venta cuenta donde asiste", async () => {
-    const dealId = await nuevoDeal("ganado_completo", { cohortId: agosto });
-    await cambiarCohorte(db, comoCloser(), { dealId, cohortId: septiembre, motivo: "No pudo empezar en agosto" });
-
-    expect((await fila(dealId)).cohortId).toBe(septiembre);
-    const cambio = await db.select().from(changeLog).where(and(eq(changeLog.registroId, dealId), eq(changeLog.campo, "cohortId")));
-    expect(cambio).toHaveLength(1);
-    expect(cambio[0]).toMatchObject({ valorAnterior: agosto, valorNuevo: septiembre, userId: closer });
-    const [nota] = await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId));
-    expect(nota).toMatchObject({ tipo: "nota", userId: closer });
-    expect(nota.nota).toContain("Agosto → Septiembre");
-    expect(nota.nota).toContain("No pudo empezar en agosto");
-
-    // Students es una consulta: cada cohorte lista a quien le da clase.
-    expect((await estudiantesDe(db, programId, { cicloId: septiembre })).map((e) => e.dealId)).toEqual([dealId]);
-    expect(await estudiantesDe(db, programId, { cicloId: agosto })).toHaveLength(0);
-  });
-
-  it("el motivo es obligatorio", async () => {
-    const dealId = await nuevoDeal("ganado_parcial");
-    expect((await capturar(cambiarCohorte(db, comoCloser(), { dealId, cohortId: octubre, motivo: "   " }))).status).toBe(400);
-    expect((await fila(dealId)).cohortId).toBe(septiembre);
-  });
-
-  it("solo a cohortes futuras o activas, del mismo programa y distintas de la actual", async () => {
-    const dealId = await nuevoDeal("ganado_parcial");
-    expect((await capturar(cambiarCohorte(db, comoCloser(), { dealId, cohortId: agosto, motivo: "x" }))).status).toBe(422);
-    expect((await capturar(cambiarCohorte(db, comoCloser(), { dealId, cohortId: septiembre, motivo: "x" }))).status).toBe(422);
-    const [otroProg] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "q", nombre: "Q" }).returning();
-    const [ajena] = await db
-      .insert(cohorts)
-      .values({ programId: otroProg.id, codigo: "Q1", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" })
-      .returning();
-    expect((await capturar(cambiarCohorte(db, comoCloser(), { dealId, cohortId: ajena.id, motivo: "x" }))).status).toBe(422);
-    expect((await fila(dealId)).cohortId).toBe(septiembre);
-    expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId))).toHaveLength(0);
-  });
-
-  it("cualquier deal vigente del actor cambia a una cohorte vendiendo; otro closer no", async () => {
-    // Hoy dentro de la ventana de Octubre, que es la que vende.
-    vi.setSystemTime(new Date("2026-09-20T17:00:00.000Z"));
-    const enContacto = await nuevoDeal("atendido");
-    await cambiarCohorte(db, comoCloser(), { dealId: enContacto, cohortId: octubre, motivo: "x" });
-    expect((await fila(enContacto)).cohortId).toBe(octubre);
-    const dealId = await nuevoDeal("ganado_parcial");
-    expect((await capturar(cambiarCohorte(db, { userId: otroCloser, rol: "closer", operaComoCloser: false }, { dealId, cohortId: octubre, motivo: "x" }))).status).toBe(403);
-    await cambiarCohorte(db, { userId: gerente, rol: "gerente", operaComoCloser: false }, { dealId, cohortId: octubre, motivo: "Lo pidió el estudiante" });
-    expect((await fila(dealId)).cohortId).toBe(octubre);
-  });
-
-  it("si la fecha límite de pago pasa del inicio de clases de la cohorte nueva, se baja a ese inicio", async () => {
-    const dealId = await nuevoDeal("ganado_parcial", { cohortId: octubre, fechaLimitePago: "2026-10-15" });
-    const r = await cambiarCohorte(db, comoCloser(), { dealId, cohortId: septiembre, motivo: "Adelanta su inicio" });
-    expect(r.fechaLimiteAjustada).toBe("2026-09-15");
-    expect((await fila(dealId)).fechaLimitePago).toBe("2026-09-15");
-    const [nota] = await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId));
-    expect(nota.nota).toContain("2026-10-15");
-    expect(nota.nota).toContain("2026-09-15");
-  });
-
-  it("una fecha límite que sí cabe no se toca", async () => {
-    const dealId = await nuevoDeal("ganado_parcial", { cohortId: septiembre, fechaLimitePago: "2026-09-01" });
-    const r = await cambiarCohorte(db, comoCloser(), { dealId, cohortId: octubre, motivo: "Prefiere octubre" });
-    expect(r.fechaLimiteAjustada).toBeNull();
-    expect((await fila(dealId)).fechaLimitePago).toBe("2026-09-01");
-  });
-});
-
 describe("estudiantesDe: Students es una consulta sobre la etapa", () => {
   it("solo Abonado y Completo vigentes, de UN programa", async () => {
     const abonado = await nuevoDeal("ganado_parcial");
@@ -342,14 +273,5 @@ describe("customer success: solo marca y desmarca onboarding, con membresía (ti
     const dealId = await nuevoDeal("ganado_parcial");
     expect((await capturar(marcarOnboarded(db, { userId: u.id, rol: "customer_success", operaComoCloser: false }, { dealId }))).status).toBe(403);
     expect((await fila(dealId)).onboardedAt).toBeNull();
-  });
-
-  it("aun con membresía, NO puede cambiar la cohorte: 403, y la cohorte no cambia", async () => {
-    const cs = await nuevoCustomerSuccess({ conMembresia: true });
-    const dealId = await nuevoDeal("ganado_parcial");
-    expect(
-      (await capturar(cambiarCohorte(db, cs, { dealId, cohortId: octubre, motivo: "x" }))).status,
-    ).toBe(403);
-    expect((await fila(dealId)).cohortId).toBe(septiembre);
   });
 });

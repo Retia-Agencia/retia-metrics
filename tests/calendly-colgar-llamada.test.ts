@@ -139,7 +139,8 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
     const r = await registrarLlamadaDeCalendly(db, programId, cita({ correoHost: HOST_MARU }));
     expect(r).toMatchObject({ tipo: "colgada", duenoAnterior: andrea });
     expect((await deal()).ownerUserId).toBe(maru);
-    expect((await deal()).setterUserId).toBe(andrea);
+    expect((await deal()).setterUserId).toBeNull();
+    expect((await db.select().from(calls).where(eq(calls.dealId, dealId)))[0].setterUserId).toBe(andrea);
     const notas = await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId));
     expect(notas).toHaveLength(1);
     expect(notas[0]).toMatchObject({ tipo: "nota", userId: null });
@@ -149,19 +150,28 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
     await db.update(deals).set({ ownerUserId: andrea }).where(eq(deals.id, dealId));
     await db.insert(dealActividades).values({ dealId, tipo: "contacto", canal: "whatsapp", userId: andrea });
     await registrarLlamadaDeCalendly(db, programId, cita({ correoHost: HOST_MARU }));
-    expect(await deal()).toMatchObject({ ownerUserId: maru, setterUserId: andrea });
+    expect((await deal()).ownerUserId).toBe(maru);
+    expect((await db.select().from(calls).where(eq(calls.dealId, dealId)))[0].setterUserId).toBe(andrea);
   });
 
   it("sin evidencia pasa a la host pero no acredita setter", async () => {
     await db.update(deals).set({ ownerUserId: andrea }).where(eq(deals.id, dealId));
     await registrarLlamadaDeCalendly(db, programId, cita({ correoHost: HOST_MARU }));
-    expect(await deal()).toMatchObject({ ownerUserId: maru, setterUserId: null });
+    expect((await deal()).ownerUserId).toBe(maru);
+    expect((await db.select().from(calls).where(eq(calls.dealId, dealId)))[0].setterUserId).toBeNull();
   });
 
-  it("no pisa un setter existente al cambiar de host", async () => {
-    await db.update(deals).set({ ownerUserId: andrea, setterUserId: maru }).where(eq(deals.id, dealId));
+  it("a deal that returns to setteo after its first cita credits the setter on the later cita, never the first", async () => {
+    await db.update(deals).set({ ownerUserId: andrea }).where(eq(deals.id, dealId));
     await registrarLlamadaDeCalendly(db, programId, cita({ correoHost: HOST_MARU }));
-    expect(await deal()).toMatchObject({ ownerUserId: maru, setterUserId: maru });
+    const [primera] = await db.select().from(calls).where(eq(calls.dealId, dealId));
+    expect(primera.setterUserId).toBeNull();
+
+    await db.update(deals).set({ etapa: "calificado", ownerUserId: andrea, handoffEn: new Date() }).where(eq(deals.id, dealId));
+    await registrarLlamadaDeCalendly(db, programId, cita({ correoHost: HOST_MARU }));
+    const citas = await db.select().from(calls).where(eq(calls.dealId, dealId));
+    expect(citas.find((llamada) => llamada.id === primera.id)).toMatchObject({ setterUserId: null });
+    expect(citas.find((llamada) => llamada.id !== primera.id)).toMatchObject({ setterUserId: andrea, anuladoEn: null });
   });
 
   it("el código válido cuelga el deal aunque el correo sea distinto y guarda el raw", async () => {

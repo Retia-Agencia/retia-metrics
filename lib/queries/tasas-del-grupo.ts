@@ -20,6 +20,7 @@ import type { Rango } from "@/lib/queries/dashboard";
 import { razon, razonVacia, type RazonConCobertura } from "@/lib/cobertura";
 import { condicionDeAreaDePauta } from "@/lib/queries/hechos/agenda";
 import { confirmadaAntesDeLaCitaSql } from "@/lib/deals/confirmacion-de-cita";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * Las tasas del embudo comercial sobre el MISMO grupo de personas (ADR 0079, ticket 187).
@@ -282,7 +283,7 @@ export async function leerCitasDelGrupo(
         eq(deals.id, calls.dealId),
         eq(deals.programId, calls.programId),
         eq(deals.cortesia, false),
-        cohorteId ? eq(deals.cohortId, cohorteId) : undefined,
+        cohorteId ? dealEnCiclo(db, cohorteId) : undefined,
         nombreDeSku || skuId ? inArray(deals.id, dealsConSku(db, programId, { nombreDeSku, skuId })) : undefined,
         vigente(deals),
       ))

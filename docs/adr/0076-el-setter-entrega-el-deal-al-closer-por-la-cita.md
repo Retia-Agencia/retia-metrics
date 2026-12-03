@@ -1,6 +1,6 @@
 # 0076 — El setter entrega el deal al closer por la cita y recibe crédito solo con evidencia
 
-- **Estado:** aceptado · 2-oct-2026 (Mani); enmendado · 1-nov-2026 (Mani). Se construye en el [157](../tasks/157-handoff-del-setter-al-closer.md).
+- **Estado:** aceptado · 2-oct-2026 (Mani); enmendado · 1-nov-2026 (Mani) y 2-dic-2026 (ticket 503). Se construye en el [157](../tasks/157-handoff-del-setter-al-closer.md).
 - **Enmienda:** ADR 0049 (cómo se cuelga una llamada: se agrega la llave del deal antes del correo, y una suelta
   solo la cuelga su host o quien administra).
 - **Confirma:** ADR 0049 punto 6 (una suelta nunca se asigna sola), ADR 0037 (un lead tiene a lo sumo un deal
@@ -53,6 +53,18 @@ deal queda huérfano sin que nadie lo vea, y cualquier closer podría quedarse c
    `docs/structure.md` (sección de llamadas) y en el manual de operación comercial (154).
 
 ## Consecuencias
+
+### Enmienda del 2-dic-2026 — el crédito pertenece a la cita
+
+El crédito deja de leerse y escribirse en `deals.setter_user_id`: vive en
+`calls.setter_user_id`, sobre la cita vigente que consiguió el setter. `darDealAlHost` es el
+único escritor, acredita solo la cita que está colgando y no acredita cuando no conoce su id.
+Un deal tiene como máximo una cita de setteo vigente (índice único parcial). Si el deal llegó
+con cita y después vuelve a setteo, el crédito cae en la cita que consiguió el setter, nunca en
+la primera: así el tipo de cita Setting (ticket 503, D-24) solo marca al deal que llegó sin cita,
+alguien lo trabajó y después agendó. La columna del deal se conserva sin lectores ni escritores
+hasta retirarla en otro cambio; sus 1.579 sellos puestos al nacer (9-oct a 1-nov) nunca fueron
+crédito y ninguno de los créditos históricos cumple la regla de huella, así que no hubo relleno.
 
 - Una migración: `deals.setter_user_id` y `deals.handoff_en`. Va a la cola de migraciones (`plan-reparto.md`).
 - `darDealAlHost` escribe el setter solo después de comprobar la evidencia centralizada; el webhook, la regla del

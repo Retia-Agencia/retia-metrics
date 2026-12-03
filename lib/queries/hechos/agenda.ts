@@ -21,6 +21,7 @@ import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import type { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 export type DimensionAgenda = "dia" | "semana" | "mes" | "hora" | "area" | "canal" | "cuenta" | "utm_source" | "utm_medium" | "categoria" | "tiene_envio" | "dueno" | "cohorte" | "etapa";
 export type MedidaAgenda = "agendas";
@@ -239,7 +240,7 @@ export async function agendasPorDiaDelCorte(db: Db, args: {
     .where(and(eq(calls.programId, args.programId), vigente(calls), llamadaSinDealAnulado(db),
       between(dia, args.desde, args.hasta),
       args.creadaHasta ? lte(calls.createdAt, args.creadaHasta) : undefined,
-      args.cohorteId ? eq(deals.cohortId, args.cohorteId) : undefined));
+      args.cohorteId ? dealEnCiclo(db, args.cohorteId) : undefined));
   const ids = await filtrarDealsDelCorte(db, args.programId, args.corte,
     citas.map((c) => ({ id: c.dealId, submissionOrigenId: c.envioId })));
   const porDia = new Map<string, number>();
