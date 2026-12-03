@@ -1,10 +1,13 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { abonos, changeLog, cohorts, dealLineas, deals, programs, skus } from "@/lib/db/schema";
+import { z } from "zod";
+import { abonos, changeLog, cohorts, dealActividades, dealLineas, deals, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { ETAPAS_VENDIDAS, type EtapaDeal } from "./etapas";
+import { fechaLimiteMaxima } from "./pago";
+import { anularAbonoVigente } from "./abonos";
 
 type FilaDeal = typeof deals.$inferSelect;
 type Actor = {
@@ -242,6 +245,106 @@ export async function editarValorDeLinea(tx: Db, entrada: {
     linea.id, { valorVendidoUsd: String(entrada.valorVendidoUsd) },
   );
   await escribirDerivados(tx, entrada.deal.id, entrada);
+}
+
+const esquemaCambiarSkuDeLinea = z.object({
+  lineaId: z.string().uuid("La línea no es válida."),
+  skuId: z.string().uuid("El SKU no es válido."),
+  motivo: z.string().trim().min(1, "El motivo es obligatorio."),
+  abonos: z.enum(["pasar", "descartar"]),
+});
+
+/** Reemplaza una línea conservando la fuente de verdad en líneas, abonos y derivados. */
+export async function cambiarSkuDeLinea(tx: Db, entrada: {
+  deal: FilaDeal;
+  lineaId: string;
+  skuId: string;
+  motivo: string;
+  abonos: "pasar" | "descartar";
+} & Actor) {
+  const validacion = esquemaCambiarSkuDeLinea.safeParse(entrada);
+  if (!validacion.success) {
+    throw new ErrorDeApp(validacion.error.issues[0]?.message ?? "El cambio de SKU no es válido.", 422);
+  }
+  const datos = validacion.data;
+  const vieja = await lineaVigente(tx, entrada.deal.id, datos.lineaId);
+  if (datos.skuId === vieja.skuId) throw new ErrorDeApp("La línea ya tiene ese SKU.", 422);
+  const [origen] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo })
+    .from(skus)
+    .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
+    .where(eq(skus.id, vieja.skuId));
+  if (!origen) throw new ErrorDeApp("El SKU anterior no existe.", 409);
+
+  const nueva = await asignarLinea(tx, { ...entrada, skuId: datos.skuId });
+  const [destino] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo, cohortId: skus.cohortId })
+    .from(skus)
+    .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
+    .where(eq(skus.id, nueva.skuId));
+  if (!destino) throw new ErrorDeApp("El SKU nuevo no existe.", 409);
+
+  const pagos = await tx.select({ id: abonos.id }).from(abonos)
+    .where(and(eq(abonos.lineaId, vieja.id), vigente(abonos)));
+  for (const pago of pagos) {
+    if (datos.abonos === "pasar") {
+      await editarConRastro(
+        {
+          db: tx, tabla: abonos, nombreTabla: "abonos", actorId: entrada.actorId,
+          etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", reversionId: entrada.reversionId,
+        },
+        pago.id,
+        { lineaId: nueva.id },
+      );
+    } else {
+      if (!entrada.actorId) throw new Error("Descartar abonos exige un actor.");
+      await anularAbonoVigente(tx, {
+        abonoId: pago.id,
+        motivo: datos.motivo,
+        actorId: entrada.actorId,
+        etiqueta: entrada.etiqueta,
+        origen: entrada.origen,
+        reversionId: entrada.reversionId,
+      });
+    }
+  }
+  await anularLinea(tx, { ...entrada, lineaId: vieja.id });
+
+  let fechaLimiteAjustada: string | null = null;
+  const maxima = await fechaLimiteMaxima(tx, {
+    programId: entrada.deal.programId,
+    cohortId: destino.cohortId,
+  });
+  if (entrada.deal.fechaLimitePago != null && maxima != null && entrada.deal.fechaLimitePago > maxima) {
+    fechaLimiteAjustada = maxima;
+    await editarConRastro(
+      {
+        db: tx, tabla: deals, nombreTabla: "deals", actorId: entrada.actorId,
+        etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", reversionId: entrada.reversionId,
+      },
+      entrada.deal.id,
+      { fechaLimitePago: maxima },
+    );
+  }
+
+  const notaAbonos = pagos.length > 0
+    ? ` Abonos ${datos.abonos === "pasar" ? "pasados" : "descartados"}.`
+    : "";
+  const notaFecha = fechaLimiteAjustada
+    ? ` La fecha límite de pago pasó de ${entrada.deal.fechaLimitePago} a ${fechaLimiteAjustada}, el inicio de clases.`
+    : "";
+  await crearConRastro(
+    {
+      db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: entrada.actorId,
+      etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", reversionId: entrada.reversionId,
+    },
+    {
+      dealId: entrada.deal.id,
+      tipo: "nota",
+      userId: entrada.actorId,
+      nota: `Cambio de SKU: ${origen.codigo} (${origen.ciclo}) → ${destino.codigo} (${destino.ciclo}).${notaAbonos} ${datos.motivo}${notaFecha}`,
+    },
+  );
+  await actualizarVentaTrasCambiarLineas(tx, entrada.deal.id, entrada);
+  return { linea: nueva, fechaLimiteAjustada };
 }
 
 export async function cambiarSkuDeLineaConCupo(tx: Db, entrada: {

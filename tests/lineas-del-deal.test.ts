@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, isNull } from "drizzle-orm";
 import {
-  cohorts, dealEtapaHistorial, dealLineas, deals, leads, plataformasPago,
+  abonos, cohorts, dealEtapaHistorial, dealLineas, deals, leads, plataformasPago,
   programs, skus, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -10,8 +10,9 @@ import { crearLineaSinClasificar } from "@/lib/deals/lineas";
 import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
 import { cambiarCohorteDelDeal } from "@/lib/deals/cambiar-cohorte";
 import {
-  anularLinea, asignarLinea, editarValorDeLinea, quitarLinea,
+  anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea,
 } from "@/lib/deals/lineas";
+import { tableroKanban } from "@/lib/queries/kanban";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
 import { comisionesPorCloser } from "@/lib/queries/comision";
 import { crearCohorte, editarCohorte } from "@/lib/catalogo/cohortes";
@@ -251,5 +252,77 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(vigentes[0].id).toBe(linea.id);
     expect(vigentes[0].skuId).toBe(virtual2);
     expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].cohortId).toBe(cohort2Id);
+  });
+
+  it("cambiar SKU pasando abonos conserva Recaudado y deriva el ciclo de la línea nueva", async () => {
+    const { deal, correo } = await crearDeal();
+    const vieja = await asignar(deal, virtual1);
+    const pagoRegistrado = await pago(deal.id, "30", vieja.id);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    const resultado = await db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal: actual, lineaId: vieja.id, skuId: virtual2, motivo: "Empieza con el grupo siguiente",
+      abonos: "pasar", actorId: closerId, etiqueta: correo,
+    }));
+
+    expect((await db.select().from(abonos).where(eq(abonos.id, pagoRegistrado.abonoId)))[0])
+      .toMatchObject({ lineaId: resultado.linea.id, anuladoEn: null });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, vieja.id)))[0].anuladaEn).not.toBeNull();
+    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].cohortId).toBe(cohort2Id);
+    expect((await saldosDeDeals(db, [deal.id])).get(deal.id)?.abonado).toBe(30);
+  });
+
+  it("cambiar SKU descartando abonos anula los pagos y la línea anterior", async () => {
+    const { deal, correo } = await crearDeal();
+    const vieja = await asignar(deal, virtual1);
+    const pagoRegistrado = await pago(deal.id, "30", vieja.id);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    await db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal: actual, lineaId: vieja.id, skuId: virtual2, motivo: "Pago asociado al SKU equivocado",
+      abonos: "descartar", actorId: closerId, etiqueta: correo,
+    }));
+
+    expect((await db.select().from(abonos).where(eq(abonos.id, pagoRegistrado.abonoId)))[0])
+      .toMatchObject({ motivoAnulacion: "Pago asociado al SKU equivocado" });
+    expect((await db.select().from(abonos).where(eq(abonos.id, pagoRegistrado.abonoId)))[0].anuladoEn).not.toBeNull();
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, vieja.id)))[0].anuladaEn).not.toBeNull();
+  });
+
+  it("cambiar SKU exige motivo antes de escribir", async () => {
+    const { deal, correo } = await crearDeal();
+    const vieja = await asignar(deal, virtual1);
+    const antes = await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id));
+
+    await expect(db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal, lineaId: vieja.id, skuId: virtual2, motivo: "   ", abonos: "pasar",
+      actorId: closerId, etiqueta: correo,
+    }))).rejects.toMatchObject({ status: 422 });
+    expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toEqual(antes);
+  });
+
+  it("cambiar SKU rechaza el mismo SKU antes de escribir", async () => {
+    const { deal, correo } = await crearDeal();
+    const vieja = await asignar(deal, virtual1);
+    const antes = await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id));
+
+    await expect(db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal, lineaId: vieja.id, skuId: virtual1, motivo: "No debe cambiar", abonos: "pasar",
+      actorId: closerId, etiqueta: correo,
+    }))).rejects.toMatchObject({ status: 422, message: "La línea ya tiene ese SKU." });
+    expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toEqual(antes);
+  });
+
+  it("el filtro Kanban incluye un deal en cada ciclo de sus líneas vigentes", async () => {
+    const { deal } = await crearDeal("atendido");
+    await asignar(deal, virtual1);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+    await asignar(actual, virtual2);
+    const ids = async (cohorteId: string) => (await tableroKanban(
+      db, programId, { tipo: "todos" }, { cohorteId }, "2026-11-19",
+    )).columnas.flatMap((columna) => columna.tarjetas.map((tarjeta) => tarjeta.dealId));
+
+    expect(await ids(cohortId)).toContain(deal.id);
+    expect(await ids(cohort2Id)).toContain(deal.id);
   });
 });

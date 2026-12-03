@@ -46,8 +46,9 @@ export async function lineasVisiblesDelDeal(db: Db, dealId: string): Promise<Lin
 }
 
 export async function skusActivosDelPrograma(db: Db, programId: string) {
-  return db.select({ id: skus.id, nombre: skus.nombre, codigo: skus.codigo, precioListaUsd: skus.precioListaUsd })
+  return db.select({ id: skus.id, nombre: skus.nombre, codigo: skus.codigo, ciclo: cohorts.codigo, precioListaUsd: skus.precioListaUsd })
     .from(skus)
+    .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
     .where(and(eq(skus.programId, programId), eq(skus.activo, true), ne(skus.slug, "sin_clasificar")))
-    .orderBy(asc(skus.nombre), asc(skus.codigo));
+    .orderBy(asc(skus.nombre), asc(cohorts.codigo), asc(skus.codigo));
 }

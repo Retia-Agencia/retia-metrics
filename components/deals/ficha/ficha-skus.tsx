@@ -3,31 +3,29 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { asignarSkuAccion, anularLineaAccion, cambiarSkuDeLineaAccion, editarValorLineaAccion, quitarLineaAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
+import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EleccionDeReemplazo } from "@/components/deals/eleccion-de-reemplazo";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usd } from "@/lib/format";
 import type { LineaDeDealVisible } from "@/lib/queries/lineas-de-deal";
-import { asignarSkuAccion, anularLineaAccion, editarValorLineaAccion, quitarLineaAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
+import { Campo, claseTextarea, DialogoForm } from "./campos";
+import { useAccion } from "./uso-accion";
 
-type SkuActivo = { id: string; nombre: string; codigo: string; precioListaUsd: string };
+type SkuActivo = { id: string; nombre: string; codigo: string; ciclo: string; precioListaUsd: string };
 
-export function FichaSkus({ dealId, lineas, skus, puedeTrabajar }: {
+export function FichaSkus({ dealId, lineas, skus, puedeTrabajar, rutaCatalogoSkus }: {
   dealId: string;
   lineas: LineaDeDealVisible[];
   skus: SkuActivo[];
   puedeTrabajar: boolean;
+  rutaCatalogoSkus: string | null;
 }) {
   const router = useRouter();
-  const propuestas = lineas
-    .filter((linea) => linea.estado === "propuesta")
-    .map((linea) => ({ id: linea.id, etiqueta: `${linea.skuNombre} · ${linea.cohorte}` }));
   const [skuId, setSkuId] = useState(skus[0]?.id ?? "");
-  const [reemplazoElegido, setReemplazoElegido] = useState<string | null>(propuestas[0]?.id ?? null);
-  const reemplazaLineaId = reemplazoElegido === null || propuestas.some((linea) => linea.id === reemplazoElegido)
-    ? reemplazoElegido
-    : (propuestas[0]?.id ?? null);
+  const [lineaCambiando, setLineaCambiando] = useState<LineaDeDealVisible | null>(null);
   const [pendiente, setPendiente] = useState(false);
   async function ejecutar(accion: () => Promise<{ ok: boolean; error?: string }>, exito: string) {
     setPendiente(true);
@@ -55,6 +53,7 @@ export function FichaSkus({ dealId, lineas, skus, puedeTrabajar }: {
               <td className="px-3 py-2 whitespace-nowrap">{linea.porCobrarUsd == null ? "—" : usd(linea.porCobrarUsd)}</td>
               <td className="px-3 py-2"><Badge variant={linea.estado === "vendida" ? "secondary" : "outline"}>{linea.estado}</Badge></td>
               <td className="px-3 py-2">{puedeTrabajar && linea.estado !== "anulada" ? <div className="flex gap-1">
+                <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => setLineaCambiando(linea)}>Cambiar SKU</Button>
                 <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => {
                   const valor = window.prompt("Valor vendido USD", String(linea.valorVendidoUsd));
                   if (valor == null || !Number.isFinite(Number(valor))) return;
@@ -70,17 +69,83 @@ export function FichaSkus({ dealId, lineas, skus, puedeTrabajar }: {
         </div>
       )}
       {puedeTrabajar ? <div className="space-y-3">
-        {propuestas.length > 0 ? <EleccionDeReemplazo propuestas={propuestas} value={reemplazaLineaId} onChange={setReemplazoElegido} /> : null}
         <div className="flex flex-wrap items-center gap-2">
           <select className="h-8 rounded-md border bg-background px-2 text-sm" value={skuId} onChange={(e) => setSkuId(e.target.value)}>
-            {skus.map((sku) => <option key={sku.id} value={sku.id}>{sku.nombre} · {sku.codigo} · {usd(Number(sku.precioListaUsd))}</option>)}
+            {skus.map((sku) => <option key={sku.id} value={sku.id}>{sku.nombre} · {sku.ciclo} · {usd(Number(sku.precioListaUsd))}</option>)}
           </select>
           <Button size="sm" disabled={pendiente || !skuId} onClick={() => void ejecutar(
-            () => asignarSkuAccion({ dealId, skuId, reemplazaLineaId: reemplazaLineaId ?? undefined }),
-            "SKU asignado",
+            () => asignarSkuAccion({ dealId, skuId }), "SKU asignado",
           )}>Asignar SKU</Button>
         </div>
       </div> : null}
+      {lineaCambiando ? <DialogoCambiarSku
+        dealId={dealId}
+        linea={lineaCambiando}
+        skus={skus.filter((sku) => sku.id !== lineaCambiando.skuId)}
+        rutaCatalogoSkus={rutaCatalogoSkus}
+        onCerrar={() => setLineaCambiando(null)}
+      /> : null}
     </CardContent>
   </Card>;
+}
+
+function DialogoCambiarSku({ dealId, linea, skus, rutaCatalogoSkus, onCerrar }: {
+  dealId: string;
+  linea: LineaDeDealVisible;
+  skus: SkuActivo[];
+  rutaCatalogoSkus: string | null;
+  onCerrar: () => void;
+}) {
+  const { pendiente, correr } = useAccion();
+  const [skuId, setSkuId] = useState<string | null>(null);
+  const [abonos, setAbonos] = useState<"pasar" | "descartar" | null>(linea.abonosVigentes > 0 ? null : "pasar");
+  const [motivo, setMotivo] = useState("");
+  return <DialogoForm
+    titulo="Cambiar SKU"
+    descripcion={`Reemplaza ${linea.skuNombre} · ${linea.cohorte} y deja el cambio en el historial.`}
+    pendiente={pendiente}
+    onCerrar={onCerrar}
+    deshabilitarConfirmar={!skuId || !abonos || motivo.trim() === ""}
+    faltan={[
+      ...(skuId ? [] : ["SKU nuevo"]),
+      ...(abonos ? [] : ["qué pasa con los abonos"]),
+      ...(motivo.trim() ? [] : ["motivo"]),
+    ]}
+    confirmar={{
+      texto: "Cambiar",
+      enCurso: "Guardando…",
+      onClick: () => correr(
+        () => cambiarSkuDeLineaAccion({ dealId, lineaId: linea.id, skuId: skuId!, motivo, abonos: abonos! }),
+        { exito: "SKU cambiado.", alExito: onCerrar },
+      ),
+    }}
+  >
+    <Campo etiqueta="SKU nuevo">
+      <Select value={skuId} items={skus.map((sku) => ({ value: sku.id, label: `${sku.nombre} · ${sku.ciclo} · ${usd(Number(sku.precioListaUsd))}` }))} onValueChange={(v: string | null) => setSkuId(v)}>
+        <SelectTrigger className="w-full"><SelectValue placeholder="Elige el SKU nuevo" /></SelectTrigger>
+        <SelectContent>{skus.map((sku) => <SelectItem key={sku.id} value={sku.id}>{sku.nombre} · {sku.ciclo} · {usd(Number(sku.precioListaUsd))}</SelectItem>)}</SelectContent>
+      </Select>
+    </Campo>
+    <p className="text-xs text-muted-foreground">
+      ¿No está el SKU que necesitas? {rutaCatalogoSkus
+        ? <Enlace precarga="nunca" href={rutaCatalogoSkus} className="text-marca-texto underline-offset-2 hover:underline">Gerencia lo crea en el catálogo de SKUs.</Enlace>
+        : "Gerencia lo crea en el catálogo de SKUs."}
+    </p>
+    {linea.abonosVigentes > 0 ? <Campo etiqueta="¿Qué pasa con los abonos?">
+      <Select value={abonos} items={[
+        { value: "pasar", label: "Pasarlos al SKU nuevo" },
+        { value: "descartar", label: "Descartarlos con el SKU anterior" },
+      ]} onValueChange={(v) => setAbonos(v as "pasar" | "descartar" | null)}>
+        <SelectTrigger className="w-full"><SelectValue placeholder="Elige qué hacer" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="pasar">Pasarlos al SKU nuevo</SelectItem>
+          <SelectItem value="descartar">Descartarlos con el SKU anterior</SelectItem>
+        </SelectContent>
+      </Select>
+      {abonos === "descartar" ? <p className="mt-1 text-xs text-muted-foreground">Se anulan y dejan de contar en Recaudado.</p> : null}
+    </Campo> : null}
+    <Campo etiqueta="Motivo" ayuda="Obligatorio.">
+      <textarea className={claseTextarea} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+    </Campo>
+  </DialogoForm>;
 }

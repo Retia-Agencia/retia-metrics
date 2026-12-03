@@ -1,14 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { and, eq } from "drizzle-orm";
 import { cohortesVendiendo } from "@/lib/cohortes/vendiendo";
-import { cohorts, deals, leads, programs, users } from "@/lib/db/schema";
+import { cohorts, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cambiarCohorte } from "@/lib/deals/estudiante";
-import { ErrorDeApp } from "@/lib/errors";
-import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
-import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 let db: Db;
@@ -64,14 +59,6 @@ async function crearCohorte({
   return cohorte;
 }
 
-async function capturar(promesa: Promise<unknown>): Promise<ErrorDeApp> {
-  try {
-    await promesa;
-  } catch (error) {
-    return error as ErrorDeApp;
-  }
-  throw new Error("se esperaba un error");
-}
 
 describe("cohortesVendiendo", () => {
   it("devuelve la que vende ese día y, sin solape (ticket 396), nunca dos", async () => {
@@ -122,52 +109,5 @@ describe("cohortesVendiendo", () => {
       fechaCierreVentas: null,
     });
     expect(await cohortesVendiendo(db, programId, "2026-06-15")).toEqual([]);
-  });
-});
-
-describe("cambiarCohorte segun la etapa", () => {
-  it("un deal no estudiante solo cambia a una cohorte que vende hoy", async () => {
-    const origen = await crearCohorte({ codigo: "Origen", inicio: "2000-01-01", cierre: "2025-12-31" });
-    const vendiendo = await crearCohorte({ codigo: "Vendiendo", inicio: "2026-01-01", cierre: "2998-12-31" });
-    const futura = await crearCohorte({ codigo: "Futura", inicio: "2999-01-01", cierre: "2999-12-31" });
-    const [dueno] = await db.insert(users).values({ email: "closer@retia.test", rol: "closer", closerId: "Closer" }).returning();
-    const [leadAceptado, leadRechazado] = await db
-      .insert(leads)
-      .values([
-        { fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "aceptado@retia.test" },
-        { fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "rechazado@retia.test" },
-      ])
-      .returning();
-    const [aceptado, rechazado] = await db
-      .insert(deals)
-      .values([
-        { leadId: leadAceptado.id, programId, cohortId: origen.id, etapa: "atendido", ownerUserId: dueno.id },
-        { leadId: leadRechazado.id, programId, cohortId: origen.id, etapa: "atendido", ownerUserId: dueno.id },
-      ])
-      .returning();
-    const actor = { userId: dueno.id, rol: "closer" as const, operaComoCloser: false };
-
-    await cambiarCohorte(db, actor, { dealId: aceptado.id, cohortId: vendiendo.id, motivo: "Corresponde a esta venta." });
-    expect((await db.select().from(deals).where(and(eq(deals.id, aceptado.id), incluyendoAnulados(deals))))[0].cohortId).toBe(vendiendo.id);
-
-    expect(await capturar(cambiarCohorte(db, actor, { dealId: rechazado.id, cohortId: futura.id, motivo: "Aun no vende." }))).toMatchObject({
-      status: 422,
-      message: "Solo se puede elegir una cohorte que esté vendiendo hoy.",
-    });
-  });
-
-  it("un estudiante todavia puede cambiar a una cohorte futura", async () => {
-    const origen = await crearCohorte({ codigo: "Origen", inicio: "2000-01-01", cierre: "2999-12-31" });
-    const futura = await crearCohorte({ codigo: "Futura", inicio: null, cierre: "2999-12-31" });
-    const [dueno] = await db.insert(users).values({ email: "estudiante@retia.test", rol: "closer", closerId: "Closer" }).returning();
-    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "lead@retia.test" }).returning();
-    const [deal] = await db
-      .insert(deals)
-      .values({ leadId: lead.id, programId, cohortId: origen.id, etapa: "ganado_parcial", ownerUserId: dueno.id })
-      .returning();
-
-    await cambiarCohorte(db, { userId: dueno.id, rol: "closer", operaComoCloser: false }, { dealId: deal.id, cohortId: futura.id, motivo: "Transferencia acordada." });
-
-    expect((await db.select().from(deals).where(and(eq(deals.id, deal.id), incluyendoAnulados(deals))))[0].cohortId).toBe(futura.id);
   });
 });

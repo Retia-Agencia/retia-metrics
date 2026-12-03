@@ -17,7 +17,7 @@ import { registrarActividadMcp } from "./registrar-actividad";
 import { anotarMcp } from "./anotar";
 import { completarAgendadaMcp } from "./completar-agendada";
 import { crearSkuMcp, desactivarSkuMcp, editarSkuMcp, reactivarSkuMcp } from "./skus";
-import { anularLineaMcp, asignarSkuMcp, editarValorLineaMcp, quitarLineaMcp } from "./lineas";
+import { anularLineaMcp, asignarSkuMcp, cambiarSkuMcp, editarValorLineaMcp, quitarLineaMcp } from "./lineas";
 import type { AccionMcp } from "./tipos";
 
 export const ACCIONES = [
@@ -47,6 +47,7 @@ export const ACCIONES = [
   editarValorLineaMcp,
   quitarLineaMcp,
   anularLineaMcp,
+  cambiarSkuMcp,
 ] as const satisfies readonly AccionMcp[];
 export const CLAVES_DE_ACCION = ACCIONES.map((accion) => accion.clave) as [string, ...string[]];
 

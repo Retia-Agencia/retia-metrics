@@ -8,7 +8,7 @@ import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
 import { esquemaProximoContacto } from "@/lib/deals/proximo-contacto";
 import type { Session } from "next-auth";
 import { requireRole, requireRoleDeLectura } from "@/lib/auth/guards";
-import { configuraPrograma, esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
+import { esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaEnAlcance } from "@/lib/auth/alcance";
 import { db } from "@/lib/db";
@@ -31,15 +31,16 @@ import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/g
 import { agregarLlamada, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamada, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import { eventoParaAgendar, horarioDelEvento, horasDisponibles, reservarCita, type CitaReservada, type HorarioDeEvento } from "@/lib/calendly/escritura";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
-import { cambiarCohorte, desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
+import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
 import { marcarCortesia } from "@/lib/deals/cortesia";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { confirmarCorreo, EnvioConDealVigenteError, esquemaContacto, separarCorreo } from "@/lib/ingesta/separar";
 import { crearOVincularPlataforma } from "@/lib/catalogo/plataformas";
 import { deshacerEvento, esquemaDeshacerEvento, type EntradaDeshacerEvento } from "@/lib/deshacer/deshacer";
 import { dealEditableParaLineas } from "@/lib/deals/lineas-para-accion";
-import { actualizarVentaTrasCambiarLineas, asignarLinea, anularLinea, editarValorDeLinea, quitarLinea } from "@/lib/deals/lineas";
+import { actualizarVentaTrasCambiarLineas, asignarLinea, anularLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea } from "@/lib/deals/lineas";
 import { lineasVisiblesDelDeal, skusActivosDelPrograma } from "@/lib/queries/lineas-de-deal";
+import { rutaDelCatalogoDeSkus } from "@/lib/programas/rutas";
 
 /**
  * Server actions de la ficha del deal (ticket 074). Mismo patron que `../acciones.ts`:
@@ -126,7 +127,7 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
   | {
     ok: true;
     lineas: Array<{ id: string; skuId: string; skuNombre: string; skuCodigo: string; cohorte: string; valorVendidoUsd: number; porCobrarUsd: number | null; estado: "propuesta" | "vendida" | "anulada" }>;
-    skusActivos: Array<{ id: string; nombre: string; codigo: string }>;
+    skusActivos: Array<{ id: string; nombre: string; codigo: string; ciclo: string; precioListaUsd: string }>;
     rutaCatalogoSkus: string | null;
   }
   | { ok: false; error: string }
@@ -151,8 +152,8 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
     return {
       ok: true,
       lineas: lineas.map(({ id, skuId, skuNombre, skuCodigo, cohorte, valorVendidoUsd, porCobrarUsd, estado }) => ({ id, skuId, skuNombre, skuCodigo, cohorte, valorVendidoUsd, porCobrarUsd, estado })),
-      skusActivos: skusActivos.map(({ id, nombre, codigo }) => ({ id, nombre, codigo })),
-      rutaCatalogoSkus: configuraPrograma(rol) ? `/p/${encodeURIComponent(deal.programaSlug)}/programa?seccion=ventas#cohortes` : null,
+      skusActivos: skusActivos.map(({ id, nombre, codigo, ciclo, precioListaUsd }) => ({ id, nombre, codigo, ciclo, precioListaUsd })),
+      rutaCatalogoSkus: rutaDelCatalogoDeSkus(rol, deal.programaSlug),
     };
   } catch (error) {
     return aError(error);
@@ -186,6 +187,33 @@ export async function asignarSkuAccion(entrada: { dealId: string; skuId: string;
       await actualizarVentaTrasCambiarLineas(tx, deal.id, actor);
     });
     return {};
+  });
+}
+
+export async function cambiarSkuDeLineaAccion(entrada: {
+  dealId: string;
+  lineaId: string;
+  skuId: string;
+  motivo: string;
+  abonos: "pasar" | "descartar";
+}): Promise<ResultadoFicha<{ fechaLimiteAjustada: string | null }>> {
+  return correr(async (ctx) => {
+    const datos = esquemaLinea.extend({
+      skuId: z.string().uuid("SKU inválido."),
+      motivo: z.string().trim().min(1, "El motivo es obligatorio."),
+      abonos: z.enum(["pasar", "descartar"]),
+    }).parse(entrada);
+    const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
+    const resultado = await (db as unknown as Transaccion).transaction((tx) => cambiarSkuDeLinea(tx, {
+      deal,
+      lineaId: datos.lineaId,
+      skuId: datos.skuId,
+      motivo: datos.motivo,
+      abonos: datos.abonos,
+      actorId: ctx.actor.userId,
+      etiqueta,
+    }));
+    return { fechaLimiteAjustada: resultado.fechaLimiteAjustada };
   });
 }
 
@@ -699,19 +727,6 @@ export async function desmarcarOnboardedAccion(entrada: EntradaSoloDeal): Promis
     await desmarcarOnboarded(db, actor, datos);
     return {};
   }, ROLES_ONBOARDING);
-}
-
-const esquemaCohorte = z.object({ dealId: id("Deal inválido."), cohortId: id("Cohorte inválida."), motivo: z.string() });
-export type EntradaCohorte = z.input<typeof esquemaCohorte>;
-
-export async function cambiarCohorteAccion(entrada: EntradaCohorte): Promise<ResultadoFicha<{ fechaLimiteAjustada: string | null }>> {
-  return correr(async (ctx) => {
-    const { actor } = ctx;
-    const datos = esquemaCohorte.parse(entrada);
-    await exigirDealVisible(ctx, datos.dealId);
-    const r = await cambiarCohorte(db, actor, datos);
-    return { fechaLimiteAjustada: r.fechaLimiteAjustada };
-  });
 }
 
 // ───────────────────────────────────────────── llamadas

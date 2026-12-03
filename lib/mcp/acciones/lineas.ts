@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { puedeVerOperacion } from "@/lib/auth/roles";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
-import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLinea, editarValorDeLinea, quitarLinea } from "@/lib/deals/lineas";
+import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea } from "@/lib/deals/lineas";
 import {
   dealEditableParaLineas as dealEditable,
   estadoDeLineasParaAccion as estadoDeLineas,
@@ -21,7 +21,7 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 type Ejecucion = (db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp) => Promise<unknown>;
 
-/** Lo común de las cuatro: revisar es ensayar la ejecución real y comparar el estado de las líneas antes y después. */
+/** Lo común de todas: revisar es ensayar la ejecución real y comparar el estado de las líneas antes y después. */
 function accionDeLinea<E extends z.ZodObject>(definicion: {
   clave: string;
   titulo: string;
@@ -153,5 +153,38 @@ export const anularLineaMcp = accionDeLinea({
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     return anularLinea(db, { deal, lineaId: objetivo.lineaId as string, actorId: actor.userId, etiqueta, origen: "mcp" });
+  },
+});
+
+// ───────────────────────────────────────────── cambiar SKU (ADR 0147)
+
+const argumentosCambiar = z.object({
+  deal_id: dealId,
+  linea_id: lineaId,
+  sku_id: z.string().uuid("SKU inválido."),
+  motivo: z.string().trim().min(1, "El motivo es obligatorio."),
+  abonos: z.enum(["pasar", "descartar"]),
+}).strict();
+
+export const cambiarSkuMcp = accionDeLinea({
+  clave: "cambiar_sku",
+  titulo: "Cambiar el SKU de una línea",
+  cuandoUsarla: "Cuando un deal debe pasar a otro SKU, por ejemplo de otra cohorte: así cambia la cohorte del deal. Anula la línea anterior y crea otra al precio de lista del SKU nuevo. Si la línea tiene abonos, «pasar» los mueve a la línea nueva y «descartar» los anula. El motivo es obligatorio. Para sumar un SKU sin quitar otro se usa asignar_sku.",
+  argumentos: argumentosCambiar,
+  ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, sku_id: EJEMPLO_LINEA, motivo: "Pasa a la cohorte siguiente.", abonos: "pasar" },
+  objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, skuId: entrada.sku_id, motivo: entrada.motivo, abonos: entrada.abonos }],
+  irreversible: true,
+  async ejecutar(db, actor, objetivo) {
+    const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
+    return cambiarSkuDeLinea(db, {
+      deal,
+      lineaId: objetivo.lineaId as string,
+      skuId: objetivo.skuId as string,
+      motivo: objetivo.motivo as string,
+      abonos: objetivo.abonos as "pasar" | "descartar",
+      actorId: actor.userId,
+      etiqueta,
+      origen: "mcp",
+    });
   },
 });

@@ -1,17 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { cohorts, deals, leads } from "@/lib/db/schema";
+import { deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import type { Rol } from "@/lib/auth/roles";
 import { programaEnAlcance } from "@/lib/auth/alcance";
 import { editarConRastro } from "@/lib/crm/rastro";
-import { cohortesVendiendo } from "@/lib/cohortes/vendiendo";
-import { hoyEnBogota } from "@/lib/format";
-import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
-import { cambiarCohorteDelDeal } from "./cambiar-cohorte";
 import { puedeMarcarOnboarding, puedeTrabajarDeal } from "./permiso";
 
 /**
@@ -122,78 +118,6 @@ export async function desmarcarOnboarded(db: Db, actor: ActorDeEstudiante, datos
         deal.id,
         { onboardedAt: null },
       );
-    });
-  });
-}
-
-export const esquemaCambiarCohorte = z.object({
-  dealId: z.string().uuid("El deal no es válido."),
-  cohortId: z.string().uuid("La cohorte no es válida."),
-  motivo: z.string().trim().min(1, "El motivo es obligatorio."),
-});
-export type DatosCambiarCohorte = z.input<typeof esquemaCambiarCohorte>;
-
-export interface CohorteCambiada {
-  /** La fecha límite de pago se corrigió porque pasaba del inicio de clases de la cohorte nueva. */
-  fechaLimiteAjustada: string | null;
-  origenCodigo: string;
-  destinoCodigo: string;
-}
-
-/**
- * Cambia la cohorte de cualquier deal vigente del actor, con quién y por qué. Es como se
- * representan los 12 estudiantes que compraron en agosto y pasaron a septiembre: **no hace
- * falta una relación N:N**.
- *
- * - La cohorte nueva es del MISMO programa (frontera, ADR 0043) y distinta de la actual.
- *   Un estudiante conserva el traslado a una futura o activa; cualquier otro deal solo se
- *   mueve a una cohorte que este vendiendo hoy. El motivo es texto libre y obligatorio.
- * - **La venta cuenta donde asiste**: `deals.cohort_id` es la cohorte nueva, así la meta y la
- *   lista de estudiantes de cada cohorte reflejan a quién le da clase.
- * - El quién y cuándo los guarda `change_log` (campo `cohortId`, valor anterior y nuevo), y el
- *   POR QUÉ una nota del deal (`deal_actividades`), en la misma transacción.
- * - Si la fecha límite de pago del deal pasa del inicio de clases de la cohorte nueva, se baja a
- *   ese inicio: el inicio de clases es SIEMPRE el tope (ticket 061). Queda en el rastro y en la nota.
- */
-export async function cambiarCohorte(
-  db: Db,
-  actor: ActorDeEstudiante,
-  datos: DatosCambiarCohorte,
-  contexto: { reversionId?: string; origen?: import("@/lib/crm/rastro").OrigenOperativo } = {},
-): Promise<CohorteCambiada> {
-  return normalizando(async () => {
-    const { dealId, cohortId, motivo } = esquemaCambiarCohorte.parse(datos);
-    return (db as unknown as Transaccion).transaction(async (tx) => {
-      const { deal, emailLead } = await estudianteDelActor(tx, dealId, actor, { soloEstudiante: false });
-
-      const [destino] = await tx.select(columnasCohorteConEstado(hoyEnBogota()))
-        .from(cohorts).where(eq(cohorts.id, cohortId));
-      if (!destino || destino.programId !== deal.programId) {
-        throw new ErrorDeApp("La cohorte no existe o es de otro programa.", 422);
-      }
-      if (destino.id === deal.cohortId) throw new ErrorDeApp("El deal ya está en esa cohorte.", 422);
-      const esEstudiante = deal.etapa === "ganado_parcial" || deal.etapa === "ganado_completo";
-      const estabaEsperandoCorte = deal.pendiente === "proxima_cohorte" && deal.cohorteDestinoTexto != null;
-      if ((esEstudiante || estabaEsperandoCorte) && destino.estado === "cerrado") {
-        throw new ErrorDeApp("Solo se puede mover a una cohorte futura o activa.", 422);
-      }
-      if (!esEstudiante && !estabaEsperandoCorte) {
-        const vendiendoHoy = await cohortesVendiendo(tx, deal.programId, hoyEnBogota());
-        if (!vendiendoHoy.some((cohorte) => cohorte.id === destino.id)) {
-          throw new ErrorDeApp("Solo se puede elegir una cohorte que esté vendiendo hoy.", 422);
-        }
-      }
-
-      return cambiarCohorteDelDeal(tx, {
-        deal,
-        destino,
-        actorId: actor.userId,
-        etiqueta: emailLead,
-        limpiarProximaCohorte: estabaEsperandoCorte,
-        nota: (origen, codigoDestino) => `Cambio de cohorte: ${origen} → ${codigoDestino}. ${motivo}`,
-        reversionId: contexto.reversionId,
-        origen: contexto.origen ?? "app",
-      });
     });
   });
 }

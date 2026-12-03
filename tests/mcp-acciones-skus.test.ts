@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import {
-  changeLog, cohorts, dealLineas, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma,
+  abonos, changeLog, cohorts, dealLineas, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma,
   programs, skus, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -135,7 +135,7 @@ async function cambiosDe(tabla: string, registroId: string) {
   return db.select().from(changeLog).where(and(eq(changeLog.tabla, tabla), eq(changeLog.registroId, registroId)));
 }
 const ACCIONES_DE_SKU = ["crear_sku", "editar_sku", "desactivar_sku", "reactivar_sku"];
-const ACCIONES_DE_LINEA = ["asignar_sku", "editar_valor_linea", "quitar_linea", "anular_linea"];
+const ACCIONES_DE_LINEA = ["asignar_sku", "editar_valor_linea", "quitar_linea", "anular_linea", "cambiar_sku"];
 
 async function clavesDescubiertas(token: string) {
   const capacidades = contenido(await post("tools/call", { name: "capacidades", arguments: {} }, token))!;
@@ -323,6 +323,30 @@ describe("acciones MCP de líneas de un deal", () => {
       despues: { lineas: [expect.objectContaining({ sku: "skus_a_extra_c1", valor_vendido_usd: "100.00" })] },
     });
     expect(await lineasDe(dealId)).toHaveLength(0);
+  });
+  it("cambiar_sku pasa los abonos a la línea nueva y anula la anterior", async () => {
+    const dealId = await nuevoDeal();
+    await aplicar("asignar_sku", { deal_id: dealId, sku_id: skuBaseId }, tokens.closer);
+    const [linea] = await lineasDe(dealId);
+    await abonoDePrueba(db, {
+      dealId, programId, lineaId: linea.id, fecha: "2026-11-13", monto: "200", moneda: "USD",
+      concepto: "ticket", plataformaId, registradoPorUserId: closerId,
+    });
+    // Con abonos el deal ya es estudiante: así lo deja el registro real de un abono.
+    await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, dealId));
+    expect(await filaDePrevia("cambiar_sku", {
+      deal_id: dealId, linea_id: linea.id, sku_id: skuExtraId, motivo: "Pasa a otro SKU.", abonos: "pasar",
+    }, tokens.closer)).toMatchObject({ razon: null });
+    const confirmada = await aplicar("cambiar_sku", {
+      deal_id: dealId, linea_id: linea.id, sku_id: skuExtraId, motivo: "Pasa a otro SKU.", abonos: "pasar",
+    }, tokens.closer);
+    expect((confirmada.filas as Fila[])[0].estado).toBe("aplicada");
+    const lineas = await lineasDe(dealId);
+    const nueva = lineas.find((l) => l.anuladaEn === null)!;
+    expect(nueva.skuId).toBe(skuExtraId);
+    expect(lineas.find((l) => l.id === linea.id)!.anuladaEn).not.toBeNull();
+    const pagos = await db.select().from(abonos).where(eq(abonos.dealId, dealId));
+    expect(pagos.map((p) => [p.lineaId, p.anuladoEn])).toEqual([[nueva.id, null]]);
   });
 });
 

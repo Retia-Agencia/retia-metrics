@@ -245,9 +245,9 @@ La segunda es la meta dinámica que ya existe (020); la primera es nueva.
 
 🩸 **Cohortes que se pisan (R-7).** Dani: el programa arrancó el 12, llegaron estudiantes nuevos esa
 semana para la cohorte 1, *"entonces yo puedo meterlos y decir: durante la semana de inicio de la cohorte 2
-terminé de vender unos cupos de la cohorte 1"*. Hoy hay una sola cohorte activa por programa y el primer
-abono asigna esa. Se puede cambiar la cohorte de un deal (`cambiarCohorte`, 063), pero falta decidir
-(QM-7): a qué meta del mes cuenta esa venta, y si la cohorte que asigna el primer abono se elige.
+terminé de vender unos cupos de la cohorte 1"*. La cohorte del deal sale de sus líneas: cada línea se cambia
+con «Cambiar SKU», pasando o descartando sus abonos. Un deal con SKUs de varios ciclos pertenece a todos
+ellos en filtros y cifras (ADR 0147).
 
 ---
 

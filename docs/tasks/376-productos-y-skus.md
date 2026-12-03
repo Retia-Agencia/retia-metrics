@@ -235,6 +235,8 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
 
 #### 462 — Hub, ficha del lead, Students y MCP por SKU (antes corte 3, pasos 1, 2, 4, 5 y 6)
 
+Mani, 2-dic: un deal con SKUs de varios ciclos pertenece a todos en filtros y cifras (ADR 0147).
+
 1. Filtros del Hub (`lib/queries/metricas-filtros.ts`): **Nombre del SKU** (agrupa por `skus.slug`) y **SKU**, al lado
    de Cohorte, con opciones de los SKUs que existen. Programa sigue siendo frontera.
 2. Vendido, Recaudado y Por cobrar por línea; Ventas por deal; "SKUs vendidos" como cifra nueva, en `docs/metricas.md` y
