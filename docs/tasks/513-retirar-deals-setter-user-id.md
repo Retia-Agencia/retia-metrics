@@ -3,7 +3,7 @@ id: 513
 etapa: crm
 serves: "docs/tasks/503-el-tipo-de-cada-cita.md · D-24 (el setter vive en la cita)"
 depends: [503]
-status: review
+status: bloqueado
 ---
 
 # 513 · Retirar `deals.setter_user_id`
