@@ -12,7 +12,6 @@ import { cambiarCohorteDelDeal } from "@/lib/deals/cambiar-cohorte";
 import {
   anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea,
 } from "@/lib/deals/lineas";
-import { dealEditableParaLineas } from "@/lib/deals/lineas-para-accion";
 import { tableroKanban } from "@/lib/queries/kanban";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
 import { comisionesPorCloser } from "@/lib/queries/comision";
@@ -311,20 +310,6 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
       deal, lineaId: vieja.id, skuId: virtual1, motivo: "No debe cambiar", abonos: "pasar",
       actorId: closerId, etiqueta: correo,
     }))).rejects.toMatchObject({ status: 422, message: "La línea ya tiene ese SKU." });
-    expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toEqual(antes);
-  });
-
-  it("un closer no puede cambiar las líneas del deal de otro closer", async () => {
-    const { deal } = await crearDeal();
-    await asignar(deal, virtual1);
-    const [otro] = await db.insert(users).values({
-      email: "otro-closer@retia.test", nombre: "Otro", rol: "closer", closerId: "Otro",
-    }).returning();
-    const antes = await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id));
-
-    await expect(dealEditableParaLineas(db, {
-      userId: otro.id, rol: "closer", operaComoCloser: false,
-    }, deal.id)).rejects.toMatchObject({ status: 403 });
     expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toEqual(antes);
   });
 

@@ -332,6 +332,11 @@ describe("acciones MCP de líneas de un deal", () => {
       dealId, programId, lineaId: linea.id, fecha: "2026-11-13", monto: "200", moneda: "USD",
       concepto: "ticket", plataformaId, registradoPorUserId: closerId,
     });
+    // Con abonos el deal ya es estudiante: así lo deja el registro real de un abono.
+    await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, dealId));
+    expect(await filaDePrevia("cambiar_sku", {
+      deal_id: dealId, linea_id: linea.id, sku_id: skuExtraId, motivo: "Pasa a otro SKU.", abonos: "pasar",
+    }, tokens.closer)).toMatchObject({ razon: null });
     const confirmada = await aplicar("cambiar_sku", {
       deal_id: dealId, linea_id: linea.id, sku_id: skuExtraId, motivo: "Pasa a otro SKU.", abonos: "pasar",
     }, tokens.closer);
