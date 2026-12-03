@@ -98,6 +98,7 @@ export function tresDeLasVentas(p: {
     skusVendidos: armarCifra({
       concepto: "skus_vendidos", explicacion: p.explicaciones.skus_vendidos, valor: d.lineas,
       comparacion: comparacionCon(ref, p.anterior?.lineas), filtros: p.filtros, periodo: p.periodo, enCurso: p.enCurso,
+      notas: d.desgloseSkus?.map((sku) => [sku.nombre, `${num(sku.cantidad)} ${sku.cantidad === 1 ? "línea" : "líneas"}.`] as const),
     }),
     vendido: armarCifra({
       concepto: "vendido", explicacion: p.explicaciones.vendido, valor: d.vendido,

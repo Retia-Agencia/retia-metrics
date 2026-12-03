@@ -18,7 +18,7 @@ import { conAbonoVigente, conLlamadaSinGrain, filtroAtendidos, filtroPerdidosCon
 import {
   fechaAnclaAgendaCreada, fechaAnclaCall, fechaAnclaDealCreado, fechaAnclaEnvio, fechaAnclaLead, filtroAgendasCreadas,
   closerDeAbono, citaDebida, citaDebidaSinMarcar, citaNiCanceladaNiReagendada, dealsDelArea, filtroCaja, filtroCierres, filtroCortesias, filtroDealsCreados, filtroDealsDesde, filtroDealsDesdeQueAgendaron, filtroDealsQueAgendaron, type OrigenDeDeal, filtroLeads, filtroLlamadas, llamadaOcurrio,
-  primerosMovimientosDeVenta, ventasConDiaEn, leerVentasConDiaEn, filtroNoShows, citaVencidaSinResultado, filtroAgendasFuturas,
+  primerosMovimientosDeVenta, ventasConDiaEn, filtroNoShows, citaVencidaSinResultado, filtroAgendasFuturas,
 } from "@/lib/queries/metricas-filtros";
 import { diaEnBogota } from "@/lib/queries/hechos/fechas";
 import { grupoDeCitas, miembrosDe, pendientesDe } from "@/lib/queries/tasas-del-grupo";
@@ -1086,28 +1086,16 @@ async function leerSkusVendidos(
   const lineas = await lineasVendidasDelRango(alcance, db);
   const ids = [...new Set(lineas.map((linea) => linea.dealId))];
   if (ids.length === 0) return [];
-  const [ventas, metadatos, personas] = await Promise.all([
-    leerVentasConDiaEn(db, alcance.rango),
-    db.select({
-      dealId: deals.id, etapa: deals.etapa, closer: etiquetaDeCloserSql(),
-      claveCloser: claveCloserSql(users.id, users.closerId),
-    }).from(deals).leftJoin(users, eq(users.id, deals.ownerUserId))
-      .where(and(inArray(deals.id, ids), vigente(deals))),
-    pagina === null ? Promise.resolve(new Map()) : personasDeDeals(db, alcance.programId, ids),
-  ]);
-  const diaPorDeal = new Map(ventas.map((venta) => [venta.dealId, venta.dia]));
-  const metaPorDeal = new Map(metadatos.map((fila) => [fila.dealId, fila]));
-  const filas = lineas.flatMap((linea) => {
-    const meta = metaPorDeal.get(linea.dealId);
-    const dia = diaPorDeal.get(linea.dealId);
-    if (!meta || !dia) return [];
-    return [{
-      ...filaDeDeal({ ...meta, fecha: dia }, filtros.hoy, personas),
+  const personas = pagina === null ? new Map() : await personasDeDeals(db, alcance.programId, ids);
+  const filas = lineas.map((linea) => ({
+      ...filaDeDeal({
+        dealId: linea.dealId, etapa: linea.etapa, closer: linea.closer,
+        claveCloser: linea.claveCloser, fecha: linea.dia,
+      }, filtros.hoy, personas),
       id: linea.lineaId,
       concepto: linea.skuNombre,
       nota: linea.skuSlug,
-    }];
-  }).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
+    })).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
   return paginarOAgrupar(filas, pagina);
 }
 

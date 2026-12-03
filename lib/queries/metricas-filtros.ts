@@ -266,10 +266,12 @@ function esEtapaDeCierre(etapa: string): boolean {
 }
 
 /**
- * La UNICA consulta de venta (392, ADR 0115 N1): una fila por deal vendido en el rango, con el dia de su
- * venta. Todo recorrido de ventas (Hub, series, escalera, ficha, Students, hechos) sale de aqui.
+ * La UNICA consulta de venta (392, ADR 0115 N1): una fila por deal vendido, con el día de su venta. Con
+ * rango devuelve solo las ventas de ese periodo; sin rango sirve como relación de ventas para que la consulta
+ * de líneas aplique su propia fecha. Todo recorrido de ventas (Hub, series, escalera, ficha, Students, hechos)
+ * sale de aquí.
  */
-export function ventasConDiaEn(db: Db, rango: Rango) {
+export function ventasConDiaEn(db: Db, rango?: Rango) {
   const primerPago = primerPagoPorDeal(db);
   const dia = diaDeVenta(primerPago);
   return db
@@ -280,7 +282,7 @@ export function ventasConDiaEn(db: Db, rango: Rango) {
     // `primerPago` ya trae `vigente(abonos)` adentro: se nombra para el guardian (ADR 0026), como `ventas` en los lectores.
     .where(and(esMovimientoDeVenta(db), incluyendoAnulados(primerPago)))
     .groupBy(dealEtapaHistorial.dealId)
-    .having(between(dia, rango.desde, rango.hasta));
+    .having(rango ? between(dia, rango.desde, rango.hasta) : undefined);
 }
 
 /**

@@ -24,6 +24,20 @@ describe("explicaciones de Dinero", () => {
     expect(cifras.vendido.explicacion.evidencia).toBeNull();
   });
 
+  it("muestra el desglose de SKUs por nombre en la explicación", () => {
+    const cifras = cifrasDeDinero({
+      dinero: {
+        ...dinero,
+        desgloseSkus: [{ nombre: "Programa virtual", cantidad: 3 }, { nombre: "Uno a uno", cantidad: 1 }],
+      },
+      caja: [], explicaciones: explicacionesDeDinero(), contexto,
+    });
+    expect(cifras.skusVendidos.explicacion.lectura).toEqual(expect.arrayContaining([
+      ["Programa virtual", "3 líneas."],
+      ["Uno a uno", "1 línea."],
+    ]));
+  });
+
   it("mantiene las monedas separadas y muestra parcial por concepto y por cohorte", () => {
     const parcial = { ...dinero, sinSaldoCalculable: 1 };
     const explicaciones = explicacionesDeDinero();
