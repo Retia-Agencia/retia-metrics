@@ -409,6 +409,9 @@ comparado con el periodo anterior. Un programa a la vez: nunca se mezclan." Arri
 ## 4. Hub › Pauta › Resultados (cinco bloques, en este orden)
 
 ### 4.1 "¿Vamos a llegar a la meta de la cohorte?"
+> **Enmienda del ticket 505 (3-dic):** este bloque sale de Pauta. «¿Vamos a llegar?» vive solo en la pestaña Objetivos
+> (`docs/hub-simple.md` §5.5, D-12). Lo que sigue queda como registro del diseño.
+
 Subtítulo: "Solo cambia con la cohorte: el periodo y los demás filtros no la mueven." Interruptor **Cupos | Plata** arriba a la
 derecha.
 
@@ -522,7 +525,7 @@ Subtítulo: "Lo que no se puede atribuir a un anuncio. Es la lista para corregir
 | Bloque hoy | Pregunta | Qué pasa | Dónde queda |
 |---|---|---|---|
 | Semáforo del programa | ¿Cómo va el costo por agenda hoy? | Cambia de forma: Cifras con la escala única; el título dice que es de hoy | Resultados, 2.º |
-| Cumplimiento de la cohorte | ¿Vamos a llegar a la meta? | Se queda arriba; gana Cupos/Plata y el ritmo | Resultados, 1.º |
+| Cumplimiento de la cohorte | ¿Vamos a llegar a la meta? | ~~Se queda arriba; gana Cupos/Plata y el ritmo~~ Sale a Objetivos (505) | — |
 | Tabla semanal de pauta | ¿Qué semana rindió mejor? | Se queda y crece: Por día, Por cuenta, Costo por venta | Resultados, 3.º |
 | ROAS de pauta | ¿Qué trae ventas? | Se mueve; absorbe Origen y ranking | Origen y calidad, 1.º |
 | Origen | ¿De qué canal llegan? | Se funde | Vista Canal de "¿Qué trae ventas?" |
