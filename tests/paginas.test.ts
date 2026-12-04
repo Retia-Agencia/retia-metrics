@@ -133,17 +133,8 @@ vi.mock("@/lib/queries/embudo-comercial", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/embudo-comercial")>(),
   cargarEmbudoComercial: vi.fn(async () => []),
 }));
-const armarVistaDeTodos = vi.fn();
-vi.mock("@/lib/queries/vista-todos", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/queries/vista-todos")>(),
-  armarVistaDeTodos,
-}));
-// Desde el 447 el cargador del Hub de todos lee "¿Vamos a llegar?" (antes lo leía su componente,
-// que aquí no se ejecuta); la vista no se dibuja en estos tests, así que basta un objeto vacío.
-vi.mock("@/lib/queries/vamos-a-llegar", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/queries/vamos-a-llegar")>(),
-  leerVamosALlegar: vi.fn(async () => ({})),
-}));
+const cargarDatosDelHubDeTodos = vi.fn(async () => ({}));
+vi.mock("@/lib/hub-todos/cargar-datos", () => ({ cargarDatosDelHubDeTodos }));
 vi.mock("@/lib/queries/origen", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/origen")>(),
   origenDelPrograma: vi.fn(async () => ({})),
@@ -406,8 +397,7 @@ beforeEach(() => {
   cargarRoasDePauta.mockResolvedValue(VISTA_ROAS_VACIA);
   armarDatosDeObjetivos.mockClear();
   detalleDeCifra.mockClear();
-  armarVistaDeTodos.mockReset();
-  armarVistaDeTodos.mockResolvedValue(VISTA_TODOS_VACIA);
+  cargarDatosDelHubDeTodos.mockClear();
   // Por defecto, un gerente rechazado de una pagina de closer aterriza en su primer
   // programa activo. `destinoInicial("gerente")` consulta esta lista.
   programasActivos.mockResolvedValue([{ slug: "programa-a", nombre: "Programa A" }]);
@@ -476,18 +466,6 @@ const VISTA_VACIA = {
   },
   comparativo: [],
   comisionPorcentaje: null,
-};
-
-const VISTA_TODOS_VACIA = {
-  periodo: VISTA_VACIA.periodo,
-  a: { leads: { tipo: "conteo", valor: 0 }, agendas: { tipo: "conteo", valor: 0 }, shows: { tipo: "conteo", valor: 0 }, cierres: { tipo: "conteo", valor: 0 }, caja: [] },
-  b: null,
-  detalles: Object.fromEntries(["leads", "agendas", "shows", "cierres", "caja"].map((metrica) => [metrica, {
-    resumen: { programId: "todos", disponible: true, subtotal: { cantidad: 0, caja: [] }, grupos: [] },
-    desgloses: { porCloser: [], porEtapa: [], porAntiguedad: [] },
-    href: `/hub/lista?metrica=${metrica}`,
-  }])),
-  programas: [],
 };
 
 /** Devuelve a donde redirigio la pagina, o null si dejo pasar. */
@@ -587,7 +565,7 @@ describe("dashboard de todos los programas (ticket 095)", () => {
     programasVisibles.mockResolvedValue([{ id: "p-1", slug: "programa-a", nombre: "Programa A" }]);
 
     expect(await correrTodos()).toBe("notFound");
-    expect(armarVistaDeTodos).not.toHaveBeenCalled();
+    expect(cargarDatosDelHubDeTodos).not.toHaveBeenCalled();
   });
 
   it("el paid trafficker abre el Hub de todos sus programas (412 F)", async () => {
@@ -596,7 +574,7 @@ describe("dashboard de todos los programas (ticket 095)", () => {
     programasVisibles.mockResolvedValue([suyo]);
 
     expect(await correrTodos({ seccion: "pauta" })).toBe("paso");
-    expect(armarVistaDeTodos).toHaveBeenCalledWith(expect.objectContaining({ programas: [suyo] }), expect.anything());
+    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "paid_trafficker" }));
   });
 
   it("el gerente solo entrega a la vista sus programas visibles", async () => {
@@ -605,7 +583,7 @@ describe("dashboard de todos los programas (ticket 095)", () => {
     programasVisibles.mockResolvedValue([suyo]);
 
     expect(await correrTodos()).toBe("paso");
-    expect(armarVistaDeTodos).toHaveBeenCalledWith(expect.objectContaining({ programas: [suyo] }), expect.anything());
+    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "gerente" }));
   });
 
   it("su lista también responde 404 a un closer (HUB-1)", async () => {
@@ -1924,9 +1902,9 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
 
   it("'todos los programas' no es suyo: 404 sin armar la vista (la misma guarda que el Hub, HUB-1)", async () => {
     auth.mockResolvedValue(sesionPaidTrafficker);
-    armarVistaDeTodos.mockClear();
+    cargarDatosDelHubDeTodos.mockClear();
     expect(await correrTodos()).toBe("notFound");
-    expect(armarVistaDeTodos).not.toHaveBeenCalled();
+    expect(cargarDatosDelHubDeTodos).not.toHaveBeenCalled();
   });
 
   it.each([

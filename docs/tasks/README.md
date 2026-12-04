@@ -36,7 +36,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [x] | 505 | [La pestaña Objetivos](./505-pestana-objetivos.md) | · | done · 4-dic · PR #145 · recorrido en claro, oscuro y 375 px · DQ-1 aplicada |
 | [x] | 506 | [Se retira la pestaña Hoy](./506-retiro-de-hoy.md) | 501, 504, 505 | done · 4-dic · PR #149 · recorrido de ambos Hubs y redirecciones · Objetivos en una sola capa |
 | [x] | 507 | [Dinero y Pauta podadas](./507-dinero-y-pauta-podadas.md) | 501, 505 | done · 4-dic · PR #147 y #148 · recorrido en claro, oscuro y 375 px · Dinero desglosa la caja por origen; Pauta usa las fórmulas del Excel |
-| [ ] | 508 | [El Hub de todos los programas con la misma estructura](./508-hub-de-todos-con-la-misma-estructura.md) | 504 a 507 | todo |
+| [ ] | 508 | [El Hub de todos los programas con la misma estructura](./508-hub-de-todos-con-la-misma-estructura.md) | 504 a 507 | en curso |
 | [ ] | 509 | [Juanito manda a las 7 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) | 501 | todo · espera O-8 (Alejo) |
 | [ ] | 510 | [Cuadre del Hub con lo real](./510-cuadre-del-hub-con-lo-real.md) | · | todo · sesión principal · espera el Excel de Comunicarte |
 | [ ] | 511 | [La cabecera del Hub: una sola línea de contexto](./511-cabecera-del-hub.md) | 505, 506 | en main · boceto reemplazado por recorrido visual |

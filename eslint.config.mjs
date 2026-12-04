@@ -220,7 +220,7 @@ const REGLAS_DE_ARQUITECTURA = [
       { selector: "BinaryExpression[operator='+'][left.value=/hub.lista$/][right.value=/^[?]/]", message: "Arma el href de una lista con urlDeLista (lib/queries/vista-metrica.ts)." },
     ],
     solo: ["app/**", "components/**", "lib/**"],
-    excepto: ["lib/queries/vista-metrica.ts", "lib/queries/vista-todos.ts"],
+    excepto: ["lib/queries/vista-metrica.ts", "lib/hub-todos/navegacion.ts"],
   },
   {
     // Antes: guardian de tests/mcp-acciones.test.ts. Un solo lugar inserta en deal_etapa_historial: el motor (ADR 0037).

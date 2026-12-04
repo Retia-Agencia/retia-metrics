@@ -46,6 +46,18 @@ describe("422: totales de Pauta en /hub", () => {
     expect(inversion.explicacion.lectura).toContainEqual(["Parcial", "Tactical no tiene dato en el periodo y no suma."]);
   });
 
+  it("508: un programa con su cifra Parcial deja Parcial el total y lo nombra", () => {
+    const parcial = programa("ComunicArte", { agendas: 4 });
+    (parcial.semanal.filas[0] as { celdas: { total: unknown } }).celdas.total = { valor: 4, cobertura: { estado: "parcial", razon: "2 citas sin origen" } };
+    const [, agendas] = cifrasDeTotalesDePauta({
+      programas: [parcial, programa("Tactical", { agendas: 6 })],
+      rango, hoy: "2026-11-13",
+    });
+    expect(agendas.valor).toBe(10);
+    expect(agendas.etiquetas).toEqual(["Parcial"]);
+    expect(String(agendas.parcial)).toContain("ComunicArte");
+  });
+
   it("si ningún programa tiene dato la cifra es «—» y dice por qué, no cero", () => {
     const [inversion] = cifrasDeTotalesDePauta({
       programas: [programa("A", { inversion: null }), programa("B", { inversion: null })], rango, hoy: "2026-11-13",
