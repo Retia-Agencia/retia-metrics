@@ -7,7 +7,6 @@ import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { metaDeHoy } from "@/lib/dias-habiles";
 import { vistaDeCohorteActiva } from "@/lib/queries/dashboard";
-import { horizontesDeCupos } from "@/lib/queries/vista-hoy";
 import { embudoPorEtapas } from "@/lib/queries/embudo-etapas";
 import { ventasDelPrograma } from "@/lib/queries/escalera";
 import { leerMetasDelMes } from "@/lib/queries/metas";
@@ -103,21 +102,6 @@ describe("DA-2: las ventas anteriores al inicio de ventas cuentan para la cohort
     const proyeccion = (await leerProyeccion({ programId, hoy: HOY }, db)).vendidos;
     expect(cupos).toBe(2);
     expect(proyeccion).toBe(cupos);
-  });
-});
-
-describe("DA-5: el cumplimiento del dia se mide contra la meta de apertura", () => {
-  it("vender 4 con meta de apertura 2 da 200 %, no 333 %", async () => {
-    // Meta 20, 10 vendidas antes de hoy; hoy 21-oct con 11 habiles contando hoy no da 2: se arma el caso a mano.
-    // Abrimos con 20 - 18 = 2 por vender en el ultimo dia habil (4-nov): la meta de hoy es 2.
-    const hoy = "2026-11-04";
-    for (let i = 0; i < 18; i++) await venta("ganado_parcial", "2026-10-14");
-    for (let i = 0; i < 4; i++) await venta("ganado_parcial", hoy);
-    const vista = (await vistaDeCohorteActiva({ programId }, hoy, db))!;
-    expect(vista.ventana!.metaDinamica).toBe(2);
-    const dia = horizontesDeCupos({ cohorte: vista, metasDelMes: { compensacionSemanal: null }, embudo: { cierres: 4 } } as never)
-      .find((h) => h.clave === "dia")!;
-    expect(dia.cumplimiento).toBe(2);
   });
 });
 

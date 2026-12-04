@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { hoyEnBogota } from "@/lib/format";
-import { sumarDias } from "@/lib/dias-habiles";
 import { renderToStaticMarkup } from "react-dom/server";
 import { enlaceConVueltaAFragmento } from "@/lib/navegacion/volver";
 import { COLUMNAS_CSV_CITAS_PAUTA } from "@/lib/pauta/csv-citas";
@@ -232,30 +231,13 @@ vi.mock("@/lib/queries/vista-escalera", () => ({ vistaDeEscalera }));
 // Las alertas por persistencia del Pulso (147), igual: sin base, ningún umbral.
 const alertasDelPrograma = vi.fn(async () => []);
 vi.mock("@/lib/queries/alertas", () => ({ alertasDelPrograma }));
-// Hoy (299) delega la vista base al mock anterior y devuelve vacíos sus agregados propios.
-const armarVistaDeHoy = vi.fn(async ({ programId, dia }: { programId: string; dia: string }) => ({
-  vista: await armarVistaDelDashboard({ programId, hoy: dia, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null }),
-  contexto: {
-    semana: { dia: 1, total: 5 },
-    mes: { mes: dia.slice(0, 7), dia: 1, total: 22 },
-    cohorte: null,
-  },
-  horizontes: [{ clave: "semana", meta: null }],
-  caja: [],
-  agendasCreadas: 0,
-  showPorCita: { realizadas: 0, citasQueYaDebianOcurrir: 0, porcentaje: null },
-}));
-vi.mock("@/lib/queries/vista-hoy", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/queries/vista-hoy")>(),
-  armarVistaDeHoy,
-}));
-// El reporte diario (373) arma el día con el mock anterior y devuelve vacíos sus agregados propios.
-const armarReporteDiario = vi.fn(async (entrada: { programId: string; dia: string }) => ({
-  ...(await armarVistaDeHoy(entrada)),
-  ventas: [], resultados: [], leadsDePauta: 0, leadsDeLaSemana: 0,
-  // 419 E-3: la página ahora construye las Cifras; el mock debe tener los campos del reporte real.
-  registros: 0, citasDeManana: [],
-  horizontes: [{ clave: "dia", real: 0, meta: null }, { clave: "semana", real: 0, meta: null }],
+// Objetivos (505) sin base: cifras en cero, sin metas ni cohorte.
+const armarDatosDeObjetivos = vi.fn(async ({ hoy }: { programId: string; hoy: string }) => ({
+  corte: new Date(`${hoy}T12:00:00-05:00`),
+  cupos: { dia: { real: 0, meta: null }, semana: { real: 0, meta: null } },
+  semana: { dia: 1, total: 5 },
+  leadsDeHoy: 0,
+  leadsDeLaSemana: 0,
   proyeccion: { cohorte: null, faltan: 0, diasHabilesRestantes: 0, repartoSemanal: [],
     leadsRequeridosDia: { valor: null, razon: "Sin cohorte" },
     supuestos: { agendasPorRegistro: null, agendasVentana: 0, registrosVentana: 0, diasHabilesVentana: 0,
@@ -263,23 +245,12 @@ const armarReporteDiario = vi.fn(async (entrada: { programId: string; dia: strin
         razonCierre: { valor: null, base: 0, faltan: 0, motivo: "Sin citas" },
         razonShow: { valor: null, base: 0, faltan: 0, motivo: "Sin citas" } } },
   },
-  dinero: { vendido: 0, recaudado: 0, porCobrar: 0, sobrepago: 0, ventas: 0, sinSaldoCalculable: 0, sinValorVendido: 0 },
-  showDeLaSemana: { realizadas: 0, citasQueYaDebianOcurrir: 0, sinMarcar: 0, porcentaje: null },
 }));
-vi.mock("@/lib/queries/reporte-diario", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/queries/reporte-diario")>(),
-  armarReporteDiario,
+vi.mock("@/lib/queries/objetivos", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/queries/objetivos")>(),
+  armarDatosDeObjetivos,
 }));
-vi.mock("@/lib/hub-todos/reporte/cargar-datos", () => ({
-  cargarDatosDeReporteDelHub: async (_db: unknown, entrada: {
-    programas: { id: string; slug: string; nombre: string }[];
-    dia: string;
-  }) => Promise.all(entrada.programas.map(async (programa) => ({
-    programa,
-    reporte: await armarReporteDiario({ programId: programa.id, dia: entrada.dia }),
-  }))),
-}));
-// La configuracion de Hoy (378): sin base, sin panel.
+// La configuración de Objetivos (378): sin base, sin panel.
 vi.mock("@/lib/queries/configuracion-de-hoy", () => ({ leerConfiguracionDeHoy: vi.fn(async () => null) }));
 const embudoDelFormulario = vi.fn(async () => ({
   filas: [],
@@ -433,8 +404,7 @@ beforeEach(() => {
   armarVistaDelDashboard.mockResolvedValue(VISTA_VACIA);
   cargarRoasDePauta.mockClear();
   cargarRoasDePauta.mockResolvedValue(VISTA_ROAS_VACIA);
-  armarVistaDeHoy.mockClear();
-  armarReporteDiario.mockClear();
+  armarDatosDeObjetivos.mockClear();
   detalleDeCifra.mockClear();
   armarVistaDeTodos.mockReset();
   armarVistaDeTodos.mockResolvedValue(VISTA_TODOS_VACIA);
@@ -600,6 +570,13 @@ async function correrTodos(
 }
 
 describe("dashboard de todos los programas (ticket 095)", () => {
+  it("redirige la sección Hoy retirada a Comercial con periodo Hoy", async () => {
+    auth.mockResolvedValue(sesionGerente);
+    programasVisibles.mockResolvedValue([{ id: "p-1", slug: "programa-a", nombre: "Programa A" }]);
+    await expect(correrTodos({ seccion: "hoy", fecha: "2026-11-01" })).resolves.toBe("midia");
+    expect(redirect).toHaveBeenLastCalledWith("/hub?seccion=comercial&periodo=hoy");
+  });
+
   it("requiere sesión", async () => {
     auth.mockResolvedValue(null);
     expect(await correrTodos()).toBe("login");
@@ -645,43 +622,6 @@ describe("dashboard de todos los programas (ticket 095)", () => {
   });
 });
 
-describe("reporte diario de todos los programas (ticket 427)", () => {
-  async function correrReporte(busqueda: Record<string, string> = {}) {
-    const pagina = (await import("@/app/(app)/hub/reporte/page")).default;
-    try {
-      await pagina({ searchParams: Promise.resolve(busqueda) });
-      return "paso";
-    } catch (error) {
-      if (error instanceof NoEncontrado) return "notFound";
-      if (error instanceof Redireccion) return error.destino === "/login" ? "login" : "redireccion";
-      throw error;
-    }
-  }
-
-  it("solo consulta los programas visibles; uno fuera del alcance no aparece", async () => {
-    auth.mockResolvedValue(sesionGerenteLimitado);
-    const visible = { id: "p-visible", slug: "visible", nombre: "Visible" };
-    programasVisibles.mockResolvedValue([visible]);
-
-    expect(await correrReporte()).toBe("paso");
-    expect(armarReporteDiario).toHaveBeenCalledTimes(1);
-    expect(armarReporteDiario).toHaveBeenCalledWith(expect.objectContaining({ programId: visible.id }));
-  });
-
-  it("sin programas visibles responde 404", async () => {
-    auth.mockResolvedValue(sesionGerente);
-    programasVisibles.mockResolvedValue([]);
-    expect(await correrReporte()).toBe("notFound");
-    expect(armarReporteDiario).not.toHaveBeenCalled();
-  });
-
-  it("usa la misma guarda del Hub: el closer recibe 404", async () => {
-    auth.mockResolvedValue(sesionCloser);
-    programasVisibles.mockResolvedValue([{ id: "p-1", slug: "programa-a", nombre: "Programa A" }]);
-    expect(await correrReporte()).toBe("notFound");
-    expect(armarReporteDiario).not.toHaveBeenCalled();
-  });
-});
 
 describe("índice de Ajustes por rol en el servidor (ticket 224, ADR 0082)", () => {
   // Una fila por rol: el closer rebota a su vista, quien administra (gerente, developer) y el paid trafficker
@@ -1091,10 +1031,10 @@ describe("las rutas viejas del Dashboard y de Metas redirigen al Hub (ticket 250
     expect(await destino("@/app/(app)/p/[programa]/dashboard/page")).toBe(`/p/${SLUG}/hub`);
   });
 
-  it("Metas abre la pestaña Hoy en el mismo mes", async () => {
+  it("Metas abre la pestaña Objetivos (506)", async () => {
     auth.mockResolvedValue(sesionGerente);
     expect(await destino("@/app/(app)/p/[programa]/metas/page", { mes: "2026-09" })).toBe(
-      `/p/${SLUG}/hub?mes=2026-09&seccion=hoy#metas`,
+      `/p/${SLUG}/hub?mes=2026-09&seccion=objetivos`,
     );
   });
 
@@ -1226,25 +1166,6 @@ describe("el dashboard no depende del rol dentro del alcance (ADR 0048, ticket 0
     expect(armarVistaDelDashboard.mock.calls.at(-1)![0]).toMatchObject({ claveCloser: null });
   });
 
-  it("Hoy (252) es siempre de hoy y del programa entero: el periodo y el closer de la URL no lo mueven", async () => {
-    auth.mockResolvedValue(sesionGerente);
-    const beto = "6f1c2a9e-3b4d-4c5e-8f70-1a2b3c4d5e6f";
-    const busquedas: Record<string, string>[] = [{}, { seccion: "hoy", rango: "custom", desde: "2026-09-01", hasta: "2026-09-10", closer: beto }];
-    for (const busqueda of busquedas) {
-      expect(await correrPrograma(SLUG, busqueda)).toBe("paso");
-      expect(armarVistaDelDashboard.mock.calls.at(-1)![0]).toMatchObject({ periodo: { preset: "hoy" }, claveCloser: null });
-    }
-  });
-
-  it("Hoy (373) arma el día de ?fecha=; una fecha futura se rechaza y se muestra hoy", async () => {
-    auth.mockResolvedValue(sesionGerente);
-    const hoy = hoyEnBogota();
-    const ayer = sumarDias(hoy, -1);
-    expect(await correrPrograma(SLUG, { seccion: "hoy", fecha: ayer })).toBe("paso");
-    expect(armarReporteDiario.mock.calls.at(-1)![0]).toMatchObject({ dia: ayer });
-    expect(await correrPrograma(SLUG, { seccion: "hoy", fecha: sumarDias(hoy, 1) })).toBe("paso");
-    expect(armarReporteDiario.mock.calls.at(-1)![0]).toMatchObject({ dia: hoy });
-  });
 
   it("Objetivos ignora los filtros de la URL y arma programa + hoy", async () => {
     auth.mockResolvedValue(sesionGerente);
@@ -1256,7 +1177,7 @@ describe("el dashboard no depende del rol dentro del alcance (ADR 0048, ticket 0
     expect(resolverContextoDeVista.mock.calls.at(-1)![0]).toMatchObject({
       programId: "p-1", hoy, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null,
     });
-    expect(armarReporteDiario.mock.calls.at(-1)![0]).toMatchObject({ programId: "p-1", dia: hoy });
+    expect(armarDatosDeObjetivos.mock.calls.at(-1)![0]).toMatchObject({ programId: "p-1", hoy });
   });
 });
 
@@ -1873,32 +1794,6 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     expect(armarVistaDelDashboard.mock.calls.at(-1)![0]).toMatchObject({ programId: "p-1", claveCloser: null });
   });
 
-  it("la sección se arma sin equipo y sus cifras llegan sin lista ni desglose por closer", async () => {
-    detallesDelDashboard.mockResolvedValueOnce({
-      agendas: {
-        resumen: { programId: "p-1", disponible: true, subtotal: { cantidad: 4, caja: [] }, grupos: [{ closer: "Ana" }] },
-        desgloses: { porCloser: [{ etiqueta: "Ana", cantidad: 4, caja: [] }], porEtapa: [], porAntiguedad: [] },
-        href: "/p/programa-a/hub/lista?metrica=agendas",
-      },
-    } as never);
-    auth.mockResolvedValue(sesionPaidTrafficker);
-    const arbol = await renderizar({ seccion: "hoy" });
-    const seccion = buscar(arbol, "Hoy");
-    expect(seccion?.props.veEquipo).toBe(false);
-    // Sin equipo, Hoy no arma el comparativo por closer (ni sus listas).
-    expect(seccion?.props.detallesOperacion).toBeUndefined();
-    const agendas = (seccion?.props.detalles as Record<string, { href: string; resumen: { disponible: boolean; grupos: unknown[] } }>).agendas;
-    expect(agendas.href).toBe("");
-    expect(agendas.resumen).toMatchObject({ disponible: false, grupos: [] });
-    // Hoy no lleva selector (252); en las demás pestañas, el filtro de closer no es suyo.
-    expect(buscar(arbol, "FiltrosDelHub")).toBeNull();
-    expect(buscar(await renderizar({ seccion: "comercial" }), "FiltrosDelHub")?.props).toMatchObject({ filtraCloser: false, closers: [] });
-    // La escalera (320) se arma sin closers ni listas para quien no ve el equipo, y con ellos para el gerente.
-    expect(vistaDeEscalera).toHaveBeenLastCalledWith(expect.objectContaining({ conEquipo: false }), expect.anything());
-    auth.mockResolvedValue(sesionGerente);
-    await renderizar({ seccion: "comercial" });
-    expect(vistaDeEscalera).toHaveBeenLastCalledWith(expect.objectContaining({ conEquipo: true }), expect.anything());
-  });
 
   /** Un detalle de cifra con lista, desglose por closer y enlace: lo que `sinListas` tiene que vaciar. */
   const detalleConLista = () => ({
@@ -1977,6 +1872,15 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     expect(await destino({ seccion: "origen", ver_por: "campana" })).toBe(`/p/${SLUG}/hub?seccion=pauta&ver_por=campana&vista=calidad`);
   });
 
+  it("?seccion=hoy redirige a Comercial con periodo Hoy y sin fecha", async () => {
+    auth.mockResolvedValue(sesionPaidTrafficker);
+    const destino = async (busqueda: Record<string, string>) => {
+      try { await renderizar(busqueda); return null; } catch (e) { return e instanceof Redireccion ? e.destino : Promise.reject(e); }
+    };
+    expect(await destino({ seccion: "hoy", fecha: "2026-11-01" })).toBe(`/p/${SLUG}/hub?seccion=comercial&periodo=hoy`);
+    expect(await destino({ seccion: "hoy", rango: "semana" })).toBe(`/p/${SLUG}/hub?seccion=comercial&rango=semana`);
+  });
+
   it("el paid trafficker abre Pauta y el closer recibe 404 (412)", async () => {
     auth.mockResolvedValue(sesionPaidTrafficker);
     expect(await correrPrograma(SLUG, { seccion: "pauta" })).toBe("paso");
@@ -1984,25 +1888,18 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     expect(await correrPrograma(SLUG, { seccion: "pauta" })).toBe("notFound");
   });
 
-  it("al gerente nada de eso le cambia (mordido en el otro sentido)", async () => {
-    auth.mockResolvedValue(sesionGerente);
-    const arbol = await renderizar({ seccion: "hoy" });
-    expect(buscar(arbol, "Hoy")?.props.veEquipo).toBe(true);
-    expect((buscar(arbol, "Hoy")?.props.programas as Array<{ detallesOperacion?: unknown }>)[0].detallesOperacion).toBeDefined();
-    expect(buscar(await renderizar({ seccion: "comercial" }), "FiltrosDelHub")?.props.filtraCloser).toBe(true);
-  });
 
   it("solo un administrador recibe el atajo a Ventas, con el origen completo y el fragmento al final", async () => {
-    const busqueda = { seccion: "hoy", mes: "2026-10" };
+    const busqueda = { seccion: "objetivos", mes: "2026-10" };
     auth.mockResolvedValue(sesionGerente);
     // El atajo vive en el bloque «¿Vamos a llegar?» que Hoy trae en las secciones 4 y 5 (373).
-    const configurarDe = async () => (buscar(await renderizar(busqueda), "Hoy")?.props.vamosALlegar as { props: { children: { props: { configurar: unknown } } } }).props.children.props.configurar;
+    const configurarDe = async () => (buscar(await renderizar(busqueda), "Objetivos")?.props.norte as { props: { children: { props: { configurar: unknown } } } }).props.children.props.configurar;
     const delGerente = await configurarDe() as {
       hrefBase: string;
       origen: string;
     };
     expect(enlaceConVueltaAFragmento(delGerente.hrefBase, delGerente.origen, "cohortes")).toBe(
-      `/p/${SLUG}/programa?seccion=ventas&desde=${encodeURIComponent(`/p/${SLUG}/hub?seccion=hoy&mes=2026-10`)}#cohortes`,
+      `/p/${SLUG}/programa?seccion=ventas&desde=${encodeURIComponent(`/p/${SLUG}/hub?seccion=objetivos&mes=2026-10`)}#cohortes`,
     );
 
     auth.mockResolvedValue(sesionPaidTrafficker);

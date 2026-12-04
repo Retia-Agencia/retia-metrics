@@ -22,8 +22,8 @@ const CARPETAS_DE_CODIGO = ["lib", "app", "components", "scripts"];
 /**
  * Citadas por el diccionario y que no existen en el código. El diccionario las cita a propósito como
  * borradas o con el nombre viejo (`showPorDeal` y `ocurrioSql` ya existen desde el 353).
- * Límite honesto: un nombre que existe como alias local o variable (`showPorCita` en `vista-hoy.ts`,
- * `agruparEnvios` como alias de import) cuenta como aparición y no se caza; F1 H-29 los llamaba inexistentes.
+ * Límite honesto: un nombre que existe como alias local o variable (`agruparEnvios`, por ejemplo) cuenta como
+ * aparición y no se caza; F1 H-29 los llamaba inexistentes.
  */
 const INEXISTENTES_CONOCIDAS: Record<string, string> = {
   categoriaDe: "ticket 354: la fila de M §0 la cita como borrada a propósito",

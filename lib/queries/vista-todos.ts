@@ -25,19 +25,12 @@ import { enlaceConVuelta } from "@/lib/navegacion/volver";
 import { sumarDineroDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { RazonConCobertura } from "@/lib/cobertura";
 
-const METRICAS = ["leads", "agendas", "shows", "shows_sin_grain", "sin_resultado", "cierres", "contratado", "caja"] as const;
+const METRICAS = ["leads", "agendas", "shows", "cierres", "contratado", "caja"] as const;
 type MetricaDeTodos = (typeof METRICAS)[number];
-/** Las que son foto de hoy: no pertenecen a A ni se comparan con B. */
-const FOTOS_DE_HOY = ["atendidos_sin_valor", "atendidos_sin_grain", "perdidos_con_pagos"] as const;
-type MetricaFotoDeHoy = (typeof FOTOS_DE_HOY)[number];
-
 interface TotalesDePeriodo {
   leads: Conteo;
   agendas: Conteo;
   shows: Conteo;
-  /** Shows sin Grain (ticket 135): el conteo se suma; su % va por programa. */
-  showsSinGrain: Conteo;
-  sinResultado: Conteo;
   cierres: Conteo;
   contratado: Dinero<"USD">;
   /** Vendido, Recaudado y Por cobrar de las mismas ventas (369): las tres en USD, sumables entre programas. */
@@ -63,10 +56,8 @@ export interface VistaDeTodos {
   periodo: PeriodoResuelto;
   a: TotalesDePeriodo;
   b: TotalesDePeriodo | null;
-  detalles: Record<MetricaDeTodos | MetricaFotoDeHoy, DetalleDeCifra>;
+  detalles: Record<MetricaDeTodos, DetalleDeCifra>;
   sinValorVendido: Conteo;
-  /** Las banderas del Pulso (ticket 191), foto de hoy: los conteos se suman; el % va por programa. */
-  banderas: { atendidos: Conteo; sinValor: Conteo; sinGrain: Conteo; perdidosConPagos: Conteo };
   programas: FilaDePrograma[];
 }
 
@@ -106,8 +97,6 @@ function totales(resumenes: Record<MetricaDeTodos, ResumenDeMetrica[]>, delDiner
     leads: total("leads"),
     agendas: total("agendas"),
     shows: total("shows"),
-    showsSinGrain: total("shows_sin_grain"),
-    sinResultado: total("sin_resultado"),
     cierres: total("cierres"),
     contratado: sumarUsd(resumenes.contratado.map((r) => dinero("USD", r.subtotal.caja.find((c) => c.moneda === "USD")?.total ?? 0))),
     dinero: delDinero,
@@ -134,7 +123,7 @@ async function resumenesDelPeriodo(
 }
 
 function detalle(
-  metrica: MetricaDeTodos | MetricaFotoDeHoy,
+  metrica: MetricaDeTodos,
   secciones: ResumenDeMetrica[],
   periodo: PeriodoResuelto,
   origen: string,
@@ -155,7 +144,6 @@ function detalle(
     resumen,
     desgloses: desglosesDelResumen(resumen.grupos, nombreDeEtapa),
     href: urlDeListaTodos({ metrica, periodo, origen }),
-    fotoDeHoy: (FOTOS_DE_HOY as readonly string[]).includes(metrica),
   };
 }
 
@@ -165,10 +153,9 @@ export async function armarVistaDeTodos(
 ): Promise<VistaDeTodos> {
   const periodo = resolverPeriodo(entrada, { hoy });
   const ids = programas.map((p) => p.id);
-  const [resumenesA, resumenesB, fotos, filas] = await Promise.all([
+  const [resumenesA, resumenesB, filas] = await Promise.all([
     resumenesDelPeriodo(ids, periodo.a, hoy, ahora, db),
     periodo.b ? resumenesDelPeriodo(ids, periodo.b, hoy, ahora, db) : null,
-    Promise.all(FOTOS_DE_HOY.map((metrica) => resumenDeMetrica(metrica, { programId: ids, rango: periodo.a, hoy }, db))),
     Promise.all(programas.map(async (programa): Promise<FilaDePrograma> => {
       // Una sola definición de tasas, comisión, descuento, metas y saldo (ADR 0024).
       // A/B se resuelven arriba: las ventanas de cada cohorte no cambian el rango común.
@@ -199,17 +186,8 @@ export async function armarVistaDeTodos(
     b: resumenesB && filas.every((f) => f.dashboard.anterior)
       ? totales(resumenesB, sumarDineroDeVentas(filas.map((f) => f.dashboard.anterior!.dinero)))
       : null,
-    detalles: {
-      ...Object.fromEntries(METRICAS.map((m) => [m, detalle(m, resumenesA[m], periodo, origen)])) as Record<MetricaDeTodos, DetalleDeCifra>,
-      ...Object.fromEntries(FOTOS_DE_HOY.map((m, i) => [m, detalle(m, fotos[i], periodo, origen)])) as Record<MetricaFotoDeHoy, DetalleDeCifra>,
-    },
+    detalles: Object.fromEntries(METRICAS.map((m) => [m, detalle(m, resumenesA[m], periodo, origen)])) as Record<MetricaDeTodos, DetalleDeCifra>,
     sinValorVendido: sumarConteos(filas.map((f) => conteo(f.dashboard.sinValorVendido))),
-    banderas: {
-      atendidos: sumarConteos(filas.map((f) => conteo(f.dashboard.banderas.atendidos))),
-      sinValor: sumarConteos(filas.map((f) => conteo(f.dashboard.banderas.sinValor.cantidad))),
-      sinGrain: sumarConteos(filas.map((f) => conteo(f.dashboard.banderas.sinGrain.cantidad))),
-      perdidosConPagos: sumarConteos(filas.map((f) => conteo(f.dashboard.banderas.perdidosConPagos.cantidad))),
-    },
     programas: filas,
   };
 }

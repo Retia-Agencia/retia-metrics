@@ -3,7 +3,7 @@ id: 506
 etapa: hub
 serves: "docs/hub-simple.md §5.1 · D-1, D-6, D-7 · reemplaza al 427 y cierra lo que quedaba del 419 en Hoy"
 depends: [501, 504, 505]
-status: todo
+status: done
 ---
 
 # 506 · Se retira la pestaña Hoy

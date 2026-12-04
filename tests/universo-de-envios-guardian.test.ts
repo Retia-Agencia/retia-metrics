@@ -42,7 +42,7 @@ describe("guardián: cada cifra de envíos declara su universo (429)", () => {
   });
 
   it("ningún llamador del hecho de envíos omite el universo", () => {
-    const archivos = ["lib/queries/reporte-diario.ts", "lib/queries/proyeccion.ts", "lib/queries/vista-hoy.ts", "lib/queries/origen.ts",
+    const archivos = ["lib/queries/objetivos.ts", "lib/queries/proyeccion.ts", "lib/queries/origen.ts",
       "lib/queries/hechos/pauta-semanal.ts", "lib/queries/metricas-con-filas.ts"];
     for (const archivo of archivos) {
       const fuente = fs.readFileSync(path.join(process.cwd(), archivo), "utf8");

@@ -6,9 +6,8 @@ import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
 import { cifrasPorTipoDeCita } from "@/lib/hub/cifras-por-tipo-de-cita";
 import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA, type TipoDeCierre, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import { explicacionesDeRecorridos } from "@/lib/metricas/explicacion";
-import { cifrasDeHoy } from "@/lib/hub/cifras-de-hoy";
-import { cifrasDeClosersDeHoy } from "@/lib/hub/cifras-de-pendientes-y-closers";
-import { explicacionesDeHoy, explicacionesDeClosersDeHoy } from "@/lib/hub/explicaciones-de-hoy";
+import { cifrasDeObjetivos } from "@/lib/hub/cifras-de-objetivos";
+import { explicacionesDeObjetivos } from "@/lib/hub/explicaciones-de-objetivos";
 import { metaDeLeads } from "@/lib/queries/proyeccion";
 import { cifrasDeDinero, cifrasPorCohorte } from "@/lib/hub/cifras-de-dinero";
 import { explicacionesDeDinero } from "@/lib/hub/explicaciones-de-dinero";
@@ -17,12 +16,10 @@ import { after } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { VamosALlegar } from "@/components/metas/vamos-a-llegar";
 import { canalesConEnlaces, hrefDePiezasDesconocidas } from "@/components/dashboard/origen";
-import { Hoy } from "@/components/dashboard/hoy";
-import { armarReporteDiario, rangoDeLaSemanaDelReporte, resolverDiaDelReporte, type ReporteDiario } from "@/lib/queries/reporte-diario";
-import { SelectorDeDia } from "@/components/dashboard/selector-de-dia";
+import { armarDatosDeObjetivos, rangoDeLaSemana, type DatosDeObjetivos } from "@/lib/queries/objetivos";
 import { ConfiguracionHoy } from "@/components/dashboard/configuracion-hoy";
 import { Objetivos } from "@/components/dashboard/objetivos";
-import { queryDePautaDesdeOrigen, rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
+import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
 import { urlDeLista } from "@/lib/queries/vista-metrica";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { redirect } from "next/navigation";
@@ -49,8 +46,6 @@ import { type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { SemaforoDelPrograma } from "@/components/semaforo/semaforo-del-programa";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { tokensMeta } from "@/lib/integraciones";
-import { InfoDePagina } from "@/components/hub/info-de-pagina";
-import { seccionesDeInfoDeHoy } from "@/components/dashboard/hoy/info-de-hoy";
 import { capacidadParaMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import { LISTAS_DE_LA_TABLA_SEMANAL, TablaSemanalDePauta } from "@/components/pauta/tabla-semanal";
 import { pasoDeTablaDePauta } from "@/lib/queries/hechos/pauta-semanal";
@@ -111,19 +106,15 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   // `?seccion=origen` ya no existe (412): Origen es la vista Canal de Pauta.
   const haciaPauta = queryDePautaDesdeOrigen(busqueda);
   if (haciaPauta) redirect(`${rutaDePrograma(programa.slug, "hub")}${haciaPauta}`);
+  const haciaComercial = queryDeComercialDesdeHoy(busqueda);
+  if (haciaComercial) redirect(`${rutaDePrograma(programa.slug, "hub")}${haciaComercial}`);
   const hoy = hoyEnBogota();
 
-  // El Hub (ADR 0086, ticket 250): una pantalla fija con cinco pestañas en `?seccion=`, en
-  // este orden. Hoy junta lo que eran Pulso y Metas (el 252 lo rearma como reporte diario);
-  // Comercial es la Operación de antes; Pauta junta origen, cohorte, embudo y ROAS (355, 412).
+  // El Hub (ADR 0086, ticket 250): una pantalla fija con cuatro pestañas en `?seccion=`, en
+  // este orden. Comercial es la Operación de antes; Pauta junta origen, cohorte, embudo y ROAS
+  // (355, 412); Objetivos junta las metas (505). Hoy se retiró (506): `?seccion=hoy` abre Comercial en Hoy.
   const base = rutaDePrograma(programa.slug, "hub");
   const pestanas: Pestana[] = [
-    {
-      id: "hoy",
-      etiqueta: "Hoy",
-      descripcion: "¿Vamos a llegar? Objetivo del mes, ventas, caja y lo que pide atención.",
-      href: urlConSeccion(base, busqueda, "hoy"),
-    },
     {
       id: "comercial",
       etiqueta: "Comercial",
@@ -149,7 +140,7 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
       href: urlConSeccion(base, busqueda, "objetivos"),
     },
   ] satisfies (Pestana & { id: SeccionDelHub })[];
-  const seccion = pestanaActiva(texto(busqueda.seccion), pestanas, "hoy") as SeccionDelHub;
+  const seccion = pestanaActiva(texto(busqueda.seccion), pestanas, "comercial") as SeccionDelHub;
   const opcionesDeCorte = seccion === "pauta" ? await opcionesDeCorteDePauta(db, programa.id) : [];
   const corte = resolverCorteDePauta(opcionesDeCorte, busqueda.corte, busqueda.corte_id);
 
@@ -158,33 +149,23 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   // todo). Si la sesion decidiera el filtro, "todos ven todo" duraria hasta el primer
   // descuido.
   //
-  // Hoy y Objetivos son vistas fijas del programa entero, sin filtros ni selector. Es la misma
-  // consulta que las demás pestañas con el periodo "hoy": no se recalcula nada.
-  const esHoy = seccion === "hoy";
+  // Objetivos es una vista fija del programa entero, sin filtros ni selector.
   const esObjetivos = seccion === "objetivos";
-  const esVistaFija = esHoy || esObjetivos;
   // La ventana del ritmo de la Proyección sale de `?ritmo=`, validada: un valor raro vuelve a 10. No es un filtro
   // del Hub sino un campo de Configurar (vive en el enlace), así que Objetivos también lo respeta.
   const ventanaRitmo = ventanaRitmoDeUrl(busqueda.ritmo);
-  // El día del reporte sale de `?fecha=` (373); una fecha futura o mal escrita se rechaza y se avisa.
-  const diaPedido = resolverDiaDelReporte(texto(busqueda.fecha), hoy);
-  const fechaRechazada = esHoy && diaPedido === null;
-  const diaDelReporte = diaPedido ?? hoy;
-  const diaDeLaVista = esHoy ? diaDelReporte : hoy;
-  const hoyDeLaPestana = esVistaFija ? diaDeLaVista : hoy;
-
   // Streaming: la cabecera (pestañas, periodo, cohorte) sale con lo BARATO (`resolverContextoDeVista`) y
-  // cada cuerpo llega después dentro de su <Suspense>. El reporte fijo arranca ya con la MISMA promesa de
-  // contexto (no se resuelve dos veces) y se espera en el cuerpo y en el panel de información; los `catch` vacíos
+  // cada cuerpo llega después dentro de su <Suspense>. Objetivos arranca ya con la MISMA promesa de
+  // contexto (no se resuelve dos veces) y se espera en el cuerpo; los `catch` vacíos
   // solo evitan el aviso de "rechazo sin manejar" si algo falla antes: quien espera la promesa sigue viendo el error.
-  // Ambas usan la entrada de `armarVistaDeHoy`: su día como "hoy", periodo "hoy", programa entero.
-  const entradaDeVista: EntradaDeVista = esVistaFija
-    ? { programId: programa.id, hoy: diaDeLaVista, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null }
+  // Objetivos usa el programa entero con el periodo "hoy".
+  const entradaDeVista: EntradaDeVista = esObjetivos
+    ? { programId: programa.id, hoy, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null }
     : {
         programId: programa.id,
         hoy,
         periodo: parsearPeriodoUrl(busqueda, { porDefecto: periodoPorDefectoDelHub(seccion, { todos: false }) }),
-        // El filtro de cohorte es del Hub y va a la consulta (377); Hoy no lo usa (viene de `armarVistaDeHoy`).
+        // El filtro de cohorte es del Hub y va a la consulta (377); Objetivos no lo usa.
         filtroDeCohorte: { parametro: cohorteDeLaUrl(busqueda.cohorte) },
         filtrosDeSku: filtrosDeSkuDeLaUrl(busqueda),
         preset: texto(busqueda.rango) ?? "hoy",
@@ -192,15 +173,15 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
         hasta: texto(busqueda.hasta),
         claveCloser: veEquipo ? esquemaFiltroCloser.parse(texto(busqueda.closer)) ?? null : null,
       };
-  // Una sola resolución del contexto: la cabecera la espera y el reporte de Hoy la reutiliza.
+  // Una sola resolución del contexto: la cabecera la espera y Objetivos la reutiliza.
   const contextoPendiente = resolverContextoDeVista(entradaDeVista);
   contextoPendiente.catch(() => undefined);
-  const reporteDeHoy = esVistaFija ? armarReporteDiario({ programId: programa.id, dia: diaDeLaVista, ventanaRitmo, contexto: contextoPendiente }) : null;
-  reporteDeHoy?.catch(() => undefined);
+  const datosDeObjetivos = esObjetivos ? armarDatosDeObjetivos({ programId: programa.id, hoy, ventanaRitmo, contexto: contextoPendiente }) : null;
+  datosDeObjetivos?.catch(() => undefined);
   const contexto = await contextoPendiente;
   const [closersDelFiltro, opcionesDeSku] = await Promise.all([
-    !esVistaFija && veEquipo ? contexto.closers() : [],
-    !esVistaFija ? opcionesDeFiltrosDeSku(db, programa.id) : Promise.resolve({ nombres: [], skus: [] }),
+    !esObjetivos && veEquipo ? contexto.closers() : [],
+    !esObjetivos ? opcionesDeFiltrosDeSku(db, programa.id) : Promise.resolve({ nombres: [], skus: [] }),
   ]);
 
   const { elegida, opciones, ventas } = contexto.filtroDeCohorte;
@@ -219,7 +200,6 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   const configurar = esAdministrador(rol)
     ? { hrefBase: `/p/${encodeURIComponent(programa.slug)}/programa?seccion=ventas`, origen }
     : null;
-  const tituloDelInfo = "Hoy: qué hay y cómo se calcula";
   const datosDelPrograma = { id: programa.id, slug: programa.slug, nombre: programa.nombre };
   const norte = <VamosALlegar programa={datosDelPrograma} hoy={hoy} origen={origen} conListas={veEquipo} configurar={configurar} />;
 
@@ -243,13 +223,8 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
           <div className="min-w-0 flex-1 overflow-hidden">
             <Pestanas grupos={[{ pestanas }]} activa={seccion} etiqueta="Sección del Hub" />
           </div>
-          {esHoy && reporteDeHoy ? (
-            <Suspense fallback={null}>
-              <InfoDeHoy titulo={tituloDelInfo} programa={datosDelPrograma} reporte={reporteDeHoy} />
-            </Suspense>
-          ) : null}
         </div>
-        {esVistaFija ? null : (
+        {esObjetivos ? null : (
           <div className="flex min-w-0 max-w-full flex-wrap items-start justify-between gap-2">
             {seccion === "pauta" ? (
               <div className="order-first w-full sm:order-last sm:w-auto">
@@ -299,15 +274,11 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
               corte={corte}
               seccion={seccion}
               hoy={hoy}
-              diaDelReporte={diaDeLaVista}
-              hoyDeLaPestana={hoyDeLaPestana}
-              fechaRechazada={fechaRechazada}
               ventanaRitmo={ventanaRitmo}
               entradaDeVista={entradaDeVista}
               contexto={contexto}
-              reporteDeHoy={reporteDeHoy}
+              datosDeObjetivos={datosDeObjetivos}
               origen={origen}
-              base={base}
               configurar={configurar}
               norte={<Suspense fallback={<EsqueletoDelNorte />}>{norte}</Suspense>}
             />
@@ -318,59 +289,46 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   );
 }
 
-/** El panel de información de Hoy: sus secciones salen del reporte, así que espera a que llegue. */
-async function InfoDeHoy({ titulo, programa, reporte }: {
-  titulo: string;
-  programa: { id: string; slug: string; nombre: string };
-  reporte: Promise<ReporteDiario>;
-}) {
-  return <InfoDePagina titulo={titulo} secciones={seccionesDeInfoDeHoy([{ programa, reporte: await reporte }], true)} />;
-}
-
 type ConfiguracionCrudaDeHoy = NonNullable<Awaited<ReturnType<typeof import("@/lib/queries/configuracion-de-hoy").leerConfiguracionDeHoy>>>;
 
-/** La configuración usa los mismos números vivos en Hoy y Objetivos. */
-function datosParaConfiguracionHoy(configuracion: ConfiguracionCrudaDeHoy, reporte: ReporteDiario, slug: string, ritmo: ReturnType<typeof ventanaRitmoDeUrl>) {
+/** La configuración de Objetivos con los números vivos de su proyección. */
+function datosParaConfiguracionHoy(configuracion: ConfiguracionCrudaDeHoy, objetivos: DatosDeObjetivos, slug: string, ritmo: ReturnType<typeof ventanaRitmoDeUrl>) {
   return {
     ...configuracion,
     slug,
     ritmo,
     vivo: {
-      faltan: reporte.proyeccion.faltan,
-      diasHabilesRestantes: reporte.proyeccion.diasHabilesRestantes,
-      ventasPorDia: reporte.proyeccion.ventasRequeridasDia.valor,
-      leadsPorDia: reporte.proyeccion.leadsRequeridosDia.valor,
-      razonCierre: reporte.proyeccion.supuestos.conversion.razonCierre,
-      razonShow: reporte.proyeccion.supuestos.conversion.razonShow,
-      objetivoAgendaAVenta: reporte.proyeccion.supuestos.conversion.objetivoAgendaAVenta,
-      citasPorLead: reporte.proyeccion.supuestos.agendasPorRegistro,
-      origenDeLaTasa: reporte.proyeccion.supuestos.conversion.origen === "cohorte_anterior" ? "cohorte anterior" : reporte.proyeccion.supuestos.conversion.origen === "cohorte_en_curso" ? "cohorte en curso" : "sin medición suficiente",
-      personasConCita: reporte.proyeccion.supuestos.conversion.muestra?.personas ?? null,
-      asistentes: reporte.proyeccion.supuestos.conversion.muestra?.shows ?? null,
+      faltan: objetivos.proyeccion.faltan,
+      diasHabilesRestantes: objetivos.proyeccion.diasHabilesRestantes,
+      ventasPorDia: objetivos.proyeccion.ventasRequeridasDia.valor,
+      leadsPorDia: objetivos.proyeccion.leadsRequeridosDia.valor,
+      razonCierre: objetivos.proyeccion.supuestos.conversion.razonCierre,
+      razonShow: objetivos.proyeccion.supuestos.conversion.razonShow,
+      objetivoAgendaAVenta: objetivos.proyeccion.supuestos.conversion.objetivoAgendaAVenta,
+      citasPorLead: objetivos.proyeccion.supuestos.agendasPorRegistro,
+      origenDeLaTasa: objetivos.proyeccion.supuestos.conversion.origen === "cohorte_anterior" ? "cohorte anterior" : objetivos.proyeccion.supuestos.conversion.origen === "cohorte_en_curso" ? "cohorte en curso" : "sin medición suficiente",
+      personasConCita: objetivos.proyeccion.supuestos.conversion.muestra?.personas ?? null,
+      asistentes: objetivos.proyeccion.supuestos.conversion.muestra?.shows ?? null,
     },
   };
 }
 
-function cifrasParaReporteDeHoy({ reporte, programa, dia, hoy, lunes, detalles, evidencia, enlacesDeLaSemana }: {
-  reporte: ReporteDiario;
+function cifrasDeObjetivosDelPrograma({ objetivos, programa, lunes, detalles, evidencia, enlacesDeLaSemana }: {
+  objetivos: DatosDeObjetivos;
   programa: string;
-  dia: string;
-  hoy: string;
   lunes: string;
-  detalles?: Parameters<typeof cifrasDeHoy>[0]["detalles"];
-  evidencia?: Parameters<typeof cifrasDeHoy>[0]["evidencia"];
-  enlacesDeLaSemana?: Parameters<typeof cifrasDeHoy>[0]["enlacesDeLaSemana"];
+  detalles?: Parameters<typeof cifrasDeObjetivos>[0]["detalles"];
+  evidencia?: Parameters<typeof cifrasDeObjetivos>[0]["evidencia"];
+  enlacesDeLaSemana?: Parameters<typeof cifrasDeObjetivos>[0]["enlacesDeLaSemana"];
 }) {
-  return cifrasDeHoy({
+  return cifrasDeObjetivos({
     datos: {
-      embudo: reporte.vista.embudo, sinResultado: reporte.vista.sinResultado, registros: reporte.registros,
-      leadsDelDia: reporte.vista.leads?.leads ?? null,
-      dia: reporte.horizontes.find((h) => h.clave === "dia")!, semana: reporte.horizontes.find((h) => h.clave === "semana")!,
-      diasDeLaSemana: reporte.contexto.semana, objetivoDeLeads: metaDeLeads(reporte.proyeccion.cohorte),
-      leadsQueHacenFalta: reporte.proyeccion.leadsRequeridosDia, caja: reporte.caja, dinero: reporte.dinero,
-      leadsDeLaSemana: reporte.leadsDeLaSemana, showDeLaSemana: reporte.showDeLaSemana, citasDeManana: reporte.citasDeManana.length,
+      leadsDeHoy: objetivos.leadsDeHoy, dia: objetivos.cupos.dia, semana: objetivos.cupos.semana,
+      diasDeLaSemana: objetivos.semana, objetivoDeLeads: metaDeLeads(objetivos.proyeccion.cohorte),
+      leadsQueHacenFalta: objetivos.proyeccion.leadsRequeridosDia,
+      leadsDeLaSemana: objetivos.leadsDeLaSemana,
     },
-    explicaciones: explicacionesDeHoy(), programa, dia, hoy, lunes, detalles, evidencia, enlacesDeLaSemana,
+    explicaciones: explicacionesDeObjetivos(), programa, lunes, detalles, evidencia, enlacesDeLaSemana,
   });
 }
 
@@ -380,8 +338,8 @@ function cifrasParaReporteDeHoy({ reporte, programa, dia, hoy, lunes, detalles, 
  * leen el periodo del contexto), así que no esperan las ~40 consultas de cifras.
  */
 async function CuerpoDelHub({
-  rol, programa, busqueda, seccion, hoy, diaDelReporte, hoyDeLaPestana, fechaRechazada, ventanaRitmo,
-  entradaDeVista, contexto, reporteDeHoy, origen, base, configurar, norte, corte,
+  rol, programa, busqueda, seccion, hoy, ventanaRitmo,
+  entradaDeVista, contexto, datosDeObjetivos, origen, configurar, norte, corte,
 }: {
   rol: Awaited<ReturnType<typeof rolDeVista>>;
   programa: { id: string; slug: string; nombre: string };
@@ -389,23 +347,19 @@ async function CuerpoDelHub({
   corte: CorteResuelto | null;
   seccion: SeccionDelHubDelPrograma;
   hoy: string;
-  diaDelReporte: string;
-  hoyDeLaPestana: string;
-  fechaRechazada: boolean;
   ventanaRitmo: ReturnType<typeof ventanaRitmoDeUrl>;
   entradaDeVista: EntradaDeVista;
   contexto: ContextoDeVista;
-  reporteDeHoy: Promise<ReporteDiario> | null;
+  datosDeObjetivos: Promise<DatosDeObjetivos> | null;
   origen: string;
-  base: string;
   configurar: { hrefBase: string; origen: string } | null;
   norte: ReactNode;
 }) {
   const slug = programa.slug;
   const veEquipo = veEquipoComercial(rol);
   const entradaDelCargador = {
-    programa, rol, busqueda, seccion, hoy, diaDelReporte, hoyDeLaPestana, ventanaRitmo,
-    entradaDeVista, contexto, reporteDeHoy, origen, configurar, corte,
+    programa, rol, busqueda, seccion, hoy, ventanaRitmo,
+    entradaDeVista, contexto, datosDeObjetivos, origen, configurar, corte,
   };
   if (seccion === "pauta") {
     return (
@@ -432,64 +386,34 @@ async function CuerpoDelHub({
   if (datos.seccion === "pauta") throw new Error("La sección de Pauta se arma en SeccionPauta");
 
   if (datos.seccion === "objetivos") {
-    const semana = rangoDeLaSemanaDelReporte(hoy);
+    const semana = rangoDeLaSemana(hoy);
     const periodoDeLaSemana = { preset: "custom" as const, a: semana, b: null };
     const enlacesDeLaSemana = veEquipo ? {
       cupos: urlDeLista({ slug, metrica: "cierres", periodo: periodoDeLaSemana, origen }),
       leads: urlDeLista({ slug, metrica: "registros", periodo: periodoDeLaSemana, origen }),
-      asistencia: urlDeLista({ slug, metrica: "citas_debidas", periodo: periodoDeLaSemana, origen }),
     } : undefined;
-    const cifras = cifrasParaReporteDeHoy({
-      reporte: datos.reporte,
+    const cifras = cifrasDeObjetivosDelPrograma({
+      objetivos: datos.objetivos,
       programa: programa.nombre,
-      dia: hoy,
-      hoy,
       lunes: semana.desde,
       detalles: datos.detalles,
       evidencia: datos.evidencia,
       enlacesDeLaSemana,
     });
     const configuracion = datos.configuracionCruda
-      ? datosParaConfiguracionHoy(datos.configuracionCruda, datos.reporte, slug, ventanaRitmo)
+      ? datosParaConfiguracionHoy(datos.configuracionCruda, datos.objetivos, slug, ventanaRitmo)
       : null;
     const definirObjetivo = configuracion ? <ConfiguracionHoy datos={configuracion} enlace /> : undefined;
     return <Objetivos
       cifras={cifras}
-      reporte={datos.reporte}
+      objetivos={datos.objetivos}
       norte={norte}
       configuracion={configuracion ? <ConfiguracionHoy datos={configuracion} /> : undefined}
       definirObjetivo={definirObjetivo}
     />;
   }
-
-
   const { vista, sinActividad, detalles } = datos;
   const { elegida } = vista.filtroDeCohorte;
-  const semanaDelReporte = rangoDeLaSemanaDelReporte(diaDelReporte);
-  const periodoDeLaSemana = { preset: "custom" as const, a: semanaDelReporte, b: null };
-
-  const datosConfiguracionHoy = datos.seccion === "hoy" && datos.configuracionCruda
-    ? datosParaConfiguracionHoy(datos.configuracionCruda, datos.vistaDeHoy, programa.slug, ventanaRitmo)
-    : null;
-
-  // Las listas de las cifras de Hoy que no están en el tablero (378): los leads del día y las citas que ya
-  // debían ocurrir (el denominador de la asistencia), y los enlaces de lo que llevamos en la semana.
-  const listasDeHoy = datos.seccion === "hoy"
-      ? {
-        leadsDelDia: datos.vistaDeHoy.vista.leads?.leads ?? 0,
-        detalleRegistros: datos.detalleRegistros,
-        detalleCitasDebidas: datos.detalleCitasDebidas,
-        detalleCitasSinMarcar: datos.detalleCitasSinMarcar,
-        enlacesDeLaSemana: veEquipo
-          ? {
-              cupos: urlDeLista({ slug, metrica: "cierres", periodo: periodoDeLaSemana, origen }),
-              leads: urlDeLista({ slug, metrica: "registros", periodo: periodoDeLaSemana, origen }),
-              asistencia: urlDeLista({ slug, metrica: "citas_debidas", periodo: periodoDeLaSemana, origen }),
-              sinMarcar: urlDeLista({ slug, metrica: "citas_sin_marcar", periodo: periodoDeLaSemana, origen }),
-            }
-          : undefined,
-      }
-    : undefined;
 
   if (sinActividad) {
     return (
@@ -637,51 +561,7 @@ async function CuerpoDelHub({
       />
     );
   }
-  const reporte = datos.vistaDeHoy;
-  const detallesOperacion = datos.detallesOperacion;
-  const explicaciones = explicacionesDeHoy();
-  // Solo universos con paridad probada en cifras-de-hoy.test.ts. Una lectura por lista, cinco filas como máximo.
-  const cifrasHoy = cifrasParaReporteDeHoy({
-    reporte, programa: programa.nombre, dia: diaDelReporte, hoy, lunes: semanaDelReporte.desde,
-    detalles: detalles ? { ...detalles, sin_resultado: undefined } : undefined,
-    evidencia: datos.evidenciaDeHoy, enlacesDeLaSemana: listasDeHoy?.enlacesDeLaSemana,
-  });
-  const cifrasClosers = veEquipo ? cifrasDeClosersDeHoy({
-    filas: reporte.vista.comparativo, explicaciones: explicacionesDeClosersDeHoy(explicaciones),
-    programa: programa.nombre, dia: diaDelReporte, hoy, detalles: detallesOperacion?.comparativo,
-  }) : undefined;
-  return (
-    <>
-      {fechaRechazada ? (
-        <p role="alert" className="mb-3 rounded-md border border-tono-peligro/40 px-3 py-2 text-sm text-tono-peligro">
-          Esa fecha no es válida (no puede ser futura): se muestra hoy.
-        </p>
-      ) : null}
-      <Hoy
-        cifras={cifrasHoy}
-        cifrasDeClosers={cifrasClosers}
-        programas={[{
-          programa,
-          reporte,
-          detalles,
-          detallesOperacion: veEquipo ? detallesOperacion : undefined,
-          ...listasDeHoy,
-        }]}
-        dia={diaDelReporte}
-        hoy={hoy}
-        selector={<SelectorDeDia dia={diaDelReporte} hoy={hoy} base={{ path: base, params: {} }} />}
-        vamosALlegar={norte}
-        vista={vista}
-        detalles={detalles}
-        alertas={datos.alertas!}
-        slug={slug}
-        veEquipo={veEquipo}
-        detalleManana={datos.detalleManana}
-        configuracion={datosConfiguracionHoy ? <ConfiguracionHoy datos={datosConfiguracionHoy} /> : undefined}
-        definirObjetivo={datosConfiguracionHoy ? <ConfiguracionHoy datos={datosConfiguracionHoy} enlace /> : undefined}
-      />
-    </>
-  );
+  throw new Error(`Sección del Hub no soportada: ${datos satisfies never}`);
 }
 
 /**

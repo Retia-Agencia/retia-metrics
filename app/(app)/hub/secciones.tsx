@@ -1,32 +1,25 @@
 import { Enlace } from "@/components/enlace";
 import { cloneElement, type ReactNode } from "react";
-import { Cifra, CifraConLista } from "@/components/cifra-con-lista";
+import { Cifra } from "@/components/cifra-con-lista";
 import { Operacion } from "@/components/dashboard/operacion";
 import { Escalera } from "@/components/dashboard/escalera";
-import { Tabla, Tarjeta, tasa } from "@/components/dashboard/piezas";
-import { Variacion } from "@/components/variacion";
+import { Tabla, tasa } from "@/components/dashboard/piezas";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { num, usd } from "@/lib/format";
-import { comparacionesDe, descripcionDeComparacion, nombreDePedido, type PeriodoResuelto } from "@/lib/periodo";
+import { comparacionesDe, nombreDePedido, type PeriodoResuelto } from "@/lib/periodo";
 import { contextoDeCifra } from "@/lib/contexto-de-cifra";
 import { urlDeLista } from "@/lib/queries/vista-metrica";
 import { type FilaDePrograma, type VistaDeTodos } from "@/lib/queries/vista-todos";
 import { nombreCorto, UNIVERSO_COMERCIAL } from "@/lib/vocabulario-metricas";
-import { contextoDelDia, horizontesDeCupos } from "@/lib/queries/vista-hoy";
 import { cifrasDeDinero } from "@/lib/hub/cifras-de-dinero";
 import { explicacionesDeDinero } from "@/lib/hub/explicaciones-de-dinero";
 import { cifrasDeConteosDeTodos, cifrasDeTasasDeUnPrograma, conNotaDeSuma, contextoDeTodos } from "@/lib/hub/cifras-de-todos";
 import { explicacionesDeConteosDeTodos, explicacionesDeTasasDeTodos } from "@/lib/hub/explicaciones-de-todos";
 import type { DatosDelHub } from "@/lib/queries/hub-todos";
 
-type Seccion = "hoy" | "comercial" | "dinero";
+type Seccion = "comercial" | "dinero";
 const GRILLA = "grid gap-4 sm:grid-cols-2 xl:grid-cols-4";
-
-/** Sin periodo de comparación no hay contra qué comparar: no se pinta nada. */
-function ContraB({ actual, anterior, periodo, decimales }: { actual: number; anterior: number | null; periodo: PeriodoResuelto; decimales?: number }) {
-  return anterior === null ? null : <p><Variacion actual={actual} anterior={anterior} decimales={decimales} comparacion={descripcionDeComparacion(periodo)} /></p>;
-}
 
 function TablaPorPrograma({ titulo, cabeceras, vista, seccion, celdas }: {
   titulo: string;
@@ -80,19 +73,6 @@ function VendidoYCaja({ vista, hoy }: { vista: VistaDeTodos; hoy: string }) {
   </>;
 }
 
-/** Realizadas sin Grain y Llamadas sin resultado: aún sin ficha en el registro (pendiente del 419), conservan la tarjeta anterior. */
-function ConteosDelPulso({ vista }: { vista: VistaDeTodos }) {
-  const campos = [
-    ["Realizadas sin Grain", "showsSinGrain", "shows_sin_grain"],
-    ["Llamadas pasadas sin resultado", "sinResultado", "sin_resultado"],
-  ] as const;
-  return campos.map(([titulo, campo, metrica]) => (
-    <Tarjeta key={campo} titulo={titulo} valor={
-      <CifraConLista titulo={titulo} detalle={vista.detalles[metrica]}>{num(vista.a[campo].valor)}</CifraConLista>
-    } nota={<ContraB actual={vista.a[campo].valor} anterior={vista.b?.[campo].valor ?? null} periodo={vista.periodo} />} />
-  ));
-}
-
 /** Leads, Citas, Realizadas y Ventas: conteos sumables entre programas, una Cifra de total cada uno. */
 function Conteos({ vista, hoy }: { vista: VistaDeTodos; hoy: string }) {
   const cifras = cifrasDeConteosDeTodos({
@@ -101,52 +81,12 @@ function Conteos({ vista, hoy }: { vista: VistaDeTodos; hoy: string }) {
   return cifras.map((cifra) => <Cifra key={cifra.concepto} cifra={cifra} />);
 }
 
-/** Las banderas del Pulso (ticket 191): foto de hoy, sin comparación; el % va por programa en su Hub. */
-function Banderas({ vista }: { vista: VistaDeTodos }) {
-  const { banderas } = vista;
-  const campos = [
-    ["Atendidos sin valor vendido", "sinValor", "atendidos_sin_valor"],
-    ["Atendidos sin Grain", "sinGrain", "atendidos_sin_grain"],
-    ["Cierre perdido con pagos registrados", "perdidosConPagos", "perdidos_con_pagos"],
-  ] as const;
-  return campos.map(([titulo, campo, metrica]) => (
-    <Tarjeta key={campo} titulo={titulo} valor={
-      <span className={banderas[campo].valor > 0 ? "text-tono-peligro" : undefined}>
-        <CifraConLista titulo={titulo} detalle={vista.detalles[metrica]}>{num(banderas[campo].valor)}</CifraConLista>
-      </span>
-    } nota={metrica === "perdidos_con_pagos" ? "Plata cobrada sobre una venta perdida · a hoy" : `de ${num(banderas.atendidos.valor)} atendidos · a hoy`} />
-  ));
-}
-
-/**
- * Hoy de cada programa lado a lado (252): en qué día de la cohorte va, sus ventas contra su meta de
- * hoy y el embudo del día. Nada de esto se suma entre programas (ADR 0048): es una fila por programa.
- */
 /** La tasa de cada programa con su propia explicación: nunca una tasa combinada (ADR 0048). */
 function tasasDe(fila: FilaDePrograma, vista: VistaDeTodos, hoy: string) {
   return cifrasDeTasasDeUnPrograma({
     fila, referencia: vista.b ? referenciaDe(vista.periodo) : undefined,
     explicaciones: explicacionesDeTasasDeTodos(), contexto: contextoDeTodos(vista, hoy),
   });
-}
-
-function HoyPorPrograma({ vista, hoy }: { vista: VistaDeTodos; hoy: string }) {
-  return <TablaPorPrograma titulo="Hoy por programa" vista={vista} seccion="hoy"
-    cabeceras={["Día de la cohorte", `${nombreCorto("ventas")} / objetivo de hoy`, nombreCorto("citas"), nombreCorto("shows"), nombreCorto("asistencia"), nombreCorto("cierre_de_ventas")]}
-    celdas={(fila) => {
-      const { cohorte } = contextoDelDia(hoy, fila.dashboard.cohorte);
-      const [delDia] = horizontesDeCupos(fila.dashboard);
-      const { embudo } = fila.dashboard;
-      const tasas = tasasDe(fila, vista, hoy);
-      return <>
-        <td className="text-right">{cohorte ? `${cohorte.codigo}: ${num(cohorte.dia)} de ${num(cohorte.total)}` : "—"}</td>
-        <td className="text-right">{num(delDia.real)} / {delDia.meta === null ? "—" : num(delDia.meta, 1)}</td>
-        <td className="text-right">{num(embudo.agendas)}</td>
-        <td className="text-right">{num(embudo.llamadasConShow)}</td>
-        <td className="text-right"><Cifra tamano="celda" cifra={tasas.asistencia} /></td>
-        <td className="text-right"><Cifra tamano="celda" cifra={tasas.cierreDeVentas} /></td>
-      </>;
-    }} />;
 }
 
 function VentasPorCohorte({ vista, origen }: { vista: VistaDeTodos; origen: string }) {
@@ -174,12 +114,6 @@ function VentasPorCohorte({ vista, origen }: { vista: VistaDeTodos; origen: stri
 
 /** Solo servidor: las piezas compartidas se importan, nunca se modifican. */
 export function SeccionDeTodos({ vista, seccion, hoy, origen, comercial }: { vista: VistaDeTodos; seccion: Seccion; hoy: string; origen: string; comercial: DatosDelHub["comercial"] }) {
-  if (seccion === "hoy") return <section id="hoy" className="space-y-4">
-    <h2 className="text-xl font-semibold">Hoy</h2>
-    <HoyPorPrograma vista={vista} hoy={hoy} />
-    <div className={GRILLA}><VendidoYCaja vista={vista} hoy={hoy} /><ConteosDelPulso vista={vista} /><Banderas vista={vista} /></div>
-  </section>;
-
   if (seccion === "dinero") return <section id="dinero" className="space-y-4">
     <h2 className="text-xl font-semibold">Dinero</h2>
     <div className={GRILLA}><VendidoYCaja vista={vista} hoy={hoy} /></div>

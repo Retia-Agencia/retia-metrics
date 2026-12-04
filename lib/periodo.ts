@@ -26,7 +26,7 @@ export function atajosDelHub(conDesdeElInicio: boolean): AtajoDePeriodo[] {
 }
 
 export function periodoPorDefectoDelHub(
-  seccion: "hoy" | "comercial" | "dinero" | "pauta",
+  seccion: "comercial" | "dinero" | "pauta",
   opciones: { todos: boolean },
 ): AtajoDePeriodo {
   if (seccion === "comercial" || seccion === "dinero") return "ayer";

@@ -110,12 +110,10 @@ describe("378: una petición forjada sin administración no mueve nada", () => {
 });
 
 describe("378: la meta de leads del día y de la semana sale de UNA función (N1)", () => {
-  it("las tarjetas de Hoy usan metaDeLeads y ninguna lee metaLeadsDia por su cuenta", async () => {
-    const { readdirSync, readFileSync } = await import("node:fs");
-    const carpeta = "components/dashboard/hoy";
-    const archivos = readdirSync(carpeta).filter((f) => f.endsWith(".tsx"));
-    const usan = archivos.filter((f) => readFileSync(`${carpeta}/${f}`, "utf8").includes("metaDeLeads("));
-    expect(usan.sort()).toEqual(["cifras-clave.tsx", "semana.tsx"]);
-    for (const f of archivos) expect(readFileSync(`${carpeta}/${f}`, "utf8"), f).not.toMatch(/\.metaLeadsDia/);
+  it("las tarjetas de Objetivos usan metaDeLeads y no leen metaLeadsDia por su cuenta", async () => {
+    const { readFileSync } = await import("node:fs");
+    const fuente = readFileSync("components/dashboard/objetivos.tsx", "utf8");
+    expect(fuente).toContain("metaDeLeads(");
+    expect(fuente).not.toMatch(/\.metaLeadsDia/);
   });
 });
