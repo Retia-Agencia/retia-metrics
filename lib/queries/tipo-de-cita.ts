@@ -9,7 +9,7 @@ import {
   type TipoDeCita,
 } from "@/lib/deals/tipo-de-cita";
 import { ocurrioSql } from "@/lib/deals/resultados-de-llamada";
-import type { Alcance } from "@/lib/queries/dashboard";
+import { claveDeSoloDeals, type Alcance } from "@/lib/queries/dashboard";
 import {
   citaNiCanceladaNiReagendada,
   fechaAnclaCall,
@@ -45,7 +45,7 @@ export function citasPorTipoDelRango(
 ): Promise<ConteosPorTipoDeCita> {
   return unaVezPorSolicitud(db, claveDe("citasPorTipoDelRango", alcance.programId,
     alcance.rango.desde, alcance.rango.hasta, alcance.claveCloser ?? null, alcance.cohorteId ?? null,
-    alcance.nombreDeSku ?? null, alcance.skuId ?? null), async () => {
+    alcance.nombreDeSku ?? null, alcance.skuId ?? null, claveDeSoloDeals(alcance.soloDealsDe)), async () => {
     const tipos = tiposDeCita(db);
     const filas = await db
       .select({ tipo: tipos.tipo, cantidad: sql<number>`count(*)::int` })

@@ -294,7 +294,7 @@ Fuente: `app/(app)/p/[programa]/hub/page.tsx:680-755`.
 |---|---|
 | Resultados › ¿Vamos a llegar a la meta de la cohorte? | Se va a Objetivos (repite «¿Vamos a llegar?»). Enmienda `docs/diseno-cifra-y-pauta.md` §4.1 |
 | Resultados › ¿Cómo va el costo por agenda hoy? | Se queda |
-| Resultados › Tabla por semana o por día (con «¿Cómo se mueve día a día?») | Se queda. Su bloque Comercial pasa a % de show, Ventas sobre llamadas y Ventas sobre citas **de pauta** (fórmulas del Excel). Su fila Agendadas cuenta **solo la primera cita de cada deal** (D-20) |
+| Resultados › Tabla por semana o por día (con «¿Cómo se mueve día a día?») | ✅ hecho en 507. Se queda. Su bloque Comercial pasa a % de show, Ventas sobre llamadas y Ventas sobre citas **de pauta** (fórmulas del Excel). Su fila Agendadas cuenta **solo la primera cita de cada deal** (D-20) |
 | Resultados › ¿Qué ROAS esperamos? | Se queda |
 | Origen y calidad › ¿Qué trae ventas?, ¿Qué llega sin origen?, ¿Dónde se va la gente del formulario? | Se quedan |
 | «¿Vamos a llegar?» al pie | Objetivos |

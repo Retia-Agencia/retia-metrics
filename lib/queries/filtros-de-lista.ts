@@ -78,10 +78,10 @@ const SUBCONJUNTO_DEL_EMBUDO = {
   etapa_sin_dueno: "antiguedad",
 } as const;
 
-/** Listas que no son de origen y aceptan el filtro de área: las de ventas (`dealsDelArea`). */
+/** Listas que no son de origen y aceptan el filtro de área por la regla central de deals. */
 const METRICAS_CON_AREA: readonly string[] = [
   "cierres", "skus_vendidos", "contratado", "embudo_comercial_creados", "embudo_comercial_agendaron",
-  "embudo_comercial_shows", "embudo_comercial_compraron",
+  "embudo_comercial_shows", "embudo_comercial_compraron", "agendas", "citas_debidas", "citas_sin_marcar", "shows",
 ];
 /** Las listas del grupo de citas aceptan solo el área Paid (`grupoDeCitas`), la de la tabla semanal de Pauta. */
 const METRICAS_DE_GRUPO_CON_AREA: readonly string[] = ["grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show", "grupo_pendientes"];
@@ -123,7 +123,7 @@ export function normalizarFiltrosDeOrigen<T extends Pick<FiltrosDeLista, "source
 
 /** Listas de la tabla de Pauta que admiten el corte de Meta con el filtro de área de la tabla. */
 export function listaDeTablaAdmiteCorte(metrica: Metrica, area: string | undefined): boolean {
-  return area === "paid" && ["agendas_creadas", "cierres", "grupo_shows", "grupo_vendidos"].includes(metrica);
+  return area === "paid" && ["agendas_creadas", "cierres", "agendas", "citas_debidas", "citas_sin_marcar", "shows"].includes(metrica);
 }
 
 /**

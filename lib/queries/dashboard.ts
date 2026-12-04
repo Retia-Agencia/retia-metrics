@@ -121,6 +121,11 @@ export interface AlcanceDePrograma {
   nombreDeSku?: string | null;
   skuId?: string | null;
   /**
+   * Recorte de pauta: solo hechos de deals del área (misma regla que `dealsDelArea`) o de esos ids
+   * (un corte de Meta, `idsDeDealsDelCorte`).
+   */
+  soloDealsDe?: { area: string } | { ids: readonly string[] };
+  /**
    * La cohorte del filtro del Hub (377): solo los hechos de los deals de esa cohorte. Ausente o `null`
    * = "Todas". Se filtra en SQL por `deals.cohort_id` (`metricas-filtros.ts`), nunca en memoria.
    */
@@ -129,6 +134,14 @@ export interface AlcanceDePrograma {
 
 export interface Alcance extends AlcanceDePrograma {
   rango: Rango;
+}
+
+/** Forma canónica del recorte de pauta para las claves de lecturas memorizadas. */
+export function claveDeSoloDeals(soloDealsDe: AlcanceDePrograma["soloDealsDe"]): string | null {
+  if (!soloDealsDe) return null;
+  return "area" in soloDealsDe
+    ? `area:${soloDealsDe.area}`
+    : `ids:${JSON.stringify([...soloDealsDe.ids].sort())}`;
 }
 
 export interface CajaPorMoneda {
@@ -683,7 +696,8 @@ export function embudoDelRango(
 ): Promise<EmbudoDelRango> {
   const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
   return unaVezPorSolicitud(db, claveDe("embudoDelRango", programId, rango.desde, rango.hasta,
-    claveCloser ?? null, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null, ahora), () => leerEmbudoDelRango(alcance, db, ahora));
+    claveCloser ?? null, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null,
+    claveDeSoloDeals(alcance.soloDealsDe), ahora), () => leerEmbudoDelRango(alcance, db, ahora));
 }
 
 async function leerEmbudoDelRango(
