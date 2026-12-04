@@ -3,7 +3,7 @@ id: 508
 etapa: hub
 serves: "docs/hub-simple.md §7 · D-8 · ADR 0048 · continúa el 422 y lo que quedaba del 419 en /hub"
 depends: [504, 505, 506, 507]
-status: en curso
+status: done
 ---
 
 # 508 · El Hub de todos los programas con la misma estructura

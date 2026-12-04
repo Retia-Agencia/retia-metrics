@@ -3,7 +3,7 @@ id: 422
 etapa: pauta
 serves: "ADR 0048 (qué se suma en «todos») · ADR 0043 (el programa es frontera) · docs/paid-media-2026-11-09.md §6 («Todos los programas») · docs/diseno-cifra-y-pauta.md §6 y la fila X-4 · docs/audit-hub-2026-11-10.md §4.4 y D-C · ticket 412 (nota del 10-nov) · ADR 0115 (N1, N4, N7)"
 depends: [419, 420]
-status: en curso
+status: reemplazado
 ---
 
 # 422 — Hub de todos los programas: la Pauta con la misma forma, sin cruzar programas

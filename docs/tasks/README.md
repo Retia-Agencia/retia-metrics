@@ -36,7 +36,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [x] | 505 | [La pestaña Objetivos](./505-pestana-objetivos.md) | · | done · 4-dic · PR #145 · recorrido en claro, oscuro y 375 px · DQ-1 aplicada |
 | [x] | 506 | [Se retira la pestaña Hoy](./506-retiro-de-hoy.md) | 501, 504, 505 | done · 4-dic · PR #149 · recorrido de ambos Hubs y redirecciones · Objetivos en una sola capa |
 | [x] | 507 | [Dinero y Pauta podadas](./507-dinero-y-pauta-podadas.md) | 501, 505 | done · 4-dic · PR #147 y #148 · recorrido en claro, oscuro y 375 px · Dinero desglosa la caja por origen; Pauta usa las fórmulas del Excel |
-| [ ] | 508 | [El Hub de todos los programas con la misma estructura](./508-hub-de-todos-con-la-misma-estructura.md) | 504 a 507 | en curso |
+| [x] | 508 | [El Hub de todos los programas con la misma estructura](./508-hub-de-todos-con-la-misma-estructura.md) | 504 a 507 | done · 4-dic · totales, comparativo por programa y detalle del elegido en las cuatro pestañas · recorrido en claro, oscuro y 375 px · cierra el 422 |
 | [ ] | 509 | [Juanito manda a las 7 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) | 501 | todo · espera O-8 (Alejo) |
 | [ ] | 510 | [Cuadre del Hub con lo real](./510-cuadre-del-hub-con-lo-real.md) | · | todo · sesión principal · espera el Excel de Comunicarte |
 | [ ] | 511 | [La cabecera del Hub: una sola línea de contexto](./511-cabecera-del-hub.md) | 505, 506 | en main · boceto reemplazado por recorrido visual |
@@ -161,7 +161,7 @@ Los rótulos y fórmulas de D-A a D-E ya están decididos y en `main` (403 F1 a 
 | [ ] | 417 | [Plan de inversión diario y diferencia contra el plan](./417-plan-de-inversion-diario.md) | 414, 416 | todo · Q-4 respondida el 17-nov; la migración espera el ok de Mani |
 | [ ] | 418 | [Cuadre del Excel y retiro](./418-cuadre-del-excel-y-retiro.md) | 414, 415, 416 | todo · carril H (Mani con Paid Media) |
 | [ ] | 421 | [Una sola cita con estados, y la cita confirmada](./421-cita-confirmada-y-una-sola-cita.md) | — | en curso · 17-nov · fase 1 con migración 0151 aplicada; falta la métrica Confirmadas · **2-dic (hub-simple §6): sigue; el 502 hace real su estado Reagendada; Confirmadas entra como línea del panel de Citas, no como tarjeta** |
-| [ ] | 422 | [Hub de todos los programas: la Pauta con la misma forma, sin cruzar programas](./422-hub-de-todos-los-programas-pauta.md) | 419, 420 | en curso · 18-nov · `/hub` Pauta enlaza a cada programa (tope 167); franja, gráfica y tabla por programa esperan el cargador por conjunto (438) · nace del 403 · DT-1 a DT-3 decididas (10-nov, con la recomendación) · sin migración · enmendado 13-nov: costura con el 419 E-4 (Hoy, Comercial y Dinero de `/hub`); primero este, después E-4 · **2-dic (hub-simple §6): sigue dentro del 508** |
+| [x] | 422 | [Hub de todos los programas: la Pauta con la misma forma, sin cruzar programas](./422-hub-de-todos-los-programas-pauta.md) | 419, 420 | **reemplazado · 4-dic** · lo cerró el 508 (Pauta de `/hub` con totales, comparativo y detalle por programa) · antes: en curso · 18-nov · `/hub` Pauta enlaza a cada programa (tope 167); franja, gráfica y tabla por programa esperan el cargador por conjunto (438) · nace del 403 · DT-1 a DT-3 decididas (10-nov, con la recomendación) · sin migración · enmendado 13-nov: costura con el 419 E-4 (Hoy, Comercial y Dinero de `/hub`); primero este, después E-4 · **2-dic (hub-simple §6): sigue dentro del 508** |
 
 ## 20 · Entrega del Hub a Gerencia (weekly con Daniel Tovar, 3-nov) · PRIORIDAD ÚNICA DEL HUB
 
