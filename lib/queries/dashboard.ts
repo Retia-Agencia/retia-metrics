@@ -634,7 +634,8 @@ export async function cajaPorOrigen(
     })
     .from(abonos)
     .where(condicionDeLaCaja(alcance, db))
-    .groupBy(abonos.moneda, origen)
+    // Por posición: el CASE repetido llevaría parámetros con otra numeración y Postgres no lo reconocería como el mismo.
+    .groupBy(sql`1`, sql`2`)
     .then((filas) => {
       const redondear = (valor: number) => Math.round(valor * 100) / 100;
       const porMoneda = new Map<string, Omit<CajaPorOrigen, "total">>();
