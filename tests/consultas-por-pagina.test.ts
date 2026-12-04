@@ -150,7 +150,7 @@ const PAGINAS = {
   "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 164, escalaConProgramas: true, cargar: datosDelHub("dinero") },
   "/p/[programa]/hub": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: Hoy conserva sus bloques y deja de cargar dinero de ventas para el comparativo.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("hoy") },
-  "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 999, // medir en el CI
+  "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 50, // 505: el reporte del día, las listas de ventas y leads del día, la configuración y la evidencia de ventas.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("objetivos") },
   "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },

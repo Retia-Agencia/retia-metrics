@@ -38,7 +38,8 @@ describe("419 E-3: explicaciones y presentación del norte del programa", () => 
   it("pinta ambos horizontes solo con Cifras y cuatro barras, sin la frase de avance", () => {
     const html = pintar();
     expect(html).toContain('data-testid="vamos-a-llegar"');
-    expect(html.match(/data-abre-explicacion=""/g)).toHaveLength(18);
+    // DQ-1 (505): el mes ya no trae Por día hábil (cupos y USD), dos botones menos.
+    expect(html.match(/data-abre-explicacion=""/g)).toHaveLength(16);
     expect(html.match(/role="progressbar"/g)).toHaveLength(4);
     expect(html).toContain("USD 2.700,00");
     expect(html).toContain("Falta historial para proyectar");
@@ -53,6 +54,7 @@ describe("419 E-3: explicaciones y presentación del norte del programa", () => 
     expect(html).toContain("Sin cohorte activa");
     expect(html.match(/>Configurar</g)).toHaveLength(2);
     expect(html).not.toContain("a hoy ");
-    expect(html.match(/data-abre-explicacion=""/g)).toHaveLength(8);
+    // DQ-1 (505): sin Por día hábil del mes, en cupos y USD.
+    expect(html.match(/data-abre-explicacion=""/g)).toHaveLength(6);
   });
 });
