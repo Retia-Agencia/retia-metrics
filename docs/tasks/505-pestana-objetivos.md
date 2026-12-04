@@ -25,11 +25,11 @@ semana viven en Hoy, que desaparece (D-1). Mani eligió una pestaña propia para
    (`app/(app)/p/[programa]/hub/page.tsx:680-755`).
 4. Cada cifra es una `Cifra` con su panel y su lista.
 
-## Pregunta abierta (decide Mani al abrir el ticket)
+## Decisión DQ-1 (Mani, 3-dic)
 
-- **DQ-1:** «Objetivo del día» (bloque Hoy) y «Por día hábil» (¿Vamos a llegar?, mes) son la misma regla (`metaDeHoy`;
-  `docs/metricas.md` §3.1). Queda una. Recomendación: queda **Objetivo del día** en el bloque Hoy, porque es contra lo que se
-  mide la venta de hoy, y la fila «Por día hábil» sale del mes.
+«Objetivo del día» (bloque Hoy) y «Por día hábil» del mes (¿Vamos a llegar?) son la misma regla (`metaDeHoy`;
+`docs/metricas.md` §3.1). **Queda Objetivo del día en el bloque Hoy**, porque es contra lo que se mide la venta de hoy, y
+**la fila «Por día hábil» sale del bloque del mes** (cupos y USD). La cohorte conserva su Por día hábil: es otro horizonte.
 
 ## Done cuando
 

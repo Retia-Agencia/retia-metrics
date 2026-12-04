@@ -310,13 +310,14 @@ Lee solo programa y hoy, como el bloque fijo de hoy (`components/metas/vamos-a-l
 
 | Bloque | Cifras | Viene de |
 |---|---|---|
-| ¿Vamos a llegar? (mes y cohorte, cupos y USD) | Llevamos, Faltan, Esperado a hoy, Por día hábil, Proyección | pie de todas las pestañas, Hoy, Pauta |
+| ¿Vamos a llegar? (mes y cohorte, cupos y USD) | Llevamos, Faltan, Esperado a hoy, Por día hábil (solo la cohorte, DQ-1), Proyección | pie de todas las pestañas, Hoy, Pauta |
 | La semana | Cupos y leads contra el objetivo de la semana; cupos por semana para llegar | Hoy |
 | Hoy | Ventas de hoy contra el objetivo del día; Leads de hoy contra el objetivo de leads; Leads que hacen falta | Hoy |
 | Configurar | Los 6 campos de la configuración, con su explicación | Hoy |
 
-Duplicado dentro del mismo bloque, a resolver en el ticket 505: «Objetivo del día» y «Por día hábil» del mes son la misma
-regla (`metaDeHoy`; `docs/metricas.md` §3.1, filas «Objetivo del día» y «Por día hábil»). Queda una.
+**DQ-1 (Mani, 3-dic):** «Objetivo del día» y «Por día hábil» del mes son la misma regla (`metaDeHoy`; `docs/metricas.md`
+§3.1). Queda **Objetivo del día** en el bloque Hoy, porque es contra lo que se mide la venta de hoy; la fila «Por día hábil»
+sale del bloque del mes. La cohorte conserva la suya (otro horizonte).
 
 ### 5.6 Lo que repetía cada métrica (antes → después)
 
