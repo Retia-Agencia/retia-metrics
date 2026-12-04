@@ -32,7 +32,7 @@ import { cohorteDeLaPauta, resolverContextoDeVista, type ContextoDeVista, type E
 import { EsqueletoDelHub, EsqueletoDelNorte } from "@/components/hub/esqueleto-del-hub";
 import { cohorteDeLaUrl, TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { filtrosDeSkuDeLaUrl, opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
-import { fraseSinActividad, lineaDeLaCohorte } from "@/lib/hub/linea-de-cohorte";
+import { fraseSinActividad } from "@/lib/hub/linea-de-cohorte";
 import { db } from "@/lib/db";
 import { PageShell } from "@/components/page-shell";
 import { PantallaFija, clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
@@ -55,7 +55,7 @@ import { filasDeLaTablaDelEmbudo, type EnlaceDeCelda } from "@/lib/pauta/cifras-
 import { SinOrigen } from "@/components/pauta/sin-origen";
 import { DondeSeVaLaGente } from "@/components/pauta/embudo-del-formulario";
 import { VER_POR_ORIGEN, verPorOrigen, type VerPorOrigen } from "@/lib/pauta/cifras-de-origen";
-import { resumenDeFiltrosDePauta, VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
+import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import {
   debeSincronizarDesdeElHub,
   sincronizarDiaEnCurso,
@@ -184,18 +184,8 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
     !esObjetivos ? opcionesDeFiltrosDeSku(db, programa.id) : Promise.resolve({ nombres: [], skus: [] }),
   ]);
 
-  const { elegida, opciones, ventas } = contexto.filtroDeCohorte;
+  const { elegida, opciones } = contexto.filtroDeCohorte;
   const conFiltroDeCohorte = seccion === "comercial" || seccion === "dinero" || seccion === "pauta";
-  const lineaDeCohorte = conFiltroDeCohorte
-    ? lineaDeLaCohorte({
-        cohorte: elegida ? { codigo: elegida.codigo, metaCupos: elegida.metaCupos, inicioVentas: elegida.inicioVentas, cierreVentas: elegida.cierreVentas } : null,
-        ventas,
-      })
-    : undefined;
-
-  const { desde, hasta } = contexto.seleccion.rango;
-  // Un solo dia se escribe una sola vez: "15 sep 2026", no "15 sep 2026 a 15 sep 2026".
-  const rangoLegible = desde === hasta ? fecha(desde) : `${fecha(desde)} a ${fecha(hasta)}`;
   const origen = origenDeLaPagina(base, busqueda);
   const configurar = esAdministrador(rol)
     ? { hrefBase: `/p/${encodeURIComponent(programa.slug)}/programa?seccion=ventas`, origen }
@@ -204,66 +194,33 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   const norte = <VamosALlegar programa={datosDelPrograma} hoy={hoy} origen={origen} conListas={veEquipo} configurar={configurar} />;
 
   return (
-    <PageShell
-      titulo={programa.nombre}
-      // La descripcion sale de la cohorte que esta en la base, no de un texto fijo:
-      // un programa nuevo creado desde Ajustes describe su propia cohorte sin tocar
-      // codigo (ADR 0012).
-      descripcion={
-        conFiltroDeCohorte
-          ? `${elegida ? `Cohorte ${elegida.codigo}` : "Todas las cohortes"} · ${rangoLegible}`
-          : contexto.cohorte
-            ? `Cohorte ${contexto.cohorte.codigo} · ${rangoLegible}`
-            : `Sin cohorte activa · ${rangoLegible}`
-      }
-      fija
-    >
+    <PageShell titulo={programa.nombre} fija>
       <PantallaFija>
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="min-w-0 flex-1 overflow-hidden">
-            <Pestanas grupos={[{ pestanas }]} activa={seccion} etiqueta="Sección del Hub" />
-          </div>
-        </div>
-        {esObjetivos ? null : (
-          <div className="flex min-w-0 max-w-full flex-wrap items-start justify-between gap-2">
-            {seccion === "pauta" ? (
-              <div className="order-first w-full sm:order-last sm:w-auto">
-                <Pestanas
-                  grupos={[{ pestanas: VISTAS_DE_PAUTA.map((v) => ({ ...v, href: urlConSeccion(base, busqueda, v.id === "resultados" ? null : v.id, { parametro: "vista" }) })) }]}
-                  activa={vistaDePauta(busqueda.vista)}
-                  etiqueta="Vista de Pauta"
-                />
-              </div>
-            ) : null}
-            <div className="min-w-0 flex-1">
-            <FiltrosDelHub
-              periodo={contexto.periodo}
-              anteriorDisponible={contexto.anteriorDisponible}
-              conDesdeElInicio={seccion === "pauta"}
-              claveCloser={contexto.claveCloser}
-              closers={closersDelFiltro}
-              filtraCloser={veEquipo}
-              cohorte={conFiltroDeCohorte ? { valor: elegida?.id ?? TODAS_LAS_COHORTES, opciones } : undefined}
-              sku={conFiltroDeCohorte ? { valor: contexto.filtrosDeSku, opciones: opcionesDeSku } : undefined}
-              lineaDeCohorte={lineaDeCohorte}
-              corte={seccion === "pauta" ? { opciones: opcionesDeCorte, elegido: corte } : undefined}
-            />
-            {seccion === "pauta" ? (
-              <p className="mt-1 text-xs text-muted-foreground" data-testid="resumen-de-filtros">
-                {resumenDeFiltrosDePauta({
-                  programa: programa.nombre,
-                  cohorte: elegida?.codigo ?? null,
-                  rango: contexto.seleccion.rango,
-                  comparacion: contexto.periodo.b,
-                  closer: closersDelFiltro.find((c) => c.id === contexto.claveCloser)?.label ?? null,
-                  escribirFecha: fecha,
-                  corte,
-                })}
-              </p>
-            ) : null}
+        <div className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2">
+          <Pestanas grupos={[{ pestanas }]} activa={seccion} etiqueta="Sección del Hub" />
+          {esObjetivos ? null : (
+            <div className="min-w-0 flex-auto">
+              <FiltrosDelHub
+                periodo={contexto.periodo}
+                anteriorDisponible={contexto.anteriorDisponible}
+                conDesdeElInicio={seccion === "pauta"}
+                claveCloser={contexto.claveCloser}
+                closers={closersDelFiltro}
+                filtraCloser={veEquipo}
+                cohorte={conFiltroDeCohorte ? { valor: elegida?.id ?? TODAS_LAS_COHORTES, opciones } : undefined}
+                sku={conFiltroDeCohorte ? { valor: contexto.filtrosDeSku, opciones: opcionesDeSku } : undefined}
+                corte={seccion === "pauta" ? { opciones: opcionesDeCorte, elegido: corte } : undefined}
+                vistas={seccion === "pauta" ? (
+                  <Pestanas
+                    grupos={[{ pestanas: VISTAS_DE_PAUTA.map((v) => ({ ...v, href: urlConSeccion(base, busqueda, v.id === "resultados" ? null : v.id, { parametro: "vista" }) })) }]}
+                    activa={vistaDePauta(busqueda.vista)}
+                    etiqueta="Vista de Pauta"
+                  />
+                ) : undefined}
+              />
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         <div className={clasesDeZonaConScroll()}>
           <Suspense key={`${slug}?${JSON.stringify(busqueda)}`} fallback={<EsqueletoDelHub />}>

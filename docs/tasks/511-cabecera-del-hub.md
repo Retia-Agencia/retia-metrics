@@ -3,7 +3,7 @@ id: 511
 etapa: hub
 serves: "docs/hub-simple.md §7 · D-12 (una cifra en un solo lugar) · pedido de Mani del 2-dic tras el recorrido del 501"
 depends: [505, 506]
-status: todo
+status: en main
 ---
 
 # 511 · La cabecera del Hub: una sola línea de contexto
@@ -60,3 +60,15 @@ claro, oscuro y 375 px. Mani lo aprueba antes de tocar código. La propuesta que
 - Boceto aprobado por Mani.
 - Comercial, Dinero, Pauta y Objetivos con la cabecera nueva; ningún dato de contexto aparece dos veces.
 - Comparado con el boceto en claro, oscuro y 375 px; nada huérfano (lint y build).
+
+## Hecho
+
+- La cabecera quedó en dos niveles adaptables: pestañas y una barra única de filtros.
+- Periodo, Closer y las vistas de Pauta quedaron visibles; Cohorte, SKU, corte y comparación viven en «Más filtros».
+- Se retiraron los títulos y textos de contexto repetidos sin cambiar parámetros ni comportamiento de los filtros.
+- La línea de cohorte (fechas de venta, primera y última venta, vendidos de la meta) sale sin reemplazo en la cabecera:
+  los cupos vendidos viven en Objetivos y las fechas de venta en Configurar.
+- Efecto en el Hub de todos: bajo cada programa ya no se repite el título «Comercial» (salía de `Operacion`).
+- Recorrido 4-dic en local (gerente y paid trafficker; Comercial, Dinero, Pauta en sus dos vistas, Objetivos; claro,
+  oscuro, 1440, 1280 y 375 px): en escritorio pestañas y barra caben en una línea; a 375 px Comercial queda en tres.
+- Boceto: se reemplazó por el recorrido visual (pedido de Mani, 4-dic).

@@ -151,7 +151,7 @@ export function SeccionDeTodos({ vista, seccion, hoy, origen, comercial }: { vis
     {comercial?.operaciones.map(({ fila, detalles, citasSinResultado, detallesOperacion }) => {
       // La sección compartida tiene un ancla fija; aquí hay una instancia por programa.
       const operacion = Operacion({
-        vista: fila.dashboard, detalles, detallesOperacion, citasSinResultado, hoy,
+        vista: fila.dashboard, detalles, detallesOperacion, citasSinResultado,
       });
       return <div key={fila.programa.id} className="space-y-3">
         <h3 className="text-lg font-semibold">{fila.programa.nombre}</h3>

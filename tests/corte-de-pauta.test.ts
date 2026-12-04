@@ -2,7 +2,6 @@ import * as memoria from "@/lib/db/por-solicitud";
 import type { PGlite } from "@electric-sql/pglite";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { resolverCorteDePauta, ROTULO_DIAGNOSTICO_SIN_CORTE, ROTULO_COSTO_NO_DISPONIBLE } from "@/lib/pauta/corte-de-pauta";
-import { resumenDeFiltrosDePauta } from "@/lib/pauta/vista-de-pauta";
 import { calcularProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import { costoPorAgenda, costoPorAgendaDeVentana } from "@/lib/semaforo/costo-por-agenda";
 import { cifrasDeProyeccion } from "@/lib/pauta/cifras-de-proyeccion";
@@ -225,12 +224,9 @@ describe("Ver solo, fase 2a", () => {
     expect(conCloser.esperadoUsd).toBe(1000);
   });
 
-  it("el resumen y las explicaciones nombran el corte y conservan los rótulos exactos", async () => {
+  it("las explicaciones nombran el corte y conservan los rótulos exactos", async () => {
     const opciones = await opcionesDeCorteDePauta(db, programId);
     const corte = resolverCorteDePauta(opciones, "cuenta_meta", cuentaId)!;
-    const resumen = resumenDeFiltrosDePauta({ programa: "Pauta", cohorte: null, rango: RANGO, comparacion: null,
-      closer: null, escribirFecha: (d) => d, corte });
-    expect(resumen).toContain("solo Cuenta · Cuenta");
     expect(ROTULO_COSTO_NO_DISPONIBLE).toBe("No disponible para este corte: el detalle de hoy se guarda por campaña");
     expect(ROTULO_DIAGNOSTICO_SIN_CORTE).toBe("Todo el programa en el periodo: este diagnóstico no sigue «Ver solo».");
     const v = await vista(corte);

@@ -4,7 +4,6 @@ import type { cifrasClaveDeComercial, cifrasDelDia, CifrasDeCloser } from "@/lib
 import type { cifrasDeEscalera, cifrasDelEmbudoComercial, cifrasDeCaminos, cifrasDeAuditoria } from "@/lib/hub/cifras-de-recorridos";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { Cifra, CifraConLista } from "@/components/cifra-con-lista";
-import { ContextoDeCifra } from "@/components/dashboard/contexto-de-cifra";
 import { Escalera } from "@/components/dashboard/escalera";
 import { BarraApilada100, EmbudoDeBarras, LeyendaDeBarras } from "@/components/graficas/barras";
 import { EnlaceAInfo } from "@/components/hub/info-de-pagina";
@@ -13,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { num, pct, usd } from "@/lib/format";
 import { ETIQUETA_CRITERIO_DE_CLOSER } from "@/lib/criterios-de-closer";
-import { contextoDeCifra } from "@/lib/contexto-de-cifra";
 import { AREAS, ETIQUETA_DE_AREA } from "@/lib/atribucion/canal";
 import type {
   AreaEmbudoComercial,
@@ -157,7 +155,7 @@ export function Operacion({
   vista, detalles, detallesOperacion, citasSinResultado, vistaEscalera,
   embudoComercial, origenEmbudo = "completo", enlacesDeOrigen,
   areaEmbudo = "todas", enlacesDeArea,
-  hoy, veEquipo = true,
+  veEquipo = true,
 }: {
   cifras?: CifrasDeComercial;
   vista: VistaDelDashboard;
@@ -170,17 +168,15 @@ export function Operacion({
   enlacesDeOrigen?: Record<"todos" | "completo" | "parcial", string>;
   areaEmbudo?: "todas" | AreaEmbudoComercial;
   enlacesDeArea?: Record<"todas" | AreaEmbudoComercial, string>;
-  hoy: string;
   veEquipo?: boolean;
 }) {
   const grupo = vista.embudo.grupo;
-  const contexto = contextoDeCifra({ cohorte: vista.filtroDeCohorte.elegida?.codigo ?? null, rango: vista.seleccion.rango, hoy, closer: vista.closers.find((c) => c.id === vista.claveCloser)?.label ?? null });
   const ventasSinLlamada = vistaEscalera?.principal.grupos.ventas_sin_llamada;
   const opciones = [{ clave: "todos", etiqueta: "Todos" }, { clave: "completo", etiqueta: "Formulario completo" }, { clave: "parcial", etiqueta: "Parcial" }] as const;
   const embudoCortado = areaEmbudo !== "todas" || origenEmbudo !== "todos";
   const opcionesDeArea = [{ clave: "todas", etiqueta: "Todas" }, ...AREAS.map((area) => ({ clave: area, etiqueta: ETIQUETA_DE_AREA[area] }))] as const;
   return <section id="operacion" className="scroll-mt-4 space-y-4">
-    <div><h2 className="text-xl font-semibold">Comercial</h2>{cifras ? null : <p className="text-xs text-muted-foreground">{UNIVERSO_COMERCIAL}</p>}<ContextoDeCifra texto={contexto} /></div>
+    {cifras ? null : <p className="text-xs text-muted-foreground">{UNIVERSO_COMERCIAL}</p>}
     {cifras ? <div className="space-y-3"><h3 className="text-lg font-semibold">El día</h3><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {[cifras.dia.citas, cifras.dia.realizadas, cifras.dia.ventas, cifras.dia.showPorCita, cifras.dia.ventasSobreLlamadas, cifras.dia.ventasSobreCitas]
         .filter((cifra) => cifra.explicacion.evidencia !== null)
