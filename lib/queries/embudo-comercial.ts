@@ -10,11 +10,11 @@ import {
   filtroDealsCreados,
   filtroDealsDesde,
   filtroDealsQueAgendaron,
+  leerVentasConDiaEn,
   llamadaOcurrio,
-  ventasConDiaEn,
   type OrigenDeDeal,
 } from "@/lib/queries/metricas-filtros";
-import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { vigente } from "@/lib/queries/vigente";
 
 export type OrigenEmbudoComercial = OrigenDeDeal | "manual";
 export type AreaEmbudoComercial = Area;
@@ -103,7 +103,6 @@ async function leerDealsDelEmbudoComercial(
   db: Db,
   alcance: Alcance,
 ): Promise<DealParaEmbudoComercial[]> {
-  const ventasDelRango = ventasConDiaEn(db, alcance.rango).as("ventas_embudo_comercial");
   const { area: areaDelDeal } = dimensionesDeOrigen(
     submissions.id, submissions.utmSource, submissions.utmMedium, deals.programId,
   );
@@ -129,8 +128,9 @@ async function leerDealsDelEmbudoComercial(
       llamadaOcurrio(),
       vigente(calls),
     )),
-    // `ventasConDiaEn` ya excluye lo anulado por dentro; aquí se declara para el guardián.
-    db.select({ dealId: ventasDelRango.dealId }).from(ventasDelRango).where(incluyendoAnulados(ventasDelRango)),
+    // Las ventas del rango de todos los programas, una vez por solicitud: el cruce con `creados` deja las de
+    // este programa, y el Hub de todos no repite la lectura por cada programa (508).
+    leerVentasConDiaEn(db, alcance.rango),
   ]);
 
   const idsCompletos = new Set(completos.map((fila) => fila.dealId));

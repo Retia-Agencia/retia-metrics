@@ -271,14 +271,14 @@ function tabla(columnas: readonly string[], programas: FilaComparativa[], { conR
 
 function comparativo(datos: DatosDelHubDeTodos, hoy: string) {
   if (datos.seccion === "comercial") {
-    const titulos = ["Citas", "Realizadas", "Ventas", "% show por cita", "Ventas sobre llamadas", "Ventas sobre citas"];
-    return tabla(titulos, datos.programas.map((p) => ({ programa: p.programa, celdas: {
-      Citas: p.cifras.dia.citas,
-      Realizadas: p.cifras.dia.realizadas,
-      Ventas: p.cifras.dia.ventas,
-      "% show por cita": p.cifras.dia.showPorCita,
-      "Ventas sobre llamadas": p.cifras.dia.ventasSobreLlamadas,
-      "Ventas sobre citas": p.cifras.dia.ventasSobreCitas,
+    const claves = ["citas", "realizadas", "ventas", "asistencia", "ventas_sobre_llamadas", "ventas_sobre_citas"];
+    return tabla(claves, datos.programas.map((p) => ({ programa: p.programa, celdas: {
+      citas: p.cifras.dia.citas,
+      realizadas: p.cifras.dia.realizadas,
+      ventas: p.cifras.dia.ventas,
+      asistencia: p.cifras.dia.showPorCita,
+      ventas_sobre_llamadas: p.cifras.dia.ventasSobreLlamadas,
+      ventas_sobre_citas: p.cifras.dia.ventasSobreCitas,
     } })));
   }
   if (datos.seccion === "dinero") {
@@ -297,21 +297,11 @@ function comparativo(datos: DatosDelHubDeTodos, hoy: string) {
   }
   if (datos.seccion === "pauta") {
     const claves = ["inversion", "agendas", "costo_agenda_crm", "ventas", "cac", "facturacion", "roas"] as const;
-    const titulos = {
-      inversion: "Inversión",
-      agendas: "Agendas",
-      costo_agenda_crm: "Costo por agenda",
-      ventas: "Ventas",
-      cac: "CAC",
-      facturacion: "Facturación",
-      roas: "ROAS",
-    } as const;
-    const tituloDe = (clave: typeof claves[number]) => titulos[clave];
-    return tabla(claves.map(tituloDe), datos.programas.map((programa) => ({
+    return tabla(claves, datos.programas.map((programa) => ({
       programa: programa.programa,
       celdas: Object.fromEntries(claves.map((clave) => {
         const fila = programa.semanal.filas.find((candidata) => candidata.clave === clave);
-        return [tituloDe(clave), fila ? cifraDeCeldaSemanal({
+        return [clave, fila ? cifraDeCeldaSemanal({
           fila,
           celda: fila.celdas.total,
           rango: programa.contexto.seleccion.rango,

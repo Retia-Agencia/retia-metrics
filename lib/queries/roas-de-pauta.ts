@@ -221,6 +221,22 @@ export function cargarRoasDePauta(
     hoy, ahora, cohorteId), () => leerRoasDePauta(db, programId, rango, hoy, ahora, cohorteId));
 }
 
+/**
+ * Las ventas del periodo por su FECHA (la definición de venta, `ventasConDiaEn`): el denominador de la
+ * reconciliación con Hub/Comercial. Se envuelve el derivado para aplicar `incluyendoAnulados` (la vigencia ya se
+ * decidió dentro). Una vez por solicitud: no depende de `ahora`, así que la tabla semanal y la vista de Pauta
+ * del mismo programa la comparten (508).
+ */
+function ventasPorFechaDeRoas(db: Db, programId: string, rango: Rango, cohorteId: string | null) {
+  return unaVezPorSolicitud(db, claveDe("ventasPorFechaDeRoas", programId, rango.desde, rango.hasta, cohorteId), () => {
+    const dias = ventasConDiaEn(db, rango).as("ventas_por_fecha_roas");
+    return db.select({ dealId: dias.dealId }).from(dias)
+      .innerJoin(deals, and(eq(deals.id, dias.dealId), eq(deals.programId, programId),
+        cohorteId === null ? undefined : dealEnCiclo(db, cohorteId), vigente(deals)))
+      .where(incluyendoAnulados(dias));
+  });
+}
+
 async function leerRoasDePauta(
   db: Db,
   programId: string,
@@ -238,16 +254,7 @@ async function leerRoasDePauta(
     ventasDelPrograma(db, programId),
     // El hecho de gasto convertido (355): una sola función convierte y mide su cobertura.
     gastoConvertido(db, programId, rango),
-    // Las ventas del periodo por su FECHA (la definición de venta, `ventasConDiaEn`): el denominador de
-    // la reconciliación con Hub/Comercial. Se envuelve el derivado para aplicar `incluyendoAnulados` (la
-    // vigencia ya se decidió dentro).
-    (async () => {
-      const dias = ventasConDiaEn(db, rango).as("ventas_por_fecha_roas");
-      return db.select({ dealId: dias.dealId }).from(dias)
-        .innerJoin(deals, and(eq(deals.id, dias.dealId), eq(deals.programId, programId),
-          cohorteId === null ? undefined : dealEnCiclo(db, cohorteId), vigente(deals)))
-        .where(incluyendoAnulados(dias));
-    })(),
+    ventasPorFechaDeRoas(db, programId, rango, cohorteId),
     // El mismo hecho de gasto en COP: la inversión y el costo por agenda de "¿Qué trae ventas?" (420).
     gastoConvertido(db, programId, rango, "COP"),
     cuentasDelPrograma(db, programId),
