@@ -54,15 +54,15 @@ describe("419: la celda semanal de Pauta", () => {
     const vacia = cifraDeCeldaSemanal({ fila: { clave: "frecuencia" }, celda: celda(null, { cobertura: { estado: "sin_dato", razon: "Meta no da el alcance de varios días" } }), rango: S1, esTotal: false, hoy: "2026-11-20", objetivos: [] });
     expect(vacia.textoDelValor).toBe("—");
     expect(vacia.explicacion.lectura[0][1]).toContain("Meta no da el alcance de varios días");
-    const parcial = cifraDeCeldaSemanal({ fila: { clave: "show" }, celda: celda(0.4, { cobertura: { estado: "parcial", razon: "2 de 12 citas pasadas siguen sin resultado" }, partes: [4, 10] }), rango: S1, esTotal: false, hoy: "2026-11-20", objetivos: [] });
+    const parcial = cifraDeCeldaSemanal({ fila: { clave: "show_por_cita" }, celda: celda(0.4, { cobertura: { estado: "parcial", razon: "2 de 12 citas pasadas siguen sin resultado" }, partes: [4, 10] }), rango: S1, esTotal: false, hoy: "2026-11-20", objetivos: [] });
     expect(parcial.etiquetas).toEqual(["Parcial"]);
     expect(parcial.explicacion.lectura).toContainEqual(["Parcial", "2 de 12 citas pasadas siguen sin resultado"]);
   });
 
   it("el objetivo de una tasa se carga en puntos y la celda la trae como fracción", () => {
-    expect(estadoDeCeldaSemanal("agenda_venta", [objetivo({ metrica: "conversion_agenda_venta", meta: 10, aceptable: 6, moneda: null })]))
+    expect(estadoDeCeldaSemanal("ventas_sobre_citas", [objetivo({ metrica: "conversion_agenda_venta", meta: 10, aceptable: 6, moneda: null })]))
       .toEqual({ fuente: "objetivo", objetivo: 0.1, aceptable: 0.06, menorEsMejor: false });
-    const cifra = cifraDeCeldaSemanal({ fila: { clave: "agenda_venta" }, celda: celda(0.12, { partes: [3, 25] }), rango: S1, esTotal: false, hoy: "2026-11-20", objetivos: [objetivo({ metrica: "conversion_agenda_venta", meta: 10, aceptable: 6, moneda: null })] });
+    const cifra = cifraDeCeldaSemanal({ fila: { clave: "ventas_sobre_citas" }, celda: celda(0.12, { partes: [3, 25] }), rango: S1, esTotal: false, hoy: "2026-11-20", objetivos: [objetivo({ metrica: "conversion_agenda_venta", meta: 10, aceptable: 6, moneda: null })] });
     expect(cifra.estado?.tono).toBe("exito");
   });
 

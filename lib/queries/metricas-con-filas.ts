@@ -10,7 +10,7 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
 import { abonos, calls, deals, definicionCitas, dealEtapaHistorial, leads, piezas, sources, submissions, users } from "@/lib/db/schema";
-import { cajaConMonedaDelPrograma, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type LineaVendidaDelRango, type Rango } from "@/lib/queries/dashboard";
+import { cajaConMonedaDelPrograma, claveDeSoloDeals, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type LineaVendidaDelRango, type Rango } from "@/lib/queries/dashboard";
 import { claveCloserSql, claveDeCloser, claveDeCloserSql, etiquetaDeCloserSql } from "@/lib/closers/identidad";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { atendidaSinGrain } from "@/lib/queries/sin-grain";
@@ -531,7 +531,12 @@ function consultaDe(
         .leftJoin(users, eq(users.id, calls.closerUserId))
         .where(
           and(
-            filtroLlamadas(alcance, db),
+            filtroLlamadas({
+              ...alcance,
+              soloDealsDe: idsDelCorte
+                ? { ids: idsDelCorte }
+                : filtros.area ? { area: filtros.area } : undefined,
+            }, db),
             metrica === "agendas" ? citaNiCanceladaNiReagendada() : undefined,
             metrica === "agendas" && filtros.tipoDeCita ? inArray(
               calls.id,
@@ -1053,7 +1058,7 @@ async function leerMetrica(
   const filtrosNormalizados = filtrosDeLaClave(filtrosDeClave);
   return unaVezPorSolicitud(db, claveDe("leerMetrica", metrica, alcance.programId, alcance.rango.desde,
     alcance.rango.hasta, alcance.claveCloser ?? null, alcance.cohorteId ?? null, alcance.nombreDeSku ?? null,
-    alcance.skuId ?? null, filtrosNormalizados, pagina), () =>
+    alcance.skuId ?? null, claveDeSoloDeals(alcance.soloDealsDe), filtrosNormalizados, pagina), () =>
     leerMetricaSinMemoria(metrica, alcance, filtros, pagina, db));
 }
 
@@ -1076,7 +1081,8 @@ async function leerMetricaSinMemoria(
   const resumen = pagina === null;
   const fuente = fuenteDe(metrica);
   const campos = camposDe(metrica, fuente, filtros.hoy, resumen);
-  const idsDelCorte = filtros.corte && (metrica === "agendas_creadas" || metrica === "cierres")
+  const idsDelCorte = filtros.corte && (metrica === "agendas_creadas" || metrica === "cierres"
+    || metrica === "agendas" || metrica === "citas_debidas" || metrica === "citas_sin_marcar" || metrica === "shows")
     ? await idsDeDealsDelCorte(db, alcance.programId, filtros.corte) : undefined;
   const consulta = consultaDe(metrica, campos, alcance, filtros, db, idsDelCorte);
 

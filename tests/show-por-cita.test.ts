@@ -3,6 +3,7 @@ import { calls, deals, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { armarVistaDeHoy } from "@/lib/queries/vista-hoy";
+import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -16,6 +17,23 @@ beforeEach(async () => vaciar());
 afterAll(async () => cerrar());
 
 describe("% de show por cita en Hub › Hoy", () => {
+  it("un recorte por ids vacío no incluye ninguna cita", async () => {
+    const dia = "2026-10-14";
+    const ahora = new Date(`${dia}T23:59:59.999-05:00`);
+    const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "tasas", nombre: "Tasas" }).returning();
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa.id, emailNormalizado: "corte-vacio@retia.co" }).returning();
+    const [deal] = await db.insert(deals).values({ programId: programa.id, leadId: lead.id, etapa: "atendido" }).returning();
+    await db.insert(calls).values({ programId: programa.id, dealId: deal.id, fechaAgenda: new Date(`${dia}T09:00:00-05:00`), resultado: "show" });
+
+    const show = await showPorCitaDelRango({
+      programId: programa.id,
+      rango: { desde: dia, hasta: dia },
+      soloDealsDe: { ids: [] },
+    }, ahora, db);
+
+    expect(show).toMatchObject({ citasDelDia: 0, citasQueYaDebianOcurrir: 0, realizadas: 0, porcentaje: null });
+  });
+
   it("se separa del % por deal y cada conteo coincide con su lista", async () => {
     const dia = "2026-10-14";
     const ahora = new Date(`${dia}T23:59:59.999-05:00`);

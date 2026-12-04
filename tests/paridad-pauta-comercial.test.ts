@@ -90,7 +90,7 @@ async function gasto(dia: string, monto: string) {
 const fila = (v: VistaPautaSemanal, clave: ClavePautaSemanal) => v.filas.find((f) => f.clave === clave)!;
 const total = (v: VistaPautaSemanal, clave: ClavePautaSemanal) => fila(v, clave).celdas.total;
 
-describe("I-1: show, cierre y agenda → venta de la tabla semanal contra el grupo de citas", () => {
+describe("I-1: fórmulas del Excel de la tabla semanal", () => {
   /**
    * Semana 1, todo Paid. Con resultado: D1 vendido (show), D2 show, D3 no show. Sin marcar (cita pasada): D4, D5.
    * D6 vendido en la semana 1 pero con su show el 30-sep (otra semana). Grupo de la semana: 3 deals, 2 con show,
@@ -105,25 +105,20 @@ describe("I-1: show, cierre y agenda → venta de la tabla semanal contra el gru
     await cita((await personaDePaid("2026-09-30", { diaVenta: "2026-10-09", valor: "200" })).id, "2026-09-30", "show");
   }
 
-  it("el % de show, el cierre y la agenda → venta de Pauta dan lo que da el grupo de citas", async () => {
+  it("usa llamadas y citas de Paid con las ventas de la fila Ventas", async () => {
     await sembrar();
-    const [vista, grupo] = await Promise.all([
-      cargarPautaSemanal(db, { programId, rango: SEMANA_1, hoy: HOY, cohorteId: null }),
-      grupoDeCitas(db, { programId, rango: SEMANA_1, ahora: AHORA }),
-    ]);
-    // Todo el programa es Paid en este caso: Comercial y el grupo Paid coinciden. Se fija además el valor a mano.
-    expect(grupo.tasas.razonShow.valor).toBeCloseTo(2 / 3);
-    expect(total(vista, "show").valor).toBeCloseTo(2 / 3);
-    expect(total(vista, "cierre_ventas").valor).toBeCloseTo(1 / 2);
-    expect(total(vista, "agenda_venta").valor).toBeCloseTo(1 / 3);
+    const vista = await cargarPautaSemanal(db, { programId, rango: SEMANA_1, hoy: HOY, cohorteId: null });
+    expect(total(vista, "show_por_cita").valor).toBeCloseTo(2 / 5);
+    expect(total(vista, "ventas_sobre_llamadas").valor).toBeCloseTo(2 / 2);
+    expect(total(vista, "ventas_sobre_citas").valor).toBeCloseTo(2 / 5);
   });
 
   it("dice «parcial» cuando hay citas pasadas sin marcar (N3)", async () => {
     await sembrar();
     const vista = await cargarPautaSemanal(db, { programId, rango: SEMANA_1, hoy: HOY, cohorteId: null });
-    for (const clave of ["show", "cierre_ventas", "agenda_venta"] as const) {
-      expect(total(vista, clave).cobertura.estado, clave).toBe("parcial");
-    }
+    expect(total(vista, "show_por_cita").cobertura).toMatchObject({ estado: "parcial", razon: "2 sin resultado" });
+    expect(total(vista, "ventas_sobre_llamadas").cobertura.estado).toBe("ok");
+    expect(total(vista, "ventas_sobre_citas").cobertura.estado).toBe("ok");
   });
 });
 
@@ -176,8 +171,8 @@ describe("el filtro de cohorte y el área llegan igual a todas las superficies",
     await cita((await personaDePaid("2026-10-05", { diaVenta: "2026-10-08", valor: "200" })).id, "2026-10-06", "show");
     await cita((await personaDePaid("2026-10-05", undefined, { medio: "organic" })).id, "2026-10-06", "no_show");
     const vista = await cargarPautaSemanal(db, { programId, rango: SEMANA_1, hoy: HOY, cohorteId: null });
-    expect(total(vista, "show").valor).toBe(1);
-    expect(total(vista, "agenda_venta").valor).toBe(1);
+    expect(total(vista, "show_por_cita").valor).toBe(1);
+    expect(total(vista, "ventas_sobre_citas").valor).toBe(1);
     const todas = await grupoDeCitas(db, { programId, rango: SEMANA_1, ahora: AHORA });
     expect(todas.tasas.razonShow.valor).toBe(0.5);
   });

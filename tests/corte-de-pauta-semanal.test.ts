@@ -158,9 +158,9 @@ describe("Ver solo en la tabla de Pauta", () => {
       roas: cuenta ? 2.5 : 2,
       profit: cuenta ? 1_200 : 700,
       costo_agenda_crm: cuenta ? 640_000 : 700_000,
-      show: cuenta ? 0.8 : 0.75,
-      cierre_ventas: cuenta ? 0.5 : 1 / 3,
-      agenda_venta: cuenta ? 0.4 : 0.25,
+      show_por_cita: cuenta ? 0.8 : 0.75,
+      ventas_sobre_llamadas: cuenta ? 0.5 : 1 / 3,
+      ventas_sobre_citas: cuenta ? 0.4 : 0.25,
       cpm: 20_000,
       ctr: 0.02,
       llegada_landing: 0.5,
@@ -186,7 +186,7 @@ describe("Ver solo en la tabla de Pauta", () => {
 
     for (const [metrica, esperado] of [
       ["agendas_creadas", esperados.agendas], ["cierres", esperados.ventas],
-      ["grupo_shows", cuenta ? 4 : 3], ["grupo_vendidos", esperados.ventas],
+      ["shows", cuenta ? 4 : 3],
     ] as const) {
       const [lista] = await listaDeMetrica(metrica, { programId, rango: SEMANA_1, hoy: HOY, area: "paid", corte }, 1, db);
       expect(lista.subtotal.cantidad, metrica).toBe(esperado);
@@ -228,7 +228,7 @@ describe("Ver solo en la tabla de Pauta", () => {
     expect(total(v, "conversion_landing").partes).toEqual([4, 200]);
     expect(total(v, "profit").valor).toBe(700);
     expect(v.dias[3]).toMatchObject({ agendas: 2, ventas: 2, vendidoUsd: 1900 });
-    for (const [metrica, cantidad] of [["agendas_creadas", 5], ["cierres", 2], ["grupo_shows", 4], ["grupo_vendidos", 2]] as const) {
+    for (const [metrica, cantidad] of [["agendas_creadas", 5], ["cierres", 2], ["shows", 4]] as const) {
       const [lista] = await listaDeMetrica(metrica, { programId, rango: SEMANA_1, hoy: HOY, area: "paid", corte }, 1, db);
       expect(lista.subtotal.cantidad, metrica).toBe(cantidad);
     }
@@ -270,4 +270,3 @@ describe("Ver solo en la tabla de Pauta", () => {
     }
   });
 });
-

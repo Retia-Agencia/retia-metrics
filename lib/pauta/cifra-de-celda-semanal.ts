@@ -13,6 +13,7 @@ import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
 import { DEFINICION_METRICAS_OBJETIVO, type MetricaObjetivo } from "@/lib/objetivos/metricas";
 import { etiquetaDeSemana } from "@/lib/pauta/csv-tabla-semanal";
 import type { CeldaPautaSemanal, ClavePautaSemanal, FilaPautaSemanal, PasoDeTablaDePauta } from "@/lib/queries/hechos/pauta-semanal";
+import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial";
 
 type Rango = { desde: string; hasta: string };
 
@@ -21,7 +22,7 @@ export const METRICAS_DE_OBJETIVO: Partial<Record<ClavePautaSemanal, MetricaObje
   costo_agenda_crm: "costo_por_agenda",
   costo_agenda_meta: "costo_por_agenda",
   roas: "roas",
-  agenda_venta: "conversion_agenda_venta",
+  ventas_sobre_citas: "conversion_agenda_venta",
   cac: "costo_por_venta",
 };
 
@@ -87,7 +88,9 @@ function explicacionDeCuenta(clave: ClavePautaSemanal, cuenta: string) {
 export function explicacionSemanal(clave: ClavePautaSemanal) {
   return explicacionDe(
     CONCEPTO_DE_PAUTA_SEMANAL[clave],
-    clave === "agendas_meta" ? VARIANTES_DE_PAUTA.agendas_meta : undefined,
+    clave === "agendas_meta"
+      ? VARIANTES_DE_PAUTA.agendas_meta
+      : clave === "show_por_cita" ? { rotulo: ROTULO_PORCENTAJE_DE_SHOW } : undefined,
   );
 }
 

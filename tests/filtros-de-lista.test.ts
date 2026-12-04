@@ -22,7 +22,7 @@ describe("filtros compartidos de las listas del Hub", () => {
   it.each<[string, FiltrosDeLista, FiltrosDeLista]>([
     ["resultado", { metrica: "cierres", resultado: "show" }, { metrica: "agendas_creadas", resultado: "show" }],
     ["área de escalera", { metrica: "escalera", area: "paid" }, { metrica: "registros", area: "paid" }],
-    ["área fuera de ventas y origen", { metrica: "shows", area: "paid" }, { metrica: "cierres", area: "paid" }],
+    ["área fuera de ventas y llamadas de Pauta", { metrica: "no_shows", area: "paid" }, { metrica: "shows", area: "paid" }],
     ["canal en ventas", { metrica: "cierres", canal: "instagram" }, { metrica: "contratado", area: "paid" }],
     ["pago", { metrica: "caja", pago: "completo" }, { metrica: "escalera", pago: "completo" }],
     ["origen ajeno", { metrica: "caja", source: "meta" }, { metrica: "registros", source: "meta" }],

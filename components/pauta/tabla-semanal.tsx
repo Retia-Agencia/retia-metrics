@@ -25,23 +25,23 @@ import {
 } from "@/lib/queries/hechos/pauta-semanal";
 import { nombreDeEtapa, urlDeLista } from "@/lib/queries/vista-metrica";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
-import { nombreCorto, UNIVERSO_PAUTA, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
+import { UNIVERSO_PAUTA, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 
 const NOMBRE_DE_BLOQUE = { general: "General", comercial: "Comercial", trafico: "Tráfico" } as const;
 
 /**
  * La lista que abre cada celda y que cuenta lo mismo que ella (419, ADR 0067): Agendadas abre las agendas creadas de
- * Paid; Ventas y Vendido, las ventas de Paid de esa columna; las tres tasas, la parte de arriba de su fórmula en el
- * grupo de citas de Paid (decisión de Mani del 11-nov). Lo vigila `tests/pauta-semanal.test.ts`. Solo se lee la
+ * Paid; Ventas y Vendido, las ventas de Paid de esa columna; las tres tasas, la parte de arriba de su fórmula.
+ * Lo vigila `tests/pauta-semanal.test.ts`. Solo se lee la
  * lista que la sesión puede abrir (`listasQueAbre`, la misma reja de la página de lista).
  */
 const EVIDENCIA: Partial<Record<ClavePautaSemanal, { metrica: Metrica; nombre: string; articulo: "los" | "las"; parte?: "arriba" }>> = {
   agendas: { metrica: "agendas_creadas", nombre: "agendas", articulo: "las" },
   ventas: { metrica: "cierres", nombre: "ventas", articulo: "las" },
   facturacion: { metrica: "cierres", nombre: "ventas", articulo: "las" },
-  show: { metrica: "grupo_shows", nombre: "deals que asistieron", articulo: "los", parte: "arriba" },
-  cierre_ventas: { metrica: "grupo_vendidos", nombre: "deals que asistieron y compraron", articulo: "los", parte: "arriba" },
-  agenda_venta: { metrica: "grupo_vendidos", nombre: "deals que asistieron y compraron", articulo: "los", parte: "arriba" },
+  show_por_cita: { metrica: "shows", nombre: "llamadas realizadas", articulo: "las", parte: "arriba" },
+  ventas_sobre_llamadas: { metrica: "cierres", nombre: "ventas", articulo: "las", parte: "arriba" },
+  ventas_sobre_citas: { metrica: "cierres", nombre: "ventas", articulo: "las", parte: "arriba" },
 };
 
 /** Las listas que abre la tabla: la página decide con ellas cuáles puede abrir la sesión. */
@@ -238,7 +238,7 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
 
         <details className="text-sm">
           <summary className="cursor-pointer rounded-lg px-2 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">Cómo se calcula</summary>
-          <p className="mt-2 text-muted-foreground">% de show / % presentación a zoom = {nombreCorto("asistencia")}; % cierre zoom a cliente = {nombreCorto("cierre_de_ventas")}; % cierre agenda a cliente = {nombreCorto("cita_a_venta")}.</p>
+          <p className="mt-2 text-muted-foreground">% de show, Ventas sobre llamadas y Ventas sobre citas son las fórmulas del Excel (filas 12 a 14), con las citas, llamadas y ventas de leads de pauta. Las tasas por persona viven en Comercial › Rendimiento del equipo.</p>
         </details>
 
       </CardContent>

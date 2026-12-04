@@ -60,7 +60,7 @@ describe("422: totales de Pauta en /hub", () => {
       expect(fichaDe(CONCEPTO_DE_PAUTA_SEMANAL[clave]).sumaEntreProgramas, clave).toBe(true);
     }
     // Mordido: las tasas y los costos están registrados como NO sumables, así que no podrían entrar a la lista.
-    for (const clave of ["show", "cierre_ventas", "agenda_venta", "roas", "costo_agenda_crm"] as const) {
+    for (const clave of ["show_por_cita", "ventas_sobre_llamadas", "ventas_sobre_citas", "roas", "costo_agenda_crm"] as const) {
       expect(fichaDe(CONCEPTO_DE_PAUTA_SEMANAL[clave]).sumaEntreProgramas, clave).toBe(false);
     }
   });

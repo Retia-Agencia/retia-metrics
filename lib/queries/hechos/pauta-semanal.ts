@@ -25,7 +25,8 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { nombreCorto, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 import { estadoDeCobertura, type RazonConCobertura } from "@/lib/cobertura";
 import { cargarRoasDePauta, type RenglonRoas } from "@/lib/queries/roas-de-pauta";
-import { grupoDeCitas, gruposPorTramo, type GrupoDeCitas } from "@/lib/queries/tasas-del-grupo";
+import { showPorCitaDelRango, type ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
+import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial";
 
 export type BloquePautaSemanal = "general" | "comercial" | "trafico";
 /** Las columnas de la tabla: una por semana (lunes a domingo, Bogotá) o una por día (414). */
@@ -39,7 +40,7 @@ export function pasoDeTablaDePauta(valor: string | string[] | undefined): PasoDe
 export type UnidadPautaSemanal = "COP" | "USD" | "conteo" | "razon" | "porcentaje";
 export type ClavePautaSemanal =
   | "inversion" | "agendas" | "costo_agenda_crm" | "ventas" | "cac" | "facturacion" | "vendido_cohorte" | "ventas_cohorte" | "roas" | "profit"
-  | "show" | "cierre_ventas" | "agenda_venta"
+  | "show_por_cita" | "ventas_sobre_llamadas" | "ventas_sobre_citas"
   | "cpm" | "ctr" | "llegada_landing" | "conversion_landing" | "agendas_meta" | "costo_agenda_meta" | "frecuencia";
 
 export interface CoberturaPautaSemanal {
@@ -244,7 +245,7 @@ async function celdasDelRango(
   gastoUsd: VistaGasto | null,
   costoMeta: CostoPorAgenda | null,
   costoCrm: CostoPorAgendaDelCrm | null,
-  grupo: GrupoDeCitas,
+  showPorCita: ShowPorCita,
   roasDeCohorte: RenglonRoas | null,
   corte: CortePauta | null | undefined,
 ): Promise<Record<ClavePautaSemanal, CeldaPautaSemanal>> {
@@ -320,9 +321,28 @@ async function celdasDelRango(
           : conPartes(celda(roasDeCohorte.valorVendidoUsd - (roasDeCohorte.gastoUsd ?? 0), base.cobertura), [roasDeCohorte.valorVendidoUsd, roasDeCohorte.gastoUsd ?? 0]);
       })()
       : sinDato("Profit por cohorte no disponible"),
-    show: conPartes(celdaDeRazonConCobertura(grupo.tasas.razonShow, "Sin citas de Paid en el periodo"), [grupo.tasas.conShow, grupo.tasas.deals]),
-    cierre_ventas: conPartes(celdaDeRazonConCobertura(grupo.tasas.razonCierre, "Sin shows de Paid en el periodo"), [grupo.tasas.vendidos, grupo.tasas.conShow]),
-    agenda_venta: conPartes(celdaDeRazonConCobertura(grupo.tasas.razonAgendaAVenta, "Sin citas de Paid en el periodo"), [grupo.tasas.vendidos, grupo.tasas.deals]),
+    show_por_cita: conPartes(
+      showPorCita.porcentaje === null
+        ? sinDato(showPorCita.citasQueYaDebianOcurrir === 0
+          ? "Sin citas de Paid que ya debían ocurrir"
+          : "Todas las citas de Paid debidas siguen sin resultado")
+        : celda(showPorCita.porcentaje, showPorCita.sinMarcar > 0
+          ? { estado: "parcial", razon: `${showPorCita.sinMarcar} sin resultado` }
+          : OK),
+      [showPorCita.realizadas, showPorCita.citasQueYaDebianOcurrir],
+    ),
+    ventas_sobre_llamadas: conPartes(
+      showPorCita.realizadas === 0
+        ? sinDato("Sin llamadas realizadas de Paid en el periodo")
+        : celda(conteos.ventas / showPorCita.realizadas),
+      [conteos.ventas, showPorCita.realizadas],
+    ),
+    ventas_sobre_citas: conPartes(
+      showPorCita.citasDelDia === 0
+        ? sinDato("Sin citas de Paid en el periodo")
+        : celda(conteos.ventas / showPorCita.citasDelDia),
+      [conteos.ventas, showPorCita.citasDelDia],
+    ),
     cpm: filasGasto === 0
       ? sinDato(razonGasto)
       : gastoCpmCop.valor === null || impresiones === 0
@@ -362,9 +382,9 @@ const DEFINICION_FILAS: Array<Pick<FilaPautaSemanal, "clave" | "bloque" | "nombr
   { clave: "ventas_cohorte", bloque: "general", nombre: VOCABULARIO_PAUTA_SEMANAL.ventas_cohorte, unidad: "conteo" },
   { clave: "roas", bloque: "general", nombre: VOCABULARIO_PAUTA_SEMANAL.roas, unidad: "razon" },
   { clave: "profit", bloque: "general", nombre: VOCABULARIO_PAUTA_SEMANAL.profit, unidad: "USD" },
-  { clave: "show", bloque: "comercial", nombre: nombreCorto("asistencia"), unidad: "porcentaje" },
-  { clave: "cierre_ventas", bloque: "comercial", nombre: nombreCorto("cierre_de_ventas"), unidad: "porcentaje" },
-  { clave: "agenda_venta", bloque: "comercial", nombre: nombreCorto("cita_a_venta"), unidad: "porcentaje" },
+  { clave: "show_por_cita", bloque: "comercial", nombre: ROTULO_PORCENTAJE_DE_SHOW, unidad: "porcentaje" },
+  { clave: "ventas_sobre_llamadas", bloque: "comercial", nombre: nombreCorto("ventas_sobre_llamadas"), unidad: "porcentaje" },
+  { clave: "ventas_sobre_citas", bloque: "comercial", nombre: nombreCorto("ventas_sobre_citas"), unidad: "porcentaje" },
   { clave: "cpm", bloque: "trafico", nombre: VOCABULARIO_PAUTA_SEMANAL.cpm, unidad: "COP" },
   { clave: "ctr", bloque: "trafico", nombre: VOCABULARIO_PAUTA_SEMANAL.ctr, unidad: "porcentaje" },
   { clave: "llegada_landing", bloque: "trafico", nombre: VOCABULARIO_PAUTA_SEMANAL.llegada_landing, unidad: "porcentaje" },
@@ -404,7 +424,7 @@ async function porColumnas<T, R>(items: readonly T[], leer: (item: T) => Promise
 }
 
 /** Las tasas de Comercial esperan citas que todavía no ocurren: en un tramo que sigue en curso son parciales (diseño §4.3). */
-const CLAVES_COMERCIALES: readonly ClavePautaSemanal[] = ["show", "cierre_ventas", "agenda_venta"];
+const CLAVES_COMERCIALES: readonly ClavePautaSemanal[] = ["show_por_cita", "ventas_sobre_llamadas", "ventas_sobre_citas"];
 function marcarEnCurso(celdas: Record<ClavePautaSemanal, CeldaPautaSemanal>, rango: Rango, hoy: string, paso: PasoDeTablaDePauta, esTotal: boolean) {
   if (rango.desde > hoy || rango.hasta < hoy) return celdas;
   const tramo = esTotal ? "El periodo sigue" : paso === "dia" ? "El día sigue" : "La semana sigue";
@@ -535,47 +555,37 @@ export async function cargarPautaSemanal(
     args.porCuenta ? tasasDelRango(db, args.rango.desde, args.rango.hasta) : Promise.resolve(null),
   ]);
   const rangos = [args.rango, ...columnas];
-  const [porRango, grupoTotal, gruposDeColumnas] = await Promise.all([
-    porColumnas(rangos, async (rango) => {
-      // El denominador del costo es la MISMA cifra que pinta la celda "Agendadas" de ese rango (412 F); la ventana
-      // la recibe en vez de volver a contarla, y el costo del CRM reusa su gasto en vez de leerla otra vez (503c).
-      const agendasCrm = agendas.filter((fila) => enRango(fila.dia, rango)).reduce((n, fila) => n + fila.agendas, 0);
-      const [gastoUsd, costoMeta, dinero, roas] = await Promise.all([
-        corte ? null : gastoConvertido(db, args.programId, rango),
-        sinDetalleDeAgenda ? null : costoPorAgendaDeVentana(db, {
-          programId: args.programId,
-          desde: rango.desde,
-          hasta: rango.hasta,
-          corte,
-          cohorteId: args.cohorteId,
-          agendasCrm,
-        }),
-        dineroDeVentas(db, ventas.filter((fila) => enRango(fila.dia, rango)).map((fila) => fila.dealId)),
-        roasDelPeriodo && rango === args.rango && args.cohorteId === null ? roasDelPeriodo
-          : cargarRoasDePauta(db, args.programId, rango, args.hoy, ahora, args.cohorteId, corte),
-      ]);
-      const costoCrm = costoMeta ? costoPorAgendaDelCrm(costoMeta, agendasCrm) : null;
-      return { gastoUsd, costoMeta, costoCrm, dinero, roas };
-    }),
-    grupoDeCitas(db, {
-      programId: args.programId,
-      rango: args.rango,
-      ahora,
-      cohorteId: args.cohorteId,
-      area: "paid",
-      corte,
-    }),
-    gruposPorTramo(db, {
-      programId: args.programId,
-      rango: args.rango,
-      ahora,
-      cohorteId: args.cohorteId,
-      area: "paid",
-      corte,
-      tramos: columnas,
-    }),
-  ]);
-  const grupos = [grupoTotal, ...gruposDeColumnas.map(({ grupo }) => grupo)];
+  const soloDealsDe = corte
+    ? { ids: await idsDeDealsDelCorte(db, args.programId, corte) }
+    : { area: "paid" };
+  const porRango = await porColumnas(rangos, async (rango) => {
+    // El denominador del costo es la MISMA cifra que pinta la celda "Agendadas" de ese rango (412 F); la ventana
+    // la recibe en vez de volver a contarla, y el costo del CRM reusa su gasto en vez de leerla otra vez (503c).
+    const agendasCrm = agendas.filter((fila) => enRango(fila.dia, rango)).reduce((n, fila) => n + fila.agendas, 0);
+    const [gastoUsd, costoMeta, dinero, roas, showPorCita] = await Promise.all([
+      corte ? null : gastoConvertido(db, args.programId, rango),
+      sinDetalleDeAgenda ? null : costoPorAgendaDeVentana(db, {
+        programId: args.programId,
+        desde: rango.desde,
+        hasta: rango.hasta,
+        corte,
+        cohorteId: args.cohorteId,
+        agendasCrm,
+      }),
+      dineroDeVentas(db, ventas.filter((fila) => enRango(fila.dia, rango)).map((fila) => fila.dealId)),
+      roasDelPeriodo && rango === args.rango && args.cohorteId === null ? roasDelPeriodo
+        : cargarRoasDePauta(db, args.programId, rango, args.hoy, ahora, args.cohorteId, corte),
+      showPorCitaDelRango({
+        programId: args.programId,
+        rango,
+        cohorteId: args.cohorteId,
+        claveCloser: null,
+        soloDealsDe,
+      }, ahora, db),
+    ]);
+    const costoCrm = costoMeta ? costoPorAgendaDelCrm(costoMeta, agendasCrm) : null;
+    return { gastoUsd, costoMeta, costoCrm, dinero, roas, showPorCita };
+  });
   const celdas = await Promise.all(rangos.map(async (rango, i) => marcarEnCurso(await celdasDelRango(
     db,
     rango,
@@ -584,7 +594,7 @@ export async function cargarPautaSemanal(
     porRango[i].gastoUsd,
     porRango[i].costoMeta,
     porRango[i].costoCrm,
-    grupos[i],
+    porRango[i].showPorCita,
     porRango[i].roas?.total ?? null,
     corte,
   ), rango, args.hoy, paso, i === 0)));

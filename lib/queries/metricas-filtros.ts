@@ -385,13 +385,20 @@ export function lineasDelFiltro(
 }
 
 export function filtroLlamadas(alcance: Alcance, db: Db) {
-  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
+  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId, soloDealsDe } = alcance;
   return and(
     eq(calls.programId, programId),
     between(fechaAnclaCall(), rango.desde, rango.hasta),
     porClaveDeLlamada(claveCloser),
     cohorteId ? inArray(calls.dealId, dealsDeLaCohorte(db, programId, cohorteId)) : undefined,
     nombreDeSku || skuId ? inArray(calls.dealId, dealsConSku(db, programId, { nombreDeSku, skuId })) : undefined,
+    soloDealsDe
+      ? "area" in soloDealsDe
+        ? inArray(calls.dealId, dealsDelArea(db, programId, soloDealsDe.area))
+        : soloDealsDe.ids.length === 0
+          ? sql`false`
+          : inArray(calls.dealId, soloDealsDe.ids)
+      : undefined,
     llamadaSinDealAnulado(db),
   );
 }

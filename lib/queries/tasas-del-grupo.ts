@@ -13,7 +13,6 @@ import {
   ocurrio,
 } from "@/lib/deals/resultados-de-llamada";
 import { diaDeCalendario } from "@/lib/dias-habiles";
-import { semanasDelRango } from "@/lib/rangos";
 import { dealsConSku, fechaAnclaCall } from "@/lib/queries/metricas-filtros";
 import { vigente } from "@/lib/queries/vigente";
 import type { Rango } from "@/lib/queries/dashboard";
@@ -324,47 +323,4 @@ export async function grupoDeCitas(
     diasParaMadurarDe(db, programId),
   ]);
   return calcularTasasDelGrupo({ citas, rango, hoy: diaDeCalendario(ahora), ahora, diasParaMadurar });
-}
-
-/**
- * El grupo de citas de cada semana del rango (ticket 189), de lunes a domingo en Bogotá. Cada semana
- * es SU grupo (las personas con cita ocurrida esa semana), el mismo que da `grupoDeCitas` con el rango
- * de la semana, así que su lista es la de siempre; por eso las semanas no suman el grupo del rango. Las
- * citas se leen UNA vez y la cuenta pura se repite por semana.
- */
-export async function gruposPorSemana(
-  db: Db,
-  args: { programId: string; rango: Rango; ahora: Date; cohorteId?: string | null; area?: "paid"; corte?: CortePauta | null },
-): Promise<{ semana: Rango; grupo: GrupoDeCitas }[]> {
-  const grupos = await gruposPorTramo(db, { ...args, tramos: semanasDelRango(args.rango) });
-  return grupos.map(({ tramo, grupo }) => ({ semana: tramo, grupo }));
-}
-
-/**
- * Lo mismo que `gruposPorSemana` para tramos cualesquiera dentro del rango (los días de la tabla de Pauta, 414): cada
- * tramo es SU grupo, igual al de `grupoDeCitas` con ese rango, y las citas se leen una sola vez.
- */
-export async function gruposPorTramo(
-  db: Db,
-  { programId, rango, ahora, cohorteId, area, corte, tramos }:
-    { programId: string; rango: Rango; ahora: Date; cohorteId?: string | null; area?: "paid"; corte?: CortePauta | null; tramos: readonly Rango[] },
-): Promise<{ tramo: Rango; grupo: GrupoDeCitas }[]> {
-  const [citas, diasParaMadurar] = await Promise.all([
-    leerCitasDelGrupo(db, { programId, rango, cohorteId, area, corte }),
-    diasParaMadurarDe(db, programId),
-  ]);
-  const hoy = diaDeCalendario(ahora);
-  return tramos.map((tramo) => ({
-    tramo,
-    grupo: calcularTasasDelGrupo({
-      citas: citas.filter((c) => {
-        const dia = diaDeCalendario(c.instante);
-        return dia >= tramo.desde && dia <= tramo.hasta;
-      }),
-      rango: tramo,
-      hoy,
-      ahora,
-      diasParaMadurar,
-    }),
-  }));
 }
