@@ -26,11 +26,11 @@ export const TAB_POR_DEFECTO: TabDePrograma = "hub";
 export const RUTA_HUB_TODOS = "/hub";
 
 /** Las pestañas del Hub, en el orden del ADR 0086. */
-export const SECCIONES_DEL_HUB = ["hoy", "comercial", "dinero", "pauta", "objetivos"] as const;
+export const SECCIONES_DEL_HUB = ["comercial", "dinero", "pauta", "objetivos"] as const;
 export type SeccionDelHub = (typeof SECCIONES_DEL_HUB)[number];
 
 /** Las pestañas del Dashboard que cambiaron de nombre al pasar al Hub (ticket 250). */
-const SECCION_VIEJA_EN_EL_HUB: Readonly<Record<string, SeccionDelHub>> = {
+const SECCION_VIEJA_EN_EL_HUB: Readonly<Record<string, string>> = {
   pulso: "hoy",
   operacion: "comercial",
 };
@@ -52,6 +52,22 @@ export function queryDePautaDesdeOrigen(
   if (!q.has("ver_por")) q.set("ver_por", "canal");
   // Origen vive en la vista "Origen y calidad" de Pauta (420).
   if (!q.has("vista")) q.set("vista", "calidad");
+  return `?${q.toString()}`;
+}
+
+/** `?seccion=hoy` abre Comercial con el periodo Hoy y conserva los demás filtros salvo la fecha del reporte retirado. */
+export function queryDeComercialDesdeHoy(
+  busqueda: Record<string, string | string[] | undefined>,
+): string | null {
+  if (busqueda.seccion !== "hoy") return null;
+  const q = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(busqueda)) {
+    if (clave === "fecha") continue;
+    for (const v of Array.isArray(valor) ? valor : valor === undefined ? [] : [valor]) {
+      q.append(clave, clave === "seccion" ? "comercial" : v);
+    }
+  }
+  if (!["periodo", "a_desde", "a_hasta", "rango"].some((clave) => q.has(clave))) q.set("periodo", "hoy");
   return `?${q.toString()}`;
 }
 

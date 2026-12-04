@@ -528,62 +528,20 @@ Es la métrica del semáforo por WhatsApp. Para un programa y un día:
 **Propuestas sin decidir (HQ-7 de `docs/hub.md`):** CAC en COP y en USD; los tres grupos del origen del cierre
 salen del deal sin pedirle un clic al closer.
 
-### 3.5 Hub › Hoy: el reporte diario (ticket 299)
+### 3.5 Hub › Objetivos
 
-Hoy se arma con `armarVistaDeHoy` (`lib/queries/vista-hoy.ts`) para un día de Bogotá: hoy por defecto, o cualquier
-día pasado **como se veía al cierre de ese día** (ventas de la cohorte, del mes y de la semana hasta ese día; el
-instante de corte es las 23:59:59.999 −05:00). Con el día de hoy da lo mismo que Comercial y Dinero con el periodo
-"hoy": nada se recalcula aparte.
+**Objetivos (505, 506; `lib/queries/objetivos.ts`).** El programa entero, hoy en Bogotá, sin filtros del Hub. No
+calcula cifras propias: `armarDatosDeObjetivos` toma de `armarVistaDelDashboard` (periodo Hoy) las ventas del día y de
+la semana contra su meta (`cuposContraMeta`), de `leerProyeccion` lo que falta, y suma los registros de la semana.
+La línea «Día X de 5 hábiles de la semana» es `diaHabilDeLaSemana` (lunes a viernes).
 
-**Decisiones de Mani (23-oct):**
-
-- **D1, agendas.** Dos tarjetas rotuladas: "Agendas creadas hoy" (§1.2, la de Pauta) y "Citas de hoy" (§1.3, la del
-  reporte: "Agendas reales" eran las citas vivas que caían ese día). Las canceladas aparecen aparte.
-- **D2, % de show.** Por deal (ADR 0079), dicho en la tarjeta: "X de Y deals con cita ocurrida · N reagendadas (no
-  cuentan)". Las citas pasadas que siguen `agendada` se muestran como pendientes con su lista y no entran a la
-  tasa hasta registrar el resultado. ~~No hay una segunda fórmula por cita.~~ **Enmendada el 24-oct (Mani, 299):** al
-  lado del % por deal, Hub › Hoy muestra el % de show por cita (§3.1, `showPorCitaDelRango`), que es otra pregunta.
-- **DA-3 (Mani, 7-nov), cierra D2 y 299:** el «%» de show de Hoy es **por deal**, con la cita en «Cómo se calcula». **DA-4 (Mani, 7-nov):** la agenda es la cita creada en el CRM (la reagenda cuenta como otra); la de Meta se muestra aparte y la pantalla explica que pueden diferir.
-- **D3, leads.** Registros del día (§1.1, registros completos: la lectura de Typeform, no «Envíos») sin meta hasta el 253: excepción
-  temporal al ADR 0086 punto 3, que el 253 cierra. Una persona que aplica dos veces son dos registros.
-- **D4, caja.** Por moneda, partida en ventas de hoy y ventas anteriores; los nombres están en la lista de la cifra.
 - **Objetivo del día** (antes "Meta del día"). Lo que faltaba **al abrir hoy** (meta menos lo vendido hasta ayer) ÷ días hábiles de venta que
-  quedan contando hoy (`metaDeHoy`). **No descuenta las ventas de hoy** (DA-5, Mani, 3-nov, que reemplaza la regla
-  anterior): si las descontara, vender 4 contra una meta de 2 daba un cumplimiento de 333 %. El último día hábil
-  da el faltante entero, y es la misma cifra que "ventas requeridas por día" de la Proyección. La meta de hoy de
-  la semana (`porDia`) usa el mismo borde. La proyección a futuro (ritmo y reparto semanal) sigue contando desde mañana.
-
-**Cada fila del reporte (15-sep y 9-sep) contra Hoy:**
-
-| Fila del reporte | En Hoy | Función | Fecha | Universo |
-|---|---|---|---|---|
-| Semana día X de 5 · mes día X de N hábiles · corte día X de N | Línea de contexto | `contextoDelDia` | el día | lunes a viernes; la cohorte, de su ventana de ventas |
-| Cupos del día: objetivo, llevamos, avance | Cupos › Hoy | `horizontesDeCupos` (meta: `vistaDeCohorteActiva`) | venta (§1.4) | meta dinámica de la cohorte activa; real = ventas del día |
-| Leads del día: objetivo, real, cumplimiento | Leads de hoy contra Objetivo de leads | `leadsDelRango` sobre `filtroLeads` | primera aplicación | personas distintas del programa cuya primera aplicación cae ese día |
-| Agendas reales | Citas de hoy + Canceladas aparte | `embudoDelRango.agendas`, `canceladas` | cita (§1.3) | llamadas vigentes con cita ese día; Citas excluye canceladas |
-| (no estaba) | Agendas creadas hoy | `agrupar` de `hechos/agenda.ts` | creación (§1.2) | llamadas vigentes creadas ese día |
-| Llamadas realizadas | Realizadas (show) | `embudoDelRango.llamadasConShow` | cita | citas del día con resultado que ocurrió |
-| Show | % de show por deal | `grupoDeCitas` | cita | deals con cita ya ocurrida y resultado; la reagendada y la pendiente de resultado no cuentan |
-| Ventas · % de cierre | Ventas de hoy · % de cierre | `ventasDelRango`, `grupoDeCitas` | venta | ADR 0079 |
-| Tabla por closer | Hoy por closer | `embudoPorCloser` | cita / venta | cada deal en quien tomó su último show |
-| Caja del periodo y de dónde viene | Entró a caja | `cajaPorOrigen` | abono (§1.5) | abonos vigentes por moneda |
-| Semana: meta, meta a la fecha, real | Cupos › Semana | `leerMetasDelMes` (compensación semanal, 146) | venta | ventas de la semana hasta el día |
-| El corte: meta, vendidos, faltan, cumplimiento lineal | Cupos › Cohorte | `vistaDeCohorteActiva` | venta | ventas de la cohorte hasta el día |
-| El mes: leads, cupos, cumplimiento lineal | Cupos › Mes y metas del mes | `leerMetasDelMes` | venta | ventas del mes hasta el día; los leads del mes, 253 |
-
-**Hoy como el reporte diario (373, plantilla v5 del 15-sep; `lib/queries/reporte-diario.ts`).** Hoy se ordena con los
-números de sección de la plantilla (1 El día, 3 La semana, 4 y 5 El corte y el mes; la 2, masivos, y la 6, planes de
-acción, no se dibujan: fase 2) y se descarga en PDF con la hoja de impresión del navegador. `?fecha=` elige el día de
-Bogotá (hoy por defecto; una fecha futura o mal escrita se rechaza y se muestra hoy). Cada sección dice su fuente al
-pie. No agrega ninguna cifra a la tabla de arriba, salvo estas:
-
-| Cifra | Cuenta | Función |
-|---|---|---|
-| Desglose de la caja del periodo | cada abono vigente se clasifica como venta del periodo, saldo de una venta anterior o abono adicional (1:1). Las partes suman la misma caja de Dinero por moneda | `cajaPorOrigen` |
-| Qué pasó con cada agenda | las citas del día por closer y resultado: cierre, show sin cierre, compromiso de pago, no-show, reagendada, perdida (con su motivo) y pendiente; las canceladas aparte | `resultadosPorCloser` |
-| Envíos del día de pauta | envíos del día en el área Paid (`resolverCanal`); la ficha Objetivo de leads usa Leads del día (personas) | `agruparEnvios` por área; `leadsDelRango` para la ficha |
-| Día y semana: meta de leads y show | la **meta de leads** es siempre `cohorts.meta_leads_dia`, decidida por `metaDeLeads`; en la semana se multiplica por los hábiles. No se sustituye por el requerido calculado | `metaDeLeads`, `armarReporteDiario` |
-| Total de todos los programas | solo conteos y caja por moneda; el tipo no tiene un campo de tasa (ADR 0048) | `totalDeConteos` |
+  quedan contando hoy (`metaDeHoy`). **No descuenta las ventas de hoy** (DA-5, Mani, 3-nov): si las descontara,
+  vender 4 contra una meta de 2 daba un cumplimiento de 333 %. El último día hábil da el faltante entero, y es la
+  misma cifra que "ventas requeridas por día" de la Proyección. La meta de hoy de la semana (`porDia`) usa el mismo
+  borde. La proyección a futuro (ritmo y reparto semanal) sigue contando desde mañana.
+- **Meta de leads.** La del día y la de la semana es siempre `cohorts.meta_leads_dia`, decidida por `metaDeLeads`; en
+  la semana se multiplica por los días hábiles. No se sustituye por el requerido calculado.
 | Necesarios para llegar; leads por día hábil | lo requerido para cumplir la meta de cupos: ventas por día ÷ conversión agenda→venta declarada, o ÷ cierre ÷ show, y luego ÷ agenda por lead. Muestra origen, cohorte, muestra, maduración y pendientes; no es una meta declarada | `leerProyeccion` | día hábil | 253, aclarado en 378 |
 | Planes de acción | fuera de Hoy hasta tener datos | · | · | 🟡 257 |
 | Masivos, cola y respuestas de Kapso | fuera | · | · | H-9: no viven en el CRM |

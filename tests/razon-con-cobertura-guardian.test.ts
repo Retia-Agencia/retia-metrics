@@ -37,7 +37,7 @@ export function razonesSinCobertura(fuente: string): string[] {
 /** `archivo:campo` → por qué se acepta hoy y qué ticket lo retira. */
 const EXCEPCIONES: Record<string, string> = {
   "lib/queries/vista-todos.ts:pctSinGrain": "403: banderas del pulso sin cobertura",
-  "lib/queries/tasa-show-por-cita.ts:porcentaje": "403: showPorCita; hoy calcula su propia cobertura aparte",
+  "lib/queries/tasa-show-por-cita.ts:porcentaje": "403: showPorCita conserva su cobertura aparte",
   "lib/queries/embudo-comercial.ts:pctDelPaso": "403: pasos del embudo comercial",
   "lib/queries/embudo-etapas.ts:tasaDesdeAnterior": "403: embudo por etapas",
   "lib/queries/embudo-etapas.ts:tasaDesdeEntrada": "403: embudo por etapas",

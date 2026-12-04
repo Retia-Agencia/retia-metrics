@@ -7,7 +7,8 @@ import { inboxDelPrograma } from "@/lib/queries/inbox";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { cargarEscalera, filtrarEscalera, resumirEscalera } from "@/lib/queries/escalera";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
-import { armarVistaDeHoy } from "@/lib/queries/vista-hoy";
+import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
+import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -69,7 +70,10 @@ describe("353: el mismo set de citas da el mismo show en cada pantalla", () => {
   it("Hoy (por cita y por deal), Pauta, el grupo del embudo y la escalera coinciden", async () => {
     const { programId, dealA } = await sembrar();
 
-    const { vista, showPorCita } = await armarVistaDeHoy({ programId, dia: DIA, ahora }, db);
+    const [vista, showPorCita] = await Promise.all([
+      armarVistaDelDashboard({ programId, hoy: DIA, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null, ahora }, db),
+      showPorCitaDelRango({ programId, rango: { desde: DIA, hasta: DIA }, claveCloser: null }, ahora, db),
+    ]);
     // Por cita: 1 realizada de las debidas (A show, A no show, B y C sin marcar; D reagendada también es debida y viva).
     expect(showPorCita.realizadas).toBe(1);
     // Por deal: A tuvo show → 1 de 1 con resultado; B, C y D no tienen resultado.

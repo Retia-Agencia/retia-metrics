@@ -592,7 +592,7 @@ describe("el Hub reemplaza al Dashboard y a Metas (ticket 250, ADR 0086)", () =>
     expect(queryHaciaElHub({ seccion: "pulso", rango: "mes" })).toBe("?seccion=hoy&rango=mes");
     expect(queryHaciaElHub({ seccion: "operacion" })).toBe("?seccion=comercial");
     expect(queryHaciaElHub({ seccion: "pauta", source: ["meta", "google"] })).toBe("?seccion=pauta&source=meta&source=google");
-    expect(queryHaciaElHub({ mes: "2026-09", vacio: undefined }, "hoy")).toBe("?mes=2026-09&seccion=hoy");
+    expect(queryHaciaElHub({ mes: "2026-09", vacio: undefined }, "objetivos")).toBe("?mes=2026-09&seccion=objetivos");
   });
 });
 

@@ -30,7 +30,6 @@ import { cargarDatosDeMigracion } from "@/lib/ajustes/migracion/cargar-datos";
 import { cargarDatosDeSalud } from "@/lib/ajustes/salud/cargar-datos";
 import { cargarDatosDeUsuarios } from "@/lib/ajustes/usuarios/cargar-datos";
 import { cargarDatosDeListaDelHub } from "@/lib/hub-todos/lista/cargar-datos";
-import { cargarDatosDeReporteDelHub } from "@/lib/hub-todos/reporte/cargar-datos";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
 import { cargarDatosDeBitacora } from "@/lib/nerd-stats/bitacora/cargar-datos";
 import { cargarDatosDeNerdStats } from "@/lib/nerd-stats/cargar-datos";
@@ -53,7 +52,7 @@ import {
 } from "@/lib/hub-programa/cargar-datos";
 import { resolverPeriodo } from "@/lib/periodo";
 import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
-import { armarReporteDiario } from "@/lib/queries/reporte-diario";
+import { armarDatosDeObjetivos } from "@/lib/queries/objetivos";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { rutaDePrograma } from "@/lib/nav";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
@@ -91,7 +90,6 @@ function datosDelHub(seccion: SeccionDelHubDeTodos) {
     periodo: { preset: "este_mes" },
     origen: "/hub",
     seccion,
-    diaDelReporte: HOY,
     conListas: true,
   });
 }
@@ -99,8 +97,8 @@ function datosDelHub(seccion: SeccionDelHubDeTodos) {
 function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
   return async (db: Db, sembrado: Sembrado) => {
     const programa = sembrado.programas[0]!;
-    const esVistaFija = seccion === "hoy" || seccion === "objetivos";
-    const busqueda = seccion === "hoy" ? {} : { seccion };
+    const esVistaFija = seccion === "objetivos";
+    const busqueda = { seccion };
     const base = rutaDePrograma(programa.slug, "hub");
     const origen = origenDeLaPagina(base, busqueda);
     const entradaDeVista: EntradaDeVista = esVistaFija
@@ -115,8 +113,8 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
         };
     const contextoPendiente = resolverContextoDeVista(entradaDeVista, db);
     const ventanaRitmo = ventanaRitmoDeUrl(undefined);
-    const reporteDeHoy = esVistaFija
-      ? armarReporteDiario({ programId: programa.id, dia: HOY, ventanaRitmo, contexto: contextoPendiente }, db)
+    const datosDeObjetivos = esVistaFija
+      ? armarDatosDeObjetivos({ programId: programa.id, hoy: HOY, ventanaRitmo, contexto: contextoPendiente }, db)
       : null;
     const contexto = await contextoPendiente;
     const datos = await cargarDatosDelHubDelPrograma(db, {
@@ -125,12 +123,10 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
       busqueda,
       seccion,
       hoy: HOY,
-      diaDelReporte: HOY,
-      hoyDeLaPestana: HOY,
       ventanaRitmo,
       entradaDeVista,
       contexto,
-      reporteDeHoy,
+      datosDeObjetivos,
       origen,
       configurar: { hrefBase: `/p/${programa.slug}/programa?seccion=ventas`, origen },
     });
@@ -143,14 +139,11 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
 // tabla del 437 (dev:local, datos reales). El tope es EXACTO: si una página usa menos, el guardián falla
 // con el número nuevo, y se baja en el mismo commit (el trinquete nunca queda holgado).
 const PAGINAS = {
-  "/hub": { pagina: "app/(app)/hub/page.tsx", tope: 170, escalaConProgramas: true, cargar: datosDelHub("hoy") }, // 507: Hoy deja de leer el desglose de la caja del día (sale a Dinero).
   "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 185, // Quedan 185: tres programas cargan El día, tasas, embudo, escalera, motivos y caminos; salen semanas y deals contra agendas.
     escalaConProgramas: true, cargar: datosDelHub("comercial") },
     "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 164, escalaConProgramas: true, cargar: datosDelHub("pauta") },
   "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 164, escalaConProgramas: true, cargar: datosDelHub("dinero") },
-  "/p/[programa]/hub": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 61, // Quedan 61: Hoy conserva sus bloques; 507 le quita el desglose de la caja del día.
-    escalaConProgramas: false, cargar: datosDelHubDelPrograma("hoy") },
-  "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 48, // 505 (507: sin el desglose de caja del reporte): el reporte del día, las listas de ventas y leads del día, la configuración y la evidencia de ventas.
+  "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 42, // 506: salen las consultas del reporte que no alimentaban tarjetas de Objetivos.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("objetivos") },
   "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },
@@ -182,9 +175,6 @@ const PAGINAS = {
   "/ajustes/salud": { pagina: "app/(app)/ajustes/salud/page.tsx", tope: 22, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeSalud(db, { slugPedido: s.programas[0]!.slug, hoy: HOY, ahora: new Date(`${HOY}T12:00:00-05:00`), fetchCalendly: async () => new Response("{}") }) },
   "/ajustes/usuarios": { pagina: "app/(app)/ajustes/usuarios/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeUsuarios(db, { userId: s.closerId, rol: "developer" }) },
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
-  // +1 por programa (503d): las líneas vendidas por su propio día no se derivan de las ventas del periodo (una línea
-  // puede venderse después que su deal); antes la lectura de saldos se saltaba cuando no había ventas.
-  "/hub/reporte": { pagina: "app/(app)/hub/reporte/page.tsx", tope: 133, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeReporteDelHub(db, { programas: s.programas, dia: HOY, puedeVerEquipo: true }) }, // 507: el reporte ya no lee los abonos del desglose de caja.
   "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) },
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },
   "/nerd-stats": { pagina: "app/(app)/nerd-stats/page.tsx", tope: 16, escalaConProgramas: false, cargar: (db) => cargarDatosDeNerdStats(db) },

@@ -3,11 +3,10 @@ import type { Db } from "@/lib/db/tipos";
 import type { EntradaDePeriodo } from "@/lib/periodo";
 import { escaleraPorPrograma } from "@/lib/queries/escalera-todos";
 import { leerVamosALlegar, type VamosALlegar as DatosVamosALlegar } from "@/lib/queries/vamos-a-llegar";
-import { armarReporteDiario } from "@/lib/queries/reporte-diario";
 import { armarVistaDeTodos } from "@/lib/queries/vista-todos";
 import { detalleDeCifra, detallesDeOperacion, detallesDelDashboard } from "@/lib/queries/vista-metrica";
 
-export type SeccionDelHubDeTodos = "hoy" | "comercial" | "pauta" | "dinero";
+export type SeccionDelHubDeTodos = "comercial" | "pauta" | "dinero";
 
 export interface EntradaDeDatosDelHub {
   programas: ProgramaVisible[];
@@ -15,33 +14,21 @@ export interface EntradaDeDatosDelHub {
   periodo: EntradaDePeriodo;
   origen: string;
   seccion: SeccionDelHubDeTodos;
-  diaDelReporte: string;
   conListas: boolean;
 }
 
 export async function cargarDatosDeHub(db: Db, entrada: EntradaDeDatosDelHub) {
-  const { programas, hoy, periodo, origen, seccion, diaDelReporte, conListas } = entrada;
-  const esHoy = seccion === "hoy";
-  const [vista, reportes] = await Promise.all([
-    armarVistaDeTodos({ programas, hoy, periodo: esHoy ? { preset: "hoy" } : periodo, origen }, db),
-    esHoy
-      ? Promise.all(programas.map(async (programa) => ({
-          programa: { id: programa.id, slug: programa.slug, nombre: programa.nombre },
-          reporte: await armarReporteDiario({ programId: programa.id, dia: diaDelReporte }, db),
-        })))
-      : Promise.resolve([]),
-  ]);
+  const { programas, hoy, periodo, origen, seccion, conListas } = entrada;
+  const vista = await armarVistaDeTodos({ programas, hoy, periodo, origen }, db);
 
   // Antes eran componentes hermanos que React renderizaba a la vez: aquí corren en paralelo igual.
-  const diaDeVamos = esHoy ? diaDelReporte : hoy;
   const [comercial, vamosALlegar] = await Promise.all([
     seccion === "comercial" ? cargarComercial(db, vista, hoy, origen, conListas) : Promise.resolve(null),
-    // "¿Vamos a llegar?" sale en todas las secciones; en Hoy, con el día del reporte.
-    Promise.all(programas.map(async (programa) => [programa.id, await leerVamosALlegar(programa.id, diaDeVamos, db)] as const))
+    Promise.all(programas.map(async (programa) => [programa.id, await leerVamosALlegar(programa.id, hoy, db)] as const))
       .then((pares) => new Map<string, DatosVamosALlegar>(pares)),
   ]);
 
-  return { vista, reportes, comercial, vamosALlegar };
+  return { vista, comercial, vamosALlegar };
 }
 
 type VistaDeTodosCargada = Awaited<ReturnType<typeof armarVistaDeTodos>>;

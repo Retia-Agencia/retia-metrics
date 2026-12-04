@@ -17,5 +17,5 @@ type Props = {
 export default async function MetasViejaPage({ params, searchParams }: Props) {
   await paginaConCapacidad(veTableroDelPrograma);
   const { programa } = await params;
-  redirect(`${rutaDePrograma(programa, "hub")}${queryHaciaElHub(await searchParams, "hoy")}#metas`);
+  redirect(`${rutaDePrograma(programa, "hub")}${queryHaciaElHub(await searchParams, "objetivos")}`);
 }
