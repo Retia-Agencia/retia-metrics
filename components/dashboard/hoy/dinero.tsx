@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabla } from "@/components/dashboard/piezas";
 import { Lado } from "@/components/dashboard/hoy/comunes";
 import type { ProgramaDelReporte } from "@/components/dashboard/hoy/tipos";
-import { fecha, monto, num, usd } from "@/lib/format";
+import { num, usd } from "@/lib/format";
 import { nombreCorto } from "@/lib/vocabulario-metricas";
 
 function Importe({ rotulo, valor, abre }: { rotulo: string; valor: number; abre: React.ReactNode }) {
@@ -17,8 +17,7 @@ function Importe({ rotulo, valor, abre }: { rotulo: string; valor: number; abre:
 }
 
 /**
- * Dinero del día (378): lo vendido hoy en sus tres cifras de siempre (vendido, recaudado, por cobrar) y,
- * aparte, de dónde salió la caja. El total de la caja ya está arriba y no se repite.
+ * Dinero del día (378): lo vendido hoy en sus tres cifras de siempre (vendido, recaudado y por cobrar).
  */
 export function DineroDelDia({ programas, veEquipo }: { programas: ProgramaDelReporte[]; veEquipo: boolean }) {
   return (
@@ -56,36 +55,6 @@ export function DineroDelDia({ programas, veEquipo }: { programas: ProgramaDelRe
                 </Tabla>
               ) : null}
             </>}
-
-            <div className="space-y-2 border-t pt-3">
-              <h4 className="text-sm font-medium">De dónde salió la caja del día</h4>
-              <>
-                <Tabla cabeceras={["Moneda", "De ventas de hoy", "Completan ventas anteriores"]}>
-                  {reporte.caja.map((fila) => (
-                    <tr key={fila.moneda}>
-                      <td className="py-2">{fila.moneda}</td>
-                      <td className="py-2 text-right">{monto(fila.deVentasDeHoy, fila.moneda)}</td>
-                      <td className="py-2 text-right">{monto(fila.deVentasAnteriores, fila.moneda)}</td>
-                    </tr>
-                  ))}
-                </Tabla>
-                {veEquipo && reporte.detalleDeCaja.length > 0 ? (
-                  <Tabla cabeceras={["Quién abonó", "Abono", "Por qué"]}>
-                    {reporte.detalleDeCaja.map((a) => (
-                      <tr key={a.id}>
-                        <td className="py-2">{a.persona ?? "Sin nombre"}</td>
-                        <td className="py-2 text-right">{monto(a.monto, a.moneda)}</td>
-                        <td className="py-2 pl-2 text-right text-muted-foreground">
-                          {a.origen === "venta_nueva" ? "Venta de hoy"
-                            : a.origen === "adicional" ? "Abono de otra línea"
-                            : `Completa la venta del ${fecha(a.ventaDelDia ?? "")}${a.closerDeLaVenta ? ` de ${a.closerDeLaVenta}` : ""}`}
-                        </td>
-                      </tr>
-                    ))}
-                  </Tabla>
-                ) : null}
-              </>
-            </div>
           </Contenido>
         </Contenedor>
       );

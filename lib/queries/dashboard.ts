@@ -18,6 +18,7 @@ import {
   citaNiCanceladaNiReagendada,
   citaPorVenir,
   citaVencidaSinResultado,
+  idsDeVentasEn,
   llamadaOcurrio,
   ventasConDiaEn,
 } from "@/lib/queries/metricas-filtros";
@@ -596,14 +597,73 @@ export async function cajaRecaudada(
       total: sql<number>`${sumaDeAbonos()}::float8`,
     })
     .from(abonos)
-    .where(
-      and(
-        filtroCaja(alcance, db),
-        vigente(abonos),
-      ),
-    )
+    .where(and(filtroCaja(alcance, db), vigente(abonos)))
     .groupBy(abonos.moneda)
     .then(cajaConMonedaDelPrograma));
+}
+
+export interface CajaPorOrigen {
+  moneda: string;
+  total: number;
+  deVentasDelPeriodo: number;
+  completanVentasAnteriores: number;
+  adicionales: number;
+}
+
+/** La caja del periodo partida por el origen de cada abono, con el mismo universo de `cajaRecaudada`. */
+export async function cajaPorOrigen(
+  alcance: Alcance,
+  db: Db = dbDeLaApp,
+): Promise<CajaPorOrigen[]> {
+  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
+  const origen = sql<"adicionales" | "de_ventas_del_periodo" | "completan_ventas_anteriores">`case
+    when ${abonos.concepto} = 'adicional' then 'adicionales'
+    when ${inArray(abonos.dealId, idsDeVentasEn(db, rango))} then 'de_ventas_del_periodo'
+    else 'completan_ventas_anteriores'
+  end`;
+  return unaVezPorSolicitud(db, claveDe("cajaPorOrigen", programId, rango.desde, rango.hasta,
+    claveCloser ?? null, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null), () => db
+    .select({
+      moneda: abonos.moneda,
+      origen,
+      total: sql<number>`${sumaDeAbonos()}::float8`,
+    })
+    .from(abonos)
+    .where(and(filtroCaja(alcance, db), vigente(abonos)))
+    // Por posición: el CASE repetido llevaría parámetros con otra numeración y Postgres no lo reconocería como el mismo.
+    .groupBy(sql`1`, sql`2`)
+    .then((filas) => {
+      const redondear = (valor: number) => Math.round(valor * 100) / 100;
+      const porMoneda = new Map<string, Omit<CajaPorOrigen, "total">>();
+      for (const fila of filas) {
+        const actual = porMoneda.get(fila.moneda) ?? {
+          moneda: fila.moneda,
+          deVentasDelPeriodo: 0,
+          completanVentasAnteriores: 0,
+          adicionales: 0,
+        };
+        const total = redondear(fila.total);
+        if (fila.origen === "adicionales") actual.adicionales = total;
+        else if (fila.origen === "de_ventas_del_periodo") actual.deVentasDelPeriodo = total;
+        else actual.completanVentasAnteriores = total;
+        porMoneda.set(fila.moneda, actual);
+      }
+      if (porMoneda.size === 0) {
+        return [{
+          moneda: MONEDA_DE_CAJA,
+          total: 0,
+          deVentasDelPeriodo: 0,
+          completanVentasAnteriores: 0,
+          adicionales: 0,
+        }];
+      }
+      return [...porMoneda.values()]
+        .map((fila) => ({
+          ...fila,
+          total: redondear(fila.deVentasDelPeriodo + fila.completanVentasAnteriores + fila.adicionales),
+        }))
+        .sort((a, b) => a.moneda.localeCompare(b.moneda));
+    }));
 }
 
 /**

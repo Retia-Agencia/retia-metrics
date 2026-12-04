@@ -283,8 +283,8 @@ Fuente: `components/dashboard/operacion.tsx:242-296`.
 ### 5.3 Dinero (se queda, abre en Ayer)
 
 Fuente: `components/dashboard/dinero.tsx:47-93`. Se queda igual: SKUs vendidos, Vendido, Recaudado, Por cobrar, Entró a
-caja por moneda, gráficas y Ventas por cohorte. Gana el desglose de la caja del día en el panel de Entró a caja (venía de
-Hoy). Pierde «¿Vamos a llegar?» del pie.
+caja por moneda, gráficas y Ventas por cohorte. Gana el desglose de la caja del periodo en el panel de Entró a caja (venía de
+Hoy). ✅ hecho en 507. Pierde «¿Vamos a llegar?» del pie.
 
 ### 5.4 Pauta (se queda con su periodo)
 

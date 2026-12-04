@@ -613,6 +613,7 @@ async function CuerpoDelHub({
     const primeraComparacion = comparacionesDe(vista.periodo)[0];
     const cifras = cifrasDeDinero({
       dinero: vista.dinero, desgloseSkus: vista.desgloseSkus, caja: vista.caja, anterior: vista.anterior,
+      origenDeLaCaja: datos.origenDeLaCaja,
       referencia: primeraComparacion ? nombreDePedido(primeraComparacion.pedido, vista.periodo.preset) : undefined,
       detalles, evidencia: datos.evidencia, enlaceDeSkus: datos.enlaceDeSkus, explicaciones, contexto: contextoDeCifras,
     });

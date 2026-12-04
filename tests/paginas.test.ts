@@ -119,6 +119,7 @@ vi.mock("@/lib/queries/vista-dashboard", () => ({ armarVistaDelDashboard, resolv
 vi.mock("@/lib/queries/dashboard", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/dashboard")>(),
   dineroDelRango: vi.fn(async () => ({ vendido: 0, recaudado: 0, porCobrar: 0, sobrepago: 0, ventas: 0, sinSaldoCalculable: 0, sinValorVendido: 0 })),
+  cajaPorOrigen: vi.fn(async () => [{ moneda: "USD", total: 0, deVentasDelPeriodo: 0, completanVentasAnteriores: 0, adicionales: 0 }]),
 }));
 vi.mock("@/lib/queries/tipo-de-cita", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/tipo-de-cita")>(),
@@ -251,7 +252,7 @@ vi.mock("@/lib/queries/vista-hoy", async (importOriginal) => ({
 // El reporte diario (373) arma el día con el mock anterior y devuelve vacíos sus agregados propios.
 const armarReporteDiario = vi.fn(async (entrada: { programId: string; dia: string }) => ({
   ...(await armarVistaDeHoy(entrada)),
-  ventas: [], detalleDeCaja: [], resultados: [], leadsDePauta: 0, leadsDeLaSemana: 0,
+  ventas: [], resultados: [], leadsDePauta: 0, leadsDeLaSemana: 0,
   // 419 E-3: la página ahora construye las Cifras; el mock debe tener los campos del reporte real.
   registros: 0, citasDeManana: [],
   horizontes: [{ clave: "dia", real: 0, meta: null }, { clave: "semana", real: 0, meta: null }],

@@ -143,19 +143,19 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
 // tabla del 437 (dev:local, datos reales). El tope es EXACTO: si una página usa menos, el guardián falla
 // con el número nuevo, y se baja en el mismo commit (el trinquete nunca queda holgado).
 const PAGINAS = {
-  "/hub": { pagina: "app/(app)/hub/page.tsx", tope: 176, escalaConProgramas: true, cargar: datosDelHub("hoy") },
+  "/hub": { pagina: "app/(app)/hub/page.tsx", tope: 170, escalaConProgramas: true, cargar: datosDelHub("hoy") }, // 507: Hoy deja de leer el desglose de la caja del día (sale a Dinero).
   "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 185, // Quedan 185: tres programas cargan El día, tasas, embudo, escalera, motivos y caminos; salen semanas y deals contra agendas.
     escalaConProgramas: true, cargar: datosDelHub("comercial") },
     "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 164, escalaConProgramas: true, cargar: datosDelHub("pauta") },
   "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 164, escalaConProgramas: true, cargar: datosDelHub("dinero") },
-  "/p/[programa]/hub": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: Hoy conserva sus bloques y deja de cargar dinero de ventas para el comparativo.
+  "/p/[programa]/hub": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 61, // Quedan 61: Hoy conserva sus bloques; 507 le quita el desglose de la caja del día.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("hoy") },
-  "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 50, // 505: el reporte del día, las listas de ventas y leads del día, la configuración y la evidencia de ventas.
+  "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 48, // 505 (507: sin el desglose de caja del reporte): el reporte del día, las listas de ventas y leads del día, la configuración y la evidencia de ventas.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("objetivos") },
   "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },
   "/p/[programa]/hub?seccion=pauta": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 22, escalaConProgramas: false, cargar: datosDelHubDelPrograma("pauta") },
-  "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 53, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") },
+  "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 54, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") }, // 507: +1, la caja partida por origen (una lectura agrupada).
   "/mi-espacio (closer)": {
     pagina: "app/(app)/mi-espacio/page.tsx",
     tope: 41, // +5 (Mi día, Fase 2a): los pendientes leen el universo del closer una vez (tablero, fechas, abonos, llamadas, Calendly); el costo no crece con deals.
@@ -184,7 +184,7 @@ const PAGINAS = {
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
   // +1 por programa (503d): las líneas vendidas por su propio día no se derivan de las ventas del periodo (una línea
   // puede venderse después que su deal); antes la lectura de saldos se saltaba cuando no había ventas.
-  "/hub/reporte": { pagina: "app/(app)/hub/reporte/page.tsx", tope: 139, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeReporteDelHub(db, { programas: s.programas, dia: HOY, puedeVerEquipo: true }) },
+  "/hub/reporte": { pagina: "app/(app)/hub/reporte/page.tsx", tope: 133, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeReporteDelHub(db, { programas: s.programas, dia: HOY, puedeVerEquipo: true }) }, // 507: el reporte ya no lee los abonos del desglose de caja.
   "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) },
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },
   "/nerd-stats": { pagina: "app/(app)/nerd-stats/page.tsx", tope: 16, escalaConProgramas: false, cargar: (db) => cargarDatosDeNerdStats(db) },
