@@ -8,6 +8,7 @@ import { estadoDeCobertura, valorDeRazon } from "@/lib/cobertura";
 import type { DatosDeMiEspacio } from "@/lib/mi-espacio/cargar-datos";
 import type { TipoDePendiente } from "@/lib/mi-espacio/pendientes";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
+import { nombreCorto } from "@/lib/vocabulario-metricas";
 
 type DatosMiDia = NonNullable<Extract<DatosDeMiEspacio["deSeccion"], { id: "mi-dia" }>>["datos"];
 
@@ -55,7 +56,7 @@ export function TabMiDia({ slug, datos }: { slug: string; datos: DatosMiDia }) {
     { etiqueta: "Vencidos", valor: num(datos.resumen.vencidos) },
     { etiqueta: "Para hoy", valor: num(datos.resumen.paraHoy) },
     {
-      etiqueta: "Asistencia del mes",
+      etiqueta: `${nombreCorto("asistencia")} del mes`,
       valor: valorDeRazon(datos.resumen.asistencia, pct),
       parcial: estadoDeCobertura(datos.resumen.asistencia) === "parcial",
       href: hrefMetricas,

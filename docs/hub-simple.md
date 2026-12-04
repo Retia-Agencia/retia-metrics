@@ -257,7 +257,7 @@ Fuente: `components/dashboard/reporte-diario.tsx:120-150`, tipo `CifrasDeHoy` en
 | Configuración de Hoy (6 campos) | objetivos y ajustes editables | Objetivos (botón Configurar) |
 | Info de Hoy, selector de día, Descargar PDF | | Se van: cada tarjeta trae su panel; el filtro de periodo reemplaza al selector; D-7 |
 
-### 5.2 Comercial (se queda, abre en Ayer)
+### 5.2 Comercial (✅ hecho en 504; se queda, abre en Ayer)
 
 Fuente: `components/dashboard/operacion.tsx:242-296`.
 
@@ -267,7 +267,8 @@ Fuente: `components/dashboard/operacion.tsx:242-296`.
 | 2 | **Rendimiento del equipo** (D-11, D-17) | Una fila por closer con las tasas por persona: **Personas que asistieron**, **Compraron tras asistir**, **Personas con cita que compraron**, y Citas sin resultado. **Sin fila total y sin citas, llamadas ni ventas** (eso es el bloque 1 con el filtro de closer). Cada celda es la Cifra en tamaño celda, con su panel |
 | 3 | ¿Dónde se pierden? | El embudo de deals creados → agendaron → asistieron → compraron, con Origen y Área |
 | 4 | ¿Cuánto tardan en pagar? (la escalera) | Los grupos de la escalera con su detalle en el panel. Su grupo «Cerró con seguimiento» choca con el tipo Seguimiento: O-7 |
-| 5 | ¿Dónde se quedan y cuánto tardan? | Caminos del setter y de la llamada |
+| 5 | Motivos de pérdida | Motivo, deals y ticket estimado; sale de Detalle de auditoría y conserva el mismo contenido |
+| 6 | ¿Dónde se quedan y cuánto tardan? | Caminos del setter y de la llamada |
 
 | Bloque actual | Destino |
 |---|---|
@@ -277,7 +278,7 @@ Fuente: `components/dashboard/operacion.tsx:242-296`.
 | Auditoría: Abiertos por owner, Sin dueño | Se van: son tareas del tablero de Deals y del Inbox, no métricas (D-6) |
 | Citas por semana | Se va: es Citas con otro periodo |
 | Closers (citas, tasas, barra de cierre, Vendido, Recaudado, Por cobrar) | Tasas → bloque 2. Dinero por closer → Dinero con el filtro de closer. Citas → bloque 1 con el filtro. Barra de cierre → se va |
-| «¿Vamos a llegar?» al pie | Objetivos |
+| «¿Vamos a llegar?» al pie | Se conserva hasta el ticket 505 |
 
 ### 5.3 Dinero (se queda, abre en Ayer)
 

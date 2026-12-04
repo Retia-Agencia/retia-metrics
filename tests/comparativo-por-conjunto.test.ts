@@ -2,10 +2,8 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { calls, cohorts, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveHistorica } from "@/lib/closers/identidad";
-import { dineroDelRango, dineroPorCloserDelRango } from "@/lib/queries/dashboard";
 import { CLAVE_SIN_DUENO } from "@/lib/queries/embudo-con-filas";
-import { detalleDeCifra, detallesDelComparativo, CELDAS_DEL_COMPARATIVO } from "@/lib/queries/vista-metrica";
+import { detalleDeCifra, detallesDeOperacion, CELDAS_DEL_COMPARATIVO } from "@/lib/queries/vista-metrica";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -123,30 +121,22 @@ afterAll(async () => {
 describe("comparativo por conjunto", () => {
   it("conserva exactamente cada celda que se obtenía consultando un closer", async () => {
     const entrada = { programId, slug: "conjunto", hoy: HOY, periodo, origen: "/p/conjunto/hub?seccion=comercial", ahora };
-    const porConjunto = await detallesDelComparativo(entrada, claves, db, ahora);
+    const porConjunto = (await detallesDeOperacion(entrada, claves, db)).comparativo;
 
     for (const clave of claves) {
       for (const metrica of CELDAS_DEL_COMPARATIVO) {
-        expect(porConjunto[clave][metrica], `${clave} ${metrica}`).toEqual(
-          await detalleDeCifra(metrica, { ...entrada, claveCloser: clave }, db),
-        );
+        const esperado = await detalleDeCifra(metrica, { ...entrada, claveCloser: clave }, db);
+        if (metrica === "cierres") {
+          delete esperado.resumen.dinero;
+          esperado.resumen.subtotal.caja = [];
+        }
+        expect(porConjunto[clave][metrica], `${clave} ${metrica}`).toEqual(esperado);
       }
     }
+    expect(porConjunto[claves[0]].cierres.resumen.dinero).toBeUndefined();
     // Ni el cierre anulado ni el del otro programa se cuelan en la fila de Ana.
     expect(porConjunto[claves[0]].cierres.resumen.subtotal.cantidad).toBe(1);
     expect(porConjunto[claves[2]].caja.resumen.subtotal.caja).toEqual([{ moneda: "USD", total: 100 }]);
     expect(porConjunto[claves[3]].caja.resumen.subtotal.caja).toEqual([{ moneda: "USD", total: 70 }]);
-  });
-
-  it("conserva exactamente el dinero de cada closer", async () => {
-    const clavesDeDinero = [...claves, claveHistorica("Cara")];
-    const porConjunto = await dineroPorCloserDelRango({ programId, rango, cohorteId: cohortId }, clavesDeDinero, db);
-    for (const clave of clavesDeDinero) {
-      expect(porConjunto.get(clave), clave).toEqual(
-        await dineroDelRango({ programId, rango, cohorteId: cohortId, claveCloser: clave }, db),
-      );
-    }
-    expect(porConjunto.get(claves[0])?.vendido).toBe(900);
-    expect(porConjunto.get(claves[1])).toMatchObject({ vendido: 1000, recaudado: 0, sinSaldoCalculable: 1 });
   });
 });

@@ -6,9 +6,8 @@ import { embudoPorCloser } from "@/lib/queries/dashboard";
 import { embudoPorEtapas } from "@/lib/queries/embudo-etapas";
 import { TAMANO_PAGINA, type Metrica } from "@/lib/queries/metricas-con-filas";
 import {
-  claveDeAbiertos,
   codigoDeCloser,
-  detallesDelComparativo,
+  detallesDeOperacion,
   detallesDelEmbudo,
   vistaDeLista,
   type DetalleDeCifra,
@@ -153,13 +152,9 @@ describe("ticket 188: el embudo por etapas abre su lista", () => {
         [`otros ${p.paso}`, p.otros, detalles.otros[p.paso]],
       ] as [string, number, DetalleDeCifra][]).filter(([, cifra]) => cifra > 0),
       ...embudo.tiempoEnEtapa.map((t) => [`tiempo ${t.etapa}`, t.deals, detalles.tiempo[t.etapa]] as [string, number, DetalleDeCifra]),
-      ...embudo.abiertos.map((a) => [`abiertos ${a.etapa}/${a.ownerNombre}`, a.deals, detalles.abiertos[claveDeAbiertos(a.etapa, a.ownerUserId)]] as [string, number, DetalleDeCifra]),
-      ...embudo.sinDuenoPorAntiguedad.map((s) => [`sin dueño ${s.bucket}`, s.deals, detalles.sinDueno[s.bucket]] as [string, number, DetalleDeCifra]),
     ];
     // La prueba no es trivial: hay cifras en varias páginas y en cada familia.
     expect(embudo.conversion.todas.entraron).toBeGreaterThan(TAMANO_PAGINA);
-    expect(embudo.abiertos.some((a) => a.ownerUserId === null)).toBe(true);
-    expect(embudo.sinDuenoPorAntiguedad.some((s) => s.deals > 0)).toBe(true);
 
     for (const [nombre, cifra, detalle] of casos) {
       expect(detalle.resumen.subtotal.cantidad, nombre).toBe(cifra);
@@ -169,16 +164,6 @@ describe("ticket 188: el embudo por etapas abre su lista", () => {
       expect(new Set(filas!.map((f) => f.dealId)).size, nombre).toBe(cifra);
       expect(filas!.some((f) => anulados.has(f.dealId!) || delOtroPrograma.has(f.dealId!)), nombre).toBe(false);
     }
-    // El tramo de "sin dueño" y la antigüedad de su lista miden lo mismo: días de calendario de Bogotá.
-    for (const s of embudo.sinDuenoPorAntiguedad.filter((s) => s.deals > 0)) {
-      expect(detalles.sinDueno[s.bucket].desgloses.porAntiguedad.map((l) => l.etiqueta)).toEqual([s.bucket]);
-    }
-    // La celda de abiertos de un dueño trae exactamente sus deals, con una sola etiqueta de closer (punto 4).
-    const deLucia = embudo.abiertos.find((a) => a.ownerUserId === lucia)!;
-    const filasDeLucia = await todasLasPaginas(detalles.abiertos[claveDeAbiertos(deLucia.etapa, lucia)]);
-    expect(filasDeLucia!.map((f) => f.dealId).sort()).toEqual([...deLucia.dealIds].sort());
-    expect(deLucia.ownerNombre).toBe("Lucía");
-    expect(new Set(filasDeLucia!.map((f) => f.closer))).toEqual(new Set(["Lucía"]));
   });
 
   it("una lista del embudo con un paso inventado no trae el embudo entero", async () => {
@@ -193,12 +178,11 @@ describe("ticket 188: el embudo por etapas abre su lista", () => {
 describe("ticket 188: cada celda del comparativo abre la lista de ese closer", () => {
   it("agendas, shows, cierres, caja y los grupos de las tasas cuadran celda por celda", async () => {
     const comparativo = await embudoPorCloser({ programId: programaA, rango }, db, ahora);
-    const detalles = await detallesDelComparativo(
-      { programId: programaA, slug: "e188-a", hoy, periodo, origen: "/p/e188-a/hub?seccion=comercial" },
+    const detalles = (await detallesDeOperacion(
+      { programId: programaA, slug: "e188-a", hoy, periodo, origen: "/p/e188-a/hub?seccion=comercial", ahora },
       comparativo.map((f) => f.clave),
       db,
-      ahora,
-    );
+    )).comparativo;
     expect(comparativo.length).toBeGreaterThan(1);
     for (const fila of comparativo) {
       const celdas = detalles[fila.clave];

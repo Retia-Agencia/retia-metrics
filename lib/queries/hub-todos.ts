@@ -4,9 +4,8 @@ import type { EntradaDePeriodo } from "@/lib/periodo";
 import { escaleraPorPrograma } from "@/lib/queries/escalera-todos";
 import { leerVamosALlegar, type VamosALlegar as DatosVamosALlegar } from "@/lib/queries/vamos-a-llegar";
 import { armarReporteDiario } from "@/lib/queries/reporte-diario";
-import { vistaDealsContraAgendas } from "@/lib/queries/vista-deals-contra-agendas";
 import { armarVistaDeTodos } from "@/lib/queries/vista-todos";
-import { detallesDeOperacion, detallesDelDashboard } from "@/lib/queries/vista-metrica";
+import { detalleDeCifra, detallesDeOperacion, detallesDelDashboard } from "@/lib/queries/vista-metrica";
 
 export type SeccionDelHubDeTodos = "hoy" | "comercial" | "pauta" | "dinero";
 
@@ -52,12 +51,12 @@ async function cargarComercial(db: Db, vista: VistaDeTodosCargada, hoy: string, 
     escaleraPorPrograma({ programas: vista.programas.map((fila) => fila.programa), hoy, periodo: vista.periodo, origen, conListas }, db),
     Promise.all(vista.programas.map(async (fila) => {
       const datos = { programId: fila.programa.id, slug: fila.programa.slug, hoy, periodo: vista.periodo, claveCloser: null, origen };
-      const [detalles, dealsContraAgendas, detallesOperacion] = await Promise.all([
+      const [detalles, citasSinResultado, detallesOperacion] = await Promise.all([
         detallesDelDashboard(datos, db),
-        vistaDealsContraAgendas(datos, db),
+        detalleDeCifra("citas_sin_marcar", datos, db),
         detallesDeOperacion(datos, fila.dashboard.comparativo.map((comparacion) => comparacion.clave), db),
       ]);
-      return { fila, detalles, dealsContraAgendas, detallesOperacion };
+      return { fila, detalles, citasSinResultado, detallesOperacion };
     })),
   ]);
   return { escalera, operaciones };

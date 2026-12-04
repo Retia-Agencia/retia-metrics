@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Cifra } from "@/components/cifra-con-lista";
 import { razon } from "@/lib/cobertura";
-import { CONCEPTOS_DE_COMERCIAL, cifrasClaveDeComercial, cifrasDeCloser } from "@/lib/hub/cifras-de-comercial";
+import { CONCEPTOS_DE_COMERCIAL, cifrasClaveDeComercial } from "@/lib/hub/cifras-de-comercial";
 import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
 import { explicacionDe, explicacionesDeRecorridos } from "@/lib/metricas/explicacion";
 import type { EmbudoDelRango } from "@/lib/queries/dashboard";
@@ -51,15 +51,6 @@ describe("419 E-3 Comercial: fichas reales y cifras sin consultas", () => {
       }
       expect(cifras.citas.explicacion.evidencia).toBeNull();
     }
-  });
-
-  it("conserva el guion de las celdas heredadas sin cambiar el valor explicado", () => {
-    const cifra = cifrasDeCloser({ fila: { ...embudo(), agendas: 0, clave: "id-opaco", closerId: "Closer" }, explicaciones, contexto }).citas;
-    expect(cifra.valor).toBe(0);
-    expect(cifra.textoDelValor).toBe("0");
-    const html = renderToStaticMarkup(createElement(Cifra, { cifra, tamano: "celda" }, "—"));
-    expect(html).toContain("—");
-    expect(html).toContain('data-abre-explicacion=""');
   });
 
   it("resuelve los grupos y escalones desde sus variables aprobadas", () => {

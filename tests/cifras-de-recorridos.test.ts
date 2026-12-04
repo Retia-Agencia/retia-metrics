@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { calls, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cifrasDeAuditoria, cifrasDeCaminos, cifrasDeCitasPorSemana, cifrasDeEscalera, cifrasDelEmbudoComercial } from "@/lib/hub/cifras-de-recorridos";
+import { cifrasDeAuditoria, cifrasDeCaminos, cifrasDeEscalera, cifrasDelEmbudoComercial } from "@/lib/hub/cifras-de-recorridos";
 import type { CifraDeMetrica, ExplicacionDeConcepto } from "@/lib/metricas/cifra";
 import { cargarEmbudoComercial } from "@/lib/queries/embudo-comercial";
 import { embudoPorEtapas } from "@/lib/queries/embudo-etapas";
 import { ESCALONES, GRUPOS_DE_CIERRE } from "@/lib/queries/escalera";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { vistaDeEscalera } from "@/lib/queries/vista-escalera";
-import { claveDeAbiertos, detalleDeCifra, detallesDelEmbudo, detallesPorSemana, proximasPorSemana, vistaDeLista, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
+import { detalleDeCifra, vistaDeLista, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -132,7 +132,7 @@ describe("419 E-2: los recorridos comerciales", () => {
       expect(s.cantidad.explicacion.filtros).toContainEqual(["Origen del deal", "Todos"]);
     });
   });
-  it("caminos y auditoría preservan todos los conteos; las fotos conservan cohorte y no dicen periodo ni closer", async () => {
+  it("caminos preserva todos los conteos", async () => {
     const embudo = await embudoPorEtapas(db, { programId, rango: contexto.rango }, ahora);
     const caminos = cifrasDeCaminos({ ...entrada, embudo });
     caminos.forEach((c, i) => c.pasos.forEach((p, j) => {
@@ -140,33 +140,6 @@ describe("419 E-2: los recorridos comerciales", () => {
       expect([p.pasaron.valor, p.siguen.valor, p.perdidos.valor]).toEqual([original.pasaron, original.siguenAqui, original.perdidosAqui]);
       expect(p.pasaron.explicacion.evidencia).toBeNull();
     }));
-    const detalles = await detallesDelEmbudo(parametros, db, ahora);
-    const conDetalles = { ...embudo,
-      abiertos: embudo.abiertos.map((f) => ({ ...f, detalle: detalles.abiertos[claveDeAbiertos(f.etapa, f.ownerUserId)] })),
-      sinDuenoPorAntiguedad: embudo.sinDuenoPorAntiguedad.map((f) => ({ ...f, detalle: detalles.sinDueno[f.bucket] })),
-    };
-    const a = cifrasDeAuditoria({ ...entrada, embudo: conDetalles });
-    for (const [i, fila] of conDetalles.abiertos.entries()) expect(await total(fila.detalle)).toBe(a.abiertos[i].cifra.valor);
-    for (const [i, fila] of conDetalles.sinDuenoPorAntiguedad.entries()) expect(await total(fila.detalle)).toBe(a.sinDueno[i].cifra.valor);
-    expect(a.abiertos.map((x) => x.cifra.valor)).toEqual(embudo.abiertos.map((x) => x.deals));
-    expect(a.sinDueno.map((x) => x.cifra.valor)).toEqual(embudo.sinDuenoPorAntiguedad.map((x) => x.deals));
-    for (const f of [...a.abiertos, ...a.sinDueno]) expect(f.cifra.explicacion.filtros.map(([k]) => k)).not.toContain("Periodo");
-  });
-  it("semanas: fusiona sin perder las futuras, usa el rango de cada semana y prueba cada lista", async () => {
-    const semanas = await detallesPorSemana(parametros, db);
-    const proximas = await proximasPorSemana(parametros, db);
-    const c = cifrasDeCitasPorSemana({ ...entrada, semanas, proximas });
-    expect(c.length).toBeGreaterThan(0);
-    for (const s of c) {
-      const original = semanas.find((f) => f.semana.desde === s.desde);
-      const futura = proximas.find((f) => f.semana.desde === s.desde);
-      for (const [cifra, detalle] of [[s.realizadas, original?.shows], [s.noAsistio, original?.noShows], [s.sinMarcar, original?.pendientes], [s.futuras, futura?.futuras]] as const) {
-        expect(cifra.valor).toBe(detalle?.resumen.subtotal.cantidad ?? 0);
-        if (detalle) expect(await total(detalle)).toBe(cifra.valor);
-      }
-      expect(s.realizadas.explicacion.filtros).toContainEqual(["Periodo", s.semana]);
-    }
-    expect(cifrasDeCitasPorSemana({ ...entrada, semanas: [], proximas: [] })).toEqual([]);
   });
   it("ninguna explicación contiene jerga ni puntos repetidos, y no inventa estados", async () => {
     const embudo = await embudoPorEtapas(db, { programId, rango: contexto.rango }, ahora);

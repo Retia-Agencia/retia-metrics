@@ -8,7 +8,7 @@ import { banderasDelPulso } from "@/lib/queries/banderas-del-pulso";
 import { embudoPorCloser, sinResultadoDelRango } from "@/lib/queries/dashboard";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { showsSinGrain } from "@/lib/queries/sin-grain";
-import { detallesDelComparativo, detallesDelDashboard, sinListas, vistaDeLista, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
+import { detallesDeOperacion, detallesDelDashboard, sinListas, vistaDeLista, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -111,7 +111,7 @@ describe("419 E-2: pendientes y closers, paridad con listas reales en PGlite", (
   });
   it("cada closer conserva sus citas y ventas; la caja queda en quien cobró y separada por moneda", async () => {
     const filas = (await embudoPorCloser({ programId, rango: periodo.a }, db, ahora)).map((f) => ({ ...f, comisionUsd: 0, ventasSinComision: 0 }));
-    const detalles = await detallesDelComparativo({ programId, slug: "pend419", hoy: comun.hoy, periodo, origen: "/p/pend419/hub", ahora }, filas.map((f) => f.clave), db, ahora);
+    const detalles = (await detallesDeOperacion({ programId, slug: "pend419", hoy: comun.hoy, periodo, origen: "/p/pend419/hub", ahora }, filas.map((f) => f.clave), db)).comparativo;
     const c = cifrasDeClosersDeHoy({ ...comun, filas, detalles, explicaciones: closers });
     for (const [i, original] of filas.entries()) {
       expect(c[i].citas.valor).toBe(original.agendas);

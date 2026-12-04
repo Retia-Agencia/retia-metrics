@@ -7,7 +7,6 @@ import {
   cifrasClaveDeComercial,
   cifrasDelDia,
   cifrasDeCloser,
-  MOTIVO_SIN_VENTAS_DEL_CLOSER,
   periodoDeComercial,
   type ContextoDeComercial,
   type ExplicacionesDeComercial,
@@ -15,9 +14,8 @@ import {
 import { FRASE_CERO, FRASE_NO_CALCULABLE, FRASE_PUNTOS, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
 import { entradaDesdeRazon, MOTIVO_SIN_DATOS_DE_LA_RAZON } from "@/lib/metricas/razon-a-cifra";
 import { embudoDelRango, embudoPorCloser, type EmbudoDelRango } from "@/lib/queries/dashboard";
-import { SIN_DINERO } from "@/lib/queries/dinero-de-ventas";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
-import { detalleDeCifra, detallesDelComparativo, sinListas, vistaDeLista, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
+import { codigoDeCloser, detalleDeCifra, detallesDeOperacion, sinListas, vistaDeLista, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -252,26 +250,11 @@ describe("419 E-2: las cifras clave de Comercial", () => {
 describe("419 E-2: la fila de un closer, celda por celda", () => {
   const fila = { ...embudo({ agendas: 0 }), clave: "u-ana", closerId: "Ana" };
 
-  it("las celdas llevan al closer en «Calculada con» y 0 citas es cero, no «—»", () => {
-    const c = cifrasDeCloser({ fila, dinero: { ...SIN_DINERO, vendido: 3000, recaudado: 1200, porCobrar: 1800, ventas: 3, lineas: 3 }, explicaciones, contexto });
+  it("las tasas llevan al closer en «Calculada con»", () => {
+    const c = cifrasDeCloser({ fila, explicaciones, contexto });
     expect(c.closer).toBe("Ana");
-    expect(c.citas.textoDelValor).toBe("0");
     expect(c.asistencia.explicacion.filtros.at(-1)).toEqual(["Closer", "Ana"]);
-    expect([c.vendido.textoDelValor, c.recaudado.textoDelValor, c.porCobrar.textoDelValor]).toEqual(["USD 3.000,00", "USD 1.200,00", "USD 1.800,00"]);
-    expect(c.vendido.etiquetas).toEqual([]);
     expect(cifrasDeCloser({ fila: { ...fila, closerId: null }, explicaciones, contexto }).closer).toBe("Sin closer");
-  });
-
-  it("sin ventas el dinero es «—» con su motivo; una venta sin saldo calculable lo vuelve parcial", () => {
-    for (const dinero of [undefined, SIN_DINERO]) {
-      const c = cifrasDeCloser({ fila, dinero, explicaciones, contexto });
-      expect(c.vendido.textoDelValor).toBe("—");
-      expect(c.porCobrar.explicacion.lectura[0][1]).toContain(MOTIVO_SIN_VENTAS_DEL_CLOSER);
-    }
-    const c = cifrasDeCloser({ fila, dinero: { ...SIN_DINERO, vendido: 1000, recaudado: 1000, ventas: 1, lineas: 1, sinSaldoCalculable: 1 }, explicaciones, contexto });
-    expect(c.porCobrar.textoDelValor).toBe("USD 0,00");
-    expect(c.vendido.etiquetas).toEqual([]);
-    expect(c.porCobrar.explicacion.lectura).toContainEqual(["Parcial", "1 venta quedó fuera porque no tiene valor vendido o tiene abonos en otra moneda."]);
   });
 });
 
@@ -383,21 +366,22 @@ describe("419 E-2: paridad cifra = lista en Comercial", () => {
 
   it("la fila de cada closer: sus celdas y sus listas cuentan lo mismo", async () => {
     const filas = await embudoPorCloser({ programId: programaA, rango }, db, ahora);
-    const detalles = await detallesDelComparativo({ programId: programaA, slug: "e419-a", hoy, periodo, origen }, filas.map((f) => f.clave), db, ahora);
+    const entradaDetalle = { programId: programaA, slug: "e419-a", hoy, periodo, origen, ahora };
+    const detalles = (await detallesDeOperacion(entradaDetalle, filas.map((f) => f.clave), db)).comparativo;
+    const citasSinResultado = await detalleDeCifra("citas_sin_marcar", { ...entradaDetalle, claveCloser: null }, db);
     const deAna = filas.find((f) => f.clave === ana)!;
-    const c = cifrasDeCloser({ fila: deAna, detalles: detalles[ana], explicaciones, contexto: ctx });
+    const c = cifrasDeCloser({ fila: deAna, citasSinResultado, detalles: detalles[ana], explicaciones, contexto: ctx });
     expect(c.asistencia.explicacion.formula.conLosNumeros).toBe("Con los números de esta cifra: 3 ÷ 6 = 50,0%");
     expect(c.asistencia.explicacion.evidencia?.boton).toBe("Ver las 6 personas con resultado marcado");
     expect(await totalDeLaLista(detalles[ana].grupo_citas)).toBe(deAna.grupo.deals);
     expect(await totalDeLaLista(detalles[ana].grupo_shows)).toBe(deAna.grupo.conShow);
-    expect(await totalDeLaLista(detalles[ana].agendas)).toBe(c.citas.valor);
-    expect(c.sinMarcar?.valor).toBe(3);
     expect(await totalDeLaLista(detalles[ana].grupo_pendientes)).toBe(3);
+    expect(c.citasSinResultado.valor).toBe(3);
+    expect(c.citasSinResultado.explicacion.evidencia?.href).toContain(`closer=${codigoDeCloser(ana)}`);
 
-    const deBeto = cifrasDeCloser({ fila: filas.find((f) => f.clave === beto)!, detalles: detalles[beto], explicaciones, contexto: ctx });
+    const deBeto = cifrasDeCloser({ fila: filas.find((f) => f.clave === beto)!, citasSinResultado, detalles: detalles[beto], explicaciones, contexto: ctx });
     expect(deBeto.asistencia.textoDelValor).toBe("50,0%");
     expect(deBeto.cierreDeVentas.textoDelValor).toBe("0,0%");
-    expect(deBeto.sinMarcar).toBeNull();
     // La suma de los closers da el grupo del programa: cada persona cuenta en un solo closer.
     expect(filas.reduce((s, f) => s + f.grupo.deals, 0)).toBe(8);
   });

@@ -359,7 +359,6 @@ const REGLAS_DE_ARQUITECTURA = [
       "lib/series-pasos.ts",
       "components/dashboard/graficas-de-dinero.tsx",
       "components/dashboard/dinero.tsx",
-      "components/deals-contra-agendas.tsx",
     ],
   },
   {

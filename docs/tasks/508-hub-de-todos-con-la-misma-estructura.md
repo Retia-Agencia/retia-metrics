@@ -24,3 +24,8 @@ status: todo
 - Una cita de un programa nunca aparece en la lista de otro.
 - Los conteos de `/hub` son la suma de los de cada programa con el mismo filtro; los % se ven por programa.
 - Respeta el guardián de consultas por página (438, 445, 447).
+
+## Heredado del 504 (3-dic)
+
+En `/hub`, Rendimiento del equipo sale con las tasas en texto y sin panel: esa página no arma `cifrasDeCloser`. Al darle
+la misma estructura, cada celda tiene que abrir su panel como en `/p/[programa]/hub`.
