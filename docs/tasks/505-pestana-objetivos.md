@@ -3,7 +3,7 @@ id: 505
 etapa: hub
 serves: "docs/hub-simple.md §5.5 · D-1, D-12 · enmienda docs/diseno-cifra-y-pauta.md §4.1 y el ticket 420 §4.1"
 depends: []
-status: en curso
+status: done
 ---
 
 # 505 · La pestaña Objetivos
