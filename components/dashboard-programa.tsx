@@ -62,7 +62,7 @@ export function DashboardPrograma({
    * enlaces a Metas, Programa o una lista.
    */
   veEquipo?: boolean;
-  /** El día de hoy en Bogotá: Comercial dice "hoy" en el contexto de cada cifra (ticket 372). */
+  /** El día de hoy en Bogotá: el eje de las gráficas de Dinero no pasa de aquí. */
   hoy: string;
   embudoComercial?: PasoComercialConDetalle[];
   origenEmbudo?: "todos" | OrigenEmbudoComercial;
@@ -80,7 +80,6 @@ export function DashboardPrograma({
         detallesOperacion={detallesOperacion}
         citasSinResultado={citasSinResultado}
         veEquipo={veEquipo}
-        hoy={hoy}
         embudoComercial={embudoComercial}
         origenEmbudo={origenEmbudo}
         enlacesDeOrigen={enlacesDeOrigen}

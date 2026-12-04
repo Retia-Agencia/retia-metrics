@@ -46,7 +46,6 @@ export function Dinero({
 }) {
   return (
     <section id="dinero" className="scroll-mt-4 space-y-4">
-      <h2 className="text-xl font-semibold">Dinero</h2>
       <div className="grid gap-3 lg:grid-cols-4">
         <TarjetaDeCifrasDeDinero cifras={cifras} fraccion={fraccionRecaudada} />
         <div className="grid min-w-0 content-start gap-3 sm:grid-cols-2 lg:grid-cols-1">

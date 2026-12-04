@@ -775,7 +775,7 @@ Nació del recorrido por Hub › Comercial, Hoy y Dinero del 4-nov ("satura, tod
    dibuja**: el bloque dice en una línea por qué ("Con un closer elegido, el embudo empieza en Agendadas: registros y
    deals nacen del formulario"). Las columnas de comparación existen solo si hay comparación. El "—" de la regla del
    vacío (punto 6) queda para la celda suelta, nunca para una fila o columna entera.
-5. **Poco texto y al grano.** Bajo el título, una línea de contexto (`ContextoDeCifra`) y nada más. Fórmulas,
+5. **Poco texto y al grano.** Bajo el título, una línea de contexto y nada más. Fórmulas,
    universos, fechas y excepciones van en **"Cómo se calcula"** (`components/como-se-calcula.tsx`), que además enlaza la
    lista que sustenta la cifra. Ningún párrafo explicativo suelto en la pantalla.
 6. **Nada redundante.** Una cifra aparece una vez por pantalla; si otro bloque la necesita, la referencia. Si dos
