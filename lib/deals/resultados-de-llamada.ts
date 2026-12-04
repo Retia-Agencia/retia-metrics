@@ -175,8 +175,3 @@ export function showPorCita(realizadas: number, citasDebidas: number): number | 
 export function noShowPorCita(noShows: number, ocurridas: number): number | null {
   return dividir(noShows, ocurridas + noShows);
 }
-
-/** % de no show POR DEAL: deals con cita ocurrida y sin show ÷ deals con resultado marcado (complemento de `showPorDeal`). */
-export function noShowPorDeal(dealsSinShow: number, dealsConResultado: number): number | null {
-  return dividir(dealsSinShow, dealsConResultado);
-}

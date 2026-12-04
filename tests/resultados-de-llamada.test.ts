@@ -14,7 +14,6 @@ import {
   porMarcarPorCloser,
   noAsistio,
   noShowPorCita,
-  noShowPorDeal,
   ocurrio,
   RESULTADOS_QUE_OCURRIERON,
   showPorCita,
@@ -53,15 +52,12 @@ describe("resultados de llamada", () => {
     expect(showPorCita(1, 2)).toBe(0.5);
     expect(noShowPorCita(1, 1)).toBe(0.5);
     expect(noShowPorCita(1, 1)).toBeCloseTo(1 - showPorCita(1, 2)!);
-    expect(noShowPorDeal(0, 1)).toBe(0);
-    expect(noShowPorDeal(1, 4)).toBe(0.25);
   });
 
   it("sin base no hay tasa: es null, nunca 0", () => {
     expect(showPorDeal(0, 0)).toBeNull();
     expect(showPorCita(0, 0)).toBeNull();
     expect(noShowPorCita(0, 0)).toBeNull();
-    expect(noShowPorDeal(0, 0)).toBeNull();
   });
 
   it("cita sin resultado: agendada con la hora en el corte (inclusive); sin hora o con resultado no lo es", () => {
