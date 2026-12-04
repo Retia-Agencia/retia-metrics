@@ -34,7 +34,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [x] | 503 | [El tipo de cada cita, y cómo se reparten citas y ventas](./503-el-tipo-de-cada-cita.md) | 501, 502 | done · 3-dic · seis partes (a-f) más el recorrido (#138), migraciones 0166 y 0167 · sigue el 513 |
 | [x] | 504 | [Comercial podada](./504-comercial-podada.md) | 501 | done · 3-dic · recorrido en claro, oscuro y 375 px · lo de `/hub` pasa al 508 |
 | [x] | 505 | [La pestaña Objetivos](./505-pestana-objetivos.md) | · | done · 4-dic · PR #145 · recorrido en claro, oscuro y 375 px · DQ-1 aplicada |
-| [x] | 506 | [Se retira la pestaña Hoy](./506-retiro-de-hoy.md) | 501, 504, 505 | en main |
+| [x] | 506 | [Se retira la pestaña Hoy](./506-retiro-de-hoy.md) | 501, 504, 505 | done · 4-dic · PR #149 · recorrido de ambos Hubs y redirecciones · Objetivos en una sola capa |
 | [x] | 507 | [Dinero y Pauta podadas](./507-dinero-y-pauta-podadas.md) | 501, 505 | done · 4-dic · PR #147 y #148 · recorrido en claro, oscuro y 375 px · Dinero desglosa la caja por origen; Pauta usa las fórmulas del Excel |
 | [ ] | 508 | [El Hub de todos los programas con la misma estructura](./508-hub-de-todos-con-la-misma-estructura.md) | 504 a 507 | todo |
 | [ ] | 509 | [Juanito manda a las 7 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) | 501 | todo · espera O-8 (Alejo) |
