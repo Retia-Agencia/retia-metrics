@@ -12,7 +12,6 @@ import { vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { alertasDelPrograma } from "@/lib/queries/alertas";
 import { leerConfiguracionDeHoy } from "@/lib/queries/configuracion-de-hoy";
-import { dineroPorCloserDelRango } from "@/lib/queries/dashboard";
 import {
   cargarEmbudoComercial,
   type AreaEmbudoComercial,
@@ -26,7 +25,6 @@ import { calcularProyeccionDeRoas, proyeccionesConfirmadas } from "@/lib/queries
 import type { ReporteDiario } from "@/lib/queries/reporte-diario";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { leerSeriesDeDinero } from "@/lib/queries/series-dinero";
-import { vistaDealsContraAgendas } from "@/lib/queries/vista-deals-contra-agendas";
 import {
   armarVistaDelDashboard,
   type ContextoDeVista,
@@ -104,13 +102,6 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku, origen,
   };
   const comparativoClaves = vista.comparativo.map((fila) => fila.clave);
-  const dineroPorCloserPendiente = seccion === "comercial" && !sinActividad && veEquipo
-    ? dineroPorCloserDelRango(
-        { programId: programa.id, rango: vista.periodo.a, cohorteId },
-        comparativoClaves,
-        db,
-      )
-    : undefined;
   const periodoDelDia = { preset: "custom" as const, a: { desde: diaDelReporte, hasta: diaDelReporte }, b: null };
   const listaDelDia = (metrica: "leads" | "citas_debidas" | "citas_sin_marcar") =>
     detalleDeCifra(metrica, {
@@ -157,12 +148,11 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
           { programId: programa.id, slug, hoy: hoyDeLaPestana, periodo: vista.periodo, cohorteId, origen },
           comparativoClaves,
           db,
-          dineroPorCloserPendiente,
         )
       : undefined,
     seccion === "comercial" && !sinActividad
       ? cargarVistaComercial(db, {
-          programa, busqueda, vista, cohorteId, cohorteIdDeB, origen, hoy, veEquipo, rol, dineroPorCloserPendiente,
+          programa, busqueda, vista, cohorteId, cohorteIdDeB, origen, hoy, veEquipo, rol,
         })
       : null,
     seccion === "comercial" && !sinActividad
@@ -257,7 +247,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
 
 async function cargarVistaComercial(
   db: Db,
-  { programa, busqueda, vista, cohorteId, cohorteIdDeB, origen, hoy, veEquipo, rol, dineroPorCloserPendiente }: {
+  { programa, busqueda, vista, cohorteId, cohorteIdDeB, origen, hoy, veEquipo, rol }: {
     programa: { id: string; slug: string };
     busqueda: Record<string, string | string[] | undefined>;
     vista: VistaDelDashboard;
@@ -267,7 +257,6 @@ async function cargarVistaComercial(
     hoy: string;
     veEquipo: boolean;
     rol: Rol | null;
-    dineroPorCloserPendiente?: ReturnType<typeof dineroPorCloserDelRango>;
   },
 ) {
   const slug = programa.slug;
@@ -279,8 +268,7 @@ async function cargarVistaComercial(
   const filtroDeArea: AreaEmbudoComercial | undefined = areaEmbudo === "todas" ? undefined : areaEmbudo;
   const datos = { programId: programa.id, slug, hoy, periodo: vista.periodo, claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku, origen };
   const metricas = ["embudo_comercial_creados", "embudo_comercial_agendaron", "embudo_comercial_shows", "embudo_comercial_compraron"] as const;
-  const [dealsContraAgendas, pasos, detallesEmbudo, escalera, dineroPorCloser] = await Promise.all([
-    vistaDealsContraAgendas({ ...datos, cohorteIdDeB }, db),
+  const [pasos, detallesEmbudo, escalera] = await Promise.all([
     cargarEmbudoComercial(
       db, { programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser, cohorteId },
       filtroDeOrigen, filtroDeArea,
@@ -289,7 +277,6 @@ async function cargarVistaComercial(
       metrica, { ...datos, origenDeal: filtroDeOrigen, area: filtroDeArea }, db,
     ))),
     vistaDeEscalera({ ...datos, cohorteIdDeB, conEquipo: veEquipo }, db),
-    dineroPorCloserPendiente ?? Promise.resolve(new Map()),
   ]);
   const enlacesDeOrigen = Object.fromEntries((["todos", "completo", "parcial"] as const).map((valor) => {
     const url = new URL(origen, "http://retia.local");
@@ -316,7 +303,6 @@ async function cargarVistaComercial(
       desgloses: { ...valor.desgloses, porCloser: [] },
     };
   return {
-    dealsContraAgendas: proyectar(dealsContraAgendas),
     embudo: pasos.map((paso, indice) => ({
       ...paso,
       detalle: proyectarDetalleDelEmbudo(detallesEmbudo[indice]),
@@ -327,7 +313,6 @@ async function cargarVistaComercial(
     areaEmbudo,
     enlacesDeArea,
     escalera: proyectar(escalera),
-    dineroPorCloser: Object.fromEntries(dineroPorCloser),
   };
 }
 

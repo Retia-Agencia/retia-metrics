@@ -1,11 +1,11 @@
 /** Comercial: escalera, pérdidas, caminos, semanas y auditoría. Solo presenta datos ya consultados (419 E-2). */
 import { num } from "@/lib/format";
-import { comparacionCon, enCurso, filtrosDelHub, listaDeDetalle, periodoEnPalabras, periodoDelHub, type ContextoDelHub } from "@/lib/hub/contexto-de-cifras";
+import { comparacionCon, enCurso, filtrosDelHub, listaDeDetalle, periodoEnPalabras, type ContextoDelHub } from "@/lib/hub/contexto-de-cifras";
 import { armarCifra, type EntradaDeCifra, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
 import type { PasoDelEmbudoComercial } from "@/lib/queries/embudo-comercial";
 import type { AbiertosPorEtapaYOwner, SinDuenoPorAntiguedad, ResultadoEmbudoEtapas } from "@/lib/queries/embudo-etapas";
 import type { CeldaDeEscalera, FilaDeEscalera, VistaDeEscalera } from "@/lib/queries/vista-escalera";
-import type { DetalleDeCifra, DetallesDeOperacion } from "@/lib/queries/vista-metrica";
+import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
 /** Claves de presentación pendientes de las fichas de E-1; el texto siempre llega del llamador. */
 export type ExplicacionesDeRecorridos = Readonly<Record<string, ExplicacionDeConcepto>>;
@@ -70,22 +70,6 @@ export function cifrasDeCaminos(e: ContextoDeRecorridos & { embudo: ResultadoEmb
       };
     }),
   }));
-}
-
-export function cifrasDeCitasPorSemana(e: ContextoDeRecorridos & Pick<DetallesDeOperacion, "semanas" | "proximas">) {
-  const cifra = constructor(e);
-  const filas = new Map<string, { desde: string; hasta: string; shows?: DetalleDeCifra; noShows?: DetalleDeCifra; pendientes?: DetalleDeCifra; futuras?: DetalleDeCifra }>();
-  for (const s of e.semanas) filas.set(s.semana.desde, { ...s.semana, shows: s.shows, noShows: s.noShows, pendientes: s.pendientes });
-  for (const p of e.proximas) filas.set(p.semana.desde, { ...(filas.get(p.semana.desde) ?? p.semana), futuras: p.futuras });
-  return [...filas.values()].filter((s) => [s.shows, s.noShows, s.pendientes, s.futuras].some((d) => (d?.resumen.subtotal.cantidad ?? 0) > 0)).map((s) => {
-    const contexto = { ...e.contexto, closer: null, rango: { desde: s.desde, hasta: s.hasta } };
-    const celda = (concepto: string, detalle?: DetalleDeCifra) => cifra(concepto, detalle?.resumen.subtotal.cantidad ?? 0, {
-      filtros: filtrosDelHub(contexto), periodo: periodoEnPalabras(contexto), enCurso: enCurso(contexto),
-      lista: listaDeDetalle(detalle, undefined, { nombre: "citas", articulo: "las" }),
-    });
-    return { desde: s.desde, hasta: s.hasta, semana: periodoDelHub(contexto.rango, contexto.hoy),
-      realizadas: celda("shows", s.shows), noAsistio: celda("no_asistio", s.noShows), sinMarcar: celda("citas_sin_marcar", s.pendientes), futuras: celda("citas_futuras", s.futuras) };
-  });
 }
 
 export function cifrasDeAuditoria(e: ContextoDeRecorridos & { embudo: Omit<ResultadoEmbudoEtapas, "abiertos" | "sinDuenoPorAntiguedad"> & {

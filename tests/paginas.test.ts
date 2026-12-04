@@ -170,7 +170,10 @@ vi.mock("@/lib/hub-programa/lista/cargar-datos", () => ({
 }));
 // Dinero (419 E-3): la página lee las cinco filas de evidencia de sus listas; aquí no hay base.
 // 419 E-3 Hoy y Dinero: las cinco filas de evidencia también salen de esta lectura simulada.
-const listaDeMetrica = vi.fn(async (..._args: unknown[]) => [{ filas: [] }]);
+const listaDeMetrica = vi.fn(async (...args: unknown[]) => {
+  void args;
+  return [{ filas: [] }];
+});
 vi.mock("@/lib/queries/metricas-con-filas", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/metricas-con-filas")>(),
   listaDeMetrica,
@@ -290,10 +293,6 @@ vi.mock("@/lib/queries/embudo-formulario", async (importOriginal) => ({
 // El embudo por pregunta (126 B) le pega a Typeform: sin base ni red, ningún formulario.
 const embudoPorPregunta = vi.fn(async () => []);
 vi.mock("@/lib/queries/embudo-por-pregunta", () => ({ embudoPorPregunta }));
-// Deals creados contra agendas (138), igual: sin base, la gráfica no disponible.
-const vistaDealsContraAgendas = vi.fn(async () => ({ disponible: false }));
-vi.mock("@/lib/queries/vista-deals-contra-agendas", () => ({ vistaDealsContraAgendas }));
-
 // La pagina de cohortes lee las cohortes del programa; sin base en los tests, se
 // mockea la lectura para que la guarda sea lo unico bajo prueba.
 const listarCohortes = vi.fn();
@@ -1895,9 +1894,8 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
   });
   type ConComparativo = { comparativo: Record<string, Record<string, ReturnType<typeof detalleConLista>>> };
 
-  it("en Comercial el comparativo y el embudo contra agendas llegan sin lista ni closer", async () => {
-    detallesDeOperacion.mockResolvedValueOnce({ comparativo: { "u-ana": { cierres: detalleConLista() } }, embudo: {}, semanas: [], proximas: [] } as never);
-    vistaDealsContraAgendas.mockResolvedValueOnce({ disponible: true, cifras: { agendas: detalleConLista() } } as never);
+  it("en Comercial el comparativo llega sin lista ni closer", async () => {
+    detallesDeOperacion.mockResolvedValueOnce({ comparativo: { "u-ana": { cierres: detalleConLista() } }, embudo: {} } as never);
     auth.mockResolvedValue(sesionPaidTrafficker);
     const arbol = await renderizar({ seccion: "comercial" });
     const seccion = buscar(arbol, "DashboardPrograma");
@@ -1906,9 +1904,6 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     expect(cierres.href).toBe("");
     expect(cierres.resumen).toMatchObject({ disponible: false, grupos: [] });
     expect(JSON.stringify(seccion?.props.detallesOperacion)).not.toContain("Ana");
-    const contraAgendas = JSON.stringify(buscar(arbol, "DealsContraAgendas")?.props.vista);
-    expect(contraAgendas).not.toContain("Ana");
-    expect(contraAgendas).not.toContain("metrica=cierres");
   });
 
   it("en Dinero se arma sin equipo (sin comisión ni enlaces a las cohortes)", async () => {

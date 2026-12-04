@@ -144,12 +144,13 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
 // con el número nuevo, y se baja en el mismo commit (el trinquete nunca queda holgado).
 const PAGINAS = {
   "/hub": { pagina: "app/(app)/hub/page.tsx", tope: 176, escalaConProgramas: true, cargar: datosDelHub("hoy") },
-  "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 257, escalaConProgramas: true, cargar: datosDelHub("comercial") },
+  "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 185, // Quedan 185: tres programas cargan El día, tasas, embudo, escalera, motivos y caminos; salen semanas y deals contra agendas.
+    escalaConProgramas: true, cargar: datosDelHub("comercial") },
     "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 164, escalaConProgramas: true, cargar: datosDelHub("pauta") },
   "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 164, escalaConProgramas: true, cargar: datosDelHub("dinero") },
-  "/p/[programa]/hub": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 65, escalaConProgramas: false, cargar: datosDelHubDelPrograma("hoy") },
-  "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 88, // +5 (bloque «El día»): % de show por cita y las citas sin resultado del periodo, una vez por pedido; no crece con deals.
-    // +2 (503b): un reparto de Citas y otro de Ventas por tipo, ambos memorizados por solicitud y constantes en cantidad de deals.
+  "/p/[programa]/hub": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: Hoy conserva sus bloques y deja de cargar dinero de ventas para el comparativo.
+    escalaConProgramas: false, cargar: datosDelHubDelPrograma("hoy") },
+  "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },
   "/p/[programa]/hub?seccion=pauta": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 22, escalaConProgramas: false, cargar: datosDelHubDelPrograma("pauta") },
   "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 53, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") },

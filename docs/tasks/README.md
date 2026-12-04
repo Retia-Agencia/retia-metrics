@@ -32,7 +32,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [x] | 501 | [Las seis tarjetas del Excel de Alejo, arriba de Comercial](./501-las-seis-tarjetas-del-excel-en-comercial.md) | 500 | done · 3-dic · ADR 0146 aceptado por Mani |
 | [x] | 502 | [Una cita nunca cambia de fecha: la reagenda de Calendly crea otra fila](./502-una-cita-nunca-cambia-de-fecha.md) | · | done · 3-dic · ADR 0145 aceptado por Mani · relleno aplicado (96 citas partidas) · sin cambios de `fecha_agenda` en `change_log` desde el 3-dic |
 | [x] | 503 | [El tipo de cada cita, y cómo se reparten citas y ventas](./503-el-tipo-de-cada-cita.md) | 501, 502 | done · 3-dic · seis partes (a-f) más el recorrido (#138), migraciones 0166 y 0167 · sigue el 513 |
-| [ ] | 504 | [Comercial podada](./504-comercial-podada.md) | 501 | todo |
+| [x] | 504 | [Comercial podada](./504-comercial-podada.md) | 501 | done · 3-dic · recorrido en claro, oscuro y 375 px · lo de `/hub` pasa al 508 |
 | [ ] | 505 | [La pestaña Objetivos](./505-pestana-objetivos.md) | · | todo |
 | [ ] | 506 | [Se retira la pestaña Hoy](./506-retiro-de-hoy.md) | 501, 504, 505 | todo |
 | [ ] | 507 | [Dinero y Pauta podadas](./507-dinero-y-pauta-podadas.md) | 501, 505 | todo |

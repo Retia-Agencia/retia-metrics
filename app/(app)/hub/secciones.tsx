@@ -4,7 +4,6 @@ import { Cifra, CifraConLista } from "@/components/cifra-con-lista";
 import { Operacion } from "@/components/dashboard/operacion";
 import { Escalera } from "@/components/dashboard/escalera";
 import { Tabla, Tarjeta, tasa } from "@/components/dashboard/piezas";
-import { DealsContraAgendas } from "@/components/deals-contra-agendas";
 import { Variacion } from "@/components/variacion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -215,11 +214,10 @@ export function SeccionDeTodos({ vista, seccion, hoy, origen, comercial }: { vis
         <Escalera key={programa.id} vista={escalera} periodo={vista.periodo} programa={programa.nombre} contexto={contextoDeCifra({ cohorte: null, rango: vista.periodo.a, hoy, closer: null })} />
       ))}
     </div>
-    {comercial?.operaciones.map(({ fila, detalles, dealsContraAgendas, detallesOperacion }) => {
+    {comercial?.operaciones.map(({ fila, detalles, citasSinResultado, detallesOperacion }) => {
       // La sección compartida tiene un ancla fija; aquí hay una instancia por programa.
       const operacion = Operacion({
-        vista: fila.dashboard, detalles, detallesOperacion, hoy, dealsContraAgendasVista: dealsContraAgendas,
-        dealsContraAgendas: <DealsContraAgendas vista={dealsContraAgendas} />,
+        vista: fila.dashboard, detalles, detallesOperacion, citasSinResultado, hoy,
       });
       return <div key={fila.programa.id} className="space-y-3">
         <h3 className="text-lg font-semibold">{fila.programa.nombre}</h3>

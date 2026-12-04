@@ -2,13 +2,11 @@ import { listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte } from "@/l
 import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { createHash } from "node:crypto";
-import { noShowPorDeal } from "@/lib/deals/resultados-de-llamada";
 import { parsearPeriodoUrl, resolverPeriodo, type PeriodoResuelto } from "@/lib/periodo";
 import { cohorteDelHub, contextoDelFiltro } from "@/lib/queries/cohorte-del-hub";
 import {
   desglosesDelResumen,
   listaDeMetrica,
-  fechasDeMetrica,
   METRICAS_FOTO_DE_HOY,
   resumenDeDeals,
   resumenDeMetrica,
@@ -20,8 +18,6 @@ import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
 import {
-  BUCKETS_DE_ANTIGUEDAD,
-  CLAVE_SIN_DUENO,
   METRICAS_DE_EMBUDO_SIN_PERIODO,
   leerEmbudoConMiembros,
   miembrosDeLaCifra,
@@ -29,10 +25,8 @@ import {
   type SubconjuntoDelEmbudo,
 } from "@/lib/queries/embudo-con-filas";
 import { PASOS_DE_CONVERSION } from "@/lib/queries/embudo-etapas";
-import { grupoDeCitas, gruposPorSemana, miembrosDe, pendientesDe } from "@/lib/queries/tasas-del-grupo";
-import { cajaConMonedaDelPrograma, dineroPorCloserDelRango, type Rango } from "@/lib/queries/dashboard";
-import type { DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
-import { lunesDe, sumarDias } from "@/lib/dias-habiles";
+import { grupoDeCitas, miembrosDe, pendientesDe } from "@/lib/queries/tasas-del-grupo";
+import { cajaConMonedaDelPrograma } from "@/lib/queries/dashboard";
 import { db as dbDeLaApp } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -231,7 +225,7 @@ export type DetallesDelComparativo = Record<string, Record<CeldaDelComparativo, 
  * la celda y su lista no pueden discrepar. El comparativo sigue sin filtrarse (ADR 0023); lo que se
  * acota es la lista de una celda.
  */
-export async function detallesDelComparativo(
+async function detallesDelComparativo(
   entrada: Omit<EntradaDeDetalles, "claveCloser">,
   claves: readonly string[],
   db: Db = dbDeLaApp,
@@ -242,20 +236,19 @@ export async function detallesDelComparativo(
     await grupoDeCitas(db, { programId: entrada.programId, rango: entrada.periodo.a, ahora });
     return {};
   }
-  return detallesDelComparativoConDinero(entrada, claves, db, ahora);
+  return detallesDelComparativoEnMemoria(entrada, claves, db, ahora);
 }
 
-async function detallesDelComparativoConDinero(
+async function detallesDelComparativoEnMemoria(
   entrada: Omit<EntradaDeDetalles, "claveCloser">,
   claves: readonly string[],
   db: Db,
   ahora: Date,
-  dineroPendiente?: Promise<Map<string, DineroDeVentas>>,
 ): Promise<DetallesDelComparativo> {
   // Cada fuente se carga UNA vez sin closer. Sus grupos ya traen `claveCloser`, calculada por la
   // misma expresión central que usa el filtro SQL; las filas del comparativo se acotan en memoria.
   const metricasPorConjunto = ["agendas", "shows", "cierres"] as const;
-  const [grupo, resumenes, gruposDeCaja, dineroPorCloser] = await Promise.all([
+  const [grupo, resumenes, gruposDeCaja] = await Promise.all([
     grupoDeCitas(db, { programId: entrada.programId, rango: entrada.periodo.a, ahora }),
     Promise.all(metricasPorConjunto.map(async (metrica) => {
       const [resumen] = await resumenDeMetrica(metrica, {
@@ -273,11 +266,6 @@ async function detallesDelComparativoConDinero(
       skuId: entrada.skuId,
       hoy: entrada.hoy,
     }),
-    dineroPendiente ?? dineroPorCloserDelRango(
-        { programId: entrada.programId, rango: entrada.periodo.a, cohorteId: entrada.cohorteId },
-        claves,
-        db,
-      ),
   ]);
   const resumenPorMetrica = {
     ...Object.fromEntries(resumenes),
@@ -300,11 +288,20 @@ async function detallesDelComparativoConDinero(
               metrica,
               resumenPorMetrica[metrica],
               clave,
-              metrica === "cierres" ? dineroPorCloser.get(clave) : undefined,
               metrica === "caja"
                 ? gruposDeCaja
                     .filter((grupo) => grupo.claveReparto === clave || grupo.claveCloser === clave)
-                    .map(({ claveReparto: _claveReparto, ...grupo }) => grupo)
+                    .map((grupo) => ({
+                      dealId: grupo.dealId,
+                      closer: grupo.closer,
+                      claveCloser: grupo.claveCloser,
+                      etapa: grupo.etapa,
+                      bucket: grupo.bucket,
+                      moneda: grupo.moneda,
+                      monto: grupo.monto,
+                      cantidad: grupo.cantidad,
+                      persona: grupo.persona,
+                    }))
                 : undefined,
             ),
       ] as const);
@@ -319,7 +316,6 @@ function detalleDelResumen(
   metrica: "agendas" | "shows" | "cierres" | "caja",
   resumen: ResumenDeMetrica,
   claveCloser: string,
-  dinero?: DineroDeVentas,
   gruposYaFiltrados?: ResumenDeMetrica["grupos"],
 ): DetalleDeCifra {
   const grupos = gruposYaFiltrados ?? resumen.grupos.filter((grupo) => grupo.claveCloser === claveCloser);
@@ -333,17 +329,14 @@ function detalleDelResumen(
   }
   const subtotal = {
     cantidad,
-    caja: dinero
-      ? [{ moneda: "USD", total: dinero.vendido }]
-      : metrica === "caja"
-        ? cajaConMonedaDelPrograma([...caja].map(([moneda, total]) => ({ moneda, total: Math.round(total * 100) / 100 })))
-        : [...caja].map(([moneda, total]) => ({ moneda, total: Math.round(total * 100) / 100 })),
+    caja: metrica === "caja"
+      ? cajaConMonedaDelPrograma([...caja].map(([moneda, total]) => ({ moneda, total: Math.round(total * 100) / 100 })))
+      : [...caja].map(([moneda, total]) => ({ moneda, total: Math.round(total * 100) / 100 })),
   };
   const resumenDelCloser: ResumenDeMetrica = {
     programId: resumen.programId,
     disponible: resumen.disponible,
     subtotal,
-    ...(dinero ? { dinero } : {}),
     grupos,
   };
   return {
@@ -387,13 +380,6 @@ export interface DetallesDelEmbudo {
   perdidos: Record<string, DetalleDeCifra>;
   otros: Record<string, DetalleDeCifra>;
   tiempo: Record<string, DetalleDeCifra>;
-  /** Por `etapa` + `\u0000` + `users.id` del dueño (vacío sin dueño), como las filas de la tabla. */
-  abiertos: Record<string, DetalleDeCifra>;
-  sinDueno: Record<string, DetalleDeCifra>;
-}
-
-export function claveDeAbiertos(etapa: string, ownerUserId: string | null): string {
-  return `${etapa}\u0000${ownerUserId ?? ""}`;
 }
 
 /**
@@ -424,135 +410,27 @@ export async function detallesDelEmbudo(
     perdidos: Object.fromEntries(etapasConDetalle.map((paso) => [paso, detalle("etapa_perdidos", { etapa: paso })])),
     otros: Object.fromEntries(PASOS_DE_CONVERSION.map((paso) => [paso, detalle("etapa_otros", { etapa: paso })])),
     tiempo: Object.fromEntries(resultado.tiempoEnEtapa.map((fila) => [fila.etapa, detalle("etapa_tiempo", { etapa: fila.etapa })])),
-    abiertos: Object.fromEntries(resultado.abiertos.map((fila) => [
-      claveDeAbiertos(fila.etapa, fila.ownerUserId),
-      detalle("etapa_abiertos", { etapa: fila.etapa }, fila.ownerUserId ?? CLAVE_SIN_DUENO),
-    ])),
-    sinDueno: Object.fromEntries(BUCKETS_DE_ANTIGUEDAD.map((bucket) => [bucket, detalle("etapa_sin_dueno", { antiguedad: bucket })])),
   };
 }
 
-/**
- * Una semana de agendas (ticket 189): las creadas en ella y las ocurridas (su grupo de citas del ADR
- * 0079) con su show y su no-show. Las futuras van aparte (`ProximaSemana`).
- */
-export interface SemanaDeAgendas {
-  semana: Rango;
-  creadas: DetalleDeCifra;
-  ocurridas: DetalleDeCifra;
-  shows: DetalleDeCifra;
-  noShows: DetalleDeCifra;
-  pendientes: DetalleDeCifra;
-  /** No-show ÷ ocurridas, sobre las mismas personas; `null` sin ocurridas. */
-  pctNoShow: number | null;
-}
-
-/** Una semana con agendas que todavía no llegan: agenda, no resultado. */
-export interface ProximaSemana {
-  semana: Rango;
-  futuras: DetalleDeCifra;
-}
-
-/**
- * Las agendas futuras DESDE HOY, por la semana de la cita (ticket 189). No dependen del periodo A:
- * "este mes" llega hasta hoy, así que dentro del rango casi nunca habría una. Solo las semanas que
- * tienen alguna; cada una abre su lista con el rango de esa semana.
- */
-export async function proximasPorSemana(
-  entrada: Omit<EntradaDeDetalles, "claveCloser" | "periodo">,
-  db: Db = dbDeLaApp,
-  ahora: Date = new Date(),
-): Promise<ProximaSemana[]> {
-  ahora = entrada.ahora ?? ahora;
-  const fechas = await fechasDeMetrica(
-    "agendas_futuras",
-    { programId: entrada.programId, hoy: entrada.hoy, rango: { desde: entrada.hoy, hasta: HASTA_SIEMPRE }, cohorteId: entrada.cohorteId, ahora },
-    db,
-  );
-  if (fechas.length === 0) return [];
-  // Solo las semanas con alguna cita, enteras de lunes a domingo; la primera empieza hoy. Se arman
-  // desde las fechas y no recorriendo el calendario: una cita tecleada en 2099 no cuesta mil semanas.
-  const semanas = [...new Set(fechas.map((f) => lunesDe(f)))].sort().map((lunes) => ({
-    desde: lunes < entrada.hoy ? entrada.hoy : lunes,
-    hasta: sumarDias(lunes, 6),
-  }));
-  return Promise.all(semanas.map(async (semana) => ({
-    semana,
-    futuras: await detalleDeCifra(
-      "agendas_futuras",
-      { ...entrada, periodo: { preset: "custom", a: semana, b: null }, claveCloser: null, ahora },
-      db,
-    ),
-  })));
-}
-
-/** El techo de "desde hoy en adelante": una fecha que ninguna cita alcanza. */
-const HASTA_SIEMPRE = "9999-12-31";
-
-/**
- * Las semanas del periodo A, del programa entero (no se filtran por closer: crear agendas es del
- * programa, ticket 138). Creadas y futuras son el resumen SQL de su lista con el rango de la semana;
- * el grupo sale de UNA lectura de citas (`gruposPorSemana`).
- */
-export async function detallesPorSemana(
-  entrada: Omit<EntradaDeDetalles, "claveCloser">,
-  db: Db = dbDeLaApp,
-  ahora: Date = new Date(),
-): Promise<SemanaDeAgendas[]> {
-  ahora = entrada.ahora ?? ahora;
-  const grupos = await gruposPorSemana(db, { programId: entrada.programId, rango: entrada.periodo.a, ahora, cohorteId: entrada.cohorteId });
-  return Promise.all(grupos.map(async ({ semana, grupo }) => {
-    const deLaSemana = { ...entrada, periodo: { preset: "custom" as const, a: semana, b: null }, claveCloser: null };
-    const delGrupo = (metrica: "grupo_citas" | "grupo_shows" | "grupo_sin_show" | "grupo_pendientes") => detalleDeDeals(
-      deLaSemana,
-      metrica,
-      resumenDeDeals(
-        entrada.programId,
-        metrica === "grupo_pendientes"
-          ? grupo.pendientes
-          : grupo.miembros.filter((m) => (metrica === "grupo_citas" ? true : metrica === "grupo_shows" ? m.conShow : !m.conShow)),
-        entrada.hoy,
-      ),
-      null,
-    );
-    const creadas = await detalleDeCifra("agendas_creadas", deLaSemana, db);
-    const ocurridas = delGrupo("grupo_citas");
-    const noShows = delGrupo("grupo_sin_show");
-    return {
-      semana,
-      creadas,
-      ocurridas,
-      shows: delGrupo("grupo_shows"),
-      noShows,
-      pendientes: delGrupo("grupo_pendientes"),
-      pctNoShow: noShowPorDeal(noShows.resumen.subtotal.cantidad, ocurridas.resumen.subtotal.cantidad),
-    };
-  }));
-}
-
-/** Lo que Operación comercial necesita además de las tarjetas: el comparativo, el embudo por etapas y las semanas. */
+/** Lo que Operación comercial necesita además de las tarjetas: el comparativo y los caminos por etapas. */
 export interface DetallesDeOperacion {
   comparativo: DetallesDelComparativo;
   embudo: DetallesDelEmbudo;
-  semanas: SemanaDeAgendas[];
-  proximas: ProximaSemana[];
 }
 
 export async function detallesDeOperacion(
   entrada: Omit<EntradaDeDetalles, "claveCloser">,
   clavesDelComparativo: readonly string[],
   db: Db = dbDeLaApp,
-  dineroPendiente?: Promise<Map<string, DineroDeVentas>>,
 ): Promise<DetallesDeOperacion> {
-  const [comparativo, embudo, semanas, proximas] = await Promise.all([
+  const [comparativo, embudo] = await Promise.all([
     clavesDelComparativo.length === 0
       ? detallesDelComparativo(entrada, clavesDelComparativo, db)
-      : detallesDelComparativoConDinero(entrada, clavesDelComparativo, db, new Date(), dineroPendiente),
+      : detallesDelComparativoEnMemoria(entrada, clavesDelComparativo, db, entrada.ahora ?? new Date()),
     detallesDelEmbudo(entrada, db),
-    detallesPorSemana(entrada, db),
-    proximasPorSemana(entrada, db),
   ]);
-  return { comparativo, embudo, semanas, proximas };
+  return { comparativo, embudo };
 }
 
 export interface EntradaDeLista {

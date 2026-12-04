@@ -39,7 +39,6 @@ const EXCEPCIONES: Record<string, string> = {
   "lib/queries/vista-todos.ts:pctSinGrain": "403: banderas del pulso sin cobertura",
   "lib/queries/vista-metrica.ts:pctNoShow": "403: el no show como complemento nombrado de la razón del show",
   "lib/queries/tasa-show-por-cita.ts:porcentaje": "403: showPorCita; hoy calcula su propia cobertura aparte",
-  "lib/queries/deals-contra-agendas.ts:pctAgendaron": "403: razón del embudo del formulario sin cobertura",
   "lib/queries/embudo-comercial.ts:pctDelPaso": "403: pasos del embudo comercial",
   "lib/queries/embudo-etapas.ts:tasaDesdeAnterior": "403: embudo por etapas",
   "lib/queries/embudo-etapas.ts:tasaDesdeEntrada": "403: embudo por etapas",

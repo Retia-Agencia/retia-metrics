@@ -111,7 +111,7 @@ export function CitasDelDia({ programas, veEquipo }: { programas: ProgramaDelRep
           {veEquipo ? (
             <div className="no-partir">{cifrasDeClosers ? <section className="space-y-3">
               <h4 className="text-sm font-medium">¿Cómo va cada closer?</h4>
-              {cifrasDeClosers.length === 0 ? <p className="text-sm text-muted-foreground">Nadie registró actividad en este rango.</p> : <Tabla cabeceras={["Closer", "Citas", "Asistencia", "Ventas", "Cierre de ventas", "Entró a caja"]}>
+              {cifrasDeClosers.length === 0 ? <p className="text-sm text-muted-foreground">Nadie registró actividad en este rango.</p> : <Tabla cabeceras={["Closer", "Citas", nombreCorto("asistencia"), "Ventas", nombreCorto("cierre_de_ventas"), "Entró a caja"]}>
                 {cifrasDeClosers.map((f) => <tr key={f.clave}>
                   <td className="py-2">{f.closer}</td>
                   {[f.citas, f.asistencia, f.ventas, f.cierreDeVentas].map((c) => <td key={c.concepto} className="py-2 text-right"><Cifra mostrarCobertura cifra={c} tamano="celda" /></td>)}

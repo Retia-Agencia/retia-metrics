@@ -1,7 +1,7 @@
 /**
  * Hub › Comercial como Cifras (ticket 419, enmienda del 13-nov, fase E-2).
  *
- * Recibe lo que la página YA consultó (`VistaDelDashboard`, los detalles de cada lista, el dinero por closer) y lo
+ * Recibe lo que la página YA consultó (`VistaDelDashboard` y los detalles de cada lista) y lo
  * vuelve `CifraDeMetrica`. No consulta la base ni recalcula: el valor de cada cifra es el campo de la vista que hoy
  * pinta la pantalla, y las partes de cada tasa son las del grupo de citas que trae la consulta (N1).
  *
@@ -16,13 +16,11 @@ import {
   type ContextoDelHub, type FilasDeEvidencia,
 } from "@/lib/hub/contexto-de-cifras";
 import { num } from "@/lib/format";
-import { fraseSinSaldo, fraseSinValorVendido } from "@/lib/hub/cifras-de-dinero";
 import { armarCifra, lineaDeBase, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
 import { entradaDesdeRazon } from "@/lib/metricas/razon-a-cifra";
 import type { EmbudoDelRango } from "@/lib/queries/dashboard";
-import type { DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
-import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
+import { codigoDeCloser, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
 /** Los conceptos de Comercial que este módulo pinta. El texto de cada uno lo entrega quien llama. */
 export const CONCEPTOS_DE_COMERCIAL = [
@@ -41,7 +39,6 @@ export { periodoDelHub as periodoDeComercial } from "@/lib/hub/contexto-de-cifra
 
 const BASE_DE_LAS_TASAS = "personas ya tienen resultado marcado";
 const MOTIVO_SIN_CITAS = "Sin citas en el periodo";
-export const MOTIVO_SIN_VENTAS_DEL_CLOSER = "Este closer no tiene ventas en el periodo";
 
 // ---------------------------------------------------------------------------------------------------------------
 // El día: las seis cifras del Excel, con el mismo valor para pantalla y MCP.
@@ -283,8 +280,7 @@ export type FilaDelComparativo = EmbudoDelRango & { clave: string; closerId: str
 
 export interface EntradaDeCifrasDeCloser {
   fila: FilaDelComparativo;
-  /** Vendido, Recaudado y Por cobrar de las ventas del closer en el periodo; ausente si no se consultó. */
-  dinero?: DineroDeVentas;
+  citasSinResultado?: DetalleDeCifra;
   detalles?: Partial<Record<ListaDeComercial, DetalleDeCifra>>;
   evidencia?: Partial<Record<ListaDeComercial, FilasDeEvidencia>>;
   explicaciones: ExplicacionesDeComercial;
@@ -294,14 +290,10 @@ export interface EntradaDeCifrasDeCloser {
 export interface CifrasDeCloser {
   clave: string;
   closer: string;
-  citas: CifraDeMetrica;
   asistencia: CifraDeMetrica;
   cierreDeVentas: CifraDeMetrica;
   citaAVenta: CifraDeMetrica;
-  sinMarcar: CifraDeMetrica | null;
-  vendido: CifraDeMetrica;
-  recaudado: CifraDeMetrica;
-  porCobrar: CifraDeMetrica;
+  citasSinResultado: CifraDeMetrica;
 }
 
 export function cifrasDeCloser(e: EntradaDeCifrasDeCloser): CifrasDeCloser {
@@ -310,38 +302,32 @@ export function cifrasDeCloser(e: EntradaDeCifrasDeCloser): CifrasDeCloser {
   const filtros = filtrosDe(c, closer);
   const periodo = periodoEnPalabras(c);
   const enCurso = estaEnCurso(c);
+  const valor = e.citasSinResultado?.resumen.grupos
+    .filter((grupo) => grupo.claveCloser === e.fila.clave)
+    .reduce((total, grupo) => total + grupo.cantidad, 0) ?? 0;
+  const lista = e.citasSinResultado?.resumen.disponible && e.citasSinResultado.href
+    ? (() => {
+        const [ruta, consulta = ""] = e.citasSinResultado.href.split("?");
+        const parametros = new URLSearchParams(consulta);
+        parametros.set("closer", codigoDeCloser(e.fila.clave));
+        return { href: `${ruta}?${parametros}`, total: valor, filas: [], nombre: "citas sin resultado", articulo: "las" as const };
+      })()
+    : undefined;
   const partes: PartesDelGrupo = {
     embudo: e.fila, detalles: e.detalles, evidencia: e.evidencia, filtros, periodo, enCurso,
   };
-  const d = e.dinero;
-  const conVentas = d !== undefined && d.lineas > 0;
-  const dinero = (concepto: "vendido" | "recaudado" | "por_cobrar", valor: number | undefined) => armarCifra({
-    concepto,
-    explicacion: e.explicaciones[concepto],
-    valor: conVentas && valor !== undefined ? valor : null,
-    motivo: conVentas ? undefined : MOTIVO_SIN_VENTAS_DEL_CLOSER,
-    parcial: !conVentas ? undefined : concepto === "vendido" ? fraseSinValorVendido(d) : fraseSinSaldo(d),
-    lista: listaDe(e.detalles?.cierres, e.evidencia?.cierres, { nombre: "ventas", articulo: "las" }),
-    filtros,
-    periodo,
-    enCurso,
-  });
   return {
     clave: e.fila.clave,
     closer,
-    citas: armarCifra({
-      concepto: "citas",
-      explicacion: e.explicaciones.citas,
-      valor: e.fila.agendas,
-      lista: listaDe(e.detalles?.agendas, e.evidencia?.agendas, { nombre: "citas", articulo: "las" }),
+    ...tasasDelGrupo(partes, e.explicaciones),
+    citasSinResultado: armarCifra({
+      concepto: "citas_sin_marcar",
+      explicacion: e.explicaciones.citas_sin_marcar,
+      valor,
+      lista,
       filtros,
       periodo,
       enCurso,
     }),
-    ...tasasDelGrupo(partes, e.explicaciones),
-    sinMarcar: cifraSinMarcar(partes, e.explicaciones.citas_sin_marcar),
-    vendido: dinero("vendido", d?.vendido),
-    recaudado: dinero("recaudado", d?.recaudado),
-    porCobrar: dinero("por_cobrar", d?.porCobrar),
   };
 }

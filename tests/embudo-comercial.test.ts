@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import { calls, deals, dealEtapaHistorial, leads, programs, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cargarEmbudoComercial, pasosDelEmbudoComercial } from "@/lib/queries/embudo-comercial";
-import { serieDealsContraAgendas } from "@/lib/queries/deals-contra-agendas";
 import { listaDeMetrica, resumenDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -95,12 +94,10 @@ describe("381: embudo comercial", () => {
       dealId: deal.id, de: "atendido", a: "ganado_parcial", fecha: enBogota("2026-10-05"),
     });
 
-    const serie = await serieDealsContraAgendas(db, { programId, rango }, "completo");
     const [resumen] = await resumenDeMetrica("deals_desde_completo", { programId, rango, hoy: rango.hasta }, db);
     const [lista] = await listaDeMetrica("deals_desde_completo", { programId, rango, hoy: rango.hasta }, 1, db);
     const [parciales] = await listaDeMetrica("deals_desde_parcial", { programId, rango, hoy: rango.hasta }, 1, db);
-    expect(serie.puntos.at(-1)!.deals).toBe(1);
-    expect(resumen.subtotal.cantidad).toBe(serie.puntos.at(-1)!.deals);
+    expect(resumen.subtotal.cantidad).toBe(1);
     expect(lista.filas.map((fila) => fila.dealId)).toEqual([deal.id]);
     expect(parciales.filas).toHaveLength(0);
 

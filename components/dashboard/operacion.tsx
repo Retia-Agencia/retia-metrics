@@ -1,21 +1,20 @@
 import { Enlace } from "@/components/enlace";
 import type { ReactNode } from "react";
 import type { cifrasClaveDeComercial, cifrasDelDia, CifrasDeCloser } from "@/lib/hub/cifras-de-comercial";
-import type { cifrasDeEscalera, cifrasDelEmbudoComercial, cifrasDeCaminos, cifrasDeCitasPorSemana, cifrasDeAuditoria } from "@/lib/hub/cifras-de-recorridos";
+import type { cifrasDeEscalera, cifrasDelEmbudoComercial, cifrasDeCaminos, cifrasDeAuditoria } from "@/lib/hub/cifras-de-recorridos";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { Cifra, CifraConLista } from "@/components/cifra-con-lista";
 import { ContextoDeCifra } from "@/components/dashboard/contexto-de-cifra";
-import { BarraDeCierre, DetalleDeEscalera, Escalera } from "@/components/dashboard/escalera";
+import { Escalera } from "@/components/dashboard/escalera";
 import { BarraApilada100, EmbudoDeBarras, LeyendaDeBarras } from "@/components/graficas/barras";
 import { EnlaceAInfo } from "@/components/hub/info-de-pagina";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { fecha, num, pct, usd } from "@/lib/format";
+import { num, pct, usd } from "@/lib/format";
 import { ETIQUETA_CRITERIO_DE_CLOSER } from "@/lib/criterios-de-closer";
 import { contextoDeCifra } from "@/lib/contexto-de-cifra";
 import { AREAS, ETIQUETA_DE_AREA } from "@/lib/atribucion/canal";
-import type { DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type {
   AreaEmbudoComercial,
   OrigenEmbudoComercial,
@@ -23,11 +22,8 @@ import type {
 } from "@/lib/queries/embudo-comercial";
 import type { EtapaDelCamino } from "@/lib/queries/embudo-etapas";
 import type { VistaDelDashboard } from "@/lib/queries/vista-dashboard";
-import type { VistaDealsContraAgendas } from "@/lib/queries/vista-deals-contra-agendas";
 import type { VistaDeEscalera } from "@/lib/queries/vista-escalera";
 import {
-  claveDeAbiertos,
-  nombreDeEtapa,
   type DetalleDeCifra,
   type DetallesDeOperacion,
   type DetallesDelDashboard,
@@ -35,11 +31,8 @@ import {
 import { Caja, Tabla } from "@/components/dashboard/piezas";
 import { nombreCorto, nombreLargo, UNIVERSO_COMERCIAL } from "@/lib/vocabulario-metricas";
 import { CifraDeRazon } from "@/components/cifra-de-razon";
-import { valorDeRazon } from "@/lib/cobertura";
 import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA, type TipoDeCierre, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import type { CifrasPorTipoDeCita } from "@/lib/hub/cifras-por-tipo-de-cita";
-
-const formatearTasa = (valor: number | null) => valor === null ? "—" : pct(valor);
 
 const ETIQUETA_DEL_PASO: Record<PasoDelEmbudoComercial["paso"], string> = {
   creados: "Deals creados",
@@ -62,13 +55,6 @@ const LEYENDA_DE_ETAPAS = [
   { etiqueta: "Pasaron", tono: "exito" },
   { etiqueta: "Siguen aquí", tono: "alerta" },
   { etiqueta: "Se perdieron aquí", tono: "peligro" },
-] as const;
-
-const LEYENDA_DE_AGENDAS = [
-  { etiqueta: "Realizadas", tono: "exito" },
-  { etiqueta: "No asistió", tono: "peligro" },
-  { etiqueta: "Sin marcar", tono: "alerta" },
-  { etiqueta: "Futuras", tono: "info" },
 ] as const;
 
 export function textoComisionPrograma(): string {
@@ -96,35 +82,6 @@ function Celda({ titulo, detalle, children, cifra }: { titulo: string; detalle?:
   return <CifraConLista titulo={titulo} detalle={detalle ?? undefined}>{children}</CifraConLista>;
 }
 
-function Kpi({ titulo, valor, base, detalle, parcial = false, cobertura }: { titulo: string; valor: string; base?: string; detalle?: DetalleDeCifra; parcial?: boolean; cobertura?: string }) {
-  return <Card><CardContent className="space-y-1 pt-4">
-    <div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{titulo}</p>{parcial ? <Badge variant="alerta" title={cobertura} aria-label={cobertura}>parcial</Badge> : null}</div>
-    <p className="cifra text-2xl font-semibold"><Celda titulo={titulo} detalle={detalle}>{valor}</Celda></p>
-    {base ? <p className="cifra text-xs text-muted-foreground">{base}</p> : null}
-  </CardContent></Card>;
-}
-
-function AgendasPorSemana({ semanas, proximas, cifras }: Pick<DetallesDeOperacion, "semanas" | "proximas"> & { cifras?: CifrasDeComercial["semanas"] }) {
-  const filas = new Map<string, { desde: string; hasta: string; shows?: DetalleDeCifra; noShows?: DetalleDeCifra; pendientes?: DetalleDeCifra; futuras?: DetalleDeCifra }>();
-  for (const s of semanas) filas.set(s.semana.desde, { ...s.semana, shows: s.shows, noShows: s.noShows, pendientes: s.pendientes });
-  for (const p of proximas) filas.set(p.semana.desde, { ...(filas.get(p.semana.desde) ?? p.semana), futuras: p.futuras });
-  const cantidad = (d?: DetalleDeCifra) => d?.resumen.subtotal.cantidad ?? 0;
-  const conCasos = [...filas.values()].filter((s) => cantidad(s.shows) + cantidad(s.noShows) + cantidad(s.pendientes) + cantidad(s.futuras) > 0);
-  const titulo = "Citas por semana";
-  return <Card><CardHeader><Titulo id="agendas-semana" sinInfo={!!cifras}>{titulo}</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Las citas se agrupan por su semana y resultado: show, no-show, sin marcar o futura.</p> : null}</CardHeader><CardContent className="space-y-4">
-    {conCasos.length === 0 ? <p className="text-sm text-muted-foreground">Sin citas en el periodo.</p> : <LeyendaDeBarras items={LEYENDA_DE_AGENDAS} />}
-    {conCasos.map((s) => <div key={s.desde} className="space-y-1.5">
-      <p className="text-sm font-medium">{fecha(s.desde)} a {fecha(s.hasta)}</p>
-      <BarraApilada100 segmentos={[
-        { clave: "show", etiqueta: "Realizadas", cantidad: cantidad(s.shows), cifra: cifras?.find((f) => f.desde === s.desde)?.realizadas, detalle: s.shows, tono: "exito" },
-        { clave: "no_show", etiqueta: "No asistió", cantidad: cantidad(s.noShows), cifra: cifras?.find((f) => f.desde === s.desde)?.noAsistio, detalle: s.noShows, tono: "peligro" },
-        { clave: "sin_marcar", etiqueta: "Sin marcar", cantidad: cantidad(s.pendientes), cifra: cifras?.find((f) => f.desde === s.desde)?.sinMarcar, detalle: s.pendientes, tono: "alerta" },
-        { clave: "futuras", etiqueta: "Futuras", cantidad: cantidad(s.futuras), cifra: cifras?.find((f) => f.desde === s.desde)?.futuras, detalle: s.futuras, tono: "info" },
-      ]} />
-    </div>)}
-  </CardContent></Card>;
-}
-
 function Caminos({ vista, detalles, cifras }: { vista: VistaDelDashboard; detalles?: DetallesDeOperacion["embudo"]; cifras?: CifrasDeComercial["caminos"] }) {
   const titulo = "¿Dónde se quedan y cuánto tardan?";
   const tiempo = new Map(vista.embudoEtapas.tiempoEnEtapa.map((fila) => [fila.etapa, fila.medianaDiasHabiles]));
@@ -150,49 +107,32 @@ function Caminos({ vista, detalles, cifras }: { vista: VistaDelDashboard; detall
   </CardContent></Card>;
 }
 
-function Closers({ vista, detalles, escalera, dinero, cifras, cifrasEscalera }: { cifras?: CifrasDeCloser[]; cifrasEscalera?: CifrasDeComercial["escalera"]; vista: VistaDelDashboard; detalles?: DetallesDeOperacion["comparativo"]; escalera: VistaDeEscalera; dinero: Record<string, DineroDeVentas> }) {
-  const titulo = "Closers";
-  if (vista.comparativo.length === 0) return null;
-  return <Card><CardHeader><Titulo id="closers" sinInfo={!!cifras}>{titulo}</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Las mismas cifras de arriba, por closer, en el periodo elegido. Sin casos sale “—”.</p> : null}</CardHeader><CardContent className="overflow-x-auto">
-    <Tabla cabeceras={["Closer", nombreCorto("citas"), nombreCorto("asistencia"), nombreCorto("cierre_de_ventas"), nombreCorto("cita_a_venta"), "Cómo vendió", "Sin marcar", nombreCorto("vendido"), nombreCorto("recaudado"), nombreCorto("por_cobrar")]}>
-      {vista.comparativo.map((fila) => {
-        const c = detalles?.[fila.clave];
+function RendimientoDelEquipo({ vista, cifras, citasSinResultado }: { cifras?: CifrasDeCloser[]; vista: VistaDelDashboard; citasSinResultado?: DetalleDeCifra }) {
+  const titulo = "Rendimiento del equipo";
+  // Con el filtro de closer, las demás filas saldrían en cero por el filtro, no por la realidad.
+  const filas = vista.claveCloser ? vista.comparativo.filter((fila) => fila.clave === vista.claveCloser) : vista.comparativo;
+  if (filas.length === 0) return null;
+  return <Card><CardHeader><Titulo id="closers" sinInfo={!!cifras}>{titulo}</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Las tres tasas cuentan personas: quien tuvo dos citas cuenta una vez. Citas sin resultado cuenta citas. Las citas, llamadas y ventas de cada closer están en El día con el filtro de closer. Sin casos sale «—».</p> : null}</CardHeader><CardContent className="overflow-x-auto">
+    <Tabla cabeceras={["Closer", nombreCorto("asistencia"), nombreCorto("cierre_de_ventas"), nombreCorto("cita_a_venta"), "Citas sin resultado"]}>
+      {filas.map((fila) => {
         const cifrasFila = cifras?.find((c) => c.clave === fila.clave);
-        const e = escalera.porCloser.find((x) => x.clave === fila.clave);
-        const d = dinero[fila.clave];
-        const base = fila.grupo.deals + fila.grupo.sinMarcar;
-        const tasa = (valor: number | null) => valor === null ? "—" : formatearTasa(valor);
+        const sinResultado = citasSinResultado?.resumen.grupos
+          .filter((grupo) => grupo.claveCloser === fila.clave)
+          .reduce((total, grupo) => total + grupo.cantidad, 0) ?? 0;
         return <tr key={fila.clave}>
           <td className="py-2">{fila.closerId ?? "Sin closer"}</td>
-          <td className="cifra text-right"><Celda cifra={cifrasFila?.citas} titulo={nombreLargo("citas")} detalle={c?.agendas}>{fila.agendas ? num(fila.agendas) : "—"}</Celda></td>
-          <td className="cifra text-right"><Celda cifra={cifrasFila?.asistencia} titulo="Grupo de citas" detalle={c?.grupo_citas}><CifraDeRazon razon={fila.razonShow} formato={pct} /></Celda></td>
-          <td className="cifra text-right"><Celda cifra={cifrasFila?.cierreDeVentas} titulo={nombreLargo("cierre_de_ventas")} detalle={c?.grupo_shows}><CifraDeRazon razon={fila.razonCierre} formato={pct} /></Celda></td>
-          <td className="cifra text-right">{cifrasFila ? <Cifra cifra={cifrasFila.citaAVenta} tamano="celda" /> : tasa(fila.agendaAVenta)}</td>
-          <td className="w-56 min-w-44 px-4 text-right">{e ? <BarraDeCierre fila={e} cifras={cifrasEscalera?.porCloser.find((c) => c.clave === fila.clave)} /> : "—"}</td>
-          <td className="cifra text-right"><Celda cifra={cifrasFila?.sinMarcar ?? undefined} titulo="Personas con cita sin marcar" detalle={c?.grupo_pendientes}>{fila.grupo.sinMarcar ? num(fila.grupo.sinMarcar) : "—"}</Celda>{fila.grupo.parcial ? <Badge className="ml-2" variant="alerta" title={`Calculado sobre ${num(fila.grupo.deals)} de ${num(base)} personas: ${num(fila.grupo.sinMarcar)} con su cita sin marcar`} aria-label={`Calculado sobre ${num(fila.grupo.deals)} de ${num(base)} personas: ${num(fila.grupo.sinMarcar)} con su cita sin marcar`}>parcial</Badge> : null}</td>
-          {([["Vendido", d?.vendido, cifrasFila?.vendido], ["Recaudado", d?.recaudado, cifrasFila?.recaudado], ["Por cobrar", d?.porCobrar, cifrasFila?.porCobrar]] as const).map(([nombre, valor, cifra]) => (
-            <td key={nombre} className="cifra whitespace-nowrap pl-4 text-right">
-              <Celda cifra={cifra} titulo={`${nombre} del closer`} detalle={c?.cierres}>{d && d.lineas > 0 && valor !== undefined ? usd(valor) : "—"}</Celda>
-            </td>
-          ))}
+          <td className="cifra text-right">{cifrasFila ? <Cifra cifra={cifrasFila.asistencia} tamano="celda" /> : <CifraDeRazon razon={fila.razonShow} formato={pct} />}</td>
+          <td className="cifra text-right">{cifrasFila ? <Cifra cifra={cifrasFila.cierreDeVentas} tamano="celda" /> : <CifraDeRazon razon={fila.razonCierre} formato={pct} />}</td>
+          <td className="cifra text-right">{cifrasFila ? <Cifra cifra={cifrasFila.citaAVenta} tamano="celda" /> : fila.agendaAVenta === null ? "—" : pct(fila.agendaAVenta)}</td>
+          <td className="cifra text-right">{cifrasFila ? <Cifra cifra={cifrasFila.citasSinResultado} tamano="celda" /> : num(sinResultado)}</td>
         </tr>;
       })}
     </Tabla>
   </CardContent></Card>;
 }
 
-function DetalleAuditoria({ vista, detalles, veEquipo, escalera, cifras, cifrasEscalera }: { cifras?: CifrasDeComercial["auditoria"]; cifrasEscalera?: CifrasDeComercial["escalera"]; vista: VistaDelDashboard; detalles?: DetallesDeOperacion["embudo"]; veEquipo: boolean; escalera?: VistaDeEscalera }) {
-  return <details className="auditoria-comercial rounded-lg border">
-    <summary className="cursor-pointer px-4 py-3 text-base font-semibold">Detalle de auditoría</summary>
-    <div className="space-y-4 p-4 pt-0">
-      <div className="grid gap-4 lg:grid-cols-2">
-        {veEquipo ? <Card><CardHeader><CardTitle className="text-base">Abiertos por owner</CardTitle></CardHeader><CardContent><Tabla cabeceras={["Etapa", "Owner", "Deals"]}>{vista.embudoEtapas.abiertos.map((fila, indice) => <tr key={`${fila.etapa}:${fila.ownerUserId ?? "sin"}`}><td>{nombreDeEtapa(fila.etapa)}</td><td>{fila.ownerNombre ?? "Sin dueño"}</td><td className="cifra text-right"><Celda cifra={cifras?.abiertos[indice]?.cifra} titulo="Deals abiertos" detalle={detalles?.abiertos[claveDeAbiertos(fila.etapa, fila.ownerUserId)]}>{num(fila.deals)}</Celda></td></tr>)}</Tabla></CardContent></Card> : null}
-        <Card><CardHeader><CardTitle className="text-base">Sin dueño</CardTitle></CardHeader><CardContent><Tabla cabeceras={["Días", "Deals"]}>{vista.embudoEtapas.sinDuenoPorAntiguedad.map((fila) => <tr key={fila.bucket}><td>{fila.bucket}</td><td className="cifra text-right"><Celda cifra={cifras?.sinDueno.find((c) => c.antiguedad === fila.bucket)?.cifra} titulo="Deals sin dueño" detalle={detalles?.sinDueno[fila.bucket]}>{num(fila.deals)}</Celda></td></tr>)}</Tabla></CardContent></Card>
-      </div>
-      <Card><CardHeader><CardTitle className="text-base">Motivos de pérdida</CardTitle></CardHeader><CardContent>{vista.embudoEtapas.motivosDePerdida.length === 0 ? <p className="text-sm text-muted-foreground">Sin motivos en este periodo.</p> : <Tabla cabeceras={["Motivo", "Deals", "Ticket estimado"]}>{vista.embudoEtapas.motivosDePerdida.map((m) => <tr key={m.motivo}><td>{m.motivo}</td><td className="cifra text-right">{cifras ? <Cifra cifra={cifras.motivos.find((c) => c.motivo === m.motivo)!.deals} tamano="celda" /> : num(m.deals)}</td><td className="cifra text-right">{cifras ? <Cifra cifra={cifras.motivos.find((c) => c.motivo === m.motivo)!.ticket} tamano="celda" /> : usd(m.ticketPerdidoUsd)}</td></tr>)}</Tabla>}</CardContent></Card>
-      {escalera ? <Card><CardHeader><CardTitle className="text-base">Siete escalones</CardTitle></CardHeader><CardContent><DetalleDeEscalera vista={escalera} periodo={vista.periodo} cifras={cifrasEscalera} /></CardContent></Card> : null}
-    </div>
-  </details>;
+function MotivosDePerdida({ vista, cifras }: { cifras?: CifrasDeComercial["motivos"]; vista: VistaDelDashboard }) {
+  return <Card><CardHeader><CardTitle className="text-base">Motivos de pérdida</CardTitle></CardHeader><CardContent>{vista.embudoEtapas.motivosDePerdida.length === 0 ? <p className="text-sm text-muted-foreground">Sin motivos en este periodo.</p> : <Tabla cabeceras={["Motivo", "Deals", "Ticket estimado"]}>{vista.embudoEtapas.motivosDePerdida.map((m) => <tr key={m.motivo}><td>{m.motivo}</td><td className="cifra text-right">{cifras ? <Cifra cifra={cifras.find((c) => c.motivo === m.motivo)!.deals} tamano="celda" /> : num(m.deals)}</td><td className="cifra text-right">{cifras ? <Cifra cifra={cifras.find((c) => c.motivo === m.motivo)!.ticket} tamano="celda" /> : usd(m.ticketPerdidoUsd)}</td></tr>)}</Tabla>}</CardContent></Card>;
 }
 
 export interface PasoComercialConDetalle extends PasoDelEmbudoComercial {
@@ -207,38 +147,34 @@ export interface CifrasDeComercial {
   escalera: ReturnType<typeof cifrasDeEscalera>;
   embudo: ReturnType<typeof cifrasDelEmbudoComercial>;
   caminos: ReturnType<typeof cifrasDeCaminos>;
-  semanas: ReturnType<typeof cifrasDeCitasPorSemana>;
-  auditoria: ReturnType<typeof cifrasDeAuditoria>;
+  motivos: ReturnType<typeof cifrasDeAuditoria>["motivos"];
+  ventasSinLlamada: ReturnType<typeof cifrasDeAuditoria>["ventasSinLlamada"];
   closers?: CifrasDeCloser[];
 }
 
 export function Operacion({
   cifras,
-  vista, detalles, detallesOperacion, dealsContraAgendas, vistaEscalera,
+  vista, detalles, detallesOperacion, citasSinResultado, vistaEscalera,
   embudoComercial, origenEmbudo = "completo", enlacesDeOrigen,
-  areaEmbudo = "todas", enlacesDeArea, dineroPorCloser = {},
+  areaEmbudo = "todas", enlacesDeArea,
   hoy, veEquipo = true,
 }: {
   cifras?: CifrasDeComercial;
   vista: VistaDelDashboard;
   detalles?: DetallesDelDashboard;
   detallesOperacion?: DetallesDeOperacion;
-  dealsContraAgendas: ReactNode;
+  citasSinResultado?: DetalleDeCifra;
   vistaEscalera?: VistaDeEscalera;
   embudoComercial?: PasoComercialConDetalle[];
   origenEmbudo?: "todos" | OrigenEmbudoComercial;
   enlacesDeOrigen?: Record<"todos" | "completo" | "parcial", string>;
   areaEmbudo?: "todas" | AreaEmbudoComercial;
   enlacesDeArea?: Record<"todas" | AreaEmbudoComercial, string>;
-  dineroPorCloser?: Record<string, DineroDeVentas>;
-  dealsContraAgendasVista?: VistaDealsContraAgendas;
   hoy: string;
   veEquipo?: boolean;
 }) {
   const grupo = vista.embudo.grupo;
   const contexto = contextoDeCifra({ cohorte: vista.filtroDeCohorte.elegida?.codigo ?? null, rango: vista.seleccion.rango, hoy, closer: vista.closers.find((c) => c.id === vista.claveCloser)?.label ?? null });
-  const totalCitas = grupo.deals + grupo.sinMarcar;
-  const cobertura = `Calculado sobre ${num(grupo.deals)} de ${num(totalCitas)} personas: ${num(grupo.sinMarcar)} con su cita sin marcar`;
   const ventasSinLlamada = vistaEscalera?.principal.grupos.ventas_sin_llamada;
   const opciones = [{ clave: "todos", etiqueta: "Todos" }, { clave: "completo", etiqueta: "Formulario completo" }, { clave: "parcial", etiqueta: "Parcial" }] as const;
   const embudoCortado = areaEmbudo !== "todas" || origenEmbudo !== "todos";
@@ -250,17 +186,7 @@ export function Operacion({
         .filter((cifra) => cifra.explicacion.evidencia !== null)
         .map((cifra) => <Cifra key={cifra.concepto} cifra={cifra} mostrarCobertura />)}
     </div><TablaDeTipos cifras={cifras} /></div> : null}
-    <Card><CardHeader><Titulo id="cifras" sinInfo={!!cifras}>Cifras clave</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Estas tasas cuentan personas, no citas: quien tuvo dos citas cuenta una vez. Solo entran las personas cuya cita ya pasó y tiene resultado; si más del 10 % sigue sin marcar, la tasa sale parcial.</p> : null}</CardHeader><CardContent className="space-y-3">
-      {cifras ? cifras.clave.sinMarcar ? <Badge variant="alerta"><Cifra cifra={cifras.clave.sinMarcar} tamano="celda" /> personas con cita sin marcar</Badge> : null : grupo.sinMarcar > 0 ? <Badge variant="alerta"><Celda titulo="Personas con cita sin marcar" detalle={detalles?.grupo_pendientes}>{num(grupo.sinMarcar)} personas con cita sin marcar</Celda></Badge> : null}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {cifras ? <>{[cifras.clave.asistencia, cifras.clave.cierreDeVentas, cifras.clave.citaAVenta].map((c) => <Cifra key={c.concepto} cifra={c} mostrarCobertura />)}</> : <>
-        <Kpi titulo={nombreCorto("citas")} valor={num(vista.embudo.agendas)} detalle={detalles?.agendas} />
-        <Kpi titulo={nombreCorto("asistencia")} valor={valorDeRazon(vista.embudo.razonShow, pct)} base={`${num(grupo.conShow)} de ${num(grupo.deals)}`} detalle={detalles?.grupo_citas} parcial={grupo.parcial} cobertura={cobertura} />
-        <Kpi titulo={nombreCorto("cierre_de_ventas")} valor={valorDeRazon(vista.embudo.razonCierre, pct)} base={`${num(grupo.vendidos)} de ${num(grupo.conShow)}`} detalle={detalles?.grupo_shows} parcial={grupo.parcial} cobertura={cobertura} />
-        <Kpi titulo={nombreCorto("cita_a_venta")} valor={formatearTasa(vista.embudo.agendaAVenta)} base={`${num(grupo.vendidos)} de ${num(grupo.deals)}`} detalle={detalles?.grupo_citas} />
-        </>}
-      </div>
-    </CardContent></Card>
+    {veEquipo ? <RendimientoDelEquipo vista={vista} citasSinResultado={citasSinResultado} cifras={cifras?.closers} /> : null}
     {embudoComercial ? <Card><CardHeader><Titulo id="embudo" sinInfo={!!cifras}>¿Dónde se pierden?</Titulo></CardHeader><CardContent className="space-y-4">
       <div className="space-y-2">
         {enlacesDeOrigen ? <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Origen del deal"><span className="mr-1 text-xs text-muted-foreground">Origen del deal</span>{opciones.map((opcion) => <Button key={opcion.clave} size="sm" variant={origenEmbudo === opcion.clave ? "default" : "outline"} nativeButton={false} render={<Enlace precarga="nunca" scroll={false} href={enlacesDeOrigen[opcion.clave]} />}>{opcion.etiqueta}</Button>)}</div> : null}
@@ -291,17 +217,14 @@ export function Operacion({
             ? embudoCortado
               ? <p className="text-xs text-muted-foreground">Ventas sin llamada todavía no se corta por origen.</p>
               : ventasSinLlamada && ventasSinLlamada.deals > 0
-                ? <p className="text-sm text-muted-foreground">+<Celda cifra={cifras?.auditoria.ventasSinLlamada ?? undefined} titulo="Ventas sin llamada registrada" detalle={ventasSinLlamada.detalle}>{num(ventasSinLlamada.deals)}</Celda> sin llamada registrada</p>
+                ? <p className="text-sm text-muted-foreground">+<Celda cifra={cifras?.ventasSinLlamada ?? undefined} titulo="Ventas sin llamada registrada" detalle={ventasSinLlamada.detalle}>{num(ventasSinLlamada.deals)}</Celda> sin llamada registrada</p>
                 : undefined
             : undefined,
       }))} />
     </CardContent></Card> : null}
     {vistaEscalera ? <Escalera vista={vistaEscalera} cifras={cifras?.escalera} /> : null}
-    {dealsContraAgendas}
+    <MotivosDePerdida vista={vista} cifras={cifras?.motivos} />
     <Caminos vista={vista} detalles={detallesOperacion?.embudo} cifras={cifras?.caminos} />
-    {detallesOperacion ? <AgendasPorSemana semanas={detallesOperacion.semanas} proximas={detallesOperacion.proximas} cifras={cifras?.semanas} /> : null}
-    {veEquipo && vistaEscalera ? <Closers vista={vista} detalles={detallesOperacion?.comparativo} escalera={vistaEscalera} dinero={dineroPorCloser} cifras={cifras?.closers} cifrasEscalera={cifras?.escalera} /> : null}
-    <DetalleAuditoria vista={vista} detalles={detallesOperacion?.embudo} veEquipo={veEquipo} escalera={vistaEscalera} cifras={cifras?.auditoria} cifrasEscalera={cifras?.escalera} />
   </section>;
 }
 

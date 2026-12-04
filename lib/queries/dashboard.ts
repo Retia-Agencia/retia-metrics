@@ -42,7 +42,7 @@ import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 import { claveCloserSql, claveDeCloserSql, claveHistorica, etiquetaDeCloserSql, parsearClaveCloser } from "@/lib/closers/identidad";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { dineroDeVentas, SIN_DINERO, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
+import { dineroDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { SaldoDeLinea } from "@/lib/queries/saldo";
 import { esLineaVendida } from "@/lib/deals/lineas";
 import { grupoDeCitas, tasasDelAlcance, type TasasDelGrupo } from "@/lib/queries/tasas-del-grupo";
@@ -478,36 +478,6 @@ export async function dineroYSkusDelRango(
  */
 export async function dineroDelRango(alcance: Alcance, db: Db = dbDeLaApp): Promise<DineroDeVentas> {
   return (await dineroYSkusDelRango(alcance, db)).dinero;
-}
-
-/** El dinero de todas las filas del comparativo desde una sola lectura del conjunto de líneas. */
-export async function dineroPorCloserDelRango(
-  alcance: Omit<Alcance, "claveCloser">,
-  claves: readonly string[],
-  db: Db = dbDeLaApp,
-): Promise<Map<string, DineroDeVentas>> {
-  const unicas = [...new Set(claves)];
-  const resultado = new Map<string, DineroDeVentas>(
-    unicas.map((clave): [string, DineroDeVentas] => [clave, { ...SIN_DINERO }]),
-  );
-  if (unicas.length === 0) return resultado;
-
-  const lineas = await lineasVendidasDelRango(alcance, db);
-  const lineasPorCloser = new Map<string, LineaVendidaDelRango[]>();
-  for (const linea of lineas) {
-    for (const clave of new Set([linea.claveCloser, linea.claveCloserHistorica])) {
-      if (clave === null || !resultado.has(clave)) continue;
-      const grupo = lineasPorCloser.get(clave);
-      if (grupo) grupo.push(linea);
-      else lineasPorCloser.set(clave, [linea]);
-    }
-  }
-  for (const [clave, grupo] of lineasPorCloser) {
-    resultado.set(clave, await dineroDeVentas(
-      db, grupo.map((linea) => linea.dealId), grupo, { elConjuntoSonLasLineas: true },
-    ));
-  }
-  return resultado;
 }
 
 export interface VentasDeCohorte {

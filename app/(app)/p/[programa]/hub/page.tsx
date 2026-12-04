@@ -1,7 +1,7 @@
 import { resolverCorteDePauta, ROTULO_DIAGNOSTICO_SIN_CORTE, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { cifrasClaveDeComercial, cifrasDelDia, cifrasDeCloser } from "@/lib/hub/cifras-de-comercial";
-import { cifrasDeEscalera, cifrasDelEmbudoComercial, cifrasDeCaminos, cifrasDeCitasPorSemana, cifrasDeAuditoria } from "@/lib/hub/cifras-de-recorridos";
+import { cifrasDeEscalera, cifrasDelEmbudoComercial, cifrasDeCaminos, cifrasDeAuditoria } from "@/lib/hub/cifras-de-recorridos";
 import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
 import { cifrasPorTipoDeCita } from "@/lib/hub/cifras-por-tipo-de-cita";
 import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA, type TipoDeCierre, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
@@ -22,7 +22,7 @@ import { armarReporteDiario, rangoDeLaSemanaDelReporte, resolverDiaDelReporte, t
 import { SelectorDeDia } from "@/components/dashboard/selector-de-dia";
 import { ConfiguracionHoy } from "@/components/dashboard/configuracion-hoy";
 import { queryDePautaDesdeOrigen, rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
-import { claveDeAbiertos, urlDeLista } from "@/lib/queries/vista-metrica";
+import { urlDeLista } from "@/lib/queries/vista-metrica";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -45,7 +45,6 @@ import { detalleDePuntoAccion } from "./acciones-graficas";
 import { FiltrosDelHub } from "@/components/hub/filtros-del-hub";
 import { PautaProyeccion } from "@/components/pauta-proyeccion";
 import { type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
-import { DealsContraAgendas } from "@/components/deals-contra-agendas";
 import { SemaforoDelPrograma } from "@/components/semaforo/semaforo-del-programa";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { tokensMeta } from "@/lib/integraciones";
@@ -510,15 +509,12 @@ async function CuerpoDelHub({
         ventas: Object.fromEntries((Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as TipoDeCierre[]).map((tipo) => [tipo, hrefDeTipo("cierres", tipo)])),
       },
     });
+    const auditoria = cifrasDeAuditoria({ ...recorridos, embudo: vista.embudoEtapas,
+      ventasSinLlamada: comercial.escalera.principal.grupos.ventas_sin_llamada });
     const cifrasComercial = {
-      dia, tipos, clave, escalera, caminos, embudo,
-      semanas: cifrasDeCitasPorSemana({ ...recorridos, semanas: detallesOperacion?.semanas ?? [], proximas: detallesOperacion?.proximas ?? [] }),
-      auditoria: cifrasDeAuditoria({ ...recorridos, embudo: {
-        ...vista.embudoEtapas,
-        abiertos: (veEquipo ? vista.embudoEtapas.abiertos : []).map((f) => ({ ...f, detalle: detallesOperacion?.embudo.abiertos[claveDeAbiertos(f.etapa, f.ownerUserId)] })),
-        sinDuenoPorAntiguedad: vista.embudoEtapas.sinDuenoPorAntiguedad.map((f) => ({ ...f, detalle: detallesOperacion?.embudo.sinDueno[f.bucket] })),
-      }, ventasSinLlamada: comercial.escalera.principal.grupos.ventas_sin_llamada }),
-      closers: veEquipo ? vista.comparativo.map((fila) => cifrasDeCloser({ fila, dinero: comercial.dineroPorCloser[fila.clave],
+      dia, tipos, clave, escalera, caminos, embudo, motivos: auditoria.motivos, ventasSinLlamada: auditoria.ventasSinLlamada,
+      closers: veEquipo ? vista.comparativo.map((fila) => cifrasDeCloser({ fila,
+        citasSinResultado: datos.detalleCitasSinMarcarComercial,
         detalles: detallesOperacion?.comparativo[fila.clave], explicaciones, contexto })) : undefined,
     };
     return (
@@ -533,15 +529,13 @@ async function CuerpoDelHub({
           origen={origen}
           veEquipo={veEquipo}
           hoy={hoy}
-          dealsContraAgendasVista={comercial.dealsContraAgendas}
+          citasSinResultado={datos.detalleCitasSinMarcarComercial}
           embudoComercial={comercial.embudo}
           origenEmbudo={comercial.origenEmbudo}
           enlacesDeOrigen={comercial.enlacesDeOrigen}
           areaEmbudo={comercial.areaEmbudo}
           enlacesDeArea={comercial.enlacesDeArea}
           vistaEscalera={comercial.escalera}
-          dineroPorCloser={comercial.dineroPorCloser}
-          dealsContraAgendas={<DealsContraAgendas sinInfo vista={comercial.dealsContraAgendas} origen={origen} hoy={hoy} />}
         />
       </div>
     );
@@ -575,8 +569,6 @@ async function CuerpoDelHub({
         detalles={detalles}
         slug={slug}
         hoy={hoy}
-        // El embudo contra agendas es de Comercial; fuera de esa pestaña no se arma.
-        dealsContraAgendas={null}
         origen={origen}
         veEquipo={veEquipo}
         seriesDinero={datos.seriesDeDinero}

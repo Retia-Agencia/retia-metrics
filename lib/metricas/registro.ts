@@ -271,7 +271,7 @@ const REGISTRO_BASE = {
     listas: ["no_shows"],
   }),
   asistencia: ficha("cita", {
-    filaDelDiccionario: "Asistencia",
+    filaDelDiccionario: "Personas que asistieron",
     tipo: "razon",
     de: ["shows", "no_asistio"],
     unidad: "porcentaje",
@@ -303,7 +303,7 @@ const REGISTRO_BASE = {
     listas: [],
   }),
   cierre_de_ventas: ficha("cita", {
-    filaDelDiccionario: "Cierre de ventas",
+    filaDelDiccionario: "Compraron tras asistir",
     tipo: "razon",
     de: ["ventas", "shows"],
     unidad: "porcentaje",
@@ -562,7 +562,7 @@ const REGISTRO_BASE = {
   }),
   // De cita a venta (D-C): show × cierre del mismo grupo de citas; no tiene consulta propia, sale de `grupoDeCitas`.
   cita_a_venta: ficha("cita", {
-    filaDelDiccionario: "De cita a venta",
+    filaDelDiccionario: "Personas con cita que compraron",
     tipo: "derivada",
     de: ["asistencia", "cierre_de_ventas"],
     unidad: "porcentaje",

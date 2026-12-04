@@ -40,23 +40,15 @@ Scripts de diagnóstico (solo lectura, leen `../../../.env.local`):
   (cohorte actual con ventana, si no este mes). `hub/page.tsx` lo pasa solo en Comercial y Dinero, y solo si la URL no
   trae claves de periodo (`CLAVES_DE_PERIODO`). ⚠️ **Se cruza con A-164** (sesión periodo-comparacion: "por defecto, la
   cohorte en curso"). Hablar con esa sesión y dejar UNA implementación; si ellos lo resuelven en `lib/periodo.ts`, quitar el mío.
-- **Deals contra agendas** (A-167): nueva métrica `deals_que_agendaron` (filtro `filtroDealsQueAgendaron` en
-  `metricas-filtros.ts`, lista en `metricas-con-filas.ts`, título en `hub/lista/page.tsx`). La serie
-  (`lib/queries/deals-contra-agendas.ts`) cambia `razon` por `agendaron` + `pctAgendaron`: un deal "agendó" el día en que
-  existe y tiene su primera agenda vigente, agendas hasta el último día del rango (así el último punto = la lista también en
-  un periodo pasado). Medido: 330 de 762 deals de la cohorte (43 %); deals = personas (762 = 762 leads).
-  Componente reescrito: frase "43 % de 762 deals agendó", eje con fechas reales ("19 oct"), B cortado al mismo hábil,
-  cambio en palabras (`cambioEnPalabras`, `cambioDeTasaEnPalabras` en `lib/variacion.ts`, con test).
+- **Deals contra agendas** (A-167): la serie, su componente y su test se retiraron en el ticket 504; la métrica y lista `deals_que_agendaron` permanecen en las consultas centrales.
 - **Nombres de listas**: `caja` → "Recaudado", `contratado` → "Vendido", `cartera` → "Por cobrar" (solo títulos; los ids
   de métrica se quedan para no romper URLs). Descripción de la pestaña Dinero actualizada.
 
 ## 3. Pendiente, en orden
 
-1. `tests/deals-contra-agendas.test.ts`: cambiar `razon` por `pctAgendaron` y agregar un caso con agenda anulada, agenda
-   posterior al rango y otro programa (la cifra contra la lista `deals_que_agendaron`).
-2. Test de `periodoPorDefecto` en `tests/vista-dashboard.test.ts` (con cohorte → ventana; sin cohorte → este mes; URL con
+1. Test de `periodoPorDefecto` en `tests/vista-dashboard.test.ts` (con cohorte → ventana; sin cohorte → este mes; URL con
    `periodo=hoy` explícito → hoy).
-3. Renombres en pantallas (A-170): `components/dashboard/dinero.tsx` (Contratado→Vendido, Cartera→Por cobrar, gráficas
+2. Renombres en pantallas (A-170): `components/dashboard/dinero.tsx` (Contratado→Vendido, Cartera→Por cobrar, gráficas
    "Recaudo"→"Recaudado"), `components/dashboard/piezas.tsx` (`CajaConVariacion`: "Caja recaudada"→"Recaudado"),
    comparativo de `operacion.tsx` (columna "Caja"→"Recaudado"), `app/(app)/hub/secciones.tsx` y `app/(app)/hub/lista/page.tsx`
    (todos los programas), `hoy.tsx` "Caja de hoy"→"Recaudado hoy" (avisar a la sesión de proyección). `docs/metricas.md` en el
