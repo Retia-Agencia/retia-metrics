@@ -597,13 +597,9 @@ export async function cajaRecaudada(
       total: sql<number>`${sumaDeAbonos()}::float8`,
     })
     .from(abonos)
-    .where(condicionDeLaCaja(alcance, db))
+    .where(and(filtroCaja(alcance, db), vigente(abonos)))
     .groupBy(abonos.moneda)
     .then(cajaConMonedaDelPrograma));
-}
-
-function condicionDeLaCaja(alcance: Alcance, db: Db) {
-  return and(filtroCaja(alcance, db), vigente(abonos));
 }
 
 export interface CajaPorOrigen {
@@ -633,7 +629,7 @@ export async function cajaPorOrigen(
       total: sql<number>`${sumaDeAbonos()}::float8`,
     })
     .from(abonos)
-    .where(condicionDeLaCaja(alcance, db))
+    .where(and(filtroCaja(alcance, db), vigente(abonos)))
     // Por posición: el CASE repetido llevaría parámetros con otra numeración y Postgres no lo reconocería como el mismo.
     .groupBy(sql`1`, sql`2`)
     .then((filas) => {
