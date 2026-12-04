@@ -128,7 +128,6 @@ async function Contenido(p: {
   return (
     <div className="space-y-6">
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold">{PESTANAS.find((tab) => tab.id === p.seccion)!.etiqueta}</h2>
         {p.seccion === "objetivos" ? null : (
           <BarraDeLista
             filtros={[]}
@@ -138,18 +137,18 @@ async function Contenido(p: {
         )}
         {p.seccion === "objetivos" ? null : (
           <>
-            <h3 className="text-lg font-semibold">Retia completa</h3>
+            <h2 className="text-lg font-semibold">Retia completa</h2>
             <div className={`grid gap-4 sm:grid-cols-2 ${p.seccion === "comercial" ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
               {totales(datos, p.origen, p.hoy, veEquipoComercial(p.rol)).map((cifra) => <Cifra key={`${cifra.concepto}:${cifra.unidad}`} cifra={cifra} />)}
             </div>
           </>
         )}
-        <h3 className="text-lg font-semibold">Por programa</h3>
+        <h2 className="text-lg font-semibold">Por programa</h2>
         <ComparativoPorPrograma programas={tabla.programas} columnas={tabla.columnas} busqueda={p.busqueda} />
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold">Detalle de {detalle.programa.nombre}</h2>
+        <h2 className="text-lg font-semibold">Detalle de {detalle.programa.nombre}</h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Pestanas grupos={[{ pestanas: selector }]} activa={detalle.programa.slug} etiqueta="Programa del detalle" />
           <Enlace precarga="al-pasar" className="text-sm font-medium text-marca hover:underline" href={hrefDelPrograma}>
