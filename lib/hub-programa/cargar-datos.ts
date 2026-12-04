@@ -19,6 +19,7 @@ import {
 } from "@/lib/queries/embudo-comercial";
 import { embudoDelFormulario } from "@/lib/queries/embudo-formulario";
 import { embudoPorPregunta } from "@/lib/queries/embudo-por-pregunta";
+import { cajaPorOrigen } from "@/lib/queries/dashboard";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { origenDelPrograma } from "@/lib/queries/origen";
 import { calcularProyeccionDeRoas, proyeccionesConfirmadas } from "@/lib/queries/proyeccion-roas";
@@ -148,6 +149,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     distribucionPorTipo,
     alertas,
     configuracionCruda,
+    origenDeLaCaja,
   ] = await Promise.all([
     detallesDelDashboard(entradaDetalles, db),
     esHoy
@@ -195,6 +197,12 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       : null,
     esHoy ? alertasDelPrograma(programa.id, hoy, db) : undefined,
     esHoy && configurar ? leerConfiguracionDeHoy(programa.id, db) : null,
+    seccion === "dinero"
+      ? cajaPorOrigen({
+          programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
+          cohorteId, ...vista.filtrosDeSku,
+        }, db)
+      : undefined,
   ]);
 
   const detalles = proyectar(detallesCrudos);
@@ -245,7 +253,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     }) : undefined;
     return {
       seccion, vista, cohorteId, sinActividad, detalles, detallesPorCohorte,
-      enlacesDeVentasPorCohorte, enlaceDeSkus, evidencia, seriesDeDinero: seriesDeDineroPendientes,
+      enlacesDeVentasPorCohorte, enlaceDeSkus, evidencia, origenDeLaCaja, seriesDeDinero: seriesDeDineroPendientes,
     } as const;
   }
 

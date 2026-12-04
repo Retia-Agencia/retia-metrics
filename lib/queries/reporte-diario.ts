@@ -1,25 +1,23 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
-import { abonos, calls, deals, leads, motivos, users } from "@/lib/db/schema";
+import { calls, motivos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { etiquetaDeCloser } from "@/lib/closers/identidad";
 import { hoyEnBogota } from "@/lib/format";
 import { diaDeLaSemana, sumarDias } from "@/lib/dias-habiles";
 import { listaDeMetrica, TAMANO_PAGINA, type FilaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
-import { filtroCaja, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { agrupar as agruparEnvios } from "@/lib/queries/hechos/envio";
 import { armarVistaDeHoy } from "@/lib/queries/vista-hoy";
 import { cajaConMonedaDelPrograma } from "@/lib/queries/dashboard";
 import type { ContextoDeVista } from "@/lib/queries/vista-dashboard";
 import type { VentanaRitmo } from "@/lib/queries/proyeccion";
-import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { vigente } from "@/lib/queries/vigente";
 
 /**
  * Hub › Hoy como el reporte diario de Michael (ticket 373, plantilla v5 del 15-sep). Este módulo NO
  * calcula una métrica nueva: arma el día con `armarVistaDeHoy` (las cifras de 252, 299, 352, 367, 369) y
- * agrega lo que la plantilla pedía y no existía junto: el desglose de la caja
- * con la venta de origen y qué pasó con cada agenda. El texto interpretativo no se genera.
+ * agrega lo que la plantilla pedía y no existía junto: qué pasó con cada agenda.
+ * El texto interpretativo no se genera.
  */
 
 export interface VentaDelReporte {
@@ -29,18 +27,6 @@ export interface VentaDelReporte {
   vendido: number | null;
   recaudado: number | null;
   porCobrar: number | null;
-}
-
-export interface AbonoDeCaja {
-  id: string;
-  persona: string | null;
-  moneda: string;
-  monto: number;
-  /** Venta del día, saldo de una venta anterior, o un abono adicional (1:1). */
-  origen: "venta_nueva" | "saldo_anterior" | "adicional";
-  /** Solo en `saldo_anterior`: el día y el closer de la venta que se completa. */
-  ventaDelDia: string | null;
-  closerDeLaVenta: string | null;
 }
 
 /** El conteo de agendas por resultado, por closer: "9 agendas: 1 cierre, 2 no-show...". */
@@ -114,44 +100,6 @@ async function motivosDeAgendas(db: Db, ids: readonly string[]): Promise<Map<str
   return m;
 }
 
-/** Cada abono de la caja del día con la venta de la que viene (la fecha y el closer de esa venta). */
-export async function desgloseDeCaja({ programId, dia }: { programId: string; dia: string }, db: Db = dbDeLaApp): Promise<AbonoDeCaja[]> {
-  const abonosDelDia = await db
-    .select({
-      id: abonos.id, dealId: abonos.dealId, moneda: abonos.moneda, monto: abonos.monto, concepto: abonos.concepto,
-      persona: leads.nombre,
-      closerId: users.closerId, closerNombre: users.nombre, closerEmail: users.email,
-    })
-    .from(abonos)
-    .innerJoin(deals, and(eq(deals.id, abonos.dealId), vigente(deals)))
-    .innerJoin(leads, eq(leads.id, deals.leadId))
-    .leftJoin(users, eq(users.id, deals.ownerUserId))
-    .where(and(filtroCaja({ programId, rango: { desde: dia, hasta: dia }, claveCloser: null }, db), vigente(abonos)));
-  const ids = [...new Set(abonosDelDia.map((a) => a.dealId))];
-  const dias = new Map<string, string>();
-  if (ids.length > 0) {
-    const ventas = ventasConDiaEn(db, { desde: "2000-01-01", hasta: dia }).as("ventas_con_dia");
-    const filas = await db.select({ dealId: ventas.dealId, dia: ventas.dia }).from(ventas)
-      .where(and(inArray(ventas.dealId, ids), incluyendoAnulados(ventas)));
-    for (const f of filas) dias.set(f.dealId, f.dia);
-  }
-  return abonosDelDia.map((a): AbonoDeCaja => {
-    const venta = dias.get(a.dealId) ?? null;
-    const origen = a.concepto === "adicional" ? "adicional" : venta === dia ? "venta_nueva" : "saldo_anterior";
-    return {
-      id: a.id,
-      persona: a.persona,
-      moneda: a.moneda,
-      monto: Number(a.monto),
-      origen,
-      ventaDelDia: origen === "saldo_anterior" ? venta : null,
-      closerDeLaVenta: origen === "saldo_anterior"
-        ? etiquetaDeCloser({ closerId: a.closerId, nombre: a.closerNombre, email: a.closerEmail })
-        : null,
-    };
-  }).sort((a, b) => a.moneda.localeCompare(b.moneda) || (a.persona ?? "").localeCompare(b.persona ?? "", "es"));
-}
-
 /** La semana (lunes a viernes) del día del reporte, hasta ese día: la misma de la línea de contexto y de sus listas. */
 export function rangoDeLaSemanaDelReporte(dia: string): { desde: string; hasta: string } {
   const numeroDeDia = diaDeLaSemana(dia);
@@ -168,9 +116,8 @@ export async function armarReporteDiario(
 ) {
   const base = await armarVistaDeHoy({ programId, dia, ventanaRitmo, contexto }, db);
   const rangoDeLaSemana = rangoDeLaSemanaDelReporte(dia);
-  const [filasDeVentas, caja, motivosPorLlamada, enviosPorArea, enviosDeLaSemana, showDeLaSemana] = await Promise.all([
+  const [filasDeVentas, motivosPorLlamada, enviosPorArea, enviosDeLaSemana, showDeLaSemana] = await Promise.all([
     todasLasFilas("cierres", programId, dia, base.corte, db),
-    desgloseDeCaja({ programId, dia }, db),
     motivosDeAgendas(db, base.agendaDeHoy.map((f) => f.id)),
     agruparEnvios(db, { programId, rango: { desde: dia, hasta: dia }, agruparPor: ["area"], universo: "completos" }),
     agruparEnvios(db, { programId, rango: rangoDeLaSemana, agruparPor: [], universo: "completos" }),
@@ -194,7 +141,6 @@ export async function armarReporteDiario(
     showDeLaSemana,
     /** Leads del día de pauta (área Paid, `resolverCanal`); el total es `registros`. */
     leadsDePauta: enviosPorArea.filter((f) => f.area === "paid").reduce((t, f) => t + f.envios, 0),
-    detalleDeCaja: caja,
     resultados: resultadosPorCloser(base.agendaDeHoy.map((f) => ({ ...f, motivo: motivosPorLlamada.get(f.id) ?? null }))),
   };
 }

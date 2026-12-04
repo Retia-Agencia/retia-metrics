@@ -1,9 +1,8 @@
-import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { dealEtapaHistorial, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import {
-  armarReporteDiario, desgloseDeCaja, resolverDiaDelReporte, resultadosPorCloser, totalDeConteos,
+  armarReporteDiario, resolverDiaDelReporte, resultadosPorCloser, totalDeConteos,
 } from "@/lib/queries/reporte-diario";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -65,21 +64,6 @@ describe("el reporte contra la base", () => {
     };
     return { programa, closer, venta };
   }
-
-  it("un abono de saldo de una venta de otro día entra a caja, no suma cupo y dice la venta y el closer", async () => {
-    const { programa, venta } = await sembrar();
-    const anterior = await venta("d@x.co", "2026-08-31", "1500", "Maryce");
-    // El primer pago fecha la venta (ADR 0136): el del 31-ago la deja en agosto y el de hoy es saldo.
-    await abonoDePrueba(db, { dealId: anterior.id, programId: programa.id, fecha: "2026-08-31", monto: "750", moneda: "USD" });
-    await abonoDePrueba(db, { dealId: anterior.id, programId: programa.id, fecha: DIA, monto: "750", moneda: "USD" });
-    const desglose = await desgloseDeCaja({ programId: programa.id, dia: DIA }, db);
-    expect(desglose).toHaveLength(1);
-    expect(desglose[0]).toMatchObject({ persona: "Maryce", origen: "saldo_anterior", ventaDelDia: "2026-08-31", closerDeLaVenta: "Jero", monto: 750 });
-    const reporte = await armarReporteDiario({ programId: programa.id, dia: DIA }, db);
-    expect(reporte.ventas).toHaveLength(0);
-    expect(reporte.vista.embudo.cierres).toBe(0);
-    expect(reporte.caja).toEqual([{ moneda: "USD", total: 750, deVentasDeHoy: 0, deVentasAnteriores: 750 }]);
-  });
 
   it("el día pedido manda: ayer da las cifras de ayer", async () => {
     const { programa, venta } = await sembrar();

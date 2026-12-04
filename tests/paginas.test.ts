@@ -251,7 +251,7 @@ vi.mock("@/lib/queries/vista-hoy", async (importOriginal) => ({
 // El reporte diario (373) arma el día con el mock anterior y devuelve vacíos sus agregados propios.
 const armarReporteDiario = vi.fn(async (entrada: { programId: string; dia: string }) => ({
   ...(await armarVistaDeHoy(entrada)),
-  ventas: [], detalleDeCaja: [], resultados: [], leadsDePauta: 0, leadsDeLaSemana: 0,
+  ventas: [], resultados: [], leadsDePauta: 0, leadsDeLaSemana: 0,
   // 419 E-3: la página ahora construye las Cifras; el mock debe tener los campos del reporte real.
   registros: 0, citasDeManana: [],
   horizontes: [{ clave: "dia", real: 0, meta: null }, { clave: "semana", real: 0, meta: null }],

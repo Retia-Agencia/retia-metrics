@@ -11,13 +11,13 @@
  * El texto de cada concepto llega por `explicaciones` (es de la ficha, E-1), con el universo ya puesto (DC-2).
  * Módulo PURO.
  */
-import { num, pct, usd } from "@/lib/format";
+import { monto, num, pct, usd } from "@/lib/format";
 import {
   comparacionCon, enCurso, filtrosDelHub, listaDeDetalle, periodoEnPalabras,
   type ContextoDelHub, type FilasDeEvidencia,
 } from "@/lib/hub/contexto-de-cifras";
 import { armarCifra, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
-import { MONEDA_DE_CAJA, type CajaPorMoneda, type DesgloseDeSkuVendido, type VentasDeCohorte } from "@/lib/queries/dashboard";
+import { MONEDA_DE_CAJA, type CajaPorMoneda, type CajaPorOrigen, type DesgloseDeSkuVendido, type VentasDeCohorte } from "@/lib/queries/dashboard";
 import type { DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
@@ -57,6 +57,7 @@ export interface EntradaDeCifrasDeDinero {
   dinero: DineroDeVentas;
   desgloseSkus?: readonly DesgloseDeSkuVendido[];
   caja: readonly CajaPorMoneda[];
+  origenDeLaCaja?: readonly CajaPorOrigen[];
   /** Lo mismo del periodo de comparación, solo si se pidió comparar. */
   anterior?: { dinero: DineroDeVentas; caja: readonly CajaPorMoneda[] } | null;
   /** Contra qué se compara, en palabras: "el periodo anterior". Nunca "periodo B". */
@@ -140,6 +141,7 @@ export function cifrasDeDinero(e: EntradaDeCifrasDeDinero): CifrasDeDinero {
 
   const entroACaja = cifrasDeEntroACaja({
     caja: e.caja, anterior: e.anterior ? e.anterior.caja : undefined, referencia: ref,
+    origen: e.origenDeLaCaja,
     detalle: e.detalles?.caja, evidencia: e.evidencia?.caja, explicacion: e.explicaciones.entro_a_caja, contexto: c,
   });
 
@@ -163,6 +165,7 @@ export function cifrasDeDinero(e: EntradaDeCifrasDeDinero): CifrasDeDinero {
 /** "Entró a caja": una Cifra por moneda, nunca una suma. Sin abonos, una sola en USD con 0. La usan Dinero y Hoy. */
 export function cifrasDeEntroACaja(p: {
   caja: ReadonlyArray<{ moneda: string; total: number }>;
+  origen?: readonly CajaPorOrigen[];
   /** La caja del periodo de comparación; ausente si no se pidió comparar. */
   anterior?: ReadonlyArray<{ moneda: string; total: number }>;
   referencia?: string;
@@ -177,12 +180,14 @@ export function cifrasDeEntroACaja(p: {
   const monedas = [...new Set([...actual.keys(), ...antes.keys()])].sort();
   if (monedas.length === 0) monedas.push(MONEDA_DE_CAJA);
   const lista = listaDeDetalle(p.detalle, p.evidencia, { nombre: "abonos", articulo: "los" });
+  const origenPorMoneda = new Map((p.origen ?? []).map((fila) => [fila.moneda, fila]));
   return monedas.map((moneda) => {
     if (!esMoneda(moneda)) throw new Error(`Entró a caja trae una moneda que el CRM no registra: ${moneda}.`);
     return armarCifra({
       concepto: "entro_a_caja",
       explicacion: { ...p.explicacion, unidad: UNIDAD_DE_MONEDA[moneda] },
       valor: actual.get(moneda) ?? 0,
+      notas: notasDeOrigen(origenPorMoneda.get(moneda), moneda),
       comparacion: comparacionCon(p.anterior ? p.referencia : undefined, p.anterior ? antes.get(moneda) ?? 0 : undefined),
       // La lista de abonos es una sola, con todas las monedas: su total no es el de una moneda.
       lista: monedas.length === 1 ? lista : conTotalSinContar(lista),
@@ -191,6 +196,17 @@ export function cifrasDeEntroACaja(p: {
       enCurso: enCurso(c),
     });
   });
+}
+
+/** El panel de Entró a caja dice de dónde salió cada moneda: solo las partes que no son cero, en orden fijo. */
+function notasDeOrigen(origen: CajaPorOrigen | undefined, moneda: string): Array<readonly [string, string]> | undefined {
+  if (!origen || origen.total <= 0) return undefined;
+  const partes: Array<readonly [string, number, string]> = [
+    ["De ventas del periodo", origen.deVentasDelPeriodo, "de ventas que se hicieron en este periodo."],
+    ["Completan ventas anteriores", origen.completanVentasAnteriores, "que pagan saldo de ventas de antes del periodo."],
+    ["Abonos adicionales", origen.adicionales, "de abonos adicionales: lo vendido aparte, como un 1:1."],
+  ];
+  return partes.filter(([, valor]) => valor !== 0).map(([rotulo, valor, texto]) => [rotulo, `${monto(valor, moneda)} ${texto}`] as const);
 }
 
 function conTotalSinContar<T extends { total: number | null }>(lista: T | undefined): T | undefined {

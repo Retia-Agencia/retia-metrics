@@ -47,7 +47,7 @@ lugar en "Hoy", esas cifras pueden discrepar entre pantallas.
 | Calendario (semana, sumar días, hábiles) | ✅ un solo módulo; `rangos.ts` queda con los presets | `lib/dias-habiles.ts` | 354 |
 | Gasto convertido a USD o COP | ✅ un solo convertidor y un hecho: `gastoConvertido` (`hechos/gasto.ts`) reusa `convertirGasto` y `coberturaDeGasto`; el ROAS lo consume en vez de leer el gasto por su cuenta | `convertirMonto`/`convertirGasto` en `lib/pauta/convertir-gasto.ts` · `gastoConvertido` en `lib/queries/hechos/gasto.ts` | 351 ✅ · 355 ✅ |
 | Embudo de Pauta por campaña y por canal | ✅ un cargador y una tabla: `cargarRoasDePauta` (`roas-de-pauta.ts`) expone registro, agenda, show, no show, venta, valor vendido, gasto y ROAS por campaña › conjunto › anuncio **o** por canal (par UTM, `resolverCanal`), con UNA ancla por paso. `pauta-interina.ts` borrada | `cargarRoasDePauta` en `lib/queries/roas-de-pauta.ts` | 355 ✅ |
-| Caja recaudada | `cajaRecaudada`+`filtroCaja`, `cajaDelDiaPorOrigen`, `series-dinero.ts` (ahora por día, sin meses fijos, 370), `metricas-con-filas.ts`; `hechos/abono.ts` (411 F1) agrupa y lista sobre el MISMO `filtroCaja`, sin predicado propio, para `consultar_hechos` del MCP | `filtroCaja` | 361 · 411 F1 |
+| Caja recaudada | `cajaRecaudada` + `cajaPorOrigen` + `filtroCaja`, `series-dinero.ts` (ahora por día, sin meses fijos, 370), `metricas-con-filas.ts`; `hechos/abono.ts` (411 F1) agrupa y lista sobre el MISMO `filtroCaja`, sin predicado propio, para `consultar_hechos` del MCP | `filtroCaja` | 361 · 411 F1 · 507 |
 
 ## 1. Los hechos: lo que se cuenta
 
@@ -372,6 +372,7 @@ ticket abierto (con su número). Los colores 🟢 🟡 🔴 ⚪ de §3.3 son del
 | Por cobrar | Vendido − Recaudado sobre esas mismas líneas elegidas por su día; un sobrepago de una línea se muestra aparte y no resta deuda a otra línea. Invariante: Vendido = Recaudado + Por cobrar − sobrepago | ✅ |
 | Comisión | Σ, por cada línea vendida, valor vendido × el % del SKU congelado con el primer abono de la línea. Una línea vendida sin % hace que el deal cuente como venta sin comisión | ✅ |
 | Entró a caja | Σ abonos vigentes con fecha en el periodo, de cualquier línea, por moneda y sin convertir. Contesta «¿cuánta plata entró esta semana?»; no se infiere de las ventas ni al revés | ✅ |
+| Desglose de Entró a caja | El total se parte, en este orden, en abonos adicionales (`concepto = adicional`), abonos de ventas hechas en el periodo y abonos que completan ventas anteriores. Las tres partes usan exactamente el mismo alcance y vigencia que Entró a caja y siempre suman su total por moneda | ✅ 507 |
 | Saldo de un deal | contratado − abonado; negativo es sobrepago, no deuda *(Unidad: USD. ¿Se suma entre programas?: ·. Función: `saldosDeDeals`, `saldoLegible`.)* | ✅ |
 | Meta del mes, de la semana y de la cohorte | cupos de la cohorte repartidos por días hábiles (020, 146) *(Unidad: cupos. ¿Se suma entre programas?: no. Función: `lib/queries/metas.ts`.)* | ✅ |
 | Meta en USD del mes y de la cohorte | meta de cupos × precio de la cohorte (la del mes, por cohorte y sumada; la de la cohorte, entera) (371) *(Unidad: USD. ¿Se suma entre programas?: no. Función: `armarMetasDelMes` (mes), `armarVamosALlegar` (cohorte).)* | ✅ |
@@ -565,7 +566,7 @@ instante de corte es las 23:59:59.999 −05:00). Con el día de hoy da lo mismo 
 | Show | % de show por deal | `grupoDeCitas` | cita | deals con cita ya ocurrida y resultado; la reagendada y la pendiente de resultado no cuentan |
 | Ventas · % de cierre | Ventas de hoy · % de cierre | `ventasDelRango`, `grupoDeCitas` | venta | ADR 0079 |
 | Tabla por closer | Hoy por closer | `embudoPorCloser` | cita / venta | cada deal en quien tomó su último show |
-| Caja del día y de dónde viene | Caja de hoy | `cajaDelDiaPorOrigen` | abono (§1.5) | abonos vigentes por moneda |
+| Caja del periodo y de dónde viene | Entró a caja | `cajaPorOrigen` | abono (§1.5) | abonos vigentes por moneda |
 | Semana: meta, meta a la fecha, real | Cupos › Semana | `leerMetasDelMes` (compensación semanal, 146) | venta | ventas de la semana hasta el día |
 | El corte: meta, vendidos, faltan, cumplimiento lineal | Cupos › Cohorte | `vistaDeCohorteActiva` | venta | ventas de la cohorte hasta el día |
 | El mes: leads, cupos, cumplimiento lineal | Cupos › Mes y metas del mes | `leerMetasDelMes` | venta | ventas del mes hasta el día; los leads del mes, 253 |
@@ -578,7 +579,7 @@ pie. No agrega ninguna cifra a la tabla de arriba, salvo estas:
 
 | Cifra | Cuenta | Función |
 |---|---|---|
-| Desglose de la caja del día | cada abono vigente de la caja con su venta de origen: venta nueva del día, saldo de una venta anterior (con el día y el closer de esa venta: no suma un cupo nuevo) o abono adicional (1:1). Las partes suman la misma caja de Dinero | `desgloseDeCaja` |
+| Desglose de la caja del periodo | cada abono vigente se clasifica como venta del periodo, saldo de una venta anterior o abono adicional (1:1). Las partes suman la misma caja de Dinero por moneda | `cajaPorOrigen` |
 | Qué pasó con cada agenda | las citas del día por closer y resultado: cierre, show sin cierre, compromiso de pago, no-show, reagendada, perdida (con su motivo) y pendiente; las canceladas aparte | `resultadosPorCloser` |
 | Envíos del día de pauta | envíos del día en el área Paid (`resolverCanal`); la ficha Objetivo de leads usa Leads del día (personas) | `agruparEnvios` por área; `leadsDelRango` para la ficha |
 | Día y semana: meta de leads y show | la **meta de leads** es siempre `cohorts.meta_leads_dia`, decidida por `metaDeLeads`; en la semana se multiplica por los hábiles. No se sustituye por el requerido calculado | `metaDeLeads`, `armarReporteDiario` |

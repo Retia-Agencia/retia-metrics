@@ -2,9 +2,9 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { calls, cohorts, dealEtapaHistorial, deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cajaRecaudada, type VistaDeCohorte } from "@/lib/queries/dashboard";
+import { cajaPorOrigen, cajaRecaudada, type VistaDeCohorte } from "@/lib/queries/dashboard";
 import { armarVistaDelDashboard, type VistaDelDashboard } from "@/lib/queries/vista-dashboard";
-import { armarVistaDeHoy, cajaDelDiaPorOrigen, contextoDelDia, horizontesDeCupos } from "@/lib/queries/vista-hoy";
+import { armarVistaDeHoy, contextoDelDia, horizontesDeCupos } from "@/lib/queries/vista-hoy";
 import { detalleDeCifra } from "@/lib/queries/vista-metrica";
 import { embudoDelRango } from "@/lib/queries/dashboard";
 import { listaDeMetrica, resumenDeMetrica } from "@/lib/queries/metricas-con-filas";
@@ -16,8 +16,8 @@ import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 
 /**
  * Hub › Hoy (ticket 252). Hoy no calcula métricas: ordena las de `armarVistaDelDashboard` con el periodo
- * de hoy. Lo que sí agrega (el contexto y la caja por origen) se prueba aquí, y la caja contra la de
- * Dinero: las dos partes suman siempre lo mismo que `cajaRecaudada`.
+ * de hoy. Lo que sí agrega (el contexto) se prueba aquí; la definición central de caja por origen también
+ * vive en este archivo histórico y se compara con `cajaRecaudada`.
  */
 
 const cohorte = (ventana: VistaDeCohorte["ventana"]): VistaDeCohorte => ({
@@ -123,8 +123,11 @@ describe("la caja de hoy por origen (252)", () => {
       { dealId: deHoy.id, programId: programa.id, fecha: HOY, monto: "300", moneda: "USD" },
       { dealId: deAntes.id, programId: programa.id, fecha: HOY, monto: "200", moneda: "USD" },
       { dealId: deAntes.id, programId: programa.id, fecha: HOY, monto: "400000", moneda: "COP" },
+      // Fecha la venta anterior antes del rango que usa el caso de varios días.
+      { dealId: deAntes.id, programId: programa.id, fecha: "2026-10-02", monto: "10", moneda: "USD" },
       // Ayer no es caja de hoy.
       { dealId: deAntes.id, programId: programa.id, fecha: "2026-10-13", monto: "100", moneda: "USD" },
+      { dealId: deAntes.id, programId: programa.id, fecha: "2026-10-13", monto: "50", moneda: "USD", concepto: "adicional" },
       // Anulado: no cuenta en ninguna parte (ADR 0026).
       { dealId: deHoy.id, programId: programa.id, fecha: HOY, monto: "999", moneda: "USD", anuladoEn: new Date(), anuladoPor: gerente.id, motivoAnulacion: "tecleo" },
       // Otro programa: frontera (ADR 0043).
@@ -133,7 +136,7 @@ describe("la caja de hoy por origen (252)", () => {
     return programa;
   }
 
-  // Estas dos lecturas (`cajaDelDiaPorOrigen`, `cajaRecaudada`, la vista) no escriben: una siembra para las dos.
+  // Estas lecturas (`cajaPorOrigen`, `cajaRecaudada`, la vista) no escriben: una siembra para todas.
   describe("lecturas sobre una misma siembra", () => {
     let programa: Awaited<ReturnType<typeof sembrar>>;
 
@@ -143,16 +146,16 @@ describe("la caja de hoy por origen (252)", () => {
     }, 60_000);
 
     it("separa lo de las ventas de hoy de lo que completa ventas anteriores", async () => {
-      expect(await cajaDelDiaPorOrigen({ programId: programa.id, hoy: HOY }, db)).toEqual([
-        { moneda: "COP", total: 400000, deVentasDeHoy: 0, deVentasAnteriores: 400000 },
-        { moneda: "USD", total: 500, deVentasDeHoy: 300, deVentasAnteriores: 200 },
+      expect(await cajaPorOrigen({ programId: programa.id, rango: { desde: HOY, hasta: HOY }, claveCloser: null }, db)).toEqual([
+        { moneda: "COP", total: 400000, deVentasDelPeriodo: 0, completanVentasAnteriores: 400000, adicionales: 0 },
+        { moneda: "USD", total: 500, deVentasDelPeriodo: 300, completanVentasAnteriores: 200, adicionales: 0 },
       ]);
     });
 
     it("el total por moneda es la misma caja de Dinero (cajaRecaudada) y de la vista de hoy", async () => {
       const rango = { desde: HOY, hasta: HOY };
       const [porOrigen, deDinero, vista] = await Promise.all([
-        cajaDelDiaPorOrigen({ programId: programa.id, hoy: HOY }, db),
+        cajaPorOrigen({ programId: programa.id, rango, claveCloser: null }, db),
         cajaRecaudada({ programId: programa.id, rango, claveCloser: null }, db),
         armarVistaDelDashboard({ programId: programa.id, hoy: HOY, preset: "hoy", periodo: { preset: "hoy" } }, db),
       ]);
@@ -160,7 +163,20 @@ describe("la caja de hoy por origen (252)", () => {
         filas.map(({ moneda, total }) => ({ moneda, total })).sort((a, b) => a.moneda.localeCompare(b.moneda));
       expect(ordenar(porOrigen)).toEqual(ordenar(deDinero));
       expect(ordenar(porOrigen)).toEqual(ordenar(vista.caja));
-      for (const fila of porOrigen) expect(fila.deVentasDeHoy + fila.deVentasAnteriores).toBeCloseTo(fila.total, 2);
+      for (const fila of porOrigen) {
+        expect(fila.deVentasDelPeriodo + fila.completanVentasAnteriores + fila.adicionales).toBeCloseTo(fila.total, 2);
+      }
+    });
+
+    it("en varios días separa los adicionales antes de clasificar la fecha de la venta", async () => {
+      expect(await cajaPorOrigen({
+        programId: programa.id,
+        rango: { desde: "2026-10-13", hasta: HOY },
+        claveCloser: null,
+      }, db)).toEqual([
+        { moneda: "COP", total: 400000, deVentasDelPeriodo: 0, completanVentasAnteriores: 400000, adicionales: 0 },
+        { moneda: "USD", total: 650, deVentasDelPeriodo: 300, completanVentasAnteriores: 300, adicionales: 50 },
+      ]);
     });
   });
 
@@ -180,8 +196,8 @@ describe("la caja de hoy por origen (252)", () => {
 
     it("sin abonos hoy la caja es 0 en la moneda del programa (D-3), no un vacío", async () => {
       const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "vacio", nombre: "Vacío" }).returning();
-      expect(await cajaDelDiaPorOrigen({ programId: programa.id, hoy: HOY }, db)).toEqual([
-        { moneda: "USD", total: 0, deVentasDeHoy: 0, deVentasAnteriores: 0 },
+      expect(await cajaPorOrigen({ programId: programa.id, rango: { desde: HOY, hasta: HOY }, claveCloser: null }, db)).toEqual([
+        { moneda: "USD", total: 0, deVentasDelPeriodo: 0, completanVentasAnteriores: 0, adicionales: 0 },
       ]);
     });
 

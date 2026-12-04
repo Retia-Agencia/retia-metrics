@@ -1,27 +1,20 @@
-import { and, inArray, sql } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
-import { abonos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { diaDeCalendario, diaDeLaSemana, diaHabilDe, sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 import { listaDeMetrica, TAMANO_PAGINA, type FilaDeMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
-import { cajaRecaudada, type CajaPorMoneda, type VistaDeCohorte } from "@/lib/queries/dashboard";
+import { type VistaDeCohorte } from "@/lib/queries/dashboard";
 import { agrupar as agruparAgendas } from "@/lib/queries/hechos/agenda";
 import { agrupar as agruparEnvios } from "@/lib/queries/hechos/envio";
-import { filtroCaja, idsDeVentasEn } from "@/lib/queries/metricas-filtros";
-import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
 import { leerProyeccion, type VentanaRitmo } from "@/lib/queries/proyeccion";
-import { vigente } from "@/lib/queries/vigente";
 import { armarVistaDelDashboard, type ContextoDeVista, type VistaDelDashboard } from "@/lib/queries/vista-dashboard";
 
 /**
  * La pestaña Hoy del Hub (ticket 252, ADR 0086 punto 3): el reporte diario de septiembre armado
  * con lo que el CRM ya calcula. Este módulo NO calcula ninguna métrica nueva: ordena las que trae
  * `armarVistaDelDashboard` con el periodo de hoy (las mismas de Comercial, Dinero y las metas) y
- * agrega cuatro cosas que el reporte pedía y no existían juntas: la línea de contexto (en qué día
- * hábil vamos), la caja del día partida por el origen de cada abono, las agendas creadas y los
- * registros de ese día.
+ * agrega la línea de contexto (en qué día hábil vamos), las agendas creadas y los registros de ese día.
  */
 
 /** "día X de N hábiles": X es el conteo de hábiles hasta hoy, inclusive (`diaHabilDe`). */
@@ -122,15 +115,6 @@ export function horizontesDeCupos(vista: VistaDelDashboard): Horizonte[] {
   ];
 }
 
-export interface CajaDelDiaPorOrigen {
-  moneda: string;
-  total: number;
-  /** Abonos de deals que se vendieron hoy. */
-  deVentasDeHoy: number;
-  /** Abonos que completan una venta de otro día. */
-  deVentasAnteriores: number;
-}
-
 /** Arma Hub › Hoy como estaba al cierre de `dia`; las banderas y la cartera siguen siendo de ahora. */
 export async function armarVistaDeHoy(
   { programId, dia, ahora, ventanaRitmo, contexto }: {
@@ -169,8 +153,7 @@ export async function armarVistaDeHoy(
     } while (filas.length < total);
     return filas;
   };
-  const [caja, filasDeAgendas, filasDeEnvios, showPorCita, proyeccion, citasDeHoy, canceladasDeHoy, citasDeManana] = await Promise.all([
-    cajaDelDiaPorOrigen({ programId, hoy: dia }, db),
+  const [filasDeAgendas, filasDeEnvios, showPorCita, proyeccion, citasDeHoy, canceladasDeHoy, citasDeManana] = await Promise.all([
     agruparAgendas(db, { programId, rango: { desde: dia, hasta: dia }, agruparPor: [] }),
     agruparEnvios(db, { programId, rango: { desde: dia, hasta: dia }, agruparPor: ["tipo"], universo: "completos_y_parciales" }),
     showPorCitaDelRango({ programId, rango: { desde: dia, hasta: dia }, claveCloser: null }, instante, db),
@@ -186,7 +169,7 @@ export async function armarVistaDeHoy(
     vista,
     contexto: contextoDelDia(dia, vista.cohorte),
     horizontes: horizontesDeCupos(vista),
-    caja,
+    caja: vista.caja,
     agendasCreadas: filasDeAgendas.reduce((total, fila) => total + fila.agendas, 0),
     registros: filasDeEnvios.reduce((total, fila) => total + fila.envios, 0),
     /** De `registros`, los parciales (429): quien se fue a mitad del formulario. Los completos son el resto. */
@@ -197,38 +180,4 @@ export async function armarVistaDeHoy(
     citasDeManana: citasDeManana.sort(porHora),
     corte: instante,
   };
-}
-
-/**
- * La caja del día (la misma `cajaRecaudada` de Dinero) partida por el origen de cada abono: los de
- * las ventas de hoy y los que completan una venta anterior. La parte de hoy es la misma suma con un
- * filtro más (el deal está entre los vendidos hoy, `idsDeVentasEn`); la anterior es la diferencia, así
- * que las dos partes siempre suman el total de Dinero.
- */
-export async function cajaDelDiaPorOrigen(
-  { programId, hoy }: { programId: string; hoy: string },
-  db: Db = dbDeLaApp,
-): Promise<CajaDelDiaPorOrigen[]> {
-  const rango = { desde: hoy, hasta: hoy };
-  const alcance = { programId, rango, claveCloser: null };
-  const [totales, deHoy] = await Promise.all([
-    cajaRecaudada(alcance, db),
-    db
-      .select({ moneda: abonos.moneda, total: sql<number>`${sumaDeAbonos()}::float8` })
-      .from(abonos)
-      .where(and(filtroCaja(alcance, db), vigente(abonos), inArray(abonos.dealId, idsDeVentasEn(db, rango))))
-      .groupBy(abonos.moneda),
-  ]);
-  const deHoyPorMoneda = new Map(deHoy.map((fila) => [fila.moneda, fila.total]));
-  return totales
-    .map((fila: CajaPorMoneda) => {
-      const deVentasDeHoy = deHoyPorMoneda.get(fila.moneda) ?? 0;
-      return {
-        moneda: fila.moneda,
-        total: fila.total,
-        deVentasDeHoy,
-        deVentasAnteriores: Math.round((fila.total - deVentasDeHoy) * 100) / 100,
-      };
-    })
-    .sort((a, b) => a.moneda.localeCompare(b.moneda));
 }

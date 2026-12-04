@@ -97,6 +97,28 @@ describe("419 E-2: Vendido, Recaudado y Por cobrar", () => {
 });
 
 describe("419 E-2: Entró a caja, una Cifra por moneda", () => {
+  it("con origen agrega solo las partes no cero, en el orden del panel; sin origen no agrega notas", () => {
+    const caja = [{ moneda: "USD", total: 1200 }];
+    const origenDeLaCaja = [{
+      moneda: "USD", total: 1200, deVentasDelPeriodo: 700, completanVentasAnteriores: 300, adicionales: 200,
+    }];
+    const etiquetas = ["De ventas del periodo", "Completan ventas anteriores", "Abonos adicionales"];
+    const conOrigen = cifrasDeDinero({ dinero, caja, origenDeLaCaja, explicaciones, contexto }).entroACaja[0];
+    expect(conOrigen.explicacion.lectura.filter(([rotulo]) => etiquetas.includes(rotulo))).toEqual([
+      ["De ventas del periodo", "USD 700,00 de ventas que se hicieron en este periodo."],
+      ["Completan ventas anteriores", "USD 300,00 que pagan saldo de ventas de antes del periodo."],
+      ["Abonos adicionales", "USD 200,00 de abonos adicionales: lo vendido aparte, como un 1:1."],
+    ]);
+    const conCero = cifrasDeDinero({
+      dinero, caja,
+      origenDeLaCaja: [{ ...origenDeLaCaja[0], completanVentasAnteriores: 0, adicionales: 500 }],
+      explicaciones, contexto,
+    }).entroACaja[0];
+    expect(conCero.explicacion.lectura.some(([rotulo]) => rotulo === "Completan ventas anteriores")).toBe(false);
+    const sinOrigen = cifrasDeDinero({ dinero, caja, explicaciones, contexto }).entroACaja[0];
+    expect(sinOrigen.explicacion.lectura.some(([rotulo]) => etiquetas.includes(rotulo))).toBe(false);
+  });
+
   it("nunca suma monedas: una Cifra por cada una, con su unidad y su filtro", () => {
     const c = cifrasDeDinero({ dinero, caja: [{ moneda: "USD", total: 1200 }, { moneda: "COP", total: 4_000_000 }], explicaciones, contexto });
     expect(c.entroACaja.map((x) => x.textoDelValor)).toEqual(["COP 4.000.000", "USD 1.200,00"]);
@@ -201,13 +223,13 @@ describe("419 E-2: paridad cifra = lista en Dinero", () => {
 
   it("las cifras del periodo: el botón dice el número de la lista y la lista suma lo que dice la cifra", async () => {
     const entrada = { programId, slug: "e419-d", hoy, periodo, claveCloser: null, origen, ahora };
-    const [dineroDelPeriodo, caja, contratado, detalleDeCaja] = await Promise.all([
+    const [dineroDelPeriodo, caja, contratado, detalleCaja] = await Promise.all([
       dineroDelRango({ programId, rango }, db),
       cajaRecaudada({ programId, rango }, db),
       detalleDeCifra("contratado", entrada, db),
       detalleDeCifra("caja", entrada, db),
     ]);
-    const detalles = { contratado, caja: detalleDeCaja };
+    const detalles = { contratado, caja: detalleCaja };
     const c = cifrasDeDinero({ dinero: dineroDelPeriodo, caja, detalles, explicaciones, contexto: ctx });
 
     // Lo sembrado, a mano: tres ventas con saldo (2.500 recaudados, 2.000 por cobrar) y una con abonos en COP, que cuenta
@@ -225,7 +247,7 @@ describe("419 E-2: paridad cifra = lista en Dinero", () => {
     expect(ventas.dinero).toEqual(dineroDelPeriodo);
 
     // Con dos monedas, el botón de la caja no dice un total que no es el de esa moneda.
-    const abonosDeLaLista = await listaDe(detalleDeCaja);
+    const abonosDeLaLista = await listaDe(detalleCaja);
     expect(c.entroACaja[0].explicacion.evidencia?.boton).toBe("Ver todos los abonos");
     expect(abonosDeLaLista.subtotal.cantidad).toBe(5);
     expect(abonosDeLaLista.subtotal.caja.map((x) => [x.moneda, x.total]).sort()).toEqual(c.entroACaja.map((x) => [x.explicacion.filtros.at(-1)![1], x.valor]).sort());
