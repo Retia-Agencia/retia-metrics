@@ -3,7 +3,7 @@ id: 501
 etapa: hub
 serves: "docs/hub-simple.md §3, §4 y §4.1 · D-2, D-3, D-12, D-13, D-17, D-18 · pedidos P-1, P-2, P-3 y P-6 de Alejo"
 depends: [500]
-status: en main
+status: done
 ---
 
 # 501 · Las seis tarjetas del Excel de Alejo, arriba de Comercial
