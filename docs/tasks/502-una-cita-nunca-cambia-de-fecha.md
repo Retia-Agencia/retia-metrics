@@ -3,7 +3,7 @@ id: 502
 etapa: citas
 serves: "docs/hub-simple.md §4.2 (requisito) · D-16 · DA-4 (docs/metricas.md §3.5) · DM-8 y ticket 421 (estado Reagendada) · hipótesis H-9 del cuadre"
 depends: []
-status: en main
+status: done
 ---
 
 # 502 · Una cita nunca cambia de fecha: la reagenda de Calendly crea otra fila

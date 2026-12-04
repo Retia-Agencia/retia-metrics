@@ -1,6 +1,6 @@
 # 0146 — El Hub en cuatro pestañas y el bloque del Excel
 
-- **Estado:** Propuesto · 2-dic-2026.
+- **Estado:** Aceptado · 3-dic-2026 (Mani). Propuesto el 2-dic-2026, ticket 501.
 
 ## Contexto
 

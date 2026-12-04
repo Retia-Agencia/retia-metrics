@@ -29,8 +29,8 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | ✓ | # | Ticket | Depende de | Estado |
 |---|---|---|---|---|
 | [x] | 500 | [El filtro de periodo con botón Aplicar y Ayer a un clic](./500-filtro-de-periodo-con-aplicar.md) | · | done · 2-dic |
-| [ ] | 501 | [Las seis tarjetas del Excel de Alejo, arriba de Comercial](./501-las-seis-tarjetas-del-excel-en-comercial.md) | 500 | en main · 2-dic · falta aceptar el ADR · ADR nuevo |
-| [ ] | 502 | [Una cita nunca cambia de fecha: la reagenda de Calendly crea otra fila](./502-una-cita-nunca-cambia-de-fecha.md) | · | en main · 2-dic · falta aceptar el ADR · ADR nuevo · relleno histórico con OK de Mani |
+| [x] | 501 | [Las seis tarjetas del Excel de Alejo, arriba de Comercial](./501-las-seis-tarjetas-del-excel-en-comercial.md) | 500 | done · 3-dic · ADR 0146 aceptado por Mani |
+| [x] | 502 | [Una cita nunca cambia de fecha: la reagenda de Calendly crea otra fila](./502-una-cita-nunca-cambia-de-fecha.md) | · | done · 3-dic · ADR 0145 aceptado por Mani · relleno aplicado (96 citas partidas) · sin cambios de `fecha_agenda` en `change_log` desde el 3-dic |
 | [x] | 503 | [El tipo de cada cita, y cómo se reparten citas y ventas](./503-el-tipo-de-cada-cita.md) | 501, 502 | done · 3-dic · seis partes (a-f) más el recorrido (#138), migraciones 0166 y 0167 · sigue el 513 |
 | [ ] | 504 | [Comercial podada](./504-comercial-podada.md) | 501 | todo |
 | [ ] | 505 | [La pestaña Objetivos](./505-pestana-objetivos.md) | · | todo |
