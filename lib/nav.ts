@@ -26,7 +26,7 @@ export const TAB_POR_DEFECTO: TabDePrograma = "hub";
 export const RUTA_HUB_TODOS = "/hub";
 
 /** Las pestañas del Hub, en el orden del ADR 0086. */
-export const SECCIONES_DEL_HUB = ["hoy", "comercial", "dinero", "pauta"] as const;
+export const SECCIONES_DEL_HUB = ["hoy", "comercial", "dinero", "pauta", "objetivos"] as const;
 export type SeccionDelHub = (typeof SECCIONES_DEL_HUB)[number];
 
 /** Las pestañas del Dashboard que cambiaron de nombre al pasar al Hub (ticket 250). */

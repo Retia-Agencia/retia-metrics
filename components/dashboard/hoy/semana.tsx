@@ -9,6 +9,7 @@ import type { ProgramaDelReporte } from "@/components/dashboard/hoy/tipos";
 import { num } from "@/lib/format";
 import { metaDeLeads } from "@/lib/queries/proyeccion";
 import { nombreCorto } from "@/lib/vocabulario-metricas";
+import type { ReporteDiario } from "@/lib/queries/reporte-diario";
 
 function Fila({ titulo, llevamos, objetivo, nota }: {
   titulo: string;
@@ -73,22 +74,27 @@ export function SemanaEnCurso({ programas }: { programas: ProgramaDelReporte[] }
               nota={<CuentaDeAsistencia realizadas={asistencia.realizadas} debidas={asistencia.citasQueYaDebianOcurrir} sinMarcar={asistencia.sinMarcar} href={enlacesDeLaSemana?.sinMarcar} />}
             />
             </>}
-            {p.cohorte ? (
-              <div className="space-y-2 border-t pt-3">
-                <h4 className="text-sm font-medium">Cupos por semana para llegar a {num(p.cohorte.metaCupos)} desde mañana</h4>
-                <ul className="divide-y text-sm">
-                  {p.repartoSemanal.map((t) => (
-                    <li key={t.desde} className="flex items-baseline justify-between gap-2 py-1.5">
-                      <span>{t.tipo === "resto_semana" ? "Resto de esta semana" : t.tipo === "final" ? "Días sueltos del final" : "Semana"} <span className="text-muted-foreground">({rangoLegible(t.desde, t.hasta)})</span></span>
-                      <span className="cifra font-medium">{num(t.ventas, 1)} cupos</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : <p className="border-t pt-3 text-sm text-muted-foreground">Sin cohorte con ventana de ventas.</p>}
+            <CuposPorSemanaParaLlegar proyeccion={p} />
           </Contenido>
         </Contenedor>
       );
     }}</Lado>
   );
+}
+
+/** El reparto pendiente de la cohorte, compartido por Hoy y Objetivos sin cambiar su presentación. */
+export function CuposPorSemanaParaLlegar({ proyeccion: p }: { proyeccion: ReporteDiario["proyeccion"] }) {
+  return p.cohorte ? (
+    <div className="space-y-2 border-t pt-3">
+      <h4 className="text-sm font-medium">Cupos por semana para llegar a {num(p.cohorte.metaCupos)} desde mañana</h4>
+      <ul className="divide-y text-sm">
+        {p.repartoSemanal.map((t) => (
+          <li key={t.desde} className="flex items-baseline justify-between gap-2 py-1.5">
+            <span>{t.tipo === "resto_semana" ? "Resto de esta semana" : t.tipo === "final" ? "Días sueltos del final" : "Semana"} <span className="text-muted-foreground">({rangoLegible(t.desde, t.hasta)})</span></span>
+            <span className="cifra font-medium">{num(t.ventas, 1)} cupos</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : <p className="border-t pt-3 text-sm text-muted-foreground">Sin cohorte con ventana de ventas.</p>;
 }

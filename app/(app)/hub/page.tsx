@@ -6,7 +6,7 @@ import { veTableroDelPrograma } from "@/lib/auth/roles";
 import { atajosDelHub, parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
 import { hoyEnBogota } from "@/lib/format";
 import { db } from "@/lib/db";
-import { cargarDatosDeHub } from "@/lib/queries/hub-todos";
+import { cargarDatosDeHub, type SeccionDelHubDeTodos } from "@/lib/queries/hub-todos";
 import { PageShell } from "@/components/page-shell";
 import { PantallaFija, clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
 import { Pestanas, pestanaActiva, urlConSeccion } from "@/components/layout/pestanas";
@@ -20,7 +20,7 @@ import { SelectorDeDia } from "@/components/dashboard/selector-de-dia";
 import { resolverDiaDelReporte } from "@/lib/queries/reporte-diario";
 import { veEquipoComercial } from "@/lib/auth/roles";
 import { PautaPorPrograma } from "./pauta";
-import { queryDePautaDesdeOrigen, RUTA_HUB_TODOS, type SeccionDelHub } from "@/lib/nav";
+import { queryDePautaDesdeOrigen, RUTA_HUB_TODOS } from "@/lib/nav";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
 import { InfoDePagina } from "@/components/hub/info-de-pagina";
 import { seccionesDeInfoDeHoy } from "@/components/dashboard/hoy/info-de-hoy";
@@ -51,7 +51,7 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
     { id: "dinero", etiqueta: "Dinero", descripcion: "Lo vendido, lo recaudado y lo que falta por cobrar de esas ventas; lo que entró a caja, por moneda." },
     { id: "pauta", etiqueta: "Pauta", descripcion: "De dónde vienen los registros y qué rindió la plata, programa por programa." },
   ].map((pestana) => ({ ...pestana, href: urlConSeccion(RUTA_HUB_TODOS, busqueda, pestana.id) }));
-  const seccion = pestanaActiva(typeof busqueda.seccion === "string" ? busqueda.seccion : undefined, pestanas, "hoy") as SeccionDelHub;
+  const seccion = pestanaActiva(typeof busqueda.seccion === "string" ? busqueda.seccion : undefined, pestanas, "hoy") as SeccionDelHubDeTodos;
   // Hoy (252) es siempre de hoy, sin importar el periodo de la URL; por eso no lleva selector.
   const esHoy = seccion === "hoy";
   const origen = origenDeLaPagina(RUTA_HUB_TODOS, busqueda);

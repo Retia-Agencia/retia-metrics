@@ -1,7 +1,4 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { CumplimientoVista } from "@/components/pauta/cumplimiento";
 import { calls, cohorts, dealEtapaHistorial, deals, leads, objetivos, programs, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import {
@@ -35,41 +32,32 @@ const base: EntradaDeCumplimiento = {
   proyeccion: { agendasRequeridasDia: { valor: 5, razon: null }, faltan: 60 },
 };
 
-function html(entrada: EntradaDeCumplimiento): string {
-  return renderToStaticMarkup(createElement(CumplimientoVista, { datos: armarCumplimiento(entrada), slug: "programa 412" }));
-}
-
 describe("412 C: cumplimiento puro", () => {
   it("a mitad de los días hábiles, 40 % llevado contra 50 % esperado queda En seguimiento", () => {
     const resultado = estadoDeCumplimiento({ llevamos: 40, meta: 100, esperado: 50 });
     expect(resultado).toEqual({ estado: "en_seguimiento", ratio: 0.8 });
-    expect(html(base)).toContain("En seguimiento");
   });
 
   it("30 % llevado contra 50 % esperado queda Rezagado", () => {
     const datos = armarCumplimiento({ ...base, agendas: 30 });
     expect(datos.agendas?.cupos.cumplimiento).toEqual({ estado: "rezagado", ratio: 0.6 });
-    expect(renderToStaticMarkup(createElement(CumplimientoVista, { datos, slug: "p412" }))).toContain("Rezagado");
   });
 
   it("la meta cumplida queda En meta y ya no pide inversión", () => {
     const entrada = { ...base, agendas: 100, proyeccion: { agendasRequeridasDia: { valor: 0, razon: null }, faltan: 0 } };
     const datos = armarCumplimiento(entrada);
     expect(datos.agendas?.cupos.cumplimiento?.estado).toBe("en_meta");
-    expect(html(entrada)).toContain("Meta cumplida: no hace falta más inversión");
   });
 
   it("sin meta de agendas devuelve null y lo explica", () => {
     const entrada = { ...base, metas: { ...base.metas, agendas: null } };
     expect(armarCumplimiento(entrada).agendas).toBeNull();
-    expect(html(entrada)).toContain("Sin meta de agendas para esta cohorte");
   });
 
   it("después del cierre el esperado es la meta y no hay requeridos", () => {
     const datos = armarCumplimiento({ ...base, hoy: "2026-11-16" });
     expect(datos.agendas?.cupos.esperado).toBe(100);
     expect(datos.requeridos).toBeNull();
-    expect(renderToStaticMarkup(createElement(CumplimientoVista, { datos, slug: "p412" }))).toContain("La cohorte ya cerró");
   });
 });
 
@@ -93,28 +81,11 @@ describe("420: Cupos | Plata y la fila del ritmo", () => {
     expect(r.inversionDiaPromedio).toBe(5 * 50_000);
     // 503c: el gasto es de pauta; dividirlo entre las agendas de todos los orígenes abarataba el costo real.
     expect(armarCumplimiento({ ...base, agendasPauta: 20 }).requeridos!.costoPorAgendaPromedio).toBe(2_000_000 / 20);
-    const salida = html(base);
-    expect(salida).toContain("Agendas por día necesarias");
-    expect(salida).toContain("Inversión por día necesaria");
-    expect(salida).toContain("Promedio real de la cohorte");
-    expect(salida).toContain("Al costo promedio real");
   });
 
   it("sin costo objetivo la inversión necesaria es — con su motivo, y la línea del promedio sigue", () => {
     const entrada = { ...base, metas: { ...base.metas, costoPorAgenda: null } };
     expect(armarCumplimiento(entrada).requeridos?.inversionDiaMeta).toBeNull();
-    expect(html(entrada)).toContain("Al costo promedio real");
-  });
-
-  it("en Plata las ventas pasan a valor vendido; agendas y presupuesto no cambian", () => {
-    const datos = armarCumplimiento(base);
-    const plata = renderToStaticMarkup(createElement(CumplimientoVista, { datos, slug: "p", unidad: "plata" }));
-    const cupos = renderToStaticMarkup(createElement(CumplimientoVista, { datos, slug: "p", unidad: "cupos" }));
-    expect(plata).toContain("Vendido de pauta");
-    expect(plata).toContain("Vendido total");
-    expect(plata).toContain("USD 20.000,00");
-    expect(cupos).not.toContain("Vendido de pauta");
-    expect(plata.match(/Presupuesto/g)?.length).toBe(cupos.match(/Presupuesto/g)?.length);
   });
 });
 

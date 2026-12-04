@@ -75,6 +75,39 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   const esHoy = seccion === "hoy";
   const veEquipo = veEquipoComercial(rol);
   const proyectar = <T,>(valor: T): T => proyectarDashboardSegunRol(valor, rol);
+  const periodoDelDia = { preset: "custom" as const, a: { desde: diaDelReporte, hasta: diaDelReporte }, b: null };
+  const listaDelDia = (metrica: "cierres" | "leads" | "citas_debidas" | "citas_sin_marcar") =>
+    detalleDeCifra(metrica, {
+      programId: programa.id, slug, hoy: diaDelReporte, periodo: periodoDelDia,
+      claveCloser: null, origen,
+    }, db);
+
+  if (seccion === "objetivos") {
+    if (!reporteDeHoy) throw new Error("Objetivos necesita el reporte de hoy");
+    const reporte = await reporteDeHoy;
+    const [detalleVentas, detalleRegistros, configuracionCruda, ventasDelDia] = await Promise.all([
+      listaDelDia("cierres"),
+      listaDelDia("leads"),
+      configurar ? leerConfiguracionDeHoy(programa.id, db) : null,
+      // Las cinco ventas del día en el panel de Cupos vendidos, igual que en Hoy; solo para quien abre listas.
+      veEquipo ? listaDeMetrica("cierres", {
+        programId: programa.id, hoy: diaDelReporte, rango: periodoDelDia.a,
+        claveCloser: null, cohorteId: null, ahora: reporte.corte,
+      }, 1, db) : null,
+    ]);
+    return {
+      seccion: "objetivos",
+      reporte,
+      configuracionCruda,
+      detalles: proyectar({ cierres: detalleVentas, leads: detalleRegistros }),
+      evidencia: ventasDelDia ? {
+        cierres: ventasDelDia[0].filas.slice(0, 5).map((fila) => [
+          fila.persona?.nombre ?? "Sin nombre", fechaCorta(fila.fecha),
+          fila.monto === null ? "—" : monto(fila.monto, fila.moneda ?? "USD"),
+        ]),
+      } : undefined,
+    } as const;
+  }
 
   const seriesDeDineroPendientes = seccion === "dinero"
     ? leerSeriesDeDinero({
@@ -102,13 +135,6 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku, origen,
   };
   const comparativoClaves = vista.comparativo.map((fila) => fila.clave);
-  const periodoDelDia = { preset: "custom" as const, a: { desde: diaDelReporte, hasta: diaDelReporte }, b: null };
-  const listaDelDia = (metrica: "leads" | "citas_debidas" | "citas_sin_marcar") =>
-    detalleDeCifra(metrica, {
-      programId: programa.id, slug, hoy: diaDelReporte, periodo: periodoDelDia,
-      claveCloser: null, origen,
-    }, db);
-
   const [
     detallesCrudos,
     detalleMananaCrudo,

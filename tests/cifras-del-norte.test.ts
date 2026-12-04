@@ -22,11 +22,12 @@ function entrada(o: Partial<CeldaDeMeta> = {}, sinValor = 0) {
 describe("419 E-2: el norte", () => {
   it("conserva todos los valores recibidos; solo filtra por Programa", () => {
     const c = cifrasDelNorte(entrada());
-    expect(Object.values(c.mes.cupos).map((x) => x?.valor ?? null)).toEqual([3, 7, 4.5, 1.25, null]);
+    expect(Object.values(c.mes.cupos).map((x) => x?.valor ?? null)).toEqual([3, 7, 4.5, null]);
     expect(c.cohorte?.cupos.proyeccion?.valor).toBe(8);
     expect(c.mes.usd.llevamos.textoDelValor).toBe("USD 3.000,00");
     expect(c.mes.cupos.llevamos.explicacion.filtros).toEqual([["Programa", "Prueba"]]);
-    expect(c.mes.cupos.porDiaHabil.textoDelValor).toBe("1,3");
+    expect(c.mes.cupos.porDiaHabil).toBeUndefined();
+    expect(c.cohorte?.cupos.porDiaHabil?.textoDelValor).toBe("1,3");
   });
   it("en cupos, Esperado a hoy y Faltan se escriben con su decimal, como la barra; USD no cambia", () => {
     const c = cifrasDelNorte(entrada({ meta: 8.8, esperado: 4.6, faltan: 5.8 }));
