@@ -5,6 +5,7 @@ import { CuposPorSemanaParaLlegar } from "@/components/dashboard/hoy/semana";
 import type { CifrasDeHoy } from "@/lib/hub/cifras-de-hoy";
 import type { ReporteDiario } from "@/lib/queries/reporte-diario";
 import { metaDeLeads } from "@/lib/queries/proyeccion";
+import { num } from "@/lib/format";
 
 const FUENTE = "CRM de Retia. Programa completo y hoy en Bogotá; no depende de los filtros del Hub.";
 
@@ -24,10 +25,12 @@ export function Objetivos({ cifras, reporte, norte, configuracion, definirObjeti
   const semana = reporte.horizontes.find((h) => h.clave === "semana")!;
   const objetivoDeLeads = metaDeLeads(reporte.proyeccion.cohorte);
   return <section className="space-y-8">
-    <Bloque conInfo={false} id="vamos-a-llegar" titulo="¿Vamos a llegar?" pregunta="¿Cómo van el mes y la cohorte contra su objetivo?" fuente={FUENTE}>
+    {/* La tarjeta ya se titula «¿Vamos a llegar?»: el bloque no lo repite (mismo rótulo que tenía en Hoy). */}
+    <Bloque conInfo={false} id="vamos-a-llegar" titulo="Objetivos del mes y la cohorte" fuente={FUENTE}>
       <div className="no-partir">{norte}</div>
     </Bloque>
     <Bloque conInfo={false} id="semana" titulo="La semana" pregunta="¿Vamos al ritmo del objetivo de la semana?" fuente={FUENTE}>
+      <p className="text-xs text-muted-foreground">Día {num(reporte.contexto.semana.dia)} de {num(reporte.contexto.semana.total)} hábiles de la semana.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Tarjeta cifra={cifras.semana.cupos} definirObjetivo={semana.meta === null ? definirObjetivo : undefined} />
         <Tarjeta cifra={cifras.semana.leads} definirObjetivo={objetivoDeLeads === null ? definirObjetivo : undefined} />

@@ -3,7 +3,7 @@ id: 505
 etapa: hub
 serves: "docs/hub-simple.md §5.5 · D-1, D-12 · enmienda docs/diseno-cifra-y-pauta.md §4.1 y el ticket 420 §4.1"
 depends: []
-status: todo
+status: en curso
 ---
 
 # 505 · La pestaña Objetivos
@@ -37,3 +37,17 @@ semana viven en Hoy, que desaparece (D-1). Mani eligió una pestaña propia para
 - Ninguna otra pestaña muestra «¿Vamos a llegar?» ni cumplimiento.
 - Queda una sola de las dos cifras de DQ-1.
 - Boceto comparado en claro, oscuro y 375 px.
+
+## Cómo quedó (3-dic, PR abierto)
+
+- Pestaña Objetivos en `lib/nav.ts`, armada en `components/dashboard/objetivos.tsx`; datos en la rama `objetivos` de
+  `lib/hub-programa/cargar-datos.ts` (reporte del día de hoy, listas de ventas y leads del día y la configuración solo con
+  `esAdministrador`). Ignora periodo, closer, cohorte, SKU y `?fecha=`; sí respeta `?ritmo=`, que es un campo de Configurar.
+- Sale el pie «¿Vamos a llegar?» de Comercial, Dinero y Pauta, y `CumplimientoDeCohorte` de Pauta. `listaDeVentas` y
+  `lib/metas/cumplimiento-de-cohorte.ts` se quedan (los usan el norte y el MCP).
+- DQ-1: el mes pierde Por día hábil (`cifrasDelNorte`); como la tarjeta es compartida, Hoy también lo pierde hasta el 506.
+- Guardar Configuración ya no fuerza `seccion=hoy`: se queda en la pestaña donde se abrió.
+- Recorrido en local (oscuro, claro y 375 px) contra `docs/bocetos/una-forma-de-metrica.html`: misma tarjeta, panel con
+  Fórmula, Cómo leer, Calculada con y La evidencia. Casos: sin cohorte activa, cohorte abierta, URL con filtros, rol sin
+  administración (Pauta: sin Configurar).
+- Para el 506: el título del panel dice «Configuración de Hoy».

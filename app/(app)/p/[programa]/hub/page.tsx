@@ -446,6 +446,7 @@ async function CuerpoDelHub({
       hoy,
       lunes: semana.desde,
       detalles: datos.detalles,
+      evidencia: datos.evidencia,
       enlacesDeLaSemana,
     });
     const configuracion = datos.configuracionCruda

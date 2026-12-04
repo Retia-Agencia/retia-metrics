@@ -85,16 +85,27 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   if (seccion === "objetivos") {
     if (!reporteDeHoy) throw new Error("Objetivos necesita el reporte de hoy");
     const reporte = await reporteDeHoy;
-    const [detalleVentas, detalleRegistros, configuracionCruda] = await Promise.all([
+    const [detalleVentas, detalleRegistros, configuracionCruda, ventasDelDia] = await Promise.all([
       listaDelDia("cierres"),
       listaDelDia("leads"),
       configurar ? leerConfiguracionDeHoy(programa.id, db) : null,
+      // Las cinco ventas del día en el panel de Cupos vendidos, igual que en Hoy; solo para quien abre listas.
+      veEquipo ? listaDeMetrica("cierres", {
+        programId: programa.id, hoy: diaDelReporte, rango: periodoDelDia.a,
+        claveCloser: null, cohorteId: null, ahora: reporte.corte,
+      }, 1, db) : null,
     ]);
     return {
       seccion: "objetivos",
       reporte,
       configuracionCruda,
       detalles: proyectar({ cierres: detalleVentas, leads: detalleRegistros }),
+      evidencia: ventasDelDia ? {
+        cierres: ventasDelDia[0].filas.slice(0, 5).map((fila) => [
+          fila.persona?.nombre ?? "Sin nombre", fechaCorta(fila.fecha),
+          fila.monto === null ? "—" : monto(fila.monto, fila.moneda ?? "USD"),
+        ]),
+      } : undefined,
     } as const;
   }
 

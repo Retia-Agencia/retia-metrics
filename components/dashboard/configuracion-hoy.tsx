@@ -118,8 +118,8 @@ export function ConfiguracionHoy({ datos, enlace = false }: { datos: DatosDelPan
       toast.error("No se pudo guardar", { description: fallo.error });
       return;
     }
+    // Se queda en la pestaña donde se abrió (Hoy u Objetivos): solo cambia el ritmo del enlace.
     const q = new URLSearchParams(window.location.search);
-    q.set("seccion", "hoy");
     q.set("ritmo", ritmo);
     router.replace(`${window.location.pathname}?${q.toString()}`);
     router.refresh();
