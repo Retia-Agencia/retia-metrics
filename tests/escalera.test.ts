@@ -2,7 +2,6 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { calls, deals, dealEtapaHistorial, leads, programs, sources, submissions, users } from "@/lib/db/schema";
-import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import type { Db } from "@/lib/db/tipos";
 import {
   agruparEscalera,
@@ -17,8 +16,6 @@ import {
 } from "@/lib/queries/escalera";
 import { listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { vistaDeEscalera } from "@/lib/queries/vista-escalera";
-import { escaleraPorPrograma } from "@/lib/queries/escalera-todos";
-import { sumarConteos } from "@/lib/queries/agregado-programas";
 import { codigoDeCloser, vistaDeLista } from "@/lib/queries/vista-metrica";
 import { ESCALONES, ESCALONES_QUE_PAGARON } from "@/lib/queries/escalera";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -284,7 +281,6 @@ describe("cargarEscalera: los siete escalones contra la base", () => {
     expect(filtrarEscalera(cargada, { claveCloser: ana, escalon: "pago_en_llamada" })).toHaveLength(1);
   });
 });
-
 describe("320: la tarjeta y su lista cuentan lo mismo", () => {
   beforeAll(async () => {
     await sembrarProgramas();
@@ -348,7 +344,6 @@ describe("320: la tarjeta y su lista cuentan lo mismo", () => {
     expect(lista.subtotal.cantidad).toBe(0);
   });
 });
-
 describe("320: la tarjeta con su propia siembra (reloj y comparación)", () => {
   beforeEach(sembrarProgramas);
 
@@ -374,104 +369,5 @@ describe("320: la tarjeta con su propia siembra (reloj y comparación)", () => {
     const vista = await vistaDeEscalera({ ...entrada(), periodo: { preset: "custom", a: rango, b: { desde: "2026-09-01", hasta: "2026-09-30" } } }, db);
     expect(vista.hayComparacion).toBe(true);
     expect(vista.principal.celdas.atendio_no_compro.anterior).toBe(1);
-  });
-});
-
-describe("320: todos los programas, lado a lado y sin mezclar (ADR 0048)", () => {
-  beforeEach(sembrarProgramas);
-
-  const periodo = { preset: "custom" as const, a: rango, b: null };
-
-  it("una distribución por programa; cada cifra contra la lista de SU programa y ningún total cruzado", async () => {
-    await sembrar({ etapaVendida: true, abonos: [{ fecha: "2026-10-05" }], citas: [{ dia: "2026-10-05", resultado: "cerrada" }] });
-    await sembrar({ citas: [{ dia: "2026-10-05", resultado: "no_show" }] });
-    await sembrar({ programa: otroPrograma, owner: null, etapaVendida: true, ventaEl: "2026-10-09", abonos: [{ fecha: "2026-10-09" }] });
-    await sembrar({ programa: otroPrograma, owner: null });
-    await sembrar({ programa: otroPrograma, owner: null });
-    const programas = [
-      { id: programId, slug: "p", nombre: "P" },
-      { id: otroPrograma, slug: "q", nombre: "Q" },
-    ] as never;
-    const filas = await escaleraPorPrograma({ programas, hoy: "2026-10-31", periodo, origen: "/hub", conListas: true }, db);
-
-    expect(filas.map((f) => f.programa.id)).toEqual([programId, otroPrograma]);
-    expect(filas.map((f) => f.vista.principal.total)).toEqual([2, 3]);
-    for (const { programa, vista } of filas) {
-      for (const escalon of ESCALONES) {
-        const [lista] = await listaDeMetrica("escalera", { programId: programa.id, rango, hoy: "2026-10-31", escalon }, 1, db);
-        expect(lista.subtotal.cantidad).toBe(vista.principal.celdas[escalon].deals);
-        const href = vista.principal.celdas[escalon].detalle?.href;
-        if (href) expect(href).toContain(`/p/${programa.slug}/hub/lista`);
-      }
-      // Sin desglose por closer ni calidad: la vista de todos es solo la distribución del programa.
-      expect(vista.porCloser).toEqual([]);
-      expect(vista.porCalidad).toEqual([]);
-    }
-    // No existe un total ni un porcentaje combinado: el resultado es solo la lista de filas por programa.
-    expect(Array.isArray(filas)).toBe(true);
-    for (const fila of filas) expect(Object.keys(fila).sort()).toEqual(["programa", "vista"]);
-    // Ni se puede construir con los tipos: un porcentaje es una Tasa y las sumas no la aceptan.
-    // @ts-expect-error una Tasa no es un Conteo
-    sumarConteos(filas.map((f) => f.vista.principal.celdas.pago_en_llamada.porcentaje));
-  });
-
-  it("sin permiso para abrir listas las cifras salen sin enlace", async () => {
-    await sembrar({ etapaVendida: true, abonos: [{ fecha: "2026-10-05" }], citas: [{ dia: "2026-10-05", resultado: "cerrada" }] });
-    const [fila] = await escaleraPorPrograma({ programas: [{ id: programId, slug: "p", nombre: "P" }] as never, hoy: "2026-10-31", periodo, origen: "/hub", conListas: false }, db);
-    expect(fila.vista.principal.celdas.pago_en_llamada.deals).toBe(1);
-    expect(Object.values(fila.vista.principal.celdas).every((c) => c.detalle === null)).toBe(true);
-  });
-});
-
-describe("349/355: las ventas de Pauta por origen salen del cargador de ROAS y abren su lista", () => {
-  beforeEach(sembrarProgramas);
-
-  async function conOrigen(dealId: string, source: string, medium: string, campaign: string) {
-    const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
-    const [fuente] = await db.insert(sources).values({ programId, nombre: `F${n++}` }).returning();
-    const [envio] = await db.insert(submissions).values({
-      leadId: deal.leadId, sourceId: fuente.id, token: `t${n}`, esParcial: false, fechaEnvio: new Date("2026-10-01T10:00:00-05:00"),
-      utmSource: source, utmMedium: medium, utmCampaign: campaign,
-    }).returning();
-    await db.update(deals).set({ submissionOrigenId: envio.id }).where(eq(deals.id, dealId));
-  }
-
-  it("reparte las ventas pagas por origen y reconcilia las que no son de pauta", async () => {
-    const enLlamada = await sembrar({ etapaVendida: true, abonos: [{ fecha: "2026-10-05" }], citas: [{ dia: "2026-10-05", resultado: "cerrada" }] });
-    const despues = await sembrar({ etapaVendida: true, ventaEl: "2026-10-12", abonos: [{ fecha: "2026-10-12" }], citas: [{ dia: "2026-10-05", resultado: "show" }] });
-    const otroCanal = await sembrar({ etapaVendida: true, ventaEl: "2026-10-09", abonos: [{ fecha: "2026-10-09" }] });
-    await sembrar({ etapaVendida: true, ventaEl: "2026-10-09", abonos: [{ fecha: "2026-10-09" }] });
-    const cortesia = await sembrar({ etapaVendida: true, cortesia: true, abonos: [{ fecha: "2026-10-09" }] });
-    await conOrigen(enLlamada, "ig", "paid_social", "c1");
-    await conOrigen(despues, "ig", "paid_social", "c1");
-    // Origen orgánico (medium que no es pago): queda FUERA del universo de Pauta (355) y entra a la reconciliación.
-    await conOrigen(otroCanal, "linkedin", "francisco", "c9");
-    await conOrigen(cortesia, "ig", "paid_social", "c1");
-    await db.update(deals).set({ etapa: "ganado_completo" }).where(eq(deals.id, enLlamada));
-
-    // El cargador que sobrevive: su universo son los envíos PAGOS. Solo enLlamada y despues (ig/paid_social).
-    const v = await cargarRoasDePauta(db, programId, rango, "2026-10-31");
-    const ig = v.canales.find((f) => f.id === "instagram")!;
-    expect(v.total.ventas).toBe(2);
-    expect(ig).toMatchObject({ ventas: 2, ventasEnLlamada: 1, ventasDespues: 1, ventasCompletas: 1, ventasParciales: 1 });
-    // La suma por campaña y por canal da lo mismo que el total (una sola ancla por paso).
-    const sumar = (filas: typeof v.canales) => filas.reduce((n, f) => n + f.ventas, 0);
-    expect(sumar(v.canales)).toBe(v.total.ventas);
-    expect(sumar(v.campanas) + v.sinAnuncio.ventas).toBe(v.total.ventas);
-    // Reconciliación: en el periodo se cerraron 4 ventas vigentes (sin cortesía); el ROAS atribuye 2 por cohorte.
-    expect(v.reconciliacion.ventasDelPeriodoPorFecha).toBe(4);
-    expect(v.reconciliacion.atribuidasPorCohorteEnPeriodo).toBe(2);
-    expect(v.reconciliacion.sinEnvioDePautaODeOtroPeriodo).toBe(2);
-
-    // La escalera es la definición de venta de Comercial: su total + la reconciliación cuadran por fecha.
-    const base = { programId, rango, hoy: "2026-10-31" };
-    const lista = async (extra: object) => (await listaDeMetrica("escalera", { ...base, ...extra }, 1, db))[0].subtotal.cantidad;
-    expect(await lista({ escalon: "ventas" })).toBe(4);
-    expect(v.reconciliacion.atribuidasPorCohorteEnPeriodo + v.reconciliacion.sinEnvioDePautaODeOtroPeriodo).toBe(await lista({ escalon: "ventas" }));
-    expect(await lista({ escalon: "ventas", source: "ig", medium: "paid_social", categoria: "con_utm" })).toBe(2);
-    expect(await lista({ escalon: "pago_en_llamada", source: "ig", medium: "paid_social" })).toBe(1);
-    expect(await lista({ escalon: "despues", source: "ig", medium: "paid_social" })).toBe(1);
-    expect(await lista({ escalon: "ventas", source: "ig", pago: "completo" })).toBe(1);
-    expect(await lista({ escalon: "ventas", campaign: "c1", pago: "parcial" })).toBe(1);
   });
 });

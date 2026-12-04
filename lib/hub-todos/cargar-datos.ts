@@ -1,0 +1,138 @@
+import type { ProgramaVisible } from "@/lib/auth/alcance";
+import { veEquipoComercial, type Rol } from "@/lib/auth/roles";
+import type { Db } from "@/lib/db/tipos";
+import { cargarDatosDelHubDelPrograma } from "@/lib/hub-programa/cargar-datos";
+import { cifrasComercialesDelPrograma, cifrasDeDineroDelPrograma, cifrasDeObjetivosDelPrograma } from "@/lib/hub-programa/cifras-del-programa";
+import type { SeccionDelHub } from "@/lib/nav";
+import { parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
+import { cargarPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
+import { armarDatosDeObjetivos, rangoDeLaSemana } from "@/lib/queries/objetivos";
+import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
+import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
+import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
+
+type Busqueda = Record<string, string | string[] | undefined>;
+
+function texto(valor: string | string[] | undefined): string | undefined {
+  return typeof valor === "string" && valor !== "" ? valor : undefined;
+}
+
+export async function cargarDatosDelHubDeTodos(db: Db, entrada: {
+  programas: ProgramaVisible[];
+  rol: Rol | null;
+  busqueda: Busqueda;
+  seccion: SeccionDelHub;
+  hoy: string;
+  origen: string;
+  elegido?: string;
+}) {
+  const elegido = entrada.programas.find((programa) => programa.slug === entrada.elegido) ?? entrada.programas[0];
+  if (!elegido) throw new Error("El Hub de todos necesita al menos un programa visible");
+  const ventanaRitmo = ventanaRitmoDeUrl(entrada.busqueda.ritmo);
+  const seccion = entrada.seccion;
+  const esObjetivos = seccion === "objetivos";
+  const bases = await Promise.all(entrada.programas.map(async (programa) => {
+    const entradaDeVista: EntradaDeVista = seccion === "objetivos"
+      ? { programId: programa.id, hoy: entrada.hoy, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null }
+      : {
+          programId: programa.id,
+          hoy: entrada.hoy,
+          periodo: parsearPeriodoUrl(entrada.busqueda, {
+            porDefecto: periodoPorDefectoDelHub(seccion, { todos: false }),
+          }),
+          // Retia completa: todas las cohortes (sin esto el Hub toma la activa de cada programa). Con «todas» no hay
+          // `sinActividad`, así que cada programa trae sus cifras completas.
+          filtroDeCohorte: { parametro: TODAS_LAS_COHORTES },
+          preset: texto(entrada.busqueda.rango) ?? "hoy",
+          desde: texto(entrada.busqueda.desde),
+          hasta: texto(entrada.busqueda.hasta),
+          claveCloser: null,
+        };
+    const contextoPendiente = resolverContextoDeVista(entradaDeVista, db);
+    const datosDeObjetivos = esObjetivos
+      ? armarDatosDeObjetivos({ programId: programa.id, hoy: entrada.hoy, ventanaRitmo, contexto: contextoPendiente }, db)
+      : null;
+    const contexto = await contextoPendiente;
+    return { programa, entradaDeVista, contexto, datosDeObjetivos };
+  }));
+
+  const entradaDelPrograma = (base: typeof bases[number], seccion: SeccionDelHub) => ({
+    programa: base.programa,
+    rol: entrada.rol,
+    busqueda: entrada.busqueda,
+    seccion,
+    hoy: entrada.hoy,
+    ventanaRitmo,
+    entradaDeVista: base.entradaDeVista,
+    contexto: base.contexto,
+    datosDeObjetivos: base.datosDeObjetivos,
+    origen: entrada.origen,
+    configurar: null,
+    corte: null,
+  });
+
+  if (entrada.seccion === "pauta") {
+    const programas = await Promise.all(bases.map(async (base) => ({
+      ...base,
+      semanal: await cargarPautaSemanal(db, {
+        programId: base.programa.id,
+        rango: base.contexto.seleccion.rango,
+        hoy: entrada.hoy,
+        cohorteId: null,
+        paso: "semana",
+      }),
+    })));
+    const seleccionado = programas.find(({ programa }) => programa.id === elegido.id)!;
+    const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(seleccionado, "pauta"));
+    if (datos.seccion !== "pauta") throw new Error("El cargador no devolvió Pauta");
+    return { seccion: "pauta", programas, elegido: { ...seleccionado, datos }, ventanaRitmo } as const;
+  }
+
+  if (entrada.seccion === "comercial") {
+    const programas = await Promise.all(bases.map(async (base) => {
+      const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(base, "comercial"));
+      if (datos.seccion !== "comercial") throw new Error("El cargador no devolvió Comercial");
+      return {
+        ...base,
+        datos,
+        cifras: cifrasComercialesDelPrograma({
+          datos,
+          programa: base.programa,
+          hoy: entrada.hoy,
+          origen: entrada.origen,
+          veEquipo: veEquipoComercial(entrada.rol),
+        }),
+      };
+    }));
+    return { seccion: "comercial", programas, elegido: programas.find((p) => p.programa.id === elegido.id)!, ventanaRitmo } as const;
+  }
+
+  if (entrada.seccion === "dinero") {
+    const programas = await Promise.all(bases.map(async (base) => {
+      const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(base, "dinero"));
+      if (datos.seccion !== "dinero") throw new Error("El cargador no devolvió Dinero");
+      return { ...base, datos, cifras: cifrasDeDineroDelPrograma({ datos, programa: base.programa, hoy: entrada.hoy }) };
+    }));
+    return { seccion: "dinero", programas, elegido: programas.find((p) => p.programa.id === elegido.id)!, ventanaRitmo } as const;
+  }
+
+  const programas = await Promise.all(bases.map(async (base) => {
+    const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(base, "objetivos"));
+    if (datos.seccion !== "objetivos") throw new Error("El cargador no devolvió Objetivos");
+    return {
+      ...base,
+      datos,
+      cifras: cifrasDeObjetivosDelPrograma({
+        objetivos: datos.objetivos,
+        programa: base.programa.nombre,
+        lunes: rangoDeLaSemana(entrada.hoy).desde,
+        detalles: datos.detalles,
+        evidencia: datos.evidencia,
+      }),
+    };
+  }));
+  return { seccion: "objetivos", programas, elegido: programas.find((p) => p.programa.id === elegido.id)!, ventanaRitmo } as const;
+}
+
+export type DatosDelHubDeTodos = Awaited<ReturnType<typeof cargarDatosDelHubDeTodos>>;
+

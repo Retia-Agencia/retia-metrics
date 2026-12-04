@@ -24,7 +24,7 @@ import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
 import { cargarDatosDeMiEspacio } from "@/lib/mi-espacio/cargar-datos";
 import { SECCIONES } from "@/lib/mi-espacio/secciones";
-import { cargarDatosDeHub, type SeccionDelHubDeTodos } from "@/lib/queries/hub-todos";
+import { cargarDatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
 import { cargarDatosDeCatalogos } from "@/lib/ajustes/catalogos/cargar-datos";
 import { cargarDatosDeMigracion } from "@/lib/ajustes/migracion/cargar-datos";
 import { cargarDatosDeSalud } from "@/lib/ajustes/salud/cargar-datos";
@@ -54,7 +54,7 @@ import { resolverPeriodo } from "@/lib/periodo";
 import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
 import { armarDatosDeObjetivos } from "@/lib/queries/objetivos";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
-import { rutaDePrograma } from "@/lib/nav";
+import { rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -83,14 +83,14 @@ interface Pagina {
   cargar: (db: Db, sembrado: Sembrado) => Promise<unknown>;
 }
 
-function datosDelHub(seccion: SeccionDelHubDeTodos) {
-  return (db: Db, sembrado: Sembrado) => cargarDatosDeHub(db, {
+function datosDelHub(seccion: SeccionDelHub) {
+  return (db: Db, sembrado: Sembrado) => cargarDatosDelHubDeTodos(db, {
     programas: sembrado.programas,
+    rol: "developer",
     hoy: HOY,
-    periodo: { preset: "este_mes" },
+    busqueda: { seccion, periodo: "este_mes" },
     origen: "/hub",
     seccion,
-    conListas: true,
   });
 }
 
@@ -143,6 +143,7 @@ const PAGINAS = {
     escalaConProgramas: true, cargar: datosDelHub("comercial") },
     "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 143, escalaConProgramas: true, cargar: datosDelHub("pauta") },
   "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 143, escalaConProgramas: true, cargar: datosDelHub("dinero") },
+  "/hub?seccion=objetivos": { pagina: "app/(app)/hub/page.tsx", tope: 111, escalaConProgramas: true, cargar: datosDelHub("objetivos") },
   "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 37, // 506: salen las consultas del reporte que no alimentaban tarjetas de Objetivos.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("objetivos") },
   "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas.

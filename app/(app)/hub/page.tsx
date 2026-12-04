@@ -1,24 +1,33 @@
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { paginaConCapacidad } from "@/lib/auth/page-guards";
-import { programasVisibles } from "@/lib/auth/alcance";
-import { rolDeVista } from "@/lib/auth/vista";
-import { veTableroDelPrograma } from "@/lib/auth/roles";
-import { atajosDelHub, parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
-import { hoyEnBogota } from "@/lib/format";
-import { db } from "@/lib/db";
-import { cargarDatosDeHub, type SeccionDelHubDeTodos } from "@/lib/queries/hub-todos";
-import { PageShell } from "@/components/page-shell";
-import { PantallaFija, clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
-import { Pestanas, pestanaActiva, urlConSeccion } from "@/components/layout/pestanas";
-import { SelectorPeriodo } from "@/components/selector-periodo";
 import { BarraDeLista } from "@/components/filtros/barra-de-lista";
-import { VamosALlegarVista, type PropsVamosALlegar } from "@/components/metas/vamos-a-llegar";
-import type { VamosALlegar as DatosVamosALlegar } from "@/lib/queries/vamos-a-llegar";
-import { SeccionDeTodos } from "./secciones";
-import { veEquipoComercial } from "@/lib/auth/roles";
-import { PautaPorPrograma } from "./pauta";
-import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, RUTA_HUB_TODOS } from "@/lib/nav";
+import { ComparativoPorPrograma } from "@/components/hub/comparativo-por-programa";
+import { CuerpoDelHub } from "@/components/hub/cuerpo-del-hub";
+import { EsqueletoDelHub, EsqueletoDelNorte } from "@/components/hub/esqueleto-del-hub";
+import { Pestanas, pestanaActiva, urlConSeccion, type Pestana } from "@/components/layout/pestanas";
+import { PantallaFija, clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
+import { VamosALlegar } from "@/components/metas/vamos-a-llegar";
+import { PageShell } from "@/components/page-shell";
+import { SelectorPeriodo } from "@/components/selector-periodo";
+import { Cifra } from "@/components/cifra-con-lista";
+import { Enlace } from "@/components/enlace";
+import { paginaConCapacidad } from "@/lib/auth/page-guards";
+import { programasVisibles, type ProgramaVisible } from "@/lib/auth/alcance";
+import { veEquipoComercial, veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
+import { rolDeVista } from "@/lib/auth/vista";
+import { db } from "@/lib/db";
+import { hoyEnBogota } from "@/lib/format";
+import { cifrasDeTotalesDePauta } from "@/lib/hub/cifras-de-pauta-de-todos";
+import { sumarCifrasDeProgramas, type ConceptoSumableDeTodos } from "@/lib/hub/cifras-de-todos";
+import { cargarDatosDelHubDeTodos, type DatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
+import { queryDePeriodo, urlDeListaTodos } from "@/lib/hub-todos/navegacion";
+import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
+import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, RUTA_HUB_TODOS, rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
+import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
+import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
+import { atajosDelHub } from "@/lib/periodo";
+import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 
 export const dynamic = "force-dynamic";
 
@@ -26,77 +35,303 @@ interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+function texto(valor: string | string[] | undefined): string | undefined {
+  return typeof valor === "string" && valor !== "" ? valor : undefined;
+}
+
+const PESTANAS = [
+  { id: "comercial", etiqueta: "Comercial", descripcion: "El embudo, las llamadas y el trabajo de cada programa." },
+  { id: "dinero", etiqueta: "Dinero", descripcion: "Lo vendido, lo recaudado y lo que falta por cobrar." },
+  { id: "pauta", etiqueta: "Pauta", descripcion: "De dónde vienen los registros, qué rindió la plata y cómo va cada programa." },
+  { id: "objetivos", etiqueta: "Objetivos", descripcion: "El mes, la cohorte, la semana y hoy contra su objetivo." },
+] as const;
+
 export default async function HubDeTodosPage({ searchParams }: Props) {
-  // Misma capacidad que el Hub de un programa: lo ven gerente, developer y paid trafficker; el closer no
-  // (ADR 0082; decisión HUB-1, 30-oct). El paid trafficker ve todos SUS programas (alcance, ADR 0094) pero
-  // no el trabajo del equipo comercial: las listas de closers se apagan con `veEquipoComercial`.
   const session = await paginaConCapacidad(veTableroDelPrograma);
   const rol = await rolDeVista(session);
-  // Ningún parámetro de la URL decide qué programas entran a las sumas (ADR 0048).
   const programas = await programasVisibles(session.user.id, rol);
   if (programas.length === 0) notFound();
   const busqueda = await searchParams;
-  // `?seccion=origen` ya no existe (412): Origen es la vista Canal de Pauta.
   const haciaPauta = queryDePautaDesdeOrigen(busqueda);
   if (haciaPauta) redirect(`${RUTA_HUB_TODOS}${haciaPauta}`);
   const haciaComercial = queryDeComercialDesdeHoy(busqueda);
   if (haciaComercial) redirect(`${RUTA_HUB_TODOS}${haciaComercial}`);
+
+  const pestanas: Pestana[] = PESTANAS.map((pestana) => ({
+    ...pestana,
+    href: urlConSeccion(RUTA_HUB_TODOS, busqueda, pestana.id),
+  }));
+  const seccion = pestanaActiva(texto(busqueda.seccion), pestanas, "comercial") as SeccionDelHub;
   const hoy = hoyEnBogota();
-  const pestanas = [
-    { id: "comercial", etiqueta: "Comercial", descripcion: "Actividad total y embudo de cada programa." },
-    { id: "dinero", etiqueta: "Dinero", descripcion: "Lo vendido, lo recaudado y lo que falta por cobrar de esas ventas; lo que entró a caja, por moneda." },
-    { id: "pauta", etiqueta: "Pauta", descripcion: "De dónde vienen los registros y qué rindió la plata, programa por programa." },
-  ].map((pestana) => ({ ...pestana, href: urlConSeccion(RUTA_HUB_TODOS, busqueda, pestana.id) }));
-  const seccion = pestanaActiva(typeof busqueda.seccion === "string" ? busqueda.seccion : undefined, pestanas, "comercial") as SeccionDelHubDeTodos;
   const origen = origenDeLaPagina(RUTA_HUB_TODOS, busqueda);
-  const datos = await cargarDatosDeHub(db, {
+  const datosPendientes = cargarDatosDelHubDeTodos(db, {
     programas,
-    hoy,
-    periodo: parsearPeriodoUrl(busqueda, { porDefecto: periodoPorDefectoDelHub(seccion, { todos: true }) }),
-    origen,
+    rol,
+    busqueda,
     seccion,
-    conListas: veEquipoComercial(rol),
+    hoy,
+    origen,
+    elegido: texto(busqueda.programa),
   });
-  const { vista } = datos;
+  datosPendientes.catch(() => undefined);
 
   return (
     <PageShell titulo="Todos los programas" descripcion="Sumas en la misma unidad; tasas y metas por programa" fija>
       <PantallaFija>
-        <div className="shrink-0">
-          <BarraDeLista
-            filtros={[]}
-            marco={
-              <SelectorPeriodo
-                periodo={vista.periodo}
-                anteriorDisponible={false}
-                mostrarCohortes={false}
-                atajos={atajosDelHub(false)}
-                variante="chip"
-              />
-            }
-            aviso={vista.periodo.aviso ? vista.periodo.aviso : undefined}
-          />
-        </div>
         <div className="min-w-0 overflow-hidden">
           <Pestanas grupos={[{ pestanas }]} activa={seccion} etiqueta="Sección del Hub" />
         </div>
         <div className={clasesDeZonaConScroll()}>
-          {seccion === "pauta"
-            ? <PautaPorPrograma programas={programas} periodo={vista.periodo} />
-            : <SeccionDeTodos vista={vista} seccion={seccion} hoy={hoy} origen={origen} comercial={datos.comercial} />}
-          {/* El norte (371): una matriz por programa, lado a lado y nunca sumada (ADR 0048); no lee el periodo. */}
-          <div className="mt-6 grid gap-4 xl:grid-cols-2">
-            {programas.map((programa) => (
-              <VamosALlegarVistaDe key={programa.id} datos={datos.vamosALlegar.get(programa.id)} props={{ conNombre: true, programa: { id: programa.id, slug: programa.slug, nombre: programa.nombre }, hoy: hoy, origen, conListas: veEquipoComercial(rol), configurar: null }} />
-            ))}
-          </div>
+          <Suspense key={JSON.stringify(busqueda)} fallback={<EsqueletoDelHub />}>
+            <Contenido
+              programas={programas}
+              rol={rol}
+              busqueda={busqueda}
+              seccion={seccion}
+              hoy={hoy}
+              origen={origen}
+              datosPendientes={datosPendientes}
+            />
+          </Suspense>
         </div>
       </PantallaFija>
     </PageShell>
   );
 }
 
-/** Un programa sin su lectura (no debería pasar: el cargador lee uno por programa) no se dibuja. */
-function VamosALlegarVistaDe({ datos, props }: { datos: DatosVamosALlegar | undefined; props: PropsVamosALlegar }) {
-  return datos ? <VamosALlegarVista datos={datos} props={props} /> : null;
+async function Contenido(p: {
+  programas: ProgramaVisible[];
+  rol: Rol | null;
+  busqueda: Record<string, string | string[] | undefined>;
+  seccion: SeccionDelHub;
+  hoy: string;
+  origen: string;
+  datosPendientes: Promise<DatosDelHubDeTodos>;
+}) {
+  const datos = await p.datosPendientes;
+  const periodo = datos.elegido.contexto.periodo;
+  const detalle = datos.elegido;
+  const selector = p.programas.map((programa) => ({
+    id: programa.slug,
+    etiqueta: programa.nombre,
+    descripcion: `Ver el detalle de ${programa.nombre}.`,
+    href: urlConSeccion(RUTA_HUB_TODOS, p.busqueda, programa.slug, { parametro: "programa" }),
+  }));
+  // Objetivos no lee periodo (505): su enlace lleva solo la pestaña.
+  const parametrosDelPrograma = new URLSearchParams(p.seccion === "objetivos" ? "" : queryDePeriodo(periodo));
+  parametrosDelPrograma.set("seccion", p.seccion);
+  if (p.seccion !== "objetivos") parametrosDelPrograma.set("cohorte", TODAS_LAS_COHORTES);
+  if (p.seccion === "pauta" && texto(p.busqueda.vista)) parametrosDelPrograma.set("vista", texto(p.busqueda.vista)!);
+  const hrefDelPrograma = `${rutaDePrograma(detalle.programa.slug, "hub")}?${parametrosDelPrograma}`;
+  const tabla = comparativo(datos, p.hoy);
+
+  return (
+    <div className="space-y-6">
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">{PESTANAS.find((tab) => tab.id === p.seccion)!.etiqueta}</h2>
+        {p.seccion === "objetivos" ? null : (
+          <BarraDeLista
+            filtros={[]}
+            marco={<SelectorPeriodo periodo={periodo} anteriorDisponible={false} mostrarCohortes={false} atajos={atajosDelHub(false)} variante="chip" />}
+            aviso={periodo.aviso || undefined}
+          />
+        )}
+        {p.seccion === "objetivos" ? null : (
+          <>
+            <h3 className="text-lg font-semibold">Retia completa</h3>
+            <div className={`grid gap-4 sm:grid-cols-2 ${p.seccion === "comercial" ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
+              {totales(datos, p.origen, p.hoy, veEquipoComercial(p.rol)).map((cifra) => <Cifra key={`${cifra.concepto}:${cifra.unidad}`} cifra={cifra} />)}
+            </div>
+          </>
+        )}
+        <h3 className="text-lg font-semibold">Por programa</h3>
+        <ComparativoPorPrograma programas={tabla.programas} columnas={tabla.columnas} busqueda={p.busqueda} />
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Detalle de {detalle.programa.nombre}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Pestanas grupos={[{ pestanas: selector }]} activa={detalle.programa.slug} etiqueta="Programa del detalle" />
+          <Enlace precarga="al-pasar" className="text-sm font-medium text-marca hover:underline" href={hrefDelPrograma}>
+            Abrir el Hub de {detalle.programa.nombre} →
+          </Enlace>
+        </div>
+        {p.seccion === "pauta" ? (
+          <Pestanas
+            grupos={[{ pestanas: VISTAS_DE_PAUTA.map((vista) => ({
+              ...vista,
+              href: urlConSeccion(RUTA_HUB_TODOS, p.busqueda, vista.id === "resultados" ? null : vista.id, { parametro: "vista" }),
+            })) }]}
+            activa={vistaDePauta(p.busqueda.vista)}
+            etiqueta="Vista de Pauta"
+          />
+        ) : null}
+        <CuerpoDelHub
+          base={RUTA_HUB_TODOS}
+          rol={p.rol}
+          programa={detalle.programa}
+          busqueda={p.busqueda}
+          corte={null}
+          seccion={p.seccion}
+          hoy={p.hoy}
+          ventanaRitmo={datos.ventanaRitmo}
+          entradaDeVista={detalle.entradaDeVista}
+          contexto={detalle.contexto}
+          datosDeObjetivos={detalle.datosDeObjetivos}
+          origen={p.origen}
+          configurar={null}
+          datosCargados={detalle.datos}
+          norte={<Suspense fallback={<EsqueletoDelNorte />}><VamosALlegar programa={detalle.programa} hoy={p.hoy} origen={p.origen} conListas={veEquipoComercial(p.rol)} configurar={null} /></Suspense>}
+        />
+      </section>
+    </div>
+  );
+}
+
+const NOMBRE_DE_LA_LISTA = { citas: "citas", realizadas: "llamadas realizadas", ventas: "ventas" } as const;
+
+function sumar(concepto: ConceptoSumableDeTodos, programas: readonly { programa: ProgramaVisible; cifra: CifraDeMetrica }[], motivo: string, lista?: Parameters<typeof sumarCifrasDeProgramas>[0]["lista"]) {
+  return sumarCifrasDeProgramas({
+    concepto,
+    motivoSinDatos: motivo,
+    programas: programas.map(({ programa, cifra }) => ({ nombre: programa.nombre, cifra })),
+    lista,
+  });
+}
+
+/** `conListas`: el rol abre listas (el paid trafficker no, como en el Hub de un programa): sin él, el total no enlaza. */
+function totales(datos: DatosDelHubDeTodos, origen: string, hoy: string, conListas: boolean): CifraDeMetrica[] {
+  if (datos.seccion === "comercial") {
+    const periodo = datos.elegido.contexto.periodo;
+    const total = (concepto: "citas" | "shows" | "ventas", campo: "citas" | "realizadas" | "ventas", metrica: "agendas" | "shows" | "cierres") => sumar(
+      concepto,
+      datos.programas.map((programa) => ({ programa: programa.programa, cifra: programa.cifras.dia[campo] })),
+      "Ningún programa tiene dato en el periodo",
+      conListas ? { href: urlDeListaTodos({ metrica, periodo, origen }), nombre: NOMBRE_DE_LA_LISTA[campo], articulo: "las" } : undefined,
+    );
+    return [total("citas", "citas", "agendas"), total("shows", "realizadas", "shows"), total("ventas", "ventas", "cierres")];
+  }
+  if (datos.seccion === "dinero") {
+    const periodo = datos.elegido.contexto.periodo;
+    const total = (concepto: "skus_vendidos" | "vendido" | "recaudado" | "por_cobrar", campo: "skusVendidos" | "vendido" | "recaudado" | "porCobrar") => sumar(
+      concepto,
+      datos.programas.map((programa) => ({ programa: programa.programa, cifra: programa.cifras.cifras[campo] })),
+      "Ningún programa tiene dato en el periodo",
+      concepto === "skus_vendidos" || !conListas ? undefined : { href: urlDeListaTodos({ metrica: "contratado", periodo, origen }), nombre: "líneas", articulo: "las" },
+    );
+    const monedas = [...new Set(datos.programas.flatMap((programa) => programa.cifras.cifras.entroACaja.map((cifra) => cifra.unidad)))];
+    const caja = monedas.map((moneda) => {
+      const base = datos.programas.flatMap((programa) => programa.cifras.cifras.entroACaja).find((cifra) => cifra.unidad === moneda)!;
+      return sumar(
+      "entro_a_caja",
+      datos.programas.map((programa) => {
+        const cifra = programa.cifras.cifras.entroACaja.find((candidata) => candidata.unidad === moneda)
+          ?? { ...base, valor: null, textoDelValor: "—" };
+        return { programa: programa.programa, cifra };
+      }),
+      `Ningún programa tiene caja en ${moneda.toUpperCase()} en el periodo`,
+      conListas ? { href: urlDeListaTodos({ metrica: "caja", periodo, origen, moneda: moneda.toUpperCase() }), nombre: "abonos", articulo: "los" } : undefined,
+    );
+    });
+    return [
+      total("skus_vendidos", "skusVendidos"),
+      total("vendido", "vendido"),
+      total("recaudado", "recaudado"),
+      total("por_cobrar", "porCobrar"),
+      ...caja,
+    ];
+  }
+  if (datos.seccion === "pauta") {
+    return cifrasDeTotalesDePauta({
+      programas: datos.programas,
+      rango: datos.elegido.contexto.seleccion.rango,
+      hoy,
+    });
+  }
+  return [];
+}
+
+type FilaComparativa = {
+  programa: ProgramaVisible;
+  celdas: Record<string, CifraDeMetrica | null>;
+};
+
+/**
+ * La cabecera de cada columna es el rótulo de la propia cifra (el mismo de su tarjeta en el Hub del programa), para que
+ * la tabla y las tarjetas digan lo mismo. Solo Entró a caja conserva la moneda en la cabecera: hay una columna por moneda.
+ */
+function tabla(columnas: readonly string[], programas: FilaComparativa[], { conRotulo = true } = {}) {
+  const rotuloDe = (clave: string) => !conRotulo || clave.startsWith("Entró a caja (")
+    ? clave
+    : programas.map((programa) => programa.celdas[clave]?.rotulo).find(Boolean) ?? clave;
+  return {
+    programas,
+    columnas: columnas.map((clave) => ({ titulo: rotuloDe(clave), celda: (programa: FilaComparativa) => programa.celdas[clave] ?? null })),
+  };
+}
+
+function comparativo(datos: DatosDelHubDeTodos, hoy: string) {
+  if (datos.seccion === "comercial") {
+    const titulos = ["Citas", "Realizadas", "Ventas", "% show por cita", "Ventas sobre llamadas", "Ventas sobre citas"];
+    return tabla(titulos, datos.programas.map((p) => ({ programa: p.programa, celdas: {
+      Citas: p.cifras.dia.citas,
+      Realizadas: p.cifras.dia.realizadas,
+      Ventas: p.cifras.dia.ventas,
+      "% show por cita": p.cifras.dia.showPorCita,
+      "Ventas sobre llamadas": p.cifras.dia.ventasSobreLlamadas,
+      "Ventas sobre citas": p.cifras.dia.ventasSobreCitas,
+    } })));
+  }
+  if (datos.seccion === "dinero") {
+    const monedas = [...new Set(datos.programas.flatMap((p) => p.cifras.cifras.entroACaja.map((c) => c.unidad)))];
+    const titulos = ["SKUs vendidos", "Vendido", "Recaudado", "Por cobrar", ...monedas.map((moneda) => `Entró a caja (${moneda.toUpperCase()})`)];
+    return tabla(titulos, datos.programas.map((p) => ({ programa: p.programa, celdas: {
+      "SKUs vendidos": p.cifras.cifras.skusVendidos,
+      Vendido: p.cifras.cifras.vendido,
+      Recaudado: p.cifras.cifras.recaudado,
+      "Por cobrar": p.cifras.cifras.porCobrar,
+      ...Object.fromEntries(monedas.map((moneda) => [
+        `Entró a caja (${moneda.toUpperCase()})`,
+        p.cifras.cifras.entroACaja.find((c) => c.unidad === moneda) ?? null,
+      ])),
+    } })));
+  }
+  if (datos.seccion === "pauta") {
+    const claves = ["inversion", "agendas", "costo_agenda_crm", "ventas", "cac", "facturacion", "roas"] as const;
+    const titulos = {
+      inversion: "Inversión",
+      agendas: "Agendas",
+      costo_agenda_crm: "Costo por agenda",
+      ventas: "Ventas",
+      cac: "CAC",
+      facturacion: "Facturación",
+      roas: "ROAS",
+    } as const;
+    const tituloDe = (clave: typeof claves[number]) => titulos[clave];
+    return tabla(claves.map(tituloDe), datos.programas.map((programa) => ({
+      programa: programa.programa,
+      celdas: Object.fromEntries(claves.map((clave) => {
+        const fila = programa.semanal.filas.find((candidata) => candidata.clave === clave);
+        return [tituloDe(clave), fila ? cifraDeCeldaSemanal({
+          fila,
+          celda: fila.celdas.total,
+          rango: programa.contexto.seleccion.rango,
+          esTotal: true,
+          paso: "semana",
+          hoy,
+          objetivos: [],
+          programa: programa.programa.nombre,
+        }) : null];
+      })),
+    })));
+  }
+  // Objetivos repite rótulos entre bloques (Hoy y La semana dicen «Llevamos» y «Leads»): aquí la cabecera dice el horizonte.
+  const titulos = ["Ventas de hoy", "Leads de hoy", "Leads que hacen falta hoy", "Cupos de la semana", "Leads de la semana"];
+  return tabla(titulos, datos.programas.map((p) => ({ programa: p.programa, celdas: {
+    "Ventas de hoy": p.cifras.cuposVendidos,
+    "Leads de hoy": p.cifras.leads,
+    "Leads que hacen falta hoy": p.cifras.leadsQueHacenFalta,
+    "Cupos de la semana": p.cifras.semana.cupos,
+    "Leads de la semana": p.cifras.semana.leads,
+  } })), { conRotulo: false });
 }

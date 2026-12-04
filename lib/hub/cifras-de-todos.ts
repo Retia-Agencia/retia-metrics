@@ -1,95 +1,78 @@
+import { formatearValor, type CifraDeMetrica } from "@/lib/metricas/cifra";
+
+export type ConceptoSumableDeTodos =
+  | "citas" | "shows" | "ventas" | "skus_vendidos"
+  | "vendido" | "recaudado" | "por_cobrar" | "entro_a_caja"
+  | "inversion" | "agendas" | "facturacion";
+
+interface AporteDePrograma {
+  nombre: string;
+  cifra: CifraDeMetrica;
+}
+
 /**
- * `/hub` (todos los programas) como Cifras (ticket 419, fase E-4).
- *
- * Recibe lo que la página YA consultó (`VistaDeTodos`) y lo vuelve `CifraDeMetrica`. No consulta ni recalcula.
- * Dos reglas del ADR 0048 viven aquí como forma:
- * - Lo que se suma entre programas (conteos, dinero en una misma moneda) es UNA Cifra de total, y su nota dice que es
- *   la suma de los programas que la persona ve.
- * - Las tasas nunca se combinan: cada programa tiene su Cifra, con el nombre del programa en «Calculada con».
- *
- * Módulo PURO (solo importa tipos de `lib/queries/`).
+ * El total de «Retia completa» en `/hub` (508): la suma de la MISMA cifra de cada programa, armada por su propio Hub.
+ * El tipo del concepto solo admite conteos y dinero (ADR 0048): una tasa no se puede pasar. La lista del programa no
+ * viaja al total: su evidencia es la lista de todos (`/hub/lista`), si se da.
  */
-import {
-  cifraDeAsistencia, cifraDeCierreDeVentas, type PartesDelGrupo,
-} from "@/lib/hub/cifras-de-comercial";
-import {
-  comparacionCon, enCurso, filtrosDelHub, listaDeDetalle, periodoEnPalabras, type ContextoDelHub,
-} from "@/lib/hub/contexto-de-cifras";
-import { armarCifra, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
-import type { FilaDePrograma, VistaDeTodos } from "@/lib/queries/vista-todos";
-
-export const CONCEPTOS_DE_CONTEOS_DE_TODOS = ["leads", "citas", "shows", "ventas"] as const;
-export type ConceptoDeConteoDeTodos = (typeof CONCEPTOS_DE_CONTEOS_DE_TODOS)[number];
-export type ExplicacionesDeConteosDeTodos = Record<ConceptoDeConteoDeTodos, ExplicacionDeConcepto>;
-
-export const NOMBRE_DE_TODOS = "Todos los programas";
-const NOTA_DE_SUMA: readonly [string, string] = [
-  "Suma de programas",
-  "Es la suma de cada programa que ves, cada uno con su propio cálculo. Las tasas no se suman: van por programa.",
-];
-
-/** Una Cifra de `cifrasDeDinero` (que no conoce «todos») dice, en «Cómo leer la tarjeta», que es una suma. */
-export function conNotaDeSuma(cifra: CifraDeMetrica): CifraDeMetrica {
-  return { ...cifra, explicacion: { ...cifra.explicacion, lectura: [...cifra.explicacion.lectura, NOTA_DE_SUMA] } };
-}
-
-type Campo ="leads" | "agendas" | "shows" | "cierres";
-const CAMPO: Record<ConceptoDeConteoDeTodos, { campo: Campo; lista: Campo; nombre: string }> = {
-  leads: { campo: "leads", lista: "leads", nombre: "personas" },
-  citas: { campo: "agendas", lista: "agendas", nombre: "citas" },
-  shows: { campo: "shows", lista: "shows", nombre: "citas realizadas" },
-  ventas: { campo: "cierres", lista: "cierres", nombre: "ventas" },
-};
-
-/** El contexto de los totales: nunca una cohorte ni un closer, porque `/hub` no los filtra. */
-export function contextoDeTodos(vista: Pick<VistaDeTodos, "periodo">, hoy: string): ContextoDelHub {
-  return { programa: NOMBRE_DE_TODOS, cohorte: null, rango: vista.periodo.a, hoy, closer: null };
-}
-
-/** Leads, Citas, Realizadas y Ventas: conteos sumables, una Cifra de total cada uno. */
-export function cifrasDeConteosDeTodos(e: {
-  vista: Pick<VistaDeTodos, "a" | "b" | "detalles">;
-  referencia?: string;
-  explicaciones: ExplicacionesDeConteosDeTodos;
-  contexto: ContextoDelHub;
-  conceptos?: readonly ConceptoDeConteoDeTodos[];
-}): CifraDeMetrica[] {
-  const { vista, contexto: c } = e;
-  return (e.conceptos ?? CONCEPTOS_DE_CONTEOS_DE_TODOS).map((concepto) => {
-    const { campo, lista, nombre } = CAMPO[concepto];
-    return armarCifra({
-      concepto,
-      explicacion: e.explicaciones[concepto],
-      valor: vista.a[campo].valor,
-      comparacion: comparacionCon(vista.b ? e.referencia : undefined, vista.b?.[campo].valor),
-      lista: listaDeDetalle(vista.detalles[lista], undefined, { nombre, articulo: "las" }),
-      filtros: filtrosDelHub(c),
-      periodo: periodoEnPalabras(c),
-      enCurso: enCurso(c),
-      notas: [NOTA_DE_SUMA],
-    });
-  });
-}
-
-/** Asistencia y Cierre de ventas de UN programa: la tasa de cada uno, nunca combinada. */
-export function cifrasDeTasasDeUnPrograma(e: {
-  fila: Pick<FilaDePrograma, "programa" | "dashboard">;
-  referencia?: string;
-  explicaciones: { asistencia: ExplicacionDeConcepto; cierre_de_ventas: ExplicacionDeConcepto };
-  contexto: ContextoDelHub;
-}): { asistencia: CifraDeMetrica; cierreDeVentas: CifraDeMetrica } {
-  const c: ContextoDelHub = { ...e.contexto, programa: e.fila.programa.nombre, cohorte: null };
-  const partes: PartesDelGrupo = {
-    embudo: e.fila.dashboard.embudo,
-    anterior: e.fila.dashboard.anterior?.embudo,
-    referencia: e.referencia,
-    filtros: filtrosDelHub(c),
-    periodo: periodoEnPalabras(c),
-    enCurso: enCurso(c),
-    avisarSinMarcarDelGrupo: true,
-  };
+/** Suma únicamente cifras del mismo concepto y unidad; un dato ausente nunca aporta cero. */
+export function sumarCifrasDeProgramas(e: {
+  concepto: ConceptoSumableDeTodos;
+  programas: readonly AporteDePrograma[];
+  motivoSinDatos: string;
+  lista?: { href: string; nombre: string; articulo?: "los" | "las" };
+}): CifraDeMetrica {
+  if (e.programas.length === 0) throw new Error("La suma necesita al menos un programa");
+  const base = e.programas[0].cifra;
+  if (base.concepto !== e.concepto) throw new Error("El concepto de la suma no coincide con sus cifras");
+  if (e.programas.some(({ cifra }) => cifra.concepto !== base.concepto || cifra.unidad !== base.unidad)) {
+    throw new Error("Solo se suman cifras del mismo concepto y unidad");
+  }
+  const conDato = e.programas.filter(({ cifra }) => cifra.valor !== null);
+  const sinDato = e.programas.filter(({ cifra }) => cifra.valor === null).map(({ nombre }) => nombre);
+  const valor = conDato.length === 0 ? null : conDato.reduce((suma, { cifra }) => suma + cifra.valor!, 0);
+  // Un programa con su cifra «Parcial» deja parcial el total: la suma hereda su motivo, con el nombre del programa.
+  const parciales = conDato.flatMap(({ nombre, cifra }) => cifra.parcial
+    ? [`${nombre}: ${typeof cifra.parcial === "string" ? cifra.parcial : cifra.parcial.texto}`.replace(/\.?$/, ".")] : []);
+  const motivos = [
+    ...(valor !== null && sinDato.length > 0
+      ? [`${sinDato.join(", ")} no ${sinDato.length === 1 ? "tiene" : "tienen"} dato en el periodo y no ${sinDato.length === 1 ? "suma" : "suman"}.`]
+      : []),
+    ...parciales,
+  ];
+  const parcial = valor !== null && motivos.length > 0 ? motivos.join(" ") : null;
+  const nombres = e.programas.map(({ nombre }) => nombre).join(", ");
+  const detalle = e.programas.map(({ nombre, cifra }) => `${nombre}: ${cifra.textoDelValor}`).join("; ");
+  const textoDelValor = valor === null ? "—" : formatearValor(base.unidad, valor);
   return {
-    asistencia: cifraDeAsistencia(partes, e.explicaciones.asistencia),
-    cierreDeVentas: cifraDeCierreDeVentas(partes, e.explicaciones.cierre_de_ventas),
+    ...base,
+    concepto: e.concepto,
+    valor,
+    textoDelValor,
+    vacio: valor === null,
+    deMeta: null,
+    estado: null,
+    barra: null,
+    linea: null,
+    comparacion: null,
+    etiquetas: parcial ? ["Parcial"] : [],
+    parcial,
+    ariaLabel: `${base.rotulo}: ${textoDelValor}`,
+    explicacion: {
+      ...base.explicacion,
+      // Los filtros del programa (periodo, cohorte, área) se conservan; «Programa» pasa a la lista de los que suman.
+      filtros: [["Programas", nombres] as const, ...base.explicacion.filtros.filter(([nombre]) => nombre !== "Programa" && nombre !== "Programas")],
+      lectura: [
+        ...(valor === null ? [["—", `No se puede calcular. ${e.motivoSinDatos}. «—» nunca significa cero.`] as const] : []),
+        ...(parcial ? [["Parcial", parcial] as const] : []),
+        ["Suma de programas", detalle],
+      ],
+      evidencia: e.lista ? {
+        href: e.lista.href,
+        boton: valor === null ? null : `Ver ${e.lista.articulo ?? "las"} ${e.lista.nombre}`,
+        filas: [],
+        nota: null,
+      } : null,
+    },
   };
 }

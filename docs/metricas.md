@@ -423,8 +423,8 @@ un escalón, y el escalón se calcula al leer, nunca se guarda.
   resultado en show, compromiso de pago, cerrada o perdida; las citas anuladas no cuentan.
 - **Primer abono:** `min(abonos.fecha)` de los abonos **vigentes de concepto ticket**; un abono adicional (ADR 0113)
   no es el pago del programa.
-- **Todos los programas:** una tarjeta por programa, lado a lado, sin total ni % combinado (ADR 0048): `escaleraPorPrograma`
-  devuelve filas por programa y el % es una `Tasa` que las sumas de `agregado-programas.ts` no aceptan.
+- **Todos los programas:** la escalera es una distribución y nunca se combina entre programas (ADR 0048): en `/hub` vive
+  en el detalle del programa elegido (ticket 508), con las mismas cifras de su Hub.
 - **Días medianos:** mediana de los días hábiles de la cita al primer abono, solo en los escalones 2 y 3.
 - **Porcentaje:** sobre todos los deals del universo filtrado; base cero se muestra `—`. Es una distribución por
   programa: **nunca se suma entre programas** (ADR 0048).
