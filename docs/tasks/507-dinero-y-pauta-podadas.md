@@ -3,7 +3,7 @@ id: 507
 etapa: hub
 serves: "docs/hub-simple.md §5.3 y §5.4 · D-3, D-12 · fórmulas del Excel, de pauta (§2) · enmienda el 414"
 depends: [501, 505]
-status: todo
+status: done
 ---
 
 # 507 · Dinero y Pauta podadas, y el bloque Comercial de Pauta con las fórmulas del Excel
