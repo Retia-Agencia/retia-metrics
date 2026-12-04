@@ -1,21 +1,13 @@
 /**
- * La franja de totales de la Pauta de `/hub` (ticket 422, DT-1), como Cifras.
- *
- * Solo entra lo que el ADR 0048 deja sumar entre programas y en una misma unidad: la inversión (COP), las agendas de
- * Paid, las ventas de Paid y lo vendido (USD). Ninguna tasa, costo ni ROAS: esos van por programa, en la tabla de cada
- * uno. Recibe la tabla semanal que la página YA leyó (`VistaPautaSemanal.filas[].celdas.total`) y no consulta ni recalcula.
- *
- * Un programa sin dato en el periodo (sin gasto cargado, por ejemplo) NO aporta cero: no suma, se nombra en la
- * explicación y la cifra queda «Parcial». Si ningún programa tiene dato, la cifra es «—» con su motivo.
- *
- * Módulo PURO.
+ * La franja de totales de la Pauta de `/hub` (tickets 422 y 508), como Cifras: la inversión (COP), las agendas y las
+ * ventas de Paid y lo vendido (USD), sumadas con `sumarCifrasDeProgramas`. Ninguna tasa, costo ni ROAS: esos van por
+ * programa, en el comparativo. Recibe la tabla semanal ya leída y no consulta. Módulo PURO.
  */
-import { enCurso, periodoDelHub } from "@/lib/hub/contexto-de-cifras";
-import { armarCifra, type CifraDeMetrica } from "@/lib/metricas/cifra";
-import { explicacionSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
+import { sumarCifrasDeProgramas } from "@/lib/hub/cifras-de-todos";
+import type { CifraDeMetrica } from "@/lib/metricas/cifra";
+import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import type { ClavePautaSemanal, VistaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 
-/** Las filas de la tabla semanal que se pueden sumar entre programas, con su moneda (ADR 0048). */
 export const FILAS_SUMABLES_DE_PAUTA = ["inversion", "agendas", "ventas", "facturacion"] as const satisfies readonly ClavePautaSemanal[];
 export type FilaSumableDePauta = (typeof FILAS_SUMABLES_DE_PAUTA)[number];
 
@@ -36,28 +28,27 @@ export function cifrasDeTotalesDePauta(e: {
   rango: { desde: string; hasta: string };
   hoy: string;
 }): CifraDeMetrica[] {
-  const contexto = { programa: "Todos los programas", cohorte: null, rango: e.rango, hoy: e.hoy, closer: null };
-  return FILAS_SUMABLES_DE_PAUTA.map((clave) => {
-    const aportes = e.programas.map(({ programa, semanal }) => ({
-      nombre: programa.nombre,
-      valor: semanal.filas.find((fila) => fila.clave === clave)?.celdas.total.valor ?? null,
-    }));
-    const conDato = aportes.filter((a) => a.valor !== null);
-    const sinDato = aportes.filter((a) => a.valor === null).map((a) => a.nombre);
-    const total = conDato.reduce((suma, a) => suma + a.valor!, 0);
-    const porPrograma = conDato.map((a) => `${a.nombre}: ${a.valor}`);
-    return armarCifra({
-      concepto: clave,
-      explicacion: explicacionSemanal(clave),
-      valor: conDato.length === 0 ? null : total,
-      motivo: conDato.length === 0 ? MOTIVO_SIN_DATO[clave] : undefined,
-      parcial: conDato.length > 0 && sinDato.length > 0
-        ? `${sinDato.join(", ")} no ${sinDato.length === 1 ? "tiene" : "tienen"} dato en el periodo y no ${sinDato.length === 1 ? "suma" : "suman"}.`
-        : undefined,
-      filtros: [["Programas", e.programas.map((p) => p.programa.nombre).join(", ")], ["Área", "Paid"], ["Periodo", periodoDelHub(e.rango, e.hoy)]],
-      periodo: `del ${periodoDelHub(e.rango, e.hoy)}`,
-      enCurso: enCurso(contexto),
-      notas: [["Suma de programas", `Es la suma de cada programa, en la misma unidad${porPrograma.length > 0 ? ` (${porPrograma.length} de ${aportes.length} con dato)` : ""}. Las tasas, los costos y el ROAS no se suman: van por programa, en su tabla.`]],
-    });
-  });
+  return FILAS_SUMABLES_DE_PAUTA.map((clave) => sumarCifrasDeProgramas({
+    concepto: clave,
+    motivoSinDatos: MOTIVO_SIN_DATO[clave],
+    programas: e.programas.map(({ programa, semanal }) => {
+      const fila = semanal.filas.find((candidata) => candidata.clave === clave);
+      return {
+        nombre: programa.nombre,
+        cifra: cifraDeCeldaSemanal({
+          fila: { clave },
+          celda: fila?.celdas.total ?? {
+            valor: null,
+            cobertura: { estado: "sin_dato", razon: MOTIVO_SIN_DATO[clave] },
+          },
+          rango: e.rango,
+          esTotal: true,
+          paso: "semana",
+          hoy: e.hoy,
+          objetivos: [],
+          programa: programa.nombre,
+        }),
+      };
+    }),
+  }));
 }

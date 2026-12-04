@@ -10,7 +10,7 @@ import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { parsearPeriodoUrl, resolverPeriodo } from "@/lib/periodo";
 import { esListaDeVentas, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
-import { urlDeListaTodos } from "@/lib/queries/vista-todos";
+import { urlDeListaTodos } from "@/lib/hub-todos/navegacion";
 import { PageShell } from "@/components/page-shell";
 import { enlaceConVuelta, origenDeLaPagina, origenValido } from "@/lib/navegacion/volver";
 import { TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";

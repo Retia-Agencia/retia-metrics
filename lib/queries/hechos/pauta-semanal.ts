@@ -27,6 +27,7 @@ import { estadoDeCobertura, type RazonConCobertura } from "@/lib/cobertura";
 import { cargarRoasDePauta, type RenglonRoas } from "@/lib/queries/roas-de-pauta";
 import { showPorCitaDelRango, type ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
 import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial";
+import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 
 export type BloquePautaSemanal = "general" | "comercial" | "trafico";
 /** Las columnas de la tabla: una por semana (lunes a domingo, Bogotá) o una por día (414). */
@@ -486,6 +487,15 @@ export async function cargarPautaSemanal(
   args: { programId: string; rango: Rango; hoy: string; cohorteId: string | null; paso?: PasoDeTablaDePauta; porCuenta?: boolean; corte?: CortePauta | null },
 ): Promise<VistaPautaSemanal> {
   const paso = args.paso ?? "semana";
+  return unaVezPorSolicitud(db, claveDe("pauta-semanal", {
+    programId: args.programId,
+    rango: args.rango,
+    hoy: args.hoy,
+    cohorteId: args.cohorteId ?? "",
+    paso,
+    porCuenta: args.porCuenta ?? false,
+    corte: args.corte ? { nivel: args.corte.nivel, id: args.corte.id } : null,
+  }), async () => {
   const columnas = columnasDelPaso(args.rango, paso, args.hoy);
   const { corte } = args;
   // El mismo instante con y sin corte: una cita madura igual en las dos lecturas.
@@ -623,4 +633,5 @@ export async function cargarPautaSemanal(
     };
   }));
   return { paso, columnas, filas, dias };
+  });
 }
