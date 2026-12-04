@@ -65,7 +65,7 @@ async function correr() {
   }
 }
 
-// Desde el 250 la página Metas solo redirige a la pestaña Hoy del Hub, con su misma guarda.
+// Desde el 250 la página Metas solo redirige a la pestaña Objetivos del Hub (506), con su misma guarda.
 describe("146 y 250: guarda de la página de metas", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -88,15 +88,15 @@ describe("146 y 250: guarda de la página de metas", () => {
     expect(mocks.leerMetasDelMes).not.toHaveBeenCalled();
   });
 
-  it("un paid trafficker llega a las Metas en Hoy (ve el tablero, ADR 0052/ticket 102)", async () => {
+  it("un paid trafficker llega a las Metas en Objetivos (ve el tablero, ADR 0052/ticket 102)", async () => {
     mocks.auth.mockResolvedValue({ user: { id: "u-3", email: "pauta@example.test", rol: "paid_trafficker" } });
     mocks.rolDeVista.mockResolvedValue("paid_trafficker");
-    expect(await correr()).toBe("/p/comunicarte/hub?mes=2026-10&seccion=hoy#metas");
+    expect(await correr()).toBe("/p/comunicarte/hub?mes=2026-10&seccion=objetivos");
   });
 
-  it("el gerente llega a las Metas en Hoy, en el mismo mes", async () => {
+  it("el gerente llega a las Metas en Objetivos, en el mismo mes", async () => {
     mocks.auth.mockResolvedValue({ user: { id: "u-2", email: "gerente@example.test", rol: "gerente" } });
-    expect(await correr()).toBe("/p/comunicarte/hub?mes=2026-10&seccion=hoy#metas");
+    expect(await correr()).toBe("/p/comunicarte/hub?mes=2026-10&seccion=objetivos");
     expect(mocks.leerMetasDelMes).not.toHaveBeenCalled();
   });
 });
