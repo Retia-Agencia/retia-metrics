@@ -9,7 +9,7 @@ export interface CifrasDeMeta {
   llevamos: CifraDeMetrica;
   faltan: CifraDeMetrica;
   esperado: CifraDeMetrica;
-  porDiaHabil: CifraDeMetrica;
+  porDiaHabil?: CifraDeMetrica;
   proyeccion: CifraDeMetrica | null;
 }
 
@@ -21,7 +21,7 @@ export interface ListasDelNorte { mes?: ListaDelNorte; cohorte?: ListaDelNorte }
 
 export function cifrasDelNorte(e: { datos: VamosALlegar; programa: string; explicaciones: ExplicacionesDelNorte; listas?: ListasDelNorte }) {
   const filtros = [["Programa", e.programa]] as const;
-  const cuadrante = (q: CuadranteDeMeta, periodo: string, proyectar: boolean, razon: string | null, lista?: ListaDelNorte) => {
+  const cuadrante = (q: CuadranteDeMeta, periodo: string, proyectar: boolean, conPorDiaHabil: boolean, razon: string | null, lista?: ListaDelNorte) => {
     const celda = (c: CeldaDeMeta, moneda: boolean): CifrasDeMeta => {
       const parcial = moneda && q.ventasSinValorVendido > 0
         ? `${num(q.ventasSinValorVendido)} ventas no tienen valor vendido: el total está incompleto.` : undefined;
@@ -43,14 +43,14 @@ export function cifrasDelNorte(e: { datos: VamosALlegar; programa: string; expli
       return {
         llevamos: cifra(moneda ? "vendido" : "llevamos", c.llevamos),
         faltan: cifra("faltan", c.faltan), esperado: cifra("esperado_a_hoy", c.esperado),
-        porDiaHabil: cifra("por_dia_habil", c.porDiaHabil),
+        ...(conPorDiaHabil ? { porDiaHabil: cifra("por_dia_habil", c.porDiaHabil) } : {}),
         proyeccion: proyectar ? cifra("proyeccion", c.proyeccion, razon ?? "No hay ritmo suficiente para proyectar") : null,
       };
     };
     return { cupos: celda(q.cupos, false), usd: celda(q.usd, true) };
   };
   return {
-    mes: cuadrante(e.datos.mes.cuadrante, `mes de ${e.datos.mes.nombre}`, false, null, e.listas?.mes),
-    cohorte: e.datos.cohorte ? cuadrante(e.datos.cohorte.cuadrante, `cohorte ${e.datos.cohorte.codigo} hasta hoy`, true, e.datos.cohorte.razonProyeccion, e.listas?.cohorte) : null,
+    mes: cuadrante(e.datos.mes.cuadrante, `mes de ${e.datos.mes.nombre}`, false, false, null, e.listas?.mes),
+    cohorte: e.datos.cohorte ? cuadrante(e.datos.cohorte.cuadrante, `cohorte ${e.datos.cohorte.codigo} hasta hoy`, true, true, e.datos.cohorte.razonProyeccion, e.listas?.cohorte) : null,
   };
 }

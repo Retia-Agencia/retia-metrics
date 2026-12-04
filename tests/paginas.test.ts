@@ -1244,6 +1244,19 @@ describe("el dashboard no depende del rol dentro del alcance (ADR 0048, ticket 0
     expect(await correrPrograma(SLUG, { seccion: "hoy", fecha: sumarDias(hoy, 1) })).toBe("paso");
     expect(armarReporteDiario.mock.calls.at(-1)![0]).toMatchObject({ dia: hoy });
   });
+
+  it("Objetivos ignora los filtros de la URL y arma programa + hoy", async () => {
+    auth.mockResolvedValue(sesionGerente);
+    const hoy = hoyEnBogota();
+    await correrPrograma(SLUG, {
+      seccion: "objetivos", rango: "custom", desde: "2026-09-01", hasta: "2026-09-10",
+      closer: "6f1c2a9e-3b4d-4c5e-8f70-1a2b3c4d5e6f", cohorte: "otra", fecha: "2026-09-05",
+    });
+    expect(resolverContextoDeVista.mock.calls.at(-1)![0]).toMatchObject({
+      programId: "p-1", hoy, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null,
+    });
+    expect(armarReporteDiario.mock.calls.at(-1)![0]).toMatchObject({ programId: "p-1", dia: hoy });
+  });
 });
 
 /**

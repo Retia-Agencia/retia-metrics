@@ -75,6 +75,28 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   const esHoy = seccion === "hoy";
   const veEquipo = veEquipoComercial(rol);
   const proyectar = <T,>(valor: T): T => proyectarDashboardSegunRol(valor, rol);
+  const periodoDelDia = { preset: "custom" as const, a: { desde: diaDelReporte, hasta: diaDelReporte }, b: null };
+  const listaDelDia = (metrica: "cierres" | "leads" | "citas_debidas" | "citas_sin_marcar") =>
+    detalleDeCifra(metrica, {
+      programId: programa.id, slug, hoy: diaDelReporte, periodo: periodoDelDia,
+      claveCloser: null, origen,
+    }, db);
+
+  if (seccion === "objetivos") {
+    if (!reporteDeHoy) throw new Error("Objetivos necesita el reporte de hoy");
+    const reporte = await reporteDeHoy;
+    const [detalleVentas, detalleRegistros, configuracionCruda] = await Promise.all([
+      listaDelDia("cierres"),
+      listaDelDia("leads"),
+      configurar ? leerConfiguracionDeHoy(programa.id, db) : null,
+    ]);
+    return {
+      seccion: "objetivos",
+      reporte,
+      configuracionCruda,
+      detalles: proyectar({ cierres: detalleVentas, leads: detalleRegistros }),
+    } as const;
+  }
 
   const seriesDeDineroPendientes = seccion === "dinero"
     ? leerSeriesDeDinero({
@@ -102,13 +124,6 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku, origen,
   };
   const comparativoClaves = vista.comparativo.map((fila) => fila.clave);
-  const periodoDelDia = { preset: "custom" as const, a: { desde: diaDelReporte, hasta: diaDelReporte }, b: null };
-  const listaDelDia = (metrica: "leads" | "citas_debidas" | "citas_sin_marcar") =>
-    detalleDeCifra(metrica, {
-      programId: programa.id, slug, hoy: diaDelReporte, periodo: periodoDelDia,
-      claveCloser: null, origen,
-    }, db);
-
   const [
     detallesCrudos,
     detalleMananaCrudo,
