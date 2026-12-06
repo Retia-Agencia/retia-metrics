@@ -26,6 +26,9 @@ export interface FiltrosDelHubProps {
   sku?: { valor: FiltrosDeSku; opciones: OpcionesDeFiltrosDeSku };
   corte?: { opciones: readonly OpcionDeCorte[]; elegido: CorteResuelto | null };
   vistas?: ReactNode;
+  mostrarCohortes?: boolean;
+  /** `/hub` no compara (514): sus totales y su tabla no muestran el cambio, solo lo haría el detalle de abajo. */
+  conComparacion?: boolean;
 }
 
 const TODAS = "todas";
@@ -34,12 +37,13 @@ const claseEtiqueta = "text-muted-foreground";
 /** Ningún menú corta su texto (511): crece hasta la opción más larga y parte la línea solo si no cabe en pantalla. */
 const PROPS_DEL_MENU = { alignItemWithTrigger: false, align: "start", className: "w-auto min-w-(--anchor-width) max-w-[min(36rem,calc(100vw-2rem))]" } as const;
 const CLASE_DE_OPCION = "whitespace-normal break-words";
+const CLASE_DE_ENTRADA = "animate-in fade-in slide-in-from-left-2 duration-200 motion-reduce:animate-none";
 
-function ControlConEtiqueta({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+function ControlConEtiqueta({ etiqueta, children, className }: { etiqueta: string; children: ReactNode; className?: string }) {
   const id = useId();
   return (
-    <div className="flex items-center gap-1.5 text-sm" role="group" aria-labelledby={id}>
-      <span id={id} className={claseEtiqueta}>{etiqueta}:</span>
+    <div className={`flex items-center gap-1 text-sm ${className ?? ""}`} role="group" aria-labelledby={id}>
+      <span id={id} className={`${claseEtiqueta} text-xs`}>{etiqueta}:</span>
       {children}
     </div>
   );
@@ -56,6 +60,8 @@ export function FiltrosDelHub({
   sku,
   corte,
   vistas,
+  mostrarCohortes = true,
+  conComparacion = true,
 }: FiltrosDelHubProps) {
   const { poner, pendiente } = useFiltrosUrl();
   const [muestraMasFiltros, setMuestraMasFiltros] = useState(false);
@@ -64,9 +70,10 @@ export function FiltrosDelHub({
     ? cohorte.valor === TODAS ? TODAS : cohorte.opciones.find((opcion) => opcion.id === cohorte.valor)?.codigo ?? TODAS
     : null;
   const cantidadDeFiltrosActivos = (sku?.valor.nombreDeSku ? 1 : 0)
-    + (sku?.valor.skuId ? 1 : 0)
     + (corte?.elegido ? 1 : 0)
-    + (comparacionesDe(periodo).length > 0 ? 1 : 0);
+    + (conComparacion && comparacionesDe(periodo).length > 0 ? 1 : 0);
+  // Sin ningún control detrás, el botón no se pinta.
+  const conMasFiltros = Boolean(cohorte || sku || corte || conComparacion);
   const etiquetaDeCohorte = cohorte
     ? cohorte.valor === TODAS
       ? "Todas"
@@ -76,7 +83,6 @@ export function FiltrosDelHub({
         })()
     : "Todas";
   const etiquetaDeNombreDeSku = sku?.opciones.nombres.find((opcion) => opcion.slug === sku.valor.nombreDeSku)?.nombre ?? "Todos";
-  const etiquetaDeSku = sku?.opciones.skus.find((opcion) => opcion.id === sku.valor.skuId)?.codigo ?? "Todos";
   const etiquetaDeCloser = closers.find((closer) => closer.id === claveCloser)?.label ?? "Todos los closers";
   const etiquetaDeCorte = corte?.elegido?.etiqueta ?? "Todo el programa";
   const etiquetaMasFiltros = [
@@ -88,7 +94,7 @@ export function FiltrosDelHub({
   return (
     <div className="space-y-2 transition-opacity data-[pendiente=true]:opacity-60" data-pendiente={pendiente}>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros del Hub">
-        <SelectorPeriodo periodo={periodo} anteriorDisponible={anteriorDisponible} partes="periodo" variante="chip" atajos={atajosDelHub(conDesdeElInicio)} />
+        <SelectorPeriodo periodo={periodo} anteriorDisponible={anteriorDisponible} partes="periodo" variante="chip" atajos={atajosDelHub(conDesdeElInicio)} mostrarCohortes={mostrarCohortes} />
 
         {filtraCloser ? (
           <Select
@@ -106,6 +112,7 @@ export function FiltrosDelHub({
 
         {vistas}
 
+        {conMasFiltros ? <>
         <Button
           variant="outline"
           size="sm"
@@ -119,11 +126,9 @@ export function FiltrosDelHub({
           {codigoDeCohorte ? <span className="text-muted-foreground">· {codigoDeCohorte}</span> : null}
           {cantidadDeFiltrosActivos > 0 ? <span className="cifra rounded-full bg-muted px-1.5 text-xs">{cantidadDeFiltrosActivos}</span> : null}
         </Button>
-      </div>
-
-      <div id={idMasFiltros} hidden={!muestraMasFiltros} className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+        <div id={idMasFiltros} className={muestraMasFiltros ? "contents" : "hidden"}>
           {cohorte ? (
-            <ControlConEtiqueta etiqueta="Cohorte">
+            <ControlConEtiqueta etiqueta="Cohorte" className={CLASE_DE_ENTRADA}>
               <Select
                 value={cohorte.valor}
                 items={[{ value: TODAS, label: "Todas" }, ...cohorte.opciones.map((opcion) => ({ value: opcion.id, label: opcion.activa ? `${opcion.codigo} (activa)` : opcion.codigo }))]}
@@ -141,31 +146,20 @@ export function FiltrosDelHub({
           ) : null}
 
           {sku ? <>
-            <ControlConEtiqueta etiqueta="Nombre del SKU">
+            <ControlConEtiqueta etiqueta="SKU" className={CLASE_DE_ENTRADA}>
               <Select value={sku.valor.nombreDeSku ?? TODOS}
                 items={[{ value: TODOS, label: "Todos" }, ...sku.opciones.nombres.map((opcion) => ({ value: opcion.slug, label: opcion.nombre }))]}
                 onValueChange={(valor: string | null) => poner({ sku_nombre: !valor || valor === TODOS ? null : valor, pagina: null })}>
-                <SelectTrigger size="sm" aria-label="Nombre del SKU" className="max-w-56" title={etiquetaDeNombreDeSku}><SelectValue /></SelectTrigger>
+                <SelectTrigger size="sm" aria-label="SKU" className="max-w-56" title={etiquetaDeNombreDeSku}><SelectValue /></SelectTrigger>
                 <SelectContent {...PROPS_DEL_MENU}>
                   <SelectItem className={CLASE_DE_OPCION} value={TODOS}>Todos</SelectItem>
                   {sku.opciones.nombres.map((opcion) => <SelectItem className={CLASE_DE_OPCION} key={opcion.slug} value={opcion.slug}>{opcion.nombre}</SelectItem>)}
                 </SelectContent>
               </Select>
             </ControlConEtiqueta>
-            <ControlConEtiqueta etiqueta="SKU">
-              <Select value={sku.valor.skuId ?? TODOS}
-                items={[{ value: TODOS, label: "Todos" }, ...sku.opciones.skus.map((opcion) => ({ value: opcion.id, label: opcion.codigo }))]}
-                onValueChange={(valor: string | null) => poner({ sku: !valor || valor === TODOS ? null : valor, pagina: null })}>
-                <SelectTrigger size="sm" aria-label="SKU" className="max-w-56" title={etiquetaDeSku}><SelectValue /></SelectTrigger>
-                <SelectContent {...PROPS_DEL_MENU}>
-                  <SelectItem className={CLASE_DE_OPCION} value={TODOS}>Todos</SelectItem>
-                  {sku.opciones.skus.map((opcion) => <SelectItem className={CLASE_DE_OPCION} key={opcion.id} value={opcion.id}>{opcion.codigo}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </ControlConEtiqueta>
           </> : null}
 
-          {corte ? <ControlConEtiqueta etiqueta="Ver solo">
+          {corte ? <ControlConEtiqueta etiqueta="Ver solo" className={CLASE_DE_ENTRADA}>
             <Select value={corte.elegido ? `${corte.elegido.nivel}:${corte.elegido.uuid}` : TODOS}
               items={[{ value: TODOS, label: "Todo el programa" }, ...corte.opciones.map((opcion) => ({ value: `${opcion.nivel}:${opcion.id}`, label: opcion.nombre }))]}
               onValueChange={(valor: string | null) => {
@@ -184,7 +178,11 @@ export function FiltrosDelHub({
             </Select>
           </ControlConEtiqueta> : null}
 
-          <SelectorPeriodo periodo={periodo} anteriorDisponible={anteriorDisponible} partes="comparacion" variante="chip" />
+          {conComparacion ? <div className={`flex items-center ${CLASE_DE_ENTRADA}`}>
+            <SelectorPeriodo periodo={periodo} anteriorDisponible={anteriorDisponible} partes="comparacion" variante="chip" mostrarCohortes={mostrarCohortes} />
+          </div> : null}
+        </div>
+        </> : null}
       </div>
 
       {periodo.aviso ? <p role="status" className="text-xs text-muted-foreground">{periodo.aviso}</p> : null}

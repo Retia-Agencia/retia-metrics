@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/lib/db";
 import { cargarDatosDeListaDelHub } from "@/lib/hub-todos/lista/cargar-datos";
+import { COHORTE_ACTIVA, filtrosDeTodos } from "@/lib/hub-todos/filtros";
+import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,7 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
   const programas = await programasVisibles(session.user.id, rol);
   if (programas.length === 0) notFound();
   const busqueda = await searchParams;
+  const filtros = await filtrosDeTodos(db, programas, busqueda, { aplica: true });
   const validado = esquema.safeParse(busqueda);
   if (!validado.success) notFound();
   const { metrica, moneda, pagina = 1 } = validado.data;
@@ -50,12 +53,21 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
   const esListaDeLlamadas = (["agendas", "citas_debidas", "citas_sin_marcar", "shows"] as const).includes(metrica as never);
   const hoy = hoyEnBogota();
   const periodo = resolverPeriodo(parsearPeriodoUrl(busqueda), { hoy });
-  const secciones = await cargarDatosDeListaDelHub(db, { programas, metrica, periodo, hoy, moneda, pagina });
-  const programasPorId = new Map(programas.map((p) => [p.id, p]));
+  const secciones = await cargarDatosDeListaDelHub(db, {
+    programas: filtros.incluidos,
+    metrica,
+    periodo,
+    hoy,
+    moneda,
+    pagina,
+    cohortePorPrograma: filtros.cohortePorPrograma,
+    nombreDeSku: filtros.nombreDeSku,
+  });
+  const programasPorId = new Map(filtros.incluidos.map((p) => [p.id, p]));
   const desde = typeof busqueda.desde === "string" ? busqueda.desde : undefined;
   const vuelta = origenValido(desde) ?? "/hub";
   const hrefPagina = (n: number) => {
-    const href = urlDeListaTodos({ metrica, periodo, origen: desde ?? "/hub", moneda });
+    const href = urlDeListaTodos({ metrica, periodo, origen: desde ?? "/hub", moneda, filtros });
     return `${href}&pagina=${n}`;
   };
   const haySiguiente = secciones.some((s) => pagina * TAMANO_PAGINA < s.subtotal.cantidad);
@@ -67,6 +79,12 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
       <div className="space-y-6">
         <div className="flex flex-wrap gap-2">
           <Badge variant="secondary">Todos los programas</Badge>
+          {filtros.cohorte !== TODAS_LAS_COHORTES ? (
+            <Badge variant="secondary">Cohorte {filtros.cohorte === COHORTE_ACTIVA ? "activa" : filtros.cohorte}</Badge>
+          ) : null}
+          {filtros.nombreDeSku ? (
+            <Badge variant="secondary">SKU {filtros.opcionesDeSku.find((opcion) => opcion.slug === filtros.nombreDeSku)?.nombre ?? filtros.nombreDeSku}</Badge>
+          ) : null}
           <Badge variant="secondary">{metrica === "atendidos_sin_valor" || metrica === "atendidos_sin_grain" || metrica === "perdidos_con_pagos" ? `Foto de hoy: ${fecha(hoy)}` : `Periodo: ${fecha(periodo.a.desde)} a ${fecha(periodo.a.hasta)}`}</Badge>
           {moneda ? <Badge variant="secondary">{moneda}</Badge> : null}
         </div>

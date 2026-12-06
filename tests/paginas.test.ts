@@ -134,7 +134,19 @@ vi.mock("@/lib/queries/embudo-comercial", async (importOriginal) => ({
   cargarEmbudoComercial: vi.fn(async () => []),
 }));
 const cargarDatosDelHubDeTodos = vi.fn(async () => ({}));
-vi.mock("@/lib/hub-todos/cargar-datos", () => ({ cargarDatosDelHubDeTodos }));
+const contextosDelHubDeTodos = vi.fn(async (_db: unknown, entrada: { programas: { id: string }[] }) => ({
+  elegido: entrada.programas[0]!,
+  ventanaRitmo: 10,
+  bases: entrada.programas.map((programa) => ({ programa, contexto: { periodo: {} } })),
+}));
+vi.mock("@/lib/hub-todos/cargar-datos", () => ({ cargarDatosDelHubDeTodos, contextosDelHubDeTodos }));
+vi.mock("@/lib/hub-todos/filtros", () => ({
+  COHORTE_ACTIVA: "activa",
+  filtrosDeTodos: vi.fn(async (_db: unknown, programas: { id: string }[]) => ({
+    cohorte: "todas", opcionesDeCohorte: [], opcionesDeSku: [],
+    cohortePorPrograma: new Map(programas.map((programa) => [programa.id, "todas"])), incluidos: programas, excluidos: [],
+  })),
+}));
 vi.mock("@/lib/queries/origen", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/origen")>(),
   origenDelPrograma: vi.fn(async () => ({})),
@@ -574,7 +586,7 @@ describe("dashboard de todos los programas (ticket 095)", () => {
     programasVisibles.mockResolvedValue([suyo]);
 
     expect(await correrTodos({ seccion: "pauta" })).toBe("paso");
-    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "paid_trafficker" }));
+    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "paid_trafficker" }), expect.anything());
   });
 
   it("el gerente solo entrega a la vista sus programas visibles", async () => {
@@ -583,7 +595,7 @@ describe("dashboard de todos los programas (ticket 095)", () => {
     programasVisibles.mockResolvedValue([suyo]);
 
     expect(await correrTodos()).toBe("paso");
-    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "gerente" }));
+    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "gerente" }), expect.anything());
   });
 
   it("su lista también responde 404 a un closer (HUB-1)", async () => {

@@ -3,7 +3,7 @@ id: 514
 etapa: hub
 serves: "docs/hub-simple.md §7 · D-12 (una cifra en un solo lugar) · pedido de Mani del 5-dic tras ver el 511 y el 508"
 depends: [508, 511]
-status: todo
+status: done
 ---
 
 # 514 · La cabecera de `/hub` igual a la del Hub del programa, y «Más filtros» se abre al lado
@@ -50,3 +50,15 @@ Hoy las dos cabeceras no se parecen (fuente: `app/(app)/hub/page.tsx:79-82` y `:
 - «Más filtros» abre sus controles al lado del botón en ambos Hubs; en escritorio, cerrado o abierto, la cabecera ocupa
   como máximo dos líneas en Pauta y una en Comercial y Dinero.
 - Recorrido en claro, oscuro y 375 px como gerente y paid trafficker, en ambos Hubs; lint y build limpios.
+
+## Decisiones de Mani durante el recorrido (6-dic)
+
+- **«Más filtros» en la misma fila** (no panel lateral), con entrada deslizada corta hacia la derecha
+  (`slide-in-from-left-2`, 200 ms, sin animación con `prefers-reduced-motion`). A ~1340 px, Pauta del programa con el
+  panel abierto ocupa tres líneas: aceptado.
+- **Un solo filtro «SKU», por nombre, en ambos Hubs.** Un SKU es nombre + cohorte (`skus_programa_slug_cohorte_idx`),
+  así que el SKU puntual se arma con SKU + Cohorte. `?sku=<id>` deja de filtrar en el Hub y su lista; el MCP conserva su
+  filtro por id.
+- **`/hub` no compara.** Sus totales y su tabla dejan la comparación en null (`lib/hub/cifras-de-todos.ts`): solo el
+  detalle la habría mostrado. Las claves de comparación de un enlace viejo se descartan al leer el periodo.
+- Cohorte y SKU en `/hub` pasan al 515.
