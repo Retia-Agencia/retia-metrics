@@ -375,14 +375,15 @@ export async function cambiarSkuDeLineaConCupo(tx: Db, entrada: {
 export async function anularLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
   if (!entrada.actorId) throw new Error("Anular una línea exige un actor.");
   const linea = await lineaVigente(tx, entrada.deal.id, entrada.lineaId);
-  const [abonoVigente] = await tx.select({ id: abonos.id }).from(abonos)
-    .where(and(eq(abonos.lineaId, linea.id), vigente(abonos)))
-    .limit(1);
-  if (abonoVigente) {
-    throw new ErrorDeApp(
-      "Esta línea tiene abonos vigentes. Usa «Cambiar SKU» para pasarlos a otra línea, o anula los abonos primero.",
-      409,
-    );
+  // ADR 0137 §10 (enmienda 6-dic, ticket 510): anular la línea anula sus abonos, como anular un deal (ADR 0026).
+  // Sin esto el abono quedaba colgado de una línea anulada: fuera de Recaudado y dentro de Entró a caja.
+  const pagos = await tx.select({ id: abonos.id }).from(abonos)
+    .where(and(eq(abonos.lineaId, linea.id), vigente(abonos)));
+  for (const pago of pagos) {
+    await anularAbonoVigente(tx, {
+      abonoId: pago.id, motivo: "Se anuló su línea", actorId: entrada.actorId,
+      etiqueta: entrada.etiqueta, origen: entrada.origen, reversionId: entrada.reversionId,
+    });
   }
   await editarConRastro(
     {
@@ -399,10 +400,7 @@ export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: st
   const { saldosDeLineas } = await import("@/lib/queries/saldo");
   const saldo = (await saldosDeLineas(tx, [entrada.deal.id])).get(entrada.lineaId);
   if (saldo && saldo.abonosVigentes > 0) {
-    throw new ErrorDeApp(
-      "Esta línea tiene abonos vigentes. Usa «Cambiar SKU» para pasarlos a otra línea, o anula los abonos primero.",
-      409,
-    );
+    throw new ErrorDeApp("Una línea con abonos no se puede quitar; anúlala.", 409);
   }
   return anularLinea(tx, entrada);
 }

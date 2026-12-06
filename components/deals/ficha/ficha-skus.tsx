@@ -64,10 +64,16 @@ export function FichaSkus({ dealId, lineas, skus, puedeTrabajar, rutaCatalogoSku
               if (valor == null || !Number.isFinite(Number(valor))) return;
               void ejecutar(() => editarValorLineaAccion({ dealId, lineaId: linea.id, valorVendidoUsd: Number(valor) }), "Valor actualizado");
             }}>Editar valor</Button>
-            <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => void ejecutar(
-              () => linea.abonosVigentes > 0 ? anularLineaAccion({ dealId, lineaId: linea.id }) : quitarLineaAccion({ dealId, lineaId: linea.id }),
-              linea.abonosVigentes > 0 ? "Línea anulada" : "Línea quitada",
-            )}>{linea.abonosVigentes > 0 ? "Anular" : "Quitar"}</Button>
+            <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => {
+              // ADR 0137 §10 (6-dic): anular la línea anula sus abonos; si solo cambia el SKU o la cohorte, va «Cambiar SKU».
+              if (linea.abonosVigentes > 0 && !window.confirm(
+                `Anular esta línea anula también ${linea.abonosVigentes === 1 ? "su abono" : `sus ${linea.abonosVigentes} abonos`}. Si la persona sí pagó y solo cambia de SKU o de cohorte, usa «Cambiar SKU». ¿Anular?`,
+              )) return;
+              void ejecutar(
+                () => linea.abonosVigentes > 0 ? anularLineaAccion({ dealId, lineaId: linea.id }) : quitarLineaAccion({ dealId, lineaId: linea.id }),
+                linea.abonosVigentes > 0 ? "Línea y abonos anulados" : "Línea quitada",
+              );
+            }}>{linea.abonosVigentes > 0 ? "Anular" : "Quitar"}</Button>
           </div> : null}
         </li>)}</ul>
       )}

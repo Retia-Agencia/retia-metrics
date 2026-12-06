@@ -38,7 +38,7 @@ export function dealIdEnCiclos(
 ) {
   const id = sql`${dealId}`;
   const porCohorteDerivada = db.select({ dealId: deals.id }).from(deals)
-    .where(inArray(deals.cohortId, [...cohorteIds]));
+    .where(and(inArray(deals.cohortId, [...cohorteIds]), vigente(deals)));
   return or(
     inArray(id, porCohorteDerivada),
     inArray(id, idsDeDealsConLineaEnCiclos(db, cohorteIds)),
