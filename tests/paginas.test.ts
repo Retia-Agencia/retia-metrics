@@ -586,7 +586,7 @@ describe("dashboard de todos los programas (ticket 095)", () => {
     programasVisibles.mockResolvedValue([suyo]);
 
     expect(await correrTodos({ seccion: "pauta" })).toBe("paso");
-    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "paid_trafficker" }));
+    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "paid_trafficker" }), expect.anything());
   });
 
   it("el gerente solo entrega a la vista sus programas visibles", async () => {
@@ -595,7 +595,7 @@ describe("dashboard de todos los programas (ticket 095)", () => {
     programasVisibles.mockResolvedValue([suyo]);
 
     expect(await correrTodos()).toBe("paso");
-    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "gerente" }));
+    expect(cargarDatosDelHubDeTodos).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ programas: [suyo], rol: "gerente" }), expect.anything());
   });
 
   it("su lista también responde 404 a un closer (HUB-1)", async () => {
