@@ -10,6 +10,7 @@ import { armarDatosDeObjetivos, rangoDeLaSemana } from "@/lib/queries/objetivos"
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
+import type { FiltrosDeTodos } from "@/lib/hub-todos/filtros";
 
 type Busqueda = Record<string, string | string[] | undefined>;
 
@@ -35,15 +36,17 @@ interface EntradaDelHubDeTodos {
   hoy: string;
   origen: string;
   elegido?: string;
+  filtros?: FiltrosDeTodos;
 }
 
 export async function contextosDelHubDeTodos(db: Db, entrada: EntradaDelHubDeTodos) {
-  const elegido = entrada.programas.find((programa) => programa.slug === entrada.elegido) ?? entrada.programas[0];
+  const programas = entrada.filtros?.incluidos ?? entrada.programas;
+  const elegido = programas.find((programa) => programa.slug === entrada.elegido) ?? programas[0];
   if (!elegido) throw new Error("El Hub de todos necesita al menos un programa visible");
   const ventanaRitmo = ventanaRitmoDeUrl(entrada.busqueda.ritmo);
   const seccion = entrada.seccion;
   const esObjetivos = seccion === "objetivos";
-  const bases = await Promise.all(entrada.programas.map(async (programa) => {
+  const bases = await Promise.all(programas.map(async (programa) => {
     const entradaDeVista: EntradaDeVista = seccion === "objetivos"
       ? { programId: programa.id, hoy: entrada.hoy, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null }
       : {
@@ -52,9 +55,9 @@ export async function contextosDelHubDeTodos(db: Db, entrada: EntradaDelHubDeTod
           periodo: parsearPeriodoUrl(sinComparaciones(entrada.busqueda), {
             porDefecto: periodoPorDefectoDelHub(seccion, { todos: false }),
           }),
-          // Retia completa: todas las cohortes (sin esto el Hub toma la activa de cada programa). Con «todas» no hay
-          // `sinActividad`, así que cada programa trae sus cifras completas.
-          filtroDeCohorte: { parametro: TODAS_LAS_COHORTES },
+          // El filtro global ya fue traducido a la cohorte propia de este programa; «todas» conserva su vida completa.
+          filtroDeCohorte: { parametro: entrada.filtros?.cohortePorPrograma.get(programa.id) ?? TODAS_LAS_COHORTES },
+          filtrosDeSku: { nombreDeSku: entrada.filtros?.nombreDeSku },
           preset: texto(entrada.busqueda.rango) ?? "hoy",
           desde: texto(entrada.busqueda.desde),
           hasta: texto(entrada.busqueda.hasta),
@@ -102,7 +105,7 @@ export async function cargarDatosDelHubDeTodos(
         programId: base.programa.id,
         rango: base.contexto.seleccion.rango,
         hoy: entrada.hoy,
-        cohorteId: null,
+        cohorteId: base.contexto.filtroDeCohorte.cohorteId,
         paso: "semana",
       }),
     })));

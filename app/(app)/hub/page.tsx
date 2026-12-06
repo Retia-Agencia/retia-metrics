@@ -19,6 +19,7 @@ import { hoyEnBogota } from "@/lib/format";
 import { cifrasDeTotalesDePauta } from "@/lib/hub/cifras-de-pauta-de-todos";
 import { sumarCifrasDeProgramas, type ConceptoSumableDeTodos } from "@/lib/hub/cifras-de-todos";
 import { cargarDatosDelHubDeTodos, contextosDelHubDeTodos, type DatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
+import { COHORTE_ACTIVA, filtrosDeTodos, type FiltrosDeTodos } from "@/lib/hub-todos/filtros";
 import { queryDePeriodo, urlDeListaTodos } from "@/lib/hub-todos/navegacion";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
@@ -26,6 +27,7 @@ import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, RUTA_HUB_TODOS, ruta
 import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
+import { parsearPeriodoUrl, periodoPorDefectoDelHub, resolverPeriodo } from "@/lib/periodo";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,7 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
   const seccion = pestanaActiva(texto(busqueda.seccion), pestanas, "comercial") as SeccionDelHub;
   const hoy = hoyEnBogota();
   const origen = origenDeLaPagina(RUTA_HUB_TODOS, busqueda);
+  const filtros = await filtrosDeTodos(db, programas, busqueda, { aplica: seccion !== "objetivos" });
   const entrada = {
     programas,
     rol,
@@ -70,12 +73,18 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
     hoy,
     origen,
     elegido: texto(busqueda.programa),
+    filtros,
   };
-  const contextosPendientes = contextosDelHubDeTodos(db, entrada);
-  const datosPendientes = cargarDatosDelHubDeTodos(db, entrada, contextosPendientes);
-  datosPendientes.catch(() => undefined);
-  const contextos = await contextosPendientes;
-  const periodo = contextos.bases.find(({ programa }) => programa.id === contextos.elegido.id)!.contexto.periodo;
+  const sinProgramas = filtros.incluidos.length === 0;
+  const contextosPendientes = sinProgramas ? null : contextosDelHubDeTodos(db, entrada);
+  const datosPendientes = contextosPendientes ? cargarDatosDelHubDeTodos(db, entrada, contextosPendientes) : null;
+  datosPendientes?.catch(() => undefined);
+  const contextos = contextosPendientes ? await contextosPendientes : null;
+  const periodo = contextos
+    ? contextos.bases.find(({ programa }) => programa.id === contextos.elegido.id)!.contexto.periodo
+    // Solo sin programas tras filtrar, y Objetivos no filtra: aquí la sección nunca es Objetivos.
+    : resolverPeriodo(parsearPeriodoUrl(busqueda, { porDefecto: periodoPorDefectoDelHub(seccion === "objetivos" ? "comercial" : seccion, { todos: false }) }), { hoy });
+  const etiqueta = filtros.cohorte === COHORTE_ACTIVA ? "cohorte activa" : `la cohorte ${filtros.cohorte}`;
 
   return (
     <PageShell titulo="Todos los programas" fija>
@@ -92,23 +101,33 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
                 closers={[]}
                 filtraCloser={false}
                 mostrarCohortes={false}
+                cohorte={{
+                  valor: filtros.cohorte,
+                  opciones: [
+                    { id: COHORTE_ACTIVA, codigo: "Activa", activa: false },
+                    ...filtros.opcionesDeCohorte.map((codigo) => ({ id: codigo, codigo, activa: false })),
+                  ],
+                }}
+                sku={{ valor: { nombreDeSku: filtros.nombreDeSku }, opciones: { nombres: filtros.opcionesDeSku, skus: [] } }}
                 conComparacion={false}
               />
             </div>
           )}
         </div>
         <div className={clasesDeZonaConScroll()}>
+          {sinProgramas ? <p className="text-sm text-muted-foreground">Ningún programa tiene {etiqueta}.</p> : (
           <Suspense key={JSON.stringify(busqueda)} fallback={<EsqueletoDelHub />}>
             <Contenido
-              programas={programas}
               rol={rol}
               busqueda={busqueda}
               seccion={seccion}
               hoy={hoy}
               origen={origen}
-              datosPendientes={datosPendientes}
+              datosPendientes={datosPendientes!}
+              filtros={filtros}
             />
           </Suspense>
+          )}
         </div>
       </PantallaFija>
     </PageShell>
@@ -116,18 +135,18 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
 }
 
 async function Contenido(p: {
-  programas: ProgramaVisible[];
   rol: Rol | null;
   busqueda: Record<string, string | string[] | undefined>;
   seccion: SeccionDelHub;
   hoy: string;
   origen: string;
   datosPendientes: Promise<DatosDelHubDeTodos>;
+  filtros: FiltrosDeTodos;
 }) {
   const datos = await p.datosPendientes;
   const periodo = datos.elegido.contexto.periodo;
   const detalle = datos.elegido;
-  const selector = p.programas.map((programa) => ({
+  const selector = p.filtros.incluidos.map((programa) => ({
     id: programa.slug,
     etiqueta: programa.nombre,
     descripcion: `Ver el detalle de ${programa.nombre}.`,
@@ -136,7 +155,12 @@ async function Contenido(p: {
   // Objetivos no lee periodo (505): su enlace lleva solo la pestaña.
   const parametrosDelPrograma = new URLSearchParams(p.seccion === "objetivos" ? "" : queryDePeriodo(periodo));
   parametrosDelPrograma.set("seccion", p.seccion);
-  if (p.seccion !== "objetivos") parametrosDelPrograma.set("cohorte", TODAS_LAS_COHORTES);
+  if (p.seccion !== "objetivos") {
+    parametrosDelPrograma.set("cohorte", p.filtros.cohorte === TODAS_LAS_COHORTES
+      ? TODAS_LAS_COHORTES
+      : p.filtros.cohortePorPrograma.get(detalle.programa.id)!);
+    if (p.filtros.nombreDeSku) parametrosDelPrograma.set("sku_nombre", p.filtros.nombreDeSku);
+  }
   if (p.seccion === "pauta" && texto(p.busqueda.vista)) parametrosDelPrograma.set("vista", texto(p.busqueda.vista)!);
   const hrefDelPrograma = `${rutaDePrograma(detalle.programa.slug, "hub")}?${parametrosDelPrograma}`;
   const tabla = comparativo(datos, p.hoy);
@@ -148,11 +172,14 @@ async function Contenido(p: {
           <>
             <h2 className="text-lg font-semibold">Retia completa</h2>
             <div className={`grid gap-4 sm:grid-cols-2 ${p.seccion === "comercial" ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
-              {totales(datos, p.origen, p.hoy, veEquipoComercial(p.rol)).map((cifra) => <Cifra key={`${cifra.concepto}:${cifra.unidad}`} cifra={cifra} />)}
+              {totales(datos, p.origen, p.hoy, veEquipoComercial(p.rol), p.filtros).map((cifra) => <Cifra key={`${cifra.concepto}:${cifra.unidad}`} cifra={cifra} />)}
             </div>
           </>
         )}
         <h2 className="text-lg font-semibold">Por programa</h2>
+        {p.filtros.excluidos.length > 0 ? (
+          <p className="text-sm text-muted-foreground">Sin {p.filtros.cohorte === COHORTE_ACTIVA ? "cohorte activa" : `la cohorte ${p.filtros.cohorte}`}: {p.filtros.excluidos.map((programa) => programa.nombre).join(", ")}.</p>
+        ) : null}
         <ComparativoPorPrograma programas={tabla.programas} columnas={tabla.columnas} busqueda={p.busqueda} />
       </section>
 
@@ -208,14 +235,14 @@ function sumar(concepto: ConceptoSumableDeTodos, programas: readonly { programa:
 }
 
 /** `conListas`: el rol abre listas (el paid trafficker no, como en el Hub de un programa): sin él, el total no enlaza. */
-function totales(datos: DatosDelHubDeTodos, origen: string, hoy: string, conListas: boolean): CifraDeMetrica[] {
+function totales(datos: DatosDelHubDeTodos, origen: string, hoy: string, conListas: boolean, filtros: FiltrosDeTodos): CifraDeMetrica[] {
   if (datos.seccion === "comercial") {
     const periodo = datos.elegido.contexto.periodo;
     const total = (concepto: "citas" | "shows" | "ventas", campo: "citas" | "realizadas" | "ventas", metrica: "agendas" | "shows" | "cierres") => sumar(
       concepto,
       datos.programas.map((programa) => ({ programa: programa.programa, cifra: programa.cifras.dia[campo] })),
       "Ningún programa tiene dato en el periodo",
-      conListas ? { href: urlDeListaTodos({ metrica, periodo, origen }), nombre: NOMBRE_DE_LA_LISTA[campo], articulo: "las" } : undefined,
+      conListas ? { href: urlDeListaTodos({ metrica, periodo, origen, filtros }), nombre: NOMBRE_DE_LA_LISTA[campo], articulo: "las" } : undefined,
     );
     return [total("citas", "citas", "agendas"), total("shows", "realizadas", "shows"), total("ventas", "ventas", "cierres")];
   }
@@ -225,7 +252,7 @@ function totales(datos: DatosDelHubDeTodos, origen: string, hoy: string, conList
       concepto,
       datos.programas.map((programa) => ({ programa: programa.programa, cifra: programa.cifras.cifras[campo] })),
       "Ningún programa tiene dato en el periodo",
-      concepto === "skus_vendidos" || !conListas ? undefined : { href: urlDeListaTodos({ metrica: "contratado", periodo, origen }), nombre: "líneas", articulo: "las" },
+      concepto === "skus_vendidos" || !conListas ? undefined : { href: urlDeListaTodos({ metrica: "contratado", periodo, origen, filtros }), nombre: "líneas", articulo: "las" },
     );
     const monedas = [...new Set(datos.programas.flatMap((programa) => programa.cifras.cifras.entroACaja.map((cifra) => cifra.unidad)))];
     const caja = monedas.map((moneda) => {
@@ -238,7 +265,7 @@ function totales(datos: DatosDelHubDeTodos, origen: string, hoy: string, conList
         return { programa: programa.programa, cifra };
       }),
       `Ningún programa tiene caja en ${moneda.toUpperCase()} en el periodo`,
-      conListas ? { href: urlDeListaTodos({ metrica: "caja", periodo, origen, moneda: moneda.toUpperCase() }), nombre: "abonos", articulo: "los" } : undefined,
+      conListas ? { href: urlDeListaTodos({ metrica: "caja", periodo, origen, moneda: moneda.toUpperCase(), filtros }), nombre: "abonos", articulo: "los" } : undefined,
     );
     });
     return [

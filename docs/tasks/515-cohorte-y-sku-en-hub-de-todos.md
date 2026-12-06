@@ -3,7 +3,7 @@ id: 515
 etapa: hub
 serves: "pedido de Mani del 6-dic durante el recorrido del 514 · restricciones programa-como-frontera y definición única"
 depends: [514]
-status: todo
+status: done
 ---
 
 # 515 · Cohorte y SKU en «Más filtros» de `/hub`
