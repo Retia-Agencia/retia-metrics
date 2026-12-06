@@ -303,7 +303,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].anuladaEn).not.toBeNull();
     expect((await db.select().from(abonos).where(eq(abonos.id, registrado.abonoId)))[0].anuladoEn).not.toBeNull();
     const rango = { desde: "2026-01-01", hasta: "2026-12-31" };
-    expect(await cajaRecaudada({ programId, rango }, db)).toEqual([]);
+    expect(await cajaRecaudada({ programId, rango }, db)).toEqual([{ moneda: "USD", total: 0 }]);
     expect((await dineroDelRango({ programId, rango }, db)).recaudado).toBe(0);
   });
 

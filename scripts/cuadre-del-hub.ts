@@ -129,8 +129,11 @@ async function ladoIndependiente(tx: Db, programId: string, combo: Combo): Promi
       join deal_lineas dl on dl.deal_id = vf.id_del_deal and dl.anulada_en is null
       join skus s on s.id = dl.sku_id and s.program_id = dl.program_id
       join pagos_por_linea pp on pp.linea_id = dl.id
-      where exists (select 1 from abonos a where a.deal_id = vf.id_del_deal and a.anulado_en is null)
-         or s.cuenta_como_cupo
+      where (exists (select 1 from abonos a where a.deal_id = vf.id_del_deal and a.anulado_en is null)
+         or s.cuenta_como_cupo)
+        -- El dinero es por línea (ADR 0137): con cohorte o SKU, solo las líneas de ese ciclo o producto.
+        and (${combo.cohorte.valor}::uuid is null or s.cohort_id = ${combo.cohorte.valor}::uuid)
+        and (${combo.sku.valor}::text is null or s.slug = ${combo.sku.valor}::text)
     ), caja_filtrada as (
       -- La caja se filtra por la línea del abono, aun anulada (ADR 0137, filtroCaja): el abono es de esa línea.
       select a.id_del_abono, a.moneda, a.monto
