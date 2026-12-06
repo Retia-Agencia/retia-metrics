@@ -4,7 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { cargarDatosDelHubDelPrograma } from "@/lib/hub-programa/cargar-datos";
 import { cifrasComercialesDelPrograma, cifrasDeDineroDelPrograma, cifrasDeObjetivosDelPrograma } from "@/lib/hub-programa/cifras-del-programa";
 import type { SeccionDelHub } from "@/lib/nav";
-import { parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
+import { parametrosDeComparaciones, parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
 import { cargarPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 import { armarDatosDeObjetivos, rangoDeLaSemana } from "@/lib/queries/objetivos";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
@@ -17,7 +17,17 @@ function texto(valor: string | string[] | undefined): string | undefined {
   return typeof valor === "string" && valor !== "" ? valor : undefined;
 }
 
-export async function cargarDatosDelHubDeTodos(db: Db, entrada: {
+/**
+ * `/hub` no compara (514): la franja y la tabla nunca muestran el cambio, así que una comparación de un enlace viejo
+ * solo cambiaría el detalle de abajo y no habría control para quitarla. Se descartan sus claves antes de leer el periodo.
+ */
+function sinComparaciones(busqueda: Busqueda): Busqueda {
+  const limpia = { ...busqueda };
+  for (const clave of Object.keys(parametrosDeComparaciones([]))) delete limpia[clave];
+  return limpia;
+}
+
+interface EntradaDelHubDeTodos {
   programas: ProgramaVisible[];
   rol: Rol | null;
   busqueda: Busqueda;
@@ -25,7 +35,9 @@ export async function cargarDatosDelHubDeTodos(db: Db, entrada: {
   hoy: string;
   origen: string;
   elegido?: string;
-}) {
+}
+
+export async function contextosDelHubDeTodos(db: Db, entrada: EntradaDelHubDeTodos) {
   const elegido = entrada.programas.find((programa) => programa.slug === entrada.elegido) ?? entrada.programas[0];
   if (!elegido) throw new Error("El Hub de todos necesita al menos un programa visible");
   const ventanaRitmo = ventanaRitmoDeUrl(entrada.busqueda.ritmo);
@@ -37,7 +49,7 @@ export async function cargarDatosDelHubDeTodos(db: Db, entrada: {
       : {
           programId: programa.id,
           hoy: entrada.hoy,
-          periodo: parsearPeriodoUrl(entrada.busqueda, {
+          periodo: parsearPeriodoUrl(sinComparaciones(entrada.busqueda), {
             porDefecto: periodoPorDefectoDelHub(seccion, { todos: false }),
           }),
           // Retia completa: todas las cohortes (sin esto el Hub toma la activa de cada programa). Con «todas» no hay
@@ -55,6 +67,18 @@ export async function cargarDatosDelHubDeTodos(db: Db, entrada: {
     const contexto = await contextoPendiente;
     return { programa, entradaDeVista, contexto, datosDeObjetivos };
   }));
+  return { elegido, ventanaRitmo, bases };
+}
+
+type ContextosDelHubDeTodos = Awaited<ReturnType<typeof contextosDelHubDeTodos>>;
+
+export async function cargarDatosDelHubDeTodos(
+  db: Db,
+  entrada: EntradaDelHubDeTodos,
+  /** La cabecera de `/hub` ya los pidió para pintar el periodo: se reutilizan, nunca se resuelven dos veces. */
+  contextos: ContextosDelHubDeTodos | Promise<ContextosDelHubDeTodos> = contextosDelHubDeTodos(db, entrada),
+) {
+  const { elegido, ventanaRitmo, bases } = await contextos;
 
   const entradaDelPrograma = (base: typeof bases[number], seccion: SeccionDelHub) => ({
     programa: base.programa,
@@ -135,4 +159,3 @@ export async function cargarDatosDelHubDeTodos(db: Db, entrada: {
 }
 
 export type DatosDelHubDeTodos = Awaited<ReturnType<typeof cargarDatosDelHubDeTodos>>;
-

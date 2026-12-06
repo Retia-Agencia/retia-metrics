@@ -134,7 +134,12 @@ vi.mock("@/lib/queries/embudo-comercial", async (importOriginal) => ({
   cargarEmbudoComercial: vi.fn(async () => []),
 }));
 const cargarDatosDelHubDeTodos = vi.fn(async () => ({}));
-vi.mock("@/lib/hub-todos/cargar-datos", () => ({ cargarDatosDelHubDeTodos }));
+const contextosDelHubDeTodos = vi.fn(async (_db: unknown, entrada: { programas: { id: string }[] }) => ({
+  elegido: entrada.programas[0]!,
+  ventanaRitmo: 10,
+  bases: entrada.programas.map((programa) => ({ programa, contexto: { periodo: {} } })),
+}));
+vi.mock("@/lib/hub-todos/cargar-datos", () => ({ cargarDatosDelHubDeTodos, contextosDelHubDeTodos }));
 vi.mock("@/lib/queries/origen", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/origen")>(),
   origenDelPrograma: vi.fn(async () => ({})),

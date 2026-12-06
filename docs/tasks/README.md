@@ -40,7 +40,8 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [ ] | 509 | [Juanito manda a las 7 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) | 501 | todo · espera O-8 (Alejo) |
 | [ ] | 510 | [Cuadre del Hub con lo real](./510-cuadre-del-hub-con-lo-real.md) | · | todo · sesión principal · espera el Excel de Comunicarte |
 | [x] | 511 | [La cabecera del Hub: una sola línea de contexto](./511-cabecera-del-hub.md) | 505, 506 | done · 6-dic · visto bueno de Mani · boceto reemplazado por recorrido visual |
-| [ ] | 514 | [La cabecera de `/hub` igual a la del programa, y «Más filtros» se abre al lado](./514-cabecera-de-hub-todos-y-mas-filtros-al-lado.md) | 508, 511 | todo · pedido de Mani del 5-dic |
+| [x] | 514 | [La cabecera de `/hub` igual a la del programa, y «Más filtros» se abre al lado](./514-cabecera-de-hub-todos-y-mas-filtros-al-lado.md) | 508, 511 | done · 6-dic |
+| [ ] | 515 | [Cohorte y SKU en «Más filtros» de `/hub`](./515-cohorte-y-sku-en-hub-de-todos.md) | 514 | todo · pedido de Mani del 6-dic |
 | [x] | 513 | [Retirar `deals.setter_user_id`](./513-retirar-deals-setter-user-id.md) | 503 | done · 3-dic · #141, migración 0168 aplicada |
 
 

@@ -1,14 +1,13 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { BarraDeLista } from "@/components/filtros/barra-de-lista";
 import { ComparativoPorPrograma } from "@/components/hub/comparativo-por-programa";
 import { CuerpoDelHub } from "@/components/hub/cuerpo-del-hub";
 import { EsqueletoDelHub, EsqueletoDelNorte } from "@/components/hub/esqueleto-del-hub";
+import { FiltrosDelHub } from "@/components/hub/filtros-del-hub";
 import { Pestanas, pestanaActiva, urlConSeccion, type Pestana } from "@/components/layout/pestanas";
 import { PantallaFija, clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
 import { VamosALlegar } from "@/components/metas/vamos-a-llegar";
 import { PageShell } from "@/components/page-shell";
-import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Enlace } from "@/components/enlace";
 import { paginaConCapacidad } from "@/lib/auth/page-guards";
@@ -19,14 +18,13 @@ import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
 import { cifrasDeTotalesDePauta } from "@/lib/hub/cifras-de-pauta-de-todos";
 import { sumarCifrasDeProgramas, type ConceptoSumableDeTodos } from "@/lib/hub/cifras-de-todos";
-import { cargarDatosDelHubDeTodos, type DatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
+import { cargarDatosDelHubDeTodos, contextosDelHubDeTodos, type DatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
 import { queryDePeriodo, urlDeListaTodos } from "@/lib/hub-todos/navegacion";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
 import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, RUTA_HUB_TODOS, rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
 import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
-import { atajosDelHub } from "@/lib/periodo";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +62,7 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
   const seccion = pestanaActiva(texto(busqueda.seccion), pestanas, "comercial") as SeccionDelHub;
   const hoy = hoyEnBogota();
   const origen = origenDeLaPagina(RUTA_HUB_TODOS, busqueda);
-  const datosPendientes = cargarDatosDelHubDeTodos(db, {
+  const entrada = {
     programas,
     rol,
     busqueda,
@@ -72,14 +70,32 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
     hoy,
     origen,
     elegido: texto(busqueda.programa),
-  });
+  };
+  const contextosPendientes = contextosDelHubDeTodos(db, entrada);
+  const datosPendientes = cargarDatosDelHubDeTodos(db, entrada, contextosPendientes);
   datosPendientes.catch(() => undefined);
+  const contextos = await contextosPendientes;
+  const periodo = contextos.bases.find(({ programa }) => programa.id === contextos.elegido.id)!.contexto.periodo;
 
   return (
-    <PageShell titulo="Todos los programas" descripcion="Sumas en la misma unidad; tasas y metas por programa" fija>
+    <PageShell titulo="Todos los programas" fija>
       <PantallaFija>
-        <div className="min-w-0 overflow-hidden">
+        <div className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2">
           <Pestanas grupos={[{ pestanas }]} activa={seccion} etiqueta="Sección del Hub" />
+          {seccion === "objetivos" ? null : (
+            <div className="min-w-0 flex-auto">
+              <FiltrosDelHub
+                periodo={periodo}
+                anteriorDisponible={false}
+                conDesdeElInicio={false}
+                claveCloser={null}
+                closers={[]}
+                filtraCloser={false}
+                mostrarCohortes={false}
+                conComparacion={false}
+              />
+            </div>
+          )}
         </div>
         <div className={clasesDeZonaConScroll()}>
           <Suspense key={JSON.stringify(busqueda)} fallback={<EsqueletoDelHub />}>
@@ -128,13 +144,6 @@ async function Contenido(p: {
   return (
     <div className="space-y-6">
       <section className="space-y-4">
-        {p.seccion === "objetivos" ? null : (
-          <BarraDeLista
-            filtros={[]}
-            marco={<SelectorPeriodo periodo={periodo} anteriorDisponible={false} mostrarCohortes={false} atajos={atajosDelHub(false)} variante="chip" />}
-            aviso={periodo.aviso || undefined}
-          />
-        )}
         {p.seccion === "objetivos" ? null : (
           <>
             <h2 className="text-lg font-semibold">Retia completa</h2>

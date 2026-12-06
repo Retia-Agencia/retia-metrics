@@ -38,16 +38,15 @@ export interface OpcionesDeFiltrosDeSku {
 }
 
 const nombreDeSku = z.string().trim().min(1).max(300);
-const skuId = z.string().uuid();
 
-/** Valida los dos parámetros de URL en el borde; repetidos o mal formados no filtran. */
+/**
+ * Valida el filtro de SKU de la URL en el borde; repetido o mal formado no filtra. La pantalla filtra solo por nombre
+ * (514): un SKU es nombre + cohorte, así que el SKU puntual se arma con SKU + Cohorte. `?sku=<id>` de un enlace viejo
+ * ya no filtra: no habría control para quitarlo. El MCP conserva su propio filtro por id.
+ */
 export function filtrosDeSkuDeLaUrl(busqueda: Record<string, unknown>): FiltrosDeSku {
   const nombre = nombreDeSku.safeParse(busqueda.sku_nombre);
-  const id = skuId.safeParse(busqueda.sku);
-  return {
-    nombreDeSku: nombre.success ? nombre.data : undefined,
-    skuId: id.success ? id.data : undefined,
-  };
+  return { nombreDeSku: nombre.success ? nombre.data : undefined };
 }
 
 /** Opciones reales del programa: un nombre representativo por slug y cada SKU por código. */
