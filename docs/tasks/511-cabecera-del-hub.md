@@ -3,7 +3,7 @@ id: 511
 etapa: hub
 serves: "docs/hub-simple.md §7 · D-12 (una cifra en un solo lugar) · pedido de Mani del 2-dic tras el recorrido del 501"
 depends: [505, 506]
-status: en main
+status: done
 ---
 
 # 511 · La cabecera del Hub: una sola línea de contexto
