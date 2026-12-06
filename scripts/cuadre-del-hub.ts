@@ -132,19 +132,17 @@ async function ladoIndependiente(tx: Db, programId: string, combo: Combo): Promi
       where exists (select 1 from abonos a where a.deal_id = vf.id_del_deal and a.anulado_en is null)
          or s.cuenta_como_cupo
     ), caja_filtrada as (
+      -- La caja se filtra por la línea del abono, aun anulada (ADR 0137, filtroCaja): el abono es de esa línea.
       select a.id_del_abono, a.moneda, a.monto
       from crm_definicion.abonos a
+      join abonos crudo on crudo.id = a.id_del_abono
+      join deal_lineas dl on dl.id = crudo.linea_id
+      join skus s on s.id = dl.sku_id and s.program_id = dl.program_id
       where a.programa_id = ${programId}::uuid and a.deal_vigente
         and a.dia between ${combo.periodo.desde}::date and ${combo.periodo.hasta}::date
         and (${combo.closer.valor}::uuid is null or a.registrado_por = ${combo.closer.valor}::uuid)
-        and (${combo.cohorte.valor}::uuid is null or a.cohorte_id = ${combo.cohorte.valor}::uuid or exists (
-          select 1 from deal_lineas dl join skus s on s.id = dl.sku_id and s.program_id = dl.program_id
-          where dl.deal_id = a.id_del_deal and dl.anulada_en is null and s.cohort_id = ${combo.cohorte.valor}::uuid
-        ))
-        and (${combo.sku.valor}::text is null or exists (
-          select 1 from deal_lineas dl join skus s on s.id = dl.sku_id and s.program_id = dl.program_id
-          where dl.deal_id = a.id_del_deal and dl.anulada_en is null and s.slug = ${combo.sku.valor}::text
-        ))
+        and (${combo.cohorte.valor}::uuid is null or s.cohort_id = ${combo.cohorte.valor}::uuid)
+        and (${combo.sku.valor}::text is null or s.slug = ${combo.sku.valor}::text)
     )
     select
       (select count(*)::int from citas_filtradas) as citas,
