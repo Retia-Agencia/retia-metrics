@@ -291,6 +291,22 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect((await db.select().from(dealLineas).where(eq(dealLineas.id, vieja.id)))[0].anuladaEn).not.toBeNull();
   });
 
+  // Atrapa el incidente 510: anular la línea pagada dejaba el abono huérfano, fuera de Recaudado y dentro de Entró a caja.
+  it("anular una línea anula sus abonos: el pago no queda huérfano y caja y saldo siguen cuadrando (ADR 0137 §10, 6-dic)", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 100);
+    const registrado = await pago(deal.id, "30", linea.id);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    await db.transaction((tx) => anularLinea(tx as Db, { deal: actual, lineaId: linea.id, ...contexto() }));
+
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].anuladaEn).not.toBeNull();
+    expect((await db.select().from(abonos).where(eq(abonos.id, registrado.abonoId)))[0].anuladoEn).not.toBeNull();
+    const rango = { desde: "2026-01-01", hasta: "2026-12-31" };
+    expect(await cajaRecaudada({ programId, rango }, db)).toEqual([{ moneda: "USD", total: 0 }]);
+    expect((await dineroDelRango({ programId, rango }, db)).recaudado).toBe(0);
+  });
+
   it("cambiar SKU exige motivo antes de escribir", async () => {
     const { deal, correo } = await crearDeal();
     const vieja = await asignar(deal, virtual1);

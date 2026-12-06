@@ -9,6 +9,7 @@ import { closerDeAbono, filtroCaja } from "@/lib/queries/metricas-filtros";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
 
 export type DimensionAbono = "dia" | "semana" | "mes" | "moneda" | "plataforma" | "registrado_por" | "dueno" | "cohorte";
 export type MedidaAbono = "abonos" | "monto";
@@ -89,7 +90,9 @@ function alcance(db: Db, opciones: Pick<ConsultaDeLista<DimensionAbono, string>,
   return and(
     filtroCaja({ programId: opciones.programId, rango: opciones.rango }, db),
     condicionDeSkuParaDeal(db, opciones.programId, deals.id, opciones.filtrosDeSku),
-    condicionesDeFiltros(dimensiones, opciones.filtros),
+    condicionesDeFiltros(dimensiones, opciones.filtros, {
+      cohorte: (ids) => dealIdEnCiclos(db, ids, deals.id),
+    }),
   );
 }
 

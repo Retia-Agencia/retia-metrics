@@ -13,6 +13,7 @@ import {
 import type { ConsultaAgrupada, ConsultaDeLista, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
+import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
 
 export type DimensionCita = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte" | "etapa" | "ocurrio" | "tipo";
 export type MedidaCita = "citas" | "shows";
@@ -63,7 +64,9 @@ function alcance(db: Db, opciones: Pick<ConsultaDeLista<DimensionCita, string>, 
     condicionDeSkuParaDeal(db, opciones.programId, definicionCitas.idDelDeal, opciones.filtrosDeSku),
     between(definicionCitas.dia, opciones.rango.desde, opciones.rango.hasta),
     eq(definicionCitas.cuentaEnCitas, "si"),
-    condicionesDeFiltros(dimensiones, opciones.filtros),
+    condicionesDeFiltros(dimensiones, opciones.filtros, {
+      cohorte: (ids) => dealIdEnCiclos(db, ids, definicionCitas.idDelDeal),
+    }),
   );
 }
 

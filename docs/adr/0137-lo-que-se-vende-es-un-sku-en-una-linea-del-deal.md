@@ -56,6 +56,10 @@ demás (cohorte, precio, producto) se lea del SKU.
    enmienda este punto y no el modelo.
 10. **Permisos del closer sobre un deal suyo:** asigna SKUs activos del programa del deal, edita el valor vendido y
     quita una línea mientras no tenga abonos. Una línea con abonos solo se anula (ADR 0026). Todo con rastro.
+    **Enmienda del 6-dic-2026 (Mani, ticket 510):** anular una línea anula sus abonos vigentes, como anular un deal
+    anula los suyos (ADR 0026), con motivo «Se anuló su línea». Antes el abono quedaba colgado de la línea anulada:
+    fuera de Recaudado y Por cobrar pero dentro de Entró a caja (4 abonos, USD 1.574, en Comunicarte el 3-dic). Si la
+    persona sí pagó y solo cambia el SKU o la cohorte, se usa «Cambiar SKU», que pasa los abonos a la línea nueva.
 11. **Todo abono cuelga de una línea.** Desaparece el concepto `adicional`: el formulario de abono pregunta "¿Qué SKU
     está pagando?" entre las líneas del deal, o permite asignar una nueva ahí mismo.
 12. **`deals.cohort_id` se queda, derivado y garantizado por la base.** Es la cohorte de la línea vendida más antigua

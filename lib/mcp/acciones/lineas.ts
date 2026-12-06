@@ -145,7 +145,7 @@ export const quitarLineaMcp = accionDeLinea({
 export const anularLineaMcp = accionDeLinea({
   clave: "anular_linea",
   titulo: "Anular una línea con abonos",
-  cuandoUsarla: "Cuando la línea de un deal que ya tiene abonos debe dejar de contar. Recalcula el valor vendido y la etapa del deal. Una anulación no se puede deshacer.",
+  cuandoUsarla: "Cuando la línea de un deal que ya tiene abonos debe dejar de contar. Anula también sus abonos y recalcula el valor vendido y la etapa del deal. Si la persona sí pagó y solo cambia de SKU o de cohorte, usa cambiar SKU. Una anulación no se puede deshacer.",
   argumentos: argumentosLinea,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],

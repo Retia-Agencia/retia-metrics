@@ -8,6 +8,7 @@ export type Expresiones<D extends string> = Record<D, SQLWrapper>;
 export function condicionesDeFiltros<D extends Dimension>(
   dimensiones: Expresiones<D>,
   filtros: Filtros<D> | undefined,
+  especiales?: Partial<Record<Dimension, (ids: readonly string[]) => SQL | undefined>>,
 ): SQL | undefined {
   if (!filtros) return undefined;
   const entradas = Object.entries(filtros) as Array<[D, readonly (string | null)[] | undefined]>;
@@ -16,7 +17,10 @@ export function condicionesDeFiltros<D extends Dimension>(
     const expresion = dimensiones[nombre];
     const conNull = valores.includes(null);
     const textos = valores.filter((valor): valor is string => valor !== null);
-    const condicionTextos = textos.length > 0 ? inArray(sql`${expresion}`, textos) : undefined;
+    const especial = especiales?.[nombre];
+    const condicionTextos = textos.length > 0
+      ? especial ? especial(textos) : inArray(sql`${expresion}`, textos)
+      : undefined;
     const condicionNull = conNull ? isNull(sql`${expresion}`) : undefined;
     return [or(condicionTextos, condicionNull)];
   });

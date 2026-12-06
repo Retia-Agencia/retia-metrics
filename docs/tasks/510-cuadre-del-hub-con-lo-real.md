@@ -3,7 +3,7 @@ id: 510
 etapa: hub
 serves: "docs/hub-simple.md §8 · pedido P-10 de Alejo · discrepancias del 25 y el 27-nov (Comunicarte)"
 depends: []
-status: todo
+status: done
 ---
 
 # 510 · Cuadre del Hub con lo real
@@ -27,9 +27,25 @@ Codex: lee producción en solo lectura (`DATABASE_URL_DIRECTA`) con las mismas f
 
 Arranca ya, con las cifras que existen (Citas, Realizadas, Ventas). Conviene tenerlo antes de cerrar el 501 y el 503.
 
+## Cambio de alcance (Mani, 6-dic)
+
+El Excel se llena a mano y nadie corrobora de dónde sale cada cifra, así que no se cuadra contra él. Lo que se cierra es
+que el CRM calcule y muestre bien cualquier combinación de filtros; si lo usan bien, las cifras salen de ahí.
+
 ## Diferencias encontradas
 
-(vacío hasta el cuadre)
+Cuadre automático, `scripts/cuadre-del-hub.ts` (solo lectura): cada combinación de cohorte × closer × SKU × periodo
+(el rango y cada uno de los últimos 7 días) se calcula con las mismas funciones del Hub y con SQL independiente sobre
+las vistas `crm_definicion`, más un chequeo de integridad.
+
+| Hallazgo | Causa | Arreglo |
+|---|---|---|
+| Entró a caja y Recaudado no cuadraban en Comunicarte C3/C4 (±USD 417) | 4 abonos colgados de líneas anuladas: `anularLinea` dejaba el abono vivo, fuera de Recaudado y dentro de Entró a caja | Anular la línea anula sus abonos (enmienda ADR 0137 §10); los 4 abonos se re-colgaron a su línea vigente y se recalcularon 4 deals |
+| Filtrar Citas, Agendas, Ventas o Abonos por cohorte dejaba fuera deals con línea de SKU de ese ciclo | La capa de hechos filtraba por `deals.cohort_id`, no por pertenencia al ciclo | La capa de hechos usa `dealIdEnCiclos` (ADR 0147), igual que las tarjetas |
+| Tactical C3/C4: Vendido, Recaudado y Por cobrar distintos al sumar el deal entero | Un deal (Tactical, 7b728cef) tiene dos líneas de cupo vigentes, C3 y C4; el Hub atribuye el dinero por línea a su ciclo | Correcto en el Hub; el script se alineó. La pregunta de negocio (¿se movió de cohorte?) va a «Cambiar SKU» |
+| Deal bf940c18 (Comunicarte) en compromiso verbal con abonos «adicional» | Falta saber qué producto compró | Ticket 512 |
+
+Resultado final: LiderArte, Comunícate con Confianza y Tactical, 0 DIFF; Comunicarte, ver PR #156.
 
 ## Done cuando
 

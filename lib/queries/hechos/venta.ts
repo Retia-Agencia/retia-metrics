@@ -16,6 +16,7 @@ import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
 import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
 
 export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte";
 export type MedidaVenta = "ventas";
@@ -67,7 +68,9 @@ function consultaAgrupada<D extends DimensionVenta>(
     .where(and(
       eq(deals.programId, opciones.programId),
       condicionDeSkuParaDeal(db, opciones.programId, deals.id, opciones.filtrosDeSku),
-      condicionesDeFiltros(dimensiones, opciones.filtros),
+      condicionesDeFiltros(dimensiones, opciones.filtros, {
+        cohorte: (ids) => dealIdEnCiclos(db, ids, deals.id),
+      }),
       incluyendoAnulados(dias),
     ))
     .groupBy(...opciones.agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
@@ -105,7 +108,13 @@ async function leerLista<D extends DimensionVenta = DimensionVenta>(
 ): Promise<ListaPaginada<FilaVenta>> {
   const construir = () => {
     const { dias, dimensiones } = fuente(db, opciones.rango);
-    const donde = and(eq(deals.programId, opciones.programId), condicionDeSkuParaDeal(db, opciones.programId, deals.id, opciones.filtrosDeSku), condicionesDeFiltros(dimensiones, opciones.filtros));
+    const donde = and(
+      eq(deals.programId, opciones.programId),
+      condicionDeSkuParaDeal(db, opciones.programId, deals.id, opciones.filtrosDeSku),
+      condicionesDeFiltros(dimensiones, opciones.filtros, {
+        cohorte: (ids) => dealIdEnCiclos(db, ids, deals.id),
+      }),
+    );
     return {
       dimensiones,
       consulta: db.select({ dealId: deals.id, ...dimensiones }).from(dias)

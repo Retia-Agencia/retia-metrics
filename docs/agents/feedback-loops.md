@@ -65,6 +65,8 @@ The agent should run these to get fast signal on whether code works. Keep them c
   `consultar_datos` del MCP es para los usuarios del CRM (ve solo `mcp_lectura` y lo que su rol permite), no
   para diagnosticar. Logs de Storage y de la API: el conector de Supabase ya ve la organizacion "Agencia - Dani"
   (proyecto `CRM Retia`). Escribir en produccion sigue pidiendo el ok de Mani.
+- **Cuadre read-only del Hub (510):** `npx tsx scripts/cuadre-del-hub.ts --programa comunicarte` compara las cifras del Hub
+  contra las vistas de definición para todas las combinaciones de filtros; abre una transacción `read only` y nunca escribe.
 - **CI:** `.github/workflows/ci.yml` corre `npm ci`, typecheck, lint, test y build en cada PR y en cada push a `main`.
   Desde el 25-nov `npm test` va en 6 shards (`--shard=i/6`, un runner cada uno) y typecheck, lint y build en
   otro job: en un solo job la suite llegó a 462 s y se cortó en los 480 s. El checkpoint es verde solo si
@@ -72,4 +74,3 @@ The agent should run these to get fast signal on whether code works. Keep them c
   Sin proteccion de `main` (Mani, 28-sep): es alarma, no reja; si queda en rojo, se arregla primero.
 
 `npm run build` no necesita `.env.local`: el cliente de la base se crea de forma perezosa.
-

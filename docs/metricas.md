@@ -53,6 +53,7 @@ lugar en "Hoy", esas cifras pueden discrepar entre pantallas.
 
 Todas las métricas son conteos o sumas sobre estos hechos. Cada hecho tiene su módulo en `lib/queries/hechos/`,
 que agrupa, filtra y lista con la **misma** consulta: la lista detrás de una cifra es la misma consulta sin agrupar.
+Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o línea vigente de un SKU de ese ciclo); agrupar por cohorte usa la cohorte derivada del deal.
 
 ### 1.1 Envío (registro)
 
