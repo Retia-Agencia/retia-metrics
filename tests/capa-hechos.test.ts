@@ -1,13 +1,17 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import {
   calls,
+  cohorts,
+  dealLineas,
   dealEtapaHistorial,
   deals,
   leads,
   programs,
   sources,
   submissions,
+  skus,
   users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -187,6 +191,28 @@ describe("capa de hechos", () => {
     const listaVentas = await venta.listar(db, { programId, rango: RANGO, pagina: { limite: 10, offset: 0 } });
     expect(ventas.reduce((n, fila) => n + fila.ventas, 0)).toBe(listaVentas.total);
     expect(listaVentas.total).toBe(2);
+  });
+
+  // Atrapa ADR 0147: filtrar por la columna cohort_id omitía ventas con una línea vigente del ciclo pedido.
+  it("filtrar ventas por cohorte incluye el deal con una línea de SKU de ese ciclo aunque su cohorte derivada sea otra (ADR 0147)", async () => {
+    const cohortes = await db.insert(cohorts).values([
+      { programId, codigo: "C3", metaCupos: 10 },
+      { programId, codigo: "C4", metaCupos: 10 },
+    ]).returning();
+    const [skuC4] = await db.insert(skus).values({
+      programId, cohortId: cohortes[1].id, nombre: "Virtual", slug: "virtual",
+      codigo: "hechos_virtual_c4", precioListaUsd: "100", cuentaComoCupo: true,
+    }).returning();
+    const [deal] = await db.select().from(deals).where(eq(deals.programId, programId)).limit(1);
+    await db.update(deals).set({ cohortId: cohortes[0].id }).where(eq(deals.id, deal.id));
+    await db.insert(dealLineas).values({
+      dealId: deal.id, programId, skuId: skuC4.id, precioListaUsd: "100", valorVendidoUsd: "100",
+    });
+
+    const filtradas = await venta.agrupar<"dia" | "cohorte">(db, {
+      programId, rango: RANGO, agruparPor: ["dia"], filtros: { cohorte: [cohortes[1].id] },
+    });
+    expect(filtradas.reduce((total, fila) => total + fila.ventas, 0)).toBe(1);
   });
 
   it("rechaza dimensiones desconocidas y alcances sin programa en tipos", () => {

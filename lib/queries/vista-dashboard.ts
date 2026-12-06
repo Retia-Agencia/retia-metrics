@@ -46,7 +46,7 @@ import type { FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
  *    arranca en lo primero que pasó en la cohorte elegida (377) y la comparación por
  *    cohorte sale de la ventana de venta de la anterior a ella (ADR 0022).
  *  - **El filtro de cohorte es de la consulta** (377, G-1): con `filtroDeCohorte` los
- *    hechos se acotan por `deals.cohort_id` en SQL; sin él (Hoy, Mi espacio) la cohorte
+ *    hechos se acotan por `dealEnCiclo` (ADR 0147) en SQL; sin él (Hoy, Mi espacio) la cohorte
  *    solo decide las fechas y no filtra nada.
  *
  * No recibe rol ni sesion a proposito: no hay forma de que un gerente y un closer

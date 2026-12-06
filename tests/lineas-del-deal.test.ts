@@ -291,6 +291,26 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect((await db.select().from(dealLineas).where(eq(dealLineas.id, vieja.id)))[0].anuladaEn).not.toBeNull();
   });
 
+  // Atrapa el incidente 510: anular la línea pagada dejaba el abono huérfano y Recaudado bajaba a cero.
+  it("anular una línea con un abono vigente falla con 409 y el abono sigue en la línea; Recaudado no pierde la plata", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 100);
+    const registrado = await pago(deal.id, "30", linea.id);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    await expect(db.transaction((tx) => anularLinea(tx as Db, {
+      deal: actual, lineaId: linea.id, ...contexto(),
+    }))).rejects.toMatchObject({ status: 409 });
+
+    expect((await db.select().from(abonos).where(eq(abonos.id, registrado.abonoId)))[0])
+      .toMatchObject({ lineaId: linea.id, anuladoEn: null });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].anuladaEn).toBeNull();
+    expect((await saldosDeDeals(db, [deal.id])).get(deal.id)?.abonado).toBe(30);
+    expect((await dineroDelRango({
+      programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" },
+    }, db)).recaudado).toBe(30);
+  });
+
   it("cambiar SKU exige motivo antes de escribir", async () => {
     const { deal, correo } = await crearDeal();
     const vieja = await asignar(deal, virtual1);

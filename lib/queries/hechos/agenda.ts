@@ -22,7 +22,7 @@ import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import type { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { dealEnCiclo, dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
 
 export type DimensionAgenda = "dia" | "semana" | "mes" | "hora" | "area" | "canal" | "cuenta" | "utm_source" | "utm_medium" | "categoria" | "tiene_envio" | "dueno" | "cohorte" | "etapa";
 export type MedidaAgenda = "agendas";
@@ -121,7 +121,9 @@ function alcance(db: Db, opciones: AlcanceDeHecho & { filtros?: Filtros<Dimensio
     eq(definicionAgendas.programaId, opciones.programId),
     condicionDeSkuParaDeal(db, opciones.programId, definicionAgendas.idDelDeal, opciones.filtrosDeSku),
     between(definicionAgendas.dia, opciones.rango.desde, opciones.rango.hasta),
-    condicionesDeFiltros(dimensiones, opciones.filtros),
+    condicionesDeFiltros(dimensiones, opciones.filtros, {
+      cohorte: (ids) => dealIdEnCiclos(db, ids, definicionAgendas.idDelDeal),
+    }),
     opciones.creadaHasta ? lte(definicionAgendas.creadaEn, opciones.creadaHasta) : undefined,
     opciones.soloPrimeraCita ? esPrimeraCitaDelDeal(db, definicionAgendas.idDeLaLlamada) : undefined,
   );
