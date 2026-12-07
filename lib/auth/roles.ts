@@ -331,6 +331,25 @@ export function marcaOnboarding(rol: Rol | undefined | null): boolean {
   return rol === "customer_success" || trabajaLeads({ rol, operaComoCloser: false }) || esAdministrador(rol);
 }
 
+/**
+ * Quien puede escribir la cédula de un lead (ticket 517). Es una pregunta propia: la cumplen quien
+ * administra (gerente y developer), quien trabaja un deal del lead (el closer dueño, o quien opera
+ * como closer) y quien marca onboarding sin administrar ni trabajar leads (el customer success) con
+ * membresía activa en el programa. Recibe los hechos ya resueltos para seguir puro: `puedeTrabajarDeal`
+ * vive en `lib/deals/permiso.ts` y la membresía la lee el llamador. Nunca `rol === "..."` a mano.
+ */
+export function fijaCedula(
+  sujeto: SujetoDeCapacidad,
+  hechos: { trabajaUnDealDelLead: boolean; membresiaActiva: boolean },
+): boolean {
+  if (esAdministrador(sujeto.rol)) return true;
+  if (hechos.trabajaUnDealDelLead) return true;
+  // Por ROL, no por la bandera: un customer success que además opera como closer (ADR 0149) no
+  // pierde la cédula de los students que no son suyos; un closer solo la escribe en sus deals.
+  if (trabajaLeads({ rol: sujeto.rol, operaComoCloser: false })) return false;
+  return marcaOnboarding(sujeto.rol) && hechos.membresiaActiva;
+}
+
 /** Recibe por WhatsApp los avisos de estudiantes nuevos de sus membresias activas. */
 export function recibeAvisosDeEstudianteNuevo(rol: Rol | undefined | null): boolean {
   return rol === "customer_success";

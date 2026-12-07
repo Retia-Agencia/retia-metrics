@@ -161,6 +161,7 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/leads/acciones.ts#buscarLeadsAccion": { clase: "lectura", herramienta: "buscar_leads" },
   "app/(app)/p/[programa]/leads/acciones.ts#confirmarCorreoAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Confirmar que dos contactos corresponden a la misma persona." },
   "app/(app)/p/[programa]/leads/acciones.ts#separarCorreoAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Separar contactos que no corresponden a la misma persona." },
+  "app/(app)/p/[programa]/leads/acciones.ts#fijarCedulaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Escribir o corregir la cédula de una persona (ticket 517: sin acción MCP por ahora)." },
 
   "app/(app)/ajustes/salud/acciones.ts#reprocesarSobreAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reprocesar una entrega fallida de una integración." },
   "app/(app)/ajustes/salud/acciones.ts#cargarMasEntregasAccion": { clase: "lectura", herramienta: null, razon: "El historial técnico de entregas todavía solo se consulta en la app." },

@@ -54,7 +54,13 @@ vi.mock("next/headers", () => ({
 const redirect = vi.fn();
 const permanentRedirect = vi.fn();
 const notFound = vi.fn();
-vi.mock("next/navigation", () => ({ redirect, permanentRedirect, notFound }));
+// `useRouter` lo pide el campo de cédula de la ficha del lead (ticket 517), un componente cliente.
+vi.mock("next/navigation", () => ({
+  redirect,
+  permanentRedirect,
+  notFound,
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+}));
 
 // La pagina dinamica de programa lee la base; en los tests no hay base, asi que se
 // mockea la query.

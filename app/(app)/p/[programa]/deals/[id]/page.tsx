@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { aceptaAbono, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { mapaDeTransiciones } from "@/lib/deals/mapa-transiciones";
 import { puedeDecidirDuplicado, puedeTrabajarDeal } from "@/lib/deals/permiso";
+import { puedeFijarCedulaDelLead } from "@/lib/leads/fijar-cedula";
 import { nombreDelDeal } from "@/lib/deals/nombre";
 import { PageShell } from "@/components/page-shell";
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
@@ -82,6 +83,9 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
 
   // Sobre un deal anulado nadie escribe: se ve, marcado, y ya.
   const puedeTrabajar = !ficha.anulado && puedeTrabajarDeal(actor, { ownerUserId: ficha.owner?.id ?? null });
+  // La cédula es de la persona, no del deal: la proyección usa este deal (el servidor mira todos los de la persona).
+  // Un deal anulado no cuenta como deal del lead (el servidor solo mira los vigentes), así que no habilita.
+  const puedeEscribirCedula = puedeFijarCedulaDelLead(actor, ficha.anulado ? [] : [{ ownerUserId: ficha.owner?.id ?? null }], true);
   // Un deal SIN dueño lo puede tomar un closer desde la ficha (ticket 229, A-138): el servidor
   // ya reclama solo en los tres gestos que lo toman (contacto, "Lo estoy trabajando" y Anotar),
   // así que la Transición los ofrece con un aviso. No ensancha `puedeTrabajar`: Acciones,
@@ -138,7 +142,11 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
 
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <div className="space-y-4">
-            <FichaLead ficha={ficha} rutaDelLead={enlaceConVuelta(`/p/${programa.slug}/leads/${ficha.lead.id}`, origenDeEstaFicha)} />
+            <FichaLead
+              ficha={ficha}
+              rutaDelLead={enlaceConVuelta(`/p/${programa.slug}/leads/${ficha.lead.id}`, origenDeEstaFicha)}
+              puedeEscribirCedula={puedeEscribirCedula}
+            />
             <FichaOrigen ficha={ficha} />
             {ubicacionDeCierre ? (
               <FichaCierre

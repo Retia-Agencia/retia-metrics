@@ -192,6 +192,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                 <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
                   <tr className="border-b">
                     <th className="px-2 py-1.5 font-medium">Nombre</th>
+                    <th className="px-2 py-1.5 font-medium">Cédula</th>
                     <th className="px-2 py-1.5 font-medium">Onboarding</th>
                     <th className="px-2 py-1.5 font-medium">Etapa</th>
                     <th className="px-2 py-1.5 font-medium">Ciclo</th>
@@ -214,11 +215,16 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                   const href = enlaceConVuelta(`/p/${programa.slug}/deals/${f.dealId}`, origen);
                   const hrefLead = enlaceConVuelta(`/p/${programa.slug}/leads/${f.leadId}`, origen);
                   return <Fragment key={linea?.lineaId ?? `sin-sku:${f.dealId}`}>
-                    {iniciaGrupo ? <tr className="border-b bg-muted/60"><th className="px-2 py-2 text-left font-semibold" colSpan={8}>{grupo}</th></tr> : null}
+                    {iniciaGrupo ? <tr className="border-b bg-muted/60"><th className="px-2 py-2 text-left font-semibold" colSpan={9}>{grupo}</th></tr> : null}
                     <tr className={abreFicha ? "cursor-pointer border-b hover:bg-muted/50" : "border-b hover:bg-muted/50"}>
                       <td>
                         <CeldaDeal abreFicha={abreFicha} href={href} hrefBasico={hrefLead} extra="font-medium text-marca-texto" title={f.email} enfocable>
                           {f.nombre ?? f.email}
+                        </CeldaDeal>
+                      </td>
+                      <td>
+                        <CeldaDeal abreFicha={abreFicha} href={href} hrefBasico={hrefLead} extra={f.cedula ? "cifra" : "text-muted-foreground"}>
+                          {f.cedula ?? "—"}
                         </CeldaDeal>
                       </td>
                       {/* Onboarding: el toggle es la ÚNICA acción del customer success (ticket
