@@ -132,6 +132,10 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [x] | 515 | [Cohorte y SKU en «Más filtros» de `/hub`](./515-cohorte-y-sku-en-hub-de-todos.md) | 514 | done · 6-dic |
 | [x] | 513 | [Retirar `deals.setter_user_id`](./513-retirar-deals-setter-user-id.md) | 503 | done · 3-dic · #141, migración 0168 aplicada |
 | [ ] | 516 | [El gerente que opera como closer trabaja en todo su alcance, sin membresía](./516-gerente-closer-sin-membresia.md) | · | en main · 7-dic · ADR 0148 (opción A de Mani) · falta que Alejo cree la persona de Tactical Investor |
+| [ ] | 517 | [La cédula del lead: se registra en la persona y se ve en el deal y en Students](./517-cedula-del-lead.md) | · | todo · 7-dic · pedido de Juanjo (CS) |
+| [ ] | 518 | [Botón «Descargar» en Students](./518-descargar-students.md) | 517 | todo · 7-dic · reemplaza el Excel de Juanjo sin escribir a Sheets |
+| [ ] | 519 | [Cualquier rol con «Opera como closer» trabaja como closer sin perder lo suyo](./519-cs-que-opera-como-closer.md) | · | todo · 7-dic · ADR 0149 · Juanjo (CS) cierra ventas |
+| [ ] | 520 | [Retirar el abono adicional](./520-retirar-el-abono-adicional.md) | · | todo · 7-dic · dos tiempos; el 1:1 es una línea de SKU (ADR 0137) |
 
 
 ## 26 · SKU y MCP: cuatro grupos de cierre (sesión orquestadora, 21-nov)
