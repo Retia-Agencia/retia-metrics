@@ -37,11 +37,10 @@ function linea(l: LineaDeCloser): string {
   return `• ${l.closer}: ${plural(l.citas, "cita", "citas")} · ${realizadas} · ${plural(l.ventas, "venta", "ventas")}`;
 }
 
-export function textoDelCierre(programa: string, bloques: readonly BloqueDelDia[]): string {
-  const partes = [`*Cierre de ventas · ${programa}*`];
+export function textoDelCierre(bloques: readonly BloqueDelDia[]): string {
+  const partes = ["*Cierre de ayer*"];
   for (const bloque of bloques) {
     partes.push(`*${DIAS_DE_LA_SEMANA[diaDeLaSemana(bloque.dia)]} ${fecha(bloque.dia)}*\n${bloque.closers.map(linea).join("\n")}`);
   }
-  partes.push("Cada closer: confirma o corrige tus cifras aquí en el grupo.");
   return partes.join("\n\n");
 }
