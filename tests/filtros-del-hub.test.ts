@@ -1,8 +1,15 @@
-import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
+import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { cohorts, deals, dealEtapaHistorial, leads, programs } from "@/lib/db/schema";
+import { cohorts, dealLineas, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { medir } from "@/lib/db/medidor";
 import type { Db } from "@/lib/db/tipos";
-import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
+import {
+  armarVistaDelDashboard,
+  resolverContextoDeVista,
+  resolverContextosDeVista,
+  type ContextoDeVista,
+  type EntradaDeVista,
+} from "@/lib/queries/vista-dashboard";
 import { listaDeMetrica, resumenDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { cohorteDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { urlDeLista, vistaDeLista } from "@/lib/queries/vista-metrica";
@@ -15,6 +22,21 @@ import { duenoDePrueba } from "./helpers/dueno-de-prueba";
  * Ticket 377 — los filtros del Hub: Cohorte y Periodo cada uno por su lado.
  * La cohorte filtra por `deals.cohort_id` en SQL, en todos los hechos; el periodo, cada hecho por su ancla.
  */
+
+// La memoria por solicitud se enciende solo en el test de memoria (438): el resto del archivo lee directo, como siempre
+// sobre PGlite. En producción la decide `cache` de React; aquí, este interruptor.
+const memoria = vi.hoisted(() => ({ encendida: false, mapa: new Map<string, Promise<unknown>>() }));
+vi.mock("@/lib/db/por-solicitud", async (importActual) => {
+  const real = await importActual<typeof import("@/lib/db/por-solicitud")>();
+  return {
+    ...real,
+    ...real.crearUnaVezPorSolicitud({
+      esLaBaseDeLaApp: () => memoria.encendida,
+      esEscritura: async () => false,
+      obtenerMemoria: () => memoria.mapa,
+    }),
+  };
+});
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -209,3 +231,117 @@ describe("enlaces viejos y fronteras", () => {
   });
 });
 
+describe("los contextos de varios programas se resuelven juntos (438)", () => {
+  let entradas: EntradaDeVista[];
+  let a1: string;
+  let b1: string;
+
+  // Tres programas propios, aparte de la siembra de arriba: uno sin cohortes, uno con activa, anterior y una por
+  // definir (sin inicio de clases), y uno con activa. Un deal multi SKU, uno anulado y una venta de hoy.
+  beforeAll(async () => {
+    const [sinCohortes, ciclos, activa] = await db.insert(programs).values([
+      { ...PROGRAMA_DE_PRUEBA, slug: "conjunto-sin-cohortes", nombre: "Sin cohortes" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "conjunto-ciclos", nombre: "Ciclos" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "conjunto-activa", nombre: "Activa" },
+    ]).returning();
+    const filas = await db.insert(cohorts).values([
+      { programId: ciclos.id, codigo: "A1", metaCupos: 10, fechaInicioClases: "2026-08-01", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-07-31" },
+      { programId: ciclos.id, codigo: "A2", metaCupos: 10, fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-09-30" },
+      // Por definir: sin inicio de clases nunca es la anterior, aunque tenga ventana.
+      { programId: ciclos.id, codigo: "A3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30" },
+      { programId: activa.id, codigo: "B1", metaCupos: 10, fechaInicioClases: "2026-10-05", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
+    ]).returning();
+    const id = (codigo: string) => filas.find((c) => c.codigo === codigo)!.id;
+    a1 = id("A1");
+    const a2 = id("A2");
+    b1 = id("B1");
+    const [skuA1, skuA2, skuB1] = await Promise.all([a1, a2, b1].map((cohorte) => skuVirtualDePrueba(db, cohorte)));
+    const [ana] = await db.insert(users).values({ email: "ana-conjunto@retia.test", rol: "closer", closerId: "Ana conjunto" }).returning();
+
+    let secuencia = 0;
+    const venta = async (programId: string, cohortId: string | null, dia: string, skuIds: string[], extra: Partial<typeof deals.$inferInsert> = {}) => {
+      const [lead] = await db.insert(leads).values({ programId, fechaPrimeraAplicacion: new Date(`${dia}T08:00:00-05:00`), emailNormalizado: `conjunto-${++secuencia}@x.co` }).returning();
+      const [deal] = await db.insert(deals).values({
+        programId, leadId: lead.id, cohortId, etapa: "ganado_parcial", valorVendidoUsd: "100", ownerUserId: await duenoDePrueba(db, programId), ...extra,
+      }).returning();
+      await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date(`${dia}T10:00:00-05:00`) });
+      if (skuIds.length > 0) {
+        await db.insert(dealLineas).values(skuIds.map((skuId) => ({ dealId: deal.id, programId, skuId, precioListaUsd: "100", valorVendidoUsd: "100" })));
+      }
+    };
+    // El primer envío del programa sin cohortes es anterior a su primera venta: "Desde el inicio" arranca en él.
+    await db.insert(leads).values({ programId: sinCohortes.id, fechaPrimeraAplicacion: new Date("2026-06-10T08:00:00-05:00"), emailNormalizado: "conjunto-envio@x.co" });
+    await venta(sinCohortes.id, null, "2026-07-10", []);
+    // Multi SKU: cohorte derivada A1 y una línea de A2, así que es venta de las dos.
+    await venta(ciclos.id, a1, "2026-08-20", [skuA1.id, skuA2.id]);
+    await venta(ciclos.id, a2, "2026-09-10", [skuA2.id], { ownerUserId: ana.id });
+    const dueno = await duenoDePrueba(db, ciclos.id);
+    await venta(ciclos.id, a2, "2026-09-11", [skuA2.id], { anuladoEn: new Date(), anuladoPor: dueno, motivoAnulacion: "error" });
+    await venta(activa.id, b1, "2026-09-05", [skuB1.id]);
+    await venta(activa.id, b1, HOY, [skuB1.id]);
+
+    entradas = [
+      { programId: sinCohortes.id, hoy: HOY, preset: "hoy", periodo: parsearPeriodoUrl({ periodo: "desde_el_inicio" }), filtroDeCohorte: { parametro: "todas" } },
+      {
+        programId: ciclos.id, hoy: HOY, preset: "hoy", claveCloser: ana.id,
+        periodo: parsearPeriodoUrl({ periodo: "desde_el_inicio", comparar: "cohorte" }), filtroDeCohorte: { parametro: a2 },
+      },
+      // Sin filtro de cohorte y con otro `hoy`: la activa se lee con el suyo.
+      { programId: activa.id, hoy: "2026-09-14", preset: "hoy", periodo: { preset: "este_mes" } },
+      // Una cohorte de OTRO programa: se ignora y rige la activa de este.
+      { programId: activa.id, hoy: HOY, preset: "hoy", periodo: { preset: "este_mes" }, filtroDeCohorte: { parametro: a2 } },
+    ];
+  }, 60_000);
+
+  /** Todo menos `closers` (perezoso), con las ventas en un orden fijo: la consulta no ordena y el orden no es contrato. */
+  const comparable = (contexto: ContextoDeVista) => ({
+    ...contexto,
+    closers: undefined,
+    filtroDeCohorte: { ...contexto.filtroDeCohorte, ventas: [...contexto.filtroDeCohorte.ventas].sort((a, b) => a.dealId.localeCompare(b.dealId)) },
+  });
+
+  // Falla si el reparto en memoria de una lectura por conjunto no da lo mismo que su versión de uno: una venta cae en
+  // otro pedido o programa, el deal multi SKU se pierde de una cohorte, cuenta el anulado, la activa se lee con otro
+  // `hoy`, la anterior sale de otra fila o la cohorte ajena se cuela.
+  it("cada contexto es el que resuelve su programa solo", async () => {
+    const juntos = await resolverContextosDeVista(entradas, db);
+    const solos = await Promise.all(entradas.map((entrada) => resolverContextoDeVista(entrada, db)));
+    expect(juntos.map(comparable)).toEqual(solos.map(comparable));
+
+    // La siembra distingue cada caso: si no, la paridad compararía dos vacíos.
+    const [sinCohortes, ciclos, activaAyer, conAjena] = juntos;
+    expect({
+      inicioSinCohortes: sinCohortes.periodo.a.desde,
+      ventasDelFiltro: ciclos.filtroDeCohorte.ventas.length,
+      vendidos: ciclos.cohorte?.vendidos,
+      delCloser: ciclos.cohorte?.vendidosDelCloser,
+      cohorteDeB: ciclos.filtroDeCohorte.cohorteIdDeB,
+      vendidosAyer: activaAyer.cohorte?.vendidos,
+      elegidaConAjena: conAjena.filtroDeCohorte.elegida?.id,
+      vendidosHoy: conAjena.cohorte?.vendidos,
+    }).toEqual({
+      inicioSinCohortes: "2026-06-10",
+      ventasDelFiltro: 2,
+      vendidos: 2,
+      delCloser: 1,
+      cohorteDeB: a1,
+      vendidosAyer: 1,
+      elegidaConAjena: b1,
+      vendidosHoy: 2,
+    });
+  });
+
+  // Falla si una hoja por conjunto recuerda su lectura con otra clave que su versión de uno: la página de un programa
+  // (o el MCP) en la misma solicitud volvería a leer lo que el Hub de todos ya leyó.
+  it("tras resolverlos juntos, ningún programa suelto vuelve a la base", async () => {
+    memoria.mapa = new Map();
+    memoria.encendida = true;
+    try {
+      await resolverContextosDeVista(entradas, db);
+      const { costo } = await medir("/hub", () => Promise.all(entradas.map((entrada) => resolverContextoDeVista(entrada, db))));
+      expect(costo.consultas).toBe(0);
+    } finally {
+      memoria.encendida = false;
+    }
+  });
+});

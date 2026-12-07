@@ -3,8 +3,20 @@ import type { Db } from "@/lib/db/tipos";
 import { claveHistorica } from "@/lib/closers/identidad";
 import { type SeleccionDeRango } from "@/lib/rangos";
 import { comparacionesDe, parsearPeriodoUrl, resolverPeriodo, type EntradaDePeriodo, type PeriodoResuelto } from "@/lib/periodo";
-import { cohorteDelHub, contextoDelFiltro, type OpcionDeCohorte } from "@/lib/queries/cohorte-del-hub";
 import {
+  armarContextoDelFiltro,
+  cohortesDelHubDeProgramas,
+  elegirCohorteDelHub,
+  iniciosDeLaVidaDeProgramas,
+  type CohorteDelHub,
+  type ContextoDelFiltro,
+  type OpcionDeCohorte,
+} from "@/lib/queries/cohorte-del-hub";
+import { cohortesActivasDeProgramas, type Cohorte } from "@/lib/queries/cohortes";
+import { ventasDePedidos, type PedidoDeVentas } from "@/lib/queries/ventas-de-la-cohorte";
+import { ventanasAnterioresEn } from "@/lib/queries/ventanas-de-cohortes";
+import {
+  armarVistaDeCohorte,
   cajaRecaudada,
   closersConCuenta,
   dineroDelRango,
@@ -16,7 +28,6 @@ import {
   sinResultadoDelRango,
   ventasDelRangoConValor,
   ventasPorCohorte,
-  vistaDeCohorteActiva,
   type CajaPorMoneda,
   type EmbudoDelRango,
   type LeadsDelRango,
@@ -155,18 +166,87 @@ export interface ContextoDeVista {
 export const cohorteDeLaPauta = (contexto: Pick<ContextoDeVista, "filtroDeCohorte">): string | null => contexto.filtroDeCohorte.cohorteId;
 
 export async function resolverContextoDeVista(entrada: EntradaDeVista, db: Db = dbDeLaApp): Promise<ContextoDeVista> {
-  const { programId, hoy, preset, desde, hasta } = entrada;
-  const claveCloser = entrada.claveCloser ?? null;
-  const pedido = entrada.periodo ?? parsearPeriodoUrl({ rango: preset, desde, hasta });
-  // La cohorte activa no depende del periodo: corre a la par de la cadena cohorte del Hub -> contexto.
-  const [cohorte, { delHub, contexto }] = await Promise.all([
-    vistaDeCohorteActiva({ programId, claveCloser }, hoy, db),
-    (async () => {
-      const delHub = await cohorteDelHub(db, programId, { parametro: entrada.filtroDeCohorte?.parametro, cohorteVieja: pedido.cohorteVieja });
-      const contexto = await contextoDelFiltro(db, programId, delHub.cohorte, hoy);
-      return { delHub, contexto };
-    })(),
+  const [contexto] = await resolverContextosDeVista([entrada], db);
+  return contexto;
+}
+
+/**
+ * Un contexto por entrada, en orden, con lecturas que NO crecen con el número de programas (438). Fase A lee la
+ * cohorte activa y las cohortes del Hub de todos a la par (no dependen del periodo); fase B, las ventas de todos en
+ * una sentencia y la vida de los programas sin cohorte elegida; fase C arma cada contexto con la lógica de siempre.
+ * Cada entrada conserva su programa, su filtro y su `hoy` (ADR 0043): nada se suma entre programas. Cada hoja queda
+ * en memoria con la clave de su versión de uno, así que leer después un programa suelto no vuelve a la base.
+ */
+export async function resolverContextosDeVista(entradas: readonly EntradaDeVista[], db: Db = dbDeLaApp): Promise<ContextoDeVista[]> {
+  const pedidos = entradas.map((entrada) => entrada.periodo ?? parsearPeriodoUrl({ rango: entrada.preset, desde: entrada.desde, hasta: entrada.hasta }));
+  const [activas, cohortesPorEntrada] = await Promise.all([
+    cohortesActivasDeEntradas(entradas, db),
+    cohortesDelHubDeProgramas(db, entradas.map((entrada) => entrada.programId)),
   ]);
+  const delHub = entradas.map((entrada, i) =>
+    elegirCohorteDelHub(cohortesPorEntrada[i], { parametro: entrada.filtroDeCohorte?.parametro, cohorteVieja: pedidos[i].cohorteVieja }));
+
+  // Cada entrada pide las ventas de su activa (y las de su closer, aparte) y las de su filtro: una sola sentencia.
+  const pedidosDeVentas: PedidoDeVentas[] = [];
+  const pedir = (pedido: PedidoDeVentas) => pedidosDeVentas.push(pedido) - 1;
+  const posiciones = entradas.map((entrada, i) => {
+    const activa = activas[i];
+    const claveCloser = entrada.claveCloser ?? null;
+    return {
+      activa: activa ? pedir({ de: "cohorte", cohorteId: activa.id, hasta: entrada.hoy }) : null,
+      delCloser: activa && claveCloser != null ? pedir({ de: "cohorte", cohorteId: activa.id, hasta: entrada.hoy, claveCloser }) : null,
+      filtro: pedir({ de: "filtro", programId: entrada.programId, cohorteId: delHub[i].cohorte?.id ?? null, hasta: entrada.hoy }),
+    };
+  });
+  // Solo sin cohorte elegida "Desde el inicio" mira la vida del programa (`contextoDelFiltro`).
+  const sinCohorte = entradas.flatMap((_, i) => (delHub[i].cohorte ? [] : [i]));
+  const [ventas, vidas] = await Promise.all([
+    ventasDePedidos(db, pedidosDeVentas),
+    iniciosDeLaVidaDeProgramas(db, sinCohorte.map((i) => entradas[i].programId)),
+  ]);
+  const vidaDe = new Map(sinCohorte.map((i, j) => [i, vidas[j]]));
+
+  return entradas.map((entrada, i) => {
+    const activa = activas[i];
+    const { activa: deLaActiva, delCloser, filtro } = posiciones[i];
+    const elegida = delHub[i].cohorte;
+    const cohorte = activa && deLaActiva !== null
+      ? armarVistaDeCohorte(activa, entrada.hoy, ventas[deLaActiva], delCloser === null ? null : ventas[delCloser])
+      : null;
+    const contexto = armarContextoDelFiltro({
+      cohorte: elegida,
+      ventas: ventas[filtro],
+      anterior: elegida ? ventanasAnterioresEn(cohortesPorEntrada[i], elegida.id).anterior : null,
+      deLaVidaDelPrograma: vidaDe.get(i) ?? null,
+    });
+    return armarContextoDeVista(entrada, pedidos[i], cohorte, delHub[i], contexto, db);
+  });
+}
+
+/** La activa de cada entrada con SU `hoy`: una lectura por día distinto (en el Hub todas comparten hoy, así que es una). */
+async function cohortesActivasDeEntradas(entradas: readonly EntradaDeVista[], db: Db): Promise<(Cohorte | null)[]> {
+  const porHoy = new Map<string, number[]>();
+  entradas.forEach((entrada, i) => porHoy.set(entrada.hoy, [...(porHoy.get(entrada.hoy) ?? []), i]));
+  const activas: (Cohorte | null)[] = entradas.map(() => null);
+  await Promise.all([...porHoy].map(async ([hoy, indices]) => {
+    const leidas = await cohortesActivasDeProgramas(db, indices.map((i) => entradas[i].programId), hoy);
+    indices.forEach((i, j) => {
+      activas[i] = leidas[j];
+    });
+  }));
+  return activas;
+}
+
+function armarContextoDeVista(
+  entrada: EntradaDeVista,
+  pedido: EntradaDePeriodo,
+  cohorte: VistaDeCohorte | null,
+  delHub: CohorteDelHub,
+  contexto: ContextoDelFiltro,
+  db: Db,
+): ContextoDeVista {
+  const { programId, hoy } = entrada;
+  const claveCloser = entrada.claveCloser ?? null;
   const periodo = resolverPeriodo(pedido, { hoy, inicio: contexto.inicio, anterior: contexto.anterior });
   const cohorteId = entrada.filtroDeCohorte ? delHub.cohorte?.id ?? null : null;
   const cohorteIdDeB = comparacionesDe(periodo)[0]?.conCohorteAnterior ? contexto.anterior?.id ?? null : cohorteId;
