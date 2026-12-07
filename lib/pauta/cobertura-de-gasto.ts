@@ -1,9 +1,10 @@
-import { and, eq, gte, isNotNull, lte, max, min, or } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lte, max, min, or } from "drizzle-orm";
 import { gastoPauta } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { fecha } from "@/lib/format";
 import { sumarDias } from "@/lib/dias-habiles";
+import { rangoUnionPorPrograma } from "@/lib/rangos";
 
 export interface CoberturaDeGasto {
   primerDia: string | null;
@@ -16,25 +17,59 @@ const esGastoPaid = or(
   isNotNull(gastoPauta.pautaObjetoId),
 );
 
+/** Un programa y un rango: lo que piden juntas las lecturas de gasto por conjunto (438). */
+export interface PedidoDeGasto {
+  programId: string;
+  rango: { desde: string; hasta: string };
+}
+
 export async function coberturaDeGasto(
   db: Db,
   programId: string,
   rango: { desde: string; hasta: string },
 ): Promise<CoberturaDeGasto> {
-  const delPrograma = and(eq(gastoPauta.programId, programId), esGastoPaid);
-  const [[extremos], filas] = await Promise.all([
-    unaVezPorSolicitud(db, claveDe("gastoExtremos", programId), () =>
-      db.select({ primerDia: min(gastoPauta.fecha), ultimoDia: max(gastoPauta.fecha) }).from(gastoPauta).where(delPrograma)),
-    unaVezPorSolicitud(db, claveDe("coberturaDeGasto", programId, rango.desde, rango.hasta), () =>
-      db.selectDistinct({ dia: gastoPauta.fecha }).from(gastoPauta)
-        .where(and(delPrograma, gte(gastoPauta.fecha, rango.desde), lte(gastoPauta.fecha, rango.hasta)))),
+  return (await coberturaDeGastoDeRangos(db, [{ programId, rango }]))[0];
+}
+
+/**
+ * La cobertura de VARIOS pedidos con dos lecturas en total (438): los extremos de todos los programas, agrupados por
+ * programa, y los días con fila de todos los pedidos, cada programa con la unión de sus rangos. Cada programa y cada
+ * pedido quedan en la memoria con la clave de `coberturaDeGasto`, así quien los pida sueltos no relee.
+ */
+export async function coberturaDeGastoDeRangos(db: Db, pedidos: readonly PedidoDeGasto[]): Promise<CoberturaDeGasto[]> {
+  const [extremos, diasConFila] = await Promise.all([
+    unaVezPorElemento(db, pedidos.map((pedido) => pedido.programId), (programId) => claveDe("gastoExtremos", programId), async (programas) => {
+      const filas = await db.select({ programId: gastoPauta.programId, primerDia: min(gastoPauta.fecha), ultimoDia: max(gastoPauta.fecha) })
+        .from(gastoPauta).where(and(inArray(gastoPauta.programId, programas), esGastoPaid)).groupBy(gastoPauta.programId);
+      return programas.map((programId) => {
+        const fila = filas.find((candidata) => candidata.programId === programId);
+        return { primerDia: fila?.primerDia ?? null, ultimoDia: fila?.ultimoDia ?? null };
+      });
+    }),
+    unaVezPorElemento(db, pedidos, (pedido) => claveDe("coberturaDeGasto", pedido.programId, pedido.rango.desde, pedido.rango.hasta), async (porLeer) => {
+      const filas = await db.selectDistinct({ programId: gastoPauta.programId, dia: gastoPauta.fecha }).from(gastoPauta)
+        .where(and(esGastoPaid, or(...rangoUnionPorPrograma(porLeer).map(({ programId, rango }) =>
+          and(eq(gastoPauta.programId, programId), gte(gastoPauta.fecha, rango.desde), lte(gastoPauta.fecha, rango.hasta))))));
+      // El mismo predicado de cada pedido, en memoria: su programa y `desde <= dia <= hasta`.
+      return porLeer.map(({ programId, rango }) => filas
+        .filter((fila) => fila.programId === programId && rango.desde <= fila.dia && fila.dia <= rango.hasta)
+        .map((fila) => fila.dia));
+    }),
   ]);
-  const enRango = new Set(filas.map((fila) => fila.dia));
+  return pedidos.map((pedido, i) => coberturaDeDias(extremos[i], diasConFila[i], pedido.rango));
+}
+
+function coberturaDeDias(
+  extremos: { primerDia: string | null; ultimoDia: string | null },
+  diasConFila: readonly string[],
+  rango: { desde: string; hasta: string },
+): CoberturaDeGasto {
+  const enRango = new Set(diasConFila);
   const diasSinFila: string[] = [];
   for (let dia = rango.desde; dia <= rango.hasta; dia = sumarDias(dia, 1)) {
     if (!enRango.has(dia)) diasSinFila.push(dia);
   }
-  return { primerDia: extremos?.primerDia ?? null, ultimoDia: extremos?.ultimoDia ?? null, diasSinFila };
+  return { primerDia: extremos.primerDia, ultimoDia: extremos.ultimoDia, diasSinFila };
 }
 
 /**

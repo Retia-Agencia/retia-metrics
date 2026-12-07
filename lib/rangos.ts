@@ -33,6 +33,24 @@ export function semanasDelRango(rango: Rango): Rango[] {
   return semanas;
 }
 
+/**
+ * La ventana que lee una consulta por conjunto (438): por programa, el rango UNIÓN de sus pedidos, del menor `desde` al
+ * mayor `hasta`. Cada programa conserva su ventana y nunca se juntan dos (ADR 0043); quien lee reparte después en
+ * memoria con `desde <= dia <= hasta` de cada pedido.
+ */
+export function rangoUnionPorPrograma(
+  pedidos: ReadonlyArray<{ programId: string; rango: Rango }>,
+): Array<{ programId: string; rango: Rango }> {
+  const porPrograma = new Map<string, Rango>();
+  for (const { programId, rango } of pedidos) {
+    const actual = porPrograma.get(programId);
+    porPrograma.set(programId, actual
+      ? { desde: rango.desde < actual.desde ? rango.desde : actual.desde, hasta: rango.hasta > actual.hasta ? rango.hasta : actual.hasta }
+      : { desde: rango.desde, hasta: rango.hasta });
+  }
+  return [...porPrograma].map(([programId, rango]) => ({ programId, rango }));
+}
+
 /** El dia 1 del mes de la fecha. */
 function primeroDelMes(fecha: string): string {
   return `${fecha.slice(0, 7)}-01`;

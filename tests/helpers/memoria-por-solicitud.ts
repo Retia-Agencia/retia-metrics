@@ -21,6 +21,7 @@ export async function moduloConMemoria(importActual: () => Promise<ModuloPorSoli
   return {
     ...real,
     unaVezPorSolicitud: memoria.unaVezPorSolicitud,
+    unaVezPorElemento: memoria.unaVezPorElemento,
     olvidarDeLaSolicitud: memoria.olvidarDeLaSolicitud,
   };
 }

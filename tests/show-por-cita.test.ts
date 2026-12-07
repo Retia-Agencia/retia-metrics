@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, deals, leads, programs } from "@/lib/db/schema";
+import { calls, cohorts, deals, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
-import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
+import { showPorCitaDelRango, showPorCitaDeRangos } from "@/lib/queries/tasa-show-por-cita";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -136,5 +137,67 @@ describe("% de show por cita", () => {
     ]);
     const showPorCita = await showPorCitaDelRango({ programId: programa.id, rango: { desde: dia, hasta: dia }, claveCloser: null }, ahora, db);
     expect(showPorCita).toMatchObject({ citasQueYaDebianOcurrir: 2, realizadas: 0, sinMarcar: 2, porcentaje: null });
+  });
+
+  it("leído por conjunto da lo mismo que cada rango solo, sin cruzar programas (438)", async () => {
+    // Falla si showPorCitaDeRangos reparte mal los días o junta los alcances: una columna de la tabla de Pauta tomaría
+    // citas de otro programa, de otra cohorte, anuladas o de un recorte vacío, y su % de show no sería el de ese rango.
+    const ahora = new Date("2026-10-31T23:59:59-05:00");
+    const [a, b, ajeno, vacio, recortado] = await db.insert(programs).values([
+      { ...PROGRAMA_DE_PRUEBA, slug: "show-a", nombre: "A" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "show-b", nombre: "B" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "show-ajeno", nombre: "Ajeno" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "show-vacio", nombre: "Vacío" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "show-recortado", nombre: "Recortado" },
+    ]).returning();
+    const [cohorteA, cohorteB] = await db.insert(cohorts).values([
+      { programId: a.id, codigo: "A1", metaCupos: 10 },
+      { programId: b.id, codigo: "B1", metaCupos: 10 },
+    ]).returning();
+    const quienAnula = await duenoDePrueba(db, a.id);
+    let n = 0;
+    const cita = async (programId: string, cohortId: string | null, dia: string, resultado: typeof calls.$inferInsert.resultado, anulada = false) => {
+      const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: `conjunto-${++n}@retia.co` }).returning();
+      const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId, etapa: "agendado" }).returning();
+      await db.insert(calls).values({
+        programId, dealId: deal.id, fechaAgenda: new Date(`${dia}T09:00:00-05:00`), resultado,
+        ...(anulada ? { anuladoEn: new Date(), anuladoPor: quienAnula } : {}),
+      });
+    };
+    await cita(a.id, cohorteA.id, "2026-10-02", "show");
+    await cita(a.id, cohorteA.id, "2026-10-02", "agendada");
+    await cita(a.id, cohorteA.id, "2026-10-07", "show");
+    await cita(a.id, cohorteA.id, "2026-10-07", "cancelada");
+    await cita(a.id, cohorteA.id, "2026-10-13", "no_show");
+    await cita(a.id, cohorteA.id, "2026-10-14", "agendada");
+    await cita(a.id, cohorteA.id, "2026-10-02", "show", true);
+    await cita(a.id, null, "2026-10-02", "show");
+    await cita(b.id, cohorteB.id, "2026-10-05", "show");
+    await cita(b.id, cohorteB.id, "2026-10-20", "no_show");
+    await cita(ajeno.id, null, "2026-10-02", "show");
+    await cita(recortado.id, null, "2026-10-03", "show");
+
+    const deA = { programId: a.id, cohorteId: cohorteA.id, claveCloser: null };
+    const deB = { programId: b.id, cohorteId: cohorteB.id, claveCloser: null };
+    const pedidos = [
+      { ...deA, rango: { desde: "2026-10-01", hasta: "2026-10-15" } },
+      { ...deA, rango: { desde: "2026-10-01", hasta: "2026-10-04" } },
+      { ...deA, rango: { desde: "2026-10-05", hasta: "2026-10-11" } },
+      { ...deA, rango: { desde: "2026-10-12", hasta: "2026-10-15" } },
+      { ...deB, rango: { desde: "2026-10-04", hasta: "2026-10-25" } },
+      { ...deB, rango: { desde: "2026-10-18", hasta: "2026-10-25" } },
+      { programId: vacio.id, claveCloser: null, rango: { desde: "2026-10-01", hasta: "2026-10-31" } },
+      { programId: recortado.id, claveCloser: null, soloDealsDe: { ids: [] }, rango: { desde: "2026-10-01", hasta: "2026-10-31" } },
+    ];
+
+    const conjunto = await showPorCitaDeRangos(pedidos, ahora, db);
+    const sueltos = [];
+    for (const pedido of pedidos) sueltos.push(await showPorCitaDelRango(pedido, ahora, db));
+    expect(conjunto).toEqual(sueltos);
+    // El ancla: ni la anulada, ni la de otra cohorte, ni la del programa ajeno entran al total de A.
+    expect(conjunto[0]).toMatchObject({ citasDelDia: 5, realizadas: 2, sinMarcar: 2 });
+    expect(conjunto[7]).toMatchObject({ citasDelDia: 0, porcentaje: null });
+    // Un programa con dos alcances distintos fuera del rango no se puede leer junto: se dice, no se mezcla.
+    await expect(showPorCitaDeRangos([pedidos[0], { ...pedidos[1], cohorteId: null }], ahora, db)).rejects.toThrow(/filtros distintos/);
   });
 });
