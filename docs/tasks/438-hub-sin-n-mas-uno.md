@@ -3,7 +3,7 @@ id: 438
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.3 (N+1 del Hub) · C-2 (docs/hub.md §8) · contrato de rendimiento"
 depends: [437]
-status: en curso  # 7-dic: gasto, TRM, cobertura y show de la tabla de Pauta y los contextos del Hub de todos se leen por conjunto; faltan motor de hechos, ROAS y costo por agenda (ver «Avance 7-dic, corte 4»)
+status: en curso  # 7-dic: la tabla de Pauta (motor de hechos incluido) y los contextos del Hub de todos se leen por conjunto; faltan ROAS y costo por agenda de cada columna (ver «Avance 7-dic, corte 2»)
 ---
 
 # 438 — El Hub consulta por conjunto, no por elemento
@@ -147,3 +147,13 @@ Hecho:
 - Topes de `tests/consultas-por-pagina.test.ts` con tres programas, fijados con el CI: Comercial 160, Pauta 105, Dinero 126 y Objetivos 93 (diez menos cada una); `/p/[programa]/hub*` no cambia.
 
 Falta: cortes 2 y 3 y el guardián del 445.
+
+## Avance (7-dic, corte 2, `438-pautas-por-conjunto`)
+Hecho:
+- `cargarPautasSemanales(db, entradas)` (`lib/queries/hechos/pauta-semanal.ts`) lee la tabla de Pauta de todos los programas en una tanda; `cargarPautaSemanal` es su caso de uno, con la misma firma y la misma clave de memoria (el MCP no cambia). El Hub de todos la llama una vez (`lib/hub-todos/cargar-datos.ts`).
+- Motor de hechos por conjunto: `agendasDePautaDeProgramas` y `agruparDeProgramas` (`agenda.ts`, `envio.ts`), `listarDeProgramas` (`venta.ts`, paginada por filas, nunca por programas) y `cuentasDeProgramas` (`gasto.ts`). Cada SQL es el OR del predicado de cada programa con su rango, SKU y cohorte, más `program_id` en el select; `repartirPorPrograma` (`consultar.ts`) separa las filas.
+- Lo que solo existe con corte de pauta sigue por entrada: el corte solo vive en la página de un programa.
+- Paridad (conjunto = cada programa solo): `tests/pauta-semanal.test.ts` (con `paso: "dia"` y «Por cuenta» en el mismo lote), `tests/agendas-una-pregunta.test.ts` y `tests/capa-hechos.test.ts`.
+- Foto de cifras (342 combinaciones) de los cortes 4 y 2 juntos contra `main` (f1d3c38f): cero diferencias. Recorrido en `dev:local` del corte 2 sobre el corte 1: mismo texto que `main` de ese momento.
+
+Falta: corte 3 (ROAS y costo por agenda de cada columna) y `escalaConProgramas: false` para `/hub?seccion=pauta`.
