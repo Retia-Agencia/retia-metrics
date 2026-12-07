@@ -56,7 +56,8 @@ function accionDeOnboarding(config: {
   escribir: (db: Db, actor: Parameters<typeof marcarOnboarded>[1], dealId: string) => Promise<unknown>;
 }): AccionMcp<typeof argumentos> {
   async function ejecutar(db: Db, actor: Parameters<typeof marcarOnboarded>[1], objetivo: ObjetivoAccionMcp) {
-    await exigirDealVisible(db, actor, objetivo.id);
+    // Onboarding por rol (ADR 0149): el alcance de la sesión, como `ROLES_ONBOARDING` en la ficha.
+    await exigirDealVisible(db, actor, objetivo.id, "alcance");
     await config.escribir(db, actor, objetivo.id);
     return camposDeCobroDeDeal(db, objetivo.id);
   }
@@ -67,6 +68,7 @@ function accionDeOnboarding(config: {
     argumentos,
     ejemplo: { deal_id: "00000000-0000-4000-8000-000000000000" },
     puede: (contexto) => marcaOnboarding(contexto.rol),
+    puerta: "alcance",
     ubicar: (db, objetivo) => ubicarEstudiante(db, objetivo, config.admite),
     objetivoAusente: MENSAJE_AUSENTE,
     objetivos: (entrada) => [{ id: entrada.deal_id }],

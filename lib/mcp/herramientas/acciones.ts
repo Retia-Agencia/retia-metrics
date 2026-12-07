@@ -4,12 +4,13 @@ import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
 import { MovimientoRechazado } from "@/lib/deals/mover-etapa";
+import { programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { anotarFila, guardarVistaPrevia, leerVistaPreviaConfirmada, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
-import { programaOperativoMcp } from "./programa";
+import { programaOperativoMcp, programaVisible } from "./programa";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
 import type { AplicacionAccionMcp, UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
 
@@ -136,7 +137,9 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     // El programa OPERATIVO (ADR 0149), el mismo resolvedor de las acciones de la app: con la
     // capacidad sola, además, membresía activa. Las acciones de administrar pasan igual (el
     // administrador opera todo programa que ve, sin consulta extra).
-    const visible = await programaOperativoMcp(contexto, pedido.programa);
+    const visible = accion.puerta === "alcance"
+      ? await programaVisible(contexto, pedido.programa)
+      : await programaOperativoMcp(contexto, pedido.programa);
     const analisis = accion.argumentos.safeParse(pedido.argumentos);
     if (!analisis.success) throw errorDeArgumentos(analisis.error, accion as (typeof ACCIONES)[number]);
     const actor = actorDe(contexto);
@@ -245,7 +248,11 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
     }
     // Se vuelve a preguntar al confirmar: la membresía pudo caerse entre la vista previa y el sí.
     const actorDeOperacion = { userId: contexto.session.user.id, rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser };
-    if (!await programaOperativo(contexto.db, actorDeOperacion, guardada.programId)) {
+    const accionGuardada = accionPorClave(guardada.accion);
+    const programaSigue = accionGuardada?.puerta === "alcance"
+      ? await programaEnAlcance(contexto.session.user.id, contexto.rol, guardada.programId, contexto.db)
+      : await programaOperativo(contexto.db, actorDeOperacion, guardada.programId);
+    if (!programaSigue) {
       throw new ErrorDeApp("No existe ese programa.", 404);
     }
     const accion = accionPorClave(guardada.accion);

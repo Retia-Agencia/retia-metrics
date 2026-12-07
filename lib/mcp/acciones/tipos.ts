@@ -3,6 +3,7 @@ import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { EventoDeshacible } from "@/lib/deshacer/deshacer";
 import type { ContextoMcp } from "@/lib/mcp/herramientas/tipos";
+import type { PuertaDelPrograma } from "@/lib/deals/alcance";
 
 export interface ObjetivoAccionMcp {
   id: string;
@@ -38,6 +39,11 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject> {
   argumentos: E;
   ejemplo: z.input<E>;
   puede(contexto: ContextoMcp): boolean;
+  /**
+   * Qué se pregunta del programa en preparar y confirmar (ADR 0149): por defecto el OPERATIVO. Solo el
+   * onboarding, que el customer success abre por su rol y no por la operación, pide `"alcance"`.
+   */
+  puerta?: PuertaDelPrograma;
   /** Sin esto el objetivo es un deal. Con esto, preparar_accion lo ubica aquí y rechaza si es de otro programa. */
   ubicar?(db: Db, objetivo: ObjetivoAccionMcp): Promise<UbicacionDeObjetivoMcp | null>;
   /** Razón cuando el objetivo no existe o es de otro programa; por defecto habla de un deal. */
