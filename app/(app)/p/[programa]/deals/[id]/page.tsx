@@ -84,7 +84,8 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
   // Sobre un deal anulado nadie escribe: se ve, marcado, y ya.
   const puedeTrabajar = !ficha.anulado && puedeTrabajarDeal(actor, { ownerUserId: ficha.owner?.id ?? null });
   // La cédula es de la persona, no del deal: la proyección usa este deal (el servidor mira todos los de la persona).
-  const puedeEscribirCedula = puedeFijarCedulaDelLead(actor, [{ ownerUserId: ficha.owner?.id ?? null }], true);
+  // Un deal anulado no cuenta como deal del lead (el servidor solo mira los vigentes), así que no habilita.
+  const puedeEscribirCedula = puedeFijarCedulaDelLead(actor, ficha.anulado ? [] : [{ ownerUserId: ficha.owner?.id ?? null }], true);
   // Un deal SIN dueño lo puede tomar un closer desde la ficha (ticket 229, A-138): el servidor
   // ya reclama solo en los tres gestos que lo toman (contacto, "Lo estoy trabajando" y Anotar),
   // así que la Transición los ofrece con un aviso. No ensancha `puedeTrabajar`: Acciones,
