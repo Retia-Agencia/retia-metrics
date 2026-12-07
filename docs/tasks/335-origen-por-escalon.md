@@ -3,7 +3,7 @@ id: 335
 etapa: media
 serves: "propuesta.md §3.2 y §6 paso 5 (origen × escalón en el Hub)"
 depends: [318, 320]
-status: bloqueado
+status: descartado  # 7-dic: Hub › Origen ya no existe (412); el cruce por escalón no tiene pantalla (docs/hub-simple.md §6)
 ---
 
 # 335 — Origen × escalón en el Hub

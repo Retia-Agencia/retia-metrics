@@ -3,7 +3,7 @@ id: 364
 etapa: crm
 serves: "Pregunta de Mani, 30-oct, al cerrar el arreglo del arrastre a Re-agenda · ADR 0057 (Calendly) · A-137"
 depends: []
-status: todo
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 364 — El link de la llamada a un clic, y el aviso cuando la cita es manual
@@ -48,7 +48,8 @@ Quien trabaja un deal necesita entrar a la llamada, y hoy el link no está donde
 - [x] El formulario de hora manual avisa (texto cambiado; no abierto en pantalla) que el lead no recibe invitación.
 - [x] Un test cubre la regla de "¿es manual?" y que la proyección de la tarjeta trae el link (caso con y sin link).
 - [x] `npm run build` (toca componentes cliente), typecheck y lint limpios; recorrido en navegador con `dev:local` (Kanban de tactical-local, consola sin errores).
-- [ ] Tracker (`docs/tasks/README.md`) igual al `status:` de este archivo.
+- [x] Tracker (`docs/tasks/README.md`) igual al `status:` de este archivo.
+  *7-dic: `tests/tracker-coherente.test.ts` verde.*
 
 > Avance 14-nov (rama `364-link-llamada`, sin commit): Codex escribió tarjeta, ficha, detalle, formulario y
 > `esCitaManual` / `etiquetaDelEnlace` en `lib/deals/estado-de-llamada.ts`. Verificado por Claude: typecheck y lint

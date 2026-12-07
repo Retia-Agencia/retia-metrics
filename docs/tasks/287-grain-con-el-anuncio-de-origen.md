@@ -3,7 +3,7 @@ id: 287
 etapa: llamadas
 serves: "El export de Grain trae la campaña, el conjunto y el anuncio de origen de cada llamada, y se filtra por anuncio, para analizar llamadas por creativo fuera del CRM (Anderson vía Michael, 19-oct)"
 depends: [277, 247]
-status: todo
+status: reemplazado  # 7-dic: fusionado en 350
 ---
 
 # 287 — Grain con el anuncio de origen

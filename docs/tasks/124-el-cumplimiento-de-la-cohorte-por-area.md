@@ -3,7 +3,7 @@ id: 124
 etapa: E8
 serves: "ADR 0063 · docs/analytics.md PT-41 a PT-47"
 depends: [122, 123, 253]
-status: todo
+status: descartado  # 7-dic: dependía del 123 (reemplazado) y del 288 (descartado); el cumplimiento vive en Objetivos (505) (docs/hub-simple.md §6)
 ---
 
 # 124 — El cumplimiento de la cohorte por área ("Cierre por canal")

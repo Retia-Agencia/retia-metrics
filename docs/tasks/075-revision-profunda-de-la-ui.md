@@ -3,7 +3,7 @@ id: 075
 etapa: E6
 serves: "plan v2 §6 etapa 6 · tarea E6-8 · plan v2 §11 (pendiente transversal)"
 depends: [069, 070, 071, 072, 073, 074]
-status: en curso
+status: descartado  # 7-dic: la revisión de UI la cubren la regla UI/UX de AGENTS.md y los recorridos de los tickets 500 a 516
 ---
 
 # 075 — Revision profunda de TODA la UI, no solo de lo nuevo

@@ -3,7 +3,7 @@ id: 376
 etapa: deals
 serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-13) · ADR 0137 (reemplaza el 0113) · ADR 0012, 0037, 0065, 0123, 0125, 0136"
 depends: [377, 369]
-status: en curso
+status: en main  # 7-dic: cortes 459 a 465 en main; faltan verificaciones en producción
 ---
 
 # 376 — Productos y SKUs: qué compró cada persona

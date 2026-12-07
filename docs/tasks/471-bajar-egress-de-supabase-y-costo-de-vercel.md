@@ -4,6 +4,10 @@ status: en curso
 
 # 471 — Bajar el egress de Supabase y el costo de Vercel
 
+> **Absorbe del 442** (fusionado el 7-dic): la política de precarga: un solo componente de enlace; filas, tarjetas y filtros sin precarga automática, con precarga al pasar el cursor.
+
+> **Absorbe del 441** (fusionado el 7-dic): la cuenta de conexiones escrita en AGENTS.md y el tamaño del pool del pooler; la región `cle1` ya es su punto 7.
+
 ## Objetivo
 
 Que el CRM lea de la base solo lo que cada pantalla y cada proceso necesitan, para que el egress crezca con lo que

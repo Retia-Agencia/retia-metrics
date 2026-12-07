@@ -3,7 +3,7 @@ id: 340
 etapa: avisos
 serves: "ADR 0114 puntos 1, 3, 4, 8 y 9"
 depends: []
-status: todo
+status: reemplazado  # 7-dic: fusionado en 428
 ---
 
 # 340 — El contrato de avisos: "¿qué mando ahora?"

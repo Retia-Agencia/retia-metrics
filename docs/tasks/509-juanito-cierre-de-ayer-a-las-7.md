@@ -65,6 +65,7 @@ miembros). Se cargan desde la UI una vez desplegado.
   final, para que la suma del bloque cuadre con El día del programa.
 - **Realizadas parcial:** la línea dice cuántas citas pasadas siguen sin resultado (`showPorCitaDelRango().sinMarcar`).
 - **`destino` obligatorio:** a diferencia del reporte de pauta, el cierre no tiene grupo por defecto en Juanito.
+- **Migración:** 0169 aplicada (verificado 7-dic: la tabla `cierres_de_ventas_whatsapp` existe en producción, `pg_tables`, solo lectura).
 
 ## Done cuando
 

@@ -3,10 +3,12 @@ id: 435
 etapa: rendimiento
 serves: "Ticket 243 (causa raíz) · docs/estudio-rendimiento-y-conexion.md §3, §5.1 y §13.1 · ADR 0047 (enmienda)"
 depends: []
-status: en curso  # 17-nov: en main, CI verde, `postgres` fuera, ADR enmendado, 24 h sin 5xx; falta abrir /nerd-stats con sesión y cerrar el 243
+status: en main  # 7-dic: en main; falta /nerd-stats con sesión
 ---
 
 # 435 — La app se conecta con `pg`: un pool por proceso, sin cuelgues por el pooler
+
+> **Absorbe del 243** (fusionado el 7-dic): la causa raíz de `/nerd-stats` (parámetros cruzados en el pooler, `lib/queries/fuentes.ts`) y su prueba: abrir `/nerd-stats` con sesión de developer en producción.
 
 ## Qué
 Cambiar el driver de `postgres` (postgres-js) a `pg` (node-postgres) en `lib/db/`, con **un solo pool por proceso**,
@@ -118,7 +120,8 @@ de 15 s. Y un guardián de código: `import … from "postgres"` o `new Pool(` f
       **17-nov:** `vercel logs --status-code 5xx --since 24h`: sin registros; `POST /api/salud/alertas` 200 cada 5 min en los logs reales; el medidor del 436 muestra `/p/[programa]/programa` (4 peticiones, p95 1,3 s) y 0 errores. **Falta** `/nerd-stats` con sesión (sin tráfico en 24 h; el navegador del agente no tiene sesión de Google): lo abre Mani una vez.
 - [x] `postgres` fuera de `package.json` (N7); ADR 0047 enmendado en el mismo commit (título, índice, punto 1 y la
       nota de `prepare: false`); AGENTS.md actualizado. Verificado el 17-nov: sin `postgres` en `package.json` ni imports en `lib/`, `app/`, `scripts/`, `tests/`; ADR 0047 con la enmienda del 14-nov (`2812687a`).
-- [ ] Ticket 243 cerrado con referencia a este; tracker y `status:` iguales (N9).
+- [x] Ticket 243 cerrado con referencia a este; tracker y `status:` iguales (N9).
+  *7-dic: 243 queda fusionado en este ticket (limpieza del 7-dic).*
 
 ## Riesgos
 - El error no capturado de 1 en 105 rondas de transacciones (estudio §13.1): el guardián imprime el error completo.

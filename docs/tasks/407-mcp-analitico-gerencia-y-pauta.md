@@ -3,7 +3,7 @@ id: 407
 etapa: mcp
 serves: "ADR 0119 · pedido de Mani del 8-nov: acceso analítico libre pero controlado para gerencia y pauta"
 depends: [383, 397, 399, 403]
-status: en curso  # fase 1 en producción el 18-nov; faltan la llamada real por un cliente y la fase 2
+status: en main  # 7-dic: fases 1 y 2 en main; falta la revisión forjada
 ---
 
 # 407 — MCP analítico para gerencia y pauta: datos libres bajo contrato, y un agente proactivo
@@ -73,7 +73,8 @@ ven nombres porque su trabajo es operar; el MCP de operación mantiene sus herra
 - [x] Grill con Mani y ADR del diseño (esquema `mcp_lectura`, alcance por sesión, fórmula en cada respuesta): `docs/adr/0135-el-mcp-lee-datos-con-sql-por-un-usuario-de-base-propio.md`. El `set_config` de la idea original se descartó: el agente lo puede llamar.
 - [x] Migración de las vistas y del rol de solo lectura: `drizzle/0152_mcp_lectura_407.sql`, **aplicada en producción el 18-nov** con el ok de Mani. El rol `mcp_lectura_login` tiene LOGIN con contraseña aleatoria (no está escrita en ningún archivo) y `DATABASE_URL_MCP_LECTURA` está en Vercel › Production como sensible. Prueba real por el pooler: sin alcance ve 0 programas; `set_config('role','postgres')`, `public.deals` y fijar el alcance dos veces se rechazan. Tras el deploy de `87677ab8`, `capacidades` ya lista `consultar_datos` para el developer.
 - [x] `consultar_datos` y `definiciones_de_metricas` con tests: programa ajeno, escritura rechazada, tope de filas y de tiempo, alcance por rol (pauta no ve al equipo comercial; closer y customer success no tienen la herramienta), la fórmula en cada respuesta, paridad de cada vista con su módulo de `lib/queries/hechos`.
-- [ ] `siguientes_pasos` en `consultar_metrica`, *prompts* MCP y paridad con `consultar_metrica` en cada métrica registrada (fase 2, junto con que `lib/queries/hechos` lea las vistas).
+- [x] `siguientes_pasos` en `consultar_metrica`, *prompts* MCP y paridad con `consultar_metrica` en cada métrica registrada (fase 2, junto con que `lib/queries/hechos` lea las vistas).
+  *7-dic: `lib/mcp/herramientas/metricas.ts:390`, `lib/mcp/prompts.ts:66`, `tests/mcp-hechos-paridad.test.ts`.*
 - [x] Una sola definición por hecho (21-nov, decisión de Mani): `crm_definicion.*` en SQL sin alcance, las vistas de `mcp_lectura` la envuelven (migración `drizzle/0160_definiciones_unicas_407.sql`, **sin aplicar** hasta el ok de Mani), `lib/queries/hechos/agenda.ts` y `cita.ts` la leen; envíos, ventas, abonos y gasto siguen en TypeScript, comparados en `tests/mcp-definicion-unica.test.ts`.
 - [ ] Revisión de petición forjada con el token de un gerente limitado y de un paid trafficker (por la ruta real, con la migración aplicada).
 - [x] Escape probado contra Postgres real: `tests/mcp-lectura-postgres.test.ts` (`set_config('role')`, `SET ROLE`, `RESET ROLE`, `query_to_xml`, segunda llamada a `fijar_alcance`, tiempo, alcance concurrente).

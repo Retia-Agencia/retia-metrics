@@ -1,3 +1,8 @@
+---
+id: 512
+status: en main  # 7-dic: falta confirmar con la closer el abono del deal bf940c18
+---
+
 # 512 — Cambiar SKU reemplaza Cambiar cohorte
 
 ## Done

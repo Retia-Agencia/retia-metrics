@@ -3,7 +3,7 @@ id: 441
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §8.9, §13.4 y §13.7 · decisión 5 de la §10"
 depends: [435, 436]
-status: todo
+status: reemplazado  # 7-dic: fusionado en 471
 ---
 
 # 441 — La función corre junto a la base y las conexiones tienen una cuenta escrita

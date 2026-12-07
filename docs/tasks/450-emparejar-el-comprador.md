@@ -3,7 +3,7 @@ id: 450
 etapa: entrada
 serves: "ADR 0133 punto 3 · D6"
 depends: [448]
-status: todo
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 450 — El comprador se empareja con su lead, o espera en la bandeja

@@ -3,7 +3,7 @@ id: 457
 etapa: comercial
 serves: "Dani Rodríguez (Paid Media), audio del 11-nov: ver el embudo de los leads completo y su vida (formulario, origen, cita, compra) · decisiones D1 a D5 de Mani, 19-nov (nota `02 Projects/retia/embudo-total-del-lead-borrador.md` del vault)"
 depends: []
-status: en curso
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 457 — «¿Dónde se pierden?» muestra el embudo total: origen por área, primera barra partida y ventas sin llamada dentro del embudo (tanda 1)

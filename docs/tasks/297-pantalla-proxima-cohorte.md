@@ -3,7 +3,7 @@ id: 297
 etapa: deals
 serves: "Mani, 22-oct: los deals que esperan otra cohorte se procesan en un solo lugar y se mudan solos cuando su cohorte se activa (ADR 0104)"
 depends: [293, 296]
-status: en main
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 297 — La pantalla Próxima cohorte, y la mudanza al activar la cohorte

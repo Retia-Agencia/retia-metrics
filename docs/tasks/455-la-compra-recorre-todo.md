@@ -3,7 +3,7 @@ id: 455
 etapa: dinero
 serves: "ADR 0133 · de punta a punta"
 depends: [448, 449, 450, 451]
-status: todo
+status: reemplazado  # 7-dic: fusionado en 448
 ---
 
 # 455 — Una compra de Hotmart recorre todo: del webhook a Students

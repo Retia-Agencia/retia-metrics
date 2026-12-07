@@ -3,7 +3,7 @@ id: 248
 etapa: hub
 serves: "ADR 0087 punto 6 · ADR 0086 punto 2 (pestaña Origen) · docs/hub.md H-3 (Mani: ver cómo el CRM tiene en cuenta cada UTM)"
 depends: [246, 250, 262]
-status: en main
+status: descartado  # 7-dic: Hub › Origen ya no existe: Pauta y Origen son una sola pestaña (412) (docs/hub-simple.md §6)
 ---
 
 # 248 — Hub › Origen: cómo cuenta cada UTM
