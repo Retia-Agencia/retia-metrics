@@ -3,7 +3,7 @@ id: 438
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.3 (N+1 del Hub) · C-2 (docs/hub.md §8) · contrato de rendimiento"
 depends: [437]
-status: en curso  # 17-nov: fases A y B1 en el PR 31; faltan Pauta (tabla semanal), Dinero/Hoy, el Hub de todos y las mediciones de p95
+status: en curso  # 7-dic: la tabla de Pauta lee el dinero de todas sus columnas de una vez; falta que la tabla se lea por conjunto de programas (ver «Avance 7-dic»)
 ---
 
 # 438 — El Hub consulta por conjunto, no por elemento
@@ -114,3 +114,13 @@ Falta (no marcado):
 - Hub de todos (`hub-todos.ts`, `vista-todos.ts`, `escalera-todos.ts`): una consulta con `program_id in (…)`.
 - Topes del ticket (Pauta ≤ 60, demás ≤ 40, todos ≤ 40 + 10 por programa), p95 de 30 peticiones concurrentes y comparación visual: sin medir.
 - `dineroDelRango` por closer sigue existiendo solo como referencia de la prueba de paridad (N7: borrar cuando el 438 cierre).
+
+## Avance (7-dic, `438-pauta-semanal-por-conjunto`)
+Hecho: `dineroDeConjuntosDeVentas` (`lib/queries/dinero-de-ventas.ts`) lee deals y saldos una vez para la unión de ids y suma cada conjunto en memoria con la misma función que `dineroDeVentas` (molde 1 y 2). `cargarPautaSemanal` (`lib/queries/hechos/pauta-semanal.ts`) la usa para todas sus columnas: antes eran 2 a 3 consultas por columna y por programa, ahora son 2 a 3 por programa. Paridad en `tests/dinero-de-ventas.test.ts` («varios conjuntos con una lectura»). El tope de `/hub?seccion=pauta` en `tests/consultas-por-pagina.test.ts` sigue en 145 hasta que el CI diga el número nuevo (no se corrió en local).
+
+NO queda cumplido el «Done cuando». Por qué `/hub?seccion=pauta` sigue creciendo con los programas: `lib/hub-todos/cargar-datos.ts:102` llama `cargarPautaSemanal` una vez por programa, y por dentro cada programa lee con funciones que solo aceptan UN `programId`:
+- el motor de hechos `agenda`, `envio` y `venta` (`lib/queries/hechos/*.ts`: `eq(calls.programId, …)`, `condicionDeSkuParaDeal(db, programId, …)`), usados por `agendasDePauta`, `envio.agrupar` y `leerTodasLasVentas`;
+- por columna: `gastoConvertido` (`hechos/gasto.ts:111`), `costoPorAgendaDeVentana` (`lib/semaforo/costo-por-agenda.ts:364`), `cargarRoasDePauta` (`lib/queries/roas-de-pauta.ts:209`) y `showPorCitaDelRango` (`lib/queries/tasa-show-por-cita.ts:26`).
+Un cargador con número fijo de consultas exige que cada una acepte `program_id in (…)` y agrupe por programa, respetando la frontera (cada programa con su rango, cohorte y corte). Es un trabajo por función con su paridad; el siguiente corte natural es `showPorCitaDelRango` y `gastoConvertido` (planas), luego el motor de hechos, y al final `cargarRoasDePauta` y el costo por agenda.
+
+Otros `Promise.all(x.map(async …))` en `lib/hub-todos/cargar-datos.ts`: `:49` (el contexto de cada programa, una resolución por programa: no es molde 1) y `:119`, `:138`, `:146` (Comercial, Dinero y Objetivos llaman al cargador de un programa por programa). Ninguno pasa una lista a una función que ya la acepte, así que no se tocaron.

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { abonos, cohorts, dealLineas, deals, dealEtapaHistorial, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cajaRecaudada, dineroDelRango, dineroYSkusDelRango, lineasVendidasDelRango, ventasDelRangoConValor } from "@/lib/queries/dashboard";
-import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
+import { dineroDeConjuntosDeVentas, dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import { listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
@@ -165,6 +165,28 @@ describe("las tres cifras (369)", () => {
     expect(await dineroDeVentas(db, [sinValor.id, otraMoneda.id, buena.id])).toEqual({
       vendido: 200, recaudado: 40, porCobrar: 60, sobrepago: 0, ventas: 1, lineas: 2, sinSaldoCalculable: 2, sinValorVendido: 1,
     });
+  });
+});
+
+describe("varios conjuntos con una lectura (438)", () => {
+  it("cada conjunto da lo mismo que pedirlo solo: sin valor, otra moneda, cortesía, repetidos y vacío", async () => {
+    const pagada = await vender("1500", [1500], { etapa: "ganado_completo" });
+    const parcial = await vender("1000", [250]);
+    const sinValor = await vender(null, []);
+    const otraMoneda = await vender("100", []);
+    await abonoDePrueba(db, { programId, dealId: otraMoneda.id, registradoPorUserId: closerA.id, fecha: "2026-10-06", monto: "400000", moneda: "COP" });
+    const cortesia = await vender("0", []);
+    await db.update(deals).set({ cortesia: true }).where(eq(deals.id, cortesia.id));
+    const conjuntos = [
+      [pagada.id, parcial.id],
+      [parcial.id, sinValor.id, otraMoneda.id],
+      [cortesia.id, pagada.id, pagada.id],
+      [],
+      [sinValor.id],
+    ];
+    const juntos = await dineroDeConjuntosDeVentas(db, conjuntos);
+    expect(juntos).toEqual(await Promise.all(conjuntos.map((ids) => dineroDeVentas(db, ids))));
+    expect(await dineroDeConjuntosDeVentas(db, [[], []])).toEqual([await dineroDeVentas(db, []), await dineroDeVentas(db, [])]);
   });
 });
 
