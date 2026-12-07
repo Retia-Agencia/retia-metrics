@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { puedeVerFichaDeLead, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
-import { programasVisibles } from "@/lib/auth/alcance";
+import { abreFichaDeLead, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
@@ -21,7 +20,7 @@ import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor } from "@/lib/queries/operacion";
 import { lineasVisiblesDelDeal } from "@/lib/queries/lineas-de-deal";
-import { programaVisible } from "./programa";
+import { programaOperativoMcp, programaOperativoOVisible, programasOperativosMcp } from "./programa";
 import { abreOperacionMcp, type Herramienta } from "./tipos";
 
 const programa = z.string().min(1).max(100);
@@ -50,8 +49,8 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda> = {
     const invalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_BUSQUEDA as readonly string[]).includes(campo)) ?? [];
     if (invalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${invalidos.join(", ")}. Válidos: ${CAMPOS_DE_BUSQUEDA.join(", ")}`, 422);
     const visibles = entrada.programa
-      ? [await programaVisible(contexto, entrada.programa)]
-      : await programasVisibles(contexto.session.user.id, contexto.rol, contexto.db);
+      ? [await programaOperativoMcp(contexto, entrada.programa)]
+      : await programasOperativosMcp(contexto);
     const alcance = await alcanceDeDeals(contexto.session);
     const resultados = await Promise.all(visibles.map(async (visible) => {
       const resultado = await buscarEnPrograma(contexto.db, visible.id, entrada.texto, alcance, {
@@ -112,7 +111,7 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    const visible = await programaVisible(contexto, entrada.programa);
+    const visible = await programaOperativoMcp(contexto, entrada.programa);
     const { filtro } = filtrosDeLeads(entrada, entrada.pagina - 1);
     const resultado = await leadsDelPrograma(contexto.db, visible.id, { ...filtro, porPagina: TAMANO_PAGINA });
     const haySiguiente = entrada.pagina * TAMANO_PAGINA < resultado.total;
@@ -145,10 +144,10 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead> = {
     "Úsala cuando ya tengas el identificador opaco de una persona y necesites su detalle. Devuelve contactos, envíos y deals con la misma proyección de la pantalla; Customer Success recibe solo el detalle básico. Cada deal y la persona incluyen enlace al CRM. No modifica la ficha.",
   entrada: entradaFichaDeLead,
   salida: salidaDeFichaDeLead,
-  puede: (contexto) => puedeVerFichaDeLead(contexto.rol),
+  puede: (contexto) => abreFichaDeLead({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    const visible = await programaVisible(contexto, entrada.programa);
+    const visible = await programaOperativoOVisible(contexto, entrada.programa);
     const resultado = await fichaDeLeadParaActor(contexto.db, visible.id, entrada.id_de_la_persona!, {
       rol: contexto.rol,
       operaComoCloser: contexto.session.user.operaComoCloser,
@@ -172,7 +171,7 @@ export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    const visible = await programaVisible(contexto, entrada.programa);
+    const visible = await programaOperativoMcp(contexto, entrada.programa);
     const resultado = await fichaDeDealVisible(contexto.db, visible.id, entrada.id_del_deal!, contexto.session, contexto.rol);
     if (!resultado) throw new ErrorDeApp("No existe ese deal", 404);
     const [alertas, lineas] = await Promise.all([
@@ -219,7 +218,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    const visible = await programaVisible(contexto, entrada.programa);
+    const visible = await programaOperativoMcp(contexto, entrada.programa);
     const camposInvalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_TARJETA as readonly string[]).includes(campo)) ?? [];
     if (camposInvalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${camposInvalidos.join(", ")}. Válidos: ${CAMPOS_DE_TARJETA.join(", ")}`, 422);
     const alcance = await alcanceDeDeals(contexto.session);
@@ -264,7 +263,7 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
   puede: (contexto) => abreOperacionMcp(contexto) || veTableroDelPrograma(contexto.rol),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    const visible = await programaVisible(contexto, entrada.programa);
+    const visible = await programaOperativoOVisible(contexto, entrada.programa);
     const veEquipo = veEquipoComercial(contexto.rol);
     const opcionesSku = await opcionesDeFiltrosDeSku(contexto.db, visible.id);
     let opciones: Record<string, unknown>;
@@ -303,7 +302,7 @@ export const bandejaMcp: Herramienta<typeof entradaBandeja> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    const visible = await programaVisible(contexto, entrada.programa);
+    const visible = await programaOperativoMcp(contexto, entrada.programa);
     const resultado = await bandejaParaActor(contexto.db, visible.id, contexto.session, contexto.rol);
     if (!resultado) throw new ErrorDeApp("No existe ese programa", 404);
     const estructurado = aSalidaDeBandeja(resultado, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) });

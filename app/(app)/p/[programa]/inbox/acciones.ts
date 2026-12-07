@@ -7,7 +7,7 @@ import type { Session } from "next-auth";
 import { requireOperacion, requireOperacionDeLectura } from "@/lib/auth/guards";
 import { asignaPagosDePasarela, AuthorizationError, esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
-import { programaEnAlcance } from "@/lib/auth/alcance";
+import { programaOperativo } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
 import { calls, deals } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
@@ -55,8 +55,9 @@ async function contextoDe(soloLectura = false): Promise<Contexto> {
   return { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser } };
 }
 
+/** El programa OPERATIVO (ADR 0149): alcance de la sesión y, con la capacidad sola, membresía activa. */
 async function exigirProgramaVisible(ctx: Contexto, programId: string | undefined): Promise<void> {
-  if (!programId || !(await programaEnAlcance(ctx.actor.userId, ctx.actor.rol, programId, db))) {
+  if (!programId || !(await programaOperativo(db, ctx.actor, programId))) {
     throw new ErrorDeApp("No existe el deal.", 404);
   }
 }
@@ -261,7 +262,7 @@ export async function asignarLlamadaSueltaAccion(
 ): Promise<ResultadoInbox<{ movioAAgendado: boolean }>> {
   return correr(async (ctx) => {
     const { callId, dealId } = esquemaAsignar.parse(entrada);
-    // El alcance del programa lo comprueba `asignarLlamadaSuelta` contra la llamada y el
+    // El programa operativo lo comprueba `asignarLlamadaSuelta` contra la llamada y el
     // deal; aquí solo se le pasa el actor (id + rol de vista) de la sesión, nunca del input.
     const r = await asignarLlamadaSuelta(db, ctx.actor, { callId, dealId });
     return { movioAAgendado: r.movioAAgendado };

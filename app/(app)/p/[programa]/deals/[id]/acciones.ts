@@ -10,7 +10,7 @@ import type { Session } from "next-auth";
 import { requireOperacion, requireOperacionDeLectura, requireRole } from "@/lib/auth/guards";
 import { esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
-import { programaEnAlcance } from "@/lib/auth/alcance";
+import { programaOperativo } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
 import { abonos, calls, dealLineas, deals, etapaDealEnum, leadContactos, leads, pendienteDealEnum, programs } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
@@ -24,7 +24,7 @@ import { anotar, esquemaAnotar, type DatosAnotar, type AnotacionHecha } from "@/
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { anularAbonoComo, anularDealComo } from "@/lib/deals/anular";
-import { exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib } from "@/lib/deals/alcance";
+import { exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
 import { editarDeal } from "@/lib/deals/editar-deal";
 import { marcarLinkEnviado } from "@/lib/deals/handoff";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
@@ -65,26 +65,35 @@ export type ResultadoFicha<T extends object = object> = ({ ok: true } & T) | { o
 interface Contexto {
   session: Session;
   actor: { userId: string; rol: Rol; operaComoCloser: boolean };
+  /** Qué se pregunta del programa de la fila: el operativo, salvo el onboarding por rol (ADR 0149). */
+  puerta: PuertaDelPrograma;
 }
 
-/** Sin `permitidos`, la puerta de operación (ADR 0149); con ellos, la del onboarding por rol. */
+/**
+ * Sin `permitidos`, la puerta de operación (ADR 0149) y el programa OPERATIVO de cada fila; con
+ * ellos, la del onboarding por rol y solo el alcance de la sesión.
+ */
 async function contextoDe(permitidos?: readonly Rol[]): Promise<Contexto> {
   const session = permitidos ? await requireRole(...permitidos) : await requireOperacion();
   const rol = await rolDeVista(session);
   if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-  return { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser } };
+  return {
+    session,
+    actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser },
+    puerta: permitidos ? "alcance" : "operacion",
+  };
 }
 
 async function exigirDealVisible(ctx: Contexto, dealId: string): Promise<void> {
-  await exigirDealVisibleEnLib(db, ctx.actor, dealId);
+  await exigirDealVisibleEnLib(db, ctx.actor, dealId, ctx.puerta);
 }
 
 async function exigirLlamadaVisible(ctx: Contexto, callId: string): Promise<void> {
-  await exigirLlamadaVisibleEnLib(db, ctx.actor, callId);
+  await exigirLlamadaVisibleEnLib(db, ctx.actor, callId, ctx.puerta);
 }
 
 async function exigirAbonoVisible(ctx: Contexto, abonoId: string): Promise<void> {
-  await exigirAbonoVisibleEnLib(db, ctx.actor, abonoId);
+  await exigirAbonoVisibleEnLib(db, ctx.actor, abonoId, ctx.puerta);
 }
 
 function aError(error: unknown): { ok: false; error: string; dealId?: string } {
@@ -139,7 +148,7 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
     const { dealId } = await normalizando(async () => z.object({ dealId: z.string().uuid("Deal inválido.") }).parse(entrada));
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    const ctx = { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser } };
+    const ctx: Contexto = { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, puerta: "operacion" };
     await exigirDealVisible(ctx, dealId);
     const [deal] = await db.select({ programId: deals.programId, programaSlug: programs.slug })
       .from(deals)
@@ -425,7 +434,7 @@ async function decidirCorreoDesdeDeal(entrada: unknown, accion: "confirmar" | "s
       .select({ programId: leadContactos.programId })
       .from(leadContactos)
       .where(eq(leadContactos.id, datos.contactoId));
-    if (!contacto || !(await programaEnAlcance(ctx.actor.userId, ctx.actor.rol, contacto.programId, db))) {
+    if (!contacto || !(await programaOperativo(db, ctx.actor, contacto.programId))) {
       throw new ErrorDeApp("No existe ese contacto.", 404);
     }
     const actor = { id: ctx.actor.userId, rol: ctx.actor.rol };

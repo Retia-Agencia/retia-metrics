@@ -1,5 +1,5 @@
 import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
-import { programaVisiblePorSlug } from "@/lib/auth/alcance";
+import { programaOperativoPorSlug } from "@/lib/auth/operacion";
 import { requireOperacion, respuestaDeError } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
@@ -22,7 +22,7 @@ export async function GET(
     const { programa: slug } = await params;
     const rol = await rolDeVista(session);
     const programa = esRolValido(rol)
-      ? await programaVisiblePorSlug(session.user.id, rol, slug, db)
+      ? await programaOperativoPorSlug(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, slug) // ADR 0149
       : null;
     if (!programa) throw new ErrorDeApp("No encontrado.", 404);
 

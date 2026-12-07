@@ -31,6 +31,12 @@ entraba, `puedeMarcarOnboarding` le quitaba el onboarding general.
    (`lib/auth/operacion.ts`) no lee nada para gerente, closer y developer (su alcance ya lo decidió `programasVisibles`)
    y, para quien entra solo por la capacidad, pregunta `esDuenoPosible`, la única lectura de
    `trabajaLeadsEnPrograma`. Lo usan las pantallas de operación (404 fuera de eso) y `crearDealAMano` (403).
+   **Un solo resolvedor para todo lo demás:** `programaOperativo` / `programaOperativoPorSlug` / `programasOperativos`
+   (`lib/auth/operacion.ts`) = alcance de la sesión + `operaEnPrograma`. Lo usan toda acción, CSV y herramienta o
+   acción MCP de operación (incluidos `preparar_accion` y `confirmar_cambio`, que vuelve a preguntar al confirmar);
+   una operación por id deriva el `programId` de su fila (`exigirDealVisible`, `exigirLlamadaVisible`,
+   `exigirAbonoVisible` de `lib/deals/alcance.ts`, puerta `"operacion"` por defecto). Solo el onboarding por rol usa
+   la puerta `"alcance"`. Así perder la membresía corta también los deals de los que ya era dueño.
 4. **El alcance de datos es el de quien no administra.** `alcanceDeDeals` y `alcanceDeInbox` deciden por
    `esAdministrador`: un CS o un paid trafficker con la capacidad ve sus deals, los sin dueño para reclamarlos y sus
    llamadas, nunca los del equipo. Ninguna consulta de alcance compara el rol con `closer`.
@@ -38,6 +44,10 @@ entraba, `puedeMarcarOnboarding` le quitaba el onboarding general.
    `marcaOnboardingDelPrograma` en `lib/auth/roles.ts` (se evalúa con la capacidad apagada), y `puedeMarcarOnboarding`
    ya no corta a quien trabaja leads. Los avisos de estudiante nuevo siguen siendo del CS. El menú suma las pestañas de
    closer a Students y Mi espacio.
+6. **La ficha del lead se abre por capacidad.** `abreFichaDeLead` = `abreOperacion` o `puedeVerFichaDeLead` (el CS
+   por su rol, en la vista básica que sigue decidiendo `veSoloLoBasicoDelLead`). Su programa es
+   `programaDeFichaDeLead`: operativo para quien opera, alcance para quien entra por rol. Lo usan la página
+   (`paginaDeFichaDeLead`), `fijarCedulaAccion` (`requireFichaDeLead`) y `ficha_de_lead` del MCP.
 
 ## Consecuencias
 

@@ -8,6 +8,7 @@ import { sesionDelRequest } from "./sesion";
 import { esEscritura } from "./solicitud";
 import {
   AuthenticationError,
+  abreFichaDeLead,
   abreOperacion,
   administraGlobal,
   administraUsuarios,
@@ -160,6 +161,21 @@ export async function requireOperacion(): Promise<Session> {
  */
 export async function requireOperacionDeLectura(): Promise<Session> {
   return exigirOperacion(await requireSessionDeLectura());
+}
+
+/**
+ * La guarda de las acciones de la ficha del lead (ADR 0149): entra quien `abreFichaDeLead` (la
+ * operación, por rol o por «Opera como closer», o el customer success por su rol en la vista
+ * básica). El programa lo decide `programaDeFichaDeLead`; QUIÉN toca ESTA fila, cada función de `lib/`.
+ */
+export async function requireFichaDeLead(): Promise<Session> {
+  await medirSolicitud();
+  const session = await requireSession();
+  const rol = await rolDeVista(session);
+  if (!abreFichaDeLead({ rol, operaComoCloser: session.user.operaComoCloser })) {
+    throw new AuthorizationError("Esta vista es solo para quien trabaja leads, administra o acompaña a los students.");
+  }
+  return session;
 }
 
 /** Guarda de servidor para escrituras y handlers que administran datos globales. */

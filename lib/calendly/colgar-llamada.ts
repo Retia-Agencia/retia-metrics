@@ -6,7 +6,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { esViolacionUnica } from "@/lib/db/errores";
 import { trabajaLeads, type Rol } from "@/lib/auth/roles";
-import { programaEnAlcance } from "@/lib/auth/alcance";
+import { programaOperativo } from "@/lib/auth/operacion";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { puedeColgarSuelta, sueltaPorAsignar } from "./suelta";
@@ -678,7 +678,8 @@ export async function asignarLlamadaSueltaSinCalendly(
         .from(calls)
         .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
       // Inexistente, ya asignada, anulada o de un programa ajeno: el mismo 404.
-      if (!llamada || !(await programaEnAlcance(actor.userId, actor.rol, llamada.programId, tx))) {
+      // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
+      if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
         throw new ErrorDeApp("No existe esa llamada suelta.", 404);
       }
       const host = closerHost(llamada.host, await closersConCalendly(tx, llamada.programId));
@@ -728,7 +729,8 @@ export async function descartarLlamadaSuelta(
         .select({ id: calls.id, programId: calls.programId, emailLead: calls.emailLead, host: calls.calendlyHostEmail })
         .from(calls)
         .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
-      if (!llamada || !(await programaEnAlcance(actor.userId, actor.rol, llamada.programId, tx))) {
+      // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
+      if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
         throw new ErrorDeApp("No existe esa llamada suelta.", 404);
       }
       const host = closerHost(llamada.host, await closersConCalendly(tx, llamada.programId));
@@ -764,7 +766,8 @@ export async function crearDealDesdeSuelta(
         })
         .from(calls)
         .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
-      if (!llamada || !(await programaEnAlcance(actor.userId, actor.rol, llamada.programId, tx))) {
+      // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
+      if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
         throw new ErrorDeApp("No existe esa llamada suelta.", 404);
       }
       const host = closerHost(llamada.host, await closersConCalendly(tx, llamada.programId));

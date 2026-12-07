@@ -7,6 +7,8 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import type { Session } from "next-auth";
+import type { ContextoMcp } from "@/lib/mcp/herramientas";
 
 /**
  * Ticket 074: las server actions de la ficha del deal, mordidas como las muerde un atacante
@@ -501,5 +503,54 @@ describe("customer success con «Opera como closer»: trabaja como closer sin pe
     auth.mockResolvedValue(sesionCs(await cs(true), true));
     expect(await (await acciones()).marcarOnboardedAccion({ dealId: d.id })).toEqual({ ok: true });
     expect((await deal(d.id)).onboardedAt).not.toBeNull();
+  });
+});
+
+describe("paid trafficker con «Opera como closer»: el programa operativo exige su membresía (ADR 0149)", () => {
+  const sesionPt = (id: string) => ({ user: { ...sesion(id, "paid_trafficker", null).user, operaComoCloser: true } });
+
+  async function ptConCapacidad(conMembresia: boolean): Promise<string> {
+    const [u] = await db.insert(users).values({ email: `pt${++leadN}@retiagrowth.com`, rol: "paid_trafficker", operaComoCloser: true }).returning();
+    if (conMembresia) await db.insert(miembrosPrograma).values({ userId: u.id, programId: programaA, activo: true });
+    return u.id;
+  }
+
+  async function dealContactado(ownerUserId: string) {
+    const [l] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: `lead${++leadN}@correo.co` }).returning();
+    const [d] = await db.insert(deals).values({ leadId: l.id, programId: programaA, etapa: "contactado", ownerUserId }).returning();
+    await db.insert(dealActividades).values({ dealId: d.id, tipo: "contacto", canal: "whatsapp", userId: ownerUserId });
+    return d.id;
+  }
+
+  // Falla si una acción de operación vuelve a mirar solo alcance y dueño: su alcance de pauta ve todo
+  // programa, así que con la membresía revocada seguía moviendo el deal que era suyo.
+  it("con la membresía revocada ya no mueve el deal que es suyo", async () => {
+    const pt = await ptConCapacidad(true);
+    const antes = await dealContactado(pt);
+    const despues = await dealContactado(pt);
+    auth.mockResolvedValue(sesionPt(pt));
+    expect(await (await accionesMover()).moverDeal({ dealId: antes, a: "calificado" })).toEqual({ ok: true });
+
+    await db.update(miembrosPrograma).set({ activo: false }).where(eq(miembrosPrograma.userId, pt));
+    expect(await (await accionesMover()).moverDeal({ dealId: despues, a: "calificado" })).toMatchObject({ ok: false, status: 404 });
+    expect((await deal(despues)).etapa).toBe("contactado");
+  });
+
+  // Falla si los buscadores vuelven a resolver el programa solo por alcance: sin membresía, el paid
+  // trafficker con la capacidad leía los leads de todo programa de su alcance de pauta.
+  it("sin membresía no lee leads ni por el buscador de la app ni por el MCP; con ella, sí", async () => {
+    await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "ana.buscada@correo.co", nombre: "Ana Buscada" });
+    const pt = await ptConCapacidad(false);
+    auth.mockResolvedValue(sesionPt(pt));
+    const { buscarLeadsAccion } = await import("@/app/(app)/p/[programa]/leads/acciones");
+    expect(await buscarLeadsAccion({ programaSlug: "a", texto: "ana" })).toEqual({ ok: false, error: "Ese programa no existe." });
+
+    const { buscarLeadsMcp, buscarMcp } = await import("@/lib/mcp/herramientas/operacion");
+    const ctx: ContextoMcp = { db, rol: "paid_trafficker", tokenId: crypto.randomUUID(), escritura: false, session: sesionPt(pt) as unknown as Session };
+    await expect(buscarLeadsMcp.ejecutar(ctx, buscarLeadsMcp.entrada.parse({ programa: "a", q: "ana" }))).rejects.toThrow("No existe ese programa");
+    expect((await buscarMcp.ejecutar(ctx, buscarMcp.entrada.parse({ texto: "Ana Buscada" }))).estructurado.programas).toEqual([]);
+
+    await db.insert(miembrosPrograma).values({ userId: pt, programId: programaA, activo: true });
+    expect(await buscarLeadsAccion({ programaSlug: "a", texto: "ana" })).toMatchObject({ ok: true, leads: [expect.anything()] });
   });
 });
