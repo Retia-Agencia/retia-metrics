@@ -85,7 +85,12 @@ describe("Ver solo, fase 2a", () => {
     const cuentaAjena = (await db.insert(cuentasPublicitarias).values({ programId: otro.id, idMeta: "otra-cuenta", nombre: "Ajena", moneda: "USD", zonaHoraria: "America/Bogota" }).returning())[0];
     const objetoAjeno = (await db.insert(pautaObjetos).values({ programId: otro.id, cuentaId: cuentaAjena.id, idMeta: "otra-campana", nombre: "Ajena", nivel: "campana", estado: "ACTIVE" }).returning())[0];
     const opciones = await opcionesDeCorteDePauta(db, programId);
-    expect(opciones).toHaveLength(6);
+    // Frontera: del programa solo la cuenta y sus 5 objetos; nada de «otro». Los canales son las áreas fijas, no datos de programa.
+    const delPrograma = opciones.filter((o) => o.nivel !== "canal");
+    expect(delPrograma).toHaveLength(6);
+    expect(delPrograma.some((o) => o.id === objetoAjeno.id || o.id === cuentaAjena.id)).toBe(false);
+    expect(opciones.filter((o) => o.nivel === "canal").map((o) => o.id)).toEqual(["paid", "organico", "referidos", "sin_utm"]);
+    expect(opciones).toHaveLength(10);
     expect(opciones.some((o) => o.id === SIN_CUENTA)).toBe(false);
     for (const opcion of opciones) {
       expect(resolverCorteDePauta(opciones, opcion.nivel, opcion.id)).toMatchObject({ id: opcion.idMeta, uuid: opcion.id, nivel: opcion.nivel });
