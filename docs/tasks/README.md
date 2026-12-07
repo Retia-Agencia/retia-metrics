@@ -59,6 +59,7 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 435 | Abrir `/nerd-stats` con sesión de developer en producción | Mani |
 | 449 | Enlaces de LiderArte cargados en producción con su `off=` | Mani |
 | 456 | Confirmar las cifras contra la base viva, medir el p95 de Comercial y Pauta, y avisar a Daniel que las ventas de meses cerrados pueden moverse | Mani |
+| 471 | Panel de Supabase (proyecto `CRM Retia`): egress por día del jueves 26-nov contra el jueves 3-dic, y el acumulado del ciclo hoy contra 15,68 GB del 30-nov; con eso decidir Pro antes del 10-dic | Mani |
 | 473 | Recorrido en producción con gerente, closer y customer success, y TRM de los 8 abonos de septiembre tras el cron de pauta | Mani |
 | 512 | Confirmar con la closer el abono de USD 1.431 del deal `bf940c18` | Comercial |
 | 516 | Alejo crea la persona de Tactical Investor en producción | Alejo |
@@ -289,6 +290,7 @@ a fase 2.
 | [ ] | 464 | [376 › El ciclo del deal lo define su SKU; SKUs predeterminados; filtros de Deals por SKU](./376-productos-y-skus.md#464--el-ciclo-del-deal-lo-define-su-sku-skus-predeterminados-adr-0140) | 459, 460 | en main (PR 58 y 64, 0158 aplicada: 4 predeterminados) · falta recorrido en producción con un closer · agrupado en G1 |
 | [ ] | 465 | [376 › Un ciclo nuevo hereda los umbrales del anterior](./376-productos-y-skus.md#465--un-ciclo-nuevo-hereda-los-umbrales-del-anterior-adr-0141) | 461 | en main (PR 63) · falta que gerencia cree un ciclo y vea los umbrales heredados · agrupado en G1 |
 | [x] | 470 | [A futuro y motivos libres](./470-a-futuro-y-motivos-libres.md) | — | done · 7-dic · PR #77, ADR 0143 · antes: en curso · PR abierto · ADR 0143 |
+| [ ] | 471 | [Bajar el egress de Supabase y el costo de Vercel](./471-bajar-egress-de-supabase-y-costo-de-vercel.md) | — | en main · medición del 7-dic: Meta −57 % (24 h) y −42 % (semana), top −5 % y −34 %; `cle1` confirmada; falta el panel de Supabase (Mani) · antes: en curso |
 | [ ] | 474 | [Las lecturas del MCP calculan el alcance desde el rol, no desde cookies](./474-mcp-alcance-de-lectura-desde-el-rol.md) | 386 | todo · hallado al cerrar el 386 (1-dic) · próxima sesión de MCP · ADR 0144 |
 
 ## 1 · Entrada y lead
