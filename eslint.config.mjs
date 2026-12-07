@@ -252,6 +252,19 @@ const REGLAS_DE_ARQUITECTURA = [
     solo: ["lib/**"],
   },
   {
+    // 445, contrato "Consultar por conjunto" (438): una consulta dentro de `.map(async ...)` es una ida a la base por
+    // elemento; se pasa la lista (`inArray`) o se agrupa en SQL. Es la alarma temprana: una consulta escondida en una
+    // funcion llamada desde el bucle no se ve aqui, y ese caso lo caza la prueba de 3 contra 6 programas de
+    // tests/consultas-por-pagina.test.ts. Contrato "Contar en SQL" (439): un conteo no baja todas las filas.
+    selectors: [
+      { selector: "CallExpression[callee.property.name='map'] > :matches(ArrowFunctionExpression, FunctionExpression)[async=true] CallExpression[callee.object.name=/^(db|tx)$/][callee.property.name=/^(select|selectDistinct|selectDistinctOn|execute|query)$/]", message: "Consulta dentro de .map(async): pasa la lista con inArray o agrupa en SQL (445, consultar por conjunto)." },
+      { selector: "Property[key.name='porPagina'][value.object.name='Number'][value.property.name='MAX_SAFE_INTEGER']", message: "porPagina: Number.MAX_SAFE_INTEGER baja todas las filas para contar: cuenta en SQL (445, contar en SQL)." },
+    ],
+    // Crones que recorren las cuentas publicitarias llamando a la API de Meta con el token de cada programa: la
+    // iteracion es por la API externa y cada cuenta lee y escribe sus propios objetos entre llamadas.
+    excepto: ["lib/pauta/sincronizar.ts", "lib/pauta/cuadre.ts"],
+  },
+  {
     // Antes: guardianes de tests/ingesta-regla-de-deals.test.ts (hallazgos A1 y A3 del ticket 114). La lista de etapas que una
     // cita mueve a Agendado vive UNA vez en lib/deals/etapas.ts (la de la ingesta ya habia divergido de las otras dos copias),
     // y RESULTADOS_FALLIDOS vive UNA vez en mover-etapa.ts.

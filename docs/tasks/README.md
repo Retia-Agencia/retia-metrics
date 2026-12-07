@@ -221,7 +221,7 @@ Los demás guardianes (tiempo máximo, enlaces, peso de cliente, caché, N+1) se
 | [x] | 442 | [Qué enlaces precargan se decide](./442-prefetch-decidido.md) | 436 | **reemplazado · 7-dic** · fusionado en 471 · antes: en curso · código listo, falta medir con el 436 en producción |
 | [ ] | 443 | [El navegador recibe solo lo que la pantalla usa](./443-peso-del-cliente.md) | 436 | todo |
 | [ ] | 444 | [Lo que casi no cambia se lee de caché](./444-cache-de-lo-que-casi-no-cambia.md) | 437, 438 | todo |
-| [ ] | 445 | [El contrato de rendimiento, escrito y vigilado](./445-contrato-de-rendimiento.md) | 435 a 444 | en curso · 17-nov · escrito lo real de hoy (filas de 435, 437, 439, 440, 447 y 438 parcial, estudio §14); falta el cierre del 438, 441 a 444 y el guardián `n-mas-uno` |
+| [ ] | 445 | [El contrato de rendimiento, escrito y vigilado](./445-contrato-de-rendimiento.md) | 435 a 444 | en curso · 7-dic · guardián `n-mas-uno` como regla de ESLint, mordido en los dos sentidos · antes: 17-nov · escrito lo real de hoy (filas de 435, 437, 439, 440, 447 y 438 parcial, estudio §14); falta el cierre del 438 y 441 a 444 |
 | [ ] | 446 | [El cron de Calendly falla todos los días](./446-cron-de-calendly-falla-a-diario.md) | — | todo |
 | [x] | 447 | [Una página no repite una consulta: contrato y guardián por página](./447-guardian-de-consultas-por-pagina.md) | 437 | done · 7-dic · guardián en `tests/consultas-por-pagina.test.ts` · antes: en main · 17-nov · fase 2 en main (`24e9f2a4`, CI verde): 22 páginas más y prueba de que ninguna crece con las filas; falta cubrir `/p/[programa]/hub`, que se cubre en el 438 |
 
