@@ -1,5 +1,4 @@
-import { and, count, eq, inArray, isNotNull, isNull, like, ne, type SQL } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import { and, count, eq, inArray, isNotNull, isNull, like, ne } from "drizzle-orm";
 import { db } from "../lib/db";
 import {
   abonos,
@@ -355,7 +354,7 @@ async function sembrarCitasConfirmadas(ctx: Ctx, p: ProgramaCtx): Promise<DealSe
   const sembrados: DealSembrado[] = [];
   for (const [i, clave] of claves.entries()) {
     const leadId = leadPorCorreo.get(correoDe(clave))!;
-    const [yaTiene] = await db.select({ id: deals.id }).from(deals).where(and(eq(deals.leadId, leadId), eq(deals.programId, p.id)));
+    const [yaTiene] = await db.select({ id: deals.id }).from(deals).where(and(eq(deals.leadId, leadId), eq(deals.programId, p.id), vigente(deals)));
     const owner = p.closers[i % p.closers.length];
     if (yaTiene) {
       sembrados.push({ clave, dealId: yaTiene.id, destino: "agendada", ownerUserId: owner.id, correo: correoDe(clave) });
@@ -654,7 +653,7 @@ async function sembrarPorSettear(ctx: Ctx, p: ProgramaCtx): Promise<void> {
   );
   const filas = await db.select({ id: leads.id }).from(leads).where(and(eq(leads.programId, p.id), inArray(leads.emailNormalizado, claves.map(correoDe))));
   for (const lead of filas) {
-    const [existe] = await db.select({ id: deals.id }).from(deals).where(and(eq(deals.leadId, lead.id), eq(deals.programId, p.id)));
+    const [existe] = await db.select({ id: deals.id }).from(deals).where(and(eq(deals.leadId, lead.id), eq(deals.programId, p.id), vigente(deals)));
     if (existe) continue;
     await abrirDeal(db, {
       leadId: lead.id,
@@ -705,31 +704,30 @@ async function sembrarCobro(ctx: Ctx, parciales: readonly DealSembrado[]): Promi
 
 // ───────────────────────────────────────────────────────────── conteos
 
-async function contar(tabla: PgTable, donde?: SQL): Promise<number> {
-  const q = db.select({ n: count() }).from(tabla);
-  const [fila] = await (donde ? q.where(donde) : q);
+async function n(consulta: PromiseLike<{ n: number }[]>): Promise<number> {
+  const [fila] = await consulta;
   return Number(fila.n);
 }
 
 async function conteos(): Promise<Record<string, number>> {
   return {
-    "Citas marcadas confirmadas": await contar(calls, and(eq(calls.confirmacion, "confirmada"), vigente(calls))),
-    "Cuentas de Meta": await contar(cuentasPublicitarias),
-    "Anuncios de Meta": await contar(pautaObjetos, eq(pautaObjetos.nivel, "anuncio")),
-    "Filas de gasto de pauta": await contar(gastoPauta),
-    "Compras de pasarela sin emparejar": await contar(comprasPasarela, eq(comprasPasarela.estado, "sin_emparejar")),
-    "Novedades de Calendly": await contar(notificacionesCalendly),
-    "Llamadas (todas)": await contar(calls, vigente(calls)),
-    "Llamadas sueltas (sin deal)": await contar(calls, and(isNull(calls.dealId), eq(calls.origen, "calendly"), vigente(calls))),
-    "Deals sin dueño en etapas de setteo": await contar(deals, and(isNull(deals.ownerUserId), inArray(deals.etapa, ["potencial", "registrado", "en_gestion", "contactado", "calificado"]), vigente(deals))),
-    "Correos alternos sin confirmar": await contar(leadContactos, and(eq(leadContactos.tipo, "correo"), eq(leadContactos.confirmado, false))),
-    "Deals con link de pago enviado": await contar(deals, and(isNotNull(deals.handoffEn), vigente(deals))),
-    "Deals con acuerdo de pago": await contar(deals, and(isNotNull(deals.acuerdoPago), vigente(deals))),
-    "Personas": await contar(leads),
-    "Envíos": await contar(submissions),
-    "Deals": await contar(deals, vigente(deals)),
-    "Abonos": await contar(abonos),
-    "Personas de recorrido": await contar(leads, like(leads.emailNormalizado, `%${MARCADOR}`)),
+    "Citas marcadas confirmadas": await n(db.select({ n: count() }).from(calls).where(and(eq(calls.confirmacion, "confirmada"), vigente(calls)))),
+    "Cuentas de Meta": await n(db.select({ n: count() }).from(cuentasPublicitarias)),
+    "Anuncios de Meta": await n(db.select({ n: count() }).from(pautaObjetos).where(eq(pautaObjetos.nivel, "anuncio"))),
+    "Filas de gasto de pauta": await n(db.select({ n: count() }).from(gastoPauta)),
+    "Compras de pasarela sin emparejar": await n(db.select({ n: count() }).from(comprasPasarela).where(eq(comprasPasarela.estado, "sin_emparejar"))),
+    "Novedades de Calendly": await n(db.select({ n: count() }).from(notificacionesCalendly)),
+    "Llamadas (todas)": await n(db.select({ n: count() }).from(calls).where(vigente(calls))),
+    "Llamadas sueltas (sin deal)": await n(db.select({ n: count() }).from(calls).where(and(isNull(calls.dealId), eq(calls.origen, "calendly"), vigente(calls)))),
+    "Deals sin dueño en etapas de setteo": await n(db.select({ n: count() }).from(deals).where(and(isNull(deals.ownerUserId), inArray(deals.etapa, ["potencial", "registrado", "en_gestion", "contactado", "calificado"]), vigente(deals)))),
+    "Correos alternos sin confirmar": await n(db.select({ n: count() }).from(leadContactos).where(and(eq(leadContactos.tipo, "correo"), eq(leadContactos.confirmado, false)))),
+    "Deals con link de pago enviado": await n(db.select({ n: count() }).from(deals).where(and(isNotNull(deals.handoffEn), vigente(deals)))),
+    "Deals con acuerdo de pago": await n(db.select({ n: count() }).from(deals).where(and(isNotNull(deals.acuerdoPago), vigente(deals)))),
+    "Personas": await n(db.select({ n: count() }).from(leads)),
+    "Envíos": await n(db.select({ n: count() }).from(submissions)),
+    "Deals": await n(db.select({ n: count() }).from(deals).where(vigente(deals))),
+    "Abonos": await n(db.select({ n: count() }).from(abonos).where(vigente(abonos))),
+    "Personas de recorrido": await n(db.select({ n: count() }).from(leads).where(like(leads.emailNormalizado, `%${MARCADOR}`))),
   };
 }
 
