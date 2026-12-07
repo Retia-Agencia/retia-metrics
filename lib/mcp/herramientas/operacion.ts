@@ -105,7 +105,7 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
   nombre: "buscar_leads",
   titulo: "Buscar personas",
   descripcion:
-    "Úsala cuando necesites encontrar a una persona dentro de un programa por nombre, correo o teléfono. Aplica los mismos filtros de Leads: deal, calidad, abandono, duplicado, fecha y orden. " +
+    "Úsala cuando necesites encontrar a una persona dentro de un programa por nombre, correo, teléfono o cédula. Aplica los mismos filtros de Leads: deal, calidad, abandono, duplicado, fecha y orden. " +
     "El texto requiere al menos dos caracteres y no se guarda en la bitácora. Devuelve hasta 50 filas y dice si hay otra página; cada fila incluye el enlace a la ficha.",
   entrada: entradaBuscar,
   salida: salidaDeBuscarLeads,
