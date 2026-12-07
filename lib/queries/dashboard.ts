@@ -39,9 +39,9 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaHabilDe, diasHabilesEntre, esperadoLineal, metaDeHoy, metaLineal } from "@/lib/dias-habiles";
-import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
+import { ventasDeLaCohorte, type VentaDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 import { claveCloserSql, claveDeCloserSql, claveHistorica, etiquetaDeCloserSql, parsearClaveCloser } from "@/lib/closers/identidad";
-import { cohorteActiva } from "@/lib/queries/cohortes";
+import { cohorteActiva, type Cohorte } from "@/lib/queries/cohortes";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { dineroDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { SaldoDeLinea } from "@/lib/queries/saldo";
@@ -964,15 +964,28 @@ export async function vistaDeCohorteActiva(
   const cohorte = await cohorteActiva(programId, db, hoy);
   if (!cohorte) return null;
 
-  const meta = cohorte.metaCupos;
   // `vendidos` es SIEMPRE el de la cohorte completa: toda la matematica de meta
   // (dinamica, lineal, esperado, cumplimiento) se mide contra la cohorte, nunca
   // contra un closer. Lo del closer va aparte, como contribucion.
   // Una sola definicion de venta y de cohorte (352): `ventasDeLaCohorte`, sin limite inferior (DA-2).
   const ventasDeLaCohorteHoy = await ventasDeLaCohorte(db, cohorte.id, hoy);
+  const ventasDelCloser = claveCloser == null ? null : await ventasDeLaCohorte(db, cohorte.id, hoy, claveCloser);
+  return armarVistaDeCohorte(cohorte, hoy, ventasDeLaCohorteHoy, ventasDelCloser);
+}
+
+/**
+ * El armado puro de `vistaDeCohorteActiva` sobre la cohorte y sus ventas ya leidas: la vista de varios programas
+ * (438) lo llama con sus lecturas por conjunto. `ventasDelCloser` es `null` cuando el alcance no trae closer.
+ */
+export function armarVistaDeCohorte(
+  cohorte: Cohorte,
+  hoy: string,
+  ventasDeLaCohorteHoy: VentaDeLaCohorte[],
+  ventasDelCloser: VentaDeLaCohorte[] | null,
+): VistaDeCohorte {
+  const meta = cohorte.metaCupos;
   const vendidos = ventasDeLaCohorteHoy.length;
-  const vendidosDelCloser =
-    claveCloser == null ? null : (await ventasDeLaCohorte(db, cohorte.id, hoy, claveCloser)).length;
+  const vendidosDelCloser = ventasDelCloser === null ? null : ventasDelCloser.length;
   const vendidosAntesDeHoy = ventasDeLaCohorteHoy.filter((venta) => venta.dia < hoy).length;
   const faltan = Math.max(meta - vendidos, 0);
 

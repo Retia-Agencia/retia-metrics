@@ -1,7 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/pg-core";
 import { deals, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import { porClaveDeDeal, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -14,6 +15,66 @@ export interface VentaDeLaCohorte {
   dealId: string;
   /** El día (Bogotá) de su primera entrada a una etapa vendida. */
   dia: string;
+}
+
+/**
+ * Un pedido de ventas con los argumentos de su versión de uno: la cohorte entera (`ventasDeLaCohorte`) o el
+ * filtro del Hub (`ventasDelFiltro`). Cada uno se recuerda con la clave de esa versión.
+ */
+export type PedidoDeVentas =
+  | { de: "cohorte"; cohorteId: string; hasta: string; claveCloser?: string | null }
+  | { de: "filtro"; programId: string; cohorteId: string | null; hasta: string };
+
+function claveDePedido(pedido: PedidoDeVentas): string {
+  return pedido.de === "cohorte"
+    ? claveDe("ventasDeLaCohorte", pedido.cohorteId, pedido.hasta, pedido.claveCloser)
+    : claveDe("ventasDelFiltro", pedido.programId, pedido.cohorteId, pedido.hasta);
+}
+
+/**
+ * La consulta de siempre de cada pedido, con su índice como columna literal para repartir la unión. El derivado
+ * lleva el mismo alias en las dos formas: la unión exige columnas del mismo tipo, y el alias es solo un nombre de SQL.
+ */
+function consultaDeVentas(db: Db, pedido: PedidoDeVentas, indice: number) {
+  const vendidas = ventasConDiaEn(db, { desde: DESDE_SIEMPRE, hasta: pedido.hasta }).as("ventas_hasta");
+  const columnas = { dealId: vendidas.dealId, dia: vendidas.dia, pedido: sql<number>`${sql.raw(String(indice))}` };
+  // `vendidas` ya trae `vigente(deals)` adentro (`ventasConDiaEn`): `incluyendoAnulados` lo dice como en hechos/venta.
+  // `vigente(deals)` va DENTRO de cada cadena: el guardián de vigencia lee cadena por cadena.
+  if (pedido.de === "filtro") {
+    return db.select(columnas).from(vendidas)
+      .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
+      .where(and(
+        eq(deals.programId, pedido.programId),
+        pedido.cohorteId ? dealEnCiclo(db, pedido.cohorteId) : undefined,
+        incluyendoAnulados(vendidas),
+      ));
+  }
+  const { cohorteId, claveCloser } = pedido;
+  return claveCloser == null
+    ? db.select(columnas).from(vendidas)
+        .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
+        .where(and(dealEnCiclo(db, cohorteId, { soloCupo: true }), incluyendoAnulados(vendidas)))
+    : db.select(columnas).from(vendidas)
+        .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
+        .innerJoin(users, eq(users.id, deals.ownerUserId))
+        .where(and(dealEnCiclo(db, cohorteId, { soloCupo: true }), porClaveDeDeal(claveCloser), incluyendoAnulados(vendidas)));
+}
+
+/**
+ * Varios pedidos de ventas en UNA sentencia (438): `UNION ALL` de la consulta de uno de cada pedido, con su índice
+ * como columna literal. Se eligió la unión y no columnas booleanas por pedido porque cada rama es, letra por letra,
+ * la consulta de uno: un deal en dos cohortes (multi SKU, `dealEnCiclo`) sale en las dos ramas sin que el reparto
+ * repita la pertenencia. Devuelve las ventas de cada pedido, en orden.
+ */
+export function ventasDePedidos(db: Db, pedidos: readonly PedidoDeVentas[]): Promise<VentaDeLaCohorte[][]> {
+  return unaVezPorElemento(db, pedidos, claveDePedido, async (faltantes) => {
+    const consultas = faltantes.map((pedido, indice) => consultaDeVentas(db, pedido, indice));
+    const [primera, segunda, ...resto] = consultas;
+    const filas = consultas.length === 1 ? await primera : await unionAll(primera, segunda, ...resto);
+    const porPedido = faltantes.map((): VentaDeLaCohorte[] => []);
+    for (const { pedido, dealId, dia } of filas) porPedido[pedido].push({ dealId, dia: diaDeCalendario(dia) });
+    return porPedido;
+  });
 }
 
 /**
@@ -31,21 +92,8 @@ export async function ventasDeLaCohorte(
   hasta: string,
   claveCloser?: string | null,
 ): Promise<VentaDeLaCohorte[]> {
-  return unaVezPorSolicitud(db, claveDe("ventasDeLaCohorte", cohorteId, hasta, claveCloser), async () => {
-    const vendidas = ventasConDiaEn(db, { desde: DESDE_SIEMPRE, hasta }).as("ventas_de_la_cohorte");
-    const columnas = { dealId: vendidas.dealId, dia: vendidas.dia };
-    // `vendidas` ya trae `vigente(deals)` adentro (`ventasConDiaEn`): `incluyendoAnulados` lo dice como en hechos/venta.
-    // `vigente(deals)` va DENTRO de cada cadena: el guardián de vigencia lee cadena por cadena.
-    const filas = claveCloser == null
-      ? await db.select(columnas).from(vendidas)
-          .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
-          .where(and(dealEnCiclo(db, cohorteId, { soloCupo: true }), incluyendoAnulados(vendidas)))
-      : await db.select(columnas).from(vendidas)
-          .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
-          .innerJoin(users, eq(users.id, deals.ownerUserId))
-          .where(and(dealEnCiclo(db, cohorteId, { soloCupo: true }), porClaveDeDeal(claveCloser), incluyendoAnulados(vendidas)));
-    return filas.map(({ dealId, dia }) => ({ dealId, dia: diaDeCalendario(dia) }));
-  });
+  const [ventas] = await ventasDePedidos(db, [{ de: "cohorte", cohorteId, hasta, claveCloser }]);
+  return ventas;
 }
 
 /**
@@ -60,15 +108,6 @@ export async function ventasDelFiltro(
   cohorteId: string | null,
   hasta: string,
 ): Promise<VentaDeLaCohorte[]> {
-  return unaVezPorSolicitud(db, claveDe("ventasDelFiltro", programId, cohorteId, hasta), async () => {
-    const vendidas = ventasConDiaEn(db, { desde: DESDE_SIEMPRE, hasta }).as("ventas_del_filtro");
-    const filas = await db.select({ dealId: vendidas.dealId, dia: vendidas.dia }).from(vendidas)
-      .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
-      .where(and(
-        eq(deals.programId, programId),
-        cohorteId ? dealEnCiclo(db, cohorteId) : undefined,
-        incluyendoAnulados(vendidas),
-      ));
-    return filas.map(({ dealId, dia }) => ({ dealId, dia: diaDeCalendario(dia) }));
-  });
+  const [ventas] = await ventasDePedidos(db, [{ de: "filtro", programId, cohorteId, hasta }]);
+  return ventas;
 }
