@@ -109,6 +109,24 @@ describe("unaVezPorSolicitud", () => {
     expect(lecturas).toBe(2);
   });
 
+  it("unaVezPorElemento lee el conjunto una vez y deja cada elemento con la clave de unaVezPorSolicitud", async () => {
+    // Falla si unaVezPorElemento lee de a uno, relee lo ya recordado o guarda el lote con otra clave: entonces la tabla
+    // de Pauta (438) vuelve a una consulta por columna y ROAS y costo por agenda no encuentran la memoria llena.
+    const { unaVezPorElemento, unaVezPorSolicitud } = fabrica();
+    const lotes: string[][] = [];
+    const leer = async (faltantes: string[]) => {
+      lotes.push(faltantes);
+      return faltantes.map((letra) => letra.toUpperCase());
+    };
+    const clave = (letra: string) => claveDe("letra", letra);
+    expect(await unaVezPorElemento(dbApp, ["a", "b", "a"], clave, leer)).toEqual(["A", "B", "A"]);
+    expect(await unaVezPorElemento(dbApp, ["b", "c"], clave, leer)).toEqual(["B", "C"]);
+    expect(lotes).toEqual([["a", "b"], ["c"]]);
+    let sueltas = 0;
+    expect(await unaVezPorSolicitud(dbApp, claveDe("letra", "a"), async () => `${++sueltas}`)).toBe("A");
+    expect(sueltas).toBe(0);
+  });
+
   it("arma claves estables para objetos e ids", () => {
     expect(claveDe("pregunta", { b: 2, a: 1 }, ["z", "a"]))
       .toBe(claveDe("pregunta", { a: 1, b: 2 }, ["a", "z"]));

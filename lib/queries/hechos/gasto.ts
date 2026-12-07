@@ -1,11 +1,12 @@
 import { and, asc, between, eq, isNotNull, or, sql } from "drizzle-orm";
 import { cuentasPublicitarias, gastoPauta, pautaObjetos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Rango } from "@/lib/queries/dashboard";
-import { coberturaDeGasto, type CoberturaDeGasto } from "@/lib/pauta/cobertura-de-gasto";
+import { coberturaDeGastoDeRangos, type CoberturaDeGasto, type PedidoDeGasto } from "@/lib/pauta/cobertura-de-gasto";
 import { convertirGasto, type MonedaGasto } from "@/lib/pauta/convertir-gasto";
-import { tasasDelRango } from "@/lib/trm/consultar";
+import { tasasDeRangos, type TasasDelRango } from "@/lib/trm/consultar";
+import { rangoUnionPorPrograma } from "@/lib/rangos";
 import { aplicarPagina, condicionesDeFiltros, expresionDeOrden, seleccionarDimensiones, totalDeConsulta } from "@/lib/queries/hechos/consultar";
 import type { ConsultaAgrupada, ConsultaDeLista, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
 import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
@@ -114,21 +115,50 @@ export async function gastoConvertido(
   rango: Rango,
   destino: MonedaGasto = "USD",
 ): Promise<VistaGasto> {
-  const [crudos, tasas, cobertura] = await Promise.all([
-    unaVezPorSolicitud(db, claveDe("gastoCrudo", programId, rango.desde, rango.hasta), () => db
-      .select({
-        fecha: gastoPauta.fecha,
-        monto: gastoPauta.monto,
-        moneda: gastoPauta.moneda,
-        idMetaAnuncio: pautaObjetos.idMeta,
-        cuentaId: cuentaDelGasto,
-      })
-      .from(gastoPauta)
-      .leftJoin(pautaObjetos, conObjeto)
-      .where(and(eq(gastoPauta.programId, programId), between(gastoPauta.fecha, rango.desde, rango.hasta), esGastoPaid))),
-    tasasDelRango(db, rango.desde, rango.hasta),
-    coberturaDeGasto(db, programId, rango),
+  return (await gastoConvertidoDeRangos(db, [{ programId, rango }], destino))[0];
+}
+
+type GastoCrudo = { fecha: string; monto: string; moneda: string; idMetaAnuncio: string | null; cuentaId: string | null };
+
+/**
+ * El gasto convertido de VARIOS pedidos (programa y rango) con una lectura de crudos, una de TRM y dos de cobertura en
+ * total (438), y por pedido el armado de siempre. Cada pedido queda en la memoria con las claves de `gastoConvertido`:
+ * ROAS y costo por agenda, que todavía piden de a un rango, encuentran su gasto ya leído.
+ */
+export async function gastoConvertidoDeRangos(
+  db: Db,
+  pedidos: readonly PedidoDeGasto[],
+  destino: MonedaGasto = "USD",
+): Promise<VistaGasto[]> {
+  const [crudos, tasas, coberturas] = await Promise.all([
+    unaVezPorElemento(db, pedidos, (pedido) => claveDe("gastoCrudo", pedido.programId, pedido.rango.desde, pedido.rango.hasta), async (porLeer) => {
+      const filas = await db
+        .select({
+          programId: gastoPauta.programId,
+          fecha: gastoPauta.fecha,
+          monto: gastoPauta.monto,
+          moneda: gastoPauta.moneda,
+          idMetaAnuncio: pautaObjetos.idMeta,
+          cuentaId: cuentaDelGasto,
+        })
+        .from(gastoPauta)
+        .leftJoin(pautaObjetos, conObjeto)
+        .where(and(esGastoPaid, or(...rangoUnionPorPrograma(porLeer).map(({ programId, rango }) =>
+          and(eq(gastoPauta.programId, programId), between(gastoPauta.fecha, rango.desde, rango.hasta))))))
+        // Un orden fijo: la suma en coma flotante da lo mismo leída por conjunto o sola.
+        .orderBy(asc(gastoPauta.fecha), asc(gastoPauta.id));
+      // El mismo predicado de cada pedido, en memoria: su programa y `desde <= fecha <= hasta` (el `between` de siempre).
+      return porLeer.map(({ programId, rango }) => filas
+        .filter((fila) => fila.programId === programId && rango.desde <= fila.fecha && fila.fecha <= rango.hasta)
+        .map(({ fecha, monto, moneda, idMetaAnuncio, cuentaId }): GastoCrudo => ({ fecha, monto, moneda, idMetaAnuncio, cuentaId })));
+    }),
+    tasasDeRangos(db, pedidos.map((pedido) => pedido.rango)),
+    coberturaDeGastoDeRangos(db, pedidos),
   ]);
+  return pedidos.map((_, i) => armarGasto(crudos[i], tasas[i], coberturas[i], destino));
+}
+
+function armarGasto(crudos: readonly GastoCrudo[], tasas: TasasDelRango, cobertura: CoberturaDeGasto, destino: MonedaGasto): VistaGasto {
   const convertidos = convertirGasto(
     crudos.map((g) => ({ dia: g.fecha, monto: g.monto, moneda: g.moneda })),
     tasas.porDia,

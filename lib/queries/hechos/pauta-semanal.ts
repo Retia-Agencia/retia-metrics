@@ -13,19 +13,19 @@ import type { Rango } from "@/lib/queries/dashboard";
 import { dineroDeConjuntosDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import * as agenda from "@/lib/queries/hechos/agenda";
 import * as envio from "@/lib/queries/hechos/envio";
-import { cuentaDelGasto, cuentasDelPrograma, esGastoPaid, gastoConvertido, NOMBRE_SIN_CUENTA, type VistaGasto } from "@/lib/queries/hechos/gasto";
+import { cuentaDelGasto, cuentasDelPrograma, esGastoPaid, gastoConvertidoDeRangos, NOMBRE_SIN_CUENTA, type VistaGasto } from "@/lib/queries/hechos/gasto";
 import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
 import * as venta from "@/lib/queries/hechos/venta";
 import { valoresVendidosDeDeals } from "@/lib/queries/saldo";
 import { semanasDelRango } from "@/lib/rangos";
 import { costoPorAgendaDelCrm, type CostoPorAgendaDelCrm } from "@/lib/queries/hechos/costo-agenda-crm";
 import { costoPorAgendaDeVentana, type CostoPorAgenda } from "@/lib/semaforo/costo-por-agenda";
-import { tasasDelRango } from "@/lib/trm/consultar";
+import { tasasDeRangos } from "@/lib/trm/consultar";
 import { sumarDias } from "@/lib/dias-habiles";
 import { nombreCorto, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 import { estadoDeCobertura, type RazonConCobertura } from "@/lib/cobertura";
 import { cargarRoasDePauta, type RenglonRoas } from "@/lib/queries/roas-de-pauta";
-import { showPorCitaDelRango, type ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
+import { showPorCitaDeRangos, type ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
 import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 
@@ -159,18 +159,17 @@ function sumarCampo(filas: readonly GastoAgrupado[], campo: keyof GastoAgrupado)
   return filas.reduce((total, fila) => total + Number(fila[campo] ?? 0), 0);
 }
 
-async function convertirFilas(
-  db: Db,
+/** Convierte filas con la TRM ya leída: `porDia` cubre todos sus días (438: una lectura de TRM para la tabla entera). */
+function convertirFilas(
   filas: readonly GastoAgrupado[],
-  rango: Rango,
+  porDia: ReadonlyMap<string, number>,
   campo: "monto" | "montoConImpresiones",
   destino: "COP" | "USD",
-): Promise<{ valor: number | null; razon: string | null }> {
+): { valor: number | null; razon: string | null } {
   if (filas.length === 0) return { valor: 0, razon: null };
-  const tasas = await tasasDelRango(db, rango.desde, rango.hasta);
   const convertido = convertirGasto(
     filas.map((fila) => ({ dia: fila.fecha, monto: fila[campo], moneda: fila.moneda })),
-    tasas.porDia,
+    porDia,
     destino,
   );
   if (convertido.diasSinTrm.length > 0) {
@@ -238,8 +237,8 @@ function celdaDeRazonConCobertura(razon: RazonConCobertura, motivoVacio: string)
   return celda(razon.valor, estado === "parcial" ? { estado: "parcial", razon: motivo } : OK);
 }
 
-async function celdasDelRango(
-  db: Db,
+function celdasDelRango(
+  porDia: ReadonlyMap<string, number>,
   rango: Rango,
   gastos: readonly GastoAgrupado[],
   conteos: Conteos,
@@ -249,12 +248,12 @@ async function celdasDelRango(
   showPorCita: ShowPorCita,
   roasDeCohorte: RenglonRoas | null,
   corte: CortePauta | null | undefined,
-): Promise<Record<ClavePautaSemanal, CeldaPautaSemanal>> {
+): Record<ClavePautaSemanal, CeldaPautaSemanal> {
   const filasGasto = gastos.reduce((n, fila) => n + fila.filas, 0);
-  const inversionCop = await convertirFilas(db, gastos, rango, "monto", "COP");
-  const gastoCpmCop = await convertirFilas(db, gastos.filter((fila) => fila.filasImpresiones > 0), rango, "montoConImpresiones", "COP");
+  const inversionCop = convertirFilas(gastos, porDia, "monto", "COP");
+  const gastoCpmCop = convertirFilas(gastos.filter((fila) => fila.filasImpresiones > 0), porDia, "montoConImpresiones", "COP");
   const otrasCampanasCop = inversionCop.valor === null ? undefined : costoCrm?.gastoOtras;
-  const inversionUsd = corte ? await convertirFilas(db, gastos, rango, "monto", "USD") : null;
+  const inversionUsd = corte ? convertirFilas(gastos, porDia, "monto", "USD") : null;
   const coberturaVenta = coberturaDeVenta(conteos);
   const razonGasto = !gastoUsd ? "Sin gasto de Meta para este corte"
     : gastoUsd.diasSinTrm.length > 0 ? `Falta TRM para ${gastoUsd.diasSinTrm.join(", ")}`
@@ -507,7 +506,8 @@ export async function cargarPautaSemanal(
   }) : undefined;
   const roasDelPeriodo = corte ? cargarRoasDePauta(db, args.programId, args.rango, args.hoy, ahora, null, corte) : null;
   const sinDetalleDeAgenda = corte?.nivel === "conjunto" || corte?.nivel === "anuncio";
-  const [gastos, agendas, ventas, registros, cuentasMeta, tasasDelPeriodo] = await Promise.all([
+  const rangos = [args.rango, ...columnas];
+  const [gastos, agendas, ventas, registros, cuentasMeta, tasasPorRango] = await Promise.all([
     db.select({
       cuentaId: cuentaDelGasto,
       semana: semanaDelGasto,
@@ -562,20 +562,30 @@ export async function cargarPautaSemanal(
       universo: "completos",
     }).then((filas) => filas.map((fila) => ({ dia: fila.dia!, envios: fila.envios }))),
     args.porCuenta ? cuentasDelPrograma(db, args.programId) : Promise.resolve([]),
-    args.porCuenta ? tasasDelRango(db, args.rango.desde, args.rango.hasta) : Promise.resolve(null),
+    // 438: la TRM de todas las columnas en una lectura; cada rango queda en la memoria para quien la pida suelta.
+    tasasDeRangos(db, rangos),
   ]);
-  const rangos = [args.rango, ...columnas];
   const soloDealsDe = corte
     ? { ids: await idsDeDealsDelCorte(db, args.programId, corte) }
     : { area: "paid" };
-  // 438: el dinero de todas las columnas sale de una sola lectura (deals y saldos), no de dos consultas por columna.
-  const dineroPorRango = await dineroDeConjuntosDeVentas(db, rangos.map((rango) => ventas.filter((fila) => enRango(fila.dia, rango)).map((fila) => fila.dealId)));
+  // 438: el dinero, el gasto convertido y el show por cita de todas las columnas salen de una lectura cada uno, no de
+  // varias consultas por columna.
+  const [dineroPorRango, gastosUsd, showsPorCita] = await Promise.all([
+    dineroDeConjuntosDeVentas(db, rangos.map((rango) => ventas.filter((fila) => enRango(fila.dia, rango)).map((fila) => fila.dealId))),
+    corte ? rangos.map(() => null) : gastoConvertidoDeRangos(db, rangos.map((rango) => ({ programId: args.programId, rango }))),
+    showPorCitaDeRangos(rangos.map((rango) => ({
+      programId: args.programId,
+      rango,
+      cohorteId: args.cohorteId,
+      claveCloser: null,
+      soloDealsDe,
+    })), ahora, db),
+  ]);
   const porRango = await porColumnas(rangos, async (rango, i) => {
     // El denominador del costo es la MISMA cifra que pinta la celda "Agendadas" de ese rango (412 F); la ventana
     // la recibe en vez de volver a contarla, y el costo del CRM reusa su gasto en vez de leerla otra vez (503c).
     const agendasCrm = agendas.filter((fila) => enRango(fila.dia, rango)).reduce((n, fila) => n + fila.agendas, 0);
-    const [gastoUsd, costoMeta, roas, showPorCita] = await Promise.all([
-      corte ? null : gastoConvertido(db, args.programId, rango),
+    const [costoMeta, roas] = await Promise.all([
       sinDetalleDeAgenda ? null : costoPorAgendaDeVentana(db, {
         programId: args.programId,
         desde: rango.desde,
@@ -586,19 +596,12 @@ export async function cargarPautaSemanal(
       }),
       roasDelPeriodo && rango === args.rango && args.cohorteId === null ? roasDelPeriodo
         : cargarRoasDePauta(db, args.programId, rango, args.hoy, ahora, args.cohorteId, corte),
-      showPorCitaDelRango({
-        programId: args.programId,
-        rango,
-        cohorteId: args.cohorteId,
-        claveCloser: null,
-        soloDealsDe,
-      }, ahora, db),
     ]);
     const costoCrm = costoMeta ? costoPorAgendaDelCrm(costoMeta, agendasCrm) : null;
-    return { gastoUsd, costoMeta, costoCrm, dinero: dineroPorRango[i], roas, showPorCita };
+    return { gastoUsd: gastosUsd[i], costoMeta, costoCrm, dinero: dineroPorRango[i], roas, showPorCita: showsPorCita[i] };
   });
-  const celdas = await Promise.all(rangos.map(async (rango, i) => marcarEnCurso(await celdasDelRango(
-    db,
+  const celdas = rangos.map((rango, i) => marcarEnCurso(celdasDelRango(
+    tasasPorRango[i].porDia,
     rango,
     gastos.filter((fila) => enRango(fila.fecha, rango)),
     conteosDelRango({ rango, agendas, ventas, registros, dinero: porRango[i].dinero }),
@@ -608,9 +611,9 @@ export async function cargarPautaSemanal(
     porRango[i].showPorCita,
     porRango[i].roas?.total ?? null,
     corte,
-  ), rango, args.hoy, paso, i === 0)));
-  const subfilas = tasasDelPeriodo === null ? null : subfilasPorCuenta({
-    rangos, celdas, gastos, cuentas: cuentasMeta, tasas: tasasDelPeriodo.porDia,
+  ), rango, args.hoy, paso, i === 0));
+  const subfilas = !args.porCuenta ? null : subfilasPorCuenta({
+    rangos, celdas, gastos, cuentas: cuentasMeta, tasas: tasasPorRango[0].porDia,
     costos: porRango.map((r) => r.costoMeta),
   });
   const filas: FilaPautaSemanal[] = DEFINICION_FILAS.map((definicion) => {
@@ -621,8 +624,9 @@ export async function cargarPautaSemanal(
       ...(sub ? { subfilas: sub } : {}),
     };
   });
-  const dias = await Promise.all(diasEntre(args.rango.desde, args.rango.hasta).map(async (dia) => {
-    const inversion = await convertirFilas(db, gastos.filter((fila) => fila.fecha === dia), { desde: dia, hasta: dia }, "monto", "COP");
+  // La TRM del periodo cubre cada uno de sus días: da lo mismo que leer la de cada día solo.
+  const dias = diasEntre(args.rango.desde, args.rango.hasta).map((dia) => {
+    const inversion = convertirFilas(gastos.filter((fila) => fila.fecha === dia), tasasPorRango[0].porDia, "monto", "COP");
     const delDia = ventas.filter((fila) => fila.dia === dia);
     return {
       dia,
@@ -632,7 +636,7 @@ export async function cargarPautaSemanal(
       vendidoUsd: delDia.reduce((n, fila) => n + (fila.valor ?? 0), 0),
       ventasSinValor: delDia.filter((fila) => fila.valor === null).length,
     };
-  }));
+  });
   return { paso, columnas, filas, dias };
   });
 }
