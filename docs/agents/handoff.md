@@ -35,6 +35,30 @@ esta sesión (decisión de Mani del 18-nov). Commits con archivos nombrados, pul
 ```
 ## Memory
 
+### 7-dic · Pedido de Juanjo (CS): cédula, descarga de Students, CS que opera como closer, y retiro del abono adicional (517 a 520)
+- **En main y producción:** 520 tiempo 1 (PR #172), 517 (PR #173, migración 0171 aplicada; main ya tenía la 0170 del 472, por eso
+  la cédula renumeró a 0171), 518 (PR #174) y 519 (PR #178, squash `39270e45`, ADR 0149; la bandera sigue apagada). Estados de
+  los tickets en `a05d8ae7`. Script `scripts/520-retirar-adicionales.ts --aplicar` corrido con el ok de Mani: los
+  3 abonos `adicional` (1 vigente, 2 anulados) pasaron a `ticket` con rastro; 0 `adicional` en producción, la línea del 1:1 de Rosario
+  con saldo 0, el deal sigue en Abonado y la caja de octubre no cambió (USD 24.529 Comunicarte, 18.675 Tactical, 3.014 Confianza).
+- **Decidido por Mani (7-dic):** la cédula es un solo campo sin tipo y opcional. La venta del 1:1 de Rosario (deal `bf940c18`, solo
+  tenía el abono adicional) pasa a contar el 21-oct y no el 7-dic: Ventas de octubre +1 y de diciembre -1 (primer pago, ADR 0136).
+- **Permisos:** `fijaCedula` decide por rol (`marcaOnboardingDelPrograma`), no por la bandera: el CS que además opera como closer no
+  pierde la cédula de los students ajenos. 519 pasó cuatro rondas de revisión adversarial de Codex: la membresía se exige con un solo
+  resolvedor (`programaOperativo`, `lib/auth/operacion.ts`) en acciones, CSV y MCP, la ficha del lead abre por capacidad y el menú
+  solo ofrece operación en los programas que la persona opera. La puerta `alcance` del MCP (solo ver el programa, sin
+  membresía) es una lista cerrada: `marcar_onboarded` y `desmarcar_onboarded`; un guardián en `tests/mcp-acciones-alcance.test.ts`
+  falla si otra acción la declara, y ampliarla exige un ADR que enmiende el 0149.
+- **Recorrido visual** (base local, `retia.localhost:3010` por la cookie compartida con otro servidor en `localhost:3000`): CS sin y
+  con bandera, closer ajeno (solo lectura) y gerente (caja sin desglose de adicionales), en oscuro, claro y 375 px. Dejó dos arreglos:
+  el buscador anuncia la cédula y el CSV trae el nombre del SKU (no solo el código).
+- **CI:** entre 19:18 y ~19:45 UTC Actions dio `startup_failure` en todo el repo (también main); se recuperó solo. Un push hecho en
+  esa ventana no tiene corrida: se relanza con un commit vacío.
+- **Falta:** 520 tiempo 2, lo toma la sesión padre (borrar `abonos.concepto` y el enum en dos tiempos; reescribir los fixtures que pasan
+  `concepto: "adicional"` a `abonoDePrueba`, y `lib/deshacer/registro.ts:211`, `lib/deals/venta-de-la-pasarela.ts:178`). Encender la
+  bandera de Juanjo en Ajustes › Usuarios después de que Daniel o Alejo confirmen que aparece como closer en Hub, Mi espacio y
+  comisiones, y de darle membresía en los programas donde vende. Recorrido de 519 en producción con Juanjo.
+
 ### 1-dic · MCP del closer: reja central de alcance (386) y guía de onboarding (sesión de Mani)
 - **En main:** PR #115 (squash `24143448`, CI verde). Reja central de visibilidad en `preparar_accion` y `confirmar_cambio`
   (ADR 0144): un deal ajeno se ve como inexistente y confirmar revalida el dueño actual dentro de la transacción. Tanda
