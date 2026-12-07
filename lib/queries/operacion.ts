@@ -3,7 +3,7 @@ import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { veDetalleTecnico, veSoloLoBasicoDelLead } from "@/lib/auth/roles";
 import { actorOperativo, alcanceDeInbox } from "@/lib/auth/contexto-operativo";
-import { alcanceDeDeals, dealVisiblePara } from "@/lib/auth/alcance-deals";
+import { alcanceDeDeals, alcanceDeDealsDeRol, dealVisiblePara } from "@/lib/auth/alcance-deals";
 import { fichaDeLead, fichaSinDetalleDeCitas } from "@/lib/queries/ficha-lead";
 import { fichaDeDeal } from "@/lib/queries/ficha-deal";
 import { opcionesDeTablero, parsearFiltros, tableroKanban, vistaDelTablero } from "@/lib/queries/kanban";
@@ -33,7 +33,8 @@ export async function fichaDeDealVisible(
   if (!actor) return null;
   const ficha = await fichaDeDeal(db, programId, dealId, veDetalleTecnico(rol), actor);
   if (!ficha) return null;
-  const alcance = await alcanceDeDeals(session);
+  // El rol llega del llamador (rolDeVista en la app, contexto.rol en el MCP): aquí no se leen cookies (ADR 0144).
+  const alcance = alcanceDeDealsDeRol(rol, session.user.id);
   return dealVisiblePara(alcance, ficha.owner?.id ?? null) ? { ficha, actor } : null;
 }
 
