@@ -1,5 +1,5 @@
 import type { Rol, SujetoDeCapacidad } from "@/lib/auth/roles";
-import { administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, puedeVerOperacion, trabajaContenido, trabajaLeads, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
+import { administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, puedeVerOperacion, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
 
 export type ItemNav = {
   href: string;
@@ -164,6 +164,12 @@ export function navParaRol(
   sujeto: SujetoDeCapacidad,
   programa: { slug: string; activo: boolean } | null,
   alcanceLimitado = false,
+  /**
+   * ¿La persona opera el programa elegido? (ADR 0149, `operativosEntre` en el servidor). Quien opera
+   * por su rol opera todo lo que ve; quien opera solo por «Opera como closer» necesita membresía, y
+   * sin ella no se le ofrecen las tabs de trabajar leads aunque vea el programa por su alcance de pauta.
+   */
+  operaElPrograma: boolean = puedeVerOperacion(sujeto.rol),
 ): ItemNav[] {
   const { rol } = sujeto;
   if (!rol) return [];
@@ -237,8 +243,9 @@ export function navParaRol(
       });
     }
     // Leads: la base del programa, lo que todavia no es oportunidad (ticket 072). Mismo
-    // alcance que Deals; Personas se queda como buscador entre programas.
-    items.push({
+    // alcance que Deals; Personas se queda como buscador entre programas. Leads, Deals, Inbox,
+    // Calls y Recursos solo si opera ESTE programa (ADR 0149).
+    if (operaElPrograma) items.push({
       href: rutaDePrograma(programa.slug, "leads"),
       etiqueta: "Leads",
       icono: "leads",
@@ -246,7 +253,7 @@ export function navParaRol(
     });
     // Deals: el Kanban del programa (ADR 0050, ticket 069). Lo ven gerente y closer (y el
     // developer por `esAccesoTotal`); un closer solo en sus programas.
-    items.push({
+    if (operaElPrograma) items.push({
       href: rutaDePrograma(programa.slug, "deals"),
       etiqueta: "Deals",
       icono: "deals",
@@ -266,21 +273,24 @@ export function navParaRol(
     // Agendados sin dueño— (ADR 0050, ticket 070). Junto a Deals, del mismo programa; un
     // closer solo en sus programas. El boton de reclamar lo ve quien trabaja leads, pero
     // la reja de verdad es el servidor.
-    items.push({
-      href: rutaDePrograma(programa.slug, "inbox"),
-      etiqueta: "Inbox",
-      icono: "inbox",
-      roles: ["gerente", "closer"],
-    });
-    items.push({
-      href: rutaDePrograma(programa.slug, "calls"),
-      etiqueta: "Calls",
-      icono: "calls",
-      roles: ["gerente", "closer"],
-    });
+    if (operaElPrograma) {
+      items.push({
+        href: rutaDePrograma(programa.slug, "inbox"),
+        etiqueta: "Inbox",
+        icono: "inbox",
+        roles: ["gerente", "closer"],
+      });
+      items.push({
+        href: rutaDePrograma(programa.slug, "calls"),
+        etiqueta: "Calls",
+        icono: "calls",
+        roles: ["gerente", "closer"],
+      });
+    }
     // Students: los deals en Ganado Pago Parcial o Ganado Pagado Completo por cohorte (ticket 099). Reemplaza las
-    // pestañas `Estudiantes <cohorte>` de las hojas; mismo alcance que Deals.
-    items.push({
+    // pestañas `Estudiantes <cohorte>` de las hojas; mismo alcance que Deals. Por capacidad
+    // (`veStudents`): el paid trafficker con «Opera como closer» no la abre, así que no se le ofrece.
+    if (veStudents(rol)) items.push({
       href: rutaDePrograma(programa.slug, "students"),
       etiqueta: "Students",
       icono: "students",
@@ -307,7 +317,7 @@ export function navParaRol(
   // Solo quien ADMINISTRA ve los controles de edicion (`esAdministrador`, ADR 0025 punto 5),
   // y eso se decide en el servidor (ticket 023).
   if (programa?.activo) {
-    items.push({ href: rutaDePrograma(programa.slug, "recursos"), etiqueta: "Recursos", icono: "recursos", roles: ["gerente", "closer"] });
+    if (operaElPrograma) items.push({ href: rutaDePrograma(programa.slug, "recursos"), etiqueta: "Recursos", icono: "recursos", roles: ["gerente", "closer"] });
   } else if (programa && leePrograma(rol)) {
     items.push({ href: rutaDePrograma(programa.slug, "programa"), etiqueta: "Programa", icono: "programa", roles: ["gerente", "paid_trafficker"] });
   }

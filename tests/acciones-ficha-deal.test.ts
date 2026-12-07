@@ -536,6 +536,16 @@ describe("paid trafficker con «Opera como closer»: el programa operativo exige
     expect((await deal(despues)).etapa).toBe("contactado");
   });
 
+  // Falla si el menú y `/recursos` vuelven a ofrecer la operación en todo programa del alcance de pauta:
+  // con membresía solo en A, el paid trafficker opera A y no B; el gerente, los dos sin preguntar nada.
+  it("los programas que opera, entre los visibles, son los de su membresía", async () => {
+    const { operativosEntre } = await import("@/lib/auth/operacion");
+    const pt = await ptConCapacidad(true);
+    const visibles = [{ id: programaA, slug: "a" }, { id: programaB, slug: "b" }];
+    expect(await operativosEntre(db, { userId: pt, rol: "paid_trafficker", operaComoCloser: true }, visibles)).toEqual([visibles[0]]);
+    expect(await operativosEntre(db, { userId: gerente, rol: "gerente", operaComoCloser: false }, visibles)).toEqual(visibles);
+  });
+
   // Falla si los buscadores vuelven a resolver el programa solo por alcance: sin membresía, el paid
   // trafficker con la capacidad leía los leads de todo programa de su alcance de pauta.
   it("sin membresía no lee leads ni por el buscador de la app ni por el MCP; con ella, sí", async () => {

@@ -60,8 +60,17 @@ export async function programaOperativoPorSlug(
 /** Los programas visibles que la persona opera, para lo que recorre todos (el buscador del MCP). */
 export async function programasOperativos(db: Db, actor: ActorDeOperacion): Promise<ProgramaVisible[]> {
   if (!abreOperacion(actor)) return [];
-  const visibles = await programasVisibles(actor.userId, actor.rol, db);
-  if (puedeVerOperacion(actor.rol)) return visibles;
+  return operativosEntre(db, actor, await programasVisibles(actor.userId, actor.rol, db));
+}
+
+/**
+ * De una lista de programas que ya se leyó (los visibles de la sesión), los que la persona opera.
+ * Para quien ya tiene la lista (el menú, la redirección de `/recursos`): gerente, closer y developer
+ * la reciben tal cual sin consultar nada; quien opera solo por la capacidad pregunta su membresía.
+ */
+export async function operativosEntre<P extends { id: string }>(db: Db, actor: ActorDeOperacion, visibles: readonly P[]): Promise<P[]> {
+  if (!abreOperacion(actor)) return [];
+  if (puedeVerOperacion(actor.rol)) return [...visibles];
   const opera = await Promise.all(visibles.map((p) => operaEnPrograma(db, actor, p.id)));
   return visibles.filter((_, i) => opera[i]);
 }

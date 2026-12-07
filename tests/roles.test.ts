@@ -264,8 +264,8 @@ describe("navegacion por rol", () => {
   // no los conoce de antemano: slugs inventados, nunca los reales.
   const SLUG = "programa-a";
   const PROGRAMA = { slug: SLUG, activo: true };
-  const rutasDe = (rol: Rol, programa: { slug: string; activo: boolean } | null = PROGRAMA, operaComoCloser = false) =>
-    navParaRol(sujeto(rol, operaComoCloser), programa).map((i) => i.href);
+  const rutasDe = (rol: Rol, programa: { slug: string; activo: boolean } | null = PROGRAMA, operaComoCloser = false, operaElPrograma?: boolean) =>
+    navParaRol(sujeto(rol, operaComoCloser), programa, false, operaElPrograma).map((i) => i.href);
 
   it("el closer no ve las rutas de administracion exclusivas de gerente", () => {
     // `/nerd-stats` es la unica ruta exclusiva que queda en la nav (ticket 025).
@@ -389,7 +389,7 @@ describe("navegacion por rol", () => {
   // Falla si el customer success con «Opera como closer» pierde Students o Mi espacio al ganar las pestañas
   // de closer, o si le aparecen pestañas que siguen pidiendo rol (Próxima cohorte) o tablero (ADR 0149).
   it("el customer success con capacidad ve las pestañas de closer más Students y Mi espacio", () => {
-    expect(rutasDe("customer_success", PROGRAMA, true).sort()).toEqual([
+    expect(rutasDe("customer_success", PROGRAMA, true, true).sort()).toEqual([
       "/mi-espacio",
       `/p/${SLUG}/calls`,
       `/p/${SLUG}/deals`,
@@ -398,6 +398,23 @@ describe("navegacion por rol", () => {
       `/p/${SLUG}/recursos`,
       `/p/${SLUG}/students`,
     ]);
+  });
+
+  // Falla si el menú vuelve a ofrecer las pestañas de trabajar leads en todo programa visible: el paid
+  // trafficker con «Opera como closer» ve A y B por su alcance de pauta, pero solo opera A (su membresía),
+  // y en B las guardas le responden 404. Conserva Hub y Programa de pauta en los dos (ADR 0149).
+  it("el paid trafficker con capacidad ve la operación solo en el programa que opera", () => {
+    const OPERACION = ["leads", "deals", "inbox", "calls", "recursos"];
+    const enA = rutasDe("paid_trafficker", { slug: "programa-a", activo: true }, true, true);
+    const enB = rutasDe("paid_trafficker", { slug: "programa-b", activo: true }, true, false);
+    for (const tab of OPERACION) {
+      expect(enA).toContain(`/p/programa-a/${tab}`);
+      expect(enB).not.toContain(`/p/programa-b/${tab}`);
+    }
+    for (const rutas of [enA, enB]) expect(rutas.some((r) => r.endsWith("/students"))).toBe(false);
+    expect(enB).toEqual(expect.arrayContaining(["/p/programa-b/hub", "/p/programa-b/programa"]));
+    // Sin el dato, quien opera por su rol conserva la operación (no se le pide nada nuevo).
+    expect(rutasDe("closer", { slug: "programa-b", activo: true })).toContain("/p/programa-b/leads");
   });
 
   it("el gerente con capacidad conserva su navegación administrativa y Mi espacio de closer", () => {

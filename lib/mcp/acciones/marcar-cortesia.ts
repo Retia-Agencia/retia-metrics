@@ -12,7 +12,7 @@ const argumentos = z.object({
 
 async function ejecutar(
   db: Parameters<typeof marcarCortesia>[0],
-  actor: Parameters<typeof marcarCortesia>[1],
+  actor: Parameters<typeof marcarCortesia>[1] & { operaComoCloser: boolean },
   objetivo: ObjetivoAccionMcp,
 ) {
   await exigirDealVisible(db, actor, objetivo.id);
