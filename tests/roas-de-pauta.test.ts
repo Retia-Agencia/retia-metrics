@@ -1,11 +1,14 @@
 import { abonoDePrueba, lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
+import type { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, cuentasPublicitarias, deals, dealEtapaHistorial, gastoPauta, leads, pautaObjetos, programs, sources, submissions, tasasCambio, users } from "@/lib/db/schema";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import * as porSolicitud from "@/lib/db/por-solicitud";
+import { calls, cohorts, cuentasPublicitarias, deals, dealEtapaHistorial, gastoPauta, leads, pautaObjetos, programs, sources, submissions, tasasCambio, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { listaDeMetrica, proyectarParaPauta } from "@/lib/queries/metricas-con-filas";
 import { estadoDeCobertura } from "@/lib/cobertura";
-import { cargarRoasDePauta, filtrarEnviosDePauta, MOTIVO_GASTO_POR_CANAL } from "@/lib/queries/roas-de-pauta";
+import { cargarRoasDePauta, cargarRoasDeRangos, filtrarEnviosDePauta, MOTIVO_GASTO_POR_CANAL, type PedidoDeRoas } from "@/lib/queries/roas-de-pauta";
+import { abrirSolicitud, moduloConMemoria } from "./helpers/memoria-por-solicitud";
 import { cifrasDeSinOrigen, filasDeQueTraeVentas, listaDeOrigen, type ContextoDeOrigen } from "@/lib/pauta/cifras-de-origen";
 import { COLUMNAS_CSV_CITAS_PAUTA, csvDeCitasPauta } from "@/lib/pauta/csv-citas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -294,5 +297,110 @@ describe("ROAS de Pauta: casos que siembran sus propias ventas y citas", () => {
     expect(vacio).toMatchObject({ revisar: true });
     expect(vacio!.costo.valor).toBeNull();
     expect(filas.find((f) => f.id === "ad1")).toMatchObject({ revisar: false });
+  });
+});
+
+// 438: la tabla de Pauta pide el ROAS de varias columnas y programas a la vez. Escribe cohortes y pares: se rehace por test.
+describe("ROAS de Pauta por conjunto: cada pedido igual que leído solo", () => {
+  const AHORA = new Date("2026-10-03T12:00:00-05:00");
+  let cruce: { parcial: string; completo: string; deal: string };
+  let envioAjeno: string;
+
+  beforeEach(async () => {
+    await vaciar();
+    await sembrarBase();
+  });
+
+  /** Dos programas con rangos solapados (total y semanas), cohortes distintas, uno vacío y uno ajeno que nadie pide. */
+  async function sembrarConjunto(): Promise<PedidoDeRoas[]> {
+    await escenario();
+    // Un parcial del 1-oct cuyo completo llega el 2-oct: la pareja cruza de la columna de la semana 1 a la de la 2.
+    const completo = await envio({ token: "cruza", dia: "2026-10-02" });
+    const parcial = (await db.insert(submissions).values({ leadId: completo.leadId, sourceId, token: "cruza", esParcial: true,
+      fechaEnvio: null, createdAt: new Date("2026-10-01T09:00:00-05:00"),
+      utmSource: "facebook", utmMedium: "cpc", utmId: "ad1" }).returning())[0];
+    const dealCruce = await vender({ ...completo, envioId: parcial.id }, "250", "2026-10-02");
+    await db.insert(calls).values({ programId, dealId: dealCruce.id, resultado: "show",
+      fechaAgenda: new Date("2026-10-02T15:00:00-05:00"), createdAt: new Date("2026-10-02T09:00:00-05:00") });
+    cruce = { parcial: parcial.id, completo: completo.envioId, deal: dealCruce.id };
+    await envio({ programa: "otro", dia: "2026-09-30" });
+    // El ajeno tiene envío, venta y gasto en los mismos días, pero ningún pedido es suyo.
+    const ajeno = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "ajeno-roas", nombre: "Ajeno" }).returning())[0].id;
+    const fuenteAjena = (await db.insert(sources).values({ programId: ajeno, nombre: "Formulario" }).returning())[0].id;
+    const leadAjeno = (await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: ajeno,
+      emailNormalizado: "roas-ajeno@test.co", nombre: "Ajeno" }).returning())[0];
+    envioAjeno = (await db.insert(submissions).values({ leadId: leadAjeno.id, sourceId: fuenteAjena, token: "ajeno", esParcial: false,
+      fechaEnvio: new Date("2026-10-01T10:00:00-05:00"), createdAt: new Date("2026-10-01T10:00:00-05:00"),
+      utmSource: "facebook", utmMedium: "cpc", utmId: "ad1" }).returning())[0].id;
+    await vender({ leadId: leadAjeno.id, envioId: envioAjeno, programa: ajeno }, "500", "2026-10-02");
+    const vacio = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "vacio-roas", nombre: "Vacío" }).returning())[0].id;
+    // Las cohortes van al final: las líneas de prueba ya quedaron en la C0 de cada programa, así que solo los deals que se
+    // marcan abajo son de estas.
+    const [cohorteA, cohorteB] = await db.insert(cohorts).values([
+      { programId, codigo: "C-A", metaCupos: 10 },
+      { programId: otroProgramId, codigo: "C-B", metaCupos: 10 },
+    ]).returning();
+    await db.update(deals).set({ cohortId: cohorteA.id }).where(eq(deals.id, dealCruce.id));
+    await db.update(deals).set({ cohortId: cohorteB.id }).where(eq(deals.programId, otroProgramId));
+    await db.insert(gastoPauta).values([
+      { programId: otroProgramId, fecha: "2026-10-01", monto: "50", moneda: "USD", origen: "manual", area: "paid" },
+      { programId: otroProgramId, fecha: "2026-09-30", monto: "84000", moneda: "COP", origen: "manual", area: "paid" },
+      { programId: ajeno, fecha: "2026-10-01", monto: "999999", moneda: "COP", origen: "manual", area: "paid" },
+    ]);
+    const pedido = (programa: string, desde: string, hasta: string, cohorteId: string | null = null): PedidoDeRoas =>
+      ({ programId: programa, rango: { desde, hasta }, hoy: HOY, ahora: AHORA, cohorteId });
+    return [
+      pedido(programId, "2026-10-01", "2026-10-02"),
+      pedido(programId, "2026-10-01", "2026-10-01"),
+      pedido(programId, "2026-10-02", "2026-10-02"),
+      pedido(programId, "2026-10-01", "2026-10-02", cohorteA.id),
+      pedido(otroProgramId, "2026-09-30", "2026-10-02"),
+      pedido(otroProgramId, "2026-10-01", "2026-10-01", cohorteB.id),
+      pedido(vacio, "2026-10-01", "2026-10-02"),
+    ];
+  }
+
+  it("cada pedido leído por conjunto da la misma vista que leído solo, sin cruzar rangos, cohortes ni programas", async () => {
+    // Falla si cargarRoasDeRangos reparte mal una lectura del superconjunto (envíos, parejas, extras, deals, citas,
+    // ventas por fecha, escalera o gasto): una columna de la tabla de Pauta toma filas de otra semana, otra cohorte u
+    // otro programa y deja de mostrar lo mismo que la página de ese programa con ese rango.
+    const pedidos = await sembrarConjunto();
+    const conjunto = await cargarRoasDeRangos(db, pedidos);
+    const sueltos = [];
+    for (const p of pedidos) sueltos.push(await cargarRoasDePauta(db, p.programId, p.rango, p.hoy, p.ahora, p.cohorteId));
+    expect(conjunto).toEqual(sueltos);
+    // El ancla: la pareja que cruza de semana cuenta solo donde cae el completo, con su venta; la cohorte se queda con su
+    // deal; el programa vacío no tiene nada y el envío del ajeno no aparece en ningún pedido.
+    expect(conjunto[1].envios.some((e) => e.envioId === cruce.completo || e.envioId === cruce.parcial)).toBe(false);
+    expect(conjunto[2].envios.find((e) => e.envioId === cruce.completo)?.venta?.dealId).toBe(cruce.deal);
+    expect(conjunto[3].envios.map((e) => e.envioId)).toEqual([cruce.completo]);
+    expect(conjunto[6]).toMatchObject({ envios: [], total: { registros: 0, ventas: 0 } });
+    expect(conjunto.flatMap((vista) => vista.envios.map((e) => e.envioId))).not.toContain(envioAjeno);
+  });
+
+  it("después del conjunto, el ROAS de uno de sus pedidos pedido solo no vuelve a la base", async () => {
+    // Falla si cargarRoasDePauta y cargarRoasDeRangos dejan de guardar cada pedido con la misma clave: la página que pide
+    // una columna que la tabla de Pauta ya leyó en la misma solicitud repetiría todas sus consultas.
+    const pedidos = await sembrarConjunto();
+    // La memoria por solicitud solo existe para la base de la app; aquí se activa sobre PGlite, solo en este test.
+    const conMemoria = await moduloConMemoria(async () => porSolicitud);
+    abrirSolicitud();
+    const espias = [
+      vi.spyOn(porSolicitud, "unaVezPorSolicitud").mockImplementation(conMemoria.unaVezPorSolicitud),
+      vi.spyOn(porSolicitud, "unaVezPorElemento").mockImplementation(conMemoria.unaVezPorElemento),
+    ];
+    const consultas = vi.spyOn((db as Db & { $client: PGlite }).$client, "query");
+    try {
+      const conjunto = await cargarRoasDeRangos(db, pedidos);
+      expect(consultas).toHaveBeenCalled();
+      consultas.mockClear();
+      const semana = pedidos[1];
+      const suelto = await cargarRoasDePauta(db, semana.programId, semana.rango, semana.hoy, semana.ahora, semana.cohorteId);
+      expect(consultas).not.toHaveBeenCalled();
+      expect(suelto).toBe(conjunto[1]);
+    } finally {
+      consultas.mockRestore();
+      for (const espia of espias) espia.mockRestore();
+    }
   });
 });

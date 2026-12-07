@@ -1,8 +1,11 @@
 import type { Db } from "@/lib/db/tipos";
-import { objetosDePautaDelPrograma } from "@/lib/pauta/objetos-del-programa";
+import { objetosDePautaDelPrograma, type ObjetoDePautaCacheado } from "@/lib/pauta/objetos-del-programa";
+
+/** Lo que la atribución lee de un objeto de Meta; aparte para quien ya leyó los objetos de varios programas (438). */
+export function objetoParaAtribucion({ idMeta, nombre, nivel, padreIdMeta, cuentaId }: ObjetoDePautaCacheado) {
+  return { idMeta, nombre, nivel, padreIdMeta, cuentaId };
+}
 
 export async function objetosParaAtribucionDePauta(db: Db, programId: string) {
-  return (await objetosDePautaDelPrograma(db, programId)).map(
-    ({ idMeta, nombre, nivel, padreIdMeta, cuentaId }) => ({ idMeta, nombre, nivel, padreIdMeta, cuentaId }),
-  );
+  return (await objetosDePautaDelPrograma(db, programId)).map((objeto) => objetoParaAtribucion(objeto));
 }

@@ -1,22 +1,33 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cuentasPublicitarias, deals, dealEtapaHistorial, gastoPauta, leads, pautaObjetos, programs, sources, submissions, tasasCambio } from "@/lib/db/schema";
+import { medir } from "@/lib/db/medidor";
 import type { Db } from "@/lib/db/tipos";
 import { coberturaDeGasto, coberturaDeGastoDeRangos } from "@/lib/pauta/cobertura-de-gasto";
+import { EVENTO_AGENDA_META } from "@/lib/pauta/meta-api";
 import { gastoConvertido, gastoConvertidoDeRangos } from "@/lib/queries/hechos/gasto";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
-import { costoPorAgendaDeVentana } from "@/lib/semaforo/costo-por-agenda";
+import { costoPorAgendaDeVentana, costoPorAgendaDeVentanas, type PedidoDeCostoPorAgenda } from "@/lib/semaforo/costo-por-agenda";
 import { tasasDelRango, tasasDeRangos } from "@/lib/trm/consultar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { abrirSolicitud } from "./helpers/memoria-por-solicitud";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+
+// La memoria por solicitud ACTIVA, como en un render: así se prueba que lo leído por conjunto queda recordado. Cada
+// lectura "sola" abre su propia solicitud (`abrirSolicitud`), o la paridad compararía la memoria contra sí misma.
+vi.mock("@/lib/db/por-solicitud", async (importActual) =>
+  (await import("./helpers/memoria-por-solicitud")).moduloConMemoria(importActual));
 
 let db: Db;
 let cerrar: () => Promise<void>;
 let vaciar: () => Promise<void>;
 
 beforeAll(async () => ({ db, cerrar, vaciar } = await crearBaseReutilizable()));
-beforeEach(async () => vaciar());
+beforeEach(async () => {
+  abrirSolicitud();
+  await vaciar();
+});
 afterAll(async () => cerrar());
 
 describe("paridad del gasto", () => {
@@ -118,7 +129,10 @@ describe("gasto por conjunto", () => {
     const pedidos = await sembrar();
     const conjunto = await gastoConvertidoDeRangos(db, pedidos);
     const sueltos = [];
-    for (const pedido of pedidos) sueltos.push(await gastoConvertido(db, pedido.programId, pedido.rango));
+    for (const pedido of pedidos) {
+      abrirSolicitud();
+      sueltos.push(await gastoConvertido(db, pedido.programId, pedido.rango));
+    }
     expect(conjunto).toEqual(sueltos);
     // El ancla: ni el programa ajeno ni el gasto orgánico entran; el día sin TRM queda en 0 y se informa.
     expect(conjunto.map((vista) => vista.totalUsd)).toEqual([175, 125, 50, 0, 80, 30, 0]);
@@ -131,7 +145,10 @@ describe("gasto por conjunto", () => {
     const pedidos = await sembrar();
     const conjunto = await coberturaDeGastoDeRangos(db, pedidos);
     const sueltas = [];
-    for (const pedido of pedidos) sueltas.push(await coberturaDeGasto(db, pedido.programId, pedido.rango));
+    for (const pedido of pedidos) {
+      abrirSolicitud();
+      sueltas.push(await coberturaDeGasto(db, pedido.programId, pedido.rango));
+    }
     expect(conjunto).toEqual(sueltas);
     expect(conjunto[0]).toMatchObject({ primerDia: "2026-10-02", ultimoDia: "2026-10-13" });
     expect(conjunto[0].diasSinFila).toHaveLength(12);
@@ -144,9 +161,112 @@ describe("gasto por conjunto", () => {
     const rangos = [...(await sembrar()).map((pedido) => pedido.rango), { desde: "2026-09-28", hasta: "2026-10-02" }, { desde: "2026-10-13", hasta: "2026-10-14" }];
     const conjunto = await tasasDeRangos(db, rangos);
     const sueltas = [];
-    for (const rango of rangos) sueltas.push(await tasasDelRango(db, rango.desde, rango.hasta));
+    for (const rango of rangos) {
+      abrirSolicitud();
+      sueltas.push(await tasasDelRango(db, rango.desde, rango.hasta));
+    }
     expect(conjunto).toEqual(sueltas);
     expect(conjunto[0].faltantes).toEqual(["2026-10-13", "2026-10-14"]);
     expect(conjunto.at(-1)).toMatchObject({ faltantes: ["2026-10-13", "2026-10-14"], etiqueta: null });
+  });
+});
+
+/**
+ * 438: el costo por agenda de todas las columnas y programas se lee por conjunto. Dos programas con ventanas que se
+ * solapan (total y semanas), uno sin gasto, un tercero que no se pide, gasto que no es paid, un día sin TRM, campañas de
+ * agenda y de lanzamiento y un corte por campaña: cada pedido debe dar lo mismo leído en el conjunto que leído solo.
+ */
+describe("costo por agenda por conjunto", () => {
+  async function sembrarCostos(): Promise<Array<PedidoDeCostoPorAgenda & { agendasCrm: number }>> {
+    const [a, b, ajeno, vacio] = await db.insert(programs).values([
+      { ...PROGRAMA_DE_PRUEBA, slug: "costo-a", nombre: "A" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "costo-b", nombre: "B" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "costo-ajeno", nombre: "Ajeno" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "costo-vacio", nombre: "Vacío" },
+    ]).returning();
+    // Campaña, conjunto y anuncio: el gasto cuelga del anuncio y el costo lo agrupa por su campaña.
+    const anuncio = async (programId: string, clave: string, proposito: "agenda" | "lanzamiento", eventoOptimizacion: string | null = null) => {
+      const [cuenta] = await db.insert(cuentasPublicitarias).values({
+        programId, idMeta: `cuenta-${clave}`, nombre: `Cuenta ${clave}`, moneda: "COP", zonaHoraria: "America/Bogota",
+      }).returning();
+      const objeto = { programId, cuentaId: cuenta.id, estado: "ACTIVE" };
+      await db.insert(pautaObjetos).values([
+        { ...objeto, idMeta: `camp-${clave}`, nivel: "campana", nombre: `Campaña ${clave}`, proposito },
+        { ...objeto, idMeta: `set-${clave}`, nivel: "conjunto", padreIdMeta: `camp-${clave}`, nombre: `Set ${clave}`, eventoOptimizacion },
+      ]);
+      const [ad] = await db.insert(pautaObjetos).values({
+        ...objeto, idMeta: `ad-${clave}`, nivel: "anuncio", padreIdMeta: `set-${clave}`, nombre: `Ad ${clave}`,
+      }).returning();
+      return ad.id;
+    };
+    const agendaA = await anuncio(a.id, "agenda-a", "agenda");
+    const lanzamientoA = await anuncio(a.id, "lanzamiento-a", "lanzamiento");
+    // B nunca reporta agendas de Meta, pero su conjunto optimiza para agenda: mide agendas, así que da 0 y no nulo.
+    const agendaB = await anuncio(b.id, "agenda-b", "agenda", EVENTO_AGENDA_META);
+    const agendaAjeno = await anuncio(ajeno.id, "agenda-ajeno", "agenda");
+    // Un hueco sin TRM el 13 y el 14 de octubre.
+    await db.insert(tasasCambio).values([
+      { vigenteDesde: "2026-10-01", vigenteHasta: "2026-10-05", pesosPorDolar: "4000", fuente: "prueba" },
+      { vigenteDesde: "2026-10-06", vigenteHasta: "2026-10-12", pesosPorDolar: "4100", fuente: "prueba" },
+      { vigenteDesde: "2026-10-15", vigenteHasta: "2026-10-31", pesosPorDolar: "4200", fuente: "prueba" },
+    ]);
+    const meta = (programId: string, pautaObjetoId: string, fecha: string, monto: string, moneda: "COP" | "USD", metricas = {}) =>
+      ({ programId, pautaObjetoId, fecha, monto, moneda, origen: "meta_api" as const, ...metricas });
+    const manual = (programId: string, fecha: string, monto: string, moneda: "COP" | "USD", area: "paid" | "organico" | "referidos") =>
+      ({ programId, fecha, monto, moneda, origen: "manual" as const, area });
+    await db.insert(gastoPauta).values([
+      meta(a.id, agendaA, "2026-10-02", "300000", "COP", { agendasMeta: 2 }),
+      meta(a.id, lanzamientoA, "2026-10-02", "20", "USD", { registrosMeta: 5 }),
+      meta(a.id, agendaA, "2026-10-07", "30", "USD", { agendasMeta: 1 }),
+      meta(a.id, agendaA, "2026-10-13", "10", "USD", { agendasMeta: 0 }),
+      manual(a.id, "2026-10-13", "50000", "COP", "paid"),
+      manual(a.id, "2026-10-14", "80000", "COP", "organico"),
+      meta(b.id, agendaB, "2026-10-05", "50", "USD"),
+      meta(b.id, agendaB, "2026-10-20", "126000", "COP"),
+      manual(b.id, "2026-10-20", "1000", "COP", "referidos"),
+      meta(ajeno.id, agendaAjeno, "2026-10-02", "999999", "COP", { agendasMeta: 7 }),
+      manual(ajeno.id, "2026-10-07", "10", "USD", "paid"),
+    ]);
+    // 1-oct-2026 es jueves: el total de A y sus tres semanas, B con dos ventanas solapadas, el programa sin gasto y un
+    // corte por la campaña de agenda de A. Las agendas las trae quien pinta la celda, como en la tabla de Pauta.
+    return [
+      { programId: a.id, desde: "2026-10-01", hasta: "2026-10-15", agendasCrm: 4 },
+      { programId: a.id, desde: "2026-10-01", hasta: "2026-10-04", agendasCrm: 1 },
+      { programId: a.id, desde: "2026-10-05", hasta: "2026-10-11", agendasCrm: 2 },
+      { programId: a.id, desde: "2026-10-12", hasta: "2026-10-15", agendasCrm: 1 },
+      { programId: b.id, desde: "2026-10-04", hasta: "2026-10-25", agendasCrm: 2 },
+      { programId: b.id, desde: "2026-10-18", hasta: "2026-10-25", agendasCrm: 0 },
+      { programId: vacio.id, desde: "2026-10-01", hasta: "2026-10-31", agendasCrm: 0 },
+      { programId: a.id, desde: "2026-10-01", hasta: "2026-10-15", corte: { nivel: "campana", id: "camp-agenda-a" }, agendasCrm: 3 },
+    ];
+  }
+
+  it("el costo de cada pedido es el mismo leído por conjunto que solo", async () => {
+    // Falla si costoPorAgendaDeVentanas reparte mal el gasto, el árbol, la TRM o la cobertura entre pedidos: una columna
+    // de la tabla de Pauta tomaría gasto de otro programa o de otra semana y su costo por agenda no sería el de esa ventana.
+    const pedidos = await sembrarCostos();
+    const conjunto = await costoPorAgendaDeVentanas(db, pedidos);
+    const sueltos = [];
+    for (const pedido of pedidos) {
+      abrirSolicitud();
+      sueltos.push(await costoPorAgendaDeVentana(db, pedido));
+    }
+    expect(conjunto).toEqual(sueltos);
+    // El ancla: ni el programa ajeno ni el gasto orgánico entran; la fila en USD del día sin TRM no suma y se avisa.
+    expect(conjunto[0]).toMatchObject({ gasto: 473000, gastoTotal: 553000, agendasMeta: 3, lanzamiento: { gasto: 80000, registrosMeta: 5 } });
+    expect(conjunto[0].notas).toEqual([{ tipo: "problema", texto: "Sin TRM del 2026-10-13: 1 filas en USD no se sumaron." }]);
+    expect(conjunto[4]).toMatchObject({ gasto: 326000, gastoTotal: 326000, agendasMeta: 0 });
+    expect(conjunto[6]).toMatchObject({ gasto: 0, gastoTotal: 0, agendasMeta: null, agendasCrm: 0 });
+    expect(conjunto[7]).toMatchObject({ gasto: 423000, gastoTotal: 423000 });
+  });
+
+  it("deja cada lectura en la memoria: una columna pedida sola después no vuelve a la base", async () => {
+    // Falla si costoPorAgendaDeVentanas recuerda el gasto, el árbol, si el programa mide agendas, la cobertura o la TRM
+    // con una clave distinta de la de su versión de uno: quien pida una columna suelta después volvería a leer la base.
+    const pedidos = await sembrarCostos();
+    const conjunto = await costoPorAgendaDeVentanas(db, pedidos);
+    const { valor, costo } = await medir("/hub", () => costoPorAgendaDeVentana(db, pedidos[4]));
+    expect(costo.consultas).toBe(0);
+    expect(valor).toEqual(conjunto[4]);
   });
 });

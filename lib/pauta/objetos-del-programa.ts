@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { db as dbDeLaApp } from "@/lib/db";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { pautaObjetos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 
@@ -49,45 +49,49 @@ async function leerObjetosDePauta(db: Db, programId: string): Promise<ObjetoDePa
   return filas;
 }
 
+/** El árbol de un programa, por la caché compartida de Next si aplica. Sin memoria del render: la pone quien llama. */
+function leerObjetosDelPrograma(db: Db, programId: string): Promise<ObjetoDePautaCacheado[]> {
+  if (!usaCacheDePauta(db)) return leerObjetosDePauta(db, programId);
+  return unstable_cache(
+    () => leerObjetosDePauta(dbDeLaApp, programId),
+    ["pauta-objetos", programId],
+    { tags: ["pauta-objetos"], revalidate: SEGUNDOS_DE_CACHE_DE_PAUTA },
+  )();
+}
+
 export function objetosDePautaDelPrograma(
   db: Db,
   programId: string,
 ): Promise<ObjetoDePautaCacheado[]> {
-  return unaVezPorSolicitud(db, claveDe("objetosDePautaDelPrograma", programId), () => {
-    if (!usaCacheDePauta(db)) return leerObjetosDePauta(db, programId);
-    return unstable_cache(
-      () => leerObjetosDePauta(dbDeLaApp, programId),
-      ["pauta-objetos", programId],
-      { tags: ["pauta-objetos"], revalidate: SEGUNDOS_DE_CACHE_DE_PAUTA },
-    )();
-  });
+  return unaVezPorSolicitud(db, claveDe("objetosDePautaDelPrograma", programId), () => leerObjetosDelPrograma(db, programId));
 }
 
-export function objetosDePautaDeProgramas(
+/**
+ * El árbol de VARIOS programas. Cada programa queda en la memoria con la clave de `objetosDePautaDelPrograma` (438):
+ * quien lo pida suelto, o dentro de otro conjunto, después no relee.
+ */
+export async function objetosDePautaDeProgramas(
   db: Db,
   programIds: string[],
 ): Promise<Map<string, ObjetoDePautaCacheado[]>> {
-  if (programIds.length === 0) return Promise.resolve(new Map());
-  return unaVezPorSolicitud(db, claveDe("objetosDePautaDeProgramas", programIds), async () => {
-    if (usaCacheDePauta(db)) {
-      const filasPorPrograma = await Promise.all(programIds.map(async (programId) => [
-        programId,
-        await objetosDePautaDelPrograma(db, programId),
-      ] as const));
-      return new Map(filasPorPrograma);
-    }
+  const unicos = [...new Set(programIds)];
+  const arboles = await unaVezPorElemento(db, unicos, (programId) => claveDe("objetosDePautaDelPrograma", programId), async (faltantes) => {
+    // Con la caché de Next cada programa ya tiene su entrada, compartida entre solicitudes. Se lee sin memoria: la
+    // clave de cada programa ya la tiene este conjunto, y pedirla adentro esperaría a sí misma.
+    if (usaCacheDePauta(db)) return Promise.all(faltantes.map((programId) => leerObjetosDelPrograma(db, programId)));
 
     const filas = await db.select({
       programId: pautaObjetos.programId,
       ...columnasDeObjetoDePauta,
-    }).from(pautaObjetos).where(inArray(pautaObjetos.programId, programIds));
-    const porPrograma = new Map(programIds.map((programId) => [
+    }).from(pautaObjetos).where(inArray(pautaObjetos.programId, faltantes));
+    const porPrograma = new Map(faltantes.map((programId) => [
       programId,
       [] as ObjetoDePautaCacheado[],
     ] as const));
     for (const { programId, ...objeto } of filas) porPrograma.get(programId)?.push(objeto);
-    return porPrograma;
+    return faltantes.map((programId) => porPrograma.get(programId)!);
   });
+  return new Map(unicos.map((programId, i) => [programId, arboles[i]]));
 }
 
 export function invalidarObjetosDePauta(): void {

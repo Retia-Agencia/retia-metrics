@@ -1,19 +1,21 @@
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { and, asc, desc, eq, gte, isNotNull, lte, or } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/pg-core";
 import { razon, type RazonConCobertura } from "@/lib/cobertura";
 import { fotosPauta, gastoPauta, pautaObjetos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { diaHabilAnterior } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
-import { coberturaDeGasto, diaCubierto, motivoDeGasto } from "@/lib/pauta/cobertura-de-gasto";
+import { coberturaDeGastoDeRangos, diaCubierto, motivoDeGasto, type PedidoDeGasto } from "@/lib/pauta/cobertura-de-gasto";
 import { convertirGasto } from "@/lib/pauta/convertir-gasto";
 import { agendasDePauta, agendasDelCorte } from "@/lib/queries/hechos/agenda";
 import { sumarDias } from "@/lib/dias-habiles";
-import { tasasDelRango } from "@/lib/trm/consultar";
+import { tasasDelRango, tasasDeRangos } from "@/lib/trm/consultar";
 import { codigoCortoDeCampana, idsDeCampanas, type PropositoCampana } from "@/lib/pauta/proposito";
 import { EVENTO_AGENDA_META } from "@/lib/pauta/meta-api";
-import { objetosDePautaDelPrograma } from "@/lib/pauta/objetos-del-programa";
+import { objetosDePautaDeProgramas } from "@/lib/pauta/objetos-del-programa";
+import { rangoUnionPorPrograma } from "@/lib/rangos";
 
 export interface NotaSemaforo {
   tipo: "problema" | "info";
@@ -80,7 +82,12 @@ type FilaDeGasto = {
 
 type SumaDeCuenta = { gasto: number; gastoTotal: number; agendasMeta: number; tieneAgendasMeta: boolean };
 
-async function sumarEnCop(db: Db, filas: FilaDeGasto[], idsCampanas: readonly string[]): Promise<{
+/**
+ * Suma en COP con la TRM ya leída (438). Solo usa `porDia` de cada día de sus filas: la tasa de un día no depende del
+ * rango con que se leyó (es la primera publicación por `vigente_desde` que lo cubre), así que da lo mismo la del rango
+ * del pedido que la del primer al último día de las filas.
+ */
+function sumarEnCop(porDia: ReadonlyMap<string, number>, filas: FilaDeGasto[], idsCampanas: readonly string[]): {
   gasto: number;
   gastoTotal: number;
   agendasMeta: number | null;
@@ -106,7 +113,7 @@ async function sumarEnCop(db: Db, filas: FilaDeGasto[], idsCampanas: readonly st
   }> };
   notas: NotaSemaforo[];
   porCuenta: Map<string | null, SumaDeCuenta>;
-}> {
+} {
   let gasto = 0;
   let gastoTotal = 0;
   let gastoLanzamiento = 0;
@@ -115,12 +122,7 @@ async function sumarEnCop(db: Db, filas: FilaDeGasto[], idsCampanas: readonly st
   let registrosMetaLanzamiento = 0;
   let tieneRegistrosMetaLanzamiento = false;
   const sinTrm = new Map<string, number>();
-  const desde = filas.reduce<string | null>((menor, fila) => menor === null || fila.dia < menor ? fila.dia : menor, null);
-  const hasta = filas.reduce<string | null>((mayor, fila) => mayor === null || fila.dia > mayor ? fila.dia : mayor, null);
-  const tasas = desde === null || hasta === null
-    ? { porDia: new Map<string, number>() }
-    : await tasasDelRango(db, desde, hasta);
-  const convertidos = convertirGasto(filas, tasas.porDia, "COP");
+  const convertidos = convertirGasto(filas, porDia, "COP");
   const campanas = new Map<string, {
     idMeta: string;
     nombre: string;
@@ -223,15 +225,27 @@ function totalDeAgendas(filas: Array<{ agendas: number }>): number {
  * vez ese dato o si un conjunto del árbol optimiza para el evento de agenda configurado en Meta.
  */
 async function programaMideAgendasMeta(db: Db, programId: string): Promise<boolean> {
-  return unaVezPorSolicitud(db, claveDe("programaMideAgendasMeta", programId), async () => {
-    const [fila] = await db.select({ id: gastoPauta.id }).from(gastoPauta).where(and(
+  return (await programasMidenAgendasMeta(db, [programId]))[0];
+}
+
+/**
+ * Lo mismo para VARIOS programas en una consulta (438), cada uno recordado con la clave de `programaMideAgendasMeta`.
+ * La pregunta de cada programa sigue con su `limit 1` (unidas con `union all`): no recorre todo su gasto. El árbol de
+ * los que no tienen fila sale de una lectura para todos.
+ */
+async function programasMidenAgendasMeta(db: Db, programIds: readonly string[]): Promise<boolean[]> {
+  return unaVezPorElemento(db, programIds, (programId) => claveDe("programaMideAgendasMeta", programId), async (faltantes) => {
+    const reportoAgendas = (programId: string) => db.select({ programId: gastoPauta.programId }).from(gastoPauta).where(and(
       eq(gastoPauta.programId, programId),
       eq(gastoPauta.origen, "meta_api"),
       isNotNull(gastoPauta.agendasMeta),
     )).limit(1);
-    if (fila !== undefined) return true;
-    return (await objetosDePautaDelPrograma(db, programId)).some((objeto) =>
-      objeto.nivel === "conjunto" && objeto.eventoOptimizacion === EVENTO_AGENDA_META);
+    const [primera, segunda, ...resto] = faltantes.map(reportoAgendas);
+    const filas = faltantes.length === 1 ? await primera : await unionAll(primera, segunda, ...resto);
+    const conFila = new Set(filas.map((fila) => fila.programId));
+    const arboles = await objetosDePautaDeProgramas(db, faltantes.filter((programId) => !conFila.has(programId)));
+    return faltantes.map((programId) => conFila.has(programId) || arboles.get(programId)!.some((objeto) =>
+      objeto.nivel === "conjunto" && objeto.eventoOptimizacion === EVENTO_AGENDA_META));
   });
 }
 
@@ -335,10 +349,18 @@ async function costoDesdeFotos(
     }).then(totalDeAgendas),
     programaMideAgendasMeta(db, args.programId),
   ]);
-  const suma = await sumarEnCop(db, args.corte ? fotos.filter((f) => args.corte!.nivel === "cuenta_meta"
-    ? f.cuentaId === args.corte!.id : f.campanaIdMeta === args.corte!.id) : fotos, idsCampanas);
+  const filas = args.corte ? fotos.filter((f) => args.corte!.nivel === "cuenta_meta"
+    ? f.cuentaId === args.corte!.id : f.campanaIdMeta === args.corte!.id) : fotos;
+  const suma = sumarEnCop(await tasasDeLasFilas(db, filas), filas, idsCampanas);
   return completar(suma.gasto, agendasCrm, suma.agendasMeta, suma.notas, mide, suma.campanas, suma.lanzamiento, suma.gastoTotal,
     { base: 1, faltan: 0, motivo: null, calculable: true }, suma.porCuenta);
+}
+
+/** La TRM del primer al último día de unas filas; sin filas no lee. Es la lectura de siempre del día en curso. */
+async function tasasDeLasFilas(db: Db, filas: readonly { dia: string }[]): Promise<ReadonlyMap<string, number>> {
+  const desde = filas.reduce<string | null>((menor, fila) => menor === null || fila.dia < menor ? fila.dia : menor, null);
+  const hasta = filas.reduce<string | null>((mayor, fila) => mayor === null || fila.dia > mayor ? fila.dia : mayor, null);
+  return desde === null || hasta === null ? new Map<string, number>() : (await tasasDelRango(db, desde, hasta)).porDia;
 }
 
 export async function costoPorAgenda(
@@ -361,77 +383,142 @@ export async function costoPorAgenda(
   });
 }
 
-export async function costoPorAgendaDeVentana(
-  db: Db,
-  args: {
-    programId: string; desde: string; hasta: string; cohorteId?: string | null; corte?: CortePauta | null;
-    /** Las agendas ya contadas por quien pinta la celda (tabla de Pauta): con ellas no se vuelven a leer (503c). */
-    agendasCrm?: number;
-  },
-): Promise<CostoPorAgenda> {
-  const filas = await gastoParaCostoPorAgenda(db, args.programId, args.desde, args.hasta);
-  const objetos = await objetosDePautaDelPrograma(db, args.programId);
-  const objetosPorId = new Map(objetos.map((objeto) => [objeto.id, objeto]));
-  const objetosPorIdMeta = new Map(objetos.map((objeto) => [objeto.idMeta, objeto]));
-  const filasConCampana: FilaDeGasto[] = filas.map((fila) => {
-    const anuncio = fila.pautaObjetoId ? objetosPorId.get(fila.pautaObjetoId) : undefined;
-    const conjunto = args.corte && anuncio?.nivel === "conjunto" ? anuncio : anuncio?.nivel === "anuncio" && anuncio.padreIdMeta
-      ? objetosPorIdMeta.get(anuncio.padreIdMeta)
-      : undefined;
-    const campana = args.corte && anuncio?.nivel === "campana" ? anuncio : conjunto?.nivel === "conjunto" && conjunto.padreIdMeta
-      ? objetosPorIdMeta.get(conjunto.padreIdMeta)
-      : undefined;
-    return {
-      ...fila,
-      campanaId: campana?.nivel === "campana" ? campana.id : null,
-      campanaIdMeta: campana?.nivel === "campana" ? campana.idMeta : null,
-      campanaNombre: campana?.nivel === "campana" ? campana.nombre : null,
-      campanaEstado: campana?.nivel === "campana" ? campana.estado : null,
-      proposito: campana?.nivel === "campana" ? campana.proposito : null,
-      // La cuenta del objeto del gasto, igual que `cuentaDelGasto` del hecho de gasto (416).
-      cuentaId: anuncio?.cuentaId ?? null,
-    };
-  });
-  const [idsCampanas, agendasCrm, mide, coberturaGasto] = await Promise.all([
-    idsDeCampanas(db),
-    args.agendasCrm !== undefined ? args.agendasCrm
-      : args.corte ? agendasDelCorte(db, { ...args, corte: args.corte }) : agendasDePauta(db, {
-        programId: args.programId,
-        rango: { desde: args.desde, hasta: args.hasta },
-        cohorteId: args.cohorteId,
-      }).then(totalDeAgendas),
-    programaMideAgendasMeta(db, args.programId),
-    coberturaDeGasto(db, args.programId, { desde: args.desde, hasta: args.hasta }),
-  ]);
-  const suma = await sumarEnCop(db, args.corte ? filasConCampana.filter((f) => args.corte!.nivel === "cuenta_meta"
-    ? f.cuentaId === args.corte!.id : f.campanaIdMeta === args.corte!.id) : filasConCampana, idsCampanas);
-  let base = 0;
-  let faltan = 0;
-  for (let dia = args.desde; dia <= args.hasta; dia = sumarDias(dia, 1)) {
-    if (diaCubierto(dia, coberturaGasto)) base++;
-    else faltan++;
-  }
-  return completar(suma.gasto, agendasCrm, suma.agendasMeta, suma.notas, mide, suma.campanas, suma.lanzamiento, suma.gastoTotal,
-    { base, faltan, motivo: faltan > 0 ? motivoDeGasto(coberturaGasto) : null, calculable: faltan === 0 }, suma.porCuenta);
+/** Un pedido de costo por agenda: un programa y una ventana, los argumentos de siempre de `costoPorAgendaDeVentana`. */
+export interface PedidoDeCostoPorAgenda {
+  programId: string; desde: string; hasta: string; cohorteId?: string | null; corte?: CortePauta | null;
+  /** Las agendas ya contadas por quien pinta la celda (tabla de Pauta): con ellas no se vuelven a leer (503c). */
+  agendasCrm?: number;
 }
 
-async function gastoParaCostoPorAgenda(db: Db, programId: string, desde: string, hasta: string) {
-  return unaVezPorSolicitud(db, claveDe("gastoParaCostoPorAgenda", programId, desde, hasta), () => db.select({
-    dia: gastoPauta.fecha,
-    monto: gastoPauta.monto,
-    moneda: gastoPauta.moneda,
-    agendasMeta: gastoPauta.agendasMeta,
-    registrosMeta: gastoPauta.registrosMeta,
-    pautaObjetoId: gastoPauta.pautaObjetoId,
-  }).from(gastoPauta).where(and(
-    eq(gastoPauta.programId, programId),
-    gte(gastoPauta.fecha, desde),
-    lte(gastoPauta.fecha, hasta),
-    or(
-      eq(gastoPauta.origen, "meta_api"),
-      and(eq(gastoPauta.origen, "manual"), eq(gastoPauta.area, "paid")),
-    ),
-  )));
+export async function costoPorAgendaDeVentana(db: Db, args: PedidoDeCostoPorAgenda): Promise<CostoPorAgenda> {
+  // El caso de uno lee sus agendas a la par del resto cuando no se las dan: una consulta, como siempre.
+  return (await costosDeVentanas(db, [args], agendasDelPedido(db, args).then((agendas) => [agendas])))[0];
+}
+
+/**
+ * El costo por agenda de VARIOS pedidos (programas y ventanas) con lecturas que no crecen con ellos (438): gasto,
+ * árbol, ids de campaña, si cada programa mide agendas, cobertura y TRM se leen una vez para todos, y cada pedido se
+ * arma igual que leído solo. Cada lectura queda en la memoria con la clave de su versión de uno. Nada de un programa
+ * entra al costo de otro (ADR 0043): cada pedido toma solo las filas de su programa y su ventana.
+ */
+export async function costoPorAgendaDeVentanas(
+  db: Db,
+  pedidos: ReadonlyArray<PedidoDeCostoPorAgenda & { agendasCrm: number }>,
+): Promise<CostoPorAgenda[]> {
+  // Las agendas las trae quien pinta las celdas: leerlas aquí sería una consulta por pedido («Consultar por conjunto»).
+  return costosDeVentanas(db, pedidos, Promise.resolve(pedidos.map((pedido) => pedido.agendasCrm)));
+}
+
+async function costosDeVentanas(
+  db: Db,
+  pedidos: readonly PedidoDeCostoPorAgenda[],
+  agendasDeLosPedidos: Promise<number[]>,
+): Promise<CostoPorAgenda[]> {
+  if (pedidos.length === 0) return [];
+  const pedidosDeGasto = pedidos.map(({ programId, desde, hasta }) => ({ programId, rango: { desde, hasta } }));
+  const programIds = [...new Set(pedidos.map((pedido) => pedido.programId))];
+  const [gastos, objetosPorPrograma, idsCampanas, miden, coberturas, agendas] = await Promise.all([
+    gastoParaCostoPorAgendaDeRangos(db, pedidosDeGasto),
+    objetosDePautaDeProgramas(db, programIds),
+    idsDeCampanas(db),
+    programasMidenAgendasMeta(db, programIds),
+    coberturaDeGastoDeRangos(db, pedidosDeGasto),
+    agendasDeLosPedidos,
+  ]);
+  const midePorPrograma = new Map(programIds.map((programId, i) => [programId, miden[i]]));
+  const filasDeSuma = pedidos.map((args, i) => {
+    const filas = gastos[i];
+    const objetos = objetosPorPrograma.get(args.programId)!;
+    const objetosPorId = new Map(objetos.map((objeto) => [objeto.id, objeto]));
+    const objetosPorIdMeta = new Map(objetos.map((objeto) => [objeto.idMeta, objeto]));
+    const filasConCampana: FilaDeGasto[] = filas.map((fila) => {
+      const anuncio = fila.pautaObjetoId ? objetosPorId.get(fila.pautaObjetoId) : undefined;
+      const conjunto = args.corte && anuncio?.nivel === "conjunto" ? anuncio : anuncio?.nivel === "anuncio" && anuncio.padreIdMeta
+        ? objetosPorIdMeta.get(anuncio.padreIdMeta)
+        : undefined;
+      const campana = args.corte && anuncio?.nivel === "campana" ? anuncio : conjunto?.nivel === "conjunto" && conjunto.padreIdMeta
+        ? objetosPorIdMeta.get(conjunto.padreIdMeta)
+        : undefined;
+      return {
+        ...fila,
+        campanaId: campana?.nivel === "campana" ? campana.id : null,
+        campanaIdMeta: campana?.nivel === "campana" ? campana.idMeta : null,
+        campanaNombre: campana?.nivel === "campana" ? campana.nombre : null,
+        campanaEstado: campana?.nivel === "campana" ? campana.estado : null,
+        proposito: campana?.nivel === "campana" ? campana.proposito : null,
+        // La cuenta del objeto del gasto, igual que `cuentaDelGasto` del hecho de gasto (416).
+        cuentaId: anuncio?.cuentaId ?? null,
+      };
+    });
+    return args.corte ? filasConCampana.filter((f) => args.corte!.nivel === "cuenta_meta"
+      ? f.cuentaId === args.corte!.id : f.campanaIdMeta === args.corte!.id) : filasConCampana;
+  });
+  // La TRM de todos los pedidos con filas en una lectura, con el rango de cada pedido (cubre todos sus días). Un pedido
+  // sin filas no la lee, como antes.
+  const conFilas = pedidos.flatMap((_, i) => filasDeSuma[i].length > 0 ? [i] : []);
+  const tasas = await tasasDeRangos(db, conFilas.map((i) => ({ desde: pedidos[i].desde, hasta: pedidos[i].hasta })));
+  const tasasPorPedido = new Map(conFilas.map((i, j) => [i, tasas[j].porDia]));
+  return pedidos.map((args, i) => {
+    const coberturaGasto = coberturas[i];
+    const suma = sumarEnCop(tasasPorPedido.get(i) ?? new Map<string, number>(), filasDeSuma[i], idsCampanas);
+    let base = 0;
+    let faltan = 0;
+    for (let dia = args.desde; dia <= args.hasta; dia = sumarDias(dia, 1)) {
+      if (diaCubierto(dia, coberturaGasto)) base++;
+      else faltan++;
+    }
+    return completar(suma.gasto, agendas[i], suma.agendasMeta, suma.notas, midePorPrograma.get(args.programId)!, suma.campanas, suma.lanzamiento, suma.gastoTotal,
+      { base, faltan, motivo: faltan > 0 ? motivoDeGasto(coberturaGasto) : null, calculable: faltan === 0 }, suma.porCuenta);
+  });
+}
+
+/**
+ * Las agendas del CRM del caso de uno (`costoPorAgendaDeVentana`): las que trae quien pinta la celda o, sin ellas, las
+ * del corte o las de Pauta del programa. El conjunto no pasa por aquí: sus pedidos ya traen las suyas.
+ */
+async function agendasDelPedido(db: Db, args: PedidoDeCostoPorAgenda): Promise<number> {
+  if (args.agendasCrm !== undefined) return args.agendasCrm;
+  if (args.corte) return agendasDelCorte(db, { ...args, corte: args.corte });
+  return agendasDePauta(db, {
+    programId: args.programId,
+    rango: { desde: args.desde, hasta: args.hasta },
+    cohorteId: args.cohorteId,
+  }).then(totalDeAgendas);
+}
+
+type GastoParaCosto = {
+  dia: string; monto: string; moneda: string; agendasMeta: number | null; registrosMeta: number | null; pautaObjetoId: string | null;
+};
+
+/**
+ * El gasto paid de VARIOS pedidos en una lectura (438): cada programa con la unión de sus ventanas, y cada pedido
+ * recordado con la clave de siempre (`gastoParaCostoPorAgenda:programa:desde:hasta`).
+ */
+async function gastoParaCostoPorAgendaDeRangos(db: Db, pedidos: readonly PedidoDeGasto[]): Promise<GastoParaCosto[][]> {
+  return unaVezPorElemento(db, pedidos, (pedido) => claveDe("gastoParaCostoPorAgenda", pedido.programId, pedido.rango.desde, pedido.rango.hasta), async (porLeer) => {
+    const filas = await db.select({
+      programId: gastoPauta.programId,
+      dia: gastoPauta.fecha,
+      monto: gastoPauta.monto,
+      moneda: gastoPauta.moneda,
+      agendasMeta: gastoPauta.agendasMeta,
+      registrosMeta: gastoPauta.registrosMeta,
+      pautaObjetoId: gastoPauta.pautaObjetoId,
+    }).from(gastoPauta).where(and(
+      or(...rangoUnionPorPrograma(porLeer).map(({ programId, rango }) =>
+        and(eq(gastoPauta.programId, programId), gte(gastoPauta.fecha, rango.desde), lte(gastoPauta.fecha, rango.hasta)))),
+      or(
+        eq(gastoPauta.origen, "meta_api"),
+        and(eq(gastoPauta.origen, "manual"), eq(gastoPauta.area, "paid")),
+      ),
+    // Un orden fijo: la suma en coma flotante da lo mismo leída por conjunto o sola, sin depender del orden físico.
+    )).orderBy(asc(gastoPauta.fecha), asc(gastoPauta.id));
+    // El mismo predicado de cada pedido, en memoria: su programa y `desde <= dia <= hasta` (el gte/lte de siempre).
+    return porLeer.map(({ programId, rango }) => filas
+      .filter((fila) => fila.programId === programId && rango.desde <= fila.dia && fila.dia <= rango.hasta)
+      .map(({ dia, monto, moneda, agendasMeta, registrosMeta, pautaObjetoId }): GastoParaCosto =>
+        ({ dia, monto, moneda, agendasMeta, registrosMeta, pautaObjetoId })));
+  });
 }
 
 /**
