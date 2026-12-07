@@ -94,27 +94,27 @@ La columna "Función" es la que decide `puede`.
 
 | Acción | Función | gerente | closer | developer | paid | CS | media | Se deshace |
 |---|---|---|---|---|---|---|---|---|
-| `mover_etapa` | `puedeVerOperacion` (`mover-etapa.ts:58`) | todos los deals | propios | todos | NO | NO | NO | sí |
-| `deshacer_evento` | `puedeVerOperacion` (`deshacer.ts:33`); quién deshace: `puedeDeshacer` (`lib/deals/permiso.ts:25`) | sí | propios o hechos suyos | sí | NO | NO | NO | n/a |
-| `marcar_show` | `puedeVerOperacion` (`marcar-show.ts:44`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `pegar_grain` | `puedeVerOperacion` (`pegar-grain.ts:54`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `corregir_resultado` | `puedeVerOperacion` (`corregir-resultado.ts:57`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `marcar_confirmacion` | `puedeVerOperacion` (`marcar-confirmacion.ts:51`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `registrar_abono` | `puedeVerOperacion` (`registrar-abono.ts:61`); exige URL de comprobante (`:22`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `cambiar_plataforma_de_abono` | `puedeVerOperacion` (`cambiar-plataforma-de-abono.ts:51`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `anular_deal` | `puedeVerOperacion` (`anular-deal.ts:40`) | sí | propios | sí | NO | NO | NO | no (`anular-deal.ts:59`) |
-| `anular_abono` | `puedeVerOperacion` (`anular-abono.ts:58`) | sí | propios | sí | NO | NO | NO | no (`anular-abono.ts:86`) |
-| `anular_llamada` | `puedeVerOperacion` (`anular-llamada.ts:53`) | sí | propios | sí | NO | NO | NO | no (`anular-llamada.ts:84`) |
-| `marcar_fallida` | `puedeVerOperacion` (`marcar-fallida.ts:60`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `asignar_llamada_suelta` | `puedeVerOperacion` (`asignar-llamada-suelta.ts:49`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `mover_etapa` | `abreOperacionMcp` (`mover-etapa.ts:58`) | todos los deals | propios | todos | NO | NO | NO | sí |
+| `deshacer_evento` | `abreOperacionMcp` (`deshacer.ts:33`); quién deshace: `puedeDeshacer` (`lib/deals/permiso.ts:25`) | sí | propios o hechos suyos | sí | NO | NO | NO | n/a |
+| `marcar_show` | `abreOperacionMcp` (`marcar-show.ts:44`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `pegar_grain` | `abreOperacionMcp` (`pegar-grain.ts:54`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `corregir_resultado` | `abreOperacionMcp` (`corregir-resultado.ts:57`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `marcar_confirmacion` | `abreOperacionMcp` (`marcar-confirmacion.ts:51`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `registrar_abono` | `abreOperacionMcp` (`registrar-abono.ts:61`); exige URL de comprobante (`:22`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `cambiar_plataforma_de_abono` | `abreOperacionMcp` (`cambiar-plataforma-de-abono.ts:51`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `anular_deal` | `abreOperacionMcp` (`anular-deal.ts:40`) | sí | propios | sí | NO | NO | NO | no (`anular-deal.ts:59`) |
+| `anular_abono` | `abreOperacionMcp` (`anular-abono.ts:58`) | sí | propios | sí | NO | NO | NO | no (`anular-abono.ts:86`) |
+| `anular_llamada` | `abreOperacionMcp` (`anular-llamada.ts:53`) | sí | propios | sí | NO | NO | NO | no (`anular-llamada.ts:84`) |
+| `marcar_fallida` | `abreOperacionMcp` (`marcar-fallida.ts:60`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `asignar_llamada_suelta` | `abreOperacionMcp` (`asignar-llamada-suelta.ts:49`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
 | `reasignar_deal` | `esAdministrador` (`reasignar-deal.ts:38` → `roles.ts:97`) | SÍ | NO (ADR 0134) | SÍ | NO | NO | NO | sí (`reasignar-deal.ts:80`) |
-| `reclamar_deal` | `puedeVerOperacion` | sí | sin dueño | sí | NO | NO | NO | no |
-| `registrar_actividad` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
-| `anotar` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
-| `completar_agendada` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
-| `marcar_link_enviado` | `puedeVerOperacion` (`marcar-link-enviado.ts`) | sí | propios | sí | NO | NO | NO | no |
-| `editar_acuerdo_de_pago` | `puedeVerOperacion` (`editar-acuerdo-de-pago.ts`) | sí | propios | sí | NO | NO | NO | no |
-| `pegar_comprobante` | `puedeVerOperacion` (`pegar-comprobante.ts`); solo el ENLACE | sí | propios | sí | NO | NO | NO | no |
+| `reclamar_deal` | `abreOperacionMcp` | sí | sin dueño | sí | NO | NO | NO | no |
+| `registrar_actividad` | `abreOperacionMcp` | sí | propios | sí | NO | NO | NO | no |
+| `anotar` | `abreOperacionMcp` | sí | propios | sí | NO | NO | NO | no |
+| `completar_agendada` | `abreOperacionMcp` | sí | propios | sí | NO | NO | NO | no |
+| `marcar_link_enviado` | `abreOperacionMcp` (`marcar-link-enviado.ts`) | sí | propios | sí | NO | NO | NO | no |
+| `editar_acuerdo_de_pago` | `abreOperacionMcp` (`editar-acuerdo-de-pago.ts`) | sí | propios | sí | NO | NO | NO | no |
+| `pegar_comprobante` | `abreOperacionMcp` (`pegar-comprobante.ts`); solo el ENLACE | sí | propios | sí | NO | NO | NO | no |
 | `marcar_cortesia` | `esAdministrador` (`marcar-cortesia.ts`), igual que `marcarCortesia` en la app | sí | NO | sí | NO | NO | NO | no (la app lo deshace desde el historial) |
 | `marcar_onboarded` | `marcaOnboarding` (`onboarding.ts`); sobre el deal decide `puedeMarcarOnboarding` | sí | propios | sí | NO | sí, estudiantes de sus programas (membresía activa) | NO | no (se corrige con `desmarcar_onboarded`) |
 | `desmarcar_onboarded` | `marcaOnboarding` (`onboarding.ts`) | sí | propios | sí | NO | sí, estudiantes de sus programas | NO | no |
@@ -123,6 +123,15 @@ La columna "Función" es la que decide `puede`.
 | `editar_deal` | `abreOperacionMcp` (`editar-deal.ts`), la puerta de `editarDealAccion` (ADR 0149); `editarDeal` exige dueño o administrador | sí | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no |
 | `agendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`agendar-llamada.ts`), la misma del botón de la ficha | solo con `operaComoCloser` | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no (efecto externo en Calendly) |
 | `reagendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`reagendar-llamada.ts`), la misma del botón de la ficha | solo con `operaComoCloser` | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no (efecto externo en Calendly) |
+| `reclamar_todos_por_settear` | `abreOperacionMcp` (`reclamar-todos-por-settear.ts`), la puerta de la bandeja (ADR 0149); la lib exige `trabajaLeads` y ser dueño posible | con `operaComoCloser` | sí, si es dueño posible del programa | sí | NO | solo con `operaComoCloser` | NO | no |
+| `descartar_llamada_suelta` | `abreOperacionMcp`; la lib exige ser el host de la cita o administrar (`puedeColgarSuelta`) | sí | las suyas (host) | sí | NO | NO | NO | no (anulación) |
+| `crear_deal_desde_suelta` | `abreOperacionMcp`; misma reja de host o administración | sí | las suyas (host) | sí | NO | NO | NO | no |
+| `asignar_compra` | `asignaPagosDePasarela` (`asignar-compra.ts`) | SÍ | NO | SÍ | NO | NO | NO | no |
+| `crear_persona` | `puedeAcceder(rol, ["closer"])`, por rol como `crearPersonaAccion` (`requireRole("closer")`); la lib exige `trabajaLeads` y ser dueño posible | solo con `operaComoCloser` | sí | sí | NO | solo con `operaComoCloser` | NO | no |
+| `crear_deal` | `abreOperacionMcp` (`crear-deal.ts`); persona nueva exige `trabajaLeads` | sí, con persona existente | sí | sí | NO | NO | NO | no |
+| `confirmar_contacto` | `abreOperacionMcp`; la lib exige ser dueño del deal abierto o administrar (`puedeDecidirDuplicado`) | sí | del deal propio | sí | NO | NO | NO | no |
+| `separar_contacto` | igual que `confirmar_contacto` (`abreOperacionMcp`) | sí | del deal propio | sí | NO | NO | NO | no |
+| `marcar_novedad_vista` | `trabajaLeads`; solo filas propias (`userId` del token) | solo con `operaComoCloser` | sí, las suyas | sí | NO | solo con `operaComoCloser` | NO | no |
 
 "propios" significa: la acción hereda `puedeTrabajarDeal` (`lib/deals/permiso.ts:19`) si la función compartida de la
 pantalla lo aplica. Esa herencia por acción es justo lo que el ticket 386 pide probar forjando la petición; aquí queda
@@ -161,12 +170,16 @@ vienen de tres fuentes: lo que el 386 dice que cada rol "necesita hacer", las ca
 | Ver cartera vencida de sus estudiantes | `cartera_vencida` |
 | Registrar una actividad o anotar el siguiente paso | `registrar_actividad`, `anotar` |
 | Reclamar un deal sin dueño | `reclamar_deal` |
+| Reclamar todos los pendientes de contacto del programa | `reclamar_todos_por_settear` |
+| Descartar una llamada suelta, o crear su deal | `descartar_llamada_suelta`, `crear_deal_desde_suelta` |
+| Crear una persona o un deal a mano | `crear_persona`, `crear_deal` |
+| Confirmar o separar un correo marcado como posible duplicado | `confirmar_contacto`, `separar_contacto` |
+| Marcar una novedad de Calendly como vista (abrir el deal: `ficha_de_deal`) | `marcar_novedad_vista` |
 | Completar una cita agendada sin closer | `completar_agendada` |
 | Editar acuerdo de pago | falta (`cobertura.ts`) |
 | Agendar o reagendar llamada (en Calendly o manual) | `agendar_llamada`, `reagendar_llamada` |
 | Editar el descuento de la venta o el motivo de un Cierre Perdido | `editar_deal` |
 | Dejar un estudiante esperando una cohorte futura, o asignar varios a su cohorte | `proxima_cohorte`, `asignar_proxima_cohorte` |
-| Crear un deal o persona a mano | falta (`cobertura.ts:70,165`) |
 | Ceder su deal a otro closer | falta y fuera de alcance por decisión (ADR 0134; la app tampoco lo permite) |
 | Adjuntar comprobante como archivo | falta (`pedirSubida...`, `cobertura.ts:108,112`); el MCP solo acepta URL |
 

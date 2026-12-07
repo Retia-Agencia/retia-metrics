@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/lib/db/tipos";
-import { deals } from "@/lib/db/schema";
+import { deals, leads } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { trabajaLeads } from "@/lib/auth/roles";
@@ -95,11 +95,34 @@ export async function reclamarDeal(
   });
 }
 
+/** Los deals que hoy aparecen en Por settear sin dueño, en el orden en que se reclaman. Un solo lugar para la pantalla y el MCP. */
+export async function dealsPorSettearSinDueno(
+  db: Db,
+  programId: string,
+  opciones: { bloquear?: true } = {},
+): Promise<{ id: string; etapa: (typeof deals.$inferSelect)["etapa"]; nombreLead: string | null; correoLead: string }[]> {
+  const consulta = db
+    .select({ id: deals.id, etapa: deals.etapa, nombreLead: leads.nombre, correoLead: leads.emailNormalizado })
+    .from(deals)
+    .innerJoin(leads, eq(leads.id, deals.leadId))
+    .where(
+      and(
+        eq(deals.programId, programId),
+        inArray(deals.etapa, [...ETAPAS_DE_SETTEO]),
+        isNull(deals.ownerUserId),
+        vigente(deals),
+      ),
+    )
+    .orderBy(asc(deals.id));
+  return opciones.bloquear ? consulta.for("update", { of: deals }) : consulta;
+}
+
 /** Reclama, de forma atómica, todos los deals que hoy aparecen en Por settear. */
 export async function reclamarDealsPorSettear(
   db: Db,
   actor: ActorDeDeal,
   programId: string,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<{ reclamados: number; saltados: number }> {
   if (!trabajaLeads(actor)) {
     throw new ErrorDeApp("Reclamar un deal es de quien trabaja leads, no de quien administra.", 403);
@@ -109,23 +132,12 @@ export async function reclamarDealsPorSettear(
   }
 
   return (db as unknown as Transaccion).transaction(async (tx) => {
-    const filas = await tx
-      .select({ id: deals.id })
-      .from(deals)
-      .where(
-        and(
-          eq(deals.programId, programId),
-          inArray(deals.etapa, [...ETAPAS_DE_SETTEO]),
-          isNull(deals.ownerUserId),
-          vigente(deals),
-        ),
-      )
-      .orderBy(asc(deals.id));
+    const filas = await dealsPorSettearSinDueno(tx, programId);
     let reclamados = 0;
     let saltados = 0;
     for (const fila of filas) {
       try {
-        await reclamarDeal(tx, actor, { dealId: fila.id });
+        await reclamarDeal(tx, actor, { dealId: fila.id }, opciones);
         reclamados += 1;
       } catch (error) {
         if (error instanceof ErrorDeApp && error.status === 409) {

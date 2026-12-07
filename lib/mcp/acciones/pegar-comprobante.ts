@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { pegarComprobante } from "@/lib/deals/abonos";
 import { exigirAbonoVisible } from "@/lib/deals/alcance";
 import {
@@ -52,7 +52,7 @@ export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
     abono_id: "00000000-0000-4000-8000-000000000001",
     comprobante_url: "https://example.com/comprobante",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     abonoId: entrada.abono_id,

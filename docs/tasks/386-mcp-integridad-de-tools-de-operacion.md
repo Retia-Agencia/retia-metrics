@@ -30,6 +30,10 @@ status: en curso  # 1-dic: PR #115 (24143448) en main; falta matriz revisada con
   su test dueño `tests/mcp-acciones-alcance.test.ts`, que recorre `ACCIONES`. Tanda alta del closer: `reclamar_deal`,
   `registrar_actividad`, `anotar` (solo comentario y próximo contacto), `completar_agendada` y la lectura
   `mis_cifras` (Mi espacio › Métricas). `esquemaActividad` y `esquemaCompletar` viven en `lib/deals/`.
+- **7-dic (tanda O2, rama `386-mcp-o2-bandeja-y-personas`):** decisión de Mani del 7-dic (cada rol hace desde una IA lo que hace en la UI).
+  Entran nueve acciones: `reclamar_todos_por_settear`, `descartar_llamada_suelta`, `crear_deal_desde_suelta`, `asignar_compra`,
+  `crear_persona`, `crear_deal`, `confirmar_contacto`, `separar_contacto` y `marcar_novedad_vista` (doce entradas de cobertura,
+  trinquete 76 → 64). Las funciones de `lib/` ganan `opciones.origen` para que el rastro diga `mcp`.
 - **7-dic:** 474 hecho (PR #167).
 
 - **7-dic (tanda O3, PR #177):** `proxima_cohorte`, `asignar_proxima_cohorte` (varios

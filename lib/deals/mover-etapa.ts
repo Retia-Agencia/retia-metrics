@@ -620,6 +620,8 @@ export interface AltaDeDeal {
   submissionOrigenId?: string | null;
   /** Solo el sistema lo pasa (host de Calendly o setter por defecto). A mano, el dueño es quien crea. */
   ownerUserId?: string | null;
+  /** Borde que originó el alta (rastro, historial y líneas); la app conserva "app". */
+  origen?: OrigenOperativo;
 }
 
 /**
@@ -669,6 +671,7 @@ export async function abrirDeal(db: Db, alta: AltaDeDeal): Promise<string> {
           actorId: usuario,
           etiqueta: lead.nombre ?? lead.emailNormalizado,
           desdeElMotor: true,
+          origen: alta.origen,
         },
         {
           leadId: alta.leadId,
@@ -692,9 +695,9 @@ export async function abrirDeal(db: Db, alta: AltaDeDeal): Promise<string> {
       throw e;
     }
 
-    // El alta usa el mismo origen que su rastro en change_log (crearConRastro, "app").
+    // El alta usa el mismo origen que su rastro en change_log (crearConRastro).
     await insertarHistorial(tx, {
-      origen: "app",
+      origen: alta.origen ?? "app",
       dealId: id,
       de: null,
       a: alta.etapa,
@@ -707,17 +710,17 @@ export async function abrirDeal(db: Db, alta: AltaDeDeal): Promise<string> {
     if (alta.skuId) {
       await asignarLinea(tx, {
         deal: dealCreado, skuId: alta.skuId, actorId: usuario,
-        etiqueta: lead.nombre ?? lead.emailNormalizado,
+        etiqueta: lead.nombre ?? lead.emailNormalizado, origen: alta.origen,
       });
     } else if (alta.cohortId !== undefined && cohortId) {
       await asegurarLineaConCupo(tx, {
         deal: dealCreado, cohortId, actorId: usuario,
-        etiqueta: lead.nombre ?? lead.emailNormalizado,
+        etiqueta: lead.nombre ?? lead.emailNormalizado, origen: alta.origen,
       });
     } else if (alta.cohortId === undefined) {
       await asignarLineasPredeterminadas(tx, {
         deal: dealCreado, actorId: usuario,
-        etiqueta: lead.nombre ?? lead.emailNormalizado,
+        etiqueta: lead.nombre ?? lead.emailNormalizado, origen: alta.origen,
       });
     }
     return id;

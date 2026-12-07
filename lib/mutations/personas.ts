@@ -11,6 +11,7 @@ import type { Rol } from "@/lib/auth/roles";
 import { trabajaLeads } from "@/lib/auth/roles";
 import { esDuenoPosible } from "@/lib/deals/duenos";
 import type { Lead } from "@/lib/db/schema";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 
 /**
  * Alta manual de un lead (ticket 026, ADR 0021, 0011, 0005, 0003). El "responsable"
@@ -75,6 +76,13 @@ async function leerPorCorreo(
   return fila as Lead | undefined;
 }
 
+/** La persona del programa con ese correo (normalizado como el alta), o `null` si no hay o el correo no es válido. Para que una vista previa diga si el alta duplicaría. */
+export async function buscarPersonaPorCorreoDeAlta(db: Db, programId: string, correo: string): Promise<Lead | null> {
+  const normalizado = esquemaPersonaManual.shape.correo.safeParse(correo);
+  if (!normalizado.success) return null;
+  return (await leerPorCorreo(db, programId, normalizado.data)) ?? null;
+}
+
 /**
  * Crea a mano una persona que no paso por el formulario (WhatsApp, masivos), solo un
  * closer. Entra por el CRM (`entrada = "crm"`); es la
@@ -94,6 +102,7 @@ export async function crearPersonaManual(
   db: Db,
   actor: Actor,
   input: EntradaPersonaManual,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<ResultadoAltaManual> {
   return normalizando(async () => {
     // Puede crear quien TRABAJA LEADS (closer, developer o quien tenga `operaComoCloser`,
@@ -159,7 +168,7 @@ export async function crearPersonaManual(
             campo,
             valorAnterior: null,
             valorNuevo: String(valor),
-            origen: "app" as const,
+            origen: opciones.origen ?? "app",
             userId: actor.id,
           }),
         ),

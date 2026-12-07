@@ -7,6 +7,7 @@ import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { exigirAccesoAlPrograma, type ActorConAcceso } from "@/lib/catalogo/acceso-programa";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { abrirDeal } from "@/lib/deals/mover-etapa";
 import { puedeDecidirDuplicado } from "@/lib/deals/permiso";
@@ -74,7 +75,7 @@ async function correoMarcado(tx: Db, actor: ActorConAcceso, contactoId: string) 
   return fila;
 }
 
-function rastro(actorId: string, tabla: string, registroId: string, etiqueta: string, campo: string, antes: unknown, despues: unknown) {
+function rastro(actorId: string, tabla: string, registroId: string, etiqueta: string, campo: string, antes: unknown, despues: unknown, origen: OrigenOperativo) {
   return {
     tabla,
     registroId,
@@ -82,12 +83,17 @@ function rastro(actorId: string, tabla: string, registroId: string, etiqueta: st
     campo,
     valorAnterior: textoDeBitacora(antes),
     valorNuevo: textoDeBitacora(despues),
-    origen: "app" as const,
+    origen,
     userId: actorId,
   };
 }
 
-export async function confirmarCorreo(db: Db, actor: ActorConAcceso, datos: DatosContacto): Promise<void> {
+export async function confirmarCorreo(
+  db: Db,
+  actor: ActorConAcceso,
+  datos: DatosContacto,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<void> {
   return normalizando(async () => {
     const { contactoId } = esquemaContacto.parse(datos);
     await (db as unknown as Transaccion).transaction(async (tx) => {
@@ -95,7 +101,7 @@ export async function confirmarCorreo(db: Db, actor: ActorConAcceso, datos: Dato
       await tx.update(leadContactos).set({ confirmado: true }).where(eq(leadContactos.id, contacto.id));
       await tx
         .insert(changeLog)
-        .values(rastro(actor.id, "lead_contactos", contacto.id, lead.nombre ?? lead.emailNormalizado, "confirmado", false, true));
+        .values(rastro(actor.id, "lead_contactos", contacto.id, lead.nombre ?? lead.emailNormalizado, "confirmado", false, true, opciones.origen ?? "app"));
     });
   });
 }
@@ -123,7 +129,13 @@ export class EnvioConDealVigenteError extends ErrorDeApp {
   }
 }
 
-export async function separarCorreo(db: Db, actor: ActorConAcceso, datos: DatosContacto): Promise<CorreoSeparado> {
+export async function separarCorreo(
+  db: Db,
+  actor: ActorConAcceso,
+  datos: DatosContacto,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<CorreoSeparado> {
+  const origen = opciones.origen ?? "app";
   return normalizando(async () => {
     const { contactoId } = esquemaContacto.parse(datos);
     return (db as unknown as Transaccion).transaction(async (tx) => {
@@ -187,9 +199,9 @@ export async function separarCorreo(db: Db, actor: ActorConAcceso, datos: DatosC
 
       const etiqueta = lead.nombre ?? lead.emailNormalizado;
       await tx.insert(changeLog).values([
-        rastro(actor.id, "leads", leadNuevoId, correo, "emailNormalizado", null, correo),
-        rastro(actor.id, "lead_contactos", contacto.id, etiqueta, "leadId", lead.id, leadNuevoId),
-        ...aMover.map((id) => rastro(actor.id, "submissions", id, etiqueta, "leadId", lead.id, leadNuevoId)),
+        rastro(actor.id, "leads", leadNuevoId, correo, "emailNormalizado", null, correo, origen),
+        rastro(actor.id, "lead_contactos", contacto.id, etiqueta, "leadId", lead.id, leadNuevoId, origen),
+        ...aMover.map((id) => rastro(actor.id, "submissions", id, etiqueta, "leadId", lead.id, leadNuevoId, origen)),
       ]);
 
       await recalcularResumen(tx, [lead.id, leadNuevoId], new Set([leadNuevoId]), actor.id);
@@ -199,6 +211,7 @@ export async function separarCorreo(db: Db, actor: ActorConAcceso, datos: DatosC
         etapa: etapaDeEntrada(hechosDeEntradaDelEnvio(envioDeOrigen)),
         actor: { tipo: "sistema" },
         submissionOrigenId,
+        origen,
       });
       return { leadNuevoId, enviosMovidos: aMover.length };
     });
