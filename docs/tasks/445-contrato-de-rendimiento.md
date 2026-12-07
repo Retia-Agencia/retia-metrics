@@ -64,7 +64,7 @@ bucle: por eso el contrato fuerte es la prueba de 3 contra 6 del presupuesto; es
 ## Done cuando
 - [ ] Las filas de arriba en AGENTS.md › Contratos con los números reales de cada ticket cerrado, y los cuatro
       cambios de texto listados.
-- [ ] `tests/n-mas-uno-guardian.test.ts` verde y mordido en los dos sentidos.
+- [x] Guardián n-mas-uno verde y mordido en los dos sentidos (regla de ESLint, aceptada por Mani el 7-dic; ver «Avance 7-dic»).
 - [ ] `docs/contrato-metricas-y-datos.md`: los guardianes de rendimiento pasan de propuestos a existentes.
 - [ ] El estudio (`docs/estudio-rendimiento-y-conexion.md`) gana una sección final "Cerrado": qué se midió antes y
       después por ruta (consultas, ms en Vercel, JavaScript), y sus decisiones de la §10 respondidas.
@@ -98,7 +98,7 @@ Hecho, con evidencia:
 - [ ] Checkpoint verde que incluya 435 a 444.
 
 ## Avance (7-dic, `445-guardian-n-mas-uno`)
-- Guardián n-mas-uno como regla `no-restricted-syntax` de `eslint.config.mjs` (bloque «445, contrato Consultar por conjunto»), no como `tests/n-mas-uno-guardian.test.ts`: `docs/agents/tests.md` («Guardianes por regex que un lint o un tipo pueden hacer») manda una regla que cabe en ESLint a ESLint. Caza una consulta `db.`/`tx.` dentro de `.map(async` y `porPagina: Number.MAX_SAFE_INTEGER`. **Decisión para Mani:** el «Done cuando» nombra el test; si lo prefiere como test, se mueve.
+- Guardián n-mas-uno como regla `no-restricted-syntax` de `eslint.config.mjs` (bloque «445, contrato Consultar por conjunto»), no como `tests/n-mas-uno-guardian.test.ts`: `docs/agents/tests.md` («Guardianes por regex que un lint o un tipo pueden hacer») manda una regla que cabe en ESLint a ESLint. Caza una consulta `db.`/`tx.` dentro de `.map(async` y `porPagina: Number.MAX_SAFE_INTEGER`. Mani lo aceptó como regla de ESLint el 7-dic: el «Done cuando» se lee con ella en vez del test.
 - Excepciones: `lib/pauta/sincronizar.ts` y `lib/pauta/cuadre.ts` (crones que llaman la API de Meta por cuenta). Son las únicas marcas en `main` y en los cortes 2, 3a y 4 del 438.
 - Mordido en los dos sentidos: una fuente sintética con la consulta en el bucle y `MAX_SAFE_INTEGER` marca sus dos líneas; la misma con `inArray` y `porPagina: 50` queda limpia.
 - `docs/agents/contratos.md` y `docs/contrato-metricas-y-datos.md` §8 dicen que el guardián existe.
