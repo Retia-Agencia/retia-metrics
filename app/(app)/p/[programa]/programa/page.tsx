@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { METRICAS_DEL_REPORTE } from "@/lib/catalogo/reportes-whatsapp";
 import { ReporteWhatsapp } from "@/components/pauta/reporte-whatsapp";
+import { CierreDeVentasWhatsapp } from "@/components/pauta/cierre-de-ventas-whatsapp";
 import {
   DEFINICION_METRICAS_OBJETIVO,
   METRICAS_OBJETIVO,
@@ -129,6 +130,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     consultaMeta,
     reporteWhatsapp,
     objetivosDelReporte,
+    cierreDeVentas,
     vistaPrevia,
   } = datos;
   const { programa, cohortes, checkouts, equipo, plataformas, plataformasDisponibles } = ficha;
@@ -467,6 +469,19 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                     metricasDisponibles={metricasDelReporte}
                     puedeEditar={configura}
                     vistaPrevia={vistaPrevia}
+                  />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Cierre de ventas por WhatsApp</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CierreDeVentasWhatsapp
+                    programId={programa.id}
+                    configuracion={cierreDeVentas ? { activo: cierreDeVentas.activo, destino: cierreDeVentas.destino } : null}
+                    puedeEditar={configura}
                   />
                 </CardContent>
               </Card>
