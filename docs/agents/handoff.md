@@ -54,10 +54,14 @@ esta sesión (decisión de Mani del 18-nov). Commits con archivos nombrados, pul
   el buscador anuncia la cédula y el CSV trae el nombre del SKU (no solo el código).
 - **CI:** entre 19:18 y ~19:45 UTC Actions dio `startup_failure` en todo el repo (también main); se recuperó solo. Un push hecho en
   esa ventana no tiene corrida: se relanza con un commit vacío.
+- **Producción (7-dic, tarde):** Mani encendió «Opera como closer» a Juanjo Gaitan (customer success, membresía activa en
+  Comunicarte). Juanjo ya sale como dueño posible en «Editar deal»; en el filtro de closers del Hub aparecerá cuando tenga un
+  deal, una llamada o un abono (`closersConCuenta`, `lib/queries/dashboard.ts:762`), no antes. Students muestra la columna
+  Cédula y el buscador la anuncia; el CSV baja con BOM y 75 filas (= 75 students). Revisado con la sesión de developer.
 - **Falta:** 520 tiempo 2, lo toma la sesión padre (borrar `abonos.concepto` y el enum en dos tiempos; reescribir los fixtures que pasan
-  `concepto: "adicional"` a `abonoDePrueba`, y `lib/deshacer/registro.ts:211`, `lib/deals/venta-de-la-pasarela.ts:178`). Encender la
-  bandera de Juanjo en Ajustes › Usuarios después de que Daniel o Alejo confirmen que aparece como closer en Hub, Mi espacio y
-  comisiones, y de darle membresía en los programas donde vende. Recorrido de 519 en producción con Juanjo.
+  `concepto: "adicional"` a `abonoDePrueba`, y `lib/deshacer/registro.ts:211`, `lib/deals/venta-de-la-pasarela.ts:178`). Que Juanjo
+  confirme su vista en producción (Inbox, Deals, Students; solo él puede entrar con su cuenta) y que Daniel o Alejo vean que sale
+  como closer en Hub, Mi espacio y comisiones cuando tenga su primer deal.
 
 ### 1-dic · MCP del closer: reja central de alcance (386) y guía de onboarding (sesión de Mani)
 - **En main:** PR #115 (squash `24143448`, CI verde). Reja central de visibilidad en `preparar_accion` y `confirmar_cambio`

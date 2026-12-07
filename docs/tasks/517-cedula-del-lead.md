@@ -3,7 +3,7 @@ id: 517
 etapa: roles
 serves: "pedido de Juanjo Gaitán (Customer Success) del 7-dic por WhatsApp · decisión de Mani del 7-dic · restricciones programa-como-frontera, ids-opacos, dato-en-su-objeto"
 depends: []
-status: en main  # 7-dic: PR #173 (dbb0befc), migración 0171 aplicada; falta recorrido con sesión
+status: done  # 7-dic: PR #173 (dbb0befc), migración 0171 aplicada; recorrido local (CS edita con rastro) y en producción (columna y buscador)
 ---
 
 # 517 · La cédula del lead: se registra en la persona y se ve en el deal y en Students
