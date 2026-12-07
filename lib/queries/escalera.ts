@@ -189,7 +189,7 @@ function primerosAbonosDeTicket(db: Db, programId: string, dealIds: readonly str
   return unaVezPorSolicitud(db, claveDe("primerosAbonosDeTicket", programId, dealIds), () => db
     .select({ dealId: abonos.dealId, primero: sql<string>`min(${abonos.fecha})` }).from(abonos)
     .where(and(eq(abonos.programId, programId), inArray(abonos.dealId, [...dealIds]),
-      eq(abonos.concepto, "ticket"), vigente(abonos)))
+      vigente(abonos)))
     .groupBy(abonos.dealId));
 }
 

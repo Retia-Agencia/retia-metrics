@@ -195,7 +195,7 @@ export async function asegurarLineaConCupo(tx: Db, entrada: {
   return asignarLinea(tx, { ...entrada, skuId: sku.id });
 }
 
-/** Compatibilidad del corte 1: cada adicional nace en su propia línea sin clasificar. */
+/** Una línea sin clasificar para plata cuyo SKU aún no se eligió; también la usa la venta de la pasarela sin SKU. */
 export async function crearLineaSinClasificar(tx: Db, entrada: {
   deal: FilaDeal; montoUsd: number; cohortId: string;
 } & Actor) {

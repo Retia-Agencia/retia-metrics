@@ -3,6 +3,9 @@
 - **Estado:** aceptada · 19-nov-2026. **El punto 5, el producto del punto 1 y las enmiendas del cupo en el producto y de la comisión del programa como defecto los reemplaza el ADR 0139 (20-nov).** (Mani, grill del ticket 376). Nace del weekly con Daniel Tovar del 3-nov
   (`docs/weekly-2026-11-03.md` §Modelo de producto; transcripción `docs/reportes/weekly-2026-11-04-transcripcion.md:166-235`).
 - **Reemplaza:** ADR 0113 (el abono adicional): el 1:1 deja de ser un abono sin producto y pasa a ser la venta de su SKU.
+  **Nota del 7-dic (ticket 520, Mani):** el reemplazo quedó completo. `registrarAbono` y la acción MCP ya no reciben
+  `concepto`, el desglose «Abonos adicionales» de Entró a caja y la insignia «Adicional» de la ficha se quitaron, y los
+  abonos que seguían como `adicional` pasaron a `ticket`. La columna `abonos.concepto` y su enum se borran en el tiempo 2.
 - **Enmienda:** ADR 0037 (la venta es el deal: sigue siéndolo, ver punto 6), ADR 0065 (el valor vendido lo escribe el
   closer: ahora por línea; y su punto 5, que retiró la `productos` del ADR 0016 por ser una segunda fuente de precio: la
   `productos` nueva no lleva precio, el precio vive en el SKU), ADR 0136 (el día de la venta: primer abono vigente de cualquier línea), ADR 0022/0123 (la

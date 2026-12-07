@@ -17,7 +17,7 @@ Qué herramienta usar, sin explorar las demás:
 - Cualquier conteo o lista de envíos, agendas, citas, ventas, abonos o gasto, por dimensiones: Consultar hechos (consultar_hechos).
 - Explorar con SQL (solo gerencia y pauta): primero Definiciones de métricas (definiciones_de_metricas) para ver vistas, columnas y qué cuenta cada una; luego Consultar datos (consultar_datos) con un SELECT. Si la pregunta es una métrica registrada del Hub, respóndela con consultar_metrica o resumen_del_hub, nunca con consultar_datos: su resultado no es una cifra del Hub.
 - Los filtros de dueño y cohorte aceptan nombre o id; si un error ofrece opciones, corrige el valor y vuelve a pedirlo. Las respuestas declaran los filtros aplicados por defecto y cómo quitarlos.
-- Filtrar la pantalla Leads: Buscar personas (buscar_leads). Para buscar por nombre, correo o teléfono sin esos filtros usa Buscar en el CRM (buscar); luego Ficha de una persona (ficha_de_lead).
+- Filtrar la pantalla Leads: Buscar personas (buscar_leads). Para buscar por nombre, correo, teléfono o cédula sin esos filtros usa Buscar en el CRM (buscar); luego Ficha de una persona (ficha_de_lead).
 - Un deal concreto: Ficha de un deal (ficha_de_deal). Todos los deals por etapa: Tablero de deals (tablero_de_deals). Pendientes del día: Bandeja de pendientes (bandeja).
 - Quién debe dinero: Cartera vencida (cartera_vencida). Rendimiento de anuncios: ROAS de pauta (pauta_roas). De dónde llegan los registros: Origen del programa (origen_del_programa).
 - No sabes el slug de un programa para una herramienta que lo exige: Programas visibles (programas_visibles); nunca adivines un slug.

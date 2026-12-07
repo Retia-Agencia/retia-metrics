@@ -60,8 +60,7 @@ export const esquemaRegistrarAbono = esquemaAbono.omit({ programId: true }).exte
 });
 export type DatosRegistrarAbono = z.input<typeof esquemaRegistrarAbono> & {
   archivo?: ArchivoVerificado;
-  /** Compatibilidad de llamadores externos mientras 463 retira la columna; el escritor los ignora. */
-  concepto?: "ticket" | "adicional";
+  /** Compatibilidad de llamadores externos; el escritor lo ignora. */
   nota?: string;
 };
 
@@ -71,7 +70,7 @@ export interface AbonoRegistrado {
   etapa: EtapaDeal;
   /** `true` si el abono movio el deal a una etapa ganada. */
   movioElDeal: boolean;
-  /** Lo que queda por pagar; puede ser `null` en un adicional sobre un deal sin precio. */
+  /** Lo que queda por pagar; puede ser `null` si el deal no tiene precio. */
   saldo: number | null;
   /**
    * La cohorte que quedo asignada al deal en ESTE abono (la activa del programa, spec §4), o

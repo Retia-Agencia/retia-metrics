@@ -220,7 +220,6 @@ export function FichaPago({
               <li key={a.id} className={anulada ? "space-y-1 px-4 py-3 text-sm opacity-60" : "space-y-1 px-4 py-3 text-sm"}>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={anulada ? "cifra line-through" : "cifra font-medium"}>{monto(Number(a.monto), a.moneda)}</span>
-                  {a.concepto === "adicional" ? <Badge variant="info">Adicional</Badge> : null}
                   <span className="text-xs text-muted-foreground">{fecha(a.fecha)}</span>
                   {a.plataformaNombre ? <span className="text-xs text-muted-foreground">· {a.plataformaNombre}</span> : null}
                   {!a.plataformaId && !anulada ? <Badge variant="alerta">Sin plataforma</Badge> : null}
@@ -265,7 +264,7 @@ export function FichaPago({
                     <Badge variant="neutro">Anulado</Badge> {a.anuladoPorNombre ?? ""} · {a.motivoAnulacion}
                   </p>
                 ) : null}
-                {a.concepto === "adicional" && a.nota ? <p className="whitespace-pre-wrap text-xs text-muted-foreground">{a.nota}</p> : null}
+                {a.nota ? <p className="whitespace-pre-wrap text-xs text-muted-foreground">{a.nota}</p> : null}
               </li>
             );
           })}

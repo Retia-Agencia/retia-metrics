@@ -59,6 +59,7 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 435 | Abrir `/nerd-stats` con sesión de developer en producción | Mani |
 | 449 | Enlaces de LiderArte cargados en producción con su `off=` | Mani |
 | 456 | Confirmar las cifras contra la base viva, medir el p95 de Comercial y Pauta, y avisar a Daniel que las ventas de meses cerrados pueden moverse | Mani |
+| 471 | Panel de Supabase (proyecto `CRM Retia`): egress por día del jueves 26-nov contra el jueves 3-dic, y el acumulado del ciclo hoy contra 15,68 GB del 30-nov; con eso decidir Pro antes del 10-dic | Mani |
 | 473 | Recorrido en producción con gerente, closer y customer success, y TRM de los 8 abonos de septiembre tras el cron de pauta | Mani |
 | 512 | Confirmar con la closer el abono de USD 1.431 del deal `bf940c18` | Comercial |
 | 516 | Alejo crea la persona de Tactical Investor en producción | Alejo |
@@ -213,7 +214,7 @@ Los demás guardianes (tiempo máximo, enlaces, peso de cliente, caché, N+1) se
 | [ ] | 435 | [La app se conecta con `pg`: un pool por proceso](./435-conexion-con-pg.md) | — | en main · 7-dic · limpieza (README §28) · antes: en curso · 17-nov · en main, CI verde, `postgres` fuera, 24 h sin 5xx; falta abrir `/nerd-stats` con sesión y cerrar el 243 |
 | [x] | 436 | [Cada petición dice cuánto costó](./436-costo-por-peticion-medido.md) | 435 | done · 7-dic · medidor en producción y presupuesto por el guardián del 447 · antes: en curso · 17-nov · medidor en producción y tabla p50/p95 en el estudio §13.8; falta el presupuesto de 15 rutas (lo cubre el guardián del 447) |
 | [x] | 437 | [Una lectura se hace una vez por solicitud](./437-una-lectura-por-solicitud.md) | 436 | done · 15-nov · 0 idénticas en todas las rutas del estudio (dev:local), abono probado sin recargar, CI verde (282c34e2) |
-| [ ] | 438 | [El Hub consulta por conjunto, no por elemento](./438-hub-sin-n-mas-uno.md) | 437 | en curso · 17-nov · fases A y B1 en main (PR 31, `e3453b6d`, CI verde): el Hub de un programa tiene cargador y guardián por sección, y el comparativo de Comercial dejó de crecer con los closers; faltan la tabla de Pauta, Dinero, el Hub de todos y el p95 |
+| [ ] | 438 | [El Hub consulta por conjunto, no por elemento](./438-hub-sin-n-mas-uno.md) | 437 | en curso · 7-dic · la tabla de Pauta lee el dinero de todas sus columnas de una vez; `/hub?seccion=pauta` sigue creciendo con los programas porque `agenda`, `envio`, `venta`, gasto, ROAS, costo por agenda y show solo aceptan un programa (detalle en el ticket) · antes: 17-nov · fases A y B1 en main (PR 31, `e3453b6d`, CI verde) |
 | [x] | 439 | [Salud de fuentes y Nerd Stats cuentan en SQL](./439-salud-de-fuentes-y-nerd-stats-en-sql.md) | 436 | done · 7-dic · `tests/presupuesto-de-consultas.test.ts`, medido 15-nov · antes: en curso · en main · 15-nov · medido en producción 1,4 s (≤ 2 s) y alarmas idénticas; sin índice de `entregas_webhook` (descartado, medido); falta el checkpoint verde |
 | [x] | 440 | [Una petición lenta falla en segundos y con mensaje](./440-fallar-rapido.md) | 435 | done · `error.tsx` visto en dev:local; topes medidos contra el pooler (query_timeout 15 s + SET LOCAL) |
 | [x] | 441 | [La función junto a la base y la cuenta de conexiones](./441-region-y-presupuesto-de-conexiones.md) | 435, 436 | **reemplazado · 7-dic** · fusionado en 471 · antes: todo · operación, sesión principal |
@@ -255,7 +256,7 @@ Los rótulos y fórmulas de D-A a D-E ya están decididos y en `main` (403 F1 a 
 | [x] | 415 | [Costo por venta (CAC) de Pauta](./415-costo-por-venta-de-pauta.md) | 412 | done · 14-nov · checkpoint `cp-20261114-2` · 13-nov · carril P · todas las casillas: fila, ficha, diccionario, tests y estado contra objetivo (migración 0136 aplicada en producción con el ok de Mani) |
 | [ ] | 417 | [Plan de inversión diario y diferencia contra el plan](./417-plan-de-inversion-diario.md) | 414, 416 | todo · Q-4 respondida el 17-nov; la migración espera el ok de Mani |
 | [ ] | 418 | [Cuadre del Excel y retiro](./418-cuadre-del-excel-y-retiro.md) | 414, 415, 416 | todo · carril H (Mani con Paid Media) |
-| [ ] | 421 | [Una sola cita con estados, y la cita confirmada](./421-cita-confirmada-y-una-sola-cita.md) | — | en curso · 17-nov · fase 1 con migración 0151 aplicada; falta la métrica Confirmadas · **2-dic (hub-simple §6): sigue; el 502 hace real su estado Reagendada; Confirmadas entra como línea del panel de Citas, no como tarjeta** |
+| [ ] | 421 | [Una sola cita con estados, y la cita confirmada](./421-cita-confirmada-y-una-sola-cita.md) | — | en main · 7-dic · fase 2: Confirmadas como línea de Citas en Comercial; falta que Mani acepte la enmienda al ADR 0146 · 17-nov: fase 1 con migración 0151 aplicada · **2-dic (hub-simple §6): sigue; el 502 hace real su estado Reagendada; Confirmadas entra como línea del panel de Citas, no como tarjeta** |
 | [x] | 422 | [Hub de todos los programas: la Pauta con la misma forma, sin cruzar programas](./422-hub-de-todos-los-programas-pauta.md) | 419, 420 | **reemplazado · 4-dic** · lo cerró el 508 (Pauta de `/hub` con totales, comparativo y detalle por programa) · antes: en curso · 18-nov · `/hub` Pauta enlaza a cada programa (tope 167); franja, gráfica y tabla por programa esperan el cargador por conjunto (438) · nace del 403 · DT-1 a DT-3 decididas (10-nov, con la recomendación) · sin migración · enmendado 13-nov: costura con el 419 E-4 (Hoy, Comercial y Dinero de `/hub`); primero este, después E-4 · **2-dic (hub-simple §6): sigue dentro del 508** |
 
 ## 20 · Entrega del Hub a Gerencia (weekly con Daniel Tovar, 3-nov) · PRIORIDAD ÚNICA DEL HUB
@@ -289,6 +290,7 @@ a fase 2.
 | [ ] | 464 | [376 › El ciclo del deal lo define su SKU; SKUs predeterminados; filtros de Deals por SKU](./376-productos-y-skus.md#464--el-ciclo-del-deal-lo-define-su-sku-skus-predeterminados-adr-0140) | 459, 460 | en main (PR 58 y 64, 0158 aplicada: 4 predeterminados) · falta recorrido en producción con un closer · agrupado en G1 |
 | [ ] | 465 | [376 › Un ciclo nuevo hereda los umbrales del anterior](./376-productos-y-skus.md#465--un-ciclo-nuevo-hereda-los-umbrales-del-anterior-adr-0141) | 461 | en main (PR 63) · falta que gerencia cree un ciclo y vea los umbrales heredados · agrupado en G1 |
 | [x] | 470 | [A futuro y motivos libres](./470-a-futuro-y-motivos-libres.md) | — | done · 7-dic · PR #77, ADR 0143 · antes: en curso · PR abierto · ADR 0143 |
+| [ ] | 471 | [Bajar el egress de Supabase y el costo de Vercel](./471-bajar-egress-de-supabase-y-costo-de-vercel.md) | — | en main · medición del 7-dic: Meta −57 % (24 h) y −42 % (semana), top −5 % y −34 %; `cle1` confirmada; falta el panel de Supabase (Mani) · antes: en curso |
 | [ ] | 474 | [Las lecturas del MCP calculan el alcance desde el rol, no desde cookies](./474-mcp-alcance-de-lectura-desde-el-rol.md) | 386 | todo · hallado al cerrar el 386 (1-dic) · próxima sesión de MCP · ADR 0144 |
 
 ## 1 · Entrada y lead
@@ -598,7 +600,7 @@ a fase 2.
 
 ## 11 · Plataforma
 
-20 tickets, 2 abiertos.
+21 tickets, 3 abiertos.
 
 | ✓ | # | Ticket | Depende de | Estado |
 |---|---|---|---|---|
@@ -622,6 +624,7 @@ a fase 2.
 | [ ] | 159 | [`closer_id` se retira: quién cobró y quién vendió son FK a `users`](./159-closer-id-se-retira.md) | 203, 167 | todo · remedido 15-oct: 26 abonos del 208 sin FK (solo texto), 0 llamadas; `abonos.ts` aún sella y anula por texto; `historico.ts` lo usaron el 208 y el seed · lleva relleno y migración, no es quick win |
 | [x] | 204 | [Cambiar de programa conserva la pestaña visible](./204-cambiar-programa-conserva-la-pestana.md) | 097, 193, 194, 197 | done · 7-oct · conserva `seccion`, suelta filtros e ids del programa anterior |
 | [x] | 207 | [La barra de lista: buscar, Filtros y Ordenar](./207-barra-filtros-y-ordenar.md) | 202 | done · `5f62161` · `cp-20261009-1` · 8-oct · falta registrar el recorrido en producción de las pantallas (el 213 recorrió Deals encima) · A-107, A-110, A-111 resueltas · cerrado en el tracker el 15-oct |
+| [ ] | 521 | [El login pide el selector de cuenta de Google](./521-login-con-selector-de-cuenta.md) | · | en main · 7-dic · Daniel no entraba: Google usaba la cuenta ya abierta; falta que Daniel entre en producción |
 
 ## 12 · Migración y corte
 

@@ -194,7 +194,7 @@ describe("registrarAbono: el dinero mueve el deal", () => {
   });
 });
 
-describe("abono adicional", () => {
+describe("abono a una línea sin clasificar", () => {
   it("ADR 0137 punto 14: un abono a una línea sin clasificar elegida mueve la etapa como cualquier abono", async () => {
     const dealId = await nuevoDeal("atendido", { valorVendidoUsd: null });
     const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));

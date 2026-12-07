@@ -140,7 +140,7 @@ agrupa (ADR 0012). Checklist:
 
 1. **Base sembrada determinista, no producción.** Los números dorados de F0 se **regeneran** sobre un conjunto de datos
    fabricado a mano y versionado, que incluye los casos que producción no tiene (F2 §3): venta que pasa de Abonado a Cierre
-   Perdido, venta sin cohorte, sin valor vendido, cortesía, abono en otra moneda, abono adicional y devolución, rango que cruza
+   Perdido, venta sin cohorte, sin valor vendido, cortesía, abono en otra moneda y devolución, rango que cruza
    cohortes, cohorte cerrada sin `fechaInicioVentas`, anuladas, venta entre las 7 p. m. y la medianoche de Bogotá, mismo correo
    en dos programas. Las bases de los tests ya son PGlite con todas las migraciones (`tests/helpers/base-de-prueba.ts`, ADR 0020).
    🔒 Construido (hija A del 385): la semilla es `tests/helpers/semilla-dorada.ts` (dos programas, cuatro cohortes, 13 deals,

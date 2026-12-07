@@ -42,6 +42,7 @@ const plata = (rotulo: string): ExplicacionDeConcepto => ({
 });
 const explicaciones: ExplicacionesDeComercial = {
   citas: conteo("Citas"),
+  citas_confirmadas: conteo("Confirmadas"),
   shows: conteo("Llamadas realizadas"),
   ventas: conteo("Ventas"),
   show_por_cita: tasa("% de show", "Realizadas", "Citas debidas"),
@@ -73,7 +74,7 @@ function embudo(o: { deals?: number; conShow?: number; vendidos?: number; sinMar
   const razonCierre = conShow === 0 ? razonVacia("Sin shows en el periodo") : razon(vendidos, conShow, cobertura(conShow));
   const agendaAVenta = d === 0 ? null : vendidos / d;
   return {
-    agendas: o.agendas ?? 12, canceladas: 0,
+    agendas: o.agendas ?? 12, confirmadas: 0, canceladas: 0,
     estadosDeCitas: { porVenir: 0, sinResultado: sinMarcar, show: conShow, noShow: d - conShow, otro: 0 },
     reagendadas: 0, llamadasConShow: conShow, razonShow, razonShowSinConfirmar: razonShow, cierres: vendidos, razonCierre, agendaAVenta,
     pendientesDeResultado: sinMarcar,
