@@ -3,7 +3,7 @@ id: 438
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.3 (N+1 del Hub) · C-2 (docs/hub.md §8) · contrato de rendimiento"
 depends: [437]
-status: en curso  # 7-dic: la tabla de Pauta lee el dinero de todas sus columnas de una vez; falta que la tabla se lea por conjunto de programas (ver «Avance 7-dic»)
+status: en curso  # 7-dic: gasto, TRM, cobertura y show de la tabla de Pauta se leen por conjunto; faltan motor de hechos, ROAS, costo por agenda y contextos (ver «Avance 7-dic, corte 1»)
 ---
 
 # 438 — El Hub consulta por conjunto, no por elemento
@@ -124,3 +124,14 @@ NO queda cumplido el «Done cuando». Por qué `/hub?seccion=pauta` sigue crecie
 Un cargador con número fijo de consultas exige que cada una acepte `program_id in (…)` y agrupe por programa, respetando la frontera (cada programa con su rango, cohorte y corte). Es un trabajo por función con su paridad; el siguiente corte natural es `showPorCitaDelRango` y `gastoConvertido` (planas), luego el motor de hechos, y al final `cargarRoasDePauta` y el costo por agenda.
 
 Otros `Promise.all(x.map(async …))` en `lib/hub-todos/cargar-datos.ts`: `:49` (el contexto de cada programa, una resolución por programa: no es molde 1) y `:119`, `:138`, `:146` (Comercial, Dinero y Objetivos llaman al cargador de un programa por programa). Ninguno pasa una lista a una función que ya la acepte, así que no se tocaron.
+
+## Avance (7-dic, corte 1, `438-gasto-y-show-por-conjunto`)
+Hecho:
+- `unaVezPorElemento` (`lib/db/por-solicitud.ts`) lee un conjunto en una llamada y recuerda cada elemento con la clave de su versión de uno: quien lo pida suelto después no vuelve a la base.
+- `gastoConvertidoDeRangos` (`lib/queries/hechos/gasto.ts`), `coberturaDeGastoDeRangos` (`lib/pauta/cobertura-de-gasto.ts`), `tasasDeRangos` (`lib/trm/consultar.ts`) y `showPorCitaDeRangos` (`lib/queries/tasa-show-por-cita.ts`) aceptan varios programas y rangos (molde 3: OR por programa con su rango unión, reparto en memoria por día). La versión de uno es el caso N=1, con la misma firma.
+- `cargarPautaSemanal` las usa una vez para todas sus columnas; la TRM de la serie diaria sale de la del periodo.
+- Paridad (conjunto = cada pedido solo): `tests/gasto-paridad.test.ts`, `tests/show-por-cita.test.ts`, `tests/por-solicitud.test.ts`.
+- Foto de cifras contra la base local (342 combinaciones de programa, cohorte, rango, paso y «Por cuenta», más el Hub de todos en tres periodos): igual a `main`. Único cambio: el gasto crudo se lee ordenado por fecha e id, para que la suma en coma flotante no dependa del orden físico.
+- Recorrido en `dev:local` (`/hub?seccion=pauta` y `/p/<programa>/hub?seccion=pauta`, tres periodos): mismo texto antes y después.
+
+Falta: motor de hechos multi programa y `cargarPautasSemanales` (corte 2), costo por agenda y ROAS por rangos (corte 3), contextos del Hub de todos por conjunto (corte 4) y el guardián del 445. El tope de `/hub?seccion=pauta` lo fija el CI de este PR.
