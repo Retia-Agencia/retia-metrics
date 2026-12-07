@@ -48,7 +48,7 @@ interface Siembra {
   creado?: string;
   etapaVendida?: boolean;
   ventaEl?: string;
-  abonos?: Array<{ fecha: string; anulado?: boolean; concepto?: "ticket" | "adicional" }>;
+  abonos?: Array<{ fecha: string; anulado?: boolean }>;
   citas?: Array<{ dia: string; resultado: "agendada" | "show" | "no_show" | "cerrada" | "perdida" | "cancelada" | "reagendada"; anulada?: boolean }>;
   cortesia?: boolean;
   anulado?: boolean;
@@ -76,7 +76,6 @@ async function sembrar(s: Siembra): Promise<string> {
   for (const a of s.abonos ?? []) {
     await abonoDePrueba(db, {
       programId: programa, dealId: deal.id, fecha: a.fecha, monto: "100", moneda: "USD", closerId: "Ana",
-      concepto: a.concepto ?? "ticket",
       anuladoEn: a.anulado ? new Date() : null, anuladoPor: a.anulado ? ana : null, motivoAnulacion: a.anulado ? "x" : null,
     });
   }
@@ -195,22 +194,16 @@ describe("cargarEscalera: los siete escalones contra la base", () => {
     expect(escalon(pendienteYAtendida)).toBe("atendio_no_compro");
   });
 
-  it("una cita o un abono anulados no cuentan; un abono adicional tampoco es 'el primer abono'", async () => {
+  it("una cita o un abono anulados no cuentan", async () => {
     const citaAnulada = await sembrar({ citas: [{ dia: "2026-10-05", resultado: "show", anulada: true }] });
     const abonoAnulado = await sembrar({
       etapaVendida: true,
       abonos: [{ fecha: "2026-10-05", anulado: true }, { fecha: "2026-10-12" }],
       citas: [{ dia: "2026-10-05", resultado: "show" }],
     });
-    const soloAdicionalAntes = await sembrar({
-      etapaVendida: true,
-      abonos: [{ fecha: "2026-10-05", concepto: "adicional" }, { fecha: "2026-10-12" }],
-      citas: [{ dia: "2026-10-05", resultado: "show" }],
-    });
     const { escalon } = await porEscalon();
     expect(escalon(citaAnulada)).toBe("dejo_datos");
     expect(escalon(abonoAnulado)).toBe("pago_despues"); // el primer abono vigente es el del 12
-    expect(escalon(soloAdicionalAntes)).toBe("pago_despues");
   });
 
   it("un deal anulado, una cortesía o un deal de otro programa no entran", async () => {

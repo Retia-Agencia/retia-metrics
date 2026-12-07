@@ -115,8 +115,8 @@ async function ladoIndependiente(tx: Db, programId: string, combo: Combo): Promi
         ))
     ), pagos_por_linea as (
       select dl.id as linea_id,
-        coalesce(sum(a.monto) filter (where a.concepto = 'ticket' and a.moneda = 'USD'), 0) as abonado,
-        coalesce(bool_or(a.concepto = 'ticket' and a.moneda <> 'USD'), false) as moneda_distinta
+        coalesce(sum(a.monto) filter (where a.moneda = 'USD'), 0) as abonado,
+        coalesce(bool_or(a.moneda <> 'USD'), false) as moneda_distinta
       from deal_lineas dl
       left join abonos a on a.linea_id = dl.id and a.anulado_en is null
       where dl.anulada_en is null

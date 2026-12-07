@@ -403,7 +403,6 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Deal desde un formulario completo / desde un parcial:** es completo si el lead tiene al menos un envío
   completo del programa hasta el corte; es parcial si solo tiene envíos parciales. El orden en que llegaron no
   cambia la clasificación. Un deal abierto a mano no es de ninguna de las dos (ticket 381).
-- **Abono adicional:** dinero vendido aparte del programa sobre un deal; suma a caja, pero no cambia su ticket, saldo ni etapa. Se registra en el mismo formulario que el abono del ticket, eligiendo primero "Servicio adicional", y pide anotar qué se vendió.
 - **Etapa:** en cuál de los once pasos está un deal (los del HubSpot de 30X). La escribe el CRM, siempre por
   el motor. *No confundir con el Pendiente ni con la Lead Quality del envío.*
 - **Embudo comercial:** de los deals que se abrieron en el periodo, cuántos llegaron a agendar, tener la llamada y comprar.
@@ -622,6 +621,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   de `grupoDeCitas` restringido al área Paid (ADR 0079, enmienda 10-nov) y el bloque dice «solo Paid»; en Comercial son de todas las áreas.
   **% de show por cita** es la otra pregunta (por cita, no por deal) y lleva ese nombre completo. *Evitar: «% cierre», «Facturación»
   (se dice «Vendido»).*
+- **Confirmadas:** de las Citas del periodo, las que el closer marcó como confirmadas; es una línea del panel de Citas («7 de 12»), no una tarjeta, y su lista es la de Citas filtrada. La marca es aparte del resultado: marcar después que asistió no la borra (421).
 - **Citas del día y Canceladas:** Citas del día son las citas con fecha de hoy sin las canceladas (la misma cita que «Citas», leída en un día);
   Canceladas se muestran aparte y no suman en Citas ni cuentan para Personas que asistieron (403).
 - **Tipo de cita:** Primera, Setting, Reagenda, Seguimiento o Sin definir, según la posición de la cita vigente y el

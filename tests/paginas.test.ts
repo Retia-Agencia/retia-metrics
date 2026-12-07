@@ -124,7 +124,7 @@ vi.mock("@/lib/queries/vista-dashboard", () => ({ armarVistaDelDashboard, resolv
 vi.mock("@/lib/queries/dashboard", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/dashboard")>(),
   dineroDelRango: vi.fn(async () => ({ vendido: 0, recaudado: 0, porCobrar: 0, sobrepago: 0, ventas: 0, sinSaldoCalculable: 0, sinValorVendido: 0 })),
-  cajaPorOrigen: vi.fn(async () => [{ moneda: "USD", total: 0, deVentasDelPeriodo: 0, completanVentasAnteriores: 0, adicionales: 0 }]),
+  cajaPorOrigen: vi.fn(async () => [{ moneda: "USD", total: 0, deVentasDelPeriodo: 0, completanVentasAnteriores: 0 }]),
 }));
 vi.mock("@/lib/queries/tipo-de-cita", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/tipo-de-cita")>(),
@@ -442,6 +442,7 @@ const VISTA_VACIA = {
   closers: [],
   embudo: {
     agendas: 0,
+    confirmadas: 0,
     reagendadas: 0,
     llamadasConShow: 0,
     razonShow: { valor: null, base: 0, faltan: 0, motivo: "Sin citas en el periodo" },

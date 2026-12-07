@@ -33,8 +33,10 @@ medido ese día.
   el cliente OAuth del login. La pantalla de consentimiento es External y está publicada: cualquiera
   con cuenta de Google podría intentar entrar, y quien lo decide es la tabla `users` (sin
   auto-registro). `google-workspace-mcp` es el proyecto personal de Mani y no debe tener nada de la app.
-- **Usuarios:** los gerentes comparten `administrativa@retiagrowth.com` (el perfil de Google aparece
-  como "Alejandro Carvajal Parra"). Cada closer entra con su propia cuenta. 🔴 Los closers reales no
+- **Usuarios:** cada persona entra con su propia cuenta de Google, gerentes incluidos (la cuenta
+  `administrativa@retiagrowth.com` sigue existiendo). El login pide siempre el selector de cuenta (ticket 521).
+  Un ingreso rechazado deja una línea con el correo enmascarado (`da***@gmail.com`) y el motivo (no está en
+  `users` o está inactivo): `vercel logs --environment production --since 7d -q "ingreso rechazado"`. 🔴 Los closers reales no
   están dados de alta en ninguna base de Supabase (ticket 007).
 
 ## 2. Los programas y sus URLs

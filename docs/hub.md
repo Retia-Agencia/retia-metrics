@@ -47,7 +47,7 @@ diario que Michael le manda a Dani sale de Hub › Hoy, con su misma plantilla, 
 | G-10 | El reporte diario en PDF, la fuente única de verdad. Mani, 3-nov: es **la plantilla que Michael le manda a Dani** (`work/retia/reportes diarios/`, la v5 del 15-sep) y vive en **Hub › Hoy** | Hoy tiene las cifras (252, 299, 367) pero no el orden ni la forma del reporte; no se descarga | 373 |
 | G-11 | *"Sé más específico"*: un nombre por cifra | varios nombres por cifra (auditoría 30-oct, G-01 a G-13) | 374 |
 | G-12 | ROAS que avisa las citas pendientes del gasto del rango y un ROAS proyectado por closer | el ROAS ya ancla al día del envío (`metricas.md`); falta lo pendiente y lo proyectado | 375 (fase 2) |
-| G-13 | Productos y SKUs: qué compró cada persona; SKUs solo los crean admins; los closers asignan | el 1:1 es un abono adicional sin SKU (ADR 0113) | 376 (fase 2) |
+| G-13 | Productos y SKUs: qué compró cada persona; SKUs solo los crean admins; los closers asignan | el 1:1 era un abono adicional sin SKU (ADR 0113, reemplazado por el 0137) | 376 (fase 2) |
 | G-14 | *"Tener certeza de que la data esté bien"* | auditoría del 30-oct: venta, show, anclas y comisión con varias respuestas | 352 (fase 1); 353, 354, 356 (fase 2) |
 
 Ya cumplido y verificado en la reunión: los closers no ven el Hub ni la pauta (ADR 0082, 224).

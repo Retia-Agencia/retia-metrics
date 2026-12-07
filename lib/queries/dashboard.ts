@@ -48,6 +48,7 @@ import type { SaldoDeLinea } from "@/lib/queries/saldo";
 import { esLineaVendida } from "@/lib/deals/lineas";
 import { grupoDeCitas, tasasDelAlcance, type TasasDelGrupo } from "@/lib/queries/tasas-del-grupo";
 import { razonVacia, type RazonConCobertura } from "@/lib/cobertura";
+import { citaMarcadaConfirmadaSql } from "@/lib/deals/confirmacion-de-cita";
 
 /**
  * Consultas del dashboard (ticket 004). Todo lo que pide el reporte diario de Retia
@@ -84,6 +85,7 @@ export interface Rango {
 export function conteosDeLlamadas(ahora: Date) {
   return {
     agendas: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()})::int`,
+    confirmadas: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and ${citaMarcadaConfirmadaSql()})::int`,
     canceladas: sql<number>`count(*) filter (where ${canceladaSql()})::int`,
     porVenir: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and ${agendadaSql()} and ${citaPorVenir(ahora)})::int`,
     sinResultado: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and ${citaVencidaSinResultado(ahora, "excluir")})::int`,
@@ -170,6 +172,8 @@ export function cajaConMonedaDelPrograma(filas: readonly CajaPorMoneda[]): CajaP
  */
 export interface EmbudoDelRango {
   agendas: number;
+  /** De esas mismas citas (`agendas`), las que el closer marcó como confirmadas (421). */
+  confirmadas: number;
   canceladas: number;
   estadosDeCitas: {
     porVenir: number;
@@ -620,7 +624,6 @@ export interface CajaPorOrigen {
   total: number;
   deVentasDelPeriodo: number;
   completanVentasAnteriores: number;
-  adicionales: number;
 }
 
 /** La caja del periodo partida por el origen de cada abono, con el mismo universo de `cajaRecaudada`. */
@@ -629,8 +632,7 @@ export async function cajaPorOrigen(
   db: Db = dbDeLaApp,
 ): Promise<CajaPorOrigen[]> {
   const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
-  const origen = sql<"adicionales" | "de_ventas_del_periodo" | "completan_ventas_anteriores">`case
-    when ${abonos.concepto} = 'adicional' then 'adicionales'
+  const origen = sql<"de_ventas_del_periodo" | "completan_ventas_anteriores">`case
     when ${inArray(abonos.dealId, idsDeVentasEn(db, rango))} then 'de_ventas_del_periodo'
     else 'completan_ventas_anteriores'
   end`;
@@ -653,11 +655,9 @@ export async function cajaPorOrigen(
           moneda: fila.moneda,
           deVentasDelPeriodo: 0,
           completanVentasAnteriores: 0,
-          adicionales: 0,
         };
         const total = redondear(fila.total);
-        if (fila.origen === "adicionales") actual.adicionales = total;
-        else if (fila.origen === "de_ventas_del_periodo") actual.deVentasDelPeriodo = total;
+        if (fila.origen === "de_ventas_del_periodo") actual.deVentasDelPeriodo = total;
         else actual.completanVentasAnteriores = total;
         porMoneda.set(fila.moneda, actual);
       }
@@ -667,13 +667,12 @@ export async function cajaPorOrigen(
           total: 0,
           deVentasDelPeriodo: 0,
           completanVentasAnteriores: 0,
-          adicionales: 0,
         }];
       }
       return [...porMoneda.values()]
         .map((fila) => ({
           ...fila,
-          total: redondear(fila.deVentasDelPeriodo + fila.completanVentasAnteriores + fila.adicionales),
+          total: redondear(fila.deVentasDelPeriodo + fila.completanVentasAnteriores),
         }))
         .sort((a, b) => a.moneda.localeCompare(b.moneda));
     }));
@@ -720,6 +719,7 @@ async function leerEmbudoDelRango(
     );
 
   const agendas = llamadas?.agendas ?? 0;
+  const confirmadas = llamadas?.confirmadas ?? 0;
   const canceladas = llamadas?.canceladas ?? 0;
   const reagendadas = llamadas?.reagendadas ?? 0;
   const llamadasConShow = llamadas?.llamadasConShow ?? 0;
@@ -731,6 +731,7 @@ async function leerEmbudoDelRango(
 
   return {
     agendas,
+    confirmadas,
     canceladas,
     estadosDeCitas: {
       porVenir: llamadas?.porVenir ?? 0,
@@ -893,6 +894,7 @@ async function leerEmbudoPorCloser(
         clave,
         closerId,
         agendas: 0,
+        confirmadas: 0,
         canceladas: 0,
         estadosDeCitas: { porVenir: 0, sinResultado: 0, show: 0, noShow: 0, otro: 0 },
         reagendadas: 0,
@@ -915,6 +917,7 @@ async function leerEmbudoPorCloser(
   for (const l of llamadasPorCloser) {
     const fila = asegurar(l.clave, l.closerId);
     fila.agendas = l.agendas;
+    fila.confirmadas = l.confirmadas;
     fila.canceladas = l.canceladas;
     fila.reagendadas = l.reagendadas;
     fila.llamadasConShow = l.llamadasConShow;

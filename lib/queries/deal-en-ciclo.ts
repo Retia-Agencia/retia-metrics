@@ -12,7 +12,7 @@ import { vigente } from "@/lib/queries/vigente";
  * la frontera de programa.
  *
  * `soloCupo` responde otra pregunta, "¿ocupa un cupo de este ciclo?" (Cupos, Llevamos y Faltan): solo
- * cuentan las líneas de SKUs que cuentan como cupo, porque un adicional de C4 no ocupa un cupo de C4.
+ * cuentan las líneas de SKUs que cuentan como cupo, porque un SKU que no cuenta como cupo (un 1:1 de C4) no ocupa un cupo de C4.
  */
 function idsDeDealsConLineaEnCiclos(db: Db, cohorteIds: readonly string[], soloCupo = false) {
   return db.select({ dealId: dealLineas.dealId })
