@@ -511,6 +511,19 @@ describe("el programa en la URL (ticket 097)", () => {
     ).toBe("/p/programa-b/programa?seccion=equipo");
   });
 
+  // Falla si el selector vuelve a conservar una pestaña de trabajar leads en un programa que la persona no
+  // opera: el paid trafficker con «Opera como closer» en /p/a/deals elegía B (visible por pauta, sin
+  // membresía) y caía en /p/b/deals, un 404 (ADR 0149).
+  it("al cambiar a un programa que no opera, la pestaña operativa cae a una que el menú ofrece", () => {
+    const pt = sujeto("paid_trafficker", true);
+    const ofrecidas = (slug: string, opera: boolean) => navParaRol(pt, { slug, activo: true }, false, opera).map((i) => i.href);
+    expect(rutaAlCambiarDePrograma("/p/a/deals", "b", undefined, { ofrecidas: ofrecidas("b", false) })).toBe("/p/b/hub");
+    expect(rutaAlCambiarDePrograma("/p/b/hub", "a", undefined, { ofrecidas: ofrecidas("a", true) })).toBe("/p/a/hub");
+    expect(rutaAlCambiarDePrograma("/p/b/deals", "a", undefined, { ofrecidas: ofrecidas("a", true) })).toBe("/p/a/deals");
+    // Sin Hub ni Programa en el destino, Mi espacio.
+    expect(rutaAlCambiarDePrograma("/p/a/deals", "b", undefined, { ofrecidas: [] })).toBe("/mi-espacio");
+  });
+
   it("un programa inactivo abre su ficha y solo conserva la sección si ya estaba en una ficha", () => {
     expect(rutaAlCambiarDePrograma("/p/a/deals", "b", undefined, { activo: false })).toBe("/p/b/programa");
     expect(

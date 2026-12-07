@@ -112,8 +112,27 @@ export function programaDeRuta(pathname: string): string | null {
  * a nada. `seccion` es la excepción: representa la subpestaña visible, no un filtro, y se
  * conserva (ticket 204). Desde una ruta sin programa (Ajustes, catálogos) se entra por la
  * pestaña por defecto.
+ *
+ * `ofrecidas` (ADR 0149): las rutas que el menú ofrece en el programa DESTINO (`navParaRol` con su
+ * `operaElPrograma`). Si la pestaña que se conservaría no está entre ellas —un paid trafficker con
+ * «Opera como closer» que pasa de un programa que opera a uno que solo ve por pauta—, se cae a una
+ * pestaña que sí: Hub, luego Programa, y si no hay ninguna, Mi espacio. Sin `ofrecidas` no se filtra.
  */
 export function rutaAlCambiarDePrograma(
+  pathname: string,
+  nuevoSlug: string,
+  query?: Pick<URLSearchParams, "get">,
+  opciones?: { activo?: boolean; ofrecidas?: readonly string[] },
+): string {
+  const ruta = rutaSinFiltrar(pathname, nuevoSlug, query, opciones);
+  const ofrecidas = opciones?.ofrecidas;
+  if (!ofrecidas || nuevoSlug === VALOR_PROGRAMA_TODOS || !ruta.startsWith("/p/")) return ruta;
+  if (ofrecidas.includes(ruta.split("?")[0]!)) return ruta;
+  const respaldo = (["hub", "programa"] as const).map((tab) => rutaDePrograma(nuevoSlug, tab)).find((r) => ofrecidas.includes(r));
+  return respaldo ?? "/mi-espacio";
+}
+
+function rutaSinFiltrar(
   pathname: string,
   nuevoSlug: string,
   query?: Pick<URLSearchParams, "get">,

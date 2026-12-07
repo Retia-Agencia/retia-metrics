@@ -181,6 +181,9 @@ export function AppSidebar({
               puedeCrear={puedeCrear}
               actual={elegido?.slug ?? null}
               ofreceTodos={veTableroDelPrograma(rol)}
+              rutasOfrecidas={(slug, activo) =>
+                navParaRol({ rol, operaComoCloser }, { slug, activo }, alcanceLimitado, operativos.includes(slug)).map((item) => item.href)
+              }
             />
           </div>
         ) : null}
