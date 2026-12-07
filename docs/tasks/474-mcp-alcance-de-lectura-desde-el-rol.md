@@ -34,7 +34,7 @@ con vista no está cubierto. Sin fuente verificada de cuál de las dos.
 
 - **7-dic:** `buscar` y `tablero_de_deals` usan `alcanceDeDealsDeRol(contexto.rol, ...)`. El barrido encontró un
   tercer caso: `ficha_de_deal` pasaba por `fichaDeDealVisible` (`lib/queries/operacion.ts`), que también llamaba
-  `alcanceDeDeals(session)`; ahora usa el `rol` que ya recibe (la app pasa `rolDeVista`, el MCP `contexto.rol`).
+  `alcanceDeDeals(session)`; ahora usa `alcanceDeDealsDeRol(rol, session.user.id)` con el `rol` que ya recibe (la app pasa `rolDeVista(session)`: `app/(app)/p/[programa]/deals/[id]/page.tsx:58` → `lib/deals/ficha/cargar-datos.ts:10`; el MCP, `contexto.rol`). El guardián solo mira `lib/mcp/`; este caso lo cubre el test.
 - **El caso real** no era la suplantación (la sesión suplantada ya trae rol closer y no lee cookies) sino un developer
   con sesión real: `rolDeVista` entra a `cookies()` y revienta fuera de una request, con cualquier vista. Test dueño en
   `tests/mcp-operacion.test.ts`: un developer con vista `closer` no ve el deal ajeno en `buscar`, `tablero_de_deals` ni

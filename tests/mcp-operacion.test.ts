@@ -175,7 +175,7 @@ describe("herramientas MCP de operación", () => {
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|ownerUserId|leadQuality|leadValue|enlaceLead|enProximaCohorte)"\s*:/);
   });
 
-  it("un developer con vista de closer ve solo lo de su alcance en buscar y tablero, sin leer cookies", async () => {
+  it("un developer con vista de closer ve solo lo de su alcance en buscar, tablero_de_deals y ficha_de_deal (404 en el deal ajeno), sin leer cookies", async () => {
     // Bug del 474: con sesión real de developer, `alcanceDeDeals(session)` llamaba a cookies() y, fuera de una request de Next,
     // reventaba ("cookies was called outside a request scope"). El alcance sale ahora de contexto.rol.
     const [dev] = await db.insert(users).values({ email: "dev-operacion@retia.test", nombre: "Dev", rol: "developer" }).returning();
@@ -194,9 +194,11 @@ describe("herramientas MCP de operación", () => {
     };
     const comoCloser = await como("closer");
     expect(comoCloser.rol).toBe("closer");
+    await expect(fichaDeDealMcp.ejecutar(comoCloser, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).rejects.toThrow("No existe ese deal");
     expect(await idsDeBuscar(comoCloser)).not.toContain(dealId);
     expect(await idsDeTablero(comoCloser)).toEqual([]);
     const completo = await como();
+    await expect(fichaDeDealMcp.ejecutar(completo, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).resolves.toBeTruthy();
     expect(await idsDeBuscar(completo)).toContain(dealId);
     expect((await idsDeTablero(completo)).sort()).toEqual([dealId, dealAjenoId].sort());
   });

@@ -191,7 +191,7 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
   "Envíos", nunca "Registros" (`tests/rotulos-sinonimos-guardian.test.ts`).
 - **Nada de la request de Next en `lib/mcp`:** ni `rolDeVista`, ni `alcanceDeDeals(session)`, ni `cookies()` o
   `headers()`. Fuera de una request revientan. El rol efectivo es `contexto.rol`; el alcance de deals,
-  `alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id)` (ADR 0144; lo vigila `tests/mcp-guardian.test.ts`).
+  `alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id)` (ADR 0144; `tests/mcp-guardian.test.ts` vigila `lib/mcp/`; las funciones de `lib/queries` que llaman las herramientas reciben el rol del llamador, como `fichaDeDealVisible`).
 
 **Agregar una acción (escritura)**
 1. Un archivo en `lib/mcp/acciones/` con el molde de `marcar-show.ts`: `revisar` ensaya con `ensayar`, `huella`,
