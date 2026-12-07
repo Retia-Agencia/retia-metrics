@@ -504,6 +504,7 @@ a fase 2.
 | [ ] | 284 | [La librería de anuncios](./284-la-libreria-de-anuncios.md) | 120, 262, 125 | todo · 19-oct · lista de Anderson |
 | [x] | 285 | [Agendas por hora y día de la semana](./285-agendas-por-hora-y-dia-de-la-semana.md) | 262, 269 | **reemplazado · 7-dic** · fusionado en 298 · antes: todo · 19-oct · cierre de 0h y Hub › Pauta · 22-oct: la dimensión `hora` y el mensaje del día los hace el 298 · **2-dic (hub-simple §6): se descarta la parte del Hub; la hora vive en el mensaje del 298** |
 | [x] | 298 | [Las horas de agenda, en un mensaje aparte del cierre](./298-horas-de-agenda-en-el-cierre.md) | 259, 267, 274 | done · 7-dic · tests de hechos, mensaje y endpoint · antes: en main · 22-oct · Codex + central; typecheck y lint limpios, tests sin correr en local (sin memoria); falta checkpoint · Michael; fuente CRM (`calls.createdAt`, 2 s de desfase medido), no Meta; Juanito no cambia |
+| [ ] | 522 | [La subfila por cuenta dice que su inversión es COP convertido](./522-subfila-por-cuenta-dice-su-moneda.md) | 416 | todo · 7-dic · hallazgo del recorrido de 438: la cuenta en USD de «Por cuenta» muestra COP sin decir que se convirtió; un día sin TRM cuenta 0 solo en el orden |
 
 ## 9 · Métricas: el Hub (antes dashboard y metas)
 
