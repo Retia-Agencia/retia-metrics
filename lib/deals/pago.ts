@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import type { Rol } from "@/lib/auth/roles";
-import { editarConRastro } from "@/lib/crm/rastro";
+import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { puedeTrabajarDeal } from "./permiso";
 
@@ -96,7 +96,12 @@ type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> 
  * `change_log`). Lo edita el dueño del deal (`trabajaLeads`) o quien administra; un deal
  * anulado o ya cerrado (Ganado Pagado Completo, Cierre perdido) no tiene nada que acordar.
  */
-export async function editarAcuerdoDePago(db: Db, actor: ActorDeAcuerdo, datos: DatosAcuerdoDePago): Promise<void> {
+export async function editarAcuerdoDePago(
+  db: Db,
+  actor: ActorDeAcuerdo,
+  datos: DatosAcuerdoDePago,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<void> {
   return normalizando(async () => {
     const { dealId, acuerdoPago, fechaLimitePago } = esquemaAcuerdoDePago.parse(datos);
 
@@ -126,7 +131,7 @@ export async function editarAcuerdoDePago(db: Db, actor: ActorDeAcuerdo, datos: 
       if (Object.keys(cambios).length === 0) return;
 
       await editarConRastro(
-        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: deal.id },
+        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: deal.id, origen: opciones.origen ?? "app" },
         deal.id,
         cambios,
       );
