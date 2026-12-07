@@ -82,6 +82,8 @@ export interface FichaDeAbono {
   monto: string;
   moneda: string;
   nota: string | null;
+  /** La línea (SKU) del deal que paga este abono. */
+  lineaId: string;
   plataformaId: string | null;
   plataformaNombre: string | null;
   enlacePagoId: string | null;
@@ -826,6 +828,7 @@ export async function fichaDeDeal(
       monto: a.monto,
       moneda: a.moneda,
       nota: a.nota,
+      lineaId: a.lineaId,
       plataformaId: a.plataformaId,
       plataformaNombre: plataformasFilas.find((p) => p.id === a.plataformaId)?.nombre ?? null,
       enlacePagoId: a.enlacePagoId,

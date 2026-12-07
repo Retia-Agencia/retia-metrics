@@ -17,6 +17,7 @@ const argumentos = z.object({
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida."),
   monto: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Monto inválido.").max(30),
   nota: z.string().trim().max(500).optional(),
+  linea_id: z.string().uuid("Línea inválida.").optional(),
   plataforma_id: z.string().uuid("Plataforma inválida."),
   confirmar_sobrepago: z.boolean().optional(),
   comprobante_url: z.string({ error: MENSAJE_COMPROBANTE_MCP })
@@ -39,6 +40,7 @@ async function ejecutar(
     monto: objetivo.datos.monto,
     moneda: "USD",
     nota: objetivo.datos.nota,
+    lineaId: objetivo.datos.linea_id,
     plataformaId: objetivo.datos.plataforma_id,
     confirmarSobrepago: objetivo.datos.confirmar_sobrepago,
     comprobanteUrl: objetivo.datos.comprobante_url,
@@ -48,12 +50,13 @@ async function ejecutar(
 export const registrarAbonoMcp: AccionMcp<typeof argumentos> = {
   clave: "registrar_abono",
   titulo: "Registrar abono",
-  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. ${MENSAJE_COMPROBANTE_MCP}`,
+  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. ${MENSAJE_COMPROBANTE_MCP}`,
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
     fecha: "2026-11-13",
     monto: "500.00",
+    linea_id: "00000000-0000-4000-8000-000000000002",
     plataforma_id: "00000000-0000-4000-8000-000000000001",
     comprobante_url: "https://example.com/comprobante",
   },
