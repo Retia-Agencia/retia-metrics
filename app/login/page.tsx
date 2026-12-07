@@ -8,7 +8,7 @@ import { Marca } from "@/components/marca";
 
 const MENSAJES_ERROR: Record<string, string> = {
   AccessDenied:
-    "Tu correo no está autorizado. El acceso lo habilita la gerencia comercial uno por uno — no hay registro abierto.",
+    "La cuenta de Google con la que entraste no está autorizada. Vuelve a entrar y elige, en el selector de Google, la cuenta con la que te dio de alta la gerencia comercial. No hay registro abierto.",
   // Auth.js manda aqui tambien un login que se cruzo (PKCE "Invalid code verifier": dos
   // pestanas, doble clic, "atras" en la vuelta de Google), no solo una mala configuracion.
   Configuration:
