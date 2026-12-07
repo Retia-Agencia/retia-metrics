@@ -215,6 +215,88 @@ describe("capa de hechos", () => {
     expect(filtradas.reduce((total, fila) => total + fila.ventas, 0)).toBe(1);
   });
 
+  /**
+   * Las lecturas por conjunto (438): un tercer programa con datos que nadie pide, uno vacío que sí se pide, y una venta
+   * anulada de A en la misma cohorte que su venta vigente.
+   */
+  async function sembrarPorConjunto() {
+    const [{ id: fuenteA }] = await db.select({ id: sources.id }).from(sources).where(eq(sources.programId, programId));
+    // Una venta vigente de A, elegida antes de sembrar la anulada.
+    const [vigenteA] = await db.select().from(deals).where(eq(deals.programId, programId)).limit(1);
+    const [tercero, vacio] = (await db.insert(programs).values([
+      { ...PROGRAMA_DE_PRUEBA, slug: "hechos-tercero", nombre: "Tercero" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "hechos-vacio", nombre: "Vacío" },
+    ]).returning()).map((programa) => programa.id);
+    const [{ id: fuenteTercero }] = await db.insert(sources).values({ programId: tercero, nombre: "Formulario C" }).returning();
+    const sembrarVenta = async (programa: string, fuente: string, token: string, anulada: boolean) => {
+      const [lead] = await db.insert(leads).values({
+        fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa, emailNormalizado: `${token}@test.co`,
+      }).returning();
+      const [origen] = await db.insert(submissions).values({
+        leadId: lead.id, sourceId: fuente, token, fechaEnvio: new Date("2026-09-14T10:00:00-05:00"), utmSource: "facebook", utmMedium: "cpc",
+      }).returning();
+      const [deal] = await db.insert(deals).values({
+        leadId: lead.id, programId: programa, submissionOrigenId: origen.id, ownerUserId: ownerId, etapa: "ganado_parcial",
+        ...(anulada ? { anuladoEn: new Date(), anuladoPor: ownerId, motivoAnulacion: "Duplicado" } : {}),
+      }).returning();
+      await db.insert(dealEtapaHistorial).values({ dealId: deal.id, de: "compromiso_verbal", a: "ganado_parcial", fecha: new Date("2026-09-15T10:00:00-05:00") });
+      return deal;
+    };
+    await sembrarVenta(tercero, fuenteTercero, "tercero", false);
+    const anulada = await sembrarVenta(programId, fuenteA, "anulada", true);
+    const [cohorteA, cohorteB] = (await db.insert(cohorts).values([
+      { programId, codigo: "A1", metaCupos: 10 },
+      { programId: otroProgramId, codigo: "B1", metaCupos: 10 },
+    ]).returning()).map((cohorte) => cohorte.id);
+    for (const id of [vigenteA.id, anulada.id]) await db.update(deals).set({ cohortId: cohorteA }).where(eq(deals.id, id));
+    await db.update(deals).set({ cohortId: cohorteB }).where(eq(deals.programId, otroProgramId));
+    return { vacio, cohorteA, cohorteB };
+  }
+
+  it("la lista de ventas por conjunto, recorrida por páginas, trae de cada programa lo mismo que su lista sola (falla si la lista por conjunto cruza programas, pierde el rango o la cohorte de uno, cuenta una venta anulada o pagina por programa)", async () => {
+    const { vacio, cohorteA, cohorteB } = await sembrarPorConjunto();
+    const programas = [
+      { programId, rango: RANGO, filtros: { cohorte: [cohorteA] } },
+      { programId: otroProgramId, rango: { desde: "2026-09-14", hasta: "2026-09-30" }, filtros: { cohorte: [cohorteB] } },
+      { programId: vacio, rango: RANGO },
+    ];
+    const orden = { campo: "dia", sentido: "asc" } as const;
+    const enTanda: venta.FilaVentaDePrograma[] = [];
+    for (let offset = 0; ; offset += 1) {
+      const pagina = await venta.listarDeProgramas<"dia" | "cohorte">(db, { programas, orden, pagina: { limite: 1, offset } });
+      enTanda.push(...pagina.filas);
+      if (pagina.filas.length === 0 || enTanda.length >= pagina.total) break;
+    }
+    const porDeal = <F extends { dealId: string }>(filas: F[]) => [...filas].sort((a, b) => a.dealId.localeCompare(b.dealId));
+    const solas: venta.FilaVentaDePrograma[][] = [];
+    for (const programa of programas) {
+      const sola = await venta.listar<"dia" | "cohorte">(db, { ...programa, orden, pagina: { limite: 100, offset: 0 } });
+      solas.push(porDeal(sola.filas.map((fila) => ({ ...fila, programId: programa.programId }))));
+    }
+
+    expect(programas.map((programa) => porDeal(enTanda.filter((fila) => fila.programId === programa.programId)))).toEqual(solas);
+    expect(solas.map((filas) => filas.length)).toEqual([1, 1, 0]);
+  });
+
+  it("los envíos agrupados por conjunto son los de cada programa agrupado solo (falla si la lectura por conjunto cruza programas o pierde el rango o los filtros de uno)", async () => {
+    const { vacio } = await sembrarPorConjunto();
+    const comun = { agruparPor: ["dia", "area"] as Array<"dia" | "area">, universo: "completos_y_parciales" as const };
+    const programas = [
+      { programId, rango: { desde: "2026-09-01", hasta: "2026-09-12" }, filtros: { area: ["paid"] } },
+      { programId: otroProgramId, rango: RANGO },
+      { programId: vacio, rango: RANGO },
+    ];
+    // El orden de las filas de un group by no es contrato: se comparan por día y área.
+    const ordenadas = <F extends { dia: string | null; area: string | null }>(filas: F[]) =>
+      [...filas].sort((a, b) => `${a.dia}${a.area}`.localeCompare(`${b.dia}${b.area}`));
+    const enTanda = await envio.agruparDeProgramas<"dia" | "area">(db, { ...comun, programas });
+    const solas: Array<Array<{ dia: string | null; area: string | null; envios: number }>> = [];
+    for (const programa of programas) solas.push(ordenadas(await envio.agrupar<"dia" | "area">(db, { ...comun, ...programa })));
+
+    expect(enTanda.map(ordenadas)).toEqual(solas);
+    expect(solas.map((filas) => filas.reduce((n, fila) => n + fila.envios, 0))).toEqual([1, 1, 0]);
+  });
+
   it("rechaza dimensiones desconocidas y alcances sin programa en tipos", () => {
     if (false) {
       // @ts-expect-error Una dimension fuera de la lista blanca no compila.
