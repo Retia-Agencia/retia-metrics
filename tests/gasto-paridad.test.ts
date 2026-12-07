@@ -78,7 +78,7 @@ describe("gasto por conjunto", () => {
       programId: a.id, idMeta: "cuenta-a", nombre: "Cuenta A", moneda: "COP", zonaHoraria: "America/Bogota",
     }).returning();
     const [anuncio] = await db.insert(pautaObjetos).values({
-      programId: a.id, cuentaId: cuenta.id, idMeta: "anuncio-a", nivel: "anuncio", nombre: "Anuncio A", estado: "ACTIVE",
+      programId: a.id, cuentaId: cuenta.id, idMeta: "anuncio-a", nivel: "anuncio", padreIdMeta: "conjunto-a", nombre: "Anuncio A", estado: "ACTIVE",
     }).returning();
     // Una publicación anterior a todo y un hueco sin TRM el 13 y el 14 de octubre.
     await db.insert(tasasCambio).values([
