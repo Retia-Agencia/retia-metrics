@@ -120,6 +120,22 @@ export async function marcarNovedadCalendlyVista(
   return filas.length > 0;
 }
 
+/** Lo que una acción del MCP necesita de una novedad: su programa, su deal y si ya se vio. No filtra por usuario: quien actúa filtra al escribir. */
+export async function leerNovedadParaAccion(db: Db, notificationId: string, opciones: { bloquear?: true } = {}) {
+  const consulta = db
+    .select({
+      programId: notificacionesCalendly.programId,
+      dealId: notificacionesCalendly.dealId,
+      tipo: notificacionesCalendly.tipo,
+      userId: notificacionesCalendly.userId,
+      leidaEn: notificacionesCalendly.leidaEn,
+    })
+    .from(notificacionesCalendly)
+    .where(eq(notificacionesCalendly.id, notificationId));
+  const [fila] = opciones.bloquear ? await consulta.for("update", { of: notificacionesCalendly }) : await consulta;
+  return fila ?? null;
+}
+
 /** Resuelve el destino desde la fila propia, la marca vista y devuelve una ruta opaca. */
 export async function abrirNovedadCalendly(
   db: Db,

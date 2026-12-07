@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { exigirDealVisible } from "@/lib/deals/alcance";
 import {
   camposDeCobroDeDeal,
@@ -30,7 +30,7 @@ export const marcarLinkEnviadoMcp: AccionMcp<typeof argumentos> = {
   cuandoUsarla: "Cuando se le envió a la persona el enlace de pago y todavía no tiene cita agendada. Repetirla reinicia el reloj de la alerta de seguimiento.",
   argumentos,
   ejemplo: { deal_id: "00000000-0000-4000-8000-000000000000" },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{ id: entrada.deal_id }],
   async revisar(db, actor, objetivo) {
     const [deal, campos] = await Promise.all([

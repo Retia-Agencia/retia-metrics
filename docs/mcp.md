@@ -126,6 +126,17 @@ esquema de `esquemaEditarDeal`; la etapa y el dueño quedan fuera (`mover_etapa`
 un deal esperando una cohorte futura de su programa; `asignar_proxima_cohorte` asigna la cohorte destino a varios deals que
 ya esperan (una fila de vista previa por deal; todos del mismo programa que la cohorte).
 
+**Tanda O2 del 386 (7-dic, bandeja, personas y contactos).** Nueve acciones más, cada una con la misma función de `lib/` que su
+pantalla (origen `mcp` en el rastro) y ninguna se deshace en un paso:
+`reclamar_todos_por_settear` (la vista previa dice cuántos deals sin dueño de Por settear se reclaman y cuáles, hasta 50 nombrados),
+`descartar_llamada_suelta` (anula, no borra), `crear_deal_desde_suelta` (avisa si cancelará una cita en Calendly),
+`asignar_compra` (solo administración; vincula la compra de la pasarela sin crear abono),
+`crear_persona` (si el correo ya existe en el programa la vista previa lo dice y no se aplica) y `crear_deal` (a una persona existente por
+`lead_id` o nueva por correo; si ya tiene un deal abierto lo dice y no crea otro),
+`confirmar_contacto` y `separar_contacto` (las cuatro server actions de la app, desde Leads y desde el deal, son estas dos),
+y `marcar_novedad_vista` (solo las novedades propias; «abrir» en la app es esta acción más navegar, y en el MCP la vista previa
+trae el `deal_id` para `ficha_de_deal`). `crear_deal` y `crear_persona` salen de la decisión de «fuera por ahora» del 386.
+
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa` y `registrar_abono`
 devuelven un evento para deshacer. `registrar_abono` devuelve el evento de creación del abono: al deshacerlo, el abono deja de contar
 y el deal recalcula su etapa. `marcar_show`, `pegar_grain`, `corregir_resultado`,

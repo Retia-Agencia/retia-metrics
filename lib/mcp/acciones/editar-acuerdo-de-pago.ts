@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { exigirDealVisible } from "@/lib/deals/alcance";
 import {
   camposDeCobroDeDeal,
@@ -45,7 +45,7 @@ export const editarAcuerdoDePagoMcp: AccionMcp<typeof argumentos> = {
     acuerdo_pago: "Paga el saldo en dos partes.",
     fecha_limite_pago: "2026-12-20",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     acuerdoPago: entrada.acuerdo_pago,
