@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { changeLog, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { fijaCedula } from "@/lib/auth/roles";
 import { fijarCedula } from "@/lib/leads/fijar-cedula";
 import { normalizarCedula } from "@/lib/leads/cedula";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
@@ -12,6 +13,16 @@ import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 /**
  * Ticket 517: la cédula del lead. Un test por comportamiento, cada uno con el bug que atrapa.
  */
+
+describe("fijaCedula", () => {
+  // Bug que atrapa: decidir por la bandera y no por el rol le quitaba la cédula de los students ajenos
+  // al customer success que además opera como closer (ADR 0149), y se la daba a un closer en deals ajenos.
+  it("el customer success que opera como closer sigue escribiendo en students ajenos; el closer no", () => {
+    const ajeno = { trabajaUnDealDelLead: false, membresiaActiva: true };
+    expect(fijaCedula({ rol: "customer_success", operaComoCloser: true }, ajeno)).toBe(true);
+    expect(fijaCedula({ rol: "closer", operaComoCloser: false }, ajeno)).toBe(false);
+  });
+});
 
 describe("normalizarCedula", () => {
   it("quita espacios, puntos y guiones y sube las letras: dos escrituras de la misma cédula son una", () => {

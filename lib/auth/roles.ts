@@ -344,7 +344,9 @@ export function fijaCedula(
 ): boolean {
   if (esAdministrador(sujeto.rol)) return true;
   if (hechos.trabajaUnDealDelLead) return true;
-  if (trabajaLeads(sujeto)) return false;
+  // Por ROL, no por la bandera: un customer success que además opera como closer (ADR 0149) no
+  // pierde la cédula de los students que no son suyos; un closer solo la escribe en sus deals.
+  if (trabajaLeads({ rol: sujeto.rol, operaComoCloser: false })) return false;
   return marcaOnboarding(sujeto.rol) && hechos.membresiaActiva;
 }
 
