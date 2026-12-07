@@ -8,6 +8,8 @@ status: todo
 
 # 448 — El webhook de Hotmart entra, se guarda y se procesa una vez
 
+> **Absorbe del 455** (fusionado el 7-dic): la prueba de punta a punta de la compra (webhook, traducir 449, emparejar 450, motor 451, Students): una compra repetida no hace nada dos veces y un fallo no deja el sobre a medias.
+
 ## Qué
 Una ruta pública nombrada para pagos (`/api/webhooks/pagos/[fuente]`) que recibe los eventos de Hotmart de un programa.
 Verifica el `hottok` (`X-HOTMART-HOTTOK`) contra el secreto de la fuente, guarda el cuerpo crudo antes de procesar

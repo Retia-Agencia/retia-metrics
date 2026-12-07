@@ -1,5 +1,5 @@
 ---
-status: todo
+status: en main  # 7-dic: PR #113 en main; faltan recorridos en producción
 ---
 
 # 473 — Students por SKU, en USD y COP, con lo pagado de cada SKU

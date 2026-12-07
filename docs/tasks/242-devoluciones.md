@@ -8,6 +8,8 @@ status: todo
 
 # 242 — Una devolución se registra como devolución, no como abono anulado
 
+> **Absorbe del 453** (fusionado el 7-dic): reembolso y contracargo de la pasarela: el aviso de Hotmart no decide solo, deja un pendiente con dos salidas (anular solo el abono, o Cierre Perdido con motivo reembolso).
+
 ## Por qué existe
 
 Hoy el CRM no tiene el concepto de devolución (buscado en código y docs el 14-oct: no aparece). Lo único que hay es

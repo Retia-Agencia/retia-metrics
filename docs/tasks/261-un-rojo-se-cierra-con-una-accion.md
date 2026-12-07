@@ -3,7 +3,7 @@ id: 261
 etapa: hub
 serves: "ADR 0090 punto 4 · docs/hub.md §5.2 (cierre del ciclo) · la lección de 30X: detectar no es actuar"
 depends: [257, 258]
-status: todo
+status: descartado  # 7-dic: dependía del 257 (descartado) y de Hoy, retirada en el 506 (docs/hub-simple.md §6)
 ---
 
 # 261 — Un rojo del semáforo se cierra con una acción

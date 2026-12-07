@@ -3,7 +3,7 @@ id: 442
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §7, §8.7 y §13.5 · decisión 4 de la §10"
 depends: [436]
-status: in-progress
+status: reemplazado  # 7-dic: fusionado en 471
 ---
 
 # 442 — Qué enlaces precargan se decide, no se hereda

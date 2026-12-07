@@ -31,9 +31,7 @@ type Regla = "estado" | "casilla" | "done-cuando";
 
 /** Clave `<id>:<regla>`. Fecha y razón, siempre. */
 const EXCEPCIONES: Record<string, string> = {
-  "258:estado": "30-oct: el tracker dice `v1 done` y el archivo `en curso`, con un comentario en el `status:`",
   "281:estado": "30-oct: el tracker dice `en main` y el archivo `todo`",
-  "314:estado": "30-oct: el tracker dice `en producción` (no es un estado) y el archivo `doing`",
   "322:estado": "30-oct: el tracker dice `en curso` y el archivo `todo`",
   "328:estado": "30-oct: el tracker dice `en curso` y el archivo `todo`",
   "308:estado": "30-oct: el tracker dice `en curso` y el archivo `todo`",

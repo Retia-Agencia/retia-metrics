@@ -3,7 +3,7 @@ id: 285
 etapa: pauta
 serves: "Pauta ve a qué hora y qué día de la semana agenda la gente, en el cierre de medianoche y en el CRM, para repartir el presupuesto por franja (Anderson vía Michael, 19-oct)"
 depends: [262, 269]
-status: todo
+status: reemplazado  # 7-dic: fusionado en 298
 ---
 
 # 285 — Agendas por hora y día de la semana

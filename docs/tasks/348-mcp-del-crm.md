@@ -241,7 +241,8 @@ hace falta `lock_timeout`, pero la FK sobre `users` sí toca esa tabla, así que
       llamada JSON-RPC con `curl` a `/api/mcp` como closer pidiendo otro programa y como paid trafficker pidiendo una
       ficha de deal, y se ve el rechazo. *(7-nov: cubierto en `tests/mcp-ruta.test.ts` con la ruta real: closer sobre programa ajeno, paid trafficker sin la herramienta, token revocado o inactivo y entradas desmedidas.)*
 - [x] `docs/metricas.md` no cambia (el MCP no define métricas). `docs/operations.md` suma cómo conectarse y cómo revocar.
-- [ ] Tracker y `status:` de este archivo iguales (N9).
+- [x] Tracker y `status:` de este archivo iguales (N9).
+  *7-dic: `tests/tracker-coherente.test.ts` verde.*
 
 ## Fuera de este ticket
 

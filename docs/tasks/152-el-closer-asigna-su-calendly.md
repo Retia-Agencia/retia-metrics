@@ -29,5 +29,6 @@ organización de ese programa (preseleccionada si su correo de login está en la
 - [x] Tests: el dueño asigna y cambia la suya; otro closer recibe 403 con un `membresiaId` ajeno y la base no se
   mueve; una cuenta ya tomada por otro se rechaza (índice); el gerente sigue pudiendo; cada cambio deja
   `change_log`. Evidencia: `aa1b34b`, `tests/acciones-perfil.test.ts`.
-- [ ] Typecheck, lint, `npm run build` (toca un componente cliente) y los tests del cambio en verde.
+- [x] Typecheck, lint, `npm run build` (toca un componente cliente) y los tests del cambio en verde.
+  *7-dic: CI de main verde (run 47871844149, 7-dic).*
 - [ ] Recorrido en local como closer, y la acción mordida forjando la petición con el `membresiaId` de otro.

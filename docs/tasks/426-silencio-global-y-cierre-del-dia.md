@@ -3,7 +3,7 @@ id: 426
 etapa: operacion
 serves: "Mani, 13-nov: avisar si el CRM deja de recibir envíos en 3 h y un mensaje de cierre del día con la salud del CRM (ADR 0130, enmienda punto 6)"
 depends: [425]
-status: en curso
+status: en main  # 7-dic: en producción; falta ver el primer cierre
 ---
 
 # 426 — Silencio global de 3 h y cierre del día por Juanito

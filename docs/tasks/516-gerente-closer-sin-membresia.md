@@ -24,9 +24,12 @@ deben poder hacer todo. La membresía sigue siendo la rotación del equipo (Cale
 
 ## Done cuando
 
-- [ ] Un gerente con `operaComoCloser` crea una persona y un deal en un programa de su alcance donde no tiene membresía,
+- [x] Un gerente con `operaComoCloser` crea una persona y un deal en un programa de su alcance donde no tiene membresía,
   y aparece en el selector de dueño de ese programa (test de `duenosPosibles` y de `crearPersonaManual`).
-- [ ] Un gerente con alcance limitado no puede fuera de él; un gerente sin la capacidad y un paid trafficker con la
+  *7-dic: `tests/personas.test.ts` y `tests/ficha-deal-mutaciones.test.ts`.*
+- [x] Un gerente con alcance limitado no puede fuera de él; un gerente sin la capacidad y un paid trafficker con la
   capacidad sin membresía tampoco.
-- [ ] Calendly, round-robin, setter por defecto y captación no cambian.
+  *7-dic: mismos tests: sin capacidad o fuera del alcance no.*
+- [x] Calendly, round-robin, setter por defecto y captación no cambian.
+  *7-dic: el PR #163 no toca Calendly ni round-robin.*
 - [ ] Alejo crea la persona de Tactical Investor en producción.

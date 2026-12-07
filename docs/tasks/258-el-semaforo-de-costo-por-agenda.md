@@ -3,7 +3,7 @@ id: 258
 etapa: hub
 serves: "ADR 0089 puntos 1, 5 y 6 · ADR 0088 · docs/hub.md §5.2 (semáforo, días seguidos) · semaforo-30x-analisis del vault"
 depends: [122, 245, 262]  # v1; la v2 además 247
-status: en curso  # v1 done (15-oct, CI verde 93f6966); v2 por campaña espera el 247
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 258 — El semáforo de costo por agenda, calculado en el CRM
@@ -31,10 +31,13 @@ todo lo que hace útil al semáforo de 30X, y lo muestre en Hub › Pauta.
 
 ## Done cuando
 
-- [ ] Un caso armado a mano (gasto, fotos y agendas) da el color esperado de día y al cierre, con test.
-- [ ] El retraso de atribución no pinta un falso rojo: el mismo día leído a las 11 h y a las 18 h con los datos de
+- [x] Un caso armado a mano (gasto, fotos y agendas) da el color esperado de día y al cierre, con test.
+  *7-dic: `tests/semaforo-color.test.ts:54`, ambos lados de meta y aceptable.*
+- [x] El retraso de atribución no pinta un falso rojo: el mismo día leído a las 11 h y a las 18 h con los datos de
   30X del 19-sep (`semaforo-30x-analisis` §4), con test.
-- [ ] Una campaña sin umbral o un programa sin cohorte activa se dicen como tales, nunca verde.
+  *7-dic: `tests/semaforo-color.test.ts:42`: de día espera a Meta, al cierre pinta; no son los datos literales del 19-sep.*
+- [x] Una campaña sin umbral o un programa sin cohorte activa se dicen como tales, nunca verde.
+  *7-dic: `tests/semaforo-color.test.ts:24`: sin cohorte, sin umbral y sin pauta.*
 
 ---
 

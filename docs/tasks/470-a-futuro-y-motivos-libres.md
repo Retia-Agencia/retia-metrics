@@ -1,5 +1,5 @@
 ---
-status: en curso
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 470 — A futuro y motivos libres

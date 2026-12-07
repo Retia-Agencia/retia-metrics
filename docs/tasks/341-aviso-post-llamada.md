@@ -3,7 +3,7 @@ id: 341
 etapa: avisos
 serves: "ADR 0114 punto 5 (primera mitad)"
 depends: [340]
-status: todo
+status: reemplazado  # 7-dic: fusionado en 428
 ---
 
 # 341 — El aviso al closer cuando su llamada queda sin resultado

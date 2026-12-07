@@ -8,6 +8,8 @@ status: en main
 
 # 350 — ROAS por anuncio y campaña, y el registro de llamadas exportable
 
+> **Absorbe del 287** (fusionado el 7-dic): las columnas área, canal, campaña, conjunto y anuncio (y el link de Grain) en el CSV de llamadas, y un filtro por campaña o anuncio en Calls.
+
 Pedido por Pauta el 29-oct: *"nos pueden pasar el registro de llamadas de las personas, quisiera analizar de qué
 anuncios y campañas llegan más no shows"* y ver el **ROAS atribuido a su origen** (hoy, global, ≈ 0,2).
 Grill del 29-oct con Mani: las decisiones de abajo están cerradas; absorbe la parte de ROAS del 123 y del 288.
@@ -63,11 +65,15 @@ Pauta llevan la explicación de fuentes, fórmulas, madurez, TRM, cobertura y ci
 
 ## Done cuando
 
-- [ ] El ROAS de un caso armado a mano (un deal pago con `utm_id` válido, TRM de dos días distintos) da lo mismo en la
+- [x] El ROAS de un caso armado a mano (un deal pago con `utm_id` válido, TRM de dos días distintos) da lo mismo en la
       pantalla; el total de Paid cuenta una venta sin anuncio y la fila de campaña no.
-- [ ] Un deal anulado o de otro programa no entra; un parcial y su completa son un registro.
-- [ ] El CSV no trae ninguna columna de persona (test que recorre la cabecera) y cuadra con el conteo de la tabla.
-- [ ] La cobertura se muestra siempre que haya ventas sin anuncio.
+  *7-dic: `tests/roas-de-pauta.test.ts:118`.*
+- [x] Un deal anulado o de otro programa no entra; un parcial y su completa son un registro.
+  *7-dic: `tests/roas-de-pauta.test.ts:74` y `:213`.*
+- [x] El CSV no trae ninguna columna de persona (test que recorre la cabecera) y cuadra con el conteo de la tabla.
+  *7-dic: `tests/paginas.test.ts:1726`, cabecera anónima.*
+- [x] La cobertura se muestra siempre que haya ventas sin anuncio.
+  *7-dic: `tests/roas-de-pauta.test.ts:186` y `:244`.*
 - [ ] Recorrido con clic en todo lo que se abre, claro y oscuro; `npm run build` (hay un componente cliente).
 
 ## Enmienda 30-oct (auditoría de métricas)

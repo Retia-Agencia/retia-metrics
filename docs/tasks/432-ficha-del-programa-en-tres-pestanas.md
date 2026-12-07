@@ -17,6 +17,7 @@ status: en main
 ## Done cuando
 - [x] Mapa de secciones viejas con test; `tests/paginas.test.ts` actualizado.
 - [ ] Typecheck, lint, tests del cambio y build en verde; recorrido visual en claro, oscuro y 375 px.
-- [ ] Tracker y `status:` iguales (N9).
+- [x] Tracker y `status:` iguales (N9).
+  *7-dic: `tests/tracker-coherente.test.ts` verde.*
 
 **14-nov (orquestador):** CI verde en `6b225924` (incluye build). Marcado solo lo que se ve en el código y los tests. Falta con evidencia escrita: el recorrido visual en claro, oscuro y 375 px.

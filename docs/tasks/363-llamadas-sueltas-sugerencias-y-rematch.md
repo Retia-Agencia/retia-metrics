@@ -3,7 +3,7 @@ id: 363
 etapa: crm
 serves: "ADR 0049 (llamadas sueltas) · diagnóstico del Inbox de Comunicarte, 30-oct"
 depends: []
-status: todo
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 363 — Llamadas sueltas: sugerencias que distingan y re-emparejar cuando llega el formulario

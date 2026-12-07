@@ -3,7 +3,7 @@ id: 368
 etapa: crm
 serves: "ADR 0117 (deshacer), enmienda ADR 0026 y 0078; Michael Castellanos vía Mani, 3-nov"
 depends: []
-status: en main
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 368 — Deshacer desde el log del deal, en cualquier momento, con motivo opcional
