@@ -36,4 +36,4 @@ status: en main  # 7-dic: fase 2 (métrica Confirmadas como línea de Citas) en 
   Ficha `citas_confirmadas`, `metricas.md`, `overview.md` §11 y MCP (`resumen_del_hub` → `cifras.citas_confirmadas`;
   `consultar_metrica` con filtro `confirmacion`). Test dueño: `tests/confirmadas-paridad.test.ts`.
   Pendiente de Mani: aceptar la enmienda al ADR 0146; por eso el estado es `en main` y no `done`.
-- **7-dic, recorrido visual:** Confirmadas dentro de la tarjeta de Citas, botón con una fila («Abrir la lista (1)»), pie de la lista de ventas (pendiente: `dinero.ventas` no es el conteo de filas).
+- **7-dic, recorrido visual:** Confirmadas dentro de la tarjeta de Citas, botón con una fila («Abrir la lista (1)»), pie de la lista de ventas (pendiente: `dinero.ventas` no es el conteo de filas), tablas de la lista del Hub con ancho mínimo y relleno en 375 px.
