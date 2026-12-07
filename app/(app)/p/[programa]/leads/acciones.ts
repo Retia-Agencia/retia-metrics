@@ -1,9 +1,10 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireOperacion } from "@/lib/auth/guards";
-import { esRolValido } from "@/lib/auth/roles";
+import { requireOperacion, requireRole } from "@/lib/auth/guards";
+import { esRolValido, ROLES_DE_FICHA_DE_LEAD } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaEnAlcance, programaVisiblePorSlug } from "@/lib/auth/alcance";
 import { db } from "@/lib/db";
@@ -11,6 +12,7 @@ import { leadContactos } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { confirmarCorreo, EnvioConDealVigenteError, esquemaContacto, separarCorreo } from "@/lib/ingesta/separar";
+import { fijarCedula } from "@/lib/leads/fijar-cedula";
 import { buscarLeads, type LeadEncontrado } from "@/lib/queries/leads";
 
 /**
@@ -88,4 +90,28 @@ export async function confirmarCorreoAccion(entrada: { contactoId: string }): Pr
 
 export async function separarCorreoAccion(entrada: { contactoId: string }): Promise<ResultadoLeads> {
   return correr(entrada, "separar");
+}
+
+/**
+ * Escribe o borra la cédula de una persona (ticket 517). El rol de la guarda solo abre la acción
+ * (gerente, closer, customer success y el developer por acceso total); QUIÉN puede sobre ESTA
+ * persona lo decide `fijarCedula` (`fijaCedula` de `lib/auth/roles.ts`): esconder el campo no es
+ * seguridad. El actor sale de la sesión, nunca del input; solo viaja el id de la persona y el texto.
+ */
+export async function fijarCedulaAccion(
+  entrada: { leadId: string; cedula: string },
+): Promise<{ ok: true; cedula: string | null } | { ok: false; error: string }> {
+  try {
+    const session = await requireRole(...ROLES_DE_FICHA_DE_LEAD);
+    const rol = await rolDeVista(session);
+    if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
+    const { cedula } = await fijarCedula(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, entrada);
+    // Students y las listas leen la cédula: su caché de ruta queda vieja (por PATRÓN, AGENTS.md).
+    revalidatePath("/p/[programa]/students", "page");
+    return { ok: true, cedula };
+  } catch (error) {
+    if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
+    console.error("[leads] error no controlado", error);
+    return { ok: false, error: "Error interno." };
+  }
 }

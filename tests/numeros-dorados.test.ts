@@ -106,7 +106,7 @@ interface EsperadoHub {
 /**
  * Cada cifra, derivada a mano de la semilla:
  *  - vendido = valor vendido de toda línea vendida (con abonos en otra moneda también); recaudado = todos sus abonos vigentes.
- *  - caja = abonos vigentes (ticket y adicional) con fecha en el rango, por moneda, de ventas o no: el
+ *  - caja = abonos vigentes con fecha en el rango, por moneda, de ventas o no: el
  *    abono de a3 (Cierre Perdido) SIGUE contando; el anulado de a1 (77) y el de a9 (999) no.
  *  - comisión = 10 % del valor vendido de cada venta con valor.
  */

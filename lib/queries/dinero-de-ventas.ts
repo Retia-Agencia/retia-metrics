@@ -58,12 +58,44 @@ export async function dineroDeVentas(
   const ids = [...new Set(dealIds)];
   const [filasDeal, mapaDeLineas] = lineasElegidas && opciones.elConjuntoSonLasLineas
     ? [[...new Set(lineasElegidas.map((linea) => linea.dealId))].map((id) => ({ id, cortesia: false })), null] as const
-    : await Promise.all([
-        db.select({ id: deals.id, cortesia: deals.cortesia }).from(deals)
-          .where(and(inArray(deals.id, ids), incluyendoAnulados(deals))),
-        saldosDeLineas(db, ids),
-      ]);
+    : await leerBaseDelDinero(db, ids);
   const lineas = lineasElegidas ?? [...mapaDeLineas!.values()].filter((linea) => linea.vendida);
+  return sumarDinero(filasDeal, lineas);
+}
+
+type FilaDeDeal = { id: string; cortesia: boolean };
+
+async function leerBaseDelDinero(db: Db, ids: string[]) {
+  return Promise.all([
+    db.select({ id: deals.id, cortesia: deals.cortesia }).from(deals)
+      .where(and(inArray(deals.id, ids), incluyendoAnulados(deals))),
+    saldosDeLineas(db, ids),
+  ]);
+}
+
+/**
+ * El dinero de VARIOS conjuntos de ventas con una sola lectura (438: la tabla de Pauta pedía el de cada columna por
+ * separado, 2 consultas por columna). La base (deals y saldos por línea) se lee una vez para la unión de ids, y cada
+ * conjunto se suma en memoria con la MISMA función que `dineroDeVentas`: el resultado de cada uno es idéntico al de
+ * llamarla sola con ese conjunto (el saldo de una línea no depende de qué otros deals se pidan).
+ */
+export async function dineroDeConjuntosDeVentas(db: Db, conjuntos: ReadonlyArray<readonly string[]>): Promise<DineroDeVentas[]> {
+  const union = [...new Set(conjuntos.flat())];
+  if (union.length === 0) return conjuntos.map(() => ({ ...SIN_DINERO }));
+  const [filasDeal, mapaDeLineas] = await leerBaseDelDinero(db, union);
+  const dealsPorId = new Map(filasDeal.map((fila) => [fila.id, fila]));
+  const vendidas = [...mapaDeLineas.values()].filter((linea) => linea.vendida);
+  return conjuntos.map((conjunto) => {
+    const ids = new Set(conjunto);
+    if (ids.size === 0) return { ...SIN_DINERO };
+    return sumarDinero(
+      [...ids].flatMap((id) => dealsPorId.get(id) ?? []),
+      vendidas.filter((linea) => ids.has(linea.dealId)),
+    );
+  });
+}
+
+function sumarDinero(filasDeal: readonly FilaDeDeal[], lineas: readonly SaldoDeLinea[]): DineroDeVentas {
   const porDeal = new Map<string, SaldoDeLinea[]>();
   for (const linea of lineas) {
     const grupo = porDeal.get(linea.dealId) ?? [];

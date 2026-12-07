@@ -587,6 +587,12 @@ export const leads = pgTable(
     emailNormalizado: text("email_normalizado").notNull(),
     nombre: text("nombre"),
     telefono: text("telefono"),
+    /**
+     * Documento de identidad (cédula, CE o pasaporte), un solo campo sin tipo (ticket 517).
+     * Normalizado: sin espacios, puntos ni guiones, letras en mayúscula. No es única ni
+     * llave de nada: el dedup sigue siendo el correo. Se escribe solo por `fijarCedula`.
+     */
+    cedula: text("cedula"),
     // Sin UTM a proposito (ADR 0060, ticket 115): el origen es de cada envio
     // (`submissions`) y el de un deal es el envio que lo abrio. Un resumen por lead
     // mezclaba campos de clics distintos en una combinacion que nadie hizo.

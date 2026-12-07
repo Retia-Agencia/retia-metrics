@@ -78,6 +78,8 @@ export interface DealDeLaFicha {
   etapa: EtapaDeal;
   pendiente: PendienteDeal | null;
   cerrado: boolean;
+  /** Dueño del deal: lo necesita la pantalla para proyectar quién puede escribir la cédula. */
+  ownerId: string | null;
   ownerNombre: string | null;
   cohorteCodigo: string | null;
   /** El envio que lo abrio, por su numero en la ficha. */
@@ -105,6 +107,8 @@ export interface FichaDeLead {
   nombre: string | null;
   email: string;
   telefono: string | null;
+  /** Documento de identidad normalizado (ticket 517), o `null`. */
+  cedula: string | null;
   entrada: "formulario" | "crm";
   leadQuality: string | null;
   leadValue: string | null;
@@ -406,6 +410,7 @@ export async function fichasDeLeads(
         etapa: d.etapa,
         pendiente: d.pendiente,
         cerrado: ETAPAS_CERRADAS.includes(d.etapa),
+        ownerId: d.ownerUserId,
         ownerNombre: owner ? (owner.nombre ?? owner.email) : null,
         cohorteCodigo: cohortes.find((c) => c.id === d.cohortId)?.codigo ?? null,
         envioNumero: d.submissionOrigenId ? (numeroDe.get(d.submissionOrigenId) ?? null) : null,
@@ -439,6 +444,7 @@ export async function fichasDeLeads(
       nombre: lead.nombre,
       email: lead.emailNormalizado,
       telefono: lead.telefono,
+      cedula: lead.cedula,
       entrada: lead.entrada,
       leadQuality: lead.leadQuality,
       leadValue: lead.leadValue,

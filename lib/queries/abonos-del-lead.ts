@@ -8,7 +8,6 @@ export interface AbonoDelLead {
   fecha: string;
   monto: string;
   moneda: string;
-  concepto: "ticket" | "adicional";
   comprobanteUrl: string | null;
   comprobanteArchivoId: string | null;
 }
@@ -26,7 +25,6 @@ export async function abonosDelLead(db: Db, programId: string, leadId: string): 
       fecha: abonos.fecha,
       monto: abonos.monto,
       moneda: abonos.moneda,
-      concepto: abonos.concepto,
       comprobanteUrl: abonos.comprobanteUrl,
       comprobanteArchivoId: abonos.comprobanteArchivoId,
     })

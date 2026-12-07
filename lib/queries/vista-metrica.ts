@@ -99,6 +99,7 @@ export function urlDeLista({
   pauta,
   origenDeal,
   tipoDeCita,
+  confirmacion,
   tipoDeCierre,
 }: {
   slug: string;
@@ -117,6 +118,7 @@ export function urlDeLista({
   pauta?: { nivel: NivelPauta; id?: string; paso: PasoPauta };
   origenDeal?: OrigenEmbudoComercial;
   tipoDeCita?: TipoDeCita;
+  confirmacion?: "confirmada";
   tipoDeCierre?: TipoDeCierre;
   area?: string;
 }): string {
@@ -147,6 +149,7 @@ export function urlDeLista({
   if (skuId) q.set("sku", skuId);
   if (origenDeal) q.set("origen", origenDeal);
   if (tipoDeCita) q.set("tipo_de_cita", tipoDeCita);
+  if (confirmacion) q.set("confirmacion", confirmacion);
   if (tipoDeCierre) q.set("tipo_de_cierre", tipoDeCierre);
   if (filtrosDeOrigen?.source !== undefined) q.set("source", filtrosDeOrigen.source ?? "__null__");
   if (filtrosDeOrigen?.medium !== undefined) q.set("medium", filtrosDeOrigen.medium ?? "__null__");
@@ -157,6 +160,17 @@ export function urlDeLista({
   if (filtrosDeOrigen?.area) q.set("area", filtrosDeOrigen.area);
   if (filtrosDeOrigen?.canal !== undefined) q.set("canal", filtrosDeOrigen.canal ?? "__null__");
   return enlaceConVuelta(`/p/${encodeURIComponent(slug)}/hub/lista?${q}`, origen);
+}
+
+/**
+ * La lista de Confirmadas (421): la misma lista de Citas con el filtro `confirmacion`. Parte del enlace de Citas para
+ * conservar su periodo, closer, cohorte y SKU; así la cifra y su lista no pueden tener alcances distintos.
+ */
+export function enlaceDeCitasConfirmadas(hrefDeCitas: string): string {
+  const [ruta, consulta = ""] = hrefDeCitas.split("?");
+  const q = new URLSearchParams(consulta);
+  q.set("confirmacion", "confirmada");
+  return `${ruta}?${q}`;
 }
 
 export interface EntradaDeDetalles {
@@ -445,6 +459,7 @@ export interface EntradaDeLista {
   skuId?: string | null;
   origenDeal?: OrigenEmbudoComercial;
   tipoDeCita?: TipoDeCita;
+  confirmacion?: "confirmada";
   tipoDeCierre?: TipoDeCierre;
   /** Solo el embudo por etapas (ticket 188). */
   etapa?: string;
@@ -473,7 +488,7 @@ export interface EntradaDeLista {
 
 /** Resuelve el mismo periodo del dashboard, sin cargar el resto de sus métricas. */
 export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) {
-  const { programId, hoy, metrica, codigoCloser, moneda, cohorteId, nombreDeSku, skuId, origenDeal, tipoDeCita, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, pagina } = entrada;
+  const { programId, hoy, metrica, codigoCloser, moneda, cohorteId, nombreDeSku, skuId, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, pagina } = entrada;
   const seleccion = parsearPeriodoUrl(entrada.busqueda);
   // Un id de cohorte que no es de este programa se ignora: la lista no se filtra (el programa es frontera).
   const delHub = await cohorteDelHub(db, programId, { parametro: cohorteId ?? undefined, cohorteVieja: seleccion.cohorteVieja });
@@ -488,7 +503,7 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
     : resuelto;
   const corte = (metrica === "pauta_meta" || listaDeTablaAdmiteCorte(metrica, area) || listaDelEmbudoComercialAdmiteCorte(metrica)) && typeof entrada.busqueda.corte === "string" && typeof entrada.busqueda.corte_id === "string"
     ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programId), entrada.busqueda.corte, entrada.busqueda.corte_id) : null;
-  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, origenDeal, tipoDeCita, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date() };
+  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date() };
   let claveCloser: string | null = null;
   if (codigoCloser) {
     const [sinFiltro] = await resumenDeMetrica(metrica, filtros, db);

@@ -1,6 +1,7 @@
 import { and, eq, or, sql } from "drizzle-orm";
 import { casaSinTildes } from "@/lib/busqueda-sin-tildes";
 import { leadContactos, leads } from "@/lib/db/schema";
+import { normalizarCedula } from "@/lib/leads/cedula";
 import type { Db } from "@/lib/db/tipos";
 
 /**
@@ -22,7 +23,9 @@ export const MINIMO_TEXTO_BUSQUEDA = 2;
  *   "no hay búsqueda, no filtres", distinto de un `Set` vacío ("nadie casa").
  *
  * El texto casa sin importar tildes (`casaSinTildes`); el teléfono, por dígitos y solo con
- * 4 o más.
+ * 4 o más. La cédula (ticket 517) casa con el texto normalizado igual que se guarda
+ * (`normalizarCedula`: "1.020.304.050" encuentra "1020304050"), solo con 4 o más caracteres y
+ * al menos un dígito, para que un nombre corto no la confunda con un pasaporte.
  */
 export async function leadsQueCasan(
   db: Db,
@@ -45,6 +48,12 @@ export async function leadsQueCasan(
         )
       : undefined;
 
+  const cedula = normalizarCedula(termino);
+  const coincidenciaCedula =
+    cedula.length >= 4 && /\d/.test(cedula)
+      ? sql`${leads.cedula} like ${`%${cedula.replace(/[\\%_]/g, "\\$&")}%`}`
+      : undefined;
+
   const filas = await db
     .selectDistinct({ leadId: leads.id })
     .from(leads)
@@ -60,6 +69,7 @@ export async function leadsQueCasan(
           casaSinTildes(leads.emailNormalizado, termino),
           and(eq(leadContactos.tipo, "correo"), casaSinTildes(leadContactos.valor, termino)),
           coincidenciaTelefono,
+          coincidenciaCedula,
         ),
       ),
     );

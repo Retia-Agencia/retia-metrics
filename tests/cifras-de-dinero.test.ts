@@ -100,18 +100,17 @@ describe("419 E-2: Entró a caja, una Cifra por moneda", () => {
   it("con origen agrega solo las partes no cero, en el orden del panel; sin origen no agrega notas", () => {
     const caja = [{ moneda: "USD", total: 1200 }];
     const origenDeLaCaja = [{
-      moneda: "USD", total: 1200, deVentasDelPeriodo: 700, completanVentasAnteriores: 300, adicionales: 200,
+      moneda: "USD", total: 1200, deVentasDelPeriodo: 700, completanVentasAnteriores: 300,
     }];
-    const etiquetas = ["De ventas del periodo", "Completan ventas anteriores", "Abonos adicionales"];
+    const etiquetas = ["De ventas del periodo", "Completan ventas anteriores"];
     const conOrigen = cifrasDeDinero({ dinero, caja, origenDeLaCaja, explicaciones, contexto }).entroACaja[0];
     expect(conOrigen.explicacion.lectura.filter(([rotulo]) => etiquetas.includes(rotulo))).toEqual([
       ["De ventas del periodo", "USD 700,00 de ventas que se hicieron en este periodo."],
       ["Completan ventas anteriores", "USD 300,00 que pagan saldo de ventas de antes del periodo."],
-      ["Abonos adicionales", "USD 200,00 de abonos adicionales: lo vendido aparte, como un 1:1."],
     ]);
     const conCero = cifrasDeDinero({
       dinero, caja,
-      origenDeLaCaja: [{ ...origenDeLaCaja[0], completanVentasAnteriores: 0, adicionales: 500 }],
+      origenDeLaCaja: [{ ...origenDeLaCaja[0], completanVentasAnteriores: 0 }],
       explicaciones, contexto,
     }).entroACaja[0];
     expect(conCero.explicacion.lectura.some(([rotulo]) => rotulo === "Completan ventas anteriores")).toBe(false);

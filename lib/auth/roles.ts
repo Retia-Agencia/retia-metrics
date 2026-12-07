@@ -345,7 +345,7 @@ export function marcaOnboarding(rol: Rol | undefined | null): boolean {
 }
 
 /**
- * **¿Su ROL marca el onboarding de todo student del programa, no solo de sus deals?** (ADR 0149).
+* **¿Su ROL marca el onboarding de todo student del programa, no solo de sus deals?** (ADR 0149).
  * Es la rama del customer success expresada por capacidades: marca onboarding sin administrar y sin
  * que su rol trabaje leads. Se pregunta con la capacidad apagada a propósito: «Opera como closer»
  * suma la operación de closer, nunca le quita al customer success el onboarding de los students de
@@ -354,6 +354,22 @@ export function marcaOnboarding(rol: Rol | undefined | null): boolean {
  */
 export function marcaOnboardingDelPrograma(rol: Rol | undefined | null): boolean {
   return marcaOnboarding(rol) && !esAdministrador(rol) && !trabajaLeads({ rol, operaComoCloser: false });
+}
+
+/**
+ * Quien puede escribir la cédula de un lead (ticket 517): quien administra (gerente y developer), quien
+ * trabaja un deal del lead (el closer dueño, o quien opera como closer) y quien marca el onboarding de
+ * todo el programa (el customer success, aunque además opere como closer, ADR 0149) con membresía activa.
+ * Recibe los hechos ya resueltos para seguir puro: `puedeTrabajarDeal` vive en `lib/deals/permiso.ts` y
+ * la membresía la lee el llamador. Nunca `rol === "..."` a mano.
+ */
+export function fijaCedula(
+  sujeto: SujetoDeCapacidad,
+  hechos: { trabajaUnDealDelLead: boolean; membresiaActiva: boolean },
+): boolean {
+  if (esAdministrador(sujeto.rol)) return true;
+  if (hechos.trabajaUnDealDelLead) return true;
+  return marcaOnboardingDelPrograma(sujeto.rol) && hechos.membresiaActiva;
 }
 
 /** Recibe por WhatsApp los avisos de estudiantes nuevos de sus membresias activas. */
