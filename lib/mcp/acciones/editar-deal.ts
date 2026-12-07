@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { editarDeal, esquemaEditarDeal } from "@/lib/deals/editar-deal";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { lineaConCupoVigente } from "@/lib/deals/lineas";
 import { ensayar } from "./ensayo";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 /**
  * Los datos comerciales que la ficha deja editar, con los MISMOS validadores de `esquemaEditarDeal`
@@ -54,7 +54,8 @@ export const editarDealMcp: AccionMcp<typeof argumentos> = {
     descuento_usd: 100,
     motivo_cambio_venta: "Acuerdo comercial con el estudiante.",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  // La puerta de `editarDealAccion` en la ficha (`requireOperacion`, ADR 0149): también quien opera como closer.
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     descuentoUsd: entrada.descuento_usd,

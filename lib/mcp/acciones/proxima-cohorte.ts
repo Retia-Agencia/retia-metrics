@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { anotar } from "@/lib/deals/anotar";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import { ensayar } from "./ensayo";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -37,7 +37,9 @@ export const proximaCohorteMcp: AccionMcp<typeof argumentos> = {
     deal_id: "00000000-0000-4000-8000-000000000000",
     id_de_la_cohorte: "00000000-0000-4000-8000-000000000001",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  // La puerta de `proximaCohorteAccion` en la ficha (`requireOperacion`, ADR 0149): también quien opera como closer.
+  // La pantalla Próxima cohorte (`asignar_proxima_cohorte`) sigue por rol (ADR 0149 punto 2).
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{ id: entrada.deal_id, cohorteDestinoId: entrada.id_de_la_cohorte }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;

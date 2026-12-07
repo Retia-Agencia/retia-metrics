@@ -32,7 +32,8 @@ export const agendarLlamadaMcp: AccionMcp<typeof argumentos> = {
     hora: "10:00",
     link_reunion: "https://meet.example.com/cita",
   },
-  // Registrar una llamada es trabajar el lead (`agregarLlamada`): closer, developer o gerente que opera como closer.
+  // Registrar una llamada es trabajar el lead (`agregarLlamada`): closer, developer o cualquier rol (menos media) que
+  // opera como closer (ADR 0149). Es la misma pregunta que decide el botón en la ficha (`puedeRegistrar`).
   puede: (contexto) => trabajaLeads({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }),
   objetivos: (entrada) => [{
     id: entrada.deal_id,

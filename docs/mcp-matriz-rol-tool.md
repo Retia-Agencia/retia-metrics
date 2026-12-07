@@ -118,11 +118,11 @@ La columna "Función" es la que decide `puede`.
 | `marcar_cortesia` | `esAdministrador` (`marcar-cortesia.ts`), igual que `marcarCortesia` en la app | sí | NO | sí | NO | NO | NO | no (la app lo deshace desde el historial) |
 | `marcar_onboarded` | `marcaOnboarding` (`onboarding.ts`); sobre el deal decide `puedeMarcarOnboarding` | sí | propios | sí | NO | sí, estudiantes de sus programas (membresía activa) | NO | no (se corrige con `desmarcar_onboarded`) |
 | `desmarcar_onboarded` | `marcaOnboarding` (`onboarding.ts`) | sí | propios | sí | NO | sí, estudiantes de sus programas | NO | no |
-| `proxima_cohorte` | `puedeVerOperacion` (`proxima-cohorte.ts`) | sí | propios | sí | NO | NO | NO | no |
-| `asignar_proxima_cohorte` | `puedeVerOperacion` (`asignar-proxima-cohorte.ts`); `asignarProximaCohorte` exige dueño o administrador por deal | sí | propios | sí | NO | NO | NO | no |
-| `editar_deal` | `puedeVerOperacion` (`editar-deal.ts`); `editarDeal` exige dueño o administrador | sí | propios | sí | NO | NO | NO | no |
-| `agendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`agendar-llamada.ts`) | solo con `operaComoCloser` | propios | sí | NO | NO | NO | no (efecto externo en Calendly) |
-| `reagendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`reagendar-llamada.ts`) | solo con `operaComoCloser` | propios | sí | NO | NO | NO | no (efecto externo en Calendly) |
+| `proxima_cohorte` | `abreOperacionMcp` (`proxima-cohorte.ts`), la puerta de `proximaCohorteAccion` en la ficha (ADR 0149) | sí | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no |
+| `asignar_proxima_cohorte` | `puedeVerOperacion` (`asignar-proxima-cohorte.ts`), por rol como la pantalla Próxima cohorte (ADR 0149 punto 2); `asignarProximaCohorte` exige dueño o administrador por deal | sí | propios | sí | NO | NO | NO | no |
+| `editar_deal` | `abreOperacionMcp` (`editar-deal.ts`), la puerta de `editarDealAccion` (ADR 0149); `editarDeal` exige dueño o administrador | sí | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no |
+| `agendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`agendar-llamada.ts`), la misma del botón de la ficha | solo con `operaComoCloser` | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no (efecto externo en Calendly) |
+| `reagendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`reagendar-llamada.ts`), la misma del botón de la ficha | solo con `operaComoCloser` | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no (efecto externo en Calendly) |
 
 "propios" significa: la acción hereda `puedeTrabajarDeal` (`lib/deals/permiso.ts:19`) si la función compartida de la
 pantalla lo aplica. Esa herencia por acción es justo lo que el ticket 386 pide probar forjando la petición; aquí queda
