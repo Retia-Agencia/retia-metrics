@@ -377,7 +377,7 @@ export function armarCifra(e: EntradaDeCifra): CifraDeMetrica {
     : l
     ? {
       href: l.href,
-      boton: l.total !== null ? `Ver ${l.articulo ?? "las"} ${num(l.total)} ${l.nombre}` : `Ver ${l.articulo === "los" ? "todos los" : "todas las"} ${l.nombre}`,
+      boton: l.total === 1 ? "Abrir la lista (1)" : l.total !== null ? `Ver ${l.articulo ?? "las"} ${num(l.total)} ${l.nombre}` : `Ver ${l.articulo === "los" ? "todos los" : "todas las"} ${l.nombre}`,
       filas: l.filas.slice(0, 5),
       nota: !esRazonDeConteo ? null
         : l.parte === "arriba"

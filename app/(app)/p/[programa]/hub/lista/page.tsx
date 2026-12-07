@@ -212,7 +212,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
         <Card>
           <CardContent className="overflow-x-auto pt-4">
             {lista.filas.length === 0 ? <p>No hay filas en esta página para los filtros elegidos.</p> : (
-              esListaDeLlamadas ? <table className="w-full text-sm">
+              esListaDeLlamadas ? <table className="w-full min-w-[40rem] text-sm [&_th]:pb-2 [&_th]:pr-3 [&_td]:pr-3">
                 <thead><tr className="text-left"><th>Persona</th><th>Closer</th><th>Hora</th><th>Resultado</th></tr></thead>
                 <tbody className="divide-y">
                   {lista.filas.map((fila) => <tr key={fila.id}>
@@ -222,7 +222,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                     <td>{fila.resultado ? ETIQUETA_DE_RESULTADO[fila.resultado as keyof typeof ETIQUETA_DE_RESULTADO] ?? fila.resultado : "Sin resultado"}</td>
                   </tr>)}
                 </tbody>
-              </table> : <table className="w-full text-sm">
+              </table> : <table className="w-full min-w-[40rem] text-sm [&_th]:pb-2 [&_th]:pr-3 [&_td]:pr-3">
                 <thead><tr className="text-left">{(veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen))) ? <th>Persona</th> : null}{veEquipo ? <th>Closer</th> : null}<th>Etapa</th><th>{metrica === "no_agendaron" ? <Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("envio")}>Fecha de envío</Enlace> : "Fecha"}</th><th>Días</th>{metrica === "no_agendaron" ? <th><Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("actividad")}>Última actividad</Enlace></th> : conVentas ? <CabecerasDeVentas /> : <CabeceraDeImporte metrica={metrica} />}{veEquipo ? <th>Deal</th> : null}</tr></thead>
                 <tbody className="divide-y">
                   {lista.filas.map((fila) => (

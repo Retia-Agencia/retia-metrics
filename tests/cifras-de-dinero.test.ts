@@ -273,8 +273,9 @@ describe("419 E-2: paridad cifra = lista en Dinero", () => {
     expect(deC6.porCobrar.etiquetas).toContain("Parcial");
     for (const fila of c) {
       const lista = await listaDe(detalles[fila.clave]);
-      expect(fila.vendido.explicacion.evidencia?.boton).toBe(`Ver las ${lista.subtotal.cantidad} líneas`);
-      expect(fila.ventas.explicacion.evidencia?.boton).toBe(`Ver las ${fila.ventas.valor} ventas`);
+      // Con una fila no se escribe «Ver las 1 …»: el botón dice «Abrir la lista (1)» (C5 tiene una sola venta).
+      expect(fila.vendido.explicacion.evidencia?.boton).toBe(lista.subtotal.cantidad === 1 ? "Abrir la lista (1)" : `Ver las ${lista.subtotal.cantidad} líneas`);
+      expect(fila.ventas.explicacion.evidencia?.boton).toBe(fila.ventas.valor === 1 ? "Abrir la lista (1)" : `Ver las ${fila.ventas.valor} ventas`);
     }
     // La suma de las cohortes es el total del programa: conteos, que sí son sumables.
     expect(c.reduce((s, x) => s + (x.ventas.valor ?? 0), 0)).toBe(4);
