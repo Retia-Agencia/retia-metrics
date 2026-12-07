@@ -3,7 +3,7 @@ id: 306
 etapa: envios-falsos
 serves: "ADR 0105 puntos 1 y 4"
 depends: [304]
-status: todo
+status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 306 — El aviso de Sospechoso, la pestaña en Inbox y "Es real"

@@ -3,7 +3,7 @@ id: 305
 etapa: envios-falsos
 serves: "ADR 0105 punto 2 (la IA) y punto 6"
 depends: [304]
-status: todo
+status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 305 — El juez Haiku
