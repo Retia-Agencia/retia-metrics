@@ -48,6 +48,7 @@ import type { SaldoDeLinea } from "@/lib/queries/saldo";
 import { esLineaVendida } from "@/lib/deals/lineas";
 import { grupoDeCitas, tasasDelAlcance, type TasasDelGrupo } from "@/lib/queries/tasas-del-grupo";
 import { razonVacia, type RazonConCobertura } from "@/lib/cobertura";
+import { citaMarcadaConfirmadaSql } from "@/lib/deals/confirmacion-de-cita";
 
 /**
  * Consultas del dashboard (ticket 004). Todo lo que pide el reporte diario de Retia
@@ -84,6 +85,7 @@ export interface Rango {
 export function conteosDeLlamadas(ahora: Date) {
   return {
     agendas: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()})::int`,
+    confirmadas: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and ${citaMarcadaConfirmadaSql()})::int`,
     canceladas: sql<number>`count(*) filter (where ${canceladaSql()})::int`,
     porVenir: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and ${agendadaSql()} and ${citaPorVenir(ahora)})::int`,
     sinResultado: sql<number>`count(*) filter (where ${citaNiCanceladaNiReagendada()} and ${citaVencidaSinResultado(ahora, "excluir")})::int`,
@@ -170,6 +172,8 @@ export function cajaConMonedaDelPrograma(filas: readonly CajaPorMoneda[]): CajaP
  */
 export interface EmbudoDelRango {
   agendas: number;
+  /** De esas mismas citas (`agendas`), las que el closer marcó como confirmadas (421). */
+  confirmadas: number;
   canceladas: number;
   estadosDeCitas: {
     porVenir: number;
@@ -715,6 +719,7 @@ async function leerEmbudoDelRango(
     );
 
   const agendas = llamadas?.agendas ?? 0;
+  const confirmadas = llamadas?.confirmadas ?? 0;
   const canceladas = llamadas?.canceladas ?? 0;
   const reagendadas = llamadas?.reagendadas ?? 0;
   const llamadasConShow = llamadas?.llamadasConShow ?? 0;
@@ -726,6 +731,7 @@ async function leerEmbudoDelRango(
 
   return {
     agendas,
+    confirmadas,
     canceladas,
     estadosDeCitas: {
       porVenir: llamadas?.porVenir ?? 0,
@@ -888,6 +894,7 @@ async function leerEmbudoPorCloser(
         clave,
         closerId,
         agendas: 0,
+        confirmadas: 0,
         canceladas: 0,
         estadosDeCitas: { porVenir: 0, sinResultado: 0, show: 0, noShow: 0, otro: 0 },
         reagendadas: 0,
@@ -910,6 +917,7 @@ async function leerEmbudoPorCloser(
   for (const l of llamadasPorCloser) {
     const fila = asegurar(l.clave, l.closerId);
     fila.agendas = l.agendas;
+    fila.confirmadas = l.confirmadas;
     fila.canceladas = l.canceladas;
     fila.reagendadas = l.reagendadas;
     fila.llamadasConShow = l.llamadasConShow;

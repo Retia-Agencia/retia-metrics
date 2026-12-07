@@ -31,3 +31,16 @@ otra pregunta. `docs/hub-simple.md` fija el orden y las definiciones en D-1, D-2
   cada parte conserva su propia fecha.
 - Una cita reagendada deja de inflar Citas, su lista y las tasas que comparten la regla de cita debida.
 - Objetivos queda como una de las cuatro pestañas; una pestaña Hoy y la poda posterior de Comercial quedan fuera de esta decisión.
+
+## Enmienda del 7-dic (ticket 421): Confirmadas es una línea de Citas
+
+Estado: **propuesta, falta aceptación de Mani.** Decisión de Mani del 2-dic (`docs/hub-simple.md` D-12 y D-16).
+
+- «Confirmadas» no es una séptima tarjeta: es una línea del panel de Citas, «7 de 12». Enmienda el punto 2 solo en lo que
+  aclara; las seis tarjetas y su orden no cambian.
+- Cuenta, de las mismas citas que cuenta Citas en el periodo, las que el closer marcó como confirmadas (`calls.confirmacion`).
+  Se lee en la misma consulta que Citas (`conteosDeLlamadas`): mismo filtro de closer, cohorte y SKU, sin anuladas, canceladas
+  ni reagendadas. No hay segunda definición de «cita».
+- Su lista es la de Citas con el filtro `confirmacion=confirmada`; la cifra es el total de esa lista.
+- Con Citas en cero no se escribe «de N» ni porcentaje: nunca «0 %».
+- `resumen_del_hub` la devuelve como `cifras.citas_confirmadas` y `consultar_metrica` acepta el filtro `confirmacion` sobre `agendas`.
