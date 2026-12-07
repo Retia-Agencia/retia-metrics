@@ -144,4 +144,6 @@ Hecho:
 - Paridad y memoria: `tests/filtros-del-hub.test.ts` (programa sin cohortes, cohorte por definir, deal multi SKU, anulado, closer, otro `hoy` y cohorte de otro programa).
 - Foto de cifras (342 combinaciones): igual al corte 1. Recorrido en `dev:local`, 14 URLs (Pauta, Comercial, Dinero y Objetivos de `/hub` y `/p/<programa>/hub`; periodo por defecto, fechas elegidas y «Desde el inicio»): mismo texto que `main`.
 
-Falta: cortes 2 y 3 y el guardián del 445. Los topes de `/hub*` y `/p/[programa]/hub*` los fija el CI de este PR.
+- Topes de `tests/consultas-por-pagina.test.ts` con tres programas, fijados con el CI: Comercial 160, Pauta 105, Dinero 126 y Objetivos 93 (diez menos cada una); `/p/[programa]/hub*` no cambia.
+
+Falta: cortes 2 y 3 y el guardián del 445.
