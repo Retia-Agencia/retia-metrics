@@ -140,15 +140,15 @@ function diaDeEtapaDeVenta() {
 const PRIMER_PAGO = "primer_pago_por_deal";
 
 /**
- * El primer pago de cada deal: su abono VIGENTE mas antiguo del concepto `ticket` (el `adicional` es plata
- * aparte y no vende, ADR 0113). `abonos.fecha` ya es un dia de calendario de Bogota. Subconsulta cerrada, sin
+ * El primer pago de cada deal: su abono VIGENTE mas antiguo (todo abono paga una linea, ADR 0137).
+ * `abonos.fecha` ya es un dia de calendario de Bogota. Subconsulta cerrada, sin
  * correlacion, agrupada una vez por deal (AGENTS.md): se une por `dealId` y no suma consultas por pagina.
  */
 function primerPagoPorDeal(db: Db) {
   return db
     .select({ dealId: abonos.dealId, dia: sql<string>`min(${abonos.fecha})`.as("dia_primer_pago") })
     .from(abonos)
-    .where(and(vigente(abonos), eq(abonos.concepto, "ticket")))
+    .where(vigente(abonos))
     .groupBy(abonos.dealId)
     .as(PRIMER_PAGO);
 }

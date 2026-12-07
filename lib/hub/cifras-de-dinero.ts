@@ -204,7 +204,6 @@ function notasDeOrigen(origen: CajaPorOrigen | undefined, moneda: string): Array
   const partes: Array<readonly [string, number, string]> = [
     ["De ventas del periodo", origen.deVentasDelPeriodo, "de ventas que se hicieron en este periodo."],
     ["Completan ventas anteriores", origen.completanVentasAnteriores, "que pagan saldo de ventas de antes del periodo."],
-    ["Abonos adicionales", origen.adicionales, "de abonos adicionales: lo vendido aparte, como un 1:1."],
   ];
   return partes.filter(([, valor]) => valor !== 0).map(([rotulo, valor, texto]) => [rotulo, `${monto(valor, moneda)} ${texto}`] as const);
 }

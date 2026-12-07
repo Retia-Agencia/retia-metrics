@@ -1469,7 +1469,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     "Cuánto se demora en pagar quien no paga en la llamada", "conteo", ["mediana de los días hábiles entre la cita atendida y el primer abono"],
     [
       { nombre: "Solo los escalones Pagó rápido y Pagó después", explicacion: "quien pagó en la llamada (0 días) y quien pagó sin llamada no entran." },
-      { nombre: "Primer abono", explicacion: "el primer pago vigente del programa, no un adicional." },
+      { nombre: "Primer abono", explicacion: "el primer pago vigente del programa." },
     ],
   ),
   perdidos_por_motivo: texto(

@@ -421,13 +421,13 @@ describe("deshacer cambios", () => {
     });
     const primero = await crearConRastro(
       { db, tabla: abonos, nombreTabla: "abonos", actorId: autor, etiqueta: "Lead" },
-      { dealId, lineaId: linea.id, programId, fecha: "2026-11-03", monto: "100", moneda: "USD", registradoPorUserId: autor, concepto: "adicional" },
+      { dealId, lineaId: linea.id, programId, fecha: "2026-11-03", monto: "100", moneda: "USD", registradoPorUserId: autor },
     );
     await editarConRastro({ db, tabla: abonos, nombreTabla: "abonos", actorId: autor, etiqueta: "Lead" }, primero, { comprobanteArchivoId: archivoId });
     await editarConRastro({ db, tabla: abonos, nombreTabla: "abonos", actorId: autor, etiqueta: "Lead" }, primero, { comprobanteArchivoId: null });
     await crearConRastro(
       { db, tabla: abonos, nombreTabla: "abonos", actorId: autor, etiqueta: "Lead" },
-      { dealId, lineaId: linea.id, programId, fecha: "2026-11-03", monto: "50", moneda: "USD", registradoPorUserId: autor, concepto: "adicional", comprobanteArchivoId: archivoId },
+      { dealId, lineaId: linea.id, programId, fecha: "2026-11-03", monto: "50", moneda: "USD", registradoPorUserId: autor, comprobanteArchivoId: archivoId },
     );
     const filas = await db.select().from(changeLog).where(and(
       eq(changeLog.registroId, primero), eq(changeLog.campo, "comprobanteArchivoId"),
