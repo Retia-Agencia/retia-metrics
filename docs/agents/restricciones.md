@@ -211,6 +211,10 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   **`POST /api/pendientes/avisos` y su `/confirmar`** (ticket 428): Juanito usa el mismo secreto para pedir y
   confirmar los avisos personales de registros pendientes de cada closer; el texto ya armado solo lleva el nombre
   completo de sus propios leads, sin correos ni telefonos, y sin secreto responde 401 sin cuerpo.
+  **`POST /api/cierre-de-ventas`** (ticket 509): con el mismo secreto, Juanito pide a las 7:30 el cierre de ayer (el lunes,
+  sábado y domingo) para el grupo de ventas de cada programa con la configuración encendida. Es de solo lectura (el CRM no
+  guarda estado de envío) y el texto lleva solo conteos y el nombre del closer, ningún dato de leads; sin secreto responde
+  401 sin cuerpo.
   **`POST /api/salud/alertas`** (ADR 0130, ticket 425) lo consulta Juanito con `x-alertas-secreto` y devuelve alertas tecnicas sin datos personales; **`POST /api/salud/cierre`** usa el mismo secreto y devuelve el cierre diario, también sin datos personales.
   **El MCP del CRM** (ADR 0119, tickets 348, 383 y 384; por construir): `/api/mcp` y sus endpoints de OAuth.
   Sin token, 401 sin cuerpo; con token, la persona dueña del token con su rol y su alcance, revalidados en cada

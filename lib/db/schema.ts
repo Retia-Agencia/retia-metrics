@@ -2887,6 +2887,27 @@ export const reportesWhatsapp = pgTable(
   ],
 );
 
+/**
+ * El cierre de ventas por WhatsApp de un programa (ticket 509): cada mañana Juanito manda al grupo de ventas las
+ * citas, llamadas realizadas y ventas del día anterior por closer. Una fila por programa, editada con el molde.
+ * No es una columna de `reportes_whatsapp`: ese es el reporte de pauta, va a otro grupo y tiene su propio `activo`.
+ */
+export const cierresDeVentasWhatsapp = pgTable(
+  "cierres_de_ventas_whatsapp",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
+    activo: boolean("activo").notNull().default(false),
+    /** El id del grupo de ventas (`…@g.us`). Sin grupo por defecto: Juanito no tiene a dónde mandarlo. */
+    destino: text("destino").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("cierres_de_ventas_whatsapp_programa_idx").on(t.programId),
+    check("cierres_de_ventas_whatsapp_destino_chk", sql`${t.destino} ~ '^[0-9-]+@g[.]us$'`),
+  ],
+);
+
 // ─────────────────────────────────────────────────────────── tipos
 
 export type Usuario = typeof users.$inferSelect;
