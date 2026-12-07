@@ -23,6 +23,8 @@ export interface Estudiante {
   leadId: string;
   nombre: string | null;
   email: string;
+  /** Teléfono tal como lo guarda el lead (lo usa la descarga CSV de Students, ticket 518). */
+  telefono: string | null;
   /** Documento de identidad normalizado (ticket 517), o `null`. */
   cedula: string | null;
   etapa: EtapaDeal;
@@ -71,6 +73,7 @@ export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSku
       leadId: deals.leadId,
       nombre: leads.nombre,
       email: leads.emailNormalizado,
+      telefono: leads.telefono,
       cedula: leads.cedula,
       etapa: deals.etapa,
       cohortId: deals.cohortId,

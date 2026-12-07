@@ -1,5 +1,6 @@
 import { Enlace } from "@/components/enlace";
 import { Fragment, type ReactNode } from "react";
+import { Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { paginaConRol, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
@@ -12,6 +13,7 @@ import { PageShell } from "@/components/page-shell";
 import { PantallaFija } from "@/components/layout/pantalla-fija";
 import { enlaceConVuelta, origenDeLaPagina } from "@/lib/navegacion/volver";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { TONO_DE_ETAPA } from "@/components/deals/etapa-tono";
 import { OnboardingCelda } from "@/components/deals/onboarding-celda";
@@ -22,7 +24,7 @@ import type { FiltroDeclarado } from "@/components/filtros/declaracion";
 import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
 import { PagosDeStudentCelda } from "@/components/deals/pagos-de-student";
 import { copDeAbono, resumenMonetarioDeLinea, type VistaMonedaStudents } from "@/lib/students/moneda";
-import { lineaVendidaCasaFiltro } from "@/lib/queries/estudiantes";
+import { lineasDeStudents } from "@/lib/students/lineas-de-students";
 import { totalesDeStudents } from "@/lib/queries/estudiantes-totales";
 import { Pestanas } from "@/components/layout/pestanas";
 
@@ -72,22 +74,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
   const completos = filas.filter((f) => f.etapa === "ganado_completo").length;
   const sinOnboarding = filas.filter((f) => f.onboardedAt == null).length;
   const vencidos = filas.filter((f) => f.vencido != null).length;
-  const gruposPorSku = new Map<string, {
-    nombre: string;
-    filas: Array<{ student: (typeof filas)[number]; linea: NonNullable<ReturnType<typeof pagos.get>>["lineas"][number] | null }>;
-  }>();
-  for (const student of filas) {
-    const lineas = (pagos.get(student.dealId)?.lineas ?? []).filter((linea) => lineaVendidaCasaFiltro(linea, filtro));
-    for (const linea of lineas) {
-      const clave = linea.skuSlug;
-      const grupo = gruposPorSku.get(clave) ?? { nombre: linea.skuNombre, filas: [] };
-      grupo.filas.push({ student, linea });
-      gruposPorSku.set(clave, grupo);
-    }
-  }
-  const filasPorSku = [...gruposPorSku.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, "es"))
-    .flatMap(([, grupo]) => grupo.filas.map((fila, indice) => ({ ...fila, grupo: grupo.nombre, iniciaGrupo: indice === 0 })));
+  const filasPorSku = lineasDeStudents(filas, pagos, filtro);
   const filtrosStudents: FiltroDeclarado[] = [
     {
       tipo: "select",
@@ -168,7 +155,12 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
               />
             }
             resumen={<span className="flex flex-wrap items-center gap-x-4 gap-y-1">{resumen}</span>}
-            acciones={<SelectorDeMoneda slug={programa.slug} query={query} moneda={moneda} modoTrm={modoTrm} />}
+            acciones={
+              <div className="flex flex-wrap items-center gap-2">
+                <SelectorDeMoneda slug={programa.slug} query={query} moneda={moneda} modoTrm={modoTrm} />
+                <DescargarStudents slug={programa.slug} query={query} />
+              </div>
+            }
           />
         </div>
 
@@ -344,6 +336,26 @@ function SelectorDeMoneda({ slug, query, moneda, modoTrm }: {
       ] }]}
     /> : null}
   </div>;
+}
+
+/**
+ * "Descargar" (ticket 518): un enlace plano (no navegación del cliente) a la ruta CSV con la
+ * query actual, para que el archivo traiga las mismas filas que la tabla. La moneda y la TRM
+ * no viajan: el archivo es siempre en USD.
+ */
+function DescargarStudents({ slug, query }: { slug: string; query: Record<string, string | string[] | undefined> }) {
+  const params = new URLSearchParams(urlDeStudents(slug, query, { moneda: null, trm: null }).split("?")[1] ?? "");
+  const cadena = params.toString();
+  return (
+    <a
+      href={`/p/${encodeURIComponent(slug)}/students/descargar.csv${cadena ? `?${cadena}` : ""}`}
+      download
+      className={buttonVariants({ variant: "outline", size: "sm" })}
+    >
+      <Download className="size-4" aria-hidden />
+      Descargar
+    </a>
+  );
 }
 
 function urlDeStudents(
