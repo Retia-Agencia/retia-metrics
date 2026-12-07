@@ -211,8 +211,9 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
  * anular línea), 102 → 94.
  * 7-dic (386, O1): cobro y onboarding entran al MCP (marcar link enviado, acuerdo de pago, pegar comprobante, onboarding, cortesía) y
  * tres de comprobante por archivo salen como `fuera`; el tope baja al conteo real, 90 → 81.
+ * 7-dic (386, O3): próxima cohorte (2), editar deal y agendar/reagendar entran al MCP; el tope baja al conteo real, 81 → 75.
  */
-export const TOPE_DE_PENDIENTES_DEL_MCP = 81;
+export const TOPE_DE_PENDIENTES_DEL_MCP = 75;
 
 type RazonSinLista =
   | `Se pide por consultar_hechos: ${string}`
