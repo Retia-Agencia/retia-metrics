@@ -1184,6 +1184,13 @@
       "when": 1796312902230,
       "tag": "0168_retirar_setter_del_deal_513",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1796400000000,
+      "tag": "0169_cierre_de_ventas_whatsapp_509",
+      "breakpoints": true
     }
   ]
 }
