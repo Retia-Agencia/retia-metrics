@@ -106,7 +106,7 @@ function FilaSuelta({
           </p>
         ) : null}
         {fila.sueltaVieja ? (
-          <p className="cifra text-xs text-destructive">Sigue suelta hace {fila.horasSuelta} horas</p>
+          <p className="cifra text-xs text-destructive">Sigue suelta hace {textoDeHorasSuelta(fila.horasSuelta ?? 0)}</p>
         ) : null}
         {fila.linkCalendly ? (
           <a
@@ -378,4 +378,10 @@ function DialogoAsignar({
       </div>
     </DialogoForm>
   );
+}
+
+/** Con 48 horas o más se dice en días; por debajo, en horas (421, recorrido visual). */
+function textoDeHorasSuelta(horas: number): string {
+  if (horas >= 48) return `${Math.floor(horas / 24)} días`;
+  return horas === 1 ? "1 hora" : `${horas} horas`;
 }
