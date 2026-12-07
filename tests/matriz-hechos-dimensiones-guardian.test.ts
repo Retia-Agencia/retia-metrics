@@ -31,6 +31,7 @@ type Celda = "si" | "aun" | `no:${string}`;
 
 const SOLO_DIA = "no:el hecho se ancla por día de negocio; no tiene hora";
 const DEL_DEAL = "no:es del deal, no del hecho";
+const CUENTA_POR_CORTE = "no:la pantalla corta por cuenta con «Ver solo › Cuenta de Meta» (420): los deals que heredan el envío de las campañas de la cuenta (`perteneceAlCorte`); el hecho no la agrupa";
 
 const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
   Envio: {
@@ -44,7 +45,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no al envío",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
-    cuenta_meta: "aun",
+    cuenta_meta: CUENTA_POR_CORTE,
   },
   Agenda: {
     tipo: "no:solo el envío tiene parcialidad (429)",
@@ -56,7 +57,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la agenda",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
-    cuenta_meta: "aun",
+    cuenta_meta: CUENTA_POR_CORTE,
   },
   Cita: {
     tipo: "si",
@@ -68,7 +69,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la cita",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
-    cuenta_meta: "aun",
+    cuenta_meta: CUENTA_POR_CORTE,
   },
   Venta: {
     tipo: "no:solo el envío tiene parcialidad (429)",
@@ -80,7 +81,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la venta",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
-    cuenta_meta: "aun",
+    cuenta_meta: CUENTA_POR_CORTE,
   },
   Abono: {
     tipo: "no:solo el envío tiene parcialidad (429)",

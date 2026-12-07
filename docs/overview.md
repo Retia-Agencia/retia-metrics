@@ -570,7 +570,8 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   atribución del CRM, que sale del UTM.*
 - **Canal:** la plataforma de donde vino un envío: la primera palabra de su `utm_source` (`instagram rosario` =
   Instagram, cuenta Rosario). Se define solo; el área sale de una regla sobre el `utm_medium` y los ids de Meta (ADR
-  0087, se construye en el 246). *Evitar: "origen" a secas.*
+  0087, se construye en el 246). *Evitar: "origen" a secas.* **Excepción:** en «Ver solo › Canal» de Pauta (420), «Canal» es el área
+  de origen del registro (Meta, Orgánico, Referidos, Sin UTM), no esta clave por plataforma y cuenta (`docs/metricas.md` §2).
 - **Campaña:** una campaña de pauta de un programa, dueña de su `utm_campaign` y de su gasto.
 - **Destino:** una URL base de un programa (el formulario o un checkout).
 - **Builder:** la pantalla que arma un link con sus UTM. El link se calcula, no se guarda.

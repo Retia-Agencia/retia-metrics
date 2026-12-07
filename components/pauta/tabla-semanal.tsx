@@ -1,4 +1,4 @@
-import type { CorteResuelto } from "@/lib/pauta/corte-de-pauta";
+import { esCanalSinGasto, universoDelCorte, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import type { JSX, ReactNode } from "react";
 import { Enlace } from "@/components/enlace";
 import { Cifra } from "@/components/cifra-con-lista";
@@ -16,8 +16,8 @@ import { cifraDeCeldaSemanal, type EntradaDeCeldaSemanal } from "@/lib/pauta/cif
 import { EVIDENCIA_DE_CELDA_SEMANAL, LISTAS_DE_LA_TABLA_SEMANAL } from "@/lib/pauta/evidencia-de-celda-semanal";
 import type { PeriodoResuelto } from "@/lib/periodo";
 import { etiquetaDeSemana } from "@/lib/pauta/csv-tabla-semanal";
+import { cargarPautaSemanalDelCorte } from "@/lib/pauta/pauta-semanal-del-corte";
 import {
-  cargarPautaSemanal,
   type CeldaPautaSemanal,
   type ClavePautaSemanal,
   type FilaPautaSemanal,
@@ -117,7 +117,7 @@ function filasPorBloque(filas: FilaPautaSemanal[], bloque: FilaPautaSemanal["blo
 
 export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
   const [vista, objetivos] = await Promise.all([
-    cargarPautaSemanal(db, { programId: p.programId, rango: p.rango, hoy: p.hoy, cohorteId: p.cohorteId, paso: p.paso, porCuenta: p.porCuenta, corte: p.corte }),
+    cargarPautaSemanalDelCorte(db, { programId: p.programId, rango: p.rango, hoy: p.hoy, cohorteId: p.cohorteId, paso: p.paso, porCuenta: p.porCuenta, corte: p.corte }),
     p.cohorteId ? objetivosDeCohortes(db, [p.cohorteId]) : Promise.resolve([]),
   ]);
   const paso = vista.paso;
@@ -159,7 +159,7 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
     <Card aria-labelledby="tabla-semanal-pauta">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><CardTitle id="tabla-semanal-pauta" className="text-base">{textos.titulo}</CardTitle><p className="text-xs text-muted-foreground">{UNIVERSO_PAUTA}</p></div>
+          <div><CardTitle id="tabla-semanal-pauta" className="text-base">{textos.titulo}</CardTitle><p className="text-xs text-muted-foreground">{esCanalSinGasto(p.corte) ? `solo ${universoDelCorte(p.corte)}` : UNIVERSO_PAUTA}</p></div>
           <div className="flex flex-wrap items-center gap-2">
             {p.hrefDePaso ? <Pestanas
               grupos={[{ pestanas: [
@@ -183,10 +183,10 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
       </CardHeader>
       <CardContent className="space-y-6">
         <p className="text-xs text-muted-foreground">{textos.leyenda}</p>
-        <p className="text-xs text-muted-foreground">Agendadas y su costo cuentan solo las agendas de Paid creadas en cada {paso === "dia" ? "día" : "semana"}. El cumplimiento de arriba cuenta todos los orígenes de la cohorte, por eso puede dar más.</p>
+        <p className="text-xs text-muted-foreground">Agendadas y su costo cuentan solo las agendas de {universoDelCorte(p.corte)} creadas en cada {paso === "dia" ? "día" : "semana"}. El cumplimiento de arriba cuenta todos los orígenes de la cohorte, por eso puede dar más.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-max text-sm">
-            <caption className="sr-only">{textos.caption}</caption>
+            <caption className="sr-only">{textos.caption.replace("Paid Media", universoDelCorte(p.corte))}</caption>
             <thead>
               <tr className="border-b text-left">
                 <th scope="col" className="sticky left-0 z-10 bg-card px-2 py-2 font-medium">Métrica</th>

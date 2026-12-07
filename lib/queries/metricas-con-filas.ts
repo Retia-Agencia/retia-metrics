@@ -1,3 +1,4 @@
+import { corteSinElCanalMeta } from "@/lib/pauta/corte-de-pauta";
 import { idsDeDealsDelCorte } from "@/lib/queries/deals-del-corte-de-pauta";
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { saldosDeDeals, sumaDeAbonos } from "@/lib/queries/saldo";
@@ -1157,7 +1158,7 @@ async function leerMetricaDePauta(
 ): Promise<FilaDeMetrica[]> {
   if (!filtros.nivel || !filtros.paso) return [];
   const ahora = filtros.ahora ?? new Date();
-  const vista = await cargarRoasDePauta(db, alcance.programId, alcance.rango, filtros.hoy, ahora, null, filtros.corte);
+  const vista = await cargarRoasDePauta(db, alcance.programId, alcance.rango, filtros.hoy, ahora, null, corteSinElCanalMeta(filtros.corte));
   const envios = filtrarEnviosDePauta(vista.envios, filtros.nivel, filtros.idMeta);
   const filas: FilaDeMetrica[] = [];
   const base = (e: (typeof envios)[number], id: string, fecha: string, dealId: string | null, etapa: string | null): FilaDeMetrica => {

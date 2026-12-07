@@ -3,9 +3,10 @@ import { alias } from "drizzle-orm/pg-core";
 import { deals, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import type { Area } from "@/lib/atribucion/canal";
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import { arbolDePauta } from "@/lib/pauta/arbol";
-import { atribuirEnviosDePauta, atribucionPorDeal, completoDelParcial, perteneceAlCorte, type AtribucionDePauta, type CortePauta } from "@/lib/queries/atribucion-de-pauta";
+import { areaDeLosEnvios, atribuirEnviosDePauta, atribucionPorDeal, completoDelParcial, perteneceAlCorte, type AtribucionDePauta, type CortePauta, type EnvioParaAtribucion } from "@/lib/queries/atribucion-de-pauta";
 import { objetosParaAtribucionDePauta } from "@/lib/queries/objetos-para-atribucion";
 import { vigente } from "@/lib/queries/vigente";
 
@@ -23,6 +24,10 @@ export async function filtrarDealsDelCorte(db: Db, programId: string, corte: Cor
 }
 
 async function atribuirLote(db: Db, programId: string, corte: CortePauta, filas: readonly DealConOrigen[]) {
+  if (corte.nivel === "canal") {
+    const areas = await areaDeOrigenPorDeal(db, programId, filas);
+    return new Set([...areas].filter(([, area]) => area === corte.id).map(([id]) => id));
+  }
   const porDeal = await atribucionDePautaPorDeal(db, programId, filas);
   return new Set([...porDeal].filter(([, envio]) => perteneceAlCorte(envio, corte)).map(([id]) => id));
 }
@@ -35,8 +40,31 @@ async function atribuirLote(db: Db, programId: string, corte: CortePauta, filas:
 export async function atribucionDePautaPorDeal(
   db: Db, programId: string, filas: readonly DealConOrigen[],
 ): Promise<Map<string, AtribucionDePauta>> {
+  const { crudos, parejas } = await leerEnviosDeOrigen(db, programId, filas);
+  if (crudos.length === 0) return new Map<string, AtribucionDePauta>();
+  const [arbol, objetos] = await Promise.all([arbolDePauta(db, programId), objetosParaAtribucionDePauta(db, programId)]);
+  const porEnvio = atribuirEnviosDePauta(crudos, parejas, objetos, arbol,
+    { desde: "0000-01-01", hasta: "9999-12-31" }).filaPorEnvioId;
+  return atribucionPorDeal(porEnvio, filas);
+}
+
+/** El área (plataforma de origen) del envío de origen de cada deal, de TODAS las áreas; un deal sin envío de origen no entra. */
+async function areaDeOrigenPorDeal(db: Db, programId: string, filas: readonly DealConOrigen[]): Promise<Map<string, Area>> {
+  const { crudos, parejas } = await leerEnviosDeOrigen(db, programId, filas);
+  if (crudos.length === 0) return new Map<string, Area>();
+  const porEnvio = areaDeLosEnvios(crudos, parejas, await arbolDePauta(db, programId));
+  const porDeal = new Map<string, Area>();
+  for (const deal of filas) {
+    const area = deal.submissionOrigenId === null ? undefined : porEnvio.get(deal.submissionOrigenId);
+    if (area !== undefined) porDeal.set(deal.id, area);
+  }
+  return porDeal;
+}
+
+/** Los envíos de origen de los deals, más los completos que emparejan a sus parciales: la lectura que comparten las dos atribuciones. */
+async function leerEnviosDeOrigen(db: Db, programId: string, filas: readonly DealConOrigen[]) {
   const ids = [...new Set(filas.flatMap((d) => d.submissionOrigenId ? [d.submissionOrigenId] : []))];
-  if (ids.length === 0) return new Map<string, AtribucionDePauta>();
+  if (ids.length === 0) return { crudos: [] as EnvioParaAtribucion[], parejas: [] as { parcialId: string; completoId: string }[] };
   const columnas = { id: submissions.id, sourceId: submissions.sourceId, token: submissions.token,
     esParcial: submissions.esParcial, leadId: submissions.leadId, nombre: sql<null>`null`,
     fechaEnvio: submissions.fechaEnvio, createdAt: submissions.createdAt, ...columnasUtmDelEnvio };
@@ -52,10 +80,7 @@ export async function atribucionDePautaPorDeal(
   const completos = parejas.length === 0 ? [] : await db.select(columnas).from(submissions)
     .innerJoin(sources, eq(sources.id, submissions.sourceId))
     .where(and(eq(sources.programId, programId), inArray(submissions.id, parejas.map((p) => p.completoId))));
-  const [arbol, objetos] = await Promise.all([arbolDePauta(db, programId), objetosParaAtribucionDePauta(db, programId)]);
-  const porEnvio = atribuirEnviosDePauta([...originales, ...completos], parejas, objetos, arbol,
-    { desde: "0000-01-01", hasta: "9999-12-31" }).filaPorEnvioId;
-  return atribucionPorDeal(porEnvio, filas);
+  return { crudos: [...originales, ...completos], parejas };
 }
 
 /** El origen puede preceder al rango operativo de la cita o la venta. */

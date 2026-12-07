@@ -7,6 +7,7 @@ import { pautaSincronizaciones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { fechaCorta, monto, usd } from "@/lib/format";
 import type { SeccionDelHub } from "@/lib/nav";
+import { corteSinElCanalMeta } from "@/lib/pauta/corte-de-pauta";
 import { vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { leerConfiguracionDeHoy } from "@/lib/queries/configuracion-de-hoy";
@@ -308,6 +309,8 @@ async function cargarVistaComercial(
 async function cargarDatosDePauta(db: Db, entrada: EntradaDeDatosDelHubDelPrograma) {
   const { programa, busqueda, hoy, contexto } = entrada;
   const corte = entrada.corte ?? null;
+  // Canal › Meta es todo el gasto y todos los registros de Paid: el ROAS lo lee sin corte (solo cambia el rótulo).
+  const corteDeRoas = corteSinElCanalMeta(corte);
   const ahora = new Date();
   const [ultimaSincronizacion] = await db
     .select({ inicio: pautaSincronizaciones.inicio })
@@ -318,26 +321,26 @@ async function cargarDatosDePauta(db: Db, entrada: EntradaDeDatosDelHubDelProgra
 
   if (vista === "resultados") {
     const [roas, objetivosDeLaCohorte] = await Promise.all([
-      cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora, null, corte),
+      cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora, null, corteDeRoas),
       contexto.filtroDeCohorte.elegida?.id
         ? objetivosDeCohortes(db, [contexto.filtroDeCohorte.elegida.id])
         : Promise.resolve([]),
     ]);
     const [proyeccion, historial] = await Promise.all([
-      calcularProyeccionDeRoas(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy, ahora, vista: roas, tasasDelPrograma: corte !== null }),
+      calcularProyeccionDeRoas(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy, ahora, vista: roas, tasasDelPrograma: corteDeRoas !== null }),
       proyeccionesConfirmadas(db, programa.id),
     ]);
     return { seccion: "pauta", vista, ahora, ultimaSincronizacion, roas, objetivosDeLaCohorte, proyeccion, historial } as const;
   }
 
   const [roas, vistaOrigen, formulario, porPregunta] = await Promise.all([
-    cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora, null, corte),
+    cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora, null, corteDeRoas),
     origenDelPrograma(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy }),
     embudoDelFormulario(db, { programId: programa.id, rango: contexto.seleccion.rango }),
     embudoPorPregunta(db, programa.id),
   ]);
   // «¿Qué llega sin origen?» no sigue «Ver solo»: con corte lee además el ROAS de todo el programa.
-  const roasDelDiagnostico = corte ? await cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora) : roas;
+  const roasDelDiagnostico = corteDeRoas ? await cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora) : roas;
   return { seccion: "pauta", vista, ahora, ultimaSincronizacion, roas, roasDelDiagnostico, vistaOrigen, formulario, porPregunta } as const;
 }
 

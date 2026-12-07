@@ -1,4 +1,4 @@
-import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
+import { corteSinElCanalMeta, resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { z } from "zod";
 import { programaVisiblePorSlug } from "@/lib/auth/alcance";
@@ -28,7 +28,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ prog
     });
     const corte = url.searchParams.has("corte") && url.searchParams.has("corte_id")
       ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programa.id), url.searchParams.get("corte") ?? undefined, url.searchParams.get("corte_id") ?? undefined) : null;
-    const vista = corte ? await cargarRoasDePauta(db, programa.id, rango, hoyEnBogota(), new Date(), null, corte)
+    const corteDeRoas = corteSinElCanalMeta(corte);
+    const vista = corteDeRoas ? await cargarRoasDePauta(db, programa.id, rango, hoyEnBogota(), new Date(), null, corteDeRoas)
       : await cargarRoasDePauta(db, programa.id, rango, hoyEnBogota());
     return new Response(csvDeCitasPauta(vista), { headers: {
       "content-type": "text/csv; charset=utf-8",
