@@ -1,4 +1,4 @@
-import type { Rol } from "@/lib/auth/roles";
+import { esAdministrador, type Rol } from "@/lib/auth/roles";
 import { programasVisibles, programaVisiblePorSlug } from "@/lib/auth/alcance";
 import { enlacesDeCaptacion } from "@/lib/atribucion/captacion-del-closer";
 import { cuentasPorPrograma } from "@/lib/calendly/cuentas";
@@ -69,6 +69,16 @@ async function cargarDatosDeSeccion(db: Db, entrada: EntradaDeMiEspacio, program
   }
 }
 
+/**
+ * Quien trabaja leads y no tiene un solo programa donde hacerlo: el mensaje A-04 ("pídele a tu
+ * gerente que te agregue"). Un closer trabaja por membresía; el gerente con `operaComoCloser`
+ * trabaja en los programas de su alcance sin membresía (ADR 0148), así que nunca cae aquí. La
+ * usan el cargador y la página, para que los dos decidan igual.
+ */
+export function sinProgramaDondeTrabajar(puedeTrabajar: boolean, rol: Rol, membresias: readonly unknown[]): boolean {
+  return puedeTrabajar && membresias.length === 0 && !esAdministrador(rol);
+}
+
 export async function cargarDatosDeMiEspacio(db: Db, entrada: EntradaDeMiEspacio) {
   const conexionesIa = entrada.puedeConectarIa
     ? await Promise.all([
@@ -78,7 +88,7 @@ export async function cargarDatosDeMiEspacio(db: Db, entrada: EntradaDeMiEspacio
     : [[], []] as const;
 
   const membresias = entrada.puedeTrabajar ? await membresiasConCalendlyDe(db, entrada.userId) : [];
-  if (entrada.puedeTrabajar && membresias.length === 0) {
+  if (sinProgramaDondeTrabajar(entrada.puedeTrabajar, entrada.rol, membresias)) {
     return { conexionesIa, membresias, calendly: null, enlaces: [], visibles: [], programa: null, deSeccion: null };
   }
   // Sin sección la página solo muestra perfil y conexiones: no lee Calendly, enlaces ni programas.

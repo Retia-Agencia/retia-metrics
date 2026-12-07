@@ -43,6 +43,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [x] | 514 | [La cabecera de `/hub` igual a la del programa, y «Más filtros» se abre al lado](./514-cabecera-de-hub-todos-y-mas-filtros-al-lado.md) | 508, 511 | done · 6-dic |
 | [x] | 515 | [Cohorte y SKU en «Más filtros» de `/hub`](./515-cohorte-y-sku-en-hub-de-todos.md) | 514 | done · 6-dic |
 | [x] | 513 | [Retirar `deals.setter_user_id`](./513-retirar-deals-setter-user-id.md) | 503 | done · 3-dic · #141, migración 0168 aplicada |
+| [ ] | 516 | [El gerente que opera como closer trabaja en todo su alcance, sin membresía](./516-gerente-closer-sin-membresia.md) | · | en main · 7-dic · ADR 0148 (opción A de Mani) · falta que Alejo cree la persona de Tactical Investor |
 
 
 ## 26 · SKU y MCP: cuatro grupos de cierre (sesión orquestadora, 21-nov)

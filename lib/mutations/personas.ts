@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { changeLog, miembrosPrograma, leads, users } from "@/lib/db/schema";
+import { changeLog, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
@@ -9,6 +9,7 @@ import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { insertarContactosDeAlta } from "@/lib/ingesta/contactos-de-alta";
 import type { Rol } from "@/lib/auth/roles";
 import { trabajaLeads } from "@/lib/auth/roles";
+import { esDuenoPosible } from "@/lib/deals/duenos";
 import type { Lead } from "@/lib/db/schema";
 
 /**
@@ -75,40 +76,6 @@ async function leerPorCorreo(
 }
 
 /**
- * Es destino valido de un lead en un programa quien TRABAJA LEADS (closer o
- * developer, `trabajaLeads` en `lib/auth/roles.ts`), esta activo y tiene una membresia
- * ACTIVA en el programa. Una sola regla que impide que un closer de
- * otro programa se robe personas ajenas y que un gerente asigne a alguien que no
- * vende ahi.
- *
- * Antes filtraba `eq(users.rol, "closer")` contra la base, asi que un developer no
- * pasaba ni con la vista `closer` puesta (ticket 028). El filtro por rol se relaja
- * usando `trabajaLeads`, NO escribiendo `"developer"` en la consulta: la excepcion del
- * developer vive en un solo lugar (ADR 0025). Se lee la columna `rol` y se decide en
- * memoria; a esta escala (una fila por usuario) es gratis.
- */
-async function esCloserValidoEnPrograma(
-  db: Db,
-  userId: string,
-  programId: string,
-): Promise<boolean> {
-  const [fila] = await db
-    .select({ rol: users.rol, operaComoCloser: users.operaComoCloser })
-    .from(users)
-    .innerJoin(miembrosPrograma, eq(miembrosPrograma.userId, users.id))
-    .where(
-      and(
-        eq(users.id, userId),
-        eq(users.activo, true),
-        eq(miembrosPrograma.programId, programId),
-        eq(miembrosPrograma.activo, true),
-      ),
-    )
-    .limit(1);
-  return Boolean(fila) && trabajaLeads({ rol: fila.rol as Rol, operaComoCloser: fila.operaComoCloser });
-}
-
-/**
  * Crea a mano una persona que no paso por el formulario (WhatsApp, masivos), solo un
  * closer. Entra por el CRM (`entrada = "crm"`); es la
  * entrada, no otro campo, lo que la separa en las metricas (ADR 0021).
@@ -129,8 +96,8 @@ export async function crearPersonaManual(
   input: EntradaPersonaManual,
 ): Promise<ResultadoAltaManual> {
   return normalizando(async () => {
-    // Puede crear quien TRABAJA LEADS (closer o developer, `trabajaLeads`), NO el
-    // gerente (ADR 0003). Antes era `actor.rol !== "closer"` a mano, y por eso un
+    // Puede crear quien TRABAJA LEADS (closer, developer o quien tenga `operaComoCloser`,
+    // `trabajaLeads`), NO el gerente sin esa capacidad (ADR 0003, 0084). Antes era `actor.rol !== "closer"` a mano, y por eso un
     // developer en vista `todo` —la mas ancha— no podia crear pero en vista `closer`
     // si: la comparacion literal excluia al developer, que es justo el bug que el
     // ADR 0025 punto 5 prohibe. La excepcion del developer vive en `roles.ts`, no
@@ -140,8 +107,11 @@ export async function crearPersonaManual(
     }
     const datos = esquemaPersonaManual.parse(input);
 
-    // El closer debe vender en el programa donde crea la persona.
-    if (!(await esCloserValidoEnPrograma(db, actor.id, datos.programId))) {
+    // Debe trabajar leads en ESE programa (ADR 0148): el closer con membresia activa, el
+    // developer, o el gerente con `operaComoCloser` dentro de su alcance. Es la misma
+    // pregunta que "¿puede ser dueño de un deal de aqui?", y tiene una sola respuesta, leida
+    // de la base (rol y capacidad reales, usuario activo), no de la sesion.
+    if (!(await esDuenoPosible(db, datos.programId, actor.id))) {
       throw new ErrorDeApp("No puedes crear personas en un programa donde no vendes.", 403);
     }
 
