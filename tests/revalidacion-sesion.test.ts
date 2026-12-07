@@ -176,3 +176,27 @@ describe("puedeIniciarSesion", () => {
     expect(select).not.toHaveBeenCalled();
   });
 });
+
+describe("ingreso con Google (ticket 521)", () => {
+  // Bug: Google entraba con la cuenta ya abierta en el navegador y el CRM la rechazaba sin
+  // dejar elegir otra (Daniel, 2-dic). Sin `select_account` vuelve a pasar.
+  it("el proveedor pide siempre el selector de cuenta", async () => {
+    const { authConfig } = await import("@/lib/auth/config");
+    const google = authConfig.providers[0] as unknown as {
+      options?: { authorization?: { params?: { prompt?: string } } };
+    };
+    expect(google.options?.authorization?.params?.prompt).toBe("select_account");
+  });
+
+  it("el log de un rechazo enmascara el correo", async () => {
+    enLaBase(null);
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { puedeIniciarSesion } = await import("@/lib/auth/revalidacion");
+    expect(await puedeIniciarSesion("daniel@gmail.com")).toBe(false);
+    const linea = String(aviso.mock.calls[0]?.[0]);
+    expect(linea).toContain("[auth] ingreso rechazado:");
+    expect(linea).toContain("da***@gmail.com");
+    expect(linea).not.toContain("daniel");
+    aviso.mockRestore();
+  });
+});
