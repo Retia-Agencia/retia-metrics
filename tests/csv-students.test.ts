@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { csvDeStudents, type FilaCsvStudent } from "@/lib/students/csv-students";
 
 const base: FilaCsvStudent = {
-  nombre: "Ana", correo: "ana@x.co", telefono: "573001112233", cedula: "1020304050", sku: "VIRTUAL-C3",
+  nombre: "Ana", correo: "ana@x.co", telefono: "573001112233", cedula: "1020304050", sku: "Virtual", skuCodigo: "VIRTUAL-C3",
   cohorte: "C3", etapa: "Ganado Pago Parcial", dueno: "Jerónimo", valorVendidoUsd: 1000, pagadoUsd: 400,
   saldoUsd: 600, primerAbono: "2026-11-05", onboarding: null,
 };
@@ -14,6 +14,8 @@ describe("csvDeStudents", () => {
       { ...base, saldoUsd: null },
       { ...base, saldoUsd: -50 },
     ]).replace("﻿", "").split("\r\n");
+    expect(encabezado).toContain('"cedula","sku","sku_codigo","cohorte"');
+    expect(fila).toContain('"Virtual","VIRTUAL-C3","C3"');
     expect(encabezado).toContain('"valor_vendido_usd","pagado_usd","saldo_usd"');
     expect(fila).toContain('"1000","400","600"');
     const filas = csvDeStudents([{ ...base, saldoUsd: null }, { ...base, saldoUsd: -50 }]).split("\r\n");

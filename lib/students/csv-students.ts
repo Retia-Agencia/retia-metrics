@@ -11,7 +11,9 @@ export interface FilaCsvStudent {
   correo: string;
   telefono: string | null;
   cedula: string | null;
+  /** Nombre del SKU, el que agrupa la tabla. */
   sku: string;
+  skuCodigo: string;
   cohorte: string;
   etapa: string;
   dueno: string | null;
@@ -27,7 +29,7 @@ export interface FilaCsvStudent {
 }
 
 const ENCABEZADOS = [
-  "nombre", "correo", "telefono", "cedula", "sku", "cohorte", "etapa", "dueno",
+  "nombre", "correo", "telefono", "cedula", "sku", "sku_codigo", "cohorte", "etapa", "dueno",
   "valor_vendido_usd", "pagado_usd", "saldo_usd", "fecha_primer_abono", "onboarding",
 ] as const;
 
@@ -51,7 +53,7 @@ export function csvDeStudents(filas: readonly FilaCsvStudent[]): string {
     ...filas.map((f) =>
       [
         celdaCsv(f.nombre), celdaCsv(f.correo), celdaCsv(f.telefono), celdaCedula(f.cedula),
-        celdaCsv(f.sku), celdaCsv(f.cohorte), celdaCsv(f.etapa), celdaCsv(f.dueno),
+        celdaCsv(f.sku), celdaCsv(f.skuCodigo), celdaCsv(f.cohorte), celdaCsv(f.etapa), celdaCsv(f.dueno),
         celdaMonto(f.valorVendidoUsd), celdaMonto(f.pagadoUsd), celdaMonto(f.saldoUsd),
         celdaCsv(f.primerAbono), celdaCsv(f.onboarding),
       ].join(","),
