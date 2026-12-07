@@ -12,6 +12,7 @@ import {
   plataformasPago,
   programs,
   users,
+  usuariosProgramasAlcance,
   dealEtapaHistorial,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -97,13 +98,31 @@ const comoOtroCloser = () => ({ userId: otroCloser, rol: "closer" as const, oper
 const comoGerente = () => ({ userId: gerente, rol: "gerente" as const, operaComoCloser: false });
 const comoDeveloper = () => ({ userId: developer, rol: "developer" as const, operaComoCloser: false });
 
-it("dueños posibles incluye al gerente con capacidad y membresía, y excluye al que no la tiene", async () => {
-  await db.insert(miembrosPrograma).values({ userId: gerente, programId });
-  expect((await duenosPosibles(db, programId)).map((d) => d.id)).not.toContain(gerente);
+// Falla si un gerente que opera como closer vuelve a necesitar membresía (el 403 de Alejo, ADR 0148),
+// si el alcance limitado de un gerente deja de respetarse (aunque tenga membresía), o si la excepción se abre a quien no administra.
+it("dueños posibles: el gerente con capacidad entra sin membresía en su alcance; sin capacidad, fuera del alcance o sin administrar, no", async () => {
+  const ids = async () => (await duenosPosibles(db, programId)).map((d) => d.id);
+  const [pauta] = await db.insert(users).values({ email: "pauta@retiagrowth.com", rol: "paid_trafficker", operaComoCloser: true }).returning();
+  const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro", nombre: "Otro" }).returning();
 
+  // Sin la capacidad, el gerente administra pero no trabaja leads (ADR 0003).
+  expect(await ids()).not.toContain(gerente);
+
+  // Con la capacidad y sin membresía, en todo programa (alcance vacío = todos, ADR 0094).
   await db.update(users).set({ operaComoCloser: true }).where(eq(users.id, gerente));
+  expect(await ids()).toContain(gerente);
 
-  expect((await duenosPosibles(db, programId)).map((d) => d.id)).toContain(gerente);
+  // Con alcance explícito, solo en esos programas.
+  await db.insert(usuariosProgramasAlcance).values({ userId: gerente, programId: otro.id });
+  expect(await ids()).not.toContain(gerente);
+  // Para un administrador manda el alcance: una membresía activa aquí no lo salta.
+  await db.insert(miembrosPrograma).values({ userId: gerente, programId });
+  expect(await ids()).not.toContain(gerente);
+  await db.insert(usuariosProgramasAlcance).values({ userId: gerente, programId });
+  expect(await ids()).toContain(gerente);
+
+  // Quien no administra sigue necesitando membresía aunque tenga la capacidad.
+  expect(await ids()).not.toContain(pauta.id);
 });
 
 async function nuevoDeal(etapa: EtapaDeal, extra: Partial<typeof deals.$inferInsert> = {}) {

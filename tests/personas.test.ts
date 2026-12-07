@@ -153,13 +153,24 @@ describe("crearPersonaManual", () => {
     expect(logFinal).toHaveLength(logInicial.length);
   });
 
-  it("un gerente no puede crear persona manual (403)", async () => {
+  // Falla si crear una persona vuelve a exigir membresía al gerente que opera como closer (el
+  // 403 de Alejo, ADR 0148) o deja de preguntar a `esDuenoPosible`. El detalle del alcance es de
+  // `duenosPosibles` (tests/ficha-deal-mutaciones.test.ts).
+  it("un gerente sin la capacidad no crea (403); con `operaComoCloser` crea sin membresía", async () => {
     const error = await crearPersonaManual(db, actorGerente(), {
       programId: programaA,
       correo: "x@correo.co",
     }).catch((e) => e);
     expect(error).toBeInstanceOf(ErrorDeApp);
     expect((error as ErrorDeApp).status).toBe(403);
+
+    await db.update(users).set({ operaComoCloser: true }).where(eq(users.id, gerenteId));
+    const resultado = await crearPersonaManual(
+      db,
+      { ...actorGerente(), operaComoCloser: true },
+      { programId: programaB, correo: "x@correo.co" },
+    );
+    expect(resultado).toMatchObject({ creada: true, persona: { programId: programaB } });
   });
 
   it("un closer creando en un programa donde no vende (403)", async () => {
