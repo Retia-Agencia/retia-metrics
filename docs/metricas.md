@@ -208,6 +208,14 @@ gemelas que se prueban iguales: `resolverCanal` (`lib/atribucion/canal.ts`) y `a
 - **Canal:** la primera palabra de `utm_source`, con alias (`ig` = instagram, `fb` = facebook); **cuenta**: el
   resto (`instagram rosario` = Instagram · Rosario).
 - El área **no se guarda**: se calcula al leer, así que cambiar la regla reclasifica hacia atrás.
+- **«Ver solo › Canal» en Pauta (420 fase 3, decisión de Mani del 18-nov) es la plataforma de origen del registro, o sea el
+  ÁREA de esta tabla** (Meta = Paid, Orgánico, Referidos, Sin UTM), no el canal compuesto de arriba. Un deal pertenece al corte
+  por el área de su envío de origen (`areaDeLosEnvios`, la misma decisión del emparejador). Canal Meta es todo el gasto y todos
+  los registros de Paid, o sea la lectura sin corte con su rótulo. Con otra plataforma lo que sale de deals y envíos (agendas,
+  ventas, vendido, tasas de Comercial, listas, CSV, gráfica) se filtra por el área, y lo que sale del gasto de Meta (inversión, CAC,
+  profit, ROAS, CPM, CTR, llegada, conversión, frecuencia, agendas de Meta y costos según Meta) dice «No disponible para este
+  corte: el gasto solo existe para Meta» (`esCanalSinGasto`), nunca un 0. El gasto cargado a mano no tiene plataforma conocida:
+  entra en Canal › Meta solo porque este es la lectura sin corte.
 
 Las cifras de Hub › Origen son:
 

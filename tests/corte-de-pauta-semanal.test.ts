@@ -9,6 +9,9 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { csvDePautaSemanal } from "@/lib/pauta/csv-tabla-semanal";
+import { opcionesDeCorteDeCanal, resolverCorteDePauta, ROTULO_GASTO_SOLO_META } from "@/lib/pauta/corte-de-pauta";
+import { cargarPautaSemanalDelCorte } from "@/lib/pauta/pauta-semanal-del-corte";
+import { idsDeDealsDelCorte } from "@/lib/queries/deals-del-corte-de-pauta";
 import { cargarPautaSemanal, type ClavePautaSemanal, type VistaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
@@ -268,5 +271,53 @@ describe("Ver solo en la tabla de Pauta", () => {
     } finally {
       base.db = null;
     }
+  });
+});
+
+describe("Ver solo \u203A Canal (420 fase 3): la plataforma de origen", () => {
+  /** Un registro org\u00E1nico (Instagram sin medio de pago) con su deal y su cita creada el 6-oct. */
+  async function personaOrganica() {
+    const lead = (await db.insert(leads).values({
+      programId, fechaPrimeraAplicacion: new Date("2026-10-05T10:00:00-05:00"),
+      emailNormalizado: `dorado-pauta-${++secuencia}@test.co`, nombre: `Lead ${secuencia}`,
+    }).returning())[0];
+    const envio = (await db.insert(submissions).values({
+      sourceId, leadId: lead.id, token: crypto.randomUUID(), esParcial: false,
+      fechaEnvio: new Date("2026-10-05T10:00:00-05:00"), createdAt: new Date("2026-10-05T10:00:00-05:00"),
+      utmSource: "instagram", utmMedium: "social",
+    }).returning())[0];
+    const deal = (await db.insert(deals).values({
+      programId, leadId: lead.id, submissionOrigenId: envio.id, ownerUserId: null, etapa: "agendado",
+    }).returning())[0];
+    await cita(deal.id, "2026-10-06", "show");
+    return deal;
+  }
+  const delCanal = (id: string) => cargarPautaSemanalDelCorte(db, { programId, rango: SEMANA_1, hoy: HOY, cohorteId: null, porCuenta: true, corte: { nivel: "canal", id } });
+
+  it("un env\u00EDo org\u00E1nico no entra al corte Meta, y Meta es la lectura sin corte", async () => {
+    const organica = await personaOrganica();
+    expect(await idsDeDealsDelCorte(db, programId, { nivel: "canal", id: "paid" })).not.toContain(organica.id);
+    const meta = await delCanal("paid");
+    expect(total(meta, "agendas").valor).toBe(4);
+    expect(meta.filas).toEqual((await vista(null)).filas);
+  });
+
+  it("el gasto no se cuela en un canal org\u00E1nico: sus cifras son del canal o \u00ABNo disponible\u00BB, nunca un 0", async () => {
+    const organica = await personaOrganica();
+    expect(await idsDeDealsDelCorte(db, programId, { nivel: "canal", id: "organico" })).toEqual([organica.id]);
+    const organico = await delCanal("organico");
+    expect(total(organico, "agendas").valor).toBe(1);
+    expect(total(organico, "ventas").valor).toBe(0);
+    for (const clave of ["inversion", "cac", "cpm", "ctr", "frecuencia", "agendas_meta", "costo_agenda_meta", "roas", "profit"] as const) {
+      expect(total(organico, clave), clave).toEqual({ valor: null, cobertura: { estado: "sin_dato", razon: ROTULO_GASTO_SOLO_META } });
+    }
+    expect(organico.dias.every((dia) => dia.inversionCop === null)).toBe(true);
+  });
+
+  it("el selector resuelve el canal por su \u00E1rea y no acepta un id de otro nivel", () => {
+    const opciones = opcionesDeCorteDeCanal();
+    expect(opciones.map((o) => o.nombre)).toEqual(["Meta", "Org\u00E1nico", "Referidos", "Sin UTM"]);
+    expect(resolverCorteDePauta(opciones, "canal", "organico")).toMatchObject({ nivel: "canal", id: "organico", etiqueta: "Canal \u00B7 Org\u00E1nico" });
+    expect(resolverCorteDePauta(opciones, "campana", "organico")).toBeNull();
   });
 });

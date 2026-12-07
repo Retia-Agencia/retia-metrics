@@ -9,7 +9,8 @@ import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
 import { csvDePautaSemanal } from "@/lib/pauta/csv-tabla-semanal";
-import { cargarPautaSemanal, pasoDeTablaDePauta } from "@/lib/queries/hechos/pauta-semanal";
+import { cargarPautaSemanalDelCorte } from "@/lib/pauta/pauta-semanal-del-corte";
+import { pasoDeTablaDePauta } from "@/lib/queries/hechos/pauta-semanal";
 
 export const runtime = "nodejs";
 
@@ -33,7 +34,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prog
     const ids = url.searchParams.getAll("corte_id");
     const corte = niveles.length === 1 && ids.length === 1
       ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programa.id), niveles[0], ids[0]) : null;
-    const vista = await cargarPautaSemanal(db, {
+    const vista = await cargarPautaSemanalDelCorte(db, {
       programId: programa.id,
       rango,
       hoy: hoyEnBogota(),

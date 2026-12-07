@@ -1,4 +1,4 @@
-import { ROTULO_COSTO_HISTORICO_NO_DISPONIBLE, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
+import { corteSinElCanalMeta, universoDelCorte, corteSinDetalleDeHoy, esCanalSinGasto, ROTULO_COSTO_HISTORICO_NO_DISPONIBLE, ROTULO_GASTO_SOLO_META, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import type { JSX } from "react";
 import { InterruptoresDeGrafica } from "@/components/graficas/interruptores";
 import { crearModeloGrafica, type ExplicacionDeSerie, type SerieDeGrafica } from "@/components/graficas/contrato";
@@ -55,7 +55,7 @@ function acumular(valores: Array<number | null>, forma: ConfigDeGrafica["forma"]
 async function agendasSegunMeta(p: PropsMovimiento, tramos: readonly Tramo[]): Promise<Array<number | null> | null> {
   if (tramos.length > TRAMOS_MAXIMOS_SEGUN_META) return null;
   const costos = await Promise.all(tramos.map((tramo) => costoPorAgendaDeVentana(db, {
-    programId: p.programId, desde: tramo.desde, hasta: tramo.hasta, cohorteId: p.cohorteId, corte: p.corte,
+    programId: p.programId, desde: tramo.desde, hasta: tramo.hasta, cohorteId: p.cohorteId, corte: corteSinElCanalMeta(p.corte),
   })));
   return costos.map((costo) => costo.agendasMeta);
 }
@@ -87,7 +87,7 @@ export async function MovimientoDiario(p: PropsMovimiento): Promise<JSX.Element>
   const serie = (campo: "inversionCop" | "agendas" | "ventas" | "vendidoUsd") => valoresPorTramo(porDia(campo), tramos, config.forma);
 
   const { corte } = p;
-  const sinDetalleDeMeta = corte?.nivel === "conjunto" || corte?.nivel === "anuncio";
+  const sinDetalleDeMeta = corteSinDetalleDeHoy(corte);
   const [cumplimiento, anterior, segunMeta] = await Promise.all([
     leerCumplimientoDeCohorte(p.programId, p.cohorteId, p.hoy),
     p.periodo.b && config.unidad !== "plata"
@@ -116,7 +116,7 @@ export async function MovimientoDiario(p: PropsMovimiento): Promise<JSX.Element>
 
   const filtros: Array<readonly [string, string]> = [];
   if (p.programa) filtros.push(["Programa", p.programa]);
-  filtros.push(["Área", "Paid"]);
+  filtros.push(["Área", universoDelCorte(corte)]);
   if (corte) filtros.push(["Solo", corte.etiqueta]);
   if (p.cohorte) filtros.push(["Cohorte", p.cohorte]);
   const porDiaTexto = config.paso === "dia";
@@ -153,7 +153,7 @@ export async function MovimientoDiario(p: PropsMovimiento): Promise<JSX.Element>
   const titulo = porDiaTexto ? "¿Cómo se mueve día a día?" : "¿Cómo se mueve semana a semana?";
   const tieneDatos = series.some((s) => s.valores.some((valor) => valor !== null && valor !== 0));
   const motivoSinMeta = config.unidad === "cupos" && segunMeta === null
-    ? sinDetalleDeMeta ? ROTULO_COSTO_HISTORICO_NO_DISPONIBLE : "Las agendas de Meta se ven por semana con periodos largos."
+    ? sinDetalleDeMeta ? (esCanalSinGasto(corte) ? ROTULO_GASTO_SOLO_META : ROTULO_COSTO_HISTORICO_NO_DISPONIBLE) : "Las agendas de Meta se ven por semana con periodos largos."
     : null;
 
   return (

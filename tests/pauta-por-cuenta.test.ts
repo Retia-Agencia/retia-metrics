@@ -193,6 +193,21 @@ describe("416 · «Ver por Cuenta» y la dimensión de cuenta del gasto", () => 
     for (const c of roas.cuentas) expect(c.gastoCop, c.nombre).toBeCloseTo(deLaTabla[c.id!]!);
   });
 
+  it("«Ver solo › Cuenta de Meta» dice la misma inversión de cada cuenta que la tabla y «Ver por Cuenta» (420, cierre del 416)", async () => {
+    const [tabla, roas] = await Promise.all([
+      cargarPautaSemanal(db, { programId, rango: RANGO, hoy: HOY, cohorteId: null, porCuenta: true }),
+      cargarRoasDePauta(db, programId, RANGO, HOY, AHORA),
+    ]);
+    const deLaTabla = Object.fromEntries(fila(tabla, "inversion").subfilas!.map((s) => [s.cuentaId, s.celdas.total.valor]));
+    for (const prefijo of ["rosario", "milena"]) {
+      const { id } = cuentas[prefijo];
+      const soloEstaCuenta = await cargarPautaSemanal(db, { programId, rango: RANGO, hoy: HOY, cohorteId: null, corte: { nivel: "cuenta_meta", id } });
+      const inversion = fila(soloEstaCuenta, "inversion").celdas.total.valor;
+      expect(inversion, prefijo).toBeCloseTo(deLaTabla[id]!);
+      expect(inversion, prefijo).toBeCloseTo(roas.cuentas.find((c) => c.id === id)!.gastoCop!);
+    }
+  });
+
   it("la lista de una cuenta son los envíos de esa cuenta, y las filas de Ver por Cuenta son Cifras", async () => {
     const vista = await cargarRoasDePauta(db, programId, RANGO, HOY, AHORA);
     const rosario = vista.cuentas.find((c) => c.nombre === "Rosario")!;

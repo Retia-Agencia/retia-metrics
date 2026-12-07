@@ -3,7 +3,7 @@ id: 416
 etapa: pauta
 serves: "docs/paid-media-excels-2026-11-10.md §2 (inversión por cuenta, Milena y Rosario) y §6 · docs/diseno-cifra-y-pauta.md §3, §4.3 y §5.1 · Q-8"
 depends: [412]
-status: en curso
+status: en main
 ---
 
 # 416 — Pauta por cuenta
@@ -21,13 +21,26 @@ status: en curso
 
 - [x] La suma de las cuentas = el total del programa (test). `tests/pauta-por-cuenta.test.ts`: Inversión y Agendas según
   Meta por semana y por día, «Ver por Cuenta» en inversión, agendadas y ventas, y la dimensión del hecho de gasto.
-- [ ] Las tres superficies (tabla, Ver por, Ver solo) usan la misma consulta. **Tabla y Ver por, hechos**; la cuenta de un
-  gasto se resuelve en un solo lugar (`cuentaDelGasto` en `lib/queries/hechos/gasto.ts`) y un test compara la inversión de
-  cada cuenta entre las dos. **Ver solo › Cuenta de Meta, falta**: el control «Ver solo» todavía no existe (es del 420). La
-  dimensión `cuenta_meta` del hecho de gasto ya agrupa y filtra; lo que falta para cortar TODA la pantalla por cuenta es la
-  cuenta en los hechos de envío, agenda, cita y venta (vía anuncio → cuenta), marcada `aun` en la matriz de dimensiones.
+- [x] Las tres superficies (tabla, Ver por, Ver solo) dicen lo mismo de cada cuenta. La cuenta de un gasto es
+  `pauta_objetos.cuenta_id` (`cuentaDelGasto`, `lib/queries/hechos/gasto.ts`): la tabla y el hecho de gasto la usan directo;
+  «Ver por Cuenta» y «Ver solo › Cuenta de Meta» leen esa misma columna por el árbol de objetos
+  (`objetosParaAtribucionDePauta`, `perteneceAlCorte`/`objetoPerteneceAlCorte`). `tests/pauta-por-cuenta.test.ts` compara la
+  inversión de cada cuenta entre las tres.
+- [ ] Mani acepta la presentación contra Q-8 (botón Total | Por cuenta, N cuentas desde `cuentas_publicitarias`, nunca dos columnas fijas).
 
 ## Avance
+
+**7-dic · cierre**
+
+- «Ver solo › Cuenta de Meta» ya existe (420 fase 2a, 17-nov) y la tabla se corta por los deals del corte (2b). Verificado en el
+  código: la inversión de una cuenta sale de `pauta_objetos.cuenta_id` en las tres superficies; test nuevo en
+  `tests/pauta-por-cuenta.test.ts` que compara tabla, «Ver por Cuenta» y «Ver solo» (cuentas Rosario y Milena, esta en USD).
+- **Decisión sobre la cuenta en envío, agenda, cita y venta (`aun` en la matriz):** no se construye otra dimensión. «Ver solo ›
+  Cuenta» ya corta TODA la pantalla por la vía del corte: un deal pertenece a la cuenta si su envío de origen cae en una campaña de
+  esa cuenta (`atribucionPorDeal` → `perteneceAlCorte`), y agendas, citas, ventas y registros salen de esos deals. La celda de la
+  matriz (`tests/matriz-hechos-dimensiones-guardian.test.ts`) pasa de `aun` a `no:` con esa razón. Lo único que no cubre es
+  agrupar por cuenta de Meta en `consultar_hechos` del MCP para esos cuatro hechos: si Paid Media lo pide, se abre ticket aparte.
+- Q-8 ya estaba respondida (17-nov) y la presentación la cumple; queda que Mani la vea. Por eso `en main` y no `done`.
 
 **16-nov · «Ver solo» fase 1: atribución compartida**
 

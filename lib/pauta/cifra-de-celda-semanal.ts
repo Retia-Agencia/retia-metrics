@@ -11,6 +11,7 @@ import { explicacionDe, VARIANTES_DE_PAUTA } from "@/lib/metricas/explicacion";
 import { CONCEPTO_DE_PAUTA_SEMANAL } from "@/lib/metricas/pendientes";
 import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
 import { DEFINICION_METRICAS_OBJETIVO, type MetricaObjetivo } from "@/lib/objetivos/metricas";
+import { universoDelCorte } from "@/lib/pauta/corte-de-pauta";
 import { etiquetaDeSemana } from "@/lib/pauta/csv-tabla-semanal";
 import type { CeldaPautaSemanal, ClavePautaSemanal, FilaPautaSemanal, PasoDeTablaDePauta } from "@/lib/queries/hechos/pauta-semanal";
 import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial";
@@ -68,7 +69,7 @@ export interface EntradaDeCeldaSemanal {
   /** La cuenta de Meta de una subfila de «Por cuenta» (416): va a los filtros de la explicación y a "Calculada con". */
   cuenta?: string;
   /** «Ver solo»: la rama de Meta a la que se cortó la tabla; va a los filtros de la explicación («Solo · Campaña · X»). */
-  corte?: { etiqueta: string };
+  corte?: { etiqueta: string; nivel?: string; id?: string; nombre?: string };
   lista?: EntradaDeCifra["lista"];
 }
 
@@ -107,7 +108,7 @@ export function cifraDeCeldaSemanal(e: EntradaDeCeldaSemanal): CifraDeMetrica {
   if (e.programa) filtros.push(["Programa", e.programa]);
   if (e.corte) filtros.push(["Solo", e.corte.etiqueta]);
   if (e.cohorte) filtros.push(["Cohorte", e.cohorte]);
-  filtros.push(["Área", "Paid"]);
+  filtros.push(["Área", universoDelCorte(e.corte)]);
   if (e.cuenta) filtros.push(["Cuenta de Meta", e.cuenta]);
   filtros.push([e.esTotal ? "Periodo" : porDia ? "Día" : "Semana", etiquetaDeSemana(rango)]);
   return armarCifra({
