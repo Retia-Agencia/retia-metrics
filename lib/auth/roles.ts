@@ -174,9 +174,10 @@ export function trabajaLeads(sujeto: SujetoDeCapacidad): boolean {
 
 /**
  * **¿Este usuario trabaja leads en ESTE programa?** (ADR 0148, enmienda el 0084 punto 4). LA regla,
- * pura: quien `trabajaLeads` y además (a) tiene membresía activa en el programa, (b) es el developer
- * (ADR 0025 punto 5), o (c) administra (`esAdministrador`: el gerente con `operaComoCloser`) y el
- * programa está en su alcance (ADR 0094). La membresía sigue significando "está en la rotación del
+ * pura: quien `trabajaLeads` y además (a) es el developer (ADR 0025 punto 5); (b) administra
+ * (`esAdministrador`: el gerente con `operaComoCloser`) y el programa está en su alcance (ADR 0094),
+ * donde la membresía NO cuenta: manda el alcance aunque la tenga; o (c) no administra y tiene
+ * membresía activa en el programa. La membresía sigue significando "está en la rotación del
  * equipo de ese programa" (Calendly, setter por defecto, captación): eso NO pasa por aquí.
  *
  * `alcance` son las filas explícitas del usuario, el mismo contrato de `programasDelAlcance`
@@ -188,8 +189,11 @@ export function trabajaLeadsEnPrograma(
   programa: { programId: string; membresiaActiva: boolean; alcance: ReadonlySet<string> },
 ): boolean {
   if (!trabajaLeads(sujeto)) return false;
-  if (programa.membresiaActiva || esAccesoTotal(sujeto.rol)) return true;
-  return esAdministrador(sujeto.rol) && (programa.alcance.size === 0 || programa.alcance.has(programa.programId));
+  if (esAccesoTotal(sujeto.rol)) return true;
+  // Para un administrador manda el alcance, también si tiene membresía: una membresía heredada
+  // fuera de su alcance lo haría dueño de deals de un programa que `programasVisibles` no le muestra.
+  if (esAdministrador(sujeto.rol)) return programa.alcance.size === 0 || programa.alcance.has(programa.programId);
+  return programa.membresiaActiva;
 }
 
 /**

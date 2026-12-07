@@ -99,7 +99,7 @@ const comoGerente = () => ({ userId: gerente, rol: "gerente" as const, operaComo
 const comoDeveloper = () => ({ userId: developer, rol: "developer" as const, operaComoCloser: false });
 
 // Falla si un gerente que opera como closer vuelve a necesitar membresía (el 403 de Alejo, ADR 0148),
-// si el alcance limitado de un gerente deja de respetarse, o si la excepción se abre a quien no administra.
+// si el alcance limitado de un gerente deja de respetarse (aunque tenga membresía), o si la excepción se abre a quien no administra.
 it("dueños posibles: el gerente con capacidad entra sin membresía en su alcance; sin capacidad, fuera del alcance o sin administrar, no", async () => {
   const ids = async () => (await duenosPosibles(db, programId)).map((d) => d.id);
   const [pauta] = await db.insert(users).values({ email: "pauta@retiagrowth.com", rol: "paid_trafficker", operaComoCloser: true }).returning();
@@ -114,6 +114,9 @@ it("dueños posibles: el gerente con capacidad entra sin membresía en su alcanc
 
   // Con alcance explícito, solo en esos programas.
   await db.insert(usuariosProgramasAlcance).values({ userId: gerente, programId: otro.id });
+  expect(await ids()).not.toContain(gerente);
+  // Para un administrador manda el alcance: una membresía activa aquí no lo salta.
+  await db.insert(miembrosPrograma).values({ userId: gerente, programId });
   expect(await ids()).not.toContain(gerente);
   await db.insert(usuariosProgramasAlcance).values({ userId: gerente, programId });
   expect(await ids()).toContain(gerente);

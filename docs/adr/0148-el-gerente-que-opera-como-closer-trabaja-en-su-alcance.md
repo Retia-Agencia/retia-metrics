@@ -19,7 +19,8 @@ tener acceso a TODO para hacer TODO".
 1. **"¿Este usuario trabaja leads en ESTE programa?" tiene una sola regla**, `trabajaLeadsEnPrograma` en
    `lib/auth/roles.ts`: `trabajaLeads(sujeto)` y además (a) membresía activa en el programa, (b) acceso total
    (developer), o (c) `esAdministrador` (el gerente) con el programa dentro de su alcance (vacío = todos; con filas,
-   solo esos, ADR 0094). Vive junto a `trabajaLeads` porque es una pregunta de capacidad, pura, como las demás de
+   solo esos, ADR 0094). Para un administrador manda el alcance, también si tiene membresía: una membresía fuera de su
+   alcance no lo hace dueño posible ahí (sería un deal en un programa que no ve). Vive junto a `trabajaLeads` porque es una pregunta de capacidad, pura, como las demás de
    `roles.ts` (#capacidades-por-rol); recibe la membresía y el alcance ya leídos.
 2. **La lectura de base es una sola: `duenosPosibles` / `esDuenoPosible`** (`lib/deals/duenos.ts`). "Puede ser dueño de
    un deal de aquí" y "puede crear una persona aquí" son la misma pregunta, así que `crearPersonaManual` pasa a
