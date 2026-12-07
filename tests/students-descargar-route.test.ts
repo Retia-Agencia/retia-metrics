@@ -22,6 +22,7 @@ const sesion = (rol: string) => ({ user: { id: ID_GERENTE, email: "g@example.tes
 let cerrar: () => Promise<void>;
 let vaciar: () => Promise<void>;
 let programId: string;
+let ownerUserId: string;
 let skuVirtual: string;
 let skuUnoAUno: string;
 let n = 0;
@@ -34,7 +35,11 @@ beforeEach(async () => {
   auth.mockReset();
   const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "visible", nombre: "Visible" }).returning();
   programId = programa.id;
-  await db.insert(users).values({ id: ID_GERENTE, email: "g@example.test", rol: "gerente", nombre: "Gerencia" });
+  const [, closer] = await db.insert(users).values([
+    { id: ID_GERENTE, email: "g@example.test", rol: "gerente", nombre: "Gerencia" },
+    { email: "closer@example.test", rol: "closer", closerId: "Closer Dueño", nombre: "Closer Dueño" },
+  ]).returning();
+  ownerUserId = closer!.id;
   const [cohorte] = await db.insert(cohorts).values({
     programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01",
     fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01",
@@ -50,7 +55,7 @@ beforeEach(async () => {
 async function studentConLinea(nombre: string, skuId: string, monto: string) {
   const [lead] = await db.insert(leads).values({ programId, emailNormalizado: `s${++n}@retia.test`, nombre, entrada: "crm" }).returning();
   const [cohorte] = await db.select().from(cohorts);
-  const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId: cohorte.id, etapa: "ganado_parcial" }).returning();
+  const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId: cohorte.id, ownerUserId, etapa: "ganado_parcial" }).returning();
   await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial" });
   const [linea] = await db.insert(dealLineas).values({ dealId: deal.id, programId, skuId, precioListaUsd: monto, valorVendidoUsd: monto }).returning();
   await abonoDePrueba(db, { dealId: deal.id, lineaId: linea.id, programId, fecha: "2026-11-05", monto: "100", comprobanteUrl: "https://drive.google.com/abono" });
