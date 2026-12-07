@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { paginaConRol, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
+import { paginaDeFichaDeLead, programaDeFichaDeLeadPorSlug } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esRolValido, ROLES_DE_FICHA_DE_LEAD } from "@/lib/auth/roles";
+import { esRolValido } from "@/lib/auth/roles";
 import { esIdOpaco } from "@/lib/identificadores";
 import { db } from "@/lib/db";
 import { cargarDatosDeFichaDeLead } from "@/lib/leads/ficha/cargar-datos";
@@ -32,12 +32,14 @@ type Props = { params: Promise<{ programa: string; id: string }>; searchParams?:
  * URL lleva el id opaco del lead, nunca su correo (AGENTS.md). Solo lectura (ADR 0004).
  */
 export default async function FichaDelLeadPage({ params, searchParams }: Props) {
-  const session = await paginaConRol(...ROLES_DE_FICHA_DE_LEAD);
+  // ADR 0149: la abre quien opera (por rol o por «Opera como closer», en su programa operativo) y el
+  // customer success por su rol, en la vista básica (`veSoloLoBasicoDelLead`).
+  const session = await paginaDeFichaDeLead();
 
   const { programa: slug, id } = await params;
   const { desde } = (await searchParams) ?? {};
   const rol = await rolDeVista(session);
-  const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
+  const programa = await programaDeFichaDeLeadPorSlug(session, rol, slug);
   // Un id con otra forma es 404 sin tocar la base: un uuid invalido sobre una columna uuid
   // revienta en Postgres, y un 500 diria que algo existe.
   if (!esIdOpaco(id) || !esRolValido(rol)) notFound();

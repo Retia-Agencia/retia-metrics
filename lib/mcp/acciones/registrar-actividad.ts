@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { esquemaActividad, registrarActividad } from "@/lib/deals/actividades";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { ensayar } from "./ensayo";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -44,7 +44,7 @@ export const registrarActividadMcp: AccionMcp<typeof argumentos> = {
     canal: "WhatsApp",
     nota: "Habló con el lead.",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{ id: entrada.deal_id, tipo: entrada.tipo, canal: entrada.canal, nota: entrada.nota }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;

@@ -3,10 +3,10 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/guards";
-import { esRolValido, ROLES_DE_FICHA_DE_LEAD } from "@/lib/auth/roles";
+import { requireFichaDeLead, requireOperacion } from "@/lib/auth/guards";
+import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
-import { programaEnAlcance, programaVisiblePorSlug } from "@/lib/auth/alcance";
+import { programaOperativo, programaOperativoPorSlug } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
 import { leadContactos } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
@@ -19,7 +19,7 @@ import { buscarLeads, type LeadEncontrado } from "@/lib/queries/leads";
  * Server actions de la tab Leads (ticket 072): confirmar o separar un correo que entró por
  * teléfono. Mismo patrón que las acciones de la ficha del deal:
  *
- * - `requireRole("gerente", "closer")` es el acceso a la acción (el developer pasa por
+ * - `requireOperacion()` (ADR 0149) es el acceso a la acción (el developer pasa por
  *   `esAccesoTotal`). QUIÉN puede tocar ESTE contacto lo decide `lib/ingesta/separar.ts`
  *   (`exigirAccesoAlPrograma`): esconder un botón no es seguridad.
  * - 🔒 El actor sale de la sesión (id y rol de VISTA), nunca del input.
@@ -44,9 +44,10 @@ export async function buscarLeadsAccion(entrada: {
   try {
     return await normalizando(async () => {
       const datos = esquemaBusqueda.parse(entrada);
-      const session = await requireRole("gerente", "closer");
+      const session = await requireOperacion();
       const rol = await rolDeVista(session);
-      const programa = await programaVisiblePorSlug(session.user.id, rol, datos.programaSlug);
+      // El programa OPERATIVO (ADR 0149): sin membresía, quien opera solo por la capacidad no busca.
+      const programa = await programaOperativoPorSlug(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, datos.programaSlug);
       if (!programa) return { ok: false, error: "Ese programa no existe." };
       return { ok: true, leads: await buscarLeads(db, programa.id, datos.texto) };
     });
@@ -59,7 +60,7 @@ export async function buscarLeadsAccion(entrada: {
 
 async function correr(entrada: unknown, accion: "confirmar" | "separar"): Promise<ResultadoLeads> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireOperacion();
     await normalizando(async () => {
       const rol = await rolDeVista(session);
       if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
@@ -68,7 +69,7 @@ async function correr(entrada: unknown, accion: "confirmar" | "separar"): Promis
         .select({ programId: leadContactos.programId })
         .from(leadContactos)
         .where(eq(leadContactos.id, datos.contactoId));
-      if (!c || !(await programaEnAlcance(session.user.id, rol, c.programId, db))) {
+      if (!c || !(await programaOperativo(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, c.programId))) {
         throw new ErrorDeApp("No existe ese contacto.", 404);
       }
       const actor = { id: session.user.id, rol };
@@ -93,16 +94,16 @@ export async function separarCorreoAccion(entrada: { contactoId: string }): Prom
 }
 
 /**
- * Escribe o borra la cédula de una persona (ticket 517). El rol de la guarda solo abre la acción
- * (gerente, closer, customer success y el developer por acceso total); QUIÉN puede sobre ESTA
- * persona lo decide `fijarCedula` (`fijaCedula` de `lib/auth/roles.ts`): esconder el campo no es
- * seguridad. El actor sale de la sesión, nunca del input; solo viaja el id de la persona y el texto.
+ * Escribe o borra la cédula de una persona (ticket 517). La guarda es la misma de la ficha del lead
+ * (`requireFichaDeLead`, ADR 0149: quien abre la operación o la ve por su rol); el programa y QUIÉN
+ * puede sobre ESTA persona los decide `fijarCedula` (`programaDeFichaDeLead` y `fijaCedula`):
+ * esconder el campo no es seguridad. El actor sale de la sesión, nunca del input; solo viaja el id de la persona y el texto.
  */
 export async function fijarCedulaAccion(
   entrada: { leadId: string; cedula: string },
 ): Promise<{ ok: true; cedula: string | null } | { ok: false; error: string }> {
   try {
-    const session = await requireRole(...ROLES_DE_FICHA_DE_LEAD);
+    const session = await requireFichaDeLead();
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
     const { cedula } = await fijarCedula(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, entrada);

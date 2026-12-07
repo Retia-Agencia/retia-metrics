@@ -1,5 +1,5 @@
 import type { Rol, SujetoDeCapacidad } from "@/lib/auth/roles";
-import { administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, trabajaContenido, trabajaLeads, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
+import { administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, puedeVerOperacion, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
 
 export type ItemNav = {
   href: string;
@@ -112,8 +112,27 @@ export function programaDeRuta(pathname: string): string | null {
  * a nada. `seccion` es la excepción: representa la subpestaña visible, no un filtro, y se
  * conserva (ticket 204). Desde una ruta sin programa (Ajustes, catálogos) se entra por la
  * pestaña por defecto.
+ *
+ * `ofrecidas` (ADR 0149): las rutas que el menú ofrece en el programa DESTINO (`navParaRol` con su
+ * `operaElPrograma`). Si la pestaña que se conservaría no está entre ellas —un paid trafficker con
+ * «Opera como closer» que pasa de un programa que opera a uno que solo ve por pauta—, se cae a una
+ * pestaña que sí: Hub, luego Programa, y si no hay ninguna, Mi espacio. Sin `ofrecidas` no se filtra.
  */
 export function rutaAlCambiarDePrograma(
+  pathname: string,
+  nuevoSlug: string,
+  query?: Pick<URLSearchParams, "get">,
+  opciones?: { activo?: boolean; ofrecidas?: readonly string[] },
+): string {
+  const ruta = rutaSinFiltrar(pathname, nuevoSlug, query, opciones);
+  const ofrecidas = opciones?.ofrecidas;
+  if (!ofrecidas || nuevoSlug === VALOR_PROGRAMA_TODOS || !ruta.startsWith("/p/")) return ruta;
+  if (ofrecidas.includes(ruta.split("?")[0]!)) return ruta;
+  const respaldo = (["hub", "programa"] as const).map((tab) => rutaDePrograma(nuevoSlug, tab)).find((r) => ofrecidas.includes(r));
+  return respaldo ?? "/mi-espacio";
+}
+
+function rutaSinFiltrar(
   pathname: string,
   nuevoSlug: string,
   query?: Pick<URLSearchParams, "get">,
@@ -164,6 +183,12 @@ export function navParaRol(
   sujeto: SujetoDeCapacidad,
   programa: { slug: string; activo: boolean } | null,
   alcanceLimitado = false,
+  /**
+   * ¿La persona opera el programa elegido? (ADR 0149, `operativosEntre` en el servidor). Quien opera
+   * por su rol opera todo lo que ve; quien opera solo por «Opera como closer» necesita membresía, y
+   * sin ella no se le ofrecen las tabs de trabajar leads aunque vea el programa por su alcance de pauta.
+   */
+  operaElPrograma: boolean = puedeVerOperacion(sujeto.rol),
 ): ItemNav[] {
   const { rol } = sujeto;
   if (!rol) return [];
@@ -190,9 +215,11 @@ export function navParaRol(
   }
 
   // El customer success (ticket 145) ve Students y su Mi espacio para administrar conexiones.
-  // No ve otras tabs, Recursos ni Ajustes. Se pregunta por capacidad —`marcaOnboarding` sin administrar ni
-  // trabajar leads ni manejar pauta—, nunca por el literal del rol (ADR 0025). Sin programa
-  // visible no tiene ninguna tab.
+  // No ve otras tabs, Recursos ni Ajustes. Con «Opera como closer» (ADR 0149) cae a la rama
+  // general: las tabs de trabajar leads (Inbox, Leads, Deals, Calls, Recursos) más Students y Mi
+  // espacio; sin Hub, Programa, Próxima cohorte ni Ajustes, que piden otras capacidades. Se
+  // pregunta por capacidad —`marcaOnboarding` sin administrar ni trabajar leads ni manejar
+  // pauta—, nunca por el literal del rol (ADR 0025). Sin programa visible no tiene ninguna tab.
   if (marcaOnboarding(rol) && !esAdministrador(rol) && !trabajaLeads(sujeto) && !manejaPauta(rol)) {
     return [
       { href: "/mi-espacio", etiqueta: "Mi espacio", icono: "miespacio", roles: ["customer_success"] },
@@ -235,8 +262,9 @@ export function navParaRol(
       });
     }
     // Leads: la base del programa, lo que todavia no es oportunidad (ticket 072). Mismo
-    // alcance que Deals; Personas se queda como buscador entre programas.
-    items.push({
+    // alcance que Deals; Personas se queda como buscador entre programas. Leads, Deals, Inbox,
+    // Calls y Recursos solo si opera ESTE programa (ADR 0149).
+    if (operaElPrograma) items.push({
       href: rutaDePrograma(programa.slug, "leads"),
       etiqueta: "Leads",
       icono: "leads",
@@ -244,37 +272,44 @@ export function navParaRol(
     });
     // Deals: el Kanban del programa (ADR 0050, ticket 069). Lo ven gerente y closer (y el
     // developer por `esAccesoTotal`); un closer solo en sus programas.
-    items.push({
+    if (operaElPrograma) items.push({
       href: rutaDePrograma(programa.slug, "deals"),
       etiqueta: "Deals",
       icono: "deals",
       roles: ["gerente", "closer"],
     });
-    items.push({
-      href: `/p/${programa.slug}/proxima-cohorte`,
-      etiqueta: "Próxima cohorte",
-      icono: "deals",
-      roles: ["gerente", "closer"],
-    });
+    // Próxima cohorte sigue siendo de gerente y closer por ROL (ADR 0149): «Opera como closer»
+    // abre las pantallas de trabajar leads, no esta. Por capacidad, nunca por el literal.
+    if (puedeVerOperacion(rol)) {
+      items.push({
+        href: `/p/${programa.slug}/proxima-cohorte`,
+        etiqueta: "Próxima cohorte",
+        icono: "deals",
+        roles: ["gerente", "closer"],
+      });
+    }
     // Inbox: las dos listas por las que un deal consigue dueño —Por settear y
     // Agendados sin dueño— (ADR 0050, ticket 070). Junto a Deals, del mismo programa; un
     // closer solo en sus programas. El boton de reclamar lo ve quien trabaja leads, pero
     // la reja de verdad es el servidor.
-    items.push({
-      href: rutaDePrograma(programa.slug, "inbox"),
-      etiqueta: "Inbox",
-      icono: "inbox",
-      roles: ["gerente", "closer"],
-    });
-    items.push({
-      href: rutaDePrograma(programa.slug, "calls"),
-      etiqueta: "Calls",
-      icono: "calls",
-      roles: ["gerente", "closer"],
-    });
+    if (operaElPrograma) {
+      items.push({
+        href: rutaDePrograma(programa.slug, "inbox"),
+        etiqueta: "Inbox",
+        icono: "inbox",
+        roles: ["gerente", "closer"],
+      });
+      items.push({
+        href: rutaDePrograma(programa.slug, "calls"),
+        etiqueta: "Calls",
+        icono: "calls",
+        roles: ["gerente", "closer"],
+      });
+    }
     // Students: los deals en Ganado Pago Parcial o Ganado Pagado Completo por cohorte (ticket 099). Reemplaza las
-    // pestañas `Estudiantes <cohorte>` de las hojas; mismo alcance que Deals.
-    items.push({
+    // pestañas `Estudiantes <cohorte>` de las hojas; mismo alcance que Deals. Por capacidad
+    // (`veStudents`): el paid trafficker con «Opera como closer» no la abre, así que no se le ofrece.
+    if (veStudents(rol)) items.push({
       href: rutaDePrograma(programa.slug, "students"),
       etiqueta: "Students",
       icono: "students",
@@ -301,7 +336,7 @@ export function navParaRol(
   // Solo quien ADMINISTRA ve los controles de edicion (`esAdministrador`, ADR 0025 punto 5),
   // y eso se decide en el servidor (ticket 023).
   if (programa?.activo) {
-    items.push({ href: rutaDePrograma(programa.slug, "recursos"), etiqueta: "Recursos", icono: "recursos", roles: ["gerente", "closer"] });
+    if (operaElPrograma) items.push({ href: rutaDePrograma(programa.slug, "recursos"), etiqueta: "Recursos", icono: "recursos", roles: ["gerente", "closer"] });
   } else if (programa && leePrograma(rol)) {
     items.push({ href: rutaDePrograma(programa.slug, "programa"), etiqueta: "Programa", icono: "programa", roles: ["gerente", "paid_trafficker"] });
   }

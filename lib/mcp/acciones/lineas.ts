@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea } from "@/lib/deals/lineas";
 import {
@@ -11,6 +10,7 @@ import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 /**
  * Acciones de líneas (SKUs) de un deal del MCP (ticket 386). Llaman las MISMAS funciones que la ficha
@@ -38,7 +38,7 @@ function accionDeLinea<E extends z.ZodObject>(definicion: {
     cuandoUsarla: definicion.cuandoUsarla,
     argumentos: definicion.argumentos,
     ejemplo: definicion.ejemplo,
-    puede: (contexto) => puedeVerOperacion(contexto.rol),
+    puede: (contexto) => abreOperacionMcp(contexto),
     objetivos: definicion.objetivos,
     async revisar(db, actor, objetivo) {
       const [deal, antes] = await Promise.all([estadoParaAccionDeal(db, objetivo.id), estadoDeLineas(db, objetivo.id)]);

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { programaEnAlcance } from "@/lib/auth/alcance";
+import { programaDeFichaDeLead } from "@/lib/auth/operacion";
 import { fijaCedula, type Rol } from "@/lib/auth/roles";
 import { editarConRastro } from "@/lib/crm/rastro";
 import { deals, leads } from "@/lib/db/schema";
@@ -62,14 +62,15 @@ export async function fijarCedula(db: Db, actor: ActorDeCedula, datos: DatosFija
         .from(leads)
         .where(eq(leads.id, leadId))
         .for("update");
-      if (!lead || !(await programaEnAlcance(actor.userId, actor.rol, lead.programId, tx))) {
+      // El programa de la ficha del lead (ADR 0149): operativo para quien opera, alcance para quien la ve por rol.
+      if (!lead || !(await programaDeFichaDeLead(tx, actor, lead.programId))) {
         throw new ErrorDeApp("No existe la persona.", 404);
       }
       const dealsDelLead = await tx
         .select({ ownerUserId: deals.ownerUserId })
         .from(deals)
         .where(and(eq(deals.leadId, lead.id), eq(deals.programId, lead.programId), vigente(deals)));
-      // `programaEnAlcance` ya es cierto aquí (arriba): para el customer success es su membresía.
+      // `programaDeFichaDeLead` ya es cierto aquí (arriba): para el customer success es su membresía.
       if (!puedeFijarCedulaDelLead(actor, dealsDelLead, true)) {
         throw new ErrorDeApp("Solo quien trabaja a esta persona, un administrador o un customer success del programa pueden escribir su cédula.", 403);
       }

@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import { queryConNombresVigentes, traeNombresViejos } from "@/lib/filtros-alias";
-import { paginaConRol } from "@/lib/auth/page-guards";
+import { paginaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, ROLES_DE_OPERACION, trabajaLeads } from "@/lib/auth/roles";
-import { programaDeTabOConfigurar } from "@/lib/auth/page-guards";
+import { esAdministrador, trabajaLeads } from "@/lib/auth/roles";
+import { programaDeOperacion } from "@/lib/auth/page-guards";
 import { db } from "@/lib/db";
 import { cookies } from "next/headers";
 import { destinosDeCorreccion, ETAPAS_EN_ORDEN, NOMBRE_DE_COLUMNA, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, NOMBRE_DE_VISTA, VISTAS_DEL_TABLERO } from "@/lib/deals/etapas";
@@ -42,19 +42,19 @@ type Props = {
 
 /**
  * El Kanban de Deals de un programa (ADR 0050, ticket 069). Mismo patrón de guarda y
- * alcance que el Dashboard: `paginaConRol("gerente", "closer")`, `rolDeVista`,
- * `programaDeTabOConfigurar`. El developer pasa por `esAccesoTotal`; nunca
+ * alcance que el Dashboard: `paginaDeOperacion` (ADR 0149), `rolDeVista`,
+ * `programaDeOperacion`. El developer pasa por `esAccesoTotal`; nunca
  * se compara el rol a mano.
  *
  * El filtro sale de la URL, nunca de la sesión (ADR 0023): un closer sin filtro ve el
  * programa completo, igual que un gerente (ADR 0048, dentro de su programa ve todo).
  */
 export default async function DealsDelProgramaPage({ params, searchParams }: Props) {
-  const session = await paginaConRol(...ROLES_DE_OPERACION);
+  const session = await paginaDeOperacion();
 
   const { programa: slug } = await params;
   const rol = await rolDeVista(session);
-  const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
+  const programa = await programaDeOperacion(session, rol, slug);
 
   const busqueda = await searchParams;
   // Un enlace viejo (`?owner=`, `?leadQuality=`, `?leadValue=`) pasa al nombre vigente (ticket 360).

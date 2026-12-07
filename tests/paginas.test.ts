@@ -87,6 +87,14 @@ vi.mock("@/lib/auth/alcance", () => ({
   idsDeProgramasVisibles,
 }));
 
+// Quien entra solo por «Opera como closer» pide su membresía en el programa (ADR 0149,
+// `operaEnPrograma`); sin base, se simula la respuesta. Lo demás de dueños sigue real.
+const esDuenoPosible = vi.fn();
+vi.mock("@/lib/deals/duenos", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/deals/duenos")>()),
+  esDuenoPosible,
+}));
+
 // La ficha del lead (ticket 073) lee la base; sin
 // base en los tests se mockean las queries para que las guardas y el 404 sean lo unico
 // bajo prueba.
@@ -1494,6 +1502,22 @@ describe("la ficha del lead /p/[programa]/leads/[id] (ticket 073)", () => {
     await expect(abrir()).resolves.toBeTruthy();
     // La consulta recibe el programa de la URL ya validado: un lead de otro programa sale null.
     expect(fichaDeLead).toHaveBeenCalledWith(expect.anything(), "p-1", ID);
+  });
+
+  // Falla si la ficha del lead vuelve a abrirse por la lista de roles (el paid trafficker con «Opera
+  // como closer» rebotaba aunque trabajara al lead) o si la abre en un programa donde no tiene membresía.
+  it("el paid trafficker con «Opera como closer» la abre donde tiene membresía; sin ella es 404 (ADR 0149)", async () => {
+    const sesion = { user: { ...sesionPaidTrafficker.user, operaComoCloser: true } };
+    auth.mockResolvedValue(sesion);
+    programaVisiblePorSlug.mockResolvedValue({ id: "p-1", slug: "programa-a", nombre: "Programa A" });
+    esDuenoPosible.mockResolvedValue(true);
+    await expect(abrir()).resolves.toBeTruthy();
+    expect(esDuenoPosible).toHaveBeenCalledWith(expect.anything(), "p-1", sesion.user.id);
+
+    esDuenoPosible.mockResolvedValue(false);
+    fichaDeLead.mockClear();
+    await expect(abrir()).rejects.toBeInstanceOf(NoEncontrado);
+    expect(fichaDeLead).not.toHaveBeenCalled();
   });
 
   it("para customer success oculta los enlaces crudos de los envíos", async () => {

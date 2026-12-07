@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { Session } from "next-auth";
-import { requireRole, requireRoleDeLectura } from "@/lib/auth/guards";
+import { requireOperacion, requireOperacionDeLectura } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
@@ -45,11 +45,11 @@ async function actorDe(session: Session): Promise<{ tipo: "usuario"; userId: str
 }
 
 export async function moverDeal(entrada: EntradaMover): Promise<ResultadoMover> {
-  // La ruta la ven gerente y closer (developer por esAccesoTotal); quien puede mover
+  // La ruta la ve quien `abreOperacion` (ADR 0149; developer por esAccesoTotal); quien puede mover
   // ESTE deal lo decide `moverEtapa` (dueno o administrador). La guarda de aca es el
   // acceso a la accion, no al deal.
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireOperacion();
     const mov = await normalizando(async () => esquemaMover.parse(entrada));
     const actor = await actorDe(session);
     await normalizando(() => moverDealComo(db, actor, mov, { origen: "app" }));
@@ -73,9 +73,9 @@ export type ResultadoRevisar =
 export async function revisarMovimientoAccion(entrada: EntradaRevisar): Promise<ResultadoRevisar> {
   try {
     // SOLO LECTURA (ticket 177): es un ensayo del motor que se deshace, no muta nada. Por
-    // eso usa `requireRoleDeLectura`, para que un developer que suplanta a un closer pueda
+    // eso usa `requireOperacionDeLectura`, para que un developer que suplanta a un closer pueda
     // ver qué le falta a un deal para moverse. Está en `ACCIONES_DE_SOLO_LECTURA`.
-    const session = await requireRoleDeLectura("gerente", "closer");
+    const session = await requireOperacionDeLectura();
     const mov = await normalizando(async () => esquemaRevisar.parse(entrada));
     const actor = await actorDe(session);
     const revision = await normalizando(() => revisarMovimientoComo(db, actor, mov));
@@ -107,7 +107,7 @@ export type ResultadoCrearDeal =
  */
 export async function crearDeal(entrada: EntradaDealAMano): Promise<ResultadoCrearDeal> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireOperacion();
     const { userId, rol, operaComoCloser } = await actorDe(session);
     const r = await crearDealAMano(db, { userId, rol, operaComoCloser }, entrada);
     return { ok: true, dealId: r.dealId, leadCreado: r.leadCreado };

@@ -169,3 +169,17 @@ describe("alcance central de acciones MCP", () => {
     });
   });
 });
+
+describe("puerta por alcance de las acciones MCP (ADR 0149)", () => {
+  // Lista CERRADA. `puerta: "alcance"` rebaja la reja del programa de «lo opera» (membresía para quien
+  // entra por «Opera como closer») a «lo ve»: solo el onboarding, que el customer success abre por su
+  // rol, la tiene. Ampliarla exige un ADR que enmiende el 0149; no basta con agregar la clave aquí.
+  const PUERTA_POR_ALCANCE = ["desmarcar_onboarded", "marcar_onboarded"];
+
+  // Falla si una acción nueva declara `puerta: "alcance"` sin ADR: un paid trafficker con la capacidad y
+  // sin membresía podría prepararla y confirmarla en cualquier programa de su alcance de pauta.
+  it("solo el onboarding declara la puerta por alcance", () => {
+    const declaran = ACCIONES.filter((accion) => accion.puerta === "alcance").map((accion) => accion.clave).sort();
+    expect(declaran).toEqual(PUERTA_POR_ALCANCE);
+  });
+});

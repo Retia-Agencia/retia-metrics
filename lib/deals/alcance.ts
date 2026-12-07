@@ -1,36 +1,45 @@
 import { and, eq } from "drizzle-orm";
 import { programaEnAlcance } from "@/lib/auth/alcance";
-import type { Rol } from "@/lib/auth/roles";
+import { programaOperativo, type ActorDeOperacion } from "@/lib/auth/operacion";
 import { abonos, calls, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 
-type ActorDeAlcance = { userId: string; rol: Rol };
+/**
+ * Qué se pregunta del programa de la fila (ADR 0149):
+ * - `"operacion"` (por defecto): el programa operativo (`programaOperativo`), para toda acción de
+ *   trabajar leads, de la app o del MCP. Quien entra solo por «Opera como closer» necesita además
+ *   su membresía activa; gerente, closer y developer no leen nada más que el alcance.
+ * - `"alcance"`: solo el alcance de la sesión. ÚNICAMENTE para el onboarding, que el customer
+ *   success sin la capacidad abre por su rol (`ROLES_ONBOARDING`) y no por la operación.
+ */
+export type PuertaDelPrograma = "operacion" | "alcance";
 
-async function exigirPrograma(db: Db, actor: ActorDeAlcance, programId: string | undefined) {
-  if (!programId || !(await programaEnAlcance(actor.userId, actor.rol, programId, db))) {
-    throw new ErrorDeApp("No existe el deal.", 404);
-  }
+async function exigirPrograma(db: Db, actor: ActorDeOperacion, programId: string | undefined, puerta: PuertaDelPrograma) {
+  const puede = programId != null && (puerta === "operacion"
+    ? await programaOperativo(db, actor, programId)
+    : await programaEnAlcance(actor.userId, actor.rol, programId, db));
+  if (!puede) throw new ErrorDeApp("No existe el deal.", 404);
 }
 
-export async function exigirDealVisible(db: Db, actor: ActorDeAlcance, dealId: string): Promise<{ programId: string }> {
+export async function exigirDealVisible(db: Db, actor: ActorDeOperacion, dealId: string, puerta: PuertaDelPrograma = "operacion"): Promise<{ programId: string }> {
   const [fila] = await db.select({ programId: deals.programId }).from(deals)
     .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
-  await exigirPrograma(db, actor, fila?.programId);
+  await exigirPrograma(db, actor, fila?.programId, puerta);
   return fila!;
 }
 
-export async function exigirLlamadaVisible(db: Db, actor: ActorDeAlcance, callId: string): Promise<{ programId: string; dealId: string | null }> {
+export async function exigirLlamadaVisible(db: Db, actor: ActorDeOperacion, callId: string, puerta: PuertaDelPrograma = "operacion"): Promise<{ programId: string; dealId: string | null }> {
   const [fila] = await db.select({ programId: calls.programId, dealId: calls.dealId }).from(calls)
     .where(and(eq(calls.id, callId), incluyendoAnulados(calls)));
-  await exigirPrograma(db, actor, fila?.programId);
+  await exigirPrograma(db, actor, fila?.programId, puerta);
   return fila!;
 }
 
-export async function exigirAbonoVisible(db: Db, actor: ActorDeAlcance, abonoId: string): Promise<{ programId: string; dealId: string }> {
+export async function exigirAbonoVisible(db: Db, actor: ActorDeOperacion, abonoId: string, puerta: PuertaDelPrograma = "operacion"): Promise<{ programId: string; dealId: string }> {
   const [fila] = await db.select({ programId: abonos.programId, dealId: abonos.dealId }).from(abonos)
     .where(and(eq(abonos.id, abonoId), incluyendoAnulados(abonos)));
-  await exigirPrograma(db, actor, fila?.programId);
+  await exigirPrograma(db, actor, fila?.programId, puerta);
   return fila!;
 }

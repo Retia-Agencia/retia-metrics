@@ -1,9 +1,9 @@
 import { Enlace } from "@/components/enlace";
 import { notFound } from "next/navigation";
 import { LayoutList, Table2 } from "lucide-react";
-import { paginaConRol, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
+import { paginaDeOperacion, programaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, esRolValido, ROLES_DE_OPERACION } from "@/lib/auth/roles";
+import { esAdministrador, esRolValido } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import {
   CALIDADES_DE_LEAD,
@@ -61,10 +61,10 @@ const CAMPOS = [
  * personal permitida en un query string (ADR 0116). El alcance es el de Deals (ADR 0048).
  */
 export default async function LeadsDelProgramaPage({ params, searchParams }: Props) {
-  const session = await paginaConRol(...ROLES_DE_OPERACION);
+  const session = await paginaDeOperacion();
   const { programa: slug } = await params;
   const rol = await rolDeVista(session);
-  const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
+  const programa = await programaDeOperacion(session, rol, slug);
   if (!esRolValido(rol)) notFound();
 
   const q = await searchParams;

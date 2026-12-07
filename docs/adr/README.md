@@ -93,6 +93,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0146](./0146-el-hub-en-cuatro-pestanas-y-el-bloque-del-excel.md) | El Hub se organiza en Comercial, Dinero, Pauta y Objetivos; Comercial abre con «El día», las seis cifras del Excel con una lista por tarjeta y base visible en los porcentajes; las tasas por persona permanecen temporalmente en Cifras clave |
 | [0147](./0147-la-cohorte-del-deal-se-cambia-cambiando-su-sku.md) | La cohorte del deal cambia al reemplazar una línea por otro SKU; sus abonos se pasan o descartan y un deal pertenece a todos los ciclos de sus líneas vigentes |
 | [0148](./0148-el-gerente-que-opera-como-closer-trabaja-en-su-alcance.md) | El gerente con `operaComoCloser` trabaja leads (dueño, crear personas, reclamar) en todo programa de su alcance sin membresía; la membresía queda como rotación del equipo. Enmienda el 0084 punto 4 |
+| [0149](./0149-opera-como-closer-suma-la-operacion-a-cualquier-rol.md) | «Opera como closer» suma la operación de closer a cualquier rol que la admita sin quitarle nada: Inbox, Leads, Deals, Calls y Recursos se abren por `abreOperacion`, no por rol; quien no administra sigue necesitando membresía y ve solo sus deals. Enmienda el 0084 y el 0148 (ticket 519) |
 
 **Origen y atribución**
 

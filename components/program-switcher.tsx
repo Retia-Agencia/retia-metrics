@@ -43,6 +43,7 @@ export function ProgramSwitcher({
   inactivos,
   puedeCrear,
   ofreceTodos: puedeVerTodos = true,
+  rutasOfrecidas,
 }: {
   programas: readonly Programa[];
   inactivos: readonly Programa[];
@@ -51,6 +52,11 @@ export function ProgramSwitcher({
   ofreceTodos?: boolean;
   /** El programa de la URL, o el que abren las tabs de programa si la ruta no tiene uno. */
   actual: string | null;
+  /**
+   * Las rutas que el menú ofrece en un programa (ADR 0149): al cambiar, la pestaña solo se conserva si
+   * el destino la ofrece (la operación, solo donde la persona opera).
+   */
+  rutasOfrecidas?: (slug: string, activo: boolean) => readonly string[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -85,6 +91,7 @@ export function ProgramSwitcher({
             router.push(
               rutaAlCambiarDePrograma(pathname, slug, searchParams, {
                 activo: !slugsInactivos.has(slug),
+                ofrecidas: rutasOfrecidas?.(slug, !slugsInactivos.has(slug)),
               }),
             );
           }}

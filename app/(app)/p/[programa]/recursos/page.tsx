@@ -1,7 +1,7 @@
-import { paginaConRol } from "@/lib/auth/page-guards";
+import { paginaDeOperacion } from "@/lib/auth/page-guards";
 import { administraGlobal, esAdministrador } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
-import { programaDeTabOConfigurar } from "@/lib/auth/page-guards";
+import { programaDeOperacion } from "@/lib/auth/page-guards";
 import { db } from "@/lib/db";
 import { PageShell } from "@/components/page-shell";
 import {
@@ -49,7 +49,7 @@ function texto(valor: string | string[] | undefined): string | undefined {
  * si conviene que sea compartible y recargable.
  */
 export default async function RecursosPage({ params, searchParams }: Props) {
-  const session = await paginaConRol("gerente", "closer");
+  const session = await paginaDeOperacion();
   const { programa: slug } = await params;
   // Con que rol se proyecta la pantalla lo decide el ROL DE VISTA, no `session.user.rol`
   // a mano (ticket 028, ADR 0024). Un administrador (gerente o developer) edita todo,
@@ -57,7 +57,7 @@ export default async function RecursosPage({ params, searchParams }: Props) {
   // nunca un recurso global. La decision es de servidor y las server actions vuelven a
   // exigir el rol y el acceso por programa (ADR 0003).
   const rolVista = await rolDeVista(session);
-  const programa = await programaDeTabOConfigurar(session.user.id, rolVista, slug);
+  const programa = await programaDeOperacion(session, rolVista, slug);
   const esAdmin = esAdministrador(rolVista);
   const administraLoGlobal = administraGlobal({
     rol: rolVista,

@@ -40,6 +40,8 @@ type Props = {
   imagen?: string | null;
   /** Los programas que ESTA sesion ve (ADR 0048), ya acotados en el servidor. */
   programas: readonly { slug: string; nombre: string }[];
+  /** Los slugs de los programas que la persona OPERA (ADR 0149): solo en ellos se ofrecen las tabs de trabajar leads. */
+  operativos: readonly string[];
   preferido: string | null;
   inactivos: readonly { slug: string; nombre: string }[];
   puedeCrear: boolean;
@@ -76,6 +78,7 @@ export function AppSidebar({
   email,
   imagen,
   programas,
+  operativos,
   preferido,
   inactivos,
   puedeCrear,
@@ -111,7 +114,7 @@ export function AppSidebar({
 
   // La lista viene filtrada por el ROL DE VISTA. Esconder no es seguridad: cada ruta
   // valida en servidor, tambien contra el rol de vista (ticket 028).
-  const items = navParaRol({ rol, operaComoCloser }, elegido, alcanceLimitado);
+  const items = navParaRol({ rol, operaComoCloser }, elegido, alcanceLimitado, elegido != null && operativos.includes(elegido.slug));
 
   return (
     <>
@@ -178,6 +181,9 @@ export function AppSidebar({
               puedeCrear={puedeCrear}
               actual={elegido?.slug ?? null}
               ofreceTodos={veTableroDelPrograma(rol)}
+              rutasOfrecidas={(slug, activo) =>
+                navParaRol({ rol, operaComoCloser }, { slug, activo }, alcanceLimitado, operativos.includes(slug)).map((item) => item.href)
+              }
             />
           </div>
         ) : null}

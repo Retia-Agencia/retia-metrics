@@ -7,6 +7,8 @@ import { requireSesionReal } from "@/lib/auth/guards";
 import { administraGlobal, esAccesoTotal } from "@/lib/auth/roles";
 import { VISTAS, rolDeVista, vistaActual } from "@/lib/auth/vista";
 import { programasInactivosParaAdministrar, programasVisibles } from "@/lib/auth/alcance";
+import { operativosEntre } from "@/lib/auth/operacion";
+import { db } from "@/lib/db";
 import { usuariosSuplantables } from "@/lib/catalogo/usuarios";
 import { programaPreferidoDeCookie } from "@/lib/programa-preferido-servidor";
 
@@ -27,6 +29,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // que el dashboard y el selector, no `programasActivos`.
   const programas = await programasVisibles(session.user.id, rolVista);
   const inactivos = await programasInactivosParaAdministrar(session.user.id, rolVista);
+  // Los programas donde se le ofrecen las tabs de trabajar leads (ADR 0149): gerente, closer y
+  // developer, todos los visibles sin consultar nada; quien opera solo por la capacidad, los de su
+  // membresía. Esconder no es seguridad: las guardas responden 404 igual.
+  const operativos = (await operativosEntre(db, { userId: session.user.id, rol: rolVista, operaComoCloser: session.user.operaComoCloser }, programas)).map((p) => p.slug);
   const puedeCrear = administraGlobal({ rol: rolVista, alcanceLimitado: session.user.alcanceLimitado });
   const puedeCambiarVista = esAccesoTotal(real.user.rol);
   const vista = await vistaActual();
@@ -45,6 +51,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         email={session.user.email ?? ""}
         imagen={session.user.image}
         programas={programas}
+        operativos={operativos}
         preferido={preferido}
         inactivos={inactivos}
         puedeCrear={puedeCrear}

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { paginaConRol, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
+import { paginaDeOperacion, programaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { esAdministrador, esRolValido, trabajaLeads } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
@@ -32,10 +32,10 @@ function uno(value: string | string[] | undefined): string | undefined {
 }
 
 export default async function CallsDelProgramaPage({ params, searchParams }: Props) {
-  const session = await paginaConRol("gerente", "closer");
+  const session = await paginaDeOperacion();
   const { programa: slug } = await params;
   const rol = await rolDeVista(session);
-  const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
+  const programa = await programaDeOperacion(session, rol, slug);
   if (!esRolValido(rol)) notFound();
 
   const query = await searchParams;

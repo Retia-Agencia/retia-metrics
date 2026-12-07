@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const paginaConRol = vi.fn();
+const paginaDeOperacion = vi.fn();
 const rolDeVista = vi.fn();
 const programaVisiblePorSlug = vi.fn();
 const fichaDeDeal = vi.fn();
@@ -11,10 +11,11 @@ const marcarDealVisto = vi.fn();
 const notFound = vi.fn(() => { throw new Error("notFound"); });
 
 vi.mock("@/lib/auth/page-guards", () => ({
-  paginaConRol,
-  // La guarda real (431) usa programaVisiblePorSlug; un inactivo no entra en estos casos.
-  programaDeTabOConfigurar: async (userId: string, rol: unknown, slug: string) =>
-    (await programaVisiblePorSlug(userId, rol, slug)) ?? notFound(),
+  paginaDeOperacion,
+  // La guarda real (431) usa programaVisiblePorSlug; un inactivo no entra en estos casos, y un
+  // closer opera todo programa que ve (ADR 0149), así que no hay segunda lectura.
+  programaDeOperacion: async (session: { user: { id: string } }, rol: unknown, slug: string) =>
+    (await programaVisiblePorSlug(session.user.id, rol, slug)) ?? notFound(),
 }));
 vi.mock("@/lib/auth/guards", () => ({ requireSesionReal }));
 vi.mock("@/lib/deals/cambiar-dueno", () => ({ marcarDealVisto }));
@@ -69,7 +70,7 @@ async function abrir() {
 }
 
 beforeEach(() => {
-  paginaConRol.mockReset().mockResolvedValue(SESSION);
+  paginaDeOperacion.mockReset().mockResolvedValue(SESSION);
   requireSesionReal.mockReset().mockResolvedValue(SESSION);
   marcarDealVisto.mockReset();
   rolDeVista.mockReset().mockResolvedValue("closer");

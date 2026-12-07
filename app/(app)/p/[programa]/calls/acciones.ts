@@ -1,8 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/guards";
-import { programaVisiblePorSlug } from "@/lib/auth/alcance";
+import { requireOperacion } from "@/lib/auth/guards";
+import { programaOperativoPorSlug } from "@/lib/auth/operacion";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { alcanceDeDeals, llamadaVisiblePara } from "@/lib/auth/alcance-deals";
@@ -28,9 +28,9 @@ export async function detalleDeLlamadaAccion(
   try {
     return await normalizando(async () => {
       const { programaSlug, callId } = esquema.parse(entrada);
-      const session = await requireRole("gerente", "closer");
+      const session = await requireOperacion();
       const rol = await rolDeVista(session);
-      const programa = await programaVisiblePorSlug(session.user.id, rol, programaSlug);
+      const programa = await programaOperativoPorSlug(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, programaSlug);
       if (!programa) return { ok: false, error: "Esa llamada no existe." };
 
       const [alcance, visibilidad] = await Promise.all([
@@ -71,10 +71,10 @@ export async function marcarConfirmacionMasivaAccion(
   try {
     return await normalizando(async () => {
       const { programaSlug, callIds } = esquemaConfirmacionMasiva.parse(entrada);
-      const session = await requireRole("gerente", "closer");
+      const session = await requireOperacion();
       const rol = await rolDeVista(session);
       if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-      const programa = await programaVisiblePorSlug(session.user.id, rol, programaSlug);
+      const programa = await programaOperativoPorSlug(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, programaSlug);
       if (!programa) throw new ErrorDeApp("El programa no existe.", 404);
       const actor = {
         userId: session.user.id,

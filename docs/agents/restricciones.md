@@ -158,6 +158,14 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   closer y customer success conservan sus membresias. Son preguntas distintas y funciones
   distintas: una pantalla que pregunte `rol === "closer"` a mano deja al developer
   afuera, que es justo como `/ajustes/usuarios` quedo sin poder cargarle su `closer_id` (18-sep).
+  **«Opera como closer» suma, no reemplaza (ADR 0149, enmienda el 0084 y el 0148):** las pantallas y acciones de
+  trabajar leads (Inbox, Leads, Deals y su ficha, Calls, Recursos, sus CSV y sus adaptadores MCP) se abren con
+  `abreOperacion` (`puedeVerOperacion(rol)` o `trabajaLeads(sujeto)`), por `paginaDeOperacion`, `requireOperacion` y
+  `abreOperacionMcp`, nunca con `requireRole("gerente", "closer")`. Configuración del programa, Próxima cohorte y
+  objetivos siguen por rol. Quien entra solo por la capacidad necesita membresía activa en el programa
+  (`operaEnPrograma`, `lib/auth/operacion.ts`) y ve como quien no administra: sus deals (`alcanceDeDeals`). Lo de su rol
+  no se pierde: el customer success con la capacidad sigue marcando el onboarding de todo el programa
+  (`marcaOnboardingDelPrograma`) y recibiendo los avisos de estudiante nuevo.
 <a id="developer-dueno"></a>
 - 👑 **El developer es el DUEÑO: no se le restringe NADA, en lo absoluto** (Mani, 18-sep; ADR 0025
   punto 5). La proyeccion por rol existe para que una pantalla no le salga vacia, **nunca para

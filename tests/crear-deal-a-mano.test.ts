@@ -298,3 +298,28 @@ describe("forjada contra un programa sin membresia", () => {
     expect(await foto()).toEqual(antes);
   });
 });
+
+describe("«Opera como closer» sin administrar (ADR 0149)", () => {
+  const conCapacidad = (id: string, rol: string) => ({ user: { ...sesion(id, rol, null).user, operaComoCloser: true } });
+
+  // Falla si crear un deal vuelve a pedir el rol closer (el customer success con la capacidad no podía
+  // registrar su venta por WhatsApp) o si la capacidad sola deja crear deals sin membresía: un paid
+  // trafficker ve por su alcance de pauta todos los programas y quedaría de dueño donde no vende.
+  it("un customer success con capacidad y membresía crea el deal y queda de dueño; un paid trafficker con capacidad y sin membresía, no", async () => {
+    const [cs] = await db.insert(users).values({ email: "cs@retiagrowth.com", rol: "customer_success", operaComoCloser: true }).returning();
+    await db.insert(miembrosPrograma).values({ userId: cs.id, programId: programaA, activo: true });
+    const leadCs = await nuevoLead(programaA);
+    auth.mockResolvedValue(conCapacidad(cs.id, "customer_success"));
+
+    expect(await (await acciones()).crearDeal({ programId: programaA, lead: { tipo: "existente", leadId: leadCs } })).toMatchObject({ ok: true });
+    expect(await dealsDe(leadCs)).toEqual([expect.objectContaining({ ownerUserId: cs.id })]);
+
+    const [pauta] = await db.insert(users).values({ email: "pauta@retiagrowth.com", rol: "paid_trafficker", operaComoCloser: true }).returning();
+    const leadPauta = await nuevoLead(programaA);
+    auth.mockResolvedValue(conCapacidad(pauta.id, "paid_trafficker"));
+    const antes = await foto();
+
+    expect(await (await acciones()).crearDeal({ programId: programaA, lead: { tipo: "existente", leadId: leadPauta } })).toMatchObject({ ok: false, status: 403 });
+    expect(await foto()).toEqual(antes);
+  });
+});
