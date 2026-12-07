@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/guards";
+import { requireOperacion } from "@/lib/auth/guards";
 import { programaVisiblePorSlug } from "@/lib/auth/alcance";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
@@ -28,7 +28,7 @@ export async function detalleDeLlamadaAccion(
   try {
     return await normalizando(async () => {
       const { programaSlug, callId } = esquema.parse(entrada);
-      const session = await requireRole("gerente", "closer");
+      const session = await requireOperacion();
       const rol = await rolDeVista(session);
       const programa = await programaVisiblePorSlug(session.user.id, rol, programaSlug);
       if (!programa) return { ok: false, error: "Esa llamada no existe." };
@@ -71,7 +71,7 @@ export async function marcarConfirmacionMasivaAccion(
   try {
     return await normalizando(async () => {
       const { programaSlug, callIds } = esquemaConfirmacionMasiva.parse(entrada);
-      const session = await requireRole("gerente", "closer");
+      const session = await requireOperacion();
       const rol = await rolDeVista(session);
       if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
       const programa = await programaVisiblePorSlug(session.user.id, rol, programaSlug);

@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { etapaDealEnum, pendienteDealEnum } from "@/lib/db/schema";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { esquemaMover, moverDealComo, revisarMovimientoComo, type EntradaMover } from "@/lib/deals/mover-deal";
 import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
 import { esquemaProximoContacto } from "@/lib/deals/proximo-contacto";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const datos = z.object({
   descuento_usd: esquemaDescuentoUsdOpcional,
@@ -55,7 +55,7 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
   cuandoUsarla: "Cuando una persona quiere cambiar uno o varios deals de etapa.",
   argumentos: argumentosMoverEtapa,
   ejemplo: { movimientos: [{ deal_id: "00000000-0000-4000-8000-000000000000", a: "contactado" }] },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: ({ movimientos }) => movimientos.map((mov) => ({ id: mov.deal_id, movimiento: mov })),
   async revisar(db, actor, objetivo) {
     const mov = (objetivo as ObjetivoMover).movimiento;

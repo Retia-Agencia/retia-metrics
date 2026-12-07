@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { registrarAbono } from "@/lib/deals/abonos";
 import { exigirDealVisible } from "@/lib/deals/alcance";
 import {
@@ -9,6 +8,7 @@ import {
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono se registra a mano en la app, donde se adjunta el archivo y se revisa antes de mover el deal.";
 
@@ -60,7 +60,7 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos> = {
     plataforma_id: "00000000-0000-4000-8000-000000000001",
     comprobante_url: "https://example.com/comprobante",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{ id: entrada.deal_id, datos: entrada }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;

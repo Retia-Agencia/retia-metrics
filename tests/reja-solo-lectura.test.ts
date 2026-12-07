@@ -151,7 +151,7 @@ describe("reja de solo lectura al suplantar (ticket 172)", () => {
  */
 describe("ACCIONES_DE_SOLO_LECTURA: la lista es la excepción (ticket 177)", () => {
   const RAIZ = fileURLToPath(new URL("../", import.meta.url));
-  const GUARDAS = ["requireRoleDeLectura", "requireSessionDeLectura"];
+  const GUARDAS = ["requireRoleDeLectura", "requireSessionDeLectura", "requireOperacionDeLectura"];
 
   function archivosDe(dir: string): string[] {
     const abs = path.join(RAIZ, dir);

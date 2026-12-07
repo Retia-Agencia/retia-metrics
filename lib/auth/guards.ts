@@ -8,6 +8,7 @@ import { sesionDelRequest } from "./sesion";
 import { esEscritura } from "./solicitud";
 import {
   AuthenticationError,
+  abreOperacion,
   administraGlobal,
   administraUsuarios,
   manejaPautaGlobal,
@@ -25,9 +26,9 @@ import { iniciarMedicionDeSolicitud } from "@/lib/db/medidor";
  */
 
 /**
- * Las server actions que pueden usar la guarda de SOLO LECTURA (`requireSessionDeLectura`
- * / `requireRoleDeLectura`, ticket 177): las que no mutan nada y por eso un developer que
- * suplanta a un closer ("ver como") debe poder correrlas. La lista ES la excepción, como
+ * Las server actions que pueden usar la guarda de SOLO LECTURA (`requireSessionDeLectura`,
+ * `requireRoleDeLectura` o `requireOperacionDeLectura`, ticket 177): las que no mutan nada y
+ * por eso un developer que suplanta a un closer ("ver como") debe poder correrlas. La lista ES la excepción, como
  * `TABLAS_PUENTE_BORRABLES`: `tests/reja-solo-lectura.test.ts` barre el código y falla si
  * una server action usa la guarda de lectura sin estar nombrada aquí. Agregar una nueva es
  * una decisión visible, no un bypass silencioso.
@@ -109,7 +110,12 @@ async function exigirRol(session: Session, permitidos: Rol[]): Promise<Session> 
  * Un closer NUNCA pasa un requireRole("gerente"), sin importar la ruta.
  */
 export async function requireRole(...permitidos: Rol[]): Promise<Session> {
-  // Server actions y handlers reciben del proxy la misma ruta que las páginas.
+  await medirSolicitud();
+  return exigirRol(await requireSession(), permitidos);
+}
+
+/** Server actions y handlers reciben del proxy la misma ruta que las páginas: se mide igual. */
+async function medirSolicitud(): Promise<void> {
   let ruta: string | null = null;
   try {
     ruta = (await headers()).get("x-retia-ruta");
@@ -120,7 +126,40 @@ export async function requireRole(...permitidos: Rol[]): Promise<Session> {
     const finalizar = iniciarMedicionDeSolicitud(ruta);
     if (finalizar) after(finalizar);
   }
-  return exigirRol(await requireSession(), permitidos);
+}
+
+/**
+ * La operación por capacidad (ADR 0149), con la sesión ya resuelta. Se evalúa contra el ROL DE
+ * VISTA, igual que `exigirRol`: un developer en vista `customer_success` no la abre (la vista solo
+ * estrecha), y un customer success con «Opera como closer» sí, sin cambiar su rol.
+ */
+async function exigirOperacion(session: Session): Promise<Session> {
+  const rol = await rolDeVista(session);
+  if (!abreOperacion({ rol, operaComoCloser: session.user.operaComoCloser })) {
+    throw new AuthorizationError("Esta vista es solo para quien trabaja leads o administra.");
+  }
+  return session;
+}
+
+/**
+ * La guarda de las acciones y handlers de trabajar leads (Inbox, Leads, Deals, Calls, Recursos y
+ * sus CSV, ADR 0149): entra quien `abreOperacion`, no una lista de roles. Reemplaza al
+ * `requireRole("gerente", "closer")` de esas acciones; la configuración del programa, Próxima
+ * cohorte y los objetivos siguen pidiendo rol. QUIÉN toca ESTA fila lo sigue decidiendo cada
+ * función de `lib/` (alcance del programa, dueño, `esDuenoPosible`).
+ */
+export async function requireOperacion(): Promise<Session> {
+  await medirSolicitud();
+  return exigirOperacion(await requireSession());
+}
+
+/**
+ * Como `requireOperacion` pero SIN la reja de solo lectura (ticket 177), para una acción de
+ * operación que solo lee. Su uso está acotado por `ACCIONES_DE_SOLO_LECTURA` y lo vigila
+ * `tests/reja-solo-lectura.test.ts`, igual que `requireRoleDeLectura`.
+ */
+export async function requireOperacionDeLectura(): Promise<Session> {
+  return exigirOperacion(await requireSessionDeLectura());
 }
 
 /** Guarda de servidor para escrituras y handlers que administran datos globales. */

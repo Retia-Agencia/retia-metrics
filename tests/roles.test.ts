@@ -386,6 +386,20 @@ describe("navegacion por rol", () => {
     expect(rutasDe("gerente")).toContain("/mi-espacio");
   });
 
+  // Falla si el customer success con «Opera como closer» pierde Students o Mi espacio al ganar las pestañas
+  // de closer, o si le aparecen pestañas que siguen pidiendo rol (Próxima cohorte) o tablero (ADR 0149).
+  it("el customer success con capacidad ve las pestañas de closer más Students y Mi espacio", () => {
+    expect(rutasDe("customer_success", PROGRAMA, true).sort()).toEqual([
+      "/mi-espacio",
+      `/p/${SLUG}/calls`,
+      `/p/${SLUG}/deals`,
+      `/p/${SLUG}/inbox`,
+      `/p/${SLUG}/leads`,
+      `/p/${SLUG}/recursos`,
+      `/p/${SLUG}/students`,
+    ]);
+  });
+
   it("el gerente con capacidad conserva su navegación administrativa y Mi espacio de closer", () => {
     const rutas = rutasDe("gerente", PROGRAMA, true);
     expect(rutas).toContain("/mi-espacio");

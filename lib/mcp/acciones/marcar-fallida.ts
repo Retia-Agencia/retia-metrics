@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { exigirLlamadaVisible } from "@/lib/deals/alcance";
 import {
   estadoParaAccionDeal,
@@ -15,6 +14,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const AVISO_CALENDLY = "También cancelará la cita en Calendly, y deshacer no la restaura.";
 
@@ -57,7 +57,7 @@ export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
     llamada_id: "00000000-0000-4000-8000-000000000001",
     resultado: "no_show",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     llamadaId: entrada.llamada_id,

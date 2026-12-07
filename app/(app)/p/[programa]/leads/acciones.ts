@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/guards";
+import { requireOperacion } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaEnAlcance, programaVisiblePorSlug } from "@/lib/auth/alcance";
@@ -17,7 +17,7 @@ import { buscarLeads, type LeadEncontrado } from "@/lib/queries/leads";
  * Server actions de la tab Leads (ticket 072): confirmar o separar un correo que entró por
  * teléfono. Mismo patrón que las acciones de la ficha del deal:
  *
- * - `requireRole("gerente", "closer")` es el acceso a la acción (el developer pasa por
+ * - `requireOperacion()` (ADR 0149) es el acceso a la acción (el developer pasa por
  *   `esAccesoTotal`). QUIÉN puede tocar ESTE contacto lo decide `lib/ingesta/separar.ts`
  *   (`exigirAccesoAlPrograma`): esconder un botón no es seguridad.
  * - 🔒 El actor sale de la sesión (id y rol de VISTA), nunca del input.
@@ -42,7 +42,7 @@ export async function buscarLeadsAccion(entrada: {
   try {
     return await normalizando(async () => {
       const datos = esquemaBusqueda.parse(entrada);
-      const session = await requireRole("gerente", "closer");
+      const session = await requireOperacion();
       const rol = await rolDeVista(session);
       const programa = await programaVisiblePorSlug(session.user.id, rol, datos.programaSlug);
       if (!programa) return { ok: false, error: "Ese programa no existe." };
@@ -57,7 +57,7 @@ export async function buscarLeadsAccion(entrada: {
 
 async function correr(entrada: unknown, accion: "confirmar" | "separar"): Promise<ResultadoLeads> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireOperacion();
     await normalizando(async () => {
       const rol = await rolDeVista(session);
       if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);

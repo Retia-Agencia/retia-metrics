@@ -5,6 +5,8 @@
   la pregunta de capacidad `trabajaLeads`.
 - **Enmendado por el 0148** (7-dic-2026, punto 4): el gerente con la capacidad ya no necesita membresía; trabaja leads en
   todo programa de su alcance. Para quien no administra (paid trafficker con la capacidad), la membresía sigue exigida.
+- **Enmendado por el 0149** (7-dic-2026): la capacidad abre las pantallas y acciones de operación a cualquier rol que la
+  admita (customer success, paid trafficker), por `abreOperacion` y no por lista de roles, sin quitarle nada a su rol.
 
 ## Contexto
 

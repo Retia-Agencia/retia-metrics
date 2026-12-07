@@ -1,5 +1,5 @@
 import type { Rol, SujetoDeCapacidad } from "@/lib/auth/roles";
-import { administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, trabajaContenido, trabajaLeads, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
+import { administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, puedeVerOperacion, trabajaContenido, trabajaLeads, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
 
 export type ItemNav = {
   href: string;
@@ -190,9 +190,11 @@ export function navParaRol(
   }
 
   // El customer success (ticket 145) ve Students y su Mi espacio para administrar conexiones.
-  // No ve otras tabs, Recursos ni Ajustes. Se pregunta por capacidad —`marcaOnboarding` sin administrar ni
-  // trabajar leads ni manejar pauta—, nunca por el literal del rol (ADR 0025). Sin programa
-  // visible no tiene ninguna tab.
+  // No ve otras tabs, Recursos ni Ajustes. Con «Opera como closer» (ADR 0149) cae a la rama
+  // general: las tabs de trabajar leads (Inbox, Leads, Deals, Calls, Recursos) más Students y Mi
+  // espacio; sin Hub, Programa, Próxima cohorte ni Ajustes, que piden otras capacidades. Se
+  // pregunta por capacidad —`marcaOnboarding` sin administrar ni trabajar leads ni manejar
+  // pauta—, nunca por el literal del rol (ADR 0025). Sin programa visible no tiene ninguna tab.
   if (marcaOnboarding(rol) && !esAdministrador(rol) && !trabajaLeads(sujeto) && !manejaPauta(rol)) {
     return [
       { href: "/mi-espacio", etiqueta: "Mi espacio", icono: "miespacio", roles: ["customer_success"] },
@@ -250,12 +252,16 @@ export function navParaRol(
       icono: "deals",
       roles: ["gerente", "closer"],
     });
-    items.push({
-      href: `/p/${programa.slug}/proxima-cohorte`,
-      etiqueta: "Próxima cohorte",
-      icono: "deals",
-      roles: ["gerente", "closer"],
-    });
+    // Próxima cohorte sigue siendo de gerente y closer por ROL (ADR 0149): «Opera como closer»
+    // abre las pantallas de trabajar leads, no esta. Por capacidad, nunca por el literal.
+    if (puedeVerOperacion(rol)) {
+      items.push({
+        href: `/p/${programa.slug}/proxima-cohorte`,
+        etiqueta: "Próxima cohorte",
+        icono: "deals",
+        roles: ["gerente", "closer"],
+      });
+    }
     // Inbox: las dos listas por las que un deal consigue dueño —Por settear y
     // Agendados sin dueño— (ADR 0050, ticket 070). Junto a Deals, del mismo programa; un
     // closer solo en sus programas. El boton de reclamar lo ve quien trabaja leads, pero

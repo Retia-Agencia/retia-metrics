@@ -6,6 +6,7 @@ import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 /**
  * Ticket 074: las server actions de la ficha del deal, mordidas como las muerde un atacante
@@ -441,7 +442,7 @@ describe("el customer success solo marca onboarding, por la server action (ticke
     expect((await deal(dealId)).onboardedAt).toBeNull();
   });
 
-  it("ni con membresía toca lo demás: anular y actividad lo rechaza el requireRole", async () => {
+  it("ni con membresía toca lo demás: anular y actividad los rechaza la guarda de operación", async () => {
     const dealId = await dealGanado(programaA);
     auth.mockResolvedValue(sesion(await cs({ conMembresia: true }), "customer_success", null));
     const a = await acciones();
@@ -450,5 +451,55 @@ describe("el customer success solo marca onboarding, por la server action (ticke
     const actividades = await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId));
     expect(await a.registrarActividadAccion({ dealId, tipo: "nota", nota: "forjada" })).toMatchObject({ ok: false });
     expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId))).toHaveLength(actividades.length);
+  });
+});
+
+describe("customer success con «Opera como closer»: trabaja como closer sin perder lo suyo (ADR 0149)", () => {
+  const accionesInbox = () => import("@/app/(app)/p/[programa]/inbox/acciones");
+  const sesionCs = (id: string, operaComoCloser: boolean) => ({ user: { ...sesion(id, "customer_success", null).user, operaComoCloser } });
+
+  async function cs(operaComoCloser: boolean): Promise<string> {
+    const [u] = await db.insert(users).values({ email: `cs${++leadN}@retiagrowth.com`, rol: "customer_success", operaComoCloser }).returning();
+    await db.insert(miembrosPrograma).values({ userId: u.id, programId: programaA, activo: true });
+    return u.id;
+  }
+
+  // Falla si las acciones de operación vuelven a pedir el rol gerente o closer (el customer success con la
+  // capacidad rebotaba en todas y su venta no quedaba en el CRM), o si la puerta se abre sin la capacidad.
+  it("con la capacidad reclama un deal sin dueño y le registra el abono de la venta; sin ella, reclamar rebota", async () => {
+    const [cohorte] = await db.insert(cohorts).values({
+      programId: programaA, codigo: "C1", metaCupos: 10,
+      fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30",
+    }).returning();
+    await skuVirtualDePrueba(db, cohorte.id);
+    const [l] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: `lead${++leadN}@correo.co` }).returning();
+    const [d] = await db.insert(deals).values({ leadId: l.id, programId: programaA, cohortId: cohorte.id, etapa: "atendido", ownerUserId: null, valorVendidoUsd: "1000" }).returning();
+    const linea = await lineaConCupoDePrueba(db, d.id);
+    const [plataforma] = await db.insert(plataformasPago).values({ nombre: "Plataforma 519" }).returning();
+
+    auth.mockResolvedValue(sesionCs(await cs(false), false));
+    expect(await (await accionesInbox()).reclamarDealAccion({ dealId: d.id })).toMatchObject({ ok: false });
+    expect((await deal(d.id)).ownerUserId).toBeNull();
+
+    const juanjo = await cs(true);
+    auth.mockResolvedValue(sesionCs(juanjo, true));
+    expect(await (await accionesInbox()).reclamarDealAccion({ dealId: d.id })).toEqual({ ok: true });
+    expect((await deal(d.id)).ownerUserId).toBe(juanjo);
+    const r = await (await acciones()).registrarAbonoAccion({
+      dealId: d.id, lineaId: linea.id, fecha: "2026-09-28", monto: "300", plataformaId: plataforma.id,
+      comprobanteUrl: "https://drive.google.com/c",
+    });
+    expect(r).toMatchObject({ ok: true });
+    expect(await db.select().from(abonos).where(eq(abonos.dealId, d.id))).toEqual([expect.objectContaining({ registradoPorUserId: juanjo })]);
+  });
+
+  // Falla si la capacidad le quita al customer success el onboarding de los students de otros dueños
+  // (`puedeMarcarOnboarding` lo negaba a todo el que trabaja leads salvo en sus propios deals).
+  it("con la capacidad sigue marcando el onboarding de un student de otro dueño", async () => {
+    const [l] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: `lead${++leadN}@correo.co` }).returning();
+    const [d] = await db.insert(deals).values({ leadId: l.id, programId: programaA, etapa: "ganado_parcial", ownerUserId: closerA }).returning();
+    auth.mockResolvedValue(sesionCs(await cs(true), true));
+    expect(await (await acciones()).marcarOnboardedAccion({ dealId: d.id })).toEqual({ ok: true });
+    expect((await deal(d.id)).onboardedAt).not.toBeNull();
   });
 });

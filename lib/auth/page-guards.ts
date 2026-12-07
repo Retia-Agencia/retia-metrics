@@ -3,7 +3,9 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import type { Session } from "next-auth";
 import { sesionDelRequest } from "./sesion";
-import { administraGlobal, administraUsuarios, manejaPautaGlobal, puedeAcceder, type Rol } from "./roles";
+import { abreOperacion, administraGlobal, administraUsuarios, manejaPautaGlobal, puedeAcceder, type Rol } from "./roles";
+import { operaEnPrograma } from "./operacion";
+import { db } from "@/lib/db";
 import { rolDeVista, sesionEfectiva } from "./vista";
 import { rutaDePrograma, rutaInicial } from "@/lib/nav";
 import {
@@ -92,6 +94,39 @@ export async function paginaConRol(...permitidos: Rol[]): Promise<Session> {
     redirect(await destinoInicial(session.user.id, rol, session.user.operaComoCloser));
   }
   return session;
+}
+
+/**
+ * Las pantallas de trabajar leads (Inbox, Leads, Deals y su ficha, Calls, Recursos; ADR 0149): entra
+ * quien `abreOperacion` contra el ROL DE VISTA, no una lista de roles. Así un customer success con
+ * «Opera como closer» abre la operación sin dejar de ser customer success. Quien no la abre va a
+ * donde sí puede estar, igual que con `paginaConRol`. El programa se decide aparte, con
+ * `programaDeOperacion`.
+ */
+export async function paginaDeOperacion(): Promise<Session> {
+  const session = await paginaConSesion();
+  const rol = await rolDeVista(session);
+  if (!abreOperacion({ rol, operaComoCloser: session.user.operaComoCloser })) {
+    redirect(await destinoInicial(session.user.id, rol, session.user.operaComoCloser));
+  }
+  return session;
+}
+
+/**
+ * El programa de una pantalla de operación: `programaDeTabOConfigurar` (alcance de la sesión) y,
+ * para quien entra solo por la capacidad, que trabaje leads en ESE programa (`operaEnPrograma`,
+ * membresía activa, ADR 0148 punto 5). Fuera de eso responde 404, como un programa que no ve.
+ * Gerente, closer y developer no leen nada más que antes.
+ */
+export async function programaDeOperacion(
+  session: Session,
+  rol: Rol | null,
+  slug: string,
+): Promise<ProgramaVisible> {
+  const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
+  const actor = { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };
+  if (!(await operaEnPrograma(db, actor, programa.id))) notFound();
+  return programa;
 }
 
 /** Ajustes y cualquier otra pantalla global: el alcance explícito los cierra completos. */

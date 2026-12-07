@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Session } from "next-auth";
-import { requireRole, requireRoleDeLectura } from "@/lib/auth/guards";
+import { requireOperacion, requireOperacionDeLectura } from "@/lib/auth/guards";
 import { asignaPagosDePasarela, AuthorizationError, esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaEnAlcance } from "@/lib/auth/alcance";
@@ -26,7 +26,7 @@ import { asignarCompraALead } from "@/lib/pagos/asignar";
  * Server actions del Inbox de un programa (ticket 070), MISMO patron que
  * `../deals/[id]/acciones.ts`:
  *
- * - `requireRole("gerente", "closer")` (el developer pasa por `esAccesoTotal`): es el
+ * - `requireOperacion()` (ADR 0149) (el developer pasa por `esAccesoTotal`): es el
  *   acceso a la accion. QUIEN puede tocar ESTE deal lo decide cada funcion de `lib/deals/`
  *   (reclamar: `trabajaLeads` + `esDuenoPosible`; reasignar: `esAdministrador`). Esconder
  *   un boton no es seguridad.
@@ -48,8 +48,8 @@ interface Contexto {
 
 async function contextoDe(soloLectura = false): Promise<Contexto> {
   const session = soloLectura
-    ? await requireRoleDeLectura("gerente", "closer")
-    : await requireRole("gerente", "closer");
+    ? await requireOperacionDeLectura()
+    : await requireOperacion();
   const rol = await rolDeVista(session);
   if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
   return { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser } };

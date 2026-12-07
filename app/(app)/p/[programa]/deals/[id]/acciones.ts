@@ -7,7 +7,7 @@ import type { EtapaDeal } from "@/lib/deals/etapas";
 import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
 import { esquemaProximoContacto } from "@/lib/deals/proximo-contacto";
 import type { Session } from "next-auth";
-import { requireRole, requireRoleDeLectura } from "@/lib/auth/guards";
+import { requireOperacion, requireOperacionDeLectura, requireRole } from "@/lib/auth/guards";
 import { esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaEnAlcance } from "@/lib/auth/alcance";
@@ -45,8 +45,8 @@ import { rutaDelCatalogoDeSkus } from "@/lib/programas/rutas";
 /**
  * Server actions de la ficha del deal (ticket 074). Mismo patron que `../acciones.ts`:
  *
- * - `requireRole("gerente", "closer")` (el developer pasa por `esAccesoTotal`): es el acceso
- *   a la accion. QUIEN puede tocar ESTE deal lo decide cada funcion de `lib/deals/`
+ * - `requireOperacion()` (ADR 0149: quien `abreOperacion`, por rol o por «Opera como closer»; el
+ *   developer pasa por `esAccesoTotal`): es el acceso a la accion. QUIEN puede tocar ESTE deal lo decide cada funcion de `lib/deals/`
  *   (`puedeTrabajarDeal`: dueño o administrador). Esconder un boton no es seguridad.
  * - 🔒 **El actor SIEMPRE sale de la sesion** (`userId` y el rol de VISTA), nunca del input:
  *   un `userId` o un `ownerUserId` ajeno metido en el cuerpo de la peticion se ignora porque ni
@@ -67,8 +67,9 @@ interface Contexto {
   actor: { userId: string; rol: Rol; operaComoCloser: boolean };
 }
 
-async function contextoDe(permitidos: readonly Rol[] = ["gerente", "closer"]): Promise<Contexto> {
-  const session = await requireRole(...permitidos);
+/** Sin `permitidos`, la puerta de operación (ADR 0149); con ellos, la del onboarding por rol. */
+async function contextoDe(permitidos?: readonly Rol[]): Promise<Contexto> {
+  const session = permitidos ? await requireRole(...permitidos) : await requireOperacion();
   const rol = await rolDeVista(session);
   if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
   return { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser } };
@@ -96,7 +97,7 @@ function aError(error: unknown): { ok: false; error: string; dealId?: string } {
 /** Corre una accion: contexto de la sesion y traduccion del error. Cada cuerpo valida su entrada Y su alcance. */
 async function correr<T extends object>(
   cuerpo: (ctx: Contexto) => Promise<T>,
-  permitidos: readonly Rol[] = ["gerente", "closer"],
+  permitidos?: readonly Rol[],
 ): Promise<ResultadoFicha<T>> {
   try {
     // La guarda va DENTRO del try: un 403 (rol, o la reja de solo lectura del "ver como",
@@ -116,7 +117,8 @@ async function correr<T extends object>(
  * el customer success. Es acceso a la acción; QUIÉN puede marcar el onboarding de ESTE deal lo
  * decide `puedeMarcarOnboarding` dentro de `lib/deals/estudiante.ts` (dueño, administrador, o
  * customer success con membresía activa). El resto de las acciones de la ficha mantiene su
- * `requireRole("gerente", "closer")` por defecto, así que el customer success no entra a ellas.
+ * `requireOperacion()` por defecto (ADR 0149), así que el customer success solo entra a ellas si
+ * opera como closer, y entonces trabaja únicamente sus deals (`puedeTrabajarDeal`).
  */
 const ROLES_ONBOARDING: readonly Rol[] = ["gerente", "closer", "customer_success"];
 
@@ -133,7 +135,7 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
   | { ok: false; error: string }
 > {
   try {
-    const session = await requireRoleDeLectura("gerente", "closer");
+    const session = await requireOperacionDeLectura();
     const { dealId } = await normalizando(async () => z.object({ dealId: z.string().uuid("Deal inválido.") }).parse(entrada));
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { puedeVerFichaDeLead, puedeVerOperacion, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
+import { puedeVerFichaDeLead, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
 import { ErrorDeApp } from "@/lib/errors";
@@ -22,7 +22,7 @@ import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor } from "@/lib/queries/operacion";
 import { lineasVisiblesDelDeal } from "@/lib/queries/lineas-de-deal";
 import { programaVisible } from "./programa";
-import type { Herramienta } from "./tipos";
+import { abreOperacionMcp, type Herramienta } from "./tipos";
 
 const programa = z.string().min(1).max(100);
 const pagina = z.number().int().min(1).max(1_000_000).default(1);
@@ -44,7 +44,7 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda> = {
   descripcion: "Úsala cuando necesites saber de quién es una persona, encontrar sus deals y llamadas o verificar un traspaso, incluso sin conocer el programa. Devuelve una sección independiente por programa y nunca suma programas.",
   entrada: entradaBusqueda,
   salida: salidaDeBuscar,
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const invalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_BUSQUEDA as readonly string[]).includes(campo)) ?? [];
@@ -109,7 +109,7 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
     "El texto requiere al menos dos caracteres y no se guarda en la bitácora. Devuelve hasta 50 filas y dice si hay otra página; cada fila incluye el enlace a la ficha.",
   entrada: entradaBuscar,
   salida: salidaDeBuscarLeads,
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const visible = await programaVisible(contexto, entrada.programa);
@@ -169,7 +169,7 @@ export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal> = {
     "Úsala cuando ya tengas el identificador opaco de un deal y necesites su historia operativa. Devuelve etapa, dueño, llamadas, abonos, actividades, bitácora y alertas; un closer solo puede abrir los mismos deals que en la pantalla. El dinero conserva su moneda y — significa que no se puede calcular. No modifica el deal.",
   entrada: entradaFichaDeDeal,
   salida: salidaDeFichaDeDeal,
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const visible = await programaVisible(contexto, entrada.programa);
@@ -216,7 +216,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
     "Úsala cuando necesites ver o filtrar el pipeline comercial de un programa. Devuelve hasta 50 tarjetas por página con las mismas vistas, orden y filtros de la pantalla; las opciones válidas salen de opciones_de_filtros. Cada tarjeta enlaza al deal y a la persona. No modifica ni mueve deals.",
   entrada: entradaTablero,
   salida: salidaDeTablero,
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const visible = await programaVisible(contexto, entrada.programa);
@@ -261,7 +261,7 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
   descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos. No consulta resultados ni modifica datos.",
   entrada: entradaOpciones,
   salida: salidaOpciones,
-  puede: (contexto) => puedeVerOperacion(contexto.rol) || veTableroDelPrograma(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto) || veTableroDelPrograma(contexto.rol),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const visible = await programaVisible(contexto, entrada.programa);
@@ -300,7 +300,7 @@ export const bandejaMcp: Herramienta<typeof entradaBandeja> = {
     "Úsala cuando necesites saber qué trabajo operativo está pendiente hoy en un programa. Devuelve llamadas vencidas sin resultado, llamadas sueltas, atención, deals por preparar y agendados sin dueño igual que la pantalla. Un closer ve sus deals donde aplica dueño y Gerencia ve el equipo. No resuelve los pendientes ni modifica datos.",
   entrada: entradaBandeja,
   salida: salidaDeBandeja,
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const visible = await programaVisible(contexto, entrada.programa);

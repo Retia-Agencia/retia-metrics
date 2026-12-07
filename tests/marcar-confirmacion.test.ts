@@ -143,11 +143,11 @@ describe("marcarConfirmacion", () => {
   it("la acción masiva usa la sesión, el programa visible y devuelve sus conteos", async () => {
     const callId = "00000000-0000-4000-8000-000000000001";
     const session = { user: { id: closerId, rol: "closer", operaComoCloser: false } };
-    const requireRole = vi.fn().mockResolvedValue(session);
+    const requireOperacion = vi.fn().mockResolvedValue(session);
     const rolDeVista = vi.fn().mockResolvedValue("closer");
     const programaVisiblePorSlug = vi.fn().mockResolvedValue({ id: programId });
     const marcarConfirmacionMasivaMock = vi.fn().mockResolvedValue({ marcadas: 1, omitidas: 2 });
-    vi.doMock("@/lib/auth/guards", () => ({ requireRole }));
+    vi.doMock("@/lib/auth/guards", () => ({ requireOperacion }));
     vi.doMock("@/lib/auth/vista", () => ({ rolDeVista }));
     vi.doMock("@/lib/auth/alcance", () => ({ programaVisiblePorSlug }));
     vi.doMock("@/lib/db", () => ({ db: { identificador: "db-prueba" } }));
@@ -161,7 +161,7 @@ describe("marcarConfirmacion", () => {
       });
 
       expect(resultado).toEqual({ ok: true, marcadas: 1, omitidas: 2 });
-      expect(requireRole).toHaveBeenCalledWith("gerente", "closer");
+      expect(requireOperacion).toHaveBeenCalled();
       expect(programaVisiblePorSlug).toHaveBeenCalledWith(closerId, "closer", "confirmacion");
       expect(marcarConfirmacionMasivaMock).toHaveBeenCalledWith(
         { identificador: "db-prueba" },

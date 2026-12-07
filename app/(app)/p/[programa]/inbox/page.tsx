@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { paginaConRol, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
+import { paginaDeOperacion, programaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { asignaPagosDePasarela, esAdministrador, esRolValido, ROLES_DE_OPERACION, trabajaLeads } from "@/lib/auth/roles";
+import { asignaPagosDePasarela, esAdministrador, esRolValido, trabajaLeads } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import { PageShell } from "@/components/page-shell";
 import { PantallaFija, clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
@@ -36,7 +36,7 @@ const ID_ANTERIOR_DE_SECCION: Record<string, string> = {
 /**
  * El Inbox de un programa (ADR 0050, tickets 070 y 071): con lo que un closer abre el día y
  * ve, sin filtrar nada, qué tiene que hacer. Misma guarda y alcance que Deals:
- * `paginaConRol("gerente", "closer")`, `rolDeVista` y `programaDeTabOConfigurar` → `notFound()`.
+ * `paginaDeOperacion` (ADR 0149), `rolDeVista` y `programaDeOperacion` → `notFound()`.
  * El developer pasa por `esAccesoTotal`; nunca se compara el rol a mano.
  *
  * ## Alcance de las listas (regla dura de AGENTS.md)
@@ -52,11 +52,11 @@ const ID_ANTERIOR_DE_SECCION: Record<string, string> = {
  * de verdad vive en las server actions y en `lib/`, que rechazan igual una petición forjada.
  */
 export default async function InboxDelProgramaPage({ params, searchParams }: Props) {
-  const session = await paginaConRol(...ROLES_DE_OPERACION);
+  const session = await paginaDeOperacion();
 
   const { programa: slug } = await params;
   const rol = await rolDeVista(session);
-  const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
+  const programa = await programaDeOperacion(session, rol, slug);
   if (!esRolValido(rol)) notFound();
 
   const administra = esAdministrador(rol);

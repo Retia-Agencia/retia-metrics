@@ -5,7 +5,8 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { programaEnAlcance } from "@/lib/auth/alcance";
-import { puedeAcceder, type Rol } from "@/lib/auth/roles";
+import { abreOperacion, type Rol } from "@/lib/auth/roles";
+import { operaEnPrograma } from "@/lib/auth/operacion";
 import { crearPersonaManual } from "@/lib/mutations/personas";
 import { vigente } from "@/lib/queries/vigente";
 import { abrirDeal } from "./mover-etapa";
@@ -105,15 +106,21 @@ export async function crearDealAMano(
   entrada: EntradaDealAMano,
 ): Promise<DealCreado> {
   return normalizando(async () => {
-    // Quien puede: gerente, closer y (por `esAccesoTotal`) el developer. La ruta ya lo
-    // exige; se repite aqui porque esta funcion es la reja, no la pantalla.
-    if (!puedeAcceder(actor.rol, ["gerente", "closer"])) {
+    // Quien puede: quien abre la operación (gerente, closer, el developer por `esAccesoTotal`,
+    // o cualquier rol con «Opera como closer», ADR 0149). La ruta ya lo exige; se repite aqui
+    // porque esta funcion es la reja, no la pantalla.
+    if (!abreOperacion(actor)) {
       throw new ErrorDeApp("No tienes permiso para crear deals.", 403);
     }
     const datos = esquemaDealAMano.parse(entrada);
 
     if (!(await programaEnAlcance(actor.userId, actor.rol, datos.programId, db))) {
       throw new ErrorDeApp("No existe el programa.", 404);
+    }
+    // Quien entra solo por la capacidad queda de dueño del deal: tiene que trabajar leads en ESTE
+    // programa (membresía activa, ADR 0148 punto 5), no solo verlo por su alcance de pauta.
+    if (!(await operaEnPrograma(db, actor, datos.programId))) {
+      throw new ErrorDeApp("No puedes crear deals en un programa donde no vendes.", 403);
     }
 
     let leadId: string;

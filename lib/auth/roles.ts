@@ -15,7 +15,7 @@ export const ROLES = [
 ] as const;
 export type Rol = (typeof ROLES)[number];
 
-/** Guardas de las pantallas operativas y de sus adaptadores MCP (ticket 348). */
+/** Los roles que abren la operación por su rol (ticket 348); la capacidad la suma `abreOperacion` (ADR 0149). */
 export const ROLES_DE_OPERACION = ["gerente", "closer"] as const satisfies readonly Rol[];
 export const ROLES_DE_FICHA_DE_LEAD = [
   ...ROLES_DE_OPERACION,
@@ -220,6 +220,19 @@ export function puedeVerOperacion(rol: Rol | undefined | null): boolean {
   return puedeAcceder(rol, ROLES_DE_OPERACION);
 }
 
+/**
+ * **¿Abre las pantallas y acciones de trabajar leads?** (ADR 0149): Inbox, Leads, Deals, Calls,
+ * Recursos y sus adaptadores MCP. Entra quien las abre por su rol (`puedeVerOperacion`: gerente,
+ * closer y developer) o quien trabaja leads por la capacidad «Opera como closer» en cualquier rol
+ * que la admita (`trabajaLeads`; media nunca, ADR 0107). La capacidad SUMA la operación sin quitar
+ * nada del rol. No decide el programa: quien entra solo por la capacidad necesita además trabajar
+ * leads en ESE programa (`trabajaLeadsEnPrograma`, leído en `lib/auth/operacion.ts`), y lo que ve
+ * adentro sigue el alcance de quien no administra (sus deals, ADR 0075).
+ */
+export function abreOperacion(sujeto: SujetoDeCapacidad): boolean {
+  return puedeVerOperacion(sujeto.rol) || trabajaLeads(sujeto);
+}
+
 export function puedeVerFichaDeLead(rol: Rol | undefined | null): boolean {
   return puedeAcceder(rol, ROLES_DE_FICHA_DE_LEAD);
 }
@@ -329,6 +342,18 @@ export function editaObjetivo(rol: Rol | undefined | null, dePauta: boolean): bo
  */
 export function marcaOnboarding(rol: Rol | undefined | null): boolean {
   return rol === "customer_success" || trabajaLeads({ rol, operaComoCloser: false }) || esAdministrador(rol);
+}
+
+/**
+ * **¿Su ROL marca el onboarding de todo student del programa, no solo de sus deals?** (ADR 0149).
+ * Es la rama del customer success expresada por capacidades: marca onboarding sin administrar y sin
+ * que su rol trabaje leads. Se pregunta con la capacidad apagada a propósito: «Opera como closer»
+ * suma la operación de closer, nunca le quita al customer success el onboarding de los students de
+ * otros dueños (`puedeMarcarOnboarding`). El developer y el gerente marcan por administrar; el closer,
+ * solo en sus deals.
+ */
+export function marcaOnboardingDelPrograma(rol: Rol | undefined | null): boolean {
+  return marcaOnboarding(rol) && !esAdministrador(rol) && !trabajaLeads({ rol, operaComoCloser: false });
 }
 
 /** Recibe por WhatsApp los avisos de estudiantes nuevos de sus membresias activas. */
