@@ -3,6 +3,8 @@
 - **Estado:** aceptado, 12-oct-2026 (Mani, con Michael). Se construye en el ticket 236.
 - **Enmienda:** ADR 0003 (gerente y closer disjuntos). La disjunción sigue rigiendo las RUTAS; esta decisión solo amplía
   la pregunta de capacidad `trabajaLeads`.
+- **Enmendado por el 0148** (7-dic-2026, punto 4): el gerente con la capacidad ya no necesita membresía; trabaja leads en
+  todo programa de su alcance. Para quien no administra (paid trafficker con la capacidad), la membresía sigue exigida.
 
 ## Contexto
 
@@ -22,8 +24,9 @@ y **cobra comisión** como cualquier closer.
    y a quien tenga la capacidad. El campo es obligatorio en el tipo: el typecheck señala todo llamador.
 3. **La sesión lleva la capacidad**, leída de `users` en cada emisión (`revalidarToken`), igual que el rol: apagarla
    saca a la persona de inmediato.
-4. **Dueño, llamadas, abonos y comisión salen de las reglas que ya existen.** Con la capacidad y una membresía activa,
-   la persona es dueño posible (`duenosPosibles`); los deals que toma se los reasigna con el selector de dueño de
+4. **Dueño, llamadas, abonos y comisión salen de las reglas que ya existen.** Con la capacidad y una membresía activa
+   (el gerente, desde el ADR 0148, con el programa en su alcance aunque no tenga membresía), la persona es dueño posible
+   (`duenosPosibles`); los deals que toma se los reasigna con el selector de dueño de
    siempre, las llamadas que registra quedan a su nombre y la comisión se calcula por dueño del deal. No hay reglas
    nuevas de traspaso.
 5. **Lo de gerente no se pierde.** Quien administra y además trabaja leads sigue viendo lo de administrador (por

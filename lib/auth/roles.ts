@@ -173,6 +173,26 @@ export function trabajaLeads(sujeto: SujetoDeCapacidad): boolean {
 }
 
 /**
+ * **¿Este usuario trabaja leads en ESTE programa?** (ADR 0148, enmienda el 0084 punto 4). LA regla,
+ * pura: quien `trabajaLeads` y además (a) tiene membresía activa en el programa, (b) es el developer
+ * (ADR 0025 punto 5), o (c) administra (`esAdministrador`: el gerente con `operaComoCloser`) y el
+ * programa está en su alcance (ADR 0094). La membresía sigue significando "está en la rotación del
+ * equipo de ese programa" (Calendly, setter por defecto, captación): eso NO pasa por aquí.
+ *
+ * `alcance` son las filas explícitas del usuario, el mismo contrato de `programasDelAlcance`
+ * (`lib/auth/alcance.ts`): un Set vacío significa sin límite. Quien lee la base es
+ * `duenosPosibles` (`lib/deals/duenos.ts`); aquí solo se decide.
+ */
+export function trabajaLeadsEnPrograma(
+  sujeto: SujetoDeCapacidad,
+  programa: { programId: string; membresiaActiva: boolean; alcance: ReadonlySet<string> },
+): boolean {
+  if (!trabajaLeads(sujeto)) return false;
+  if (programa.membresiaActiva || esAccesoTotal(sujeto.rol)) return true;
+  return esAdministrador(sujeto.rol) && (programa.alcance.size === 0 || programa.alcance.has(programa.programId));
+}
+
+/**
  * La capacidad solo se configura donde agrega algo: fuera de closer y developer (ADR 0084).
  * Media tampoco: no cumple `trabajaLeads` en ningun caso (ADR 0107 punto 4).
  */

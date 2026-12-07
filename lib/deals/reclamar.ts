@@ -20,11 +20,11 @@ import type { OrigenOperativo } from "@/lib/crm/rastro";
  *
  * ## Quien puede
  * Quien `trabajaLeads` (closer y developer, ADR 0003 y 0025) **y** es un dueño posible del
- * programa del deal (`esDuenoPosible`: closer activo con membresia ACTIVA ahi, o el
- * developer por acceso total). El gerente NO puede: administra pero no trabaja leads, asi que
- * no puede quedar como dueño de un deal (ADR 0003). Nunca `rol === "..."` a mano — el
- * developer quedaria afuera; se pregunta por `trabajaLeads`, y `esDuenoPosible` ya usa
- * `trabajaLeads` internamente y la membresia.
+ * programa del deal (`esDuenoPosible`: closer activo con membresia ACTIVA ahi, el developer
+ * por acceso total, o el gerente con `operaComoCloser` dentro de su alcance, ADR 0148). El
+ * gerente sin esa capacidad NO puede: administra pero no trabaja leads (ADR 0003). Nunca
+ * `rol === "..."` a mano — el developer quedaria afuera; se pregunta por `trabajaLeads`, y
+ * `esDuenoPosible` decide con `trabajaLeadsEnPrograma`.
  *
  * ## El dueño sale de la SESION, nunca del input
  * El nuevo dueño es SIEMPRE el actor de la sesion (`actor.userId`). No hay parametro de

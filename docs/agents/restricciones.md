@@ -190,6 +190,11 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   admite. **Retirada para el closer por el ADR 0082 (224, 9-oct; enmienda del 30-oct):** el closer ya no abre el Hub,
   ni el de un programa ni el de "todos"; las rutas le responden 404. La regla "todos ven todo" queda para quien abre el
   Hub (gerente, developer y, sin el trabajo del equipo comercial, el paid trafficker).
+  **Gerente que opera como closer (ADR 0084, enmendado por el 0148 el 7-dic):** trabaja leads (dueño posible, crear
+  personas, reclamar, llamadas y abonos) en todo programa de su alcance, sin membresía. La regla vive en
+  `trabajaLeadsEnPrograma` (`lib/auth/roles.ts`) y su lectura en `duenosPosibles` (`lib/deals/duenos.ts`); nadie más
+  responde esa pregunta. La membresía sigue siendo la rotación del equipo (Calendly, setter por defecto, captación, CS)
+  y la sigue necesitando quien no administra. Las rutas de administración siguen disjuntas.
 <a id="nada-publico"></a>
 - **Nada de la app es publico.** Sin sesion no se ve ni una cifra. Excepciones: `/api/health`, que no
   expone ningun dato del negocio, y **`POST /api/semaforo/envios`** (ADR 0089, ticket 259): la llama Juanito con
