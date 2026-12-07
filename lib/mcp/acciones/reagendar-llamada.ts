@@ -1,0 +1,120 @@
+import { z } from "zod";
+import { trabajaLeads } from "@/lib/auth/roles";
+import { cancelarCitaEnCalendly, esCitaActivaParaCancelar } from "@/lib/calendly/una-cita-activa";
+import { citaElegida, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
+import { exigirLlamadaVisible } from "@/lib/deals/alcance";
+import { estadoParaAccionDeal, estadoParaAccionLlamada, huellaDeAccionLlamada } from "@/lib/deals/estado-para-accion";
+import { reagendarLlamadaSinCalendly } from "@/lib/deals/llamadas";
+import type { Db } from "@/lib/db/tipos";
+import { ErrorDeApp } from "@/lib/errors";
+import { fechaHoraEnBogota } from "@/lib/format";
+import { camposDeHora, horaElegidaDe, revisarReservaDeCalendly, type PedidoDeHora } from "./agenda";
+import { ensayar } from "./ensayo";
+import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+
+const argumentos = z.object({
+  deal_id: z.string().uuid("Deal inválido."),
+  llamada_id: z.string().uuid("Llamada inválida."),
+  ...camposDeHora,
+}).strict();
+
+interface Objetivo extends ObjetivoAccionMcp, PedidoDeHora {
+  llamadaId: string;
+  notas?: string;
+}
+
+async function exigirLlamadaDelDeal(db: Db, actor: Parameters<typeof exigirLlamadaVisible>[1], objetivo: Objetivo) {
+  const llamada = await exigirLlamadaVisible(db, actor, objetivo.llamadaId);
+  if (llamada.dealId !== objetivo.id) throw new ErrorDeApp("No existe esa llamada en el deal.", 404);
+}
+
+export const reagendarLlamadaMcp: AccionMcp<typeof argumentos> = {
+  clave: "reagendar_llamada",
+  titulo: "Reagendar una llamada",
+  cuandoUsarla: "Cuando una cita agendada pasa a otra hora. Cierra la cita vieja como reagendada y crea la nueva; si la vieja estaba en Calendly, también la cancela allá. modo calendly RESERVA la nueva en Calendly (el lead recibe la invitación y la hora debe estar libre); modo manual solo registra una cita agendada fuera de Calendly, con su link. Día y hora son de Bogotá.",
+  argumentos,
+  ejemplo: {
+    deal_id: "00000000-0000-4000-8000-000000000000",
+    llamada_id: "00000000-0000-4000-8000-000000000001",
+    modo: "manual",
+    dia: "2030-01-15",
+    hora: "10:00",
+    link_reunion: "https://meet.example.com/cita",
+  },
+  puede: (contexto) => trabajaLeads({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }),
+  objetivos: (entrada) => [{
+    id: entrada.deal_id,
+    llamadaId: entrada.llamada_id,
+    modo: entrada.modo,
+    dia: entrada.dia,
+    hora: entrada.hora,
+    linkReunion: entrada.link_reunion,
+    notas: entrada.notas,
+  }],
+  async revisar(db, actor, base) {
+    const objetivo = base as Objetivo;
+    const [deal, llamada] = await Promise.all([
+      estadoParaAccionDeal(db, objetivo.id),
+      estadoParaAccionLlamada(db, objetivo.llamadaId),
+    ]);
+    // Nada se reserva ni se cancela aquí: se prueba la escritura como una cita manual y, aparte, se lee Calendly.
+    const prueba = await ensayar(db, async (tx) => {
+      await exigirLlamadaDelDeal(tx, actor, objetivo);
+      const horaElegida = await horaElegidaDe(objetivo);
+      const { fecha, link } = resolverHoraElegida(horaElegida);
+      const calendly = horaElegida.tipo === "calendly" ? await revisarReservaDeCalendly(tx, objetivo.id, horaElegida) : null;
+      const escrito = await reagendarLlamadaSinCalendly(
+        tx,
+        actor,
+        { callId: objetivo.llamadaId, fechaAgenda: fecha, linkCalendly: link, notas: objetivo.notas },
+        undefined,
+        { origen: "mcp" },
+      );
+      return { calendly, fecha, escrito, deal: await estadoParaAccionDeal(tx, objetivo.id) };
+    });
+    const calendly = prueba.ok ? prueba.resultado.calendly : null;
+    const cancelaLaVieja = prueba.ok && esCitaActivaParaCancelar(prueba.resultado.escrito.vieja, new Date());
+    const avisos = [
+      calendly?.aviso,
+      cancelaLaVieja ? `También cancelará en Calendly la cita anterior del ${fechaHoraEnBogota(prueba.resultado.escrito.vieja.fechaAgenda!)}.` : null,
+    ].filter((texto): texto is string => texto != null);
+    return {
+      antes: deal && llamada
+        ? { etapa: deal.etapa, cita_en: llamada.fechaAgenda ? fechaHoraEnBogota(llamada.fechaAgenda) : null }
+        : null,
+      despues: prueba.ok
+        ? {
+            etapa: prueba.resultado.deal?.etapa ?? null,
+            cita_en: fechaHoraEnBogota(prueba.resultado.fecha),
+            en_calendly: calendly ? calendly.etiqueta : null,
+          }
+        : null,
+      sePuedeAplicar: prueba.ok,
+      razon: prueba.ok ? null : prueba.razon,
+      efectoExterno: objetivo.modo === "calendly" || cancelaLaVieja,
+      ...(avisos.length ? { aviso: avisos.join(" ") } : {}),
+    };
+  },
+  huella: (db, objetivo, opciones) => huellaDeAccionLlamada(db, objetivo.id, (objetivo as Objetivo).llamadaId, opciones),
+  async aplicar(db, actor, base) {
+    const objetivo = base as Objetivo;
+    await exigirLlamadaDelDeal(db, actor, objetivo);
+    const horaElegida = await horaElegidaDe(objetivo);
+    // En modo calendly esto reserva en Calendly, igual que la ficha (`reagendarLlamadaAccion`).
+    const escrito = await reagendarLlamadaSinCalendly(
+      db,
+      actor,
+      { callId: objetivo.llamadaId, notas: objetivo.notas, ...await citaElegida(db, objetivo.id, horaElegida) },
+      undefined,
+      { origen: "mcp" },
+    );
+    return {
+      movioAAgendado: escrito.movioAAgendado,
+      // La cita vieja se cancela en Calendly solo después del commit, también si la nueva es manual.
+      diferido: (dbEfecto: Db) => cancelarCitaEnCalendly(dbEfecto, escrito.dealId, escrito.vieja, "Reagendada", { origen: "mcp" })
+        .then((pendiente) => ({ pendiente })),
+    };
+  },
+  seDeshace: false,
+  efectoExterno: true,
+};

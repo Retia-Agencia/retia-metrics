@@ -19,6 +19,7 @@ import {
   esCancelacionDeCitaActiva,
   reemplazarCitasAnteriores,
   type CancelacionDeCita,
+  type CitaACancelar,
 } from "@/lib/calendly/una-cita-activa";
 import { moverEtapa, RESULTADOS_FALLIDOS } from "./mover-etapa";
 import { puedeTrabajarDeal } from "./permiso";
@@ -153,7 +154,25 @@ export async function agregarLlamada(
   db: Db,
   actor: ActorDeLlamada,
   datos: DatosAgregarLlamada | DatosAgregarCita,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<LlamadaAgregada> {
+  const escrito = await agregarLlamadaSinCalendly(db, actor, datos, opciones);
+  await cancelarCitasReemplazadas(db, escrito.citasACancelar, opciones);
+  return { callId: escrito.callId, movioAAgendado: escrito.movioAAgendado };
+}
+
+/**
+ * Lo mismo que `agregarLlamada` sin la cancelación posterior en Calendly: devuelve las citas
+ * que quedaron reemplazadas para que quien llama las cancele DESPUÉS de confirmar su
+ * transacción (el MCP las cancela en su paso diferido, como `marcarFallidaSinCalendly`).
+ */
+export async function agregarLlamadaSinCalendly(
+  db: Db,
+  actor: ActorDeLlamada,
+  datos: DatosAgregarLlamada | DatosAgregarCita,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<LlamadaAgregada & { citasACancelar: CitaACancelar[] }> {
+  const origen = opciones.origen ?? "app";
   return normalizando(async () => {
     const reservado = "cita" in datos ? datos.cita : null;
     const { dealId, fechaAgenda, linkCalendly, notas } = reservado
@@ -177,9 +196,10 @@ export async function agregarLlamada(
               dealId: deal.id,
               a: "agendado",
               actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
+              origen,
             });
           }
-          const citasACancelar = await reemplazarCitasAnteriores(db, { dealId: deal.id, callIdNueva: existente.callId });
+          const citasACancelar = await reemplazarCitasAnteriores(db, { dealId: deal.id, callIdNueva: existente.callId, origen });
           return { callId: existente.callId, movioAAgendado: unaCitaMueveAAgendado(deal.etapa, deal.pendiente), citasACancelar };
         }
       }
@@ -191,6 +211,7 @@ export async function agregarLlamada(
           nombreTabla: "calls",
           actorId: actor.userId,
           etiqueta: emailLead ?? deal.id,
+          origen,
         },
         {
           dealId: deal.id,
@@ -207,7 +228,7 @@ export async function agregarLlamada(
         },
       );
       const citasACancelar = reservado
-        ? await reemplazarCitasAnteriores(db, { dealId: deal.id, callIdNueva: callId })
+        ? await reemplazarCitasAnteriores(db, { dealId: deal.id, callIdNueva: callId, origen })
         : [];
 
       // La etapa nunca se escribe aquí: el motor ve la llamada recién creada en la misma transacción.
@@ -216,6 +237,7 @@ export async function agregarLlamada(
           dealId: deal.id,
           a: "agendado",
           actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
+          origen,
         });
         return { callId, movioAAgendado: true, citasACancelar };
       }
@@ -223,8 +245,7 @@ export async function agregarLlamada(
       // Si la regla no mueve, la llamada queda registrada sin inventar una transición.
       return { callId, movioAAgendado: false, citasACancelar };
     });
-    await cancelarCitasReemplazadas(db, escrito.citasACancelar);
-    return { callId: escrito.callId, movioAAgendado: escrito.movioAAgendado };
+    return escrito;
   });
 }
 
@@ -685,19 +706,20 @@ export async function partirCitaPorReagenda(
     actorId: string | null;
     etiqueta: string;
     motivoId?: string;
+    origen?: OrigenOperativo;
   },
 ): Promise<string> {
-  const { vieja, nueva, actorId, etiqueta, motivoId } = entrada;
+  const { vieja, nueva, actorId, etiqueta, motivoId, origen } = entrada;
   if (vieja.resultado === "agendada") {
     await editarConRastro(
-      { db: tx, tabla: calls, nombreTabla: "calls", actorId, etiqueta },
+      { db: tx, tabla: calls, nombreTabla: "calls", actorId, etiqueta, origen },
       vieja.id,
       { resultado: "reagendada" as const, ...(motivoId ? { motivoId } : {}) },
     );
   }
 
   return crearConRastro(
-    { db: tx, tabla: calls, nombreTabla: "calls", actorId, etiqueta },
+    { db: tx, tabla: calls, nombreTabla: "calls", actorId, etiqueta, origen },
     {
       dealId: vieja.dealId,
       programId: vieja.programId,
@@ -725,8 +747,28 @@ export async function reagendarLlamada(
   actor: ActorDeLlamada,
   datos: DatosReagendar | DatosReagendarCita,
   comentarioDelMotivo?: string,
-  opciones: { fetch?: FetchLike; ahora?: Date } = {},
+  opciones: { fetch?: FetchLike; ahora?: Date; origen?: OrigenOperativo } = {},
 ): Promise<LlamadaAgregada & { cancelacionPendiente: boolean }> {
+  const escrito = await reagendarLlamadaSinCalendly(db, actor, datos, comentarioDelMotivo, opciones);
+  // También al elegir una hora manual hay que liberar la cita vieja en Calendly. Lo único
+  // que se omite en ese camino es reservar la nueva (`POST /invitees`).
+  const cancelacionPendiente = await cancelarCitaEnCalendly(db, escrito.dealId, escrito.vieja, "Reagendada", opciones);
+  return { callId: escrito.callId, movioAAgendado: escrito.movioAAgendado, cancelacionPendiente };
+}
+
+/**
+ * Lo mismo que `reagendarLlamada` sin cancelar la cita vieja en Calendly: devuelve la cita
+ * vieja para que quien llama la cancele DESPUÉS de confirmar su transacción (el MCP, en su
+ * paso diferido, como `marcarFallidaSinCalendly`).
+ */
+export async function reagendarLlamadaSinCalendly(
+  db: Db,
+  actor: ActorDeLlamada,
+  datos: DatosReagendar | DatosReagendarCita,
+  comentarioDelMotivo?: string,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<LlamadaAgregada & { dealId: string; vieja: typeof calls.$inferSelect }> {
+  const origen = opciones.origen ?? "app";
   return normalizando(async () => {
     const reservado = "cita" in datos ? datos.cita : null;
     const parsed = reservado
@@ -751,7 +793,7 @@ export async function reagendarLlamada(
         const existente = await adoptarSueltaDeCita(db, deal.programId, reservado.uuidInvitado, { id: deal.id, cohortId: deal.cohortId });
         if (existente.estado !== "no_existe") {
           await editarConRastro(
-            { db, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: vieja.emailLead ?? vieja.id },
+            { db, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: vieja.emailLead ?? vieja.id, origen },
             vieja.id,
             { resultado: "reagendada" as const, ...(motivoId ? { motivoId } : {}) },
           );
@@ -760,6 +802,7 @@ export async function reagendarLlamada(
               dealId: deal.id,
               a: "agendado",
               actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
+              origen,
             });
           }
           return { callId: existente.callId, movioAAgendado: unaCitaMueveAAgendado(deal.etapa, deal.pendiente), vieja, dealId: deal.id };
@@ -773,6 +816,7 @@ export async function reagendarLlamada(
         actorId: actor.userId,
         etiqueta: vieja.emailLead ?? deal.id,
         motivoId,
+        origen,
         nueva: {
           closerUserId: actor.userId,
           fechaAgenda,
@@ -788,16 +832,14 @@ export async function reagendarLlamada(
           dealId: deal.id,
           a: "agendado",
           actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
+          origen,
         });
         return { callId: callId2, movioAAgendado: true, vieja, dealId: deal.id };
       }
 
       return { callId: callId2, movioAAgendado: false, vieja, dealId: deal.id };
     });
-    // También al elegir una hora manual hay que liberar la cita vieja en Calendly. Lo único
-    // que se omite en ese camino es reservar la nueva (`POST /invitees`).
-    const cancelacionPendiente = await cancelarCitaEnCalendly(db, escrito.dealId, escrito.vieja, "Reagendada", opciones);
-    return { callId: escrito.callId, movioAAgendado: escrito.movioAAgendado, cancelacionPendiente };
+    return escrito;
   });
 }
 

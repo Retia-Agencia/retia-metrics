@@ -12,7 +12,7 @@ import { esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
-import { abonos, calls, dealLineas, deals, etapaDealEnum, leadContactos, leads, pendienteDealEnum, programs } from "@/lib/db/schema";
+import { abonos, calls, dealLineas, deals, etapaDealEnum, leadContactos, pendienteDealEnum, programs } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { adjuntarComprobante, registrarAbono, pegarComprobante, cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
@@ -25,11 +25,12 @@ import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { anularAbonoComo, anularDealComo } from "@/lib/deals/anular";
 import { exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
-import { editarDeal } from "@/lib/deals/editar-deal";
+import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals/editar-deal";
 import { marcarLinkEnviado } from "@/lib/deals/handoff";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
 import { agregarLlamada, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamada, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
-import { eventoParaAgendar, horarioDelEvento, horasDisponibles, reservarCita, type CitaReservada, type HorarioDeEvento } from "@/lib/calendly/escritura";
+import { eventoParaAgendar, horarioDelEvento, horasDisponibles, type HorarioDeEvento } from "@/lib/calendly/escritura";
+import { citaElegida, esquemaDiaDeAgenda, esquemaHoraDeAgenda, esquemaHoraElegida, exigirSinCitaAgendada, reservarParaDeal, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
 import { marcarCortesia } from "@/lib/deals/cortesia";
@@ -268,23 +269,8 @@ const plataformaObligatoria = () => z.preprocess(
   z.string({ error: "Elige la plataforma por la que entró el pago." }).uuid("Plataforma inválida."),
 );
 const textoOpcional = <T extends z.ZodTypeAny>(esquema: T) => z.preprocess(vacioAUndefined, esquema.optional());
-const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.");
-const hora = z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM.");
-const esquemaHoraElegida = z.discriminatedUnion("tipo", [
-  z.object({ tipo: z.literal("calendly"), fecha: z.date({ message: "La fecha de la cita no es válida." }) }),
-  z.object({
-    tipo: z.literal("manual"),
-    dia,
-    hora,
-    link: z.string().url("El link de la reunión no es una URL válida."),
-  }),
-]);
-
-function resolverHoraElegida(elegida: z.infer<typeof esquemaHoraElegida>): { fecha: Date; link?: string } {
-  const fecha = elegida.tipo === "calendly" ? elegida.fecha : instante(elegida.dia, elegida.hora);
-  if (fecha.getTime() <= Date.now()) throw new ErrorDeApp("La fecha de la cita tiene que estar en el futuro.", 400);
-  return elegida.tipo === "manual" ? { fecha, link: elegida.link } : { fecha };
-}
+const dia = esquemaDiaDeAgenda;
+const hora = esquemaHoraDeAgenda;
 
 // ───────────────────────────────────────────── mover con el hecho de la etapa
 
@@ -367,9 +353,9 @@ export async function moverConHechoAccion(
           ? { ...datos.hecho, archivo }
           : undefined;
     // El resumen se arma en el servidor; al cliente solo le llegan los textos, nunca el `cambio`.
-    if (hecho?.tipo === "agendado") await exigirSinCitaAgendada(datos.dealId);
+    if (hecho?.tipo === "agendado") await exigirSinCitaAgendada(db, datos.dealId);
     const cita = hecho?.tipo === "agendado" && datos.hecho?.tipo === "agendado" && datos.hecho.horaElegida.tipo === "calendly"
-      ? await reservarParaDeal(datos.dealId, hecho.fecha)
+      ? await reservarParaDeal(db, datos.dealId, hecho.fecha)
       : undefined;
     const hechoDelDominio = hecho?.tipo === "agendado"
       ? { tipo: "agendado" as const, fechaAgenda: hecho.fecha, ...(hecho.link ? { linkCalendly: hecho.link } : {}) }
@@ -392,20 +378,14 @@ export async function deshacerEventoAccion(entrada: EntradaDeshacerEvento): Prom
 
 // ───────────────────────────────────────────── el deal
 
-const esquemaEditar = z.object({
-  dealId: id("Deal inválido."),
-  descuentoUsd: esquemaDescuentoUsdOpcional,
-  motivoCambioVenta: z.string().trim().min(1, "El motivo es obligatorio para cambiar una venta.").optional(),
-  ownerUserId: id("Dueño inválido.").optional(),
-  motivoId: id("Motivo inválido.").nullable().optional(),
-});
-export type EntradaEditarDeal = z.input<typeof esquemaEditar>;
+// El esquema vive en `lib/deals/editar-deal.ts`: la ficha y el MCP (`editar_deal`) validan con el mismo.
+export type EntradaEditarDeal = DatosEditarDeal;
 
 export async function editarDealAccion(entrada: EntradaEditarDeal): Promise<ResultadoFicha> {
   return correr(async (ctx) => {
     const { actor } = ctx;
     // Solo estos campos pasan a la funcion: nada mas del cuerpo de la peticion llega a ella.
-    const { dealId, descuentoUsd, motivoCambioVenta, ownerUserId, motivoId } = esquemaEditar.parse(entrada);
+    const { dealId, descuentoUsd, motivoCambioVenta, ownerUserId, motivoId } = esquemaEditarDeal.parse(entrada);
     await exigirDealVisible(ctx, dealId);
     await editarDeal(db, actor, { dealId, descuentoUsd, motivoCambioVenta, ownerUserId, motivoId });
     return {};
@@ -809,11 +789,7 @@ export async function reagendarLlamadaAccion(entrada: EntradaReagendar): Promise
     await exigirLlamadaVisible(ctx, callId);
     const [llamada] = await db.select({ dealId: calls.dealId }).from(calls).where(and(eq(calls.id, callId), vigente(calls)));
     if (!llamada?.dealId) throw new ErrorDeApp("La llamada no pertenece a un deal.", 409);
-    const elegida = resolverHoraElegida(horaElegida);
-    const cita = horaElegida.tipo === "calendly" ? await reservarParaDeal(llamada.dealId, elegida.fecha) : null;
-    const r = await reagendarLlamada(db, actor, cita
-      ? { callId, cita, notas }
-      : { callId, fechaAgenda: elegida.fecha, linkCalendly: elegida.link, notas });
+    const r = await reagendarLlamada(db, actor, { callId, notas, ...await citaElegida(db, llamada.dealId, horaElegida) });
     return { movioAAgendado: r.movioAAgendado, cancelacionPendiente: r.cancelacionPendiente };
   });
 }
@@ -845,31 +821,6 @@ export async function corregirResultadoAccion(entrada: EntradaCorregirResultado)
   });
 }
 
-async function reservarParaDeal(dealId: string, fecha: Date): Promise<CitaReservada> {
-  const [invitado] = await db
-    .select({ nombre: leads.nombre, correo: leads.emailNormalizado })
-    .from(deals)
-    .innerJoin(leads, eq(leads.id, deals.leadId))
-    .where(and(eq(deals.id, dealId), vigente(deals)));
-  if (!invitado?.correo) throw new ErrorDeApp("El lead no tiene correo para reservar en Calendly.", 422);
-  const evento = await eventoParaAgendar(db, dealId);
-  return reservarCita(evento.token, {
-    eventTypeUri: evento.eventTypeUri,
-    startTime: fecha,
-    invitado: { nombre: invitado.nombre ?? invitado.correo, correo: invitado.correo },
-    conLocation: evento.conLocation,
-    tracking: evento.tracking,
-  });
-}
-
-async function exigirSinCitaAgendada(dealId: string): Promise<void> {
-  const [activa] = await db
-    .select({ id: calls.id })
-    .from(calls)
-    .where(and(eq(calls.dealId, dealId), eq(calls.resultado, "agendada"), vigente(calls)));
-  if (activa) throw new ErrorDeApp("El deal ya tiene una cita agendada.", 409);
-}
-
 const esquemaHoras = z.object({ dealId: id("Deal inválido."), desde: z.date(), hasta: z.date() });
 
 export async function horasDisponiblesAccion(entrada: z.input<typeof esquemaHoras>): Promise<ResultadoFicha<{ horas: string[]; etiqueta: string; horario: HorarioDeEvento | null }>> {
@@ -891,12 +842,8 @@ export async function agendarLlamadaAccion(entrada: z.input<typeof esquemaAgenda
   return correr(async (ctx) => {
     const datos = esquemaAgendar.parse(entrada);
     await exigirDealVisible(ctx, datos.dealId);
-    await exigirSinCitaAgendada(datos.dealId);
-    const elegida = resolverHoraElegida(datos.horaElegida);
-    const cita = datos.horaElegida.tipo === "calendly" ? await reservarParaDeal(datos.dealId, elegida.fecha) : null;
-    const resultado = await agregarLlamada(db, ctx.actor, cita
-      ? { dealId: datos.dealId, cita, notas: datos.notas }
-      : { dealId: datos.dealId, fechaAgenda: elegida.fecha, linkCalendly: elegida.link, notas: datos.notas });
+    await exigirSinCitaAgendada(db, datos.dealId);
+    const resultado = await agregarLlamada(db, ctx.actor, { dealId: datos.dealId, notas: datos.notas, ...await citaElegida(db, datos.dealId, datos.horaElegida) });
     return { movioAAgendado: resultado.movioAAgendado };
   });
 }

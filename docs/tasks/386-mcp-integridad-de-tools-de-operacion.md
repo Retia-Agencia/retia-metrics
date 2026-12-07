@@ -31,6 +31,12 @@ status: en curso  # 1-dic: PR #115 (24143448) en main; falta matriz revisada con
   `registrar_actividad`, `anotar` (solo comentario y próximo contacto), `completar_agendada` y la lectura
   `mis_cifras` (Mi espacio › Métricas). `esquemaActividad` y `esquemaCompletar` viven en `lib/deals/`.
 - **7-dic:** 474 hecho (PR #167).
+
+- **7-dic (tanda O3, PR #177):** `proxima_cohorte`, `asignar_proxima_cohorte` (varios
+  deals, una fila por deal), `editar_deal` (descuento y motivo de pérdida, `esquemaEditarDeal` compartido con la ficha) y
+  `agendar_llamada` / `reagendar_llamada` (Calendly por API o manual, `lib/deals/agendar-llamada.ts`; efecto externo, la
+  cancelación va en el paso diferido). `agregarLlamada`, `reagendarLlamada`, `editarDeal` y `asignarProximaCohorte` aceptan
+  `origen` y dejan `mcp` en el rastro.
 - **Sigue (próxima sesión de MCP):** tanda media de
   `docs/mcp-matriz-rol-tool.md` §3.2 (acuerdo de pago, link de pago enviado, comprobante tardío, descartar o crear
   deal desde una llamada suelta); `anotar` con reagenda y próxima cohorte; revisar la matriz con Mani.

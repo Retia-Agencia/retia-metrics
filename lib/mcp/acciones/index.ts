@@ -23,6 +23,11 @@ import { editarAcuerdoDePagoMcp } from "./editar-acuerdo-de-pago";
 import { pegarComprobanteMcp } from "./pegar-comprobante";
 import { desmarcarOnboardedMcp, marcarOnboardedMcp } from "./onboarding";
 import { marcarCortesiaMcp } from "./marcar-cortesia";
+import { proximaCohorteMcp } from "./proxima-cohorte";
+import { asignarProximaCohorteMcp } from "./asignar-proxima-cohorte";
+import { editarDealMcp } from "./editar-deal";
+import { agendarLlamadaMcp } from "./agendar-llamada";
+import { reagendarLlamadaMcp } from "./reagendar-llamada";
 import type { AccionMcp } from "./tipos";
 
 export const ACCIONES = [
@@ -59,6 +64,11 @@ export const ACCIONES = [
   marcarOnboardedMcp,
   desmarcarOnboardedMcp,
   marcarCortesiaMcp,
+  proximaCohorteMcp,
+  asignarProximaCohorteMcp,
+  editarDealMcp,
+  agendarLlamadaMcp,
+  reagendarLlamadaMcp,
 ] as const satisfies readonly AccionMcp[];
 export const CLAVES_DE_ACCION = ACCIONES.map((accion) => accion.clave) as [string, ...string[]];
 

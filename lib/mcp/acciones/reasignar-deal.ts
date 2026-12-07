@@ -22,7 +22,7 @@ async function ejecutar(
   actor: Parameters<typeof editarDeal>[1],
   objetivo: Objetivo,
 ) {
-  await editarDeal(db, actor, { dealId: objetivo.id, ownerUserId: objetivo.ownerUserId });
+  await editarDeal(db, actor, { dealId: objetivo.id, ownerUserId: objetivo.ownerUserId }, { origen: "mcp" });
   return estadoParaAccionDeal(db, objetivo.id);
 }
 

@@ -118,6 +118,11 @@ La columna "Función" es la que decide `puede`.
 | `marcar_cortesia` | `esAdministrador` (`marcar-cortesia.ts`), igual que `marcarCortesia` en la app | sí | NO | sí | NO | NO | NO | no (la app lo deshace desde el historial) |
 | `marcar_onboarded` | `marcaOnboarding` (`onboarding.ts`); sobre el deal decide `puedeMarcarOnboarding` | sí | propios | sí | NO | sí, estudiantes de sus programas (membresía activa) | NO | no (se corrige con `desmarcar_onboarded`) |
 | `desmarcar_onboarded` | `marcaOnboarding` (`onboarding.ts`) | sí | propios | sí | NO | sí, estudiantes de sus programas | NO | no |
+| `proxima_cohorte` | `puedeVerOperacion` (`proxima-cohorte.ts`) | sí | propios | sí | NO | NO | NO | no |
+| `asignar_proxima_cohorte` | `puedeVerOperacion` (`asignar-proxima-cohorte.ts`); `asignarProximaCohorte` exige dueño o administrador por deal | sí | propios | sí | NO | NO | NO | no |
+| `editar_deal` | `puedeVerOperacion` (`editar-deal.ts`); `editarDeal` exige dueño o administrador | sí | propios | sí | NO | NO | NO | no |
+| `agendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`agendar-llamada.ts`) | solo con `operaComoCloser` | propios | sí | NO | NO | NO | no (efecto externo en Calendly) |
+| `reagendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`reagendar-llamada.ts`) | solo con `operaComoCloser` | propios | sí | NO | NO | NO | no (efecto externo en Calendly) |
 
 "propios" significa: la acción hereda `puedeTrabajarDeal` (`lib/deals/permiso.ts:19`) si la función compartida de la
 pantalla lo aplica. Esa herencia por acción es justo lo que el ticket 386 pide probar forjando la petición; aquí queda
@@ -158,7 +163,9 @@ vienen de tres fuentes: lo que el 386 dice que cada rol "necesita hacer", las ca
 | Reclamar un deal sin dueño | `reclamar_deal` |
 | Completar una cita agendada sin closer | `completar_agendada` |
 | Editar acuerdo de pago | falta (`cobertura.ts`) |
-| Agendar o reagendar llamada | falta (`cobertura.ts:127,123`) |
+| Agendar o reagendar llamada (en Calendly o manual) | `agendar_llamada`, `reagendar_llamada` |
+| Editar el descuento de la venta o el motivo de un Cierre Perdido | `editar_deal` |
+| Dejar un estudiante esperando una cohorte futura, o asignar varios a su cohorte | `proxima_cohorte`, `asignar_proxima_cohorte` |
 | Crear un deal o persona a mano | falta (`cobertura.ts:70,165`) |
 | Ceder su deal a otro closer | falta y fuera de alcance por decisión (ADR 0134; la app tampoco lo permite) |
 | Adjuntar comprobante como archivo | falta (`pedirSubida...`, `cobertura.ts:108,112`); el MCP solo acepta URL |
@@ -260,8 +267,8 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 | `asignarCompraAccion` (`:176`) | Empareja una compra de pasarela con un lead; toca caja, riesgo medio, baja frecuencia. |
 | `reclamarTodosPorSettearAccion` (`:168`) | Lote de reclamos; útil para gerente, riesgo medio por masivo; depende de `reclamarDealAccion`. |
 | `cambiarCohorteAccion` (`:118`) | Afecta cohorte y fechas de un estudiante (devuelve `fechaLimiteAjustada`, `deals/[id]/acciones.ts:655`); riesgo medio. |
-| `proximaCohorteAccion` (`:105`) y `asignarProximaCohorteAccion` (`:33`, en lote) | Cambian la meta de la cohorte vía asignación; frecuencia estacional (cierre de cohorte). |
-| `editarDealAccion` (`:94`) | Edita dueño y datos comerciales; el dueño ya se cubre con `reasignar_deal` (`reasignar-deal.ts:25` llama `editarDeal`). |
+| `proximaCohorteAccion` (`:105`) y `asignarProximaCohorteAccion` (`:33`, en lote) | Expuestas en la tanda O3 (`proxima_cohorte`, `asignar_proxima_cohorte`). Cambian la meta de la cohorte vía asignación; frecuencia estacional (cierre de cohorte). |
+| `editarDealAccion` (`:94`) | Expuesta en la tanda O3 (`editar_deal`: descuento y motivo de pérdida); el dueño se cubre con `reasignar_deal` (`reasignar-deal.ts:25` llama `editarDeal`). |
 | `marcarCortesiaAccion` (`:116`) | Cambia el tratamiento de una venta (cortesía); afecta métricas de caja y ventas separadas. |
 | `desmarcarOnboardedAccion` (`:117`) | Va con `marcarOnboardedAccion`; se priorizan juntas en el mismo PR. |
 
@@ -271,8 +278,8 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 
 | Acción | Argumento |
 |---|---|
-| `agendarLlamadaAccion` (`:127`) | Efecto externo en Calendly (crea cita); alto riesgo y requiere disponibilidad (`horasDisponiblesAccion`, `:126`, sin herramienta); mejor decidirlo antes. |
-| `reagendarLlamadaAccion` (`:123`) | Igual: efecto externo y cancelación pendiente (`deals/[id]/acciones.ts:735`). |
+| `agendarLlamadaAccion` (`:127`) | Expuesta en la tanda O3 (`agendar_llamada`, efecto externo). La vista previa comprueba la disponibilidad con la misma lectura de `horasDisponiblesAccion`, que sigue sin herramienta propia. |
+| `reagendarLlamadaAccion` (`:123`) | Expuesta en la tanda O3 (`reagendar_llamada`): efecto externo y cancelación de la cita vieja después de confirmar. |
 | `crearDeal` (`:70`) y `crearPersonaAccion` (`:165`) | Los leads entran por webhook (`restricciones.md#fuentes-de-verdad`); la creación manual es excepcional y toca dedup. |
 | `confirmarCorreoAccion` (`:160`) y `confirmarCorreoDesdeDealAccion` (`:100`) | Decisión de identidad de una persona; baja frecuencia y no se deshace limpio. |
 | `separarCorreoAccion` (`:161`) y `separarCorreoDesdeDealAccion` (`:101`) | Igual, riesgo de partir una persona. |

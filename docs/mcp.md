@@ -96,7 +96,8 @@ Las consultas son de solo lectura. Las escrituras siguen el molde preparar → c
 
 Las acciones disponibles son `mover_etapa`, `deshacer_evento`, `marcar_show`, `pegar_grain`,
 `corregir_resultado`, `registrar_abono`, `cambiar_plataforma_de_abono`, `anular_deal`,
-`anular_abono`, `anular_llamada`, `marcar_fallida`, `asignar_llamada_suelta` y `reasignar_deal`. Todas llaman el mismo caso de uso que la app y vuelven a
+`anular_abono`, `anular_llamada`, `marcar_fallida`, `asignar_llamada_suelta`, `reasignar_deal`, `proxima_cohorte`,
+`asignar_proxima_cohorte` (varios deals a la vez), `editar_deal`, `agendar_llamada` y `reagendar_llamada`. Todas llaman el mismo caso de uso que la app y vuelven a
 validar el alcance: un deal, una llamada o un abono de otro programa responde 404 y no revela que
 existe.
 
@@ -110,6 +111,20 @@ Students (programa con membresía; el deal tiene que ser un estudiante vigente, 
 y quién puede sobre ESE deal lo sigue decidiendo `puedeMarcarOnboarding` en `lib/deals/estudiante.ts`. El MCP no sube
 archivos: `pedirSubidaParaAbonoAccion`, `pedirSubidaComprobanteAccion` y `confirmarComprobanteAccion` (que cierra una
 subida) quedan `fuera` en `lib/mcp/cobertura.ts`.
+
+**Calendly desde el MCP (ticket 386, tanda O3).** `agendar_llamada` y `reagendar_llamada` hacen lo mismo que la ficha:
+con `modo: calendly` RESERVAN la cita por la API de Calendly a nombre del lead (`lib/deals/agendar-llamada.ts`, la misma
+función de la pantalla); con `modo: manual` solo guardan día, hora y link de una cita agendada fuera de Calendly. Día y hora
+son de Bogotá. La vista previa no reserva nada: lee el evento (closer o round robin), comprueba que la hora siga libre y dice
+en `aviso` qué se creará (invitado, fecha y hora, evento) y que no se deshace con `deshacer_evento`; en `reagendar_llamada`
+avisa además que cancelará la cita vieja en Calendly. La reserva ocurre al confirmar; la cancelación de la cita vieja y de
+las reemplazadas ocurre después de confirmar, como en `marcar_fallida`, y si falla queda una nota en el deal. Solo las usa
+quien trabaja leads (`trabajaLeads`): un gerente sin `operaComoCloser` no.
+
+`editar_deal` cambia el descuento de la venta (con motivo si el deal ya vendió) y el motivo de un Cierre Perdido, con el
+esquema de `esquemaEditarDeal`; la etapa y el dueño quedan fuera (`mover_etapa`, `reasignar_deal`). `proxima_cohorte` deja
+un deal esperando una cohorte futura de su programa; `asignar_proxima_cohorte` asigna la cohorte destino a varios deals que
+ya esperan (una fila de vista previa por deal; todos del mismo programa que la cohorte).
 
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa` y `registrar_abono`
 devuelven un evento para deshacer. `registrar_abono` devuelve el evento de creación del abono: al deshacerlo, el abono deja de contar
