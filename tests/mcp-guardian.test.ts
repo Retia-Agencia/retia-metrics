@@ -29,4 +29,20 @@ describe("contrato de seguridad del dominio MCP", () => {
     expect(fuente).toContain("outputSchema: herramienta.salida");
     expect(fuente).toContain("herramienta.salida.safeParse(estructurado)");
   });
+
+  it("ningún archivo de lib/mcp lee la request de Next: ni rolDeVista, ni alcanceDeDeals, ni cookies ni headers (ADR 0144)", () => {
+    // Fuera de una request de Next esas funciones revientan; el rol y el alcance salen de contexto.rol (alcanceDeDealsDeRol).
+    const prohibido = /\b(rolDeVista|alcanceDeDeals)\b|["']next\/headers["']/;
+    const archivos: string[] = [];
+    const recorrer = (dir: string) => {
+      for (const entrada of fs.readdirSync(dir, { withFileTypes: true })) {
+        const ruta = path.join(dir, entrada.name);
+        if (entrada.isDirectory()) recorrer(ruta);
+        else if (/\.tsx?$/.test(entrada.name)) archivos.push(ruta);
+      }
+    };
+    recorrer(path.join(RAIZ, "lib", "mcp"));
+    const infractores = archivos.filter((archivo) => prohibido.test(fs.readFileSync(archivo, "utf8"))).map((a) => path.relative(RAIZ, a));
+    expect(infractores).toEqual([]);
+  });
 });

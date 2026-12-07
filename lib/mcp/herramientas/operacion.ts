@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { abreFichaDeLead, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
-import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
+import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
@@ -51,7 +51,7 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda> = {
     const visibles = entrada.programa
       ? [await programaOperativoMcp(contexto, entrada.programa)]
       : await programasOperativosMcp(contexto);
-    const alcance = await alcanceDeDeals(contexto.session);
+    const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const resultados = await Promise.all(visibles.map(async (visible) => {
       const resultado = await buscarEnPrograma(contexto.db, visible.id, entrada.texto, alcance, {
         limite: entrada.tamano_de_pagina,
@@ -104,7 +104,7 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
   nombre: "buscar_leads",
   titulo: "Buscar personas",
   descripcion:
-    "Úsala cuando necesites encontrar a una persona dentro de un programa por nombre, correo o teléfono. Aplica los mismos filtros de Leads: deal, calidad, abandono, duplicado, fecha y orden. " +
+    "Úsala cuando necesites encontrar a una persona dentro de un programa por nombre, correo, teléfono o cédula. Aplica los mismos filtros de Leads: deal, calidad, abandono, duplicado, fecha y orden. " +
     "El texto requiere al menos dos caracteres y no se guarda en la bitácora. Devuelve hasta 50 filas y dice si hay otra página; cada fila incluye el enlace a la ficha.",
   entrada: entradaBuscar,
   salida: salidaDeBuscarLeads,
@@ -221,7 +221,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const camposInvalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_TARJETA as readonly string[]).includes(campo)) ?? [];
     if (camposInvalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${camposInvalidos.join(", ")}. Válidos: ${CAMPOS_DE_TARJETA.join(", ")}`, 422);
-    const alcance = await alcanceDeDeals(contexto.session);
+    const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const filtrosAplicados: FiltroAplicado[] = [];
     const parametros = parametrosDeTablero(entrada);
     if (entrada.dueno) {

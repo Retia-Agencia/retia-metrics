@@ -6,6 +6,21 @@ Todo sale del código; donde no se pudo derivar dice "sin fuente verificada". No
 Convención de citas: `archivo:línea`, líneas de `bb465175`. Regla de fondo: la capacidad del MCP es la de la app
 por rol (ADR 0129) y la decide `lib/auth/roles.ts`, nunca un rol escrito a mano en la herramienta.
 
+## Decisiones de Mani del 7-dic-2026
+
+Regla de fondo: el MCP queda listo para que cada rol haga desde una IA lo que hace en la UI, con las acciones de su
+alcance según el rol asignado a cada usuario.
+
+- **Customer success entra**, con su única acción de la app: el onboarding (`marcar_onboarded`, `desmarcar_onboarded`).
+- **Media queda fuera** del MCP por ahora.
+- **Tanda media completa:** comprobante tardío (`pegar_comprobante`) y link de pago (`marcar_link_enviado`), llamada
+  suelta (descartar o crear deal desde ella) y acuerdo de pago (`editar_acuerdo_de_pago`).
+- **Operación primero, configuración después.**
+- **Calendly (agendar y reagendar) y crear persona o deal a mano entran** al MCP.
+- **Subir un comprobante como archivo queda fuera** (el MCP no sube archivos); pegar el ENLACE sí entra.
+
+---
+
 ## 0. Cómo se decide quién puede
 
 | Pieza | Qué decide | Fuente |
@@ -18,7 +33,7 @@ por rol (ADR 0129) y la decide `lib/auth/roles.ts`, nunca un rol escrito a mano 
 | Alcance de programas | developer: todos los activos. gerente, paid_trafficker y media: los de su alcance configurable (o todos si no tienen filas). closer y customer_success: solo con membresía activa. | `lib/auth/alcance.ts:68-110`, `lib/auth/roles.ts:110` |
 | Alcance de deals | gerente y developer ven todos. Cualquier otro rol con operación (closer) ve solo los suyos. | `lib/auth/alcance-deals.ts:8-13` |
 | Quién trabaja un deal | Administrador (gerente, developer) o el closer dueño. Un deal sin dueño se reclama antes. | `lib/deals/permiso.ts:19-22` |
-| Reja central de deal | Toda acción cuyo objetivo es un deal comprueba que el deal sea visible para el actor al preparar y vuelve a comprobar su dueño actual dentro de la transacción al confirmar. Un deal ajeno responde igual que uno inexistente. | `lib/mcp/herramientas/acciones.ts` |
+| Reja central de deal | Toda acción cuyo objetivo es un deal comprueba que el deal sea visible para el actor al preparar y vuelve a comprobar su dueño actual dentro de la transacción al confirmar. Un deal ajeno responde igual que uno inexistente. Excepción: una acción que declara `ubicar` se ubica a sí misma; `marcar_onboarded` y `desmarcar_onboarded` lo hacen con el alcance de la pantalla Students (programa con membresía, deal que es estudiante), porque el customer success no es dueño de los estudiantes que ve. | `lib/mcp/herramientas/acciones.ts`, `lib/mcp/acciones/onboarding.ts` |
 
 Funciones de `roles.ts` que aparecen en la matriz (quién las cumple):
 
@@ -75,7 +90,7 @@ La columna "Función" es la que decide `puede`.
 | `preparar_accion` | `contexto.escritura` (`acciones.ts:104`), luego `accion.puede` (`acciones.ts:111`) | Cualquier rol con token de escritura la ve; sin acciones permitidas devuelve 403 con la lista. customer_success, paid_trafficker y media la ven pero no tienen ninguna acción. |
 | `confirmar_cambio` | `contexto.escritura` (`acciones.ts:201`), revalida alcance y acción (`:216,:220`) | Igual. Una vista previa vale diez minutos y se consume una vez. |
 
-### 1.3 Acciones (18), todas con `puede` en su archivo
+### 1.3 Acciones (24 con las de la tanda O1 del 7-dic; la tabla lista las 18 del 21-nov y, al final, las seis nuevas), todas con `puede` en su archivo
 
 | Acción | Función | gerente | closer | developer | paid | CS | media | Se deshace |
 |---|---|---|---|---|---|---|---|---|
@@ -97,6 +112,12 @@ La columna "Función" es la que decide `puede`.
 | `registrar_actividad` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
 | `anotar` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
 | `completar_agendada` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
+| `marcar_link_enviado` | `puedeVerOperacion` (`marcar-link-enviado.ts`) | sí | propios | sí | NO | NO | NO | no |
+| `editar_acuerdo_de_pago` | `puedeVerOperacion` (`editar-acuerdo-de-pago.ts`) | sí | propios | sí | NO | NO | NO | no |
+| `pegar_comprobante` | `puedeVerOperacion` (`pegar-comprobante.ts`); solo el ENLACE | sí | propios | sí | NO | NO | NO | no |
+| `marcar_cortesia` | `esAdministrador` (`marcar-cortesia.ts`), igual que `marcarCortesia` en la app | sí | NO | sí | NO | NO | NO | no (la app lo deshace desde el historial) |
+| `marcar_onboarded` | `marcaOnboarding` (`onboarding.ts`); sobre el deal decide `puedeMarcarOnboarding` | sí | propios | sí | NO | sí, estudiantes de sus programas (membresía activa) | NO | no (se corrige con `desmarcar_onboarded`) |
+| `desmarcar_onboarded` | `marcaOnboarding` (`onboarding.ts`) | sí | propios | sí | NO | sí, estudiantes de sus programas | NO | no |
 
 "propios" significa: la acción hereda `puedeTrabajarDeal` (`lib/deals/permiso.ts:19`) si la función compartida de la
 pantalla lo aplica. Esa herencia por acción es justo lo que el ticket 386 pide probar forjando la petición; aquí queda
@@ -105,7 +126,7 @@ como "sin fuente verificada por acción" salvo `reasignar_deal`, que se corta en
 
 ### 1.4 Lo que sale de la matriz
 
-- customer_success tiene 4 herramientas de lectura (`programas_visibles`, `capacidades`, `ficha_de_lead`, `cartera_vencida`) y ninguna acción.
+- customer_success tiene 4 herramientas de lectura (`programas_visibles`, `capacidades`, `ficha_de_lead`, `cartera_vencida`) y, desde el 7-dic (tanda O1), dos acciones: `marcar_onboarded` y `desmarcar_onboarded`. Para llegar al `deal_id` de un estudiante usa `cartera_vencida` o `ficha_de_lead`; no hay una lectura que liste todos los Students.
 - media tiene 2 (`programas_visibles`, `capacidades`) y ninguna acción.
 - paid_trafficker tiene 10 de lectura (9 si no hay conexión de SQL) y ninguna acción.
 - Ninguna herramienta es huérfana: las 20 están en un `HERRAMIENTAS` exhaustivo y 18 acciones en `ACCIONES`.
@@ -177,7 +198,7 @@ Acceso total (`esAccesoTotal`, `roles.ts:71`): cubre lo mismo que gerente más l
 |---|---|
 | Ver Students y cartera vencida | `cartera_vencida` |
 | Ver los datos básicos de un lead | `ficha_de_lead` |
-| Marcar y desmarcar el onboarding (su única acción en la app, `roles.ts:293-308`) | falta (`marcarOnboardedAccion`, `desmarcarOnboardedAccion`, `cobertura.ts:115,117`); sin ninguna acción, el rol no puede escribir |
+| Marcar y desmarcar el onboarding (su única acción en la app, `roles.ts:293-308`) | `preparar_accion` y `confirmar_cambio` con `marcar_onboarded` y `desmarcar_onboarded` (7-dic, tanda O1) |
 | Recibir avisos de estudiantes nuevos | fuera del MCP (WhatsApp, `roles.ts:311`), sin fuente verificada de que deba estar |
 
 ### media
@@ -214,6 +235,8 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 
 ### 3.1 Operación, prioridad alta (5)
 
+> 7-dic: `marcarOnboardedAccion` (y su par `desmarcarOnboardedAccion`) ya están expuestas; ver las decisiones de arriba.
+
 | Acción | Argumento en una línea |
 |---|---|
 | `registrarActividadAccion` (`cobertura.ts:106`) | Es el registro diario del closer sobre un deal; sin él, el MCP mueve etapas pero no deja la actividad que la ficha y la bandeja miden. |
@@ -223,6 +246,8 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 | `completarAgendadaAccion` de la bandeja (`:170`; también `:119` en la ficha) | La bandeja ya se lee por MCP y "agendados sin dueño/incompletos" es su pendiente más típico; hoy se ve pero no se puede resolver. |
 
 ### 3.2 Operación, prioridad media (13)
+
+> 7-dic, tanda O1 expuestas: `editarAcuerdoAccion`, `marcarLinkEnviadoAccion`, `pegarComprobanteAccion`, `marcarCortesiaAccion` y `desmarcarOnboardedAccion`. `confirmarComprobanteAccion` pasa a `fuera`: cierra la subida de un archivo, no hay archivo que confirmar sin subirlo.
 
 | Acción | Argumento |
 |---|---|
@@ -241,6 +266,8 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 | `desmarcarOnboardedAccion` (`:117`) | Va con `marcarOnboardedAccion`; se priorizan juntas en el mismo PR. |
 
 ### 3.3 Operación, prioridad baja (10)
+
+> 7-dic: `pedirSubidaParaAbonoAccion` y `pedirSubidaComprobanteAccion` pasan a `fuera` (decisión: subir archivo queda fuera). Agendar, reagendar y crear persona o deal entran por decisión de Mani; los hacen otras tandas.
 
 | Acción | Argumento |
 |---|---|
@@ -277,13 +304,19 @@ Quién las hace en la app: administrador (`configuraPrograma`, `roles.ts:271`) s
 
 ## 4. Preguntas abiertas para Mani
 
+Respondidas el 7-dic (ver las decisiones al inicio):
+
+- ~~2. ¿`media` entra al alcance del 386?~~ No: media queda fuera.
+- ~~5. ¿customer_success necesita la acción de onboarding en este ciclo?~~ Sí: customer success entra, con onboarding.
+- ~~8. ¿Agendar y reagendar en Calendly entran al MCP?~~ Sí, entran (también crear persona o deal a mano).
+- ~~9. ¿La carga de comprobantes como archivo se queda en la app?~~ Sí: subir archivo queda fuera; el MCP solo recibe el enlace.
+- ~~7. ¿Se mide la frecuencia real antes de fijar las altas?~~ Superada: la regla es paridad con la UI por rol, operación primero y configuración después, no una priorización por frecuencia.
+
+Siguen abiertas:
+
 1. ¿Los requerimientos de la sección 2 son los que quieres por rol? El 386 pide la matriz "revisada con Mani" y no los enumera.
-2. ¿`media` entra al alcance del 386? Hoy no está en el ticket y su única vía de escritura es la vista de contenido.
 3. ¿Cuenta cada entrada de `cobertura.ts` o cada capacidad distinta? Son 32 contra 28 de operación (duplicados entre pantallas).
 4. ¿Qué closers necesitan ver sus propias cifras (ventas, comisión) por el MCP? Hoy no tienen `resumen_del_hub` ni `consultar_hechos`; solo `consultar_metrica` con `no_agendaron`. Es el hueco más grande del closer en lectura.
-5. ¿customer_success necesita al menos la acción de onboarding en este ciclo? Hoy puede leer pero no escribir.
 6. ¿`operaComoCloser` debe abrir las herramientas de operación a un customer_success o paid_trafficker? Las herramientas piden `puedeVerOperacion` (por rol), no `trabajaLeads` (por capacidad); la app sí respeta la bandeja (ADR 0084).
-7. ¿Se mide la frecuencia real con `change_log` antes de fijar las 5 altas? La prioridad actual es inferencia.
-8. ¿Agendar y reagendar en Calendly entran al MCP o quedan en la app por el efecto externo (como OAuth y secretos)?
-9. ¿La carga de comprobantes como archivo se queda en la app y el MCP solo acepta URL (`registrar-abono.ts:13`)? Es decisión de producto, no de código.
 10. ¿La lectura de `ficha_de_lead` para customer_success debe aplicar el recorte `veSoloLoBasicoDelLead` también en el MCP? El adaptador pasa el rol (`operacion.ts:153`); no pude verificar que recorte.
+11. (Nueva, 7-dic) ¿Customer success necesita una lectura que liste los Students (con su `deal_id` y filtro de onboarding)? Hoy llega al `deal_id` por `cartera_vencida` (solo vencidos) o `ficha_de_lead`.

@@ -58,6 +58,43 @@ export async function huellaDeAccionDeal(db: Db, dealId: string, opciones: { blo
   return createHash("sha256").update(estable ?? "null").digest("hex");
 }
 
+/** Los campos del deal que cobro y onboarding leen y escriben; una sola lectura para vista previa, ensayo y huella. */
+export interface CamposDeCobroDeDeal {
+  handoffEn: Date | null;
+  acuerdoPago: string | null;
+  fechaLimitePago: string | null;
+  onboardedAt: Date | null;
+  cortesia: boolean;
+}
+
+export async function camposDeCobroDeDeal(
+  db: Db,
+  dealId: string,
+  opciones: { bloquear?: true } = {},
+): Promise<CamposDeCobroDeDeal | null> {
+  const consulta = db.select({
+    handoffEn: deals.handoffEn,
+    acuerdoPago: deals.acuerdoPago,
+    fechaLimitePago: deals.fechaLimitePago,
+    onboardedAt: deals.onboardedAt,
+    cortesia: deals.cortesia,
+  }).from(deals).where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
+  const [fila] = opciones.bloquear ? await consulta.for("update", { of: deals }) : await consulta;
+  return fila ?? null;
+}
+
+/** Como `huellaDeAccionDeal`, y además cambia si cambia cualquiera de los campos de `camposDeCobroDeDeal`. */
+export async function huellaDeAccionDealConCamposDeCobro(
+  db: Db,
+  dealId: string,
+  opciones: { bloquear?: true } = {},
+): Promise<string | null> {
+  const base = await huellaDeAccionDeal(db, dealId, opciones);
+  const campos = await camposDeCobroDeDeal(db, dealId, opciones);
+  if (!base || !campos) return null;
+  return createHash("sha256").update(`${base}\u0000${textoDeBitacora(campos) ?? "null"}`).digest("hex");
+}
+
 export async function estadoParaAccionLlamada(db: Db, callId: string, opciones: { bloquear?: true } = {}) {
   const consulta = db.select({
     id: calls.id, dealId: calls.dealId, resultado: calls.resultado, linkGrain: calls.linkGrain,
@@ -72,6 +109,7 @@ export async function estadoParaAccionAbono(db: Db, abonoId: string, opciones: {
   const consulta = db.select({
     id: abonos.id, dealId: abonos.dealId, monto: abonos.monto,
     plataformaId: abonos.plataformaId, anuladoEn: abonos.anuladoEn,
+    comprobanteUrl: abonos.comprobanteUrl, comprobanteArchivoId: abonos.comprobanteArchivoId,
   }).from(abonos).where(and(eq(abonos.id, abonoId), incluyendoAnulados(abonos)));
   const [fila] = opciones.bloquear ? await consulta.for("update", { of: abonos }) : await consulta;
   return fila ?? null;
