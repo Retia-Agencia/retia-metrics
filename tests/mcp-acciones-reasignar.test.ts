@@ -203,7 +203,8 @@ describe("acción MCP reasignar_deal", () => {
       eq(changeLog.campo, "ownerUserId"),
     ));
     expect(cambios).toHaveLength(1);
-    expect(cambios[0].origen).toBe("app");
+    // reasignar_deal es una acción del MCP: su rastro dice `mcp` (antes quedaba `app` porque editarDeal no recibía el origen).
+    expect(cambios[0].origen).toBe("mcp");
     expect((await db.select({ owner: deals.ownerUserId }).from(deals).where(eq(deals.id, deal.id)))[0].owner).toBe(nuevoDuenoId);
     expect((await db.select({ closer: calls.closerUserId }).from(calls).where(eq(calls.id, llamada.id)))[0].closer).toBe(closerId);
 

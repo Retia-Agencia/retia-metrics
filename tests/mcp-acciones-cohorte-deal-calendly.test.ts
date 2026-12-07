@@ -126,8 +126,10 @@ async function origenesDelRastro(tabla: string, registroId: string, campo?: stri
 describe("próxima cohorte por el MCP", () => {
   it("un deal de otro programa no se manda a la cohorte de este, ni uno solo ni en lote", async () => {
     // Falla si alguien quita la reja de programa: un closer mandaría estudiantes a una cohorte que no es de su programa.
-    const dealA = await nuevoDeal(programaA, { pendiente: "proxima_cohorte" });
-    const dealB = await nuevoDeal(programaB, { pendiente: "proxima_cohorte" });
+    // El CHECK deals_esperando_corte_con_texto exige destino o texto cuando el pendiente es proxima_cohorte.
+    const esperando = { pendiente: "proxima_cohorte", cohorteDestinoTexto: "Próxima cohorte" } as const;
+    const dealA = await nuevoDeal(programaA, esperando);
+    const dealB = await nuevoDeal(programaB, esperando);
 
     // Un deal del programa B dentro del programa A: la reja de programa lo trata como inexistente.
     const lote = await preparar("asignar_proxima_cohorte", { deal_ids: [dealA.id, dealB.id], id_de_la_cohorte: cohorteFuturaA });
