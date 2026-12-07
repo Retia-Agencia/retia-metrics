@@ -44,7 +44,9 @@ export async function GET(
         etapa: NOMBRE_DE_ETAPA[student.etapa],
         dueno: student.ownerNombre,
         valorVendidoUsd: linea.valorVendidoUsd,
-        pagadoUsd: linea.abonadoUsd,
+        // Con algún abono en otra moneda `abonadoUsd` es 0 por falta de cálculo, no porque no
+        // hayan pagado: vacío, con el mismo criterio que el saldo (#moneda-visible).
+        pagadoUsd: linea.sinSaldoPorque === "moneda_distinta" ? null : linea.abonadoUsd,
         saldoUsd: linea.saldoUsd,
         primerAbono: linea.diaDeVenta,
         onboarding: student.onboardedAt ? fechaDeInstanteEnBogota(student.onboardedAt) : null,

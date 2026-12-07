@@ -26,4 +26,18 @@ describe("csvDeStudents", () => {
     expect(csv.startsWith("﻿")).toBe(true);
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
   });
+
+  it("pagado_usd va vacío cuando no hay suma en USD, no 0", () => {
+    const filas = csvDeStudents([{ ...base, pagadoUsd: null, saldoUsd: null }]).split("\r\n");
+    expect(filas[1]).toContain('"1000","","","2026-11-05"');
+  });
+
+  it("la cédula con ceros a la izquierda o larga sale como texto para que Excel no la corrompa", () => {
+    const filas = csvDeStudents([
+      { ...base, cedula: "0012345678901234567" },
+      { ...base, cedula: "=1+1" },
+    ]).split("\r\n");
+    expect(filas[1]).toContain('"=""0012345678901234567"""');
+    expect(filas[2]).toContain(`"'=1+1"`);
+  });
 });
