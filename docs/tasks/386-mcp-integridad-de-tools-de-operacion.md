@@ -30,7 +30,8 @@ status: en curso  # 1-dic: PR #115 (24143448) en main; falta matriz revisada con
   su test dueño `tests/mcp-acciones-alcance.test.ts`, que recorre `ACCIONES`. Tanda alta del closer: `reclamar_deal`,
   `registrar_actividad`, `anotar` (solo comentario y próximo contacto), `completar_agendada` y la lectura
   `mis_cifras` (Mi espacio › Métricas). `esquemaActividad` y `esquemaCompletar` viven en `lib/deals/`.
-- **Sigue (próxima sesión de MCP):** 474 (alcance de las lecturas desde el rol); tanda media de
+- **7-dic:** 474 hecho (PR #167).
+- **Sigue (próxima sesión de MCP):** tanda media de
   `docs/mcp-matriz-rol-tool.md` §3.2 (acuerdo de pago, link de pago enviado, comprobante tardío, descartar o crear
   deal desde una llamada suelta); `anotar` con reagenda y próxima cohorte; revisar la matriz con Mani.
 - **Decidido fuera del MCP por ahora:** agendar y reagendar en Calendly, crear persona o deal a mano, subir
