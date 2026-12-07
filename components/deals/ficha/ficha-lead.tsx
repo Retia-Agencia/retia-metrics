@@ -6,10 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FichaDeDeal } from "@/lib/queries/ficha-deal";
+import { CampoCedula } from "@/components/leads/campo-cedula";
 import { Dato, Vacio } from "./campos";
 
 /** `rutaDelLead`: la ficha del lead (ticket 073), con todos sus envíos y sus otros deals. */
-export function FichaLead({ ficha, rutaDelLead }: { ficha: FichaDeDeal; rutaDelLead: string }) {
+export function FichaLead({ ficha, rutaDelLead, puedeEscribirCedula }: { ficha: FichaDeDeal; rutaDelLead: string; puedeEscribirCedula: boolean }) {
   const { lead } = ficha;
   async function copiar(valor: string) {
     try {
@@ -36,6 +37,7 @@ export function FichaLead({ ficha, rutaDelLead }: { ficha: FichaDeDeal; rutaDelL
           <Dato etiqueta="Nombre">{lead.nombre}</Dato>
           <Dato etiqueta="Correo">{lead.email}</Dato>
           <Dato etiqueta="Teléfono">{lead.telefono}</Dato>
+          <CampoCedula leadId={lead.id} cedula={lead.cedula} puedeEditar={puedeEscribirCedula} />
         </dl>
         {ficha.contactos.length === 0 ? (
           <Vacio>Este lead no tiene contactos adicionales.</Vacio>

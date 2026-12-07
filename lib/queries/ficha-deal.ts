@@ -211,6 +211,8 @@ export interface FichaDeDeal {
     nombre: string | null;
     email: string;
     telefono: string | null;
+    /** Documento de identidad normalizado (ticket 517), o `null`. */
+    cedula: string | null;
   };
   /**
    * El origen del deal: los UTM del envio que lo abrio, completos (ADR 0060). `null` = el
@@ -744,6 +746,7 @@ export async function fichaDeDeal(
       nombre: lead.nombre,
       email: lead.emailNormalizado,
       telefono: lead.telefono,
+      cedula: lead.cedula,
     },
     origen: deal.submissionOrigenId && fila.envioId && fila.envioFecha
       ? {

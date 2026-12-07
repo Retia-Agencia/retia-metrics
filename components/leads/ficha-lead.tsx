@@ -9,6 +9,7 @@ import type { DealDeLaFicha, EnvioDeLaFicha, FichaDeLead, ValorDeCampo } from "@
 import type { LeadEnOtroPrograma } from "@/lib/queries/otros-programas-del-correo";
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
 import { TONO_DE_ETAPA, TONO_DE_PENDIENTE } from "@/components/deals/etapa-tono";
+import { CampoCedula } from "@/components/leads/campo-cedula";
 import { EnvioDesplegable } from "@/components/leads/envio-desplegable";
 
 /**
@@ -41,7 +42,7 @@ function dia(instante: Date | null): string | null {
   return instante ? fecha(fechaDeInstanteEnBogota(instante)) : null;
 }
 
-export function FichaLeadCabecera({ ficha }: { ficha: FichaDeLead }) {
+export function FichaLeadCabecera({ ficha, puedeEscribirCedula }: { ficha: FichaDeLead; puedeEscribirCedula: boolean }) {
   return (
     <Card>
       <CardContent className="space-y-4">
@@ -61,6 +62,7 @@ export function FichaLeadCabecera({ ficha }: { ficha: FichaDeLead }) {
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
           <Dato etiqueta="Correo">{ficha.email}</Dato>
           <Dato etiqueta="Teléfono">{ficha.telefono}</Dato>
+          <CampoCedula leadId={ficha.id} cedula={ficha.cedula} puedeEditar={puedeEscribirCedula} />
           <Dato etiqueta="Aplicaciones">
             <span className="cifra">{num(ficha.numAplicaciones)}</span>
           </Dato>
