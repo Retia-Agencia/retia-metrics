@@ -37,7 +37,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [x] | 506 | [Se retira la pestaña Hoy](./506-retiro-de-hoy.md) | 501, 504, 505 | done · 4-dic · PR #149 · recorrido de ambos Hubs y redirecciones · Objetivos en una sola capa |
 | [x] | 507 | [Dinero y Pauta podadas](./507-dinero-y-pauta-podadas.md) | 501, 505 | done · 4-dic · PR #147 y #148 · recorrido en claro, oscuro y 375 px · Dinero desglosa la caja por origen; Pauta usa las fórmulas del Excel |
 | [x] | 508 | [El Hub de todos los programas con la misma estructura](./508-hub-de-todos-con-la-misma-estructura.md) | 504 a 507 | done · 4-dic · totales, comparativo por programa y detalle del elegido en las cuatro pestañas · recorrido en claro, oscuro y 375 px · cierra el 422 |
-| [ ] | 509 | [Juanito manda a las 7 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) | 501 | todo · espera O-8 (Alejo) |
+| [ ] | 509 | [Juanito manda a las 7:30 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) | 501 | todo · O-8 resuelta por Mani 7-dic (7:30, lunes con sábado y domingo, grupos de ventas en el ticket) |
 | [x] | 510 | [Cuadre del Hub con lo real](./510-cuadre-del-hub-con-lo-real.md) | · | done · 6-dic · sin Excel (Mani): cuadre automático por combinación de filtros, anular línea anula abonos (enmienda ADR 0137 §10) |
 | [x] | 511 | [La cabecera del Hub: una sola línea de contexto](./511-cabecera-del-hub.md) | 505, 506 | done · 6-dic · visto bueno de Mani · boceto reemplazado por recorrido visual |
 | [x] | 514 | [La cabecera de `/hub` igual a la del programa, y «Más filtros» se abre al lado](./514-cabecera-de-hub-todos-y-mas-filtros-al-lado.md) | 508, 511 | done · 6-dic |

@@ -423,7 +423,7 @@ Objetivo: saber si la diferencia entre el Excel y el CRM es del cálculo o de la
 |---|---|---|---|
 | O-4 | El Excel de Comunicarte (las discrepancias de la reunión son de Comunicarte; el Excel que hay es de Tactical) | Alejo, vía Mani | Pedírselo antes de la 510 |
 | O-7 | La escalera llama «Cerró con seguimiento» a pagar días después de la llamada; choca con el tipo Seguimiento (la cita que cerró fue un seguimiento) | Mani | Renombrar el grupo a «Cerró días después» en el ticket 504 |
-| O-8 | El mensaje de las 7 a. m. del lunes: ¿trae el domingo solo, o sábado y domingo? ¿Qué grupo de WhatsApp por programa? | Alejo | Lunes con sábado y domingo, uno por día; el grupo de ventas de cada programa |
+| O-8 | El mensaje de las 7 a. m. del lunes: ¿trae el domingo solo, o sábado y domingo? ¿Qué grupo de WhatsApp por programa? | Alejo | **Resuelta por Mani (7-dic):** 7:30 a. m.; lunes con sábado y domingo, uno por día; el grupo de ventas de cada programa (Ventas JP Vieira y Ventas ComunicArte, ids en el ticket 509) |
 
 ## 10. Revisión del 3-dic: redundancias y fallas corregidas (503 a 513)
 
