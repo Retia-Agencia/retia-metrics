@@ -3,7 +3,7 @@ id: 509
 etapa: avisos
 serves: "docs/hub-simple.md §7 · D-10 · pedidos P-8 y P-9 de Alejo · reemplaza al 342 y al 344"
 depends: [501]
-status: todo
+status: en curso
 ---
 
 # 509 · Juanito manda a las 7:30 a. m. el cierre de ayer por closer
@@ -54,6 +54,17 @@ miembros). Se cargan desde la UI una vez desplegado.
 - **Grupos:** el grupo de ventas de cada programa, en la tabla de arriba.
 - **Los pushes a closers se quedan como están** (Mani, 7-dic): se revisó quitar el Push 5 o los pendientes de las 8:00 y
   se decidió no quitar nada.
+
+## Decisiones de implementación (lado CRM, 7-dic)
+
+- **Todas las cohortes.** Las cifras son las de Comercial › El día filtrado por closer y día **con la cohorte en «Todas»**,
+  no con la activa (el filtro por defecto del Hub). Medido en producción del 30-nov al 7-dic: entre 1 y 4 citas diarias por
+  programa son de deals de otra cohorte (Comunicarte 30-nov: 10 citas, 6 de la cohorte vigente); con la activa la closer
+  vería menos de lo que hizo y no podría confirmar.
+- **Quién tiene línea:** el closer con citas, realizadas o ventas ese día. Las citas sin closer salen como «Sin closer», al
+  final, para que la suma del bloque cuadre con El día del programa.
+- **Realizadas parcial:** la línea dice cuántas citas pasadas siguen sin resultado (`showPorCitaDelRango().sinMarcar`).
+- **`destino` obligatorio:** a diferencia del reporte de pauta, el cierre no tiene grupo por defecto en Juanito.
 
 ## Done cuando
 
