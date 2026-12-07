@@ -122,14 +122,14 @@ export async function sembrarDorada(db: Db): Promise<SemillaDorada> {
     return d.id;
   }
 
-  async function abono(clave: ClaveDeal, programId: string, fecha: string, monto: string, extra: { moneda?: string; concepto?: "ticket" | "adicional"; anulado?: boolean } = {}) {
+  async function abono(clave: ClaveDeal, programId: string, fecha: string, monto: string, extra: { moneda?: string; lineaSinClasificar?: boolean; anulado?: boolean } = {}) {
     await abonoDePrueba(db, {
       dealId: ids[clave],
       programId,
       fecha,
       monto,
       moneda: extra.moneda ?? "USD",
-      concepto: extra.concepto ?? "ticket",
+      lineaSinClasificar: extra.lineaSinClasificar,
       registradoPorUserId: closer.id,
       anuladoEn: extra.anulado ? bogota("2026-11-01", "10:00") : null,
       anuladoPor: extra.anulado ? gerente.id : null,
@@ -159,7 +159,7 @@ export async function sembrarDorada(db: Db): Promise<SemillaDorada> {
   await abono("a1_parcial", pa.id, "2026-10-14", "77", { anulado: true });
   await abono("a2_completo", pa.id, "2026-10-20", "600");
   await abono("a2_completo", pa.id, "2026-10-28", "400");
-  await abono("a2_completo", pa.id, "2026-11-01", "120", { concepto: "adicional" });
+  await abono("a2_completo", pa.id, "2026-11-01", "120", { lineaSinClasificar: true });
   await abono("a3_perdida", pa.id, "2026-10-15", "200");
   await abono("a4_noche", pa.id, "2026-10-31", "300");
   await abono("a5_cohorte3", pa.id, "2026-11-02", "700");

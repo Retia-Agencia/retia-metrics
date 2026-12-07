@@ -89,7 +89,7 @@ describe("las tres cifras (369)", () => {
     }).returning();
     await abonoDePrueba(db, {
       programId, dealId: deal.id, lineaId: linea.id, registradoPorUserId: closerA.id,
-      fecha: "2026-12-03", monto: "100", moneda: "USD", concepto: "ticket",
+      fecha: "2026-12-03", monto: "100", moneda: "USD",
     });
 
     const octubre = { desde: "2026-10-01", hasta: "2026-10-31" };
@@ -126,7 +126,7 @@ describe("las tres cifras (369)", () => {
     await db.update(abonos).set({ anuladoEn: AHORA, anuladoPor: closerA.id, motivoAnulacion: "Error de prueba" }).where(eq(abonos.id, anulado.id));
     const antes = await dineroDeVentas(db, [venta.id]);
     const cajaAntes = await cajaRecaudada(alcance(), db);
-    await abonoDePrueba(db, { programId, dealId: venta.id, registradoPorUserId: closerA.id, fecha: "2026-10-08", monto: "100", moneda: "USD", concepto: "adicional" });
+    await abonoDePrueba(db, { programId, dealId: venta.id, registradoPorUserId: closerA.id, fecha: "2026-10-08", monto: "100", moneda: "USD", lineaSinClasificar: true });
 
     expect(antes).toMatchObject({ vendido: 1500, recaudado: 500, porCobrar: 1000 });
     expect(await dineroDeVentas(db, [venta.id])).toEqual({

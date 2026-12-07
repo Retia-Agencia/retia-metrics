@@ -208,7 +208,7 @@ export const registroAbonos = {
   comprobanteUrl: restaurar(abonos, "abonos", "comprobanteUrl"),
   comprobanteArchivoId: restaurar(abonos, "abonos", "comprobanteArchivoId"),
   registradoPorUserId: identidad, closerId: sistema, origen: identidad, referenciaExterna: identidad,
-  concepto: no("Un pago mal registrado se deshace anulando el abono."), nota: restaurar(abonos, "abonos", "nota"),
+  nota: restaurar(abonos, "abonos", "nota"),
   anuladoEn: anulacion, anuladoPor: anulacion, motivoAnulacion: anulacion,
   huellaMigracion: sistema, createdAt: identidad,
 } satisfies Record<keyof typeof abonos.$inferSelect, ReglaDeCampo>;

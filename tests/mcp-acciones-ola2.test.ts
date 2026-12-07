@@ -171,7 +171,7 @@ async function casoDeAbono(
     fecha: "2026-11-13",
     monto: "25",
     moneda: "USD",
-    concepto: "adicional",
+    lineaSinClasificar: true,
     nota: "Mentoría",
     plataformaId,
     registradoPorUserId: frontera.ownerUserId,
@@ -224,7 +224,7 @@ async function casoDeCobro(
     fecha: "2026-11-13",
     monto: "25",
     moneda: "USD",
-    concepto: "adicional",
+    lineaSinClasificar: true,
     plataformaId,
     registradoPorUserId: frontera.ownerUserId,
   });
@@ -366,7 +366,7 @@ describe("acciones MCP ola 2", () => {
 
   it("link enviado, acuerdo de pago y comprobante tardío confirman con rastro mcp y sin tocar etapa ni caja", async () => {
     const dealId = await nuevoDeal("atendido");
-    const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", concepto: "adicional", plataformaId, registradoPorUserId: closerId });
+    const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, plataformaId, registradoPorUserId: closerId });
     const etapaAntes = (await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa;
     const pagosAntes = (await db.select().from(abonos).where(eq(abonos.dealId, dealId))).length;
 
@@ -412,7 +412,7 @@ describe("acciones MCP ola 2", () => {
 
   it("cambiar_plataforma_de_abono confirma, deja rastro mcp y, como en la app, no se deshace", async () => {
     const dealId = await nuevoDeal();
-    const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", concepto: "adicional", nota: "Mentoría", plataformaId, registradoPorUserId: closerId });
+    const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, nota: "Mentoría", plataformaId, registradoPorUserId: closerId });
     const resultado = await aplicar("cambiar_plataforma_de_abono", { deal_id: dealId, abono_id: abono.id, plataforma_id: otraPlataformaId, motivo: "Plataforma equivocada" });
     expect((await db.select().from(abonos).where(eq(abonos.id, abono.id)))[0].plataformaId).toBe(otraPlataformaId);
     expect(evento(resultado)).toBeNull();
@@ -426,7 +426,7 @@ describe("acciones MCP ola 2", () => {
     let argumentos: Record<string, unknown> = { deal_id: dealId, motivo };
     let tabla: typeof deals | typeof abonos | typeof calls = deals;
     let id = dealId;
-    if (accion === "anular_abono") { const fila = (await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", concepto: "adicional", nota: "Mentoría", plataformaId, registradoPorUserId: closerId }))[0]; id = fila.id; tabla = abonos; argumentos = { ...argumentos, abono_id: id }; }
+    if (accion === "anular_abono") { const fila = (await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, nota: "Mentoría", plataformaId, registradoPorUserId: closerId }))[0]; id = fila.id; tabla = abonos; argumentos = { ...argumentos, abono_id: id }; }
     if (accion === "anular_llamada") { id = await nuevaLlamada(dealId); tabla = calls; argumentos = { ...argumentos, llamada_id: id }; }
     const previa = await preparar(accion, argumentos);
     expect(previa.filas).toEqual([expect.objectContaining({ detalle: { aviso: "Una anulación no se puede deshacer." } })]);
@@ -473,7 +473,7 @@ describe("acciones MCP ola 2", () => {
         fecha: "2026-11-12",
         monto: "20",
         moneda: "USD",
-        concepto: "adicional",
+        lineaSinClasificar: true,
         plataformaId,
         registradoPorUserId: closerId,
       });

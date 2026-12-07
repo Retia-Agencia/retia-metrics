@@ -90,7 +90,7 @@ async function escenario() {
     { programId, dealId: venta.id, resultado: "show", fechaAgenda: new Date("2026-10-06T10:00:00-05:00"), createdAt: new Date("2026-10-06T09:00:00-05:00") },
     { programId, dealId: venta.id, resultado: "no_show", createdAt: new Date("2026-10-07T10:00:00-05:00") },
   ]);
-  await abonoDePrueba(db, { programId, dealId: venta.id, fecha: "2026-10-06", monto: "300", moneda: "USD", concepto: "ticket" });
+  await abonoDePrueba(db, { programId, dealId: venta.id, fecha: "2026-10-06", monto: "300", moneda: "USD" });
   const sinAnuncio = await envio({ anuncio: false, dia: "2026-10-01" });
   await vender(sinAnuncio, "100", "2026-10-08");
   await vender(await envio({ dia: "2026-10-01" }), "999", "2026-10-03", true);
