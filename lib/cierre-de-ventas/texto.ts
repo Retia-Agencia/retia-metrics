@@ -37,8 +37,8 @@ function linea(l: LineaDeCloser): string {
   return `• ${l.closer}: ${plural(l.citas, "cita", "citas")} · ${realizadas} · ${plural(l.ventas, "venta", "ventas")}`;
 }
 
-export function textoDelCierre(bloques: readonly BloqueDelDia[]): string {
-  const partes = ["*Cierre de ayer*"];
+export function textoDelCierre(programa: string, bloques: readonly BloqueDelDia[]): string {
+  const partes = [`*Cierre de ventas · ${programa}*`];
   for (const bloque of bloques) {
     partes.push(`*${DIAS_DE_LA_SEMANA[diaDeLaSemana(bloque.dia)]} ${fecha(bloque.dia)}*\n${bloque.closers.map(linea).join("\n")}`);
   }

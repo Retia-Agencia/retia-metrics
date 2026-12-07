@@ -30,7 +30,7 @@ suma a ellos.
    funciones que las tarjetas de Comercial (`lib/hub/cifras-de-comercial.ts`, 501 y 503), filtradas por ese closer y ese día
    de Bogotá. Si Realizadas es parcial (citas pasadas sin resultado), la línea lo dice. Un día sin actividad en todo el
    programa no produce bloque; un programa sin bloques no produce mensaje. El lunes trae sábado y domingo, un bloque por
-   día, en un solo mensaje. Título «Cierre de ayer», sin línea de cierre (Mani, 7-dic): cada closer confirma o corrige respondiendo en el grupo. Solo conteos y nombres de
+   día, en un solo mensaje. Título «Cierre de ventas · <programa>», sin línea de cierre (Mani, 7-dic): cada closer confirma o corrige respondiendo en el grupo. Solo conteos y nombres de
    closer: ningún dato personal de leads.
 4. **Juanito** (su repo, OK de Mani el 7-dic): cron `30 7 * * *` Bogotá (`CIERRE_VENTAS_CRON`), pide el endpoint y entrega
    cada `texto` a su `destino`. Deduplica por `programa:día` en su SQLite para no repetir si reinicia. URL derivada de la del

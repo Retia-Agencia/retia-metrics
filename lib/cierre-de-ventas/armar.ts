@@ -75,7 +75,7 @@ export async function cierreDeVentas(
       slug: configuracion.slug,
       destino: configuracion.destino,
       dias: bloques.map((bloque) => bloque.dia),
-      texto: textoDelCierre(bloques),
+      texto: textoDelCierre(configuracion.programa, bloques),
     });
   }
   return { envios };
