@@ -3,7 +3,7 @@ id: 303
 etapa: envios-falsos
 serves: "ADR 0105 punto 2 (las reglas)"
 depends: []
-status: todo
+status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 303 — Las reglas deterministas de un envío falso

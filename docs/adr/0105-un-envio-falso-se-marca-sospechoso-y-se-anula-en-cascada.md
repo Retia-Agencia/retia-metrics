@@ -1,6 +1,6 @@
 # 0105: Un envío falso se marca Sospechoso y se anula en cascada; nada se borra ni se anula solo
 
-- **Estado:** aceptado, 23-oct-2026 (Mani, grill del filtro de envíos falsos).
+- **Estado:** retirado el 7-dic-2026 (Mani descarta el frente de envíos falsos; no se construyó nada: tickets 301 a 307 descartados). Antes: aceptado, 23-oct-2026 (Mani, grill del filtro de envíos falsos).
 - **Confirma:** ADR 0026 (anular, nunca borrar lo que ya se usó), ADR 0038 (anulado es una marca ortogonal, no una
   etapa), ADR 0058 (un envío con firma buena nunca se pierde), ADR 0096 (cancelar en el CRM cancela en Calendly).
 - **Amplía:** ADR 0026 y 0038: la vigencia pasa a cubrir también envíos y leads.

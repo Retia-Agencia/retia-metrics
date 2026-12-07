@@ -31,7 +31,7 @@ ticket queda `en main`. Los briefs `142-brief-codex-tanda-*.md` y `151-brief-cod
 | Cerrados `done` (14) | 258, 297, 298, 314, 363, 364, 368, 436, 439, 447, 450, 457, 458, 470 |
 | Quedan `en main` con verificación pendiente (27) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 407, 408, 412, 424, 426, 428, 431, 432, 433, 434, 435, 449, 456, 473, 512, 516 |
 | Sin cambio por evidencia contradictoria (2) | 429 (la fila de Envíos es provisional y espera la decisión de Mani), 410 (su decisión del 9-nov es condicional: «no se construye mientras no haya pagos reales en COP») |
-| Descartados (5) | 075, 124, 248, 335, 261 |
+| Descartados (12) | 075, 124, 248, 335, 261; 301 a 307 (frente de envíos falsos, Mani 7-dic, ADR 0105 retirado) |
 | Fusionados (10) | 153 en 154, 243 en 435, 285 en 298, 287 en 350, 340 y 341 en 428, 441 y 442 en 471, 453 en 242, 455 en 448 |
 
 El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su archivo cambió, la tabla no).
@@ -75,13 +75,6 @@ Corrección del 7-dic en el 509: la migración 0169 está aplicada (la tabla `ci
 
 Sin cambio en su archivo ni en su fila; Mani decide qué hacer con ellos antes del handoff.
 
-- 301: Vigencia de envíos
-- 302: Vigencia de leads
-- 303: Las reglas deterministas de un envío falso
-- 304: El veredicto de cada envío y la marca Sospechoso
-- 305: El juez Haiku
-- 306: Aviso, pestaña Sospechosos en Inbox y "Es real"
-- 307: Anular por envío falso, en cascada
 - 308: Piloto de dCal
 - 322: El esquema del cockpit en el CRM y el traslado único
 - 323: La fachada del CRM para n8n y el repunte de los workflows
@@ -745,13 +738,13 @@ día. Cola de migraciones: 301 y después 304. El 303 no toca la base y arranca 
 
 | ✓ | # | Ticket | Depende de | Estado |
 |---|---|---|---|---|
-| [ ] | 301 | [Vigencia de envíos](./301-vigencia-de-envios.md) (migración de `submissions` y `leads`) | — | todo |
-| [ ] | 302 | [Vigencia de leads](./302-vigencia-de-leads.md) | 301 | todo |
-| [ ] | 303 | [Las reglas deterministas de un envío falso](./303-reglas-de-envio-falso.md) | — | todo |
-| [ ] | 304 | [El veredicto de cada envío y la marca Sospechoso](./304-veredicto-y-marca-sospechoso.md) (migración) | 303 | todo |
-| [ ] | 305 | [El juez Haiku](./305-juez-haiku.md) | 304 | todo |
-| [ ] | 306 | [Aviso, pestaña Sospechosos en Inbox y "Es real"](./306-aviso-y-pestana-sospechosos.md) | 304 | todo |
-| [ ] | 307 | [Anular por envío falso, en cascada](./307-anular-por-envio-falso.md) | 302, 306 | todo |
+| [-] | 301 | [Vigencia de envíos](./301-vigencia-de-envios.md) (migración de `submissions` y `leads`) | — | **descartado · 7-dic** · Mani descarta el frente de envíos falsos (ADR 0105) · antes: todo |
+| [-] | 302 | [Vigencia de leads](./302-vigencia-de-leads.md) | 301 | **descartado · 7-dic** · Mani descarta el frente de envíos falsos (ADR 0105) · antes: todo |
+| [-] | 303 | [Las reglas deterministas de un envío falso](./303-reglas-de-envio-falso.md) | — | **descartado · 7-dic** · Mani descarta el frente de envíos falsos (ADR 0105) · antes: todo |
+| [-] | 304 | [El veredicto de cada envío y la marca Sospechoso](./304-veredicto-y-marca-sospechoso.md) (migración) | 303 | **descartado · 7-dic** · Mani descarta el frente de envíos falsos (ADR 0105) · antes: todo |
+| [-] | 305 | [El juez Haiku](./305-juez-haiku.md) | 304 | **descartado · 7-dic** · Mani descarta el frente de envíos falsos (ADR 0105) · antes: todo |
+| [-] | 306 | [Aviso, pestaña Sospechosos en Inbox y "Es real"](./306-aviso-y-pestana-sospechosos.md) | 304 | **descartado · 7-dic** · Mani descarta el frente de envíos falsos (ADR 0105) · antes: todo |
+| [-] | 307 | [Anular por envío falso, en cascada](./307-anular-por-envio-falso.md) | 302, 306 | **descartado · 7-dic** · Mani descarta el frente de envíos falsos (ADR 0105) · antes: todo |
 
 ## 15 · Ola O8 · Mover o anotar, y el hub del closer (9-oct)
 
