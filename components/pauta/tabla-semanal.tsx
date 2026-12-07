@@ -13,6 +13,7 @@ import { cop, fechaCorta } from "@/lib/format";
 import { leerEvidencia } from "@/lib/metas/cumplimiento-de-cohorte";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { cifraDeCeldaSemanal, type EntradaDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
+import { EVIDENCIA_DE_CELDA_SEMANAL, LISTAS_DE_LA_TABLA_SEMANAL } from "@/lib/pauta/evidencia-de-celda-semanal";
 import type { PeriodoResuelto } from "@/lib/periodo";
 import { etiquetaDeSemana } from "@/lib/pauta/csv-tabla-semanal";
 import {
@@ -30,22 +31,10 @@ import { UNIVERSO_PAUTA, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-met
 const NOMBRE_DE_BLOQUE = { general: "General", comercial: "Comercial", trafico: "Tráfico" } as const;
 
 /**
- * La lista que abre cada celda y que cuenta lo mismo que ella (419, ADR 0067): Agendadas abre las agendas creadas de
- * Paid; Ventas y Vendido, las ventas de Paid de esa columna; las tres tasas, la parte de arriba de su fórmula.
- * Lo vigila `tests/pauta-semanal.test.ts`. Solo se lee la
- * lista que la sesión puede abrir (`listasQueAbre`, la misma reja de la página de lista).
+ * La lista que abre cada celda vive en `lib/pauta/evidencia-de-celda-semanal.ts` (414 H-3, lo vigila
+ * `tests/pauta-semanal.test.ts`). Aquí solo se lee la que la sesión puede abrir (`listasQueAbre`).
  */
-const EVIDENCIA: Partial<Record<ClavePautaSemanal, { metrica: Metrica; nombre: string; articulo: "los" | "las"; parte?: "arriba" }>> = {
-  agendas: { metrica: "agendas_creadas", nombre: "agendas", articulo: "las" },
-  ventas: { metrica: "cierres", nombre: "ventas", articulo: "las" },
-  facturacion: { metrica: "cierres", nombre: "ventas", articulo: "las" },
-  show_por_cita: { metrica: "shows", nombre: "llamadas realizadas", articulo: "las", parte: "arriba" },
-  ventas_sobre_llamadas: { metrica: "cierres", nombre: "ventas", articulo: "las", parte: "arriba" },
-  ventas_sobre_citas: { metrica: "cierres", nombre: "ventas", articulo: "las", parte: "arriba" },
-};
-
-/** Las listas que abre la tabla: la página decide con ellas cuáles puede abrir la sesión. */
-export const LISTAS_DE_LA_TABLA_SEMANAL: readonly Metrica[] = [...new Set(Object.values(EVIDENCIA).map((e) => e.metrica))];
+export { LISTAS_DE_LA_TABLA_SEMANAL };
 
 type Lista = NonNullable<EntradaDeCeldaSemanal["lista"]>;
 
@@ -138,7 +127,7 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
   const metricas = LISTAS_DE_LA_TABLA_SEMANAL.filter((m) => p.listasQueAbre?.includes(m));
   const leidas = new Map(await Promise.all(metricas.map(async (m) => [m, await Promise.all(columnas.map((rango) => listaDelRango(p, m, rango)))] as const)));
   const listaDe = (clave: ClavePautaSemanal, columna: number): Lista | undefined => {
-    const e = EVIDENCIA[clave];
+    const e = EVIDENCIA_DE_CELDA_SEMANAL[clave];
     const lista = e ? leidas.get(e.metrica)?.[columna] : undefined;
     return e && lista ? { ...lista, nombre: e.nombre, articulo: e.articulo, ...(e.parte ? { parte: e.parte } : {}) } : undefined;
   };
