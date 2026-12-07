@@ -3,7 +3,7 @@ id: 518
 etapa: roles
 serves: "pedido de Juanjo Gaitán (Customer Success) del 7-dic por WhatsApp · decisión de Mani del 7-dic · restricciones fuentes-de-verdad, moneda-visible, registros-anulados"
 depends: [517]
-status: todo
+status: en main  # 7-dic: PR #174 (f1117d7f); falta recorrido con sesión
 ---
 
 # 518 · Botón «Descargar» en Students

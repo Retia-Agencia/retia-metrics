@@ -3,7 +3,7 @@ id: 520
 etapa: deals
 serves: "decisión de Mani del 7-dic · ADR 0137 (reemplaza al 0113) · restricciones definicion-unica, registros-anulados"
 depends: []
-status: todo
+status: en curso  # 7-dic: tiempo 1 en main (PR #172), 0 abonos adicional en producción; falta el tiempo 2
 ---
 
 # 520 · Retirar el abono adicional
