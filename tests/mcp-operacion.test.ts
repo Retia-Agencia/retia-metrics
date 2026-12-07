@@ -3,7 +3,7 @@ import type { Session } from "next-auth";
 import { calls, cohorts, deals, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
-import { bandejaMcp, buscarLeadsMcp, fichaDeDealMcp, fichaDeLeadMcp, opcionesDeFiltrosMcp, tableroDeDealsMcp } from "@/lib/mcp/herramientas/operacion";
+import { bandejaMcp, buscarLeadsMcp, buscarMcp, fichaDeDealMcp, fichaDeLeadMcp, opcionesDeFiltrosMcp, tableroDeDealsMcp } from "@/lib/mcp/herramientas/operacion";
 import { filtrosDeLeads } from "@/lib/queries/filtros-de-leads";
 import { leadsDelPrograma } from "@/lib/queries/leads";
 import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor, tableroDeDealsParaActor } from "@/lib/queries/operacion";
@@ -11,6 +11,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { sesionDeToken } from "@/lib/mcp/sesion";
 import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 
@@ -172,6 +173,34 @@ describe("herramientas MCP de operación", () => {
     expect(tablero.columnas.flatMap((c) => c.tarjetas).map((t) => t.id_del_deal)).toEqual([dealId]);
     expect(tableroDeDealsMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|ownerUserId|leadQuality|leadValue|enlaceLead|enProximaCohorte)"\s*:/);
+  });
+
+  it("un developer con vista de closer ve solo lo de su alcance en buscar, tablero_de_deals y ficha_de_deal (404 en el deal ajeno), sin leer cookies", async () => {
+    // Bug del 474: con sesión real de developer, `alcanceDeDeals(session)` llamaba a cookies() y, fuera de una request de Next,
+    // reventaba ("cookies was called outside a request scope"). El alcance sale ahora de contexto.rol.
+    const [dev] = await db.insert(users).values({ email: "dev-operacion@retia.test", nombre: "Dev", rol: "developer" }).returning();
+    await db.insert(miembrosPrograma).values({ userId: dev.id, programId: programaA });
+    const como = async (vista?: string) => {
+      const { session, rol } = await sesionDeToken(db, { userId: dev.id, scope: "lectura", vista });
+      return { db, session, rol, tokenId: crypto.randomUUID(), escritura: false } satisfies ContextoMcp;
+    };
+    const idsDeBuscar = async (ctx: ContextoMcp) => {
+      const salida = await buscarMcp.ejecutar(ctx, buscarMcp.entrada.parse({ texto: "ana", programa: "operacion-a" }));
+      return JSON.stringify(salida.estructurado.programas);
+    };
+    const idsDeTablero = async (ctx: ContextoMcp) => {
+      const salida = await tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", vista: "todo" }));
+      return (salida.estructurado.tablero as { columnas: { tarjetas: { id_del_deal: string }[] }[] }).columnas.flatMap((c) => c.tarjetas).map((t) => t.id_del_deal);
+    };
+    const comoCloser = await como("closer");
+    expect(comoCloser.rol).toBe("closer");
+    await expect(fichaDeDealMcp.ejecutar(comoCloser, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).rejects.toThrow("No existe ese deal");
+    expect(await idsDeBuscar(comoCloser)).not.toContain(dealId);
+    expect(await idsDeTablero(comoCloser)).toEqual([]);
+    const completo = await como();
+    await expect(fichaDeDealMcp.ejecutar(completo, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).resolves.toBeTruthy();
+    expect(await idsDeBuscar(completo)).toContain(dealId);
+    expect((await idsDeTablero(completo)).sort()).toEqual([dealId, dealAjenoId].sort());
   });
 
   it("resuelve dueño por nombre o id, falla de forma accionable y separa las opciones", async () => {

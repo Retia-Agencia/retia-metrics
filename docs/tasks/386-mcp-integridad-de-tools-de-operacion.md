@@ -30,11 +30,19 @@ status: en curso  # 1-dic: PR #115 (24143448) en main; falta matriz revisada con
   su test dueño `tests/mcp-acciones-alcance.test.ts`, que recorre `ACCIONES`. Tanda alta del closer: `reclamar_deal`,
   `registrar_actividad`, `anotar` (solo comentario y próximo contacto), `completar_agendada` y la lectura
   `mis_cifras` (Mi espacio › Métricas). `esquemaActividad` y `esquemaCompletar` viven en `lib/deals/`.
-- **Sigue (próxima sesión de MCP):** 474 (alcance de las lecturas desde el rol); tanda media de
+- **7-dic:** 474 hecho (PR #167).
+- **Sigue (próxima sesión de MCP):** tanda media de
   `docs/mcp-matriz-rol-tool.md` §3.2 (acuerdo de pago, link de pago enviado, comprobante tardío, descartar o crear
   deal desde una llamada suelta); `anotar` con reagenda y próxima cohorte; revisar la matriz con Mani.
-- **Decidido fuera del MCP por ahora:** agendar y reagendar en Calendly, crear persona o deal a mano, subir
-  comprobantes como archivo, ceder un deal (ADR 0134).
+- **7-dic, decisión de Mani (reemplaza el «Decidido fuera del MCP por ahora»):** el MCP queda listo para que cada rol
+  haga desde una IA lo que hace en la UI, con las acciones de su alcance por usuario. Customer success entra (con
+  onboarding); media queda fuera; tanda media completa (comprobante tardío y link de pago, llamada suelta, acuerdo de
+  pago); operación primero y configuración después; Calendly (agendar y reagendar) y crear persona o deal entran.
+  Sigue fuera: subir un comprobante como ARCHIVO (el MCP no sube archivos; el enlace va por `pegar_comprobante`) y ceder
+  un deal (ADR 0134). Tandas: O1 cobro y onboarding, O2 y O3 en paralelo.
+- **7-dic, tanda O1 (cobro y onboarding):** `marcar_link_enviado`, `editar_acuerdo_de_pago`, `pegar_comprobante`,
+  `marcar_cortesia`, `marcar_onboarded` y `desmarcar_onboarded` expuestas; las de onboarding las usa también customer
+  success. `pedirSubidaParaAbono`, `pedirSubidaComprobante` y `confirmarComprobante` pasan a `fuera`.
 - **Guía para los equipos:** [Guía de onboarding del MCP](https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc),
   una pestaña por rol; al mergear la tanda media, sumarla en la pestaña Closer.
 

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { calls, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { editarConRastro } from "@/lib/crm/rastro";
+import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { diaDeCalendario, diaHabilSiguiente } from "@/lib/dias-habiles";
 import { puedeTrabajarDeal, type ActorDeDeal } from "./permiso";
@@ -10,7 +10,12 @@ import { vigente } from "@/lib/queries/vigente";
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
 /** Marca que el setter ya envió el link. Repetirla reinicia el reloj de la alerta. */
-export async function marcarLinkEnviado(db: Db, actor: ActorDeDeal, dealId: string): Promise<void> {
+export async function marcarLinkEnviado(
+  db: Db,
+  actor: ActorDeDeal,
+  dealId: string,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<void> {
   await (db as unknown as Transaccion).transaction(async (tx) => {
     const [deal] = await tx
       .select({ id: deals.id, etapa: deals.etapa, ownerUserId: deals.ownerUserId })
@@ -29,7 +34,7 @@ export async function marcarLinkEnviado(db: Db, actor: ActorDeDeal, dealId: stri
     if (cita) throw new ErrorDeApp("El deal ya tiene una cita agendada.", 409);
 
     await editarConRastro(
-      { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: deal.id },
+      { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: deal.id, origen: opciones.origen ?? "app" },
       deal.id,
       { handoffEn: new Date() },
     );

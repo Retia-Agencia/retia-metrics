@@ -1,0 +1,80 @@
+import { z } from "zod";
+import { puedeVerOperacion } from "@/lib/auth/roles";
+import { exigirDealVisible } from "@/lib/deals/alcance";
+import {
+  camposDeCobroDeDeal,
+  estadoParaAccionDeal,
+  huellaDeAccionDealConCamposDeCobro,
+} from "@/lib/deals/estado-para-accion";
+import { editarAcuerdoDePago } from "@/lib/deals/pago";
+import { ensayar } from "./ensayo";
+import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+
+const argumentos = z.object({
+  deal_id: z.string().uuid("Deal inválido."),
+  acuerdo_pago: z.string().max(500, "El acuerdo es muy largo.").optional(),
+  fecha_limite_pago: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.").nullable().optional(),
+}).strict();
+
+interface Objetivo extends ObjetivoAccionMcp {
+  acuerdoPago?: string;
+  fechaLimitePago?: string | null;
+}
+
+async function ejecutar(
+  db: Parameters<typeof editarAcuerdoDePago>[0],
+  actor: Parameters<typeof editarAcuerdoDePago>[1],
+  objetivo: Objetivo,
+) {
+  await exigirDealVisible(db, actor, objetivo.id);
+  await editarAcuerdoDePago(db, actor, {
+    dealId: objetivo.id,
+    acuerdoPago: objetivo.acuerdoPago,
+    fechaLimitePago: objetivo.fechaLimitePago,
+  }, { origen: "mcp" });
+  return camposDeCobroDeDeal(db, objetivo.id);
+}
+
+export const editarAcuerdoDePagoMcp: AccionMcp<typeof argumentos> = {
+  clave: "editar_acuerdo_de_pago",
+  titulo: "Editar acuerdo de pago",
+  cuandoUsarla: "Cuando se conversó con la persona cómo y cuándo va a pagar. acuerdo_pago es texto libre (vacío lo borra) y fecha_limite_pago es YYYY-MM-DD (null la borra); lo que no envíes no se toca. La fecha no puede pasar del inicio de clases de la cohorte. Un deal cerrado o anulado no tiene acuerdo que editar.",
+  argumentos,
+  ejemplo: {
+    deal_id: "00000000-0000-4000-8000-000000000000",
+    acuerdo_pago: "Paga el saldo en dos partes.",
+    fecha_limite_pago: "2026-12-20",
+  },
+  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  objetivos: (entrada) => [{
+    id: entrada.deal_id,
+    acuerdoPago: entrada.acuerdo_pago,
+    fechaLimitePago: entrada.fecha_limite_pago,
+  }],
+  async revisar(db, actor, base) {
+    const objetivo = base as Objetivo;
+    const [deal, campos] = await Promise.all([
+      estadoParaAccionDeal(db, objetivo.id),
+      camposDeCobroDeDeal(db, objetivo.id),
+    ]);
+    const antes = deal && campos
+      ? { etapa: deal.etapa, acuerdo_pago: campos.acuerdoPago, fecha_limite_pago: campos.fechaLimitePago }
+      : null;
+    if (objetivo.acuerdoPago === undefined && objetivo.fechaLimitePago === undefined) {
+      return { antes, despues: null, sePuedeAplicar: false, razon: "Indica el acuerdo de pago o la fecha límite." };
+    }
+    const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
+    return {
+      antes,
+      despues: prueba.ok
+        ? { acuerdo_pago: prueba.resultado?.acuerdoPago ?? null, fecha_limite_pago: prueba.resultado?.fechaLimitePago ?? null }
+        : null,
+      sePuedeAplicar: prueba.ok,
+      razon: prueba.ok ? null : prueba.razon,
+    };
+  },
+  huella: (db, objetivo, opciones) => huellaDeAccionDealConCamposDeCobro(db, objetivo.id, opciones),
+  aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  seDeshace: false,
+  efectoExterno: false,
+};
