@@ -181,8 +181,8 @@ export function Operacion({
       {[cifras.dia.citas, cifras.dia.realizadas, cifras.dia.ventas, cifras.dia.showPorCita, cifras.dia.ventasSobreLlamadas, cifras.dia.ventasSobreCitas]
         .filter((cifra) => cifra.explicacion.evidencia !== null)
         .map((cifra) => cifra.concepto === "citas"
-          ? <div key={cifra.concepto} className="flex min-w-0 flex-col gap-1">
-            <Cifra cifra={cifra} mostrarCobertura />
+          ? <div key={cifra.concepto} className="flex min-w-0 flex-col gap-1 rounded-xl border border-transparent bg-card pb-3.5 shadow-tarjeta transition-colors duration-150 hover:border-marca">
+            <Cifra cifra={cifra} mostrarCobertura className="flex-1 border-transparent bg-transparent shadow-none hover:border-transparent" />
             <LineaDeConfirmadas cifra={cifras.dia.confirmadas} />
           </div>
           : <Cifra key={cifra.concepto} cifra={cifra} mostrarCobertura />)}
