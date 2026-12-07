@@ -99,7 +99,7 @@ export function CeldaDeImporte({ metrica, fila }: {
   if (metrica === "skus_vendidos") return <td>{fila.concepto ?? "—"}</td>;
   return <td>
     <span className="cifra">{fila.moneda && fila.monto !== null ? monto(fila.monto, fila.moneda) : "—"}</span>
-    {fila.concepto === "adicional" ? <span className="block text-xs">Adicional{fila.nota ? `: ${fila.nota}` : ""}</span> : null}
+    {fila.nota ? <span className="block text-xs">{fila.nota}</span> : null}
   </td>;
 }
 

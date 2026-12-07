@@ -467,7 +467,7 @@ function camposDe(metrica: MetricaSql, fuente: FuenteDeMetrica, hoy: string, res
         ? resumen ? sql<string>`min('USD'::text)` : sql<string>`'USD'::text`
         : nulo,
     monto: montoDeLaFila,
-    concepto: esCaja && !resumen ? sql<string>`${abonos.concepto}::text` : nulo,
+    concepto: nulo,
     nota: esCaja && !resumen ? sql<string | null>`${abonos.nota}` : nulo,
     cantidad: resumen ? sql<number>`count(*)::int` : sql<number>`1::int`,
     dealIds: esContratado && resumen

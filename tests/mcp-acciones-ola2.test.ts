@@ -267,7 +267,6 @@ const CASOS_OLA_2 = [
           deal_id: dealId,
           fecha: "2026-11-13",
           monto: "25",
-          concepto: "adicional",
           nota: "Mentoría",
           plataforma_id: plataformaId,
           comprobante_url: "https://example.test/matriz",
@@ -324,17 +323,6 @@ describe("acciones MCP ola 2", () => {
     expect((await db.select().from(changeLog).where(eq(changeLog.registroId, caso.callId))).every((x) => x.origen === "mcp")).toBe(true);
   });
 
-  it("registrar_abono adicional confirma y su evento lo anula al deshacer", async () => {
-    const dealId = await nuevoDeal();
-    const resultado = await aplicar("registrar_abono", { deal_id: dealId, fecha: "2026-11-13", monto: "25", concepto: "adicional", nota: "Mentoría", plataforma_id: plataformaId, comprobante_url: "https://example.test/abono" });
-    const eventoId = evento(resultado)!;
-    const [abono] = await db.select().from(abonos).where(eq(abonos.dealId, dealId));
-    expect(abono.origen).toBe("app");
-    expect((await db.select().from(changeLog).where(eq(changeLog.registroId, abono.id))).every((x) => x.origen === "mcp")).toBe(true);
-    await deshacer(dealId, eventoId);
-    expect(await db.select().from(abonos).where(and(eq(abonos.id, abono.id), vigente(abonos)))).toHaveLength(0);
-  });
-
   it("registrar_abono ticket deshace el abono y restaura etapa y pendiente", async () => {
     const dealId = await nuevoDeal("compromiso_verbal");
     const antes = (await db.select().from(deals).where(eq(deals.id, dealId)))[0];
@@ -342,7 +330,6 @@ describe("acciones MCP ola 2", () => {
       deal_id: dealId,
       fecha: "2026-11-13",
       monto: "25",
-      concepto: "ticket",
       plataforma_id: plataformaId,
       comprobante_url: "https://example.test/ticket",
     });
@@ -390,12 +377,12 @@ describe("acciones MCP ola 2", () => {
     await db.update(deals).set({ valorVendidoUsd: "100" }).where(eq(deals.id, dealId));
     // ADR 0137 punto 8: el valor que limita el abono vive en la línea.
     await lineaConCupoDePrueba(db, dealId);
-    const base = { deal_id: dealId, fecha: "2026-11-13", concepto: "ticket", plataforma_id: plataformaId, comprobante_url: "https://example.test/abono" };
+    const base = { deal_id: dealId, fecha: "2026-11-13", plataforma_id: plataformaId, comprobante_url: "https://example.test/abono" };
     expect((await preparar("registrar_abono", { ...base, monto: "100.01" }).then((x) => x.filas) as { se_puede_aplicar: boolean }[])[0].se_puede_aplicar).toBe(false);
     const [inactiva] = await db.insert(plataformasPago).values({ nombre: "Inactiva ola 2", activo: false }).returning();
     await db.insert(plataformasPrograma).values({ programId, plataformaId: inactiva.id });
     expect((await preparar("registrar_abono", { ...base, monto: "50", plataforma_id: inactiva.id }).then((x) => x.filas) as { se_puede_aplicar: boolean }[])[0].se_puede_aplicar).toBe(false);
-    const sinComprobante = await post("tools/call", { name: "preparar_accion", arguments: { programa: "ola-2", accion: "registrar_abono", argumentos: { deal_id: dealId, fecha: "2026-11-13", monto: "50", concepto: "ticket", plataforma_id: plataformaId } } });
+    const sinComprobante = await post("tools/call", { name: "preparar_accion", arguments: { programa: "ola-2", accion: "registrar_abono", argumentos: { deal_id: dealId, fecha: "2026-11-13", monto: "50", plataforma_id: plataformaId } } });
     expect(texto(sinComprobante)).toContain("Sin el enlace del comprobante, el abono se registra a mano en la app");
     expect(await db.select().from(abonos).where(eq(abonos.dealId, dealId))).toHaveLength(0);
   });
@@ -428,7 +415,6 @@ describe("acciones MCP ola 2", () => {
         deal_id: dealId,
         fecha: "2026-11-13",
         monto: "25",
-        concepto: "adicional",
         nota: "Mentoría concurrente",
         plataforma_id: plataformaId,
         comprobante_url: "https://example.test/nuevo",
@@ -453,7 +439,6 @@ describe("acciones MCP ola 2", () => {
         fecha: "2026-11-13",
         monto: "1",
         moneda: "USD",
-        concepto: "adicional",
         nota: "Abono concurrente desde la app",
         plataformaId,
         comprobanteUrl: "https://example.test/app",

@@ -120,7 +120,7 @@ describe("las tres cifras (369)", () => {
     expect(listaDeDinero.dinero).toEqual(diciembreConSkus.dinero);
   });
 
-  it("ADR 0137 punto 14: un abono anulado no cuenta y un adicional suma su propia línea vendida", async () => {
+  it("ADR 0137 punto 14: un abono anulado no cuenta y una línea aparte suma su propia venta", async () => {
     const venta = await vender("1500", [500]);
     const [anulado] = await abonoDePrueba(db, { programId, dealId: venta.id, registradoPorUserId: closerA.id, fecha: "2026-10-07", monto: "400", moneda: "USD" });
     await db.update(abonos).set({ anuladoEn: AHORA, anuladoPor: closerA.id, motivoAnulacion: "Error de prueba" }).where(eq(abonos.id, anulado.id));

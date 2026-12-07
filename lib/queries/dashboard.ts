@@ -620,7 +620,6 @@ export interface CajaPorOrigen {
   total: number;
   deVentasDelPeriodo: number;
   completanVentasAnteriores: number;
-  adicionales: number;
 }
 
 /** La caja del periodo partida por el origen de cada abono, con el mismo universo de `cajaRecaudada`. */
@@ -629,8 +628,7 @@ export async function cajaPorOrigen(
   db: Db = dbDeLaApp,
 ): Promise<CajaPorOrigen[]> {
   const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
-  const origen = sql<"adicionales" | "de_ventas_del_periodo" | "completan_ventas_anteriores">`case
-    when ${abonos.concepto} = 'adicional' then 'adicionales'
+  const origen = sql<"de_ventas_del_periodo" | "completan_ventas_anteriores">`case
     when ${inArray(abonos.dealId, idsDeVentasEn(db, rango))} then 'de_ventas_del_periodo'
     else 'completan_ventas_anteriores'
   end`;
@@ -653,11 +651,9 @@ export async function cajaPorOrigen(
           moneda: fila.moneda,
           deVentasDelPeriodo: 0,
           completanVentasAnteriores: 0,
-          adicionales: 0,
         };
         const total = redondear(fila.total);
-        if (fila.origen === "adicionales") actual.adicionales = total;
-        else if (fila.origen === "de_ventas_del_periodo") actual.deVentasDelPeriodo = total;
+        if (fila.origen === "de_ventas_del_periodo") actual.deVentasDelPeriodo = total;
         else actual.completanVentasAnteriores = total;
         porMoneda.set(fila.moneda, actual);
       }
@@ -667,13 +663,12 @@ export async function cajaPorOrigen(
           total: 0,
           deVentasDelPeriodo: 0,
           completanVentasAnteriores: 0,
-          adicionales: 0,
         }];
       }
       return [...porMoneda.values()]
         .map((fila) => ({
           ...fila,
-          total: redondear(fila.deVentasDelPeriodo + fila.completanVentasAnteriores + fila.adicionales),
+          total: redondear(fila.deVentasDelPeriodo + fila.completanVentasAnteriores),
         }))
         .sort((a, b) => a.moneda.localeCompare(b.moneda));
     }));

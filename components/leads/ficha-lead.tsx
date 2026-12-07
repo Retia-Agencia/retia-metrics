@@ -249,7 +249,6 @@ export function FichaLeadAbonos({ abonos, slug }: { abonos: AbonoDelLead[]; slug
           {abonos.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
               <span className="cifra font-medium">{monto(Number(a.monto), a.moneda)}</span>
-              {a.concepto === "adicional" ? <Badge variant="info">Adicional</Badge> : null}
               <span className="text-xs text-muted-foreground">{fecha(a.fecha)}</span>
               {a.comprobanteArchivoId ? (
                 <a

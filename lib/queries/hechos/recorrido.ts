@@ -76,7 +76,7 @@ export async function recorridoDeLeads(
           dealId: deal.id,
           fecha: new Date(`${abono.fecha}T00:00:00-05:00`),
           tipo: "abono",
-          detalle: abono.concepto === "adicional" ? `Adicional${abono.nota ? `: ${abono.nota}` : ""}` : "Ticket",
+          detalle: abono.nota ? `Abono: ${abono.nota}` : "Abono",
           anulado: abono.anuladoEn !== null,
           monto: Number(abono.monto),
           moneda: abono.moneda,

@@ -373,7 +373,7 @@ ticket abierto (con su número). Los colores 🟢 🟡 🔴 ⚪ de §3.3 son del
 | Por cobrar | Vendido − Recaudado sobre esas mismas líneas elegidas por su día; un sobrepago de una línea se muestra aparte y no resta deuda a otra línea. Invariante: Vendido = Recaudado + Por cobrar − sobrepago | ✅ |
 | Comisión | Σ, por cada línea vendida, valor vendido × el % del SKU congelado con el primer abono de la línea. Una línea vendida sin % hace que el deal cuente como venta sin comisión | ✅ |
 | Entró a caja | Σ abonos vigentes con fecha en el periodo, de cualquier línea, por moneda y sin convertir. Contesta «¿cuánta plata entró esta semana?»; no se infiere de las ventas ni al revés | ✅ |
-| Desglose de Entró a caja | El total se parte, en este orden, en abonos adicionales (`concepto = adicional`), abonos de ventas hechas en el periodo y abonos que completan ventas anteriores. Las tres partes usan exactamente el mismo alcance y vigencia que Entró a caja y siempre suman su total por moneda | ✅ 507 |
+| Desglose de Entró a caja | El total se parte, en este orden, en abonos de ventas hechas en el periodo y abonos que completan ventas anteriores. Las dos partes usan exactamente el mismo alcance y vigencia que Entró a caja y siempre suman su total por moneda | ✅ 507 |
 | Saldo de un deal | contratado − abonado; negativo es sobrepago, no deuda *(Unidad: USD. ¿Se suma entre programas?: ·. Función: `saldosDeDeals`, `saldoLegible`.)* | ✅ |
 | Meta del mes, de la semana y de la cohorte | cupos de la cohorte repartidos por días hábiles (020, 146) *(Unidad: cupos. ¿Se suma entre programas?: no. Función: `lib/queries/metas.ts`.)* | ✅ |
 | Meta en USD del mes y de la cohorte | meta de cupos × precio de la cohorte (la del mes, por cohorte y sumada; la de la cohorte, entera) (371) *(Unidad: USD. ¿Se suma entre programas?: no. Función: `armarMetasDelMes` (mes), `armarVamosALlegar` (cohorte).)* | ✅ |
@@ -422,8 +422,8 @@ un escalón, y el escalón se calcula al leer, nunca se guarda.
   deals anulados no cuentan. Se cuenta por **deal**, no por persona (un lead retomado cuenta cada intento).
 - **Fecha de la cita:** `coalesce(fecha_agenda, fecha_llamada)` en Bogotá, la misma de `fechaAnclaCall`. Atendida =
   resultado en show, compromiso de pago, cerrada o perdida; las citas anuladas no cuentan.
-- **Primer abono:** `min(abonos.fecha)` de los abonos **vigentes de concepto ticket**; un abono adicional (ADR 0113)
-  no es el pago del programa.
+- **Primer abono:** `min(abonos.fecha)` de los abonos **vigentes** (todo abono paga una línea, ADR 0137; el concepto
+  adicional se retiró, ticket 520).
 - **Todos los programas:** la escalera es una distribución y nunca se combina entre programas (ADR 0048): en `/hub` vive
   en el detalle del programa elegido (ticket 508), con las mismas cifras de su Hub.
 - **Días medianos:** mediana de los días hábiles de la cita al primer abono, solo en los escalones 2 y 3.
