@@ -436,6 +436,7 @@ const VISTA_VACIA = {
   closers: [],
   embudo: {
     agendas: 0,
+    confirmadas: 0,
     reagendadas: 0,
     llamadasConShow: 0,
     razonShow: { valor: null, base: 0, faltan: 0, motivo: "Sin citas en el periodo" },

@@ -347,7 +347,7 @@ sale del bloque del mes. La cohorte conserva la suya (otro horizonte).
 | 345 Banner del Hub cuando Juanito no consulta | todo | **Fuera del Hub**: va con el ticket de alertas (D-6) | Es una alerta |
 | 419 La Cifra en todo el Hub | en curso | **Se cierra con lo hecho**; lo que falta (E-6/E-7: rama vieja de Hoy y Comercial en `/hub`, gráficas de Dinero, Info de Hoy) pasa a 504, 506 y 508, o se va con Hoy | La forma de la Cifra es la vara de todo el plan |
 | 420 Pauta en dos vistas | en curso | **Sigue**; se enmienda su §4.1 (el cumplimiento se va a Objetivos) | §5.4 |
-| 421 Una sola cita con estados | en curso | **Sigue**; el 502 hace real su estado «Reagendada». «Confirmadas» entra como línea del panel de Citas, no como tarjeta nueva | D-12, D-16 |
+| 421 Una sola cita con estados | en main | **Sigue**; el 502 hace real su estado «Reagendada». «Confirmadas» entra como línea del panel de Citas, no como tarjeta nueva | D-12, D-16 |
 | 422 Hub de todos: Pauta | en curso | **Sigue** dentro de 508 | D-8 |
 | 414, 416, 417, 418 (Pauta por día, por cuenta, plan de inversión, cuadre del Excel) | en curso | **Siguen**; 414 recibe el cambio de su bloque Comercial y de Agendadas (507, 503) | Son la parte azul y gris del Excel |
 | 452 Venta directa en el Hub | todo | **Sigue**; la venta directa se ve dentro de Ventas (sale como «Sin llamada»), no como bloque | D-12 |

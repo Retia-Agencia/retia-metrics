@@ -20,11 +20,11 @@ import { armarCifra, lineaDeBase, type CifraDeMetrica, type ExplicacionDeConcept
 import { entradaDesdeRazon } from "@/lib/metricas/razon-a-cifra";
 import type { EmbudoDelRango } from "@/lib/queries/dashboard";
 import type { ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
-import { codigoDeCloser, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
+import { codigoDeCloser, enlaceDeCitasConfirmadas, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
 /** Los conceptos de Comercial que este módulo pinta. El texto de cada uno lo entrega quien llama. */
 export const CONCEPTOS_DE_COMERCIAL = [
-  "citas", "shows", "ventas", "show_por_cita", "ventas_sobre_llamadas", "ventas_sobre_citas",
+  "citas", "citas_confirmadas", "shows", "ventas", "show_por_cita", "ventas_sobre_llamadas", "ventas_sobre_citas",
   "asistencia", "cierre_de_ventas", "cita_a_venta", "citas_sin_marcar", "vendido", "recaudado", "por_cobrar",
 ] as const;
 export type ConceptoDeComercial = (typeof CONCEPTOS_DE_COMERCIAL)[number];
@@ -45,6 +45,8 @@ const MOTIVO_SIN_CITAS = "Sin citas en el periodo";
 
 export interface CifrasDelDia {
   citas: CifraDeMetrica;
+  /** La línea «Confirmadas» del panel de Citas (421): de esas mismas citas, las que el closer marcó confirmadas. */
+  confirmadas: CifraDeMetrica;
   realizadas: CifraDeMetrica;
   ventas: CifraDeMetrica;
   showPorCita: CifraDeMetrica;
@@ -79,10 +81,21 @@ export function cifrasDelDia(e: EntradaDeCifrasDelDia): CifrasDelDia {
     valor: partes[1] === 0 ? null : partes[0] / partes[1],
     base: partes[1], faltan: 0, motivo: partes[1] === 0 ? motivo : null,
   });
+  const listaDeCitas = listaDe(e.detalles?.agendas, e.evidencia?.agendas, { nombre: "citas", articulo: "las" });
+  const sinCitas = e.embudo.agendas === 0;
   return {
     citas: armarCifra({
-      concepto: "citas", explicacion: e.explicaciones.citas, valor: e.embudo.agendas,
-      lista: listaDe(e.detalles?.agendas, e.evidencia?.agendas, { nombre: "citas", articulo: "las" }), ...comun,
+      concepto: "citas", explicacion: e.explicaciones.citas, valor: e.embudo.agendas, lista: listaDeCitas, ...comun,
+    }),
+    confirmadas: armarCifra({
+      concepto: "citas_confirmadas", explicacion: e.explicaciones.citas_confirmadas, valor: e.embudo.confirmadas,
+      // Sin citas no hay «de N»: un «0 de 0» aparenta una tasa que no existe. El conteo en sí sí es 0.
+      linea: sinCitas ? undefined : { antes: "de ", cifra: num(e.embudo.agendas) },
+      // Sin filas: la lista es la de Citas con el filtro, y sus primeras filas no se leen otra vez (0 consultas nuevas).
+      lista: listaDeCitas
+        ? { href: enlaceDeCitasConfirmadas(listaDeCitas.href), total: e.embudo.confirmadas, filas: [], nombre: "citas confirmadas", articulo: "las" }
+        : undefined,
+      ...comun,
     }),
     realizadas: armarCifra({
       concepto: "shows", explicacion: e.explicaciones.shows, valor: e.embudo.llamadasConShow,
