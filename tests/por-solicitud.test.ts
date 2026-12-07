@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { claveDe, crearUnaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
 
@@ -91,7 +91,8 @@ describe("unaVezPorSolicitud", () => {
     };
     const primera = unaVezPorSolicitud(dbApp, "pregunta:1", leer);
     const segunda = unaVezPorSolicitud(dbApp, "pregunta:1", leer);
-    await Promise.resolve();
+    // La regla de memoria es asíncrona: `leer` arranca unas microtareas después, no en una fija.
+    await vi.waitFor(() => expect(lecturas).toBe(1));
     resolver(7);
     await expect(Promise.all([primera, segunda])).resolves.toEqual([7, 7]);
     expect(lecturas).toBe(1);

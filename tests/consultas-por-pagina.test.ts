@@ -141,7 +141,7 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
 const PAGINAS = {
   "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 170, // 508: tres programas cargan el Hub completo; las ventas del embudo se leen una vez para todos.
     escalaConProgramas: true, cargar: datosDelHub("comercial") },
-  "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 145, escalaConProgramas: true, cargar: datosDelHub("pauta") },
+  "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 115, escalaConProgramas: true, cargar: datosDelHub("pauta") },
   "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 136, escalaConProgramas: true, cargar: datosDelHub("dinero") },
   "/hub?seccion=objetivos": { pagina: "app/(app)/hub/page.tsx", tope: 103, escalaConProgramas: true, cargar: datosDelHub("objetivos") },
   "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 37, // 506: salen las consultas del reporte que no alimentaban tarjetas de Objetivos.
