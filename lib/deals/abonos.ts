@@ -319,6 +319,7 @@ export async function pegarComprobante(
   db: Db,
   actor: ActorDeAbono,
   datos: DatosPegarComprobante,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<void> {
   return normalizando(async () => {
     const entrada = esquemaPegarComprobante.parse(datos);
@@ -346,7 +347,7 @@ export async function pegarComprobante(
         throw new ErrorDeApp("El motivo es obligatorio para reemplazar el comprobante.", 422);
       }
       const editado = await editarConRastro(
-        { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead },
+        { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
         entrada.abonoId,
         { comprobanteUrl: entrada.comprobanteUrl, comprobanteArchivoId: null },
       );
@@ -356,6 +357,8 @@ export async function pegarComprobante(
           deal.id,
           actor.userId,
           `Se reemplazó el comprobante del abono de ${monto(Number(referencia.monto), referencia.moneda)} del ${fecha(referencia.fecha)}. Motivo: ${entrada.motivo}`,
+          undefined,
+          opciones.origen ?? "app",
         );
       } else if (!reemplazo && deal.etapa === "ganado_completo") {
         await dejarNotaDelActor(
@@ -363,6 +366,8 @@ export async function pegarComprobante(
           deal.id,
           actor.userId,
           "Se pegó el comprobante del abono con el deal ya en Ganado completo.",
+          undefined,
+          opciones.origen ?? "app",
         );
       }
     });

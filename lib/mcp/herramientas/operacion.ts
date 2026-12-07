@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { puedeVerFichaDeLead, puedeVerOperacion, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { programasVisibles } from "@/lib/auth/alcance";
-import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
+import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
@@ -52,7 +52,7 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda> = {
     const visibles = entrada.programa
       ? [await programaVisible(contexto, entrada.programa)]
       : await programasVisibles(contexto.session.user.id, contexto.rol, contexto.db);
-    const alcance = await alcanceDeDeals(contexto.session);
+    const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const resultados = await Promise.all(visibles.map(async (visible) => {
       const resultado = await buscarEnPrograma(contexto.db, visible.id, entrada.texto, alcance, {
         limite: entrada.tamano_de_pagina,
@@ -222,7 +222,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
     const visible = await programaVisible(contexto, entrada.programa);
     const camposInvalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_TARJETA as readonly string[]).includes(campo)) ?? [];
     if (camposInvalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${camposInvalidos.join(", ")}. Válidos: ${CAMPOS_DE_TARJETA.join(", ")}`, 422);
-    const alcance = await alcanceDeDeals(contexto.session);
+    const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const filtrosAplicados: FiltroAplicado[] = [];
     const parametros = parametrosDeTablero(entrada);
     if (entrada.dueno) {

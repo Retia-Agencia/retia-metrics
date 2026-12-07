@@ -6,7 +6,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import type { Rol } from "@/lib/auth/roles";
 import { programaEnAlcance } from "@/lib/auth/alcance";
-import { editarConRastro } from "@/lib/crm/rastro";
+import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { puedeMarcarOnboarding, puedeTrabajarDeal } from "./permiso";
 
@@ -82,7 +82,12 @@ export type DatosMarcarOnboarded = z.input<typeof esquemaMarcarOnboarded>;
  * 21-sep): importa CUÁNDO. Se escribe una vez: marcar de nuevo es un 409, para que la fecha
  * original no se pise en silencio. Queda en `change_log` con quién.
  */
-export async function marcarOnboarded(db: Db, actor: ActorDeEstudiante, datos: DatosMarcarOnboarded): Promise<{ onboardedAt: Date }> {
+export async function marcarOnboarded(
+  db: Db,
+  actor: ActorDeEstudiante,
+  datos: DatosMarcarOnboarded,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<{ onboardedAt: Date }> {
   return normalizando(async () => {
     const { dealId } = esquemaMarcarOnboarded.parse(datos);
     return (db as unknown as Transaccion).transaction(async (tx) => {
@@ -90,7 +95,7 @@ export async function marcarOnboarded(db: Db, actor: ActorDeEstudiante, datos: D
       if (deal.onboardedAt) throw new ErrorDeApp("El estudiante ya tiene su onboarding marcado.", 409);
       const onboardedAt = new Date();
       await editarConRastro(
-        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead },
+        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
         deal.id,
         { onboardedAt },
       );
@@ -107,14 +112,19 @@ export async function marcarOnboarded(db: Db, actor: ActorDeEstudiante, datos: D
  * tiene que poder quitarse, o volvería a aparecer como un onboarding que ya no corresponde cuando
  * el deal vuelva a pagar.
  */
-export async function desmarcarOnboarded(db: Db, actor: ActorDeEstudiante, datos: DatosMarcarOnboarded): Promise<void> {
+export async function desmarcarOnboarded(
+  db: Db,
+  actor: ActorDeEstudiante,
+  datos: DatosMarcarOnboarded,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<void> {
   return normalizando(async () => {
     const { dealId } = esquemaMarcarOnboarded.parse(datos);
     return (db as unknown as Transaccion).transaction(async (tx) => {
       const { deal, emailLead } = await estudianteDelActor(tx, dealId, actor, { soloEstudiante: false, permiso: "onboarding" });
       if (!deal.onboardedAt) throw new ErrorDeApp("El estudiante no tiene onboarding marcado.", 409);
       await editarConRastro(
-        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead },
+        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
         deal.id,
         { onboardedAt: null },
       );

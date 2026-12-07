@@ -30,5 +30,6 @@ operar el deal de otro.
   y prueba cada acción de deal contra el deal de otro closer; el `ejemplo` de cada acción usa
   `00000000-0000-4000-8000-000000000000` como deal.
 - Un closer ajeno recibe "No existe ese deal" en vez del mensaje propio de la acción ("Solo el dueño…").
-- Deuda: `lib/mcp/herramientas/operacion.ts` (búsqueda, tablero) todavía calcula el alcance con
-  `alcanceDeDeals(session)`. Ningún test lo rompe hoy; queda en el ticket 474.
+- Las lecturas `buscar`, `tablero_de_deals` y `ficha_de_deal` calculan el alcance con
+  `alcanceDeDealsDeRol(contexto.rol, ...)` (474). `tests/mcp-guardian.test.ts` falla si un archivo de `lib/mcp/`
+  nombra `rolDeVista`, `alcanceDeDeals` o `next/headers`.
