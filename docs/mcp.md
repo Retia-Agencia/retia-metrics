@@ -100,6 +100,17 @@ Las acciones disponibles son `mover_etapa`, `deshacer_evento`, `marcar_show`, `p
 validar el alcance: un deal, una llamada o un abono de otro programa responde 404 y no revela que
 existe.
 
+**Cobro y onboarding (386, tanda O1, 7-dic).** Entran `marcar_link_enviado`, `editar_acuerdo_de_pago` y
+`pegar_comprobante` (el ENLACE de un comprobante tardío; closer dueño, gerente y developer, `puedeVerOperacion`),
+`marcar_cortesia` (solo quien administra, `esAdministrador`) y `marcar_onboarded` / `desmarcar_onboarded`
+(`marcaOnboarding`: closer dueño, gerente, developer y customer success con membresía en el programa). Ninguna se
+deshace en un paso; el onboarding se corrige con `desmarcar_onboarded`. Las dos de onboarding declaran `ubicar` en vez
+de la reja de dueño, porque el customer success no es dueño de los estudiantes que ve: el alcance es el de la pantalla
+Students (programa con membresía; el deal tiene que ser un estudiante vigente, o llevar la marca para poder quitarla),
+y quién puede sobre ESE deal lo sigue decidiendo `puedeMarcarOnboarding` en `lib/deals/estudiante.ts`. El MCP no sube
+archivos: `pedirSubidaParaAbonoAccion`, `pedirSubidaComprobanteAccion` y `confirmarComprobanteAccion` (que cierra una
+subida) quedan `fuera` en `lib/mcp/cobertura.ts`.
+
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa` y `registrar_abono`
 devuelven un evento para deshacer. `registrar_abono` devuelve el evento de creación del abono: al deshacerlo, el abono deja de contar
 y el deal recalcula su etapa. `marcar_show`, `pegar_grain`, `corregir_resultado`,

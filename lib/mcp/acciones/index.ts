@@ -18,6 +18,11 @@ import { anotarMcp } from "./anotar";
 import { completarAgendadaMcp } from "./completar-agendada";
 import { crearSkuMcp, desactivarSkuMcp, editarSkuMcp, reactivarSkuMcp } from "./skus";
 import { anularLineaMcp, asignarSkuMcp, cambiarSkuMcp, editarValorLineaMcp, quitarLineaMcp } from "./lineas";
+import { marcarLinkEnviadoMcp } from "./marcar-link-enviado";
+import { editarAcuerdoDePagoMcp } from "./editar-acuerdo-de-pago";
+import { pegarComprobanteMcp } from "./pegar-comprobante";
+import { desmarcarOnboardedMcp, marcarOnboardedMcp } from "./onboarding";
+import { marcarCortesiaMcp } from "./marcar-cortesia";
 import type { AccionMcp } from "./tipos";
 
 export const ACCIONES = [
@@ -48,6 +53,12 @@ export const ACCIONES = [
   quitarLineaMcp,
   anularLineaMcp,
   cambiarSkuMcp,
+  marcarLinkEnviadoMcp,
+  editarAcuerdoDePagoMcp,
+  pegarComprobanteMcp,
+  marcarOnboardedMcp,
+  desmarcarOnboardedMcp,
+  marcarCortesiaMcp,
 ] as const satisfies readonly AccionMcp[];
 export const CLAVES_DE_ACCION = ACCIONES.map((accion) => accion.clave) as [string, ...string[]];
 
