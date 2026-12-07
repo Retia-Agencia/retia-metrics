@@ -49,7 +49,7 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 376 | Migración aplicada en producción, la C4 de Tactical creada por gerencia antes del 15-dic, `sin_clasificar` vacío en producción, lista de adicionales entregada, respaldo de lo retirado, recorrido con un closer | Mani y Alejo |
 | 383 | Conectar en claude.ai y Claude Code con closer y gerente, desconectar y revocar, `test:humo`, y la fase 3 de ChatGPT | Mani |
 | 390 | Medir la cobertura de citas pasadas con resultado antes y después del chip; «parcial» del Hub en toda razón que dependa del resultado | Mani |
-| 407 | Petición forjada con token de gerente limitado y de paid trafficker; confirmar que la migración 0160 está aplicada (el ticket la dice sin aplicar) | Mani |
+| 407 | Petición forjada con token de gerente limitado y de paid trafficker | Mani |
 | 408 | Juanito desplegado y verificado con un deal de prueba | Juanito (Mani) |
 | 412 | Cuadre de la tabla semanal contra el Excel de Paid Media, las 13 ventas de ComunicArte sin explicar y la nota «Equivalencias con el Excel» | Paid Media y comercial |
 | 424 | Dani Rodríguez descarga una semana real y dice que le sirve | Dani Rodríguez |
