@@ -1,5 +1,5 @@
 ---
-status: todo
+status: en curso
 ---
 
 # 472 — Optimizar las consultas de la base: la cita de Calendly, índices medidos y funciones seguras
@@ -122,3 +122,56 @@ ALTER FUNCTION crm_definicion.id_en_arbol(uuid, text, jsonb) SET search_path = '
 - **Ventana de medición:** foto previa en `~/Desktop/mani/work/retia/diagnosticos/pg_stat_statements-2026-12-01-1712.csv`
   (acumulado desde el 23-sep) y `pg_stat_statements_reset()` el 1-dic a las 17:12:49 UTC. Leer a partir del 2-dic
   17:13 UTC y comparar por consulta contra esa foto (promedios; los totales no son comparables).
+
+### Estado (7-dic)
+
+Los puntos 1, 2, 4 y 5 ya están en main y aplicados desde el 1-dic (PR #112, migración 0165). Queda el punto 3, en
+`drizzle/0170_search_path_funciones_472.sql` (**sin aplicar**), y cerrar la medición.
+
+**Paridad de la columna, producción solo lectura, 7-dic.** Consulta: por cada envío, los UUID que saca la regex vieja
+(`jsonb_path_query(respuestas, 'strict $.**')` + `regexp_match` sobre cada string) contra `calendly_invitado_uuid`.
+Resultado sobre 9.595 envíos: 1.552 con cita por los dos caminos, 0 con dos citas, 0 que difieren.
+`submissions` pesa 14 MB (12 MB la tabla, 1,7 MB de índices): la columna ya está creada; nada pendiente de reescribir.
+
+**Meta medida (ventana desde el reset del 1-dic 17:12 UTC, `pg_stat_statements`, 7-dic).** Los lectores de la cita ahora
+leen la columna: `select distinct deals.id ... from submissions` (dealDelEnvioConLaCita) 1.949 llamadas, 0,1 ms de
+promedio, máximo 2,8 ms; el de dudas de reconciliación 1.849 llamadas, 0,0 ms; el conteo por programa que usa
+`alarmasCalendlyDe` 1.810 llamadas, **12,5 ms de promedio** (mínimo 7,5), máximo 65,6 ms. Antes: mínimo 160 ms, promedio
+258 y 170 ms. Cumple la meta de 20 ms. Falta solo la foto final y la tabla por consulta de este ticket (pegarla aquí al
+cerrar).
+
+**Punto 3.** Cuerpos leídos completos con `pg_get_functiondef` en producción: las 8 funciones solo llaman a
+`mcp_lectura.*` y `public.pauta_objetos` con el esquema por delante, y a `pg_catalog` (btrim, lower, regexp_replace,
+split_part, strpos, substring, coalesce, `->>`, `||`), que se resuelve siempre. Por eso `search_path = ''` no cambia
+ningún resultado. `crm_definicion.utm_area`, `mcp_lectura.fijar_alcance` y `mcp_lectura.id_en_arbol` ya lo tenían
+(`pg_catalog, pg_temp`); la migración cubre las 8 que faltan. Guardián nuevo en `tests/mcp-lectura-vistas.test.ts`: toda
+función de `mcp_lectura` y `crm_definicion` lleva `search_path` (si no, vuelve el aviso 0011).
+
+**Costo medido del punto 3 (decide Mani).** Una función SQL con `SET` no se expande en línea. Las vistas de
+`crm_definicion` llaman por fila a `utm_canal`, `utm_cuenta` y `utm_categoria` (`0160_definiciones_unicas_407.sql:62-66`).
+El «después» no se puede medir sin aplicar; el proxy en PGlite (10.000 filas, `utm_canal` + `utm_cuenta` +
+`id_meta_limpio`, script del 7-dic): **48 ms en línea contra 403 ms con `search_path`**, 8 veces más en esas tres
+columnas (PGlite es WASM, más lento que Postgres real; la proporción es lo útil). Referencia en producción hoy:
+`select count(*), count(area), count(canal), count(cuenta), count(categoria) from crm_definicion.envios` tarda
+**2.075 ms** (6.290 filas; casi todo es `utm_area` → `id_en_arbol`, que ya no se expandía) y `crm_definicion.agendas`
+551 ms. Se espera que `envios` suba unos cientos de ms y `agendas` menos. Es el costo de cerrar el aviso en cinco funciones
+puras; la alternativa es dejar esas cinco con el aviso (aceptado) y fijar solo `id_en_arbol` y `utm_area`. Pasos para medir
+al aplicar: repetir los dos `EXPLAIN (ANALYZE, BUFFERS)` de arriba antes y después de la migración y comparar el
+`Execution Time`.
+
+**Puntos 4 y 5: llaves foráneas revisadas (7-dic).** De las 71 del advisor, hoy 53 siguen sin índice por su primera
+columna (consulta en `pg_constraint` contra `pg_index`). Ninguna entra: el hijo solo paga el índice si borran o
+actualizan al padre, o si alguien filtra por esa columna, y los únicos borrados de padres en el código son el de
+retención (`sobres_crudos`, ya cubierto con `entregas_webhook_sobre_idx` y `compras_pasarela_sobre_idx`), los de `mcp_llamadas`
+y `notificaciones_calendly` (sin hijos) y el deshacer de la migración (`lib/migracion/deshacer.ts:144-165`: borra deals,
+calls y abonos; sus hijos sin índice son `rarezas_migracion` y `cuotas_pactadas`, vacías o casi). Las columnas
+`anulado_por`, `creado_por`, `user_id` y `*_por` apuntan a `users`, que nunca se borra. Las más grandes sin índice
+(`change_log.user_id`, `entregas_webhook.source_id`, `sobres_crudos.program_id`, `lead_contactos.submission_id`,
+`deals.submission_origen_id`) no las filtra ninguna consulta ni cuelgan de un borrado. Se revisan de nuevo si
+`pg_stat_user_tables` muestra recorridos completos sobre alguna.
+
+**Para aplicar la 0170 (orquestadora, con el ok de Mani).** Orden: migrar (`npm run db:migrate`), repetir los `EXPLAIN`
+de arriba y comparar, correr `get_advisors` (seguridad: debe quedar en 0 WARN de `function_search_path_mutable`; queda el
+de `btree_gist`, aceptado). Duración: ocho `ALTER FUNCTION`, milisegundos, solo toma un candado breve sobre cada función
+(`lock_timeout` de 5 s). Revertir: `ALTER FUNCTION <f> RESET search_path;` en las mismas ocho firmas. `btree_gist` en
+`public` sigue aceptado (ver «Fuera de alcance»).

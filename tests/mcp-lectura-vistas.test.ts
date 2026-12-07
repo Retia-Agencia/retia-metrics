@@ -148,6 +148,16 @@ describe("el catálogo coincide con la base", () => {
     const filas = (await db.execute(sql`select table_name from information_schema.tables where table_schema = 'mcp_lectura'`)).rows as Array<{ table_name: string }>;
     expect(filas.map((f) => f.table_name).sort()).toEqual([...VISTAS_DE_LECTURA, "alcance"].sort());
   });
+
+  // 472: sin search_path fijo la función resuelve nombres según quien la llame (Security Advisor, lint 0011). Una función
+  // nueva de la frontera del MCP sin él devolvería el aviso.
+  it("toda función de mcp_lectura y crm_definicion lleva search_path fijo", async () => {
+    const filas = (await db.execute(sql`
+      select n.nspname || '.' || p.proname as nombre from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('mcp_lectura', 'crm_definicion') and p.prokind = 'f'
+        and not exists (select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) c where c like 'search_path=%')`)).rows as Array<{ nombre: string }>;
+    expect(filas.map((f) => f.nombre)).toEqual([]);
+  });
 });
 
 describe("la vista aplica las reglas de negocio (la paridad con lib/queries la prueba mcp-definicion-unica)", () => {
