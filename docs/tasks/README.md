@@ -291,7 +291,7 @@ a fase 2.
 | [ ] | 465 | [376 › Un ciclo nuevo hereda los umbrales del anterior](./376-productos-y-skus.md#465--un-ciclo-nuevo-hereda-los-umbrales-del-anterior-adr-0141) | 461 | en main (PR 63) · falta que gerencia cree un ciclo y vea los umbrales heredados · agrupado en G1 |
 | [x] | 470 | [A futuro y motivos libres](./470-a-futuro-y-motivos-libres.md) | — | done · 7-dic · PR #77, ADR 0143 · antes: en curso · PR abierto · ADR 0143 |
 | [ ] | 471 | [Bajar el egress de Supabase y el costo de Vercel](./471-bajar-egress-de-supabase-y-costo-de-vercel.md) | — | en main · medición del 7-dic: Meta −57 % (24 h) y −42 % (semana), top −5 % y −34 %; `cle1` confirmada; falta el panel de Supabase (Mani) · antes: en curso |
-| [ ] | 474 | [Las lecturas del MCP calculan el alcance desde el rol, no desde cookies](./474-mcp-alcance-de-lectura-desde-el-rol.md) | 386 | todo · hallado al cerrar el 386 (1-dic) · próxima sesión de MCP · ADR 0144 |
+| [x] | 474 | [Las lecturas del MCP calculan el alcance desde el rol, no desde cookies](./474-mcp-alcance-de-lectura-desde-el-rol.md) | 386 | done · 7-dic · PR #167 · hallado al cerrar el 386 (1-dic) · ADR 0144 · `buscar`, `tablero_de_deals` y `ficha_de_deal` calculan el alcance desde el rol del contexto |
 
 ## 1 · Entrada y lead
 

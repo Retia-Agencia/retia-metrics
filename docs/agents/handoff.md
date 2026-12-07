@@ -50,8 +50,7 @@ esta sesión (decisión de Mani del 18-nov). Commits con archivos nombrados, pul
   por rol (Closer, Gerencia, Pauta, Customer success, Media). La pestaña Closer ya muestra esta tanda como
   "Nuevo desde el 1-dic". Sin verificar: que Claude pida el scope `escritura` al
   conectarse (el CRM solo lo da si se pide; la guía pide revisar la pantalla de permiso).
-- **Sigue, próxima sesión de MCP:** 474 (las lecturas `buscar` y `tablero_de_deals` todavía leen cookies vía
-  `alcanceDeDeals`), tanda media de `docs/mcp-matriz-rol-tool.md` §3.2, `anotar` con reagenda y próxima cohorte, y la
+- **Sigue, próxima sesión de MCP:** tanda media de `docs/mcp-matriz-rol-tool.md` §3.2, `anotar` con reagenda y próxima cohorte, y la
   matriz revisada con Mani. Fuera por ahora: Calendly, crear persona o deal, subir archivos, ceder deal.
 
 ### 27-nov · Reportes de Maru: comprobante "Error interno", Agendado sin cita y SKUs del "+" (sesión de Mani)

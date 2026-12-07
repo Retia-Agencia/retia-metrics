@@ -191,7 +191,7 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
   "Envíos", nunca "Registros" (`tests/rotulos-sinonimos-guardian.test.ts`).
 - **Nada de la request de Next en `lib/mcp`:** ni `rolDeVista`, ni `alcanceDeDeals(session)`, ni `cookies()` o
   `headers()`. Fuera de una request revientan. El rol efectivo es `contexto.rol`; el alcance de deals,
-  `alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id)` (ADR 0144; las lecturas que aún no lo cumplen: 474).
+  `alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id)` (ADR 0144; lo vigila `tests/mcp-guardian.test.ts`).
 
 **Agregar una acción (escritura)**
 1. Un archivo en `lib/mcp/acciones/` con el molde de `marcar-show.ts`: `revisar` ensaya con `ensayar`, `huella`,
@@ -222,7 +222,7 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
 
 ## 7. Deuda conocida
 
-La caducidad de credenciales, la retención de 90 días, la paginación SQL, la búsqueda global, los filtros resueltos y la consulta genérica de hechos quedaron resueltos. El tope de 300 llamadas por minuto admite un sobrepaso pequeño bajo ráfaga, margen aceptado para el volumen actual. Quedan los `EXPLAIN` a 10× de las herramientas de operación y las evaluaciones de descubrimiento (386), y que `buscar` y `tablero_de_deals` calculen el alcance desde el rol del contexto y no desde cookies (474). `consultar_metrica` acepta `cohorte` (nombre, id o «todas»); sin pedirla son todas y lo declara en `filtros_aplicados` como valor por defecto, con «Desde el inicio» desde el inicio del programa (512). `consultar_metrica` todavía usa `closer` como código opaco, un concepto distinto del dueño del deal; es candidato a renombrarse en F5.
+La caducidad de credenciales, la retención de 90 días, la paginación SQL, la búsqueda global, los filtros resueltos y la consulta genérica de hechos quedaron resueltos. El tope de 300 llamadas por minuto admite un sobrepaso pequeño bajo ráfaga, margen aceptado para el volumen actual. Quedan los `EXPLAIN` a 10× de las herramientas de operación y las evaluaciones de descubrimiento (386). `consultar_metrica` acepta `cohorte` (nombre, id o «todas»); sin pedirla son todas y lo declara en `filtros_aplicados` como valor por defecto, con «Desde el inicio» desde el inicio del programa (512). `consultar_metrica` todavía usa `closer` como código opaco, un concepto distinto del dueño del deal; es candidato a renombrarse en F5.
 
 **Alcance y límites del MCP (13-nov, ticket 411, ADR 0129):** la app y el MCP se comparan mediante el registro exhaustivo de `lib/mcp/cobertura.ts`; su guardián detecta funciones nuevas sin clasificar, filas obsoletas y acciones del MCP sin server action cubierta. El trinquete permite hoy 96 capacidades todavía solo en la app (32 de operación y 64 de configuración, 20 «fuera» por seguridad); solo puede bajar. El 97 subió una vez, desde 96, por una capacidad nueva de la app (asignar compras de Hotmart, 451), no por una regresión. Una acción del MCP sin server action propia va en `ACCIONES_SIN_PAR_EN_LA_APP` con su razón: hoy `anular_llamada`, porque la app solo anula una llamada al deshacer su registro. El destino sigue siendo una puerta total con reglas de orientación (todo lo que la app muestra o permite por rol, también por el MCP). Medido el 9-nov en `mcp_llamadas`: el servidor responde en 98 a 3.053 ms por
 llamada (p95: `pauta_roas` 2,8 s, `tablero_de_deals` 2,0 s, `consultar_metrica` 1,0 s) y no se alcanzó el tope de 300/min; las
