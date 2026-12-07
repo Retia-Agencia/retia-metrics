@@ -53,6 +53,7 @@ export const SEGMENTOS_DE_RUTA = new Set([
   "canales",
   "catalogos",
   "cierre",
+  "cierre-de-ventas",
   "clasificar",
   "comprobantes",
   "confirmar",
