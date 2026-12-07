@@ -3,7 +3,7 @@ id: 438
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.3 (N+1 del Hub) · C-2 (docs/hub.md §8) · contrato de rendimiento"
 depends: [437]
-status: en curso  # 7-dic: gasto, TRM, cobertura y show de la tabla de Pauta se leen por conjunto; faltan motor de hechos, ROAS, costo por agenda y contextos (ver «Avance 7-dic, corte 1»)
+status: en curso  # 7-dic: gasto, TRM, cobertura y show de la tabla de Pauta y los contextos del Hub de todos se leen por conjunto; faltan motor de hechos, ROAS y costo por agenda (ver «Avance 7-dic, corte 4»)
 ---
 
 # 438 — El Hub consulta por conjunto, no por elemento
@@ -135,3 +135,13 @@ Hecho:
 - Recorrido en `dev:local` (`/hub?seccion=pauta` y `/p/<programa>/hub?seccion=pauta`, tres periodos): mismo texto antes y después.
 
 Falta: motor de hechos multi programa y `cargarPautasSemanales` (corte 2), costo por agenda y ROAS por rangos (corte 3), contextos del Hub de todos por conjunto (corte 4) y el guardián del 445. El tope de `/hub?seccion=pauta` lo fija el CI de este PR.
+
+## Avance (7-dic, corte 4, `438-contextos-por-conjunto`)
+Hecho:
+- `resolverContextosDeVista` (`lib/queries/vista-dashboard.ts`) resuelve el contexto de todos los programas del Hub de todos con lecturas que no crecen con los programas: cohorte activa (`cohortesActivasDeProgramas`, `lib/queries/cohortes.ts`), cohortes del Hub y vida de los programas sin cohorte (`cohortesDelHubDeProgramas`, `iniciosDeLaVidaDeProgramas`, `lib/queries/cohorte-del-hub.ts`) y las ventas de la activa, del closer y del filtro en una sentencia (`ventasDePedidos`, `UNION ALL` con el índice de cada pedido, `lib/queries/ventas-de-la-cohorte.ts`). `resolverContextoDeVista` es su caso de uno, con las mismas claves de memoria.
+- La cohorte anterior sale de las cohortes ya leídas (`ventanasAnterioresEn`, `lib/queries/ventanas-de-cohortes.ts`) con el orden y el `lt` de la consulta que reemplaza; `ventanasAnterioresDeCohorte` se retiró.
+- `contextosDelHubDeTodos` (`lib/hub-todos/cargar-datos.ts`) la llama una vez para todos los programas.
+- Paridad y memoria: `tests/filtros-del-hub.test.ts` (programa sin cohortes, cohorte por definir, deal multi SKU, anulado, closer, otro `hoy` y cohorte de otro programa).
+- Foto de cifras (342 combinaciones): igual al corte 1. Recorrido en `dev:local`, 14 URLs (Pauta, Comercial, Dinero y Objetivos de `/hub` y `/p/<programa>/hub`; periodo por defecto, fechas elegidas y «Desde el inicio»): mismo texto que `main`.
+
+Falta: cortes 2 y 3 y el guardián del 445. Los topes de `/hub*` y `/p/[programa]/hub*` los fija el CI de este PR.
