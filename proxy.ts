@@ -43,6 +43,8 @@ export default auth((req) => {
     // Avisos personales de registros pendientes (ticket 428): consulta y confirmacion con el secreto de Juanito.
     pathname === "/api/pendientes/avisos" ||
     pathname === "/api/pendientes/avisos/confirmar" ||
+    // El cierre de ventas de la mañana (ticket 509): solo lectura, con el mismo secreto de Juanito.
+    pathname === "/api/cierre-de-ventas" ||
     // Las alertas tecnicas (ADR 0130, ticket 425): Juanito, con su propio secreto en el handler.
     pathname === "/api/salud/alertas" ||
     // El cierre diario de salud (ticket 426): usa el mismo secreto y no lleva datos personales.
