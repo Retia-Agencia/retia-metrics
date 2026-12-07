@@ -7,7 +7,9 @@ import { esRolValido } from "./roles";
  * El proxy la usa para leer el JWT; el servidor la extiende en ./index.ts.
  */
 export const authConfig = {
-  providers: [Google],
+  // `select_account`: sin el, Google entra con la cuenta que el navegador ya tenga abierta y,
+  // si el CRM la rechaza, no deja elegir otra (ticket 521, caso del 2-dic).
+  providers: [Google({ authorization: { params: { prompt: "select_account" } } })],
   // 8 horas = una jornada. Sin maxAge rige el default de Auth.js, que son 30 dias:
   // desactivar a alguien no lo sacaba de la app durante un mes.
   session: { strategy: "jwt", maxAge: 8 * 60 * 60 },

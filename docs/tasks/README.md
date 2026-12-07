@@ -600,7 +600,7 @@ a fase 2.
 
 ## 11 · Plataforma
 
-20 tickets, 2 abiertos.
+21 tickets, 3 abiertos.
 
 | ✓ | # | Ticket | Depende de | Estado |
 |---|---|---|---|---|
@@ -624,6 +624,7 @@ a fase 2.
 | [ ] | 159 | [`closer_id` se retira: quién cobró y quién vendió son FK a `users`](./159-closer-id-se-retira.md) | 203, 167 | todo · remedido 15-oct: 26 abonos del 208 sin FK (solo texto), 0 llamadas; `abonos.ts` aún sella y anula por texto; `historico.ts` lo usaron el 208 y el seed · lleva relleno y migración, no es quick win |
 | [x] | 204 | [Cambiar de programa conserva la pestaña visible](./204-cambiar-programa-conserva-la-pestana.md) | 097, 193, 194, 197 | done · 7-oct · conserva `seccion`, suelta filtros e ids del programa anterior |
 | [x] | 207 | [La barra de lista: buscar, Filtros y Ordenar](./207-barra-filtros-y-ordenar.md) | 202 | done · `5f62161` · `cp-20261009-1` · 8-oct · falta registrar el recorrido en producción de las pantallas (el 213 recorrió Deals encima) · A-107, A-110, A-111 resueltas · cerrado en el tracker el 15-oct |
+| [ ] | 521 | [El login pide el selector de cuenta de Google](./521-login-con-selector-de-cuenta.md) | · | en main · 7-dic · Daniel no entraba: Google usaba la cuenta ya abierta; falta que Daniel entre en producción |
 
 ## 12 · Migración y corte
 
