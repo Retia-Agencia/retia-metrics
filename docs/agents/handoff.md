@@ -18,7 +18,7 @@ guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles
 dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
 Esperan a Mani: test:humo del 433; recorridos con cuentas ajenas (Mani no tiene esas cuentas: se reemplazan, ver «8-dic (noche, 6)»)
 (473, 519, 512, 407, y el paid con objetivos de pauta por el MCP); avisar a Daniel (456); la TRM del 3 y 8-sep ya estaba (el cron la rellenó desde el API) y el login de Daniel sirve (521 done);
-desactivar la fuente de Comunícate con Confianza mientras esté pausado (calla la alerta de Health).
+(la alerta de Health de Comunícate con Confianza se deja sonar: decisión de Mani del 8-dic).
 Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de enero de 2027.
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
@@ -36,7 +36,10 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   hasta el primer abono o gasto; el pendiente era viejo.
 - **Fuente de Comunícate con Confianza (en el CRM, no en Meta):** sigue activa y es la principal del programa;
   `desactivarFuente` rechaza apagar una principal (`lib/catalogo/fuentes.ts:487`) y Health solo mira `sources.activo`.
-  Queda como decisión de Mani (ver la respuesta de la sesión).
+  **Decisión de Mani: dejarla sonar** hasta que se reanude la pauta. Descartado: pausar el programa (lo esconde de los
+  closers; tiene 1.152 deals abiertos, 5 pagos parciales y un abono del 2-dic), apagar la fuente (el webhook descarta lo
+  que llegue a una fuente inactiva, `app/api/webhooks/formularios/[fuente]/route.ts:87`) y la señal «sin SKU en venta»
+  (su SKU vende hasta el 18-dic). Si vuelve a molestar, la opción propuesta es «alertas en pausa hasta <fecha>» en la fuente.
 - **242:** Mani revisa D-1 a D-8 para decir si Gerencia las ratifica. **417 y 322:** cada uno en su propia sesión.
 
 ### 8-dic (noche, 5) · Recorrido local closer y gerente: #239, #240 y #241 en main (orquestadora; hijas en Sonnet, Codex revisa)
