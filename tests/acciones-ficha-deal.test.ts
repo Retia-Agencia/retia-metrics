@@ -35,6 +35,19 @@ vi.mock("@/lib/db", () => ({
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath }));
 
+// El reajuste real de la fecha límite, con una falla que el test enciende para probar que la puerta es atómica.
+const reajuste = vi.hoisted(() => ({ fallar: false }));
+vi.mock("@/lib/deals/pago", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/deals/pago")>();
+  return {
+    ...real,
+    reajustarFechaLimiteAlInicio: (...args: Parameters<typeof real.reajustarFechaLimiteAlInicio>) => {
+      if (reajuste.fallar) throw new Error("Falla inyectada en el reajuste de la fecha límite");
+      return real.reajustarFechaLimiteAlInicio(...args);
+    },
+  };
+});
+
 let cerrar: () => Promise<void>;
 let vaciar: () => Promise<void>;
 let programaA: string;
@@ -184,6 +197,32 @@ describe("líneas del deal, forjando la peticion", () => {
     const filas = await db.select().from(dealLineas).where(eq(dealLineas.dealId, dealId));
     expect(filas).toHaveLength(1);
     expect(filas[0]).toMatchObject({ valorVendidoUsd: "100.00", anuladaEn: null });
+  });
+});
+
+describe("las puertas de líneas son atómicas", () => {
+  // Bug que caza: asignar, quitar y anular desde la ficha corrían sobre el db raíz. Cada escritura confirmaba sola: si el
+  // reajuste de la fecha límite fallaba, la línea quedaba creada o anulada con la fecha inválida (Codex, 525 fase 2b).
+  it("si el reajuste de la fecha falla, ni la línea nueva ni la anulación quedan", async () => {
+    const dealId = await nuevoDeal(programaA, closerA);
+    const [cohorte] = await db.insert(cohorts).values({ programId: programaA, codigo: "C1", metaCupos: 5 }).returning();
+    const [sku] = await db.insert(skus).values({ programId: programaA, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "A-VIRTUAL-C1", precioListaUsd: "100", cuentaComoCupo: true }).returning();
+    const [linea] = await db.insert(dealLineas).values({ dealId, programId: programaA, skuId: sku.id, precioListaUsd: "100", valorVendidoUsd: "100" }).returning();
+    auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
+    const a = await acciones();
+
+    reajuste.fallar = true;
+    try {
+      expect(await a.asignarSkuAccion({ dealId, skuId: sku.id })).toMatchObject({ ok: false });
+      expect(await a.quitarLineaAccion({ dealId, lineaId: linea.id })).toMatchObject({ ok: false });
+      expect(await a.anularLineaAccion({ dealId, lineaId: linea.id })).toMatchObject({ ok: false });
+    } finally {
+      reajuste.fallar = false;
+    }
+
+    const filas = await db.select().from(dealLineas).where(eq(dealLineas.dealId, dealId));
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ id: linea.id, anuladaEn: null });
   });
 });
 
