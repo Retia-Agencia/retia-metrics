@@ -50,6 +50,8 @@ export interface DatosDelPrograma {
   diasSinActividad: number;
   /** Corte de la escalera de conversion (ADR 0109), en dias habiles; nulo = sin definir. */
   cortePagoRapidoDias: number | null;
+  /** Meta de leads por día hábil (ADR 0151 punto 5): del programa, no del ciclo; nula = sin meta. */
+  metaLeadsDia: number | null;
 }
 
 export interface FuenteDeLaFicha {
@@ -82,6 +84,8 @@ export interface CheckoutDeLaFicha {
   moneda: string;
   plataformaId: string;
   plataforma: string | null;
+  /** El SKU que vende el enlace (ADR 0151 punto 7); nulo = sus compras quedan en revisión. */
+  skuId: string | null;
 }
 
 /**
@@ -169,6 +173,7 @@ export async function fichaDelPrograma(
       webhookCalendlyConectado: programa.webhookCalendlyConectado,
       diasSinActividad: Number(programa.diasSinActividad),
       cortePagoRapidoDias: programa.cortePagoRapidoDias == null ? null : Number(programa.cortePagoRapidoDias),
+      metaLeadsDia: programa.metaLeadsDia == null ? null : Number(programa.metaLeadsDia),
     },
     cohortes: cohortes
       .map((cohorte) => aCohorteVista(cohorte, precios.get(cohorte.id) ?? null))
@@ -187,6 +192,7 @@ export async function fichaDelPrograma(
       moneda: e.moneda,
       plataformaId: e.plataformaId,
       plataforma: e.plataformaNombre,
+      skuId: e.skuId,
     })),
     fuentes: fuentes.map((f) => ({
       id: String(f.id),

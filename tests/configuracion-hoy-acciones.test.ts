@@ -7,10 +7,11 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
 /**
- * Ticket 378: el panel «Configuración» de Hoy guarda por las acciones de siempre
- * (`editarCohorteAccion`, `guardarObjetivoAccion`/`quitarObjetivoAccion`, `editarProgramaAccion`).
- * Aquí se prueba con el MISMO cuerpo que arma el panel (textos de los inputs): cada campo deja su
- * `change_log`, y una petición forjada sin administración responde error sin mover la base.
+ * Ticket 378: el panel «Configuración» de Hoy y la sección de objetivos del ciclo guardan por las acciones de siempre
+ * (`guardarObjetivoAccion`/`quitarObjetivoAccion`, `editarProgramaAccion` y, para las notas del ciclo,
+ * `editarCohorteAccion`). Desde la fase 4a del ticket 525 ninguno escribe la ventana ni las metas del ciclo: son de cada
+ * SKU y la meta de leads es del programa (ADR 0151). Cada campo deja su `change_log`, y una petición forjada sin
+ * administración responde error sin mover la base.
  */
 
 const auth = vi.fn();
@@ -44,70 +45,43 @@ beforeEach(async () => {
   cohortId = c.id;
 });
 
-/** El cuerpo que arma el panel: la fila de la cohorte más los textos de sus campos. */
-const cuerpoDelPanel = (extra: Record<string, unknown>) => ({
-  programId, codigo: "C1", metaCupos: "50", metaLeadsDia: null,
-  fechaInicioClases: "2026-11-20", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-11-06", ...extra,
-});
 const objetivoDelPanel = (extra: Record<string, unknown> = {}) => ({
   cohortId, area: null, metrica: "conversion_agenda_venta" as const, meta: "25", aceptable: null, ...extra,
 });
 const rastro = (campo: string) => db.select().from(changeLog).where(and(eq(changeLog.tabla, "cohorts"), eq(changeLog.campo, campo)));
 
 describe("378: guardar los supuestos de Hoy", () => {
-  it("meta de cupos, cierre de ventas y meta de leads por día se guardan y cada campo deja su rastro", async () => {
+  // Falla si las notas del ciclo dejan de guardarse con rastro o si vaciarlas guarda "" en vez de quitarlas.
+  it("las notas del ciclo se guardan con rastro y vaciarlas las quita", async () => {
     auth.mockResolvedValue(sesion("gerente", gerenteId));
     const { editarCohorteAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
-    const res = await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaCupos: "60", metaLeadsDia: "120", fechaCierreVentas: "2026-11-13" }));
-    expect(res).toEqual({ ok: true });
+    expect(await editarCohorteAccion("hoy-a", cohortId, { notas: "Cierre con webinar" })).toEqual({ ok: true });
+    expect(await editarCohorteAccion("hoy-a", cohortId, { notas: "" })).toEqual({ ok: true });
     const [c] = await db.select().from(cohorts).where(eq(cohorts.id, cohortId));
-    expect(c).toMatchObject({ metaCupos: 60, metaLeadsDia: 120, fechaCierreVentas: "2026-11-13" });
-    for (const campo of ["metaCupos", "metaLeadsDia", "fechaCierreVentas"]) {
-      expect(await rastro(campo), campo).toHaveLength(1);
-    }
-    expect((await rastro("metaLeadsDia"))[0]).toMatchObject({ valorAnterior: null, valorNuevo: "120", userId: gerenteId });
+    expect(c.notas).toBeNull();
+    const filas = await rastro("notas");
+    expect(filas).toHaveLength(2);
+    expect(filas).toEqual(expect.arrayContaining([
+      expect.objectContaining({ valorAnterior: null, valorNuevo: "Cierre con webinar", userId: gerenteId }),
+      expect.objectContaining({ valorAnterior: "Cierre con webinar", valorNuevo: null, userId: gerenteId }),
+    ]));
   });
 
-  it("vaciar la meta de leads la deja en nulo (la pantalla dice —), no en cero", async () => {
+  // Falla si el Hub deja de leer la meta de leads del programa (fase 2b) o si, al vaciarla en la pestaña Programa
+  // (fase 4a), muestra 0 o la meta vieja en vez de «—». El ciclo ya no la escribe: un 80 viejo en su espejo no cuenta.
+  it("vaciar la meta de leads en el programa deja el Hub en «—», y fijarla lo devuelve", async () => {
     auth.mockResolvedValue(sesion("gerente", gerenteId));
-    const { editarCohorteAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
-    await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: "80" }));
-    await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: null }));
-    const [c] = await db.select().from(cohorts).where(eq(cohorts.id, cohortId));
-    expect(c.metaLeadsDia).toBeNull();
-  });
-
-  // Bug que caza: desde la fase 2b el Hub lee la meta de leads del programa, pero el puente decidía contra la meta del
-  // CICLO editado. Desde un ciclo cerrado (meta nula) vaciarla respondía éxito y el programa seguía en 50; con el ciclo
-  // en 50 y el programa sin meta, fijar 50 tampoco llegaba (Codex y orquestador, 525 fase 2b).
-  it("la meta de leads se decide contra el programa: vaciarla desde un ciclo sin meta la quita, y el Hub vuelve a «—»", async () => {
-    auth.mockResolvedValue(sesion("gerente", gerenteId));
-    const { editarCohorteAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
-    await db.update(programs).set({ metaLeadsDia: 50 }).where(eq(programs.id, programId));
-    const [c2] = await db.insert(cohorts).values({
-      programId, codigo: "C2", metaCupos: 50, metaLeadsDia: 50,
-      fechaInicioClases: "2026-12-10", fechaInicioVentas: "2026-11-07", fechaCierreVentas: "2026-12-04", }).returning();
+    const { editarProgramaAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
+    await db.update(cohorts).set({ metaLeadsDia: 80 }).where(eq(cohorts.id, cohortId));
+    const [p] = await db.select().from(programs).where(eq(programs.id, programId));
+    const entrada = { nombre: p.nombre, slug: p.slug, webUrl: "", calendlyUrl: "" };
     const hub = () => leadsDelRango({ programId, rango: { desde: "2026-10-05", hasta: "2026-10-09" } }, db);
-    const rastroDelPrograma = () => db.select().from(changeLog)
-      .where(and(eq(changeLog.tabla, "programs"), eq(changeLog.campo, "metaLeadsDia")));
-    expect((await hub()).metaLeadsDia).toBe(50);
 
-    // C1 (el ciclo editado) ya tiene la meta nula: solo cambia el programa, y el otro ciclo con meta.
-    expect(await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: null }))).toEqual({ ok: true });
-
-    // Sin meta el Hub no tiene contra qué medir: «—» (null), nunca 0 ni la meta vieja.
+    expect(await editarProgramaAccion(programId, { ...entrada, metaLeadsDia: "" })).toEqual({ ok: true });
     expect(await hub()).toMatchObject({ metaLeadsDia: null, metaDelRango: null, cumplimiento: null });
-    expect((await db.select().from(programs).where(eq(programs.id, programId)))[0].metaLeadsDia).toBeNull();
-    expect((await db.select().from(cohorts).where(eq(cohorts.id, c2.id)))[0].metaLeadsDia).toBeNull();
-    // Una fila por registro que cambió: el programa y C2; C1 no cambió y no deja rastro.
-    expect(await rastroDelPrograma()).toMatchObject([{ valorAnterior: "50", valorNuevo: null, userId: gerenteId }]);
-    expect(await rastro("metaLeadsDia")).toMatchObject([{ registroId: c2.id, valorAnterior: "50", valorNuevo: null }]);
 
-    // El caso contrario: el ciclo ya dice 50 pero el programa no tiene meta. Fijar 50 llega al programa.
-    await db.update(cohorts).set({ metaLeadsDia: 50 }).where(eq(cohorts.id, cohortId));
-    expect(await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: "50" }))).toEqual({ ok: true });
+    expect(await editarProgramaAccion(programId, { ...entrada, metaLeadsDia: "50" })).toEqual({ ok: true });
     expect((await hub()).metaLeadsDia).toBe(50);
-    expect((await rastroDelPrograma()).filter((r) => r.valorNuevo === "50")).toMatchObject([{ valorAnterior: null }]);
   });
 
   it("el objetivo se crea, se edita y se quita (vacío en el panel), siempre con rastro", async () => {
@@ -130,14 +104,14 @@ describe("378: una petición forjada sin administración no mueve nada", () => {
     const { guardarObjetivoAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-objetivos");
     const [p] = await db.select().from(programs).where(eq(programs.id, programId));
 
-    expect((await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaCupos: "999", metaLeadsDia: "999", fechaCierreVentas: "2027-01-01" }))).ok).toBe(false);
+    expect((await editarCohorteAccion("hoy-a", cohortId, { notas: "forjada" })).ok).toBe(false);
     expect((await guardarObjetivoAccion(objetivoDelPanel({ metrica: "conversion_agenda_venta", meta: "99" }))).ok).toBe(false);
     expect((await editarProgramaAccion(programId, {
       nombre: p.nombre, slug: p.slug, webUrl: "", calendlyUrl: "", muestraMinimaConversion: 99,
     })).ok).toBe(false);
 
     const [c] = await db.select().from(cohorts).where(eq(cohorts.id, cohortId));
-    expect(c).toMatchObject({ metaCupos: 50, metaLeadsDia: null, fechaCierreVentas: "2026-11-06" });
+    expect(c.notas).toBeNull();
     expect(await db.select().from(objetivos).where(eq(objetivos.cohortId, cohortId))).toHaveLength(0);
     expect((await db.select().from(programs).where(eq(programs.id, programId)))[0].muestraMinimaConversion).toBe(p.muestraMinimaConversion);
   });

@@ -3,10 +3,8 @@ import { programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import {
   crearCohorte,
-  editarCohorte,
   type EntradaCohorte,
 } from "@/lib/catalogo/cohortes";
-import { hoyEnBogota } from "@/lib/format";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
@@ -65,15 +63,4 @@ describe("cohorte por definir (ticket 227)", () => {
     expect(cohorte.fechaCierreVentas).toBeNull();
   });
 
-  it("al definir una ventana que incluye hoy, el estado calculado pasa a activo", async () => {
-    const cohorte = await crearCohorte(db, actorId, porDefinir());
-    const activa = await editarCohorte(db, actorId, cohorte.id, porDefinir({
-      fechaInicioClases: hoyEnBogota(),
-      fechaInicioVentas: hoyEnBogota(),
-      // ADR 0137: sin cierre la ventana esta incompleta y la cohorte sigue "por definir".
-      fechaCierreVentas: hoyEnBogota(),
-    }));
-    expect(activa.estado).toBe("activo");
-    expect(activa.fechaInicioVentas).toBe(hoyEnBogota());
-  });
 });

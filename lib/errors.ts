@@ -25,3 +25,18 @@ export class ErrorTiempoAgotado extends ErrorDeApp {
     super("La consulta tardó demasiado. Vuelve a intentarlo.", 504);
   }
 }
+
+/**
+ * Un `ErrorDeApp` que sabe a qué campo de la entrada pertenece, para que la pantalla lo muestre junto a ese campo y no
+ * al pie del formulario (ticket 525, fase 4a). El campo es la llave de la entrada (`fechaCierreVentas`) o un grupo que
+ * la pantalla conoce (`ventana`). Quien no lo use sigue viendo un `ErrorDeApp` con su mensaje, igual que antes.
+ */
+export class ErrorDeCampo extends ErrorDeApp {
+  constructor(
+    mensaje: string,
+    status: number,
+    readonly campo: string,
+  ) {
+    super(mensaje, status);
+  }
+}

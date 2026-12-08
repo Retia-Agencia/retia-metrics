@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { programs, users } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { cohorts, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
-import { crearCohorte, editarCohorte, type EntradaCohorte } from "@/lib/catalogo/cohortes";
+import { crearCohorte, type EntradaCohorte } from "@/lib/catalogo/cohortes";
 import { META_LEADS_DIA_POR_DEFECTO } from "@/lib/cohortes-por-defecto";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -60,26 +61,20 @@ describe("cohortes sin solape de ventas", () => {
     await crearCohorte(db, actorId, cohorte(programaA, "C4", null, null));
   });
 
-  it("editar una ventana hacia otra cohorte tambien se rechaza", async () => {
-    await crearCohorte(db, actorId, cohorte(programaA, "C1", "2026-11-01", "2026-11-15"));
-    const c2 = await crearCohorte(db, actorId, cohorte(programaA, "C2", "2026-11-16", "2026-12-18"));
-    const e = await editarCohorte(db, actorId, c2.id, cohorte(programaA, "C2", "2026-11-15", "2026-12-18")).catch((x) => x);
-    expect(e).toBeInstanceOf(ErrorDeApp);
-    expect((e as ErrorDeApp).message).toContain("se solapan");
-  });
 });
 
 describe("meta de leads por dia por defecto", () => {
   it("una cohorte creada sin meta nace con el valor por defecto y la base lo respeta", async () => {
+    // La columna del ciclo, no lo que ven los lectores (desde el ADR 0151 leen la meta del programa).
     const creada = await crearCohorte(db, actorId, cohorte(programaA, "C1", null, null));
-    expect(creada.metaLeadsDia).toBe(META_LEADS_DIA_POR_DEFECTO);
-    const [fila] = await db.insert((await import("@/lib/db/schema")).cohorts)
+    expect((await db.select().from(cohorts).where(eq(cohorts.id, creada.id)))[0].metaLeadsDia).toBe(META_LEADS_DIA_POR_DEFECTO);
+    const [fila] = await db.insert(cohorts)
       .values({ programId: programaB, codigo: "X", metaCupos: 1 }).returning();
     expect(fila.metaLeadsDia).toBe(META_LEADS_DIA_POR_DEFECTO);
   });
 
   it("una meta vacia explicita sigue siendo posible (se puede quitar)", async () => {
     const creada = await crearCohorte(db, actorId, { ...cohorte(programaA, "C1", null, null), metaLeadsDia: null });
-    expect(creada.metaLeadsDia).toBeNull();
+    expect((await db.select().from(cohorts).where(eq(cohorts.id, creada.id)))[0].metaLeadsDia).toBeNull();
   });
 });

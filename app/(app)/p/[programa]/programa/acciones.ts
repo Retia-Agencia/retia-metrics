@@ -14,6 +14,7 @@ import {
 } from "@/lib/catalogo/plataformas";
 import type { ActorConAcceso } from "@/lib/catalogo/acceso-programa";
 import {
+  asignarSkuDeEnlacePago,
   crearEnlacePago,
   desactivarEnlacePago,
   reemplazarEnlacePago,
@@ -134,6 +135,21 @@ export async function reemplazarEnlacePagoAccion(
   try {
     const session = await requireRole("gerente", "closer");
     await reemplazarEnlacePago(db, await actorDe(session), id, nuevaUrl);
+    revalidarTodo();
+    return { ok: true };
+  } catch (error) {
+    return aResultado(error);
+  }
+}
+
+/**
+ * El SKU que vende un enlace (ADR 0151 punto 7): sin él, las compras del enlace quedan en revisión. Solo cambia el SKU;
+ * la misma reja de rol y de programa que crear el enlace.
+ */
+export async function asignarSkuDeEnlacePagoAccion(id: string, skuId: string | null): Promise<ResultadoAccion> {
+  try {
+    const session = await requireRole("gerente", "closer");
+    await asignarSkuDeEnlacePago(db, await actorDe(session), id, skuId);
     revalidarTodo();
     return { ok: true };
   } catch (error) {

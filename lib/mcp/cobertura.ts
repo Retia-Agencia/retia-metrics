@@ -45,6 +45,7 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/programa/acciones.ts#desasociarPlataformaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desvincular una plataforma de pago del programa." },
   "app/(app)/p/[programa]/programa/acciones.ts#crearEnlacePagoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un enlace de pago." },
   "app/(app)/p/[programa]/programa/acciones.ts#reemplazarEnlacePagoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reemplazar un enlace de pago." },
+  "app/(app)/p/[programa]/programa/acciones.ts#asignarSkuDeEnlacePagoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Elegir el SKU que vende un enlace de pago." },
   "app/(app)/p/[programa]/programa/acciones.ts#desactivarEnlacePagoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un enlace de pago." },
 
   "app/(app)/acciones-vista.ts#cambiarVista": { clase: "fuera", razon: "La suplantación de identidad siempre queda fuera del MCP." },
@@ -78,14 +79,12 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/programa/acciones-programa.ts#crearProgramaInactivoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un programa inactivo." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#editarProgramaAccion": { clase: "expuesta", accion: "editar_programa" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#desactivarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un programa." },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#reactivarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reactivar un programa." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#activarProgramaDesdeFichaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Activar un programa después de validar su configuración." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#agregarAlProgramaAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#quitarDelProgramaAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#marcarSetterPorDefectoAccion": { clase: "expuesta", accion: "marcar_setter_por_defecto" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#conectarCalendlyAccion": { clase: "fuera", razon: "Los tokens y secretos de integraciones siempre quedan fuera del MCP." },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#editarCohorteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar una cohorte." },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#editarVentanaDeCohorteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar la ventana de venta y las metas de una cohorte." },
+  "app/(app)/p/[programa]/programa/acciones-programa.ts#editarCohorteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar las notas de una cohorte." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#crearSkuAccion": { clase: "expuesta", accion: "crear_sku" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#editarSkuAccion": { clase: "expuesta", accion: "editar_sku" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#desactivarSkuAccion": { clase: "expuesta", accion: "desactivar_sku" },
@@ -218,8 +217,11 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
  * real, 76 → 60 (el 76 ya estaba 12 por encima de los 64 pendientes de entonces: este paso lo deja exacto).
  * 8-dic (386, configuración, tanda 2): editar el programa (nombre y parámetros, nunca el slug) y el setter por defecto entran al
  * MCP, 60 → 58. La ventana de la cohorte queda pendiente mientras se define si las cohortes salen del CRM.
+ * 8-dic (525, fase 4a): la ventana y las metas salen del ciclo (ADR 0151; se editan en el SKU, que ya está en el MCP) y
+ * `reactivarProgramaAccion` se borra por no tener pantalla (la ficha activa con `activarProgramaDesdeFichaAccion`); entra
+ * elegir el SKU de un enlace de pago. 58 → 57.
  */
-export const TOPE_DE_PENDIENTES_DEL_MCP = 58;
+export const TOPE_DE_PENDIENTES_DEL_MCP = 57;
 
 type RazonSinLista =
   | `Se pide por consultar_hechos: ${string}`

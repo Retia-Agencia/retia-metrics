@@ -83,6 +83,18 @@ export const esquemaPrograma = z.object({
       z.coerce.number().int("El corte debe ser un entero.").min(1, "El corte debe ser al menos 1 día hábil."),
     ])
     .optional(),
+  // Meta de leads por día hábil (ADR 0151 punto 5): una sola, del programa. Vacío o nulo = sin meta (los lectores
+  // muestran «—»); ausente = no se toca. La misma validación la usan la pestaña Programa y `editar_programa` del MCP.
+  // Sin `z.union`: un decimal saldría con el «Invalid input» genérico de zod en vez del mensaje en español.
+  metaLeadsDia: z
+    .preprocess(
+      (valor) => (typeof valor === "string" && valor.trim() === "" ? null : valor),
+      z.coerce.number({ error: "La meta de leads por día debe ser un número entero." })
+        .int("La meta de leads por día debe ser un número entero.")
+        .min(0, "La meta de leads por día no puede ser negativa.")
+        .nullable(),
+    )
+    .optional(),
 });
 
 /** Entrada validada de un programa (lo que el llamador escribe). */

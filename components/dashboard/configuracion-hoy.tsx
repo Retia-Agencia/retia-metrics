@@ -3,13 +3,13 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { editarProgramaAccion, editarVentanaDeCohorteAccion } from "@/app/(app)/p/[programa]/programa/acciones-programa";
+import { editarProgramaAccion } from "@/app/(app)/p/[programa]/programa/acciones-programa";
 import { guardarObjetivoAccion, quitarObjetivoAccion } from "@/app/(app)/p/[programa]/programa/acciones-objetivos";
 import { abrirInfo } from "@/components/hub/info-de-pagina";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { DatosConfiguracionHoy } from "@/lib/queries/configuracion-de-hoy";
-import { num, pct } from "@/lib/format";
+import { fecha, num, pct } from "@/lib/format";
 import { definicion, nombreCorto } from "@/lib/vocabulario-metricas";
 import { textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
 
@@ -71,14 +71,25 @@ function Campo({ titulo, sirve, cambia, ejemplo, ahora, verEnInfo, children }: {
   );
 }
 
+/**
+ * Un dato que el cálculo usa pero que vive en otro objeto (ADR 0151): se muestra con su valor y dónde se cambia, sin
+ * campo para escribirlo aquí. Editarlo en dos sitios es lo que copiaba la ventana a todos los SKUs y perdía datos.
+ */
+function Dato({ titulo, valor, origen }: { titulo: string; valor: string; origen: string }) {
+  return (
+    <div className="space-y-0.5 text-sm">
+      <p className="font-medium">{titulo}</p>
+      <p className="cifra">{valor}</p>
+      <p className="text-xs text-muted-foreground">{origen}</p>
+    </div>
+  );
+}
+
 /** Con `enlace` el botón es un enlace corto ("Definir objetivo") para las tarjetas que no tienen objetivo. */
 export function ConfiguracionHoy({ datos, enlace = false }: { datos: DatosDelPanel; enlace?: boolean }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [pendiente, iniciar] = useTransition();
-  const [metaCupos, setMetaCupos] = useState(String(datos.cohorte?.metaCupos ?? ""));
-  const [cierre, setCierre] = useState(datos.cohorte?.fechaCierreVentas ?? "");
-  const [metaLeads, setMetaLeads] = useState(datos.cohorte?.metaLeadsDia?.toString() ?? "");
   const [objetivo, setObjetivo] = useState(datos.objetivo?.meta.toString() ?? "");
   const [muestra, setMuestra] = useState(String(datos.programa.muestraMinimaConversion));
   const [ritmo, setRitmo] = useState(String(datos.ritmo));
@@ -94,14 +105,6 @@ export function ConfiguracionHoy({ datos, enlace = false }: { datos: DatosDelPan
   const guardar = () => iniciar(async () => {
     const resultados = [];
     if (datos.cohorte) {
-      resultados.push(await editarVentanaDeCohorteAccion(datos.slug, datos.cohorte.id, {
-        metaCupos,
-        metaLeadsDia: metaLeads === "" ? null : metaLeads,
-        fechaInicioClases: datos.cohorte.fechaInicioClases,
-        fechaInicioVentas: datos.cohorte.fechaInicioVentas!,
-        fechaCierreVentas: cierre,
-        notas: null,
-      }));
       if (objetivo === "" && datos.objetivo) resultados.push(await quitarObjetivoAccion(datos.objetivo.id));
       if (objetivo !== "") resultados.push(await guardarObjetivoAccion({
         id: datos.objetivo?.id,
@@ -132,34 +135,31 @@ export function ConfiguracionHoy({ datos, enlace = false }: { datos: DatosDelPan
       <DialogTrigger render={<Button size="sm" variant={enlace ? "link" : "outline"} className={enlace ? "h-auto p-0" : undefined} />}>{enlace ? "Definir objetivo" : "Configuración"}</DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
         <DialogTitle>Configuración de Hoy</DialogTitle>
-        <DialogDescription>Con estos seis datos se calculan los objetivos y los leads que hacen falta. Cada cambio queda registrado.</DialogDescription>
+        <DialogDescription>Con estos datos se calculan los objetivos y los leads que hacen falta. Cada cambio queda registrado.</DialogDescription>
         {!datos.cohorte ? <p className="text-sm text-muted-foreground">No hay una cohorte activa. Configúrala en Programa.</p> : null}
 
         <Grupo titulo="Objetivos de la cohorte" pregunta="¿Cuánto queremos vender y hasta cuándo?">
-          <Campo
-            titulo={nombreCorto("objetivo_cohorte")}
-            sirve="Cuántos cupos quiere vender la empresa en toda la cohorte."
-            cambia={[{ texto: "objetivo del día", seccion: "cifras" }, { texto: "objetivo de la semana", seccion: "semana" }, { texto: "leads que hacen falta", seccion: "leads-que-hacen-falta" }]}
-            ejemplo={`con ${num(Number(metaCupos) || 0)} cupos y ${num(Number(metaCupos) - v.faltan || 0)} vendidos, faltan ${num(v.faltan)}.`}
-            ahora={datos.cohorte ? `${num(datos.cohorte.metaCupos)} cupos (de ${codigo}; siempre está puesto).` : "sin cohorte activa."}
-            verEnInfo={verEnInfo}
-          ><input className={claseInput} type="number" min="0" value={metaCupos} disabled={!datos.cohorte} onChange={(e) => setMetaCupos(e.target.value)} /></Campo>
-          <Campo
-            titulo="Cierre de ventas"
-            sirve="El último día en que se vende la cohorte."
-            cambia={[{ texto: "días hábiles que quedan", seccion: "leads-que-hacen-falta" }, { texto: "objetivo del día", seccion: "cifras" }, { texto: "reparto de la semana", seccion: "semana" }]}
-            ejemplo={`quedan ${num(v.diasHabilesRestantes)} días hábiles; los ${num(v.faltan)} cupos que faltan piden ${v.ventasPorDia === null ? "—" : num(v.ventasPorDia, 1)} ventas por día.`}
-            ahora={datos.cohorte?.fechaCierreVentas ? `${datos.cohorte.fechaCierreVentas} (puesta en ${codigo}).` : "sin fecha: no hay ventana de ventas y no se calcula el objetivo del día."}
-            verEnInfo={verEnInfo}
-          ><input className={claseInput} type="date" value={cierre} disabled={!datos.cohorte} onChange={(e) => setCierre(e.target.value)} /></Campo>
-          <Campo
-            titulo={nombreCorto("objetivo_de_leads")}
-            sirve={definicion("objetivo_de_leads")}
-            cambia={[{ texto: "barras de Leads de hoy y de la semana", seccion: "cifras" }]}
-            ejemplo={`si escribes 60 y hoy llegaron 30, la barra de Leads va al 50 %. Hoy el cálculo pide ${v.leadsPorDia === null ? "—" : num(v.leadsPorDia, 0)} por día: es otra cosa y no se escribe aquí.`}
-            ahora={datos.cohorte?.metaLeadsDia != null ? `${num(datos.cohorte.metaLeadsDia)} por día.` : "sin objetivo: se ve — y las barras de Leads no se dibujan. No cambia los leads que hacen falta."}
-            verEnInfo={verEnInfo}
-          ><input className={claseInput} type="number" min="0" value={metaLeads} disabled={!datos.cohorte} onChange={(e) => setMetaLeads(e.target.value)} /></Campo>
+          {datos.cohorte ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Dato
+                titulo="Periodo de ventas"
+                valor={datos.cohorte.fechaInicioVentas && datos.cohorte.fechaCierreVentas
+                  ? `${fecha(datos.cohorte.fechaInicioVentas)} al ${fecha(datos.cohorte.fechaCierreVentas)}`
+                  : "Sin fechas"}
+                origen={`Del primer inicio al último cierre de ventas de los SKUs de ${codigo}. Se cambia en cada SKU.`}
+              />
+              <Dato
+                titulo={nombreCorto("objetivo_cohorte")}
+                valor={`${num(datos.cohorte.metaCupos)} cupos`}
+                origen="Suma de las metas de los SKUs que cuentan como cupo. Se cambia en cada SKU."
+              />
+              <Dato
+                titulo={nombreCorto("objetivo_de_leads")}
+                valor={datos.cohorte.metaLeadsDia == null ? "—" : `${num(datos.cohorte.metaLeadsDia)} por día`}
+                origen="Una sola, del programa. Se cambia en la pestaña Programa."
+              />
+            </div>
+          ) : null}
         </Grupo>
 
         <Grupo titulo="Cómo se calculan los leads que hacen falta" pregunta="¿Qué tasas usa el cálculo y de cuántos días hacia atrás?">

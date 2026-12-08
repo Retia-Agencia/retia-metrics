@@ -228,6 +228,38 @@ export async function desactivarEnlacePago(
   });
 }
 
+/**
+ * Elige (o quita, con nulo) el SKU que vende un enlace (ADR 0151 punto 7). Es la única edición del enlace que ofrece la
+ * pantalla además de reemplazar la URL: cambia solo `sku_id`, nunca el monto ni la URL (esos se versionan con
+ * `reemplazarEnlacePago`, ADR 0017), así que una petición forjada no puede mover el cobro por aquí. Pasa por el molde
+ * (`change_log` del campo) y exige acceso al programa y que el SKU sea de ese programa.
+ */
+export async function asignarSkuDeEnlacePago(
+  db: Db,
+  actor: Actor,
+  id: string,
+  skuId: string | null,
+): Promise<EnlacePagoVista> {
+  return normalizando(async () => {
+    const objetivoId = idValido(id);
+    const actual = await leerEnlace(db, objetivoId);
+    if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
+    await exigirAcceso(db, actor, actual.programId);
+    const datos = esquemaEnlacePago.parse({
+      programId: actual.programId,
+      plataformaId: actual.plataformaId,
+      nombre: actual.nombre,
+      monto: actual.monto,
+      moneda: actual.moneda,
+      url: actual.url,
+      skuId,
+    });
+    await exigirSkuDelPrograma(db, datos.skuId, actual.programId);
+    const fila = await moldeEnlaces(db).editar(actor.id, objetivoId, datos as unknown as CamposEnlacePago);
+    return fila as EnlacePagoVista;
+  });
+}
+
 /** Reactiva un enlace de pago desactivado. Requiere acceso al programa. */
 export async function reactivarEnlacePago(
   db: Db,

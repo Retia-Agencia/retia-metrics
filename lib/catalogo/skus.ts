@@ -3,7 +3,7 @@ import { z } from "zod";
 import { changeLog, cohorts, programs, skus, users } from "@/lib/db/schema";
 import { esViolacionUnica } from "@/lib/db/errores";
 import type { Db } from "@/lib/db/tipos";
-import { ErrorDeApp } from "@/lib/errors";
+import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import { normalizando as normalizandoZod } from "@/lib/errors-zod";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { normalizarProducto } from "./normalizar-producto";
@@ -144,7 +144,7 @@ async function insertarSku(tx: Db, actorId: string, datos: SkuValidado, programa
     return creado;
   } catch (error) {
     if (esViolacionUnica(error)) {
-      throw new ErrorDeApp(`Ya existe ese SKU en la cohorte C${datos.cohorteN}.`, 400);
+      throw new ErrorDeCampo(`Ya existe ese SKU en la cohorte C${datos.cohorteN}.`, 400, "nombre");
     }
     throw error;
   }
@@ -167,7 +167,7 @@ export async function crearSku(db: Db, actorId: string, input: EntradaSku, orige
       )).for("update");
       if (!cohorte) {
         if (!datos.cuentaComoCupo) {
-          throw new ErrorDeApp(`La cohorte ${codigoCohorte} es nueva: nace con un SKU que cuenta como cupo.`, 400);
+          throw new ErrorDeCampo(`La cohorte ${codigoCohorte} es nueva: nace con un SKU que cuenta como cupo.`, 400, "cuentaComoCupo");
         }
         // El esquema ya exigió ventana y meta a un SKU con cupo. La meta de leads por día no se declara aquí: es del
         // programa (ADR 0151 punto 5) y el ciclo nace con una copia de ella, para que el Hub, que hasta la fase 2b
@@ -270,7 +270,7 @@ export async function editarSku(db: Db, actorId: string, id: string, input: Entr
         }, actorId, origen);
       } catch (error) {
         if (esViolacionUnica(error)) {
-          throw new ErrorDeApp(`Ya existe ese SKU en la cohorte ${actual.codigoCohorte}.`, 400);
+          throw new ErrorDeCampo(`Ya existe ese SKU en la cohorte ${actual.codigoCohorte}.`, 400, "nombre");
         }
         throw error;
       }
