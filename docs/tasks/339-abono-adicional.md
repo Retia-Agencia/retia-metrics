@@ -3,7 +3,7 @@ id: 339
 etapa: deals
 serves: "ADR 0113 (abono adicional con nota opcional) · reporte de Michael Castellanos del 28-oct: Maru no pudo registrar un 1:1 de ComunicArte"
 depends: []
-status: en main
+status: reemplazado  # 8-dic (auditoría): reemplazado por el 520 (ADR 0137 reemplaza al 0113); `abonos.concepto` borrada en producción (0172)
 ---
 
 # 339 — Abono adicional: lo que se vende aparte del programa
@@ -51,3 +51,5 @@ caja y no toca saldo, valor vendido, etapa, ventas, meta ni comisión.
 - Acción forjada: un closer que no es dueño del deal recibe 403 y la base no se mueve.
 
 **14-nov (orquestador):** estaba en `todo` pero el código está en main desde el 28-oct (`296cf639`, `e1d82944`): enum `concepto_abono`, nota obligatoria en `lib/deals/abonos.ts:149` y 403 al no dueño en `tests/abonos-del-deal.test.ts:239`. Falta el caso real de Maru (1:1 con nota, saldo sigue en USD 797) en escritorio y 375 px.
+
+- **8-dic (auditoría del tracker):** el abono adicional se retiró por completo: el ADR 0137 reemplaza al 0113, el 520 migró los 3 abonos `adicional` a `ticket` (#172) y borró `abonos.concepto` y el enum `concepto_abono` (#188, migración 0172, verificado ausente en producción el 8-dic). El caso de Maru (1:1 de ComunicArte) hoy es una línea con su SKU «1:1 con Rosario» en el deal `bf940c18`; lo que queda abierto de ese deal vive en el 512.

@@ -3,7 +3,7 @@ id: 509
 etapa: avisos
 serves: "docs/hub-simple.md §7 · D-10 · pedidos P-8 y P-9 de Alejo · reemplaza al 342 y al 344"
 depends: [501]
-status: en curso
+status: en main  # 8-dic (auditoría): lado CRM en #162 (409b7c11); falta Juanito (cron 7:30, sin fuente verificada) y una semana confirmada por las closers
 ---
 
 # 509 · Juanito manda a las 7:30 a. m. el cierre de ayer por closer
@@ -67,8 +67,10 @@ miembros). Se cargan desde la UI una vez desplegado.
 - **`destino` obligatorio:** a diferencia del reporte de pauta, el cierre no tiene grupo por defecto en Juanito.
 - **Migración:** 0169 aplicada (verificado 7-dic: la tabla `cierres_de_ventas_whatsapp` existe en producción, `pg_tables`, solo lectura).
 
+- **8-dic (auditoría del tracker):** el lado del CRM está en main (#162, 409b7c11, mergeado el 7-dic) y la tabla `cierres_de_ventas_whatsapp` tiene 2 filas activas en producción (consulta de solo lectura, 8-dic: los grupos de Tactical y Comunicarte ya están cargados). No hay en este repo evidencia de que Juanito ya tenga el cron de las 7:30 (el CRM no guarda estado de envío ni lo menciona el handoff): sin fuente verificada. Falta el lado de Juanito (Mani) y la semana de confirmaciones (Alejo).
+
 ## Done cuando
 
-- El texto de un día cuadra con Comercial en ese día filtrado por cada closer (test de paridad).
-- 342 y 344 marcados como reemplazados en el tracker.
-- Una semana de mensajes confirmados por las closers (lo verifica Alejo; `docs/hub-simple.md` §8, paso 5).
+- [x] El texto de un día cuadra con Comercial en ese día filtrado por cada closer (test de paridad) (`tests/cierre-de-ventas-endpoint.test.ts`, #162, 409b7c11).
+- [x] 342 y 344 marcados como reemplazados en el tracker (`status: reemplazado` en ambos archivos, 2-dic).
+- [ ] Una semana de mensajes confirmados por las closers (lo verifica Alejo; `docs/hub-simple.md` §8, paso 5).

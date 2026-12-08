@@ -3,7 +3,7 @@ id: 376
 etapa: deals
 serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-13) · ADR 0137 (reemplaza el 0113) · ADR 0012, 0037, 0065, 0123, 0125, 0136"
 depends: [377, 369]
-status: en main  # 7-dic: cortes 459 a 465 en main; faltan verificaciones en producción
+status: en main  # 8-dic (auditoría): cortes 459 a 465 en main, 463 incluida (0164); faltan recorridos en producción con un closer y G2
 ---
 
 # 376 — Productos y SKUs: qué compró cada persona
@@ -191,7 +191,7 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
 - [ ] Test: crear Virtual C4 con N nuevo crea el ciclo con su ventana; con ventana que choca → 400 y no queda nada.
 - [ ] Test: el código sale `tactical_investor_uno_a_uno_c3` desde "Uno a Uno" y "uno a uno" (mismo slug).
 - [ ] Test de paridad: cupos, comisión y metas por programa y cohorte idénticos antes y después de la migración.
-- [ ] Gerencia crea la C4 de Tactical en producción desde el popup antes del 15-dic.
+- [x] Gerencia crea la C4 de Tactical en producción desde el popup antes del 15-dic. (8-dic, lectura de producción: existe `tactical_investor_programa_virtual_c4`, activo y predeterminado.)
 
 #### 460 — Líneas en la ficha del deal y abono por línea (antes corte 2, pasos 2, 3, 5 y 6)
 
@@ -207,7 +207,7 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
 - [ ] Test: una persona con Virtual C3 y Uno a uno C3 tiene dos líneas y dos saldos en su deal.
 - [ ] Test: el closer asigna, edita valor y quita sin abonos; con abonos solo anula.
 - [ ] Test: una línea propuesta no suma a Vendido, Ventas, cupos ni comisión; con su primer abono suma su valor completo ese día.
-- [ ] `sin_clasificar` vacío en producción.
+- [x] `sin_clasificar` vacío en producción. (8-dic, lectura de producción: 0 SKUs `sin_clasificar` y 0 abonos vigentes sin línea de 188.)
 
 #### 461 — Dinero sin ticket del programa: precio de referencia y comisión por línea
 
@@ -256,7 +256,7 @@ Cuando 459 a 462 están en producción y sin lectores: sale la tabla `productos`
 respaldo de lo que tenía datos (ADR 0131), y la aplica con el ok de Mani.
 
 **Done**
-- [ ] `git grep` de las cinco columnas y de `productos` vacío fuera de `drizzle/`.
+- [x] `git grep` de las cinco columnas y de `productos` vacío fuera de `drizzle/`. (8-dic: `lib/db/schema.ts` ya no tiene `ticket_usd`, `precio_usd` ni `productos`; `comision_porcentaje` queda solo en `skus` y `deal_lineas`; migración 0164, #73 `8cff9556`.)
 - [ ] Respaldo de los valores retirados guardado antes de aplicar.
 
 #### 464 — El ciclo del deal lo define su SKU; SKUs predeterminados (ADR 0140)
@@ -314,3 +314,5 @@ Va **después de que el 461 esté en main**, porque los dos tocan `lib/catalogo/
 - Retirar `deals.cohort_id` y `deals.valor_vendido_usd` cuando sus lecturas migren a las líneas (ticket nuevo, por
   partes; Mani lo pidió el 19-nov para quitar la redundancia).
 - Mapear la oferta de Hotmart a un SKU (449).
+
+- **8-dic (auditoría del tracker):** el 463 (retiro de `productos`, `programs.ticket_usd`, `programs.comision_porcentaje` y `cohorts.precio_usd`) está en main (#73, `8cff9556`, migración 0164) y en producción (`to_regclass('productos')` nulo, columnas ausentes); la fila del 463 del README dice «todo» y está desfasada. El 525 (ADR 0151, hecho el 8-dic) quitó la ventana, la meta de cupos y el inicio de clases del ciclo y los pasó al SKU (`skus.meta_cupos`, migraciones 0174 a 0176), así que el texto de los puntos 3 y 4 del 459 sobre «ventana y meta obligatorias» en el popup quedó enmendado por el ADR 0151. Falta, y es de personas: recorrido en producción con un closer (464), que gerencia cree un ciclo y vea los umbrales heredados (465, a revisar contra el 525), el re-colgado G2 del 460 y la verificación del 459.

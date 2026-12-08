@@ -3,7 +3,7 @@ id: 456
 etapa: metricas
 serves: "ADR 0136 · hallazgo D-1 de la auditoría de coherencia del 18-nov"
 depends: []
-status: en main  # 7-dic: código en main; faltan cifras en base viva
+status: en main  # 8-dic (auditoría): código en main; cifras confirmadas; falta el p95 de Comercial y avisar a Daniel
 ---
 
 # 456 — La venta cuenta por el día de su primer pago

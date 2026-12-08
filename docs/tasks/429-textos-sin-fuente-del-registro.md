@@ -3,7 +3,7 @@ id: 429
 etapa: hub
 serves: "Mani, 13-nov (carril D): lo que el 419 E-1 dejó con el texto de §2.2 y sin fuente en el diccionario · N8 (ADR 0115)"
 depends: [419]
-status: todo
+status: done  # 8-dic (auditoría): opción B en main (#38, 6b09d77b) y filas sin nota provisional
 ---
 
 # 429 — Tres textos del registro que no tienen fuente
@@ -38,7 +38,7 @@ es el caso que el ADR 0115 N8 prohíbe: la ficha dice una cosa y nadie puede dec
       vocabulario de `overview.md` §11). **Hecho el 14-nov (`f2372cc3`); la de Envíos es PROVISIONAL, ver «Hallazgo del 14-nov» abajo.**
 - [x] Un test o la prueba existente (`tests/explicacion-sin-jerga.test.ts`, `tests/registro-de-metricas.test.ts`) cubre el cambio; si la
       definición de Envíos cambia una cifra, se detiene y se anota (la regla del 419: ninguna cifra se mueve sin avisar).
-- [ ] Tracker y `status:` coinciden (N9).
+- [x] Tracker y `status:` coinciden (N9) (8-dic: opción B en main con #38, 6b09d77b; `docs/metricas.md:245` y `:334`, `docs/overview.md:460` y `lib/metricas/registro.ts:203` dicen «Envíos (completos y parciales)», sin la nota «Pendiente de Mani»; `tests/universo-de-envios-guardian.test.ts` existe).
 
 ## Decisiones (14-nov, Mani)
 - **D-1: Envíos cuenta completos y parciales, con los parciales aparte**, porque así los recibe el CRM (el formulario manda un parcial cuando la persona se va a mitad). Es la misma regla de Comercial en el 372. Falta medir qué cuenta hoy el código y reescribir una sola fila.
@@ -83,3 +83,4 @@ con el desglose por `es_parcial`, la cifra de parciales con su ficha, quitar la 
 | Envíos sin campaña en la capa de hechos (test `capa-hechos`, con universo `completos_y_parciales`) | 1 | 2 (+1) |
 Efecto sobre producción: no medido (sin acceso a datos); solo suben Envíos de Hoy y la lista de Envíos.
 **Falta / no verificado:** `resumen_del_hub` no devuelve Envíos como cifra (solo `consultar_hechos`); UI no abierta en navegador; casilla N9 sin marcar hasta integrar.
+- **8-dic (auditoría del tracker):** el código de la opción B está en main (#38, 6b09d77b) y ya no queda la nota provisional en las tres fuentes (búsqueda de «Pendiente de Mani» en `docs/metricas.md`, `docs/overview.md` y `lib/metricas/registro.ts`: sin resultados). Quedaba solo la casilla N9.

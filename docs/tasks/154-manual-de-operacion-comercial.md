@@ -3,7 +3,7 @@ id: 154
 etapa: NC2
 serves: "Capacitación de closers (operations.md §12.4); la parte de closer del 149"
 depends: [153, 203]
-status: in_progress
+status: en curso  # 8-dic (auditoría): `in_progress` no es un estado válido; sigue abierto (falta el recorrido del 153 y los cambios 205/206)
 ---
 
 # 154 — El manual de operación comercial de Retia (artifact para los closers)
@@ -39,3 +39,4 @@ y onboarding, su cuenta de Calendly por programa (152), y los errores típicos. 
      "cuelga citas sueltas" (sección del Inbox y la referencia "Llamada suelta").
   3. **Revisar "Lo que le falta al CRM"** (§8 · Referencia) contra lo que ya se construyó, y los ajustes A-19 a
      A-26 de `docs/anotaciones.md`.
+- **8-dic (auditoría del tracker):** el estado `in_progress` no lo acepta el tracker; es `en curso`. El manual sigue sirviéndose en `/manual` (`app/manual/route.ts`, solo con sesión) pero no cuenta aún Crear deal (205) ni la adopción por correo (206): `docs/manuales/operacion-comercial.html` no contiene «Crear deal» y su último cambio fue 3bc8e764 (295).

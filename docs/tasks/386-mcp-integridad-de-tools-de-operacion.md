@@ -3,7 +3,7 @@ id: 386
 etapa: mcp
 serves: "ADR 0119 · ADR 0042 (rastro) · ADR 0038 (anular) · ADR 0037 (deal) · ADR 0117 (deshacer)"
 depends: [348, 384]
-status: en curso  # 8-dic: C1 (#214), ADR 0150 (#216) y C2 (#219, #220) en main; falta la guía de onboarding; la ventana del ciclo espera el 525
+status: en curso  # 8-dic (auditoría): C1 (#214), ADR 0150 (#216) y C2 (#219, #220) en main; el 525 ya cerró y la ventana y la meta del SKU quedan fuera del MCP salvo que Mani las pida; falta la guía de onboarding
 ---
 
 # 386 — Integridad de las tools de operación del MCP, por rol y por requerimiento

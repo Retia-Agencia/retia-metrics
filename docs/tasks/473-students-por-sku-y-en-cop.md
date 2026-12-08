@@ -1,5 +1,5 @@
 ---
-status: en main  # 7-dic: PR #113 en main; faltan recorridos en producción
+status: en main  # 8-dic (auditoría): PR #113 en main; falta el recorrido con closer y customer success
 ---
 
 # 473 — Students por SKU, en USD y COP, con lo pagado de cada SKU
@@ -140,8 +140,8 @@ sale de la vista del programa; el descuento va en la línea).
       propuesta no suma.
 - [ ] Test: en COP sin interruptor, todo usa la TRM de hoy; con `trm=pago`, cada abono usa la de su fecha, el valor
       vendido la del día de su primer abono y el saldo sigue en la de hoy; sin TRM → "sin TRM", nunca 0.
-- [ ] La tarjeta "Cohorte activa" no aparece en la vista del programa; `git grep "Cohorte activa" -- app/(app)/p/[programa]/programa app/(app)/p/[programa]/students` vacío.
+- [x] La tarjeta "Cohorte activa" no aparece en la vista del programa; `git grep "Cohorte activa" -- app/(app)/p/[programa]/programa app/(app)/p/[programa]/students` vacío. (8-dic: `grep -rn "Cohorte activa"` en `programa/` y `students/` no devuelve nada en main `be4c9077`.)
 - [ ] Recorrido en producción con los tres roles (gerente, closer, customer success): filtros, USD/COP, detalle con
       (8-dic, solo developer: Students de Comunicarte en producción con 75 estudiantes, USD/COP y «Del día del pago» con la nota de TRM al pie; faltan closer y customer success con sus cuentas.)
       comprobante atribuido.
-- [ ] Los 8 abonos de septiembre tienen TRM del día después de la siguiente corrida del cron de pauta. (8-dic: en producción hay 12 abonos vigentes de septiembre; 10 tienen TRM y 2 no (3-sep y 8-sep, USD 500 cada uno): `tasas_cambio` empieza el 16-sep y el cron no llena hacia atrás. Necesita una carga de la TRM histórica de esos días, con el ok de Mani.)
+- [x] Los 8 abonos de septiembre tienen TRM del día después de la siguiente corrida del cron de pauta. (8-dic, auditoría, lectura de producción: `tasas_cambio` ya empieza el 27-ago (`min(vigente_desde)`) y los 188 abonos vigentes caen dentro de una TRM vigente, 0 sin TRM. La nota anterior del 8-dic, que decía 2 sin TRM, quedó superada.)

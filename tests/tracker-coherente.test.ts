@@ -29,13 +29,11 @@ const SINONIMOS: Record<string, Estado> = {
 
 type Regla = "estado" | "casilla" | "done-cuando";
 
-/** Clave `<id>:<regla>`. Fecha y razón, siempre. */
-const EXCEPCIONES: Record<string, string> = {
-  "281:estado": "30-oct: el tracker dice `en main` y el archivo `todo`",
-  "322:estado": "30-oct: el tracker dice `en curso` y el archivo `todo`",
-  "328:estado": "30-oct: el tracker dice `en curso` y el archivo `todo`",
-  "308:estado": "30-oct: el tracker dice `en curso` y el archivo `todo`",
-};
+/**
+ * Clave `<id>:<regla>`. Fecha y razón, siempre. Vacía desde el 8-dic: la auditoría del tracker resolvió 281, 308, 322
+ * y 328 con evidencia (cada archivo dice lo real y su fila lo repite).
+ */
+const EXCEPCIONES: Record<string, string> = {};
 
 export /**
  * 30-oct: tickets cerrados ANTES de la N9 con casillas vacías en su "Done cuando" (la costumbre era marcar el

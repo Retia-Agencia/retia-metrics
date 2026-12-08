@@ -29,5 +29,5 @@ elegir otra. Daniel tiene otra cuenta de Google de trabajo distinta a la registr
 
 ## Done cuando
 
-- [ ] PR en main con CI verde.
+- [x] PR en main con CI verde. *(8-dic, auditoría: #166 (02a0e9e7) mergeado el 7-dic 18:52 UTC, los 11 checks en SUCCESS.)*
 - [ ] Daniel entra en producción (verificación de Mani).
