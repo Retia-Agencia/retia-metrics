@@ -87,7 +87,6 @@ export const pendienteDealEnum = pgEnum("pendiente_deal", ["reagenda", "seguimie
 
 export const tipoContactoEnum = pgEnum("tipo_contacto", ["correo", "telefono"]);
 export const estadoArchivoEnum = pgEnum("estado_archivo", ["pendiente", "listo"]);
-export const conceptoAbonoEnum = pgEnum("concepto_abono", ["ticket", "adicional"]);
 export const estadoCompraPasarelaEnum = pgEnum("estado_compra_pasarela", ["sin_emparejar", "emparejada", "en_revision"]);
 
 /**
@@ -1553,11 +1552,6 @@ export const abonos = pgTable(
     origen: text("origen").notNull().default("app"),
     /** Referencia idempotente asignada por la pasarela; nula para abonos que no nacen allí. */
     referenciaExterna: text("referencia_externa"),
-    /**
-     * `ticket` paga el valor vendido del deal; `adicional` es lo vendido aparte (un 1:1):
-     * suma a la caja y nada mas, ni saldo ni etapa ni ventas (ADR 0113).
-     */
-    concepto: conceptoAbonoEnum("concepto").notNull().default("ticket"),
     /** Texto libre del closer; ninguna metrica lo lee (ADR 0113 punto 4). */
     nota: text("nota"),
     /** Anulacion (ADR 0026). Ver la nota completa en `calls`. */

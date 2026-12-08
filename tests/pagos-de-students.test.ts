@@ -127,7 +127,6 @@ describe("pagosDeStudents", () => {
         programId,
         fecha: "2026-11-02",
         monto: "400",
-        concepto: "ticket",
         nota: "Primera cuota",
         plataformaId: plataforma.id,
         enlacePagoId: enlace.id,
@@ -140,7 +139,6 @@ describe("pagosDeStudents", () => {
         programId,
         fecha: "2026-11-01",
         monto: "200",
-        concepto: "ticket",
         anuladoEn: new Date("2026-11-03T15:00:00-05:00"),
         anuladoPor: anuladorId,
         motivoAnulacion: "Pago duplicado",
@@ -167,13 +165,12 @@ describe("pagosDeStudents", () => {
   it("usa exactamente el saldo central y excluye el abono anulado de abonado", async () => {
     const deal = await crearDeal();
     await abonoDePrueba(db, [
-      { dealId: deal.id, programId, fecha: "2026-11-02", monto: "400", concepto: "ticket" },
+      { dealId: deal.id, programId, fecha: "2026-11-02", monto: "400" },
       {
         dealId: deal.id,
         programId,
         fecha: "2026-11-01",
         monto: "200",
-        concepto: "ticket",
         anuladoEn: new Date("2026-11-03T15:00:00-05:00"),
         anuladoPor: anuladorId,
         motivoAnulacion: "Pago duplicado",

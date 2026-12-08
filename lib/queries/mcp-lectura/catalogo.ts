@@ -163,7 +163,6 @@ export const CATALOGO_DE_VISTAS = {
       ...PROGRAMA, ...FECHAS,
       moneda: c("texto", "Moneda del abono (USD, COP…). Cada monto va en su moneda."),
       monto: c("numero", "Monto del abono, en su moneda."),
-      concepto: c("texto", "Para qué fue el abono."),
       plataforma: c("id", "Plataforma de pago."),
       registrado_por: c("id", "Quién registró el abono. Nulo para quien no ve el trabajo del equipo comercial."),
       registrado_por_nombre: c("texto", "Nombre de quien registró el abono. Nulo para quien no ve el trabajo del equipo comercial."),

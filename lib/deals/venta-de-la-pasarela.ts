@@ -175,7 +175,6 @@ export async function registrarVentaDeLaPasarela(
           fecha: entrada.fecha,
           monto: String(entrada.monto),
           moneda: entrada.moneda,
-          concepto: "ticket",
           nota: null,
           plataformaId: entrada.plataformaId,
           enlacePagoId: null,

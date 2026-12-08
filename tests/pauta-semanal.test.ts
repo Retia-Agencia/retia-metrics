@@ -258,7 +258,6 @@ describe("tabla semanal de Paid Media", () => {
       fecha: "2026-10-05",
       monto: "500",
       moneda: "USD",
-      concepto: "ticket",
       anuladoEn: new Date("2026-10-06T12:00:00-05:00"),
       anuladoPor: actorId,
       motivoAnulacion: "Duplicado",
