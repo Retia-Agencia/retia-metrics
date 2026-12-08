@@ -2,6 +2,8 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { Enlace } from "@/components/enlace";
+import { InsigniaDeCalidad } from "@/components/leads/insignia-de-calidad";
+import { textoDeCalidad } from "@/lib/leads-calidad";
 import { Check, Columns3 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -198,17 +200,11 @@ export function ListaLeads({ vista, filas, preguntas, respuestasPorLead, userId,
                   </Enlace>
                   {f.nombre ? <p className="truncate text-xs text-muted-foreground">{f.email}</p> : null}
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {f.leadQuality ? (
-                      <Badge variant="neutro">{f.leadQuality}</Badge>
-                    ) : (
-                      <Badge
-                        variant="alerta"
-                        className="relative z-10"
-                        title="El formulario no mandó lead_quality: su deal entró en Registrado o Potencial."
-                      >
-                        Sin calidad
-                      </Badge>
-                    )}
+                    <InsigniaDeCalidad
+                      calidad={f.leadQuality}
+                      className="relative z-10"
+                      tituloSinCalidad="El formulario no mandó lead_quality: su deal entró en Registrado o Potencial."
+                    />
                     {f.tieneDeal ? <Badge variant="info">Con deal</Badge> : null}
                     {f.soloParciales ? <Badge variant="alerta">Abandonó el formulario</Badge> : null}
                     {f.correosSinConfirmar > 0 ? <Badge variant="alerta">Posible duplicado</Badge> : null}
@@ -277,7 +273,7 @@ export function ListaLeads({ vista, filas, preguntas, respuestasPorLead, userId,
                   </td>
                   <td className="whitespace-nowrap">
                     <Enlace precarga="al-pasar" href={f.href} tabIndex={-1} className={clase}>
-                      {f.leadQuality ?? "Sin calidad"}
+                      {textoDeCalidad(f.leadQuality)}
                     </Enlace>
                   </td>
                   <td className="whitespace-nowrap">

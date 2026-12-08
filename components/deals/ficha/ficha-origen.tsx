@@ -25,7 +25,7 @@ export function FichaOrigen({ ficha }: { ficha: FichaDeDeal }) {
               </Dato>
             ))}
             <Dato etiqueta="Fecha del envío">{fechaHoraEnBogota(ficha.origen.fecha)}</Dato>
-            <Dato etiqueta="Estado de llegada">{ficha.origen.calificacion}</Dato>
+            <Dato etiqueta="Calidad">{ficha.origen.calificacion}</Dato>
           </dl>
         ) : (
           <p className="text-sm text-muted-foreground">Este deal no tiene envío de origen.</p>

@@ -10,6 +10,7 @@ import type { LeadEnOtroPrograma } from "@/lib/queries/otros-programas-del-corre
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
 import { TONO_DE_ETAPA, TONO_DE_PENDIENTE } from "@/components/deals/etapa-tono";
 import { CampoCedula } from "@/components/leads/campo-cedula";
+import { InsigniaDeCalidad } from "@/components/leads/insignia-de-calidad";
 import { EnvioDesplegable } from "@/components/leads/envio-desplegable";
 
 /**
@@ -50,11 +51,7 @@ export function FichaLeadCabecera({ ficha, puedeEscribirCedula }: { ficha: Ficha
           <Badge variant="neutro">{ficha.entrada === "crm" ? "Alta manual" : "Formulario"}</Badge>
           {/* La variable `estado` ya no decide nada (ADR 0069 punto 5); lo que falta y miente es la
               calidad: sin ella, un completo nace en Registrado sin un error (117 fase 2). */}
-          {ficha.leadQuality ? (
-            <Badge variant="secondary">{ficha.leadQuality}</Badge>
-          ) : ficha.entrada !== "crm" ? (
-            <Badge variant="alerta">Sin calidad</Badge>
-          ) : null}
+          {ficha.leadQuality || ficha.entrada !== "crm" ? <InsigniaDeCalidad calidad={ficha.leadQuality} /> : null}
           {ficha.leadValue ? <Badge variant="secondary">{ficha.leadValue}</Badge> : null}
           {ficha.unidoPorTelefono ? <Badge variant="info">Unido por teléfono</Badge> : null}
           {ficha.soloParciales ? <Badge variant="alerta">Abandonó el formulario</Badge> : null}
@@ -298,7 +295,7 @@ function TarjetaEnvio({ envio }: { envio: EnvioDeLaFicha }) {
     }>
       {envio.calificacion || envio.empezoComoParcial ? (
         <div className="flex flex-wrap items-center gap-2">
-          {envio.calificacion ? <Badge variant="secondary">{envio.calificacion}</Badge> : null}
+          {envio.calificacion ? <InsigniaDeCalidad calidad={envio.calificacion} /> : null}
           {envio.empezoComoParcial ? (
             <span className="text-xs text-muted-foreground">
               Empezó como parcial el {fechaHoraEnBogota(envio.empezoComoParcial)}.

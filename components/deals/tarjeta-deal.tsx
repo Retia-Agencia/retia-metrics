@@ -3,6 +3,7 @@
 import { Enlace } from "@/components/enlace";
 import { GripVertical, MoreVertical } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { InsigniaDeCalidad } from "@/components/leads/insignia-de-calidad";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -143,7 +144,7 @@ export function TarjetaDealCard({
           <Badge variant={TONO_DE_PENDIENTE[tarjeta.pendiente]}>{nombreDePendiente[tarjeta.pendiente]}</Badge>
         ) : null}
         {tarjeta.envios >= 2 ? <Badge variant="info">{tarjeta.envios} envíos</Badge> : null}
-        {tarjeta.leadQuality ? <Badge variant="info">Calidad: {tarjeta.leadQuality}</Badge> : null}
+        {tarjeta.leadQuality ? <InsigniaDeCalidad calidad={tarjeta.leadQuality} /> : null}
         {tarjeta.leadValue ? <Badge variant="neutro">Valor: {tarjeta.leadValue}</Badge> : null}
         {saldoTexto ? (
           <span className="cifra text-xs text-muted-foreground">
