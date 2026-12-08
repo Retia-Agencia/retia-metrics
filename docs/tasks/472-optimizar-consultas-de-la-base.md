@@ -1,5 +1,5 @@
 ---
-status: en main  # 7-dic: 0170 aplicada en producción; falta la ventana limpia de 24 h (leer el 8-dic)
+status: done  # 8-dic: ventana desde el reset del 1-dic (6,4 días): Calendly 0,03 a 12,6 ms de promedio (meta 20); solo quedan los avisos aceptados
 ---
 
 # 472 — Optimizar las consultas de la base: la cita de Calendly, índices medidos y funciones seguras
@@ -179,3 +179,32 @@ calls y abonos; sus hijos sin índice son `rarezas_migracion` y `cuotas_pactadas
 **Cómo se aplicó la 0170 (7-dic, orquestadora, con el ok de Mani).** Migrar (`npm run db:migrate`): dos `ALTER FUNCTION`,
 milisegundos, candado breve (`lock_timeout` de 5 s). Revertir: `ALTER FUNCTION <f> RESET search_path;` en las mismas dos
 firmas. `get_advisors` dejará 6 WARN 0011 aceptados (las `IMMUTABLE`) más el de `btree_gist`.
+
+### Cierre (8-dic)
+
+**La ventana.** El reset de `pg_stat_statements` se hizo el 1-dic a las 17:12 UTC, justo después del despliegue que
+cambia Calendly (0165 y el código de los puntos 1 y 2). La foto de cierre es del 8-dic a las 03:52 UTC: una ventana
+limpia de 6,4 días, más que las 24 h de la meta. La 0170 (7-dic) no hacía falta esperarla 24 h: solo fija
+`search_path` en `mcp_lectura.utm_area` y `crm_definicion.id_en_arbol`, ninguna consulta de Calendly las llama y su
+costo se midió con `EXPLAIN ANALYZE` (ver «Costo medido del punto 3»).
+
+**Antes y después, por consulta** (producción, solo lectura; antes = foto
+`~/Desktop/mani/work/retia/diagnosticos/pg_stat_statements-2026-12-01-1712.csv`, acumulado del 23-sep al 1-dic;
+después = `pg_stat_statements-2026-12-08-0352.csv`):
+
+| Consulta (quién la llama) | Antes: llamadas · promedio · máximo | Después: llamadas · promedio · máximo |
+|---|---|---|
+| El deal de la cita (`dealDelEnvioConLaCita`, webhook, cron e ingesta) | 8.760 · 170,1 ms · 3.142,6 ms | 2.049 · 0,07 ms · 2,8 ms |
+| Conteo por programa (`alarmasCalendlyDe`) | 4.918 · 257,8 ms (mín 159,9) · 1.761,3 ms | 1.932 · 12,6 ms (mín 7,5) · 65,6 ms |
+| Dudas de reconciliación | 7.462 · 41,7 ms · 482,6 ms | 1.945 · 0,03 ms · 0,1 ms |
+
+Ninguna consulta de Calendly pasa de 20 ms de promedio. La única fila de más de 20 ms que nombra la columna (315 ms,
+1 llamada) es la consulta de paridad que se corrió a mano el 7-dic, no la app.
+
+**Security Advisor.** El conector de Supabase de esta sesión no ve el proyecto de Retia (solo otro de otra organización),
+así que se corrió en solo lectura el SQL equivalente de los dos avisos que tenía este ticket:
+- lint 0011, funciones de esquemas propios sin `search_path`: quedan exactamente las 6 `IMMUTABLE` aceptadas
+  (`id_meta_limpio`, `utm_canal`, `utm_categoria`, `utm_cuenta`, `utm_fuente` y `utm_normalizado`);
+- extensión en `public`: solo `btree_gist`, aceptada.
+
+`utm_area` e `id_en_arbol` ya no salen. La meta «0 WARN» se cumple fuera de las excepciones decididas el 7-dic.

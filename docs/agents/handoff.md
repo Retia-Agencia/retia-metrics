@@ -13,7 +13,7 @@ Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, un
 Lee AGENTS.md y la entrada «7-dic · MCP con paridad de operación…» en Memory de docs/agents/handoff.md. main tiene todo lo de esa entrada.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un PR solo de docs se mergea sin esperar, salvo que toque el tracker. Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
-Sigue: 438 (cortes 1 a 4 en main; falta su Done: p95 con 30 peticiones, claro y oscuro, y el porqué de los topes); 472: leer la ventana de 24 h; 522;
+Sigue (8-dic): 438, 524 (p95 de Pauta 2,4 a 2,6 s con 30) y 472 están done; queda 522;
 guía de onboarding del MCP (sumar O2 y O3); dependabot #157 a #161; el MCP de Daniel queda para después.
 Decisiones de Mani: pie de la lista de ventas, conversión de la landing en Pauta, tasas de 200 %, subfila USD del 522, los cuatro hallazgos de Canal (420),
 las rarezas del MCP listadas en la entrada y la matriz rol × tool del 386.
@@ -54,8 +54,11 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   lee al abrirla con `evidenciaDeCeldaSemanalAccion`; 3.240 celdas sin diferencias; revisión adversarial de Codex sin
   hallazgos). Sobre `main` 3667aa1d el p95 con 30 quedó en 2,4 a 2,6 s en las dos rutas de Pauta (meta 3 s); 524 `done`
   en #203. Recorrido local: la celda de Ventas trae su evidencia al abrir el panel y cuadra con la cifra.
-- **Sigue:** 472: leer la ventana de 24 h después de la 0170 (aplicada el 7-dic por la tarde; `pg_stat_statements` no se
-  reinicia desde el 1-dic 17:12 UTC, así que se compara por consulta); 522; el MCP de Daniel queda para después (decisión de Mani); sumar O2 y O3 a la guía de onboarding del MCP; PR de dependabot #157 a #161 abiertos.
+- **472 cerrado (8-dic):** en la ventana desde el reset del 1-dic (6,4 días, después del despliegue de Calendly) las
+  tres consultas de Calendly promedian 0,07, 12,6 y 0,03 ms (antes 170, 258 y 42 ms; meta 20). Del advisor solo quedan
+  los avisos aceptados: 6 de 0011 (`IMMUTABLE`) y `btree_gist`, comprobados con su SQL equivalente porque el conector de
+  Supabase de la sesión no ve el proyecto de Retia. Tabla por consulta en el ticket.
+- **Sigue:** 522; el MCP de Daniel queda para después (decisión de Mani); sumar O2 y O3 a la guía de onboarding del MCP; PR de dependabot #157 a #161 abiertos.
 - **Recorrido local:** dos `dev:local` en `localhost` (puertos distintos) se pisan la cookie de sesión de Auth.js porque las cookies son por host y no por puerto; `127.0.0.1:3000` separa la cookie, pero Next bloquea el HMR desde ese origen y la página no hidrata (sirve solo para leer cifras por URL). Antes de un recorrido, ver qué otra sesión usa el local. Si `main` trae migraciones nuevas, la base local también las necesita: sin la 0173 cada carga del Hub falla en el semáforo (`cuentas_publicitarias.sincronizada_ok_en`) con «No pudimos cargar esta pantalla». `npx drizzle-kit migrate` con `DATABASE_URL` y `DATABASE_URL_DIRECTA` apuntando a la URL de `scripts/db-local-url.ts` aplica solo las migraciones; `npm run db:local` además vuelve a sembrar.
 
 ### 7-dic · Pedido de Juanjo (CS): cédula, descarga de Students, CS que opera como closer, y retiro del abono adicional (517 a 520)
