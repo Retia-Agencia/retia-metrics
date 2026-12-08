@@ -207,7 +207,7 @@ describe("hora y día de Bogotá para leer en pantalla", () => {
   });
 
   it("el día legible usa Bogotá aunque el instante ya sea otro día en UTC", () => {
-    expect(diaLegibleEnBogota("2026-01-06T03:00:00Z")).toMatch(/^lunes,? 5 ene\.?$/);
+    expect(diaLegibleEnBogota("2026-01-06T03:00:00Z")).toBe("lunes, 5 ene");
   });
 
   it("una hora en punto se escribe con dos dígitos para un contrato de máquina", () => {

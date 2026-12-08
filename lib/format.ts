@@ -148,12 +148,7 @@ const horaLegible = new Intl.DateTimeFormat("es-CO", {
   hour12: true,
 });
 const horaDelDia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", hour: "2-digit", hourCycle: "h23" });
-const diaLegible = new Intl.DateTimeFormat("es-CO", {
-  timeZone: "America/Bogota",
-  weekday: "long",
-  day: "numeric",
-  month: "short",
-});
+const nombreDelDia = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "long" });
 
 /**
  * El ID de una hoja de Google recortado para la pantalla (S-13). El ID completo no
@@ -251,7 +246,10 @@ export function horaDelDiaEnBogota(instante: Date | string): number {
 
 /** El día de un instante en Bogotá con su nombre: "lunes, 5 ene". Agrupa las horas de una cita por día. */
 export function diaLegibleEnBogota(instante: Date | string): string {
-  return diaLegible.format(new Date(instante));
+  const d = new Date(instante);
+  const [, mes, dia] = diaEnBogota.format(d).split("-");
+  // El mes sale de MESES y no del formateador: el "de" entre día y mes cambia según la versión de ICU.
+  return `${nombreDelDia.format(d)}, ${Number(dia)} ${MESES[Number(mes) - 1]}`;
 }
 
 /** Una hora en punto como la pide un contrato de máquina: 9 → "09:00". */
