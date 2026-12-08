@@ -22,6 +22,26 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 8-dic · Decisiones de Pauta y matriz del MCP cerradas, cuatro tandas en main y recorridos (sesión orquestadora de Mani, hijas en Sonnet)
+- **En main (squash, CI verde):** #206 (9d421df8, Pauta: conversión de la landing solo con días con vistas de Meta, tasas sobre
+  100 % con nota «la venta cuenta en el periodo del pago», 522 declara COP convertido; Codex sin hallazgos), #208 (matriz rol × tool
+  revisada con Mani), #209 (`marcar_novedad_vista` ya no distingue una novedad ajena de una inexistente: `ubicar(db, objetivo, actor)`;
+  «Ventas de esta cohorte de registro» abre su lista `pauta_meta`), #210 (`confirmar_cambio` devuelve `creados: [{tipo, id}]`,
+  declarado en `AccionMcp`), #211 (lecturas `students` con `veStudents` y `horas_disponibles` con `trabajaLeads`) y #212 (tracker).
+- **Refutado en #209:** «el MCP dice área y la pantalla Canal» es falso: la pantalla también dice «Área» (lista del Hub y Operación);
+  solo «Ver solo › Canal» dice Canal, y `canal` ya es otro parámetro del MCP. Unificar el vocabulario de pantalla sería decisión aparte.
+  `vendido_cohorte` sigue sin lista: las filas de `pauta_meta` no traen monto.
+- **Verificado (8-dic):** 426 done (el cierre de las 9 p.m. llega a diario al grupo desde el 26-nov), 523 done (0173 en producción),
+  435 done (rutas con sesión en producción, 24 h sin 5xx), 431, 432 y 434 done (recorrido en `dev:local`, programa
+  «Recorrido Ocho Dic» creado en la base local). 456: el Hub de producción da Comunicarte octubre 39 y 1-17 nov 12, igual que la base.
+  473: 2 abonos de septiembre (3 y 8) sin TRM porque `tasas_cambio` empieza el 16-sep; Students como developer bien.
+- **Esperan a Mani:** aceptar el texto del 522; `test:humo` del 433 (lo pide el ticket y `feedback-loops.md:25` lo prohíbe en local);
+  carga de TRM histórica del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas (473 closer y CS, 519 Juanjo,
+  512 closer, 407 tokens forjados); avisar a Daniel que las ventas de meses cerrados pueden moverse (456).
+- **En curso:** tanda 1 de configuración del MCP (objetivos y umbrales), en una hija.
+- **Hallazgo de paso:** el grupo CRM Retia - Health repite cada noche «Comunícate con Confianza lleva 144 h sin envíos» y 5 sobres con
+  error por programa; nadie lo ha atendido.
+
 ### 7-dic · MCP con paridad de operación, Pauta «Ver solo › Canal», Confirmadas y recorrido visual (sesión orquestadora de Mani, hijas en Sonnet)
 - **En main (squash, CI verde):** #167 (474: las lecturas del MCP sacan el alcance del rol, nunca de cookies), #168 (438: la
   tabla de Pauta lee el dinero de todas sus columnas de una vez), #169 (472: `search_path` fijo en 2 funciones; el título
