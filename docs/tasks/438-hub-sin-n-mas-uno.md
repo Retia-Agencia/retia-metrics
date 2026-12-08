@@ -154,6 +154,7 @@ Hecho:
 - Motor de hechos por conjunto: `agendasDePautaDeProgramas` y `agruparDeProgramas` (`agenda.ts`, `envio.ts`), `listarDeProgramas` (`venta.ts`, paginada por filas, nunca por programas) y `cuentasDeProgramas` (`gasto.ts`). Cada SQL es el OR del predicado de cada programa con su rango, SKU y cohorte, más `program_id` en el select; `repartirPorPrograma` (`consultar.ts`) separa las filas.
 - Lo que solo existe con corte de pauta sigue por entrada: el corte solo vive en la página de un programa.
 - Paridad (conjunto = cada programa solo): `tests/pauta-semanal.test.ts` (con `paso: "dia"` y «Por cuenta» en el mismo lote), `tests/agendas-una-pregunta.test.ts` y `tests/capa-hechos.test.ts`.
+- Tope de `/hub?seccion=pauta` con tres programas, fijado con el CI: 105 a 87.
 - Foto de cifras (342 combinaciones) de los cortes 4 y 2 juntos contra `main` (f1d3c38f): cero diferencias. Recorrido en `dev:local` del corte 2 sobre el corte 1: mismo texto que `main` de ese momento.
 
 Falta: corte 3 (ROAS y costo por agenda de cada columna) y `escalaConProgramas: false` para `/hub?seccion=pauta`.
