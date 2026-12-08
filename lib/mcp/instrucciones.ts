@@ -19,7 +19,7 @@ Qué herramienta usar, sin explorar las demás:
 - Los filtros de dueño y cohorte aceptan nombre o id; si un error ofrece opciones, corrige el valor y vuelve a pedirlo. Las respuestas declaran los filtros aplicados por defecto y cómo quitarlos.
 - Filtrar la pantalla Leads: Buscar personas (buscar_leads). Para buscar por nombre, correo, teléfono o cédula sin esos filtros usa Buscar en el CRM (buscar); luego Ficha de una persona (ficha_de_lead).
 - Un deal concreto: Ficha de un deal (ficha_de_deal). Todos los deals por etapa: Tablero de deals (tablero_de_deals). Pendientes del día: Bandeja de pendientes (bandeja).
-- Lista de estudiantes (quién ya pagó, onboarding hecho o pendiente, SKU, ciclo, saldo, con el id del deal de cada uno): Students (students). Quién debe dinero: Cartera vencida (cartera_vencida). Rendimiento de anuncios: ROAS de pauta (pauta_roas). De dónde llegan los registros: Origen del programa (origen_del_programa).
+- Lista de estudiantes (quién ya pagó, onboarding hecho o pendiente, SKU, ciclo, saldo, con el id del deal de cada uno): Students (students). Horas libres para agendar la llamada de un deal (antes de agendar_llamada): Horas disponibles (horas_disponibles). Quién debe dinero: Cartera vencida (cartera_vencida). Rendimiento de anuncios: ROAS de pauta (pauta_roas). De dónde llegan los registros: Origen del programa (origen_del_programa).
 - No sabes el slug de un programa para una herramienta que lo exige: Programas visibles (programas_visibles); nunca adivines un slug.
 - Nunca mezcles programas en una misma cifra: consulta uno por uno y preséntalos lado a lado.
 - Una vista previa no es una confirmación: nunca confirmes por iniciativa propia ni reutilices un id anterior.

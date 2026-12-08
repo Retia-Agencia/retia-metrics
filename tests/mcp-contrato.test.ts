@@ -66,6 +66,7 @@ describe("contrato de herramientas del MCP", () => {
       "bandeja",
       "cartera_vencida",
       "students",
+      "horas_disponibles",
       "pauta_roas",
       "origen_del_programa",
       "mis_cifras",

@@ -29,8 +29,8 @@ import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals
 import { marcarLinkEnviado } from "@/lib/deals/handoff";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
 import { agregarLlamada, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamada, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
-import { eventoParaAgendar, horarioDelEvento, horasDisponibles, type HorarioDeEvento } from "@/lib/calendly/escritura";
-import { citaElegida, esquemaDiaDeAgenda, esquemaHoraDeAgenda, esquemaHoraElegida, exigirSinCitaAgendada, reservarParaDeal, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
+import type { HorarioDeEvento } from "@/lib/calendly/escritura";
+import { citaElegida, esquemaDiaDeAgenda, esquemaHoraDeAgenda, esquemaHoraElegida, exigirSinCitaAgendada, horasLibresDelDeal, reservarParaDeal, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
 import { marcarCortesia } from "@/lib/deals/cortesia";
@@ -827,12 +827,8 @@ export async function horasDisponiblesAccion(entrada: z.input<typeof esquemaHora
   return correr(async (ctx) => {
     const datos = esquemaHoras.parse(entrada);
     await exigirDealVisible(ctx, datos.dealId);
-    const evento = await eventoParaAgendar(db, datos.dealId);
-    const [horas, horario] = await Promise.all([
-      horasDisponibles(evento.token, evento.eventTypeUri, datos.desde, datos.hasta),
-      horarioDelEvento(evento.token, evento.eventTypeUri),
-    ]);
-    return { horas: horas.map((fecha) => fecha.toISOString()), etiqueta: evento.etiqueta, horario };
+    const { horas, etiqueta, horario } = await horasLibresDelDeal(db, datos.dealId, datos.desde, datos.hasta);
+    return { horas: horas.map((fecha) => fecha.toISOString()), etiqueta, horario };
   });
 }
 
