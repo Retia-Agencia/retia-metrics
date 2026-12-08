@@ -30,14 +30,22 @@ export async function cargarDatosDeMedia(db: Db, entrada: { userId: string; rol:
   const tipos = await db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre, activo: tiposPieza.activo }).from(tiposPieza).orderBy(asc(tiposPieza.nombre));
   const nombreDeTipo = new Map(tipos.map((tipo) => [tipo.id, tipo.nombre]));
   const linksFijos = (await linksFijosVisibles(actor, db, todos)).filter((pieza) => lista.some((creador) => creador.id === pieza.creadorId));
-  async function resolverLink(piezaId: string): Promise<PiezaVista["link"]> {
-    try {
-      const url = await linkDePieza(db, piezaId);
-      return { ok: true, url, desglose: desglosarLink(url, REDES_DE_CONTENIDO) };
-    } catch (error) {
-      if (!(error instanceof ErrorDeApp)) throw error;
-      return { ok: false, motivo: error.message };
-    }
+  // Un link fijo sale en la lista de piezas y en la pestaña de links: una pieza, un link, una lectura (526).
+  const linksResueltos = new Map<string, Promise<PiezaVista["link"]>>();
+  function resolverLink(piezaId: string): Promise<PiezaVista["link"]> {
+    const resuelto = linksResueltos.get(piezaId);
+    if (resuelto) return resuelto;
+    const nuevo = (async (): Promise<PiezaVista["link"]> => {
+      try {
+        const url = await linkDePieza(db, piezaId);
+        return { ok: true, url, desglose: desglosarLink(url, REDES_DE_CONTENIDO) };
+      } catch (error) {
+        if (!(error instanceof ErrorDeApp)) throw error;
+        return { ok: false, motivo: error.message };
+      }
+    })();
+    linksResueltos.set(piezaId, nuevo);
+    return nuevo;
   }
   const filtro = filtroDePiezasDesdeUrl(entrada.pedido);
   const { filas, total, paginas, pagina } = await piezasDeMedia(db, lista.map((creador) => creador.id), filtro, entrada.hoy, Number.parseInt(entrada.pedido.pagina ?? "1", 10) || 1);

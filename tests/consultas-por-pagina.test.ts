@@ -7,6 +7,8 @@ import { abrirSolicitud } from "./helpers/memoria-por-solicitud";
 import type { ProgramaVisible } from "@/lib/auth/alcance";
 import {
   calls,
+  changeLog,
+  creadores,
   cuentasPublicitarias,
   deals,
   gastoPauta,
@@ -14,8 +16,10 @@ import {
   miembrosPrograma,
   oauthClientes,
   pautaObjetos,
+  piezas,
   programs,
   sources,
+  tiposPieza,
   users,
 } from "@/lib/db/schema";
 import { medir, type ResumenDeCosto } from "@/lib/db/medidor";
@@ -527,5 +531,58 @@ describe("el guardian muerde", () => {
     // La sintética no tiene tope propio: aquí solo importa que no repita.
     expect(resultado.fallas.filter((falla) => !falla.startsWith("tope holgado"))).toEqual([]);
     expect(resultado.costo.identicas).toBe(0);
+  });
+});
+
+// 526: lo que el escenario base no siembra y en producción sí. Va aparte para no mover los topes de las demás páginas:
+// aquí solo importa que ninguna pregunta se repita.
+describe("consultas por pagina: casos que el escenario base no siembra", () => {
+  let sembrado: Sembrado;
+  let gerenteId: string;
+
+  beforeAll(async () => {
+    sembrado = await prepararEscenario(3);
+    const programaId = sembrado.programas[0]!.id;
+
+    // Un deal editado varias veces y una llamada corregida varias veces: la ficha clasifica cada grupo de cambios y cada
+    // clasificación leía el registro otra vez (deal con 6 grupos: 5 idénticas).
+    const [llamada] = await base.db.insert(calls).values({
+      programId: programaId,
+      dealId: sembrado.dealId,
+      closerUserId: sembrado.closerId,
+      fechaAgenda: new Date("2026-11-03T10:00:00-05:00"),
+      resultado: "agendada",
+      origen: "crm",
+    }).returning();
+    await base.db.insert(changeLog).values([1, 2, 3].flatMap((n) => [
+      { tabla: "deals", registroId: sembrado.dealId, campo: "owner_user_id", valorAnterior: `antes-${n}`, valorNuevo: sembrado.closerId, userId: sembrado.closerId, detectadoEn: new Date(`2026-11-0${n}T10:00:00Z`), origen: "app" as const },
+      ...(n < 3 ? [{ tabla: "calls", registroId: llamada!.id, campo: "resultado", valorAnterior: "agendada", valorNuevo: "show", userId: sembrado.closerId, detectadoEn: new Date(`2026-11-0${n}T11:00:00Z`), origen: "app" as const }] : []),
+    ]));
+
+    // Media con gerente: varias piezas del mismo programa y un link fijo, que sale en la lista y en la pestaña de links.
+    const [gerente] = await base.db.insert(users).values({ email: "gerente-paginas@retia.test", rol: "gerente", nombre: "Gerente paginas" }).returning();
+    gerenteId = gerente!.id;
+    await base.db.insert(sources).values({
+      programId: programaId, nombre: "Principal paginas", tipo: "webhook", proveedor: "typeform", activo: true, principal: true, urlPublica: "https://form.typeform.com/to/paginas",
+    });
+    const [tipo] = await base.db.insert(tiposPieza).values({ nombre: "Reel paginas" }).returning();
+    const [creador] = await base.db.insert(creadores).values({ nombre: "Creadora paginas", slug: "creadora-paginas", programId: programaId }).returning();
+    await base.db.insert(piezas).values([
+      { nombre: "Pieza 1", tipoId: tipo!.id, creadorId: creador!.id, red: "instagram", codigo: "pgn00001", fechaPublicacion: "2026-11-05" },
+      { nombre: "Pieza 2", tipoId: tipo!.id, creadorId: creador!.id, red: "instagram", codigo: "pgn00002", fechaPublicacion: "2026-11-06" },
+      { nombre: "Fija", tipoId: tipo!.id, creadorId: creador!.id, red: "tiktok", codigo: "pgn00003", fechaPublicacion: null, permanente: true },
+    ]);
+  });
+
+  it.each([
+    ["/p/[programa]/deals/[id] con deal y llamada de varios cambios", (db: Db, s: Sembrado) =>
+      cargarDatosDeFichaDeDeal(db, { session: sesionCloser(s), programId: s.programas[0]!.id, dealId: s.dealId, rol: "closer" })],
+    ["/media (gerente) con piezas y link fijo", (db: Db) =>
+      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY })],
+  ] as const)("%s no repite ninguna pregunta", async (nombre, cargar) => {
+    const pagina: Pagina = { pagina: "sembrada-aparte", tope: 999, escalaConProgramas: false, cargar };
+    const medida = await medirPagina(nombre, pagina, sembrado);
+    expect(medida.cuales, nombre).toEqual([]);
+    expect(medida.costo.identicas).toBe(0);
   });
 });

@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { sources } from "@/lib/db/schema";
+import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { sanearUtm } from "./sanear-utm";
@@ -71,19 +72,22 @@ export interface DestinoDeCaptacion {
  * Las fuentes de un programa que se pueden repartir (activas y con URL publica), con la
  * principal primero. Es la lista del selector del builder; vacia, el programa no genera links.
  */
-export async function destinosDelPrograma(
+export function destinosDelPrograma(
   db: Db,
   programId: string,
 ): Promise<(DestinoDeCaptacion & { principal: boolean })[]> {
-  const filas = await db
-    .select({ id: sources.id, nombre: sources.nombre, url: sources.urlPublica, principal: sources.principal })
-    .from(sources)
-    .where(and(eq(sources.programId, programId), eq(sources.activo, true)))
-    .orderBy(asc(sources.orden), asc(sources.nombre));
-  return filas
-    .filter((f): f is typeof f & { url: string } => f.url !== null)
-    .map((f) => ({ fuenteId: f.id, nombre: f.nombre, url: f.url, principal: f.principal }))
-    .sort((a, b) => Number(b.principal) - Number(a.principal));
+  // Una pregunta por programa y solicitud: /media arma un link por pieza y todas las del programa preguntan lo mismo (526).
+  return unaVezPorSolicitud(db, claveDe("destinosDelPrograma", programId), async () => {
+    const filas = await db
+      .select({ id: sources.id, nombre: sources.nombre, url: sources.urlPublica, principal: sources.principal })
+      .from(sources)
+      .where(and(eq(sources.programId, programId), eq(sources.activo, true)))
+      .orderBy(asc(sources.orden), asc(sources.nombre));
+    return filas
+      .filter((f): f is typeof f & { url: string } => f.url !== null)
+      .map((f) => ({ fuenteId: f.id, nombre: f.nombre, url: f.url, principal: f.principal }))
+      .sort((a, b) => Number(b.principal) - Number(a.principal));
+  });
 }
 
 /**

@@ -76,12 +76,29 @@ function esPrimerGrupo(grupo: readonly FilaCambio[], gruposDelRegistro: readonly
   return idDelGrupo(ordenados[0] ?? []) === idDelGrupo(grupo);
 }
 
-async function razonDinamica(tx: Db, filas: readonly FilaCambio[]): Promise<string | null> {
+/**
+ * Lo que decide si un grupo se puede deshacer se lee del registro, no del grupo: un registro con varios grupos de cambios
+ * (un deal editado seis veces) preguntaba lo mismo seis veces (526). `lecturas` recuerda cada registro durante UNA
+ * proyección; quien llama dentro de una transacción no la pasa y lee fresco.
+ */
+type LecturasDeRegistros = Map<string, Promise<unknown>>;
+
+function unaVez<T>(lecturas: LecturasDeRegistros, clave: string, leer: () => PromiseLike<T>): Promise<T> {
+  const previa = lecturas.get(clave) as Promise<T> | undefined;
+  if (previa) return previa;
+  // Una consulta de Drizzle es "thenable": cada `await` suyo la vuelve a ejecutar. `Promise.resolve` la ejecuta una sola vez.
+  const nueva = Promise.resolve(leer());
+  lecturas.set(clave, nueva);
+  return nueva;
+}
+
+async function razonDinamica(tx: Db, filas: readonly FilaCambio[], lecturas: LecturasDeRegistros = new Map()): Promise<string | null> {
   const primera = filas[0];
   if (!primera?.registroId) return "Este cambio no se puede deshacer.";
   if (primera.tabla === "calls") {
-    const [llamada] = await tx.select().from(calls)
-      .where(and(eq(calls.id, primera.registroId), incluyendoAnulados(calls)));
+    const registroId = primera.registroId;
+    const [llamada] = await unaVez(lecturas, `calls\u0000${registroId}`, () => tx.select().from(calls)
+      .where(and(eq(calls.id, registroId), incluyendoAnulados(calls))));
     if (!llamada) return "No existe la llamada.";
     if (llamada.origen === "calendly" && filas.some((fila) => fila.campo === "fechaAgenda" || fila.campo === "linkCalendly")) {
       return "La hora de la cita la manda Calendly; se reagenda.";
@@ -100,8 +117,9 @@ async function razonDinamica(tx: Db, filas: readonly FilaCambio[]): Promise<stri
     }
   }
   if (primera.tabla === "deals") {
-    const [deal] = await tx.select({ etapa: deals.etapa }).from(deals)
-      .where(and(eq(deals.id, primera.registroId), incluyendoAnulados(deals)));
+    const registroId = primera.registroId;
+    const [deal] = await unaVez(lecturas, `deals\u0000${registroId}`, () => tx.select({ etapa: deals.etapa }).from(deals)
+      .where(and(eq(deals.id, registroId), incluyendoAnulados(deals))));
     const esCortesia = filas.some((fila) => fila.campo === "cortesia" && fila.valorAnterior === "false");
     if (!esCortesia && filas.some((fila) => fila.campo === "valorVendidoUsd")
       && (deal?.etapa === "ganado_parcial" || deal?.etapa === "ganado_completo")) {
@@ -339,12 +357,13 @@ export async function eventosDeshacibles(db: Db, actor: ActorDeDeal, dealId: str
     : [];
   const reversionPorEvento = new Map(reversionesDeCambios.map((fila) => [fila.eventoId, fila]));
   const cambios: EventoDeshacible[] = [];
+  const lecturasDeRegistros: LecturasDeRegistros = new Map();
   for (const grupo of grupos) {
     const primera = grupo[0];
     const claveRegistro = `${primera.tabla}\u0000${primera.registroId ?? ""}`;
     const clasificacion = clasificarGrupo(grupo, {
       esPrimerGrupo: esPrimerGrupo(grupo, gruposPorRegistro.get(claveRegistro) ?? []),
-      razonDinamica: await razonDinamica(db, grupo),
+      razonDinamica: await razonDinamica(db, grupo, lecturasDeRegistros),
     });
     const id = idDelGrupo(grupo);
     const reversion = reversionPorEvento.get(id) ?? null;
