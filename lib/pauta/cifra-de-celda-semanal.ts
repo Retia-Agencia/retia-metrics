@@ -128,6 +128,7 @@ export function cifraDeCeldaSemanal(e: EntradaDeCeldaSemanal): CifraDeMetrica {
         etiqueta: "La línea pequeña",
       }
       : undefined,
+    notas: celda.nota ? [["Nota", celda.nota]] : undefined,
     estado: estadoDeCeldaSemanal(e.fila.clave, e.objetivos),
     lista: e.lista,
   });

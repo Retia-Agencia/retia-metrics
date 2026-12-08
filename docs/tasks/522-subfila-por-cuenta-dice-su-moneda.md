@@ -32,6 +32,19 @@ Medido en `main` (f1d3c38f) el 7-dic:
 
 ## Done cuando
 
-- [ ] La subfila de una cuenta en USD dice en pantalla que es COP convertido y con qué TRM.
-- [ ] Un día sin TRM no mueve el orden de las cuentas en silencio.
+- [x] La subfila de una cuenta en USD dice en pantalla que es COP convertido y con qué TRM.
+- [x] Un día sin TRM no mueve el orden de las cuentas en silencio.
 - [ ] Recorrido en `dev:local` con la semilla; Mani acepta el texto.
+
+## Avance 8-dic
+
+- Decisión de Mani (7-dic): la subfila de una cuenta en USD sigue en COP (las cuentas suman el Total) y lo dice; una
+  cuenta en COP no cambia.
+- `subfilasPorCuenta` (`lib/queries/hechos/pauta-semanal.ts`) pone una `nota` en las celdas de la subfila Inversión:
+  la cuenta en USD dice «COP convertido con la TRM del día, igual que la fila Inversión»; la cuenta con días sin TRM
+  dice «Las cuentas van ordenadas por lo convertible; N días sin TRM de esta cuenta no cuentan en el orden» (en el
+  Total, que es el periodo que ordena). El orden ya usaba lo convertible; ahora se nombra. La nota sale en la
+  explicación de la celda (`cifraDeCeldaSemanal` › `notas`), sin marcarla parcial y sin consultas nuevas.
+- Tests: `tests/pauta-por-cuenta.test.ts` (cuenta en USD, cuenta sin TRM).
+- Falta: el recorrido en `dev:local` con la semilla y que Mani acepte el texto (tercer check de Done).
+

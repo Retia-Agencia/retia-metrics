@@ -149,6 +149,9 @@ describe("416 · la tabla de Pauta por cuenta", () => {
       ["Sin cuenta de Meta", 100_000],
     ]);
     expect(fila(vista, "inversion").celdas.total.valor).toBe(1_000_000);
+    // 522: la cuenta en dólares dice que su inversión es COP convertido con la TRM del día; la de pesos no dice nada.
+    expect(inversion[1].celdas.total.nota).toContain("COP convertido con la TRM del día");
+    expect(inversion[0].celdas.total.nota).toBeUndefined();
     // El costo de un periodo con días sin gasto cargado no se calcula (N3), igual que la fila; con días cubiertos, sí.
     expect(fila(vista, "costo_agenda_meta").celdas.total.valor).toBeNull();
     expect(fila(vista, "costo_agenda_meta").subfilas!.every((s) => s.celdas.total.valor === null)).toBe(true);
@@ -182,6 +185,13 @@ describe("416 · «Ver por Cuenta» y la dimensión de cuenta del gasto", () => 
     for (const tabla of [calls, dealEtapaHistorial, deals, submissions]) await db.delete(tabla);
     const vista = await cargarRoasDePauta(db, programId, RANGO, HOY, AHORA);
     expect(vista.cuentas.map((c) => c.nombre)).toContain("Rosario");
+  });
+
+  it("522: un día sin TRM no mueve el orden de las cuentas en silencio: la cuenta lo nombra", async () => {
+    await db.delete(tasasCambio);
+    const vista = await cargarPautaSemanal(db, { programId, rango: RANGO, hoy: HOY, cohorteId: null, porCuenta: true });
+    const milena = fila(vista, "inversion").subfilas!.find((s) => s.nombre === "Milena")!;
+    expect(milena.celdas.total.nota).toContain("ordenadas por lo convertible; 1 día sin TRM");
   });
 
   it("la tabla y «Ver por Cuenta» dicen la misma inversión de cada cuenta", async () => {

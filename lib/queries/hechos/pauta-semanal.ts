@@ -59,6 +59,8 @@ export interface CeldaPautaSemanal {
    * "Con los números de esta cifra". Solo en filas de razón o resta; `null` en una parte = no se tiene.
    */
   partes?: readonly [number | null, number | null];
+  /** Una aclaración que no es falta de datos: sale en la explicación de la celda, sin marcarla parcial. */
+  nota?: string;
 }
 
 export interface CeldasPautaSemanal {
@@ -140,7 +142,7 @@ type GastoAgrupado = {
 
 type VentaSinValor = { dealId: string; dia: string; semana: string };
 type VentaLeida = VentaSinValor & { valor: number | null };
-type Conteos = { agendas: number; ventas: number; vendido: number; ventasSinValor: number; registros: number };
+type Conteos = { agendas: number; ventas: number; vendido: number; ventasSinValor: number; registrosPorDia: Array<{ dia: string; envios: number }> };
 
 const OK: CoberturaPautaSemanal = { estado: "ok", razon: null };
 const celda = (valor: number | null, cobertura: CoberturaPautaSemanal = OK, otrasCampanasCop?: number): CeldaPautaSemanal =>
@@ -148,6 +150,14 @@ const celda = (valor: number | null, cobertura: CoberturaPautaSemanal = OK, otra
 /** La celda con las partes de su fórmula; una celda sin valor no las lleva (no hay cuenta que mostrar). */
 const conPartes = (c: CeldaPautaSemanal, partes: readonly [number | null, number | null]): CeldaPautaSemanal =>
   c.valor === null ? c : { ...c, partes };
+/**
+ * Ventas sobre llamadas y sobre citas cuentan las ventas por su fecha de venta y las llamadas o citas del mismo periodo:
+ * pueden pasar de 100 %. No se acota; la celda explica por qué (una nota, el dato está completo).
+ */
+const NOTA_TASA_SOBRE_CIEN = (referencia: "llamadas" | "citas") =>
+  `Incluye ventas de ${referencia} de periodos anteriores: la venta cuenta en el periodo del pago, no en el de la ${referencia === "llamadas" ? "llamada" : "cita"}.`;
+export const conNotaSobreCien = (c: CeldaPautaSemanal, referencia: "llamadas" | "citas"): CeldaPautaSemanal =>
+  c.valor !== null && c.valor > 1 ? { ...c, nota: NOTA_TASA_SOBRE_CIEN(referencia) } : c;
 const sinDato = (razon: string): CeldaPautaSemanal => celda(null, { estado: "sin_dato", razon });
 
 function coberturaDeColumnas(filas: number, presentes: number, sinDatoMeta = true): CoberturaPautaSemanal {
@@ -226,7 +236,7 @@ function conteosDelRango(args: {
     ventas: ventas.length,
     vendido: args.dinero.vendido,
     ventasSinValor: ventas.filter((fila) => fila.valor === null).length,
-    registros: args.registros.filter((fila) => enRango(fila.dia, args.rango)).reduce((n, fila) => n + fila.envios, 0),
+    registrosPorDia: args.registros.filter((fila) => enRango(fila.dia, args.rango)),
   };
 }
 
@@ -242,6 +252,24 @@ function celdaDeRazonConCobertura(razon: RazonConCobertura, motivoVacio: string)
     : motivoVacio);
   if (estado === "no_calculable") return sinDato(motivo);
   return celda(razon.valor, estado === "parcial" ? { estado: "parcial", razon: motivo } : OK);
+}
+
+/**
+ * Conversión de la landing: el numerador cuenta solo los registros de los días en que Meta mandó vistas de la landing
+ * (el mismo universo del denominador, como `ctr` y `llegada_landing`). Los registros de un día sin vistas no entran;
+ * si los hay, la celda queda parcial y dice cuántos días fueron.
+ */
+export function registrosConVistas(
+  gastos: ReadonlyArray<Pick<GastoAgrupado, "fecha" | "filasLanding">>,
+  registrosPorDia: ReadonlyArray<{ dia: string; envios: number }>,
+  coberturaDeFilas: CoberturaPautaSemanal,
+): { registros: number; cobertura: CoberturaPautaSemanal } {
+  const diasConVistas = new Set(gastos.filter((fila) => fila.filasLanding > 0).map((fila) => fila.fecha));
+  const sinVistas = registrosPorDia.filter((fila) => fila.envios > 0 && !diasConVistas.has(fila.dia));
+  const registros = registrosPorDia.filter((fila) => diasConVistas.has(fila.dia)).reduce((n, fila) => n + fila.envios, 0);
+  if (sinVistas.length === 0) return { registros, cobertura: coberturaDeFilas };
+  const dias = new Set(sinVistas.map((fila) => fila.dia)).size;
+  return { registros, cobertura: { estado: "parcial", razon: `${dias} ${dias === 1 ? "día" : "días"} sin vistas de Meta` } };
 }
 
 function celdasDelRango(
@@ -279,7 +307,7 @@ function celdasDelRango(
   const coberturaImpresiones = coberturaDeColumnas(filasGasto, presentesImpresiones);
   const coberturaCtr = coberturaDeColumnas(filasGasto, sumarCampo(gastos, "filasCtr"));
   const coberturaLanding = coberturaDeColumnas(filasGasto, sumarCampo(gastos, "filasLlegada"));
-  const coberturaConversion = coberturaDeColumnas(filasGasto, presentesLanding);
+  const conversion = registrosConVistas(gastos, conteos.registrosPorDia, coberturaDeColumnas(filasGasto, presentesLanding));
   const costoCobertura = costoMeta?.costoCobertura;
   const costoMetaCelda = !costoMeta || !costoCobertura ? sinDato(ROTULO_COSTO_HISTORICO_NO_DISPONIBLE) : costoCobertura.valor === null
     ? sinDato(costoCobertura.motivo ?? (costoMeta.agendasMeta === 0 ? "Sin agendas según Meta" : "Sin gasto de agenda"))
@@ -338,18 +366,18 @@ function celdasDelRango(
           : OK),
       [showPorCita.realizadas, showPorCita.citasQueYaDebianOcurrir],
     ),
-    ventas_sobre_llamadas: conPartes(
+    ventas_sobre_llamadas: conNotaSobreCien(conPartes(
       showPorCita.realizadas === 0
         ? sinDato("Sin llamadas realizadas de Paid en el periodo")
         : celda(conteos.ventas / showPorCita.realizadas),
       [conteos.ventas, showPorCita.realizadas],
-    ),
-    ventas_sobre_citas: conPartes(
+    ), "llamadas"),
+    ventas_sobre_citas: conNotaSobreCien(conPartes(
       showPorCita.citasDelDia === 0
         ? sinDato("Sin citas de Paid en el periodo")
         : celda(conteos.ventas / showPorCita.citasDelDia),
       [conteos.ventas, showPorCita.citasDelDia],
-    ),
+    ), "citas"),
     cpm: filasGasto === 0
       ? sinDato(razonGasto)
       : gastoCpmCop.valor === null || impresiones === 0
@@ -363,7 +391,7 @@ function celdasDelRango(
       : conPartes(celda(vistasConClics / clicsConLanding, coberturaLanding), [vistasConClics, clicsConLanding]),
     conversion_landing: landing === 0
       ? sinDato("Sin dato de Meta")
-      : conPartes(celda(conteos.registros / landing, coberturaConversion), [conteos.registros, landing]),
+      : conPartes(celda(conversion.registros / landing, conversion.cobertura), [conversion.registros, landing]),
     agendas_meta: !costoMeta ? sinDato(ROTULO_COSTO_HISTORICO_NO_DISPONIBLE) : costoMeta.agendasMeta === null
       ? sinDato("Sin dato de Meta")
       : filasGasto === 0
@@ -458,23 +486,39 @@ function subfilasPorCuenta(e: {
   tasas: Map<string, number>;
   costos: Array<CostoPorAgenda | null>;
 }): Map<ClavePautaSemanal, SubfilaPautaSemanal[]> {
-  const inversionDe = (cuentaId: string | null, rango: Rango): number => {
+  const inversionDe = (cuentaId: string | null, rango: Rango) => {
     const filas = e.gastos.filter((g) => g.cuentaId === cuentaId && enRango(g.fecha, rango));
     const convertido = convertirGasto(filas.map((g) => ({ dia: g.fecha, monto: g.monto, moneda: g.moneda })), e.tasas, "COP");
-    return convertido.montos.reduce<number>((n, monto) => n + (monto ?? 0), 0);
+    // Un día sin TRM vale 0 solo para el orden (`convertido.total`); la celda de la fila decide si se muestra «—».
+    return { valor: convertido.total, diasSinTrm: convertido.diasSinTrm.length, enUsd: filas.some((g) => g.moneda !== "COP") };
   };
   const conCuenta = (cuentaId: string | null) => e.gastos.some((g) => g.cuentaId === cuentaId)
     || (e.costos[0]?.porCuenta.find((c) => c.cuentaId === cuentaId)?.agendasMeta ?? 0) > 0;
   const renglones = [...e.cuentas, { id: null, nombre: NOMBRE_SIN_CUENTA }]
     .filter((c) => conCuenta(c.id))
-    .map((c) => ({ ...c, inversion: inversionDe(c.id, e.rangos[0]) }))
+    .map((c) => ({ ...c, inversion: inversionDe(c.id, e.rangos[0]).valor }))
     .sort((a, b) => Number(a.id === null) - Number(b.id === null) || b.inversion - a.inversion);
+  /**
+   * La inversión de una cuenta sigue en COP (las cuentas suman la fila), con la misma conversión que la fila. Una cuenta
+   * en USD lo dice (522); el orden de las cuentas se hace por lo convertible, y la cuenta con días sin TRM lo nombra.
+   */
+  const inversionDeLaCuenta = (fila: CeldaPautaSemanal, cuentaId: string | null, rango: Rango, esTotal: boolean): CeldaPautaSemanal => {
+    const { valor, diasSinTrm, enUsd } = inversionDe(cuentaId, rango);
+    const notas = [
+      enUsd ? "Esta cuenta cobra en USD: su inversión se muestra en COP convertido con la TRM del día, igual que la fila Inversión." : null,
+      esTotal && diasSinTrm > 0
+        ? `Las cuentas van ordenadas por lo convertible; ${diasSinTrm} ${diasSinTrm === 1 ? "día" : "días"} sin TRM de esta cuenta no cuentan en el orden.`
+        : null,
+    ].filter((nota) => nota !== null);
+    const base = fila.valor === null ? fila : celda(valor);
+    return notas.length > 0 ? { ...base, nota: notas.join(" ") } : base;
+  };
   const celdaDe = (clave: (typeof CLAVES_POR_CUENTA)[number], cuentaId: string | null, i: number): CeldaPautaSemanal => {
     const fila = e.celdas[i][clave];
-    if (fila.valor === null && (clave !== "costo_agenda_meta" || !e.costos[i])) return fila;
     const rango = e.rangos[i];
+    if (clave === "inversion") return inversionDeLaCuenta(fila, cuentaId, rango, i === 0);
+    if (fila.valor === null && (clave !== "costo_agenda_meta" || !e.costos[i])) return fila;
     const deLaCuenta = e.costos[i]?.porCuenta.find((c) => c.cuentaId === cuentaId);
-    if (clave === "inversion") return celda(inversionDe(cuentaId, rango));
     if (clave === "agendas_meta") return deLaCuenta?.agendasMeta === null ? sinDato("Sin dato de Meta") : celda(deLaCuenta?.agendasMeta ?? 0);
     if (!deLaCuenta || deLaCuenta.gasto === 0) return sinDato("Sin gasto de agenda de esta cuenta");
     const costo = deLaCuenta.costoCobertura;
