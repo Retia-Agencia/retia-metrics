@@ -16,13 +16,28 @@ Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las m
 Sigue (9-dic): medir la fase 1 del 526 (24 h de `vercel logs --query costo` desde el deploy de fb0d9c60, 8-dic 14:46, buscar `identicas > 0`) y arrancar su fase 2; el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
 guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles, objetivos, umbrales, programa y setter);
 dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
-Esperan a Mani: test:humo del 433; carga de TRM del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas
-(473, 519, 512, 407, y el paid con objetivos de pauta por el MCP); avisar a Daniel (456);
+Esperan a Mani: test:humo del 433; recorridos con cuentas ajenas (Mani no tiene esas cuentas: se reemplazan, ver «8-dic (noche, 6)»)
+(473, 519, 512, 407, y el paid con objetivos de pauta por el MCP); avisar a Daniel (456); la TRM del 3 y 8-sep ya estaba (el cron la rellenó desde el API) y el login de Daniel sirve (521 done);
 desactivar la fuente de Comunícate con Confianza mientras esté pausado (calla la alerta de Health).
 Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de enero de 2027.
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 8-dic (noche, 6) · Decisiones de Mani sobre sus pendientes (orquestadora)
+- **Recorridos con cuentas ajenas: no se harán** (Mani no tiene esas cuentas). Reemplazo, sin producción con cuentas ajenas:
+  recorrido en `dev:local` con el usuario sembrado del mismo rol + una consulta de solo lectura en producción que
+  confirme el dato. 473: Students con `gerente@`, `mani.closer@` y `cs@retia.local` (filtros, USD/COP, detalle por
+  línea). 519: `cs@retia.local` con «Opera como closer» encendido en la base local. 512: en producción (solo lectura)
+  que el abono del deal `bf940c18` cuelga de la línea correcta. 407: petición forjada en local con token personal de
+  un gerente limitado y de `pauta@retia.local` (como se hizo con C2 del 386), revocado al terminar.
+- **521 done:** Mani confirma que Daniel ya entra.
+- **TRM 3 y 8-sep:** ya estaba en `tasas_cambio` (3-sep 3.140,55; 5 a 8-sep 3.126,08). `leerTrm` rellena hacia atrás
+  hasta el primer abono o gasto; el pendiente era viejo.
+- **Fuente de Comunícate con Confianza (en el CRM, no en Meta):** sigue activa y es la principal del programa;
+  `desactivarFuente` rechaza apagar una principal (`lib/catalogo/fuentes.ts:487`) y Health solo mira `sources.activo`.
+  Queda como decisión de Mani (ver la respuesta de la sesión).
+- **242:** Mani revisa D-1 a D-8 para decir si Gerencia las ratifica. **417 y 322:** cada uno en su propia sesión.
 
 ### 8-dic (noche, 5) · Recorrido local closer y gerente: #239, #240 y #241 en main (orquestadora; hijas en Sonnet, Codex revisa)
 - **Recorrido (`dev:local`, base local con la 0176 aplicada):** 38 rutas de closer y 81 de gerente en 200, sin `NaN`,

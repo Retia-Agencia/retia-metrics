@@ -3,7 +3,7 @@ id: 521
 etapa: plataforma
 serves: "pedido de Mani del 7-dic · restricción rol-en-servidor (la allowlist `users` no cambia)"
 depends: []
-status: en main
+status: done  # 8-dic: Mani confirma que Daniel ya entra
 ---
 
 # 521 · El login pide el selector de cuenta de Google
@@ -30,4 +30,4 @@ elegir otra. Daniel tiene otra cuenta de Google de trabajo distinta a la registr
 ## Done cuando
 
 - [x] PR en main con CI verde. *(8-dic, auditoría: #166 (02a0e9e7) mergeado el 7-dic 18:52 UTC, los 11 checks en SUCCESS.)*
-- [ ] Daniel entra en producción (verificación de Mani).
+- [x] Daniel entra en producción (verificación de Mani). *(8-dic: Mani confirma que el login de Daniel ya sirve.)*
