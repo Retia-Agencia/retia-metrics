@@ -134,7 +134,7 @@ pantalla (origen `mcp` en el rastro) y ninguna se deshace en un paso:
 `crear_persona` (si el correo ya existe en el programa la vista previa lo dice y no se aplica) y `crear_deal` (a una persona existente por
 `lead_id` o nueva por correo; si ya tiene un deal abierto lo dice y no crea otro),
 `confirmar_contacto` y `separar_contacto` (las cuatro server actions de la app, desde Leads y desde el deal, son estas dos),
-y `marcar_novedad_vista` (solo las novedades propias; «abrir» en la app es esta acción más navegar, y en el MCP la vista previa
+y `marcar_novedad_vista` (solo las novedades propias: `ubicar` recibe a quien actúa y la de otra persona responde «No existe esa novedad» desde preparar, además de que la escritura filtra por usuario; «abrir» en la app es esta acción más navegar, y en el MCP la vista previa
 trae el `deal_id` para `ficha_de_deal`). `crear_deal` y `crear_persona` salen de la decisión de «fuera por ahora» del 386.
 
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa` y `registrar_abono`

@@ -44,8 +44,11 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject> {
    * onboarding, que el customer success abre por su rol y no por la operación, pide `"alcance"`.
    */
   puerta?: PuertaDelPrograma;
-  /** Sin esto el objetivo es un deal. Con esto, preparar_accion lo ubica aquí y rechaza si es de otro programa. */
-  ubicar?(db: Db, objetivo: ObjetivoAccionMcp): Promise<UbicacionDeObjetivoMcp | null>;
+  /**
+   * Sin esto el objetivo es un deal. Con esto, preparar_accion lo ubica aquí y rechaza si es de otro programa.
+   * Recibe a quien actúa: un objetivo que es propio de una persona (una novedad) responde como inexistente a las demás.
+   */
+  ubicar?(db: Db, objetivo: ObjetivoAccionMcp, actor: ActorDeMovimiento): Promise<UbicacionDeObjetivoMcp | null>;
   /** Razón cuando el objetivo no existe o es de otro programa; por defecto habla de un deal. */
   objetivoAusente?: string;
   objetivos(argumentos: z.output<E>): ObjetivoAccionMcp[];
