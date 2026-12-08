@@ -1158,7 +1158,7 @@ async function leerMetricaDePauta(
 ): Promise<FilaDeMetrica[]> {
   if (!filtros.nivel || !filtros.paso) return [];
   const ahora = filtros.ahora ?? new Date();
-  const vista = await cargarRoasDePauta(db, alcance.programId, alcance.rango, filtros.hoy, ahora, null, corteSinElCanalMeta(filtros.corte));
+  const vista = await cargarRoasDePauta(db, alcance.programId, alcance.rango, filtros.hoy, ahora, alcance.cohorteId ?? null, corteSinElCanalMeta(filtros.corte));
   const envios = filtrarEnviosDePauta(vista.envios, filtros.nivel, filtros.idMeta);
   const filas: FilaDeMetrica[] = [];
   const base = (e: (typeof envios)[number], id: string, fecha: string, dealId: string | null, etapa: string | null): FilaDeMetrica => {

@@ -29,9 +29,10 @@ export const marcarNovedadVistaMcp: AccionMcp<typeof argumentos> = {
   puede: trabajaLeadsEnMcp,
   objetivoAusente: "No existe esa novedad.",
   objetivos: (entrada) => [{ id: entrada.notificacion_id }],
-  async ubicar(db, objetivo) {
+  async ubicar(db, objetivo, actor) {
     const novedad = await leerNovedadParaAccion(db, objetivo.id);
-    return novedad ? { programId: novedad.programId, nombre: null, antes: null } : null;
+    // La novedad es de una persona: la de otra responde como inexistente desde el primer paso, sin dar su programa.
+    return novedad && novedad.userId === actor.userId ? { programId: novedad.programId, nombre: null, antes: null } : null;
   },
   async revisar(db, actor, objetivo) {
     const novedad = await leerNovedadParaAccion(db, objetivo.id);

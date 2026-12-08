@@ -149,7 +149,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     const huellas = [];
     for (const objetivo of objetivos) {
       const estado = accion.ubicar
-        ? await accion.ubicar(contexto.db, objetivo)
+        ? await accion.ubicar(contexto.db, objetivo, actor)
         : await ubicacionVisibleDeDeal(contexto.db, alcance, objetivo.id);
       if (!estado || estado.programId !== visible.id) {
         filas.push({ objetivo_id: objetivo.id, nombre: "Sin nombre", antes: null, despues: null, se_puede_aplicar: false, razon: accion.objetivoAusente ?? "No existe ese deal", efecto_externo: accion.efectoExterno });

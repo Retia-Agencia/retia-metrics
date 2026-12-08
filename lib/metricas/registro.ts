@@ -1112,7 +1112,8 @@ const REGISTRO_BASE = {
     sumaEntreProgramas: false,
     cobertura: "no_aplica",
     funcionSql: { archivo: "lib/queries/roas-de-pauta.ts", nombre: "cargarRoasDePauta" },
-    listas: [],
+    // La lista de Pauta en el paso «venta» del Total Paid (`nivel=total&paso=venta`): las mismas ventas de la cifra.
+    listas: ["pauta_meta"],
   }),
   profit: ficha("gasto", {
     filaDelDiccionario: "Profit",
