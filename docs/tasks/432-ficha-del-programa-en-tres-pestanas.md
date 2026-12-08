@@ -3,7 +3,7 @@ id: 432
 etapa: configuracion
 serves: "Mani, 14-nov: la ficha tiene cinco pestañas y las integraciones partidas · ADR 0132 punto 4 · docs/onboarding-de-programa.md F4 y F5"
 depends: [430]
-status: en main
+status: done  # 8-dic: recorrido visual en claro, oscuro y 375 px
 ---
 
 # 432 — La ficha de un programa activo en tres pestañas
@@ -16,7 +16,7 @@ status: en main
 
 ## Done cuando
 - [x] Mapa de secciones viejas con test; `tests/paginas.test.ts` actualizado.
-- [ ] Typecheck, lint, tests del cambio y build en verde; recorrido visual en claro, oscuro y 375 px.
+- [x] Typecheck, lint, tests del cambio y build en verde; recorrido visual en claro, oscuro y 375 px. (8-dic: ficha de Comunicarte local con las pestañas Programa, Ventas e Integraciones, sin «Fuera de esta pestaña»; claro a 375 px sin scroll lateral (la tabla de cuentas de Meta se desplaza dentro de su marco) y oscuro en escritorio; consola limpia.)
 - [x] Tracker y `status:` iguales (N9).
   *7-dic: `tests/tracker-coherente.test.ts` verde.*
 

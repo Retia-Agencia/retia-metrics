@@ -3,7 +3,7 @@ id: 426
 etapa: operacion
 serves: "Mani, 13-nov: avisar si el CRM deja de recibir envíos en 3 h y un mensaje de cierre del día con la salud del CRM (ADR 0130, enmienda punto 6)"
 depends: [425]
-status: en main  # 7-dic: en producción; falta ver el primer cierre
+status: done  # 8-dic: el cierre de las 9:00 p.m. llega a diario al grupo CRM Retia - Health desde el 26-nov
 ---
 
 # 426 — Silencio global de 3 h y cierre del día por Juanito
@@ -39,4 +39,4 @@ En producción, el grupo CRM Retia - Health recibe el cierre de las 9:00 p.m. y 
 
 En producción: CRM en `2566471f` y Juanito en `b2f8b7a` (PR #95). El cierre responde en 1,3 s pedido desde Juanito; la
 primera versión calculaba la salud de las fuentes dos veces en paralelo y se cortaba a los 300 s de Vercel, y ahora sale
-de `alertasDeFuentes` sobre una sola salud. **Falta para `done`:** ver llegar el primer cierre de las 9:00 p.m. al grupo.
+de `alertasDeFuentes` sobre una sola salud. **Verificado (8-dic):** el cierre «🩺 Cierre del CRM» llegó al grupo CRM Retia - Health a las 9:00 p.m. todos los días del 26-nov al 6-dic (historial de WhatsApp del grupo, mensajes de Juanito), con formularios, alertas abiertas, fuentes sin activar, Calendly y avisos cableados.

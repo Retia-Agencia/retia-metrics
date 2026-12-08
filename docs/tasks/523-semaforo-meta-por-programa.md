@@ -3,7 +3,7 @@ id: 523
 etapa: pauta
 serves: "restricción dato-en-su-objeto · hallazgo de producción del 7-dic (Juanito)"
 depends: []
-status: en curso
+status: done  # 8-dic: migración 0173 en producción y PR #194 en main
 ---
 
 # 523 · La alerta de sincronización con Meta sale solo en el programa que falló
@@ -27,4 +27,4 @@ la nota «La última sincronización con Meta falló…» salió en el semáforo
 ## Done cuando
 
 - [x] El semáforo de un programa solo avisa por sus cuentas (test en `tests/semaforo-programa.test.ts`).
-- [ ] Migración 0173 aplicada en producción y PR mergeado.
+- [x] Migración 0173 aplicada en producción y PR mergeado. (8-dic: `cuentas_publicitarias.sincronizada_ok_en` existe en producción, `information_schema.columns`, solo lectura; #194 en main)

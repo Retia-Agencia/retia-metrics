@@ -29,7 +29,7 @@ ticket queda `en main`. Los briefs `142-brief-codex-tanda-*.md` y `151-brief-cod
 | Grupo | Tickets |
 |---|---|
 | Cerrados `done` (14) | 258, 297, 298, 314, 363, 364, 368, 436, 439, 447, 450, 457, 458, 470 |
-| Quedan `en main` con verificación pendiente (27) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 407, 408, 412, 424, 426, 428, 431, 432, 433, 434, 435, 449, 456, 473, 512, 516 |
+| Quedan `en main` con verificación pendiente (22; 426, 431, 432, 434 y 435 cerrados el 8-dic) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 407, 408, 412, 424, 428, 433, 449, 456, 473, 512, 516 |
 | Sin cambio por evidencia contradictoria (2) | 429 (la fila de Envíos es provisional y espera la decisión de Mani), 410 (su decisión del 9-nov es condicional: «no se construye mientras no haya pagos reales en COP») |
 | Descartados (12) | 075, 124, 248, 335, 261; 301 a 307 (frente de envíos falsos, Mani 7-dic, ADR 0105 retirado) |
 | Fusionados (10) | 153 en 154, 243 en 435, 285 en 298, 287 en 350, 340 y 341 en 428, 441 y 442 en 471, 453 en 242, 455 en 448 |
@@ -53,14 +53,12 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 408 | Juanito desplegado y verificado con un deal de prueba | Juanito (Mani) |
 | 412 | Cuadre de la tabla semanal contra el Excel de Paid Media, las 13 ventas de ComunicArte sin explicar y la nota «Equivalencias con el Excel» | Paid Media y comercial |
 | 424 | Dani Rodríguez descarga una semana real y dice que le sirve | Dani Rodríguez |
-| 426 | Ver el primer cierre de las 9:00 p. m. en el grupo CRM Retia - Health | Mani |
 | 428 | Prueba de punta a punta con Juanito y la regla de no repetir dentro del silencio | Juanito (Mani) |
-| 431, 432, 433, 434 | Recorrido visual (claro, oscuro, 375 px), `test:humo` y crear un programa en `dev:local` | Mani |
-| 435 | Abrir `/nerd-stats` con sesión de developer en producción | Mani |
+| 433 | `test:humo` (prohibido en local por `feedback-loops.md:25`; el recorrido a mano se hizo el 8-dic) | Mani |
 | 449 | Enlaces de LiderArte cargados en producción con su `off=` | Mani |
-| 456 | Confirmar las cifras contra la base viva, medir el p95 de Comercial y Pauta, y avisar a Daniel que las ventas de meses cerrados pueden moverse | Mani |
+| 456 | Cifras confirmadas el 8-dic; falta medir el p95 de Comercial y avisar a Daniel que las ventas de meses cerrados pueden moverse | Mani |
 | 471 | Panel de Supabase (proyecto `CRM Retia`): egress por día del jueves 26-nov contra el jueves 3-dic, y el acumulado del ciclo hoy contra 15,68 GB del 30-nov; con eso decidir Pro antes del 10-dic | Mani |
-| 473 | Recorrido en producción con gerente, closer y customer success, y TRM de los 8 abonos de septiembre tras el cron de pauta | Mani |
+| 473 | Recorrido en producción con gerente, closer y customer success, y TRM histórica del 3 y 8 de septiembre (el cron no llena antes del 16-sep) | Mani |
 | 512 | Confirmar con la closer el abono de USD 1.431 del deal `bf940c18` | Comercial |
 | 516 | Alejo crea la persona de Tactical Investor en producción | Alejo |
 
@@ -181,10 +179,10 @@ Análisis en `docs/onboarding-de-programa.md`. Dos carriles: ficha (430 → 432 
 | ✓ | # | Ticket | Depende de | Estado |
 |---|---|---|---|---|
 | [x] | 430 | [Un registro de pasos de configuración del programa](./430-registro-de-pasos-de-configuracion.md) | — | done · 14-nov · checkpoint `cp-20261114-2` |
-| [ ] | 431 | [El estado del programa decide las tabs](./431-el-estado-del-programa-decide-las-tabs.md) | — | en main · 14-nov · CI verde; faltan los recorridos de su Done cuando |
-| [ ] | 432 | [La ficha de un programa activo en tres pestañas](./432-ficha-del-programa-en-tres-pestanas.md) | 430 | en main · 14-nov · CI verde; faltan los recorridos de su Done cuando |
+| [x] | 431 | [El estado del programa decide las tabs](./431-el-estado-del-programa-decide-las-tabs.md) | — | done · 8-dic · recorrido en dev:local con un inactivo |
+| [x] | 432 | [La ficha de un programa activo en tres pestañas](./432-ficha-del-programa-en-tres-pestanas.md) | 430 | done · 8-dic · recorrido visual en claro, oscuro y 375 px |
 | [ ] | 433 | [El recorrido de configuración de un programa inactivo](./433-recorrido-de-configuracion-del-programa.md) | 430, 432 | en main · 14-nov · CI verde; faltan los recorridos de su Done cuando |
-| [ ] | 434 | [El alta de un programa sin pedir el slug](./434-alta-de-programa-sin-slug.md) | 431 | en main · 14-nov · CI verde; faltan los recorridos de su Done cuando |
+| [x] | 434 | [El alta de un programa sin pedir el slug](./434-alta-de-programa-sin-slug.md) | 431 | done · 8-dic · programa creado en dev:local |
 
 ## 24 · Rendimiento: conexión, consultas, render y cliente · 14-nov
 
@@ -211,7 +209,7 @@ Los demás guardianes (tiempo máximo, enlaces, peso de cliente, caché, N+1) se
 
 | ✓ | # | Ticket | Depende de | Estado |
 |---|---|---|---|---|
-| [ ] | 435 | [La app se conecta con `pg`: un pool por proceso](./435-conexion-con-pg.md) | — | en main · 7-dic · limpieza (README §28) · antes: en curso · 17-nov · en main, CI verde, `postgres` fuera, 24 h sin 5xx; falta abrir `/nerd-stats` con sesión y cerrar el 243 |
+| [x] | 435 | [La app se conecta con `pg`: un pool por proceso](./435-conexion-con-pg.md) | — | done · 8-dic · rutas con sesión en producción y 24 h sin 5xx |
 | [x] | 436 | [Cada petición dice cuánto costó](./436-costo-por-peticion-medido.md) | 435 | done · 7-dic · medidor en producción y presupuesto por el guardián del 447 · antes: en curso · 17-nov · medidor en producción y tabla p50/p95 en el estudio §13.8; falta el presupuesto de 15 rutas (lo cubre el guardián del 447) |
 | [x] | 437 | [Una lectura se hace una vez por solicitud](./437-una-lectura-por-solicitud.md) | 436 | done · 15-nov · 0 idénticas en todas las rutas del estudio (dev:local), abono probado sin recargar, CI verde (282c34e2) |
 | [x] | 438 | [El Hub consulta por conjunto, no por elemento](./438-hub-sin-n-mas-uno.md) | 437 | done · 8-dic · cerrado en consultas (decisión de Mani): topes con su porqué, claro y oscuro sin diferencias del 438; el p95 de Pauta pasó al 524 (es CPU del render, no consultas) · antes: 17-nov · fases A y B1 en main (PR 31, `e3453b6d`, CI verde) |
@@ -237,7 +235,7 @@ y el texto del push 1 los hace Mani en el repo de Juanito. El programa de Majo S
 | [x] | 423 | [La plataforma de pago es obligatoria en el abono, y el link de pago sale del formulario](./423-plataforma-obligatoria-en-el-abono.md) | — | done · 12-nov · checkpoint `cp-20261112-2` · D-1 sí (el closer crea o vincula plataforma desde el abono), D-2 no rellenar: 53 abonos vigentes sin plataforma (ComunicArte 37, Confianza 11, Tactical 5) · ADR 0034 enmendado |
 | [ ] | 424 | [La historia del lead se descarga desde la lista que ya abre cada cifra](./424-la-historia-del-lead-exportable.md) | — | en main · 12-nov · D-1 con monto y D-2 con contacto en el archivo (ADR 0052 enmendado), D-3 Registros · falta el sí de Dani Rodríguez con una semana real |
 | [x] | 425 | [Alertas técnicas por WhatsApp: registro en el CRM, entrega por Juanito](./425-alertas-tecnicas-por-whatsapp.md) | — | done · 13-nov · en producción y probado de punta a punta (CRM 1fcdbfd7, Juanito a331770) |
-| [ ] | 426 | [Silencio global de 3 h y cierre del día por Juanito](./426-silencio-global-y-cierre-del-dia.md) | 425 | en main · 7-dic · limpieza (README §28) · antes: en curso · 13-nov · en producción, falta ver el primer cierre de las 9 p.m. (ADR 0130 punto 6) |
+| [x] | 426 | [Silencio global de 3 h y cierre del día por Juanito](./426-silencio-global-y-cierre-del-dia.md) | 425 | done · 8-dic · el cierre de las 9:00 p.m. llega a diario al grupo desde el 26-nov |
 | [x] | 427 | [El PDF del reporte diario trae todos los programas](./427-pdf-del-reporte-diario-de-todos-los-programas.md) | 373 | **reemplazado · 2-dic** · se retira /hub/reporte en el 506 (D-7) (hub-simple §6) · antes: en curso · 13-nov · carril H · **14-nov: `/hub/reporte` en producción (`f24c3502`); falta validación de Michael antes del 30-nov, «meta de la semana a la fecha», rótulos «hoy» y la vista de impresión** |
 | [ ] | 428 | [Juanito avisa por WhatsApp los registros pendientes de cada closer](./428-push-de-juanito-por-registros-pendientes.md) | 390 | en main · 7-dic · limpieza (README §28) · antes: en curso · 13-nov · carril H · **14-nov: lado CRM en main (`dc7ba64b`, migración 0144 aplicada); falta Juanito (8:00 y 18:00), WhatsApp de cada closer, alerta «comprobante por confirmar» y probar de punta a punta** |
 | [ ] | 429 | [Tres textos del registro que no tienen fuente](./429-textos-sin-fuente-del-registro.md) | 419 | todo · 13-nov · carril D · Envíos, compensación de `objetivo_semana` y `agendas_meta` · **14-nov: tres filas respaldadas (`f2372cc3`); D-1 respondido por Mani (14-nov): Envíos cuenta completos y parciales, las dos cifras a la vista; falta el código** |
@@ -506,7 +504,7 @@ a fase 2.
 | [ ] | 284 | [La librería de anuncios](./284-la-libreria-de-anuncios.md) | 120, 262, 125 | todo · 19-oct · lista de Anderson |
 | [x] | 285 | [Agendas por hora y día de la semana](./285-agendas-por-hora-y-dia-de-la-semana.md) | 262, 269 | **reemplazado · 7-dic** · fusionado en 298 · antes: todo · 19-oct · cierre de 0h y Hub › Pauta · 22-oct: la dimensión `hora` y el mensaje del día los hace el 298 · **2-dic (hub-simple §6): se descarta la parte del Hub; la hora vive en el mensaje del 298** |
 | [x] | 298 | [Las horas de agenda, en un mensaje aparte del cierre](./298-horas-de-agenda-en-el-cierre.md) | 259, 267, 274 | done · 7-dic · tests de hechos, mensaje y endpoint · antes: en main · 22-oct · Codex + central; typecheck y lint limpios, tests sin correr en local (sin memoria); falta checkpoint · Michael; fuente CRM (`calls.createdAt`, 2 s de desfase medido), no Meta; Juanito no cambia |
-| [ ] | 522 | [La subfila por cuenta dice que su inversión es COP convertido](./522-subfila-por-cuenta-dice-su-moneda.md) | 416 | todo · 7-dic · hallazgo del recorrido de 438: la cuenta en USD de «Por cuenta» muestra COP sin decir que se convirtió; un día sin TRM cuenta 0 solo en el orden |
+| [ ] | 522 | [La subfila por cuenta dice que su inversión es COP convertido](./522-subfila-por-cuenta-dice-su-moneda.md) | 416 | en main · 8-dic · #206 en main y recorrido local hecho; falta que Mani acepte el texto |
 
 ## 9 · Métricas: el Hub (antes dashboard y metas)
 
@@ -628,7 +626,7 @@ a fase 2.
 | [x] | 204 | [Cambiar de programa conserva la pestaña visible](./204-cambiar-programa-conserva-la-pestana.md) | 097, 193, 194, 197 | done · 7-oct · conserva `seccion`, suelta filtros e ids del programa anterior |
 | [x] | 207 | [La barra de lista: buscar, Filtros y Ordenar](./207-barra-filtros-y-ordenar.md) | 202 | done · `5f62161` · `cp-20261009-1` · 8-oct · falta registrar el recorrido en producción de las pantallas (el 213 recorrió Deals encima) · A-107, A-110, A-111 resueltas · cerrado en el tracker el 15-oct |
 | [ ] | 521 | [El login pide el selector de cuenta de Google](./521-login-con-selector-de-cuenta.md) | · | en main · 7-dic · Daniel no entraba: Google usaba la cuenta ya abierta; falta que Daniel entre en producción |
-| [ ] | 523 | [La alerta de sincronización con Meta sale solo en el programa que falló](./523-semaforo-meta-por-programa.md) | · | en curso · 7-dic · PR abierto `fix/semaforo-meta-por-programa-v2`; falta aplicar la migración 0172 y mergear |
+| [x] | 523 | [La alerta de sincronización con Meta sale solo en el programa que falló](./523-semaforo-meta-por-programa.md) | · | done · 8-dic · migración 0173 en producción y #194 en main |
 
 ## 12 · Migración y corte
 

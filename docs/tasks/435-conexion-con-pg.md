@@ -3,7 +3,7 @@ id: 435
 etapa: rendimiento
 serves: "Ticket 243 (causa raíz) · docs/estudio-rendimiento-y-conexion.md §3, §5.1 y §13.1 · ADR 0047 (enmienda)"
 depends: []
-status: en main  # 7-dic: en main; falta /nerd-stats con sesión
+status: done  # 8-dic: rutas con sesión en producción y 24 h sin 5xx
 ---
 
 # 435 — La app se conecta con `pg`: un pool por proceso, sin cuelgues por el pooler
@@ -112,8 +112,10 @@ de 15 s. Y un guardián de código: `import … from "postgres"` o `new Pool(` f
       (`select count(*) from pg_stat_activity`). `next dev` tras 200 peticiones: ≤ 5.
       **Medido el 14-nov (base local, rol developer):** `next start` tras recorrer 17 rutas y 48 peticiones concurrentes: máx. 5
       conexiones de `pg`; `next dev` tras 200 peticiones: 5 y 0 "too many clients".
-- [ ] `/nerd-stats`, `/p/[programa]/programa` y `POST /api/salud/alertas` responden en producción; 24 h sin 504 en
+- [x] `/nerd-stats`, `/p/[programa]/programa` y `POST /api/salud/alertas` responden en producción; 24 h sin 504 en
       `vercel logs --status-code 5xx`.
+      **Verificado (8-dic):** con sesión de developer en producción, `/nerd-stats` (commit 9ed7de0) y `/p/comunicarte/programa`
+      cargan completos; `vercel logs --status-code 5xx --since 24h`: sin registros (la misma consulta con 2xx sí trae filas).
       **Parcial (14-nov, 1 h tras el deploy):** `/api/health` 200, `/api/salud/alertas` 401 sin secreto (responde en 0,5 s),
       `/nerd-stats` 307 a login; `vercel logs --status-code 5xx --since 1h`: sin registros. Faltan las dos rutas con sesión
       y las 24 h: se revisan el 15-nov con `vercel logs --status-code 5xx --since 24h`.
