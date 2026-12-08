@@ -1,4 +1,4 @@
-import { esCanalSinGasto, universoDelCorte, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
+import { esCanalSinGasto, esCorteDeCanal, nombreVisibleDelCorte, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import type { JSX, ReactNode } from "react";
 import { Enlace } from "@/components/enlace";
 import { Cifra } from "@/components/cifra-con-lista";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { objetivosDeCohortes } from "@/lib/catalogo/objetivos";
 import { db } from "@/lib/db";
 import { cop, fechaCorta } from "@/lib/format";
+import { filasVisiblesDePauta } from "@/lib/pauta/filas-sin-datos";
 import { leerEvidencia } from "@/lib/metas/cumplimiento-de-cohorte";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { cifraDeCeldaSemanal, type EntradaDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
@@ -96,6 +97,9 @@ interface PropsTabla {
   /** «Por cuenta» (`?por_cuenta=1`, 416): subfilas por cuenta de Meta bajo las filas de Meta; sin enlaces no hay interruptor. */
   porCuenta?: boolean;
   hrefDeCuenta?: { total: string; cuenta: string };
+  /** `?filas_vacias=1`: pinta las filas sin ningún dato (por defecto se esconden); sin enlaces no hay botón. */
+  mostrarFilasVacias?: boolean;
+  hrefDeFilasVacias?: { mostrar: string; esconder: string };
 }
 
 const TEXTOS_DEL_PASO = {
@@ -153,13 +157,16 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
   }
   const hrefCsv = `/p/${encodeURIComponent(p.slug)}/hub/pauta-semanal.csv?${paramsCsv}`;
   const bloques = ["general", "comercial", "trafico"] as const;
+  // Las filas sin ningún dato (todo «—») se esconden por defecto; el CSV las trae todas.
+  const mostrarVacias = p.mostrarFilasVacias === true;
+  const { visibles: filasVisibles, sinDatos: filasSinDatos } = filasVisiblesDePauta(vista.filas, mostrarVacias);
 
   return (
     <>
     <Card aria-labelledby="tabla-semanal-pauta">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><CardTitle id="tabla-semanal-pauta" className="text-base">{textos.titulo}</CardTitle><p className="text-xs text-muted-foreground">{esCanalSinGasto(p.corte) ? `solo ${universoDelCorte(p.corte)}` : UNIVERSO_PAUTA}</p></div>
+          <div><CardTitle id="tabla-semanal-pauta" className="text-base">{textos.titulo}</CardTitle><p className="text-xs text-muted-foreground">{esCorteDeCanal(p.corte) ? `solo ${nombreVisibleDelCorte(p.corte)}` : UNIVERSO_PAUTA}</p></div>
           <div className="flex flex-wrap items-center gap-2">
             {p.hrefDePaso ? <Pestanas
               grupos={[{ pestanas: [
@@ -184,10 +191,10 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
       </CardHeader>
       <CardContent className="space-y-6">
         <p className="text-xs text-muted-foreground">{textos.leyenda}</p>
-        <p className="text-xs text-muted-foreground">Agendadas y su costo cuentan solo las agendas de {universoDelCorte(p.corte)} creadas en cada {paso === "dia" ? "día" : "semana"}. El cumplimiento de arriba cuenta todos los orígenes de la cohorte, por eso puede dar más.</p>
+        <p className="text-xs text-muted-foreground">Agendadas y su costo cuentan solo las agendas de {nombreVisibleDelCorte(p.corte)} creadas en cada {paso === "dia" ? "día" : "semana"}. El cumplimiento de arriba cuenta todos los orígenes de la cohorte, por eso puede dar más.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-max text-sm">
-            <caption className="sr-only">{textos.caption.replace("Paid Media", universoDelCorte(p.corte))}</caption>
+            <caption className="sr-only">{textos.caption.replace("Paid Media", nombreVisibleDelCorte(p.corte))}</caption>
             <thead>
               <tr className="border-b text-left">
                 <th scope="col" className="sticky left-0 z-10 bg-card px-2 py-2 font-medium">Métrica</th>
@@ -197,7 +204,8 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
             </thead>
             <tbody>
               {bloques.flatMap((bloque) => {
-                const filas = filasPorBloque(vista.filas, bloque);
+                const filas = filasPorBloque(filasVisibles, bloque);
+                if (filas.length === 0) return [];
                 const titulo: ReactNode = <tr key={`${bloque}-titulo`} className="border-b bg-muted/50"><th scope="rowgroup" colSpan={vista.columnas.length + 2} className="px-2 py-2 text-left text-xs font-medium">{NOMBRE_DE_BLOQUE[bloque]}</th></tr>;
                 return [titulo, ...filas.flatMap((fila) => [
                   <tr key={fila.clave} className={fila.subfilas?.length ? "" : "border-b last:border-0"}>
@@ -225,6 +233,13 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
             </tbody>
           </table>
         </div>
+        {p.hrefDeFilasVacias && filasSinDatos > 0 ? (
+          <p className="text-xs">
+            <Enlace precarga="nunca" className="underline underline-offset-2" href={mostrarVacias ? p.hrefDeFilasVacias.esconder : p.hrefDeFilasVacias.mostrar}>
+              {mostrarVacias ? "Esconder filas sin datos" : `Mostrar ${filasSinDatos} ${filasSinDatos === 1 ? "fila sin datos" : "filas sin datos"}`}
+            </Enlace>
+          </p>
+        ) : null}
 
         <details className="text-sm">
           <summary className="cursor-pointer rounded-lg px-2 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">Cómo se calcula</summary>

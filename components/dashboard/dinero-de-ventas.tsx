@@ -111,13 +111,30 @@ export function CeldasDeVentas({ fila }: { fila: Pick<FilaDeMetrica, "monto" | "
   </>;
 }
 
-/** El total de TODA la lista (todas las páginas), al pie. `columnasAntes` y `columnasDespues` son las columnas a cada lado de las tres de dinero. */
-export function PieDeVentas({ dinero, columnasAntes, columnasDespues = 0 }: { dinero: DineroDeVentas | undefined; columnasAntes: number; columnasDespues?: number }) {
+/**
+ * Las filas de la lista son ventas (un deal vendido) salvo en «Vendido» (`contratado`): ahí cada fila ya es una línea
+ * (una por SKU) y el encabezado cuenta líneas, así que el pie no repite otro sustantivo. Devuelve el número que el
+ * encabezado muestra («9 registros») cuando esos registros son ventas, o `undefined` cuando son líneas.
+ */
+export const ventasDelEncabezado = (metrica: string, registros: number): number | undefined =>
+  metrica === "contratado" ? undefined : registros;
+
+/**
+ * El total de TODA la lista (todas las páginas), al pie. `columnasAntes` y `columnasDespues` son las columnas a cada lado
+ * de las tres de dinero. `ventas` es el MISMO número que el encabezado de la lista (`ventasDelEncabezado`), para que
+ * «9 registros» arriba y «9 ventas, 10 líneas» abajo no parezcan contradecirse.
+ */
+export function PieDeVentas({ dinero, ventas, columnasAntes, columnasDespues = 0 }: { dinero: DineroDeVentas | undefined; ventas?: number; columnasAntes: number; columnasDespues?: number }) {
   if (!dinero) return null;
+  const lineas = `${num(dinero.lineas)} ${dinero.lineas === 1 ? "línea" : "líneas"}`;
   return (
     <tfoot>
       <tr className="border-t font-medium">
-        <td colSpan={columnasAntes} className="py-3">Total de la lista · {num(dinero.lineas)} {dinero.lineas === 1 ? "línea" : "líneas"}</td>
+        <td colSpan={columnasAntes} className="py-3">
+          {ventas === undefined
+            ? <>Total de la lista · {lineas}</>
+            : <>Total de la lista · {num(ventas)} {ventas === 1 ? "venta" : "ventas"}, {lineas} (una por SKU)</>}
+        </td>
         <td className="cifra text-right">{usd(dinero.vendido)}</td>
         <td className="cifra text-right">{usd(dinero.recaudado)}</td>
         <td className="cifra text-right">{usd(dinero.porCobrar)}</td>

@@ -296,6 +296,11 @@ export async function SeccionPauta({
           hrefDeCuenta={{
             total: urlConSeccion(base, busqueda, null, { parametro: "por_cuenta" }),
             cuenta: urlConSeccion(base, busqueda, "1", { parametro: "por_cuenta" }),
+          }}
+          mostrarFilasVacias={busqueda.filas_vacias === "1"}
+          hrefDeFilasVacias={{
+            mostrar: urlConSeccion(base, busqueda, "1", { parametro: "filas_vacias" }),
+            esconder: urlConSeccion(base, busqueda, null, { parametro: "filas_vacias" }),
           }} />
         <PautaProyeccion proyeccion={datos.proyeccion} historial={corte ? [] : datos.historial} objetivos={datos.objetivosDeLaCohorte} hoy={hoy}
           programa={programaNombre} cohorte={cohorteCodigo ?? undefined} corte={corte}
@@ -313,7 +318,7 @@ export async function SeccionPauta({
 
   // «Ver el embudo de pauta» (458): la pestaña Comercial con area=paid, el periodo y la cohorte activos; sin los
   // parámetros propios de Pauta.
-  const hrefEmbudoBase = urlConSeccion(base, busqueda, "comercial", { limpiar: ["vista", "ver_por", "corte", "corte_id", "nivel", "tabla", "por_cuenta"] });
+  const hrefEmbudoBase = urlConSeccion(base, busqueda, "comercial", { limpiar: ["vista", "ver_por", "corte", "corte_id", "nivel", "tabla", "por_cuenta", "filas_vacias"] });
   const hrefEmbudo = `${hrefEmbudoBase}${hrefEmbudoBase.includes("?") ? "&" : "?"}area=paid`;
 
   // La tabla por campaña y anuncio (458): el universo de Comercial, no el del ROAS. Solo en Campaña o Anuncio.
