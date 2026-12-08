@@ -102,8 +102,12 @@ Decisiones de la fase 1:
   `deals.cohortId` dentro de un `sql`, salvo un join de vista (`eq(cohorts.id, deals.cohortId)`) y `deal-en-ciclo.ts`.
 
 Dudas abiertas (no decididas en la fase 1):
-- Students filtra por ciclo solo con líneas, no con `dealEnCiclo`: un deal viejo sin líneas no entra.
-- Cartera con cohorte suma el saldo del deal entero, no solo el de las líneas de ese ciclo.
+- Students filtra por ciclo solo con líneas, no con `dealEnCiclo`. Medido el 8-dic en producción: solo 1 de 5.564 deals
+  vigentes no tiene líneas vigentes, y ese deal tampoco tiene cohorte. La derivada nunca agrega un ciclo que las líneas
+  no tengan, así que no hace falta cambio. El `OR deals.cohort_id` de `dealEnCiclo` es redundante por construcción:
+  candidato a retirarse en la fase 5.
+- Cartera con cohorte suma el saldo del deal entero, no solo el de las líneas de ese ciclo. Pasa a la fase 2b, junto con
+  la fecha límite por SKU, porque la cartera por línea depende del inicio de clases de cada SKU.
 - Los precios de ticket o referencia por deal (proyección de ROAS, embudo de etapas) siguen con la cohorte derivada.
 - La regla de ESLint no ve comparaciones en memoria (`x.cohortId === id`).
 - Las listas de hechos siguen mostrando la cohorte derivada, no todos los ciclos del deal.

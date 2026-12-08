@@ -15,7 +15,7 @@ import { vigente } from "@/lib/queries/vigente";
  * cuentan las líneas de SKUs que cuentan como cupo, porque un SKU que no cuenta como cupo (un 1:1 de C4) no ocupa un cupo de C4.
  *
  * `deals.cohort_id` es un derivado con UNA sola cohorte: comparar contra él fuera de este archivo deja fuera a
- * los deals multi-SKU (bug de Maru, ADR 0147). `tests/pertenencia-por-ciclo-guardian.test.ts` lo vigila.
+ * los deals multi-SKU (bug de Maru, ADR 0147). La regla de ESLint de `REGLAS_DE_ARQUITECTURA` en `eslint.config.mjs` lo vigila.
  */
 function idsDeDealsConLineaEnCiclos(db: Db, cohorteIds: readonly string[], soloCupo = false) {
   return db.select({ dealId: dealLineas.dealId })
