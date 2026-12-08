@@ -5,6 +5,7 @@ import type { EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import { llamadaVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { vigente } from "@/lib/queries/vigente";
+import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 import { z } from "zod";
 import { hoyEnBogota } from "@/lib/format";
 import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
@@ -169,7 +170,6 @@ export async function llamadasDelPrograma(
       closerNombre: users.nombre,
       closerEmail: users.email,
       notas: calls.notas,
-      cohortId: deals.cohortId,
       cohorteCodigo: cohorts.codigo,
     })
     .from(calls)
@@ -177,7 +177,13 @@ export async function llamadasDelPrograma(
     .leftJoin(leads, eq(leads.id, deals.leadId))
     .leftJoin(cohorts, eq(cohorts.id, deals.cohortId))
     .leftJoin(users, eq(users.id, calls.closerUserId))
-    .where(and(eq(calls.programId, programId), isNotNull(calls.dealId), vigente(calls)));
+    // El filtro de cohorte pregunta por los SKUs del deal (`dealEnCiclo`, ADR 0147); la columna muestra la derivada.
+    .where(and(
+      eq(calls.programId, programId),
+      isNotNull(calls.dealId),
+      filtros.cohortId ? dealEnCiclo(db, filtros.cohortId) : undefined,
+      vigente(calls),
+    ));
 
   const orden = filtros.orden ?? ORDEN_LLAMADAS_POR_DEFECTO;
 
@@ -185,7 +191,6 @@ export async function llamadasDelPrograma(
     .filter((f) => llamadaVisiblePara(alcance, f))
     .filter((f) => !filtros.closerUserId || f.closerUserId === filtros.closerUserId)
     .filter((f) => !filtros.resultado || f.resultado === filtros.resultado)
-    .filter((f) => !filtros.cohortId || f.cohortId === filtros.cohortId)
     .filter((f) => {
       // Para traslados desde Sheets, `createdAt` es el traslado y no la agenda original.
       // Es una limitación aceptada del filtro "Agendada" (ticket 277).

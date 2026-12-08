@@ -1,5 +1,7 @@
-import { and, asc, desc, inArray, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Db } from "@/lib/db/tipos";
+import { cicloDelDeal, type DealDeLaFila } from "@/lib/queries/deal-en-ciclo";
 import type { Dimension, Filtros, Orden, Pagina } from "@/lib/queries/hechos/dimensiones";
 import { limitesDePagina } from "@/lib/queries/hechos/dimensiones";
 
@@ -82,4 +84,41 @@ export function sinPrograma<F extends { programId: string }>(fila: F): Omit<F, "
   const copia: Partial<F> = { ...fila };
   delete copia.programId;
   return copia as Omit<F, "programId">;
+}
+
+/** Un alias de `cohorts` para abrir el hecho en cada ciclo de su deal. */
+export interface CicloDelHecho { id: PgColumn; programId: PgColumn }
+
+/**
+ * La cohorte como dimensión de AGRUPAR de un hecho por deal (525 fase 1). La fila del hecho se une a cada ciclo al que
+ * pertenece su deal (`cicloDelDeal`, la regla de `dealEnCiclo`): un deal C3+C4 cuenta en las dos filas, igual que el
+ * filtro de cada una, así que las filas pueden sumar más que el total. La restricción es POR PROGRAMA: un programa que
+ * filtra cohortes solo abre esas, y uno sin filtro abre todos sus ciclos (con varios programas, que uno no filtre no
+ * suelta el filtro del otro). Sin agrupar por cohorte la unión es `false`: no abre filas y la dimensión sigue siendo la
+ * del deal.
+ * `ciclo` es un `alias(cohorts, …)` que el llamador declara en su módulo: el guardián de vigencia
+ * (`tests/vigencia-centralizada.test.ts`) reconoce el alias por su declaración y sabe que `cohorts` no se anula.
+ */
+export function agrupacionPorCiclo(
+  db: Db,
+  ciclo: CicloDelHecho,
+  deal: DealDeLaFila,
+  programaId: SQLWrapper | PgColumn,
+  agrupa: boolean,
+  alcances: readonly { programId: string; cohortes?: readonly (string | null)[] }[],
+) {
+  // Un ciclo se abre si es de un programa pedido y está dentro del filtro de ESE programa (o el programa no filtra).
+  const cicloPermitido = or(...alcances.map(({ programId, cohortes }) => {
+    if (!cohortes || cohortes.length === 0) return eq(ciclo.programId, programId);
+    const ids = cohortes.filter((valor): valor is string => valor !== null);
+    return ids.length === 0 ? sql`false` : and(eq(ciclo.programId, programId), inArray(ciclo.id, ids));
+  }));
+  const union = agrupa
+    ? and(
+      eq(ciclo.programId, sql`${programaId}`),
+      cicloDelDeal(db, ciclo.id, deal),
+      cicloPermitido,
+    )!
+    : sql`false`;
+  return { union, columna: ciclo.id };
 }

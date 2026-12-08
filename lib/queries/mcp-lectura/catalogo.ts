@@ -54,8 +54,8 @@ const DUENO = {
 } as const;
 
 const COHORTE = {
-  cohorte_id: c("id", "Identificador de la cohorte del deal."),
-  cohorte: c("texto", "Código de la cohorte del deal."),
+  cohorte_id: c("id", "Identificador de la cohorte principal del deal (derivada de su primera línea de cupo). Un deal con SKUs de varios ciclos pertenece a todos ellos: para cifras por cohorte usa consultar_metrica o consultar_hechos, no este campo."),
+  cohorte: c("texto", "Código de la cohorte principal del deal (ver cohorte_id)."),
 } as const;
 
 const PERSONA = {

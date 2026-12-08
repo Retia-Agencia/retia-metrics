@@ -314,7 +314,7 @@ export function citaNiCanceladaNiReagendada() {
 
 
 /**
- * El filtro de COHORTE del Hub (377): un hecho pertenece a la cohorte de su deal (`deals.cohort_id`), sea
+ * El filtro de COHORTE del Hub (377): un hecho pertenece a cada ciclo de su deal (`dealEnCiclo`, ADR 0147), sea
  * un abono, una llamada o el deal mismo. Sin cohorte (`null`/ausente, "Todas") no filtra. Es la UNICA
  * respuesta a "¿este hecho es de la cohorte C?": cifra, resumen y lista la importan de aquí. Un hecho sin
  * deal (una llamada suelta) no es de ninguna cohorte, así que con una cohorte elegida no cuenta.

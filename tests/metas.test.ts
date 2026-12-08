@@ -40,13 +40,28 @@ describe("146: cálculo puro de metas mensuales", () => {
     const sinVentana = { ...cohorteBase, id: "sin-ventana", codigo: "Sin ventana", fechaInicioVentas: null };
     const resultado = armarMetasDelMes({
       cohortes: [cohorteBase, anterior, futuraConVenta, sinVentana],
-      ventas: [{ dealId: "venta-1", cohortId: "futura", dia: "2026-09-10" }],
+      ventas: [{ dealId: "venta-1", ciclosIds: ["futura"], dia: "2026-09-10" }],
       mes: "2026-09",
       hoy: "2026-09-30",
     });
 
     expect(resultado.filas.map((fila) => fila.cohorteId)).toEqual(["c-1", "futura"]);
     expect(resultado.cohortesSinVentana).toEqual([{ id: "sin-ventana", codigo: "Sin ventana" }]);
+  });
+
+  // Falla si la fila de cada cohorte vuelve a contar por la cohorte derivada del deal (`deals.cohort_id`): una venta con
+  // cupo en C3 y en C4 solo sumaba a una de las dos filas (bug de Maru, ADR 0147, 525 fase 1).
+  it("una venta con cupo en dos ciclos suma a la fila de cada uno y una sola vez al total", () => {
+    const otra = { ...cohorteBase, id: "c-2", codigo: "C2" };
+    const resultado = armarMetasDelMes({
+      cohortes: [cohorteBase, otra],
+      ventas: [{ dealId: "venta-1", ciclosIds: ["c-1", "c-2"], dia: "2026-09-10" }],
+      mes: "2026-09",
+      hoy: "2026-09-30",
+    });
+
+    expect(resultado.filas.map((fila) => [fila.cohorteId, fila.vendidos])).toEqual([["c-1", 1], ["c-2", 1]]);
+    expect(resultado.vendidos).toBe(1);
   });
 
   it("una cohorte 'por definir' sin cierre de ventas no tiene ventana ni rompe la meta (ticket 227)", () => {
@@ -62,7 +77,7 @@ describe("146: cálculo puro de metas mensuales", () => {
   it("calcula avance, cumplimiento y faltante semanal en septiembre", () => {
     const ventas = Array.from({ length: 11 }, (_, indice) => ({
       dealId: `venta-${indice}`,
-      cohortId: cohorteBase.id,
+      ciclosIds: [cohorteBase.id],
       dia: indice < 3 ? "2026-09-14" : "2026-09-01",
     }));
     const resultado = armarMetasDelMes({ cohortes: [cohorteBase], ventas, mes: "2026-09", hoy: "2026-09-14" });

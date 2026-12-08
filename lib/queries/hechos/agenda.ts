@@ -2,11 +2,12 @@ import { fechaAnclaAgendaCreada } from "@/lib/queries/metricas-filtros";
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { filtrarDealsDelCorte } from "@/lib/queries/deals-del-corte-de-pauta";
 import { and, between, eq, inArray, lte, or, sql, type AnyColumn } from "drizzle-orm";
-import { calls, definicionAgendas, definicionCitas, deals, submissions } from "@/lib/db/schema";
+import { calls, cohorts, definicionAgendas, definicionCitas, deals, submissions } from "@/lib/db/schema";
 import { TIPOS_DE_PRIMERA_CITA } from "@/lib/deals/tipo-de-cita";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import {
+  agrupacionPorCiclo,
   aplicarPagina,
   condicionesDeFiltros,
   expresionDeOrden,
@@ -24,6 +25,10 @@ import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import type { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 import { dealEnCiclo, dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
+import { alias } from "drizzle-orm/pg-core";
+
+/** El ciclo al que se abre cada fila al agrupar por cohorte (525 fase 1, `agrupacionPorCiclo`). */
+const cicloDelHecho = alias(cohorts, "ciclo_de_la_agenda");
 
 export type DimensionAgenda = "dia" | "semana" | "mes" | "hora" | "area" | "canal" | "cuenta" | "utm_source" | "utm_medium" | "categoria" | "tiene_envio" | "dueno" | "cohorte" | "etapa";
 export type MedidaAgenda = "agendas";
@@ -145,11 +150,21 @@ function consultaAgrupada<D extends DimensionAgenda>(
   programas: readonly ProgramaDeAgendas<D>[],
   opciones: ComunDeAgendas<D>,
 ) {
-  const elegidas = seleccionarDimensiones(dimensiones, opciones.agruparPor);
+  // Por cohorte, cada agenda abre en cada ciclo de su deal (525 fase 1, `agrupacionPorCiclo`); la lista muestra la derivada.
+  const porCiclo = opciones.agruparPor.includes("cohorte" as D);
+  const ciclo = agrupacionPorCiclo(db, cicloDelHecho, { id: definicionAgendas.idDelDeal, cohorteDerivada: definicionAgendas.cohorteId },
+    definicionAgendas.programaId, porCiclo,
+    programas.map((programa) => ({
+      programId: programa.programId,
+      cohortes: (programa.filtros as Filtros<DimensionAgenda> | undefined)?.cohorte,
+    })));
+  const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
+  const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({ programId: definicionAgendas.programaId, ...elegidas, agendas: sql<number>`count(*)::int` }).from(definicionAgendas)
+    .leftJoin(cicloDelHecho, ciclo.union)
     .where(or(...programas.map((programa) => alcance(db, { ...opciones, ...programa }))))
-    .groupBy(definicionAgendas.programaId, ...opciones.agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
-  const orden = expresionDeOrden({ ...dimensiones, agendas: sql<number>`count(*)::int` }, opciones.orden);
+    .groupBy(definicionAgendas.programaId, ...opciones.agruparPor.map((nombre) => deGrupo[nombre])).$dynamic();
+  const orden = expresionDeOrden({ ...deGrupo, agendas: sql<number>`count(*)::int` }, opciones.orden);
   if (orden) consulta = consulta.orderBy(orden);
   return consulta;
 }

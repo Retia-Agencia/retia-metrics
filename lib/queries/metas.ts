@@ -9,6 +9,7 @@ import { leerVentasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { vistaDeCohorteActiva } from "@/lib/queries/dashboard";
 import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import { vigente } from "@/lib/queries/vigente";
+import { ciclosDelDeal } from "@/lib/queries/deal-en-ciclo";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
 
 export interface CohorteParaMetas {
@@ -23,7 +24,11 @@ export interface CohorteParaMetas {
 
 export interface VentaParaMetas {
   dealId: string;
-  cohortId: string | null;
+  /**
+   * Los ciclos en los que la venta ocupa cupo (`dealEnCiclo` con `soloCupo`, 525): una venta C3+C4 suma a la
+   * fila de cada uno; vacío = "Sin cohorte". El total del mes cuenta la venta una vez.
+   */
+  ciclosIds: readonly string[];
   dia: string;
 }
 
@@ -155,7 +160,7 @@ export function armarMetasDelMes(args: {
   const ventasDelMes = args.ventas.filter((venta) => venta.dia >= periodoMes.desde && venta.dia <= periodoMes.hasta);
   const vendidosPorCohorte = new Map<string, number>();
   for (const venta of ventasDelMes) {
-    if (venta.cohortId) vendidosPorCohorte.set(venta.cohortId, (vendidosPorCohorte.get(venta.cohortId) ?? 0) + 1);
+    for (const ciclo of venta.ciclosIds) vendidosPorCohorte.set(ciclo, (vendidosPorCohorte.get(ciclo) ?? 0) + 1);
   }
 
   // Una cohorte "por definir" (sin inicio o sin cierre de ventas, ticket 227) NO tiene
@@ -203,7 +208,7 @@ export function armarMetasDelMes(args: {
     };
   });
 
-  const vendidosSinCohorte = ventasDelMes.filter((venta) => venta.cohortId === null).length;
+  const vendidosSinCohorte = ventasDelMes.filter((venta) => venta.ciclosIds.length === 0).length;
   if (vendidosSinCohorte > 0) {
     filas.push({
       cohorteId: null,
@@ -321,9 +326,10 @@ async function cohortesParaMetas(db: Db, programId: string) {
     .where(eq(cohorts.programId, programId)));
 }
 
+/** Los ciclos de cupo de cada deal vendido: la meta del mes compara cupos (`soloCupo`), como Llevamos. */
 async function cohortesDeDealsVendidos(db: Db, programId: string, dealIds: readonly string[]) {
   return unaVezPorSolicitud(db, claveDe("cohortesDeDealsVendidos", programId, dealIds), () => db
-    .select({ dealId: deals.id, cohortId: deals.cohortId })
+    .select({ dealId: deals.id, ciclosIds: ciclosDelDeal(db, undefined, { soloCupo: true }) })
     .from(deals)
     .where(and(inArray(deals.id, [...dealIds]), eq(deals.programId, programId), vigente(deals))));
 }
