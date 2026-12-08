@@ -3,7 +3,7 @@ id: 525
 etapa: sku
 serves: "ADR 0139 (el SKU es lo único que se administra) · ADR 0140 punto 7 (la ventana se queda en el ciclo) · 376 · 459"
 depends: [376]
-status: por decidir  # 8-dic: Mani pidió sacar las cohortes del CRM; antes de tocar código se conversa (/grill-with-docs)
+status: por grill  # 8-dic: Mani pidió sacar las cohortes del CRM; antes de tocar código se conversa (/grill-with-docs)
 ---
 
 # 525 · La cohorte deja de ser un objeto del CRM; todo se busca y filtra por SKU
