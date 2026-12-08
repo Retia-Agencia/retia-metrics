@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FichaDeDeal } from "@/lib/queries/ficha-deal";
+import { InsigniaDeCalidad } from "@/components/leads/insignia-de-calidad";
 import { Dato, Vacio } from "./campos";
 
 export function FichaPerfil({ perfil }: { perfil: FichaDeDeal["perfil"] }) {
@@ -11,7 +12,7 @@ export function FichaPerfil({ perfil }: { perfil: FichaDeDeal["perfil"] }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <dl className="grid grid-cols-2 gap-4">
-          <Dato etiqueta="Lead quality">{perfil.leadQuality ? <Badge variant="neutro">{perfil.leadQuality}</Badge> : null}</Dato>
+          <Dato etiqueta="Calidad"><InsigniaDeCalidad calidad={perfil.leadQuality} /></Dato>
           <Dato etiqueta="Lead value">{perfil.leadValue ? <Badge variant="neutro">{perfil.leadValue}</Badge> : null}</Dato>
         </dl>
         {perfil.respuestas.length === 0 ? (
