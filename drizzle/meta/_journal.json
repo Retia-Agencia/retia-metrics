@@ -1219,6 +1219,13 @@
       "when": 1796688226676,
       "tag": "0173_sincronizacion_por_cuenta",
       "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1796735484144,
+      "tag": "0174_sku_guarda_meta_y_ventana_525",
+      "breakpoints": true
     }
   ]
 }

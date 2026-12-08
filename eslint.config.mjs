@@ -442,6 +442,18 @@ const REGLAS_DE_ARQUITECTURA = [
     ],
     solo: ["lib/queries/embudo-comercial.ts"],
   },
+  {
+    // Ticket 525, ADR 0151 punto 2. La ventana, la meta de cupos y el inicio de clases del ciclo son un espejo de sus SKUs
+    // que escribe solo `sincronizarCiclo`. Si otro archivo los escribe, el espejo diverge de sus SKUs y el Hub mide contra
+    // una meta o una ventana que nadie declaro. Tambien se caza un `.set(...)` opaco (variable o spread) sobre `cohorts`,
+    // que esconderia esas columnas. El alta del ciclo (`insert(cohorts)`) queda fuera: no es este bug.
+    selectors: [
+      { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts'] > ObjectExpression > Property[key.name=/^(fechaInicioVentas|fechaCierreVentas|fechaInicioClases|metaCupos)$/]", message: "La ventana, la meta de cupos y el inicio de clases del ciclo los escribe solo sincronizarCiclo (lib/catalogo/ciclo.ts, ADR 0151): escribe el SKU y sincroniza." },
+      { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts']:not([arguments.0.type='ObjectExpression'])", message: "Un update de cohorts nombra sus columnas en un objeto literal: el espejo del ciclo lo escribe solo sincronizarCiclo (ADR 0151)." },
+      { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts'] > ObjectExpression > SpreadElement", message: "Un update de cohorts nombra sus columnas en un objeto literal: el espejo del ciclo lo escribe solo sincronizarCiclo (ADR 0151)." },
+    ],
+    excepto: ["lib/catalogo/ciclo.ts"],
+  },
 ];
 
 function restringir(reglas) {

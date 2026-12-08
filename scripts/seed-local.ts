@@ -13,7 +13,7 @@ import {
   reactivarPrograma,
 } from "../lib/catalogo/programas";
 import { PLANTILLA_LEAD_BASE } from "./plantilla-lead-base";
-import { crearCohorte } from "../lib/catalogo/cohortes";
+import { crearSku } from "../lib/catalogo/skus";
 import {
   activarFuente,
   crearFuente,
@@ -581,25 +581,37 @@ export async function sembrarLocal(): Promise<void> {
     await editarPlantillaLead(db, actorId, programa.id, PLANTILLA_LEAD_BASE);
   }
 
-  // 6. Cohortes activas
-  console.log("[seed:local] Creando cohortes activas...");
-  const coh1 = await crearCohorte(db, actorId, {
+  // 6. Ciclos con su SKU: el ciclo nace del SKU (ADR 0139) y su ventana y meta son un espejo de sus SKUs (ADR 0151).
+  console.log("[seed:local] Creando SKUs y sus ciclos...");
+  const sku1 = await crearSku(db, actorId, {
     programId: prog1.id,
-    codigo: "C1",
+    nombre: "Programa virtual",
+    cohorteN: 1,
+    precioListaUsd: "797.00",
+    comisionPorcentaje: 10,
+    cuentaComoCupo: true,
+    predeterminado: false,
     metaCupos: 30,
     fechaInicioClases: "2026-11-01",
     fechaInicioVentas: "2026-09-01",
     fechaCierreVentas: "2026-10-31",
   });
+  const coh1 = { id: sku1.cohortId };
 
-  const coh2 = await crearCohorte(db, actorId, {
+  const sku2 = await crearSku(db, actorId, {
     programId: prog2.id,
-    codigo: "C1",
+    nombre: "Programa virtual",
+    cohorteN: 1,
+    precioListaUsd: "1500.00",
+    comisionPorcentaje: 10,
+    cuentaComoCupo: true,
+    predeterminado: false,
     metaCupos: 50,
     fechaInicioClases: "2026-11-15",
     fechaInicioVentas: "2026-09-01",
     fechaCierreVentas: "2026-11-14",
   });
+  const coh2 = { id: sku2.cohortId };
 
   // 7. Fuentes Webhook activas
   console.log("[seed:local] Creando fuentes webhook activas...");

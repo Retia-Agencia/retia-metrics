@@ -1,8 +1,7 @@
 import { and, asc, desc, eq, min } from "drizzle-orm";
 import { z } from "zod";
-import { META_LEADS_DIA_POR_DEFECTO } from "@/lib/cohortes-por-defecto";
 import { changeLog, cohorts, programs, skus, users } from "@/lib/db/schema";
-import { esViolacionExclusion, esViolacionUnica } from "@/lib/db/errores";
+import { esViolacionUnica } from "@/lib/db/errores";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando as normalizandoZod } from "@/lib/errors-zod";
@@ -10,6 +9,7 @@ import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { normalizarProducto } from "./normalizar-producto";
 import { codigoDeSku } from "./codigo-de-sku";
 import { heredarUmbrales, type HerenciaDeUmbrales } from "./objetivos";
+import { bloquearCiclo, sincronizarCiclo, traducirCruceDePeriodos } from "./ciclo";
 export { codigoDeSku } from "./codigo-de-sku";
 
 const esquemaId = z.string().uuid("El identificador no es válido.");
@@ -17,25 +17,35 @@ const esquemaId = z.string().uuid("El identificador no es válido.");
 const monto = (etiqueta: string) =>
   z.string().trim().regex(/^\d+(\.\d{1,2})?$/, `${etiqueta} debe ser un monto (por ejemplo 797 o 797.00).`);
 
-const fechaIso = (etiqueta: string) =>
-  z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, `${etiqueta} debe tener formato AAAA-MM-DD.`);
+/** Fecha ISO opcional; vacía ("") o ausente es nula. El esquema es completo: quien edita manda lo que conserva. */
+const fechaOpcional = (etiqueta: string) =>
+  z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, `${etiqueta} debe tener formato AAAA-MM-DD.`)
+    .or(z.literal(""))
+    .nullable()
+    .optional()
+    .transform((valor) => (valor === undefined || valor === "" ? null : valor));
 
-const esquemaVentana = z.object({
-  fechaInicioVentas: fechaIso("La fecha de inicio de ventas").optional(),
-  fechaCierreVentas: fechaIso("La fecha de cierre de ventas").optional(),
-  metaCupos: z.coerce.number().int("La meta de cupos debe ser un entero.").nonnegative("La meta de cupos no puede ser negativa.").optional(),
-  metaLeadsDia: z.coerce.number().int("La meta de leads debe ser un entero.").nonnegative("La meta de leads no puede ser negativa.").default(META_LEADS_DIA_POR_DEFECTO),
-}).superRefine((ventana, ctx) => {
-  if (ventana.fechaInicioVentas && ventana.fechaCierreVentas && ventana.fechaCierreVentas < ventana.fechaInicioVentas) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["fechaCierreVentas"],
-      message: "El cierre de ventas no puede ser anterior al inicio de ventas.",
-    });
-  }
-});
+/** Meta de cupos opcional; vacía o ausente es nula (sin `z.coerce`, que volvería un nulo en 0). */
+const metaDeCupos = z.union([z.number(), z.string()]).nullable().optional()
+  .transform((valor, ctx) => {
+    if (valor === undefined || valor === null || valor.toString().trim() === "") return null;
+    const numero = Number(valor);
+    if (!Number.isInteger(numero)) {
+      ctx.addIssue({ code: "custom", message: "La meta de cupos debe ser un número entero." });
+      return z.NEVER;
+    }
+    if (numero < 0) {
+      ctx.addIssue({ code: "custom", message: "La meta de cupos no puede ser negativa." });
+      return z.NEVER;
+    }
+    return numero;
+  });
 
-/** Única validación compartida por el alta, la edición y la futura pantalla de SKU. */
+/**
+ * Única validación compartida por el alta, la edición, la pantalla y el MCP. Cada SKU declara su ventana de ventas,
+ * su inicio de clases y, si cuenta como cupo, su meta (ADR 0151 punto 1): con cupo, ventana y meta son
+ * obligatorias; sin cupo, la meta no existe y la ventana es opcional (sin ella se vende mientras esté activo).
+ */
 export const esquemaSku = z.object({
   programId: z.string().uuid("Programa inválido."),
   nombre: z.string().trim().min(1, "El nombre es obligatorio.").max(80, "Máximo 80 caracteres."),
@@ -47,7 +57,25 @@ export const esquemaSku = z.object({
     .refine((valor) => /^\d+(\.\d{1,2})?$/.test(String(valor)), "La comisión debe tener máximo dos decimales."),
   cuentaComoCupo: z.boolean().default(false),
   predeterminado: z.boolean().default(false),
-  ventana: esquemaVentana.optional(),
+  fechaInicioVentas: fechaOpcional("La fecha de inicio de ventas"),
+  fechaCierreVentas: fechaOpcional("La fecha de cierre de ventas"),
+  fechaInicioClases: fechaOpcional("La fecha de inicio de clases"),
+  metaCupos: metaDeCupos,
+}).superRefine((sku, ctx) => {
+  const problema = (campo: string, message: string) => ctx.addIssue({ code: "custom", path: [campo], message });
+  if (sku.cuentaComoCupo) {
+    if (sku.fechaInicioVentas === null) problema("fechaInicioVentas", "Un SKU que cuenta como cupo necesita su inicio de ventas.");
+    if (sku.fechaCierreVentas === null) problema("fechaCierreVentas", "Un SKU que cuenta como cupo necesita su cierre de ventas.");
+    if (sku.metaCupos === null) problema("metaCupos", "Un SKU que cuenta como cupo necesita su meta de cupos.");
+  } else {
+    if (sku.metaCupos !== null) problema("metaCupos", "Un SKU que no cuenta como cupo no lleva meta de cupos: sus ventas no ocupan un cupo.");
+    if ((sku.fechaInicioVentas === null) !== (sku.fechaCierreVentas === null)) {
+      problema("fechaCierreVentas", "La ventana de ventas lleva inicio y cierre, o ninguno de los dos.");
+    }
+  }
+  if (sku.fechaInicioVentas !== null && sku.fechaCierreVentas !== null && sku.fechaCierreVentas < sku.fechaInicioVentas) {
+    problema("fechaCierreVentas", "El cierre de ventas no puede ser anterior al inicio de ventas.");
+  }
 });
 
 export type EntradaSku = z.input<typeof esquemaSku>;
@@ -73,13 +101,7 @@ async function normalizando<T>(fn: () => Promise<T>): Promise<T> {
       return await fn();
     } catch (error) {
       if (error instanceof ErrorDeApp) throw error;
-      if (esViolacionExclusion(error)) {
-        throw new ErrorDeApp(
-          "Las fechas de venta se solapan con otra cohorte de este programa. Ajusta el inicio o el cierre para que no compartan ningún día.",
-          400,
-        );
-      }
-      throw error;
+      throw traducirCruceDePeriodos(error);
     }
   });
 }
@@ -111,6 +133,10 @@ async function insertarSku(tx: Db, actorId: string, datos: SkuValidado, programa
     comisionPorcentaje: decimal(datos.comisionPorcentaje),
     cuentaComoCupo: datos.cuentaComoCupo,
     predeterminado: datos.predeterminado,
+    fechaInicioVentas: datos.fechaInicioVentas,
+    fechaCierreVentas: datos.fechaCierreVentas,
+    fechaInicioClases: datos.fechaInicioClases,
+    metaCupos: datos.metaCupos,
   };
   try {
     const [creado] = await tx.insert(skus).values({ id, ...valores }).returning();
@@ -129,32 +155,32 @@ export async function crearSku(db: Db, actorId: string, input: EntradaSku, orige
     const datos = esquemaSku.parse(input);
     return db.transaction(async (txBase) => {
       const tx = txBase as Db;
-      const [programa] = await tx.select({ slug: programs.slug }).from(programs).where(eq(programs.id, datos.programId));
+      const [programa] = await tx.select({ slug: programs.slug, metaLeadsDia: programs.metaLeadsDia })
+        .from(programs).where(eq(programs.id, datos.programId));
       if (!programa) throw new ErrorDeApp("No existe el programa.", 404);
       const codigoCohorte = `C${datos.cohorteN}`;
       let herencia: HerenciaDeUmbrales | null = null;
+      // FOR UPDATE: un SKU nuevo en un ciclo existente cambia su espejo; ver `bloquearCiclo`. Un ciclo nuevo lo crea
+      // esta transaccion y nadie mas lo ve hasta que confirme (dos altas del mismo ciclo chocan en su indice unico).
       let [cohorte] = await tx.select().from(cohorts).where(and(
         eq(cohorts.programId, datos.programId), eq(cohorts.codigo, codigoCohorte),
-      ));
+      )).for("update");
       if (!cohorte) {
-        const ventana = datos.ventana;
-        if (!ventana?.fechaInicioVentas || !ventana.fechaCierreVentas || ventana.metaCupos === undefined) {
-          throw new ErrorDeApp(
-            `La cohorte ${codigoCohorte} es nueva: pon inicio y cierre de ventas y meta de cupos.`,
-            400,
-          );
-        }
         if (!datos.cuentaComoCupo) {
-          throw new ErrorDeApp(`La cohorte ${codigoCohorte} nace con un SKU que cuenta como cupo.`, 400);
+          throw new ErrorDeApp(`La cohorte ${codigoCohorte} es nueva: nace con un SKU que cuenta como cupo.`, 400);
         }
+        // El esquema ya exigió ventana y meta a un SKU con cupo. La meta de leads por día no se declara aquí: es del
+        // programa (ADR 0151 punto 5) y el ciclo nace con una copia de ella, para que el Hub, que hasta la fase 2b
+        // lee la del ciclo, no vea dos valores.
         const cohortId = crypto.randomUUID();
         const valoresCohorte = {
           programId: datos.programId,
           codigo: codigoCohorte,
-          metaCupos: ventana.metaCupos,
-          metaLeadsDia: ventana.metaLeadsDia,
-          fechaInicioVentas: ventana.fechaInicioVentas,
-          fechaCierreVentas: ventana.fechaCierreVentas,
+          metaCupos: datos.metaCupos as number,
+          metaLeadsDia: programa.metaLeadsDia,
+          fechaInicioVentas: datos.fechaInicioVentas,
+          fechaCierreVentas: datos.fechaCierreVentas,
+          fechaInicioClases: datos.fechaInicioClases,
         };
         [cohorte] = await tx.insert(cohorts).values({ id: cohortId, ...valoresCohorte }).returning();
         await tx.insert(changeLog).values(rastroDeAlta("cohorts", cohortId, codigoCohorte, actorId, valoresCohorte, origen));
@@ -163,10 +189,11 @@ export async function crearSku(db: Db, actorId: string, input: EntradaSku, orige
         herencia = await heredarUmbrales(tx, { id: actorId, rol: actor.rol }, {
           programId: datos.programId,
           cohortIdNuevo: cohortId,
-          inicioVentasNuevo: ventana.fechaInicioVentas,
+          inicioVentasNuevo: datos.fechaInicioVentas as string,
         });
       }
       const creado = await insertarSku(tx, actorId, datos, programa.slug, cohorte.id, origen);
+      await sincronizarCiclo(tx, cohorte.id, actorId, origen);
       return { ...creado, herencia };
     });
   });
@@ -181,53 +208,82 @@ async function leerSkuConContexto(db: Db, id: string) {
   return fila;
 }
 
+type CamposDeSku = Partial<Omit<typeof skus.$inferInsert, "id" | "programId" | "cohortId" | "activo" | "createdAt" | "updatedAt">>;
+
+/**
+ * Escribe en un SKU solo los campos que cambian, con su rastro en `change_log`. No toca el espejo del ciclo: quien
+ * la llama corre `sincronizarCiclo` al terminar (una vez por ciclo, no por SKU).
+ */
+export async function actualizarSkuConRastro(
+  tx: Db,
+  actual: typeof skus.$inferSelect,
+  valores: CamposDeSku,
+  actorId: string,
+  origen: OrigenOperativo,
+) {
+  const cambiados = Object.entries(valores).filter(([campo, valor]) =>
+    valor !== undefined && aTexto((actual as Record<string, unknown>)[campo]) !== aTexto(valor));
+  if (cambiados.length === 0) return;
+  const etiqueta = valores.codigo ?? actual.codigo;
+  await tx.update(skus).set(Object.fromEntries(cambiados)).where(eq(skus.id, actual.id));
+  await tx.insert(changeLog).values(cambiados.map(([campo, valor]) => ({
+    tabla: "skus",
+    registroId: actual.id,
+    etiqueta,
+    campo,
+    valorAnterior: aTexto((actual as Record<string, unknown>)[campo]),
+    valorNuevo: aTexto(valor),
+    origen,
+    userId: actorId,
+  })));
+}
+
 export async function editarSku(db: Db, actorId: string, id: string, input: EntradaSku, origen: OrigenOperativo = "app") {
   return normalizando(async () => {
     const objetivoId = idValido(id);
     const datos = esquemaSku.parse(input);
     return db.transaction(async (txBase) => {
       const tx = txBase as Db;
+      // El ciclo de un SKU no cambia nunca: se lee sin bloqueo, se bloquea el ciclo (ver `bloquearCiclo`) y solo
+      // entonces se lee el SKU que alimenta el espejo, para que dos ediciones del mismo ciclo queden en fila.
+      const [delSku] = await tx.select({ cohortId: skus.cohortId }).from(skus).where(eq(skus.id, objetivoId));
+      if (!delSku) throw new ErrorDeApp("No existe un SKU con ese id.", 404);
+      await bloquearCiclo(tx, delSku.cohortId);
       const actual = await leerSkuConContexto(tx, objetivoId);
       if (!actual) throw new ErrorDeApp("No existe un SKU con ese id.", 404);
       const coincidencia = /^C(\d+)$/.exec(actual.codigoCohorte);
       if (!coincidencia) throw new Error(`La cohorte ${actual.codigoCohorte} no tiene un número válido.`);
       const n = Number(coincidencia[1]);
-      const valores = {
-        nombre: datos.nombre,
-        slug: normalizarProducto(datos.nombre),
-        codigo: codigoDeSku(actual.programSlug, datos.nombre, n),
-        precioListaUsd: decimal(datos.precioListaUsd),
-        comisionPorcentaje: decimal(datos.comisionPorcentaje),
-        cuentaComoCupo: datos.cuentaComoCupo,
-        predeterminado: datos.predeterminado,
-      };
-      const cambiados = Object.entries(valores).filter(([campo, valor]) =>
-        aTexto((actual.sku as Record<string, unknown>)[campo]) !== aTexto(valor));
-      if (cambiados.length > 0) {
-        try {
-          await tx.update(skus).set(valores).where(eq(skus.id, objetivoId));
-        } catch (error) {
-          if (esViolacionUnica(error)) {
-            throw new ErrorDeApp(`Ya existe ese SKU en la cohorte ${actual.codigoCohorte}.`, 400);
-          }
-          throw error;
+      try {
+        await actualizarSkuConRastro(tx, actual.sku, {
+          nombre: datos.nombre,
+          slug: normalizarProducto(datos.nombre),
+          codigo: codigoDeSku(actual.programSlug, datos.nombre, n),
+          precioListaUsd: decimal(datos.precioListaUsd),
+          comisionPorcentaje: decimal(datos.comisionPorcentaje),
+          cuentaComoCupo: datos.cuentaComoCupo,
+          predeterminado: datos.predeterminado,
+          fechaInicioVentas: datos.fechaInicioVentas,
+          fechaCierreVentas: datos.fechaCierreVentas,
+          fechaInicioClases: datos.fechaInicioClases,
+          metaCupos: datos.metaCupos,
+        }, actorId, origen);
+      } catch (error) {
+        if (esViolacionUnica(error)) {
+          throw new ErrorDeApp(`Ya existe ese SKU en la cohorte ${actual.codigoCohorte}.`, 400);
         }
-        await tx.insert(changeLog).values(cambiados.map(([campo, valor]) => ({
-          tabla: "skus",
-          registroId: objetivoId,
-          etiqueta: valores.codigo,
-          campo,
-          valorAnterior: aTexto((actual.sku as Record<string, unknown>)[campo]),
-          valorNuevo: aTexto(valor),
-          origen,
-          userId: actorId,
-        })));
+        throw error;
       }
+      await sincronizarCiclo(tx, actual.sku.cohortId, actorId, origen);
       return (await leerSkuConContexto(tx, objetivoId))!.sku;
     });
   });
 }
 
+/**
+ * Activar o desactivar no mueve el espejo del ciclo: el periodo y la meta cuentan los SKUs en cualquier estado
+ * (ADR 0151 punto 2), así que no llama `sincronizarCiclo`.
+ */
 async function cambiarActivo(db: Db, actorId: string, id: string, activo: boolean, origen: OrigenOperativo) {
   return normalizando(async () => {
     const objetivoId = idValido(id);

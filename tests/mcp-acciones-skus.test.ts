@@ -80,7 +80,10 @@ beforeEach(async () => {
     fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31",
   }).returning())[0].id;
   [skuBaseId, skuExtraId, skuAjenoId] = (await db.insert(skus).values([
-    { programId, nombre: "Base", slug: "base", cohortId: cohorteId, codigo: "skus_a_base_c1", precioListaUsd: "797", cuentaComoCupo: true, comisionPorcentaje: "10" },
+    {
+      programId, nombre: "Base", slug: "base", cohortId: cohorteId, codigo: "skus_a_base_c1", precioListaUsd: "797", cuentaComoCupo: true, comisionPorcentaje: "10",
+      fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31", metaCupos: 10,
+    },
     { programId, nombre: "Extra", slug: "extra", cohortId: cohorteId, codigo: "skus_a_extra_c1", precioListaUsd: "100", cuentaComoCupo: false, comisionPorcentaje: "5" },
     { programId: otroProgramId, nombre: "Ajeno", slug: "ajeno", cohortId: otraCohorte, codigo: "skus_b_ajeno_c1", precioListaUsd: "500", cuentaComoCupo: true, comisionPorcentaje: "0" },
   ]).returning()).map((fila) => fila.id);
@@ -194,9 +197,9 @@ describe("acciones MCP de SKUs", () => {
     expect(rastro.every((c) => c.origen === "mcp")).toBe(true);
   });
 
-  it("una cohorte nueva exige su ventana y, con ella, nace con el SKU", async () => {
+  it("un SKU con cupo exige su ventana y, con ella, la cohorte nueva nace con el SKU", async () => {
     const base = { programa_id: programId, nombre: "Nueva", cohorte: 2, precio_lista_usd: "400", comision_porcentaje: 10, cuenta_como_cupo: true };
-    expect(await filaDePrevia("crear_sku", base)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("es nueva") });
+    expect(await filaDePrevia("crear_sku", base)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("necesita su inicio de ventas") });
     expect(await db.select().from(cohorts).where(and(eq(cohorts.programId, programId), eq(cohorts.codigo, "C2")))).toHaveLength(0);
     await aplicar("crear_sku", { ...base, ventana: { inicio_ventas: "2027-02-01", cierre_ventas: "2027-03-01", meta_cupos: 50 } });
     expect(await db.select().from(cohorts).where(and(eq(cohorts.programId, programId), eq(cohorts.codigo, "C2")))).toHaveLength(1);
