@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { Session } from "next-auth";
 import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
-import { ErrorDeApp } from "@/lib/errors";
+import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import {
@@ -43,9 +43,11 @@ import {
  * los mismos enlaces).
  */
 
-export type ResultadoAccion = { ok: true } | { ok: false; error: string };
+/** `campo` nombra el campo del error cuando lo hay (p. ej. `skuId`), para mostrarlo junto a él. */
+export type ResultadoAccion = { ok: true } | { ok: false; error: string; campo?: string };
 
 function aResultado(error: unknown): ResultadoAccion {
+  if (error instanceof ErrorDeCampo) return { ok: false, error: error.message, campo: error.campo };
   if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
   console.error("[programa/plataformas] error no controlado", error);
   return { ok: false, error: "Error interno." };

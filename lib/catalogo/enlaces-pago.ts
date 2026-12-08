@@ -2,7 +2,7 @@ import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { enlacesPago, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { ErrorDeApp } from "@/lib/errors";
+import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { asociarPrograma } from "./plataformas";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
@@ -124,7 +124,7 @@ function exigirAcceso(db: Db, actor: Actor, programId: string): Promise<void> {
 async function exigirSkuDelPrograma(db: Db, skuId: string | null | undefined, programId: string): Promise<void> {
   if (!skuId) return;
   const [sku] = await db.select({ id: skus.id }).from(skus).where(and(eq(skus.id, skuId), eq(skus.programId, programId)));
-  if (!sku) throw new ErrorDeApp("El SKU elegido no existe en el programa del enlace.", 400);
+  if (!sku) throw new ErrorDeCampo("El SKU elegido no existe en el programa del enlace.", 400, "skuId");
 }
 
 /** Lee un enlace de pago por id (sin filtrar por activo), para conocer su programa. */

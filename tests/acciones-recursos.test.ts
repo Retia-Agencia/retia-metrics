@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   changeLog,
+  cohorts,
   enlacesPago,
   plataformasPrograma,
   miembrosPrograma,
@@ -13,6 +14,7 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 /**
  * Ticket 023 + enmienda del 19-sep: crear/reemplazar/desactivar recursos y enlaces de
@@ -423,4 +425,90 @@ describe("acciones de plataformas de la tab Programa (ticket 171)", () => {
     expect(vinculos[0].programId).toBe(programaA);
   });
 
+});
+
+/**
+ * 525 fase 4a: el SKU de un enlace decide a qué SKU va cada compra de la pasarela (ADR 0151 punto 7), y el `skuId` llega
+ * del cliente. `asignarSkuDeEnlacePagoAccion` solo cambia ese campo, con la reja de acceso al programa en el servidor.
+ */
+describe("asignar el SKU de un enlace de pago (525 fase 4a)", () => {
+  /** Un SKU con cupo en un ciclo propio del programa. */
+  async function skuEn(programId: string, codigo: string) {
+    const [ciclo] = await db.insert(cohorts).values({
+      programId, codigo, metaCupos: 20,
+      fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30",
+    }).returning();
+    return (await skuVirtualDePrueba(db, ciclo.id)).id;
+  }
+  async function enlaceDeA() {
+    auth.mockResolvedValue(sesionGerente);
+    const { crearEnlacePagoAccion } = await accionesPrograma();
+    expect((await crearEnlacePagoAccion(enlaceEn(programaA))).ok).toBe(true);
+    const [enlace] = await db.select().from(enlacesPago).where(eq(enlacesPago.programId, programaA));
+    return enlace;
+  }
+  const rastroDelSku = (id: string) => db.select().from(changeLog)
+    .where(and(eq(changeLog.registroId, id), eq(changeLog.campo, "skuId")));
+
+  // Falla si el skuId del cliente puede apuntar a un SKU de OTRO programa (las compras cruzarían programas) o si ese
+  // error llega como 500 o sin su campo. La FK compuesta (sku_id, program_id) de la 0174 también lo impide en la base;
+  // este test fija que el servidor lo frena antes, en español y junto al selector.
+  it("un SKU de otro programa se rechaza junto a su campo y nada se escribe", async () => {
+    const enlace = await enlaceDeA();
+    const skuDeB = await skuEn(programaB, "B1");
+    const { asignarSkuDeEnlacePagoAccion } = await accionesPrograma();
+
+    expect(await asignarSkuDeEnlacePagoAccion(enlace.id, skuDeB)).toEqual({
+      ok: false, error: "El SKU elegido no existe en el programa del enlace.", campo: "skuId",
+    });
+    expect((await db.select().from(enlacesPago).where(eq(enlacesPago.id, enlace.id)))[0].skuId).toBeNull();
+    expect(await rastroDelSku(enlace.id)).toHaveLength(0);
+  });
+
+  // Falla si la reja de la acción deja que un closer sin membresía en el programa (o un rol que no administra enlaces)
+  // le cambie el SKU a un enlace forjando la llamada. Un closer CON membresía sí puede (ticket 171).
+  it.each([
+    ["un closer sin membresía en el programa", "closer"],
+    ["un paid_trafficker", "paid_trafficker"],
+  ])("%s que forja la acción se rechaza en el servidor", async (_nombre, rol) => {
+    const skuDeB = await skuEn(programaB, "B1");
+    auth.mockResolvedValue(sesionGerente);
+    const { crearEnlacePagoAccion, asignarSkuDeEnlacePagoAccion } = await accionesPrograma();
+    expect((await crearEnlacePagoAccion(enlaceEn(programaB))).ok).toBe(true);
+    const [enlace] = await db.select().from(enlacesPago).where(eq(enlacesPago.programId, programaB));
+
+    if (rol === "closer") {
+      auth.mockResolvedValue(sesionCloser);
+    } else {
+      const [pauta] = await db.insert(users)
+        .values({ email: "pauta@retiagrowth.com", rol: "paid_trafficker", nombre: "Pauta" }).returning();
+      auth.mockResolvedValue({ user: { id: pauta.id, email: pauta.email, rol, closerId: null } });
+    }
+    expect((await asignarSkuDeEnlacePagoAccion(enlace.id, skuDeB)).ok).toBe(false);
+    expect((await db.select().from(enlacesPago).where(eq(enlacesPago.id, enlace.id)))[0].skuId).toBeNull();
+    expect(await rastroDelSku(enlace.id)).toHaveLength(0);
+  });
+
+  // Falla si asignar el SKU no lo guarda, no deja rastro, o si «Sin SKU» no lo quita (el enlace volvería a vender sin
+  // que nadie lo vea en revisión). También fija que el escritor no toca el monto ni la URL.
+  it("asignar deja el skuId con rastro, y «Sin SKU» lo vuelve null", async () => {
+    const enlace = await enlaceDeA();
+    const skuDeA = await skuEn(programaA, "A1");
+    auth.mockResolvedValue(sesionCloser);
+    const { asignarSkuDeEnlacePagoAccion } = await accionesPrograma();
+
+    expect(await asignarSkuDeEnlacePagoAccion(enlace.id, skuDeA)).toEqual({ ok: true });
+    const [conSku] = await db.select().from(enlacesPago).where(eq(enlacesPago.id, enlace.id));
+    expect(conSku).toMatchObject({ skuId: skuDeA, monto: enlace.monto, url: enlace.url });
+
+    expect(await asignarSkuDeEnlacePagoAccion(enlace.id, null)).toEqual({ ok: true });
+    expect((await db.select().from(enlacesPago).where(eq(enlacesPago.id, enlace.id)))[0].skuId).toBeNull();
+
+    const rastro = await rastroDelSku(enlace.id);
+    expect(rastro).toHaveLength(2);
+    expect(rastro).toEqual(expect.arrayContaining([
+      expect.objectContaining({ valorAnterior: null, valorNuevo: skuDeA, userId: closerId }),
+      expect.objectContaining({ valorAnterior: skuDeA, valorNuevo: null, userId: closerId }),
+    ]));
+  });
 });

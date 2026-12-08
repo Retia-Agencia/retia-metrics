@@ -53,14 +53,23 @@ function etiquetaDeSku(sku: SkuDelEnlace): string {
 }
 
 /** El selector de SKU de un enlace: los activos del programa y «Sin SKU». El valor vacío es «sin SKU». */
-function SelectorDeSku({ skus, valor, onCambio, etiqueta }: {
+function SelectorDeSku({ skus, valor, onCambio, etiqueta, idError }: {
   skus: SkuDelEnlace[];
   valor: string;
   onCambio: (valor: string) => void;
   etiqueta: string;
+  /** El id del mensaje de error que describe al selector, cuando lo hay. */
+  idError?: string;
 }) {
   return (
-    <select value={valor} onChange={(e) => onCambio(e.target.value)} className={cn(claseInput, "sm:w-56")} aria-label={etiqueta}>
+    <select
+      value={valor}
+      onChange={(e) => onCambio(e.target.value)}
+      className={cn(claseInput, "sm:w-56")}
+      aria-label={etiqueta}
+      aria-invalid={idError ? true : undefined}
+      aria-describedby={idError}
+    >
       <option value="">Sin SKU</option>
       {skus.filter((sku) => sku.activo).map((sku) => (
         <option key={sku.id} value={sku.id}>{etiquetaDeSku(sku)}</option>
@@ -106,13 +115,21 @@ export function PlataformasDelPrograma({
   const [plataformaId, setPlataformaId] = useState<string | null>(null);
   const [nombreNuevo, setNombreNuevo] = useState<string | null>(null);
 
-  function correr(accion: () => Promise<ResultadoAccion>, exito: string, alExito?: () => void) {
+  /** `alError`, si llega, muestra el error junto a su campo en vez del aviso flotante. */
+  function correr(
+    accion: () => Promise<ResultadoAccion>,
+    exito: string,
+    alExito?: () => void,
+    alError?: (mensaje: string) => void,
+  ) {
     startTransition(async () => {
       const resultado = await accion();
       if (resultado.ok) {
         toast.success(exito);
         alExito?.();
         router.refresh();
+      } else if (alError) {
+        alError(resultado.error);
       } else {
         toast.error("No se pudo guardar", { description: resultado.error });
       }
@@ -263,7 +280,12 @@ function PlataformaItem({
   plataforma: Plataforma;
   enlaces: EnlaceDePlataforma[];
   pendiente: boolean;
-  correr: (accion: () => Promise<ResultadoAccion>, exito: string, alExito?: () => void) => void;
+  correr: (
+    accion: () => Promise<ResultadoAccion>,
+    exito: string,
+    alExito?: () => void,
+    alError?: (mensaje: string) => void,
+  ) => void;
   skus: SkuDelEnlace[];
   puedeEditar: boolean;
 }) {
@@ -299,8 +321,13 @@ function PlataformaItem({
               skus={skus}
               pendiente={pendiente}
               puedeEditar={puedeEditar}
-              onAsignarSku={(skuId, reset) =>
-                correr(() => asignarSkuDeEnlacePagoAccion(enlace.id, skuId), skuId ? "SKU del enlace guardado" : "Enlace sin SKU", reset)
+              onAsignarSku={(skuId, reset, alError) =>
+                correr(
+                  () => asignarSkuDeEnlacePagoAccion(enlace.id, skuId),
+                  skuId ? "SKU del enlace guardado" : "Enlace sin SKU",
+                  reset,
+                  alError,
+                )
               }
               onReemplazar={(nuevaUrl, reset) =>
                 correr(
@@ -394,13 +421,15 @@ function EnlaceItem({
   skus: SkuDelEnlace[];
   pendiente: boolean;
   puedeEditar: boolean;
-  onAsignarSku: (skuId: string | null, reset: () => void) => void;
+  onAsignarSku: (skuId: string | null, reset: () => void, alError: (mensaje: string) => void) => void;
   onReemplazar: (nuevaUrl: string, reset: () => void) => void;
   onRetirar: () => void;
 }) {
   const [reemplazando, setReemplazando] = useState(false);
   const [nuevaUrl, setNuevaUrl] = useState("");
   const [skuElegido, setSkuElegido] = useState(enlace.skuId ?? "");
+  const [errorSku, setErrorSku] = useState<string | null>(null);
+  const idErrorSku = `error-sku-${enlace.id}`;
   const sku = skus.find((fila) => fila.id === enlace.skuId) ?? null;
 
   return (
@@ -445,13 +474,23 @@ function EnlaceItem({
 
       {puedeEditar && reemplazando ? (
         <form
-          className="mt-2 flex flex-col gap-2 sm:flex-row"
+          className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-start"
           onSubmit={(e) => {
             e.preventDefault();
-            onAsignarSku(skuElegido === "" ? null : skuElegido, () => setReemplazando(false));
+            setErrorSku(null);
+            onAsignarSku(skuElegido === "" ? null : skuElegido, () => setReemplazando(false), setErrorSku);
           }}
         >
-          <SelectorDeSku skus={skus} valor={skuElegido} onCambio={setSkuElegido} etiqueta="SKU que vende el enlace" />
+          <div className="space-y-1">
+            <SelectorDeSku
+              skus={skus}
+              valor={skuElegido}
+              onCambio={(valor) => { setSkuElegido(valor); setErrorSku(null); }}
+              etiqueta="SKU que vende el enlace"
+              idError={errorSku ? idErrorSku : undefined}
+            />
+            {errorSku ? <p id={idErrorSku} role="alert" className="text-xs text-destructive">{errorSku}</p> : null}
+          </div>
           <Button type="submit" size="sm" disabled={pendiente || skuElegido === (enlace.skuId ?? "")}>
             Guardar SKU
           </Button>
