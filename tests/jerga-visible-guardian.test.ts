@@ -22,7 +22,7 @@ const JERGA: Record<string, RegExp> = {
   "utm_": /utm_/,
   "ad_id": /\bad_id\b/,
   "ADR": /\bADR \d/,
-  "ticket": /\bticket\s*\d/i,
+  "ticket": /\btickets?\s*\d/i,
   "macro": /\bmacros?\b/i,
   "periodo A": /periodo A\b/,
   "periodo B": /periodo B\b/,
