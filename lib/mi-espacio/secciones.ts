@@ -77,7 +77,7 @@ export const SECCIONES: readonly SeccionMiEspacio[] = [
   },
   {
     id: "por-decidir",
-    etiqueta: "Por decidir",
+    etiqueta: "Salud",
     // El gerente conserva esta sección aunque opere como closer (ticket 236). El
     // developer entra por `todo`, no por aquí: en vista `gerente` sí ve esto.
     habilita: (sujeto) => esAdministrador(sujeto.rol) && !esAccesoTotal(sujeto.rol),

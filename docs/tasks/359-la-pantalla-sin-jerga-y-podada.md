@@ -49,10 +49,11 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
 
 - **8-dic (decisión de Mani):** DA-6 decidida: el menú se queda con «Calls» y «Students» porque los closers ya los usan; Lead y Deal tampoco cambian. Sale del alcance renombrar el menú; lo demás sigue.
 - **8-dic:** el Inbox ya no infiere «Sin UTM»: `origenDeFila` (`lib/queries/inbox-sin-dueno.ts`) resuelve el área con `resolverCanal`, los dos componentes solo la pintan y las dos excepciones salieron de `tests/sin-utm-guardian.test.ts`.
+- **8-dic (puntos 4 y 7 fuera del Hub):** la pestaña de Mi espacio que se llamaba «Por decidir» ahora es «Salud» (el id `por-decidir` se conserva: está en `?tab=` y en los tests) y «Webhook Health» pasó a «Conexión de formularios» en Mi espacio, Ajustes y la alerta de fuentes. Nuevo `tests/jerga-visible-guardian.test.ts` sobre todo `app/` y `components/` (`utm_`, `ad_id`, `ADR n`, `ticket n`, `macro`, `periodo A/B`, `Webhook`), con excepciones razonadas y sin zombis. Se limpiaron las referencias a ADR y tickets de la pantalla de programa, el tooltip de calidad en fuentes y las pestañas de media. La tabla de plantillas de Ajustes › Salud (con `ad_id` y `utm_id`) ahora solo la ve el developer. `cadenasVisibles` pasó a `tests/helpers/codigo-fuente.ts`. Quedan en este ticket los puntos 1 a 3, 5 y el resto de los puntos de «Done cuando».
 
 ## Done cuando
 
-- [ ] Guardián de jerga mordido en los dos sentidos.
+- [x] Guardián de jerga mordido en los dos sentidos.
 - [ ] Recorrido de cada pestaña del Hub y de Mi espacio con cada rol (`npm run test:humo` en verde).
 - [ ] Ninguna tarjeta que el ADR 0077 mande quitar sigue en pantalla.
 - [x] **(Enmienda 13-nov.) El Inbox deja de inferir "Sin UTM" por su cuenta.** Deuda nombrada por el 403 al cerrar y sin dueño

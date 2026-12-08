@@ -262,7 +262,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 <a id="dato-en-su-objeto"></a>
 - **Cada dato vive en la pantalla de su objeto, y lo que no se usa se quita (ADR 0077, Mani, 3-oct).** Los objetos
   son Programa, Perfil (Mi espacio), Deal y Lead; Ajustes solo guarda lo que no es de ningún objeto (usuarios y
-  roles, Webhook Health, Motivos, Áreas; Canales pasó a Hub › Origen). Antes de agregar una pantalla, un campo o un catálogo, se busca
+  roles, Conexión de formularios, Motivos, Áreas; Canales pasó a Hub › Origen). Antes de agregar una pantalla, un campo o un catálogo, se busca
   qué quitar: un catálogo existe solo si el código decide con su valor o una métrica lo agrupa. Quienes usan el CRM
   no son técnicos; la complejidad de operación cuenta como deuda, igual que la del código.
 <a id="organizacion-por-dominio"></a>

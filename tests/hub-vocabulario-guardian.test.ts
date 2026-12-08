@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { cadenasVisibles } from "./helpers/codigo-fuente";
 import { JERGA_PROHIBIDA_EN_EL_HUB, VOCABULARIO, columnaDeImporte } from "@/lib/vocabulario-metricas";
 
 /**
@@ -19,12 +20,7 @@ function archivos(dir: string): string[] {
   });
 }
 
-export function cadenasVisibles(fuente: string): string[] {
-  const sinComentarios = fuente.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-  const literales = [...sinComentarios.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g)].map((m) => (m[1] ?? m[2] ?? m[3] ?? "").replace(/\$\{[^}]*\}/g, ""));
-  const jsx = [...sinComentarios.matchAll(/[>}]([^<>{};"]*[A-Za-zÁ-ú][^<>{};"]*)(?=[<{])/g)].map((m) => m[1]);
-  return [...literales, ...jsx].filter((t) => !/^[a-z0-9_\-:./]+$/.test(t));
-}
+export { cadenasVisibles };
 
 export function jergaEn(fuente: string): string[] {
   const encontrada: string[] = [];

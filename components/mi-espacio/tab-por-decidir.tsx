@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DatosDePorDecidir } from "@/lib/mi-espacio/datos-por-decidir";
 
 /**
- * Sección "Por decidir" de Mi espacio del gerente (ticket 179, rediseño del 183/ADR 0077):
+ * Sección "Salud" (id `por-decidir`) de Mi espacio del gerente (ticket 179, rediseño del 183/ADR 0077):
  * la operación del CRM que le toca mirar a quien administra sin trabajar leads, acotada al
  * programa del selector.
  *
@@ -13,7 +13,7 @@ import type { DatosDePorDecidir } from "@/lib/mi-espacio/datos-por-decidir";
  * ya tiene su pantalla dedicada. Cada frente que ya vive en el Inbox del programa (Agendados
  * sin dueño, Por settear, Llamadas sueltas, Hosts sin cuenta) se muestra aquí como un
  * CONTADOR con un enlace a esa pestaña —nunca la lista, ni reasignar, ni colgar inline—; y
- * Webhook Health como UN semáforo que enlaza a Ajustes → Webhook Health, no el detalle por
+ * la conexión de formularios como UN semáforo que enlaza a Ajustes → Conexión de formularios, no el detalle por
  * fuente (que vive entero en `/ajustes/salud`). Un conteo en cero se silencia (tono neutro,
  * sin enlace de acción), igual que las secciones vacías de `tab-atencion.tsx`.
  *
@@ -103,16 +103,16 @@ export function TabPorDecidir({
         </CardContent>
       </Card>
 
-      {/* 2 · Webhook Health: un semáforo, sin detalle por fuente (vive en /ajustes/salud). */}
+      {/* 2 · Conexión de formularios: un semáforo, sin detalle por fuente (vive en /ajustes/salud). */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Webhook Health</CardTitle>
+          <CardTitle className="text-base">Conexión de formularios</CardTitle>
         </CardHeader>
         <CardContent>
           {alarmas.length === 0 ? (
             <div className="flex items-center gap-2 text-sm">
               <Badge variant="exito">Al día</Badge>
-              <span className="text-muted-foreground">Webhooks al día</span>
+              <span className="text-muted-foreground">Formularios conectados y al día</span>
             </div>
           ) : (
             <Enlace precarga="nunca"

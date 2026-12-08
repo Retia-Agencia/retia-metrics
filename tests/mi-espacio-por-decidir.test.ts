@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Rediseño de "Por decidir" (ADR 0077, espejo del 183): la sección del gerente deja de
  * duplicar las pestañas dedicadas. En vez de las listas (`InboxSinDueno`,
  * `InboxLlamadasSueltas`, `HostsSinCuenta`) muestra CONTADORES con enlace al Inbox del
- * programa, y Webhook Health como UN semáforo que enlaza a `/ajustes/salud` —no el detalle
+ * programa, y la conexión de formularios como UN semáforo que enlaza a `/ajustes/salud` —no el detalle
  * por fuente—. Un conteo en cero se silencia (sin enlace).
  *
  * `cargarDatosDePorDecidir` lee la base por los módulos del Inbox y `TabPorDecidir` dibuja;
@@ -149,7 +149,7 @@ describe("TabPorDecidir — agregado/urgente, no un registro (ADR 0077)", () => 
     expect(hrefs).toContain(`/p/${SLUG}/inbox?seccion=por-settear`);
   });
 
-  it("Webhook Health en VERDE: cero fuentes marcadas del programa → 'Webhooks al día', sin enlace a salud", async () => {
+  it("Conexión de formularios en VERDE: cero fuentes marcadas del programa → 'Formularios conectados y al día', sin enlace a salud", async () => {
     conConteos({
       salud: [
         { programId: PROG, marcada: false, estado: "al_dia" },
@@ -157,11 +157,11 @@ describe("TabPorDecidir — agregado/urgente, no un registro (ADR 0077)", () => 
       ],
     });
     const arbol = await render();
-    expect(textoDelArbol(arbol)).toContain("Webhooks al día");
+    expect(textoDelArbol(arbol)).toContain("Formularios conectados y al día");
     expect(hrefsDelArbol(arbol)).not.toContain(`/ajustes/salud?programa=${SLUG}`);
   });
 
-  it("Webhook Health en ALARMA: fuentes marcadas del programa → conteo + enlace a Ajustes → Webhook Health", async () => {
+  it("Conexión de formularios en ALARMA: fuentes marcadas del programa → conteo + enlace a Ajustes → Conexión de formularios", async () => {
     conConteos({
       salud: [
         { programId: PROG, marcada: true, estado: "sin_respuestas" },
@@ -172,7 +172,7 @@ describe("TabPorDecidir — agregado/urgente, no un registro (ADR 0077)", () => 
     const arbol = await render();
     const texto = textoDelArbol(arbol);
     expect(texto).toContain("2 fuentes con alarma");
-    expect(texto).not.toContain("Webhooks al día");
+    expect(texto).not.toContain("Formularios conectados y al día");
     expect(hrefsDelArbol(arbol)).toContain(`/ajustes/salud?programa=${SLUG}`);
   });
 });
