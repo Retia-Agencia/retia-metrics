@@ -31,6 +31,14 @@ export const esCanalSinGasto = (corte: CortePauta | null | undefined): boolean =
 export const universoDelCorte = (corte: { nivel?: string; id?: string; nombre?: string } | null | undefined): string =>
   corte?.nivel === "canal" && corte.id !== "paid" && corte.nombre ? corte.nombre : "Paid";
 
+/**
+ * El nombre que la pantalla muestra del universo: con «Ver solo › Canal › Meta» dice «Meta» (el canal es la plataforma,
+ * decisión del 18-nov y del 7-dic); sin corte o con un corte que no es de canal sigue «Paid». El ÁREA (filtro «Área» de
+ * las explicaciones de cifra) sigue llamándose Paid: ese texto usa `universoDelCorte`.
+ */
+export const nombreVisibleDelCorte = (corte: { nivel?: string; id?: string; nombre?: string } | null | undefined): string =>
+  corte?.nivel === "canal" && corte.id === "paid" ? PLATAFORMA_DE_PAUTA : universoDelCorte(corte);
+
 /** El costo por agenda de hoy se guarda por campaña: conjunto, anuncio y los canales sin gasto no lo tienen. */
 export const corteSinDetalleDeHoy = (corte: CortePauta | null | undefined): boolean =>
   corte?.nivel === "conjunto" || corte?.nivel === "anuncio" || esCanalSinGasto(corte);

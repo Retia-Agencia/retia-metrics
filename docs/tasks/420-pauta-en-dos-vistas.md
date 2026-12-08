@@ -55,6 +55,7 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 
 **7-dic · «Ver solo» fase 3: Canal = plataforma de origen**
 
+- **(b) y (c) decididos por Mani el 7-dic e implementados (PR de «Pauta: esconder o mostrar filas sin datos»):** la tabla semanal esconde por defecto las filas sin ningún dato (`?filas_vacias=1` las muestra; `lib/pauta/filas-sin-datos.ts`) y con el canal Meta dice «Meta» en subtítulo, frase de agendadas y caption (`nombreVisibleDelCorte`); la etiqueta «Área» de las explicaciones sigue «Paid».
 - **Decisión (Mani, 18-nov):** «Canal» = la plataforma de origen del registro, no el canal compuesto. La única definición
   central es el **área** que decide el emparejador (`resolverCanal`, `lib/atribucion/canal.ts:117`: Paid, Orgánico, Referidos, Sin
   UTM); Paid se rotula **Meta** (`PLATAFORMA_DE_PAUTA`). El selector agrega el grupo «Canal» (`opcionesDeCorteDeCanal`,

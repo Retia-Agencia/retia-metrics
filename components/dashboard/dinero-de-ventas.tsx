@@ -111,13 +111,22 @@ export function CeldasDeVentas({ fila }: { fila: Pick<FilaDeMetrica, "monto" | "
   </>;
 }
 
-/** El total de TODA la lista (todas las páginas), al pie. `columnasAntes` y `columnasDespues` son las columnas a cada lado de las tres de dinero. */
-export function PieDeVentas({ dinero, columnasAntes, columnasDespues = 0 }: { dinero: DineroDeVentas | undefined; columnasAntes: number; columnasDespues?: number }) {
+/**
+ * El total de TODA la lista (todas las páginas), al pie. `columnasAntes` y `columnasDespues` son las columnas a cada lado
+ * de las tres de dinero. `registros` es el MISMO número que el encabezado de la lista (`subtotal.cantidad`): si difiere
+ * de las líneas (una venta con varios SKU), el pie lo explica («9 ventas, 10 líneas»); si es igual no hay nada que explicar.
+ */
+export function PieDeVentas({ dinero, registros, columnasAntes, columnasDespues = 0 }: { dinero: DineroDeVentas | undefined; registros: number; columnasAntes: number; columnasDespues?: number }) {
   if (!dinero) return null;
+  const lineas = `${num(dinero.lineas)} ${dinero.lineas === 1 ? "línea" : "líneas"}`;
   return (
     <tfoot>
       <tr className="border-t font-medium">
-        <td colSpan={columnasAntes} className="py-3">Total de la lista · {num(dinero.lineas)} {dinero.lineas === 1 ? "línea" : "líneas"}</td>
+        <td colSpan={columnasAntes} className="py-3">
+          {registros === dinero.lineas
+            ? <>Total de la lista · {lineas}</>
+            : <>Total de la lista · {num(registros)} {registros === 1 ? "venta" : "ventas"}, {lineas} (una por SKU)</>}
+        </td>
         <td className="cifra text-right">{usd(dinero.vendido)}</td>
         <td className="cifra text-right">{usd(dinero.recaudado)}</td>
         <td className="cifra text-right">{usd(dinero.porCobrar)}</td>

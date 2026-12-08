@@ -239,7 +239,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                     </tr>
                   ))}
                 </tbody>
-                {conVentas ? <PieDeVentas dinero={lista.dinero} columnasAntes={[veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen)), veEquipo, true, true, true].filter(Boolean).length} columnasDespues={veEquipo ? 1 : 0} /> : null}
+                {conVentas ? <PieDeVentas dinero={lista.dinero} registros={lista.subtotal.cantidad} columnasAntes={[veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen)), veEquipo, true, true, true].filter(Boolean).length} columnasDespues={veEquipo ? 1 : 0} /> : null}
               </table>
             )}
           </CardContent>
