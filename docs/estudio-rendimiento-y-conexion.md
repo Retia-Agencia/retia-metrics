@@ -653,6 +653,13 @@ rango más cercano; con menos de 20 peticiones el p95 es indicativo, no estadís
 - **`identicas > 0` en producción** (`/mi-espacio` 180, `/p/[programa]/hub` 73, `deals/[id]` 17) mientras el guardián exige 0.
   Es un hallazgo sin causa verificada: puede venir de una acción `POST`, de un rol que el guardián no siembra o de un camino que
   no cubre. `/mi-espacio` y `/hub` tienen 8 y 3 peticiones: cifras indicativas.
+  **Causa (8-dic, reproducida en `dev:local`):** el re-render que sigue a una server action (`POST`) corría sin memoria por
+  solicitud, porque la memoria se apagaba con la cabecera `next-action` y esa cabecera sigue puesta durante ese render. Medido:
+  `/mi-espacio` tras una acción, 230 consultas con 181 idénticas; Hub del programa (Objetivos) 110 con 38; ficha de un deal 85
+  con 11. Ahora decide solo `cache` de React (el cuerpo de la acción no recuerda; su re-render es otro render): 49, 67 y 74, con
+  0 idénticas. Las pocas idénticas de un `GET` venían del layout y la página leyendo los programas visibles y el alcance por dos
+  caminos, de la cortesía y los nombres de usuario leídos por dos funciones, y de la unión de las semanas de Pauta, que es el
+  rango del periodo; también quedan en 0. El marco (`cargarDatosDelMarco`) entra al guardián en la fila de `/mi-espacio`.
 - **Milisegundos contra el 17-nov (§13.8), tráfico y base distintos, n pequeña:** `deals/[id]` p50 1.214 → 623 y p95
   1.766 → 1.083; `students` 304 → 162 y 574 → 494; `deals` 250 → 169 y 836 → 496; `calls` 283 → 114 y 544 → 199; Hub del
   programa 1.502 → 863 y 2.705 → 2.107. La región `cle1` (4-dic, 471) explica parte; las consultas por ruta **no bajaron**

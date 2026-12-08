@@ -296,8 +296,10 @@ function enviosDeRangos(db: Db, pedidos: readonly PedidoDeRoas[]): Promise<Envio
   return unaVezPorElemento(db, pedidos, ({ programId, rango }) => claveDe("enviosDeRoas", programId, rango.desde, rango.hasta),
     async (porLeer) => {
       const dia = diaDeEnvio(submissions);
-      const filas = await consultaDeEnvios(db, or(...rangoUnionPorPrograma(porLeer).map(({ programId, rango }) =>
-        and(eq(sources.programId, programId), between(dia, rango.desde, rango.hasta)))));
+      // La lectura de la unión también se recuerda: puede ser el rango de otro pedido (medido el 8-dic en Pauta del Hub).
+      const union = rangoUnionPorPrograma(porLeer);
+      const filas = await unaVezPorSolicitud(db, claveDe("enviosDeRoasDeLaUnion", union), () => consultaDeEnvios(db,
+        or(...union.map(({ programId, rango }) => and(eq(sources.programId, programId), between(dia, rango.desde, rango.hasta))))));
       // El mismo predicado de cada pedido, en memoria: su programa y `desde <= dia <= hasta` (el `between` de siempre).
       return porLeer.map(({ programId, rango }) => filas
         .filter((fila) => fila.programId === programId && enElRango(fila.dia, rango)).map((fila) => fila.envio));
@@ -316,15 +318,18 @@ function parejasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[]): Promise<Arra
       const completo = alias(submissions, "submission_completo_roas");
       const diaParcial = diaDeEnvio(parcial);
       const diaCompleto = diaDeEnvio(completo);
-      const filas = await db.select({ programId: sources.programId, parcialId: parcial.id, completoId: completo.id, diaParcial, diaCompleto })
+      // La lectura de la unión también se recuerda: puede ser el rango de otro pedido (medido el 8-dic en Pauta del Hub).
+      const union = rangoUnionPorPrograma(porLeer);
+      const filas = await unaVezPorSolicitud(db, claveDe("parejasDeEnviosDeRoasDeLaUnion", union), () => db
+        .select({ programId: sources.programId, parcialId: parcial.id, completoId: completo.id, diaParcial, diaCompleto })
         .from(parcial)
         .innerJoin(completo, completoDelParcial(parcial, completo))
         .innerJoin(sources, eq(sources.id, parcial.sourceId))
-        .where(and(eq(parcial.esParcial, true), or(...rangoUnionPorPrograma(porLeer).map(({ programId, rango }) => and(
+        .where(and(eq(parcial.esParcial, true), or(...union.map(({ programId, rango }) => and(
           eq(sources.programId, programId),
           or(between(diaParcial, rango.desde, rango.hasta), between(diaCompleto, rango.desde, rango.hasta)),
         )))))
-        .orderBy(asc(parcial.id), asc(completo.id));
+        .orderBy(asc(parcial.id), asc(completo.id)));
       // El mismo OR de cada pedido, en memoria: el día del parcial o el del completo cae en su rango.
       return porLeer.map(({ programId, rango }) => filas
         .filter((fila) => fila.programId === programId && (enElRango(fila.diaParcial, rango) || enElRango(fila.diaCompleto, rango)))

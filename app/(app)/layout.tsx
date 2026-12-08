@@ -6,10 +6,8 @@ import { paginaConSesion } from "@/lib/auth/page-guards";
 import { requireSesionReal } from "@/lib/auth/guards";
 import { administraGlobal, esAccesoTotal } from "@/lib/auth/roles";
 import { VISTAS, rolDeVista, vistaActual } from "@/lib/auth/vista";
-import { programasInactivosParaAdministrar, programasVisibles } from "@/lib/auth/alcance";
-import { operativosEntre } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
-import { usuariosSuplantables } from "@/lib/catalogo/usuarios";
+import { cargarDatosDelMarco } from "@/lib/navegacion/cargar-datos-del-marco";
 import { programaPreferidoDeCookie } from "@/lib/programa-preferido-servidor";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -24,21 +22,17 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // cambio, se decide por el rol REAL de la sesion (`esAccesoTotal`): solo el developer
   // lo ve, y siempre —es la unica salida de la vista `closer`—.
   const rolVista = await rolDeVista(session);
-  // La nav lista SOLO los programas que esta sesion ve (ADR 0048, ticket 094): un
-  // closer no ve el link del otro programa en el sidebar. La misma funcion de alcance
-  // que el dashboard y el selector, no `programasActivos`.
-  const programas = await programasVisibles(session.user.id, rolVista);
-  const inactivos = await programasInactivosParaAdministrar(session.user.id, rolVista);
-  // Los programas donde se le ofrecen las tabs de trabajar leads (ADR 0149): gerente, closer y
-  // developer, todos los visibles sin consultar nada; quien opera solo por la capacidad, los de su
-  // membresía. Esconder no es seguridad: las guardas responden 404 igual.
-  const operativos = (await operativosEntre(db, { userId: session.user.id, rol: rolVista, operaComoCloser: session.user.operaComoCloser }, programas)).map((p) => p.slug);
   const puedeCrear = administraGlobal({ rol: rolVista, alcanceLimitado: session.user.alcanceLimitado });
   const puedeCambiarVista = esAccesoTotal(real.user.rol);
+  // Programas de la nav, inactivos, tabs de operación y personas suplantables: un cargador que el guardián de consultas
+  // mide junto a la página (lib/navegacion/cargar-datos-del-marco.ts).
+  const { programas, inactivos, operativos, personas } = await cargarDatosDelMarco(db, {
+    userId: session.user.id,
+    rol: rolVista,
+    operaComoCloser: session.user.operaComoCloser,
+    puedeCambiarVista,
+  });
   const vista = await vistaActual();
-  // Las personas que el developer puede suplantar (ticket 172). Solo se cargan si de
-  // verdad puede cambiar de vista; para los demás, lista vacía.
-  const personas = puedeCambiarVista ? await usuariosSuplantables() : [];
   const preferido = await programaPreferidoDeCookie();
 
   return (

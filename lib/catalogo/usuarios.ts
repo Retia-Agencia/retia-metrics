@@ -12,7 +12,7 @@ import { eventosDelUsuario, tokenDeCalendlyDelPrograma } from "@/lib/calendly/es
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { administraGlobal, administraUsuarios, AuthorizationError, esAccesoTotal, esAdministrador, puedeSerMiembro, puedeTocarMembresia, ROLES, tieneAlcanceConfigurable, trabajaLeads, type Rol } from "@/lib/auth/roles";
-import { idsDeProgramasVisibles } from "@/lib/auth/alcance";
+import { idsDeProgramasVisibles, programasDelAlcance } from "@/lib/auth/alcance";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
 import { tokenCalendly } from "@/lib/integraciones";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
@@ -157,12 +157,11 @@ interface ContextoDeActor {
 
 async function contextoDeActor(db: Db, actor: ActorDeUsuarios): Promise<ContextoDeActor> {
   if (!administraUsuarios(actor.rol)) throw new AuthorizationError("No autorizado.");
-  const alcanceExplicito = await db
-    .select({ programId: usuariosProgramasAlcance.programId })
-    .from(usuariosProgramasAlcance)
-    .where(eq(usuariosProgramasAlcance.userId, actor.id));
+  // La lectura central del alcance (una vez por solicitud): los programas visibles la piden también (8-dic: la misma
+  // consulta dos veces en /ajustes/usuarios).
+  const alcanceExplicito = await programasDelAlcance(actor.id, db);
   return {
-    global: administraGlobal({ rol: actor.rol, alcanceLimitado: alcanceExplicito.length > 0 }),
+    global: administraGlobal({ rol: actor.rol, alcanceLimitado: alcanceExplicito.size > 0 }),
     programas: await idsDeProgramasVisibles(actor.id, actor.rol, db),
   };
 }

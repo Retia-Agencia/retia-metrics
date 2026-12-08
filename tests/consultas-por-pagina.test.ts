@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Session } from "next-auth";
 import { abrirSolicitud } from "./helpers/memoria-por-solicitud";
-import { programasVisibles, type ProgramaVisible } from "@/lib/auth/alcance";
+import type { ProgramaVisible } from "@/lib/auth/alcance";
 import {
   calls,
   cuentasPublicitarias,
@@ -22,6 +22,7 @@ import { medir, type ResumenDeCosto } from "@/lib/db/medidor";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
 import { cargarDatosDeMiEspacio } from "@/lib/mi-espacio/cargar-datos";
+import { cargarDatosDelMarco } from "@/lib/navegacion/cargar-datos-del-marco";
 import { SECCIONES } from "@/lib/mi-espacio/secciones";
 import { cargarDatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
 import { cargarDatosDeCatalogos } from "@/lib/ajustes/catalogos/cargar-datos";
@@ -156,7 +157,14 @@ const PAGINAS = {
     // +2 (Mi día, Fase 2b): las tasas del mes leen el grupo de citas una vez (citas y días para madurar).
     // +1 (512): el universo del tablero lee los ciclos de las líneas una vez, por lotes; no crece con deals.
     escalaConProgramas: false,
-    cargar: (db, sembrado) => cargarDatosDeMiEspacio(db, {
+    // Con el marco (layout) en la misma solicitud, como en producción: falla si el layout y la página leen lo mismo por
+    // dos caminos (8-dic: los programas visibles, una vez por cada uno).
+    cargar: (db, sembrado) => Promise.all([cargarDatosDelMarco(db, {
+      userId: sembrado.closerId,
+      rol: "closer",
+      operaComoCloser: true,
+      puedeCambiarVista: false,
+    }), cargarDatosDeMiEspacio(db, {
       userId: sembrado.closerId,
       rol: "closer",
       puedeTrabajar: true,
@@ -169,7 +177,7 @@ const PAGINAS = {
       busqueda: {},
       hoy: HOY,
       origen: "/mi-espacio",
-    }),
+    })]),
   },
   "/ajustes/catalogos": { pagina: "app/(app)/ajustes/catalogos/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db) => cargarDatosDeCatalogos(db) },
   "/ajustes/migracion": { pagina: "app/(app)/ajustes/migracion/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMigracion(db, { slugPedido: s.programas[0]!.slug }) },
@@ -486,23 +494,24 @@ describe("el guardian muerde", () => {
     return medirPagina("/sintetica", pagina, sembrado);
   }
 
-  const lecturaReal = (db: Db, sembrado: Sembrado) => programasVisibles(sembrado.closerId, "closer", db);
+  // Una lectura sin memoria propia (programasVisibles ya se recuerda por solicitud y escondería la repetición).
+  const lecturaReal = (db: Db) => db.select({ id: programs.id }).from(programs);
 
   it.each([
-    ["dos valores de ahora", async (db: Db, s: Sembrado) => Promise.all([
-      unaVezPorSolicitud(db, claveDe("mala-ahora", new Date("2026-11-15T12:00:00-05:00")), () => lecturaReal(db, s)),
-      unaVezPorSolicitud(db, claveDe("mala-ahora", new Date("2026-11-15T12:00:01-05:00")), () => lecturaReal(db, s)),
+    ["dos valores de ahora", async (db: Db) => Promise.all([
+      unaVezPorSolicitud(db, claveDe("mala-ahora", new Date("2026-11-15T12:00:00-05:00")), () => lecturaReal(db)),
+      unaVezPorSolicitud(db, claveDe("mala-ahora", new Date("2026-11-15T12:00:01-05:00")), () => lecturaReal(db)),
     ])],
     ["un campo que no decide", async (db: Db, s: Sembrado) => Promise.all([
-      unaVezPorSolicitud(db, claveDe("mala-slug", s.programas[0]!.id, "uno"), () => lecturaReal(db, s)),
-      unaVezPorSolicitud(db, claveDe("mala-slug", s.programas[0]!.id, "dos"), () => lecturaReal(db, s)),
+      unaVezPorSolicitud(db, claveDe("mala-slug", s.programas[0]!.id, "uno"), () => lecturaReal(db)),
+      unaVezPorSolicitud(db, claveDe("mala-slug", s.programas[0]!.id, "dos"), () => lecturaReal(db)),
     ])],
-    ["dos formas de un vacio", async (db: Db, s: Sembrado) => Promise.all([
-      unaVezPorSolicitud(db, claveDe("mal-vacio", ""), () => lecturaReal(db, s)),
-      unaVezPorSolicitud(db, claveDe("mal-vacio", undefined), () => lecturaReal(db, s)),
+    ["dos formas de un vacio", async (db: Db) => Promise.all([
+      unaVezPorSolicitud(db, claveDe("mal-vacio", ""), () => lecturaReal(db)),
+      unaVezPorSolicitud(db, claveDe("mal-vacio", undefined), () => lecturaReal(db)),
     ])],
     ["una lectura global por programa", async (db: Db, s: Sembrado) => Promise.all(s.programas.map((programa) =>
-      unaVezPorSolicitud(db, claveDe("mal-global", programa.id), () => lecturaReal(db, s)),
+      unaVezPorSolicitud(db, claveDe("mal-global", programa.id), () => lecturaReal(db)),
     ))],
   ] as const)("detecta %s", async (_nombre, loader) => {
     const resultado = await costoDe(loader);
@@ -512,8 +521,8 @@ describe("el guardian muerde", () => {
 
   it("acepta las claves que solo contienen lo que decide la lectura", async () => {
     const resultado = await costoDe(async (db, sembrado) => Promise.all([
-      unaVezPorSolicitud(db, claveDe("bien", sembrado.closerId), () => lecturaReal(db, sembrado)),
-      unaVezPorSolicitud(db, claveDe("bien", sembrado.closerId), () => lecturaReal(db, sembrado)),
+      unaVezPorSolicitud(db, claveDe("bien", sembrado.closerId), () => lecturaReal(db)),
+      unaVezPorSolicitud(db, claveDe("bien", sembrado.closerId), () => lecturaReal(db)),
     ]));
     // La sintética no tiene tope propio: aquí solo importa que no repita.
     expect(resultado.fallas.filter((falla) => !falla.startsWith("tope holgado"))).toEqual([]);

@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, isNotNull, lte, max, min, or } from "drizzle-orm";
 import { gastoPauta } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { fecha } from "@/lib/format";
 import { sumarDias } from "@/lib/dias-habiles";
 import { rangoUnionPorPrograma } from "@/lib/rangos";
@@ -47,9 +47,12 @@ export async function coberturaDeGastoDeRangos(db: Db, pedidos: readonly PedidoD
       });
     }),
     unaVezPorElemento(db, pedidos, (pedido) => claveDe("coberturaDeGasto", pedido.programId, pedido.rango.desde, pedido.rango.hasta), async (porLeer) => {
-      const filas = await db.selectDistinct({ programId: gastoPauta.programId, dia: gastoPauta.fecha }).from(gastoPauta)
-        .where(and(esGastoPaid, or(...rangoUnionPorPrograma(porLeer).map(({ programId, rango }) =>
-          and(eq(gastoPauta.programId, programId), gte(gastoPauta.fecha, rango.desde), lte(gastoPauta.fecha, rango.hasta))))));
+      // La lectura de la unión también se recuerda: puede ser el rango de otro pedido (medido el 8-dic en Pauta del Hub).
+      const union = rangoUnionPorPrograma(porLeer);
+      const filas = await unaVezPorSolicitud(db, claveDe("diasConGastoDeLaUnion", union), () => db
+        .selectDistinct({ programId: gastoPauta.programId, dia: gastoPauta.fecha }).from(gastoPauta)
+        .where(and(esGastoPaid, or(...union.map(({ programId, rango }) =>
+          and(eq(gastoPauta.programId, programId), gte(gastoPauta.fecha, rango.desde), lte(gastoPauta.fecha, rango.hasta)))))));
       // El mismo predicado de cada pedido, en memoria: su programa y `desde <= dia <= hasta`.
       return porLeer.map(({ programId, rango }) => filas
         .filter((fila) => fila.programId === programId && rango.desde <= fila.dia && fila.dia <= rango.hasta)

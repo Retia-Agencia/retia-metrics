@@ -1,7 +1,7 @@
 import { and, asc, desc, gte, lte } from "drizzle-orm";
 import { tasasCambio } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { fecha, hoyEnBogota, num } from "@/lib/format";
 import { desplazarFecha, fechaBogotaSchema } from "./fecha";
 
@@ -53,14 +53,16 @@ export async function tasasDeRangos(
   return unaVezPorElemento(db, rangos, (rango) => claveDe("tasas", rango.desde, rango.hasta), async (porLeer) => {
     const desde = porLeer.reduce((menor, rango) => rango.desde < menor ? rango.desde : menor, porLeer[0].desde);
     const hasta = porLeer.reduce((mayor, rango) => rango.hasta > mayor ? rango.hasta : mayor, porLeer[0].hasta);
-    const filas = await db.select({
+    // La lectura de la unión también se recuerda: la unión de un conjunto (las semanas de un periodo) puede ser el rango
+    // de otro pedido, y sin esta clave la misma consulta corría dos veces (medido el 8-dic en Pauta del Hub).
+    const filas = await unaVezPorSolicitud(db, claveDe("tasasDeLaUnion", desde, hasta), () => db.select({
       vigenteDesde: tasasCambio.vigenteDesde,
       vigenteHasta: tasasCambio.vigenteHasta,
       pesosPorDolar: tasasCambio.pesosPorDolar,
     }).from(tasasCambio).where(and(
       lte(tasasCambio.vigenteDesde, hasta),
       gte(tasasCambio.vigenteHasta, desde),
-    )).orderBy(asc(tasasCambio.vigenteDesde));
+    )).orderBy(asc(tasasCambio.vigenteDesde)));
     return porLeer.map((rango) => tasasDeFilas(filas, rango.desde, rango.hasta));
   });
 }

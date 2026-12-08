@@ -2,7 +2,7 @@ import { and, asc, eq, type SQL } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
 import { miembrosPrograma, programs, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { memoizadaPorSolicitud } from "./solicitud";
+import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAccesoTotal, esAdministrador, tieneAlcanceConfigurable, type Rol } from "./roles";
 import { programasActivos } from "@/lib/queries/programas";
 
@@ -44,16 +44,22 @@ export interface ProgramaDeLaFicha extends ProgramaVisible {
   activo: boolean;
 }
 
-/** Filas explícitas de alcance del usuario. Un Set vacío significa sin límite. */
-export async function programasDelAlcance(
+/**
+ * Filas explícitas de alcance del usuario. Un Set vacío significa sin límite.
+ * Una vez por solicitud (`lib/db/por-solicitud.ts`): los programas visibles, los inactivos y las guardas la piden en el
+ * mismo render (medido el 8-dic: tres o cuatro veces por página para un gerente). El Set es compartido: no se muta.
+ */
+export function programasDelAlcance(
   userId: string,
   db: Db = dbDeLaApp,
-): Promise<Set<string>> {
-  const filas = await db
-    .select({ programId: usuariosProgramasAlcance.programId })
-    .from(usuariosProgramasAlcance)
-    .where(eq(usuariosProgramasAlcance.userId, userId));
-  return new Set(filas.map((fila) => fila.programId));
+): Promise<ReadonlySet<string>> {
+  return unaVezPorSolicitud(db, claveDe("programasDelAlcance", userId), async () => {
+    const filas = await db
+      .select({ programId: usuariosProgramasAlcance.programId })
+      .from(usuariosProgramasAlcance)
+      .where(eq(usuariosProgramasAlcance.userId, userId));
+    return new Set(filas.map((fila) => fila.programId));
+  });
 }
 
 /**
@@ -68,9 +74,10 @@ export async function programasDelAlcance(
 export function programasVisibles(
   userId: string,
   rol: Rol | null,
-  db?: Db,
+  db: Db = dbDeLaApp,
 ): Promise<ProgramaVisible[]> {
-  return db ? leerProgramasVisibles(userId, rol, db) : visiblesDelRequest(userId, rol);
+  return unaVezPorSolicitud(db, claveDe("programasVisibles", userId, rol ?? null), async () =>
+    congelar(await leerProgramasVisibles(userId, rol, db)));
 }
 
 async function leerProgramasVisibles(
@@ -88,16 +95,9 @@ async function leerProgramasVisibles(
   }
 
   if (tieneAlcanceConfigurable(rol)) {
-    const alcance = await programasDelAlcance(userId, db);
-    if (alcance.size === 0) {
-      return db.select(columnas).from(programs).where(eq(programs.activo, true)).orderBy(asc(programs.nombre));
-    }
-    const activos = await db
-      .select(columnas)
-      .from(programs)
-      .where(eq(programs.activo, true))
-      .orderBy(asc(programs.nombre));
-    return activos.filter((programa) => alcance.has(programa.id));
+    // Los activos salen de `programasActivos`, la misma lectura del menú: escribirla aquí otra vez la repetía en el render.
+    const [alcance, activos] = await Promise.all([programasDelAlcance(userId, db), programasActivos(db)]);
+    return alcance.size === 0 ? [...activos] : activos.filter((programa) => alcance.has(programa.id));
   }
 
   return db
@@ -113,16 +113,6 @@ async function leerProgramasVisibles(
     )
     .orderBy(asc(programs.nombre));
 }
-
-/**
- * Con la base de la app, una vez por request (`solicitud.ts`; el layout, la guarda y la
- * pagina preguntan lo mismo) y sin memoria dentro de una server action, que puede haber
- * cambiado membresias o alcance. Con una base inyectada (tests), siempre directo.
- * Los argumentos son primitivos: el rol de vista ya viene proyectado.
- */
-const visiblesDelRequest = memoizadaPorSolicitud(async (userId: string, rol: Rol | null) =>
-  congelar(await leerProgramasVisibles(userId, rol, dbDeLaApp)),
-);
 
 /**
  * El arreglo memoizado lo comparten todos los llamadores del request: congelado, mutarlo
@@ -219,14 +209,11 @@ async function inactivoQueAdministra(
 export function programasInactivosParaAdministrar(
   userId: string,
   rol: Rol | null,
-  db?: Db,
+  db: Db = dbDeLaApp,
 ): Promise<{ slug: string; nombre: string }[]> {
-  return db ? leerInactivos(userId, rol, db) : inactivosDelRequest(userId, rol);
+  return unaVezPorSolicitud(db, claveDe("programasInactivosParaAdministrar", userId, rol ?? null), async () =>
+    congelar(await leerInactivos(userId, rol, db)));
 }
-
-const inactivosDelRequest = memoizadaPorSolicitud(async (userId: string, rol: Rol | null) =>
-  congelar(await leerInactivos(userId, rol, dbDeLaApp)),
-);
 
 async function leerInactivos(
   userId: string,
