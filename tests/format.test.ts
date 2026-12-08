@@ -1,5 +1,7 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { fecha, fechaDeInstanteEnBogota, horaEnBogota, instanteDeBogota, isoEnBogota, monto, saldoLegible } from "@/lib/format";
+import { DatoOVacio } from "@/components/dato-o-vacio";
+import { abreviado, diaLegibleEnBogota, fecha, fechaDeInstanteEnBogota, horaDelDiaEnBogota, horaEnBogota, horaEnPunto, horaLegibleEnBogota, instanteDeBogota, isoEnBogota, monto, pct, razon, saldoLegible } from "@/lib/format";
 
 /**
  * Ticket 005 — la moneda va SIEMPRE al lado del numero y nunca se convierte
@@ -144,5 +146,72 @@ describe("hora de un instante en Bogota", () => {
   it("formatea la hora y rechaza una fecha invalida", () => {
     expect(horaEnBogota("2026-07-14T15:27:00Z")).toBe("10:27");
     expect(horaEnBogota("fecha invalida")).toBeNull();
+  });
+});
+
+/**
+ * Ticket 358: `razon` es la única forma de escribir una razón ("1,25 ×") y la regla del vacío (N5) la decide
+ * `DatoOVacio`, no un texto local. Este es el test dueño de ambas.
+ */
+describe("razón con su unidad", () => {
+  it("lleva la unidad siempre, coma decimal y dos decimales por defecto", () => {
+    expect(razon(1.25)).toBe("1,25 ×");
+    expect(razon(0)).toBe("0,00 ×");
+    expect(razon(3)).toBe("3,00 ×");
+  });
+
+  it("acepta otros decimales y separa miles como el resto del sistema", () => {
+    expect(razon(1.256, 1)).toBe("1,3 ×");
+    expect(razon(1234.5, 1)).toBe("1.234,5 ×");
+  });
+
+  it("pct escribe la fracción con su % pegado, para que una pantalla no lo arme a mano", () => {
+    expect(pct(0.25)).toBe("25,0%");
+    expect(pct(0.1523, 2)).toBe("15,23%");
+  });
+});
+
+describe("la regla del vacío (N5) la decide DatoOVacio", () => {
+  const escribir = (valor: number | null, extra: { motivo?: string; sinPeriodo?: boolean } = {}) =>
+    renderToStaticMarkup(DatoOVacio({ valor, ...extra, children: (v: number) => razon(v) }));
+
+  it("null es '—' con su motivo, no un cero", () => {
+    const html = escribir(null, { motivo: "no hubo citas" });
+    expect(html).toContain("—");
+    expect(html).toContain('title="no hubo citas"');
+  });
+
+  it("cero es cero: se escribe como cualquier valor", () => {
+    expect(escribir(0)).toBe("0,00 ×");
+  });
+
+  it("sin periodo medido dice 'Sin datos'", () => {
+    expect(escribir(null, { sinPeriodo: true })).toContain("Sin datos");
+  });
+});
+
+describe("números de eje", () => {
+  it("abrevia miles y millones con coma decimal", () => {
+    expect(abreviado(12_500)).toBe("12,5K");
+    expect(abreviado(2_500_000)).toBe("2,5M");
+    expect(abreviado(1.234)).toBe("1,23");
+    expect(abreviado(-12_500)).toBe("-12,5K");
+  });
+});
+
+describe("hora y día de Bogotá para leer en pantalla", () => {
+  it("la hora legible lleva la franja y la hora del reloj va de 0 a 23", () => {
+    expect(horaLegibleEnBogota("2026-07-14T15:27:00Z")).toMatch(/^10:27 a\. ?m\.$/);
+    expect(horaDelDiaEnBogota("2026-07-14T15:27:00Z")).toBe(10);
+    expect(horaDelDiaEnBogota("2026-07-14T05:00:00Z")).toBe(0);
+  });
+
+  it("el día legible usa Bogotá aunque el instante ya sea otro día en UTC", () => {
+    expect(diaLegibleEnBogota("2026-01-06T03:00:00Z")).toMatch(/^lunes,? 5 ene\.?$/);
+  });
+
+  it("una hora en punto se escribe con dos dígitos para un contrato de máquina", () => {
+    expect(horaEnPunto(9)).toBe("09:00");
+    expect(horaEnPunto(18)).toBe("18:00");
   });
 });

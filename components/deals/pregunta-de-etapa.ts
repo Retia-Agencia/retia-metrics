@@ -1,3 +1,4 @@
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import type { ColumnaDelTablero, EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
 import { etapaTrasActividad } from "@/lib/deals/actividad-mueve";
 
@@ -131,7 +132,7 @@ export const PREGUNTA_DE_ETAPA: Readonly<Record<EtapaDeal, PreguntaDeEtapa>> = {
       { id: "se_movio", etiqueta: "Se movió", accion: { tipo: "llamada", uso: "reprogramar" }, soloConCita: true },
       // Con la cita ya fallida (Re-agenda) no hay cita que mover: se agenda una nueva (E7 limpia el pendiente).
       { id: "agendar_nueva", etiqueta: "Agendar nueva cita", accion: { tipo: "llamada", uso: "agendar" }, soloSinCita: true },
-      { id: "fallida", etiqueta: "No asistió o canceló", accion: { tipo: "llamada", uso: "fallida" }, soloConCita: true },
+      { id: "fallida", etiqueta: `${ETIQUETA_DE_RESULTADO.no_show} o canceló`, accion: { tipo: "llamada", uso: "fallida" }, soloConCita: true },
       proximaCohorte("agendado", true),
       dejarParaMasAdelante,
       descartar(),

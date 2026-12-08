@@ -6,7 +6,8 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { crearCreadorAccion, crearTipoDePiezaAccion } from "@/app/(app)/media/acciones";
 import { DetalleDePieza } from "./detalle-de-pieza";
-import { BadgeDeEstado, fechaLegible } from "./estado-de-pieza";
+import { fecha } from "@/lib/format";
+import { BadgeDeEstado } from "./estado-de-pieza";
 import { DialogoDeMedia, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { FormularioDePieza } from "./formulario-de-pieza";
 import type { OpcionesDeMedia, PiezaVista } from "./tipos";
@@ -63,7 +64,7 @@ export function PanelDeMedia({ piezas, opciones, barra, filtrado }: { piezas: Pi
                     <span className="block truncate text-xs text-muted-foreground">{p.tipo} · {p.red ?? "Sin red"}</span>
                   </span>
                   <span className="order-3 text-xs text-muted-foreground sm:order-none sm:text-sm sm:text-foreground">{p.creador}</span>
-                  <span className="order-4 text-xs text-muted-foreground sm:order-none sm:text-sm sm:text-foreground">{p.permanente ? "Sin fecha" : fechaLegible(p.fecha)}</span>
+                  <span className="order-4 text-xs text-muted-foreground sm:order-none sm:text-sm sm:text-foreground">{p.permanente ? "Sin fecha" : p.fecha ? fecha(p.fecha) : "—"}</span>
                   <span><BadgeDeEstado estado={p.estado} /></span>
                 </button>
               </li>

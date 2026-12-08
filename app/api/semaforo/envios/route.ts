@@ -4,7 +4,7 @@ import { tokensMeta } from "@/lib/integraciones";
 import { db } from "@/lib/db";
 import { cuentasPublicitarias, fotosPauta } from "@/lib/db/schema";
 import { diaCalendarioAnterior } from "@/lib/dias-habiles";
-import { fechaDeInstanteEnBogota, horaEnBogota, isoEnBogota } from "@/lib/format";
+import { fechaDeInstanteEnBogota, horaEnBogota, horaEnPunto, isoEnBogota } from "@/lib/format";
 import { sincronizarDiaEnCurso } from "@/lib/pauta/dia-en-curso";
 import { saludDeCuentasMeta } from "@/lib/pauta/salud-cuentas";
 import { sincronizarPautaEnVentana } from "@/lib/pauta/sincronizar";
@@ -18,10 +18,6 @@ import { semaforoDelPrograma } from "@/lib/semaforo/semaforo";
 import { secretoDeSemaforoValido } from "@/lib/semaforo/secreto";
 
 export const runtime = "nodejs";
-
-function horaTexto(hora: number): string {
-  return `${String(hora).padStart(2, "0")}:00`;
-}
 
 async function ultimaFoto(programId?: string): Promise<Date | null> {
   const [fila] = await db.select({ tomadaEn: fotosPauta.tomadaEn })
@@ -266,8 +262,8 @@ export async function POST(request: Request) {
     configuracion: reportes.map((reporte) => ({
       programa: reporte.programa,
       destino: reporte.destino,
-      horas: reporte.horas.map(horaTexto),
-      horaCierre: reporte.horaCierre === null ? null : horaTexto(reporte.horaCierre),
+      horas: reporte.horas.map(horaEnPunto),
+      horaCierre: reporte.horaCierre === null ? null : horaEnPunto(reporte.horaCierre),
     })),
   });
   return Response.json(respuesta);

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { horasDisponiblesAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { Button } from "@/components/ui/button";
-import { hoyEnBogota } from "@/lib/format";
+import { diaLegibleEnBogota, horaLegibleEnBogota, hoyEnBogota } from "@/lib/format";
 import type { HorarioDeEvento } from "@/lib/calendly/escritura";
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -22,9 +22,7 @@ const NOMBRE_DIA: Record<string, string> = {
 };
 
 function mostrarHora(hora: string): string {
-  return new Date(`2026-01-05T${hora}:00-05:00`).toLocaleTimeString("es-CO", {
-    timeZone: "America/Bogota", hour: "numeric", minute: "2-digit",
-  });
+  return horaLegibleEnBogota(new Date(`2026-01-05T${hora}:00-05:00`));
 }
 
 function lineaDeHorario(horario: HorarioDeEvento | null): string {
@@ -79,7 +77,7 @@ export function SelectorDeHora({ dealId, valor, onChange }: {
   const horario = cargando ? null : respuesta.horario;
   const porDia = new Map<string, Date[]>();
   for (const hora of horas) {
-    const dia = hora.toLocaleDateString("es-CO", { timeZone: "America/Bogota", weekday: "long", day: "numeric", month: "short" });
+    const dia = diaLegibleEnBogota(hora);
     porDia.set(dia, [...(porDia.get(dia) ?? []), hora]);
   }
   const manualElegida = valor?.tipo === "manual" ? valor : { tipo: "manual" as const, dia: hoyEnBogota(), hora: "", link: "" };
@@ -101,7 +99,7 @@ export function SelectorDeHora({ dealId, valor, onChange }: {
                 variant={valor?.tipo === "calendly" && valor.fecha.getTime() === hora.getTime() ? "default" : "outline"}
                 onClick={() => { setManual(false); onChange({ tipo: "calendly", fecha: hora }); }}
               >
-                {hora.toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" })}
+                {horaLegibleEnBogota(hora)}
               </Button>
             ))}
           </div>

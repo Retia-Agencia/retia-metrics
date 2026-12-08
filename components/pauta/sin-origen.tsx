@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { armarCifra } from "@/lib/metricas/cifra";
 import { explicacionDe } from "@/lib/metricas/explicacion";
 import { cifrasDeSinOrigen, type ContextoDeOrigen } from "@/lib/pauta/cifras-de-origen";
-import { num } from "@/lib/format";
+import { num, pct } from "@/lib/format";
 import type { VistaOrigen } from "@/lib/queries/origen";
 import { trazaPorAnuncio } from "@/lib/queries/traza-por-anuncio";
 
@@ -31,7 +31,7 @@ export async function SinOrigen({ contexto, programId, rango, vistaOrigen, hrefP
   const sinUtm = armarCifra({
     concepto: "registros_sin_utm", explicacion: explicacionDe("registros_sin_utm", { universo: "todas" }), valor: traza.registros.sinUtm,
     filtros, periodo: contexto.periodo,
-    linea: { antes: "de ", cifra: num(traza.registros.total), despues: ` registros${porcentajeSinUtm === null ? "" : ` (${Math.round(porcentajeSinUtm * 100)} %)`}` },
+    linea: { antes: "de ", cifra: num(traza.registros.total), despues: ` registros${porcentajeSinUtm === null ? "" : ` (${pct(porcentajeSinUtm, 0)})`}` },
   });
   return (
     <Card aria-labelledby="sin-origen" data-testid="sin-origen">

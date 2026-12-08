@@ -44,6 +44,27 @@ export function pct(fraccion: number, decimales = 1): string {
 }
 
 /**
+ * Una razón entre dos magnitudes (costo por agenda sobre meta, ROAS): "1,25 ×". Dos decimales por defecto.
+ * Lleva su unidad "×" siempre, igual que `pct` lleva "%": un número pelado no dice si es razón, cantidad o fracción.
+ * Recibe un número; si puede faltar, la pantalla decide el vacío con `DatoOVacio` (N5), no con un texto propio.
+ */
+export function razon(valor: number, decimales = 2): string {
+  return `${num(valor, decimales)} ×`;
+}
+
+/**
+ * Un número grande para un eje: 4000 se lee "4K" y 2500000 "2,5M". Solo para ejes de gráfica, donde el valor exacto
+ * ya va en el tooltip y en la tabla. Coma decimal y sin separador de miles, como el resto del sistema.
+ */
+export function abreviado(valor: number): string {
+  const abs = Math.abs(valor);
+  const corto = (n: number, sufijo: string) => `${String(Math.round(n * 10) / 10).replace(".", ",")}${sufijo}`;
+  if (abs >= 1_000_000) return corto(valor / 1_000_000, "M");
+  if (abs >= 10_000) return corto(valor / 1_000, "K");
+  return String(Math.round(valor * 100) / 100).replace(".", ",");
+}
+
+/**
  * Un monto con su moneda al lado, despachando por el texto que trae la fila de la
  * base. La moneda NUNCA se convierte ni se omite: hay caja en USD y pauta en COP y
  * no existe una TRM historica unica (restriccion dura de AGENTS.md). Una moneda que
@@ -119,6 +140,19 @@ const soloHoraEnBogota = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
+});
+const horaLegible = new Intl.DateTimeFormat("es-CO", {
+  timeZone: "America/Bogota",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+const horaDelDia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", hour: "2-digit", hourCycle: "h23" });
+const diaLegible = new Intl.DateTimeFormat("es-CO", {
+  timeZone: "America/Bogota",
+  weekday: "long",
+  day: "numeric",
+  month: "short",
 });
 
 /**
@@ -203,6 +237,26 @@ export function horaEnBogota(instante: Date | string): string | null {
   const fecha = new Date(instante);
   if (Number.isNaN(fecha.getTime())) return null;
   return soloHoraEnBogota.format(fecha);
+}
+
+/** La hora de un instante en Bogotá para leerla en pantalla: "9:05 a. m.". `horaEnBogota` es la de máquina ("09:05"). */
+export function horaLegibleEnBogota(instante: Date | string): string {
+  return horaLegible.format(new Date(instante)).replace(/\s+/g, " ");
+}
+
+/** La hora del reloj (0 a 23) de un instante en Bogotá, para decidir "antes o después de las 18". */
+export function horaDelDiaEnBogota(instante: Date | string): number {
+  return Number(horaDelDia.format(new Date(instante)));
+}
+
+/** El día de un instante en Bogotá con su nombre: "lunes, 5 ene". Agrupa las horas de una cita por día. */
+export function diaLegibleEnBogota(instante: Date | string): string {
+  return diaLegible.format(new Date(instante));
+}
+
+/** Una hora en punto como la pide un contrato de máquina: 9 → "09:00". */
+export function horaEnPunto(hora: number): string {
+  return `${String(hora).padStart(2, "0")}:00`;
 }
 
 /**

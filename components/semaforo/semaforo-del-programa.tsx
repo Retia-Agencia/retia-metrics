@@ -3,18 +3,10 @@ import { Badge } from "@/components/ui/badge";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/lib/db";
-import { cop } from "@/lib/format";
+import { cop, horaDelDiaEnBogota, horaLegibleEnBogota } from "@/lib/format";
 import { ROTULO_DE_TONO } from "@/lib/metricas/cifra";
 import { cifrasDelSemaforo } from "@/lib/semaforo/cifras-del-semaforo";
 import { semaforoDelPrograma, type MetricaSemaforo } from "@/lib/semaforo/semaforo";
-
-function horaEnBogota(instante: Date): number {
-  return Number(new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Bogota",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).format(instante));
-}
 
 function costo(valor: number | null): string {
   return valor === null ? "Sin costo" : cop(valor);
@@ -22,12 +14,7 @@ function costo(valor: number | null): string {
 
 function Trayectoria({ puntos }: { puntos: MetricaSemaforo["trayectoria"] }) {
   if (puntos.length === 0) return <span>Sin fotos todavía.</span>;
-  return <span>{puntos.map((punto) => `${punto.hora.slice(0, 2)}h ${costo(punto.costo)}`).join(" → ")}</span>;
-}
-
-function horaTexto(instante: Date): string {
-  return new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hour12: true })
-    .format(instante).replace(/\s+/g, " ");
+  return <span>{puntos.map((punto) => `${punto.hora} ${costo(punto.costo)}`).join(" → ")}</span>;
 }
 
 /**
@@ -46,9 +33,9 @@ export async function SemaforoDelPrograma({ programId, programa, comparar = fals
     <CardContent><p className="text-sm text-muted-foreground">{esCanalSinGasto(corte) ? ROTULO_GASTO_SOLO_META : ROTULO_COSTO_NO_DISPONIBLE}</p></CardContent>
   </Card>;
   const ahora = new Date();
-  const tipo = horaEnBogota(ahora) >= 18 ? "cierre" : "dia";
+  const tipo = horaDelDiaEnBogota(ahora) >= 18 ? "cierre" : "dia";
   const metrica = await semaforoDelPrograma(db, { programId, ahora, tipo, corte: corteSinElCanalMeta(corte) });
-  const cifras = cifrasDelSemaforo({ metrica, tipo, hora: horaTexto(ahora), comparar, programa, corte });
+  const cifras = cifrasDelSemaforo({ metrica, tipo, hora: horaLegibleEnBogota(ahora), comparar, programa, corte });
   const problemas = metrica.notas.filter((nota) => nota.tipo === "problema");
 
   return (
