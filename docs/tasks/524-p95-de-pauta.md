@@ -3,7 +3,7 @@ id: 524
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.4 (p95 con 30 peticiones) · contrato de rendimiento · Done del 438 que pasó aquí"
 depends: [438]
-status: en main  # 8-dic: paso 1 medido sobre main (p95 5,7 a 6,0 s); paso 2 en el PR #202 (p95 2,3 a 2,6 s en la rama); falta medir los dos sobre main
+status: done  # 8-dic: p95 con 30 sobre main 3667aa1d de 2,4 a 2,6 s en las dos rutas de Pauta (meta 3 s); paso 1 en #201, paso 2 en #202
 ---
 
 # 524 · Hub › Pauta responde en menos de 3 s con 30 peticiones a la vez
@@ -81,6 +81,8 @@ sola tras calentar y luego tres rondas de 30 concurrentes; p95 por rango más ce
 | `main` 138a5892 (paso 1) | `/hub?seccion=pauta` | 0,24 s | 5,78 · 5,69 · 5,84 s | 1.425 KB |
 | Rama del paso 2 (pasos 1 y 2) | `/p/comunicarte-local/hub?seccion=pauta` | 0,15 s | 2,59 · 2,51 · 2,31 s | 1.595 KB |
 | Rama del paso 2 (pasos 1 y 2) | `/hub?seccion=pauta` | 0,12 s | 2,45 · 2,53 · 2,42 s | 1.421 KB |
+| **`main` 3667aa1d (pasos 1 y 2, final)** | `/p/comunicarte-local/hub?seccion=pauta` | 0,16 s | **2,62 · 2,51 · 2,43 s** | 1.595 KB |
+| **`main` 3667aa1d (pasos 1 y 2, final)** | `/hub?seccion=pauta` | 0,13 s | **2,56 · 2,47 · 2,33 s** | 1.421 KB |
 
 El HTML casi no cambia (los 5 KB por celda de antes se vuelven la entrada de la lectura); la ganancia es CPU del render.
 
@@ -100,6 +102,7 @@ canal es `paid`, no un uuid, y el primer zod lo rechazaba.
 - [x] Paso 1 medido sobre `main` con el método del estudio §13.4 (esperado ~5,7 s con 30): 5,7 a 6,0 s en las dos rutas.
 - [x] Paso 2: la evidencia de la tabla semanal se lee al abrir la celda; las cifras y la lista de cada celda son las
       mismas que antes (comparadas una vez en la sesión, modo rápido del 14-nov): 3.240 celdas, 0 diferencias.
-- [ ] p95 de `/p/[programa]/hub?seccion=pauta` y `/hub?seccion=pauta` con 30 peticiones ≤ 3 s, medido sobre `main`
-      (en la rama: 2,3 a 2,6 s; falta repetirlo sobre `main` tras el merge).
-- [ ] Typecheck, lint, build y CI verdes; tracker y `status:` iguales (typecheck, lint y build verdes en local; falta el CI).
+- [x] p95 de `/p/[programa]/hub?seccion=pauta` y `/hub?seccion=pauta` con 30 peticiones ≤ 3 s, medido sobre `main`
+      3667aa1d: 2,62 · 2,51 · 2,43 s y 2,56 · 2,47 · 2,33 s.
+- [x] Typecheck, lint, build y CI verdes (#202: 11 de 11; revisión adversarial de Codex sin hallazgos); tracker y
+      `status:` iguales.
