@@ -1,5 +1,10 @@
 ## Conventions
 
+- **Antes de agregar una consulta a una pantalla, mira su fila en el presupuesto** (445, 8-dic):
+  `tests/consultas-por-pagina.test.ts` tiene un tope exacto de consultas por página y `docs/agents/contratos.md` las
+  reglas (por conjunto con `inArray`, contar en SQL, una lectura por solicitud, nunca una consulta dentro de
+  `.map(async`). Si la consulta sube el tope, justifícalo en el mismo commit; si cabe en una lectura que la página ya
+  hace, amplía esa lectura. Busca primero qué quitar.
 - **El gestor de paquetes es `npm`, no `pnpm`** (ADR 0001). Donde una instruccion diga `pnpm X`,
   corre `npm run X`.
 - **`revalidatePath` NO refresca la pantalla que acaba de escribir.** Una server action que muta

@@ -607,5 +607,57 @@ hacía en la §13.8 (el tiempo real por ruta) la responde `vercel logs --query c
 4. **Prefetch:** código listo (442), falta medirlo con el 436 en producción.
 5. **Cambiar de plan o de pooler:** sin cambio; la cuenta de conexiones y la región son el 441 (`todo`, sesión principal).
 
-### 14.5 Lo que sigue abierto
-Ver la lista del ticket 445.
+### 14.5 Lo que sigue abierto (8-dic)
+- **443** (JavaScript de primera carga por ruta, sin medir) y **444** (qué se cachea, no existe `lib/cache/`): siguen como
+  tickets propios; el 445 se cerró sin ellos por decisión de Mani del 8-dic y sus filas en `docs/agents/contratos.md` dicen
+  "pendiente".
+- **Decisiones de la §10 que cambiaron desde el 17-nov:** la 4 (prefetch) la cerró el 471: `<Enlace precarga>` con una regla
+  de ESLint, sin medir el peso en producción; la 5 (plan, pooler, región) se movió al 471: la región es `cle1` (medida el
+  4-dic, `ms/consulta` −42 % a −77 %) y la cuenta de conexiones con números **sigue sin escribirse**.
+- **La brecha de la §14.6** (producción contra topes del guardián) no tiene ticket: queda para decisión de Mani.
+
+### 14.6 Inventario de Vercel con el medidor del 436 (8-dic-2026)
+
+**Cómo se midió.** `vercel logs --query costo --json --environment production`, producción, del 7-dic 13:23 al 8-dic 11:16
+(hora de Bogotá; la ventana pedida fue de 24 h y las últimas dos horas no trajeron líneas), **391 peticiones únicas** (por
+`id` de log). La CLI devuelve como máximo 50 líneas por consulta: se pidieron ventanas de 1 h y las que llegaron a 50 se
+partieron en 15 min, 3 min y 1 min hasta quedar por debajo (la más densa, de 3 min, trajo 56 en tres ventanas de 1 min).
+`GET` y `POST` de la misma ruta van juntos (un `POST` re-renderiza). `ms` es el total dentro de la función; percentil por
+rango más cercano; con menos de 20 peticiones el p95 es indicativo, no estadístico. El patrón de la ruta no distingue
+`?seccion=`: el Hub de un programa mezcla sus secciones.
+
+| Ruta (patrón) | n | ms p50 | ms p95 | consultas p50 | consultas p95 | idénticas (máx.) | Tope del guardián | ¿Sobre el tope? |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| `/p/[programa]/deals` | 171 | 169 | 496 | 31 | 31 | 0 | 22 | sí |
+| `/p/[programa]/deals/[id]` | 114 | 623 | 1.083 | 81 | 92 | 17 | 51 | sí |
+| `/p/[programa]/calls` | 28 | 114 | 199 | 12 | 16 | 3 | 9 | sí |
+| `/p/[programa]/hub` | 27 | 863 | 2.107 | 76 | 144 | 73 | 20 a 63 según sección | sí |
+| `/p/[programa]/students` | 12 | 162 | 494 | 18 | 21 | 0 | 2 | sí |
+| `/mi-espacio` | 8 | 577 | 1.142 | 49 | 228 | 180 | 41 (closer) | sí |
+| `/p/[programa]/leads/[id]` | 7 | 70 | 105 | 14 | 14 | 1 | 10 | sí |
+| `/p/[programa]/leads` | 7 | 170 | 262 | 14 | 14 | 0 | 10 | sí |
+| `/p/[programa]/programa` | 5 | 610 | 1.060 | 38 | 51 | 0 | 29 | sí |
+| `/hub` (todos los programas) | 3 | 2.466 | 2.792 | 287 | 315 | 5 | 29 a 160 según sección | sí |
+| `/` | 3 | 90 | 101 | 2 | 5 | 1 | 0 (`SIN_CONSULTAS`) | sí |
+| `/ajustes/usuarios` | 3 | 47 | 68 | 10 | 14 | 4 | 7 | sí |
+| `/ajustes` | 2 | 204 | 306 | 1 | 4 | 0 | 0 (`SIN_CONSULTAS`) | sí |
+| `/nerd-stats` | 1 | 654 | 654 | 24 | 24 | 0 | 16 | sí |
+
+**Lectura (solo lo medido).**
+- **El tope del guardián no es comparable con esta tabla.** El guardián mide el cargador de la página con una siembra mínima
+  (3 programas, rol closer o developer según la fila) y el medidor cuenta todas las consultas de la petición real: layout,
+  sesión, menú, acciones `POST` y filas reales. Por eso las 14 rutas con tráfico aparecen sobre su tope y eso **no** prueba una
+  regresión; tampoco prueba lo contrario. Hasta que alguien lo investigue, el criterio "ninguna sobre su tope" del ticket 445
+  no se puede afirmar con esta evidencia ni negar. `/` y `/ajustes` (0 en el guardián, 1 a 5 aquí) dan una cota de lo que cuesta
+  el marco de una petición.
+- **`identicas > 0` en producción** (`/mi-espacio` 180, `/p/[programa]/hub` 73, `deals/[id]` 17) mientras el guardián exige 0.
+  Es un hallazgo sin causa verificada: puede venir de una acción `POST`, de un rol que el guardián no siembra o de un camino que
+  no cubre. `/mi-espacio` y `/hub` tienen 8 y 3 peticiones: cifras indicativas.
+- **Milisegundos contra el 17-nov (§13.8), tráfico y base distintos, n pequeña:** `deals/[id]` p50 1.214 → 623 y p95
+  1.766 → 1.083; `students` 304 → 162 y 574 → 494; `deals` 250 → 169 y 836 → 496; `calls` 283 → 114 y 544 → 199; Hub del
+  programa 1.502 → 863 y 2.705 → 2.107. La región `cle1` (4-dic, 471) explica parte; las consultas por ruta **no bajaron**
+  (`deals/[id]` 77 → 81 en p50, `students` 14 → 18, `deals` 26 → 31). `programa` sí bajó (48 → 38).
+- **No tuvieron tráfico en la ventana** el resto de las páginas del guardián (31 secciones y 12 sin consultas, §14.3): no se
+  midieron en producción.
+- **Sigue sin medirse:** JavaScript de primera carga (443) y el peso del prefetch en producción.
+- Reproducir: el comando de `docs/agents/feedback-loops.md` (« Medir una pantalla en producción»), una vez por ventana.

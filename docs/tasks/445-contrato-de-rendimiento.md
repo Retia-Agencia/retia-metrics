@@ -3,7 +3,7 @@ id: 445
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §8 · AGENTS.md › Contratos · decisión 2 de la §10"
 depends: [435, 436, 437, 438, 439, 440, 441, 442]
-status: en curso  # 8-dic (decisión de Mani): 443 y 444 salen de las dependencias; se cierra con lo que ya mide y documenta
+status: done  # 8-dic: cerrado con lo medido y documentado; 443 y 444 salen de las dependencias (decisión de Mani) y siguen como tickets propios
 ---
 
 # 445 — El contrato de rendimiento, escrito y vigilado
@@ -62,14 +62,21 @@ marca la solución con `inArray`). Una expresión regular no ve una consulta esc
 bucle: por eso el contrato fuerte es la prueba de 3 contra 6 del presupuesto; este guardián es la alarma temprana.
 
 ## Done cuando
-- [ ] Las filas de arriba en AGENTS.md › Contratos con los números reales de cada ticket cerrado, y los cuatro
-      cambios de texto listados.
+- [x] Las filas de arriba en `docs/agents/contratos.md` (donde vive «AGENTS.md › Contratos») y los cuatro cambios de texto: *Rendimiento y escala*
+      en `restricciones.md`, *Feedback loops*, *Agent skills 2e* y *Conventions*. Las filas de **Qué recibe el navegador** (443) y **Qué se
+      cachea** (444) quedan escritas como pendientes con su ticket, sin guardián; **Presupuesto de conexiones** dice que la cuenta con números
+      no está escrita (471); **Índices** es regla de revisión sin número.
 - [x] `tests/n-mas-uno-guardian.test.ts` verde y mordido en los dos sentidos (pedido por Mani el 7-dic; ver «Avance 7-dic»).
-- [ ] `docs/contrato-metricas-y-datos.md`: los guardianes de rendimiento pasan de propuestos a existentes.
-- [ ] El estudio (`docs/estudio-rendimiento-y-conexion.md`) gana una sección final "Cerrado": qué se midió antes y
-      después por ruta (consultas, ms en Vercel, JavaScript), y sus decisiones de la §10 respondidas.
-- [ ] Inventario final de las 37 páginas con el medidor del 436, pegado en el estudio; ninguna sobre su tope.
-- [ ] Checkpoint verde que incluya los tickets 435 a 442; tracker y `status:` iguales (N9).
+- [x] `docs/contrato-metricas-y-datos.md` §8: los guardianes de rendimiento que existen pasan de propuestos a existentes; quedan
+      pendientes solo peso de cliente (443) y caché (444).
+- [x] El estudio gana la §14 «Cerrado»: antes y después por ruta, ms y JavaScript (lo no medido, dicho) y las decisiones de la §10
+      respondidas (17-nov, actualizada el 8-dic en la §14.5).
+- [x] Inventario con el medidor del 436 pegado en el estudio, §14.6 (8-dic, 391 peticiones de 14 rutas con tráfico). **No se cumple
+      «ninguna sobre su tope»:** las 14 aparecen sobre el tope del guardián, que mide otro escenario (§14.6). Es un hallazgo abierto
+      sin ticket, a decisión de Mani; no se afirma ni se niega una regresión. Las demás páginas no tuvieron tráfico y no se midieron.
+- [x] Checkpoint de los tickets 435 a 442: no se corrió uno nuevo (ningún test corre en local). Cada ticket cerró con su propia evidencia
+      (435 a 440 `done`; 441 y 442 fusionados en 471); el 8-dic Mani aceptó cerrar el 445 con lo medido.
+      443 y 444 quedan fuera: **movidos a sus tickets** (ver «Avance 8-dic»).
 
 ## Avance (17-nov)
 
@@ -83,19 +90,19 @@ Hecho, con evidencia:
       el inventario de las 31 secciones de página con su tope y las decisiones de la §10 respondidas.
 - [x] Encabezado del estudio: ya no dice "sin plan aprobado".
 
-**Falta, y de quién depende (no está marcado):**
-- [ ] **438 cierre** (el PR 31 entró con las fases A y B1): tabla semanal de Pauta, `detallesPorCohorte`, Hub de todos
+**Faltaba el 17-nov (resuelto o movido el 8-dic, ver «Avance 8-dic»):**
+- **438 cierre** (el PR 31 entró con las fases A y B1): tabla semanal de Pauta, `detallesPorCohorte`, Hub de todos
       por `program_id in (…)`, p95 de 30 peticiones. De él dependen el guardián `n-mas-uno` (sus excepciones se conocen al
       cerrar) y la fila "Consultar por conjunto" sin "en curso".
-- [ ] **Guardián `tests/n-mas-uno-guardian.test.ts`** y el de `porPagina: Number.MAX_SAFE_INTEGER` / `jsonb` entero (depende del 438).
-- [ ] **Fila "Presupuesto de conexiones"** (441, `todo`, sesión principal: la cuenta con números vive en `docs/operations.md`).
-- [ ] **Fila "Qué precarga"** (442, código listo, falta medirlo en producción) y su guardián `enlace-guardian` (existe; falta el número).
-- [ ] **Fila "Qué recibe el navegador"** (443, `todo`) y **"Qué se cachea"** (444, `todo`, depende además del 438).
-- [ ] **Fila "Índices"**: sin ticket que la mida; se escribe con el primer `EXPLAIN` a 10×.
-- [ ] Los cuatro cambios de texto de AGENTS.md: *Rendimiento y escala* (hechos medidos del 14-nov), *Feedback loops* (medir una
+- **Guardián `tests/n-mas-uno-guardian.test.ts`** y el de `porPagina: Number.MAX_SAFE_INTEGER` / `jsonb` entero (depende del 438).
+- **Fila "Presupuesto de conexiones"** (441, `todo`, sesión principal: la cuenta con números vive en `docs/operations.md`).
+- **Fila "Qué precarga"** (442, código listo, falta medirlo en producción) y su guardián `enlace-guardian` (existe; falta el número).
+- **Fila "Qué recibe el navegador"** (443, `todo`) y **"Qué se cachea"** (444, `todo`, depende además del 438).
+- **Fila "Índices"**: sin ticket que la mida; se escribe con el primer `EXPLAIN` a 10×.
+- Los cuatro cambios de texto de AGENTS.md: *Rendimiento y escala* (hechos medidos del 14-nov), *Feedback loops* (medir una
       pantalla y el bucle de conexión), *Agent skills 2e* y *Conventions*. Solo el de «el estudio ya no dice sin plan» está hecho.
-- [ ] Inventario final con el medidor del 436 en producción (la tabla de la §14.3 es del guardián, no de Vercel).
-- [ ] Checkpoint verde que incluya 435 a 442.
+- Inventario final con el medidor del 436 en producción (la tabla de la §14.3 es del guardián, no de Vercel).
+- Checkpoint verde que incluya 435 a 442.
 
 ## Avance (7-dic, `445-guardian-n-mas-uno`)
 - Guardián n-mas-uno como test, `tests/n-mas-uno-guardian.test.ts`, y no como regla de ESLint: `docs/agents/tests.md:58-59` prefiere lint para lo que una regla puede ver, pero Mani pidió el test el 7-dic («No, quiero el test»). Lee `lib/`, `app/` y `components/` como `tests/vigencia-centralizada.test.ts`; caza una consulta `db.`/`tx.` (`select`, `selectDistinct`, `selectDistinctOn`, `execute`, `query`) dentro del cuerpo de un `.map(async` (acotado contando paréntesis, para no marcar la siguiente consulta del archivo) y `porPagina: Number.MAX_SAFE_INTEGER`.
@@ -103,3 +110,19 @@ Hecho, con evidencia:
 - Mordido en los dos sentidos dentro del propio test: una fuente sintética con la consulta en el bucle y otra con `MAX_SAFE_INTEGER` dan hallazgo; la misma solución con `inArray` fuera del bucle, `porPagina: 50` y un `.map(async` sin base (con una consulta después, fuera) no dan ninguno. Una excepción sin hallazgos hace fallar el test.
 - `docs/agents/contratos.md` y `docs/contrato-metricas-y-datos.md` §8 dicen que el guardián existe.
 - **8-dic (decisión de Mani):** 443 y 444 salen de sus dependencias (siguen abiertos como tickets propios) y el 445 se cierra con lo que ya mide y documenta. Falta el trabajo de docs y la medición.
+
+## Avance (8-dic)
+Cierre con lo que ya se mide y documenta (decisión de Mani del 8-dic: 443 y 444 salen de las dependencias).
+- **Filas y texto:** `docs/agents/contratos.md` ganó **Presupuesto de conexiones**, **Qué precarga**, **Qué recibe el navegador**,
+  **Qué se cachea** e **Índices**; **Consultar por conjunto** pasa de «en curso» a cerrado (438, 8-dic). Los cuatro cambios de texto
+  quedaron en `restricciones.md` (ancla `#costo-medido`), `feedback-loops.md` (medir una pantalla con `vercel logs --query costo`
+  y el bucle de conexión), `skills.md` (2e) y `convenciones.md`. `AGENTS.md` no se tocó: sus líneas de puntero no cambian.
+- **Hechos que corrigen el texto del ticket:** el guardián de precarga es una regla de ESLint (no `tests/enlace-guardian.test.ts`)
+  y el de un solo pool también (no `tests/base-portable.test.ts`); no existen `tests/peso-de-cliente.test.ts`, `tests/cache-con-dueno.test.ts`
+  ni `lib/cache/`; la cuenta de conexiones con números del 441 nunca se escribió (el 471 la absorbió sin cerrarla).
+- **Medición (estudio §14.6):** 391 peticiones únicas, 7-dic 13:23 a 8-dic 11:16 (Bogotá), 14 rutas con tráfico, p50/p95 de ms y consultas.
+  Todas quedan sobre el tope del guardián, que no es comparable (otra siembra, solo el cargador); `identicas > 0` en producción
+  (`/mi-espacio` 180, Hub del programa 73, `deals/[id]` 17) contra 0 exigido por el guardián: hallazgo sin causa verificada. Los ms bajaron
+  desde el 17-nov (`deals/[id]` p50 1.214 → 623); las consultas por ruta no.
+- **Movido, no hecho:** peso de cliente y caché (443, 444) siguen abiertos y sus guardianes no existen; la brecha producción contra topes
+  del guardián espera decisión de Mani.

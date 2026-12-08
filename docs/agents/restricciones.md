@@ -373,6 +373,16 @@ que hay que re-pensar el diseno:
 - **El sync completo cabe en el limite de una funcion de Vercel.** Con inserciones fila por fila
   tardaba 161 segundos y se pasaba; con lotes de 200 tarda 4,0 segundos para 1.253 personas.
   Cualquier operacion nueva sobre el set completo se escribe por lotes desde el principio.
+<a id="costo-medido"></a>
+- **El costo de una pantalla es el número de idas y vueltas a la base y los megas que baja, no lo que tarda cada
+  consulta** (medido el 14-nov, `docs/estudio-rendimiento-y-conexion.md` §13.2): las consultas tardan de 0,06 a 23 ms
+  dentro de la base (`EXPLAIN (ANALYZE, BUFFERS)`); lo que pesa es la ida y vuelta (101 ms desde local) y transferir
+  columnas grandes (una consulta que bajaba 5,96 MB de `jsonb` para contar). El techo no es la CPU sino el pool del
+  pooler (§13.4: con 4 instancias × 10 conexiones, 13 de 16 renders pesados terminaron y el resto falló por
+  `ECHECKOUTTIMEOUT`). Por eso una pantalla nueva se mide con el medidor del 436 (`docs/agents/feedback-loops.md`) y
+  entra con su fila en `docs/agents/contratos.md` (conexión, fallar rápido, consultar por conjunto, contar en SQL,
+  cuánto cuesta un render). Los tickets 435 a 440, 447 y 524 son la evidencia; la tabla de producción del 8-dic está
+  en el estudio §14.6.
 <a id="escala-real"></a>
 - **Escala real hoy: ~3.000 filas por hoja, dos programas, 5 usuarios concurrentes.** No es un
   sistema de alto trafico y no hay que disenarlo como si lo fuera. Si el volumen se multiplica

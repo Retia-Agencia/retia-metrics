@@ -69,6 +69,15 @@ The agent should run these to get fast signal on whether code works. Keep them c
   `consultar_datos` del MCP es para los usuarios del CRM (ve solo `mcp_lectura` y lo que su rol permite), no
   para diagnosticar. Logs de Storage y de la API: el conector de Supabase ya ve la organizacion "Agencia - Dani"
   (proyecto `CRM Retia`). Escribir en produccion sigue pidiendo el ok de Mani.
+- **Medir una pantalla en producción (436, 445):** cada petición escribe una línea `{"costo":{"ruta","consultas","identicas","nMasUno","msEnBase","ms"}}`.
+  `vercel logs --query costo --json --environment production --since 2h --until 1h --limit 1000` (el repo ya está enlazado;
+  la CLI 59 devuelve como máximo 50 líneas por consulta: si una ventana trae 50, partirla en ventanas más cortas hasta que
+  baje de 50). Se agrupa por `ruta` y se saca p50 y p95 de `ms` y `consultas`; la tabla del 8-dic y el método están en
+  `docs/estudio-rendimiento-y-conexion.md` §14.6. En local, `npm run dev:local` imprime la misma línea. Compara contra el
+  tope de la página en `tests/consultas-por-pagina.test.ts`, sabiendo que no es el mismo escenario (§14.6).
+- **Bucle de conexión (435):** `tests/conexion-pooler.test.ts` corre contra Postgres real con `DATABASE_URL_PRUEBA_POSTGRES`
+  y solo en el CI (regla de arriba: ningún test corre en local). Para el pooler de producción no hay comando local:
+  la prueba de 4 instancias × 10 conexiones de la §13.4 del estudio cargó el pooler real y no debe repetirse contra producción.
 - **Cuadre read-only del Hub (510):** `npx tsx scripts/cuadre-del-hub.ts --programa comunicarte` compara las cifras del Hub
   contra las vistas de definición para todas las combinaciones de filtros; abre una transacción `read only` y nunca escribe.
 - **CI:** `.github/workflows/ci.yml` corre `npm ci`, typecheck, lint, test y build en cada PR y en cada push a `main`.
