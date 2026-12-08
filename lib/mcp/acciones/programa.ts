@@ -31,10 +31,18 @@ const idDePrograma = z.string().uuid("Programa inválido.").describe("Programa a
 // ───────────────────────────────────────────── editar programa
 
 /**
- * El esquema de la pantalla SIN el slug (decisión de Mani, 8-dic: las URLs guardadas dependen de él y el MCP nunca lo
+ * Los validadores de la pantalla (`esquemaPrograma.shape`), una llave por campo y SIN el slug (decisión de Mani, 8-dic: las URLs guardadas dependen de él y el MCP nunca lo
  * cambia) y parcial: lo que no viene conserva su valor actual. `.strict()` rechaza un `slug` que alguien fuerce.
  */
-const argumentosEditar = esquemaPrograma.omit({ slug: true }).partial().extend({ programa_id: idDePrograma }).strict();
+const argumentosEditar = z.object({
+  programa_id: idDePrograma,
+  nombre: esquemaPrograma.shape.nombre.optional(),
+  web_url: esquemaPrograma.shape.webUrl.optional(),
+  calendly_url: esquemaPrograma.shape.calendlyUrl.optional(),
+  dias_sin_actividad: esquemaPrograma.shape.diasSinActividad.optional(),
+  muestra_minima_conversion: esquemaPrograma.shape.muestraMinimaConversion.optional(),
+  corte_pago_rapido_dias: esquemaPrograma.shape.cortePagoRapidoDias.optional(),
+}).strict();
 
 interface ObjetivoEditar extends ObjetivoAccionMcp {
   datos: z.output<typeof argumentosEditar>;
@@ -47,11 +55,11 @@ function entradaCompleta(actual: ProgramaGeneral, datos: ObjetivoEditar["datos"]
   return {
     nombre: datos.nombre ?? actual.nombre,
     slug: actual.slug,
-    webUrl: datos.webUrl !== undefined ? datos.webUrl : actual.webUrl,
-    calendlyUrl: datos.calendlyUrl !== undefined ? datos.calendlyUrl : actual.calendlyUrl,
-    diasSinActividad: datos.diasSinActividad ?? actual.diasSinActividad,
-    muestraMinimaConversion: datos.muestraMinimaConversion ?? actual.muestraMinimaConversion,
-    cortePagoRapidoDias: datos.cortePagoRapidoDias !== undefined ? datos.cortePagoRapidoDias : actual.cortePagoRapidoDias,
+    webUrl: datos.web_url !== undefined ? datos.web_url : actual.webUrl,
+    calendlyUrl: datos.calendly_url !== undefined ? datos.calendly_url : actual.calendlyUrl,
+    diasSinActividad: datos.dias_sin_actividad ?? actual.diasSinActividad,
+    muestraMinimaConversion: datos.muestra_minima_conversion ?? actual.muestraMinimaConversion,
+    cortePagoRapidoDias: datos.corte_pago_rapido_dias !== undefined ? datos.corte_pago_rapido_dias : actual.cortePagoRapidoDias,
   };
 }
 
@@ -69,7 +77,7 @@ export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<Retur
   argumentos: argumentosEditar,
   ejemplo: {
     programa_id: "00000000-0000-4000-8000-000000000000",
-    diasSinActividad: 5,
+    dias_sin_actividad: 5,
   },
   puede: (contexto) => configuraPrograma(contexto.rol),
   puerta: "ficha", // La pestaña Programa abre con la puerta de la ficha y `editarProgramaAccion` exige el acceso al programa (ADR 0150).

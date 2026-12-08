@@ -308,7 +308,7 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
   it("edita lo que viene, conserva el resto, muestra solo lo que cambia y deja rastro mcp", async () => {
     await db.update(programs).set({ webUrl: "https://web.retia.test", calendlyUrl: "https://calendly.com/retia/a", diasSinActividad: 4, muestraMinimaConversion: 25, cortePagoRapidoDias: 7 })
       .where(eq(programs.id, programId));
-    const previa = await filaDePrevia("editar_programa", { programa_id: programId, diasSinActividad: 6, cortePagoRapidoDias: null });
+    const previa = await filaDePrevia("editar_programa", { programa_id: programId, dias_sin_actividad: 6, corte_pago_rapido_dias: null });
     expect(previa).toMatchObject({
       se_puede_aplicar: true,
       antes: { diasSinActividad: 4, cortePagoRapidoDias: 7 },
@@ -316,7 +316,7 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     });
     expect(Object.keys(previa.antes!).sort()).toEqual(["cortePagoRapidoDias", "diasSinActividad"]);
 
-    const aplicada = await aplicar("editar_programa", { programa_id: programId, diasSinActividad: 6, cortePagoRapidoDias: null });
+    const aplicada = await aplicar("editar_programa", { programa_id: programId, dias_sin_actividad: 6, corte_pago_rapido_dias: null });
     expect(aplicada.creados).toEqual([]);
     expect(await programa()).toMatchObject({
       nombre: "Config A", slug: "config-a", webUrl: "https://web.retia.test", calendlyUrl: "https://calendly.com/retia/a",
@@ -326,7 +326,7 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     expect(rastro.map((c) => c.campo).sort()).toEqual(["cortePagoRapidoDias", "diasSinActividad"].sort());
     expect(rastro.every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
 
-    expect(await filaDePrevia("editar_programa", { programa_id: programId, diasSinActividad: 0 })).toMatchObject({ se_puede_aplicar: false });
+    expect(await filaDePrevia("editar_programa", { programa_id: programId, dias_sin_actividad: 0 })).toMatchObject({ se_puede_aplicar: false });
     expect(texto(await preparar("editar_programa", { programa_id: programId, nombre: "X" }, tokens.gerente, "config-b"))).toContain("No existe ese programa");
   });
 

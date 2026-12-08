@@ -161,7 +161,7 @@ Ninguna crea filas ni se deshace en un paso.
 
 | Acción | Quién (función central) | Qué hace |
 |---|---|---|
-| `editar_programa` | `configuraPrograma` | Cambia el nombre y los parámetros del programa (página web, Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido). Edición parcial: lo que no viene conserva su valor. La vista previa muestra antes → después solo de lo que cambia. **Nunca el slug**: la entrada no lo acepta (esquema de la pantalla con `omit({ slug })` y `.strict()`) y el que se pasa a `editarPrograma` es siempre el guardado. |
+| `editar_programa` | `configuraPrograma` | Cambia el nombre y los parámetros del programa (página web, Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido). Edición parcial: lo que no viene conserva su valor. La vista previa muestra antes → después solo de lo que cambia. **Nunca el slug**: la entrada no lo acepta (llaves `nombre`, `web_url`, `calendly_url`, `dias_sin_actividad`, `muestra_minima_conversion`, `corte_pago_rapido_dias`, cada una con el validador de `esquemaPrograma.shape`, y `.strict()`; `null` limpia una URL o el corte, ausente conserva) y el que se pasa a `editarPrograma` es siempre el guardado. |
 | `marcar_setter_por_defecto` | `configuraPrograma` | Elige quién recibe por defecto los deals nuevos del programa (nombre o id, o `null` para quitarlo). Misma validación que la pantalla: debe trabajar leads y tener membresía activa; el anterior deja de serlo. |
 
 Fuera del MCP por ahora: la ventana y las metas de la cohorte (se decide si las cohortes salen del CRM), editar la cohorte, crear, activar, desactivar o
