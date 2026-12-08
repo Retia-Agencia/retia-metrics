@@ -31,8 +31,9 @@ Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 
    (`cohorts.fecha_inicio_ventas` / `fecha_cierre_ventas`), lo escribe una sola función en la misma transacción que
    cualquier cambio de SKU, nadie lo edita a mano, y la `EXCLUDE` del ADR 0123 sigue sobre él: la garantía vive en la
    base. El ADR 0123 cambia de sentido (de ventana declarada del ciclo a periodo derivado de sus SKUs), no de regla.
-3. **«¿Qué ciclo vende hoy?»** (Hub, Juanito, semáforo, alertas) es el ciclo con algún SKU cuya ventana contiene hoy.
-   Por el punto 2 hay uno o ninguno. Sin ninguno, la cifra lo dice como hoy («sin ciclo vendiendo»).
+3. **«¿Qué ciclo vende hoy?»** (Hub, Juanito, semáforo, alertas) es el ciclo cuyo periodo contiene hoy, aunque ese día
+   caiga entre las ventanas de dos de sus SKUs. Por el punto 2 hay uno o ninguno. Sin ninguno, la cifra lo dice como hoy
+   («sin ciclo vendiendo»).
 4. **La meta del programa es la suma de las metas de cupos de los SKUs con cupo del ciclo que vende.** Son cupos del
    mismo programa: magnitud compatible. El Hub muestra el avance de cada SKU y ese total; el ritmo y la proyección de
    cada SKU usan su propia ventana. La meta sigue sin repartirse entre closers.
@@ -43,8 +44,7 @@ Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 
    cierre de ventas de sus SKUs. Por el punto 2 ningún día de pauta cae en dos ciclos, así que la inversión nunca se
    cuenta dos veces. El objetivo `cupos` sale de `objetivos`: ya es la meta del SKU.
 7. **Una compra de pasarela va al SKU de su enlace de pago**, sin mirar fechas. Un enlace sin SKU deja la compra en
-   revisión. Hasta que exista el primer enlace (0 hoy) el camino por fecha sigue: con dos SKUs con cupo en el ciclo
-   la compra queda en revisión, nunca mal asignada.
+   revisión (hoy hay 0 enlaces y 0 compras, así que no hay datos que migrar).
 8. **Migración de datos:** la ventana y el inicio de clases de cada ciclo se copian a todos sus SKUs; la meta de cupos,
    solo a los SKUs con cupo (Comunicarte C3: 50 a Programa virtual, nada al 1:1); la meta de leads por día de la cohorte
    que vende hoy pasa al programa. Los ciclos cerrados sin inicio de ventas (C1) quedan así: la obligatoriedad del punto
