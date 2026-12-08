@@ -3,7 +3,7 @@ id: 445
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §8 · AGENTS.md › Contratos · decisión 2 de la §10"
 depends: [435, 436, 437, 438, 439, 440, 441, 442, 443, 444]
-status: en curso  # 7-dic: guardián n-mas-uno como regla de ESLint (ver «Avance 7-dic»); faltan 438 (cierre), 441, 442, 443 y 444
+status: en curso  # 7-dic: guardián n-mas-uno como test, `tests/n-mas-uno-guardian.test.ts` (ver «Avance 7-dic»); faltan 438 (cierre), 441, 442, 443 y 444
 ---
 
 # 445 — El contrato de rendimiento, escrito y vigilado
@@ -64,7 +64,7 @@ bucle: por eso el contrato fuerte es la prueba de 3 contra 6 del presupuesto; es
 ## Done cuando
 - [ ] Las filas de arriba en AGENTS.md › Contratos con los números reales de cada ticket cerrado, y los cuatro
       cambios de texto listados.
-- [x] Guardián n-mas-uno verde y mordido en los dos sentidos (regla de ESLint, aceptada por Mani el 7-dic; ver «Avance 7-dic»).
+- [x] `tests/n-mas-uno-guardian.test.ts` verde y mordido en los dos sentidos (pedido por Mani el 7-dic; ver «Avance 7-dic»).
 - [ ] `docs/contrato-metricas-y-datos.md`: los guardianes de rendimiento pasan de propuestos a existentes.
 - [ ] El estudio (`docs/estudio-rendimiento-y-conexion.md`) gana una sección final "Cerrado": qué se midió antes y
       después por ruta (consultas, ms en Vercel, JavaScript), y sus decisiones de la §10 respondidas.
@@ -98,7 +98,7 @@ Hecho, con evidencia:
 - [ ] Checkpoint verde que incluya 435 a 444.
 
 ## Avance (7-dic, `445-guardian-n-mas-uno`)
-- Guardián n-mas-uno como regla `no-restricted-syntax` de `eslint.config.mjs` (bloque «445, contrato Consultar por conjunto»), no como `tests/n-mas-uno-guardian.test.ts`: `docs/agents/tests.md` («Guardianes por regex que un lint o un tipo pueden hacer») manda una regla que cabe en ESLint a ESLint. Caza una consulta `db.`/`tx.` dentro de `.map(async` y `porPagina: Number.MAX_SAFE_INTEGER`. Mani lo aceptó como regla de ESLint el 7-dic: el «Done cuando» se lee con ella en vez del test.
-- Excepciones: `lib/pauta/sincronizar.ts` y `lib/pauta/cuadre.ts` (crones que llaman la API de Meta por cuenta). Son las únicas marcas en `main` y en los cortes 2, 3a y 4 del 438.
-- Mordido en los dos sentidos: una fuente sintética con la consulta en el bucle y `MAX_SAFE_INTEGER` marca sus dos líneas; la misma con `inArray` y `porPagina: 50` queda limpia.
+- Guardián n-mas-uno como test, `tests/n-mas-uno-guardian.test.ts`, y no como regla de ESLint: `docs/agents/tests.md:58-59` prefiere lint para lo que una regla puede ver, pero Mani pidió el test el 7-dic («No, quiero el test»). Lee `lib/`, `app/` y `components/` como `tests/vigencia-centralizada.test.ts`; caza una consulta `db.`/`tx.` (`select`, `selectDistinct`, `selectDistinctOn`, `execute`, `query`) dentro del cuerpo de un `.map(async` (acotado contando paréntesis, para no marcar la siguiente consulta del archivo) y `porPagina: Number.MAX_SAFE_INTEGER`.
+- Excepciones (`EXCEPCIONES` del test): `lib/pauta/sincronizar.ts` y `lib/pauta/cuadre.ts` (crones que llaman la API de Meta por cuenta). Son las únicas marcas en `main` y en los cortes 2, 3a y 4 del 438.
+- Mordido en los dos sentidos dentro del propio test: una fuente sintética con la consulta en el bucle y otra con `MAX_SAFE_INTEGER` dan hallazgo; la misma solución con `inArray` fuera del bucle, `porPagina: 50` y un `.map(async` sin base (con una consulta después, fuera) no dan ninguno. Una excepción sin hallazgos hace fallar el test.
 - `docs/agents/contratos.md` y `docs/contrato-metricas-y-datos.md` §8 dicen que el guardián existe.

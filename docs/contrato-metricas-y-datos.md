@@ -261,4 +261,4 @@ su olor.
 1. **Título del ADR contra la fila del diccionario** (§2): no hay test; hoy 👁.
 2. **Que toda superficie consuma el registro:** la Cifra y el MCP lo leen; el mensaje de WhatsApp no, y ningún test lo exige.
 3. **Endurecer los de arriba cuando se retiren sus excepciones:** cada lista nombrada se vacía con su ticket.
-4. **Rendimiento, aún sin guardián (445):** los de precarga (442), peso de cliente (443) y caché (444), que dependen de tickets abiertos.
+4. **Rendimiento (445):** el de N+1 y conteo ya existe (`tests/n-mas-uno-guardian.test.ts`); faltan los de precarga (442), peso de cliente (443) y caché (444), que dependen de tickets abiertos.
