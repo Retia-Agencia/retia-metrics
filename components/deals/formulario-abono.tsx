@@ -9,7 +9,7 @@ import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { hoyEnBogota, usd } from "@/lib/format";
+import { hoyEnBogota, saldoLegible, usd } from "@/lib/format";
 import { asignarSkuAccion, crearPlataformaParaAbonoAccion, editarValorLineaAccion, opcionesDeSkuDelDealAccion, pedirSubidaParaAbonoAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { EleccionDeReemplazo } from "./eleccion-de-reemplazo";
 import { Campo, claseInput } from "./ficha/campos";
@@ -210,7 +210,9 @@ function AjusteValorVendido({ dealId, lineaId, monto, porCobrarUsd, valorVendido
   const valor = Number(nuevoValor);
 
   return <div className="space-y-2 text-sm text-tono-alerta">
-    <p>El pago supera lo que falta por cobrar de este SKU ({usd(porCobrarUsd)}): se registrará con un sobrepago de {usd(monto - porCobrarUsd)}. Si el precio acordado es otro, cambia el valor vendido.</p>
+    {porCobrarUsd < 0
+      ? <p>Este SKU ya tiene un sobrepago de {saldoLegible(porCobrarUsd, "USD").valor}: este pago lo aumenta en {usd(monto)}. Si el precio acordado es otro, cambia el valor vendido.</p>
+      : <p>El pago supera lo que falta por cobrar de este SKU ({usd(porCobrarUsd)}): se registrará con un sobrepago de {usd(monto - porCobrarUsd)}. Si el precio acordado es otro, cambia el valor vendido.</p>}
     <div className="flex items-center gap-2">
       <input
         type="number"

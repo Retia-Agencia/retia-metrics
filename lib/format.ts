@@ -26,6 +26,12 @@ export function num(valor: number, decimales = 0): string {
  */
 const MENOS = "\u2212";
 
+/** Signo y magnitud salen del MISMO valor ya redondeado a centavos: -0,005 redondea a 0 y no lleva menos ni se vuelve 0,01. */
+function centavosConSigno(valor: number): { signo: string; magnitud: number } {
+  const centavos = Math.round(valor * 100);
+  return { signo: centavos < 0 ? MENOS : "", magnitud: Math.abs(centavos) / 100 };
+}
+
 export function cop(valor: number): string {
   const redondeado = Math.round(valor);
   return `${redondeado < 0 ? MENOS : ""}COP ${numeroCO.format(Math.abs(redondeado))}`;
@@ -44,7 +50,8 @@ export function cop(valor: number): string {
  * seria ruido, no precision.
  */
 export function usd(valor: number): string {
-  return `${Math.round(valor * 100) < 0 ? MENOS : ""}USD ${num(Math.abs(valor), 2)}`;
+  const { signo, magnitud } = centavosConSigno(valor);
+  return `${signo}USD ${num(magnitud, 2)}`;
 }
 
 export function pct(fraccion: number, decimales = 1): string {
@@ -98,7 +105,8 @@ export function abreviado(valor: number): string {
 export function monto(valor: number, moneda: string): string {
   if (moneda === "USD") return usd(valor);
   if (moneda === "COP") return cop(valor);
-  return `${Math.round(valor * 100) < 0 ? MENOS : ""}${moneda} ${num(Math.abs(valor), 2)}`;
+  const { signo, magnitud } = centavosConSigno(valor);
+  return `${signo}${moneda} ${num(magnitud, 2)}`;
 }
 
 /**

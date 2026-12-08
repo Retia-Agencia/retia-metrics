@@ -32,6 +32,9 @@ describe("dinero negativo", () => {
     expect(usd(-300)).toBe("\u2212USD 300,00");
     expect(monto(-300, "USD")).toBe("\u2212USD 300,00");
     expect(usd(-0.001)).toBe("USD 0,00");
+    // Borde: Math.round(-0,5) es -0 (sin menos) pero Intl redondeaba el abs a 0,01: signo y magnitud salen del mismo redondeo.
+    expect(usd(-0.005)).toBe("USD 0,00");
+    expect(usd(0.005)).toBe("USD 0,01");
   });
 
   it("un sobrepago se escribe en una frase con su etiqueta, nunca con menos (tarjeta del Kanban, Students)", () => {
