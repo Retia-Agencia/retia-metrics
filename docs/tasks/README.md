@@ -29,7 +29,7 @@ ticket queda `en main`. Los briefs `142-brief-codex-tanda-*.md` y `151-brief-cod
 | Grupo | Tickets |
 |---|---|
 | Cerrados `done` (14) | 258, 297, 298, 314, 363, 364, 368, 436, 439, 447, 450, 457, 458, 470 |
-| Quedan `en main` con verificación pendiente (23; 426, 431, 432 y 434 cerrados el 8-dic) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 407, 408, 412, 424, 428, 433, 435, 449, 456, 473, 512, 516 |
+| Quedan `en main` con verificación pendiente (22; 426, 431, 432, 434 y 435 cerrados el 8-dic) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 407, 408, 412, 424, 428, 433, 449, 456, 473, 512, 516 |
 | Sin cambio por evidencia contradictoria (2) | 429 (la fila de Envíos es provisional y espera la decisión de Mani), 410 (su decisión del 9-nov es condicional: «no se construye mientras no haya pagos reales en COP») |
 | Descartados (12) | 075, 124, 248, 335, 261; 301 a 307 (frente de envíos falsos, Mani 7-dic, ADR 0105 retirado) |
 | Fusionados (10) | 153 en 154, 243 en 435, 285 en 298, 287 en 350, 340 y 341 en 428, 441 y 442 en 471, 453 en 242, 455 en 448 |
@@ -55,7 +55,6 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 424 | Dani Rodríguez descarga una semana real y dice que le sirve | Dani Rodríguez |
 | 428 | Prueba de punta a punta con Juanito y la regla de no repetir dentro del silencio | Juanito (Mani) |
 | 433 | `test:humo` (prohibido en local por `feedback-loops.md:25`; el recorrido a mano se hizo el 8-dic) | Mani |
-| 435 | Abrir `/nerd-stats` con sesión de developer en producción | Mani |
 | 449 | Enlaces de LiderArte cargados en producción con su `off=` | Mani |
 | 456 | Cifras confirmadas el 8-dic; falta medir el p95 de Comercial y avisar a Daniel que las ventas de meses cerrados pueden moverse | Mani |
 | 471 | Panel de Supabase (proyecto `CRM Retia`): egress por día del jueves 26-nov contra el jueves 3-dic, y el acumulado del ciclo hoy contra 15,68 GB del 30-nov; con eso decidir Pro antes del 10-dic | Mani |
@@ -210,7 +209,7 @@ Los demás guardianes (tiempo máximo, enlaces, peso de cliente, caché, N+1) se
 
 | ✓ | # | Ticket | Depende de | Estado |
 |---|---|---|---|---|
-| [ ] | 435 | [La app se conecta con `pg`: un pool por proceso](./435-conexion-con-pg.md) | — | en main · 7-dic · limpieza (README §28) · antes: en curso · 17-nov · en main, CI verde, `postgres` fuera, 24 h sin 5xx; falta abrir `/nerd-stats` con sesión y cerrar el 243 |
+| [x] | 435 | [La app se conecta con `pg`: un pool por proceso](./435-conexion-con-pg.md) | — | done · 8-dic · rutas con sesión en producción y 24 h sin 5xx |
 | [x] | 436 | [Cada petición dice cuánto costó](./436-costo-por-peticion-medido.md) | 435 | done · 7-dic · medidor en producción y presupuesto por el guardián del 447 · antes: en curso · 17-nov · medidor en producción y tabla p50/p95 en el estudio §13.8; falta el presupuesto de 15 rutas (lo cubre el guardián del 447) |
 | [x] | 437 | [Una lectura se hace una vez por solicitud](./437-una-lectura-por-solicitud.md) | 436 | done · 15-nov · 0 idénticas en todas las rutas del estudio (dev:local), abono probado sin recargar, CI verde (282c34e2) |
 | [x] | 438 | [El Hub consulta por conjunto, no por elemento](./438-hub-sin-n-mas-uno.md) | 437 | done · 8-dic · cerrado en consultas (decisión de Mani): topes con su porqué, claro y oscuro sin diferencias del 438; el p95 de Pauta pasó al 524 (es CPU del render, no consultas) · antes: 17-nov · fases A y B1 en main (PR 31, `e3453b6d`, CI verde) |

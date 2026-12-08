@@ -142,5 +142,6 @@ sale de la vista del programa; el descuento va en la línea).
       vendido la del día de su primer abono y el saldo sigue en la de hoy; sin TRM → "sin TRM", nunca 0.
 - [ ] La tarjeta "Cohorte activa" no aparece en la vista del programa; `git grep "Cohorte activa" -- app/(app)/p/[programa]/programa app/(app)/p/[programa]/students` vacío.
 - [ ] Recorrido en producción con los tres roles (gerente, closer, customer success): filtros, USD/COP, detalle con
+      (8-dic, solo developer: Students de Comunicarte en producción con 75 estudiantes, USD/COP y «Del día del pago» con la nota de TRM al pie; faltan closer y customer success con sus cuentas.)
       comprobante atribuido.
 - [ ] Los 8 abonos de septiembre tienen TRM del día después de la siguiente corrida del cron de pauta. (8-dic: en producción hay 12 abonos vigentes de septiembre; 10 tienen TRM y 2 no (3-sep y 8-sep, USD 500 cada uno): `tasas_cambio` empieza el 16-sep y el cron no llena hacia atrás. Necesita una carga de la TRM histórica de esos días, con el ok de Mani.)
