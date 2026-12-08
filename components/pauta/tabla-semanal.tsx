@@ -169,7 +169,8 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
               activa={paso}
               etiqueta="Columnas"
             /> : null}
-            {p.hrefDeCuenta ? <Pestanas
+            {/* Un canal sin gasto (Orgánico, Referidos, Sin UTM) no tiene cuentas de Meta: el interruptor no haría nada (recorrido 7-dic). */}
+            {p.hrefDeCuenta && !esCanalSinGasto(p.corte) ? <Pestanas
               grupos={[{ pestanas: [
                 { id: "total", etiqueta: "Total", descripcion: "Todas las cuentas de Meta del programa juntas.", href: p.hrefDeCuenta.total },
                 { id: "cuenta", etiqueta: "Por cuenta", descripcion: "Inversión y agendas según Meta, abiertas por cuenta de Meta.", href: p.hrefDeCuenta.cuenta },
@@ -200,7 +201,7 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
                 const titulo: ReactNode = <tr key={`${bloque}-titulo`} className="border-b bg-muted/50"><th scope="rowgroup" colSpan={vista.columnas.length + 2} className="px-2 py-2 text-left text-xs font-medium">{NOMBRE_DE_BLOQUE[bloque]}</th></tr>;
                 return [titulo, ...filas.flatMap((fila) => [
                   <tr key={fila.clave} className={fila.subfilas?.length ? "" : "border-b last:border-0"}>
-                    <th scope="row" className="sticky left-0 z-10 bg-card px-2 py-3 text-left font-normal">{fila.nombre}</th>
+                    <th scope="row" className="sticky left-0 z-10 bg-card px-2 py-3 text-left font-normal"><span className="block max-w-32 whitespace-normal break-words sm:max-w-none">{fila.nombre}</span></th>
                     <td className="bg-marca-suave px-2 py-2 text-right font-semibold"><Celda cifra={cifra(fila, 0)} celda={fila.celdas.total} /></td>
                     {fila.celdas.porColumna.map((celda, i) => (
                       <td key={vista.columnas[i].desde} className="px-2 py-2 text-right">
