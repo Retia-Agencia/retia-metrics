@@ -36,6 +36,10 @@ export interface ResumenSincronizacionPauta {
   filas: number;
   omitidas: number;
   error?: string;
+  /** Programas con alguna cuenta activa que fallo en esta corrida. Una falla general los deja vacios y `cuentasLeidas` en 0. */
+  programasConError: string[];
+  /** Cuentas que si se leyeron: en 0 con estado error la falla es total; mayor que 0, parcial. */
+  cuentasLeidas: number;
 }
 
 /** Deja en cada cuenta su propio resultado: el semaforo avisa por cuenta, no por corrida. */
@@ -264,6 +268,7 @@ export async function sincronizarPautaEnVentana(
     }));
     const errores: string[] = [];
     const marcas: { ok: string[]; fallos: { id: string; error: string }[] } = { ok: [], fallos: [] };
+    const programasConError = new Set<string>();
     resultados.forEach((resultado, indice) => {
       if (resultado.status === "fulfilled") {
         filas += resultado.value.filas;
@@ -273,6 +278,7 @@ export async function sincronizarPautaEnVentana(
         const mensajeDeCuenta = mensajeSeguroDePauta(resultado.reason, args.tokens);
         errores.push(`${cuentas[indice].nombre}: ${mensajeDeCuenta}`);
         marcas.fallos.push({ id: cuentas[indice].id, error: mensajeDeCuenta });
+        programasConError.add(cuentas[indice].programId);
       }
     });
     await marcarResultadoPorCuenta(db, marcas);
@@ -281,12 +287,16 @@ export async function sincronizarPautaEnVentana(
       await db.update(pautaSincronizaciones).set({
         estado: "error", fin: new Date(), filas, error,
       }).where(eq(pautaSincronizaciones.id, corrida.id));
-      return { estado: "error", filas, omitidas, error };
+      return {
+        estado: "error", filas, omitidas, error,
+        programasConError: [...programasConError],
+        cuentasLeidas: marcas.ok.length,
+      };
     }
     await db.update(pautaSincronizaciones).set({
       estado: "ok", fin: new Date(), filas,
     }).where(eq(pautaSincronizaciones.id, corrida.id));
-    return { estado: "ok", filas, omitidas };
+    return { estado: "ok", filas, omitidas, programasConError: [], cuentasLeidas: marcas.ok.length };
   } catch (error) {
     const mensaje = mensajeSeguroDePauta(error, args.tokens);
     // Si las cuentas ya estaban cargadas, el fallo general es de todas; si no, no hay a quien culpar.
@@ -299,7 +309,7 @@ export async function sincronizarPautaEnVentana(
     await db.update(pautaSincronizaciones).set({
       estado: "error", fin: new Date(), filas, error: mensaje,
     }).where(eq(pautaSincronizaciones.id, corrida.id));
-    return { estado: "error", filas, omitidas, error: mensaje };
+    return { estado: "error", filas, omitidas, error: mensaje, programasConError: [], cuentasLeidas: 0 };
   } finally {
     if (escribioObjetos) invalidarObjetosDePauta();
   }

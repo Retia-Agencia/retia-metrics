@@ -1,10 +1,10 @@
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { reportesActivos } from "@/lib/catalogo/reportes-whatsapp";
 import { tokensMeta } from "@/lib/integraciones";
 import { db } from "@/lib/db";
 import { fotosPauta } from "@/lib/db/schema";
 import { diaCalendarioAnterior } from "@/lib/dias-habiles";
-import { fechaDeInstanteEnBogota, isoEnBogota } from "@/lib/format";
+import { fechaDeInstanteEnBogota, horaEnBogota, isoEnBogota } from "@/lib/format";
 import { sincronizarDiaEnCurso } from "@/lib/pauta/dia-en-curso";
 import { saludDeCuentasMeta } from "@/lib/pauta/salud-cuentas";
 import { sincronizarPautaEnVentana } from "@/lib/pauta/sincronizar";
@@ -23,12 +23,19 @@ function horaTexto(hora: number): string {
   return `${String(hora).padStart(2, "0")}:00`;
 }
 
-async function ultimaFoto(): Promise<Date | null> {
+async function ultimaFoto(programId?: string): Promise<Date | null> {
   const [fila] = await db.select({ tomadaEn: fotosPauta.tomadaEn })
     .from(fotosPauta)
+    .where(programId ? eq(fotosPauta.programId, programId) : undefined)
     .orderBy(desc(fotosPauta.tomadaEn))
     .limit(1);
   return fila?.tomadaEn ?? null;
+}
+
+/** Mismo corte que `ultimaFoto`, pero del programa: sus cifras son de ahi mientras una cuenta suya siga caida. */
+async function avisoDeFotoDelPrograma(programId: string): Promise<string> {
+  const foto = await ultimaFoto(programId);
+  return `No se pudo leer Meta para este programa; cifras de su última foto${foto ? ` (${horaEnBogota(isoEnBogota(foto))})` : ""}.`;
 }
 
 export async function POST(request: Request) {
@@ -46,6 +53,9 @@ export async function POST(request: Request) {
 
   let sincronizacion: RespuestaSemaforo["sincronizacion"] = null;
   let problemaCierre: string | null = null;
+  // Falla parcial: solo los programas con una cuenta caida cargan el aviso en su bloque.
+  let programasConErrorDia = new Set<string>();
+  let programasConErrorCierre = new Set<string>();
   const diaCierre = diaCalendarioAnterior(fechaDeInstanteEnBogota(ahora));
   if (pendientes.length > 0) {
     let estado: NonNullable<RespuestaSemaforo["sincronizacion"]>["estado"] = "error";
@@ -56,6 +66,7 @@ export async function POST(request: Request) {
         disparadaPor: "endpoint",
       });
       estado = resultado.estado;
+      if (resultado.estado === "ok") programasConErrorDia = new Set(resultado.programasConError);
     } catch {
       estado = "error";
     }
@@ -74,7 +85,10 @@ export async function POST(request: Request) {
         refrescarArbol: false,
         ahora,
       });
-      if (resultado.estado === "error") problemaCierre = aviso;
+      if (resultado.estado === "error") {
+        if (resultado.cuentasLeidas === 0) problemaCierre = aviso;
+        else programasConErrorCierre = new Set(resultado.programasConError);
+      }
     } catch {
       problemaCierre = aviso;
     }
@@ -121,12 +135,18 @@ export async function POST(request: Request) {
                 ahora,
                 tipo: pendiente.tipo,
                 horas: reporte.horas,
-              }).then((resultado) => pendiente.tipo === "cierre" && problemaCierre
-                ? {
-                  ...resultado,
-                  notas: [...resultado.notas, { tipo: "problema" as const, texto: problemaCierre }],
-                }
-                : resultado);
+              }).then(async (resultado) => {
+                const texto = pendiente.tipo === "cierre"
+                  ? problemaCierre ?? (programasConErrorCierre.has(pendiente.programId)
+                    ? `No se pudo releer el ${diaCierre} en Meta para este programa; cifras del último cron.`
+                    : null)
+                  : programasConErrorDia.has(pendiente.programId)
+                    ? await avisoDeFotoDelPrograma(pendiente.programId)
+                    : null;
+                return texto
+                  ? { ...resultado, notas: [...resultado.notas, { tipo: "problema" as const, texto }] }
+                  : resultado;
+              });
           }
         }));
         return {
