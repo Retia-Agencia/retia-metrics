@@ -3,7 +3,7 @@ id: 386
 etapa: mcp
 serves: "ADR 0119 · ADR 0042 (rastro) · ADR 0038 (anular) · ADR 0037 (deal) · ADR 0117 (deshacer)"
 depends: [348, 384]
-status: en curso  # 1-dic: PR #115 (24143448) en main; falta matriz revisada con Mani, tanda media y 474
+status: en curso  # 7-dic: O1 #176 (de83cd21), O3 #177 (64464a3a) y O2 #180 (25d09173) en main; falta matriz revisada con Mani, tanda de configuración y guía de onboarding
 ---
 
 # 386 — Integridad de las tools de operación del MCP, por rol y por requerimiento
@@ -43,9 +43,7 @@ status: en curso  # 1-dic: PR #115 (24143448) en main; falta matriz revisada con
   `origen` y dejan `mcp` en el rastro. Rebasado sobre el ADR 0149 (#178): `editar_deal` y `proxima_cohorte` preguntan
   `abreOperacionMcp`, como su acción de la ficha; `asignar_proxima_cohorte` sigue por rol (pantalla Próxima cohorte) y
   agendar/reagendar por `trabajaLeads` (el botón de la ficha). Todas usan el programa operativo.
-- **Sigue (próxima sesión de MCP):** tanda media de
-  `docs/mcp-matriz-rol-tool.md` §3.2 (acuerdo de pago, link de pago enviado, comprobante tardío, descartar o crear
-  deal desde una llamada suelta); `anotar` con reagenda y próxima cohorte; revisar la matriz con Mani.
+- **Sigue:** la tanda media ya entró (acuerdo de pago, link enviado y comprobante en O1; descartar o crear deal desde una llamada suelta en O2; reagenda y próxima cohorte en O3). En main: O1 #176 (de83cd21), O3 #177 (64464a3a) y O2 #180 (25d09173; el tope `TOPE_DE_PENDIENTES_DEL_MCP` bajó de 76 a 64 y las tres acciones de O1 `marcar_link_enviado`, `editar_acuerdo_de_pago` y `pegar_comprobante` pasaron a `abreOperacionMcp`, ADR 0149). Queda: revisar la matriz rol × tool con Mani (casilla abierta de «Done cuando»), la tanda de configuración (decisión de Mani: operación primero, configuración después) y sumar O2 y O3 a la Guía de onboarding del MCP (artifact, pestaña Closer).
 - **7-dic, decisión de Mani (reemplaza el «Decidido fuera del MCP por ahora»):** el MCP queda listo para que cada rol
   haga desde una IA lo que hace en la UI, con las acciones de su alcance por usuario. Customer success entra (con
   onboarding); media queda fuera; tanda media completa (comprobante tardío y link de pago, llamada suelta, acuerdo de

@@ -60,7 +60,7 @@ Meta medible: el egress diario del proyecto `CRM Retia` en un día hábil baja a
 
 ## Fuera de alcance
 
-Pagar Supabase Pro, decidir qué pasa con el proyecto `pipeline-creacion-contenido` (en Pro cuesta ~10 USD más de cómputo
+7-dic: Supabase Pro ya se paga (Mani); no queda decisión pendiente sobre Pro. Quedan fuera de alcance: decidir qué pasa con el proyecto `pipeline-creacion-contenido` (en Pro cuesta ~10 USD más de cómputo
 al mes por ser el segundo proyecto de la organización) y el presupuesto de gasto de Vercel: son decisiones de Mani y
 Daniel en los paneles.
 
