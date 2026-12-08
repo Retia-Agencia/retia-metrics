@@ -14,7 +14,7 @@ import { urlDeListaTodos } from "@/lib/hub-todos/navegacion";
 import { PageShell } from "@/components/page-shell";
 import { enlaceConVuelta, origenDeLaPagina, origenValido } from "@/lib/navegacion/volver";
 import { TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
-import { CabeceraDeImporte, CabecerasDeVentas, CeldaDeImporte, CeldasDeVentas, PieDeVentas, ventasDelEncabezado } from "@/components/dashboard/dinero-de-ventas";
+import { CabeceraDeImporte, CabecerasDeVentas, CeldaDeImporte, CeldasDeVentas, PieDeVentas } from "@/components/dashboard/dinero-de-ventas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -126,7 +126,7 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
                         </tr>
                       ))}
                     </tbody>
-                    {conVentas ? <PieDeVentas dinero={seccion.dinero} ventas={ventasDelEncabezado(metrica, seccion.subtotal.cantidad)} columnasAntes={4} columnasDespues={1} /> : null}
+                    {conVentas ? <PieDeVentas dinero={seccion.dinero} registros={seccion.subtotal.cantidad} columnasAntes={4} columnasDespues={1} /> : null}
                   </table>
                 )}
               </CardContent>

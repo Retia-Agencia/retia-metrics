@@ -15,7 +15,7 @@ import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { PageShell } from "@/components/page-shell";
 import { enlaceConVuelta, origenDeLaPagina } from "@/lib/navegacion/volver";
 import { TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
-import { CabeceraDeImporte, CabecerasDeVentas, CeldaDeImporte, CeldasDeVentas, PieDeVentas, ventasDelEncabezado } from "@/components/dashboard/dinero-de-ventas";
+import { CabeceraDeImporte, CabecerasDeVentas, CeldaDeImporte, CeldasDeVentas, PieDeVentas } from "@/components/dashboard/dinero-de-ventas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -239,7 +239,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                     </tr>
                   ))}
                 </tbody>
-                {conVentas ? <PieDeVentas dinero={lista.dinero} ventas={ventasDelEncabezado(metrica, lista.subtotal.cantidad)} columnasAntes={[veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen)), veEquipo, true, true, true].filter(Boolean).length} columnasDespues={veEquipo ? 1 : 0} /> : null}
+                {conVentas ? <PieDeVentas dinero={lista.dinero} registros={lista.subtotal.cantidad} columnasAntes={[veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen)), veEquipo, true, true, true].filter(Boolean).length} columnasDespues={veEquipo ? 1 : 0} /> : null}
               </table>
             )}
           </CardContent>
