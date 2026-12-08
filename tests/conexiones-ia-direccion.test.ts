@@ -16,6 +16,13 @@ describe("dirección del MCP que muestra Mi espacio", () => {
     expect(urlDelRecurso()).toBe("http://localhost:3000/api/mcp");
   });
 
+  it("AUTH_URL vacía cuenta como ausente y los enlaces del MCP no fallan (A-197)", async () => {
+    vi.stubEnv("AUTH_URL", "");
+    expect(urlDelRecurso()).toBe("http://localhost:3000/api/mcp");
+    const { enlaceDeSeccionHub } = await import("@/lib/mcp/enlaces");
+    expect(enlaceDeSeccionHub("comunicarte", "pauta")).toMatch(/^http:\/\/localhost:3000\/p\/comunicarte\/hub\?seccion=/);
+  });
+
   it("coincide con el recurso que publica el MCP", async () => {
     vi.stubEnv("AUTH_URL", "https://crm.ejemplo.co");
     const { recursoProtegido } = await import("@/lib/mcp/recurso-protegido");
