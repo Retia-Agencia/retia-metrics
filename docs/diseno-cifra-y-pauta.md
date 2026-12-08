@@ -457,6 +457,8 @@ objetivo cargado."
   - **Comercial:** % de show, Cierre de ventas, Agenda → venta. En la columna en curso llevan "Parcial".
   - **Tráfico:** CPM, CTR, Llegada a la landing, Conversión de la landing, **Agendas según Meta** (fila propia, nueva), Costo por
     agenda según Meta, Frecuencia (por semana "—").
+  - **Plan (417):** debajo de Inversión, **Inversión planeada** (suma de los tramos de `plan_inversion` hasta hoy) y
+    **Diferencia contra el plan** (real − planeada; positiva = sobregasto). Sin plan para un día con gasto, "—", nunca cero.
 - **Por cuenta:** debajo de Inversión, Agendas según Meta y Costo por agenda según Meta salen subfilas sangradas "Rosario" y
   "Milena", cada una con su total y sus columnas. **No suma programas.**
 - **Punto de estado** solo en filas con objetivo (costo por agenda, costo por venta, ROAS, Agenda → venta).

@@ -152,6 +152,9 @@ describe("Ver solo en la tabla de Pauta", () => {
     const semanal = await vista(corte);
     const esperados: Record<ClavePautaSemanal, number | null> = {
       inversion: cuenta ? 3_200_000 : 2_800_000,
+      // Sin plan cargado (417): con gasto, la planeada y su diferencia son «—», nunca 0.
+      inversion_planeada: null,
+      diferencia_plan: null,
       agendas: cuenta ? 5 : 4,
       ventas: cuenta ? 2 : 1,
       facturacion: cuenta ? 2_000 : 1_400,

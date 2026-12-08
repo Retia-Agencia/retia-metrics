@@ -648,6 +648,10 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Costo por agenda (CPI):** el gasto de pauta entre las agendas. En el **semáforo**, las agendas según Meta (ADR 0088,
   enmienda del 16-oct): se rotula **Costo por agenda (según Meta)**; en el **Hub** y la tabla semanal de Pauta, las del CRM
   de Paid (**Costo por agenda**, 403 F2). **CPL** es lo mismo por registro. Definiciones en `docs/metricas.md`.
+- **Inversión planeada y Diferencia contra el plan (417):** el plan diario de inversión que Pauta carga por cuenta de Meta y
+  tramo de fechas (Programa › Ventas), sumado por día y pasado a pesos con la TRM del día; la diferencia es la Inversión
+  menos la planeada (positivo = se gastó de más). Un día con gasto sin plan deja «—», nunca 0. *No es la Inversión de la
+  cohorte de Programa › Objetivos, que es el presupuesto de toda la cohorte.*
 - **Costo por venta (CAC):** cuánto se invirtió en pauta por cada venta de pauta, en COP: la Inversión del periodo entre
   las ventas de área Paid del mismo periodo, por fecha de venta (415). Sin ventas o sin inversión es "—" con su motivo,
   nunca COP 0. Vive en la tabla de Hub › Pauta, bloque General. *No confundir con el ROAS, que ubica la venta en el día

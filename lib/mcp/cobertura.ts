@@ -67,6 +67,8 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/programa/acciones-meta.ts#vincularCuentaMetaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Vincular una cuenta publicitaria de Meta." },
   "app/(app)/p/[programa]/programa/acciones-meta.ts#activarCuentaMetaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Activar una cuenta publicitaria de Meta." },
   "app/(app)/p/[programa]/programa/acciones-meta.ts#desactivarCuentaMetaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar una cuenta publicitaria de Meta." },
+  "app/(app)/p/[programa]/programa/acciones-plan-inversion.ts#guardarTramoDePlanAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear o editar un tramo del plan de inversión diario de una cuenta de Meta." },
+  "app/(app)/p/[programa]/programa/acciones-plan-inversion.ts#desactivarTramoDePlanAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un tramo del plan de inversión diario." },
 
   "app/(app)/p/[programa]/deals/acciones.ts#moverDeal": { clase: "expuesta", accion: "mover_etapa" },
   "app/(app)/p/[programa]/deals/acciones.ts#revisarMovimientoAccion": { clase: "lectura", herramienta: "preparar_accion" },
@@ -220,8 +222,10 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
  * 8-dic (525, fase 4a): la ventana y las metas salen del ciclo (ADR 0151; se editan en el SKU, que ya está en el MCP) y
  * `reactivarProgramaAccion` se borra por no tener pantalla (la ficha activa con `activarProgramaDesdeFichaAccion`); entra
  * elegir el SKU de un enlace de pago. 58 → 57.
+ * 8-dic (417): 57 → 59 por dos capacidades NUEVAS, no por una regresión: guardar y desactivar un tramo del plan de
+ * inversión diario. Entran como pendientes de configuración; el ticket no abre herramientas nuevas en el MCP.
  */
-export const TOPE_DE_PENDIENTES_DEL_MCP = 57;
+export const TOPE_DE_PENDIENTES_DEL_MCP = 59;
 
 type RazonSinLista =
   | `Se pide por consultar_hechos: ${string}`
@@ -268,6 +272,8 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   ventas_sin_anuncio: "Se pide por consultar_hechos: son ventas atribuibles a envíos sin anuncio identificado.",
   embudo: "Se pide por consultar_hechos: cuenta envíos por el paso alcanzado en el formulario.",
   inversion: "Se pide por consultar_hechos: es gasto de pauta agrupado por periodo.",
+  inversion_planeada: "Cifra de resumen_del_hub: suma el plan diario que Pauta cargó por cuenta, sin personas que listar.",
+  diferencia_plan: "Cifra de resumen_del_hub: resta la inversión planeada a la inversión real del mismo periodo.",
   costo_agenda_crm: "Cifra de resumen_del_hub: divide inversión entre agendas del CRM.",
   cac: "Cifra de resumen_del_hub: divide inversión entre ventas del mismo periodo.",
   costo_agenda_meta: "Cifra de resumen_del_hub: divide inversión entre agendas informadas por Meta.",
@@ -291,8 +297,10 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
  * 26-nov (Mi espacio 2b): 54 → 55 por `show_sin_confirmar`, concepto NUEVO que sale como cifra de resumen_del_hub.
  * 3-dic (503b): 55 → 52 al retirar las tres claves de «Cómo nació la venta», reemplazadas por el tipo de cierre.
  * 8-dic (386): 52 → 51 porque `ventas_cohorte` abre su lista (`pauta_meta`, nivel total, paso venta).
+ * 8-dic (417): 51 → 53 por dos conceptos NUEVOS de la tabla de Pauta, `inversion_planeada` y `diferencia_plan` (dinero
+ * que Pauta planea, sin personas): salen en el bloque `pauta` de resumen_del_hub, la misma lectura que la pantalla.
  */
-export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 51;
+export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 53;
 
 /** Solo baja cuando un concepto pendiente entra al MCP. */
 export const TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP = 0;
@@ -328,6 +336,8 @@ export const CIFRAS_EN_EL_RESUMEN = {
   agendas_req: "proyeccion.agendas_req",
   inversion_req: "proyeccion.inversion_req",
   roas_proy: "proyeccion.roas_proy",
+  inversion_planeada: "pauta",
+  diferencia_plan: "pauta",
   costo_agenda_crm: "pauta",
   cac: "pauta",
   costo_agenda_meta: "pauta",

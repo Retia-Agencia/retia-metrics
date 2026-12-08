@@ -9,6 +9,7 @@ import {
   gastoPauta,
   leads,
   pautaObjetos,
+  planInversion,
   programs,
   sources,
   submissions,
@@ -347,6 +348,8 @@ describe("tabla semanal de Paid Media", () => {
     ventas_sobre_llamadas: CON_LISTA("cierres", "numerador"),
     ventas_sobre_citas: CON_LISTA("cierres", "numerador"),
     inversion: SIN_LISTA("dinero de Meta y manual: no hay personas que listar"),
+    inversion_planeada: SIN_LISTA("dinero que Pauta planea por cuenta: no hay personas que listar"),
+    diferencia_plan: SIN_LISTA("resta de dinero real menos planeado: no hay personas que listar"),
     costo_agenda_crm: SIN_LISTA("razón de dinero entre agendas: sus personas ya están en la fila Agendadas"),
     cac: SIN_LISTA("razón de dinero entre ventas: sus personas ya están en la fila Ventas"),
     roas: SIN_LISTA("razón de dinero de la cohorte; sus ventas ya están en la fila Ventas"),
@@ -572,5 +575,89 @@ describe("438: varias tablas de Pauta en una lectura por conjunto", () => {
     // La tanda no es trivial: cada entrada ve sus ventas y B solo el gasto de su rango.
     expect(enTanda.map((vista) => total(vista, "ventas"))).toEqual([3, 1, 1, 0]);
     expect(total(enTanda[2], "inversion")).toBe(250_000);
+  });
+});
+
+describe("417: inversión planeada y diferencia contra el plan", () => {
+  const SEMANA = { desde: "2026-10-05", hasta: "2026-10-11" };
+  const cuentaDe = async (idMeta: string) =>
+    (await db.select({ id: cuentasPublicitarias.id }).from(cuentasPublicitarias).where(eq(cuentasPublicitarias.idMeta, idMeta)))[0].id;
+  const tramo = (cuentaId: string, desde: string, hasta: string, montoDiario: string, moneda: "COP" | "USD" = "COP", activo = true) =>
+    db.insert(planInversion).values({ cuentaId, programId, desde, hasta, montoDiario, moneda, activo });
+
+  /** Una segunda cuenta del programa que gasta en dólares, con su anuncio. */
+  async function cuentaEnDolares(): Promise<{ cuentaId: string; anuncio: string }> {
+    const [cuenta] = await db.insert(cuentasPublicitarias).values({
+      programId, idMeta: "usd-cuenta", nombre: "Cuenta USD", moneda: "USD", zonaHoraria: "America/Bogota",
+    }).returning();
+    const objetos = await db.insert(pautaObjetos).values([
+      { cuentaId: cuenta.id, programId, idMeta: "usd-campana", nivel: "campana", nombre: "Campaña USD", estado: "ACTIVE", proposito: "agenda" },
+      { cuentaId: cuenta.id, programId, idMeta: "usd-conjunto", nivel: "conjunto", padreIdMeta: "usd-campana", nombre: "Conjunto USD", estado: "ACTIVE" },
+      { cuentaId: cuenta.id, programId, idMeta: "usd-anuncio", nivel: "anuncio", padreIdMeta: "usd-conjunto", nombre: "Anuncio USD", estado: "ACTIVE" },
+    ]).returning();
+    return { cuentaId: cuenta.id, anuncio: objetos.find((o) => o.nivel === "anuncio")!.id };
+  }
+
+  /**
+   * Falla si un día con gasto sin tramo se suma como 0 (la planeada saldría menor y la diferencia diría que se gastó de
+   * más), si un tramo desactivado cuenta, o si una columna sin plan ni gasto muestra 0 en vez de «—» (Excel fila 24).
+   */
+  it("sin plan no es cero: un día con gasto sin tramo deja la columna en «—» y dice cuántos días faltan", async () => {
+    const cuenta = await cuentaDe("pauta-cuenta");
+    await gasto({ dia: "2026-10-05", monto: "150000" });
+    await gasto({ dia: "2026-10-06", monto: "80000" });
+    await tramo(cuenta, "2026-10-05", "2026-10-05", "100000");
+    // Un tramo desactivado no es plan: el 6 sigue sin plan.
+    await tramo(cuenta, "2026-10-06", "2026-10-06", "70000", "COP", false);
+
+    const porSemana = await cargarPautaSemanal(db, { programId, rango: RANGO, hoy: HOY, cohorteId: null });
+    for (const clave of ["inversion_planeada", "diferencia_plan"] as const) {
+      for (const c of [fila(porSemana, clave).celdas.total, fila(porSemana, clave).celdas.porColumna[0]]) {
+        expect(c.valor, clave).toBeNull();
+        expect(c.cobertura.razon, clave).toContain("Sin plan para 1 día");
+      }
+    }
+    // La segunda semana no tiene gasto ni plan: tampoco es 0.
+    expect(fila(porSemana, "inversion_planeada").celdas.porColumna[1].valor).toBeNull();
+
+    const porDia = await cargarPautaSemanal(db, { programId, rango: { desde: "2026-10-05", hasta: "2026-10-06" }, hoy: HOY, cohorteId: null, paso: "dia" });
+    expect(fila(porDia, "inversion_planeada").celdas.porColumna[0].valor).toBe(100_000);
+    expect(fila(porDia, "diferencia_plan").celdas.porColumna[0]).toMatchObject({ valor: 50_000, partes: [150_000, 100_000] });
+    expect(fila(porDia, "inversion_planeada").celdas.porColumna[1].valor).toBeNull();
+  });
+
+  /**
+   * Falla si el plan de una cuenta en dólares se suma sin convertir (o con otra conversión que la de Inversión), si la
+   * semana no es la suma de sus días, si la diferencia no es real − planeada, o si las cuentas de «Por cuenta» no suman
+   * la fila.
+   */
+  it("la suma de los días es la semana, la cuenta en USD pasa a pesos con la TRM del día y la diferencia es real − planeada", async () => {
+    const cop = await cuentaDe("pauta-cuenta");
+    const usd = await cuentaEnDolares();
+    await tramo(cop, SEMANA.desde, SEMANA.hasta, "50000");
+    await tramo(usd.cuentaId, SEMANA.desde, SEMANA.hasta, "10", "USD");
+    for (let d = 5; d <= 11; d++) {
+      const dia = `2026-10-${String(d).padStart(2, "0")}`;
+      await gasto({ dia, monto: "60000" });
+      await db.insert(gastoPauta).values({ programId, fecha: dia, monto: "12", moneda: "USD", origen: "meta_api", pautaObjetoId: usd.anuncio });
+    }
+
+    const [porSemana, porDia] = await Promise.all([
+      cargarPautaSemanal(db, { programId, rango: SEMANA, hoy: HOY, cohorteId: null, porCuenta: true }),
+      cargarPautaSemanal(db, { programId, rango: SEMANA, hoy: HOY, cohorteId: null, paso: "dia" }),
+    ]);
+    // 50.000 COP + 10 USD × 4.000 por día.
+    expect(fila(porDia, "inversion_planeada").celdas.porColumna.map((c) => c.valor)).toEqual(Array(7).fill(90_000));
+    const semana = (clave: ClavePautaSemanal) => fila(porSemana, clave).celdas.porColumna[0];
+    for (const clave of ["inversion_planeada", "diferencia_plan"] as const) {
+      expect(fila(porDia, clave).celdas.porColumna.reduce((n, c) => n + c.valor!, 0), clave).toBe(semana(clave).valor);
+    }
+    expect(semana("inversion_planeada").valor).toBe(630_000);
+    expect(semana("diferencia_plan")).toMatchObject({ valor: 756_000 - 630_000, partes: [756_000, 630_000] });
+    expect(semana("diferencia_plan").partes![0]).toBe(semana("inversion").valor);
+    // «Por cuenta»: cada cuenta su plan en pesos, y juntas dan la fila.
+    const subfilas = fila(porSemana, "inversion_planeada").subfilas!;
+    expect(subfilas.map((sub) => [sub.cuentaId, sub.celdas.total.valor])).toEqual(expect.arrayContaining([[cop, 350_000], [usd.cuentaId, 280_000]]));
+    expect(subfilas.reduce((n, sub) => n + (sub.celdas.total.valor ?? 0), 0)).toBe(fila(porSemana, "inversion_planeada").celdas.total.valor);
   });
 });

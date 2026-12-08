@@ -28,6 +28,8 @@ import { cargarRoasDePauta, cargarRoasDeRangos, type RenglonRoas, type VistaRoas
 import { showPorCitaDeRangos, type ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
 import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial";
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
+import { tramosDePlanDeProgramas } from "@/lib/catalogo/plan-inversion";
+import { diferenciaContraElPlan, planDelRango, type PlanDelRango, type TramoDePlan } from "@/lib/pauta/plan-de-inversion";
 
 export type BloquePautaSemanal = "general" | "comercial" | "trafico";
 /** Las columnas de la tabla: una por semana (lunes a domingo, Bogotá) o una por día (414). */
@@ -40,7 +42,7 @@ export function pasoDeTablaDePauta(valor: string | string[] | undefined): PasoDe
 }
 export type UnidadPautaSemanal = "COP" | "USD" | "conteo" | "razon" | "porcentaje";
 export type ClavePautaSemanal =
-  | "inversion" | "agendas" | "costo_agenda_crm" | "ventas" | "cac" | "facturacion" | "vendido_cohorte" | "ventas_cohorte" | "roas" | "profit"
+  | "inversion" | "inversion_planeada" | "diferencia_plan" | "agendas" | "costo_agenda_crm" | "ventas" | "cac" | "facturacion" | "vendido_cohorte" | "ventas_cohorte" | "roas" | "profit"
   | "show_por_cita" | "ventas_sobre_llamadas" | "ventas_sobre_citas"
   | "cpm" | "ctr" | "llegada_landing" | "conversion_landing" | "agendas_meta" | "costo_agenda_meta" | "frecuencia";
 
@@ -90,7 +92,9 @@ export interface FilaPautaSemanal {
 }
 
 /** Las filas que se abren por cuenta (diseño §4.3): lo que Meta da por cuenta. Lo del CRM no tiene cuenta. */
-export const CLAVES_POR_CUENTA = ["inversion", "agendas_meta", "costo_agenda_meta"] as const satisfies readonly ClavePautaSemanal[];
+export const CLAVES_POR_CUENTA = [
+  "inversion", "inversion_planeada", "diferencia_plan", "agendas_meta", "costo_agenda_meta",
+] as const satisfies readonly ClavePautaSemanal[];
 
 export interface PuntoDiarioPautaSemanal {
   dia: string;
@@ -272,6 +276,39 @@ export function registrosConVistas(
   return { registros, cobertura: { estado: "parcial", razon: `${dias} ${dias === 1 ? "día" : "días"} sin vistas de Meta` } };
 }
 
+/**
+ * Inversión planeada y Diferencia contra el plan (417), a partir de la celda Inversión que ya se pinta y del plan de la
+ * misma columna: la diferencia resta las DOS cifras que se ven, así se puede comprobar a mano.
+ */
+function celdasDelPlan(inversion: CeldaPautaSemanal, planeada: PlanDelRango): Pick<Record<ClavePautaSemanal, CeldaPautaSemanal>, "inversion_planeada" | "diferencia_plan"> {
+  const diferencia = diferenciaContraElPlan({ valor: inversion.valor, razon: inversion.cobertura.razon }, planeada);
+  return {
+    inversion_planeada: planeada.valor === null ? sinDato(planeada.razon) : celda(planeada.valor),
+    diferencia_plan: diferencia.valor === null ? sinDato(diferencia.razon) : conPartes(celda(diferencia.valor), diferencia.partes!),
+  };
+}
+
+/** El plan de una columna según el corte: el plan es por cuenta, así que solo se mide sin corte o cortando a una cuenta. */
+function planDeLaColumna(
+  rango: Rango,
+  hoy: string,
+  tramos: readonly TramoDePlan[],
+  gastos: readonly GastoAgrupado[],
+  porDia: ReadonlyMap<string, number>,
+  corte: CortePauta | null | undefined,
+): PlanDelRango {
+  if (corte && corte.nivel !== "cuenta_meta") {
+    return { valor: null, razon: "El plan es por cuenta de Meta: no se compara con un canal, una campaña, un conjunto o un anuncio" };
+  }
+  return planDelRango({
+    rango,
+    hoy,
+    tramos: corte ? tramos.filter((t) => t.cuentaId === corte.id) : tramos,
+    gastos: gastos.map((g) => ({ cuentaId: g.cuentaId, fecha: g.fecha, monto: g.monto })),
+    pesosPorDolar: porDia,
+  });
+}
+
 function celdasDelRango(
   porDia: ReadonlyMap<string, number>,
   rango: Rango,
@@ -283,6 +320,7 @@ function celdasDelRango(
   showPorCita: ShowPorCita,
   roasDeCohorte: RenglonRoas | null,
   corte: CortePauta | null | undefined,
+  planeada: PlanDelRango,
 ): Record<ClavePautaSemanal, CeldaPautaSemanal> {
   const filasGasto = gastos.reduce((n, fila) => n + fila.filas, 0);
   const inversionCop = convertirFilas(gastos, porDia, "monto", "COP");
@@ -325,6 +363,7 @@ function celdasDelRango(
 
   return {
     inversion,
+    ...celdasDelPlan(inversion, planeada),
     agendas: celda(conteos.agendas),
     costo_agenda_crm: !costoCrm ? sinDato(ROTULO_COSTO_HISTORICO_NO_DISPONIBLE) : costoCrm.costo.valor === null
       ? sinDato(costoCrm.costo.motivo ?? (costoCrm.agendasCrm === 0 ? "Sin agendas del CRM en el periodo" : "Sin gasto de agenda"))
@@ -408,6 +447,8 @@ function celdasDelRango(
 
 const DEFINICION_FILAS: Array<Pick<FilaPautaSemanal, "clave" | "bloque" | "nombre" | "unidad">> = [
   { clave: "inversion", bloque: "general", nombre: VOCABULARIO_PAUTA_SEMANAL.inversion, unidad: "COP" },
+  { clave: "inversion_planeada", bloque: "general", nombre: VOCABULARIO_PAUTA_SEMANAL.inversion_planeada, unidad: "COP" },
+  { clave: "diferencia_plan", bloque: "general", nombre: VOCABULARIO_PAUTA_SEMANAL.diferencia_plan, unidad: "COP" },
   { clave: "agendas", bloque: "general", nombre: nombreCorto("agendadas"), unidad: "conteo" },
   { clave: "costo_agenda_crm", bloque: "general", nombre: VOCABULARIO_PAUTA_SEMANAL.costo_agenda_crm, unidad: "COP" },
   { clave: "ventas", bloque: "general", nombre: nombreCorto("ventas"), unidad: "conteo" },
@@ -460,15 +501,22 @@ async function porColumnas<T, R>(items: readonly T[], leer: (item: T, indice: nu
 
 /** Las tasas de Comercial esperan citas que todavía no ocurren: en un tramo que sigue en curso son parciales (diseño §4.3). */
 const CLAVES_COMERCIALES: readonly ClavePautaSemanal[] = ["show_por_cita", "ventas_sobre_llamadas", "ventas_sobre_citas"];
+/** El plan (417) cuenta hasta hoy y el gasto de hoy todavía puede subir: en un tramo en curso también es parcial. */
+const CLAVES_DEL_PLAN = ["inversion_planeada", "diferencia_plan"] as const satisfies readonly ClavePautaSemanal[];
+function tramoEnCurso(rango: Rango, hoy: string, paso: PasoDeTablaDePauta, esTotal: boolean): string | null {
+  if (rango.desde > hoy || rango.hasta < hoy) return null;
+  return esTotal ? "El periodo sigue" : paso === "dia" ? "El día sigue" : "La semana sigue";
+}
+const parcialSiCompleta = (c: CeldaPautaSemanal, razon: string): CeldaPautaSemanal =>
+  c.valor !== null && c.cobertura.estado === "ok" ? { ...c, cobertura: { estado: "parcial", razon } } : c;
+const razonDelPlanEnCurso = (tramo: string) => `${tramo} en curso: el plan cuenta hasta hoy y el gasto de hoy todavía puede subir.`;
 function marcarEnCurso(celdas: Record<ClavePautaSemanal, CeldaPautaSemanal>, rango: Rango, hoy: string, paso: PasoDeTablaDePauta, esTotal: boolean) {
-  if (rango.desde > hoy || rango.hasta < hoy) return celdas;
-  const tramo = esTotal ? "El periodo sigue" : paso === "dia" ? "El día sigue" : "La semana sigue";
+  const tramo = tramoEnCurso(rango, hoy, paso, esTotal);
+  if (!tramo) return celdas;
   const razon = `${tramo} en curso: faltan citas por ocurrir.`;
   const salida = { ...celdas };
-  for (const clave of CLAVES_COMERCIALES) {
-    const c = salida[clave];
-    if (c.valor !== null && c.cobertura.estado === "ok") salida[clave] = { ...c, cobertura: { estado: "parcial", razon } };
-  }
+  for (const clave of CLAVES_COMERCIALES) salida[clave] = parcialSiCompleta(salida[clave], razon);
+  for (const clave of CLAVES_DEL_PLAN) salida[clave] = parcialSiCompleta(salida[clave], razonDelPlanEnCurso(tramo));
   return salida;
 }
 
@@ -485,6 +533,11 @@ function subfilasPorCuenta(e: {
   cuentas: Array<{ id: string; nombre: string }>;
   tasas: Map<string, number>;
   costos: Array<CostoPorAgenda | null>;
+  /** El plan (417): los tramos del programa, para las subfilas de Inversión planeada y Diferencia contra el plan. */
+  tramos: readonly TramoDePlan[];
+  hoy: string;
+  paso: PasoDeTablaDePauta;
+  corte: CortePauta | null | undefined;
 }): Map<ClavePautaSemanal, SubfilaPautaSemanal[]> {
   const inversionDe = (cuentaId: string | null, rango: Rango) => {
     const filas = e.gastos.filter((g) => g.cuentaId === cuentaId && enRango(g.fecha, rango));
@@ -494,10 +547,15 @@ function subfilasPorCuenta(e: {
   };
   const conCuenta = (cuentaId: string | null) => e.gastos.some((g) => g.cuentaId === cuentaId)
     || (e.costos[0]?.porCuenta.find((c) => c.cuentaId === cuentaId)?.agendasMeta ?? 0) > 0;
-  const renglones = [...e.cuentas, { id: null, nombre: NOMBRE_SIN_CUENTA }]
+  const enOrden = <R extends { id: string | null; inversion: number }>(filas: R[]) =>
+    filas.sort((a, b) => Number(a.id === null) - Number(b.id === null) || b.inversion - a.inversion);
+  const renglones = enOrden([...e.cuentas, { id: null, nombre: NOMBRE_SIN_CUENTA }]
     .filter((c) => conCuenta(c.id))
-    .map((c) => ({ ...c, inversion: inversionDe(c.id, e.rangos[0]).valor }))
-    .sort((a, b) => Number(a.id === null) - Number(b.id === null) || b.inversion - a.inversion);
+    .map((c) => ({ ...c, inversion: inversionDe(c.id, e.rangos[0]).valor })));
+  // Las filas del plan (417) suman además las cuentas que tienen plan sin gasto: su plan cuenta en la fila.
+  const renglonesDelPlan = enOrden([...renglones, ...e.cuentas
+    .filter((c) => !renglones.some((r) => r.id === c.id) && e.tramos.some((t) => t.cuentaId === c.id))
+    .map((c) => ({ ...c, inversion: 0 }))]);
   /**
    * La inversión de una cuenta sigue en COP (las cuentas suman la fila), con la misma conversión que la fila. Una cuenta
    * en USD lo dice (522); el orden de las cuentas se hace por lo convertible, y la cuenta con días sin TRM lo nombra.
@@ -513,10 +571,23 @@ function subfilasPorCuenta(e: {
     const base = fila.valor === null ? fila : celda(valor);
     return notas.length > 0 ? { ...base, nota: notas.join(" ") } : base;
   };
+  /** El plan de UNA cuenta en la columna, con las mismas reglas que la fila (sin plan es «—», nunca 0). */
+  const planDeLaCuenta = (cuentaId: string | null, rango: Rango): PlanDelRango => cuentaId === null
+    ? { valor: null, razon: "El gasto cargado a mano no tiene cuenta de Meta ni plan" }
+    : planDeLaColumna(rango, e.hoy, e.tramos.filter((t) => t.cuentaId === cuentaId),
+      e.gastos.filter((g) => g.cuentaId === cuentaId && enRango(g.fecha, rango)), e.tasas, e.corte);
+  const celdaDelPlan = (clave: "inversion_planeada" | "diferencia_plan", cuentaId: string | null, i: number): CeldaPautaSemanal => {
+    const rango = e.rangos[i];
+    const inversion = inversionDeLaCuenta(e.celdas[i].inversion, cuentaId, rango, i === 0);
+    const celdas = celdasDelPlan(inversion, planDeLaCuenta(cuentaId, rango));
+    const tramo = tramoEnCurso(rango, e.hoy, e.paso, i === 0);
+    return tramo ? parcialSiCompleta(celdas[clave], razonDelPlanEnCurso(tramo)) : celdas[clave];
+  };
   const celdaDe = (clave: (typeof CLAVES_POR_CUENTA)[number], cuentaId: string | null, i: number): CeldaPautaSemanal => {
     const fila = e.celdas[i][clave];
     const rango = e.rangos[i];
     if (clave === "inversion") return inversionDeLaCuenta(fila, cuentaId, rango, i === 0);
+    if (clave === "inversion_planeada" || clave === "diferencia_plan") return celdaDelPlan(clave, cuentaId, i);
     if (fila.valor === null && (clave !== "costo_agenda_meta" || !e.costos[i])) return fila;
     const deLaCuenta = e.costos[i]?.porCuenta.find((c) => c.cuentaId === cuentaId);
     if (clave === "agendas_meta") return deLaCuenta?.agendasMeta === null ? sinDato("Sin dato de Meta") : celda(deLaCuenta?.agendasMeta ?? 0);
@@ -525,7 +596,7 @@ function subfilasPorCuenta(e: {
     if (costo.valor === null) return sinDato(costo.motivo ?? (deLaCuenta.agendasMeta ? "Sin gasto de agenda" : "Sin agendas según Meta"));
     return conPartes(celda(costo.valor, costo.faltan > 0 ? { estado: "parcial", razon: costo.motivo } : OK), [deLaCuenta.gasto, deLaCuenta.agendasMeta]);
   };
-  return new Map(CLAVES_POR_CUENTA.map((clave) => [clave, renglones.map((c) => ({
+  return new Map(CLAVES_POR_CUENTA.map((clave) => [clave, (CLAVES_DEL_PLAN.some((k) => k === clave) ? renglonesDelPlan : renglones).map((c) => ({
     cuentaId: c.id,
     nombre: c.nombre,
     celdas: { total: celdaDe(clave, c.id, 0), porColumna: e.rangos.slice(1).map((_, i) => celdaDe(clave, c.id, i + 1)) },
@@ -769,13 +840,15 @@ async function leerPautasSemanales(db: Db, entradas: readonly EntradaPautaSemana
   const planes = await Promise.all(entradas.map((args) => planDe(db, args)));
   const lotes = lotesDeLectura(planes);
   const conCuentas = [...new Set(planes.filter((plan) => plan.args.porCuenta).map((plan) => plan.args.programId))];
-  const [leidasPorLote, tasas, cuentas, gastosUsd] = await Promise.all([
+  const [leidasPorLote, tasas, cuentas, gastosUsd, tramos] = await Promise.all([
     Promise.all(lotes.map((lote) => leerLote(db, lote))),
     // La TRM de todos los rangos en una lectura; cada rango queda en la memoria para quien la pida suelta.
     tasasDeRangos(db, planes.flatMap((plan) => plan.rangos)),
     cuentasDeProgramas(db, conCuentas),
     gastoConvertidoDeRangos(db, planes.filter((plan) => !plan.corte)
       .flatMap((plan) => plan.rangos.map((rango) => ({ programId: plan.args.programId, rango })))),
+    // El plan de inversión (417) de todas las entradas en una lectura: el periodo de cada una cubre sus columnas.
+    tramosDePlanDeProgramas(db, planes.map((plan) => ({ programId: plan.args.programId, rango: plan.args.rango }))),
   ]);
   const cuentasPorPrograma = new Map(conCuentas.map((programId, i) => [programId, cuentas[i]]));
   const leidas = new Map<Plan, LecturaDelLote>();
@@ -826,6 +899,7 @@ async function leerPautasSemanales(db: Db, entradas: readonly EntradaPautaSemana
     ...porPlan[p],
     ventas: porPlan[p].ventas.map((fila) => ({ ...fila, valor: valores.get(fila.dealId) ?? null })),
     cuentas: cuentasPorPrograma.get(plan.args.programId) ?? [],
+    tramos: tramos[p],
     tasas: tasasPorPlan[p],
     gastosUsd: plan.corte ? plan.rangos.map(() => null) : gastosUsdPorPlan[p],
     dinero: dineroPorPlan[p],
@@ -839,6 +913,8 @@ interface LecturaDeLaEntrada {
   ventas: VentaLeida[];
   registros: Array<{ dia: string; envios: number }>;
   cuentas: Array<{ id: string; nombre: string }>;
+  /** Los tramos activos del plan de inversión del programa que tocan el periodo (417). */
+  tramos: TramoDePlan[];
   /** Desde aquí, uno por rango del plan, en el orden de `rangos`. */
   shows: ShowPorCita[];
   tasas: TasasDelRango[];
@@ -861,10 +937,12 @@ function armarVista(plan: Plan, leida: LecturaDeLaEntrada): VistaPautaSemanal {
     leida.shows[i],
     leida.columnas[i].roas?.total ?? null,
     args.corte,
+    planDeLaColumna(rango, args.hoy, leida.tramos, gastos.filter((fila) => enRango(fila.fecha, rango)), leida.tasas[i].porDia, args.corte),
   ), rango, args.hoy, paso, i === 0));
   const subfilas = !args.porCuenta ? null : subfilasPorCuenta({
     rangos, celdas, gastos, cuentas: leida.cuentas, tasas: leida.tasas[0].porDia,
     costos: leida.columnas.map((columna) => columna.costoMeta),
+    tramos: leida.tramos, hoy: args.hoy, paso, corte: args.corte,
   });
   const filas: FilaPautaSemanal[] = DEFINICION_FILAS.map((definicion) => {
     const sub = subfilas?.get(definicion.clave);
