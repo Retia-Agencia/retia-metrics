@@ -4,6 +4,7 @@ import { leerNovedadParaAccion, marcarNovedadCalendlyVista } from "@/lib/notific
 import { trabajaLeadsEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "./huella";
+import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
 
 /**
@@ -62,6 +63,7 @@ export const marcarNovedadVistaMcp: AccionMcp<typeof argumentos> = {
       throw new ErrorDeApp(MENSAJE_AUSENTE, 404);
     }
   },
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

@@ -6,6 +6,7 @@ import { leerContactoParaAccion, idsDeEnviosDeLaPersona } from "@/lib/ingesta/co
 import { confirmarCorreo, EnvioConDealVigenteError, separarCorreo } from "@/lib/ingesta/separar";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "./huella";
+import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
 
 /**
@@ -70,6 +71,7 @@ export const confirmarContactoMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeContacto(db, objetivo.id, opciones?.bloquear),
   aplicar: (db: Db, actor, objetivo) => confirmarCorreo(db, actorDeContacto(actor), { contactoId: objetivo.id }, { origen: "mcp" }),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };
@@ -112,6 +114,7 @@ export const separarContactoMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeContacto(db, objetivo.id, opciones?.bloquear),
   aplicar: (db: Db, actor, objetivo) => separarCorreo(db, actorDeContacto(actor), { contactoId: objetivo.id }, { origen: "mcp" }),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

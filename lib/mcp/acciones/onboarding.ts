@@ -10,6 +10,7 @@ import {
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp, UbicacionDeObjetivoMcp } from "./tipos";
 
 /**
@@ -87,6 +88,7 @@ function accionDeOnboarding(config: {
     },
     huella: (db, objetivo, opciones) => huellaDeAccionDealConCamposDeCobro(db, objetivo.id, opciones),
     aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo),
+    creados: sinCreados,
     seDeshace: false,
     efectoExterno: false,
   };

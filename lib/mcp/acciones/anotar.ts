@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { anotar, esquemaAnotar } from "@/lib/deals/anotar";
+import { anotar, esquemaAnotar, type AnotacionHecha } from "@/lib/deals/anotar";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
+import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -30,7 +31,7 @@ async function ejecutar(
   return anotar(db, actor, entrada, { origen: "mcp" });
 }
 
-export const anotarMcp: AccionMcp<typeof argumentos> = {
+export const anotarMcp: AccionMcp<typeof argumentos, AnotacionHecha> = {
   clave: "anotar",
   titulo: "Anotar siguiente paso",
   cuandoUsarla: "Cuando la persona deja el siguiente paso de un deal: un comentario y, si quiere, la fecha del próximo contacto.",
@@ -57,6 +58,7 @@ export const anotarMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: (hecha): CreadoMcp[] => hecha.actividadId ? [{ tipo: "actividad", id: hecha.actividadId }] : [],
   seDeshace: false,
   efectoExterno: false,
 };

@@ -3,6 +3,7 @@ import { entradaDeEventoDeshacible, eventosDeshacibles } from "@/lib/deshacer/de
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { deshacerEventoComo } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -56,6 +57,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
       motivo: objetivo.motivo,
     }, opciones);
   },
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

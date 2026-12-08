@@ -8,6 +8,7 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { marcarLinkEnviado } from "@/lib/deals/handoff";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -47,6 +48,7 @@ export const marcarLinkEnviadoMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDealConCamposDeCobro(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

@@ -2,10 +2,11 @@ import { z } from "zod";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
-import { buscarPersonaPorCorreoDeAlta, crearPersonaManual, type Actor } from "@/lib/mutations/personas";
+import { buscarPersonaPorCorreoDeAlta, crearPersonaManual, type Actor, type ResultadoAltaManual } from "@/lib/mutations/personas";
 import { puedeAcceder } from "@/lib/auth/roles";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "./huella";
+import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -31,7 +32,7 @@ function escribir(db: Db, actor: Actor, objetivo: Entrada) {
   );
 }
 
-export const crearPersonaMcp: AccionMcp<typeof argumentos> = {
+export const crearPersonaMcp: AccionMcp<typeof argumentos, ResultadoAltaManual> = {
   clave: "crear_persona",
   titulo: "Crear persona",
   cuandoUsarla: "Cuando quien trabaja leads recibe a alguien que no pasó por el formulario (WhatsApp, masivos) y hay que darlo de alta en el programa. Solo crea la persona; el deal se abre con crear_deal. Si el correo ya existe en el programa no duplica: dice cuál es.",
@@ -75,6 +76,7 @@ export const crearPersonaMcp: AccionMcp<typeof argumentos> = {
     if (!resultado.creada) throw new ErrorDeApp("Ya existe una persona con ese correo en el programa: no se duplicó.", 409);
     return resultado;
   },
+  creados: (resultado): CreadoMcp[] => [{ tipo: "persona", id: resultado.persona.id }],
   seDeshace: false,
   efectoExterno: false,
 };

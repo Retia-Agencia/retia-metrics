@@ -4,6 +4,7 @@ import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { EventoDeshacible } from "@/lib/deshacer/deshacer";
 import type { ContextoMcp } from "@/lib/mcp/herramientas/tipos";
 import type { PuertaDelPrograma } from "@/lib/deals/alcance";
+import type { CreadoMcp } from "./creados";
 
 export interface ObjetivoAccionMcp {
   id: string;
@@ -32,7 +33,8 @@ export interface AplicacionAccionMcp {
   diferido?: (db: Db) => Promise<{ pendiente: boolean }>;
 }
 
-export interface AccionMcp<E extends z.ZodObject = z.ZodObject> {
+/** `R` es lo que devuelve `aplicar`: `creados` lo lee tipado, sin casts. */
+export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   clave: string;
   titulo: string;
   cuandoUsarla: string;
@@ -54,7 +56,12 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject> {
   objetivos(argumentos: z.output<E>): ObjetivoAccionMcp[];
   revisar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp): Promise<RevisionAccionMcp>;
   huella(db: Db, objetivo: ObjetivoAccionMcp, opciones?: { bloquear?: true }): Promise<string | null>;
-  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp" }): Promise<unknown>;
+  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp" }): Promise<R>;
+  /**
+   * Las filas que esta aplicación CREÓ (ticket 386), a partir de lo que `aplicar` devolvió. Obligatorio en toda
+   * acción: las que solo editan declaran `sinCreados`, así ninguna olvida contestar la pregunta.
+   */
+  creados(resultado: R, objetivo: ObjetivoAccionMcp): CreadoMcp[];
   eventoDeshacer?(nuevos: EventoDeshacible[], objetivo: ObjetivoAccionMcp): EventoDeshacible | undefined;
   seDeshace: boolean;
   efectoExterno: boolean;

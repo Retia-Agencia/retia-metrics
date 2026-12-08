@@ -4,6 +4,7 @@ import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-par
 import { esquemaMover, moverDealComo, revisarMovimientoComo, type EntradaMover } from "@/lib/deals/mover-deal";
 import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
 import { esquemaProximoContacto } from "@/lib/deals/proximo-contacto";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -75,6 +76,7 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
     await moverDealComo(db, actor, mov, opciones);
   },
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "deal_etapa_historial"),
+  creados: sinCreados,
   seDeshace: true,
   efectoExterno: false,
 };

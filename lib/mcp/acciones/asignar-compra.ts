@@ -4,6 +4,7 @@ import { asignarCompraALead } from "@/lib/pagos/asignar";
 import { leerCompraParaAccion, leerLeadParaAsignarCompra } from "@/lib/pagos/compra-para-accion";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "./huella";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -74,6 +75,7 @@ export const asignarCompraMcp: AccionMcp<typeof argumentos> = {
     return compra ? huellaDeEstado({ estado: compra.estado, leadId: compra.leadId }) : null;
   },
   aplicar: (db, actor, objetivo) => escribir(db, { userId: actor.userId, rol: actor.rol }, objetivo as Entrada),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

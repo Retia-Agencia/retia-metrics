@@ -13,6 +13,7 @@ import {
 import { ErrorDeApp } from "@/lib/errors";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -111,6 +112,7 @@ export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
         .then((pendiente) => ({ pendiente })),
     };
   },
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: true,
 };

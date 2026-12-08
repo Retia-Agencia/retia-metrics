@@ -9,8 +9,9 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { camposDeHora, horaElegidaDe, revisarReservaDeCalendly, type PedidoDeHora } from "./agenda";
+import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
-import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -28,7 +29,7 @@ async function exigirLlamadaDelDeal(db: Db, actor: Parameters<typeof exigirLlama
   if (llamada.dealId !== objetivo.id) throw new ErrorDeApp("No existe esa llamada en el deal.", 404);
 }
 
-export const reagendarLlamadaMcp: AccionMcp<typeof argumentos> = {
+export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string; movioAAgendado: boolean; diferido: AplicacionAccionMcp["diferido"] }> = {
   clave: "reagendar_llamada",
   titulo: "Reagendar una llamada",
   cuandoUsarla: "Cuando una cita agendada pasa a otra hora. Cierra la cita vieja como reagendada y crea la nueva; si la vieja estaba en Calendly, también la cancela allá. modo calendly RESERVA la nueva en Calendly (el lead recibe la invitación y la hora debe estar libre); modo manual solo registra una cita agendada fuera de Calendly, con su link. Día y hora son de Bogotá.",
@@ -109,12 +110,14 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos> = {
       { origen: "mcp" },
     );
     return {
+      llamadaId: escrito.callId,
       movioAAgendado: escrito.movioAAgendado,
       // La cita vieja se cancela en Calendly solo después del commit, también si la nueva es manual.
       diferido: (dbEfecto: Db) => cancelarCitaEnCalendly(dbEfecto, escrito.dealId, escrito.vieja, "Reagendada", { origen: "mcp" })
         .then((pendiente) => ({ pendiente })),
     };
   },
+  creados: (hecha): CreadoMcp[] => [{ tipo: "llamada", id: hecha.llamadaId }],
   seDeshace: false,
   efectoExterno: true,
 };
