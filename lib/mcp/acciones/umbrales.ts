@@ -55,7 +55,7 @@ export const guardarUmbralMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<t
     activo: true,
   },
   puede: (contexto) => configuraPrograma(contexto.rol),
-  puerta: "alcance", // `guardarUmbral` exige el acceso al programa (`exigirAccesoAlPrograma`, ADR 0150).
+  puerta: "ficha", // `guardarUmbral` exige el acceso al programa (`exigirAccesoAlPrograma`, ADR 0150).
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id, datos: entrada }],
   async ubicar(db, objetivo) {

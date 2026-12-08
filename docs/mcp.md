@@ -152,7 +152,7 @@ recibe el origen como último parámetro, por defecto `app`; el catálogo y sus 
 
 Un objetivo se pide por cohorte, métrica y área (el índice único de la tabla), no por id, porque ninguna lectura del MCP lista ids de objetivos.
 Quitar y copiar fijan el programa por la cohorte (una cohorte de otro programa responde «No existe esa cohorte en este programa.»). Las cuatro
-piden el programa con la puerta de su pantalla, la pestaña Programa: `puerta: "alcance"` (ADR 0150), sin membresía de operación.
+piden el programa con la puerta de su pantalla, la pestaña Programa: `puerta: "ficha"` (ADR 0150, `programaDeLaFichaPorSlug`: el alcance y, para quien administra, también programas inactivos), sin membresía de operación.
 
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa` y `registrar_abono`
 devuelven un evento para deshacer. `registrar_abono` devuelve el evento de creación del abono: al deshacerlo, el abono deja de contar

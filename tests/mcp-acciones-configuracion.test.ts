@@ -157,6 +157,18 @@ describe("acciones MCP de objetivos y umbrales", () => {
     expect(await db.select().from(objetivos)).toHaveLength(0);
   });
 
+  // Falla si el MCP pregunta el programa con los visibles (solo activos) y no con la puerta de la pestaña Programa, que deja
+  // a administración configurar un programa inactivo (ADR 0150, `programaDeLaFichaPorSlug`).
+  it("administración guarda un objetivo en un programa inactivo y el paid trafficker no lo ve", async () => {
+    await db.update(programs).set({ activo: false }).where(eq(programs.id, programId));
+    const [paid] = await db.select().from(users).where(eq(users.email, "paid-config@retia.test"));
+    await db.insert(usuariosProgramasAlcance).values({ userId: paid.id, programId });
+
+    await aplicar("guardar_objetivo", costoPorAgenda(20000));
+    expect(await db.select().from(objetivos)).toHaveLength(1);
+    expect(texto(await preparar("guardar_objetivo", costoPorAgenda(1), tokens.paid))).toContain("No existe ese programa");
+  });
+
   // Falla si la vista previa no dice valor actual → nuevo con su unidad, si guardar no devuelve el id de lo que crea, o si el rastro no dice mcp.
   it.each(["gerente", "developer"] as const)("%s guarda un objetivo: crea y devuelve su id, luego cambia mostrando antes y después, con rastro mcp", async (rol) => {
     expect(await claves(tokens[rol])).toEqual(expect.arrayContaining(ACCIONES_DE_CONFIGURACION));

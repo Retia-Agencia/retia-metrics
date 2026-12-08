@@ -102,8 +102,8 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
     aceptable: 3,
   },
   puede: editaObjetivosEnMcp,
-  // La pantalla Programa valida el programa contra el alcance (`exigirProgramaEnAlcance`), no contra la operación (ADR 0150).
-  puerta: "alcance",
+  // La pestaña Programa abre el programa con `programaDeLaFichaPorSlug` (también inactivos para quien administra), no por la operación (ADR 0150).
+  puerta: "ficha",
   objetivoAusente: "No existe esa cohorte en este programa.",
   objetivos: (entrada) => [{ id: entrada.cohorte_id, datos: entrada }],
   ubicar: (db, objetivo) => ubicarCohorte(db, objetivo),
@@ -163,8 +163,8 @@ export const quitarObjetivoMcp: AccionMcp<typeof argumentosQuitar, Awaited<Retur
     area: "paid",
   },
   puede: editaObjetivosEnMcp,
-  // La pantalla Programa valida el programa contra el alcance (`exigirProgramaEnAlcance`), no contra la operación (ADR 0150).
-  puerta: "alcance",
+  // La pestaña Programa abre el programa con `programaDeLaFichaPorSlug` (también inactivos para quien administra), no por la operación (ADR 0150).
+  puerta: "ficha",
   objetivoAusente: "No existe esa cohorte en este programa.",
   objetivos: (entrada) => [{ id: entrada.cohorte_id, datos: entrada }],
   ubicar: (db, objetivo) => ubicarCohorte(db, objetivo),
@@ -221,7 +221,7 @@ export const copiarObjetivosMcp: AccionMcp<typeof argumentosCopiar, Awaited<Retu
     hacia_cohorte_id: "00000000-0000-4000-8000-000000000000",
   },
   puede: (contexto) => esAdministrador(contexto.rol),
-  puerta: "alcance", // `copiarObjetivos` exige el programa en alcance (ADR 0150).
+  puerta: "ficha", // `copiarObjetivos` exige el programa en alcance (ADR 0150).
   objetivoAusente: "No existe esa cohorte en este programa.",
   objetivos: (entrada) => [{ id: entrada.hacia_cohorte_id, desdeCohorteId: entrada.desde_cohorte_id }],
   ubicar: (db, objetivo) => ubicarCohorte(db, objetivo),

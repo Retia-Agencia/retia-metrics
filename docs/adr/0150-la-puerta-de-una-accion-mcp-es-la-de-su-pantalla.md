@@ -24,11 +24,13 @@ correcto como freno, pero su forma de lista obliga a un ADR por cada pantalla qu
 
 1. **La puerta de una acción MCP es la de la pantalla dueña de su dato.** Si la acción corresponde a una pantalla de
    operación (las del 0149 punto 1), pregunta el programa operativo (`"operacion"`, el valor por defecto). Si
-   corresponde a una pantalla que se abre por rol y valida el programa contra el alcance, pregunta `"alcance"`. Las que
-   cumplen eso hoy son el onboarding de Students y las acciones de la pestaña Programa: objetivos, umbrales y, cuando
-   entre, la configuración de programa y cohortes.
+   corresponde a una pantalla que se abre por rol y valida el programa contra el alcance, pregunta la puerta de esa
+   pantalla. El onboarding de Students usa los programas visibles y pide `"alcance"`. Las acciones de la pestaña
+   Programa (objetivos, umbrales y, cuando entre, la configuración de programa y cohortes) piden `"ficha"`: la
+   `programaDeLaFichaPorSlug` de la pantalla, que además de los visibles deja entrar a administración a programas
+   inactivos.
 2. **La regla se verifica contra la función de la pantalla, no contra el criterio de quien escribe la acción.** Una
-   acción declara `"alcance"` solo si la función de `lib/` que llama ya exige el programa en alcance
+   acción declara `"alcance"` o `"ficha"` solo si la función de `lib/` que llama ya exige el programa en alcance
    (`exigirProgramaEnAlcance` o equivalente), o si su pantalla se abre por rol con esa reja. Si la función de `lib/` no
    valida el programa, la acción se queda en `"operacion"`.
 3. **La capacidad del MCP es la de la pantalla, sin condiciones extra.** `editaObjetivosEnMcp` vuelve a ser
@@ -46,4 +48,4 @@ correcto como freno, pero su forma de lista obliga a un ADR por cada pantalla qu
 - Ninguna acción de operación cambia: reclamar, mover, registrar llamadas y abonos siguen exigiendo membresía a quien
   no administra.
 - Toda acción nueva del MCP declara su puerta mirando su pantalla. Quien revisa el código confirma en la función de
-  `lib/` que la reja de alcance existe antes de aceptar un `"alcance"`.
+  `lib/` que la reja de alcance existe antes de aceptar un `"alcance"` o un `"ficha"`.
