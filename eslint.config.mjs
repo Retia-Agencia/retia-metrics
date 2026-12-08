@@ -453,7 +453,8 @@ function restringir(reglas) {
     .sort((a, b) => Number(b.endsWith("/**")) - Number(a.endsWith("/**")) || a.length - b.length);
   return [
     { files: CODIGO, rules: aReglas(reglas.filter((r) => (r.solo ?? []).length === 0)) },
-    ...lugares.map((lugar) => ({ files: [lugar.replace(/[[\]]/g, "\\$&")], rules: aReglas(reglas.filter((r) => aplica(r, lugar))) })),
+    // Escapa la barra invertida antes que los corchetes de las rutas dinamicas (`app/[id]`): sin ella el glob queda ambiguo.
+    ...lugares.map((lugar) => ({ files: [lugar.replace(/[\\[\]]/g, "\\$&")], rules: aReglas(reglas.filter((r) => aplica(r, lugar))) })),
   ];
 }
 
