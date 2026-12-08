@@ -57,12 +57,14 @@ export function CifraConLista({ titulo, detalle, children }: Props) {
  * en un segundo; toda la tarjeta es el botón que abre la explicación en el panel lateral. Tres tamaños de la misma
  * pieza: `tarjeta` (con barra si la cifra trae avance) y `celda` de tabla. No calcula nada: pinta `CifraDeMetrica`.
  */
-export function Cifra({ cifra, tamano = "tarjeta", className, mostrarCobertura = false, children }: {
+export function Cifra({ cifra, tamano = "tarjeta", className, mostrarCobertura = false, evidencia, children }: {
   cifra: CifraDeMetrica;
   tamano?: "tarjeta" | "celda";
   className?: string;
   /** Hoy conserva la base y lo que falta también en el reporte impreso. */
   mostrarCobertura?: boolean;
+  /** La evidencia que se pide al abrir el panel (524); sin ella, la de `cifra.explicacion`. */
+  evidencia?: ReactNode;
   /** Presentación heredada de una celda o barra; la explicación conserva el valor completo. */
   children?: ReactNode;
 }) {
@@ -84,7 +86,7 @@ export function Cifra({ cifra, tamano = "tarjeta", className, mostrarCobertura =
         {mostrarCobertura ? <CoberturaDeCifra cifra={cifra} enCelda={tamano === "celda"} /> : null}
       </SheetTrigger>
       <SheetContent className="print:hidden">
-        <ExplicacionDeCifra cifra={cifra} />
+        <ExplicacionDeCifra cifra={cifra} evidencia={evidencia} />
       </SheetContent>
     </Sheet>
   );
