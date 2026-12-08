@@ -68,3 +68,18 @@ export async function totalDeConsulta(db: Db, consulta: SQLWrapper): Promise<num
   const filas = Array.isArray(resultado) ? resultado : resultado.rows;
   return Number(filas[0]?.total ?? 0);
 }
+
+/**
+ * Las filas de una lectura por conjunto (438) repartidas por programa, en el orden pedido y sin la columna del programa:
+ * lo mismo que leer cada programa solo. Una sola definición para todos los hechos que leen por conjunto.
+ */
+export function repartirPorPrograma<F extends { programId: string }>(programas: readonly { programId: string }[], filas: readonly F[]) {
+  return programas.map((programa) => filas.filter((fila) => fila.programId === programa.programId).map(sinPrograma));
+}
+
+/** Una fila sin la columna del programa, que solo sirve para repartir. */
+export function sinPrograma<F extends { programId: string }>(fila: F): Omit<F, "programId"> {
+  const copia: Partial<F> = { ...fila };
+  delete copia.programId;
+  return copia as Omit<F, "programId">;
+}

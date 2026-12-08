@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, cohorts, deals, gastoPauta, leads, programs, sources, submissions } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { calls, cohorts, deals, gastoPauta, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { agendasDeLaCohorte, agendasDePauta } from "@/lib/queries/hechos/agenda";
+import { agendasDeLaCohorte, agendasDePauta, agendasDePautaDeProgramas } from "@/lib/queries/hechos/agenda";
 import { cargarPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 import { costoPorAgendaDeVentana } from "@/lib/semaforo/costo-por-agenda";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -41,17 +42,18 @@ describe("agendas: una pregunta por universo", () => {
   afterAll(async () => cerrar());
 
   let consecutivo = 0;
-  async function agenda(medium: string, dia: string, cohorteId: string | null) {
+  async function agenda(medium: string, dia: string, cohorteId: string | null, programa = { id: programId, fuente: fuenteId }) {
     const token = `t${++consecutivo}`;
     const [lead] = await db.insert(leads).values({
-      programId, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: `${token}@test.co`,
+      programId: programa.id, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: `${token}@test.co`,
     }).returning();
     const [envio] = await db.insert(submissions).values({
-      sourceId: fuenteId, leadId: lead.id, token, utmSource: "meta", utmMedium: medium,
+      sourceId: programa.fuente, leadId: lead.id, token, utmSource: "meta", utmMedium: medium,
       fechaEnvio: new Date(`${dia}T09:00:00-05:00`),
     }).returning();
-    const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, submissionOrigenId: envio.id, cohortId: cohorteId }).returning();
-    await db.insert(calls).values({ programId, dealId: deal.id, createdAt: new Date(`${dia}T11:00:00-05:00`) });
+    const [deal] = await db.insert(deals).values({ programId: programa.id, leadId: lead.id, submissionOrigenId: envio.id, cohortId: cohorteId }).returning();
+    const [cita] = await db.insert(calls).values({ programId: programa.id, dealId: deal.id, createdAt: new Date(`${dia}T11:00:00-05:00`) }).returning();
+    return cita;
   }
 
   async function sembrar() {
@@ -104,6 +106,42 @@ describe("agendas: una pregunta por universo", () => {
     expect(vista.filas.find((f) => f.clave === "agendas")!.celdas.total.valor).toBe(1);
     // La meta de agendas de la cohorte sigue contando cada cita creada (no es la pregunta de Pauta).
     expect(await agendasDeLaCohorte(db, { programId, rango: { desde: DIA, hasta: DIA }, cohorteId: c1 })).toBe(3);
+  });
+
+  it("las agendas de Pauta de varios programas en una lectura son las de cada uno leído solo (falla si la lectura por conjunto cruza programas, pierde el rango o la cohorte de uno o cuenta una cita anulada)", async () => {
+    await sembrar();
+    const [dos, tres, vacio] = (await db.insert(programs).values([
+      { ...PROGRAMA_DE_PRUEBA, slug: "agendas-dos", nombre: "Dos" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "agendas-tres", nombre: "Tres" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "agendas-vacio", nombre: "Vacío" },
+    ]).returning()).map((programa) => programa.id);
+    const [fuenteDos, fuenteTres] = (await db.insert(sources).values([
+      { programId: dos, nombre: "Fuente dos" },
+      { programId: tres, nombre: "Fuente tres" },
+    ]).returning()).map((fuente) => fuente.id);
+    const [{ id: c2 }] = await db.insert(cohorts).values({ programId: dos, codigo: "C2", metaCupos: 10 }).returning();
+    const programaDos = { id: dos, fuente: fuenteDos };
+    for (let i = 0; i < 2; i++) await agenda("paid_social", DIA, c2, programaDos);
+    await agenda("paid_social", OTRO_DIA, null, programaDos);
+    const anulada = await agenda("paid_social", OTRO_DIA, c2, programaDos);
+    const [actor] = await db.insert(users).values({ email: "agendas-anula@retia.test", rol: "developer" }).returning();
+    await db.update(calls).set({ anuladoEn: new Date(), anuladoPor: actor.id, motivoAnulacion: "Duplicada" }).where(eq(calls.id, anulada.id));
+    // Nadie pide al programa tres, con agendas de Pauta el mismo día.
+    await agenda("paid_social", DIA, null, { id: tres, fuente: fuenteTres });
+
+    const pedidos = [
+      { programId, rango: { desde: DIA, hasta: DIA }, cohorteId: c1 },
+      { programId: dos, rango: { desde: DIA, hasta: OTRO_DIA }, cohorteId: c2 },
+      { programId: vacio, rango: { desde: DIA, hasta: OTRO_DIA }, cohorteId: null },
+    ];
+    // El orden de las filas de un group by no es contrato: se comparan por día.
+    const porDia = (filas: Array<{ dia: string | null; agendas: number }>) => [...filas].sort((a, b) => (a.dia ?? "").localeCompare(b.dia ?? ""));
+    const enTanda = await agendasDePautaDeProgramas(db, { programas: pedidos });
+    const solas: Array<Array<{ dia: string | null; agendas: number }>> = [];
+    for (const pedido of pedidos) solas.push(porDia(await agendasDePauta(db, pedido)));
+
+    expect(enTanda.map(porDia)).toEqual(solas);
+    expect(enTanda.map(suma)).toEqual([3, 2, 0]);
   });
 
   it("una semana con agendas y sin gasto de agenda no inventa COP 0", async () => {

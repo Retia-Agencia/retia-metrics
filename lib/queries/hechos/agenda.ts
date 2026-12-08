@@ -1,16 +1,17 @@
 import { fechaAnclaAgendaCreada } from "@/lib/queries/metricas-filtros";
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { filtrarDealsDelCorte } from "@/lib/queries/deals-del-corte-de-pauta";
-import { and, between, eq, inArray, lte, sql, type AnyColumn } from "drizzle-orm";
+import { and, between, eq, inArray, lte, or, sql, type AnyColumn } from "drizzle-orm";
 import { calls, definicionAgendas, definicionCitas, deals, submissions } from "@/lib/db/schema";
 import { TIPOS_DE_PRIMERA_CITA } from "@/lib/deals/tipo-de-cita";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import {
   aplicarPagina,
   condicionesDeFiltros,
   expresionDeOrden,
   filtrosEfectivos,
+  repartirPorPrograma,
   seleccionarDimensiones,
   totalDeConsulta,
 } from "@/lib/queries/hechos/consultar";
@@ -129,34 +130,66 @@ function alcance(db: Db, opciones: AlcanceDeHecho & { filtros?: Filtros<Dimensio
   );
 }
 
+/** Un programa de una lectura de agendas por conjunto (438): su alcance de siempre, con su rango, SKU y filtros. */
+export type ProgramaDeAgendas<D extends DimensionAgenda> = AlcanceDeHecho & { filtros?: Filtros<D> };
+/** Lo que comparten los programas de una lectura por conjunto: cómo se agrupa, el corte `creadaHasta` y la primera cita. */
+type ComunDeAgendas<D extends DimensionAgenda> = Omit<ConsultaAgendaAgrupada<D>, keyof AlcanceDeHecho | "filtros">;
+type FilaAgrupada<D extends DimensionAgenda> = Record<D, string | null> & { agendas: number };
+
+/**
+ * La consulta agrupada de VARIOS programas (438): el OR del alcance de siempre de cada uno, con su rango, SKU y filtros, y
+ * el programa en el select y el group by para repartir las filas. Con un programa es la consulta de siempre.
+ */
 function consultaAgrupada<D extends DimensionAgenda>(
   db: Db,
-  opciones: ConsultaAgendaAgrupada<D>,
+  programas: readonly ProgramaDeAgendas<D>[],
+  opciones: ComunDeAgendas<D>,
 ) {
   const elegidas = seleccionarDimensiones(dimensiones, opciones.agruparPor);
-  let consulta = db.select({ ...elegidas, agendas: sql<number>`count(*)::int` }).from(definicionAgendas)
-    .where(alcance(db, opciones))
-    .groupBy(...opciones.agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
+  let consulta = db.select({ programId: definicionAgendas.programaId, ...elegidas, agendas: sql<number>`count(*)::int` }).from(definicionAgendas)
+    .where(or(...programas.map((programa) => alcance(db, { ...opciones, ...programa }))))
+    .groupBy(definicionAgendas.programaId, ...opciones.agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
   const orden = expresionDeOrden({ ...dimensiones, agendas: sql<number>`count(*)::int` }, opciones.orden);
   if (orden) consulta = consulta.orderBy(orden);
   return consulta;
 }
 
+/** Las partes de la clave de memoria de un programa agrupado: las de `agrupar` de un programa, así las dos comparten la lectura. */
+function partesDeClaveDeAgrupar<D extends DimensionAgenda>(programa: ProgramaDeAgendas<D>, opciones: ComunDeAgendas<D>): unknown[] {
+  return [programa.programId, programa.rango.desde, programa.rango.hasta, opciones.agruparPor, filtrosEfectivos(programa.filtros),
+    programa.filtrosDeSku, opciones.orden, opciones.pagina, opciones.creadaHasta, opciones.soloPrimeraCita ?? false];
+}
+
 export async function agrupar<D extends DimensionAgenda>(
   db: Db,
   opciones: ConsultaAgendaAgrupada<D>,
-): Promise<Array<Record<D, string | null> & { agendas: number }>> {
-  return unaVezPorSolicitud(db, claveDe("agruparAgendas", opciones.programId, opciones.rango.desde,
-    opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.pagina,
-    opciones.creadaHasta, opciones.soloPrimeraCita ?? false), async () =>
-    await aplicarPagina(consultaAgrupada(db, opciones), opciones.pagina) as Array<Record<D, string | null> & { agendas: number }>);
+): Promise<Array<FilaAgrupada<D>>> {
+  return unaVezPorSolicitud(db, claveDe("agruparAgendas", ...partesDeClaveDeAgrupar(opciones, opciones)), async () => repartirPorPrograma([opciones],
+    await aplicarPagina(consultaAgrupada(db, [opciones], opciones), opciones.pagina) as Array<FilaAgrupada<D> & { programId: string }>)[0]);
+}
+
+/**
+ * Las agendas agrupadas de VARIOS programas en una consulta (438), un resultado por programa en el orden pedido. Cada
+ * programa queda en la memoria con la clave de `agrupar`: quien lo pida solo después no vuelve a la base. Sin página:
+ * una página de filas mezcladas no es la página de ningún programa.
+ */
+export async function agruparDeProgramas<D extends DimensionAgenda>(
+  db: Db,
+  opciones: Omit<ComunDeAgendas<D>, "pagina"> & { programas: readonly ProgramaDeAgendas<D>[] },
+): Promise<Array<Array<FilaAgrupada<D>>>> {
+  // Las filas se reparten por programa: un programa repetido no sabría cuáles son suyas.
+  if (new Set(opciones.programas.map((programa) => programa.programId)).size < opciones.programas.length) {
+    throw new Error("agruparDeProgramas: cada programa entra una sola vez");
+  }
+  return unaVezPorElemento(db, opciones.programas, (programa) => claveDe("agruparAgendas", ...partesDeClaveDeAgrupar(programa, opciones)), async (faltantes) =>
+    repartirPorPrograma(faltantes, await consultaAgrupada(db, faltantes, opciones) as Array<FilaAgrupada<D> & { programId: string }>));
 }
 
 export async function contarGrupos<D extends DimensionAgenda>(db: Db, opciones: ConsultaAgendaAgrupada<D>): Promise<number> {
   return unaVezPorSolicitud(db, claveDe("contarGruposDeAgendas", opciones.programId, opciones.rango.desde,
     opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.creadaHasta,
     opciones.soloPrimeraCita ?? false), () =>
-    totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined })));
+    totalDeConsulta(db, consultaAgrupada(db, [opciones], { ...opciones, pagina: undefined })));
 }
 
 export async function listar<D extends DimensionAgenda = DimensionAgenda>(
@@ -190,7 +223,8 @@ async function leerLista<D extends DimensionAgenda = DimensionAgenda>(
 /**
  * LAS DOS PREGUNTAS DE AGENDAS (412 F, contrato de unicidad pedido por Mani el 10-nov, ADR 0115 N1).
  * Ninguna otra función escribe el filtro de área para agendas: quien cuente agendas de pauta llama
- * `agendasDePauta`; quien cuente las de una cohorte (todos los orígenes) llama `agendasDeLaCohorte`.
+ * `agendasDePauta` (o `agendasDePautaDeProgramas`, la misma pregunta por conjunto); quien cuente las de una cohorte
+ * (todos los orígenes) llama `agendasDeLaCohorte`.
  * `tests/agendas-una-pregunta.test.ts` hace divergir las dos y vigila que el filtro no se escriba fuera.
  */
 const AREA_DE_PAUTA: string[] = ["paid"];
@@ -204,8 +238,6 @@ export function condicionDeAreaDePauta() {
   return condicionesDeFiltros({ area: areaDeTablas }, filtrosDeAreaDePauta());
 }
 
-type FilaAgrupada<D extends DimensionAgenda> = Record<D, string | null> & { agendas: number };
-
 /** Agendas de área Paid: primeras citas vigentes de cada deal (D-20) creadas en el rango; con `cohorteId` solo las de esa cohorte. */
 export async function agendasDePauta<D extends DimensionAgenda = "dia">(
   db: Db,
@@ -217,14 +249,31 @@ export async function agendasDePauta<D extends DimensionAgenda = "dia">(
     agruparPor?: readonly D[];
   },
 ): Promise<Array<FilaAgrupada<D>>> {
-  return await agrupar<D | "area" | "cohorte">(db, {
-    programId: opciones.programId,
-    rango: opciones.rango,
+  return (await agendasDePautaDeProgramas(db, { programas: [opciones], creadaHasta: opciones.creadaHasta, agruparPor: opciones.agruparPor }))[0];
+}
+
+/**
+ * `agendasDePauta` de VARIOS programas en una consulta (438), un resultado por programa en el orden pedido; cada uno con
+ * su rango y su cohorte. Es la misma pregunta: un programa solo da lo mismo que `agendasDePauta`, que es su lista de uno.
+ */
+export async function agendasDePautaDeProgramas<D extends DimensionAgenda = "dia">(
+  db: Db,
+  opciones: {
+    programas: ReadonlyArray<{ programId: string; rango: { desde: string; hasta: string }; cohorteId?: string | null }>;
+    creadaHasta?: Date;
+    agruparPor?: readonly D[];
+  },
+): Promise<Array<Array<FilaAgrupada<D>>>> {
+  return await agruparDeProgramas<D | "area" | "cohorte">(db, {
+    programas: opciones.programas.map((programa) => ({
+      programId: programa.programId,
+      rango: programa.rango,
+      filtros: { ...filtrosDeAreaDePauta(), ...(programa.cohorteId ? { cohorte: [programa.cohorteId] } : {}) } as Filtros<D | "area" | "cohorte">,
+    })),
     agruparPor: (opciones.agruparPor ?? ["dia"]) as readonly D[],
-    filtros: { ...filtrosDeAreaDePauta(), ...(opciones.cohorteId ? { cohorte: [opciones.cohorteId] } : {}) } as Filtros<D | "area" | "cohorte">,
     creadaHasta: opciones.creadaHasta,
     soloPrimeraCita: true,
-  }) as Array<FilaAgrupada<D>>;
+  }) as Array<Array<FilaAgrupada<D>>>;
 }
 
 /** Total de agendas de una cohorte, de TODOS los orígenes (la meta de agendas es de la cohorte, no de Paid). */

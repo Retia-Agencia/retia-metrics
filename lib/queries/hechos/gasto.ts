@@ -1,7 +1,7 @@
-import { and, asc, between, eq, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, between, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { cuentasPublicitarias, gastoPauta, pautaObjetos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import type { Rango } from "@/lib/queries/dashboard";
 import { coberturaDeGastoDeRangos, type CoberturaDeGasto, type PedidoDeGasto } from "@/lib/pauta/cobertura-de-gasto";
 import { convertirGasto, type MonedaGasto } from "@/lib/pauta/convertir-gasto";
@@ -183,7 +183,18 @@ function armarGasto(crudos: readonly GastoCrudo[], tasas: TasasDelRango, cobertu
 
 /** Las cuentas de Meta del programa, por nombre: los renglones de «Por cuenta» y «Ver por Cuenta». Nunca de otro programa. */
 export async function cuentasDelPrograma(db: Db, programId: string): Promise<Array<{ id: string; nombre: string }>> {
-  return unaVezPorSolicitud(db, claveDe("cuentasDelPrograma", programId), () =>
-    db.select({ id: cuentasPublicitarias.id, nombre: cuentasPublicitarias.nombre }).from(cuentasPublicitarias)
-      .where(eq(cuentasPublicitarias.programId, programId)).orderBy(asc(cuentasPublicitarias.nombre), asc(cuentasPublicitarias.id)));
+  return (await cuentasDeProgramas(db, [programId]))[0];
+}
+
+/**
+ * Las cuentas de VARIOS programas en una lectura (438), una lista por programa en el orden pedido. Cada programa queda en
+ * la memoria con la clave de `cuentasDelPrograma`. El orden por nombre es global y el reparto lo conserva.
+ */
+export async function cuentasDeProgramas(db: Db, programIds: readonly string[]): Promise<Array<Array<{ id: string; nombre: string }>>> {
+  return unaVezPorElemento(db, programIds, (programId) => claveDe("cuentasDelPrograma", programId), async (programas) => {
+    const filas = await db.select({ programId: cuentasPublicitarias.programId, id: cuentasPublicitarias.id, nombre: cuentasPublicitarias.nombre })
+      .from(cuentasPublicitarias).where(inArray(cuentasPublicitarias.programId, programas))
+      .orderBy(asc(cuentasPublicitarias.nombre), asc(cuentasPublicitarias.id));
+    return programas.map((programId) => filas.filter((fila) => fila.programId === programId).map(({ id, nombre }) => ({ id, nombre })));
+  });
 }

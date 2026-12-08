@@ -3,7 +3,7 @@ import { instanteDeBogota } from "@/lib/format";
 import { objetoPerteneceAlCorte, type CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { idsDeDealsDelCorte } from "@/lib/queries/deals-del-corte-de-pauta";
 import { objetosParaAtribucionDePauta } from "@/lib/queries/objetos-para-atribucion";
-import { and, between, count, eq, inArray, sql } from "drizzle-orm";
+import { and, between, count, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { gastoPauta, pautaObjetos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { convertirGasto } from "@/lib/pauta/convertir-gasto";
@@ -13,21 +13,21 @@ import type { Rango } from "@/lib/queries/dashboard";
 import { dineroDeConjuntosDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import * as agenda from "@/lib/queries/hechos/agenda";
 import * as envio from "@/lib/queries/hechos/envio";
-import { cuentaDelGasto, cuentasDelPrograma, esGastoPaid, gastoConvertidoDeRangos, NOMBRE_SIN_CUENTA, type VistaGasto } from "@/lib/queries/hechos/gasto";
+import { cuentaDelGasto, cuentasDeProgramas, esGastoPaid, gastoConvertidoDeRangos, NOMBRE_SIN_CUENTA, type VistaGasto } from "@/lib/queries/hechos/gasto";
 import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
 import * as venta from "@/lib/queries/hechos/venta";
 import { valoresVendidosDeDeals } from "@/lib/queries/saldo";
 import { semanasDelRango } from "@/lib/rangos";
 import { costoPorAgendaDelCrm, type CostoPorAgendaDelCrm } from "@/lib/queries/hechos/costo-agenda-crm";
 import { costoPorAgendaDeVentana, type CostoPorAgenda } from "@/lib/semaforo/costo-por-agenda";
-import { tasasDeRangos } from "@/lib/trm/consultar";
+import { tasasDeRangos, type TasasDelRango } from "@/lib/trm/consultar";
 import { sumarDias } from "@/lib/dias-habiles";
 import { nombreCorto, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 import { estadoDeCobertura, type RazonConCobertura } from "@/lib/cobertura";
-import { cargarRoasDePauta, type RenglonRoas } from "@/lib/queries/roas-de-pauta";
+import { cargarRoasDePauta, type RenglonRoas, type VistaRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { showPorCitaDeRangos, type ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
 import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 
 export type BloquePautaSemanal = "general" | "comercial" | "trafico";
 /** Las columnas de la tabla: una por semana (lunes a domingo, Bogotá) o una por día (414). */
@@ -138,7 +138,8 @@ type GastoAgrupado = {
   filasAlcance: number;
 };
 
-type VentaLeida = { dealId: string; dia: string; semana: string; valor: number | null };
+type VentaSinValor = { dealId: string; dia: string; semana: string };
+type VentaLeida = VentaSinValor & { valor: number | null };
 type Conteos = { agendas: number; ventas: number; vendido: number; ventasSinValor: number; registros: number };
 
 const OK: CoberturaPautaSemanal = { estado: "ok", razon: null };
@@ -178,27 +179,33 @@ function convertirFilas(
   return { valor: convertido.montos.reduce<number>((total, monto) => total + (monto ?? 0), 0), razon: null };
 }
 
-async function leerTodasLasVentas(
-  db: Db,
-  args: { programId: string; rango: Rango; cohorteId: string | null; corte?: CortePauta | null },
-): Promise<VentaLeida[]> {
-  const idsDelCorte = args.corte ? new Set(await idsDeDealsDelCorte(db, args.programId, args.corte)) : null;
-  const filas: Array<{ dealId: string; dia: string; semana: string }> = [];
+/**
+ * Las ventas de Paid de los alcances de un lote (438), uno por programa: la lista por conjunto se recorre por páginas de
+ * FILAS (el número de páginas no crece con los programas) y se reparte por programa. Con corte, el alcance no filtra por
+ * área y se recorta después a los deals del corte; el valor vendido se lee aparte, una vez para todas las entradas.
+ */
+async function leerVentasDeAlcances(db: Db, alcances: readonly Plan[]): Promise<VentaSinValor[][]> {
+  const programas = alcances.map(({ args, corte }) => ({
+    programId: args.programId,
+    rango: args.rango,
+    filtros: { ...(corte ? {} : { area: ["paid"] }), ...(args.cohorteId ? { cohorte: [args.cohorteId] } : {}) },
+  }));
+  const filas: Array<VentaSinValor & { programId: string }> = [];
   const tamano = 500;
   for (let offset = 0; ; offset += tamano) {
-    const pagina = await venta.listar<"dia" | "semana" | "area" | "cohorte">(db, {
-      programId: args.programId,
-      rango: args.rango,
-      filtros: { ...(idsDelCorte ? {} : { area: ["paid"] }), ...(args.cohorteId ? { cohorte: [args.cohorteId] } : {}) },
+    const pagina = await venta.listarDeProgramas<"dia" | "semana" | "area" | "cohorte">(db, {
+      programas,
       orden: { campo: "dia", sentido: "asc" },
       pagina: { limite: tamano, offset },
     });
-    filas.push(...pagina.filas.map(({ dealId, dia, semana }) => ({ dealId, dia, semana })));
+    filas.push(...pagina.filas.map(({ programId, dealId, dia, semana }) => ({ programId, dealId, dia, semana })));
     if (filas.length >= pagina.total) break;
   }
-  const elegidas = idsDelCorte ? filas.filter((fila) => idsDelCorte.has(fila.dealId)) : filas;
-  const valores = await valoresVendidosDeDeals(db, elegidas.map((fila) => fila.dealId));
-  return elegidas.map((fila) => ({ ...fila, valor: valores.get(fila.dealId) ?? null }));
+  return alcances.map(({ args, corte }) => {
+    const idsDelCorte = corte ? new Set(corte.idsDelCorte) : null;
+    return filas.filter((fila) => fila.programId === args.programId && (!idsDelCorte || idsDelCorte.has(fila.dealId)))
+      .map(({ dealId, dia, semana }) => ({ dealId, dia, semana }));
+  });
 }
 
 function enRango(dia: string, rango: Rango): boolean {
@@ -481,140 +488,333 @@ function subfilasPorCuenta(e: {
   }))]));
 }
 
-export async function cargarPautaSemanal(
-  db: Db,
-  args: { programId: string; rango: Rango; hoy: string; cohorteId: string | null; paso?: PasoDeTablaDePauta; porCuenta?: boolean; corte?: CortePauta | null },
-): Promise<VistaPautaSemanal> {
-  const paso = args.paso ?? "semana";
-  return unaVezPorSolicitud(db, claveDe("pauta-semanal", {
+/** Una tabla de Pauta pedida: el programa, su periodo y cohorte, el paso de columnas y, solo en la página de un programa, el corte. */
+export interface EntradaPautaSemanal {
+  programId: string;
+  rango: Rango;
+  hoy: string;
+  cohorteId: string | null;
+  paso?: PasoDeTablaDePauta;
+  porCuenta?: boolean;
+  corte?: CortePauta | null;
+}
+
+function claveDePautaSemanal(args: EntradaPautaSemanal): string {
+  return claveDe("pauta-semanal", {
     programId: args.programId,
     rango: args.rango,
     hoy: args.hoy,
     cohorteId: args.cohorteId ?? "",
-    paso,
+    paso: args.paso ?? "semana",
     porCuenta: args.porCuenta ?? false,
     corte: args.corte ? { nivel: args.corte.nivel, id: args.corte.id } : null,
-  }), async () => {
+  });
+}
+
+export async function cargarPautaSemanal(db: Db, args: EntradaPautaSemanal): Promise<VistaPautaSemanal> {
+  return (await cargarPautasSemanales(db, [args]))[0];
+}
+
+/**
+ * Las tablas de Pauta de VARIAS entradas (438) con un número de consultas que no crece con los programas: primero todas
+ * las lecturas por conjunto, después el armado de cada entrada, que es el de siempre. Cada entrada queda en la memoria con
+ * la clave de `cargarPautaSemanal`, que es su caso de una sola entrada.
+ */
+export async function cargarPautasSemanales(db: Db, entradas: readonly EntradaPautaSemanal[]): Promise<VistaPautaSemanal[]> {
+  return unaVezPorElemento(db, entradas, claveDePautaSemanal, (faltantes) => leerPautasSemanales(db, faltantes));
+}
+
+/**
+ * Lo que el corte de pauta resolvió para una entrada. El corte solo existe en la página de UN programa, así que sus
+ * lecturas (objetos, deals, agendas del corte y registros del ROAS del periodo) siguen por entrada.
+ */
+interface LecturaDelCorte {
+  corte: CortePauta;
+  condicionDelGasto: SQL;
+  idsDelCorte: string[];
+  roasDelPeriodo: Promise<VistaRoasDePauta>;
+}
+
+/** Una entrada lista para leer: sus columnas, el instante en que maduran sus citas y, con corte, lo que el corte resolvió. */
+interface Plan {
+  args: EntradaPautaSemanal;
+  paso: PasoDeTablaDePauta;
+  columnas: Rango[];
+  /** El periodo y sus columnas: `rangos[0]` es el total. */
+  rangos: Rango[];
+  ahora: Date;
+  corte: LecturaDelCorte | null;
+}
+
+async function planDe(db: Db, args: EntradaPautaSemanal): Promise<Plan> {
+  const paso = args.paso ?? "semana";
   const columnas = columnasDelPaso(args.rango, paso, args.hoy);
-  const { corte } = args;
   // El mismo instante con y sin corte: una cita madura igual en las dos lecturas.
   const ahora = new Date(instanteDeBogota(args.hoy, "23:59")!.getTime() + 59_000);
-  const condicionDelGasto = corte ? await objetosParaAtribucionDePauta(db, args.programId).then((objetos) => {
-    const porMeta = new Map(objetos.map((objeto) => [objeto.idMeta, objeto]));
-    return inArray(pautaObjetos.idMeta, objetos.filter((objeto) => objetoPerteneceAlCorte(objeto.idMeta, porMeta, corte))
-      .map((objeto) => objeto.idMeta));
-  }) : undefined;
-  const roasDelPeriodo = corte ? cargarRoasDePauta(db, args.programId, args.rango, args.hoy, ahora, null, corte) : null;
-  const sinDetalleDeAgenda = corte?.nivel === "conjunto" || corte?.nivel === "anuncio";
-  const rangos = [args.rango, ...columnas];
-  const [gastos, agendas, ventas, registros, cuentasMeta, tasasPorRango] = await Promise.all([
-    db.select({
-      cuentaId: cuentaDelGasto,
-      semana: semanaDelGasto,
-      fecha: gastoPauta.fecha,
-      moneda: gastoPauta.moneda,
-      filas: count(),
-      monto: sql<number>`sum(${gastoPauta.monto})::double precision`,
-      montoConImpresiones: sql<number>`coalesce(sum(${gastoPauta.monto}) filter (where ${gastoPauta.impresiones} is not null), 0)::double precision`,
-      impresiones: sql<number | null>`sum(${gastoPauta.impresiones})::double precision`,
-      filasImpresiones: sql<number>`count(${gastoPauta.impresiones})::int`,
-      impresionesConClics: sql<number | null>`sum(${gastoPauta.impresiones}) filter (where ${gastoPauta.clicsEnlace} is not null)::double precision`,
-      clicsConImpresiones: sql<number | null>`sum(${gastoPauta.clicsEnlace}) filter (where ${gastoPauta.impresiones} is not null)::double precision`,
-      filasClics: sql<number>`count(${gastoPauta.clicsEnlace})::int`,
-      filasCtr: sql<number>`count(*) filter (where ${gastoPauta.impresiones} is not null and ${gastoPauta.clicsEnlace} is not null)::int`,
-      clicsConLanding: sql<number | null>`sum(${gastoPauta.clicsEnlace}) filter (where ${gastoPauta.vistasLanding} is not null)::double precision`,
-      vistasLanding: sql<number | null>`sum(${gastoPauta.vistasLanding})::double precision`,
-      vistasConClics: sql<number | null>`sum(${gastoPauta.vistasLanding}) filter (where ${gastoPauta.clicsEnlace} is not null)::double precision`,
-      filasLanding: sql<number>`count(${gastoPauta.vistasLanding})::int`,
-      filasLlegada: sql<number>`count(*) filter (where ${gastoPauta.clicsEnlace} is not null and ${gastoPauta.vistasLanding} is not null)::int`,
-      impresionesConAlcance: sql<number | null>`sum(${gastoPauta.impresiones}) filter (where ${gastoPauta.alcance} is not null)::double precision`,
-      alcance: sql<number | null>`sum(${gastoPauta.alcance})::double precision`,
-      filasAlcance: sql<number>`count(${gastoPauta.alcance})::int`,
-    }).from(gastoPauta).leftJoin(pautaObjetos, eq(pautaObjetos.id, gastoPauta.pautaObjetoId)).where(and(
+  return { args, paso, columnas, rangos: [args.rango, ...columnas], ahora, corte: await leerCorte(db, args, ahora) };
+}
+
+async function leerCorte(db: Db, args: EntradaPautaSemanal, ahora: Date): Promise<LecturaDelCorte | null> {
+  const { corte } = args;
+  if (!corte) return null;
+  const [objetos, idsDelCorte] = await Promise.all([
+    objetosParaAtribucionDePauta(db, args.programId),
+    idsDeDealsDelCorte(db, args.programId, corte),
+  ]);
+  const porMeta = new Map(objetos.map((objeto) => [objeto.idMeta, objeto]));
+  const roasDelPeriodo = cargarRoasDePauta(db, args.programId, args.rango, args.hoy, ahora, null, corte);
+  // Se espera en la lectura del lote; mientras llegan las demás entradas, un rechazo no queda sin manejar.
+  roasDelPeriodo.catch(() => undefined);
+  return {
+    corte,
+    condicionDelGasto: inArray(pautaObjetos.idMeta, objetos.filter((objeto) => objetoPerteneceAlCorte(objeto.idMeta, porMeta, corte))
+      .map((objeto) => objeto.idMeta)),
+    idsDelCorte,
+    roasDelPeriodo,
+  };
+}
+
+/**
+ * Los lotes de lectura (438). Las lecturas por conjunto reparten sus filas por programa, así que en un lote cada programa
+ * trae un solo alcance (rango, cohorte y corte) y todas las entradas comparten `hoy` (el instante del show por cita). El
+ * Hub de todos es un solo lote; los lotes crecen con los alcances distintos de UN programa, nunca con los programas.
+ */
+function lotesDeLectura(planes: readonly Plan[]): Plan[][] {
+  const lotes: Array<{ hoy: string; alcances: Map<string, string>; planes: Plan[] }> = [];
+  for (const plan of planes) {
+    const { programId, rango, cohorteId, corte, hoy } = plan.args;
+    const alcance = claveDe(rango.desde, rango.hasta, cohorteId ?? "", corte ? `${corte.nivel}:${corte.id}` : "");
+    const lote = lotes.find((candidato) => candidato.hoy === hoy && (candidato.alcances.get(programId) ?? alcance) === alcance);
+    if (lote) {
+      lote.alcances.set(programId, alcance);
+      lote.planes.push(plan);
+    } else {
+      lotes.push({ hoy, alcances: new Map([[programId, alcance]]), planes: [plan] });
+    }
+  }
+  return lotes.map((lote) => lote.planes);
+}
+
+/** Parte una lista plana en trozos de los tamaños dados, en orden: el reparto de una lectura por conjunto. */
+function enTrozos<T>(plana: readonly T[], tamanos: readonly number[]): T[][] {
+  let desde = 0;
+  return tamanos.map((tamano) => {
+    const trozo = plana.slice(desde, desde + tamano);
+    desde += tamano;
+    return trozo;
+  });
+}
+
+/**
+ * El gasto agrupado de los alcances de un lote en una consulta: el OR del predicado de siempre de cada programa (su rango
+ * y, con corte, sus objetos) y el programa en el select y el group by para repartir.
+ */
+async function leerGastosAgrupados(db: Db, alcances: readonly Plan[]): Promise<GastoAgrupado[][]> {
+  const filas = await db.select({
+    programId: gastoPauta.programId,
+    cuentaId: cuentaDelGasto,
+    semana: semanaDelGasto,
+    fecha: gastoPauta.fecha,
+    moneda: gastoPauta.moneda,
+    filas: count(),
+    monto: sql<number>`sum(${gastoPauta.monto})::double precision`,
+    montoConImpresiones: sql<number>`coalesce(sum(${gastoPauta.monto}) filter (where ${gastoPauta.impresiones} is not null), 0)::double precision`,
+    impresiones: sql<number | null>`sum(${gastoPauta.impresiones})::double precision`,
+    filasImpresiones: sql<number>`count(${gastoPauta.impresiones})::int`,
+    impresionesConClics: sql<number | null>`sum(${gastoPauta.impresiones}) filter (where ${gastoPauta.clicsEnlace} is not null)::double precision`,
+    clicsConImpresiones: sql<number | null>`sum(${gastoPauta.clicsEnlace}) filter (where ${gastoPauta.impresiones} is not null)::double precision`,
+    filasClics: sql<number>`count(${gastoPauta.clicsEnlace})::int`,
+    filasCtr: sql<number>`count(*) filter (where ${gastoPauta.impresiones} is not null and ${gastoPauta.clicsEnlace} is not null)::int`,
+    clicsConLanding: sql<number | null>`sum(${gastoPauta.clicsEnlace}) filter (where ${gastoPauta.vistasLanding} is not null)::double precision`,
+    vistasLanding: sql<number | null>`sum(${gastoPauta.vistasLanding})::double precision`,
+    vistasConClics: sql<number | null>`sum(${gastoPauta.vistasLanding}) filter (where ${gastoPauta.clicsEnlace} is not null)::double precision`,
+    filasLanding: sql<number>`count(${gastoPauta.vistasLanding})::int`,
+    filasLlegada: sql<number>`count(*) filter (where ${gastoPauta.clicsEnlace} is not null and ${gastoPauta.vistasLanding} is not null)::int`,
+    impresionesConAlcance: sql<number | null>`sum(${gastoPauta.impresiones}) filter (where ${gastoPauta.alcance} is not null)::double precision`,
+    alcance: sql<number | null>`sum(${gastoPauta.alcance})::double precision`,
+    filasAlcance: sql<number>`count(${gastoPauta.alcance})::int`,
+  }).from(gastoPauta).leftJoin(pautaObjetos, eq(pautaObjetos.id, gastoPauta.pautaObjetoId)).where(and(
+    esGastoPaid,
+    or(...alcances.map(({ args, corte }) => and(
       eq(gastoPauta.programId, args.programId),
       between(gastoPauta.fecha, args.rango.desde, args.rango.hasta),
-      esGastoPaid,
-      condicionDelGasto,
-    )).groupBy(
-      semanaDelGasto,
-      gastoPauta.fecha,
-      gastoPauta.moneda,
-      cuentaDelGasto,
-    ) as Promise<GastoAgrupado[]>,
-    corte ? agenda.agendasPorDiaDelCorte(db, { programId: args.programId, ...args.rango, cohorteId: args.cohorteId, corte })
-      : agenda.agendasDePauta(db, {
-        programId: args.programId,
-        rango: args.rango,
-        cohorteId: args.cohorteId,
-      }).then((filas) => filas.map((fila) => ({ dia: fila.dia!, agendas: fila.agendas }))),
-    leerTodasLasVentas(db, args),
-    roasDelPeriodo ? roasDelPeriodo.then((roas) => {
-      const porDia = new Map<string, number>();
-      for (const envio of roas.envios) {
-        if (envio.cuentaComoRegistro) porDia.set(envio.diaEnvio, (porDia.get(envio.diaEnvio) ?? 0) + 1);
-      }
-      return [...porDia].map(([dia, envios]) => ({ dia, envios }));
-    }) : envio.agrupar<"dia" | "semana" | "area">(db, {
-      programId: args.programId,
-      rango: args.rango,
-      agruparPor: ["dia", "semana"],
-      filtros: { area: ["paid"] },
-      universo: "completos",
-    }).then((filas) => filas.map((fila) => ({ dia: fila.dia!, envios: fila.envios }))),
-    args.porCuenta ? cuentasDelPrograma(db, args.programId) : Promise.resolve([]),
-    // 438: la TRM de todas las columnas en una lectura; cada rango queda en la memoria para quien la pida suelta.
-    tasasDeRangos(db, rangos),
-  ]);
-  const soloDealsDe = corte
-    ? { ids: await idsDeDealsDelCorte(db, args.programId, corte) }
-    : { area: "paid" };
-  // 438: el dinero, el gasto convertido y el show por cita de todas las columnas salen de una lectura cada uno, no de
-  // varias consultas por columna.
-  const [dineroPorRango, gastosUsd, showsPorCita] = await Promise.all([
-    dineroDeConjuntosDeVentas(db, rangos.map((rango) => ventas.filter((fila) => enRango(fila.dia, rango)).map((fila) => fila.dealId))),
-    corte ? rangos.map(() => null) : gastoConvertidoDeRangos(db, rangos.map((rango) => ({ programId: args.programId, rango }))),
-    showPorCitaDeRangos(rangos.map((rango) => ({
+      corte?.condicionDelGasto,
+    ))),
+  )).groupBy(
+    gastoPauta.programId,
+    semanaDelGasto,
+    gastoPauta.fecha,
+    gastoPauta.moneda,
+    cuentaDelGasto,
+  ) as Array<GastoAgrupado & { programId: string }>;
+  return alcances.map(({ args }) => filas.filter((fila) => fila.programId === args.programId));
+}
+
+/** Las agendas por día de cada alcance: las de Paid en una lectura por conjunto; con corte, las del corte. */
+async function leerAgendas(db: Db, alcances: readonly Plan[]): Promise<Array<Array<{ dia: string; agendas: number }>>> {
+  const sinCorte = alcances.filter((plan) => !plan.corte);
+  const dePauta = agenda.agendasDePautaDeProgramas(db, {
+    programas: sinCorte.map(({ args }) => ({ programId: args.programId, rango: args.rango, cohorteId: args.cohorteId })),
+  });
+  return Promise.all(alcances.map(async ({ args, corte }, i) => corte
+    ? agenda.agendasPorDiaDelCorte(db, { programId: args.programId, ...args.rango, cohorteId: args.cohorteId, corte: corte.corte })
+    : (await dePauta)[sinCorte.indexOf(alcances[i])].map((fila) => ({ dia: fila.dia!, agendas: fila.agendas }))));
+}
+
+/** Los registros del corte: los envíos de su ROAS del periodo que cuentan como registro, por día. */
+function registrosDelRoas(roas: VistaRoasDePauta): Array<{ dia: string; envios: number }> {
+  const porDia = new Map<string, number>();
+  for (const envio of roas.envios) {
+    if (envio.cuentaComoRegistro) porDia.set(envio.diaEnvio, (porDia.get(envio.diaEnvio) ?? 0) + 1);
+  }
+  return [...porDia].map(([dia, envios]) => ({ dia, envios }));
+}
+
+/** Los registros (envíos completos de Paid) por día de cada alcance, en una lectura por conjunto; con corte, los del ROAS. */
+async function leerRegistros(db: Db, alcances: readonly Plan[]): Promise<Array<Array<{ dia: string; envios: number }>>> {
+  const sinCorte = alcances.filter((plan) => !plan.corte);
+  const dePauta = envio.agruparDeProgramas<"dia" | "semana" | "area">(db, {
+    programas: sinCorte.map(({ args }) => ({ programId: args.programId, rango: args.rango, filtros: { area: ["paid"] } })),
+    agruparPor: ["dia", "semana"],
+    universo: "completos",
+  });
+  return Promise.all(alcances.map(async ({ corte }, i) => corte
+    ? registrosDelRoas(await corte.roasDelPeriodo)
+    : (await dePauta)[sinCorte.indexOf(alcances[i])].map((fila) => ({ dia: fila.dia!, envios: fila.envios }))));
+}
+
+interface LecturaDelLote {
+  gastos: GastoAgrupado[];
+  agendas: Array<{ dia: string; agendas: number }>;
+  ventas: VentaSinValor[];
+  registros: Array<{ dia: string; envios: number }>;
+  /** Uno por rango del plan, en el orden de `rangos`. */
+  shows: ShowPorCita[];
+}
+
+/** Las lecturas de un lote que se reparten por programa, cada una con una consulta para todo el lote. */
+async function leerLote(db: Db, lote: readonly Plan[]): Promise<LecturaDelLote[]> {
+  // Un alcance por programa (lo garantiza `lotesDeLectura`): las entradas de un mismo programa comparten sus filas.
+  const alcances = [...new Map(lote.map((plan) => [plan.args.programId, plan])).values()];
+  const [gastos, agendas, ventas, registros, shows] = await Promise.all([
+    leerGastosAgrupados(db, alcances),
+    leerAgendas(db, alcances),
+    leerVentasDeAlcances(db, alcances),
+    leerRegistros(db, alcances),
+    // Todas las entradas del lote comparten `hoy`, así que también el instante en que maduran las citas.
+    showPorCitaDeRangos(lote.flatMap(({ args, rangos, corte }) => rangos.map((rango) => ({
       programId: args.programId,
       rango,
       cohorteId: args.cohorteId,
       claveCloser: null,
-      soloDealsDe,
-    })), ahora, db),
+      soloDealsDe: corte ? { ids: corte.idsDelCorte } : { area: "paid" },
+    }))), lote[0].ahora, db),
   ]);
-  const porRango = await porColumnas(rangos, async (rango, i) => {
+  const showsPorPlan = enTrozos(shows, lote.map((plan) => plan.rangos.length));
+  return lote.map((plan, i) => {
+    const j = alcances.findIndex((alcance) => alcance.args.programId === plan.args.programId);
+    return { gastos: gastos[j], agendas: agendas[j], ventas: ventas[j], registros: registros[j], shows: showsPorPlan[i] };
+  });
+}
+
+/**
+ * Fase 1: las lecturas por conjunto de todas las entradas (las que se reparten por programa, por lote; las demás, una vez
+ * para todas). Fase 2: el armado de siempre de cada entrada, puro. Entre las dos, el costo por agenda y el ROAS siguen por
+ * columna hasta el corte 3.
+ */
+async function leerPautasSemanales(db: Db, entradas: readonly EntradaPautaSemanal[]): Promise<VistaPautaSemanal[]> {
+  const planes = await Promise.all(entradas.map((args) => planDe(db, args)));
+  const lotes = lotesDeLectura(planes);
+  const conCuentas = [...new Set(planes.filter((plan) => plan.args.porCuenta).map((plan) => plan.args.programId))];
+  const [leidasPorLote, tasas, cuentas, gastosUsd] = await Promise.all([
+    Promise.all(lotes.map((lote) => leerLote(db, lote))),
+    // La TRM de todos los rangos en una lectura; cada rango queda en la memoria para quien la pida suelta.
+    tasasDeRangos(db, planes.flatMap((plan) => plan.rangos)),
+    cuentasDeProgramas(db, conCuentas),
+    gastoConvertidoDeRangos(db, planes.filter((plan) => !plan.corte)
+      .flatMap((plan) => plan.rangos.map((rango) => ({ programId: plan.args.programId, rango })))),
+  ]);
+  const cuentasPorPrograma = new Map(conCuentas.map((programId, i) => [programId, cuentas[i]]));
+  const leidas = new Map<Plan, LecturaDelLote>();
+  lotes.forEach((lote, i) => lote.forEach((plan, j) => leidas.set(plan, leidasPorLote[i][j])));
+  const porPlan = planes.map((plan) => leidas.get(plan)!);
+  const [valores, dinero] = await Promise.all([
+    valoresVendidosDeDeals(db, [...new Set(porPlan.flatMap((leida) => leida.ventas.map((fila) => fila.dealId)))]),
+    dineroDeConjuntosDeVentas(db, planes.flatMap((plan, p) => plan.rangos.map((rango) =>
+      porPlan[p].ventas.filter((fila) => enRango(fila.dia, rango)).map((fila) => fila.dealId)))),
+  ]);
+  // El tope de concurrencia cuenta las columnas de TODAS las entradas, no las de cada una.
+  const columnasDeTodas = planes.flatMap((plan, p) => plan.rangos.map((rango) => ({ plan, rango, agendas: porPlan[p].agendas })));
+  const porColumna = await porColumnas(columnasDeTodas, async ({ plan, rango, agendas }) => {
+    const { args, corte } = plan;
     // El denominador del costo es la MISMA cifra que pinta la celda "Agendadas" de ese rango (412 F); la ventana
     // la recibe en vez de volver a contarla, y el costo del CRM reusa su gasto en vez de leerla otra vez (503c).
     const agendasCrm = agendas.filter((fila) => enRango(fila.dia, rango)).reduce((n, fila) => n + fila.agendas, 0);
+    const sinDetalleDeAgenda = args.corte?.nivel === "conjunto" || args.corte?.nivel === "anuncio";
     const [costoMeta, roas] = await Promise.all([
       sinDetalleDeAgenda ? null : costoPorAgendaDeVentana(db, {
         programId: args.programId,
         desde: rango.desde,
         hasta: rango.hasta,
-        corte,
+        corte: args.corte,
         cohorteId: args.cohorteId,
         agendasCrm,
       }),
-      roasDelPeriodo && rango === args.rango && args.cohorteId === null ? roasDelPeriodo
-        : cargarRoasDePauta(db, args.programId, rango, args.hoy, ahora, args.cohorteId, corte),
+      corte && rango === args.rango && args.cohorteId === null ? corte.roasDelPeriodo
+        : cargarRoasDePauta(db, args.programId, rango, args.hoy, plan.ahora, args.cohorteId, args.corte),
     ]);
     const costoCrm = costoMeta ? costoPorAgendaDelCrm(costoMeta, agendasCrm) : null;
-    return { gastoUsd: gastosUsd[i], costoMeta, costoCrm, dinero: dineroPorRango[i], roas, showPorCita: showsPorCita[i] };
+    return { costoMeta, costoCrm, roas };
   });
+  // Fase 2: el armado de siempre, por entrada, con lo leído.
+  const tamanos = planes.map((plan) => plan.rangos.length);
+  const tasasPorPlan = enTrozos(tasas, tamanos);
+  const gastosUsdPorPlan = enTrozos(gastosUsd, planes.map((plan) => plan.corte ? 0 : plan.rangos.length));
+  const dineroPorPlan = enTrozos(dinero, tamanos);
+  const columnasPorPlan = enTrozos(porColumna, tamanos);
+  return planes.map((plan, p) => armarVista(plan, {
+    ...porPlan[p],
+    ventas: porPlan[p].ventas.map((fila) => ({ ...fila, valor: valores.get(fila.dealId) ?? null })),
+    cuentas: cuentasPorPrograma.get(plan.args.programId) ?? [],
+    tasas: tasasPorPlan[p],
+    gastosUsd: plan.corte ? plan.rangos.map(() => null) : gastosUsdPorPlan[p],
+    dinero: dineroPorPlan[p],
+    columnas: columnasPorPlan[p],
+  }));
+}
+
+interface LecturaDeLaEntrada {
+  gastos: GastoAgrupado[];
+  agendas: Array<{ dia: string; agendas: number }>;
+  ventas: VentaLeida[];
+  registros: Array<{ dia: string; envios: number }>;
+  cuentas: Array<{ id: string; nombre: string }>;
+  /** Desde aquí, uno por rango del plan, en el orden de `rangos`. */
+  shows: ShowPorCita[];
+  tasas: TasasDelRango[];
+  gastosUsd: Array<VistaGasto | null>;
+  dinero: DineroDeVentas[];
+  columnas: Array<{ costoMeta: CostoPorAgenda | null; costoCrm: CostoPorAgendaDelCrm | null; roas: VistaRoasDePauta }>;
+}
+
+function armarVista(plan: Plan, leida: LecturaDeLaEntrada): VistaPautaSemanal {
+  const { args, paso, columnas, rangos } = plan;
+  const { gastos, agendas, ventas, registros } = leida;
   const celdas = rangos.map((rango, i) => marcarEnCurso(celdasDelRango(
-    tasasPorRango[i].porDia,
+    leida.tasas[i].porDia,
     rango,
     gastos.filter((fila) => enRango(fila.fecha, rango)),
-    conteosDelRango({ rango, agendas, ventas, registros, dinero: porRango[i].dinero }),
-    porRango[i].gastoUsd,
-    porRango[i].costoMeta,
-    porRango[i].costoCrm,
-    porRango[i].showPorCita,
-    porRango[i].roas?.total ?? null,
-    corte,
+    conteosDelRango({ rango, agendas, ventas, registros, dinero: leida.dinero[i] }),
+    leida.gastosUsd[i],
+    leida.columnas[i].costoMeta,
+    leida.columnas[i].costoCrm,
+    leida.shows[i],
+    leida.columnas[i].roas?.total ?? null,
+    args.corte,
   ), rango, args.hoy, paso, i === 0));
   const subfilas = !args.porCuenta ? null : subfilasPorCuenta({
-    rangos, celdas, gastos, cuentas: cuentasMeta, tasas: tasasPorRango[0].porDia,
-    costos: porRango.map((r) => r.costoMeta),
+    rangos, celdas, gastos, cuentas: leida.cuentas, tasas: leida.tasas[0].porDia,
+    costos: leida.columnas.map((columna) => columna.costoMeta),
   });
   const filas: FilaPautaSemanal[] = DEFINICION_FILAS.map((definicion) => {
     const sub = subfilas?.get(definicion.clave);
@@ -626,7 +826,7 @@ export async function cargarPautaSemanal(
   });
   // La TRM del periodo cubre cada uno de sus días: da lo mismo que leer la de cada día solo.
   const dias = diasEntre(args.rango.desde, args.rango.hasta).map((dia) => {
-    const inversion = convertirFilas(gastos.filter((fila) => fila.fecha === dia), tasasPorRango[0].porDia, "monto", "COP");
+    const inversion = convertirFilas(gastos.filter((fila) => fila.fecha === dia), leida.tasas[0].porDia, "monto", "COP");
     const delDia = ventas.filter((fila) => fila.dia === dia);
     return {
       dia,
@@ -638,5 +838,4 @@ export async function cargarPautaSemanal(
     };
   });
   return { paso, columnas, filas, dias };
-  });
 }

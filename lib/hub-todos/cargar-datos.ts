@@ -5,7 +5,7 @@ import { cargarDatosDelHubDelPrograma } from "@/lib/hub-programa/cargar-datos";
 import { cifrasComercialesDelPrograma, cifrasDeDineroDelPrograma, cifrasDeObjetivosDelPrograma } from "@/lib/hub-programa/cifras-del-programa";
 import type { SeccionDelHub } from "@/lib/nav";
 import { parametrosDeComparaciones, parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
-import { cargarPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
+import { cargarPautasSemanales } from "@/lib/queries/hechos/pauta-semanal";
 import { armarDatosDeObjetivos, rangoDeLaSemana } from "@/lib/queries/objetivos";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { resolverContextosDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
@@ -103,16 +103,15 @@ export async function cargarDatosDelHubDeTodos(
   });
 
   if (entrada.seccion === "pauta") {
-    const programas = await Promise.all(bases.map(async (base) => ({
-      ...base,
-      semanal: await cargarPautaSemanal(db, {
-        programId: base.programa.id,
-        rango: base.contexto.seleccion.rango,
-        hoy: entrada.hoy,
-        cohorteId: base.contexto.filtroDeCohorte.cohorteId,
-        paso: "semana",
-      }),
+    // 438: la tabla de todos los programas en una lectura por conjunto, cada uno con su rango y su cohorte.
+    const semanales = await cargarPautasSemanales(db, bases.map((base) => ({
+      programId: base.programa.id,
+      rango: base.contexto.seleccion.rango,
+      hoy: entrada.hoy,
+      cohorteId: base.contexto.filtroDeCohorte.cohorteId,
+      paso: "semana" as const,
     })));
+    const programas = bases.map((base, i) => ({ ...base, semanal: semanales[i] }));
     const seleccionado = programas.find(({ programa }) => programa.id === elegido.id)!;
     const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(seleccionado, "pauta"));
     if (datos.seccion !== "pauta") throw new Error("El cargador no devolvió Pauta");

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   calls,
+  cohorts,
   cuentasPublicitarias,
   deals,
   dealEtapaHistorial,
@@ -16,7 +17,15 @@ import {
   users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { CLAVES_POR_CUENTA, cargarPautaSemanal, type CeldaPautaSemanal, type ClavePautaSemanal, type VistaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
+import {
+  CLAVES_POR_CUENTA,
+  cargarPautaSemanal,
+  cargarPautasSemanales,
+  type CeldaPautaSemanal,
+  type ClavePautaSemanal,
+  type EntradaPautaSemanal,
+  type VistaPautaSemanal,
+} from "@/lib/queries/hechos/pauta-semanal";
 import { EVIDENCIA_DE_CELDA_SEMANAL } from "@/lib/pauta/evidencia-de-celda-semanal";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
@@ -81,7 +90,7 @@ async function crearArbol(programa: string, prefijo: string): Promise<string> {
   return objetos.find((objeto) => objeto.nivel === "anuncio")!.id;
 }
 
-async function crearEnvio(programa = programId, dia = "2026-10-05") {
+async function crearEnvio(programa = programId, dia = "2026-10-05", fuente?: string) {
   const otro = programa === otroProgramId;
   const lead = (await db.insert(leads).values({
     programId: programa,
@@ -90,7 +99,7 @@ async function crearEnvio(programa = programId, dia = "2026-10-05") {
     nombre: `Lead ${secuencia}`,
   }).returning())[0];
   const envio = (await db.insert(submissions).values({
-    sourceId: otro ? sourceOtroId : sourceId,
+    sourceId: fuente ?? (otro ? sourceOtroId : sourceId),
     leadId: lead.id,
     token: crypto.randomUUID(),
     esParcial: false,
@@ -105,13 +114,14 @@ async function crearEnvio(programa = programId, dia = "2026-10-05") {
 
 async function crearDeal(
   envio: Awaited<ReturnType<typeof crearEnvio>>,
-  opciones: { venta?: boolean; valor?: string; diaVenta?: string; anulado?: boolean } = {},
+  opciones: { venta?: boolean; valor?: string; diaVenta?: string; anulado?: boolean; cohorte?: string } = {},
 ) {
   const anulado = opciones.anulado ?? false;
   const deal = (await db.insert(deals).values({
     programId: envio.programa,
     leadId: envio.leadId,
     submissionOrigenId: envio.envioId,
+    cohortId: opciones.cohorte ?? null,
     ownerUserId: opciones.venta ? await duenoDePrueba(db, envio.programa) : null,
     etapa: opciones.venta ? "ganado_completo" : "agendado",
     valorVendidoUsd: opciones.venta ? opciones.valor ?? "200" : null,
@@ -130,9 +140,9 @@ async function crearDeal(
   return deal;
 }
 
-async function crearCita(dealId: string, dia: string, resultado: "show" | "no_show" = "show", anulada = false) {
+async function crearCita(dealId: string, dia: string, resultado: "show" | "no_show" = "show", anulada = false, programa = programId) {
   return (await db.insert(calls).values({
-    programId,
+    programId: programa,
     dealId,
     resultado,
     fechaAgenda: new Date(`${dia}T11:00:00-05:00`),
@@ -507,5 +517,58 @@ describe("414: la tabla de Pauta por día", () => {
       // Un día ya cerrado no lleva la marca.
       expect(fila(vista, clave).celdas.porColumna[0].cobertura.estado, clave).toBe("ok");
     }
+  });
+});
+
+describe("438: varias tablas de Pauta en una lectura por conjunto", () => {
+  it("cada tabla leída en tanda es la misma que leída sola (falla si la lectura por conjunto cruza programas, pierde el rango o la cohorte de un programa, cuenta un anulado o reparte mal las columnas de dos entradas del mismo programa)", async () => {
+    // Pedidos: A dos veces (otra cohorte, otro rango y por día), B con su rango y su cohorte, y un programa vacío.
+    // Nadie pide al tercero, que tiene gasto, ventas y citas en los mismos días.
+    const [tercero, vacio] = (await db.insert(programs).values([
+      { ...PROGRAMA_DE_PRUEBA, slug: "tercero-pauta-semanal", nombre: "Tercero" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "vacio-pauta-semanal", nombre: "Vacío" },
+    ]).returning()).map((programa) => programa.id);
+    const fuenteTercero = (await db.insert(sources).values({ programId: tercero, nombre: "Formulario tercero" }).returning())[0].id;
+    const [cohorteA, otraCohorteA, cohorteB] = (await db.insert(cohorts).values([
+      { programId, codigo: "A1", metaCupos: 10 },
+      { programId, codigo: "A2", metaCupos: 10 },
+      { programId: otroProgramId, codigo: "B1", metaCupos: 10 },
+    ]).returning()).map((cohorte) => cohorte.id);
+
+    await gasto({ dia: "2026-10-05", monto: "400000", impresiones: 10_000, clics: 200, landing: 100, alcance: 5_000, agendasMeta: 4 });
+    await gasto({ dia: "2026-10-13", monto: "150000", impresiones: 3_000, clics: 60, landing: 30, alcance: 1_500, agendasMeta: 1 });
+    const ventaA = await crearDeal(await crearEnvio(programId, "2026-10-06"), { venta: true, valor: "200", diaVenta: "2026-10-06", cohorte: cohorteA });
+    await crearCita(ventaA.id, "2026-10-06", "show");
+    const ventaOtraCohorte = await crearDeal(await crearEnvio(programId, "2026-10-07"), { venta: true, valor: "250", diaVenta: "2026-10-07", cohorte: otraCohorteA });
+    await crearCita(ventaOtraCohorte.id, "2026-10-07", "no_show");
+    const ventaSegundaSemana = await crearDeal(await crearEnvio(programId, "2026-10-12"), { venta: true, valor: "300", diaVenta: "2026-10-13", cohorte: cohorteA });
+    await crearCita(ventaSegundaSemana.id, "2026-10-12", "show");
+    const anuladoA = await crearDeal(await crearEnvio(programId, "2026-10-06"), { venta: true, valor: "500", diaVenta: "2026-10-06", cohorte: cohorteA, anulado: true });
+    await crearCita(anuladoA.id, "2026-10-06", "show", true);
+
+    await gasto({ programa: otroProgramId, dia: "2026-10-07", monto: "250000", impresiones: 5_000, clics: 100, landing: 50, alcance: 2_500, agendasMeta: 2 });
+    await gasto({ programa: otroProgramId, dia: "2026-10-05", monto: "999999" });
+    const ventaB = await crearDeal(await crearEnvio(otroProgramId, "2026-10-07"), { venta: true, valor: "700", diaVenta: "2026-10-08", cohorte: cohorteB });
+    await crearCita(ventaB.id, "2026-10-07", "show", false, otroProgramId);
+    await crearDeal(await crearEnvio(otroProgramId, "2026-10-05"), { venta: true, valor: "800", diaVenta: "2026-10-05", cohorte: cohorteB });
+
+    await gasto({ programa: tercero, dia: "2026-10-06", monto: "800000", manual: true });
+    const ventaTercero = await crearDeal(await crearEnvio(tercero, "2026-10-06", fuenteTercero), { venta: true, valor: "900", diaVenta: "2026-10-06" });
+    await crearCita(ventaTercero.id, "2026-10-06", "show", false, tercero);
+
+    const entradas: EntradaPautaSemanal[] = [
+      { programId, rango: RANGO, hoy: HOY, cohorteId: null, porCuenta: true },
+      { programId, rango: { desde: "2026-10-05", hasta: "2026-10-11" }, hoy: HOY, cohorteId: cohorteA, paso: "dia" },
+      { programId: otroProgramId, rango: { desde: "2026-10-06", hasta: "2026-10-18" }, hoy: HOY, cohorteId: cohorteB },
+      { programId: vacio, rango: RANGO, hoy: HOY, cohorteId: null },
+    ];
+    const enTanda = await cargarPautasSemanales(db, entradas);
+    const solas: VistaPautaSemanal[] = [];
+    for (const entrada of entradas) solas.push(await cargarPautaSemanal(db, entrada));
+
+    expect(enTanda).toEqual(solas);
+    // La tanda no es trivial: cada entrada ve sus ventas y B solo el gasto de su rango.
+    expect(enTanda.map((vista) => total(vista, "ventas"))).toEqual([3, 1, 1, 0]);
+    expect(total(enTanda[2], "inversion")).toBe(250_000);
   });
 });
