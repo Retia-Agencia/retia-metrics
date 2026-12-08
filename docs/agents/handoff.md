@@ -13,7 +13,7 @@ Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, un
 Lee AGENTS.md y las entradas «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
-Sigue (9-dic): el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); mergear el PR que borra el test de la guarda 0176;
+Sigue (9-dic): el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
 guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles, objetivos, umbrales, programa y setter);
 dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
 Esperan a Mani: test:humo del 433; carga de TRM del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas
@@ -32,7 +32,7 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 - **Producción:** 0174, 0175 y 0176 aplicadas el 8-dic con el ok de Mani. La 0176 (DROP de `cohorts.meta_cupos`,
   `meta_leads_dia`, `fecha_inicio_clases`) corrió con el deploy de #228 vivo; antes 0 ciclos sin SKU con dato, después
   tracker 178 y la app viva lee ciclos sin error. Precisiones de la implementación al final del ADR 0151.
-- **Pendiente chico:** el PR que borra `tests/migracion-0176-guarda-del-ciclo.test.ts` (ya aplicada, no vuelve a correr).
+- **Test de la guarda 0176 borrado** en #229 (ya aplicada, no vuelve a correr).
 - **Ojo con el MCP:** un cliente conectado antes de #225 rechaza `resumen_del_hub` («data/norte must NOT have additional
   properties») porque guardó el esquema de salida viejo; el servidor y su esquema coinciden en main (`lib/mcp/salidas/resumen.ts`,
   `desglose_por_sku`). Se arregla reconectando. Sin fuente verificada de que no haya otra causa: confírmalo en una sesión nueva.

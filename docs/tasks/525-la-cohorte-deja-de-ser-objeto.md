@@ -143,7 +143,7 @@ Migraciones en producción: 0174 y 0175 aplicadas el 8-dic con el ok de Mani. 01
 con el deploy de #228 vivo: antes, 0 ciclos sin SKU con meta o clases y 0 dependencias de las tres columnas; después,
 `cohorts` queda con `id, program_id, codigo, fecha_inicio_ventas, fecha_cierre_ventas, notas`, el EXCLUDE sigue, el
 tracker pasa de 177 a 178 y la app viva lee ciclos sin error (Students de Comunicarte, 75 estudiantes en C3 y C4).
-El test de la guarda (`tests/migracion-0176-guarda-del-ciclo.test.ts`) se borra en un PR aparte, como pedía su encabezado.
+El test de la guarda (`tests/migracion-0176-guarda-del-ciclo.test.ts`) se borró en #229, como pedía su encabezado.
 
 **Recorrido visual (8-dic, local `comunicarte-local`, gerente):** SKU sin cupo (meta oculta, ventana opcional) y con cupo
 (meta y ventana obligatorias); ventana que cruza otro ciclo (error bajo las fechas, nada guardado); segundo SKU con cupo
