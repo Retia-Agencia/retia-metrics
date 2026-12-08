@@ -22,7 +22,8 @@ Gerencia no ve la comisión por closer en el Hub desde el 18-nov (e542b4cd); Mi 
 
 ## Alcance
 1. **Una fuente.** `lineasDeComisionPorCloser` (`lib/queries/comision.ts`) devuelve por closer sus ventas y sus líneas vendidas
-   (SKU, ciclo, valor vendido en USD, %, comisión, abonos propios y `sinAbonoPropio`). `comisionesPorCloser` se arma sumando eso
+   (SKU, ciclo, valor vendido en USD, %, comisión, abonos propios y `sinAbonoPropio`: sin abono propio mientras otra
+   línea del deal sí tiene abono; un deal vendido sin ningún abono no marca su línea de cupo, que vende por etapa). `comisionesPorCloser` se arma sumando eso
    (`comisionDeCloser`, la única copia de la regla): las dos no pueden discrepar y el Hub no gana consultas (misma clave de memoria).
 2. **Capacidad.** `auditaComision` en `lib/auth/roles.ts`: gerente y developer.
 3. **Pantalla.** Hub › Dinero › «Comisión por closer», cargada y pintada solo si `auditaComision`, decidido en el servidor (el
@@ -37,6 +38,7 @@ en el panel de la cifra. Alertas automáticas de líneas sin abono propio.
 ## Done cuando
 - [x] `comisionesPorCloser` sale de `lineasDeComisionPorCloser` y el test comparativo lo vigila (`tests/lineas-del-deal.test.ts`).
 - [x] La línea sin abono propio de un deal pagado sale marcada y sigue pagando comisión (mismo test).
+- [x] Un deal en etapa vendida sin ningún abono no marca su línea de cupo (falso positivo que halló Codex en #244; mismo archivo).
 - [x] El paid trafficker no recibe la auditoría en Dinero (`tests/paginas.test.ts`) y el closer no usa `comision_por_linea`
       aunque la pida con una entrada válida (`tests/mcp-acciones-closer.test.ts`).
 - [ ] PR mergeado con el CI en verde.
@@ -44,3 +46,5 @@ en el panel de la cifra. Alertas automáticas de líneas sin abono propio.
 
 ## Avance
 - **8-dic:** abierto por Mani; consulta, tarjeta y herramienta en la rama `527-auditoria-de-comision`.
+- **8-dic:** revisión de Codex: `sinAbonoPropio` marcaba también la línea de cupo de un deal vendido sin abonos; ahora exige
+  que el deal tenga un abono vigente en otra línea.

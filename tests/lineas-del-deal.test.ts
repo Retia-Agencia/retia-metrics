@@ -275,6 +275,16 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     })]);
   });
 
+  // Falla si `sinAbonoPropio` vuelve a marcar la línea de cupo de un deal vendido sin ningún abono: vende por etapa
+  // (ADR 0137) y no cuelga de otra línea; marcarla pedía revisar algo correcto (falso positivo de Codex en #244).
+  it("527: un deal vendido sin ningún abono no marca su línea de cupo como sin abono propio", async () => {
+    const { deal } = await crearDeal("ganado_parcial");
+    const cupo = await asignar(deal, virtual1, 100);
+    const [auditoria] = await lineasDeComisionPorCloser({ programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } }, db);
+    expect(auditoria.deals.flatMap((fila) => fila.lineas).find((linea) => linea.lineaId === cupo.id))
+      .toMatchObject({ abonosPropios: 0, sinAbonoPropio: false });
+  });
+
   it("cambiar cohorte mueve la línea con cupo y no la duplica", async () => {
     const { deal, correo } = await crearDeal();
     const linea = await asignar(deal, virtual1, 90);

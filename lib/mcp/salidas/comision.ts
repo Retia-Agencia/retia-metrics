@@ -29,7 +29,7 @@ const linea = z.object({
   porcentaje_de_comision: z.number().nullable().describe("Porcentaje de comisión congelado en la línea (10 es 10 %); null si la línea no tiene porcentaje."),
   comision: usd("Comisión de la línea: valor vendido por su porcentaje, redondeada a centavos."),
   abonos_propios: z.number().int().describe("Abonos vigentes registrados a esta misma línea."),
-  sin_abono_propio: z.boolean().describe("Verdadero si la línea cuenta como vendida y paga comisión sin un solo abono propio, porque su deal ya tiene otro abono: gerencia debe revisar que ese SKU sí se haya vendido."),
+  sin_abono_propio: z.boolean().describe("Verdadero si la línea paga comisión sin un solo abono propio mientras otra línea de su deal sí tiene abono: gerencia debe revisar que ese SKU sí se haya vendido. Falso si el deal se vendió sin abonos vigentes en ninguna línea, porque su línea de cupo vende por etapa."),
 }).strict().describe("Una línea vendida del deal, tal como entra a la comisión del closer.");
 
 const deal = z.object({
@@ -45,7 +45,7 @@ const closer = z.object({
   id_del_usuario: z.string().nullable().describe("Identificador opaco del usuario closer, o null si las ventas no tienen dueño."),
   comision: usd(descripcionDeMetrica("comision")),
   ventas_sin_comision: z.number().int().describe("Ventas que no suman comisión porque alguna de sus líneas vendidas no tiene porcentaje."),
-  lineas_sin_abono_propio: z.number().int().describe("Líneas vendidas sin un abono propio: las que gerencia debe revisar."),
+  lineas_sin_abono_propio: z.number().int().describe("Líneas vendidas sin un abono propio que cuelgan del abono de otra línea de su deal: las que gerencia debe revisar."),
   deals: z.array(deal).describe("Las ventas del periodo del closer, cada una con sus líneas."),
 }).strict().describe("La comisión de un closer y las líneas que la sostienen.");
 

@@ -12,7 +12,8 @@ import type { DealDeComision } from "@/lib/queries/comision";
 /**
  * Comisión por closer (527): responde ¿cuánto se le paga a cada closer y qué líneas lo sostienen? Solo la recibe quien
  * audita la comisión (`auditaComision`, decidido en el servidor). Cada cifra abre sus líneas (ADR 0067): las que no
- * tienen abono propio van marcadas, porque así se cuela un SKU que nunca se vendió o quedó olvidado en el deal.
+ * tienen abono propio pero cuelgan del abono de otra línea del deal van marcadas, porque así se cuela un SKU que nunca
+ * se vendió o quedó olvidado. Un deal vendido sin ningún abono no marca nada (su línea de cupo vende por etapa).
  */
 export function ComisionPorCloser({ filas, slug }: { filas: readonly FilaDeComisionPorCloser[]; slug: string }) {
   return (

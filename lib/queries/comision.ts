@@ -50,8 +50,10 @@ export interface LineaDeComision {
   /** Abonos vigentes registrados a ESTA línea. */
   abonosPropios: number;
   /**
-   * Vendida sin un solo abono propio: cuelga de otro abono del deal (`esLineaVendida`). Sigue pagando comisión
-   * (la regla no cambia); gerencia la revisa porque así se cuela un SKU olvidado o que nunca se vendió.
+   * Vendida sin un solo abono propio mientras OTRA línea del deal sí tiene abono vigente: cuelga de ese pago
+   * (`esLineaVendida`). Sigue pagando comisión (la regla no cambia); gerencia la revisa porque así se cuela un SKU
+   * olvidado o que nunca se vendió. Un deal vendido sin ningún abono (su línea de cupo vende por etapa, ADR 0137) no
+   * marca nada: esa línea no cuelga de nadie.
    */
   sinAbonoPropio: boolean;
 }
@@ -87,9 +89,12 @@ export async function lineasDeComisionPorCloser(
       .leftJoin(users, eq(users.id, deals.ownerUserId))
       .leftJoin(leads, eq(leads.id, deals.leadId))
       .where(and(filtroCierres({ programId, rango, cohorteId }, db), vigente(deals)));
-    const vendidas = filas.length === 0
-      ? []
-      : [...(await saldosDeLineas(db, filas.map((fila) => fila.dealId))).values()].filter((linea) => linea.vendida);
+    const todas = filas.length === 0 ? [] : [...(await saldosDeLineas(db, filas.map((fila) => fila.dealId))).values()];
+    const vendidas = todas.filter((linea) => linea.vendida);
+    // Abonos vigentes del deal sobre TODAS sus líneas, no solo las vendidas. En la práctica es lo mismo (con un abono,
+    // `esLineaVendida` vuelve vendidas todas las líneas), pero así la marca no depende de esa regla.
+    const abonosDelDeal = new Map<string, number>();
+    for (const linea of todas) abonosDelDeal.set(linea.dealId, (abonosDelDeal.get(linea.dealId) ?? 0) + linea.abonosVigentes);
     const porCloser = new Map<string, LineasDeComisionDeCloser>();
     for (const fila of filas) {
       const clave = fila.userId ?? "\u0000sin-dueno";
@@ -107,7 +112,7 @@ export async function lineasDeComisionPorCloser(
         comisionPorcentaje: linea.comisionPorcentaje === null ? null : Number(linea.comisionPorcentaje),
         comisionUsd: comisionDeDeal(linea.precio, linea.comisionPorcentaje),
         abonosPropios: linea.abonosVigentes,
-        sinAbonoPropio: linea.abonosVigentes === 0,
+        sinAbonoPropio: linea.abonosVigentes === 0 && (abonosDelDeal.get(linea.dealId) ?? 0) > 0,
       }));
       // Misma cuenta que `comisionesDeDeals`: una línea sin % vuelve nulo el deal; si no, suma y redondea.
       const comisionUsd = lineas.some((linea) => linea.comisionPorcentaje === null)

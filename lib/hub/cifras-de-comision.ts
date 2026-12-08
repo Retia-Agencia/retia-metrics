@@ -21,7 +21,7 @@ export interface FilaDeComisionPorCloser {
   closer: string;
   comision: CifraDeMetrica;
   ventasSinComision: number;
-  /** Líneas vendidas que no tienen un abono propio: lo que gerencia revisa. */
+  /** Líneas vendidas sin abono propio que cuelgan del abono de otra línea del deal: lo que gerencia revisa. */
   lineasSinAbonoPropio: number;
   deals: DealDeComision[];
 }
