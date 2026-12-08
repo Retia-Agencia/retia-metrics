@@ -28,7 +28,7 @@ import {
 } from "@/lib/queries/hechos/pauta-semanal";
 import { EVIDENCIA_DE_CELDA_SEMANAL } from "@/lib/pauta/evidencia-de-celda-semanal";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
-import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
+import { cargarRoasDePauta, type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { leerEvidencia } from "@/lib/metas/cumplimiento-de-cohorte";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -337,7 +337,7 @@ describe("tabla semanal de Paid Media", () => {
     numerador: (celda: CeldaPautaSemanal, lista: ListaLeida) => [celda.partes?.[0], lista.subtotal.cantidad],
   } as const;
   type ListaLeida = Awaited<ReturnType<typeof leerEvidencia>>;
-  const CON_LISTA = (metrica: Metrica, mide: keyof typeof MIDE_LA_LISTA) => ({ metrica, mide });
+  const CON_LISTA = (metrica: Metrica, mide: keyof typeof MIDE_LA_LISTA, pauta?: { nivel: NivelPauta; paso: PasoPauta }) => ({ metrica, mide, pauta });
   const SIN_LISTA = (razon: string) => ({ razon });
   const CELDA_Y_SU_LISTA: Record<ClavePautaSemanal, ReturnType<typeof CON_LISTA> | ReturnType<typeof SIN_LISTA>> = {
     agendas: CON_LISTA("agendas_creadas", "valor"),
@@ -352,7 +352,8 @@ describe("tabla semanal de Paid Media", () => {
     roas: SIN_LISTA("razón de dinero de la cohorte; sus ventas ya están en la fila Ventas"),
     profit: SIN_LISTA("resta de dinero de la cohorte, sin personas propias"),
     vendido_cohorte: SIN_LISTA("lectura por cohorte del ROAS, no por el rango de la columna"),
-    ventas_cohorte: SIN_LISTA("lectura por cohorte del ROAS, no por el rango de la columna"),
+    // Las ventas de las personas registradas en la columna: la lista de Pauta en el paso «venta» del Total Paid.
+    ventas_cohorte: CON_LISTA("pauta_meta", "valor", { nivel: "total", paso: "venta" }),
     cpm: SIN_LISTA("cifra de Meta: no hay personas que listar"),
     ctr: SIN_LISTA("cifra de Meta: no hay personas que listar"),
     llegada_landing: SIN_LISTA("cifra de Meta: no hay personas que listar"),
@@ -385,6 +386,7 @@ describe("tabla semanal de Paid Media", () => {
     for (const clave of Object.keys(CELDA_Y_SU_LISTA) as ClavePautaSemanal[]) {
       const esperado = CELDA_Y_SU_LISTA[clave];
       expect(EVIDENCIA_DE_CELDA_SEMANAL[clave]?.metrica, clave).toBe("metrica" in esperado ? esperado.metrica : undefined);
+      expect(EVIDENCIA_DE_CELDA_SEMANAL[clave]?.pauta, clave).toEqual("metrica" in esperado ? esperado.pauta : undefined);
     }
     // Las subfilas «Por cuenta» (416) son todas de filas sin lista: no enlazan a nada.
     for (const clave of CLAVES_POR_CUENTA) expect(CELDA_Y_SU_LISTA[clave], clave).toHaveProperty("razon");
@@ -398,7 +400,7 @@ describe("tabla semanal de Paid Media", () => {
         const esperado = CELDA_Y_SU_LISTA[f.clave];
         if (!("metrica" in esperado)) continue;
         for (const [i, rango] of columnas.entries()) {
-          const lista = await leerEvidencia(esperado.metrica, { programId, cohorteId: null, desde: rango.desde, hasta: rango.hasta, hoy: HOY, area: "paid" }, db);
+          const lista = await leerEvidencia(esperado.metrica, { programId, cohorteId: null, desde: rango.desde, hasta: rango.hasta, hoy: HOY, ...(esperado.pauta ? { pauta: esperado.pauta } : { area: "paid" as const }) }, db);
           const celda = i === 0 ? f.celdas.total : f.celdas.porColumna[i - 1];
           // Una razón sin valor («—») no trae partes: no afirma ninguna cuenta, no hay nada que comparar con su lista.
           if (esperado.mide === "numerador" && celda.valor === null) continue;

@@ -269,7 +269,6 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   roas: "Cifra de resumen_del_hub: relaciona vendido atribuido con inversión convertida.",
   profit: "Cifra de resumen_del_hub: resta la inversión al vendido atribuido.",
   vendido_cohorte: "Cifra de resumen_del_hub: el numerador del ROAS, vendido de la cohorte de registro del periodo.",
-  ventas_cohorte: "Cifra de resumen_del_hub: las ventas de la cohorte de registro que suman al numerador del ROAS.",
   cpm: "Cifra de resumen_del_hub: agrega costo e impresiones reportados por Meta.",
   ctr: "Cifra de resumen_del_hub: agrega clics e impresiones reportados por Meta.",
   llegada_landing: "Cifra de resumen_del_hub: agrega llegadas y clics reportados por Meta.",
@@ -285,8 +284,9 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
  * tabla de Pauta muestra para que ROAS = vendido de la cohorte ÷ inversión se pueda comprobar. Salen en el bloque `pauta`.
  * 26-nov (Mi espacio 2b): 54 → 55 por `show_sin_confirmar`, concepto NUEVO que sale como cifra de resumen_del_hub.
  * 3-dic (503b): 55 → 52 al retirar las tres claves de «Cómo nació la venta», reemplazadas por el tipo de cierre.
+ * 8-dic (386): 52 → 51 porque `ventas_cohorte` abre su lista (`pauta_meta`, nivel total, paso venta).
  */
-export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 52;
+export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 51;
 
 /** Solo baja cuando un concepto pendiente entra al MCP. */
 export const TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP = 0;
@@ -329,7 +329,6 @@ export const CIFRAS_EN_EL_RESUMEN = {
   roas: "pauta",
   profit: "pauta",
   vendido_cohorte: "pauta",
-  ventas_cohorte: "pauta",
   cpm: "pauta",
   ctr: "pauta",
   llegada_landing: "pauta",

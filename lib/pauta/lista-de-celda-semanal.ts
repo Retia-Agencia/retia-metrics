@@ -16,7 +16,7 @@ import { evidenciaDeLista, type EntradaDeCifra, type EvidenciaDeCifra } from "@/
 import type { PeriodoResuelto } from "@/lib/periodo";
 import type { CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import { explicacionSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
-import { EVIDENCIA_DE_CELDA_SEMANAL } from "@/lib/pauta/evidencia-de-celda-semanal";
+import { EVIDENCIA_DE_CELDA_SEMANAL, type EvidenciaDeCelda } from "@/lib/pauta/evidencia-de-celda-semanal";
 import type { ClavePautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { nombreDeEtapa, urlDeLista } from "@/lib/queries/vista-metrica";
@@ -39,15 +39,16 @@ function periodoDelRango(rango: Rango): PeriodoResuelto {
   return { preset: "custom", a: rango, b: null, comparaciones: [] };
 }
 
-async function listaDelRango(p: Omit<ArgsDeEvidenciaDeCelda, "clave" | "rango">, metrica: Metrica, rango: Rango): Promise<Lista> {
-  const seccion = await leerEvidencia(metrica, { programId: p.programId, cohorteId: p.cohorteId, desde: rango.desde, hasta: rango.hasta, hoy: p.hoy, area: "paid", corte: p.corte });
+async function listaDelRango(p: Omit<ArgsDeEvidenciaDeCelda, "clave" | "rango">, metrica: Metrica, rango: Rango, pauta?: EvidenciaDeCelda["pauta"]): Promise<Lista> {
+  // La lista de Pauta ya es de Paid por construcción (`cargarRoasDePauta`): no lleva el filtro de área, lleva nivel y paso.
+  const seccion = await leerEvidencia(metrica, { programId: p.programId, cohorteId: p.cohorteId, desde: rango.desde, hasta: rango.hasta, hoy: p.hoy, corte: p.corte, ...(pauta ? { pauta } : { area: "paid" as const }) });
   const enlace = urlDeLista({
     slug: p.slug,
     metrica,
     periodo: periodoDelRango(rango),
     origen: p.origen,
     cohorteId: p.cohorteId,
-    filtrosDeOrigen: { area: "paid" },
+    ...(pauta ? { pauta } : { filtrosDeOrigen: { area: "paid" as const } }),
   });
   const href = p.corte ? `${enlace}&${new URLSearchParams({ corte: p.corte.nivel, corte_id: p.corte.uuid })}` : enlace;
   if (metrica === "cierres") return listaDeVentas(seccion, href);
@@ -74,7 +75,7 @@ export async function leerEvidenciaDeCeldaSemanal(args: ArgsDeEvidenciaDeCelda):
   const e = EVIDENCIA_DE_CELDA_SEMANAL[args.clave];
   if (!e) return null;
   const { clave, rango, ...contexto } = args;
-  const lista = await listaDelRango(contexto, e.metrica, rango);
+  const lista = await listaDelRango(contexto, e.metrica, rango, e.pauta);
   return evidenciaDeLista(
     { ...lista, nombre: e.nombre, articulo: e.articulo, ...(e.parte ? { parte: e.parte } : {}) },
     explicacionSemanal(clave),
