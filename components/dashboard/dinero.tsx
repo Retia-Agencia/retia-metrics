@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +28,7 @@ export function Dinero({
   hoy,
   veEquipo = true,
   cargarResumenDePunto,
+  comisionPorCloser,
 }: {
   vista: VistaDelDashboard;
   cifras: CifrasDeDinero;
@@ -43,6 +44,8 @@ export function Dinero({
   veEquipo?: boolean;
   /** La server action que abre el resumen de un punto; la pasa la página. */
   cargarResumenDePunto?: CargarResumenDePunto;
+  /** Comisión por closer (527): solo llega a quien audita la comisión; el servidor ni la carga para los demás. */
+  comisionPorCloser?: ReactNode;
 }) {
   return (
     <section id="dinero" className="scroll-mt-4 space-y-4">
@@ -80,6 +83,8 @@ export function Dinero({
         </Card>
 
       </div> : null}
+
+      {comisionPorCloser}
 
       {vista.claveCloser !== null ? (
         <p className="text-sm text-muted-foreground">

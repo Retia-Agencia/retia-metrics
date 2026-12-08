@@ -70,6 +70,7 @@ describe("contrato de herramientas del MCP", () => {
       "pauta_roas",
       "origen_del_programa",
       "mis_cifras",
+      "comision_por_linea",
       "preparar_accion",
       "confirmar_cambio",
     ]);

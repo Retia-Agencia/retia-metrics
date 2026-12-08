@@ -211,6 +211,12 @@ vi.mock("@/lib/hub-todos/lista/cargar-datos", () => ({
 }));
 const leerSeriesDeDinero = vi.fn(async () => ({ meses: [] }));
 vi.mock("@/lib/queries/series-dinero", () => ({ leerSeriesDeDinero }));
+// Comisión por closer (527): Dinero la carga solo para quien la audita; aquí sin base, sin líneas.
+const lineasDeComisionPorCloser = vi.fn(async () => []);
+vi.mock("@/lib/queries/comision", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/queries/comision")>(),
+  lineasDeComisionPorCloser,
+}));
 // Pauta (355): la tabla única lee la base por `cargarRoasDePauta`; aquí solo importa que la página pase.
 const VISTA_ROAS_VACIA = {
   envios: [],
@@ -1839,8 +1845,12 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
 
   it("en Dinero se arma sin equipo (sin comisión ni enlaces a las cohortes)", async () => {
     auth.mockResolvedValue(sesionPaidTrafficker);
+    lineasDeComisionPorCloser.mockClear();
     const arbol = await renderizar({ seccion: "dinero" });
     expect(buscar(arbol, "DashboardPrograma")?.props).toMatchObject({ seccion: "dinero", veEquipo: false });
+    // Falla si la comisión por línea (527) se lee para pauta: esconder la tarjeta no basta, el dato no sale del servidor.
+    expect(lineasDeComisionPorCloser).not.toHaveBeenCalled();
+    expect(buscar(arbol, "ComisionPorCloser")).toBeNull();
   });
 
   it.each(["comercial", "dinero"])("al gerente, %s le llega con equipo y con sus listas", async (pestana) => {
@@ -1850,6 +1860,8 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     expect(seccion?.props.veEquipo).toBe(true);
     if (pestana === "comercial") {
       expect((seccion?.props.detallesOperacion as ConComparativo).comparativo["u-ana"].cierres.href).toBe(detalleConLista().href);
+    } else {
+      expect(seccion?.props.comisionPorCloser).toBeTruthy();
     }
   });
 

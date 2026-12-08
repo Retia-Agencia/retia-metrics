@@ -8,6 +8,7 @@ import { consultarHechosMcp } from "./hechos";
 import { consultarDatosMcp, definicionesDeMetricasMcp } from "./datos";
 import { confirmarCambioMcp, prepararAccionMcp } from "./acciones";
 import { misCifrasMcp } from "./mis-cifras";
+import { comisionPorLineaMcp } from "./comision";
 import { studentsMcp } from "./students";
 import { horasDisponiblesMcp } from "./agenda";
 
@@ -33,6 +34,7 @@ export const HERRAMIENTAS = [
   pautaRoasMcp,
   origenDelProgramaMcp,
   misCifrasMcp,
+  comisionPorLineaMcp,
   prepararAccionMcp,
   confirmarCambioMcp,
 ] as const satisfies readonly Herramienta[];

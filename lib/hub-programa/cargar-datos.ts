@@ -1,7 +1,7 @@
 import { desc } from "drizzle-orm";
 import { AREAS } from "@/lib/atribucion/canal";
 import type { Rol } from "@/lib/auth/roles";
-import { veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
+import { auditaComision, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { objetivosDeCohortes } from "@/lib/catalogo/objetivos";
 import { pautaSincronizaciones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/queries/embudo-comercial";
 import { embudoDelFormulario } from "@/lib/queries/embudo-formulario";
 import { embudoPorPregunta } from "@/lib/queries/embudo-por-pregunta";
+import { comisionDeCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
 import { cajaPorOrigen } from "@/lib/queries/dashboard";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { origenDelPrograma } from "@/lib/queries/origen";
@@ -226,9 +227,17 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       slug, metrica: "skus_vendidos", periodo: vista.periodo, origen,
       claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku,
     }) : undefined;
+    // Comisión por closer línea por línea (527): solo quien la audita, decidido aquí y no en la pantalla; el paid
+    // trafficker ve Dinero pero no recibe estos datos. Misma clave que `comisionesPorCloser` de la vista: no relee.
+    const auditoriaDeComision = auditaComision(rol) && !sinActividad
+      ? (await lineasDeComisionPorCloser({ programId: programa.id, rango: vista.periodo.a, cohorteId }, db))
+        .filter((closer) => vista.claveCloser === null || closer.userId === vista.claveCloser)
+        .map((closer) => ({ ...closer, ...comisionDeCloser(closer) }))
+      : undefined;
     return {
       seccion, vista, cohorteId, sinActividad, detalles, detallesPorCohorte,
       enlacesDeVentasPorCohorte, enlaceDeSkus, evidencia, origenDeLaCaja, seriesDeDinero: seriesDeDineroPendientes,
+      auditoriaDeComision,
     } as const;
   }
 

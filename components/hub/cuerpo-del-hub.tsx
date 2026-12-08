@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import type { ReactNode } from "react";
+import { ComisionPorCloser } from "@/components/dashboard/comision-por-closer";
 import { ConfiguracionHoy } from "@/components/dashboard/configuracion-hoy";
 import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
@@ -199,7 +200,7 @@ export async function CuerpoDelHub({
     );
   }
   if (datos.seccion === "dinero") {
-    const { cifras, cohortes } = cifrasDeDineroDelPrograma({ datos, programa, hoy });
+    const { cifras, cohortes, comisionPorCloser } = cifrasDeDineroDelPrograma({ datos, programa, hoy });
     return (
       <DashboardPrograma
         seccion="dinero"
@@ -218,6 +219,7 @@ export async function CuerpoDelHub({
         origen={origen}
         veEquipo={veEquipo}
         seriesDinero={datos.seriesDeDinero}
+        comisionPorCloser={comisionPorCloser ? <ComisionPorCloser filas={comisionPorCloser} slug={slug} /> : undefined}
       />
     );
   }

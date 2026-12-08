@@ -186,6 +186,16 @@ describe("mis cifras", () => {
     expect(texto(ajeno)).toContain("Unrecognized key");
   });
 
+  // Falla si `comision_por_linea` (527) deja pasar al closer: con una entrada válida, el rechazo solo puede venir del rol.
+  it("no expone comision_por_linea al closer aunque la pida con una entrada válida", async () => {
+    const respuesta = await post({
+      name: "comision_por_linea",
+      arguments: { programa: "acciones-closer", periodo: "este_mes" },
+    });
+    expect(texto(respuesta)).toContain("comision_por_linea");
+    expect(contenido(respuesta)).toBeUndefined();
+  });
+
   it("no expone mis_cifras a paid trafficker", async () => {
     const respuesta = await post({
       name: "mis_cifras",

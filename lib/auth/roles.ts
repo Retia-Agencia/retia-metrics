@@ -98,6 +98,15 @@ export function esAdministrador(rol: Rol | undefined | null): boolean {
   return rol === "gerente" || rol === "developer";
 }
 
+/**
+ * Quien audita la comisión de los closers línea por línea (527): Hub › Dinero › Comisión por closer y la herramienta
+ * `comision_por_linea` del MCP. Es OTRA pregunta que `esAdministrador`, aunque hoy respondan igual (gerente y
+ * developer): el paid trafficker ve Dinero pero no el trabajo del equipo, y el closer ve solo la suya en Mi espacio.
+ */
+export function auditaComision(rol: Rol | undefined | null): boolean {
+  return esAdministrador(rol);
+}
+
 /** ADR 0133: Customer Success se decide aparte; hoy solo administración asigna pagos. */
 export function asignaPagosDePasarela(rol: Rol | undefined | null): boolean { return esAdministrador(rol); }
 

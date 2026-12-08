@@ -13,6 +13,7 @@ Qué herramienta usar, sin explorar las demás:
 - No sabes los valores válidos antes de filtrar: Opciones de filtros (opciones_de_filtros).
 - Cifras de un periodo (ventas, caja, citas, realizadas, tasas, totales de Pauta, pérdidas, cita a pago, ritmos y proyecciones): Resumen del Hub (resumen_del_hub).
 - Cifras propias de un closer (ventas, caja, citas y comisión): Mis cifras (mis_cifras), iguales a Mi espacio > Métricas.
+- Auditar la comisión de los closers línea por línea (qué SKU paga comisión en cada venta y cuáles no tienen un abono propio), solo gerencia: Comisión por línea (comision_por_linea).
 - Una métrica en detalle, sus filas, o filtrada por origen, closer, etapa o pauta: Consultar una métrica (consultar_metrica).
 - Cualquier conteo o lista de envíos, agendas, citas, ventas, abonos o gasto, por dimensiones: Consultar hechos (consultar_hechos).
 - Explorar con SQL (solo gerencia y pauta): primero Definiciones de métricas (definiciones_de_metricas) para ver vistas, columnas y qué cuenta cada una; luego Consultar datos (consultar_datos) con un SELECT. Si la pregunta es una métrica registrada del Hub, respóndela con consultar_metrica o resumen_del_hub, nunca con consultar_datos: su resultado no es una cifra del Hub.
