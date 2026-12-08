@@ -5,7 +5,6 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import {
   crearCohorte,
-  editarCohorte,
   type EntradaCohorte,
 } from "@/lib/catalogo/cohortes";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -126,18 +125,4 @@ describe("cohortes: el indice unico (23505) sale como 400 y no como 500", () => 
     expect(otra.programId).toBe(programaB);
   });
 
-  it("editar una cohorte hacia un codigo ya tomado choca igual", async () => {
-    await crearCohorte(db, actorId, entrada({ codigo: "C1" }));
-    // Ventanas distintas: dos cohortes del programa no pueden vender el mismo dia (0122).
-    const ventana = { fechaInicioVentas: "2027-02-01", fechaCierreVentas: "2027-02-20" };
-    const segunda = await crearCohorte(db, actorId, entrada({ codigo: "C2", ...ventana }));
-
-    const error = await errorDe(() =>
-      editarCohorte(db, actorId, segunda.id, entrada({ codigo: "C1", ...ventana })),
-    );
-
-    expect(error).toBeInstanceOf(ErrorDeApp);
-    expect((error as ErrorDeApp).status).toBe(400);
-    expect((error as ErrorDeApp).message).toContain("el código ya existe");
-  });
 });

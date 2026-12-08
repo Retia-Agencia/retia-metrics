@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ErrorDeApp } from "@/lib/errors";
+import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 
 /**
  * Traduce los errores de validacion de zod al contrato de `lib/errors`.
@@ -25,7 +25,11 @@ export async function normalizando<T>(fn: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof ErrorDeApp) throw error;
     if (error instanceof z.ZodError) {
-      throw new ErrorDeApp(error.issues[0]?.message ?? "Petición inválida.", 400);
+      const [primero] = error.issues;
+      const mensaje = primero?.message ?? "Petición inválida.";
+      // El campo viaja con el error para que la pantalla lo muestre junto a él (`ErrorDeCampo`).
+      const campo = primero?.path[0];
+      throw typeof campo === "string" ? new ErrorDeCampo(mensaje, 400, campo) : new ErrorDeApp(mensaje, 400);
     }
     throw error;
   }

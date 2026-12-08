@@ -1,17 +1,16 @@
-import { and, eq, getTableColumns, inArray, isNotNull, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { META_LEADS_DIA_POR_DEFECTO } from "@/lib/cohortes-por-defecto";
-import { changeLog, cohorts, programs, skus } from "@/lib/db/schema";
+import { changeLog, cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando as normalizandoZod } from "@/lib/errors-zod";
 import { esViolacionUnica } from "@/lib/db/errores";
-import { columnasCohorteConEstado, estadoDeCohorteSql } from "@/lib/cohortes/estado";
+import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
 import { hoyEnBogota } from "@/lib/format";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
-import { bloquearCiclo, sincronizarCiclo, traducirCruceDePeriodos } from "./ciclo";
-import { actualizarSkuConRastro } from "./skus";
+import { traducirCruceDePeriodos } from "./ciclo";
 
 /**
  * Cohortes (ticket 014, ADR 0012 + ADR 0005), sobre las mismas piezas del molde.
@@ -23,7 +22,8 @@ import { actualizarSkuConRastro } from "./skus";
  * cohorte activa por programa" (ADR 0005). Por eso las escrituras se arman aca en
  * una transaccion (fila + `change_log`) y cada 23505 se traduce a su mensaje propio.
  * Desde el ADR 0151 la ventana, la meta de cupos y el inicio de clases del ciclo son
- * un espejo de sus SKUs que solo escribe `sincronizarCiclo` (lib/catalogo/ciclo.ts).
+ * un espejo de sus SKUs que solo escribe `sincronizarCiclo` (lib/catalogo/ciclo.ts); a
+ * mano solo se editan sus notas (`editarCohorte`) y sus objetivos de pauta (`objetivos.ts`).
  *
  * La regla dura vive en la base (indice unico parcial), no solo en codigo: un
  * pre-chequeo da un mensaje mas amable, pero la garantia es el indice. Aunque dos
@@ -90,7 +90,7 @@ export const esquemaCohorte = z.object({
     .nullable()
     .optional()
     .transform((v) => (v === undefined || v === "" ? null : v)),
-  /** Ausente = no se toca (el panel de Hoy edita la cohorte sin notas); vacío = se borra. */
+  /** Ausente = sin notas; vacío = sin notas. */
   notas: z.string().trim().max(500, "Máximo 500 caracteres.").nullable().optional()
     .transform((v) => (v === "" ? null : v)),
 }).superRefine((datos, ctx) => {
@@ -110,29 +110,18 @@ export const esquemaCohorte = z.object({
 
 /** Entrada validada de una cohorte (lo que el llamador escribe). */
 export type EntradaCohorte = z.input<typeof esquemaCohorte>;
-/** Cohorte ya validada y normalizada. */
-export type CohorteValidada = z.output<typeof esquemaCohorte>;
 
-const esquemaVentanaDeCohorte = z.object({
-  fechaInicioVentas: fechaIso("La fecha de inicio de ventas"),
-  fechaCierreVentas: fechaIso("La fecha de cierre de ventas"),
-  metaCupos: z.coerce.number().int("Debe ser un entero.").nonnegative("No puede ser negativo."),
-  metaLeadsDia: z.coerce.number().int("Debe ser un entero.").nonnegative("No puede ser negativo.").nullable(),
-  fechaInicioClases: fechaIso("La fecha de inicio de clases").or(z.literal("")).nullable()
+/**
+ * Lo que la pantalla edita de un ciclo existente: sus notas (ADR 0151 punto 6). La ventana, la meta de cupos y el
+ * inicio de clases son de cada SKU (se editan en el popup del SKU) y la meta de leads por día es del programa (pestaña
+ * Programa); el periodo del ciclo es derivado y nadie lo edita a mano.
+ */
+const esquemaNotasDeCohorte = z.object({
+  notas: z.string().trim().max(500, "Máximo 500 caracteres.").nullable()
     .transform((v) => (v === "" ? null : v)),
-  notas: z.string().trim().max(500, "Máximo 500 caracteres.").nullable().optional()
-    .transform((v) => (v === undefined || v === "" ? null : v)),
-}).superRefine((datos, ctx) => {
-  if (datos.fechaCierreVentas < datos.fechaInicioVentas) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["fechaCierreVentas"],
-      message: "El cierre de ventas no puede ser anterior al inicio de ventas.",
-    });
-  }
-});
+}).strict();
 
-export type EntradaVentanaDeCohorte = z.input<typeof esquemaVentanaDeCohorte>;
+export type EntradaNotasDeCohorte = z.input<typeof esquemaNotasDeCohorte>;
 
 /** Valida el id como uuid; un id invalido sale como ErrorDeApp 400, nunca como 500. */
 function idValido(id: string): string {
@@ -197,16 +186,9 @@ async function normalizando<T>(fn: () => Promise<T>): Promise<T> {
   });
 }
 
-/**
- * Lee una cohorte por id, con las columnas CRUDAS de la fila: la edicion compara contra el espejo que guarda el ciclo
- * (`traducirEspejoASkus`) y su meta de leads propia, no contra lo derivado de los SKUs y el programa que ven los
- * lectores (`columnasCohorteConEstado`, ADR 0151). Con SKUs, el espejo y lo derivado coinciden (`sincronizarCiclo`).
- */
+/** Lee una cohorte por id, como la ven los lectores: meta y clases de sus SKUs, meta de leads del programa (ADR 0151). */
 async function leerCohorte(db: Db, id: string) {
-  const [fila] = await db.select({
-    ...getTableColumns(cohorts),
-    estado: estadoDeCohorteSql(hoyEnBogota()),
-  }).from(cohorts).where(eq(cohorts.id, id));
+  const [fila] = await db.select(columnasCohorteConEstado(hoyEnBogota())).from(cohorts).where(eq(cohorts.id, id));
   return fila;
 }
 
@@ -245,184 +227,37 @@ export async function crearCohorte(db: Db, actorId: string, input: EntradaCohort
 }
 
 /**
- * Edita la ventana y las metas de un ciclo existente (pestaña Objetivos y panel de Hoy). Hasta la fase 4 del ticket
- * 525 esta pantalla sigue editando "la ventana del ciclo": `editarCohorte` la traduce a los SKUs (ADR 0151).
- */
-export async function editarVentanaDeCohorte(
-  db: Db,
-  actorId: string,
-  id: string,
-  input: EntradaVentanaDeCohorte,
-  origen: OrigenOperativo = "app",
-) {
-  return normalizando(async () => {
-    const objetivoId = idValido(id);
-    const datos = esquemaVentanaDeCohorte.parse(input);
-    const actual = await leerCohorte(db, objetivoId);
-    if (!actual) throw new ErrorDeApp("No existe una cohorte con ese id.", 404);
-    return editarCohorte(db, actorId, objetivoId, {
-      programId: actual.programId,
-      codigo: actual.codigo,
-      ...datos,
-    }, origen);
-  });
-}
-
-type FilaSku = typeof skus.$inferSelect;
-
-/**
- * Traduce la ventana, la meta de cupos y el inicio de clases editados en el ciclo a sus SKUs (ADR 0151), solo lo que
- * cambió respecto del espejo actual. Reescribir una ventana que no cambió aplastaría las ventanas distintas de sus
- * SKUs (Virtual del 1 al 10 y Presencial del 20 al 30 quedarían iguales).
- * - Ventana: a todos los SKUs que ya tenían ventana; si ninguno la tenía, a todos.
- * - Meta de cupos: al único SKU con cupo. Con varios, la meta se edita en cada SKU; sin ninguno, no hay dónde guardarla.
- * - Inicio de clases: a todos los SKUs del ciclo.
- */
-async function traducirEspejoASkus(
-  tx: Db,
-  delCiclo: FilaSku[],
-  actual: { fechaInicioVentas: string | null; fechaCierreVentas: string | null; fechaInicioClases: string | null; metaCupos: number },
-  datos: CohorteValidada,
-  actorId: string,
-  origen: OrigenOperativo,
-) {
-  if (datos.fechaInicioVentas !== actual.fechaInicioVentas || datos.fechaCierreVentas !== actual.fechaCierreVentas) {
-    if (datos.fechaInicioVentas === null || datos.fechaCierreVentas === null) {
-      throw new ErrorDeApp("Este ciclo tiene SKUs: su periodo sale de las ventanas de sus SKUs y no puede quedar sin inicio ni cierre de ventas.", 400);
-    }
-    const conVentana = delCiclo.filter((sku) => sku.fechaInicioVentas !== null && sku.fechaCierreVentas !== null);
-    for (const sku of conVentana.length > 0 ? conVentana : delCiclo) {
-      await actualizarSkuConRastro(tx, sku, {
-        fechaInicioVentas: datos.fechaInicioVentas,
-        fechaCierreVentas: datos.fechaCierreVentas,
-      }, actorId, origen);
-    }
-  }
-  if (datos.metaCupos !== actual.metaCupos) {
-    const conCupo = delCiclo.filter((sku) => sku.cuentaComoCupo);
-    if (conCupo.length > 1) throw new ErrorDeApp("Este ciclo tiene varios SKUs con cupo: edita la meta en cada SKU.", 400);
-    if (conCupo.length === 0) {
-      throw new ErrorDeApp("Este ciclo no tiene un SKU que cuente como cupo: la meta de cupos se guarda en ese SKU.", 400);
-    }
-    await actualizarSkuConRastro(tx, conCupo[0], { metaCupos: datos.metaCupos }, actorId, origen);
-  }
-  if (datos.fechaInicioClases !== actual.fechaInicioClases) {
-    for (const sku of delCiclo) {
-      await actualizarSkuConRastro(tx, sku, { fechaInicioClases: datos.fechaInicioClases }, actorId, origen);
-    }
-  }
-}
-
-/**
- * Edita una cohorte. Registra solo los campos que cambian.
- *
- * Lo que sigue siendo del ciclo (código, notas, meta de leads por día) se escribe aquí. La ventana, la meta de cupos y
- * el inicio de clases son de los SKUs (ADR 0151): se traducen a ellos y el espejo lo reescribe `sincronizarCiclo`, el
- * único que escribe esas columnas. La meta de leads por día es del programa (punto 5): se escribe en el programa y
- * también en el espejo del ciclo; vaciarla la deja nula en los dos.
+ * Edita las notas de un ciclo, lo único suyo que se escribe a mano además de los objetivos de pauta (que tienen su
+ * escritor en `objetivos.ts`). Registra el cambio en `change_log`; si no cambia, no escribe. No toca el espejo ni los
+ * SKUs, así que no necesita `bloquearCiclo`.
  */
 export async function editarCohorte(
   db: Db,
   actorId: string,
   id: string,
-  input: EntradaCohorte,
+  input: EntradaNotasDeCohorte,
   origen: OrigenOperativo = "app",
 ) {
   return normalizando(async () => {
     const objetivoId = idValido(id);
-    const datos = esquemaCohorte.parse(input);
+    const { notas } = esquemaNotasDeCohorte.parse(input);
     return db.transaction(async (txBase) => {
       const tx = txBase as Db;
-      // Antes de leer el espejo y los SKUs que se van a traducir: ver `bloquearCiclo` (lib/catalogo/ciclo.ts).
-      if (!(await bloquearCiclo(tx, objetivoId))) throw new ErrorDeApp("No existe una cohorte con ese id.", 404);
-      const actual = await leerCohorte(tx, objetivoId);
+      const [actual] = await tx.select({ codigo: cohorts.codigo, notas: cohorts.notas })
+        .from(cohorts).where(eq(cohorts.id, objetivoId)).for("update");
       if (!actual) throw new ErrorDeApp("No existe una cohorte con ese id.", 404);
-
-      const propios = {
-        programId: datos.programId,
-        codigo: datos.codigo,
-        metaLeadsDia: datos.metaLeadsDia,
-        notas: datos.notas,
-      };
-      const cambiados = Object.entries(propios).filter(
-        ([campo, valor]) => valor !== undefined && aTexto((actual as Record<string, unknown>)[campo]) !== aTexto(valor),
-      );
-      if (cambiados.length > 0) {
-        await tx.update(cohorts)
-          .set({ programId: propios.programId, codigo: propios.codigo, metaLeadsDia: propios.metaLeadsDia, notas: propios.notas })
-          .where(eq(cohorts.id, objetivoId));
-        await tx.insert(changeLog).values(cambiados.map(([campo, valor]) => ({
+      if (actual.notas !== notas) {
+        await tx.update(cohorts).set({ notas }).where(eq(cohorts.id, objetivoId));
+        await tx.insert(changeLog).values({
           tabla: "cohorts",
           registroId: objetivoId,
-          etiqueta: etiquetaDe(datos),
-          campo,
-          valorAnterior: aTexto((actual as Record<string, unknown>)[campo]),
-          valorNuevo: aTexto(valor),
+          etiqueta: etiquetaDe(actual),
+          campo: "notas",
+          valorAnterior: actual.notas,
+          valorNuevo: notas,
           origen,
           userId: actorId,
-        })));
-      }
-
-      // La meta de leads es una sola, la del programa (ADR 0151 punto 5), y la leen del programa (fase 2b). Editarla
-      // desde un ciclo la escribe en el programa Y en los ciclos del programa que ya tenían meta, para que el espejo no
-      // guarde dos valores. Los ciclos con meta nula (cerrados) se quedan así. Vaciarla (un programa pausado no tiene
-      // meta, migración 0175) la deja nula en el programa y en todos sus ciclos: la pantalla dice «—», nunca 0.
-      // Cada escritura compara con su propio valor, nunca con el del ciclo editado: desde un ciclo cerrado (meta nula)
-      // vaciarla o fijarla igual tiene que llegar al programa, que es el dueño. Omitida, no se toca.
-      const metaLeadsDia = datos.metaLeadsDia;
-      if (metaLeadsDia !== undefined) {
-        const otrosCiclos = await tx.select({ id: cohorts.id, codigo: cohorts.codigo, metaLeadsDia: cohorts.metaLeadsDia })
-          .from(cohorts)
-          .where(and(
-            eq(cohorts.programId, actual.programId),
-            ne(cohorts.id, objetivoId),
-            isNotNull(cohorts.metaLeadsDia),
-            metaLeadsDia === null ? undefined : ne(cohorts.metaLeadsDia, metaLeadsDia),
-          ));
-        if (otrosCiclos.length > 0) {
-          await tx.update(cohorts)
-            .set({ metaLeadsDia })
-            .where(inArray(cohorts.id, otrosCiclos.map((ciclo) => ciclo.id)));
-          await tx.insert(changeLog).values(otrosCiclos.map((ciclo) => ({
-            tabla: "cohorts",
-            registroId: ciclo.id,
-            etiqueta: ciclo.codigo,
-            campo: "metaLeadsDia",
-            valorAnterior: aTexto(ciclo.metaLeadsDia),
-            valorNuevo: aTexto(metaLeadsDia),
-            origen,
-            userId: actorId,
-          })));
-        }
-        const [programa] = await tx.select({ nombre: programs.nombre, metaLeadsDia: programs.metaLeadsDia })
-          .from(programs).where(eq(programs.id, actual.programId));
-        if (programa && programa.metaLeadsDia !== metaLeadsDia) {
-          await tx.update(programs).set({ metaLeadsDia }).where(eq(programs.id, actual.programId));
-          await tx.insert(changeLog).values({
-            tabla: "programs",
-            registroId: actual.programId,
-            etiqueta: programa.nombre,
-            campo: "metaLeadsDia",
-            valorAnterior: aTexto(programa.metaLeadsDia),
-            valorNuevo: aTexto(metaLeadsDia),
-            origen,
-            userId: actorId,
-          });
-        }
-      }
-
-      const delCiclo = await tx.select().from(skus).where(eq(skus.cohortId, objetivoId));
-      if (delCiclo.length === 0) {
-        // Ciclo sin SKUs (lo creó crearCohorte, que no es puerta de la app): no hay de qué derivar, se guarda lo declarado.
-        await sincronizarCiclo(tx, objetivoId, actorId, origen, {
-          fechaInicioVentas: datos.fechaInicioVentas,
-          fechaCierreVentas: datos.fechaCierreVentas,
-          fechaInicioClases: datos.fechaInicioClases,
-          metaCupos: datos.metaCupos,
         });
-      } else {
-        await traducirEspejoASkus(tx, delCiclo, actual, datos, actorId, origen);
-        await sincronizarCiclo(tx, objetivoId, actorId, origen);
       }
       return (await leerCohorte(tx, objetivoId))!;
     });

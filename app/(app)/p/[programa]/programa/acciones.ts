@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { Session } from "next-auth";
 import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
-import { ErrorDeApp } from "@/lib/errors";
+import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/lib/catalogo/plataformas";
 import type { ActorConAcceso } from "@/lib/catalogo/acceso-programa";
 import {
+  asignarSkuDeEnlacePago,
   crearEnlacePago,
   desactivarEnlacePago,
   reemplazarEnlacePago,
@@ -42,9 +43,11 @@ import {
  * los mismos enlaces).
  */
 
-export type ResultadoAccion = { ok: true } | { ok: false; error: string };
+/** `campo` nombra el campo del error cuando lo hay (p. ej. `skuId`), para mostrarlo junto a él. */
+export type ResultadoAccion = { ok: true } | { ok: false; error: string; campo?: string };
 
 function aResultado(error: unknown): ResultadoAccion {
+  if (error instanceof ErrorDeCampo) return { ok: false, error: error.message, campo: error.campo };
   if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
   console.error("[programa/plataformas] error no controlado", error);
   return { ok: false, error: "Error interno." };
@@ -134,6 +137,21 @@ export async function reemplazarEnlacePagoAccion(
   try {
     const session = await requireRole("gerente", "closer");
     await reemplazarEnlacePago(db, await actorDe(session), id, nuevaUrl);
+    revalidarTodo();
+    return { ok: true };
+  } catch (error) {
+    return aResultado(error);
+  }
+}
+
+/**
+ * El SKU que vende un enlace (ADR 0151 punto 7): sin él, las compras del enlace quedan en revisión. Solo cambia el SKU;
+ * la misma reja de rol y de programa que crear el enlace.
+ */
+export async function asignarSkuDeEnlacePagoAccion(id: string, skuId: string | null): Promise<ResultadoAccion> {
+  try {
+    const session = await requireRole("gerente", "closer");
+    await asignarSkuDeEnlacePago(db, await actorDe(session), id, skuId);
     revalidarTodo();
     return { ok: true };
   } catch (error) {

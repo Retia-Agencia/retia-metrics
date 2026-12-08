@@ -5,6 +5,7 @@ import { Check, Copy, ExternalLink, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  asignarSkuDeEnlacePagoAccion,
   asociarPlataformaAccion,
   crearEnlacePagoAccion,
   crearOVincularPlataformaAccion,
@@ -13,6 +14,7 @@ import {
   reemplazarEnlacePagoAccion,
   type ResultadoAccion,
 } from "./acciones";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Select,
@@ -35,7 +37,52 @@ export type EnlaceDePlataforma = {
   monto: string;
   moneda: string;
   plataformaId: string;
+  /** El SKU que vende el enlace (ADR 0151 punto 7); nulo = sus compras quedan en revisión. */
+  skuId: string | null;
 };
+
+/** Un SKU del programa como lo elige el enlace: los activos se ofrecen; uno inactivo solo se nombra. */
+export type SkuDelEnlace = { id: string; codigo: string; nombre: string; activo: boolean };
+
+/** El aviso de un enlace sin SKU: sus compras no tienen a qué SKU ir y esperan a que alguien las asigne. */
+const AVISO_SIN_SKU = "Las compras de este enlace quedan en revisión hasta que tenga su SKU.";
+
+/** «Programa virtual · COM-VIR-C4», el nombre del SKU con su código (dos SKUs de cohortes distintas se llaman igual). */
+function etiquetaDeSku(sku: SkuDelEnlace): string {
+  return `${sku.nombre} · ${sku.codigo}`;
+}
+
+/**
+ * El selector de SKU de un enlace: los activos del programa y «Sin SKU». El valor vacío es «sin SKU». El SKU que el
+ * enlace ya tiene sale aunque esté inactivo, marcado: sin su opción el navegador mostraría «Sin SKU» mientras las compras
+ * siguen yendo a él. El servidor permite conservarlo o quitarlo, nunca asignar otro inactivo.
+ */
+function SelectorDeSku({ skus, valor, onCambio, etiqueta, skuActual = null, idError }: {
+  skus: SkuDelEnlace[];
+  valor: string;
+  onCambio: (valor: string) => void;
+  etiqueta: string;
+  /** El SKU que el enlace ya tiene guardado (null al crear). */
+  skuActual?: string | null;
+  /** El id del mensaje de error que describe al selector, cuando lo hay. */
+  idError?: string;
+}) {
+  return (
+    <select
+      value={valor}
+      onChange={(e) => onCambio(e.target.value)}
+      className={cn(claseInput, "sm:w-56")}
+      aria-label={etiqueta}
+      aria-invalid={idError ? true : undefined}
+      aria-describedby={idError}
+    >
+      <option value="">Sin SKU</option>
+      {skus.filter((sku) => sku.activo || sku.id === skuActual).map((sku) => (
+        <option key={sku.id} value={sku.id}>{etiquetaDeSku(sku)}{sku.activo ? "" : " (inactivo)"}</option>
+      ))}
+    </select>
+  );
+}
 
 const claseInput =
   "h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -58,12 +105,15 @@ export function PlataformasDelPrograma({
   plataformas,
   disponibles,
   enlaces,
+  skus,
   puedeEditar,
 }: {
   programId: string;
   plataformas: Plataforma[];
   disponibles: Plataforma[];
   enlaces: EnlaceDePlataforma[];
+  /** Los SKUs del programa (cualquier estado: un enlace puede seguir apuntando a uno inactivo). */
+  skus: SkuDelEnlace[];
   puedeEditar: boolean;
 }) {
   const router = useRouter();
@@ -71,13 +121,21 @@ export function PlataformasDelPrograma({
   const [plataformaId, setPlataformaId] = useState<string | null>(null);
   const [nombreNuevo, setNombreNuevo] = useState<string | null>(null);
 
-  function correr(accion: () => Promise<ResultadoAccion>, exito: string, alExito?: () => void) {
+  /** `alError`, si llega, muestra el error junto a su campo en vez del aviso flotante. */
+  function correr(
+    accion: () => Promise<ResultadoAccion>,
+    exito: string,
+    alExito?: () => void,
+    alError?: (mensaje: string) => void,
+  ) {
     startTransition(async () => {
       const resultado = await accion();
       if (resultado.ok) {
         toast.success(exito);
         alExito?.();
         router.refresh();
+      } else if (alError) {
+        alError(resultado.error);
       } else {
         toast.error("No se pudo guardar", { description: resultado.error });
       }
@@ -108,6 +166,7 @@ export function PlataformasDelPrograma({
               enlaces={enlacesDe(plataforma.id)}
               pendiente={pendiente}
               correr={correr}
+              skus={skus}
               puedeEditar={puedeEditar}
             />
           ))}
@@ -220,13 +279,20 @@ function PlataformaItem({
   enlaces,
   pendiente,
   correr,
+  skus,
   puedeEditar,
 }: {
   programId: string;
   plataforma: Plataforma;
   enlaces: EnlaceDePlataforma[];
   pendiente: boolean;
-  correr: (accion: () => Promise<ResultadoAccion>, exito: string, alExito?: () => void) => void;
+  correr: (
+    accion: () => Promise<ResultadoAccion>,
+    exito: string,
+    alExito?: () => void,
+    alError?: (mensaje: string) => void,
+  ) => void;
+  skus: SkuDelEnlace[];
   puedeEditar: boolean;
 }) {
   const [agregando, setAgregando] = useState(false);
@@ -258,8 +324,17 @@ function PlataformaItem({
             <EnlaceItem
               key={enlace.id}
               enlace={enlace}
+              skus={skus}
               pendiente={pendiente}
               puedeEditar={puedeEditar}
+              onAsignarSku={(skuId, reset, alError) =>
+                correr(
+                  () => asignarSkuDeEnlacePagoAccion(enlace.id, skuId),
+                  skuId ? "SKU del enlace guardado" : "Enlace sin SKU",
+                  reset,
+                  alError,
+                )
+              }
               onReemplazar={(nuevaUrl, reset) =>
                 correr(
                   () => reemplazarEnlacePagoAccion(enlace.id, nuevaUrl),
@@ -279,6 +354,7 @@ function PlataformaItem({
         <FormularioEnlace
           programId={programId}
           plataformaId={plataforma.id}
+          skus={skus}
           pendiente={pendiente}
           onCrear={(entrada, reset) =>
             correr(() => crearEnlacePagoAccion(entrada), "Enlace agregado", () => {
@@ -340,19 +416,27 @@ function AccionesEnlace({ url }: { url: string }) {
 /** Un link de pago vigente: copiar/abrir, reemplazar la URL y retirar. */
 function EnlaceItem({
   enlace,
+  skus,
   pendiente,
   puedeEditar,
+  onAsignarSku,
   onReemplazar,
   onRetirar,
 }: {
   enlace: EnlaceDePlataforma;
+  skus: SkuDelEnlace[];
   pendiente: boolean;
   puedeEditar: boolean;
+  onAsignarSku: (skuId: string | null, reset: () => void, alError: (mensaje: string) => void) => void;
   onReemplazar: (nuevaUrl: string, reset: () => void) => void;
   onRetirar: () => void;
 }) {
   const [reemplazando, setReemplazando] = useState(false);
   const [nuevaUrl, setNuevaUrl] = useState("");
+  const [skuElegido, setSkuElegido] = useState(enlace.skuId ?? "");
+  const [errorSku, setErrorSku] = useState<string | null>(null);
+  const idErrorSku = `error-sku-${enlace.id}`;
+  const sku = skus.find((fila) => fila.id === enlace.skuId) ?? null;
 
   return (
     <li className="rounded-md border p-3 text-sm">
@@ -363,6 +447,11 @@ function EnlaceItem({
             {formatoMonto(Number(enlace.monto), enlace.moneda)}
           </span>
           <span className="block font-medium">{enlace.nombre}</span>
+          {enlace.skuId === null ? (
+            <Badge variant="alerta" className="whitespace-normal text-left">{AVISO_SIN_SKU}</Badge>
+          ) : sku ? (
+            <span className="block text-xs text-muted-foreground">SKU: {etiquetaDeSku(sku)}{sku.activo ? "" : " (inactivo)"}</span>
+          ) : null}
           <a
             href={enlace.url}
             target="_blank"
@@ -388,6 +477,32 @@ function EnlaceItem({
           Retirar
         </Button>
       </div> : null}
+
+      {puedeEditar && reemplazando ? (
+        <form
+          className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-start"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setErrorSku(null);
+            onAsignarSku(skuElegido === "" ? null : skuElegido, () => setReemplazando(false), setErrorSku);
+          }}
+        >
+          <div className="space-y-1">
+            <SelectorDeSku
+              skus={skus}
+              valor={skuElegido}
+              onCambio={(valor) => { setSkuElegido(valor); setErrorSku(null); }}
+              etiqueta="SKU que vende el enlace"
+              skuActual={enlace.skuId}
+              idError={errorSku ? idErrorSku : undefined}
+            />
+            {errorSku ? <p id={idErrorSku} role="alert" className="text-xs text-destructive">{errorSku}</p> : null}
+          </div>
+          <Button type="submit" size="sm" disabled={pendiente || skuElegido === (enlace.skuId ?? "")}>
+            Guardar SKU
+          </Button>
+        </form>
+      ) : null}
 
       {puedeEditar && reemplazando ? (
         <form
@@ -433,12 +548,14 @@ function EnlaceItem({
 function FormularioEnlace({
   programId,
   plataformaId,
+  skus,
   pendiente,
   onCrear,
   onCancelar,
 }: {
   programId: string;
   plataformaId: string;
+  skus: SkuDelEnlace[];
   pendiente: boolean;
   onCrear: (
     entrada: {
@@ -448,6 +565,7 @@ function FormularioEnlace({
       monto: string;
       moneda: (typeof MONEDAS)[number];
       url: string;
+      skuId: string | null;
     },
     reset: () => void,
   ) => void;
@@ -457,12 +575,14 @@ function FormularioEnlace({
   const [montoValor, setMontoValor] = useState("");
   const [moneda, setMoneda] = useState<(typeof MONEDAS)[number]>("USD");
   const [url, setUrl] = useState("");
+  const [skuId, setSkuId] = useState("");
 
   function reset() {
     setNombre("");
     setMontoValor("");
     setMoneda("USD");
     setUrl("");
+    setSkuId("");
   }
 
   return (
@@ -471,7 +591,7 @@ function FormularioEnlace({
       onSubmit={(e) => {
         e.preventDefault();
         onCrear(
-          { programId, plataformaId, nombre: nombre.trim(), monto: montoValor.trim(), moneda, url: url.trim() },
+          { programId, plataformaId, nombre: nombre.trim(), monto: montoValor.trim(), moneda, url: url.trim(), skuId: skuId === "" ? null : skuId },
           reset,
         );
       }}
@@ -526,6 +646,11 @@ function FormularioEnlace({
           aria-label="URL del enlace de pago"
         />
       </label>
+      <label className="block space-y-1 text-sm">
+        <span className="text-muted-foreground">SKU que vende</span>
+        <SelectorDeSku skus={skus} valor={skuId} onCambio={setSkuId} etiqueta="SKU que vende el enlace" />
+      </label>
+      {skuId === "" ? <p className="w-full text-xs text-muted-foreground">{AVISO_SIN_SKU}</p> : null}
       <div className="flex items-center gap-1">
         <Button type="submit" size="sm" disabled={pendiente || !nombre.trim() || !montoValor.trim() || !url.trim()}>
           <Check className="size-4" />

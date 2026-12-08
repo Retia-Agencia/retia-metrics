@@ -127,7 +127,6 @@ describe("acciones de programas — barrera de rol (ADR 0003)", () => {
     const {
       editarProgramaAccion,
       desactivarProgramaAccion,
-      reactivarProgramaAccion,
       activarProgramaDesdeFichaAccion,
       crearProgramaInactivoAccion,
       agregarAlProgramaAccion,
@@ -137,7 +136,6 @@ describe("acciones de programas — barrera de rol (ADR 0003)", () => {
     for (const llamada of [
       () => editarProgramaAccion(UUID, programaValido),
       () => desactivarProgramaAccion(UUID),
-      () => reactivarProgramaAccion(UUID),
       () => activarProgramaDesdeFichaAccion(programId),
       () => crearProgramaInactivoAccion({ nombre: "Forjado", slug: "forjado" }),
       () => agregarAlProgramaAccion({ userId: UUID, programId }),
@@ -160,7 +158,7 @@ describe("acciones de programas — barrera de rol (ADR 0003)", () => {
 
     for (const llamada of [
       () => crearSkuAccion("programa-a", skuValido()),
-      () => editarCohorteAccion("programa-a", UUID, { ...cohorteValida, programId }),
+      () => editarCohorteAccion("programa-a", UUID, { notas: "forjada" }),
     ]) {
       const res = await llamada();
       expect(res.ok).toBe(false);
@@ -279,6 +277,37 @@ describe("acciones de programas — el gerente administra", () => {
     expect((await editarProgramaAccion(programId, { ...entrada, cortePagoRapidoDias: "0" })).ok).toBe(false);
   });
 
+  // Falla si la meta de leads del programa (ADR 0151 punto 5) la mueve una petición forjada de quien no configura el
+  // programa (el servidor es la reja, no el botón), si el gerente no la puede cambiar o quitar, o si el cambio no deja rastro.
+  it("la meta de leads por día del programa: solo quien configura la edita, con rastro; vacío la quita", async () => {
+    const { editarProgramaAccion } = await acciones();
+    const [actual] = await db.select().from(programs).where(eq(programs.id, programId));
+    const entrada = { nombre: actual.nombre, slug: actual.slug, webUrl: "", calendlyUrl: "" };
+    const meta = async () => (await db.select().from(programs).where(eq(programs.id, programId)))[0].metaLeadsDia;
+    const antes = await meta();
+
+    const [paid] = await db.insert(users).values({ email: "paid@retiagrowth.com", rol: "paid_trafficker", nombre: "Paid" }).returning();
+    for (const sesion of [sesionCloser, { user: { id: paid.id, email: paid.email, rol: "paid_trafficker", closerId: null, alcanceLimitado: false } }]) {
+      auth.mockResolvedValue(sesion);
+      expect((await editarProgramaAccion(programId, { ...entrada, metaLeadsDia: "99" })).ok).toBe(false);
+    }
+    expect(await meta()).toBe(antes);
+    expect(await db.select().from(changeLog).where(eq(changeLog.campo, "metaLeadsDia"))).toHaveLength(0);
+
+    auth.mockResolvedValue(sesionGerente);
+    expect(await editarProgramaAccion(programId, { ...entrada, metaLeadsDia: "80" })).toEqual({ ok: true });
+    expect(await meta()).toBe(80);
+    expect(await editarProgramaAccion(programId, { ...entrada, metaLeadsDia: "" })).toEqual({ ok: true });
+    expect(await meta()).toBeNull();
+    expect((await editarProgramaAccion(programId, { ...entrada, metaLeadsDia: "-3" })).ok).toBe(false);
+    const rastro = await db.select().from(changeLog).where(eq(changeLog.campo, "metaLeadsDia"));
+    expect(rastro).toHaveLength(2);
+    expect(rastro).toEqual(expect.arrayContaining([
+      expect.objectContaining({ tabla: "programs", registroId: programId, valorNuevo: "80", userId: gerenteId }),
+      expect.objectContaining({ tabla: "programs", registroId: programId, valorAnterior: "80", valorNuevo: null, userId: gerenteId }),
+    ]));
+  });
+
 });
 
 describe("acciones de Programa respetan el alcance de la fila objetivo (ADR 0094)", () => {
@@ -310,7 +339,7 @@ describe("acciones de Programa respetan el alcance de la fila objetivo (ADR 0094
     const { editarPlantillaLeadAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-fuentes");
 
     expect((await editarProgramaAccion(programaAjenoId, { ...programaValido, slug: "programa-ajeno" })).ok).toBe(false);
-    expect((await editarCohorteAccion("slug-forjado", cohorte.id, { ...cohorteValida, programId: programaAjenoId, codigo: "CAMBIO" })).ok).toBe(false);
+    expect((await editarCohorteAccion("slug-forjado", cohorte.id, { notas: "forjada" })).ok).toBe(false);
     expect((await quitarDelProgramaAccion({ userId: miembro.id, programId: programaAjenoId })).ok).toBe(false);
     expect((await editarPlantillaLeadAccion(programaAjenoId, { correo: "Email forjado" })).ok).toBe(false);
 
@@ -319,7 +348,7 @@ describe("acciones de Programa respetan el alcance de la fila objetivo (ADR 0094
     const [membresiaDespues] = await db.select().from(miembrosPrograma).where(eq(miembrosPrograma.id, membresia.id));
     expect(programa.nombre).toBe("Programa Ajeno");
     expect(programa.plantillaLead).toEqual(PROGRAMA_DE_PRUEBA.plantillaLead);
-    expect(cohorteDespues.codigo).toBe("AJENA");
+    expect(cohorteDespues.notas).toBeNull();
     expect(membresiaDespues.activo).toBe(true);
   });
 

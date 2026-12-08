@@ -43,6 +43,8 @@ const argumentosEditar = z.object({
   dias_sin_actividad: esquemaPrograma.shape.diasSinActividad.optional(),
   muestra_minima_conversion: esquemaPrograma.shape.muestraMinimaConversion.optional(),
   corte_pago_rapido_dias: esquemaPrograma.shape.cortePagoRapidoDias.optional(),
+  meta_leads_dia: esquemaPrograma.shape.metaLeadsDia.optional()
+    .describe("Meta de leads por día hábil de todo el programa (entero ≥ 0), o null para dejarlo sin meta."),
 }).strict();
 
 interface ObjetivoEditar extends ObjetivoAccionMcp {
@@ -61,6 +63,7 @@ function entradaCompleta(actual: ProgramaGeneral, datos: ObjetivoEditar["datos"]
     diasSinActividad: datos.dias_sin_actividad ?? actual.diasSinActividad,
     muestraMinimaConversion: datos.muestra_minima_conversion ?? actual.muestraMinimaConversion,
     cortePagoRapidoDias: datos.corte_pago_rapido_dias !== undefined ? datos.corte_pago_rapido_dias : actual.cortePagoRapidoDias,
+    metaLeadsDia: datos.meta_leads_dia !== undefined ? datos.meta_leads_dia : actual.metaLeadsDia,
   };
 }
 
@@ -74,7 +77,7 @@ async function ejecutarEditar(db: Db, actor: ActorDeMovimiento, { datos }: Objet
 export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<ReturnType<typeof ejecutarEditar>>> = {
   clave: "editar_programa",
   titulo: "Editar los datos generales de un programa",
-  cuandoUsarla: "Cuando administración cambia el nombre de un programa o sus parámetros: página web, enlace de Calendly, días sin actividad, muestra mínima de conversión o corte de pago rápido. Solo se pasa lo que cambia; lo demás se conserva. El slug (la dirección del programa) nunca se cambia desde el MCP.",
+  cuandoUsarla: "Cuando administración cambia el nombre de un programa o sus parámetros: página web, enlace de Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido o meta de leads por día. Solo se pasa lo que cambia; lo demás se conserva. El slug (la dirección del programa) nunca se cambia desde el MCP.",
   argumentos: argumentosEditar,
   ejemplo: {
     programa_id: "00000000-0000-4000-8000-000000000000",

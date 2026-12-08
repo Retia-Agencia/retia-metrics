@@ -3,7 +3,7 @@ import { changeLog, cohorts, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { esViolacionExclusion } from "@/lib/db/errores";
-import { ErrorDeApp } from "@/lib/errors";
+import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 
 /**
  * El espejo del ciclo (ADR 0151 punto 2). La ventana de ventas, el inicio de clases y la meta de cupos son de cada
@@ -37,9 +37,12 @@ export interface SkuDelCiclo {
 export const MENSAJE_CRUCE_DE_PERIODOS =
   "Las fechas de venta se solapan con el periodo de otro ciclo de este programa: el periodo de un ciclo (del primer inicio al último cierre de ventas de sus SKUs) no puede cruzarse con el de otro ciclo. Ajusta las fechas para que no compartan ningún día.";
 
-/** Traduce el 23P01 del `EXCLUDE` al 400 de negocio; cualquier otro error sigue igual. */
+/**
+ * Traduce el 23P01 del `EXCLUDE` al 400 de negocio; cualquier otro error sigue igual. Lo provocan las fechas de venta,
+ * así que viaja con el campo `ventana` para que el popup del SKU lo muestre junto a ellas.
+ */
 export function traducirCruceDePeriodos(error: unknown): unknown {
-  return esViolacionExclusion(error) ? new ErrorDeApp(MENSAJE_CRUCE_DE_PERIODOS, 400) : error;
+  return esViolacionExclusion(error) ? new ErrorDeCampo(MENSAJE_CRUCE_DE_PERIODOS, 400, "ventana") : error;
 }
 
 function minimo(valores: (string | null)[]): string | null {
@@ -78,7 +81,7 @@ export function espejoDeSkus(actual: EspejoDelCiclo, delCiclo: SkuDelCiclo[]): E
  * SKUs distintos del mismo ciclo a la vez, cada una ve la foto de antes de la otra y la que confirma de ultima
  * escribe un espejo que ignora el cambio de la primera (por ejemplo, la meta de un SKU que no se suma). Con el
  * bloqueo, la segunda espera a que la primera confirme y, en READ COMMITTED, su siguiente lectura ya ve sus SKUs.
- * Quien cambie lo que alimenta el espejo (crearSku, editarSku, editarCohorte) lo toma ANTES de leer o escribir esos
+ * Quien cambie lo que alimenta el espejo (crearSku, editarSku) lo toma ANTES de leer o escribir esos
  * SKUs, asi que las ediciones de un mismo ciclo quedan en fila; `sincronizarCiclo` lo toma tambien por si un
  * llamador nuevo lo olvida. Desactivar o reactivar un SKU no lo necesita: el espejo cuenta SKUs en cualquier estado.
  *
@@ -93,8 +96,9 @@ export async function bloquearCiclo(tx: Db, cohortId: string): Promise<boolean> 
 /**
  * Recalcula el espejo del ciclo desde sus SKUs y escribe solo lo que cambio, con su rastro en `change_log`.
  *
- * `sinSkus` es para un ciclo que todavia no tiene ningun SKU (lo creo `crearCohorte`, que no es puerta de la app):
- * no hay de que derivar, y se guarda lo declarado en el ciclo. Con al menos un SKU se ignora.
+ * `sinSkus` es para un ciclo que todavia no tiene ningun SKU (lo creo `crearCohorte` o la siembra de `seed:datos`, que
+ * no son puertas de la app): no hay de que derivar, y se guarda lo declarado en el ciclo. Con al menos un SKU se ignora.
+ * Desde la fase 4a del ticket 525 solo lo usa `scripts/seed-datos.ts`; la fase 5 decide si se queda.
  */
 export async function sincronizarCiclo(
   tx: Db,

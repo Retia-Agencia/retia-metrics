@@ -19,6 +19,8 @@ export interface ProgramaVista {
   diasSinActividad: number;
   /** Corte de la escalera de conversion, en dias habiles; nulo = sin definir. */
   cortePagoRapidoDias: number | null;
+  /** Meta de leads por día hábil del programa (ADR 0151 punto 5); nula = sin meta. */
+  metaLeadsDia: number | null;
   activo: boolean;
 }
 
@@ -29,6 +31,7 @@ export interface Borrador {
   calendlyUrl: string;
   diasSinActividad: string;
   cortePagoRapidoDias: string;
+  metaLeadsDia: string;
 }
 
 export function aBorrador(p: ProgramaVista): Borrador {
@@ -39,6 +42,7 @@ export function aBorrador(p: ProgramaVista): Borrador {
     calendlyUrl: p.calendlyUrl ?? "",
     diasSinActividad: String(p.diasSinActividad),
     cortePagoRapidoDias: p.cortePagoRapidoDias == null ? "" : String(p.cortePagoRapidoDias),
+    metaLeadsDia: p.metaLeadsDia == null ? "" : String(p.metaLeadsDia),
   };
 }
 
@@ -51,6 +55,7 @@ export function aEntrada(b: Borrador) {
     calendlyUrl: b.calendlyUrl,
     diasSinActividad: b.diasSinActividad || undefined,
     cortePagoRapidoDias: b.cortePagoRapidoDias,
+    metaLeadsDia: b.metaLeadsDia,
   };
 }
 
@@ -132,6 +137,20 @@ export function FormularioPrograma({
           placeholder="Sin definir"
           className={claseInput}
           aria-label="Corte de pago rápido en días hábiles"
+        />
+      </label>
+
+      <label className="block space-y-1 text-sm">
+        <span className="text-muted-foreground">Meta de leads por día hábil</span>
+        <input
+          type="number"
+          min="0"
+          step="1"
+          value={borrador.metaLeadsDia}
+          onChange={(e) => setBorrador({ ...borrador, metaLeadsDia: e.target.value })}
+          placeholder="Sin meta"
+          className={claseInput}
+          aria-label="Meta de leads por día hábil"
         />
       </label>
 

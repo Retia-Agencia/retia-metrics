@@ -128,6 +128,7 @@ export async function leerProgramaGeneralParaAccion(db: Db, id: string, bloquear
     diasSinActividad: programs.diasSinActividad,
     muestraMinimaConversion: programs.muestraMinimaConversion,
     cortePagoRapidoDias: programs.cortePagoRapidoDias,
+    metaLeadsDia: programs.metaLeadsDia,
   }).from(programs).where(eq(programs.id, id));
   const [fila] = bloquear ? await consulta.for("update") : await consulta;
   return fila ?? null;
@@ -147,6 +148,7 @@ const ETIQUETA_DE_CAMPO_DE_PROGRAMA = {
   dias_sin_actividad: "Estancado tras",
   muestra_minima_conversion: "Muestra mínima de conversión",
   corte_pago_rapido_dias: "Pago rápido",
+  meta_leads_dia: "Meta de leads por día",
 } as const;
 
 export type CampoDeProgramaVisible = keyof typeof ETIQUETA_DE_CAMPO_DE_PROGRAMA;
@@ -154,7 +156,7 @@ export type CampoDeProgramaVisible = keyof typeof ETIQUETA_DE_CAMPO_DE_PROGRAMA;
 export const etiquetaDeCampoDePrograma = (campo: CampoDeProgramaVisible) => ETIQUETA_DE_CAMPO_DE_PROGRAMA[campo];
 
 /** Como lo lee la pestaña Programa: valores con su unidad y lo no definido dicho como «sin definir», no callado. */
-export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "calendlyUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias">): Record<CampoDeProgramaVisible, string> {
+export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "calendlyUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias" | "metaLeadsDia">): Record<CampoDeProgramaVisible, string> {
   return {
     nombre: fila.nombre,
     web_url: fila.webUrl ?? "sin definir",
@@ -162,6 +164,7 @@ export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "we
     dias_sin_actividad: `${fila.diasSinActividad} días hábiles sin actividad`,
     muestra_minima_conversion: `${fila.muestraMinimaConversion} personas con cita`,
     corte_pago_rapido_dias: fila.cortePagoRapidoDias == null ? "sin definir" : `hasta ${fila.cortePagoRapidoDias} días hábiles tras la cita`,
+    meta_leads_dia: fila.metaLeadsDia == null ? "sin meta" : `${fila.metaLeadsDia} leads por día hábil`,
   };
 }
 

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { num } from "@/lib/format";
+import { fecha, num } from "@/lib/format";
 import type {
   AreaDeObjetivo,
   ObjetivoDeCohorte,
@@ -24,7 +24,7 @@ import {
   quitarObjetivoAccion,
   type ResultadoAccionObjetivo,
 } from "./acciones-objetivos";
-import { editarVentanaDeCohorteAccion } from "./acciones-programa";
+import { editarCohorteAccion } from "./acciones-programa";
 
 interface MetricaEditable {
   metrica: MetricaObjetivo;
@@ -43,12 +43,16 @@ export interface CohorteConObjetivos {
   estado: "activo" | "futuro" | "cerrado";
   tieneObjetivos: boolean;
   anteriorId: string | null;
-  metaCupos: number;
-  metaLeadsDia: number | null;
-  fechaInicioClases: string | null;
+  /** El periodo del ciclo: derivado de sus SKUs (ADR 0151 punto 2), de solo lectura. */
   fechaInicioVentas: string | null;
   fechaCierreVentas: string | null;
   notas: string | null;
+}
+
+/** «del 4 ene 2027 al 26 feb 2027», o «sin fechas» si ningún SKU del ciclo declara su ventana. */
+function textoDelPeriodo(cohorte: Pick<CohorteConObjetivos, "fechaInicioVentas" | "fechaCierreVentas">): string {
+  if (!cohorte.fechaInicioVentas || !cohorte.fechaCierreVentas) return "sin fechas: ningún SKU del ciclo tiene su ventana de ventas";
+  return `del ${fecha(cohorte.fechaInicioVentas)} al ${fecha(cohorte.fechaCierreVentas)}`;
 }
 
 const NOMBRE_AREA: Record<AreaDeObjetivo, string> = {
@@ -116,7 +120,7 @@ export function ObjetivosDeLaCohorte({
   const [cohortId, setCohortId] = useState(predeterminada);
   const [editando, setEditando] = useState<ObjetivoDeCohorte | null>(null);
   const [versionFormulario, setVersionFormulario] = useState(0);
-  const [editandoVentana, setEditandoVentana] = useState(false);
+  const [editandoNotas, setEditandoNotas] = useState(false);
   const [pendiente, startTransition] = useTransition();
   const router = useRouter();
   const cohorte = cohortes.find((fila) => fila.id === cohortId) ?? null;
@@ -180,8 +184,8 @@ export function ObjetivosDeLaCohorte({
         </label>
         <div className="flex flex-wrap justify-end gap-2">
           {puedeCopiar && cohorte ? (
-            <Button type="button" variant="outline" size="sm" disabled={pendiente} onClick={() => setEditandoVentana(true)}>
-              Editar ventana y metas
+            <Button type="button" variant="outline" size="sm" disabled={pendiente} onClick={() => setEditandoNotas(true)}>
+              Editar notas
             </Button>
           ) : null}
           {puedeCopiar && cohorte && !cohorte.tieneObjetivos && cohorte.anteriorId ? (
@@ -203,12 +207,25 @@ export function ObjetivosDeLaCohorte({
         </div>
       </div>
 
-      {cohorte && editandoVentana ? (
-        <Dialog open onOpenChange={(abierto) => setEditandoVentana(abierto)}>
-          <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
-            <DialogTitle>Editar ventana y metas de {cohorte.codigo}</DialogTitle>
-            <DialogDescription>Las fechas de venta y la meta de cupos son obligatorias.</DialogDescription>
-            <FormularioVentana slug={slug} cohorte={cohorte} alCerrar={() => setEditandoVentana(false)} />
+      {cohorte ? (
+        <div className="space-y-1 text-sm">
+          <p>
+            <span className="text-muted-foreground">Periodo de ventas de {cohorte.codigo}: </span>
+            <span className="cifra">{textoDelPeriodo(cohorte)}</span>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Va del primer inicio al último cierre de ventas de sus SKUs. Las fechas y la meta de cupos se cambian en cada SKU.
+          </p>
+          {cohorte.notas ? <p className="whitespace-pre-line text-muted-foreground">{cohorte.notas}</p> : null}
+        </div>
+      ) : null}
+
+      {cohorte && editandoNotas ? (
+        <Dialog open onOpenChange={(abierto) => setEditandoNotas(abierto)}>
+          <DialogContent className="max-w-lg">
+            <DialogTitle>Notas de {cohorte.codigo}</DialogTitle>
+            <DialogDescription>Lo que el equipo debe recordar de esta cohorte.</DialogDescription>
+            <FormularioNotas slug={slug} cohorte={cohorte} alCerrar={() => setEditandoNotas(false)} />
           </DialogContent>
         </Dialog>
       ) : null}
@@ -286,7 +303,7 @@ export function ObjetivosDeLaCohorte({
   );
 }
 
-function FormularioVentana({ slug, cohorte, alCerrar }: {
+function FormularioNotas({ slug, cohorte, alCerrar }: {
   slug: string;
   cohorte: CohorteConObjetivos;
   alCerrar: () => void;
@@ -294,43 +311,35 @@ function FormularioVentana({ slug, cohorte, alCerrar }: {
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [inicioVentas, setInicioVentas] = useState(cohorte.fechaInicioVentas ?? "");
-  const [cierreVentas, setCierreVentas] = useState(cohorte.fechaCierreVentas ?? "");
-  const [metaCupos, setMetaCupos] = useState(String(cohorte.metaCupos));
-  const [metaLeadsDia, setMetaLeadsDia] = useState(cohorte.metaLeadsDia === null ? "" : String(cohorte.metaLeadsDia));
-  const [inicioClases, setInicioClases] = useState(cohorte.fechaInicioClases ?? "");
   const [notas, setNotas] = useState(cohorte.notas ?? "");
 
   return (
-    <form className="grid gap-3 sm:grid-cols-2" onSubmit={(evento) => {
+    <form className="space-y-3" onSubmit={(evento) => {
       evento.preventDefault();
       setError(null);
       startTransition(async () => {
-        const resultado = await editarVentanaDeCohorteAccion(slug, cohorte.id, {
-          fechaInicioVentas: inicioVentas,
-          fechaCierreVentas: cierreVentas,
-          metaCupos,
-          metaLeadsDia: metaLeadsDia === "" ? null : metaLeadsDia,
-          fechaInicioClases: inicioClases === "" ? null : inicioClases,
-          notas,
-        });
+        const resultado = await editarCohorteAccion(slug, cohorte.id, { notas });
         if (!resultado.ok) {
           setError(resultado.error);
           return;
         }
-        toast.success("Ventana y metas actualizadas");
+        toast.success("Notas guardadas");
         alCerrar();
         router.refresh();
       });
     }}>
-      <label className="space-y-1 text-sm"><span className="text-muted-foreground">Inicio de ventas</span><Input type="date" required value={inicioVentas} onChange={(e) => setInicioVentas(e.target.value)} /></label>
-      <label className="space-y-1 text-sm"><span className="text-muted-foreground">Cierre de ventas</span><Input type="date" required value={cierreVentas} onChange={(e) => setCierreVentas(e.target.value)} /></label>
-      <label className="space-y-1 text-sm"><span className="text-muted-foreground">Meta de cupos</span><Input inputMode="numeric" required value={metaCupos} onChange={(e) => setMetaCupos(e.target.value)} /></label>
-      <label className="space-y-1 text-sm"><span className="text-muted-foreground">Meta de leads/día</span><Input inputMode="numeric" value={metaLeadsDia} onChange={(e) => setMetaLeadsDia(e.target.value)} /></label>
-      <label className="space-y-1 text-sm"><span className="text-muted-foreground">Inicio de clases</span><Input type="date" value={inicioClases} onChange={(e) => setInicioClases(e.target.value)} /></label>
-      <label className="space-y-1 text-sm sm:col-span-2"><span className="text-muted-foreground">Notas</span><textarea className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" maxLength={500} value={notas} onChange={(e) => setNotas(e.target.value)} /></label>
-      {error ? <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p> : null}
-      <DialogFooter className="sm:col-span-2">
+      <label className="block space-y-1 text-sm">
+        <span className="text-muted-foreground">Notas</span>
+        <textarea
+          className="min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          maxLength={500}
+          value={notas}
+          onChange={(e) => setNotas(e.target.value)}
+          aria-invalid={error ? true : undefined}
+        />
+      </label>
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <DialogFooter>
         <Button type="button" size="sm" variant="ghost" onClick={alCerrar}>Cancelar</Button>
         <Button type="submit" size="sm" disabled={pendiente}>{pendiente ? "Guardando…" : "Guardar"}</Button>
       </DialogFooter>

@@ -136,6 +136,8 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
   const [skus, nombresDeSku] = configura
     ? await Promise.all([listarSkus(db, programa.id), slugsDelPrograma(db, programa.id)])
     : [[], []];
+  // El selector de SKU de los enlaces de pago sale de la misma lista de SKUs (sin consulta nueva).
+  const skusDelEnlace = skus.map(({ sku }) => ({ id: sku.id, codigo: sku.codigo, nombre: sku.nombre, activo: sku.activo }));
   const faltan = pasos.filter((paso) => paso.exigidoParaActivar && !paso.hecho);
   const recomendados = pasos.filter((paso) => !paso.exigidoParaActivar && !paso.hecho);
   const programaParaEditar = {
@@ -146,6 +148,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     calendlyUrl: programa.calendlyUrl,
     diasSinActividad: programa.diasSinActividad,
     cortePagoRapidoDias: programa.cortePagoRapidoDias,
+    metaLeadsDia: programa.metaLeadsDia,
     activo: programa.activo,
   };
 
@@ -191,9 +194,6 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
       id: cohorte.id,
       codigo: cohorte.codigo,
       estado: cohorte.estado,
-      metaCupos: cohorte.metaCupos,
-      metaLeadsDia: cohorte.metaLeadsDia,
-      fechaInicioClases: cohorte.fechaInicioClases,
       fechaInicioVentas: cohorte.fechaInicioVentas,
       fechaCierreVentas: cohorte.fechaCierreVentas,
       notas: cohorte.notas,
@@ -288,7 +288,9 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
           monto: c.monto,
           moneda: c.moneda,
           plataformaId: c.plataformaId,
+          skuId: c.skuId,
         }))}
+        skus={skusDelEnlace}
         puedeEditar={configura}
       />
     ),
@@ -337,6 +339,14 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                     <p className="cifra text-2xl font-semibold">{num(programa.cortePagoRapidoDias)}</p>
                   )}
                   <p className="text-xs text-muted-foreground">días hábiles tras la cita (escalera de conversión)</p>
+                </Kpi>
+                <Kpi etiqueta="Meta de leads">
+                  {programa.metaLeadsDia == null ? (
+                    <Badge variant="alerta">Sin definir</Badge>
+                  ) : (
+                    <p className="cifra text-2xl font-semibold">{num(programa.metaLeadsDia)}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">leads por día hábil, de todo el programa</p>
                 </Kpi>
               </div>
 
@@ -523,7 +533,9 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                       monto: c.monto,
                       moneda: c.moneda,
                       plataformaId: c.plataformaId,
+                      skuId: c.skuId,
                     }))}
+                    skus={skusDelEnlace}
                     puedeEditar={configura}
                   />
                 </CardContent>
@@ -603,12 +615,7 @@ function ListaDeCohortes({ cohortes }: { cohortes: CohorteVista[] }) {
           </div>
           <p className="text-xs text-muted-foreground">
             Meta <span className="cifra text-foreground">{num(c.metaCupos)}</span> cupos
-            {c.metaLeadsDia != null ? (
-              <>
-                {" "}· <span className="cifra text-foreground">{num(c.metaLeadsDia)}</span> leads por día
-              </>
-            ) : null}{" "}
-            · precio <span className="cifra text-foreground">{c.precioUsd === null ? "Sin precio" : usd(c.precioUsd)}</span>
+            {" "}· precio <span className="cifra text-foreground">{c.precioUsd === null ? "Sin precio" : usd(c.precioUsd)}</span>
           </p>
         </li>
       ))}

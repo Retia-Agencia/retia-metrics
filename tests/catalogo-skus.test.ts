@@ -1,11 +1,10 @@
 /** Catálogo de SKUs: rol en servidor (solo gerencia escribe), atomicidad cohorte+SKU y ventana que choca. Es base porque verifica que nada queda escrito a medias. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, cohorts, programs, skus, users } from "@/lib/db/schema";
+import { cohorts, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { codigoDeSku, crearSku, desactivarSku, editarSku, esquemaSku, type EntradaSku } from "@/lib/catalogo/skus";
 import { MENSAJE_CRUCE_DE_PERIODOS } from "@/lib/catalogo/ciclo";
-import { editarVentanaDeCohorte } from "@/lib/catalogo/cohortes";
 import { ErrorDeApp } from "@/lib/errors";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -154,30 +153,9 @@ describe("catálogo de SKUs: solo gerencia lo escribe y una ventana que choca no
     expect(await precioDeReferenciaDelCiclo(db, creado.cohortId)).toBeNull();
   });
 
-  it("un closer no edita la ventana y la cohorte no cambia", async () => {
-    const creado = await crearSku(db, actorId, entrada());
-    const [antes] = await db.select().from(cohorts).where(eq(cohorts.id, creado.cohortId));
-    auth.mockResolvedValue({
-      user: { id: crypto.randomUUID(), email: "closer@example.test", rol: "closer", closerId: "Closer" },
-    });
-    const { editarVentanaDeCohorteAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
-
-    const resultado = await editarVentanaDeCohorteAccion("tactical-investor", creado.cohortId, {
-      fechaInicioVentas: "2027-02-01",
-      fechaCierreVentas: "2027-02-28",
-      metaCupos: 40,
-      metaLeadsDia: 60,
-      fechaInicioClases: "2027-03-01",
-      notas: "No debe persistir",
-    });
-
-    expect(resultado.ok).toBe(false);
-    if (!resultado.ok) expect(resultado.error).toContain("solo para");
-    const [despues] = await db.select().from(cohorts).where(eq(cohorts.id, creado.cohortId));
-    expect(despues).toEqual(antes);
-  });
-
-  it("editar la ventana que choca devuelve el error 400 y no cambia la cohorte", async () => {
+  // Falla si la acción deja de decir junto a qué campo va el cruce de periodos (el popup lo mostraría al pie, lejos de las
+  // fechas que lo causan) o si el choque deja el SKU o el espejo del ciclo a medias.
+  it("editar la ventana de un SKU que cruza el periodo de otro ciclo devuelve el 400 con su campo y no mueve nada", async () => {
     await crearSku(db, actorId, entrada());
     const segundo = await crearSku(db, actorId, entrada({
       cohorteN: 5,
@@ -185,22 +163,31 @@ describe("catálogo de SKUs: solo gerencia lo escribe y una ventana que choca no
       fechaCierreVentas: "2027-03-31",
       metaCupos: 20,
     }));
-    const [antes] = await db.select().from(cohorts).where(eq(cohorts.id, segundo.cohortId));
+    const [cicloAntes] = await db.select().from(cohorts).where(eq(cohorts.id, segundo.cohortId));
+    const [skuAntes] = await db.select().from(skus).where(eq(skus.id, segundo.id));
     auth.mockResolvedValue({ user: { id: actorId, email: "gerente-459@example.test", rol: "gerente" } });
-    const { editarVentanaDeCohorteAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
+    const { editarSkuAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
 
-    const resultado = await editarVentanaDeCohorteAccion("tactical-investor", segundo.cohortId, {
-      fechaInicioVentas: "2027-01-31",
-      fechaCierreVentas: "2027-02-15",
-      metaCupos: 25,
-      metaLeadsDia: 50,
-      fechaInicioClases: null,
-      notas: "Choque",
-    });
+    const resultado = await editarSkuAccion("tactical-investor", segundo.id, entrada({
+      cohorteN: 5, fechaInicioVentas: "2027-01-31", fechaCierreVentas: "2027-02-15", metaCupos: 20,
+    }));
 
-    expect(resultado).toEqual({ ok: false, error: MENSAJE_CRUCE_DE_PERIODOS });
-    const [despues] = await db.select().from(cohorts).where(eq(cohorts.id, segundo.cohortId));
-    expect(despues).toEqual(antes);
+    expect(resultado).toEqual({ ok: false, error: MENSAJE_CRUCE_DE_PERIODOS, campo: "ventana" });
+    expect((await db.select().from(cohorts).where(eq(cohorts.id, segundo.cohortId)))[0]).toEqual(cicloAntes);
+    expect((await db.select().from(skus).where(eq(skus.id, segundo.id)))[0]).toEqual(skuAntes);
+  });
+
+  // Falla si la acción del popup deja pasar un SKU con cupo sin meta (la pantalla la pide, pero una petición forjada no):
+  // el total del programa quedaría sin su parte. Además el error debe nombrar el campo para mostrarse junto a él.
+  it("crear un SKU con cupo sin meta lo rechaza el servidor desde la acción, junto al campo, sin escribir nada", async () => {
+    auth.mockResolvedValue({ user: { id: actorId, email: "gerente-459@example.test", rol: "gerente" } });
+    const { crearSkuAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
+
+    const resultado = await crearSkuAccion("tactical-investor", entrada({ metaCupos: null }));
+
+    expect(resultado).toMatchObject({ ok: false, campo: "metaCupos" });
+    expect(await db.select().from(skus)).toHaveLength(0);
+    expect(await db.select().from(cohorts)).toHaveLength(0);
   });
 });
 
@@ -257,65 +244,5 @@ describe("el ciclo es espejo de sus SKUs (ADR 0151): sincronizarCiclo es su úni
 
     const [ciclo] = await db.select().from(cohorts).where(eq(cohorts.id, virtual.cohortId));
     expect(ciclo.metaCupos).toBe(0);
-  });
-
-  it("editar la ventana del ciclo la escribe en sus SKUs y el espejo queda igual a lo editado", async () => {
-    // Falla si la edición del ciclo vuelve a escribir solo `cohorts`: el siguiente cambio de un SKU recalcularía el
-    // espejo desde los SKUs y la ventana y la meta que gerencia acaba de fijar desaparecerían sin rastro.
-    const virtual = await crearSku(db, actorId, entrada());
-    const unoAUno = await crearSku(db, actorId, entrada({
-      nombre: "Uno a uno", cuentaComoCupo: false, metaCupos: null, fechaInicioVentas: null, fechaCierreVentas: null,
-    }));
-
-    await editarVentanaDeCohorte(db, actorId, virtual.cohortId, {
-      fechaInicioVentas: "2027-02-01",
-      fechaCierreVentas: "2027-02-28",
-      metaCupos: 40,
-      metaLeadsDia: 60,
-      fechaInicioClases: "2027-03-01",
-    });
-
-    const [skuVirtual] = await db.select().from(skus).where(eq(skus.id, virtual.id));
-    expect(skuVirtual).toMatchObject({
-      fechaInicioVentas: "2027-02-01", fechaCierreVentas: "2027-02-28", metaCupos: 40, fechaInicioClases: "2027-03-01",
-    });
-    const [skuUnoAUno] = await db.select().from(skus).where(eq(skus.id, unoAUno.id));
-    expect(skuUnoAUno).toMatchObject({
-      fechaInicioVentas: null, fechaCierreVentas: null, metaCupos: null, fechaInicioClases: "2027-03-01",
-    });
-    const [ciclo] = await db.select().from(cohorts).where(eq(cohorts.id, virtual.cohortId));
-    expect(ciclo).toMatchObject({
-      fechaInicioVentas: "2027-02-01", fechaCierreVentas: "2027-02-28", metaCupos: 40, fechaInicioClases: "2027-03-01",
-    });
-    const [programa] = await db.select().from(programs).where(eq(programs.id, programId));
-    expect(programa.metaLeadsDia).toBe(60);
-  });
-
-  it("editar la meta de leads desde un ciclo la cambia en el programa y en todos sus ciclos con meta", async () => {
-    // Falla si la meta de leads vuelve a tener dos fuentes: el Hub, que hasta la fase 2b la lee del ciclo, mostraría
-    // 50 en C5 y 65 en el programa aunque gerencia fijó una sola. Un ciclo cerrado sin meta se queda sin ella.
-    const [cerrado] = await db.insert(cohorts).values({
-      programId, codigo: "C3", metaCupos: 20, metaLeadsDia: null,
-      fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-10-31",
-    }).returning();
-    const c4 = await crearSku(db, actorId, entrada());
-    const c5 = await crearSku(db, actorId, entrada({ cohorteN: 5, fechaInicioVentas: "2027-03-01", fechaCierreVentas: "2027-03-31" }));
-
-    await editarVentanaDeCohorte(db, actorId, c4.cohortId, {
-      fechaInicioVentas: "2027-01-01",
-      fechaCierreVentas: "2027-01-31",
-      metaCupos: 30,
-      metaLeadsDia: 65,
-      fechaInicioClases: null,
-    });
-
-    const [programa] = await db.select().from(programs).where(eq(programs.id, programId));
-    expect(programa.metaLeadsDia).toBe(65);
-    const metas = Object.fromEntries((await db.select().from(cohorts).where(eq(cohorts.programId, programId)))
-      .map((ciclo) => [ciclo.id, ciclo.metaLeadsDia]));
-    expect(metas).toEqual({ [cerrado.id]: null, [c4.cohortId]: 65, [c5.cohortId]: 65 });
-    expect(await db.select().from(changeLog).where(and(
-      eq(changeLog.registroId, c5.cohortId), eq(changeLog.campo, "metaLeadsDia"), eq(changeLog.valorNuevo, "65"),
-    ))).toMatchObject([{ valorAnterior: "50", userId: actorId }]);
   });
 });

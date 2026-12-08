@@ -19,10 +19,8 @@ import * as hechoAbono from "@/lib/queries/hechos/abono";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
 import { comisionesPorCloser } from "@/lib/queries/comision";
-import { crearCohorte, editarCohorte } from "@/lib/catalogo/cohortes";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
-import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -114,26 +112,6 @@ async function lineaSinClasificar(deal: typeof deals.$inferSelect, monto: number
 }
 
 describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven en la línea", () => {
-  it("el SKU virtual de prueba conserva su precio de lista al editar la cohorte", async () => {
-    const cohorte = await crearCohorte(db, closerId, {
-      programId, codigo: "PUENTE", metaCupos: 3, fechaInicioVentas: null, fechaCierreVentas: null, fechaInicioClases: null,
-    });
-    await skuVirtualDePrueba(db, cohorte.id, "275");
-    const [skuCreado] = await db.select({ sku: skus }).from(skus)
-      .where(eq(skus.cohortId, cohorte.id));
-    expect(skuCreado.sku).toMatchObject({
-      nombre: "Programa virtual", slug: "programa_virtual",
-      codigo: "lineas_376_programa_virtual_puente", precioListaUsd: "275.00", cuentaComoCupo: true,
-      comisionPorcentaje: "10.00",
-    });
-
-    await editarCohorte(db, closerId, cohorte.id, {
-      programId, codigo: "PUENTE", metaCupos: 3, fechaInicioVentas: null, fechaCierreVentas: null, fechaInicioClases: null,
-    });
-    expect((await db.select().from(skus).where(eq(skus.id, skuCreado.sku.id)))[0].precioListaUsd)
-      .toBe("275.00");
-  });
-
   it("mantiene derivados después de asignar, editar, quitar, pagar, anular pago y anular línea", async () => {
     const { deal } = await crearDeal();
     const linea = await asignar(deal, virtual1, 90);

@@ -331,6 +331,26 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     expect(texto(await preparar("editar_programa", { programa_id: programId, nombre: "X" }, tokens.gerente, "config-b"))).toContain("No existe ese programa");
   });
 
+  // Falla si el MCP no escribe la meta de leads del programa (ADR 0151 punto 5) por el mismo esquema que la pestaña Programa:
+  // si acepta una negativa que la pantalla rechaza, si no deja quitarla (vacío = sin meta), si la vista previa habla con
+  // nombres de campo o si el cambio no queda en change_log con origen mcp.
+  it("edita la meta de leads por día con la validación de la pantalla y la deja quitar", async () => {
+    await db.update(programs).set({ metaLeadsDia: 50 }).where(eq(programs.id, programId));
+    expect(texto(await preparar("editar_programa", { programa_id: programId, meta_leads_dia: -1 }))).toContain("no puede ser negativa");
+
+    const previa = await filaDePrevia("editar_programa", { programa_id: programId, meta_leads_dia: 80 });
+    expect((previa as unknown as { detalle: { resumen: string } }).detalle.resumen)
+      .toBe("cambiar: Meta de leads por día: 50 leads por día hábil → 80 leads por día hábil");
+    await aplicar("editar_programa", { programa_id: programId, meta_leads_dia: 80 });
+    expect((await programa()).metaLeadsDia).toBe(80);
+
+    await aplicar("editar_programa", { programa_id: programId, meta_leads_dia: null });
+    expect((await programa()).metaLeadsDia).toBeNull();
+    const rastro = (await rastroDe("programs")).filter((c) => c.registroId === programId && c.campo === "metaLeadsDia");
+    expect(rastro).toHaveLength(2);
+    expect(rastro.map((c) => [c.valorAnterior, c.valorNuevo, c.origen])).toEqual(expect.arrayContaining([["50", "80", "mcp"], ["80", null, "mcp"]]));
+  });
+
   // Falla si el MCP deja como setter por defecto a quien no tiene membresía activa en el programa, o si el rastro no dice mcp.
   it("el setter por defecto pide membresía, se elige por nombre, cambia al anterior y se quita con null", async () => {
     const [closer] = await db.select().from(users).where(eq(users.email, "closer-config@retia.test"));

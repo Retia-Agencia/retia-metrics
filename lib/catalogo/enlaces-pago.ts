@@ -2,7 +2,7 @@ import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { enlacesPago, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { ErrorDeApp } from "@/lib/errors";
+import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { asociarPrograma } from "./plataformas";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
@@ -120,11 +120,24 @@ function exigirAcceso(db: Db, actor: Actor, programId: string): Promise<void> {
   return exigirAccesoAlPrograma(db, actor, programId, NEGADO_ENLACE);
 }
 
-/** Un enlace solo vende un SKU de su propio programa (ADR 0125): el 400 llega antes que la FK de la base. */
-async function exigirSkuDelPrograma(db: Db, skuId: string | null | undefined, programId: string): Promise<void> {
+/**
+ * Un enlace solo vende un SKU de su propio programa (ADR 0125): el 400 llega antes que la FK de la base. Y solo se le
+ * asigna un SKU activo: el enlace decide a qué SKU va cada compra (ADR 0151 punto 7), y un SKU inactivo ya no se vende.
+ * El que el enlace YA tiene (`skuActual`) se puede conservar aunque se haya desactivado después, y quitarlo siempre vale.
+ */
+async function exigirSkuDelPrograma(
+  db: Db,
+  skuId: string | null | undefined,
+  programId: string,
+  skuActual: string | null = null,
+): Promise<void> {
   if (!skuId) return;
-  const [sku] = await db.select({ id: skus.id }).from(skus).where(and(eq(skus.id, skuId), eq(skus.programId, programId)));
-  if (!sku) throw new ErrorDeApp("El SKU elegido no existe en el programa del enlace.", 400);
+  const [sku] = await db.select({ activo: skus.activo }).from(skus)
+    .where(and(eq(skus.id, skuId), eq(skus.programId, programId)));
+  if (!sku) throw new ErrorDeCampo("El SKU elegido no existe en el programa del enlace.", 400, "skuId");
+  if (!sku.activo && skuId !== skuActual) {
+    throw new ErrorDeCampo("El SKU elegido está inactivo: actívalo o elige otro.", 400, "skuId");
+  }
 }
 
 /** Lee un enlace de pago por id (sin filtrar por activo), para conocer su programa. */
@@ -176,7 +189,7 @@ export async function editarEnlacePago(
     if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
     await exigirAcceso(db, actor, actual.programId);
     await exigirAcceso(db, actor, datos.programId);
-    await exigirSkuDelPrograma(db, datos.skuId, datos.programId);
+    await exigirSkuDelPrograma(db, datos.skuId, datos.programId, actual.skuId);
     const fila = await moldeEnlaces(db).editar(actor.id, objetivoId, datos as unknown as CamposEnlacePago);
     return fila as EnlacePagoVista;
   });
@@ -224,6 +237,38 @@ export async function desactivarEnlacePago(
     if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
     await exigirAcceso(db, actor, actual.programId);
     const fila = await moldeEnlaces(db).desactivar(actor.id, objetivoId);
+    return fila as EnlacePagoVista;
+  });
+}
+
+/**
+ * Elige (o quita, con nulo) el SKU que vende un enlace (ADR 0151 punto 7). Es la única edición del enlace que ofrece la
+ * pantalla además de reemplazar la URL: cambia solo `sku_id`, nunca el monto ni la URL (esos se versionan con
+ * `reemplazarEnlacePago`, ADR 0017), así que una petición forjada no puede mover el cobro por aquí. Pasa por el molde
+ * (`change_log` del campo) y exige acceso al programa y que el SKU sea de ese programa.
+ */
+export async function asignarSkuDeEnlacePago(
+  db: Db,
+  actor: Actor,
+  id: string,
+  skuId: string | null,
+): Promise<EnlacePagoVista> {
+  return normalizando(async () => {
+    const objetivoId = idValido(id);
+    const actual = await leerEnlace(db, objetivoId);
+    if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
+    await exigirAcceso(db, actor, actual.programId);
+    const datos = esquemaEnlacePago.parse({
+      programId: actual.programId,
+      plataformaId: actual.plataformaId,
+      nombre: actual.nombre,
+      monto: actual.monto,
+      moneda: actual.moneda,
+      url: actual.url,
+      skuId,
+    });
+    await exigirSkuDelPrograma(db, datos.skuId, actual.programId, actual.skuId);
+    const fila = await moldeEnlaces(db).editar(actor.id, objetivoId, datos as unknown as CamposEnlacePago);
     return fila as EnlacePagoVista;
   });
 }

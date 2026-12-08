@@ -9,7 +9,7 @@ import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { cohorts, miembrosPrograma, programs, skus } from "@/lib/db/schema";
-import { ErrorDeApp } from "@/lib/errors";
+import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import {
   crearPrograma,
   desactivarPrograma,
@@ -20,12 +20,7 @@ import {
 import { conectarCalendly } from "@/lib/calendly/suscripcion";
 import { agregarMembresia, exigirUsuarioDentroDelAlcance, quitarMembresia } from "@/lib/catalogo/usuarios";
 import { marcarSetterPorDefecto } from "@/lib/deals/setter-por-defecto";
-import {
-  editarCohorte,
-  editarVentanaDeCohorte,
-  type EntradaCohorte,
-  type EntradaVentanaDeCohorte,
-} from "@/lib/catalogo/cohortes";
+import { editarCohorte, type EntradaNotasDeCohorte } from "@/lib/catalogo/cohortes";
 import {
   crearSku,
   desactivarSku,
@@ -50,9 +45,11 @@ import {
  * que lee los programas activos de la base, refleje un alta o una baja sin desplegar.
  */
 
-export type ResultadoAccion = { ok: true } | { ok: false; error: string };
+/** `campo` dice junto a qué campo del formulario va el error (`ErrorDeCampo`); sin él, va al pie. */
+export type ResultadoAccion = { ok: true } | { ok: false; error: string; campo?: string };
 
 function aResultado(error: unknown): ResultadoAccion {
+  if (error instanceof ErrorDeCampo) return { ok: false, error: error.message, campo: error.campo };
   if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
   console.error("[programas] error no controlado", error);
   return { ok: false, error: "Error interno." };
@@ -165,18 +162,6 @@ export async function desactivarProgramaAccion(id: string): Promise<ResultadoAcc
   }
 }
 
-export async function reactivarProgramaAccion(id: string): Promise<ResultadoAccion> {
-  try {
-    const { session, ...actor } = await actorGerente();
-    await exigirProgramaPorId({ session, ...actor }, id);
-    await reactivarPrograma(db, session.user.id, id);
-    revalidarNav();
-    return { ok: true };
-  } catch (error) {
-    return aResultado(error);
-  }
-}
-
 /** La ficha vuelve a comprobar todos los requisitos antes de activar. */
 export async function activarProgramaDesdeFichaAccion(id: string): Promise<ResultadoAccion> {
   try {
@@ -267,32 +252,20 @@ export async function conectarCalendlyAccion(id: string): Promise<ResultadoAccio
 
 // ─────────────────────────────────────────────────────────── cohortes
 
+/**
+ * Las notas del ciclo (pestaña Ventas › Objetivos de la cohorte). Es lo único del ciclo que se edita a mano además de
+ * sus objetivos de pauta: la ventana, la meta y las clases son de cada SKU (ADR 0151).
+ */
 export async function editarCohorteAccion(
   slug: string,
   id: string,
-  input: EntradaCohorte,
+  input: EntradaNotasDeCohorte,
 ): Promise<ResultadoAccion> {
   try {
     const actor = await actorGerente();
     await exigirProgramaDeCohorte(actor, id);
     const { session } = actor;
     await editarCohorte(db, session.user.id, id, input);
-    revalidarNav();
-    return { ok: true };
-  } catch (error) {
-    return aResultado(error);
-  }
-}
-
-export async function editarVentanaDeCohorteAccion(
-  slug: string,
-  id: string,
-  input: EntradaVentanaDeCohorte,
-): Promise<ResultadoAccion> {
-  try {
-    const actor = await actorGerente();
-    await exigirProgramaDeCohorte(actor, id);
-    await editarVentanaDeCohorte(db, actor.session.user.id, id, input);
     revalidarNav();
     return { ok: true };
   } catch (error) {

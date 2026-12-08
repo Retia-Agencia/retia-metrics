@@ -119,6 +119,8 @@ export interface EnlaceDeLaPantalla {
   programaNombre: string | null;
   plataformaId: string;
   plataformaNombre: string | null;
+  /** El SKU que vende el enlace (ADR 0151 punto 7); nulo = sus compras quedan en revisión. */
+  skuId: string | null;
 }
 
 /**
@@ -152,6 +154,7 @@ export async function enlacesDePagoVigentes(
       programaNombre: programs.nombre,
       plataformaId: enlacesPago.plataformaId,
       plataformaNombre: plataformasPago.nombre,
+      skuId: enlacesPago.skuId,
     })
     .from(enlacesPago)
     .leftJoin(programs, eq(programs.id, enlacesPago.programId))

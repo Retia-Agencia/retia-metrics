@@ -13,7 +13,6 @@ import {
 } from "@/lib/catalogo/programas";
 import {
   crearCohorte,
-  editarCohorte,
   esquemaCohorte,
   listarCohortes,
 } from "@/lib/catalogo/cohortes";
@@ -459,10 +458,4 @@ describe("cohortes de un programa", () => {
     expect(okOtro.programId).toBe(otro.id);
   });
 
-  it("editar una cohorte registra los campos que cambian", async () => {
-    const c1 = await crearCohorte(db, gerenteId, { ...cohorteBase, programId });
-    await editarCohorte(db, gerenteId, c1.id, { ...cohorteBase, programId, metaCupos: 50 });
-    const log = await logDe(c1.id);
-    expect(log.some((l) => l.campo === "metaCupos" && l.valorNuevo === "50")).toBe(true);
-  });
 });
