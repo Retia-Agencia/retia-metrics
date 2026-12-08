@@ -16,13 +16,24 @@ Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las m
 Sigue (9-dic): medir la fase 1 del 526 (24 h de `vercel logs --query costo` desde el deploy de fb0d9c60, 8-dic 14:46, buscar `identicas > 0`) y arrancar su fase 2; el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
 guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles, objetivos, umbrales, programa y setter);
 dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
-Esperan a Mani: test:humo del 433; recorridos con cuentas ajenas (Mani no tiene esas cuentas: se reemplazan, ver «8-dic (noche, 6)»)
-(473, 519, 512, 407, y el paid con objetivos de pauta por el MCP); avisar a Daniel (456); la TRM del 3 y 8-sep ya estaba (el cron la rellenó desde el API) y el login de Daniel sirve (521 done);
+Esperan a Mani: test:humo del 433; 512 (¿se quita la línea Programa virtual del deal `bf940c18`? escritura en producción, ver «8-dic (noche, 7)»);
+el paid con objetivos de pauta por el MCP; A-197 (`AUTH_URL` vacío rompe enlaces del MCP en local); avisar a Daniel (456); la TRM del 3 y 8-sep ya estaba (el cron la rellenó desde el API) y el login de Daniel sirve (521 done);
 (la alerta de Health de Comunícate con Confianza se deja sonar: decisión de Mani del 8-dic).
 Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de enero de 2027.
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 8-dic (noche, 7) · Recorridos de reemplazo 473, 519 y 407 hechos; 512 espera a Mani (orquestadora)
+- **473:** recorrido local con gerente, closer y CS. Detalle «N abonos» con plataforma, «Registrado por», comprobante y el
+  anulado aparte sin sumar; casilla marcada. Sigue `en main` por sus cinco tests pendientes.
+- **519:** `cs@retia.local` con la bandera: menú de closer más Students y Mi espacio, Hub cerrado, onboarding en student
+  ajeno marca y desmarca, abono solo en su deal, ficha limpia a 375 px en oscuro. Falta solo que Juanjo lo confirme.
+- **407 done:** petición forjada en `dev:local` (`mcp_lectura_login` encendido solo para la prueba y apagado después,
+  tokens forjados revocados). Gerente limitado no alcanza Tactical por ninguna herramienta ni por SQL; pauta con token de
+  escritura forjado solo ve acciones de objetivos y recibe dueño y registrador nulos. Hallazgo A-197 (solo local).
+- **512:** el deal `bf940c18` está en `ganado_parcial` con dos líneas vigentes (Programa virtual C3 797 y 1:1 C3 1.431) y un
+  abono vigente de 1.431 del 21-oct en la línea del 1:1; sin notas ni transcripción. Mani decide si la línea PV sobra.
 
 ### 8-dic (noche, 6) · Decisiones de Mani sobre sus pendientes (orquestadora)
 - **Recorridos con cuentas ajenas: no se harán** (Mani no tiene esas cuentas). Reemplazo, sin producción con cuentas ajenas:

@@ -141,7 +141,8 @@ sale de la vista del programa; el descuento va en la línea).
 - [ ] Test: en COP sin interruptor, todo usa la TRM de hoy; con `trm=pago`, cada abono usa la de su fecha, el valor
       vendido la del día de su primer abono y el saldo sigue en la de hoy; sin TRM → "sin TRM", nunca 0.
 - [x] La tarjeta "Cohorte activa" no aparece en la vista del programa; `git grep "Cohorte activa" -- app/(app)/p/[programa]/programa app/(app)/p/[programa]/students` vacío. (8-dic: `grep -rn "Cohorte activa"` en `programa/` y `students/` no devuelve nada en main `be4c9077`.)
-- [ ] Recorrido en producción con los tres roles (gerente, closer, customer success): filtros, USD/COP, detalle con
+- [x] Recorrido en producción con los tres roles (gerente, closer, customer success): filtros, USD/COP, detalle con
       (8-dic, solo developer: Students de Comunicarte en producción con 75 estudiantes, USD/COP y «Del día del pago» con la nota de TRM al pie; faltan closer y customer success con sus cuentas.)
       comprobante atribuido.
+      (8-dic, reemplazo decidido por Mani porque no tiene cuentas ajenas: recorrido local con gerente, closer y customer success. Las 10 combinaciones de filtros dan 200 con conteos y totales iguales entre roles; «N abonos» abre el detalle con plataforma, «Registrado por», enlace al comprobante y el abono anulado aparte, sin sumar.)
 - [x] Los 8 abonos de septiembre tienen TRM del día después de la siguiente corrida del cron de pauta. (8-dic, auditoría, lectura de producción: `tasas_cambio` ya empieza el 27-ago (`min(vigente_desde)`) y los 188 abonos vigentes caen dentro de una TRM vigente, 0 sin TRM. La nota anterior del 8-dic, que decía 2 sin TRM, quedó superada.)

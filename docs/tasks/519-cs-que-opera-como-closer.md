@@ -3,7 +3,7 @@ id: 519
 etapa: roles
 serves: "pedido de Juanjo Gaitán (Customer Success) del 7-dic por WhatsApp · decisión de Mani del 7-dic · ADR 0084 y 0148 · restricciones capacidades-por-rol, rol-en-servidor, gerente-y-closer-disjuntos"
 depends: []
-status: en main  # 7-dic: PR #178 (39270e45), ADR 0149; bandera de Juanjo encendida y es dueño posible en Comunicarte; falta que Juanjo confirme su vista
+status: en main  # 7-dic: PR #178 (39270e45), ADR 0149; bandera de Juanjo encendida y es dueño posible en Comunicarte; falta que Juanjo confirme su vista · 8-dic: recorrido local como CS con la bandera aprobado (menú de closer más Students y Mi espacio; Inbox, Leads, Deals, Calls, Recursos y Students en 200; Hub cerrado; onboarding marca y desmarca en un student ajeno; registrar abono solo en su deal; ficha limpia a 375 px en oscuro)
 ---
 
 # 519 · Cualquier rol con «Opera como closer» trabaja como closer sin perder lo suyo

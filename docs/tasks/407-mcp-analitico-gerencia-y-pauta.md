@@ -3,7 +3,7 @@ id: 407
 etapa: mcp
 serves: "ADR 0119 · pedido de Mani del 8-nov: acceso analítico libre pero controlado para gerencia y pauta"
 depends: [383, 397, 399, 403]
-status: en main  # 7-dic: fases 1 y 2 en main; falta la revisión forjada
+status: done  # 8-dic: revisión forjada hecha en local con la migración aplicada (gerente limitado y paid trafficker)
 ---
 
 # 407 — MCP analítico para gerencia y pauta: datos libres bajo contrato, y un agente proactivo
@@ -76,5 +76,6 @@ ven nombres porque su trabajo es operar; el MCP de operación mantiene sus herra
 - [x] `siguientes_pasos` en `consultar_metrica`, *prompts* MCP y paridad con `consultar_metrica` en cada métrica registrada (fase 2, junto con que `lib/queries/hechos` lea las vistas).
   *7-dic: `lib/mcp/herramientas/metricas.ts:390`, `lib/mcp/prompts.ts:66`, `tests/mcp-hechos-paridad.test.ts`.*
 - [x] Una sola definición por hecho (21-nov, decisión de Mani): `crm_definicion.*` en SQL sin alcance, las vistas de `mcp_lectura` la envuelven (migración `drizzle/0160_definiciones_unicas_407.sql`, aplicada; verificado el 7-dic: el esquema `crm_definicion` y sus vistas existen en producción), `lib/queries/hechos/agenda.ts` y `cita.ts` la leen; envíos, ventas, abonos y gasto siguen en TypeScript, comparados en `tests/mcp-definicion-unica.test.ts`.
-- [ ] Revisión de petición forjada con el token de un gerente limitado y de un paid trafficker (por la ruta real, con la migración aplicada).
+- [x] Revisión de petición forjada con el token de un gerente limitado y de un paid trafficker (por la ruta real, con la migración aplicada).
+  *8-dic, `dev:local` con `mcp_lectura_login` encendido solo para la prueba, tokens personales forjados en la base local y revocados al final. Gerente limitado a Comunicarte: `programas_visibles`, `buscar`, `resumen_del_hub`, `consultar_hechos` y `preparar_accion` sobre Tactical responden «No existe ese programa»; un deal de Tactical pedido desde Comunicarte se rechaza en la vista previa y en `confirmar_cambio`; `consultar_datos` solo devuelve filas de Comunicarte y rechaza `public.deals`, `set_config` y `DELETE`. Paid trafficker con token de escritura forjado: sin `ficha_de_deal`, `preparar_accion` solo ofrece objetivos, y en `mcp_lectura.abonos` y `ventas` dueño y registrador vienen nulos en todas las filas (el gerente los ve).*
 - [x] Escape probado contra Postgres real: `tests/mcp-lectura-postgres.test.ts` (`set_config('role')`, `SET ROLE`, `RESET ROLE`, `query_to_xml`, segunda llamada a `fijar_alcance`, tiempo, alcance concurrente).

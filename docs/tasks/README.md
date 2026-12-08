@@ -31,7 +31,7 @@ evidencia en el archivo del ticket («8-dic (auditoría del tracker)»). Nada se
 | `reemplazado` (1) | 339, por el 520 (ADR 0137) |
 | Pasan a `en main` (7) | 281, 295, 322, 414, 420, 448, 509 (y 376 y 473 ganan casillas con evidencia, siguen `en main`) |
 | Pasan a `en curso` (3) | 308 (el piloto empezó el 23-oct), 446 (arreglo en main, falta la pieza 4), 154 (estado normalizado) |
-| Esperan a una persona (recorrido, Juanito, acceso) | 143, 152, 156, 157, 280, 348, 350, 383, 390, 407, 412, 424, 428, 433, 449, 456, 471, 473, 512, 516, 519, 521 |
+| Esperan a una persona (recorrido, Juanito, acceso) | 143, 152, 156, 157, 280, 348, 350, 383, 390, 412, 424, 428, 433, 449, 456, 471, 473, 512, 516, 519, 521 |
 | Esperan una decisión de Mani o Gerencia | 082, 144, 159, 242, 322 (traslado), 416 (Q-8), 410, 417 (migración), 418 |
 
 Propuestas abiertas de la auditoría (decide Mani): descartar o descongelar la línea del cockpit (322 a 327, 332) y la de
@@ -63,7 +63,7 @@ ticket queda `en main`. Los briefs `142-brief-codex-tanda-*.md` y `151-brief-cod
 | Grupo | Tickets |
 |---|---|
 | Cerrados `done` (14) | 258, 297, 298, 314, 363, 364, 368, 436, 439, 447, 450, 457, 458, 470 |
-| Quedan `en main` con verificación pendiente (22; 426, 431, 432, 434 y 435 cerrados el 8-dic) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 407, 408, 412, 424, 428, 433, 449, 456, 473, 512, 516 |
+| Quedan `en main` con verificación pendiente (21; 426, 431, 432, 434, 435 y 407 cerrados el 8-dic) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 408, 412, 424, 428, 433, 449, 456, 473, 512, 516 |
 | Sin cambio por evidencia contradictoria (2) | 429 (la fila de Envíos es provisional y espera la decisión de Mani), 410 (su decisión del 9-nov es condicional: «no se construye mientras no haya pagos reales en COP») |
 | Descartados (12) | 075, 124, 248, 335, 261; 301 a 307 (frente de envíos falsos, Mani 7-dic, ADR 0105 retirado) |
 | Fusionados (10) | 153 en 154, 243 en 435, 285 en 298, 287 en 350, 340 y 341 en 428, 441 y 442 en 471, 453 en 242, 455 en 448 |
@@ -83,7 +83,6 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 376 | Migración aplicada en producción, la C4 de Tactical creada por gerencia antes del 15-dic, `sin_clasificar` vacío en producción, lista de adicionales entregada, respaldo de lo retirado, recorrido con un closer | Mani y Alejo |
 | 383 | Conectar en claude.ai y Claude Code con closer y gerente, desconectar y revocar, `test:humo`, y la fase 3 de ChatGPT | Mani |
 | 390 | Medir la cobertura de citas pasadas con resultado antes y después del chip; «parcial» del Hub en toda razón que dependa del resultado | Mani |
-| 407 | Petición forjada con token de gerente limitado y de paid trafficker | Mani |
 | 408 | Juanito desplegado y verificado con un deal de prueba | Juanito (Mani) |
 | 412 | Cuadre de la tabla semanal contra el Excel de Paid Media, las 13 ventas de ComunicArte sin explicar y la nota «Equivalencias con el Excel» | Paid Media y comercial |
 | 424 | Dani Rodríguez descarga una semana real y dice que le sirve | Dani Rodríguez |
@@ -92,7 +91,7 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 449 | Enlaces de LiderArte cargados en producción con su `off=` | Mani |
 | 456 | Cifras confirmadas el 8-dic; falta medir el p95 de Comercial y avisar a Daniel que las ventas de meses cerrados pueden moverse | Mani |
 | 471 | Panel de Supabase (proyecto `CRM Retia`): egress por día del jueves 26-nov contra el jueves 3-dic, y el acumulado del ciclo hoy contra 15,68 GB del 30-nov; con eso decidir Pro antes del 10-dic | Mani |
-| 473 | Recorrido en producción con gerente, closer y customer success, y TRM histórica del 3 y 8 de septiembre (el cron no llena antes del 16-sep) | Mani |
+| 473 | Recorrido y TRM hechos el 8-dic; faltan los cinco tests del «Done cuando» | Claude |
 | 512 | Confirmar con la closer el abono de USD 1.431 del deal `bf940c18` | Comercial |
 | 516 | Alejo crea la persona de Tactical Investor en producción | Alejo |
 
@@ -167,7 +166,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [ ] | 516 | [El gerente que opera como closer trabaja en todo su alcance, sin membresía](./516-gerente-closer-sin-membresia.md) | · | en main · 7-dic · ADR 0148 (opción A de Mani) · falta que Alejo cree la persona de Tactical Investor |
 | [x] | 517 | [La cédula del lead: se registra en la persona y se ve en el deal y en Students](./517-cedula-del-lead.md) | · | done · PR #173 · migración 0171 aplicada · 7-dic · recorrido local (CS edita la cédula con rastro) y en producción (columna y buscador) |
 | [x] | 518 | [Botón «Descargar» en Students](./518-descargar-students.md) | 517 | done · PR #174 · 7-dic · recorrido local y en producción (CSV con BOM, 75 filas = 75 students) |
-| [ ] | 519 | [Cualquier rol con «Opera como closer» trabaja como closer sin perder lo suyo](./519-cs-que-opera-como-closer.md) | · | en main · PR #178 · ADR 0149 · 7-dic: Mani encendió la bandera; Juanjo es dueño posible en Comunicarte · falta que Juanjo confirme su vista (Inbox, Deals, Students) |
+| [ ] | 519 | [Cualquier rol con «Opera como closer» trabaja como closer sin perder lo suyo](./519-cs-que-opera-como-closer.md) | · | en main · PR #178 · ADR 0149 · 7-dic: Mani encendió la bandera; Juanjo es dueño posible en Comunicarte · falta que Juanjo confirme su vista (Inbox, Deals, Students) · 8-dic: recorrido local como CS con la bandera aprobado |
 | [x] | 520 | [Retirar el abono adicional](./520-retirar-el-abono-adicional.md) | · | done · 8-dic (auditoría del tracker): casillas con evidencia; en producción ya no existen `abonos.concepto` ni `concepto_abono` · antes: en main · tiempos 1 y 2 (PR #172 y #188) · migración 0172 aplicada |
 
 
@@ -745,7 +744,7 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [x] | 404 | [Closer: una pregunta y una definición (fase B)](./404-closer-una-pregunta-y-una-definicion.md) | 391, 392, 393 | done · 7-nov · hijo del 385 (F7), partido del 391 · ola 2 · sin migración |
 | [x] | 405 | [Alerta: Cierre Perdido con abonos vigentes](./405-alerta-abono-en-cierre-perdido.md) | 392 | done · 8-nov · hijo del 385 (F7) · decisión de Mani · sin migración |
 | [x] | 406 | [Leads: quien solo dejó un parcial cuenta](./406-leads-cuentan-a-quien-solo-dejo-un-parcial.md) | 389 | done · 8-nov · hijo del 385 (F7) · F2B-02 · el 389 ya lo resolvía; test de paridad agregado |
-| [ ] | 407 | [MCP analítico para gerencia y pauta](./407-mcp-analitico-gerencia-y-pauta.md) | 383, 397, 399, 403 | en main · 7-dic · limpieza (README §28) · antes: en curso · fase 1 en producción (18-nov); faltan la llamada real por un cliente y la fase 2 · agrupado en G4 (verificación); fase 2 con la hija H2 |
+| [x] | 407 | [MCP analítico para gerencia y pauta](./407-mcp-analitico-gerencia-y-pauta.md) | 383, 397, 399, 403 | done · 8-dic · revisión forjada local con gerente limitado y paid trafficker · antes: en main · 7-dic · limpieza (README §28) · antes: en curso · fase 1 en producción (18-nov); faltan la llamada real por un cliente y la fase 2 · agrupado en G4 (verificación); fase 2 con la hija H2 |
 | [x] | 408 | [Aviso de estudiante nuevo a CS](./408-aviso-de-estudiante-nuevo-a-cs.md) | 259 | done · 8-dic (auditoría del tracker): 88 de 88 avisos entregados y confirmados por Juanito (9-nov a 7-dic) · antes: en main · 7-dic · limpieza (README §28) · antes: todo · 9-nov · construido y en producción, falta Juanito y el checkpoint · pedido de Daniel Tovar · Juanito avisa por WhatsApp al CS del programa (ADR 0128) |
 | [x] | 409 | [Conectar la IA desde Mi espacio, con la dirección y los pasos a la vista](./409-conectar-ia-desde-mi-espacio.md) | 383 | done · 9-nov · A-175 (Michael) · sin migración |
 | [ ] | 410 | [Abonos en COP: la conversión a USD se congela al registrar](./410-abonos-en-cop-conversion-congelada.md) | 395 | idea · 9-nov · «maybe muy maybe»: todo sigue en USD · D1 a D3 respondidas, D4 y D5 abiertas · migración · hoy el closer no puede abonar en COP (zod solo USD) |
