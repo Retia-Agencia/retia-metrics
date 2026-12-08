@@ -56,20 +56,18 @@ function maximo(valores: (string | null)[]): string | null {
  * El espejo que corresponde a los SKUs de un ciclo. Puro: la regla se lee sin base.
  * - Periodo: del primer inicio al ultimo cierre de los SKUs con ventana completa. Si ninguno la tiene, el periodo
  *   se queda como estaba: un ciclo cerrado sin inicio de ventas (C1) no pierde su cierre (no se borra historia).
- * - Meta de cupos: suma de las metas de los SKUs con cupo (ADR 0151 punto 4). Si ninguno la declara, se conserva
- *   (la columna no admite nulo y un cero seria inventado).
+ * - Meta de cupos: suma de las metas de los SKUs con cupo (ADR 0151 punto 4), y 0 si ninguno cuenta como cupo: sin
+ *   SKUs con cupo el ciclo no persigue cupos. Conservar la meta vieja haria que el Hub midiera contra una meta que
+ *   ningun SKU declara. Tras el backfill de 0174 y con el esquema del SKU, todo SKU con cupo tiene meta.
  * - Inicio de clases: el mas temprano de los SKUs, o nulo si ninguno lo declara.
  */
 export function espejoDeSkus(actual: EspejoDelCiclo, delCiclo: SkuDelCiclo[]): EspejoDelCiclo {
   const conVentana = delCiclo.filter((sku) => sku.fechaInicioVentas !== null && sku.fechaCierreVentas !== null);
-  const metas = delCiclo
-    .filter((sku) => sku.cuentaComoCupo && sku.metaCupos !== null)
-    .map((sku) => sku.metaCupos as number);
   return {
     fechaInicioVentas: conVentana.length === 0 ? actual.fechaInicioVentas : minimo(conVentana.map((sku) => sku.fechaInicioVentas)),
     fechaCierreVentas: conVentana.length === 0 ? actual.fechaCierreVentas : maximo(conVentana.map((sku) => sku.fechaCierreVentas)),
     fechaInicioClases: minimo(delCiclo.map((sku) => sku.fechaInicioClases)),
-    metaCupos: metas.length === 0 ? actual.metaCupos : metas.reduce((a, b) => a + b, 0),
+    metaCupos: delCiclo.filter((sku) => sku.cuentaComoCupo).reduce((suma, sku) => suma + (sku.metaCupos ?? 0), 0),
   };
 }
 

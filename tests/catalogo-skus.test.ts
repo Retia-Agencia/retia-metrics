@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq } from "drizzle-orm";
 import { cohorts, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { codigoDeSku, crearSku, desactivarSku, esquemaSku, type EntradaSku } from "@/lib/catalogo/skus";
+import { codigoDeSku, crearSku, desactivarSku, editarSku, esquemaSku, type EntradaSku } from "@/lib/catalogo/skus";
 import { MENSAJE_CRUCE_DE_PERIODOS } from "@/lib/catalogo/ciclo";
 import { editarVentanaDeCohorte } from "@/lib/catalogo/cohortes";
 import { ErrorDeApp } from "@/lib/errors";
@@ -246,6 +246,17 @@ describe("el ciclo es espejo de sus SKUs (ADR 0151): sincronizarCiclo es su úni
     expect((error as ErrorDeApp).message).toBe(MENSAJE_CRUCE_DE_PERIODOS);
     expect(await db.select().from(cohorts).where(and(eq(cohorts.programId, programId), eq(cohorts.codigo, "C5")))).toHaveLength(0);
     expect(await db.select().from(skus).where(eq(skus.codigo, "tactical_investor_virtual_c5"))).toHaveLength(0);
+  });
+
+  it("un ciclo cuyo único SKU con cupo deja de contar como cupo queda con meta 0", async () => {
+    // Falla si el espejo conserva la meta cuando ningún SKU cuenta como cupo: un ciclo sin SKUs con cupo seguiría
+    // mostrando la meta vieja y el Hub mediría contra una meta de cupos que ningún SKU declara.
+    const virtual = await crearSku(db, actorId, entrada({ metaCupos: 30 }));
+
+    await editarSku(db, actorId, virtual.id, entrada({ cuentaComoCupo: false, metaCupos: null }));
+
+    const [ciclo] = await db.select().from(cohorts).where(eq(cohorts.id, virtual.cohortId));
+    expect(ciclo.metaCupos).toBe(0);
   });
 
   it("editar la ventana del ciclo la escribe en sus SKUs y el espejo queda igual a lo editado", async () => {
