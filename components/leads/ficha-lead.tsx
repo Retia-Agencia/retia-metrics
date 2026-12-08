@@ -295,7 +295,7 @@ function TarjetaEnvio({ envio }: { envio: EnvioDeLaFicha }) {
     }>
       {envio.calificacion || envio.empezoComoParcial ? (
         <div className="flex flex-wrap items-center gap-2">
-          {envio.calificacion ? <InsigniaDeCalidad calidad={envio.calificacion} /> : null}
+          {envio.calificacion ? <Badge variant="secondary">{envio.calificacion}</Badge> : null}
           {envio.empezoComoParcial ? (
             <span className="text-xs text-muted-foreground">
               Empezó como parcial el {fechaHoraEnBogota(envio.empezoComoParcial)}.

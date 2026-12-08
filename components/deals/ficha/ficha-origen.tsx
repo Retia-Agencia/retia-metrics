@@ -1,7 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fechaHoraEnBogota } from "@/lib/format";
 import type { FichaDeDeal } from "@/lib/queries/ficha-deal";
-import { textoDeCalidad } from "@/lib/leads-calidad";
 import { Dato } from "./campos";
 
 export function FichaOrigen({ ficha }: { ficha: FichaDeDeal }) {
@@ -26,7 +25,7 @@ export function FichaOrigen({ ficha }: { ficha: FichaDeDeal }) {
               </Dato>
             ))}
             <Dato etiqueta="Fecha del envío">{fechaHoraEnBogota(ficha.origen.fecha)}</Dato>
-            <Dato etiqueta="Calidad">{textoDeCalidad(ficha.origen.calificacion)}</Dato>
+            <Dato etiqueta="Estado de llegada">{ficha.origen.calificacion}</Dato>
           </dl>
         ) : (
           <p className="text-sm text-muted-foreground">Este deal no tiene envío de origen.</p>
