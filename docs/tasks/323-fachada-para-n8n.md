@@ -18,6 +18,10 @@ status: todo
   la última corrida en el cockpit. Desde ese día el cockpit queda de solo lectura.
 - Editar los workflows de n8n pide el ok de Mani.
 
+## Avance
+
+- **8-dic (grill de Mani):** no se repunta n8n hasta que exista la pantalla del CRM que muestra los candidatos; si no, caen en tablas que nadie ve. Orden en [`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md).
+
 ## Done cuando
 
 - Tests de las rutas: sin secreto 401 sin cuerpo; entrada inválida 400; nada personal en la respuesta.

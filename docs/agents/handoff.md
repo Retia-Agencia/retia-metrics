@@ -24,6 +24,14 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 8-dic (noche, 8) · 322: el traslado se pausa, la parrilla de media va primero (grill de Mani)
+- **Medido (solo lectura):** el cockpit sigue vivo (238 transcripciones y 32 tandas en 30 días); su contenido pesa
+  9 MB contra 134 MB de la base del CRM (capacidad sin problema). Media no ha creado ninguna pieza real (4, de prueba y
+  anuladas). `.migracion/cockpit.json` quedó extraído en el worktree `blissful-nash-6ec197` (ignorado por git).
+- **Decidido:** no se corre `cockpit:importar --aplicar`; orden nuevo parrilla (326 `por grill`) → reunión con media y
+  Daniel Tovar (deck con maqueta) → pantallas vivas portadas con el traslado de su bloque → 323 → 327. Llaves de
+  Supadata, Anthropic y Apify al CRM (enmienda del ADR 0111). Todo en `docs/media/plan-parrilla-y-cockpit.md`.
+
 ### 8-dic (noche, 7) · Recorridos de reemplazo 473, 519 y 407 hechos; 512 espera a Mani (orquestadora)
 - **473:** recorrido local con gerente, closer y CS. Detalle «N abonos» con plataforma, «Registrado por», comprobante y el
   anulado aparte sin sumar; casilla marcada. Sigue `en main` por sus cinco tests pendientes.

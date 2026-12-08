@@ -35,3 +35,14 @@ el cockpit en el CRM no permite la frontera de programa en el tipo ni cruzar ref
 - Hasta el apagado hay dos lugares con datos de contenido; la fachada hace que n8n escriba solo en el CRM desde el
   repunte, y el cockpit queda de solo lectura desde ese día.
 - Los secretos de n8n (Apify, Supadata, Anthropic) siguen en n8n; el CRM solo guarda el de la fachada.
+
+## Enmienda del 8-dic-2026 (grill de Mani)
+
+- **Orden:** el punto 2 deja de ser «traslado → fachada → pantallas». Primero la parrilla de media (326, no depende
+  del cockpit); después, cada pantalla viva del cockpit se porta y su bloque se traslada el día que sale. La fachada
+  (323) espera a la pantalla que muestra los candidatos. Por qué: trasladar sin pantallas deja una copia vieja desde el
+  primer día, porque media sigue escribiendo en el cockpit.
+- **Secretos:** las llaves de Supadata, Anthropic y Apify que usa la pantalla de transcribir pasan a vivir en el CRM,
+  como variables de entorno (`.env.local` y Vercel), cuando esa pantalla se porte. Reemplaza la última consecuencia.
+  Los workflows de n8n conservan las suyas.
+- Plan, cifras y preguntas abiertas: `docs/media/plan-parrilla-y-cockpit.md`.

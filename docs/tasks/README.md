@@ -19,6 +19,14 @@ narrativa de las épocas, con sus notas, sigue al final en "Historia". La versi�
 > checkpoint verde.
 
 
+## 30 · Media: la parrilla primero, el cockpit después (grill del 8-dic)
+
+Mani decide no correr el traslado del 322 todavía: el cockpit sigue vivo y las pantallas que lo reemplazan no existen.
+Orden nuevo: parrilla (326, pasa a `por grill`) → reunión con media y Daniel Tovar con maqueta y brief → pantallas
+vivas portadas una a una, cada una con el traslado de su bloque → fachada (323) → apagado (327). Las llaves de
+Supadata, Anthropic y Apify vivirán en el CRM (enmienda del ADR 0111). Detalle y preguntas R1 a R7:
+[`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md).
+
 ## 29 · Auditoría de estados del 8-dic (pedido de Mani)
 
 Los 79 tickets abiertos se contrastaron contra git, el código y producción (solo lectura, conteos). Cada cambio cita su
@@ -712,11 +720,11 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [x] | 319 | [La escalera de conversión](./319-escalera-de-conversion.md) | — | done |
 | [x] | 320 | [Las ventas por escalón en el Hub](./320-escalera-en-el-hub.md) | 319 | done |
 | [x] | 321 | [La vista de media](./321-vista-de-media.md) | 315 | done |
-| [ ] | 322 | [El esquema del cockpit en el CRM y el traslado único](./322-esquema-y-traslado-del-cockpit.md) | 316 | en main · 8-dic (auditoría del tracker): 0108 aplicada, 16 tablas vacías; falta el traslado real con el ok de Mani · antes: en curso · código y migración 0108 en main y aplicada; falta el traslado real (ok de Mani) |
+| [ ] | 322 | [El esquema del cockpit en el CRM y el traslado único](./322-esquema-y-traslado-del-cockpit.md) | 316 | en main · 8-dic (grill): traslado en pausa, va después de la parrilla y por pantalla (docs/media/plan-parrilla-y-cockpit.md) · 8-dic (auditoría del tracker): 0108 aplicada, 16 tablas vacías; falta el traslado real con el ok de Mani · antes: en curso · código y migración 0108 en main y aplicada; falta el traslado real (ok de Mani) |
 | [ ] | 323 | [La fachada del CRM para n8n y el repunte de los workflows](./323-fachada-para-n8n.md) | 322 | todo · edita n8n con ok de Mani |
 | [ ] | 324 | [Banco I: referentes, candidatos y calificación](./324-referentes-y-calificacion.md) | 321, 323 | todo |
 | [ ] | 325 | [Banco II: colecciones y guiones limpios](./325-colecciones-y-guiones.md) | 324 | todo |
-| [ ] | 326 | [La parrilla del día](./326-parrilla-del-dia.md) | 317, 321 | todo |
+| [ ] | 326 | [La parrilla del día](./326-parrilla-del-dia.md) | 317, 321 | por grill · 8-dic: va primero; maqueta y reunión con media y Daniel Tovar (R1 a R5 del plan) |
 | [ ] | 327 | [Apagar el cockpit](./327-apagar-el-cockpit.md) | 324, 325 | todo · lo hace Mani |
 | [x] | 328 | [El transcript desde el link de Grain](./328-transcript-desde-grain.md) | — | done · 8-dic (auditoría del tracker): 61 transcripts en producción (60 leídos), cron y alarma en main · antes: en curso · código y migración 0109 (transcripciones_llamada) aplicada; falta la prueba contra un link real de Grain |
 | [ ] | 329 | [Los insights de cada llamada](./329-insights-por-llamada.md) | 328 | todo · migración · tope de IA lo confirma Mani |

@@ -21,6 +21,7 @@ status: en main  # 8-dic (decisión de Mani): se mantiene la línea del cockpit
 ## Avance
 
 - **8-dic (decisión de Mani):** Mani mantiene la línea del cockpit. El siguiente paso, cuando se retome, es 322 + 323 juntos (traslado con la fachada para n8n), no el traslado suelto: sin la fachada lo trasladado se queda viejo.
+- **8-dic (grill de Mani, más tarde):** el traslado **no se corre todavía**. Medido de solo lectura: el cockpit sigue vivo (238 transcripciones y 32 tandas en 30 días) y las pantallas del CRM que lo reemplazan no existen, así que la copia se pondría vieja el mismo día. Nuevo orden: parrilla (326) → reunión con media y Daniel Tovar → cada pantalla viva portada con el traslado de su bloque. Capacidad del CRM sin problema (9 MB de contenido contra 134 MB de base). Plan, cifras y preguntas abiertas: [`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md). Pendiente técnico: el importador traslada todo junto; partirlo por bloque o un solo corte al final.
 
 ## Done cuando
 
