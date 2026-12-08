@@ -36,8 +36,8 @@ correcto como freno, pero su forma de lista obliga a un ADR por cada pantalla qu
 3. **La capacidad del MCP es la de la pantalla, sin condiciones extra.** `editaObjetivosEnMcp` vuelve a ser
    `editaObjetivo` a nivel de lista (administración, o quien maneja pauta), y cada fila decide la mitad de pauta en
    `lib/catalogo/objetivos.ts`, igual que la pantalla. Copiar objetivos (`esAdministrador`) y guardar umbrales
-   (`configuraPrograma`) no cambian de quién. Cambian solo de puerta, sin efecto para quien administra, porque su
-   programa operativo ya es su alcance.
+   (`configuraPrograma`) no cambian de quién. Cambian solo de puerta: para quien administra, la
+   única diferencia es que ahora también entra a sus programas inactivos, como en la pantalla.
 
 ## Consecuencias
 
