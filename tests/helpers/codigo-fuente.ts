@@ -50,3 +50,15 @@ export function archivos(dir: string): string[] {
     return EXTENSIONES.has(path.extname(e.name)) ? [completo] : [];
   });
 }
+
+/**
+ * Las cadenas VISIBLES de un archivo: texto de JSX y literales que no son un código de una sola palabra en
+ * minúsculas (`"macro"`, `"con_utm"` son valores del código, no pantalla). Sin comentarios. Lo comparten los
+ * guardianes de jerga (Hub y toda la app).
+ */
+export function cadenasVisibles(fuente: string): string[] {
+  const sinComentarios = fuente.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const literales = [...sinComentarios.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g)].map((m) => (m[1] ?? m[2] ?? m[3] ?? "").replace(/\$\{[^}]*\}/g, ""));
+  const jsx = [...sinComentarios.matchAll(/[>}]([^<>{};"]*[A-Za-zÁ-ú][^<>{};"]*)(?=[<{])/g)].map((m) => m[1]);
+  return [...literales, ...jsx].filter((t) => !/^[a-z0-9_\-:./]+$/.test(t));
+}

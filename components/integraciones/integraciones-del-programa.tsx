@@ -179,7 +179,7 @@ export function IntegracionesDelPrograma({
               </div>
             ) : null}
             {integracion.tipo === "hotmart" && integracion.id ? (
-              <p className="break-all text-xs text-muted-foreground">Webhook: {rutaDelWebhookDePagos(integracion.id)}</p>
+              <p className="break-all text-xs text-muted-foreground">Enlace de recepción: {rutaDelWebhookDePagos(integracion.id)}</p>
             ) : null}
 
             {integracion.tipo === "calendly" ? (

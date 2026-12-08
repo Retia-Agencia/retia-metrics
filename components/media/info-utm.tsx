@@ -48,7 +48,7 @@ export function InfoUtmDeMedia({ medio, redes }: { medio: string; redes: readonl
           <li>El slug del creador y el nombre del tipo viajan en el UTM; los links ya publicados siguen atribuyendo bien porque la pieza se reconoce por su código.</li>
           <li>El link fijo de un creador (bio, perfil) es una pieza “siempre visible”: una por creador y por red.</li>
           <li>El llamado a la acción y las notas no viajan en el UTM: son para el equipo.</li>
-          <li>Pauta de Meta es aparte: la arma Meta con sus macros, no este generador.</li>
+          <li>Pauta de Meta es aparte: la arma Meta por su cuenta, no este generador.</li>
         </ul>
       </section>
 

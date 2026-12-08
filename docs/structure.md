@@ -516,14 +516,14 @@ Tabs a la izquierda, un selector de programa arriba (ADR 0050). Las tabs de prog
 | **Programa** | `/p/<programa>/programa` | 10 | todo lo del programa (ADR 0077): crear y editar el programa, cohortes, destinos, Calendly, fuentes, plataformas, comisión, equipo | ✅ |
 | **Campañas** | (sin ruta) | 8 | el árbol de Meta con su embudo y el builder de orgánico y closers (125) | ❌ |
 | **Recursos** | `/p/<programa>/recursos` (`/recursos` y `/documentos` redirigen) | 10 | brochures y links de pago del programa elegido, más los globales | ✅ |
-| **Ajustes** | `/ajustes/*` | 1, 7, 12 | solo lo que no es de ningún objeto (ADR 0077): usuarios y roles —`/ajustes/usuarios` abre a todo gerente dentro de su alcance—, Webhook Health (`/salud`), Motivos (`/catalogos`), Áreas, migración. Canales pasó a Hub › Origen (248) | ✅ |
+| **Ajustes** | `/ajustes/*` | 1, 7, 12 | solo lo que no es de ningún objeto (ADR 0077): usuarios y roles —`/ajustes/usuarios` abre a todo gerente dentro de su alcance—, Conexión de formularios (`/salud`), Motivos (`/catalogos`), Áreas, migración. Canales pasó a Hub › Origen (248) | ✅ |
 | **Nerd Stats** | `/nerd-stats` y `/nerd-stats/bitacora` | 11 | salud del sistema y bitácora (solo developer) | ✅ |
 
 Products se retiró con el 134 (el precio es de la cohorte). Personas salió con el 170; Urgencias, `/programas/<slug>`, `/documentos` y Orígenes con el 175.
 
 | Pantalla | Closer (y setter) | Gerente | Paid Trafficker | Customer Success ⛔ | Developer |
 |---|---|---|---|---|---|
-| Mi espacio | Pendientes, Mis deals, Mis llamadas, Mis students y su Calendly | Por decidir: sin dueño, por settear, sueltas, hosts sin cuenta, Webhook Health | Canales: pares sin clasificar y envíos por canal | · | según su vista; en `todo`, un mensaje |
+| Mi espacio | Pendientes, Mis deals, Mis llamadas, Mis students y su Calendly | Salud (id `por-decidir`): sin dueño, por settear, sueltas, hosts sin cuenta, Conexión de formularios | Canales: pares sin clasificar y envíos por canal | · | según su vista; en `todo`, un mensaje |
 | Inbox | lo suyo + sin dueño de sus programas | todo el programa | · | · | todo |
 | Hub de un programa | · (la ruta responde 404; ticket 224, ADR 0082) | todos | sus programas, menos el trabajo del equipo comercial (`veEquipoComercial`, ADR 0052) | · | todo |
 | Hub "todos los programas" | · (404; ADR 0082, enmienda del 30-oct) | todos | · | · | todo |

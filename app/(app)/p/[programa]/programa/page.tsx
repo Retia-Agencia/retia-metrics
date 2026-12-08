@@ -372,7 +372,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                       <div className="space-y-1">
                         <Badge variant="peligro">Sin fuente principal</Badge>
                         <p className="text-muted-foreground">
-                          Ningún formulario está marcado como principal: es el que se usa para generar los links de captación (ADR 0068).
+                          Ningún formulario está marcado como principal: es el que se usa para generar los links de captación.
                           {configura ? " Edita el formulario, pega su URL pública y márcalo como principal." : ""}
                         </p>
                         {configura ? (

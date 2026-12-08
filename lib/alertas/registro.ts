@@ -34,7 +34,7 @@ type DefinicionDeAlerta = {
 
 export const HORAS_SILENCIO_GLOBAL = 3;
 
-const destino = "Revisar en Ajustes › Webhook Health.";
+const destino = "Revisar en Ajustes › Conexión de formularios.";
 const contexto = (fuente: SaludDeFuenteConDatos) => `${fuente.programaNombre} · ${fuente.nombre}`;
 
 function porFuente(

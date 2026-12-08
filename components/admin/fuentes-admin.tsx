@@ -580,7 +580,7 @@ function MarcaDeSalud({ salud }: { salud: SaludVista }) {
         </Badge>
       ) : null}
       {salud.sinCalidad > 0 ? (
-        <Badge variant="alerta" title="Envíos completos del último día sin lead_quality: entraron a Registrado aunque fueran buenos (ADR 0069). Revisa que el formulario mande la variable.">
+        <Badge variant="alerta" title="Envíos completos del último día que no trajeron la calidad del lead: entraron a Registrado aunque fueran buenos. Revisa que el formulario envíe ese dato.">
           {salud.sinCalidad === 1 ? "1 envío sin calidad" : `${salud.sinCalidad} envíos sin calidad`}
         </Badge>
       ) : null}
@@ -674,7 +674,7 @@ function FormularioFuente({
                 aria-label="Tipo"
               >
                 <option value="google_sheet">Hoja de Google</option>
-                <option value="webhook">Webhook de formulario</option>
+                <option value="webhook">Formulario (envío automático)</option>
               </select>
             </label>
 

@@ -29,8 +29,8 @@ const ENLACES = [
   {
     href: "/ajustes/salud",
     icono: Activity,
-    titulo: "Webhook Health",
-    descripcion: "Cada entrega del webhook por programa, la conciliación y el aviso de fuentes en silencio.",
+    titulo: "Conexión de formularios",
+    descripcion: "Cada envío de formulario por programa, la conciliación y el aviso de fuentes en silencio.",
     requisito: "administra",
   },
   {

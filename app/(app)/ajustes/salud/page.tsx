@@ -1,4 +1,6 @@
 import { paginaConAdministracionGlobal } from "@/lib/auth/page-guards";
+import { veDetalleTecnico } from "@/lib/auth/roles";
+import { rolDeVista } from "@/lib/auth/vista";
 import { HORAS_SIN_CALIDAD, type EstadoDeFuente } from "@/lib/queries/salud-fuentes";
 import { PageShell } from "@/components/page-shell";
 import { PantallaFija, clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
@@ -19,7 +21,7 @@ import { cargarDatosDeSalud } from "@/lib/ajustes/salud/cargar-datos";
 export const dynamic = "force-dynamic";
 
 /**
- * `/ajustes/salud`: Webhook Health (ticket 110, renombrado por el 173). Un lugar donde
+ * `/ajustes/salud`: Conexión de formularios (ticket 110; se llamó Webhook Health hasta el 359). Un lugar donde
  * ver cada entrega del webhook —el codigo HTTP, el motivo y el lead que trajo—, la
  * conciliacion con la hoja mientras las dos convivan, y el aviso de salud de la fuente
  * (ticket 107).
@@ -56,7 +58,10 @@ export default async function SaludPage({
 }: {
   searchParams: Promise<{ programa?: string; desde?: string }>;
 }) {
-  await paginaConAdministracionGlobal();
+  const sesion = await paginaConAdministracionGlobal();
+  // El detalle de plantillas de URL es de quien configura la pauta (developer): se pregunta por la
+  // capacidad central, nunca comparando el rol (restricciones › capacidades-por-rol).
+  const verDetalleTecnico = veDetalleTecnico(await rolDeVista(sesion));
   const { programa: slugPedido, desde } = await searchParams;
 
   // Quien administra ve todos los programas activos (no una membresia de closer): esta
@@ -68,8 +73,8 @@ export default async function SaludPage({
   if (programas.length === 0) {
     return (
       <PageShell
-        titulo="Webhook Health"
-        descripcion="Cada entrega del webhook, por programa."
+        titulo="Conexión de formularios"
+        descripcion="Cada envío de formulario, por programa."
         volver={{ desde, porDefecto: { href: "/ajustes", etiqueta: "Ajustes" } }}
         fija
       >
@@ -103,8 +108,8 @@ export default async function SaludPage({
 
   return (
     <PageShell
-      titulo="Webhook Health"
-      descripcion="Cada entrega del webhook, por programa: el código, el motivo y el lead que trajo."
+      titulo="Conexión de formularios"
+      descripcion="Cada envío de formulario, por programa: el código, el motivo y el lead que trajo."
       acciones={<SelectorYRefresco programas={programas} slugActual={programa.slug} />}
       volver={{ desde, porDefecto: { href: "/ajustes", etiqueta: "Ajustes" } }}
       fija
@@ -194,7 +199,7 @@ export default async function SaludPage({
           <TarjetaCalendly auditoriaCalendly={auditoriaCalendly} faltaRoundRobinCompartida={faltaRoundRobinCompartida} />
 
           {/* Las plantillas de URL de los anuncios activos: salieron del Hub (374), son de quien configura la pauta. */}
-          <TablaDePlantillas plantillas={vistaDeOrigen.plantillas} descripciones={DESCRIPCIONES_DE_PLANTILLA} />
+          {verDetalleTecnico ? <TablaDePlantillas plantillas={vistaDeOrigen.plantillas} descripciones={DESCRIPCIONES_DE_PLANTILLA} /> : null}
 
           {/* Las entregas del programa, 25 por página y "Ver anteriores" bajo demanda. */}
           <EntregasWebhook

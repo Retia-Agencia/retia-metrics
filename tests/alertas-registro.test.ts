@@ -56,7 +56,7 @@ describe("texto de traza_de_pauta_rota", () => {
 
   it("conserva el texto actual cuando no hay diagnostico", () => {
     expect(textoDeTraza({ diagnosticoTraza: null })).toBe(
-      "🟡 Programa Alertas · Formulario principal: de 5 envíos pagos, 4 sin identificador del anuncio. Revisar en Ajustes › Webhook Health.",
+      "🟡 Programa Alertas · Formulario principal: de 5 envíos pagos, 4 sin identificador del anuncio. Revisar en Ajustes › Conexión de formularios.",
     );
   });
 

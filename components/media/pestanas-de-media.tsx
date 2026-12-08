@@ -21,17 +21,17 @@ export const PESTANAS_DE_MEDIA = [
   {
     id: "hoy",
     etiqueta: "Hoy",
-    vacia: "Aquí verás qué publicar hoy y qué te falta por subir. Llega con el ticket 326: todavía no hay un pipeline de media que mostrar.",
+    vacia: "Aquí verás qué publicar hoy y qué te falta por subir. Llega pronto: todavía no hay un pipeline de media que mostrar.",
   },
   {
     id: "banco",
     etiqueta: "Banco",
-    vacia: "Aquí vivirá el banco de contenido y de ideas. Llega con los tickets 324 y 325.",
+    vacia: "Aquí vivirá el banco de contenido y de ideas. Llega pronto.",
   },
   {
     id: "insights",
     etiqueta: "Insights",
-    vacia: "Aquí verás qué contenido trae leads y ventas. Llega con el ticket 330, cuando la escalera de conversión se cruce con cada pieza.",
+    vacia: "Aquí verás qué contenido trae leads y ventas. Llega pronto, cuando la escalera de conversión se cruce con cada pieza.",
   },
   {
     id: "info",
