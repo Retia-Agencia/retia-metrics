@@ -1388,11 +1388,11 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     { admiteObjetivo: true, unidadesDePartes: ["conteo", "conteo"] },
   ),
   meta: texto(
-    "Cuántos cupos quiere vender la empresa en la cohorte.", "conteo", ["lo escribe quien administra el programa en Configuración de Hoy"],
+    "Cuántos cupos quiere vender la empresa en la cohorte.", "suma", ["la meta de cada SKU de la cohorte que cuenta como cupo, que se cambia en el SKU (pestaña Ventas del programa)"],
     [{ nombre: "Cupos", explicacion: "Ventas. No se reparte entre closers: un closer aporta ventas, no tiene objetivo propio." }],
   ),
   objetivo_cohorte: texto(
-    "Cuántos cupos quiere vender la empresa en toda la cohorte.", "conteo", ["lo escribe quien administra el programa en Configuración de Hoy"],
+    "Cuántos cupos quiere vender la empresa en toda la cohorte.", "suma", ["la meta de cada SKU de la cohorte que cuenta como cupo, que se cambia en el SKU (pestaña Ventas del programa)"],
     [{ nombre: "Objetivo", explicacion: "Es el valor del que se reparten el esperado, lo que falta y la proyección." }],
   ),
   objetivo_de_leads: texto(

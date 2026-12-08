@@ -6,15 +6,17 @@ import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { estadoDeCohorteSql } from "@/lib/cohortes/estado";
 import { hoyEnBogota } from "@/lib/format";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
-import { inicioClasesDelCicloSql, metaCuposDelCicloSql, metaLeadsDiaDelProgramaSql } from "@/lib/cohortes/del-sku";
+import { inicioClasesDelCicloSql, metaCuposDelCicloSql } from "@/lib/cohortes/del-sku";
 
 export interface DatosConfiguracionHoy {
   programa: {
     id: string; nombre: string; slug: string; webUrl: string | null; calendlyUrl: string | null;
     diasSinActividad: number; cortePagoRapidoDias: number | null; muestraMinimaConversion: number;
+    /** La meta de leads por día es del programa (ADR 0151 punto 5): existe con o sin cohorte activa. */
+    metaLeadsDia: number | null;
   };
   cohorte: null | {
-    id: string; programId: string; codigo: string; metaCupos: number; metaLeadsDia: number | null; precioUsd: number | null;
+    id: string; programId: string; codigo: string; metaCupos: number; precioUsd: number | null;
     fechaInicioClases: string | null; fechaInicioVentas: string | null; fechaCierreVentas: string | null; estado: "futuro" | "activo" | "cerrado";
   };
   objetivo: null | { id: string; meta: number };
@@ -38,12 +40,12 @@ async function leerConfiguracion(
       id: programs.id, nombre: programs.nombre, slug: programs.slug,
       webUrl: programs.webUrl, calendlyUrl: programs.calendlyUrl,
       diasSinActividad: programs.diasSinActividad, cortePagoRapidoDias: programs.cortePagoRapidoDias,
-      muestraMinimaConversion: programs.muestraMinimaConversion,
+      muestraMinimaConversion: programs.muestraMinimaConversion, metaLeadsDia: programs.metaLeadsDia,
     }).from(programs).where(eq(programs.id, programId)).limit(1),
     db.select({
-      // La meta de cupos y el inicio de clases salen de los SKUs del ciclo; la meta de leads, del programa (ADR 0151).
+      // La meta de cupos y el inicio de clases salen de los SKUs del ciclo; la meta de leads va con el programa (ADR 0151).
       id: cohorts.id, programId: cohorts.programId, codigo: cohorts.codigo, metaCupos: metaCuposDelCicloSql(),
-      metaLeadsDia: metaLeadsDiaDelProgramaSql(), fechaInicioClases: inicioClasesDelCicloSql(),
+      fechaInicioClases: inicioClasesDelCicloSql(),
       fechaInicioVentas: cohorts.fechaInicioVentas, fechaCierreVentas: cohorts.fechaCierreVentas, estado: estadoDeCohorteSql(hoy),
     }).from(cohorts).where(and(eq(cohorts.programId, programId), eq(estadoDeCohorteSql(hoy), "activo"))).limit(1),
   ]);

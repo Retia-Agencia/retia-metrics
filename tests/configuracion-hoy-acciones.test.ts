@@ -141,5 +141,11 @@ describe("378: la meta de leads del día y de la semana sale de UNA función (N1
     const cifras = cifrasDeObjetivosDelPrograma({ objetivos, programa: "Hoy A", lunes: rangoDeLaSemana(hoy).desde });
     expect(cifras.leads.linea).toMatchObject({ antes: "Objetivo de leads: ", cifra: "40 por día" });
     expect(cifras.semana.leads.deMeta).toBe("de 200");
+
+    // El panel de Configuración también la muestra sin cohorte activa: viaja con el programa, no con la cohorte.
+    const { leerConfiguracionDeHoy } = await import("@/lib/queries/configuracion-de-hoy");
+    const configuracion = await leerConfiguracionDeHoy(programId, db);
+    expect(configuracion?.cohorte).toBeNull();
+    expect(configuracion?.programa.metaLeadsDia).toBe(40);
   });
 });
