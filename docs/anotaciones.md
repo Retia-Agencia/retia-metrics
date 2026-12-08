@@ -496,3 +496,10 @@ El boceto v1 de la Cifra y de Hub › Pauta (artifact privado de Mani). Todas re
 | A-188 | Hub › Cómo se calcula | cambio | Debe mostrar la fórmula y explicar las variables; ver la lista completa está bien; **nunca convenciones del backend** ("§3 M3 · lib/queries/hechos/agenda.ts"): la usan Gerencia y Pauta | 419 (DM-9) | resuelta en el boceto |
 | A-189 | Hub › tablas y toda cifra | aclaración | ¿El cambio en cantidad y porcentaje es contra la columna anterior? Sí. Toda duda sobre cómo leer los números de una tarjeta se responde al abrirla: qué es cada número y etiqueta, la fórmula en bloque con sus variables y la evidencia | 419, 414 | resuelta en el boceto |
 | A-190 | Hub › gráficas | cambio | La gráfica tiene que ser interactiva, no una imagen estática: tooltip, clic a la explicación, leyenda, zoom. Y filtros flexibles (Gerencia y Pauta los pidieron) | 420 | resuelta en el boceto |
+
+## Recorrido · 8-dic · Claude (closer y gerente, dev:local)
+
+| Id | Pantalla | Tipo | Anotación | Destino | Estado |
+|---|---|---|---|---|---|
+| A-191 | Ficha del deal › SKUs, Deals (Kanban), Students, `ficha_de_deal` del MCP | bug | Un deal con sobrepago (vendido USD 717,30, abonado USD 797,00) decía «Por cobrar USD -79,70», «USD -79,70» en la tarjeta y en Students: un menos delante le dice al closer que la persona debe plata cuando pagó de más. Toda pantalla pasa por `saldoLegible` («Sobrepago USD 79,70»); `porCobrarUsd` de la línea nunca es negativo y el MCP `por_cobrar` sale >= 0 sin propiedades nuevas. | PR `fix/saldo-negativo-y-formato` | en PR |
+| A-192 | Hub › Pauta (Profit), todo monto | usabilidad | Convivían «USD -300,00» (`usd()`) y «−USD 317,30» (diferencias). `usd`, `cop` y `monto` escriben un negativo con el menos tipográfico antes de la moneda: «−USD 300,00». | PR `fix/saldo-negativo-y-formato` | en PR |

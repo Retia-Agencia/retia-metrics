@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DatoOVacio } from "@/components/dato-o-vacio";
-import { abreviado, diaLegibleEnBogota, fecha, fechaDeInstanteEnBogota, horaDelDiaEnBogota, horaEnBogota, horaEnPunto, horaLegibleEnBogota, instanteDeBogota, isoEnBogota, monto, pct, pctDePuntos, razon, saldoLegible } from "@/lib/format";
+import { abreviado, diaLegibleEnBogota, fecha, fechaDeInstanteEnBogota, horaDelDiaEnBogota, horaEnBogota, horaEnPunto, horaLegibleEnBogota, instanteDeBogota, isoEnBogota, monto, pct, pctDePuntos, razon, saldoEnUnaFrase, saldoLegible, usd } from "@/lib/format";
 
 /**
  * Ticket 005 — la moneda va SIEMPRE al lado del numero y nunca se convierte
@@ -23,6 +23,24 @@ describe("monto con su moneda", () => {
     // El dia que el negocio registre un abono en otra moneda, el numero no puede
     // salir desnudo ni convertido a USD.
     expect(monto(10, "EUR")).toBe("EUR 10,00");
+  });
+});
+
+/** Pauta (Profit) mostraba "USD -300,00" junto a "−USD 317,30" de la diferencia: un negativo se escribe de una sola forma. */
+describe("dinero negativo", () => {
+  it("el menos tipografico va antes de la moneda, igual que en las diferencias", () => {
+    expect(usd(-300)).toBe("\u2212USD 300,00");
+    expect(monto(-300, "USD")).toBe("\u2212USD 300,00");
+    expect(usd(-0.001)).toBe("USD 0,00");
+    // Borde: Math.round(-0,5) es -0 (sin menos) pero Intl redondeaba el abs a 0,01: signo y magnitud salen del mismo redondeo.
+    expect(usd(-0.005)).toBe("USD 0,00");
+    expect(usd(0.005)).toBe("USD 0,01");
+  });
+
+  it("un sobrepago se escribe en una frase con su etiqueta, nunca con menos (tarjeta del Kanban, Students)", () => {
+    expect(saldoEnUnaFrase(-79.7, "USD")).toBe("Sobrepago USD 79,70");
+    expect(saldoEnUnaFrase(100, "USD")).toBe("USD 100,00");
+    expect(saldoEnUnaFrase(null, "USD")).toBeNull();
   });
 });
 

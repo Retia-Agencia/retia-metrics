@@ -143,7 +143,7 @@ export async function exigirSaldoParaAbono(
   const monto = Number(entrada.monto);
   if (monto > antes.saldo && !entrada.confirmarSobrepago) {
     throw new ErrorDeApp(
-      `El abono (${usd(monto)}) supera el saldo de la línea (${usd(antes.saldo)}). Si el pago entró así, confírmalo como sobrepago.`,
+      `El abono (${usd(monto)}) supera el saldo de la línea (${usd(Math.max(0, antes.saldo))}). Si el pago entró así, confírmalo como sobrepago.`,
       422,
     );
   }
@@ -280,7 +280,7 @@ export async function registrarAbono(
           etiqueta: emailLead,
           campo: "sobrepago",
           valorAnterior: saldoAntes.toFixed(2),
-          valorNuevo: `Sobrepago confirmado de ${usd(sobrepago)} sobre un saldo de ${usd(saldoAntes)}.`,
+          valorNuevo: `Sobrepago confirmado de ${usd(sobrepago)} sobre un saldo de ${usd(Math.max(0, saldoAntes))}.`,
           origen: opciones.origen ?? "app",
           userId: actor.userId,
         });

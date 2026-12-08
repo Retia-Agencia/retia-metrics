@@ -8,7 +8,7 @@ import { esAdministrador, esRolValido, ROLES_QUE_VEN_STUDENTS, trabajaLeads } fr
 import { db } from "@/lib/db";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { ORDENES_STUDENTS } from "@/lib/queries/estudiantes";
-import { cop, fecha, fechaDeInstanteEnBogota, hoyEnBogota, num, usd } from "@/lib/format";
+import { cop, saldoEnUnaFrase, fecha, fechaDeInstanteEnBogota, hoyEnBogota, num, usd } from "@/lib/format";
 import { PageShell } from "@/components/page-shell";
 import { PantallaFija } from "@/components/layout/pantalla-fija";
 import { enlaceConVuelta, origenDeLaPagina } from "@/lib/navegacion/volver";
@@ -201,9 +201,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                     ? "Moneda distinta"
                     : resumenLinea?.saldo.valor == null
                       ? (moneda === "cop" ? "COP sin TRM" : "USD sin definir")
-                      : moneda === "cop"
-                        ? cop(resumenLinea.saldo.valor)
-                        : usd(resumenLinea.saldo.valor);
+                      : saldoEnUnaFrase(resumenLinea.saldo.valor, moneda === "cop" ? "COP" : "USD");
                   const href = enlaceConVuelta(`/p/${programa.slug}/deals/${f.dealId}`, origen);
                   const hrefLead = enlaceConVuelta(`/p/${programa.slug}/leads/${f.leadId}`, origen);
                   return <Fragment key={linea?.lineaId ?? `sin-sku:${f.dealId}`}>

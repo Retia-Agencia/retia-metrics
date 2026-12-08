@@ -13,7 +13,10 @@ export interface LineaDeDealVisible {
   precioListaUsd: number;
   valorVendidoUsd: number;
   recaudadoUsd: number;
+  /** Lo que falta por pagar, nunca negativo: un sobrepago no es deuda (`sobrepagoUsd` lo lleva aparte). */
   porCobrarUsd: number | null;
+  /** Lo pagado de mas sobre el valor vendido (>= 0). La UI lo escribe con `saldoLegible`; el MCP no lo expone. */
+  sobrepagoUsd: number;
   abonosVigentes: number;
   estado: "propuesta" | "vendida" | "anulada";
 }
@@ -29,6 +32,7 @@ export async function lineasVisiblesDelDeal(db: Db, dealId: string): Promise<Lin
   const saldos = await saldosDeLineas(db, [dealId]);
   return filas.map(({ linea, sku, cohorte }) => {
     const saldo = saldos.get(linea.id);
+    const saldoCrudo = saldo?.saldo ?? (linea.anuladaEn ? null : Number(linea.valorVendidoUsd));
     return {
       id: linea.id,
       skuId: sku.id,
@@ -38,7 +42,8 @@ export async function lineasVisiblesDelDeal(db: Db, dealId: string): Promise<Lin
       precioListaUsd: Number(linea.precioListaUsd),
       valorVendidoUsd: Number(linea.valorVendidoUsd),
       recaudadoUsd: saldo?.abonado ?? 0,
-      porCobrarUsd: saldo?.saldo ?? (linea.anuladaEn ? null : Number(linea.valorVendidoUsd)),
+      porCobrarUsd: saldoCrudo == null ? null : Math.max(0, saldoCrudo),
+      sobrepagoUsd: saldoCrudo != null && saldoCrudo < 0 ? -saldoCrudo : 0,
       abonosVigentes: saldo?.abonosVigentes ?? 0,
       estado: linea.anuladaEn ? "anulada" : saldo?.vendida ? "vendida" : "propuesta",
     };
