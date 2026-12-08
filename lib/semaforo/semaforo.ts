@@ -1,6 +1,6 @@
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
-import { and, desc, eq, lte } from "drizzle-orm";
-import { fotosPauta, pautaSincronizaciones } from "@/lib/db/schema";
+import { and, eq, lte, sql } from "drizzle-orm";
+import { cuentasPublicitarias, fotosPauta } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { diaCalendarioAnterior } from "@/lib/dias-habiles";
 import { fechaDeInstanteEnBogota, instanteDeBogota } from "@/lib/format";
@@ -176,23 +176,26 @@ async function notasDeCalidad(
     umbral: UmbralCostoPorAgenda | null;
   },
 ): Promise<NotaSemaforo[]> {
-  const [ultimoError, ultimoOk, fotoHoy] = await Promise.all([
-    db.select({ inicio: pautaSincronizaciones.inicio }).from(pautaSincronizaciones)
-      .where(eq(pautaSincronizaciones.estado, "error"))
-      .orderBy(desc(pautaSincronizaciones.inicio)).limit(1).then((filas) => filas[0] ?? null),
-    db.select({ inicio: pautaSincronizaciones.inicio }).from(pautaSincronizaciones)
-      .where(eq(pautaSincronizaciones.estado, "ok"))
-      .orderBy(desc(pautaSincronizaciones.inicio)).limit(1).then((filas) => filas[0] ?? null),
+  const [cuentasConError, fotoHoy] = await Promise.all([
+    db.select({
+      nombre: cuentasPublicitarias.nombre,
+      errorEn: cuentasPublicitarias.errorDeSincronizacionEn,
+    }).from(cuentasPublicitarias).where(and(
+      eq(cuentasPublicitarias.programId, args.programId),
+      eq(cuentasPublicitarias.activo, true),
+      sql`${cuentasPublicitarias.errorDeSincronizacionEn} > coalesce(${cuentasPublicitarias.sincronizadaOkEn}, '-infinity'::timestamptz)`,
+    )).orderBy(cuentasPublicitarias.nombre),
     db.select({ id: fotosPauta.id }).from(fotosPauta).where(and(
       eq(fotosPauta.programId, args.programId),
       eq(fotosPauta.fecha, args.hoy),
     )).limit(1).then((filas) => filas[0] ?? null),
   ]);
   const notas: NotaSemaforo[] = [];
-  if (ultimoError && (!ultimoOk || ultimoError.inicio > ultimoOk.inicio)) {
+  for (const cuenta of cuentasConError) {
+    if (!cuenta.errorEn) continue;
     notas.push({
       tipo: "problema",
-      texto: `La última sincronización con Meta falló a las ${partesDeHoraEnBogota(ultimoError.inicio).texto}.`,
+      texto: `La sincronización con Meta falló a las ${partesDeHoraEnBogota(cuenta.errorEn).texto} en la cuenta ${cuenta.nombre}.`,
     });
   }
   if (!fotoHoy && args.gastoComparacion !== null && args.gastoComparacion > 0) {

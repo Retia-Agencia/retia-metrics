@@ -611,4 +611,28 @@ describe("semáforo del programa", () => {
 
     expect(resultado.trayectoria).toMatchObject([{ hora: "20:00", gasto: 70000 }]);
   });
+
+  it("la nota de sincronización con Meta sale solo en el programa cuya cuenta falló, y nombra la cuenta", async () => {
+    const a = await crearPrograma("sync-a");
+    const b = await crearPrograma("sync-b");
+    await db.update(cuentasPublicitarias).set({
+      sincronizadaOkEn: new Date("2026-10-16T09:00:00-05:00"),
+      errorDeSincronizacionEn: new Date("2026-10-16T12:00:00-05:00"),
+      errorDeSincronizacion: "sin permiso",
+    }).where(eq(cuentasPublicitarias.id, b.cuentaId));
+    await db.update(cuentasPublicitarias).set({
+      sincronizadaOkEn: new Date("2026-10-16T12:00:00-05:00"),
+      errorDeSincronizacionEn: new Date("2026-10-16T09:00:00-05:00"),
+    }).where(eq(cuentasPublicitarias.id, a.cuentaId));
+    const args = { ahora: new Date("2026-10-16T13:00:00-05:00"), tipo: "dia" as const };
+
+    const deA = await semaforoDelPrograma(db, { ...args, programId: a.programId });
+    const deB = await semaforoDelPrograma(db, { ...args, programId: b.programId });
+
+    expect(JSON.stringify(deA.notas)).not.toContain("sincronización con Meta");
+    expect(deB.notas).toContainEqual({
+      tipo: "problema",
+      texto: "La sincronización con Meta falló a las 12:00 en la cuenta Cuenta.",
+    });
+  });
 });
