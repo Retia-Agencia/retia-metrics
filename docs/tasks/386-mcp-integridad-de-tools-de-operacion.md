@@ -3,7 +3,7 @@ id: 386
 etapa: mcp
 serves: "ADR 0119 · ADR 0042 (rastro) · ADR 0038 (anular) · ADR 0037 (deal) · ADR 0117 (deshacer)"
 depends: [348, 384]
-status: en curso  # 8-dic: matriz revisada; #209 a #211 y configuración C1 (objetivos y umbrales) #214 (ec686dd3) en main; falta configuración C2 (programa y cohortes) y siguientes, ADR para objetivos de pauta y guía de onboarding
+status: en curso  # 8-dic: matriz revisada; #209 a #211, configuración C1 #214 y ADR 0150 #216 en main; falta configuración C2 (programa y cohortes) y siguientes, y la guía de onboarding
 ---
 
 # 386 — Integridad de las tools de operación del MCP, por rol y por requerimiento
@@ -64,8 +64,11 @@ status: en curso  # 8-dic: matriz revisada; #209 a #211 y configuración C1 (obj
   (ec686dd3, configuración C1): `guardar_objetivo` y `quitar_objetivo` (`editaObjetivosEnMcp`), `copiar_objetivos`
   (`esAdministrador`) y `guardar_umbral` (`configuraPrograma`); tope 76 a 60. La revisión de Codex halló dos fallas,
   corregidas antes del merge: el área canónica (`areaCanonicaDeObjetivo`, compartida con el esquema) y el bloqueo de las
-  filas de objetivos que forman la huella. Los objetivos de pauta no se abren al paid en el MCP sin un ADR que enmiende
-  la lista cerrada del 0149 (decisión de Mani pendiente). Sigue: configuración C2 (programa y cohortes) y la guía.
+  filas de objetivos que forman la huella. Mani decidió abrirle al paid sus objetivos de pauta: ADR 0150
+  (#216, f31069e4), la puerta del programa de una acción MCP es la de su pantalla: operación pide el programa operativo,
+  onboarding `"alcance"` y la pestaña Programa `"ficha"` (`programaDeLaFichaPorSlug`/`PorId`, que deja a administración
+  entrar a programas inactivos, hallazgo de Codex corregido antes del merge). Sigue: configuración C2 (programa y
+  cohortes, ya con la puerta `"ficha"` sin otro ADR) y la guía.
 
 ## Done cuando
 
