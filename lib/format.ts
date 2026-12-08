@@ -43,6 +43,23 @@ export function pct(fraccion: number, decimales = 1): string {
   return `${num(fraccion * 100, decimales)}%`;
 }
 
+/** Cuántos decimales (0 a `max`) hacen falta para escribir `valor` sin perder precisión ni dejar ceros al final. */
+export function decimalesDe(valor: number, max = 2): number {
+  for (let d = 0; d < max; d++) {
+    const k = 10 ** d;
+    if (Math.abs(Math.round(valor * k) / k - valor) < 1e-9) return d;
+  }
+  return max;
+}
+
+/**
+ * Un porcentaje guardado en PUNTOS (15 = 15 %, como la comisión del SKU, los umbrales y los objetivos) escrito con la
+ * precisión con que se guardó: 15 → "15%", 6,7 → "6,7%", 99,99 → "99,99%". `pct` es para fracciones (0,15).
+ */
+export function pctDePuntos(puntos: number, max = 2): string {
+  return pct(puntos / 100, decimalesDe(puntos, max));
+}
+
 /**
  * Una razón entre dos magnitudes (costo por agenda sobre meta, ROAS): "1,25 ×". Dos decimales por defecto.
  * Lleva su unidad "×" siempre, igual que `pct` lleva "%": un número pelado no dice si es razón, cantidad o fracción.

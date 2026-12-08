@@ -13,7 +13,7 @@ import {
 } from "@/app/(app)/p/[programa]/programa/acciones-programa";
 import { codigoDeSku } from "@/lib/catalogo/codigo-de-sku";
 import { DatoOVacio } from "@/components/dato-o-vacio";
-import { fecha, pct, usd } from "@/lib/format";
+import { fecha, pctDePuntos, usd } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -228,7 +228,7 @@ export function SkusDelPrograma({
                 <td className="px-3 py-3">{fila.codigoCohorte}</td>
                 <td className="px-3 py-3 font-mono text-xs">{fila.sku.codigo}</td>
                 <td className="cifra px-3 py-3 whitespace-nowrap">{usd(Number(fila.sku.precioListaUsd))}</td>
-                <td className="cifra px-3 py-3"><DatoOVacio valor={fila.sku.comisionPorcentaje === null ? null : Number(fila.sku.comisionPorcentaje)}>{(v) => pct(v / 100, Number.isInteger(v) ? 0 : 1)}</DatoOVacio></td>
+                <td className="cifra px-3 py-3"><DatoOVacio valor={fila.sku.comisionPorcentaje === null ? null : Number(fila.sku.comisionPorcentaje)}>{(v) => pctDePuntos(v)}</DatoOVacio></td>
                 <td className="cifra px-3 py-3 whitespace-nowrap">{textoDeVentana(fila.sku.fechaInicioVentas, fila.sku.fechaCierreVentas)}</td>
                 <td className="cifra px-3 py-3 whitespace-nowrap">{fila.sku.fechaInicioClases ? fecha(fila.sku.fechaInicioClases) : "—"}</td>
                 <td className="cifra px-3 py-3 whitespace-nowrap">

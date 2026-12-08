@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatoOVacio } from "@/components/dato-o-vacio";
-import { cop, fecha, num, pct, razon } from "@/lib/format";
+import { cop, fecha, num, pctDePuntos, razon } from "@/lib/format";
 import type {
   AreaDeObjetivo,
   ObjetivoDeCohorte,
@@ -86,7 +86,7 @@ function valorConUnidad(valor: number, unidad: MetricaEditable["unidad"]): strin
   if (unidad === "COP") return cop(valor);
   if (unidad === "razon") return razon(valor);
   // El valor ya viene en puntos porcentuales (15 = 15 %); `pct` espera la fracción.
-  if (unidad === "porcentaje") return pct(valor / 100, 2);
+  if (unidad === "porcentaje") return pctDePuntos(valor);
   return num(valor, 2);
 }
 

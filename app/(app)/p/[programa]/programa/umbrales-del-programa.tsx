@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { MetricaConUmbral } from "@/lib/catalogo/umbrales";
-import { pct } from "@/lib/format";
+import { pctDePuntos } from "@/lib/format";
 import { guardarUmbralAccion } from "./acciones-umbrales";
 
 /** Lo que la página le pasa por métrica: su nombre y su umbral si ya existe. */
@@ -73,7 +73,7 @@ function FilaDeUmbral({
         <span className="font-medium">{umbral.nombre}: </span>
         {umbral.aceptable === null
           ? <span className="text-muted-foreground">sin umbral</span>
-          : `bajo ${pct(umbral.aceptable / 100, Number.isInteger(umbral.aceptable) ? 0 : 1)} durante ${umbral.diasSeguidos} días hábiles${umbral.activo ? "" : " (inactivo)"}`}
+          : `bajo ${pctDePuntos(umbral.aceptable)} durante ${umbral.diasSeguidos} días hábiles${umbral.activo ? "" : " (inactivo)"}`}
       </div>
     );
   }

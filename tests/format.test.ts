@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DatoOVacio } from "@/components/dato-o-vacio";
-import { abreviado, diaLegibleEnBogota, fecha, fechaDeInstanteEnBogota, horaDelDiaEnBogota, horaEnBogota, horaEnPunto, horaLegibleEnBogota, instanteDeBogota, isoEnBogota, monto, pct, razon, saldoLegible } from "@/lib/format";
+import { abreviado, diaLegibleEnBogota, fecha, fechaDeInstanteEnBogota, horaDelDiaEnBogota, horaEnBogota, horaEnPunto, horaLegibleEnBogota, instanteDeBogota, isoEnBogota, monto, pct, pctDePuntos, razon, saldoLegible } from "@/lib/format";
 
 /**
  * Ticket 005 — la moneda va SIEMPRE al lado del numero y nunca se convierte
@@ -168,6 +168,17 @@ describe("razón con su unidad", () => {
   it("pct escribe la fracción con su % pegado, para que una pantalla no lo arme a mano", () => {
     expect(pct(0.25)).toBe("25,0%");
     expect(pct(0.1523, 2)).toBe("15,23%");
+  });
+});
+
+describe("porcentaje guardado en puntos conserva su precisión", () => {
+  it("sin ceros al final y hasta dos decimales", () => {
+    expect(pctDePuntos(15)).toBe("15%");
+    expect(pctDePuntos(6.7)).toBe("6,7%");
+    expect(pctDePuntos(10.04)).toBe("10,04%");
+    expect(pctDePuntos(6.67)).toBe("6,67%");
+    expect(pctDePuntos(99.99)).toBe("99,99%");
+    expect(pctDePuntos(0)).toBe("0%");
   });
 });
 
