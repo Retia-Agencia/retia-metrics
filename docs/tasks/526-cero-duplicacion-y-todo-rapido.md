@@ -53,4 +53,11 @@ JavaScript de primera carga y prefetch (443). Rutas sin tráfico en la ventana: 
 - **8-dic, medidor entre copias (#238, `fb0d9c60`).** El logger de Drizzle era el de la copia de `lib/db/medidor.ts` que creó
   la base; si la creó un route handler, las páginas de esa instancia no escribían `costo`. Cada copia se registra en
   `globalThis` (máximo 8). Condición para que la casilla de producción sea creíble.
+- **8-dic, dos residuales de la fase 1.** Medidos con `dev:local` (closer en `deals/[id]`, gerente en `/media`). `deals/[id]`: la
+  ficha clasifica cada grupo de cambios del registro y cada clasificación leía el deal (o la llamada) otra vez; un deal con 6
+  grupos daba 5 idénticas. Ahora `eventosDeshacibles` lee cada registro una vez por proyección (`lib/deshacer/deshacer.ts`; la
+  consulta de Drizzle es «thenable», se ejecuta una sola vez con `Promise.resolve`). `/media`: `destinosDelPrograma` (la fuente
+  principal) se leía por cada link de pieza del mismo programa, y un link fijo se resolvía dos veces (lista y pestaña de links).
+  Ahora la fuente se recuerda por solicitud y el cargador resuelve cada pieza una vez. Antes 1 a 5 idénticas en 6 de 10 deals y
+  6 en `/media`; después 0 en los 10 deals y 0 en `/media`. El guardián siembra ambos casos en un describe aparte (no mueve los topes).
 - **Falta:** ventana de 24 h en producción desde el deploy de `fb0d9c60` (8-dic 14:46 Bogotá); al cerrar no había tráfico.
