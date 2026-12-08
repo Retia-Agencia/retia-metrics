@@ -16,14 +16,16 @@ export interface DefinicionMetricaObjetivo {
 
 /** Definición exhaustiva: agregar una métrica al enum obliga a describirla aquí. */
 export const DEFINICION_METRICAS_OBJETIVO: Record<MetricaObjetivo, DefinicionMetricaObjetivo> = {
+  // ADR 0151 punto 6: retirado. La meta de cupos es de cada SKU (`skus.meta_cupos`); el valor se queda en el enum de
+  // la base (quitar un valor de un enum de Postgres no vale la pena), sin lector: nadie lo ofrece, escribe ni lee.
   cupos: {
     nombre: "Cupos",
-    descripcion: "Ventas que debe alcanzar la cohorte.",
+    descripcion: "Retirado: la meta de cupos es de cada SKU.",
     sentido: "mayor_es_mejor",
     unidad: "conteo",
     admiteArea: true,
     dePauta: false,
-    lector: "122",
+    lector: null,
   },
   costo_por_agenda: {
     nombre: "Costo por agenda",

@@ -6,6 +6,7 @@ import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { estadoDeCohorteSql } from "@/lib/cohortes/estado";
 import { hoyEnBogota } from "@/lib/format";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
+import { inicioClasesDelCicloSql, metaCuposDelCicloSql, metaLeadsDiaDelProgramaSql } from "@/lib/cohortes/del-sku";
 
 export interface DatosConfiguracionHoy {
   programa: {
@@ -40,8 +41,9 @@ async function leerConfiguracion(
       muestraMinimaConversion: programs.muestraMinimaConversion,
     }).from(programs).where(eq(programs.id, programId)).limit(1),
     db.select({
-      id: cohorts.id, programId: cohorts.programId, codigo: cohorts.codigo, metaCupos: cohorts.metaCupos,
-      metaLeadsDia: cohorts.metaLeadsDia, fechaInicioClases: cohorts.fechaInicioClases,
+      // La meta de cupos y el inicio de clases salen de los SKUs del ciclo; la meta de leads, del programa (ADR 0151).
+      id: cohorts.id, programId: cohorts.programId, codigo: cohorts.codigo, metaCupos: metaCuposDelCicloSql(),
+      metaLeadsDia: metaLeadsDiaDelProgramaSql(), fechaInicioClases: inicioClasesDelCicloSql(),
       fechaInicioVentas: cohorts.fechaInicioVentas, fechaCierreVentas: cohorts.fechaCierreVentas, estado: estadoDeCohorteSql(hoy),
     }).from(cohorts).where(and(eq(cohorts.programId, programId), eq(estadoDeCohorteSql(hoy), "activo"))).limit(1),
   ]);

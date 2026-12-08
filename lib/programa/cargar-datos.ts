@@ -3,7 +3,7 @@ import { administraUsuarios, configuraPrograma } from "@/lib/auth/roles";
 import { cuentasPorPrograma } from "@/lib/calendly/cuentas";
 import { membresiasConCalendly, listarUsuarios } from "@/lib/catalogo/usuarios";
 import { cuentasDelPrograma, cuentasDisponibles } from "@/lib/catalogo/meta";
-import { cuposSinAsignar, objetivosDeCohortes } from "@/lib/catalogo/objetivos";
+import { objetivosDeCohortes } from "@/lib/catalogo/objetivos";
 import { reporteDelPrograma } from "@/lib/catalogo/reportes-whatsapp";
 import { cierreDeVentasDelPrograma } from "@/lib/catalogo/cierres-de-ventas-whatsapp";
 import { umbralesDelPrograma } from "@/lib/catalogo/umbrales";
@@ -51,7 +51,6 @@ export async function cargarDatosDePrograma(db: Db, entrada: {
   const umbrales = seccion === "ventas" ? await umbralesDelPrograma(db, programa.id) : [];
   const objetivos = seccion === "ventas" ? await objetivosDeCohortes(db, cohortes.map((cohorte) => cohorte.id)) : [];
   const costoReciente = seccion === "ventas" ? await costoPorAgendaDeLosUltimosHabiles(db, { programId: programa.id, hoy: entrada.hoy, dias: 7 }) : null;
-  const sinAsignar = seccion === "ventas" ? await Promise.all(cohortes.map((cohorte) => cuposSinAsignar(db, cohorte.id))) : cohortes.map(() => 0);
   const cargarIntegraciones = seccion === "integraciones" || enRecorrido;
   const estadosIntegraciones = cargarIntegraciones ? await estadoDeIntegraciones(db, programa.id) : [];
   const resumenCapi = cargarIntegraciones ? await resumenMetaCapi(db, programa.id) : { enviado: 0, fallido: 0, vencido: 0, omitido: 0, enviadosConFbc: 0, enviadosTotal: 0 };
@@ -75,5 +74,5 @@ export async function cargarDatosDePrograma(db: Db, entrada: {
   const vistaPrevia = seccion === "integraciones"
     ? await vistaPreviaDelReporte(db, { programId: programa.id, programa: programa.nombre, slug: programa.slug, origen: entrada.origen, ahora: entrada.ahora })
     : { dia: null, cierre: null, aviso: null };
-  return { ficha, configura, puedeAgregarMiembros, enRecorrido, activa, pasos, fuentesAdmin, membresias, usuarios, cuentas, seccion, umbrales, objetivos, costoReciente, sinAsignar, estadosIntegraciones, resumenCapi, cuentasMeta, consultaMeta, reporteWhatsapp, objetivosDelReporte, cierreDeVentas, vistaPrevia };
+  return { ficha, configura, puedeAgregarMiembros, enRecorrido, activa, pasos, fuentesAdmin, membresias, usuarios, cuentas, seccion, umbrales, objetivos, costoReciente, estadosIntegraciones, resumenCapi, cuentasMeta, consultaMeta, reporteWhatsapp, objetivosDelReporte, cierreDeVentas, vistaPrevia };
 }

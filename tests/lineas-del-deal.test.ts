@@ -68,9 +68,10 @@ beforeEach(async () => {
   ]).returning();
   cohortId = cohortes[0].id;
   cohort2Id = cohortes[1].id;
+  // ADR 0151: el inicio de clases es del SKU; con él se ordenan los ciclos de «Ventas por cohorte».
   const filasSku = await db.insert(skus).values([
-    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId, codigo: "lineas_376_programa_virtual_c1", precioListaUsd: "100", cuentaComoCupo: true, comisionPorcentaje: "10" },
-    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId: cohort2Id, codigo: "lineas_376_programa_virtual_c2", precioListaUsd: "120", cuentaComoCupo: true, comisionPorcentaje: "10" },
+    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId, codigo: "lineas_376_programa_virtual_c1", precioListaUsd: "100", cuentaComoCupo: true, comisionPorcentaje: "10", fechaInicioClases: "2026-12-01" },
+    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId: cohort2Id, codigo: "lineas_376_programa_virtual_c2", precioListaUsd: "120", cuentaComoCupo: true, comisionPorcentaje: "10", fechaInicioClases: "2027-01-02" },
     { programId, nombre: "Uno a uno", slug: "uno_a_uno", cohortId, codigo: "lineas_376_uno_a_uno_c1", precioListaUsd: "50" },
   ]).returning();
   virtual1 = filasSku[0].id;

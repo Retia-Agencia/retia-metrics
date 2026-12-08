@@ -173,11 +173,13 @@ it("la anterior es del mismo programa y A nuevo alimenta las consultas existente
   await sembrarDosClosers();
   const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro", nombre: "Otro" }).returning();
   const base = { metaCupos: 30 };
-  await db.insert(cohorts).values([
+  const ciclos = await db.insert(cohorts).values([
     { ...base, programId: programaA, codigo: "C2", fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
     { ...base, programId: programaA, codigo: "C1", fechaInicioClases: "2026-09-01", fechaInicioVentas: "2026-08-03", fechaCierreVentas: "2026-08-31" },
     { ...base, programId: otro.id, codigo: "AJENA", fechaInicioClases: "2026-09-20", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-19" },
-  ]);
+  ]).returning();
+  // ADR 0151: el inicio de clases que ordena las anteriores es el de los SKUs de cada ciclo.
+  for (const ciclo of ciclos) await skuVirtualDePrueba(db, ciclo.id);
   const vista = await armarVistaDelDashboard({ programId: programaA, hoy: HOY, preset: "hoy", periodo: { preset: "desde_el_inicio" } }, db);
   expect(vista.periodo.b).toEqual({ desde: "2026-08-03", hasta: "2026-08-17" });
   expect(vista.anterior).not.toBeNull();

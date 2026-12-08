@@ -18,6 +18,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
+import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 /**
  * Ticket 352 (ADR 0115 N1, N2): la venta tiene UNA definicion (deal hoy en Abonado o Completo, dia de su
@@ -49,6 +50,8 @@ beforeEach(async () => {
     programId, codigo: "C1", metaCupos: 20,
     fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-10-12", fechaCierreVentas: "2026-11-04", }).returning();
   cohortId = c.id;
+  // ADR 0151: la meta de cupos del ciclo es la de su SKU con cupo.
+  await skuVirtualDePrueba(db, cohortId);
 });
 
 async function venta(etapa: EtapaDeal, dia: string, historialExtra: Array<{ de: EtapaDeal; a: EtapaDeal; dia: string }> = []) {

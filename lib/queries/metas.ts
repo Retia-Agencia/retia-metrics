@@ -11,6 +11,7 @@ import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import { vigente } from "@/lib/queries/vigente";
 import { ciclosDelDeal } from "@/lib/queries/deal-en-ciclo";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
+import { metaCuposDelCicloSql } from "@/lib/cohortes/del-sku";
 
 export interface CohorteParaMetas {
   id: string;
@@ -318,7 +319,8 @@ async function cohortesParaMetas(db: Db, programId: string) {
     .select({
       id: cohorts.id,
       codigo: cohorts.codigo,
-      metaCupos: cohorts.metaCupos,
+      // La meta del ciclo es la suma de sus SKUs con cupo (ADR 0151 punto 4).
+      metaCupos: metaCuposDelCicloSql(),
       fechaInicioVentas: cohorts.fechaInicioVentas,
       fechaCierreVentas: cohorts.fechaCierreVentas,
     })

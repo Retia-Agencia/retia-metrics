@@ -51,7 +51,7 @@ beforeEach(async () => {
     fechaInicioClases: inicio,
     estado,
   });
-  const [a, b] = await db.insert(cohorts).values([cohorte("C1", "cerrado", "2026-09-05"), cohorte("C2", "activo", "2026-10-15")]).returning();
+  const [a, b] = await db.insert(cohorts).values([cohorte("C1", "cerrado", "2026-09-05"), cohorte("C2", "activo", "2026-11-01")]).returning();
   c1 = a.id;
   c2 = b.id;
   const [u] = await db.insert(users).values({ email: "maru@retiagrowth.com", nombre: "Maru", rol: "closer", closerId: "Maru" }).returning();

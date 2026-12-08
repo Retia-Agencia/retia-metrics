@@ -19,6 +19,9 @@ import { moldeDeCatalogo } from "./molde";
 import { exigirProgramaEnAlcance } from "./acceso-programa";
 
 export const AREAS_DE_OBJETIVO = ["paid", "organico", "referidos"] as const;
+
+/** El 400 de un objetivo `cupos` (ADR 0151 punto 6): la pantalla y el MCP lo muestran tal cual. */
+export const MENSAJE_CUPOS_ES_DEL_SKU = "La meta de cupos es de cada SKU: se fija en el SKU que cuenta como cupo, no como objetivo de la cohorte.";
 export type AreaDeObjetivo = (typeof AREAS_DE_OBJETIVO)[number];
 export type MonedaDeObjetivo = "COP" | "USD";
 
@@ -41,11 +44,13 @@ const esquemaEntradaObjetivo = z
   })
   .superRefine((datos, ctx) => {
     const definicion = DEFINICION_METRICAS_OBJETIVO[datos.metrica];
-    if (datos.metrica === "cupos" && datos.area === null) {
+    // ADR 0151 punto 6: la meta de cupos es de cada SKU con cupo (`skus.meta_cupos`), no un objetivo del ciclo. El valor
+    // `cupos` sigue en el enum de la base (quitarlo de un enum de Postgres no vale la pena), pero nadie lo escribe ni lo lee.
+    if (datos.metrica === "cupos") {
       ctx.addIssue({
         code: "custom",
-        path: ["area"],
-        message: "Los cupos totales se definen en la meta de la cohorte; elige un área.",
+        path: ["metrica"],
+        message: MENSAJE_CUPOS_ES_DEL_SKU,
       });
     }
     if (datos.aceptable !== null) {
@@ -81,7 +86,6 @@ export const esquemaObjetivo = esquemaEntradaObjetivo.transform((datos) => {
 });
 
 export type EntradaObjetivo = z.input<typeof esquemaObjetivo> & { moneda?: unknown };
-type ObjetivoValidado = z.output<typeof esquemaObjetivo>;
 
 export interface ObjetivoDeCohorte {
   id: string;
@@ -171,52 +175,6 @@ export async function metaActivaDeObjetivo(
     .limit(1));
 }
 
-async function datosDeCupos(db: Db, cohortId: string, excluirId?: string, bloquear = false) {
-  // Las escrituras bloquean la cohorte: dos repartos concurrentes no pueden leer ambos el mismo
-  // saldo y exceder juntos la meta. La lectura para pantalla no necesita ese bloqueo.
-  const filasCohorte = bloquear
-    ? await db
-        .select({ metaCupos: cohorts.metaCupos })
-        .from(cohorts)
-        .where(eq(cohorts.id, cohortId))
-        .for("update")
-    : await db
-        .select({ metaCupos: cohorts.metaCupos })
-        .from(cohorts)
-        .where(eq(cohorts.id, cohortId));
-  const [cohorte] = filasCohorte;
-  if (!cohorte) throw new ErrorDeApp("No existe la cohorte.", 404);
-
-  const condiciones = [
-    eq(objetivos.cohortId, cohortId),
-    eq(objetivos.metrica, "cupos"),
-    eq(objetivos.activo, true),
-    sql`${objetivos.area} is not null`,
-  ];
-  if (excluirId) condiciones.push(ne(objetivos.id, excluirId));
-  const [fila] = await db
-    .select({ suma: sql<number>`coalesce(sum(${objetivos.meta}), 0)` })
-    .from(objetivos)
-    .where(and(...condiciones));
-  return { metaCupos: cohorte.metaCupos, asignados: Number(fila?.suma ?? 0) };
-}
-
-async function validarReparto(
-  db: Db,
-  datos: ObjetivoValidado,
-  opciones?: { excluirId?: string; incluir?: boolean },
-) {
-  if (datos.metrica !== "cupos" || datos.area === null || opciones?.incluir === false) return;
-  const { metaCupos, asignados } = await datosDeCupos(db, datos.cohortId, opciones?.excluirId, true);
-  const total = asignados + Number(datos.meta);
-  if (total > metaCupos) {
-    throw new ErrorDeApp(
-      `Los cupos por área sumarían ${total} y la meta de la cohorte es ${metaCupos}.`,
-      400,
-    );
-  }
-}
-
 async function normalizarEscritura<T>(fn: () => Promise<T>): Promise<T> {
   return normalizando(async () => {
     try {
@@ -242,7 +200,6 @@ async function crearEnTransaccion(db: Db, actor: ActorObjetivos, input: EntradaO
   if (!METRICAS_OFRECIDAS.includes(datos.metrica)) {
     throw new ErrorDeApp("Esa métrica todavía no tiene quien la lea.", 400);
   }
-  await validarReparto(db, datos);
   return aObjetivo((await catalogo(db, nota).crear(actor.id, datos, origen)) as typeof objetivos.$inferSelect);
 }
 
@@ -282,7 +239,6 @@ export async function editarObjetivo(db: Db, actor: ActorObjetivos, id: string, 
       if (!METRICAS_OFRECIDAS.includes(datos.metrica)) {
         throw new ErrorDeApp("Esa métrica todavía no tiene quien la lea.", 400);
       }
-      await validarReparto(tx, datos, { excluirId: id, incluir: actual.activo });
       return aObjetivo((await catalogo(tx).editar(actor.id, id, datos, opciones.origen)) as typeof objetivos.$inferSelect);
     }),
   );
@@ -302,11 +258,6 @@ export async function borrarObjetivo(db: Db, actor: ActorObjetivos, id: string, 
       return catalogo(tx).borrarSiNoSeUso(actor.id, id, opciones.origen);
     }),
   );
-}
-
-export async function cuposSinAsignar(db: Db, cohortId: string): Promise<number> {
-  const { metaCupos, asignados } = await datosDeCupos(db, cohortId);
-  return metaCupos - asignados;
 }
 
 export async function copiarObjetivos(
@@ -338,10 +289,15 @@ export async function copiarObjetivos(
       if (Number(conteo?.n ?? 0) > 0) {
         throw new ErrorDeApp("La cohorte de destino ya tiene objetivos.", 400);
       }
+      // Solo las métricas que alguien lee: un `cupos` heredado de antes de ADR 0151 se queda en su ciclo, no tumba la copia.
       const origen = await tx
         .select()
         .from(objetivos)
-        .where(and(eq(objetivos.cohortId, ids.desdeCohorteId), eq(objetivos.activo, true)));
+        .where(and(
+          eq(objetivos.cohortId, ids.desdeCohorteId),
+          eq(objetivos.activo, true),
+          inArray(objetivos.metrica, [...METRICAS_OFRECIDAS]),
+        ));
       const copiados: ObjetivoDeCohorte[] = [];
       for (const fila of origen) {
         copiados.push(
@@ -359,7 +315,10 @@ export async function copiarObjetivos(
   );
 }
 
-/** ADR 0141: los umbrales (calidad del gasto) que un ciclo nuevo hereda; cupos, agendas e inversión son del tamaño de cada ciclo. */
+/**
+ * ADR 0141: los umbrales (calidad del gasto) que un ciclo nuevo hereda; agendas e inversión son del tamaño de cada ciclo.
+ * `cupos` no se hereda ni se escribe: la meta de cupos es de cada SKU (ADR 0151 punto 6).
+ */
 export const METRICAS_HEREDABLES: readonly MetricaObjetivo[] = [
   "costo_por_agenda",
   "costo_por_venta",

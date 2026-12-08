@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { META_LEADS_DIA_POR_DEFECTO } from "@/lib/cohortes-por-defecto";
 import { changeLog, cohorts, programs, skus } from "@/lib/db/schema";
@@ -7,7 +7,7 @@ import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando as normalizandoZod } from "@/lib/errors-zod";
 import { esViolacionUnica } from "@/lib/db/errores";
-import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
+import { columnasCohorteConEstado, estadoDeCohorteSql } from "@/lib/cohortes/estado";
 import { hoyEnBogota } from "@/lib/format";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { bloquearCiclo, sincronizarCiclo, traducirCruceDePeriodos } from "./ciclo";
@@ -197,10 +197,15 @@ async function normalizando<T>(fn: () => Promise<T>): Promise<T> {
   });
 }
 
-/** Lee una cohorte por id. */
+/**
+ * Lee una cohorte por id, con las columnas CRUDAS de la fila: la edicion compara contra el espejo que guarda el ciclo
+ * (`traducirEspejoASkus`) y su meta de leads propia, no contra lo derivado de los SKUs y el programa que ven los
+ * lectores (`columnasCohorteConEstado`, ADR 0151). Con SKUs, el espejo y lo derivado coinciden (`sincronizarCiclo`).
+ */
 async function leerCohorte(db: Db, id: string) {
   const [fila] = await db.select({
-    ...columnasCohorteConEstado(hoyEnBogota()),
+    ...getTableColumns(cohorts),
+    estado: estadoDeCohorteSql(hoyEnBogota()),
   }).from(cohorts).where(eq(cohorts.id, id));
   return fila;
 }
@@ -313,8 +318,8 @@ async function traducirEspejoASkus(
  *
  * Lo que sigue siendo del ciclo (código, notas, meta de leads por día) se escribe aquí. La ventana, la meta de cupos y
  * el inicio de clases son de los SKUs (ADR 0151): se traducen a ellos y el espejo lo reescribe `sincronizarCiclo`, el
- * único que escribe esas columnas. La meta de leads por día es del programa (punto 5): se escribe en el programa y,
- * hasta la fase 2b, también en el ciclo, para que sus lectores de hoy la vean igual.
+ * único que escribe esas columnas. La meta de leads por día es del programa (punto 5): se escribe en el programa y
+ * también en el espejo del ciclo; vaciarla la deja nula en los dos.
  */
 export async function editarCohorte(
   db: Db,
@@ -358,22 +363,25 @@ export async function editarCohorte(
         })));
       }
 
-      // La meta de leads es una sola, la del programa (ADR 0151 punto 5). Mientras el Hub la lea del ciclo (hasta la
-      // fase 2b), editarla desde un ciclo la escribe en el programa Y en todos los ciclos del programa que ya tenían
-      // meta, para que ningún lector vea dos valores. Los ciclos con meta nula (cerrados) se quedan así. El programa no
-      // admite nulo: quitarla en un ciclo solo la quita de ese ciclo.
-      if (datos.metaLeadsDia !== null && datos.metaLeadsDia !== actual.metaLeadsDia) {
+      // La meta de leads es una sola, la del programa (ADR 0151 punto 5), y la leen del programa (fase 2b). Editarla
+      // desde un ciclo la escribe en el programa Y en los ciclos del programa que ya tenían meta, para que el espejo no
+      // guarde dos valores. Los ciclos con meta nula (cerrados) se quedan así. Vaciarla (un programa pausado no tiene
+      // meta, migración 0175) la deja nula en el programa y en todos sus ciclos: la pantalla dice «—», nunca 0.
+      // Cada escritura compara con su propio valor, nunca con el del ciclo editado: desde un ciclo cerrado (meta nula)
+      // vaciarla o fijarla igual tiene que llegar al programa, que es el dueño. Omitida, no se toca.
+      const metaLeadsDia = datos.metaLeadsDia;
+      if (metaLeadsDia !== undefined) {
         const otrosCiclos = await tx.select({ id: cohorts.id, codigo: cohorts.codigo, metaLeadsDia: cohorts.metaLeadsDia })
           .from(cohorts)
           .where(and(
             eq(cohorts.programId, actual.programId),
             ne(cohorts.id, objetivoId),
             isNotNull(cohorts.metaLeadsDia),
-            ne(cohorts.metaLeadsDia, datos.metaLeadsDia),
+            metaLeadsDia === null ? undefined : ne(cohorts.metaLeadsDia, metaLeadsDia),
           ));
         if (otrosCiclos.length > 0) {
           await tx.update(cohorts)
-            .set({ metaLeadsDia: datos.metaLeadsDia })
+            .set({ metaLeadsDia })
             .where(inArray(cohorts.id, otrosCiclos.map((ciclo) => ciclo.id)));
           await tx.insert(changeLog).values(otrosCiclos.map((ciclo) => ({
             tabla: "cohorts",
@@ -381,22 +389,22 @@ export async function editarCohorte(
             etiqueta: ciclo.codigo,
             campo: "metaLeadsDia",
             valorAnterior: aTexto(ciclo.metaLeadsDia),
-            valorNuevo: aTexto(datos.metaLeadsDia),
+            valorNuevo: aTexto(metaLeadsDia),
             origen,
             userId: actorId,
           })));
         }
         const [programa] = await tx.select({ nombre: programs.nombre, metaLeadsDia: programs.metaLeadsDia })
           .from(programs).where(eq(programs.id, actual.programId));
-        if (programa && programa.metaLeadsDia !== datos.metaLeadsDia) {
-          await tx.update(programs).set({ metaLeadsDia: datos.metaLeadsDia }).where(eq(programs.id, actual.programId));
+        if (programa && programa.metaLeadsDia !== metaLeadsDia) {
+          await tx.update(programs).set({ metaLeadsDia }).where(eq(programs.id, actual.programId));
           await tx.insert(changeLog).values({
             tabla: "programs",
             registroId: actual.programId,
             etiqueta: programa.nombre,
             campo: "metaLeadsDia",
-            valorAnterior: String(programa.metaLeadsDia),
-            valorNuevo: String(datos.metaLeadsDia),
+            valorAnterior: aTexto(programa.metaLeadsDia),
+            valorNuevo: aTexto(metaLeadsDia),
             origen,
             userId: actorId,
           });

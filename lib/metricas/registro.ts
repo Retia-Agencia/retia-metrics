@@ -595,7 +595,7 @@ const REGISTRO_BASE = {
     listas: [],
   }),
   // ── Objetivos, ritmo y deals desde formulario (403 F4): lo que el Hub escribe o reparte, ya con ficha. ──
-  // Objetivo (`meta`) y Objetivo de la cohorte son el MISMO valor con dos claves del vocabulario: `cohorts.meta_cupos`, que escribe una persona.
+  // Objetivo (`meta`) y Objetivo de la cohorte son el MISMO valor con dos claves del vocabulario: la suma de `skus.meta_cupos` de los SKUs con cupo del ciclo (`metaCuposDelCicloSql`, ADR 0151).
   meta: ficha("plan", {
     filaDelDiccionario: "Objetivo de la cohorte",
     tipo: "parametro",

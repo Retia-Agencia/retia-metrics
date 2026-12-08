@@ -1,7 +1,6 @@
 import { and, asc, between, desc, eq, gte, inArray, isNull, lt, max, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  cohorts,
   calls,
   dealActividades,
   dealEtapaHistorial,
@@ -15,6 +14,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
+import { inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
 import type { Db } from "@/lib/db/tipos";
 import {
   COLUMNAS_DE_VISTA,
@@ -109,6 +109,12 @@ export interface TarjetaDeal {
   saldo: number | null;
   moneda: string | null;
   cohortId: string | null;
+  /**
+   * Inicio de clases del deal (`YYYY-MM-DD`): el más temprano de los SKUs de sus líneas vigentes
+   * (ADR 0151, `inicioClasesDelDealSql`, la misma que usa la reja `fechaLimiteMaxima`). Con él el
+   * diálogo de Compromiso Verbal prellena la fecha límite.
+   */
+  inicioDeClases: string | null;
   /** Todos los ciclos de sus líneas vigentes; el deal pertenece a cada uno. */
   ciclosIds: string[];
   /** UTM del LEAD, para el filtro por canal (source + medium). */
@@ -408,8 +414,9 @@ export async function tableroKanban(
   ahora: Date = new Date(),
   opcionesInternas: { soloDeals?: readonly string[] } = {},
 ): Promise<TableroKanban> {
-  // Un deal + su lead + su dueno, en una sola lectura de la tabla `deals`
-  // con joins (sin subconsultas correlacionadas: son joins directos, no plantillas).
+  // Un deal + su lead + su dueno, en una sola lectura de la tabla `deals` con joins. La única
+  // subconsulta correlacionada es el inicio de clases del deal (ADR 0151): una definición compartida
+  // con la ficha y la reja, por índice de `deal_lineas.deal_id`.
   const rangos = rangosDeFecha(filtros);
   const { actividad, cierre, llamada, seguimiento } = rangos;
   // Los filtros previos no dependen entre si: una sola ida a la base, no una por filtro.
@@ -435,6 +442,7 @@ export async function tableroKanban(
       fechaLimitePago: deals.fechaLimitePago,
       fechaSeguimiento: deals.fechaSeguimiento,
       cohortId: deals.cohortId,
+      inicioDeClases: inicioClasesDelDealSql(),
       valorVendidoUsd: deals.valorVendidoUsd,
       motivoId: deals.motivoId,
       createdAt: deals.createdAt,
@@ -601,6 +609,7 @@ export async function tableroKanban(
       saldo: saldo?.saldo ?? null,
       moneda: saldo?.moneda ?? null,
       cohortId: f.cohortId,
+      inicioDeClases: f.inicioDeClases,
       ciclosIds: [...(ciclosPorDeal.get(f.dealId) ?? [])],
       utmSource: f.utmSource,
       utmMedium: f.utmMedium,
@@ -888,11 +897,9 @@ export interface OpcionesDeTablero {
   leadQualities: string[];
   leadValues: string[];
   /**
-   * Inicio de clases (`YYYY-MM-DD`) de cada cohorte con deals, y el de la cohorte activa:
-   * con ellos el dialogo de Compromiso Verbal prellena la fecha limite (ticket 074, la
-   * misma `fechaLimiteMaxima` de la reja del motor).
+   * Inicio de clases (`YYYY-MM-DD`) de la cohorte activa: el diálogo de Compromiso Verbal lo
+   * sugiere a un deal sin ciclo (ticket 074). El de un deal con ciclo viaja en su tarjeta.
    */
-  inicioDeClases: Record<string, string>;
   inicioDeLaCohorteActiva: string | null;
   /** Motivos activos por tipo (para las flechas que exigen motivo). */
   motivos: { id: string; nombre: string; tipo: string; pideTexto: boolean }[];
@@ -925,7 +932,6 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
   // Las lecturas son independientes y van juntas para evitar viajes en serie a la base.
   const [
     ownerFilas,
-    cohorteFilas,
     activa,
     cicloFilas,
     canalFilas,
@@ -934,12 +940,6 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
     plataformasDelProg,
   ] = await Promise.all([
     duenosConDealsDelPrograma(db, programId),
-    // Cohortes con deals vigentes en el programa.
-    db
-      .selectDistinct({ id: cohorts.id, codigo: cohorts.codigo, inicio: cohorts.fechaInicioClases })
-      .from(deals)
-      .innerJoin(cohorts, eq(cohorts.id, deals.cohortId))
-      .where(and(eq(deals.programId, programId), vigente(deals))),
     cohorteActiva(programId, db),
     // Los tres filtros y los destinos de arrastre comparten una lectura del catálogo.
     opcionesDeSkuYCiclo(db, programId, hoy),
@@ -987,16 +987,10 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
   const leadQualities = etiquetasFilas.map((f) => f.leadQuality).filter((v): v is string => v !== null).sort();
   const leadValues = etiquetasFilas.map((f) => f.leadValue).filter((v): v is string => v !== null).sort();
   const listaMotivos = motivoFilas.sort((a, b) => a.nombre.localeCompare(b.nombre));
-  const inicioDeClases = Object.fromEntries(
-    cohorteFilas
-      .filter((c): c is typeof c & { inicio: string } => c.inicio != null)
-      .map((c) => [c.id, c.inicio] as const),
-  );
-  if (activa?.fechaInicioClases) inicioDeClases[activa.id] = activa.fechaInicioClases;
   const inicioDeLaCohorteActiva = activa?.fechaInicioClases ?? null;
   const plataformas = plataformasDelProg.map((p) => ({ id: p.id, nombre: String(p.nombre) }));
 
-  return { owners, cohortesDestino, ciclos, skus: opcionesSku, nombresDeSku, canales, leadQualities, leadValues, inicioDeClases, inicioDeLaCohorteActiva, motivos: listaMotivos, plataformas };
+  return { owners, cohortesDestino, ciclos, skus: opcionesSku, nombresDeSku, canales, leadQualities, leadValues, inicioDeLaCohorteActiva, motivos: listaMotivos, plataformas };
 }
 
 /** El rango del filtro de fecha, bajo la llave del campo que filtra; los otros, ausentes. */

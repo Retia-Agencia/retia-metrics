@@ -110,10 +110,21 @@ export async function descuentosDeDeals(
   }));
 }
 
-/** El saldo de varios deals de una vez, por id. Un deal que no existe no aparece. */
-export async function saldosDeDeals(db: Db, dealIds: readonly string[]): Promise<Map<string, SaldoDeDeal>> {
+/**
+ * El saldo de varios deals de una vez, por id. Un deal que no existe no aparece.
+ *
+ * Con `cicloId`, el saldo de cada deal cuenta SOLO sus líneas de ese ciclo y los abonos de esas líneas: la regla del
+ * dinero por línea de `lineasDelFiltro` (512). Un deal con Virtual C3 y Virtual C4 debe en C4 solo lo de su línea C4
+ * (la cartera filtrada por cohorte, 525 fase 2b). Sin `cicloId`, el deal entero.
+ */
+export async function saldosDeDeals(
+  db: Db,
+  dealIds: readonly string[],
+  opciones: { cicloId?: string | null } = {},
+): Promise<Map<string, SaldoDeDeal>> {
   if (dealIds.length === 0) return new Map();
-  return unaVezPorSolicitud(db, claveDe("saldosDeDeals", dealIds), async () => {
+  const cicloId = opciones.cicloId ?? null;
+  return unaVezPorSolicitud(db, claveDe("saldosDeDeals", dealIds, cicloId), async () => {
     const [filasDeal, saldos] = await Promise.all([
       db.select({ id: deals.id, cortesia: deals.cortesia }).from(deals)
         .where(and(inArray(deals.id, [...dealIds]), incluyendoAnulados(deals))),
@@ -130,7 +141,8 @@ export async function saldosDeDeals(db: Db, dealIds: readonly string[]): Promise
         });
         continue;
       }
-      const vendidas = [...saldos.values()].filter((linea) => linea.dealId === deal.id && linea.vendida);
+      const vendidas = [...saldos.values()].filter((linea) =>
+        linea.dealId === deal.id && linea.vendida && (cicloId === null || linea.cicloId === cicloId));
       const precio = vendidas.length === 0 ? null : vendidas.reduce((total, linea) => total + linea.precio, 0);
       const monedaDistinta = vendidas.some((linea) => linea.sinSaldoPorque === "moneda_distinta");
       const abonado = monedaDistinta ? 0 : vendidas.reduce((total, linea) => total + linea.abonado, 0);

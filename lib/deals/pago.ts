@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { cohorts, deals } from "@/lib/db/schema";
+import { inicioClasesDelCicloSql, inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
@@ -13,50 +14,102 @@ import { puedeTrabajarDeal } from "./permiso";
  * El acuerdo de pago y su fecha límite (ticket 061, ADR 0053).
  *
  * Los acuerdos se conversan, no se pactan en cuotas: el deal guarda una nota
- * (`acuerdo_pago`) y una fecha límite (`fecha_limite_pago`). **El inicio de clases de la
- * cohorte asociada es siempre el límite máximo** (Mani, 28-sep): es la sugerencia con la
+ * (`acuerdo_pago`) y una fecha límite (`fecha_limite_pago`). **El inicio de clases del deal
+ * es siempre el límite máximo** (Mani, 28-sep; desde el ADR 0151 punto 1, el más temprano de
+ * los SKUs de sus líneas vigentes, `inicioClasesDelDealSql`): es la sugerencia con la
  * que se prellena la fecha y el tope que no se puede pasar. Una sola función decide esa
  * fecha (`fechaLimiteMaxima`) y la usan el motor de etapas, la edición del acuerdo y la
  * cartera, para que las tres hablen de la misma fecha (ADR 0024).
  */
 
-/** Lo mínimo del deal para saber cuál es su cohorte de referencia. */
+/**
+ * Lo mínimo del deal para saber su inicio de clases. Con `id`, el deal ya existe y manda el inicio de
+ * los SKUs de sus líneas; sin `id` (un deal que todavía no nace, `abrirDeal`), el del ciclo `cohortId`.
+ */
 export interface DealParaFecha {
+  id: string | null;
   programId: string;
   cohortId: string | null;
 }
 
-/** La fecha propia manda; sin ella, la cohorte del deal y luego la activa del programa. */
+/** La fecha propia manda; sin ella, el inicio de clases del deal (sus SKUs) y luego el de la cohorte activa del programa. */
 export function fechaEfectivaDePago(
   fechaPropia: string | null,
-  inicioDeSuCohorte: string | null,
+  inicioDelDeal: string | null,
   inicioDeLaActiva: string | null,
 ): string | null {
-  return fechaPropia ?? inicioDeSuCohorte ?? inicioDeLaActiva;
+  return fechaPropia ?? inicioDelDeal ?? inicioDeLaActiva;
 }
 
 /**
- * La fecha máxima de pago de un deal: el inicio de clases de SU cohorte; si el deal aún no
- * tiene cohorte, el de la cohorte activa de su programa (la que se le asignará al cerrar,
- * spec §4). `null` si no hay ninguna cohorte de referencia: entonces no hay tope ni
- * sugerencia, y la cartera lo reporta aparte en vez de callarlo.
+ * La fecha máxima de pago de un deal: su inicio de clases, el más temprano de los SKUs de sus
+ * líneas vigentes (ADR 0151 punto 1, `inicioClasesDelDealSql`). Un deal que todavía no nace
+ * (sin `id`) usa el del ciclo que se le va a asignar. `null` si no hay ninguna fecha de
+ * referencia: entonces no hay tope ni sugerencia, y la cartera lo reporta aparte en vez de callarlo.
  *
  * Devuelve `YYYY-MM-DD` (día de Bogotá, como todo el sistema).
  */
 export async function fechaLimiteMaxima(db: Db, deal: DealParaFecha): Promise<string | null> {
-  let inicioDeSuCohorte: string | null = null;
-  if (deal.cohortId != null) {
+  let inicio: string | null = null;
+  if (deal.id != null) {
+    // La fila que se está editando, anulada o no: aquí no se mide nada, se pregunta su fecha.
+    const [fila] = await db
+      .select({ inicio: inicioClasesDelDealSql() })
+      .from(deals)
+      .where(and(eq(deals.id, deal.id), eq(deals.programId, deal.programId), incluyendoAnulados(deals)));
+    inicio = fila?.inicio ?? null;
+  } else if (deal.cohortId != null) {
     const [c] = await db
-      .select({ inicio: cohorts.fechaInicioClases })
+      .select({ inicio: inicioClasesDelCicloSql() })
       .from(cohorts)
       .where(and(eq(cohorts.id, deal.cohortId), eq(cohorts.programId, deal.programId)));
-    inicioDeSuCohorte = c?.inicio ?? null;
+    inicio = c?.inicio ?? null;
   }
-  // El tope no usa la fecha pactada: solo las fechas de las cohortes.
-  return fechaEfectivaDePago(null, inicioDeSuCohorte, null);
+  // El tope no usa la fecha pactada: solo las fechas de los SKUs.
+  return fechaEfectivaDePago(null, inicio, null);
 }
 
-/** Rechaza (422) una fecha límite posterior al inicio de clases de la cohorte del deal. */
+/** Quien mueve las líneas: el mismo rastro de `editarConRastro`. */
+export interface ActorDeReajuste {
+  actorId: string | null;
+  etiqueta: string;
+  origen?: OrigenOperativo;
+  reversionId?: string;
+}
+
+/**
+ * Única regla tras cualquier mutación de las líneas de un deal (asignar, quitar, anular, cambiar SKU):
+ * si la fecha límite pactada quedó después del inicio de clases nuevo del deal (`fechaLimiteMaxima`),
+ * baja a ese inicio, con rastro, en la misma transacción. Sin esto, agregar un SKU que arranca antes
+ * dejaba una fecha pactada inválida y la cartera, que le da prioridad, vencía tarde (525 fase 2b).
+ * Nunca sube una fecha: un inicio más tardío no vuelve inválida la pactada.
+ * Devuelve el cambio, o `null` si la fecha seguía siendo válida.
+ */
+export async function reajustarFechaLimiteAlInicio(
+  tx: Db,
+  dealId: string,
+  actor: ActorDeReajuste,
+): Promise<{ anterior: string; nueva: string } | null> {
+  // La fila fresca: un paso anterior de la misma transacción pudo cambiar la fecha o la cohorte.
+  const [deal] = await tx
+    .select({ programId: deals.programId, cohortId: deals.cohortId, fechaLimitePago: deals.fechaLimitePago })
+    .from(deals)
+    .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
+  if (!deal?.fechaLimitePago) return null;
+  const maxima = await fechaLimiteMaxima(tx, { id: dealId, programId: deal.programId, cohortId: deal.cohortId });
+  if (maxima == null || deal.fechaLimitePago <= maxima) return null;
+  await editarConRastro(
+    {
+      db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.actorId,
+      etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId,
+    },
+    dealId,
+    { fechaLimitePago: maxima },
+  );
+  return { anterior: deal.fechaLimitePago, nueva: maxima };
+}
+
+/** Rechaza (422) una fecha límite posterior al inicio de clases del deal. */
 export async function exigirFechaLimiteValida(db: Db, deal: DealParaFecha, fecha: string): Promise<void> {
   const maxima = await fechaLimiteMaxima(db, deal);
   // Fechas `YYYY-MM-DD`: la comparación de texto es la de calendario.

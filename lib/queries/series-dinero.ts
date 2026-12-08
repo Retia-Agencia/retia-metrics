@@ -9,6 +9,7 @@ import { leerMetasDelMes } from "@/lib/queries/metas";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
+import { metaCuposDelCicloSql } from "@/lib/cohortes/del-sku";
 
 /** Lo que pasó cada día de una ventana: el insumo de toda gráfica de Dinero (ticket 370). */
 export interface VentanaDeDinero {
@@ -100,7 +101,7 @@ async function leerMeta(
   { programId, cohorteId, hasta, hoy }: { programId: string; cohorteId: string | null; hasta: string; hoy: string },
 ): Promise<MetaDeSerie> {
   if (cohorteId) {
-    const [cohorte] = await db.select({ codigo: cohorts.codigo, metaCupos: cohorts.metaCupos })
+    const [cohorte] = await db.select({ codigo: cohorts.codigo, metaCupos: metaCuposDelCicloSql() })
       .from(cohorts)
       .where(and(eq(cohorts.id, cohorteId), eq(cohorts.programId, programId)));
     if (!cohorte) return { etiqueta: "Meta", cupos: null, usd: null };

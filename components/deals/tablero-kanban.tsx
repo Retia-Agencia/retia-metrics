@@ -46,8 +46,7 @@ export interface TableroKanbanProps {
   cohortesDestino: OpcionCatalogo[];
   motivos: { id: string; nombre: string; tipo: string; pideTexto?: boolean }[];
   plataformas: OpcionCatalogo[];
-  /** Inicio de clases por cohorte y el de la activa: prellenan la fecha limite de Compromiso Verbal. */
-  inicioDeClases: Record<string, string>;
+  /** Inicio de clases de la activa: prellena la fecha limite de Compromiso Verbal de un deal sin ciclo. */
   inicioDeLaCohorteActiva: string | null;
   /** Quien mira, para saber que deals son suyos. Sale de la sesion en el servidor. */
   userId: string;
@@ -78,7 +77,6 @@ export function TableroKanban({
   cohortesDestino,
   motivos,
   plataformas,
-  inicioDeClases,
   inicioDeLaCohorteActiva,
   userId,
   administra,
@@ -146,8 +144,8 @@ export function TableroKanban({
       pendiente: t.pendiente,
       nombreLead: t.nombreLead ?? t.emailLead,
       rutaDeLaFicha: `/p/${programaSlug}/deals/${t.dealId}`,
-      // La cohorte del deal; sin ella, la activa del programa (la que se le asignara al pagar).
-      fechaLimiteSugerida: t.cohortId ? (inicioDeClases[t.cohortId] ?? null) : inicioDeLaCohorteActiva,
+      // El inicio del deal (sus SKUs); sin ciclo, el de la activa del programa (la que se le asignara al pagar).
+      fechaLimiteSugerida: t.inicioDeClases ?? (t.cohortId ? null : inicioDeLaCohorteActiva),
       saldo: t.saldo,
       moneda: t.moneda,
       tieneCitaVigente: t.tieneCitaVigente,

@@ -182,13 +182,14 @@ export async function asignarSkuAccion(entrada: { dealId: string; skuId: string;
     }).parse(entrada);
     const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
     const actor = { actorId: ctx.actor.userId, etiqueta };
-    if (!datos.reemplazaLineaId) {
-      await asignarLinea(db, { deal, skuId: datos.skuId, valorVendidoUsd: datos.valorVendidoUsd, ...actor });
-      await actualizarVentaTrasCambiarLineas(db, deal.id, actor);
-      return {};
-    }
+    // Una sola transacción para la línea, sus derivados y el reajuste de la fecha límite: si algo falla no queda una
+    // línea a medias ni una fecha inválida, y reintentar tras un fallo no la duplica (525 fase 2b).
     await (db as unknown as Transaccion).transaction(async (tx) => {
       await asignarLinea(tx, { deal, skuId: datos.skuId, valorVendidoUsd: datos.valorVendidoUsd, ...actor });
+      if (!datos.reemplazaLineaId) {
+        await actualizarVentaTrasCambiarLineas(tx, deal.id, actor);
+        return;
+      }
       const [reemplazada] = await tx.select({ id: dealLineas.id }).from(dealLineas).where(and(
         eq(dealLineas.id, datos.reemplazaLineaId!),
         eq(dealLineas.dealId, deal.id),
@@ -234,8 +235,10 @@ export async function editarValorLineaAccion(entrada: { dealId: string; lineaId:
     const datos = esquemaLinea.extend({ valorVendidoUsd: z.number().nonnegative() }).parse(entrada);
     const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
     const actor = { actorId: ctx.actor.userId, etiqueta };
-    await editarValorDeLinea(db, { deal, lineaId: datos.lineaId, valorVendidoUsd: datos.valorVendidoUsd, ...actor });
-    await actualizarVentaTrasCambiarLineas(db, deal.id, actor);
+    await (db as unknown as Transaccion).transaction(async (tx) => {
+      await editarValorDeLinea(tx, { deal, lineaId: datos.lineaId, valorVendidoUsd: datos.valorVendidoUsd, ...actor });
+      await actualizarVentaTrasCambiarLineas(tx, deal.id, actor);
+    });
     return {};
   });
 }
@@ -244,7 +247,8 @@ export async function quitarLineaAccion(entrada: { dealId: string; lineaId: stri
   return correr(async (ctx) => {
     const datos = esquemaLinea.parse(entrada);
     const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
-    await quitarLinea(db, { deal, lineaId: datos.lineaId, actorId: ctx.actor.userId, etiqueta });
+    await (db as unknown as Transaccion).transaction((tx) =>
+      quitarLinea(tx, { deal, lineaId: datos.lineaId, actorId: ctx.actor.userId, etiqueta }));
     return {};
   });
 }
@@ -253,7 +257,8 @@ export async function anularLineaAccion(entrada: { dealId: string; lineaId: stri
   return correr(async (ctx) => {
     const datos = esquemaLinea.parse(entrada);
     const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
-    await anularLinea(db, { deal, lineaId: datos.lineaId, actorId: ctx.actor.userId, etiqueta });
+    await (db as unknown as Transaccion).transaction((tx) =>
+      anularLinea(tx, { deal, lineaId: datos.lineaId, actorId: ctx.actor.userId, etiqueta }));
     return {};
   });
 }

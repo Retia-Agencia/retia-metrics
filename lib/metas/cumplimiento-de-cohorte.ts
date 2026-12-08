@@ -11,7 +11,6 @@ import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
 import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import { agendasDeLaCohorte, agendasDePauta } from "@/lib/queries/hechos/agenda";
 import { gastoConvertido } from "@/lib/queries/hechos/gasto";
-import { listar as listarVentas } from "@/lib/queries/hechos/venta";
 import { listaDeMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import type { NivelPauta, PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { leerProyeccion, type ValorDeProyeccion } from "@/lib/queries/proyeccion";
@@ -72,7 +71,6 @@ export interface CumplimientoDeCohorteLeido {
     desdeLista: string;
   } | null;
   agendas: BarraDeCumplimiento | null;
-  ventasPauta: BarraDeCumplimiento | null;
   ventasTotales: BarraDeCumplimiento | null;
   inversion: { llevamos: number; meta: number } | null;
   /**
@@ -97,11 +95,10 @@ export interface EntradaDeCumplimiento {
   cohorte: (Pick<Cohorte, "id" | "codigo" | "metaCupos" | "fechaInicioVentas" | "fechaCierreVentas"> & { precioUsd: number | null }) | null;
   esActiva: boolean;
   ventasTotales: { cantidad: number; vendidoUsd: number };
-  ventasPauta: { cantidad: number; vendidoUsd: number };
   agendas: number;
   /** Agendadas de Pauta de la cohorte (D-20, `agendasDePauta`): el denominador del costo promedio, igual que el costo por agenda del CRM. */
   agendasPauta: number;
-  metas: { agendas: number | null; ventasPauta: number | null; costoPorAgenda: number | null; inversion: number | null };
+  metas: { agendas: number | null; costoPorAgenda: number | null; inversion: number | null };
   gastoCop: number;
   proyeccion: { agendasRequeridasDia: ValorDeProyeccion; faltan: number } | null;
   /** Los días de las ventas de la cohorte, para que su lista arranque en la más vieja. */
@@ -126,7 +123,7 @@ function esperado(meta: number, cohorte: NonNullable<EntradaDeCumplimiento["coho
 /** Une cifras ya leidas sin base ni reloj. */
 export function armarCumplimiento(entrada: EntradaDeCumplimiento): CumplimientoDeCohorteLeido {
   const c = entrada.cohorte;
-  if (!c) return { cohorte: null, agendas: null, ventasPauta: null, ventasTotales: null, inversion: null, agendasPorDia: null, requeridos: null };
+  if (!c) return { cohorte: null, agendas: null, ventasTotales: null, inversion: null, agendasPorDia: null, requeridos: null };
   const precioUsd = c.precioUsd;
   const cerrada = c.fechaCierreVentas !== null && entrada.hoy > c.fechaCierreVentas;
   const barraVentas = (datos: { cantidad: number; vendidoUsd: number }, meta: number): BarraDeCumplimiento => {
@@ -156,7 +153,8 @@ export function armarCumplimiento(entrada: EntradaDeCumplimiento): CumplimientoD
       desdeLista: [...(c.fechaInicioVentas ? [c.fechaInicioVentas] : []), ...(entrada.diasDeVenta ?? [])].sort()[0] ?? entrada.hoy,
     },
     agendas,
-    ventasPauta: entrada.metas.ventasPauta === null ? null : barraVentas(entrada.ventasPauta, entrada.metas.ventasPauta),
+    // La meta es la del ciclo: la suma de sus SKUs con cupo (ADR 0151 punto 4). La barra de ventas de Pauta salió con
+    // el objetivo `cupos` por área (punto 6): la meta de cupos es de cada SKU.
     ventasTotales: barraVentas(entrada.ventasTotales, c.metaCupos),
     inversion: entrada.metas.inversion === null ? null : { llevamos: entrada.gastoCop, meta: entrada.metas.inversion },
     agendasPorDia: diasDelRitmo === null ? null : {
@@ -197,22 +195,15 @@ export async function leerCumplimientoDeCohorte(
   const [cohorte, activa] = await Promise.all([cohorteElegida(programId, cohorteId, hoy, db), cohorteActiva(programId, db, hoy)]);
   if (!cohorte) return armarCumplimiento({
     hoy, cohorte: null, esActiva: false,
-    ventasTotales: { cantidad: 0, vendidoUsd: 0 }, ventasPauta: { cantidad: 0, vendidoUsd: 0 },
-    agendas: 0, agendasPauta: 0, metas: { agendas: null, ventasPauta: null, costoPorAgenda: null, inversion: null },
+    ventasTotales: { cantidad: 0, vendidoUsd: 0 },
+    agendas: 0, agendasPauta: 0, metas: { agendas: null, costoPorAgenda: null, inversion: null },
     gastoCop: 0, proyeccion: null,
   });
   const rangoAgendas = cohorte.fechaInicioVentas ? { desde: cohorte.fechaInicioVentas, hasta: hoy } : null;
   const esActiva = activa?.id === cohorte.id;
   const cerrada = cohorte.fechaCierreVentas !== null && hoy > cohorte.fechaCierreVentas;
-  const [ventasTotales, ventasPauta, agendas, agendasPauta, objetivos, proyeccion, precioUsd] = await Promise.all([
+  const [ventasTotales, agendas, agendasPauta, objetivos, proyeccion, precioUsd] = await Promise.all([
     ventasDeLaCohorte(db, cohorte.id, hoy),
-    listarVentas(db, {
-      programId,
-      rango: { desde: "2000-01-01", hasta: hoy },
-      filtros: { cohorte: [cohorte.id], area: ["paid"] },
-      // Todas las ventas de la cohorte (DA-2). ponytail: tope de 10.000 ventas por cohorte; la escala de hoy es de cientos.
-      pagina: { limite: 10_000, offset: 0 },
-    }),
     rangoAgendas ? agendasDeLaCohorte(db, { programId, rango: rangoAgendas, cohorteId: cohorte.id }) : Promise.resolve(0),
     rangoAgendas ? agendasDePauta(db, { programId, rango: rangoAgendas, cohorteId: cohorte.id, agruparPor: [] })
       .then((filas) => filas.reduce((total, fila) => total + fila.agendas, 0)) : Promise.resolve(0),
@@ -224,11 +215,9 @@ export async function leerCumplimientoDeCohorte(
   const meta = (metrica: typeof activos[number]["metrica"], area: typeof activos[number]["area"]) =>
     activos.find((o) => o.metrica === metrica && o.area === area)?.meta ?? null;
   const idsTotales = ventasTotales.map((venta) => venta.dealId);
-  const idsPauta = ventasPauta.filas.map((venta) => venta.dealId);
   const necesitaGasto = cohorte.fechaInicioVentas !== null;
-  const [dineroTotal, dineroPauta, gasto] = await Promise.all([
+  const [dineroTotal, gasto] = await Promise.all([
     dineroDeVentas(db, idsTotales),
-    dineroDeVentas(db, idsPauta),
     necesitaGasto
       ? gastoConvertido(db, programId, { desde: cohorte.fechaInicioVentas!, hasta: hoy }, "COP")
       : Promise.resolve(null),
@@ -238,12 +227,10 @@ export async function leerCumplimientoDeCohorte(
     cohorte: { ...cohorte, precioUsd },
     esActiva,
     ventasTotales: { cantidad: ventasTotales.length, vendidoUsd: dineroTotal.vendido },
-    ventasPauta: { cantidad: ventasPauta.filas.length, vendidoUsd: dineroPauta.vendido },
     agendas,
     agendasPauta,
     metas: {
       agendas: meta("agendas", null),
-      ventasPauta: meta("cupos", "paid"),
       costoPorAgenda: meta("costo_por_agenda", null),
       inversion: meta("inversion", null),
     },

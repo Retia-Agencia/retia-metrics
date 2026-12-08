@@ -384,8 +384,9 @@ export const programs = pgTable(
     /**
      * Meta de leads por dia habil del programa (ADR 0151 punto 5): una sola, porque un lead entra al
      * programa antes de tener SKU. La migracion 0174 la copio de la cohorte que vendia ese dia.
+     * Puede faltar desde la 0175: un programa pausado no tiene meta y la pantalla dice «—».
      */
-    metaLeadsDia: integer("meta_leads_dia").notNull().default(META_LEADS_DIA_POR_DEFECTO),
+    metaLeadsDia: integer("meta_leads_dia").default(META_LEADS_DIA_POR_DEFECTO),
   },
   (t) => [
     uniqueIndex("programs_calendly_evento_idx")
@@ -2843,6 +2844,8 @@ export const fotosPauta = pgTable(
  * nueva es código; sus valores, filas de `objetivos`.
  */
 export const metricaObjetivoEnum = pgEnum("metrica_objetivo", [
+  // Retirado (ADR 0151 punto 6): la meta de cupos es de cada SKU. Se queda en el enum (quitar un valor de un enum de
+  // Postgres no vale la pena); el escritor de objetivos lo rechaza y nadie lo lee.
   "cupos",
   "costo_por_agenda",
   "roas",

@@ -24,10 +24,9 @@ const base: EntradaDeCumplimiento = {
   },
   esActiva: true,
   ventasTotales: { cantidad: 40, vendidoUsd: 40_000 },
-  ventasPauta: { cantidad: 20, vendidoUsd: 20_000 },
   agendas: 40,
   agendasPauta: 40,
-  metas: { agendas: 100, ventasPauta: 50, costoPorAgenda: 50_000, inversion: 5_000_000 },
+  metas: { agendas: 100, costoPorAgenda: 50_000, inversion: 5_000_000 },
   gastoCop: 2_000_000,
   proyeccion: { agendasRequeridasDia: { valor: 5, razon: null }, faltan: 60 },
 };
@@ -111,7 +110,6 @@ async function sembrarPrograma(slug: string, cantidad: number) {
   const ownerUserId = await duenoDePrueba(db, programa.id);
   await db.insert(objetivos).values([
     { cohortId: cohorte.id, area: null, metrica: "agendas", meta: "10", activo: true },
-    { cohortId: cohorte.id, area: "paid", metrica: "cupos", meta: "10", activo: true },
   ]);
   for (let i = 0; i < cantidad; i += 1) {
     const [lead] = await db.insert(leads).values({
@@ -147,7 +145,6 @@ it("la lectura excluye ventas y agendas de otro programa y rechaza su cohorte", 
   const ajeno = await sembrarPrograma("ajeno-412", 3);
   const datos = await leerCumplimientoDeCohorte(propio.programId, propio.cohortId, "2026-11-07", db);
   expect(datos.ventasTotales?.cupos.llevamos).toBe(1);
-  expect(datos.ventasPauta?.cupos.llevamos).toBe(1);
   expect(datos.agendas?.cupos.llevamos).toBe(1);
   await expect(leerCumplimientoDeCohorte(propio.programId, ajeno.cohortId, "2026-11-07", db))
     .resolves.toMatchObject({ cohorte: null });

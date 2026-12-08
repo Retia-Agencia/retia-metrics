@@ -648,7 +648,8 @@ export async function abrirDeal(db: Db, alta: AltaDeDeal): Promise<string> {
     }
     const cohortId = alta.cohortId ?? null;
     if (alta.fechaLimitePago) {
-      await exigirFechaLimiteValida(tx, { programId: alta.programId, cohortId }, alta.fechaLimitePago);
+      // El deal todavía no nace: el tope es el inicio de clases del ciclo que se le asigna.
+      await exigirFechaLimiteValida(tx, { id: null, programId: alta.programId, cohortId }, alta.fechaLimitePago);
     }
     // El origen de la venta (ADR 0060): la FK solo mira que el envio exista, y uno de otro
     // lead le atribuiria a este deal el clic de otra persona sin ningun error.

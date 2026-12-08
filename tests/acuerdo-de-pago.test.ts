@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, cohorts, deals, leads, programs, users } from "@/lib/db/schema";
+import { changeLog, cohorts, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { abrirDeal, moverEtapa } from "@/lib/deals/mover-etapa";
@@ -9,6 +9,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -55,6 +56,8 @@ beforeEach(async () => {
     })
     .returning();
   cohortId = c.id;
+  // ADR 0151: el inicio de clases es del SKU; el ciclo lo toma de sus SKUs.
+  await skuVirtualDePrueba(db, cohortId);
   const [u] = await db.insert(users).values({ email: "maru@retiagrowth.com", rol: "closer", closerId: "Maru" }).returning();
   closer = u.id;
   const [u2] = await db.insert(users).values({ email: "jero@retiagrowth.com", rol: "closer", closerId: "Jero" }).returning();
@@ -99,7 +102,7 @@ describe("fechaEfectivaDePago: una sola prioridad de fechas", () => {
   });
 });
 
-describe("fechaLimiteMaxima: el inicio de clases de la cohorte del deal", () => {
+describe("fechaLimiteMaxima: el inicio de clases del deal", () => {
   it("usa la cohorte del deal; sin cohorte (Sin SKU) no inventa una por fecha y da null (ADR 0140)", async () => {
     const conCohorte = await nuevoDeal("compromiso_verbal");
     expect(await fechaLimiteMaxima(db, conCohorte)).toBe("2026-10-15");
@@ -108,11 +111,29 @@ describe("fechaLimiteMaxima: el inicio de clases de la cohorte del deal", () => 
       .insert(cohorts)
       .values({ programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" })
       .returning();
+    await skuVirtualDePrueba(db, otra.id);
     const enOtra = await nuevoDeal("compromiso_verbal", { cohortId: otra.id });
     expect(await fechaLimiteMaxima(db, enOtra)).toBe("2026-12-01");
 
     const sinCohorte = await nuevoDeal("compromiso_verbal", { cohortId: null });
     expect(await fechaLimiteMaxima(db, sinCohorte)).toBeNull();
+  });
+
+  // Bug que caza: leer el inicio de la cohorte derivada del deal (o del ciclo con el último inicio) en vez del más
+  // temprano de los SKUs de sus líneas vigentes deja pactar una fecha posterior al arranque del primer programa (ADR 0151).
+  it("con dos SKUs manda el inicio más temprano de sus líneas vigentes; una línea anulada no cuenta", async () => {
+    const [temprano, tarde, anulado] = await db.insert(skus).values([
+      { programId, cohortId, nombre: "Temprano", slug: "temprano", codigo: "p_temprano", precioListaUsd: "100", fechaInicioClases: "2026-10-05" },
+      { programId, cohortId, nombre: "Tarde", slug: "tarde", codigo: "p_tarde", precioListaUsd: "100", fechaInicioClases: "2026-11-20" },
+      { programId, cohortId, nombre: "Anulado", slug: "anulado", codigo: "p_anulado", precioListaUsd: "100", fechaInicioClases: "2026-09-01" },
+    ]).returning();
+    const d = await nuevoDeal("compromiso_verbal");
+    await db.insert(dealLineas).values([
+      { dealId: d.id, programId, skuId: tarde.id, precioListaUsd: "100", valorVendidoUsd: "100" },
+      { dealId: d.id, programId, skuId: temprano.id, precioListaUsd: "100", valorVendidoUsd: "100" },
+      { dealId: d.id, programId, skuId: anulado.id, precioListaUsd: "100", valorVendidoUsd: "100", anuladaEn: new Date(), anuladaPor: gerente },
+    ]);
+    expect(await fechaLimiteMaxima(db, d)).toBe("2026-10-05");
   });
 });
 

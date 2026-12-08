@@ -15,6 +15,7 @@ import { razonVacia, type RazonConCobertura } from "@/lib/cobertura";
 import { muestraMinimaDelPrograma } from "@/lib/programas/hechos";
 import { metaActivaDeObjetivo } from "@/lib/catalogo/objetivos";
 import { estadoDeCohorteSql } from "@/lib/cohortes/estado";
+import { metaCuposDelCicloSql, metaLeadsDiaDelProgramaSql } from "@/lib/cohortes/del-sku";
 
 /** Las ventanas que se pueden escoger en pantalla (`?ritmo=`), en días hábiles. */
 export const OPCIONES_VENTANA_RITMO = [5, 10, 20] as const;
@@ -392,8 +393,9 @@ async function cohortesParaProyeccion(db: Db, programId: string, hoy: string) {
     id: cohorts.id,
     codigo: cohorts.codigo,
     estado: estadoDeCohorteSql(hoy),
-    metaCupos: cohorts.metaCupos,
-    metaLeadsDia: cohorts.metaLeadsDia,
+    // La meta de cupos sale de los SKUs del ciclo; la de leads, del programa (ADR 0151 puntos 4 y 5).
+    metaCupos: metaCuposDelCicloSql(),
+    metaLeadsDia: metaLeadsDiaDelProgramaSql(),
     fechaInicioVentas: cohorts.fechaInicioVentas,
     fechaCierreVentas: cohorts.fechaCierreVentas,
   }).from(cohorts).where(eq(cohorts.programId, programId)));
