@@ -76,6 +76,8 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 
 **7-dic · Recorrido en `dev:local` de «Ver solo › Canal» (fase 3, #179, efb706a7), escritorio y 375 px:** el menú lista Canal (Meta, Orgánico, Referidos, Sin UTM), Cuenta de Meta y Campaña; con Orgánico el costo de hoy dice «No disponible para este corte: el gasto solo existe para Meta» y la inversión queda en «—»; con Meta y «Por cuenta» las subfilas suman el total (COP 14.078.187 = 6.927.760 + 750.427 + 6.400.000). Hallazgos para Mani: (a) «Por cuenta» con Orgánico queda activo sin efecto ni aviso; (b) con un canal que no es Meta, las filas que solo existen para Meta (Inversión, costos, ROAS, Profit, Tráfico) quedan todas en «—»; (c) el menú dice «Meta» y la tabla dice «solo Paid»; (d) a 375 px la tabla semanal muestra los nombres de las métricas y apenas un borde del Total (la página no se desborda, la tabla se desplaza adentro).
 
+**7-dic (noche) · (a) y (d) arreglados** en `components/pauta/tabla-semanal.tsx`: con un canal sin gasto no aparece el interruptor «Total / Por cuenta» (no hay cuentas de Meta que abrir), y el nombre de cada métrica se parte en dos renglones a 375 px (`max-w-32`, como ya hacían las subfilas por cuenta) para que el Total quede a la vista. (b) y (c) siguen como decisión de Mani: qué filas esconder con un canal sin gasto y si el universo se llama «Meta» o «Paid».
+
 **18-nov · Decisiones de Mani para una sesión futura (NO implementadas):**
 
 - **«Ver solo › Canal» = plataforma** (el origen de plataforma del registro: Meta, orgánico, referidos…), no el canal compuesto actual. Va en
