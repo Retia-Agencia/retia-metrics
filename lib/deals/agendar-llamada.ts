@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { eventoParaAgendar, reservarCita, type CitaReservada } from "@/lib/calendly/escritura";
+import { eventoParaAgendar, horarioDelEvento, horasDisponibles, reservarCita, type CitaReservada, type HorarioDeEvento } from "@/lib/calendly/escritura";
 import { calls, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -60,6 +60,25 @@ export async function reservarParaDeal(db: Db, dealId: string, fecha: Date): Pro
     conLocation: evento.conLocation,
     tracking: evento.tracking,
   });
+}
+
+/**
+ * Las horas libres para agendar la llamada de un deal (lectura, no reserva nada): el evento del closer
+ * dueño, o el round robin del programa si el deal aún está en setteo, y su horario semanal. La pantalla
+ * (`horasDisponiblesAccion`) y el MCP (`horas_disponibles`) llaman esta misma función.
+ */
+export async function horasLibresDelDeal(
+  db: Db,
+  dealId: string,
+  desde: Date,
+  hasta: Date,
+): Promise<{ horas: Date[]; etiqueta: string; horario: HorarioDeEvento | null }> {
+  const evento = await eventoParaAgendar(db, dealId);
+  const [horas, horario] = await Promise.all([
+    horasDisponibles(evento.token, evento.eventTypeUri, desde, hasta),
+    horarioDelEvento(evento.token, evento.eventTypeUri),
+  ]);
+  return { horas, etiqueta: evento.etiqueta, horario };
 }
 
 /**

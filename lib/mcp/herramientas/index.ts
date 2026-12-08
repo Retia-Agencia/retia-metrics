@@ -8,6 +8,8 @@ import { consultarHechosMcp } from "./hechos";
 import { consultarDatosMcp, definicionesDeMetricasMcp } from "./datos";
 import { confirmarCambioMcp, prepararAccionMcp } from "./acciones";
 import { misCifrasMcp } from "./mis-cifras";
+import { studentsMcp } from "./students";
+import { horasDisponiblesMcp } from "./agenda";
 
 /** Registro exhaustivo: una herramienta que no aparece aquí no existe para el MCP. */
 export const HERRAMIENTAS = [
@@ -26,6 +28,8 @@ export const HERRAMIENTAS = [
   opcionesDeFiltrosMcp,
   bandejaMcp,
   carteraVencidaMcp,
+  studentsMcp,
+  horasDisponiblesMcp,
   pautaRoasMcp,
   origenDelProgramaMcp,
   misCifrasMcp,

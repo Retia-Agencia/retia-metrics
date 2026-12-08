@@ -12,6 +12,7 @@ const estado = vi.hoisted(() => ({ db: null as Db | null }));
 const calendly = vi.hoisted(() => ({
   eventoParaAgendar: vi.fn(),
   horasDisponibles: vi.fn(),
+  horarioDelEvento: vi.fn(),
   reservarCita: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
@@ -19,6 +20,7 @@ vi.mock("@/lib/calendly/escritura", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/calendly/escritura")>()),
   eventoParaAgendar: calendly.eventoParaAgendar,
   horasDisponibles: calendly.horasDisponibles,
+  horarioDelEvento: calendly.horarioDelEvento,
   reservarCita: calendly.reservarCita,
 }));
 
@@ -50,6 +52,7 @@ beforeEach(async () => {
     etiqueta: "Round robin de prueba",
   });
   calendly.horasDisponibles.mockReset().mockResolvedValue([INSTANTE]);
+  calendly.horarioDelEvento.mockReset().mockResolvedValue(null);
   calendly.reservarCita.mockReset().mockResolvedValue({
     uuidInvitado: "invitado-o3",
     uriEvento: "https://api.calendly.com/scheduled_events/o3",
@@ -242,6 +245,22 @@ describe("agendar y reagendar por el MCP", () => {
     const { error } = await preparar("agendar_llamada", { deal_id: deal.id, ...manual }, "o3-a", tokenGerente);
     expect(error).toBe(true);
     expect(await db.select().from(calls).where(eq(calls.dealId, deal.id))).toHaveLength(0);
+  });
+
+  it("horas_disponibles lee la agenda del deal para quien trabaja leads, y un deal ajeno o un gerente sin operar como closer no la consultan", async () => {
+    const deal = await nuevoDeal(programaA);
+    const ajeno = await nuevoDeal(programaB);
+    const horas = await post({ name: "horas_disponibles", arguments: { id_del_deal: deal.id, desde: DIA } }, tokenCloser);
+    expect(horas.result?.structuredContent).toMatchObject({
+      id_del_deal: deal.id, desde: DIA, hasta: "2099-03-08", total: 1, horas: [{ dia: DIA, hora: HORA }], horario_semanal: null,
+    });
+    expect(calendly.horasDisponibles).toHaveBeenCalledTimes(1);
+    calendly.horasDisponibles.mockClear();
+
+    expect((await post({ name: "horas_disponibles", arguments: { id_del_deal: ajeno.id, desde: DIA } }, tokenCloser)).result?.isError).toBe(true);
+    // Al gerente la herramienta ni se le registra: el servidor responde error de protocolo, sin resultado.
+    expect((await post({ name: "horas_disponibles", arguments: { id_del_deal: deal.id, desde: DIA } }, tokenGerente)).result?.structuredContent).toBeUndefined();
+    expect(calendly.horasDisponibles).not.toHaveBeenCalled();
   });
 
   it("reagendar cierra la cita vieja como reagendada y crea la nueva", async () => {
