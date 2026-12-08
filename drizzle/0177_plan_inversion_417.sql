@@ -30,6 +30,9 @@ ALTER TABLE "plan_inversion" ADD CONSTRAINT "plan_inversion_program_id_programs_
 ALTER TABLE "plan_inversion" ADD CONSTRAINT "plan_inversion_cuenta_programa_fk" FOREIGN KEY ("cuenta_id","program_id") REFERENCES "public"."cuentas_publicitarias"("id","program_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "plan_inversion_programa_idx" ON "plan_inversion" USING btree ("program_id");
 --> statement-breakpoint
+-- ADR 0047: toda tabla de public nace con RLS (sin politicas: anon y authenticated no ven filas).
+ALTER TABLE "plan_inversion" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
 ALTER TABLE "plan_inversion" ADD CONSTRAINT "plan_inversion_sin_solape" EXCLUDE USING gist (
   "cuenta_id" WITH =,
   daterange("desde", "hasta", '[]') WITH &&
