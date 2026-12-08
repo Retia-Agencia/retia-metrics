@@ -10,17 +10,35 @@
 
 ```
 Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, una por frente).
-Lee AGENTS.md y la entrada «8-dic · Decisiones de Pauta y matriz del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esa entrada.
+Lee AGENTS.md y las entradas «8-dic (tarde) · C2 del MCP…» y «8-dic · Decisiones de Pauta…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un PR solo de docs se mergea sin esperar, salvo que toque el tracker. Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
-Sigue (9-dic): 386 configuración C2 (programa y cohortes, puerta "ficha" del ADR 0150); guía de onboarding del MCP (sumar O2, O3,
-lecturas students y horas_disponibles, y objetivos y umbrales); dependabot #157 a #161; alertas del grupo Health sin atender.
+Sigue (9-dic): conversar el 525 con Mani (sacar las cohortes del CRM: ¿de la vista o de la base?) antes de tocar código;
+guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles, objetivos, umbrales, programa y setter);
+dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
 Esperan a Mani: test:humo del 433; carga de TRM del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas
-(473, 519, 512, 407, y el paid con objetivos de pauta por el MCP); avisar a Daniel (456).
+(473, 519, 512, 407, y el paid con objetivos de pauta por el MCP); avisar a Daniel (456);
+desactivar la fuente de Comunícate con Confianza mientras esté pausado (calla la alerta de Health).
 Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de enero de 2027.
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 8-dic (tarde) · C2 del MCP en main, Next 16.5 y cohortes por decidir (sesión orquestadora de Mani, hija en Sonnet)
+- **En main (squash, CI verde):** #157 (0c595b4d, dependabot producción: Next 16.4.6 → 16.5.0, lucide, mcp-handler 2.5,
+  @vercel/functions, tailwind-merge), #219 (c7397d7a, 386 C2: `editar_programa` sin slug y `marcar_setter_por_defecto`) y
+  #220 (dbe47d9a, vista previa de C2 con las etiquetas de la pantalla). Detalle en el ticket 386 «8-dic (tarde)». Codex halló que la
+  vista previa del setter leía la marca cruda y no `setterPorDefectoDelPrograma`; corregido antes del merge.
+- **Decisiones de Mani (8-dic):** C2 = solo lo no sensible de la pestaña Programa; el nombre sí, el slug nunca. Las cohortes
+  salen del CRM («cada SKU trae su cohorte; la cohorte no es un objeto individual»), pero el alcance se conversa antes
+  (ticket 525, con lo medido: 256 archivos, FKs de `skus` y `deals`, la regla «la meta pertenece a la cohorte»). Dependabot:
+  grupos sí, mayores después. Comunícate con Confianza está pausado a propósito: la alerta nocturna de Health es ruido y
+  se calla desactivando su fuente (`lib/queries/salud-fuentes.ts:170`, solo vigila fuentes activas), sin código.
+- **Recorrido (dev:local, Next 16.5):** 20 rutas en 200 sin errores de pantalla y consola limpia (Hub, Deals, Leads, Inbox,
+  Calls, Students, Programa y sus pestañas, Próxima cohorte, Mi espacio, Ajustes); C2 de punta a punta por `/api/mcp` con
+  un token personal local (revocado al terminar) y sus casos borde, en el ticket 386. La base local quedó como estaba.
+- **Next 16.5 reescribe `AGENTS.md`** (bloque `nextjs-agent-upgrade`): va commiteado con este cierre, como pide el archivo.
+- **Abierto:** #158 (dependabot desarrollo) esperaba el rebase de dependabot al cierre.
 
 ### 8-dic · Decisiones de Pauta y matriz del MCP cerradas, cuatro tandas en main y recorridos (sesión orquestadora de Mani, hijas en Sonnet)
 - **En main (squash, CI verde):** #206 (9d421df8, Pauta: conversión de la landing solo con días con vistas de Meta, tasas sobre

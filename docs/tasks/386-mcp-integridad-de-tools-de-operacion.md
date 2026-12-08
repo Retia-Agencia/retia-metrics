@@ -3,7 +3,7 @@ id: 386
 etapa: mcp
 serves: "ADR 0119 · ADR 0042 (rastro) · ADR 0038 (anular) · ADR 0037 (deal) · ADR 0117 (deshacer)"
 depends: [348, 384]
-status: en curso  # 8-dic: matriz revisada; #209 a #211, configuración C1 #214 y ADR 0150 #216 en main; falta configuración C2 (programa y cohortes) y siguientes, y la guía de onboarding
+status: en curso  # 8-dic: C1 (#214), ADR 0150 (#216) y C2 (#219, #220) en main; falta la guía de onboarding; la ventana del ciclo espera el 525
 ---
 
 # 386 — Integridad de las tools de operación del MCP, por rol y por requerimiento
@@ -69,6 +69,23 @@ status: en curso  # 8-dic: matriz revisada; #209 a #211, configuración C1 #214 
   onboarding `"alcance"` y la pestaña Programa `"ficha"` (`programaDeLaFichaPorSlug`/`PorId`, que deja a administración
   entrar a programas inactivos, hallazgo de Codex corregido antes del merge). Sigue: configuración C2 (programa y
   cohortes, ya con la puerta `"ficha"` sin otro ADR) y la guía.
+
+- **8-dic (tarde), configuración C2 en main:** decisión de Mani: de la pestaña Programa entra solo lo que no es sensible.
+  `editar_programa` (#219, c7397d7a): nombre, web, enlace de Calendly, días sin actividad, muestra mínima y corte de pago
+  rápido, edición parcial y **nunca el slug** (`.strict()` lo rechaza; cambiarlo rompe URLs). `marcar_setter_por_defecto`:
+  persona por nombre o id, o null; el antes y el después salen de `setterPorDefectoDelPrograma`, la definición central
+  (hallazgo de Codex: la marca cruda mostraba como setter a un usuario desactivado). Capacidad `configuraPrograma`, puerta
+  `"ficha"`; tope 60 a 58. #220: la vista previa habla en las etiquetas de la pantalla («Estancado tras: 3 → 5 días hábiles
+  sin actividad»), no en nombres de campo. Quedan fuera por sensibles: crear, activar o desactivar programa, membresías,
+  Calendly, fuentes, plataformas y enlaces de pago, integraciones, Meta y cierre por WhatsApp. La ventana y las metas del
+  ciclo esperan el 525 (Mani pidió sacar las cohortes del CRM y conversarlo antes). `editarCohorteAccion` y
+  `reactivarProgramaAccion` no tienen pantalla (código muerto, señalado en el 525, no borrado).
+- **Recorrido de punta a punta (8-dic, `dev:local`, `/api/mcp` con token personal local):** nombre y días aplicados con
+  rastro `mcp` y slug intacto; slug forzado, días 0 y nombre de 121 rechazados por el validador; closer sin la acción;
+  programa inactivo abre por la puerta `"ficha"`; un `programa_id` de otro programa da «No existe ese programa»; setter
+  idempotente («sin cambios») y con el usuario desactivado el antes dice ninguno. UI a 1280 y 375 px con un nombre de 119
+  caracteres: envuelve en Programa y en el Hub; la fila de «Por programa» y el selector cortan sin puntos suspensivos
+  (comportamiento previo, la app ya admitía 120).
 
 ## Done cuando
 
