@@ -3,7 +3,7 @@ id: 438
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.3 (N+1 del Hub) · C-2 (docs/hub.md §8) · contrato de rendimiento"
 depends: [437]
-status: en curso  # 7-dic: el Hub de todos se lee por conjunto (cortes 1 a 4) y /hub?seccion=pauta ya no crece con los programas; faltan el p95 con 30 peticiones, la comparación en claro y oscuro y el porqué de los topes que siguen sobre la meta (ver «Avance 7-dic, corte 3»)
+status: en curso  # 7-dic: medidos el p95, claro y oscuro y el porqué de los topes; falta el p95, que no cumple (11,5 a 13,8 s con 30, meta 3 s) porque el render de Pauta llena un núcleo de CPU (ver «Avance 7-dic, cierre del Done»)
 ---
 
 # 438 — El Hub consulta por conjunto, no por elemento
@@ -88,16 +88,20 @@ No cambies qué muestra ninguna pantalla ni ninguna definición de `docs/metrica
   antes de borrar la vieja (N7: reemplazar es borrar).
 
 ## Done cuando
-- [ ] Topes, medidos con el 436 en `dev:local` y fijados en el test (pegar la tabla aquí):
+- [x] Topes, medidos con el 436 en `dev:local` y fijados en el test (pegar la tabla aquí):
       Hub › Pauta de un programa ≤ 60 consultas · las demás secciones del Hub ≤ 40 · Hub de todos ≤ 40 + 10 por
       programa. Si un tope no se alcanza, se escribe por qué y cuál consulta lo impide.
+      (7-dic: tabla y porqué en «Avance 7-dic, cierre del Done»; el cargador de Pauta cumple, el resto no y dice por qué.)
 - [ ] 30 peticiones concurrentes a Hub › Pauta contra `next start` y la base local: p95 ≤ 3 s (hoy 18 s).
-- [ ] Las cifras del Hub son idénticas antes y después (tests de paridad y comparación visual de un programa en
+      (7-dic: medido, 11,5 a 13,8 s; no cumple. Ver «Avance 7-dic, cierre del Done».)
+- [x] Las cifras del Hub son idénticas antes y después (tests de paridad y comparación visual de un programa en
       `dev:local`, en claro y oscuro).
+      (7-dic: Comercial idéntico; Pauta con dos diferencias que vienen del 523 y del 420, no del 438.)
 - [x] `docs/metricas.md` sin cambios de definición; si cambió el nombre de una función citada ahí, se actualiza.
       (7-dic: la única función retirada, `ventanasAnterioresDeCohorte`, no se cita ahí.)
 - [x] `/p/[programa]/hub` entra a `PAGINAS` en `tests/consultas-por-pagina.test.ts` (con cargador compartido) y `PENDIENTES_447` queda vacía; con eso el 447 pasa a `done`.
-- [ ] Typecheck, lint, tests del cambio, build; tracker y `status:` iguales.
+- [x] Typecheck, lint, tests del cambio, build; tracker y `status:` iguales.
+      (7-dic: CI verde en los PR de los cuatro cortes, #181, #186, #189 y #191.)
 
 ## Nota para quien implementa
 Es el ticket más grande del frente. Pártelo por sección (Pauta, Comercial, Dinero, Hoy, Todos) y entrega cada una con
@@ -174,3 +178,81 @@ Falta para `done` (Done cuando):
 - Topes contra la meta: Pauta ya la cumple (29 y 20). Con tres programas el Hub de todos lee Comercial 160, Dinero 126 y Objetivos 93 (meta 70, 40 más 10 por programa), y el Hub de un programa lee Comercial 63 y Dinero 54 (meta 40). Falta escribir, con el medidor del 436, qué consultas lo impiden.
 - 30 peticiones concurrentes a Hub › Pauta contra `next start`: p95 sin medir.
 - Comparación visual en claro y oscuro: el recorrido comparó el texto.
+
+## Avance (7-dic, cierre del Done)
+Medido sobre `main` c5c20672 (cortes 1 a 4) en la base local, usuario developer, host `retia438.localhost`. La base
+es `retia_438`, copia de `retia_local` con las migraciones 0172 y 0173 aplicadas: sin ellas, `main` falla la consulta
+del semáforo (`cuentas_publicitarias.sincronizada_ok_en`) en cada carga del Hub.
+
+### 1. p95 con 30 peticiones: no cumple
+Método del estudio §13.4 (`docs/estudio-rendimiento-y-conexion.md:449`): `next start` con el build de producción,
+una petición de calentamiento, una sola y tres rondas de 30 a la vez. p95 por rango más cercano.
+
+| Página | Sola | p95 con 30 (tres rondas) | Consultas (medidor, `next start`) |
+|---|---:|---|---:|
+| `/p/[programa]/hub?seccion=pauta` | 0,39 s | 11,8 · 12,5 · 12,7 s (una cuarta: 11,5 s) | 299 (N+1: 220) |
+| `/hub?seccion=pauta` | 0,42 s | 12,8 · 13,8 · 13,2 s | 293 a 294 (N+1: 216) |
+
+El 14-nov la de un programa daba 0,7 s sola, 18 s con 30 y 846 consultas. Bajó, pero la meta es 3 s.
+
+Por qué no baja más: ya no es la base, es la CPU del servidor.
+- Las 30 terminan juntas (p50 casi igual al p95): esperan su turno en un solo hilo, no en el pool.
+- En la cuarta corrida (calentamiento, una sola y 30 a la vez) el proceso gastó 13,3 s de CPU en 12,4 s de reloj:
+  un núcleo lleno. Cada render cuesta ~0,4 s de
+  CPU y 30 × 0,4 s ≈ 12 s, lo que se mide.
+- Pauta pesa 1,5 a 1,7 MB de HTML, de los que 1,0 a 1,2 MB son el payload de React Server Components. Comercial pesa
+  0,18 a 0,21 MB y responde en 60 a 70 ms.
+- Para un p95 de 3 s con 30 a la vez en un proceso, cada render debe costar 0,1 s de CPU o menos.
+
+Lo que más pesa, inferido (sin perfil de CPU): `TablaSemanalDePauta` arma la evidencia de cada celda dentro de la
+página, una `listaDelRango` por métrica y por columna (`components/pauta/tabla-semanal.tsx:128`), y la manda con el
+HTML. Es la misma pieza que hace ~234 de las ~295 consultas (punto 3).
+
+Siguiente paso, para decidir: (a) leer esa evidencia por conjunto, una `listaDeMetrica` por métrica para todas las
+columnas (molde 1). Quita ~234 consultas, pero no asegura menos CPU. (b) Leer la evidencia de una celda cuando se
+abre, no con la página: cambia cuándo se lee, no qué se muestra. (c) Cerrar el 438 en consultas y llevar el p95 a su
+propio ticket. Antes de elegir conviene un perfil de CPU de un render de Pauta.
+
+### 2. Claro y oscuro: Comercial idéntico, Pauta sin diferencias del 438
+Antes: `main` f1d3c38f (con el corte 1) sobre `retia_local`. Después: `main` c5c20672 sobre `retia_438`. Las dos en
+`next dev`. De cada elemento visible de `main` se guardó etiqueta, color, fondo, borde, relleno, trazo, tamaño y
+peso de letra, ancho, alto y texto propio, y se compararon antes y después como multiconjunto.
+
+| Página | Claro | Oscuro |
+|---|---|---|
+| `/hub?seccion=comercial` | idéntica (574 elementos) | idéntica |
+| `/p/comunicarte-local/hub?seccion=comercial` | idéntica (491) | idéntica |
+| `/hub?seccion=pauta` | 2 diferencias (2.980) | las mismas 2 |
+| `/p/comunicarte-local/hub?seccion=pauta` | 2 diferencias (2.878) | las mismas 2 |
+
+Las dos diferencias de Pauta vienen de otros tickets:
+- Sale la alerta «La última sincronización con Meta falló» con su etiqueta «Problema»: el 523 (#194, `18fed5be`) la
+  deja solo en el programa cuya cuenta falló. Por eso las cajas que la contienen bajan 25 px.
+- El título oculto de la tabla (`sr-only`) dice «Paid» en vez de «Paid Media»: el 420 (#179, `efb706a7`), con
+  `universoDelCorte` en `components/pauta/tabla-semanal.tsx:189`.
+
+Cifras, gráfica y colores: iguales. El corte 1, que ya está en el «antes», se comparó contra el `main` previo en su
+propio avance (foto de 342 combinaciones y recorrido).
+
+### 3. Por qué cada tope sigue sobre la meta
+Topes de `tests/consultas-por-pagina.test.ts:142-152` (el CI siembra tres programas y cuenta solo el cargador). En
+`dev:local` se contó la página completa en el log de Postgres; la base local tiene 2 programas activos, así que la
+meta del Hub de todos ahí es 60.
+
+| Página | Tope del test | `dev:local` | Meta | Qué lo impide |
+|---|---:|---:|---:|---|
+| `/hub?seccion=pauta` | 29 | 293 | 70 | El cargador cumple. La página no: la tabla semanal lee dentro del componente (`components/pauta/tabla-semanal.tsx:118`, desde `components/hub/cuerpo-del-hub.tsx:289`), 7 consultas por columna × 29 columnas más saldos, ~234. Sin la tabla serían ~59. Crece con las columnas del periodo, no con los programas, y el guardián no la ve. |
+| `/p/[programa]/hub?seccion=pauta` | 20 | 299 | 60 | Igual: ~234 de la tabla y ~65 el resto. |
+| `/hub?seccion=comercial` | 160 | 118 | 70 | `lib/hub-todos/cargar-datos.ts:122` corre el cargador de un programa por programa: 12 fijas y 53 por programa. Esas lecturas aceptan un solo `programId`: `armarVistaDelDashboard` (`lib/queries/vista-dashboard.ts:288`, ~22), `detallesDelDashboard` (`lib/queries/vista-metrica.ts:219`, una consulta por cada una de sus 18 cifras), comparativo, embudo y escalera. |
+| `/hub?seccion=dinero` | 126 | 95 | 70 | `cargar-datos.ts:141`: 13 fijas y ~41 por programa. Lo mismo que Comercial, más `detallesPorCohorte` (`lib/hub-programa/cargar-datos.ts:202`), una lectura por cohorte con ventas: el único N+1 que queda, pendiente desde el 17-nov. |
+| `/hub?seccion=objetivos` | 93 | 86 | 70 | `cargar-datos.ts:149`: 13 fijas y ~36 por programa. Además `armarDatosDeObjetivos` (`lib/queries/objetivos.ts:51`) y `listaDelDia` (`lib/hub-programa/cargar-datos.ts:75`) leen el mismo periodo con otra clave de memoria: 9 formas de sentencia corren dos veces. |
+| `/p/[programa]/hub?seccion=comercial` | 63 | 66 | 40 | Costo fijo por cifra, no N+1 (con 1 y con 4 closers cuesta lo mismo, lo vigila el guardián de variedad): las 18 cifras, la vista del periodo, comparativo, embudo comercial, escalera y 7 listas de evidencia. Bajarlo pide leer varias cifras en una consulta, un rediseño de `lib/queries/metricas-con-filas.ts` que este ticket no planteó. |
+| `/p/[programa]/hub?seccion=dinero` | 54 | 54 | 40 | Lo mismo que Comercial, más `detallesPorCohorte`. |
+| `/p/[programa]/hub?seccion=objetivos` | 37 | 52 | 40 | El test cumple. En `dev:local` suben la lectura doble de Objetivos (~9) y ramas con datos que el test no siembra. |
+
+`dev:local` no coincide con el test por cuatro razones: la página completa suma sesión, menú, filtros y semáforo
+(12 a 15 consultas); las listas vacías del test no consultan; el Hub de todos local tiene 2 programas y no 3; y el
+test no ve la tabla semanal. El medidor del 436 en `next start` da lo mismo en Pauta (299 y 293 a 294). Los repartos
+con «~» salen de la forma de la SQL y del código (la pila de `Promise.all` pierde el origen); los totales son exactos.
+
+Falta para `done`: el p95 (punto 1).
