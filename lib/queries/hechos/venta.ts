@@ -1,5 +1,5 @@
 import { and, asc, between, eq, or, sql } from "drizzle-orm";
-import { deals, submissions } from "@/lib/db/schema";
+import { cohorts, deals, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ventasConDiaEn } from "@/lib/queries/metricas-filtros";
@@ -19,6 +19,10 @@ import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
+import { alias } from "drizzle-orm/pg-core";
+
+/** El ciclo al que se abre cada fila al agrupar por cohorte (525 fase 1, `agrupacionPorCiclo`). */
+const cicloDelHecho = alias(cohorts, "ciclo_de_la_venta");
 
 export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte";
 export type MedidaVenta = "ventas";
@@ -66,14 +70,14 @@ function consultaAgrupada<D extends DimensionVenta>(
   // Agrupar por cohorte abre cada venta en cada ciclo de su deal (525 fase 1): la fila C4 es la cifra filtrada por C4.
   // La lista sigue mostrando la cohorte derivada del deal (una por fila).
   const porCiclo = opciones.agruparPor.includes("cohorte" as D);
-  const ciclo = agrupacionPorCiclo(db, { id: deals.id, cohorteDerivada: dimensiones.cohorte }, deals.programId, porCiclo,
+  const ciclo = agrupacionPorCiclo(db, cicloDelHecho, { id: deals.id, cohorteDerivada: dimensiones.cohorte }, deals.programId, porCiclo,
     [(opciones.filtros as Filtros<DimensionVenta> | undefined)?.cohorte]);
   const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
   const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({ ...elegidas, ventas: sql<number>`count(*)::int` }).from(dias)
     .innerJoin(deals, and(eq(deals.id, dias.dealId), vigente(deals)))
     .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
-    .leftJoin(ciclo.tabla, ciclo.union)
+    .leftJoin(cicloDelHecho, ciclo.union)
     .where(and(
       eq(deals.programId, opciones.programId),
       condicionDeSkuParaDeal(db, opciones.programId, deals.id, opciones.filtrosDeSku),

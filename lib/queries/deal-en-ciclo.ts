@@ -101,7 +101,9 @@ export function ciclosDelDeal(
   deal: DealDeLaFila = DEAL_DE_LA_TABLA,
   opciones: { soloCupo?: boolean } = {},
 ): SQL<string[]> {
-  return sql`(select string_agg(ciclos.ciclo::text, ',' order by ciclos.ciclo::text) from (
+  // `coalesce` a '': drizzle no llama a `mapWith` con NULL, así que un deal sin ningún ciclo llegaría como `null`
+  // y no como `[]` (CI del PR #222: «venta.ciclosIds is not iterable» en la meta del mes).
+  return sql`coalesce((select string_agg(ciclos.ciclo::text, ',' order by ciclos.ciclo::text) from (
     select ${deal.cohorteDerivada} as ciclo union ${ciclosDeSusLineas(db, deal, opciones.soloCupo)}
-  ) as ciclos where ciclos.ciclo is not null)`.mapWith((texto: string | null) => (texto ? String(texto).split(",") : []));
+  ) as ciclos where ciclos.ciclo is not null), '')`.mapWith((texto: string) => (texto ? String(texto).split(",") : []));
 }

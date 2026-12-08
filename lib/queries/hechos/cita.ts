@@ -1,5 +1,5 @@
 import { and, between, eq, sql } from "drizzle-orm";
-import { definicionCitas } from "@/lib/db/schema";
+import { cohorts, definicionCitas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import {
@@ -15,6 +15,10 @@ import type { ConsultaAgrupada, ConsultaDeLista, Filtros, ListaPaginada } from "
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
+import { alias } from "drizzle-orm/pg-core";
+
+/** El ciclo al que se abre cada fila al agrupar por cohorte (525 fase 1, `agrupacionPorCiclo`). */
+const cicloDelHecho = alias(cohorts, "ciclo_de_la_cita");
 
 export type DimensionCita = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte" | "etapa" | "ocurrio" | "tipo";
 export type MedidaCita = "citas" | "shows";
@@ -77,7 +81,7 @@ function consultaAgrupada<D extends DimensionCita>(
 ) {
   // Por cohorte, cada cita abre en cada ciclo de su deal (525 fase 1, `agrupacionPorCiclo`); la lista muestra la derivada.
   const porCiclo = opciones.agruparPor.includes("cohorte" as D);
-  const ciclo = agrupacionPorCiclo(db, { id: definicionCitas.idDelDeal, cohorteDerivada: definicionCitas.cohorteId },
+  const ciclo = agrupacionPorCiclo(db, cicloDelHecho, { id: definicionCitas.idDelDeal, cohorteDerivada: definicionCitas.cohorteId },
     definicionCitas.programaId, porCiclo, [(opciones.filtros as Filtros<DimensionCita> | undefined)?.cohorte]);
   const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
   const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
@@ -86,7 +90,7 @@ function consultaAgrupada<D extends DimensionCita>(
     citas: medidaDeCitas,
     shows: medidaDeShows,
   }).from(definicionCitas)
-    .leftJoin(ciclo.tabla, ciclo.union)
+    .leftJoin(cicloDelHecho, ciclo.union)
     .where(alcance(db, opciones))
     .groupBy(...opciones.agruparPor.map((nombre) => deGrupo[nombre])).$dynamic();
   const orden = expresionDeOrden({
