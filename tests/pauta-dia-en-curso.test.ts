@@ -152,12 +152,44 @@ describe("fotos de pauta del día en curso", () => {
     });
     const fotos = await db.select().from(fotosPauta).orderBy(asc(fotosPauta.gasto));
 
-    expect(resultado).toEqual({ estado: "ok", fotos: 2, omitidas: 1 });
+    expect(resultado).toEqual({ estado: "ok", fotos: 2, omitidas: 1, programasConError: [] });
     expect(fotos.map(({ gasto, agendasMeta, registrosMeta, moneda }) => ({ gasto, agendasMeta, registrosMeta, moneda })))
       .toEqual([
         { gasto: "7.00", agendasMeta: null, registrosMeta: null, moneda: "COP" },
         { gasto: "12.50", agendasMeta: 3, registrosMeta: 7, moneda: "COP" },
       ]);
+  });
+
+  it("una cuenta fallida de un programa no impide la foto de los demás y excluye sus campañas", async () => {
+    const TOKEN_B = "token-programa-caido";
+    const [otro] = await db.insert(programs).values({
+      ...PROGRAMA_DE_PRUEBA, slug: "programa-caido", nombre: "Programa caído",
+    }).returning();
+    await db.insert(cuentasPublicitarias).values({
+      idMeta: "456", programId: otro.id, nombre: "Cuenta caída", moneda: "COP",
+      zonaHoraria: "America/Bogota",
+    });
+    const sano = fetchMeta();
+    const f = vi.fn(async (entrada: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(entrada instanceof Request ? entrada.url : String(entrada));
+      if (new Headers(init?.headers).get("Authorization") === `Bearer ${TOKEN_B}`) {
+        return Response.json(
+          { error: { message: "(#200) Ad account owner has NOT grant ads_read permission" } },
+          { status: 403 },
+        );
+      }
+      return sano(url, init);
+    }) as typeof globalThis.fetch;
+
+    const resultado = await sincronizarDiaEnCurso(db, {
+      tokens: new Map([[programId, TOKEN], [otro.id, TOKEN_B]]),
+      ahora: AHORA, disparadaPor: "endpoint", f,
+    });
+
+    expect(resultado).toMatchObject({ estado: "ok", programasConError: [otro.id] });
+    const fotos = await db.select().from(fotosPauta);
+    expect(fotos.length).toBeGreaterThan(0);
+    expect(new Set(fotos.map((foto) => foto.programId))).toEqual(new Set([programId]));
   });
 
   it("borra las fotos de más de treinta días", async () => {

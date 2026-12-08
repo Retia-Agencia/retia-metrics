@@ -18,7 +18,7 @@ const LOTE = 200;
 export type ResultadoSincronizacionDiaEnCurso =
   | { estado: "reciente"; ultimaFoto: Date }
   | { estado: "corriendo" }
-  | { estado: "ok"; fotos: number; omitidas: number }
+  | { estado: "ok"; fotos: number; omitidas: number; programasConError: string[] }
   | { estado: "error"; error: string };
 
 const UNA_HORA_MS = 60 * 60_000;
@@ -93,10 +93,13 @@ export async function sincronizarDiaEnCurso(
       olvidarDeLaSolicitud("cargarRoasDePauta:");
       olvidarDeLaSolicitud("resumenDeMetrica:");
     }
-    if (sincronizacion.estado === "error") {
+    // Falla total (ninguna cuenta se leyo): error global. Parcial: la foto sale sin los programas
+    // con una cuenta caida, cuyo gasto puede estar viejo y no se fotografia como fresco.
+    if (sincronizacion.estado === "error" && sincronizacion.cuentasLeidas === 0) {
       return { estado: "error", error: sincronizacion.error ?? "Error interno." };
     }
 
+    const excluidos = new Set(sincronizacion.programasConError);
     const resultado = await db.transaction(async (tx) => {
       const transaccion = tx as Db;
       const [gastos, objetos] = await Promise.all([
@@ -125,6 +128,7 @@ export async function sincronizarDiaEnCurso(
       let omitidas = sincronizacion.omitidas;
 
       for (const gasto of gastos) {
+        if (excluidos.has(gasto.programId)) continue;
         const anuncio = gasto.pautaObjetoId ? objetosPorId.get(gasto.pautaObjetoId) : undefined;
         const conjunto = anuncio?.nivel === "anuncio" && anuncio.padreIdMeta
           ? objetosPorIdMeta.get(anuncio.padreIdMeta)
@@ -177,7 +181,7 @@ export async function sincronizarDiaEnCurso(
       ));
       return { fotos: fotos.length, omitidas };
     });
-    return { estado: "ok", ...resultado };
+    return { estado: "ok", ...resultado, programasConError: sincronizacion.programasConError };
   } catch (error) {
     return { estado: "error", error: mensajeSeguroDePauta(error, args.tokens) };
   }
