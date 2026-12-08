@@ -318,8 +318,8 @@ async function traducirEspejoASkus(
  *
  * Lo que sigue siendo del ciclo (código, notas, meta de leads por día) se escribe aquí. La ventana, la meta de cupos y
  * el inicio de clases son de los SKUs (ADR 0151): se traducen a ellos y el espejo lo reescribe `sincronizarCiclo`, el
- * único que escribe esas columnas. La meta de leads por día es del programa (punto 5): se escribe en el programa y,
- * hasta la fase 2b, también en el ciclo, para que sus lectores de hoy la vean igual.
+ * único que escribe esas columnas. La meta de leads por día es del programa (punto 5): se escribe en el programa y
+ * también en el espejo del ciclo; vaciarla la deja nula en los dos.
  */
 export async function editarCohorte(
   db: Db,
@@ -363,18 +363,18 @@ export async function editarCohorte(
         })));
       }
 
-      // La meta de leads es una sola, la del programa (ADR 0151 punto 5). Mientras el Hub la lea del ciclo (hasta la
-      // fase 2b), editarla desde un ciclo la escribe en el programa Y en todos los ciclos del programa que ya tenían
-      // meta, para que ningún lector vea dos valores. Los ciclos con meta nula (cerrados) se quedan así. El programa no
-      // admite nulo: quitarla en un ciclo solo la quita de ese ciclo.
-      if (datos.metaLeadsDia !== null && datos.metaLeadsDia !== actual.metaLeadsDia) {
+      // La meta de leads es una sola, la del programa (ADR 0151 punto 5), y la leen del programa (fase 2b). Editarla
+      // desde un ciclo la escribe en el programa Y en los ciclos del programa que ya tenían meta, para que el espejo no
+      // guarde dos valores. Los ciclos con meta nula (cerrados) se quedan así. Vaciarla (un programa pausado no tiene
+      // meta, migración 0175) la deja nula en el programa y en todos sus ciclos: la pantalla dice «—», nunca 0.
+      if (datos.metaLeadsDia !== actual.metaLeadsDia) {
         const otrosCiclos = await tx.select({ id: cohorts.id, codigo: cohorts.codigo, metaLeadsDia: cohorts.metaLeadsDia })
           .from(cohorts)
           .where(and(
             eq(cohorts.programId, actual.programId),
             ne(cohorts.id, objetivoId),
             isNotNull(cohorts.metaLeadsDia),
-            ne(cohorts.metaLeadsDia, datos.metaLeadsDia),
+            datos.metaLeadsDia === null ? undefined : ne(cohorts.metaLeadsDia, datos.metaLeadsDia),
           ));
         if (otrosCiclos.length > 0) {
           await tx.update(cohorts)
@@ -400,8 +400,8 @@ export async function editarCohorte(
             registroId: actual.programId,
             etiqueta: programa.nombre,
             campo: "metaLeadsDia",
-            valorAnterior: String(programa.metaLeadsDia),
-            valorNuevo: String(datos.metaLeadsDia),
+            valorAnterior: aTexto(programa.metaLeadsDia),
+            valorNuevo: aTexto(datos.metaLeadsDia),
             origen,
             userId: actorId,
           });

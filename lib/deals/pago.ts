@@ -69,6 +69,46 @@ export async function fechaLimiteMaxima(db: Db, deal: DealParaFecha): Promise<st
   return fechaEfectivaDePago(null, inicio, null);
 }
 
+/** Quien mueve las líneas: el mismo rastro de `editarConRastro`. */
+export interface ActorDeReajuste {
+  actorId: string | null;
+  etiqueta: string;
+  origen?: OrigenOperativo;
+  reversionId?: string;
+}
+
+/**
+ * Única regla tras cualquier mutación de las líneas de un deal (asignar, quitar, anular, cambiar SKU):
+ * si la fecha límite pactada quedó después del inicio de clases nuevo del deal (`fechaLimiteMaxima`),
+ * baja a ese inicio, con rastro, en la misma transacción. Sin esto, agregar un SKU que arranca antes
+ * dejaba una fecha pactada inválida y la cartera, que le da prioridad, vencía tarde (525 fase 2b).
+ * Nunca sube una fecha: un inicio más tardío no vuelve inválida la pactada.
+ * Devuelve el cambio, o `null` si la fecha seguía siendo válida.
+ */
+export async function reajustarFechaLimiteAlInicio(
+  tx: Db,
+  dealId: string,
+  actor: ActorDeReajuste,
+): Promise<{ anterior: string; nueva: string } | null> {
+  // La fila fresca: un paso anterior de la misma transacción pudo cambiar la fecha o la cohorte.
+  const [deal] = await tx
+    .select({ programId: deals.programId, cohortId: deals.cohortId, fechaLimitePago: deals.fechaLimitePago })
+    .from(deals)
+    .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
+  if (!deal?.fechaLimitePago) return null;
+  const maxima = await fechaLimiteMaxima(tx, { id: dealId, programId: deal.programId, cohortId: deal.cohortId });
+  if (maxima == null || deal.fechaLimitePago <= maxima) return null;
+  await editarConRastro(
+    {
+      db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.actorId,
+      etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId,
+    },
+    dealId,
+    { fechaLimitePago: maxima },
+  );
+  return { anterior: deal.fechaLimitePago, nueva: maxima };
+}
+
 /** Rechaza (422) una fecha límite posterior al inicio de clases del deal. */
 export async function exigirFechaLimiteValida(db: Db, deal: DealParaFecha, fecha: string): Promise<void> {
   const maxima = await fechaLimiteMaxima(db, deal);

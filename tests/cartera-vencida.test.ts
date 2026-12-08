@@ -1,7 +1,8 @@
 import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
-import { cohorts, dealLineas, deals, leads, programs, users } from "@/lib/db/schema";
+import { and, eq } from "drizzle-orm";
+import { changeLog, cohorts, dealLineas, deals, leads, programs, users } from "@/lib/db/schema";
+import { asignarLinea } from "@/lib/deals/lineas";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { carteraVencida } from "@/lib/queries/cartera";
@@ -78,8 +79,13 @@ describe("carteraVencida", () => {
 
   it("con saldo en cero no sale; con la fecha de hoy o futura tampoco (el día límite aún es plazo)", async () => {
     await deal("ganado_parcial", "1000", { fechaLimitePago: "2026-10-01" });
-    await deal("ganado_parcial", "400", { fechaLimitePago: HOY });
-    await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-30" });
+    // Una fecha pactada no pasa del inicio de clases del deal (ADR 0053): las de hoy y futuras van en un ciclo que
+    // arranca después; en C1 (15-oct) la línea las bajaría a su inicio.
+    const [c2] = await db.insert(cohorts).values({
+      programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-11-15", fechaInicioVentas: "2026-10-11", fechaCierreVentas: "2026-10-31",
+    }).returning();
+    await deal("ganado_parcial", "400", { fechaLimitePago: HOY, cohortId: c2.id });
+    await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-30", cohortId: c2.id });
     expect((await carteraVencida(db, programId, HOY)).vencidos).toHaveLength(0);
   });
 
@@ -131,8 +137,8 @@ describe("carteraVencida", () => {
   // inicio de C3 (525 fase 2b: la regla de dinero por línea de `lineasDelFiltro`).
   it("filtrada por un ciclo, un deal C3+C4 debe solo lo de su línea de ese ciclo y vence con el inicio de ese SKU", async () => {
     const [c3, c4] = await db.insert(cohorts).values([
-      { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-10-12", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31" },
-      { programId, codigo: "C4", metaCupos: 10, fechaInicioClases: "2026-10-18", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
+      { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-10-12", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-07-31" },
+      { programId, codigo: "C4", metaCupos: 10, fechaInicioClases: "2026-10-18", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31" },
     ]).returning();
     const [skuC3, skuC4] = [await skuVirtualDePrueba(db, c3.id), await skuVirtualDePrueba(db, c4.id)];
     const d = await deal("ganado_parcial", "0", { cohortId: c3.id });
@@ -153,6 +159,32 @@ describe("carteraVencida", () => {
     // Sin filtro, el deal entero: las dos líneas y el inicio más temprano.
     const todo = await carteraVencida(db, programId, HOY);
     expect(todo.vencidos.find((v) => v.dealId === d.id)).toMatchObject({ saldo: 900, fechaLimite: "2026-10-12" });
+  });
+
+  // Bug que caza: solo el reemplazo de SKU reajustaba la fecha pactada. Agregar un SKU que arranca antes dejaba una
+  // fecha posterior al inicio nuevo del deal, y la cartera, que le da prioridad, lo daba al día (Codex, 525 fase 2b).
+  it("agregar un SKU que arranca antes baja la fecha pactada a su inicio, y la cartera vence con ella", async () => {
+    const [c3, c4] = await db.insert(cohorts).values([
+      { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-10-12", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-07-31" },
+      { programId, codigo: "C4", metaCupos: 10, fechaInicioClases: "2026-10-25", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31" },
+    ]).returning();
+    const [skuC3, skuC4] = [await skuVirtualDePrueba(db, c3.id), await skuVirtualDePrueba(db, c4.id)];
+    const d = await deal("ganado_parcial", "0", { cohortId: c4.id, fechaLimitePago: "2026-10-22" });
+    const [lineaC4] = await db.insert(dealLineas).values(
+      { dealId: d.id, programId, skuId: skuC4.id, precioListaUsd: "1000", valorVendidoUsd: "1000" },
+    ).returning();
+    await abonoDePrueba(db, { dealId: d.id, programId, fecha: "2026-10-01", monto: "400", lineaId: lineaC4.id });
+    expect((await carteraVencida(db, programId, HOY)).vencidos).toHaveLength(0);
+
+    await asignarLinea(db, { deal: d, skuId: skuC3.id, actorId: closer, etiqueta: "Lead" });
+
+    const [persistida] = await db.select({ fecha: deals.fechaLimitePago }).from(deals).where(eq(deals.id, d.id));
+    expect(persistida.fecha).toBe("2026-10-12");
+    const rastro = await db.select().from(changeLog)
+      .where(and(eq(changeLog.registroId, d.id), eq(changeLog.campo, "fechaLimitePago")));
+    expect(rastro).toMatchObject([{ valorAnterior: "2026-10-22", valorNuevo: "2026-10-12", userId: closer }]);
+    const r = await carteraVencida(db, programId, HOY);
+    expect(r.vencidos.find((v) => v.dealId === d.id)).toMatchObject({ fechaLimite: "2026-10-12", diasDeAtraso: 8 });
   });
 
   it("ordena por lo más atrasado primero", async () => {

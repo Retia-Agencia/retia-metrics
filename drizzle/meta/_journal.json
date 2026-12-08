@@ -1226,6 +1226,13 @@
       "when": 1796735484144,
       "tag": "0174_sku_guarda_meta_y_ventana_525",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1796739009074,
+      "tag": "0175_meta_leads_del_programa_opcional_525",
+      "breakpoints": true
     }
   ]
 }

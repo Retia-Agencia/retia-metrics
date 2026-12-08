@@ -460,7 +460,8 @@ const REGLAS_DE_ARQUITECTURA = [
     // SKUs y la meta de leads es del programa. Un lector del espejo mide contra una cifra que nadie edita y no lanza
     // error. Se cazan la columna nombrada, la fila entera (`select()` sin columnas, o `selectDistinct()`) y el spread de
     // `getTableColumns(cohorts)`. Solo el espejo (ciclo.ts), el alta y la edicion (cohortes.ts), el catalogo de SKUs,
-    // la definicion que sobrescribe las tres columnas (estado.ts) y el respaldo (copia la fila tal cual) las leen.
+    // la definicion que sobrescribe las tres columnas (estado.ts), el respaldo (copia la fila tal cual) y la semilla
+    // (re-siembra el espejo por `sincronizarCiclo` con lo que ya tenia) las leen.
     selectors: [
       { selector: "MemberExpression[object.name='cohorts'][property.name=/^(metaCupos|fechaInicioClases|metaLeadsDia)$/]", message: "La meta de cupos, el inicio de clases y la meta de leads ya no son del ciclo (ADR 0151): usa metaCuposDelCicloSql, inicioClasesDelCicloSql, inicioClasesDelDealSql o metaLeadsDiaDelProgramaSql (lib/cohortes/del-sku.ts)." },
       { selector: "CallExpression[callee.property.name='from'][arguments.0.name='cohorts'][callee.object.callee.property.name=/^select(Distinct)?$/][callee.object.arguments.length=0]", message: "La meta de cupos, el inicio de clases y la meta de leads ya no son del ciclo (ADR 0151): usa columnasCohorteConEstado (lib/cohortes/estado.ts) o nombra las columnas." },
@@ -472,6 +473,7 @@ const REGLAS_DE_ARQUITECTURA = [
       "lib/catalogo/skus.ts",
       "lib/cohortes/estado.ts",
       "lib/archivos/respaldo.ts",
+      "scripts/seed-datos.ts",
     ],
   },
 ];

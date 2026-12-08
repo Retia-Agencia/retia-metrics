@@ -46,11 +46,13 @@ export function inicioClasesDelCicloSql(cicloId: Correlacion = cohorts.id): SQL<
 /**
  * Meta de leads por día del programa de la fila (ADR 0151 punto 5): una sola, la del programa, para todo periodo
  * (también el pasado). Un lead entra al programa antes de tener SKU: repartirla por ciclo o por SKU sería inventar.
+ * Puede faltar (un programa pausado no tiene meta): entonces es `null` y la pantalla dice «—», nunca 0.
  */
-export function metaLeadsDiaDelProgramaSql(programId: Correlacion | string = cohorts.programId): SQL<number> {
+export function metaLeadsDiaDelProgramaSql(programId: Correlacion | string = cohorts.programId): SQL<number | null> {
   const meta = qb.select({ meta: programs.metaLeadsDia }).from(programs)
     .where(eq(programs.id, typeof programId === "string" ? programId : sql`${programId}`));
-  return sql`(${meta})`.mapWith(Number) as SQL<number>;
+  // Drizzle no decodifica un null: `mapWith(Number)` solo convierte la meta que existe.
+  return sql`(${meta})`.mapWith(Number) as SQL<number | null>;
 }
 
 /** El deal de la fila con el que se correlaciona: su id y su cohorte derivada (`deals.cohort_id`). */

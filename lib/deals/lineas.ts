@@ -6,7 +6,7 @@ import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { ETAPAS_VENDIDAS, type EtapaDeal } from "./etapas";
-import { fechaLimiteMaxima } from "./pago";
+import { reajustarFechaLimiteAlInicio } from "./pago";
 import { anularAbonoVigente } from "./abonos";
 
 type FilaDeal = typeof deals.$inferSelect;
@@ -140,9 +140,17 @@ async function escribirDerivados(tx: Db, dealId: string, actor: Actor): Promise<
   );
 }
 
-export async function asignarLinea(tx: Db, entrada: {
-  deal: FilaDeal; skuId: string; valorVendidoUsd?: number; asignadaEn?: Date;
-} & Actor) {
+type EntradaAsignar = { deal: FilaDeal; skuId: string; valorVendidoUsd?: number; asignadaEn?: Date } & Actor;
+
+/** Asigna un SKU al deal y reajusta su fecha límite al inicio de clases nuevo. */
+export async function asignarLinea(tx: Db, entrada: EntradaAsignar) {
+  const linea = await insertarLinea(tx, entrada);
+  await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, entrada);
+  return linea;
+}
+
+/** La alta sin reajuste: solo para quien reajusta al final de su propia mutación (`cambiarSkuDeLinea`). */
+async function insertarLinea(tx: Db, entrada: EntradaAsignar) {
   const [sku] = await tx.select().from(skus).where(and(
     eq(skus.id, entrada.skuId), eq(skus.programId, entrada.deal.programId), eq(skus.activo, true),
   ));
@@ -275,8 +283,10 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
     .where(eq(skus.id, vieja.skuId));
   if (!origen) throw new ErrorDeApp("El SKU anterior no existe.", 409);
 
-  const nueva = await asignarLinea(tx, { ...entrada, skuId: datos.skuId });
-  const [destino] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo, cohortId: skus.cohortId })
+  // Sin reajuste intermedio: con la vieja y la nueva vigentes a la vez, el tope sería el inicio más temprano de
+  // las dos y podría bajar una fecha que el SKU nuevo sí admite. Se reajusta una vez, al final.
+  const nueva = await insertarLinea(tx, { ...entrada, skuId: datos.skuId });
+  const [destino] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo })
     .from(skus)
     .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
     .where(eq(skus.id, nueva.skuId));
@@ -306,32 +316,17 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
       });
     }
   }
-  await anularLinea(tx, { ...entrada, lineaId: vieja.id });
+  await anularLineaSinReajuste(tx, { ...entrada, lineaId: vieja.id });
 
-  let fechaLimiteAjustada: string | null = null;
   // Ya con la línea nueva y la vieja anulada: el tope es el inicio de clases del deal, el más temprano de sus SKUs.
-  const maxima = await fechaLimiteMaxima(tx, {
-    id: entrada.deal.id,
-    programId: entrada.deal.programId,
-    cohortId: destino.cohortId,
-  });
-  if (entrada.deal.fechaLimitePago != null && maxima != null && entrada.deal.fechaLimitePago > maxima) {
-    fechaLimiteAjustada = maxima;
-    await editarConRastro(
-      {
-        db: tx, tabla: deals, nombreTabla: "deals", actorId: entrada.actorId,
-        etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", reversionId: entrada.reversionId,
-      },
-      entrada.deal.id,
-      { fechaLimitePago: maxima },
-    );
-  }
+  const reajuste = await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, entrada);
+  const fechaLimiteAjustada = reajuste?.nueva ?? null;
 
   const notaAbonos = pagos.length > 0
     ? ` Abonos ${datos.abonos === "pasar" ? "pasados" : "descartados"}.`
     : "";
   const notaFecha = fechaLimiteAjustada
-    ? ` La fecha límite de pago pasó de ${entrada.deal.fechaLimitePago} a ${fechaLimiteAjustada}, el inicio de clases.`
+    ? ` La fecha límite de pago pasó de ${reajuste!.anterior} a ${fechaLimiteAjustada}, el inicio de clases.`
     : "";
   await crearConRastro(
     {
@@ -371,10 +366,17 @@ export async function cambiarSkuDeLineaConCupo(tx: Db, entrada: {
     linea.id, { skuId: sku.id, precioListaUsd: sku.precioListaUsd },
   );
   await escribirDerivados(tx, entrada.deal.id, entrada);
+  await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, entrada);
   return { ...linea, skuId: sku.id, precioListaUsd: sku.precioListaUsd };
 }
 
+/** Anula una línea (y sus abonos) y reajusta la fecha límite al inicio de clases que queda. */
 export async function anularLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
+  await anularLineaSinReajuste(tx, entrada);
+  await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, entrada);
+}
+
+async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
   if (!entrada.actorId) throw new Error("Anular una línea exige un actor.");
   const linea = await lineaVigente(tx, entrada.deal.id, entrada.lineaId);
   // ADR 0137 §10 (enmienda 6-dic, ticket 510): anular la línea anula sus abonos, como anular un deal (ADR 0026).

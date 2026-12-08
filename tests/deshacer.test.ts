@@ -15,7 +15,7 @@ import { ventasConDiaEn } from "@/lib/queries/dashboard";
 import { fichaDeDeal } from "@/lib/queries/ficha-deal";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { marcarFallida } from "@/lib/deals/llamadas";
-import { lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
+import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -446,6 +446,8 @@ describe("deshacer cambios", () => {
     const [cohorte] = await db.insert(cohorts).values({
       programId, codigo: "LIM", metaCupos: 10, fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-11-15", fechaInicioClases: "2026-11-20",
     }).returning();
+    // El inicio de clases del ciclo se lee de sus SKUs (525 fase 2b).
+    await skuVirtualDePrueba(db, cohorte.id);
     const dealId = await deal();
     await db.update(deals).set({ cohortId: cohorte.id, fechaLimitePago: "2026-12-01" }).where(eq(deals.id, dealId));
     await editarConRastro({ db, tabla: deals, nombreTabla: "deals", actorId: autor, etiqueta: "Lead" }, dealId, { fechaLimitePago: "2026-11-10" });

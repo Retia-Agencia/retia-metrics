@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq } from "drizzle-orm";
 import { changeLog, cohorts, objetivos, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { leadsDelRango } from "@/lib/queries/dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
@@ -74,6 +75,32 @@ describe("378: guardar los supuestos de Hoy", () => {
     await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: null }));
     const [c] = await db.select().from(cohorts).where(eq(cohorts.id, cohortId));
     expect(c.metaLeadsDia).toBeNull();
+  });
+
+  // Bug que caza: desde la fase 2b el Hub lee la meta de leads del programa, y el puente solo propagaba una meta con
+  // valor. Vaciarla respondía éxito, la dejaba nula en el ciclo y el Hub seguía mostrando la vieja (Codex, 525 fase 2b).
+  it("vaciar la meta de leads desde la acción la quita del programa y de sus ciclos, y el Hub vuelve a «—»", async () => {
+    auth.mockResolvedValue(sesion("gerente", gerenteId));
+    const { editarCohorteAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
+    const [c2] = await db.insert(cohorts).values({
+      programId, codigo: "C2", metaCupos: 50, metaLeadsDia: 80,
+      fechaInicioClases: "2026-12-10", fechaInicioVentas: "2026-11-07", fechaCierreVentas: "2026-12-04", }).returning();
+    const hub = () => leadsDelRango({ programId, rango: { desde: "2026-10-05", hasta: "2026-10-09" } }, db);
+    await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: "80" }));
+    expect((await hub()).metaLeadsDia).toBe(80);
+
+    expect(await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: null }))).toEqual({ ok: true });
+
+    // Sin meta el Hub no tiene contra qué medir: «—» (null), nunca 0 ni la meta vieja.
+    expect(await hub()).toMatchObject({ metaLeadsDia: null, metaDelRango: null, cumplimiento: null });
+    expect((await db.select().from(programs).where(eq(programs.id, programId)))[0].metaLeadsDia).toBeNull();
+    expect((await db.select().from(cohorts).where(eq(cohorts.id, c2.id)))[0].metaLeadsDia).toBeNull();
+    const rastroDelPrograma = await db.select().from(changeLog)
+      .where(and(eq(changeLog.tabla, "programs"), eq(changeLog.campo, "metaLeadsDia")));
+    expect(rastroDelPrograma.filter((r) => r.valorNuevo === null))
+      .toMatchObject([{ valorAnterior: "80", userId: gerenteId }]);
+    expect((await rastro("metaLeadsDia")).filter((r) => r.registroId === c2.id))
+      .toMatchObject([{ valorAnterior: "80", valorNuevo: null }]);
   });
 
   it("el objetivo se crea, se edita y se quita (vacío en el panel), siempre con rastro", async () => {
