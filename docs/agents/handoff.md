@@ -41,17 +41,21 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   líneas difieren dice las dos («32 ventas, 34 líneas (una por SKU)»), decisión de Mani del 7-dic. A la sesión del 438 se le pasaron tres rarezas de la tabla de Pauta (costo por agenda «—» en
   Total, conversión de la landing que no cuadra con su única semana, tasas de 200 %).
 - **Decisiones que esperan a Mani:** 
-  - El p95 de Hub › Pauta (438): 11,5 a 13,8 s con 30 peticiones, meta 3 s. El render llena un núcleo de CPU (~0,4 s y
-    1,5 MB de HTML por render), ya no es la base. Opciones en el ticket: (a) evidencia de la tabla semanal por conjunto,
-    (b) evidencia leída al abrir la celda, (c) cerrar el 438 en consultas y llevar el p95 a su propio ticket. Antes de
-    elegir, un perfil de CPU de un render (pedido a la sesión del 438 el 8-dic).
   - La conversión de la landing en Pauta mezcla poblaciones y no cuadra con su única semana.
   - Tasas de 200 %: la definición está aprobada; falta decidir si se explica o se acota.
   - 522: la subfila en USD no dice que es COP convertido.
   - MCP: Canal = área; `editar_deal` no cambia el dueño; agendar va por `trabajaLeads` (mismo resultado que la puerta de operación); `confirmar_cambio` no devuelve ids; no hay herramienta de horas disponibles; CS no tiene la lista de Students; el `ubicar` de `marcar_novedad` no tiene actor; `ventas_cohorte` sin lista; la presentación del 416 frente a Q-8; `confirmarComprobante` sigue fuera.
   - Revisar la matriz rol × tool del 386.
 - **Cerrado después, misma noche (8-dic, CI verde):** #184 (3aa0275b, 445: el guardián n-mas-uno es `tests/n-mas-uno-guardian.test.ts`, como pidió Mani, con dos excepciones: los crones de Meta), #189 (7c34ff9a, 438 corte 2: la tabla de Pauta de todos en una tanda, tope 105 a 87) y #191 (5231cac3, 438 corte 3: ROAS y costo por agenda por conjunto; tope de `/hub?seccion=pauta` 29 y fijo, la meta era 70; el orden «por canal» queda fijo por registro, decisión de Mani del 7-dic en la sesión del 438). La otra sesión de Mani mergeó #194 (523). Después: #196 (ff4d5dd4, 420: con un canal sin gasto no sale «Por cuenta», y a 375 px la tabla de Pauta deja ver el Total), #197 (996264a2, las tres decisiones de Mani del 7-dic: la tabla semanal esconde o muestra las filas sin datos, el canal Meta se llama «Meta» en la tabla y el pie de ventas dice ventas y líneas) y #198 (d4e58eb2, 438 mide su Done). Las tres vistas de #196 y #197 se recorrieron en `dev:local` el 8-dic.
-- **Sigue:** 438 sigue `en curso`: topes con su porqué y claro y oscuro hechos; falta el p95 (decisión arriba); 472: leer la ventana de 24 h el 8-dic; 522; el MCP de Daniel queda para después (decisión de Mani); sumar O2 y O3 a la guía de onboarding del MCP; PR de dependabot #157 a #161 abiertos.
+- **p95 de Pauta (8-dic, decidido y cerrado):** el perfil de CPU de un render (sesión del 438) mostró que el 43 % del hilo era
+  crear un `Intl.DateTimeFormat` en cada llamada, no las consultas. Mani eligió cerrar el 438 en consultas (`done`) y abrir
+  el 524 con dos pasos medidos: #201 (138a5892, los helpers de `lib/format.ts` y `aIso` reutilizan su formateador; misma
+  salida en 30.954 instantes; p95 de 11 a 5,7-6,0 s) y #202 (3667aa1d, la evidencia de cada celda de la tabla semanal se
+  lee al abrirla con `evidenciaDeCeldaSemanalAccion`; 3.240 celdas sin diferencias; revisión adversarial de Codex sin
+  hallazgos). Sobre `main` 3667aa1d el p95 con 30 quedó en 2,4 a 2,6 s en las dos rutas de Pauta (meta 3 s); 524 `done`
+  en #203. Recorrido local: la celda de Ventas trae su evidencia al abrir el panel y cuadra con la cifra.
+- **Sigue:** 472: leer la ventana de 24 h después de la 0170 (aplicada el 7-dic por la tarde; `pg_stat_statements` no se
+  reinicia desde el 1-dic 17:12 UTC, así que se compara por consulta); 522; el MCP de Daniel queda para después (decisión de Mani); sumar O2 y O3 a la guía de onboarding del MCP; PR de dependabot #157 a #161 abiertos.
 - **Recorrido local:** dos `dev:local` en `localhost` (puertos distintos) se pisan la cookie de sesión de Auth.js porque las cookies son por host y no por puerto; `127.0.0.1:3000` separa la cookie, pero Next bloquea el HMR desde ese origen y la página no hidrata (sirve solo para leer cifras por URL). Antes de un recorrido, ver qué otra sesión usa el local. Si `main` trae migraciones nuevas, la base local también las necesita: sin la 0173 cada carga del Hub falla en el semáforo (`cuentas_publicitarias.sincronizada_ok_en`) con «No pudimos cargar esta pantalla». `npx drizzle-kit migrate` con `DATABASE_URL` y `DATABASE_URL_DIRECTA` apuntando a la URL de `scripts/db-local-url.ts` aplica solo las migraciones; `npm run db:local` además vuelve a sembrar.
 
 ### 7-dic · Pedido de Juanjo (CS): cédula, descarga de Students, CS que opera como closer, y retiro del abono adicional (517 a 520)
