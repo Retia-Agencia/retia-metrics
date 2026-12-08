@@ -1,7 +1,7 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, cohorts, deals, eventosMeta, leadContactos, leads, programs } from "@/lib/db/schema";
+import { calls, cohorts, cuentasPublicitarias, deals, eventosMeta, leadContactos, leads, planInversion, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esViolacionForanea, nombreDeConstraint } from "@/lib/db/errores";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -93,6 +93,15 @@ describe("FK compuestas (id, program_id): el hijo es del programa de su padre", 
   it("un evento de Meta de otro programa que su deal choca", async () => {
     const evento = { dealId: dealA, evento: "purchase", eventId: "e1", eventTime: new Date() } as const;
     await choca(db.insert(eventosMeta).values({ ...evento, programId: programaB }), "eventos_meta_deal_programa_fk");
+  });
+
+  it("un tramo del plan de inversión con la cuenta de otro programa choca (417)", async () => {
+    const [cuentaA] = await db.insert(cuentasPublicitarias)
+      .values({ programId: programaA, idMeta: "cuenta-a", nombre: "Cuenta A", moneda: "COP", zonaHoraria: "America/Bogota" })
+      .returning();
+    const tramo = { cuentaId: cuentaA.id, desde: "2026-11-01", hasta: "2026-11-30", montoDiario: "100000.00", moneda: "COP" };
+    await choca(db.insert(planInversion).values({ ...tramo, programId: programaB }), "plan_inversion_cuenta_programa_fk");
+    await db.insert(planInversion).values({ ...tramo, programId: programaA });
   });
 });
 

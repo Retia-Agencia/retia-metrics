@@ -3,9 +3,13 @@
 -- Tabla nueva: no toca datos. El EXCLUDE de abajo lo escribe a mano (drizzle no lo expresa), igual que la 0122:
 -- dos tramos ACTIVOS de la misma cuenta no comparten ningun dia; uno desactivado no compite.
 -- btree_gist da el operador "=" sobre uuid dentro del indice GiST (ya existe en produccion desde la 0122).
+-- ADR 0125: la cuenta del tramo es de su programa por FK compuesta (cuenta_id, program_id). El UNIQUE de
+-- cuentas_publicitarias va ANTES de esa FK (drizzle lo emite al final, y la FK necesita su destino unico).
 SET lock_timeout = '5s';
 --> statement-breakpoint
 CREATE EXTENSION IF NOT EXISTS btree_gist;
+--> statement-breakpoint
+ALTER TABLE "cuentas_publicitarias" ADD CONSTRAINT "cuentas_publicitarias_id_programa_uq" UNIQUE("id","program_id");
 --> statement-breakpoint
 CREATE TABLE "plan_inversion" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -22,8 +26,8 @@ CREATE TABLE "plan_inversion" (
 	CONSTRAINT "plan_inversion_monto_chk" CHECK ("plan_inversion"."monto_diario" >= 0)
 );
 --> statement-breakpoint
-ALTER TABLE "plan_inversion" ADD CONSTRAINT "plan_inversion_cuenta_id_cuentas_publicitarias_id_fk" FOREIGN KEY ("cuenta_id") REFERENCES "public"."cuentas_publicitarias"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "plan_inversion" ADD CONSTRAINT "plan_inversion_program_id_programs_id_fk" FOREIGN KEY ("program_id") REFERENCES "public"."programs"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "plan_inversion" ADD CONSTRAINT "plan_inversion_cuenta_programa_fk" FOREIGN KEY ("cuenta_id","program_id") REFERENCES "public"."cuentas_publicitarias"("id","program_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "plan_inversion_programa_idx" ON "plan_inversion" USING btree ("program_id");
 --> statement-breakpoint
 ALTER TABLE "plan_inversion" ADD CONSTRAINT "plan_inversion_sin_solape" EXCLUDE USING gist (

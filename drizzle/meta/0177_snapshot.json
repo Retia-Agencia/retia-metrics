@@ -1,5 +1,5 @@
 {
-  "id": "38ef2486-50c1-4491-af86-5f9acfaebfda",
+  "id": "19f6a683-0791-4b90-bd53-02526c204877",
   "prevId": "a3fec91f-dd33-41a4-9b24-e234cbf06a3c",
   "version": "7",
   "dialect": "postgresql",
@@ -2727,7 +2727,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "cuentas_publicitarias_id_programa_uq": {
+          "name": "cuentas_publicitarias_id_programa_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "program_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "cuentas_publicitarias_moneda_chk": {
@@ -7467,19 +7476,6 @@
         }
       },
       "foreignKeys": {
-        "plan_inversion_cuenta_id_cuentas_publicitarias_id_fk": {
-          "name": "plan_inversion_cuenta_id_cuentas_publicitarias_id_fk",
-          "tableFrom": "plan_inversion",
-          "tableTo": "cuentas_publicitarias",
-          "columnsFrom": [
-            "cuenta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
         "plan_inversion_program_id_programs_id_fk": {
           "name": "plan_inversion_program_id_programs_id_fk",
           "tableFrom": "plan_inversion",
@@ -7489,6 +7485,21 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "plan_inversion_cuenta_programa_fk": {
+          "name": "plan_inversion_cuenta_programa_fk",
+          "tableFrom": "plan_inversion",
+          "tableTo": "cuentas_publicitarias",
+          "columnsFrom": [
+            "cuenta_id",
+            "program_id"
+          ],
+          "columnsTo": [
+            "id",
+            "program_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"

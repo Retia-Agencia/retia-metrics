@@ -2578,6 +2578,8 @@ export const cuentasPublicitarias = pgTable(
   (t) => [
     uniqueIndex("cuentas_publicitarias_id_meta_idx").on(t.idMeta),
     index("cuentas_publicitarias_programa_idx").on(t.programId),
+    // ADR 0125: destino de la FK compuesta de `plan_inversion` (417); el plan es del programa de su cuenta.
+    unique("cuentas_publicitarias_id_programa_uq").on(t.id, t.programId),
     // Moneda cerrada en la base (ADR 0124): la cuenta gasta en COP o en USD, nunca otra cosa.
     check("cuentas_publicitarias_moneda_chk", sql`${t.moneda} in ('COP', 'USD')`),
   ],
@@ -2589,16 +2591,16 @@ export const cuentasPublicitarias = pgTable(
  * `desde` a `hasta` (rango cerrado, días de Bogotá) y en la MISMA moneda de la cuenta: nada se convierte al guardar; la
  * tabla de Pauta lo pasa a pesos con la TRM del día, igual que la inversión real. Dos tramos activos de la misma cuenta
  * no se cruzan (EXCLUDE de la 0177, el mismo molde que `cohorts_sin_solape_de_ventas`). `program_id` es el programa de
- * la cuenta (lo valida `lib/catalogo/plan-inversion.ts`) y está aquí para leer el plan por programa sin unir cuentas.
+ * la cuenta (lo garantiza la FK compuesta; el catálogo da antes un 404 legible) y está aquí para leer el plan por
+ * programa sin unir cuentas.
  * Se escribe solo por el molde de catálogo: cada cambio deja su fila en `change_log`; un tramo se desactiva, no se borra.
  */
 export const planInversion = pgTable(
   "plan_inversion",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    cuentaId: uuid("cuenta_id")
-      .notNull()
-      .references(() => cuentasPublicitarias.id, { onDelete: "restrict" }),
+    // Sin FK propia: la garantiza la FK compuesta (cuenta_id, program_id) de abajo.
+    cuentaId: uuid("cuenta_id").notNull(),
     programId: uuid("program_id")
       .notNull()
       .references(() => programs.id, { onDelete: "restrict" }),
@@ -2610,6 +2612,12 @@ export const planInversion = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // ADR 0125: la cuenta es del programa del tramo; la base lo impide (un plan de A no contamina a B).
+    foreignKey({
+      name: "plan_inversion_cuenta_programa_fk",
+      columns: [t.cuentaId, t.programId],
+      foreignColumns: [cuentasPublicitarias.id, cuentasPublicitarias.programId],
+    }).onDelete("restrict"),
     index("plan_inversion_programa_idx").on(t.programId),
     check("plan_inversion_moneda_chk", sql`${t.moneda} in ('COP', 'USD')`),
     check("plan_inversion_rango_chk", sql`${t.hasta} >= ${t.desde}`),
