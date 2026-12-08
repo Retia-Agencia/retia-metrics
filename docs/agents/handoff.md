@@ -10,13 +10,13 @@
 
 ```
 Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, una por frente).
-Lee AGENTS.md y la entrada «7-dic · MCP con paridad de operación…» en Memory de docs/agents/handoff.md. main tiene todo lo de esa entrada.
+Lee AGENTS.md y la entrada «8-dic · Decisiones de Pauta y matriz del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esa entrada.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un PR solo de docs se mergea sin esperar, salvo que toque el tracker. Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
-Sigue (8-dic): 438, 524 (p95 de Pauta 2,4 a 2,6 s con 30) y 472 están done; queda 522;
-guía de onboarding del MCP (sumar O2 y O3); dependabot #157 a #161; el MCP de Daniel queda para después.
-Decisiones de Pauta cerradas el 8-dic (#206: conversión de la landing por días con vistas, tasas sobre 100 % con nota, 522 declara la conversión);
-falta el recorrido del 522 en dev:local. Esperan a Mani: las seis decisiones de la matriz rol × tool del 386 (ver la entrada).
+Sigue (9-dic): 386 configuración C2 (programa y cohortes, puerta "ficha" del ADR 0150); guía de onboarding del MCP (sumar O2, O3,
+lecturas students y horas_disponibles, y objetivos y umbrales); dependabot #157 a #161; alertas del grupo Health sin atender.
+Esperan a Mani: test:humo del 433; carga de TRM del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas
+(473, 519, 512, 407, y el paid con objetivos de pauta por el MCP); avisar a Daniel (456).
 Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de enero de 2027.
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
@@ -35,10 +35,14 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   435 done (rutas con sesión en producción, 24 h sin 5xx), 431, 432 y 434 done (recorrido en `dev:local`, programa
   «Recorrido Ocho Dic» creado en la base local). 456: el Hub de producción da Comunicarte octubre 39 y 1-17 nov 12, igual que la base.
   473: 2 abonos de septiembre (3 y 8) sin TRM porque `tasas_cambio` empieza el 16-sep; Students como developer bien.
-- **Esperan a Mani:** aceptar el texto del 522; `test:humo` del 433 (lo pide el ticket y `feedback-loops.md:25` lo prohíbe en local);
+- **Después, en main:** #214 (ec686dd3, configuración C1 del 386: `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos` y
+  `guardar_umbral`; tope 76 a 60; Codex halló el área canónica y el bloqueo de la huella, corregidos antes del merge), #215 (tracker) y
+  #216 (f31069e4, ADR 0150: la puerta del programa de una acción MCP es la de su pantalla; el paid edita sus objetivos de pauta sin
+  «Opera como closer»; la pestaña Programa usa la puerta `"ficha"` y abre programas inactivos a administración, hallazgo de Codex).
+  522 done: Mani aceptó el texto.
+- **Esperan a Mani:** `test:humo` del 433 (lo pide el ticket y `feedback-loops.md:25` lo prohíbe en local);
   carga de TRM histórica del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas (473 closer y CS, 519 Juanjo,
   512 closer, 407 tokens forjados); avisar a Daniel que las ventas de meses cerrados pueden moverse (456).
-- **En curso:** tanda 1 de configuración del MCP (objetivos y umbrales), en una hija.
 - **Hallazgo de paso:** el grupo CRM Retia - Health repite cada noche «Comunícate con Confianza lleva 144 h sin envíos» y 5 sobres con
   error por programa; nadie lo ha atendido.
 
