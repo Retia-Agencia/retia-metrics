@@ -76,7 +76,7 @@ export const comisionPorLineaMcp: Herramienta<typeof entrada> = {
       }),
     };
     const resumen = estructurado.closers.map((closer) =>
-      `${closer.closer ?? "Sin dueño"}: ${closer.comision.legible} · ventas sin %: ${num(closer.ventas_sin_comision)} · líneas sin abono propio: ${num(closer.lineas_sin_abono_propio)}`);
+      `${closer.closer ?? "Sin dueño"}: ${closer.comision.legible} · ventas sin comisión calculada: ${num(closer.ventas_sin_comision)} · líneas sin abono propio: ${num(closer.lineas_sin_abono_propio)}`);
     return {
       texto: [
         `Programa: ${programa.nombre}`,

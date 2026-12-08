@@ -4,7 +4,7 @@ import { Tabla } from "@/components/dashboard/piezas";
 import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { monto, num, pct } from "@/lib/format";
+import { decimalesDe, monto, num, pct } from "@/lib/format";
 import type { FilaDeComisionPorCloser } from "@/lib/hub/cifras-de-comision";
 import { rutaDePrograma } from "@/lib/nav";
 import type { DealDeComision } from "@/lib/queries/comision";
@@ -20,12 +20,13 @@ export function ComisionPorCloser({ filas, slug }: { filas: readonly FilaDeComis
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Comisión por closer</CardTitle>
+        <p className="text-xs text-muted-foreground">Ventas sin comisión calculada: alguna de sus líneas vendidas no tenía % de comisión en su SKU; no suman al total.</p>
       </CardHeader>
       <CardContent>
         {filas.length === 0 ? (
           <p className="text-sm text-muted-foreground">Sin ventas en el periodo.</p>
         ) : (
-          <Tabla cabeceras={["Closer", "Comisión (USD)", "Ventas sin %", "Líneas sin abono propio"]}>
+          <Tabla cabeceras={["Closer", "Comisión (USD)", "Ventas sin comisión calculada", "Líneas sin abono propio"]}>
             {filas.map((fila) => (
               <tr key={fila.clave}>
                 <td className="py-2">{fila.closer}</td>
@@ -64,7 +65,7 @@ function LineasDeComision({ deals, slug }: { deals: readonly DealDeComision[]; s
                 <span className="block truncate text-xs text-muted-foreground">{linea.skuNombre} · {linea.cicloCodigo}</span>
               </span>
               <span className="text-xs text-muted-foreground">
-                {monto(linea.valorVendidoUsd, "USD")} × {linea.comisionPorcentaje === null ? "sin %" : pct(linea.comisionPorcentaje / 100)}
+                {monto(linea.valorVendidoUsd, "USD")} × {linea.comisionPorcentaje === null ? "sin %" : pct(linea.comisionPorcentaje / 100, decimalesDe(linea.comisionPorcentaje))}
                 <span className="block">
                   {linea.sinAbonoPropio
                     ? <Badge variant="alerta">Sin abono propio</Badge>

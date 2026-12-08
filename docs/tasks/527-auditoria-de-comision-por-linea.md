@@ -27,7 +27,7 @@ Gerencia no ve la comisión por closer en el Hub desde el 18-nov (e542b4cd); Mi 
    (`comisionDeCloser`, la única copia de la regla): las dos no pueden discrepar y el Hub no gana consultas (misma clave de memoria).
 2. **Capacidad.** `auditaComision` en `lib/auth/roles.ts`: gerente y developer.
 3. **Pantalla.** Hub › Dinero › «Comisión por closer», cargada y pintada solo si `auditaComision`, decidido en el servidor (el
-   paid trafficker ve Dinero y no recibe estos datos). Por closer: comisión en USD, ventas sin % y líneas sin abono propio
+   paid trafficker ve Dinero y no recibe estos datos). Por closer: comisión en USD, ventas sin comisión calculada y líneas sin abono propio
    («A revisar» si hay alguna). La cifra abre sus líneas (ADR 0067), con las sin abono propio marcadas y enlace al deal.
 4. **MCP.** `comision_por_linea`, de solo lectura, con la misma lectura y el mismo periodo que el Hub.
 

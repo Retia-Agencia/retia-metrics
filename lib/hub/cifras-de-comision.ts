@@ -40,7 +40,7 @@ export function cifrasDeComisionPorCloser({ closers, explicacion, contexto }: {
     const sinAbono = lineasSinAbonoPropio(closer.deals);
     const notas: Array<readonly [string, string]> = [];
     if (closer.ventasSinComision > 0) {
-      notas.push(["Ventas sin %", `${num(closer.ventasSinComision)} ${closer.ventasSinComision === 1 ? "venta no suma" : "ventas no suman"}: alguna de sus líneas vendidas no tiene porcentaje de comisión.`]);
+      notas.push(["Ventas sin comisión calculada", `${num(closer.ventasSinComision)} ${closer.ventasSinComision === 1 ? "venta no suma" : "ventas no suman"}: alguna de sus líneas vendidas no tenía % de comisión en su SKU.`]);
     }
     if (sinAbono > 0) {
       notas.push(["A revisar", `${num(sinAbono)} ${sinAbono === 1 ? "línea vendida no tiene" : "líneas vendidas no tienen"} un abono propio: cuentan porque su deal ya tiene otro abono. Revisa que ese SKU sí se haya vendido.`]);
