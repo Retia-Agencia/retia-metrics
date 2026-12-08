@@ -290,6 +290,18 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
    parte de una etapa donde la regla de negocio permite la acción (p. ej. `anotar` con próximo contacto no se
    permite desde `contactado`).
 
+**Cambiar la salida de una herramienta** (agregar, quitar o renombrar un campo de su `outputSchema`): las salidas son
+`.strict()` (sin campos adicionales) y el cliente valida `structuredContent` contra el esquema que leyó de `tools/list`
+**al conectarse**. El servidor no avisa del cambio (sin `notifications/tools/list_changed`), así que un cliente conectado
+antes del deploy rechaza la respuesta nueva con «Structured content does not match the tool's output schema: … must NOT
+have additional properties» hasta que reconecte (sesión nueva o reconexión del conector). No es un bug del servidor.
+Para distinguirlo de un desfase real entre `salida` y lo que arma la herramienta: abrir una conexión nueva contra
+`/api/mcp` (`tools/list` y `tools/call`) y comparar las llaves del esquema con las de `structuredContent`; si coinciden,
+es el caché del cliente. Caso medido el 8-dic: `resumen_del_hub` ganó `norte.desglose_por_sku` en #225 (09:52); una sesión
+conectada a las 07:45 lo rechazó, y la conexión nueva mostró esquema y salida con las mismas llaves (`cohorte`,
+`desglose_por_sku`, `metas_del_mes`). Al cerrar un cambio de salida, decir en el handoff que los clientes abiertos deben
+reconectar.
+
 **Cambiar quién puede usar una herramienta:** edita la función de `lib/auth/roles.ts` que la herramienta usa (o agrega una) y su test en `tests/roles-operacion.test.ts`. No toques la herramienta.
 
 **Abrir el MCP a otro rol** (ticket 383, hecho): `puedeConectarIa` admite todos los roles; cada persona autoriza con Google, `tools/list` se filtra por las capacidades del rol y la revisión de petición forjada cubre herramientas y programas ajenos. Solo el developer conserva la creación manual de tokens personales mediante `puedeCrearTokenPersonal`.

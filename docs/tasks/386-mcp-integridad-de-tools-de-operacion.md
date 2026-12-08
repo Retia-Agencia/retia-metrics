@@ -87,6 +87,12 @@ status: en curso  # 8-dic: C1 (#214), ADR 0150 (#216) y C2 (#219, #220) en main;
   caracteres: envuelve en Programa y en el Hub; la fila de «Por programa» y el selector cortan sin puntos suspensivos
   (comportamiento previo, la app ya admitía 120).
 
+- **8-dic (noche), tras el 525 (ADR 0151):** la meta de cupos, la ventana de ventas y el inicio de clases son del SKU y
+  la meta de leads del programa (`editar_programa` ya la edita, #226). El MCP **no** edita la ventana ni la meta de un SKU:
+  queda como tanda de configuración si Mani la pide (escritor único `sincronizarCiclo`, ver `lib/catalogo/ciclo.ts`).
+  `resumen_del_hub` trae `norte.desglose_por_sku` (#225). Un cliente conectado antes de ese deploy lo rechaza por esquema
+  `.strict()` hasta reconectar; medido y explicado en `docs/mcp.md` §5 «Cambiar la salida de una herramienta».
+
 ## Done cuando
 
 - [x] Matriz rol × requerimiento × tool, revisada con Mani. (8-dic, `docs/mcp-matriz-rol-tool.md` «Decisiones de Mani del 8-dic-2026»)

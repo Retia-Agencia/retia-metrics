@@ -33,9 +33,10 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   `meta_leads_dia`, `fecha_inicio_clases`) corrió con el deploy de #228 vivo; antes 0 ciclos sin SKU con dato, después
   tracker 178 y la app viva lee ciclos sin error. Precisiones de la implementación al final del ADR 0151.
 - **Test de la guarda 0176 borrado** en #229 (ya aplicada, no vuelve a correr).
-- **Ojo con el MCP:** un cliente conectado antes de #225 rechaza `resumen_del_hub` («data/norte must NOT have additional
-  properties») porque guardó el esquema de salida viejo; el servidor y su esquema coinciden en main (`lib/mcp/salidas/resumen.ts`,
-  `desglose_por_sku`). Se arregla reconectando. Sin fuente verificada de que no haya otra causa: confírmalo en una sesión nueva.
+- **MCP, confirmado:** el rechazo de `resumen_del_hub` («data/norte must NOT have additional properties») era el caché del
+  cliente: la sesión se conectó antes de #225 y guardó el esquema viejo. Una conexión nueva al `/api/mcp` de producción
+  muestra esquema y salida iguales. Receta y diagnóstico en `docs/mcp.md` §5 «Cambiar la salida de una herramienta»;
+  avance en el ticket 386. Todo cliente abierto desde antes del 8-dic 09:52 debe reconectar.
 - **Quedó fuera, a propósito:** el error de cruce de ventanas no nombra el otro ciclo; el tipo de transacción obligatorio en
   las mutaciones de líneas (propuesto como sesión aparte); el MCP no edita ventana ni meta de un SKU (386, si Mani la pide).
 - **Base local (`comunicarte-local`) tras el recorrido:** enlace Bancolombia desactivado (lo exigía la guarda de 0174),
