@@ -12,7 +12,7 @@
 Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, una por frente).
 Lee AGENTS.md y las entradas «8-dic (tarde) · C2 del MCP…» y «8-dic · Decisiones de Pauta…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
-Un PR solo de docs se mergea sin esperar, salvo que toque el tracker. Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
+Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
 Sigue (9-dic): conversar el 525 con Mani (sacar las cohortes del CRM: ¿de la vista o de la base?) antes de tocar código;
 guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles, objetivos, umbrales, programa y setter);
 dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
@@ -38,7 +38,7 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   Calls, Students, Programa y sus pestañas, Próxima cohorte, Mi espacio, Ajustes); C2 de punta a punta por `/api/mcp` con
   un token personal local (revocado al terminar) y sus casos borde, en el ticket 386. La base local quedó como estaba.
 - **Next 16.5 reescribe `AGENTS.md`** (bloque `nextjs-agent-upgrade`): va commiteado con este cierre, como pide el archivo.
-- **Abierto:** #158 (dependabot desarrollo) esperaba el rebase de dependabot al cierre.
+- **También en main:** #158 (a5ab306f, dependabot desarrollo: pglite 0.6, eslint 10.16, eslint-config-next 16.5, shadcn; CI verde sobre main tras `gh pr update-branch`, porque dependabot no rebasó).
 
 ### 8-dic · Decisiones de Pauta y matriz del MCP cerradas, cuatro tandas en main y recorridos (sesión orquestadora de Mani, hijas en Sonnet)
 - **En main (squash, CI verde):** #206 (9d421df8, Pauta: conversión de la landing solo con días con vistas de Meta, tasas sobre
