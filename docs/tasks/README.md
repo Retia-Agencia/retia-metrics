@@ -39,7 +39,7 @@ evidencia en el archivo del ticket («8-dic (auditoría del tracker)»). Nada se
 | `reemplazado` (1) | 339, por el 520 (ADR 0137) |
 | Pasan a `en main` (7) | 281, 295, 322, 414, 420, 448, 509 (y 376 y 473 ganan casillas con evidencia, siguen `en main`) |
 | Pasan a `en curso` (3) | 308 (el piloto empezó el 23-oct), 446 (arreglo en main, falta la pieza 4), 154 (estado normalizado) |
-| Esperan a una persona (recorrido, Juanito, acceso) | 143, 152, 156, 157, 280, 348, 350, 383, 390, 412, 424, 428, 433, 449, 456, 471, 473, 512, 516, 519, 521 |
+| Esperan a una persona (recorrido, Juanito, acceso) | 143, 152, 156, 157, 280, 348, 350, 383, 390, 412, 424, 428, 433, 449, 456, 471, 473, 516, 519, 521 |
 | Esperan una decisión de Mani o Gerencia | 082, 144, 159, 242, 322 (traslado), 416 (Q-8), 410, 417 (migración), 418 |
 
 Propuestas abiertas de la auditoría (decide Mani): descartar o descongelar la línea del cockpit (322 a 327, 332) y la de
@@ -71,7 +71,7 @@ ticket queda `en main`. Los briefs `142-brief-codex-tanda-*.md` y `151-brief-cod
 | Grupo | Tickets |
 |---|---|
 | Cerrados `done` (14) | 258, 297, 298, 314, 363, 364, 368, 436, 439, 447, 450, 457, 458, 470 |
-| Quedan `en main` con verificación pendiente (21; 426, 431, 432, 434, 435 y 407 cerrados el 8-dic) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 408, 412, 424, 428, 433, 449, 456, 473, 512, 516 |
+| Quedan `en main` con verificación pendiente (20; 426, 431, 432, 434, 435, 407 y 512 cerrados el 8-dic) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 408, 412, 424, 428, 433, 449, 456, 473, 516 |
 | Sin cambio por evidencia contradictoria (2) | 429 (la fila de Envíos es provisional y espera la decisión de Mani), 410 (su decisión del 9-nov es condicional: «no se construye mientras no haya pagos reales en COP») |
 | Descartados (12) | 075, 124, 248, 335, 261; 301 a 307 (frente de envíos falsos, Mani 7-dic, ADR 0105 retirado) |
 | Fusionados (10) | 153 en 154, 243 en 435, 285 en 298, 287 en 350, 340 y 341 en 428, 441 y 442 en 471, 453 en 242, 455 en 448 |
@@ -100,7 +100,6 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 456 | Cifras confirmadas el 8-dic; falta medir el p95 de Comercial y avisar a Daniel que las ventas de meses cerrados pueden moverse | Mani |
 | 471 | Panel de Supabase (proyecto `CRM Retia`): egress por día del jueves 26-nov contra el jueves 3-dic, y el acumulado del ciclo hoy contra 15,68 GB del 30-nov; con eso decidir Pro antes del 10-dic | Mani |
 | 473 | Recorrido y TRM hechos el 8-dic; faltan los cinco tests del «Done cuando» | Claude |
-| 512 | Confirmar con la closer el abono de USD 1.431 del deal `bf940c18` | Comercial |
 | 516 | Alejo crea la persona de Tactical Investor en producción | Alejo |
 
 ### Vigentes sin cambio de estado

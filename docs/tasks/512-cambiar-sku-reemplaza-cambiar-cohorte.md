@@ -1,6 +1,6 @@
 ---
 id: 512
-status: en main  # 7-dic: falta confirmar con la closer el abono del deal bf940c18
+status: done  # 8-dic: Mani decide quitar la línea Programa virtual C3 del deal bf940c18 (sin abonos); queda solo el 1:1 C3 de USD 1.431, ya pagado, y el deal pasa a Ganado Pagado Completo
 ---
 
 # 512 — Cambiar SKU reemplaza Cambiar cohorte
