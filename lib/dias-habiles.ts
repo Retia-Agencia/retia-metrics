@@ -43,9 +43,12 @@ export function aUtc(fecha: string): number {
   return Date.UTC(anio, mes - 1, dia);
 }
 
+/** Creado una vez, como `partesEnBogota`: `aIso` corre por cada día que suma `sumarDias`. */
+const DIA_UTC = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" });
+
 /** Milisegundos UTC → 'YYYY-MM-DD'. */
 export function aIso(ms: number): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" }).format(new Date(ms));
+  return DIA_UTC.format(new Date(ms));
 }
 
 export function sumarDias(fecha: string, dias: number): string {
