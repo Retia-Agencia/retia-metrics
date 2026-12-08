@@ -3,7 +3,7 @@ id: 438
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.3 (N+1 del Hub) · C-2 (docs/hub.md §8) · contrato de rendimiento"
 depends: [437]
-status: en curso  # 7-dic: la tabla de Pauta (motor de hechos incluido) y los contextos del Hub de todos se leen por conjunto; faltan ROAS y costo por agenda de cada columna (ver «Avance 7-dic, corte 2»)
+status: en curso  # 7-dic: el Hub de todos se lee por conjunto (cortes 1 a 4) y /hub?seccion=pauta ya no crece con los programas; faltan el p95 con 30 peticiones, la comparación en claro y oscuro y el porqué de los topes que siguen sobre la meta (ver «Avance 7-dic, corte 3»)
 ---
 
 # 438 — El Hub consulta por conjunto, no por elemento
@@ -94,8 +94,9 @@ No cambies qué muestra ninguna pantalla ni ninguna definición de `docs/metrica
 - [ ] 30 peticiones concurrentes a Hub › Pauta contra `next start` y la base local: p95 ≤ 3 s (hoy 18 s).
 - [ ] Las cifras del Hub son idénticas antes y después (tests de paridad y comparación visual de un programa en
       `dev:local`, en claro y oscuro).
-- [ ] `docs/metricas.md` sin cambios de definición; si cambió el nombre de una función citada ahí, se actualiza.
-- [ ] `/p/[programa]/hub` entra a `PAGINAS` en `tests/consultas-por-pagina.test.ts` (con cargador compartido) y `PENDIENTES_447` queda vacía; con eso el 447 pasa a `done`.
+- [x] `docs/metricas.md` sin cambios de definición; si cambió el nombre de una función citada ahí, se actualiza.
+      (7-dic: la única función retirada, `ventanasAnterioresDeCohorte`, no se cita ahí.)
+- [x] `/p/[programa]/hub` entra a `PAGINAS` en `tests/consultas-por-pagina.test.ts` (con cargador compartido) y `PENDIENTES_447` queda vacía; con eso el 447 pasa a `done`.
 - [ ] Typecheck, lint, tests del cambio, build; tracker y `status:` iguales.
 
 ## Nota para quien implementa
@@ -158,3 +159,18 @@ Hecho:
 - Foto de cifras (342 combinaciones) de los cortes 4 y 2 juntos contra `main` (f1d3c38f): cero diferencias. Recorrido en `dev:local` del corte 2 sobre el corte 1: mismo texto que `main` de ese momento.
 
 Falta: corte 3 (ROAS y costo por agenda de cada columna) y `escalaConProgramas: false` para `/hub?seccion=pauta`.
+
+## Avance (7-dic, corte 3, `438-roas-y-costo-por-conjunto`)
+Hecho:
+- `cargarRoasDeRangos(db, pedidos)` (`lib/queries/roas-de-pauta.ts`) lee el ROAS de todas las columnas de Pauta sin corte en una tanda: envíos, parejas, deals y citas con el OR de cada programa y su rango, y el gasto con `cuentasDeProgramas`. `cargarRoasDePauta` es su caso de uno, con la misma clave de memoria. Con corte de pauta sigue por columna (`cargarRoasDePautaConCorte`): el corte solo vive en la página de un programa.
+- `costoPorAgendaDeVentanas(db, pedidos)` (`lib/semaforo/costo-por-agenda.ts`) calcula el costo por agenda de todas las columnas en una tanda; cada pedido trae las agendas del CRM que `leerPautasSemanales` ya leyó (`lib/queries/hechos/pauta-semanal.ts`). `costoPorAgendaDeVentana` es su caso de uno y lee sus propias agendas.
+- Orden fijo por registro en las lecturas del ROAS (envíos por id, parejas por id del parcial y del completo, deals y citas por id). Antes dependía del orden físico de la tabla, y con él el orden de las filas «por canal» y «por cuenta» cuando empatan. Decisión de Mani del 7-dic.
+- Paridad (conjunto = cada columna sola): `tests/roas-de-pauta.test.ts` y `tests/gasto-paridad.test.ts` (con un programa sin pauta).
+- `/hub?seccion=pauta` en `tests/consultas-por-pagina.test.ts`: `escalaConProgramas: false`, con seis programas lee lo mismo que con tres.
+- Foto de cifras (342 combinaciones) contra `main` (f1d3c38f): mismos valores; cambian el orden de las filas empatadas por canal y por cuenta (por el orden fijo) y el último decimal de algunas sumas en USD (otro orden de suma).
+- Recorrido en `dev:local`, 12 URLs (Pauta de `/hub` y de `/p/<programa>/hub` con periodo por defecto, fechas elegidas, «Por cuenta» por día y calidad por canal; Comercial, Dinero y Objetivos de `/hub`; Objetivos de un programa): mismo texto que `main`, salvo el orden de las filas por canal de «Origen y calidad».
+
+Falta para `done` (Done cuando):
+- Topes contra la meta: con tres programas el Hub de todos lee Comercial 160, Dinero 126 y Objetivos 93 (meta 70, 40 más 10 por programa), y el Hub de un programa lee Comercial 63 y Dinero 54 (meta 40). Falta escribir, con el medidor del 436, qué consultas lo impiden.
+- 30 peticiones concurrentes a Hub › Pauta contra `next start`: p95 sin medir.
+- Comparación visual en claro y oscuro: el recorrido comparó el texto.
