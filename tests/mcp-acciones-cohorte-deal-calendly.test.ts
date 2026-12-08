@@ -258,7 +258,8 @@ describe("agendar y reagendar por el MCP", () => {
     calendly.horasDisponibles.mockClear();
 
     expect((await post({ name: "horas_disponibles", arguments: { id_del_deal: ajeno.id, desde: DIA } }, tokenCloser)).result?.isError).toBe(true);
-    expect((await post({ name: "horas_disponibles", arguments: { id_del_deal: deal.id, desde: DIA } }, tokenGerente)).result?.isError).toBe(true);
+    // Al gerente la herramienta ni se le registra: el servidor responde error de protocolo, sin resultado.
+    expect((await post({ name: "horas_disponibles", arguments: { id_del_deal: deal.id, desde: DIA } }, tokenGerente)).result?.structuredContent).toBeUndefined();
     expect(calendly.horasDisponibles).not.toHaveBeenCalled();
   });
 
