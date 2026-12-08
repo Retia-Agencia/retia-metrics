@@ -176,9 +176,14 @@ function costoDeEstaCopia(): CostoDeSolicitud | null {
  * webhook o el MCP, ninguna página de esa instancia escribía su línea `costo` (visto el 8-dic, ticket 526). Cada copia
  * se anota aquí y el logger pregunta a todas; responde la que tiene la medición abierta.
  */
-const copias = ((globalThis as unknown as { __retiaCostoActivo?: Set<() => CostoDeSolicitud | null> })
-  .__retiaCostoActivo ??= new Set());
-copias.add(costoDeEstaCopia);
+const copias = ((globalThis as unknown as { __retiaCostoActivo?: Array<() => CostoDeSolicitud | null> })
+  .__retiaCostoActivo ??= []);
+copias.push(costoDeEstaCopia);
+// ponytail: en producción hay dos o tres copias (una por capa); cada recarga de `next dev` suma una y la vieja ya no
+// mide nada. Se guardan las 8 más recientes para no recorrer ni retener copias muertas. Si un día hay más capas vivas
+// que eso, identificar la copia por capa y reemplazarla en vez de acumular.
+const MAXIMO_DE_COPIAS = 8;
+if (copias.length > MAXIMO_DE_COPIAS) copias.splice(0, copias.length - MAXIMO_DE_COPIAS);
 
 function costoActivo(): CostoDeSolicitud | null {
   const propio = costoDeEstaCopia();
