@@ -1,7 +1,7 @@
 /** Catálogo de SKUs: rol en servidor (solo gerencia escribe), atomicidad cohorte+SKU y ventana que choca. Es base porque verifica que nada queda escrito a medias. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { cohorts, programs, skus, users } from "@/lib/db/schema";
+import { changeLog, cohorts, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { codigoDeSku, crearSku, desactivarSku, editarSku, esquemaSku, type EntradaSku } from "@/lib/catalogo/skus";
 import { MENSAJE_CRUCE_DE_PERIODOS } from "@/lib/catalogo/ciclo";
@@ -289,5 +289,33 @@ describe("el ciclo es espejo de sus SKUs (ADR 0151): sincronizarCiclo es su úni
     });
     const [programa] = await db.select().from(programs).where(eq(programs.id, programId));
     expect(programa.metaLeadsDia).toBe(60);
+  });
+
+  it("editar la meta de leads desde un ciclo la cambia en el programa y en todos sus ciclos con meta", async () => {
+    // Falla si la meta de leads vuelve a tener dos fuentes: el Hub, que hasta la fase 2b la lee del ciclo, mostraría
+    // 50 en C5 y 65 en el programa aunque gerencia fijó una sola. Un ciclo cerrado sin meta se queda sin ella.
+    const [cerrado] = await db.insert(cohorts).values({
+      programId, codigo: "C3", metaCupos: 20, metaLeadsDia: null,
+      fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-10-31",
+    }).returning();
+    const c4 = await crearSku(db, actorId, entrada());
+    const c5 = await crearSku(db, actorId, entrada({ cohorteN: 5, fechaInicioVentas: "2027-03-01", fechaCierreVentas: "2027-03-31" }));
+
+    await editarVentanaDeCohorte(db, actorId, c4.cohortId, {
+      fechaInicioVentas: "2027-01-01",
+      fechaCierreVentas: "2027-01-31",
+      metaCupos: 30,
+      metaLeadsDia: 65,
+      fechaInicioClases: null,
+    });
+
+    const [programa] = await db.select().from(programs).where(eq(programs.id, programId));
+    expect(programa.metaLeadsDia).toBe(65);
+    const metas = Object.fromEntries((await db.select().from(cohorts).where(eq(cohorts.programId, programId)))
+      .map((ciclo) => [ciclo.id, ciclo.metaLeadsDia]));
+    expect(metas).toEqual({ [cerrado.id]: null, [c4.cohortId]: 65, [c5.cohortId]: 65 });
+    expect(await db.select().from(changeLog).where(and(
+      eq(changeLog.registroId, c5.cohortId), eq(changeLog.campo, "metaLeadsDia"), eq(changeLog.valorNuevo, "65"),
+    ))).toMatchObject([{ valorAnterior: "50", userId: actorId }]);
   });
 });

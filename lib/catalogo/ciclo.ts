@@ -72,6 +72,25 @@ export function espejoDeSkus(actual: EspejoDelCiclo, delCiclo: SkuDelCiclo[]): E
 }
 
 /**
+ * Bloquea la fila del ciclo (`SELECT ... FOR UPDATE`) hasta que termine la transaccion. Devuelve false si no existe.
+ *
+ * Por que existe: el espejo se calcula leyendo TODOS los SKUs del ciclo. Sin bloqueo, si dos transacciones editan
+ * SKUs distintos del mismo ciclo a la vez, cada una ve la foto de antes de la otra y la que confirma de ultima
+ * escribe un espejo que ignora el cambio de la primera (por ejemplo, la meta de un SKU que no se suma). Con el
+ * bloqueo, la segunda espera a que la primera confirme y, en READ COMMITTED, su siguiente lectura ya ve sus SKUs.
+ * Quien cambie lo que alimenta el espejo (crearSku, editarSku, editarCohorte) lo toma ANTES de leer o escribir esos
+ * SKUs, asi que las ediciones de un mismo ciclo quedan en fila; `sincronizarCiclo` lo toma tambien por si un
+ * llamador nuevo lo olvida. Desactivar o reactivar un SKU no lo necesita: el espejo cuenta SKUs en cualquier estado.
+ *
+ * Sin test de concurrencia: PGlite, la base de los tests, tiene una sola conexion y no puede correr dos
+ * transacciones a la vez.
+ */
+export async function bloquearCiclo(tx: Db, cohortId: string): Promise<boolean> {
+  const [fila] = await tx.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.id, cohortId)).for("update");
+  return fila !== undefined;
+}
+
+/**
  * Recalcula el espejo del ciclo desde sus SKUs y escribe solo lo que cambio, con su rastro en `change_log`.
  *
  * `sinSkus` es para un ciclo que todavia no tiene ningun SKU (lo creo `crearCohorte`, que no es puerta de la app):
@@ -84,13 +103,14 @@ export async function sincronizarCiclo(
   origen: OrigenOperativo,
   sinSkus?: EspejoDelCiclo,
 ): Promise<EspejoDelCiclo> {
+  // FOR UPDATE antes de leer los SKUs: ver `bloquearCiclo`. Si quien llama ya tomo el bloqueo, aqui no espera.
   const [ciclo] = await tx.select({
     codigo: cohorts.codigo,
     fechaInicioVentas: cohorts.fechaInicioVentas,
     fechaCierreVentas: cohorts.fechaCierreVentas,
     fechaInicioClases: cohorts.fechaInicioClases,
     metaCupos: cohorts.metaCupos,
-  }).from(cohorts).where(eq(cohorts.id, cohortId));
+  }).from(cohorts).where(eq(cohorts.id, cohortId)).for("update");
   if (!ciclo) throw new ErrorDeApp("No existe el ciclo.", 404);
   const actual: EspejoDelCiclo = {
     fechaInicioVentas: ciclo.fechaInicioVentas,

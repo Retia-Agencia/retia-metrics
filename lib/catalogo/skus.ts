@@ -9,7 +9,7 @@ import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { normalizarProducto } from "./normalizar-producto";
 import { codigoDeSku } from "./codigo-de-sku";
 import { heredarUmbrales, type HerenciaDeUmbrales } from "./objetivos";
-import { sincronizarCiclo, traducirCruceDePeriodos } from "./ciclo";
+import { bloquearCiclo, sincronizarCiclo, traducirCruceDePeriodos } from "./ciclo";
 export { codigoDeSku } from "./codigo-de-sku";
 
 const esquemaId = z.string().uuid("El identificador no es válido.");
@@ -155,24 +155,29 @@ export async function crearSku(db: Db, actorId: string, input: EntradaSku, orige
     const datos = esquemaSku.parse(input);
     return db.transaction(async (txBase) => {
       const tx = txBase as Db;
-      const [programa] = await tx.select({ slug: programs.slug }).from(programs).where(eq(programs.id, datos.programId));
+      const [programa] = await tx.select({ slug: programs.slug, metaLeadsDia: programs.metaLeadsDia })
+        .from(programs).where(eq(programs.id, datos.programId));
       if (!programa) throw new ErrorDeApp("No existe el programa.", 404);
       const codigoCohorte = `C${datos.cohorteN}`;
       let herencia: HerenciaDeUmbrales | null = null;
+      // FOR UPDATE: un SKU nuevo en un ciclo existente cambia su espejo; ver `bloquearCiclo`. Un ciclo nuevo lo crea
+      // esta transaccion y nadie mas lo ve hasta que confirme (dos altas del mismo ciclo chocan en su indice unico).
       let [cohorte] = await tx.select().from(cohorts).where(and(
         eq(cohorts.programId, datos.programId), eq(cohorts.codigo, codigoCohorte),
-      ));
+      )).for("update");
       if (!cohorte) {
         if (!datos.cuentaComoCupo) {
           throw new ErrorDeApp(`La cohorte ${codigoCohorte} es nueva: nace con un SKU que cuenta como cupo.`, 400);
         }
-        // El esquema ya exigió ventana y meta a un SKU con cupo. La meta de leads por día ya no nace aquí: es del
-        // programa (ADR 0151 punto 5) y la columna del ciclo conserva su defecto hasta que la fase 2b la retire.
+        // El esquema ya exigió ventana y meta a un SKU con cupo. La meta de leads por día no se declara aquí: es del
+        // programa (ADR 0151 punto 5) y el ciclo nace con una copia de ella, para que el Hub, que hasta la fase 2b
+        // lee la del ciclo, no vea dos valores.
         const cohortId = crypto.randomUUID();
         const valoresCohorte = {
           programId: datos.programId,
           codigo: codigoCohorte,
           metaCupos: datos.metaCupos as number,
+          metaLeadsDia: programa.metaLeadsDia,
           fechaInicioVentas: datos.fechaInicioVentas,
           fechaCierreVentas: datos.fechaCierreVentas,
           fechaInicioClases: datos.fechaInicioClases,
@@ -239,6 +244,11 @@ export async function editarSku(db: Db, actorId: string, id: string, input: Entr
     const datos = esquemaSku.parse(input);
     return db.transaction(async (txBase) => {
       const tx = txBase as Db;
+      // El ciclo de un SKU no cambia nunca: se lee sin bloqueo, se bloquea el ciclo (ver `bloquearCiclo`) y solo
+      // entonces se lee el SKU que alimenta el espejo, para que dos ediciones del mismo ciclo queden en fila.
+      const [delSku] = await tx.select({ cohortId: skus.cohortId }).from(skus).where(eq(skus.id, objetivoId));
+      if (!delSku) throw new ErrorDeApp("No existe un SKU con ese id.", 404);
+      await bloquearCiclo(tx, delSku.cohortId);
       const actual = await leerSkuConContexto(tx, objetivoId);
       if (!actual) throw new ErrorDeApp("No existe un SKU con ese id.", 404);
       const coincidencia = /^C(\d+)$/.exec(actual.codigoCohorte);

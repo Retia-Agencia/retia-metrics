@@ -15,6 +15,15 @@ BEGIN
     RAISE EXCEPTION 'Hay ciclos con mas de un SKU con cupo: su meta de cupos no se puede repartir sin inventar (ADR 0151). Corrige esos SKUs antes de migrar.';
   END IF;
 END $$;--> statement-breakpoint
+-- (a2) Tras esta migracion, una compra cuyo enlace no dice que SKU vende queda en revision (`enlace_sin_sku`), y todo
+-- enlace existente nace con `sku_id` nulo. Un enlace activo y vigente empezaria a mandar sus compras a revision en
+-- silencio. Medido el 8-dic en produccion: 0 enlaces y 0 compras. Si aparece uno, la migracion se cae entera.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM "enlaces_pago" WHERE "activo" AND "vigente") THEN
+    RAISE EXCEPTION 'Hay enlaces de pago activos y vigentes: tras migrar no dirian que SKU venden y sus compras quedarian en revision (ADR 0151 punto 7). Cada enlace necesita su SKU: como la columna sku_id nace con esta migracion, desactivalos antes de migrar y, ya migrado, asignale su SKU a cada uno y reactivalo.';
+  END IF;
+END $$;--> statement-breakpoint
 ALTER TABLE "skus" ADD COLUMN "fecha_inicio_ventas" date;--> statement-breakpoint
 ALTER TABLE "skus" ADD COLUMN "fecha_cierre_ventas" date;--> statement-breakpoint
 ALTER TABLE "skus" ADD COLUMN "fecha_inicio_clases" date;--> statement-breakpoint

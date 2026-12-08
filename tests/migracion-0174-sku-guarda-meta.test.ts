@@ -74,6 +74,21 @@ describe("migración 0174: la meta y la ventana bajan del ciclo a sus SKUs", () 
     })).rejects.toThrow("mas de un SKU con cupo");
   });
 
+  it("se cae entera si hay un enlace de pago activo y vigente", async () => {
+    // Falla si alguien quita el DO del paso (a2): el enlace quedaría sin SKU y cada compra que llegara por él caería
+    // en revisión (`enlace_sin_sku`) sin que nadie lo hubiera decidido.
+    await expect(cliente.transaction(async (tx) => {
+      await tx.exec(`
+        INSERT INTO plataformas_pago (nombre) VALUES ('Pasarela 0174') ON CONFLICT DO NOTHING;
+        INSERT INTO enlaces_pago (program_id, plataforma_id, nombre, monto, url)
+        SELECT p.id, pp.id, 'Programa virtual C3', 797, 'https://pago.example.test/c3'
+        FROM programs p, plataformas_pago pp
+        WHERE p.slug = 'comunicarte' AND lower(pp.nombre) = 'pasarela 0174';
+      `);
+      await aplicar0174(tx);
+    })).rejects.toThrow("enlaces de pago activos y vigentes");
+  });
+
   it("copia la ventana y las clases a todo SKU, la meta solo al SKU con cupo y la meta de leads del ciclo que vende hoy al programa", async () => {
     // Falla si el backfill le da la meta al 1:1 (el espejo sumaría 100 cupos en vez de 50), si un SKU queda sin
     // ventana (sincronizarCiclo dejaría de verla) o si el programa toma la meta de leads de un ciclo que ya cerró.
