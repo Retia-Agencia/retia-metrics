@@ -19,7 +19,7 @@ import type { PendienteDeal } from "@/lib/deals/etapas";
 import { esCitaManual, etiquetaDelEnlace } from "@/lib/deals/estado-de-llamada";
 import { TONO_DE_PENDIENTE } from "./etapa-tono";
 import type { TarjetaDeal } from "@/lib/queries/kanban";
-import { PREGUNTA_DE_ETAPA, respuestasDe, type Respuesta } from "./pregunta-de-etapa";
+import { PREGUNTA_DE_ETAPA, respuestasDe, sinRespuestasDeAbono, type Respuesta } from "./pregunta-de-etapa";
 
 /**
  * Una tarjeta de deal en el Kanban (ticket 069). Muestra el lead, el dueño, el
@@ -44,6 +44,8 @@ export interface TarjetaDealProps {
    * no ofrecer un arrastre que el servidor va a rechazar.
    */
   puedeMover: boolean;
+  /** Si quien mira puede registrar un abono de ESTE deal; sin ello el menú no ofrece el pago. */
+  puedeRegistrarAbono: boolean;
   onArrastrarInicio: () => void;
   onArrastrarFin: () => void;
   onElegirRespuesta: (r: Respuesta) => void;
@@ -57,12 +59,14 @@ export function TarjetaDealCard({
   origen,
   arrastrando,
   puedeMover,
+  puedeRegistrarAbono,
   onArrastrarInicio,
   onArrastrarFin,
   onElegirRespuesta,
   onCorregir,
 }: TarjetaDealProps) {
-  const respuestas = respuestasDe(tarjeta.etapa, tarjeta.pendiente, tarjeta.tieneCitaVigente);
+  const todasLasRespuestas = respuestasDe(tarjeta.etapa, tarjeta.pendiente, tarjeta.tieneCitaVigente);
+  const respuestas = puedeRegistrarAbono ? todasLasRespuestas : sinRespuestasDeAbono(todasLasRespuestas);
 
   const avisos = tarjeta.avisos;
   const llamada = tarjeta.llamada;

@@ -13,7 +13,7 @@ import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { moverEtapa } from "./mover-etapa";
-import { puedeDeshacer, puedeTrabajarDeal } from "./permiso";
+import { puedeDeshacer, puedeRegistrarAbono, puedeTrabajarDeal } from "./permiso";
 import { aceptaAbono, NOMBRE_DE_ETAPA, transicion, type EtapaDeal } from "./etapas";
 import { marcarListo, type ArchivoVerificado } from "@/lib/archivos";
 import { asegurarLineaConCupo, estadoDePagoPorLineas, lineasConCupoVigentes, lineaVigente, recalcularDealPorLineas, recalcularEtapaTrasAnularAbono } from "./lineas";
@@ -197,11 +197,6 @@ export async function registrarAbono(
     const entrada = esquemaRegistrarAbono.parse(datos);
     const archivo = datos.archivo;
 
-    // Registrar plata es trabajar el lead, igual que una llamada (ADR 0003, ADR 0025).
-    if (!trabajaLeads(actor)) {
-      throw new ErrorDeApp("Solo un closer registra abonos de un deal.", 403);
-    }
-
     return (db as unknown as Transaccion).transaction(async (tx) => {
       const { deal, emailLead } = await dealBloqueado(tx, entrada.dealId);
 
@@ -211,7 +206,12 @@ export async function registrarAbono(
       if (deal.etapa === "ganado_completo" || deal.etapa === "cierre_perdido") {
         throw new ErrorDeApp("El deal está cerrado: no recibe abonos nuevos.", 409);
       }
-      if (!puedeTrabajarDeal(actor, deal)) {
+      // Registrar plata es trabajar el lead, igual que una llamada (ADR 0003, ADR 0025). UNA sola
+      // respuesta, la misma con la que la pantalla decide si ofrece la entrada (`puedeRegistrarAbono`).
+      if (!puedeRegistrarAbono(actor, deal)) {
+        if (!trabajaLeads(actor)) {
+          throw new ErrorDeApp("Solo un closer registra abonos de un deal.", 403);
+        }
         if (deal.ownerUserId == null) {
           throw new ErrorDeApp("Este deal no tiene dueño: reclámalo antes de registrar un abono.", 409);
         }
