@@ -12,7 +12,6 @@ import { comparacionesDe, nombreDePedido } from "@/lib/periodo";
 import { urlDeLista } from "@/lib/queries/vista-metrica";
 import { cifrasDeObjetivos } from "@/lib/hub/cifras-de-objetivos";
 import { explicacionesDeObjetivos } from "@/lib/hub/explicaciones-de-objetivos";
-import { metaDeLeads } from "@/lib/queries/proyeccion";
 import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
 
 type DatosComerciales = Extract<DatosDelHubDelPrograma, { seccion: "comercial" }>;
@@ -184,7 +183,7 @@ export function cifrasDeObjetivosDelPrograma({ objetivos, programa, lunes, detal
   return cifrasDeObjetivos({
     datos: {
       leadsDeHoy: objetivos.leadsDeHoy, dia: objetivos.cupos.dia, semana: objetivos.cupos.semana,
-      diasDeLaSemana: objetivos.semana, objetivoDeLeads: metaDeLeads(objetivos.proyeccion.cohorte),
+      diasDeLaSemana: objetivos.semana, objetivoDeLeads: objetivos.objetivoDeLeads,
       leadsQueHacenFalta: objetivos.proyeccion.leadsRequeridosDia,
       leadsDeLaSemana: objetivos.leadsDeLaSemana,
     },

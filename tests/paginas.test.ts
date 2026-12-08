@@ -255,6 +255,7 @@ const armarDatosDeObjetivos = vi.fn(async ({ hoy }: { programId: string; hoy: st
   semana: { dia: 1, total: 5 },
   leadsDeHoy: 0,
   leadsDeLaSemana: 0,
+  objetivoDeLeads: null,
   proyeccion: { cohorte: null, faltan: 0, diasHabilesRestantes: 0, repartoSemanal: [],
     leadsRequeridosDia: { valor: null, razon: "Sin cohorte" },
     supuestos: { agendasPorRegistro: null, agendasVentana: 0, registrosVentana: 0, diasHabilesVentana: 0,

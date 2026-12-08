@@ -4,7 +4,6 @@ import { Bloque } from "@/components/dashboard/bloque";
 import { rangoLegible } from "@/components/dashboard/proyeccion";
 import type { CifrasDeObjetivos } from "@/lib/hub/cifras-de-objetivos";
 import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
-import { metaDeLeads } from "@/lib/queries/proyeccion";
 import { num } from "@/lib/format";
 
 const FUENTE = "CRM de Retia. Programa completo y hoy en Bogotá; no depende de los filtros del Hub.";
@@ -14,15 +13,17 @@ function Tarjeta({ cifra, definirObjetivo }: { cifra: CifrasDeObjetivos["cuposVe
 }
 
 /** Todo lo que el Hub mide contra una meta: el mes y la cohorte, la semana y hoy. */
-export function Objetivos({ cifras, objetivos, norte, configuracion, definirObjetivo }: {
+export function Objetivos({ cifras, objetivos, norte, configuracion, definirObjetivo, definirObjetivoDeLeads }: {
   cifras: CifrasDeObjetivos;
   objetivos: DatosDeObjetivos;
   norte: ReactNode;
   configuracion?: ReactNode;
   definirObjetivo?: ReactNode;
+  /** La meta de leads es del programa (ADR 0151 punto 5): se define en la pestaña Programa, no en Configuración. */
+  definirObjetivoDeLeads?: ReactNode;
 }) {
   const { dia, semana } = objetivos.cupos;
-  const objetivoDeLeads = metaDeLeads(objetivos.proyeccion.cohorte);
+  const { objetivoDeLeads } = objetivos;
   return <section className="space-y-8">
     {/* La tarjeta ya se titula «¿Vamos a llegar?»: el bloque no lo repite. */}
     <Bloque conInfo={false} id="vamos-a-llegar" titulo="Objetivos del mes y la cohorte" fuente={FUENTE}>
@@ -32,14 +33,14 @@ export function Objetivos({ cifras, objetivos, norte, configuracion, definirObje
       <p className="text-xs text-muted-foreground">Día {num(objetivos.semana.dia)} de {num(objetivos.semana.total)} hábiles de la semana.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Tarjeta cifra={cifras.semana.cupos} definirObjetivo={semana.meta === null ? definirObjetivo : undefined} />
-        <Tarjeta cifra={cifras.semana.leads} definirObjetivo={objetivoDeLeads === null ? definirObjetivo : undefined} />
+        <Tarjeta cifra={cifras.semana.leads} definirObjetivo={objetivoDeLeads === null ? definirObjetivoDeLeads : undefined} />
       </div>
       <CuposPorSemanaParaLlegar proyeccion={objetivos.proyeccion} />
     </Bloque>
     <Bloque conInfo={false} id="hoy" titulo="Hoy" pregunta="¿Cómo va el día contra sus objetivos?" fuente={FUENTE}>
       <div className="grid gap-3 sm:grid-cols-3">
         <Tarjeta cifra={cifras.cuposVendidos} definirObjetivo={dia.meta === null ? definirObjetivo : undefined} />
-        <Tarjeta cifra={cifras.leads} definirObjetivo={objetivoDeLeads === null ? definirObjetivo : undefined} />
+        <Tarjeta cifra={cifras.leads} definirObjetivo={objetivoDeLeads === null ? definirObjetivoDeLeads : undefined} />
         <Tarjeta cifra={cifras.leadsQueHacenFalta} />
       </div>
     </Bloque>

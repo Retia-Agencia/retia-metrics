@@ -138,9 +138,9 @@ export function ConfiguracionHoy({ datos, enlace = false }: { datos: DatosDelPan
         <DialogDescription>Con estos datos se calculan los objetivos y los leads que hacen falta. Cada cambio queda registrado.</DialogDescription>
         {!datos.cohorte ? <p className="text-sm text-muted-foreground">No hay una cohorte activa. Configúrala en Programa.</p> : null}
 
-        <Grupo titulo="Objetivos de la cohorte" pregunta="¿Cuánto queremos vender y hasta cuándo?">
-          {datos.cohorte ? (
-            <div className="grid gap-3 sm:grid-cols-3">
+        <Grupo titulo="Objetivos" pregunta="¿Cuánto queremos vender, hasta cuándo y cuántos leads por día?">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {datos.cohorte ? <>
               <Dato
                 titulo="Periodo de ventas"
                 valor={datos.cohorte.fechaInicioVentas && datos.cohorte.fechaCierreVentas
@@ -153,13 +153,14 @@ export function ConfiguracionHoy({ datos, enlace = false }: { datos: DatosDelPan
                 valor={`${num(datos.cohorte.metaCupos)} cupos`}
                 origen="Suma de las metas de los SKUs que cuentan como cupo. Se cambia en cada SKU."
               />
-              <Dato
-                titulo={nombreCorto("objetivo_de_leads")}
-                valor={datos.cohorte.metaLeadsDia == null ? "—" : `${num(datos.cohorte.metaLeadsDia)} por día`}
-                origen="Una sola, del programa. Se cambia en la pestaña Programa."
-              />
-            </div>
-          ) : null}
+            </> : null}
+            {/* Del programa (ADR 0151 punto 5): se ve con o sin cohorte activa, y «—» si el programa no la tiene. */}
+            <Dato
+              titulo={nombreCorto("objetivo_de_leads")}
+              valor={datos.programa.metaLeadsDia == null ? "—" : `${num(datos.programa.metaLeadsDia)} por día`}
+              origen="Una sola, del programa. Se cambia en la pestaña Programa."
+            />
+          </div>
         </Grupo>
 
         <Grupo titulo="Cómo se calculan los leads que hacen falta" pregunta="¿Qué tasas usa el cálculo y de cuántos días hacia atrás?">

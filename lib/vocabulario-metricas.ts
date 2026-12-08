@@ -62,7 +62,7 @@ export const VOCABULARIO: Record<ClaveDeMetrica, EntradaDeVocabulario> = {
   proyeccion: { corto: "Proyección", largo: "Proyección de la cohorte", definicion: "Ventas esperadas al cierre si se mantiene el ritmo actual." },
   cupos_vendidos: { corto: "Cupos vendidos", largo: "Cupos vendidos hoy", definicion: "Ventas del día: cada una es un cupo." },
   objetivo_del_dia: { corto: "Objetivo del día", largo: "Objetivo de cupos del día", definicion: "Cupos que hay que vender hoy para ir al ritmo del objetivo del mes." },
-  objetivo_de_leads: { corto: "Objetivo de leads", largo: "Objetivo de leads por día", definicion: "Leads por día que la cohorte se propuso conseguir; lo escribe una persona, no se calcula." },
+  objetivo_de_leads: { corto: "Objetivo de leads", largo: "Objetivo de leads por día", definicion: "Leads por día que el programa se propuso conseguir; lo escribe una persona, no se calcula." },
   leads_que_hacen_falta: { corto: "Leads que hacen falta", largo: "Leads que hacen falta por día", definicion: "Cuántos leads por día se necesitan para llegar al objetivo de cupos, con las tasas que se miden hoy; se calcula, no se escribe." },
   llevamos: { corto: "Llevamos", largo: "Llevamos a hoy", definicion: "Lo acumulado desde que empezó el periodo hasta hoy." },
   asistencia: { corto: "Personas que asistieron", largo: "Personas que asistieron", definicion: "De las citas que ya debían ocurrir, cuántas se realizaron." },

@@ -1,6 +1,8 @@
 import { after } from "next/server";
 import type { ReactNode } from "react";
 import { ConfiguracionHoy } from "@/components/dashboard/configuracion-hoy";
+import { Enlace } from "@/components/enlace";
+import { Button } from "@/components/ui/button";
 import { Objetivos } from "@/components/dashboard/objetivos";
 import { canalesConEnlaces, hrefDePiezasDesconocidas } from "@/components/dashboard/origen";
 import { DashboardPrograma } from "@/components/dashboard-programa";
@@ -20,6 +22,7 @@ import { urlDeLista } from "@/lib/queries/vista-metrica";
 import { cohorteDeLaPauta, type ContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
 import type { PeriodoResuelto } from "@/lib/periodo";
 import { veEquipoComercial } from "@/lib/auth/roles";
+import { rutaDePrograma } from "@/lib/nav";
 import { rolDeVista } from "@/lib/auth/vista";
 import { fraseSinActividad } from "@/lib/hub/linea-de-cohorte";
 import { detalleDePuntoAccion } from "@/app/(app)/p/[programa]/hub/acciones-graficas";
@@ -137,12 +140,20 @@ export async function CuerpoDelHub({
       ? datosParaConfiguracionHoy(datos.configuracionCruda, datos.objetivos, slug, ventanaRitmo)
       : null;
     const definirObjetivo = configuracion ? <ConfiguracionHoy datos={configuracion} enlace /> : undefined;
+    // La meta de leads es del programa (ADR 0151 punto 5): se edita en la pestaña Programa; Configuración solo la muestra.
+    const definirObjetivoDeLeads = configuracion ? (
+      <Button size="sm" variant="link" className="h-auto p-0" nativeButton={false}
+        render={<Enlace precarga="nunca" href={`${rutaDePrograma(slug, "programa")}?seccion=programa`} />}>
+        Definir objetivo
+      </Button>
+    ) : undefined;
     return <Objetivos
       cifras={cifras}
       objetivos={datos.objetivos}
       norte={norte}
       configuracion={configuracion ? <ConfiguracionHoy datos={configuracion} /> : undefined}
       definirObjetivo={definirObjetivo}
+      definirObjetivoDeLeads={definirObjetivoDeLeads}
     />;
   }
   const { vista, sinActividad, detalles } = datos;

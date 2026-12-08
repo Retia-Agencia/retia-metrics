@@ -35,6 +35,11 @@ interface ContextoDeCelda {
   notas?: ReadonlyArray<readonly [string, string]>;
   /** Notas solo de Llevamos (y Vendido): lo que su conteo incluye y el resto de la celda no necesita decir. */
   notasDeLlevamos?: ReadonlyArray<readonly [string, string]>;
+  /**
+   * Qué mide cada concepto cuando la celda no es de la cohorte (un SKU del desglose): el registro dice «la cohorte»,
+   * y «Cómo se calcula» de un SKU tiene que nombrar al SKU. Sin esto se usa el texto del registro.
+   */
+  textos?: Partial<Record<keyof ExplicacionesDelNorte, Pick<ExplicacionDeConcepto, "que"> & Partial<Pick<ExplicacionDeConcepto, "variables">>>>;
 }
 
 /**
@@ -45,7 +50,7 @@ function cifrasDeCelda(c: CeldaDeMeta, moneda: boolean, x: ContextoDeCelda): Cif
   const parcial = moneda && x.ventasSinValorVendido > 0
     ? `${num(x.ventasSinValorVendido)} ventas no tienen valor vendido: el total está incompleto.` : undefined;
   const cifra = (concepto: keyof ExplicacionesDelNorte, valor: number | null, motivo?: string) => armarCifra({
-    concepto, explicacion: { ...x.explicaciones[concepto], unidad: moneda ? "usd" : CUPOS_CON_DECIMAL.has(concepto) ? "decimal" : x.explicaciones[concepto].unidad },
+    concepto, explicacion: { ...x.explicaciones[concepto], ...x.textos?.[concepto], unidad: moneda ? "usd" : CUPOS_CON_DECIMAL.has(concepto) ? "decimal" : x.explicaciones[concepto].unidad },
     valor, motivo: valor === null ? motivo ?? (c.meta === null ? "Sin meta configurada" : "Faltan las fechas de la ventana de ventas") : undefined,
     filtros: x.filtros, periodo: x.periodo, parcial: concepto === "esperado_a_hoy" ? undefined : parcial,
     notas: concepto === "llevamos" || concepto === "vendido" ? [...(x.notas ?? []), ...(x.notasDeLlevamos ?? [])] : x.notas,
@@ -84,6 +89,21 @@ export function cifrasDelNorte(e: { datos: VamosALlegar; programa: string; expli
   };
 }
 
+/** Lo que mide cada cifra de un SKU del desglose, con el SKU como sujeto (el registro habla de la cohorte). */
+const TEXTOS_DEL_SKU: NonNullable<ContextoDeCelda["textos"]> = {
+  llevamos: {
+    que: "Cuántas ventas lleva el SKU desde que empezó su venta hasta hoy.",
+    variables: [{ nombre: "Ventas del SKU", explicacion: "Las ventas que ocupan un cupo de este SKU. La venta de un SKU que no cuenta como cupo, como un 1:1, no suma." }],
+  },
+  faltan: {
+    que: "Cuántas ventas le faltan al SKU para su meta.",
+    variables: [{ nombre: "Faltan", explicacion: "No baja de cero. Llevamos son las ventas del SKU hasta hoy." }],
+  },
+  esperado_a_hoy: { que: "Cuántas ventas debería llevar el SKU hoy si vendiera parejo en su ventana de ventas." },
+  por_dia_habil: { que: "Cuántas ventas del SKU hay que cerrar por día hábil que le queda para llegar a su meta." },
+  proyeccion: { que: "Cuántas ventas tendrá el SKU al cierre de su venta si se mantiene el ritmo de hoy." },
+};
+
 /** Un SKU del desglose con sus cifras de cupos, listas para la tarjeta. */
 export interface CifrasDeSku {
   sku: FilaDelDesglose["sku"];
@@ -121,6 +141,7 @@ export function cifrasDelDesglose(e: {
         notas: [["Ventana del SKU", ventana
           ? `Vende ${ventana}. Esperado a hoy, por día hábil y proyección de este SKU usan solo sus días hábiles, no los de la cohorte.`
           : "Este SKU no tiene fechas de venta: sin ellas no hay esperado a hoy, por día hábil ni proyección."]],
+        textos: TEXTOS_DEL_SKU,
         notasDeLlevamos: [["Venta con dos SKUs", "Una venta que lleva dos SKUs con cupo de esta cohorte (por ejemplo Virtual y Presencial) ocupa un cupo en cada uno, pero en el total de la cohorte cuenta una sola vez. Por eso lo que llevan los SKUs puede sumar más que lo que lleva la cohorte."]],
       }),
     };

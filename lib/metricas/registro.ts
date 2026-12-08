@@ -622,14 +622,15 @@ const REGISTRO_BASE = {
     funcionSql: LEER_COHORTES_Y_VENTAS,
     listas: [],
   }),
-  // Leads por día que la cohorte se propuso; la declara una persona y nunca se sustituye por el requerido calculado.
+  // Leads por día que se propuso el programa (ADR 0151 punto 5), para todo periodo y con o sin cohorte activa; la
+  // declara una persona y nunca se sustituye por el requerido calculado.
   objetivo_de_leads: ficha("plan", {
     filaDelDiccionario: "Objetivo de leads",
     tipo: "parametro",
     unidad: "personas",
     monedas: [],
     anclaDeFecha: "sin_fecha",
-    dimensiones: ["cohorte"],
+    dimensiones: [],
     vigencia: [],
     sumaEntreProgramas: false,
     cobertura: "no_aplica",
@@ -1387,15 +1388,15 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     { admiteObjetivo: true, unidadesDePartes: ["conteo", "conteo"] },
   ),
   meta: texto(
-    "Cuántos cupos quiere vender la empresa en la cohorte.", "conteo", ["lo escribe quien administra el programa en Configuración de Hoy"],
+    "Cuántos cupos quiere vender la empresa en la cohorte.", "suma", ["la meta de cada SKU de la cohorte que cuenta como cupo, que se cambia en el SKU (pestaña Ventas del programa)"],
     [{ nombre: "Cupos", explicacion: "Ventas. No se reparte entre closers: un closer aporta ventas, no tiene objetivo propio." }],
   ),
   objetivo_cohorte: texto(
-    "Cuántos cupos quiere vender la empresa en toda la cohorte.", "conteo", ["lo escribe quien administra el programa en Configuración de Hoy"],
+    "Cuántos cupos quiere vender la empresa en toda la cohorte.", "suma", ["la meta de cada SKU de la cohorte que cuenta como cupo, que se cambia en el SKU (pestaña Ventas del programa)"],
     [{ nombre: "Objetivo", explicacion: "Es el valor del que se reparten el esperado, lo que falta y la proyección." }],
   ),
   objetivo_de_leads: texto(
-    "Cuántos leads por día se propuso conseguir la cohorte.", "conteo", ["lo escribe quien administra el programa en Configuración de Hoy"],
+    "Cuántos leads por día se propuso conseguir el programa, con o sin cohorte activa.", "conteo", ["lo escribe quien administra el programa en la pestaña Programa"],
     [{ nombre: "Leads", explicacion: "Personas nuevas del día. Nunca se reemplaza por Leads que hacen falta, que se calcula aparte." }],
   ),
   dias_del_ritmo: texto(

@@ -2,7 +2,7 @@ import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
 import { diaDeCalendario, diaDeLaSemana, diaHabilDe, sumarDias } from "@/lib/dias-habiles";
 import { agrupar as agruparEnvios } from "@/lib/queries/hechos/envio";
-import { leerProyeccion, type VentanaRitmo } from "@/lib/queries/proyeccion";
+import { leerProyeccion, metaDeLeads, type VentanaRitmo } from "@/lib/queries/proyeccion";
 import { armarVistaDelDashboard, type ContextoDeVista, type VistaDelDashboard } from "@/lib/queries/vista-dashboard";
 
 /**
@@ -70,6 +70,8 @@ export async function armarDatosDeObjetivos(
     semana: diaHabilDeLaSemana(hoy),
     proyeccion,
     leadsDeHoy: vista.leads?.leads ?? null,
+    // El del programa, no el de la cohorte activa: sin cohorte vendiendo hoy el objetivo sigue existiendo.
+    objetivoDeLeads: metaDeLeads(vista.leads ?? null),
     leadsDeLaSemana: enviosDeLaSemana.reduce((total, fila) => total + fila.envios, 0),
   };
 }
