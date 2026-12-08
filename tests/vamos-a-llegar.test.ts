@@ -4,6 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import type { PropsVamosALlegar } from "@/components/metas/vamos-a-llegar";
 import { leerVamosALlegar, celdaDeMeta } from "@/lib/queries/vamos-a-llegar";
 import { leerDesglosePorSku } from "@/lib/metas/desglose-por-sku";
+import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -181,7 +182,7 @@ describe("525: desglose por SKU de «¿Vamos a llegar?»", () => {
     await ventaDe(virtual.id, "2026-11-04");
     await ventaDe(presencial.id, "2026-11-05");
     await ventaDe(unoAUno.id, "2026-11-05");
-    return { programId: p.id, cicloId: ciclo.id };
+    return { programId: p.id, cicloId: ciclo.id, presencialId: presencial.id };
   }
 
   // Falla si el desglose lee la meta de otro lado que la suma del ciclo (el espejo de `cohorts.meta_cupos`, 999), si
@@ -204,6 +205,30 @@ describe("525: desglose por SKU de «¿Vamos a llegar?»", () => {
     // Ritmo: sus ventas desde que abrió su venta (7 hábiles); proyección: + ritmo × hábiles de mañana a su cierre (3 y 14).
     expect(virtual.cupos.proyeccion).toBeCloseTo(2 + (2 / 7) * 3);
     expect(presencial.cupos.proyeccion).toBeCloseTo(1 + (1 / 7) * 14);
+  });
+
+  // Falla si la lista de un SKU cruza la cohorte y el nombre del SKU por separado (`dealEnCiclo` y `dealsConSku` cada
+  // uno por su lado): un deal con Virtual C3 y Presencial C4 salía al abrir «Virtual C4», y su total pasaba el Llevamos.
+  it("un deal con líneas en dos ciclos no sale en la lista del SKU del otro ciclo, y su total es el Llevamos del SKU", async () => {
+    const { programId: id, cicloId, presencialId } = await sembrarCicloConDosSkus();
+    const [c3] = await db.insert(cohorts).values({ programId: id, codigo: "C3", metaCupos: 10 }).returning();
+    const [virtualC3] = await db.insert(skus).values({
+      programId: id, cohortId: c3.id, nombre: "Virtual", slug: "virtual", codigo: "p525_virtual_c3", precioListaUsd: "1000", cuentaComoCupo: true,
+    }).returning();
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: id, emailNormalizado: `l${++n}@t525.test` }).returning();
+    const [dosCiclos] = await db.insert(deals).values({ programId: id, leadId: lead.id, cohortId: cicloId, etapa: "ganado_parcial", valorVendidoUsd: "2000", ownerUserId: await duenoDePrueba(db, id) }).returning();
+    await db.insert(dealLineas).values([
+      { dealId: dosCiclos.id, programId: id, skuId: virtualC3.id, precioListaUsd: "1000", valorVendidoUsd: "1000" },
+      { dealId: dosCiclos.id, programId: id, skuId: presencialId, precioListaUsd: "1000", valorVendidoUsd: "1000" },
+    ]);
+    await db.insert(dealEtapaHistorial).values({ dealId: dosCiclos.id, a: "ganado_parcial", fecha: new Date("2026-11-06T11:00:00-05:00") });
+    const desglose = await leerDesglosePorSku(cicloId, HOY, db);
+    const virtualC4 = desglose!.filas.find((fila) => fila.sku.slug === "virtual")!;
+    const [lista] = await listaDeMetrica("cierres", {
+      programId: id, rango: { desde: "2026-11-02", hasta: HOY }, cohorteId: cicloId, nombreDeSku: "virtual", hoy: HOY,
+    }, 1, db);
+    expect(lista.filas.map((fila) => fila.dealId)).not.toContain(dosCiclos.id);
+    expect(lista.subtotal.cantidad).toBe(virtualC4.cupos.llevamos);
   });
 
   // Falla si el desglose lista todos los SKUs del ciclo y no solo los que cuentan como cupo (`skusConCupoDelCiclo`).

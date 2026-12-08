@@ -285,9 +285,13 @@ export function ritmoYProyeccion(datos: {
 /**
  * Cuántas de estas ventas caen en la ventana del ritmo (inclusive). El ritmo se mide sobre la MISMA lista que
  * Llevamos (las ventas que ocupan un cupo de la cohorte o del SKU), filtrada por su día: nunca con otra consulta.
+ * Cada elemento es una venta, o `cantidad` ventas de un mismo día (el desglose por SKU las trae agregadas por día).
  */
-export function ventasEnLaVentana(ventas: readonly { dia: string }[], ventana: { desde: string; hasta: string }): number {
-  return ventas.filter((venta) => venta.dia >= ventana.desde && venta.dia <= ventana.hasta).length;
+export function ventasEnLaVentana(
+  ventas: readonly { dia: string; cantidad?: number }[], ventana: { desde: string; hasta: string },
+): number {
+  return ventas.reduce((total, venta) =>
+    venta.dia >= ventana.desde && venta.dia <= ventana.hasta ? total + (venta.cantidad ?? 1) : total, 0);
 }
 
 /**

@@ -177,12 +177,12 @@ function hrefDeCierres(
 
 /**
  * La lista de ventas de cada SKU del desglose: total = Llevamos del SKU y sus primeras ventas, de todas las suyas
- * (`leerVistaPreviaPorSku`), no de una página de la cohorte. El enlace abre los cierres de la cohorte filtrados por el
+ * (`leerVistaPreviaPorSku`, solo para quien abre listas), no de una página de la cohorte. El enlace abre los cierres de la cohorte filtrados por el
  * SKU (SKU + Cohorte, el filtro de la pantalla: por `skus_programa_slug_cohorte_idx` es ese SKU). Un SKU con cupo no
  * necesita `?cupo=ocupa`: toda venta con una línea suya ya ocupa un cupo del ciclo.
  */
 async function listasPorSku(desglose: DesglosePorSku, contexto: PropsVamosALlegar & { cohorteId: string; desde: string }) {
-  const vistas = await leerVistaPreviaPorSku(desglose);
+  const vistas = await leerVistaPreviaPorSku(desglose, contexto.hoy);
   return new Map(vistas.map(({ sku, vista }) => [
     sku.id,
     listaDeVentas(vista, hrefDeCierres(contexto, contexto.desde, { cohorteId: contexto.cohorteId, nombreDeSku: sku.slug })),
