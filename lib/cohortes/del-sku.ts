@@ -29,8 +29,18 @@ type Correlacion = SQLWrapper | PgColumn;
  */
 export function metaCuposDelCicloSql(cicloId: Correlacion = cohorts.id): SQL<number> {
   const suma = qb.select({ meta: sql`coalesce(sum(${skus.metaCupos}), 0)` }).from(skus)
-    .where(and(eq(skus.cohortId, sql`${cicloId}`), eq(skus.cuentaComoCupo, true)));
+    .where(skusConCupoDelCiclo(cicloId));
   return sql`(${suma})`.mapWith(Number) as SQL<number>;
+}
+
+/**
+ * Los SKUs que suman a la meta de cupos del ciclo: los suyos que cuentan como cupo, en cualquier estado. Es la MISMA
+ * condición de `metaCuposDelCicloSql` y del desglose por SKU del Hub (`leerDesglosePorSku`, ADR 0151 punto 4): por eso
+ * la suma de las metas del desglose es la meta del total sin cuadrarla a mano. Recibe el id del ciclo o una columna
+ * con la que correlacionarse.
+ */
+export function skusConCupoDelCiclo(cicloId: Correlacion | string): SQL {
+  return and(eq(skus.cohortId, typeof cicloId === "string" ? cicloId : sql`${cicloId}`), eq(skus.cuentaComoCupo, true))!;
 }
 
 /**

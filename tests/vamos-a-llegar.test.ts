@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, it, afterEach, vi } from "vitest";
-import { cohorts, dealEtapaHistorial, deals, leads, programs } from "@/lib/db/schema";
+import { cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { PropsVamosALlegar } from "@/components/metas/vamos-a-llegar";
 import { leerVamosALlegar, celdaDeMeta } from "@/lib/queries/vamos-a-llegar";
+import { leerDesglosePorSku } from "@/lib/metas/desglose-por-sku";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -146,5 +147,80 @@ describe("371: el bloque no admite filtros", () => {
     // @ts-expect-error ni closer
     const conCloser: PropsVamosALlegar = { ...base, claveCloser: "mani" };
     expect([conPeriodo, conCohorte, conCloser]).toHaveLength(3);
+  });
+});
+
+/**
+ * 525 fase 4b (ADR 0151 punto 4): el Hub muestra el avance de cada SKU con cupo del ciclo que vende y el total; el
+ * ritmo y la proyección de cada SKU usan su propia ventana. Ciclo C4 del 2 al 30 de nov; Virtual vende hasta el 15
+ * (meta 40), Presencial hasta el 30 (meta 20) y el 1:1 no cuenta como cupo. Hoy es el martes 10 de nov.
+ */
+describe("525: desglose por SKU de «¿Vamos a llegar?»", () => {
+  const HOY = "2026-11-10";
+
+  async function sembrarCicloConDosSkus() {
+    const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p525", nombre: "P525" }).returning();
+    const [ciclo] = await db.insert(cohorts).values({
+      programId: p.id, codigo: "C4", metaCupos: 999, fechaInicioVentas: "2026-11-02", fechaCierreVentas: "2026-11-30",
+    }).returning();
+    const sku = (slug: string, nombre: string, extra: Partial<typeof skus.$inferInsert>) => ({
+      programId: p.id, cohortId: ciclo.id, nombre, slug, codigo: `p525_${slug}`, precioListaUsd: "1000", ...extra,
+    });
+    const [virtual, presencial, unoAUno] = await db.insert(skus).values([
+      sku("virtual", "Virtual", { cuentaComoCupo: true, metaCupos: 40, fechaInicioVentas: "2026-11-02", fechaCierreVentas: "2026-11-15" }),
+      sku("presencial", "Presencial", { cuentaComoCupo: true, metaCupos: 20, fechaInicioVentas: "2026-11-02", fechaCierreVentas: "2026-11-30" }),
+      sku("uno_a_uno", "1:1", { cuentaComoCupo: false }),
+    ]).returning();
+    const ventaDe = async (skuId: string, dia: string) => {
+      const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: p.id, emailNormalizado: `l${++n}@t525.test` }).returning();
+      const [deal] = await db.insert(deals).values({ programId: p.id, leadId: lead.id, cohortId: ciclo.id, etapa: "ganado_parcial", valorVendidoUsd: "1000", ownerUserId: await duenoDePrueba(db, p.id) }).returning();
+      await db.insert(dealLineas).values({ dealId: deal.id, programId: p.id, skuId, precioListaUsd: "1000", valorVendidoUsd: "1000" });
+      await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date(`${dia}T11:00:00-05:00`) });
+    };
+    await ventaDe(virtual.id, "2026-11-03");
+    await ventaDe(virtual.id, "2026-11-04");
+    await ventaDe(presencial.id, "2026-11-05");
+    await ventaDe(unoAUno.id, "2026-11-05");
+    return { programId: p.id, cicloId: ciclo.id };
+  }
+
+  // Falla si el desglose lee la meta de otro lado que la suma del ciclo (el espejo de `cohorts.meta_cupos`, 999), si
+  // un SKU mide su esperado, su por día hábil o su proyección con la ventana de la cohorte (del 2 al 30) en vez de la
+  // suya, o si el ritmo cuenta ventas de otro SKU.
+  it("Virtual 40 y Presencial 20 suman la meta del total, y cada uno avanza con su propia ventana", async () => {
+    const { programId: id, cicloId } = await sembrarCicloConDosSkus();
+    const [desglose, datos] = await Promise.all([leerDesglosePorSku(cicloId, HOY, db), leerVamosALlegar(id, HOY, db)]);
+    const [virtual, presencial] = desglose!.filas;
+    expect(virtual.cupos.meta).toBe(40);
+    expect(presencial.cupos.meta).toBe(20);
+    expect(virtual.cupos.meta! + presencial.cupos.meta!).toBe(datos.cohorte!.cuadrante.cupos.meta);
+    expect(virtual.cupos.llevamos + presencial.cupos.llevamos).toBe(datos.cohorte!.cuadrante.cupos.llevamos);
+    // Esperado a hoy: 7 de los 10 hábiles de Virtual (2 al 15) y 7 de los 21 de Presencial (2 al 30).
+    expect(virtual.cupos.esperado).toBeCloseTo(40 * 7 / 10);
+    expect(presencial.cupos.esperado).toBeCloseTo(20 * 7 / 21);
+    // Por día hábil: lo que falta al abrir hoy entre los hábiles que quedan de SU ventana, contando hoy (4 y 15).
+    expect(virtual.cupos.porDiaHabil).toBeCloseTo(38 / 4);
+    expect(presencial.cupos.porDiaHabil).toBeCloseTo(19 / 15);
+    // Ritmo: sus ventas desde que abrió su venta (7 hábiles); proyección: + ritmo × hábiles de mañana a su cierre (3 y 14).
+    expect(virtual.cupos.proyeccion).toBeCloseTo(2 + (2 / 7) * 3);
+    expect(presencial.cupos.proyeccion).toBeCloseTo(1 + (1 / 7) * 14);
+  });
+
+  // Falla si el desglose lista todos los SKUs del ciclo y no solo los que cuentan como cupo (`skusConCupoDelCiclo`).
+  it("un 1:1 sin cupo no aparece en el desglose y su venta no ocupa ningún cupo", async () => {
+    const { cicloId } = await sembrarCicloConDosSkus();
+    const desglose = await leerDesglosePorSku(cicloId, HOY, db);
+    expect(desglose!.filas.map((fila) => fila.sku.nombre)).toEqual(["Virtual", "Presencial"]);
+    expect(desglose!.filas.reduce((total, fila) => total + fila.cupos.llevamos, 0)).toBe(3);
+  });
+
+  // Falla si la condición de «2 o más» cuenta todos los SKUs del ciclo: con un SKU con cupo y un 1:1 el desglose
+  // repetiría el total, y la pantalla de hoy (un solo SKU con cupo por ciclo) cambiaría.
+  it("un ciclo con un solo SKU con cupo no tiene desglose", async () => {
+    await db.insert(skus).values({
+      programId, cohortId, nombre: "1:1", slug: "uno_a_uno", codigo: "p371_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false,
+    });
+    await venta("2026-10-14");
+    expect(await leerDesglosePorSku(cohortId, CIERRE, db)).toBeNull();
   });
 });

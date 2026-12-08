@@ -1,12 +1,13 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
-import { deals, users } from "@/lib/db/schema";
+import { dealLineas, deals, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import { porClaveDeDeal, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { skusConCupoDelCiclo } from "@/lib/cohortes/del-sku";
 
 /** Sin límite inferior a propósito: lo vendido antes de `fecha_inicio_ventas` cuenta (DA-2). */
 const DESDE_SIEMPRE = "2000-01-01";
@@ -110,4 +111,53 @@ export async function ventasDelFiltro(
 ): Promise<VentaDeLaCohorte[]> {
   const [ventas] = await ventasDePedidos(db, [{ de: "filtro", programId, cohorteId, hasta }]);
   return ventas;
+}
+
+/** Un SKU con cupo del ciclo y las ventas que ocupan SU cupo. */
+export interface SkuConSusVentas {
+  id: string;
+  nombre: string;
+  /** `skus.meta_cupos`; nula en un SKU legado sin meta (suma 0 a la del ciclo, igual que `metaCuposDelCicloSql`). */
+  metaCupos: number | null;
+  fechaInicioVentas: string | null;
+  fechaCierreVentas: string | null;
+  ventas: VentaDeLaCohorte[];
+}
+
+/**
+ * Los SKUs que suman a la meta del ciclo (`skusConCupoDelCiclo`, la misma condición de `metaCuposDelCicloSql`) con
+ * las ventas que ocupan el cupo de CADA uno hasta `hasta` (ADR 0151 punto 4). Es la regla de «ocupa un cupo» de
+ * `ventasDeLaCohorte` (`dealEnCiclo` con `soloCupo`) partida por SKU: una venta (§1.4, `ventasConDiaEn`, sin límite
+ * inferior, DA-2) ocupa un cupo del SKU de cada línea vigente suya. El deal legado sin ninguna línea, que el total
+ * cuenta por su cohorte derivada, no tiene SKU: no cae en ninguno. Una sola consulta para todos los SKUs del ciclo.
+ */
+export async function ventasPorSkuConCupo(db: Db, cicloId: string, hasta: string): Promise<SkuConSusVentas[]> {
+  const vendidas = ventasConDiaEn(db, { desde: DESDE_SIEMPRE, hasta }).as("ventas_hasta");
+  // `vendidas` ya trae `vigente(deals)` adentro (`ventasConDiaEn`); el deal y la línea se deciden aquí, cadena por cadena.
+  const ventasPorLinea = db.selectDistinct({ skuId: dealLineas.skuId, dealId: vendidas.dealId, dia: vendidas.dia })
+    .from(vendidas)
+    .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
+    .innerJoin(dealLineas, and(eq(dealLineas.dealId, deals.id), eq(dealLineas.programId, deals.programId), vigente(dealLineas)))
+    .where(incluyendoAnulados(vendidas))
+    .as("ventas_por_linea");
+  const filas = await db.select({
+    id: skus.id,
+    nombre: skus.nombre,
+    metaCupos: skus.metaCupos,
+    fechaInicioVentas: skus.fechaInicioVentas,
+    fechaCierreVentas: skus.fechaCierreVentas,
+    dealId: ventasPorLinea.dealId,
+    dia: ventasPorLinea.dia,
+  })
+    .from(skus)
+    .leftJoin(ventasPorLinea, eq(ventasPorLinea.skuId, skus.id))
+    .where(and(skusConCupoDelCiclo(cicloId), incluyendoAnulados(ventasPorLinea)))
+    .orderBy(asc(skus.fechaCierreVentas), asc(skus.nombre), asc(skus.id));
+  const porSku = new Map<string, SkuConSusVentas>();
+  for (const { dealId, dia, ...sku } of filas) {
+    const actual = porSku.get(sku.id) ?? { ...sku, ventas: [] };
+    if (dealId !== null && dia !== null) actual.ventas.push({ dealId, dia: diaDeCalendario(dia) });
+    porSku.set(sku.id, actual);
+  }
+  return [...porSku.values()];
 }

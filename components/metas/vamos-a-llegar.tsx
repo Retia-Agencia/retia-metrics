@@ -1,6 +1,7 @@
 import { Enlace } from "@/components/enlace";
 import { VamosALlegarProgramaVista } from "@/components/metas/vamos-a-llegar-programa";
-import { cifrasDelNorte, type ListasDelNorte } from "@/lib/hub/cifras-del-norte";
+import { cifrasDelDesglose, cifrasDelNorte, type ListasDelNorte } from "@/lib/hub/cifras-del-norte";
+import { leerDesglosePorSku } from "@/lib/metas/desglose-por-sku";
 import { listaDeVentas } from "@/components/pauta/cumplimiento";
 import { leerEvidenciaDeVentas } from "@/lib/metas/cumplimiento-de-cohorte";
 import { explicacionesDelNorte } from "@/lib/hub/explicaciones-del-norte";
@@ -128,10 +129,14 @@ export function VamosALlegarVista({ datos, props }: { datos: DatosVamosALlegar; 
 
 export async function VamosALlegar(props: PropsVamosALlegar) {
   const datos = await leerVamosALlegar(props.programa.id, props.hoy);
-  const cifras = cifrasDelNorte({
-    datos, programa: props.programa.nombre, explicaciones: explicacionesDelNorte(), listas: await listasDelNorte(datos, props),
-  });
-  return <VamosALlegarProgramaVista datos={datos} cifras={cifras} props={props} />;
+  const [listas, desglose] = await Promise.all([
+    listasDelNorte(datos, props),
+    datos.cohorte ? leerDesglosePorSku(datos.cohorte.id, props.hoy) : Promise.resolve(null),
+  ]);
+  const explicaciones = explicacionesDelNorte();
+  const cifras = cifrasDelNorte({ datos, programa: props.programa.nombre, explicaciones, listas });
+  const cifrasPorSku = cifrasDelDesglose({ desglose, programa: props.programa.nombre, explicaciones });
+  return <VamosALlegarProgramaVista datos={datos} cifras={cifras} desglose={cifrasPorSku} props={props} />;
 }
 
 /**

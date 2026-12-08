@@ -245,10 +245,60 @@ export function repartirFaltantePorSemana(args: {
 }
 
 /** Cómo se nombra la ventana en una razón: "los últimos 10 días hábiles" o "desde que empezó la venta". */
-function nombreDeVentana(datos: Pick<DatosParaProyeccion, "ventanaDiasHabiles" | "ventanaRecortada">): string {
+function nombreDeVentana(
+  datos: Pick<DatosParaProyeccion, "ventanaDiasHabiles" | "ventanaRecortada">,
+  de: string = "de la cohorte",
+): string {
   return datos.ventanaRecortada
-    ? "desde que empezó la venta de la cohorte"
+    ? `desde que empezó la venta ${de}`
     : `en los últimos ${datos.ventanaDiasHabiles} días hábiles`;
+}
+
+/**
+ * Ritmo y proyección al cierre de UNA ventana de ventas (§3.4 de `docs/metricas.md`): ritmo = ventas de la ventana del
+ * ritmo ÷ sus días hábiles; proyección = vendidos + ritmo × días hábiles desde mañana hasta el cierre. Es la única
+ * fórmula: la usa la cohorte (`calcularProyeccion`) y cada SKU del desglose del Hub (`armarDesglosePorSku`, ADR 0151
+ * punto 4), cada uno con su meta, su «llevamos» y su ventana. `de` nombra a quién mide la razón ("de la cohorte",
+ * "del SKU"). Sin I/O ni redondeos.
+ */
+export function ritmoYProyeccion(datos: {
+  hoy: string;
+  cierre: string;
+  vendidos: number;
+  ventasVentana: number;
+  diasHabilesVentana: number;
+  ventanaDiasHabiles: VentanaRitmo;
+  ventanaRecortada?: boolean;
+  de?: string;
+}): { ritmo: ValorDeProyeccion; proyeccion: ValorDeProyeccion; diasHabilesRestantes: number } {
+  const ventana = nombreDeVentana(datos, datos.de);
+  const diasHabilesRestantes = diasHabilesEntre(diaHabilSiguiente(datos.hoy), datos.cierre);
+  const ventanaMasLarga = OPCIONES_VENTANA_RITMO.some((n) => n > datos.ventanaDiasHabiles) && !datos.ventanaRecortada;
+  const ritmo = datos.ventasVentana > 0 && datos.diasHabilesVentana > 0
+    ? disponible(datos.ventasVentana / datos.diasHabilesVentana)
+    : noDisponible(`No hubo ventas ${ventana}, así que no hay ritmo con qué proyectar.${ventanaMasLarga ? " Prueba con una ventana más larga." : ""}`);
+  const proyeccion = ritmo.valor === null
+    ? noDisponible(ritmo.razon!)
+    : disponible(datos.vendidos + ritmo.valor * diasHabilesRestantes);
+  return { ritmo, proyeccion, diasHabilesRestantes };
+}
+
+/**
+ * La ventana del ritmo: los últimos `ventanaDiasHabiles` días hábiles hasta hoy (contando desde el último hábil si hoy
+ * es fin de semana), recortados al inicio de ventas y al cierre. La comparten la cohorte (`leerProyeccion`) y cada SKU
+ * del desglose del Hub con su propia ventana de ventas.
+ */
+export function ventanaDelRitmo(args: {
+  hoy: string;
+  ventanaDiasHabiles: VentanaRitmo;
+  inicioVentas: string;
+  cierreVentas: string;
+}): { desde: string; hasta: string; recortada: boolean; diasHabiles: number } {
+  const inicial = inicioDeVentana(args.hoy, args.ventanaDiasHabiles);
+  const recortada = args.inicioVentas > inicial;
+  const desde = recortada ? args.inicioVentas : inicial;
+  const hasta = menor(args.cierreVentas, args.hoy);
+  return { desde, hasta, recortada, diasHabiles: diasHabilesEntre(desde, hasta) };
 }
 
 /** Fórmulas de Planeación de `docs/metricas.md`, sin I/O ni redondeos de presentación. */
@@ -294,15 +344,15 @@ export function calcularProyeccion(datos: DatosParaProyeccion): ProyeccionDeCoho
 
   const ventana = nombreDeVentana(datos);
   const faltan = Math.max(datos.cohorte.metaCupos - datos.vendidos, 0);
-  const manana = diaHabilSiguiente(datos.hoy);
-  const diasHabilesRestantes = diasHabilesEntre(manana, datos.cohorte.fechaCierreVentas);
-  const ventanaMasLarga = OPCIONES_VENTANA_RITMO.some((n) => n > datos.ventanaDiasHabiles) && !datos.ventanaRecortada;
-  const ritmo = datos.ventasVentana > 0 && datos.diasHabilesVentana > 0
-    ? disponible(datos.ventasVentana / datos.diasHabilesVentana)
-    : noDisponible(`No hubo ventas ${ventana}, así que no hay ritmo con qué proyectar.${ventanaMasLarga ? " Prueba con una ventana más larga." : ""}`);
-  const proyeccion = ritmo.valor === null
-    ? noDisponible(ritmo.razon!)
-    : disponible(datos.vendidos + ritmo.valor * diasHabilesRestantes);
+  const { ritmo, proyeccion, diasHabilesRestantes } = ritmoYProyeccion({
+    hoy: datos.hoy,
+    cierre: datos.cohorte.fechaCierreVentas,
+    vendidos: datos.vendidos,
+    ventasVentana: datos.ventasVentana,
+    diasHabilesVentana: datos.diasHabilesVentana,
+    ventanaDiasHabiles: datos.ventanaDiasHabiles,
+    ventanaRecortada: datos.ventanaRecortada,
+  });
   // La MISMA meta de hoy que Cupos (352): lo que faltaba al abrir hoy entre los habiles que quedan contando hoy.
   const habilesDesdeHoy = diasHabilesEntre(datos.hoy, datos.cohorte.fechaCierreVentas);
   const faltabanAlAbrir = Math.max(datos.cohorte.metaCupos - datos.vendidosAntesDeHoy, 0);
@@ -435,9 +485,11 @@ export async function leerProyeccion(
     });
   }
 
-  const ventanaRecortada = cohorte.fechaInicioVentas > ventanaInicial;
-  const ventanaDesde = ventanaRecortada ? cohorte.fechaInicioVentas : ventanaInicial;
-  const ventanaHasta = menor(cohorte.fechaCierreVentas, hoy);
+  const {
+    desde: ventanaDesde, hasta: ventanaHasta, recortada: ventanaRecortada, diasHabiles: diasHabilesVentana,
+  } = ventanaDelRitmo({
+    hoy, ventanaDiasHabiles, inicioVentas: cohorte.fechaInicioVentas, cierreVentas: cohorte.fechaCierreVentas,
+  });
   const rangoVentana = { desde: ventanaDesde, hasta: ventanaHasta };
   const [objetivo] = await metaActivaDeObjetivo(db, cohorte.id, "conversion_agenda_venta", null);
   const [ventasDeLaCohorteHoy, ventasVentana, agendasVentana, registrosVentana] = await Promise.all([
@@ -476,7 +528,7 @@ export async function leerProyeccion(
     ventasVentana: total(ventasVentana, "ventas"),
     agendasVentana: total(agendasVentana, "agendas"),
     registrosVentana: total(registrosVentana, "envios"),
-    diasHabilesVentana: diasHabilesEntre(ventanaDesde, ventanaHasta),
+    diasHabilesVentana,
     ventanaDiasHabiles,
     ventanaDesde,
     ventanaHasta,

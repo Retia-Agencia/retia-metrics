@@ -4,7 +4,7 @@ import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PropsVamosALlegar } from "@/components/metas/vamos-a-llegar";
-import type { CifrasDeMeta, cifrasDelNorte } from "@/lib/hub/cifras-del-norte";
+import type { CifrasDeMeta, CifrasDeSku, cifrasDelNorte } from "@/lib/hub/cifras-del-norte";
 import type { VamosALlegar } from "@/lib/queries/vamos-a-llegar";
 import { fecha } from "@/lib/format";
 import { enlaceConVueltaAFragmento } from "@/lib/navegacion/volver";
@@ -39,9 +39,31 @@ function FilaDelNorte({ titulo, cifras, aviso }: {
   </section>;
 }
 
+/**
+ * El desglose del total de la cohorte por SKU con cupo (ADR 0151 punto 4). Llega vacío con menos de dos SKUs con cupo
+ * (repetiría el total), y entonces no se pinta nada. Va debajo del total, en el mismo peso que sus columnas: la meta
+ * de la cohorte es la suma de estas metas, y cada columna mide su avance con su propia ventana.
+ */
+function DesglosePorSku({ skus }: { skus: readonly CifrasDeSku[] }) {
+  if (skus.length === 0) return null;
+  return <section aria-label="Cupos por SKU" className="space-y-3 border-t pt-4">
+    <div className="space-y-0.5">
+      <h3 className="text-sm font-medium">Cupos por SKU</h3>
+      <p className="text-xs text-muted-foreground">La meta de la cohorte es la suma de estas metas; cada SKU se mide con su propia ventana.</p>
+    </div>
+    <div className="grid gap-4 sm:grid-cols-2">
+      {skus.map(({ sku, cupos }) => <ColumnaDelNorte
+        key={sku.id}
+        titulo={`${sku.nombre}${sku.cierreVentas ? ` · vende hasta el ${fecha(sku.cierreVentas)}` : ""}`}
+        cifras={cupos}
+      />)}
+    </div>
+  </section>;
+}
+
 /** Vista del programa: recibe cifras ya armadas por el servidor, sin consultar ni recalcular. */
-export function VamosALlegarProgramaVista({ datos, cifras, props }: {
-  datos: VamosALlegar; cifras: CifrasDelNorte; props: PropsVamosALlegar;
+export function VamosALlegarProgramaVista({ datos, cifras, desglose = [], props }: {
+  datos: VamosALlegar; cifras: CifrasDelNorte; desglose?: readonly CifrasDeSku[]; props: PropsVamosALlegar;
 }) {
   const { programa, configurar, conNombre } = props;
   const configurarLink = configurar
@@ -64,6 +86,7 @@ export function VamosALlegarProgramaVista({ datos, cifras, props }: {
         <p className="text-sm text-muted-foreground">Sin cohorte activa</p>
         {configurarLink}
       </section>}
+      {datos.cohorte ? <DesglosePorSku skus={desglose} /> : null}
     </CardContent>
   </Card>;
 }
