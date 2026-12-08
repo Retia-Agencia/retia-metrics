@@ -119,6 +119,9 @@ Dudas abiertas (no decididas en la fase 1):
   puerta de la app (el ciclo nace en `crearSku`) y eran un segundo escritor de un periodo que ningún SKU respaldaba. Sus
   tests salen (función retirada o duplicado de `catalogo-skus`); los fixtures siembran ciclos con
   `insertarCiclosDePrueba` (tests/helpers/ciclo-de-prueba.ts), que pasa la meta y el inicio de clases al SKU virtual.
+- La 0176 se cae entera si un ciclo SIN SKUs declara meta o inicio de clases (el DROP perdería el dato); no compara con
+  los SKUs, porque desde el deploy nadie escribe esas columnas. `seed-datos` deja de sembrar ciclos: un ciclo nace con su
+  primer SKU desde la pestaña Programa.
 - El `OR deals.cohort_id` de `dealEnCiclo` NO es redundante por construcción, contra lo que decía la duda de la fase 1:
   quitar o anular la última línea deja el deal sin líneas y con su `cohort_id` (`escribirDerivados` no lo toca sin líneas
   de cupo). Hoy 0 de 5.602 deals vigentes, pero el camino existe; el OR se queda.
