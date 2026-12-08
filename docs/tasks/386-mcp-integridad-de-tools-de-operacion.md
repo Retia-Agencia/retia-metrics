@@ -3,7 +3,7 @@ id: 386
 etapa: mcp
 serves: "ADR 0119 · ADR 0042 (rastro) · ADR 0038 (anular) · ADR 0037 (deal) · ADR 0117 (deshacer)"
 depends: [348, 384]
-status: en curso  # 7-dic: O1 #176 (de83cd21), O3 #177 (64464a3a) y O2 #180 (25d09173) en main; falta matriz revisada con Mani, tanda de configuración y guía de onboarding
+status: en curso  # 8-dic: matriz revisada; #209 a #211 y configuración C1 (objetivos y umbrales) #214 (ec686dd3) en main; falta configuración C2 (programa y cohortes) y siguientes, ADR para objetivos de pauta y guía de onboarding
 ---
 
 # 386 — Integridad de las tools de operación del MCP, por rol y por requerimiento
@@ -59,6 +59,13 @@ status: en curso  # 7-dic: O1 #176 (de83cd21), O3 #177 (64464a3a) y O2 #180 (25d
 - **8-dic, matriz revisada con Mani:** entran las lecturas `students` (CS) y `horas_disponibles`; `confirmar_cambio`
   devuelve los ids creados; Canal, actor de `marcar_novedad_vista` y lista de Ventas por cohorte como arreglos de regla;
   la configuración empieza por objetivos y umbrales.
+- **8-dic, en main:** #209 (arreglos de regla: actor en `ubicar`, lista de Ventas por cohorte; tope 52 a 51), #210
+  (`confirmar_cambio` devuelve `creados` en 47 acciones), #211 (lecturas `students` y `horas_disponibles`) y #214
+  (ec686dd3, configuración C1): `guardar_objetivo` y `quitar_objetivo` (`editaObjetivosEnMcp`), `copiar_objetivos`
+  (`esAdministrador`) y `guardar_umbral` (`configuraPrograma`); tope 76 a 60. La revisión de Codex halló dos fallas,
+  corregidas antes del merge: el área canónica (`areaCanonicaDeObjetivo`, compartida con el esquema) y el bloqueo de las
+  filas de objetivos que forman la huella. Los objetivos de pauta no se abren al paid en el MCP sin un ADR que enmiende
+  la lista cerrada del 0149 (decisión de Mani pendiente). Sigue: configuración C2 (programa y cohortes) y la guía.
 
 ## Done cuando
 
