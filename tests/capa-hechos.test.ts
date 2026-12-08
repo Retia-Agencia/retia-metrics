@@ -220,6 +220,42 @@ describe("capa de hechos", () => {
     expect([ventasDe(cohortes[0].id), ventasDe(cohortes[1].id)]).toEqual([1, 1]);
   });
 
+  // Falla si, al agrupar varios programas por cohorte, un programa sin filtro suelta el filtro de cohorte de otro: el
+  // programa filtrado a C4 abría también la fila C3 de su deal C3+C4 (revisión de Codex del PR #222, 525 fase 1).
+  it("agendas de varios programas por cohorte: el programa filtrado a C4 solo abre C4 aunque el otro no filtre", async () => {
+    const cohortes = await db.insert(cohorts).values([
+      { programId, codigo: "C3", metaCupos: 10 },
+      { programId, codigo: "C4", metaCupos: 10 },
+      { programId: otroProgramId, codigo: "B1", metaCupos: 10 },
+    ]).returning();
+    const [skuC4] = await db.insert(skus).values({
+      programId, cohortId: cohortes[1].id, nombre: "Virtual", slug: "virtual",
+      codigo: "hechos_virtual_c4_agendas", precioListaUsd: "100", cuentaComoCupo: true,
+    }).returning();
+    const [deal] = await db.select().from(calls).where(eq(calls.programId, programId))
+      .orderBy(calls.createdAt).limit(1);
+    await db.update(deals).set({ cohortId: cohortes[0].id }).where(eq(deals.id, deal.dealId!));
+    await db.insert(dealLineas).values({
+      dealId: deal.dealId!, programId, skuId: skuC4.id, precioListaUsd: "100", valorVendidoUsd: "100",
+    });
+    await db.update(deals).set({ cohortId: cohortes[2].id }).where(eq(deals.programId, otroProgramId));
+
+    const [deA, deB] = await agenda.agruparDeProgramas<"cohorte">(db, {
+      agruparPor: ["cohorte"],
+      programas: [
+        { programId, rango: RANGO, filtros: { cohorte: [cohortes[1].id] } },
+        { programId: otroProgramId, rango: RANGO },
+      ],
+    });
+    expect(deA).toEqual([{ cohorte: cohortes[1].id, agendas: 1 }]);
+    // El programa sin filtro abre todos sus ciclos, igual que agrupado solo (B1 y el de la línea de su abono de prueba).
+    const porCohorte = <F extends { cohorte: string | null }>(filas: F[]) =>
+      [...filas].sort((a, b) => String(a.cohorte).localeCompare(String(b.cohorte)));
+    const soloB = await agenda.agrupar<"cohorte">(db, { programId: otroProgramId, rango: RANGO, agruparPor: ["cohorte"] });
+    expect(porCohorte(deB)).toEqual(porCohorte(soloB));
+    expect(deB.some((fila) => fila.cohorte === cohortes[2].id)).toBe(true);
+  });
+
   /**
    * Las lecturas por conjunto (438): un tercer programa con datos que nadie pide, uno vacío que sí se pide, y una venta
    * anulada de A en la misma cohorte que su venta vigente.

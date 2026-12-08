@@ -425,10 +425,11 @@ const REGLAS_DE_ARQUITECTURA = [
   {
     // 525 fase 1 (ADR 0147, 0151 punto 9). `deals.cohort_id` es un derivado con UNA cohorte: filtrar por él deja fuera
     // los deals multi-SKU (bug de Maru: un deal C3+C4 no aparecía en C4). La pertenencia a un ciclo se pregunta solo en
-    // lib/queries/deal-en-ciclo.ts. Unir `cohorts` por la derivada para MOSTRAR su código sigue permitido (`eq(x.id, ...)`).
+    // lib/queries/deal-en-ciclo.ts. Unir `cohorts` por la derivada para MOSTRAR su código sigue permitido, solo con
+    // `cohorts.id` o un alias de cohorts con nombre `cohorte…`/`ciclo…` del otro lado (`eq(seleccionada.id, …)` falla).
     selectors: [
       { selector: "CallExpression[callee.name=/^(inArray|notInArray)$/] > MemberExpression[object.name='deals'][property.name='cohortId']", message: "Filtrar por la cohorte derivada deja fuera los deals multi-SKU (bug de Maru, ADR 0147): usa dealEnCiclo o dealIdEnCiclos de lib/queries/deal-en-ciclo.ts." },
-      { selector: "CallExpression[callee.name=/^(eq|ne)$/]:has(> MemberExpression[object.name='deals'][property.name='cohortId']):not(:has(> MemberExpression[property.name='id']))", message: "Filtrar por la cohorte derivada deja fuera los deals multi-SKU (bug de Maru, ADR 0147): usa dealEnCiclo o dealIdEnCiclos de lib/queries/deal-en-ciclo.ts." },
+      { selector: "CallExpression[callee.name=/^(eq|ne)$/]:has(> MemberExpression[object.name='deals'][property.name='cohortId']):not(:has(> MemberExpression[object.name=/^(cohorts|cohorte\\w*|ciclo\\w*)$/][property.name='id']))", message: "Filtrar por la cohorte derivada deja fuera los deals multi-SKU (bug de Maru, ADR 0147): usa dealEnCiclo o dealIdEnCiclos de lib/queries/deal-en-ciclo.ts." },
       { selector: "TaggedTemplateExpression[tag.name='sql'] MemberExpression[object.name='deals'][property.name='cohortId']", message: "La cohorte derivada en SQL crudo es pertenencia por la puerta de atras (ADR 0147): usa lib/queries/deal-en-ciclo.ts." },
     ],
     excepto: ["lib/queries/deal-en-ciclo.ts"],

@@ -71,7 +71,7 @@ function consultaAgrupada<D extends DimensionVenta>(
   // La lista sigue mostrando la cohorte derivada del deal (una por fila).
   const porCiclo = opciones.agruparPor.includes("cohorte" as D);
   const ciclo = agrupacionPorCiclo(db, cicloDelHecho, { id: deals.id, cohorteDerivada: dimensiones.cohorte }, deals.programId, porCiclo,
-    [(opciones.filtros as Filtros<DimensionVenta> | undefined)?.cohorte]);
+    [{ programId: opciones.programId, cohortes: (opciones.filtros as Filtros<DimensionVenta> | undefined)?.cohorte }]);
   const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
   const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({ ...elegidas, ventas: sql<number>`count(*)::int` }).from(dias)

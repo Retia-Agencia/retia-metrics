@@ -364,6 +364,28 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(ciclos.deCupo).toEqual([cohort2Id]);
   });
 
+  // Falla si un deal que pasó a un SKU sin cupo sigue ocupando un cupo de su ciclo viejo: `escribirDerivados` conserva
+  // la cohorte derivada cuando el deal se queda sin líneas de cupo, y con `soloCupo` esa derivada no debe contar
+  // (revisión de Codex del PR #222, 525 fase 1).
+  it("un deal que cambió su SKU con cupo por uno sin cupo deja de ocupar el cupo de ese ciclo", async () => {
+    const { deal, correo } = await crearDeal("atendido");
+    const virtual = await asignar(deal, virtual1);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+    await db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal: actual, lineaId: virtual.id, skuId: unoAUno1, motivo: "Prefiere el uno a uno",
+      abonos: "descartar", actorId: closerId, etiqueta: correo,
+    }));
+
+    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].cohortId).toBe(cohortId);
+    const esta = async (soloCupo: boolean) => (await db.select({ id: deals.id }).from(deals)
+      .where(and(eq(deals.id, deal.id), dealEnCiclo(db, cohortId, { soloCupo })))).length === 1;
+    expect(await esta(false)).toBe(true);
+    expect(await esta(true)).toBe(false);
+    const [ciclos] = await db.select({ todos: ciclosDelDeal(db), deCupo: ciclosDelDeal(db, undefined, { soloCupo: true }) })
+      .from(deals).where(eq(deals.id, deal.id));
+    expect(ciclos).toEqual({ todos: [cohortId], deCupo: [] });
+  });
+
   // Falla si la lista de la escalera vuelve a filtrar en memoria por la cohorte derivada: la cifra (SQL, `dealEnCiclo`)
   // contaba al deal de dos ciclos y su lista lo dejaba fuera del ciclo que no es el derivado (bug de Maru, ADR 0147).
   it("la lista de la escalera filtrada por cada ciclo trae al deal de dos ciclos", async () => {

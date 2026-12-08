@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, eq, inArray, notExists, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { dealLineas, deals, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -13,6 +13,11 @@ import { vigente } from "@/lib/queries/vigente";
  *
  * `soloCupo` responde otra pregunta, "¿ocupa un cupo de este ciclo?" (Cupos, Llevamos y Faltan): solo
  * cuentan las líneas de SKUs que cuentan como cupo, porque un SKU que no cuenta como cupo (un 1:1 de C4) no ocupa un cupo de C4.
+ * Con `soloCupo` la cohorte derivada solo cuenta si el deal no tiene NINGUNA línea vigente: `escribirDerivados`
+ * (`lib/deals/lineas.ts`) conserva el `cohort_id` viejo cuando el deal se queda sin líneas de cupo, así que un deal que
+ * cambió Virtual C3 por un 1:1 C3 seguía ocupando un cupo de C3 (revisión de Codex del PR #222). Un deal con líneas lo
+ * deciden solo sus líneas; el deal sin líneas (legado, 1 de 5.564 en producción el 8-dic y sin cohorte) conserva la
+ * derivada, que es la única pista que tiene.
  *
  * `deals.cohort_id` es un derivado con UNA sola cohorte: comparar contra él fuera de este archivo deja fuera a
  * los deals multi-SKU (bug de Maru, ADR 0147). La regla de ESLint de `REGLAS_DE_ARQUITECTURA` en `eslint.config.mjs` lo vigila.
@@ -30,7 +35,10 @@ function idsDeDealsConLineaEnCiclos(db: Db, cohorteIds: readonly string[], soloC
 
 export function dealEnCiclo(db: Db, cohorteId: string, opciones: { soloCupo?: boolean } = {}) {
   const conLinea = idsDeDealsConLineaEnCiclos(db, [cohorteId], opciones.soloCupo);
-  return or(eq(deals.cohortId, cohorteId), inArray(deals.id, conLinea))!;
+  const porDerivada = opciones.soloCupo
+    ? and(eq(deals.cohortId, cohorteId), sinLineasVigentes(db, DEAL_DE_LA_TABLA))
+    : eq(deals.cohortId, cohorteId);
+  return or(porDerivada, inArray(deals.id, conLinea))!;
 }
 
 /** La pertenencia ADR 0147 aplicada a una columna de deal de una tabla o vista cualquiera. */
@@ -60,6 +68,19 @@ export interface DealDeLaFila {
 
 const DEAL_DE_LA_TABLA: DealDeLaFila = { id: deals.id, cohorteDerivada: deals.cohortId };
 
+/** El deal de la fila no tiene ninguna línea vigente (de ningún SKU): solo entonces su derivada decide un cupo. */
+function sinLineasVigentes(db: Db, deal: DealDeLaFila) {
+  return notExists(db.select({ uno: sql`1` }).from(dealLineas)
+    .where(and(eq(dealLineas.dealId, sql`${deal.id}`), vigente(dealLineas))));
+}
+
+/** La cohorte derivada que vale como ciclo del deal: con `soloCupo`, solo la del deal sin líneas vigentes. */
+function derivadaQueCuenta(db: Db, deal: DealDeLaFila, soloCupo = false): SQL {
+  return soloCupo
+    ? sql`case when ${sinLineasVigentes(db, deal)} then ${deal.cohorteDerivada} end`
+    : sql`${deal.cohorteDerivada}`;
+}
+
 /** Los ciclos de las líneas vigentes del deal de la fila (con `soloCupo`, solo las de SKUs que cuentan como cupo). */
 function ciclosDeSusLineas(db: Db, deal: DealDeLaFila, soloCupo = false) {
   return db.select({ cicloId: skus.cohortId })
@@ -85,7 +106,7 @@ export function cicloDelDeal(
   opciones: { soloCupo?: boolean } = {},
 ): SQL {
   return or(
-    eq(sql`${cicloId}`, sql`${deal.cohorteDerivada}`),
+    eq(sql`${cicloId}`, derivadaQueCuenta(db, deal, opciones.soloCupo)),
     inArray(sql`${cicloId}`, ciclosDeSusLineas(db, deal, opciones.soloCupo)),
   )!;
 }
@@ -104,6 +125,6 @@ export function ciclosDelDeal(
   // `coalesce` a '': drizzle no llama a `mapWith` con NULL, así que un deal sin ningún ciclo llegaría como `null`
   // y no como `[]` (CI del PR #222: «venta.ciclosIds is not iterable» en la meta del mes).
   return sql`coalesce((select string_agg(ciclos.ciclo::text, ',' order by ciclos.ciclo::text) from (
-    select ${deal.cohorteDerivada} as ciclo union ${ciclosDeSusLineas(db, deal, opciones.soloCupo)}
+    select ${derivadaQueCuenta(db, deal, opciones.soloCupo)} as ciclo union ${ciclosDeSusLineas(db, deal, opciones.soloCupo)}
   ) as ciclos where ciclos.ciclo is not null), '')`.mapWith((texto: string) => (texto ? String(texto).split(",") : []));
 }

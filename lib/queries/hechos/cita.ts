@@ -82,7 +82,8 @@ function consultaAgrupada<D extends DimensionCita>(
   // Por cohorte, cada cita abre en cada ciclo de su deal (525 fase 1, `agrupacionPorCiclo`); la lista muestra la derivada.
   const porCiclo = opciones.agruparPor.includes("cohorte" as D);
   const ciclo = agrupacionPorCiclo(db, cicloDelHecho, { id: definicionCitas.idDelDeal, cohorteDerivada: definicionCitas.cohorteId },
-    definicionCitas.programaId, porCiclo, [(opciones.filtros as Filtros<DimensionCita> | undefined)?.cohorte]);
+    definicionCitas.programaId, porCiclo,
+    [{ programId: opciones.programId, cohortes: (opciones.filtros as Filtros<DimensionCita> | undefined)?.cohorte }]);
   const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
   const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({

@@ -92,8 +92,10 @@ export interface CicloDelHecho { id: PgColumn; programId: PgColumn }
 /**
  * La cohorte como dimensión de AGRUPAR de un hecho por deal (525 fase 1). La fila del hecho se une a cada ciclo al que
  * pertenece su deal (`cicloDelDeal`, la regla de `dealEnCiclo`): un deal C3+C4 cuenta en las dos filas, igual que el
- * filtro de cada una, así que las filas pueden sumar más que el total. Si TODOS los alcances filtran por cohortes, solo
- * se abren esas. Sin agrupar por cohorte la unión es `false`: no abre filas y la dimensión sigue siendo la del deal.
+ * filtro de cada una, así que las filas pueden sumar más que el total. La restricción es POR PROGRAMA: un programa que
+ * filtra cohortes solo abre esas, y uno sin filtro abre todos sus ciclos (con varios programas, que uno no filtre no
+ * suelta el filtro del otro). Sin agrupar por cohorte la unión es `false`: no abre filas y la dimensión sigue siendo la
+ * del deal.
  * `ciclo` es un `alias(cohorts, …)` que el llamador declara en su módulo: el guardián de vigencia
  * (`tests/vigencia-centralizada.test.ts`) reconoce el alias por su declaración y sabe que `cohorts` no se anula.
  */
@@ -103,15 +105,19 @@ export function agrupacionPorCiclo(
   deal: DealDeLaFila,
   programaId: SQLWrapper | PgColumn,
   agrupa: boolean,
-  filtrosDeCohorte: readonly (readonly (string | null)[] | undefined)[],
+  alcances: readonly { programId: string; cohortes?: readonly (string | null)[] }[],
 ) {
-  const pedidos = filtrosDeCohorte.map((valores) => (valores ?? []).filter((valor): valor is string => valor !== null));
-  const soloLosPedidos = pedidos.length > 0 && pedidos.every((ids) => ids.length > 0) ? pedidos.flat() : null;
+  // Un ciclo se abre si es de un programa pedido y está dentro del filtro de ESE programa (o el programa no filtra).
+  const cicloPermitido = or(...alcances.map(({ programId, cohortes }) => {
+    if (!cohortes || cohortes.length === 0) return eq(ciclo.programId, programId);
+    const ids = cohortes.filter((valor): valor is string => valor !== null);
+    return ids.length === 0 ? sql`false` : and(eq(ciclo.programId, programId), inArray(ciclo.id, ids));
+  }));
   const union = agrupa
     ? and(
       eq(ciclo.programId, sql`${programaId}`),
       cicloDelDeal(db, ciclo.id, deal),
-      soloLosPedidos ? inArray(ciclo.id, soloLosPedidos) : undefined,
+      cicloPermitido,
     )!
     : sql`false`;
   return { union, columna: ciclo.id };

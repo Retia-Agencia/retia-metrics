@@ -154,7 +154,10 @@ function consultaAgrupada<D extends DimensionAgenda>(
   const porCiclo = opciones.agruparPor.includes("cohorte" as D);
   const ciclo = agrupacionPorCiclo(db, cicloDelHecho, { id: definicionAgendas.idDelDeal, cohorteDerivada: definicionAgendas.cohorteId },
     definicionAgendas.programaId, porCiclo,
-    programas.map((programa) => (programa.filtros as Filtros<DimensionAgenda> | undefined)?.cohorte));
+    programas.map((programa) => ({
+      programId: programa.programId,
+      cohortes: (programa.filtros as Filtros<DimensionAgenda> | undefined)?.cohorte,
+    })));
   const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
   const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({ programId: definicionAgendas.programaId, ...elegidas, agendas: sql<number>`count(*)::int` }).from(definicionAgendas)
