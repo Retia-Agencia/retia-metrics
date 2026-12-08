@@ -4,7 +4,8 @@ import { BUCKETS_DE_ANTIGUEDAD, esMetricaDeEmbudo } from "@/lib/queries/embudo-c
 import { PASOS_DE_CONVERSION } from "@/lib/queries/embudo-etapas";
 import { ESCALONES, GRUPOS_DE_CIERRE } from "@/lib/queries/escalera";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
-import { camposMcpDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
+import { camposMcpDeFiltrosDeSku, filtrosDeSkuDeLaUrl } from "@/lib/queries/filtros-de-sku";
+import type { EntradaDeLista } from "@/lib/queries/vista-metrica";
 import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 
 export const METRICAS_DE_LISTA = [
@@ -135,4 +136,46 @@ export function listaDeTablaAdmiteCorte(metrica: Metrica, area: string | undefin
  */
 export function listaDelEmbudoComercialAdmiteCorte(metrica: Metrica): boolean {
   return metrica.startsWith("embudo_comercial_");
+}
+
+/**
+ * Los filtros de la URL de una lista, ya validados, en la forma que lee `vistaDeLista`. La pantalla y su CSV arman la
+ * entrada aquí, así que el archivo exporta exactamente lo que la persona ve: un filtro que la pantalla lea y el CSV no
+ * (el SKU por nombre lo era) no puede volver a pasar. El SKU sale de `filtrosDeSkuDeLaUrl` (514: solo por nombre).
+ */
+export function entradaDeLaUrl(
+  filtros: FiltrosDeLista & { cohorte?: string; cupo?: "ocupa" },
+  busqueda: Record<string, unknown>,
+): Omit<EntradaDeLista, "programId" | "hoy" | "pagina" | "busqueda"> {
+  const origen = normalizarFiltrosDeOrigen(filtros);
+  return {
+    metrica: filtros.metrica,
+    codigoCloser: filtros.closer,
+    moneda: filtros.moneda,
+    cohorteId: filtros.cohorte,
+    ...filtrosDeSkuDeLaUrl(busqueda),
+    soloCupo: filtros.cupo === "ocupa",
+    origenDeal: filtros.origen,
+    tipoDeCita: filtros.tipo_de_cita,
+    confirmacion: filtros.confirmacion,
+    tipoDeCierre: filtros.tipo_de_cierre,
+    etapa: filtros.etapa,
+    antiguedad: filtros.antiguedad,
+    source: origen.source,
+    medium: origen.medium,
+    campaign: origen.campaign,
+    resultado: filtros.resultado,
+    categoria: filtros.categoria,
+    tipo: filtros.tipo,
+    orden: filtros.orden,
+    area: filtros.area,
+    canal: origen.canal,
+    escalon: filtros.escalon,
+    grupo: filtros.grupo,
+    calidad: filtros.calidad,
+    pago: filtros.pago,
+    nivel: filtros.nivel,
+    idMeta: filtros.id,
+    paso: filtros.paso,
+  };
 }

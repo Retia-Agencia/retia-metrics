@@ -9,7 +9,7 @@ import { capacidadParaMetrica, esListaDeVentas, METRICAS_FOTO_DE_HOY, proyectarL
 import { esMetricaDeEmbudo, METRICAS_DE_EMBUDO_SIN_PERIODO } from "@/lib/queries/embudo-con-filas";
 import { ETIQUETA_DE_AREA } from "@/lib/atribucion/canal";
 import { NOMBRE_DE_ESCALON } from "@/lib/queries/escalera";
-import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, tipoDeLista } from "@/lib/queries/filtros-de-lista";
+import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, entradaDeLaUrl, listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, tipoDeLista } from "@/lib/queries/filtros-de-lista";
 import { fecha, fechaHoraEnBogota, hoyEnBogota, monto, num } from "@/lib/format";
 import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { PageShell } from "@/components/page-shell";
@@ -82,41 +82,14 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
   const veEquipo = veEquipoComercial(rol);
   const veLeads = veLeadsDePauta(rol);
   const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
-  const { metrica, closer, moneda, cohorte, cupo, origen: origenDeal, tipo_de_cita: tipoDeCita, confirmacion, tipo_de_cierre: tipoDeCierre, etapa, antiguedad, pagina = 1, resultado, categoria, tipo, area, orden, escalon, grupo, calidad, pago, nivel, id, paso } = validado.data;
+  const { metrica, moneda, cohorte, origen: origenDeal, tipo_de_cita: tipoDeCita, confirmacion, tipo_de_cierre: tipoDeCierre, etapa, antiguedad, pagina = 1, resultado, categoria, tipo, area, orden, escalon, grupo, calidad, pago, nivel, id, paso } = validado.data;
   const { source: sourceNormalizado, medium: mediumNormalizado, canal: canalNormalizado, campaign: campaignNormalizado } = normalizarFiltrosDeOrigen(validado.data);
   if (!combinacionDeFiltrosValida(validado.data, { esAdmin })) notFound();
   const vista = await cargarDatosDeListaDelPrograma(db, {
+    ...entradaDeLaUrl(validado.data, busqueda),
     programId: programa.id,
-    metrica,
     busqueda,
     hoy: hoyEnBogota(),
-    codigoCloser: closer,
-    moneda,
-    cohorteId: cohorte,
-    ...filtrosDeSku,
-    soloCupo: cupo === "ocupa",
-    origenDeal,
-    tipoDeCita,
-    confirmacion,
-    tipoDeCierre,
-    etapa,
-    antiguedad,
-    source: sourceNormalizado,
-    medium: mediumNormalizado,
-    campaign: campaignNormalizado,
-    resultado,
-    categoria,
-    tipo,
-    orden,
-    area,
-    canal: canalNormalizado,
-    escalon,
-    grupo,
-    calidad,
-    pago,
-    nivel,
-    idMeta: id,
-    paso,
     pagina,
   });
   if (!vista) notFound();

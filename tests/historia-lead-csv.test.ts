@@ -1,6 +1,7 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { calls, dealEtapaHistorial, deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { calls, cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -97,10 +98,10 @@ beforeEach(async () => {
 
 afterAll(async () => cerrar());
 
-async function pedir(sesion: typeof gerente | typeof pauta, forma: "leads" | "traza", slug = "visible") {
+async function pedir(sesion: typeof gerente | typeof pauta, forma: "leads" | "traza", slug = "visible", filtros = "metrica=registros") {
   auth.mockResolvedValue(sesion);
   const { GET } = await import("@/app/(app)/p/[programa]/hub/lista.csv/route");
-  const query = `metrica=registros&periodo=custom&a_desde=2026-10-01&a_hasta=2026-10-31&forma=${forma}`;
+  const query = `${filtros}&periodo=custom&a_desde=2026-10-01&a_hasta=2026-10-31&forma=${forma}`;
   return GET(new Request(`https://crm.example/p/${slug}/hub/lista.csv?${query}`), { params: Promise.resolve({ programa: slug }) });
 }
 
@@ -132,5 +133,27 @@ describe("GET /p/[programa]/hub/lista.csv", () => {
     expect(posiciones.every((posicion) => posicion >= 0)).toBe(true);
     expect(posiciones).toEqual([...posiciones].sort((a, b) => a - b));
     expect(texto).toContain('"Sí"');
+  });
+  // Falla si el CSV arma su propia entrada y se salta un filtro que la pantalla sí lee (`sku_nombre` se saltaba):
+  // el archivo exportaría las ventas de todos los SKUs mientras la lista muestra las de uno.
+  it("el CSV de una lista filtrada por SKU trae solo las filas de ese SKU", async () => {
+    const [ciclo] = await db.insert(cohorts).values({ programId, codigo: "C1", metaCupos: 10 }).returning();
+    const [virtual, presencial] = await db.insert(skus).values([
+      { programId, cohortId: ciclo.id, nombre: "Virtual", slug: "virtual", codigo: "csv_virtual", precioListaUsd: "1000", cuentaComoCupo: true },
+      { programId, cohortId: ciclo.id, nombre: "Presencial", slug: "presencial", codigo: "csv_presencial", precioListaUsd: "2000", cuentaComoCupo: true },
+    ]).returning();
+    for (const [correo, sku] of [["persona1@example.test", virtual], ["persona2@example.test", presencial]] as const) {
+      const [lead] = await db.select().from(leads).where(eq(leads.emailNormalizado, correo));
+      const [deal] = await db.insert(deals).values({
+        programId, leadId: lead.id, cohortId: ciclo.id, ownerUserId: gerente.user.id, etapa: "ganado_parcial", valorVendidoUsd: sku.precioListaUsd,
+      }).returning();
+      await db.insert(dealLineas).values({ dealId: deal.id, programId, skuId: sku.id, precioListaUsd: sku.precioListaUsd, valorVendidoUsd: sku.precioListaUsd });
+      await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", userId: gerente.user.id, fecha: new Date("2026-10-15T10:00:00-05:00") });
+    }
+    const todas = await (await pedir(gerente, "leads", "visible", "metrica=cierres")).text();
+    const deVirtual = await (await pedir(gerente, "leads", "visible", "metrica=cierres&sku_nombre=virtual")).text();
+    expect(todas).toContain("persona2@example.test");
+    expect(deVirtual).toContain("persona1@example.test");
+    expect(deVirtual).not.toContain("persona2@example.test");
   });
 });

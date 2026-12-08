@@ -11,7 +11,7 @@ import { csvDeLeadsDeLista, csvDeTraza } from "@/lib/hub/csv-historia";
 import { fichasDeLeads } from "@/lib/queries/ficha-lead";
 import { recorridoDeLeads } from "@/lib/queries/hechos/recorrido";
 import { capacidadParaMetrica, TAMANO_PAGINA, type FilaDeMetrica } from "@/lib/queries/metricas-con-filas";
-import { combinacionDeFiltrosValida, normalizarFiltrosDeOrigen, tipoDeLista } from "@/lib/queries/filtros-de-lista";
+import { combinacionDeFiltrosValida, entradaDeLaUrl, tipoDeLista } from "@/lib/queries/filtros-de-lista";
 import { vistaDeLista } from "@/lib/queries/vista-metrica";
 
 export const runtime = "nodejs";
@@ -36,36 +36,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ prog
       throw new ErrorDeApp("No encontrado.", 404);
     }
 
-    const { source, medium, canal, campaign } = normalizarFiltrosDeOrigen(validado);
-    const entrada = {
-      programId: programa.id,
-      metrica: validado.metrica,
-      busqueda,
-      hoy: hoyEnBogota(),
-      codigoCloser: validado.closer,
-      moneda: validado.moneda,
-      cohorteId: validado.cohorte,
-      soloCupo: validado.cupo === "ocupa",
-      origenDeal: validado.origen,
-      etapa: validado.etapa,
-      antiguedad: validado.antiguedad,
-      source,
-      medium,
-      campaign,
-      resultado: validado.resultado,
-      categoria: validado.categoria,
-      tipo: validado.tipo,
-      orden: validado.orden,
-      area: validado.area,
-      canal,
-      escalon: validado.escalon,
-      grupo: validado.grupo,
-      calidad: validado.calidad,
-      pago: validado.pago,
-      nivel: validado.nivel,
-      idMeta: validado.id,
-      paso: validado.paso,
-    } as const;
+    // La misma entrada que arma la pantalla (`entradaDeLaUrl`): el CSV exporta lo que la persona ve, SKU incluido.
+    const entrada = { ...entradaDeLaUrl(validado, busqueda), programId: programa.id, busqueda, hoy: hoyEnBogota() };
     const primera = await vistaDeLista({ ...entrada, pagina: 1 }, db);
     if (!primera) throw new ErrorDeApp("No encontrado.", 404);
     const paginas = Math.ceil(primera.lista.subtotal.cantidad / TAMANO_PAGINA);
