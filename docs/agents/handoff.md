@@ -5,35 +5,51 @@
 
 ## Prompt para arrancar la próxima sesión
 
-> Copiar y pegar tal cual. **Reescrito corto el 1-oct (sesión de Mani: olas y checkpoints).** El largo, que
-> acumulaba las sesiones 53 a 68: `git show df6b1be:docs/agents/handoff.md`. Lo de cada sesión sigue en Memory.
+> Copiar y pegar tal cual. **Reescrito corto el 7-dic.** El prompt largo viejo (sesiones 53 a 68):
+> `git show df6b1be:docs/agents/handoff.md`. Lo de cada sesión sigue en Memory.
 
 ```
-Seguimos con el CRM de Retia (sesión de Mani, orquestadora; sesiones hijas en Sonnet medium, una por frente, la padre revisa e integra).
-Lee AGENTS.md y la entrada "18-nov" en Memory de docs/agents/handoff.md. Todo es un PR (20-nov): la hija rebasa sobre origin/main,
-empuja su rama y abre el PR, sin mergear y sin correr tests en local; la padre lee el diff, espera el CI verde del PR y mergea. Migraciones: las genera la hija, las aplica la padre con el ok de Mani.
-Estado: main en el commit de este handoff (CI verde), con #37 a #42 dentro. La 0152 (mcp_lectura) está aplicada en producción.
-Lo que sigue, cada punto se puede abrir como una sesión aparte:
-0. PRIORIDAD (21-nov): SKUs por deal. Lee la entrada "21-nov" en Memory. En main y producción: 459 a 462, 464 y 465 (PR 58 a 65),
-   migraciones 0158 y 0159 aplicadas. Falta: recorrido en producción con un closer, re-colgado de `sin_clasificar` cuando Michael cree
-   los SKUs (ok de Mani), avisarle a Alejo que el 464 lo tomó esta sesión, y al final el 463 (destructiva).
-1. 407: llamar `consultar_datos` y `definiciones_de_metricas` desde un cliente MCP reconectado (Claude con el conector del CRM) como
-   developer, gerente y paid trafficker. Probar la petición forjada (programa ajeno, `set_config`, varias sentencias). Después, fase 2:
-   `lib/queries/hechos` lee las vistas de `mcp_lectura` (una sola definición), `siguientes_pasos` y prompts MCP.
-2. Cargador por conjunto de la tabla semanal de Pauta (`lib/queries/hechos/pauta-semanal.ts`): número fijo de consultas para N programas.
-   Con él, el Hub de todos › Pauta vuelve a pintar la tabla de cada programa (hoy solo enlaza; tope 167). Va con el 438 y el 445.
-3. 420: «Ver solo › Canal» = plataforma; atajos «Últimos 7 · 14 · 28 días» en todo el Hub, sin quitar «Elegir fechas» ni los meses
-   (enmienda el ADR 0067/0106). Decidido por Mani el 18-nov.
-4. 419 E-6/E-7: la rama vieja de Comercial y Hoy por programa dentro de /hub, las gráficas de Dinero, el Info de Hoy; visual en claro y a
-   375 px; recorrido como paid trafficker. Mani revisa las fichas nuevas listadas en el 419.
-5. Auditoría (docs/auditoria-coherencia-2026-11-18.md §7): D-10 (falta decidir cómo se marca un lead de prueba), D-4, D-6, D-9, D-12, D-14.
-   D-7 son ventas sin registrar (6 de Comunicarte, 7 de Tactical): las pasa Pauta o los closers, no es código.
-6. 456: confirmar con la base viva cuánto se movieron las ventas por mes y decidir el índice `abonos(deal_id, fecha)`.
-7. Lo que venía de antes: 421 fase 2 («Confirmadas»), 417 (plan de inversión, migración con ok), 438 y 445.
-Pendiente de Mani: revocar y reemitir el token Bearer del MCP impreso el 14-nov; avisarle a Alejo que la UI del 419, 420 y 422 la tomó
-esta sesión (decisión de Mani del 18-nov). Commits con archivos nombrados, pull --rebase antes de push. Al cerrar, actualiza este handoff.
+Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, una por frente).
+Lee AGENTS.md y la entrada «7-dic · MCP con paridad de operación…» en Memory de docs/agents/handoff.md. main tiene todo lo de esa entrada.
+Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
+Un PR solo de docs se mergea sin esperar, salvo que toque el tracker. Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
+Sigue: 438 cortes 2 y 3 (#189, #191) y el guardián del 445 (#184); 472: leer la ventana de 24 h; 522; #188 (520 tiempo 2, destructiva, necesita el ok de Mani);
+guía de onboarding del MCP (sumar O2 y O3); dependabot #157 a #161; el MCP de Daniel queda para después.
+Decisiones de Mani: pie de la lista de ventas, conversión de la landing en Pauta, tasas de 200 %, subfila USD del 522, los cuatro hallazgos de Canal (420),
+las rarezas del MCP listadas en la entrada y la matriz rol × tool del 386.
+Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de enero de 2027.
+Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 7-dic · MCP con paridad de operación, Pauta «Ver solo › Canal», Confirmadas y recorrido visual (sesión orquestadora de Mani, hijas en Sonnet)
+- **En main (squash, CI verde):** #167 (474: las lecturas del MCP sacan el alcance del rol, nunca de cookies), #168 (438: la
+  tabla de Pauta lee el dinero de todas sus columnas de una vez), #169 (472: `search_path` fijo en 2 funciones; el título
+  dice 8, se midió y solo 2 lo necesitaban), #170 (421 fase 2: Confirmadas como línea de Citas), #175 (414 H-3: toda celda de
+  la tabla de Pauta cuenta lo mismo que su lista), #176 (386 O1: cobro y onboarding en el MCP), #182 (dbb9c78c, recorrido visual), #185 (c77d9d64, main en verde y ticket 522), #181 (f1d3c38f, 438 corte 1), #177 (64464a3a, 386 O3: agendar, reagendar, editar deal y próxima cohorte), #179 (efb706a7, 420 fase 3 «Ver solo › Canal» y cierre del 416), #183 (770dc311, `npm run seed:recorrido` para la base local), #186 (39923321, 438 corte 4) y #180 (25d09173, 386 O2: bandeja, personas y contactos). La otra sesión de Mani mergeó #173, #174, #178 (ADR 0149) y los docs #187 y #190.
+- **Producción:** migración 0170 aplicada el 7-dic con el ok de Mani (dos `ALTER FUNCTION ... SET search_path = ''`).
+  Calendly bajó de 160 ms de mínimo a 0,07 / 0,04 / 12,5 ms de promedio (pg_stat_statements, misma tarde; falta la ventana
+  limpia de 24 h). Quedan 6 WARN 0011 aceptados: funciones `IMMUTABLE` que con `search_path` dejan de ser inline y las
+  vistas se vuelven ~2,3× más lentas (lista exacta en `tests/mcp-lectura-vistas.test.ts`, `SIN_SEARCH_PATH_ACEPTADAS`).
+- **Decisiones de Mani del 7-dic:** el MCP deja a cada rol hacer desde una IA lo que hace en la UI, según su alcance (CS sí,
+  Media fuera; operación primero, configuración después). ADR 0146: enmienda de Confirmadas aceptada. Supabase Pro ya se
+  paga (471 sin decisión pendiente). Daniel: todavía no se le conecta el MCP; entra con el correo personal y el selector de
+  cuenta (521).
+- **Recorrido visual (dev:local, escritorio y 375 px):** Confirmadas quedaba fuera de la tarjeta de Citas, el botón decía
+  «Ver las 1 citas confirmadas» y la lista del Hub pegaba los encabezados en móvil: arreglados en #182. Queda abierto:
+  el pie «Total de la lista · 10 líneas» bajo «9 registros» (una línea es un SKU vendido; falta decidir qué cuenta el
+  encabezado en cada lista). A la sesión del 438 se le pasaron tres rarezas de la tabla de Pauta (costo por agenda «—» en
+  Total, conversión de la landing que no cuadra con su única semana, tasas de 200 %).
+- **Decisiones que esperan a Mani:** 
+  - El pie de la lista de ventas: «Total de la lista · N líneas» bajo «N registros» (líneas contra registros).
+  - La conversión de la landing en Pauta mezcla poblaciones y no cuadra con su única semana.
+  - Tasas de 200 %: la definición está aprobada; falta decidir si se explica o se acota.
+  - 522: la subfila en USD no dice que es COP convertido.
+  - Los cuatro hallazgos de «Ver solo › Canal» (ticket 420): «Por cuenta» con Orgánico sin efecto ni aviso; filas solo-Meta en «—»; menú «Meta» contra tabla «solo Paid»; tabla semanal a 375 px.
+  - MCP: Canal = área; `editar_deal` no cambia el dueño; agendar va por `trabajaLeads` (mismo resultado que la puerta de operación); `confirmar_cambio` no devuelve ids; no hay herramienta de horas disponibles; CS no tiene la lista de Students; el `ubicar` de `marcar_novedad` no tiene actor; `ventas_cohorte` sin lista; la presentación del 416 frente a Q-8; `confirmarComprobante` sigue fuera.
+  - Revisar la matriz rol × tool del 386.
+- **Sigue:** 438 cortes 2 y 3 (#189, #191) y el guardián del 445 como `tests/n-mas-uno-guardian.test.ts` (#184; Mani pidió test, no regla de ESLint), todo de la sesión del 438; 472: leer la ventana de 24 h el 8-dic; 522; #188 (520 tiempo 2, borra `abonos.concepto`: migración destructiva, necesita el ok de Mani con el SQL leído); el MCP de Daniel queda para después (decisión de Mani); sumar O2 y O3 a la guía de onboarding del MCP; PR de dependabot #157 a #161 abiertos.
+- **Recorrido local:** dos `dev:local` en `localhost` (puertos distintos) se pisan la cookie de sesión de Auth.js porque las cookies son por host y no por puerto; `127.0.0.1:3000` separa la cookie, pero Next bloquea el HMR desde ese origen y la página no hidrata (sirve solo para leer cifras por URL). Antes de un recorrido, ver qué otra sesión usa el local.
 
 ### 7-dic · Pedido de Juanjo (CS): cédula, descarga de Students, CS que opera como closer, y retiro del abono adicional (517 a 520)
 - **En main y producción:** 520 tiempo 1 (PR #172), 517 (PR #173, migración 0171 aplicada; main ya tenía la 0170 del 472, por eso

@@ -1,5 +1,5 @@
 ---
-status: en curso
+status: en main  # 7-dic: 0170 aplicada en producción; falta la ventana limpia de 24 h (leer el 8-dic)
 ---
 
 # 472 — Optimizar las consultas de la base: la cita de Calendly, índices medidos y funciones seguras
@@ -101,15 +101,17 @@ consulta de Calendly pasa de 20 ms de promedio (hoy, mínimo 160 ms) y el Securi
 
 ## Resultados
 
+De las 8 funciones de abajo, **solo las dos últimas se aplicaron** (0170, 7-dic). Las otras 6 quedan sin `search_path` a propósito (ver «Estado (7-dic)»).
+
 ```sql
-ALTER FUNCTION mcp_lectura.id_meta_limpio(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_normalizado(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_fuente(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_cuenta(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_canal(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_categoria(text, text, text, text, text, text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_area(text, text, uuid, text, jsonb) SET search_path = '';
-ALTER FUNCTION crm_definicion.id_en_arbol(uuid, text, jsonb) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.id_meta_limpio(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_normalizado(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_fuente(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_cuenta(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_canal(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_categoria(text, text, text, text, text, text) SET search_path = '';
+ALTER FUNCTION mcp_lectura.utm_area(text, text, uuid, text, jsonb) SET search_path = '';  -- aplicada 7-dic
+ALTER FUNCTION crm_definicion.id_en_arbol(uuid, text, jsonb) SET search_path = '';  -- aplicada 7-dic
 ```
 
 ### Estado (1-dic)
@@ -130,7 +132,7 @@ ALTER FUNCTION crm_definicion.id_en_arbol(uuid, text, jsonb) SET search_path = '
 ### Estado (7-dic)
 
 Los puntos 1, 2, 4 y 5 ya están en main y aplicados desde el 1-dic (PR #112, migración 0165). Queda el punto 3, en
-`drizzle/0170_search_path_funciones_472.sql` (**sin aplicar**), y cerrar la medición.
+`drizzle/0170_search_path_funciones_472.sql`, **aplicada en producción el 7-dic con el ok de Mani**: dos `ALTER FUNCTION … SET search_path = ''` (el título del PR #169 dice 8 funciones; se midió y solo 2 lo necesitaban). Las otras 6 son `IMMUTABLE` y con `search_path` dejan de expandirse en línea (las vistas se vuelven ~2,3× más lentas), así que quedan como WARN 0011 aceptados (lista exacta en `tests/mcp-lectura-vistas.test.ts`, `SIN_SEARCH_PATH_ACEPTADAS`). Calendly bajó de 160 ms de mínimo a 0,07 / 0,04 / 12,5 ms de promedio (`pg_stat_statements`, misma tarde). Falta la ventana limpia de 24 h (leer el 8-dic) para cerrar la medición.
 
 **Paridad de la columna, producción solo lectura, 7-dic.** Consulta: por cada envío, los UUID que saca la regex vieja
 (`jsonb_path_query(respuestas, 'strict $.**')` + `regexp_match` sobre cada string) contra `calendly_invitado_uuid`.
@@ -174,6 +176,6 @@ calls y abonos; sus hijos sin índice son `rarezas_migracion` y `cuotas_pactadas
 `deals.submission_origen_id`) no las filtra ninguna consulta ni cuelgan de un borrado. Se revisan de nuevo si
 `pg_stat_user_tables` muestra recorridos completos sobre alguna.
 
-**Para aplicar la 0170 (orquestadora, con el ok de Mani).** Migrar (`npm run db:migrate`): dos `ALTER FUNCTION`,
+**Cómo se aplicó la 0170 (7-dic, orquestadora, con el ok de Mani).** Migrar (`npm run db:migrate`): dos `ALTER FUNCTION`,
 milisegundos, candado breve (`lock_timeout` de 5 s). Revertir: `ALTER FUNCTION <f> RESET search_path;` en las mismas dos
 firmas. `get_advisors` dejará 6 WARN 0011 aceptados (las `IMMUTABLE`) más el de `btree_gist`.

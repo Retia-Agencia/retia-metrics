@@ -34,7 +34,7 @@ otra pregunta. `docs/hub-simple.md` fija el orden y las definiciones en D-1, D-2
 
 ## Enmienda del 7-dic (ticket 421): Confirmadas es una línea de Citas
 
-Estado: **propuesta, falta aceptación de Mani.** Decisión de Mani del 2-dic (`docs/hub-simple.md` D-12 y D-16).
+Estado: **aceptada · 7-dic-2026 (Mani).** Decisión de Mani del 2-dic (`docs/hub-simple.md` D-12 y D-16).
 
 - «Confirmadas» no es una séptima tarjeta: es una línea del panel de Citas, «7 de 12». Enmienda el punto 2 solo en lo que
   aclara; las seis tarjetas y su orden no cambian.
