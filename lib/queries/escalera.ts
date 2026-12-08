@@ -1,8 +1,8 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { columnasUtmDelEnvio, type utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { abonos, calls, deals, programs, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { etiquetaDeCloser, normalizarCloserId, parsearClaveCloser } from "@/lib/closers/identidad";
 import { CLAVE_SIN_DUENO } from "@/lib/queries/embudo-con-filas";
 import { diasHabilesEntre, diaDeCalendario, esDiaHabil } from "@/lib/dias-habiles";
@@ -162,9 +162,13 @@ export interface EscaleraCargada {
 
 const RANGO_TOTAL: Rango = { desde: "1900-01-01", hasta: "2999-12-31" };
 
-async function cortePagoRapidoDelPrograma(db: Db, programId: string) {
-  return unaVezPorSolicitud(db, claveDe("cortePagoRapidoDelPrograma", programId), () =>
-    db.select({ corte: programs.cortePagoRapidoDias }).from(programs).where(eq(programs.id, programId)));
+/** El corte de "pagó rápido" de varios programas en una lectura (438); cada uno con la clave de su lectura de uno. */
+function cortesPagoRapido(db: Db, programIds: readonly string[]) {
+  return unaVezPorElemento(db, programIds, (programId) => claveDe("cortePagoRapidoDelPrograma", programId), async (porLeer) => {
+    const filas = await db.select({ id: programs.id, corte: programs.cortePagoRapidoDias }).from(programs)
+      .where(inArray(programs.id, porLeer));
+    return porLeer.map((programId) => filas.filter((fila) => fila.id === programId).map(({ corte }) => ({ corte })));
+  });
 }
 
 /**
@@ -172,25 +176,67 @@ async function cortePagoRapidoDelPrograma(db: Db, programId: string) {
  * ROAS miden la vida entera del deal y no un periodo. No es otra definicion de venta.
  */
 export async function ventasDelPrograma(db: Db, programId: string, dealIds?: readonly string[]) {
+  if (!dealIds) return (await ventasDeProgramas(db, [programId]))[0];
   return unaVezPorSolicitud(db, claveDe("ventasDelPrograma", programId, dealIds), () => {
     const ventas = ventasConDiaEn(db, RANGO_TOTAL).as("ventas_de_la_escalera");
     return db.select({ dealId: ventas.dealId, dia: ventas.dia }).from(ventas)
       .innerJoin(deals, and(eq(deals.id, ventas.dealId), vigente(deals)))
       .where(and(
         eq(deals.programId, programId),
-        dealIds ? inArray(deals.id, [...dealIds]) : undefined,
+        inArray(deals.id, [...dealIds]),
         incluyendoAnulados(ventas),
       ));
   });
 }
 
-/** El primer abono de ticket de cada deal del lote: no depende del instante, así que se lee una vez por solicitud. */
-function primerosAbonosDeTicket(db: Db, programId: string, dealIds: readonly string[]) {
-  return unaVezPorSolicitud(db, claveDe("primerosAbonosDeTicket", programId, dealIds), () => db
-    .select({ dealId: abonos.dealId, primero: sql<string>`min(${abonos.fecha})` }).from(abonos)
-    .where(and(eq(abonos.programId, programId), inArray(abonos.dealId, [...dealIds]),
-      vigente(abonos)))
-    .groupBy(abonos.dealId));
+/**
+ * Las ventas de VARIOS programas con una lectura (438): la consulta de `ventasDelPrograma` con el programa en el
+ * select, repartida en memoria por programa. Cada uno queda con la clave de `ventasDelPrograma` sin ids.
+ */
+export function ventasDeProgramas(db: Db, programIds: readonly string[]): Promise<Array<Array<{ dealId: string; dia: string }>>> {
+  return unaVezPorElemento(db, programIds, (programId) => claveDe("ventasDelPrograma", programId, undefined), async (porLeer) => {
+    const ventas = ventasConDiaEn(db, RANGO_TOTAL).as("ventas_de_la_escalera");
+    const filas = await db.select({ programId: deals.programId, dealId: ventas.dealId, dia: ventas.dia }).from(ventas)
+      .innerJoin(deals, and(eq(deals.id, ventas.dealId), vigente(deals)))
+      .where(and(inArray(deals.programId, porLeer), incluyendoAnulados(ventas)));
+    return porLeer.map((programId) => filas.filter((fila) => fila.programId === programId).map(({ dealId, dia }) => ({ dealId, dia })));
+  });
+}
+
+type LoteDeEscalera = { programId: string; dealIds: readonly string[]; vendidos: ReadonlySet<string> };
+
+/**
+ * El primer abono de ticket de cada deal de varios lotes en una lectura (438): no depende del instante, así que cada
+ * lote queda en la memoria con la clave de su lectura de uno. Agrupar por programa y deal da el mismo mínimo que por
+ * deal dentro de un programa.
+ */
+function primerosAbonosDeLotes(db: Db, lotes: readonly LoteDeEscalera[]) {
+  return unaVezPorElemento(db, lotes, (lote) => claveDe("primerosAbonosDeTicket", lote.programId, lote.dealIds), async (porLeer) => {
+    const filas = await db
+      .select({ programId: abonos.programId, dealId: abonos.dealId, primero: sql<string>`min(${abonos.fecha})` }).from(abonos)
+      .where(and(or(...porLeer.map((lote) => and(eq(abonos.programId, lote.programId), inArray(abonos.dealId, [...lote.dealIds])))),
+        vigente(abonos)))
+      .groupBy(abonos.programId, abonos.dealId);
+    return porLeer.map((lote) => {
+      const ids = new Set(lote.dealIds);
+      return filas.filter((fila) => fila.programId === lote.programId && ids.has(fila.dealId))
+        .map(({ dealId, primero }) => ({ dealId, primero }));
+    });
+  });
+}
+
+/** Las citas vigentes de varios lotes en una lectura, con su programa para repartirlas (438). */
+function citasDeLotes(db: Db, lotes: readonly LoteDeEscalera[], ahora: Date) {
+  return db.select({
+    programId: calls.programId,
+    dealId: calls.dealId,
+    dia: fechaAnclaCall(),
+    instante: sql<Date>`coalesce(${calls.fechaAgenda}, ${calls.fechaLlamada})`,
+    fallida: sql<boolean>`${calls.resultado} in (${sql.raw(RESULTADOS_FALLIDOS.map((r) => `'${r}'`).join(", "))})`,
+    sinResultado: sql<boolean>`coalesce(${citaVencidaSinResultado(ahora, "incluir")}, false)`,
+    atendida: sql<boolean>`${calls.resultado} in (${sql.raw(resultadosQueOcurrieronComoLiterales())})`,
+  }).from(calls).where(and(or(...lotes.map((lote) => and(eq(calls.programId, lote.programId), inArray(calls.dealId, [...lote.dealIds])))),
+    vigente(calls)));
 }
 
 /**
@@ -199,48 +245,57 @@ function primerosAbonosDeTicket(db: Db, programId: string, dealIds: readonly str
  */
 async function cargarHechosDeEscalera(
   db: Db,
-  args: { programId: string; dealIds: readonly string[]; vendidos: ReadonlySet<string> },
+  args: LoteDeEscalera,
   ahora: Date = new Date(),
 ): Promise<{ corteDias: number | null; porDeal: Map<string, HechosDeEscalera> }> {
-  if (args.dealIds.length === 0) {
-    const [programa] = await cortePagoRapidoDelPrograma(db, args.programId);
-    return { corteDias: programa?.corte ?? null, porDeal: new Map() };
-  }
-  const [[programa], filasAbonos, filasCitas] = await Promise.all([
-    cortePagoRapidoDelPrograma(db, args.programId),
-    primerosAbonosDeTicket(db, args.programId, args.dealIds),
-    db.select({
-      dealId: calls.dealId,
-      dia: fechaAnclaCall(),
-      instante: sql<Date>`coalesce(${calls.fechaAgenda}, ${calls.fechaLlamada})`,
-      fallida: sql<boolean>`${calls.resultado} in (${sql.raw(RESULTADOS_FALLIDOS.map((r) => `'${r}'`).join(", "))})`,
-      sinResultado: sql<boolean>`coalesce(${citaVencidaSinResultado(ahora, "incluir")}, false)`,
-      atendida: sql<boolean>`${calls.resultado} in (${sql.raw(resultadosQueOcurrieronComoLiterales())})`,
-    }).from(calls).where(and(eq(calls.programId, args.programId), inArray(calls.dealId, [...args.dealIds]), vigente(calls))),
+  return (await cargarHechosDeLotes(db, [args], ahora))[0];
+}
+
+/**
+ * Los hechos de VARIOS lotes, cada uno de su programa, con tres lecturas en total (438): corte, primer abono y citas.
+ * Cada lote toma de las filas solo las de su programa y sus deals, así que sale igual que leído solo.
+ */
+async function cargarHechosDeLotes(
+  db: Db,
+  lotes: readonly LoteDeEscalera[],
+  ahora: Date,
+): Promise<Array<{ corteDias: number | null; porDeal: Map<string, HechosDeEscalera> }>> {
+  // Un lote sin deals solo necesita el corte: no se lee nada más por él.
+  const conDeals = lotes.filter((lote) => lote.dealIds.length > 0);
+  const [cortes, abonosDeLotes, filasCitas] = await Promise.all([
+    cortesPagoRapido(db, lotes.map((lote) => lote.programId)),
+    primerosAbonosDeLotes(db, conDeals),
+    conDeals.length === 0 ? [] : citasDeLotes(db, conDeals, ahora),
   ]);
-  const primerAbono = new Map(filasAbonos.map((fila) => [fila.dealId, diaDeCalendario(fila.primero)]));
-  const citasPorDeal = new Map<string, { atendidas: string[]; vencida: boolean; sinResultado: boolean }>();
-  for (const cita of filasCitas) {
-    if (cita.dealId === null) continue;
-    const acumulado = citasPorDeal.get(cita.dealId) ?? { atendidas: [], vencida: false, sinResultado: false };
-    if (cita.sinResultado) acumulado.sinResultado = true;
-    if (cita.atendida) acumulado.atendidas.push(diaDeCalendario(cita.dia));
-    else if (cita.fallida && new Date(cita.instante).getTime() <= ahora.getTime()) acumulado.vencida = true;
-    citasPorDeal.set(cita.dealId, acumulado);
-  }
-  const corteDias = programa?.corte ?? null;
-  const porDeal = new Map<string, HechosDeEscalera>();
-  for (const dealId of args.dealIds) {
-    const citas = citasPorDeal.get(dealId);
-    porDeal.set(dealId, {
-      vendido: args.vendidos.has(dealId),
-      primerAbono: primerAbono.get(dealId) ?? null,
-      citasAtendidas: citas?.atendidas ?? [],
-      citaVencidaSinAtender: citas?.vencida ?? false,
-      citaPasadaSinResultado: citas?.sinResultado ?? false,
-    });
-  }
-  return { corteDias, porDeal };
+  const abonosDelLote = new Map(conDeals.map((lote, i) => [lote, abonosDeLotes[i]]));
+  return lotes.map((lote, i) => {
+    const [programa] = cortes[i];
+    const corteDias = programa?.corte ?? null;
+    const porDeal = new Map<string, HechosDeEscalera>();
+    if (lote.dealIds.length === 0) return { corteDias, porDeal };
+    const ids = new Set(lote.dealIds);
+    const primerAbono = new Map(abonosDelLote.get(lote)!.map((fila) => [fila.dealId, diaDeCalendario(fila.primero)]));
+    const citasPorDeal = new Map<string, { atendidas: string[]; vencida: boolean; sinResultado: boolean }>();
+    for (const cita of filasCitas) {
+      if (cita.dealId === null || cita.programId !== lote.programId || !ids.has(cita.dealId)) continue;
+      const acumulado = citasPorDeal.get(cita.dealId) ?? { atendidas: [], vencida: false, sinResultado: false };
+      if (cita.sinResultado) acumulado.sinResultado = true;
+      if (cita.atendida) acumulado.atendidas.push(diaDeCalendario(cita.dia));
+      else if (cita.fallida && new Date(cita.instante).getTime() <= ahora.getTime()) acumulado.vencida = true;
+      citasPorDeal.set(cita.dealId, acumulado);
+    }
+    for (const dealId of lote.dealIds) {
+      const citas = citasPorDeal.get(dealId);
+      porDeal.set(dealId, {
+        vendido: lote.vendidos.has(dealId),
+        primerAbono: primerAbono.get(dealId) ?? null,
+        citasAtendidas: citas?.atendidas ?? [],
+        citaVencidaSinAtender: citas?.vencida ?? false,
+        citaPasadaSinResultado: citas?.sinResultado ?? false,
+      });
+    }
+    return { corteDias, porDeal };
+  });
 }
 
 /** Carga los hechos y el corte con los que la escalera clasifica un solo deal. */
@@ -261,17 +316,28 @@ export async function cargarHechosDeEscaleraDeDeal(
 /** Aplica `escalonDeDeal` a los hechos compartidos de un lote. */
 export async function ubicacionesDeEscalera(
   db: Db,
-  args: { programId: string; dealIds: readonly string[]; vendidos: ReadonlySet<string> },
+  args: LoteDeEscalera,
   ahora: Date = new Date(),
 ): Promise<{ corteDias: number | null; porDeal: Map<string, UbicacionEnLaEscalera> }> {
-  const cargados = await cargarHechosDeEscalera(db, args, ahora);
-  return {
+  return (await ubicacionesDeEscaleraDeLotes(db, [args], ahora))[0];
+}
+
+/**
+ * `ubicacionesDeEscalera` de VARIOS lotes (uno por programa, por ejemplo) con tres lecturas en total (438). El escalón
+ * de un deal depende solo de sus abonos, sus citas y el corte de su programa, no de los demás deals del lote.
+ */
+export async function ubicacionesDeEscaleraDeLotes(
+  db: Db,
+  lotes: readonly LoteDeEscalera[],
+  ahora: Date = new Date(),
+): Promise<Array<{ corteDias: number | null; porDeal: Map<string, UbicacionEnLaEscalera> }>> {
+  return (await cargarHechosDeLotes(db, lotes, ahora)).map((cargados) => ({
     corteDias: cargados.corteDias,
     porDeal: new Map([...cargados.porDeal].map(([dealId, hechos]) => [
       dealId,
       escalonDeDeal(hechos, cargados.corteDias),
     ])),
-  };
+  }));
 }
 
 /** Carga la escalera de un programa en un periodo: el escalón de cada deal de su universo. */

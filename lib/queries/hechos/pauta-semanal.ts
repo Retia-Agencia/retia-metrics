@@ -19,12 +19,12 @@ import * as venta from "@/lib/queries/hechos/venta";
 import { valoresVendidosDeDeals } from "@/lib/queries/saldo";
 import { semanasDelRango } from "@/lib/rangos";
 import { costoPorAgendaDelCrm, type CostoPorAgendaDelCrm } from "@/lib/queries/hechos/costo-agenda-crm";
-import { costoPorAgendaDeVentana, type CostoPorAgenda } from "@/lib/semaforo/costo-por-agenda";
+import { costoPorAgendaDeVentanas, type CostoPorAgenda } from "@/lib/semaforo/costo-por-agenda";
 import { tasasDeRangos, type TasasDelRango } from "@/lib/trm/consultar";
 import { sumarDias } from "@/lib/dias-habiles";
 import { nombreCorto, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 import { estadoDeCobertura, type RazonConCobertura } from "@/lib/cobertura";
-import { cargarRoasDePauta, type RenglonRoas, type VistaRoasDePauta } from "@/lib/queries/roas-de-pauta";
+import { cargarRoasDePauta, cargarRoasDeRangos, type RenglonRoas, type VistaRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { showPorCitaDeRangos, type ShowPorCita } from "@/lib/queries/tasa-show-por-cita";
 import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial";
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
@@ -414,8 +414,8 @@ function columnasDelPaso(rango: Rango, paso: PasoDeTablaDePauta, hoy: string): R
 }
 
 /**
- * Por día la tabla tiene hasta 31 columnas, y cada una lee su ROAS, su costo y su dinero: se leen de a pocas para no
- * llenar el pooler con cientos de consultas a la vez.
+ * Con corte de pauta (página de un programa) cada columna lee su ROAS, y por día son hasta 31: se leen de a pocas para
+ * no llenar el pooler con cientos de consultas a la vez.
  */
 const COLUMNAS_A_LA_VEZ = 4;
 async function porColumnas<T, R>(items: readonly T[], leer: (item: T, indice: number) => Promise<R>): Promise<R[]> {
@@ -447,7 +447,7 @@ function marcarEnCurso(celdas: Record<ClavePautaSemanal, CeldaPautaSemanal>, ran
 /**
  * Las subfilas de «Por cuenta» (416). La inversión sale de las MISMAS filas de gasto que la celda (agrupadas además por
  * `cuentaDelGasto`), así que las cuentas suman la celda; las agendas y el costo según Meta, del desglose por cuenta de
- * la misma lectura que llena la fila (`costoPorAgendaDeVentana`). Si la celda de la fila no se puede calcular, la de la
+ * la misma lectura que llena la fila (`costoPorAgendaDeVentanas`). Si la celda de la fila no se puede calcular, la de la
  * cuenta tampoco y dice lo mismo. Las cuentas van de más a menos inversión; «Sin cuenta de Meta» al final.
  */
 function subfilasPorCuenta(e: {
@@ -719,8 +719,7 @@ async function leerLote(db: Db, lote: readonly Plan[]): Promise<LecturaDelLote[]
 
 /**
  * Fase 1: las lecturas por conjunto de todas las entradas (las que se reparten por programa, por lote; las demás, una vez
- * para todas). Fase 2: el armado de siempre de cada entrada, puro. Entre las dos, el costo por agenda y el ROAS siguen por
- * columna hasta el corte 3.
+ * para todas), y el costo por agenda y el ROAS de todas las columnas. Fase 2: el armado de siempre de cada entrada, puro.
  */
 async function leerPautasSemanales(db: Db, entradas: readonly EntradaPautaSemanal[]): Promise<VistaPautaSemanal[]> {
   const planes = await Promise.all(entradas.map((args) => planDe(db, args)));
@@ -743,28 +742,35 @@ async function leerPautasSemanales(db: Db, entradas: readonly EntradaPautaSemana
     dineroDeConjuntosDeVentas(db, planes.flatMap((plan, p) => plan.rangos.map((rango) =>
       porPlan[p].ventas.filter((fila) => enRango(fila.dia, rango)).map((fila) => fila.dealId)))),
   ]);
-  // El tope de concurrencia cuenta las columnas de TODAS las entradas, no las de cada una.
-  const columnasDeTodas = planes.flatMap((plan, p) => plan.rangos.map((rango) => ({ plan, rango, agendas: porPlan[p].agendas })));
-  const porColumna = await porColumnas(columnasDeTodas, async ({ plan, rango, agendas }) => {
-    const { args, corte } = plan;
+  // Costo por agenda y ROAS de todas las columnas de todas las entradas, cada uno en una tanda (438, corte 3).
+  const columnasDeTodas = planes.flatMap((plan, p) => plan.rangos.map((rango) => {
     // El denominador del costo es la MISMA cifra que pinta la celda "Agendadas" de ese rango (412 F); la ventana
     // la recibe en vez de volver a contarla, y el costo del CRM reusa su gasto en vez de leerla otra vez (503c).
-    const agendasCrm = agendas.filter((fila) => enRango(fila.dia, rango)).reduce((n, fila) => n + fila.agendas, 0);
-    const sinDetalleDeAgenda = args.corte?.nivel === "conjunto" || args.corte?.nivel === "anuncio";
-    const [costoMeta, roas] = await Promise.all([
-      sinDetalleDeAgenda ? null : costoPorAgendaDeVentana(db, {
-        programId: args.programId,
-        desde: rango.desde,
-        hasta: rango.hasta,
-        corte: args.corte,
-        cohorteId: args.cohorteId,
-        agendasCrm,
-      }),
-      corte && rango === args.rango && args.cohorteId === null ? corte.roasDelPeriodo
-        : cargarRoasDePauta(db, args.programId, rango, args.hoy, plan.ahora, args.cohorteId, args.corte),
-    ]);
-    const costoCrm = costoMeta ? costoPorAgendaDelCrm(costoMeta, agendasCrm) : null;
-    return { costoMeta, costoCrm, roas };
+    const agendasCrm = porPlan[p].agendas.filter((fila) => enRango(fila.dia, rango)).reduce((n, fila) => n + fila.agendas, 0);
+    const sinDetalleDeAgenda = plan.args.corte?.nivel === "conjunto" || plan.args.corte?.nivel === "anuncio";
+    return { plan, rango, agendasCrm, sinDetalleDeAgenda };
+  }));
+  const conCosto = columnasDeTodas.filter((columna) => !columna.sinDetalleDeAgenda);
+  // El corte solo existe en la página de UN programa: con corte, el ROAS sigue por columna y el del periodo sale del corte.
+  const conCorte = columnasDeTodas.filter((columna) => columna.plan.args.corte);
+  const sinCorte = columnasDeTodas.filter((columna) => !columna.plan.args.corte);
+  const [costos, roasSinCorte, roasConCorte] = await Promise.all([
+    costoPorAgendaDeVentanas(db, conCosto.map(({ plan: { args }, rango, agendasCrm }) => ({
+      programId: args.programId, desde: rango.desde, hasta: rango.hasta, corte: args.corte, cohorteId: args.cohorteId, agendasCrm,
+    }))),
+    cargarRoasDeRangos(db, sinCorte.map(({ plan, rango }) => ({
+      programId: plan.args.programId, rango, hoy: plan.args.hoy, ahora: plan.ahora, cohorteId: plan.args.cohorteId,
+    }))),
+    porColumnas(conCorte, ({ plan: { args, corte, ahora }, rango }) => corte && rango === args.rango && args.cohorteId === null
+      ? corte.roasDelPeriodo
+      : cargarRoasDePauta(db, args.programId, rango, args.hoy, ahora, args.cohorteId, args.corte)),
+  ]);
+  const costoDe = new Map(conCosto.map((columna, i) => [columna, costos[i]]));
+  const roasDe = new Map([...sinCorte.map((columna, i) => [columna, roasSinCorte[i]] as const),
+    ...conCorte.map((columna, i) => [columna, roasConCorte[i]] as const)]);
+  const porColumna = columnasDeTodas.map((columna) => {
+    const costoMeta = costoDe.get(columna) ?? null;
+    return { costoMeta, costoCrm: costoMeta ? costoPorAgendaDelCrm(costoMeta, columna.agendasCrm) : null, roas: roasDe.get(columna)! };
   });
   // Fase 2: el armado de siempre, por entrada, con lo leído.
   const tamanos = planes.map((plan) => plan.rangos.length);
