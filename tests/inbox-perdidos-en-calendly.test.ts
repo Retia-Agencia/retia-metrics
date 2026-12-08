@@ -107,7 +107,7 @@ describe("perdidosEnCalendly", () => {
       expect.objectContaining({
         dealId,
         minutos: 6,
-        origen: { utmSource: "facebook", utmMedium: "paid_social", utmCampaign: "octubre", traidoPorNombre: null },
+        origen: expect.objectContaining({ utmSource: "facebook", utmMedium: "paid_social", utmCampaign: "octubre", traidoPorNombre: null, area: "paid" }),
       }),
     ]);
   });

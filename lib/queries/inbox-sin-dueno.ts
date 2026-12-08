@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { NOMBRE_DE_AREA, resolverCanal, type Area } from "@/lib/atribucion/canal";
 import { calls, deals, leads, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
@@ -46,6 +47,31 @@ export interface OrigenDeFila {
    * eso se muestra aqui, donde se reclama. Nulo = nadie lo trajo.
    */
   traidoPorNombre: string | null;
+  /** El área ya resuelta por `resolverCanal` (ADR 0087): la pantalla solo la pinta, no la infiere. */
+  area: Area;
+  /** El nombre visible del área, del vocabulario central (`NOMBRE_DE_AREA`). */
+  areaNombre: string;
+  /** "source / medium / campaign" tal como llegó, o `null` si el envío no trae ninguno de los tres. */
+  utmTexto: string | null;
+}
+
+/**
+ * Arma el origen de una fila a partir de los UTM crudos. El área sale de `resolverCanal`, la
+ * única definición (ADR 0087); el texto crudo es solo para mostrar lo que llegó.
+ */
+export function origenDeFila(
+  utm: { utmSource: string | null; utmMedium: string | null; utmCampaign: string | null },
+  traidoPorNombre: string | null,
+): OrigenDeFila {
+  const { area } = resolverCanal({ source: utm.utmSource, medium: utm.utmMedium });
+  const partes = [utm.utmSource, utm.utmMedium, utm.utmCampaign];
+  return {
+    ...utm,
+    traidoPorNombre,
+    area,
+    areaNombre: NOMBRE_DE_AREA[area],
+    utmTexto: partes.some((parte) => parte !== null) ? partes.map((parte) => parte ?? "—").join(" / ") : null,
+  };
 }
 
 export interface FilaSinDueno {
@@ -114,12 +140,10 @@ function aFila(f: FilaCruda, llamadaPorCompletarId: string | null = null): FilaS
     leadEmail: f.leadEmail,
     puntaje: f.puntaje,
     fechaUltimaAplicacion: f.fechaUltimaAplicacion,
-    origen: {
-      utmSource: f.utmSource,
-      utmMedium: f.utmMedium,
-      utmCampaign: f.utmCampaign,
-      traidoPorNombre: f.traidoPorNombre ?? f.traidoPorEmail,
-    },
+    origen: origenDeFila(
+      { utmSource: f.utmSource, utmMedium: f.utmMedium, utmCampaign: f.utmCampaign },
+      f.traidoPorNombre ?? f.traidoPorEmail,
+    ),
     llamadaPorCompletarId,
   };
 }

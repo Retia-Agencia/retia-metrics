@@ -57,17 +57,11 @@ function useAccionInbox() {
 }
 
 function Origen({ fila }: { fila: FilaSinDueno }) {
-  const { utmSource, utmMedium, utmCampaign, traidoPorNombre } = fila.origen;
-  const sinUtm = utmSource === null && utmMedium === null && utmCampaign === null;
+  const { areaNombre, utmTexto, traidoPorNombre } = fila.origen;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      {sinUtm ? (
-        <Badge variant="neutro">Sin UTM</Badge>
-      ) : (
-        <span className="cifra">
-          {utmSource ?? "—"} / {utmMedium ?? "—"} / {utmCampaign ?? "—"}
-        </span>
-      )}
+      <Badge variant="neutro">{areaNombre}</Badge>
+      {utmTexto === null ? null : <span className="cifra">{utmTexto}</span>}
       {traidoPorNombre ? <span>Traído por {traidoPorNombre}</span> : null}
     </div>
   );

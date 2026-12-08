@@ -11,9 +11,8 @@ function espera(minutos: number): string {
 }
 
 function textoDeOrigen(fila: FilaPerdidoEnCalendly): string {
-  const { utmSource, utmMedium, utmCampaign } = fila.origen;
-  if (utmSource === null && utmMedium === null && utmCampaign === null) return "Sin UTM";
-  return `${utmSource ?? "—"} / ${utmMedium ?? "—"} · ${utmCampaign ?? "—"}`;
+  const { areaNombre, utmTexto } = fila.origen;
+  return utmTexto === null ? areaNombre : `${areaNombre} · ${utmTexto}`;
 }
 
 /** Parciales de Calendly que llevan cinco minutos sin su envio completo. */
