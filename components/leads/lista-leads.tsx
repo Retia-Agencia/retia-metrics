@@ -203,7 +203,7 @@ export function ListaLeads({ vista, filas, preguntas, respuestasPorLead, userId,
                     <InsigniaDeCalidad
                       calidad={f.leadQuality}
                       className="relative z-10"
-                      tituloSinCalidad="El formulario no mandó lead_quality: su deal entró en Registrado o Potencial."
+                      tituloSinCalidad="El formulario no mandó la calidad del lead: su deal entró en Registrado o Potencial."
                     />
                     {f.tieneDeal ? <Badge variant="info">Con deal</Badge> : null}
                     {f.soloParciales ? <Badge variant="alerta">Abandonó el formulario</Badge> : null}

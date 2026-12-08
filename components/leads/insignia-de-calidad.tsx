@@ -6,7 +6,7 @@ import { TEXTO_SIN_CALIDAD } from "@/lib/leads-calidad";
  * formulario (High, Mid, Low), sin traducir. Sin dato: «Sin calidad» en `alerta`.
  * Variante `neutro` para el valor presente: es un dato descriptivo, no un estado bueno ni malo,
  * asi que no compite con las etapas (`info`) ni con los filtros (`secondary`).
- * Como el valor va solo, el `title` nombra el concepto: «Calidad del lead».
+ * El valor presente lleva el rotulo «Calidad: » para no confundirse con «Valor: …» (el valor sigue crudo).
  * Sin "use client": la importan tanto pantallas de servidor como componentes de cliente.
  */
 export function InsigniaDeCalidad({
@@ -21,13 +21,13 @@ export function InsigniaDeCalidad({
 }) {
   if (calidad?.trim()) {
     return (
-      <Badge variant="neutro" className={className} title="Calidad del lead">
-        {calidad}
+      <Badge variant="neutro" className={className}>
+        Calidad: {calidad}
       </Badge>
     );
   }
   return (
-    <Badge variant="alerta" className={className} title={tituloSinCalidad ?? "Calidad del lead"}>
+    <Badge variant="alerta" className={className} title={tituloSinCalidad}>
       {TEXTO_SIN_CALIDAD}
     </Badge>
   );
