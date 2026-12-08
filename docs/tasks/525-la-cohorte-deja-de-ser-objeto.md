@@ -3,7 +3,7 @@ id: 525
 etapa: sku
 serves: "ADR 0151 (meta, ventana e inicio de clases por SKU) · enmienda 0139, 0140 punto 7 y 0123 · 376"
 depends: [376]
-status: en curso  # 8-dic: fases 1 a 5 en main (#222 a #228); falta aplicar la 0176 con el deploy vivo
+status: done  # 8-dic: fases 1 a 5 en main (#222 a #228); 0174, 0175 y 0176 aplicadas en producción
 ---
 
 # 525 · La cohorte deja de ser un objeto del CRM; todo se busca y filtra por SKU
@@ -139,7 +139,11 @@ Las fases de arriba eran el plan; así quedaron. Cada PR pasó por revisión de 
 | #227 | 8670c4a7 | Hallado en el recorrido: «Hoy» y «La semana» leían el objetivo de leads de la cohorte activa; ahora del programa, con o sin cohorte; textos que mandaban a Configuración corregidos. |
 | #228 | 5d4fd7eb | Fase 5: migración 0176 (DROP de `cohorts.meta_cupos`, `fecha_inicio_clases`, `meta_leads_dia`, con guarda); `crearCohorte` y `sinSkus` retirados; `seed-datos` no siembra ciclos. |
 
-Migraciones en producción: 0174 y 0175 aplicadas el 8-dic con el ok de Mani; 0176 se aplica con el deploy de #228 vivo.
+Migraciones en producción: 0174 y 0175 aplicadas el 8-dic con el ok de Mani. 0176 aplicada el 8-dic (noche) con su ok,
+con el deploy de #228 vivo: antes, 0 ciclos sin SKU con meta o clases y 0 dependencias de las tres columnas; después,
+`cohorts` queda con `id, program_id, codigo, fecha_inicio_ventas, fecha_cierre_ventas, notas`, el EXCLUDE sigue, el
+tracker pasa de 177 a 178 y la app viva lee ciclos sin error (Students de Comunicarte, 75 estudiantes en C3 y C4).
+El test de la guarda (`tests/migracion-0176-guarda-del-ciclo.test.ts`) se borra en un PR aparte, como pedía su encabezado.
 
 **Recorrido visual (8-dic, local `comunicarte-local`, gerente):** SKU sin cupo (meta oculta, ventana opcional) y con cupo
 (meta y ventana obligatorias); ventana que cruza otro ciclo (error bajo las fechas, nada guardado); segundo SKU con cupo
@@ -154,4 +158,4 @@ de un SKU (ticket 386, si Mani la pide).
 ## Done cuando
 - [x] Alcance decidido con Mani y escrito en un ADR que enmiende 0139 y 0140 (ADR 0151, 8-dic).
 - [x] Fases 1, 2, 3, 4 y 5 en main con CI verde (8-dic).
-- [ ] Migración 0176 aplicada en producción tras el deploy de #228.
+- [x] Migración 0176 aplicada en producción tras el deploy de #228 (8-dic, noche).

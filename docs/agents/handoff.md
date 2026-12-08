@@ -10,10 +10,10 @@
 
 ```
 Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, una por frente).
-Lee AGENTS.md y las entradas «8-dic (tarde) · C2 del MCP…» y «8-dic · Decisiones de Pauta…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
+Lee AGENTS.md y las entradas «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
-Sigue (9-dic): conversar el 525 con Mani (sacar las cohortes del CRM: ¿de la vista o de la base?) antes de tocar código;
+Sigue (9-dic): el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); mergear el PR que borra el test de la guarda 0176;
 guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles, objetivos, umbrales, programa y setter);
 dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
 Esperan a Mani: test:humo del 433; carga de TRM del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas
@@ -23,6 +23,25 @@ Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 8-dic (noche) · 525 implementado: la cohorte deja de ser objeto (sesión orquestadora de Mani, hijas en Sonnet)
+- **En main (squash, CI verde):** #222 a #228 (detalle por PR en el ticket 525 «Cómo se implementó»). La meta de cupos, la
+  ventana de ventas y el inicio de clases son del SKU; la meta del ciclo es la suma de sus SKUs con cupo; la meta de leads
+  es del programa (puede faltar); el ciclo solo guarda su periodo (derivado por `sincronizarCiclo`, protegido por el
+  EXCLUDE) y los objetivos de pauta. Toda pertenencia a un ciclo pasa por `dealEnCiclo` y sus hermanas.
+- **Producción:** 0174, 0175 y 0176 aplicadas el 8-dic con el ok de Mani. La 0176 (DROP de `cohorts.meta_cupos`,
+  `meta_leads_dia`, `fecha_inicio_clases`) corrió con el deploy de #228 vivo; antes 0 ciclos sin SKU con dato, después
+  tracker 178 y la app viva lee ciclos sin error. Precisiones de la implementación al final del ADR 0151.
+- **Pendiente chico:** el PR que borra `tests/migracion-0176-guarda-del-ciclo.test.ts` (ya aplicada, no vuelve a correr).
+- **Ojo con el MCP:** un cliente conectado antes de #225 rechaza `resumen_del_hub` («data/norte must NOT have additional
+  properties») porque guardó el esquema de salida viejo; el servidor y su esquema coinciden en main (`lib/mcp/salidas/resumen.ts`,
+  `desglose_por_sku`). Se arregla reconectando. Sin fuente verificada de que no haya otra causa: confírmalo en una sesión nueva.
+- **Quedó fuera, a propósito:** el error de cruce de ventanas no nombra el otro ciclo; el tipo de transacción obligatorio en
+  las mutaciones de líneas (propuesto como sesión aparte); el MCP no edita ventana ni meta de un SKU (386, si Mani la pide).
+- **Base local (`comunicarte-local`) tras el recorrido:** enlace Bancolombia desactivado (lo exigía la guarda de 0174),
+  SKU Presencial C1 (meta 20, ventas 1-sep a 20-dic, clases 1-nov) y enlace Hotmart «Presencial C1» creados; la meta de
+  leads del programa volvió a 40.
+
 
 ### 8-dic (tarde) · C2 del MCP en main, Next 16.5 y cohortes por decidir (sesión orquestadora de Mani, hija en Sonnet)
 - **En main (squash, CI verde):** #157 (0c595b4d, dependabot producción: Next 16.4.6 → 16.5.0, lucide, mcp-handler 2.5,
