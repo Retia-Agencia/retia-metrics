@@ -3,7 +3,7 @@ id: 438
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.3 (N+1 del Hub) · C-2 (docs/hub.md §8) · contrato de rendimiento"
 depends: [437]
-status: en curso  # 7-dic: medidos el p95, claro y oscuro y el porqué de los topes; falta el p95, que no cumple (11,5 a 13,8 s con 30, meta 3 s) porque el render de Pauta llena un núcleo de CPU (ver «Avance 7-dic, cierre del Done»)
+status: done  # 8-dic: cerrado en consultas por decisión de Mani; el p95 de Pauta (11,5 a 13,8 s, CPU del render y no consultas) pasó al 524
 ---
 
 # 438 — El Hub consulta por conjunto, no por elemento
@@ -92,8 +92,9 @@ No cambies qué muestra ninguna pantalla ni ninguna definición de `docs/metrica
       Hub › Pauta de un programa ≤ 60 consultas · las demás secciones del Hub ≤ 40 · Hub de todos ≤ 40 + 10 por
       programa. Si un tope no se alcanza, se escribe por qué y cuál consulta lo impide.
       (7-dic: tabla y porqué en «Avance 7-dic, cierre del Done»; el cargador de Pauta cumple, el resto no y dice por qué.)
-- [ ] 30 peticiones concurrentes a Hub › Pauta contra `next start` y la base local: p95 ≤ 3 s (hoy 18 s).
-      (7-dic: medido, 11,5 a 13,8 s; no cumple. Ver «Avance 7-dic, cierre del Done».)
+- [x] ~~30 peticiones concurrentes a Hub › Pauta contra `next start` y la base local: p95 ≤ 3 s (hoy 18 s).~~
+      Pasa al [524](./524-p95-de-pauta.md) (Mani, 8-dic). Medido el 7-dic: 11,5 a 13,8 s; el perfil de CPU mostró que la
+      causa no son las consultas sino el render (43 % en crear formateadores de fecha), fuera del tema de este ticket.
 - [x] Las cifras del Hub son idénticas antes y después (tests de paridad y comparación visual de un programa en
       `dev:local`, en claro y oscuro).
       (7-dic: Comercial idéntico; Pauta con dos diferencias que vienen del 523 y del 420, no del 438.)
@@ -256,3 +257,9 @@ test no ve la tabla semanal. El medidor del 436 en `next start` da lo mismo en P
 con «~» salen de la forma de la SQL y del código (la pila de `Promise.all` pierde el origen); los totales son exactos.
 
 Falta para `done`: el p95 (punto 1).
+
+## Cierre (8-dic)
+El perfil de CPU de un render de Pauta (sesión del 438, 7-dic) mostró que el p95 no depende de las consultas: el 43 %
+del hilo es crear un `Intl.DateTimeFormat` en cada llamada, y la evidencia de la tabla semanal pesa 72 ms de hilo. Mani
+eligió el 8-dic cerrar este ticket en consultas y llevar el p95 al [524](./524-p95-de-pauta.md), con dos pasos medidos:
+formateadores reutilizados (11 a 5,7 s) y evidencia leída al abrir la celda (con los dos, 2,2 a 2,5 s).

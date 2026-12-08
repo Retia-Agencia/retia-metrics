@@ -43,9 +43,12 @@ export function aUtc(fecha: string): number {
   return Date.UTC(anio, mes - 1, dia);
 }
 
+/** Creado una vez, como `partesEnBogota`: uno nuevo por llamada costaba CPU en el bucle de días de Pauta (ticket 524). */
+const diaEnUtc = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" });
+
 /** Milisegundos UTC → 'YYYY-MM-DD'. */
 export function aIso(ms: number): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" }).format(new Date(ms));
+  return diaEnUtc.format(new Date(ms));
 }
 
 export function sumarDias(fecha: string, dias: number): string {

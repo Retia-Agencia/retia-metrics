@@ -99,6 +99,28 @@ export const NOMBRES_DE_MES = ["enero", "febrero", "marzo", "abril", "mayo", "ju
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
+/*
+ * Los formateadores de fecha se crean una vez por proceso y se reutilizan. Crear un `Intl.DateTimeFormat` en cada llamada
+ * era el 43 % de la CPU de un render de Hub › Pauta (perfil del 7-dic, ticket 524): la tabla llama estas funciones por
+ * celda y por envío. Misma salida; solo cambia cuántas veces se construye el formateador.
+ */
+const diaEnBogota = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" });
+const fechaYHoraEnBogota = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Bogota",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const soloHoraEnBogota = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/Bogota",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 /**
  * El ID de una hoja de Google recortado para la pantalla (S-13). El ID completo no
  * es un secreto, pero tampoco tiene por que estar entero en una pantalla: el prefijo
@@ -131,7 +153,7 @@ export function truncarId(id: string | null | undefined, visibles = 8): string {
  * `/mi-dia` (el del cierre y el suelto): una sola respuesta para una sola pregunta.
  */
 export function hoyEnBogota(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
+  return diaEnBogota.format(new Date());
 }
 
 /**
@@ -149,9 +171,7 @@ export function instanteDeBogota(dia: string, hora: string): Date | null {
 
 /** Fecha de calendario de un instante, observada en Bogota. */
 export function fechaDeInstanteEnBogota(instante: Date | string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(
-    new Date(instante),
-  );
+  return diaEnBogota.format(new Date(instante));
 }
 
 /**
@@ -172,15 +192,7 @@ export function isoEnBogota(instante: Date): string {
  * UTC), y por eso no se usa `new Date().toLocaleString()` sin `timeZone`.
  */
 export function fechaHoraEnBogota(instante: Date | string): string {
-  const partes = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Bogota",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(instante));
+  const partes = fechaYHoraEnBogota.formatToParts(new Date(instante));
   const p = Object.fromEntries(partes.filter((x) => x.type !== "literal").map((x) => [x.type, x.value]));
   const nombre = MESES[Number(p.month) - 1] ?? p.month;
   return `${Number(p.day)} ${nombre} ${p.year}, ${p.hour}:${p.minute}`;
@@ -190,12 +202,7 @@ export function fechaHoraEnBogota(instante: Date | string): string {
 export function horaEnBogota(instante: Date | string): string | null {
   const fecha = new Date(instante);
   if (Number.isNaN(fecha.getTime())) return null;
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "America/Bogota",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(fecha);
+  return soloHoraEnBogota.format(fecha);
 }
 
 /**
