@@ -3,7 +3,7 @@ id: 524
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.4 (p95 con 30 peticiones) · contrato de rendimiento · Done del 438 que pasó aquí"
 depends: [438]
-status: en main  # 8-dic: paso 1 medido sobre main (p95 5,7 a 6,0 s); paso 2 en su PR (p95 2,3 a 2,6 s en la rama); falta medir los dos sobre main
+status: en main  # 8-dic: paso 1 medido sobre main (p95 5,7 a 6,0 s); paso 2 en el PR #202 (p95 2,3 a 2,6 s en la rama); falta medir los dos sobre main
 ---
 
 # 524 · Hub › Pauta responde en menos de 3 s con 30 peticiones a la vez
