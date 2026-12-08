@@ -162,7 +162,8 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   trabajar leads (Inbox, Leads, Deals y su ficha, Calls, Recursos, sus CSV y sus adaptadores MCP) se abren con
   `abreOperacion` (`puedeVerOperacion(rol)` o `trabajaLeads(sujeto)`), por `paginaDeOperacion`, `requireOperacion` y
   `abreOperacionMcp`, nunca con `requireRole("gerente", "closer")`. Configuración del programa, Próxima cohorte y
-  objetivos siguen por rol. Quien entra solo por la capacidad necesita membresía activa en el programa
+  objetivos siguen por rol. En el MCP, cada acción pregunta el programa con la puerta de su pantalla (ADR 0150): operación,
+  el operativo; onboarding, objetivos, umbrales y configuración, el alcance. Quien entra solo por la capacidad necesita membresía activa en el programa
   (`operaEnPrograma`, `lib/auth/operacion.ts`) y ve como quien no administra: sus deals (`alcanceDeDeals`). Lo de su rol
   no se pierde: el customer success con la capacidad sigue marcando el onboarding de todo el programa
   (`marcaOnboardingDelPrograma`) y recibiendo los avisos de estudiante nuevo.

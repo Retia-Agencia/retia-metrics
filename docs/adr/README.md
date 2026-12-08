@@ -94,6 +94,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0147](./0147-la-cohorte-del-deal-se-cambia-cambiando-su-sku.md) | La cohorte del deal cambia al reemplazar una línea por otro SKU; sus abonos se pasan o descartan y un deal pertenece a todos los ciclos de sus líneas vigentes |
 | [0148](./0148-el-gerente-que-opera-como-closer-trabaja-en-su-alcance.md) | El gerente con `operaComoCloser` trabaja leads (dueño, crear personas, reclamar) en todo programa de su alcance sin membresía; la membresía queda como rotación del equipo. Enmienda el 0084 punto 4 |
 | [0149](./0149-opera-como-closer-suma-la-operacion-a-cualquier-rol.md) | «Opera como closer» suma la operación de closer a cualquier rol que la admita sin quitarle nada: Inbox, Leads, Deals, Calls y Recursos se abren por `abreOperacion`, no por rol; quien no administra sigue necesitando membresía y ve solo sus deals. Enmienda el 0084 y el 0148 (ticket 519) |
+| [0150](./0150-la-puerta-de-una-accion-mcp-es-la-de-su-pantalla.md) | La puerta del programa de una acción MCP es la de su pantalla: operación pide el programa operativo; las pantallas que se abren por rol y validan el alcance (onboarding, objetivos, umbrales y configuración) piden `"alcance"`. El paid trafficker edita sus objetivos de pauta desde el MCP sin «Opera como closer». Enmienda el 0149 punto 3 (ticket 386) |
 
 **Origen y atribución**
 

@@ -1,4 +1,4 @@
-import { programaVisiblePorSlug, type ProgramaVisible } from "@/lib/auth/alcance";
+import { programaDeLaFichaPorSlug, programaVisiblePorSlug, type ProgramaVisible } from "@/lib/auth/alcance";
 import { programaOperativoPorSlug, programasOperativos, type ActorDeOperacion } from "@/lib/auth/operacion";
 import { ErrorDeApp } from "@/lib/errors";
 import { abreOperacionMcp, type ContextoMcp } from "./tipos";
@@ -10,6 +10,13 @@ export async function programaVisible(contexto: ContextoMcp, slug: string) {
     slug,
     contexto.db,
   );
+  if (!programa) throw new ErrorDeApp("No existe ese programa", 404);
+  return programa;
+}
+
+/** El programa de la pestaña Programa (`programaDeLaFichaPorSlug`): el visible y, para quien administra, también el inactivo (ADR 0150). */
+export async function programaDeLaFichaMcp(contexto: ContextoMcp, slug: string): Promise<ProgramaVisible> {
+  const programa = await programaDeLaFichaPorSlug(contexto.session.user.id, contexto.rol, slug, contexto.db);
   if (!programa) throw new ErrorDeApp("No existe ese programa", 404);
   return programa;
 }
