@@ -77,30 +77,37 @@ describe("378: guardar los supuestos de Hoy", () => {
     expect(c.metaLeadsDia).toBeNull();
   });
 
-  // Bug que caza: desde la fase 2b el Hub lee la meta de leads del programa, y el puente solo propagaba una meta con
-  // valor. Vaciarla respondía éxito, la dejaba nula en el ciclo y el Hub seguía mostrando la vieja (Codex, 525 fase 2b).
-  it("vaciar la meta de leads desde la acción la quita del programa y de sus ciclos, y el Hub vuelve a «—»", async () => {
+  // Bug que caza: desde la fase 2b el Hub lee la meta de leads del programa, pero el puente decidía contra la meta del
+  // CICLO editado. Desde un ciclo cerrado (meta nula) vaciarla respondía éxito y el programa seguía en 50; con el ciclo
+  // en 50 y el programa sin meta, fijar 50 tampoco llegaba (Codex y orquestador, 525 fase 2b).
+  it("la meta de leads se decide contra el programa: vaciarla desde un ciclo sin meta la quita, y el Hub vuelve a «—»", async () => {
     auth.mockResolvedValue(sesion("gerente", gerenteId));
     const { editarCohorteAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
+    await db.update(programs).set({ metaLeadsDia: 50 }).where(eq(programs.id, programId));
     const [c2] = await db.insert(cohorts).values({
-      programId, codigo: "C2", metaCupos: 50, metaLeadsDia: 80,
+      programId, codigo: "C2", metaCupos: 50, metaLeadsDia: 50,
       fechaInicioClases: "2026-12-10", fechaInicioVentas: "2026-11-07", fechaCierreVentas: "2026-12-04", }).returning();
     const hub = () => leadsDelRango({ programId, rango: { desde: "2026-10-05", hasta: "2026-10-09" } }, db);
-    await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: "80" }));
-    expect((await hub()).metaLeadsDia).toBe(80);
+    const rastroDelPrograma = () => db.select().from(changeLog)
+      .where(and(eq(changeLog.tabla, "programs"), eq(changeLog.campo, "metaLeadsDia")));
+    expect((await hub()).metaLeadsDia).toBe(50);
 
+    // C1 (el ciclo editado) ya tiene la meta nula: solo cambia el programa, y el otro ciclo con meta.
     expect(await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: null }))).toEqual({ ok: true });
 
     // Sin meta el Hub no tiene contra qué medir: «—» (null), nunca 0 ni la meta vieja.
     expect(await hub()).toMatchObject({ metaLeadsDia: null, metaDelRango: null, cumplimiento: null });
     expect((await db.select().from(programs).where(eq(programs.id, programId)))[0].metaLeadsDia).toBeNull();
     expect((await db.select().from(cohorts).where(eq(cohorts.id, c2.id)))[0].metaLeadsDia).toBeNull();
-    const rastroDelPrograma = await db.select().from(changeLog)
-      .where(and(eq(changeLog.tabla, "programs"), eq(changeLog.campo, "metaLeadsDia")));
-    expect(rastroDelPrograma.filter((r) => r.valorNuevo === null))
-      .toMatchObject([{ valorAnterior: "80", userId: gerenteId }]);
-    expect((await rastro("metaLeadsDia")).filter((r) => r.registroId === c2.id))
-      .toMatchObject([{ valorAnterior: "80", valorNuevo: null }]);
+    // Una fila por registro que cambió: el programa y C2; C1 no cambió y no deja rastro.
+    expect(await rastroDelPrograma()).toMatchObject([{ valorAnterior: "50", valorNuevo: null, userId: gerenteId }]);
+    expect(await rastro("metaLeadsDia")).toMatchObject([{ registroId: c2.id, valorAnterior: "50", valorNuevo: null }]);
+
+    // El caso contrario: el ciclo ya dice 50 pero el programa no tiene meta. Fijar 50 llega al programa.
+    await db.update(cohorts).set({ metaLeadsDia: 50 }).where(eq(cohorts.id, cohortId));
+    expect(await editarCohorteAccion("hoy-a", cohortId, cuerpoDelPanel({ metaLeadsDia: "50" }))).toEqual({ ok: true });
+    expect((await hub()).metaLeadsDia).toBe(50);
+    expect((await rastroDelPrograma()).filter((r) => r.valorNuevo === "50")).toMatchObject([{ valorAnterior: null }]);
   });
 
   it("el objetivo se crea, se edita y se quita (vacío en el panel), siempre con rastro", async () => {

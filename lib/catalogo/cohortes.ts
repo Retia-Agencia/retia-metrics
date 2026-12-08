@@ -367,18 +367,21 @@ export async function editarCohorte(
       // desde un ciclo la escribe en el programa Y en los ciclos del programa que ya tenían meta, para que el espejo no
       // guarde dos valores. Los ciclos con meta nula (cerrados) se quedan así. Vaciarla (un programa pausado no tiene
       // meta, migración 0175) la deja nula en el programa y en todos sus ciclos: la pantalla dice «—», nunca 0.
-      if (datos.metaLeadsDia !== actual.metaLeadsDia) {
+      // Cada escritura compara con su propio valor, nunca con el del ciclo editado: desde un ciclo cerrado (meta nula)
+      // vaciarla o fijarla igual tiene que llegar al programa, que es el dueño. Omitida, no se toca.
+      const metaLeadsDia = datos.metaLeadsDia;
+      if (metaLeadsDia !== undefined) {
         const otrosCiclos = await tx.select({ id: cohorts.id, codigo: cohorts.codigo, metaLeadsDia: cohorts.metaLeadsDia })
           .from(cohorts)
           .where(and(
             eq(cohorts.programId, actual.programId),
             ne(cohorts.id, objetivoId),
             isNotNull(cohorts.metaLeadsDia),
-            datos.metaLeadsDia === null ? undefined : ne(cohorts.metaLeadsDia, datos.metaLeadsDia),
+            metaLeadsDia === null ? undefined : ne(cohorts.metaLeadsDia, metaLeadsDia),
           ));
         if (otrosCiclos.length > 0) {
           await tx.update(cohorts)
-            .set({ metaLeadsDia: datos.metaLeadsDia })
+            .set({ metaLeadsDia })
             .where(inArray(cohorts.id, otrosCiclos.map((ciclo) => ciclo.id)));
           await tx.insert(changeLog).values(otrosCiclos.map((ciclo) => ({
             tabla: "cohorts",
@@ -386,22 +389,22 @@ export async function editarCohorte(
             etiqueta: ciclo.codigo,
             campo: "metaLeadsDia",
             valorAnterior: aTexto(ciclo.metaLeadsDia),
-            valorNuevo: aTexto(datos.metaLeadsDia),
+            valorNuevo: aTexto(metaLeadsDia),
             origen,
             userId: actorId,
           })));
         }
         const [programa] = await tx.select({ nombre: programs.nombre, metaLeadsDia: programs.metaLeadsDia })
           .from(programs).where(eq(programs.id, actual.programId));
-        if (programa && programa.metaLeadsDia !== datos.metaLeadsDia) {
-          await tx.update(programs).set({ metaLeadsDia: datos.metaLeadsDia }).where(eq(programs.id, actual.programId));
+        if (programa && programa.metaLeadsDia !== metaLeadsDia) {
+          await tx.update(programs).set({ metaLeadsDia }).where(eq(programs.id, actual.programId));
           await tx.insert(changeLog).values({
             tabla: "programs",
             registroId: actual.programId,
             etiqueta: programa.nombre,
             campo: "metaLeadsDia",
             valorAnterior: aTexto(programa.metaLeadsDia),
-            valorNuevo: aTexto(datos.metaLeadsDia),
+            valorNuevo: aTexto(metaLeadsDia),
             origen,
             userId: actorId,
           });
