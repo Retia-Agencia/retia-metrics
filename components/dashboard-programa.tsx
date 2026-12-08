@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { CargarResumenDePunto } from "@/components/graficas/resumen-de-punto";
 import { Dinero } from "@/components/dashboard/dinero";
 import { Operacion } from "@/components/dashboard/operacion";
@@ -43,6 +43,7 @@ export function DashboardPrograma({
   areaEmbudo,
   enlacesDeArea,
   vistaEscalera,
+  comisionPorCloser,
 }: {
   seccion: "operacion" | "dinero";
   cifrasComercial?: ComponentProps<typeof Operacion>["cifras"];
@@ -70,6 +71,8 @@ export function DashboardPrograma({
   areaEmbudo?: "todas" | AreaEmbudoComercial;
   enlacesDeArea?: Record<"todas" | AreaEmbudoComercial, string>;
   vistaEscalera?: VistaDeEscalera;
+  /** Comisión por closer de Dinero (527), ya decidida por rol en el servidor. */
+  comisionPorCloser?: ReactNode;
 }) {
   if (seccion === "operacion") {
     return (
@@ -90,5 +93,5 @@ export function DashboardPrograma({
     );
   }
   if (!cifrasDinero) throw new Error("Dinero necesita sus cifras preparadas en el servidor");
-  return <Dinero {...cifrasDinero} vista={vista} slug={slug} series={seriesDinero} origen={origen} hoy={hoy} veEquipo={veEquipo} cargarResumenDePunto={cargarResumenDePunto} />;
+  return <Dinero {...cifrasDinero} vista={vista} slug={slug} series={seriesDinero} origen={origen} hoy={hoy} veEquipo={veEquipo} cargarResumenDePunto={cargarResumenDePunto} comisionPorCloser={comisionPorCloser} />;
 }

@@ -7,7 +7,8 @@ import { explicacionesDeDinero } from "@/lib/hub/explicaciones-de-dinero";
 import { cifrasPorTipoDeCita } from "@/lib/hub/cifras-por-tipo-de-cita";
 import { cifrasDeAuditoria, cifrasDeCaminos, cifrasDeEscalera, cifrasDelEmbudoComercial } from "@/lib/hub/cifras-de-recorridos";
 import type { DatosDelHubDelPrograma } from "@/lib/hub-programa/cargar-datos";
-import { explicacionesDeRecorridos } from "@/lib/metricas/explicacion";
+import { explicacionDe, explicacionesDeRecorridos } from "@/lib/metricas/explicacion";
+import { cifrasDeComisionPorCloser } from "@/lib/hub/cifras-de-comision";
 import { comparacionesDe, nombreDePedido } from "@/lib/periodo";
 import { urlDeLista } from "@/lib/queries/vista-metrica";
 import { cifrasDeObjetivos } from "@/lib/hub/cifras-de-objetivos";
@@ -169,6 +170,14 @@ export function cifrasDeDineroDelPrograma(e: {
       explicaciones,
       contexto,
     }),
+    // Solo si el cargador la leyó: quien no audita la comisión no recibe ni la cifra ni sus líneas (527).
+    comisionPorCloser: datos.auditoriaDeComision
+      ? cifrasDeComisionPorCloser({
+          closers: datos.auditoriaDeComision,
+          explicacion: explicacionDe("comision", { universo: "todas", moneda: "usd" }),
+          contexto,
+        })
+      : undefined,
   };
 }
 

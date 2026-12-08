@@ -18,7 +18,8 @@ import { ciclosDelDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 import * as hechoAbono from "@/lib/queries/hechos/abono";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
-import { comisionesPorCloser } from "@/lib/queries/comision";
+import { comisionesPorCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
+import { vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
@@ -221,6 +222,67 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     await db.update(skus).set({ comisionPorcentaje: null }).where(eq(skus.id, unoAUno1));
     const [conNulo] = await comisionesPorCloser({ programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } }, db);
     expect(conNulo.comisionUsd).toBe(10);
+  });
+
+  // Falla si la línea vendida sin abono propio deja de marcarse o deja de pagar (527: la regla se conserva, se audita),
+  // o si `lineasDeComisionPorCloser` y `comisionesPorCloser` dejan de sumar lo mismo por closer.
+  it("527: la línea sin abono propio de un deal pagado sale marcada, sigue pagando y la auditoría cuadra con la comisión", async () => {
+    await db.update(skus).set({ comisionPorcentaje: "0" }).where(eq(skus.id, unoAUno1));
+    const { deal } = await crearDeal();
+    const virtual = await asignar(deal, virtual1, 100);
+    const unoAUno = await asignar(deal, unoAUno1, 50);
+    // Solo se paga el 1:1: el programa virtual queda vendido colgado de ese abono.
+    expect((await pago(deal.id, "50", unoAUno.id)).etapa).toBe("ganado_parcial");
+    // Un segundo deal con una línea sin %: no suma y cuenta como venta sin comisión en las dos lecturas.
+    const sinPorcentaje = await crearDeal();
+    const lineaSinPorcentaje = await asignar(sinPorcentaje.deal, virtual1, 100);
+    await pago(sinPorcentaje.deal.id, "100", lineaSinPorcentaje.id);
+    await db.update(dealLineas).set({ comisionPorcentaje: null })
+      .where(and(eq(dealLineas.id, lineaSinPorcentaje.id), vigente(dealLineas)));
+
+    const alcance = { programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } };
+    const [auditoria] = await lineasDeComisionPorCloser(alcance, db);
+    const lineas = auditoria.deals.flatMap((fila) => fila.lineas);
+    expect(lineas.find((linea) => linea.lineaId === virtual.id)).toMatchObject({
+      sinAbonoPropio: true, abonosPropios: 0, comisionUsd: 10,
+    });
+    expect(lineas.find((linea) => linea.lineaId === unoAUno.id)).toMatchObject({ sinAbonoPropio: false, abonosPropios: 1 });
+
+    const sumadas = auditoria.deals.filter((fila) => fila.comisionUsd !== null);
+    expect(await comisionesPorCloser(alcance, db)).toEqual([{
+      userId: auditoria.userId,
+      closerId: auditoria.closerId,
+      comisionUsd: sumadas.reduce((total, fila) => total + fila.comisionUsd!, 0),
+      ventasSinComision: auditoria.deals.length - sumadas.length,
+    }]);
+    expect(auditoria.deals.length - sumadas.length).toBe(1);
+
+    // Falla si la herramienta del MCP se aparta de la misma lectura o si su salida no cumple el esquema que publica.
+    const [gerente] = await db.insert(users).values({ email: "gerente-527@retia.test", rol: "gerente" }).returning();
+    const { comisionPorLineaMcp } = await import("@/lib/mcp/herramientas/comision");
+    const { estructurado } = await comisionPorLineaMcp.ejecutar({
+      db, tokenId: "test", escritura: false, rol: "gerente",
+      session: { expires: "2099-01-01T00:00:00.000Z", user: { id: gerente.id, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
+    }, { programa: "lineas-376", periodo: "este_mes" });
+    const salida = comisionPorLineaMcp.salida.parse(estructurado) as {
+      closers: Array<{ comision: { valor: number }; ventas_sin_comision: number; lineas_sin_abono_propio: number }>;
+    };
+    const [suma] = await comisionesPorCloser(alcance, db);
+    expect(salida.closers).toEqual([expect.objectContaining({
+      comision: expect.objectContaining({ valor: suma.comisionUsd, moneda: "USD" }),
+      ventas_sin_comision: suma.ventasSinComision,
+      lineas_sin_abono_propio: 1,
+    })]);
+  });
+
+  // Falla si `sinAbonoPropio` vuelve a marcar la línea de cupo de un deal vendido sin ningún abono: vende por etapa
+  // (ADR 0137) y no cuelga de otra línea; marcarla pedía revisar algo correcto (falso positivo de Codex en #244).
+  it("527: un deal vendido sin ningún abono no marca su línea de cupo como sin abono propio", async () => {
+    const { deal } = await crearDeal("ganado_parcial");
+    const cupo = await asignar(deal, virtual1, 100);
+    const [auditoria] = await lineasDeComisionPorCloser({ programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } }, db);
+    expect(auditoria.deals.flatMap((fila) => fila.lineas).find((linea) => linea.lineaId === cupo.id))
+      .toMatchObject({ abonosPropios: 0, sinAbonoPropio: false });
   });
 
   it("cambiar cohorte mueve la línea con cupo y no la duplica", async () => {
