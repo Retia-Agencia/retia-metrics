@@ -59,9 +59,11 @@ const argumentosCrear = z.object({
   ventana: z.object({
     inicio_ventas: z.string().trim(),
     cierre_ventas: z.string().trim(),
-    meta_cupos: z.number().int(),
-    meta_leads_dia: z.number().int().optional(),
-  }).strict().optional().describe("Solo si la cohorte es nueva: inicio y cierre de ventas (AAAA-MM-DD) y meta de cupos."),
+    meta_cupos: z.number().int().optional(),
+    inicio_clases: z.string().trim().optional(),
+  }).strict().optional().describe(
+    "La ventana de ventas del SKU (AAAA-MM-DD), su inicio de clases y, si cuenta como cupo, su meta de cupos (ADR 0151). Obligatoria con cupo; sin cupo es opcional y no lleva meta.",
+  ),
 }).strict();
 
 interface ObjetivoCrear extends ObjetivoAccionMcp {
@@ -77,14 +79,10 @@ function entradaDeCrear(datos: z.output<typeof argumentosCrear>): EntradaSku {
     comisionPorcentaje: datos.comision_porcentaje,
     cuentaComoCupo: datos.cuenta_como_cupo,
     predeterminado: datos.predeterminado,
-    ...(datos.ventana ? {
-      ventana: {
-        fechaInicioVentas: datos.ventana.inicio_ventas,
-        fechaCierreVentas: datos.ventana.cierre_ventas,
-        metaCupos: datos.ventana.meta_cupos,
-        ...(datos.ventana.meta_leads_dia === undefined ? {} : { metaLeadsDia: datos.ventana.meta_leads_dia }),
-      },
-    } : {}),
+    fechaInicioVentas: datos.ventana?.inicio_ventas ?? null,
+    fechaCierreVentas: datos.ventana?.cierre_ventas ?? null,
+    fechaInicioClases: datos.ventana?.inicio_clases ?? null,
+    metaCupos: datos.ventana?.meta_cupos ?? null,
   };
 }
 
@@ -97,7 +95,7 @@ async function ejecutarCrear(db: Db, actor: Actor, objetivo: ObjetivoCrear) {
 export const crearSkuMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<typeof ejecutarCrear>>> = {
   clave: "crear_sku",
   titulo: "Crear SKU",
-  cuandoUsarla: "Cuando un administrador crea un SKU de un programa. Si el número de cohorte es nuevo, la cohorte nace con él y exige la ventana de ventas y la meta de cupos.",
+  cuandoUsarla: "Cuando un administrador crea un SKU de un programa. Un SKU que cuenta como cupo exige su ventana de ventas y su meta de cupos; si el número de cohorte es nuevo, la cohorte nace con él.",
   argumentos: argumentosCrear,
   ejemplo: {
     programa_id: "00000000-0000-4000-8000-000000000000",
@@ -106,6 +104,7 @@ export const crearSkuMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<t
     precio_lista_usd: "797.00",
     comision_porcentaje: 10,
     cuenta_como_cupo: true,
+    ventana: { inicio_ventas: "2027-01-04", cierre_ventas: "2027-02-26", meta_cupos: 40, inicio_clases: "2027-03-02" },
   },
   puede: (contexto) => esAdministrador(contexto.rol),
   objetivoAusente: "No existe ese programa.",
@@ -150,6 +149,10 @@ const argumentosEditar = z.object({
   comision_porcentaje: comision.optional(),
   cuenta_como_cupo: z.boolean().optional(),
   predeterminado: z.boolean().optional(),
+  inicio_ventas: z.string().trim().optional(),
+  cierre_ventas: z.string().trim().optional(),
+  inicio_clases: z.string().trim().optional(),
+  meta_cupos: z.number().int().optional(),
 }).strict().refine(
   (datos) => Object.keys(datos).some((clave) => clave !== "sku_id"),
   { message: "Indica al menos un campo para cambiar." },
@@ -164,14 +167,20 @@ async function ejecutarEditar(db: Db, actor: Actor, objetivo: ObjetivoEditar) {
   if (!actual) throw new ErrorDeApp("No existe un SKU con ese id.", 404);
   await exigirPrograma(db, actor, actual.sku.programId);
   const { datos } = objetivo;
+  const cuentaComoCupo = datos.cuenta_como_cupo ?? actual.sku.cuentaComoCupo;
   await editarSku(db, actor.userId, objetivo.id, {
     programId: actual.sku.programId,
     nombre: datos.nombre ?? actual.sku.nombre,
     cohorteN: numeroDeCohorte(actual.codigoCohorte),
     precioListaUsd: datos.precio_lista_usd ?? actual.sku.precioListaUsd,
     comisionPorcentaje: datos.comision_porcentaje ?? Number(actual.sku.comisionPorcentaje),
-    cuentaComoCupo: datos.cuenta_como_cupo ?? actual.sku.cuentaComoCupo,
+    cuentaComoCupo,
     predeterminado: datos.predeterminado ?? actual.sku.predeterminado,
+    fechaInicioVentas: datos.inicio_ventas ?? actual.sku.fechaInicioVentas,
+    fechaCierreVentas: datos.cierre_ventas ?? actual.sku.fechaCierreVentas,
+    fechaInicioClases: datos.inicio_clases ?? actual.sku.fechaInicioClases,
+    // Un SKU que deja de contar como cupo pierde su meta: sin cupo no la lleva (ADR 0151 punto 1).
+    metaCupos: cuentaComoCupo ? datos.meta_cupos ?? actual.sku.metaCupos : null,
   }, "mcp");
   return (await leerSku(db, objetivo.id))!.sku;
 }
@@ -179,7 +188,7 @@ async function ejecutarEditar(db: Db, actor: Actor, objetivo: ObjetivoEditar) {
 export const editarSkuMcp: AccionMcp<typeof argumentosEditar> = {
   clave: "editar_sku",
   titulo: "Editar SKU",
-  cuandoUsarla: "Cuando un administrador cambia el nombre, el precio de lista, el % de comisión, si cuenta como cupo o si es predeterminado de un SKU. Solo se pasan los campos que cambian.",
+  cuandoUsarla: "Cuando un administrador cambia el nombre, el precio de lista, el % de comisión, si cuenta como cupo, si es predeterminado, la ventana de ventas (AAAA-MM-DD), el inicio de clases o la meta de cupos de un SKU. Solo se pasan los campos que cambian.",
   argumentos: argumentosEditar,
   ejemplo: { sku_id: "00000000-0000-4000-8000-000000000000", precio_lista_usd: "897.00" },
   puede: (contexto) => esAdministrador(contexto.rol),

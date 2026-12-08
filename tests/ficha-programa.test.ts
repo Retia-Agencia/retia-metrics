@@ -290,11 +290,9 @@ describe("forjar la escritura desde un closer con membresía", () => {
       precioListaUsd: "797",
       comisionPorcentaje: 10,
       cuentaComoCupo: true,
-      ventana: {
-        metaCupos: 5,
-        fechaInicioVentas: "2026-12-01",
-        fechaCierreVentas: "2026-12-25",
-      },
+      metaCupos: 5,
+      fechaInicioVentas: "2026-12-01",
+      fechaCierreVentas: "2026-12-25",
     });
     expect(r.ok).toBe(false);
     expect(await db.select().from(cohorts).where(eq(cohorts.programId, programaA))).toHaveLength(1);

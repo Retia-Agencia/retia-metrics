@@ -116,12 +116,9 @@ const skuValido = (programa = programId, cohorteN = 1) => ({
   precioListaUsd: "797.00",
   comisionPorcentaje: 10,
   cuentaComoCupo: true,
-  ventana: {
-    fechaInicioVentas: "2026-08-11",
-    fechaCierreVentas: "2026-08-11",
-    metaCupos: 30,
-    metaLeadsDia: 10,
-  },
+  fechaInicioVentas: "2026-08-11",
+  fechaCierreVentas: "2026-08-11",
+  metaCupos: 30,
 });
 
 describe("acciones de programas — barrera de rol (ADR 0003)", () => {

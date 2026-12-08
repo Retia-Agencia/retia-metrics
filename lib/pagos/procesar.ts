@@ -32,7 +32,7 @@ export async function procesarCompra(db: Db, integracion: IntegracionDePago, cue
     await base.update(comprasPasarela).set({
       estado: emparejamiento.leadId ? "emparejada" : traduccion.estado,
       motivoRevision: traduccion.motivoRevision, codigoOferta: traduccion.codigoOferta,
-      enlacePagoId: traduccion.enlacePagoId, cohortId: traduccion.cohortId,
+      enlacePagoId: traduccion.enlacePagoId, skuId: traduccion.skuId, cohortId: traduccion.cohortId,
       // Moneda visible: un monto en una moneda que el CRM no maneja no se guarda sin su unidad.
       ...(traduccion.motivoRevision === "moneda_no_soportada"
         ? { monto: null, moneda: null }

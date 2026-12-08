@@ -381,6 +381,11 @@ export const programs = pgTable(
      * verifica `reactivarPrograma`.
      */
     activo: boolean("activo").notNull().default(false),
+    /**
+     * Meta de leads por dia habil del programa (ADR 0151 punto 5): una sola, porque un lead entra al
+     * programa antes de tener SKU. La migracion 0174 la copio de la cohorte que vendia ese dia.
+     */
+    metaLeadsDia: integer("meta_leads_dia").notNull().default(META_LEADS_DIA_POR_DEFECTO),
   },
   (t) => [
     uniqueIndex("programs_calendly_evento_idx")
@@ -439,11 +444,27 @@ export const skus = pgTable(
     predeterminado: boolean("predeterminado").notNull().default(false),
     /** % de comision del SKU; 0 no paga comision (ADR 0137, enmienda del 20-nov). */
     comisionPorcentaje: numeric("comision_porcentaje", { precision: 5, scale: 2 }),
+    /**
+     * Ventana de ventas del SKU, inclusive (ADR 0151 punto 1). Obligatoria al escribir un SKU con cupo;
+     * opcional sin cupo (sin ventana se vende mientras este activo). El periodo del ciclo se deriva de
+     * estas fechas en `sincronizarCiclo` (lib/catalogo/ciclo.ts).
+     */
+    fechaInicioVentas: date("fecha_inicio_ventas"),
+    fechaCierreVentas: date("fecha_cierre_ventas"),
+    fechaInicioClases: date("fecha_inicio_clases"),
+    /** Meta de cupos del SKU (ADR 0151 punto 1): solo la lleva un SKU que cuenta como cupo. */
+    metaCupos: integer("meta_cupos"),
     activo: boolean("activo").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    check(
+      "skus_cierre_no_antes_del_inicio",
+      sql`${t.fechaInicioVentas} IS NULL OR ${t.fechaCierreVentas} IS NULL OR ${t.fechaCierreVentas} >= ${t.fechaInicioVentas}`,
+    ),
+    check("skus_meta_cupos_no_negativa", sql`${t.metaCupos} IS NULL OR ${t.metaCupos} >= 0`),
+    check("skus_meta_solo_con_cupo", sql`${t.cuentaComoCupo} OR ${t.metaCupos} IS NULL`),
     check(
       "skus_comision_porcentaje_rango",
       sql`${t.comisionPorcentaje} IS NULL OR (${t.comisionPorcentaje} >= 0 AND ${t.comisionPorcentaje} <= 100)`,
@@ -2302,11 +2323,21 @@ export const enlacesPago = pgTable(
     reemplazaA: uuid("reemplaza_a").references((): AnyPgColumn => enlacesPago.id, {
       onDelete: "set null",
     }),
+    /**
+     * El SKU que vende este enlace (ADR 0151 punto 7): una compra de pasarela va a este SKU sin mirar
+     * fechas; sin SKU, la compra queda en revision. FK compuesta: el SKU es del mismo programa (ADR 0125).
+     */
+    skuId: uuid("sku_id"),
     activo: boolean("activo").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("enlaces_pago_programa_idx").on(t.programId),
+    foreignKey({
+      name: "enlaces_pago_sku_programa_fk",
+      columns: [t.skuId, t.programId],
+      foreignColumns: [skus.id, skus.programId],
+    }).onDelete("restrict"),
     // Moneda cerrada en la base (ADR 0124): COP o USD, igual que el abono que lo paga (la reja de
     // `registrarAbono` compara las dos monedas, asi que la base tiene que dejar que difieran).
     check("enlaces_pago_moneda_chk", sql`${t.moneda} in ('COP', 'USD')`),
@@ -2359,6 +2390,8 @@ export const comprasPasarela = pgTable("compras_pasarela", {
   estado: estadoCompraPasarelaEnum("estado").notNull(),
   motivoRevision: text("motivo_revision"), codigoOferta: text("codigo_oferta"),
   enlacePagoId: uuid("enlace_pago_id").references(() => enlacesPago.id, { onDelete: "restrict" }),
+  /** El SKU del enlace al recibir la compra (ADR 0151 punto 7), congelado: editar el enlace no la reubica. */
+  skuId: uuid("sku_id"),
   cohortId: uuid("cohort_id").references(() => cohorts.id, { onDelete: "restrict" }),
   monto: numeric("monto", { precision: 12, scale: 2 }), moneda: text("moneda"),
   correo: text("correo"), telefono: text("telefono"), nombre: text("nombre"),
@@ -2374,7 +2407,12 @@ export const comprasPasarela = pgTable("compras_pasarela", {
   index("compras_pasarela_sobre_idx").on(t.sobreId),
   check("compras_pasarela_moneda_chk", sql`${t.moneda} is null or ${t.moneda} in ('COP', 'USD')`),
   check("compras_pasarela_emparejada_por_chk", sql`${t.emparejadaPor} is null or ${t.emparejadaPor} in ('correo', 'telefono', 'manual')`),
-  check("compras_pasarela_motivo_revision_chk", sql`${t.motivoRevision} is null or ${t.motivoRevision} in ('oferta_desconocida', 'sin_oferta', 'moneda_no_soportada', 'sin_cohorte', 'cohorte_ambigua')`),
+  check("compras_pasarela_motivo_revision_chk", sql`${t.motivoRevision} is null or ${t.motivoRevision} in ('oferta_desconocida', 'sin_oferta', 'moneda_no_soportada', 'sin_cohorte', 'cohorte_ambigua', 'enlace_sin_sku')`),
+  foreignKey({
+    name: "compras_pasarela_sku_programa_fk",
+    columns: [t.skuId, t.programId],
+    foreignColumns: [skus.id, skus.programId],
+  }).onDelete("restrict"),
 ]);
 
 /**

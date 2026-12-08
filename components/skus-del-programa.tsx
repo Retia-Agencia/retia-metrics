@@ -12,7 +12,6 @@ import {
   type ResultadoAccion,
 } from "@/app/(app)/p/[programa]/programa/acciones-programa";
 import { codigoDeSku } from "@/lib/catalogo/codigo-de-sku";
-import { META_LEADS_DIA_POR_DEFECTO } from "@/lib/cohortes-por-defecto";
 import { usd } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +34,10 @@ interface SkuVista {
     cuentaComoCupo: boolean;
     predeterminado: boolean;
     activo: boolean;
+    fechaInicioVentas: string | null;
+    fechaCierreVentas: string | null;
+    fechaInicioClases: string | null;
+    metaCupos: number | null;
   };
   codigoCohorte: string;
 }
@@ -48,8 +51,8 @@ interface BorradorSku {
   predeterminado: boolean;
   fechaInicioVentas: string;
   fechaCierreVentas: string;
+  fechaInicioClases: string;
   metaCupos: string;
-  metaLeadsDia: string;
 }
 
 const NUEVO: BorradorSku = {
@@ -61,8 +64,8 @@ const NUEVO: BorradorSku = {
   predeterminado: false,
   fechaInicioVentas: "",
   fechaCierreVentas: "",
+  fechaInicioClases: "",
   metaCupos: "",
-  metaLeadsDia: String(META_LEADS_DIA_POR_DEFECTO),
 };
 
 const claseInput =
@@ -72,7 +75,12 @@ function numeroDeCohorte(codigo: string): number {
   return Number(/^C(\d+)$/.exec(codigo)?.[1] ?? 0);
 }
 
-function aEntrada(programId: string, borrador: BorradorSku, cohorteNueva: boolean) {
+/**
+ * La ventana, el inicio de clases y la meta son del SKU (ADR 0151): se mandan siempre, y la edición conserva los que
+ * ya tenía. Sin cupo no hay meta. ponytail: la fase 4 del ticket 525 rediseña este popup (ventana para un SKU sin
+ * cupo e inicio de clases visibles); hasta entonces solo se piden con cupo, como antes al nacer el ciclo.
+ */
+function aEntrada(programId: string, borrador: BorradorSku) {
   return {
     programId,
     nombre: borrador.nombre,
@@ -81,14 +89,10 @@ function aEntrada(programId: string, borrador: BorradorSku, cohorteNueva: boolea
     comisionPorcentaje: borrador.comisionPorcentaje,
     cuentaComoCupo: borrador.cuentaComoCupo,
     predeterminado: borrador.predeterminado,
-    ventana: cohorteNueva
-      ? {
-          fechaInicioVentas: borrador.fechaInicioVentas,
-          fechaCierreVentas: borrador.fechaCierreVentas,
-          metaCupos: borrador.metaCupos,
-          metaLeadsDia: borrador.metaLeadsDia,
-        }
-      : undefined,
+    fechaInicioVentas: borrador.fechaInicioVentas,
+    fechaCierreVentas: borrador.fechaCierreVentas,
+    fechaInicioClases: borrador.fechaInicioClases,
+    metaCupos: borrador.cuentaComoCupo ? borrador.metaCupos : null,
   };
 }
 
@@ -128,7 +132,7 @@ export function SkusDelPrograma({
   function guardarNuevo() {
     setErrorNuevo(null);
     startTransition(async () => {
-      const resultado = await crearSkuAccion(slug, aEntrada(programId, borradorNuevo, cohorteNueva));
+      const resultado = await crearSkuAccion(slug, aEntrada(programId, borradorNuevo));
       if (!resultado.ok) {
         setErrorNuevo(resultado.error);
         return;
@@ -258,6 +262,10 @@ function EditarSku({ fila, slug, programId, pendiente, startTransition, alCerrar
     comisionPorcentaje: fila.sku.comisionPorcentaje ?? "",
     cuentaComoCupo: fila.sku.cuentaComoCupo,
     predeterminado: fila.sku.predeterminado,
+    fechaInicioVentas: fila.sku.fechaInicioVentas ?? "",
+    fechaCierreVentas: fila.sku.fechaCierreVentas ?? "",
+    fechaInicioClases: fila.sku.fechaInicioClases ?? "",
+    metaCupos: fila.sku.metaCupos === null ? "" : String(fila.sku.metaCupos),
   });
 
   return <FormularioSku
@@ -273,7 +281,7 @@ function EditarSku({ fila, slug, programId, pendiente, startTransition, alCerrar
     onGuardar={() => {
       setError(null);
       startTransition(async () => {
-        const resultado = await editarSkuAccion(slug, fila.sku.id, aEntrada(programId, borrador, false));
+        const resultado = await editarSkuAccion(slug, fila.sku.id, aEntrada(programId, borrador));
         if (!resultado.ok) {
           setError(resultado.error);
           return;
@@ -309,12 +317,11 @@ function FormularioSku({ borrador, setBorrador, nombres, cohorteBloqueada, cohor
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={borrador.cuentaComoCupo} onChange={(e) => campo("cuentaComoCupo", e.target.checked)} /> Cuenta como cupo</label>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={borrador.predeterminado} onChange={(e) => campo("predeterminado", e.target.checked)} /> Predeterminado</label>
       {codigo ? <p className="text-sm text-muted-foreground sm:col-span-2">Código: <span className="font-mono">{codigo}</span></p> : null}
-      {cohorteNueva ? <>
-        <p className="text-sm font-medium sm:col-span-2">La cohorte C{borrador.cohorteN} es nueva: nace con este SKU.</p>
+      {cohorteNueva ? <p className="text-sm font-medium sm:col-span-2">La cohorte C{borrador.cohorteN} es nueva: nace con este SKU.</p> : null}
+      {borrador.cuentaComoCupo ? <>
         <label className="space-y-1 text-sm"><span className="text-muted-foreground">Inicio de ventas</span><input type="date" value={borrador.fechaInicioVentas} onChange={(e) => campo("fechaInicioVentas", e.target.value)} required className={claseInput} /></label>
         <label className="space-y-1 text-sm"><span className="text-muted-foreground">Cierre de ventas</span><input type="date" value={borrador.fechaCierreVentas} onChange={(e) => campo("fechaCierreVentas", e.target.value)} required className={claseInput} /></label>
         <label className="space-y-1 text-sm"><span className="text-muted-foreground">Meta de cupos</span><input inputMode="numeric" value={borrador.metaCupos} onChange={(e) => campo("metaCupos", e.target.value)} required className={claseInput} /></label>
-        <label className="space-y-1 text-sm"><span className="text-muted-foreground">Meta de leads/día</span><input inputMode="numeric" value={borrador.metaLeadsDia} onChange={(e) => campo("metaLeadsDia", e.target.value)} required className={claseInput} /></label>
       </> : null}
       {error ? <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p> : null}
       <DialogFooter className="sm:col-span-2">

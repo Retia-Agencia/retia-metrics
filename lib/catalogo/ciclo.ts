@@ -1,0 +1,134 @@
+import { eq } from "drizzle-orm";
+import { changeLog, cohorts, skus } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
+import { esViolacionExclusion } from "@/lib/db/errores";
+import { ErrorDeApp } from "@/lib/errors";
+
+/**
+ * El espejo del ciclo (ADR 0151 punto 2). La ventana de ventas, el inicio de clases y la meta de cupos son de cada
+ * SKU; la fila del ciclo (`cohorts`) guarda una copia DERIVADA de ellos para que los lectores de hoy (Hub,
+ * proyeccion, semaforo, alertas) sigan dando las mismas cifras hasta la fase 2b del ticket 525.
+ *
+ * `sincronizarCiclo` es el UNICO escritor de esas cuatro columnas de `cohorts` despues del alta del ciclo (lo vigila
+ * `no-restricted-syntax` en eslint.config.mjs). Corre en la misma transaccion que el cambio de SKU que la provoca,
+ * asi que el `EXCLUDE` `cohorts_sin_solape_de_ventas` (ADR 0123) protege el PERIODO derivado: si choca, se deshace
+ * tambien el SKU.
+ */
+
+/** Las cuatro columnas del ciclo que salen de sus SKUs. */
+export interface EspejoDelCiclo {
+  fechaInicioVentas: string | null;
+  fechaCierreVentas: string | null;
+  fechaInicioClases: string | null;
+  metaCupos: number;
+}
+
+/** Lo que el espejo necesita de cada SKU del ciclo (en cualquier estado: activo o inactivo). */
+export interface SkuDelCiclo {
+  fechaInicioVentas: string | null;
+  fechaCierreVentas: string | null;
+  fechaInicioClases: string | null;
+  metaCupos: number | null;
+  cuentaComoCupo: boolean;
+}
+
+/** El 400 del choque de periodos: lo comparten el alta del ciclo, la edicion del SKU y la del ciclo. */
+export const MENSAJE_CRUCE_DE_PERIODOS =
+  "Las fechas de venta se solapan con el periodo de otro ciclo de este programa: el periodo de un ciclo (del primer inicio al último cierre de ventas de sus SKUs) no puede cruzarse con el de otro ciclo. Ajusta las fechas para que no compartan ningún día.";
+
+/** Traduce el 23P01 del `EXCLUDE` al 400 de negocio; cualquier otro error sigue igual. */
+export function traducirCruceDePeriodos(error: unknown): unknown {
+  return esViolacionExclusion(error) ? new ErrorDeApp(MENSAJE_CRUCE_DE_PERIODOS, 400) : error;
+}
+
+function minimo(valores: (string | null)[]): string | null {
+  const presentes = valores.filter((valor): valor is string => valor !== null);
+  return presentes.length === 0 ? null : presentes.reduce((a, b) => (b < a ? b : a));
+}
+
+function maximo(valores: (string | null)[]): string | null {
+  const presentes = valores.filter((valor): valor is string => valor !== null);
+  return presentes.length === 0 ? null : presentes.reduce((a, b) => (b > a ? b : a));
+}
+
+/**
+ * El espejo que corresponde a los SKUs de un ciclo. Puro: la regla se lee sin base.
+ * - Periodo: del primer inicio al ultimo cierre de los SKUs con ventana completa. Si ninguno la tiene, el periodo
+ *   se queda como estaba: un ciclo cerrado sin inicio de ventas (C1) no pierde su cierre (no se borra historia).
+ * - Meta de cupos: suma de las metas de los SKUs con cupo (ADR 0151 punto 4). Si ninguno la declara, se conserva
+ *   (la columna no admite nulo y un cero seria inventado).
+ * - Inicio de clases: el mas temprano de los SKUs, o nulo si ninguno lo declara.
+ */
+export function espejoDeSkus(actual: EspejoDelCiclo, delCiclo: SkuDelCiclo[]): EspejoDelCiclo {
+  const conVentana = delCiclo.filter((sku) => sku.fechaInicioVentas !== null && sku.fechaCierreVentas !== null);
+  const metas = delCiclo
+    .filter((sku) => sku.cuentaComoCupo && sku.metaCupos !== null)
+    .map((sku) => sku.metaCupos as number);
+  return {
+    fechaInicioVentas: conVentana.length === 0 ? actual.fechaInicioVentas : minimo(conVentana.map((sku) => sku.fechaInicioVentas)),
+    fechaCierreVentas: conVentana.length === 0 ? actual.fechaCierreVentas : maximo(conVentana.map((sku) => sku.fechaCierreVentas)),
+    fechaInicioClases: minimo(delCiclo.map((sku) => sku.fechaInicioClases)),
+    metaCupos: metas.length === 0 ? actual.metaCupos : metas.reduce((a, b) => a + b, 0),
+  };
+}
+
+/**
+ * Recalcula el espejo del ciclo desde sus SKUs y escribe solo lo que cambio, con su rastro en `change_log`.
+ *
+ * `sinSkus` es para un ciclo que todavia no tiene ningun SKU (lo creo `crearCohorte`, que no es puerta de la app):
+ * no hay de que derivar, y se guarda lo declarado en el ciclo. Con al menos un SKU se ignora.
+ */
+export async function sincronizarCiclo(
+  tx: Db,
+  cohortId: string,
+  actorId: string | null,
+  origen: OrigenOperativo,
+  sinSkus?: EspejoDelCiclo,
+): Promise<EspejoDelCiclo> {
+  const [ciclo] = await tx.select({
+    codigo: cohorts.codigo,
+    fechaInicioVentas: cohorts.fechaInicioVentas,
+    fechaCierreVentas: cohorts.fechaCierreVentas,
+    fechaInicioClases: cohorts.fechaInicioClases,
+    metaCupos: cohorts.metaCupos,
+  }).from(cohorts).where(eq(cohorts.id, cohortId));
+  if (!ciclo) throw new ErrorDeApp("No existe el ciclo.", 404);
+  const actual: EspejoDelCiclo = {
+    fechaInicioVentas: ciclo.fechaInicioVentas,
+    fechaCierreVentas: ciclo.fechaCierreVentas,
+    fechaInicioClases: ciclo.fechaInicioClases,
+    metaCupos: ciclo.metaCupos,
+  };
+  const delCiclo = await tx.select({
+    fechaInicioVentas: skus.fechaInicioVentas,
+    fechaCierreVentas: skus.fechaCierreVentas,
+    fechaInicioClases: skus.fechaInicioClases,
+    metaCupos: skus.metaCupos,
+    cuentaComoCupo: skus.cuentaComoCupo,
+  }).from(skus).where(eq(skus.cohortId, cohortId));
+  const nuevo = delCiclo.length === 0 ? (sinSkus ?? actual) : espejoDeSkus(actual, delCiclo);
+
+  const cambiados = (Object.keys(nuevo) as (keyof EspejoDelCiclo)[])
+    .filter((campo) => nuevo[campo] !== actual[campo]);
+  if (cambiados.length === 0) return actual;
+
+  try {
+    await tx.update(cohorts)
+      .set(Object.fromEntries(cambiados.map((campo) => [campo, nuevo[campo]])))
+      .where(eq(cohorts.id, cohortId));
+  } catch (error) {
+    throw traducirCruceDePeriodos(error);
+  }
+  await tx.insert(changeLog).values(cambiados.map((campo) => ({
+    tabla: "cohorts",
+    registroId: cohortId,
+    etiqueta: ciclo.codigo,
+    campo,
+    valorAnterior: actual[campo] === null ? null : String(actual[campo]),
+    valorNuevo: nuevo[campo] === null ? null : String(nuevo[campo]),
+    origen,
+    userId: actorId,
+  })));
+  return nuevo;
+}

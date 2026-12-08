@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { eq } from "drizzle-orm";
-import { enlacesPago } from "@/lib/db/schema";
+import { and, eq } from "drizzle-orm";
+import { enlacesPago, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
@@ -50,6 +50,11 @@ export const esquemaEnlacePago = z.object({
     .refine((v) => Number(v) > 0, "El monto debe ser mayor que cero."),
   moneda: z.enum(MONEDAS).default("USD"),
   url: esquemaUrlHttps,
+  /**
+   * El SKU que vende el enlace (ADR 0151 punto 7). Ausente no lo toca al editar; nulo lo quita. Debe ser del mismo
+   * programa: lo revisa `exigirSkuDelPrograma` con un mensaje claro, y lo garantiza la FK compuesta de la base.
+   */
+  skuId: z.string().uuid("SKU inválido.").nullable().optional(),
 });
 
 /** Entrada de un enlace de pago (lo que el llamador escribe). */
@@ -67,6 +72,7 @@ export interface EnlacePagoVista extends FilaCatalogo {
   url: string;
   vigente: boolean;
   reemplazaA: string | null;
+  skuId: string | null;
 }
 
 /** Columnas de `enlaces_pago` que el molde administra al crear/editar. */
@@ -77,6 +83,7 @@ type CamposEnlacePago = {
   monto: string;
   moneda: string;
   url: string;
+  skuId?: string | null;
 };
 
 /** Valida el id como uuid; un id invalido sale como ErrorDeApp 400, nunca como 500. */
@@ -113,6 +120,13 @@ function exigirAcceso(db: Db, actor: Actor, programId: string): Promise<void> {
   return exigirAccesoAlPrograma(db, actor, programId, NEGADO_ENLACE);
 }
 
+/** Un enlace solo vende un SKU de su propio programa (ADR 0125): el 400 llega antes que la FK de la base. */
+async function exigirSkuDelPrograma(db: Db, skuId: string | null | undefined, programId: string): Promise<void> {
+  if (!skuId) return;
+  const [sku] = await db.select({ id: skus.id }).from(skus).where(and(eq(skus.id, skuId), eq(skus.programId, programId)));
+  if (!sku) throw new ErrorDeApp("El SKU elegido no existe en el programa del enlace.", 400);
+}
+
 /** Lee un enlace de pago por id (sin filtrar por activo), para conocer su programa. */
 async function leerEnlace(db: Db, id: string): Promise<EnlacePagoVista | undefined> {
   const [fila] = await db.select().from(enlacesPago).where(eq(enlacesPago.id, id)).limit(1);
@@ -133,6 +147,7 @@ export async function crearEnlacePago(
   return normalizando(async () => {
     const datos = esquemaEnlacePago.parse(input);
     await exigirAcceso(db, actor, datos.programId);
+    await exigirSkuDelPrograma(db, datos.skuId, datos.programId);
     const fila = await moldeEnlaces(db).crear(actor.id, datos as unknown as CamposEnlacePago);
     // El vinculo plataforma-programa es dato propio, no derivado de esta tabla
     // (ADR 0034), asi que crear un enlace lo escribe si falta: si no, la plataforma
@@ -161,6 +176,7 @@ export async function editarEnlacePago(
     if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
     await exigirAcceso(db, actor, actual.programId);
     await exigirAcceso(db, actor, datos.programId);
+    await exigirSkuDelPrograma(db, datos.skuId, datos.programId);
     const fila = await moldeEnlaces(db).editar(actor.id, objetivoId, datos as unknown as CamposEnlacePago);
     return fila as EnlacePagoVista;
   });

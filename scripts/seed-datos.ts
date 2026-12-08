@@ -2,6 +2,7 @@ import "./load-env";
 import { eq, and } from "drizzle-orm";
 import { db } from "../lib/db";
 import { programs, cohorts, sources } from "../lib/db/schema";
+import { sincronizarCiclo } from "../lib/catalogo/ciclo";
 import { MAPEO_FORMULARIO } from "../lib/sheets/mapeo";
 
 /**
@@ -100,13 +101,14 @@ async function main() {
       // Una cohorte existente se administra desde /ajustes; no se pisa lo demas. La
       // ventana de venta (ADR 0022) SI se re-siembra: la migracion 0009 la corrigio
       // en las bases ya pobladas y la semilla debe dejar el mismo valor de origen.
-      await db
-        .update(cohorts)
-        .set({
-          fechaInicioVentas: d.fechaInicioVentas,
-          fechaCierreVentas: d.fechaCierreVentas,
-        })
-        .where(eq(cohorts.id, existe.id));
+      // Desde el ADR 0151 la ventana del ciclo es un espejo de sus SKUs: la escribe `sincronizarCiclo`, que solo
+      // guarda la sembrada si el ciclo aun no tiene SKUs (con SKUs, manda la ventana de cada SKU).
+      await sincronizarCiclo(db, existe.id, null, "app", {
+        fechaInicioVentas: d.fechaInicioVentas,
+        fechaCierreVentas: d.fechaCierreVentas,
+        fechaInicioClases: existe.fechaInicioClases,
+        metaCupos: existe.metaCupos,
+      });
       console.log(`  = cohorte ${programa} ${d.codigo} (ventana de venta actualizada)`);
     } else {
       await db.insert(cohorts).values({ ...d, programId });

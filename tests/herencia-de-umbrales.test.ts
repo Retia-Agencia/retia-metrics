@@ -29,7 +29,9 @@ const entrada = (cohorteN: number, inicio: string, cierre: string): EntradaSku =
   precioListaUsd: "797.00",
   comisionPorcentaje: 10,
   cuentaComoCupo: true,
-  ventana: { fechaInicioVentas: inicio, fechaCierreVentas: cierre, metaCupos: 30 },
+  fechaInicioVentas: inicio,
+  fechaCierreVentas: cierre,
+  metaCupos: 30,
 });
 
 beforeAll(async () => {
