@@ -1,8 +1,8 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { reportesActivos } from "@/lib/catalogo/reportes-whatsapp";
 import { tokensMeta } from "@/lib/integraciones";
 import { db } from "@/lib/db";
-import { fotosPauta } from "@/lib/db/schema";
+import { cuentasPublicitarias, fotosPauta } from "@/lib/db/schema";
 import { diaCalendarioAnterior } from "@/lib/dias-habiles";
 import { fechaDeInstanteEnBogota, horaEnBogota, isoEnBogota } from "@/lib/format";
 import { sincronizarDiaEnCurso } from "@/lib/pauta/dia-en-curso";
@@ -32,10 +32,27 @@ async function ultimaFoto(programId?: string): Promise<Date | null> {
   return fila?.tomadaEn ?? null;
 }
 
-/** Mismo corte que `ultimaFoto`, pero del programa: sus cifras son de ahi mientras una cuenta suya siga caida. */
-async function avisoDeFotoDelPrograma(programId: string): Promise<string> {
-  const foto = await ultimaFoto(programId);
-  return `No se pudo leer Meta para este programa; cifras de su última foto${foto ? ` (${horaEnBogota(isoEnBogota(foto))})` : ""}.`;
+/** Programas con una cuenta activa cuyo ultimo intento fallo: el mismo criterio de `notasDeCalidad` en semaforo.ts. */
+async function programasConCuentaCaida(): Promise<Set<string>> {
+  const filas = await db.selectDistinct({ programId: cuentasPublicitarias.programId })
+    .from(cuentasPublicitarias)
+    .where(and(
+      eq(cuentasPublicitarias.activo, true),
+      sql`${cuentasPublicitarias.errorDeSincronizacionEn} > coalesce(${cuentasPublicitarias.sincronizadaOkEn}, '-infinity'::timestamptz)`,
+    ));
+  return new Set(filas.map((fila) => fila.programId));
+}
+
+/** El semaforo solo lee fotos de hoy: la del programa tambien, para no citar una hora de otro dia. */
+async function avisoDeFotoDelPrograma(programId: string, hoy: string): Promise<string> {
+  const [fila] = await db.select({ tomadaEn: fotosPauta.tomadaEn })
+    .from(fotosPauta)
+    .where(and(eq(fotosPauta.programId, programId), eq(fotosPauta.fecha, hoy)))
+    .orderBy(desc(fotosPauta.tomadaEn))
+    .limit(1);
+  return fila
+    ? `No se pudo leer Meta para este programa; cifras de su última foto (${horaEnBogota(isoEnBogota(fila.tomadaEn))}).`
+    : "No se pudo leer Meta para este programa; sin foto de hoy.";
 }
 
 export async function POST(request: Request) {
@@ -66,7 +83,8 @@ export async function POST(request: Request) {
         disparadaPor: "endpoint",
       });
       estado = resultado.estado;
-      if (resultado.estado === "ok") programasConErrorDia = new Set(resultado.programasConError);
+      // Falla total: aviso global. Si no, el estado persistido de las cuentas cubre ok, reciente y corriendo.
+      if (resultado.estado !== "error") programasConErrorDia = await programasConCuentaCaida().catch(() => new Set<string>());
     } catch {
       estado = "error";
     }
@@ -141,7 +159,7 @@ export async function POST(request: Request) {
                     ? `No se pudo releer el ${diaCierre} en Meta para este programa; cifras del último cron.`
                     : null)
                   : programasConErrorDia.has(pendiente.programId)
-                    ? await avisoDeFotoDelPrograma(pendiente.programId)
+                    ? await avisoDeFotoDelPrograma(pendiente.programId, fechaDeInstanteEnBogota(ahora))
                     : null;
                 return texto
                   ? { ...resultado, notas: [...resultado.notas, { tipo: "problema" as const, texto }] }
