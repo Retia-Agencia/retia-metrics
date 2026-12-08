@@ -1,7 +1,8 @@
 import { rutaDePrograma, type SeccionDelHub, type TabDePrograma } from "@/lib/nav";
+import { origenDeLaApp } from "@/lib/oauth/origen";
 
 function absoluta(ruta: string): string {
-  return new URL(ruta, process.env.AUTH_URL ?? "http://localhost:3000").toString();
+  return new URL(ruta, origenDeLaApp()).toString();
 }
 
 export function comandoParaClaudeMcp(token: string): string {
