@@ -6,8 +6,7 @@ import { rolDeVista } from "@/lib/auth/vista";
 import {
   borrarObjetivo,
   copiarObjetivos,
-  crearObjetivo,
-  editarObjetivo,
+  guardarObjetivo,
   type EntradaObjetivo,
 } from "@/lib/catalogo/objetivos";
 import { db } from "@/lib/db";
@@ -36,11 +35,7 @@ async function responder(fn: () => Promise<unknown>): Promise<ResultadoAccionObj
 export async function guardarObjetivoAccion(
   input: EntradaObjetivo & { id?: string },
 ): Promise<ResultadoAccionObjetivo> {
-  return responder(async () => {
-    const actor = await actorDeLaSesion();
-    if (input.id) await editarObjetivo(db, actor, input.id, input);
-    else await crearObjetivo(db, actor, input);
-  });
+  return responder(async () => guardarObjetivo(db, await actorDeLaSesion(), input));
 }
 
 export async function quitarObjetivoAccion(id: string): Promise<ResultadoAccionObjetivo> {

@@ -4,6 +4,7 @@ import type { ZodType } from "zod";
 import { db as dbDeLaApp } from "@/lib/db";
 import { changeLog } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { ErrorDeApp } from "@/lib/errors";
 import { esViolacionForanea, esViolacionUnica } from "@/lib/db/errores";
@@ -19,7 +20,7 @@ import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
  * literales de programa, plataforma ni nada del negocio aca dentro.
  *
  * Toda escritura deja rastro en `change_log` (una fila por campo que cambia) con
- * `origen = "app"` y el `userId` de quien la hizo. Nunca se borra una fila: se
+ * `origen` (`"app"` salvo que el llamador diga otro, como el MCP) y el `userId` de quien la hizo. Nunca se borra una fila: se
  * desactiva (`activo = false`).
  */
 
@@ -88,17 +89,18 @@ export interface Catalogo<Entrada extends Record<string, unknown>> {
   listar: (opciones?: { soloActivos?: boolean }) => Promise<FilaCatalogo[]>;
   // La entrada se tipa con `Entrada` para el llamador, pero SIEMPRE se revalida en
   // runtime con el esquema zod dentro del molde (defensa de borde, ADR 0012).
-  crear: (userId: string, input: Entrada) => Promise<FilaCatalogo>;
-  editar: (userId: string, id: string, input: Entrada) => Promise<FilaCatalogo>;
-  desactivar: (userId: string, id: string) => Promise<FilaCatalogo>;
-  reactivar: (userId: string, id: string) => Promise<FilaCatalogo>;
+  // `origen` es el último parámetro de toda escritura: quién la pidió queda en el rastro (por defecto, la app).
+  crear: (userId: string, input: Entrada, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
+  editar: (userId: string, id: string, input: Entrada, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
+  desactivar: (userId: string, id: string, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
+  reactivar: (userId: string, id: string, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
   /**
    * Borra la fila SOLO si nadie la ha usado (ADR 0026 punto 5). Cuenta las referencias
    * primero: cero → `DELETE` de verdad + `change_log`; una o mas → no borra y devuelve
    * el conteo para que la pantalla lo explique. La pantalla debe desactivar en ese
    * caso; borrar y desactivar son dos operaciones que se nombran distinto.
    */
-  borrarSiNoSeUso: (userId: string, id: string) => Promise<ResultadoBorrado>;
+  borrarSiNoSeUso: (userId: string, id: string, origen?: OrigenOperativo) => Promise<ResultadoBorrado>;
 }
 
 // Como se escribe un valor en `change_log` vive en un solo modulo, `textoDeBitacora`
@@ -139,7 +141,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
       return filas as FilaCatalogo[];
     },
 
-    async crear(userId, input) {
+    async crear(userId, input, origen = "app") {
       // El ZodError sale tal cual: respuestaDeError ya lo convierte en 400.
       const datos = esquema.parse(input) as Record<string, unknown>;
       // El id se genera en codigo para poder meter el alta y su change_log en el
@@ -158,7 +160,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
               campo,
               valorAnterior: null,
               valorNuevo: aTexto(valor),
-              origen: "app" as const,
+              origen,
               userId,
             }),
           ),
@@ -171,7 +173,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
       return (await leerFila(id))!;
     },
 
-    async editar(userId, id, input) {
+    async editar(userId, id, input, origen = "app") {
       // Esquema completo (no parcial): la entrada de una edicion tiene la misma
       // forma que la de un alta. Que se registre solo lo que cambio lo decide el
       // diff de abajo, no un esquema laxo. Asi hay un solo esquema por entidad
@@ -201,7 +203,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
               campo,
               valorAnterior: aTexto(actual[campo]),
               valorNuevo: aTexto(valor),
-              origen: "app" as const,
+              origen,
               userId,
             }),
           ),
@@ -214,7 +216,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
       return (await leerFila(id))!;
     },
 
-    async desactivar(userId, id) {
+    async desactivar(userId, id, origen = "app") {
       const actual = await leerFila(id);
       if (!actual) throw new ErrorDeApp(`No existe ${nombreEntidad} con ese id.`, 404);
       // Ya estaba inactiva: no se escribe nada (ni fila ni change_log).
@@ -233,7 +235,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
           campo: "activo",
           valorAnterior: "true",
           valorNuevo: "false",
-          origen: "app" as const,
+          origen,
           userId,
         }),
       ]);
@@ -241,7 +243,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
       return (await leerFila(id))!;
     },
 
-    async reactivar(userId, id) {
+    async reactivar(userId, id, origen = "app") {
       const actual = await leerFila(id);
       if (!actual) throw new ErrorDeApp(`No existe ${nombreEntidad} con ese id.`, 404);
       // Ya estaba activa: no se escribe nada (ni fila ni change_log). Simetrico a
@@ -261,7 +263,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
           campo: "activo",
           valorAnterior: "false",
           valorNuevo: "true",
-          origen: "app" as const,
+          origen,
           userId,
         }),
       ]);
@@ -269,7 +271,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
       return (await leerFila(id))!;
     },
 
-    async borrarSiNoSeUso(userId, id) {
+    async borrarSiNoSeUso(userId, id, origen = "app") {
       const actual = await leerFila(id);
       if (!actual) throw new ErrorDeApp(`No existe ${nombreEntidad} con ese id.`, 404);
 
@@ -305,7 +307,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
             campo: "borrado",
             valorAnterior: etiquetaFila,
             valorNuevo: null,
-            origen: "app" as const,
+            origen,
             userId,
           }),
         ]);
