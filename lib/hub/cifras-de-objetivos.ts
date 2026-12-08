@@ -62,7 +62,7 @@ export function cifrasDeObjetivos(e: EntradaDeCifrasDeObjetivos): CifrasDeObjeti
     concepto: "leads", explicacion: e.explicaciones.leads, valor: leadsDeHoy,
     lista: lista("leads", "leads", "los"),
     linea: d.objetivoDeLeads === null
-      ? { antes: "Sin objetivo de leads por día" }
+      ? { antes: "Sin objetivo de leads por día: se define en la pestaña Programa" }
       : { antes: "Objetivo de leads: ", cifra: `${num(d.objetivoDeLeads, 0)} por día`, despues: ` · llevas el ${fraccion(leadsDeHoy, d.objetivoDeLeads)}` },
     ...comun,
   });
@@ -101,7 +101,7 @@ export function cifrasDeObjetivos(e: EntradaDeCifrasDeObjetivos): CifrasDeObjeti
     lista: soloEnlace(e.enlacesDeLaSemana?.leads, "leads de la semana", "los"),
     avance: metaDeLeads === null || d.leadsDeLaSemana === null ? undefined
       : avance(d.leadsDeLaSemana, metaDeLeads, "leads", `Es el objetivo de leads por día (${num(d.objetivoDeLeads!, 0)}) por los ${num(diasHabiles)} días hábiles de la semana.`),
-    linea: d.objetivoDeLeads === null ? { antes: "Sin objetivo de leads por día: se define en Configuración" } : undefined,
+    linea: d.objetivoDeLeads === null ? { antes: "Sin objetivo de leads por día: se define en la pestaña Programa" } : undefined,
     ...deLaSemana,
   });
   return { cuposVendidos, leads, leadsQueHacenFalta, semana: { cupos, leads: leadsSemana } };

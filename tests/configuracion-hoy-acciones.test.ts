@@ -118,10 +118,28 @@ describe("378: una petición forjada sin administración no mueve nada", () => {
 });
 
 describe("378: la meta de leads del día y de la semana sale de UNA función (N1)", () => {
-  it("las tarjetas de Objetivos usan metaDeLeads y no leen metaLeadsDia por su cuenta", async () => {
+  it("los datos de Objetivos la toman con metaDeLeads y las tarjetas no leen metaLeadsDia por su cuenta", async () => {
     const { readFileSync } = await import("node:fs");
-    const fuente = readFileSync("components/dashboard/objetivos.tsx", "utf8");
-    expect(fuente).toContain("metaDeLeads(");
-    expect(fuente).not.toMatch(/\.metaLeadsDia/);
+    expect(readFileSync("lib/queries/objetivos.ts", "utf8")).toContain("metaDeLeads(");
+    for (const archivo of ["components/dashboard/objetivos.tsx", "lib/hub-programa/cifras-del-programa.ts"]) {
+      expect(readFileSync(archivo, "utf8"), archivo).not.toMatch(/\.metaLeadsDia/);
+    }
+  });
+
+  // Bug que caza: las tarjetas «Hoy > Leads» y «La semana > Leads» leían la meta de la cohorte activa. Sin cohorte
+  // vendiendo hoy decían «Sin objetivo de leads por día» aunque el programa tuviera 40 (ADR 0151 punto 5, 525).
+  it("sin cohorte vendiendo hoy, con el programa en 40, Objetivos da 40 por día y 40 × hábiles en la semana", async () => {
+    const { armarDatosDeObjetivos, rangoDeLaSemana } = await import("@/lib/queries/objetivos");
+    const { cifrasDeObjetivosDelPrograma } = await import("@/lib/hub-programa/cifras-del-programa");
+    await db.update(programs).set({ metaLeadsDia: 40 }).where(eq(programs.id, programId));
+    // Jueves 10-dic: C1 cerró ventas el 6-nov y no hay otra cohorte vendiendo.
+    const hoy = "2026-12-10";
+    const objetivos = await armarDatosDeObjetivos({ programId, hoy }, db);
+    expect(objetivos.proyeccion.cohorte).toBeNull();
+    expect(objetivos.semana.total).toBe(5);
+
+    const cifras = cifrasDeObjetivosDelPrograma({ objetivos, programa: "Hoy A", lunes: rangoDeLaSemana(hoy).desde });
+    expect(cifras.leads.linea).toMatchObject({ antes: "Objetivo de leads: ", cifra: "40 por día" });
+    expect(cifras.semana.leads.deMeta).toBe("de 200");
   });
 });

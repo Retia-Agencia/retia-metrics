@@ -142,11 +142,13 @@ export interface ValorDeProyeccion {
   razon: string | null;
 }
 
-/** La meta declarada por la cohorte; nunca se sustituye por el requerido calculado. */
-export function metaDeLeads(
-  cohorte: Pick<NonNullable<ProyeccionDeCohorte["cohorte"]>, "metaLeadsDia"> | null,
-): number | null {
-  return cohorte?.metaLeadsDia ?? null;
+/**
+ * El objetivo de leads por día: el del programa (ADR 0151 punto 5), para todo periodo y con o sin cohorte activa. Se
+ * toma de los leads del rango (`leadsDelRango`), que lo leen con `metaLeadsDiaDelProgramaSql`, la misma fuente del Hub
+ * y de resumen_del_hub. Lo declara una persona: nunca se sustituye por el requerido calculado.
+ */
+export function metaDeLeads(leads: { metaLeadsDia: number | null } | null): number | null {
+  return leads?.metaLeadsDia ?? null;
 }
 
 export interface TramoSemanal {
