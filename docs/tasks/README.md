@@ -292,7 +292,7 @@ a fase 2.
 | [ ] | 465 | [376 › Un ciclo nuevo hereda los umbrales del anterior](./376-productos-y-skus.md#465--un-ciclo-nuevo-hereda-los-umbrales-del-anterior-adr-0141) | 461 | en main (PR 63) · falta que gerencia cree un ciclo y vea los umbrales heredados · agrupado en G1 |
 | [x] | 470 | [A futuro y motivos libres](./470-a-futuro-y-motivos-libres.md) | — | done · 7-dic · PR #77, ADR 0143 · antes: en curso · PR abierto · ADR 0143 |
 | [ ] | 471 | [Bajar el egress de Supabase y el costo de Vercel](./471-bajar-egress-de-supabase-y-costo-de-vercel.md) | — | en main · medición del 7-dic: Meta −57 % (24 h) y −42 % (semana), top −5 % y −34 %; `cle1` confirmada; falta el panel de Supabase (Mani) · antes: en curso |
-| [ ] | 472 | [Optimizar las consultas de la base](./472-optimizar-consultas-de-la-base.md) | — | en main · 7-dic · 0170 aplicada; falta la ventana de 24 h |
+| [x] | 472 | [Optimizar las consultas de la base](./472-optimizar-consultas-de-la-base.md) | — | done · 8-dic · Calendly 0,03 a 12,6 ms de promedio en la ventana desde el reset del 1-dic (meta 20, antes 42 a 258); solo quedan los avisos aceptados (6 de 0011 y `btree_gist`) · antes: en main · 7-dic · 0170 aplicada |
 | [x] | 474 | [Las lecturas del MCP calculan el alcance desde el rol, no desde cookies](./474-mcp-alcance-de-lectura-desde-el-rol.md) | 386 | done · 7-dic · PR #167 · hallado al cerrar el 386 (1-dic) · ADR 0144 · `buscar`, `tablero_de_deals` y `ficha_de_deal` calculan el alcance desde el rol del contexto |
 
 ## 1 · Entrada y lead
