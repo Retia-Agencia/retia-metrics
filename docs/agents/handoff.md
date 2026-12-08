@@ -15,8 +15,8 @@ Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin
 Un PR solo de docs se mergea sin esperar, salvo que toque el tracker. Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
 Sigue (8-dic): 438, 524 (p95 de Pauta 2,4 a 2,6 s con 30) y 472 están done; queda 522;
 guía de onboarding del MCP (sumar O2 y O3); dependabot #157 a #161; el MCP de Daniel queda para después.
-Decisiones de Mani: pie de la lista de ventas, conversión de la landing en Pauta, tasas de 200 %, subfila USD del 522, los cuatro hallazgos de Canal (420),
-las rarezas del MCP listadas en la entrada y la matriz rol × tool del 386.
+Decisiones de Pauta cerradas el 8-dic (#206: conversión de la landing por días con vistas, tasas sobre 100 % con nota, 522 declara la conversión);
+falta el recorrido del 522 en dev:local. Esperan a Mani: las seis decisiones de la matriz rol × tool del 386 (ver la entrada).
 Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de enero de 2027.
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
@@ -41,10 +41,11 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   líneas difieren dice las dos («32 ventas, 34 líneas (una por SKU)»), decisión de Mani del 7-dic. A la sesión del 438 se le pasaron tres rarezas de la tabla de Pauta (costo por agenda «—» en
   Total, conversión de la landing que no cuadra con su única semana, tasas de 200 %).
 - **Decisiones que esperan a Mani:** 
-  - La conversión de la landing en Pauta mezcla poblaciones y no cuadra con su única semana.
-  - Tasas de 200 %: la definición está aprobada; falta decidir si se explica o se acota.
-  - 522: la subfila en USD no dice que es COP convertido.
-  - MCP: Canal = área; `editar_deal` no cambia el dueño; agendar va por `trabajaLeads` (mismo resultado que la puerta de operación); `confirmar_cambio` no devuelve ids; no hay herramienta de horas disponibles; CS no tiene la lista de Students; el `ubicar` de `marcar_novedad` no tiene actor; `ventas_cohorte` sin lista; la presentación del 416 frente a Q-8; `confirmarComprobante` sigue fuera.
+  - ~~Conversión de la landing, tasas de 200 % y 522~~: decididas por Mani el 8-dic y en main con #206 (9d421df8, CI verde,
+    revisión de Codex sin hallazgos). La conversión solo cuenta registros de días con vistas de Meta («N días sin vistas de
+    Meta»); las tasas sobre 100 % no se acotan y llevan nota («la venta cuenta en el periodo del pago»); la subfila en USD dice
+    «COP convertido con la TRM del día» y el orden nombra los días sin TRM. 522 sigue en curso: falta el recorrido en dev:local.
+  - MCP (propuesta del 8-dic, espera el sí de Mani: lista de Students para CS, `horas_disponibles`, ids en `confirmar_cambio`, `editar_deal` sin dueño documentado, Canal/actor/lista de `ventas_cohorte` como arreglos de regla, configuración empieza por objetivos y umbrales; Q4, Q6, Q10 ya resueltas): Canal = área; `editar_deal` no cambia el dueño; agendar va por `trabajaLeads` (mismo resultado que la puerta de operación); `confirmar_cambio` no devuelve ids; no hay herramienta de horas disponibles; CS no tiene la lista de Students; el `ubicar` de `marcar_novedad` no tiene actor; `ventas_cohorte` sin lista; la presentación del 416 frente a Q-8; `confirmarComprobante` sigue fuera.
   - Revisar la matriz rol × tool del 386.
 - **Cerrado después, misma noche (8-dic, CI verde):** #184 (3aa0275b, 445: el guardián n-mas-uno es `tests/n-mas-uno-guardian.test.ts`, como pidió Mani, con dos excepciones: los crones de Meta), #189 (7c34ff9a, 438 corte 2: la tabla de Pauta de todos en una tanda, tope 105 a 87) y #191 (5231cac3, 438 corte 3: ROAS y costo por agenda por conjunto; tope de `/hub?seccion=pauta` 29 y fijo, la meta era 70; el orden «por canal» queda fijo por registro, decisión de Mani del 7-dic en la sesión del 438). La otra sesión de Mani mergeó #194 (523). Después: #196 (ff4d5dd4, 420: con un canal sin gasto no sale «Por cuenta», y a 375 px la tabla de Pauta deja ver el Total), #197 (996264a2, las tres decisiones de Mani del 7-dic: la tabla semanal esconde o muestra las filas sin datos, el canal Meta se llama «Meta» en la tabla y el pie de ventas dice ventas y líneas) y #198 (d4e58eb2, 438 mide su Done). Las tres vistas de #196 y #197 se recorrieron en `dev:local` el 8-dic.
 - **p95 de Pauta (8-dic, decidido y cerrado):** el perfil de CPU de un render (sesión del 438) mostró que el 43 % del hilo era
