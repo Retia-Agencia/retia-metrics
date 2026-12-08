@@ -3,7 +3,7 @@ id: 431
 etapa: configuracion
 serves: "Mani, 14-nov: con un programa inactivo hay rutas que fallan · ADR 0132 punto 3 · docs/onboarding-de-programa.md F1"
 depends: []
-status: en main
+status: done  # 8-dic: recorrido en dev:local con un inactivo
 ---
 
 # 431 — El estado del programa decide las tabs
@@ -21,7 +21,7 @@ apuntan a otro programa o a rutas del inactivo que responden 404. El selector lo
 
 ## Done cuando
 - [x] Tests de `navParaRol` y `rutaAlCambiarDePrograma` con un inactivo; páginas forjadas: administrador redirigido, closer 404.
-- [ ] Typecheck, lint, tests del cambio y `npm run build` en verde; recorrido en `dev:local` con un inactivo.
+- [x] Typecheck, lint, tests del cambio y `npm run build` en verde; recorrido en `dev:local` con un inactivo. (8-dic: CI de main en verde; programa nuevo «Recorrido Ocho Dic» inactivo: el menú solo ofrece Programa y `/p/<slug>/hub` redirige a `/p/<slug>/programa`.)
 - [x] Tracker y `status:` iguales (N9).
   *7-dic: `tests/tracker-coherente.test.ts` verde.*
 

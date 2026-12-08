@@ -29,7 +29,7 @@ ticket queda `en main`. Los briefs `142-brief-codex-tanda-*.md` y `151-brief-cod
 | Grupo | Tickets |
 |---|---|
 | Cerrados `done` (14) | 258, 297, 298, 314, 363, 364, 368, 436, 439, 447, 450, 457, 458, 470 |
-| Quedan `en main` con verificación pendiente (26; 426 cerrado el 8-dic) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 407, 408, 412, 424, 428, 431, 432, 433, 434, 435, 449, 456, 473, 512, 516 |
+| Quedan `en main` con verificación pendiente (23; 426, 431, 432 y 434 cerrados el 8-dic) | 143, 152, 156, 157, 280, 339, 348, 350, 376, 383, 390, 407, 408, 412, 424, 428, 433, 435, 449, 456, 473, 512, 516 |
 | Sin cambio por evidencia contradictoria (2) | 429 (la fila de Envíos es provisional y espera la decisión de Mani), 410 (su decisión del 9-nov es condicional: «no se construye mientras no haya pagos reales en COP») |
 | Descartados (12) | 075, 124, 248, 335, 261; 301 a 307 (frente de envíos falsos, Mani 7-dic, ADR 0105 retirado) |
 | Fusionados (10) | 153 en 154, 243 en 435, 285 en 298, 287 en 350, 340 y 341 en 428, 441 y 442 en 471, 453 en 242, 455 en 448 |
@@ -54,7 +54,7 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 412 | Cuadre de la tabla semanal contra el Excel de Paid Media, las 13 ventas de ComunicArte sin explicar y la nota «Equivalencias con el Excel» | Paid Media y comercial |
 | 424 | Dani Rodríguez descarga una semana real y dice que le sirve | Dani Rodríguez |
 | 428 | Prueba de punta a punta con Juanito y la regla de no repetir dentro del silencio | Juanito (Mani) |
-| 431, 432, 433, 434 | Recorrido visual (claro, oscuro, 375 px), `test:humo` y crear un programa en `dev:local` | Mani |
+| 433 | `test:humo` (prohibido en local por `feedback-loops.md:25`; el recorrido a mano se hizo el 8-dic) | Mani |
 | 435 | Abrir `/nerd-stats` con sesión de developer en producción | Mani |
 | 449 | Enlaces de LiderArte cargados en producción con su `off=` | Mani |
 | 456 | Cifras confirmadas el 8-dic; falta medir el p95 de Comercial y avisar a Daniel que las ventas de meses cerrados pueden moverse | Mani |
@@ -180,10 +180,10 @@ Análisis en `docs/onboarding-de-programa.md`. Dos carriles: ficha (430 → 432 
 | ✓ | # | Ticket | Depende de | Estado |
 |---|---|---|---|---|
 | [x] | 430 | [Un registro de pasos de configuración del programa](./430-registro-de-pasos-de-configuracion.md) | — | done · 14-nov · checkpoint `cp-20261114-2` |
-| [ ] | 431 | [El estado del programa decide las tabs](./431-el-estado-del-programa-decide-las-tabs.md) | — | en main · 14-nov · CI verde; faltan los recorridos de su Done cuando |
-| [ ] | 432 | [La ficha de un programa activo en tres pestañas](./432-ficha-del-programa-en-tres-pestanas.md) | 430 | en main · 14-nov · CI verde; faltan los recorridos de su Done cuando |
+| [x] | 431 | [El estado del programa decide las tabs](./431-el-estado-del-programa-decide-las-tabs.md) | — | done · 8-dic · recorrido en dev:local con un inactivo |
+| [x] | 432 | [La ficha de un programa activo en tres pestañas](./432-ficha-del-programa-en-tres-pestanas.md) | 430 | done · 8-dic · recorrido visual en claro, oscuro y 375 px |
 | [ ] | 433 | [El recorrido de configuración de un programa inactivo](./433-recorrido-de-configuracion-del-programa.md) | 430, 432 | en main · 14-nov · CI verde; faltan los recorridos de su Done cuando |
-| [ ] | 434 | [El alta de un programa sin pedir el slug](./434-alta-de-programa-sin-slug.md) | 431 | en main · 14-nov · CI verde; faltan los recorridos de su Done cuando |
+| [x] | 434 | [El alta de un programa sin pedir el slug](./434-alta-de-programa-sin-slug.md) | 431 | done · 8-dic · programa creado en dev:local |
 
 ## 24 · Rendimiento: conexión, consultas, render y cliente · 14-nov
 
