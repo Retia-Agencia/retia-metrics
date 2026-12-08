@@ -10,7 +10,7 @@
 
 ```
 Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, una por frente).
-Lee AGENTS.md y las entradas «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
+Lee AGENTS.md y las entradas «8-dic (noche, 3)…», «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
 Sigue (9-dic): el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
@@ -23,6 +23,26 @@ Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 8-dic (noche, 3) · 445 cerrado, 159 rellenado, 358 y 359 en main (orquestadora; hijas en Sonnet, Codex revisa)
+- **En main (squash, CI verde):** #231 (359: el Inbox pinta el área de `resolverCanal`, no infiere «Sin UTM»; salen las
+  dos excepciones de `sin-utm-guardian`), #232 y #235 (358: `InsigniaDeCalidad`, «Calidad: High» / «Sin calidad», también
+  en el Perfil del deal), #233 (359: «Salud» y «Conexión de formularios» en Mi espacio y Ajustes; las plantillas de URL solo
+  para el developer; `tests/jerga-visible-guardian.test.ts` sobre toda la app), #234 (358: `razon`, `pctDePuntos`,
+  `decimalesDe` y horas de Bogotá en `lib/format.ts`; `tests/formato-local-guardian.test.ts`; vocabulario de llamada desde
+  `ETIQUETA_DE_RESULTADO`; `DatoOVacio` deja de ser código muerto). #236 (la insignia sin rótulo repetido) abierto al cerrar.
+- **Aprendido:** `submissions.calificacion` NO es la calidad: es la variable `estado` del formulario (`setteo_no_calificado`,
+  `con_calendly`). Un auditor la leyó como tercer nombre de la calidad, el brief lo heredó y #232 la mostró como «Calidad»;
+  el recorrido local lo cazó y #235 lo devolvió a «Estado de llegada». Codex cazó en #234 que la comisión y el umbral perdían
+  el segundo decimal (99,99 % salía 100,0 %). Un guardián con regex de «ticket N» no veía «tickets 324» (CI rojo, corregido).
+- **445 `done`** (docs directo a main, `fb12ea05`): filas del contrato de rendimiento y el inventario de 24 h de
+  `vercel logs --query costo` (estudio §14.6). **Hallazgo sin ticket, para Mani:** las 14 rutas con tráfico pasan el tope del
+  guardián (el guardián mide el cargador con siembra mínima; el medidor, la petición entera) y hay consultas idénticas en
+  producción: `/mi-espacio` 180, Hub del programa 73, `deals/[id]` 17.
+- **159 paso 1 hecho en producción** con el ok de Mani: 26 abonos rellenados (Andrea 19, Maru 4, Alejo Carvajal 2, Juanjo
+  Gaitan 1); 0 vigentes sin FK. Pasos 2 a 4 sin decidir.
+- **Esperan a Mani:** el texto de WhatsApp y «fbclid» en «Estado del intake» (DM-1, con Juanito); cerrar los puntos 5 y 6
+  del 359 (propuesto: Grain ya son dos métricas; el diccionario de menú sin renombres es YAGNI); test:humo por rol.
 
 ### 8-dic (noche, 2) · Auditoría de estados del tracker (orquestadora; cinco auditores en Sonnet)
 - **Qué:** los 79 tickets abiertos contra git, código y producción (solo lectura). Resultado y propuestas en

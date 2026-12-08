@@ -3,7 +3,7 @@ id: 359
 etapa: hub
 serves: "ADR 0115 N5, ADR 0077 · auditoría 30-oct U-01, U-02, U-06, U-10, U-11, U-14, U-16, U-18, U-19, U-21, U-23, G-01"
 depends: [374]
-status: todo  # 8-dic (decisión de Mani): DA-6: el menú conserva Calls y Students
+status: en main  # 8-dic: #231 y #233; faltan el texto de WhatsApp (DM-1), test:humo por rol y la decisión sobre los puntos 5 y 6
 ---
 
 # 359 — La pantalla sin jerga, y podada
@@ -50,6 +50,8 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
 - **8-dic (decisión de Mani):** DA-6 decidida: el menú se queda con «Calls» y «Students» porque los closers ya los usan; Lead y Deal tampoco cambian. Sale del alcance renombrar el menú; lo demás sigue.
 - **8-dic:** el Inbox ya no infiere «Sin UTM»: `origenDeFila` (`lib/queries/inbox-sin-dueno.ts`) resuelve el área con `resolverCanal`, los dos componentes solo la pintan y las dos excepciones salieron de `tests/sin-utm-guardian.test.ts`.
 - **8-dic (puntos 4 y 7 fuera del Hub):** la pestaña de Mi espacio que se llamaba «Por decidir» ahora es «Salud» (el id `por-decidir` se conserva: está en `?tab=` y en los tests) y «Webhook Health» pasó a «Conexión de formularios» en Mi espacio, Ajustes y la alerta de fuentes. Nuevo `tests/jerga-visible-guardian.test.ts` sobre todo `app/` y `components/` (`utm_`, `ad_id`, `ADR n`, `ticket n`, `macro`, `periodo A/B`, `Webhook`), con excepciones razonadas y sin zombis. Se limpiaron las referencias a ADR y tickets de la pantalla de programa, el tooltip de calidad en fuentes y las pestañas de media. La tabla de plantillas de Ajustes › Salud (con `ad_id` y `utm_id`) ahora solo la ve el developer. `cadenasVisibles` pasó a `tests/helpers/codigo-fuente.ts`. Quedan en este ticket los puntos 1 a 3, 5 y el resto de los puntos de «Done cuando».
+
+- **8-dic (recorrido local, sesión orquestadora):** Mi espacio de gerente muestra «Salud» y «Conexión de formularios»; Ajustes › Conexión de formularios ya no muestra a gerente `ad_id`, `utm_id` ni el ADR (las plantillas son solo del developer). Queda «fbclid» en la tarjeta «Estado del intake», que gerente ve, junto con el texto de WhatsApp («envíos pagos sin fbclid»): los dos esperan la decisión de Mani (DM-1 para WhatsApp). **Propuesto a Mani:** dar por cerrados el punto 5 (Grain ya son dos métricas «Realizadas sin Grain», de periodo y a hoy) y el 6 (un diccionario de menú sin renombrar nada no cambia lo que se ve: YAGNI).
 
 ## Done cuando
 
