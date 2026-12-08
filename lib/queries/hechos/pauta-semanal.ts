@@ -486,23 +486,39 @@ function subfilasPorCuenta(e: {
   tasas: Map<string, number>;
   costos: Array<CostoPorAgenda | null>;
 }): Map<ClavePautaSemanal, SubfilaPautaSemanal[]> {
-  const inversionDe = (cuentaId: string | null, rango: Rango): number => {
+  const inversionDe = (cuentaId: string | null, rango: Rango) => {
     const filas = e.gastos.filter((g) => g.cuentaId === cuentaId && enRango(g.fecha, rango));
     const convertido = convertirGasto(filas.map((g) => ({ dia: g.fecha, monto: g.monto, moneda: g.moneda })), e.tasas, "COP");
-    return convertido.montos.reduce<number>((n, monto) => n + (monto ?? 0), 0);
+    // Un día sin TRM vale 0 solo para el orden (`convertido.total`); la celda de la fila decide si se muestra «—».
+    return { valor: convertido.total, diasSinTrm: convertido.diasSinTrm.length, enUsd: filas.some((g) => g.moneda !== "COP") };
   };
   const conCuenta = (cuentaId: string | null) => e.gastos.some((g) => g.cuentaId === cuentaId)
     || (e.costos[0]?.porCuenta.find((c) => c.cuentaId === cuentaId)?.agendasMeta ?? 0) > 0;
   const renglones = [...e.cuentas, { id: null, nombre: NOMBRE_SIN_CUENTA }]
     .filter((c) => conCuenta(c.id))
-    .map((c) => ({ ...c, inversion: inversionDe(c.id, e.rangos[0]) }))
+    .map((c) => ({ ...c, inversion: inversionDe(c.id, e.rangos[0]).valor }))
     .sort((a, b) => Number(a.id === null) - Number(b.id === null) || b.inversion - a.inversion);
+  /**
+   * La inversión de una cuenta sigue en COP (las cuentas suman la fila), con la misma conversión que la fila. Una cuenta
+   * en USD lo dice (522); el orden de las cuentas se hace por lo convertible, y la cuenta con días sin TRM lo nombra.
+   */
+  const inversionDeLaCuenta = (fila: CeldaPautaSemanal, cuentaId: string | null, rango: Rango, esTotal: boolean): CeldaPautaSemanal => {
+    const { valor, diasSinTrm, enUsd } = inversionDe(cuentaId, rango);
+    const notas = [
+      enUsd ? "Esta cuenta cobra en USD: su inversión se muestra en COP convertido con la TRM del día, igual que la fila Inversión." : null,
+      esTotal && diasSinTrm > 0
+        ? `Las cuentas van ordenadas por lo convertible; ${diasSinTrm} ${diasSinTrm === 1 ? "día" : "días"} sin TRM de esta cuenta no cuentan en el orden.`
+        : null,
+    ].filter((nota) => nota !== null);
+    const base = fila.valor === null ? fila : celda(valor);
+    return notas.length > 0 ? { ...base, nota: notas.join(" ") } : base;
+  };
   const celdaDe = (clave: (typeof CLAVES_POR_CUENTA)[number], cuentaId: string | null, i: number): CeldaPautaSemanal => {
     const fila = e.celdas[i][clave];
-    if (fila.valor === null && (clave !== "costo_agenda_meta" || !e.costos[i])) return fila;
     const rango = e.rangos[i];
+    if (clave === "inversion") return inversionDeLaCuenta(fila, cuentaId, rango, i === 0);
+    if (fila.valor === null && (clave !== "costo_agenda_meta" || !e.costos[i])) return fila;
     const deLaCuenta = e.costos[i]?.porCuenta.find((c) => c.cuentaId === cuentaId);
-    if (clave === "inversion") return celda(inversionDe(cuentaId, rango));
     if (clave === "agendas_meta") return deLaCuenta?.agendasMeta === null ? sinDato("Sin dato de Meta") : celda(deLaCuenta?.agendasMeta ?? 0);
     if (!deLaCuenta || deLaCuenta.gasto === 0) return sinDato("Sin gasto de agenda de esta cuenta");
     const costo = deLaCuenta.costoCobertura;
