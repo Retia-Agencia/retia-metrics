@@ -76,13 +76,13 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/programa/acciones-objetivos.ts#copiarObjetivosAccion": { clase: "expuesta", accion: "copiar_objetivos" },
 
   "app/(app)/p/[programa]/programa/acciones-programa.ts#crearProgramaInactivoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un programa inactivo." },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#editarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar la configuración de un programa." },
+  "app/(app)/p/[programa]/programa/acciones-programa.ts#editarProgramaAccion": { clase: "expuesta", accion: "editar_programa" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#desactivarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un programa." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#reactivarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reactivar un programa." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#activarProgramaDesdeFichaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Activar un programa después de validar su configuración." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#agregarAlProgramaAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#quitarDelProgramaAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#marcarSetterPorDefectoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Elegir quién recibe por defecto los deals nuevos del programa." },
+  "app/(app)/p/[programa]/programa/acciones-programa.ts#marcarSetterPorDefectoAccion": { clase: "expuesta", accion: "marcar_setter_por_defecto" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#conectarCalendlyAccion": { clase: "fuera", razon: "Los tokens y secretos de integraciones siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#editarCohorteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar una cohorte." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#editarVentanaDeCohorteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar la ventana de venta y las metas de una cohorte." },
@@ -216,8 +216,10 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
  * (75 de O3 más `fijarCedulaAccion` del 517, que llegó a main como pendiente).
  * 8-dic (386, configuración, tanda 1): objetivos (guardar, quitar, copiar) y umbral entran al MCP; el tope baja al conteo
  * real, 76 → 60 (el 76 ya estaba 12 por encima de los 64 pendientes de entonces: este paso lo deja exacto).
+ * 8-dic (386, configuración, tanda 2): editar el programa (nombre y parámetros, nunca el slug) y el setter por defecto entran al
+ * MCP, 60 → 58. La ventana de la cohorte queda pendiente mientras se define si las cohortes salen del CRM.
  */
-export const TOPE_DE_PENDIENTES_DEL_MCP = 60;
+export const TOPE_DE_PENDIENTES_DEL_MCP = 58;
 
 type RazonSinLista =
   | `Se pide por consultar_hechos: ${string}`

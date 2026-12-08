@@ -270,3 +270,85 @@ describe("acciones MCP de objetivos y umbrales", () => {
     expect(await db.select().from(objetivos).where(eq(objetivos.metrica, "costo_por_agenda"))).toHaveLength(0);
   });
 });
+
+const ACCIONES_DEL_PROGRAMA = ["editar_programa", "marcar_setter_por_defecto"];
+
+describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () => {
+  async function programa() {
+    const [fila] = await db.select().from(programs).where(eq(programs.id, programId));
+    return fila;
+  }
+
+  // Falla si closer o paid trafficker descubren estas acciones, o si el centro deja pasar una petición forjada de quien la pantalla no deja.
+  it("el closer y el paid trafficker no las descubren y una petición forjada se rechaza sin tocar la base", async () => {
+    const antes = await programa();
+    const rastroAntes = await db.select().from(changeLog);
+    for (const token of [tokens.closer, tokens.paid]) {
+      const descubiertas = await claves(token);
+      for (const clave of ACCIONES_DEL_PROGRAMA) expect(descubiertas).not.toContain(clave);
+      expect(texto(await preparar("editar_programa", { programa_id: programId, nombre: "Otro nombre" }, token))).toContain("No puedes usar esa acción");
+      expect(texto(await preparar("marcar_setter_por_defecto", { programa_id: programId, persona: null }, token))).toContain("No puedes usar esa acción");
+    }
+    expect(await programa()).toEqual(antes);
+    expect(await db.select().from(changeLog)).toEqual(rastroAntes);
+  });
+
+  // Falla si el MCP deja cambiar el slug (las URLs guardadas dependen de él): ni como llave de la entrada ni colado por otra vía.
+  it("un slug en la entrada se rechaza y el slug guardado no cambia", async () => {
+    const antes = await programa();
+    expect(texto(await preparar("editar_programa", { programa_id: programId, slug: "otro-slug", nombre: "Nuevo" }))).toMatch(/slug/i);
+    expect((await programa()).slug).toBe("config-a");
+    // Un cambio válido pasa el slug ACTUAL a `editarPrograma`: el guardado sigue igual.
+    await aplicar("editar_programa", { programa_id: programId, nombre: "Config A renombrado" });
+    expect(await programa()).toMatchObject({ slug: antes.slug, nombre: "Config A renombrado" });
+  });
+
+  // Falla si una edición parcial pisa lo que no vino (en especial una URL que `esquemaPrograma` convierte en null al faltar),
+  // si la vista previa muestra campos que no cambian, o si el rastro no dice mcp.
+  it("edita lo que viene, conserva el resto, muestra solo lo que cambia y deja rastro mcp", async () => {
+    await db.update(programs).set({ webUrl: "https://web.retia.test", calendlyUrl: "https://calendly.com/retia/a", diasSinActividad: 4, muestraMinimaConversion: 25, cortePagoRapidoDias: 7 })
+      .where(eq(programs.id, programId));
+    const previa = await filaDePrevia("editar_programa", { programa_id: programId, diasSinActividad: 6, cortePagoRapidoDias: null });
+    expect(previa).toMatchObject({
+      se_puede_aplicar: true,
+      antes: { diasSinActividad: 4, cortePagoRapidoDias: 7 },
+      despues: { diasSinActividad: 6, cortePagoRapidoDias: "sin definir" },
+    });
+    expect(Object.keys(previa.antes!).sort()).toEqual(["cortePagoRapidoDias", "diasSinActividad"]);
+
+    const aplicada = await aplicar("editar_programa", { programa_id: programId, diasSinActividad: 6, cortePagoRapidoDias: null });
+    expect(aplicada.creados).toEqual([]);
+    expect(await programa()).toMatchObject({
+      nombre: "Config A", slug: "config-a", webUrl: "https://web.retia.test", calendlyUrl: "https://calendly.com/retia/a",
+      diasSinActividad: 6, muestraMinimaConversion: 25, cortePagoRapidoDias: null,
+    });
+    const rastro = (await rastroDe("programs")).filter((c) => c.registroId === programId);
+    expect(rastro.map((c) => c.campo).sort()).toEqual(["cortePagoRapidoDias", "diasSinActividad"].sort());
+    expect(rastro.every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
+
+    expect(await filaDePrevia("editar_programa", { programa_id: programId, diasSinActividad: 0 })).toMatchObject({ se_puede_aplicar: false });
+    expect(texto(await preparar("editar_programa", { programa_id: programId, nombre: "X" }, tokens.gerente, "config-b"))).toContain("No existe ese programa");
+  });
+
+  // Falla si el MCP deja como setter por defecto a quien no tiene membresía activa en el programa, o si el rastro no dice mcp.
+  it("el setter por defecto pide membresía, se elige por nombre, cambia al anterior y se quita con null", async () => {
+    const [closer] = await db.select().from(users).where(eq(users.email, "closer-config@retia.test"));
+    const [ajeno] = await db.insert(users).values({ email: "ajeno-config@retia.test", nombre: "Ajeno Sin Membresia", rol: "closer", closerId: "ajeno-config" }).returning();
+
+    const sinMembresia = await filaDePrevia("marcar_setter_por_defecto", { programa_id: programId, persona: ajeno.id });
+    expect(sinMembresia.se_puede_aplicar).toBe(false);
+    expect(await db.select().from(miembrosPrograma).where(eq(miembrosPrograma.setterPorDefecto, true))).toHaveLength(0);
+
+    expect(await filaDePrevia("marcar_setter_por_defecto", { programa_id: programId, persona: "Closer" }))
+      .toMatchObject({ se_puede_aplicar: true, antes: { setter_por_defecto: null }, despues: { setter_por_defecto: { id: closer.id, nombre: "Closer" } } });
+    const hecho = await aplicar("marcar_setter_por_defecto", { programa_id: programId, persona: "Closer" });
+    expect(hecho.creados).toEqual([]);
+    expect(await db.select().from(miembrosPrograma).where(eq(miembrosPrograma.setterPorDefecto, true))).toMatchObject([{ userId: closer.id, programId }]);
+
+    await aplicar("marcar_setter_por_defecto", { programa_id: programId, persona: null });
+    expect(await db.select().from(miembrosPrograma).where(eq(miembrosPrograma.setterPorDefecto, true))).toHaveLength(0);
+    const rastro = await rastroDe("miembros_programa");
+    expect(rastro).toHaveLength(2);
+    expect(rastro.every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
+  });
+});

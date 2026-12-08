@@ -99,7 +99,7 @@ Las consultas son de solo lectura. Las escrituras siguen el molde preparar → c
 Las acciones disponibles son `mover_etapa`, `deshacer_evento`, `marcar_show`, `pegar_grain`,
 `corregir_resultado`, `registrar_abono`, `cambiar_plataforma_de_abono`, `anular_deal`,
 `anular_abono`, `anular_llamada`, `marcar_fallida`, `asignar_llamada_suelta`, `reasignar_deal`, `proxima_cohorte`,
-`asignar_proxima_cohorte` (varios deals a la vez), `editar_deal`, `agendar_llamada`, `reagendar_llamada`, `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos` y `guardar_umbral`. Todas llaman el mismo caso de uso que la app y vuelven a
+`asignar_proxima_cohorte` (varios deals a la vez), `editar_deal`, `agendar_llamada`, `reagendar_llamada`, `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos`, `guardar_umbral`, `editar_programa` y `marcar_setter_por_defecto`. Todas llaman el mismo caso de uso que la app y vuelven a
 validar el alcance: un deal, una llamada o un abono de otro programa responde 404 y no revela que
 existe.
 
@@ -153,6 +153,19 @@ recibe el origen como último parámetro, por defecto `app`; el catálogo y sus 
 Un objetivo se pide por cohorte, métrica y área (el índice único de la tabla), no por id, porque ninguna lectura del MCP lista ids de objetivos.
 Quitar y copiar fijan el programa por la cohorte (una cohorte de otro programa responde «No existe esa cohorte en este programa.»). Las cuatro
 piden el programa con la puerta de su pantalla, la pestaña Programa: `puerta: "ficha"` (ADR 0150, `programaDeLaFichaPorSlug`: el alcance y, para quien administra, también programas inactivos), sin membresía de operación.
+
+**Configuración, tanda 2 (386, 8-dic: programa y setter por defecto).** Dos acciones, cada una con la misma función de `lib/` que la pestaña Programa
+(`editarPrograma` y `marcarSetterPorDefecto`) y rastro en `change_log` con origen `mcp` (ambas reciben `opciones.origen`, por defecto `app`).
+Capacidad: `configuraPrograma`, la de la pantalla; puerta del programa `"ficha"` (ADR 0150), que deja a administración entrar a programas inactivos.
+Ninguna crea filas ni se deshace en un paso.
+
+| Acción | Quién (función central) | Qué hace |
+|---|---|---|
+| `editar_programa` | `configuraPrograma` | Cambia el nombre y los parámetros del programa (página web, Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido). Edición parcial: lo que no viene conserva su valor. La vista previa muestra antes → después solo de lo que cambia. **Nunca el slug**: la entrada no lo acepta (esquema de la pantalla con `omit({ slug })` y `.strict()`) y el que se pasa a `editarPrograma` es siempre el guardado. |
+| `marcar_setter_por_defecto` | `configuraPrograma` | Elige quién recibe por defecto los deals nuevos del programa (nombre o id, o `null` para quitarlo). Misma validación que la pantalla: debe trabajar leads y tener membresía activa; el anterior deja de serlo. |
+
+Fuera del MCP por ahora: la ventana y las metas de la cohorte (se decide si las cohortes salen del CRM), editar la cohorte, crear, activar, desactivar o
+reactivar programas, membresías, Calendly, fuentes, plataformas, integraciones y Meta.
 
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa` y `registrar_abono`
 devuelven un evento para deshacer. `registrar_abono` devuelve el evento de creación del abono: al deshacerlo, el abono deja de contar

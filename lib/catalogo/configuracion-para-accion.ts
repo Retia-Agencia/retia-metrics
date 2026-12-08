@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
-import { cohorts, objetivos, umbralesAlerta } from "@/lib/db/schema";
+import { cohorts, objetivos, programs, umbralesAlerta } from "@/lib/db/schema";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import type { Db } from "@/lib/db/tipos";
 import { num } from "@/lib/format";
+import { membresiasParaSetter } from "@/lib/deals/setter-por-defecto";
 import { DEFINICION_METRICAS_OBJETIVO, type MetricaObjetivo } from "@/lib/objetivos/metricas";
 import { NOMBRE_DE_METRICA_CON_UMBRAL, type MetricaConUmbral } from "./umbrales";
 
@@ -111,4 +112,56 @@ export function resumenDeUmbral(fila: { metrica: MetricaConUmbral; aceptable: st
 /** Un solo umbral por programa y métrica: la huella es esa fila (o su ausencia, que también es un estado). */
 export async function huellaDeUmbral(db: Db, programId: string, metrica: MetricaConUmbral, bloquear?: true): Promise<string> {
   return huella(await leerUmbralParaAccion(db, programId, metrica, bloquear === true));
+}
+
+// ─────────────────────────────────────────────── programa y setter por defecto (386, configuración, tanda 2)
+
+/** Los datos generales del programa que la pestaña Programa edita; nunca el token ni la clave de Calendly. */
+export async function leerProgramaGeneralParaAccion(db: Db, id: string, bloquear = false) {
+  const consulta = db.select({
+    id: programs.id,
+    nombre: programs.nombre,
+    slug: programs.slug,
+    webUrl: programs.webUrl,
+    calendlyUrl: programs.calendlyUrl,
+    diasSinActividad: programs.diasSinActividad,
+    muestraMinimaConversion: programs.muestraMinimaConversion,
+    cortePagoRapidoDias: programs.cortePagoRapidoDias,
+  }).from(programs).where(eq(programs.id, id));
+  const [fila] = bloquear ? await consulta.for("update") : await consulta;
+  return fila ?? null;
+}
+
+type FilaProgramaGeneral = NonNullable<Awaited<ReturnType<typeof leerProgramaGeneralParaAccion>>>;
+
+/** Como lo lee la pantalla: lo que no está definido se dice «sin definir», no se calla. */
+export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "calendlyUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias">) {
+  return {
+    nombre: fila.nombre,
+    webUrl: fila.webUrl ?? "sin definir",
+    calendlyUrl: fila.calendlyUrl ?? "sin definir",
+    diasSinActividad: fila.diasSinActividad,
+    muestraMinimaConversion: fila.muestraMinimaConversion,
+    cortePagoRapidoDias: fila.cortePagoRapidoDias ?? "sin definir",
+  };
+}
+
+/** La huella del programa es su fila de datos generales: una edición concurrente la cambia. */
+export async function huellaDeProgramaGeneral(db: Db, id: string, bloquear?: true): Promise<string | null> {
+  const fila = await leerProgramaGeneralParaAccion(db, id, bloquear === true);
+  return fila ? huella(fila) : null;
+}
+
+/** Quién es hoy el setter por defecto del programa (la marca de la membresía, la que la pantalla muestra). */
+export async function leerSetterMarcadoParaAccion(db: Db, programId: string): Promise<string | null> {
+  const filas = await membresiasParaSetter(db, programId);
+  return filas.find((fila) => fila.setterPorDefecto)?.userId ?? null;
+}
+
+/** La huella del setter: las membresías del programa, con la marca y los datos que deciden si alguien puede serlo. */
+export async function huellaDeSetterPorDefecto(db: Db, programId: string, bloquear?: true): Promise<string | null> {
+  const [programa] = await db.select({ id: programs.id }).from(programs).where(eq(programs.id, programId));
+  if (!programa) return null;
+  const filas = await membresiasParaSetter(db, programId, bloquear === true);
+  return huella(filas.sort((a, b) => a.userId.localeCompare(b.userId)));
 }
