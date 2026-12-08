@@ -3,17 +3,16 @@ import type { JSX, ReactNode } from "react";
 import { Enlace } from "@/components/enlace";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Pestanas } from "@/components/layout/pestanas";
-import { listaDeVentas } from "@/components/pauta/cumplimiento";
+import { EvidenciaAlAbrir, type CargarEvidenciaDeCelda, type ContextoDeEvidencia } from "@/components/pauta/evidencia-al-abrir";
 import { MovimientoDiario } from "@/components/pauta/movimiento-diario";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { objetivosDeCohortes } from "@/lib/catalogo/objetivos";
 import { db } from "@/lib/db";
-import { cop, fechaCorta } from "@/lib/format";
+import { cop } from "@/lib/format";
 import { filasVisiblesDePauta } from "@/lib/pauta/filas-sin-datos";
-import { leerEvidencia } from "@/lib/metas/cumplimiento-de-cohorte";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
-import { cifraDeCeldaSemanal, type EntradaDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
+import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import { EVIDENCIA_DE_CELDA_SEMANAL, LISTAS_DE_LA_TABLA_SEMANAL } from "@/lib/pauta/evidencia-de-celda-semanal";
 import type { PeriodoResuelto } from "@/lib/periodo";
 import { etiquetaDeSemana } from "@/lib/pauta/csv-tabla-semanal";
@@ -25,7 +24,6 @@ import {
   type PasoDeTablaDePauta,
   type SubfilaPautaSemanal,
 } from "@/lib/queries/hechos/pauta-semanal";
-import { nombreDeEtapa, urlDeLista } from "@/lib/queries/vista-metrica";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { UNIVERSO_PAUTA, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 
@@ -33,44 +31,15 @@ const NOMBRE_DE_BLOQUE = { general: "General", comercial: "Comercial", trafico: 
 
 /**
  * La lista que abre cada celda vive en `lib/pauta/evidencia-de-celda-semanal.ts` (414 H-3, lo vigila
- * `tests/pauta-semanal.test.ts`). Aquí solo se lee la que la sesión puede abrir (`listasQueAbre`).
+ * `tests/pauta-semanal.test.ts`). Aquí no se lee: la evidencia de una celda se pide al abrirla (`EvidenciaAlAbrir`,
+ * 524) y solo para las listas que la sesión puede abrir (`listasQueAbre`).
  */
 export { LISTAS_DE_LA_TABLA_SEMANAL };
 
-type Lista = NonNullable<EntradaDeCeldaSemanal["lista"]>;
-
-function periodoDelRango(rango: { desde: string; hasta: string }): PeriodoResuelto {
-  return { preset: "custom", a: rango, b: null, comparaciones: [] };
-}
-
-async function listaDelRango(p: PropsTabla, metrica: Metrica, rango: { desde: string; hasta: string }): Promise<Lista> {
-  const seccion = await leerEvidencia(metrica, { programId: p.programId, cohorteId: p.cohorteId, desde: rango.desde, hasta: rango.hasta, hoy: p.hoy, area: "paid", corte: p.corte });
-  const enlace = urlDeLista({
-    slug: p.slug,
-    metrica,
-    periodo: periodoDelRango(rango),
-    origen: p.origen,
-    cohorteId: p.cohorteId,
-    filtrosDeOrigen: { area: "paid" },
-  });
-  const href = p.corte ? `${enlace}&${new URLSearchParams({ corte: p.corte.nivel, corte_id: p.corte.uuid })}` : enlace;
-  if (metrica === "cierres") return listaDeVentas(seccion, href);
-  return {
-    href,
-    nombre: "",
-    total: seccion.subtotal.cantidad,
-    filas: seccion.filas.slice(0, 5).map((fila) => [
-      fila.persona?.nombre ?? "Sin nombre",
-      fila.etapa ? nombreDeEtapa(fila.etapa) : "—",
-      fechaCorta(fila.fecha),
-    ]),
-  };
-}
-
-function Celda({ cifra, celda }: { cifra: CifraDeMetrica; celda: CeldaPautaSemanal }) {
+function Celda({ cifra, celda, evidencia }: { cifra: CifraDeMetrica; celda: CeldaPautaSemanal; evidencia?: ReactNode }) {
   return (
     <div className="flex flex-col items-end gap-0.5">
-      <Cifra cifra={cifra} tamano="celda" />
+      <Cifra cifra={cifra} tamano="celda" evidencia={evidencia} />
       {celda.otrasCampanasCop !== undefined
         ? <p className="text-[11px] text-muted-foreground">{VOCABULARIO_PAUTA_SEMANAL.otras_campaignas}: <span className="cifra">{cop(celda.otrasCampanasCop)}</span></p>
         : null}
@@ -100,6 +69,8 @@ interface PropsTabla {
   /** `?filas_vacias=1`: pinta las filas sin ningún dato (por defecto se esconden); sin enlaces no hay botón. */
   mostrarFilasVacias?: boolean;
   hrefDeFilasVacias?: { mostrar: string; esconder: string };
+  /** Quién trae la evidencia de una celda al abrirla (524); sin ella, las celdas no traen evidencia. */
+  cargarEvidencia?: CargarEvidenciaDeCelda;
 }
 
 const TEXTOS_DEL_PASO = {
@@ -126,14 +97,12 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
   ]);
   const paso = vista.paso;
   const textos = TEXTOS_DEL_PASO[paso];
-  // Una lectura por lista y columna (Total y cada semana o día); Ventas y Vendido comparten la de ventas.
-  const columnas = [p.rango, ...vista.columnas];
-  const metricas = LISTAS_DE_LA_TABLA_SEMANAL.filter((m) => p.listasQueAbre?.includes(m));
-  const leidas = new Map(await Promise.all(metricas.map(async (m) => [m, await Promise.all(columnas.map((rango) => listaDelRango(p, m, rango)))] as const)));
-  const listaDe = (clave: ClavePautaSemanal, columna: number): Lista | undefined => {
+  // La evidencia de cada celda se pide al abrirla; todas comparten el mismo contexto (una sola referencia en el payload).
+  const contexto: ContextoDeEvidencia = { slug: p.slug, cohorteId: p.cohorteId, corte: p.corte ? { nivel: p.corte.nivel, id: p.corte.uuid } : null, origen: p.origen };
+  const evidenciaDe = (clave: ClavePautaSemanal, rango: { desde: string; hasta: string }): ReactNode => {
     const e = EVIDENCIA_DE_CELDA_SEMANAL[clave];
-    const lista = e ? leidas.get(e.metrica)?.[columna] : undefined;
-    return e && lista ? { ...lista, nombre: e.nombre, articulo: e.articulo, ...(e.parte ? { parte: e.parte } : {}) } : undefined;
+    if (!p.cargarEvidencia || !e || !p.listasQueAbre?.includes(e.metrica)) return undefined;
+    return <EvidenciaAlAbrir cargar={p.cargarEvidencia} contexto={contexto} clave={clave} desde={rango.desde} hasta={rango.hasta} />;
   };
   const cifra = (fila: FilaPautaSemanal, columna: number, sub?: SubfilaPautaSemanal) => {
     const esTotal = columna === 0;
@@ -144,7 +113,6 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
     return cifraDeCeldaSemanal({
       fila, celda, rango, esTotal, paso, anterior, hoy: p.hoy, objetivos, programa: p.programa, cohorte: p.cohorte,
       cuenta: sub?.nombre, corte: p.corte ?? undefined,
-      lista: sub ? undefined : listaDe(fila.clave, columna),
     });
   };
   const paramsCsv = new URLSearchParams({ a_desde: p.rango.desde, a_hasta: p.rango.hasta });
@@ -210,10 +178,10 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
                 return [titulo, ...filas.flatMap((fila) => [
                   <tr key={fila.clave} className={fila.subfilas?.length ? "" : "border-b last:border-0"}>
                     <th scope="row" className="sticky left-0 z-10 bg-card px-2 py-3 text-left font-normal"><span className="block max-w-32 whitespace-normal break-words sm:max-w-none">{fila.nombre}</span></th>
-                    <td className="bg-marca-suave px-2 py-2 text-right font-semibold"><Celda cifra={cifra(fila, 0)} celda={fila.celdas.total} /></td>
+                    <td className="bg-marca-suave px-2 py-2 text-right font-semibold"><Celda cifra={cifra(fila, 0)} celda={fila.celdas.total} evidencia={evidenciaDe(fila.clave, p.rango)} /></td>
                     {fila.celdas.porColumna.map((celda, i) => (
                       <td key={vista.columnas[i].desde} className="px-2 py-2 text-right">
-                        <Celda cifra={cifra(fila, i + 1)} celda={celda} />
+                        <Celda cifra={cifra(fila, i + 1)} celda={celda} evidencia={evidenciaDe(fila.clave, vista.columnas[i])} />
                       </td>
                     ))}
                   </tr>,
