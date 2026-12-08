@@ -59,6 +59,8 @@ export interface CeldaPautaSemanal {
    * "Con los números de esta cifra". Solo en filas de razón o resta; `null` en una parte = no se tiene.
    */
   partes?: readonly [number | null, number | null];
+  /** Una aclaración que no es falta de datos: sale en la explicación de la celda, sin marcarla parcial. */
+  nota?: string;
 }
 
 export interface CeldasPautaSemanal {
@@ -148,6 +150,14 @@ const celda = (valor: number | null, cobertura: CoberturaPautaSemanal = OK, otra
 /** La celda con las partes de su fórmula; una celda sin valor no las lleva (no hay cuenta que mostrar). */
 const conPartes = (c: CeldaPautaSemanal, partes: readonly [number | null, number | null]): CeldaPautaSemanal =>
   c.valor === null ? c : { ...c, partes };
+/**
+ * Ventas sobre llamadas y sobre citas cuentan las ventas por su fecha de venta y las llamadas o citas del mismo periodo:
+ * pueden pasar de 100 %. No se acota; la celda explica por qué (una nota, el dato está completo).
+ */
+const NOTA_TASA_SOBRE_CIEN = (referencia: "llamadas" | "citas") =>
+  `Incluye ventas de ${referencia} de periodos anteriores: la venta cuenta en la semana del pago, no en la de la ${referencia === "llamadas" ? "llamada" : "cita"}.`;
+export const conNotaSobreCien = (c: CeldaPautaSemanal, referencia: "llamadas" | "citas"): CeldaPautaSemanal =>
+  c.valor !== null && c.valor > 1 ? { ...c, nota: NOTA_TASA_SOBRE_CIEN(referencia) } : c;
 const sinDato = (razon: string): CeldaPautaSemanal => celda(null, { estado: "sin_dato", razon });
 
 function coberturaDeColumnas(filas: number, presentes: number, sinDatoMeta = true): CoberturaPautaSemanal {
@@ -356,18 +366,18 @@ function celdasDelRango(
           : OK),
       [showPorCita.realizadas, showPorCita.citasQueYaDebianOcurrir],
     ),
-    ventas_sobre_llamadas: conPartes(
+    ventas_sobre_llamadas: conNotaSobreCien(conPartes(
       showPorCita.realizadas === 0
         ? sinDato("Sin llamadas realizadas de Paid en el periodo")
         : celda(conteos.ventas / showPorCita.realizadas),
       [conteos.ventas, showPorCita.realizadas],
-    ),
-    ventas_sobre_citas: conPartes(
+    ), "llamadas"),
+    ventas_sobre_citas: conNotaSobreCien(conPartes(
       showPorCita.citasDelDia === 0
         ? sinDato("Sin citas de Paid en el periodo")
         : celda(conteos.ventas / showPorCita.citasDelDia),
       [conteos.ventas, showPorCita.citasDelDia],
-    ),
+    ), "citas"),
     cpm: filasGasto === 0
       ? sinDato(razonGasto)
       : gastoCpmCop.valor === null || impresiones === 0
