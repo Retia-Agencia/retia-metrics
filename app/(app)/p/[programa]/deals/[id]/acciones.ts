@@ -138,7 +138,7 @@ type Transaccion = { transaction: <T>(fn: (tx: typeof db) => Promise<T>) => Prom
 export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): Promise<
   | {
     ok: true;
-    lineas: Array<{ id: string; skuId: string; skuNombre: string; skuCodigo: string; cohorte: string; valorVendidoUsd: number; porCobrarUsd: number | null; estado: "propuesta" | "vendida" | "anulada" }>;
+    lineas: Array<{ id: string; skuId: string; skuNombre: string; skuCodigo: string; cohorte: string; valorVendidoUsd: number; porCobrarUsd: number | null; sobrepagoUsd: number; estado: "propuesta" | "vendida" | "anulada" }>;
     skusActivos: Array<{ id: string; nombre: string; codigo: string; ciclo: string; precioListaUsd: string }>;
     rutaCatalogoSkus: string | null;
   }
@@ -163,7 +163,7 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
     ]);
     return {
       ok: true,
-      lineas: lineas.map(({ id, skuId, skuNombre, skuCodigo, cohorte, valorVendidoUsd, porCobrarUsd, estado }) => ({ id, skuId, skuNombre, skuCodigo, cohorte, valorVendidoUsd, porCobrarUsd, estado })),
+      lineas: lineas.map(({ id, skuId, skuNombre, skuCodigo, cohorte, valorVendidoUsd, porCobrarUsd, sobrepagoUsd, estado }) => ({ id, skuId, skuNombre, skuCodigo, cohorte, valorVendidoUsd, porCobrarUsd, sobrepagoUsd, estado })),
       skusActivos: skusActivos.map(({ id, nombre, codigo, ciclo, precioListaUsd }) => ({ id, nombre, codigo, ciclo, precioListaUsd })),
       rutaCatalogoSkus: rutaDelCatalogoDeSkus(rol, deal.programaSlug),
     };

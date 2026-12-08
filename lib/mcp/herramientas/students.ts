@@ -73,7 +73,7 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
       dueno: s.ownerUserId ? { id_del_usuario: s.ownerUserId, nombre: s.ownerNombre } : null,
       vendido: usd(linea.valorVendidoUsd),
       abonado: usd(linea.abonadoUsd),
-      saldo: linea.saldoUsd == null ? null : usd(linea.saldoUsd),
+      saldo: linea.saldoUsd == null ? null : usd(Math.max(0, linea.saldoUsd)),
       saldo_no_calculable_porque: linea.sinSaldoPorque,
       acuerdo_de_pago: s.acuerdoPago,
       fecha_limite_de_pago: s.fechaLimitePago,

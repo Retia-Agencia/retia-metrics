@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { usd } from "@/lib/format";
+import { saldoEnUnaFrase } from "@/lib/format";
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
 import type { PendienteDeal } from "@/lib/deals/etapas";
 import { esCitaManual, etiquetaDelEnlace } from "@/lib/deals/estado-de-llamada";
@@ -66,7 +66,7 @@ export function TarjetaDealCard({
 
   const avisos = tarjeta.avisos;
   const llamada = tarjeta.llamada;
-  const saldoTexto = tarjeta.saldo != null ? usd(tarjeta.saldo) : null;
+  const saldoTexto = saldoEnUnaFrase(tarjeta.saldo, "USD");
 
   return (
     <div

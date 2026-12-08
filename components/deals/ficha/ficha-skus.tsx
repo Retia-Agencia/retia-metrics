@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { usd } from "@/lib/format";
+import { saldoLegible, usd } from "@/lib/format";
 import type { LineaDeDealVisible } from "@/lib/queries/lineas-de-deal";
 import { Campo, claseTextarea, DialogoForm } from "./campos";
 import { useAccion } from "./uso-accion";
@@ -51,7 +51,9 @@ export function FichaSkus({ dealId, lineas, skus, puedeTrabajar, rutaCatalogoSku
               ["Lista", usd(linea.precioListaUsd)],
               ["Vendido", usd(linea.valorVendidoUsd)],
               ["Recaudado", usd(linea.recaudadoUsd)],
-              ["Por cobrar", linea.porCobrarUsd == null ? "—" : usd(linea.porCobrarUsd)],
+              linea.sobrepagoUsd > 0
+                ? ["Sobrepago", saldoLegible(-linea.sobrepagoUsd, "USD").valor]
+                : ["Por cobrar", linea.porCobrarUsd == null ? "—" : usd(linea.porCobrarUsd)],
             ] as const).map(([etiqueta, valor]) => <div key={etiqueta}>
               <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
               <dd className="cifra whitespace-nowrap">{valor}</dd>

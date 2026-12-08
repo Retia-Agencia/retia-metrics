@@ -19,8 +19,16 @@ export function num(valor: number, decimales = 0): string {
   return formatoCon(decimales).format(valor);
 }
 
+/**
+ * El signo de un monto negativo va ANTES de la moneda y es el menos tipografico (U+2212): "−USD 300,00", nunca
+ * "USD -300,00". Es el mismo orden que ya usan las diferencias (`conSigno` de `variacion.ts` y `cifra.ts`), asi un negativo
+ * se lee igual en Pauta (Profit) y en la diferencia de una cifra. Un valor que redondea a cero no lleva signo.
+ */
+const MENOS = "\u2212";
+
 export function cop(valor: number): string {
-  return `COP ${numeroCO.format(Math.round(valor))}`;
+  const redondeado = Math.round(valor);
+  return `${redondeado < 0 ? MENOS : ""}COP ${numeroCO.format(Math.abs(redondeado))}`;
 }
 
 /**
@@ -36,7 +44,7 @@ export function cop(valor: number): string {
  * seria ruido, no precision.
  */
 export function usd(valor: number): string {
-  return `USD ${num(valor, 2)}`;
+  return `${Math.round(valor * 100) < 0 ? MENOS : ""}USD ${num(Math.abs(valor), 2)}`;
 }
 
 export function pct(fraccion: number, decimales = 1): string {
@@ -90,7 +98,7 @@ export function abreviado(valor: number): string {
 export function monto(valor: number, moneda: string): string {
   if (moneda === "USD") return usd(valor);
   if (moneda === "COP") return cop(valor);
-  return `${moneda} ${num(valor, 2)}`;
+  return `${Math.round(valor * 100) < 0 ? MENOS : ""}${moneda} ${num(Math.abs(valor), 2)}`;
 }
 
 /**
@@ -129,6 +137,16 @@ export function saldoLegible(
   const valor = Number(saldo);
   if (valor < 0) return { etiqueta: "Sobrepago", valor: monto(Math.abs(valor), moneda), esCifra: true };
   return { etiqueta: "Saldo pendiente", valor: monto(valor, moneda), esCifra: true };
+}
+
+/**
+ * `saldoLegible` en una sola frase para donde cabe un texto y no etiqueta + valor (celda de tabla, tarjeta): el saldo
+ * tal cual, o "Sobrepago USD 79,70" cuando es negativo. Sin saldo devuelve null (la pantalla decide su vacio).
+ */
+export function saldoEnUnaFrase(saldo: string | number | null, moneda: string): string | null {
+  if (saldo === null) return null;
+  const { etiqueta, valor } = saldoLegible(saldo, moneda);
+  return etiqueta === "Sobrepago" ? `Sobrepago ${valor}` : valor;
 }
 
 /** Los meses como los escribe el negocio: tres letras, sin punto. */

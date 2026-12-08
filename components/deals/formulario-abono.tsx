@@ -118,7 +118,7 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
           onChange={(e) => cambiar({ lineaId: e.target.value })}
         >
           <option value="">Elige un SKU</option>
-          {vigentes.map((linea) => <option key={linea.id} value={linea.id}>{linea.skuNombre} · {linea.cohorte} · {linea.porCobrarUsd == null ? "por cobrar —" : `por cobrar ${usd(linea.porCobrarUsd)}`}</option>)}
+          {vigentes.map((linea) => <option key={linea.id} value={linea.id}>{linea.skuNombre} · {linea.cohorte} · {linea.porCobrarUsd == null ? "por cobrar —" : (linea.sobrepagoUsd > 0 ? `sobrepago ${usd(linea.sobrepagoUsd)}` : `por cobrar ${usd(linea.porCobrarUsd)}`)}</option>)}
         </select>
         {disponibles.length > 0 && !ticketDeshabilitado ? <Button type="button" variant="outline" size="icon" aria-label="Agregar otro SKU" title="Agregar otro SKU" onClick={() => {
           setReemplazaLineaId(propuestas[0]?.id ?? null);
@@ -171,7 +171,7 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
       dealId={dealId}
       lineaId={lineaElegida.id}
       monto={monto}
-      porCobrarUsd={lineaElegida.porCobrarUsd}
+      porCobrarUsd={lineaElegida.porCobrarUsd - lineaElegida.sobrepagoUsd}
       valorVendidoUsd={lineaElegida.valorVendidoUsd}
       alActualizar={() => setVersionSku((v) => v + 1)}
     /> : null}
