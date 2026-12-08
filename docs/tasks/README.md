@@ -224,7 +224,7 @@ Los demás guardianes (tiempo máximo, enlaces, peso de cliente, caché, N+1) se
 | [ ] | 445 | [El contrato de rendimiento, escrito y vigilado](./445-contrato-de-rendimiento.md) | 435 a 444 | en curso · 7-dic · guardián `n-mas-uno` como test (`tests/n-mas-uno-guardian.test.ts`), mordido en los dos sentidos · antes: 17-nov · escrito lo real de hoy (filas de 435, 437, 439, 440, 447 y 438 parcial, estudio §14); falta el cierre del 438 y 441 a 444 |
 | [ ] | 446 | [El cron de Calendly falla todos los días](./446-cron-de-calendly-falla-a-diario.md) | — | todo |
 | [x] | 447 | [Una página no repite una consulta: contrato y guardián por página](./447-guardian-de-consultas-por-pagina.md) | 437 | done · 7-dic · guardián en `tests/consultas-por-pagina.test.ts` · antes: en main · 17-nov · fase 2 en main (`24e9f2a4`, CI verde): 22 páginas más y prueba de que ninguna crece con las filas; falta cubrir `/p/[programa]/hub`, que se cubre en el 438 |
-| [ ] | 524 | [Hub › Pauta responde en menos de 3 s con 30 peticiones a la vez](./524-p95-de-pauta.md) | 438 | en main · 8-dic · paso 1 medido sobre main (p95 5,7 a 6,0 s); paso 2 (evidencia de la celda al abrirla) en el PR #202, p95 2,3 a 2,6 s en la rama; falta medir los dos sobre main |
+| [x] | 524 | [Hub › Pauta responde en menos de 3 s con 30 peticiones a la vez](./524-p95-de-pauta.md) | 438 | done · 8-dic · p95 con 30 sobre main 3667aa1d: 2,4 a 2,6 s en las dos rutas de Pauta (meta 3 s) · paso 1 #201 (fechas), paso 2 #202 (evidencia al abrir la celda) · antes: 11 a 14 s |
 
 ## 22 · Pedidos del 11-nov (Michael y Paid Media) · 12-nov
 
