@@ -10,10 +10,10 @@
 
 ```
 Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, una por frente).
-Lee AGENTS.md y las entradas «8-dic (noche, 3)…», «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
+Lee AGENTS.md y las entradas «8-dic (noche, 4)…», «8-dic (noche, 3)…», «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
-Sigue (9-dic): el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
+Sigue (9-dic): medir la fase 1 del 526 (24 h de `vercel logs --query costo` desde el deploy de fb0d9c60, 8-dic 14:46, buscar `identicas > 0`) y arrancar su fase 2; el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
 guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles, objetivos, umbrales, programa y setter);
 dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
 Esperan a Mani: test:humo del 433; carga de TRM del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas
@@ -23,6 +23,21 @@ Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 8-dic (noche, 4) · 358 y 359 done; 526 abierto con la fase 1 en main (orquestadora; hija en Opus, Codex revisa)
+- **Decisiones de Mani:** DM-1 «No hace falta» (WhatsApp y «fbclid» en «Estado del intake» quedan como están); puntos 5 y 6
+  del 359 cerrados (Grain ya son dos métricas con nombre distinto; el menú vive solo en `lib/nav.ts` y DA-6 no renombra).
+  358 y 359 `done` (`795f1d78`). Pidió el ticket de rendimiento: «No puede haber redundancia, ineficiencia y duplicación.
+  Todo tiene que ser lo más rápido posible» → **526** (tres fases: idénticas, consultas por ruta, p95).
+- **#237 (526 fase 1, `b9f90bc9`):** la causa de las idénticas era que la memoria por solicitud se apagaba con la cabecera
+  `next-action`, que sigue puesta en el re-render que sigue a una server action. Ahora decide solo `cache` de React (en el
+  cuerpo de la acción no recuerda; el re-render es un render nuevo). Más: programas visibles, alcance, cortesía de deals,
+  nombres de usuarios y la unión de rangos de Pauta, una vez por solicitud. Local: `/mi-espacio` tras acción 230 (181) → 49 (0).
+  Codex adversarial: sin hallazgos.
+- **#238 (`fb0d9c60`):** el medidor no contaba las páginas de una instancia si la base la creó un route handler (el logger es
+  de la copia del módulo que creó la base; cada capa de Next tiene su copia). Cada copia se registra en `globalThis`
+  (máximo 8, Codex P2). Sin esto la medición del 526 en producción quedaba sesgada.
+- **Pendiente:** la medición de 24 h en producción (sin tráfico al cerrar). Si sale limpia, marcar la primera casilla del 526.
 
 ### 8-dic (noche, 3) · 445 cerrado, 159 rellenado, 358 y 359 en main (orquestadora; hijas en Sonnet, Codex revisa)
 - **En main (squash, CI verde):** #231 (359: el Inbox pinta el área de `resolverCanal`, no infiere «Sin UTM»; salen las

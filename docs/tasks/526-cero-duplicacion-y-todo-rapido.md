@@ -3,7 +3,7 @@ id: 526
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §14.6 (inventario de Vercel del 8-dic) · contrato de rendimiento (docs/agents/contratos.md) · brecha que el 445 dejó para decisión de Mani"
 depends: [445, 436]
-status: en curso  # 8-dic: abierto por Mani; fase 1 (consultas idénticas) en una rama de la sesión orquestadora
+status: en curso  # 8-dic: fase 1 en main (#237) y medidor entre copias (#238); falta la medición de 24 h en producción
 ---
 
 # 526 · Cero consultas repetidas, y cada pantalla lo más rápida posible
@@ -42,4 +42,15 @@ JavaScript de primera carga y prefetch (443). Rutas sin tráfico en la ventana: 
 - [ ] p95 de cada ruta con tráfico bajo la meta del contrato, medido en producción.
 
 ## Avance
-- **8-dic:** abierto. Fase 1 en curso en la rama `consultas-identicas-por-solicitud` (diagnóstico y arreglo, PR sin mergear).
+- **8-dic:** abierto por Mani.
+- **8-dic, fase 1 en main (#237, `b9f90bc9`).** Causa principal: `unaVezPorSolicitud` y `memoizadaPorSolicitud` apagaban la
+  memoria con la cabecera `next-action`, que sigue presente en el re-render posterior a la acción: ese render entero leía
+  sin memoria. Ahora decide solo `cache` de React. Causas menores quitadas: programas visibles y alcance (layout y página por
+  dos caminos), cortesía de deals (saldo y dinero de ventas), nombres de usuarios de la ficha del deal, unión de rangos en
+  Pauta (TRM, gasto, cobertura, ROAS). El guardián mide `/mi-espacio (closer)` con layout y página juntos. Local, Docker:
+  POST `/mi-espacio` 230 (181 idénticas) → 49 (0); POST Hub objetivos 110 (38) → 67 (0); GET Hub pauta 84 (7) → 75 (0);
+  todas las rutas medidas en 0 idénticas.
+- **8-dic, medidor entre copias (#238, `fb0d9c60`).** El logger de Drizzle era el de la copia de `lib/db/medidor.ts` que creó
+  la base; si la creó un route handler, las páginas de esa instancia no escribían `costo`. Cada copia se registra en
+  `globalThis` (máximo 8). Condición para que la casilla de producción sea creíble.
+- **Falta:** ventana de 24 h en producción desde el deploy de `fb0d9c60` (8-dic 14:46 Bogotá); al cerrar no había tráfico.
