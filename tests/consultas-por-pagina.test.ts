@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Session } from "next-auth";
 import { abrirSolicitud } from "./helpers/memoria-por-solicitud";
-import { programasVisibles, type ProgramaVisible } from "@/lib/auth/alcance";
+import type { ProgramaVisible } from "@/lib/auth/alcance";
 import {
   calls,
   cuentasPublicitarias,
@@ -494,23 +494,24 @@ describe("el guardian muerde", () => {
     return medirPagina("/sintetica", pagina, sembrado);
   }
 
-  const lecturaReal = (db: Db, sembrado: Sembrado) => programasVisibles(sembrado.closerId, "closer", db);
+  // Una lectura sin memoria propia (programasVisibles ya se recuerda por solicitud y escondería la repetición).
+  const lecturaReal = (db: Db) => db.select({ id: programs.id }).from(programs);
 
   it.each([
-    ["dos valores de ahora", async (db: Db, s: Sembrado) => Promise.all([
-      unaVezPorSolicitud(db, claveDe("mala-ahora", new Date("2026-11-15T12:00:00-05:00")), () => lecturaReal(db, s)),
-      unaVezPorSolicitud(db, claveDe("mala-ahora", new Date("2026-11-15T12:00:01-05:00")), () => lecturaReal(db, s)),
+    ["dos valores de ahora", async (db: Db) => Promise.all([
+      unaVezPorSolicitud(db, claveDe("mala-ahora", new Date("2026-11-15T12:00:00-05:00")), () => lecturaReal(db)),
+      unaVezPorSolicitud(db, claveDe("mala-ahora", new Date("2026-11-15T12:00:01-05:00")), () => lecturaReal(db)),
     ])],
     ["un campo que no decide", async (db: Db, s: Sembrado) => Promise.all([
-      unaVezPorSolicitud(db, claveDe("mala-slug", s.programas[0]!.id, "uno"), () => lecturaReal(db, s)),
-      unaVezPorSolicitud(db, claveDe("mala-slug", s.programas[0]!.id, "dos"), () => lecturaReal(db, s)),
+      unaVezPorSolicitud(db, claveDe("mala-slug", s.programas[0]!.id, "uno"), () => lecturaReal(db)),
+      unaVezPorSolicitud(db, claveDe("mala-slug", s.programas[0]!.id, "dos"), () => lecturaReal(db)),
     ])],
-    ["dos formas de un vacio", async (db: Db, s: Sembrado) => Promise.all([
-      unaVezPorSolicitud(db, claveDe("mal-vacio", ""), () => lecturaReal(db, s)),
-      unaVezPorSolicitud(db, claveDe("mal-vacio", undefined), () => lecturaReal(db, s)),
+    ["dos formas de un vacio", async (db: Db) => Promise.all([
+      unaVezPorSolicitud(db, claveDe("mal-vacio", ""), () => lecturaReal(db)),
+      unaVezPorSolicitud(db, claveDe("mal-vacio", undefined), () => lecturaReal(db)),
     ])],
     ["una lectura global por programa", async (db: Db, s: Sembrado) => Promise.all(s.programas.map((programa) =>
-      unaVezPorSolicitud(db, claveDe("mal-global", programa.id), () => lecturaReal(db, s)),
+      unaVezPorSolicitud(db, claveDe("mal-global", programa.id), () => lecturaReal(db)),
     ))],
   ] as const)("detecta %s", async (_nombre, loader) => {
     const resultado = await costoDe(loader);
@@ -520,8 +521,8 @@ describe("el guardian muerde", () => {
 
   it("acepta las claves que solo contienen lo que decide la lectura", async () => {
     const resultado = await costoDe(async (db, sembrado) => Promise.all([
-      unaVezPorSolicitud(db, claveDe("bien", sembrado.closerId), () => lecturaReal(db, sembrado)),
-      unaVezPorSolicitud(db, claveDe("bien", sembrado.closerId), () => lecturaReal(db, sembrado)),
+      unaVezPorSolicitud(db, claveDe("bien", sembrado.closerId), () => lecturaReal(db)),
+      unaVezPorSolicitud(db, claveDe("bien", sembrado.closerId), () => lecturaReal(db)),
     ]));
     // La sintética no tiene tope propio: aquí solo importa que no repita.
     expect(resultado.fallas.filter((falla) => !falla.startsWith("tope holgado"))).toEqual([]);

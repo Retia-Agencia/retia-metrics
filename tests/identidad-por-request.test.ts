@@ -10,7 +10,11 @@ import { programs, usuariosProgramasAlcance, users } from "@/lib/db/schema";
  *
  * `cache` de React es un passthrough fuera del servidor; aqui se sustituye por una
  * memoria por request que el test "reinicia" con `nuevoRequest()`, que es lo que hace
- * React en produccion.
+ * React en produccion. Dentro del cuerpo de una server action (`esAccion`) no hay render,
+ * y ahi el `cache` real no recuerda (react.dev/reference/react/cache, «Caveats»): el doble
+ * hace lo mismo. Desde el 8-dic esa es la UNICA razon por la que una accion lee directo; la
+ * cabecera `next-action` ya no apaga la memoria, porque sigue puesta en el re-render que
+ * sigue a la accion y apagaba ese render entero (180 consultas identicas en produccion).
  */
 
 let memoria = new Map<unknown, Map<string, unknown>>();
@@ -21,6 +25,7 @@ vi.mock("react", async (importOriginal) => {
   const original = await importOriginal<typeof import("react")>();
   const cache = <A extends unknown[], R>(fn: (...a: A) => R) =>
     (...args: A): R => {
+      if (esAccion) return fn(...args);
       let porFn = memoria.get(fn);
       if (!porFn) memoria.set(fn, (porFn = new Map()));
       // Identidad por argumento, como `cache` real: objetos por referencia, primitivos por valor.
