@@ -1,5 +1,5 @@
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
-import { and, eq, lte, sql } from "drizzle-orm";
+import { and, eq, lt, lte, or, sql } from "drizzle-orm";
 import { cuentasPublicitarias, fotosPauta } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { diaCalendarioAnterior } from "@/lib/dias-habiles";
@@ -23,6 +23,11 @@ import {
 
 export const NOTA_SIN_ERRORES = "Sin errores en esta corrida.";
 export const MINUTOS_DE_GRACIA = 15;
+/**
+ * La pauta se sincroniza cada hora; una cuenta sin un ok en este tiempo se reporta aunque no haya
+ * error registrado (la corrida pudo morir por tiempo sin llegar a marcar sus cuentas).
+ */
+export const HORAS_SIN_SINCRONIZAR_PARA_AVISAR = 2;
 
 export interface PuntoSemaforo {
   hora: string;
@@ -166,24 +171,38 @@ function agregarSinDuplicar(destino: NotaSemaforo[], notas: NotaSemaforo[]): voi
   }
 }
 
+/** «las 14:00» si fue hoy; «el 2026-12-06 a las 14:00» si no, para que una cuenta caida hace dias no parezca de hoy. */
+function desdeCuando(instante: Date, hoy: string): string {
+  const hora = partesDeHoraEnBogota(instante).texto;
+  const dia = fechaDeInstanteEnBogota(instante);
+  return dia === hoy ? `las ${hora}` : `el ${dia} a las ${hora}`;
+}
+
 async function notasDeCalidad(
   db: Db,
   args: {
     programId: string;
     hoy: string;
+    ahora: Date;
     gastoComparacion: number | null;
     tieneCohorte: boolean;
     umbral: UmbralCostoPorAgenda | null;
   },
 ): Promise<NotaSemaforo[]> {
-  const [cuentasConError, fotoHoy] = await Promise.all([
+  const limiteSinSincronizar = new Date(args.ahora.getTime() - HORAS_SIN_SINCRONIZAR_PARA_AVISAR * 60 * 60_000);
+  const [cuentasConProblema, fotoHoy] = await Promise.all([
     db.select({
       nombre: cuentasPublicitarias.nombre,
+      okEn: cuentasPublicitarias.sincronizadaOkEn,
       errorEn: cuentasPublicitarias.errorDeSincronizacionEn,
     }).from(cuentasPublicitarias).where(and(
       eq(cuentasPublicitarias.programId, args.programId),
       eq(cuentasPublicitarias.activo, true),
-      sql`${cuentasPublicitarias.errorDeSincronizacionEn} > coalesce(${cuentasPublicitarias.sincronizadaOkEn}, '-infinity'::timestamptz)`,
+      // Un ok nulo es una cuenta que aun no pasa por la primera corrida: solo cuenta su error.
+      or(
+        sql`${cuentasPublicitarias.errorDeSincronizacionEn} > coalesce(${cuentasPublicitarias.sincronizadaOkEn}, '-infinity'::timestamptz)`,
+        lt(cuentasPublicitarias.sincronizadaOkEn, limiteSinSincronizar),
+      ),
     )).orderBy(cuentasPublicitarias.nombre),
     db.select({ id: fotosPauta.id }).from(fotosPauta).where(and(
       eq(fotosPauta.programId, args.programId),
@@ -191,11 +210,13 @@ async function notasDeCalidad(
     )).limit(1).then((filas) => filas[0] ?? null),
   ]);
   const notas: NotaSemaforo[] = [];
-  for (const cuenta of cuentasConError) {
-    if (!cuenta.errorEn) continue;
+  for (const cuenta of cuentasConProblema) {
+    const fallo = cuenta.errorEn && (!cuenta.okEn || cuenta.errorEn > cuenta.okEn);
     notas.push({
       tipo: "problema",
-      texto: `La sincronización con Meta falló a las ${partesDeHoraEnBogota(cuenta.errorEn).texto} en la cuenta ${cuenta.nombre}.`,
+      texto: fallo && cuenta.errorEn
+        ? `La sincronización con Meta falló a las ${partesDeHoraEnBogota(cuenta.errorEn).texto} en la cuenta ${cuenta.nombre}.`
+        : `Meta no se sincroniza en la cuenta ${cuenta.nombre} desde ${desdeCuando(cuenta.okEn!, args.hoy)}.`,
     });
   }
   if (!fotoHoy && args.gastoComparacion !== null && args.gastoComparacion > 0) {
@@ -273,6 +294,7 @@ export async function semaforoDelPrograma(
     notasDeCalidad(db, {
       programId: args.programId,
       hoy: dia,
+      ahora: args.ahora,
       gastoComparacion: args.tipo === "dia" ? (datosComparacion?.gasto ?? null) : null,
       tieneCohorte,
       umbral,

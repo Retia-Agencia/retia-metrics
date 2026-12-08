@@ -635,4 +635,20 @@ describe("semáforo del programa", () => {
       texto: "La sincronización con Meta falló a las 12:00 en la cuenta Cuenta.",
     });
   });
+
+  it("una cuenta sin un ok en dos horas se reporta aunque la corrida muriera sin marcar error", async () => {
+    const c = await crearPrograma("sync-c");
+    await db.update(cuentasPublicitarias).set({
+      sincronizadaOkEn: new Date("2026-10-16T10:00:00-05:00"),
+    }).where(eq(cuentasPublicitarias.id, c.cuentaId));
+
+    const resultado = await semaforoDelPrograma(db, {
+      ahora: new Date("2026-10-16T13:00:00-05:00"), tipo: "dia", programId: c.programId,
+    });
+
+    expect(resultado.notas).toContainEqual({
+      tipo: "problema",
+      texto: "Meta no se sincroniza en la cuenta Cuenta desde las 10:00.",
+    });
+  });
 });
