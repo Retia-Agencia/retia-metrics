@@ -3,6 +3,7 @@ import { esAdministrador, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { changeLog, miembrosPrograma, users } from "@/lib/db/schema";
 import { esViolacionUnica } from "@/lib/db/errores";
 import type { Db } from "@/lib/db/tipos";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
@@ -29,12 +30,35 @@ export async function setterPorDefectoDelPrograma(db: Db, programId: string): Pr
   return fila && trabajaLeads(fila) ? fila.userId : null;
 }
 
+/**
+ * Las membresías del programa con lo que decide si alguien puede ser el setter por defecto: la lectura que las acciones del
+ * MCP usan para mostrar quién lo es y para su huella (ticket 386). Vive aquí porque el alcance por membresía solo se consulta
+ * en los archivos autorizados (ADR 0048).
+ */
+export async function membresiasParaSetter(db: Db, programId: string, bloquear = false) {
+  const consulta = db
+    .select({
+      userId: miembrosPrograma.userId,
+      activoMembresia: miembrosPrograma.activo,
+      setterPorDefecto: miembrosPrograma.setterPorDefecto,
+      activoUsuario: users.activo,
+      rol: users.rol,
+      operaComoCloser: users.operaComoCloser,
+    })
+    .from(miembrosPrograma)
+    .innerJoin(users, eq(users.id, miembrosPrograma.userId))
+    .where(eq(miembrosPrograma.programId, programId));
+  return bloquear ? consulta.for("update", { of: miembrosPrograma }) : consulta;
+}
+
 /** Configura el único setter por defecto del programa y deja rastro por cada cambio. */
 export async function marcarSetterPorDefecto(
   db: Db,
   actor: ActorSetterPorDefecto,
   input: { programId: string; userId: string | null },
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<void> {
+  const origen = opciones.origen ?? "app";
   if (!esAdministrador(actor.rol)) {
     throw new ErrorDeApp("Solo quien administra puede cambiar el setter por defecto.", 403);
   }
@@ -88,7 +112,7 @@ export async function marcarSetterPorDefecto(
           campo: "setterPorDefecto",
           valorAnterior: "true",
           valorNuevo: "false",
-          origen: "app",
+          origen,
           userId: actor.userId,
         });
       }
@@ -102,7 +126,7 @@ export async function marcarSetterPorDefecto(
           campo: "setterPorDefecto",
           valorAnterior: "false",
           valorNuevo: "true",
-          origen: "app",
+          origen,
           userId: actor.userId,
         });
       }

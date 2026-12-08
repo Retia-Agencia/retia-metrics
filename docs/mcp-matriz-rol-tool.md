@@ -332,7 +332,7 @@ Quién las hace en la app: administrador (`configuraPrograma`, `roles.ts:271`) s
 | Media: creadores, tipos, piezas, enlaces (`media/acciones.ts`) | 8 | media | Es la única vía de escritura de `media`; sin ella el rol no tiene nada que hacer en el MCP. |
 | Objetivos del programa (`acciones-objetivos.ts`) | 3 | media | Los toca gerencia cada periodo y paid trafficker en pauta; riesgo bajo. |
 | Umbrales (`acciones-umbrales.ts`) | 1 | media | El 465 ya los hereda entre ciclos (ADR 0141); falta editarlos. |
-| Programa, cohortes y setter (`acciones-programa.ts`) | 12 (8 sin H1) | media | Baja frecuencia, alto impacto sobre todo el programa. |
+| Programa, cohortes y setter (`acciones-programa.ts`) | 12 (8 sin H1; 2 ya en el MCP) | media | Baja frecuencia, alto impacto sobre todo el programa. **C2 (8-dic, hecha):** `editar_programa` (nombre y parámetros, nunca el slug) y `marcar_setter_por_defecto`, con `configuraPrograma` y puerta `"ficha"` (ADR 0150). La ventana de la cohorte NO entra mientras se define si las cohortes salen del CRM (decisión del 8-dic). |
 | Fuentes y mapeo (`acciones-fuentes.ts`) | 6 | baja | Tocan el ingreso de leads; un mapeo malo falla ruidoso (`MapeoInvalidoError`). |
 | Plataformas y enlaces de pago (`programa/acciones.ts` y una en la ficha del deal) | 7 | baja | Tocan caja; son configuración de arranque. |
 | Integraciones y reporte WhatsApp (`acciones-integraciones.ts`, `acciones-reporte-whatsapp.ts`) | 6 | baja | Secretos y efectos externos; mejor en la app (`restricciones.md#secretos`). |

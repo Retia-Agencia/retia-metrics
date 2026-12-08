@@ -38,6 +38,7 @@ import { confirmarContactoMcp, separarContactoMcp } from "./contactos";
 import { marcarNovedadVistaMcp } from "./marcar-novedad-vista";
 import { copiarObjetivosMcp, guardarObjetivoMcp, quitarObjetivoMcp } from "./objetivos";
 import { guardarUmbralMcp } from "./umbrales";
+import { editarProgramaMcp, marcarSetterPorDefectoMcp } from "./programa";
 import type { AccionMcp } from "./tipos";
 
 export const ACCIONES = [
@@ -92,6 +93,8 @@ export const ACCIONES = [
   quitarObjetivoMcp,
   copiarObjetivosMcp,
   guardarUmbralMcp,
+  editarProgramaMcp,
+  marcarSetterPorDefectoMcp,
 ] as const satisfies readonly AccionMcp[];
 export const CLAVES_DE_ACCION = ACCIONES.map((accion) => accion.clave) as [string, ...string[]];
 
