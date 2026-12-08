@@ -145,15 +145,14 @@ recibe el origen como último parámetro, por defecto `app`; el catálogo y sus 
 
 | Acción | Quién (función central) | Qué hace |
 |---|---|---|
-| `guardar_objetivo` | `editaObjetivo`: administración siempre; paid trafficker solo en métricas de pauta y solo si abre la operación del programa (`editaObjetivosEnMcp`, ADR 0149) | Fija el verde y el amarillo de una métrica de una cohorte; crea si no existe y cambia si existe. La vista previa dice el valor actual → el nuevo con su unidad (COP, ×, %, conteo). |
+| `guardar_objetivo` | `editaObjetivo`: administración siempre; paid trafficker solo en métricas de pauta, en los programas de su alcance (ADR 0150) | Fija el verde y el amarillo de una métrica de una cohorte; crea si no existe y cambia si existe. La vista previa dice el valor actual → el nuevo con su unidad (COP, ×, %, conteo). |
 | `quitar_objetivo` | igual que `guardar_objetivo` | Borra el objetivo (queda en el historial); la vista previa lo avisa y dice que no se deshace. |
 | `copiar_objetivos` | `esAdministrador` | Copia los objetivos activos de una cohorte a otra del mismo programa que no tenga ninguno; la vista previa lista cuáles. |
 | `guardar_umbral` | `configuraPrograma` | Fija el cumplimiento mínimo y los días hábiles seguidos de la alerta de Meta del mes o de la cohorte; crea o cambia. |
 
 Un objetivo se pide por cohorte, métrica y área (el índice único de la tabla), no por id, porque ninguna lectura del MCP lista ids de objetivos.
-Quitar y copiar fijan el programa por la cohorte (una cohorte de otro programa responde «No existe esa cohorte en este programa.»). El paid
-trafficker sin «Opera como closer» no ve estas acciones: la puerta del programa no se le abre (la lista de `puerta: "alcance"` es cerrada, ADR 0149),
-así que abrirle sus objetivos de pauta exige ese ADR.
+Quitar y copiar fijan el programa por la cohorte (una cohorte de otro programa responde «No existe esa cohorte en este programa.»). Las cuatro
+piden el programa con la puerta de su pantalla, la pestaña Programa: `puerta: "alcance"` (ADR 0150), sin membresía de operación.
 
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa` y `registrar_abono`
 devuelven un evento para deshacer. `registrar_abono` devuelve el evento de creación del abono: al deshacerlo, el abono deja de contar
