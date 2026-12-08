@@ -36,21 +36,23 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   paga (471 sin decisión pendiente). Daniel: todavía no se le conecta el MCP; entra con el correo personal y el selector de
   cuenta (521).
 - **Recorrido visual (dev:local, escritorio y 375 px):** Confirmadas quedaba fuera de la tarjeta de Citas, el botón decía
-  «Ver las 1 citas confirmadas» y la lista del Hub pegaba los encabezados en móvil: arreglados en #182. Queda abierto:
-  el pie «Total de la lista · 10 líneas» bajo «9 registros» (una línea es un SKU vendido; falta decidir qué cuenta el
-  encabezado en cada lista). A la sesión del 438 se le pasaron tres rarezas de la tabla de Pauta (costo por agenda «—» en
+  «Ver las 1 citas confirmadas» y la lista del Hub pegaba los encabezados en móvil: arreglados en #182. El pie
+  «Total de la lista · 10 líneas» bajo «9 registros» (una línea es un SKU vendido) se resolvió en #197: cuando ventas y
+  líneas difieren dice las dos («32 ventas, 34 líneas (una por SKU)»), decisión de Mani del 7-dic. A la sesión del 438 se le pasaron tres rarezas de la tabla de Pauta (costo por agenda «—» en
   Total, conversión de la landing que no cuadra con su única semana, tasas de 200 %).
 - **Decisiones que esperan a Mani:** 
-  - El pie de la lista de ventas: «Total de la lista · N líneas» bajo «N registros» (líneas contra registros).
+  - El p95 de Hub › Pauta (438): 11,5 a 13,8 s con 30 peticiones, meta 3 s. El render llena un núcleo de CPU (~0,4 s y
+    1,5 MB de HTML por render), ya no es la base. Opciones en el ticket: (a) evidencia de la tabla semanal por conjunto,
+    (b) evidencia leída al abrir la celda, (c) cerrar el 438 en consultas y llevar el p95 a su propio ticket. Antes de
+    elegir, un perfil de CPU de un render (pedido a la sesión del 438 el 8-dic).
   - La conversión de la landing en Pauta mezcla poblaciones y no cuadra con su única semana.
   - Tasas de 200 %: la definición está aprobada; falta decidir si se explica o se acota.
   - 522: la subfila en USD no dice que es COP convertido.
-  - Los cuatro hallazgos de «Ver solo › Canal» (ticket 420): «Por cuenta» con Orgánico sin efecto ni aviso; filas solo-Meta en «—»; menú «Meta» contra tabla «solo Paid»; tabla semanal a 375 px.
   - MCP: Canal = área; `editar_deal` no cambia el dueño; agendar va por `trabajaLeads` (mismo resultado que la puerta de operación); `confirmar_cambio` no devuelve ids; no hay herramienta de horas disponibles; CS no tiene la lista de Students; el `ubicar` de `marcar_novedad` no tiene actor; `ventas_cohorte` sin lista; la presentación del 416 frente a Q-8; `confirmarComprobante` sigue fuera.
   - Revisar la matriz rol × tool del 386.
-- **Cerrado después, misma noche (8-dic, CI verde):** #184 (3aa0275b, 445: el guardián n-mas-uno es `tests/n-mas-uno-guardian.test.ts`, como pidió Mani, con dos excepciones: los crones de Meta), #189 (7c34ff9a, 438 corte 2: la tabla de Pauta de todos en una tanda, tope 105 a 87) y #191 (5231cac3, 438 corte 3: ROAS y costo por agenda por conjunto; tope de `/hub?seccion=pauta` 29 y fijo, la meta era 70; el orden «por canal» queda fijo por registro, decisión de Mani del 7-dic en la sesión del 438). La otra sesión de Mani mergeó #194 (523).
-- **Sigue:** 438 sigue `en curso`: falta su Done (p95 con 30 peticiones, comparación en claro y oscuro, y el porqué de los topes); 472: leer la ventana de 24 h el 8-dic; 522; el MCP de Daniel queda para después (decisión de Mani); sumar O2 y O3 a la guía de onboarding del MCP; PR de dependabot #157 a #161 abiertos.
-- **Recorrido local:** dos `dev:local` en `localhost` (puertos distintos) se pisan la cookie de sesión de Auth.js porque las cookies son por host y no por puerto; `127.0.0.1:3000` separa la cookie, pero Next bloquea el HMR desde ese origen y la página no hidrata (sirve solo para leer cifras por URL). Antes de un recorrido, ver qué otra sesión usa el local.
+- **Cerrado después, misma noche (8-dic, CI verde):** #184 (3aa0275b, 445: el guardián n-mas-uno es `tests/n-mas-uno-guardian.test.ts`, como pidió Mani, con dos excepciones: los crones de Meta), #189 (7c34ff9a, 438 corte 2: la tabla de Pauta de todos en una tanda, tope 105 a 87) y #191 (5231cac3, 438 corte 3: ROAS y costo por agenda por conjunto; tope de `/hub?seccion=pauta` 29 y fijo, la meta era 70; el orden «por canal» queda fijo por registro, decisión de Mani del 7-dic en la sesión del 438). La otra sesión de Mani mergeó #194 (523). Después: #196 (ff4d5dd4, 420: con un canal sin gasto no sale «Por cuenta», y a 375 px la tabla de Pauta deja ver el Total), #197 (996264a2, las tres decisiones de Mani del 7-dic: la tabla semanal esconde o muestra las filas sin datos, el canal Meta se llama «Meta» en la tabla y el pie de ventas dice ventas y líneas) y #198 (d4e58eb2, 438 mide su Done). Las tres vistas de #196 y #197 se recorrieron en `dev:local` el 8-dic.
+- **Sigue:** 438 sigue `en curso`: topes con su porqué y claro y oscuro hechos; falta el p95 (decisión arriba); 472: leer la ventana de 24 h el 8-dic; 522; el MCP de Daniel queda para después (decisión de Mani); sumar O2 y O3 a la guía de onboarding del MCP; PR de dependabot #157 a #161 abiertos.
+- **Recorrido local:** dos `dev:local` en `localhost` (puertos distintos) se pisan la cookie de sesión de Auth.js porque las cookies son por host y no por puerto; `127.0.0.1:3000` separa la cookie, pero Next bloquea el HMR desde ese origen y la página no hidrata (sirve solo para leer cifras por URL). Antes de un recorrido, ver qué otra sesión usa el local. Si `main` trae migraciones nuevas, la base local también las necesita: sin la 0173 cada carga del Hub falla en el semáforo (`cuentas_publicitarias.sincronizada_ok_en`) con «No pudimos cargar esta pantalla». `npx drizzle-kit migrate` con `DATABASE_URL` y `DATABASE_URL_DIRECTA` apuntando a la URL de `scripts/db-local-url.ts` aplica solo las migraciones; `npm run db:local` además vuelve a sembrar.
 
 ### 7-dic · Pedido de Juanjo (CS): cédula, descarga de Students, CS que opera como closer, y retiro del abono adicional (517 a 520)
 - **En main y producción:** 520 tiempo 1 (PR #172), 517 (PR #173, migración 0171 aplicada; main ya tenía la 0170 del 472, por eso
