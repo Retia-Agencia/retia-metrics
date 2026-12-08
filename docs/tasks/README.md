@@ -136,7 +136,7 @@ Arrancan ya, en paralelo: 500, 502, 505 y 510.
 | [x] | 517 | [La cédula del lead: se registra en la persona y se ve en el deal y en Students](./517-cedula-del-lead.md) | · | done · PR #173 · migración 0171 aplicada · 7-dic · recorrido local (CS edita la cédula con rastro) y en producción (columna y buscador) |
 | [x] | 518 | [Botón «Descargar» en Students](./518-descargar-students.md) | 517 | done · PR #174 · 7-dic · recorrido local y en producción (CSV con BOM, 75 filas = 75 students) |
 | [ ] | 519 | [Cualquier rol con «Opera como closer» trabaja como closer sin perder lo suyo](./519-cs-que-opera-como-closer.md) | · | en main · PR #178 · ADR 0149 · 7-dic: Mani encendió la bandera; Juanjo es dueño posible en Comunicarte · falta que Juanjo confirme su vista (Inbox, Deals, Students) |
-| [ ] | 520 | [Retirar el abono adicional](./520-retirar-el-abono-adicional.md) | · | en main · tiempos 1 y 2 (PR #172 y #188) · migración por aplicar |
+| [ ] | 520 | [Retirar el abono adicional](./520-retirar-el-abono-adicional.md) | · | en main · tiempos 1 y 2 (PR #172 y #188) · migración 0172 aplicada |
 
 
 ## 26 · SKU y MCP: cuatro grupos de cierre (sesión orquestadora, 21-nov)
