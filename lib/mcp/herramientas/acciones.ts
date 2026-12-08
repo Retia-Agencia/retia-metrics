@@ -1,15 +1,17 @@
 import { z, ZodError } from "zod";
 import { ACCIONES, accionPorClave, CLAVES_DE_ACCION } from "@/lib/mcp/acciones";
+import { TIPOS_DE_CREADO } from "@/lib/mcp/acciones/creados";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
 import { MovimientoRechazado } from "@/lib/deals/mover-etapa";
-import { programaEnAlcance } from "@/lib/auth/alcance";
+import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
+import { programaOperativo } from "@/lib/auth/operacion";
 import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { anotarFila, guardarVistaPrevia, leerVistaPreviaConfirmada, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
-import { programaVisible } from "./programa";
+import { programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
 import type { AplicacionAccionMcp, UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
 
@@ -40,12 +42,17 @@ const salidaPreparar = z.object({
   como_confirmar: z.string().describe("Instrucción para confirmar después del sí explícito."),
   texto_para_la_persona: z.string().describe("Resumen legible que debe mostrarse antes de confirmar."),
 }).strict();
+const filaCreado = z.object({
+  tipo: z.enum(TIPOS_DE_CREADO).describe("Qué es el registro creado: persona (el lead_id de crear_deal), deal, llamada, abono, actividad, sku, linea (de un deal) o cohorte."),
+  id: z.string().uuid().describe("Identificador del registro creado, para usarlo tal cual en el siguiente paso."),
+}).strict();
 const filaResultado = z.object({
   objetivo_id: z.string().uuid().describe("Identificador opaco del deal procesado."),
   estado: z.enum(["aplicada", "rechazada"]).describe("Resultado definitivo de esta fila."),
   razon: z.string().nullable().describe("Motivo legible del rechazo, cuando exista."),
   evento_id: z.string().uuid().nullable().describe("Evento con el que puede deshacerse la fila aplicada."),
   aviso: z.string().nullable().default(null).describe("Aviso de un efecto externo que quedó pendiente."),
+  creados: z.array(filaCreado).default([]).describe("Lo que esta fila CREÓ al aplicarse, cada cosa con su id; vacío si solo editó, movió o anuló. Úsalos para encadenar el siguiente paso sin buscarlos."),
 }).strict();
 const salidaConfirmar = z.object({
   id: z.string().uuid().describe("Identificador consumido de la vista previa."),
@@ -127,13 +134,20 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
   puede: (contexto) => contexto.escritura,
   soloLectura: true,
   async ejecutar(contexto, pedido) {
-    const visible = await programaVisible(contexto, pedido.programa);
     const accion = accionPorClave(pedido.accion);
     if (!accion) throw new ErrorDeApp("No existe esa acción.", 404);
     const permitidas = accionesPermitidas(contexto);
     if (!accion.puede(contexto)) {
       throw new ErrorDeApp(`No puedes usar esa acción. Acciones disponibles: ${permitidas.map((a) => a.clave).join(", ") || "ninguna"}.`, 403);
     }
+    // El programa OPERATIVO (ADR 0149), el mismo resolvedor de las acciones de la app: con la
+    // capacidad sola, además, membresía activa. Las acciones de administrar pasan igual (el
+    // administrador opera todo programa que ve, sin consulta extra).
+    const visible = accion.puerta === "ficha"
+      ? await programaDeLaFichaMcp(contexto, pedido.programa)
+      : accion.puerta === "alcance"
+        ? await programaVisible(contexto, pedido.programa)
+        : await programaOperativoMcp(contexto, pedido.programa);
     const analisis = accion.argumentos.safeParse(pedido.argumentos);
     if (!analisis.success) throw errorDeArgumentos(analisis.error, accion as (typeof ACCIONES)[number]);
     const actor = actorDe(contexto);
@@ -143,7 +157,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     const huellas = [];
     for (const objetivo of objetivos) {
       const estado = accion.ubicar
-        ? await accion.ubicar(contexto.db, objetivo)
+        ? await accion.ubicar(contexto.db, objetivo, actor)
         : await ubicacionVisibleDeDeal(contexto.db, alcance, objetivo.id);
       if (!estado || estado.programId !== visible.id) {
         filas.push({ objetivo_id: objetivo.id, nombre: "Sin nombre", antes: null, despues: null, se_puede_aplicar: false, razon: accion.objetivoAusente ?? "No existe ese deal", efecto_externo: accion.efectoExterno });
@@ -214,7 +228,7 @@ function respuestaDeConfirmacion(
   const estructurado = { id, filas, como_deshacer: comoDeshacer };
   const texto = filas.map((fila) => {
     const vista = vistas.get(fila.objetivo_id) ?? { nombre: "Sin nombre", antes: null, despues: null };
-    return `${textoDeFila(vista)}: ${fila.estado}${fila.razon ? `: ${fila.razon}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}${fila.aviso ? ` ${fila.aviso}` : ""}`;
+    return `${textoDeFila(vista)}: ${fila.estado}${fila.razon ? `: ${fila.razon}` : ""}${fila.creados.length ? `; creó ${fila.creados.map((creado) => `${creado.tipo} ${creado.id}`).join(", ")}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}${fila.aviso ? ` ${fila.aviso}` : ""}`;
   }).join("\n");
   return { texto, estructurado };
 }
@@ -240,7 +254,15 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
       guardada = confirmada;
       esReintento = true;
     }
-    if (!await programaEnAlcance(contexto.session.user.id, contexto.rol, guardada.programId, contexto.db)) {
+    // Se vuelve a preguntar al confirmar: la membresía pudo caerse entre la vista previa y el sí.
+    const actorDeOperacion = { userId: contexto.session.user.id, rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser };
+    const accionGuardada = accionPorClave(guardada.accion);
+    const programaSigue = accionGuardada?.puerta === "ficha"
+      ? (await programaDeLaFichaPorId(contexto.session.user.id, contexto.rol, guardada.programId, contexto.db)) != null
+      : accionGuardada?.puerta === "alcance"
+        ? await programaEnAlcance(contexto.session.user.id, contexto.rol, guardada.programId, contexto.db)
+        : await programaOperativo(contexto.db, actorDeOperacion, guardada.programId);
+    if (!programaSigue) {
       throw new ErrorDeApp("No existe ese programa.", 404);
     }
     const accion = accionPorClave(guardada.accion);
@@ -264,6 +286,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         razon: "No se aplicó: prepárala de nuevo.",
         evento_id: null,
         aviso: null,
+        creados: [],
       });
       return respuestaDeConfirmacion(guardada.id, filas, vistas);
     }
@@ -271,7 +294,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
     for (const objetivo of objetivos) {
       const vista = vistas.get(objetivo.id);
       if (!vista?.se_puede_aplicar) {
-        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: vista?.razon ?? "La vista previa rechazó esta fila.", evento_id: null, aviso: null };
+        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: vista?.razon ?? "La vista previa rechazó esta fila.", evento_id: null, aviso: null, creados: [] };
         await anotarFila(contexto.db, guardada.id, fila);
         filas.push(fila);
         continue;
@@ -292,7 +315,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
             ? (await eventosDeshacibles(tx, actor, objetivo.id)).filter((evento) => !anteriores.has(evento.id) && evento.puedeDeshacer)
             : [];
           const nuevo = accion.seDeshace ? accion.eventoDeshacer?.(nuevos, objetivo) : null;
-          const resultado = { objetivo_id: objetivo.id, estado: "aplicada" as const, razon: null, evento_id: nuevo?.id ?? null, aviso: null };
+          const resultado = { objetivo_id: objetivo.id, estado: "aplicada" as const, razon: null, evento_id: nuevo?.id ?? null, aviso: null, creados: accion.creados(aplicacion, objetivo) };
           await anotarFila(tx, guardada.id, resultado);
           return { fila: resultado, diferido: diferidoDe(aplicacion) };
         });
@@ -315,7 +338,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         filas.push(fila);
       } catch (error) {
         const falla = mensajeDeError(error);
-        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: falla.mensaje, evento_id: null, aviso: null };
+        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: falla.mensaje, evento_id: null, aviso: null, creados: [] };
         await anotarFila(contexto.db, guardada.id, fila);
         filas.push(fila);
       }

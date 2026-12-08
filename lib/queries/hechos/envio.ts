@@ -4,18 +4,20 @@ import { sources, submissions } from "@/lib/db/schema";
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import type { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import {
   aplicarPagina,
   condicionesDeFiltros,
   expresionDeOrden,
   filtrosEfectivos,
+  repartirPorPrograma,
   seleccionarDimensiones,
   totalDeConsulta,
 } from "@/lib/queries/hechos/consultar";
 import type {
   ConsultaAgrupada,
   ConsultaDeLista,
+  Filtros,
   ListaPaginada,
 } from "@/lib/queries/hechos/dimensiones";
 import { anclaEnvio, dimensionesDeFecha } from "@/lib/queries/hechos/fechas";
@@ -155,17 +157,28 @@ export function filtroDeEnvios({
   return and(alcance(programId, rango, universo), condicionesDeFiltros(dimensiones, filtros));
 }
 
+/** Un programa de una lectura de envíos por conjunto (438): su programa, su rango y sus filtros. */
+export type ProgramaDeEnvios<D extends DimensionEnvio> = { programId: string; rango: { desde: string; hasta: string }; filtros?: Filtros<D> };
+/** Lo que comparten los programas de una lectura por conjunto: cómo se agrupa y el universo de envíos. */
+type ComunDeEnvios<D extends DimensionEnvio> = Omit<ConUniverso<ConsultaAgrupada<D, D | MedidaEnvio>>, "programId" | "rango" | "filtros" | "filtrosDeSku">;
+type FilaAgrupada<D extends DimensionEnvio> = Record<D, string | null> & { envios: number };
+
+/**
+ * La consulta agrupada de VARIOS programas (438): el OR del filtro de siempre de cada uno (`filtroDeEnvios`, con su rango
+ * y sus filtros) y el programa en el select y el group by para repartir las filas. Con un programa es la de siempre.
+ */
 function consultaAgrupada<D extends DimensionEnvio>(
   db: Db,
-  opciones: ConUniverso<ConsultaAgrupada<D, D | MedidaEnvio>>,
+  programas: readonly ProgramaDeEnvios<D>[],
+  opciones: ComunDeEnvios<D>,
 ) {
   const elegidas = seleccionarDimensiones(dimensiones, opciones.agruparPor);
   let consulta = db
-    .select({ ...elegidas, envios: sql<number>`count(*)::int` })
+    .select({ programId: sources.programId, ...elegidas, envios: sql<number>`count(*)::int` })
     .from(submissions)
     .innerJoin(sources, eq(sources.id, submissions.sourceId))
-    .where(filtroDeEnvios(opciones))
-    .groupBy(...opciones.agruparPor.map((nombre) => dimensiones[nombre]))
+    .where(or(...programas.map((programa) => filtroDeEnvios({ ...programa, universo: opciones.universo }))))
+    .groupBy(sources.programId, ...opciones.agruparPor.map((nombre) => dimensiones[nombre]))
     .$dynamic();
   const ordenables = { ...dimensiones, envios: sql<number>`count(*)::int` };
   const orden = expresionDeOrden(ordenables, opciones.orden);
@@ -173,19 +186,41 @@ function consultaAgrupada<D extends DimensionEnvio>(
   return consulta;
 }
 
+/** Las partes de la clave de memoria de un programa agrupado: las de `agrupar` de un programa, así las dos comparten la lectura. */
+function partesDeClaveDeAgrupar<D extends DimensionEnvio>(programa: ProgramaDeEnvios<D>, opciones: ComunDeEnvios<D>): unknown[] {
+  return [programa.programId, programa.rango.desde, programa.rango.hasta, opciones.agruparPor, filtrosEfectivos(programa.filtros),
+    opciones.orden, opciones.pagina, opciones.universo];
+}
+
 export async function agrupar<D extends DimensionEnvio>(
   db: Db,
   opciones: ConUniverso<ConsultaAgrupada<D, D | MedidaEnvio>>,
-): Promise<Array<Record<D, string | null> & { envios: number }>> {
-  return unaVezPorSolicitud(db, claveDe("agruparEnvios", opciones.programId, opciones.rango.desde,
-    opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.orden, opciones.pagina, opciones.universo), async () =>
-    await aplicarPagina(consultaAgrupada(db, opciones), opciones.pagina) as Array<Record<D, string | null> & { envios: number }>);
+): Promise<Array<FilaAgrupada<D>>> {
+  return unaVezPorSolicitud(db, claveDe("agruparEnvios", ...partesDeClaveDeAgrupar(opciones, opciones)), async () => repartirPorPrograma([opciones],
+    await aplicarPagina(consultaAgrupada(db, [opciones], opciones), opciones.pagina) as Array<FilaAgrupada<D> & { programId: string }>)[0]);
+}
+
+/**
+ * Los envíos agrupados de VARIOS programas en una consulta (438), un resultado por programa en el orden pedido. Cada
+ * programa queda en la memoria con la clave de `agrupar`: quien lo pida solo después no vuelve a la base. Sin página:
+ * una página de filas mezcladas no es la página de ningún programa.
+ */
+export async function agruparDeProgramas<D extends DimensionEnvio>(
+  db: Db,
+  opciones: Omit<ComunDeEnvios<D>, "pagina"> & { programas: readonly ProgramaDeEnvios<D>[] },
+): Promise<Array<Array<FilaAgrupada<D>>>> {
+  // Las filas se reparten por programa: un programa repetido no sabría cuáles son suyas.
+  if (new Set(opciones.programas.map((programa) => programa.programId)).size < opciones.programas.length) {
+    throw new Error("agruparDeProgramas: cada programa entra una sola vez");
+  }
+  return unaVezPorElemento(db, opciones.programas, (programa) => claveDe("agruparEnvios", ...partesDeClaveDeAgrupar(programa, opciones)), async (faltantes) =>
+    repartirPorPrograma(faltantes, await consultaAgrupada(db, faltantes, opciones) as Array<FilaAgrupada<D> & { programId: string }>));
 }
 
 export async function contarGrupos<D extends DimensionEnvio>(db: Db, opciones: ConUniverso<ConsultaAgrupada<D, D | MedidaEnvio>>): Promise<number> {
   return unaVezPorSolicitud(db, claveDe("contarGruposDeEnvios", opciones.programId, opciones.rango.desde,
     opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.orden, opciones.universo), () =>
-    totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined })));
+    totalDeConsulta(db, consultaAgrupada(db, [opciones], { ...opciones, pagina: undefined })));
 }
 
 export async function listar<D extends DimensionEnvio = DimensionEnvio>(

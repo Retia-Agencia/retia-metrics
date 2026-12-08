@@ -5,35 +5,114 @@
 
 ## Prompt para arrancar la próxima sesión
 
-> Copiar y pegar tal cual. **Reescrito corto el 1-oct (sesión de Mani: olas y checkpoints).** El largo, que
-> acumulaba las sesiones 53 a 68: `git show df6b1be:docs/agents/handoff.md`. Lo de cada sesión sigue en Memory.
+> Copiar y pegar tal cual. **Reescrito corto el 7-dic.** El prompt largo viejo (sesiones 53 a 68):
+> `git show df6b1be:docs/agents/handoff.md`. Lo de cada sesión sigue en Memory.
 
 ```
-Seguimos con el CRM de Retia (sesión de Mani, orquestadora; sesiones hijas en Sonnet medium, una por frente, la padre revisa e integra).
-Lee AGENTS.md y la entrada "18-nov" en Memory de docs/agents/handoff.md. Todo es un PR (20-nov): la hija rebasa sobre origin/main,
-empuja su rama y abre el PR, sin mergear y sin correr tests en local; la padre lee el diff, espera el CI verde del PR y mergea. Migraciones: las genera la hija, las aplica la padre con el ok de Mani.
-Estado: main en el commit de este handoff (CI verde), con #37 a #42 dentro. La 0152 (mcp_lectura) está aplicada en producción.
-Lo que sigue, cada punto se puede abrir como una sesión aparte:
-0. PRIORIDAD (21-nov): SKUs por deal. Lee la entrada "21-nov" en Memory. En main y producción: 459 a 462, 464 y 465 (PR 58 a 65),
-   migraciones 0158 y 0159 aplicadas. Falta: recorrido en producción con un closer, re-colgado de `sin_clasificar` cuando Michael cree
-   los SKUs (ok de Mani), avisarle a Alejo que el 464 lo tomó esta sesión, y al final el 463 (destructiva).
-1. 407: llamar `consultar_datos` y `definiciones_de_metricas` desde un cliente MCP reconectado (Claude con el conector del CRM) como
-   developer, gerente y paid trafficker. Probar la petición forjada (programa ajeno, `set_config`, varias sentencias). Después, fase 2:
-   `lib/queries/hechos` lee las vistas de `mcp_lectura` (una sola definición), `siguientes_pasos` y prompts MCP.
-2. Cargador por conjunto de la tabla semanal de Pauta (`lib/queries/hechos/pauta-semanal.ts`): número fijo de consultas para N programas.
-   Con él, el Hub de todos › Pauta vuelve a pintar la tabla de cada programa (hoy solo enlaza; tope 167). Va con el 438 y el 445.
-3. 420: «Ver solo › Canal» = plataforma; atajos «Últimos 7 · 14 · 28 días» en todo el Hub, sin quitar «Elegir fechas» ni los meses
-   (enmienda el ADR 0067/0106). Decidido por Mani el 18-nov.
-4. 419 E-6/E-7: la rama vieja de Comercial y Hoy por programa dentro de /hub, las gráficas de Dinero, el Info de Hoy; visual en claro y a
-   375 px; recorrido como paid trafficker. Mani revisa las fichas nuevas listadas en el 419.
-5. Auditoría (docs/auditoria-coherencia-2026-11-18.md §7): D-10 (falta decidir cómo se marca un lead de prueba), D-4, D-6, D-9, D-12, D-14.
-   D-7 son ventas sin registrar (6 de Comunicarte, 7 de Tactical): las pasa Pauta o los closers, no es código.
-6. 456: confirmar con la base viva cuánto se movieron las ventas por mes y decidir el índice `abonos(deal_id, fecha)`.
-7. Lo que venía de antes: 421 fase 2 («Confirmadas»), 417 (plan de inversión, migración con ok), 438 y 445.
-Pendiente de Mani: revocar y reemitir el token Bearer del MCP impreso el 14-nov; avisarle a Alejo que la UI del 419, 420 y 422 la tomó
-esta sesión (decisión de Mani del 18-nov). Commits con archivos nombrados, pull --rebase antes de push. Al cerrar, actualiza este handoff.
+Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, una por frente).
+Lee AGENTS.md y la entrada «8-dic · Decisiones de Pauta y matriz del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esa entrada.
+Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
+Un PR solo de docs se mergea sin esperar, salvo que toque el tracker. Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
+Sigue (9-dic): 386 configuración C2 (programa y cohortes, puerta "ficha" del ADR 0150); guía de onboarding del MCP (sumar O2, O3,
+lecturas students y horas_disponibles, y objetivos y umbrales); dependabot #157 a #161; alertas del grupo Health sin atender.
+Esperan a Mani: test:humo del 433; carga de TRM del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas
+(473, 519, 512, 407, y el paid con objetivos de pauta por el MCP); avisar a Daniel (456).
+Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de enero de 2027.
+Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 8-dic · Decisiones de Pauta y matriz del MCP cerradas, cuatro tandas en main y recorridos (sesión orquestadora de Mani, hijas en Sonnet)
+- **En main (squash, CI verde):** #206 (9d421df8, Pauta: conversión de la landing solo con días con vistas de Meta, tasas sobre
+  100 % con nota «la venta cuenta en el periodo del pago», 522 declara COP convertido; Codex sin hallazgos), #208 (matriz rol × tool
+  revisada con Mani), #209 (`marcar_novedad_vista` ya no distingue una novedad ajena de una inexistente: `ubicar(db, objetivo, actor)`;
+  «Ventas de esta cohorte de registro» abre su lista `pauta_meta`), #210 (`confirmar_cambio` devuelve `creados: [{tipo, id}]`,
+  declarado en `AccionMcp`), #211 (lecturas `students` con `veStudents` y `horas_disponibles` con `trabajaLeads`) y #212 (tracker).
+- **Refutado en #209:** «el MCP dice área y la pantalla Canal» es falso: la pantalla también dice «Área» (lista del Hub y Operación);
+  solo «Ver solo › Canal» dice Canal, y `canal` ya es otro parámetro del MCP. Unificar el vocabulario de pantalla sería decisión aparte.
+  `vendido_cohorte` sigue sin lista: las filas de `pauta_meta` no traen monto.
+- **Verificado (8-dic):** 426 done (el cierre de las 9 p.m. llega a diario al grupo desde el 26-nov), 523 done (0173 en producción),
+  435 done (rutas con sesión en producción, 24 h sin 5xx), 431, 432 y 434 done (recorrido en `dev:local`, programa
+  «Recorrido Ocho Dic» creado en la base local). 456: el Hub de producción da Comunicarte octubre 39 y 1-17 nov 12, igual que la base.
+  473: 2 abonos de septiembre (3 y 8) sin TRM porque `tasas_cambio` empieza el 16-sep; Students como developer bien.
+- **Después, en main:** #214 (ec686dd3, configuración C1 del 386: `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos` y
+  `guardar_umbral`; tope 76 a 60; Codex halló el área canónica y el bloqueo de la huella, corregidos antes del merge), #215 (tracker) y
+  #216 (f31069e4, ADR 0150: la puerta del programa de una acción MCP es la de su pantalla; el paid edita sus objetivos de pauta sin
+  «Opera como closer»; la pestaña Programa usa la puerta `"ficha"` y abre programas inactivos a administración, hallazgo de Codex).
+  522 done: Mani aceptó el texto.
+- **Esperan a Mani:** `test:humo` del 433 (lo pide el ticket y `feedback-loops.md:25` lo prohíbe en local);
+  carga de TRM histórica del 3 y 8 de septiembre (escribe en producción); recorridos con cuentas ajenas (473 closer y CS, 519 Juanjo,
+  512 closer, 407 tokens forjados); avisar a Daniel que las ventas de meses cerrados pueden moverse (456).
+- **Hallazgo de paso:** el grupo CRM Retia - Health repite cada noche «Comunícate con Confianza lleva 144 h sin envíos» y 5 sobres con
+  error por programa; nadie lo ha atendido.
+
+### 7-dic · MCP con paridad de operación, Pauta «Ver solo › Canal», Confirmadas y recorrido visual (sesión orquestadora de Mani, hijas en Sonnet)
+- **En main (squash, CI verde):** #167 (474: las lecturas del MCP sacan el alcance del rol, nunca de cookies), #168 (438: la
+  tabla de Pauta lee el dinero de todas sus columnas de una vez), #169 (472: `search_path` fijo en 2 funciones; el título
+  dice 8, se midió y solo 2 lo necesitaban), #170 (421 fase 2: Confirmadas como línea de Citas), #175 (414 H-3: toda celda de
+  la tabla de Pauta cuenta lo mismo que su lista), #176 (386 O1: cobro y onboarding en el MCP), #182 (dbb9c78c, recorrido visual), #185 (c77d9d64, main en verde y ticket 522), #181 (f1d3c38f, 438 corte 1), #177 (64464a3a, 386 O3: agendar, reagendar, editar deal y próxima cohorte), #179 (efb706a7, 420 fase 3 «Ver solo › Canal» y cierre del 416), #183 (770dc311, `npm run seed:recorrido` para la base local), #186 (39923321, 438 corte 4) y #180 (25d09173, 386 O2: bandeja, personas y contactos). La otra sesión de Mani mergeó #173, #174, #178 (ADR 0149) #188 (520 tiempo 2) con la migración 0172 aplicada, y los docs #187 y #190.
+- **Producción:** migración 0170 aplicada el 7-dic con el ok de Mani (dos `ALTER FUNCTION ... SET search_path = ''`).
+  Calendly bajó de 160 ms de mínimo a 0,07 / 0,04 / 12,5 ms de promedio (pg_stat_statements, misma tarde; falta la ventana
+  limpia de 24 h). Quedan 6 WARN 0011 aceptados: funciones `IMMUTABLE` que con `search_path` dejan de ser inline y las
+  vistas se vuelven ~2,3× más lentas (lista exacta en `tests/mcp-lectura-vistas.test.ts`, `SIN_SEARCH_PATH_ACEPTADAS`).
+- **Decisiones de Mani del 7-dic:** el MCP deja a cada rol hacer desde una IA lo que hace en la UI, según su alcance (CS sí,
+  Media fuera; operación primero, configuración después). ADR 0146: enmienda de Confirmadas aceptada. Supabase Pro ya se
+  paga (471 sin decisión pendiente). Daniel: todavía no se le conecta el MCP; entra con el correo personal y el selector de
+  cuenta (521).
+- **Recorrido visual (dev:local, escritorio y 375 px):** Confirmadas quedaba fuera de la tarjeta de Citas, el botón decía
+  «Ver las 1 citas confirmadas» y la lista del Hub pegaba los encabezados en móvil: arreglados en #182. El pie
+  «Total de la lista · 10 líneas» bajo «9 registros» (una línea es un SKU vendido) se resolvió en #197: cuando ventas y
+  líneas difieren dice las dos («32 ventas, 34 líneas (una por SKU)»), decisión de Mani del 7-dic. A la sesión del 438 se le pasaron tres rarezas de la tabla de Pauta (costo por agenda «—» en
+  Total, conversión de la landing que no cuadra con su única semana, tasas de 200 %).
+- **Decisiones que esperan a Mani:** 
+  - ~~Conversión de la landing, tasas de 200 % y 522~~: decididas por Mani el 8-dic y en main con #206 (9d421df8, CI verde,
+    revisión de Codex sin hallazgos). La conversión solo cuenta registros de días con vistas de Meta («N días sin vistas de
+    Meta»); las tasas sobre 100 % no se acotan y llevan nota («la venta cuenta en el periodo del pago»); la subfila en USD dice
+    «COP convertido con la TRM del día» y el orden nombra los días sin TRM. 522 sigue en curso: falta el recorrido en dev:local.
+  - MCP (propuesta del 8-dic, espera el sí de Mani: lista de Students para CS, `horas_disponibles`, ids en `confirmar_cambio`, `editar_deal` sin dueño documentado, Canal/actor/lista de `ventas_cohorte` como arreglos de regla, configuración empieza por objetivos y umbrales; Q4, Q6, Q10 ya resueltas): Canal = área; `editar_deal` no cambia el dueño; agendar va por `trabajaLeads` (mismo resultado que la puerta de operación); `confirmar_cambio` no devuelve ids; no hay herramienta de horas disponibles; CS no tiene la lista de Students; el `ubicar` de `marcar_novedad` no tiene actor; `ventas_cohorte` sin lista; la presentación del 416 frente a Q-8; `confirmarComprobante` sigue fuera.
+  - Revisar la matriz rol × tool del 386.
+- **Cerrado después, misma noche (8-dic, CI verde):** #184 (3aa0275b, 445: el guardián n-mas-uno es `tests/n-mas-uno-guardian.test.ts`, como pidió Mani, con dos excepciones: los crones de Meta), #189 (7c34ff9a, 438 corte 2: la tabla de Pauta de todos en una tanda, tope 105 a 87) y #191 (5231cac3, 438 corte 3: ROAS y costo por agenda por conjunto; tope de `/hub?seccion=pauta` 29 y fijo, la meta era 70; el orden «por canal» queda fijo por registro, decisión de Mani del 7-dic en la sesión del 438). La otra sesión de Mani mergeó #194 (523). Después: #196 (ff4d5dd4, 420: con un canal sin gasto no sale «Por cuenta», y a 375 px la tabla de Pauta deja ver el Total), #197 (996264a2, las tres decisiones de Mani del 7-dic: la tabla semanal esconde o muestra las filas sin datos, el canal Meta se llama «Meta» en la tabla y el pie de ventas dice ventas y líneas) y #198 (d4e58eb2, 438 mide su Done). Las tres vistas de #196 y #197 se recorrieron en `dev:local` el 8-dic.
+- **p95 de Pauta (8-dic, decidido y cerrado):** el perfil de CPU de un render (sesión del 438) mostró que el 43 % del hilo era
+  crear un `Intl.DateTimeFormat` en cada llamada, no las consultas. Mani eligió cerrar el 438 en consultas (`done`) y abrir
+  el 524 con dos pasos medidos: #201 (138a5892, los helpers de `lib/format.ts` y `aIso` reutilizan su formateador; misma
+  salida en 30.954 instantes; p95 de 11 a 5,7-6,0 s) y #202 (3667aa1d, la evidencia de cada celda de la tabla semanal se
+  lee al abrirla con `evidenciaDeCeldaSemanalAccion`; 3.240 celdas sin diferencias; revisión adversarial de Codex sin
+  hallazgos). Sobre `main` 3667aa1d el p95 con 30 quedó en 2,4 a 2,6 s en las dos rutas de Pauta (meta 3 s); 524 `done`
+  en #203. Recorrido local: la celda de Ventas trae su evidencia al abrir el panel y cuadra con la cifra.
+- **472 cerrado (8-dic):** en la ventana desde el reset del 1-dic (6,4 días, después del despliegue de Calendly) las
+  tres consultas de Calendly promedian 0,07, 12,6 y 0,03 ms (antes 170, 258 y 42 ms; meta 20). Del advisor solo quedan
+  los avisos aceptados: 6 de 0011 (`IMMUTABLE`) y `btree_gist`, comprobados con su SQL equivalente porque el conector de
+  Supabase de la sesión no ve el proyecto de Retia. Tabla por consulta en el ticket.
+- **Sigue:** 522; el MCP de Daniel queda para después (decisión de Mani); sumar O2 y O3 a la guía de onboarding del MCP; PR de dependabot #157 a #161 abiertos.
+- **Recorrido local:** dos `dev:local` en `localhost` (puertos distintos) se pisan la cookie de sesión de Auth.js porque las cookies son por host y no por puerto; `127.0.0.1:3000` separa la cookie, pero Next bloquea el HMR desde ese origen y la página no hidrata (sirve solo para leer cifras por URL). Antes de un recorrido, ver qué otra sesión usa el local. Si `main` trae migraciones nuevas, la base local también las necesita: sin la 0173 cada carga del Hub falla en el semáforo (`cuentas_publicitarias.sincronizada_ok_en`) con «No pudimos cargar esta pantalla». `npx drizzle-kit migrate` con `DATABASE_URL` y `DATABASE_URL_DIRECTA` apuntando a la URL de `scripts/db-local-url.ts` aplica solo las migraciones; `npm run db:local` además vuelve a sembrar.
+
+### 7-dic · Pedido de Juanjo (CS): cédula, descarga de Students, CS que opera como closer, y retiro del abono adicional (517 a 520)
+- **En main y producción:** 520 tiempo 1 (PR #172), 517 (PR #173, migración 0171 aplicada; main ya tenía la 0170 del 472, por eso
+  la cédula renumeró a 0171), 518 (PR #174) y 519 (PR #178, squash `39270e45`, ADR 0149; la bandera sigue apagada). Estados de
+  los tickets en `a05d8ae7`. Script `scripts/520-retirar-adicionales.ts --aplicar` corrido con el ok de Mani: los
+  3 abonos `adicional` (1 vigente, 2 anulados) pasaron a `ticket` con rastro; 0 `adicional` en producción, la línea del 1:1 de Rosario
+  con saldo 0, el deal sigue en Abonado y la caja de octubre no cambió (USD 24.529 Comunicarte, 18.675 Tactical, 3.014 Confianza).
+- **Decidido por Mani (7-dic):** la cédula es un solo campo sin tipo y opcional. La venta del 1:1 de Rosario (deal `bf940c18`, solo
+  tenía el abono adicional) pasa a contar el 21-oct y no el 7-dic: Ventas de octubre +1 y de diciembre -1 (primer pago, ADR 0136).
+- **Permisos:** `fijaCedula` decide por rol (`marcaOnboardingDelPrograma`), no por la bandera: el CS que además opera como closer no
+  pierde la cédula de los students ajenos. 519 pasó cuatro rondas de revisión adversarial de Codex: la membresía se exige con un solo
+  resolvedor (`programaOperativo`, `lib/auth/operacion.ts`) en acciones, CSV y MCP, la ficha del lead abre por capacidad y el menú
+  solo ofrece operación en los programas que la persona opera. La puerta `alcance` del MCP (solo ver el programa, sin
+  membresía) es una lista cerrada: `marcar_onboarded` y `desmarcar_onboarded`; un guardián en `tests/mcp-acciones-alcance.test.ts`
+  falla si otra acción la declara, y ampliarla exige un ADR que enmiende el 0149.
+- **Recorrido visual** (base local, `retia.localhost:3010` por la cookie compartida con otro servidor en `localhost:3000`): CS sin y
+  con bandera, closer ajeno (solo lectura) y gerente (caja sin desglose de adicionales), en oscuro, claro y 375 px. Dejó dos arreglos:
+  el buscador anuncia la cédula y el CSV trae el nombre del SKU (no solo el código).
+- **CI:** entre 19:18 y ~19:45 UTC Actions dio `startup_failure` en todo el repo (también main); se recuperó solo. Un push hecho en
+  esa ventana no tiene corrida: se relanza con un commit vacío.
+- **Producción (7-dic, tarde):** Mani encendió «Opera como closer» a Juanjo Gaitan (customer success, membresía activa en
+  Comunicarte). Juanjo ya sale como dueño posible en «Editar deal»; en el filtro de closers del Hub aparecerá cuando tenga un
+  deal, una llamada o un abono (`closersConCuenta`, `lib/queries/dashboard.ts:762`), no antes. Students muestra la columna
+  Cédula y el buscador la anuncia; el CSV baja con BOM y 75 filas (= 75 students). Revisado con la sesión de developer.
+- **Falta:** 520 tiempo 2, lo toma la sesión padre (borrar `abonos.concepto` y el enum en dos tiempos; reescribir los fixtures que pasan
+  `concepto: "adicional"` a `abonoDePrueba`, y `lib/deshacer/registro.ts:211`, `lib/deals/venta-de-la-pasarela.ts:178`). Que Juanjo
+  confirme su vista en producción (Inbox, Deals, Students; solo él puede entrar con su cuenta) y que Daniel o Alejo vean que sale
+  como closer en Hub, Mi espacio y comisiones cuando tenga su primer deal.
 
 ### 1-dic · MCP del closer: reja central de alcance (386) y guía de onboarding (sesión de Mani)
 - **En main:** PR #115 (squash `24143448`, CI verde). Reja central de visibilidad en `preparar_accion` y `confirmar_cambio`
@@ -50,8 +129,7 @@ esta sesión (decisión de Mani del 18-nov). Commits con archivos nombrados, pul
   por rol (Closer, Gerencia, Pauta, Customer success, Media). La pestaña Closer ya muestra esta tanda como
   "Nuevo desde el 1-dic". Sin verificar: que Claude pida el scope `escritura` al
   conectarse (el CRM solo lo da si se pide; la guía pide revisar la pantalla de permiso).
-- **Sigue, próxima sesión de MCP:** 474 (las lecturas `buscar` y `tablero_de_deals` todavía leen cookies vía
-  `alcanceDeDeals`), tanda media de `docs/mcp-matriz-rol-tool.md` §3.2, `anotar` con reagenda y próxima cohorte, y la
+- **Sigue, próxima sesión de MCP:** tanda media de `docs/mcp-matriz-rol-tool.md` §3.2, `anotar` con reagenda y próxima cohorte, y la
   matriz revisada con Mani. Fuera por ahora: Calendly, crear persona o deal, subir archivos, ceder deal.
 
 ### 27-nov · Reportes de Maru: comprobante "Error interno", Agendado sin cita y SKUs del "+" (sesión de Mani)

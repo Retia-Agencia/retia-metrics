@@ -80,7 +80,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
   const veEquipo = veEquipoComercial(rol);
   const veLeads = veLeadsDePauta(rol);
   const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
-  const { metrica, closer, moneda, cohorte, origen: origenDeal, tipo_de_cita: tipoDeCita, tipo_de_cierre: tipoDeCierre, etapa, antiguedad, pagina = 1, resultado, categoria, tipo, area, orden, escalon, grupo, calidad, pago, nivel, id, paso } = validado.data;
+  const { metrica, closer, moneda, cohorte, origen: origenDeal, tipo_de_cita: tipoDeCita, confirmacion, tipo_de_cierre: tipoDeCierre, etapa, antiguedad, pagina = 1, resultado, categoria, tipo, area, orden, escalon, grupo, calidad, pago, nivel, id, paso } = validado.data;
   const { source: sourceNormalizado, medium: mediumNormalizado, canal: canalNormalizado, campaign: campaignNormalizado } = normalizarFiltrosDeOrigen(validado.data);
   if (!combinacionDeFiltrosValida(validado.data, { esAdmin })) notFound();
   const vista = await cargarDatosDeListaDelPrograma(db, {
@@ -94,6 +94,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
     ...filtrosDeSku,
     origenDeal,
     tipoDeCita,
+    confirmacion,
     tipoDeCierre,
     etapa,
     antiguedad,
@@ -134,6 +135,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
     ...filtrosDeSku,
     origenDeal,
     tipoDeCita,
+    confirmacion,
     tipoDeCierre,
     subconjunto: { etapa, antiguedad },
     filtrosDeOrigen: { source: sourceNormalizado, medium: mediumNormalizado, campaign: campaignNormalizado, resultado, categoria, tipo, area, canal: canalNormalizado },
@@ -192,6 +194,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
           {campaignNormalizado !== undefined ? <Badge variant="secondary">Campaña: {campaignNormalizado ?? "—"}</Badge> : null}
           {tipo ? <Badge variant="secondary">{tipo === "parcial" ? "Solo parciales" : "Solo completos"}</Badge> : null}
           {tipoDeCita ? <Badge variant="secondary">Tipo de cita: {TIPOS_DE_CITA[tipoDeCita].nombre}</Badge> : null}
+          {confirmacion ? <Badge variant="secondary">Solo confirmadas</Badge> : null}
           {tipoDeCierre ? <Badge variant="secondary">Tipo de cierre: {NOMBRE_DE_TIPO_DE_CIERRE[tipoDeCierre]}</Badge> : null}
           {categoria ? <Badge variant="secondary">{categoria === "sin_utm" ? "Sin UTM" : categoria === "macro" ? "Plantilla sin completar" : categoria === "con_utm" ? "Con UTM" : "Pieza desconocida"}</Badge> : null}
           <Button variant="outline" nativeButton={false} render={<a href={enlaceCsv(slug, busqueda, "leads")} />}>Descargar leads</Button>
@@ -209,7 +212,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
         <Card>
           <CardContent className="overflow-x-auto pt-4">
             {lista.filas.length === 0 ? <p>No hay filas en esta página para los filtros elegidos.</p> : (
-              esListaDeLlamadas ? <table className="w-full text-sm">
+              esListaDeLlamadas ? <table className="w-full min-w-[40rem] text-sm [&_th]:pb-2 [&_th]:pr-3 [&_td]:pr-3">
                 <thead><tr className="text-left"><th>Persona</th><th>Closer</th><th>Hora</th><th>Resultado</th></tr></thead>
                 <tbody className="divide-y">
                   {lista.filas.map((fila) => <tr key={fila.id}>
@@ -219,7 +222,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                     <td>{fila.resultado ? ETIQUETA_DE_RESULTADO[fila.resultado as keyof typeof ETIQUETA_DE_RESULTADO] ?? fila.resultado : "Sin resultado"}</td>
                   </tr>)}
                 </tbody>
-              </table> : <table className="w-full text-sm">
+              </table> : <table className="w-full min-w-[40rem] text-sm [&_th]:pb-2 [&_th]:pr-3 [&_td]:pr-3">
                 <thead><tr className="text-left">{(veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen))) ? <th>Persona</th> : null}{veEquipo ? <th>Closer</th> : null}<th>Etapa</th><th>{metrica === "no_agendaron" ? <Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("envio")}>Fecha de envío</Enlace> : "Fecha"}</th><th>Días</th>{metrica === "no_agendaron" ? <th><Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("actividad")}>Última actividad</Enlace></th> : conVentas ? <CabecerasDeVentas /> : <CabeceraDeImporte metrica={metrica} />}{veEquipo ? <th>Deal</th> : null}</tr></thead>
                 <tbody className="divide-y">
                   {lista.filas.map((fila) => (
@@ -236,7 +239,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                     </tr>
                   ))}
                 </tbody>
-                {conVentas ? <PieDeVentas dinero={lista.dinero} columnasAntes={[veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen)), veEquipo, true, true, true].filter(Boolean).length} columnasDespues={veEquipo ? 1 : 0} /> : null}
+                {conVentas ? <PieDeVentas dinero={lista.dinero} registros={lista.subtotal.cantidad} columnasAntes={[veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen)), veEquipo, true, true, true].filter(Boolean).length} columnasDespues={veEquipo ? 1 : 0} /> : null}
               </table>
             )}
           </CardContent>

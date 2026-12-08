@@ -126,7 +126,7 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
                         </tr>
                       ))}
                     </tbody>
-                    {conVentas ? <PieDeVentas dinero={seccion.dinero} columnasAntes={4} columnasDespues={1} /> : null}
+                    {conVentas ? <PieDeVentas dinero={seccion.dinero} registros={seccion.subtotal.cantidad} columnasAntes={4} columnasDespues={1} /> : null}
                   </table>
                 )}
               </CardContent>

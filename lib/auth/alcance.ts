@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, type SQL } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
 import { miembrosPrograma, programs, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -179,21 +179,40 @@ export async function programaDeLaFichaPorSlug(
   slug: string,
   dbInyectada?: Db,
 ): Promise<ProgramaDeLaFicha | null> {
-  // Sin base inyectada, la lectura de visibles se comparte con el layout (una vez por request).
-  const db = dbInyectada ?? dbDeLaApp;
   const visible = await programaVisiblePorSlug(userId, rol, slug, dbInyectada);
-  if (visible) return { ...visible, activo: true };
-  if (!esAdministrador(rol)) return null;
+  return visible ? { ...visible, activo: true } : inactivoQueAdministra(userId, rol, eq(programs.slug, slug), dbInyectada);
+}
 
+/** Lo mismo que `programaDeLaFichaPorSlug`, por id: la regla de la ficha para quien ya tiene el `programId` (confirmar del MCP). */
+export async function programaDeLaFichaPorId(
+  userId: string,
+  rol: Rol | null,
+  programId: string,
+  dbInyectada?: Db,
+): Promise<ProgramaDeLaFicha | null> {
+  const visible = (await programasVisibles(userId, rol, dbInyectada)).find((p) => p.id === programId);
+  if (visible) return { ...visible, activo: true };
+  return inactivoQueAdministra(userId, rol, eq(programs.id, programId), dbInyectada);
+}
+
+/** El programa inactivo que casa con `donde`, solo para quien administra y lo tiene en su alcance (la mitad inactiva de la ficha). */
+async function inactivoQueAdministra(
+  userId: string,
+  rol: Rol | null,
+  donde: SQL,
+  dbInyectada?: Db,
+): Promise<ProgramaDeLaFicha | null> {
+  if (!esAdministrador(rol)) return null;
+  const db = dbInyectada ?? dbDeLaApp;
   const [inactivo] = await db
     .select({ id: programs.id, slug: programs.slug, nombre: programs.nombre, activo: programs.activo })
     .from(programs)
-    .where(and(eq(programs.slug, slug), eq(programs.activo, false)))
+    .where(and(donde, eq(programs.activo, false)))
     .limit(1);
   if (!inactivo || esAccesoTotal(rol)) return inactivo ?? null;
   const alcance = await programasDelAlcance(userId, db);
   if (alcance.size > 0 && !alcance.has(inactivo.id)) return null;
-  return inactivo ?? null;
+  return inactivo;
 }
 
 /** Programas inactivos que un administrador puede terminar de configurar. */

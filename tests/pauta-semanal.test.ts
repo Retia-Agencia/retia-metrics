@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   calls,
+  cohorts,
   cuentasPublicitarias,
   deals,
   dealEtapaHistorial,
@@ -16,9 +17,19 @@ import {
   users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cargarPautaSemanal, type ClavePautaSemanal, type VistaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
-import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
-import { leerEvidencia, leerEvidenciaDeVentas } from "@/lib/metas/cumplimiento-de-cohorte";
+import {
+  CLAVES_POR_CUENTA,
+  cargarPautaSemanal,
+  cargarPautasSemanales,
+  type CeldaPautaSemanal,
+  type ClavePautaSemanal,
+  type EntradaPautaSemanal,
+  type VistaPautaSemanal,
+} from "@/lib/queries/hechos/pauta-semanal";
+import { EVIDENCIA_DE_CELDA_SEMANAL } from "@/lib/pauta/evidencia-de-celda-semanal";
+import type { Metrica } from "@/lib/queries/metricas-con-filas";
+import { cargarRoasDePauta, type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
+import { leerEvidencia } from "@/lib/metas/cumplimiento-de-cohorte";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
@@ -79,7 +90,7 @@ async function crearArbol(programa: string, prefijo: string): Promise<string> {
   return objetos.find((objeto) => objeto.nivel === "anuncio")!.id;
 }
 
-async function crearEnvio(programa = programId, dia = "2026-10-05") {
+async function crearEnvio(programa = programId, dia = "2026-10-05", fuente?: string) {
   const otro = programa === otroProgramId;
   const lead = (await db.insert(leads).values({
     programId: programa,
@@ -88,7 +99,7 @@ async function crearEnvio(programa = programId, dia = "2026-10-05") {
     nombre: `Lead ${secuencia}`,
   }).returning())[0];
   const envio = (await db.insert(submissions).values({
-    sourceId: otro ? sourceOtroId : sourceId,
+    sourceId: fuente ?? (otro ? sourceOtroId : sourceId),
     leadId: lead.id,
     token: crypto.randomUUID(),
     esParcial: false,
@@ -103,13 +114,14 @@ async function crearEnvio(programa = programId, dia = "2026-10-05") {
 
 async function crearDeal(
   envio: Awaited<ReturnType<typeof crearEnvio>>,
-  opciones: { venta?: boolean; valor?: string; diaVenta?: string; anulado?: boolean } = {},
+  opciones: { venta?: boolean; valor?: string; diaVenta?: string; anulado?: boolean; cohorte?: string } = {},
 ) {
   const anulado = opciones.anulado ?? false;
   const deal = (await db.insert(deals).values({
     programId: envio.programa,
     leadId: envio.leadId,
     submissionOrigenId: envio.envioId,
+    cohortId: opciones.cohorte ?? null,
     ownerUserId: opciones.venta ? await duenoDePrueba(db, envio.programa) : null,
     etapa: opciones.venta ? "ganado_completo" : "agendado",
     valorVendidoUsd: opciones.venta ? opciones.valor ?? "200" : null,
@@ -128,9 +140,9 @@ async function crearDeal(
   return deal;
 }
 
-async function crearCita(dealId: string, dia: string, resultado: "show" | "no_show" = "show", anulada = false) {
+async function crearCita(dealId: string, dia: string, resultado: "show" | "no_show" = "show", anulada = false, programa = programId) {
   return (await db.insert(calls).values({
-    programId,
+    programId: programa,
     dealId,
     resultado,
     fechaAgenda: new Date(`${dia}T11:00:00-05:00`),
@@ -256,7 +268,6 @@ describe("tabla semanal de Paid Media", () => {
       fecha: "2026-10-05",
       monto: "500",
       moneda: "USD",
-      concepto: "ticket",
       anuladoEn: new Date("2026-10-06T12:00:00-05:00"),
       anuladoPor: actorId,
       motivoAnulacion: "Duplicado",
@@ -311,31 +322,105 @@ describe("tabla semanal de Paid Media", () => {
     expect(partes("ventas")).toBeUndefined();
   });
 
-  it("419: la lista de ventas de cada columna cuenta lo mismo que las celdas Ventas y Vendido", async () => {
-    // Semana 1: una venta de pauta, una orgánica (no cuenta), una anulada (no cuenta) y una de otro programa.
-    await crearDeal(await crearEnvio(programId, "2026-10-05"), { venta: true, valor: "200", diaVenta: "2026-10-06" });
+  /**
+   * 414 H-3: toda celda que abre una lista cuenta lo mismo que su lista, y toda fila que no la abre lo dice con su razón.
+   * Falla si: una celda cuenta con una regla y su lista con otra (11-nov: la barra de agendas decía 4 con una lista de
+   * 3, y Asistencia abría un 404); o si alguien agrega una fila sin decidir si enlaza. Reemplaza al test de 419 que
+   * solo cubría Ventas y Vendido, y al renglón de 507 que solo cubría la lista de shows.
+   */
+  const MIDE_LA_LISTA = {
+    /** El valor de la celda es el total de la lista. */
+    valor: (celda: CeldaPautaSemanal, lista: ListaLeida) => [celda.valor, lista.subtotal.cantidad],
+    /** El valor de la celda es la suma del monto de las filas de la lista. */
+    monto: (celda: CeldaPautaSemanal, lista: ListaLeida) => [celda.valor, lista.filas.reduce((n, f) => n + (f.monto ?? 0), 0)],
+    /** La razón enlaza la parte de arriba de su fórmula: la lista es el numerador. */
+    numerador: (celda: CeldaPautaSemanal, lista: ListaLeida) => [celda.partes?.[0], lista.subtotal.cantidad],
+  } as const;
+  type ListaLeida = Awaited<ReturnType<typeof leerEvidencia>>;
+  const CON_LISTA = (metrica: Metrica, mide: keyof typeof MIDE_LA_LISTA, pauta?: { nivel: NivelPauta; paso: PasoPauta }) => ({ metrica, mide, pauta });
+  const SIN_LISTA = (razon: string) => ({ razon });
+  const CELDA_Y_SU_LISTA: Record<ClavePautaSemanal, ReturnType<typeof CON_LISTA> | ReturnType<typeof SIN_LISTA>> = {
+    agendas: CON_LISTA("agendas_creadas", "valor"),
+    ventas: CON_LISTA("cierres", "valor"),
+    facturacion: CON_LISTA("cierres", "monto"),
+    show_por_cita: CON_LISTA("shows", "numerador"),
+    ventas_sobre_llamadas: CON_LISTA("cierres", "numerador"),
+    ventas_sobre_citas: CON_LISTA("cierres", "numerador"),
+    inversion: SIN_LISTA("dinero de Meta y manual: no hay personas que listar"),
+    costo_agenda_crm: SIN_LISTA("razón de dinero entre agendas: sus personas ya están en la fila Agendadas"),
+    cac: SIN_LISTA("razón de dinero entre ventas: sus personas ya están en la fila Ventas"),
+    roas: SIN_LISTA("razón de dinero de la cohorte; sus ventas ya están en la fila Ventas"),
+    profit: SIN_LISTA("resta de dinero de la cohorte, sin personas propias"),
+    vendido_cohorte: SIN_LISTA("lectura por cohorte del ROAS, no por el rango de la columna"),
+    // Las ventas de las personas registradas en la columna: la lista de Pauta en el paso «venta» del Total Paid.
+    ventas_cohorte: CON_LISTA("pauta_meta", "valor", { nivel: "total", paso: "venta" }),
+    cpm: SIN_LISTA("cifra de Meta: no hay personas que listar"),
+    ctr: SIN_LISTA("cifra de Meta: no hay personas que listar"),
+    llegada_landing: SIN_LISTA("cifra de Meta: no hay personas que listar"),
+    conversion_landing: SIN_LISTA("cifra de Meta: no hay personas que listar"),
+    agendas_meta: SIN_LISTA("agendas según Meta: no son personas del CRM"),
+    costo_agenda_meta: SIN_LISTA("cifra de Meta: no hay personas que listar"),
+    frecuencia: SIN_LISTA("cifra de Meta: no hay personas que listar"),
+  };
+
+  it("414 H-3: toda celda que abre una lista cuenta lo mismo que su lista (semana, día y Total); las demás no enlazan", async () => {
+    // Semana 1: una venta de pauta con llamada, una cita abierta, una orgánica (no cuenta), un deal anulado con
+    // llamada vigente (ADR 0038: no cuenta) y una venta de otro programa (no se cuela).
+    const venta1 = await crearDeal(await crearEnvio(programId, "2026-10-05"), { venta: true, valor: "200", diaVenta: "2026-10-06" });
+    await crearCita(venta1.id, "2026-10-06", "show");
+    await crearCita((await crearDeal(await crearEnvio(programId, "2026-10-06"))).id, "2026-10-06", "no_show");
     const organico = await crearEnvio(programId, "2026-10-05");
     await db.update(submissions).set({ utmSource: "instagram", utmMedium: "organic", utmId: null }).where(eq(submissions.id, organico.envioId));
-    await crearDeal(organico, { venta: true, valor: "900", diaVenta: "2026-10-06" });
-    await crearDeal(await crearEnvio(programId, "2026-10-05"), { venta: true, valor: "500", diaVenta: "2026-10-07", anulado: true });
+    await crearCita((await crearDeal(organico, { venta: true, valor: "900", diaVenta: "2026-10-06" })).id, "2026-10-06", "show");
+    const anulado = await crearDeal(await crearEnvio(programId, "2026-10-05"), { venta: true, valor: "500", diaVenta: "2026-10-07", anulado: true });
+    await crearCita(anulado.id, "2026-10-07", "show");
     await crearDeal(await crearEnvio(otroProgramId, "2026-10-05"), { venta: true, valor: "700", diaVenta: "2026-10-07" });
-    // Semana 2: dos ventas de pauta, una registrada en la semana 1.
-    await crearDeal(await crearEnvio(programId, "2026-10-05"), { venta: true, valor: "300", diaVenta: "2026-10-13" });
+    // Semana 2: una venta de un envío de la semana 1, una venta sin llamada y una cita realizada sin venta.
+    const venta2 = await crearDeal(await crearEnvio(programId, "2026-10-05"), { venta: true, valor: "300", diaVenta: "2026-10-13" });
+    await crearCita(venta2.id, "2026-10-13", "show");
     await crearDeal(await crearEnvio(programId, "2026-10-12"), { venta: true, valor: "400", diaVenta: "2026-10-14" });
+    await crearCita((await crearDeal(await crearEnvio(programId, "2026-10-12"))).id, "2026-10-14", "show");
+    await gasto({ dia: "2026-10-05", monto: "400000", impresiones: 10_000, clics: 200, landing: 100, alcance: 5_000, agendasMeta: 4 });
 
-    const vista = await cargarPautaSemanal(db, { programId, rango: RANGO, hoy: HOY, cohorteId: null });
-    const columnas = [RANGO, ...vista.columnas];
-    const celdas = (clave: ClavePautaSemanal) => [fila(vista, clave).celdas.total, ...fila(vista, clave).celdas.porColumna];
-    const ventas = celdas("ventas");
-    const vendido = celdas("facturacion");
-    expect(ventas.map((c) => c.valor)).toEqual([3, 1, 2]);
-    for (const [i, rango] of columnas.entries()) {
-      const lista = await leerEvidenciaDeVentas({ programId, cohorteId: null, desde: rango.desde, hasta: rango.hasta, hoy: HOY, area: "paid" }, db);
-      expect(lista.subtotal.cantidad, `ventas ${rango.desde}`).toBe(ventas[i].valor);
-      expect(lista.filas.reduce((n, f) => n + (f.monto ?? 0), 0), `vendido ${rango.desde}`).toBe(vendido[i].valor);
+    // El mapa de producción dice lo mismo que esta tabla: lista de la misma métrica, o ninguna.
+    for (const clave of Object.keys(CELDA_Y_SU_LISTA) as ClavePautaSemanal[]) {
+      const esperado = CELDA_Y_SU_LISTA[clave];
+      expect(EVIDENCIA_DE_CELDA_SEMANAL[clave]?.metrica, clave).toBe("metrica" in esperado ? esperado.metrica : undefined);
+      expect(EVIDENCIA_DE_CELDA_SEMANAL[clave]?.pauta, clave).toEqual("metrica" in esperado ? esperado.pauta : undefined);
     }
+    // Las subfilas «Por cuenta» (416) son todas de filas sin lista: no enlazan a nada.
+    for (const clave of CLAVES_POR_CUENTA) expect(CELDA_Y_SU_LISTA[clave], clave).toHaveProperty("razon");
+
+    const verificadas = new Set<ClavePautaSemanal>();
+    const comparadas = new Map<ClavePautaSemanal, number>();
+    for (const paso of ["semana", "dia"] as const) {
+      const vista = await cargarPautaSemanal(db, { programId, rango: RANGO, hoy: HOY, cohorteId: null, paso });
+      const columnas = [RANGO, ...vista.columnas];
+      for (const f of vista.filas) {
+        const esperado = CELDA_Y_SU_LISTA[f.clave];
+        if (!("metrica" in esperado)) continue;
+        for (const [i, rango] of columnas.entries()) {
+          const lista = await leerEvidencia(esperado.metrica, { programId, cohorteId: null, desde: rango.desde, hasta: rango.hasta, hoy: HOY, ...(esperado.pauta ? { pauta: esperado.pauta } : { area: "paid" as const }) }, db);
+          const celda = i === 0 ? f.celdas.total : f.celdas.porColumna[i - 1];
+          // Una razón sin valor («—») no trae partes: no afirma ninguna cuenta, no hay nada que comparar con su lista.
+          if (esperado.mide === "numerador" && celda.valor === null) continue;
+          const [enCelda, enLista] = MIDE_LA_LISTA[esperado.mide](celda, lista);
+          expect(enCelda, `${f.clave} ${paso} ${rango.desde}..${rango.hasta}`).toBe(enLista);
+          comparadas.set(f.clave, (comparadas.get(f.clave) ?? 0) + 1);
+        }
+        verificadas.add(f.clave);
+      }
+    }
+    // La base sembrada distingue las reglas: el Total de Ventas es 3 (no 5, 4 ni 6) y el de Vendido, 900 USD.
+    const total = await cargarPautaSemanal(db, { programId, rango: RANGO, hoy: HOY, cohorteId: null });
+    expect(fila(total, "ventas").celdas.total.valor).toBe(3);
+    expect(fila(total, "facturacion").celdas.total.valor).toBe(900);
+    // Todas las claves con lista se recorrieron: una fila con lista que la tabla no trae no pasa en silencio.
+    expect([...verificadas].sort()).toEqual(Object.keys(EVIDENCIA_DE_CELDA_SEMANAL).sort());
+    // Y cada una se comparó de verdad en las 3 columnas (Total, semanas y días) y no solo contra «—».
+    for (const clave of verificadas) expect(comparadas.get(clave), clave).toBeGreaterThan(3);
   });
-  it("507: las tres tasas del día son las de Comercial recortadas a Paid y la lista de shows cuenta su numerador", async () => {
+  it("507: las tres tasas del día son las de Comercial recortadas a Paid", async () => {
     const dia = { desde: "2026-10-06", hasta: "2026-10-06" };
     const vendido = await crearDeal(await crearEnvio(programId, dia.desde), { venta: true, valor: "200", diaVenta: dia.desde });
     await crearCita(vendido.id, dia.desde, "show");
@@ -347,11 +432,10 @@ describe("tabla semanal de Paid Media", () => {
 
     const ahora = new Date(`${dia.desde}T23:59:59-05:00`);
     const soloDealsDe = { area: "paid" } as const;
-    const [vista, showPorCita, embudo, listaDeShows] = await Promise.all([
+    const [vista, showPorCita, embudo] = await Promise.all([
       cargarPautaSemanal(db, { programId, rango: dia, hoy: HOY, cohorteId: null, paso: "dia" }),
       showPorCitaDelRango({ programId, rango: dia, cohorteId: null, claveCloser: null, soloDealsDe }, ahora, db),
       embudoDelRango({ programId, rango: dia, cohorteId: null, claveCloser: null, soloDealsDe }, db, ahora),
-      leerEvidencia("shows", { programId, cohorteId: null, desde: dia.desde, hasta: dia.hasta, hoy: HOY, area: "paid" }, db),
     ]);
     const ventas = total(vista, "ventas")!;
     const comercial = cifrasDelDia({
@@ -364,7 +448,6 @@ describe("tabla semanal de Paid Media", () => {
     expect(total(vista, "show_por_cita")).toBe(comercial.showPorCita.valor);
     expect(total(vista, "ventas_sobre_llamadas")).toBe(comercial.ventasSobreLlamadas.valor);
     expect(total(vista, "ventas_sobre_citas")).toBe(comercial.ventasSobreCitas.valor);
-    expect(listaDeShows.subtotal.cantidad).toBe(fila(vista, "show_por_cita").celdas.total.partes?.[0]);
   });
 });
 
@@ -436,5 +519,58 @@ describe("414: la tabla de Pauta por día", () => {
       // Un día ya cerrado no lleva la marca.
       expect(fila(vista, clave).celdas.porColumna[0].cobertura.estado, clave).toBe("ok");
     }
+  });
+});
+
+describe("438: varias tablas de Pauta en una lectura por conjunto", () => {
+  it("cada tabla leída en tanda es la misma que leída sola (falla si la lectura por conjunto cruza programas, pierde el rango o la cohorte de un programa, cuenta un anulado o reparte mal las columnas de dos entradas del mismo programa)", async () => {
+    // Pedidos: A dos veces (otra cohorte, otro rango y por día), B con su rango y su cohorte, y un programa vacío.
+    // Nadie pide al tercero, que tiene gasto, ventas y citas en los mismos días.
+    const [tercero, vacio] = (await db.insert(programs).values([
+      { ...PROGRAMA_DE_PRUEBA, slug: "tercero-pauta-semanal", nombre: "Tercero" },
+      { ...PROGRAMA_DE_PRUEBA, slug: "vacio-pauta-semanal", nombre: "Vacío" },
+    ]).returning()).map((programa) => programa.id);
+    const fuenteTercero = (await db.insert(sources).values({ programId: tercero, nombre: "Formulario tercero" }).returning())[0].id;
+    const [cohorteA, otraCohorteA, cohorteB] = (await db.insert(cohorts).values([
+      { programId, codigo: "A1", metaCupos: 10 },
+      { programId, codigo: "A2", metaCupos: 10 },
+      { programId: otroProgramId, codigo: "B1", metaCupos: 10 },
+    ]).returning()).map((cohorte) => cohorte.id);
+
+    await gasto({ dia: "2026-10-05", monto: "400000", impresiones: 10_000, clics: 200, landing: 100, alcance: 5_000, agendasMeta: 4 });
+    await gasto({ dia: "2026-10-13", monto: "150000", impresiones: 3_000, clics: 60, landing: 30, alcance: 1_500, agendasMeta: 1 });
+    const ventaA = await crearDeal(await crearEnvio(programId, "2026-10-06"), { venta: true, valor: "200", diaVenta: "2026-10-06", cohorte: cohorteA });
+    await crearCita(ventaA.id, "2026-10-06", "show");
+    const ventaOtraCohorte = await crearDeal(await crearEnvio(programId, "2026-10-07"), { venta: true, valor: "250", diaVenta: "2026-10-07", cohorte: otraCohorteA });
+    await crearCita(ventaOtraCohorte.id, "2026-10-07", "no_show");
+    const ventaSegundaSemana = await crearDeal(await crearEnvio(programId, "2026-10-12"), { venta: true, valor: "300", diaVenta: "2026-10-13", cohorte: cohorteA });
+    await crearCita(ventaSegundaSemana.id, "2026-10-12", "show");
+    const anuladoA = await crearDeal(await crearEnvio(programId, "2026-10-06"), { venta: true, valor: "500", diaVenta: "2026-10-06", cohorte: cohorteA, anulado: true });
+    await crearCita(anuladoA.id, "2026-10-06", "show", true);
+
+    await gasto({ programa: otroProgramId, dia: "2026-10-07", monto: "250000", impresiones: 5_000, clics: 100, landing: 50, alcance: 2_500, agendasMeta: 2 });
+    await gasto({ programa: otroProgramId, dia: "2026-10-05", monto: "999999" });
+    const ventaB = await crearDeal(await crearEnvio(otroProgramId, "2026-10-07"), { venta: true, valor: "700", diaVenta: "2026-10-08", cohorte: cohorteB });
+    await crearCita(ventaB.id, "2026-10-07", "show", false, otroProgramId);
+    await crearDeal(await crearEnvio(otroProgramId, "2026-10-05"), { venta: true, valor: "800", diaVenta: "2026-10-05", cohorte: cohorteB });
+
+    await gasto({ programa: tercero, dia: "2026-10-06", monto: "800000", manual: true });
+    const ventaTercero = await crearDeal(await crearEnvio(tercero, "2026-10-06", fuenteTercero), { venta: true, valor: "900", diaVenta: "2026-10-06" });
+    await crearCita(ventaTercero.id, "2026-10-06", "show", false, tercero);
+
+    const entradas: EntradaPautaSemanal[] = [
+      { programId, rango: RANGO, hoy: HOY, cohorteId: null, porCuenta: true },
+      { programId, rango: { desde: "2026-10-05", hasta: "2026-10-11" }, hoy: HOY, cohorteId: cohorteA, paso: "dia" },
+      { programId: otroProgramId, rango: { desde: "2026-10-06", hasta: "2026-10-18" }, hoy: HOY, cohorteId: cohorteB },
+      { programId: vacio, rango: RANGO, hoy: HOY, cohorteId: null },
+    ];
+    const enTanda = await cargarPautasSemanales(db, entradas);
+    const solas: VistaPautaSemanal[] = [];
+    for (const entrada of entradas) solas.push(await cargarPautaSemanal(db, entrada));
+
+    expect(enTanda).toEqual(solas);
+    // La tanda no es trivial: cada entrada ve sus ventas y B solo el gasto de su rango.
+    expect(enTanda.map((vista) => total(vista, "ventas"))).toEqual([3, 1, 1, 0]);
+    expect(total(enTanda[2], "inversion")).toBe(250_000);
   });
 });

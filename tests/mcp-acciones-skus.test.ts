@@ -305,7 +305,7 @@ describe("acciones MCP de líneas de un deal", () => {
     const [linea] = await lineasDe(dealId);
     await abonoDePrueba(db, {
       dealId, programId, lineaId: linea.id, fecha: "2026-11-13", monto: "200", moneda: "USD",
-      concepto: "ticket", plataformaId, registradoPorUserId: closerId,
+      plataformaId, registradoPorUserId: closerId,
     });
     expect(await filaDePrevia("quitar_linea", { deal_id: dealId, linea_id: linea.id }, tokens.closer))
       .toMatchObject({ se_puede_aplicar: false, razon: "Una línea con abonos no se puede quitar; anúlala." });
@@ -330,7 +330,7 @@ describe("acciones MCP de líneas de un deal", () => {
     const [linea] = await lineasDe(dealId);
     await abonoDePrueba(db, {
       dealId, programId, lineaId: linea.id, fecha: "2026-11-13", monto: "200", moneda: "USD",
-      concepto: "ticket", plataformaId, registradoPorUserId: closerId,
+      plataformaId, registradoPorUserId: closerId,
     });
     // Con abonos el deal ya es estudiante: así lo deja el registro real de un abono.
     await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, dealId));

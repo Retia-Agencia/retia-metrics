@@ -7,6 +7,7 @@ export const ROTULO_PORCENTAJE_DE_SHOW = "% de show";
 export function explicacionesDeComercial(): ExplicacionesDeComercial {
   return {
     citas: explicacionDe("citas", { universo: "todas" }),
+    citas_confirmadas: explicacionDe("citas_confirmadas", { universo: "todas" }),
     shows: explicacionDe("shows", { universo: "todas", rotulo: "Llamadas realizadas" }),
     ventas: explicacionDe("ventas", { universo: "todas" }),
     show_por_cita: explicacionDe("show_por_cita", { universo: "todas", rotulo: ROTULO_PORCENTAJE_DE_SHOW }),

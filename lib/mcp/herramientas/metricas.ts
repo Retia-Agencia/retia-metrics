@@ -212,6 +212,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
       `${nombreCorto("vendido")}: ${monto(vista.dinero.vendido, "USD")}`,
       `${nombreCorto("entro_a_caja")}: ${caja.join(", ")}`,
       `${nombreCorto("citas")}: ${num(elDia.citas.valor ?? 0)}`,
+      `${nombreCorto("citas_confirmadas")}: ${num(elDia.confirmadas.valor ?? 0)}${elDia.citas.valor ? ` de ${num(elDia.citas.valor)}` : ""}`,
       ...((Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as TipoDeCierre[]).map((tipo) =>
         `${NOMBRE_DE_TIPO_DE_CIERRE[tipo]}: ${tipo === "sin_llamada" ? "—" : num(conteosDeCitas[tipo])} citas · ${num(conteosDeVentas[tipo])} ventas`)),
       `Llamadas realizadas: ${num(elDia.realizadas.valor ?? 0)}`,
@@ -286,6 +287,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       skuId: entrada.sku,
       origenDeal: entrada.origen,
       tipoDeCita: entrada.tipo_de_cita,
+      confirmacion: entrada.confirmacion,
       tipoDeCierre: entrada.tipo_de_cierre,
       etapa: entrada.etapa,
       antiguedad: entrada.antiguedad,

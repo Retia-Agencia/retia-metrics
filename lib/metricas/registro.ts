@@ -501,6 +501,23 @@ const REGISTRO_BASE = {
     funcionSql: { archivo: "lib/queries/dashboard.ts", nombre: "embudoDelRango" },
     listas: [],
   }),
+  // Confirmadas (421 fase 2): las MISMAS citas que cuenta Citas, con la confirmación marcada. Se cuenta en la misma lectura
+  // (`conteosDeLlamadas`) y su lista es la de Citas con el filtro `confirmacion`; no hay segunda consulta.
+  citas_confirmadas: ficha("cita", {
+    filaDelDiccionario: "Confirmadas",
+    tipo: "derivada",
+    de: ["citas"],
+    unidad: "citas",
+    monedas: [],
+    anclaDeFecha: "hora_de_la_cita",
+    dimensiones: [],
+    criterioDeCloser: "quien_tomo_la_llamada",
+    vigencia: ["calls"],
+    sumaEntreProgramas: true,
+    cobertura: "no_aplica",
+    funcionSql: { archivo: "lib/queries/dashboard.ts", nombre: "conteosDeLlamadas" },
+    listas: ["agendas"],
+  }),
   citas_canceladas: ficha("cita", {
     filaDelDiccionario: "Canceladas",
     tipo: "simple",
@@ -1095,7 +1112,8 @@ const REGISTRO_BASE = {
     sumaEntreProgramas: false,
     cobertura: "no_aplica",
     funcionSql: { archivo: "lib/queries/roas-de-pauta.ts", nombre: "cargarRoasDePauta" },
-    listas: [],
+    // La lista de Pauta en el paso «venta» del Total Paid (`nivel=total&paso=venta`): las mismas ventas de la cifra.
+    listas: ["pauta_meta"],
   }),
   profit: ficha("gasto", {
     filaDelDiccionario: "Profit",
@@ -1295,6 +1313,13 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     "Cuántas personas distintas aplicaron por primera vez en el periodo.", "conteo", ["personas cuya primera aplicación cae en el periodo"],
     [{ nombre: "Persona", explicacion: "Un correo distinto dentro del programa. La primera aplicación también puede ser un parcial; el alta manual no cuenta." }],
   ),
+  citas_confirmadas: texto(
+    "De las citas del periodo, cuántas confirmó el lead y el closer lo marcó así.", "conteo", ["citas del periodo marcadas como confirmadas"],
+    [
+      { nombre: "Confirmada", explicacion: "El closer marcó que el lead confirmó que va. Es una marca aparte del resultado: marcar después que asistió no la borra, y el closer puede cambiarla o quitarla." },
+      { nombre: "De las Citas", explicacion: "Solo cuenta citas que ya cuenta Citas: sin canceladas ni reagendadas, del mismo periodo y con el mismo filtro de closer y cohorte. La cifra de al lado dice cuántas son." },
+    ],
+  ),
   citas_pendientes: texto(
     "Citas cuya hora ya pasó y el closer no marcó cómo terminaron.", "conteo", ["citas pasadas que siguen en agendada"],
     [{ nombre: "Sin resultado", explicacion: "Es un dato que falta, no una inasistencia. Solo cuenta deals no cerrados; la cita suelta vive en el Inbox." }],
@@ -1469,7 +1494,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     "Cuánto se demora en pagar quien no paga en la llamada", "conteo", ["mediana de los días hábiles entre la cita atendida y el primer abono"],
     [
       { nombre: "Solo los escalones Pagó rápido y Pagó después", explicacion: "quien pagó en la llamada (0 días) y quien pagó sin llamada no entran." },
-      { nombre: "Primer abono", explicacion: "el primer pago vigente del programa, no un adicional." },
+      { nombre: "Primer abono", explicacion: "el primer pago vigente del programa." },
     ],
   ),
   perdidos_por_motivo: texto(
@@ -1589,8 +1614,8 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     { unidadesDePartes: ["conteo", "conteo"] },
   ),
   conversion_landing: texto(
-    "De quienes vieron la página, qué parte se registró en el formulario.", "razon", ["Registros de pauta", "Vistas de la landing"],
-    [{ nombre: "Registros de pauta", explicacion: "Formularios enviados que llegaron al CRM desde anuncios." }],
+    "De quienes vieron la página, qué parte se registró en el formulario. Solo cuenta los días en que Meta mandó vistas de la landing.", "razon", ["Registros de pauta", "Vistas de la landing"],
+    [{ nombre: "Registros de pauta", explicacion: "Formularios enviados que llegaron al CRM desde anuncios, solo de los días con vistas de Meta. Los de un día sin vistas no cuentan y se avisan como parcial." }],
     { unidadesDePartes: ["conteo", "conteo"] },
   ),
   frecuencia: texto(

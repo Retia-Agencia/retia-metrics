@@ -82,12 +82,14 @@ Las consultas son de solo lectura. Las escrituras siguen el molde preparar → c
 | `consultar_datos` | Consultar datos | Para explorar con un SELECT sobre las vistas de `mcp_lectura` cuando ninguna otra herramienta responde; nunca para una métrica registrada del Hub | gerente, paid trafficker, developer, y solo si `DATABASE_URL_MCP_LECTURA` está configurada |
 | `buscar` | Buscar en el CRM | Para encontrar una persona, sus deals, llamadas y último traspaso, con una sección por programa | gerente, closer |
 | `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono | gerente, closer |
-| `ficha_de_lead` | Ficha de una persona | Para consultar el detalle de una persona ya identificada | gerente, closer, customer success (proyección reducida) |
-| `ficha_de_deal` | Ficha de un deal | Para consultar la historia operativa de un deal ya identificado | gerente, closer |
+| `ficha_de_lead` | Ficha de una persona | Para consultar el detalle de una persona ya identificada (incluye su cédula normalizada; solo lectura, no hay acción MCP que la escriba) | gerente, closer, customer success (proyección reducida) |
+| `ficha_de_deal` | Ficha de un deal | Para consultar la historia operativa de un deal ya identificado (la persona trae su cédula normalizada) | gerente, closer |
 | `tablero_de_deals` | Tablero de deals | Para ver o filtrar el pipeline comercial completo, paginado | gerente, closer |
 | `opciones_de_filtros` | Opciones de filtros | Para descubrir los valores permitidos por el rol; pauta no recibe dueños ni dimensiones por closer | gerente, closer, paid trafficker |
 | `bandeja` | Bandeja de pendientes | Para ver el trabajo operativo pendiente del día | gerente, closer |
 | `cartera_vencida` | Cartera vencida | Para saber quién tiene saldos vencidos, paginado | gerente, closer, customer success |
+| `students` | Students | Para listar los estudiantes de un programa (una fila por línea vendida, con el id del deal) con los filtros de la pantalla Students: ciclo, SKU, onboarding hecho o pendiente, búsqueda y orden; montos en USD, paginado | gerente, closer, customer success (`veStudents`) |
+| `horas_disponibles` | Horas disponibles | Para ver las horas libres de Calendly para agendar la llamada de un deal (la agenda del closer dueño o el round robin), hasta siete días en hora de Bogotá, antes de `agendar_llamada` o `reagendar_llamada`; no reserva nada | quien trabaja leads (`trabajaLeads`: closer, y gerente/developer que operan como closer) |
 | `pauta_roas` | ROAS de pauta | Para evaluar pauta por total, campaña, conjunto o anuncio | gerente, paid trafficker |
 | `origen_del_programa` | Origen del programa | Para entender de dónde llegaron los registros | gerente, paid trafficker |
 | `mis_cifras` | Mis cifras | Para que quien trabaja leads vea sus propias cifras del periodo (las de Mi espacio › Métricas) | quien trabaja leads (closer, y gerente/developer) |
@@ -96,9 +98,74 @@ Las consultas son de solo lectura. Las escrituras siguen el molde preparar → c
 
 Las acciones disponibles son `mover_etapa`, `deshacer_evento`, `marcar_show`, `pegar_grain`,
 `corregir_resultado`, `registrar_abono`, `cambiar_plataforma_de_abono`, `anular_deal`,
-`anular_abono`, `anular_llamada`, `marcar_fallida`, `asignar_llamada_suelta` y `reasignar_deal`. Todas llaman el mismo caso de uso que la app y vuelven a
+`anular_abono`, `anular_llamada`, `marcar_fallida`, `asignar_llamada_suelta`, `reasignar_deal`, `proxima_cohorte`,
+`asignar_proxima_cohorte` (varios deals a la vez), `editar_deal`, `agendar_llamada`, `reagendar_llamada`, `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos`, `guardar_umbral`, `editar_programa` y `marcar_setter_por_defecto`. Todas llaman el mismo caso de uso que la app y vuelven a
 validar el alcance: un deal, una llamada o un abono de otro programa responde 404 y no revela que
 existe.
+
+**Cobro y onboarding (386, tanda O1, 7-dic).** Entran `marcar_link_enviado`, `editar_acuerdo_de_pago` y
+`pegar_comprobante` (el ENLACE de un comprobante tardío; closer dueño, gerente y developer, `puedeVerOperacion`),
+`marcar_cortesia` (solo quien administra, `esAdministrador`) y `marcar_onboarded` / `desmarcar_onboarded`
+(`marcaOnboarding`: closer dueño, gerente, developer y customer success con membresía en el programa). Ninguna se
+deshace en un paso; el onboarding se corrige con `desmarcar_onboarded`. Las dos de onboarding declaran `ubicar` en vez
+de la reja de dueño, porque el customer success no es dueño de los estudiantes que ve: el alcance es el de la pantalla
+Students (programa con membresía; el deal tiene que ser un estudiante vigente, o llevar la marca para poder quitarla),
+y quién puede sobre ESE deal lo sigue decidiendo `puedeMarcarOnboarding` en `lib/deals/estudiante.ts`. El MCP no sube
+archivos: `pedirSubidaParaAbonoAccion`, `pedirSubidaComprobanteAccion` y `confirmarComprobanteAccion` (que cierra una
+subida) quedan `fuera` en `lib/mcp/cobertura.ts`.
+
+**Calendly desde el MCP (ticket 386, tanda O3).** `agendar_llamada` y `reagendar_llamada` hacen lo mismo que la ficha:
+con `modo: calendly` RESERVAN la cita por la API de Calendly a nombre del lead (`lib/deals/agendar-llamada.ts`, la misma
+función de la pantalla); con `modo: manual` solo guardan día, hora y link de una cita agendada fuera de Calendly. Día y hora
+son de Bogotá. La vista previa no reserva nada: lee el evento (closer o round robin), comprueba que la hora siga libre y dice
+en `aviso` qué se creará (invitado, fecha y hora, evento) y que no se deshace con `deshacer_evento`; en `reagendar_llamada`
+avisa además que cancelará la cita vieja en Calendly. La reserva ocurre al confirmar; la cancelación de la cita vieja y de
+las reemplazadas ocurre después de confirmar, como en `marcar_fallida`, y si falla queda una nota en el deal. Solo las usa
+quien trabaja leads (`trabajaLeads`): un gerente sin `operaComoCloser` no.
+
+`editar_deal` cambia el descuento de la venta (con motivo si el deal ya vendió) y el motivo de un Cierre Perdido, con el
+esquema de `esquemaEditarDeal`; la etapa y el dueño quedan fuera (`mover_etapa`, `reasignar_deal`). `proxima_cohorte` deja
+un deal esperando una cohorte futura de su programa; `asignar_proxima_cohorte` asigna la cohorte destino a varios deals que
+ya esperan (una fila de vista previa por deal; todos del mismo programa que la cohorte).
+
+**Tanda O2 del 386 (7-dic, bandeja, personas y contactos).** Nueve acciones más, cada una con la misma función de `lib/` que su
+pantalla (origen `mcp` en el rastro) y ninguna se deshace en un paso:
+`reclamar_todos_por_settear` (la vista previa dice cuántos deals sin dueño de Por settear se reclaman y cuáles, hasta 50 nombrados),
+`descartar_llamada_suelta` (anula, no borra), `crear_deal_desde_suelta` (avisa si cancelará una cita en Calendly),
+`asignar_compra` (solo administración; vincula la compra de la pasarela sin crear abono),
+`crear_persona` (si el correo ya existe en el programa la vista previa lo dice y no se aplica) y `crear_deal` (a una persona existente por
+`lead_id` o nueva por correo; si ya tiene un deal abierto lo dice y no crea otro),
+`confirmar_contacto` y `separar_contacto` (las cuatro server actions de la app, desde Leads y desde el deal, son estas dos),
+y `marcar_novedad_vista` (solo las novedades propias: `ubicar` recibe a quien actúa y la de otra persona responde «No existe esa novedad» desde preparar, además de que la escritura filtra por usuario; «abrir» en la app es esta acción más navegar, y en el MCP la vista previa
+trae el `deal_id` para `ficha_de_deal`). `crear_deal` y `crear_persona` salen de la decisión de «fuera por ahora» del 386.
+
+**Configuración, tanda 1 (386, 8-dic: objetivos y umbrales).** Cuatro acciones, cada una con la misma función de `lib/catalogo/` que su
+pantalla (Programa › Objetivos y Programa › Ventas › Alertas por persistencia) y rastro en `change_log` con origen `mcp` (el molde de catálogo
+recibe el origen como último parámetro, por defecto `app`; el catálogo y sus reglas no cambian). Ninguna se deshace en un paso.
+
+| Acción | Quién (función central) | Qué hace |
+|---|---|---|
+| `guardar_objetivo` | `editaObjetivo`: administración siempre; paid trafficker solo en métricas de pauta, en los programas de su alcance (ADR 0150) | Fija el verde y el amarillo de una métrica de una cohorte; crea si no existe y cambia si existe. La vista previa dice el valor actual → el nuevo con su unidad (COP, ×, %, conteo). |
+| `quitar_objetivo` | igual que `guardar_objetivo` | Borra el objetivo (queda en el historial); la vista previa lo avisa y dice que no se deshace. |
+| `copiar_objetivos` | `esAdministrador` | Copia los objetivos activos de una cohorte a otra del mismo programa que no tenga ninguno; la vista previa lista cuáles. |
+| `guardar_umbral` | `configuraPrograma` | Fija el cumplimiento mínimo y los días hábiles seguidos de la alerta de Meta del mes o de la cohorte; crea o cambia. |
+
+Un objetivo se pide por cohorte, métrica y área (el índice único de la tabla), no por id, porque ninguna lectura del MCP lista ids de objetivos.
+Quitar y copiar fijan el programa por la cohorte (una cohorte de otro programa responde «No existe esa cohorte en este programa.»). Las cuatro
+piden el programa con la puerta de su pantalla, la pestaña Programa: `puerta: "ficha"` (ADR 0150, `programaDeLaFichaPorSlug`: el alcance y, para quien administra, también programas inactivos), sin membresía de operación.
+
+**Configuración, tanda 2 (386, 8-dic: programa y setter por defecto).** Dos acciones, cada una con la misma función de `lib/` que la pestaña Programa
+(`editarPrograma` y `marcarSetterPorDefecto`) y rastro en `change_log` con origen `mcp` (ambas reciben `opciones.origen`, por defecto `app`).
+Capacidad: `configuraPrograma`, la de la pantalla; puerta del programa `"ficha"` (ADR 0150), que deja a administración entrar a programas inactivos.
+Ninguna crea filas ni se deshace en un paso.
+
+| Acción | Quién (función central) | Qué hace |
+|---|---|---|
+| `editar_programa` | `configuraPrograma` | Cambia el nombre y los parámetros del programa (página web, Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido). Edición parcial: lo que no viene conserva su valor. La vista previa muestra antes → después solo de lo que cambia. **Nunca el slug**: la entrada no lo acepta (llaves `nombre`, `web_url`, `calendly_url`, `dias_sin_actividad`, `muestra_minima_conversion`, `corte_pago_rapido_dias`, cada una con el validador de `esquemaPrograma.shape`, y `.strict()`; `null` limpia una URL o el corte, ausente conserva) y el que se pasa a `editarPrograma` es siempre el guardado. |
+| `marcar_setter_por_defecto` | `configuraPrograma` | Elige quién recibe por defecto los deals nuevos del programa (nombre o id, o `null` para quitarlo). Misma validación que la pantalla: debe trabajar leads y tener membresía activa; el anterior deja de serlo. |
+
+Fuera del MCP por ahora: la ventana y las metas de la cohorte (se decide si las cohortes salen del CRM), editar la cohorte, crear, activar, desactivar o
+reactivar programas, membresías, Calendly, fuentes, plataformas, integraciones y Meta.
 
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa` y `registrar_abono`
 devuelven un evento para deshacer. `registrar_abono` devuelve el evento de creación del abono: al deshacerlo, el abono deja de contar
@@ -120,6 +187,18 @@ Calendly corre después del commit; si falla, la escritura no se revierte, queda
 deal recibe una nota para reintentar. Esta es una decisión de Mani del 13-nov. Con el mismo
 mecanismo, `pegar_grain` agenda la lectura de la grabación en Grain solo después del commit de la
 fila (revisión adversarial del 13-nov): si la fila falla, no queda ninguna lectura agendada.
+
+**Ids creados (386, 8-dic).** Cada fila de `confirmar_cambio` trae `creados`: `[{ tipo, id }]` con lo que esa fila ABRIÓ, para
+encadenar el siguiente paso sin buscarlo (`crear_persona` → `lead_id` → `crear_deal`). `tipo` es una unión cerrada
+(`TIPOS_DE_CREADO` en `lib/mcp/acciones/creados.ts`): `persona` (el `lead_id`), `deal`, `llamada`, `abono`, `actividad`, `sku`, `linea`,
+`cohorte` y `objetivo`. Lo declara cada acción en `creados(resultado)`, obligatorio en el tipo `AccionMcp` (las que solo editan, mueven o anulan
+ponen `sinCreados`), a partir de lo que ya devuelve la función de `lib/`; el centro solo lo copia a la fila y lo guarda con el
+resultado, así el reintento de una confirmación lo devuelve igual. Una fila rechazada o que solo editó trae `[]`. No cambia
+`evento_id` ni `como_deshacer`. Qué crea cada una: `crear_persona` persona; `crear_deal` deal y, si el correo era nuevo, persona;
+`crear_deal_desde_suelta` deal y, si era nueva, persona; `registrar_abono` abono; `registrar_actividad` y `anotar` actividad (la nota;
+`anotar` sin comentario que solo fija la cohorte no crea ninguna); `agendar_llamada` y `reagendar_llamada` la llamada (en `reagendar_llamada`,
+la nueva; si una cita de Calendly ya existía suelta y se adopta, es esa); `asignar_sku` y `cambiar_sku` la línea (en `cambiar_sku`, la nueva);
+`crear_sku` el SKU y, si la cohorte nació con él, la cohorte; `guardar_objetivo` el objetivo, solo si no existía, y `copiar_objetivos` cada objetivo copiado (`objetivo`). `guardar_umbral` no declara creados aunque abra la fila: ninguna otra acción ni lectura recibe el id de un umbral. Las demás devuelven `[]`.
 
 Quedan pendientes `reagendar`/`agendar`, la **reversión compuesta de una operación** y
 **deshacer una anulación** (una regla nueva de app bajo ADR 0026/0038). Crear plataforma no será
@@ -191,12 +270,15 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
   "Envíos", nunca "Registros" (`tests/rotulos-sinonimos-guardian.test.ts`).
 - **Nada de la request de Next en `lib/mcp`:** ni `rolDeVista`, ni `alcanceDeDeals(session)`, ni `cookies()` o
   `headers()`. Fuera de una request revientan. El rol efectivo es `contexto.rol`; el alcance de deals,
-  `alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id)` (ADR 0144; las lecturas que aún no lo cumplen: 474).
+  `alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id)` (ADR 0144; `tests/mcp-guardian.test.ts` vigila `lib/mcp/`; las funciones de `lib/queries` que llaman las herramientas reciben el rol del llamador, como `fichaDeDealVisible`).
 
 **Agregar una acción (escritura)**
 1. Un archivo en `lib/mcp/acciones/` con el molde de `marcar-show.ts`: `revisar` ensaya con `ensayar`, `huella`,
    `aplicar` llama la MISMA función de `lib/deals` que la pantalla, con `{ origen: "mcp" }` (si la función no lo
    acepta, se le agrega el parámetro opcional; no se duplica la escritura).
+   `creados` es obligatorio: `sinCreados` si la acción solo edita, mueve o anula; si abre filas, la función de `lib/` devuelve el id
+   (si no lo devolvía, se le agrega) y `creados` lo toma de lo que `aplicar` devolvió (`AccionMcp<E, R>`, sin casts). Un tipo
+   nuevo de registro se agrega a `TIPOS_DE_CREADO`.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero.
 3. `ejemplo` usa `00000000-0000-4000-8000-000000000000` como `deal_id`: lo exige `tests/mcp-acciones-alcance.test.ts`,
@@ -222,13 +304,13 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
 
 ## 7. Deuda conocida
 
-La caducidad de credenciales, la retención de 90 días, la paginación SQL, la búsqueda global, los filtros resueltos y la consulta genérica de hechos quedaron resueltos. El tope de 300 llamadas por minuto admite un sobrepaso pequeño bajo ráfaga, margen aceptado para el volumen actual. Quedan los `EXPLAIN` a 10× de las herramientas de operación y las evaluaciones de descubrimiento (386), y que `buscar` y `tablero_de_deals` calculen el alcance desde el rol del contexto y no desde cookies (474). `consultar_metrica` acepta `cohorte` (nombre, id o «todas»); sin pedirla son todas y lo declara en `filtros_aplicados` como valor por defecto, con «Desde el inicio» desde el inicio del programa (512). `consultar_metrica` todavía usa `closer` como código opaco, un concepto distinto del dueño del deal; es candidato a renombrarse en F5.
+La caducidad de credenciales, la retención de 90 días, la paginación SQL, la búsqueda global, los filtros resueltos y la consulta genérica de hechos quedaron resueltos. El tope de 300 llamadas por minuto admite un sobrepaso pequeño bajo ráfaga, margen aceptado para el volumen actual. Quedan los `EXPLAIN` a 10× de las herramientas de operación y las evaluaciones de descubrimiento (386). `consultar_metrica` acepta `cohorte` (nombre, id o «todas»); sin pedirla son todas y lo declara en `filtros_aplicados` como valor por defecto, con «Desde el inicio» desde el inicio del programa (512). `consultar_metrica` todavía usa `closer` como código opaco, un concepto distinto del dueño del deal; es candidato a renombrarse en F5.
 
 **Alcance y límites del MCP (13-nov, ticket 411, ADR 0129):** la app y el MCP se comparan mediante el registro exhaustivo de `lib/mcp/cobertura.ts`; su guardián detecta funciones nuevas sin clasificar, filas obsoletas y acciones del MCP sin server action cubierta. El trinquete permite hoy 96 capacidades todavía solo en la app (32 de operación y 64 de configuración, 20 «fuera» por seguridad); solo puede bajar. El 97 subió una vez, desde 96, por una capacidad nueva de la app (asignar compras de Hotmart, 451), no por una regresión. Una acción del MCP sin server action propia va en `ACCIONES_SIN_PAR_EN_LA_APP` con su razón: hoy `anular_llamada`, porque la app solo anula una llamada al deshacer su registro. El destino sigue siendo una puerta total con reglas de orientación (todo lo que la app muestra o permite por rol, también por el MCP). Medido el 9-nov en `mcp_llamadas`: el servidor responde en 98 a 3.053 ms por
 llamada (p95: `pauta_roas` 2,8 s, `tablero_de_deals` 2,0 s, `consultar_metrica` 1,0 s) y no se alcanzó el tope de 300/min; las
 fases siguientes están en `docs/tasks/411-mcp-puerta-total-sin-limitaciones.md`.
 
-La cobertura de consultas también parte del registro de métricas: cada concepto abre sus listas por `consultar_metrica` o declara por qué se consulta mediante `consultar_hechos` o `resumen_del_hub`, y `capacidades({ concepto })` publica su misma explicación canónica. Toda excepción que dice «Cifra de resumen_del_hub» está respaldada por `CIFRAS_EN_EL_RESUMEN` (`lib/mcp/cobertura.ts`): cada concepto declarado tiene la ruta de su valor en la salida de `resumen_del_hub` y un test camina el esquema para comprobar que existe, así que una declaración sin vía real falla (17-nov, ticket 411). `resumen_del_hub` trae esos bloques de los mismos módulos que las pantallas (`cargarPautaSemanal`, `vistaDeEscalera`, `leerProyeccion`, `leerCumplimientoDeCohorte`, `calcularProyeccionDeRoas`, `vista.embudoEtapas`), sin copiar ninguna proyección. La forma «Pendiente en el MCP» sigue disponible para una cifra que solo calcule la app, con su trinquete propio (`TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP`), hoy en 0; las excepciones sin lista bajaron de «pendientes» a «cifra del resumen» y su tope es 52 (los 49 anteriores más los tres: `dias_cita_a_pago`, `perdidos_por_motivo` y `ticket_perdido`).
+La cobertura de consultas también parte del registro de métricas: cada concepto abre sus listas por `consultar_metrica` o declara por qué se consulta mediante `consultar_hechos` o `resumen_del_hub`, y `capacidades({ concepto })` publica su misma explicación canónica. Toda excepción que dice «Cifra de resumen_del_hub» está respaldada por `CIFRAS_EN_EL_RESUMEN` (`lib/mcp/cobertura.ts`): cada concepto declarado tiene la ruta de su valor en la salida de `resumen_del_hub` y un test camina el esquema para comprobar que existe, así que una declaración sin vía real falla (17-nov, ticket 411). `resumen_del_hub` trae esos bloques de los mismos módulos que las pantallas (`cargarPautaSemanal`, `vistaDeEscalera`, `leerProyeccion`, `leerCumplimientoDeCohorte`, `calcularProyeccionDeRoas`, `vista.embudoEtapas`), sin copiar ninguna proyección. La forma «Pendiente en el MCP» sigue disponible para una cifra que solo calcule la app, con su trinquete propio (`TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP`), hoy en 0; las excepciones sin lista bajaron de «pendientes» a «cifra del resumen» y su tope es 51 (los 49 anteriores más los tres: `dias_cita_a_pago`, `perdidos_por_motivo` y `ticket_perdido`, menos `ventas_cohorte`, que el 8-dic abrió su lista: `consultar_metrica` con `metrica=pauta_meta`, `nivel=total` y `paso=venta` devuelve las ventas de las personas registradas en el periodo, las mismas que la celda «Ventas de esta cohorte de registro» de la tabla de Pauta; con cohorte pedida la lista la respeta igual que la celda). `vendido_cohorte` sigue sin lista: sus filas no traen el valor vendido.
 
 **Cesión de deal (A-177), ADR 0134:** que un closer ceda su deal no es una acción del MCP mientras la app no la tenga. La ruta de hoy es que un administrador reasigne con `reasignar_deal` (mismo caso de uso que la app, `editarDeal`; vista previa con dueño actual → nuevo y la llamada pendiente que sigue a nombre del anterior; se deshace como cambio de dueño).
 

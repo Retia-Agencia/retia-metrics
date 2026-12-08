@@ -42,13 +42,46 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 ## Done cuando
 
 - [x] Las dos vistas iguales al boceto en claro, oscuro y 375 px, lado a lado con el HTML. Toda cifra es la Cifra del 419 (la pieza del boceto); recorridas en claro, oscuro y 375 px sin scroll horizontal (11-nov).
-- [ ] Todo filtro en la URL y toda cifra recalculada con él; el cumplimiento solo sigue la cohorte; "hoy" siempre es hoy. **Hecho para los filtros que existen** (`vista`, `ver_por`, `cumpl`, `g_pauta-diaria`, cohorte, periodo, closer, comparar). **Falta «Ver solo»** (cuenta, canal, campaña, conjunto, anuncio): ninguna consulta de Pauta acepta todavía la dimensión, Cuenta espera al 416 y Conjunto no es dimensión. Tampoco existen los atajos «Últimos 7 · 14 · 28 días» (el periodo es de todo el Hub; agregarlos enmienda el ADR 0067/0106).
+- [ ] Todo filtro en la URL y toda cifra recalculada con él; el cumplimiento solo sigue la cohorte; "hoy" siempre es hoy. **Hecho:**
+  `vista`, `ver_por`, `cumpl`, `g_pauta-diaria`, cohorte, periodo, closer, comparar y **«Ver solo» completo** (cuenta, canal,
+  campaña, conjunto, anuncio; fases 1, 2a, 2b y 3, 7-dic). **Falta:** los atajos «Últimos 7 · 14 · 28 días» (el periodo es de todo el
+  Hub; agregarlos enmienda el ADR 0067/0106, decisión de Mani del 18-nov), `npm run build` y `test:humo`.
 - [x] Agendas por día real e inversión por día necesaria con su ficha en `metricas.md` (§3.4; también inversión y costo por agenda por origen en §3.2).
 - [x] Gráfica con clic a la explicación, tooltip, leyenda, zoom y tabla alternativa; ninguna pantalla importa echarts (`components/pauta/movimiento-diario.tsx`, `components/graficas/grafica-con-explicacion.tsx`, enmienda del ADR 0091).
 - [x] Ninguna cifra de los nueve bloques se perdió (tabla del §6 verificada una por una, abajo).
 - [x] Recorrido del paid trafficker y del gerente; `test:humo`, build y consola limpia (11-nov: humo escritorio 5/5 y celular 5/5).
 
 ## Avance (11-nov)
+
+**7-dic · «Ver solo» fase 3: Canal = plataforma de origen**
+
+- **(b) y (c) decididos por Mani el 7-dic e implementados (PR de «Pauta: esconder o mostrar filas sin datos»):** la tabla semanal esconde por defecto las filas sin ningún dato (`?filas_vacias=1` las muestra; `lib/pauta/filas-sin-datos.ts`) y con el canal Meta dice «Meta» en subtítulo, frase de agendadas y caption (`nombreVisibleDelCorte`); la etiqueta «Área» de las explicaciones sigue «Paid».
+  Mani pidió poder esconderlas o mostrarlas; que arranquen escondidas lo eligió la sesión que lo implementó: una fila
+  sin ningún dato solo muestra «—», y el enlace dice cuántas hay («Mostrar 14 filas sin datos»), así que no se pierde nada.
+  #197 (996264a2), recorrido en `dev:local` el 8-dic: con Orgánico, 6 filas visibles y «Mostrar 14 filas sin datos» lleva a 20
+  y «Esconder» vuelve a 6; con Meta (`corte_id=paid`), «solo Meta» y «agendas de Meta creadas en cada semana».
+- **Decisión (Mani, 18-nov):** «Canal» = la plataforma de origen del registro, no el canal compuesto. La única definición
+  central es el **área** que decide el emparejador (`resolverCanal`, `lib/atribucion/canal.ts:117`: Paid, Orgánico, Referidos, Sin
+  UTM); Paid se rotula **Meta** (`PLATAFORMA_DE_PAUTA`). El selector agrega el grupo «Canal» (`opcionesDeCorteDeCanal`,
+  `lib/pauta/corte-de-pauta.ts`); URL `?corte=canal&corte_id=paid|organico|referidos|sin_utm`. Sin ids nuevos ni comparación de textos.
+- **Deals y envíos:** `idsDeDealsDelCorte`/`filtrarDealsDelCorte` agregan la rama de canal (`areaDeLosEnvios`, en
+  `atribucion-de-pauta.ts`, comparte con `atribuirEnviosDePauta` la elección del envío base y la llamada a `emparejar`). Con esto
+  agendas, ventas, vendido, tasas de Comercial, listas, CSV de la tabla y la gráfica filtran por el área del envío de origen.
+  `vista-metrica` suelta el área fija (Paid) de las listas de la tabla cuando el corte es un canal, para no recortar dos veces.
+- **Gasto:** canal **Meta** = todo el gasto y todos los registros de Paid = la lectura sin corte (`corteSinElCanalMeta`;
+  incluye el gasto manual, a diferencia de cuenta/campaña). Cualquier **otra plataforma**: inversión, CAC, profit, ROAS, vendido y
+  ventas de cohorte, CPM, CTR, llegada, conversión, frecuencia, agendas de Meta y costos según Meta dicen «No disponible para
+  este corte: el gasto solo existe para Meta» (`cargarPautaSemanalDelCorte`, `lib/pauta/pauta-semanal-del-corte.ts`, un envoltorio:
+  `cargarPautaSemanal` no se tocó); la serie diaria de inversión queda sin dato, no en 0; el semáforo de hoy y «Agendas según
+  Meta» de la gráfica dicen lo mismo. El ROAS de «¿Qué trae ventas?» con otra plataforma queda sin renglones (no hay envíos de Paid).
+- **Sin corte nada cambia.** Test nuevo en `tests/corte-de-pauta-semanal.test.ts`: un envío orgánico no entra al corte Meta
+  (que es igual a la lectura sin corte) y el gasto no se cuela en Orgánico.
+- **No verificado:** tests (no se corren en local; los corre el CI), `npm run build` y `test:humo`. «¿Qué llega sin origen?» sigue
+  con todo el programa. Referidos y Sin UTM comparten el mismo tratamiento que Orgánico.
+
+**7-dic · Recorrido en `dev:local` de «Ver solo › Canal» (fase 3, #179, efb706a7), escritorio y 375 px:** el menú lista Canal (Meta, Orgánico, Referidos, Sin UTM), Cuenta de Meta y Campaña; con Orgánico el costo de hoy dice «No disponible para este corte: el gasto solo existe para Meta» y la inversión queda en «—»; con Meta y «Por cuenta» las subfilas suman el total (COP 14.078.187 = 6.927.760 + 750.427 + 6.400.000). Hallazgos para Mani: (a) «Por cuenta» con Orgánico queda activo sin efecto ni aviso; (b) con un canal que no es Meta, las filas que solo existen para Meta (Inversión, costos, ROAS, Profit, Tráfico) quedan todas en «—»; (c) el menú dice «Meta» y la tabla dice «solo Paid»; (d) a 375 px la tabla semanal muestra los nombres de las métricas y apenas un borde del Total (la página no se desborda, la tabla se desplaza adentro).
+
+**7-dic (noche) · (a) y (d) arreglados** (#196, ff4d5dd4) en `components/pauta/tabla-semanal.tsx`: con un canal sin gasto no aparece el interruptor «Total / Por cuenta» (no hay cuentas de Meta que abrir), y el nombre de cada métrica se parte en dos renglones a 375 px (`max-w-32`, como ya hacían las subfilas por cuenta) para que el Total quede a la vista. (b) y (c) los decidió Mani esa misma noche (#197, ver arriba).
 
 **18-nov · Decisiones de Mani para una sesión futura (NO implementadas):**
 

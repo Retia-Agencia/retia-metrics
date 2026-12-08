@@ -3,10 +3,12 @@ id: 298
 etapa: semaforo
 serves: "Michael, daily de tech 22-oct: al cierre del día, un mensaje con la hora exacta de cada agenda, para ver en qué franjas agenda la gente"
 depends: [259, 267, 274]
-status: en main
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 298 — Las horas de agenda, en un mensaje aparte del cierre
+
+> **Absorbe del 285** (fusionado el 7-dic): la línea de franjas de 28 días (hora × día de la semana, `dia_semana`) en el mensaje de horas; el mapa de calor de Hub › Pauta se descartó (docs/hub-simple.md §6).
 
 ## Por qué
 
@@ -80,13 +82,17 @@ pauta, y la hora que reporta Calendly (no hace falta: el desfase medido es de se
 
 ## Done cuando
 
-- [ ] Test (`tests/capa-hechos.test.ts` o el suyo): agrupar agendas por `hora` cuenta en hora de Bogotá (una agenda a
+- [x] Test (`tests/capa-hechos.test.ts` o el suyo): agrupar agendas por `hora` cuenta en hora de Bogotá (una agenda a
       las 23:30 de Bogotá cae en 23, no en 04 del día siguiente); excluye anuladas, otro programa y áreas no pagas; la
       lista devuelve `HH:MM` y la suma por hora es igual al largo de la lista.
-- [ ] Test (`tests/reporte-whatsapp-horas-de-agenda.test.ts`): la plantilla exacta de arriba con datos fijos;
+  *7-dic: `tests/capa-hechos.test.ts:168`, hora 23 de Bogotá.*
+- [x] Test (`tests/reporte-whatsapp-horas-de-agenda.test.ts`): la plantilla exacta de arriba con datos fijos;
       madrugada sale primera cuando tiene agendas; franja vacía no sale; empate de pico; una sola agenda sin pico;
       programa sin agendas; programa con error.
-- [ ] Test (`tests/semaforo-endpoint.test.ts`): a la hora de cierre sale el envío `horas_agenda` después del
+  *7-dic: `tests/reporte-whatsapp-horas-de-agenda.test.ts`, plantilla, franjas vacías, empate, error.*
+- [x] Test (`tests/semaforo-endpoint.test.ts`): a la hora de cierre sale el envío `horas_agenda` después del
       `semaforo` del mismo destino; a una hora `dia` no sale; dos destinos, cada uno con sus programas; la lista
       blanca del contrato sigue sin un solo dato de persona.
-- [ ] Typecheck y lint limpios.
+  *7-dic: `tests/semaforo-endpoint.test.ts:212`, `horas_agenda` tras `semaforo`.*
+- [x] Typecheck y lint limpios.
+  *7-dic: CI de main verde (run 47871844149, 7-dic).*

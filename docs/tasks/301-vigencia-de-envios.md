@@ -3,7 +3,7 @@ id: 301
 etapa: envios-falsos
 serves: "ADR 0105 (consecuencia: envíos y leads entran a la vigencia) · ADR 0026 · ADR 0038"
 depends: []
-status: todo
+status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 301 — Vigencia de envíos: un envío anulado no cuenta en ninguna métrica

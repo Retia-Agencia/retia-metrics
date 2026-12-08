@@ -3,7 +3,7 @@ id: 458
 etapa: pauta
 serves: "Dani Rodríguez (Paid Media), audio del 11-nov: ver el embudo de los leads y su origen por campaña y anuncio · D1 enmendada por Mani el 20-nov y decisión B del 20-nov (pauta abre las listas del embudo) · nota `02 Projects/retia/embudo-total-del-lead-borrador.md` del vault"
 depends: [457]
-status: en curso
+status: done  # 7-dic: limpieza (README §28)
 ---
 
 # 458 — El embudo total llega a Pauta: enlace al embudo de pauta, listas abiertas a pauta y etapas por campaña y anuncio (tanda 2)

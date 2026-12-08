@@ -87,7 +87,6 @@ export const pendienteDealEnum = pgEnum("pendiente_deal", ["reagenda", "seguimie
 
 export const tipoContactoEnum = pgEnum("tipo_contacto", ["correo", "telefono"]);
 export const estadoArchivoEnum = pgEnum("estado_archivo", ["pendiente", "listo"]);
-export const conceptoAbonoEnum = pgEnum("concepto_abono", ["ticket", "adicional"]);
 export const estadoCompraPasarelaEnum = pgEnum("estado_compra_pasarela", ["sin_emparejar", "emparejada", "en_revision"]);
 
 /**
@@ -587,6 +586,12 @@ export const leads = pgTable(
     emailNormalizado: text("email_normalizado").notNull(),
     nombre: text("nombre"),
     telefono: text("telefono"),
+    /**
+     * Documento de identidad (cédula, CE o pasaporte), un solo campo sin tipo (ticket 517).
+     * Normalizado: sin espacios, puntos ni guiones, letras en mayúscula. No es única ni
+     * llave de nada: el dedup sigue siendo el correo. Se escribe solo por `fijarCedula`.
+     */
+    cedula: text("cedula"),
     // Sin UTM a proposito (ADR 0060, ticket 115): el origen es de cada envio
     // (`submissions`) y el de un deal es el envio que lo abrio. Un resumen por lead
     // mezclaba campos de clics distintos en una combinacion que nadie hizo.
@@ -1547,11 +1552,6 @@ export const abonos = pgTable(
     origen: text("origen").notNull().default("app"),
     /** Referencia idempotente asignada por la pasarela; nula para abonos que no nacen allí. */
     referenciaExterna: text("referencia_externa"),
-    /**
-     * `ticket` paga el valor vendido del deal; `adicional` es lo vendido aparte (un 1:1):
-     * suma a la caja y nada mas, ni saldo ni etapa ni ventas (ADR 0113).
-     */
-    concepto: conceptoAbonoEnum("concepto").notNull().default("ticket"),
     /** Texto libre del closer; ninguna metrica lo lee (ADR 0113 punto 4). */
     nota: text("nota"),
     /** Anulacion (ADR 0026). Ver la nota completa en `calls`. */
@@ -2537,6 +2537,12 @@ export const cuentasPublicitarias = pgTable(
     moneda: text("moneda").notNull(),
     zonaHoraria: text("zona_horaria").notNull(),
     activo: boolean("activo").notNull().default(true),
+    /** Ultima vez que la cuenta se sincronizo bien con Meta. */
+    sincronizadaOkEn: timestamp("sincronizada_ok_en", { withTimezone: true }),
+    /** Ultima vez que la sincronizacion de ESTA cuenta fallo; el semaforo lo compara con el ok. */
+    errorDeSincronizacionEn: timestamp("error_de_sincronizacion_en", { withTimezone: true }),
+    /** Mensaje ya sin tokens del ultimo fallo (nunca un token). */
+    errorDeSincronizacion: text("error_de_sincronizacion"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -2884,6 +2890,27 @@ export const reportesWhatsapp = pgTable(
       "reportes_whatsapp_activo_completo_chk",
       sql`not ${t.activo} or (cardinality(${t.horas}) > 0 or ${t.horaCierre} is not null)`,
     ),
+  ],
+);
+
+/**
+ * El cierre de ventas por WhatsApp de un programa (ticket 509): cada mañana Juanito manda al grupo de ventas las
+ * citas, llamadas realizadas y ventas del día anterior por closer. Una fila por programa, editada con el molde.
+ * No es una columna de `reportes_whatsapp`: ese es el reporte de pauta, va a otro grupo y tiene su propio `activo`.
+ */
+export const cierresDeVentasWhatsapp = pgTable(
+  "cierres_de_ventas_whatsapp",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
+    activo: boolean("activo").notNull().default(false),
+    /** El id del grupo de ventas (`…@g.us`). Sin grupo por defecto: Juanito no tiene a dónde mandarlo. */
+    destino: text("destino").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("cierres_de_ventas_whatsapp_programa_idx").on(t.programId),
+    check("cierres_de_ventas_whatsapp_destino_chk", sql`${t.destino} ~ '^[0-9-]+@g[.]us$'`),
   ],
 );
 

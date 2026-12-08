@@ -18,6 +18,27 @@ import { anotarMcp } from "./anotar";
 import { completarAgendadaMcp } from "./completar-agendada";
 import { crearSkuMcp, desactivarSkuMcp, editarSkuMcp, reactivarSkuMcp } from "./skus";
 import { anularLineaMcp, asignarSkuMcp, cambiarSkuMcp, editarValorLineaMcp, quitarLineaMcp } from "./lineas";
+import { marcarLinkEnviadoMcp } from "./marcar-link-enviado";
+import { editarAcuerdoDePagoMcp } from "./editar-acuerdo-de-pago";
+import { pegarComprobanteMcp } from "./pegar-comprobante";
+import { desmarcarOnboardedMcp, marcarOnboardedMcp } from "./onboarding";
+import { marcarCortesiaMcp } from "./marcar-cortesia";
+import { proximaCohorteMcp } from "./proxima-cohorte";
+import { asignarProximaCohorteMcp } from "./asignar-proxima-cohorte";
+import { editarDealMcp } from "./editar-deal";
+import { agendarLlamadaMcp } from "./agendar-llamada";
+import { reagendarLlamadaMcp } from "./reagendar-llamada";
+import { reclamarTodosPorSettearMcp } from "./reclamar-todos-por-settear";
+import { descartarLlamadaSueltaMcp } from "./descartar-llamada-suelta";
+import { crearDealDesdeSueltaMcp } from "./crear-deal-desde-suelta";
+import { asignarCompraMcp } from "./asignar-compra";
+import { crearPersonaMcp } from "./crear-persona";
+import { crearDealMcp } from "./crear-deal";
+import { confirmarContactoMcp, separarContactoMcp } from "./contactos";
+import { marcarNovedadVistaMcp } from "./marcar-novedad-vista";
+import { copiarObjetivosMcp, guardarObjetivoMcp, quitarObjetivoMcp } from "./objetivos";
+import { guardarUmbralMcp } from "./umbrales";
+import { editarProgramaMcp, marcarSetterPorDefectoMcp } from "./programa";
 import type { AccionMcp } from "./tipos";
 
 export const ACCIONES = [
@@ -48,6 +69,32 @@ export const ACCIONES = [
   quitarLineaMcp,
   anularLineaMcp,
   cambiarSkuMcp,
+  marcarLinkEnviadoMcp,
+  editarAcuerdoDePagoMcp,
+  pegarComprobanteMcp,
+  marcarOnboardedMcp,
+  desmarcarOnboardedMcp,
+  marcarCortesiaMcp,
+  proximaCohorteMcp,
+  asignarProximaCohorteMcp,
+  editarDealMcp,
+  agendarLlamadaMcp,
+  reagendarLlamadaMcp,
+  reclamarTodosPorSettearMcp,
+  descartarLlamadaSueltaMcp,
+  crearDealDesdeSueltaMcp,
+  asignarCompraMcp,
+  crearPersonaMcp,
+  crearDealMcp,
+  confirmarContactoMcp,
+  separarContactoMcp,
+  marcarNovedadVistaMcp,
+  guardarObjetivoMcp,
+  quitarObjetivoMcp,
+  copiarObjetivosMcp,
+  guardarUmbralMcp,
+  editarProgramaMcp,
+  marcarSetterPorDefectoMcp,
 ] as const satisfies readonly AccionMcp[];
 export const CLAVES_DE_ACCION = ACCIONES.map((accion) => accion.clave) as [string, ...string[]];
 

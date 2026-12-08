@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { entradaDeEventoDeshacible, eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { deshacerEventoComo } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 export const argumentosDeshacerEvento = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -30,7 +31,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
     deal_id: "00000000-0000-4000-8000-000000000000",
     evento_id: "00000000-0000-4000-8000-000000000001",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (argumentos) => [{ id: argumentos.deal_id, eventoId: argumentos.evento_id, motivo: argumentos.motivo }],
   async revisar(db, actor, objetivoBase) {
     const objetivo = objetivoBase as ObjetivoDeshacer;
@@ -56,6 +57,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
       motivo: objetivo.motivo,
     }, opciones);
   },
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

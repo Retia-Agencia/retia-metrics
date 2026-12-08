@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
 import { cifraDeCeldaSemanal, estadoDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
-import type { CeldaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
+import { conNotaSobreCien, registrosConVistas, type CeldaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 
 /** La celda de la tabla semanal de Pauta como Cifra (419 paso 2): estado, línea pequeña, partes, parcial, en curso. */
 const S1 = { desde: "2026-11-02", hasta: "2026-11-08" };
@@ -92,5 +92,25 @@ describe("419: la celda semanal de Pauta", () => {
     expect(estadoDeCeldaSemanal("cac", [objetivo({ metrica: "costo_por_venta", moneda: "USD" })])).toBeUndefined();
     const celdaCac = cifraDeCeldaSemanal({ fila: { clave: "cac" }, celda: celda(2_500_000, { partes: [5_000_000, 2] }), rango: S1, esTotal: false, hoy: "2026-11-20", objetivos: [cac] });
     expect(celdaCac.estado?.tono).not.toBe("exito");
+  });
+
+  it("la conversión de la landing solo cuenta los registros de los días con vistas de Meta y avisa de los demás", () => {
+    const parcialDeFilas = { estado: "parcial", razon: "Meta no informó todas las filas" } as const;
+    const gastos = [{ fecha: "2026-11-02", filasLanding: 1 }, { fecha: "2026-11-03", filasLanding: 0 }];
+    const registros = [{ dia: "2026-11-02", envios: 4 }, { dia: "2026-11-03", envios: 6 }, { dia: "2026-11-04", envios: 2 }];
+    expect(registrosConVistas(gastos, registros, OK)).toEqual({ registros: 4, cobertura: { estado: "parcial", razon: "2 días sin vistas de Meta" } });
+    expect(registrosConVistas(gastos, registros.slice(0, 1), parcialDeFilas)).toEqual({ registros: 4, cobertura: parcialDeFilas });
+  });
+
+  it("una tasa de ventas sobre 100 % no se acota y la explicación dice por qué, sin marcarla parcial", () => {
+    const nota = "Incluye ventas de llamadas de periodos anteriores: la venta cuenta en el periodo del pago, no en el de la llamada.";
+    const sobreCien = conNotaSobreCien(celda(2, { partes: [4, 2] }), "llamadas");
+    expect(sobreCien).toMatchObject({ valor: 2, nota, cobertura: OK });
+    expect(conNotaSobreCien(celda(1), "citas").nota).toBeUndefined();
+    expect(conNotaSobreCien(celda(null), "citas").nota).toBeUndefined();
+    const cifra = cifraDeCeldaSemanal({ fila: { clave: "ventas_sobre_llamadas" }, celda: sobreCien, rango: S1, esTotal: false, hoy: "2026-11-20", objetivos: [] });
+    expect(cifra.textoDelValor).toContain("200");
+    expect(cifra.explicacion.lectura).toContainEqual(["Nota", nota]);
+    expect(cifra.etiquetas).toEqual([]);
   });
 });

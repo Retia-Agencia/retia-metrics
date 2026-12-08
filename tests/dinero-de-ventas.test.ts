@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { abonos, cohorts, dealLineas, deals, dealEtapaHistorial, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cajaRecaudada, dineroDelRango, dineroYSkusDelRango, lineasVendidasDelRango, ventasDelRangoConValor } from "@/lib/queries/dashboard";
-import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
+import { dineroDeConjuntosDeVentas, dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import { listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
@@ -89,7 +89,7 @@ describe("las tres cifras (369)", () => {
     }).returning();
     await abonoDePrueba(db, {
       programId, dealId: deal.id, lineaId: linea.id, registradoPorUserId: closerA.id,
-      fecha: "2026-12-03", monto: "100", moneda: "USD", concepto: "ticket",
+      fecha: "2026-12-03", monto: "100", moneda: "USD",
     });
 
     const octubre = { desde: "2026-10-01", hasta: "2026-10-31" };
@@ -120,13 +120,13 @@ describe("las tres cifras (369)", () => {
     expect(listaDeDinero.dinero).toEqual(diciembreConSkus.dinero);
   });
 
-  it("ADR 0137 punto 14: un abono anulado no cuenta y un adicional suma su propia línea vendida", async () => {
+  it("ADR 0137 punto 14: un abono anulado no cuenta y una línea aparte suma su propia venta", async () => {
     const venta = await vender("1500", [500]);
     const [anulado] = await abonoDePrueba(db, { programId, dealId: venta.id, registradoPorUserId: closerA.id, fecha: "2026-10-07", monto: "400", moneda: "USD" });
     await db.update(abonos).set({ anuladoEn: AHORA, anuladoPor: closerA.id, motivoAnulacion: "Error de prueba" }).where(eq(abonos.id, anulado.id));
     const antes = await dineroDeVentas(db, [venta.id]);
     const cajaAntes = await cajaRecaudada(alcance(), db);
-    await abonoDePrueba(db, { programId, dealId: venta.id, registradoPorUserId: closerA.id, fecha: "2026-10-08", monto: "100", moneda: "USD", concepto: "adicional" });
+    await abonoDePrueba(db, { programId, dealId: venta.id, registradoPorUserId: closerA.id, fecha: "2026-10-08", monto: "100", moneda: "USD", lineaSinClasificar: true });
 
     expect(antes).toMatchObject({ vendido: 1500, recaudado: 500, porCobrar: 1000 });
     expect(await dineroDeVentas(db, [venta.id])).toEqual({
@@ -165,6 +165,28 @@ describe("las tres cifras (369)", () => {
     expect(await dineroDeVentas(db, [sinValor.id, otraMoneda.id, buena.id])).toEqual({
       vendido: 200, recaudado: 40, porCobrar: 60, sobrepago: 0, ventas: 1, lineas: 2, sinSaldoCalculable: 2, sinValorVendido: 1,
     });
+  });
+});
+
+describe("varios conjuntos con una lectura (438)", () => {
+  it("cada conjunto da lo mismo que pedirlo solo: sin valor, otra moneda, cortesía, repetidos y vacío", async () => {
+    const pagada = await vender("1500", [1500], { etapa: "ganado_completo" });
+    const parcial = await vender("1000", [250]);
+    const sinValor = await vender(null, []);
+    const otraMoneda = await vender("100", []);
+    await abonoDePrueba(db, { programId, dealId: otraMoneda.id, registradoPorUserId: closerA.id, fecha: "2026-10-06", monto: "400000", moneda: "COP" });
+    const cortesia = await vender("0", []);
+    await db.update(deals).set({ cortesia: true }).where(eq(deals.id, cortesia.id));
+    const conjuntos = [
+      [pagada.id, parcial.id],
+      [parcial.id, sinValor.id, otraMoneda.id],
+      [cortesia.id, pagada.id, pagada.id],
+      [],
+      [sinValor.id],
+    ];
+    const juntos = await dineroDeConjuntosDeVentas(db, conjuntos);
+    expect(juntos).toEqual(await Promise.all(conjuntos.map((ids) => dineroDeVentas(db, ids))));
+    expect(await dineroDeConjuntosDeVentas(db, [[], []])).toEqual([await dineroDeVentas(db, []), await dineroDeVentas(db, [])]);
   });
 });
 

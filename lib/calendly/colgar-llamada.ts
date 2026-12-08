@@ -6,7 +6,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { esViolacionUnica } from "@/lib/db/errores";
 import { trabajaLeads, type Rol } from "@/lib/auth/roles";
-import { programaEnAlcance } from "@/lib/auth/alcance";
+import { programaOperativo } from "@/lib/auth/operacion";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { puedeColgarSuelta, sueltaPorAsignar } from "./suelta";
@@ -678,7 +678,8 @@ export async function asignarLlamadaSueltaSinCalendly(
         .from(calls)
         .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
       // Inexistente, ya asignada, anulada o de un programa ajeno: el mismo 404.
-      if (!llamada || !(await programaEnAlcance(actor.userId, actor.rol, llamada.programId, tx))) {
+      // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
+      if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
         throw new ErrorDeApp("No existe esa llamada suelta.", 404);
       }
       const host = closerHost(llamada.host, await closersConCalendly(tx, llamada.programId));
@@ -720,6 +721,7 @@ export async function descartarLlamadaSuelta(
   db: Db,
   actor: ActorDeAsignacion,
   datos: DatosDescartarSuelta,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<void> {
   return normalizando(async () => {
     const { callId, motivo } = esquemaDescartarSuelta.parse(datos);
@@ -728,7 +730,8 @@ export async function descartarLlamadaSuelta(
         .select({ id: calls.id, programId: calls.programId, emailLead: calls.emailLead, host: calls.calendlyHostEmail })
         .from(calls)
         .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
-      if (!llamada || !(await programaEnAlcance(actor.userId, actor.rol, llamada.programId, tx))) {
+      // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
+      if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
         throw new ErrorDeApp("No existe esa llamada suelta.", 404);
       }
       const host = closerHost(llamada.host, await closersConCalendly(tx, llamada.programId));
@@ -736,7 +739,7 @@ export async function descartarLlamadaSuelta(
         throw new ErrorDeApp("Esta llamada la hospeda otra closer: la descarta ella o quien administra.", 403);
       }
       await editarConRastro(
-        { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: llamada.emailLead ?? llamada.id },
+        { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: llamada.emailLead ?? llamada.id, origen: opciones.origen ?? "app" },
         llamada.id,
         { anuladoEn: new Date(), anuladoPor: actor.userId, motivoAnulacion: motivo },
       );
@@ -744,12 +747,25 @@ export async function descartarLlamadaSuelta(
   });
 }
 
-/** Crea el lead/deal de una suelta y la cuelga, todo dentro de la misma transacción. */
+/** Crea el lead/deal de una suelta y la cuelga, todo dentro de la misma transacción; después cancela las citas reemplazadas en Calendly. */
 export async function crearDealDesdeSuelta(
   db: Db,
   actor: ActorDeAsignacion,
   datos: DatosCrearDealDesdeSuelta,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<{ dealId: string; leadId: string; movioAAgendado: boolean }> {
+  const escrito = await crearDealDesdeSueltaSinCalendly(db, actor, datos, opciones);
+  await cancelarCitasReemplazadas(db, escrito.citasACancelar);
+  return { dealId: escrito.dealId, leadId: escrito.leadId, movioAAgendado: escrito.movioAAgendado };
+}
+
+/** Lo escrito de `crearDealDesdeSuelta`, sin tocar Calendly: el MCP la ensaya con rollback y cancela las citas después del commit. */
+export async function crearDealDesdeSueltaSinCalendly(
+  db: Db,
+  actor: ActorDeAsignacion,
+  datos: DatosCrearDealDesdeSuelta,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<{ dealId: string; leadId: string; leadCreado: boolean; movioAAgendado: boolean; citasACancelar: CitaACancelar[] }> {
   return normalizando(async () => {
     const { callId, nombre, telefono } = esquemaCrearDealDesdeSuelta.parse(datos);
     const escrito = await enTransaccion(db, async (tx) => {
@@ -764,7 +780,8 @@ export async function crearDealDesdeSuelta(
         })
         .from(calls)
         .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
-      if (!llamada || !(await programaEnAlcance(actor.userId, actor.rol, llamada.programId, tx))) {
+      // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
+      if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
         throw new ErrorDeApp("No existe esa llamada suelta.", 404);
       }
       const host = closerHost(llamada.host, await closersConCalendly(tx, llamada.programId));
@@ -781,16 +798,16 @@ export async function crearDealDesdeSuelta(
           programId: llamada.programId,
           lead: { tipo: "nuevo", correo: llamada.emailLead, nombre, telefono },
         },
+        opciones,
       );
       const [deal] = await tx
         .select({ id: deals.id, programId: deals.programId, etapa: deals.etapa, cohortId: deals.cohortId })
         .from(deals)
         .where(and(eq(deals.id, creado.dealId), eq(deals.programId, llamada.programId), vigente(deals)));
-      const efecto = await colgarSueltaEnDeal(tx, llamada, deal, host, actor.userId);
+      const efecto = await colgarSueltaEnDeal(tx, llamada, deal, host, actor.userId, opciones);
       if (efecto.tipo === "suelta") throw new ErrorDeApp("El deal dejó de estar abierto.", 409);
-      return { dealId: creado.dealId, leadId: creado.leadId, movioAAgendado: efecto.movioAAgendado, citasACancelar: efecto.citasACancelar };
+      return { dealId: creado.dealId, leadId: creado.leadId, leadCreado: creado.leadCreado, movioAAgendado: efecto.movioAAgendado, citasACancelar: efecto.citasACancelar };
     });
-    await cancelarCitasReemplazadas(db, escrito.citasACancelar);
-    return { dealId: escrito.dealId, leadId: escrito.leadId, movioAAgendado: escrito.movioAAgendado };
+    return escrito;
   });
 }

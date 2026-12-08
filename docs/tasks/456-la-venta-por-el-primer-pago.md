@@ -3,7 +3,7 @@ id: 456
 etapa: metricas
 serves: "ADR 0136 · hallazgo D-1 de la auditoría de coherencia del 18-nov"
 depends: []
-status: en curso
+status: en main  # 7-dic: código en main; faltan cifras en base viva
 ---
 
 # 456 — La venta cuenta por el día de su primer pago
@@ -22,5 +22,5 @@ status: en curso
 
 ## Pendiente
 - [ ] Índice `abonos(deal_id, fecha)`: hoy existe solo `abonos_deal_idx(deal_id)`. No se genera migración sin aviso de Mani; a esta escala la subconsulta agrupada no lo necesita.
-- [ ] Confirmar las cifras de arriba contra la base viva y medir el p95 de Comercial/Pauta.
+- [ ] Confirmar las cifras de arriba contra la base viva y medir el p95 de Comercial/Pauta. (8-dic, cifras confirmadas: el Hub de producción da Comunicarte octubre 39 y 1-17 nov 12, igual que derivar el primer abono vigente de cada deal directo en la base (solo lectura). La auditoría esperaba 37 y 11: la diferencia son abonos registrados después del 18-nov con fecha anterior (1 en octubre, 2 en noviembre) y la venta del 1:1 de Rosario que pasó a octubre con el 520. El p95 de Pauta quedó en 2,4-2,6 s con el 524; falta medir el de Comercial.)
 - [ ] Ventas de meses cerrados pueden moverse si llega un abono con fecha anterior: avisar a Daniel.

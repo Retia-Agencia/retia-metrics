@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { claveDe, crearUnaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
 
@@ -91,7 +91,8 @@ describe("unaVezPorSolicitud", () => {
     };
     const primera = unaVezPorSolicitud(dbApp, "pregunta:1", leer);
     const segunda = unaVezPorSolicitud(dbApp, "pregunta:1", leer);
-    await Promise.resolve();
+    // La regla de memoria es asíncrona: `leer` arranca unas microtareas después, no en una fija.
+    await vi.waitFor(() => expect(lecturas).toBe(1));
     resolver(7);
     await expect(Promise.all([primera, segunda])).resolves.toEqual([7, 7]);
     expect(lecturas).toBe(1);
@@ -107,6 +108,24 @@ describe("unaVezPorSolicitud", () => {
     await unaVezPorSolicitud(dbApp, "pregunta:1", async () => ++lecturas);
     expect(() => olvidarDeLaSolicitud("pregunta:")).not.toThrow();
     expect(lecturas).toBe(2);
+  });
+
+  it("unaVezPorElemento lee el conjunto una vez y deja cada elemento con la clave de unaVezPorSolicitud", async () => {
+    // Falla si unaVezPorElemento lee de a uno, relee lo ya recordado o guarda el lote con otra clave: entonces la tabla
+    // de Pauta (438) vuelve a una consulta por columna y ROAS y costo por agenda no encuentran la memoria llena.
+    const { unaVezPorElemento, unaVezPorSolicitud } = fabrica();
+    const lotes: string[][] = [];
+    const leer = async (faltantes: string[]) => {
+      lotes.push(faltantes);
+      return faltantes.map((letra) => letra.toUpperCase());
+    };
+    const clave = (letra: string) => claveDe("letra", letra);
+    expect(await unaVezPorElemento(dbApp, ["a", "b", "a"], clave, leer)).toEqual(["A", "B", "A"]);
+    expect(await unaVezPorElemento(dbApp, ["b", "c"], clave, leer)).toEqual(["B", "C"]);
+    expect(lotes).toEqual([["a", "b"], ["c"]]);
+    let sueltas = 0;
+    expect(await unaVezPorSolicitud(dbApp, claveDe("letra", "a"), async () => `${++sueltas}`)).toBe("A");
+    expect(sueltas).toBe(0);
   });
 
   it("arma claves estables para objetos e ids", () => {

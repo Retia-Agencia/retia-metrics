@@ -30,7 +30,8 @@ export const COBERTURA_MCP = {
   "app/(app)/media/acciones.ts#descartarPiezaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Descartar una pieza de contenido." },
 
   "app/(app)/p/[programa]/hub/acciones-graficas.ts#detalleDePuntoAccion": { clase: "lectura", herramienta: "consultar_metrica" },
-  "app/(app)/p/[programa]/proxima-cohorte/acciones.ts#asignarProximaCohorteAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Asignar varios estudiantes a la próxima cohorte." },
+  "app/(app)/p/[programa]/hub/acciones-tabla-semanal.ts#evidenciaDeCeldaSemanalAccion": { clase: "lectura", herramienta: "consultar_metrica" },
+  "app/(app)/p/[programa]/proxima-cohorte/acciones.ts#asignarProximaCohorteAccion": { clase: "expuesta", accion: "asignar_proxima_cohorte" },
 
   "app/(app)/p/[programa]/recursos/acciones.ts#crearRecursoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un recurso del programa." },
   "app/(app)/p/[programa]/recursos/acciones.ts#reemplazarRecursoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reemplazar un recurso del programa." },
@@ -38,6 +39,7 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/recursos/acciones.ts#borrarRecursoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Borrar un recurso del programa que no se ha usado." },
 
   "app/(app)/p/[programa]/programa/acciones-reporte-whatsapp.ts#guardarReporteWhatsappAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el reporte por WhatsApp de un programa." },
+  "app/(app)/p/[programa]/programa/acciones-cierre-de-ventas.ts#guardarCierreDeVentasAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el cierre de ventas por WhatsApp de un programa." },
   "app/(app)/p/[programa]/programa/acciones.ts#crearOVincularPlataformaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear o vincular una plataforma de pago." },
   "app/(app)/p/[programa]/programa/acciones.ts#asociarPlataformaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Vincular una plataforma de pago al programa." },
   "app/(app)/p/[programa]/programa/acciones.ts#desasociarPlataformaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desvincular una plataforma de pago del programa." },
@@ -59,7 +61,7 @@ export const COBERTURA_MCP = {
   "app/(app)/perfil/acciones.ts#asignarMiCalendlyAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el Calendly del perfil propio." },
   "app/(app)/acciones-calendly.ts#eventosDeMembresiaAccion": { clase: "lectura", herramienta: null, razon: "Los tipos de evento de Calendly todavía solo se consultan en la app." },
   "app/(app)/acciones-calendly.ts#asignarEventoDeMembresiaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Asignar un tipo de evento de Calendly a una membresía." },
-  "app/(app)/p/[programa]/programa/acciones-umbrales.ts#guardarUmbralAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar un umbral del programa." },
+  "app/(app)/p/[programa]/programa/acciones-umbrales.ts#guardarUmbralAccion": { clase: "expuesta", accion: "guardar_umbral" },
 
   "app/(app)/p/[programa]/programa/acciones-meta.ts#vincularCuentaMetaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Vincular una cuenta publicitaria de Meta." },
   "app/(app)/p/[programa]/programa/acciones-meta.ts#activarCuentaMetaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Activar una cuenta publicitaria de Meta." },
@@ -67,20 +69,20 @@ export const COBERTURA_MCP = {
 
   "app/(app)/p/[programa]/deals/acciones.ts#moverDeal": { clase: "expuesta", accion: "mover_etapa" },
   "app/(app)/p/[programa]/deals/acciones.ts#revisarMovimientoAccion": { clase: "lectura", herramienta: "preparar_accion" },
-  "app/(app)/p/[programa]/deals/acciones.ts#crearDeal": { clase: "pendiente", grupo: "operacion", capacidad: "Crear un deal manualmente." },
+  "app/(app)/p/[programa]/deals/acciones.ts#crearDeal": { clase: "expuesta", accion: "crear_deal" },
 
-  "app/(app)/p/[programa]/programa/acciones-objetivos.ts#guardarObjetivoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Guardar un objetivo del programa." },
-  "app/(app)/p/[programa]/programa/acciones-objetivos.ts#quitarObjetivoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Quitar un objetivo del programa." },
-  "app/(app)/p/[programa]/programa/acciones-objetivos.ts#copiarObjetivosAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Copiar los objetivos de otro periodo." },
+  "app/(app)/p/[programa]/programa/acciones-objetivos.ts#guardarObjetivoAccion": { clase: "expuesta", accion: "guardar_objetivo" },
+  "app/(app)/p/[programa]/programa/acciones-objetivos.ts#quitarObjetivoAccion": { clase: "expuesta", accion: "quitar_objetivo" },
+  "app/(app)/p/[programa]/programa/acciones-objetivos.ts#copiarObjetivosAccion": { clase: "expuesta", accion: "copiar_objetivos" },
 
   "app/(app)/p/[programa]/programa/acciones-programa.ts#crearProgramaInactivoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un programa inactivo." },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#editarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar la configuración de un programa." },
+  "app/(app)/p/[programa]/programa/acciones-programa.ts#editarProgramaAccion": { clase: "expuesta", accion: "editar_programa" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#desactivarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un programa." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#reactivarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reactivar un programa." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#activarProgramaDesdeFichaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Activar un programa después de validar su configuración." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#agregarAlProgramaAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#quitarDelProgramaAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#marcarSetterPorDefectoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Elegir quién recibe por defecto los deals nuevos del programa." },
+  "app/(app)/p/[programa]/programa/acciones-programa.ts#marcarSetterPorDefectoAccion": { clase: "expuesta", accion: "marcar_setter_por_defecto" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#conectarCalendlyAccion": { clase: "fuera", razon: "Los tokens y secretos de integraciones siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#editarCohorteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar una cohorte." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#editarVentanaDeCohorteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar la ventana de venta y las metas de una cohorte." },
@@ -91,7 +93,7 @@ export const COBERTURA_MCP = {
 
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#moverConHechoAccion": { clase: "expuesta", accion: "mover_etapa" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#deshacerEventoAccion": { clase: "expuesta", accion: "deshacer_evento" },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#editarDealAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Editar los datos comerciales de un deal." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#editarDealAccion": { clase: "expuesta", accion: "editar_deal" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#anularDealAccion": { clase: "expuesta", accion: "anular_deal" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#asignarSkuAccion": { clase: "expuesta", accion: "asignar_sku" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#cambiarSkuDeLineaAccion": { clase: "expuesta", accion: "cambiar_sku" },
@@ -99,33 +101,33 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#editarValorLineaAccion": { clase: "expuesta", accion: "editar_valor_linea" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#quitarLineaAccion": { clase: "expuesta", accion: "quitar_linea" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#anularLineaAccion": { clase: "expuesta", accion: "anular_linea" },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#confirmarCorreoDesdeDealAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Confirmar que dos contactos corresponden a la misma persona desde un deal." },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#separarCorreoDesdeDealAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Separar contactos que no corresponden a la misma persona desde un deal." },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarLinkEnviadoAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Marcar que se envió el enlace de pago." },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#editarAcuerdoAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Editar el acuerdo de pago de un deal." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#confirmarCorreoDesdeDealAccion": { clase: "expuesta", accion: "confirmar_contacto" },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#separarCorreoDesdeDealAccion": { clase: "expuesta", accion: "separar_contacto" },
+      "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarLinkEnviadoAccion": { clase: "expuesta", accion: "marcar_link_enviado" },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#editarAcuerdoAccion": { clase: "expuesta", accion: "editar_acuerdo_de_pago" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#anotarAccion": { clase: "expuesta", accion: "anotar" },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#proximaCohorteAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Asignar un estudiante a la próxima cohorte." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#proximaCohorteAccion": { clase: "expuesta", accion: "proxima_cohorte" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#registrarActividadAccion": { clase: "expuesta", accion: "registrar_actividad" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#registrarAbonoAccion": { clase: "expuesta", accion: "registrar_abono" },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#pedirSubidaParaAbonoAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Preparar la carga de un comprobante para un abono nuevo." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#pedirSubidaParaAbonoAccion": { clase: "fuera", razon: "Prepara la subida de un ARCHIVO; el MCP no sube archivos y el enlace del comprobante entra por registrar_abono o pegar_comprobante." },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#cambiarPlataformaDeAbonoAccion": { clase: "expuesta", accion: "cambiar_plataforma_de_abono" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#crearPlataformaParaAbonoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear una plataforma de pago al registrar un abono." },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#pegarComprobanteAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Adjuntar el enlace de un comprobante a un abono." },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#pedirSubidaComprobanteAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Preparar la carga de un comprobante existente." },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#confirmarComprobanteAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Confirmar la revisión de un comprobante." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#pegarComprobanteAccion": { clase: "expuesta", accion: "pegar_comprobante" },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#pedirSubidaComprobanteAccion": { clase: "fuera", razon: "Prepara la subida de un ARCHIVO; el MCP no sube archivos y el enlace del comprobante entra por pegar_comprobante." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#confirmarComprobanteAccion": { clase: "fuera", razon: "Cierra la subida de un ARCHIVO ya cargado desde el navegador (verifica y adjunta el archivo); el MCP no sube archivos, así que no tiene un archivo que confirmar." },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#anularAbonoAccion": { clase: "expuesta", accion: "anular_abono" },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarOnboardedAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Marcar el onboarding de un estudiante como completado." },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarCortesiaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Marcar una venta como cortesía." },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#desmarcarOnboardedAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Quitar la marca de onboarding completado." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarOnboardedAccion": { clase: "expuesta", accion: "marcar_onboarded" },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarCortesiaAccion": { clase: "expuesta", accion: "marcar_cortesia" },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#desmarcarOnboardedAccion": { clase: "expuesta", accion: "desmarcar_onboarded" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#completarAgendadaAccion": { clase: "expuesta", accion: "completar_agendada" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#pegarGrainAccion": { clase: "expuesta", accion: "pegar_grain" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarShowAccion": { clase: "expuesta", accion: "marcar_show" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarConfirmacionAccion": { clase: "expuesta", accion: "marcar_confirmacion" },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#reagendarLlamadaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Reagendar una llamada en Calendly." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#reagendarLlamadaAccion": { clase: "expuesta", accion: "reagendar_llamada" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarFallidaAccion": { clase: "expuesta", accion: "marcar_fallida" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#corregirResultadoAccion": { clase: "expuesta", accion: "corregir_resultado" },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#horasDisponiblesAccion": { clase: "lectura", herramienta: null, razon: "La disponibilidad de Calendly todavía solo se consulta en la app." },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#agendarLlamadaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Agendar una llamada en Calendly." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#horasDisponiblesAccion": { clase: "lectura", herramienta: "horas_disponibles" },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#agendarLlamadaAccion": { clase: "expuesta", accion: "agendar_llamada" },
 
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#crearFuenteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear una fuente de registros." },
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#editarFuenteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar una fuente de registros." },
@@ -158,25 +160,26 @@ export const COBERTURA_MCP = {
   "app/(app)/ajustes/usuarios/acciones.ts#gestionarCalendlyExtraAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar una dirección adicional de Calendly." },
 
   "app/(app)/p/[programa]/leads/acciones.ts#buscarLeadsAccion": { clase: "lectura", herramienta: "buscar_leads" },
-  "app/(app)/p/[programa]/leads/acciones.ts#confirmarCorreoAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Confirmar que dos contactos corresponden a la misma persona." },
-  "app/(app)/p/[programa]/leads/acciones.ts#separarCorreoAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Separar contactos que no corresponden a la misma persona." },
+  "app/(app)/p/[programa]/leads/acciones.ts#confirmarCorreoAccion": { clase: "expuesta", accion: "confirmar_contacto" },
+  "app/(app)/p/[programa]/leads/acciones.ts#separarCorreoAccion": { clase: "expuesta", accion: "separar_contacto" },
+  "app/(app)/p/[programa]/leads/acciones.ts#fijarCedulaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Escribir o corregir la cédula de una persona (ticket 517: sin acción MCP por ahora)." },
 
   "app/(app)/ajustes/salud/acciones.ts#reprocesarSobreAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reprocesar una entrega fallida de una integración." },
   "app/(app)/ajustes/salud/acciones.ts#cargarMasEntregasAccion": { clase: "lectura", herramienta: null, razon: "El historial técnico de entregas todavía solo se consulta en la app." },
-  "app/(app)/mi-dia/acciones.ts#crearPersonaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Crear una persona y su primer deal manualmente." },
+  "app/(app)/mi-dia/acciones.ts#crearPersonaAccion": { clase: "expuesta", accion: "crear_persona" },
 
   "app/(app)/p/[programa]/inbox/acciones.ts#reclamarDealAccion": { clase: "expuesta", accion: "reclamar_deal" },
-  "app/(app)/p/[programa]/inbox/acciones.ts#reclamarTodosPorSettearAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Reclamar todos los deals pendientes de contacto." },
+  "app/(app)/p/[programa]/inbox/acciones.ts#reclamarTodosPorSettearAccion": { clase: "expuesta", accion: "reclamar_todos_por_settear" },
   "app/(app)/p/[programa]/inbox/acciones.ts#previsualizarReclamoCsvAccion": { clase: "fuera", razon: "Vista previa de un CSV subido en la pantalla: el MCP no recibe archivos." },
   "app/(app)/p/[programa]/inbox/acciones.ts#reclamarDealsDeCsvAccion": { clase: "fuera", razon: "Comodidad de pantalla sobre reclamarDealAccion: cuando el MCP reclame un deal, reclamar varios es repetir esa capacidad." },
   "app/(app)/p/[programa]/inbox/acciones.ts#reasignarDealAccion": { clase: "expuesta", accion: "reasignar_deal" },
   "app/(app)/p/[programa]/inbox/acciones.ts#completarAgendadaAccion": { clase: "expuesta", accion: "completar_agendada" },
   "app/(app)/p/[programa]/inbox/acciones.ts#asignarLlamadaSueltaAccion": { clase: "expuesta", accion: "asignar_llamada_suelta" },
-  "app/(app)/p/[programa]/inbox/acciones.ts#descartarLlamadaSueltaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Descartar una llamada suelta que no corresponde a ningún deal." },
-  "app/(app)/p/[programa]/inbox/acciones.ts#crearDealDesdeSueltaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Crear un deal desde una llamada sin asignar." },
+  "app/(app)/p/[programa]/inbox/acciones.ts#descartarLlamadaSueltaAccion": { clase: "expuesta", accion: "descartar_llamada_suelta" },
+  "app/(app)/p/[programa]/inbox/acciones.ts#crearDealDesdeSueltaAccion": { clase: "expuesta", accion: "crear_deal_desde_suelta" },
   "app/(app)/p/[programa]/inbox/acciones.ts#buscarDealsAbiertosAccion": { clase: "lectura", herramienta: "tablero_de_deals" },
   "app/(app)/p/[programa]/inbox/acciones.ts#buscarLeadsParaPagoAccion": { clase: "lectura", herramienta: "buscar_leads", razon: "La misma búsqueda de leads, para elegir a quién se asigna una compra de la pasarela." },
-  "app/(app)/p/[programa]/inbox/acciones.ts#asignarCompraAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Asignar a un lead una compra de la pasarela que no se emparejó sola." },
+  "app/(app)/p/[programa]/inbox/acciones.ts#asignarCompraAccion": { clase: "expuesta", accion: "asignar_compra" },
   "app/(app)/p/[programa]/calls/acciones.ts#detalleDeLlamadaAccion": { clase: "lectura", herramienta: "ficha_de_deal" },
   "app/(app)/p/[programa]/calls/acciones.ts#marcarConfirmacionMasivaAccion": { clase: "fuera", razon: "Comodidad de pantalla: el MCP ya confirma cada cita con marcar_confirmacion." },
 
@@ -184,8 +187,8 @@ export const COBERTURA_MCP = {
   "app/(app)/mi-espacio/acciones.ts#revocarMiTokenAccion": { clase: "fuera", razon: "Emitir o revocar credenciales siempre queda fuera del MCP." },
   "app/(app)/mi-espacio/acciones.ts#desconectarMiConexionAccion": { clase: "fuera", razon: "Emitir o revocar credenciales siempre queda fuera del MCP." },
   "app/(app)/mi-espacio/acciones.ts#asignarMiCalendlyAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el Calendly del espacio propio." },
-  "app/(app)/mi-espacio/acciones.ts#marcarNovedadCalendlyVistaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Marcar una novedad de Calendly como vista." },
-  "app/(app)/mi-espacio/acciones.ts#abrirNovedadCalendlyAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Abrir una novedad de Calendly y marcarla como vista." },
+  "app/(app)/mi-espacio/acciones.ts#marcarNovedadCalendlyVistaAccion": { clase: "expuesta", accion: "marcar_novedad_vista" },
+  "app/(app)/mi-espacio/acciones.ts#abrirNovedadCalendlyAccion": { clase: "expuesta", accion: "marcar_novedad_vista" },
 } as const satisfies Record<ClaveDeServerAction, CoberturaDeServerAction>;
 
 /**
@@ -207,8 +210,16 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
  * operación hasta que el MCP escriba líneas (hoy ficha_de_deal solo las lee).
  * 21-nov (386): las ocho de SKUs y líneas entran al MCP (crear, editar, desactivar y reactivar SKU; asignar SKU, editar valor, quitar y
  * anular línea), 102 → 94.
+ * 7-dic (386, O1): cobro y onboarding entran al MCP (marcar link enviado, acuerdo de pago, pegar comprobante, onboarding, cortesía) y
+ * tres de comprobante por archivo salen como `fuera`; el tope baja al conteo real, 90 → 81.
+ * 7-dic (386, O3): próxima cohorte (2), editar deal y agendar/reagendar entran al MCP; el tope baja al conteo real, 81 → 76
+ * (75 de O3 más `fijarCedulaAccion` del 517, que llegó a main como pendiente).
+ * 8-dic (386, configuración, tanda 1): objetivos (guardar, quitar, copiar) y umbral entran al MCP; el tope baja al conteo
+ * real, 76 → 60 (el 76 ya estaba 12 por encima de los 64 pendientes de entonces: este paso lo deja exacto).
+ * 8-dic (386, configuración, tanda 2): editar el programa (nombre y parámetros, nunca el slug) y el setter por defecto entran al
+ * MCP, 60 → 58. La ventana de la cohorte queda pendiente mientras se define si las cohortes salen del CRM.
  */
-export const TOPE_DE_PENDIENTES_DEL_MCP = 94;
+export const TOPE_DE_PENDIENTES_DEL_MCP = 58;
 
 type RazonSinLista =
   | `Se pide por consultar_hechos: ${string}`
@@ -262,7 +273,6 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   roas: "Cifra de resumen_del_hub: relaciona vendido atribuido con inversión convertida.",
   profit: "Cifra de resumen_del_hub: resta la inversión al vendido atribuido.",
   vendido_cohorte: "Cifra de resumen_del_hub: el numerador del ROAS, vendido de la cohorte de registro del periodo.",
-  ventas_cohorte: "Cifra de resumen_del_hub: las ventas de la cohorte de registro que suman al numerador del ROAS.",
   cpm: "Cifra de resumen_del_hub: agrega costo e impresiones reportados por Meta.",
   ctr: "Cifra de resumen_del_hub: agrega clics e impresiones reportados por Meta.",
   llegada_landing: "Cifra de resumen_del_hub: agrega llegadas y clics reportados por Meta.",
@@ -278,8 +288,9 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
  * tabla de Pauta muestra para que ROAS = vendido de la cohorte ÷ inversión se pueda comprobar. Salen en el bloque `pauta`.
  * 26-nov (Mi espacio 2b): 54 → 55 por `show_sin_confirmar`, concepto NUEVO que sale como cifra de resumen_del_hub.
  * 3-dic (503b): 55 → 52 al retirar las tres claves de «Cómo nació la venta», reemplazadas por el tipo de cierre.
+ * 8-dic (386): 52 → 51 porque `ventas_cohorte` abre su lista (`pauta_meta`, nivel total, paso venta).
  */
-export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 52;
+export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 51;
 
 /** Solo baja cuando un concepto pendiente entra al MCP. */
 export const TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP = 0;
@@ -322,7 +333,6 @@ export const CIFRAS_EN_EL_RESUMEN = {
   roas: "pauta",
   profit: "pauta",
   vendido_cohorte: "pauta",
-  ventas_cohorte: "pauta",
   cpm: "pauta",
   ctr: "pauta",
   llegada_landing: "pauta",

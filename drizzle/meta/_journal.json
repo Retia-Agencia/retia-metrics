@@ -1184,6 +1184,41 @@
       "when": 1796312902230,
       "tag": "0168_retirar_setter_del_deal_513",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1796400000000,
+      "tag": "0169_cierre_de_ventas_whatsapp_509",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1796486400000,
+      "tag": "0170_search_path_funciones_472",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1796671612655,
+      "tag": "0171_cedula_del_lead_517",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1796687189192,
+      "tag": "0172_retirar_concepto_abono_520",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1796688226676,
+      "tag": "0173_sincronizacion_por_cuenta",
+      "breakpoints": true
     }
   ]
 }

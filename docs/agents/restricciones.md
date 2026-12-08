@@ -158,6 +158,15 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   closer y customer success conservan sus membresias. Son preguntas distintas y funciones
   distintas: una pantalla que pregunte `rol === "closer"` a mano deja al developer
   afuera, que es justo como `/ajustes/usuarios` quedo sin poder cargarle su `closer_id` (18-sep).
+  **«Opera como closer» suma, no reemplaza (ADR 0149, enmienda el 0084 y el 0148):** las pantallas y acciones de
+  trabajar leads (Inbox, Leads, Deals y su ficha, Calls, Recursos, sus CSV y sus adaptadores MCP) se abren con
+  `abreOperacion` (`puedeVerOperacion(rol)` o `trabajaLeads(sujeto)`), por `paginaDeOperacion`, `requireOperacion` y
+  `abreOperacionMcp`, nunca con `requireRole("gerente", "closer")`. Configuración del programa, Próxima cohorte y
+  objetivos siguen por rol. En el MCP, cada acción pregunta el programa con la puerta de su pantalla (ADR 0150): operación,
+  el operativo; onboarding, objetivos, umbrales y configuración, el alcance. Quien entra solo por la capacidad necesita membresía activa en el programa
+  (`operaEnPrograma`, `lib/auth/operacion.ts`) y ve como quien no administra: sus deals (`alcanceDeDeals`). Lo de su rol
+  no se pierde: el customer success con la capacidad sigue marcando el onboarding de todo el programa
+  (`marcaOnboardingDelPrograma`) y recibiendo los avisos de estudiante nuevo.
 <a id="developer-dueno"></a>
 - 👑 **El developer es el DUEÑO: no se le restringe NADA, en lo absoluto** (Mani, 18-sep; ADR 0025
   punto 5). La proyeccion por rol existe para que una pantalla no le salga vacia, **nunca para
@@ -190,6 +199,11 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   admite. **Retirada para el closer por el ADR 0082 (224, 9-oct; enmienda del 30-oct):** el closer ya no abre el Hub,
   ni el de un programa ni el de "todos"; las rutas le responden 404. La regla "todos ven todo" queda para quien abre el
   Hub (gerente, developer y, sin el trabajo del equipo comercial, el paid trafficker).
+  **Gerente que opera como closer (ADR 0084, enmendado por el 0148 el 7-dic):** trabaja leads (dueño posible, crear
+  personas, reclamar, llamadas y abonos) en todo programa de su alcance, sin membresía. La regla vive en
+  `trabajaLeadsEnPrograma` (`lib/auth/roles.ts`) y su lectura en `duenosPosibles` (`lib/deals/duenos.ts`); nadie más
+  responde esa pregunta. La membresía sigue siendo la rotación del equipo (Calendly, setter por defecto, captación, CS)
+  y la sigue necesitando quien no administra. Las rutas de administración siguen disjuntas.
 <a id="nada-publico"></a>
 - **Nada de la app es publico.** Sin sesion no se ve ni una cifra. Excepciones: `/api/health`, que no
   expone ningun dato del negocio, y **`POST /api/semaforo/envios`** (ADR 0089, ticket 259): la llama Juanito con
@@ -206,6 +220,10 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   **`POST /api/pendientes/avisos` y su `/confirmar`** (ticket 428): Juanito usa el mismo secreto para pedir y
   confirmar los avisos personales de registros pendientes de cada closer; el texto ya armado solo lleva el nombre
   completo de sus propios leads, sin correos ni telefonos, y sin secreto responde 401 sin cuerpo.
+  **`POST /api/cierre-de-ventas`** (ticket 509): con el mismo secreto, Juanito pide a las 7:30 el cierre de ayer (el lunes,
+  sábado y domingo) para el grupo de ventas de cada programa con la configuración encendida. Es de solo lectura (el CRM no
+  guarda estado de envío) y el texto lleva solo conteos y el nombre del closer, ningún dato de leads; sin secreto responde
+  401 sin cuerpo.
   **`POST /api/salud/alertas`** (ADR 0130, ticket 425) lo consulta Juanito con `x-alertas-secreto` y devuelve alertas tecnicas sin datos personales; **`POST /api/salud/cierre`** usa el mismo secreto y devuelve el cierre diario, también sin datos personales.
   **El MCP del CRM** (ADR 0119, tickets 348, 383 y 384; por construir): `/api/mcp` y sus endpoints de OAuth.
   Sin token, 401 sin cuerpo; con token, la persona dueña del token con su rol y su alcance, revalidados en cada

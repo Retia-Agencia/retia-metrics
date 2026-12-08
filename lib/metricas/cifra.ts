@@ -185,14 +185,38 @@ export interface CifraDeMetrica {
     /** "Cómo leer la tarjeta": una fila por cada cosa visible, en orden. */
     lectura: ReadonlyArray<readonly [string, string]>;
     filtros: ReadonlyArray<readonly [string, string]>;
-    evidencia: {
-      href: string;
-      /** `null` cuando la lista está vacía: no hay nada que abrir y la nota lo dice. */
-      boton: string | null;
-      filas: ReadonlyArray<ReadonlyArray<string>>;
-      nota: string | null;
-    } | null;
+    evidencia: EvidenciaDeCifra | null;
   };
+}
+
+/** La evidencia de una cifra: la nota, las primeras filas y el botón que abre la lista completa. */
+export interface EvidenciaDeCifra {
+  href: string;
+  /** `null` cuando la lista está vacía: no hay nada que abrir y la nota lo dice. */
+  boton: string | null;
+  filas: ReadonlyArray<ReadonlyArray<string>>;
+  nota: string | null;
+}
+
+/**
+ * La evidencia que pinta `armarCifra`, sola y pura: una celda que la pide al abrirse (524) la arma con la misma función,
+ * así el texto del botón, la nota y las cinco filas no tienen dos versiones.
+ */
+export function evidenciaDeLista(lista: NonNullable<EntradaDeCifra["lista"]>, x: ExplicacionDeConcepto): EvidenciaDeCifra {
+  const l = lista;
+  const unidades = x.unidadesDePartes ?? ["conteo", "conteo"];
+  const esRazonDeConteo = x.formula.forma === "razon" && unidades[1] === "conteo";
+  return l.total === 0
+    ? { href: l.href, boton: null, filas: [], nota: `Todavía no hay ${l.nombre}.` }
+    : {
+      href: l.href,
+      boton: l.total === 1 ? "Abrir la lista (1)" : l.total !== null ? `Ver ${l.articulo ?? "las"} ${num(l.total)} ${l.nombre}` : `Ver ${l.articulo === "los" ? "todos los" : "todas las"} ${l.nombre}`,
+      filas: l.filas.slice(0, 5),
+      nota: !esRazonDeConteo ? null
+        : l.parte === "arriba"
+        ? `Son ${l.articulo ?? "las"} ${l.nombre} de arriba de la fórmula.`
+        : `Son ${l.articulo ?? "las"} ${l.nombre} de abajo de la fórmula${unidades[0] === "conteo" ? "; la última columna dice cuáles suman arriba" : ""}.`,
+    };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -370,21 +394,7 @@ export function armarCifra(e: EntradaDeCifra): CifraDeMetrica {
     ? `Con los números de esta cifra: ${formatearValor(unidades[0], p0)} ${operador} ${formatearValor(unidades[1], p1)}${x.formula.por1000 ? " × 1.000" : ""} = ${fmt(e.valor)}`
     : null;
 
-  const l = e.lista;
-  const esRazonDeConteo = x.formula.forma === "razon" && unidades[1] === "conteo";
-  const evidencia = l && l.total === 0
-    ? { href: l.href, boton: null, filas: [], nota: `Todavía no hay ${l.nombre}.` }
-    : l
-    ? {
-      href: l.href,
-      boton: l.total !== null ? `Ver ${l.articulo ?? "las"} ${num(l.total)} ${l.nombre}` : `Ver ${l.articulo === "los" ? "todos los" : "todas las"} ${l.nombre}`,
-      filas: l.filas.slice(0, 5),
-      nota: !esRazonDeConteo ? null
-        : l.parte === "arriba"
-        ? `Son ${l.articulo ?? "las"} ${l.nombre} de arriba de la fórmula.`
-        : `Son ${l.articulo ?? "las"} ${l.nombre} de abajo de la fórmula${unidades[0] === "conteo" ? "; la última columna dice cuáles suman arriba" : ""}.`,
-    }
-    : null;
+  const evidencia = e.lista ? evidenciaDeLista(e.lista, x) : null;
 
   return {
     concepto: e.concepto,

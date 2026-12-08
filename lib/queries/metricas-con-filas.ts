@@ -1,3 +1,4 @@
+import { corteSinElCanalMeta } from "@/lib/pauta/corte-de-pauta";
 import { idsDeDealsDelCorte } from "@/lib/queries/deals-del-corte-de-pauta";
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { saldosDeDeals, sumaDeAbonos } from "@/lib/queries/saldo";
@@ -6,6 +7,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } fro
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db as dbDeLaApp } from "@/lib/db";
 import { citaPorVenirDeDealAbierto, noAsistio, noAsistioSql, ocurrio, ocurrioSql } from "@/lib/deals/resultados-de-llamada";
+import { citaMarcadaConfirmadaSql } from "@/lib/deals/confirmacion-de-cita";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
@@ -168,6 +170,8 @@ export interface FiltrosDeMetrica {
   tipo?: "completo" | "parcial";
   /** Solo Citas: tipo calculado de cada cita dentro de su deal. */
   tipoDeCita?: TipoDeCita;
+  /** Solo Citas: las que el closer marcó como confirmadas (421, la línea «Confirmadas» del panel de Citas). */
+  confirmacion?: "confirmada";
   /** Solo Ventas: tipo de la última cita ocurrida hasta el día de venta. */
   tipoDeCierre?: TipoDeCierre;
   area?: string;
@@ -196,7 +200,7 @@ export interface FiltrosDeMetrica {
  */
 const CAMPOS_DE_LA_CLAVE = {
   programId: true, rango: true, claveCloser: true, moneda: true, cohorteId: true, nombreDeSku: true, skuId: true, origenDeal: true, ahora: true,
-  hoy: true, etapa: true, antiguedad: true, source: true, medium: true, categoria: true, tipo: true, tipoDeCita: true, tipoDeCierre: true, area: true, canal: true,
+  hoy: true, etapa: true, antiguedad: true, source: true, medium: true, categoria: true, tipo: true, tipoDeCita: true, confirmacion: true, tipoDeCierre: true, area: true, canal: true,
   campaign: true, resultado: true, orden: true, escalon: true, grupo: true, pago: true, calidad: true, nivel: true,
   idMeta: true, paso: true, corte: true,
 } as const satisfies Record<keyof FiltrosDeMetrica, true>;
@@ -467,7 +471,7 @@ function camposDe(metrica: MetricaSql, fuente: FuenteDeMetrica, hoy: string, res
         ? resumen ? sql<string>`min('USD'::text)` : sql<string>`'USD'::text`
         : nulo,
     monto: montoDeLaFila,
-    concepto: esCaja && !resumen ? sql<string>`${abonos.concepto}::text` : nulo,
+    concepto: nulo,
     nota: esCaja && !resumen ? sql<string | null>`${abonos.nota}` : nulo,
     cantidad: resumen ? sql<number>`count(*)::int` : sql<number>`1::int`,
     dealIds: esContratado && resumen
@@ -543,6 +547,7 @@ function consultaDe(
               db.select({ id: definicionCitas.idDeLaLlamada }).from(definicionCitas)
                 .where(eq(definicionCitas.tipo, filtros.tipoDeCita)),
             ) : undefined,
+            metrica === "agendas" && filtros.confirmacion ? citaMarcadaConfirmadaSql() : undefined,
             metrica === "citas_debidas" ? citaDebida(filtros.ahora ?? new Date()) : undefined,
             metrica === "citas_sin_marcar" ? citaDebidaSinMarcar(filtros.ahora ?? new Date()) : undefined,
             metrica === "canceladas" ? eq(calls.resultado, "cancelada") : undefined,
@@ -1153,7 +1158,7 @@ async function leerMetricaDePauta(
 ): Promise<FilaDeMetrica[]> {
   if (!filtros.nivel || !filtros.paso) return [];
   const ahora = filtros.ahora ?? new Date();
-  const vista = await cargarRoasDePauta(db, alcance.programId, alcance.rango, filtros.hoy, ahora, null, filtros.corte);
+  const vista = await cargarRoasDePauta(db, alcance.programId, alcance.rango, filtros.hoy, ahora, alcance.cohorteId ?? null, corteSinElCanalMeta(filtros.corte));
   const envios = filtrarEnviosDePauta(vista.envios, filtros.nivel, filtros.idMeta);
   const filas: FilaDeMetrica[] = [];
   const base = (e: (typeof envios)[number], id: string, fecha: string, dealId: string | null, etapa: string | null): FilaDeMetrica => {

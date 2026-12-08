@@ -3,7 +3,7 @@ id: 304
 etapa: envios-falsos
 serves: "ADR 0105 puntos 1, 3, 6 y 7"
 depends: [303]
-status: todo
+status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 304 — El veredicto de cada envío y la marca Sospechoso del deal

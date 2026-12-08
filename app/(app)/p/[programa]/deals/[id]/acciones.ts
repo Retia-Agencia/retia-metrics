@@ -7,12 +7,12 @@ import type { EtapaDeal } from "@/lib/deals/etapas";
 import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
 import { esquemaProximoContacto } from "@/lib/deals/proximo-contacto";
 import type { Session } from "next-auth";
-import { requireRole, requireRoleDeLectura } from "@/lib/auth/guards";
+import { requireOperacion, requireOperacionDeLectura, requireRole } from "@/lib/auth/guards";
 import { esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
-import { programaEnAlcance } from "@/lib/auth/alcance";
+import { programaOperativo } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
-import { abonos, calls, dealLineas, deals, etapaDealEnum, leadContactos, leads, pendienteDealEnum, programs } from "@/lib/db/schema";
+import { abonos, calls, dealLineas, deals, etapaDealEnum, leadContactos, pendienteDealEnum, programs } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { adjuntarComprobante, registrarAbono, pegarComprobante, cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
@@ -24,12 +24,13 @@ import { anotar, esquemaAnotar, type DatosAnotar, type AnotacionHecha } from "@/
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { anularAbonoComo, anularDealComo } from "@/lib/deals/anular";
-import { exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib } from "@/lib/deals/alcance";
-import { editarDeal } from "@/lib/deals/editar-deal";
+import { exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
+import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals/editar-deal";
 import { marcarLinkEnviado } from "@/lib/deals/handoff";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
 import { agregarLlamada, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamada, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
-import { eventoParaAgendar, horarioDelEvento, horasDisponibles, reservarCita, type CitaReservada, type HorarioDeEvento } from "@/lib/calendly/escritura";
+import type { HorarioDeEvento } from "@/lib/calendly/escritura";
+import { citaElegida, esquemaDiaDeAgenda, esquemaHoraDeAgenda, esquemaHoraElegida, exigirSinCitaAgendada, horasLibresDelDeal, reservarParaDeal, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
 import { marcarCortesia } from "@/lib/deals/cortesia";
@@ -45,8 +46,8 @@ import { rutaDelCatalogoDeSkus } from "@/lib/programas/rutas";
 /**
  * Server actions de la ficha del deal (ticket 074). Mismo patron que `../acciones.ts`:
  *
- * - `requireRole("gerente", "closer")` (el developer pasa por `esAccesoTotal`): es el acceso
- *   a la accion. QUIEN puede tocar ESTE deal lo decide cada funcion de `lib/deals/`
+ * - `requireOperacion()` (ADR 0149: quien `abreOperacion`, por rol o por «Opera como closer»; el
+ *   developer pasa por `esAccesoTotal`): es el acceso a la accion. QUIEN puede tocar ESTE deal lo decide cada funcion de `lib/deals/`
  *   (`puedeTrabajarDeal`: dueño o administrador). Esconder un boton no es seguridad.
  * - 🔒 **El actor SIEMPRE sale de la sesion** (`userId` y el rol de VISTA), nunca del input:
  *   un `userId` o un `ownerUserId` ajeno metido en el cuerpo de la peticion se ignora porque ni
@@ -65,25 +66,35 @@ export type ResultadoFicha<T extends object = object> = ({ ok: true } & T) | { o
 interface Contexto {
   session: Session;
   actor: { userId: string; rol: Rol; operaComoCloser: boolean };
+  /** Qué se pregunta del programa de la fila: el operativo, salvo el onboarding por rol (ADR 0149). */
+  puerta: PuertaDelPrograma;
 }
 
-async function contextoDe(permitidos: readonly Rol[] = ["gerente", "closer"]): Promise<Contexto> {
-  const session = await requireRole(...permitidos);
+/**
+ * Sin `permitidos`, la puerta de operación (ADR 0149) y el programa OPERATIVO de cada fila; con
+ * ellos, la del onboarding por rol y solo el alcance de la sesión.
+ */
+async function contextoDe(permitidos?: readonly Rol[]): Promise<Contexto> {
+  const session = permitidos ? await requireRole(...permitidos) : await requireOperacion();
   const rol = await rolDeVista(session);
   if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-  return { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser } };
+  return {
+    session,
+    actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser },
+    puerta: permitidos ? "alcance" : "operacion",
+  };
 }
 
 async function exigirDealVisible(ctx: Contexto, dealId: string): Promise<void> {
-  await exigirDealVisibleEnLib(db, ctx.actor, dealId);
+  await exigirDealVisibleEnLib(db, ctx.actor, dealId, ctx.puerta);
 }
 
 async function exigirLlamadaVisible(ctx: Contexto, callId: string): Promise<void> {
-  await exigirLlamadaVisibleEnLib(db, ctx.actor, callId);
+  await exigirLlamadaVisibleEnLib(db, ctx.actor, callId, ctx.puerta);
 }
 
 async function exigirAbonoVisible(ctx: Contexto, abonoId: string): Promise<void> {
-  await exigirAbonoVisibleEnLib(db, ctx.actor, abonoId);
+  await exigirAbonoVisibleEnLib(db, ctx.actor, abonoId, ctx.puerta);
 }
 
 function aError(error: unknown): { ok: false; error: string; dealId?: string } {
@@ -96,7 +107,7 @@ function aError(error: unknown): { ok: false; error: string; dealId?: string } {
 /** Corre una accion: contexto de la sesion y traduccion del error. Cada cuerpo valida su entrada Y su alcance. */
 async function correr<T extends object>(
   cuerpo: (ctx: Contexto) => Promise<T>,
-  permitidos: readonly Rol[] = ["gerente", "closer"],
+  permitidos?: readonly Rol[],
 ): Promise<ResultadoFicha<T>> {
   try {
     // La guarda va DENTRO del try: un 403 (rol, o la reja de solo lectura del "ver como",
@@ -116,7 +127,8 @@ async function correr<T extends object>(
  * el customer success. Es acceso a la acción; QUIÉN puede marcar el onboarding de ESTE deal lo
  * decide `puedeMarcarOnboarding` dentro de `lib/deals/estudiante.ts` (dueño, administrador, o
  * customer success con membresía activa). El resto de las acciones de la ficha mantiene su
- * `requireRole("gerente", "closer")` por defecto, así que el customer success no entra a ellas.
+ * `requireOperacion()` por defecto (ADR 0149), así que el customer success solo entra a ellas si
+ * opera como closer, y entonces trabaja únicamente sus deals (`puedeTrabajarDeal`).
  */
 const ROLES_ONBOARDING: readonly Rol[] = ["gerente", "closer", "customer_success"];
 
@@ -133,11 +145,11 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
   | { ok: false; error: string }
 > {
   try {
-    const session = await requireRoleDeLectura("gerente", "closer");
+    const session = await requireOperacionDeLectura();
     const { dealId } = await normalizando(async () => z.object({ dealId: z.string().uuid("Deal inválido.") }).parse(entrada));
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    const ctx = { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser } };
+    const ctx: Contexto = { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, puerta: "operacion" };
     await exigirDealVisible(ctx, dealId);
     const [deal] = await db.select({ programId: deals.programId, programaSlug: programs.slug })
       .from(deals)
@@ -257,23 +269,8 @@ const plataformaObligatoria = () => z.preprocess(
   z.string({ error: "Elige la plataforma por la que entró el pago." }).uuid("Plataforma inválida."),
 );
 const textoOpcional = <T extends z.ZodTypeAny>(esquema: T) => z.preprocess(vacioAUndefined, esquema.optional());
-const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.");
-const hora = z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM.");
-const esquemaHoraElegida = z.discriminatedUnion("tipo", [
-  z.object({ tipo: z.literal("calendly"), fecha: z.date({ message: "La fecha de la cita no es válida." }) }),
-  z.object({
-    tipo: z.literal("manual"),
-    dia,
-    hora,
-    link: z.string().url("El link de la reunión no es una URL válida."),
-  }),
-]);
-
-function resolverHoraElegida(elegida: z.infer<typeof esquemaHoraElegida>): { fecha: Date; link?: string } {
-  const fecha = elegida.tipo === "calendly" ? elegida.fecha : instante(elegida.dia, elegida.hora);
-  if (fecha.getTime() <= Date.now()) throw new ErrorDeApp("La fecha de la cita tiene que estar en el futuro.", 400);
-  return elegida.tipo === "manual" ? { fecha, link: elegida.link } : { fecha };
-}
+const dia = esquemaDiaDeAgenda;
+const hora = esquemaHoraDeAgenda;
 
 // ───────────────────────────────────────────── mover con el hecho de la etapa
 
@@ -356,9 +353,9 @@ export async function moverConHechoAccion(
           ? { ...datos.hecho, archivo }
           : undefined;
     // El resumen se arma en el servidor; al cliente solo le llegan los textos, nunca el `cambio`.
-    if (hecho?.tipo === "agendado") await exigirSinCitaAgendada(datos.dealId);
+    if (hecho?.tipo === "agendado") await exigirSinCitaAgendada(db, datos.dealId);
     const cita = hecho?.tipo === "agendado" && datos.hecho?.tipo === "agendado" && datos.hecho.horaElegida.tipo === "calendly"
-      ? await reservarParaDeal(datos.dealId, hecho.fecha)
+      ? await reservarParaDeal(db, datos.dealId, hecho.fecha)
       : undefined;
     const hechoDelDominio = hecho?.tipo === "agendado"
       ? { tipo: "agendado" as const, fechaAgenda: hecho.fecha, ...(hecho.link ? { linkCalendly: hecho.link } : {}) }
@@ -381,20 +378,14 @@ export async function deshacerEventoAccion(entrada: EntradaDeshacerEvento): Prom
 
 // ───────────────────────────────────────────── el deal
 
-const esquemaEditar = z.object({
-  dealId: id("Deal inválido."),
-  descuentoUsd: esquemaDescuentoUsdOpcional,
-  motivoCambioVenta: z.string().trim().min(1, "El motivo es obligatorio para cambiar una venta.").optional(),
-  ownerUserId: id("Dueño inválido.").optional(),
-  motivoId: id("Motivo inválido.").nullable().optional(),
-});
-export type EntradaEditarDeal = z.input<typeof esquemaEditar>;
+// El esquema vive en `lib/deals/editar-deal.ts`: la ficha y el MCP (`editar_deal`) validan con el mismo.
+export type EntradaEditarDeal = DatosEditarDeal;
 
 export async function editarDealAccion(entrada: EntradaEditarDeal): Promise<ResultadoFicha> {
   return correr(async (ctx) => {
     const { actor } = ctx;
     // Solo estos campos pasan a la funcion: nada mas del cuerpo de la peticion llega a ella.
-    const { dealId, descuentoUsd, motivoCambioVenta, ownerUserId, motivoId } = esquemaEditar.parse(entrada);
+    const { dealId, descuentoUsd, motivoCambioVenta, ownerUserId, motivoId } = esquemaEditarDeal.parse(entrada);
     await exigirDealVisible(ctx, dealId);
     await editarDeal(db, actor, { dealId, descuentoUsd, motivoCambioVenta, ownerUserId, motivoId });
     return {};
@@ -423,7 +414,7 @@ async function decidirCorreoDesdeDeal(entrada: unknown, accion: "confirmar" | "s
       .select({ programId: leadContactos.programId })
       .from(leadContactos)
       .where(eq(leadContactos.id, datos.contactoId));
-    if (!contacto || !(await programaEnAlcance(ctx.actor.userId, ctx.actor.rol, contacto.programId, db))) {
+    if (!contacto || !(await programaOperativo(db, ctx.actor, contacto.programId))) {
       throw new ErrorDeApp("No existe ese contacto.", 404);
     }
     const actor = { id: ctx.actor.userId, rol: ctx.actor.rol };
@@ -798,11 +789,7 @@ export async function reagendarLlamadaAccion(entrada: EntradaReagendar): Promise
     await exigirLlamadaVisible(ctx, callId);
     const [llamada] = await db.select({ dealId: calls.dealId }).from(calls).where(and(eq(calls.id, callId), vigente(calls)));
     if (!llamada?.dealId) throw new ErrorDeApp("La llamada no pertenece a un deal.", 409);
-    const elegida = resolverHoraElegida(horaElegida);
-    const cita = horaElegida.tipo === "calendly" ? await reservarParaDeal(llamada.dealId, elegida.fecha) : null;
-    const r = await reagendarLlamada(db, actor, cita
-      ? { callId, cita, notas }
-      : { callId, fechaAgenda: elegida.fecha, linkCalendly: elegida.link, notas });
+    const r = await reagendarLlamada(db, actor, { callId, notas, ...await citaElegida(db, llamada.dealId, horaElegida) });
     return { movioAAgendado: r.movioAAgendado, cancelacionPendiente: r.cancelacionPendiente };
   });
 }
@@ -834,43 +821,14 @@ export async function corregirResultadoAccion(entrada: EntradaCorregirResultado)
   });
 }
 
-async function reservarParaDeal(dealId: string, fecha: Date): Promise<CitaReservada> {
-  const [invitado] = await db
-    .select({ nombre: leads.nombre, correo: leads.emailNormalizado })
-    .from(deals)
-    .innerJoin(leads, eq(leads.id, deals.leadId))
-    .where(and(eq(deals.id, dealId), vigente(deals)));
-  if (!invitado?.correo) throw new ErrorDeApp("El lead no tiene correo para reservar en Calendly.", 422);
-  const evento = await eventoParaAgendar(db, dealId);
-  return reservarCita(evento.token, {
-    eventTypeUri: evento.eventTypeUri,
-    startTime: fecha,
-    invitado: { nombre: invitado.nombre ?? invitado.correo, correo: invitado.correo },
-    conLocation: evento.conLocation,
-    tracking: evento.tracking,
-  });
-}
-
-async function exigirSinCitaAgendada(dealId: string): Promise<void> {
-  const [activa] = await db
-    .select({ id: calls.id })
-    .from(calls)
-    .where(and(eq(calls.dealId, dealId), eq(calls.resultado, "agendada"), vigente(calls)));
-  if (activa) throw new ErrorDeApp("El deal ya tiene una cita agendada.", 409);
-}
-
 const esquemaHoras = z.object({ dealId: id("Deal inválido."), desde: z.date(), hasta: z.date() });
 
 export async function horasDisponiblesAccion(entrada: z.input<typeof esquemaHoras>): Promise<ResultadoFicha<{ horas: string[]; etiqueta: string; horario: HorarioDeEvento | null }>> {
   return correr(async (ctx) => {
     const datos = esquemaHoras.parse(entrada);
     await exigirDealVisible(ctx, datos.dealId);
-    const evento = await eventoParaAgendar(db, datos.dealId);
-    const [horas, horario] = await Promise.all([
-      horasDisponibles(evento.token, evento.eventTypeUri, datos.desde, datos.hasta),
-      horarioDelEvento(evento.token, evento.eventTypeUri),
-    ]);
-    return { horas: horas.map((fecha) => fecha.toISOString()), etiqueta: evento.etiqueta, horario };
+    const { horas, etiqueta, horario } = await horasLibresDelDeal(db, datos.dealId, datos.desde, datos.hasta);
+    return { horas: horas.map((fecha) => fecha.toISOString()), etiqueta, horario };
   });
 }
 
@@ -880,12 +838,8 @@ export async function agendarLlamadaAccion(entrada: z.input<typeof esquemaAgenda
   return correr(async (ctx) => {
     const datos = esquemaAgendar.parse(entrada);
     await exigirDealVisible(ctx, datos.dealId);
-    await exigirSinCitaAgendada(datos.dealId);
-    const elegida = resolverHoraElegida(datos.horaElegida);
-    const cita = datos.horaElegida.tipo === "calendly" ? await reservarParaDeal(datos.dealId, elegida.fecha) : null;
-    const resultado = await agregarLlamada(db, ctx.actor, cita
-      ? { dealId: datos.dealId, cita, notas: datos.notas }
-      : { dealId: datos.dealId, fechaAgenda: elegida.fecha, linkCalendly: elegida.link, notas: datos.notas });
+    await exigirSinCitaAgendada(db, datos.dealId);
+    const resultado = await agregarLlamada(db, ctx.actor, { dealId: datos.dealId, notas: datos.notas, ...await citaElegida(db, datos.dealId, datos.horaElegida) });
     return { movioAAgendado: resultado.movioAAgendado };
   });
 }

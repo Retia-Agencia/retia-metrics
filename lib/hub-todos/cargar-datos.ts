@@ -5,10 +5,10 @@ import { cargarDatosDelHubDelPrograma } from "@/lib/hub-programa/cargar-datos";
 import { cifrasComercialesDelPrograma, cifrasDeDineroDelPrograma, cifrasDeObjetivosDelPrograma } from "@/lib/hub-programa/cifras-del-programa";
 import type { SeccionDelHub } from "@/lib/nav";
 import { parametrosDeComparaciones, parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
-import { cargarPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
+import { cargarPautasSemanales } from "@/lib/queries/hechos/pauta-semanal";
 import { armarDatosDeObjetivos, rangoDeLaSemana } from "@/lib/queries/objetivos";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
-import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
+import { resolverContextosDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import type { FiltrosDeTodos } from "@/lib/hub-todos/filtros";
 
@@ -46,24 +46,28 @@ export async function contextosDelHubDeTodos(db: Db, entrada: EntradaDelHubDeTod
   const ventanaRitmo = ventanaRitmoDeUrl(entrada.busqueda.ritmo);
   const seccion = entrada.seccion;
   const esObjetivos = seccion === "objetivos";
-  const bases = await Promise.all(programas.map(async (programa) => {
-    const entradaDeVista: EntradaDeVista = seccion === "objetivos"
-      ? { programId: programa.id, hoy: entrada.hoy, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null }
-      : {
-          programId: programa.id,
-          hoy: entrada.hoy,
-          periodo: parsearPeriodoUrl(sinComparaciones(entrada.busqueda), {
-            porDefecto: periodoPorDefectoDelHub(seccion, { todos: false }),
-          }),
-          // El filtro global ya fue traducido a la cohorte propia de este programa; «todas» conserva su vida completa.
-          filtroDeCohorte: { parametro: entrada.filtros?.cohortePorPrograma.get(programa.id) ?? TODAS_LAS_COHORTES },
-          filtrosDeSku: { nombreDeSku: entrada.filtros?.nombreDeSku },
-          preset: texto(entrada.busqueda.rango) ?? "hoy",
-          desde: texto(entrada.busqueda.desde),
-          hasta: texto(entrada.busqueda.hasta),
-          claveCloser: null,
-        };
-    const contextoPendiente = resolverContextoDeVista(entradaDeVista, db);
+  const entradasDeVista = programas.map((programa): EntradaDeVista => seccion === "objetivos"
+    ? { programId: programa.id, hoy: entrada.hoy, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null }
+    : {
+        programId: programa.id,
+        hoy: entrada.hoy,
+        periodo: parsearPeriodoUrl(sinComparaciones(entrada.busqueda), {
+          porDefecto: periodoPorDefectoDelHub(seccion, { todos: false }),
+        }),
+        // El filtro global ya fue traducido a la cohorte propia de este programa; «todas» conserva su vida completa.
+        filtroDeCohorte: { parametro: entrada.filtros?.cohortePorPrograma.get(programa.id) ?? TODAS_LAS_COHORTES },
+        filtrosDeSku: { nombreDeSku: entrada.filtros?.nombreDeSku },
+        preset: texto(entrada.busqueda.rango) ?? "hoy",
+        desde: texto(entrada.busqueda.desde),
+        hasta: texto(entrada.busqueda.hasta),
+        claveCloser: null,
+      });
+  // Una resolución para todos los programas (438): sus lecturas no crecen con el número de programas.
+  const contextos = resolverContextosDeVista(entradasDeVista, db);
+  const bases = await Promise.all(programas.map(async (programa, i) => {
+    const entradaDeVista = entradasDeVista[i];
+    // La promesa de SU contexto: Objetivos arranca a la par, como cuando cada programa resolvía el suyo.
+    const contextoPendiente = contextos.then((todos) => todos[i]);
     const datosDeObjetivos = esObjetivos
       ? armarDatosDeObjetivos({ programId: programa.id, hoy: entrada.hoy, ventanaRitmo, contexto: contextoPendiente }, db)
       : null;
@@ -99,16 +103,15 @@ export async function cargarDatosDelHubDeTodos(
   });
 
   if (entrada.seccion === "pauta") {
-    const programas = await Promise.all(bases.map(async (base) => ({
-      ...base,
-      semanal: await cargarPautaSemanal(db, {
-        programId: base.programa.id,
-        rango: base.contexto.seleccion.rango,
-        hoy: entrada.hoy,
-        cohorteId: base.contexto.filtroDeCohorte.cohorteId,
-        paso: "semana",
-      }),
+    // 438: la tabla de todos los programas en una lectura por conjunto, cada uno con su rango y su cohorte.
+    const semanales = await cargarPautasSemanales(db, bases.map((base) => ({
+      programId: base.programa.id,
+      rango: base.contexto.seleccion.rango,
+      hoy: entrada.hoy,
+      cohorteId: base.contexto.filtroDeCohorte.cohorteId,
+      paso: "semana" as const,
     })));
+    const programas = bases.map((base, i) => ({ ...base, semanal: semanales[i] }));
     const seleccionado = programas.find(({ programa }) => programa.id === elegido.id)!;
     const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(seleccionado, "pauta"));
     if (datos.seccion !== "pauta") throw new Error("El cargador no devolvió Pauta");

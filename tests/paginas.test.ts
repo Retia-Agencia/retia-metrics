@@ -54,7 +54,13 @@ vi.mock("next/headers", () => ({
 const redirect = vi.fn();
 const permanentRedirect = vi.fn();
 const notFound = vi.fn();
-vi.mock("next/navigation", () => ({ redirect, permanentRedirect, notFound }));
+// `useRouter` lo pide el campo de cédula de la ficha del lead (ticket 517), un componente cliente.
+vi.mock("next/navigation", () => ({
+  redirect,
+  permanentRedirect,
+  notFound,
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+}));
 
 // La pagina dinamica de programa lee la base; en los tests no hay base, asi que se
 // mockea la query.
@@ -79,6 +85,14 @@ vi.mock("@/lib/auth/alcance", () => ({
   programasInactivosParaAdministrar,
   programasVisibles,
   idsDeProgramasVisibles,
+}));
+
+// Quien entra solo por «Opera como closer» pide su membresía en el programa (ADR 0149,
+// `operaEnPrograma`); sin base, se simula la respuesta. Lo demás de dueños sigue real.
+const esDuenoPosible = vi.fn();
+vi.mock("@/lib/deals/duenos", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/deals/duenos")>()),
+  esDuenoPosible,
 }));
 
 // La ficha del lead (ticket 073) lee la base; sin
@@ -118,7 +132,7 @@ vi.mock("@/lib/queries/vista-dashboard", () => ({ armarVistaDelDashboard, resolv
 vi.mock("@/lib/queries/dashboard", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/dashboard")>(),
   dineroDelRango: vi.fn(async () => ({ vendido: 0, recaudado: 0, porCobrar: 0, sobrepago: 0, ventas: 0, sinSaldoCalculable: 0, sinValorVendido: 0 })),
-  cajaPorOrigen: vi.fn(async () => [{ moneda: "USD", total: 0, deVentasDelPeriodo: 0, completanVentasAnteriores: 0, adicionales: 0 }]),
+  cajaPorOrigen: vi.fn(async () => [{ moneda: "USD", total: 0, deVentasDelPeriodo: 0, completanVentasAnteriores: 0 }]),
 }));
 vi.mock("@/lib/queries/tipo-de-cita", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/tipo-de-cita")>(),
@@ -436,6 +450,7 @@ const VISTA_VACIA = {
   closers: [],
   embudo: {
     agendas: 0,
+    confirmadas: 0,
     reagendadas: 0,
     llamadasConShow: 0,
     razonShow: { valor: null, base: 0, faltan: 0, motivo: "Sin citas en el periodo" },
@@ -1487,6 +1502,22 @@ describe("la ficha del lead /p/[programa]/leads/[id] (ticket 073)", () => {
     await expect(abrir()).resolves.toBeTruthy();
     // La consulta recibe el programa de la URL ya validado: un lead de otro programa sale null.
     expect(fichaDeLead).toHaveBeenCalledWith(expect.anything(), "p-1", ID);
+  });
+
+  // Falla si la ficha del lead vuelve a abrirse por la lista de roles (el paid trafficker con «Opera
+  // como closer» rebotaba aunque trabajara al lead) o si la abre en un programa donde no tiene membresía.
+  it("el paid trafficker con «Opera como closer» la abre donde tiene membresía; sin ella es 404 (ADR 0149)", async () => {
+    const sesion = { user: { ...sesionPaidTrafficker.user, operaComoCloser: true } };
+    auth.mockResolvedValue(sesion);
+    programaVisiblePorSlug.mockResolvedValue({ id: "p-1", slug: "programa-a", nombre: "Programa A" });
+    esDuenoPosible.mockResolvedValue(true);
+    await expect(abrir()).resolves.toBeTruthy();
+    expect(esDuenoPosible).toHaveBeenCalledWith(expect.anything(), "p-1", sesion.user.id);
+
+    esDuenoPosible.mockResolvedValue(false);
+    fichaDeLead.mockClear();
+    await expect(abrir()).rejects.toBeInstanceOf(NoEncontrado);
+    expect(fichaDeLead).not.toHaveBeenCalled();
   });
 
   it("para customer success oculta los enlaces crudos de los envíos", async () => {

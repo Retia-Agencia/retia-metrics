@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
 import { exigirAbonoVisible } from "@/lib/deals/alcance";
 import {
@@ -9,7 +8,9 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -52,7 +53,7 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
     plataforma_id: "00000000-0000-4000-8000-000000000002",
     motivo: "La plataforma se registró incorrectamente.",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     abonoId: entrada.abono_id,
@@ -94,6 +95,7 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
     opciones,
   ),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

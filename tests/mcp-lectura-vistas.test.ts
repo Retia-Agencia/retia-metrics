@@ -148,6 +148,34 @@ describe("el catálogo coincide con la base", () => {
     const filas = (await db.execute(sql`select table_name from information_schema.tables where table_schema = 'mcp_lectura'`)).rows as Array<{ table_name: string }>;
     expect(filas.map((f) => f.table_name).sort()).toEqual([...VISTAS_DE_LECTURA, "alcance"].sort());
   });
+
+  // 472: sin search_path fijo la función resuelve nombres según quien la llame (Security Advisor, lint 0011). Una función
+  // nueva de la frontera del MCP sin él devolvería el aviso. Las 6 IMMUTABLE de abajo son la excepción aceptada: se expanden
+  // en línea dentro de las vistas de crm_definicion y con SET dejan de hacerlo (las vistas del MCP tardan 2,3 veces más,
+  // medido en producción el 7-dic); sus cuerpos solo usan nombres calificados y pg_catalog, que se resuelve primero.
+  const SIN_SEARCH_PATH_ACEPTADAS = [
+    "mcp_lectura.id_meta_limpio(t text)",
+    "mcp_lectura.utm_normalizado(t text)",
+    "mcp_lectura.utm_fuente(t text)",
+    "mcp_lectura.utm_cuenta(source text)",
+    "mcp_lectura.utm_canal(source text)",
+    "mcp_lectura.utm_categoria(s text, m text, c text, ct text, tm text, i text)",
+  ];
+  const funcionesSinSearchPath = async (soloLasConConfig: boolean) => (await db.execute(sql`
+    select n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as firma
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('mcp_lectura', 'crm_definicion') and p.prokind = 'f'
+      and (exists (select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) c where c like 'search_path=%')) = ${soloLasConConfig}`)).rows as Array<{ firma: string }>;
+
+  it("toda función de mcp_lectura y crm_definicion lleva search_path, salvo las aceptadas", async () => {
+    const sin = (await funcionesSinSearchPath(false)).map((f) => f.firma).sort();
+    expect(sin).toEqual([...SIN_SEARCH_PATH_ACEPTADAS].sort());
+  });
+
+  it("la lista de aceptadas no tiene funciones muertas (si una ya lleva search_path, sale de la lista)", async () => {
+    const con = new Set((await funcionesSinSearchPath(true)).map((f) => f.firma));
+    expect(SIN_SEARCH_PATH_ACEPTADAS.filter((f) => con.has(f))).toEqual([]);
+  });
 });
 
 describe("la vista aplica las reglas de negocio (la paridad con lib/queries la prueba mcp-definicion-unica)", () => {

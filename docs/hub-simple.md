@@ -347,7 +347,7 @@ sale del bloque del mes. La cohorte conserva la suya (otro horizonte).
 | 345 Banner del Hub cuando Juanito no consulta | todo | **Fuera del Hub**: va con el ticket de alertas (D-6) | Es una alerta |
 | 419 La Cifra en todo el Hub | en curso | **Se cierra con lo hecho**; lo que falta (E-6/E-7: rama vieja de Hoy y Comercial en `/hub`, gráficas de Dinero, Info de Hoy) pasa a 504, 506 y 508, o se va con Hoy | La forma de la Cifra es la vara de todo el plan |
 | 420 Pauta en dos vistas | en curso | **Sigue**; se enmienda su §4.1 (el cumplimiento se va a Objetivos) | §5.4 |
-| 421 Una sola cita con estados | en curso | **Sigue**; el 502 hace real su estado «Reagendada». «Confirmadas» entra como línea del panel de Citas, no como tarjeta nueva | D-12, D-16 |
+| 421 Una sola cita con estados | en main | **Sigue**; el 502 hace real su estado «Reagendada». «Confirmadas» entra como línea del panel de Citas, no como tarjeta nueva | D-12, D-16 |
 | 422 Hub de todos: Pauta | en curso | **Sigue** dentro de 508 | D-8 |
 | 414, 416, 417, 418 (Pauta por día, por cuenta, plan de inversión, cuadre del Excel) | en curso | **Siguen**; 414 recibe el cambio de su bloque Comercial y de Agendadas (507, 503) | Son la parte azul y gris del Excel |
 | 452 Venta directa en el Hub | todo | **Sigue**; la venta directa se ve dentro de Ventas (sale como «Sin llamada»), no como bloque | D-12 |
@@ -423,7 +423,7 @@ Objetivo: saber si la diferencia entre el Excel y el CRM es del cálculo o de la
 |---|---|---|---|
 | O-4 | El Excel de Comunicarte (las discrepancias de la reunión son de Comunicarte; el Excel que hay es de Tactical) | Alejo, vía Mani | Pedírselo antes de la 510 |
 | O-7 | La escalera llama «Cerró con seguimiento» a pagar días después de la llamada; choca con el tipo Seguimiento (la cita que cerró fue un seguimiento) | Mani | Renombrar el grupo a «Cerró días después» en el ticket 504 |
-| O-8 | El mensaje de las 7 a. m. del lunes: ¿trae el domingo solo, o sábado y domingo? ¿Qué grupo de WhatsApp por programa? | Alejo | Lunes con sábado y domingo, uno por día; el grupo de ventas de cada programa |
+| O-8 | El mensaje de las 7 a. m. del lunes: ¿trae el domingo solo, o sábado y domingo? ¿Qué grupo de WhatsApp por programa? | Alejo | **Resuelta por Mani (7-dic):** 7:30 a. m.; lunes con sábado y domingo, uno por día; el grupo de ventas de cada programa (Ventas JP Vieira y Ventas ComunicArte, ids en el ticket 509) |
 
 ## 10. Revisión del 3-dic: redundancias y fallas corregidas (503 a 513)
 

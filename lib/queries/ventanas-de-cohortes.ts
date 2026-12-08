@@ -1,54 +1,51 @@
-import { and, desc, eq, lt } from "drizzle-orm";
-import { cohorts } from "@/lib/db/schema";
-import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import type { cohorts } from "@/lib/db/schema";
+
+type FilaDeCohorte = Pick<typeof cohorts.$inferSelect, "id" | "fechaInicioClases" | "fechaInicioVentas" | "fechaCierreVentas">;
+
+export interface VentanaAnterior {
+  id: string;
+  inicio: string;
+  cierre: string;
+}
 
 /**
- * Lee las dos cohortes previas para comparar tanto la actual como la anterior con
+ * Las dos cohortes previas para comparar tanto la actual como la anterior con
  * su predecesora. El orden sale del inicio de clases, no de un código editable;
  * el id desempata para que dos lecturas no elijan filas distintas.
  *
- * Ambas consultas conservan la frontera del programa. No se salta una cohorte
- * sin inicio de ventas: hacerlo compararía contra otra ventana como si fuera la
- * inmediata anterior y ocultaría el dato que falta (ADR 0022).
+ * No se salta una cohorte sin inicio de ventas: hacerlo compararía contra otra
+ * ventana como si fuera la inmediata anterior y ocultaría el dato que falta (ADR 0022).
+ *
+ * Recibe las cohortes de UN programa (la frontera la pone quien lee) ya ordenadas por
+ * `desc(fechaInicioClases), desc(id)`, el orden de `cohortesDelHub`: filtrar conserva ese
+ * orden, así que la previa es la fila que elegía la consulta con `lt` y `limit(2)` (438).
  */
-export function ventanasAnterioresDeCohorte(db: Db, programId: string, cohorteId: string) {
-  return unaVezPorSolicitud(db, claveDe("ventanasAnterioresDeCohorte", programId, cohorteId),
-    () => leerVentanasAnteriores(db, programId, cohorteId));
-}
-
-async function leerVentanasAnteriores(db: Db, programId: string, cohorteId: string) {
-  const [actual] = await db
-    .select({ inicio: cohorts.fechaInicioClases })
-    .from(cohorts)
-    .where(and(eq(cohorts.programId, programId), eq(cohorts.id, cohorteId)));
+export function ventanasAnterioresEn(
+  cohortesDelPrograma: readonly FilaDeCohorte[],
+  cohorteId: string,
+): { anterior: VentanaAnterior | null; anteAnterior: VentanaAnterior | null } {
+  const actual = cohortesDelPrograma.find((cohorte) => cohorte.id === cohorteId);
 
   // Sin cohorte, o una cohorte "por definir" sin inicio de clases (ticket 227): no hay
   // ancla con que ordenar las previas, asi que no se compara contra ninguna ventana.
-  if (!actual || actual.inicio == null) {
+  if (!actual || actual.fechaInicioClases == null) {
     return {
       anterior: null,
       anteAnterior: null,
     };
   }
 
-  const inicioActual = actual.inicio;
-  const filas = await db
-    .select({
-      id: cohorts.id,
-      inicio: cohorts.fechaInicioVentas,
-      cierre: cohorts.fechaCierreVentas,
-    })
-    .from(cohorts)
-    .where(and(eq(cohorts.programId, programId), lt(cohorts.fechaInicioClases, inicioActual)))
-    .orderBy(desc(cohorts.fechaInicioClases), desc(cohorts.id))
-    .limit(2);
+  const inicioActual = actual.fechaInicioClases;
+  // El `lt` de SQL: una cohorte sin inicio de clases nunca es previa (null < x no es verdadero).
+  const filas = cohortesDelPrograma
+    .filter((cohorte) => cohorte.fechaInicioClases !== null && cohorte.fechaInicioClases < inicioActual)
+    .slice(0, 2);
 
-  const ventana = (fila: typeof filas[number] | undefined) => fila?.inicio && fila.cierre
+  const ventana = (fila: FilaDeCohorte | undefined): VentanaAnterior | null => fila?.fechaInicioVentas && fila.fechaCierreVentas
     ? {
         id: fila.id,
-        inicio: fila.inicio,
-        cierre: fila.cierre,
+        inicio: fila.fechaInicioVentas,
+        cierre: fila.fechaCierreVentas,
       }
     : null;
 

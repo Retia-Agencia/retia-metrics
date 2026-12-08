@@ -3,7 +3,7 @@ id: 302
 etapa: envios-falsos
 serves: "ADR 0105 punto 5 y consecuencias · ADR 0026"
 depends: [301]
-status: todo
+status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 302 — Vigencia de leads: un lead anulado sale de Personas y de toda métrica de leads

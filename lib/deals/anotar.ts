@@ -46,6 +46,8 @@ export const esquemaAnotar = z.object({
 export type DatosAnotar = z.input<typeof esquemaAnotar>;
 
 export interface AnotacionHecha {
+  /** La nota que dejó la anotación (`deal_actividades`); `null` si solo movió la cohorte sin comentario. */
+  actividadId: string | null;
   etapaAntes: EtapaDeal;
   etapaDespues: EtapaDeal;
   pendientePuesto: PendienteDeal | null;
@@ -111,8 +113,9 @@ export async function anotar(
         await exigirTextoDelMotivo(tx, datos.reagenda.motivoId, "reagenda", datos.comentario);
       }
 
+      let actividadId: string | null = null;
       if (!datos.proximaCohorte || datos.comentario) {
-        await crearConRastro(
+        actividadId = await crearConRastro(
           { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
           {
             dealId: original.id,
@@ -230,6 +233,7 @@ export async function anotar(
       };
 
       return {
+        actividadId,
         etapaAntes: original.etapa,
         etapaDespues: etapa,
         pendientePuesto: pendiente,

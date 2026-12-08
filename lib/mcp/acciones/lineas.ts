@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea } from "@/lib/deals/lineas";
 import {
@@ -10,7 +9,9 @@ import {
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
+import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 /**
  * Acciones de líneas (SKUs) de un deal del MCP (ticket 386). Llaman las MISMAS funciones que la ficha
@@ -19,26 +20,28 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
  * `puedeTrabajarDeal` (dueño o quien administra). La línea anulada no se edita ni se quita (`lineaVigente`).
  */
 
-type Ejecucion = (db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp) => Promise<unknown>;
+type Ejecucion<R> = (db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp) => Promise<R>;
 
 /** Lo común de todas: revisar es ensayar la ejecución real y comparar el estado de las líneas antes y después. */
-function accionDeLinea<E extends z.ZodObject>(definicion: {
+function accionDeLinea<E extends z.ZodObject, R>(definicion: {
   clave: string;
   titulo: string;
   cuandoUsarla: string;
   argumentos: E;
   ejemplo: z.input<E>;
   objetivos: AccionMcp<E>["objetivos"];
-  ejecutar: Ejecucion;
+  ejecutar: Ejecucion<R>;
+  /** Las filas que la ejecución abrió (ticket 386): obligatorio, `sinCreados` si solo edita, quita o anula. */
+  creados: AccionMcp<E, R>["creados"];
   irreversible?: boolean;
-}): AccionMcp<E> {
+}): AccionMcp<E, R> {
   return {
     clave: definicion.clave,
     titulo: definicion.titulo,
     cuandoUsarla: definicion.cuandoUsarla,
     argumentos: definicion.argumentos,
     ejemplo: definicion.ejemplo,
-    puede: (contexto) => puedeVerOperacion(contexto.rol),
+    puede: (contexto) => abreOperacionMcp(contexto),
     objetivos: definicion.objetivos,
     async revisar(db, actor, objetivo) {
       const [deal, antes] = await Promise.all([estadoParaAccionDeal(db, objetivo.id), estadoDeLineas(db, objetivo.id)]);
@@ -56,6 +59,7 @@ function accionDeLinea<E extends z.ZodObject>(definicion: {
     },
     huella: (db, objetivo, opciones) => huellaDeLineas(db, objetivo.id, opciones),
     aplicar: (db, actor, objetivo) => definicion.ejecutar(db, actor, objetivo),
+    creados: definicion.creados,
     seDeshace: false,
     efectoExterno: false,
   };
@@ -75,13 +79,14 @@ const argumentosAsignar = z.object({
   valor_vendido_usd: valor.optional(),
 }).strict();
 
-export const asignarSkuMcp = accionDeLinea({
+export const asignarSkuMcp = accionDeLinea<typeof argumentosAsignar, Awaited<ReturnType<typeof asignarLinea>>>({
   clave: "asignar_sku",
   titulo: "Asignar SKU a un deal",
   cuandoUsarla: "Cuando un deal debe llevar un SKU más. Sin valor vendido se usa el precio de lista del SKU. El SKU tiene que estar activo y ser del programa del deal.",
   argumentos: argumentosAsignar,
   ejemplo: { deal_id: EJEMPLO_DEAL, sku_id: EJEMPLO_LINEA, valor_vendido_usd: 797 },
   objetivos: (entrada) => [{ id: entrada.deal_id, skuId: entrada.sku_id, valor: entrada.valor_vendido_usd }],
+  creados: (linea): CreadoMcp[] => [{ tipo: "linea", id: linea.id }],
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     const rastro = { actorId: actor.userId, etiqueta, origen: "mcp" as const };
@@ -111,6 +116,7 @@ export const editarValorLineaMcp = accionDeLinea({
   argumentos: argumentosEditarValor,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, valor_vendido_usd: 697 },
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, valor: entrada.valor_vendido_usd }],
+  creados: sinCreados,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     const rastro = { actorId: actor.userId, etiqueta, origen: "mcp" as const };
@@ -135,6 +141,7 @@ export const quitarLineaMcp = accionDeLinea({
   argumentos: argumentosLinea,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
+  creados: sinCreados,
   irreversible: true,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
@@ -149,6 +156,7 @@ export const anularLineaMcp = accionDeLinea({
   argumentos: argumentosLinea,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
+  creados: sinCreados,
   irreversible: true,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
@@ -166,12 +174,13 @@ const argumentosCambiar = z.object({
   abonos: z.enum(["pasar", "descartar"]),
 }).strict();
 
-export const cambiarSkuMcp = accionDeLinea({
+export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<ReturnType<typeof cambiarSkuDeLinea>>>({
   clave: "cambiar_sku",
   titulo: "Cambiar el SKU de una línea",
   cuandoUsarla: "Cuando un deal debe pasar a otro SKU, por ejemplo de otra cohorte: así cambia la cohorte del deal. Anula la línea anterior y crea otra al precio de lista del SKU nuevo. Si la línea tiene abonos, «pasar» los mueve a la línea nueva y «descartar» los anula. El motivo es obligatorio. Para sumar un SKU sin quitar otro se usa asignar_sku.",
   argumentos: argumentosCambiar,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, sku_id: EJEMPLO_LINEA, motivo: "Pasa a la cohorte siguiente.", abonos: "pasar" },
+  creados: (cambio): CreadoMcp[] => [{ tipo: "linea", id: cambio.linea.id }],
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, skuId: entrada.sku_id, motivo: entrada.motivo, abonos: entrada.abonos }],
   irreversible: true,
   async ejecutar(db, actor, objetivo) {

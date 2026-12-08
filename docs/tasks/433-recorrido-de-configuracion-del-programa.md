@@ -16,7 +16,9 @@ pendiente abre desplegado. Al final, Activar, habilitado solo con los exigidos l
 ## Done cuando
 - [x] Ningún editor reescrito: se reusan los de la ficha.
 - [ ] Typecheck, lint, tests del cambio y build en verde; `npm run test:humo` y clic en cada paso con la consola abierta,
+      (8-dic: clic en los 7 pasos de «Recorrido Ocho Dic» en claro a 375 px y oscuro en escritorio, sin errores de consola ni scroll lateral; el primer pendiente (Calendly) abre desplegado y Activar dice «0 de 2 pasos obligatorios listos». Falta `test:humo`, que `docs/agents/feedback-loops.md:25` prohíbe correr en local: decide Mani.)
       en claro, oscuro y 375 px, comparado con `docs/bocetos/una-forma-de-metrica.html`.
-- [ ] Tracker y `status:` iguales (N9).
+- [x] Tracker y `status:` iguales (N9).
+  *7-dic: `tests/tracker-coherente.test.ts` verde.*
 
 **14-nov (orquestador):** CI verde en `6b225924` (incluye build). Marcado solo lo que se ve en el código y los tests. Falta con evidencia escrita: `npm run test:humo` y el clic en cada paso con la consola abierta.

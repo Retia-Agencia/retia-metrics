@@ -9,6 +9,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
 import { registrarAbono } from "@/lib/deals/abonos";
 import { marcarFallida } from "@/lib/deals/llamadas";
+import { camposDeCobroDeDeal } from "@/lib/deals/estado-para-accion";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -170,7 +171,7 @@ async function casoDeAbono(
     fecha: "2026-11-13",
     monto: "25",
     moneda: "USD",
-    concepto: "adicional",
+    lineaSinClasificar: true,
     nota: "Mentoría",
     plataformaId,
     registradoPorUserId: frontera.ownerUserId,
@@ -207,6 +208,33 @@ async function casoDeSuelta(escenario: EscenarioMatriz): Promise<CasoMatriz> {
   return {
     argumentos: { deal_id: dealId, llamada_id: llamada.id },
     snapshot: () => snapshotDeCaso(dealId, [llamada.id]),
+  };
+}
+
+/** Cobro (386, O1): el snapshot incluye los campos que cada acción escribe, para que "no cambió nada" sea cierto. */
+async function casoDeCobro(
+  escenario: EscenarioMatriz,
+  argumentos: (dealId: string, abonoId: string) => Record<string, unknown>,
+): Promise<CasoMatriz> {
+  const frontera = fronteraDe(escenario);
+  const dealId = await nuevoDeal("atendido", frontera.programa, frontera.ownerUserId);
+  const [abono] = await abonoDePrueba(db, {
+    dealId,
+    programId: frontera.programa,
+    fecha: "2026-11-13",
+    monto: "25",
+    moneda: "USD",
+    lineaSinClasificar: true,
+    plataformaId,
+    registradoPorUserId: frontera.ownerUserId,
+  });
+  return {
+    argumentos: argumentos(dealId, abono.id),
+    snapshot: async () => [
+      await snapshotDeCaso(dealId),
+      await camposDeCobroDeDeal(db, dealId),
+      (await db.select({ comprobanteUrl: abonos.comprobanteUrl }).from(abonos).where(eq(abonos.id, abono.id)))[0],
+    ],
   };
 }
 
@@ -267,7 +295,6 @@ const CASOS_OLA_2 = [
           deal_id: dealId,
           fecha: "2026-11-13",
           monto: "25",
-          concepto: "adicional",
           nota: "Mentoría",
           plataforma_id: plataformaId,
           comprobante_url: "https://example.test/matriz",
@@ -301,6 +328,19 @@ const CASOS_OLA_2 = [
       }),
     }),
   },
+  { accion: "marcar_link_enviado", crear: (escenario: EscenarioMatriz) => casoDeCobro(escenario, (dealId) => ({ deal_id: dealId })) },
+  {
+    accion: "editar_acuerdo_de_pago",
+    crear: (escenario: EscenarioMatriz) => casoDeCobro(escenario, (dealId) => ({ deal_id: dealId, acuerdo_pago: "Paga en dos partes." })),
+  },
+  {
+    accion: "pegar_comprobante",
+    crear: (escenario: EscenarioMatriz) => casoDeCobro(escenario, (dealId, abonoId) => ({
+      deal_id: dealId,
+      abono_id: abonoId,
+      comprobante_url: "https://example.test/tardio",
+    })),
+  },
 ] as const;
 
 describe("acciones MCP ola 2", () => {
@@ -324,15 +364,29 @@ describe("acciones MCP ola 2", () => {
     expect((await db.select().from(changeLog).where(eq(changeLog.registroId, caso.callId))).every((x) => x.origen === "mcp")).toBe(true);
   });
 
-  it("registrar_abono adicional confirma y su evento lo anula al deshacer", async () => {
-    const dealId = await nuevoDeal();
-    const resultado = await aplicar("registrar_abono", { deal_id: dealId, fecha: "2026-11-13", monto: "25", concepto: "adicional", nota: "Mentoría", plataforma_id: plataformaId, comprobante_url: "https://example.test/abono" });
-    const eventoId = evento(resultado)!;
-    const [abono] = await db.select().from(abonos).where(eq(abonos.dealId, dealId));
-    expect(abono.origen).toBe("app");
-    expect((await db.select().from(changeLog).where(eq(changeLog.registroId, abono.id))).every((x) => x.origen === "mcp")).toBe(true);
-    await deshacer(dealId, eventoId);
-    expect(await db.select().from(abonos).where(and(eq(abonos.id, abono.id), vigente(abonos)))).toHaveLength(0);
+  it("link enviado, acuerdo de pago y comprobante tardío confirman con rastro mcp y sin tocar etapa ni caja", async () => {
+    const dealId = await nuevoDeal("atendido");
+    const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, plataformaId, registradoPorUserId: closerId });
+    const etapaAntes = (await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa;
+    const pagosAntes = (await db.select().from(abonos).where(eq(abonos.dealId, dealId))).length;
+
+    await aplicar("marcar_link_enviado", { deal_id: dealId });
+    await aplicar("editar_acuerdo_de_pago", { deal_id: dealId, acuerdo_pago: "Paga en dos partes.", fecha_limite_pago: "2026-12-20" });
+    await aplicar("pegar_comprobante", { deal_id: dealId, abono_id: abono.id, comprobante_url: "https://example.test/tardio" });
+
+    expect(await camposDeCobroDeDeal(db, dealId)).toMatchObject({ acuerdoPago: "Paga en dos partes.", fechaLimitePago: "2026-12-20", handoffEn: expect.any(Date) });
+    expect((await db.select().from(abonos).where(eq(abonos.id, abono.id)))[0].comprobanteUrl).toBe("https://example.test/tardio");
+    expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa).toBe(etapaAntes);
+    expect(await db.select().from(abonos).where(eq(abonos.dealId, dealId))).toHaveLength(pagosAntes);
+    for (const registroId of [dealId, abono.id]) {
+      const filas = (await db.select().from(changeLog).where(eq(changeLog.registroId, registroId)))
+        .filter((fila) => ["handoffEn", "acuerdoPago", "fechaLimitePago", "comprobanteUrl"].includes(fila.campo));
+      expect(filas.length, String(registroId)).toBeGreaterThan(0);
+      expect(filas.every((fila) => fila.origen === "mcp")).toBe(true);
+    }
+
+    const sinMotivo = await preparar("pegar_comprobante", { deal_id: dealId, abono_id: abono.id, comprobante_url: "https://example.test/otro" });
+    expect(sinMotivo.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.stringContaining("motivo") })]);
   });
 
   it("registrar_abono ticket deshace el abono y restaura etapa y pendiente", async () => {
@@ -342,7 +396,6 @@ describe("acciones MCP ola 2", () => {
       deal_id: dealId,
       fecha: "2026-11-13",
       monto: "25",
-      concepto: "ticket",
       plataforma_id: plataformaId,
       comprobante_url: "https://example.test/ticket",
     });
@@ -359,7 +412,7 @@ describe("acciones MCP ola 2", () => {
 
   it("cambiar_plataforma_de_abono confirma, deja rastro mcp y, como en la app, no se deshace", async () => {
     const dealId = await nuevoDeal();
-    const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", concepto: "adicional", nota: "Mentoría", plataformaId, registradoPorUserId: closerId });
+    const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, nota: "Mentoría", plataformaId, registradoPorUserId: closerId });
     const resultado = await aplicar("cambiar_plataforma_de_abono", { deal_id: dealId, abono_id: abono.id, plataforma_id: otraPlataformaId, motivo: "Plataforma equivocada" });
     expect((await db.select().from(abonos).where(eq(abonos.id, abono.id)))[0].plataformaId).toBe(otraPlataformaId);
     expect(evento(resultado)).toBeNull();
@@ -373,7 +426,7 @@ describe("acciones MCP ola 2", () => {
     let argumentos: Record<string, unknown> = { deal_id: dealId, motivo };
     let tabla: typeof deals | typeof abonos | typeof calls = deals;
     let id = dealId;
-    if (accion === "anular_abono") { const fila = (await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", concepto: "adicional", nota: "Mentoría", plataformaId, registradoPorUserId: closerId }))[0]; id = fila.id; tabla = abonos; argumentos = { ...argumentos, abono_id: id }; }
+    if (accion === "anular_abono") { const fila = (await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, nota: "Mentoría", plataformaId, registradoPorUserId: closerId }))[0]; id = fila.id; tabla = abonos; argumentos = { ...argumentos, abono_id: id }; }
     if (accion === "anular_llamada") { id = await nuevaLlamada(dealId); tabla = calls; argumentos = { ...argumentos, llamada_id: id }; }
     const previa = await preparar(accion, argumentos);
     expect(previa.filas).toEqual([expect.objectContaining({ detalle: { aviso: "Una anulación no se puede deshacer." } })]);
@@ -390,12 +443,12 @@ describe("acciones MCP ola 2", () => {
     await db.update(deals).set({ valorVendidoUsd: "100" }).where(eq(deals.id, dealId));
     // ADR 0137 punto 8: el valor que limita el abono vive en la línea.
     await lineaConCupoDePrueba(db, dealId);
-    const base = { deal_id: dealId, fecha: "2026-11-13", concepto: "ticket", plataforma_id: plataformaId, comprobante_url: "https://example.test/abono" };
+    const base = { deal_id: dealId, fecha: "2026-11-13", plataforma_id: plataformaId, comprobante_url: "https://example.test/abono" };
     expect((await preparar("registrar_abono", { ...base, monto: "100.01" }).then((x) => x.filas) as { se_puede_aplicar: boolean }[])[0].se_puede_aplicar).toBe(false);
     const [inactiva] = await db.insert(plataformasPago).values({ nombre: "Inactiva ola 2", activo: false }).returning();
     await db.insert(plataformasPrograma).values({ programId, plataformaId: inactiva.id });
     expect((await preparar("registrar_abono", { ...base, monto: "50", plataforma_id: inactiva.id }).then((x) => x.filas) as { se_puede_aplicar: boolean }[])[0].se_puede_aplicar).toBe(false);
-    const sinComprobante = await post("tools/call", { name: "preparar_accion", arguments: { programa: "ola-2", accion: "registrar_abono", argumentos: { deal_id: dealId, fecha: "2026-11-13", monto: "50", concepto: "ticket", plataforma_id: plataformaId } } });
+    const sinComprobante = await post("tools/call", { name: "preparar_accion", arguments: { programa: "ola-2", accion: "registrar_abono", argumentos: { deal_id: dealId, fecha: "2026-11-13", monto: "50", plataforma_id: plataformaId } } });
     expect(texto(sinComprobante)).toContain("Sin el enlace del comprobante, el abono se registra a mano en la app");
     expect(await db.select().from(abonos).where(eq(abonos.dealId, dealId))).toHaveLength(0);
   });
@@ -420,7 +473,7 @@ describe("acciones MCP ola 2", () => {
         fecha: "2026-11-12",
         monto: "20",
         moneda: "USD",
-        concepto: "adicional",
+        lineaSinClasificar: true,
         plataformaId,
         registradoPorUserId: closerId,
       });
@@ -428,7 +481,6 @@ describe("acciones MCP ola 2", () => {
         deal_id: dealId,
         fecha: "2026-11-13",
         monto: "25",
-        concepto: "adicional",
         nota: "Mentoría concurrente",
         plataforma_id: plataformaId,
         comprobante_url: "https://example.test/nuevo",
@@ -453,7 +505,6 @@ describe("acciones MCP ola 2", () => {
         fecha: "2026-11-13",
         monto: "1",
         moneda: "USD",
-        concepto: "adicional",
         nota: "Abono concurrente desde la app",
         plataformaId,
         comprobanteUrl: "https://example.test/app",

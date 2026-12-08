@@ -4,7 +4,8 @@ import type { Db } from "@/lib/db/tipos";
 import { congelarComisionDeLineas } from "@/lib/deals/comision-de-linea";
 import { asegurarLineaConCupo, crearLineaSinClasificar, recalcularDealPorLineas } from "@/lib/deals/lineas";
 
-type AbonoDePrueba = typeof abonos.$inferInsert;
+/** `lineaSinClasificar`: el pago cae en una linea sin SKU (el antiguo adicional); no es columna del abono. */
+type AbonoDePrueba = typeof abonos.$inferInsert & { lineaSinClasificar?: boolean };
 
 /**
  * Precio de lista del SKU virtual de prueba cuando el test no fija uno (463: la cohorte ya no guarda precio;
@@ -84,7 +85,7 @@ export async function abonoDePrueba(
 ) {
   const entradas = Array.isArray(valores) ? valores : [valores];
   const insertados: Array<typeof abonos.$inferSelect> = [];
-  for (const entrada of entradas) {
+  for (const { lineaSinClasificar, ...entrada } of entradas) {
     const filas = await (db as { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> })
       .transaction(async (tx) => {
         if (entrada.lineaId) {
@@ -99,7 +100,7 @@ export async function abonoDePrueba(
         const actorId = entrada.registradoPorUserId ?? deal.ownerUserId;
         const actor = { actorId, etiqueta: "Fixture de abono" };
         let linea;
-        if ((entrada.concepto ?? "ticket") === "adicional") {
+        if (lineaSinClasificar) {
           linea = await crearLineaSinClasificar(tx, {
             deal, cohortId: cohorteId, montoUsd: Number(entrada.monto), ...actor,
           });

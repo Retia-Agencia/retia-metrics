@@ -7,6 +7,7 @@ import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import type { MapeoColumnas } from "@/lib/sheets/mapeo";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
 import { claveFirmaCalendly, tokenCalendly } from "@/lib/integraciones";
 import { hechosDeConfiguracion } from "@/lib/programas/hechos";
@@ -219,6 +220,7 @@ export async function editarPrograma(
   actorId: string,
   id: string,
   input: EntradaPrograma,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<ProgramaVistaCatalogo> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
@@ -234,7 +236,7 @@ export async function editarPrograma(
     // Editar un programa ACTIVO que hoy no tiene fuente principal (dos de produccion
     // estaban asi el 6-oct) no se rompe: la reja solo aplica al ACTIVAR, no a editar los
     // datos de una fila que ya estaba activa.
-    const fila = await moldePrograma(db).editar(actorId, objetivoId, datos);
+    const fila = await moldePrograma(db).editar(actorId, objetivoId, datos, opciones.origen);
     return sinToken(db, fila);
   });
 }

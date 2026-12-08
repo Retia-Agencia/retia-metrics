@@ -180,7 +180,12 @@ export function Operacion({
     {cifras ? <div className="space-y-3"><h3 className="text-lg font-semibold">El día</h3><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {[cifras.dia.citas, cifras.dia.realizadas, cifras.dia.ventas, cifras.dia.showPorCita, cifras.dia.ventasSobreLlamadas, cifras.dia.ventasSobreCitas]
         .filter((cifra) => cifra.explicacion.evidencia !== null)
-        .map((cifra) => <Cifra key={cifra.concepto} cifra={cifra} mostrarCobertura />)}
+        .map((cifra) => cifra.concepto === "citas"
+          ? <div key={cifra.concepto} className="flex min-w-0 flex-col gap-1 rounded-xl border border-transparent bg-card shadow-tarjeta transition-colors duration-150 hover:border-marca">
+            <Cifra cifra={cifra} mostrarCobertura className="flex-1 border-transparent bg-transparent shadow-none hover:border-transparent" />
+            <LineaDeConfirmadas cifra={cifras.dia.confirmadas} />
+          </div>
+          : <Cifra key={cifra.concepto} cifra={cifra} mostrarCobertura />)}
     </div><TablaDeTipos cifras={cifras} /></div> : null}
     {veEquipo ? <RendimientoDelEquipo vista={vista} citasSinResultado={citasSinResultado} cifras={cifras?.closers} /> : null}
     {embudoComercial ? <Card><CardHeader><Titulo id="embudo" sinInfo={!!cifras}>¿Dónde se pierden?</Titulo></CardHeader><CardContent className="space-y-4">
@@ -222,6 +227,16 @@ export function Operacion({
     <MotivosDePerdida vista={vista} cifras={cifras?.motivos} />
     <Caminos vista={vista} detalles={detallesOperacion?.embudo} cifras={cifras?.caminos} />
   </section>;
+}
+
+/** La línea «Confirmadas» bajo la tarjeta de Citas (421): las mismas citas, con su «de N» y su lista. Sin lista no se muestra. */
+function LineaDeConfirmadas({ cifra }: { cifra: CifraDeMetrica }) {
+  if (cifra.explicacion.evidencia === null) return null;
+  return <p className="flex flex-wrap items-baseline gap-x-1.5 px-3.5 pb-3.5 text-xs text-muted-foreground">
+    <span>{cifra.rotulo}</span>
+    <Cifra cifra={cifra} tamano="celda" />
+    {cifra.linea ? <span>{cifra.linea.antes}{cifra.linea.cifra ? <b className="cifra font-medium text-foreground">{cifra.linea.cifra}</b> : null}{cifra.linea.despues}</span> : null}
+  </p>;
 }
 
 function TablaDeTipos({ cifras }: { cifras: CifrasDeComercial }) {

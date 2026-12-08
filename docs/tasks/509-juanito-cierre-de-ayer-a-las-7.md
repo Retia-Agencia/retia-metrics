@@ -3,10 +3,10 @@ id: 509
 etapa: avisos
 serves: "docs/hub-simple.md §7 · D-10 · pedidos P-8 y P-9 de Alejo · reemplaza al 342 y al 344"
 depends: [501]
-status: todo
+status: en curso
 ---
 
-# 509 · Juanito manda a las 7 a. m. el cierre de ayer por closer
+# 509 · Juanito manda a las 7:30 a. m. el cierre de ayer por closer
 
 ## Por qué
 
@@ -16,18 +16,56 @@ suma a ellos.
 
 ## Qué se hace
 
-1. **CRM:** un endpoint con secreto, junto a los que ya lee Juanito (`app/api/semaforo/`), que da el texto del cierre de
-   ayer por programa y por closer: Citas, Llamadas realizadas y Ventas, con las mismas funciones de las seis tarjetas del
-   501. El contrato va en `lib/reporte-whatsapp/` con zod, y el endpoint se nombra en
-   `docs/agents/restricciones.md#nada-publico` y en `docs/agents/contratos.md` en el mismo PR. Solo conteos y nombres de
+1. **El grupo de ventas es un dato del programa, configurable en la UI (Mani, 7-dic).** Pestaña Programa, junto al reporte
+   de pauta por WhatsApp: «Cierre de ventas por WhatsApp» con *activo* y *grupo* (`…@g.us`, la misma validación que
+   `reportes_whatsapp.destino`). Tabla propia (`cierres_de_ventas_whatsapp`, una fila por programa) creada y editada con el
+   molde del catálogo (`lib/catalogo/molde.ts`), igual que `lib/catalogo/reportes-whatsapp.ts`. No es una columna de
+   `reportes_whatsapp`: ese es el reporte de pauta, va a otro grupo y tiene su propio *activo*. Solo quien administra la
+   edita (misma guarda que el reporte de pauta). Cambiar el grupo no pide redeploy de Juanito.
+2. **CRM, endpoint con secreto** `POST /api/cierre-de-ventas` (mismo secreto y encabezado que `/api/pendientes/avisos`:
+   `x-semaforo-secreto` / `SEMAFORO_SECRETO`). Responde, por cada programa activo con configuración activa, `{ programa,
+   destino, texto }`. El texto se arma en `lib/cierre-de-ventas/` con contrato zod (`contrato.ts`). El CRM no guarda estado
+   de envío: es de solo lectura; Juanito deduplica.
+3. **El texto:** por closer del programa con actividad en el día, Citas, Llamadas realizadas y Ventas, con las mismas
+   funciones que las tarjetas de Comercial (`lib/hub/cifras-de-comercial.ts`, 501 y 503), filtradas por ese closer y ese día
+   de Bogotá. Si Realizadas es parcial (citas pasadas sin resultado), la línea lo dice. Un día sin actividad en todo el
+   programa no produce bloque; un programa sin bloques no produce mensaje. El lunes trae sábado y domingo, un bloque por
+   día, en un solo mensaje. Título «Cierre de ventas · <programa>», sin línea de cierre (Mani, 7-dic): cada closer confirma o corrige respondiendo en el grupo. Solo conteos y nombres de
    closer: ningún dato personal de leads.
-2. **Juanito** (su repo, con el OK de Mani) lo consulta a las 7:00 de Bogotá y lo manda al grupo de ventas de cada programa.
-   Sin actividad ayer, no hay mensaje.
+4. **Juanito** (su repo, OK de Mani el 7-dic): cron `30 7 * * *` Bogotá (`CIERRE_VENTAS_CRON`), pide el endpoint y entrega
+   cada `texto` a su `destino`. Deduplica por `programa:día` en su SQLite para no repetir si reinicia. URL derivada de la del
+   semáforo, como pendientes. La variable nueva va también en `docker-compose.yml` (`environment:`).
+5. **Docs en el mismo PR:** el endpoint en `docs/agents/restricciones.md#nada-publico` y en `docs/agents/contratos.md`.
 
-## Pregunta abierta (O-8, para Alejo)
+## Configuración inicial (Mani, 7-dic)
 
-¿El mensaje del lunes trae el domingo solo, o sábado y domingo? ¿A qué grupo de WhatsApp va por programa? Recomendación:
-el lunes trae sábado y domingo, un bloque por día, al grupo de ventas de cada programa.
+| Programa | Grupo | Id |
+|---|---|---|
+| Tactical Investor | Ventas JP Vieira | `120363407067394622@g.us` |
+| Comunicarte | Ventas ComunicArte | `120363428389134125@g.us` |
+
+Juanito ya está en los dos grupos. Los ids salen del WhatsApp de Mani (el id de un grupo es el mismo para todos sus
+miembros). Se cargan desde la UI una vez desplegado.
+
+## O-8, resuelta por Mani (7-dic)
+
+- **Hora:** 7:30 a. m. de Bogotá (Alejo pidió «7 de la mañana o 7 y media»; Mani eligió 7:30).
+- **Lunes:** trae sábado y domingo, un bloque por día.
+- **Grupos:** el grupo de ventas de cada programa, en la tabla de arriba.
+- **Los pushes a closers se quedan como están** (Mani, 7-dic): se revisó quitar el Push 5 o los pendientes de las 8:00 y
+  se decidió no quitar nada.
+
+## Decisiones de implementación (lado CRM, 7-dic)
+
+- **Todas las cohortes.** Las cifras son las de Comercial › El día filtrado por closer y día **con la cohorte en «Todas»**,
+  no con la activa (el filtro por defecto del Hub). Medido en producción del 30-nov al 7-dic: entre 1 y 4 citas diarias por
+  programa son de deals de otra cohorte (Comunicarte 30-nov: 10 citas, 6 de la cohorte vigente); con la activa la closer
+  vería menos de lo que hizo y no podría confirmar.
+- **Quién tiene línea:** el closer con citas, realizadas o ventas ese día. Las citas sin closer salen como «Sin closer», al
+  final, para que la suma del bloque cuadre con El día del programa.
+- **Realizadas parcial:** la línea dice cuántas citas pasadas siguen sin resultado (`showPorCitaDelRango().sinMarcar`).
+- **`destino` obligatorio:** a diferencia del reporte de pauta, el cierre no tiene grupo por defecto en Juanito.
+- **Migración:** 0169 aplicada (verificado 7-dic: la tabla `cierres_de_ventas_whatsapp` existe en producción, `pg_tables`, solo lectura).
 
 ## Done cuando
 

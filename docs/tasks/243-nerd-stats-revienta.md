@@ -3,7 +3,7 @@ id: 243
 etapa: plataforma
 serves: "Mani, 14-oct: /nerd-stats responde como 404 en producción (A-150)"
 depends: []
-status: todo
+status: reemplazado  # 7-dic: fusionado en 435
 ---
 
 # 243 — `/nerd-stats` revienta en producción

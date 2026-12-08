@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/lib/db/tipos";
-import { deals } from "@/lib/db/schema";
+import { deals, leads } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { trabajaLeads } from "@/lib/auth/roles";
@@ -20,11 +20,11 @@ import type { OrigenOperativo } from "@/lib/crm/rastro";
  *
  * ## Quien puede
  * Quien `trabajaLeads` (closer y developer, ADR 0003 y 0025) **y** es un dueño posible del
- * programa del deal (`esDuenoPosible`: closer activo con membresia ACTIVA ahi, o el
- * developer por acceso total). El gerente NO puede: administra pero no trabaja leads, asi que
- * no puede quedar como dueño de un deal (ADR 0003). Nunca `rol === "..."` a mano — el
- * developer quedaria afuera; se pregunta por `trabajaLeads`, y `esDuenoPosible` ya usa
- * `trabajaLeads` internamente y la membresia.
+ * programa del deal (`esDuenoPosible`: closer activo con membresia ACTIVA ahi, el developer
+ * por acceso total, o el gerente con `operaComoCloser` dentro de su alcance, ADR 0148). El
+ * gerente sin esa capacidad NO puede: administra pero no trabaja leads (ADR 0003). Nunca
+ * `rol === "..."` a mano — el developer quedaria afuera; se pregunta por `trabajaLeads`, y
+ * `esDuenoPosible` decide con `trabajaLeadsEnPrograma`.
  *
  * ## El dueño sale de la SESION, nunca del input
  * El nuevo dueño es SIEMPRE el actor de la sesion (`actor.userId`). No hay parametro de
@@ -95,11 +95,34 @@ export async function reclamarDeal(
   });
 }
 
+/** Los deals que hoy aparecen en Por settear sin dueño, en el orden en que se reclaman. Un solo lugar para la pantalla y el MCP. */
+export async function dealsPorSettearSinDueno(
+  db: Db,
+  programId: string,
+  opciones: { bloquear?: true } = {},
+): Promise<{ id: string; etapa: (typeof deals.$inferSelect)["etapa"]; nombreLead: string | null; correoLead: string }[]> {
+  const consulta = db
+    .select({ id: deals.id, etapa: deals.etapa, nombreLead: leads.nombre, correoLead: leads.emailNormalizado })
+    .from(deals)
+    .innerJoin(leads, eq(leads.id, deals.leadId))
+    .where(
+      and(
+        eq(deals.programId, programId),
+        inArray(deals.etapa, [...ETAPAS_DE_SETTEO]),
+        isNull(deals.ownerUserId),
+        vigente(deals),
+      ),
+    )
+    .orderBy(asc(deals.id));
+  return opciones.bloquear ? consulta.for("update", { of: deals }) : consulta;
+}
+
 /** Reclama, de forma atómica, todos los deals que hoy aparecen en Por settear. */
 export async function reclamarDealsPorSettear(
   db: Db,
   actor: ActorDeDeal,
   programId: string,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<{ reclamados: number; saltados: number }> {
   if (!trabajaLeads(actor)) {
     throw new ErrorDeApp("Reclamar un deal es de quien trabaja leads, no de quien administra.", 403);
@@ -109,23 +132,12 @@ export async function reclamarDealsPorSettear(
   }
 
   return (db as unknown as Transaccion).transaction(async (tx) => {
-    const filas = await tx
-      .select({ id: deals.id })
-      .from(deals)
-      .where(
-        and(
-          eq(deals.programId, programId),
-          inArray(deals.etapa, [...ETAPAS_DE_SETTEO]),
-          isNull(deals.ownerUserId),
-          vigente(deals),
-        ),
-      )
-      .orderBy(asc(deals.id));
+    const filas = await dealsPorSettearSinDueno(tx, programId);
     let reclamados = 0;
     let saltados = 0;
     for (const fila of filas) {
       try {
-        await reclamarDeal(tx, actor, { dealId: fila.id });
+        await reclamarDeal(tx, actor, { dealId: fila.id }, opciones);
         reclamados += 1;
       } catch (error) {
         if (error instanceof ErrorDeApp && error.status === 409) {

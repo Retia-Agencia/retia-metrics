@@ -3,7 +3,7 @@ id: 408
 etapa: hub
 serves: "Pedido de Daniel Tovar en Ventas Francisco (9-nov) · ADR 0089 (patrón de Juanito) · ADR 0128 (por escribir)"
 depends: [259]
-status: todo
+status: en main  # 7-dic: código en main; falta Juanito
 ---
 
 # 408 — Aviso de estudiante nuevo a Customer Success
@@ -62,4 +62,5 @@ Grupos de WhatsApp, avisos a closers, reintentos con cola externa, plantillas po
 - [x] Test de contrato: la respuesta recorre la lista blanca y falla con una llave fuera de ella; sin secreto, 401.
 - [x] Test: confirmar es idempotente; sin confirmar, el aviso reaparece.
 - [ ] Juanito desplegado y verificado con un deal de prueba en base local antes del push.
-- [ ] Typecheck, lint, `npm run build` limpios. Tracker de `docs/tasks/README.md` actualizado.
+- [x] Typecheck, lint, `npm run build` limpios. Tracker de `docs/tasks/README.md` actualizado.
+  *7-dic: CI de main verde (run 47871844149, 7-dic).*

@@ -1,6 +1,6 @@
 import type { Session } from "next-auth";
 import type { z } from "zod";
-import type { Rol } from "@/lib/auth/roles";
+import { abreOperacion, type Rol } from "@/lib/auth/roles";
 import type { ConexionDeLectura } from "@/lib/db/mcp-lectura";
 import type { Db } from "@/lib/db/tipos";
 
@@ -12,6 +12,15 @@ export interface ContextoMcp {
   escritura: boolean;
   /** La conexión de solo lectura de `consultar_datos`; ausente si `DATABASE_URL_MCP_LECTURA` no está configurada. */
   conexionDeLectura?: ConexionDeLectura | null;
+}
+
+/**
+ * La puerta de las herramientas y acciones de operación (ADR 0149): la misma pregunta que sus
+ * pantallas (`abreOperacion`), con el rol de la conexión y su «Opera como closer». El alcance y el
+ * dueño los siguen decidiendo las consultas y las funciones de `lib/` que cada una llama.
+ */
+export function abreOperacionMcp(contexto: ContextoMcp): boolean {
+  return abreOperacion({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser });
 }
 
 export interface ResultadoDeHerramienta {

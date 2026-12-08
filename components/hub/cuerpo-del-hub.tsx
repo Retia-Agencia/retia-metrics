@@ -23,6 +23,7 @@ import { veEquipoComercial } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { fraseSinActividad } from "@/lib/hub/linea-de-cohorte";
 import { detalleDePuntoAccion } from "@/app/(app)/p/[programa]/hub/acciones-graficas";
+import { evidenciaDeCeldaSemanalAccion } from "@/app/(app)/p/[programa]/hub/acciones-tabla-semanal";
 import { type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { pasoDeTablaDePauta } from "@/lib/queries/hechos/pauta-semanal";
 import { cargarEmbudoComercialPorPauta, type NivelDeEmbudoComercial } from "@/lib/queries/embudo-comercial-por-pauta";
@@ -286,7 +287,7 @@ export async function SeccionPauta({
     return (
       <section className="space-y-4" data-vista-de-pauta="resultados">
         <SemaforoDelPrograma programId={programId} programa={programaNombre} comparar={periodo.b !== null} corte={corte} />
-        <TablaSemanalDePauta programId={programId} programa={programaNombre} cohorte={cohorteCodigo ?? undefined} slug={slug} rango={rango} periodo={periodo} origen={origen} hoy={hoy} cohorteId={cohorteId} listasQueAbre={listasQueAbre} corte={corte}
+        <TablaSemanalDePauta programId={programId} programa={programaNombre} cohorte={cohorteCodigo ?? undefined} slug={slug} rango={rango} periodo={periodo} origen={origen} hoy={hoy} cohorteId={cohorteId} listasQueAbre={listasQueAbre} corte={corte} cargarEvidencia={evidenciaDeCeldaSemanalAccion}
           paso={pasoDeTablaDePauta(busqueda.tabla)}
           hrefDePaso={{
             semana: urlConSeccion(base, busqueda, null, { parametro: "tabla" }),
@@ -296,6 +297,11 @@ export async function SeccionPauta({
           hrefDeCuenta={{
             total: urlConSeccion(base, busqueda, null, { parametro: "por_cuenta" }),
             cuenta: urlConSeccion(base, busqueda, "1", { parametro: "por_cuenta" }),
+          }}
+          mostrarFilasVacias={busqueda.filas_vacias === "1"}
+          hrefDeFilasVacias={{
+            mostrar: urlConSeccion(base, busqueda, "1", { parametro: "filas_vacias" }),
+            esconder: urlConSeccion(base, busqueda, null, { parametro: "filas_vacias" }),
           }} />
         <PautaProyeccion proyeccion={datos.proyeccion} historial={corte ? [] : datos.historial} objetivos={datos.objetivosDeLaCohorte} hoy={hoy}
           programa={programaNombre} cohorte={cohorteCodigo ?? undefined} corte={corte}
@@ -313,7 +319,7 @@ export async function SeccionPauta({
 
   // «Ver el embudo de pauta» (458): la pestaña Comercial con area=paid, el periodo y la cohorte activos; sin los
   // parámetros propios de Pauta.
-  const hrefEmbudoBase = urlConSeccion(base, busqueda, "comercial", { limpiar: ["vista", "ver_por", "corte", "corte_id", "nivel", "tabla", "por_cuenta"] });
+  const hrefEmbudoBase = urlConSeccion(base, busqueda, "comercial", { limpiar: ["vista", "ver_por", "corte", "corte_id", "nivel", "tabla", "por_cuenta", "filas_vacias"] });
   const hrefEmbudo = `${hrefEmbudoBase}${hrefEmbudoBase.includes("?") ? "&" : "?"}area=paid`;
 
   // La tabla por campaña y anuncio (458): el universo de Comercial, no el del ROAS. Solo en Campaña o Anuncio.

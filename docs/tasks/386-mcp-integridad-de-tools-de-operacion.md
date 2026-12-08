@@ -3,7 +3,7 @@ id: 386
 etapa: mcp
 serves: "ADR 0119 · ADR 0042 (rastro) · ADR 0038 (anular) · ADR 0037 (deal) · ADR 0117 (deshacer)"
 depends: [348, 384]
-status: en curso  # 1-dic: PR #115 (24143448) en main; falta matriz revisada con Mani, tanda media y 474
+status: en curso  # 8-dic: matriz revisada; #209 a #211, configuración C1 #214 y ADR 0150 #216 en main; falta configuración C2 (programa y cohortes) y siguientes, y la guía de onboarding
 ---
 
 # 386 — Integridad de las tools de operación del MCP, por rol y por requerimiento
@@ -30,16 +30,48 @@ status: en curso  # 1-dic: PR #115 (24143448) en main; falta matriz revisada con
   su test dueño `tests/mcp-acciones-alcance.test.ts`, que recorre `ACCIONES`. Tanda alta del closer: `reclamar_deal`,
   `registrar_actividad`, `anotar` (solo comentario y próximo contacto), `completar_agendada` y la lectura
   `mis_cifras` (Mi espacio › Métricas). `esquemaActividad` y `esquemaCompletar` viven en `lib/deals/`.
-- **Sigue (próxima sesión de MCP):** 474 (alcance de las lecturas desde el rol); tanda media de
-  `docs/mcp-matriz-rol-tool.md` §3.2 (acuerdo de pago, link de pago enviado, comprobante tardío, descartar o crear
-  deal desde una llamada suelta); `anotar` con reagenda y próxima cohorte; revisar la matriz con Mani.
-- **Decidido fuera del MCP por ahora:** agendar y reagendar en Calendly, crear persona o deal a mano, subir
-  comprobantes como archivo, ceder un deal (ADR 0134).
+- **7-dic (tanda O2, rama `386-mcp-o2-bandeja-y-personas`):** decisión de Mani del 7-dic (cada rol hace desde una IA lo que hace en la UI).
+  Entran nueve acciones: `reclamar_todos_por_settear`, `descartar_llamada_suelta`, `crear_deal_desde_suelta`, `asignar_compra`,
+  `crear_persona`, `crear_deal`, `confirmar_contacto`, `separar_contacto` y `marcar_novedad_vista` (doce entradas de cobertura,
+  trinquete 76 → 64). Las funciones de `lib/` ganan `opciones.origen` para que el rastro diga `mcp`.
+- **7-dic:** 474 hecho (PR #167).
+
+- **7-dic (tanda O3, PR #177):** `proxima_cohorte`, `asignar_proxima_cohorte` (varios
+  deals, una fila por deal), `editar_deal` (descuento y motivo de pérdida, `esquemaEditarDeal` compartido con la ficha) y
+  `agendar_llamada` / `reagendar_llamada` (Calendly por API o manual, `lib/deals/agendar-llamada.ts`; efecto externo, la
+  cancelación va en el paso diferido). `agregarLlamada`, `reagendarLlamada`, `editarDeal` y `asignarProximaCohorte` aceptan
+  `origen` y dejan `mcp` en el rastro. Rebasado sobre el ADR 0149 (#178): `editar_deal` y `proxima_cohorte` preguntan
+  `abreOperacionMcp`, como su acción de la ficha; `asignar_proxima_cohorte` sigue por rol (pantalla Próxima cohorte) y
+  agendar/reagendar por `trabajaLeads` (el botón de la ficha). Todas usan el programa operativo.
+- **Sigue:** la tanda media ya entró (acuerdo de pago, link enviado y comprobante en O1; descartar o crear deal desde una llamada suelta en O2; reagenda y próxima cohorte en O3). En main: O1 #176 (de83cd21), O3 #177 (64464a3a) y O2 #180 (25d09173; el tope `TOPE_DE_PENDIENTES_DEL_MCP` bajó de 76 a 64 y las tres acciones de O1 `marcar_link_enviado`, `editar_acuerdo_de_pago` y `pegar_comprobante` pasaron a `abreOperacionMcp`, ADR 0149). Queda: revisar la matriz rol × tool con Mani (casilla abierta de «Done cuando»), la tanda de configuración (decisión de Mani: operación primero, configuración después) y sumar O2 y O3 a la Guía de onboarding del MCP (artifact, pestaña Closer).
+- **7-dic, decisión de Mani (reemplaza el «Decidido fuera del MCP por ahora»):** el MCP queda listo para que cada rol
+  haga desde una IA lo que hace en la UI, con las acciones de su alcance por usuario. Customer success entra (con
+  onboarding); media queda fuera; tanda media completa (comprobante tardío y link de pago, llamada suelta, acuerdo de
+  pago); operación primero y configuración después; Calendly (agendar y reagendar) y crear persona o deal entran.
+  Sigue fuera: subir un comprobante como ARCHIVO (el MCP no sube archivos; el enlace va por `pegar_comprobante`) y ceder
+  un deal (ADR 0134). Tandas: O1 cobro y onboarding, O2 y O3 en paralelo.
+- **7-dic, tanda O1 (cobro y onboarding):** `marcar_link_enviado`, `editar_acuerdo_de_pago`, `pegar_comprobante`,
+  `marcar_cortesia`, `marcar_onboarded` y `desmarcar_onboarded` expuestas; las de onboarding las usa también customer
+  success. `pedirSubidaParaAbono`, `pedirSubidaComprobante` y `confirmarComprobante` pasan a `fuera`.
 - **Guía para los equipos:** [Guía de onboarding del MCP](https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc),
   una pestaña por rol; al mergear la tanda media, sumarla en la pestaña Closer.
 
+- **8-dic, matriz revisada con Mani:** entran las lecturas `students` (CS) y `horas_disponibles`; `confirmar_cambio`
+  devuelve los ids creados; Canal, actor de `marcar_novedad_vista` y lista de Ventas por cohorte como arreglos de regla;
+  la configuración empieza por objetivos y umbrales.
+- **8-dic, en main:** #209 (arreglos de regla: actor en `ubicar`, lista de Ventas por cohorte; tope 52 a 51), #210
+  (`confirmar_cambio` devuelve `creados` en 47 acciones), #211 (lecturas `students` y `horas_disponibles`) y #214
+  (ec686dd3, configuración C1): `guardar_objetivo` y `quitar_objetivo` (`editaObjetivosEnMcp`), `copiar_objetivos`
+  (`esAdministrador`) y `guardar_umbral` (`configuraPrograma`); tope 76 a 60. La revisión de Codex halló dos fallas,
+  corregidas antes del merge: el área canónica (`areaCanonicaDeObjetivo`, compartida con el esquema) y el bloqueo de las
+  filas de objetivos que forman la huella. Mani decidió abrirle al paid sus objetivos de pauta: ADR 0150
+  (#216, f31069e4), la puerta del programa de una acción MCP es la de su pantalla: operación pide el programa operativo,
+  onboarding `"alcance"` y la pestaña Programa `"ficha"` (`programaDeLaFichaPorSlug`/`PorId`, que deja a administración
+  entrar a programas inactivos, hallazgo de Codex corregido antes del merge). Sigue: configuración C2 (programa y
+  cohortes, ya con la puerta `"ficha"` sin otro ADR) y la guía.
+
 ## Done cuando
 
-- [ ] Matriz rol × requerimiento × tool, revisada con Mani.
+- [x] Matriz rol × requerimiento × tool, revisada con Mani. (8-dic, `docs/mcp-matriz-rol-tool.md` «Decisiones de Mani del 8-dic-2026»)
 - [x] Tests forjados por rol y por escritura en verde; ninguna escritura sin rastro. (1-dic, PR #115)
 - [ ] Tracker y `status:` iguales (N9).

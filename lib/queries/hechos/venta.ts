@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, between, eq, or, sql } from "drizzle-orm";
 import { deals, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
@@ -9,9 +9,10 @@ import {
   expresionDeOrden,
   filtrosEfectivos,
   seleccionarDimensiones,
+  sinPrograma,
   totalDeConsulta,
 } from "@/lib/queries/hechos/consultar";
-import type { ConsultaAgrupada, ConsultaDeLista, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
+import type { AlcanceDeHecho, ConsultaAgrupada, ConsultaDeLista, Filtros, ListaPaginada, Orden, Pagina } from "@/lib/queries/hechos/dimensiones";
 import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
 import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -94,42 +95,80 @@ export async function contarGrupos<D extends DimensionVenta>(db: Db, opciones: C
     totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined })));
 }
 
+/** Un programa de una lista de ventas por conjunto (438): su alcance de siempre, con su rango, SKU y filtros. */
+export type ProgramaDeVentas<D extends DimensionVenta> = AlcanceDeHecho & { filtros?: Filtros<D> };
+/** Una fila de una lista por conjunto: la venta de siempre y el programa al que pertenece. */
+export type FilaVentaDePrograma = FilaVenta & { programId: string };
+type ListaDeProgramas<D extends DimensionVenta> = { programas: readonly ProgramaDeVentas<D>[]; orden?: Orden<D>; pagina: Pagina };
+
 export async function listar<D extends DimensionVenta = DimensionVenta>(
   db: Db,
   opciones: ConsultaDeLista<D, D>,
 ): Promise<ListaPaginada<FilaVenta>> {
-  return unaVezPorSolicitud(db, claveDe("listarVentas", opciones.programId, opciones.rango.desde,
-    opciones.rango.hasta, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.pagina), () => leerLista(db, opciones));
+  const { filas, total } = await listarDeProgramas(db, { programas: [opciones], orden: opciones.orden, pagina: opciones.pagina });
+  return { filas: filas.map(sinPrograma), total };
+}
+
+/**
+ * La lista de ventas de VARIOS programas en una sola lista paginada (438), ordenada primero por programa y con el
+ * programa en cada fila: quien la recorre entera pagina por FILAS, nunca por programa, y reparte después. `listar` es su
+ * lista de uno y comparte su clave de memoria.
+ */
+export async function listarDeProgramas<D extends DimensionVenta = DimensionVenta>(
+  db: Db,
+  opciones: ListaDeProgramas<D>,
+): Promise<ListaPaginada<FilaVentaDePrograma>> {
+  // Las filas se reparten por programa: un programa repetido no sabría cuáles son suyas.
+  if (new Set(opciones.programas.map((programa) => programa.programId)).size < opciones.programas.length) {
+    throw new Error("listarDeProgramas: cada programa entra una sola vez");
+  }
+  // Sin programas no hay frontera que filtrar: la consulta leería todos.
+  if (opciones.programas.length === 0) return { filas: [], total: 0 };
+  return unaVezPorSolicitud(db, claveDe("listarVentas", opciones.programas.map((programa) => claveDe(programa.programId,
+    programa.rango.desde, programa.rango.hasta, filtrosEfectivos(programa.filtros), programa.filtrosDeSku)), opciones.orden, opciones.pagina), () =>
+    leerLista(db, opciones));
+}
+
+/**
+ * El where de siempre de un programa. La subconsulta de ventas lee el rango UNIÓN de los programas pedidos, así que cada
+ * programa vuelve a acotar el día de la venta a SU rango: con uno solo es el mismo `between` del `having`.
+ */
+function alcanceDelPrograma<D extends DimensionVenta>(db: Db, fuenteLeida: ReturnType<typeof fuente>, programa: ProgramaDeVentas<D>) {
+  return and(
+    eq(deals.programId, programa.programId),
+    between(fuenteLeida.dias.dia, programa.rango.desde, programa.rango.hasta),
+    condicionDeSkuParaDeal(db, programa.programId, deals.id, programa.filtrosDeSku),
+    condicionesDeFiltros(fuenteLeida.dimensiones, programa.filtros, {
+      cohorte: (ids) => dealIdEnCiclos(db, ids, deals.id),
+    }),
+  );
 }
 
 async function leerLista<D extends DimensionVenta = DimensionVenta>(
   db: Db,
-  opciones: ConsultaDeLista<D, D>,
-): Promise<ListaPaginada<FilaVenta>> {
+  opciones: ListaDeProgramas<D>,
+): Promise<ListaPaginada<FilaVentaDePrograma>> {
+  const union = {
+    desde: opciones.programas.reduce((menor, { rango }) => rango.desde < menor ? rango.desde : menor, opciones.programas[0].rango.desde),
+    hasta: opciones.programas.reduce((mayor, { rango }) => rango.hasta > mayor ? rango.hasta : mayor, opciones.programas[0].rango.hasta),
+  };
   const construir = () => {
-    const { dias, dimensiones } = fuente(db, opciones.rango);
-    const donde = and(
-      eq(deals.programId, opciones.programId),
-      condicionDeSkuParaDeal(db, opciones.programId, deals.id, opciones.filtrosDeSku),
-      condicionesDeFiltros(dimensiones, opciones.filtros, {
-        cohorte: (ids) => dealIdEnCiclos(db, ids, deals.id),
-      }),
-    );
+    const leida = fuente(db, union);
+    const { dias, dimensiones } = leida;
     return {
       dimensiones,
-      consulta: db.select({ dealId: deals.id, ...dimensiones }).from(dias)
+      consulta: db.select({ programId: deals.programId, dealId: deals.id, ...dimensiones }).from(dias)
         .innerJoin(deals, and(eq(deals.id, dias.dealId), vigente(deals)))
         .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId)).where(and(
-          donde,
+          or(...opciones.programas.map((programa) => alcanceDelPrograma(db, leida, programa))),
           incluyendoAnulados(dias),
         )),
     };
   };
   const principal = construir();
-  let consulta = principal.consulta.$dynamic();
   const orden = expresionDeOrden(principal.dimensiones, opciones.orden);
-  if (orden) consulta = consulta.orderBy(orden);
-  consulta = aplicarPagina(consulta, opciones.pagina);
+  // El programa primero: con uno solo no cambia el orden, y con varios cada programa queda junto.
+  const consulta = aplicarPagina(principal.consulta.$dynamic().orderBy(asc(deals.programId), ...(orden ? [orden] : [])), opciones.pagina);
   const [filas, total] = await Promise.all([consulta, totalDeConsulta(db, construir().consulta)]);
   return { filas, total };
 }

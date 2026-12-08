@@ -22,7 +22,7 @@ import { origenDeLaPagina } from "@/lib/navegacion/volver";
 import { ETIQUETA_MCP_SCOPE, MCP_SCOPES } from "@/lib/mcp/token";
 import { urlDelRecurso } from "@/lib/oauth/origen";
 import { ConexionesDeIa } from "@/components/mi-espacio/conexiones-de-ia";
-import { cargarDatosDeMiEspacio, type DatosDeMiEspacio } from "@/lib/mi-espacio/cargar-datos";
+import { cargarDatosDeMiEspacio, sinProgramaDondeTrabajar, type DatosDeMiEspacio } from "@/lib/mi-espacio/cargar-datos";
 import { tipoDePendientePedido } from "@/lib/mi-espacio/pendientes";
 
 export const dynamic = "force-dynamic";
@@ -172,8 +172,9 @@ export default async function MiEspacioPage({ searchParams }: Props) {
 
   // El trabajo de quien trabaja leads vive por programa, así que necesita membresías: el
   // Calendly por programa (169) y, sin membresías, el mensaje A-04. El gerente y el paid
-  // trafficker NO pasan por aquí (no trabajan leads): no ven ni Calendly ni ese mensaje.
-  if (puedeTrabajar && membresias.length === 0) {
+  // trafficker NO pasan por aquí (no trabajan leads): no ven ni Calendly ni ese mensaje. El
+  // gerente con `operaComoCloser` trabaja en su alcance sin membresía (ADR 0148): tampoco.
+  if (sinProgramaDondeTrabajar(puedeTrabajar, rol, membresias)) {
     // El dueño en vista `closer` (sin suplantar) tampoco tiene membresías: no se le pide que
     // le hable a su gerente. Se decide por la cuenta de VERDAD (excepción nombrada en el
     // guardián de `rol-de-vista-centralizado`); bajo "ver como" la sesión efectiva es la del

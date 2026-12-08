@@ -4,6 +4,7 @@ import { metricaConUmbralEnum, umbralesAlerta } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { moldeDeCatalogo } from "./molde";
@@ -92,14 +93,16 @@ export async function guardarUmbral(
   db: Db,
   actor: { id: string; rol: Rol },
   input: EntradaUmbral & { activo: boolean },
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<UmbralDeAlerta> {
-  return normalizando(() => guardar(db, actor, input));
+  return normalizando(() => guardar(db, actor, input, opciones.origen));
 }
 
 async function guardar(
   db: Db,
   actor: { id: string; rol: Rol },
   input: EntradaUmbral & { activo: boolean },
+  origen: OrigenOperativo = "app",
 ): Promise<UmbralDeAlerta> {
   if (!esAdministrador(actor.rol)) throw new ErrorDeApp("Solo quien administra cambia los umbrales.", 403);
   const datos = esquemaUmbral.parse(input);
@@ -112,14 +115,14 @@ async function guardar(
 
   let id: string;
   if (existente) {
-    await molde.editar(actor.id, existente.id, datos);
+    await molde.editar(actor.id, existente.id, datos, origen);
     id = existente.id;
     if (existente.activo !== input.activo) {
-      await (input.activo ? molde.reactivar(actor.id, id) : molde.desactivar(actor.id, id));
+      await (input.activo ? molde.reactivar(actor.id, id, origen) : molde.desactivar(actor.id, id, origen));
     }
   } else {
-    id = (await molde.crear(actor.id, datos)).id;
-    if (!input.activo) await molde.desactivar(actor.id, id);
+    id = (await molde.crear(actor.id, datos, origen)).id;
+    if (!input.activo) await molde.desactivar(actor.id, id, origen);
   }
   return (await umbralesDelPrograma(db, datos.programId)).find((u) => u.id === id)!;
 }

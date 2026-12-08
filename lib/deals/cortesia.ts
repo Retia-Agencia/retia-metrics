@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
-import { editarConRastro } from "@/lib/crm/rastro";
+import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { abonos, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -21,6 +21,7 @@ export async function marcarCortesia(
   db: Db,
   actor: { userId: string; rol: Rol },
   datos: DatosMarcarCortesia,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<void> {
   return normalizando(async () => {
     const { dealId } = esquemaMarcarCortesia.parse(datos);
@@ -47,12 +48,12 @@ export async function marcarCortesia(
       }
 
       await editarConRastro(
-        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead },
+        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
         deal.id,
         { cortesia: true, valorVendidoUsd: "0" },
       );
-      await recalcularDealPorLineas(tx, deal.id, { actorId: actor.userId, etiqueta: emailLead });
-      await moverEtapa(tx, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" } });
+      await recalcularDealPorLineas(tx, deal.id, { actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen });
+      await moverEtapa(tx, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" }, origen: opciones.origen });
     });
   });
 }

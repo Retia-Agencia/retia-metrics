@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import {
   asignarLlamadaSueltaSinCalendly,
 } from "@/lib/calendly/colgar-llamada";
@@ -11,7 +10,9 @@ import {
   huellaDeAccionLlamadaSuelta,
 } from "@/lib/deals/estado-para-accion";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const AVISO_CALENDLY = "También cancelará la cita en Calendly, y deshacer no la restaura.";
 
@@ -46,7 +47,7 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
     deal_id: "00000000-0000-4000-8000-000000000000",
     llamada_id: "00000000-0000-4000-8000-000000000001",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{ id: entrada.deal_id, llamadaId: entrada.llamada_id }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
@@ -99,6 +100,7 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
         .then((pendiente) => ({ pendiente })),
     };
   },
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: true,
 };

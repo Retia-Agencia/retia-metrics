@@ -26,6 +26,17 @@ async function buscarUsuario(email: string) {
 }
 
 /**
+ * Correo enmascarado para el log: dos primeros caracteres de la parte local + `***` + dominio
+ * (`da***@gmail.com`). Un ingreso rechazado se puede diagnosticar sin dejar el correo completo en
+ * los logs (PII). Ticket 521.
+ */
+export function enmascararCorreo(email: string): string {
+  const arroba = email.lastIndexOf("@");
+  if (arroba < 0) return `${email.slice(0, 2)}***`;
+  return `${email.slice(0, Math.min(2, arroba))}***${email.slice(arroba)}`;
+}
+
+/**
  * Allowlist estricta, sin auto-registro: quien no este en `users` con `activo=true`
  * no entra aunque su cuenta de Google sea perfectamente valida.
  */
@@ -33,7 +44,12 @@ export async function puedeIniciarSesion(email: string | null | undefined): Prom
   const normalizado = email?.toLowerCase().trim();
   if (!normalizado) return false;
   const registro = await buscarUsuario(normalizado);
-  return Boolean(registro && registro.activo);
+  if (registro?.activo) return true;
+  // Prefijo fijo y buscable: `vercel logs -q "ingreso rechazado"` (docs/operations.md §1).
+  console.warn(
+    `[auth] ingreso rechazado: ${registro ? "inactivo" : "no está en users"} ${enmascararCorreo(normalizado)}`,
+  );
+  return false;
 }
 
 /**

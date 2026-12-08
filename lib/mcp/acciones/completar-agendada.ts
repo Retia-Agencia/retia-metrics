@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { exigirLlamadaVisible } from "@/lib/deals/alcance";
 import {
   estadoParaAccionDeal,
@@ -9,7 +8,9 @@ import {
 import { completarAgendada, esquemaCompletar, instante } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -63,7 +64,7 @@ export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
     dia: "2026-12-02",
     hora: "10:00",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     llamadaId: entrada.llamada_id,
@@ -99,6 +100,7 @@ export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
     opciones,
   ),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

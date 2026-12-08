@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { exigirAbonoVisible } from "@/lib/deals/alcance";
 import { anularAbonoComo } from "@/lib/deals/anular";
 import {
@@ -10,7 +9,9 @@ import {
 import { ErrorDeApp } from "@/lib/errors";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -55,7 +56,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
     abono_id: "00000000-0000-4000-8000-000000000001",
     motivo: "Se registró por error",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     abonoId: entrada.abono_id,
@@ -93,6 +94,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
     opciones,
   ),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

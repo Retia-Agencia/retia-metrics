@@ -16,7 +16,7 @@ function embudo(faltan = 0): EmbudoDelRango {
   const razonCierre = razon(3, 6, cobertura);
   const razonAgendaAVenta = razon(3, 10, cobertura);
   return {
-    agendas: 12, canceladas: 0, reagendadas: 0, llamadasConShow: 6, cierres: 3,
+    agendas: 12, confirmadas: 0, canceladas: 0, reagendadas: 0, llamadasConShow: 6, cierres: 3,
     razonShow, razonShowSinConfirmar: razonShow, razonCierre, agendaAVenta: 0.3, pendientesDeResultado: faltan, madurando: false,
     estadosDeCitas: { porVenir: 0, sinResultado: faltan, show: 6, noShow: 4, otro: 0 },
     grupo: { deals: 10, conShow: 6, vendidos: 3, pendientes: faltan, sinMarcar: faltan,

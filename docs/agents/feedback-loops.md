@@ -59,6 +59,10 @@ The agent should run these to get fast signal on whether code works. Keep them c
   (activo), SIN Google; existe unicamente con `AUTH_LOGIN_LOCAL=1` **y** una `DATABASE_URL` local
   (`lib/db/es-local.ts`, la unica respuesta a "¿es local?"), asi que en produccion no se registra y el rol
   sigue saliendo de la base por los callbacks de siempre.
+  **`npm run seed:recorrido`** (despues de `db:local`) suma lo que `seed:local` no tiene para recorrer las pantallas a mano:
+  citas confirmadas, una segunda cuenta de Meta con gasto, envios organicos y referidos, compras de pasarela sin emparejar,
+  llamadas sueltas, novedades de Calendly, deals por settear, un correo alterno sin confirmar y cobro. Solo corre contra
+  la URL local, es idempotente (marcador `@recorrido.local`) y no toca lo ya sembrado.
 - **Revisar datos de produccion (Mani, 27-nov):** al trabajar en el repo, directo a la base con las variables de
   `.env.local`, sin el filtro de rol ni de vistas: `psql "${DATABASE_URL_DIRECTA%%\?*}"` (psql no acepta el
   `?pgbouncer=` de la URL) y cada consulta dentro de `begin read only; … rollback;`. La herramienta

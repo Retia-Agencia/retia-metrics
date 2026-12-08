@@ -13,6 +13,7 @@ import { agendasDeLaCohorte, agendasDePauta } from "@/lib/queries/hechos/agenda"
 import { gastoConvertido } from "@/lib/queries/hechos/gasto";
 import { listar as listarVentas } from "@/lib/queries/hechos/venta";
 import { listaDeMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
+import type { NivelPauta, PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { leerProyeccion, type ValorDeProyeccion } from "@/lib/queries/proyeccion";
 import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 
@@ -267,7 +268,7 @@ export async function leerEvidenciaDeVentas(
   return leerEvidencia("cierres", args, db);
 }
 
-type ArgsDeEvidencia = { programId: string; cohorteId: string | null; desde: string; hasta?: string; hoy: string; area?: "paid"; corte?: CortePauta | null };
+type ArgsDeEvidencia = { programId: string; cohorteId: string | null; desde: string; hasta?: string; hoy: string; area?: "paid"; corte?: CortePauta | null; pauta?: { nivel: NivelPauta; paso: PasoPauta } };
 
 /**
  * La primera página de cualquier lista del Hub, con los mismos filtros que la cifra que la abre (419): la usan las
@@ -282,6 +283,7 @@ export async function leerEvidencia(metrica: Metrica, args: ArgsDeEvidencia, db:
     hoy: args.hoy,
     ...(args.area ? { area: args.area } : {}),
     ...(args.corte ? { corte: args.corte } : {}),
+    ...(args.pauta ?? {}),
   }, 1, db);
   return seccion;
 }

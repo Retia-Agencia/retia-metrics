@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { emparejar, type ArbolDePauta } from "@/lib/atribucion/emparejar";
+import type { Area } from "@/lib/atribucion/canal";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
@@ -27,10 +28,12 @@ export interface AtribucionDePauta {
 }
 
 /** Usa las identidades resueltas del árbol. La URL futura deberá resolver su UUID en el servidor. */
-export type CortePauta = { nivel: "cuenta_meta" | "campana" | "conjunto" | "anuncio"; id: string };
+export type CortePauta = { nivel: "canal" | "cuenta_meta" | "campana" | "conjunto" | "anuncio"; id: string };
 
 /** Solo pertenencia exacta y ancestros identificados; nunca reparte residuales. */
 export function perteneceAlCorte(atribucion: AtribucionDePauta, corte: CortePauta): boolean {
+  // Toda atribución de pauta es de área Paid (`atribuirEnviosDePauta` descarta el resto): canal = Paid es todo, otro canal ninguna.
+  if (corte.nivel === "canal") return corte.id === "paid";
   const ids = { cuenta_meta: atribucion.cuentaId, campana: atribucion.campanaId,
     conjunto: atribucion.conjuntoId, anuncio: atribucion.anuncioId };
   return ids[corte.nivel] === corte.id;
@@ -61,6 +64,33 @@ export function diaDelEnvio(envio: { fechaEnvio: Date | null; createdAt: Date })
 
 const enRango = (dia: string, rango: Rango) => dia >= rango.desde && dia <= rango.hasta;
 
+/** El envío que manda el origen: el completo de una pareja si el envío es parcial, y si no el envío mismo. */
+function envioBase<E extends { id: string; esParcial: boolean }>(
+  e: E, envioPorId: ReadonlyMap<string, E>, completoPorParcial: ReadonlyMap<string, string>,
+): E | undefined {
+  const completoId = e.esParcial ? completoPorParcial.get(e.id) : undefined;
+  return completoId ? envioPorId.get(completoId) : e;
+}
+
+/**
+ * El ÁREA (Paid, Orgánico, Referidos, Sin UTM) de cada envío, la plataforma de origen de «Ver solo › Canal» (420 fase 3).
+ * Es la misma decisión del emparejador que usa `atribuirEnviosDePauta` para quedarse con Paid, pero sin descartar las demás.
+ */
+export function areaDeLosEnvios(
+  enviosCrudos: readonly EnvioParaAtribucion[],
+  parejas: readonly { parcialId: string; completoId: string }[],
+  arbol: ArbolDePauta,
+): Map<string, Area> {
+  const envioPorId = new Map(enviosCrudos.map((e) => [e.id, e]));
+  const completoPorParcial = new Map(parejas.map((p) => [p.parcialId, p.completoId]));
+  const areas = new Map<string, Area>();
+  for (const e of enviosCrudos) {
+    const base = envioBase(e, envioPorId, completoPorParcial);
+    if (base) areas.set(e.id, emparejar(utmsDeLaProyeccion(base), arbol).origen.area);
+  }
+  return areas;
+}
+
 /** Recibe exclusivamente lo ya leído por el ROAS: conserva orden, alias y canónico sin consultas. */
 export function atribuirEnviosDePauta(
   enviosCrudos: readonly EnvioParaAtribucion[],
@@ -74,8 +104,7 @@ export function atribuirEnviosDePauta(
   const nombres = new Map(objetos.map((o) => [o.idMeta, o.nombre]));
   const cuentaDeCampana = new Map(objetos.filter((o) => o.nivel === "campana").map((o) => [o.idMeta, o.cuentaId]));
   const pagados = enviosCrudos.flatMap((e) => {
-    const completoId = e.esParcial ? completoPorParcial.get(e.id) : undefined;
-    const base = completoId ? envioPorId.get(completoId) : e;
+    const base = envioBase(e, envioPorId, completoPorParcial);
     if (!base || !enRango(diaDelEnvio(base), rango)) return [];
     const traza = emparejar(utmsDeLaProyeccion(base), arbol);
     if (traza.origen.area !== "paid") return [];
@@ -124,6 +153,8 @@ export function atribucionPorDeal<T extends AtribucionDePauta>(
 }
 
 export function objetoPerteneceAlCorte(id: string, objetosPorMeta: ReadonlyMap<string, ObjetoParaAtribucion>, corte: CortePauta): boolean {
+  // Todo objeto del árbol es de Meta (área Paid): el corte por canal los incluye todos o ninguno.
+  if (corte.nivel === "canal") return corte.id === "paid";
   let objeto = objetosPorMeta.get(id);
   if (corte.nivel === "cuenta_meta") return objeto?.cuentaId === corte.id;
   const visitados = new Set<string>();

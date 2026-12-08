@@ -6,6 +6,7 @@ import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-par
 import { historiaDeDeals } from "@/lib/queries/ficha-deal";
 import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -22,7 +23,7 @@ async function ejecutar(
   actor: Parameters<typeof editarDeal>[1],
   objetivo: Objetivo,
 ) {
-  await editarDeal(db, actor, { dealId: objetivo.id, ownerUserId: objetivo.ownerUserId });
+  await editarDeal(db, actor, { dealId: objetivo.id, ownerUserId: objetivo.ownerUserId }, { origen: "mcp" });
   return estadoParaAccionDeal(db, objetivo.id);
 }
 
@@ -79,6 +80,7 @@ export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
   eventoDeshacer: (nuevos) => nuevos.find((evento) =>
     evento.tabla === "deals" && evento.resumen.some((campo) => campo.campo === "ownerUserId")
   ),
+  creados: sinCreados,
   seDeshace: true,
   efectoExterno: false,
 };

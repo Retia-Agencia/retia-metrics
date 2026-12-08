@@ -35,6 +35,7 @@ export const camposDeFiltrosDeLista = {
   medium: z.string().max(300).optional(),
   tipo: z.enum(["completo", "parcial"]).optional(),
   tipo_de_cita: z.enum(Object.keys(TIPOS_DE_CITA) as [keyof typeof TIPOS_DE_CITA, ...(keyof typeof TIPOS_DE_CITA)[]]).optional(),
+  confirmacion: z.enum(["confirmada"]).optional(),
   tipo_de_cierre: z.enum(Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as [keyof typeof NOMBRE_DE_TIPO_DE_CIERRE, ...(keyof typeof NOMBRE_DE_TIPO_DE_CIERRE)[]]).optional(),
   categoria: z.enum(["con_utm", "sin_utm", "macro", "pieza_desconocida"]).optional(),
   area: z.enum(["paid", "organico", "referidos", "sin_utm"]).optional(),
@@ -91,6 +92,7 @@ export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }:
   const { esListaDePauta, esListaDeOrigen } = tipoDeLista(filtros);
   if (tipo !== undefined && metrica !== "registros") return false;
   if (tipo_de_cita !== undefined && metrica !== "agendas") return false;
+  if (filtros.confirmacion !== undefined && metrica !== "agendas") return false;
   if (tipo_de_cierre !== undefined && metrica !== "cierres") return false;
   if (resultado !== undefined && metrica !== "agendas_creadas") return false;
   if (metrica === "escalera" && (area !== undefined || canal !== undefined)) return false;

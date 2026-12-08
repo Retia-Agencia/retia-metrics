@@ -1,5 +1,5 @@
 ---
-status: todo
+status: done  # 8-dic: ventana desde el reset del 1-dic (6,4 días): Calendly 0,03 a 12,6 ms de promedio (meta 20); solo quedan los avisos aceptados
 ---
 
 # 472 — Optimizar las consultas de la base: la cita de Calendly, índices medidos y funciones seguras
@@ -73,6 +73,10 @@ consulta de Calendly pasa de 20 ms de promedio (hoy, mínimo 160 ms) y el Securi
 
 - **Cuántas veces corre `saludDeFuentes`** y el árbol de Meta que lee: es el 471 (puntos 1 y 2, en curso). Este ticket
   no toca `lib/queries/salud-fuentes.ts` ni `lib/pauta/`, para no pisar esa sesión.
+- **6 avisos 0011 aceptados** (`id_meta_limpio`, `utm_normalizado`, `utm_fuente`, `utm_cuenta`, `utm_canal`,
+  `utm_categoria` de `mcp_lectura`): fijarles `search_path` duplica el tiempo de las vistas del MCP (ver «Estado (7-dic)»).
+  Sus cuerpos usan nombres calificados y `pg_catalog`, que se resuelve primero; ningún rol que las llama puede crear en un
+  esquema anterior.
 - `btree_gist` en `public` (Extension in Public): lo usa el índice GiST `cohorts_sin_solape_de_ventas`
   (`program_id` con `daterange` de ventas; no hay restricciones de exclusión, medido el 1-dic). Moverlo exige borrar y
   recrear ese índice; el riesgo no paga un aviso cosmético. Anotarlo como aceptado.
@@ -97,15 +101,17 @@ consulta de Calendly pasa de 20 ms de promedio (hoy, mínimo 160 ms) y el Securi
 
 ## Resultados
 
+De las 8 funciones de abajo, **solo las dos últimas se aplicaron** (0170, 7-dic). Las otras 6 quedan sin `search_path` a propósito (ver «Estado (7-dic)»).
+
 ```sql
-ALTER FUNCTION mcp_lectura.id_meta_limpio(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_normalizado(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_fuente(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_cuenta(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_canal(text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_categoria(text, text, text, text, text, text) SET search_path = '';
-ALTER FUNCTION mcp_lectura.utm_area(text, text, uuid, text, jsonb) SET search_path = '';
-ALTER FUNCTION crm_definicion.id_en_arbol(uuid, text, jsonb) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.id_meta_limpio(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_normalizado(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_fuente(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_cuenta(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_canal(text) SET search_path = '';
+-- NO aplicada (IMMUTABLE): ALTER FUNCTION mcp_lectura.utm_categoria(text, text, text, text, text, text) SET search_path = '';
+ALTER FUNCTION mcp_lectura.utm_area(text, text, uuid, text, jsonb) SET search_path = '';  -- aplicada 7-dic
+ALTER FUNCTION crm_definicion.id_en_arbol(uuid, text, jsonb) SET search_path = '';  -- aplicada 7-dic
 ```
 
 ### Estado (1-dic)
@@ -122,3 +128,83 @@ ALTER FUNCTION crm_definicion.id_en_arbol(uuid, text, jsonb) SET search_path = '
 - **Ventana de medición:** foto previa en `~/Desktop/mani/work/retia/diagnosticos/pg_stat_statements-2026-12-01-1712.csv`
   (acumulado desde el 23-sep) y `pg_stat_statements_reset()` el 1-dic a las 17:12:49 UTC. Leer a partir del 2-dic
   17:13 UTC y comparar por consulta contra esa foto (promedios; los totales no son comparables).
+
+### Estado (7-dic)
+
+Los puntos 1, 2, 4 y 5 ya están en main y aplicados desde el 1-dic (PR #112, migración 0165). Queda el punto 3, en
+`drizzle/0170_search_path_funciones_472.sql`, **aplicada en producción el 7-dic con el ok de Mani**: dos `ALTER FUNCTION … SET search_path = ''` (el título del PR #169 dice 8 funciones; se midió y solo 2 lo necesitaban). Las otras 6 son `IMMUTABLE` y con `search_path` dejan de expandirse en línea (las vistas se vuelven ~2,3× más lentas), así que quedan como WARN 0011 aceptados (lista exacta en `tests/mcp-lectura-vistas.test.ts`, `SIN_SEARCH_PATH_ACEPTADAS`). Calendly bajó de 160 ms de mínimo a 0,07 / 0,04 / 12,5 ms de promedio (`pg_stat_statements`, misma tarde). Falta la ventana limpia de 24 h (leer el 8-dic) para cerrar la medición.
+
+**Paridad de la columna, producción solo lectura, 7-dic.** Consulta: por cada envío, los UUID que saca la regex vieja
+(`jsonb_path_query(respuestas, 'strict $.**')` + `regexp_match` sobre cada string) contra `calendly_invitado_uuid`.
+Resultado sobre 9.595 envíos: 1.552 con cita por los dos caminos, 0 con dos citas, 0 que difieren.
+`submissions` pesa 14 MB (12 MB la tabla, 1,7 MB de índices): la columna ya está creada; nada pendiente de reescribir.
+
+**Meta medida (ventana desde el reset del 1-dic 17:12 UTC, `pg_stat_statements`, 7-dic).** Los lectores de la cita ahora
+leen la columna: `select distinct deals.id ... from submissions` (dealDelEnvioConLaCita) 1.949 llamadas, 0,1 ms de
+promedio, máximo 2,8 ms; el de dudas de reconciliación 1.849 llamadas, 0,0 ms; el conteo por programa que usa
+`alarmasCalendlyDe` 1.810 llamadas, **12,5 ms de promedio** (mínimo 7,5), máximo 65,6 ms. Antes: mínimo 160 ms, promedio
+258 y 170 ms. Cumple la meta de 20 ms. Falta solo la foto final y la tabla por consulta de este ticket (pegarla aquí al
+cerrar).
+
+**Punto 3.** Cuerpos leídos completos con `pg_get_functiondef` en producción: las 8 funciones solo llaman a
+`mcp_lectura.*` y `public.pauta_objetos` con el esquema por delante, y a `pg_catalog` (btrim, lower, regexp_replace,
+split_part, strpos, substring, coalesce, `->>`, `||`), que se resuelve siempre. Por eso `search_path = ''` no cambia
+ningún resultado. `crm_definicion.utm_area`, `mcp_lectura.fijar_alcance` y `mcp_lectura.id_en_arbol` ya lo tenían
+(`pg_catalog, pg_temp`); la migración fija las 2 que no cuestan (ver abajo). Guardián nuevo en `tests/mcp-lectura-vistas.test.ts`: toda
+función de `mcp_lectura` y `crm_definicion` lleva `search_path` (si no, vuelve el aviso 0011).
+
+**Costo medido del punto 3 y decisión (7-dic, producción, `EXPLAIN ANALYZE` en transacción con `ROLLBACK`, 2-3 corridas
+tibias, mismos conteos antes y después).** Una función SQL con `SET` no se expande en línea. Con las 8 `ALTER`:
+`crm_definicion.envios` 2.090-2.508 ms → 4.977-5.113 ms, `agendas` 550-602 → 1.340-1.439 ms, `ventas` 40-41 → 90-95 ms
+(unas 2,3 veces): las 6 `IMMUTABLE` que llaman las vistas por fila dejan de expandirse. Solo con `mcp_lectura.utm_area` y
+`crm_definicion.id_en_arbol` (ya `STABLE` y sin expandirse): `envios` 2.102-2.117 → 2.115-2.138 ms, `agendas` 568-569 →
+562-570, `ventas` 51-57 → 41-46, `gasto` 5-34 → 5-7. Sin costo. **Decisión:** la 0170 fija `search_path` solo en esas dos;
+las 6 `IMMUTABLE` quedan con el aviso aceptado. El guardián de `tests/mcp-lectura-vistas.test.ts` lista las 6 por firma y
+falla en los dos sentidos (función nueva sin `search_path`, o una de la lista que ya lo tenga).
+
+**Hallazgo sin acción:** el recorrido completo de `crm_definicion.envios` tarda ~2,1 s (6.290 filas) y casi todo es
+`utm_area` → `id_en_arbol` por fila.
+
+**Puntos 4 y 5: llaves foráneas revisadas (7-dic).** De las 71 del advisor, hoy 53 siguen sin índice por su primera
+columna (consulta en `pg_constraint` contra `pg_index`). Ninguna entra: el hijo solo paga el índice si borran o
+actualizan al padre, o si alguien filtra por esa columna, y los únicos borrados de padres en el código son el de
+retención (`sobres_crudos`, ya cubierto con `entregas_webhook_sobre_idx` y `compras_pasarela_sobre_idx`), los de `mcp_llamadas`
+y `notificaciones_calendly` (sin hijos) y el deshacer de la migración (`lib/migracion/deshacer.ts:144-165`: borra deals,
+calls y abonos; sus hijos sin índice son `rarezas_migracion` y `cuotas_pactadas`, vacías o casi). Las columnas
+`anulado_por`, `creado_por`, `user_id` y `*_por` apuntan a `users`, que nunca se borra. Las más grandes sin índice
+(`change_log.user_id`, `entregas_webhook.source_id`, `sobres_crudos.program_id`, `lead_contactos.submission_id`,
+`deals.submission_origen_id`) no las filtra ninguna consulta ni cuelgan de un borrado. Se revisan de nuevo si
+`pg_stat_user_tables` muestra recorridos completos sobre alguna.
+
+**Cómo se aplicó la 0170 (7-dic, orquestadora, con el ok de Mani).** Migrar (`npm run db:migrate`): dos `ALTER FUNCTION`,
+milisegundos, candado breve (`lock_timeout` de 5 s). Revertir: `ALTER FUNCTION <f> RESET search_path;` en las mismas dos
+firmas. `get_advisors` dejará 6 WARN 0011 aceptados (las `IMMUTABLE`) más el de `btree_gist`.
+
+### Cierre (8-dic)
+
+**La ventana.** El reset de `pg_stat_statements` se hizo el 1-dic a las 17:12 UTC, justo después del despliegue que
+cambia Calendly (0165 y el código de los puntos 1 y 2). La foto de cierre es del 8-dic a las 03:52 UTC: una ventana
+limpia de 6,4 días, más que las 24 h de la meta. La 0170 (7-dic) no hacía falta esperarla 24 h: solo fija
+`search_path` en `mcp_lectura.utm_area` y `crm_definicion.id_en_arbol`, ninguna consulta de Calendly las llama y su
+costo se midió con `EXPLAIN ANALYZE` (ver «Costo medido del punto 3»).
+
+**Antes y después, por consulta** (producción, solo lectura; antes = foto
+`~/Desktop/mani/work/retia/diagnosticos/pg_stat_statements-2026-12-01-1712.csv`, acumulado del 23-sep al 1-dic;
+después = `pg_stat_statements-2026-12-08-0352.csv`):
+
+| Consulta (quién la llama) | Antes: llamadas · promedio · máximo | Después: llamadas · promedio · máximo |
+|---|---|---|
+| El deal de la cita (`dealDelEnvioConLaCita`, webhook, cron e ingesta) | 8.760 · 170,1 ms · 3.142,6 ms | 2.049 · 0,07 ms · 2,8 ms |
+| Conteo por programa (`alarmasCalendlyDe`) | 4.918 · 257,8 ms (mín 159,9) · 1.761,3 ms | 1.932 · 12,6 ms (mín 7,5) · 65,6 ms |
+| Dudas de reconciliación | 7.462 · 41,7 ms · 482,6 ms | 1.945 · 0,03 ms · 0,1 ms |
+
+Ninguna consulta de Calendly pasa de 20 ms de promedio. La única fila de más de 20 ms que nombra la columna (315 ms,
+1 llamada) es la consulta de paridad que se corrió a mano el 7-dic, no la app.
+
+**Security Advisor.** El conector de Supabase de esta sesión no ve el proyecto de Retia (solo otro de otra organización),
+así que se corrió en solo lectura el SQL equivalente de los dos avisos que tenía este ticket:
+- lint 0011, funciones de esquemas propios sin `search_path`: quedan exactamente las 6 `IMMUTABLE` aceptadas
+  (`id_meta_limpio`, `utm_canal`, `utm_categoria`, `utm_cuenta`, `utm_fuente` y `utm_normalizado`);
+- extensión en `public`: solo `btree_gist`, aceptada.
+
+`utm_area` e `id_en_arbol` ya no salen. La meta «0 WARN» se cumple fuera de las excepciones decididas el 7-dic.

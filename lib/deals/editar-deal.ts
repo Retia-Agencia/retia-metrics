@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { esAdministrador } from "@/lib/auth/roles";
-import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
+import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { usd } from "@/lib/format";
 import { dealBloqueadoConLead } from "./leer-deal";
@@ -46,7 +46,13 @@ export type DatosEditarDeal = z.input<typeof esquemaEditarDeal>;
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
 /** Devuelve `true` si algo cambio (si no, no se escribe ni rastro). */
-export async function editarDeal(db: Db, actor: ActorDeDeal, datos: DatosEditarDeal): Promise<boolean> {
+export async function editarDeal(
+  db: Db,
+  actor: ActorDeDeal,
+  datos: DatosEditarDeal,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<boolean> {
+  const origen = opciones.origen ?? "app";
   return normalizando(async () => {
     const { dealId, descuentoUsd, motivoCambioVenta, ownerUserId, motivoId } = esquemaEditarDeal.parse(datos);
 
@@ -83,6 +89,7 @@ export async function editarDeal(db: Db, actor: ActorDeDeal, datos: DatosEditarD
           descuentoUsd,
           actorId: actor.userId,
           etiqueta: emailLead,
+          origen,
         });
         cambioDeVenta = congelado.valorAnteriorUsd !== congelado.valorVendidoUsd;
         if (vendido && cambioDeVenta) {
@@ -94,7 +101,7 @@ export async function editarDeal(db: Db, actor: ActorDeDeal, datos: DatosEditarD
               ? 0
               : Math.round((congelado.precioTicketUsd - congelado.valorAnteriorUsd) * 100) / 100;
           await crearConRastro(
-            { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead },
+            { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen },
             {
               dealId: deal.id,
               tipo: "nota",
@@ -127,7 +134,7 @@ export async function editarDeal(db: Db, actor: ActorDeDeal, datos: DatosEditarD
         Object.keys(cambios).length === 0
           ? false
           : await editarConRastro(
-              { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead },
+              { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead, origen },
               deal.id,
               cambios,
             );
@@ -140,14 +147,15 @@ export async function editarDeal(db: Db, actor: ActorDeDeal, datos: DatosEditarD
             ownerNuevo: ownerUserId,
             actorId: actor.userId,
             etiqueta: emailLead,
+            origen,
           });
 
       if (cambioDeVenta) {
         const despues = (await saldosDeDeals(tx, [deal.id])).get(deal.id);
         if (deal.etapa === "ganado_parcial" && despues?.saldo === 0) {
-          await moverEtapa(tx, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" } });
+          await moverEtapa(tx, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" }, origen });
         } else if (deal.etapa === "ganado_completo" && despues?.saldo != null && despues.saldo > 0) {
-          await moverEtapa(tx, { dealId: deal.id, a: "ganado_parcial", actor: { tipo: "sistema" } });
+          await moverEtapa(tx, { dealId: deal.id, a: "ganado_parcial", actor: { tipo: "sistema" }, origen });
         }
       }
       return cambioDeVenta || editoCampos || cambioDueno;

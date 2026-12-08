@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { paginaConRol } from "@/lib/auth/page-guards";
+import { paginaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { rutaDePrograma } from "@/lib/nav";
@@ -9,8 +9,8 @@ import { cargarDatosDeRedireccionARecursos } from "@/lib/recursos/redireccion/ca
 
 /** Recursos es una tab del programa: la URL vieja abre la del programa elegido. */
 export default async function RecursosPage() {
-  const session = await paginaConRol("gerente", "closer");
-  const visibles = await cargarDatosDeRedireccionARecursos(db, { userId: session.user.id, rol: await rolDeVista(session) });
+  const session = await paginaDeOperacion();
+  const visibles = await cargarDatosDeRedireccionARecursos(db, { userId: session.user.id, rol: await rolDeVista(session), operaComoCloser: session.user.operaComoCloser });
   const programa = elegirPrograma(visibles, await programaPreferidoDeCookie());
   redirect(programa ? rutaDePrograma(programa.slug, "recursos") : "/");
 }

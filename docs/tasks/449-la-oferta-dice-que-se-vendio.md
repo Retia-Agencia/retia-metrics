@@ -3,7 +3,7 @@ id: 449
 etapa: dinero
 serves: "ADR 0133 punto 2 · D1, D3"
 depends: [448]
-status: todo
+status: en main  # 7-dic: código en main; falta cargar los enlaces en producción
 ---
 
 # 449 — La oferta de la compra dice programa, monto y moneda

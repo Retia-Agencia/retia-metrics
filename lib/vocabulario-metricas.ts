@@ -14,7 +14,7 @@ export type ClaveDeMetrica =
   // Hub › Hoy (378): los nombres que Mani pidió sin jerga. "Meta" queda solo para la plataforma de pauta.
   | "cupos_vendidos" | "objetivo_del_dia" | "objetivo_de_leads" | "leads_que_hacen_falta" | "llevamos"
   | "asistencia" | "show_sin_confirmar" | "cierre_de_ventas" | "cita_a_venta" | "citas_del_dia" | "citas_canceladas"
-  | "citas_pendientes" | "objetivo_semana" | "objetivo_mes" | "objetivo_cohorte"
+  | "citas_pendientes" | "citas_confirmadas" | "objetivo_semana" | "objetivo_mes" | "objetivo_cohorte"
   | "dias_del_ritmo" | "citas_minimas"
   | "presupuesto" | "agendas_dia" | "agendas_req" | "inversion_req" | "roas_proy"
   | "envios_sin_id" | "registros_sin_utm" | "ventas_sin_anuncio" | "embudo"
@@ -42,6 +42,7 @@ export const VOCABULARIO: Record<ClaveDeMetrica, EntradaDeVocabulario> = {
   agendadas: { corto: "Agendadas", largo: "Agendadas en el periodo", definicion: "Citas creadas en el periodo, vengan para cuando vengan." },
   citas: { corto: "Citas", largo: "Citas del periodo", definicion: "Citas cuya fecha cae en el periodo y no fueron canceladas ni reagendadas." },
   shows: { corto: "Realizadas", largo: "Citas realizadas en el periodo", definicion: "Citas ocurridas en las que se atendió la llamada." },
+  citas_confirmadas: { corto: "Confirmadas", largo: "Citas confirmadas", definicion: "De las Citas del periodo, las que el closer marcó como confirmadas." },
   show_por_cita: { corto: "% de show por cita", largo: "% de show por cita", definicion: "Citas que ocurrieron ÷ citas vivas que ya debían ocurrir." },
   ventas_sobre_llamadas: { corto: "Ventas sobre llamadas", largo: "Ventas sobre llamadas", definicion: "Ventas del periodo ÷ llamadas realizadas del periodo." },
   ventas_sobre_citas: { corto: "Ventas sobre citas", largo: "Ventas sobre citas", definicion: "Ventas del periodo ÷ citas del periodo." },

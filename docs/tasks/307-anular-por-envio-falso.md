@@ -3,7 +3,7 @@ id: 307
 etapa: envios-falsos
 serves: "ADR 0105 punto 5"
 depends: [302, 306]
-status: todo
+status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 307 — Anular por envío falso, en cascada

@@ -8,6 +8,8 @@ status: in_progress
 
 # 154 — El manual de operación comercial de Retia (artifact para los closers)
 
+> **Absorbe del 153** (fusionado el 7-dic): recorrer como closer la lista de `docs/pruebas-operacion-comercial.md` (la base local ya existe); es lo único que bloquea el manual.
+
 **Origen:** Mani, 2-oct: los closers nuevos (y los actuales) necesitan un manual para operar el CRM. Se hace al
 final, cuando la operación está probada (153) y migrada (078).
 

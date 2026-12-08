@@ -1,4 +1,4 @@
-import { ROTULO_COSTO_NO_DISPONIBLE, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
+import { corteSinElCanalMeta, corteSinDetalleDeHoy, esCanalSinGasto, ROTULO_COSTO_NO_DISPONIBLE, ROTULO_GASTO_SOLO_META, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import { Badge } from "@/components/ui/badge";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,13 +41,13 @@ export async function SemaforoDelPrograma({ programId, programa, comparar = fals
   comparar?: boolean;
   corte?: CorteResuelto | null;
 }) {
-  if (corte && (corte.nivel === "conjunto" || corte.nivel === "anuncio")) return <Card>
+  if (corte && corteSinDetalleDeHoy(corte)) return <Card>
     <CardHeader><CardTitle>¿Cómo va el costo por agenda hoy?</CardTitle></CardHeader>
-    <CardContent><p className="text-sm text-muted-foreground">{ROTULO_COSTO_NO_DISPONIBLE}</p></CardContent>
+    <CardContent><p className="text-sm text-muted-foreground">{esCanalSinGasto(corte) ? ROTULO_GASTO_SOLO_META : ROTULO_COSTO_NO_DISPONIBLE}</p></CardContent>
   </Card>;
   const ahora = new Date();
   const tipo = horaEnBogota(ahora) >= 18 ? "cierre" : "dia";
-  const metrica = await semaforoDelPrograma(db, { programId, ahora, tipo, corte });
+  const metrica = await semaforoDelPrograma(db, { programId, ahora, tipo, corte: corteSinElCanalMeta(corte) });
   const cifras = cifrasDelSemaforo({ metrica, tipo, hora: horaTexto(ahora), comparar, programa, corte });
   const problemas = metrica.notas.filter((nota) => nota.tipo === "problema");
 

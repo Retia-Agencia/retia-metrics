@@ -1,6 +1,8 @@
 # 0113: Lo que se vende aparte del programa entra como abono adicional del deal, con nota obligatoria, desde el mismo formulario que el ticket
 
-- **Estado:** aceptado · 28-oct-2026 (Mani, tras el reporte de Michael Castellanos: Maru no pudo registrar un 1:1 de
+- **Estado:** reemplazado por completo por el ADR 0137 (19-nov-2026) y retirado del código por el ticket 520 (7-dic-2026,
+  Mani): lo vendido aparte del programa es la venta de su SKU en una línea del deal; el concepto `adicional` ya no
+  existe. Lo que sigue es historia. Aceptado · 28-oct-2026 (Mani, tras el reporte de Michael Castellanos: Maru no pudo registrar un 1:1 de
   ComunicArte). **Enmendado el 1-nov-2026 (Mani):** la nota pasa a obligatoria y el adicional se registra desde el
   mismo formulario que el ticket, con el tipo elegido de forma explícita (punto 7).
 - **Cierra:** la D3 del ADR 0037 (un segundo producto a la misma persona).

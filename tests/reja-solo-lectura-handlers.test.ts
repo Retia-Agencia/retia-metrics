@@ -25,7 +25,7 @@ import path from "node:path";
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 const EXTENSIONES = new Set([".ts", ".tsx"]);
 const METODOS_DE_ESCRITURA = ["POST", "PUT", "PATCH", "DELETE"];
-const GUARDAS_DE_SESION = ["requireSession", "requireRole", "requireGerente"];
+const GUARDAS_DE_SESION = ["requireSession", "requireRole", "requireGerente", "requireOperacion", "requireOperacionDeLectura", "requireFichaDeLead"];
 
 /** Todos los `route.ts`/`route.tsx` bajo `dir`, recursivo y ordenado. */
 function routeHandlers(dir: string): string[] {

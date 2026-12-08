@@ -129,6 +129,7 @@ describe("registro de métricas (ADR 0120)", () => {
       expect(METRICAS_DE_LISTA as readonly string[]).toContain(id);
     }
     expect(Object.fromEntries([...conceptosPorId].filter(([, conceptos]) => conceptos.length > 1))).toEqual({
+      agendas: ["citas", "citas_confirmadas"],
       shows: ["shows", "show_por_cita"],
       cierres: ["ventas", "ventas_sobre_llamadas", "ventas_sobre_citas"],
     });

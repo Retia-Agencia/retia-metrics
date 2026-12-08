@@ -1,10 +1,45 @@
 # Matriz rol × herramienta del MCP (insumo del ticket 386)
 
-Estado: borrador para revisión de Mani. Fecha: 21-nov-2026. Base: `origin/main` en `bb465175`.
+Estado: revisada con Mani el 8-dic-2026 (ver «Decisiones de Mani del 8-dic-2026»). Borrador original: Fecha: 21-nov-2026. Base: `origin/main` en `bb465175`.
 Todo sale del código; donde no se pudo derivar dice "sin fuente verificada". No cambia código.
 
 Convención de citas: `archivo:línea`, líneas de `bb465175`. Regla de fondo: la capacidad del MCP es la de la app
 por rol (ADR 0129) y la decide `lib/auth/roles.ts`, nunca un rol escrito a mano en la herramienta.
+
+## Decisiones de Mani del 8-dic-2026 (matriz revisada)
+
+- **Requerimientos por rol (§2): aprobados** tal como están, con los cambios de abajo (pregunta 1 cerrada).
+- **Se cuentan capacidades, no entradas de `cobertura.ts`** (pregunta 3): 28 de operación; las 32 entradas cuentan dos veces
+  las acciones que viven en dos pantallas.
+- **Customer success gana la lectura `students`** (pregunta 11): la lista de la pantalla Students con `deal_id` y filtro de
+  onboarding, misma consulta que la pantalla.
+- **Lectura `horas_disponibles`**, con la misma fuente que `horasDisponiblesAccion`, para que la IA proponga horas antes
+  de `agendar_llamada`.
+- **`confirmar_cambio` devuelve los ids de lo que creó**, declarado en el contrato central de acciones.
+- **`editar_deal` no cambia el dueño, y queda así:** el cambio de dueño es `reasignar_deal` (gerencia) y el closer no cede
+  deals (ADR 0134). Misma regla de negocio que la app, en otra herramienta.
+- **Arreglos de regla, no decisiones:** el MCP dice «Canal» como la pantalla (no «área»); `marcar_novedad_vista` deja actor
+  en el rastro; «Ventas por cohorte» abre su lista.
+- **Configuración, en este orden:** (1) objetivos y umbrales; (2) programa y cohortes; integraciones, cuentas de Meta y
+  catálogos globales se quedan en la app (secretos y efectos externos). Media sigue fuera.
+- **Ya resueltas por el trabajo del 1 y el 7-dic:** pregunta 4 (`mis_cifras`, 1-dic), pregunta 6 (ADR 0149, #178: «Opera
+  como closer» abre la operación del MCP en el programa operativo) y pregunta 10 (la ficha del MCP lee
+  `lib/queries/operacion.ts`, que aplica `veSoloLoBasicoDelLead` por rol).
+
+## Decisiones de Mani del 7-dic-2026
+
+Regla de fondo: el MCP queda listo para que cada rol haga desde una IA lo que hace en la UI, con las acciones de su
+alcance según el rol asignado a cada usuario.
+
+- **Customer success entra**, con su única acción de la app: el onboarding (`marcar_onboarded`, `desmarcar_onboarded`).
+- **Media queda fuera** del MCP por ahora.
+- **Tanda media completa:** comprobante tardío (`pegar_comprobante`) y link de pago (`marcar_link_enviado`), llamada
+  suelta (descartar o crear deal desde ella) y acuerdo de pago (`editar_acuerdo_de_pago`).
+- **Operación primero, configuración después.**
+- **Calendly (agendar y reagendar) y crear persona o deal a mano entran** al MCP.
+- **Subir un comprobante como archivo queda fuera** (el MCP no sube archivos); pegar el ENLACE sí entra.
+
+---
 
 ## 0. Cómo se decide quién puede
 
@@ -18,7 +53,7 @@ por rol (ADR 0129) y la decide `lib/auth/roles.ts`, nunca un rol escrito a mano 
 | Alcance de programas | developer: todos los activos. gerente, paid_trafficker y media: los de su alcance configurable (o todos si no tienen filas). closer y customer_success: solo con membresía activa. | `lib/auth/alcance.ts:68-110`, `lib/auth/roles.ts:110` |
 | Alcance de deals | gerente y developer ven todos. Cualquier otro rol con operación (closer) ve solo los suyos. | `lib/auth/alcance-deals.ts:8-13` |
 | Quién trabaja un deal | Administrador (gerente, developer) o el closer dueño. Un deal sin dueño se reclama antes. | `lib/deals/permiso.ts:19-22` |
-| Reja central de deal | Toda acción cuyo objetivo es un deal comprueba que el deal sea visible para el actor al preparar y vuelve a comprobar su dueño actual dentro de la transacción al confirmar. Un deal ajeno responde igual que uno inexistente. | `lib/mcp/herramientas/acciones.ts` |
+| Reja central de deal | Toda acción cuyo objetivo es un deal comprueba que el deal sea visible para el actor al preparar y vuelve a comprobar su dueño actual dentro de la transacción al confirmar. Un deal ajeno responde igual que uno inexistente. Excepción: una acción que declara `ubicar` se ubica a sí misma; `marcar_onboarded` y `desmarcar_onboarded` lo hacen con el alcance de la pantalla Students (programa con membresía, deal que es estudiante), porque el customer success no es dueño de los estudiantes que ve. | `lib/mcp/herramientas/acciones.ts`, `lib/mcp/acciones/onboarding.ts` |
 
 Funciones de `roles.ts` que aparecen en la matriz (quién las cumple):
 
@@ -75,28 +110,48 @@ La columna "Función" es la que decide `puede`.
 | `preparar_accion` | `contexto.escritura` (`acciones.ts:104`), luego `accion.puede` (`acciones.ts:111`) | Cualquier rol con token de escritura la ve; sin acciones permitidas devuelve 403 con la lista. customer_success, paid_trafficker y media la ven pero no tienen ninguna acción. |
 | `confirmar_cambio` | `contexto.escritura` (`acciones.ts:201`), revalida alcance y acción (`:216,:220`) | Igual. Una vista previa vale diez minutos y se consume una vez. |
 
-### 1.3 Acciones (18), todas con `puede` en su archivo
+### 1.3 Acciones (24 con las de la tanda O1 del 7-dic; la tabla lista las 18 del 21-nov y, al final, las seis nuevas), todas con `puede` en su archivo
 
 | Acción | Función | gerente | closer | developer | paid | CS | media | Se deshace |
 |---|---|---|---|---|---|---|---|---|
-| `mover_etapa` | `puedeVerOperacion` (`mover-etapa.ts:58`) | todos los deals | propios | todos | NO | NO | NO | sí |
-| `deshacer_evento` | `puedeVerOperacion` (`deshacer.ts:33`); quién deshace: `puedeDeshacer` (`lib/deals/permiso.ts:25`) | sí | propios o hechos suyos | sí | NO | NO | NO | n/a |
-| `marcar_show` | `puedeVerOperacion` (`marcar-show.ts:44`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `pegar_grain` | `puedeVerOperacion` (`pegar-grain.ts:54`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `corregir_resultado` | `puedeVerOperacion` (`corregir-resultado.ts:57`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `marcar_confirmacion` | `puedeVerOperacion` (`marcar-confirmacion.ts:51`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `registrar_abono` | `puedeVerOperacion` (`registrar-abono.ts:61`); exige URL de comprobante (`:22`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `cambiar_plataforma_de_abono` | `puedeVerOperacion` (`cambiar-plataforma-de-abono.ts:51`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `anular_deal` | `puedeVerOperacion` (`anular-deal.ts:40`) | sí | propios | sí | NO | NO | NO | no (`anular-deal.ts:59`) |
-| `anular_abono` | `puedeVerOperacion` (`anular-abono.ts:58`) | sí | propios | sí | NO | NO | NO | no (`anular-abono.ts:86`) |
-| `anular_llamada` | `puedeVerOperacion` (`anular-llamada.ts:53`) | sí | propios | sí | NO | NO | NO | no (`anular-llamada.ts:84`) |
-| `marcar_fallida` | `puedeVerOperacion` (`marcar-fallida.ts:60`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
-| `asignar_llamada_suelta` | `puedeVerOperacion` (`asignar-llamada-suelta.ts:49`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `mover_etapa` | `abreOperacionMcp` (`mover-etapa.ts:58`) | todos los deals | propios | todos | NO | NO | NO | sí |
+| `deshacer_evento` | `abreOperacionMcp` (`deshacer.ts:33`); quién deshace: `puedeDeshacer` (`lib/deals/permiso.ts:25`) | sí | propios o hechos suyos | sí | NO | NO | NO | n/a |
+| `marcar_show` | `abreOperacionMcp` (`marcar-show.ts:44`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `pegar_grain` | `abreOperacionMcp` (`pegar-grain.ts:54`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `corregir_resultado` | `abreOperacionMcp` (`corregir-resultado.ts:57`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `marcar_confirmacion` | `abreOperacionMcp` (`marcar-confirmacion.ts:51`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `registrar_abono` | `abreOperacionMcp` (`registrar-abono.ts:61`); exige URL de comprobante (`:22`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `cambiar_plataforma_de_abono` | `abreOperacionMcp` (`cambiar-plataforma-de-abono.ts:51`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `anular_deal` | `abreOperacionMcp` (`anular-deal.ts:40`) | sí | propios | sí | NO | NO | NO | no (`anular-deal.ts:59`) |
+| `anular_abono` | `abreOperacionMcp` (`anular-abono.ts:58`) | sí | propios | sí | NO | NO | NO | no (`anular-abono.ts:86`) |
+| `anular_llamada` | `abreOperacionMcp` (`anular-llamada.ts:53`) | sí | propios | sí | NO | NO | NO | no (`anular-llamada.ts:84`) |
+| `marcar_fallida` | `abreOperacionMcp` (`marcar-fallida.ts:60`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
+| `asignar_llamada_suelta` | `abreOperacionMcp` (`asignar-llamada-suelta.ts:49`) | sí | propios | sí | NO | NO | NO | sin fuente verificada |
 | `reasignar_deal` | `esAdministrador` (`reasignar-deal.ts:38` → `roles.ts:97`) | SÍ | NO (ADR 0134) | SÍ | NO | NO | NO | sí (`reasignar-deal.ts:80`) |
-| `reclamar_deal` | `puedeVerOperacion` | sí | sin dueño | sí | NO | NO | NO | no |
-| `registrar_actividad` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
-| `anotar` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
-| `completar_agendada` | `puedeVerOperacion` | sí | propios | sí | NO | NO | NO | no |
+| `reclamar_deal` | `abreOperacionMcp` | sí | sin dueño | sí | NO | NO | NO | no |
+| `registrar_actividad` | `abreOperacionMcp` | sí | propios | sí | NO | NO | NO | no |
+| `anotar` | `abreOperacionMcp` | sí | propios | sí | NO | NO | NO | no |
+| `completar_agendada` | `abreOperacionMcp` | sí | propios | sí | NO | NO | NO | no |
+| `marcar_link_enviado` | `abreOperacionMcp` (`marcar-link-enviado.ts`) | sí | propios | sí | NO | NO | NO | no |
+| `editar_acuerdo_de_pago` | `abreOperacionMcp` (`editar-acuerdo-de-pago.ts`) | sí | propios | sí | NO | NO | NO | no |
+| `pegar_comprobante` | `abreOperacionMcp` (`pegar-comprobante.ts`); solo el ENLACE | sí | propios | sí | NO | NO | NO | no |
+| `marcar_cortesia` | `esAdministrador` (`marcar-cortesia.ts`), igual que `marcarCortesia` en la app | sí | NO | sí | NO | NO | NO | no (la app lo deshace desde el historial) |
+| `marcar_onboarded` | `marcaOnboarding` (`onboarding.ts`); sobre el deal decide `puedeMarcarOnboarding` | sí | propios | sí | NO | sí, estudiantes de sus programas (membresía activa) | NO | no (se corrige con `desmarcar_onboarded`) |
+| `desmarcar_onboarded` | `marcaOnboarding` (`onboarding.ts`) | sí | propios | sí | NO | sí, estudiantes de sus programas | NO | no |
+| `proxima_cohorte` | `abreOperacionMcp` (`proxima-cohorte.ts`), la puerta de `proximaCohorteAccion` en la ficha (ADR 0149) | sí | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no |
+| `asignar_proxima_cohorte` | `puedeVerOperacion` (`asignar-proxima-cohorte.ts`), por rol como la pantalla Próxima cohorte (ADR 0149 punto 2); `asignarProximaCohorte` exige dueño o administrador por deal | sí | propios | sí | NO | NO | NO | no |
+| `editar_deal` | `abreOperacionMcp` (`editar-deal.ts`), la puerta de `editarDealAccion` (ADR 0149); `editarDeal` exige dueño o administrador | sí | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no |
+| `agendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`agendar-llamada.ts`), la misma del botón de la ficha | solo con `operaComoCloser` | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no (efecto externo en Calendly) |
+| `reagendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`reagendar-llamada.ts`), la misma del botón de la ficha | solo con `operaComoCloser` | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no (efecto externo en Calendly) |
+| `reclamar_todos_por_settear` | `abreOperacionMcp` (`reclamar-todos-por-settear.ts`), la puerta de la bandeja (ADR 0149); la lib exige `trabajaLeads` y ser dueño posible | con `operaComoCloser` | sí, si es dueño posible del programa | sí | NO | solo con `operaComoCloser` | NO | no |
+| `descartar_llamada_suelta` | `abreOperacionMcp`; la lib exige ser el host de la cita o administrar (`puedeColgarSuelta`) | sí | las suyas (host) | sí | NO | NO | NO | no (anulación) |
+| `crear_deal_desde_suelta` | `abreOperacionMcp`; misma reja de host o administración | sí | las suyas (host) | sí | NO | NO | NO | no |
+| `asignar_compra` | `asignaPagosDePasarela` (`asignar-compra.ts`) | SÍ | NO | SÍ | NO | NO | NO | no |
+| `crear_persona` | `puedeAcceder(rol, ["closer"])`, por rol como `crearPersonaAccion` (`requireRole("closer")`); la lib exige `trabajaLeads` y ser dueño posible | solo con `operaComoCloser` | sí | sí | NO | solo con `operaComoCloser` | NO | no |
+| `crear_deal` | `abreOperacionMcp` (`crear-deal.ts`); persona nueva exige `trabajaLeads` | sí, con persona existente | sí | sí | NO | NO | NO | no |
+| `confirmar_contacto` | `abreOperacionMcp`; la lib exige ser dueño del deal abierto o administrar (`puedeDecidirDuplicado`) | sí | del deal propio | sí | NO | NO | NO | no |
+| `separar_contacto` | igual que `confirmar_contacto` (`abreOperacionMcp`) | sí | del deal propio | sí | NO | NO | NO | no |
+| `marcar_novedad_vista` | `trabajaLeads`; solo filas propias (`userId` del token) | solo con `operaComoCloser` | sí, las suyas | sí | NO | solo con `operaComoCloser` | NO | no |
 
 "propios" significa: la acción hereda `puedeTrabajarDeal` (`lib/deals/permiso.ts:19`) si la función compartida de la
 pantalla lo aplica. Esa herencia por acción es justo lo que el ticket 386 pide probar forjando la petición; aquí queda
@@ -105,7 +160,7 @@ como "sin fuente verificada por acción" salvo `reasignar_deal`, que se corta en
 
 ### 1.4 Lo que sale de la matriz
 
-- customer_success tiene 4 herramientas de lectura (`programas_visibles`, `capacidades`, `ficha_de_lead`, `cartera_vencida`) y ninguna acción.
+- customer_success tiene 4 herramientas de lectura (`programas_visibles`, `capacidades`, `ficha_de_lead`, `cartera_vencida`) y, desde el 7-dic (tanda O1), dos acciones: `marcar_onboarded` y `desmarcar_onboarded`. Para llegar al `deal_id` de un estudiante usa `cartera_vencida` o `ficha_de_lead`; no hay una lectura que liste todos los Students.
 - media tiene 2 (`programas_visibles`, `capacidades`) y ninguna acción.
 - paid_trafficker tiene 10 de lectura (9 si no hay conexión de SQL) y ninguna acción.
 - Ninguna herramienta es huérfana: las 20 están en un `HERRAMIENTAS` exhaustivo y 18 acciones en `ACCIONES`.
@@ -135,10 +190,16 @@ vienen de tres fuentes: lo que el 386 dice que cada rol "necesita hacer", las ca
 | Ver cartera vencida de sus estudiantes | `cartera_vencida` |
 | Registrar una actividad o anotar el siguiente paso | `registrar_actividad`, `anotar` |
 | Reclamar un deal sin dueño | `reclamar_deal` |
+| Reclamar todos los pendientes de contacto del programa | `reclamar_todos_por_settear` |
+| Descartar una llamada suelta, o crear su deal | `descartar_llamada_suelta`, `crear_deal_desde_suelta` |
+| Crear una persona o un deal a mano | `crear_persona`, `crear_deal` |
+| Confirmar o separar un correo marcado como posible duplicado | `confirmar_contacto`, `separar_contacto` |
+| Marcar una novedad de Calendly como vista (abrir el deal: `ficha_de_deal`) | `marcar_novedad_vista` |
 | Completar una cita agendada sin closer | `completar_agendada` |
 | Editar acuerdo de pago | falta (`cobertura.ts`) |
-| Agendar o reagendar llamada | falta (`cobertura.ts:127,123`) |
-| Crear un deal o persona a mano | falta (`cobertura.ts:70,165`) |
+| Agendar o reagendar llamada (en Calendly o manual) | `agendar_llamada`, `reagendar_llamada` |
+| Editar el descuento de la venta o el motivo de un Cierre Perdido | `editar_deal` |
+| Dejar un estudiante esperando una cohorte futura, o asignar varios a su cohorte | `proxima_cohorte`, `asignar_proxima_cohorte` |
 | Ceder su deal a otro closer | falta y fuera de alcance por decisión (ADR 0134; la app tampoco lo permite) |
 | Adjuntar comprobante como archivo | falta (`pedirSubida...`, `cobertura.ts:108,112`); el MCP solo acepta URL |
 
@@ -177,7 +238,7 @@ Acceso total (`esAccesoTotal`, `roles.ts:71`): cubre lo mismo que gerente más l
 |---|---|
 | Ver Students y cartera vencida | `cartera_vencida` |
 | Ver los datos básicos de un lead | `ficha_de_lead` |
-| Marcar y desmarcar el onboarding (su única acción en la app, `roles.ts:293-308`) | falta (`marcarOnboardedAccion`, `desmarcarOnboardedAccion`, `cobertura.ts:115,117`); sin ninguna acción, el rol no puede escribir |
+| Marcar y desmarcar el onboarding (su única acción en la app, `roles.ts:293-308`) | `preparar_accion` y `confirmar_cambio` con `marcar_onboarded` y `desmarcar_onboarded` (7-dic, tanda O1) |
 | Recibir avisos de estudiantes nuevos | fuera del MCP (WhatsApp, `roles.ts:311`), sin fuente verificada de que deba estar |
 
 ### media
@@ -214,6 +275,8 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 
 ### 3.1 Operación, prioridad alta (5)
 
+> 7-dic: `marcarOnboardedAccion` (y su par `desmarcarOnboardedAccion`) ya están expuestas; ver las decisiones de arriba.
+
 | Acción | Argumento en una línea |
 |---|---|
 | `registrarActividadAccion` (`cobertura.ts:106`) | Es el registro diario del closer sobre un deal; sin él, el MCP mueve etapas pero no deja la actividad que la ficha y la bandeja miden. |
@@ -223,6 +286,8 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 | `completarAgendadaAccion` de la bandeja (`:170`; también `:119` en la ficha) | La bandeja ya se lee por MCP y "agendados sin dueño/incompletos" es su pendiente más típico; hoy se ve pero no se puede resolver. |
 
 ### 3.2 Operación, prioridad media (13)
+
+> 7-dic, tanda O1 expuestas: `editarAcuerdoAccion`, `marcarLinkEnviadoAccion`, `pegarComprobanteAccion`, `marcarCortesiaAccion` y `desmarcarOnboardedAccion`. `confirmarComprobanteAccion` pasa a `fuera`: cierra la subida de un archivo, no hay archivo que confirmar sin subirlo.
 
 | Acción | Argumento |
 |---|---|
@@ -235,17 +300,19 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 | `asignarCompraAccion` (`:176`) | Empareja una compra de pasarela con un lead; toca caja, riesgo medio, baja frecuencia. |
 | `reclamarTodosPorSettearAccion` (`:168`) | Lote de reclamos; útil para gerente, riesgo medio por masivo; depende de `reclamarDealAccion`. |
 | `cambiarCohorteAccion` (`:118`) | Afecta cohorte y fechas de un estudiante (devuelve `fechaLimiteAjustada`, `deals/[id]/acciones.ts:655`); riesgo medio. |
-| `proximaCohorteAccion` (`:105`) y `asignarProximaCohorteAccion` (`:33`, en lote) | Cambian la meta de la cohorte vía asignación; frecuencia estacional (cierre de cohorte). |
-| `editarDealAccion` (`:94`) | Edita dueño y datos comerciales; el dueño ya se cubre con `reasignar_deal` (`reasignar-deal.ts:25` llama `editarDeal`). |
+| `proximaCohorteAccion` (`:105`) y `asignarProximaCohorteAccion` (`:33`, en lote) | Expuestas en la tanda O3 (`proxima_cohorte`, `asignar_proxima_cohorte`). Cambian la meta de la cohorte vía asignación; frecuencia estacional (cierre de cohorte). |
+| `editarDealAccion` (`:94`) | Expuesta en la tanda O3 (`editar_deal`: descuento y motivo de pérdida); el dueño se cubre con `reasignar_deal` (`reasignar-deal.ts:25` llama `editarDeal`). |
 | `marcarCortesiaAccion` (`:116`) | Cambia el tratamiento de una venta (cortesía); afecta métricas de caja y ventas separadas. |
 | `desmarcarOnboardedAccion` (`:117`) | Va con `marcarOnboardedAccion`; se priorizan juntas en el mismo PR. |
 
 ### 3.3 Operación, prioridad baja (10)
 
+> 7-dic: `pedirSubidaParaAbonoAccion` y `pedirSubidaComprobanteAccion` pasan a `fuera` (decisión: subir archivo queda fuera). Agendar, reagendar y crear persona o deal entran por decisión de Mani; los hacen otras tandas.
+
 | Acción | Argumento |
 |---|---|
-| `agendarLlamadaAccion` (`:127`) | Efecto externo en Calendly (crea cita); alto riesgo y requiere disponibilidad (`horasDisponiblesAccion`, `:126`, sin herramienta); mejor decidirlo antes. |
-| `reagendarLlamadaAccion` (`:123`) | Igual: efecto externo y cancelación pendiente (`deals/[id]/acciones.ts:735`). |
+| `agendarLlamadaAccion` (`:127`) | Expuesta en la tanda O3 (`agendar_llamada`, efecto externo). La vista previa comprueba la disponibilidad con la misma lectura de `horasDisponiblesAccion`, que sigue sin herramienta propia. |
+| `reagendarLlamadaAccion` (`:123`) | Expuesta en la tanda O3 (`reagendar_llamada`): efecto externo y cancelación de la cita vieja después de confirmar. |
 | `crearDeal` (`:70`) y `crearPersonaAccion` (`:165`) | Los leads entran por webhook (`restricciones.md#fuentes-de-verdad`); la creación manual es excepcional y toca dedup. |
 | `confirmarCorreoAccion` (`:160`) y `confirmarCorreoDesdeDealAccion` (`:100`) | Decisión de identidad de una persona; baja frecuencia y no se deshace limpio. |
 | `separarCorreoAccion` (`:161`) y `separarCorreoDesdeDealAccion` (`:101`) | Igual, riesgo de partir una persona. |
@@ -265,7 +332,7 @@ Quién las hace en la app: administrador (`configuraPrograma`, `roles.ts:271`) s
 | Media: creadores, tipos, piezas, enlaces (`media/acciones.ts`) | 8 | media | Es la única vía de escritura de `media`; sin ella el rol no tiene nada que hacer en el MCP. |
 | Objetivos del programa (`acciones-objetivos.ts`) | 3 | media | Los toca gerencia cada periodo y paid trafficker en pauta; riesgo bajo. |
 | Umbrales (`acciones-umbrales.ts`) | 1 | media | El 465 ya los hereda entre ciclos (ADR 0141); falta editarlos. |
-| Programa, cohortes y setter (`acciones-programa.ts`) | 12 (8 sin H1) | media | Baja frecuencia, alto impacto sobre todo el programa. |
+| Programa, cohortes y setter (`acciones-programa.ts`) | 12 (8 sin H1; 2 ya en el MCP) | media | Baja frecuencia, alto impacto sobre todo el programa. **C2 (8-dic, hecha):** `editar_programa` (nombre y parámetros, nunca el slug) y `marcar_setter_por_defecto`, con `configuraPrograma` y puerta `"ficha"` (ADR 0150). La ventana de la cohorte NO entra mientras se define si las cohortes salen del CRM (decisión del 8-dic). |
 | Fuentes y mapeo (`acciones-fuentes.ts`) | 6 | baja | Tocan el ingreso de leads; un mapeo malo falla ruidoso (`MapeoInvalidoError`). |
 | Plataformas y enlaces de pago (`programa/acciones.ts` y una en la ficha del deal) | 7 | baja | Tocan caja; son configuración de arranque. |
 | Integraciones y reporte WhatsApp (`acciones-integraciones.ts`, `acciones-reporte-whatsapp.ts`) | 6 | baja | Secretos y efectos externos; mejor en la app (`restricciones.md#secretos`). |
@@ -277,13 +344,19 @@ Quién las hace en la app: administrador (`configuraPrograma`, `roles.ts:271`) s
 
 ## 4. Preguntas abiertas para Mani
 
+Respondidas el 7-dic (ver las decisiones al inicio):
+
+- ~~2. ¿`media` entra al alcance del 386?~~ No: media queda fuera.
+- ~~5. ¿customer_success necesita la acción de onboarding en este ciclo?~~ Sí: customer success entra, con onboarding.
+- ~~8. ¿Agendar y reagendar en Calendly entran al MCP?~~ Sí, entran (también crear persona o deal a mano).
+- ~~9. ¿La carga de comprobantes como archivo se queda en la app?~~ Sí: subir archivo queda fuera; el MCP solo recibe el enlace.
+- ~~7. ¿Se mide la frecuencia real antes de fijar las altas?~~ Superada: la regla es paridad con la UI por rol, operación primero y configuración después, no una priorización por frecuencia.
+
+Respondidas el 8-dic: 1, 3, 4, 6, 10 y 11 (ver «Decisiones de Mani del 8-dic-2026»). Texto original de las preguntas:
+
 1. ¿Los requerimientos de la sección 2 son los que quieres por rol? El 386 pide la matriz "revisada con Mani" y no los enumera.
-2. ¿`media` entra al alcance del 386? Hoy no está en el ticket y su única vía de escritura es la vista de contenido.
 3. ¿Cuenta cada entrada de `cobertura.ts` o cada capacidad distinta? Son 32 contra 28 de operación (duplicados entre pantallas).
 4. ¿Qué closers necesitan ver sus propias cifras (ventas, comisión) por el MCP? Hoy no tienen `resumen_del_hub` ni `consultar_hechos`; solo `consultar_metrica` con `no_agendaron`. Es el hueco más grande del closer en lectura.
-5. ¿customer_success necesita al menos la acción de onboarding en este ciclo? Hoy puede leer pero no escribir.
 6. ¿`operaComoCloser` debe abrir las herramientas de operación a un customer_success o paid_trafficker? Las herramientas piden `puedeVerOperacion` (por rol), no `trabajaLeads` (por capacidad); la app sí respeta la bandeja (ADR 0084).
-7. ¿Se mide la frecuencia real con `change_log` antes de fijar las 5 altas? La prioridad actual es inferencia.
-8. ¿Agendar y reagendar en Calendly entran al MCP o quedan en la app por el efecto externo (como OAuth y secretos)?
-9. ¿La carga de comprobantes como archivo se queda en la app y el MCP solo acepta URL (`registrar-abono.ts:13`)? Es decisión de producto, no de código.
 10. ¿La lectura de `ficha_de_lead` para customer_success debe aplicar el recorte `veSoloLoBasicoDelLead` también en el MCP? El adaptador pasa el rol (`operacion.ts:153`); no pude verificar que recorte.
+11. (Nueva, 7-dic) ¿Customer success necesita una lectura que liste los Students (con su `deal_id` y filtro de onboarding)? Hoy llega al `deal_id` por `cartera_vencida` (solo vencidos) o `ficha_de_lead`.

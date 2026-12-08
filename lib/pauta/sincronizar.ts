@@ -36,6 +36,27 @@ export interface ResumenSincronizacionPauta {
   filas: number;
   omitidas: number;
   error?: string;
+  /** Programas con alguna cuenta activa que fallo en esta corrida. Una falla general los deja vacios y `cuentasLeidas` en 0. */
+  programasConError: string[];
+  /** Cuentas que si se leyeron: en 0 con estado error la falla es total; mayor que 0, parcial. */
+  cuentasLeidas: number;
+}
+
+/** Deja en cada cuenta su propio resultado: el semaforo avisa por cuenta, no por corrida. */
+async function marcarResultadoPorCuenta(
+  db: Db,
+  marcas: { ok: string[]; fallos: { id: string; error: string }[] },
+): Promise<void> {
+  if (marcas.ok.length > 0) {
+    await db.update(cuentasPublicitarias)
+      .set({ sincronizadaOkEn: sql`now()` })
+      .where(inArray(cuentasPublicitarias.id, marcas.ok));
+  }
+  for (const { id, error } of marcas.fallos) {
+    await db.update(cuentasPublicitarias)
+      .set({ errorDeSincronizacionEn: sql`now()`, errorDeSincronizacion: error })
+      .where(eq(cuentasPublicitarias.id, id));
+  }
 }
 
 export function mensajeSeguroDePauta(error: unknown, tokens: TokensMeta): string {
@@ -116,12 +137,14 @@ export async function sincronizarPautaEnVentana(
   let filas = 0;
   let omitidas = 0;
   let escribioObjetos = false;
+  let cuentasCargadas: { id: string }[] | null = null;
   try {
     const cuentas = await db.select().from(cuentasPublicitarias)
       .where(and(
         eq(cuentasPublicitarias.activo, true),
         args.programId ? eq(cuentasPublicitarias.programId, args.programId) : undefined,
       ));
+    cuentasCargadas = cuentas;
     const resultados = await Promise.allSettled(cuentas.map(async (cuenta) => {
       const token = args.tokens.get(cuenta.programId);
       if (!token) throw new Error("el programa no tiene Meta conectado en Integraciones.");
@@ -244,31 +267,49 @@ export async function sincronizarPautaEnVentana(
       return { filas: aceptados.length, omitidas: omitidasDeCuenta };
     }));
     const errores: string[] = [];
+    const marcas: { ok: string[]; fallos: { id: string; error: string }[] } = { ok: [], fallos: [] };
+    const programasConError = new Set<string>();
     resultados.forEach((resultado, indice) => {
       if (resultado.status === "fulfilled") {
         filas += resultado.value.filas;
         omitidas += resultado.value.omitidas;
+        marcas.ok.push(cuentas[indice].id);
       } else {
-        errores.push(`${cuentas[indice].nombre}: ${mensajeSeguroDePauta(resultado.reason, args.tokens)}`);
+        const mensajeDeCuenta = mensajeSeguroDePauta(resultado.reason, args.tokens);
+        errores.push(`${cuentas[indice].nombre}: ${mensajeDeCuenta}`);
+        marcas.fallos.push({ id: cuentas[indice].id, error: mensajeDeCuenta });
+        programasConError.add(cuentas[indice].programId);
       }
     });
+    await marcarResultadoPorCuenta(db, marcas);
     if (errores.length > 0) {
       const error = errores.join(" · ");
       await db.update(pautaSincronizaciones).set({
         estado: "error", fin: new Date(), filas, error,
       }).where(eq(pautaSincronizaciones.id, corrida.id));
-      return { estado: "error", filas, omitidas, error };
+      return {
+        estado: "error", filas, omitidas, error,
+        programasConError: [...programasConError],
+        cuentasLeidas: marcas.ok.length,
+      };
     }
     await db.update(pautaSincronizaciones).set({
       estado: "ok", fin: new Date(), filas,
     }).where(eq(pautaSincronizaciones.id, corrida.id));
-    return { estado: "ok", filas, omitidas };
+    return { estado: "ok", filas, omitidas, programasConError: [], cuentasLeidas: marcas.ok.length };
   } catch (error) {
     const mensaje = mensajeSeguroDePauta(error, args.tokens);
+    // Si las cuentas ya estaban cargadas, el fallo general es de todas; si no, no hay a quien culpar.
+    if (cuentasCargadas && cuentasCargadas.length > 0) {
+      await marcarResultadoPorCuenta(db, {
+        ok: [],
+        fallos: cuentasCargadas.map((cuenta) => ({ id: cuenta.id, error: mensaje })),
+      }).catch(() => undefined);
+    }
     await db.update(pautaSincronizaciones).set({
       estado: "error", fin: new Date(), filas, error: mensaje,
     }).where(eq(pautaSincronizaciones.id, corrida.id));
-    return { estado: "error", filas, omitidas, error: mensaje };
+    return { estado: "error", filas, omitidas, error: mensaje, programasConError: [], cuentasLeidas: 0 };
   } finally {
     if (escribioObjetos) invalidarObjetosDePauta();
   }

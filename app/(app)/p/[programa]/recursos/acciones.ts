@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { Session } from "next-auth";
-import { requireRole } from "@/lib/auth/guards";
+import { requireOperacion } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { esRolValido } from "@/lib/auth/roles";
@@ -20,8 +20,8 @@ import {
  * Server actions de la pantalla de recursos del programa (ticket 023, ADR 0017; enmiendas del
  * 19-sep y del ticket 171).
  *
- * Administrar recursos lo pueden hacer gerente Y closer. La barrera de rol es de
- * servidor, en cada accion (ADR 0003): pasa por `requireRole("gerente","closer")`, y la
+ * Administrar recursos lo pueden hacer gerente, closer y quien opera como closer. La barrera es de
+ * servidor, en cada accion (ADR 0003): pasa por `requireOperacion()` (ADR 0149), y la
  * regla mas fina —un closer solo toca sus programas, y NUNCA un recurso global— la
  * aplica `lib/catalogo/recursos` contra la base. Un boton oculto no es seguridad.
  *
@@ -61,7 +61,7 @@ async function actorDe(session: Session): Promise<Actor> {
 
 export async function crearRecursoAccion(input: EntradaRecurso): Promise<ResultadoAccion> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireOperacion();
     await crearRecurso(db, await actorDe(session), input);
     revalidatePath(RUTA_RECURSOS, "page");
     return { ok: true };
@@ -75,7 +75,7 @@ export async function reemplazarRecursoAccion(
   nuevaUrl: string,
 ): Promise<ResultadoAccion> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireOperacion();
     await reemplazarRecurso(db, await actorDe(session), id, nuevaUrl);
     revalidatePath(RUTA_RECURSOS, "page");
     return { ok: true };
@@ -86,7 +86,7 @@ export async function reemplazarRecursoAccion(
 
 export async function desactivarRecursoAccion(id: string): Promise<ResultadoAccion> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireOperacion();
     await desactivarRecurso(db, await actorDe(session), id);
     revalidatePath(RUTA_RECURSOS, "page");
     return { ok: true };
@@ -114,7 +114,7 @@ export type ResultadoBorradoAccion =
  */
 export async function borrarRecursoAccion(id: string): Promise<ResultadoBorradoAccion> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireOperacion();
     const res = await borrarRecursoSiNoSeUso(db, await actorDe(session), id);
     revalidatePath(RUTA_RECURSOS, "page");
     return res.borrado

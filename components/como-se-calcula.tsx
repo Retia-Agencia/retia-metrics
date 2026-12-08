@@ -5,7 +5,7 @@ import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import type { CifraDeMetrica, EstadoDeCifra, FormulaEscrita } from "@/lib/metricas/cifra";
+import type { CifraDeMetrica, EstadoDeCifra, EvidenciaDeCifra, FormulaEscrita } from "@/lib/metricas/cifra";
 
 /** El badge de estado con su punto (DM-1). Sin estado no se pinta: nunca un gris inventado. */
 export function BadgeDeEstado({ estado }: { estado: EstadoDeCifra | null }) {
@@ -20,7 +20,7 @@ export function BadgeDeEstado({ estado }: { estado: EstadoDeCifra | null }) {
 
 export const PUNTO = { exito: "bg-tono-exito", alerta: "bg-tono-alerta", peligro: "bg-tono-peligro" } as const;
 
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
       <h3 className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{titulo}</h3>
@@ -65,12 +65,35 @@ function leerFormula(f: FormulaEscrita): string {
   return `${f.nombre} es igual a ${cuerpo}`;
 }
 
+/** La sección «La evidencia»: la nota, las primeras filas y el botón a la lista completa. */
+export function SeccionDeEvidencia({ evidencia }: { evidencia: EvidenciaDeCifra }) {
+  return (
+    <Seccion titulo="La evidencia">
+      {evidencia.nota ? <p className="text-xs text-muted-foreground">{evidencia.nota}</p> : null}
+      <ul>
+        {evidencia.filas.map((fila, i) => (
+          <li key={i} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] gap-2.5 border-b py-1.5 text-[13px]">
+            {fila.map((celda, j) => (
+              <span key={j} className={j === fila.length - 1 ? "cifra text-right" : "truncate"}>{celda}</span>
+            ))}
+          </li>
+        ))}
+      </ul>
+      {evidencia.boton ? <Enlace precarga="nunca" href={evidencia.href} className={buttonVariants({ className: "w-full" })}>{evidencia.boton}</Enlace> : null}
+    </Seccion>
+  );
+}
+
 /**
  * La explicación que abre toda cifra (diseño de la Cifra §2), en este orden: encabezado, fórmula con sus variables,
  * cómo leer la tarjeta, calculada con y la evidencia. Solo pinta: todo el texto lo escribió `armarCifra` en el servidor.
  * Vive dentro de un `SheetContent`.
  */
-export function ExplicacionDeCifra({ cifra }: { cifra: CifraDeMetrica }) {
+export function ExplicacionDeCifra({ cifra, evidencia }: {
+  cifra: CifraDeMetrica;
+  /** Si viene, va en lugar de la evidencia de `cifra.explicacion` (la tabla de Pauta la pide al abrir, 524). */
+  evidencia?: ReactNode;
+}) {
   const x = cifra.explicacion;
   return (
     <div className="flex flex-col gap-[18px]">
@@ -119,21 +142,7 @@ export function ExplicacionDeCifra({ cifra }: { cifra: CifraDeMetrica }) {
         </div>
       </Seccion>
 
-      {x.evidencia ? (
-        <Seccion titulo="La evidencia">
-          {x.evidencia.nota ? <p className="text-xs text-muted-foreground">{x.evidencia.nota}</p> : null}
-          <ul>
-            {x.evidencia.filas.map((fila, i) => (
-              <li key={i} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] gap-2.5 border-b py-1.5 text-[13px]">
-                {fila.map((celda, j) => (
-                  <span key={j} className={j === fila.length - 1 ? "cifra text-right" : "truncate"}>{celda}</span>
-                ))}
-              </li>
-            ))}
-          </ul>
-          {x.evidencia.boton ? <Enlace precarga="nunca" href={x.evidencia.href} className={buttonVariants({ className: "w-full" })}>{x.evidencia.boton}</Enlace> : null}
-        </Seccion>
-      ) : null}
+      {evidencia !== undefined ? evidencia : x.evidencia ? <SeccionDeEvidencia evidencia={x.evidencia} /> : null}
     </div>
   );
 }

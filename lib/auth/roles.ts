@@ -15,7 +15,7 @@ export const ROLES = [
 ] as const;
 export type Rol = (typeof ROLES)[number];
 
-/** Guardas de las pantallas operativas y de sus adaptadores MCP (ticket 348). */
+/** Los roles que abren la operación por su rol (ticket 348); la capacidad la suma `abreOperacion` (ADR 0149). */
 export const ROLES_DE_OPERACION = ["gerente", "closer"] as const satisfies readonly Rol[];
 export const ROLES_DE_FICHA_DE_LEAD = [
   ...ROLES_DE_OPERACION,
@@ -173,6 +173,30 @@ export function trabajaLeads(sujeto: SujetoDeCapacidad): boolean {
 }
 
 /**
+ * **¿Este usuario trabaja leads en ESTE programa?** (ADR 0148, enmienda el 0084 punto 4). LA regla,
+ * pura: quien `trabajaLeads` y además (a) es el developer (ADR 0025 punto 5); (b) administra
+ * (`esAdministrador`: el gerente con `operaComoCloser`) y el programa está en su alcance (ADR 0094),
+ * donde la membresía NO cuenta: manda el alcance aunque la tenga; o (c) no administra y tiene
+ * membresía activa en el programa. La membresía sigue significando "está en la rotación del
+ * equipo de ese programa" (Calendly, setter por defecto, captación): eso NO pasa por aquí.
+ *
+ * `alcance` son las filas explícitas del usuario, el mismo contrato de `programasDelAlcance`
+ * (`lib/auth/alcance.ts`): un Set vacío significa sin límite. Quien lee la base es
+ * `duenosPosibles` (`lib/deals/duenos.ts`); aquí solo se decide.
+ */
+export function trabajaLeadsEnPrograma(
+  sujeto: SujetoDeCapacidad,
+  programa: { programId: string; membresiaActiva: boolean; alcance: ReadonlySet<string> },
+): boolean {
+  if (!trabajaLeads(sujeto)) return false;
+  if (esAccesoTotal(sujeto.rol)) return true;
+  // Para un administrador manda el alcance, también si tiene membresía: una membresía heredada
+  // fuera de su alcance lo haría dueño de deals de un programa que `programasVisibles` no le muestra.
+  if (esAdministrador(sujeto.rol)) return programa.alcance.size === 0 || programa.alcance.has(programa.programId);
+  return programa.membresiaActiva;
+}
+
+/**
  * La capacidad solo se configura donde agrega algo: fuera de closer y developer (ADR 0084).
  * Media tampoco: no cumple `trabajaLeads` en ningun caso (ADR 0107 punto 4).
  */
@@ -196,8 +220,30 @@ export function puedeVerOperacion(rol: Rol | undefined | null): boolean {
   return puedeAcceder(rol, ROLES_DE_OPERACION);
 }
 
+/**
+ * **¿Abre las pantallas y acciones de trabajar leads?** (ADR 0149): Inbox, Leads, Deals, Calls,
+ * Recursos y sus adaptadores MCP. Entra quien las abre por su rol (`puedeVerOperacion`: gerente,
+ * closer y developer) o quien trabaja leads por la capacidad «Opera como closer» en cualquier rol
+ * que la admita (`trabajaLeads`; media nunca, ADR 0107). La capacidad SUMA la operación sin quitar
+ * nada del rol. No decide el programa: quien entra solo por la capacidad necesita además trabajar
+ * leads en ESE programa (`trabajaLeadsEnPrograma`, leído en `lib/auth/operacion.ts`), y lo que ve
+ * adentro sigue el alcance de quien no administra (sus deals, ADR 0075).
+ */
+export function abreOperacion(sujeto: SujetoDeCapacidad): boolean {
+  return puedeVerOperacion(sujeto.rol) || trabajaLeads(sujeto);
+}
+
 export function puedeVerFichaDeLead(rol: Rol | undefined | null): boolean {
   return puedeAcceder(rol, ROLES_DE_FICHA_DE_LEAD);
+}
+
+/**
+ * **¿Abre la ficha del lead?** (ADR 0149): quien abre la operación (por rol o por «Opera como
+ * closer») o quien la ve por su rol (`puedeVerFichaDeLead`: el customer success, en su vista
+ * básica). Qué ve adentro lo decide `veSoloLoBasicoDelLead`; en qué programa, `programaDeFichaDeLead`.
+ */
+export function abreFichaDeLead(sujeto: SujetoDeCapacidad): boolean {
+  return abreOperacion(sujeto) || puedeVerFichaDeLead(sujeto.rol);
 }
 
 /** Quien abre Students y, por tanto, ve su cartera vencida. */
@@ -305,6 +351,34 @@ export function editaObjetivo(rol: Rol | undefined | null, dePauta: boolean): bo
  */
 export function marcaOnboarding(rol: Rol | undefined | null): boolean {
   return rol === "customer_success" || trabajaLeads({ rol, operaComoCloser: false }) || esAdministrador(rol);
+}
+
+/**
+* **¿Su ROL marca el onboarding de todo student del programa, no solo de sus deals?** (ADR 0149).
+ * Es la rama del customer success expresada por capacidades: marca onboarding sin administrar y sin
+ * que su rol trabaje leads. Se pregunta con la capacidad apagada a propósito: «Opera como closer»
+ * suma la operación de closer, nunca le quita al customer success el onboarding de los students de
+ * otros dueños (`puedeMarcarOnboarding`). El developer y el gerente marcan por administrar; el closer,
+ * solo en sus deals.
+ */
+export function marcaOnboardingDelPrograma(rol: Rol | undefined | null): boolean {
+  return marcaOnboarding(rol) && !esAdministrador(rol) && !trabajaLeads({ rol, operaComoCloser: false });
+}
+
+/**
+ * Quien puede escribir la cédula de un lead (ticket 517): quien administra (gerente y developer), quien
+ * trabaja un deal del lead (el closer dueño, o quien opera como closer) y quien marca el onboarding de
+ * todo el programa (el customer success, aunque además opere como closer, ADR 0149) con membresía activa.
+ * Recibe los hechos ya resueltos para seguir puro: `puedeTrabajarDeal` vive en `lib/deals/permiso.ts` y
+ * la membresía la lee el llamador. Nunca `rol === "..."` a mano.
+ */
+export function fijaCedula(
+  sujeto: SujetoDeCapacidad,
+  hechos: { trabajaUnDealDelLead: boolean; membresiaActiva: boolean },
+): boolean {
+  if (esAdministrador(sujeto.rol)) return true;
+  if (hechos.trabajaUnDealDelLead) return true;
+  return marcaOnboardingDelPrograma(sujeto.rol) && hechos.membresiaActiva;
 }
 
 /** Recibe por WhatsApp los avisos de estudiantes nuevos de sus membresias activas. */

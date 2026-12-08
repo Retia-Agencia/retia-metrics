@@ -3,10 +3,14 @@ id: 428
 etapa: operacion
 serves: "Mani, 13-nov (carril H de `docs/plan-reparto.md` §4): que Juanito avise a cada closer qué registros tiene pendientes · 071 · 128 · 390"
 depends: [390]
-status: en curso
+status: en main  # 7-dic: lado CRM en main; falta Juanito
 ---
 
 # 428 — Juanito avisa por WhatsApp los registros pendientes de cada closer
+
+> **Absorbe del 341** (fusionado el 7-dic): el aviso al closer cuando su llamada queda sin resultado (cita pasada en `agendada`), arreglo de raíz de la cobertura baja de resultados (ADR 0115 N6).
+
+> **Absorbe del 340** (fusionado el 7-dic): el contrato de avisos «¿qué mando ahora?» (tabla `avisos`, consulta y confirmación de Juanito); el 428 trae su propio contrato `POST /api/pendientes/avisos`, y la tabla general se retoma solo si hace falta otro tipo de aviso.
 
 ## Por qué
 

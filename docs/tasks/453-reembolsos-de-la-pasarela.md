@@ -3,7 +3,7 @@ id: 453
 etapa: dinero
 serves: "ADR 0133 · D4 · manual-gestion-comercial D-9"
 depends: [455]
-status: todo
+status: reemplazado  # 7-dic: fusionado en 242
 ---
 
 # 453 — Reembolso y contracargo: una persona escoge

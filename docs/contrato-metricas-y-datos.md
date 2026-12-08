@@ -140,7 +140,7 @@ agrupa (ADR 0012). Checklist:
 
 1. **Base sembrada determinista, no producción.** Los números dorados de F0 se **regeneran** sobre un conjunto de datos
    fabricado a mano y versionado, que incluye los casos que producción no tiene (F2 §3): venta que pasa de Abonado a Cierre
-   Perdido, venta sin cohorte, sin valor vendido, cortesía, abono en otra moneda, abono adicional y devolución, rango que cruza
+   Perdido, venta sin cohorte, sin valor vendido, cortesía, abono en otra moneda y devolución, rango que cruza
    cohortes, cohorte cerrada sin `fechaInicioVentas`, anuladas, venta entre las 7 p. m. y la medianoche de Bogotá, mismo correo
    en dos programas. Las bases de los tests ya son PGlite con todas las migraciones (`tests/helpers/base-de-prueba.ts`, ADR 0020).
    🔒 Construido (hija A del 385): la semilla es `tests/helpers/semilla-dorada.ts` (dos programas, cuatro cohortes, 13 deals,
@@ -261,4 +261,4 @@ su olor.
 1. **Título del ADR contra la fila del diccionario** (§2): no hay test; hoy 👁.
 2. **Que toda superficie consuma el registro:** la Cifra y el MCP lo leen; el mensaje de WhatsApp no, y ningún test lo exige.
 3. **Endurecer los de arriba cuando se retiren sus excepciones:** cada lista nombrada se vacía con su ticket.
-4. **Rendimiento, aún sin guardián (445):** que ninguna consulta se haga dentro de `.map(async …)` (`tests/n-mas-uno-guardian.test.ts`, se escribe cuando el 438 cierre y se sepan sus excepciones), que ninguna cifra baje filas para contarlas (`porPagina: Number.MAX_SAFE_INTEGER`), y los de precarga (442), peso de cliente (443) y caché (444), que dependen de tickets abiertos.
+4. **Rendimiento (445):** el de N+1 y conteo ya existe (`tests/n-mas-uno-guardian.test.ts`); faltan los de precarga (442), peso de cliente (443) y caché (444), que dependen de tickets abiertos.

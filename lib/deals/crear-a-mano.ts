@@ -5,8 +5,10 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { programaEnAlcance } from "@/lib/auth/alcance";
-import { puedeAcceder, type Rol } from "@/lib/auth/roles";
-import { crearPersonaManual } from "@/lib/mutations/personas";
+import { abreOperacion, type Rol } from "@/lib/auth/roles";
+import { operaEnPrograma } from "@/lib/auth/operacion";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
+import { buscarPersonaPorCorreoDeAlta, crearPersonaManual } from "@/lib/mutations/personas";
 import { vigente } from "@/lib/queries/vigente";
 import { abrirDeal } from "./mover-etapa";
 import type { EtapaDeal } from "./etapas";
@@ -83,7 +85,7 @@ export class DealYaAbierto extends ErrorDeApp {
 const CERRADAS: EtapaDeal[] = ["ganado_completo", "cierre_perdido"];
 
 /** El deal abierto (no cerrado, no anulado) del lead en el programa, si lo hay. */
-async function dealAbiertoDe(db: Db, leadId: string, programId: string): Promise<string | null> {
+export async function dealAbiertoDe(db: Db, leadId: string, programId: string): Promise<string | null> {
   const [fila] = await db
     .select({ id: deals.id })
     .from(deals)
@@ -99,21 +101,40 @@ async function dealAbiertoDe(db: Db, leadId: string, programId: string): Promise
   return fila?.id ?? null;
 }
 
+/** El lead al que apuntaría el alta, si ya existe en el programa (por id, o por el correo con el mismo dedup del alta). Para la vista previa del MCP. */
+export async function leadDeLaAlta(db: Db, programId: string, lead: EntradaDealAMano["lead"]): Promise<string | null> {
+  if (lead.tipo === "existente") {
+    const [fila] = await db
+      .select({ id: leads.id })
+      .from(leads)
+      .where(and(eq(leads.id, lead.leadId), eq(leads.programId, programId)));
+    return fila?.id ?? null;
+  }
+  return (await buscarPersonaPorCorreoDeAlta(db, programId, lead.correo))?.id ?? null;
+}
+
 export async function crearDealAMano(
   db: Db,
   actor: ActorDeAlta,
   entrada: EntradaDealAMano,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<DealCreado> {
   return normalizando(async () => {
-    // Quien puede: gerente, closer y (por `esAccesoTotal`) el developer. La ruta ya lo
-    // exige; se repite aqui porque esta funcion es la reja, no la pantalla.
-    if (!puedeAcceder(actor.rol, ["gerente", "closer"])) {
+    // Quien puede: quien abre la operación (gerente, closer, el developer por `esAccesoTotal`,
+    // o cualquier rol con «Opera como closer», ADR 0149). La ruta ya lo exige; se repite aqui
+    // porque esta funcion es la reja, no la pantalla.
+    if (!abreOperacion(actor)) {
       throw new ErrorDeApp("No tienes permiso para crear deals.", 403);
     }
     const datos = esquemaDealAMano.parse(entrada);
 
     if (!(await programaEnAlcance(actor.userId, actor.rol, datos.programId, db))) {
       throw new ErrorDeApp("No existe el programa.", 404);
+    }
+    // Quien entra solo por la capacidad queda de dueño del deal: tiene que trabajar leads en ESTE
+    // programa (membresía activa, ADR 0148 punto 5), no solo verlo por su alcance de pauta.
+    if (!(await operaEnPrograma(db, actor, datos.programId))) {
+      throw new ErrorDeApp("No puedes crear deals en un programa donde no vendes.", 403);
     }
 
     let leadId: string;
@@ -136,6 +157,7 @@ export async function crearDealAMano(
           nombre: datos.lead.nombre || undefined,
           telefono: datos.lead.telefono || undefined,
         },
+        opciones,
       );
       leadId = persona.id;
       leadCreado = creada;
@@ -150,6 +172,7 @@ export async function crearDealAMano(
         programId: datos.programId,
         etapa: ETAPA_DE_ENTRADA,
         actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
+        origen: opciones.origen,
       });
       return { dealId, leadId, leadCreado };
     } catch (e) {

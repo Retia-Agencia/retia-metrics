@@ -5,6 +5,7 @@ import { membresiasConCalendly, listarUsuarios } from "@/lib/catalogo/usuarios";
 import { cuentasDelPrograma, cuentasDisponibles } from "@/lib/catalogo/meta";
 import { cuposSinAsignar, objetivosDeCohortes } from "@/lib/catalogo/objetivos";
 import { reporteDelPrograma } from "@/lib/catalogo/reportes-whatsapp";
+import { cierreDeVentasDelPrograma } from "@/lib/catalogo/cierres-de-ventas-whatsapp";
 import { umbralesDelPrograma } from "@/lib/catalogo/umbrales";
 import type { Db } from "@/lib/db/tipos";
 import { estadoDeIntegraciones } from "@/lib/integraciones";
@@ -64,11 +65,15 @@ export async function cargarDatosDePrograma(db: Db, entrada: {
           : Promise.resolve({ disponibles: [], error: null as string | null }),
       ])
     : [[], { disponibles: [], error: null }];
-  const [reporteWhatsapp, objetivosDelReporte] = seccion === "integraciones"
-    ? await Promise.all([reporteDelPrograma(db, programa.id), activa ? objetivosDeCohortes(db, [activa.id]) : Promise.resolve([])])
-    : [null, []];
+  const [reporteWhatsapp, objetivosDelReporte, cierreDeVentas] = seccion === "integraciones"
+    ? await Promise.all([
+        reporteDelPrograma(db, programa.id),
+        activa ? objetivosDeCohortes(db, [activa.id]) : Promise.resolve([]),
+        cierreDeVentasDelPrograma(db, programa.id),
+      ])
+    : [null, [], null];
   const vistaPrevia = seccion === "integraciones"
     ? await vistaPreviaDelReporte(db, { programId: programa.id, programa: programa.nombre, slug: programa.slug, origen: entrada.origen, ahora: entrada.ahora })
     : { dia: null, cierre: null, aviso: null };
-  return { ficha, configura, puedeAgregarMiembros, enRecorrido, activa, pasos, fuentesAdmin, membresias, usuarios, cuentas, seccion, umbrales, objetivos, costoReciente, sinAsignar, estadosIntegraciones, resumenCapi, cuentasMeta, consultaMeta, reporteWhatsapp, objetivosDelReporte, vistaPrevia };
+  return { ficha, configura, puedeAgregarMiembros, enRecorrido, activa, pasos, fuentesAdmin, membresias, usuarios, cuentas, seccion, umbrales, objetivos, costoReciente, sinAsignar, estadosIntegraciones, resumenCapi, cuentasMeta, consultaMeta, reporteWhatsapp, objetivosDelReporte, cierreDeVentas, vistaPrevia };
 }

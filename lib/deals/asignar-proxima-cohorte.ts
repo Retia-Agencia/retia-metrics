@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
+import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { cohorts, dealActividades, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -20,7 +20,7 @@ type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> 
 
 export async function mudarDealsDeProximaCohorte(
   tx: Db,
-  datos: { cohorte: typeof cohorts.$inferSelect; actorId: string; dealIds?: string[] },
+  datos: { cohorte: typeof cohorts.$inferSelect; actorId: string; dealIds?: string[]; origen?: OrigenOperativo },
 ): Promise<number> {
   // `vigente(deals)` va en la cadena, no en una variable: el guardian lee cadena por cadena.
   const filas = await tx.select({ deal: deals, email: leads.emailNormalizado })
@@ -39,6 +39,7 @@ export async function mudarDealsDeProximaCohorte(
       actorId: datos.actorId,
       etiqueta: fila.email,
       limpiarProximaCohorte: true,
+      origen: datos.origen,
       userIdDeNota: null,
       notaExacta: true,
       nota: (origen, destino) =>
@@ -51,6 +52,7 @@ export async function mudarDealsDeProximaCohorte(
 export async function asignarProximaCohorte(
   db: Db,
   datos: { dealIds: string[]; destinoId: string; actor: ActorDeDeal },
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<{ movidos: number; asignados: number }> {
   return normalizando(async () => {
     const entrada = entradaSchema.parse(datos);
@@ -73,22 +75,22 @@ export async function asignarProximaCohorte(
       if (destino.estado === "activo") {
         for (const fila of filas) {
           await editarConRastro(
-            { db: tx, tabla: deals, nombreTabla: "deals", actorId: datos.actor.userId, etiqueta: fila.email },
+            { db: tx, tabla: deals, nombreTabla: "deals", actorId: datos.actor.userId, etiqueta: fila.email, origen: opciones.origen ?? "app" },
             fila.deal.id,
             { cohorteDestinoId: destino.id },
           );
         }
-        const movidos = await mudarDealsDeProximaCohorte(tx, { cohorte: destino, actorId: datos.actor.userId, dealIds: entrada.dealIds });
+        const movidos = await mudarDealsDeProximaCohorte(tx, { cohorte: destino, actorId: datos.actor.userId, dealIds: entrada.dealIds, origen: opciones.origen });
         return { movidos, asignados: 0 };
       }
       for (const fila of filas) {
         await editarConRastro(
-          { db: tx, tabla: deals, nombreTabla: "deals", actorId: datos.actor.userId, etiqueta: fila.email },
+          { db: tx, tabla: deals, nombreTabla: "deals", actorId: datos.actor.userId, etiqueta: fila.email, origen: opciones.origen ?? "app" },
           fila.deal.id,
           { cohorteDestinoId: destino.id },
         );
         await crearConRastro(
-          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: datos.actor.userId, etiqueta: fila.email },
+          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: datos.actor.userId, etiqueta: fila.email, origen: opciones.origen ?? "app" },
           { dealId: fila.deal.id, tipo: "nota", userId: null, nota: `Cohorte asignada: ${destino.codigo}` },
         );
       }

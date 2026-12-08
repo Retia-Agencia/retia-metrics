@@ -3,6 +3,8 @@ import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { EventoDeshacible } from "@/lib/deshacer/deshacer";
 import type { ContextoMcp } from "@/lib/mcp/herramientas/tipos";
+import type { PuertaDelPrograma } from "@/lib/deals/alcance";
+import type { CreadoMcp } from "./creados";
 
 export interface ObjetivoAccionMcp {
   id: string;
@@ -31,21 +33,38 @@ export interface AplicacionAccionMcp {
   diferido?: (db: Db) => Promise<{ pendiente: boolean }>;
 }
 
-export interface AccionMcp<E extends z.ZodObject = z.ZodObject> {
+/** `R` es lo que devuelve `aplicar`: `creados` lo lee tipado, sin casts. */
+export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   clave: string;
   titulo: string;
   cuandoUsarla: string;
   argumentos: E;
   ejemplo: z.input<E>;
   puede(contexto: ContextoMcp): boolean;
-  /** Sin esto el objetivo es un deal. Con esto, preparar_accion lo ubica aquí y rechaza si es de otro programa. */
-  ubicar?(db: Db, objetivo: ObjetivoAccionMcp): Promise<UbicacionDeObjetivoMcp | null>;
+  /**
+   * Qué se pregunta del programa en preparar y confirmar: por defecto el OPERATIVO (ADR 0149). La puerta es la de la
+   * pantalla dueña del dato (ADR 0150): una acción de operación deja el valor por defecto; una que corresponde a una
+   * pantalla que se abre por rol y valida el programa contra el alcance pide la suya: `"alcance"` (onboarding, que usa
+   * los visibles) o `"ficha"` (la pestaña Programa, que además deja entrar a quien administra a programas inactivos). Solo se declara
+   * si la función de `lib/` que llama ya exige ese alcance.
+   */
+  puerta?: PuertaDelPrograma;
+  /**
+   * Sin esto el objetivo es un deal. Con esto, preparar_accion lo ubica aquí y rechaza si es de otro programa.
+   * Recibe a quien actúa: un objetivo que es propio de una persona (una novedad) responde como inexistente a las demás.
+   */
+  ubicar?(db: Db, objetivo: ObjetivoAccionMcp, actor: ActorDeMovimiento): Promise<UbicacionDeObjetivoMcp | null>;
   /** Razón cuando el objetivo no existe o es de otro programa; por defecto habla de un deal. */
   objetivoAusente?: string;
   objetivos(argumentos: z.output<E>): ObjetivoAccionMcp[];
   revisar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp): Promise<RevisionAccionMcp>;
   huella(db: Db, objetivo: ObjetivoAccionMcp, opciones?: { bloquear?: true }): Promise<string | null>;
-  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp" }): Promise<unknown>;
+  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp" }): Promise<R>;
+  /**
+   * Las filas que esta aplicación CREÓ (ticket 386), a partir de lo que `aplicar` devolvió. Obligatorio en toda
+   * acción: las que solo editan declaran `sinCreados`, así ninguna olvida contestar la pregunta.
+   */
+  creados(resultado: R, objetivo: ObjetivoAccionMcp): CreadoMcp[];
   eventoDeshacer?(nuevos: EventoDeshacible[], objetivo: ObjetivoAccionMcp): EventoDeshacible | undefined;
   seDeshace: boolean;
   efectoExterno: boolean;

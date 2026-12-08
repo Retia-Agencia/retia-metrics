@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
-import { paginaConRol, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
+import { paginaDeOperacion, programaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, esRolValido, ROLES_DE_OPERACION, trabajaLeads } from "@/lib/auth/roles";
+import { esAdministrador, esRolValido, trabajaLeads } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import { aceptaAbono, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { mapaDeTransiciones } from "@/lib/deals/mapa-transiciones";
 import { puedeDecidirDuplicado, puedeTrabajarDeal } from "@/lib/deals/permiso";
+import { puedeFijarCedulaDelLead } from "@/lib/leads/fijar-cedula";
 import { nombreDelDeal } from "@/lib/deals/nombre";
 import { PageShell } from "@/components/page-shell";
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
@@ -41,8 +42,8 @@ type Props = { params: Promise<{ programa: string; id: string }>; searchParams?:
 
 /**
  * La ficha de un deal (ticket 074): todo lo de una oportunidad en una pantalla, para que el
- * closer la trabaje sin navegar. Misma guarda y mismo alcance que el Kanban: `paginaConRol`,
- * `rolDeVista` y `programaDeTabOConfigurar`.
+ * closer la trabaje sin navegar. Misma guarda y mismo alcance que el Kanban: `paginaDeOperacion`,
+ * `rolDeVista` y `programaDeOperacion`.
  *
  * Un deal inexistente, de OTRO programa o de un programa que la sesion no ve responde 404,
  * igual que un slug inexistente: no se filtra que el deal existe (ADR 0048).
@@ -51,12 +52,12 @@ type Props = { params: Promise<{ programa: string; id: string }>; searchParams?:
  * en las funciones de `lib/deals/`, que rechazan igual una peticion forjada.
  */
 export default async function FichaDelDealPage({ params, searchParams }: Props) {
-  const session = await paginaConRol(...ROLES_DE_OPERACION);
+  const session = await paginaDeOperacion();
 
   const { programa: slug, id } = await params;
   const { desde } = (await searchParams) ?? {};
   const rol = await rolDeVista(session);
-  const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
+  const programa = await programaDeOperacion(session, rol, slug);
   if (!esIdOpaco(id) || !esRolValido(rol)) notFound();
 
   const datos = await cargarDatosDeFichaDeDeal(db, { programId: programa.id, dealId: id, session, rol });
@@ -82,6 +83,9 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
 
   // Sobre un deal anulado nadie escribe: se ve, marcado, y ya.
   const puedeTrabajar = !ficha.anulado && puedeTrabajarDeal(actor, { ownerUserId: ficha.owner?.id ?? null });
+  // La cédula es de la persona, no del deal: la proyección usa este deal (el servidor mira todos los de la persona).
+  // Un deal anulado no cuenta como deal del lead (el servidor solo mira los vigentes), así que no habilita.
+  const puedeEscribirCedula = puedeFijarCedulaDelLead(actor, ficha.anulado ? [] : [{ ownerUserId: ficha.owner?.id ?? null }], true);
   // Un deal SIN dueño lo puede tomar un closer desde la ficha (ticket 229, A-138): el servidor
   // ya reclama solo en los tres gestos que lo toman (contacto, "Lo estoy trabajando" y Anotar),
   // así que la Transición los ofrece con un aviso. No ensancha `puedeTrabajar`: Acciones,
@@ -138,7 +142,11 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
 
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <div className="space-y-4">
-            <FichaLead ficha={ficha} rutaDelLead={enlaceConVuelta(`/p/${programa.slug}/leads/${ficha.lead.id}`, origenDeEstaFicha)} />
+            <FichaLead
+              ficha={ficha}
+              rutaDelLead={enlaceConVuelta(`/p/${programa.slug}/leads/${ficha.lead.id}`, origenDeEstaFicha)}
+              puedeEscribirCedula={puedeEscribirCedula}
+            />
             <FichaOrigen ficha={ficha} />
             {ubicacionDeCierre ? (
               <FichaCierre

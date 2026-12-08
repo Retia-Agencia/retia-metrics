@@ -32,7 +32,7 @@ status: en curso
   agendas no tiene costo.)*
 - [ ] Por día con "en curso", "Parcial" y CSV; igual al boceto. *(Hecho: «en curso», «Parcial» en Comercial de la columna
   que contiene hoy, CSV `pauta-diaria-…csv` y textos de la celda en día. **Falta** compararlo lado a lado con el boceto.)*
-- [ ] **(Enmienda 13-nov, H-3 de `docs/reportes/revision-hub-metricas-mcp-2026-11-13.md`.) Toda celda que abre una lista
+- [x] **(Enmienda 13-nov, H-3 de `docs/reportes/revision-hub-metricas-mcp-2026-11-13.md`.) Toda celda que abre una lista
   cuenta lo mismo que su lista.** Deuda escrita en el handoff del 11-nov: "ninguna otra celda de la tabla semanal tiene su
   enlace verificado contra su lista"; ese día Asistencia abría un 404 y la barra de agendas decía 4 con una lista de 3.
   Hoy `tests/pauta-semanal.test.ts` lo prueba para Agendadas, Ventas, Vendido y la parte de arriba de las tres tasas.
@@ -42,7 +42,10 @@ status: en curso
   listar). Exhaustivo en compilación (`Record<ClavePautaSemanal, …>`): una fila nueva obliga a decidir. Base sembrada con
   una orgánica, una anulada, otro programa y un deal anulado con llamada vigente (ADR 0038). Cubre también las subfilas
   **Por cuenta** del 416 (`?por_cuenta=1`): cada subfila es de Meta y va en la lista "sin lista", pero el test comprueba
-  que no enlazan a nada.
+  que no enlazan a nada. *(Hecho 7-dic: `tests/pauta-semanal.test.ts` › «414 H-3: toda celda que abre una lista cuenta
+  lo mismo que su lista». `Record<ClavePautaSemanal, …>` exhaustivo; el mapa de enlaces vive ahora en
+  `lib/pauta/evidencia-de-celda-semanal.ts`. Reemplaza al test de 419 de Ventas y Vendido y al renglón de la lista de
+  shows del 507. Todas las celdas cuadraron con su lista; una razón sin valor («—») no trae partes y no se compara.)*
 - [x] Agendas según Meta como fila. *(Rótulo canónico «Agendas de Meta», justo antes de su costo; mismo número que el
   denominador del costo según Meta.)*
 

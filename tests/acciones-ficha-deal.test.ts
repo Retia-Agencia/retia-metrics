@@ -6,6 +6,9 @@ import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import type { Session } from "next-auth";
+import type { ContextoMcp } from "@/lib/mcp/herramientas";
 
 /**
  * Ticket 074: las server actions de la ficha del deal, mordidas como las muerde un atacante
@@ -441,7 +444,7 @@ describe("el customer success solo marca onboarding, por la server action (ticke
     expect((await deal(dealId)).onboardedAt).toBeNull();
   });
 
-  it("ni con membresía toca lo demás: anular y actividad lo rechaza el requireRole", async () => {
+  it("ni con membresía toca lo demás: anular y actividad los rechaza la guarda de operación", async () => {
     const dealId = await dealGanado(programaA);
     auth.mockResolvedValue(sesion(await cs({ conMembresia: true }), "customer_success", null));
     const a = await acciones();
@@ -450,5 +453,114 @@ describe("el customer success solo marca onboarding, por la server action (ticke
     const actividades = await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId));
     expect(await a.registrarActividadAccion({ dealId, tipo: "nota", nota: "forjada" })).toMatchObject({ ok: false });
     expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId))).toHaveLength(actividades.length);
+  });
+});
+
+describe("customer success con «Opera como closer»: trabaja como closer sin perder lo suyo (ADR 0149)", () => {
+  const accionesInbox = () => import("@/app/(app)/p/[programa]/inbox/acciones");
+  const sesionCs = (id: string, operaComoCloser: boolean) => ({ user: { ...sesion(id, "customer_success", null).user, operaComoCloser } });
+
+  async function cs(operaComoCloser: boolean): Promise<string> {
+    const [u] = await db.insert(users).values({ email: `cs${++leadN}@retiagrowth.com`, rol: "customer_success", operaComoCloser }).returning();
+    await db.insert(miembrosPrograma).values({ userId: u.id, programId: programaA, activo: true });
+    return u.id;
+  }
+
+  // Falla si las acciones de operación vuelven a pedir el rol gerente o closer (el customer success con la
+  // capacidad rebotaba en todas y su venta no quedaba en el CRM), o si la puerta se abre sin la capacidad.
+  it("con la capacidad reclama un deal sin dueño y le registra el abono de la venta; sin ella, reclamar rebota", async () => {
+    const [cohorte] = await db.insert(cohorts).values({
+      programId: programaA, codigo: "C1", metaCupos: 10,
+      fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30",
+    }).returning();
+    await skuVirtualDePrueba(db, cohorte.id);
+    const [l] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: `lead${++leadN}@correo.co` }).returning();
+    const [d] = await db.insert(deals).values({ leadId: l.id, programId: programaA, cohortId: cohorte.id, etapa: "atendido", ownerUserId: null, valorVendidoUsd: "1000" }).returning();
+    const linea = await lineaConCupoDePrueba(db, d.id);
+    const [plataforma] = await db.insert(plataformasPago).values({ nombre: "Plataforma 519" }).returning();
+
+    auth.mockResolvedValue(sesionCs(await cs(false), false));
+    expect(await (await accionesInbox()).reclamarDealAccion({ dealId: d.id })).toMatchObject({ ok: false });
+    expect((await deal(d.id)).ownerUserId).toBeNull();
+
+    const juanjo = await cs(true);
+    auth.mockResolvedValue(sesionCs(juanjo, true));
+    expect(await (await accionesInbox()).reclamarDealAccion({ dealId: d.id })).toEqual({ ok: true });
+    expect((await deal(d.id)).ownerUserId).toBe(juanjo);
+    const r = await (await acciones()).registrarAbonoAccion({
+      dealId: d.id, lineaId: linea.id, fecha: "2026-09-28", monto: "300", plataformaId: plataforma.id,
+      comprobanteUrl: "https://drive.google.com/c",
+    });
+    expect(r).toMatchObject({ ok: true });
+    expect(await db.select().from(abonos).where(eq(abonos.dealId, d.id))).toEqual([expect.objectContaining({ registradoPorUserId: juanjo })]);
+  });
+
+  // Falla si la capacidad le quita al customer success el onboarding de los students de otros dueños
+  // (`puedeMarcarOnboarding` lo negaba a todo el que trabaja leads salvo en sus propios deals).
+  it("con la capacidad sigue marcando el onboarding de un student de otro dueño", async () => {
+    const [l] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: `lead${++leadN}@correo.co` }).returning();
+    const [d] = await db.insert(deals).values({ leadId: l.id, programId: programaA, etapa: "ganado_parcial", ownerUserId: closerA }).returning();
+    auth.mockResolvedValue(sesionCs(await cs(true), true));
+    expect(await (await acciones()).marcarOnboardedAccion({ dealId: d.id })).toEqual({ ok: true });
+    expect((await deal(d.id)).onboardedAt).not.toBeNull();
+  });
+});
+
+describe("paid trafficker con «Opera como closer»: el programa operativo exige su membresía (ADR 0149)", () => {
+  const sesionPt = (id: string) => ({ user: { ...sesion(id, "paid_trafficker", null).user, operaComoCloser: true } });
+
+  async function ptConCapacidad(conMembresia: boolean): Promise<string> {
+    const [u] = await db.insert(users).values({ email: `pt${++leadN}@retiagrowth.com`, rol: "paid_trafficker", operaComoCloser: true }).returning();
+    if (conMembresia) await db.insert(miembrosPrograma).values({ userId: u.id, programId: programaA, activo: true });
+    return u.id;
+  }
+
+  async function dealContactado(ownerUserId: string) {
+    const [l] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: `lead${++leadN}@correo.co` }).returning();
+    const [d] = await db.insert(deals).values({ leadId: l.id, programId: programaA, etapa: "contactado", ownerUserId }).returning();
+    await db.insert(dealActividades).values({ dealId: d.id, tipo: "contacto", canal: "whatsapp", userId: ownerUserId });
+    return d.id;
+  }
+
+  // Falla si una acción de operación vuelve a mirar solo alcance y dueño: su alcance de pauta ve todo
+  // programa, así que con la membresía revocada seguía moviendo el deal que era suyo.
+  it("con la membresía revocada ya no mueve el deal que es suyo", async () => {
+    const pt = await ptConCapacidad(true);
+    const antes = await dealContactado(pt);
+    const despues = await dealContactado(pt);
+    auth.mockResolvedValue(sesionPt(pt));
+    expect(await (await accionesMover()).moverDeal({ dealId: antes, a: "calificado" })).toEqual({ ok: true });
+
+    await db.update(miembrosPrograma).set({ activo: false }).where(eq(miembrosPrograma.userId, pt));
+    expect(await (await accionesMover()).moverDeal({ dealId: despues, a: "calificado" })).toMatchObject({ ok: false, status: 404 });
+    expect((await deal(despues)).etapa).toBe("contactado");
+  });
+
+  // Falla si el menú y `/recursos` vuelven a ofrecer la operación en todo programa del alcance de pauta:
+  // con membresía solo en A, el paid trafficker opera A y no B; el gerente, los dos sin preguntar nada.
+  it("los programas que opera, entre los visibles, son los de su membresía", async () => {
+    const { operativosEntre } = await import("@/lib/auth/operacion");
+    const pt = await ptConCapacidad(true);
+    const visibles = [{ id: programaA, slug: "a" }, { id: programaB, slug: "b" }];
+    expect(await operativosEntre(db, { userId: pt, rol: "paid_trafficker", operaComoCloser: true }, visibles)).toEqual([visibles[0]]);
+    expect(await operativosEntre(db, { userId: gerente, rol: "gerente", operaComoCloser: false }, visibles)).toEqual(visibles);
+  });
+
+  // Falla si los buscadores vuelven a resolver el programa solo por alcance: sin membresía, el paid
+  // trafficker con la capacidad leía los leads de todo programa de su alcance de pauta.
+  it("sin membresía no lee leads ni por el buscador de la app ni por el MCP; con ella, sí", async () => {
+    await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "ana.buscada@correo.co", nombre: "Ana Buscada" });
+    const pt = await ptConCapacidad(false);
+    auth.mockResolvedValue(sesionPt(pt));
+    const { buscarLeadsAccion } = await import("@/app/(app)/p/[programa]/leads/acciones");
+    expect(await buscarLeadsAccion({ programaSlug: "a", texto: "ana" })).toEqual({ ok: false, error: "Ese programa no existe." });
+
+    const { buscarLeadsMcp, buscarMcp } = await import("@/lib/mcp/herramientas/operacion");
+    const ctx: ContextoMcp = { db, rol: "paid_trafficker", tokenId: crypto.randomUUID(), escritura: false, session: sesionPt(pt) as unknown as Session };
+    await expect(buscarLeadsMcp.ejecutar(ctx, buscarLeadsMcp.entrada.parse({ programa: "a", q: "ana" }))).rejects.toThrow("No existe ese programa");
+    expect((await buscarMcp.ejecutar(ctx, buscarMcp.entrada.parse({ texto: "Ana Buscada" }))).estructurado.programas).toEqual([]);
+
+    await db.insert(miembrosPrograma).values({ userId: pt, programId: programaA, activo: true });
+    expect(await buscarLeadsAccion({ programaSlug: "a", texto: "ana" })).toMatchObject({ ok: true, leads: [expect.anything()] });
   });
 });

@@ -243,6 +243,17 @@ describe("/mi-espacio (ticket 172)", () => {
     expect(textoDelArbol(arbol)).not.toContain("pídele a tu gerente");
   });
 
+  // Falla si el gerente que opera como closer, sin membresías, vuelve a quedar en el mensaje A-04
+  // en vez de trabajar en los programas de su alcance (ADR 0148).
+  it("el gerente con `operaComoCloser` y sin membresías no ve A-04: trabaja en su alcance (Mi día)", async () => {
+    auth.mockResolvedValue({ user: { ...sesionGerente.user, operaComoCloser: true } });
+    membresiasConCalendlyDe.mockResolvedValue([]);
+    programasVisibles.mockResolvedValue([PROG_A]);
+    const arbol = await renderizar();
+    expect(textoDelArbol(arbol)).not.toContain("pídele a tu gerente");
+    expect(tieneComponente(arbol, "TabMiDia")).toBe(true);
+  });
+
   it("el gerente NO ve las secciones del closer (solo lo de su rol)", async () => {
     auth.mockResolvedValue(sesionGerente);
     programasVisibles.mockResolvedValue([PROG_A]);

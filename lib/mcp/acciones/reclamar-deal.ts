@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { reclamarDeal } from "@/lib/deals/reclamar";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -24,7 +25,7 @@ export const reclamarDealMcp: AccionMcp<typeof argumentos> = {
   cuandoUsarla: "Cuando un deal no tiene responsable y la persona lo va a trabajar.",
   argumentos,
   ejemplo: { deal_id: "00000000-0000-4000-8000-000000000000" },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{ id: entrada.deal_id }],
   async revisar(db, actor, objetivo) {
     const antes = await estadoParaAccionDeal(db, objetivo.id);
@@ -41,6 +42,7 @@ export const reclamarDealMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo.id),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

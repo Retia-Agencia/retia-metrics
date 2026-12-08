@@ -139,16 +139,16 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
 // tabla del 437 (dev:local, datos reales). El tope es EXACTO: si una página usa menos, el guardián falla
 // con el número nuevo, y se baja en el mismo commit (el trinquete nunca queda holgado).
 const PAGINAS = {
-  "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 170, // 508: tres programas cargan el Hub completo; las ventas del embudo se leen una vez para todos.
+  "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 160, // 508: tres programas cargan el Hub completo; las ventas del embudo se leen una vez para todos.
     escalaConProgramas: true, cargar: datosDelHub("comercial") },
-  "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 145, escalaConProgramas: true, cargar: datosDelHub("pauta") },
-  "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 136, escalaConProgramas: true, cargar: datosDelHub("dinero") },
-  "/hub?seccion=objetivos": { pagina: "app/(app)/hub/page.tsx", tope: 103, escalaConProgramas: true, cargar: datosDelHub("objetivos") },
+  "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 29, escalaConProgramas: false, cargar: datosDelHub("pauta") }, // 438: la tabla de Pauta de todos, con ROAS y costo por agenda, se lee por conjunto.
+  "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 126, escalaConProgramas: true, cargar: datosDelHub("dinero") },
+  "/hub?seccion=objetivos": { pagina: "app/(app)/hub/page.tsx", tope: 93, escalaConProgramas: true, cargar: datosDelHub("objetivos") },
   "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 37, // 506: salen las consultas del reporte que no alimentaban tarjetas de Objetivos.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("objetivos") },
   "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },
-  "/p/[programa]/hub?seccion=pauta": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 22, escalaConProgramas: false, cargar: datosDelHubDelPrograma("pauta") },
+  "/p/[programa]/hub?seccion=pauta": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 20, escalaConProgramas: false, cargar: datosDelHubDelPrograma("pauta") },
   "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 54, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") }, // 507: +1, la caja partida por origen (una lectura agrupada).
   "/mi-espacio (closer)": {
     pagina: "app/(app)/mi-espacio/page.tsx",
@@ -173,13 +173,13 @@ const PAGINAS = {
   },
   "/ajustes/catalogos": { pagina: "app/(app)/ajustes/catalogos/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db) => cargarDatosDeCatalogos(db) },
   "/ajustes/migracion": { pagina: "app/(app)/ajustes/migracion/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMigracion(db, { slugPedido: s.programas[0]!.slug }) },
-  "/ajustes/salud": { pagina: "app/(app)/ajustes/salud/page.tsx", tope: 22, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeSalud(db, { slugPedido: s.programas[0]!.slug, hoy: HOY, ahora: new Date(`${HOY}T12:00:00-05:00`), fetchCalendly: async () => new Response("{}") }) },
+  "/ajustes/salud": { pagina: "app/(app)/ajustes/salud/page.tsx", tope: 20, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeSalud(db, { slugPedido: s.programas[0]!.slug, hoy: HOY, ahora: new Date(`${HOY}T12:00:00-05:00`), fetchCalendly: async () => new Response("{}") }) },
   "/ajustes/usuarios": { pagina: "app/(app)/ajustes/usuarios/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeUsuarios(db, { userId: s.closerId, rol: "developer" }) },
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
   "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) },
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },
   "/nerd-stats": { pagina: "app/(app)/nerd-stats/page.tsx", tope: 16, escalaConProgramas: false, cargar: (db) => cargarDatosDeNerdStats(db) },
-  "/recursos": { pagina: "app/(app)/recursos/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeRedireccionARecursos(db, { userId: s.closerId, rol: "closer" }) },
+  "/recursos": { pagina: "app/(app)/recursos/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeRedireccionARecursos(db, { userId: s.closerId, rol: "closer", operaComoCloser: false }) },
   "/oauth/autorizar": { pagina: "app/oauth/autorizar/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db) => cargarDatosDeAutorizacion(db, { params: { client_id: "https://cliente.paginas.test/cimd", redirect_uri: "https://cliente.paginas.test/callback", response_type: "code", code_challenge_method: "S256", code_challenge: "a".repeat(43) } }) },
   "/p/[programa]/calls": { pagina: "app/(app)/p/[programa]/calls/page.tsx", tope: 9, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeCalls(db, { session: sesionCloser(s), programId: s.programas[0]!.id, busqueda: {} }) },
   "/p/[programa]/deals": { pagina: "app/(app)/p/[programa]/deals/page.tsx", tope: 23, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeDeals(db, { session: sesionCloser(s), programId: s.programas[0]!.id, busqueda: {}, vistaRecordada: null }) }, // +1 (512): ciclos de las líneas, una lectura por lotes; no crece con deals.

@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { puedeVerOperacion } from "@/lib/auth/roles";
-import { registrarAbono } from "@/lib/deals/abonos";
+import { registrarAbono, type AbonoRegistrado } from "@/lib/deals/abonos";
 import { exigirDealVisible } from "@/lib/deals/alcance";
 import {
   estadoParaAccionDeal,
@@ -8,7 +7,9 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
+import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono se registra a mano en la app, donde se adjunta el archivo y se revisa antes de mover el deal.";
 
@@ -16,8 +17,8 @@ const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida."),
   monto: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Monto inválido.").max(30),
-  concepto: z.enum(["ticket", "adicional"]),
   nota: z.string().trim().max(500).optional(),
+  linea_id: z.string().uuid("Línea inválida.").optional(),
   plataforma_id: z.string().uuid("Plataforma inválida."),
   confirmar_sobrepago: z.boolean().optional(),
   comprobante_url: z.string({ error: MENSAJE_COMPROBANTE_MCP })
@@ -39,28 +40,28 @@ async function ejecutar(
     fecha: objetivo.datos.fecha,
     monto: objetivo.datos.monto,
     moneda: "USD",
-    concepto: objetivo.datos.concepto,
     nota: objetivo.datos.nota,
+    lineaId: objetivo.datos.linea_id,
     plataformaId: objetivo.datos.plataforma_id,
     confirmarSobrepago: objetivo.datos.confirmar_sobrepago,
     comprobanteUrl: objetivo.datos.comprobante_url,
   }, { origen: "mcp" });
 }
 
-export const registrarAbonoMcp: AccionMcp<typeof argumentos> = {
+export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = {
   clave: "registrar_abono",
   titulo: "Registrar abono",
-  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. ${MENSAJE_COMPROBANTE_MCP}`,
+  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. ${MENSAJE_COMPROBANTE_MCP}`,
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
     fecha: "2026-11-13",
     monto: "500.00",
-    concepto: "ticket",
+    linea_id: "00000000-0000-4000-8000-000000000002",
     plataforma_id: "00000000-0000-4000-8000-000000000001",
     comprobante_url: "https://example.com/comprobante",
   },
-  puede: (contexto) => puedeVerOperacion(contexto.rol),
+  puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (entrada) => [{ id: entrada.deal_id, datos: entrada }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
@@ -85,6 +86,7 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionAbonos(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: (registrado): CreadoMcp[] => [{ tipo: "abono", id: registrado.abonoId }],
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "abonos" && evento.esCreacion),
   seDeshace: true,
   efectoExterno: false,
