@@ -10,7 +10,7 @@
 
 ```
 Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, una por frente).
-Lee AGENTS.md y las entradas «8-dic (noche, 4)…», «8-dic (noche, 3)…», «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
+Lee AGENTS.md y las entradas «8-dic (noche, 5)…», «8-dic (noche, 4)…», «8-dic (noche, 3)…», «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
 Sigue (9-dic): medir la fase 1 del 526 (24 h de `vercel logs --query costo` desde el deploy de fb0d9c60, 8-dic 14:46, buscar `identicas > 0`) y arrancar su fase 2; el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
@@ -23,6 +23,21 @@ Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 8-dic (noche, 5) · Recorrido local closer y gerente: #239, #240 y #241 en main (orquestadora; hijas en Sonnet, Codex revisa)
+- **Recorrido (`dev:local`, base local con la 0176 aplicada):** 38 rutas de closer y 81 de gerente en 200, sin `NaN`,
+  `undefined` ni fechas inválidas; 375 px sin desbordes en la ficha (A-16 cerrada: ya no se reproduce). Casos borde de
+  acciones: Anotar vacío y solo espacios bloqueados; pago 0 rechazado; sobrepago avisa; pago completo → Completo; anular →
+  Atendido y valor vendido a «—»; parcial → Pago Parcial con saldo 497; Students, Kanban y Mi espacio › Métricas cuadran.
+- **En main (squash, CI verde, Codex):** #239 (`3cd93267`, A-191 y A-192: «Sobrepago USD 79,70» en vez de «Por cobrar
+  USD -79,70» en la línea del SKU, Kanban, Students y el MCP; `usd`/`cop`/`monto` escriben «−USD 300,00»; Codex cazó el
+  aviso de pago con saldo negativo y el borde `usd(-0.005)`, corregidos antes del merge), #240 (`cce08460`, A-193:
+  `puedeRegistrarAbono` en `lib/deals/permiso.ts`, el gerente sin «Opera como closer» ya no ve entradas a registrar
+  pago), #241 (`984980c0`, A-194, 526: `razonDinamica` y `/media` sin idénticas; medido en local tras el merge: 0).
+- **Abiertas sin ticket:** A-195 (la vista previa de Deshacer un abono no anuncia que la etapa baja) y A-196 (toast antes
+  que la pantalla en `dev:local`; medir en producción).
+- **Base local:** el deal `f38d768c` (Cita confirmada P1 03) quedó en Ganado Pago Parcial con un abono de USD 300 y una
+  nota de prueba en `dfb544e0`; es la base desechable, no producción.
 
 ### 8-dic (noche, 4) · 358 y 359 done; 526 abierto con la fase 1 en main (orquestadora; hija en Opus, Codex revisa)
 - **Decisiones de Mani:** DM-1 «No hace falta» (WhatsApp y «fbclid» en «Estado del intake» quedan como están); puntos 5 y 6
