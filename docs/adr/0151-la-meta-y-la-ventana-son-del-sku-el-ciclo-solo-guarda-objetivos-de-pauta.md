@@ -23,10 +23,14 @@ Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 
    cupos.** Un SKU que cuenta como cupo exige ventana y meta al crearse o editarse; un SKU sin cupo (el 1:1) no lleva
    meta y su ventana es opcional (sin ventana se vende mientras esté activo). La fecha límite de pago de un deal sale del
    inicio de clases de su SKU; con varios, el más temprano.
-2. **Dos ciclos distintos de un programa no comparten días de venta; los SKUs de un mismo ciclo sí.** El ciclo es el
-   número N del SKU: mismo programa y mismo N son el mismo ciclo. La garantía vive en la base (`EXCLUDE` sobre los SKUs:
-   mismo programa, ciclo distinto, rangos que se tocan) y se valida al crear y al editar. Reemplaza la regla por
-   programa del ADR 0123.
+2. **Los periodos de dos ciclos distintos de un programa no se cruzan; los SKUs de un mismo ciclo venden cuando
+   quieran.** El ciclo es el número N del SKU: mismo programa y mismo N son el mismo ciclo. Su **periodo** va del primer
+   inicio al último cierre de ventas de sus SKUs (cualquier estado). No basta con que ningún SKU de C4 se cruce con uno
+   de C5: si C4 vende del 1 al 10 y del 20 al 30 y C5 del 12 al 18, el periodo de C4 contiene a C5 y su pauta se
+   contaría dos veces (corrección del 8-dic, revisión de la fase 2). El periodo se guarda derivado en la fila del ciclo
+   (`cohorts.fecha_inicio_ventas` / `fecha_cierre_ventas`), lo escribe una sola función en la misma transacción que
+   cualquier cambio de SKU, nadie lo edita a mano, y la `EXCLUDE` del ADR 0123 sigue sobre él: la garantía vive en la
+   base. El ADR 0123 cambia de sentido (de ventana declarada del ciclo a periodo derivado de sus SKUs), no de regla.
 3. **«¿Qué ciclo vende hoy?»** (Hub, Juanito, semáforo, alertas) es el ciclo con algún SKU cuya ventana contiene hoy.
    Por el punto 2 hay uno o ninguno. Sin ninguno, la cifra lo dice como hoy («sin ciclo vendiendo»).
 4. **La meta del programa es la suma de las metas de cupos de los SKUs con cupo del ciclo que vende.** Son cupos del
@@ -53,6 +57,7 @@ Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 
 | Alternativa | Por qué no |
 |---|---|
 | Una meta y una ventana por ciclo (ADR 0139) | Mani, 8-dic: cada SKU fija su propia meta y ventana |
+| No cruce SKU contra SKU (`EXCLUDE` en `skus`) | Deja pasar ciclos intercalados (C4 del 1 al 10 y del 20 al 30, C5 del 12 al 18): el periodo de C4 contiene a C5 |
 | Sin ninguna regla de solape | Mani la propuso; se descartó al ver que los objetivos de pauta del ciclo contarían dos veces la inversión de los días en que C4 y C5 venden a la vez |
 | No solape por programa (ADR 0123 tal cual) | Impide que Virtual C4 y Presencial C4 vendan a la vez |
 | Inversión de días cruzados al ciclo más nuevo, o «—» | Más reglas que explicar; prohibir el cruce al crear es más simple y no miente |
