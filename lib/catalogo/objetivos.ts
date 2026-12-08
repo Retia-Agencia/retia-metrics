@@ -3,6 +3,7 @@ import { z } from "zod";
 import { editaObjetivo, esAdministrador, type Rol } from "@/lib/auth/roles";
 import { cohorts, objetivos } from "@/lib/db/schema";
 import { esViolacionCheck } from "@/lib/db/errores";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ErrorDeApp } from "@/lib/errors";
@@ -89,6 +90,8 @@ export interface ObjetivoDeCohorte {
 }
 
 type ActorObjetivos = { id: string; rol: Rol };
+/** Quién pidió la escritura queda en el rastro: la app por defecto, el MCP cuando lo dice. */
+type OpcionesObjetivo = { origen?: OrigenOperativo };
 type BaseConTransaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
 function catalogo(db: Db, nota?: string) {
@@ -229,25 +232,39 @@ async function normalizarEscritura<T>(fn: () => Promise<T>): Promise<T> {
   });
 }
 
-async function crearEnTransaccion(db: Db, actor: ActorObjetivos, input: EntradaObjetivo, nota?: string) {
+async function crearEnTransaccion(db: Db, actor: ActorObjetivos, input: EntradaObjetivo, nota?: string, origen: OrigenOperativo = "app") {
   const datos = esquemaObjetivo.parse(input);
   if (!METRICAS_OFRECIDAS.includes(datos.metrica)) {
     throw new ErrorDeApp("Esa métrica todavía no tiene quien la lea.", 400);
   }
   await validarReparto(db, datos);
-  return aObjetivo((await catalogo(db, nota).crear(actor.id, datos)) as typeof objetivos.$inferSelect);
+  return aObjetivo((await catalogo(db, nota).crear(actor.id, datos, origen)) as typeof objetivos.$inferSelect);
 }
 
-export async function crearObjetivo(db: Db, actor: ActorObjetivos, input: EntradaObjetivo) {
+export async function crearObjetivo(db: Db, actor: ActorObjetivos, input: EntradaObjetivo, opciones: OpcionesObjetivo = {}) {
   return normalizarEscritura(async () => {
     const datos = esquemaObjetivo.parse(input);
     exigirEdicion(actor, datos.metrica);
     await exigirProgramaEnAlcance(db, actor, await programaDeCohorte(db, datos.cohortId), "No puedes cambiar objetivos de este programa.");
-    return (db as unknown as BaseConTransaccion).transaction((tx) => crearEnTransaccion(tx, actor, input));
+    return (db as unknown as BaseConTransaccion).transaction((tx) => crearEnTransaccion(tx, actor, input, undefined, opciones.origen));
   });
 }
 
-export async function editarObjetivo(db: Db, actor: ActorObjetivos, id: string, input: EntradaObjetivo) {
+/**
+ * "Guardar" de la pantalla Programa: con `id` edita ese objetivo y sin él crea uno. LA función de la server action y de la
+ * acción del MCP; `creado` dice cuál de las dos pasó (el MCP devuelve el id solo de lo que creó).
+ */
+export async function guardarObjetivo(
+  db: Db,
+  actor: ActorObjetivos,
+  input: EntradaObjetivo & { id?: string },
+  opciones: OpcionesObjetivo = {},
+): Promise<{ objetivo: ObjetivoDeCohorte; creado: boolean }> {
+  if (input.id) return { objetivo: await editarObjetivo(db, actor, input.id, input, opciones), creado: false };
+  return { objetivo: await crearObjetivo(db, actor, input, opciones), creado: true };
+}
+
+export async function editarObjetivo(db: Db, actor: ActorObjetivos, id: string, input: EntradaObjetivo, opciones: OpcionesObjetivo = {}) {
   return normalizarEscritura(() =>
     (db as unknown as BaseConTransaccion).transaction(async (tx) => {
       const [actual] = await tx.select().from(objetivos).where(eq(objetivos.id, id)).for("update");
@@ -261,12 +278,12 @@ export async function editarObjetivo(db: Db, actor: ActorObjetivos, id: string, 
         throw new ErrorDeApp("Esa métrica todavía no tiene quien la lea.", 400);
       }
       await validarReparto(tx, datos, { excluirId: id, incluir: actual.activo });
-      return aObjetivo((await catalogo(tx).editar(actor.id, id, datos)) as typeof objetivos.$inferSelect);
+      return aObjetivo((await catalogo(tx).editar(actor.id, id, datos, opciones.origen)) as typeof objetivos.$inferSelect);
     }),
   );
 }
 
-export async function borrarObjetivo(db: Db, actor: ActorObjetivos, id: string) {
+export async function borrarObjetivo(db: Db, actor: ActorObjetivos, id: string, opciones: OpcionesObjetivo = {}) {
   return normalizarEscritura(() =>
     (db as unknown as BaseConTransaccion).transaction(async (tx) => {
       const [actual] = await tx
@@ -277,7 +294,7 @@ export async function borrarObjetivo(db: Db, actor: ActorObjetivos, id: string) 
       if (!actual) throw new ErrorDeApp("No existe un objetivo con ese id.", 404);
       exigirEdicion(actor, actual.metrica);
       await exigirProgramaEnAlcance(tx, actor, await programaDeCohorte(tx, actual.cohortId), "No puedes cambiar objetivos de este programa.");
-      return catalogo(tx).borrarSiNoSeUso(actor.id, id);
+      return catalogo(tx).borrarSiNoSeUso(actor.id, id, opciones.origen);
     }),
   );
 }
@@ -291,6 +308,7 @@ export async function copiarObjetivos(
   db: Db,
   actor: ActorObjetivos,
   ids: { desdeCohorteId: string; haciaCohorteId: string },
+  opciones: OpcionesObjetivo = {},
 ): Promise<ObjetivoDeCohorte[]> {
   if (!esAdministrador(actor.rol)) {
     throw new ErrorDeApp("Solo quien administra cambia este objetivo.", 403);
@@ -328,7 +346,7 @@ export async function copiarObjetivos(
             metrica: fila.metrica,
             meta: fila.meta,
             aceptable: fila.aceptable,
-          }),
+          }, undefined, opciones.origen),
         );
       }
       return copiados;

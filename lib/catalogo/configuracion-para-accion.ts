@@ -1,0 +1,111 @@
+import { createHash } from "node:crypto";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
+import { cohorts, objetivos, umbralesAlerta } from "@/lib/db/schema";
+import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
+import type { Db } from "@/lib/db/tipos";
+import { num } from "@/lib/format";
+import { DEFINICION_METRICAS_OBJETIVO, type MetricaObjetivo } from "@/lib/objetivos/metricas";
+import { NOMBRE_DE_METRICA_CON_UMBRAL, type MetricaConUmbral } from "./umbrales";
+
+/**
+ * Lecturas de objetivos y umbrales para las acciones del MCP (ticket 386, configuración): el estado que se muestra
+ * antes de confirmar y la huella que detecta un cambio entre la vista previa y el sí. Vive aquí y no en `lib/mcp/`
+ * porque el guardián del MCP prohíbe el SQL fuera de token, sesión, bitácora y vistas previas.
+ */
+
+const huella = (estado: unknown) => createHash("sha256").update(textoDeBitacora(estado) ?? "null").digest("hex");
+
+export async function leerCohorteParaAccion(db: Db, id: string) {
+  const [cohorte] = await db
+    .select({ id: cohorts.id, programId: cohorts.programId, codigo: cohorts.codigo })
+    .from(cohorts)
+    .where(eq(cohorts.id, id));
+  return cohorte ?? null;
+}
+
+/**
+ * El objetivo por lo que lo identifica ante una persona: cohorte, métrica y área (el índice único de la tabla). Ninguna
+ * lectura del MCP lista ids de objetivos, así que las acciones se piden por esta clave y no por un id que nadie tiene.
+ */
+export async function leerObjetivoPorClaveParaAccion(
+  db: Db,
+  clave: { cohortId: string; metrica: MetricaObjetivo; area: string | null },
+  bloquear = false,
+) {
+  const consulta = db.select().from(objetivos).where(and(
+    eq(objetivos.cohortId, clave.cohortId),
+    eq(objetivos.metrica, clave.metrica),
+    clave.area === null ? isNull(objetivos.area) : eq(objetivos.area, clave.area),
+  ));
+  const [fila] = bloquear ? await consulta.for("update") : await consulta;
+  return fila ?? null;
+}
+
+type FilaObjetivo = { metrica: MetricaObjetivo; area: string | null; meta: string | number; aceptable: string | number | null };
+
+/** Un valor con su unidad visible: la moneda se dice (COP), nunca se convierte. */
+export function valorDeObjetivoConUnidad(metrica: MetricaObjetivo, valor: string | number): string {
+  const { unidad } = DEFINICION_METRICAS_OBJETIVO[metrica];
+  const numero = Number(valor);
+  if (unidad === "COP") return `${num(numero)} COP`;
+  if (unidad === "razon") return `${num(numero, 2)} ×`;
+  if (unidad === "porcentaje") return `${num(numero, 2)}%`;
+  return num(numero, 2);
+}
+
+/** Cómo lo lee la pantalla: «verde hasta/desde X», «amarillo hasta/desde Y», con el área como ella (Total si no hay). */
+export function resumenDeObjetivo(fila: FilaObjetivo) {
+  const definicion = DEFINICION_METRICAS_OBJETIVO[fila.metrica];
+  const preposicion = definicion.sentido === "menor_es_mejor" ? "hasta" : "desde";
+  return {
+    metrica: definicion.nombre,
+    area: fila.area === null ? "Total" : NOMBRE_DE_AREA[fila.area as keyof typeof NOMBRE_DE_AREA] ?? fila.area,
+    verde: `${preposicion} ${valorDeObjetivoConUnidad(fila.metrica, fila.meta)}`,
+    amarillo: fila.aceptable === null ? null : `${preposicion} ${valorDeObjetivoConUnidad(fila.metrica, fila.aceptable)}`,
+  };
+}
+
+/** Crear no tiene objetivo previo: la huella es la cohorte y los objetivos que ya tiene (un alta concurrente la cambia). */
+export async function huellaDeCohorteParaObjetivos(db: Db, cohortId: string, bloquear?: true): Promise<string | null> {
+  const consulta = db.select({ id: cohorts.id, metaCupos: cohorts.metaCupos }).from(cohorts).where(eq(cohorts.id, cohortId));
+  const [cohorte] = bloquear ? await consulta.for("update") : await consulta;
+  if (!cohorte) return null;
+  const filas = await db.select().from(objetivos).where(eq(objetivos.cohortId, cohortId));
+  return huella({ cohorte, objetivos: filas.sort((a, b) => a.id.localeCompare(b.id)) });
+}
+
+/** Copiar mira las dos cohortes: la de origen (lo que se copia) y la de destino (que debe seguir vacía). */
+export async function huellaDeCopiaDeObjetivos(
+  db: Db,
+  ids: { desdeCohorteId: string; haciaCohorteId: string },
+  bloquear?: true,
+): Promise<string | null> {
+  const consulta = db.select({ id: cohorts.id }).from(cohorts).where(inArray(cohorts.id, [ids.desdeCohorteId, ids.haciaCohorteId]));
+  const encontradas = bloquear ? await consulta.for("update") : await consulta;
+  if (encontradas.length < new Set([ids.desdeCohorteId, ids.haciaCohorteId]).size) return null;
+  const filas = await db.select().from(objetivos).where(inArray(objetivos.cohortId, [ids.desdeCohorteId, ids.haciaCohorteId]));
+  return huella(filas.sort((a, b) => a.id.localeCompare(b.id)));
+}
+
+export async function leerUmbralParaAccion(db: Db, programId: string, metrica: MetricaConUmbral, bloquear = false) {
+  const consulta = db.select().from(umbralesAlerta)
+    .where(and(eq(umbralesAlerta.programId, programId), eq(umbralesAlerta.metrica, metrica)));
+  const [fila] = bloquear ? await consulta.for("update") : await consulta;
+  return fila ?? null;
+}
+
+export function resumenDeUmbral(fila: { metrica: MetricaConUmbral; aceptable: string | number; diasSeguidos: number; activo: boolean }) {
+  return {
+    metrica: NOMBRE_DE_METRICA_CON_UMBRAL[fila.metrica],
+    // Como la pantalla (`bajo ${aceptable}%`): 80 sin ceros sobrantes.
+    aceptable: `${Number(fila.aceptable)}% de cumplimiento`,
+    dias_seguidos: `${fila.diasSeguidos} días hábiles seguidos`,
+    activo: fila.activo,
+  };
+}
+
+/** Un solo umbral por programa y métrica: la huella es esa fila (o su ausencia, que también es un estado). */
+export async function huellaDeUmbral(db: Db, programId: string, metrica: MetricaConUmbral, bloquear?: true): Promise<string> {
+  return huella(await leerUmbralParaAccion(db, programId, metrica, bloquear === true));
+}

@@ -5,7 +5,7 @@
  * `tipo` es una unión CERRADA: cada tipo es una tabla con id propio que otra acción o lectura recibe.
  * Cuenta lo que la acción abre, no lo que edita ni los rastros internos (bitácora, notas de sistema).
  */
-export const TIPOS_DE_CREADO = ["persona", "deal", "llamada", "abono", "actividad", "sku", "linea", "cohorte"] as const;
+export const TIPOS_DE_CREADO = ["persona", "deal", "llamada", "abono", "actividad", "sku", "linea", "cohorte", "objetivo"] as const;
 
 export type TipoDeCreadoMcp = (typeof TIPOS_DE_CREADO)[number];
 

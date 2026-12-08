@@ -99,7 +99,7 @@ Las consultas son de solo lectura. Las escrituras siguen el molde preparar → c
 Las acciones disponibles son `mover_etapa`, `deshacer_evento`, `marcar_show`, `pegar_grain`,
 `corregir_resultado`, `registrar_abono`, `cambiar_plataforma_de_abono`, `anular_deal`,
 `anular_abono`, `anular_llamada`, `marcar_fallida`, `asignar_llamada_suelta`, `reasignar_deal`, `proxima_cohorte`,
-`asignar_proxima_cohorte` (varios deals a la vez), `editar_deal`, `agendar_llamada` y `reagendar_llamada`. Todas llaman el mismo caso de uso que la app y vuelven a
+`asignar_proxima_cohorte` (varios deals a la vez), `editar_deal`, `agendar_llamada`, `reagendar_llamada`, `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos` y `guardar_umbral`. Todas llaman el mismo caso de uso que la app y vuelven a
 validar el alcance: un deal, una llamada o un abono de otro programa responde 404 y no revela que
 existe.
 
@@ -139,6 +139,22 @@ pantalla (origen `mcp` en el rastro) y ninguna se deshace en un paso:
 y `marcar_novedad_vista` (solo las novedades propias: `ubicar` recibe a quien actúa y la de otra persona responde «No existe esa novedad» desde preparar, además de que la escritura filtra por usuario; «abrir» en la app es esta acción más navegar, y en el MCP la vista previa
 trae el `deal_id` para `ficha_de_deal`). `crear_deal` y `crear_persona` salen de la decisión de «fuera por ahora» del 386.
 
+**Configuración, tanda 1 (386, 8-dic: objetivos y umbrales).** Cuatro acciones, cada una con la misma función de `lib/catalogo/` que su
+pantalla (Programa › Objetivos y Programa › Ventas › Alertas por persistencia) y rastro en `change_log` con origen `mcp` (el molde de catálogo
+recibe el origen como último parámetro, por defecto `app`; el catálogo y sus reglas no cambian). Ninguna se deshace en un paso.
+
+| Acción | Quién (función central) | Qué hace |
+|---|---|---|
+| `guardar_objetivo` | `editaObjetivo`: administración siempre; paid trafficker solo en métricas de pauta y solo si abre la operación del programa (`editaObjetivosEnMcp`, ADR 0149) | Fija el verde y el amarillo de una métrica de una cohorte; crea si no existe y cambia si existe. La vista previa dice el valor actual → el nuevo con su unidad (COP, ×, %, conteo). |
+| `quitar_objetivo` | igual que `guardar_objetivo` | Borra el objetivo (queda en el historial); la vista previa lo avisa y dice que no se deshace. |
+| `copiar_objetivos` | `esAdministrador` | Copia los objetivos activos de una cohorte a otra del mismo programa que no tenga ninguno; la vista previa lista cuáles. |
+| `guardar_umbral` | `configuraPrograma` | Fija el cumplimiento mínimo y los días hábiles seguidos de la alerta de Meta del mes o de la cohorte; crea o cambia. |
+
+Un objetivo se pide por cohorte, métrica y área (el índice único de la tabla), no por id, porque ninguna lectura del MCP lista ids de objetivos.
+Quitar y copiar fijan el programa por la cohorte (una cohorte de otro programa responde «No existe esa cohorte en este programa.»). El paid
+trafficker sin «Opera como closer» no ve estas acciones: la puerta del programa no se le abre (la lista de `puerta: "alcance"` es cerrada, ADR 0149),
+así que abrirle sus objetivos de pauta exige ese ADR.
+
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa` y `registrar_abono`
 devuelven un evento para deshacer. `registrar_abono` devuelve el evento de creación del abono: al deshacerlo, el abono deja de contar
 y el deal recalcula su etapa. `marcar_show`, `pegar_grain`, `corregir_resultado`,
@@ -162,15 +178,15 @@ fila (revisión adversarial del 13-nov): si la fila falla, no queda ninguna lect
 
 **Ids creados (386, 8-dic).** Cada fila de `confirmar_cambio` trae `creados`: `[{ tipo, id }]` con lo que esa fila ABRIÓ, para
 encadenar el siguiente paso sin buscarlo (`crear_persona` → `lead_id` → `crear_deal`). `tipo` es una unión cerrada
-(`TIPOS_DE_CREADO` en `lib/mcp/acciones/creados.ts`): `persona` (el `lead_id`), `deal`, `llamada`, `abono`, `actividad`, `sku`, `linea` y
-`cohorte`. Lo declara cada acción en `creados(resultado)`, obligatorio en el tipo `AccionMcp` (las que solo editan, mueven o anulan
+(`TIPOS_DE_CREADO` en `lib/mcp/acciones/creados.ts`): `persona` (el `lead_id`), `deal`, `llamada`, `abono`, `actividad`, `sku`, `linea`,
+`cohorte` y `objetivo`. Lo declara cada acción en `creados(resultado)`, obligatorio en el tipo `AccionMcp` (las que solo editan, mueven o anulan
 ponen `sinCreados`), a partir de lo que ya devuelve la función de `lib/`; el centro solo lo copia a la fila y lo guarda con el
 resultado, así el reintento de una confirmación lo devuelve igual. Una fila rechazada o que solo editó trae `[]`. No cambia
 `evento_id` ni `como_deshacer`. Qué crea cada una: `crear_persona` persona; `crear_deal` deal y, si el correo era nuevo, persona;
 `crear_deal_desde_suelta` deal y, si era nueva, persona; `registrar_abono` abono; `registrar_actividad` y `anotar` actividad (la nota;
 `anotar` sin comentario que solo fija la cohorte no crea ninguna); `agendar_llamada` y `reagendar_llamada` la llamada (en `reagendar_llamada`,
 la nueva; si una cita de Calendly ya existía suelta y se adopta, es esa); `asignar_sku` y `cambiar_sku` la línea (en `cambiar_sku`, la nueva);
-`crear_sku` el SKU y, si la cohorte nació con él, la cohorte. Las demás devuelven `[]`.
+`crear_sku` el SKU y, si la cohorte nació con él, la cohorte; `guardar_objetivo` el objetivo, solo si no existía, y `copiar_objetivos` cada objetivo copiado (`objetivo`). `guardar_umbral` no declara creados aunque abra la fila: ninguna otra acción ni lectura recibe el id de un umbral. Las demás devuelven `[]`.
 
 Quedan pendientes `reagendar`/`agendar`, la **reversión compuesta de una operación** y
 **deshacer una anulación** (una regla nueva de app bajo ADR 0026/0038). Crear plataforma no será

@@ -9,7 +9,7 @@ export const INSTRUCCIONES_MCP = `Eres el acceso al CRM de Retia y a todos sus p
 Qué herramienta usar, sin explorar las demás:
 - «¿De quién es X?» o «¿quedó bien el traspaso?»: Buscar en el CRM (buscar), primero y sin necesidad de conocer el programa.
 - No sabes qué consultas están disponibles: Capacidades (capacidades). No adivines una capacidad.
-- Para mover o reclamar un deal, registrar una actividad, anotar, completar o corregir una llamada, registrar o corregir un abono, o anular un registro, prepara la acción (preparar_accion), muestra la vista previa y confirma (confirmar_cambio) solo con el sí explícito. Al terminar, explica cómo deshacer solo si el CRM devolvió un evento; una anulación no se puede deshacer.
+- Para mover o reclamar un deal, registrar una actividad, anotar, completar o corregir una llamada, registrar o corregir un abono, anular un registro, fijar, quitar o copiar los objetivos de una cohorte, o guardar el umbral de una alerta, prepara la acción (preparar_accion), muestra la vista previa y confirma (confirmar_cambio) solo con el sí explícito. Al terminar, explica cómo deshacer solo si el CRM devolvió un evento; una anulación no se puede deshacer.
 - No sabes los valores válidos antes de filtrar: Opciones de filtros (opciones_de_filtros).
 - Cifras de un periodo (ventas, caja, citas, realizadas, tasas, totales de Pauta, pérdidas, cita a pago, ritmos y proyecciones): Resumen del Hub (resumen_del_hub).
 - Cifras propias de un closer (ventas, caja, citas y comisión): Mis cifras (mis_cifras), iguales a Mi espacio > Métricas.
