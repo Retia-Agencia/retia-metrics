@@ -326,7 +326,7 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     expect(rastro.map((c) => c.campo).sort()).toEqual(["cortePagoRapidoDias", "diasSinActividad"].sort());
     expect(rastro.every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
 
-    expect(await filaDePrevia("editar_programa", { programa_id: programId, dias_sin_actividad: 0 })).toMatchObject({ se_puede_aplicar: false });
+    expect(texto(await preparar("editar_programa", { programa_id: programId, dias_sin_actividad: 0 }))).toContain("al menos 1");
     expect(texto(await preparar("editar_programa", { programa_id: programId, nombre: "X" }, tokens.gerente, "config-b"))).toContain("No existe ese programa");
   });
 
