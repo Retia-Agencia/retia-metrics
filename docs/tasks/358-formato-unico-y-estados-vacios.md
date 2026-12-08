@@ -3,7 +3,7 @@ id: 358
 etapa: hub
 serves: "ADR 0115 N5 (formato) · auditoría 30-oct G-09, G-10, G-12, R-12, U-04, U-13, U-20, U-22"
 depends: [374]
-status: en main  # 8-dic: #232, #234, #235 y #236; falta el semáforo con el mismo vocabulario en WhatsApp (espera DM-1, Mani y Juanito)
+status: done  # 8-dic: #232, #234, #235 y #236; recorrido en local; WhatsApp sin cambios por DM-1 (Mani)
 ---
 
 # 358 — Formato único, insignias únicas y la regla del vacío
@@ -52,7 +52,7 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 
 - [x] `tests/format.test.ts` cubre `razon` y la regla del vacío.
 - [x] Guardián mordido en los dos sentidos.
-- [ ] Recorrido: la calidad se ve igual en Leads, Deals y la ficha; el semáforo con el mismo vocabulario en UI y WhatsApp.
+- [x] Recorrido: la calidad se ve igual en Leads, Deals y la ficha (local, 8-dic). El semáforo de WhatsApp conserva 🟢🟡🔴 por DM-1 (Mani, 14-nov, ratificado el 8-dic: «No hace falta»); el Hub ya usa En meta / En seguimiento / Rezagado.
 - [x] **(Enmienda 13-nov; hecho el 14-nov, `13bb32d8`.) El mensaje de WhatsApp consume el registro de métricas, y un test lo exige.** Es el punto 4 de
   "Pendientes (🟡)" de `docs/contrato-metricas-y-datos.md` (H-4 de `docs/reportes/revision-hub-metricas-mcp-2026-11-13.md`): la
   Cifra y el MCP ya leen `lib/metricas/registro.ts`; `lib/reporte-whatsapp/` no (medido el 13-nov: `mensaje.ts` no importa ni el
@@ -66,7 +66,7 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 - [x] **(Enmienda 13-nov; hecho el 14-nov, `f8ded346`.) El título del ADR que cita una fila de `docs/metricas.md` coincide con el título del ADR.** Punto 3 de
   los pendientes del contrato (hoy revisión manual). Test chico: para cada fila que cite "ADR NNNN", el archivo existe en
   `docs/adr/` y no está en el índice de retirados.
-- [ ] Regla N8 (ADR 0115): la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y cualquier ADR que cambie quedan reescritos en el mismo commit, título e índice incluidos.
+- [x] Regla N8 (ADR 0115): ninguna métrica cambió de nombre; `overview.md` §11 restaurado en #235 (`calificacion` es el estado de llegada, no la calidad). la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y cualquier ADR que cambie quedan reescritos en el mismo commit, título e índice incluidos.
 
 **14-nov (avance, sin cerrar casillas).** Hechos los dos tests que no necesitan decisión: `tests/reporte-whatsapp-registro.test.ts` (con `lib/reporte-whatsapp/conceptos.ts`: hoy el semáforo enciende una sola métrica tipada, `costo_por_agenda` → `costo_agenda_crm`; gasto y agendas del mensaje aún no son métricas con clave) y `tests/adr-de-las-filas.test.ts` (ningún ADR citado en `docs/metricas.md` falta ni está retirado). Siguen abiertas: (a) rótulos y formato del mensaje desde el vocabulario y `lib/format.ts` (cambio visible: confirmar con Mani y coordinar con Juanito) y (c) el dorado mensaje = Hub › Pauta.
 

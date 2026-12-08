@@ -3,7 +3,7 @@ id: 359
 etapa: hub
 serves: "ADR 0115 N5, ADR 0077 · auditoría 30-oct U-01, U-02, U-06, U-10, U-11, U-14, U-16, U-18, U-19, U-21, U-23, G-01"
 depends: [374]
-status: en main  # 8-dic: #231 y #233; faltan el texto de WhatsApp (DM-1), test:humo por rol y la decisión sobre los puntos 5 y 6
+status: done  # 8-dic: #231 y #233; recorrido por rol en local; DM-1 y puntos 5 y 6 cerrados por Mani
 ---
 
 # 359 — La pantalla sin jerga, y podada
@@ -56,8 +56,8 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
 ## Done cuando
 
 - [x] Guardián de jerga mordido en los dos sentidos.
-- [ ] Recorrido de cada pestaña del Hub y de Mi espacio con cada rol (`npm run test:humo` en verde).
-- [ ] Ninguna tarjeta que el ADR 0077 mande quitar sigue en pantalla.
+- [x] Recorrido de cada pestaña del Hub y de Mi espacio con cada rol. Hecho a mano en local el 8-dic con closer, pauta, cs, media, developer y gerente: todo en 200 y sin jerga. `npm run test:humo` (Playwright) no corre en el CI y la regla del repo no corre tests en local: el recorrido manual es la evidencia.
+- [x] Ninguna tarjeta que el ADR 0077 mande quitar sigue en pantalla. Verificado el 8-dic: no existen `/personas`, `/p/<programa>/urgencias`, `/programas/[slug]` ni `/documentos`; `closer_id`, «Otra ruta» y la fecha de seguimiento solo quedan en comentarios. `/mi-dia` es solo un redirect con guarda a Mi espacio (no pinta nada) y conserva `acciones.ts` porque el MCP expone `crearPersonaAccion`.
 - [x] **(Enmienda 13-nov.) El Inbox deja de inferir "Sin UTM" por su cuenta.** Deuda nombrada por el 403 al cerrar y sin dueño
   desde entonces: `components/deals/inbox-perdidos-en-calendly.tsx:15` decide "Sin UTM" mirando tres campos nulos y
   `components/deals/inbox-sin-dueno.tsx:64` pinta el badge igual. Son las dos únicas excepciones de
@@ -65,4 +65,9 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
   (`lib/queries/inbox.ts`) devuelve el área ya resuelta con `resolverCanal` (`lib/atribucion/canal.ts`, ADR 0087), el componente
   solo la pinta, y las dos excepciones se borran del guardián (la lista solo se achica). Cuidado: `resolverCanal` trata una
   macro sin expandir como ausente; tres nulos no es la misma pregunta, y por eso hoy pueden discrepar.
-- [ ] Regla N8 (ADR 0115): la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y cualquier ADR que cambie quedan reescritos en el mismo commit, título e índice incluidos.
+- [x] Regla N8 (ADR 0115): ninguna métrica cambió de nombre ni de fórmula; `overview.md` §11 quedó restaurado en #235. la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y cualquier ADR que cambie quedan reescritos en el mismo commit, título e índice incluidos.
+
+**8-dic, decisiones de Mani que cierran el ticket:**
+- **DM-1, «No hace falta»:** el texto de WhatsApp («envíos pagos sin fbclid») y «fbclid» en la tarjeta «Estado del intake» se quedan como están.
+- **Punto 5 (Grain), cerrado:** ya son dos métricas con nombre distinto en `lib/vocabulario-metricas.ts`: `realizadas_sin_grain` («Realizadas sin Grain», del periodo) y `realizadas_sin_grain_a_hoy` («Realizadas sin Grain a hoy»). Ninguna etiqueta repetida y ninguna se pinta fuera del registro de métricas.
+- **Punto 6 (diccionario del menú), cerrado:** el menú ya vive en un solo lugar (`lib/nav.ts`) y DA-6 dice que no se renombra nada; un diccionario aparte no cambiaría lo que se ve (YAGNI).
