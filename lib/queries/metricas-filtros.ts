@@ -326,11 +326,16 @@ export function dealsDeLaCohorte(db: Db, programId: string, cohorteId: string) {
     .where(and(eq(deals.programId, programId), dealEnCiclo(db, cohorteId), vigente(deals)));
 }
 
-/** Deals con una línea vigente del SKU pedido; ambos filtros deben casar en esa misma línea. */
+/**
+ * Deals con una línea vigente del SKU pedido; todos los filtros casan en esa MISMA línea. Con la cohorte, la línea es
+ * de un SKU de ese ciclo: «Virtual + C4» es una venta de Virtual C4, así que un deal con Virtual C3 y Presencial C4 no
+ * sale (cada filtro por separado lo dejaba pasar). Con `soloCupo`, además, el SKU cuenta como cupo. Un SKU es nombre +
+ * cohorte (`skus_programa_slug_cohorte_idx`, 514): la URL no cambia, solo cómo se resuelve.
+ */
 export function dealsConSku(
   db: Db,
   programId: string,
-  { nombreDeSku, skuId }: { nombreDeSku?: string | null; skuId?: string | null },
+  { nombreDeSku, skuId, cohorteId, soloCupo }: { nombreDeSku?: string | null; skuId?: string | null; cohorteId?: string | null; soloCupo?: boolean },
 ) {
   return db.selectDistinct({ id: dealLineas.dealId }).from(dealLineas)
     .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
@@ -339,17 +344,24 @@ export function dealsConSku(
       isNull(dealLineas.anuladaEn),
       nombreDeSku ? eq(skus.slug, nombreDeSku) : undefined,
       skuId ? eq(skus.id, skuId) : undefined,
+      cohorteId ? eq(skus.cohortId, cohorteId) : undefined,
+      cohorteId && soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
     ));
 }
 
-function porSkuDeDeal(alcance: Pick<Alcance, "programId" | "nombreDeSku" | "skuId">, db: Db) {
+/** El filtro de SKU de un deal; con la cohorte del alcance, la línea es de ese ciclo (`dealsConSku`). */
+function porSkuDeDeal(alcance: Pick<Alcance, "programId" | "nombreDeSku" | "skuId" | "cohorteId" | "soloCupo">, db: Db) {
   return alcance.nombreDeSku || alcance.skuId
     ? inArray(deals.id, dealsConSku(db, alcance.programId, alcance))
     : undefined;
 }
 
-export function porCohorteDeDeal(db: Db, cohorteId: string | null | undefined) {
-  return cohorteId ? dealEnCiclo(db, cohorteId) : undefined;
+/**
+ * El filtro de cohorte de un deal: pertenece al ciclo (`dealEnCiclo`, ADR 0147). Con `soloCupo`, solo si ocupa un cupo
+ * del ciclo: la pregunta de Llevamos (`ventasDeLaCohorte`), que deja fuera la venta de un SKU sin cupo, como un 1:1.
+ */
+export function porCohorteDeDeal(db: Db, cohorteId: string | null | undefined, opciones: { soloCupo?: boolean } = {}) {
+  return cohorteId ? dealEnCiclo(db, cohorteId, opciones) : undefined;
 }
 
 /** Una definición del universo por métrica; la vigencia queda visible en cada lector. */
@@ -391,7 +403,7 @@ export function filtroLlamadas(alcance: Alcance, db: Db) {
     between(fechaAnclaCall(), rango.desde, rango.hasta),
     porClaveDeLlamada(claveCloser),
     cohorteId ? inArray(calls.dealId, dealsDeLaCohorte(db, programId, cohorteId)) : undefined,
-    nombreDeSku || skuId ? inArray(calls.dealId, dealsConSku(db, programId, { nombreDeSku, skuId })) : undefined,
+    nombreDeSku || skuId ? inArray(calls.dealId, dealsConSku(db, programId, { nombreDeSku, skuId, cohorteId })) : undefined,
     soloDealsDe
       ? "area" in soloDealsDe
         ? inArray(calls.dealId, dealsDelArea(db, programId, soloDealsDe.area))
@@ -408,7 +420,7 @@ function deDealEnAlcance(alcance: Alcance, db: Db) {
   return and(
     eq(deals.programId, alcance.programId),
     porClaveDeDeal(alcance.claveCloser),
-    porCohorteDeDeal(db, alcance.cohorteId),
+    porCohorteDeDeal(db, alcance.cohorteId, { soloCupo: alcance.soloCupo }),
     alcance.nombreDeSku || alcance.skuId ? porSkuDeDeal(alcance, db) : undefined,
   );
 }
@@ -550,7 +562,7 @@ export function filtroAgendasCreadas(alcance: Alcance, db: Db) {
     between(fechaAnclaAgendaCreada(), rango.desde, rango.hasta),
     claveCloser ? sql`false` : undefined,
     cohorteId ? inArray(calls.dealId, dealsDeLaCohorte(db, programId, cohorteId)) : undefined,
-    nombreDeSku || skuId ? inArray(calls.dealId, dealsConSku(db, programId, { nombreDeSku, skuId })) : undefined,
+    nombreDeSku || skuId ? inArray(calls.dealId, dealsConSku(db, programId, { nombreDeSku, skuId, cohorteId })) : undefined,
     llamadaSinDealAnulado(db),
   );
 }

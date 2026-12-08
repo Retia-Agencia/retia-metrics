@@ -5,6 +5,7 @@ import type { FilaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 import type { VistaDeEscalera } from "@/lib/queries/vista-escalera";
 import type { ProyeccionDeCohorte } from "@/lib/queries/proyeccion";
 import type { CumplimientoDeCohorteLeido } from "@/lib/metas/cumplimiento-de-cohorte";
+import type { DesglosePorSku } from "@/lib/metas/desglose-por-sku";
 import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import type { CifrasDelDia } from "@/lib/hub/cifras-de-comercial";
 import { campoDeMetrica, campoDeTasa, campoPorMoneda, descripcionDeMetrica } from "./campos";
@@ -88,6 +89,22 @@ export const salidaDeResumen = z.object({
         habiles_restantes: z.number().int().describe("Días hábiles restantes de la ventana."),
       }).strict().nullable().describe("Ventana de venta; null cuando la cohorte no tiene fechas completas."),
     }).strict().nullable().describe("Cifras directas de la cohorte activa; null cuando no hay cohorte activa."),
+    desglose_por_sku: z.array(z.object({
+      sku: z.string().describe("Nombre del SKU que cuenta como cupo."),
+      meta: numeroNulo("Meta de cupos del SKU (sus metas suman la meta de la cohorte activa)"),
+      vendidos: z.number().int().describe("Ventas que ocupan un cupo de este SKU, acumuladas hasta hoy."),
+      faltan: numeroNulo("Cupos que le faltan al SKU para su meta"),
+      esperado: numeroNulo("Cupos esperados a hoy dentro de la ventana de ventas del SKU"),
+      por_dia_habil: numeroNulo("Cupos por día hábil que le quedan al SKU hasta su cierre de ventas"),
+      proyeccion: z.object({
+        valor: numeroNulo("Cupos proyectados al cierre de ventas del SKU con su propio ritmo"),
+        razon: z.string().nullable().describe("Razón cuando la proyección del SKU no se puede calcular."),
+      }).strict().describe("Proyección del SKU: sus ventas más su ritmo por los días hábiles que le quedan."),
+      ventana: z.object({
+        inicio: z.string().nullable().describe("Primer día de venta del SKU, AAAA-MM-DD en Bogotá."),
+        cierre: z.string().nullable().describe("Último día de venta del SKU, AAAA-MM-DD en Bogotá."),
+      }).strict().describe("Ventana de ventas del SKU con la que se miden su esperado, su ritmo y su proyección."),
+    }).strict()).nullable().describe("Avance de cada SKU con cupo de la cohorte activa, el mismo desglose que muestra el Hub; null cuando la cohorte tiene menos de dos SKUs con cupo o no hay cohorte activa."),
     metas_del_mes: z.object({
       rotulo: z.string().describe("Aviso de que estas metas son del MES EN CURSO, aunque el periodo pedido sea otro (D-8)."),
       mes_en_curso: z.string().describe("El mes al que pertenecen estas metas, AAAA-MM en Bogotá."),
@@ -177,6 +194,8 @@ type ExtrasDeResumen = {
   roasProyectado: ProyeccionDeRoas;
   conteosDeCitas: ConteosPorTipoDeCita;
   conteosDeVentas: ConteosPorTipoDeCierre;
+  /** El desglose por SKU de la cohorte activa, de `leerDesglosePorSku` (la misma lectura de la tarjeta del Hub). */
+  desglose: DesglosePorSku | null;
 };
 
 /** Traduce las vistas canónicas del Hub a un contrato de negocio sin repetir ninguna proyección. */
@@ -235,6 +254,16 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
           habiles_restantes: vista.cohorte.ventana.habilesRestantes,
         } : null,
       } : null,
+      desglose_por_sku: extras.desglose?.filas.map(({ sku, cupos, razonProyeccion }) => ({
+        sku: sku.nombre,
+        meta: cupos.meta,
+        vendidos: cupos.llevamos,
+        faltan: cupos.faltan,
+        esperado: cupos.esperado,
+        por_dia_habil: cupos.porDiaHabil,
+        proyeccion: { valor: cupos.proyeccion, razon: razonProyeccion },
+        ventana: { inicio: sku.inicioVentas, cierre: sku.cierreVentas },
+      })) ?? null,
       metas_del_mes: {
         rotulo: "Del mes en curso, no del periodo pedido.",
         mes_en_curso: extras.hoy.slice(0, 7),

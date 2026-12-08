@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { cohorts, dealEtapaHistorial, deals, leads, programs } from "@/lib/db/schema";
+import { cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { leerVamosALlegar } from "@/lib/queries/vamos-a-llegar";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
+import { leerEvidenciaDeVentas } from "@/lib/metas/cumplimiento-de-cohorte";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -56,5 +57,41 @@ describe("419: paridad del norte con cierres del mes y de la cohorte", () => {
       expect(lista.filas).toHaveLength(esperado);
       expect(cuadrante.ventasSinValorVendido).toBe(1);
     }
+  });
+  // 525 fase 4b. Falla si la lista de Llevamos de la cohorte pregunta por pertenencia (`dealEnCiclo` sin `soloCupo`) en
+  // vez de por cupo: el 1:1 vendido saldría en sus filas y su total diría 3 mientras Llevamos dice 2. La otra mitad
+  // falla si el arreglo cambia la pertenencia de todos: Ventas del Hub con el filtro de cohorte sí cuenta el 1:1.
+  it("un 1:1 vendido no aparece en la lista del Llevamos de la cohorte, y el total de la lista es Llevamos", async () => {
+    const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "norte-cupo", nombre: "Norte cupo" }).returning();
+    const [c] = await db.insert(cohorts).values({
+      programId: p.id, codigo: "C2", metaCupos: 20, fechaInicioVentas: "2026-11-02", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01",
+    }).returning();
+    const [unoAUno] = await db.insert(skus).values({
+      programId: p.id, cohortId: c.id, nombre: "1:1", slug: "uno_a_uno", codigo: "norte_cupo_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false,
+    }).returning();
+    let m = 0;
+    async function venta(dia: string, conCupo: boolean) {
+      const [lead] = await db.insert(leads).values({ programId: p.id, emailNormalizado: `cupo${++m}@test.invalid`, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA }).returning();
+      const [deal] = await db.insert(deals).values({
+        programId: p.id, leadId: lead.id, cohortId: c.id, ownerUserId: await duenoDePrueba(db, p.id), etapa: "ganado_parcial", valorVendidoUsd: "900",
+      }).returning();
+      if (conCupo) await lineaConCupoDePrueba(db, deal.id);
+      else await db.insert(dealLineas).values({ dealId: deal.id, programId: p.id, skuId: unoAUno.id, precioListaUsd: "500", valorVendidoUsd: "500" });
+      await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date(`${dia}T10:00:00-05:00`) });
+      return deal.id;
+    }
+    await venta("2026-11-03", true);
+    const delUnoAUno = await venta("2026-11-04", false);
+    await venta("2026-11-05", true);
+    const hoy = "2026-11-06";
+    const datos = await leerVamosALlegar(p.id, hoy, db);
+    const llevamos = datos.cohorte!.cuadrante.cupos.llevamos;
+    const desde = datos.cohorte!.desdeLista;
+    const lista = await leerEvidenciaDeVentas({ programId: p.id, cohorteId: c.id, desde, hoy, soloCupo: true }, db);
+    expect(llevamos).toBe(2);
+    expect(lista.subtotal.cantidad).toBe(llevamos);
+    expect(lista.filas.map((fila) => fila.dealId)).not.toContain(delUnoAUno);
+    const ventasDelHub = await leerEvidenciaDeVentas({ programId: p.id, cohorteId: c.id, desde, hoy }, db);
+    expect(ventasDelHub.subtotal.cantidad).toBe(3);
   });
 });

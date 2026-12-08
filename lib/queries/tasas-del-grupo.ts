@@ -283,7 +283,7 @@ export async function leerCitasDelGrupo(
         eq(deals.programId, calls.programId),
         eq(deals.cortesia, false),
         cohorteId ? dealEnCiclo(db, cohorteId) : undefined,
-        nombreDeSku || skuId ? inArray(deals.id, dealsConSku(db, programId, { nombreDeSku, skuId })) : undefined,
+        nombreDeSku || skuId ? inArray(deals.id, dealsConSku(db, programId, { nombreDeSku, skuId, cohorteId })) : undefined,
         vigente(deals),
       ))
       .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))

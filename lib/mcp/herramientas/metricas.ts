@@ -26,6 +26,7 @@ import { cargarPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 import { vistaDeEscalera } from "@/lib/queries/vista-escalera";
 import { leerProyeccion, ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { leerCumplimientoDeCohorte } from "@/lib/metas/cumplimiento-de-cohorte";
+import { leerDesglosePorSku } from "@/lib/metas/desglose-por-sku";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { calcularProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import { sumarDias } from "@/lib/dias-habiles";
@@ -150,7 +151,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
     const cohorteDePauta = contextoDeVista.filtroDeCohorte.elegida?.id ?? null;
     const cohorteDeLaTabla = cohorteDeLaPauta(contextoDeVista);
     const ventanaRitmo = ventanaRitmoDeUrl(undefined);
-    const [pauta, escalera, planeacion, cumplimiento, roasProyectado, showPorCita, conteosDeCitas, conteosDeVentas] = await Promise.all([
+    const [pauta, escalera, planeacion, cumplimiento, roasProyectado, showPorCita, conteosDeCitas, conteosDeVentas, desglose] = await Promise.all([
       cargarPautaSemanal(contexto.db, {
         programId: programa.id,
         rango: vista.periodo.a,
@@ -189,6 +190,8 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
         programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
         cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku,
       }, contexto.db),
+      // El desglose de la cohorte activa de `norte.cohorte`, de la misma lectura que la tarjeta del Hub.
+      vista.cohorte ? leerDesglosePorSku(vista.cohorte.cohorteId, hoy, contexto.db) : Promise.resolve(null),
     ]);
     const elDia = cifrasDelDia({
       embudo: vista.embudo,
@@ -229,7 +232,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
       estructurado: aSalidaDeResumen(
         vista,
         elDia,
-        { hoy, pauta: pauta.filas, escalera, planeacion, cumplimiento, roasProyectado, conteosDeCitas, conteosDeVentas },
+        { hoy, pauta: pauta.filas, escalera, planeacion, cumplimiento, roasProyectado, conteosDeCitas, conteosDeVentas, desglose },
         { nombre: programa.nombre, slug: programa.slug },
         enlace,
       ),

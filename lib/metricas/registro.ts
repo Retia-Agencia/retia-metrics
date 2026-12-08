@@ -1434,7 +1434,10 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
   ),
   proyeccion: texto(
     "Cuántas ventas tendrá la cohorte al cierre si se mantiene el ritmo de hoy.", "suma", ["Llevamos más Ritmo × Días hábiles que quedan"],
-    [{ nombre: "Ritmo", explicacion: "Ventas por día hábil de los últimos 5, 10 o 20 días hábiles, recortados a la apertura de la venta." }],
+    [
+      { nombre: "Llevamos", explicacion: "Las ventas que ocupan un cupo. La venta de un SKU que no cuenta como cupo, como un 1:1, no suma." },
+      { nombre: "Ritmo", explicacion: "Las mismas ventas de Llevamos (las que ocupan un cupo) por día hábil de los últimos 5, 10 o 20 días hábiles, recortados a la apertura de la venta. Un 1:1 vendido en esos días no acelera la proyección." },
+    ],
   ),
   leads_que_hacen_falta: texto(
     "Cuántos leads por día se necesitan para llegar al objetivo de cupos, con las tasas que se miden hoy.", "razon", ["Ventas por día necesarias", "Cierre de ventas × Asistencia × Conversión de lead a cita"],
