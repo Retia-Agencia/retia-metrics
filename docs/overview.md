@@ -583,8 +583,10 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Macro sin expandir:** un UTM que llegó como `{{campaign.name}}`: un centinela, no un dato.
 - **Origen declarado:** el área que el closer marca al cerrar ("¿cómo nos conociste?"). Solo informa las
   ventas sin UTM; nunca se mezcla con el UTM.
-- **Estado de llegada:** el valor que mandaba el formulario en su variable `estado`. Desde el ADR 0069 ya no
-  enruta: se guarda como llegó en `calificacion` y nada más. *Retirado como concepto operativo.*
+- **Calidad:** el nombre único en pantalla de la calidad del lead (High, Mid, Low), tal como la manda el formulario,
+  sin traducir (DA-7, ticket 358); sin dato se muestra «Sin calidad». Siempre sale por `InsigniaDeCalidad`. El valor
+  viejo de la variable `estado` (antes «Estado de llegada») ya no enruta desde el ADR 0069: se guarda como llegó en
+  `calificacion` y se muestra también como «Calidad». *Retirado como concepto operativo.*
 - **Se perdió en el Calendly:** llegó a la pantalla del Calendly (envío parcial) y a los minutos de su
   estado no agendó: urgente en el Inbox.
 

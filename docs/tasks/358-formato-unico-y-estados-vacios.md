@@ -42,6 +42,7 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 ## Avance
 
 - **8-dic (decisión de Mani):** DA-7 decidida: la calidad High/Low NO se traduce en pantalla, porque es el valor del formulario y el equipo lo usa así. Lo demás del ticket sigue pendiente.
+- **8-dic (insignia de calidad):** una sola `InsigniaDeCalidad` (variante `neutro`, «Sin calidad» en `alerta`, valor crudo sin traducir) en `components/leads/insignia-de-calidad.tsx`, con `textoDeCalidad` en `lib/leads-calidad.ts` para las celdas de tabla en texto. Usada en `lista-leads.tsx`, `ficha-lead.tsx`, `tarjeta-deal.tsx` y el chip de `hub/lista/page.tsx`; el rótulo «Estado de llegada» de `ficha-origen.tsx` pasa a «Calidad» y el chip «Solo no shows» usa `ETIQUETA_DE_RESULTADO` («Solo No asistió»). Sin guardián (lo escribe el corte de formato). `docs/overview.md` §11 reescrito. Queda el rótulo «Estado de llegada» del diff de envíos en `lib/queries/ficha-lead.ts:187` (convive con «Lead quality»; se decide en el corte de formato).
 
 ## Done cuando
 

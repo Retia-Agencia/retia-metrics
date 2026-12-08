@@ -164,7 +164,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
           {area ? <Badge variant="secondary">Área: {ETIQUETA_DE_AREA[area]}</Badge> : null}
           {corteQuery ? <Badge variant="secondary">{busqueda.corte === "campana" ? "Campaña del corte" : busqueda.corte === "anuncio" ? "Anuncio del corte" : "Corte de pauta"}</Badge> : null}
           {calidad ? <Badge variant="secondary">Calidad: {calidad}</Badge> : null}
-          {resultado ? <Badge variant="secondary">{resultado === "no_show" ? "Solo no shows" : "Solo shows"}</Badge> : null}
+          {resultado ? <Badge variant="secondary">{`Resultado: ${ETIQUETA_DE_RESULTADO[resultado === "no_show" ? "no_show" : "show"]}`}</Badge> : null}
           {pago ? <Badge variant="secondary">{pago === "completo" ? "Pago completo" : "Pago parcial"}</Badge> : null}
           {sourceNormalizado !== undefined || mediumNormalizado !== undefined ? (
             <Badge variant="secondary">Origen: {sourceNormalizado ?? "—"} / {mediumNormalizado ?? "—"}</Badge>
