@@ -3,7 +3,7 @@ id: 333
 etapa: media
 serves: "ADR 0110 punto 5 · propuesta.md §6 paso 4"
 depends: [316]
-status: bloqueado
+status: bloqueado  # 8-dic (decisión de Mani): se desbloquea con el 336
 ---
 
 # 333 — Los estados de la pieza con su significado
@@ -14,3 +14,7 @@ status: bloqueado
 
 - Catálogo de estados editable, cada uno anclado a `por_hacer | en_curso | publicada | descartada`; `publicada_en`
   pasa a ser el momento en que la pieza entró a un estado `publicada`. Rastro de cada cambio de estado.
+
+## Avance
+
+- **8-dic (decisión de Mani):** se desbloquea con el 336 (Mani con media, visto bueno de Dani Tovar); Michael salió.

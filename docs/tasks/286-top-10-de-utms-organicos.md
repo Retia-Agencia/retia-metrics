@@ -3,7 +3,7 @@ id: 286
 etapa: origen
 serves: "Cada 15 días Anderson recibe el top 10 de orígenes orgánicos por agendas y ventas, y el mismo ranking vive en Hub › Origen (Michael, 19-oct)"
 depends: [246, 262, 260]
-status: todo
+status: todo  # 8-dic (decisión de Mani): se mantiene, frente de Mani con Juanito
 ---
 
 # 286 — El top 10 de UTMs orgánicos cada 15 días
@@ -26,6 +26,10 @@ rosario`).
   datos personales (ADR 0089).
 - **CRM:** el mismo ranking en Hub › Origen (248), con el periodo elegible.
 - **Fuera:** el orgánico sin UTM (no se puede atribuir) y las métricas de los posts de Instagram.
+
+## Avance
+
+- **8-dic (decisión de Mani):** se mantiene, es su frente con Juanito.
 
 ## Done cuando
 

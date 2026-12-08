@@ -3,7 +3,7 @@ id: 343
 etapa: avisos
 serves: "ADR 0114 punto 7"
 depends: []
-status: todo
+status: todo  # 8-dic (decisión de Mani): absorbe el 345; padre del 346
 ---
 
 # 343 — La confirmación de la llamada llega desde Juanito
@@ -24,6 +24,10 @@ que la respuesta al corte entre aquí, y el 366 (cancelar a quien no confirmó) 
   `whatsapp`. Responde `{ aplicadas, sin_cambio, no_encontradas }`.
 - "Cancelada según el closer" no cancela la llamada ni mueve el deal.
 - La ficha del deal muestra la confirmación junto a la llamada.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Absorbe el 345: el aviso cuando Juanito no consulta va con la confirmación (no hay ticket de alertas). Es el padre del 346.
 
 ## Done cuando
 

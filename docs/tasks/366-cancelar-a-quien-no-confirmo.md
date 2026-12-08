@@ -3,7 +3,7 @@ id: 366
 etapa: avisos
 serves: "ADR 0114 punto 10 (enmienda del 3-nov, PUSH-1)"
 depends: [343]
-status: todo
+status: todo  # 8-dic (decisión de Mani): se mantiene, depende del 343
 ---
 
 # 366 — El CRM cancela en Calendly a quien no confirmó, en los casos seguros
@@ -33,6 +33,10 @@ espacio entraron dos agendas, una cerró. Mani, 3-nov: "todo lo que reduzca fric
 
 - Verificar que el token de Calendly guardado por programa puede cancelar (`POST /scheduled_events/{uuid}/cancellation`).
   Si no, el token se cambia antes; no se busca otro camino.
+
+## Avance
+
+- **8-dic (decisión de Mani):** se mantiene, depende del 343.
 
 ## Done cuando
 

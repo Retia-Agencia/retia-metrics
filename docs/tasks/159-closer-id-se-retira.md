@@ -3,7 +3,7 @@ id: 159
 etapa: después del corte
 serves: "ADR 0030, ADR 0011; pregunta de Mani del 2-oct; alcance remedido el 15-oct"
 depends: [203, 167]
-status: todo
+status: todo  # 8-dic (decisión de Mani): Mani aprueba el relleno del paso 1
 ---
 
 # 159 — `closer_id` se retira: quién cobró y quién vendió son FK a `users`
@@ -84,6 +84,10 @@ La columna FK ya existe (0065, 167). Lo que falta, en este orden:
 
 **No es un quick win:** lleva relleno de datos y migración, así que lo aplica la sesión principal con el ok de
 Mani (AGENTS.md). El orden 1 → 4 permite cortar después del 3 sin migración.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Mani aprueba el relleno del paso 1: los 26 abonos vigentes sin `registrado_por_user_id` vienen de la migración de la hoja del 9-oct (huella_migracion, abonos del 16-sep al 8-oct). En 23 el texto `closer_id` casa con un usuario que además es el dueño del deal, y esos se rellenan con ese usuario; los 3 que no casan los asigna Mani a mano. Es escritura en producción, con vista previa y ok de Mani. Los pasos 2 a 4 (histórico, lecturas sin texto, DROP) no se deciden ahora.
 
 ## Done cuando
 

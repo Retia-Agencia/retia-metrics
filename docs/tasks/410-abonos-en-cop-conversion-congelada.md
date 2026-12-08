@@ -3,7 +3,7 @@ id: 410
 etapa: dinero
 serves: "Pedido de Mani del 9-nov (conversión «perfecta, que nunca falle y que ninguna métrica mienta») · ADR 0124 · AGENTS.md (nunca convertir moneda en silencio) · ADR 0115 N1, N2, N3, N6"
 depends: [395]
-status: idea
+status: idea  # 8-dic (decisión de Mani): reconfirmada; no se construye sin pagos reales en COP
 ---
 
 # 410 — Abonos en COP: la conversión a USD se congela al registrar
@@ -35,6 +35,10 @@ Hoy un abono en otra moneda deja el saldo de su venta en `null` (`moneda_distint
 ## Alcance (cuando se cierren las decisiones)
 
 Migración (columnas `monto_usd`, `trm_aplicada`, `trm_dia`, `trm_fuente` y sus `CHECK`; relleno de los 81 abonos USD), ADR nuevo, módulo único de conversión, una sola suma, reja del sobrepago, formulario, ficha, y la enmienda de `docs/metricas.md` §1.5 y de los conceptos de caja/Recaudado/Por cobrar en el mismo commit (N8). Un ticket aparte, no el 395.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Mani reconfirma: idea, no se construye mientras no haya pagos reales en COP.
 
 ## Done cuando
 

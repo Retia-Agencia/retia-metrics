@@ -33,6 +33,15 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   448, 449 y 454; las decisiones DA-6 y DA-7 (358, 359), el traslado del cockpit (322) y la migración del 417 son de Mani.
 - **Medidos en producción:** `compras_pasarela` y `enlaces_pago` en 0 filas (Hotmart no ha entrado); `eventos_meta` con
   113 Purchase enviados; 88 avisos de estudiante nuevo y 128 de pendientes confirmados por Juanito; 61 transcripts de Grain.
+- **Decisiones de Mani del mismo día** (tabla en `docs/tasks/README.md` §29, detalle en cada ticket): 416 y 295 cerrados
+  (remedición del Lead Value en `docs/manuales/pipeline-comercial.md` §5: MUY ALTO separa, la regla se mantiene); descartados
+  144, 279, 308 y la línea de Hotmart (448, 449, 452, 454: LiderArte no venderá por ahí); fusionados 283 en 294, 345 en
+  343, 149 en 154; DA-6 (menú sin cambio) y DA-7 (High/Low sin traducir) decididas; D-1 a D-8 del 242 aprobadas.
+  **Michael salió de Retia:** media va directo con las de media y el visto bueno de Dani Tovar.
+- **Trabajo que dejaron esas decisiones (listo para hacer):** el relleno del 159 (23 abonos por texto y dueño, 3 a mano,
+  con vista previa y ok de Mani antes de escribir en producción); cerrar el 445 (filas de contratos en AGENTS.md,
+  inventario de páginas con el medidor del 436, sección «Cerrado» del estudio); el manual del 154 con Crear deal (205) y
+  la adopción por correo (206); el brief para media del 336; la pregunta a Paid Media del 417; el 082 lo hace Mani.
 
 ### 8-dic (noche) · 525 implementado: la cohorte deja de ser objeto (sesión orquestadora de Mani, hijas en Sonnet)
 - **En main (squash, CI verde):** #222 a #228 (detalle por PR en el ticket 525 «Cómo se implementó»). La meta de cupos, la

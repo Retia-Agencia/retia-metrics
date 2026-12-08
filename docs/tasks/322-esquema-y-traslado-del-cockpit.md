@@ -3,7 +3,7 @@ id: 322
 etapa: media
 serves: "ADR 0111 puntos 2a, 2b, 3 y 5"
 depends: [316]
-status: en main  # 8-dic (auditoría): código y migración 0108 en main y aplicada (16 tablas, 0 filas); falta el traslado real, con el ok de Mani
+status: en main  # 8-dic (decisión de Mani): se mantiene la línea del cockpit
 ---
 
 # 322 — El esquema del cockpit en el CRM y el traslado único
@@ -17,6 +17,10 @@ status: en main  # 8-dic (auditoría): código y migración 0108 en main y aplic
   creador.
 - Script de traslado, una vez, con huella para deshacerlo (molde de `migracion:deshacer`), que crea los creadores por
   `lib/catalogo/` con `actorDelScript()`. Corre primero contra la base local; en producción, con el ok de Mani.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Mani mantiene la línea del cockpit. El siguiente paso, cuando se retome, es 322 + 323 juntos (traslado con la fachada para n8n), no el traslado suelto: sin la fachada lo trasladado se queda viejo.
 
 ## Done cuando
 

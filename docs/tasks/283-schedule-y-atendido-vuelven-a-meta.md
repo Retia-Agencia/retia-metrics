@@ -3,7 +3,7 @@ id: 283
 etapa: pauta
 serves: "Meta recibe también el agendó y el asistió de cada deal, para que Pauta tenga eventos con volumen para optimizar (ADR 0097, consecuencias)"
 depends: [281]
-status: todo
+status: reemplazado  # 8-dic (decisión de Mani): fusionado en 294
 ---
 
 # 283 — Schedule y Atendido vuelven a Meta
@@ -21,6 +21,10 @@ tienen más volumen y siguen siendo señales de calidad que el formulario no da.
 - **Abierto antes de construir:** el pixel de Calendly o del formulario ya puede mandar `Schedule` desde el navegador.
   Si es así, se deduplica con el mismo `event_id` o no se manda desde el servidor. Se mira en Events Manager con Pauta.
 - Pauta decide con qué evento optimiza cada campaña; el CRM solo lo manda.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Fusionado en el 294: Schedule ya llega por el pixel de Calendly; lo que queda es «solo Atendido, si Pauta lo pide», y eso vive en el 294.
 
 ## Done cuando
 

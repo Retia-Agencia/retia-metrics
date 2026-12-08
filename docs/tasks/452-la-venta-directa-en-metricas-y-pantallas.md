@@ -3,7 +3,7 @@ id: 452
 etapa: metricas
 serves: "ADR 0133 punto 7 · N1 a N9"
 depends: [451]
-status: todo
+status: descartado  # 8-dic (decisión de Mani): LiderArte no vende por Hotmart
 ---
 
 # 452 — La venta directa se lee como tal en el Hub, Students y Deals
@@ -23,6 +23,10 @@ reclamar · `docs/metricas.md`.
 1. Una sola pregunta central "¿es venta directa?" (vendida, sin dueño, con abono de pasarela), con su gemela SQL.
 2. Recorrer cada métrica del registro que filtre por dueño o closer y decidir su trato con la regla del punto 7.
 3. Abrir las pantallas tocadas y hacer clic en lo que se abre (convenciones del repo).
+
+## Avance
+
+- **8-dic (decisión de Mani):** LiderArte no seguirá vendiendo por Hotmart; el checkout directo no se necesita por ahora.
 
 ## Done cuando
 - [ ] Test por cada métrica que cambia, con un deal de venta directa en el fixture.

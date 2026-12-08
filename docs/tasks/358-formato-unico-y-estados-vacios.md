@@ -3,7 +3,7 @@ id: 358
 etapa: hub
 serves: "ADR 0115 N5 (formato) · auditoría 30-oct G-09, G-10, G-12, R-12, U-04, U-13, U-20, U-22"
 depends: [374]
-status: todo
+status: todo  # 8-dic (decisión de Mani): DA-7: la calidad High/Low no se traduce
 ---
 
 # 358 — Formato único, insignias únicas y la regla del vacío
@@ -27,7 +27,7 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 
 ## Decisión abierta
 
-- **DA-7:** ¿High/Mid/Low se traducen? Viene así del formulario; decide Gerencia.
+- **DA-7:** ¿High/Mid/Low se traducen? Viene así del formulario; decide Gerencia. **Decidida el 8-dic (Mani): no se traducen.**
 
 ## Alcance
 
@@ -38,6 +38,10 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 3. Un mapeo por dominio en `lib/` (resultado de llamada, semáforo, tipo de nota) y `<InsigniaDeCalidad>` en
    `components/leads/`, usados en todas las pantallas.
 4. Guardián: un helper local de porcentaje o moneda, o un segundo `Record<Resultado, string>`, falla.
+
+## Avance
+
+- **8-dic (decisión de Mani):** DA-7 decidida: la calidad High/Low NO se traduce en pantalla, porque es el valor del formulario y el equipo lo usa así. Lo demás del ticket sigue pendiente.
 
 ## Done cuando
 

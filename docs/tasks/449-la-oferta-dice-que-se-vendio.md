@@ -3,7 +3,7 @@ id: 449
 etapa: dinero
 serves: "ADR 0133 punto 2 · D1, D3"
 depends: [448]
-status: en main  # 7-dic: código en main; falta cargar los enlaces en producción
+status: descartado  # 8-dic (decisión de Mani): LiderArte no vende por Hotmart
 ---
 
 # 449 — La oferta de la compra dice programa, monto y moneda
@@ -26,6 +26,10 @@ plataforma; el descuento lo escribe gerencia después.
    (448), no con el ejemplo de la documentación. Mientras no llegue, el test usa el ejemplo y lo dice.
 3. El precio del enlace no es el valor vendido (D1): no se escribe en el deal ni se calcula un descuento con él.
 4. Oferta desconocida → la compra queda en revisión (448 la guardó), nunca se adivina el programa.
+
+## Avance
+
+- **8-dic (decisión de Mani):** el código queda en main y funciona si un día entra una compra, pero la línea no sigue: LiderArte no vende por Hotmart.
 
 ## Done cuando
 - [x] Tests con las tres ofertas de LiderArte (USD 99 desde P6, USD 99 desde P7, USD 49) y una oferta desconocida.

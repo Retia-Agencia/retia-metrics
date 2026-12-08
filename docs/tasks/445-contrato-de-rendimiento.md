@@ -2,8 +2,8 @@
 id: 445
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §8 · AGENTS.md › Contratos · decisión 2 de la §10"
-depends: [435, 436, 437, 438, 439, 440, 441, 442, 443, 444]
-status: en curso  # 7-dic: guardián n-mas-uno como test, `tests/n-mas-uno-guardian.test.ts` (ver «Avance 7-dic»); faltan 438 (cierre), 441, 442, 443 y 444
+depends: [435, 436, 437, 438, 439, 440, 441, 442]
+status: en curso  # 8-dic (decisión de Mani): 443 y 444 salen de las dependencias; se cierra con lo que ya mide y documenta
 ---
 
 # 445 — El contrato de rendimiento, escrito y vigilado
@@ -69,7 +69,7 @@ bucle: por eso el contrato fuerte es la prueba de 3 contra 6 del presupuesto; es
 - [ ] El estudio (`docs/estudio-rendimiento-y-conexion.md`) gana una sección final "Cerrado": qué se midió antes y
       después por ruta (consultas, ms en Vercel, JavaScript), y sus decisiones de la §10 respondidas.
 - [ ] Inventario final de las 37 páginas con el medidor del 436, pegado en el estudio; ninguna sobre su tope.
-- [ ] Checkpoint verde que incluya los tickets 435 a 444; tracker y `status:` iguales (N9).
+- [ ] Checkpoint verde que incluya los tickets 435 a 442; tracker y `status:` iguales (N9).
 
 ## Avance (17-nov)
 
@@ -95,10 +95,11 @@ Hecho, con evidencia:
 - [ ] Los cuatro cambios de texto de AGENTS.md: *Rendimiento y escala* (hechos medidos del 14-nov), *Feedback loops* (medir una
       pantalla y el bucle de conexión), *Agent skills 2e* y *Conventions*. Solo el de «el estudio ya no dice sin plan» está hecho.
 - [ ] Inventario final con el medidor del 436 en producción (la tabla de la §14.3 es del guardián, no de Vercel).
-- [ ] Checkpoint verde que incluya 435 a 444.
+- [ ] Checkpoint verde que incluya 435 a 442.
 
 ## Avance (7-dic, `445-guardian-n-mas-uno`)
 - Guardián n-mas-uno como test, `tests/n-mas-uno-guardian.test.ts`, y no como regla de ESLint: `docs/agents/tests.md:58-59` prefiere lint para lo que una regla puede ver, pero Mani pidió el test el 7-dic («No, quiero el test»). Lee `lib/`, `app/` y `components/` como `tests/vigencia-centralizada.test.ts`; caza una consulta `db.`/`tx.` (`select`, `selectDistinct`, `selectDistinctOn`, `execute`, `query`) dentro del cuerpo de un `.map(async` (acotado contando paréntesis, para no marcar la siguiente consulta del archivo) y `porPagina: Number.MAX_SAFE_INTEGER`.
 - Excepciones (`EXCEPCIONES` del test): `lib/pauta/sincronizar.ts` y `lib/pauta/cuadre.ts` (crones que llaman la API de Meta por cuenta). Son las únicas marcas en `main` y en los cortes 2, 3a y 4 del 438.
 - Mordido en los dos sentidos dentro del propio test: una fuente sintética con la consulta en el bucle y otra con `MAX_SAFE_INTEGER` dan hallazgo; la misma solución con `inArray` fuera del bucle, `porPagina: 50` y un `.map(async` sin base (con una consulta después, fuera) no dan ninguno. Una excepción sin hallazgos hace fallar el test.
 - `docs/agents/contratos.md` y `docs/contrato-metricas-y-datos.md` §8 dicen que el guardián existe.
+- **8-dic (decisión de Mani):** 443 y 444 salen de sus dependencias (siguen abiertos como tickets propios) y el 445 se cierra con lo que ya mide y documenta. Falta el trabajo de docs y la medición.

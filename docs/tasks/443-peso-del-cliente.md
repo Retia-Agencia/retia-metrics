@@ -3,7 +3,7 @@ id: 443
 etapa: rendimiento
 serves: "Mani, 14-nov: revisar el lado cliente · docs/estudio-rendimiento-y-conexion.md §13.6"
 depends: [436]
-status: todo
+status: todo  # 8-dic (decisión de Mani): ya no bloquea el 445; sigue como ticket propio
 ---
 
 # 443 — El navegador recibe solo lo que la pantalla usa
@@ -64,6 +64,10 @@ No cambia qué deals existen ni sus conteos por columna.
 
 **5. Presupuesto.** `tests/peso-de-cliente.test.ts` lee el manifiesto del build (`.next/`) y falla si el JavaScript
 de primera carga de una ruta pasa de su tope; corre en el job de build del CI.
+
+## Avance
+
+- **8-dic (decisión de Mani):** ya no bloquea el 445; sigue como ticket propio.
 
 ## Done cuando
 - [ ] Lista de los 10 módulos más pesados, pegada aquí, antes de cambiar nada.

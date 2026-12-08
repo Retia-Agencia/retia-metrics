@@ -3,7 +3,7 @@ id: 336
 etapa: media
 serves: "Mani, 28-oct: que el pipeline de contenido deje de ser solo búsqueda y sea manejo de media, como Metricool · propuesta.md §4.3 y §4.4 · F4 (Manu: el cockpit ya tenía scoped pasar de búsqueda a management)"
 depends: []
-status: todo
+status: todo  # 8-dic (decisión de Mani): Mani con media, visto bueno de Dani Tovar
 ---
 # 336 — Scoping: el manejo de media dentro del CRM, con Metricool de referente
 
@@ -42,6 +42,10 @@ celular, la parrilla de Francisco que existe porque él la pidió, el dinamismo 
   respuestas que necesitan 333 y 334. Las preguntas 1 a 3 de la propuesta §7 se pueden levantar en el mismo recorrido.
 - **Fuera:** construir pantallas o reglas. Nada de lo levantado se vuelve regla sin que media lo confirme (propuesta
   §4.1: no asumir).
+
+## Avance
+
+- **8-dic (decisión de Mani):** Mani habla directamente con las de media (Michael salió): llega con un brief de lo que se va a hacer para que lo entiendan, lo corrijan y agreguen según lo que hacen y necesitan, con el visto bueno de Dani Tovar. Las preguntas que iban a Michael (1 a 3, 11 y 13 de `docs/media/propuesta.md` §7) van ahora a media por esa vía.
 
 ## Done cuando
 

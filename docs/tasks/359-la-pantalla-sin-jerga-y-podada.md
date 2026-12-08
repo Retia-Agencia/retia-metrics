@@ -3,7 +3,7 @@ id: 359
 etapa: hub
 serves: "ADR 0115 N5, ADR 0077 · auditoría 30-oct U-01, U-02, U-06, U-10, U-11, U-14, U-16, U-18, U-19, U-21, U-23, G-01"
 depends: [374]
-status: todo
+status: todo  # 8-dic (decisión de Mani): DA-6: el menú conserva Calls y Students
 ---
 
 # 359 — La pantalla sin jerga, y podada
@@ -30,8 +30,8 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
 
 ## Decisión abierta
 
-- **DA-6:** nombres del menú. Propuesta mínima: Calls → Llamadas y Students → Estudiantes (no son vocabulario del
-  negocio); Lead y Deal los decide Mani.
+- **DA-6:** nombres del menú. **Decidida el 8-dic (Mani): el menú se queda con «Calls» y «Students» (los closers ya los usan);
+  Lead y Deal tampoco cambian.**
 
 ## Alcance
 
@@ -41,9 +41,13 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
 3. Comercial: Embudo, Por closer y Agendas por semana; el resto, plegado en "Diagnóstico".
 4. Mi espacio: "Por decidir" → nombre según lo que contiene; "Webhook Health" → "Conexión de formularios".
 5. Una bandera "Llamadas sin grabación (Grain)" con dos números.
-6. Menú y subtítulos desde un diccionario único en `lib/nav.ts`, según DA-6.
+6. Menú y subtítulos desde un diccionario único en `lib/nav.ts`, sin renombrar el menú (DA-6, decidida el 8-dic).
 7. Guardián (N5): ninguna cadena visible en `app/` o `components/` contiene `utm_`, `ad_id`, `ADR `, `ticket`,
    `macro`, `periodo A` o `periodo B`.
+
+## Avance
+
+- **8-dic (decisión de Mani):** DA-6 decidida: el menú se queda con «Calls» y «Students» porque los closers ya los usan; Lead y Deal tampoco cambian. Sale del alcance renombrar el menú; lo demás sigue.
 
 ## Done cuando
 

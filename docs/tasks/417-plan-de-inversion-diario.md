@@ -3,7 +3,7 @@ id: 417
 etapa: pauta
 serves: "docs/paid-media-excels-2026-11-10.md §2 (inversión sugerida, diferencia vs plan) y §6 · Q-4"
 depends: [414, 416]
-status: todo  # 17-nov: Q-4 respondida (Pauta fija la inversión); espera el ok de Mani para la migración
+status: todo  # 8-dic (decisión de Mani): antes del ok a la migración, preguntar a Paid Media
 ---
 
 # 417 — Plan de inversión diario y diferencia contra el plan
@@ -15,6 +15,10 @@ status: todo  # 17-nov: Q-4 respondida (Pauta fija la inversión); espera el ok 
 - Si sale repartido: calcular desde la meta de inversión de la cohorte (`objetivos.inversion`), sin migración.
 - Si la fija Pauta: tabla editable `plan_inversion` por el molde de `lib/catalogo/` (cola de migraciones), cargada por Pauta o
   Gerencia de forma sencilla, y fila "Diferencia contra el plan".
+
+## Avance
+
+- **8-dic (decisión de Mani):** antes de dar el ok a la migración, se pregunta a Paid Media (Dani Rodríguez) si cargarían el plan en el CRM cada periodo; si sí, se construye.
 
 ## Done cuando
 

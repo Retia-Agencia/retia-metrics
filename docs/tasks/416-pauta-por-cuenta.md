@@ -3,7 +3,7 @@ id: 416
 etapa: pauta
 serves: "docs/paid-media-excels-2026-11-10.md §2 (inversión por cuenta, Milena y Rosario) y §6 · docs/diseno-cifra-y-pauta.md §3, §4.3 y §5.1 · Q-8"
 depends: [412]
-status: en main
+status: done  # 8-dic (decisión de Mani): Mani acepta la presentación Total / Por cuenta (Q-8)
 ---
 
 # 416 — Pauta por cuenta
@@ -26,7 +26,7 @@ status: en main
   «Ver por Cuenta» y «Ver solo › Cuenta de Meta» leen esa misma columna por el árbol de objetos
   (`objetosParaAtribucionDePauta`, `perteneceAlCorte`/`objetoPerteneceAlCorte`). `tests/pauta-por-cuenta.test.ts` compara la
   inversión de cada cuenta entre las tres.
-- [ ] Mani acepta la presentación contra Q-8 (botón Total | Por cuenta, N cuentas desde `cuentas_publicitarias`, nunca dos columnas fijas).
+- [x] Mani acepta la presentación contra Q-8 (8-dic, Mani) (botón Total | Por cuenta, N cuentas desde `cuentas_publicitarias`, nunca dos columnas fijas).
 
 ## Avance
 
@@ -77,6 +77,7 @@ recorrido visual. Sin `.env*`, bases reales, servicios externos, migraciones, co
   boceto.
 - **Base local**: la 0133 no migraba en Docker por dos objetivos de inversión sin moneda cargados a mano antes de la migración;
   se borraron (solo Docker).
+- **8-dic (decisión de Mani):** Mani acepta la presentación Total / Por cuenta contra Q-8 de Paid Media; con eso se cierra la última casilla.
 
 ## 17-nov: Q-8 respondida (Paid Media)
 El desglose es un **botón Total / Por cuenta**, escalable: debe servir para N cuentas por programa (hoy ComunicArte tiene dos, Milena y Rosario, en COP y USD), **nunca dos columnas fijas**. Las cuentas salen de `cuentas_publicitarias` del programa, no de nombres escritos en el código.

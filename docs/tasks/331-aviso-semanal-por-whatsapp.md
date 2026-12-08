@@ -2,8 +2,8 @@
 id: 331
 etapa: media
 serves: "ADR 0112 punto 6"
-depends: [330, 340]
-status: todo
+depends: [330, 428]
+status: todo  # 8-dic (decisión de Mani): la dependencia del 340 pasa al 428
 ---
 
 # 331 — El aviso semanal de insights por WhatsApp
@@ -18,6 +18,10 @@ status: todo
 - El endpoint con secreto del semáforo gana un envío semanal por programa al destino de media (dato del programa):
   "insights de la semana listos" con el enlace, sin una sola cita. Contrato `.strict()` ampliado.
 - Juanito lo manda tal cual (su repo, con el ok de Mani).
+
+## Avance
+
+- **8-dic (decisión de Mani):** su dependencia del 340 pasa al 428, porque el 340 se fusionó en el 428.
 
 ## Done cuando
 

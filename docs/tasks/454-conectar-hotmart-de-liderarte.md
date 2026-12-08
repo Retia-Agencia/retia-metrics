@@ -3,7 +3,7 @@ id: 454
 etapa: operacion
 serves: "ADR 0133 · primer programa con checkout"
 depends: [455]
-status: todo
+status: descartado  # 8-dic (decisión de Mani): LiderArte no vende por Hotmart
 ---
 
 # 454 — Conectar el Hotmart de LiderArte y recuperar las compras que ya pasaron
@@ -26,6 +26,10 @@ La parte de operación, sesión principal con Mani. Mani pide acceso a Hotmart (
 3. Recuperar las compras desde el 10-nov (primer envío del formulario) por la misma ruta del webhook, como la
    recuperación del 13-nov (`docs/operations.md` §9).
 4. Anotar la fuente y lo medido en `docs/operations.md` §2.
+
+## Avance
+
+- **8-dic (decisión de Mani):** LiderArte no seguirá vendiendo por Hotmart; el checkout directo no se necesita por ahora.
 
 ## Done cuando
 - [ ] Una compra real de LiderArte llega sola a Students.

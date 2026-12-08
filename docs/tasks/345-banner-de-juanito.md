@@ -3,7 +3,7 @@ id: 345
 etapa: avisos
 serves: "ADR 0114 punto 8 y su techo aceptado"
 depends: [340]
-status: todo
+status: reemplazado  # 8-dic (decisión de Mani): fusionado en 343
 ---
 
 # 345 — El banner del Hub cuando Juanito no consulta
@@ -16,6 +16,10 @@ status: todo
   servidos sin confirmar por más de 20 min, el Hub muestra un banner con cuánto tiempo lleva y cuántos avisos quedaron
   sin entregar.
 - Webhook Health lista los avisos no entregados con su motivo.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Fusionado en el 343: el ticket de alertas al que se movió el 2-dic no existe.
 
 ## Done cuando
 

@@ -3,7 +3,7 @@ id: 444
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §6.3 y §8.6 · decisión 3 de la §10"
 depends: [437, 438]
-status: todo
+status: todo  # 8-dic (decisión de Mani): ya no bloquea el 445; sigue como ticket propio
 ---
 
 # 444 — Lo que casi no cambia se lee de caché, con dueño e invalidación
@@ -67,6 +67,10 @@ export function invalidar(etiqueta: string): void { /* revalidateTag o el equiva
 `tests/cache-con-dueno.test.ts`: (1) toda etiqueta de `ETIQUETA` tiene al menos un `invalidar(` en `lib/`; (2) ninguna
 función cacheada recibe `session` ni importa de `lib/auth/`; (3) editar un programa por el molde y releer devuelve el
 valor nuevo.
+
+## Avance
+
+- **8-dic (decisión de Mani):** ya no bloquea el 445; sigue como ticket propio.
 
 ## Done cuando
 - [ ] Mecanismo elegido y justificado con la documentación de `node_modules/next/dist/docs/`, escrito aquí.

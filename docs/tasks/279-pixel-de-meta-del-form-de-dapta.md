@@ -3,7 +3,7 @@ id: 279
 etapa: pauta
 serves: "El pixel de Meta de cada formulario de Dapta se ve y se cambia desde su fuente en el CRM, sin editarlo a mano por la API (Mani, 19-oct)"
 depends: [278]
-status: todo
+status: descartado  # 8-dic (decisión de Mani): los pixeles se ponen a mano
 ---
 
 # 279 — El pixel de Meta del form de Dapta, desde la fuente
@@ -32,6 +32,10 @@ sin un solo error.
   no publicar y decirlo.
 - Confirmar el workspace con `GET /v1/me` antes de escribir (la skill `dforms-api`).
 - Que el rastro en `change_log` lleve el pixel viejo y el nuevo (no es secreto).
+
+## Avance
+
+- **8-dic (decisión de Mani):** los pixeles se ponen a mano (así quedaron el 22-oct); el CRM no escribe en los formularios de Dapta.
 
 ## Done cuando
 

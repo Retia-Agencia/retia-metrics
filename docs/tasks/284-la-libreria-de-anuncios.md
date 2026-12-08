@@ -3,7 +3,7 @@ id: 284
 etapa: pauta
 serves: "Pauta ve cada anuncio del programa con su creativo y su rendimiento (gasto, agendas, ventas, costos) para sacar las variaciones de los winners (Anderson vía Michael, 19-oct)"
 depends: [120, 262, 125]
-status: todo
+status: todo  # 8-dic (decisión de Mani): se mantiene; primero un prototipo
 ---
 
 # 284 — La librería de anuncios
@@ -23,6 +23,10 @@ los que cierran)" cada 15 días; hoy lo arma a mano desde Ads Manager, que no ve
   secretos). Una URL de miniatura de Meta caduca: se guarda el id del creativo y se refresca en cada sincronización.
 - Las cifras salen de la capa de hechos por la dimensión anuncio (`utm_id`, ADR 0062); nadie escribe otra consulta.
 - **Fuera:** subir o editar anuncios, la Ad Library pública.
+
+## Avance
+
+- **8-dic (decisión de Mani):** se mantiene; cuando Mani retome el frente de pauta, se empieza por un prototipo de cómo se vería la librería para medir su utilidad antes de construir la sincronización del creativo.
 
 ## Done cuando
 

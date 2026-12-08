@@ -3,7 +3,7 @@ id: 082
 etapa: E7
 serves: "plan v2 §6 etapa 7 · tarea E7-6 · ADR 0004 (enmendado), ADR 0069; reescrito el 15-oct tras el corte en cero (203)"
 depends: [203]
-status: todo
+status: todo  # 8-dic (decisión de Mani): Mani lo hace en diciembre, a mano
 ---
 
 # 082 — Apagar las pestañas de gestión de la hoja
@@ -45,6 +45,10 @@ Que el equipo deje de trabajar en Sheets y opere solo en el CRM. Es el último p
   las pestañas que alimentan. Antes de eso, arreglar las constantes corridas el 14-oct (handoff del 15-oct)
   si los closers siguen usándolas.
 - **Fuera:** cualquier código del CRM. Este ticket no toca el repo salvo para cerrar el tracker.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Mani lo hace en diciembre, a mano (confirmar con closers, solo lectura con aviso, apagar activadores).
 
 ## Done cuando
 

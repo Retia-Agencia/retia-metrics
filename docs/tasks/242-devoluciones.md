@@ -3,7 +3,7 @@ id: 242
 etapa: dinero
 serves: "Mani, 14-oct: debe haber manera de hacer devoluciones (A-149)"
 depends: [240]
-status: todo
+status: todo  # 8-dic (decisión de Mani): D-1 a D-8 aprobadas; Gerencia las ratifica antes de construir
 ---
 
 # 242 — Una devolución se registra como devolución, no como abono anulado
@@ -20,7 +20,9 @@ caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 
 ## Lo que hay que decidir antes de construir (con Michael y Gerencia)
 
-| # | Pregunta | Recomendación (Claude, 14-oct) |
+> **Decisiones aprobadas (8-dic, Mani):** D-1 a D-8 quedan aprobadas tal como están escritas abajo. Como toca dinero, Gerencia las ratifica antes de construir.
+
+| # | Pregunta | Decisión aprobada (8-dic, Mani; recomendación de Claude del 14-oct) |
 |---|---|---|
 | D-1 | ¿Cómo se registra? | Un movimiento **devolución** sobre el deal (monto, moneda, fecha, motivo, quién), no un abono negativo: un abono negativo se suma sin querer en cualquier `sum(monto)` y rompe la regla de que todo dinero derivado vive en `lib/queries/saldo.ts` |
 | D-2 | ¿En qué fecha resta de la caja? | En la **fecha de la devolución**: los cierres contables son a fin de mes (GC-44) y el mes del pago ya se reportó |
@@ -40,6 +42,10 @@ caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 - La lista detrás de cada cifra (ADR 0067) muestra la devolución.
 - Botón en la ficha (sección de pago) para quien administra.
 - Un ADR nuevo: devolución ≠ anulación.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Mani aprueba D-1 a D-8 tal como están escritas; la recomendación del 14-oct deja de ser propuesta. Como toca dinero, Gerencia las ratifica antes de construir.
 
 ## Done cuando
 

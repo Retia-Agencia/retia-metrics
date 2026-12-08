@@ -3,7 +3,7 @@ id: 308
 etapa: agendamiento
 serves: "Evaluación de dCal como reemplazo de Calendly (23-oct) · ADR 0049 · ADR 0057 · ADR 0096 · ADR 0098 · ADR 0100"
 depends: []
-status: en curso  # 8-dic (auditoría): fases 1 y 2 medidas el 23-oct; sin movimiento desde el 24-oct; faltan el reparto del round robin y el webhook
+status: descartado  # 8-dic (decisión de Mani): cerrado con su veredicto del 23-oct
 ---
 
 # 308 — Piloto de dCal: verificar lo que los docs no responden antes de decidir si reemplaza a Calendly
@@ -132,6 +132,7 @@ prueba el 27-oct (9:00 a 10:30), mismo invitado ficticio; todas canceladas al te
 ## Avance
 
 - **8-dic (auditoría del tracker):** el estado real es `en curso`, no `todo`: el piloto empezó (fases 1 y 2 del 23-oct, caminos desde el formulario del 24-oct, ver «Resultados»; `docs/agents/handoff.md` §«2026-10-23: dCal»). No hay commits ni notas de dCal posteriores al 24-oct y el repo no usa dCal en producción. Falta lo que pedía el propio ticket: reparto real con el segundo host activo, el webhook y su `postMessage`, y la recomendación a Mani. El conector `dapta-calendar` de esta sesión falla con 401, así que no se pudo medir nada nuevo.
+- **8-dic (decisión de Mani):** cerrado con su propio veredicto del 23-oct: dCal sirve del lado del CRM pero no reemplaza el flujo del formulario; Calendly sigue. Las mediciones quedan en el archivo.
 
 ## Done cuando
 

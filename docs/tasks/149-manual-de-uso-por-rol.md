@@ -3,7 +3,7 @@ id: 149
 etapa: E9
 serves: "comercial.md §7.0 QD-7 (Mani, 1-oct)"
 depends: [075]
-status: todo
+status: reemplazado  # 8-dic (decisión de Mani): fusionado en 154
 ---
 
 # 149 — El manual de uso del CRM, por rol, enlazado dentro del CRM
@@ -25,6 +25,10 @@ entrega al final es un manual completo, por rol, enlazado desde la app.
   datos de personas reales.
 - **Fuera:** el manual de **gestión comercial** (cómo y cuándo se mueve un deal entre etapas, QD-8): ese lo
   escribe Alejo en NC1 y el 142 se construye encima. Este ticket lo cita, no lo repite.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Fusionado en el 154: un solo manual.
 
 ## Done cuando
 

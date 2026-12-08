@@ -3,7 +3,7 @@ id: 294
 etapa: pauta
 serves: "Meta ve cada paso de la operación comercial que el CRM conoce, no solo la venta, para medir y optimizar la pauta por calidad (Mani, 22-oct)"
 depends: [281]
-status: idea
+status: idea  # 8-dic (decisión de Mani): absorbe el 283
 ---
 
 # 294 — El mapa de eventos del CRM hacia Meta
@@ -36,3 +36,9 @@ La API de Conversiones acepta cualquier evento estándar o personalizado, con el
 ## Abierto
 
 Qué eventos quiere Pauta y para qué campañas; si conviene "Conversion Leads" (optimización por etapas del CRM) de Meta.
+
+**Recomendación vigente (8-dic, absorbe el 283):** mandar solo Atendido si Pauta lo pide, para optimizar. Schedule ya llega por el pixel de Calendly de la tabla de arriba.
+
+## Avance
+
+- **8-dic (decisión de Mani):** Absorbe el 283: la recomendación vigente es mandar solo Atendido si Pauta lo pide para optimizar.

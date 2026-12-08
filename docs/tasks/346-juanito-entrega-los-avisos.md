@@ -2,8 +2,8 @@
 id: 346
 etapa: avisos
 serves: "ADR 0114 (el lado de Juanito)"
-depends: [340, 343]
-status: todo
+depends: [343]
+status: todo  # 8-dic (decisión de Mani): el 428 ya entrega los avisos; queda el playbook
 ---
 
 # 346 — Juanito entrega los avisos y reenvía las confirmaciones
@@ -29,6 +29,10 @@ Toca el repo de Juanito (`30X/repos/Juanito`): cada cambio en el VPS lo aprueba 
   `info@eventoscomunicarte.com`) y Maru en Tactical (`equipo@ttrading.co`) atienden por buzón de la empresa, que se
   queda así, y a su identidad solo le falta el correo del CRM; **Jerónimo (`jeronimosnbr@gmail.com`, ComunicArte y
   Tactical) no está en `src/calendly/closers.js`**, así que hoy no le llegaría ningún push.
+
+## Avance
+
+- **8-dic (decisión de Mani):** La entrega de avisos ya la hace el 428 (128 envíos del 16-nov al 8-dic). El ticket queda reducido al playbook de confirmación de 30X para Retia en Juanito, y depende del 343.
 
 ## Done cuando
 

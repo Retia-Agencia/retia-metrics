@@ -69,3 +69,4 @@ un parcial de ComunicArte, 9:55 a. m., ya con `variable:nivel_valor`): mirar `re
   el 22-oct, todos con Lead Value) y cumple la regla. La remedición está en `docs/manuales/pipeline-comercial.md` §5: MUY
   ALTO separa (36 % de venta contra 19 a 22 % del resto) pero ALTO, VALOR MEDIO y BAJO no se separan entre sí; la muestra
   es chica (131 citas). Si se revisa el peso es decisión de Mani (ADR 0102, «si los niveles no separan, se revisa el peso»).
+- **8-dic (decisión de Mani):** Remedición del 8-dic: se mantiene la regla del ADR 0102 (MUY ALTO ya separa; muestra chica, p = 0,13); se remide con más citas en enero.
