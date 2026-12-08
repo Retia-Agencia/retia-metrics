@@ -48,7 +48,7 @@ describe("cron de pauta", () => {
   it("cuadra aunque la sincronización termine con error", async () => {
     process.env.CRON_SECRET = "correcto";
     vi.mocked(sincronizarPauta).mockResolvedValueOnce({
-      estado: "error", filas: 0, omitidas: 0, error: "falla simulada",
+      estado: "error", filas: 0, omitidas: 0, error: "falla simulada", programasConError: [], cuentasLeidas: 0,
     });
 
     const respuesta = await GET(new Request("http://localhost/api/cron/pauta", {
