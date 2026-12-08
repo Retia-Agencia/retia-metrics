@@ -134,15 +134,33 @@ export async function leerProgramaGeneralParaAccion(db: Db, id: string, bloquear
 
 type FilaProgramaGeneral = NonNullable<Awaited<ReturnType<typeof leerProgramaGeneralParaAccion>>>;
 
-/** Como lo lee la pantalla: lo que no está definido se dice «sin definir», no se calla. */
-export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "calendlyUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias">) {
+/**
+ * Las etiquetas en español de lo que la edición del programa muestra, una sola vez: las llaves son las de la entrada de
+ * `editar_programa` y la persona nunca ve nombres de campo. Es la fuente de la vista previa (`resumenDePrograma`) y de la frase del
+ * cambio (`etiquetaDeCampoDePrograma`).
+ */
+const ETIQUETA_DE_CAMPO_DE_PROGRAMA = {
+  nombre: "Nombre",
+  web_url: "Página web",
+  calendly_url: "Calendly",
+  dias_sin_actividad: "Estancado tras",
+  muestra_minima_conversion: "Muestra mínima de conversión",
+  corte_pago_rapido_dias: "Pago rápido",
+} as const;
+
+export type CampoDeProgramaVisible = keyof typeof ETIQUETA_DE_CAMPO_DE_PROGRAMA;
+
+export const etiquetaDeCampoDePrograma = (campo: CampoDeProgramaVisible) => ETIQUETA_DE_CAMPO_DE_PROGRAMA[campo];
+
+/** Como lo lee la pestaña Programa: valores con su unidad y lo no definido dicho como «sin definir», no callado. */
+export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "calendlyUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias">): Record<CampoDeProgramaVisible, string> {
   return {
     nombre: fila.nombre,
-    webUrl: fila.webUrl ?? "sin definir",
-    calendlyUrl: fila.calendlyUrl ?? "sin definir",
-    diasSinActividad: fila.diasSinActividad,
-    muestraMinimaConversion: fila.muestraMinimaConversion,
-    cortePagoRapidoDias: fila.cortePagoRapidoDias ?? "sin definir",
+    web_url: fila.webUrl ?? "sin definir",
+    calendly_url: fila.calendlyUrl ?? "sin definir",
+    dias_sin_actividad: `${fila.diasSinActividad} días hábiles sin actividad`,
+    muestra_minima_conversion: `${fila.muestraMinimaConversion} personas con cita`,
+    corte_pago_rapido_dias: fila.cortePagoRapidoDias == null ? "sin definir" : `hasta ${fila.cortePagoRapidoDias} días hábiles tras la cita`,
   };
 }
 

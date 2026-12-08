@@ -4,7 +4,9 @@ import {
   huellaDeProgramaGeneral,
   huellaDeSetterPorDefecto,
   leerProgramaGeneralParaAccion,
+  etiquetaDeCampoDePrograma,
   resumenDePrograma,
+  type CampoDeProgramaVisible,
 } from "@/lib/catalogo/configuracion-para-accion";
 import { editarPrograma, esquemaPrograma, type EntradaPrograma } from "@/lib/catalogo/programas";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
@@ -94,7 +96,7 @@ export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<Retur
     const resumenDespues = prueba.ok ? resumenDePrograma(prueba.resultado) : null;
     // Solo los campos que cambian, antes → después.
     const campos = resumenAntes && resumenDespues
-      ? (Object.keys(resumenAntes) as (keyof typeof resumenAntes)[]).filter((campo) => resumenAntes[campo] !== resumenDespues[campo])
+      ? (Object.keys(resumenAntes) as CampoDeProgramaVisible[]).filter((campo) => resumenAntes[campo] !== resumenDespues[campo])
       : [];
     const soloCambios = <T extends Record<string, unknown>>(resumen: T | null) =>
       resumen ? Object.fromEntries(campos.map((campo) => [campo, resumen[campo as string]])) : null;
@@ -107,7 +109,7 @@ export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<Retur
         resumen: !resumenAntes || !resumenDespues
           ? "editar los datos del programa"
           : campos.length
-            ? `cambiar: ${campos.map((campo) => `${campo}: ${resumenAntes[campo]} → ${resumenDespues[campo]}`).join("; ")}`
+            ? `cambiar: ${campos.map((campo) => `${etiquetaDeCampoDePrograma(campo)}: ${resumenAntes[campo]} → ${resumenDespues[campo]}`).join("; ")}`
             : "sin cambios",
       },
     };

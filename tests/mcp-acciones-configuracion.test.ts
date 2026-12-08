@@ -311,10 +311,11 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     const previa = await filaDePrevia("editar_programa", { programa_id: programId, dias_sin_actividad: 6, corte_pago_rapido_dias: null });
     expect(previa).toMatchObject({
       se_puede_aplicar: true,
-      antes: { diasSinActividad: 4, cortePagoRapidoDias: 7 },
-      despues: { diasSinActividad: 6, cortePagoRapidoDias: "sin definir" },
+      antes: { dias_sin_actividad: "4 días hábiles sin actividad", corte_pago_rapido_dias: "hasta 7 días hábiles tras la cita" },
+      despues: { dias_sin_actividad: "6 días hábiles sin actividad", corte_pago_rapido_dias: "sin definir" },
     });
-    expect(Object.keys(previa.antes!).sort()).toEqual(["cortePagoRapidoDias", "diasSinActividad"]);
+    expect(Object.keys(previa.antes!).sort()).toEqual(["corte_pago_rapido_dias", "dias_sin_actividad"]);
+    expect((previa as unknown as { detalle: { resumen: string } }).detalle.resumen).toBe("cambiar: Estancado tras: 4 días hábiles sin actividad → 6 días hábiles sin actividad; Pago rápido: hasta 7 días hábiles tras la cita → sin definir");
 
     const aplicada = await aplicar("editar_programa", { programa_id: programId, dias_sin_actividad: 6, corte_pago_rapido_dias: null });
     expect(aplicada.creados).toEqual([]);
