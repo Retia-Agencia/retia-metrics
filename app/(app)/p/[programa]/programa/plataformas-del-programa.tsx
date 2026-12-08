@@ -52,12 +52,18 @@ function etiquetaDeSku(sku: SkuDelEnlace): string {
   return `${sku.nombre} · ${sku.codigo}`;
 }
 
-/** El selector de SKU de un enlace: los activos del programa y «Sin SKU». El valor vacío es «sin SKU». */
-function SelectorDeSku({ skus, valor, onCambio, etiqueta, idError }: {
+/**
+ * El selector de SKU de un enlace: los activos del programa y «Sin SKU». El valor vacío es «sin SKU». El SKU que el
+ * enlace ya tiene sale aunque esté inactivo, marcado: sin su opción el navegador mostraría «Sin SKU» mientras las compras
+ * siguen yendo a él. El servidor permite conservarlo o quitarlo, nunca asignar otro inactivo.
+ */
+function SelectorDeSku({ skus, valor, onCambio, etiqueta, skuActual = null, idError }: {
   skus: SkuDelEnlace[];
   valor: string;
   onCambio: (valor: string) => void;
   etiqueta: string;
+  /** El SKU que el enlace ya tiene guardado (null al crear). */
+  skuActual?: string | null;
   /** El id del mensaje de error que describe al selector, cuando lo hay. */
   idError?: string;
 }) {
@@ -71,8 +77,8 @@ function SelectorDeSku({ skus, valor, onCambio, etiqueta, idError }: {
       aria-describedby={idError}
     >
       <option value="">Sin SKU</option>
-      {skus.filter((sku) => sku.activo).map((sku) => (
-        <option key={sku.id} value={sku.id}>{etiquetaDeSku(sku)}</option>
+      {skus.filter((sku) => sku.activo || sku.id === skuActual).map((sku) => (
+        <option key={sku.id} value={sku.id}>{etiquetaDeSku(sku)}{sku.activo ? "" : " (inactivo)"}</option>
       ))}
     </select>
   );
@@ -487,6 +493,7 @@ function EnlaceItem({
               valor={skuElegido}
               onCambio={(valor) => { setSkuElegido(valor); setErrorSku(null); }}
               etiqueta="SKU que vende el enlace"
+              skuActual={enlace.skuId}
               idError={errorSku ? idErrorSku : undefined}
             />
             {errorSku ? <p id={idErrorSku} role="alert" className="text-xs text-destructive">{errorSku}</p> : null}

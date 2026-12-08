@@ -9,6 +9,7 @@ import {
   plataformasPago,
   programs,
   recursos,
+  skus,
   users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -432,11 +433,12 @@ describe("acciones de plataformas de la tab Programa (ticket 171)", () => {
  * del cliente. `asignarSkuDeEnlacePagoAccion` solo cambia ese campo, con la reja de acceso al programa en el servidor.
  */
 describe("asignar el SKU de un enlace de pago (525 fase 4a)", () => {
-  /** Un SKU con cupo en un ciclo propio del programa. */
-  async function skuEn(programId: string, codigo: string) {
+  /** Un SKU con cupo en un ciclo propio del programa. Dos ciclos del mismo programa no se cruzan: `mes` los separa. */
+  async function skuEn(programId: string, codigo: string, mes: "11" | "09" = "11") {
     const [ciclo] = await db.insert(cohorts).values({
       programId, codigo, metaCupos: 20,
-      fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30",
+      fechaInicioClases: `2026-${mes === "11" ? "12" : "10"}-01`,
+      fechaInicioVentas: `2026-${mes}-01`, fechaCierreVentas: `2026-${mes}-28`,
     }).returning();
     return (await skuVirtualDePrueba(db, ciclo.id)).id;
   }
@@ -487,6 +489,27 @@ describe("asignar el SKU de un enlace de pago (525 fase 4a)", () => {
     expect((await asignarSkuDeEnlacePagoAccion(enlace.id, skuDeB)).ok).toBe(false);
     expect((await db.select().from(enlacesPago).where(eq(enlacesPago.id, enlace.id)))[0].skuId).toBeNull();
     expect(await rastroDelSku(enlace.id)).toHaveLength(0);
+  });
+
+  // Falla si un SKU inactivo (ya no se vende) puede asignarse de nuevo a un enlace, o si el enlace que YA lo tenía queda
+  // atrapado: conservarlo al guardar y quitarlo tienen que seguir valiendo (ADR 0151 punto 7, Codex en la fase 4a).
+  it("un SKU inactivo no se asigna de nuevo, pero el que el enlace ya tiene se conserva y se quita", async () => {
+    const enlace = await enlaceDeA();
+    const skuViejo = await skuEn(programaA, "A1");
+    const skuRetirado = await skuEn(programaA, "A2", "09");
+    const { asignarSkuDeEnlacePagoAccion } = await accionesPrograma();
+    expect(await asignarSkuDeEnlacePagoAccion(enlace.id, skuViejo)).toEqual({ ok: true });
+    await db.update(skus).set({ activo: false }).where(eq(skus.id, skuViejo));
+    await db.update(skus).set({ activo: false }).where(eq(skus.id, skuRetirado));
+
+    expect(await asignarSkuDeEnlacePagoAccion(enlace.id, skuRetirado)).toEqual({
+      ok: false, error: "El SKU elegido está inactivo: actívalo o elige otro.", campo: "skuId",
+    });
+    expect((await db.select().from(enlacesPago).where(eq(enlacesPago.id, enlace.id)))[0].skuId).toBe(skuViejo);
+
+    expect(await asignarSkuDeEnlacePagoAccion(enlace.id, skuViejo)).toEqual({ ok: true });
+    expect(await asignarSkuDeEnlacePagoAccion(enlace.id, null)).toEqual({ ok: true });
+    expect((await db.select().from(enlacesPago).where(eq(enlacesPago.id, enlace.id)))[0].skuId).toBeNull();
   });
 
   // Falla si asignar el SKU no lo guarda, no deja rastro, o si «Sin SKU» no lo quita (el enlace volvería a vender sin
