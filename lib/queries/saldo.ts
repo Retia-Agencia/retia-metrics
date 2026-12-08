@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { abonos, cohorts, dealLineas, deals, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { esLineaVendida } from "@/lib/deals/lineas";
 
@@ -111,6 +111,21 @@ export async function descuentosDeDeals(
 }
 
 /**
+ * Si cada deal es cortesía, una vez por deal y por solicitud. El saldo (por ciclo o entero) y el dinero de ventas la
+ * piden para los mismos deals en el mismo render (medido el 8-dic: tres veces la misma consulta en Objetivos del Hub).
+ * Incluye anulados, como el saldo; un id que no existe no aparece en la salida.
+ */
+export async function cortesiaDeDeals(db: Db, dealIds: readonly string[]): Promise<{ id: string; cortesia: boolean }[]> {
+  const filas = await unaVezPorElemento(db, dealIds, (id) => claveDe("cortesiaDeDeal", id), async (faltantes) => {
+    const leidas = await db.select({ id: deals.id, cortesia: deals.cortesia }).from(deals)
+      .where(and(inArray(deals.id, faltantes), incluyendoAnulados(deals)));
+    const porId = new Map(leidas.map((fila) => [fila.id, fila] as const));
+    return faltantes.map((id) => porId.get(id) ?? null);
+  });
+  return filas.filter((fila): fila is { id: string; cortesia: boolean } => fila !== null);
+}
+
+/**
  * El saldo de varios deals de una vez, por id. Un deal que no existe no aparece.
  *
  * Con `cicloId`, el saldo de cada deal cuenta SOLO sus líneas de ese ciclo y los abonos de esas líneas: la regla del
@@ -126,8 +141,7 @@ export async function saldosDeDeals(
   const cicloId = opciones.cicloId ?? null;
   return unaVezPorSolicitud(db, claveDe("saldosDeDeals", dealIds, cicloId), async () => {
     const [filasDeal, saldos] = await Promise.all([
-      db.select({ id: deals.id, cortesia: deals.cortesia }).from(deals)
-        .where(and(inArray(deals.id, [...dealIds]), incluyendoAnulados(deals))),
+      cortesiaDeDeals(db, dealIds),
       saldosDeLineas(db, dealIds),
     ]);
     const resultado = new Map<string, SaldoDeDeal>();

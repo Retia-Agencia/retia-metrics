@@ -16,6 +16,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { destinosDeCorreccion, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, siguientesDe, transicion, type EtapaDeal, type PendienteDeal } from "@/lib/deals/etapas";
 import type { ActorDeDeal } from "@/lib/deals/permiso";
 import { eventosDeshacibles, idDelGrupo, type EventoDeshacible } from "@/lib/deshacer/deshacer";
@@ -473,13 +474,11 @@ export async function historiaDeDeals(
     ...historialFilas.map((fila) => fila.userId),
   ].filter((id): id is string => id !== null))];
   const idsMotivos = [...new Set(historialFilas.map((fila) => fila.motivoId).filter((id): id is string => id !== null))];
-  const usuariosFilas = idsUsuarios.length > 0
-    ? await db.select({ id: users.id, nombre: users.nombre, email: users.email }).from(users).where(inArray(users.id, idsUsuarios))
-    : [];
+  const usuariosFilas = await nombresDeUsuarios(db, idsUsuarios);
   const motivosFilas = idsMotivos.length > 0
     ? await db.select({ id: motivos.id, nombre: motivos.nombre }).from(motivos).where(inArray(motivos.id, idsMotivos))
     : [];
-  const nombreDe = new Map(usuariosFilas.map((usuario) => [usuario.id, usuario.nombre ?? usuario.email] as const));
+  const nombreDe = new Map(usuariosFilas.map((usuario) => [usuario.id, usuario.nombre] as const));
   const motivoDe = new Map(motivosFilas.map((motivo) => [motivo.id, motivo.nombre] as const));
   return new Map(idsValidos.map((dealId) => [dealId, {
     llamadas: llamadasFilas.filter((fila) => fila.dealId === dealId).map((fila) => ({
@@ -497,6 +496,20 @@ export async function historiaDeDeals(
       motivoNombre: fila.motivoId ? motivoDe.get(fila.motivoId) ?? null : null,
     })),
   }]));
+}
+
+/**
+ * El nombre visible (nombre o, sin él, correo) de cada usuario, una vez por usuario y por solicitud: `historiaDeDeals` y
+ * la bitácora de `fichaDeDeal` piden casi siempre las mismas personas (medido el 8-dic: la misma consulta dos veces por
+ * ficha). Un id sin fila no aparece en la salida.
+ */
+async function nombresDeUsuarios(db: Db, ids: readonly string[]): Promise<{ id: string; nombre: string }[]> {
+  const filas = await unaVezPorElemento(db, ids, (id) => claveDe("nombreDeUsuario", id), async (faltantes) => {
+    const leidas = await db.select({ id: users.id, nombre: users.nombre, email: users.email }).from(users).where(inArray(users.id, faltantes));
+    const porId = new Map(leidas.map((u) => [u.id, u.nombre ?? u.email] as const));
+    return faltantes.map((id) => (porId.has(id) ? { id, nombre: porId.get(id)! } : null));
+  });
+  return filas.filter((fila): fila is { id: string; nombre: string } => fila !== null);
 }
 
 /** La ficha de un deal de ESTE programa, o `null` si no existe o es de otro. */
@@ -580,13 +593,7 @@ export async function fichaDeDeal(
     if (c.valorNuevo && UUID_DE_BITACORA.test(c.valorNuevo)) sumar(c.valorNuevo);
   });
   const nombres = new Map<string, string | null>();
-  if (idsDeUsuarios.size > 0) {
-    const us = await db
-      .select({ id: users.id, nombre: users.nombre, email: users.email })
-      .from(users)
-      .where(inArray(users.id, [...idsDeUsuarios]));
-    for (const u of us) nombres.set(u.id, u.nombre ?? u.email);
-  }
+  for (const u of await nombresDeUsuarios(db, [...idsDeUsuarios])) nombres.set(u.id, u.nombre);
   const nombreDe = (id: string | null | undefined) => (id ? (nombres.get(id) ?? null) : null);
 
   const cambiosAgrupados = new Map<string, Extract<FichaDeEvento, { tipo: "cambio" }>>();

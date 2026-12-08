@@ -15,7 +15,6 @@ export async function moduloConMemoria(importActual: () => Promise<ModuloPorSoli
   const real = await importActual();
   const memoria = real.crearUnaVezPorSolicitud({
     esLaBaseDeLaApp: () => true,
-    esEscritura: async () => false,
     obtenerMemoria: () => memoriaActual,
   });
   return {

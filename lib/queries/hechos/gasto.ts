@@ -1,7 +1,7 @@
 import { and, asc, between, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { cuentasPublicitarias, gastoPauta, pautaObjetos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
+import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Rango } from "@/lib/queries/dashboard";
 import { coberturaDeGastoDeRangos, type CoberturaDeGasto, type PedidoDeGasto } from "@/lib/pauta/cobertura-de-gasto";
 import { convertirGasto, type MonedaGasto } from "@/lib/pauta/convertir-gasto";
@@ -132,7 +132,10 @@ export async function gastoConvertidoDeRangos(
 ): Promise<VistaGasto[]> {
   const [crudos, tasas, coberturas] = await Promise.all([
     unaVezPorElemento(db, pedidos, (pedido) => claveDe("gastoCrudo", pedido.programId, pedido.rango.desde, pedido.rango.hasta), async (porLeer) => {
-      const filas = await db
+      // La lectura de la unión también se recuerda: la unión de un conjunto (las semanas de un periodo) puede ser el rango
+      // de otro pedido, y sin esta clave la misma consulta corría dos veces (medido el 8-dic en Pauta del Hub).
+      const union = rangoUnionPorPrograma(porLeer);
+      const filas = await unaVezPorSolicitud(db, claveDe("gastoCrudoDeLaUnion", union), () => db
         .select({
           programId: gastoPauta.programId,
           fecha: gastoPauta.fecha,
@@ -143,10 +146,10 @@ export async function gastoConvertidoDeRangos(
         })
         .from(gastoPauta)
         .leftJoin(pautaObjetos, conObjeto)
-        .where(and(esGastoPaid, or(...rangoUnionPorPrograma(porLeer).map(({ programId, rango }) =>
+        .where(and(esGastoPaid, or(...union.map(({ programId, rango }) =>
           and(eq(gastoPauta.programId, programId), between(gastoPauta.fecha, rango.desde, rango.hasta))))))
         // Un orden fijo: la suma en coma flotante da lo mismo leída por conjunto o sola.
-        .orderBy(asc(gastoPauta.fecha), asc(gastoPauta.id));
+        .orderBy(asc(gastoPauta.fecha), asc(gastoPauta.id)));
       // El mismo predicado de cada pedido, en memoria: su programa y `desde <= fecha <= hasta` (el `between` de siempre).
       return porLeer.map(({ programId, rango }) => filas
         .filter((fila) => fila.programId === programId && rango.desde <= fila.fecha && fila.fecha <= rango.hasta)

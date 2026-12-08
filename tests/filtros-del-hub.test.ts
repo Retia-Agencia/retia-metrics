@@ -33,7 +33,6 @@ vi.mock("@/lib/db/por-solicitud", async (importActual) => {
     ...real,
     ...real.crearUnaVezPorSolicitud({
       esLaBaseDeLaApp: () => memoria.encendida,
-      esEscritura: async () => false,
       obtenerMemoria: () => memoria.mapa,
     }),
   };

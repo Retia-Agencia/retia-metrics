@@ -22,6 +22,7 @@ import { medir, type ResumenDeCosto } from "@/lib/db/medidor";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
 import { cargarDatosDeMiEspacio } from "@/lib/mi-espacio/cargar-datos";
+import { cargarDatosDelMarco } from "@/lib/navegacion/cargar-datos-del-marco";
 import { SECCIONES } from "@/lib/mi-espacio/secciones";
 import { cargarDatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
 import { cargarDatosDeCatalogos } from "@/lib/ajustes/catalogos/cargar-datos";
@@ -156,7 +157,14 @@ const PAGINAS = {
     // +2 (Mi día, Fase 2b): las tasas del mes leen el grupo de citas una vez (citas y días para madurar).
     // +1 (512): el universo del tablero lee los ciclos de las líneas una vez, por lotes; no crece con deals.
     escalaConProgramas: false,
-    cargar: (db, sembrado) => cargarDatosDeMiEspacio(db, {
+    // Con el marco (layout) en la misma solicitud, como en producción: falla si el layout y la página leen lo mismo por
+    // dos caminos (8-dic: los programas visibles, una vez por cada uno).
+    cargar: (db, sembrado) => Promise.all([cargarDatosDelMarco(db, {
+      userId: sembrado.closerId,
+      rol: "closer",
+      operaComoCloser: true,
+      puedeCambiarVista: false,
+    }), cargarDatosDeMiEspacio(db, {
       userId: sembrado.closerId,
       rol: "closer",
       puedeTrabajar: true,
@@ -169,7 +177,7 @@ const PAGINAS = {
       busqueda: {},
       hoy: HOY,
       origen: "/mi-espacio",
-    }),
+    })]),
   },
   "/ajustes/catalogos": { pagina: "app/(app)/ajustes/catalogos/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db) => cargarDatosDeCatalogos(db) },
   "/ajustes/migracion": { pagina: "app/(app)/ajustes/migracion/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMigracion(db, { slugPedido: s.programas[0]!.slug }) },

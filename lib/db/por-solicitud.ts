@@ -1,5 +1,4 @@
 import { cache } from "react";
-import { esEscrituraOFueraDeRequest } from "@/lib/auth/solicitud";
 import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
 
@@ -8,7 +7,6 @@ type MemoriaDeSolicitud = Map<string, Promise<unknown>>;
 interface DependenciasPorSolicitud {
   obtenerMemoria: () => MemoriaDeSolicitud;
   esLaBaseDeLaApp: (db: Db) => boolean;
-  esEscritura: () => Promise<boolean>;
 }
 
 function valorEstable(valor: unknown): string {
@@ -31,14 +29,16 @@ export function claveDe(...partes: unknown[]): string {
 
 /** Fabrica comprobable del alcance de lecturas de un render. */
 export function crearUnaVezPorSolicitud(dependencias: DependenciasPorSolicitud) {
-  /** La memoria del render si esta lectura puede recordarse; `null` si va directo a la base. Una regla para las dos primitivas. */
-  async function memoriaDe(db: Db): Promise<MemoriaDeSolicitud | null> {
+  /**
+   * La memoria del render si esta lectura puede recordarse; `null` si va directo a la base. Una regla para las dos primitivas.
+   *
+   * Una server action no necesita regla propia: su cuerpo corre fuera de un render y ahí `cache` de React no recuerda
+   * (cada llamada recibe un mapa nuevo), y el re-render que sigue a la acción es un render nuevo con su propia memoria,
+   * creada después de la escritura. Antes se apagaba la memoria por la cabecera `next-action`, que sigue presente en ese
+   * re-render: medido el 8-dic, `/mi-espacio` tras una acción corría 230 consultas con 181 idénticas.
+   */
+  function memoriaDe(db: Db): MemoriaDeSolicitud | null {
     if (!dependencias.esLaBaseDeLaApp(db)) return null;
-    try {
-      if (await dependencias.esEscritura()) return null;
-    } catch {
-      return null;
-    }
     try {
       return dependencias.obtenerMemoria();
     } catch {
@@ -47,7 +47,7 @@ export function crearUnaVezPorSolicitud(dependencias: DependenciasPorSolicitud) 
   }
 
   async function unaVezPorSolicitud<T>(db: Db, clave: string, leer: () => Promise<T>): Promise<T> {
-    const memoria = await memoriaDe(db);
+    const memoria = memoriaDe(db);
     if (!memoria) return leer();
 
     const anterior = memoria.get(clave) as Promise<T> | undefined;
@@ -75,7 +75,7 @@ export function crearUnaVezPorSolicitud(dependencias: DependenciasPorSolicitud) 
   ): Promise<T[]> {
     // Un conjunto vacío no lee: una consulta sin elementos quedaría sin filtro.
     if (elementos.length === 0) return [];
-    const memoria = await memoriaDe(db);
+    const memoria = memoriaDe(db);
     if (!memoria) return leer([...elementos]);
 
     const claves = elementos.map(clave);
@@ -126,7 +126,6 @@ const obtenerMemoria = cache(() => new Map<string, Promise<unknown>>());
 const porSolicitud = crearUnaVezPorSolicitud({
   obtenerMemoria,
   esLaBaseDeLaApp: (db) => db === dbDeLaApp,
-  esEscritura: esEscrituraOFueraDeRequest,
 });
 
 export const unaVezPorSolicitud = porSolicitud.unaVezPorSolicitud;

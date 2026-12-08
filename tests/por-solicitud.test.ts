@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 const dbApp = {} as Db;
 const dbOtra = {} as Db;
 
-function fabrica(opciones: { escritura?: boolean; fallaEscritura?: boolean; fallaMemoria?: boolean } = {}) {
+function fabrica(opciones: { fallaMemoria?: boolean } = {}) {
   const memoria = new Map<string, Promise<unknown>>();
   return crearUnaVezPorSolicitud({
     obtenerMemoria: () => {
@@ -13,10 +13,6 @@ function fabrica(opciones: { escritura?: boolean; fallaEscritura?: boolean; fall
       return memoria;
     },
     esLaBaseDeLaApp: (db) => db === dbApp,
-    esEscritura: async () => {
-      if (opciones.fallaEscritura) throw new Error("sin solicitud");
-      return opciones.escritura ?? false;
-    },
   });
 }
 
@@ -44,15 +40,6 @@ describe("unaVezPorSolicitud", () => {
     const leer = async () => ++lecturas;
     await unaVezPorSolicitud(dbOtra, "pregunta:1", leer);
     await unaVezPorSolicitud(dbOtra, "pregunta:1", leer);
-    expect(lecturas).toBe(2);
-  });
-
-  it("lee directo durante una escritura", async () => {
-    const { unaVezPorSolicitud } = fabrica({ escritura: true });
-    let lecturas = 0;
-    const leer = async () => ++lecturas;
-    await unaVezPorSolicitud(dbApp, "pregunta:1", leer);
-    await unaVezPorSolicitud(dbApp, "pregunta:1", leer);
     expect(lecturas).toBe(2);
   });
 
@@ -98,11 +85,8 @@ describe("unaVezPorSolicitud", () => {
     expect(lecturas).toBe(1);
   });
 
-  it.each([
-    { fallaEscritura: true },
-    { fallaMemoria: true },
-  ])("fuera de una solicitud lee directo sin propagar el fallo del alcance", async (opciones) => {
-    const { unaVezPorSolicitud, olvidarDeLaSolicitud } = fabrica(opciones);
+  it("fuera de una solicitud lee directo sin propagar el fallo del alcance", async () => {
+    const { unaVezPorSolicitud, olvidarDeLaSolicitud } = fabrica({ fallaMemoria: true });
     let lecturas = 0;
     await unaVezPorSolicitud(dbApp, "pregunta:1", async () => ++lecturas);
     await unaVezPorSolicitud(dbApp, "pregunta:1", async () => ++lecturas);

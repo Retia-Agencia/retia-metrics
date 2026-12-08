@@ -1,8 +1,5 @@
 import type { Db } from "@/lib/db/tipos";
-import { and, inArray } from "drizzle-orm";
-import { deals } from "@/lib/db/schema";
-import { saldosDeLineas, type SaldoDeDeal, type SaldoDeLinea } from "@/lib/queries/saldo";
-import { incluyendoAnulados } from "@/lib/queries/vigente";
+import { cortesiaDeDeals, saldosDeLineas, type SaldoDeDeal, type SaldoDeLinea } from "@/lib/queries/saldo";
 
 /**
  * Las tres cifras del dinero de un conjunto de ventas (ticket 369, G-3 y DH-2 de `docs/hub.md` §0).
@@ -66,11 +63,7 @@ export async function dineroDeVentas(
 type FilaDeDeal = { id: string; cortesia: boolean };
 
 async function leerBaseDelDinero(db: Db, ids: string[]) {
-  return Promise.all([
-    db.select({ id: deals.id, cortesia: deals.cortesia }).from(deals)
-      .where(and(inArray(deals.id, ids), incluyendoAnulados(deals))),
-    saldosDeLineas(db, ids),
-  ]);
+  return Promise.all([cortesiaDeDeals(db, ids), saldosDeLineas(db, ids)]);
 }
 
 /**
