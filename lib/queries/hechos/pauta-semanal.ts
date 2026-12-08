@@ -155,7 +155,7 @@ const conPartes = (c: CeldaPautaSemanal, partes: readonly [number | null, number
  * pueden pasar de 100 %. No se acota; la celda explica por qué (una nota, el dato está completo).
  */
 const NOTA_TASA_SOBRE_CIEN = (referencia: "llamadas" | "citas") =>
-  `Incluye ventas de ${referencia} de periodos anteriores: la venta cuenta en la semana del pago, no en la de la ${referencia === "llamadas" ? "llamada" : "cita"}.`;
+  `Incluye ventas de ${referencia} de periodos anteriores: la venta cuenta en el periodo del pago, no en el de la ${referencia === "llamadas" ? "llamada" : "cita"}.`;
 export const conNotaSobreCien = (c: CeldaPautaSemanal, referencia: "llamadas" | "citas"): CeldaPautaSemanal =>
   c.valor !== null && c.valor > 1 ? { ...c, nota: NOTA_TASA_SOBRE_CIEN(referencia) } : c;
 const sinDato = (razon: string): CeldaPautaSemanal => celda(null, { estado: "sin_dato", razon });

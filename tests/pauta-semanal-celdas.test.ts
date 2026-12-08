@@ -103,7 +103,7 @@ describe("419: la celda semanal de Pauta", () => {
   });
 
   it("una tasa de ventas sobre 100 % no se acota y la explicación dice por qué, sin marcarla parcial", () => {
-    const nota = "Incluye ventas de llamadas de periodos anteriores: la venta cuenta en la semana del pago, no en la de la llamada.";
+    const nota = "Incluye ventas de llamadas de periodos anteriores: la venta cuenta en el periodo del pago, no en el de la llamada.";
     const sobreCien = conNotaSobreCien(celda(2, { partes: [4, 2] }), "llamadas");
     expect(sobreCien).toMatchObject({ valor: 2, nota, cobertura: OK });
     expect(conNotaSobreCien(celda(1), "citas").nota).toBeUndefined();
