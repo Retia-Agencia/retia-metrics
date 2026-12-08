@@ -149,6 +149,7 @@ describe("ruta MCP real", () => {
         "opciones_de_filtros",
         "bandeja",
         "cartera_vencida",
+        "students",
         "mis_cifras",
       ]);
     expect(herramientas.every((herramienta) => herramienta.outputSchema !== undefined)).toBe(true);

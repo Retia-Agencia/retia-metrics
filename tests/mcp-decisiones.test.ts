@@ -19,7 +19,11 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
+import { eq } from "drizzle-orm";
 import { carteraVencidaMcp, origenDelProgramaMcp, pautaRoasMcp } from "@/lib/mcp/herramientas/decisiones";
+import { studentsMcp } from "@/lib/mcp/herramientas/students";
+import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
+import { lineasDeStudents } from "@/lib/students/lineas-de-students";
 import { carteraVencida } from "@/lib/queries/cartera";
 import { hoyEnBogota } from "@/lib/format";
 import { resolverFiltroStudents, studentsDelPrograma } from "@/lib/queries/estudiantes";
@@ -277,6 +281,45 @@ describe("cartera_vencida", () => {
     await expect(carteraVencidaMcp.ejecutar(contexto(closerId, "closer"), { programa: "decision-b" }))
       .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
     await expect(carteraVencidaMcp.ejecutar(contexto(paidId, "paid_trafficker"), { programa: "decision-a" }))
+      .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
+  });
+});
+
+describe("students", () => {
+  it("devuelve las mismas líneas que la pantalla con su deal_id, filtra por onboarding y no convierte un ciclo inexistente en «todos»", async () => {
+    const hecho = await dealVencido({ correo: "hecho@retia.test" });
+    const pendiente = await dealVencido({ correo: "pendiente@retia.test" });
+    await dealVencido({ programId: programaB, correo: "otro-programa@retia.test" });
+    await db.update(deals).set({ onboardedAt: new Date("2026-11-02T12:00:00-05:00") }).where(eq(deals.id, hecho.id));
+
+    const pantalla = await cargarDatosDeStudents(db, { programId: programaA, busqueda: {} });
+    const esperadas = lineasDeStudents(pantalla.filas, pantalla.pagos, pantalla.filtro).map((fila) => fila.student.dealId);
+    const todos = await studentsMcp.ejecutar(contexto(gerenteId, "gerente"), { programa: "decision-a", pagina: 1 });
+    const filas = todos.estructurado.filas as Array<{ id_del_deal: string; onboarding: { hecho: boolean; fecha: string | null } }>;
+    expect(filas.map((fila) => fila.id_del_deal)).toEqual(esperadas);
+    expect(filas.find((fila) => fila.id_del_deal === hecho.id)?.onboarding).toEqual({ hecho: true, fecha: "2026-11-02" });
+    expect(studentsMcp.salida.safeParse(todos.estructurado).success).toBe(true);
+
+    const soloPendientes = await studentsMcp.ejecutar(contexto(gerenteId, "gerente"), { programa: "decision-a", onboarding: "no", pagina: 1 });
+    expect((soloPendientes.estructurado.filas as Array<{ id_del_deal: string }>).map((fila) => fila.id_del_deal)).toEqual([pendiente.id]);
+
+    await expect(studentsMcp.ejecutar(contexto(gerenteId, "gerente"), { programa: "decision-a", cohorte: crypto.randomUUID(), pagina: 1 }))
+      .rejects.toMatchObject({ status: 422 });
+  });
+
+  it("Customer Success con membresía la ve sin el enlace al deal; paid trafficker y un programa ajeno responden el mismo 404", async () => {
+    await dealVencido({ correo: "alcance-students@retia.test" });
+    const [cs] = await db.insert(users).values({ email: "cs-decision@retia.test", rol: "customer_success" }).returning();
+    await db.insert(miembrosPrograma).values({ userId: cs.id, programId: programaA });
+
+    const salida = await studentsMcp.ejecutar(contexto(cs.id, "customer_success"), { programa: "decision-a", pagina: 1 });
+    const filas = salida.estructurado.filas as Array<{ enlace_del_deal: string | null; enlace_de_la_persona: string }>;
+    expect(filas).toHaveLength(1);
+    expect(filas[0].enlace_del_deal).toBeNull();
+    expect(studentsMcp.puede(contexto(paidId, "paid_trafficker"))).toBe(false);
+    await expect(studentsMcp.ejecutar(contexto(paidId, "paid_trafficker"), { programa: "decision-a", pagina: 1 }))
+      .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
+    await expect(studentsMcp.ejecutar(contexto(closerId, "closer"), { programa: "decision-b", pagina: 1 }))
       .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
   });
 });
