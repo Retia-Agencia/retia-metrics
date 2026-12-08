@@ -3,7 +3,7 @@ id: 525
 etapa: sku
 serves: "ADR 0151 (meta, ventana e inicio de clases por SKU) · enmienda 0139, 0140 punto 7 y 0123 · 376"
 depends: [376]
-status: en curso  # 8-dic: ADR 0151 decidido; fase 1 (pertenencia por SKU, sin tocar la base) en PR
+status: en curso  # 8-dic: fases 1 a 5 en main (#222 a #228); falta aplicar la 0176 con el deploy vivo
 ---
 
 # 525 · La cohorte deja de ser un objeto del CRM; todo se busca y filtra por SKU
@@ -126,6 +126,32 @@ Dudas abiertas (no decididas en la fase 1):
   quitar o anular la última línea deja el deal sin líneas y con su `cohort_id` (`escribirDerivados` no lo toca sin líneas
   de cupo). Hoy 0 de 5.602 deals vigentes, pero el camino existe; el OR se queda.
 
+## Cómo se implementó (8-dic, todo en main con CI verde)
+Las fases de arriba eran el plan; así quedaron. Cada PR pasó por revisión de Codex (adversarial en base, dinero y borrados).
+
+| PR | Squash | Qué |
+|---|---|---|
+| #222 | 2b8c9567 | Fase 1: la pertenencia a un ciclo se pregunta por los SKUs del deal (`dealEnCiclo`, `cicloDelDeal`, `ciclosDelDeal`); guardián contra filtrar por `deals.cohort_id`. |
+| #223 | 1c099e00 | Fase 2a + 3: migración 0174 (columnas del SKU, `programs.meta_leads_dia`, `enlaces_pago.sku_id`, `compras_pasarela.sku_id`, backfill); `sincronizarCiclo` único escritor del espejo; la pasarela asigna por el SKU del enlace. |
+| #224 | 4ca4bc1b | Fase 2b: los lectores leen del SKU y del programa (`lib/cohortes/del-sku.ts`); migración 0175 (la meta de leads del programa puede faltar); la fecha límite pactada se reajusta tras toda mutación de líneas, en una sola transacción. |
+| #225 | 681a69a1 | Fase 4b: «¿Vamos a llegar?» se desglosa por SKU con cupo (con 2 o más); el ritmo del total ya no cuenta ventas del 1:1; las listas cuentan lo mismo que su cifra (`soloCupo`, SKU y cohorte sobre la misma línea); el CSV exporta todos los filtros de la lista. |
+| #226 | eb2bd4ff | Fase 4a: popup y tabla de SKU con ventana, clases y meta; meta de leads en la pestaña Programa; Objetivos y el panel de Hoy de solo lectura para lo del SKU; selector de SKU en el enlace de pago; escritores viejos borrados; MCP `editar_programa` con la meta de leads. |
+| #227 | 8670c4a7 | Hallado en el recorrido: «Hoy» y «La semana» leían el objetivo de leads de la cohorte activa; ahora del programa, con o sin cohorte; textos que mandaban a Configuración corregidos. |
+| #228 | 5d4fd7eb | Fase 5: migración 0176 (DROP de `cohorts.meta_cupos`, `fecha_inicio_clases`, `meta_leads_dia`, con guarda); `crearCohorte` y `sinSkus` retirados; `seed-datos` no siembra ciclos. |
+
+Migraciones en producción: 0174 y 0175 aplicadas el 8-dic con el ok de Mani; 0176 se aplica con el deploy de #228 vivo.
+
+**Recorrido visual (8-dic, local `comunicarte-local`, gerente):** SKU sin cupo (meta oculta, ventana opcional) y con cupo
+(meta y ventana obligatorias); ventana que cruza otro ciclo (error bajo las fechas, nada guardado); segundo SKU con cupo
+en C1 (meta del ciclo 30 → 50 con rastro); desglose con ventanas distintas (Virtual cerrado, Presencial abierto; «—» con
+su razón); meta de leads vaciada («Sin definir», Hub sin objetivo) y restaurada; panel de Configuración de solo lectura;
+enlace Hotmart con SKU; change_log con actor en cada escritura.
+
+**Quedó fuera, a propósito:** el error de cruce no nombra el ciclo con el que choca (mejora de texto); el tipo de
+transacción obligatorio en las mutaciones de líneas (propuesto como sesión aparte); el MCP no edita la ventana ni la meta
+de un SKU (ticket 386, si Mani la pide).
+
 ## Done cuando
 - [x] Alcance decidido con Mani y escrito en un ADR que enmiende 0139 y 0140 (ADR 0151, 8-dic).
-- [ ] Fases 1, 2, 4 y 5 en main con CI verde; la 3 cuando exista el primer enlace de pago.
+- [x] Fases 1, 2, 3, 4 y 5 en main con CI verde (8-dic).
+- [ ] Migración 0176 aplicada en producción tras el deploy de #228.

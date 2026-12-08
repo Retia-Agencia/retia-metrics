@@ -74,3 +74,25 @@ Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 
   nuevo. La pestaña Objetivos edita solo objetivos de pauta por ciclo.
 - Plan por fases en `docs/tasks/525-la-cohorte-deja-de-ser-objeto.md`; las columnas viejas de `cohorts` se borran en dos
   tiempos.
+
+## Precisiones de la implementación (8-dic, orquestador del ticket 525)
+
+Decisiones tomadas al construir, dentro de lo que Mani decidió arriba; ninguna cambia un punto:
+
+- **Punto 5.** La meta de leads del programa puede faltar (migración 0175): un programa pausado no persigue leads y la
+  pantalla dice «—», nunca 0. Vale para todo periodo, también el pasado y los días sin ciclo vendiendo: «Hoy» y «La
+  semana» del Hub la leen del programa, no de la cohorte activa (#227).
+- **Punto 4.** El desglose por SKU solo se muestra con 2 o más SKUs con cupo en el ciclo; con uno repetiría el total.
+  Llevamos y su ritmo cuentan solo las ventas que ocupan un cupo (un 1:1 no acelera la proyección), y la lista de cada
+  cifra cuenta exactamente lo mismo. Una venta con dos SKUs con cupo del ciclo ocupa uno en cada SKU y uno en el total:
+  los Llevamos del desglose pueden sumar más que el total; las metas siempre cuadran. Filtrar por SKU y ciclo exige una
+  misma línea del deal con ese SKU en ese ciclo.
+- **Punto 6.** `cohorts.meta_cupos`, `fecha_inicio_clases` y `meta_leads_dia` se borraron (0176). El periodo
+  (`fecha_inicio_ventas`, `fecha_cierre_ventas`) se queda en `cohorts`, derivado por `sincronizarCiclo`, porque lo
+  protege la `EXCLUDE` del punto 2. Un ciclo nace solo con su primer SKU (`crearCohorte` retirado).
+- **Punto 7.** Un enlace conserva o quita un SKU inactivo que ya tenía, pero no se le asigna uno inactivo nuevo: inactivo
+  significa que ya no se vende.
+- **Punto 9.** `dealEnCiclo` conserva el OR por `deals.cohort_id` del deal sin líneas vigentes: quitar o anular su última
+  línea lo deja así, y sin el OR saldría de todo filtro de ciclo mientras su tarjeta dice su ciclo.
+- **Fecha límite de pago.** Toda mutación de las líneas de un deal reajusta la fecha pactada al inicio de clases más
+  temprano de sus SKUs (nunca la sube), en la misma transacción.
