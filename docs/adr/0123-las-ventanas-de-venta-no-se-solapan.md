@@ -1,6 +1,7 @@
 # 0123: Las ventanas de venta de las cohortes de un programa no se solapan
 
 - **Estado:** aceptado · 8-nov-2026 (ticket 396, hijo del 385; auditoría F3-11). Migración 0122 (`EXCLUDE`). Decisión de Mani, 8-nov: no hay solape.
+- **Enmendado por:** ADR 0151 (8-dic-2026): la meta de cupos, la ventana y el inicio de clases pasan al SKU; el no solape es entre ciclos distintos.
 - **Enmienda:** el 0022 (la ventana de venta es dato de la cohorte): sigue siendo dato, pero con una restricción entre cohortes.
 - **Concreta:** ADR 0115 N6 (lo que una métrica necesita se exige al escribir) y ADR 0005 (la garantía vive en la base).
 

@@ -36,7 +36,7 @@ Uso restringido: no hay ninguna vista publica y no existe el auto-registro.
 - Caja recaudada y ventas cerradas son métricas separadas; nunca se infieren entre sí. (detalle: docs/agents/restricciones.md#caja-y-ventas-separadas)
 - La misma pregunta tiene una sola definición compartida; preguntas distintas conservan funciones distintas. (detalle: docs/agents/restricciones.md#definicion-unica)
 - Un registro anulado no cuenta en ninguna métrica; toda lectura declara vigencia. (detalle: docs/agents/restricciones.md#registros-anulados)
-- La meta pertenece a la cohorte, no se reparte entre closers ni se fuerza la suma de responsables. (detalle: docs/agents/restricciones.md#meta-de-cohorte)
+- La meta de cupos pertenece al SKU; el programa suma sus SKUs con cupo; no se reparte entre closers ni se fuerza la suma de responsables. (detalle: docs/agents/restricciones.md#meta-de-cohorte)
 - Nunca conviertas moneda en silencio; muestra siempre su unidad. (detalle: docs/agents/restricciones.md#moneda-visible)
 - Toda fecha de negocio usa Bogotá explícitamente y solo las dos implementaciones centrales. (detalle: docs/agents/restricciones.md#fechas-de-bogota)
 - Solo sábados y domingos dejan de ser hábiles; los festivos cuentan como hábiles. (detalle: docs/agents/restricciones.md#dias-habiles)

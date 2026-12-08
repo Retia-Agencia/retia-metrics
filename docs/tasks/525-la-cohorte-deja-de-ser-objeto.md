@@ -1,7 +1,7 @@
 ---
 id: 525
 etapa: sku
-serves: "ADR 0139 (el SKU es lo único que se administra) · ADR 0140 punto 7 (la ventana se queda en el ciclo) · 376 · 459"
+serves: "ADR 0151 (meta, ventana e inicio de clases por SKU) · enmienda 0139, 0140 punto 7 y 0123 · 376"
 depends: [376]
 status: por grill  # 8-dic: Mani pidió sacar las cohortes del CRM; antes de tocar código se conversa (/grill-with-docs)
 ---
@@ -33,6 +33,29 @@ Pidió hablarlo antes de decidir el alcance. Hasta entonces la ventana del ciclo
 3. ¿Qué responde «¿qué ciclo vende hoy?» (Hub, Juanito, semáforo) sin una ventana por ciclo?
 4. ¿La regla «la meta pertenece a la cohorte» se reescribe como «la meta pertenece al ciclo del SKU»?
 
+## Decisión (8-dic, grill con Mani): ADR 0151
+Respuestas a las preguntas de arriba: (1) de la vista y de la base; (2) la meta es de cada SKU con cupo y el programa suma;
+(3) el ciclo con algún SKU vendiendo hoy, único porque dos ciclos distintos no comparten días de venta; (4) la regla queda
+«la meta de cupos pertenece al SKU». Leads por día al programa; objetivos de pauta en el ciclo; inicio de clases por SKU;
+pasarela por el SKU del enlace (Hotmart: 0 compras y 0 enlaces en producción el 8-dic).
+
+## Fases (cada una un PR; la base cambia solo en 2 y 5)
+1. **Pertenencia por SKU, sin tocar la base.** Clasificar las 36 lecturas directas de `deals.cohort_id` (20 archivos:
+   `kanban`, `metas`, `estudiantes`, `cartera`, `embudo-etapas`, `hechos/venta`, `hechos/abono`, `dashboard`, `escalera`,
+   `llamadas`, `proyeccion-roas`, `deals-para-csv`, `busqueda-global`, `proxima-cohorte`, `avisos-cs/pendientes`,
+   `ingesta/regla-de-deals`, `calendly/*`, `deals/estado-para-accion`). Las que filtran «¿está en este ciclo?» pasan a
+   `dealEnCiclo`/`dealIdEnCiclos`; las que solo muestran el derivado se quedan. Guardián que falle si una consulta nueva
+   filtra por `deals.cohort_id`.
+2. **Columnas nuevas y copia de datos.** `skus`: `fecha_inicio_ventas`, `fecha_cierre_ventas`, `fecha_inicio_clases`,
+   `meta_cupos` (con cupo: ventana y meta obligatorias al escribir). `programs.meta_leads_dia`. `EXCLUDE` entre SKUs del
+   programa de ciclo distinto con rangos que se tocan. Backfill del ADR 0151 punto 8. Lecturas del Hub, proyección, ritmo,
+   semáforo, alertas, Juanito y fecha límite pasan a las columnas del SKU / programa.
+3. **Pasarela por SKU del enlace** (`enlaces_pago.sku_id`). Diferida hasta que se configure el primer enlace de Hotmart.
+4. **Pantallas.** Popup Nuevo/Editar SKU con ventana, inicio de clases y meta; pestaña Objetivos solo con objetivos de
+   pauta por ciclo; meta de leads por día en Programa; MCP (`editar_programa`, objetivos) al día.
+5. **Borrar en dos tiempos** `cohorts.fecha_inicio_ventas`, `fecha_cierre_ventas`, `fecha_inicio_clases`, `meta_cupos`,
+   `meta_leads_dia`, la `EXCLUDE` vieja y el objetivo `cupos`, tras el deploy vivo de 2 y 4.
+
 ## Done cuando
-- [ ] Alcance decidido con Mani y escrito en un ADR que enmiende 0139 y 0140.
-- [ ] Tickets de implementación por fases, con migraciones en dos tiempos si toca la base.
+- [x] Alcance decidido con Mani y escrito en un ADR que enmiende 0139 y 0140 (ADR 0151, 8-dic).
+- [ ] Fases 1, 2, 4 y 5 en main con CI verde; la 3 cuando exista el primer enlace de pago.

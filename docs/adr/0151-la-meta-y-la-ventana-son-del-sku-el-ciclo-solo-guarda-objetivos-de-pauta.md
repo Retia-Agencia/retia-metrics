@@ -1,0 +1,71 @@
+# 0151: La meta, la ventana y el inicio de clases son del SKU; el ciclo solo guarda los objetivos de pauta
+
+- **Estado:** aceptado, 8-dic-2026 (Mani, grill del ticket 525). Se construye por fases en el ticket 525.
+- **Enmienda:** ADR 0139 punto 3 (el ciclo guardaba ventana, meta de cupos, meta de leads por día e inicio de clases) y
+  su fila «Ventana y meta en cada SKU» de Descartado; ADR 0140 punto 7 (la ventana se quedaba en el ciclo); ADR 0123
+  punto 1 (no solape entre cohortes del programa) y su meta de leads por cohorte; restricción `meta-de-cohorte`.
+- **Confirma:** ADR 0140 puntos 2 a 6 y ADR 0147 (la pertenencia del deal sale de sus líneas, con `dealEnCiclo`),
+  ADR 0012 (catálogo por el molde), ADR 0023 (la meta no se reparte entre closers).
+
+## Contexto
+
+Mani, 8-dic: «hay que sacar cohortes por completo del CRM; cada SKU trae la cohorte a la que pertenece; la cohorte no es
+un objeto individual». La pertenencia ya salía de los SKUs (ADR 0140, 0147), pero el ciclo seguía guardando lo que el
+negocio quiere fijar por producto: la ventana de ventas, la meta de cupos y el inicio de clases. Virtual C4 y Presencial
+C4 pueden cerrar ventas, arrancar clases y perseguir metas distintas.
+
+Medido el 8-dic en producción: 13 SKUs en 9 ciclos; solo Comunicarte C3 tiene dos (Programa virtual con cupo y 1:1 con
+Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 0 compras y 0 enlaces de pago.
+
+## Decisión
+
+1. **Cada SKU declara su ventana de ventas (inicio y cierre), su inicio de clases y, si cuenta como cupo, su meta de
+   cupos.** Un SKU que cuenta como cupo exige ventana y meta al crearse o editarse; un SKU sin cupo (el 1:1) no lleva
+   meta y su ventana es opcional (sin ventana se vende mientras esté activo). La fecha límite de pago de un deal sale del
+   inicio de clases de su SKU; con varios, el más temprano.
+2. **Dos ciclos distintos de un programa no comparten días de venta; los SKUs de un mismo ciclo sí.** El ciclo es el
+   número N del SKU: mismo programa y mismo N son el mismo ciclo. La garantía vive en la base (`EXCLUDE` sobre los SKUs:
+   mismo programa, ciclo distinto, rangos que se tocan) y se valida al crear y al editar. Reemplaza la regla por
+   programa del ADR 0123.
+3. **«¿Qué ciclo vende hoy?»** (Hub, Juanito, semáforo, alertas) es el ciclo con algún SKU cuya ventana contiene hoy.
+   Por el punto 2 hay uno o ninguno. Sin ninguno, la cifra lo dice como hoy («sin ciclo vendiendo»).
+4. **La meta del programa es la suma de las metas de cupos de los SKUs con cupo del ciclo que vende.** Son cupos del
+   mismo programa: magnitud compatible. El Hub muestra el avance de cada SKU y ese total; el ritmo y la proyección de
+   cada SKU usan su propia ventana. La meta sigue sin repartirse entre closers.
+5. **La meta de leads por día es del programa**, una sola, editable en la pestaña Programa. Un lead entra al programa
+   antes de tener SKU; repartirla sería inventar.
+6. **El ciclo C<N> se queda como fila de la base, sin pantalla propia, y guarda solo los objetivos de pauta**
+   (`objetivos`: agendas, inversión, costos, ROAS, por área) **y sus notas.** Su periodo es del primer inicio al último
+   cierre de ventas de sus SKUs. Por el punto 2 ningún día de pauta cae en dos ciclos, así que la inversión nunca se
+   cuenta dos veces. El objetivo `cupos` sale de `objetivos`: ya es la meta del SKU.
+7. **Una compra de pasarela va al SKU de su enlace de pago**, sin mirar fechas. Un enlace sin SKU deja la compra en
+   revisión. Hasta que exista el primer enlace (0 hoy) el camino por fecha sigue: con dos SKUs con cupo en el ciclo
+   la compra queda en revisión, nunca mal asignada.
+8. **Migración de datos:** la ventana y el inicio de clases de cada ciclo se copian a todos sus SKUs; la meta de cupos,
+   solo a los SKUs con cupo (Comunicarte C3: 50 a Programa virtual, nada al 1:1); la meta de leads por día de la cohorte
+   que vende hoy pasa al programa. Los ciclos cerrados sin inicio de ventas (C1) quedan así: la obligatoriedad del punto
+   1 aplica al escribir, no se inventa historia.
+9. **`deals.cohort_id` sigue derivado** (ADR 0139 punto 7). Toda pregunta de pertenencia a un ciclo pasa por
+   `dealEnCiclo`/`dealIdEnCiclos`; las lecturas directas que filtran por pertenencia se migran primero.
+
+## Descartado
+
+| Alternativa | Por qué no |
+|---|---|
+| Una meta y una ventana por ciclo (ADR 0139) | Mani, 8-dic: cada SKU fija su propia meta y ventana |
+| Sin ninguna regla de solape | Mani la propuso; se descartó al ver que los objetivos de pauta del ciclo contarían dos veces la inversión de los días en que C4 y C5 venden a la vez |
+| No solape por programa (ADR 0123 tal cual) | Impide que Virtual C4 y Presencial C4 vendan a la vez |
+| Inversión de días cruzados al ciclo más nuevo, o «—» | Más reglas que explicar; prohibir el cruce al crear es más simple y no miente |
+| Objetivos de pauta por mes del programa | Mani prefiere el ciclo; con el punto 2 el ciclo es exacto |
+| Objetivos de pauta en cada SKU | La inversión es del programa: dos SKUs que venden a la vez la contarían dos veces |
+| Meta de leads por SKU | Un lead no tiene SKU al entrar; sería un reparto inventado |
+| Solo SKUs con cupo, sin total del programa | Gerencia necesita «¿vamos a llegar?» del programa; la suma de cupos del mismo programa es compatible |
+
+## Consecuencias
+
+- Restricción `meta-de-cohorte` reescrita: la meta de cupos es del SKU, no se reparte entre closers, y el total del
+  programa es la suma de los SKUs con cupo del ciclo que vende.
+- El popup Nuevo SKU pide ventana, inicio de clases y, con cupo, meta. Ya no pide ventana y metas «del ciclo» cuando N es
+  nuevo. La pestaña Objetivos edita solo objetivos de pauta por ciclo.
+- Plan por fases en `docs/tasks/525-la-cohorte-deja-de-ser-objeto.md`; las columnas viejas de `cohorts` se borran en dos
+  tiempos.

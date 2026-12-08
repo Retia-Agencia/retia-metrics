@@ -106,9 +106,10 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   porque una cifra inflada se ve creible y no lanza ningun error.
 
 <a id="meta-de-cohorte"></a>
-- **La meta es de la cohorte y no se reparte entre closers.** Un closer tiene contribucion
-  (sus ventas de la cohorte), no meta propia: el reparto no existe en la base y seria un numero
-  inventado con el que se mide a personas (ADR 0023). Lo mismo con la meta de leads por dia.
+- **La meta de cupos es del SKU y no se reparte entre closers (ADR 0151).** El total del programa
+  es la suma de las metas de los SKUs con cupo del ciclo que vende hoy; la meta de leads por dia es
+  una sola del programa. Un closer tiene contribucion (sus ventas), no meta propia: el reparto no
+  existe en la base y seria un numero inventado con el que se mide a personas (ADR 0023).
   Y los leads de un closer son las personas de las que es responsable, asi que la suma de los
   closers **no** da el total del programa: la pantalla lo dice en vez de cuadrarlo a la fuerza.
 <a id="moneda-visible"></a>

@@ -1,6 +1,7 @@
 # 0140 — El ciclo de un deal lo define su SKU; gerencia marca SKUs predeterminados que todo deal nuevo recibe
 
 - **Estado:** aceptada · 20-nov-2026 (Mani, después del audit `docs/norte-del-sku.html`).
+- **Enmendado por:** ADR 0151 (8-dic-2026): la meta de cupos, la ventana y el inicio de clases pasan al SKU; el no solape es entre ciclos distintos.
 - **Resuelve:** D-0, D-2 y D-3 del Norte del SKU, en la variante "más barata" que el Norte deja como alternativa
   (pertenencia por SKU ya; la ventana de fechas se queda para ritmo y proyección).
 - **Enmienda:** ADR 0139 punto 3 y ADR 0137 punto 12 en lo que toca a cómo nace el ciclo de un deal abierto: ya no sale
