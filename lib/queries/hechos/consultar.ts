@@ -1,5 +1,8 @@
-import { and, asc, desc, inArray, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { alias, type PgColumn } from "drizzle-orm/pg-core";
+import { cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { cicloDelDeal, type DealDeLaFila } from "@/lib/queries/deal-en-ciclo";
 import type { Dimension, Filtros, Orden, Pagina } from "@/lib/queries/hechos/dimensiones";
 import { limitesDePagina } from "@/lib/queries/hechos/dimensiones";
 
@@ -82,4 +85,30 @@ export function sinPrograma<F extends { programId: string }>(fila: F): Omit<F, "
   const copia: Partial<F> = { ...fila };
   delete copia.programId;
   return copia as Omit<F, "programId">;
+}
+
+/**
+ * La cohorte como dimensión de AGRUPAR de un hecho por deal (525 fase 1). La fila del hecho se une a cada ciclo al que
+ * pertenece su deal (`cicloDelDeal`, la regla de `dealEnCiclo`): un deal C3+C4 cuenta en las dos filas, igual que el
+ * filtro de cada una, así que las filas pueden sumar más que el total. Si TODOS los alcances filtran por cohortes, solo
+ * se abren esas. Sin agrupar por cohorte la unión es `false`: no abre filas y la dimensión sigue siendo la del deal.
+ */
+export function agrupacionPorCiclo(
+  db: Db,
+  deal: DealDeLaFila,
+  programaId: SQLWrapper | PgColumn,
+  agrupa: boolean,
+  filtrosDeCohorte: readonly (readonly (string | null)[] | undefined)[],
+) {
+  const ciclo = alias(cohorts, "ciclo_del_hecho");
+  const pedidos = filtrosDeCohorte.map((valores) => (valores ?? []).filter((valor): valor is string => valor !== null));
+  const soloLosPedidos = pedidos.length > 0 && pedidos.every((ids) => ids.length > 0) ? pedidos.flat() : null;
+  const union = agrupa
+    ? and(
+      eq(ciclo.programId, sql`${programaId}`),
+      cicloDelDeal(db, ciclo.id, deal),
+      soloLosPedidos ? inArray(ciclo.id, soloLosPedidos) : undefined,
+    )!
+    : sql`false`;
+  return { tabla: ciclo, union, columna: ciclo.id };
 }

@@ -148,7 +148,7 @@ export interface FiltrosDeMetrica {
   /** La clave de identidad del closer (ticket 167): `users.id` o `historico:<texto>`. */
   claveCloser?: string | null;
   moneda?: string;
-  /** El filtro de cohorte del Hub (377): acota por `deals.cohort_id` el universo de toda métrica con deal. */
+  /** El filtro de cohorte del Hub (377): acota con `dealEnCiclo` (ADR 0147) el universo de toda métrica con deal. */
   cohorteId?: string | null;
   nombreDeSku?: string | null;
   skuId?: string | null;

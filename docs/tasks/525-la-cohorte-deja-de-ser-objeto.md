@@ -3,7 +3,7 @@ id: 525
 etapa: sku
 serves: "ADR 0151 (meta, ventana e inicio de clases por SKU) · enmienda 0139, 0140 punto 7 y 0123 · 376"
 depends: [376]
-status: por grill  # 8-dic: Mani pidió sacar las cohortes del CRM; antes de tocar código se conversa (/grill-with-docs)
+status: en curso  # 8-dic: ADR 0151 decidido; fase 1 (pertenencia por SKU, sin tocar la base) en PR
 ---
 
 # 525 · La cohorte deja de ser un objeto del CRM; todo se busca y filtra por SKU
@@ -55,6 +55,58 @@ pasarela por el SKU del enlace (Hotmart: 0 compras y 0 enlaces en producción el
    pauta por ciclo; meta de leads por día en Programa; MCP (`editar_programa`, objetivos) al día.
 5. **Borrar en dos tiempos** `cohorts.fecha_inicio_ventas`, `fecha_cierre_ventas`, `fecha_inicio_clases`, `meta_cupos`,
    `meta_leads_dia`, la `EXCLUDE` vieja y el objetivo `cupos`, tras el deploy vivo de 2 y 4.
+
+## Fase 1: clasificación de las lecturas de `deals.cohort_id` (8-dic, sobre `main` 961c7342)
+(a) muestra la cohorte: se queda. (b) filtra o agrupa por cohorte: pasa a la pertenencia por SKU. (c) operativa: se decide.
+
+| Archivo:línea (main) | Clase | Acción y por qué |
+|---|---|---|
+| `lib/avisos-cs/pendientes.ts:78` | a | Join para el código de cohorte del aviso de CS. Se queda. |
+| `lib/ingesta/regla-de-deals.ts:316` | c | Copia la cohorte del deal a `calls.cohort_id` como foto de la llamada; no es pertenencia. Se queda. |
+| `lib/calendly/reconciliar.ts:182`, `:220` | c | Misma foto en la llamada reconciliada. Se queda. |
+| `lib/calendly/colgar-llamada.ts:272`, `:483`, `:611`, `:691`, `:804` | c | Misma foto al colgar la llamada. Se queda. |
+| `lib/deals/estado-para-accion.ts:32` | c | Huella del estado para la vista previa de una acción. Se queda. |
+| `lib/queries/estudiantes.ts:79`, `:89` | a | Muestra la cohorte del estudiante. Se queda (ver dudas). |
+| `lib/queries/embudo-etapas.ts:526` | a/c | Precio de referencia del ticket del deal perdido. Se queda hasta la fase 2. |
+| `lib/queries/embudo-etapas.ts:532` | a | Join sin uso. Se señala, no se borra. |
+| `lib/queries/kanban.ts:437` | a/c | `tieneCohorte`, potencial de respaldo y gemela en memoria que ya suma `ciclosIds`. Se queda. |
+| `lib/queries/kanban.ts:941` | a | Inicio de clases en el tablero. Se queda hasta la fase 2. |
+| `lib/queries/deals-para-csv.ts:39` | a | Columna del CSV. Se queda. |
+| `lib/queries/busqueda-global.ts:60`, `:65` | a | Muestra la cohorte en el buscador. Se queda. |
+| `lib/queries/proxima-cohorte.ts:45` | a | Código de la cohorte de origen. Se queda. |
+| `lib/queries/proyeccion-roas.ts:155`, `:158` | c | Precio del ticket por cita pendiente. Se queda hasta la fase 2 (el precio pasa al SKU). |
+| `lib/queries/cartera.ts:72` | c | Inicio de clases para la fecha límite del pago. Se queda hasta la fase 2. |
+| `lib/queries/dashboard.ts:347` | a | Campo `cohortId` de `ventasDelRangoConValor` que nadie lee. Se señala, no se borra. |
+| `lib/queries/dashboard.ts:409`, `:429` | b | Ventas por cohorte, dinero: cada línea toma el ciclo de su propio SKU (ya no el del deal). |
+| `lib/queries/dashboard.ts:520`, `:526` | b | Ventas por cohorte, conteo: el deal cae en cada ciclo (`cicloDelDeal`); con «Todas» las filas pueden sumar más que el total. |
+| `lib/queries/escalera.ts:363` | b | `ciclosIds` con `ciclosDelDeal`; filtro y agrupación por cada ciclo. Arregla la lista de la escalera, que perdía al deal multi-SKU que la tarjeta sí contaba. |
+| `lib/queries/llamadas.ts:172` | b | Filtro de cohorte de Llamadas en SQL con `dealEnCiclo`. |
+| `lib/queries/llamadas.ts:178` | a | Join para mostrar el código. Se queda. |
+| `lib/queries/metas.ts:326` | b | `ciclosIds` con `ciclosDelDeal(soloCupo)`: la venta suma a la fila de cada ciclo donde tiene cupo y una sola vez al total. |
+| `lib/queries/hechos/venta.ts:43` | b | Agrupar por cohorte usa `agrupacionPorCiclo`; la lista sigue mostrando la derivada. |
+| `lib/queries/hechos/abono.ts:23` | b | La dimensión `cohorte` del abono es el ciclo del SKU de su línea; filtro y agrupación usan esa misma columna. |
+
+Otras lecturas con otro nombre:
+- `hechos/cita.ts` y `hechos/agenda.ts`: la dimensión `cohorte` viene de las vistas (`cohorte_id` = `d.cohort_id`).
+  La agrupación pasa a `agrupacionPorCiclo`, igual que venta; el filtro ya usaba `dealIdEnCiclos`.
+- Vistas `crm_definicion.*` y `mcp_lectura.*` exponen `cohorte_id` = `d.cohort_id`. Cambiarlas pide migración: deuda de
+  la fase 2. Por ahora el catálogo del MCP (`lib/queries/mcp-lectura/catalogo.ts`) dice que es la cohorte principal y
+  remite a `consultar_metrica` / `consultar_hechos` para cifras por cohorte.
+
+Decisiones de la fase 1:
+- Un hecho por deal agrupado por cohorte es multi-valor: el deal de C3+C4 cae en ambas filas, porque cada fila debe ser
+  igual al Hub filtrado por esa cohorte (`dealEnCiclo`). Las filas pueden sumar más que el total; el total cuenta una vez.
+- Un hecho por línea (abono, dinero de Ventas por cohorte) toma el ciclo del SKU de su propia línea.
+- El guardián es una regla de ESLint (`REGLAS_DE_ARQUITECTURA` en `eslint.config.mjs`), no un test: `docs/agents/tests.md`
+  manda a ESLint lo que un regex con lint puede atrapar. Prohíbe `eq`/`ne`/`inArray`/`notInArray` con `deals.cohortId` y
+  `deals.cohortId` dentro de un `sql`, salvo un join de vista (`eq(cohorts.id, deals.cohortId)`) y `deal-en-ciclo.ts`.
+
+Dudas abiertas (no decididas en la fase 1):
+- Students filtra por ciclo solo con líneas, no con `dealEnCiclo`: un deal viejo sin líneas no entra.
+- Cartera con cohorte suma el saldo del deal entero, no solo el de las líneas de ese ciclo.
+- Los precios de ticket o referencia por deal (proyección de ROAS, embudo de etapas) siguen con la cohorte derivada.
+- La regla de ESLint no ve comparaciones en memoria (`x.cohortId === id`).
+- Las listas de hechos siguen mostrando la cohorte derivada, no todos los ciclos del deal.
 
 ## Done cuando
 - [x] Alcance decidido con Mani y escrito en un ADR que enmiende 0139 y 0140 (ADR 0151, 8-dic).

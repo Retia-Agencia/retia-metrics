@@ -1,5 +1,6 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
-import { abonos, deals, users } from "@/lib/db/schema";
+import { alias } from "drizzle-orm/pg-core";
+import { abonos, dealLineas, deals, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveCloserSql, claveDeCloserSql } from "@/lib/closers/identidad";
 import { aplicarPagina, condicionesDeFiltros, expresionDeOrden, seleccionarDimensiones, totalDeConsulta } from "@/lib/queries/hechos/consultar";
@@ -9,10 +10,15 @@ import { closerDeAbono, filtroCaja } from "@/lib/queries/metricas-filtros";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
-import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
 
 export type DimensionAbono = "dia" | "semana" | "mes" | "moneda" | "plataforma" | "registrado_por" | "dueno" | "cohorte";
 export type MedidaAbono = "abonos" | "monto";
+
+// Un abono es de UNA línea: su cohorte es el ciclo del SKU de esa línea, no la del deal (525 fase 1, la regla del dinero
+// de `lineasDelFiltro`). Filtrar y agrupar leen la misma columna: un deal C3+C4 da a C4 solo sus abonos de la línea C4.
+// La línea anulada entra a propósito: la vigencia del dinero la decide el abono. Toda lectura con `dimensiones` une las dos.
+const lineaDelAbono = alias(dealLineas, "linea_del_abono");
+const skuDelAbono = alias(skus, "sku_del_abono");
 
 const dimensiones = {
   ...dimensionesDeDate(abonos.fecha),
@@ -20,7 +26,7 @@ const dimensiones = {
   plataforma: abonos.plataformaId,
   registrado_por: abonos.registradoPorUserId,
   dueno: deals.ownerUserId,
-  cohorte: deals.cohortId,
+  cohorte: skuDelAbono.cohortId,
 } as const;
 
 export interface FilaAbono {
@@ -90,9 +96,7 @@ function alcance(db: Db, opciones: Pick<ConsultaDeLista<DimensionAbono, string>,
   return and(
     filtroCaja({ programId: opciones.programId, rango: opciones.rango }, db),
     condicionDeSkuParaDeal(db, opciones.programId, deals.id, opciones.filtrosDeSku),
-    condicionesDeFiltros(dimensiones, opciones.filtros, {
-      cohorte: (ids) => dealIdEnCiclos(db, ids, deals.id),
-    }),
+    condicionesDeFiltros(dimensiones, opciones.filtros),
   );
 }
 
@@ -101,6 +105,8 @@ function consultaAgrupada<D extends DimensionAbono>(db: Db, opciones: ConsultaAg
   const elegidas = seleccionarDimensiones(dimensiones, agruparPor);
   let consulta = db.select({ ...elegidas, abonos: sql<number>`count(*)::int`, monto: sql<number>`${sumaDeAbonos()}::float8` })
     .from(abonos).innerJoin(deals, and(eq(deals.id, abonos.dealId), incluyendoAnulados(deals)))
+    .innerJoin(lineaDelAbono, eq(lineaDelAbono.id, abonos.lineaId))
+    .innerJoin(skuDelAbono, and(eq(skuDelAbono.id, lineaDelAbono.skuId), eq(skuDelAbono.programId, lineaDelAbono.programId)))
     .where(and(alcance(db, opciones), vigente(abonos))).groupBy(...agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
   const orden = expresionDeOrden({ ...dimensiones, abonos: sql<number>`count(*)::int`, monto: sql<number>`${sumaDeAbonos()}::float8` }, opciones.orden);
   if (orden) consulta = consulta.orderBy(orden);
@@ -117,7 +123,9 @@ export async function contarGrupos<D extends DimensionAbono>(db: Db, opciones: C
 
 export async function listar<D extends DimensionAbono = DimensionAbono>(db: Db, opciones: ConsultaDeLista<D, D | "monto">): Promise<ListaPaginada<FilaAbono>> {
   const construir = () => db.select({ abonoId: abonos.id, dealId: abonos.dealId, ...dimensiones, monto: sql<number>`${abonos.monto}::float8` })
-    .from(abonos).innerJoin(deals, and(eq(deals.id, abonos.dealId), incluyendoAnulados(deals))).where(and(alcance(db, opciones), vigente(abonos)));
+    .from(abonos).innerJoin(deals, and(eq(deals.id, abonos.dealId), incluyendoAnulados(deals)))
+    .innerJoin(lineaDelAbono, eq(lineaDelAbono.id, abonos.lineaId))
+    .innerJoin(skuDelAbono, and(eq(skuDelAbono.id, lineaDelAbono.skuId), eq(skuDelAbono.programId, lineaDelAbono.programId))).where(and(alcance(db, opciones), vigente(abonos)));
   let consulta = construir().$dynamic();
   const orden = expresionDeOrden({ ...dimensiones, monto: abonos.monto }, opciones.orden);
   if (orden) consulta = consulta.orderBy(orden);

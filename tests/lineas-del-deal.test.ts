@@ -13,8 +13,10 @@ import {
   anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea,
 } from "@/lib/deals/lineas";
 import { tableroKanban } from "@/lib/queries/kanban";
-import { cajaRecaudada, dineroDelRango } from "@/lib/queries/dashboard";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { cajaRecaudada, dineroDelRango, ventasPorCohorte } from "@/lib/queries/dashboard";
+import { ciclosDelDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import * as hechoAbono from "@/lib/queries/hechos/abono";
+import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
 import { comisionesPorCloser } from "@/lib/queries/comision";
 import { crearCohorte, editarCohorte } from "@/lib/catalogo/cohortes";
@@ -354,6 +356,26 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(await esta(cohort2Id)).toBe(true);
     expect(await esta(cohortId, true)).toBe(false);
     expect(await esta(cohort2Id, true)).toBe(true);
+    // Falla si `ciclosDelDeal` (la lista que usan la meta del mes y la escalera en memoria) deja de decir lo mismo que
+    // `dealEnCiclo`: serían dos definiciones de pertenencia (525 fase 1).
+    const [ciclos] = await db.select({ todos: ciclosDelDeal(db), deCupo: ciclosDelDeal(db, undefined, { soloCupo: true }) })
+      .from(deals).where(eq(deals.id, deal.id));
+    expect([...ciclos.todos].sort()).toEqual([cohortId, cohort2Id].sort());
+    expect(ciclos.deCupo).toEqual([cohort2Id]);
+  });
+
+  // Falla si la lista de la escalera vuelve a filtrar en memoria por la cohorte derivada: la cifra (SQL, `dealEnCiclo`)
+  // contaba al deal de dos ciclos y su lista lo dejaba fuera del ciclo que no es el derivado (bug de Maru, ADR 0147).
+  it("la lista de la escalera filtrada por cada ciclo trae al deal de dos ciclos", async () => {
+    const { deal } = await crearDeal("atendido");
+    await asignar(deal, virtual1);
+    await asignar((await db.select().from(deals).where(eq(deals.id, deal.id)))[0], virtual2);
+    const ids = async (cohorteId: string) => (await listaDeMetrica("escalera", {
+      programId, rango: { desde: "2020-01-01", hasta: "2099-12-31" }, hoy: "2026-11-19", cohorteId,
+    }, 1, db)).flatMap((lista) => lista.filas.map((fila) => fila.dealId));
+
+    expect(await ids(cohortId)).toContain(deal.id);
+    expect(await ids(cohort2Id)).toContain(deal.id);
   });
 
   // Atrapa: con el filtro de un ciclo, el dinero sumaba también las líneas y abonos de los otros ciclos del deal.
@@ -367,5 +389,21 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
 
     expect(await cajaRecaudada(alcance, db)).toEqual([{ moneda: "USD", total: 40 }]);
     expect(await dineroDelRango(alcance, db)).toMatchObject({ vendido: 120, recaudado: 40, porCobrar: 80, lineas: 1, ventas: 1 });
+
+    // 525 fase 1, misma regla por las otras puertas. Falla si «Ventas por cohorte» vuelve a agrupar por la cohorte
+    // derivada: el deal caía en una sola fila con las dos líneas, y la otra fila no lo contaba (bug de Maru, ADR 0147).
+    const porCohorte = await ventasPorCohorte({ ...alcance, cohorteId: null }, db);
+    expect(porCohorte.map((fila) => [fila.cohorteId, fila.ventas, fila.dinero.vendido, fila.dinero.recaudado])).toEqual([
+      [cohortId, 1, 100, 30],
+      [cohort2Id, 1, 120, 40],
+    ]);
+    // Falla si el abono de los hechos (MCP) vuelve a tomar la cohorte del deal: el abono de la línea C2 caía en la
+    // cohorte derivada, y filtrar C2 sumaba los abonos de todas las líneas del deal.
+    // `agrupar` de abonos no tipa sus dimensiones: la fila trae la cohorte pedida junto a la moneda y el monto.
+    const abonosPorCiclo = await hechoAbono.agrupar<"cohorte">(db, { programId, rango: alcance.rango, agruparPor: ["cohorte"] }) as unknown as
+      Array<{ cohorte: string | null; monto: number }>;
+    expect(abonosPorCiclo.map((fila) => [fila.cohorte, fila.monto]).sort()).toEqual([[cohortId, 30], [cohort2Id, 40]].sort());
+    const abonosDeC2 = await hechoAbono.agrupar<"cohorte">(db, { programId, rango: alcance.rango, agruparPor: [], filtros: { cohorte: [cohort2Id] } });
+    expect(abonosDeC2.map((fila) => fila.monto)).toEqual([40]);
   });
 });

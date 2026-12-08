@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, inArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { dealLineas, deals, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -13,6 +13,9 @@ import { vigente } from "@/lib/queries/vigente";
  *
  * `soloCupo` responde otra pregunta, "¿ocupa un cupo de este ciclo?" (Cupos, Llevamos y Faltan): solo
  * cuentan las líneas de SKUs que cuentan como cupo, porque un SKU que no cuenta como cupo (un 1:1 de C4) no ocupa un cupo de C4.
+ *
+ * `deals.cohort_id` es un derivado con UNA sola cohorte: comparar contra él fuera de este archivo deja fuera a
+ * los deals multi-SKU (bug de Maru, ADR 0147). `tests/pertenencia-por-ciclo-guardian.test.ts` lo vigila.
  */
 function idsDeDealsConLineaEnCiclos(db: Db, cohorteIds: readonly string[], soloCupo = false) {
   return db.select({ dealId: dealLineas.dealId })
@@ -43,4 +46,62 @@ export function dealIdEnCiclos(
     inArray(id, porCohorteDerivada),
     inArray(id, idsDeDealsConLineaEnCiclos(db, cohorteIds)),
   );
+}
+
+/**
+ * El deal de la fila de la consulta que pregunta: su id y su cohorte derivada. Por defecto la tabla `deals`;
+ * una vista de definición (`crm_definicion.citas`, `.agendas`) pasa sus columnas. La vigencia del deal la
+ * decide la consulta de afuera: la correlación solo lee la fila que ya eligió.
+ */
+export interface DealDeLaFila {
+  id: SQLWrapper | PgColumn;
+  cohorteDerivada: SQLWrapper | PgColumn;
+}
+
+const DEAL_DE_LA_TABLA: DealDeLaFila = { id: deals.id, cohorteDerivada: deals.cohortId };
+
+/** Los ciclos de las líneas vigentes del deal de la fila (con `soloCupo`, solo las de SKUs que cuentan como cupo). */
+function ciclosDeSusLineas(db: Db, deal: DealDeLaFila, soloCupo = false) {
+  return db.select({ cicloId: skus.cohortId })
+    .from(dealLineas)
+    .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
+    .where(and(
+      eq(dealLineas.dealId, sql`${deal.id}`),
+      vigente(dealLineas),
+      soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
+    ));
+}
+
+/**
+ * `dealEnCiclo` correlacionada (525 fase 1): ¿el deal de ESTA fila pertenece al ciclo de la columna `cicloId`?
+ * La misma regla, para AGRUPAR por ciclo dentro de la consulta: se une la tabla de ciclos con esta condición y
+ * un deal C3+C4 cae en las dos filas, igual que el filtro de cada una lo cuenta. Por eso las filas por ciclo
+ * pueden sumar más que el total: el total cuenta cada deal una vez.
+ */
+export function cicloDelDeal(
+  db: Db,
+  cicloId: SQLWrapper | PgColumn,
+  deal: DealDeLaFila = DEAL_DE_LA_TABLA,
+  opciones: { soloCupo?: boolean } = {},
+): SQL {
+  return or(
+    eq(sql`${cicloId}`, sql`${deal.cohorteDerivada}`),
+    inArray(sql`${cicloId}`, ciclosDeSusLineas(db, deal, opciones.soloCupo)),
+  )!;
+}
+
+/**
+ * Los ciclos del deal de la fila, como lista de ids ordenada (vacía si no tiene ninguno): la misma regla
+ * (cohorte derivada más los ciclos de sus líneas vigentes) leída al revés, para filtrar o agrupar en memoria.
+ * `tests/lineas-del-deal.test.ts` comprueba que responde lo mismo que `dealEnCiclo`. Viaja como texto y se parte
+ * aquí: así no depende de cómo cada driver lee un `uuid[]` (igual que `roas-de-pauta`).
+ */
+export function ciclosDelDeal(
+  db: Db,
+  deal: DealDeLaFila = DEAL_DE_LA_TABLA,
+  opciones: { soloCupo?: boolean } = {},
+): SQL<string[]> {
+  return sql`(select string_agg(ciclos.ciclo::text, ',' order by ciclos.ciclo::text) from (
+    select ${deal.cohorteDerivada} as ciclo union ${ciclosDeSusLineas(db, deal, opciones.soloCupo)}
+  ) as ciclos where ciclos.ciclo is not null)`.mapWith((texto: string | null) => (texto ? String(texto).split(",") : []));
 }

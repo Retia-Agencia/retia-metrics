@@ -43,6 +43,7 @@ import { ventasDeLaCohorte, type VentaDeLaCohorte } from "@/lib/queries/ventas-d
 import { claveCloserSql, claveDeCloserSql, claveHistorica, etiquetaDeCloserSql, parsearClaveCloser } from "@/lib/closers/identidad";
 import { cohorteActiva, type Cohorte } from "@/lib/queries/cohortes";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { cicloDelDeal } from "@/lib/queries/deal-en-ciclo";
 import { dineroDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { SaldoDeLinea } from "@/lib/queries/saldo";
 import { esLineaVendida } from "@/lib/deals/lineas";
@@ -129,7 +130,7 @@ export interface AlcanceDePrograma {
   soloDealsDe?: { area: string } | { ids: readonly string[] };
   /**
    * La cohorte del filtro del Hub (377): solo los hechos de los deals de esa cohorte. Ausente o `null`
-   * = "Todas". Se filtra en SQL por `deals.cohort_id` (`metricas-filtros.ts`), nunca en memoria.
+   * = "Todas". Se filtra en SQL con la pertenencia por SKU (`dealEnCiclo`, ADR 0147), nunca en memoria.
    */
   cohorteId?: string | null;
 }
@@ -355,9 +356,8 @@ export async function ventasDelRangoConValor(
 export interface LineaVendidaDelRango extends SaldoDeLinea {
   dia: string;
   etapa: (typeof deals.$inferSelect)["etapa"];
-  cohorteDelDealId: string | null;
-  cohorteDelDealCodigo: string | null;
-  cohorteDelDealFechaInicioClases: string | null;
+  /** Inicio de clases del ciclo del SKU de la línea: ordena "Ventas por cohorte". */
+  cicloFechaInicioClases: string | null;
   closer: string | null;
   claveCloser: string;
   claveCloserHistorica: string | null;
@@ -390,7 +390,6 @@ async function lineasVendidasSinCloserDelRango(
 ): Promise<LineaVendidaDelRango[]> {
   return unaVezPorSolicitud(db, claveDe("lineasVendidasDelRango", alcance.programId, alcance.rango.desde,
     alcance.rango.hasta, alcance.cohorteId ?? null, alcance.nombreDeSku ?? null, alcance.skuId ?? null), async () => {
-    const cohorteDelDeal = alias(cohorts, "cohorte_del_deal");
     const ventas = ventasConDiaEn(db).as("ventas_de_las_lineas");
     const abonosDelDeal = db.select({
       dealId: abonos.dealId,
@@ -406,8 +405,7 @@ async function lineasVendidasSinCloserDelRango(
     const filas = await db.select({
       lineaId: dealLineas.id, dealId: dealLineas.dealId, skuId: skus.id, skuSlug: skus.slug,
       skuNombre: skus.nombre, skuCodigo: skus.codigo, cicloId: cohorts.id, cicloCodigo: cohorts.codigo,
-      cohorteDelDealId: deals.cohortId, cohorteDelDealCodigo: cohorteDelDeal.codigo,
-      cohorteDelDealFechaInicioClases: cohorteDelDeal.fechaInicioClases,
+      cicloFechaInicioClases: cohorts.fechaInicioClases,
       precioListaUsd: dealLineas.precioListaUsd, precio: dealLineas.valorVendidoUsd,
       comisionPorcentaje: dealLineas.comisionPorcentaje, etapa: deals.etapa, cortesia: deals.cortesia,
       cuentaComoCupo: skus.cuentaComoCupo, dia,
@@ -426,7 +424,6 @@ async function lineasVendidasSinCloserDelRango(
       .leftJoin(users, eq(users.id, deals.ownerUserId))
       .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
       .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
-      .leftJoin(cohorteDelDeal, and(eq(cohorteDelDeal.id, deals.cohortId), eq(cohorteDelDeal.programId, deals.programId)))
       .leftJoin(abonosDelDeal, and(eq(abonosDelDeal.dealId, deals.id), incluyendoAnulados(abonosDelDeal)))
       .leftJoinLateral(abonosDeLinea, sql`true`)
       .where(and(
@@ -453,9 +450,7 @@ async function lineasVendidasSinCloserDelRango(
         comisionPorcentaje: fila.comisionPorcentaje, moneda: "USD", abonado, abonosVigentes,
         saldo: fila.monedaDistinta ? null : Math.round((precio - abonado) * 100) / 100,
         sinSaldoPorque: fila.monedaDistinta ? "moneda_distinta" : null, vendida, dia: fila.dia,
-        etapa: fila.etapa, cohorteDelDealId: fila.cohorteDelDealId,
-        cohorteDelDealCodigo: fila.cohorteDelDealCodigo,
-        cohorteDelDealFechaInicioClases: fila.cohorteDelDealFechaInicioClases,
+        etapa: fila.etapa, cicloFechaInicioClases: fila.cicloFechaInicioClases,
         closer: fila.closer, claveCloser: fila.claveCloser,
         claveCloserHistorica: fila.claveCloserHistorica,
       }];
@@ -507,23 +502,34 @@ export interface VentasDeCohorte {
   dinero: DineroDeVentas;
 }
 
-/** Ventas y líneas del rango por cohorte, incluidas las que aún no iniciaron clases. */
+/**
+ * Ventas y líneas del rango por cohorte, incluidas las que aún no iniciaron clases. Cada fila es la cifra del Hub
+ * filtrado por esa cohorte (525 fase 1): la venta cuenta en cada ciclo al que pertenece su deal (`cicloDelDeal`, la
+ * misma regla de `dealEnCiclo`) y el dinero suma solo las líneas del SKU de ese ciclo. Un deal C3+C4 sale en las dos
+ * filas, así que las filas pueden sumar más ventas que el total; el dinero no se repite (cada línea es de un ciclo).
+ */
 export function ventasPorCohorte(alcance: Alcance, db: Db = dbDeLaApp): Promise<VentasDeCohorte[]> {
   return unaVezPorSolicitud(db, claveDe("ventasPorCohorte", alcance.programId, alcance.rango.desde, alcance.rango.hasta,
     alcance.claveCloser ?? null, alcance.cohorteId ?? null, alcance.nombreDeSku ?? null, alcance.skuId ?? null), () => leerVentasPorCohorte(alcance, db));
 }
 
 async function leerVentasPorCohorte(alcance: Alcance, db: Db): Promise<VentasDeCohorte[]> {
+  const ciclo = alias(cohorts, "ciclo_de_la_venta");
   const [ventas, lineas] = await Promise.all([
     db.select({
       dealId: deals.id,
-      cohorteId: deals.cohortId,
-      codigo: cohorts.codigo,
-      fechaInicioClases: cohorts.fechaInicioClases,
+      cohorteId: ciclo.id,
+      codigo: ciclo.codigo,
+      fechaInicioClases: ciclo.fechaInicioClases,
     })
       .from(deals)
       .leftJoin(users, eq(users.id, deals.ownerUserId))
-      .leftJoin(cohorts, and(eq(cohorts.id, deals.cohortId), eq(cohorts.programId, deals.programId)))
+      // Con una cohorte elegida solo su fila: la venta sigue contando, pero sus otros ciclos no se abren aquí.
+      .leftJoin(ciclo, and(
+        eq(ciclo.programId, deals.programId),
+        cicloDelDeal(db, ciclo.id),
+        alcance.cohorteId ? eq(ciclo.id, alcance.cohorteId) : undefined,
+      ))
       .where(and(filtroCierres(alcance, db), vigente(deals))),
     lineasVendidasDelRango(alcance, db),
   ]);
@@ -545,11 +551,12 @@ async function leerVentasPorCohorte(alcance: Alcance, db: Db): Promise<VentasDeC
     grupo.ventas.push(venta);
     grupos.set(clave, grupo);
   }
+  // Un hecho por línea toma el ciclo del SKU de SU línea, no la cohorte del deal.
   for (const linea of lineas) {
-    const clave = linea.cohorteDelDealId ?? "\u0000sin-cohorte";
+    const clave = linea.cicloId;
     const grupo = grupos.get(clave) ?? {
-      cohorteId: linea.cohorteDelDealId, codigo: linea.cohorteDelDealCodigo,
-      fechaInicioClases: linea.cohorteDelDealFechaInicioClases, ventas: [], lineas: [],
+      cohorteId: linea.cicloId, codigo: linea.cicloCodigo,
+      fechaInicioClases: linea.cicloFechaInicioClases, ventas: [], lineas: [],
     };
     grupo.lineas.push(linea);
     grupos.set(clave, grupo);

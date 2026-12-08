@@ -7,6 +7,7 @@ import { TIPOS_DE_PRIMERA_CITA } from "@/lib/deals/tipo-de-cita";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import {
+  agrupacionPorCiclo,
   aplicarPagina,
   condicionesDeFiltros,
   expresionDeOrden,
@@ -145,11 +146,18 @@ function consultaAgrupada<D extends DimensionAgenda>(
   programas: readonly ProgramaDeAgendas<D>[],
   opciones: ComunDeAgendas<D>,
 ) {
-  const elegidas = seleccionarDimensiones(dimensiones, opciones.agruparPor);
+  // Por cohorte, cada agenda abre en cada ciclo de su deal (525 fase 1, `agrupacionPorCiclo`); la lista muestra la derivada.
+  const porCiclo = opciones.agruparPor.includes("cohorte" as D);
+  const ciclo = agrupacionPorCiclo(db, { id: definicionAgendas.idDelDeal, cohorteDerivada: definicionAgendas.cohorteId },
+    definicionAgendas.programaId, porCiclo,
+    programas.map((programa) => (programa.filtros as Filtros<DimensionAgenda> | undefined)?.cohorte));
+  const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
+  const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({ programId: definicionAgendas.programaId, ...elegidas, agendas: sql<number>`count(*)::int` }).from(definicionAgendas)
+    .leftJoin(ciclo.tabla, ciclo.union)
     .where(or(...programas.map((programa) => alcance(db, { ...opciones, ...programa }))))
-    .groupBy(definicionAgendas.programaId, ...opciones.agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
-  const orden = expresionDeOrden({ ...dimensiones, agendas: sql<number>`count(*)::int` }, opciones.orden);
+    .groupBy(definicionAgendas.programaId, ...opciones.agruparPor.map((nombre) => deGrupo[nombre])).$dynamic();
+  const orden = expresionDeOrden({ ...deGrupo, agendas: sql<number>`count(*)::int` }, opciones.orden);
   if (orden) consulta = consulta.orderBy(orden);
   return consulta;
 }

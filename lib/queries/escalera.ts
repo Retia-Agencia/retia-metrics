@@ -22,7 +22,7 @@ export {
   type Escalon,
   type GrupoDeCierre,
 } from "@/lib/escalones";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { ciclosDelDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * La escalera de conversión (ADR 0109, ticket 319): en qué escalón paga, o se queda, cada deal.
@@ -147,7 +147,11 @@ export interface DealEnLaEscalera extends UbicacionEnLaEscalera {
   /** Para el filtro de closer: la cuenta del dueño y su texto histórico (`users.closer_id`). */
   ownerUserId: string | null;
   ownerCloserId: string | null;
-  cohorteId: string | null;
+  /**
+   * Los ciclos del deal por sus SKUs (`ciclosDelDeal`, la regla de `dealEnCiclo`): el filtro y la apertura por cohorte
+   * en memoria preguntan aquí, no por la cohorte derivada, para que la lista diga lo mismo que la cifra filtrada en SQL.
+   */
+  ciclosIds: readonly string[];
   /** La calidad del envío que abrió el deal, tal como llegó; `SIN_CALIDAD` si no la trae. */
   calidad: string;
   /** El origen del deal: lo que Pauta reparte por canal y campana. */
@@ -360,7 +364,7 @@ function dealsDeLaEscalera(db: Db, programId: string, cohorteId: string | null) 
     db.select({
       id: deals.id,
       etapa: deals.etapa,
-      cohorteId: deals.cohortId,
+      ciclosIds: ciclosDelDeal(db),
       ownerUserId: deals.ownerUserId,
       ownerCloserId: users.closerId,
       ownerNombre: users.nombre,
@@ -418,7 +422,7 @@ async function leerEscalera(
       claveCloser: deal.ownerUserId ?? CLAVE_SIN_DUENO,
       ownerUserId: deal.ownerUserId,
       ownerCloserId: deal.ownerCloserId,
-      cohorteId: deal.cohorteId,
+      ciclosIds: deal.ciclosIds,
       calidad: deal.calidad && deal.calidad.trim() !== "" ? deal.calidad : SIN_CALIDAD,
       envio: deal.envioId === null ? null : deal.envio,
     });
@@ -462,7 +466,7 @@ export function filtrarEscalera(cargada: EscaleraCargada, filtros: FiltrosDeEsca
   return cargada.deals.filter((deal) =>
     delCloser(deal, filtros.claveCloser)
     && (!filtros.calidad || deal.calidad === filtros.calidad)
-    && (!filtros.cohorteId || deal.cohorteId === filtros.cohorteId)
+    && (!filtros.cohorteId || deal.ciclosIds.includes(filtros.cohorteId))
     && (!filtros.citaSinResultado || deal.citaSinResultado)
     && (!filtros.escalon || deal.escalon === filtros.escalon)
     && (!filtros.escalones || filtros.escalones.includes(deal.escalon))
@@ -530,14 +534,17 @@ export function agruparEscalera(
   const delConjunto = filtrarEscalera(cargada, { ...filtros, escalon: undefined });
   const grupos = new Map<string, { etiqueta: string; deals: DealEnLaEscalera[] }>();
   for (const deal of delConjunto) {
-    const [clave, etiqueta] = dimension === "closer"
-      ? [deal.claveCloser, deal.closer ?? "Sin closer"]
+    // Por cohorte, un deal C3+C4 abre en las dos (el mismo deal que cuenta el filtro de cada una).
+    const claves: (readonly [string, string])[] = dimension === "closer"
+      ? [[deal.claveCloser, deal.closer ?? "Sin closer"]]
       : dimension === "calidad"
-        ? [deal.calidad, deal.calidad]
-        : [deal.cohorteId ?? "", deal.cohorteId ?? "Sin cohorte"];
-    const grupo = grupos.get(clave) ?? { etiqueta, deals: [] };
-    grupo.deals.push(deal);
-    grupos.set(clave, grupo);
+        ? [[deal.calidad, deal.calidad]]
+        : deal.ciclosIds.length === 0 ? [["", "Sin cohorte"]] : deal.ciclosIds.map((ciclo) => [ciclo, ciclo] as const);
+    for (const [clave, etiqueta] of claves) {
+      const grupo = grupos.get(clave) ?? { etiqueta, deals: [] };
+      grupo.deals.push(deal);
+      grupos.set(clave, grupo);
+    }
   }
   return [...grupos]
     .map(([clave, { etiqueta, deals: delGrupo }]) => ({ clave, etiqueta, resumen: resumirEscalera(delGrupo, cargada.corteDias) }))

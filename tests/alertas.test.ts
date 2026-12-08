@@ -24,7 +24,7 @@ const datos = (ventas: DatosDeAlertas["ventas"]): DatosDeAlertas => ({
   ventasDeLaCohorte: ventas.map(({ dealId, dia }) => ({ dealId, dia })),
   cohorteActivaId: "c1",
 });
-const venta = (dia: string, n: number) => ({ dealId: `${dia}-${n}`, cohortId: "c1", dia });
+const venta = (dia: string, n: number) => ({ dealId: `${dia}-${n}`, ciclosIds: ["c1"], dia });
 
 describe("la cuenta de las alertas", () => {
   it("solo mira días hábiles cerrados: hoy no cuenta y el fin de semana se salta", () => {

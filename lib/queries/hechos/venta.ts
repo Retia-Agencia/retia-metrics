@@ -4,6 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import {
+  agrupacionPorCiclo,
   aplicarPagina,
   condicionesDeFiltros,
   expresionDeOrden,
@@ -62,10 +63,17 @@ function consultaAgrupada<D extends DimensionVenta>(
   opciones: ConsultaAgrupada<D, D | MedidaVenta>,
 ) {
   const { dias, dimensiones } = fuente(db, opciones.rango);
-  const elegidas = seleccionarDimensiones(dimensiones, opciones.agruparPor);
+  // Agrupar por cohorte abre cada venta en cada ciclo de su deal (525 fase 1): la fila C4 es la cifra filtrada por C4.
+  // La lista sigue mostrando la cohorte derivada del deal (una por fila).
+  const porCiclo = opciones.agruparPor.includes("cohorte" as D);
+  const ciclo = agrupacionPorCiclo(db, { id: deals.id, cohorteDerivada: dimensiones.cohorte }, deals.programId, porCiclo,
+    [(opciones.filtros as Filtros<DimensionVenta> | undefined)?.cohorte]);
+  const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
+  const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({ ...elegidas, ventas: sql<number>`count(*)::int` }).from(dias)
     .innerJoin(deals, and(eq(deals.id, dias.dealId), vigente(deals)))
     .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
+    .leftJoin(ciclo.tabla, ciclo.union)
     .where(and(
       eq(deals.programId, opciones.programId),
       condicionDeSkuParaDeal(db, opciones.programId, deals.id, opciones.filtrosDeSku),
@@ -74,8 +82,8 @@ function consultaAgrupada<D extends DimensionVenta>(
       }),
       incluyendoAnulados(dias),
     ))
-    .groupBy(...opciones.agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
-  const orden = expresionDeOrden({ ...dimensiones, ventas: sql<number>`count(*)::int` }, opciones.orden);
+    .groupBy(...opciones.agruparPor.map((nombre) => deGrupo[nombre])).$dynamic();
+  const orden = expresionDeOrden({ ...deGrupo, ventas: sql<number>`count(*)::int` }, opciones.orden);
   if (orden) consulta = consulta.orderBy(orden);
   return consulta;
 }

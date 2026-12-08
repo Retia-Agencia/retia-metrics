@@ -213,6 +213,11 @@ describe("capa de hechos", () => {
       programId, rango: RANGO, agruparPor: ["dia"], filtros: { cohorte: [cohortes[1].id] },
     });
     expect(filtradas.reduce((total, fila) => total + fila.ventas, 0)).toBe(1);
+    // 525 fase 1. Falla si agrupar por cohorte vuelve a la derivada: la venta solo salía en C3 y la fila C4 no la contaba,
+    // aunque filtrar C4 sí. Agrupada, abre en cada ciclo de su deal, como cuenta el filtro de cada uno.
+    const porCohorte = await venta.agrupar<"cohorte">(db, { programId, rango: RANGO, agruparPor: ["cohorte"] });
+    const ventasDe = (id: string) => porCohorte.find((fila) => fila.cohorte === id)?.ventas ?? 0;
+    expect([ventasDe(cohortes[0].id), ventasDe(cohortes[1].id)]).toEqual([1, 1]);
   });
 
   /**
