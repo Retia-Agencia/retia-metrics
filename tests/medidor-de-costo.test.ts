@@ -140,6 +140,22 @@ describe("medidor de costo", () => {
     expect(otra.costo.msEnBase).toBeGreaterThanOrEqual(5);
   });
 
+  // Bug del 8-dic (526): la base es una por proceso y guarda el logger de la copia del módulo que la creó. Si la creó
+  // un route handler, las páginas (otra copia, otro AsyncLocalStorage) no registraban ninguna consulta.
+  it("cuenta las consultas aunque el logger sea de otra copia del módulo", async () => {
+    vi.resetModules();
+    const otraCopia = await import("@/lib/db/medidor");
+    expect(otraCopia.loggerDeCosto).not.toBe(loggerDeCosto);
+
+    const { costo } = await otraCopia.medir("/hub", async () => {
+      loggerDeCosto.logQuery("select 1", []);
+      const terminar = medirTiempoEnBase();
+      terminar();
+    });
+
+    expect(costo.consultas).toBe(1);
+  });
+
   it("conserva el contador explícito del MCP", async () => {
     const consultas = await conContadorDeConsultas(async (contar) => {
       loggerDeCosto.logQuery("select 1", []);
