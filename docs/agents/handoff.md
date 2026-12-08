@@ -44,6 +44,15 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   abono vigente de 1.431 del 21-oct en la línea del 1:1; sin notas ni transcripción. **Mani: quitarla.** Se quitó por el
   MCP (`quitar_linea`, sin abonos): vendido 2.228 → 1.431 USD y el deal pasó a Ganado Pagado Completo. 512 done.
 
+### 8-dic (noche, 7) · 417 en main: plan de inversión diario (sesión hija; implementó Opus, Codex revisó)
+- Paid Media confirmó que carga el plan (Mani). #242 en main (`d1bdd2f3`): tabla `plan_inversion` (tramos por cuenta de
+  Meta, moneda de la cuenta, sin solape entre activos), pantalla en Programa › Ventas (quien maneja pauta), filas
+  «Inversión planeada» y «Diferencia contra el plan» en la tabla de Pauta (semana, día, por cuenta, CSV y MCP). Sin plan
+  es «—», nunca 0; con corte a campaña o canal, «—».
+- **0177 aplicada en producción** con el ok de Mani, antes del merge. Codex cazó la frontera de programa (FK compuesta,
+  ADR 0125) y el CI la falta de RLS; las dos van en la 0177.
+- Falta: que Pauta cargue el primer plan y mirar las dos filas con datos reales.
+
 ### 8-dic (noche, 6) · Decisiones de Mani sobre sus pendientes (orquestadora)
 - **Recorridos con cuentas ajenas: no se harán** (Mani no tiene esas cuentas). Reemplazo, sin producción con cuentas ajenas:
   recorrido en `dev:local` con el usuario sembrado del mismo rol + una consulta de solo lectura en producción que
