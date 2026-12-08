@@ -165,8 +165,30 @@ export function abrirMedicionDeRender(
   };
 }
 
-function costoActivo(): CostoDeSolicitud | null {
+function costoDeEstaCopia(): CostoDeSolicitud | null {
   return contexto.getStore() ?? costoDeRenderAbierto(estadoDeMedicionDeRender);
+}
+
+/**
+ * Next instancia este módulo más de una vez (capa de páginas, de route handlers, recarga de `next dev`) y cada copia
+ * tiene su propio `AsyncLocalStorage` y su propio `cache`. La base es una sola por proceso (`globalThis.__retiaDb`) y
+ * guarda el logger de la copia que la creó: sin este registro, si la primera consulta de una instancia la hacía un
+ * webhook o el MCP, ninguna página de esa instancia escribía su línea `costo` (visto el 8-dic, ticket 526). Cada copia
+ * se anota aquí y el logger pregunta a todas; responde la que tiene la medición abierta.
+ */
+const copias = ((globalThis as unknown as { __retiaCostoActivo?: Set<() => CostoDeSolicitud | null> })
+  .__retiaCostoActivo ??= new Set());
+copias.add(costoDeEstaCopia);
+
+function costoActivo(): CostoDeSolicitud | null {
+  const propio = costoDeEstaCopia();
+  if (propio) return propio;
+  for (const deOtraCopia of copias) {
+    if (deOtraCopia === costoDeEstaCopia) continue;
+    const costo = deOtraCopia();
+    if (costo) return costo;
+  }
+  return null;
 }
 
 /** Convierte un pathname real en la forma privada y estable que se escribe en logs. */
