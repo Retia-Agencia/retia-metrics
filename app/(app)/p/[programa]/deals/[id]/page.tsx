@@ -5,7 +5,7 @@ import { esAdministrador, esRolValido, trabajaLeads } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import { aceptaAbono, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { mapaDeTransiciones } from "@/lib/deals/mapa-transiciones";
-import { puedeDecidirDuplicado, puedeTrabajarDeal } from "@/lib/deals/permiso";
+import { puedeDecidirDuplicado, puedeRegistrarAbono, puedeTrabajarDeal } from "@/lib/deals/permiso";
 import { puedeFijarCedulaDelLead } from "@/lib/leads/fijar-cedula";
 import { nombreDelDeal } from "@/lib/deals/nombre";
 import { PageShell } from "@/components/page-shell";
@@ -92,7 +92,9 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
   // Llamadas y Facturación siguen pidiendo dueño (ocultas para el closer hasta que lo reclame).
   const sinDueno = !ficha.anulado && ficha.owner == null && trabajaLeads(actor);
   // Registrar llamadas y plata es trabajar el lead: el gerente administra pero no registra (ADR 0003).
+  // La plata la responde `puedeRegistrarAbono`, la misma función que `registrarAbono` en el servidor.
   const puedeRegistrar = puedeTrabajar && trabajaLeads(actor);
+  const puedeCobrar = !ficha.anulado && puedeRegistrarAbono(actor, { ownerUserId: ficha.owner?.id ?? null });
   const cerrado = ficha.etapa === "ganado_completo" || ficha.etapa === "cierre_perdido";
   const nombre = nombreDelDeal({
     leadNombre: ficha.lead.nombre,
@@ -135,6 +137,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
             tonoDeEtapa={TONO_DE_ETAPA}
             rutaDeLaFicha={`/p/${programa.slug}/deals/${ficha.dealId}`}
             puedeTrabajar={puedeTrabajar}
+            puedeRegistrarAbono={puedeCobrar}
             sinDueno={sinDueno}
             alertas={alertas}
           />
@@ -187,7 +190,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
               ficha={ficha}
               opciones={opciones}
               puedeTrabajar={puedeTrabajar}
-              puedeRegistrar={puedeRegistrar}
+              puedeRegistrar={puedeCobrar}
               aceptaAbono={aceptaAbono(ficha.etapa)}
               hoy={hoyEnBogota()}
               nombreDeEtapa={NOMBRE_DE_ETAPA}

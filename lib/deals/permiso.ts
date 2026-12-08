@@ -21,6 +21,21 @@ export function puedeTrabajarDeal(actor: ActorDeDeal, deal: { ownerUserId: strin
   return trabajaLeads(actor) && deal.ownerUserId != null && deal.ownerUserId === actor.userId;
 }
 
+/**
+ * "¿Este actor puede REGISTRAR un abono en este deal?": UNA sola respuesta, la que usa
+ * `registrarAbono` en el servidor y la que consulta la pantalla para ofrecer (o esconder) toda
+ * entrada que lleve a registrar plata: «Ganado · registrar pago», «Registrar abono» y el
+ * arrastre a Ganado del Kanban.
+ *
+ * Registrar plata es trabajar el lead (`trabajaLeads`, ADR 0003) Y poder trabajar el deal
+ * (`puedeTrabajarDeal`). El gerente administra pero no registra, salvo que opere como closer; el
+ * developer lo hace todo (`esAccesoTotal` ya vive en `trabajaLeads`). Es solo el PREDICADO: el
+ * anulado, la etapa y los mensajes los conserva cada operación.
+ */
+export function puedeRegistrarAbono(actor: ActorDeDeal, deal: { ownerUserId: string | null }): boolean {
+  return trabajaLeads(actor) && puedeTrabajarDeal(actor, deal);
+}
+
 /** Quién puede deshacer un hecho humano de un deal (ADR 0117). */
 export function puedeDeshacer(
   actor: ActorDeDeal,

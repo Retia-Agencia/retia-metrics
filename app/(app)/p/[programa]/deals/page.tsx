@@ -3,6 +3,7 @@ import { queryConNombresVigentes, traeNombresViejos } from "@/lib/filtros-alias"
 import { paginaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { esAdministrador, trabajaLeads } from "@/lib/auth/roles";
+import { puedeRegistrarAbono } from "@/lib/deals/permiso";
 import { programaDeOperacion } from "@/lib/auth/page-guards";
 import { db } from "@/lib/db";
 import { cookies } from "next/headers";
@@ -69,6 +70,12 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
   const { alcance: alcanceDeals, vista, filtros, tablero, opciones } = tableroLeido;
   const origen = origenDeLaPagina(`/p/${programa.slug}/deals`, busqueda);
   const tarjetas = tablero.columnas.flatMap((c) => c.tarjetas);
+  const dealsQueRegistranAbono = rol == null ? [] : tarjetas
+    .filter((tarjeta) => puedeRegistrarAbono(
+      { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser },
+      { ownerUserId: tarjeta.ownerUserId },
+    ))
+    .map((tarjeta) => tarjeta.dealId);
   const destinosDeCorreccionPorDeal = Object.fromEntries(tarjetas.map((tarjeta) => [
     tarjeta.dealId,
     destinosDeCorreccion(tarjeta.etapa).map((etapa) => ({ etapa, nombre: NOMBRE_DE_ETAPA[etapa] })),
@@ -140,6 +147,7 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
             inicioDeLaCohorteActiva={opciones.inicioDeLaCohorteActiva}
             userId={session.user.id}
             administra={esAdministrador(rol)}
+            dealsQueRegistranAbono={dealsQueRegistranAbono}
             origen={origen}
           />
         </>

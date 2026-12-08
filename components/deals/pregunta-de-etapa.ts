@@ -333,6 +333,15 @@ export function respuestasHaciaColumna(
   return respuestasHacia(etapa, pendiente, tieneCitaVigente, hacia);
 }
 
+/**
+ * Quita las respuestas que llevan a registrar un abono cuando quien mira no puede registrarlo
+ * (`puedeRegistrarAbono`, lib/deals/permiso.ts). La pantalla refleja la regla del servidor: no
+ * ofrece una entrada que el servidor va a rechazar después de que la persona llenó el formulario.
+ */
+export function sinRespuestasDeAbono<T extends { accion: AccionDeRespuesta }>(respuestas: readonly T[]): T[] {
+  return respuestas.filter((r) => r.accion.tipo !== "abono");
+}
+
 /** Si la respuesta cambia la etapa del deal (va al grupo "Mover a" de Transición, ticket 176). */
 export function cambiaLaEtapa(etapa: EtapaDeal, accion: AccionDeRespuesta): boolean {
   switch (accion.tipo) {

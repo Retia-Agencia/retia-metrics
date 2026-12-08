@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import type { AlertasDelDeal, FichaDeDeal, OpcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { BotonDeEtapa } from "../boton-de-etapa";
-import { gruposDeTransicion, gruposSinDueno, type ClaveDestino } from "../pregunta-de-etapa";
+import { gruposDeTransicion, gruposSinDueno, sinRespuestasDeAbono, type ClaveDestino } from "../pregunta-de-etapa";
 import { DESCRIPCION_DE_CORREGIR, DESCRIPCION_DE_DESTINO, type DestinoConDescripcion } from "../descripcion-de-destino";
 import { useResponder, type DealQueResponde } from "../responder-pregunta";
 import { DialogoAnotar } from "../dialogo-anotar";
@@ -29,6 +29,7 @@ export function FichaTransicion({
   tonoDeEtapa,
   rutaDeLaFicha,
   puedeTrabajar,
+  puedeRegistrarAbono,
   sinDueno = false,
   alertas,
 }: {
@@ -40,6 +41,11 @@ export function FichaTransicion({
   tonoDeEtapa: Record<EtapaDeal, TonoEtapa>;
   rutaDeLaFicha: string;
   puedeTrabajar: boolean;
+  /**
+   * Quien mira puede registrar abonos de ESTE deal (`puedeRegistrarAbono`). Sin ello no se ofrece
+   * «Ganado · registrar pago»: el servidor lo rechazaría después de llenar el formulario (A-21).
+   */
+  puedeRegistrarAbono: boolean;
   /**
    * El deal no tiene dueño y la sesión trabaja leads (ticket 229, A-138): la Transición
    * ofrece solo los tres gestos que reclaman el deal solos en el servidor —Registrar
@@ -83,7 +89,12 @@ export function FichaTransicion({
     ficha.tieneCitaVigente,
     ordenDeEtapas,
   );
-  const { moverA } = puedeTrabajar ? gruposCompletos : gruposSinDueno(gruposCompletos);
+  const { moverA: moverAOfrecible } = puedeTrabajar ? gruposCompletos : gruposSinDueno(gruposCompletos);
+  const moverA = puedeRegistrarAbono
+    ? moverAOfrecible
+    : moverAOfrecible
+      .map((grupo) => ({ ...grupo, respuestas: sinRespuestasDeAbono(grupo.respuestas) }))
+      .filter((grupo) => grupo.respuestas.length > 0);
   const etiquetasDestino = moverA.map((grupo) => grupo.destino === "ganado" ? "Ganado · registrar pago" : nombreDeEtapa[grupo.destino]);
   if (ficha.anulado) return null;
   // Ni dueño/administrador, ni un closer que pueda tomarlo: la tarjeta no se muestra.
@@ -106,6 +117,8 @@ export function FichaTransicion({
         ) : null}
         {puedeTrabajar || sinDueno ? (
           <div className="grid gap-6 md:grid-cols-2">
+            {/* Sin nada que mover ni corregir, la sección no se muestra vacía. */}
+            {moverA.length > 0 || (puedeTrabajar && ficha.destinosDeCorreccion.length > 0) ? (
             <section className="space-y-3">
               <div>
                 <h3 className="text-sm font-medium">Mover a</h3>
@@ -143,6 +156,7 @@ export function FichaTransicion({
                 ) : null}
               </div>
             </section>
+            ) : null}
             <section className="space-y-3">
               <div>
                 <h3 className="text-sm font-medium">Anotar</h3>

@@ -11,7 +11,7 @@ import type { ColumnaKanban, OpcionCatalogo, TarjetaDeal } from "@/lib/queries/k
 import type { MapaTransiciones } from "./transiciones";
 import type { TonoEtapa } from "./etapa-tono";
 import { TarjetaDealCard } from "./tarjeta-deal";
-import { respuestasHaciaColumna } from "./pregunta-de-etapa";
+import { respuestasHaciaColumna, sinRespuestasDeAbono } from "./pregunta-de-etapa";
 import { useResponder, type DealQueResponde } from "./responder-pregunta";
 import { DialogoDeshacer } from "./ficha/dialogo-deshacer";
 
@@ -52,6 +52,8 @@ export interface TableroKanbanProps {
   userId: string;
   /** Administra (gerente o developer, `esAdministrador`): mueve cualquier deal. */
   administra: boolean;
+  /** Los deals donde quien mira puede registrar un abono (`puedeRegistrarAbono`, decidido en el servidor). */
+  dealsQueRegistranAbono: readonly string[];
   /** El origen de la lista para los enlaces a la ficha (ticket 174). */
   origen: string;
 }
@@ -80,8 +82,15 @@ export function TableroKanban({
   inicioDeLaCohorteActiva,
   userId,
   administra,
+  dealsQueRegistranAbono,
   origen,
 }: TableroKanbanProps) {
+  const registraAbono = new Set(dealsQueRegistranAbono);
+  /** Las respuestas de la tarjeta hacia una columna, sin las que llevan a registrar un abono que no puede. */
+  function respuestasOfrecibles(tarjeta: TarjetaDeal, desde: ColumnaDelTablero, hacia: ColumnaDelTablero) {
+    const todas = respuestasHaciaColumna(tarjeta.etapa, tarjeta.pendiente, tarjeta.tieneCitaVigente, desde, hacia);
+    return registraAbono.has(tarjeta.dealId) ? todas : sinRespuestasDeAbono(todas);
+  }
   const router = useRouter();
   // La tarjeta que se está arrastrando (para el efecto "levantar") y la columna sobre la
   // que se está soltando (para el resaltado).
@@ -160,14 +169,12 @@ export function TableroKanban({
     setColumnaHover(null);
     if (!origen || origen.desde === columna) return;
     const { tarjeta, desde } = origen;
-    const respuestas = respuestasHaciaColumna(
-      tarjeta.etapa,
-      tarjeta.pendiente,
-      tarjeta.tieneCitaVigente,
-      desde,
-      columna,
-    );
+    const respuestas = respuestasOfrecibles(tarjeta, desde, columna);
     if (respuestas.length === 0) {
+      if (respuestasHaciaColumna(tarjeta.etapa, tarjeta.pendiente, tarjeta.tieneCitaVigente, desde, columna).length > 0) {
+        toast.error("Solo un closer registra el pago de un deal. Pídele que lo registre.");
+        return;
+      }
       toast.error(`Desde ${nombreDeColumna[desde]} no se pasa a ${nombreDeColumna[columna]}.`);
       return;
     }
@@ -193,13 +200,7 @@ export function TableroKanban({
         {columnas.map((columna) => {
           const destinoPermitido =
             levantada != null
-            && respuestasHaciaColumna(
-              levantada.tarjeta.etapa,
-              levantada.tarjeta.pendiente,
-              levantada.tarjeta.tieneCitaVigente,
-              levantada.desde,
-              columna.clave,
-            ).length > 0;
+            && respuestasOfrecibles(levantada.tarjeta, levantada.desde, columna.clave).length > 0;
           const destinoProhibido = levantada != null && levantada.desde !== columna.clave && !destinoPermitido;
           const tarjetas = columna.tarjetas;
 
@@ -253,6 +254,7 @@ export function TableroKanban({
                       origen={origen}
                       arrastrando={arrastrando?.dealId === tarjeta.dealId}
                       puedeMover={administra || tarjeta.ownerUserId === userId}
+                      puedeRegistrarAbono={registraAbono.has(tarjeta.dealId)}
                       onArrastrarInicio={() => setLevantada({ tarjeta, desde: columna.clave })}
                       onArrastrarFin={() => {
                         detenerAutoScroll();
