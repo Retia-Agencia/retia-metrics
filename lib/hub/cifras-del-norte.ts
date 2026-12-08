@@ -33,6 +33,8 @@ interface ContextoDeCelda {
   origenDeLaMeta: string;
   dias: string;
   notas?: ReadonlyArray<readonly [string, string]>;
+  /** Notas solo de Llevamos (y Vendido): lo que su conteo incluye y el resto de la celda no necesita decir. */
+  notasDeLlevamos?: ReadonlyArray<readonly [string, string]>;
 }
 
 /**
@@ -46,7 +48,7 @@ function cifrasDeCelda(c: CeldaDeMeta, moneda: boolean, x: ContextoDeCelda): Cif
     concepto, explicacion: { ...x.explicaciones[concepto], unidad: moneda ? "usd" : CUPOS_CON_DECIMAL.has(concepto) ? "decimal" : x.explicaciones[concepto].unidad },
     valor, motivo: valor === null ? motivo ?? (c.meta === null ? "Sin meta configurada" : "Faltan las fechas de la ventana de ventas") : undefined,
     filtros: x.filtros, periodo: x.periodo, parcial: concepto === "esperado_a_hoy" ? undefined : parcial,
-    notas: x.notas,
+    notas: concepto === "llevamos" || concepto === "vendido" ? [...(x.notas ?? []), ...(x.notasDeLlevamos ?? [])] : x.notas,
     ...(concepto === "llevamos" || concepto === "vendido" ? {
       estado: c.esperado === null ? undefined : { fuente: "esperado" as const, llevamos: c.llevamos, esperado: c.esperado },
       avance: c.meta !== null && c.meta > 0 && c.esperado !== null ? {
@@ -93,7 +95,13 @@ export interface CifrasDeSku {
  * ventana: «Cómo se calcula» dice que la meta es del SKU y que esperado, por día hábil y proyección se miden con sus
  * propios días hábiles. Vacío si no hay desglose (menos de dos SKUs con cupo).
  */
-export function cifrasDelDesglose(e: { desglose: DesglosePorSku | null; programa: string; explicaciones: ExplicacionesDelNorte }): CifrasDeSku[] {
+export function cifrasDelDesglose(e: {
+  desglose: DesglosePorSku | null;
+  programa: string;
+  explicaciones: ExplicacionesDelNorte;
+  /** La lista de ventas de cada SKU, por id: la evidencia de la cohorte filtrada a sus deals (`ListaDelNorte`). */
+  listas?: ReadonlyMap<string, ListaDelNorte>;
+}): CifrasDeSku[] {
   return (e.desglose?.filas ?? []).map((fila) => {
     const { sku } = fila;
     const ventana = sku.inicioVentas && sku.cierreVentas ? `del ${fecha(sku.inicioVentas)} al ${fecha(sku.cierreVentas)}` : null;
@@ -106,12 +114,14 @@ export function cifrasDelDesglose(e: { desglose: DesglosePorSku | null; programa
         proyectar: true,
         conPorDiaHabil: true,
         razon: fila.razonProyeccion,
+        lista: e.listas?.get(sku.id),
         ventasSinValorVendido: 0,
         origenDeLaMeta: "La meta de cupos de este SKU. La meta de la cohorte es la suma de las metas de sus SKUs con cupo.",
         dias: ventana ? `días hábiles de la ventana de ventas del SKU (${ventana})` : "días hábiles de la ventana de ventas del SKU",
         notas: [["Ventana del SKU", ventana
           ? `Vende ${ventana}. Esperado a hoy, por día hábil y proyección de este SKU usan solo sus días hábiles, no los de la cohorte.`
           : "Este SKU no tiene fechas de venta: sin ellas no hay esperado a hoy, por día hábil ni proyección."]],
+        notasDeLlevamos: [["Venta con dos SKUs", "Una venta que lleva dos SKUs con cupo de esta cohorte (por ejemplo Virtual y Presencial) ocupa un cupo en cada uno, pero en el total de la cohorte cuenta una sola vez. Por eso lo que llevan los SKUs puede sumar más que lo que lleva la cohorte."]],
       }),
     };
   });

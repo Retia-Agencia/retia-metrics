@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Proyeccion, rangoLegible } from "@/components/dashboard/proyeccion";
-import { calls, cohorts, deals, leads, programs } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { calls, cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import {
   MUESTRA_MINIMA_CONVERSION,
@@ -18,7 +19,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
-import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 const medida = (codigo: string, deals: number, vendidos: number, shows = deals, pendientes = 0) => ({
   codigo,
@@ -264,6 +265,31 @@ describe("leerProyeccion contra la base", () => {
     const programId = await sembrar(MUESTRA_MINIMA_CONVERSION, 5);
     const resultado = await leerProyeccion({ programId, hoy: "2026-10-24", ahora: new Date("2026-10-24T18:00:00-05:00") }, db);
     expect(resultado.supuestos).toMatchObject({ ventanaDesde: "2026-10-12", ventanaHasta: "2026-10-24", diasHabilesVentana: 10 });
+  });
+
+  // Falla si el ritmo vuelve a contar toda venta de la cohorte (`agruparVentas` con filtro de cohorte, sin `soloCupo`):
+  // el 1:1 de Comunicarte C3 inflaba el ritmo y la proyección de cupos, que deben contar lo mismo que Llevamos (525 4b).
+  it("un 1:1 vendido dentro de la ventana no mueve el ritmo ni la proyección de cupos", async () => {
+    const programId = await sembrar(0, 0);
+    const [ciclo] = await db.select().from(cohorts).where(eq(cohorts.programId, programId));
+    const [unoAUno] = await db.insert(skus).values({
+      programId, cohortId: ciclo.id, nombre: "1:1", slug: "uno_a_uno", codigo: "proyeccion_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false,
+    }).returning();
+    const vender = async (correo: string) => {
+      const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: correo }).returning();
+      const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId: ciclo.id, etapa: "ganado_parcial", valorVendidoUsd: "1000", ownerUserId: await duenoDePrueba(db, programId) }).returning();
+      await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date("2026-10-15T11:00:00-05:00") });
+      return deal;
+    };
+    await lineaConCupoDePrueba(db, (await vender("virtual@retia.co")).id);
+    const conUnoAUno = await vender("uno-a-uno@retia.co");
+    await db.insert(dealLineas).values({ dealId: conUnoAUno.id, programId, skuId: unoAUno.id, precioListaUsd: "500", valorVendidoUsd: "500" });
+
+    const resultado = await leerProyeccion({ programId, hoy: "2026-10-21", ahora: new Date("2026-10-21T18:00:00-05:00") }, db);
+    expect(resultado.vendidos).toBe(1);
+    expect(resultado.supuestos.ventasVentana).toBe(1);
+    expect(resultado.ritmo.valor).toBe(1 / 10);
+    expect(resultado.proyeccion.valor).toBe(1 + (1 / 10) * resultado.diasHabilesRestantes);
   });
 
   it("con menos de la muestra mínima no inventa la conversión", async () => {

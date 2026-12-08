@@ -8,7 +8,6 @@ import { diaHabilAnterior, diaHabilSiguiente, diasHabilesEntre, esDiaHabil, lune
 import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 import { agrupar as agruparAgendas } from "@/lib/queries/hechos/agenda";
 import { agrupar as agruparEnvios } from "@/lib/queries/hechos/envio";
-import { agrupar as agruparVentas } from "@/lib/queries/hechos/venta";
 import { grupoDeCitas, type TasasDelGrupo } from "@/lib/queries/tasas-del-grupo";
 import { cohorteAnterior } from "@/lib/objetivos/cohorte-anterior";
 import { razonVacia, type RazonConCobertura } from "@/lib/cobertura";
@@ -284,6 +283,14 @@ export function ritmoYProyeccion(datos: {
 }
 
 /**
+ * Cuántas de estas ventas caen en la ventana del ritmo (inclusive). El ritmo se mide sobre la MISMA lista que
+ * Llevamos (las ventas que ocupan un cupo de la cohorte o del SKU), filtrada por su día: nunca con otra consulta.
+ */
+export function ventasEnLaVentana(ventas: readonly { dia: string }[], ventana: { desde: string; hasta: string }): number {
+  return ventas.filter((venta) => venta.dia >= ventana.desde && venta.dia <= ventana.hasta).length;
+}
+
+/**
  * La ventana del ritmo: los últimos `ventanaDiasHabiles` días hábiles hasta hoy (contando desde el último hábil si hoy
  * es fin de semana), recortados al inicio de ventas y al cierre. La comparten la cohorte (`leerProyeccion`) y cada SKU
  * del desglose del Hub con su propia ventana de ventas.
@@ -431,7 +438,7 @@ function inicioDeVentana(hoy: string, diasHabiles: number): string {
   return fecha;
 }
 
-const total = <T extends "ventas" | "agendas" | "envios">(
+const total = <T extends "agendas" | "envios">(
   filas: Array<Record<T, number>>,
   medida: T,
 ) => filas.reduce((suma, fila) => suma + fila[medida], 0);
@@ -492,9 +499,10 @@ export async function leerProyeccion(
   });
   const rangoVentana = { desde: ventanaDesde, hasta: ventanaHasta };
   const [objetivo] = await metaActivaDeObjetivo(db, cohorte.id, "conversion_agenda_venta", null);
-  const [ventasDeLaCohorteHoy, ventasVentana, agendasVentana, registrosVentana] = await Promise.all([
+  // El ritmo cuenta las MISMAS ventas que Llevamos (las que ocupan un cupo, `ventasDeLaCohorte`): la proyección es de
+  // cupos, y un 1:1 vendido en la ventana no puede acelerarla (525 fase 4b; antes contaba toda venta de la cohorte).
+  const [ventasDeLaCohorteHoy, agendasVentana, registrosVentana] = await Promise.all([
     ventasDeLaCohorte(db, cohorte.id, hoy),
-    agruparVentas(db, { programId, rango: rangoVentana, agruparPor: [], filtros: { cohorte: [cohorte.id] } }),
     // Mismo universo que los registros (C-18): el programa entero, no solo la cohorte.
     agruparAgendas(db, { programId, rango: rangoVentana, agruparPor: [] }),
     agruparEnvios(db, { programId, rango: rangoVentana, agruparPor: [], universo: "completos" }),
@@ -525,7 +533,7 @@ export async function leerProyeccion(
     },
     vendidos: ventasDeLaCohorteHoy.length,
     vendidosAntesDeHoy: ventasDeLaCohorteHoy.filter((venta) => venta.dia < hoy).length,
-    ventasVentana: total(ventasVentana, "ventas"),
+    ventasVentana: ventasEnLaVentana(ventasDeLaCohorteHoy, rangoVentana),
     agendasVentana: total(agendasVentana, "agendas"),
     registrosVentana: total(registrosVentana, "envios"),
     diasHabilesVentana,

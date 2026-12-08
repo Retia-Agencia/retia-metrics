@@ -2,7 +2,7 @@ import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
 import { esperadoLineal } from "@/lib/dias-habiles";
 import { fecha } from "@/lib/format";
-import { ritmoYProyeccion, ventanaDelRitmo, VENTANA_RITMO_POR_DEFECTO, type VentanaRitmo } from "@/lib/queries/proyeccion";
+import { ritmoYProyeccion, ventanaDelRitmo, ventasEnLaVentana, VENTANA_RITMO_POR_DEFECTO, type VentanaRitmo } from "@/lib/queries/proyeccion";
 import { celdaDeMeta, type CeldaDeMeta } from "@/lib/queries/vamos-a-llegar";
 import { ventasPorSkuConCupo, type SkuConSusVentas } from "@/lib/queries/ventas-de-la-cohorte";
 
@@ -17,7 +17,9 @@ import { ventasPorSkuConCupo, type SkuConSusVentas } from "@/lib/queries/ventas-
  * un deal no se parte por SKU en esta tarjeta.
  */
 export interface FilaDelDesglose {
-  sku: { id: string; nombre: string; inicioVentas: string | null; cierreVentas: string | null };
+  sku: { id: string; nombre: string; slug: string; inicioVentas: string | null; cierreVentas: string | null };
+  /** Los deals cuyas ventas ocupan el cupo de este SKU: con ellos se filtra la evidencia de la cohorte, sin consultas. */
+  dealIds: string[];
   /** La celda de cupos del SKU; sin tono (el umbral de alerta es de la cohorte, no de cada SKU). */
   cupos: CeldaDeMeta;
   /** Por qué la proyección del SKU es nula, o null si tiene valor. */
@@ -51,7 +53,7 @@ function filaDelSku(sku: SkuConSusVentas, hoy: string, ventanaDiasHabiles: Venta
           hoy,
           cierre: ventana.cierre,
           vendidos: llevamos,
-          ventasVentana: sku.ventas.filter((venta) => venta.dia >= delRitmo.desde && venta.dia <= delRitmo.hasta).length,
+          ventasVentana: ventasEnLaVentana(sku.ventas, delRitmo),
           diasHabilesVentana: delRitmo.diasHabiles,
           ventanaDiasHabiles,
           ventanaRecortada: delRitmo.recortada,
@@ -69,7 +71,8 @@ function filaDelSku(sku: SkuConSusVentas, hoy: string, ventanaDiasHabiles: Venta
     proyeccion: proyectada.valor,
   });
   return {
-    sku: { id: sku.id, nombre: sku.nombre, inicioVentas: sku.fechaInicioVentas, cierreVentas: sku.fechaCierreVentas },
+    sku: { id: sku.id, nombre: sku.nombre, slug: sku.slug, inicioVentas: sku.fechaInicioVentas, cierreVentas: sku.fechaCierreVentas },
+    dealIds: sku.ventas.map((venta) => venta.dealId),
     cupos,
     // Sin meta la celda queda vacía (`celdaDeMeta`) aunque haya ritmo: «—» siempre dice por qué (N3).
     razonProyeccion: cupos.proyeccion === null ? proyectada.razon ?? "Este SKU no tiene meta de cupos." : null,

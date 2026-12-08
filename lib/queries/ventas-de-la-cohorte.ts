@@ -117,6 +117,8 @@ export async function ventasDelFiltro(
 export interface SkuConSusVentas {
   id: string;
   nombre: string;
+  /** Nombre en la URL del filtro de SKU de las listas (`sku_nombre`); con la cohorte, identifica al SKU. */
+  slug: string;
   /** `skus.meta_cupos`; nula en un SKU legado sin meta (suma 0 a la del ciclo, igual que `metaCuposDelCicloSql`). */
   metaCupos: number | null;
   fechaInicioVentas: string | null;
@@ -143,6 +145,7 @@ export async function ventasPorSkuConCupo(db: Db, cicloId: string, hasta: string
   const filas = await db.select({
     id: skus.id,
     nombre: skus.nombre,
+    slug: skus.slug,
     metaCupos: skus.metaCupos,
     fechaInicioVentas: skus.fechaInicioVentas,
     fechaCierreVentas: skus.fechaCierreVentas,

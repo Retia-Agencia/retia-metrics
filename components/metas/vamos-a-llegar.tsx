@@ -1,7 +1,7 @@
 import { Enlace } from "@/components/enlace";
 import { VamosALlegarProgramaVista } from "@/components/metas/vamos-a-llegar-programa";
 import { cifrasDelDesglose, cifrasDelNorte, type ListasDelNorte } from "@/lib/hub/cifras-del-norte";
-import { leerDesglosePorSku } from "@/lib/metas/desglose-por-sku";
+import { leerDesglosePorSku, type DesglosePorSku } from "@/lib/metas/desglose-por-sku";
 import { listaDeVentas } from "@/components/pauta/cumplimiento";
 import { leerEvidenciaDeVentas } from "@/lib/metas/cumplimiento-de-cohorte";
 import { explicacionesDelNorte } from "@/lib/hub/explicaciones-del-norte";
@@ -129,33 +129,74 @@ export function VamosALlegarVista({ datos, props }: { datos: DatosVamosALlegar; 
 
 export async function VamosALlegar(props: PropsVamosALlegar) {
   const datos = await leerVamosALlegar(props.programa.id, props.hoy);
-  const [listas, desglose] = await Promise.all([
+  const [evidencias, desglose] = await Promise.all([
     listasDelNorte(datos, props),
     datos.cohorte ? leerDesglosePorSku(datos.cohorte.id, props.hoy) : Promise.resolve(null),
   ]);
   const explicaciones = explicacionesDelNorte();
-  const cifras = cifrasDelNorte({ datos, programa: props.programa.nombre, explicaciones, listas });
-  const cifrasPorSku = cifrasDelDesglose({ desglose, programa: props.programa.nombre, explicaciones });
+  const cifras = cifrasDelNorte({ datos, programa: props.programa.nombre, explicaciones, listas: evidencias?.listas });
+  const cifrasPorSku = cifrasDelDesglose({
+    desglose, programa: props.programa.nombre, explicaciones,
+    listas: evidencias?.cohorte && datos.cohorte && desglose
+      ? listasPorSku(desglose, evidencias.cohorte, { ...props, cohorteId: datos.cohorte.id, desde: datos.cohorte.desdeLista })
+      : undefined,
+  });
   return <VamosALlegarProgramaVista datos={datos} cifras={cifras} desglose={cifrasPorSku} props={props} />;
 }
 
+type EvidenciaDeVentas = Awaited<ReturnType<typeof leerEvidenciaDeVentas>>;
+
 /**
  * Las cinco filas de cierres de cada horizonte, solo para quien abre listas. Es la misma lista que contaba la frase de
- * avance, y cuenta lo mismo que Llevamos (`tests/norte-evidencia.test.ts`).
+ * avance, y cuenta lo mismo que Llevamos (`tests/norte-evidencia.test.ts`). Devuelve también la página de la cohorte
+ * tal cual, para que cada SKU del desglose filtre la suya sin otra consulta.
  */
-async function listasDelNorte(datos: DatosVamosALlegar, props: PropsVamosALlegar): Promise<ListasDelNorte | undefined> {
+async function listasDelNorte(
+  datos: DatosVamosALlegar, props: PropsVamosALlegar,
+): Promise<{ listas: ListasDelNorte; cohorte: EvidenciaDeVentas | undefined } | undefined> {
   if (!props.conListas) return undefined;
-  const { programa, hoy, origen } = props;
-  const horizonte = async (desde: string, cohorteId: string | null) => listaDeVentas(
-    await leerEvidenciaDeVentas({ programId: programa.id, cohorteId, desde, hoy }),
-    urlDeLista({
-      slug: programa.slug, metrica: "cierres", origen, ...(cohorteId ? { cohorteId } : {}),
-      periodo: { preset: "custom", a: { desde, hasta: hoy }, b: null },
-    }),
-  );
+  const { programa, hoy } = props;
   const [mes, cohorte] = await Promise.all([
-    horizonte(`${datos.mes.clave}-01`, null),
-    datos.cohorte ? horizonte(datos.cohorte.desdeLista, datos.cohorte.id) : Promise.resolve(undefined),
+    leerEvidenciaDeVentas({ programId: programa.id, cohorteId: null, desde: `${datos.mes.clave}-01`, hoy }),
+    datos.cohorte
+      ? leerEvidenciaDeVentas({ programId: programa.id, cohorteId: datos.cohorte.id, desde: datos.cohorte.desdeLista, hoy })
+      : Promise.resolve(undefined),
   ]);
-  return { mes, cohorte };
+  return {
+    listas: {
+      mes: listaDeVentas(mes, hrefDeCierres(props, `${datos.mes.clave}-01`, null)),
+      cohorte: cohorte && datos.cohorte ? listaDeVentas(cohorte, hrefDeCierres(props, datos.cohorte.desdeLista, datos.cohorte.id)) : undefined,
+    },
+    cohorte,
+  };
+}
+
+function hrefDeCierres(props: PropsVamosALlegar, desde: string, cohorteId: string | null, nombreDeSku?: string) {
+  return urlDeLista({
+    slug: props.programa.slug, metrica: "cierres", origen: props.origen, ...(cohorteId ? { cohorteId } : {}),
+    ...(nombreDeSku ? { nombreDeSku } : {}),
+    periodo: { preset: "custom", a: { desde, hasta: props.hoy }, b: null },
+  });
+}
+
+/**
+ * La lista de ventas de cada SKU del desglose, sin consultas: la página de cierres de la cohorte que ya se leyó,
+ * filtrada a los deals que ocupan el cupo del SKU; su total es Llevamos del SKU. El enlace abre los cierres de la
+ * cohorte filtrados por ese SKU (SKU + Cohorte, el filtro de la pantalla). Límite: la página trae hasta 50 ventas de
+ * la cohorte; con más, la vista previa de un SKU puede mostrar menos de cinco filas, y el enlace abre la lista entera.
+ */
+function listasPorSku(
+  desglose: DesglosePorSku,
+  evidencia: EvidenciaDeVentas,
+  contexto: PropsVamosALlegar & { cohorteId: string; desde: string },
+) {
+  return new Map(desglose.filas.map((fila) => {
+    const deals = new Set(fila.dealIds);
+    const delSku = {
+      ...evidencia,
+      subtotal: { ...evidencia.subtotal, cantidad: fila.cupos.llevamos },
+      filas: evidencia.filas.filter((venta) => venta.dealId !== null && deals.has(venta.dealId)),
+    };
+    return [fila.sku.id, listaDeVentas(delSku, hrefDeCierres(contexto, contexto.desde, contexto.cohorteId, fila.sku.slug))] as const;
+  }));
 }
