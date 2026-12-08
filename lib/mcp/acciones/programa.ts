@@ -4,13 +4,12 @@ import {
   huellaDeProgramaGeneral,
   huellaDeSetterPorDefecto,
   leerProgramaGeneralParaAccion,
-  leerSetterMarcadoParaAccion,
   resumenDePrograma,
 } from "@/lib/catalogo/configuracion-para-accion";
 import { editarPrograma, esquemaPrograma, type EntradaPrograma } from "@/lib/catalogo/programas";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import type { Db } from "@/lib/db/tipos";
-import { marcarSetterPorDefecto } from "@/lib/deals/setter-por-defecto";
+import { marcarSetterPorDefecto, setterPorDefectoDelPrograma } from "@/lib/deals/setter-por-defecto";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
 import { nombresDeUsuariosYCohortes, resolverDueno } from "@/lib/queries/resolver-filtros";
@@ -143,7 +142,7 @@ async function resolverPersona(db: Db, programId: string, valor: string | null):
 async function ejecutarSetter(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoSetter) {
   const userId = await resolverPersona(db, objetivo.id, objetivo.persona);
   await marcarSetterPorDefecto(db, { userId: actor.userId, rol: actor.rol }, { programId: objetivo.id, userId }, { origen: "mcp" });
-  return { setterId: await leerSetterMarcadoParaAccion(db, objetivo.id) };
+  return { setterId: await setterPorDefectoDelPrograma(db, objetivo.id) };
 }
 
 export const marcarSetterPorDefectoMcp: AccionMcp<typeof argumentosSetter, Awaited<ReturnType<typeof ejecutarSetter>>> = {
@@ -165,7 +164,7 @@ export const marcarSetterPorDefectoMcp: AccionMcp<typeof argumentosSetter, Await
   },
   async revisar(db, actor, base) {
     const objetivo = base as ObjetivoSetter;
-    const marcadoAntes = await leerSetterMarcadoParaAccion(db, objetivo.id);
+    const marcadoAntes = await setterPorDefectoDelPrograma(db, objetivo.id);
     const prueba = await ensayar(db, (tx) => ejecutarSetter(tx, actor, objetivo));
     const ids = [marcadoAntes, prueba.ok ? prueba.resultado.setterId : null].filter((id): id is string => id !== null);
     const nombres = (await nombresDeUsuariosYCohortes(db, ids, [])).usuarios;

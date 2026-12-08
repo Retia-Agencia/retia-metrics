@@ -351,4 +351,14 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     expect(rastro).toHaveLength(2);
     expect(rastro.every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
   });
+
+  // Falla si la vista previa toma por setter actual al marcado que ya no puede recibir leads (usuario desactivado): la ingesta
+  // no le asigna nada (`setterPorDefectoDelPrograma`), así que el «antes» debe decir ninguno.
+  it("un setter marcado con el usuario desactivado se muestra como ninguno en el antes", async () => {
+    const [closer] = await db.select().from(users).where(eq(users.email, "closer-config@retia.test"));
+    await db.update(miembrosPrograma).set({ setterPorDefecto: true }).where(eq(miembrosPrograma.userId, closer.id));
+    await db.update(users).set({ activo: false }).where(eq(users.id, closer.id));
+    const previa = await filaDePrevia("marcar_setter_por_defecto", { programa_id: programId, persona: null });
+    expect(previa).toMatchObject({ antes: { setter_por_defecto: null } });
+  });
 });

@@ -152,13 +152,11 @@ export async function huellaDeProgramaGeneral(db: Db, id: string, bloquear?: tru
   return fila ? huella(fila) : null;
 }
 
-/** Quién es hoy el setter por defecto del programa (la marca de la membresía, la que la pantalla muestra). */
-export async function leerSetterMarcadoParaAccion(db: Db, programId: string): Promise<string | null> {
-  const filas = await membresiasParaSetter(db, programId);
-  return filas.find((fila) => fila.setterPorDefecto)?.userId ?? null;
-}
-
-/** La huella del setter: las membresías del programa, con la marca y los datos que deciden si alguien puede serlo. */
+/**
+ * La huella del setter: las membresías del programa, con la marca y los datos que deciden si alguien puede serlo.
+ * Lee las filas marcadas crudas a propósito: es control de concurrencia (detecta cualquier cambio entre la vista previa y el sí),
+ * no una cifra de negocio; «quién es el setter» lo dice `setterPorDefectoDelPrograma`, la definición única.
+ */
 export async function huellaDeSetterPorDefecto(db: Db, programId: string, bloquear?: true): Promise<string | null> {
   const [programa] = await db.select({ id: programs.id }).from(programs).where(eq(programs.id, programId));
   if (!programa) return null;
