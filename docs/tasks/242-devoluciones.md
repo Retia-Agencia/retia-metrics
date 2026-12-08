@@ -3,7 +3,7 @@ id: 242
 etapa: dinero
 serves: "Mani, 14-oct: debe haber manera de hacer devoluciones (A-149)"
 depends: [240]
-status: todo  # 8-dic (decisión de Mani): D-1 a D-8 aprobadas; Gerencia las ratifica antes de construir
+status: todo  # 8-dic (noche, decisión de Mani): D-1 a D-8 cerradas, D-4 precisada y D-6 cambiada (el closer también registra); Gerencia las ratifica antes de construir
 ---
 
 # 242 — Una devolución se registra como devolución, no como abono anulado
@@ -18,7 +18,7 @@ todas las métricas como si la plata nunca hubiera entrado. Una devolución es o
 salió.** Si se registra anulando, la caja del mes del pago queda inflada hacia atrás, la venta desaparece en vez de
 caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 
-## Lo que hay que decidir antes de construir (con Michael y Gerencia)
+## Lo que hay que decidir antes de construir (con Gerencia; Michael salió de Retia)
 
 > **Decisiones aprobadas (8-dic, Mani):** D-1 a D-8 quedan aprobadas tal como están escritas abajo. Como toca dinero, Gerencia las ratifica antes de construir.
 
@@ -27,9 +27,9 @@ caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 | D-1 | ¿Cómo se registra? | Un movimiento **devolución** sobre el deal (monto, moneda, fecha, motivo, quién), no un abono negativo: un abono negativo se suma sin querer en cualquier `sum(monto)` y rompe la regla de que todo dinero derivado vive en `lib/queries/saldo.ts` |
 | D-2 | ¿En qué fecha resta de la caja? | En la **fecha de la devolución**: los cierres contables son a fin de mes (GC-44) y el mes del pago ya se reportó |
 | D-3 | ¿Qué pasa con el deal? | Devolución total → **Cierre perdido** con motivo; parcial → el deal queda donde está y el saldo se recalcula |
-| D-4 | ¿Y la comisión del closer? | Se descuenta en el mes de la devolución (la comisión es % del valor vendido, ADR 0065) |
-| D-5 | ¿Cuenta como venta? | Una venta devuelta en total deja de contar como venta desde la fecha de la devolución; el embudo muestra que se cayó |
-| D-6 | ¿Quién puede registrarla? | Quien administra (gerente, developer), no el closer: es una salida de plata |
+| D-4 | ¿Y la comisión del closer? | Se descuenta en el mes de la devolución y solo la comisión de esa venta (lo devuelto), nunca más (la comisión es % del valor vendido, ADR 0065) |
+| D-5 | ¿Cuenta como venta? | Una venta devuelta en total deja de contar como venta desde la fecha de la devolución; el embudo muestra que se cayó. Una devolución parcial, aunque sea grande, no cambia el conteo: sigue siendo venta |
+| D-6 | ¿Quién puede registrarla? | Quien administra (gerente, developer) y el closer en los deals que puede trabajar, igual que un abono (`puedeRegistrarAbono`, `lib/deals/permiso.ts`): con comprobante obligatorio (D-7) y la vista previa con confirmación de toda acción de la ficha. La capacidad vive en una función central, nunca en comparaciones de rol |
 | D-7 | ¿Lleva soporte? | Sí: comprobante del reembolso como archivo o link, con la tabla `archivos` y el flujo de subida del 239 (ADR 0085) |
 | D-8 | ¿Tope? | No se devuelve más de lo abonado vigente del deal; un centavo más se rechaza, igual que el sobrepago |
 
@@ -46,6 +46,7 @@ caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 ## Avance
 
 - **8-dic (decisión de Mani):** Mani aprueba D-1 a D-8 tal como están escritas; la recomendación del 14-oct deja de ser propuesta. Como toca dinero, Gerencia las ratifica antes de construir.
+- **8-dic (noche, decisión de Mani, revisión punto por punto):** D-1, D-2, D-3, D-5, D-7 y D-8 confirmadas. D-4 precisada: el closer pierde solo la comisión de esa venta. D-5: una devolución parcial grande sigue contando como venta. **D-6 cambia:** el closer también registra devoluciones, con las mismas restricciones que cualquier acción de su deal (comprobante, vista previa, confirmación).
 
 ## Done cuando
 
@@ -53,7 +54,7 @@ caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 - [ ] Una devolución total mueve el deal a Cierre perdido y deja de contar como venta desde esa fecha.
 - [ ] Anular un abono sigue funcionando igual y sigue siendo otra cosa.
 - [ ] No se puede devolver más de lo abonado vigente.
-- [ ] Un closer no puede registrar una devolución (probado forjando la petición).
+- [ ] Un closer registra una devolución en su deal y no en uno ajeno; un rol que no trabaja leads no puede (probado forjando la petición).
 - [ ] El comprobante del reembolso se sube y se respalda en Drive como cualquier otro.
 
 ## Anotaciones
