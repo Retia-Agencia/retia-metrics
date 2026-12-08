@@ -7,7 +7,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
-import { lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
+import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -47,6 +47,8 @@ beforeEach(async () => {
     programId, codigo: "C3", metaCupos: 20,
     fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-10-12", fechaCierreVentas: CIERRE, }).returning();
   cohortId = c.id;
+  // ADR 0151: la meta de cupos del ciclo es la de su SKU con cupo.
+  await skuVirtualDePrueba(db, cohortId);
 });
 
 async function venta(dia: string, valorVendidoUsd: string | null = "900") {

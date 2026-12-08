@@ -1,4 +1,4 @@
-import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
+import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
@@ -259,6 +259,11 @@ async function crearCohorteActiva(args: {
       fechaCierreVentas: args.fechaCierreVentas,
     })
     .returning();
+  // ADR 0151: la meta de cupos y el inicio de clases son del SKU; la meta de leads, del programa.
+  await skuVirtualDePrueba(db, c.id);
+  if (args.metaLeadsDia != null) {
+    await db.update(programs).set({ metaLeadsDia: args.metaLeadsDia }).where(eq(programs.id, args.programId));
+  }
   return c.id;
 }
 
@@ -356,7 +361,7 @@ async function crearPersona(programId: string, email: string, extra?: {
 
 describe("leadsDelRango", () => {
   it("solo cuenta entrada='formulario'; una persona creada en el CRM no suma", async () => {
-    // La cohorte activa fija metaLeadsDia.
+    // El programa fija metaLeadsDia (ADR 0151 punto 5).
     await crearCohorteActiva({
       programId: programaA,
       codigo: "C2",
@@ -551,7 +556,7 @@ describe("leads y cohorte acotados a un closer", () => {
 
     const ana = await leadsDelRango({ programId: programaA, rango, claveCloser: claveHistorica("Ana") }, db);
     expect(ana.leads).toBeNull();
-    // Sin conteo no hay cumplimiento, pero la meta SIGUE siendo la de la cohorte:
+    // Sin conteo no hay cumplimiento, pero la meta SIGUE siendo la del programa:
     // no se reparte entre closers (ADR 0023) y eso no cambio.
     expect(ana.cumplimiento).toBeNull();
     expect(ana.metaLeadsDia).toBe(10);

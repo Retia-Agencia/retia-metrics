@@ -69,7 +69,8 @@ export function resumenDeObjetivo(fila: FilaObjetivo) {
 
 /** Crear no tiene objetivo previo: la huella es la cohorte y los objetivos que ya tiene (un alta concurrente la cambia). */
 export async function huellaDeCohorteParaObjetivos(db: Db, cohortId: string, bloquear?: true): Promise<string | null> {
-  const consulta = db.select({ id: cohorts.id, metaCupos: cohorts.metaCupos }).from(cohorts).where(eq(cohorts.id, cohortId));
+  // Sin la meta de cupos: ya no la validan los objetivos (el objetivo `cupos` salió, ADR 0151 punto 6).
+  const consulta = db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.id, cohortId));
   const [cohorte] = bloquear ? await consulta.for("update") : await consulta;
   if (!cohorte) return null;
   // Con bloqueo también las filas que alimentan la huella: una edición concurrente no puede colarse entre la huella y aplicar.

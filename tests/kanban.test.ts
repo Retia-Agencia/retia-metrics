@@ -372,7 +372,8 @@ describe("tableroKanban", () => {
       .values({ programId, codigo: "C2", metaCupos: 5 })
       .returning();
     const [sku1, sku2] = await db.insert(skus).values([
-      { programId, slug: "virtual", nombre: "Virtual", cohortId, codigo: "virtual_c1", precioListaUsd: "1000" },
+      // ADR 0151: el inicio de clases de la activa sale de sus SKUs.
+      { programId, slug: "virtual", nombre: "Virtual", cohortId, codigo: "virtual_c1", precioListaUsd: "1000", fechaInicioClases: "2026-11-15" },
       { programId, slug: "intensivo", nombre: "Intensivo", cohortId: otroCiclo.id, codigo: "intensivo_c2", precioListaUsd: "1000", activo: false },
     ]).returning();
     const primero = await deal({ etapa: "contactado", valorVendido: null });

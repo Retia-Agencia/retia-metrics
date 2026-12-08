@@ -21,7 +21,8 @@ import type { ActorDeDeal } from "@/lib/deals/permiso";
 import { eventosDeshacibles, idDelGrupo, type EventoDeshacible } from "@/lib/deshacer/deshacer";
 import { leerHechos } from "@/lib/deals/mover-etapa";
 import { propiedadesQueLeFaltan, queLeFalta, type RequisitoFaltante } from "@/lib/deals/requisitos";
-import { fechaLimiteMaxima } from "@/lib/deals/pago";
+import { fechaEfectivaDePago } from "@/lib/deals/pago";
+import { inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
 import { fecha, fechaHoraEnBogota, hoyEnBogota } from "@/lib/format";
 import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-de-llamada";
 import { duenosPosibles } from "@/lib/deals/duenos";
@@ -249,9 +250,9 @@ export interface FichaDeDeal {
   acuerdoPago: string | null;
   fechaLimitePago: string | null;
   /**
-   * El inicio de clases de la cohorte del deal (o de la activa): el TOPE de la fecha limite y
-   * la sugerencia con la que se prellena Compromiso Verbal (`fechaLimiteMaxima`, ticket 061).
-   * `null` si no hay ninguna cohorte de referencia.
+   * El inicio de clases del deal (el mas temprano de los SKUs de sus lineas vigentes, ADR 0151): el
+   * TOPE de la fecha limite y la sugerencia con la que se prellena Compromiso Verbal
+   * (`fechaLimiteMaxima`, ticket 061). `null` si no hay ninguna fecha de referencia.
    */
   fechaLimiteSugerida: string | null;
   fechaSeguimiento: string | null;
@@ -520,6 +521,8 @@ export async function fichaDeDeal(
       envioCalificacion: submissions.calificacion,
       ...columnasDelEnvioConRespuestas,
       calendlyUrl: programs.calendlyUrl,
+      // El tope de su fecha límite de pago (`fechaLimiteMaxima`): el inicio de clases del deal, en la misma lectura.
+      inicioClasesDelDeal: inicioClasesDelDealSql(),
     })
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
@@ -530,7 +533,8 @@ export async function fichaDeDeal(
   const { deal, lead } = fila;
 
   const saldo = (await saldosDeDeals(db, [deal.id])).get(deal.id)!;
-  const fechaLimiteSugerida = await fechaLimiteMaxima(db, { programId: deal.programId, cohortId: deal.cohortId });
+  // La misma fecha de `fechaLimiteMaxima` (el inicio de clases del deal, ADR 0151 punto 1), leída en la consulta del deal.
+  const fechaLimiteSugerida = fechaEfectivaDePago(null, fila.inicioClasesDelDeal, null);
 
   // Las tablas de apoyo, cada una aparte y unidas en memoria.
   const historia = (await historiaDeDeals(db, programId, [deal.id])).get(deal.id)!;
@@ -642,7 +646,10 @@ export async function fichaDeDeal(
     deal.cohorteDestinoId,
     ...cambiosFilas.flatMap((c) => CAMPOS_COHORTE.has(c.campo) ? [c.valorAnterior, c.valorNuevo] : []),
   ].filter((x): x is string => x != null && UUID_DE_BITACORA.test(x));
-  const cohortesFilas = idsDeCohortes.length > 0 ? await db.select().from(cohorts).where(inArray(cohorts.id, idsDeCohortes)) : [];
+  // Con la seleccion de lectores: el inicio de clases de cada ciclo sale de sus SKUs (ADR 0151).
+  const cohortesFilas = idsDeCohortes.length > 0
+    ? await db.select(columnasCohorteConEstado(hoyEnBogota())).from(cohorts).where(inArray(cohorts.id, idsDeCohortes))
+    : [];
   const cohorteDeId = (id: string | null) => cohortesFilas.find((c) => c.id === id) ?? null;
 
   const idsDeMotivos = [

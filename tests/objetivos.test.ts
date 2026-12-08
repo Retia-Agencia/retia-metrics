@@ -5,6 +5,7 @@ import {
   copiarObjetivos,
   crearObjetivo,
   editarObjetivo,
+  MENSAJE_CUPOS_ES_DEL_SKU,
 } from "@/lib/catalogo/objetivos";
 import { changeLog, cohorts, objetivos, programs, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -45,12 +46,13 @@ afterAll(async () => {
   await cerrar();
 });
 
-function cupos(area: "paid" | "organico" | "referidos", meta: number) {
-  return { cohortId, area, metrica: "cupos" as const, meta, aceptable: null, moneda: null };
+/** Un objetivo que solo administra gerencia y admite área. */
+function conversion(area: "paid" | "organico" | "referidos", meta: number) {
+  return { cohortId, area, metrica: "conversion_agenda_venta" as const, meta, aceptable: null, moneda: null };
 }
 
 describe("objetivos de la cohorte", () => {
-  it("pauta crea y edita su objetivo, pero no mueve cupos ni los disfraza como pauta", async () => {
+  it("pauta crea y edita su objetivo, pero no mueve uno de gerencia ni lo disfraza como pauta", async () => {
     const pauta = { id: gerente, rol: "paid_trafficker" as const };
     const entradaPauta = {
       cohortId,
@@ -63,17 +65,17 @@ describe("objetivos de la cohorte", () => {
     await expect(editarObjetivo(db, pauta, costo.id, { ...entradaPauta, meta: 22, aceptable: 27 }))
       .resolves.toMatchObject({ meta: 22, aceptable: 27 });
 
-    await expect(crearObjetivo(db, pauta, cupos("paid", 10))).rejects.toMatchObject({
+    await expect(crearObjetivo(db, pauta, conversion("paid", 10))).rejects.toMatchObject({
       message: "Solo quien administra cambia este objetivo.",
       status: 403,
     });
-    const reparto = await crearObjetivo(db, actor(), cupos("paid", 10));
-    await expect(editarObjetivo(db, pauta, reparto.id, entradaPauta)).rejects.toMatchObject({
+    const deGerencia = await crearObjetivo(db, actor(), conversion("paid", 10));
+    await expect(editarObjetivo(db, pauta, deGerencia.id, entradaPauta)).rejects.toMatchObject({
       message: "Solo quien administra cambia este objetivo.",
       status: 403,
     });
-    const [sinMover] = await db.select().from(objetivos).where(eq(objetivos.id, reparto.id));
-    expect(sinMover).toMatchObject({ metrica: "cupos", meta: "10.00" });
+    const [sinMover] = await db.select().from(objetivos).where(eq(objetivos.id, deGerencia.id));
+    expect(sinMover).toMatchObject({ metrica: "conversion_agenda_venta", meta: "10.00" });
   });
 
   it("pauta limitada a otro programa no toca objetivos de este (ADR 0094)", async () => {
@@ -91,28 +93,6 @@ describe("objetivos de la cohorte", () => {
 
     await db.insert(usuariosProgramasAlcance).values({ userId: usuario.id, programId });
     await expect(crearObjetivo(db, pauta, entrada)).resolves.toMatchObject({ meta: 20 });
-  });
-
-  it("guarda un reparto 36/24/10 de una meta de 70", async () => {
-    await crearObjetivo(db, actor(), cupos("paid", 36));
-    await crearObjetivo(db, actor(), cupos("organico", 24));
-    await crearObjetivo(db, actor(), cupos("referidos", 10));
-    const filas = await db.select().from(objetivos).where(eq(objetivos.cohortId, cohortId));
-    expect(filas.map((fila) => Number(fila.meta))).toEqual(expect.arrayContaining([36, 24, 10]));
-  });
-
-  it("rechaza 40/40 cuando la meta es 70", async () => {
-    await crearObjetivo(db, actor(), cupos("paid", 40));
-    await expect(crearObjetivo(db, actor(), cupos("organico", 40))).rejects.toMatchObject({
-      message: "Los cupos por área sumarían 80 y la meta de la cohorte es 70.",
-      status: 400,
-    });
-  });
-
-  it("al editar no cuenta la misma fila dos veces", async () => {
-    const paid = await crearObjetivo(db, actor(), cupos("paid", 30));
-    await crearObjetivo(db, actor(), cupos("organico", 30));
-    await expect(editarObjetivo(db, actor(), paid.id, cupos("paid", 40))).resolves.toMatchObject({ meta: 40 });
   });
 
   it("deriva moneda y área, y rechaza una métrica sin lector sin mover la tabla", async () => {
@@ -152,13 +132,13 @@ describe("objetivos de la cohorte", () => {
   });
 
   it("permite quitar y volver a crear el mismo objetivo", async () => {
-    const fila = await crearObjetivo(db, actor(), cupos("paid", 20));
+    const fila = await crearObjetivo(db, actor(), conversion("paid", 20));
 
     await borrarObjetivo(db, actor(), fila.id);
 
-    await expect(crearObjetivo(db, actor(), cupos("paid", 25))).resolves.toMatchObject({
+    await expect(crearObjetivo(db, actor(), conversion("paid", 25))).resolves.toMatchObject({
       area: "paid",
-      metrica: "cupos",
+      metrica: "conversion_agenda_venta",
       meta: 25,
     });
   });
@@ -176,23 +156,35 @@ describe("objetivos de la cohorte", () => {
     });
   });
 
-  it("rechaza cupos con área total", async () => {
-    await expect(crearObjetivo(db, actor(), { ...cupos("paid", 10), area: null })).rejects.toMatchObject({
-      message: "Los cupos totales se definen en la meta de la cohorte; elige un área.",
+  // Bug que caza: si el escritor vuelve a aceptar `cupos`, una meta de cupos por objetivo compite con la de los SKUs
+  // (ADR 0151 punto 6) y la pantalla mostraría dos metas para la misma cifra. Se rechaza al crear y al editar.
+  it("rechaza el objetivo cupos: la meta de cupos es de cada SKU", async () => {
+    const cupos = { cohortId, metrica: "cupos" as const, meta: 10, aceptable: null };
+    for (const area of ["paid", null] as const) {
+      await expect(crearObjetivo(db, actor(), { ...cupos, area })).rejects.toMatchObject({
+        message: MENSAJE_CUPOS_ES_DEL_SKU,
+        status: 400,
+      });
+    }
+    const otro = await crearObjetivo(db, actor(), conversion("paid", 20));
+    await expect(editarObjetivo(db, actor(), otro.id, { ...cupos, area: "paid" })).rejects.toMatchObject({
+      message: MENSAJE_CUPOS_ES_DEL_SKU,
       status: 400,
     });
+    const filas = await db.select().from(objetivos).where(eq(objetivos.cohortId, cohortId));
+    expect(filas.map((fila) => fila.metrica)).toEqual(["conversion_agenda_venta"]);
   });
 
   it("deja change_log al crear y editar", async () => {
-    const fila = await crearObjetivo(db, actor(), cupos("paid", 20));
-    await editarObjetivo(db, actor(), fila.id, cupos("paid", 25));
+    const fila = await crearObjetivo(db, actor(), conversion("paid", 20));
+    await editarObjetivo(db, actor(), fila.id, conversion("paid", 25));
     const cambios = await db.select().from(changeLog).where(eq(changeLog.registroId, fila.id));
     expect(cambios.some((cambio) => cambio.campo === "cohortId")).toBe(true);
     expect(cambios.some((cambio) => cambio.campo === "meta" && cambio.valorAnterior === "20.00")).toBe(true);
   });
 
   it("rechaza copiar entre programas y copia dentro del mismo programa", async () => {
-    await crearObjetivo(db, actor(), cupos("paid", 36));
+    await crearObjetivo(db, actor(), conversion("paid", 36));
     const [programaB] = await db
       .insert(programs)
       .values({ ...PROGRAMA_DE_PRUEBA, slug: "objetivos-b", nombre: "Objetivos B" })

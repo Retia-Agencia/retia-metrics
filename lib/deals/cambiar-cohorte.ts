@@ -56,7 +56,9 @@ export async function cambiarCohorteDelDeal(
 
   const cambios: Record<string, unknown> = {};
   let fechaLimiteAjustada: string | null = null;
+  // Ya con la línea cambiada: el tope es el inicio de clases del deal, el más temprano de sus SKUs (ADR 0151 punto 1).
   const maxima = await fechaLimiteMaxima(tx, {
+    id: datos.deal.id,
     programId: datos.deal.programId,
     cohortId: datos.destino.id,
   });

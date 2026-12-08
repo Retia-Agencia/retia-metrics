@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { META_LEADS_DIA_POR_DEFECTO } from "@/lib/cohortes-por-defecto";
 import { changeLog, cohorts, programs, skus } from "@/lib/db/schema";
@@ -7,7 +7,7 @@ import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando as normalizandoZod } from "@/lib/errors-zod";
 import { esViolacionUnica } from "@/lib/db/errores";
-import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
+import { columnasCohorteConEstado, estadoDeCohorteSql } from "@/lib/cohortes/estado";
 import { hoyEnBogota } from "@/lib/format";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { bloquearCiclo, sincronizarCiclo, traducirCruceDePeriodos } from "./ciclo";
@@ -197,10 +197,15 @@ async function normalizando<T>(fn: () => Promise<T>): Promise<T> {
   });
 }
 
-/** Lee una cohorte por id. */
+/**
+ * Lee una cohorte por id, con las columnas CRUDAS de la fila: la edicion compara contra el espejo que guarda el ciclo
+ * (`traducirEspejoASkus`) y su meta de leads propia, no contra lo derivado de los SKUs y el programa que ven los
+ * lectores (`columnasCohorteConEstado`, ADR 0151). Con SKUs, el espejo y lo derivado coinciden (`sincronizarCiclo`).
+ */
 async function leerCohorte(db: Db, id: string) {
   const [fila] = await db.select({
-    ...columnasCohorteConEstado(hoyEnBogota()),
+    ...getTableColumns(cohorts),
+    estado: estadoDeCohorteSql(hoyEnBogota()),
   }).from(cohorts).where(eq(cohorts.id, id));
   return fila;
 }

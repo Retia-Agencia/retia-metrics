@@ -361,6 +361,8 @@ describe("fichaDeDeal", () => {
   });
 
   it("sin cohorte propia (Sin SKU) no hay sugerencia: ya no se toma la cohorte activa por fecha (ADR 0140)", async () => {
+    // Sin SKU es sin líneas vigentes: el inicio del deal sale de los SKUs de sus líneas (ADR 0151).
+    await db.update(dealLineas).set({ anuladaEn: new Date(), anuladaPor: closer });
     await db.update(deals).set({ cohortId: null });
     expect((await fichaDeDeal(db, programId, dealId))!.fechaLimiteSugerida).toBeNull();
   });

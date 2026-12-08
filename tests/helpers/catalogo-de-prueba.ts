@@ -45,6 +45,13 @@ export async function skuVirtualDePrueba(
       codigo: `${programa.slug.replaceAll("-", "_")}_programa_virtual_${cohorte.codigo.toLowerCase()}`,
       precioListaUsd, cuentaComoCupo: true,
       comisionPorcentaje,
+      // Como el backfill de la 0174: el SKU con cupo lleva la ventana, el inicio de clases y la meta de su ciclo.
+      // Desde 525 fase 2b la meta y el inicio del ciclo se leen de sus SKUs; un ciclo sembrado con `metaCupos` y
+      // `fechaInicioClases` conserva sus cifras en cuanto tiene su SKU virtual.
+      fechaInicioVentas: cohorte.fechaInicioVentas,
+      fechaCierreVentas: cohorte.fechaCierreVentas,
+      fechaInicioClases: cohorte.fechaInicioClases,
+      metaCupos: cohorte.metaCupos,
     }).onConflictDoNothing().returning();
     if (!sku) {
       [sku] = await db.select().from(skus).where(and(

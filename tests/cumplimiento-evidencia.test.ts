@@ -44,7 +44,6 @@ describe("419: la lista de cada barra del cumplimiento cuenta lo mismo que la ba
     dueno = await duenoDePrueba(db, programId);
     await db.insert(objetivos).values([
       { cohortId: c1, area: null, metrica: "agendas", meta: "20", activo: true },
-      { cohortId: c1, area: "paid", metrica: "cupos", meta: "10", activo: true },
     ]);
   });
 
@@ -110,19 +109,5 @@ describe("419: la lista de cada barra del cumplimiento cuenta lo mismo que la ba
     expect(datos.ventasTotales?.cupos.llevamos).toBe(3);
     expect(lista.subtotal.cantidad).toBe(datos.ventasTotales?.cupos.llevamos);
     expect(lista.filas).toHaveLength(3);
-  });
-
-  it("ventas de pauta: la barra y la lista de ventas de la cohorte con área Paid", async () => {
-    await sembrar();
-    const datos = await leerCumplimientoDeCohorte(programId, c1, HOY, db);
-    const conDinero = await leerEvidenciaDeVentas({ programId, cohorteId: c1, desde: datos.cohorte!.desdeLista, hoy: HOY, area: "paid" }, db);
-    expect(datos.ventasPauta?.cupos.llevamos).toBe(2);
-    expect(conDinero.subtotal.cantidad).toBe(datos.ventasPauta?.cupos.llevamos);
-    // Mordido: sin el área, la misma lista cuenta también la venta orgánica.
-    expect((await leerEvidenciaDeVentas({ programId, cohorteId: c1, desde: datos.cohorte!.desdeLista, hoy: HOY }, db)).subtotal.cantidad).toBe(3);
-    // El dinero de la lista sale de las mismas filas: lo vendido de la barra.
-    expect(conDinero.dinero?.vendido).toBe(1800);
-    expect(conDinero.dinero?.vendido).toBe(datos.ventasPauta?.usd?.llevamos);
-    expect(conDinero.filas).toHaveLength(2);
   });
 });

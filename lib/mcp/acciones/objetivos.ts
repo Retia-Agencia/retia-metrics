@@ -25,7 +25,7 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
  * Acciones de objetivos del programa del MCP (ticket 386, configuración, tanda 1). Llaman las MISMAS funciones que la
- * pestaña Programa (`lib/catalogo/objetivos.ts`): validación, reparto de cupos, reja de programa, molde y rastro en
+ * pestaña Programa (`lib/catalogo/objetivos.ts`): validación, reja de programa, molde y rastro en
  * `change_log` (con origen mcp) viven allá. Aquí solo se decide quién puede, de qué programa es el objetivo y qué se
  * muestra antes de confirmar.
  *
@@ -41,9 +41,9 @@ const ORIGEN = { origen: "mcp" } as const;
 
 const clave = {
   cohorte_id: z.string().uuid("Cohorte inválida.").describe("Cohorte (ciclo) a la que pertenece el objetivo."),
-  metrica: z.enum(METRICAS_OBJETIVO).describe("Métrica del objetivo: cupos, costo_por_agenda, roas, conversion_agenda_venta, agendas, inversion o costo_por_venta."),
+  metrica: z.enum(METRICAS_OBJETIVO).describe("Métrica del objetivo: costo_por_agenda, roas, conversion_agenda_venta, agendas, inversion o costo_por_venta. La meta de cupos no es un objetivo: es de cada SKU con cupo."),
   area: z.enum(AREAS_DE_OBJETIVO).nullable().default(null)
-    .describe("Área del objetivo: paid, organico o referidos. Sin área (null) es el objetivo total; solo las métricas que admiten área la usan, y los cupos exigen una."),
+    .describe("Área del objetivo: paid, organico o referidos. Sin área (null) es el objetivo total; solo las métricas que admiten área la usan."),
 };
 
 /** La clave de búsqueda con el área que la tabla guarda de verdad (la misma regla del esquema): `paid` en una métrica sin área es el total. */
@@ -67,7 +67,7 @@ async function ubicarCohorte(db: Db, objetivo: ObjetivoAccionMcp) {
 
 const argumentosGuardar = z.object({
   ...clave,
-  meta: z.number().describe("La meta, el valor del semáforo verde, en la unidad de la métrica (COP en las de costo e inversión, veces en ROAS, % en conversión, conteo en cupos y agendas)."),
+  meta: z.number().describe("La meta, el valor del semáforo verde, en la unidad de la métrica (COP en las de costo e inversión, veces en ROAS, % en conversión, conteo en agendas)."),
   aceptable: z.number().nullable().optional()
     .describe("El valor del semáforo amarillo, en la misma unidad. En una métrica de costo debe ser mayor o igual que la meta; en las demás, menor o igual. Sin él (null) el objetivo no tiene amarillo."),
 }).strict();
@@ -92,7 +92,7 @@ async function ejecutarGuardar(db: Db, actor: Actor, { datos }: ObjetivoGuardar)
 export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<ReturnType<typeof ejecutarGuardar>>> = {
   clave: "guardar_objetivo",
   titulo: "Guardar un objetivo de la cohorte",
-  cuandoUsarla: "Cuando alguien con permiso fija o cambia el objetivo de una métrica de una cohorte (el verde y, si quiere, el amarillo). Si ya hay objetivo de esa cohorte, métrica y área lo cambia; si no, lo crea. Los cupos por área no pueden sumar más que la meta de la cohorte. Para borrarlo usa quitar_objetivo.",
+  cuandoUsarla: "Cuando alguien con permiso fija o cambia el objetivo de una métrica de una cohorte (el verde y, si quiere, el amarillo). Si ya hay objetivo de esa cohorte, métrica y área lo cambia; si no, lo crea. La meta de cupos no se fija aquí: es de cada SKU con cupo. Para borrarlo usa quitar_objetivo.",
   argumentos: argumentosGuardar,
   ejemplo: {
     cohorte_id: "00000000-0000-4000-8000-000000000000",

@@ -8,6 +8,7 @@ import type { CohorteVieja } from "@/lib/periodo";
 import { ventanasAnterioresEn } from "@/lib/queries/ventanas-de-cohortes";
 import { ventasDelFiltro, type VentaDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 import { columnasCohorteConEstado, type EstadoCohorte } from "@/lib/cohortes/estado";
+import { inicioClasesDelCicloSql } from "@/lib/cohortes/del-sku";
 import { hoyEnBogota } from "@/lib/format";
 
 /**
@@ -54,7 +55,8 @@ export function cohortesDelHubDeProgramas(db: Db, programIds: readonly string[])
   return unaVezPorElemento(db, programIds, (programId) => claveDe("cohortesDelHub", programId, hoy), async (faltantes) => {
     const filas = await db.select(columnasCohorteConEstado(hoy)).from(cohorts)
       .where(inArray(cohorts.programId, faltantes))
-      .orderBy(desc(cohorts.fechaInicioClases), desc(cohorts.id));
+      // El inicio de clases del ciclo sale de sus SKUs (ADR 0151): la misma expresion que la columna leida.
+      .orderBy(desc(inicioClasesDelCicloSql()), desc(cohorts.id));
     // Repartir por programa conserva el orden de la consulta dentro de cada uno.
     const porPrograma = new Map(faltantes.map((programId) => [programId, [] as CohorteConEstado[]]));
     for (const fila of filas) porPrograma.get(fila.programId)!.push(fila);

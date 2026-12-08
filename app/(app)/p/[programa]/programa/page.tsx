@@ -123,7 +123,6 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     umbrales,
     objetivos,
     costoReciente,
-    sinAsignar,
     estadosIntegraciones,
     resumenCapi,
     cuentasMeta,
@@ -185,7 +184,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
         : todasLasPestanas.filter((pestana) => presentacion.secciones.includes(pestana.id)),
     },
   ];
-  const cohortesConObjetivos = cohortes.map((cohorte, i) => {
+  const cohortesConObjetivos = cohortes.map((cohorte) => {
     const filas = objetivos.filter((objetivo) => objetivo.cohortId === cohorte.id);
     const anterior = cohorteAnterior(cohortes, cohorte.id);
     return {
@@ -198,7 +197,6 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
       fechaInicioVentas: cohorte.fechaInicioVentas,
       fechaCierreVentas: cohorte.fechaCierreVentas,
       notas: cohorte.notas,
-      cuposSinAsignar: sinAsignar[i],
       tieneObjetivos: filas.length > 0,
       anteriorId: anterior?.id ?? null,
     };

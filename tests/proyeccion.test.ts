@@ -18,6 +18,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 const medida = (codigo: string, deals: number, vendidos: number, shows = deals, pendientes = 0) => ({
   codigo,
@@ -226,14 +227,16 @@ describe("leerProyeccion contra la base", () => {
 
   async function sembrar(personas: number, vendidas: number) {
     const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "proyeccion", nombre: "Proyección" }).returning();
-    await db.insert(cohorts).values({
+    const [ciclo] = await db.insert(cohorts).values({
       programId: programa.id,
       codigo: "C3",
       metaCupos: 50,
       fechaInicioClases: "2026-12-01",
       fechaInicioVentas: "2026-10-01",
       fechaCierreVentas: "2026-11-30",
-    });
+    }).returning();
+    // ADR 0151: la meta de cupos del ciclo es la de su SKU con cupo.
+    await skuVirtualDePrueba(db, ciclo.id);
     for (let i = 0; i < personas; i++) {
       const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa.id, emailNormalizado: `p${i}@retia.co` }).returning();
       const [deal] = await db.insert(deals).values({ programId: programa.id, leadId: lead.id, ownerUserId: await duenoDePrueba(db, programa.id), etapa: i < vendidas ? "ganado_completo" : "atendido" }).returning();

@@ -2843,6 +2843,8 @@ export const fotosPauta = pgTable(
  * nueva es código; sus valores, filas de `objetivos`.
  */
 export const metricaObjetivoEnum = pgEnum("metrica_objetivo", [
+  // Retirado (ADR 0151 punto 6): la meta de cupos es de cada SKU. Se queda en el enum (quitar un valor de un enum de
+  // Postgres no vale la pena); el escritor de objetivos lo rechaza y nadie lo lee.
   "cupos",
   "costo_por_agenda",
   "roas",

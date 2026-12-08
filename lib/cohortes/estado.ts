@@ -1,5 +1,6 @@
 import { getTableColumns, sql, type SQL } from "drizzle-orm";
 import { cohorts } from "@/lib/db/schema";
+import { inicioClasesDelCicloSql, metaCuposDelCicloSql, metaLeadsDiaDelProgramaSql } from "@/lib/cohortes/del-sku";
 
 export type EstadoCohorte = "futuro" | "activo" | "cerrado";
 
@@ -28,7 +29,17 @@ export function estadoDeCohorteSql(hoy: string): SQL<EstadoCohorte> {
   end`;
 }
 
-/** Seleccion completa para lectores que conservan la forma historica con `estado`. */
+/**
+ * Seleccion completa para lectores que conservan la forma historica con `estado`. La meta de cupos, el inicio de
+ * clases y la meta de leads por dia ya no se leen de la fila del ciclo (ADR 0151, 525 fase 2b): con el mismo nombre,
+ * salen de sus SKUs y del programa (`lib/cohortes/del-sku.ts`), asi que todo lector de esta seleccion ve el valor nuevo.
+ */
 export function columnasCohorteConEstado(hoy: string) {
-  return { ...getTableColumns(cohorts), estado: estadoDeCohorteSql(hoy) };
+  return {
+    ...getTableColumns(cohorts),
+    metaCupos: metaCuposDelCicloSql(),
+    fechaInicioClases: inicioClasesDelCicloSql(),
+    metaLeadsDia: metaLeadsDiaDelProgramaSql(),
+    estado: estadoDeCohorteSql(hoy),
+  };
 }

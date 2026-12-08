@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { cohorts, deals, leads } from "@/lib/db/schema";
+import { deals, leads } from "@/lib/db/schema";
+import { inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
 import type { Db } from "@/lib/db/tipos";
 import { fechaEfectivaDePago } from "@/lib/deals/pago";
 import { hoyEnBogota } from "@/lib/format";
@@ -16,8 +17,11 @@ import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
  * - **El saldo no se suma aquí:** sale de `saldosDeDeals` (ADR 0024), la misma cifra que la
  *   reja del sobrepago y que ve el closer.
  * - **La fecha efectiva** es la `fecha_limite_pago` del deal; si no la tiene, el inicio de
- *   clases de su cohorte (o el de la cohorte activa del programa): así un deal con saldo y sin
- *   fecha nunca queda sin vigilar (Mani, 28-sep). Lo que no tiene NINGUNA fecha de referencia
+ *   clases del deal, el más temprano de los SKUs de sus líneas (ADR 0151 punto 1), o el de la
+ *   cohorte activa del programa: así un deal con saldo y sin fecha nunca queda sin vigilar (Mani, 28-sep).
+ * - **Con una cohorte elegida** (525 fase 2b) el deal cuenta solo con sus líneas de ese ciclo: su
+ *   saldo es el de esas líneas y sus abonos (la regla del dinero de `lineasDelFiltro`), y su inicio de
+ *   clases el de los SKUs de esas líneas. La fecha pactada del deal sigue mandando: es del deal entero. Lo que no tiene NINGUNA fecha de referencia
  *   no puede decirse vencido ni al día: se cuenta aparte en `sinFechaDeReferencia` para que la
  *   pantalla lo muestre en vez de esconderlo.
  * - **El programa es frontera** (ADR 0043): la función recibe UN programa y no admite "todos".
@@ -34,7 +38,7 @@ export interface DealEnCartera {
   moneda: string | null;
   /** La fecha efectiva contra la que se midió (`YYYY-MM-DD`). */
   fechaLimite: string;
-  /** Si la fecha viene del deal (`true`) o del inicio de clases de su cohorte (`false`). */
+  /** Si la fecha viene del deal (`true`) o del inicio de clases de sus SKUs (`false`). */
   fechaPropia: boolean;
   diasDeAtraso: number;
   acuerdoPago: string | null;
@@ -63,20 +67,19 @@ export async function carteraVencida(db: Db, programId: string, hoy: string = ho
       ownerUserId: deals.ownerUserId,
       fechaLimitePago: deals.fechaLimitePago,
       acuerdoPago: deals.acuerdoPago,
-      inicioDeSuCohorte: cohorts.fechaInicioClases,
+      inicioDelDeal: inicioClasesDelDealSql(undefined, { cicloId: cohorteId ?? null }),
       nombreLead: leads.nombre,
       emailLead: leads.emailNormalizado,
     })
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
-    .leftJoin(cohorts, and(eq(cohorts.id, deals.cohortId), eq(cohorts.programId, deals.programId)))
     .where(and(eq(deals.programId, programId), eq(deals.etapa, "ganado_parcial"), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals))),
     cohorteActiva(programId, db, hoy),
   ]);
   if (filas.length === 0) return { vencidos: [], sinFechaDeReferencia: 0 };
 
   const inicioDeLaActiva = activa?.fechaInicioClases ?? null;
-  const saldos = await saldosDeDeals(db, filas.map((f) => f.dealId));
+  const saldos = await saldosDeDeals(db, filas.map((f) => f.dealId), { cicloId: cohorteId ?? null });
 
   const vencidos: DealEnCartera[] = [];
   let sinFechaDeReferencia = 0;
@@ -86,7 +89,7 @@ export async function carteraVencida(db: Db, programId: string, hoy: string = ho
     // saldo en cero es un deal pagado. En los dos casos no es cartera.
     if (!saldo || saldo.saldo === null || saldo.saldo <= 0) continue;
 
-    const fechaLimite = fechaEfectivaDePago(f.fechaLimitePago, f.inicioDeSuCohorte, inicioDeLaActiva);
+    const fechaLimite = fechaEfectivaDePago(f.fechaLimitePago, f.inicioDelDeal, inicioDeLaActiva);
     if (fechaLimite === null) {
       sinFechaDeReferencia++;
       continue;

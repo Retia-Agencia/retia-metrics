@@ -1,7 +1,7 @@
-import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
+import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { cohorts, deals, leads, programs, users } from "@/lib/db/schema";
+import { cohorts, dealLineas, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { carteraVencida } from "@/lib/queries/cartera";
@@ -124,6 +124,35 @@ describe("carteraVencida", () => {
     await deal("ganado_parcial", "100", { fechaLimitePago: "2026-10-01" });
     const r = await carteraVencida(db, programId, HOY);
     expect(r.vencidos).toHaveLength(1);
+  });
+
+  // Bug que caza: con la cohorte elegida, la cartera sumaba el saldo del deal entero y tomaba el inicio más temprano de
+  // todas sus líneas. Un deal con Virtual C3 y Virtual C4 aparecía en C4 debiendo también lo de C3 y vencido desde el
+  // inicio de C3 (525 fase 2b: la regla de dinero por línea de `lineasDelFiltro`).
+  it("filtrada por un ciclo, un deal C3+C4 debe solo lo de su línea de ese ciclo y vence con el inicio de ese SKU", async () => {
+    const [c3, c4] = await db.insert(cohorts).values([
+      { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-10-12", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31" },
+      { programId, codigo: "C4", metaCupos: 10, fechaInicioClases: "2026-10-18", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
+    ]).returning();
+    const [skuC3, skuC4] = [await skuVirtualDePrueba(db, c3.id), await skuVirtualDePrueba(db, c4.id)];
+    const d = await deal("ganado_parcial", "0", { cohortId: c3.id });
+    const [lineaC3, lineaC4] = await db.insert(dealLineas).values([
+      { dealId: d.id, programId, skuId: skuC3.id, precioListaUsd: "1000", valorVendidoUsd: "1000" },
+      { dealId: d.id, programId, skuId: skuC4.id, precioListaUsd: "1000", valorVendidoUsd: "1000" },
+    ]).returning();
+    await abonoDePrueba(db, [
+      { dealId: d.id, programId, fecha: "2026-10-01", monto: "700", lineaId: lineaC3.id },
+      { dealId: d.id, programId, fecha: "2026-10-01", monto: "400", lineaId: lineaC4.id },
+    ]);
+
+    const enC4 = await carteraVencida(db, programId, HOY, c4.id);
+    expect(enC4.vencidos).toHaveLength(1);
+    expect(enC4.vencidos[0]).toMatchObject({ dealId: d.id, saldo: 600, fechaLimite: "2026-10-18", diasDeAtraso: 2 });
+    const enC3 = await carteraVencida(db, programId, HOY, c3.id);
+    expect(enC3.vencidos[0]).toMatchObject({ saldo: 300, fechaLimite: "2026-10-12" });
+    // Sin filtro, el deal entero: las dos líneas y el inicio más temprano.
+    const todo = await carteraVencida(db, programId, HOY);
+    expect(todo.vencidos.find((v) => v.dealId === d.id)).toMatchObject({ saldo: 900, fechaLimite: "2026-10-12" });
   });
 
   it("ordena por lo más atrasado primero", async () => {

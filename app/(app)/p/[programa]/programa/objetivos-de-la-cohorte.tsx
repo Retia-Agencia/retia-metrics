@@ -41,7 +41,6 @@ export interface CohorteConObjetivos {
   id: string;
   codigo: string;
   estado: "activo" | "futuro" | "cerrado";
-  cuposSinAsignar: number;
   tieneObjetivos: boolean;
   anteriorId: string | null;
   metaCupos: number;
@@ -212,12 +211,6 @@ export function ObjetivosDeLaCohorte({
             <FormularioVentana slug={slug} cohorte={cohorte} alCerrar={() => setEditandoVentana(false)} />
           </DialogContent>
         </Dialog>
-      ) : null}
-
-      {cohorte ? (
-        <p className="text-sm">
-          <span className="font-medium cifra">Sin asignar: {num(cohorte.cuposSinAsignar)}</span> cupos
-        </p>
       ) : null}
 
       {filas.length === 0 ? (

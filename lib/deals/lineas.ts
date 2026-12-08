@@ -309,7 +309,9 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
   await anularLinea(tx, { ...entrada, lineaId: vieja.id });
 
   let fechaLimiteAjustada: string | null = null;
+  // Ya con la línea nueva y la vieja anulada: el tope es el inicio de clases del deal, el más temprano de sus SKUs.
   const maxima = await fechaLimiteMaxima(tx, {
+    id: entrada.deal.id,
     programId: entrada.deal.programId,
     cohortId: destino.cohortId,
   });

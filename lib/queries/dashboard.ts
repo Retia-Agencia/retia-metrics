@@ -1,4 +1,3 @@
-import { hoyEnBogota } from "@/lib/format";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import {
   agendadaSql,
@@ -33,9 +32,11 @@ import {
   dealLineas,
   deals,
   leads,
+  programs,
   skus,
   users,
 } from "@/lib/db/schema";
+import { inicioClasesDelCicloSql, metaLeadsDiaDelProgramaSql } from "@/lib/cohortes/del-sku";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaHabilDe, diasHabilesEntre, esperadoLineal, metaDeHoy, metaLineal } from "@/lib/dias-habiles";
@@ -405,7 +406,8 @@ async function lineasVendidasSinCloserDelRango(
     const filas = await db.select({
       lineaId: dealLineas.id, dealId: dealLineas.dealId, skuId: skus.id, skuSlug: skus.slug,
       skuNombre: skus.nombre, skuCodigo: skus.codigo, cicloId: cohorts.id, cicloCodigo: cohorts.codigo,
-      cicloFechaInicioClases: cohorts.fechaInicioClases,
+      // El inicio de clases del ciclo sale de sus SKUs (ADR 0151).
+      cicloFechaInicioClases: inicioClasesDelCicloSql(cohorts.id),
       precioListaUsd: dealLineas.precioListaUsd, precio: dealLineas.valorVendidoUsd,
       comisionPorcentaje: dealLineas.comisionPorcentaje, etapa: deals.etapa, cortesia: deals.cortesia,
       cuentaComoCupo: skus.cuentaComoCupo, dia,
@@ -520,7 +522,8 @@ async function leerVentasPorCohorte(alcance: Alcance, db: Db): Promise<VentasDeC
       dealId: deals.id,
       cohorteId: ciclo.id,
       codigo: ciclo.codigo,
-      fechaInicioClases: ciclo.fechaInicioClases,
+      // El inicio de clases del ciclo sale de sus SKUs (ADR 0151).
+      fechaInicioClases: inicioClasesDelCicloSql(ciclo.id),
     })
       .from(deals)
       .leftJoin(users, eq(users.id, deals.ownerUserId))
@@ -1035,7 +1038,7 @@ export function armarVistaDeCohorte(
 }
 
 /**
- * Leads del rango contra la meta de leads por dia habil de la cohorte activa.
+ * Leads del rango contra la meta de leads por dia habil del programa.
  *
  * `leads` cuenta SOLO personas con `entrada = 'formulario'` (decision de Mani,
  * ADR 0021): las creadas a mano en el CRM (`entrada = 'crm'`) no son leads del
@@ -1043,9 +1046,9 @@ export function armarVistaDeCohorte(
  * `leads.fechaPrimeraAplicacion`, que es `timestamp with time zone`: se convierte a
  * fecha de calendario en Bogota antes de comparar, como el embudo de llamadas.
  *
- * `metaLeadsDia` sale de la cohorte activa; `null` si no hay cohorte activa o si no
- * la tiene seteada. `metaDelRango = metaLeadsDia * diasHabiles`, y `cumplimiento`
- * nunca divide por cero (null si no hay meta o es 0).
+ * `metaLeadsDia` es la del programa (ADR 0151 punto 5), para todo periodo: ya no depende
+ * de que haya una cohorte activa. `metaDelRango = metaLeadsDia * diasHabiles`, y
+ * `cumplimiento` nunca divide por cero (null si la meta es 0).
  */
 export async function leadsDelRango(
   alcance: Alcance,
@@ -1061,12 +1064,15 @@ async function leerLeadsDelRango(
   db: Db,
 ): Promise<LeadsDelRango> {
   const { programId, rango, claveCloser } = alcance;
+  // La meta de leads por dia es la del programa (ADR 0151 punto 5): una sola, para todo periodo. Viaja en la misma
+  // lectura que el conteo (una subconsulta escalar), asi que no suma consultas.
+  const meta = metaLeadsDiaDelProgramaSql(programId);
   // Filtrado por closer no hay a que preguntarle: la atribucion vivia en
   // `responsableCloserId` y se fue con el ADR 0035. Ver la nota de `LeadsDelRango`.
   const [fila] = claveCloser
-    ? [undefined]
+    ? await db.select({ n: sql<number | null>`null::int`, meta }).from(programs).where(eq(programs.id, programId))
     : await db
-        .select({ n: sql<number>`count(*)::int` })
+        .select({ n: sql<number>`count(*)::int`, meta })
         .from(leads)
         .where(
           filtroLeads(alcance, db),
@@ -1075,10 +1081,7 @@ async function leerLeadsDelRango(
 
   const diasHabiles = diasHabilesEntre(rango.desde, rango.hasta);
 
-  // La meta de leads es la de la cohorte que vendia al final del rango (o hoy, si el rango sigue abierto).
-  const hoy = hoyEnBogota();
-  const cohorte = await cohorteActiva(programId, db, rango.hasta < hoy ? rango.hasta : hoy);
-  const metaLeadsDia = cohorte?.metaLeadsDia ?? null;
+  const metaLeadsDia = fila?.meta ?? null;
   const metaDelRango = metaLeadsDia === null ? null : metaLeadsDia * diasHabiles;
   const cumplimiento =
     conteoLeads === null || metaDelRango === null || metaDelRango === 0
