@@ -1212,6 +1212,13 @@
       "when": 1796687189192,
       "tag": "0172_retirar_concepto_abono_520",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1796688226676,
+      "tag": "0173_sincronizacion_por_cuenta",
+      "breakpoints": true
     }
   ]
 }
