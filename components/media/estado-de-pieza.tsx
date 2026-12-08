@@ -13,9 +13,3 @@ export function BadgeDeEstado({ estado }: { estado: EstadoDePieza }) {
   return <Badge variant={e.variante}>{e.texto}</Badge>;
 }
 
-/** `2026-10-29` → `29/10/2026`, sin pasar por `Date` (una fecha de negocio no tiene zona, AGENTS.md). */
-export function fechaLegible(fecha: string | null): string {
-  if (!fecha) return "—";
-  const [a, m, d] = fecha.split("-");
-  return `${d}/${m}/${a}`;
-}

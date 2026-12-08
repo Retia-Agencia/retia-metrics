@@ -8,6 +8,7 @@ import type { CuentaDelPrograma } from "@/lib/catalogo/meta";
 import type { CuentaVisibleMeta } from "@/lib/pauta/meta-api";
 import type { ResumenMetaCapi } from "@/lib/meta-capi/resumen";
 import { Badge } from "@/components/ui/badge";
+import { fechaHoraEnBogota } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -224,9 +225,6 @@ function MetaCapi({
   const [repitiendoPrueba, setRepitiendoPrueba] = useState(false);
   const [pendiente, startTransition] = useTransition();
   const ultimaPrueba = typeof config.ultimaPruebaEn === "string" ? config.ultimaPruebaEn : null;
-  const fecha = (valor: string) => new Intl.DateTimeFormat("es-CO", {
-    timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short",
-  }).format(new Date(valor));
   const estado = !configurada
     ? { variante: "neutro" as const, texto: "Sin conectar" }
     : !ultimaPrueba
@@ -301,7 +299,7 @@ function MetaCapi({
           {configurada ? (
             <div className="space-y-2">
               <p className="text-sm">{String(config.dataset ?? "Dataset")} · {datasetActual}</p>
-              {probadaEn ? <p className="text-xs text-muted-foreground">Probada el {fecha(probadaEn)}</p> : null}
+              {probadaEn ? <p className="text-xs text-muted-foreground">Probada el {fechaHoraEnBogota(probadaEn)}</p> : null}
               <Button type="button" size="sm" variant="outline" onClick={abrirDialogo}>Cambiar conexión</Button>
             </div>
           ) : (
@@ -321,7 +319,7 @@ function MetaCapi({
               </p>
               {ultimaPrueba ? (
                 <div className="space-y-2">
-                  <p className="text-sm">Prueba exitosa el {fecha(ultimaPrueba)}</p>
+                  <p className="text-sm">Prueba exitosa el {fechaHoraEnBogota(ultimaPrueba)}</p>
                   {!repitiendoPrueba ? (
                     <Button type="button" size="sm" variant="outline" onClick={() => setRepitiendoPrueba(true)}>Repetir prueba</Button>
                   ) : null}

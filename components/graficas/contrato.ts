@@ -1,3 +1,4 @@
+import { abreviado } from "@/lib/format";
 import type { EntradaDeCifra } from "@/lib/metricas/cifra";
 
 export interface SerieDeGrafica {
@@ -168,15 +169,6 @@ interface ParametroTooltip { seriesName?: string; dataIndex?: number; value?: nu
 /** Con más puntos que esto solo el último lleva su valor escrito: el resto estorba y vive en el tooltip y la tabla. */
 const ETIQUETAS_HASTA = 8;
 
-/** 4000 se lee "4K" y 2500000 "2,5M" en el eje; el valor exacto va en el tooltip y en la tabla. */
-function abreviar(valor: number): string {
-  const abs = Math.abs(valor);
-  const corto = (n: number, sufijo: string) => `${String(Math.round(n * 10) / 10).replace(".", ",")}${sufijo}`;
-  if (abs >= 1_000_000) return corto(valor / 1_000_000, "M");
-  if (abs >= 10_000) return corto(valor / 1_000, "K");
-  return String(Math.round(valor * 100) / 100).replace(".", ",");
-}
-
 const escapar = (texto: string) => texto.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 /** Único constructor de opciones ECharts: ejes lineales, cero visible y tooltip comparable. */
@@ -271,7 +263,7 @@ function ejeY(unidad: string, colores: ColoresDeGrafica, principal: boolean) {
     position: principal ? "left" : "right",
     nameTextStyle: { color: colores.textoSecundario, align: principal ? "left" : "right" },
     min: (extremo: { min: number }) => Math.min(0, extremo.min),
-    axisLabel: { color: colores.textoSecundario, formatter: abreviar },
+    axisLabel: { color: colores.textoSecundario, formatter: abreviado },
     splitLine: principal ? { lineStyle: { color: colores.divisor, opacity: 0.5 } } : { show: false },
   };
 }

@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fecha, num } from "@/lib/format";
+import { DatoOVacio } from "@/components/dato-o-vacio";
+import { cop, fecha, num, pctDePuntos, razon } from "@/lib/format";
 import type {
   AreaDeObjetivo,
   ObjetivoDeCohorte,
@@ -82,9 +83,10 @@ function unidadCorta(unidad: MetricaEditable["unidad"]): string {
 }
 
 function valorConUnidad(valor: number, unidad: MetricaEditable["unidad"]): string {
-  if (unidad === "COP") return `${num(valor)} COP`;
-  if (unidad === "razon") return `${num(valor, 2)} ×`;
-  if (unidad === "porcentaje") return `${num(valor, 2)}%`;
+  if (unidad === "COP") return cop(valor);
+  if (unidad === "razon") return razon(valor);
+  // El valor ya viene en puntos porcentuales (15 = 15 %); `pct` espera la fracción.
+  if (unidad === "porcentaje") return pctDePuntos(valor);
   return num(valor, 2);
 }
 
@@ -457,7 +459,7 @@ function FormularioObjetivo({
           <p className="text-muted-foreground">{definicion.descripcion}</p>
           <p className="text-muted-foreground">
             {valorDeHoy === null || valorDeHoy === undefined
-              ? "Sin dato todavía"
+              ? <>Últimos 7 días hábiles: <DatoOVacio valor={null} motivo="Todavía no hay dato de los últimos 7 días hábiles">{() => null}</DatoOVacio></>
               : colorHoy
                 ? `Últimos 7 días hábiles: ${valorConUnidad(valorDeHoy, definicion.unidad)} → saldría ${NOMBRE_COLOR[colorHoy]}`
                 : "Completa los umbrales para ver el color de hoy."}

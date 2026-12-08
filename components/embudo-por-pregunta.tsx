@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { DatoOVacio } from "@/components/dato-o-vacio";
 import { fechaHoraEnBogota, num, pct } from "@/lib/format";
 import type { EmbudoPorPreguntaDeFuente } from "@/lib/queries/embudo-por-pregunta";
 
@@ -10,8 +11,9 @@ import type { EmbudoPorPreguntaDeFuente } from "@/lib/queries/embudo-por-pregunt
  * fueron ahí (y su % sobre quienes la vieron).
  */
 
-function porcentaje(parte: number, base: number): string {
-  return base === 0 ? "—" : pct(parte / base);
+/** Una parte sobre su base: sin base no hay razón y se dice con el vacío de N5, no con un cero. */
+function Porcentaje({ parte, base }: { parte: number; base: number }) {
+  return <DatoOVacio valor={base === 0 ? null : parte / base} motivo="Nadie llegó a la pregunta anterior">{(v) => pct(v)}</DatoOVacio>;
 }
 
 function Fuente({ embudo, conNombre }: { embudo: EmbudoPorPreguntaDeFuente; conNombre: boolean }) {
@@ -77,12 +79,12 @@ function Fuente({ embudo, conNombre }: { embudo: EmbudoPorPreguntaDeFuente; conN
                 <td className="cifra py-2 pl-3 text-right whitespace-nowrap">
                   {num(p.vistas)}
                   {i === 0 ? null : (
-                    <span className="ml-1.5 text-xs text-muted-foreground">{porcentaje(p.vistas, vistasPrimera)}</span>
+                    <span className="ml-1.5 text-xs text-muted-foreground"><Porcentaje parte={p.vistas} base={vistasPrimera} /></span>
                   )}
                 </td>
                 <td className="cifra py-2 pl-3 text-right whitespace-nowrap">
                   {num(p.abandonos)}
-                  <span className="ml-1.5 text-xs text-muted-foreground">{porcentaje(p.abandonos, p.vistas)}</span>
+                  <span className="ml-1.5 text-xs text-muted-foreground"><Porcentaje parte={p.abandonos} base={p.vistas} /></span>
                 </td>
               </tr>
             ))}

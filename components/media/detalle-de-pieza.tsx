@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { descartarPiezaAccion, marcarPublicadaAccion } from "@/app/(app)/media/acciones";
-import { BadgeDeEstado, fechaLegible } from "./estado-de-pieza";
+import { fecha } from "@/lib/format";
+import { BadgeDeEstado } from "./estado-de-pieza";
 import { BloqueDeLink, DialogoDeMedia, useAccionDeMedia } from "./dialogo-de-media";
 import type { PiezaVista } from "./tipos";
 
@@ -24,7 +25,7 @@ export function DetalleDePieza({ pieza, onCerrar }: { pieza: PiezaVista; onCerra
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Publicación</dt>
-          <dd>{pieza.permanente ? "Siempre visible" : fechaLegible(pieza.fecha)}</dd>
+          <dd>{pieza.permanente ? "Siempre visible" : pieza.fecha ? fecha(pieza.fecha) : "—"}</dd>
         </div>
         <div className="col-span-2">
           <dt className="text-xs text-muted-foreground">Llamado a la acción</dt>

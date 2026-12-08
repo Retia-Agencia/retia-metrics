@@ -12,7 +12,7 @@ import {
   reagendarLlamadaAccion,
 } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { Badge } from "@/components/ui/badge";
-import { ETIQUETA_DE_CONFIRMACION } from "@/lib/deals/estado-de-llamada";
+import { ETIQUETA_DE_CONFIRMACION, ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
 import type { calls } from "@/lib/db/schema";
 import type { OpcionesDeFicha } from "@/lib/queries/ficha-deal";
@@ -207,8 +207,8 @@ function DialogoCorregir({
   onCambio?: () => void;
 }) {
   const opciones = ([
-    { value: "show", label: "Realizada" },
-    { value: "no_show", label: "No apareció (no show)" },
+    { value: "show", label: ETIQUETA_DE_RESULTADO.show },
+    { value: "no_show", label: ETIQUETA_DE_RESULTADO.no_show },
     { value: "cancelada", label: "Avisó y canceló" },
   ] as const).filter((opcion) => opcion.value !== actual);
   const [resultado, setResultado] = useState<ResultadoCorregible>(opciones[0].value);
@@ -284,12 +284,12 @@ function DialogoResultado({
 }) {
   const opciones: { etiqueta: string; linea: string; onClick: () => void; disabled?: boolean }[] = [
     {
-      etiqueta: "Realizada",
+      etiqueta: ETIQUETA_DE_RESULTADO.show,
       linea: mensajeNoPuedeMarcarAtendida ?? "Se marca en un clic; el deal pasa a Atendido. El link de Grain es opcional.",
       onClick: onShow,
       disabled: !puedeMarcarAtendida,
     },
-    { etiqueta: "No asistió", linea: `No apareció; el deal queda con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`, onClick: () => onFallida("no_show") },
+    { etiqueta: ETIQUETA_DE_RESULTADO.no_show, linea: `No apareció; el deal queda con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`, onClick: () => onFallida("no_show") },
     { etiqueta: "Cancelada", linea: `Avisó y canceló; el deal queda con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`, onClick: () => onFallida("cancelada") },
     ...(conReagenda
       ? [{ etiqueta: "Reagendada", linea: "Cierra esta cita y agenda una nueva con su fecha.", onClick: onReagendada }]
@@ -334,7 +334,7 @@ export function DialogoFallida({
   const [motivoId, setMotivoId] = useState<string | null>(null);
   const deReagenda = motivos.filter((m) => m.tipo === "reagenda" && !m.pideTexto);
   const resultados = [
-    { value: "no_show", label: "No apareció (no show)" },
+    { value: "no_show", label: ETIQUETA_DE_RESULTADO.no_show },
     { value: "cancelada", label: "Avisó y canceló" },
   ];
   return (

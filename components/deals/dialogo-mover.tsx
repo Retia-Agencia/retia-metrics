@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import type { EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
 import type { CodigoRequisito } from "@/lib/deals/requisitos";
 import type { RequisitoRevisado } from "@/lib/deals/mover-etapa";
@@ -603,7 +604,7 @@ const NOMBRE_DE_REQUISITO: Record<CodigoRequisito, string> = {
   contacto: "Tiene un contacto registrado",
   llamada_con_fecha: "Tiene una llamada con fecha",
   llamada_sucedio: "La llamada sucedió",
-  llamada_fallida: "La llamada quedó en no-show o cancelada",
+  llamada_fallida: `La llamada quedó como «${ETIQUETA_DE_RESULTADO.no_show}» o «${ETIQUETA_DE_RESULTADO.cancelada}»`,
   valor_vendido: "Tiene valor vendido",
   fecha_limite_pago: "Tiene fecha límite de pago",
   cohorte_destino: "Tiene la cohorte a la que quiere entrar",

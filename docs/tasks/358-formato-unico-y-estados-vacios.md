@@ -41,13 +41,14 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 
 ## Avance
 
+- **8-dic (formato único, rama `358-formato-unico`):** alcance 1, 2 y 4 y el vocabulario del resultado de llamada. `lib/format.ts` suma `razon` ("1,25 ×"), `abreviado` (ejes de gráfica, antes `abreviar` en `components/graficas/contrato.ts`), `horaLegibleEnBogota`, `horaDelDiaEnBogota`, `diaLegibleEnBogota` y `horaEnPunto`, con los formateadores creados una sola vez. Se retiraron los helpers locales de `objetivos-de-la-cohorte.tsx` (`valorConUnidad` ahora usa `cop`, `razon`, `pct`), `embudo-formulario.tsx`, `embudo-por-pregunta.tsx`, `umbrales-del-programa.tsx`, `skus-del-programa.tsx`, `pauta/sin-origen.tsx`, `integraciones-del-programa.tsx`, `calendly/selector-de-hora.tsx`, `semaforo/semaforo-del-programa.tsx`, `api/semaforo/envios/route.ts` y `media/estado-de-pieza.tsx` (`fechaLegible` dd/mm/aaaa, ahora `fecha`). `DatoOVacio` ya se usa (embudo del formulario, embudo por pregunta, comisión del SKU, valor de hoy de los objetivos). Resultado de llamada: `acciones-de-llamada.tsx`, `dialogo-mover.tsx`, `requisitos.ts` y `pregunta-de-etapa.ts` leen `ETIQUETA_DE_RESULTADO` ("No asistió"; adiós "No apareció (no show)" y "no-show"). Guardián `tests/formato-local-guardian.test.ts` con dos excepciones nombradas que esperan DM-1 (`lib/reporte-whatsapp/mensaje.ts` y `que-toca.ts`, `Intl.DateTimeFormat`). La variación con " %" ("+25 %", `lib/metricas/cifra.ts` y `components/graficas/contrato.ts`) es otra convención y sigue fuera del guardián. Sigue abierto: `<InsigniaDeCalidad>`, Mi espacio y listas operativas, la regla del vacío en `docs/structure.md` §9 y el recorrido. Estado sin cambio.
 - **8-dic (decisión de Mani):** DA-7 decidida: la calidad High/Low NO se traduce en pantalla, porque es el valor del formulario y el equipo lo usa así. Lo demás del ticket sigue pendiente.
 - **8-dic (insignia de calidad):** una sola `InsigniaDeCalidad` (variante `neutro`, «Sin calidad» en `alerta`, valor crudo sin traducir) en `components/leads/insignia-de-calidad.tsx`, con `textoDeCalidad` en `lib/leads-calidad.ts` para las celdas de tabla en texto. Usada en `lista-leads.tsx`, `ficha-lead.tsx`, `tarjeta-deal.tsx` y el chip de `hub/lista/page.tsx`; el rótulo «Estado de llegada» de `ficha-origen.tsx` pasa a «Calidad» y el chip «Solo no shows» usa `ETIQUETA_DE_RESULTADO` («Solo No asistió»). Sin guardián (lo escribe el corte de formato). `docs/overview.md` §11 reescrito. Queda el rótulo «Estado de llegada» del diff de envíos en `lib/queries/ficha-lead.ts:187` (convive con «Lead quality»; se decide en el corte de formato).
 
 ## Done cuando
 
-- [ ] `tests/format.test.ts` cubre `razon` y la regla del vacío.
-- [ ] Guardián mordido en los dos sentidos.
+- [x] `tests/format.test.ts` cubre `razon` y la regla del vacío.
+- [x] Guardián mordido en los dos sentidos.
 - [ ] Recorrido: la calidad se ve igual en Leads, Deals y la ficha; el semáforo con el mismo vocabulario en UI y WhatsApp.
 - [x] **(Enmienda 13-nov; hecho el 14-nov, `13bb32d8`.) El mensaje de WhatsApp consume el registro de métricas, y un test lo exige.** Es el punto 4 de
   "Pendientes (🟡)" de `docs/contrato-metricas-y-datos.md` (H-4 de `docs/reportes/revision-hub-metricas-mcp-2026-11-13.md`): la

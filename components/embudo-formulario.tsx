@@ -1,5 +1,6 @@
 import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
+import { DatoOVacio } from "@/components/dato-o-vacio";
 import { num, pct } from "@/lib/format";
 import {
   tasasDelEmbudo,
@@ -22,10 +23,6 @@ export const PASOS: { clave: keyof PasosDelFormulario; titulo: string; deLosQue?
   { clave: "llegoCalendly", titulo: "Llegó al Calendly", deLosQue: "de los que completaron" },
   { clave: "agendo", titulo: "Agendó", deLosQue: "de los que llegaron al Calendly" },
 ];
-
-function porcentaje(tasa: number | null): string {
-  return tasa === null ? "—" : pct(tasa);
-}
 
 function Origen({ fila }: { fila: FilaEmbudoFormulario }) {
   if (fila.origen === "sin_utm") return <Badge variant="neutro">Sin UTM</Badge>;
@@ -103,7 +100,7 @@ function TablaPorCanal({ embudo }: { embudo: EmbudoDelFormulario }) {
                         <td key={p.clave} className="py-2 pl-3 text-right whitespace-nowrap">
                           <span className="cifra block">{num(f[p.clave])}</span>
                           {tasas === null ? null : (
-                            <span className="cifra block text-xs text-muted-foreground">{porcentaje(tasas.sobreAnterior)}</span>
+                            <span className="cifra block text-xs text-muted-foreground"><DatoOVacio valor={tasas.sobreAnterior}>{(v) => pct(v)}</DatoOVacio></span>
                           )}
                         </td>
                       );

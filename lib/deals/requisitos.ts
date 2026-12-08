@@ -1,3 +1,4 @@
+import { ETIQUETA_DE_RESULTADO } from "./estado-de-llamada";
 import { NOMBRE_DE_ETAPA, transicion, type EtapaDeal, type FlechaCorreccion, type PendienteDeal, type Transicion, type TransicionPendiente } from "./etapas";
 
 export interface HechosDelDeal {
@@ -52,7 +53,7 @@ export const MENSAJES: Record<CodigoReal, string> = {
   contacto: "Falta registrar un contacto con el lead.",
   llamada_con_fecha: "Falta una llamada con fecha.",
   llamada_sucedio: "Falta marcar la llamada como show.",
-  llamada_fallida: "La llamada no quedó en no-show ni cancelada.",
+  llamada_fallida: `La llamada no quedó como «${ETIQUETA_DE_RESULTADO.no_show}» ni como «${ETIQUETA_DE_RESULTADO.cancelada}».`,
   valor_vendido: "Falta el valor vendido.",
   fecha_limite_pago: "Falta la fecha límite de pago.",
   cohorte_destino: "Falta la cohorte a la que quiere entrar.",
