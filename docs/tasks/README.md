@@ -626,6 +626,7 @@ a fase 2.
 | [x] | 204 | [Cambiar de programa conserva la pestaña visible](./204-cambiar-programa-conserva-la-pestana.md) | 097, 193, 194, 197 | done · 7-oct · conserva `seccion`, suelta filtros e ids del programa anterior |
 | [x] | 207 | [La barra de lista: buscar, Filtros y Ordenar](./207-barra-filtros-y-ordenar.md) | 202 | done · `5f62161` · `cp-20261009-1` · 8-oct · falta registrar el recorrido en producción de las pantallas (el 213 recorrió Deals encima) · A-107, A-110, A-111 resueltas · cerrado en el tracker el 15-oct |
 | [ ] | 521 | [El login pide el selector de cuenta de Google](./521-login-con-selector-de-cuenta.md) | · | en main · 7-dic · Daniel no entraba: Google usaba la cuenta ya abierta; falta que Daniel entre en producción |
+| [ ] | 523 | [La alerta de sincronización con Meta sale solo en el programa que falló](./523-semaforo-meta-por-programa.md) | · | en curso · 7-dic · PR abierto `fix/semaforo-meta-por-programa`; falta aplicar la migración 0172 y mergear |
 
 ## 12 · Migración y corte
 

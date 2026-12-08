@@ -2543,6 +2543,12 @@ export const cuentasPublicitarias = pgTable(
     moneda: text("moneda").notNull(),
     zonaHoraria: text("zona_horaria").notNull(),
     activo: boolean("activo").notNull().default(true),
+    /** Ultima vez que la cuenta se sincronizo bien con Meta. */
+    sincronizadaOkEn: timestamp("sincronizada_ok_en", { withTimezone: true }),
+    /** Ultima vez que la sincronizacion de ESTA cuenta fallo; el semaforo lo compara con el ok. */
+    errorDeSincronizacionEn: timestamp("error_de_sincronizacion_en", { withTimezone: true }),
+    /** Mensaje ya sin tokens del ultimo fallo (nunca un token). */
+    errorDeSincronizacion: text("error_de_sincronizacion"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
