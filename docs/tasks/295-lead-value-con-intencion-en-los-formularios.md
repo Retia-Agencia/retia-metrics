@@ -3,7 +3,7 @@ id: 295
 etapa: formularios
 serves: "Lead Value separa a quién priorizar: baja un nivel por facilidades de pago y otro por puede esperar (ADR 0102)"
 depends: []
-status: en main  # 8-dic (auditoría): regla aplicada en los tres Typeform y en el generador de Dapta; falta la remedición a 30 días y un envío real de Dapta
+status: done  # 8-dic: regla verificada en producción (Typeform y Dapta) y remedición a 30 días hecha (pipeline-comercial.md §5)
 ---
 
 # 295 — Lead Value con intención en los formularios
@@ -55,11 +55,17 @@ un parcial de ComunicArte, 9:55 a. m., ya con `variable:nivel_valor`): mirar `re
 
 ## Done cuando
 
-- Los tres Typeform y el generador de Dapta aplican la regla; un envío de prueba por formulario sale con el nivel
-  esperado (incluido el caso de Joana: capacidad alta + facilidades + muy urgente → ALTO VALOR).
-- La fecha del cambio de cada programa está en esta tabla.
-- A los 30 días, la tabla de `pipeline-comercial.md` §5 se repite con los leads nuevos.
+- [x] Los tres Typeform y el generador de Dapta aplican la regla; un envío de prueba por formulario sale con el nivel
+  esperado (incluido el caso de Joana: capacidad alta + facilidades + muy urgente → ALTO VALOR). *(8-dic, envíos reales en
+  producción: de 2.908 envíos completos de Typeform desde el 22-oct, 0 con «facilidades» o «puede esperar» salen MUY
+  ALTO (214 MUY ALTO, todos sin baja intención); Dapta, 34 completos, «plan» nunca pasa de VALOR MEDIO y «sí» llega a ALTO.)*
+- [x] La fecha del cambio de cada programa está en esta tabla.
+- [x] A los 30 días, la tabla de `pipeline-comercial.md` §5 se repite con los leads nuevos. *(8-dic, §5 «Remedición a 30 días».)*
 
 ## Avance
 
 - **8-dic (auditoría del tracker):** lo que estaba «pendiente de verificar con un envío completo real» ya se verificó en producción (solo lectura, `submissions` completas desde el 22-oct 3 p. m.): los tres webhooks activos de Typeform traen `variable:nivel_valor` y `lead_value` en el 100 % de sus envíos (1.278, 1.150 y 518). Código del generador de Dapta: `3f1ebe51` (Lead Value con intención como Typeform). **Falta (no verificable desde aquí):** (1) ningún envío real de un form de Dapta con el nivel esperado (sin fuente verificada de que ya haya tráfico por Dapta); (2) la remedición a 30 días de la tabla de `pipeline-comercial.md` §5, que vencía hacia el 21-nov y no está hecha (sin fuente verificada). Con esas dos, el ticket pasa a `done`.
+- **8-dic (remedición a 30 días, pedido de Mani):** las dos quedaron hechas. Dapta sí tiene tráfico real (85 envíos desde
+  el 22-oct, todos con Lead Value) y cumple la regla. La remedición está en `docs/manuales/pipeline-comercial.md` §5: MUY
+  ALTO separa (36 % de venta contra 19 a 22 % del resto) pero ALTO, VALOR MEDIO y BAJO no se separan entre sí; la muestra
+  es chica (131 citas). Si se revisa el peso es decisión de Mani (ADR 0102, «si los niveles no separan, se revisa el peso»).

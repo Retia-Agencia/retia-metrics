@@ -87,4 +87,30 @@ Los **pendientes** no son etapas: el deal se queda donde está.
 - Los leads de antes del 22-oct conservan su Lead Value.
 - Tactical llegó sin Lead Value del 19 al 22-oct (unos 82 envíos), porque su Typeform había perdido la lógica. Se
   restauró con el cambio, y su calidad pasó a High/Low como en los demás (antes High/Medium al agendar).
-- A los 30 días se repite la medición con los leads nuevos.
+- A los 30 días se repite la medición con los leads nuevos (hecha el 8-dic, abajo).
+
+### Remedición a 30 días (8-dic, ticket 295)
+
+Mismo corte que el ADR 0102: deals vigentes de ComunicArte, Comunícate con Confianza y Tactical con al menos una cita
+resuelta (show, no show, compromiso, cerrada o perdida, sin anular); venta = etapa Ganado parcial o Ganado completo hoy;
+el envío que abrió el deal da las respuestas y el Lead Value. «Antes» son los envíos hasta el 22-oct 9:47 a. m.; «30 días»,
+del 22-oct al 21-nov. La fecha del envío es `fecha_envio` y, si falta (todo envío por webhook), `created_at`.
+
+| Corte | Antes (153 citas) | 30 días (131 citas) |
+|---|---|---|
+| Total | 29 % (45) | 24 % (31) |
+| Capacidad / facilidades | 36 % / 23 % | 27 % / 19 % |
+| Muy urgente / puede esperar | 34 % / 24 % | 24 % / 20 % |
+| MUY ALTO | 29 % (37 de 128) | **36 % (10 de 28)** |
+| ALTO | 31 % (5 de 16) | 19 % (9 de 47) |
+| VALOR MEDIO | 1 cita | 22 % (7 de 32) |
+| BAJO | 20 % (1 de 5) | 21 % (5 de 24) |
+
+- **MUY ALTO ahora sí separa:** vende 36 % contra 19 a 22 % de los otros tres (antes 128 de 153 citas caían en MUY ALTO
+  y vendía igual que el resto). Con 131 citas la diferencia no es concluyente (Fisher, p = 0,13).
+- **ALTO, VALOR MEDIO y BAJO no se separan** (19, 22 y 21 %). La intención sigue restando, pero menos que el 22-oct:
+  facilidades 19 % contra 27 % (p = 0,37) y puede esperar 20 % contra 24 % (p = 0,82).
+- **Llamada calificada:** MUY ALTO + ALTO son 75 de 131 citas (57 %), contra 94 % antes; el ADR estimaba 71 %.
+- «Antes» ya no da las cifras del 22-oct (7 y 8 %) porque esos deals siguieron cerrando ventas después de medirlos.
+- La regla se cumple en los envíos reales: en Typeform ninguno con baja intención sale MUY ALTO (2.908 completos desde el
+  22-oct); en Dapta (34 completos) la respuesta «plan» nunca pasa de VALOR MEDIO.
