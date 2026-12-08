@@ -255,7 +255,11 @@ export async function leerEvidenciaDeVentas(
   return leerEvidencia("cierres", args, db);
 }
 
-type ArgsDeEvidencia = { programId: string; cohorteId: string | null; desde: string; hasta?: string; hoy: string; area?: "paid"; corte?: CortePauta | null; pauta?: { nivel: NivelPauta; paso: PasoPauta } };
+type ArgsDeEvidencia = {
+  programId: string; cohorteId: string | null; desde: string; hasta?: string; hoy: string; area?: "paid"; corte?: CortePauta | null; pauta?: { nivel: NivelPauta; paso: PasoPauta };
+  /** Con la cohorte, solo las ventas que ocupan un cupo: la evidencia de Llevamos (`FiltrosDeMetrica.soloCupo`). */
+  soloCupo?: boolean;
+};
 
 /**
  * La primera página de cualquier lista del Hub, con los mismos filtros que la cifra que la abre (419): la usan las
@@ -268,6 +272,7 @@ export async function leerEvidencia(metrica: Metrica, args: ArgsDeEvidencia, db:
     rango: { desde: args.desde, hasta: args.hasta ?? args.hoy },
     cohorteId: args.cohorteId,
     hoy: args.hoy,
+    ...(args.soloCupo ? { soloCupo: true } : {}),
     ...(args.area ? { area: args.area } : {}),
     ...(args.corte ? { corte: args.corte } : {}),
     ...(args.pauta ?? {}),

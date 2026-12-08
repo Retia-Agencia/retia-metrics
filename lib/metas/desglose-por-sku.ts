@@ -4,7 +4,9 @@ import { esperadoLineal } from "@/lib/dias-habiles";
 import { fecha } from "@/lib/format";
 import { ritmoYProyeccion, ventanaDelRitmo, ventasEnLaVentana, VENTANA_RITMO_POR_DEFECTO, type VentanaRitmo } from "@/lib/queries/proyeccion";
 import { celdaDeMeta, type CeldaDeMeta } from "@/lib/queries/vamos-a-llegar";
-import { ventasPorSkuConCupo, type SkuConSusVentas } from "@/lib/queries/ventas-de-la-cohorte";
+import { dineroDeUnaVenta } from "@/lib/queries/dinero-de-ventas";
+import { saldosDeDeals } from "@/lib/queries/saldo";
+import { ventasPorSkuConCupo, type SkuConSusVentas, type VentaDelSku } from "@/lib/queries/ventas-de-la-cohorte";
 
 /**
  * El avance de cada SKU con cupo del ciclo que vende (ADR 0151 punto 4): «La meta del programa es la suma de las metas
@@ -18,8 +20,11 @@ import { ventasPorSkuConCupo, type SkuConSusVentas } from "@/lib/queries/ventas-
  */
 export interface FilaDelDesglose {
   sku: { id: string; nombre: string; slug: string; inicioVentas: string | null; cierreVentas: string | null };
-  /** Los deals cuyas ventas ocupan el cupo de este SKU: con ellos se filtra la evidencia de la cohorte, sin consultas. */
-  dealIds: string[];
+  /**
+   * Las primeras ventas que ocupan el cupo de este SKU, en el orden de la lista de ventas: las filas de su vista previa.
+   * Salen de todas sus ventas, no de una página de la cohorte, así que un SKU con ventas nunca muestra cero filas.
+   */
+  primeras: VentaDelSku[];
   /** La celda de cupos del SKU; sin tono (el umbral de alerta es de la cohorte, no de cada SKU). */
   cupos: CeldaDeMeta;
   /** Por qué la proyección del SKU es nula, o null si tiene valor. */
@@ -33,6 +38,9 @@ export interface DesglosePorSku {
 
 /** Con un solo SKU con cupo el desglose repetiría el total: no se muestra (restricción ui-ux, sin ruido). */
 const SKUS_MINIMOS_PARA_DESGLOSE = 2;
+
+/** Las filas que pinta la evidencia de una cifra (`evidenciaDeLista` y `listaDeVentas` muestran cinco). */
+const FILAS_DE_LA_VISTA_PREVIA = 5;
 
 function filaDelSku(sku: SkuConSusVentas, hoy: string, ventanaDiasHabiles: VentanaRitmo): FilaDelDesglose {
   const llevamos = sku.ventas.length;
@@ -72,7 +80,7 @@ function filaDelSku(sku: SkuConSusVentas, hoy: string, ventanaDiasHabiles: Venta
   });
   return {
     sku: { id: sku.id, nombre: sku.nombre, slug: sku.slug, inicioVentas: sku.fechaInicioVentas, cierreVentas: sku.fechaCierreVentas },
-    dealIds: sku.ventas.map((venta) => venta.dealId),
+    primeras: sku.ventas.slice(0, FILAS_DE_LA_VISTA_PREVIA),
     cupos,
     // Sin meta la celda queda vacía (`celdaDeMeta`) aunque haya ritmo: «—» siempre dice por qué (N3).
     razonProyeccion: cupos.proyeccion === null ? proyectada.razon ?? "Este SKU no tiene meta de cupos." : null,
@@ -100,4 +108,33 @@ export function armarDesglosePorSku(entrada: {
  */
 export async function leerDesglosePorSku(cicloId: string, hoy: string, db: Db = dbDeLaApp): Promise<DesglosePorSku | null> {
   return armarDesglosePorSku({ cicloId, hoy, skus: await ventasPorSkuConCupo(db, cicloId, hoy) });
+}
+
+/** La vista previa de las ventas de un SKU: la forma de una página de la lista de ventas que lee `listaDeVentas`. */
+export interface VistaPreviaDelSku {
+  subtotal: { cantidad: number };
+  filas: Array<{ persona: { nombre: string | null }; etapa: string; monto: number | null }>;
+}
+
+/**
+ * Las filas de la vista previa de cada SKU del desglose, en su orden. Total = Llevamos del SKU; filas = sus primeras
+ * ventas con el Vendido de cada una, la misma cifra de la columna de la lista (`saldosDeDeals` + `dineroDeUnaVenta`,
+ * como `listaDeMetrica`). Una lectura de saldos para los deals de todas las vistas previas, solo cuando hay desglose y
+ * quien mira abre listas.
+ */
+export async function leerVistaPreviaPorSku(
+  desglose: DesglosePorSku, db: Db = dbDeLaApp,
+): Promise<Array<{ sku: FilaDelDesglose["sku"]; vista: VistaPreviaDelSku }>> {
+  const saldos = await saldosDeDeals(db, [...new Set(desglose.filas.flatMap((fila) => fila.primeras.map((venta) => venta.dealId)))]);
+  return desglose.filas.map((fila) => ({
+    sku: fila.sku,
+    vista: {
+      subtotal: { cantidad: fila.cupos.llevamos },
+      filas: fila.primeras.map((venta) => ({
+        persona: { nombre: venta.nombre },
+        etapa: venta.etapa,
+        monto: dineroDeUnaVenta(saldos.get(venta.dealId))?.vendido ?? null,
+      })),
+    },
+  }));
 }

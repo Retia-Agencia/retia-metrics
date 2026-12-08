@@ -45,6 +45,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prog
       codigoCloser: validado.closer,
       moneda: validado.moneda,
       cohorteId: validado.cohorte,
+      soloCupo: validado.cupo === "ocupa",
       origenDeal: validado.origen,
       etapa: validado.etapa,
       antiguedad: validado.antiguedad,

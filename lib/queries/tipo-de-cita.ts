@@ -92,7 +92,7 @@ export function ventasPorTipoDeCierreDelRango(
 ): Promise<ConteosPorTipoDeCierre> {
   return unaVezPorSolicitud(db, claveDe("ventasPorTipoDeCierreDelRango", alcance.programId,
     alcance.rango.desde, alcance.rango.hasta, alcance.claveCloser ?? null, alcance.cohorteId ?? null,
-    alcance.nombreDeSku ?? null, alcance.skuId ?? null), async () => {
+    alcance.nombreDeSku ?? null, alcance.skuId ?? null, alcance.soloCupo ?? false), async () => {
     const filas = await ventasConTipoDeCierreDelAlcance(alcance, db);
     const conteos = cerosDeCierres();
     for (const fila of filas) conteos[fila.tipo] += 1;

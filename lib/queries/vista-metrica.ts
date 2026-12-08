@@ -93,6 +93,7 @@ export function urlDeLista({
   cohorteId,
   nombreDeSku,
   skuId,
+  soloCupo,
   subconjunto,
   filtrosDeOrigen,
   escalera,
@@ -111,6 +112,8 @@ export function urlDeLista({
   cohorteId?: string | null;
   nombreDeSku?: string | null;
   skuId?: string | null;
+  /** Solo Ventas con cohorte: las que ocupan un cupo (`?cupo=ocupa`), la lista de Llevamos de «¿Vamos a llegar?». */
+  soloCupo?: boolean;
   subconjunto?: SubconjuntoDelEmbudo;
   filtrosDeOrigen?: { source?: string | null; medium?: string | null; campaign?: string | null; resultado?: "show" | "no_show"; categoria?: "con_utm" | "sin_utm" | "macro" | "pieza_desconocida"; tipo?: "completo" | "parcial"; area?: string; canal?: string | null };
   /** Solo la escalera de conversión (ADR 0109): el escalón y la calidad de la cifra. */
@@ -147,6 +150,7 @@ export function urlDeLista({
   if (cohorteId) q.set("cohorte", cohorteId);
   if (nombreDeSku) q.set("sku_nombre", nombreDeSku);
   if (skuId) q.set("sku", skuId);
+  if (soloCupo) q.set("cupo", "ocupa");
   if (origenDeal) q.set("origen", origenDeal);
   if (tipoDeCita) q.set("tipo_de_cita", tipoDeCita);
   if (confirmacion) q.set("confirmacion", confirmacion);
@@ -457,6 +461,8 @@ export interface EntradaDeLista {
   cohorteId?: string | null;
   nombreDeSku?: string | null;
   skuId?: string | null;
+  /** `?cupo=ocupa`: solo aplica a Ventas con una cohorte aplicada (`FiltrosDeMetrica.soloCupo`). */
+  soloCupo?: boolean;
   origenDeal?: OrigenEmbudoComercial;
   tipoDeCita?: TipoDeCita;
   confirmacion?: "confirmada";
@@ -493,6 +499,8 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
   // Un id de cohorte que no es de este programa se ignora: la lista no se filtra (el programa es frontera).
   const delHub = await cohorteDelHub(db, programId, { parametro: cohorteId ?? undefined, cohorteVieja: seleccion.cohorteVieja });
   const cohorteAplicada = cohorteId && delHub.cohorte?.id === cohorteId ? cohorteId : null;
+  // Sin cohorte aplicada «ocupa un cupo» no tiene ciclo que preguntar: no filtra, y la pantalla no lo anuncia.
+  const soloCupo = entrada.soloCupo === true && metrica === "cierres" && cohorteAplicada !== null;
   const contexto = seleccion.preset === "desde_el_inicio" || seleccion.comparaciones?.length
     ? await contextoDelFiltro(db, programId, delHub.cohorte, hoy)
     : { inicio: null, anterior: null };
@@ -504,7 +512,7 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
   // «Ver solo › Canal» ES el área de la lista: el área fija de la tabla (Paid) no la recorta otra vez (ver `filtros`).
   const corte = (metrica === "pauta_meta" || listaDeTablaAdmiteCorte(metrica, area) || listaDelEmbudoComercialAdmiteCorte(metrica)) && typeof entrada.busqueda.corte === "string" && typeof entrada.busqueda.corte_id === "string"
     ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programId), entrada.busqueda.corte, entrada.busqueda.corte_id) : null;
-  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date() };
+  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, ...(soloCupo ? { soloCupo } : {}), origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date() };
   let claveCloser: string | null = null;
   if (codigoCloser) {
     const [sinFiltro] = await resumenDeMetrica(metrica, filtros, db);
@@ -520,7 +528,7 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
     if (claveCloser === null) return null;
   }
   const [lista] = await listaDeMetrica(metrica, { ...filtros, claveCloser }, pagina, db);
-  return { lista, periodo, claveCloser };
+  return { lista, periodo, claveCloser, soloCupo };
 }
 
 function esDetalleDeCifra(valor: unknown): valor is DetalleDeCifra {

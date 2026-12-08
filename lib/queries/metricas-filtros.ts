@@ -348,8 +348,12 @@ function porSkuDeDeal(alcance: Pick<Alcance, "programId" | "nombreDeSku" | "skuI
     : undefined;
 }
 
-export function porCohorteDeDeal(db: Db, cohorteId: string | null | undefined) {
-  return cohorteId ? dealEnCiclo(db, cohorteId) : undefined;
+/**
+ * El filtro de cohorte de un deal: pertenece al ciclo (`dealEnCiclo`, ADR 0147). Con `soloCupo`, solo si ocupa un cupo
+ * del ciclo: la pregunta de Llevamos (`ventasDeLaCohorte`), que deja fuera la venta de un SKU sin cupo, como un 1:1.
+ */
+export function porCohorteDeDeal(db: Db, cohorteId: string | null | undefined, opciones: { soloCupo?: boolean } = {}) {
+  return cohorteId ? dealEnCiclo(db, cohorteId, opciones) : undefined;
 }
 
 /** Una definición del universo por métrica; la vigencia queda visible en cada lector. */
@@ -408,7 +412,7 @@ function deDealEnAlcance(alcance: Alcance, db: Db) {
   return and(
     eq(deals.programId, alcance.programId),
     porClaveDeDeal(alcance.claveCloser),
-    porCohorteDeDeal(db, alcance.cohorteId),
+    porCohorteDeDeal(db, alcance.cohorteId, { soloCupo: alcance.soloCupo }),
     alcance.nombreDeSku || alcance.skuId ? porSkuDeDeal(alcance, db) : undefined,
   );
 }

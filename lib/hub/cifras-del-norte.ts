@@ -99,7 +99,7 @@ export function cifrasDelDesglose(e: {
   desglose: DesglosePorSku | null;
   programa: string;
   explicaciones: ExplicacionesDelNorte;
-  /** La lista de ventas de cada SKU, por id: la evidencia de la cohorte filtrada a sus deals (`ListaDelNorte`). */
+  /** La lista de ventas de cada SKU, por id: sus primeras ventas y su Llevamos (`leerVistaPreviaPorSku`). */
   listas?: ReadonlyMap<string, ListaDelNorte>;
 }): CifrasDeSku[] {
   return (e.desglose?.filas ?? []).map((fila) => {

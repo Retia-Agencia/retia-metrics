@@ -152,6 +152,11 @@ export interface FiltrosDeMetrica {
   cohorteId?: string | null;
   nombreDeSku?: string | null;
   skuId?: string | null;
+  /**
+   * Solo Ventas, con `cohorteId`: los deals que ocupan un cupo del ciclo (`dealEnCiclo` con `soloCupo`), la lista de
+   * Llevamos de «¿Vamos a llegar?». Sin él, la cohorte acota por pertenencia y un 1:1 vendido sí sale (Ventas del Hub).
+   */
+  soloCupo?: boolean;
   /** Mitad opcional del embudo comercial; manual es el deal sin envío de origen. */
   origenDeal?: OrigenEmbudoComercial;
   /** Instante compartido con el Inbox para decidir qué cita ya pasó. */
@@ -199,7 +204,7 @@ export interface FiltrosDeMetrica {
  * `satisfies` exige los mismos campos que el tipo, ni uno más ni uno menos: un filtro nuevo obliga a decidir aquí.
  */
 const CAMPOS_DE_LA_CLAVE = {
-  programId: true, rango: true, claveCloser: true, moneda: true, cohorteId: true, nombreDeSku: true, skuId: true, origenDeal: true, ahora: true,
+  programId: true, rango: true, claveCloser: true, moneda: true, cohorteId: true, nombreDeSku: true, skuId: true, soloCupo: true, origenDeal: true, ahora: true,
   hoy: true, etapa: true, antiguedad: true, source: true, medium: true, categoria: true, tipo: true, tipoDeCita: true, confirmacion: true, tipoDeCierre: true, area: true, canal: true,
   campaign: true, resultado: true, orden: true, escalon: true, grupo: true, pago: true, calidad: true, nivel: true,
   idMeta: true, paso: true, corte: true,

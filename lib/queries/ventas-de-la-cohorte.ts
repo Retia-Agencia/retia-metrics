@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
-import { dealLineas, deals, skus, users } from "@/lib/db/schema";
+import { dealLineas, deals, leads, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { diaDeCalendario } from "@/lib/dias-habiles";
@@ -113,6 +113,12 @@ export async function ventasDelFiltro(
   return ventas;
 }
 
+/** Una venta que ocupa el cupo de un SKU, con lo que pinta su fila en la lista de ventas (persona y etapa). */
+export interface VentaDelSku extends VentaDeLaCohorte {
+  nombre: string | null;
+  etapa: string;
+}
+
 /** Un SKU con cupo del ciclo y las ventas que ocupan SU cupo. */
 export interface SkuConSusVentas {
   id: string;
@@ -123,7 +129,8 @@ export interface SkuConSusVentas {
   metaCupos: number | null;
   fechaInicioVentas: string | null;
   fechaCierreVentas: string | null;
-  ventas: VentaDeLaCohorte[];
+  /** En el orden de la lista de ventas (`listaDeMetrica`): día de venta y luego id del deal. */
+  ventas: VentaDelSku[];
 }
 
 /**
@@ -131,14 +138,18 @@ export interface SkuConSusVentas {
  * las ventas que ocupan el cupo de CADA uno hasta `hasta` (ADR 0151 punto 4). Es la regla de «ocupa un cupo» de
  * `ventasDeLaCohorte` (`dealEnCiclo` con `soloCupo`) partida por SKU: una venta (§1.4, `ventasConDiaEn`, sin límite
  * inferior, DA-2) ocupa un cupo del SKU de cada línea vigente suya. El deal legado sin ninguna línea, que el total
- * cuenta por su cohorte derivada, no tiene SKU: no cae en ninguno. Una sola consulta para todos los SKUs del ciclo.
+ * cuenta por su cohorte derivada, no tiene SKU: no cae en ninguno. Una sola consulta para todos los SKUs del ciclo; trae
+ * TODAS sus ventas (sin el tope de página de la lista), así que la vista previa de cada SKU sale de aquí completa.
  */
 export async function ventasPorSkuConCupo(db: Db, cicloId: string, hasta: string): Promise<SkuConSusVentas[]> {
   const vendidas = ventasConDiaEn(db, { desde: DESDE_SIEMPRE, hasta }).as("ventas_hasta");
   // `vendidas` ya trae `vigente(deals)` adentro (`ventasConDiaEn`); el deal y la línea se deciden aquí, cadena por cadena.
-  const ventasPorLinea = db.selectDistinct({ skuId: dealLineas.skuId, dealId: vendidas.dealId, dia: vendidas.dia })
+  const ventasPorLinea = db.selectDistinct({
+    skuId: dealLineas.skuId, dealId: vendidas.dealId, dia: vendidas.dia, nombre: leads.nombre, etapa: deals.etapa,
+  })
     .from(vendidas)
     .innerJoin(deals, and(eq(deals.id, vendidas.dealId), vigente(deals)))
+    .leftJoin(leads, and(eq(leads.id, deals.leadId), eq(leads.programId, deals.programId)))
     .innerJoin(dealLineas, and(eq(dealLineas.dealId, deals.id), eq(dealLineas.programId, deals.programId), vigente(dealLineas)))
     .where(incluyendoAnulados(vendidas))
     .as("ventas_por_linea");
@@ -151,15 +162,20 @@ export async function ventasPorSkuConCupo(db: Db, cicloId: string, hasta: string
     fechaCierreVentas: skus.fechaCierreVentas,
     dealId: ventasPorLinea.dealId,
     dia: ventasPorLinea.dia,
+    nombrePersona: ventasPorLinea.nombre,
+    etapa: ventasPorLinea.etapa,
   })
     .from(skus)
     .leftJoin(ventasPorLinea, eq(ventasPorLinea.skuId, skus.id))
     .where(and(skusConCupoDelCiclo(cicloId), incluyendoAnulados(ventasPorLinea)))
-    .orderBy(asc(skus.fechaCierreVentas), asc(skus.nombre), asc(skus.id));
+    // Dentro de cada SKU, el orden de la lista de ventas (`listaDeMetrica`: fecha y luego id).
+    .orderBy(asc(skus.fechaCierreVentas), asc(skus.nombre), asc(skus.id), asc(ventasPorLinea.dia), asc(ventasPorLinea.dealId));
   const porSku = new Map<string, SkuConSusVentas>();
-  for (const { dealId, dia, ...sku } of filas) {
+  for (const { dealId, dia, nombrePersona, etapa, ...sku } of filas) {
     const actual = porSku.get(sku.id) ?? { ...sku, ventas: [] };
-    if (dealId !== null && dia !== null) actual.ventas.push({ dealId, dia: diaDeCalendario(dia) });
+    if (dealId !== null && dia !== null && etapa !== null) {
+      actual.ventas.push({ dealId, dia: diaDeCalendario(dia), nombre: nombrePersona, etapa });
+    }
     porSku.set(sku.id, actual);
   }
   return [...porSku.values()];
