@@ -26,7 +26,7 @@ import type { Rol } from "@/lib/auth/roles";
 import { porMarcarPorCloser as porMarcarPorCloserDe } from "@/lib/deals/resultados-de-llamada";
 import { normalizarTelefono } from "@/lib/ingesta/envio";
 import { linkEnviadoSinCita } from "@/lib/deals/handoff";
-import type { OrigenDeFila } from "@/lib/queries/inbox-sin-dueno";
+import { origenDeFila, type OrigenDeFila } from "@/lib/queries/inbox-sin-dueno";
 import { dealsConAbonoSinComprobante } from "@/lib/deals/abono-sin-comprobante";
 import { proximoContactoVencido } from "@/lib/deals/proximo-contacto";
 import {
@@ -249,12 +249,10 @@ export async function perdidosEnCalendly(
         leadEmail: fila.leadEmail,
         desde,
         minutos: Math.floor((ahora.getTime() - desde.getTime()) / 60_000),
-        origen: {
-          utmSource: fila.utmSource,
-          utmMedium: fila.utmMedium,
-          utmCampaign: fila.utmCampaign,
-          traidoPorNombre: fila.traidoPorNombre ?? fila.traidoPorEmail,
-        },
+        origen: origenDeFila(
+          { utmSource: fila.utmSource, utmMedium: fila.utmMedium, utmCampaign: fila.utmCampaign },
+          fila.traidoPorNombre ?? fila.traidoPorEmail,
+        ),
       };
     })
     .sort((a, b) => a.desde.getTime() - b.desde.getTime());

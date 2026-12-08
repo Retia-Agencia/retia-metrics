@@ -48,13 +48,14 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
 ## Avance
 
 - **8-dic (decisión de Mani):** DA-6 decidida: el menú se queda con «Calls» y «Students» porque los closers ya los usan; Lead y Deal tampoco cambian. Sale del alcance renombrar el menú; lo demás sigue.
+- **8-dic:** el Inbox ya no infiere «Sin UTM»: `origenDeFila` (`lib/queries/inbox-sin-dueno.ts`) resuelve el área con `resolverCanal`, los dos componentes solo la pintan y las dos excepciones salieron de `tests/sin-utm-guardian.test.ts`.
 
 ## Done cuando
 
 - [ ] Guardián de jerga mordido en los dos sentidos.
 - [ ] Recorrido de cada pestaña del Hub y de Mi espacio con cada rol (`npm run test:humo` en verde).
 - [ ] Ninguna tarjeta que el ADR 0077 mande quitar sigue en pantalla.
-- [ ] **(Enmienda 13-nov.) El Inbox deja de inferir "Sin UTM" por su cuenta.** Deuda nombrada por el 403 al cerrar y sin dueño
+- [x] **(Enmienda 13-nov.) El Inbox deja de inferir "Sin UTM" por su cuenta.** Deuda nombrada por el 403 al cerrar y sin dueño
   desde entonces: `components/deals/inbox-perdidos-en-calendly.tsx:15` decide "Sin UTM" mirando tres campos nulos y
   `components/deals/inbox-sin-dueno.tsx:64` pinta el badge igual. Son las dos únicas excepciones de
   `tests/sin-utm-guardian.test.ts` ("Deuda real: infiere Sin UTM desde tres campos nulos"). Arreglo: la consulta del Inbox
