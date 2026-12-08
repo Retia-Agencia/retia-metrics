@@ -55,12 +55,12 @@ beforeEach(async () => {
   tokens.closer = await emitir(closer, "Closer");
   tokens.paid = await emitir(paid, "Paid");
 
-  const ventas = { fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31" };
+  // Las ventanas de venta de un mismo programa no pueden solaparse (restricción de exclusión): una por cohorte.
   [cohorteId, cohorteNuevaId] = (await db.insert(cohorts).values([
-    { programId, codigo: "C1", metaCupos: 10, ...ventas },
-    { programId, codigo: "C2", metaCupos: 10, ...ventas },
+    { programId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-06-30" },
+    { programId, codigo: "C2", metaCupos: 10, fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-12-31" },
   ]).returning()).map((fila) => fila.id);
-  cohorteAjenaId = (await db.insert(cohorts).values({ programId: otroProgramId, codigo: "C1", metaCupos: 10, ...ventas }).returning())[0].id;
+  cohorteAjenaId = (await db.insert(cohorts).values({ programId: otroProgramId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31" }).returning())[0].id;
 });
 
 async function post(params: Record<string, unknown>, token: string) {
@@ -112,6 +112,7 @@ describe("acciones MCP de objetivos y umbrales", () => {
   // Falla si una capacidad se pregunta con un rol escrito a mano o si el centro deja pasar una petición forjada de quien su pantalla no deja.
   it.each(["closer", "paid"] as const)("%s no las descubre y una petición forjada se rechaza sin tocar la base", async (rol) => {
     const descubiertas = await claves(tokens[rol]);
+    const rastroAntes = await db.select().from(changeLog);
     for (const clave of ACCIONES_DE_CONFIGURACION) expect(descubiertas).not.toContain(clave);
     const forjadas: [string, Record<string, unknown>][] = [
       ["guardar_objetivo", costoPorAgenda(20000)],
@@ -124,7 +125,7 @@ describe("acciones MCP de objetivos y umbrales", () => {
     }
     expect(await db.select().from(objetivos)).toHaveLength(0);
     expect(await db.select().from(umbralesAlerta)).toHaveLength(0);
-    expect(await db.select().from(changeLog)).toHaveLength(0);
+    expect(await db.select().from(changeLog)).toEqual(rastroAntes);
   });
 
   // Falla si la vista previa no dice valor actual → nuevo con su unidad, si guardar no devuelve el id de lo que crea, o si el rastro no dice mcp.
@@ -149,6 +150,17 @@ describe("acciones MCP de objetivos y umbrales", () => {
     const rastro = await rastroDe("objetivos");
     expect(rastro.length).toBeGreaterThan(0);
     expect(rastro.every((c) => c.origen === "mcp" && c.registroId === fila.id)).toBe(true);
+  });
+
+  // Falla si la búsqueda usa el área cruda: en una métrica sin área, `paid` es el total y no un objetivo distinto.
+  it("una métrica sin área se busca por su total aunque se pida un área", async () => {
+    await aplicar("guardar_objetivo", costoPorAgenda(20000));
+    const conArea = costoPorAgenda(18000, { area: "paid" });
+    expect(await filaDePrevia("guardar_objetivo", conArea)).toMatchObject({ se_puede_aplicar: true, antes: { area: "Total" } });
+    await aplicar("guardar_objetivo", conArea);
+    expect(await db.select().from(objetivos)).toHaveLength(1);
+    await aplicar("quitar_objetivo", { cohorte_id: cohorteId, metrica: "costo_por_agenda", area: "paid" });
+    expect(await db.select().from(objetivos)).toHaveLength(0);
   });
 
   it("quitar avisa que no se deshace, borra con rastro mcp y rechaza lo que no existe", async () => {

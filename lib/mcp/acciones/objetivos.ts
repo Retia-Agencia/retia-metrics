@@ -2,6 +2,7 @@ import { z } from "zod";
 import { esAdministrador } from "@/lib/auth/roles";
 import {
   AREAS_DE_OBJETIVO,
+  areaCanonicaDeObjetivo,
   borrarObjetivo,
   copiarObjetivos,
   guardarObjetivo,
@@ -45,6 +46,10 @@ const clave = {
     .describe("Área del objetivo: paid, organico o referidos. Sin área (null) es el objetivo total; solo las métricas que admiten área la usan, y los cupos exigen una."),
 };
 
+/** La clave de búsqueda con el área que la tabla guarda de verdad (la misma regla del esquema): `paid` en una métrica sin área es el total. */
+const claveDe = (datos: { cohorte_id: string; metrica: z.output<z.ZodObject<typeof clave>>["metrica"]; area: z.output<z.ZodObject<typeof clave>>["area"] }) =>
+  ({ cohortId: datos.cohorte_id, metrica: datos.metrica, area: areaCanonicaDeObjetivo(datos.metrica, datos.area) });
+
 const actorDeLib = (actor: Actor) => ({ id: actor.userId, rol: actor.rol });
 
 async function cohorteDelPrograma(db: Db, cohortId: string, programId?: string) {
@@ -73,7 +78,7 @@ interface ObjetivoGuardar extends ObjetivoAccionMcp {
 
 /** Con el objetivo existente (misma cohorte, métrica y área) lo edita; si no, lo crea: la misma regla de «Guardar» de la pantalla. */
 async function ejecutarGuardar(db: Db, actor: Actor, { datos }: ObjetivoGuardar) {
-  const existente = await leerObjetivoPorClaveParaAccion(db, { cohortId: datos.cohorte_id, metrica: datos.metrica, area: datos.area });
+  const existente = await leerObjetivoPorClaveParaAccion(db, claveDe(datos));
   return guardarObjetivo(db, actorDeLib(actor), {
     ...(existente ? { id: existente.id } : {}),
     cohortId: datos.cohorte_id,
@@ -103,7 +108,7 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
   async revisar(db, actor, base) {
     const objetivo = base as ObjetivoGuardar;
     const { datos } = objetivo;
-    const existente = await leerObjetivoPorClaveParaAccion(db, { cohortId: datos.cohorte_id, metrica: datos.metrica, area: datos.area });
+    const existente = await leerObjetivoPorClaveParaAccion(db, claveDe(datos));
     const cohorte = await leerCohorteParaAccion(db, datos.cohorte_id);
     const prueba = await ensayar(db, (tx) => ejecutarGuardar(tx, actor, objetivo));
     const antes = existente ? resumenDeObjetivo(existente) : null;
@@ -140,7 +145,7 @@ interface ObjetivoQuitar extends ObjetivoAccionMcp {
 }
 
 async function ejecutarQuitar(db: Db, actor: Actor, { datos }: ObjetivoQuitar) {
-  const existente = await leerObjetivoPorClaveParaAccion(db, { cohortId: datos.cohorte_id, metrica: datos.metrica, area: datos.area }, true);
+  const existente = await leerObjetivoPorClaveParaAccion(db, claveDe(datos), true);
   if (!existente) throw new ErrorDeApp("No hay un objetivo de esa métrica y área en esta cohorte.", 404);
   return borrarObjetivo(db, actorDeLib(actor), existente.id, ORIGEN);
 }
@@ -162,7 +167,7 @@ export const quitarObjetivoMcp: AccionMcp<typeof argumentosQuitar, Awaited<Retur
   async revisar(db, actor, base) {
     const objetivo = base as ObjetivoQuitar;
     const { datos } = objetivo;
-    const existente = await leerObjetivoPorClaveParaAccion(db, { cohortId: datos.cohorte_id, metrica: datos.metrica, area: datos.area });
+    const existente = await leerObjetivoPorClaveParaAccion(db, claveDe(datos));
     const cohorte = await leerCohorteParaAccion(db, datos.cohorte_id);
     const prueba = await ensayar(db, (tx) => ejecutarQuitar(tx, actor, objetivo));
     const antes = existente ? resumenDeObjetivo(existente) : null;

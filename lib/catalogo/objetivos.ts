@@ -65,12 +65,17 @@ const esquemaEntradaObjetivo = z
     }
   });
 
+/** El área que de verdad lleva un objetivo: las métricas que no admiten área la guardan siempre como total (null). */
+export function areaCanonicaDeObjetivo(metrica: MetricaObjetivo, area: AreaDeObjetivo | null): AreaDeObjetivo | null {
+  return DEFINICION_METRICAS_OBJETIVO[metrica].admiteArea ? area : null;
+}
+
 /** Moneda y área se derivan de la métrica aunque un cliente viejo todavía las mande. */
 export const esquemaObjetivo = esquemaEntradaObjetivo.transform((datos) => {
   const definicion = DEFINICION_METRICAS_OBJETIVO[datos.metrica];
   return {
     ...datos,
-    area: definicion.admiteArea ? datos.area : null,
+    area: areaCanonicaDeObjetivo(datos.metrica, datos.area),
     moneda: monedaDeMetrica(datos.metrica),
   };
 });

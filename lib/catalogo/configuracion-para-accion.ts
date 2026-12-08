@@ -71,7 +71,9 @@ export async function huellaDeCohorteParaObjetivos(db: Db, cohortId: string, blo
   const consulta = db.select({ id: cohorts.id, metaCupos: cohorts.metaCupos }).from(cohorts).where(eq(cohorts.id, cohortId));
   const [cohorte] = bloquear ? await consulta.for("update") : await consulta;
   if (!cohorte) return null;
-  const filas = await db.select().from(objetivos).where(eq(objetivos.cohortId, cohortId));
+  // Con bloqueo también las filas que alimentan la huella: una edición concurrente no puede colarse entre la huella y aplicar.
+  const consultaFilas = db.select().from(objetivos).where(eq(objetivos.cohortId, cohortId));
+  const filas = bloquear ? await consultaFilas.for("update") : await consultaFilas;
   return huella({ cohorte, objetivos: filas.sort((a, b) => a.id.localeCompare(b.id)) });
 }
 
@@ -84,7 +86,8 @@ export async function huellaDeCopiaDeObjetivos(
   const consulta = db.select({ id: cohorts.id }).from(cohorts).where(inArray(cohorts.id, [ids.desdeCohorteId, ids.haciaCohorteId]));
   const encontradas = bloquear ? await consulta.for("update") : await consulta;
   if (encontradas.length < new Set([ids.desdeCohorteId, ids.haciaCohorteId]).size) return null;
-  const filas = await db.select().from(objetivos).where(inArray(objetivos.cohortId, [ids.desdeCohorteId, ids.haciaCohorteId]));
+  const consultaFilas = db.select().from(objetivos).where(inArray(objetivos.cohortId, [ids.desdeCohorteId, ids.haciaCohorteId]));
+  const filas = bloquear ? await consultaFilas.for("update") : await consultaFilas;
   return huella(filas.sort((a, b) => a.id.localeCompare(b.id)));
 }
 
