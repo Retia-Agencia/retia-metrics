@@ -3,7 +3,7 @@ id: 408
 etapa: hub
 serves: "Pedido de Daniel Tovar en Ventas Francisco (9-nov) · ADR 0089 (patrón de Juanito) · ADR 0128 (por escribir)"
 depends: [259]
-status: en main  # 7-dic: código en main; falta Juanito
+status: done  # 8-dic (auditoría): Juanito ya entrega y confirma en producción (88 de 88 envíos con enviado_en, 9-nov a 7-dic)
 ---
 
 # 408 — Aviso de estudiante nuevo a Customer Success
@@ -61,6 +61,7 @@ Grupos de WhatsApp, avisos a closers, reintentos con cola externa, plantillas po
 - [x] Test: solo CS con membresía activa del programa del deal reciben; otro programa, inactivo o sin número, no.
 - [x] Test de contrato: la respuesta recorre la lista blanca y falla con una llave fuera de ella; sin secreto, 401.
 - [x] Test: confirmar es idempotente; sin confirmar, el aviso reaparece.
-- [ ] Juanito desplegado y verificado con un deal de prueba en base local antes del push.
+- [x] Juanito desplegado y verificado con un deal de prueba en base local antes del push (8-dic, solo lectura en producción: `avisos_estudiante_nuevo_envios` tiene 88 filas, las 88 con `enviado_en`, entre el 9-nov y el 7-dic; esa columna solo la escribe `POST .../confirmar`, o sea que Juanito entregó y confirmó avisos reales. El CRM no prueba la lectura en el WhatsApp del CS).
 - [x] Typecheck, lint, `npm run build` limpios. Tracker de `docs/tasks/README.md` actualizado.
   *7-dic: CI de main verde (run 47871844149, 7-dic).*
+- **8-dic (auditoría del tracker):** `avisos_estudiante_nuevo` tiene 89 avisos y `avisos_estudiante_nuevo_envios` 88 entregas confirmadas (9-nov a 7-dic, consulta de solo lectura); el aviso llega por Juanito desde el 9-nov. Se cierra con esa evidencia real en vez del deal de prueba local.

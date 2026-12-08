@@ -3,7 +3,7 @@ id: 520
 etapa: deals
 serves: "decisión de Mani del 7-dic · ADR 0137 (reemplaza al 0113) · restricciones definicion-unica, registros-anulados"
 depends: []
-status: en main  # 7-dic: tiempos 1 y 2 en main (PR #172 y #188); migración 0172 aplicada en producción
+status: done  # 8-dic (auditoría): tiempos 1 y 2 en main (#172, #188), 0172 aplicada en producción; no queda nada
 ---
 
 # 520 · Retirar el abono adicional
@@ -43,10 +43,14 @@ deshacer (`lib/deshacer/registro.ts:211`). El formulario de la app ya no lo ofre
 **Fuera:** `crearLineaSinClasificar` (`lib/deals/lineas.ts:199`) se queda: la usa también la venta de la pasarela sin
 SKU.
 
+## Avance
+
+- **8-dic (auditoría del tracker):** el tiempo 1 (#172, `698a77e6`) y el tiempo 2 (#188, `2b8ac9dc`, migración 0172) están en main. En producción (solo lectura, 8-dic) `abonos.concepto` y el enum `concepto_abono` ya no existen (`information_schema` y `to_regtype` vacíos); `rg adicional lib app components` solo devuelve textos ajenos al concepto (cambiosAdicionales, contactos adicionales, etc.).
+
 ## Done cuando
 
-- Ninguna lectura del concepto en `lib/`, `app/` ni `components/` (`rg -n "adicional" lib app components` solo devuelve
-  textos que no son el concepto, como las cuentas de Calendly).
-- En producción, 0 abonos con `concepto = 'adicional'` antes del tiempo 2; el deal del 1:1 de Rosario con la línea
-  pagada; la caja de octubre igual antes y después.
-- Migraciones aplicadas por la sesión principal; lint, typecheck y CI en verde en los dos PR.
+- [x] Ninguna lectura del concepto en `lib/`, `app/` ni `components/` (`rg -n "adicional" lib app components` solo devuelve
+  textos que no son el concepto, como las cuentas de Calendly). (8-dic: verificado en main `be4c9077`.)
+- [x] En producción, 0 abonos con `concepto = 'adicional'` antes del tiempo 2; el deal del 1:1 de Rosario con la línea
+  pagada; la caja de octubre igual antes y después. (7-dic, handoff «Pedido de Juanjo»: script `--aplicar` con 3 abonos a `ticket`, línea del 1:1 con saldo 0, caja de octubre sin cambio: Comunicarte USD 24.529, Tactical 18.675, Confianza 3.014. 8-dic: la línea «1:1 con Rosario» del deal `bf940c18` tiene valor vendido USD 1.431 y abono vigente USD 1.431.)
+- [x] Migraciones aplicadas por la sesión principal; lint, typecheck y CI en verde en los dos PR. (#172 y #188 mergeados; 0172 existe en `drizzle/` y la columna ya no está en producción; commit `9e7e6876`.)

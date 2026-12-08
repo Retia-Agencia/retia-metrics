@@ -3,7 +3,7 @@ id: 281
 etapa: pauta
 serves: "Cada venta de un programa le llega a Meta como Purchase con su valor, una sola vez por deal, para que la pauta optimice por ventas (Michael y Anderson, 19-oct; ADR 0097)"
 depends: [278]
-status: todo
+status: en main  # 8-dic (auditoría): código y migración en main, 113 Purchase enviados en producción; falta ver uno en Events Manager con su calidad de coincidencia
 ---
 
 # 281 — La venta vuelve a Meta (API de Conversiones)
@@ -82,3 +82,5 @@ El `fbc` depende de que el `fbclid` sobreviva la landing y el formulario (ADR 00
 - **La tarjeta de conexión se rehízo** (A-155): conectar en un diálogo (dataset y token juntos), evento de prueba y
   después el interruptor. `configurarMetaCapi` ya no edita el dataset; reconectar apaga el envío y pide prueba nueva.
 - Falta el Done cuando: un `Purchase` real visible en Events Manager con su calidad de coincidencia.
+
+- **8-dic (auditoría del tracker):** el archivo decía `todo` desde antes del código; el real es `en main`, como ya decía el README. Código: `246b21ca` (API de Conversiones, ADR 0097), `81946c9f` (tabla `eventos_meta`), `3ba6988b` (CI verde), `543f337c` (conexión en tres pasos). Producción, solo lectura: `eventos_meta` existe con 113 `purchase` en estado `enviado` y 3 `omitido`; hay 4 integraciones `meta_capi`. El índice único `(deal_id, evento)` cubre «un segundo movimiento no manda otro». **Falta (no verificable desde aquí):** que alguien vea un Purchase real en Events Manager con su calidad de coincidencia (casilla de «Done cuando»), y el token de Tactical si sigue sin pegar. Con el archivo en `en main`, la excepción `281:estado` de `tests/tracker-coherente.test.ts` sobra y debe borrarse.

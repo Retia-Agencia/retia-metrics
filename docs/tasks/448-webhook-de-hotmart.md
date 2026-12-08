@@ -3,7 +3,7 @@ id: 448
 etapa: dinero
 serves: "ADR 0133 puntos 1 y 6"
 depends: []
-status: todo
+status: en main  # 8-dic (auditoría): código en main (e888ee1b, #448-450); en producción aún no ha llegado ninguna compra
 ---
 
 # 448 — El webhook de Hotmart entra, se guarda y se procesa una vez
@@ -28,6 +28,10 @@ https://developers.hotmart.com/docs/en/2.0.0/webhook/purchase-webhook/
 3. Comparación del `hottok` en tiempo constante; sin secreto o distinto → 401 y nada se guarda como compra.
 4. Idempotencia: un mismo `purchase.transaction` con el mismo evento se procesa una vez (índice único en la base).
 5. Se aceptan los eventos de compra aprobada y completa; los demás se guardan y se ignoran hasta el 452.
+
+## Avance
+
+- **8-dic (auditoría del tracker):** el webhook, el contrato zod, la idempotencia y la tabla `compras_pasarela` están en main (`e888ee1b`, merge `decb7395`, migración 0150 en `ce156528`, guardianes en `040602bc`). En producción (solo lectura, 8-dic): `compras_pasarela` tiene 0 filas, `sobres_crudos` solo tiene orígenes `formulario` (11.359) y `calendly` (1.687), y la tabla `integraciones` no tiene ninguna de tipo hotmart. El primer evento real no ha llegado: espera el 454 (acceso a Hotmart).
 
 ## Done cuando
 - [x] Test: firma buena, firma mala, evento repetido (una sola fila), evento ignorado.

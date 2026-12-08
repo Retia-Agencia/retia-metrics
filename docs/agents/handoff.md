@@ -24,6 +24,16 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 8-dic (noche, 2) · Auditoría de estados del tracker (orquestadora; cinco auditores en Sonnet)
+- **Qué:** los 79 tickets abiertos contra git, código y producción (solo lectura). Resultado y propuestas en
+  `docs/tasks/README.md` §29; la evidencia de cada cambio, en su archivo. Cerrados 328, 408, 429, 463 y 520; 339
+  reemplazado por el 520; 281, 295, 322, 414, 420, 448 y 509 a `en main`; 308 y 446 a `en curso`. El guardián
+  `tests/tracker-coherente.test.ts` quedó sin excepciones.
+- **Lo que más destraba:** un día de recorridos con cuentas ajenas cierra unos 20 `en main`; el acceso a Hotmart destraba
+  448, 449 y 454; las decisiones DA-6 y DA-7 (358, 359), el traslado del cockpit (322) y la migración del 417 son de Mani.
+- **Medidos en producción:** `compras_pasarela` y `enlaces_pago` en 0 filas (Hotmart no ha entrado); `eventos_meta` con
+  113 Purchase enviados; 88 avisos de estudiante nuevo y 128 de pendientes confirmados por Juanito; 61 transcripts de Grain.
+
 ### 8-dic (noche) · 525 implementado: la cohorte deja de ser objeto (sesión orquestadora de Mani, hijas en Sonnet)
 - **En main (squash, CI verde):** #222 a #228 (detalle por PR en el ticket 525 «Cómo se implementó»). La meta de cupos, la
   ventana de ventas y el inicio de clases son del SKU; la meta del ciclo es la suma de sus SKUs con cupo; la meta de leads

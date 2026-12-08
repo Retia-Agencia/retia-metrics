@@ -3,7 +3,7 @@ id: 414
 etapa: pauta
 serves: "docs/paid-media-excels-2026-11-10.md §5 opción B y §6 · pedido de Dani Rodríguez (7-nov): sección diaria · docs/diseno-cifra-y-pauta.md §4.3"
 depends: [412, 419]
-status: en curso
+status: en main  # 8-dic (auditoría): código en main (#175 y anteriores); falta comparar contra el boceto y decidir el chip del cambio
 ---
 
 # 414 — Tabla de Pauta por día
@@ -64,6 +64,8 @@ concepto aparte; **archivo del carril D, una línea**).
 (oscuro escritorio, claro 375 px sin scroll de página, CSV 200, vista semanal intacta, consola limpia).
 **Falta:** el chip «Cambio contra el día anterior» como interruptor (hoy la comparación va siempre y la leyenda lo dice);
 comparar con el boceto; `test:humo`; el cuadre con el Excel (DM-8).
+
+- **8-dic (auditoría del tracker):** el trabajo ya está en main: `401cdeea` (tabla por día, «Agendas de Meta», «en curso» y «Parcial»), `c24e08be` (#175, test de H-3) y el test de paridad del 12-nov. Lo que sigue abierto no es código pendiente de escribir sino una verificación visual contra el boceto (persona) y la decisión sobre el chip «Cambio contra el día anterior» (hoy la comparación va siempre y la leyenda lo dice, `components/pauta/tabla-semanal.tsx:84`). El cuadre con el Excel ya no es bloqueo (Q-2, 17-nov: el CRM es la fuente de verdad).
 
 ## 17-nov: respuestas de Paid Media
 - **Q-6: toda semana va de lunes a domingo, en los tres programas.** La columna semanal de la tabla ya es lunes a domingo (D-3); no hay que soportar el corte sábado a viernes de la hoja de ComunicArte. Al cuadrar contra ese Excel, comparar por días, no por su semana.

@@ -3,7 +3,7 @@ id: 446
 etapa: operacion
 serves: "docs/estudio-rendimiento-y-conexion.md §11 · vercel logs --status-code 5xx, 8 al 14-nov"
 depends: []
-status: todo
+status: en curso  # 8-dic (auditoría): arreglo del TypeError en main (b4ba446b, 14-nov); falta la pieza 4 (`reconciliarCalendly` sigue bajando `respuestas`) y confirmar el 200 en Vercel
 ---
 
 # 446 — El cron de Calendly falla todos los días
@@ -36,6 +36,10 @@ un test con una cita cuyo deal está anulado, otra con el deal en Completo y otr
    caso que las haría divergir (un string con dos links, un arreglo anidado); y el guardián de vigencia rechaza `.from()` sobre
    subselects y `lateral` dentro de una cadena, así que se usa `db.execute(sql\`...\`)` con `${vigente(tabla)}` interpolado.
    Verifica la paridad una vez contra producción (solo lectura), igual que en el 439.
+
+## Avance
+
+- **8-dic (auditoría del tracker):** el arreglo de los puntos 1 a 3 está en main desde el 14-nov (`b4ba446b`: `lib/calendly/colgar-llamada.ts` y `lib/calendly/reconciliar.ts` ya no se caen por una cita cuyo deal no está abierto; tests en `tests/calendly-reconciliar.test.ts` y `tests/cron-calendly.test.ts`). Posteriores a esa fecha, `reconciliar.ts` y la ruta del cron no se tocaron. La pieza 4 sigue sin hacer: `lib/calendly/reconciliar.ts:203` aún selecciona `submissions.respuestas` completa. El 200 diario en producción no se pudo verificar (la auditoría no tiene los logs de Vercel): sin fuente verificada.
 
 ## Done cuando
 - [x] Test de regresión con los tres casos; verde (rojo con el mismo TypeError sin el arreglo, 14-nov).

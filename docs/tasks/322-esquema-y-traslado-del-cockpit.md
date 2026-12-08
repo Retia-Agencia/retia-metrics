@@ -3,7 +3,7 @@ id: 322
 etapa: media
 serves: "ADR 0111 puntos 2a, 2b, 3 y 5"
 depends: [316]
-status: todo
+status: en main  # 8-dic (auditoría): código y migración 0108 en main y aplicada (16 tablas, 0 filas); falta el traslado real, con el ok de Mani
 ---
 
 # 322 — El esquema del cockpit en el CRM y el traslado único
@@ -60,3 +60,5 @@ Hecho: tablas en `lib/db/schema.ts`, extractor (solo `GET`), importador, deshace
 extracción real contra PGlite: los 16 conteos cuadran con el cockpit, la segunda corrida no duplica y el deshacer deja todo en cero.
 
 Migración **0108_cockpit-contenido** generada y leída (16 `CREATE TABLE`, sin `DROP`, con el RLS a mano), **sin aplicar**. Falta aplicarla y correr el traslado real (`npm run cockpit:importar -- --aplicar`), que piden el ok de Mani.
+
+- **8-dic (auditoría del tracker):** código en main (`1101ae93`, `526918fe`, merge `d20214a2`); la migración 0108 está aplicada en producción (las 16 tablas existen) pero todas están vacías (`referentes`, `candidatos`, `calificaciones`, `transcripciones`, `guiones_limpios`, `colecciones`, `videos_*` en 0), así que el traslado real no se ha corrido. `creadores` tiene 2 filas y `tematicas` 0. Falta correr `npm run cockpit:importar -- --aplicar` con el ok de Mani. El README decía «en curso» y el archivo «todo»: lo real es `en main`.
