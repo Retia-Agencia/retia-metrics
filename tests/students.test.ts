@@ -1,6 +1,6 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, deals, leads, programs, users } from "@/lib/db/schema";
+import { deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { resolverFiltroStudents, studentsDelPrograma } from "@/lib/queries/estudiantes";
@@ -8,6 +8,7 @@ import { totalesDeStudents } from "@/lib/queries/estudiantes-totales";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 099 — la tab Students: la lista por cohorte cuadra con los deals vigentes en Abonado o
@@ -51,7 +52,7 @@ beforeEach(async () => {
     fechaInicioClases: inicio,
     estado,
   });
-  const [a, b] = await db.insert(cohorts).values([cohorte("C1", "cerrado", "2026-09-05"), cohorte("C2", "activo", "2026-11-01")]).returning();
+  const [a, b] = await insertarCiclosDePrueba(db, [cohorte("C1", "cerrado", "2026-09-05"), cohorte("C2", "activo", "2026-11-01")]);
   c1 = a.id;
   c2 = b.id;
   const [u] = await db.insert(users).values({ email: "maru@retiagrowth.com", nombre: "Maru", rol: "closer", closerId: "Maru" }).returning();

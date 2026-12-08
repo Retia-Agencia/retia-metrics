@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { llamadaVisiblePara } from "@/lib/auth/alcance-deals";
-import { calls, cohorts, deals, leads, programs, users } from "@/lib/db/schema";
+import { calls, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { filtroDeLlamadasDesdeUrl, llamadasDelPrograma, opcionesDeLlamadas, visibilidadDeLlamada } from "@/lib/queries/llamadas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -49,10 +50,10 @@ beforeEach(async () => {
     fechaInicioVentas: "2026-09-01",
     fechaCierreVentas: "2026-10-30",
   };
-  const [cohorte, cohorteOtroPrograma] = await db.insert(cohorts).values([
+  const [cohorte, cohorteOtroPrograma] = await insertarCiclosDePrueba(db, [
     { programId, ...datosCohorte },
     { programId: otroPrograma.id, ...datosCohorte },
-  ]).returning();
+  ]);
   cohorteId = cohorte.id;
   cohorteOtroProgramaId = cohorteOtroPrograma.id;
 

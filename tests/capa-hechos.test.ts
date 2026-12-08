@@ -3,7 +3,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   calls,
-  cohorts,
   dealLineas,
   dealEtapaHistorial,
   deals,
@@ -22,6 +21,7 @@ import * as venta from "@/lib/queries/hechos/venta";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const RANGO = { desde: "2026-09-01", hasta: "2026-09-30" };
 
@@ -195,10 +195,10 @@ describe("capa de hechos", () => {
 
   // Atrapa ADR 0147: filtrar por la columna cohort_id omitía ventas con una línea vigente del ciclo pedido.
   it("filtrar ventas por cohorte incluye el deal con una línea de SKU de ese ciclo aunque su cohorte derivada sea otra (ADR 0147)", async () => {
-    const cohortes = await db.insert(cohorts).values([
+    const cohortes = await insertarCiclosDePrueba(db, [
       { programId, codigo: "C3", metaCupos: 10 },
       { programId, codigo: "C4", metaCupos: 10 },
-    ]).returning();
+    ]);
     const [skuC4] = await db.insert(skus).values({
       programId, cohortId: cohortes[1].id, nombre: "Virtual", slug: "virtual",
       codigo: "hechos_virtual_c4", precioListaUsd: "100", cuentaComoCupo: true,
@@ -223,11 +223,11 @@ describe("capa de hechos", () => {
   // Falla si, al agrupar varios programas por cohorte, un programa sin filtro suelta el filtro de cohorte de otro: el
   // programa filtrado a C4 abría también la fila C3 de su deal C3+C4 (revisión de Codex del PR #222, 525 fase 1).
   it("agendas de varios programas por cohorte: el programa filtrado a C4 solo abre C4 aunque el otro no filtre", async () => {
-    const cohortes = await db.insert(cohorts).values([
+    const cohortes = await insertarCiclosDePrueba(db, [
       { programId, codigo: "C3", metaCupos: 10 },
       { programId, codigo: "C4", metaCupos: 10 },
       { programId: otroProgramId, codigo: "B1", metaCupos: 10 },
-    ]).returning();
+    ]);
     const [skuC4] = await db.insert(skus).values({
       programId, cohortId: cohortes[1].id, nombre: "Virtual", slug: "virtual",
       codigo: "hechos_virtual_c4_agendas", precioListaUsd: "100", cuentaComoCupo: true,
@@ -285,10 +285,10 @@ describe("capa de hechos", () => {
     };
     await sembrarVenta(tercero, fuenteTercero, "tercero", false);
     const anulada = await sembrarVenta(programId, fuenteA, "anulada", true);
-    const [cohorteA, cohorteB] = (await db.insert(cohorts).values([
+    const [cohorteA, cohorteB] = (await insertarCiclosDePrueba(db, [
       { programId, codigo: "A1", metaCupos: 10 },
       { programId: otroProgramId, codigo: "B1", metaCupos: 10 },
-    ]).returning()).map((cohorte) => cohorte.id);
+    ])).map((cohorte) => cohorte.id);
     for (const id of [vigenteA.id, anulada.id]) await db.update(deals).set({ cohortId: cohorteA }).where(eq(deals.id, id));
     await db.update(deals).set({ cohortId: cohorteB }).where(eq(deals.programId, otroProgramId));
     return { vacio, cohorteA, cohorteB };

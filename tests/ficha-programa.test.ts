@@ -16,6 +16,7 @@ import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 100 — la tab Programa: la ficha del programa (ADR 0050).
@@ -105,7 +106,7 @@ beforeAll(async () => {
     { userId: b.id, programId: programaB },
   ]);
 
-  await db.insert(cohorts).values([
+  await insertarCiclosDePrueba(db, [
     {
       programId: programaA,
       codigo: "A-C1",

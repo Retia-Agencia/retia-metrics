@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import type { Session } from "next-auth";
 import {
-  calls, cohorts, cuentasPublicitarias, dealEtapaHistorial, deals, gastoPauta, leads, pautaObjetos, programs, sources,
+  calls, cuentasPublicitarias, dealEtapaHistorial, deals, gastoPauta, leads, pautaObjetos, programs, sources,
   submissions, users, usuariosProgramasAlcance,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -15,6 +15,7 @@ import { consultarDatos, ejecutarAcotado } from "@/lib/queries/mcp-lectura/consu
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -47,7 +48,7 @@ beforeAll(async () => {
   paidId = paid.id;
   closerId = closer.id;
   await db.insert(usuariosProgramasAlcance).values({ userId: paidId, programId: programaA });
-  const [cohorte] = await db.insert(cohorts).values({ programId: programaA, codigo: "L-1", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" }).returning();
+  const [cohorte] = await insertarCiclosDePrueba(db, { programId: programaA, codigo: "L-1", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" });
   const [fuente, fuenteB] = await db.insert(sources).values([
     { programId: programaA, nombre: "Formulario A" },
     { programId: programaB, nombre: "Formulario B" },

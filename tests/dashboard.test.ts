@@ -3,7 +3,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   calls,
-  cohorts,
   dealEtapaHistorial,
   deals,
   leads,
@@ -17,6 +16,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 004 — consultas del dashboard.
@@ -247,18 +247,14 @@ async function crearCohorteActiva(args: {
   fechaCierreVentas: string;
   metaLeadsDia?: number | null;
 }): Promise<string> {
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId: args.programId,
       codigo: args.codigo,
       metaCupos: args.metaCupos,
-      metaLeadsDia: args.metaLeadsDia ?? null,
       fechaInicioClases: args.fechaCierreVentas,
       fechaInicioVentas: args.fechaInicioVentas,
       fechaCierreVentas: args.fechaCierreVentas,
-    })
-    .returning();
+    });
   // ADR 0151: la meta de cupos y el inicio de clases son del SKU; la meta de leads, del programa.
   await skuVirtualDePrueba(db, c.id);
   if (args.metaLeadsDia != null) {
@@ -298,7 +294,7 @@ describe("cohorte sin fechaInicioVentas no inventa dias habiles (ADR 0022)", () 
     // cohorte cerrada nunca es la activa. Asi, si el programa solo tiene esa
     // cohorte cerrada, la vista devuelve null: no se inventa ninguna ventana ni
     // ningun dia habil a partir de un inicio que nadie declaro.
-    await db.insert(cohorts).values({
+    await insertarCiclosDePrueba(db, {
       programId: programaA,
       codigo: "C1",
       metaCupos: 20,

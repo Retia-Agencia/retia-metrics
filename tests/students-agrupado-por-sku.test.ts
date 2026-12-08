@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
+import { dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { pagosDeStudents } from "@/lib/queries/pagos-de-students";
 import { lineaVendidaCasaFiltro, studentsDelPrograma } from "@/lib/queries/estudiantes";
@@ -7,6 +7,7 @@ import { opcionesDeSkuYCiclo } from "@/lib/queries/opciones-de-sku";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 376 / 462 paso 4: Students agrupa por nombre de SKU (`app/(app)/p/[programa]/students/page.tsx`).
@@ -33,7 +34,7 @@ beforeEach(async () => {
   const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "students-sku", nombre: "Students SKU" }).returning();
   programId = programa.id;
   [ownerUserId] = (await db.insert(users).values({ email: "students-sku@retia.test", rol: "closer", closerId: "Students Sku" }).returning()).map((u) => u.id);
-  const [cohorte] = await db.insert(cohorts).values({ programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" }).returning();
+  const [cohorte] = await insertarCiclosDePrueba(db, { programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" });
   cohortC3 = cohorte.id;
   const filas = await db.insert(skus).values([
     { programId, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "1000", cuentaComoCupo: true, comisionPorcentaje: "10" },
@@ -103,10 +104,10 @@ describe("Students agrupado por nombre de SKU (462 paso 4)", () => {
   });
 
   it("el filtro de ciclo conserva solo la línea vendida del ciclo elegido", async () => {
-    const [c4] = await db.insert(cohorts).values({
+    const [c4] = await insertarCiclosDePrueba(db, {
       programId, codigo: "C4", metaCupos: 10, fechaInicioVentas: "2026-12-01",
       fechaCierreVentas: "2026-12-31", fechaInicioClases: "2027-01-05",
-    }).returning();
+    });
     const [skuC4] = await db.insert(skus).values({
       programId, nombre: "Uno a uno", slug: "uno-a-uno", cohortId: c4.id,
       codigo: "UNO-C4", precioListaUsd: "200", comisionPorcentaje: "5",

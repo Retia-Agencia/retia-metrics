@@ -7,12 +7,13 @@ import { confirmarArchivo, pedirSubida, verificarArchivo } from "@/lib/archivos"
 import { adjuntarComprobante, registrarAbono } from "@/lib/deals/abonos";
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { dealsConAbonoSinComprobante } from "@/lib/deals/abono-sin-comprobante";
-import { abonos, archivos, changeLog, cohorts, dealActividades, deals, leads, plataformasPago, programs, users } from "@/lib/db/schema";
+import { abonos, archivos, changeLog, dealActividades, deals, leads, plataformasPago, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -38,14 +39,14 @@ beforeEach(async () => {
   ]).returning();
   programId = programas[0].id;
   otroProgramId = programas[1].id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C1",
     metaCupos: 10,
     fechaInicioClases: "2026-11-01",
     fechaInicioVentas: "2026-10-01",
     fechaCierreVentas: "2026-10-31",
-  }).returning();
+  });
   cohortId = cohorte.id;
   await skuVirtualDePrueba(db, cohortId);
   const actores = await db.insert(users).values([

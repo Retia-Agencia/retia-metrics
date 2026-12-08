@@ -112,6 +112,17 @@ Dudas abiertas (no decididas en la fase 1):
 - La regla de ESLint no ve comparaciones en memoria (`x.cohortId === id`).
 - Las listas de hechos siguen mostrando la cohorte derivada, no todos los ciclos del deal.
 
+## Fase 5 (8-dic): el ciclo deja de guardar la meta, las clases y la meta de leads
+- Migración 0176: `cohorts` pierde `meta_cupos`, `fecha_inicio_clases` y `meta_leads_dia`. Se aplica después del deploy.
+  El periodo (`fecha_inicio_ventas`, `fecha_cierre_ventas`) y su `EXCLUDE` se quedan; `deals.cohort_id` también.
+- `sincronizarCiclo` solo escribe el periodo. Se retiran `crearCohorte`, `esquemaCohorte` y la opción `sinSkus`: no eran
+  puerta de la app (el ciclo nace en `crearSku`) y eran un segundo escritor de un periodo que ningún SKU respaldaba. Sus
+  tests salen (función retirada o duplicado de `catalogo-skus`); los fixtures siembran ciclos con
+  `insertarCiclosDePrueba` (tests/helpers/ciclo-de-prueba.ts), que pasa la meta y el inicio de clases al SKU virtual.
+- El `OR deals.cohort_id` de `dealEnCiclo` NO es redundante por construcción, contra lo que decía la duda de la fase 1:
+  quitar o anular la última línea deja el deal sin líneas y con su `cohort_id` (`escribirDerivados` no lo toca sin líneas
+  de cupo). Hoy 0 de 5.602 deals vigentes, pero el camino existe; el OR se queda.
+
 ## Done cuando
 - [x] Alcance decidido con Mani y escrito en un ADR que enmiende 0139 y 0140 (ADR 0151, 8-dic).
 - [ ] Fases 1, 2, 4 y 5 en main con CI verde; la 3 cuando exista el primer enlace de pago.

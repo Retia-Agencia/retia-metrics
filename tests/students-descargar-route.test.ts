@@ -6,6 +6,7 @@ import { lineasDeStudents } from "@/lib/students/lineas-de-students";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const auth = vi.fn();
 vi.mock("@/lib/auth", () => ({ auth }));
@@ -40,10 +41,10 @@ beforeEach(async () => {
     { email: "closer@example.test", rol: "closer", closerId: "Closer Dueño", nombre: "Closer Dueño" },
   ]).returning();
   ownerUserId = closer!.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01",
     fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01",
-  }).returning();
+  });
   [skuVirtual, skuUnoAUno] = (await db.insert(skus).values([
     { programId, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "1000", cuentaComoCupo: true, comisionPorcentaje: "10" },
     { programId, nombre: "Uno a uno", slug: "uno-a-uno", cohortId: cohorte.id, codigo: "UNO-C3", precioListaUsd: "200", comisionPorcentaje: "5" },

@@ -11,11 +11,7 @@ import {
   listarProgramas,
   reactivarPrograma,
 } from "@/lib/catalogo/programas";
-import {
-  crearCohorte,
-  esquemaCohorte,
-  listarCohortes,
-} from "@/lib/catalogo/cohortes";
+import { listarCohortes } from "@/lib/catalogo/cohortes";
 import {
   activarFuente,
   crearFuente,
@@ -24,6 +20,7 @@ import {
 } from "@/lib/catalogo/fuentes";
 import { programasActivos } from "@/lib/queries/programas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { guardarIntegracion, tokenCalendly } from "@/lib/integraciones";
 import { conectarCalendly, type FetchConCuerpo } from "@/lib/calendly/suscripcion";
 
@@ -355,12 +352,9 @@ describe("editar programa", () => {
 describe("desactivar y reactivar programa", () => {
   it("desactivar lo saca de los activos pero conserva su fila y sus cohortes", async () => {
     const creado = await crearProgramaActivo(db, gerenteId);
-    await crearCohorte(db, gerenteId, {
+    await insertarCiclosDePrueba(db, {
       programId: creado.id,
       codigo: "C1",
-      metaCupos: 30,
-      metaLeadsDia: 10,
-      fechaInicioClases: "2026-08-11",
       fechaInicioVentas: "2026-08-11",
       fechaCierreVentas: "2026-08-11",
     });
@@ -390,44 +384,6 @@ describe("desactivar y reactivar programa", () => {
 
 // ─────────────────────────────────────────────────────────── cohortes
 
-const cohorteBase = {
-  codigo: "C1",
-  metaCupos: 30,
-  metaLeadsDia: 12,
-  fechaInicioClases: "2026-08-11",
-  fechaInicioVentas: "2026-08-11",
-  fechaCierreVentas: "2026-08-11",
-};
-
-/** `cohorteBase` sin `fechaInicioVentas`, para probar la regla del ADR 0022. */
-function sinInicioVentas() {
-  const copia = { ...cohorteBase };
-  delete (copia as Partial<typeof cohorteBase>).fechaInicioVentas;
-  return copia;
-}
-
-describe("esquema de cohorte", () => {
-
-  it("una cohorte por definir puede quedar sin inicio de ventas", () => {
-    const cerrada = esquemaCohorte.safeParse({
-      ...sinInicioVentas(),
-      programId: "00000000-0000-0000-0000-000000000000",
-    });
-    expect(cerrada.success).toBe(true);
-    if (cerrada.success) expect(cerrada.data.fechaInicioVentas).toBeNull();
-  });
-
-  it("el cierre de ventas anterior al inicio no valida", () => {
-    const res = esquemaCohorte.safeParse({
-      ...cohorteBase,
-      programId: "00000000-0000-0000-0000-000000000000",
-      fechaInicioVentas: "2026-09-21",
-      fechaCierreVentas: "2026-08-14",
-    });
-    expect(res.success).toBe(false);
-  });
-});
-
 describe("cohortes de un programa", () => {
   let programId: string;
 
@@ -437,25 +393,9 @@ describe("cohortes de un programa", () => {
   });
 
   it("crea una cohorte y la lista solo bajo su programa", async () => {
-    const creada = await crearCohorte(db, gerenteId, { ...cohorteBase, programId });
+    const [creada] = await insertarCiclosDePrueba(db, { programId, codigo: "C1" });
     expect(creada.codigo).toBe("C1");
     const lista = await listarCohortes(db, programId);
     expect(lista.map((c) => c.id)).toContain(creada.id);
   });
-
-  it("dos programas distintos pueden tener cada uno su cohorte activa", async () => {
-    const otro = await crearPrograma(db, gerenteId, {
-      ...programaValido,
-      nombre: "Beta",
-      slug: "beta",
-    });
-    await crearCohorte(db, gerenteId, { ...cohorteBase, codigo: "C1", programId });
-    const okOtro = await crearCohorte(db, gerenteId, {
-      ...cohorteBase,
-      codigo: "C1",
-      programId: otro.id,
-    });
-    expect(okOtro.programId).toBe(otro.id);
-  });
-
 });

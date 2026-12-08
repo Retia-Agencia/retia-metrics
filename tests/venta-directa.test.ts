@@ -3,7 +3,6 @@ import { eq, sql } from "drizzle-orm";
 import {
   abonos,
   avisosEstudianteNuevo,
-  cohorts,
   deals,
   eventosMeta,
   integraciones,
@@ -20,6 +19,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let vaciar: () => Promise<void>;
@@ -48,14 +48,14 @@ beforeEach(async () => {
     nombre: `Venta directa ${secuencia}`,
   }).returning();
   programId = programa.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId,
     codigo: `C-${secuencia}`,
     metaCupos: 10,
     fechaInicioClases: "2026-12-01",
     fechaInicioVentas: "2026-10-01",
     fechaCierreVentas: "2026-11-30",
-  }).returning();
+  });
   cohortId = cohorte.id;
   await skuVirtualDePrueba(db, cohortId, "149");
   plataformaId = (await db.insert(plataformasPago).values({ nombre: `Hotmart ${secuencia}` }).returning())[0].id;

@@ -7,7 +7,6 @@ import {
 } from "@/lib/catalogo/reportes-whatsapp";
 import {
   changeLog,
-  cohorts,
   objetivos,
   programs,
   reportesWhatsapp,
@@ -16,6 +15,7 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -55,14 +55,14 @@ beforeEach(async () => {
     nombre: "Reporte WhatsApp",
   }).returning();
   programId = programa.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId,
     codigo: "R-1",
     metaCupos: 20,
     fechaInicioClases: "2026-11-01",
     fechaInicioVentas: "2026-10-01",
     fechaCierreVentas: "2026-11-01",
-  }).returning();
+  });
   cohortId = cohorte.id;
   const [gerente] = await db.insert(users).values({
     email: "gerente-reporte@retia.test",

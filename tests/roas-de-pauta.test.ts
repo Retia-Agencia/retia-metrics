@@ -3,7 +3,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as porSolicitud from "@/lib/db/por-solicitud";
-import { calls, cohorts, cuentasPublicitarias, deals, dealEtapaHistorial, gastoPauta, leads, pautaObjetos, programs, sources, submissions, tasasCambio, users } from "@/lib/db/schema";
+import { calls, cuentasPublicitarias, deals, dealEtapaHistorial, gastoPauta, leads, pautaObjetos, programs, sources, submissions, tasasCambio, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { listaDeMetrica, proyectarParaPauta } from "@/lib/queries/metricas-con-filas";
 import { estadoDeCobertura } from "@/lib/cobertura";
@@ -16,6 +16,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { esAdministrador, veLeadsDePauta } from "@/lib/auth/roles";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -336,10 +337,10 @@ describe("ROAS de Pauta por conjunto: cada pedido igual que leído solo", () => 
     const vacio = (await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "vacio-roas", nombre: "Vacío" }).returning())[0].id;
     // Las cohortes van al final: las líneas de prueba ya quedaron en la C0 de cada programa, así que solo los deals que se
     // marcan abajo son de estas.
-    const [cohorteA, cohorteB] = await db.insert(cohorts).values([
+    const [cohorteA, cohorteB] = await insertarCiclosDePrueba(db, [
       { programId, codigo: "C-A", metaCupos: 10 },
       { programId: otroProgramId, codigo: "C-B", metaCupos: 10 },
-    ]).returning();
+    ]);
     await db.update(deals).set({ cohortId: cohorteA.id }).where(eq(deals.id, dealCruce.id));
     await db.update(deals).set({ cohortId: cohorteB.id }).where(eq(deals.programId, otroProgramId));
     await db.insert(gastoPauta).values([

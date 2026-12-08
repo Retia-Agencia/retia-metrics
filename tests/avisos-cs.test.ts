@@ -7,7 +7,6 @@ import { moverEtapa } from "@/lib/deals/mover-etapa";
 import {
   avisosEstudianteNuevo,
   avisosEstudianteNuevoEnvios,
-  cohorts,
   deals,
   leads,
   miembrosPrograma,
@@ -19,6 +18,7 @@ import type { Db } from "@/lib/db/tipos";
 import { hoyEnBogota } from "@/lib/format";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -43,14 +43,14 @@ beforeEach(async () => {
   const [b] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "programa-b", nombre: "Programa B" }).returning();
   programaA = a.id;
   programaB = b.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId: programaA,
     codigo: "C-2026",
     metaCupos: 10,
     fechaInicioVentas: "2026-10-01",
     fechaCierreVentas: "2026-10-31",
     fechaInicioClases: "2026-11-01",
-  }).returning();
+  });
   cohorteA = cohorte.id;
   const insertados = await db.insert(users).values([
     { email: "gerente@retia.test", rol: "gerente" },

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
+import { dealEtapaHistorial, dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { leerVamosALlegar } from "@/lib/queries/vamos-a-llegar";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
@@ -9,6 +9,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 vi.mock("@/lib/db", () => ({ db: new Proxy({}, { get() { throw new Error("Este test solo admite PGlite explícito"); } }) }));
 
@@ -23,9 +24,9 @@ describe("419: paridad del norte con cierres del mes y de la cohorte", () => {
       { ...PROGRAMA_DE_PRUEBA, slug: "norte", nombre: "Norte" },
       { ...PROGRAMA_DE_PRUEBA, slug: "otro-norte", nombre: "Otro" },
     ]).returning();
-    const [c] = await db.insert(cohorts).values({
+    const [c] = await insertarCiclosDePrueba(db, {
       programId: p.id, codigo: "C1", metaCupos: 20, fechaInicioVentas: "2026-11-02", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01",
-    }).returning();
+    });
     let n = 0;
     async function venta(programId: string, dia: string, anulada = false, valor: string | null = "900") {
       const dueno = await duenoDePrueba(db, programId);
@@ -63,9 +64,9 @@ describe("419: paridad del norte con cierres del mes y de la cohorte", () => {
   // falla si el arreglo cambia la pertenencia de todos: Ventas del Hub con el filtro de cohorte sí cuenta el 1:1.
   it("un 1:1 vendido no aparece en la lista del Llevamos de la cohorte, y el total de la lista es Llevamos", async () => {
     const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "norte-cupo", nombre: "Norte cupo" }).returning();
-    const [c] = await db.insert(cohorts).values({
+    const [c] = await insertarCiclosDePrueba(db, {
       programId: p.id, codigo: "C2", metaCupos: 20, fechaInicioVentas: "2026-11-02", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01",
-    }).returning();
+    });
     const [unoAUno] = await db.insert(skus).values({
       programId: p.id, cohortId: c.id, nombre: "1:1", slug: "uno_a_uno", codigo: "norte_cupo_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false,
     }).returning();

@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq } from "drizzle-orm";
 import {
   calls,
-  cohorts,
   deals,
   leads,
   miembrosPrograma,
@@ -15,6 +14,7 @@ import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Descartar una suelta (`descartarLlamadaSueltaAccion`): se ANULA con motivo y rastro; misma reja que colgarla. Ver tambien la accion de asignar: `asignarLlamadaSueltaAccion` (decisión K2: la suelta se
@@ -87,17 +87,14 @@ beforeEach(async () => {
     { userId: closerDeB, programId: programaB },
   ]);
 
-  const [cohorteA] = await db
-    .insert(cohorts)
-    .values({
+  const [cohorteA] = await insertarCiclosDePrueba(db, {
       programId: programaA,
       codigo: "CA",
       metaCupos: 10,
       fechaInicioClases: "2026-11-01",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-10-30",
-    })
-    .returning();
+    });
 
   // Un lead con deal abierto en el programa A.
   const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "lead@correo.co", nombre: "Lead" }).returning();

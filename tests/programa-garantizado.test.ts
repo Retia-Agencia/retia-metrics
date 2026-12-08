@@ -7,6 +7,7 @@ import { esViolacionForanea, nombreDeConstraint } from "@/lib/db/errores";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 394, ADR 0125 — el programa de una fila hija lo garantiza la base (M4) y un programa con
@@ -41,7 +42,7 @@ beforeEach(async () => {
   programaB = b.id;
   [{ id: leadA }] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "a@correo.co" }).returning();
   [{ id: leadB }] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaB, emailNormalizado: "b@correo.co" }).returning();
-  [{ id: cohorteB }] = await db.insert(cohorts).values({ programId: programaB, codigo: "CB", metaCupos: 1 }).returning();
+  [{ id: cohorteB }] = await insertarCiclosDePrueba(db, { programId: programaB, codigo: "CB", metaCupos: 1 });
   [{ id: dealA }] = await db.insert(deals).values({ programId: programaA, leadId: leadA, etapa: "en_gestion" }).returning();
 });
 

@@ -2,7 +2,6 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   avisosPendientesCloserEnvios,
-  cohorts,
   dealEtapaHistorial,
   deals,
   leads,
@@ -29,6 +28,7 @@ vi.mock("@/lib/auth/guards", () => ({
 
 import { POST as listar } from "@/app/api/pendientes/avisos/route";
 import { POST as confirmar } from "@/app/api/pendientes/avisos/confirmar/route";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const SECRETO = "secreto-428";
 const anterior = process.env.SEMAFORO_SECRETO;
@@ -54,14 +54,14 @@ beforeEach(async () => {
   const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, nombre: "Tactical", slug: "tactical" }).returning();
   programId = programa.id;
   sourceId = (await db.insert(sources).values({ programId, nombre: "Formulario" }).returning())[0].id;
-  cohortId = (await db.insert(cohorts).values({
+  cohortId = (await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C1",
     metaCupos: 10,
     fechaInicioClases: "2026-12-01",
     fechaInicioVentas: "2026-10-01",
     fechaCierreVentas: "2026-11-30",
-  }).returning())[0].id;
+  }))[0].id;
   const cuentas = await db.insert(users).values([
     { email: "andrea@retia.test", nombre: "Andrea Pérez", rol: "closer", closerId: "Andrea" },
     { email: "maru@retia.test", nombre: "Maru Gómez", rol: "closer", closerId: "Maru" },

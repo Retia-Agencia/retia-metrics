@@ -7,7 +7,7 @@ import { diaDeCalendario } from "@/lib/dias-habiles";
 import type { CohorteVieja } from "@/lib/periodo";
 import { ventanasAnterioresEn } from "@/lib/queries/ventanas-de-cohortes";
 import { ventasDelFiltro, type VentaDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
-import { columnasCohorteConEstado, type EstadoCohorte } from "@/lib/cohortes/estado";
+import { columnasCohorteConEstado, type CohorteConEstado } from "@/lib/cohortes/estado";
 import { inicioClasesDelCicloSql } from "@/lib/cohortes/del-sku";
 import { hoyEnBogota } from "@/lib/format";
 
@@ -34,8 +34,6 @@ export interface OpcionDeCohorte {
   codigo: string;
   activa: boolean;
 }
-
-type CohorteConEstado = typeof cohorts.$inferSelect & { estado: EstadoCohorte };
 
 export interface CohorteDelHub {
   /** La elegida, o `null` con "Todas" (y en un programa sin cohortes). */

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, afterEach, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, cohorts, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { changeLog, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
@@ -10,6 +10,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -48,20 +49,11 @@ beforeEach(async () => {
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P" }).returning();
   programId = p.id;
   const base = { programId, metaCupos: 10 };
-  const [a] = await db
-    .insert(cohorts)
-    .values({ ...base, codigo: "Agosto", fechaInicioClases: "2026-08-15", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-08-10" })
-    .returning();
+  const [a] = await insertarCiclosDePrueba(db, { ...base, codigo: "Agosto", fechaInicioClases: "2026-08-15", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-08-10" });
   agosto = a.id;
-  const [s] = await db
-    .insert(cohorts)
-    .values({ ...base, codigo: "Septiembre", fechaInicioClases: "2026-09-15", fechaInicioVentas: "2026-08-11", fechaCierreVentas: "2026-09-10" })
-    .returning();
+  const [s] = await insertarCiclosDePrueba(db, { ...base, codigo: "Septiembre", fechaInicioClases: "2026-09-15", fechaInicioVentas: "2026-08-11", fechaCierreVentas: "2026-09-10" });
   septiembre = s.id;
-  const [o] = await db
-    .insert(cohorts)
-    .values({ ...base, codigo: "Octubre", fechaInicioClases: "2026-10-15", fechaInicioVentas: "2026-09-11", fechaCierreVentas: "2999-12-31" })
-    .returning();
+  const [o] = await insertarCiclosDePrueba(db, { ...base, codigo: "Octubre", fechaInicioClases: "2026-10-15", fechaInicioVentas: "2026-09-11", fechaCierreVentas: "2999-12-31" });
   octubre = o.id;
   await Promise.all([agosto, septiembre, octubre].map((id) => skuVirtualDePrueba(db, id)));
   const [u] = await db.insert(users).values({ email: "maru@retiagrowth.com", rol: "closer", closerId: "Maru" }).returning();
@@ -222,10 +214,7 @@ describe("estudiantesDe: Students es una consulta sobre la etapa", () => {
   it("una cohorte de otro programa no devuelve a nadie del programa pedido", async () => {
     await nuevoDeal("ganado_parcial");
     const [otroProg] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "q", nombre: "Q" }).returning();
-    const [ajena] = await db
-      .insert(cohorts)
-      .values({ programId: otroProg.id, codigo: "Q1", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" })
-      .returning();
+    const [ajena] = await insertarCiclosDePrueba(db, { programId: otroProg.id, codigo: "Q1", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" });
     expect(await estudiantesDe(db, programId, { cicloId: ajena.id })).toHaveLength(0);
   });
 

@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
+import { dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ventasDelRangoConValor } from "@/lib/queries/dashboard";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -28,10 +29,10 @@ beforeEach(async () => {
   ]).returning();
   programId = programa.id;
   [ownerUserId] = (await db.insert(users).values({ email: "sku-hub@retia.test", rol: "closer", closerId: "SKU Hub" }).returning()).map((fila) => fila.id);
-  const [cohorte, cohorteAjena] = await db.insert(cohorts).values([
+  const [cohorte, cohorteAjena] = await insertarCiclosDePrueba(db, [
     { programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" },
     { programId: ajeno.id, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" },
-  ]).returning();
+  ]);
   const filas = await db.insert(skus).values([
     { programId, nombre: "Virtual C3", slug: "virtual-c3", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "200", cuentaComoCupo: true },
     { programId, nombre: "Uno a uno C3", slug: "uno-a-uno-c3", cohortId: cohorte.id, codigo: "UNO-C3", precioListaUsd: "100", cuentaComoCupo: true },

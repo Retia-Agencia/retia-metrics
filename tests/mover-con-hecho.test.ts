@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { abonos, calls, cohorts, dealActividades, dealEtapaHistorial, deals, leads, motivos, plataformasPago, programs, users } from "@/lib/db/schema";
+import { abonos, calls, dealActividades, dealEtapaHistorial, deals, leads, motivos, plataformasPago, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { resolverMotivoLibre } from "@/lib/deals/resolver-motivo-libre";
@@ -12,6 +12,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -36,14 +37,14 @@ beforeEach(async () => {
     slug: "mover-con-hecho",
     nombre: "Mover con hecho",
   }).returning())[0].id;
-  cohortId = (await db.insert(cohorts).values({
+  cohortId = (await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C1",
     metaCupos: 10,
     fechaInicioClases: "2026-12-01",
     fechaInicioVentas: "2026-09-01",
     fechaCierreVentas: "2026-11-30",
-  }).returning())[0].id;
+  }))[0].id;
   await skuVirtualDePrueba(db, cohortId);
   closerId = (await db.insert(users).values({ email: "closer-mover-hecho@retia.co", rol: "closer" }).returning())[0].id;
   motivoOtroId = (await db.insert(motivos).values({ nombre: "Otro", tipo: "reagenda", pideTexto: true }).returning())[0].id;

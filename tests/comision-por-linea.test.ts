@@ -1,13 +1,14 @@
 /** Comisión por línea: valor por el % congelado de cada línea, congelado al primer abono. Es base porque el % se congela en deal_lineas. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
+import { dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { congelarComisionDeLineas } from "@/lib/deals/comision-de-linea";
 import { comisionesDeDeals } from "@/lib/queries/comision";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -26,7 +27,7 @@ beforeEach(async () => {
   const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "com-linea", nombre: "Comisión por línea" }).returning();
   programId = programa.id;
   [ownerUserId] = (await db.insert(users).values({ email: "com-linea@retia.test", rol: "closer", closerId: "Com Linea" }).returning()).map((u) => u.id);
-  const [cohorte] = await db.insert(cohorts).values({ programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" }).returning();
+  const [cohorte] = await insertarCiclosDePrueba(db, { programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" });
   const filas = await db.insert(skus).values([
     { programId, nombre: "Virtual C3", slug: "virtual-c3", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "1000", cuentaComoCupo: true, comisionPorcentaje: "10" },
     { programId, nombre: "Uno a uno C3", slug: "uno-a-uno-c3", cohortId: cohorte.id, codigo: "UNO-C3", precioListaUsd: "200", cuentaComoCupo: false, comisionPorcentaje: "5" },

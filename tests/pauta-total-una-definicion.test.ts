@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "next-auth";
-import { calls, cohorts, deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
+import { calls, deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { resumenDelHubMcp } from "@/lib/mcp/herramientas/metricas";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
@@ -11,6 +11,7 @@ import { hoyEnBogota } from "@/lib/format";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * D-13 (auditoría 18-nov): la columna Total de Pauta de la pantalla («Todas») y la de `resumen_del_hub` salían de
@@ -54,9 +55,9 @@ beforeEach(async () => {
   await db.insert(sources).values({ programId, nombre: "Fuente" });
   const [g] = await db.insert(users).values({ email: "gerente-total@retia.test", rol: "gerente" }).returning();
   gerenteId = g.id;
-  [{ id: c1 }] = await db.insert(cohorts).values({
+  [{ id: c1 }] = await insertarCiclosDePrueba(db, {
     programId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-11-01",
-    fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01", }).returning();
+    fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01", });
   await agenda(c1);
   await agenda(c1);
   await agenda(null);

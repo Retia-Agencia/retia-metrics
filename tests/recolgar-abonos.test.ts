@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
-import { abonos, cohorts, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
+import { abonos, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { recolgarAbonos } from "@/lib/deals/recolgar-abonos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db, cerrar: () => Promise<void>, vaciar: () => Promise<void>;
 beforeAll(async () => ({ db, cerrar, vaciar } = await crearBaseReutilizable()));
@@ -14,7 +15,7 @@ afterAll(async () => cerrar());
 it("reporta ambigüedad con dos líneas anuladas pagadas y dos vigentes del mismo SKU, y el flag desempata", async () => {
   const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "recolgado", nombre: "Recolgado" }).returning();
   const [actor] = await db.insert(users).values({ email: "recolgado@test.local", rol: "developer" }).returning();
-  const [cohorte] = await db.insert(cohorts).values({ programId: programa.id, codigo: "C1", metaCupos: 10 }).returning();
+  const [cohorte] = await insertarCiclosDePrueba(db, { programId: programa.id, codigo: "C1", metaCupos: 10 });
   const [sku] = await db.insert(skus).values({ programId: programa.id, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "VIRTUAL-C1", precioListaUsd: "100" }).returning();
   const [lead] = await db.insert(leads).values({ programId: programa.id, emailNormalizado: "recolgado@test.local", entrada: "crm", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA }).returning();
   const [deal] = await db.insert(deals).values({ leadId: lead.id, programId: programa.id, etapa: "ganado_parcial", ownerUserId: actor.id }).returning();

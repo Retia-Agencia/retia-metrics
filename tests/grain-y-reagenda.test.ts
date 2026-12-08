@@ -3,7 +3,6 @@ import { and, eq } from "drizzle-orm";
 import {
   calls,
   changeLog,
-  cohorts,
   dealActividades,
   dealEtapaHistorial,
   deals,
@@ -19,6 +18,7 @@ import { marcarFallida, pegarGrain } from "@/lib/deals/llamadas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Tickets 058 y 059 — Pegar el Grain **es** decir que la llamada sucedió, y una
@@ -60,16 +60,13 @@ beforeEach(async () => {
     .values({ ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P" })
     .returning();
   programId = p.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-10-01",
       fechaCierreVentas: "2026-09-30",
-    })
-    .returning();
+    });
   cohortId = c.id;
   const [l] = await db
     .insert(leads)

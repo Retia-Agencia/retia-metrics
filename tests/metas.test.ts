@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { cohorts, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { armarMetasDelMes, leerMetasDelMes, moverMes, nombreDelMes, type CohorteParaMetas } from "@/lib/queries/metas";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const cohorteBase: CohorteParaMetas = {
   id: "c-1",
@@ -131,10 +132,10 @@ describe("146: lectura de metas con ventas reales", () => {
     ]).returning();
     [programaA, programaB] = programas.map((programa) => programa.id);
     [ownerId] = (await db.insert(users).values({ email: "metas@example.test", rol: "closer", closerId: "Meta" }).returning()).map((usuario) => usuario.id);
-    const cohortes = await db.insert(cohorts).values([
+    const cohortes = await insertarCiclosDePrueba(db, [
       { programId: programaA, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
       { programId: programaA, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-11-01", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-10-31" },
-    ]).returning();
+    ]);
     [cohorte1, cohorte2] = cohortes.map((cohorte) => cohorte.id);
     await Promise.all(cohortes.map((cohorte) => skuVirtualDePrueba(db, cohorte.id)));
 

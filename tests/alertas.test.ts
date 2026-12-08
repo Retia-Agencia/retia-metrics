@@ -9,6 +9,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 147: alertas por persistencia. Una métrica del semáforo de la meta caída N días hábiles
@@ -84,9 +85,9 @@ describe("los umbrales y las alertas del programa", () => {
       { email: "g@a147.test", rol: "gerente" },
       { email: "c@a147.test", rol: "closer", closerId: "Caro" },
     ]).returning()).map((u) => u.id);
-    const [c] = await db.insert(cohorts).values({
+    const [c] = await insertarCiclosDePrueba(db, {
       programId: programaA, codigo: "C1", metaCupos: 22, fechaInicioClases: "2026-11-02",
-      fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-10-30", }).returning();
+      fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-10-30", });
     // La meta del ciclo se lee de sus SKUs con cupo (525 fase 2b).
     await skuVirtualDePrueba(db, c.id);
     // Una sola venta, el 1-oct: después todo queda bajo el 80 %.

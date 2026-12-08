@@ -1,11 +1,12 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { calls, cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, sources, submissions, users } from "@/lib/db/schema";
+import { calls, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const auth = vi.fn();
 vi.mock("@/lib/auth", () => ({ auth }));
@@ -137,7 +138,7 @@ describe("GET /p/[programa]/hub/lista.csv", () => {
   // Falla si el CSV arma su propia entrada y se salta un filtro que la pantalla sí lee (`sku_nombre` se saltaba):
   // el archivo exportaría las ventas de todos los SKUs mientras la lista muestra las de uno.
   it("el CSV de una lista filtrada por SKU trae solo las filas de ese SKU", async () => {
-    const [ciclo] = await db.insert(cohorts).values({ programId, codigo: "C1", metaCupos: 10 }).returning();
+    const [ciclo] = await insertarCiclosDePrueba(db, { programId, codigo: "C1", metaCupos: 10 });
     const [virtual, presencial] = await db.insert(skus).values([
       { programId, cohortId: ciclo.id, nombre: "Virtual", slug: "virtual", codigo: "csv_virtual", precioListaUsd: "1000", cuentaComoCupo: true },
       { programId, cohortId: ciclo.id, nombre: "Presencial", slug: "presencial", codigo: "csv_presencial", precioListaUsd: "2000", cuentaComoCupo: true },

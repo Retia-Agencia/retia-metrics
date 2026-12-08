@@ -4,7 +4,6 @@ import {
   abonos,
   calls,
   changeLog,
-  cohorts,
   dealActividades,
   dealEtapaHistorial,
   deals,
@@ -30,6 +29,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * ADR 0059 y ticket 078 — el escritor de lo historico.
@@ -67,10 +67,10 @@ beforeEach(async () => {
     .returning();
   programa = p.id;
   otroPrograma = q.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId: programa, codigo: "C1", metaCupos: 10,
     fechaInicioClases: "2026-09-01", fechaInicioVentas: "2026-07-01",
-    fechaCierreVentas: "2026-08-31", }).returning();
+    fechaCierreVentas: "2026-08-31", });
   cohortId = cohorte.id;
   await skuVirtualDePrueba(db, cohortId);
   const [l] = await db

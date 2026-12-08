@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { calls, cohorts, dealActividades, dealEtapaHistorial, deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
+import { calls, dealActividades, dealEtapaHistorial, deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { VistaDelTablero } from "@/lib/deals/etapas";
 import { canalDeLead, canalDeLeadSql, entradaAEtapaActualSql, entradasAEtapaActual, fechaLlamadaAgendadaVigenteSql, paginaDelTablero, tableroKanban, type FiltrosKanban } from "@/lib/queries/kanban";
@@ -8,6 +8,7 @@ import { ultimaActividadPorDeal, ultimaActividadSql } from "@/lib/queries/ultima
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -27,10 +28,10 @@ beforeEach(async () => {
     { ...PROGRAMA_DE_PRUEBA, slug: "paginado-otro", nombre: "Otro" },
   ]).returning();
   programId = programa.id;
-  const [c1, c2] = await db.insert(cohorts).values([
+  const [c1, c2] = await insertarCiclosDePrueba(db, [
     { programId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-12-01", fechaInicioClases: "2026-12-02" },
     { programId, codigo: "C2", metaCupos: 10, fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-09-01", fechaInicioClases: "2026-09-02" },
-  ]).returning();
+  ]);
   cohorte1 = c1.id;
   cohorte2 = c2.id;
   const [u1, u2] = await db.insert(users).values([

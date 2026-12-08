@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, cohorts, dealEtapaHistorial, deals, leads, objetivos, programs, sources, submissions } from "@/lib/db/schema";
+import { calls, dealEtapaHistorial, deals, leads, objetivos, programs, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import {
   armarCumplimiento,
@@ -11,6 +11,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const base: EntradaDeCumplimiento = {
   hoy: "2026-11-06",
@@ -98,14 +99,14 @@ beforeEach(async () => vaciar());
 
 async function sembrarPrograma(slug: string, cantidad: number) {
   const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug, nombre: slug }).returning();
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId: programa.id,
     codigo: `C-${slug}`,
     metaCupos: 10,
     fechaInicioClases: "2026-12-01",
     fechaInicioVentas: "2026-11-02",
     fechaCierreVentas: "2026-11-06",
-  }).returning();
+  });
   const [fuente] = await db.insert(sources).values({ programId: programa.id, nombre: `Fuente ${slug}` }).returning();
   const ownerUserId = await duenoDePrueba(db, programa.id);
   await db.insert(objetivos).values([

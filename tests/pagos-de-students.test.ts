@@ -1,12 +1,13 @@
 import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, dealLineas, deals, enlacesPago, leads, plataformasPago, programs, skus, users } from "@/lib/db/schema";
+import { dealLineas, deals, enlacesPago, leads, plataformasPago, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { pagosDeStudents } from "@/lib/queries/pagos-de-students";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -35,9 +36,7 @@ beforeEach(async () => {
   programId = programa.id;
   otroProgramaId = otroPrograma.id;
 
-  const [cohorte, otraCohorte] = await db
-    .insert(cohorts)
-    .values([
+  const [cohorte, otraCohorte] = await insertarCiclosDePrueba(db, [
       {
         programId,
         codigo: "P-1",
@@ -54,8 +53,7 @@ beforeEach(async () => {
         fechaCierreVentas: "2026-10-31",
         fechaInicioClases: "2026-11-10",
       },
-    ])
-    .returning();
+    ]);
   cohortId = cohorte.id;
   await skuVirtualDePrueba(db, cohorte.id, "1200");
   await skuVirtualDePrueba(db, otraCohorte.id, "900");

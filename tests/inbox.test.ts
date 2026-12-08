@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import {
   abonos,
   calls,
-  cohorts,
   dealActividades,
   deals,
   leads,
@@ -21,6 +20,7 @@ import { inboxDelPrograma } from "@/lib/queries/inbox";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 071: `inboxDelPrograma`, el read model del Inbox. Cada bucket con su caso positivo
@@ -56,17 +56,14 @@ beforeEach(async () => {
   programId = p.id;
   const [p2] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "q", nombre: "Q" }).returning();
   otroProgramId = p2.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-11-01",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-10-30",
-    })
-    .returning();
+    });
   cohortId = c.id;
   const [s] = await db.insert(sources).values({ programId, nombre: "Typeform", tipo: "google_sheet" }).returning();
   sourceId = s.id;

@@ -3,7 +3,7 @@ import { db as dbDeLaApp } from "@/lib/db";
 import { cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
-import { columnasCohorteConEstado, estadoDeCohorteSql, type EstadoCohorte } from "@/lib/cohortes/estado";
+import { columnasCohorteConEstado, estadoDeCohorteSql, type CohorteConEstado } from "@/lib/cohortes/estado";
 import { hoyEnBogota } from "@/lib/format";
 
 /**
@@ -12,8 +12,8 @@ import { hoyEnBogota } from "@/lib/format";
  * correr los tests sobre PGlite sin Neon, igual que `lib/queries/programas.ts`.
  */
 
-/** Fila completa de una cohorte, tal como la devuelve la base. */
-export type Cohorte = typeof cohorts.$inferSelect & { estado: EstadoCohorte };
+/** Fila completa de una cohorte, como la leen sus lectores (`columnasCohorteConEstado`). */
+export type Cohorte = CohorteConEstado;
 
 /**
  * La cohorte activa de un programa, o `null` si no hay ninguna. Nunca revienta si

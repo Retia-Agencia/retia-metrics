@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { leadsDelRango } from "@/lib/queries/dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 378: el panel «Configuración» de Hoy y la sección de objetivos del ciclo guardan por las acciones de siempre
@@ -39,9 +40,8 @@ beforeEach(async () => {
   gerenteId = g.id;
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "hoy-a", nombre: "Hoy A" }).returning();
   programId = p.id;
-  const [c] = await db.insert(cohorts).values({
-    programId, codigo: "C1", metaCupos: 50, metaLeadsDia: null,
-    fechaInicioClases: "2026-11-20", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-11-06", }).returning();
+  const [c] = await insertarCiclosDePrueba(db, {
+    programId, codigo: "C1", metaCupos: 50, fechaInicioClases: "2026-11-20", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-11-06", });
   cohortId = c.id;
 });
 
@@ -68,11 +68,10 @@ describe("378: guardar los supuestos de Hoy", () => {
   });
 
   // Falla si el Hub deja de leer la meta de leads del programa (fase 2b) o si, al vaciarla en la pestaña Programa
-  // (fase 4a), muestra 0 o la meta vieja en vez de «—». El ciclo ya no la escribe: un 80 viejo en su espejo no cuenta.
+  // (fase 4a), muestra 0 o la meta vieja en vez de «—».
   it("vaciar la meta de leads en el programa deja el Hub en «—», y fijarla lo devuelve", async () => {
     auth.mockResolvedValue(sesion("gerente", gerenteId));
     const { editarProgramaAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
-    await db.update(cohorts).set({ metaLeadsDia: 80 }).where(eq(cohorts.id, cohortId));
     const [p] = await db.select().from(programs).where(eq(programs.id, programId));
     const entrada = { nombre: p.nombre, slug: p.slug, webUrl: "", calendlyUrl: "" };
     const hub = () => leadsDelRango({ programId, rango: { desde: "2026-10-05", hasta: "2026-10-09" } }, db);

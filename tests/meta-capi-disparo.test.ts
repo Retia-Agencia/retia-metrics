@@ -1,11 +1,12 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, deals, eventosMeta, integraciones, leads, programs, users } from "@/lib/db/schema";
+import { deals, eventosMeta, integraciones, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let vaciar: () => Promise<void>;
@@ -26,11 +27,11 @@ async function nuevo(input: { encendido: boolean; cortesia?: boolean }) {
     config: { datasetId: `${secuencia}`, encendido: input.encendido },
   });
   const [dueno] = await db.insert(users).values({ email: `dueno-${secuencia}@retia.co`, rol: "closer" }).returning();
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId: programa.id, codigo: `C${secuencia}`, metaCupos: 10,
     fechaInicioVentas: "2026-10-01", fechaInicioClases: "2026-12-01",
     fechaCierreVentas: "2026-11-30",
-  }).returning();
+  });
   const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa.id, emailNormalizado: `p${secuencia}@retia.co` }).returning();
   const [deal] = await db.insert(deals).values({
     programId: programa.id, leadId: lead.id, cortesia: input.cortesia ?? false,

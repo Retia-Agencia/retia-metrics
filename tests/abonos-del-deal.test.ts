@@ -57,17 +57,14 @@ beforeEach(async () => {
     .values({ ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P" })
     .returning();
   programId = p.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-10-01",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-09-30",
-    })
-    .returning();
+    });
   cohortId = c.id;
   await db.insert(skus).values({
     programId, nombre: "Programa virtual", slug: "programa_virtual",
@@ -640,10 +637,7 @@ describe("registrarAbono: la cohorte se asigna sola la primera vez que el deal r
   });
 
   it("un deal que ya tiene cohorte no se toca", async () => {
-    const [otra] = await db
-      .insert(cohorts)
-      .values({ programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" })
-      .returning();
+    const [otra] = await insertarCiclosDePrueba(db, { programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" });
     await skuVirtualDePrueba(db, otra.id);
     const dealId = await nuevoDeal("atendido", { cohortId: otra.id });
     const r = await registrarAbono(db, comoCloser(), abono(dealId, "300"));
@@ -655,6 +649,7 @@ describe("registrarAbono: la cohorte se asigna sola la primera vez que el deal r
 });
 
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.

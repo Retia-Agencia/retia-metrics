@@ -1,6 +1,6 @@
-import type { cohorts } from "@/lib/db/schema";
+import type { CohorteConEstado } from "@/lib/cohortes/estado";
 
-type FilaDeCohorte = Pick<typeof cohorts.$inferSelect, "id" | "fechaInicioClases" | "fechaInicioVentas" | "fechaCierreVentas">;
+type FilaDeCohorte = Pick<CohorteConEstado, "id" | "fechaInicioClases" | "fechaInicioVentas" | "fechaCierreVentas">;
 
 export interface VentanaAnterior {
   id: string;

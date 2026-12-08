@@ -6,6 +6,7 @@ import { hoyEnBogota } from "@/lib/format";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -57,7 +58,7 @@ describe("estado deducido de la ventana de la cohorte", () => {
         slug: `borde-${caso.codigo.toLowerCase()}`,
         nombre: `Borde ${caso.codigo}`,
       }).returning();
-      await db.insert(cohorts).values({
+      await insertarCiclosDePrueba(db, {
         programId: programa.id,
         codigo: caso.codigo,
         metaCupos: 10,
@@ -82,7 +83,7 @@ describe("estado deducido de la ventana de la cohorte", () => {
   it("cohorteActiva sigue la ventana del dia de Bogota", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-21T04:30:00.000Z"));
-    await db.insert(cohorts).values([
+    await insertarCiclosDePrueba(db, [
       { programId, codigo: "CERRADA", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-19" },
       { programId, codigo: "ACTIVA", metaCupos: 10, fechaInicioVentas: "2026-11-20", fechaCierreVentas: "2026-11-20" },
       { programId, codigo: "FUTURA", metaCupos: 10, fechaInicioVentas: "2026-11-21", fechaCierreVentas: null },

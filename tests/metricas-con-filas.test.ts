@@ -1,6 +1,6 @@
 import { abonoDePrueba, lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, cohorts, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { calls, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cajaRecaudada, embudoDelRango, leadsDelRango, sinResultadoDelRango } from "@/lib/queries/dashboard";
 import { desglosesDelResumen, listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA, type Metrica, type FilaDeMetrica } from "@/lib/queries/metricas-con-filas";
@@ -11,6 +11,7 @@ import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import { crearBaseDePrueba } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -329,10 +330,10 @@ describe("ticket 148: listas de contratado y sin resultado", () => {
   }
 
   it("contratado suma el valor de sus filas y cohorte acota sin incluir cortesía, anulado ni otro programa", async () => {
-    const cohortes = await db.insert(cohorts).values([
+    const cohortes = await insertarCiclosDePrueba(db, [
       { programId: prog, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-11-01", fechaCierreVentas: "2026-10-31" },
       { programId: prog, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-30" },
-    ]).returning();
+    ]);
     await vender(prog, { cohortId: cohortes[0].id, valorVendidoUsd: "80" });
     await vender(prog, { cohortId: cohortes[1].id, valorVendidoUsd: "70" });
     await vender(prog, { cohortId: cohortes[0].id, valorVendidoUsd: "0", cortesia: true });

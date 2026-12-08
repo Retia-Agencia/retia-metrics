@@ -4,7 +4,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, afterEach, vi } 
 import { eq } from "drizzle-orm";
 import {
   changeLog,
-  cohorts,
   dealActividades,
   dealLineas,
   deals,
@@ -20,6 +19,7 @@ import { descuentoDeDeal } from "@/lib/queries/saldo";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -90,17 +90,14 @@ beforeEach(async () => {
     .values({ ...PROGRAMA_DE_PRUEBA, slug: "ticket-134", nombre: "Ticket 134" })
     .returning();
   programId = programa.id;
-  const [cohorte] = await db
-    .insert(cohorts)
-    .values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C2",
       metaCupos: 30,
       fechaInicioClases: "2026-11-01",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-10-31",
-    })
-    .returning();
+    });
   cohortId = cohorte.id;
   await skuVirtualDePrueba(db, cohortId, "797");
   const [closer] = await db

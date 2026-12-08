@@ -3,7 +3,6 @@ import { and, eq } from "drizzle-orm";
 import {
   calls,
   changeLog,
-  cohorts,
   dealEtapaHistorial,
   deals,
   leads,
@@ -56,16 +55,13 @@ beforeEach(async () => {
     .values({ ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P" })
     .returning();
   programId = p.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-10-01",
       fechaCierreVentas: "2026-09-30",
-    })
-    .returning();
+    });
   cohortId = c.id;
   const [l] = await db
     .insert(leads)
@@ -529,3 +525,4 @@ describe("reagendarLlamada: cierra la cita vieja y crea la nueva (ticket 177)", 
 });
 
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";

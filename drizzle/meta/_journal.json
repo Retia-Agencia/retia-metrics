@@ -1233,6 +1233,13 @@
       "when": 1796739009074,
       "tag": "0175_meta_leads_del_programa_opcional_525",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1796742745724,
+      "tag": "0176_ciclo_sin_meta_ni_clases_525",
+      "breakpoints": true
     }
   ]
 }

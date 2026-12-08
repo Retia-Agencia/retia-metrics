@@ -155,12 +155,12 @@ export async function crearSku(db: Db, actorId: string, input: EntradaSku, orige
     const datos = esquemaSku.parse(input);
     return db.transaction(async (txBase) => {
       const tx = txBase as Db;
-      const [programa] = await tx.select({ slug: programs.slug, metaLeadsDia: programs.metaLeadsDia })
+      const [programa] = await tx.select({ slug: programs.slug })
         .from(programs).where(eq(programs.id, datos.programId));
       if (!programa) throw new ErrorDeApp("No existe el programa.", 404);
       const codigoCohorte = `C${datos.cohorteN}`;
       let herencia: HerenciaDeUmbrales | null = null;
-      // FOR UPDATE: un SKU nuevo en un ciclo existente cambia su espejo; ver `bloquearCiclo`. Un ciclo nuevo lo crea
+      // FOR UPDATE: un SKU nuevo en un ciclo existente cambia su periodo; ver `bloquearCiclo`. Un ciclo nuevo lo crea
       // esta transaccion y nadie mas lo ve hasta que confirme (dos altas del mismo ciclo chocan en su indice unico).
       let [cohorte] = await tx.select().from(cohorts).where(and(
         eq(cohorts.programId, datos.programId), eq(cohorts.codigo, codigoCohorte),
@@ -169,18 +169,14 @@ export async function crearSku(db: Db, actorId: string, input: EntradaSku, orige
         if (!datos.cuentaComoCupo) {
           throw new ErrorDeCampo(`La cohorte ${codigoCohorte} es nueva: nace con un SKU que cuenta como cupo.`, 400, "cuentaComoCupo");
         }
-        // El esquema ya exigió ventana y meta a un SKU con cupo. La meta de leads por día no se declara aquí: es del
-        // programa (ADR 0151 punto 5) y el ciclo nace con una copia de ella, para que el Hub, que hasta la fase 2b
-        // lee la del ciclo, no vea dos valores.
+        // El esquema ya exigió ventana y meta a un SKU con cupo. El ciclo nace con el periodo de ese SKU; la meta y el
+        // inicio de clases se quedan en el SKU y la meta de leads en el programa (ADR 0151 puntos 1 y 5).
         const cohortId = crypto.randomUUID();
         const valoresCohorte = {
           programId: datos.programId,
           codigo: codigoCohorte,
-          metaCupos: datos.metaCupos as number,
-          metaLeadsDia: programa.metaLeadsDia,
           fechaInicioVentas: datos.fechaInicioVentas,
           fechaCierreVentas: datos.fechaCierreVentas,
-          fechaInicioClases: datos.fechaInicioClases,
         };
         [cohorte] = await tx.insert(cohorts).values({ id: cohortId, ...valoresCohorte }).returning();
         await tx.insert(changeLog).values(rastroDeAlta("cohorts", cohortId, codigoCohorte, actorId, valoresCohorte, origen));
@@ -281,7 +277,7 @@ export async function editarSku(db: Db, actorId: string, id: string, input: Entr
 }
 
 /**
- * Activar o desactivar no mueve el espejo del ciclo: el periodo y la meta cuentan los SKUs en cualquier estado
+ * Activar o desactivar no mueve el periodo del ciclo: el periodo y la meta cuentan los SKUs en cualquier estado
  * (ADR 0151 punto 2), así que no llama `sincronizarCiclo`.
  */
 async function cambiarActivo(db: Db, actorId: string, id: string, activo: boolean, origen: OrigenOperativo) {

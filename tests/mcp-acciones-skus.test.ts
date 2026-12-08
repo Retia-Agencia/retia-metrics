@@ -10,6 +10,7 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
@@ -71,14 +72,14 @@ beforeEach(async () => {
   tokens.closerOtroPrograma = await emitir(otroPrograma, "Otro");
   tokens.paid = await emitir(paid, "Paid");
 
-  cohorteId = (await db.insert(cohorts).values({
+  cohorteId = (await insertarCiclosDePrueba(db, {
     programId, codigo: "C1", metaCupos: 10,
     fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31",
-  }).returning())[0].id;
-  const otraCohorte = (await db.insert(cohorts).values({
+  }))[0].id;
+  const otraCohorte = (await insertarCiclosDePrueba(db, {
     programId: otroProgramId, codigo: "C1", metaCupos: 10,
     fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31",
-  }).returning())[0].id;
+  }))[0].id;
   [skuBaseId, skuExtraId, skuAjenoId] = (await db.insert(skus).values([
     {
       programId, nombre: "Base", slug: "base", cohortId: cohorteId, codigo: "skus_a_base_c1", precioListaUsd: "797", cuentaComoCupo: true, comisionPorcentaje: "10",

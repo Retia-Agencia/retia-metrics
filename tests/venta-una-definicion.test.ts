@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cohorts, dealEtapaHistorial, deals, leads, programs } from "@/lib/db/schema";
+import { dealEtapaHistorial, deals, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { metaDeHoy } from "@/lib/dias-habiles";
@@ -19,6 +19,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 352 (ADR 0115 N1, N2): la venta tiene UNA definicion (deal hoy en Abonado o Completo, dia de su
@@ -46,9 +47,9 @@ beforeEach(async () => {
   await vaciar();
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p352", nombre: "P352" }).returning();
   programId = p.id;
-  const [c] = await db.insert(cohorts).values({
+  const [c] = await insertarCiclosDePrueba(db, {
     programId, codigo: "C1", metaCupos: 20,
-    fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-10-12", fechaCierreVentas: "2026-11-04", }).returning();
+    fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-10-12", fechaCierreVentas: "2026-11-04", });
   cohortId = c.id;
   // ADR 0151: la meta de cupos del ciclo es la de su SKU con cupo.
   await skuVirtualDePrueba(db, cohortId);

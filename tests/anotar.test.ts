@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import {
   calls,
   changeLog,
-  cohorts,
   dealActividades,
   dealEtapaHistorial,
   deals,
@@ -22,6 +21,7 @@ import { ventasPorCohorte } from "@/lib/queries/dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -48,7 +48,7 @@ beforeEach(async () => {
     nombre: "Anotar",
   }).returning();
   programId = programa.id;
-  const [actual, destino] = await db.insert(cohorts).values([
+  const [actual, destino] = await insertarCiclosDePrueba(db, [
     {
       programId,
       codigo: "C1",
@@ -65,7 +65,7 @@ beforeEach(async () => {
       fechaInicioVentas: "2027-01-01",
       fechaCierreVentas: "2027-01-31",
     },
-  ]).returning();
+  ]);
   cohortId = actual.id;
   cohorteDestinoId = destino.id;
   closerId = (await db.insert(users).values({ email: "closer-anotar@retia.co", rol: "closer" }).returning())[0].id;
@@ -219,24 +219,24 @@ describe("anotar", () => {
       slug: "anotar-ajeno",
       nombre: "Anotar ajeno",
     }).returning();
-    const [ajena] = await db.insert(cohorts).values({
+    const [ajena] = await insertarCiclosDePrueba(db, {
       programId: programaAjeno.id,
       codigo: "A1",
       metaCupos: 10,
-    }).returning();
+    });
     await expect(anotar(db, actor(), {
       dealId: deal.id,
       proximaCohorte: { cohorteDestinoId: ajena.id },
     })).rejects.toThrow("otro programa");
 
-    const [activaDistinta] = await db.insert(cohorts).values({
+    const [activaDistinta] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C0",
       metaCupos: 10,
       fechaInicioClases: "2026-08-01",
       fechaInicioVentas: "2026-07-01",
       fechaCierreVentas: "2026-07-31",
-    }).returning();
+    });
     await expect(anotar(db, actor(), {
       dealId: deal.id,
       proximaCohorte: { cohorteDestinoId: activaDistinta.id },

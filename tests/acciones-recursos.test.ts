@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq } from "drizzle-orm";
 import {
   changeLog,
-  cohorts,
   enlacesPago,
   plataformasPrograma,
   miembrosPrograma,
@@ -16,6 +15,7 @@ import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 023 + enmienda del 19-sep: crear/reemplazar/desactivar recursos y enlaces de
@@ -435,11 +435,11 @@ describe("acciones de plataformas de la tab Programa (ticket 171)", () => {
 describe("asignar el SKU de un enlace de pago (525 fase 4a)", () => {
   /** Un SKU con cupo en un ciclo propio del programa. Dos ciclos del mismo programa no se cruzan: `mes` los separa. */
   async function skuEn(programId: string, codigo: string, mes: "11" | "09" = "11") {
-    const [ciclo] = await db.insert(cohorts).values({
+    const [ciclo] = await insertarCiclosDePrueba(db, {
       programId, codigo, metaCupos: 20,
       fechaInicioClases: `2026-${mes === "11" ? "12" : "10"}-01`,
       fechaInicioVentas: `2026-${mes}-01`, fechaCierreVentas: `2026-${mes}-28`,
-    }).returning();
+    });
     return (await skuVirtualDePrueba(db, ciclo.id)).id;
   }
   async function enlaceDeA() {

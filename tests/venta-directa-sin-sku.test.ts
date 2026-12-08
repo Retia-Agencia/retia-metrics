@@ -8,6 +8,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Un cobro real de pasarela nunca se rechaza: la línea sale de una cascada (venta-de-la-pasarela.ts).
@@ -31,10 +32,10 @@ beforeEach(async () => {
     ...PROGRAMA_DE_PRUEBA, slug: `pasarela-sin-sku-${secuencia}`, nombre: `Pasarela ${secuencia}`,
   }).returning();
   programId = programa.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId, codigo: "C1", metaCupos: 10,
     fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-11-30",
-  }).returning();
+  });
   cohortId = cohorte.id;
   plataformaId = (await db.insert(plataformasPago).values({ nombre: `Hotmart ${secuencia}` }).returning())[0].id;
 });

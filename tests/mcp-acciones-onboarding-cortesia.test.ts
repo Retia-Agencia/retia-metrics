@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, cohorts, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { changeLog, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
@@ -125,9 +126,9 @@ describe("onboarding y cortesía por MCP", () => {
   });
 
   it("marcar_cortesia es solo de quien administra: gerencia la aplica y el closer no la ve", async () => {
-    const [cohorte] = await db.insert(cohorts).values({
+    const [cohorte] = await insertarCiclosDePrueba(db, {
       programId, codigo: "C1", metaCupos: 10, fechaInicioClases: "2027-01-01", fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31",
-    }).returning();
+    });
     const deal = await nuevoDeal("atendido", { valorVendidoUsd: "500", cohortId: cohorte.id });
 
     expect(textoDe(await post({ name: "preparar_accion", arguments: { programa: "onboarding-mcp", accion: "marcar_cortesia", argumentos: { deal_id: deal.id } } }, "closerA")))

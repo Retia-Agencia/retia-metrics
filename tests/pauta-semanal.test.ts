@@ -3,7 +3,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   calls,
-  cohorts,
   cuentasPublicitarias,
   deals,
   dealEtapaHistorial,
@@ -37,6 +36,7 @@ import { cifrasDelDia } from "@/lib/hub/cifras-de-comercial";
 import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
 import { embudoDelRango } from "@/lib/queries/dashboard";
 import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -531,11 +531,11 @@ describe("438: varias tablas de Pauta en una lectura por conjunto", () => {
       { ...PROGRAMA_DE_PRUEBA, slug: "vacio-pauta-semanal", nombre: "Vacío" },
     ]).returning()).map((programa) => programa.id);
     const fuenteTercero = (await db.insert(sources).values({ programId: tercero, nombre: "Formulario tercero" }).returning())[0].id;
-    const [cohorteA, otraCohorteA, cohorteB] = (await db.insert(cohorts).values([
+    const [cohorteA, otraCohorteA, cohorteB] = (await insertarCiclosDePrueba(db, [
       { programId, codigo: "A1", metaCupos: 10 },
       { programId, codigo: "A2", metaCupos: 10 },
       { programId: otroProgramId, codigo: "B1", metaCupos: 10 },
-    ]).returning()).map((cohorte) => cohorte.id);
+    ])).map((cohorte) => cohorte.id);
 
     await gasto({ dia: "2026-10-05", monto: "400000", impresiones: 10_000, clics: 200, landing: 100, alcance: 5_000, agendasMeta: 4 });
     await gasto({ dia: "2026-10-13", monto: "150000", impresiones: 3_000, clics: 60, landing: 30, alcance: 1_500, agendasMeta: 1 });

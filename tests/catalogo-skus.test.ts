@@ -3,12 +3,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq } from "drizzle-orm";
 import { cohorts, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { codigoDeSku, crearSku, desactivarSku, editarSku, esquemaSku, type EntradaSku } from "@/lib/catalogo/skus";
+import { codigoDeSku, crearSku, desactivarSku, esquemaSku, type EntradaSku } from "@/lib/catalogo/skus";
 import { MENSAJE_CRUCE_DE_PERIODOS } from "@/lib/catalogo/ciclo";
 import { ErrorDeApp } from "@/lib/errors";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const auth = vi.fn();
 vi.mock("@/lib/auth", () => ({ auth }));
@@ -71,7 +72,7 @@ afterAll(async () => cerrar());
 
 describe("catálogo de SKUs: solo gerencia lo escribe y una ventana que choca no deja nada a medias", () => {
   it("rechaza que un closer forje Predeterminado y no mueve la base", async () => {
-    const [cohorte] = await db.insert(cohorts).values({ programId, codigo: "C4", metaCupos: 10 }).returning();
+    const [cohorte] = await insertarCiclosDePrueba(db, { programId, codigo: "C4", metaCupos: 10 });
     const [sku] = await db.insert(skus).values({ programId, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "TACTICAL-VIRTUAL-C4", precioListaUsd: "797", cuentaComoCupo: true, predeterminado: false }).returning();
     auth.mockResolvedValue({ user: { id: crypto.randomUUID(), email: "closer@example.test", rol: "closer", closerId: "Closer" } });
     const { editarSkuAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-programa");
@@ -101,7 +102,6 @@ describe("catálogo de SKUs: solo gerencia lo escribe y una ventana que choca no
       codigo: "C4",
       fechaInicioVentas: "2027-01-01",
       fechaCierreVentas: "2027-01-31",
-      metaCupos: 30,
     });
 
     const [otra] = await db.insert(programs).values({
@@ -109,14 +109,14 @@ describe("catálogo de SKUs: solo gerencia lo escribe y una ventana que choca no
       nombre: "Otro programa",
       slug: "otro-programa",
     }).returning();
-    await db.insert(cohorts).values({
+    await insertarCiclosDePrueba(db, {
       programId: otra.id,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioVentas: "2027-03-01",
       fechaCierreVentas: "2027-03-31",
     });
-    await db.insert(cohorts).values({
+    await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C5",
       metaCupos: 10,
@@ -207,11 +207,11 @@ describe("esquema del SKU: la meta de cupos va con el cupo (ADR 0151 punto 1)", 
   });
 });
 
-describe("el ciclo es espejo de sus SKUs (ADR 0151): sincronizarCiclo es su único escritor", () => {
+describe("el periodo del ciclo sale de sus SKUs (ADR 0151): sincronizarCiclo es su único escritor", () => {
   // Va en base y no puro: el choque entre periodos lo decide el EXCLUDE de `cohorts`, que solo existe en Postgres.
-  it("el periodo va del primer inicio al último cierre, la meta suma solo los SKUs con cupo y un ciclo que cruza ese periodo no queda", async () => {
-    // Falla si el espejo toma la ventana de un solo SKU (C5 cabría en el hueco del 11 al 19 y dos ciclos venderían a la
-    // vez) o si el 1:1 suma cupos que no ocupa: el Hub mediría contra una meta o una ventana que nadie declaró.
+  it("el periodo va del primer inicio al último cierre y un ciclo que cruza ese periodo no queda", async () => {
+    // Falla si el periodo toma la ventana de un solo SKU (C5 cabría en el hueco del 11 al 19 y dos ciclos venderían a la
+    // vez) o si un SKU sin ventana (el 1:1) lo borra: la pauta de esos días se contaría en dos ciclos.
     const virtual = await crearSku(db, actorId, entrada({
       fechaInicioVentas: "2027-01-01", fechaCierreVentas: "2027-01-10", metaCupos: 30,
     }));
@@ -223,7 +223,7 @@ describe("el ciclo es espejo de sus SKUs (ADR 0151): sincronizarCiclo es su úni
     }));
 
     const [ciclo] = await db.select().from(cohorts).where(eq(cohorts.id, virtual.cohortId));
-    expect(ciclo).toMatchObject({ fechaInicioVentas: "2027-01-01", fechaCierreVentas: "2027-01-30", metaCupos: 50 });
+    expect(ciclo).toMatchObject({ fechaInicioVentas: "2027-01-01", fechaCierreVentas: "2027-01-30" });
 
     const error = await crearSku(db, actorId, entrada({
       cohorteN: 5, fechaInicioVentas: "2027-01-12", fechaCierreVentas: "2027-01-18", metaCupos: 10,
@@ -233,16 +233,5 @@ describe("el ciclo es espejo de sus SKUs (ADR 0151): sincronizarCiclo es su úni
     expect((error as ErrorDeApp).message).toBe(MENSAJE_CRUCE_DE_PERIODOS);
     expect(await db.select().from(cohorts).where(and(eq(cohorts.programId, programId), eq(cohorts.codigo, "C5")))).toHaveLength(0);
     expect(await db.select().from(skus).where(eq(skus.codigo, "tactical_investor_virtual_c5"))).toHaveLength(0);
-  });
-
-  it("un ciclo cuyo único SKU con cupo deja de contar como cupo queda con meta 0", async () => {
-    // Falla si el espejo conserva la meta cuando ningún SKU cuenta como cupo: un ciclo sin SKUs con cupo seguiría
-    // mostrando la meta vieja y el Hub mediría contra una meta de cupos que ningún SKU declara.
-    const virtual = await crearSku(db, actorId, entrada({ metaCupos: 30 }));
-
-    await editarSku(db, actorId, virtual.id, entrada({ cuentaComoCupo: false, metaCupos: null }));
-
-    const [ciclo] = await db.select().from(cohorts).where(eq(cohorts.id, virtual.cohortId));
-    expect(ciclo.metaCupos).toBe(0);
   });
 });
