@@ -4,7 +4,7 @@ import { cargarPautaSemanal, type CeldaPautaSemanal, type ClavePautaSemanal, typ
 
 /** Lo que sale del gasto de Meta o de su ROAS: con un canal que no es Meta no existe (no es un 0). */
 const CLAVES_DE_GASTO_DE_META: ReadonlySet<ClavePautaSemanal> = new Set<ClavePautaSemanal>([
-  "inversion", "costo_agenda_crm", "cac", "vendido_cohorte", "ventas_cohorte", "roas", "profit",
+  "inversion", "inversion_planeada", "diferencia_plan", "costo_agenda_crm", "cac", "vendido_cohorte", "ventas_cohorte", "roas", "profit",
   "cpm", "ctr", "llegada_landing", "conversion_landing", "agendas_meta", "costo_agenda_meta", "frecuencia",
 ]);
 

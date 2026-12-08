@@ -1015,6 +1015,36 @@ const REGISTRO_BASE = {
     funcionSql: PAUTA_SEMANAL,
     listas: [],
   }),
+  // 417: el plan diario que Pauta carga por cuenta de Meta y tramo de fechas (en la moneda de la cuenta), en COP con la
+  // TRM del día como la Inversión. Un día con gasto de una cuenta sin tramo deja la columna en «—», nunca 0.
+  inversion_planeada: ficha("gasto", {
+    filaDelDiccionario: "Inversión planeada",
+    tipo: "parametro",
+    unidad: "dinero",
+    monedas: ["cop"],
+    anclaDeFecha: "fecha_del_gasto",
+    dimensiones: ["dia", "semana"],
+    vigencia: [],
+    sumaEntreProgramas: false,
+    cobertura: "razon_con_cobertura",
+    funcionSql: { archivo: "lib/pauta/plan-de-inversion.ts", nombre: "planDelRango" },
+    listas: [],
+  }),
+  // 417: la celda Inversión menos la celda Inversión planeada de la misma columna; positivo = se gastó de más.
+  diferencia_plan: ficha("gasto", {
+    filaDelDiccionario: "Diferencia contra el plan",
+    tipo: "derivada",
+    de: ["inversion", "inversion_planeada"],
+    unidad: "dinero",
+    monedas: ["cop"],
+    anclaDeFecha: "fecha_del_gasto",
+    dimensiones: ["dia", "semana"],
+    vigencia: [],
+    sumaEntreProgramas: false,
+    cobertura: "razon_con_cobertura",
+    funcionSql: { archivo: "lib/pauta/plan-de-inversion.ts", nombre: "diferenciaContraElPlan" },
+    listas: [],
+  }),
   // Costo por agenda del Hub: gasto de campañas con propósito agenda ÷ agendas del CRM de área Paid (la misma cifra de «Agendadas»).
   costo_agenda_crm: ficha("gasto", {
     filaDelDiccionario: "Costo por agenda del Hub",
@@ -1545,6 +1575,22 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
       { nombre: "Gasto de cada día", explicacion: "Lo que Meta reporta como gastado ese día, en pesos. Entran todas las campañas: agenda, lanzamiento y otras." },
       { nombre: "Semana sin gasto cargado", explicacion: "Si el gasto todavía no se cargó, sale «—» y la fecha desde la que hay gasto. Cero solo cuando el gasto cargado sumó cero." },
     ],
+  ),
+  inversion_planeada: texto(
+    "Lo que Pauta planeó gastar en Meta, sumando el plan diario de cada cuenta del programa.", "suma", ["plan diario de cada cuenta, cada día"],
+    [
+      { nombre: "Plan diario", explicacion: "Lo carga Pauta en la ficha del programa, por cuenta de Meta y por tramos de fechas, en la moneda de la cuenta. Una cuenta en dólares se pasa a pesos con la tasa de cambio de cada día, igual que la Inversión." },
+      { nombre: "Sin plan", explicacion: "Si algún día una cuenta gastó y no tiene plan, sale «—» y cuántos días faltan: nunca cero. El gasto cargado a mano no tiene cuenta, así que tampoco tiene plan." },
+      { nombre: "Periodo en curso", explicacion: "Solo cuenta el plan hasta hoy, para compararlo con lo gastado hasta hoy." },
+    ],
+  ),
+  diferencia_plan: texto(
+    "Cuánto se gastó de más o de menos contra el plan. Positivo es que se gastó de más; negativo, de menos.", "resta", ["Inversión", "Inversión planeada"],
+    [
+      { nombre: "Inversión", explicacion: "Lo que Meta reporta como gastado, en pesos: la misma cifra de la fila Inversión." },
+      { nombre: "Inversión planeada", explicacion: "El plan diario de cada cuenta en las mismas fechas. Si falta el plan de algún día con gasto, la diferencia sale «—»." },
+    ],
+    { unidadesDePartes: ["cop", "cop"] },
   ),
   costo_agenda_crm: texto(
     "Cuánto costó, en promedio, cada cita que trajo la pauta.", "razon", ["Gasto en campañas de agenda", "Agendadas de pauta"],

@@ -26,6 +26,8 @@ export const CONCEPTO_DE_PAUTA_SEMANAL: Record<ClavePautaSemanal, ClaveDeConcept
   ventas_sobre_llamadas: "ventas_sobre_llamadas",
   ventas_sobre_citas: "ventas_sobre_citas",
   inversion: "inversion",
+  inversion_planeada: "inversion_planeada",
+  diferencia_plan: "diferencia_plan",
   costo_agenda_crm: "costo_agenda_crm",
   cac: "cac",
   agendas_meta: "agendas_meta",

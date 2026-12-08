@@ -1240,6 +1240,13 @@
       "when": 1796742745724,
       "tag": "0176_ciclo_sin_meta_ni_clases_525",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1796761953920,
+      "tag": "0177_plan_inversion_417",
+      "breakpoints": true
     }
   ]
 }

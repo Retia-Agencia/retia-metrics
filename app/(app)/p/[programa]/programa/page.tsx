@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { paginaConCapacidad } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { administraUsuarios, configuraPrograma, editaObjetivo, leePrograma, veEquipoComercial, type Rol } from "@/lib/auth/roles";
+import { administraUsuarios, configuraPrograma, editaObjetivo, leePrograma, manejaPauta, veEquipoComercial, type Rol } from "@/lib/auth/roles";
 import { programaDeLaFichaPorSlug } from "@/lib/auth/alcance";
 import { db } from "@/lib/db";
 import type { CohorteVista } from "@/lib/queries/ficha-programa";
@@ -23,6 +23,7 @@ import { puedeSerMiembro } from "@/lib/auth/roles";
 import { PlataformasDelPrograma } from "./plataformas-del-programa";
 import { UmbralesDelPrograma } from "./umbrales-del-programa";
 import { ObjetivosDeLaCohorte } from "./objetivos-de-la-cohorte";
+import { PlanDeInversion } from "./plan-de-inversion";
 import {
   DIAS_SEGUIDOS_POR_DEFECTO,
   METRICAS_CON_UMBRAL,
@@ -123,6 +124,8 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     umbrales,
     objetivos,
     costoReciente,
+    cuentasDelPlan,
+    tramosDelPlan,
     estadosIntegraciones,
     resumenCapi,
     cuentasMeta,
@@ -553,6 +556,20 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                     metricas={metricasObjetivo}
                     valoresDeHoy={{ costo_por_agenda: costoReciente?.costo ?? null }}
                     puedeCopiar={configura}
+                  />
+                </CardContent>
+              </Card>
+
+              <Card id="plan-de-inversion" className="scroll-mt-4 lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="text-base">Plan de inversión diario</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <PlanDeInversion
+                    programId={programa.id}
+                    cuentas={cuentasDelPlan.map(({ id, nombre, moneda, activo }) => ({ id, nombre, moneda, activo }))}
+                    tramos={tramosDelPlan}
+                    editable={manejaPauta(rol)}
                   />
                 </CardContent>
               </Card>

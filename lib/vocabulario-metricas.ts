@@ -109,6 +109,9 @@ export const VOCABULARIO: Record<ClaveDeMetrica, EntradaDeVocabulario> = {
 /** Nombres nuevos de la tabla semanal de Paid Media (412 B), aún fuera del registro tipado de conceptos. */
 export const VOCABULARIO_PAUTA_SEMANAL = {
   inversion: "Inversión",
+  // 417: «Inversión sugerida» y «Diferencia vs plan» del Excel de Paid Media; el plan lo carga Pauta por cuenta y tramo de fechas.
+  inversion_planeada: "Inversión planeada",
+  diferencia_plan: "Diferencia contra el plan",
   agendas_meta: "Agendas según Meta",
   costo_agenda_crm: "Costo por agenda",
   costo_agenda_meta: "Costo por agenda (según Meta)",
@@ -136,7 +139,7 @@ export const VOCABULARIO_PAUTA_SEMANAL = {
  * `envios`, `pct_no_asistio` y `otras_campaignas` no son conceptos aparte (son una suma, otro concepto o un desglose).
  */
 export type ClaveDePauta =
-  | "inversion" | "agendas_meta" | "costo_agenda_crm" | "costo_agenda_meta" | "cac" | "roas" | "profit" | "vendido_cohorte" | "ventas_cohorte"
+  | "inversion" | "inversion_planeada" | "diferencia_plan" | "agendas_meta" | "costo_agenda_crm" | "costo_agenda_meta" | "cac" | "roas" | "profit" | "vendido_cohorte" | "ventas_cohorte"
   | "cpm" | "ctr" | "llegada_landing" | "conversion_landing" | "frecuencia";
 
 /** Toda clave que puede tener ficha: las del Hub y las de Pauta. Los nombres no se solapan (lo vigila el test del registro). */

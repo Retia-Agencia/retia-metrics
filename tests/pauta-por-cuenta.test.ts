@@ -161,8 +161,9 @@ describe("416 · la tabla de Pauta por cuenta", () => {
     expect(costo.find((s) => s.nombre === "Rosario")!.celdas.total.partes).toEqual([300_000, 1]);
     expect(costo.find((s) => s.nombre === "Milena")!.celdas.total.valor).toBe(200_000);
     expect(vista.filas.flatMap((f) => f.subfilas ?? []).some((s) => s.nombre === "Ajena")).toBe(false);
-    // Solo las tres filas de Meta se abren por cuenta (diseño §4.3).
-    expect(vista.filas.filter((f) => f.subfilas).map((f) => f.clave)).toEqual(["inversion", "agendas_meta", "costo_agenda_meta"]);
+    // Solo las filas de Meta se abren por cuenta (diseño §4.3), y el plan de inversión, que es por cuenta (417).
+    expect(vista.filas.filter((f) => f.subfilas).map((f) => f.clave))
+      .toEqual(["inversion", "inversion_planeada", "diferencia_plan", "agendas_meta", "costo_agenda_meta"]);
   });
 });
 

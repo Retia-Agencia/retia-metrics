@@ -2583,6 +2583,40 @@ export const cuentasPublicitarias = pgTable(
   ],
 );
 
+/**
+ * El plan de inversión diario de una cuenta de Meta (ticket 417; Excel de Paid Media, «Inversión sugerida»): Pauta lo
+ * fija con su criterio (Q-4, 17-nov), por tramos de fechas. Cada tramo dice cuánto planea gastar la cuenta CADA día de
+ * `desde` a `hasta` (rango cerrado, días de Bogotá) y en la MISMA moneda de la cuenta: nada se convierte al guardar; la
+ * tabla de Pauta lo pasa a pesos con la TRM del día, igual que la inversión real. Dos tramos activos de la misma cuenta
+ * no se cruzan (EXCLUDE de la 0177, el mismo molde que `cohorts_sin_solape_de_ventas`). `program_id` es el programa de
+ * la cuenta (lo valida `lib/catalogo/plan-inversion.ts`) y está aquí para leer el plan por programa sin unir cuentas.
+ * Se escribe solo por el molde de catálogo: cada cambio deja su fila en `change_log`; un tramo se desactiva, no se borra.
+ */
+export const planInversion = pgTable(
+  "plan_inversion",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cuentaId: uuid("cuenta_id")
+      .notNull()
+      .references(() => cuentasPublicitarias.id, { onDelete: "restrict" }),
+    programId: uuid("program_id")
+      .notNull()
+      .references(() => programs.id, { onDelete: "restrict" }),
+    desde: date("desde").notNull(),
+    hasta: date("hasta").notNull(),
+    montoDiario: numeric("monto_diario", { precision: 14, scale: 2 }).notNull(),
+    moneda: text("moneda").notNull(),
+    activo: boolean("activo").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("plan_inversion_programa_idx").on(t.programId),
+    check("plan_inversion_moneda_chk", sql`${t.moneda} in ('COP', 'USD')`),
+    check("plan_inversion_rango_chk", sql`${t.hasta} >= ${t.desde}`),
+    check("plan_inversion_monto_chk", sql`${t.montoDiario} >= 0`),
+  ],
+);
+
 // ─────────────────────────────────────────────────────────── pauta (ticket 120)
 
 export const pautaObjetos = pgTable(

@@ -19,6 +19,7 @@ status: todo  # 8-dic (decisión de Mani): antes del ok a la migración, pregunt
 ## Avance
 
 - **8-dic (decisión de Mani):** antes de dar el ok a la migración, se pregunta a Paid Media (Dani Rodríguez) si cargarían el plan en el CRM cada periodo; si sí, se construye.
+- **8-dic (construido, PR abierto):** tabla `plan_inversion` (tramos de fecha por cuenta de Meta, sin solape entre tramos activos, moneda de la cuenta) con su catálogo por el molde; pantalla «Plan de inversión diario» en Programa › Ventas, editable por quien maneja pauta; filas «Inversión planeada» y «Diferencia contra el plan» en la tabla de Pauta por semana, por día y por cuenta, en el CSV y en el MCP. La migración `drizzle/0177_plan_inversion_417.sql` **no está aplicada**: espera el ok de Mani (y la respuesta de Paid Media).
 
 ## Done cuando
 
