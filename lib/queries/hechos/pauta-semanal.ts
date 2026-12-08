@@ -140,7 +140,7 @@ type GastoAgrupado = {
 
 type VentaSinValor = { dealId: string; dia: string; semana: string };
 type VentaLeida = VentaSinValor & { valor: number | null };
-type Conteos = { agendas: number; ventas: number; vendido: number; ventasSinValor: number; registros: number };
+type Conteos = { agendas: number; ventas: number; vendido: number; ventasSinValor: number; registrosPorDia: Array<{ dia: string; envios: number }> };
 
 const OK: CoberturaPautaSemanal = { estado: "ok", razon: null };
 const celda = (valor: number | null, cobertura: CoberturaPautaSemanal = OK, otrasCampanasCop?: number): CeldaPautaSemanal =>
@@ -226,7 +226,7 @@ function conteosDelRango(args: {
     ventas: ventas.length,
     vendido: args.dinero.vendido,
     ventasSinValor: ventas.filter((fila) => fila.valor === null).length,
-    registros: args.registros.filter((fila) => enRango(fila.dia, args.rango)).reduce((n, fila) => n + fila.envios, 0),
+    registrosPorDia: args.registros.filter((fila) => enRango(fila.dia, args.rango)),
   };
 }
 
@@ -242,6 +242,24 @@ function celdaDeRazonConCobertura(razon: RazonConCobertura, motivoVacio: string)
     : motivoVacio);
   if (estado === "no_calculable") return sinDato(motivo);
   return celda(razon.valor, estado === "parcial" ? { estado: "parcial", razon: motivo } : OK);
+}
+
+/**
+ * Conversión de la landing: el numerador cuenta solo los registros de los días en que Meta mandó vistas de la landing
+ * (el mismo universo del denominador, como `ctr` y `llegada_landing`). Los registros de un día sin vistas no entran;
+ * si los hay, la celda queda parcial y dice cuántos días fueron.
+ */
+export function registrosConVistas(
+  gastos: ReadonlyArray<Pick<GastoAgrupado, "fecha" | "filasLanding">>,
+  registrosPorDia: ReadonlyArray<{ dia: string; envios: number }>,
+  coberturaDeFilas: CoberturaPautaSemanal,
+): { registros: number; cobertura: CoberturaPautaSemanal } {
+  const diasConVistas = new Set(gastos.filter((fila) => fila.filasLanding > 0).map((fila) => fila.fecha));
+  const sinVistas = registrosPorDia.filter((fila) => fila.envios > 0 && !diasConVistas.has(fila.dia));
+  const registros = registrosPorDia.filter((fila) => diasConVistas.has(fila.dia)).reduce((n, fila) => n + fila.envios, 0);
+  if (sinVistas.length === 0) return { registros, cobertura: coberturaDeFilas };
+  const dias = new Set(sinVistas.map((fila) => fila.dia)).size;
+  return { registros, cobertura: { estado: "parcial", razon: `${dias} ${dias === 1 ? "día" : "días"} sin vistas de Meta` } };
 }
 
 function celdasDelRango(
@@ -279,7 +297,7 @@ function celdasDelRango(
   const coberturaImpresiones = coberturaDeColumnas(filasGasto, presentesImpresiones);
   const coberturaCtr = coberturaDeColumnas(filasGasto, sumarCampo(gastos, "filasCtr"));
   const coberturaLanding = coberturaDeColumnas(filasGasto, sumarCampo(gastos, "filasLlegada"));
-  const coberturaConversion = coberturaDeColumnas(filasGasto, presentesLanding);
+  const conversion = registrosConVistas(gastos, conteos.registrosPorDia, coberturaDeColumnas(filasGasto, presentesLanding));
   const costoCobertura = costoMeta?.costoCobertura;
   const costoMetaCelda = !costoMeta || !costoCobertura ? sinDato(ROTULO_COSTO_HISTORICO_NO_DISPONIBLE) : costoCobertura.valor === null
     ? sinDato(costoCobertura.motivo ?? (costoMeta.agendasMeta === 0 ? "Sin agendas según Meta" : "Sin gasto de agenda"))
@@ -363,7 +381,7 @@ function celdasDelRango(
       : conPartes(celda(vistasConClics / clicsConLanding, coberturaLanding), [vistasConClics, clicsConLanding]),
     conversion_landing: landing === 0
       ? sinDato("Sin dato de Meta")
-      : conPartes(celda(conteos.registros / landing, coberturaConversion), [conteos.registros, landing]),
+      : conPartes(celda(conversion.registros / landing, conversion.cobertura), [conversion.registros, landing]),
     agendas_meta: !costoMeta ? sinDato(ROTULO_COSTO_HISTORICO_NO_DISPONIBLE) : costoMeta.agendasMeta === null
       ? sinDato("Sin dato de Meta")
       : filasGasto === 0

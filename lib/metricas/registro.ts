@@ -1613,8 +1613,8 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     { unidadesDePartes: ["conteo", "conteo"] },
   ),
   conversion_landing: texto(
-    "De quienes vieron la página, qué parte se registró en el formulario.", "razon", ["Registros de pauta", "Vistas de la landing"],
-    [{ nombre: "Registros de pauta", explicacion: "Formularios enviados que llegaron al CRM desde anuncios." }],
+    "De quienes vieron la página, qué parte se registró en el formulario. Solo cuenta los días en que Meta mandó vistas de la landing.", "razon", ["Registros de pauta", "Vistas de la landing"],
+    [{ nombre: "Registros de pauta", explicacion: "Formularios enviados que llegaron al CRM desde anuncios, solo de los días con vistas de Meta. Los de un día sin vistas no cuentan y se avisan como parcial." }],
     { unidadesDePartes: ["conteo", "conteo"] },
   ),
   frecuencia: texto(
