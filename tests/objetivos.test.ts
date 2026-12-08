@@ -7,11 +7,12 @@ import {
   editarObjetivo,
   MENSAJE_CUPOS_ES_DEL_SKU,
 } from "@/lib/catalogo/objetivos";
-import { changeLog, cohorts, objetivos, programs, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { changeLog, objetivos, programs, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -32,11 +33,11 @@ beforeEach(async () => {
     .values({ ...PROGRAMA_DE_PRUEBA, slug: "objetivos-a", nombre: "Objetivos A" })
     .returning();
   programId = programa.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId,
     codigo: "A-1",
     metaCupos: 70,
-  }).returning();
+  });
   cohortId = cohorte.id;
   const [usuario] = await db.insert(users).values({ email: "objetivos@retia.test", rol: "gerente" }).returning();
   gerente = usuario.id;
@@ -189,21 +190,21 @@ describe("objetivos de la cohorte", () => {
       .insert(programs)
       .values({ ...PROGRAMA_DE_PRUEBA, slug: "objetivos-b", nombre: "Objetivos B" })
       .returning();
-    const [ajena] = await db.insert(cohorts).values({
+    const [ajena] = await insertarCiclosDePrueba(db, {
       programId: programaB.id,
       codigo: "B-1",
       metaCupos: 70,
-    }).returning();
+    });
     await expect(copiarObjetivos(db, actor(), {
       desdeCohorteId: cohortId,
       haciaCohorteId: ajena.id,
     })).rejects.toEqual(expect.objectContaining<Partial<ErrorDeApp>>({ status: 400 }));
 
-    const [destino] = await db.insert(cohorts).values({
+    const [destino] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "A-2",
       metaCupos: 70,
-    }).returning();
+    });
     await copiarObjetivos(db, actor(), { desdeCohorteId: cohortId, haciaCohorteId: destino.id });
     const copiadas = await db.select().from(objetivos).where(eq(objetivos.cohortId, destino.id));
     expect(copiadas).toHaveLength(1);

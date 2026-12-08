@@ -1,9 +1,10 @@
-import { cohorts, dealEtapaHistorial, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { dealEtapaHistorial, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { FECHA_LEAD_DE_PRUEBA } from "./crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./programa-de-prueba";
 import { abonoDePrueba, skuVirtualDePrueba } from "./catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./ciclo-de-prueba";
 
 /**
  * Semilla de los NUMEROS DORADOS (ticket 385, contrato de metricas y datos §4).
@@ -70,12 +71,12 @@ export async function sembrarDorada(db: Db): Promise<SemillaDorada> {
     { userId: closer.id, programId: pb.id },
   ]);
 
-  const [c1, c2, c3, cb] = await db.insert(cohorts).values([
+  const [c1, c2, c3, cb] = await insertarCiclosDePrueba(db, [
     { programId: pa.id, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-09-01", fechaCierreVentas: "2026-10-10" },
     { programId: pa.id, codigo: "C2", metaCupos: 20, fechaInicioClases: "2026-11-15", fechaInicioVentas: "2026-10-12", fechaCierreVentas: "2026-10-31" },
     { programId: pa.id, codigo: "C3", metaCupos: 20, fechaInicioClases: "2026-12-15", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-20" },
     { programId: pb.id, codigo: "B1", metaCupos: 20, fechaInicioClases: "2026-12-15", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-11-30" },
-  ]).returning();
+  ]);
   await Promise.all([c1, c2, c3, cb].map((cohorte) => skuVirtualDePrueba(db, cohorte.id)));
 
   const ids = {} as Record<ClaveDeal, string>;

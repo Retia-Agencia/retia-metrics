@@ -10,7 +10,7 @@ import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { calls, cohorts, cuentasPublicitarias, dealEtapaHistorial, deals, fotosPauta, gastoPauta, leads, pautaObjetos, programs, sources, submissions, users } from "@/lib/db/schema";
+import { calls, cuentasPublicitarias, dealEtapaHistorial, deals, fotosPauta, gastoPauta, leads, pautaObjetos, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { type CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { cargarRoasDePauta, SIN_CUENTA } from "@/lib/queries/roas-de-pauta";
@@ -19,6 +19,7 @@ import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -66,7 +67,7 @@ async function gastoDe(idMeta: string, monto: string) {
 }
 async function dealDelEnvio(e: Awaited<ReturnType<typeof envio>>, vendido = false) {
   const dueno = await duenoDePrueba(db, programId);
-  const [cohorte] = await db.insert(cohorts).values({ programId, codigo: crypto.randomUUID(), metaCupos: 5 }).returning();
+  const [cohorte] = await insertarCiclosDePrueba(db, { programId, codigo: crypto.randomUUID(), metaCupos: 5 });
   const [deal] = await db.insert(deals).values({ programId, leadId: e.leadId!, submissionOrigenId: e.id,
     cohortId: cohorte.id, ownerUserId: dueno,
     etapa: vendido ? "ganado_completo" : "agendado", valorVendidoUsd: vendido ? "100" : null }).returning();
@@ -204,7 +205,7 @@ describe("Ver solo, fase 2a", () => {
 
   it("proyecta solo pendientes del corte usando las tasas del programa, aunque el closer tenga muestra propia", async () => {
     await db.update(programs).set({ muestraMinimaConversion: 1 }).where(eq(programs.id, programId));
-    const [cohorte] = await db.insert(cohorts).values({ programId, codigo: "C1", metaCupos: 10 }).returning();
+    const [cohorte] = await insertarCiclosDePrueba(db, { programId, codigo: "C1", metaCupos: 10 });
     await skuVirtualDePrueba(db, cohorte.id);
     const [otroCloser] = await db.insert(users).values({ email: "otro@corte.test", rol: "closer", closerId: "Otro" }).returning();
     for (const vendido of [true, false]) {

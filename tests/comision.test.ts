@@ -10,7 +10,6 @@ import {
   dealEtapaHistorial,
   deals,
   leads,
-  cohorts,
   programs,
   skus,
   users,
@@ -21,6 +20,7 @@ import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -47,7 +47,7 @@ beforeEach(async () => {
     .values({ ...PROGRAMA_DE_PRUEBA, slug: "programa-a", nombre: "Programa A" })
     .returning();
   programId = p.id;
-  cohortId = (await db.insert(cohorts).values({ programId, codigo: "C1", metaCupos: 10 }).returning())[0].id;
+  cohortId = (await insertarCiclosDePrueba(db, { programId, codigo: "C1", metaCupos: 10 }))[0].id;
   const [g] = await db.insert(users).values({ email: "gerente@retiagrowth.com", rol: "gerente" }).returning();
   gerente = g.id;
   const [u] = await db

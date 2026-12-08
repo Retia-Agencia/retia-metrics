@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   calls,
-  cohorts,
   deals,
   dealEtapaHistorial,
   leads,
@@ -17,6 +16,7 @@ import type { FiltroDeFecha } from "@/lib/periodo";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 225: el filtro de fecha del Kanban gana dos campos, "Llamada" y "Próximo
@@ -63,17 +63,14 @@ beforeEach(async () => {
   sourceId = s.id;
   const [s2] = await db.insert(sources).values({ programId: otroProgramId, nombre: "Typeform" }).returning();
   otroSourceId = s2.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-11-15",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-11-14",
-    })
-    .returning();
+    });
   cohortId = c.id;
   const [u] = await db
     .insert(users)

@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { cohorts, deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
+import { deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { seccionesSinDueno } from "@/lib/queries/inbox-sin-dueno";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 070, parte C: `seccionesSinDueno`. Las dos listas por las que un deal consigue
@@ -35,17 +36,14 @@ beforeEach(async () => {
   programId = p.id;
   const [p2] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "q", nombre: "Q" }).returning();
   otroProgramId = p2.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-10-01",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-09-30",
-    })
-    .returning();
+    });
   cohortId = c.id;
   const [u] = await db.insert(users).values({ email: "maru@retiagrowth.com", rol: "closer", closerId: "Maru" }).returning();
   closer = u.id;

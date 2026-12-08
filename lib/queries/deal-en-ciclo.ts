@@ -16,8 +16,12 @@ import { vigente } from "@/lib/queries/vigente";
  * Con `soloCupo` la cohorte derivada solo cuenta si el deal no tiene NINGUNA línea vigente: `escribirDerivados`
  * (`lib/deals/lineas.ts`) conserva el `cohort_id` viejo cuando el deal se queda sin líneas de cupo, así que un deal que
  * cambió Virtual C3 por un 1:1 C3 seguía ocupando un cupo de C3 (revisión de Codex del PR #222). Un deal con líneas lo
- * deciden solo sus líneas; el deal sin líneas (legado, 1 de 5.564 en producción el 8-dic y sin cohorte) conserva la
- * derivada, que es la única pista que tiene.
+ * deciden solo sus líneas; el deal sin líneas conserva la derivada, que es la única pista que tiene.
+ *
+ * Ese deal no es solo legado: quitar o anular su última línea (pantalla, MCP o deshacer una asignación) llama a
+ * `escribirDerivados`, que sin líneas de cupo no toca `cohort_id`. El OR lo mantiene en el ciclo donde se trabajaba en
+ * vez de sacarlo de todo filtro mientras su tarjeta sigue diciendo C3. Medido el 8-dic (525 fase 5): 0 de 5.602 deals
+ * vigentes están así hoy, pero el camino existe.
  *
  * `deals.cohort_id` es un derivado con UNA sola cohorte: comparar contra él fuera de este archivo deja fuera a
  * los deals multi-SKU (bug de Maru, ADR 0147). La regla de ESLint de `REGLAS_DE_ARQUITECTURA` en `eslint.config.mjs` lo vigila.

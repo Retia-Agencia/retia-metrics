@@ -1,7 +1,7 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { abonos, cohorts, dealLineas, deals, dealEtapaHistorial, leads, programs, skus, users } from "@/lib/db/schema";
+import { abonos, dealLineas, deals, dealEtapaHistorial, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cajaRecaudada, dineroDelRango, dineroYSkusDelRango, lineasVendidasDelRango, ventasDelRangoConValor } from "@/lib/queries/dashboard";
 import { dineroDeConjuntosDeVentas, dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
@@ -11,6 +11,7 @@ import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 369: Vendido, Recaudado y Por cobrar son tres cifras del MISMO conjunto de ventas
@@ -75,10 +76,10 @@ describe("las tres cifras (369)", () => {
   });
 
   it("el upsell de diciembre no se queda en octubre por la fecha de venta del deal", async () => {
-    const [cohorte] = await db.insert(cohorts).values({
+    const [cohorte] = await insertarCiclosDePrueba(db, {
       programId, codigo: "C-UPSELL", metaCupos: 10, fechaInicioVentas: "2026-10-01",
       fechaCierreVentas: "2026-12-31", fechaInicioClases: "2027-01-15",
-    }).returning();
+    });
     const deal = await vender("1000", [1000], { cohortId: cohorte.id, dia: "2026-10-05", etapa: "ganado_completo" });
     const [unoAUno] = await db.insert(skus).values({
       programId, cohortId: cohorte.id, nombre: "Uno a uno", slug: "uno-a-uno",
@@ -192,10 +193,10 @@ describe("varios conjuntos con una lectura (438)", () => {
 
 describe("siguen los filtros del Hub y la lista suma lo mismo (369)", () => {
   it("cohorte, periodo y closer acotan las tres cifras; otro programa, cortesía y anulado no entran", async () => {
-    const [c1, c2] = await db.insert(cohorts).values([
+    const [c1, c2] = await insertarCiclosDePrueba(db, [
       { programId, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-11-01", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-10-31" },
       { programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30" },
-    ]).returning();
+    ]);
     await vender("1500", [1500], { cohortId: c1.id, owner: closerA, etapa: "ganado_completo" });
     await vender("1000", [250], { cohortId: c1.id, owner: closerB });
     await vender("900", [100], { cohortId: c2.id, owner: closerA });

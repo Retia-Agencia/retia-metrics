@@ -5,7 +5,6 @@ import {
   abonos,
   calls,
   changeLog,
-  cohorts,
   dealActividades,
   dealLineas,
   dealEtapaHistorial,
@@ -535,11 +534,8 @@ describe("el motivo", () => {
 describe("los hechos salen de la base", () => {
   it("Proxima Cohorte usa la cohorte DESTINO (columna aparte), no muda cohort_id (punto 1)", async () => {
     const base = { programId, metaCupos: 30, fechaInicioClases: "2026-11-01", fechaCierreVentas: "2026-10-25" };
-    const [origen] = await db
-      .insert(cohorts)
-      .values({ ...base, codigo: "C3", fechaInicioVentas: "2026-09-01" })
-      .returning();
-    const [destino] = await db.insert(cohorts).values({ ...base, codigo: "C4" }).returning();
+    const [origen] = await insertarCiclosDePrueba(db, { ...base, codigo: "C3", fechaInicioVentas: "2026-09-01" });
+    const [destino] = await insertarCiclosDePrueba(db, { ...base, codigo: "C4" });
 
     // Sin cohorte destino escrita, falta el requisito.
     const dealId = await nuevoDeal("contactado", { ownerUserId: closer, cohortId: origen.id });
@@ -562,16 +558,10 @@ describe("los hechos salen de la base", () => {
 
   it("la cohorte destino tiene que ser de OTRO estado igual, del mismo programa y distinta al origen (puntos 1 y 6)", async () => {
     const base = { programId, metaCupos: 30, fechaInicioClases: "2026-11-01", fechaCierreVentas: "2026-10-25" };
-    const [origen] = await db
-      .insert(cohorts)
-      .values({ ...base, codigo: "C3", fechaInicioVentas: "2026-09-01" })
-      .returning();
+    const [origen] = await insertarCiclosDePrueba(db, { ...base, codigo: "C3", fechaInicioVentas: "2026-09-01" });
     // Cohorte de OTRO programa: el programa es frontera (ADR 0043).
     const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "q", nombre: "Q" }).returning();
-    const [ajena] = await db
-      .insert(cohorts)
-      .values({ programId: otro.id, codigo: "Q1", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" })
-      .returning();
+    const [ajena] = await insertarCiclosDePrueba(db, { programId: otro.id, codigo: "Q1", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" });
 
     const dealId = await nuevoDeal("contactado", { ownerUserId: closer, cohortId: origen.id });
 
@@ -621,7 +611,7 @@ describe("los hechos salen de la base", () => {
 
   it("vende aunque el SKU no tenga % de comisión: la línea queda sin % y la venta se marca sin comisión (D9)", async () => {
     // El SKU virtual de prueba nace con %; aquí lo dejamos sin él (la comisión vive en el SKU).
-    const [ciclo] = await db.insert(cohorts).values({ programId, codigo: "C-SIN-PCT", metaCupos: 10 }).returning();
+    const [ciclo] = await insertarCiclosDePrueba(db, { programId, codigo: "C-SIN-PCT", metaCupos: 10 });
     await skuVirtualDePrueba(db, ciclo.id);
     await db.update(skus).set({ comisionPorcentaje: null }).where(eq(skus.cohortId, ciclo.id));
     const dealId = await nuevoDeal("atendido", { ownerUserId: closer, cohortId: ciclo.id });
@@ -654,17 +644,14 @@ describe("los hechos salen de la base", () => {
   it("ADR 0137 punto 8: para mover a Ganado usa el valor vendido que ya vive en la línea", async () => {
     const destino = "ganado_parcial" as const;
     const monto = "500";
-    const [cohorte] = await db
-      .insert(cohorts)
-      .values({
+    const [cohorte] = await insertarCiclosDePrueba(db, {
         programId,
         codigo: "Activa",
         metaCupos: 10,
         fechaInicioClases: "2026-11-01",
         fechaInicioVentas: "2026-09-01",
         fechaCierreVentas: "2026-10-31",
-      })
-      .returning();
+      });
     const dealId = await nuevoDeal("atendido", { cohortId: cohorte.id, valorVendidoUsd: null, ownerUserId: closer });
     await abonoDePrueba(db, { dealId, programId, fecha: "2026-09-28", monto, comprobanteUrl: "https://x/valor.png" });
 
@@ -848,10 +835,10 @@ describe("estado compuesto e historial", () => {
 describe("pendientes y Próxima Cohorte", () => {
   async function cohortes() {
     const base = { programId, metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-30" };
-    const [origen, destino] = await db.insert(cohorts).values([
+    const [origen, destino] = await insertarCiclosDePrueba(db, [
       { ...base, codigo: "O", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
       { ...base, codigo: "D", fechaInicioVentas: "2026-10-01" },
-    ]).returning();
+    ]);
     return { origen, destino };
   }
 
@@ -946,3 +933,4 @@ describe("abrirDeal: donde nace un deal (ticket 047)", () => {
 });
 
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";

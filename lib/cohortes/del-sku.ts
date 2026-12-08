@@ -7,9 +7,7 @@ import { vigente } from "@/lib/queries/vigente";
  * Lo que dejó de ser del ciclo (ADR 0151, ticket 525 fase 2b): la meta de cupos y el inicio de clases son de cada SKU,
  * y la meta de leads por día es del programa. Este módulo es la ÚNICA respuesta a «¿cuál es la meta de cupos del
  * ciclo?», «¿cuándo arranca clases el ciclo?», «¿cuándo arranca clases este deal?» y «¿cuál es la meta de leads?».
- * `cohorts.meta_cupos`, `cohorts.fecha_inicio_clases` y `cohorts.meta_leads_dia` quedan solo como espejo que escribe
- * `sincronizarCiclo` hasta que la fase 5 las borre; leerlas fuera del espejo lo prohíbe una regla de ESLint
- * (`REGLAS_DE_ARQUITECTURA` en eslint.config.mjs).
+ * La fila del ciclo ya no guarda esas tres columnas (525 fase 5, migración 0176).
  *
  * Cada definición sale como expresión SQL correlacionada, para meterla en la MISMA consulta que antes leía la
  * columna del ciclo (sin consultas nuevas por página). Se arman con el `QueryBuilder` de drizzle y no con una plantilla
@@ -24,7 +22,7 @@ type Correlacion = SQLWrapper | PgColumn;
 
 /**
  * Meta de cupos del ciclo de la fila (ADR 0151 punto 4): la suma de `skus.meta_cupos` de sus SKUs que cuentan como
- * cupo, en cualquier estado (activo o inactivo, la misma regla de `espejoDeSkus`), y 0 si no tiene ninguno. Un SKU sin
+ * cupo, en cualquier estado (activo o inactivo, igual que el periodo de `espejoDeSkus`), y 0 si no tiene ninguno. Un SKU sin
  * cupo (el 1:1) no suma: sus ventas no ocupan un cupo. La meta sigue sin repartirse entre closers (ADR 0023).
  */
 export function metaCuposDelCicloSql(cicloId: Correlacion = cohorts.id): SQL<number> {
@@ -77,8 +75,8 @@ const DEAL_DE_LA_TABLA: DealDeLaFilaParaClases = { id: deals.id, cohorteDerivada
  * Inicio de clases del deal de la fila (ADR 0151 punto 1): el más temprano de los SKUs de sus líneas VIGENTES. Es el
  * tope y la sugerencia de su fecha límite de pago (`fechaLimiteMaxima`) y la fecha de la cartera.
  *
- * Un deal sin ninguna línea vigente (legado: 1 de 5.564 en producción el 8-dic, y sin cohorte) usa el inicio del ciclo
- * de su cohorte derivada, que es la única pista que tiene: la misma regla de `dealEnCiclo` con `soloCupo` (ADR 0147).
+ * Un deal sin ninguna línea vigente (legado, o al que le quitaron la última) usa el inicio del ciclo de su cohorte
+ * derivada, que es la única pista que tiene: la misma regla de `dealEnCiclo` con `soloCupo` (ADR 0147).
  *
  * `cicloId` acota la respuesta a las líneas de ESE ciclo (la cartera filtrada por cohorte): un deal con Virtual C3 y
  * Virtual C4 mira C4 solo con su línea C4.

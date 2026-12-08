@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, afterEach, vi } 
 import { eq } from "drizzle-orm";
 import { anotar } from "@/lib/deals/anotar";
 import { asignarProximaCohorte } from "@/lib/deals/asignar-proxima-cohorte";
-import { cohorts, dealActividades, deals, leads, programs, users } from "@/lib/db/schema";
+import { dealActividades, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { dealsDeProximaCohorte } from "@/lib/queries/proxima-cohorte";
@@ -11,6 +11,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -47,7 +48,7 @@ beforeEach(async () => {
     nombre: "Próxima cohorte",
   }).returning();
   programId = programa.id;
-  const filas = await db.insert(cohorts).values([
+  const filas = await insertarCiclosDePrueba(db, [
     {
       programId, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-11-01", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-10-31",
     },
@@ -57,7 +58,7 @@ beforeEach(async () => {
     {
       programId, codigo: "C0", metaCupos: 10, fechaInicioClases: "2026-08-01", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-07-31",
     },
-  ]).returning();
+  ]);
   activaId = filas[0].id;
   futuraId = filas[1].id;
   cerradaId = filas[2].id;
@@ -120,7 +121,7 @@ describe("Próxima cohorte", () => {
     await esperarTexto(anulado.id);
     await db.update(deals).set({ anuladoEn: new Date(), anuladoPor: gerenteId, motivoAnulacion: "duplicado" }).where(eq(deals.id, anulado.id));
     const [otroPrograma] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro-proxima", nombre: "Otro" }).returning();
-    const [otraCohorte] = await db.insert(cohorts).values({ programId: otroPrograma.id, codigo: "O1", metaCupos: 1 }).returning();
+    const [otraCohorte] = await insertarCiclosDePrueba(db, { programId: otroPrograma.id, codigo: "O1", metaCupos: 1 });
     const ajeno = await nuevoDeal(otraCohorte.id, closerId, otroPrograma.id);
     await db.update(deals).set({ pendiente: "proxima_cohorte", cohorteDestinoTexto: "otra" }).where(eq(deals.id, ajeno.id));
 
@@ -152,8 +153,8 @@ describe("Próxima cohorte", () => {
     const [programaAjeno] = await db.insert(programs).values({
       ...PROGRAMA_DE_PRUEBA, slug: "asignar-ajeno", nombre: "Asignar ajeno",
     }).returning();
-    const [cohorteAjena] = await db.insert(cohorts).values({
-      programId: programaAjeno.id, codigo: "A1", metaCupos: 1, }).returning();
+    const [cohorteAjena] = await insertarCiclosDePrueba(db, {
+      programId: programaAjeno.id, codigo: "A1", metaCupos: 1, });
     const extranjero = await nuevoDeal(cohorteAjena.id, closerId, programaAjeno.id);
     await db.update(deals).set({ pendiente: "proxima_cohorte", cohorteDestinoTexto: "otra" }).where(eq(deals.id, extranjero.id));
     await expect(asignarProximaCohorte(db, { dealIds: [valido.id, extranjero.id], destinoId: futuraId, actor: gerente() }))

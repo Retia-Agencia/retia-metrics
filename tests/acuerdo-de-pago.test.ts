@@ -10,6 +10,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -44,17 +45,14 @@ beforeEach(async () => {
   await vaciar();
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P" }).returning();
   programId = p.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-10-15",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-10-10",
-    })
-    .returning();
+    });
   cohortId = c.id;
   // ADR 0151: el inicio de clases es del SKU; el ciclo lo toma de sus SKUs.
   await skuVirtualDePrueba(db, cohortId);
@@ -107,10 +105,7 @@ describe("fechaLimiteMaxima: el inicio de clases del deal", () => {
     const conCohorte = await nuevoDeal("compromiso_verbal");
     expect(await fechaLimiteMaxima(db, conCohorte)).toBe("2026-10-15");
 
-    const [otra] = await db
-      .insert(cohorts)
-      .values({ programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" })
-      .returning();
+    const [otra] = await insertarCiclosDePrueba(db, { programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" });
     await skuVirtualDePrueba(db, otra.id);
     const enOtra = await nuevoDeal("compromiso_verbal", { cohortId: otra.id });
     expect(await fechaLimiteMaxima(db, enOtra)).toBe("2026-12-01");

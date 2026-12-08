@@ -1,10 +1,11 @@
 import { abonoDePrueba } from "./catalogo-de-prueba";
 import {
-  calls, cohorts, cuentasPublicitarias, dealEtapaHistorial, deals, gastoPauta, leads, pautaObjetos, programs, sources,
+  calls, cuentasPublicitarias, dealEtapaHistorial, deals, gastoPauta, leads, pautaObjetos, programs, sources,
   submissions, users, usuariosProgramasAlcance,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { PROGRAMA_DE_PRUEBA } from "./programa-de-prueba";
+import { insertarCiclosDePrueba } from "./ciclo-de-prueba";
 
 /**
  * La siembra de las vistas de lectura (407): dos programas, envíos de pauta y orgánicos (con un parcial que luego se completó),
@@ -28,7 +29,7 @@ export async function sembrarLectura(db: Db) {
   const paidId = paid.id;
   const closerId = closer.id;
   await db.insert(usuariosProgramasAlcance).values({ userId: paidId, programId: programaA });
-  const [cohorte] = await db.insert(cohorts).values({ programId: programaA, codigo: "L-1", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" }).returning();
+  const [cohorte] = await insertarCiclosDePrueba(db, { programId: programaA, codigo: "L-1", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" });
   const [fuente, fuenteB] = await db.insert(sources).values([
     { programId: programaA, nombre: "Formulario A" },
     { programId: programaB, nombre: "Formulario B" },

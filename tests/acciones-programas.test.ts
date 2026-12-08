@@ -4,6 +4,7 @@ import { changeLog, cohorts, miembrosPrograma, objetivos, programs, users, usuar
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 014: las server actions de programas (en la tab Programa). Cada accion envuelve la
@@ -331,10 +332,7 @@ describe("acciones de Programa respetan el alcance de la fila objetivo (ADR 0094
       .insert(miembrosPrograma)
       .values({ userId: miembro.id, programId: programaAjenoId })
       .returning();
-    const [cohorte] = await db
-      .insert(cohorts)
-      .values({ ...cohorteValida, programId: programaAjenoId, codigo: "AJENA" })
-      .returning();
+    const [cohorte] = await insertarCiclosDePrueba(db, { ...cohorteValida, programId: programaAjenoId, codigo: "AJENA" });
     const { editarProgramaAccion, editarCohorteAccion, quitarDelProgramaAccion } = await acciones();
     const { editarPlantillaLeadAccion } = await import("@/app/(app)/p/[programa]/programa/acciones-fuentes");
 

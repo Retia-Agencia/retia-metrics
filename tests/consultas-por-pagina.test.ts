@@ -7,7 +7,6 @@ import { abrirSolicitud } from "./helpers/memoria-por-solicitud";
 import { programasVisibles, type ProgramaVisible } from "@/lib/auth/alcance";
 import {
   calls,
-  cohorts,
   cuentasPublicitarias,
   deals,
   gastoPauta,
@@ -58,6 +57,7 @@ import { rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La memoria por solicitud ACTIVA sobre PGlite (en producción la decide `cache` de React).
 vi.mock("@/lib/db/por-solicitud", async (importActual) =>
@@ -265,7 +265,7 @@ async function sembrar(db: Db, cantidadDeProgramas: number, dealsExtra = 0, vari
       userId: closerExtra.id,
       programId: programas[0]!.id,
     })));
-    const cohortesExtra = await db.insert(cohorts).values(Array.from({ length: variedad }, (_, indice) => ({
+    const cohortesExtra = await insertarCiclosDePrueba(db, Array.from({ length: variedad }, (_, indice) => ({
       programId: programas[0]!.id,
       codigo: `VAR-${indice + 1}`,
       metaCupos: 10,
@@ -273,7 +273,7 @@ async function sembrar(db: Db, cantidadDeProgramas: number, dealsExtra = 0, vari
       fechaInicioVentas: `2026-0${indice + 4}-01`,
       fechaCierreVentas: `2026-0${indice + 4}-20`,
       fechaInicioClases: `2026-0${indice + 4}-25`,
-    }))).returning();
+    })));
     const leadsDeVariedad = await db.insert(leads).values(Array.from({ length: variedad }, (_, indice) => ({
       programId: programas[0]!.id,
       emailNormalizado: `variedad-${indice + 1}@paginas.test`,

@@ -1,6 +1,6 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, dealEtapaHistorial, deals, leads, programs } from "@/lib/db/schema";
+import { dealEtapaHistorial, deals, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { idsDeVentasEn, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
@@ -8,6 +8,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * ADR 0136 (D-1 de la auditoría del 18-nov): la venta cuenta por el día de su PRIMER PAGO (abono vigente
@@ -33,7 +34,7 @@ beforeEach(async () => {
   await vaciar();
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p456", nombre: "P456" }).returning();
   programId = p.id;
-  await db.insert(cohorts).values({
+  await insertarCiclosDePrueba(db, {
     programId, codigo: "C1", metaCupos: 20,
     fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-12-04", });
 });

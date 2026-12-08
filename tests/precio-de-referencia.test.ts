@@ -1,6 +1,6 @@
 /** Precio de referencia y descuento por línea: meta USD, ticket perdido, proyección ROAS y descuento con precios congelados. Es base porque lee cohortes, SKUs y líneas. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
+import { dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
 import { armarMetasDelMes, type CohorteParaMetas } from "@/lib/queries/metas";
@@ -10,6 +10,7 @@ import { descuentosDeDeals } from "@/lib/queries/saldo";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -33,13 +34,13 @@ beforeEach(async () => {
 afterAll(async () => cerrar());
 
 async function ciclo(codigo: string) {
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId,
     codigo,
     metaCupos: 10,
     fechaInicioVentas: "2026-11-01",
     fechaCierreVentas: "2026-11-30",
-  }).returning();
+  });
   return cohorte;
 }
 

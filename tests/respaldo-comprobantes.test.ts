@@ -5,11 +5,12 @@ import { eq } from "drizzle-orm";
 import { AlmacenEnMemoria } from "@/lib/archivos/memoria";
 import { EspejoEnMemoria } from "@/lib/archivos/espejo-memoria";
 import { respaldarComprobantes } from "@/lib/archivos/respaldo";
-import { abonos, archivos, cohorts, deals, leads, programs, users } from "@/lib/db/schema";
+import { abonos, archivos, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const AHORA = new Date("2026-10-13T14:00:00Z");
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47]);
@@ -41,11 +42,11 @@ beforeEach(async () => {
   programId = programa.id;
   const [actor] = await db.insert(users).values({ email: "actor@retia.co", rol: "closer" }).returning();
   actorId = actor.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C3",
     metaCupos: 10,
-  }).returning();
+  });
   cohortId = cohorte.id;
   const [lead] = await db.insert(leads).values({
     fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA,
@@ -109,11 +110,11 @@ describe("respaldo de comprobantes", () => {
       sinCambios: 1,
     });
 
-    const [otra] = await db.insert(cohorts).values({
+    const [otra] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C4",
       metaCupos: 10,
-    }).returning();
+    });
     await db.update(deals).set({ cohortId: otra.id }).where(eq(deals.id, dealId));
     expect((await respaldarComprobantes(db, almacen, espejo, "raiz", AHORA)).movidos).toBe(1);
     expect(espejo.archivoDe(archivoId)?.ruta).toEqual(["ComunicArte", "C4"]);

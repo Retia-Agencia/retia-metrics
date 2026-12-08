@@ -1,12 +1,13 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, cuentasPublicitarias, deals, gastoPauta, leads, programs, users } from "@/lib/db/schema";
+import { cuentasPublicitarias, deals, gastoPauta, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { convertirGasto } from "@/lib/pauta/convertir-gasto";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 395, ADR 0124: la moneda es un conjunto cerrado EN LA BASE (migracion 0126) y una suma que
@@ -28,10 +29,7 @@ beforeEach(async () => {
   await vaciar();
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "mon", nombre: "Mon" }).returning();
   programId = p.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({ programId, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-10-01", fechaCierreVentas: "2026-09-30" })
-    .returning();
+  const [c] = await insertarCiclosDePrueba(db, { programId, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-10-01", fechaCierreVentas: "2026-09-30" });
   const [u] = await db.insert(users).values({ email: "maru@retiagrowth.com", rol: "closer", closerId: "Maru" }).returning();
   ownerId = u.id;
   const [l] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "ana@correo.co" }).returning();

@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, cohorts, miembrosPrograma, objetivos, programs, umbralesAlerta, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { changeLog, miembrosPrograma, objetivos, programs, umbralesAlerta, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
@@ -56,11 +57,11 @@ beforeEach(async () => {
   tokens.paid = await emitir(paid, "Paid");
 
   // Las ventanas de venta de un mismo programa no pueden solaparse (restricción de exclusión): una por cohorte.
-  [cohorteId, cohorteNuevaId] = (await db.insert(cohorts).values([
+  [cohorteId, cohorteNuevaId] = (await insertarCiclosDePrueba(db, [
     { programId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-06-30" },
     { programId, codigo: "C2", metaCupos: 10, fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-12-31" },
-  ]).returning()).map((fila) => fila.id);
-  cohorteAjenaId = (await db.insert(cohorts).values({ programId: otroProgramId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31" }).returning())[0].id;
+  ])).map((fila) => fila.id);
+  cohorteAjenaId = (await insertarCiclosDePrueba(db, { programId: otroProgramId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31" }))[0].id;
 });
 
 async function post(params: Record<string, unknown>, token: string) {

@@ -443,38 +443,17 @@ const REGLAS_DE_ARQUITECTURA = [
     solo: ["lib/queries/embudo-comercial.ts"],
   },
   {
-    // Ticket 525, ADR 0151 punto 2. La ventana, la meta de cupos y el inicio de clases del ciclo son un espejo de sus SKUs
-    // que escribe solo `sincronizarCiclo`. Si otro archivo los escribe, el espejo diverge de sus SKUs y el Hub mide contra
-    // una meta o una ventana que nadie declaro. Tambien se caza un `.set(...)` opaco (variable o spread) sobre `cohorts`,
-    // que esconderia esas columnas. El alta del ciclo (`insert(cohorts)`) queda fuera: no es este bug.
+    // Ticket 525, ADR 0151 punto 2. El periodo del ciclo (`fecha_inicio_ventas`, `fecha_cierre_ventas` de `cohorts`) es
+    // un derivado de sus SKUs que escribe solo `sincronizarCiclo`. Si otro archivo lo escribe, el periodo diverge de sus
+    // SKUs y el EXCLUDE `cohorts_sin_solape_de_ventas` protege una ventana que nadie declaro. Tambien se caza un
+    // `.set(...)` opaco (variable o spread) sobre `cohorts`, que lo esconderia. El alta del ciclo (`insert(cohorts)`)
+    // queda fuera: no es este bug.
     selectors: [
-      { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts'] > ObjectExpression > Property[key.name=/^(fechaInicioVentas|fechaCierreVentas|fechaInicioClases|metaCupos)$/]", message: "La ventana, la meta de cupos y el inicio de clases del ciclo los escribe solo sincronizarCiclo (lib/catalogo/ciclo.ts, ADR 0151): escribe el SKU y sincroniza." },
-      { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts']:not([arguments.0.type='ObjectExpression'])", message: "Un update de cohorts nombra sus columnas en un objeto literal: el espejo del ciclo lo escribe solo sincronizarCiclo (ADR 0151)." },
-      { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts'] > ObjectExpression > SpreadElement", message: "Un update de cohorts nombra sus columnas en un objeto literal: el espejo del ciclo lo escribe solo sincronizarCiclo (ADR 0151)." },
+      { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts'] > ObjectExpression > Property[key.name=/^(fechaInicioVentas|fechaCierreVentas)$/]", message: "El periodo del ciclo lo escribe solo sincronizarCiclo (lib/catalogo/ciclo.ts, ADR 0151): escribe el SKU y sincroniza." },
+      { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts']:not([arguments.0.type='ObjectExpression'])", message: "Un update de cohorts nombra sus columnas en un objeto literal: el periodo del ciclo lo escribe solo sincronizarCiclo (ADR 0151)." },
+      { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts'] > ObjectExpression > SpreadElement", message: "Un update de cohorts nombra sus columnas en un objeto literal: el periodo del ciclo lo escribe solo sincronizarCiclo (ADR 0151)." },
     ],
     excepto: ["lib/catalogo/ciclo.ts"],
-  },
-  {
-    // Ticket 525 fase 2b, ADR 0151 puntos 1 y 5. Las columnas espejo del ciclo (`meta_cupos`, `fecha_inicio_clases`) y
-    // `meta_leads_dia` ya no son la fuente: la meta del ciclo es la suma de sus SKUs con cupo, el inicio es el de sus
-    // SKUs y la meta de leads es del programa. Un lector del espejo mide contra una cifra que nadie edita y no lanza
-    // error. Se cazan la columna nombrada, la fila entera (`select()` sin columnas, o `selectDistinct()`) y el spread de
-    // `getTableColumns(cohorts)`. Solo el espejo (ciclo.ts), el alta y la edicion (cohortes.ts), el catalogo de SKUs,
-    // la definicion que sobrescribe las tres columnas (estado.ts), el respaldo (copia la fila tal cual) y la semilla
-    // (re-siembra el espejo por `sincronizarCiclo` con lo que ya tenia) las leen.
-    selectors: [
-      { selector: "MemberExpression[object.name='cohorts'][property.name=/^(metaCupos|fechaInicioClases|metaLeadsDia)$/]", message: "La meta de cupos, el inicio de clases y la meta de leads ya no son del ciclo (ADR 0151): usa metaCuposDelCicloSql, inicioClasesDelCicloSql, inicioClasesDelDealSql o metaLeadsDiaDelProgramaSql (lib/cohortes/del-sku.ts)." },
-      { selector: "CallExpression[callee.property.name='from'][arguments.0.name='cohorts'][callee.object.callee.property.name=/^select(Distinct)?$/][callee.object.arguments.length=0]", message: "La meta de cupos, el inicio de clases y la meta de leads ya no son del ciclo (ADR 0151): usa columnasCohorteConEstado (lib/cohortes/estado.ts) o nombra las columnas." },
-      { selector: "CallExpression[callee.name='getTableColumns'][arguments.0.name='cohorts']", message: "La meta de cupos, el inicio de clases y la meta de leads ya no son del ciclo (ADR 0151): usa columnasCohorteConEstado (lib/cohortes/estado.ts)." },
-    ],
-    excepto: [
-      "lib/catalogo/ciclo.ts",
-      "lib/catalogo/cohortes.ts",
-      "lib/catalogo/skus.ts",
-      "lib/cohortes/estado.ts",
-      "lib/archivos/respaldo.ts",
-      "scripts/seed-datos.ts",
-    ],
   },
 ];
 

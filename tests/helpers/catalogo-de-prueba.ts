@@ -3,6 +3,7 @@ import { abonos, cohorts, deals, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { congelarComisionDeLineas } from "@/lib/deals/comision-de-linea";
 import { asegurarLineaConCupo, crearLineaSinClasificar, recalcularDealPorLineas } from "@/lib/deals/lineas";
+import { declaradoDelCiclo, insertarCiclosDePrueba } from "./ciclo-de-prueba";
 
 /** `lineaSinClasificar`: el pago cae en una linea sin SKU (el antiguo adicional); no es columna del abono. */
 type AbonoDePrueba = typeof abonos.$inferInsert & { lineaSinClasificar?: boolean };
@@ -19,9 +20,9 @@ async function cohorteParaDealSinCohorte(db: Db, programId: string) {
     .orderBy(asc(cohorts.fechaInicioVentas), asc(cohorts.id));
   if (existentes.length > 0) return existentes[0];
 
-  const [creada] = await db.insert(cohorts).values({
-    programId, codigo: "C0", metaCupos: 0,
-  }).returning();
+  const [creada] = await insertarCiclosDePrueba(db, {
+    programId, codigo: "C0",
+  });
   if (!creada) throw new Error("No se pudo crear la cohorte C0 de prueba.");
   return creada;
 }
@@ -45,13 +46,12 @@ export async function skuVirtualDePrueba(
       codigo: `${programa.slug.replaceAll("-", "_")}_programa_virtual_${cohorte.codigo.toLowerCase()}`,
       precioListaUsd, cuentaComoCupo: true,
       comisionPorcentaje,
-      // Como el backfill de la 0174: el SKU con cupo lleva la ventana, el inicio de clases y la meta de su ciclo.
-      // Desde 525 fase 2b la meta y el inicio del ciclo se leen de sus SKUs; un ciclo sembrado con `metaCupos` y
-      // `fechaInicioClases` conserva sus cifras en cuanto tiene su SKU virtual.
+      // El SKU con cupo lleva la ventana de su ciclo y la meta y el inicio de clases que el ciclo de prueba declaró
+      // (`insertarCiclosDePrueba`): desde 525 la meta y el inicio de clases son del SKU, no de la fila del ciclo.
       fechaInicioVentas: cohorte.fechaInicioVentas,
       fechaCierreVentas: cohorte.fechaCierreVentas,
-      fechaInicioClases: cohorte.fechaInicioClases,
-      metaCupos: cohorte.metaCupos,
+      fechaInicioClases: declaradoDelCiclo(cohorte.id).fechaInicioClases ?? null,
+      metaCupos: declaradoDelCiclo(cohorte.id).metaCupos ?? 0,
     }).onConflictDoNothing().returning();
     if (!sku) {
       [sku] = await db.select().from(skus).where(and(

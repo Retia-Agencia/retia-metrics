@@ -1,6 +1,6 @@
 import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { cohorts, dealLineas, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { dealLineas, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import { medir } from "@/lib/db/medidor";
 import type { Db } from "@/lib/db/tipos";
 import {
@@ -17,6 +17,7 @@ import { parsearPeriodoUrl, type PeriodoResuelto } from "@/lib/periodo";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 377 — los filtros del Hub: Cohorte y Periodo cada uno por su lado.
@@ -80,11 +81,11 @@ async function sembrar() {
   programaA = a.id;
   otroPrograma = b.id;
   const base = { metaCupos: 50 };
-  const filas = await db.insert(cohorts).values([
+  const filas = await insertarCiclosDePrueba(db, [
     { ...base, programId: programaA, codigo: "C2", fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
     { ...base, programId: programaA, codigo: "C1", fechaInicioClases: "2026-09-01", fechaInicioVentas: "2026-08-03", fechaCierreVentas: "2026-08-31" },
     { ...base, programId: otroPrograma, codigo: "AJENA", fechaInicioClases: "2026-10-05", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-09-30" },
-  ]).returning();
+  ]);
   c2 = filas.find((c) => c.codigo === "C2")!.id;
   c1 = filas.find((c) => c.codigo === "C1")!.id;
   cAjena = filas.find((c) => c.codigo === "AJENA")!.id;
@@ -244,13 +245,13 @@ describe("los contextos de varios programas se resuelven juntos (438)", () => {
       { ...PROGRAMA_DE_PRUEBA, slug: "conjunto-ciclos", nombre: "Ciclos" },
       { ...PROGRAMA_DE_PRUEBA, slug: "conjunto-activa", nombre: "Activa" },
     ]).returning();
-    const filas = await db.insert(cohorts).values([
+    const filas = await insertarCiclosDePrueba(db, [
       { programId: ciclos.id, codigo: "A1", metaCupos: 10, fechaInicioClases: "2026-08-01", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-07-31" },
       { programId: ciclos.id, codigo: "A2", metaCupos: 10, fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-09-30" },
       // Por definir: sin inicio de clases nunca es la anterior, aunque tenga ventana.
       { programId: ciclos.id, codigo: "A3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30" },
       { programId: activa.id, codigo: "B1", metaCupos: 10, fechaInicioClases: "2026-10-05", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
-    ]).returning();
+    ]);
     const id = (codigo: string) => filas.find((c) => c.codigo === codigo)!.id;
     a1 = id("A1");
     const a2 = id("A2");

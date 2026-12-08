@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import {
   calls,
   changeLog,
-  cohorts,
   dealActividades,
   dealEtapaHistorial,
   deals,
@@ -20,6 +19,7 @@ import { agrupar as agruparCitas } from "@/lib/queries/hechos/cita";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -39,13 +39,13 @@ beforeEach(async () => {
   secuencia = 0;
   const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P" }).returning();
   programId = programa.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C1",
     metaCupos: 10,
     fechaInicioClases: "2026-10-30",
     fechaCierreVentas: "2026-10-29",
-  }).returning();
+  });
   cohortId = cohorte.id;
   [closer, otroCloser, developer] = (await db.insert(users).values([
     { email: "maru@retia.test", rol: "closer" },

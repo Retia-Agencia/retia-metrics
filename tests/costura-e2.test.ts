@@ -5,7 +5,6 @@ import {
   abonos,
   calls,
   changeLog,
-  cohorts,
   skus,
   dealEtapaHistorial,
   deals,
@@ -29,6 +28,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import real from "./fixtures/typeform-real-tactical.json";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -147,17 +147,14 @@ beforeEach(async () => {
   await sembrarIntegracion(db, p.id, "calendly", { token: "token-de-prueba" });
 
   // Cohorte activa que arranca el 15-oct: el tope del plazo de pago y la que se asigna sola.
-  const [cohorte] = await db
-    .insert(cohorts)
-    .values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "Octubre",
       metaCupos: 10,
       fechaInicioClases: "2026-10-15",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-10-10",
-    })
-    .returning();
+    });
   // ADR 0140: el deal que nace del webhook recibe los SKUs predeterminados; sin ellos nacería Sin SKU.
   const virtual = await skuVirtualDePrueba(db, cohorte.id, "1500");
   await db.update(skus).set({ predeterminado: true }).where(eq(skus.id, virtual.id));

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
-  calls, cohorts, cuentasPublicitarias, deals, dealEtapaHistorial, gastoPauta, leads, pautaObjetos,
+  calls, cuentasPublicitarias, deals, dealEtapaHistorial, gastoPauta, leads, pautaObjetos,
   programs, sources, submissions, tasasCambio,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -11,6 +11,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Paridad N2 de la tabla semanal de Pauta contra las otras superficies (403 F3, ADR 0115 N1/N2, D-A/D-B/D-E del
@@ -148,9 +149,9 @@ describe("I-8: una semana sin gasto cargado no muestra inversión 0", () => {
 
 describe("el filtro de cohorte y el área llegan igual a todas las superficies", () => {
   async function cohorte(codigo: string, inicio: string, cierre: string) {
-    return (await db.insert(cohorts).values({
+    return (await insertarCiclosDePrueba(db, {
       programId, codigo, metaCupos: 10, fechaInicioVentas: inicio,
-      fechaCierreVentas: cierre, fechaInicioClases: "2027-01-10", }).returning())[0].id;
+      fechaCierreVentas: cierre, fechaInicioClases: "2027-01-10", }))[0].id;
   }
 
   it("con cohorte elegida, el ROAS de la tabla semanal es el de esa cohorte (no «—») y coincide con la tabla por campaña", async () => {

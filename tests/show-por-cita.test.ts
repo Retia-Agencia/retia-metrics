@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, cohorts, deals, leads, programs } from "@/lib/db/schema";
+import { calls, deals, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { showPorCitaDelRango, showPorCitaDeRangos } from "@/lib/queries/tasa-show-por-cita";
@@ -8,6 +8,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -150,10 +151,10 @@ describe("% de show por cita", () => {
       { ...PROGRAMA_DE_PRUEBA, slug: "show-vacio", nombre: "Vacío" },
       { ...PROGRAMA_DE_PRUEBA, slug: "show-recortado", nombre: "Recortado" },
     ]).returning();
-    const [cohorteA, cohorteB] = await db.insert(cohorts).values([
+    const [cohorteA, cohorteB] = await insertarCiclosDePrueba(db, [
       { programId: a.id, codigo: "A1", metaCupos: 10 },
       { programId: b.id, codigo: "B1", metaCupos: 10 },
-    ]).returning();
+    ]);
     const quienAnula = await duenoDePrueba(db, a.id);
     let n = 0;
     const cita = async (programId: string, cohortId: string | null, dia: string, resultado: typeof calls.$inferInsert.resultado, anulada = false) => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, cohorts, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { changeLog, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { reclamarDeal } from "@/lib/deals/reclamar";
@@ -9,6 +9,7 @@ import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 070, parte B: `reclamarDeal`. El closer que ve el lead primero lo toma; el nuevo
@@ -36,17 +37,14 @@ beforeEach(async () => {
   await vaciar();
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P" }).returning();
   programId = p.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-10-01",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-09-30",
-    })
-    .returning();
+    });
   cohortId = c.id;
   const [u] = await db.insert(users).values({ email: "maru@retiagrowth.com", rol: "closer", closerId: "Maru" }).returning();
   closer = u.id;

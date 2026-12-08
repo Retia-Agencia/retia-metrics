@@ -43,3 +43,14 @@ export function columnasCohorteConEstado(hoy: string) {
     estado: estadoDeCohorteSql(hoy),
   };
 }
+
+/** Las columnas de `columnasCohorteConEstado` que no son de la fila del ciclo: salen de sus SKUs, del programa o del dia. */
+type Derivadas = Omit<ReturnType<typeof columnasCohorteConEstado>, keyof typeof cohorts.$inferSelect>;
+
+/**
+ * Una fila leida con `columnasCohorteConEstado`: la del ciclo mas la meta de cupos, el inicio de clases, la meta de
+ * leads y el estado, con el tipo que declara cada expresion (sale de la seleccion, no se copia a mano).
+ */
+export type CohorteConEstado = typeof cohorts.$inferSelect & {
+  [K in keyof Derivadas]: Derivadas[K] extends SQL<infer Valor> ? Valor : never;
+};

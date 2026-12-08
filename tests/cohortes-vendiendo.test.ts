@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cohortesVendiendo } from "@/lib/cohortes/vendiendo";
-import { cohorts, programs } from "@/lib/db/schema";
+import { programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -44,17 +45,14 @@ async function crearCohorte({
   cierre: string;
   programa?: string;
 }) {
-  const [cohorte] = await db
-    .insert(cohorts)
-    .values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
       programId: programa,
       codigo,
       metaCupos: 20,
       fechaInicioClases: "2026-07-01",
       fechaInicioVentas: inicio,
       fechaCierreVentas: cierre,
-    })
-    .returning();
+    });
   await skuVirtualDePrueba(db, cohorte.id);
   return cohorte;
 }
@@ -89,7 +87,7 @@ describe("cohortesVendiendo", () => {
   it("una cohorte 'por definir' (sin cierre, ni inicio de ventas) nunca vende (ticket 227)", async () => {
     // Futura sin inicio de ventas ni cierre: no se le puede casar ninguna fecha. El cierre nulo
     // no debe casar (gte sobre null da null, no true), igual que el inicio nulo.
-    await db.insert(cohorts).values({
+    await insertarCiclosDePrueba(db, {
       programId,
       codigo: "PorDefinir",
       metaCupos: 20,
@@ -100,7 +98,7 @@ describe("cohortesVendiendo", () => {
     expect(await cohortesVendiendo(db, programId, "2026-06-15")).toEqual([]);
 
     // Con inicio de ventas pero sin cierre tampoco vende: el cierre nulo no casa.
-    await db.insert(cohorts).values({
+    await insertarCiclosDePrueba(db, {
       programId,
       codigo: "SinCierre",
       metaCupos: 20,

@@ -3,7 +3,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "next-auth";
 import {
   calls,
-  cohorts,
   dealEtapaHistorial,
   deals,
   gastoPauta,
@@ -21,6 +20,7 @@ import { HERRAMIENTAS, type ContextoMcp } from "@/lib/mcp/herramientas";
 import type { ResultadoDeHerramienta } from "@/lib/mcp/herramientas/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const PROGRAMA = "evaluaciones-a";
 const PERIODO = { periodo: "custom", desde: "2026-11-09", hasta: "2026-11-15" } as const;
@@ -175,14 +175,14 @@ beforeEach(async () => {
     { userId: alejo.id, programId: programa.id },
     { userId: nicolas.id, programId: programa.id },
   ]);
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId: programa.id,
     codigo: "E-11",
     metaCupos: 10,
     fechaInicioVentas: "2026-11-01",
     fechaCierreVentas: "2026-11-30",
     fechaInicioClases: "2026-12-01",
-  }).returning();
+  });
   const [fuente] = await db.insert(sources).values({ programId: programa.id, nombre: "Formulario" }).returning();
   const [lead] = await db.insert(leads).values({
     programId: programa.id,

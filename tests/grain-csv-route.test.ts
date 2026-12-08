@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { calls, cohorts, deals, leads, programs, users } from "@/lib/db/schema";
+import { calls, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { llamadasDelPrograma, filtroDeLlamadasDesdeUrl } from "@/lib/queries/llamadas";
 import { tieneGrain } from "@/lib/queries/sin-grain";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const auth = vi.fn();
 vi.mock("@/lib/auth", () => ({ auth }));
@@ -45,14 +46,14 @@ beforeEach(async () => {
     .values({ ...PROGRAMA_DE_PRUEBA, slug: "visible", nombre: "Visible" })
     .returning();
   programId = programa.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C1",
     metaCupos: 10,
     fechaInicioClases: "2026-11-01",
     fechaInicioVentas: "2026-09-01",
     fechaCierreVentas: "2026-10-30",
-  }).returning();
+  });
   cohortId = cohorte.id;
   const creados = await db
     .insert(users)

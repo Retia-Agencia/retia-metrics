@@ -1,12 +1,11 @@
 import "./load-env";
 import { eq, and } from "drizzle-orm";
 import { db } from "../lib/db";
-import { programs, cohorts, sources } from "../lib/db/schema";
-import { sincronizarCiclo } from "../lib/catalogo/ciclo";
+import { programs, sources } from "../lib/db/schema";
 import { MAPEO_FORMULARIO } from "../lib/sheets/mapeo";
 
 /**
- * Siembra programas, cohortes y fuentes con los datos reales.
+ * Siembra programas y fuentes con los datos reales (los ciclos nacen con su primer SKU, ver abajo).
  * Idempotente: correrlo dos veces no duplica nada.
  *
  * SOLO ES LA SEMILLA INICIAL (ADR 0012, ticket 014). El dia a dia —crear un
@@ -68,53 +67,12 @@ async function main() {
     }
   }
 
-  // ── Cohortes ──────────────────────────────────────────────────
-  const defsCohortes = [
-    {
-      programa: "comunicarte", codigo: "C1", metaCupos: 30,
-      fechaInicioClases: "2026-08-11", fechaInicioVentas: null, fechaCierreVentas: "2026-08-11",
-      notas: "Cerro con 30 compradores. Lead a venta 2,64%, invitado a venta 21,5%.",
-    },
-    {
-      programa: "comunicarte", codigo: "C2", metaCupos: 50,
-      fechaInicioClases: "2026-09-22", fechaInicioVentas: "2026-08-14", fechaCierreVentas: "2026-09-21",
-      notas: "Precio subio de 697 a 797 el 13-ago. Se respeta el anterior a quien ya lo tenia cotizado.",
-    },
-    {
-      programa: "tactical-investor", codigo: "C1", metaCupos: 30,
-      fechaInicioClases: "2026-08-18", fechaInicioVentas: null, fechaCierreVentas: "2026-08-18",
-      notas: "31 matriculados sobre meta de 30, pero solo 17 pasaron por el registro de llamadas.",
-    },
-    {
-      programa: "tactical-investor", codigo: "C2", metaCupos: 50,
-      fechaInicioClases: "2026-09-29", fechaInicioVentas: "2026-08-19", fechaCierreVentas: "2026-09-29",
-      notas: "Meta de 50 cerrados por el equipo. Lo que entre por webinar es adicional.",
-    },
-  ];
-
-  for (const { programa, ...d } of defsCohortes) {
-    const programId = idPrograma[programa];
-    const [existe] = await db
-      .select().from(cohorts)
-      .where(and(eq(cohorts.programId, programId), eq(cohorts.codigo, d.codigo))).limit(1);
-    if (existe) {
-      // Una cohorte existente se administra desde /ajustes; no se pisa lo demas. La
-      // ventana de venta (ADR 0022) SI se re-siembra: la migracion 0009 la corrigio
-      // en las bases ya pobladas y la semilla debe dejar el mismo valor de origen.
-      // Desde el ADR 0151 la ventana del ciclo es un espejo de sus SKUs: la escribe `sincronizarCiclo`, que solo
-      // guarda la sembrada si el ciclo aun no tiene SKUs (con SKUs, manda la ventana de cada SKU).
-      await sincronizarCiclo(db, existe.id, null, "app", {
-        fechaInicioVentas: d.fechaInicioVentas,
-        fechaCierreVentas: d.fechaCierreVentas,
-        fechaInicioClases: existe.fechaInicioClases,
-        metaCupos: existe.metaCupos,
-      });
-      console.log(`  = cohorte ${programa} ${d.codigo} (ventana de venta actualizada)`);
-    } else {
-      await db.insert(cohorts).values({ ...d, programId });
-      console.log(`  + cohorte ${programa} ${d.codigo}`);
-    }
-  }
+  // ── Ciclos: no se siembran ─────────────────────────────────────
+  // Un ciclo nace con su primer SKU en `crearSku` (ADR 0139, 0151): el SKU trae la ventana, la meta y el inicio de clases,
+  // y el ciclo solo guarda el periodo que deriva de ellos. Sembrar filas de `cohorts` sin SKU dejaba ciclos que ninguna
+  // puerta de la app crea. Tampoco se siembran por `crearSku`: los ciclos de aquí eran históricos y cerrados (C1 sin
+  // inicio de ventas, que el esquema del SKU con cupo rechaza), y su precio y su comisión habría que inventarlos. Un
+  // entorno nuevo crea su primer SKU desde la pestaña Programa.
 
   // ── Fuentes ─────────────────────────────────────────────────
   // Una fuente es el INTAKE DE LEADS del programa y nada mas (ADR 0039). Las filas

@@ -5,7 +5,6 @@ import {
   abonos,
   calls,
   changeLog,
-  cohorts,
   dealActividades,
   dealEtapaHistorial,
   deals,
@@ -24,6 +23,7 @@ import { extraccionVacia, type DealTemplate, type Extraccion } from "@/lib/migra
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 127 — la reversa nivel 3 del corte (`operations.md` §12.3): deshacer la migracion de
@@ -47,14 +47,14 @@ let b: Programa;
 
 async function crearPrograma(slug: string): Promise<Programa> {
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug, nombre: slug }).returning();
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId: p.id,
     codigo: "C1",
     metaCupos: 30,
     fechaInicioVentas: "2026-07-01",
     fechaCierreVentas: "2026-08-18",
     fechaInicioClases: "2026-08-20",
-  }).returning();
+  });
   await skuVirtualDePrueba(db, cohorte.id);
   await db.insert(miembrosPrograma).values({ userId: maru, programId: p.id, activo: true });
   await db

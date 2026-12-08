@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import {
-  cohorts,
   deals,
   leadContactos,
   miembrosPrograma,
@@ -15,6 +14,7 @@ import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 003 — server actions de `/mi-dia` (ADR 0003, 0011, 0015, 0021).
@@ -126,7 +126,7 @@ beforeEach(async () => {
   await db.insert(miembrosPrograma).values({ userId: developerId, programId: programaA, activo: true });
 
   // Cohorte activa para poder registrar llamadas (registrarLlamada la exige).
-  await db.insert(cohorts).values({
+  await insertarCiclosDePrueba(db, {
     programId: programaA,
     codigo: "C1",
     metaCupos: 10,

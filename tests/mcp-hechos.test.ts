@@ -2,7 +2,7 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Session } from "next-auth";
-import { calls, cohorts, dealEtapaHistorial, deals, gastoPauta, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { calls, dealEtapaHistorial, deals, gastoPauta, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
 import { consultarHechosMcp } from "@/lib/mcp/herramientas/hechos";
@@ -11,6 +11,7 @@ import { fichaDeLeadMcp } from "@/lib/mcp/herramientas/operacion";
 import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -48,7 +49,7 @@ beforeAll(async () => {
   closerId = closer.id;
   await db.insert(miembrosPrograma).values({ userId: closerId, programId: programa.id });
   await db.insert(usuariosProgramasAlcance).values({ userId: paidId, programId: programa.id });
-  const [cohorte] = await db.insert(cohorts).values({ programId: programa.id, codigo: "H-1", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" }).returning();
+  const [cohorte] = await insertarCiclosDePrueba(db, { programId: programa.id, codigo: "H-1", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" });
   const [fuente] = await db.insert(sources).values({ programId: programa.id, nombre: "Formulario" }).returning();
   const [lead] = await db.insert(leads).values({ programId: programa.id, emailNormalizado: "hecho@retia.test", nombre: "Hecho", fechaPrimeraAplicacion: new Date("2026-11-01T12:00:00-05:00") }).returning();
   leadId = lead.id;

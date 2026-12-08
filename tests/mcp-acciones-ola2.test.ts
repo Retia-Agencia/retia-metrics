@@ -1,7 +1,7 @@
 import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, asc, eq } from "drizzle-orm";
-import { abonos, calls, changeLog, cohorts, dealActividades, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma, programs, users } from "@/lib/db/schema";
+import { abonos, calls, changeLog, dealActividades, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { pegarGrainMcp } from "@/lib/mcp/acciones/pegar-grain";
@@ -15,6 +15,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
 const grain = vi.hoisted(() => ({ programarLectura: vi.fn() }));
@@ -60,7 +61,7 @@ beforeEach(async () => {
   token = (await emitirTokenPersonal(db, { userId: closerId, actorId: closerId, nombre: "Ola 2", scope: "escritura" })).valor;
   [plataformaId, otraPlataformaId] = (await db.insert(plataformasPago).values([{ nombre: "Wompi ola 2" }, { nombre: "PayPal ola 2" }]).returning()).map((x) => x.id);
   await db.insert(plataformasPrograma).values([{ programId, plataformaId }, { programId, plataformaId: otraPlataformaId }]);
-  cohorteId = (await db.insert(cohorts).values({ programId, codigo: "O2", metaCupos: 10, fechaInicioClases: "2027-01-01", fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31" }).returning())[0].id;
+  cohorteId = (await insertarCiclosDePrueba(db, { programId, codigo: "O2", metaCupos: 10, fechaInicioClases: "2027-01-01", fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31" }))[0].id;
   await skuVirtualDePrueba(db, cohorteId);
 });
 

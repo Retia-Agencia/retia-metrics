@@ -1,7 +1,7 @@
 import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
-import { cohorts, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { leerSeriesDeDinero } from "@/lib/queries/series-dinero";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
@@ -10,6 +10,7 @@ import { tramosDe, valoresPorTramo } from "@/lib/series-pasos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -39,10 +40,10 @@ beforeEach(async () => {
     { email: "beto@serie.test", rol: "closer", closerId: "Beto" },
   ]).returning();
   [ana, beto] = cuentas.map((u) => u.id);
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId, codigo: "SERIE", metaCupos: 22,
     fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-10-31",
-    fechaInicioClases: "2026-11-01", }).returning();
+    fechaInicioClases: "2026-11-01", });
   cohortId = cohorte.id;
   await skuVirtualDePrueba(db, cohortId, "100");
   contador = 0;
@@ -149,10 +150,10 @@ it("respeta el closer como las tarjetas: dueño en ventas y registrador en caja,
 });
 
 it("la cohorte elegida filtra A y B con su propia cohorte, y su meta es cupos por precio", async () => {
-  const [otra] = await db.insert(cohorts).values({
+  const [otra] = await insertarCiclosDePrueba(db, {
     programId, codigo: "ANTES", metaCupos: 10,
     fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31",
-    fechaInicioClases: "2026-09-01", }).returning();
+    fechaInicioClases: "2026-09-01", });
   await skuVirtualDePrueba(db, otra.id, "50");
   await venta({ dia: "2026-10-02", valor: "100" });
   const deAntes = await venta({ dia: "2026-08-05", valor: "50" });

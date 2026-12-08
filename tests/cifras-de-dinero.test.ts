@@ -1,7 +1,7 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { abonos, cohorts, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { abonos, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { ContextoDelHub } from "@/lib/hub/contexto-de-cifras";
 import { cifrasDeDinero, cifrasPorCohorte, type ExplicacionesDeDinero } from "@/lib/hub/cifras-de-dinero";
@@ -13,6 +13,7 @@ import { detalleDeCifra, sinListas, vistaDeLista, type DetalleDeCifra } from "@/
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * 419 E-2: Hub › Dinero como Cifras. El constructor no calcula: Vendido, Recaudado y Por cobrar son los de la consulta,
@@ -180,10 +181,10 @@ describe("419 E-2: paridad cifra = lista en Dinero", () => {
     ]).returning();
     programId = a.id;
     const [closer] = await db.insert(users).values({ email: "c@e419d.test", rol: "closer", closerId: "C419" }).returning();
-    [c5, c6] = (await db.insert(cohorts).values([
+    [c5, c6] = (await insertarCiclosDePrueba(db, [
       { programId, codigo: "C5", metaCupos: 10 },
       { programId, codigo: "C6", metaCupos: 10 },
-    ]).returning()).map((x) => x.id);
+    ])).map((x) => x.id);
 
     let n = 0;
     const vender = async (valor: string | null, pagos: Array<[number, "USD" | "COP"]>, extra: { programa?: string; cohortId?: string; anulada?: boolean } = {}) => {

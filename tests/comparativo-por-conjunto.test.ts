@@ -1,12 +1,13 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, cohorts, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { calls, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { CLAVE_SIN_DUENO } from "@/lib/queries/embudo-con-filas";
 import { detalleDeCifra, detallesDeOperacion, CELDAS_DEL_COMPARATIVO } from "@/lib/queries/vista-metrica";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -33,14 +34,14 @@ beforeEach(async () => {
     { ...PROGRAMA_DE_PRUEBA, slug: "conjunto-ajeno", nombre: "Ajeno" },
   ]).returning();
   programId = programa.id;
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C1",
     metaCupos: 20,
     fechaInicioClases: "2026-12-01",
     fechaInicioVentas: rango.desde,
     fechaCierreVentas: "2026-11-30",
-  }).returning();
+  });
   cohortId = cohorte.id;
   const [ana, beto, cara] = await db.insert(users).values([
     { email: "ana@conjunto.test", rol: "closer", closerId: "Ana" },

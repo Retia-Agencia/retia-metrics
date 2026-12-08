@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { abonos, archivos, calls, changeLog, cohorts, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, programs, reversiones, users } from "@/lib/db/schema";
+import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, programs, reversiones, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -16,6 +16,7 @@ import { fichaDeDeal } from "@/lib/queries/ficha-deal";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { marcarFallida } from "@/lib/deals/llamadas";
 import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -443,9 +444,9 @@ describe("deshacer cambios", () => {
   });
 
   it("valida la fecha límite anterior antes de restaurarla", async () => {
-    const [cohorte] = await db.insert(cohorts).values({
+    const [cohorte] = await insertarCiclosDePrueba(db, {
       programId, codigo: "LIM", metaCupos: 10, fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-11-15", fechaInicioClases: "2026-11-20",
-    }).returning();
+    });
     // El inicio de clases del ciclo se lee de sus SKUs (525 fase 2b).
     await skuVirtualDePrueba(db, cohorte.id);
     const dealId = await deal();

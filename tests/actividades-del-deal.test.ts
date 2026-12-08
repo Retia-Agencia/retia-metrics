@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { changeLog, cohorts, dealActividades, dealEtapaHistorial, deals, leads, programs, users } from "@/lib/db/schema";
+import { changeLog, dealActividades, dealEtapaHistorial, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { registrarActividad } from "@/lib/deals/actividades";
 import { destinosDeCorreccion } from "@/lib/deals/etapas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -31,7 +32,7 @@ async function nuevo(etapa: "potencial" | "registrado" | "en_gestion" | "contact
 }
 
 async function enProximaCohorte(fechaInicioVentas: string | null) {
-  const actual = (await db.insert(cohorts).values({
+  const actual = (await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C1",
     metaCupos: 10,
@@ -39,15 +40,15 @@ async function enProximaCohorte(fechaInicioVentas: string | null) {
     // Antigua a proposito: el destino puede vender desde el 2000 y no pueden solaparse (0122).
     fechaInicioVentas: "1999-01-01",
     fechaCierreVentas: "1999-12-31",
-  }).returning())[0];
-  const destino = (await db.insert(cohorts).values({
+  }))[0];
+  const destino = (await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C2",
     metaCupos: 10,
     fechaInicioClases: "2099-02-01",
     fechaInicioVentas,
     fechaCierreVentas: "2099-01-31",
-  }).returning())[0];
+  }))[0];
   const deal = await nuevo("contactado");
   await db.update(deals).set({
     ownerUserId: closer,

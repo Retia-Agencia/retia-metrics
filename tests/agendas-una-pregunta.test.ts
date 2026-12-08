@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { calls, cohorts, deals, gastoPauta, leads, programs, sources, submissions, users } from "@/lib/db/schema";
+import { calls, deals, gastoPauta, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { agendasDeLaCohorte, agendasDePauta, agendasDePautaDeProgramas } from "@/lib/queries/hechos/agenda";
 import { cargarPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
@@ -10,6 +10,7 @@ import { costoPorAgendaDeVentana } from "@/lib/semaforo/costo-por-agenda";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Paridad N2 de las cifras de agendas (412 F, ADR 0115 N1/N2). Tres pantallas contaban agendas con filtros
@@ -35,9 +36,9 @@ describe("agendas: una pregunta por universo", () => {
     const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "agendas", nombre: "Agendas" }).returning();
     programId = p.id;
     [{ id: fuenteId }] = await db.insert(sources).values({ programId, nombre: "Fuente" }).returning();
-    [{ id: c1 }] = await db.insert(cohorts).values({
+    [{ id: c1 }] = await insertarCiclosDePrueba(db, {
       programId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-11-01",
-      fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01", }).returning();
+      fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01", });
   });
   afterAll(async () => cerrar());
 
@@ -119,7 +120,7 @@ describe("agendas: una pregunta por universo", () => {
       { programId: dos, nombre: "Fuente dos" },
       { programId: tres, nombre: "Fuente tres" },
     ]).returning()).map((fuente) => fuente.id);
-    const [{ id: c2 }] = await db.insert(cohorts).values({ programId: dos, codigo: "C2", metaCupos: 10 }).returning();
+    const [{ id: c2 }] = await insertarCiclosDePrueba(db, { programId: dos, codigo: "C2", metaCupos: 10 });
     const programaDos = { id: dos, fuente: fuenteDos };
     for (let i = 0; i < 2; i++) await agenda("paid_social", DIA, c2, programaDos);
     await agenda("paid_social", OTRO_DIA, null, programaDos);

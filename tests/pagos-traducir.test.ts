@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { cohorts, enlacesPago, plataformasPago, programs, skus } from "@/lib/db/schema";
+import { enlacesPago, plataformasPago, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { traducirCompra } from "@/lib/pagos/traducir";
 import type { EventoHotmart } from "@/lib/pagos/hotmart";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 const APROBADA = Date.parse("2026-11-16T12:00:00-05:00");
 const compra = (off: string | null, value = 99, currency = "USD"): EventoHotmart["data"]["purchase"] => ({
@@ -26,7 +27,7 @@ describe("traducir una compra de Hotmart", () => {
     programId = programa.id;
     const [plataforma] = await db.select().from(plataformasPago).where(eq(plataformasPago.nombre, "Hotmart"));
     plataformaId = plataforma.id;
-    const [cohorte] = await db.insert(cohorts).values({ programId, codigo: "P7", metaCupos: 20, fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30" }).returning();
+    const [cohorte] = await insertarCiclosDePrueba(db, { programId, codigo: "P7", metaCupos: 20, fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30" });
     cohorteId = cohorte.id;
     skuVirtualId = (await skuVirtualDePrueba(db, cohorte.id)).id;
     const filas = await db.insert(enlacesPago).values([

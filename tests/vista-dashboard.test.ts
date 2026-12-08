@@ -1,11 +1,12 @@
 import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, afterEach, vi } from "vitest";
-import { calls, cohorts, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { calls, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -127,7 +128,7 @@ describe("el preset que sale es el que de verdad se uso", () => {
   });
 
   it("con cohorte activa, el rango va del inicio de ventas a hoy (ADR 0022)", async () => {
-    await db.insert(cohorts).values({
+    await insertarCiclosDePrueba(db, {
       programId: programaA,
       codigo: "C2",
       metaCupos: 30,
@@ -173,11 +174,11 @@ it("la anterior es del mismo programa y A nuevo alimenta las consultas existente
   await sembrarDosClosers();
   const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro", nombre: "Otro" }).returning();
   const base = { metaCupos: 30 };
-  const ciclos = await db.insert(cohorts).values([
+  const ciclos = await insertarCiclosDePrueba(db, [
     { ...base, programId: programaA, codigo: "C2", fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
     { ...base, programId: programaA, codigo: "C1", fechaInicioClases: "2026-09-01", fechaInicioVentas: "2026-08-03", fechaCierreVentas: "2026-08-31" },
     { ...base, programId: otro.id, codigo: "AJENA", fechaInicioClases: "2026-09-20", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-19" },
-  ]).returning();
+  ]);
   // ADR 0151: el inicio de clases que ordena las anteriores es el de los SKUs de cada ciclo.
   for (const ciclo of ciclos) await skuVirtualDePrueba(db, ciclo.id);
   const vista = await armarVistaDelDashboard({ programId: programaA, hoy: HOY, preset: "hoy", periodo: { preset: "desde_el_inicio" } }, db);
@@ -194,14 +195,14 @@ it("la anterior es del mismo programa y A nuevo alimenta las consultas existente
 
 it("arma contratado, comisión, descuento, ventas por cohorte y las tres cifras del dinero", async () => {
   const [closer] = await db.insert(users).values({ email: "dinero@retia.co", rol: "closer", closerId: "Dinero" }).returning();
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId: programaA,
     codigo: "DIN",
     metaCupos: 10,
     fechaInicioClases: "2026-10-01",
     fechaInicioVentas: HOY,
     fechaCierreVentas: "2026-09-30",
-  }).returning();
+  });
   await skuVirtualDePrueba(db, cohorte.id, "100", "10");
   const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "dinero@lead.co" }).returning();
   const [deal] = await db.insert(deals).values({

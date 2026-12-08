@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "next-auth";
-import { calls, cohorts, deals, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { calls, deals, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { bandejaMcp, buscarLeadsMcp, buscarMcp, fichaDeDealMcp, fichaDeLeadMcp, opcionesDeFiltrosMcp, tableroDeDealsMcp } from "@/lib/mcp/herramientas/operacion";
@@ -14,6 +14,7 @@ import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { sesionDeToken } from "@/lib/mcp/sesion";
 import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -55,7 +56,7 @@ beforeEach(async () => {
     { userId: csId, programId: programaA },
   ]);
   await db.insert(usuariosProgramasAlcance).values({ userId: paidId, programId: programaA });
-  const [cohorte] = await db.insert(cohorts).values({
+  const [cohorte] = await insertarCiclosDePrueba(db, {
     programId: programaA,
     codigo: "A1",
     metaCupos: 10,
@@ -64,7 +65,7 @@ beforeEach(async () => {
     // (era 2026-12-01) "cohorte_activa" quedó en null el 2-dic y el CI de main se puso rojo.
     fechaCierreVentas: sumarDias(hoyEnBogota(), 60),
     fechaInicioClases: sumarDias(hoyEnBogota(), 61),
-  }).returning();
+  });
   await skuVirtualDePrueba(db, cohorte.id);
   const [fuente] = await db.insert(sources).values({ programId: programaA, nombre: "Formulario" }).returning();
   const [lead, leadAjeno] = await db.insert(leads).values([
@@ -249,9 +250,9 @@ describe("herramientas MCP de operación", () => {
   });
 
   it("omitir cohorte equivale a pedir todas y un ciclo explícito sigue filtrando", async () => {
-    const [otra] = await db.insert(cohorts).values({
+    const [otra] = await insertarCiclosDePrueba(db, {
       programId: programaA, codigo: "A0", metaCupos: 10,
-      fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-08-01", fechaInicioClases: "2026-08-02", }).returning();
+      fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-08-01", fechaInicioClases: "2026-08-02", });
     const [persona] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "otra-cohorte@retia.test", nombre: "Otra cohorte" }).returning();
     await db.insert(deals).values({ programId: programaA, leadId: persona.id, cohortId: otra.id, ownerUserId: closerId, etapa: "contactado" });
     const ctx = contexto(gerenteId, "gerente");

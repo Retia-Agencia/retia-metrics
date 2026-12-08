@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { abonos, calls, cohorts, dealLineas, skus, dealActividades, dealEtapaHistorial, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma, programs, users } from "@/lib/db/schema";
+import { abonos, calls, dealLineas, skus, dealActividades, dealEtapaHistorial, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -9,6 +9,7 @@ import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import type { Session } from "next-auth";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 074: las server actions de la ficha del deal, mordidas como las muerde un atacante
@@ -148,7 +149,7 @@ describe("abono al mover", () => {
 describe("líneas del deal, forjando la peticion", () => {
   it("asignar con reemplazo quita la propuesta en la misma transacción y no deja quitar una línea con abonos", async () => {
     const dealId = await nuevoDeal(programaA, closerA);
-    const [cohorte] = await db.insert(cohorts).values({ programId: programaA, codigo: "C1", metaCupos: 5 }).returning();
+    const [cohorte] = await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C1", metaCupos: 5 });
     const catalogo = await db.insert(skus).values([
       { programId: programaA, nombre: "Anterior", slug: "anterior", cohortId: cohorte.id, codigo: "A-ANTERIOR-C1", precioListaUsd: "100" },
       { programId: programaA, nombre: "Nuevo", slug: "nuevo", cohortId: cohorte.id, codigo: "A-NUEVO-C1", precioListaUsd: "120" },
@@ -180,7 +181,7 @@ describe("líneas del deal, forjando la peticion", () => {
 
   it("un closer NO asigna, edita, quita ni anula líneas de un deal ajeno y la base no se mueve", async () => {
     const dealId = await nuevoDeal(programaA, closerB);
-    const [cohorte] = await db.insert(cohorts).values({ programId: programaA, codigo: "C1", metaCupos: 5 }).returning();
+    const [cohorte] = await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C1", metaCupos: 5 });
     const [sku] = await db.insert(skus).values({ programId: programaA, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "A-VIRTUAL-C1", precioListaUsd: "100", cuentaComoCupo: true }).returning();
     const [linea] = await db.insert(dealLineas).values({ dealId, programId: programaA, skuId: sku.id, precioListaUsd: "100", valorVendidoUsd: "100" }).returning();
     auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
@@ -205,7 +206,7 @@ describe("las puertas de líneas son atómicas", () => {
   // reajuste de la fecha límite fallaba, la línea quedaba creada o anulada con la fecha inválida (Codex, 525 fase 2b).
   it("si el reajuste de la fecha falla, ni la línea nueva ni la anulación quedan", async () => {
     const dealId = await nuevoDeal(programaA, closerA);
-    const [cohorte] = await db.insert(cohorts).values({ programId: programaA, codigo: "C1", metaCupos: 5 }).returning();
+    const [cohorte] = await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C1", metaCupos: 5 });
     const [sku] = await db.insert(skus).values({ programId: programaA, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "A-VIRTUAL-C1", precioListaUsd: "100", cuentaComoCupo: true }).returning();
     const [linea] = await db.insert(dealLineas).values({ dealId, programId: programaA, skuId: sku.id, precioListaUsd: "100", valorVendidoUsd: "100" }).returning();
     auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
@@ -508,10 +509,10 @@ describe("customer success con «Opera como closer»: trabaja como closer sin pe
   // Falla si las acciones de operación vuelven a pedir el rol gerente o closer (el customer success con la
   // capacidad rebotaba en todas y su venta no quedaba en el CRM), o si la puerta se abre sin la capacidad.
   it("con la capacidad reclama un deal sin dueño y le registra el abono de la venta; sin ella, reclamar rebota", async () => {
-    const [cohorte] = await db.insert(cohorts).values({
+    const [cohorte] = await insertarCiclosDePrueba(db, {
       programId: programaA, codigo: "C1", metaCupos: 10,
       fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30",
-    }).returning();
+    });
     await skuVirtualDePrueba(db, cohorte.id);
     const [l] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: `lead${++leadN}@correo.co` }).returning();
     const [d] = await db.insert(deals).values({ leadId: l.id, programId: programaA, cohortId: cohorte.id, etapa: "atendido", ownerUserId: null, valorVendidoUsd: "1000" }).returning();

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, cohorts, dealEtapaHistorial, deals, leads, objetivos, programs, sources, submissions } from "@/lib/db/schema";
+import { calls, dealEtapaHistorial, deals, leads, objetivos, programs, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { leerCumplimientoDeCohorte, leerEvidenciaDeVentas } from "@/lib/metas/cumplimiento-de-cohorte";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
@@ -8,6 +8,7 @@ import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * La evidencia de cada barra del cumplimiento (419): la lista que abre la barra cuenta EXACTAMENTE lo mismo que la
@@ -39,8 +40,8 @@ describe("419: la lista de cada barra del cumplimiento cuenta lo mismo que la ba
     const cohorte = (codigo: string) => ({
       programId, codigo, metaCupos: 10, fechaInicioVentas: INICIO,
       fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01", });
-    [{ id: c1 }] = await db.insert(cohorts).values(cohorte("C1")).returning();
-    [{ id: c2 }] = await db.insert(cohorts).values({ ...cohorte("C2"), fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30", fechaInicioClases: "2026-10-01" }).returning();
+    [{ id: c1 }] = await insertarCiclosDePrueba(db, cohorte("C1"));
+    [{ id: c2 }] = await insertarCiclosDePrueba(db, { ...cohorte("C2"), fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30", fechaInicioClases: "2026-10-01" });
     dueno = await duenoDePrueba(db, programId);
     await db.insert(objetivos).values([
       { cohortId: c1, area: null, metrica: "agendas", meta: "20", activo: true },

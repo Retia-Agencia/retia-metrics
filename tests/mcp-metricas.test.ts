@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "next-auth";
-import { calls, cohorts, deals, dealEtapaHistorial, leads, miembrosPrograma, programs, sources, submissions, users } from "@/lib/db/schema";
+import { calls, deals, dealEtapaHistorial, leads, miembrosPrograma, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { consultarMetricaMcp, resumenDelHubMcp } from "@/lib/mcp/herramientas/metricas";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
@@ -16,6 +16,7 @@ import { calcularProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -211,7 +212,7 @@ describe("herramientas MCP de métricas", () => {
 
   // Atrapa: el MCP no podía filtrar por cohorte; respondía todas sin decirlo, mientras el Hub filtraba (512).
   it("consultar_metrica filtra por la cohorte pedida y, sin pedirla, declara que son todas", async () => {
-    await db.insert(cohorts).values({ programId: programaA, codigo: "C9", metaCupos: 5 });
+    await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C9", metaCupos: 5 });
     const pedir = (cohorte?: string) => consultarMetricaMcp.ejecutar(contexto(gerenteId, "gerente"), {
       programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
       ...(cohorte ? { cohorte } : {}),

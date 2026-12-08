@@ -403,22 +403,13 @@ export const cohorts = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
     codigo: text("codigo").notNull(),
-    metaCupos: integer("meta_cupos").notNull(),
-    /** Meta de leads por dia habil de la cohorte. Editable desde /ajustes (ticket 014). */
-    metaLeadsDia: integer("meta_leads_dia").default(META_LEADS_DIA_POR_DEFECTO),
-    /** Nullable mientras la cohorte esta "por definir" (ticket 227). */
-    fechaInicioClases: date("fecha_inicio_clases"),
     /**
-     * Primer dia de la ventana de venta (ADR 0022). Lo declara el negocio por
-     * cohorte: no se deduce del cierre de la cohorte anterior. Nullable para una
-     * cohorte futura cuya ventana aun esta por definir.
+     * Periodo del ciclo (ADR 0151 punto 2): del primer inicio al ultimo cierre de ventas de sus SKUs, inclusive.
+     * Derivado: lo escribe solo `sincronizarCiclo` (lib/catalogo/ciclo.ts) y lo protege el `EXCLUDE`
+     * `cohorts_sin_solape_de_ventas` (ADR 0123). La meta de cupos y el inicio de clases son de cada SKU y la meta de
+     * leads por dia es del programa (525 fase 5 borro sus copias de esta fila). Nulo en un ciclo sin ventana.
      */
     fechaInicioVentas: date("fecha_inicio_ventas"),
-    /**
-     * Ultimo dia de la ventana de venta, inclusive. Es un dato de la cohorte, no
-     * una regla: hay programas que venden hasta el mismo dia en que arrancan
-     * clases y otros hasta la vispera (ADR 0022).
-     */
     fechaCierreVentas: date("fecha_cierre_ventas"),
     notas: text("notas"),
   },

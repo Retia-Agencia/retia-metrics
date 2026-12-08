@@ -9,6 +9,7 @@ import { carteraVencida } from "@/lib/queries/cartera";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 061: cartera vencida = deals vigentes en Abonado con saldo > 0 y fecha límite
@@ -34,10 +35,7 @@ beforeEach(async () => {
   await vaciar();
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p", nombre: "P" }).returning();
   programId = p.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({ programId, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-10-15", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-10-10" })
-    .returning();
+  const [c] = await insertarCiclosDePrueba(db, { programId, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-10-15", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-10-10" });
   cohortId = c.id;
   const [u] = await db.insert(users).values({ email: "maru@retiagrowth.com", rol: "closer", closerId: "Maru" }).returning();
   closer = u.id;
@@ -81,9 +79,9 @@ describe("carteraVencida", () => {
     await deal("ganado_parcial", "1000", { fechaLimitePago: "2026-10-01" });
     // Una fecha pactada no pasa del inicio de clases del deal (ADR 0053): las de hoy y futuras van en un ciclo que
     // arranca después; en C1 (15-oct) la línea las bajaría a su inicio.
-    const [c2] = await db.insert(cohorts).values({
+    const [c2] = await insertarCiclosDePrueba(db, {
       programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-11-15", fechaInicioVentas: "2026-10-11", fechaCierreVentas: "2026-10-31",
-    }).returning();
+    });
     await deal("ganado_parcial", "400", { fechaLimitePago: HOY, cohortId: c2.id });
     await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-30", cohortId: c2.id });
     expect((await carteraVencida(db, programId, HOY)).vencidos).toHaveLength(0);
@@ -136,10 +134,10 @@ describe("carteraVencida", () => {
   // todas sus líneas. Un deal con Virtual C3 y Virtual C4 aparecía en C4 debiendo también lo de C3 y vencido desde el
   // inicio de C3 (525 fase 2b: la regla de dinero por línea de `lineasDelFiltro`).
   it("filtrada por un ciclo, un deal C3+C4 debe solo lo de su línea de ese ciclo y vence con el inicio de ese SKU", async () => {
-    const [c3, c4] = await db.insert(cohorts).values([
+    const [c3, c4] = await insertarCiclosDePrueba(db, [
       { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-10-12", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-07-31" },
       { programId, codigo: "C4", metaCupos: 10, fechaInicioClases: "2026-10-18", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31" },
-    ]).returning();
+    ]);
     const [skuC3, skuC4] = [await skuVirtualDePrueba(db, c3.id), await skuVirtualDePrueba(db, c4.id)];
     const d = await deal("ganado_parcial", "0", { cohortId: c3.id });
     const [lineaC3, lineaC4] = await db.insert(dealLineas).values([
@@ -164,10 +162,10 @@ describe("carteraVencida", () => {
   // Bug que caza: solo el reemplazo de SKU reajustaba la fecha pactada. Agregar un SKU que arranca antes dejaba una
   // fecha posterior al inicio nuevo del deal, y la cartera, que le da prioridad, lo daba al día (Codex, 525 fase 2b).
   it("agregar un SKU que arranca antes baja la fecha pactada a su inicio, y la cartera vence con ella", async () => {
-    const [c3, c4] = await db.insert(cohorts).values([
+    const [c3, c4] = await insertarCiclosDePrueba(db, [
       { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-10-12", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-07-31" },
       { programId, codigo: "C4", metaCupos: 10, fechaInicioClases: "2026-10-25", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31" },
-    ]).returning();
+    ]);
     const [skuC3, skuC4] = [await skuVirtualDePrueba(db, c3.id), await skuVirtualDePrueba(db, c4.id)];
     const d = await deal("ganado_parcial", "0", { cohortId: c4.id, fechaLimitePago: "2026-10-22" });
     const [lineaC4] = await db.insert(dealLineas).values(

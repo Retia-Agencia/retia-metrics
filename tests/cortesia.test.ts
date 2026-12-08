@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { marcarCortesia } from "@/lib/deals/cortesia";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { propiedadesQueLeFaltan } from "@/lib/deals/requisitos";
-import { abonos, calls, changeLog, cohorts, deals, leads, programs, users } from "@/lib/db/schema";
+import { abonos, calls, changeLog, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { hoyEnBogota } from "@/lib/format";
 import { comisionesPorCloser } from "@/lib/queries/comision";
@@ -15,6 +15,7 @@ import { saldosDeDeals } from "@/lib/queries/saldo";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -41,14 +42,14 @@ beforeEach(async () => {
   programId = programa.id;
   gerente = (await db.insert(users).values({ email: "gerente@retia.test", rol: "gerente" }).returning())[0].id;
   closer = (await db.insert(users).values({ email: "closer@retia.test", rol: "closer", closerId: "Ana" }).returning())[0].id;
-  cohortId = (await db.insert(cohorts).values({
+  cohortId = (await insertarCiclosDePrueba(db, {
     programId,
     codigo: "C1",
     metaCupos: 10,
     fechaInicioClases: "2026-12-01",
     fechaInicioVentas: "2026-09-01",
     fechaCierreVentas: "2026-11-30",
-  }).returning())[0].id;
+  }))[0].id;
 }, 60_000);
 
 afterAll(async () => cerrar());

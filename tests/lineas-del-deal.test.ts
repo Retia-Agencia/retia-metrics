@@ -21,6 +21,7 @@ import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
 import { comisionesPorCloser } from "@/lib/queries/comision";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -60,10 +61,10 @@ beforeEach(async () => {
     email: "lineas@retia.test", nombre: "Closer", rol: "closer", closerId: "Closer",
   }).returning()).map((fila) => fila.id);
   plataformaId = (await db.insert(plataformasPago).values({ nombre: "Prueba 376" }).returning())[0].id;
-  const cohortes = await db.insert(cohorts).values([
+  const cohortes = await insertarCiclosDePrueba(db, [
     { programId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" },
     { programId, codigo: "C2", metaCupos: 10, fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-31", fechaInicioClases: "2027-01-02" },
-  ]).returning();
+  ]);
   cohortId = cohortes[0].id;
   cohort2Id = cohortes[1].id;
   // ADR 0151: el inicio de clases es del SKU; con él se ordenan los ciclos de «Ventas por cohorte».

@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { calls, changeLog, cohorts, deals, leads, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
+import { calls, changeLog, deals, leads, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // Tanda O3 del 386: próxima cohorte, editar deal y agendar/reagendar. Calendly es el único borde que se simula.
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
@@ -75,10 +76,10 @@ beforeEach(async () => {
   tokenCloser = (await emitirTokenPersonal(db, { userId: closerId, actorId: closerId, nombre: "O3", scope: "escritura" })).valor;
   tokenGerente = (await emitirTokenPersonal(db, { userId: gerente.id, actorId: gerente.id, nombre: "O3 gerente", scope: "escritura" })).valor;
   const futura = { metaCupos: 10, fechaInicioClases: "2099-02-01", fechaInicioVentas: "2099-01-01", fechaCierreVentas: "2099-12-31" };
-  [cohorteFuturaA, cohorteFuturaB] = (await db.insert(cohorts).values([
+  [cohorteFuturaA, cohorteFuturaB] = (await insertarCiclosDePrueba(db, [
     { programId: programaA, codigo: "FA", ...futura },
     { programId: programaB, codigo: "FB", ...futura },
-  ]).returning()).map((c) => c.id);
+  ])).map((c) => c.id);
 });
 
 async function nuevoDeal(programId: string, valores: Partial<typeof deals.$inferInsert> = {}) {

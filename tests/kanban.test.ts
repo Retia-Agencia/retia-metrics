@@ -2,7 +2,6 @@ import { abonoDePrueba, lineaConCupoDePrueba } from "./helpers/catalogo-de-prueb
 import { afterAll, beforeAll, beforeEach, describe, expect, it, afterEach, vi } from "vitest";
 import {
   calls,
-  cohorts,
   dealEtapaHistorial,
   dealLineas,
   deals,
@@ -20,6 +19,7 @@ import { opcionesDeTablero, paginaDelTablero, parsearFiltros, tableroKanban, vis
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -63,17 +63,14 @@ async function sembrarBase() {
   programId = p.id;
   const [s] = await db.insert(sources).values({ programId, nombre: "Typeform" }).returning();
   sourceId = s.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-11-15",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-11-14",
-    })
-    .returning();
+    });
   cohortId = c.id;
   const [u1] = await db.insert(users).values({ email: "carlos@retia.co", rol: "closer", closerId: "carlos", nombre: "Carlos" }).returning();
   const [u2] = await db.insert(users).values({ email: "maria@retia.co", rol: "closer", closerId: "maria", nombre: "Maria" }).returning();
@@ -351,16 +348,13 @@ describe("tableroKanban", () => {
   });
 
   it("filtra por cohorte de origen", async () => {
-    const [otra] = await db
-      .insert(cohorts)
-      .values({
+    const [otra] = await insertarCiclosDePrueba(db, {
         programId,
         codigo: "C2",
         metaCupos: 5,
         fechaInicioClases: "2026-12-15",
         fechaCierreVentas: "2026-12-01",
-      })
-      .returning();
+      });
     await deal({ etapa: "contactado", cohort: cohortId });
     await deal({ etapa: "contactado", cohort: otra.id });
     const t = await tableroKanban(db, programId, { tipo: "todos" }, { cohorteId: otra.id }, HOY);
@@ -368,9 +362,7 @@ describe("tableroKanban", () => {
   });
 
   it("filtra por SKU vigente, nombre y ciclo sin aplicar la cohorte activa por defecto", async () => {
-    const [otroCiclo] = await db.insert(cohorts)
-      .values({ programId, codigo: "C2", metaCupos: 5 })
-      .returning();
+    const [otroCiclo] = await insertarCiclosDePrueba(db, { programId, codigo: "C2", metaCupos: 5 });
     const [sku1, sku2] = await db.insert(skus).values([
       // ADR 0151: el inicio de clases de la activa sale de sus SKUs.
       { programId, slug: "virtual", nombre: "Virtual", cohortId, codigo: "virtual_c1", precioListaUsd: "1000", fechaInicioClases: "2026-11-15" },

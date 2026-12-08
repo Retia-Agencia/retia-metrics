@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   calls,
-  cohorts,
   cuentasPublicitarias,
   deals,
   fotosPauta,
@@ -21,6 +20,7 @@ import { semaforoDelPrograma } from "@/lib/semaforo/semaforo";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -63,14 +63,14 @@ async function crearPrograma(slug: string, opciones: { cohorte?: boolean; objeti
   }).returning();
   let cohortId: string | null = null;
   if (opciones.cohorte !== false) {
-    const [cohorte] = await db.insert(cohorts).values({
+    const [cohorte] = await insertarCiclosDePrueba(db, {
       programId: programa.id,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-10-31",
       fechaInicioClases: "2026-11-01",
-    }).returning();
+    });
     cohortId = cohorte.id;
     if (opciones.objetivo !== false) {
       await db.insert(objetivos).values({

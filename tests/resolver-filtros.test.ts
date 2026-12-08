@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { cohorts, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { resolverCohorte, resolverDueno } from "@/lib/queries/resolver-filtros";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -24,7 +25,7 @@ beforeEach(async () => {
   ]).returning();
   nicolasA = a.id;
   await db.insert(miembrosPrograma).values([a, b, cesar].map((usuario) => ({ userId: usuario.id, programId })));
-  const [cohorte] = await db.insert(cohorts).values({ programId, codigo: "NOV-26", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" }).returning();
+  const [cohorte] = await insertarCiclosDePrueba(db, { programId, codigo: "NOV-26", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" });
   cohorteId = cohorte.id;
   const [lead] = await db.insert(leads).values({ programId, emailNormalizado: "dueno@retia.test", fechaPrimeraAplicacion: new Date("2026-11-01T12:00:00-05:00") }).returning();
   await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId: a.id, cohortId: cohorte.id, etapa: "agendado" });

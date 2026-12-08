@@ -10,6 +10,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
 // un día dentro de las ventanas que siembra, en vez de marcar la cohorte activa a mano.
@@ -45,9 +46,9 @@ beforeEach(async () => {
   await vaciar();
   const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p371", nombre: "P371" }).returning();
   programId = p.id;
-  const [c] = await db.insert(cohorts).values({
+  const [c] = await insertarCiclosDePrueba(db, {
     programId, codigo: "C3", metaCupos: 20,
-    fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-10-12", fechaCierreVentas: CIERRE, }).returning();
+    fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-10-12", fechaCierreVentas: CIERRE, });
   cohortId = c.id;
   // ADR 0151: la meta de cupos del ciclo es la de su SKU con cupo.
   await skuVirtualDePrueba(db, cohortId);
@@ -161,9 +162,9 @@ describe("525: desglose por SKU de «¿Vamos a llegar?»", () => {
 
   async function sembrarCicloConDosSkus() {
     const [p] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "p525", nombre: "P525" }).returning();
-    const [ciclo] = await db.insert(cohorts).values({
+    const [ciclo] = await insertarCiclosDePrueba(db, {
       programId: p.id, codigo: "C4", metaCupos: 999, fechaInicioVentas: "2026-11-02", fechaCierreVentas: "2026-11-30",
-    }).returning();
+    });
     const sku = (slug: string, nombre: string, extra: Partial<typeof skus.$inferInsert>) => ({
       programId: p.id, cohortId: ciclo.id, nombre, slug, codigo: `p525_${slug}`, precioListaUsd: "1000", ...extra,
     });
@@ -211,7 +212,7 @@ describe("525: desglose por SKU de «¿Vamos a llegar?»", () => {
   // uno por su lado): un deal con Virtual C3 y Presencial C4 salía al abrir «Virtual C4», y su total pasaba el Llevamos.
   it("un deal con líneas en dos ciclos no sale en la lista del SKU del otro ciclo, y su total es el Llevamos del SKU", async () => {
     const { programId: id, cicloId, presencialId } = await sembrarCicloConDosSkus();
-    const [c3] = await db.insert(cohorts).values({ programId: id, codigo: "C3", metaCupos: 10 }).returning();
+    const [c3] = await insertarCiclosDePrueba(db, { programId: id, codigo: "C3", metaCupos: 10 });
     const [virtualC3] = await db.insert(skus).values({
       programId: id, cohortId: c3.id, nombre: "Virtual", slug: "virtual", codigo: "p525_virtual_c3", precioListaUsd: "1000", cuentaComoCupo: true,
     }).returning();

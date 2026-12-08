@@ -2,7 +2,6 @@ import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpe
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "next-auth";
 import {
-  cohorts,
   cuentasPublicitarias,
   deals,
   dealEtapaHistorial,
@@ -33,6 +32,7 @@ import { cargarRoasDePauta, MOTIVO_GASTO_POR_CANAL } from "@/lib/queries/roas-de
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -62,17 +62,17 @@ beforeEach(async () => {
   ]).returning();
   programaA = a.id;
   programaB = b.id;
-  const [ca] = await db.insert(cohorts).values({
+  const [ca] = await insertarCiclosDePrueba(db, {
     programId: programaA,
     codigo: "A1",
     metaCupos: 10,
     fechaInicioVentas: "2026-10-01",
     fechaCierreVentas: "2026-11-30",
     fechaInicioClases: "2026-12-01",
-  }).returning();
+  });
   cohorteA = ca.id;
   await skuVirtualDePrueba(db, cohorteA);
-  await db.insert(cohorts).values({
+  await insertarCiclosDePrueba(db, {
     programId: programaB,
     codigo: "B1",
     metaCupos: 10,
@@ -222,14 +222,14 @@ describe("cartera_vencida", () => {
   });
 
   it("compone la pertenencia y el orden de Students con los saldos y vencimientos de cartera", async () => {
-    const [otraCohorte] = await db.insert(cohorts).values({
+    const [otraCohorte] = await insertarCiclosDePrueba(db, {
       programId: programaA,
       codigo: "A2",
       metaCupos: 10,
       fechaInicioVentas: "2027-01-01",
       fechaCierreVentas: "2027-01-31",
       fechaInicioClases: "2027-02-01",
-    }).returning();
+    });
     const saldoMenor = await dealVencido({
       correo: "alfa@retia.test", cohortId: cohorteA, valorVendidoUsd: "700", abono: "300", fechaLimitePago: "2026-10-20",
     });

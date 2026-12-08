@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   calls,
-  cohorts,
   deals,
   dealEtapaHistorial,
   leads,
@@ -15,6 +14,7 @@ import { tableroKanban } from "@/lib/queries/kanban";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /** Ticket 364: la proyeccion de la tarjeta del Kanban trae el link y el origen de la cita activa. */
 
@@ -41,17 +41,14 @@ beforeEach(async () => {
   programId = p.id;
   const [s] = await db.insert(sources).values({ programId, nombre: "Typeform" }).returning();
   sourceId = s.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-11-15",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-11-14",
-    })
-    .returning();
+    });
   cohortId = c.id;
 });
 

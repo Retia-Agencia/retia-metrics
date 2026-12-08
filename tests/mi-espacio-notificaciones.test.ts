@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import {
   archivos,
   calls,
-  cohorts,
   dealEtapaHistorial,
   deals,
   leads,
@@ -29,6 +28,7 @@ import {
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La ruta `/api/mi-espacio/sin-ver` lee la base por el singleton `@/lib/db` y la sesion por
 // `@/lib/auth`: se controlan con holders.
@@ -92,17 +92,14 @@ beforeEach(async () => {
   sourceId = s.id;
   const [s2] = await db.insert(sources).values({ programId: otroProgramId, nombre: "Typeform" }).returning();
   otroSourceId = s2.id;
-  const [c] = await db
-    .insert(cohorts)
-    .values({
+  const [c] = await insertarCiclosDePrueba(db, {
       programId,
       codigo: "C1",
       metaCupos: 10,
       fechaInicioClases: "2026-11-15",
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-11-14",
-    })
-    .returning();
+    });
   cohortId = c.id;
   const [u1] = await db.insert(users).values({ email: "yo@retia.co", rol: "closer", closerId: "yo", nombre: "Yo" }).returning();
   const [u2] = await db.insert(users).values({ email: "otro@retia.co", rol: "closer", closerId: "otro", nombre: "Otro" }).returning();
