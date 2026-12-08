@@ -4,6 +4,7 @@ import { exigirDealVisible } from "@/lib/deals/alcance";
 import { marcarCortesia } from "@/lib/deals/cortesia";
 import { estadoParaAccionDeal, huellaDeAccionAbonos } from "@/lib/deals/estado-para-accion";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -43,6 +44,7 @@ export const marcarCortesiaMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionAbonos(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

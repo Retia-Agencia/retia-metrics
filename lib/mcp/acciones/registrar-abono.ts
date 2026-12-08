@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { registrarAbono } from "@/lib/deals/abonos";
+import { registrarAbono, type AbonoRegistrado } from "@/lib/deals/abonos";
 import { exigirDealVisible } from "@/lib/deals/alcance";
 import {
   estadoParaAccionDeal,
@@ -7,6 +7,7 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
+import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -47,7 +48,7 @@ async function ejecutar(
   }, { origen: "mcp" });
 }
 
-export const registrarAbonoMcp: AccionMcp<typeof argumentos> = {
+export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = {
   clave: "registrar_abono",
   titulo: "Registrar abono",
   cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. ${MENSAJE_COMPROBANTE_MCP}`,
@@ -85,6 +86,7 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionAbonos(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: (registrado): CreadoMcp[] => [{ tipo: "abono", id: registrado.abonoId }],
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "abonos" && evento.esCreacion),
   seDeshace: true,
   efectoExterno: false,

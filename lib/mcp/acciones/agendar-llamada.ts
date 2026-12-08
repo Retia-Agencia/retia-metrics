@@ -8,8 +8,9 @@ import { agregarLlamadaSinCalendly } from "@/lib/deals/llamadas";
 import type { Db } from "@/lib/db/tipos";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { camposDeHora, horaElegidaDe, revisarReservaDeCalendly, type PedidoDeHora } from "./agenda";
+import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
-import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -20,7 +21,7 @@ interface Objetivo extends ObjetivoAccionMcp, PedidoDeHora {
   notas?: string;
 }
 
-export const agendarLlamadaMcp: AccionMcp<typeof argumentos> = {
+export const agendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string; movioAAgendado: boolean; diferido: AplicacionAccionMcp["diferido"] }> = {
   clave: "agendar_llamada",
   titulo: "Agendar una llamada",
   cuandoUsarla: "Cuando un deal sin cita agendada necesita su llamada. modo calendly RESERVA la cita en Calendly a nombre del lead (el lead recibe la invitación y la hora debe estar libre); modo manual solo registra una cita ya agendada fuera de Calendly, con su link. Día y hora son de Bogotá. Si ya hay una cita agendada, usa reagendar_llamada.",
@@ -90,12 +91,14 @@ export const agendarLlamadaMcp: AccionMcp<typeof argumentos> = {
       { origen: "mcp" },
     );
     return {
+      llamadaId: escrito.callId,
       movioAAgendado: escrito.movioAAgendado,
       // Las citas que esta reserva reemplaza se cancelan en Calendly solo después del commit.
       diferido: (dbEfecto: Db) => cancelarCitasReemplazadas(dbEfecto, escrito.citasACancelar, { origen: "mcp" })
         .then((pendiente) => ({ pendiente })),
     };
   },
+  creados: (hecha): CreadoMcp[] => [{ tipo: "llamada", id: hecha.llamadaId }],
   seDeshace: false,
   efectoExterno: true,
 };

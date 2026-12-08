@@ -8,6 +8,7 @@ import {
 import { marcarConfirmacion } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -82,6 +83,7 @@ export const marcarConfirmacionMcp: AccionMcp<typeof argumentos> = {
   eventoDeshacer: (nuevos) => nuevos.find((evento) =>
     evento.tabla === "calls" && evento.resumen.some((campo) => campo.campo === "confirmacion")
   ),
+  creados: sinCreados,
   seDeshace: true,
   efectoExterno: false,
 };

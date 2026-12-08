@@ -158,6 +158,18 @@ deal recibe una nota para reintentar. Esta es una decisión de Mani del 13-nov. 
 mecanismo, `pegar_grain` agenda la lectura de la grabación en Grain solo después del commit de la
 fila (revisión adversarial del 13-nov): si la fila falla, no queda ninguna lectura agendada.
 
+**Ids creados (386, 8-dic).** Cada fila de `confirmar_cambio` trae `creados`: `[{ tipo, id }]` con lo que esa fila ABRIÓ, para
+encadenar el siguiente paso sin buscarlo (`crear_persona` → `lead_id` → `crear_deal`). `tipo` es una unión cerrada
+(`TIPOS_DE_CREADO` en `lib/mcp/acciones/creados.ts`): `persona` (el `lead_id`), `deal`, `llamada`, `abono`, `actividad`, `sku`, `linea` y
+`cohorte`. Lo declara cada acción en `creados(resultado)`, obligatorio en el tipo `AccionMcp` (las que solo editan, mueven o anulan
+ponen `sinCreados`), a partir de lo que ya devuelve la función de `lib/`; el centro solo lo copia a la fila y lo guarda con el
+resultado, así el reintento de una confirmación lo devuelve igual. Una fila rechazada o que solo editó trae `[]`. No cambia
+`evento_id` ni `como_deshacer`. Qué crea cada una: `crear_persona` persona; `crear_deal` deal y, si el correo era nuevo, persona;
+`crear_deal_desde_suelta` deal y, si era nueva, persona; `registrar_abono` abono; `registrar_actividad` y `anotar` actividad (la nota;
+`anotar` sin comentario que solo fija la cohorte no crea ninguna); `agendar_llamada` y `reagendar_llamada` la llamada (en `reagendar_llamada`,
+la nueva; si una cita de Calendly ya existía suelta y se adopta, es esa); `asignar_sku` y `cambiar_sku` la línea (en `cambiar_sku`, la nueva);
+`crear_sku` el SKU y, si la cohorte nació con él, la cohorte. Las demás devuelven `[]`.
+
 Quedan pendientes `reagendar`/`agendar`, la **reversión compuesta de una operación** y
 **deshacer una anulación** (una regla nueva de app bajo ADR 0026/0038). Crear plataforma no será
 una acción: es mantenimiento de catálogo.
@@ -234,6 +246,9 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
 1. Un archivo en `lib/mcp/acciones/` con el molde de `marcar-show.ts`: `revisar` ensaya con `ensayar`, `huella`,
    `aplicar` llama la MISMA función de `lib/deals` que la pantalla, con `{ origen: "mcp" }` (si la función no lo
    acepta, se le agrega el parámetro opcional; no se duplica la escritura).
+   `creados` es obligatorio: `sinCreados` si la acción solo edita, mueve o anula; si abre filas, la función de `lib/` devuelve el id
+   (si no lo devolvía, se le agrega) y `creados` lo toma de lo que `aplicar` devolvió (`AccionMcp<E, R>`, sin casts). Un tipo
+   nuevo de registro se agrega a `TIPOS_DE_CREADO`.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero.
 3. `ejemplo` usa `00000000-0000-4000-8000-000000000000` como `deal_id`: lo exige `tests/mcp-acciones-alcance.test.ts`,

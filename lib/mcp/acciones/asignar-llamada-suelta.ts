@@ -10,6 +10,7 @@ import {
   huellaDeAccionLlamadaSuelta,
 } from "@/lib/deals/estado-para-accion";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -99,6 +100,7 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
         .then((pendiente) => ({ pendiente })),
     };
   },
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: true,
 };

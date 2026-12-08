@@ -1,5 +1,6 @@
 import { z, ZodError } from "zod";
 import { ACCIONES, accionPorClave, CLAVES_DE_ACCION } from "@/lib/mcp/acciones";
+import { TIPOS_DE_CREADO } from "@/lib/mcp/acciones/creados";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
@@ -41,12 +42,17 @@ const salidaPreparar = z.object({
   como_confirmar: z.string().describe("Instrucción para confirmar después del sí explícito."),
   texto_para_la_persona: z.string().describe("Resumen legible que debe mostrarse antes de confirmar."),
 }).strict();
+const filaCreado = z.object({
+  tipo: z.enum(TIPOS_DE_CREADO).describe("Qué es el registro creado: persona (el lead_id de crear_deal), deal, llamada, abono, actividad, sku, linea (de un deal) o cohorte."),
+  id: z.string().uuid().describe("Identificador del registro creado, para usarlo tal cual en el siguiente paso."),
+}).strict();
 const filaResultado = z.object({
   objetivo_id: z.string().uuid().describe("Identificador opaco del deal procesado."),
   estado: z.enum(["aplicada", "rechazada"]).describe("Resultado definitivo de esta fila."),
   razon: z.string().nullable().describe("Motivo legible del rechazo, cuando exista."),
   evento_id: z.string().uuid().nullable().describe("Evento con el que puede deshacerse la fila aplicada."),
   aviso: z.string().nullable().default(null).describe("Aviso de un efecto externo que quedó pendiente."),
+  creados: z.array(filaCreado).default([]).describe("Lo que esta fila CREÓ al aplicarse, cada cosa con su id; vacío si solo editó, movió o anuló. Úsalos para encadenar el siguiente paso sin buscarlos."),
 }).strict();
 const salidaConfirmar = z.object({
   id: z.string().uuid().describe("Identificador consumido de la vista previa."),
@@ -220,7 +226,7 @@ function respuestaDeConfirmacion(
   const estructurado = { id, filas, como_deshacer: comoDeshacer };
   const texto = filas.map((fila) => {
     const vista = vistas.get(fila.objetivo_id) ?? { nombre: "Sin nombre", antes: null, despues: null };
-    return `${textoDeFila(vista)}: ${fila.estado}${fila.razon ? `: ${fila.razon}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}${fila.aviso ? ` ${fila.aviso}` : ""}`;
+    return `${textoDeFila(vista)}: ${fila.estado}${fila.razon ? `: ${fila.razon}` : ""}${fila.creados.length ? `; creó ${fila.creados.map((creado) => `${creado.tipo} ${creado.id}`).join(", ")}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}${fila.aviso ? ` ${fila.aviso}` : ""}`;
   }).join("\n");
   return { texto, estructurado };
 }
@@ -276,6 +282,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         razon: "No se aplicó: prepárala de nuevo.",
         evento_id: null,
         aviso: null,
+        creados: [],
       });
       return respuestaDeConfirmacion(guardada.id, filas, vistas);
     }
@@ -283,7 +290,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
     for (const objetivo of objetivos) {
       const vista = vistas.get(objetivo.id);
       if (!vista?.se_puede_aplicar) {
-        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: vista?.razon ?? "La vista previa rechazó esta fila.", evento_id: null, aviso: null };
+        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: vista?.razon ?? "La vista previa rechazó esta fila.", evento_id: null, aviso: null, creados: [] };
         await anotarFila(contexto.db, guardada.id, fila);
         filas.push(fila);
         continue;
@@ -304,7 +311,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
             ? (await eventosDeshacibles(tx, actor, objetivo.id)).filter((evento) => !anteriores.has(evento.id) && evento.puedeDeshacer)
             : [];
           const nuevo = accion.seDeshace ? accion.eventoDeshacer?.(nuevos, objetivo) : null;
-          const resultado = { objetivo_id: objetivo.id, estado: "aplicada" as const, razon: null, evento_id: nuevo?.id ?? null, aviso: null };
+          const resultado = { objetivo_id: objetivo.id, estado: "aplicada" as const, razon: null, evento_id: nuevo?.id ?? null, aviso: null, creados: accion.creados(aplicacion, objetivo) };
           await anotarFila(tx, guardada.id, resultado);
           return { fila: resultado, diferido: diferidoDe(aplicacion) };
         });
@@ -327,7 +334,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         filas.push(fila);
       } catch (error) {
         const falla = mensajeDeError(error);
-        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: falla.mensaje, evento_id: null, aviso: null };
+        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: falla.mensaje, evento_id: null, aviso: null, creados: [] };
         await anotarFila(contexto.db, guardada.id, fila);
         filas.push(fila);
       }

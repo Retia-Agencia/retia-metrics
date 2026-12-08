@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
-import { crearDealAMano, dealAbiertoDe, DealYaAbierto, ETAPA_DE_ENTRADA, leadDeLaAlta, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
+import { crearDealAMano, dealAbiertoDe, DealYaAbierto, ETAPA_DE_ENTRADA, leadDeLaAlta, type DealCreado, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "./huella";
+import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -34,7 +35,7 @@ function entradaDe(objetivo: Entrada): EntradaDealAMano {
   };
 }
 
-export const crearDealMcp: AccionMcp<typeof argumentos> = {
+export const crearDealMcp: AccionMcp<typeof argumentos, DealCreado> = {
   clave: "crear_deal",
   titulo: "Crear deal",
   cuandoUsarla: "Cuando hay que abrir a mano un deal en En gestión para una persona del programa (la elegida por su lead_id, o una nueva por correo; si el correo ya existe se usa esa persona, sin duplicarla). Si la persona ya tiene un deal abierto, la vista previa dice cuál y no se crea otro.",
@@ -86,6 +87,10 @@ export const crearDealMcp: AccionMcp<typeof argumentos> = {
     return huellaDeEstado({ lead: leadId, dealAbierto: leadId ? await dealAbiertoDe(db, leadId, objetivo.id) : null });
   },
   aplicar: (db, actor, objetivo) => crearDealAMano(db, actor, entradaDe(objetivo as Entrada), { origen: "mcp" }),
+  creados: (creado): CreadoMcp[] => [
+    { tipo: "deal", id: creado.dealId },
+    ...(creado.leadCreado ? [{ tipo: "persona" as const, id: creado.leadId }] : []),
+  ],
   seDeshace: false,
   efectoExterno: false,
 };

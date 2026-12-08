@@ -5,6 +5,7 @@ import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "./huella";
+import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
 
 /** Cuántos deals se nombran en la vista previa; el total siempre se dice completo. */
@@ -54,6 +55,7 @@ export const reclamarTodosPorSettearMcp: AccionMcp<typeof argumentos> = {
     return huellaDeEstado(candidatos.map((deal) => deal.id));
   },
   aplicar: (db, actor, objetivo) => reclamarDealsPorSettear(db, actor, objetivo.id, { origen: "mcp" }),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

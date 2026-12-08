@@ -4,6 +4,7 @@ import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-par
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -62,6 +63,7 @@ export const proximaCohorteMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

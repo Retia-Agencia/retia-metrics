@@ -13,6 +13,7 @@ import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
@@ -93,7 +94,7 @@ async function ejecutarCrear(db: Db, actor: Actor, objetivo: ObjetivoCrear) {
   return { sku: creado, herencia: creado.herencia };
 }
 
-export const crearSkuMcp: AccionMcp<typeof argumentosCrear> = {
+export const crearSkuMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<typeof ejecutarCrear>>> = {
   clave: "crear_sku",
   titulo: "Crear SKU",
   cuandoUsarla: "Cuando un administrador crea un SKU de un programa. Si el número de cohorte es nuevo, la cohorte nace con él y exige la ventana de ventas y la meta de cupos.",
@@ -131,6 +132,11 @@ export const crearSkuMcp: AccionMcp<typeof argumentosCrear> = {
   },
   huella: (db, objetivo, opciones) => huellaDeProgramaParaCrearSku(db, objetivo.id, opciones?.bloquear),
   aplicar: (db, actor, objetivo) => ejecutarCrear(db, actor, objetivo as ObjetivoCrear),
+  // Una cohorte nueva nace con el SKU (`herencia` solo viene entonces): se devuelve junto a él.
+  creados: (hecho): CreadoMcp[] => [
+    { tipo: "sku", id: hecho.sku.id },
+    ...(hecho.herencia ? [{ tipo: "cohorte" as const, id: hecho.sku.cohortId }] : []),
+  ],
   seDeshace: false,
   efectoExterno: false,
 };
@@ -194,6 +200,7 @@ export const editarSkuMcp: AccionMcp<typeof argumentosEditar> = {
   },
   huella: (db, objetivo, opciones) => huellaDeSku(db, objetivo.id, opciones?.bloquear),
   aplicar: (db, actor, objetivo) => ejecutarEditar(db, actor, objetivo as ObjetivoEditar),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };
@@ -240,6 +247,7 @@ function accionDeActivo(
     },
     huella: (db, objetivo, opciones) => huellaDeSku(db, objetivo.id, opciones?.bloquear),
     aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo),
+    creados: sinCreados,
     seDeshace: false,
     efectoExterno: false,
   };

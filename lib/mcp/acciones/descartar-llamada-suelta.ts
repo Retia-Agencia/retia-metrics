@@ -3,6 +3,7 @@ import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { descartarLlamadaSuelta } from "@/lib/calendly/colgar-llamada";
 import { ensayar } from "./ensayo";
 import { huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -49,6 +50,7 @@ export const descartarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeSuelta(db, objetivo.id, opciones?.bloquear),
   aplicar: (db, actor, objetivo) => escribir(db, actor, objetivo as Entrada),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

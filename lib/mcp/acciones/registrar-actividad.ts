@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { esquemaActividad, registrarActividad } from "@/lib/deals/actividades";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
+import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -29,11 +30,11 @@ async function ejecutar(
     canal: objetivo.canal,
     nota: objetivo.nota,
   });
-  await registrarActividad(db, actor, entrada, { origen: "mcp" });
-  return estadoParaAccionDeal(db, objetivo.id);
+  const actividadId = await registrarActividad(db, actor, entrada, { origen: "mcp" });
+  return { actividadId, estado: await estadoParaAccionDeal(db, objetivo.id) };
 }
 
-export const registrarActividadMcp: AccionMcp<typeof argumentos> = {
+export const registrarActividadMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<typeof ejecutar>>> = {
   clave: "registrar_actividad",
   titulo: "Registrar actividad",
   cuandoUsarla: "Cuando la persona acaba de hablar o escribirle al lead (contacto) o quiere dejar una nota suelta.",
@@ -52,8 +53,8 @@ export const registrarActividadMcp: AccionMcp<typeof argumentos> = {
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
     return {
       antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente } : null,
-      despues: prueba.ok && prueba.resultado
-        ? { etapa: prueba.resultado.etapa, pendiente: prueba.resultado.pendiente }
+      despues: prueba.ok && prueba.resultado.estado
+        ? { etapa: prueba.resultado.estado.etapa, pendiente: prueba.resultado.estado.pendiente }
         : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
@@ -61,6 +62,7 @@ export const registrarActividadMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: (hecha): CreadoMcp[] => [{ tipo: "actividad", id: hecha.actividadId }],
   seDeshace: false,
   efectoExterno: false,
 };

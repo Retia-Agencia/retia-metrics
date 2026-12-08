@@ -78,7 +78,7 @@ async function post(params: Record<string, unknown>, token: string) {
 }
 const contenido = (r: Record<string, unknown>) => (r.result as { structuredContent?: Record<string, unknown> } | undefined)?.structuredContent;
 const texto = (r: Record<string, unknown>) => ((r.result as { content?: { text: string }[] } | undefined)?.content?.[0]?.text) ?? JSON.stringify(r);
-type Fila = { se_puede_aplicar: boolean; razon: string | null; estado?: string; detalle?: Record<string, unknown> };
+type Fila = { se_puede_aplicar: boolean; razon: string | null; estado?: string; creados?: Array<{ tipo: string; id: string }>; detalle?: Record<string, unknown> };
 
 async function preparar(accion: string, argumentos: Record<string, unknown>, token: string, programa = "bandeja-a") {
   const previa = contenido(await post({ name: "preparar_accion", arguments: { programa, accion, argumentos } }, token));
@@ -144,7 +144,7 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     const previa = await preparar("reclamar_todos_por_settear", { programa_id: programId }, tokens.closerA);
     expect(previa.fila).toMatchObject({ se_puede_aplicar: true, antes: { sin_dueno: 2 }, despues: { reclamados: 2, saltados: 0 } });
     expect(previa.fila.detalle?.total).toBe(2);
-    expect((await confirmar(previa.id, tokens.closerA)).estado).toBe("aplicada");
+    expect(await confirmar(previa.id, tokens.closerA)).toMatchObject({ estado: "aplicada", creados: [] });
     for (const deal of propios) {
       expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].ownerUserId).toBe(closerA);
       expect((await rastroDe("deals", deal.id)).some((c) => c.campo === "ownerUserId" && c.origen === "mcp")).toBe(true);
@@ -153,14 +153,17 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     expect((await db.select().from(deals).where(eq(deals.id, conDueno.id)))[0].ownerUserId).toBe(closerB);
   });
 
-  // Falla si la persona se duplica con el mismo correo, o si crear persona deja rastro de otro origen.
+  // Falla si la persona se duplica con el mismo correo, o si crear persona deja rastro de otro origen. También si confirmar_cambio no devuelve el id
+  // de lo que creó (una IA no podría encadenar crear_persona con crear_deal) o devuelve uno que no está en la base (ticket 386).
   it("crear_persona da de alta una vez y la segunda vista previa dice que ya existe", async () => {
     const argumentos = { programa_id: programId, correo: " Ana@Retia.TEST ", nombre: "Ana" };
     const previa = await preparar("crear_persona", argumentos, tokens.closerA);
     expect(previa.fila.se_puede_aplicar).toBe(true);
-    expect((await confirmar(previa.id, tokens.closerA)).estado).toBe("aplicada");
+    const aplicada = await confirmar(previa.id, tokens.closerA);
+    expect(aplicada.estado).toBe("aplicada");
     const creadas = await db.select().from(leads).where(eq(leads.emailNormalizado, "ana@retia.test"));
     expect(creadas).toHaveLength(1);
+    expect(aplicada.creados).toEqual([{ tipo: "persona", id: creadas[0].id }]);
     expect((await rastroDe("leads", creadas[0].id)).every((c) => c.origen === "mcp")).toBe(true);
     const repetida = await preparar("crear_persona", argumentos, tokens.closerA);
     expect(repetida.fila).toMatchObject({ se_puede_aplicar: false, detalle: expect.objectContaining({ lead_id: creadas[0].id }) });
@@ -178,8 +181,10 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     const libre = await nuevoLead();
     const previa = await preparar("crear_deal", { programa_id: programId, persona: { tipo: "existente", lead_id: libre.id } }, tokens.closerA);
     expect(previa.fila.se_puede_aplicar).toBe(true);
-    expect((await confirmar(previa.id, tokens.closerA)).estado).toBe("aplicada");
+    const aplicada = await confirmar(previa.id, tokens.closerA);
+    expect(aplicada.estado).toBe("aplicada");
     const creado = (await db.select().from(deals).where(eq(deals.leadId, libre.id)))[0];
+    expect(aplicada.creados).toEqual([{ tipo: "deal", id: creado.id }]);
     expect(creado).toMatchObject({ etapa: "en_gestion", ownerUserId: closerA });
     expect((await rastroDe("deals", creado.id)).filter((c) => c.campo === "leadId").map((c) => c.origen)).toEqual(["mcp"]);
   });

@@ -4,6 +4,7 @@ import { asignarProximaCohorte } from "@/lib/deals/asignar-proxima-cohorte";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 // Cada deal es una fila de la vista previa: el tope es el de `mover_etapa`, no el de la pantalla.
@@ -77,6 +78,7 @@ export const asignarProximaCohorteMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

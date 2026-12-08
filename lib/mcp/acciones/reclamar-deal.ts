@@ -2,6 +2,7 @@ import { z } from "zod";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { reclamarDeal } from "@/lib/deals/reclamar";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -41,6 +42,7 @@ export const reclamarDealMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo.id),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

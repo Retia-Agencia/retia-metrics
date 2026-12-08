@@ -8,6 +8,7 @@ import {
 import { completarAgendada, esquemaCompletar, instante } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -99,6 +100,7 @@ export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
     opciones,
   ),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  creados: sinCreados,
   seDeshace: false,
   efectoExterno: false,
 };

@@ -5,9 +5,10 @@ import { cancelarCitasReemplazadas } from "@/lib/calendly/una-cita-activa";
 import type { Db } from "@/lib/db/tipos";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
+import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
 import { huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
-import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const AVISO_CALENDLY = "También cancelará la cita en Calendly, y deshacer no la restaura.";
 
@@ -36,7 +37,7 @@ function escribir(
   );
 }
 
-export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos> = {
+export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos, { dealId: string; leadId: string; leadCreado: boolean; diferido: AplicacionAccionMcp["diferido"] }> = {
   clave: "crear_deal_desde_suelta",
   titulo: "Crear deal desde una llamada suelta",
   cuandoUsarla: "Cuando una cita de Calendly sin deal es de una persona que aún no está en el CRM: crea la persona con el correo de la cita, abre su deal y cuelga la llamada. Si ya hay un deal, asignar_llamada_suelta.",
@@ -76,10 +77,17 @@ export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos> = {
   async aplicar(db, actor, objetivo) {
     const resultado = await escribir(db, actor, objetivo as Entrada);
     return {
+      dealId: resultado.dealId,
+      leadId: resultado.leadId,
+      leadCreado: resultado.leadCreado,
       diferido: (dbEfecto: Db) => cancelarCitasReemplazadas(dbEfecto, resultado.citasACancelar, { origen: "mcp" })
         .then((pendiente) => ({ pendiente })),
     };
   },
+  creados: (hecho): CreadoMcp[] => [
+    { tipo: "deal", id: hecho.dealId },
+    ...(hecho.leadCreado ? [{ tipo: "persona" as const, id: hecho.leadId }] : []),
+  ],
   seDeshace: false,
   efectoExterno: true,
 };

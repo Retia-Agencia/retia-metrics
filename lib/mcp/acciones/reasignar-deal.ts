@@ -6,6 +6,7 @@ import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-par
 import { historiaDeDeals } from "@/lib/queries/ficha-deal";
 import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import { ensayar } from "./ensayo";
+import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -79,6 +80,7 @@ export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
   eventoDeshacer: (nuevos) => nuevos.find((evento) =>
     evento.tabla === "deals" && evento.resumen.some((campo) => campo.campo === "ownerUserId")
   ),
+  creados: sinCreados,
   seDeshace: true,
   efectoExterno: false,
 };
