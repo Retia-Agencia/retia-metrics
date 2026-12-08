@@ -3,7 +3,7 @@ id: 527
 etapa: control
 serves: "restricciones.md (caja y ventas separadas, definición única, rol en servidor) · ADR 0067 (toda cifra abre su lista) · ADR 0137 (comisión por línea) · docs/mcp.md §5"
 depends: [520, 525]
-status: en curso  # 8-dic: consulta, tarjeta en Hub › Dinero y herramienta del MCP en un PR; falta mergear y verlo en producción
+status: hecho  # 8-dic: #244 y #245 en producción; Mani revisó la tarjeta (Jero, 10,04%)
 ---
 
 # 527 · Gerencia audita la comisión de los closers línea por línea
@@ -46,5 +46,6 @@ en el panel de la cifra. Alertas automáticas de líneas sin abono propio.
 
 ## Avance
 - **8-dic:** abierto por Mani; consulta, tarjeta y herramienta en la rama `527-auditoria-de-comision`.
+- **8-dic:** hecho. #244 (consulta, tarjeta, MCP) y #245 («Ventas sin comisión calculada», % completo) en producción. Mani confirmó que el 10,04% del SKU es el pactado.
 - **8-dic:** revisión de Codex: `sinAbonoPropio` marcaba también la línea de cupo de un deal vendido sin abonos; ahora exige
   que el deal tenga un abono vigente en otra línea.
