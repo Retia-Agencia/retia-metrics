@@ -56,8 +56,12 @@ status: en curso  # 7-dic: O1 #176 (de83cd21), O3 #177 (64464a3a) y O2 #180 (25d
 - **Guía para los equipos:** [Guía de onboarding del MCP](https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc),
   una pestaña por rol; al mergear la tanda media, sumarla en la pestaña Closer.
 
+- **8-dic, matriz revisada con Mani:** entran las lecturas `students` (CS) y `horas_disponibles`; `confirmar_cambio`
+  devuelve los ids creados; Canal, actor de `marcar_novedad_vista` y lista de Ventas por cohorte como arreglos de regla;
+  la configuración empieza por objetivos y umbrales.
+
 ## Done cuando
 
-- [ ] Matriz rol × requerimiento × tool, revisada con Mani.
+- [x] Matriz rol × requerimiento × tool, revisada con Mani. (8-dic, `docs/mcp-matriz-rol-tool.md` «Decisiones de Mani del 8-dic-2026»)
 - [x] Tests forjados por rol y por escritura en verde; ninguna escritura sin rastro. (1-dic, PR #115)
 - [ ] Tracker y `status:` iguales (N9).

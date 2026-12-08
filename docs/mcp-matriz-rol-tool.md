@@ -1,10 +1,30 @@
 # Matriz rol × herramienta del MCP (insumo del ticket 386)
 
-Estado: borrador para revisión de Mani. Fecha: 21-nov-2026. Base: `origin/main` en `bb465175`.
+Estado: revisada con Mani el 8-dic-2026 (ver «Decisiones de Mani del 8-dic-2026»). Borrador original: Fecha: 21-nov-2026. Base: `origin/main` en `bb465175`.
 Todo sale del código; donde no se pudo derivar dice "sin fuente verificada". No cambia código.
 
 Convención de citas: `archivo:línea`, líneas de `bb465175`. Regla de fondo: la capacidad del MCP es la de la app
 por rol (ADR 0129) y la decide `lib/auth/roles.ts`, nunca un rol escrito a mano en la herramienta.
+
+## Decisiones de Mani del 8-dic-2026 (matriz revisada)
+
+- **Requerimientos por rol (§2): aprobados** tal como están, con los cambios de abajo (pregunta 1 cerrada).
+- **Se cuentan capacidades, no entradas de `cobertura.ts`** (pregunta 3): 28 de operación; las 32 entradas cuentan dos veces
+  las acciones que viven en dos pantallas.
+- **Customer success gana la lectura `students`** (pregunta 11): la lista de la pantalla Students con `deal_id` y filtro de
+  onboarding, misma consulta que la pantalla.
+- **Lectura `horas_disponibles`**, con la misma fuente que `horasDisponiblesAccion`, para que la IA proponga horas antes
+  de `agendar_llamada`.
+- **`confirmar_cambio` devuelve los ids de lo que creó**, declarado en el contrato central de acciones.
+- **`editar_deal` no cambia el dueño, y queda así:** el cambio de dueño es `reasignar_deal` (gerencia) y el closer no cede
+  deals (ADR 0134). Misma regla de negocio que la app, en otra herramienta.
+- **Arreglos de regla, no decisiones:** el MCP dice «Canal» como la pantalla (no «área»); `marcar_novedad_vista` deja actor
+  en el rastro; «Ventas por cohorte» abre su lista.
+- **Configuración, en este orden:** (1) objetivos y umbrales; (2) programa y cohortes; integraciones, cuentas de Meta y
+  catálogos globales se quedan en la app (secretos y efectos externos). Media sigue fuera.
+- **Ya resueltas por el trabajo del 1 y el 7-dic:** pregunta 4 (`mis_cifras`, 1-dic), pregunta 6 (ADR 0149, #178: «Opera
+  como closer» abre la operación del MCP en el programa operativo) y pregunta 10 (la ficha del MCP lee
+  `lib/queries/operacion.ts`, que aplica `veSoloLoBasicoDelLead` por rol).
 
 ## Decisiones de Mani del 7-dic-2026
 
@@ -332,7 +352,7 @@ Respondidas el 7-dic (ver las decisiones al inicio):
 - ~~9. ¿La carga de comprobantes como archivo se queda en la app?~~ Sí: subir archivo queda fuera; el MCP solo recibe el enlace.
 - ~~7. ¿Se mide la frecuencia real antes de fijar las altas?~~ Superada: la regla es paridad con la UI por rol, operación primero y configuración después, no una priorización por frecuencia.
 
-Siguen abiertas:
+Respondidas el 8-dic: 1, 3, 4, 6, 10 y 11 (ver «Decisiones de Mani del 8-dic-2026»). Texto original de las preguntas:
 
 1. ¿Los requerimientos de la sección 2 son los que quieres por rol? El 386 pide la matriz "revisada con Mani" y no los enumera.
 3. ¿Cuenta cada entrada de `cobertura.ts` o cada capacidad distinta? Son 32 contra 28 de operación (duplicados entre pantallas).
