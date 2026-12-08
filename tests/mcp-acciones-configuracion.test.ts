@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, cohorts, miembrosPrograma, objetivos, programs, umbralesAlerta, users } from "@/lib/db/schema";
+import { changeLog, cohorts, miembrosPrograma, objetivos, programs, umbralesAlerta, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -109,9 +109,9 @@ const costoPorAgenda = (meta: number, extra: Record<string, unknown> = {}) =>
   ({ cohorte_id: cohorteId, metrica: "costo_por_agenda", meta, aceptable: meta + 5000, ...extra });
 
 describe("acciones MCP de objetivos y umbrales", () => {
-  // Falla si una capacidad se pregunta con un rol escrito a mano o si el centro deja pasar una petición forjada de quien su pantalla no deja.
-  it.each(["closer", "paid"] as const)("%s no las descubre y una petición forjada se rechaza sin tocar la base", async (rol) => {
-    const descubiertas = await claves(tokens[rol]);
+  // Falla si el closer descubre estas acciones o si el centro deja pasar una petición forjada de quien su pantalla no deja.
+  it("el closer no las descubre y una petición forjada se rechaza sin tocar la base", async () => {
+    const descubiertas = await claves(tokens.closer);
     const rastroAntes = await db.select().from(changeLog);
     for (const clave of ACCIONES_DE_CONFIGURACION) expect(descubiertas).not.toContain(clave);
     const forjadas: [string, Record<string, unknown>][] = [
@@ -121,11 +121,40 @@ describe("acciones MCP de objetivos y umbrales", () => {
       ["guardar_umbral", { programa_id: programId, metrica: "meta_mes", aceptable_porcentaje: 80, dias_seguidos: 5 }],
     ];
     for (const [accion, argumentos] of forjadas) {
-      expect(texto(await preparar(accion, argumentos, tokens[rol])), accion).toContain("No puedes usar esa acción");
+      expect(texto(await preparar(accion, argumentos, tokens.closer)), accion).toContain("No puedes usar esa acción");
     }
     expect(await db.select().from(objetivos)).toHaveLength(0);
     expect(await db.select().from(umbralesAlerta)).toHaveLength(0);
     expect(await db.select().from(changeLog)).toEqual(rastroAntes);
+  });
+
+  // Falla si el paid trafficker vuelve a necesitar «Opera como closer» o membresía para lo que la pestaña Programa le deja (ADR 0150),
+  // o si la puerta de alcance le abre una métrica que no es de pauta o un programa fuera de su alcance.
+  it("el paid trafficker edita objetivos de pauta en su alcance, sin operar como closer ni membresía", async () => {
+    const [paid] = await db.select().from(users).where(eq(users.email, "paid-config@retia.test"));
+    await db.delete(miembrosPrograma).where(eq(miembrosPrograma.userId, paid.id));
+    await db.insert(usuariosProgramasAlcance).values({ userId: paid.id, programId });
+
+    const descubiertas = await claves(tokens.paid);
+    expect(descubiertas).toEqual(expect.arrayContaining(["guardar_objetivo", "quitar_objetivo"]));
+    expect(descubiertas).not.toContain("copiar_objetivos");
+    expect(descubiertas).not.toContain("guardar_umbral");
+
+    await aplicar("guardar_objetivo", costoPorAgenda(20000), tokens.paid);
+    const [fila] = await db.select().from(objetivos);
+    expect(fila).toMatchObject({ cohortId: cohorteId, metrica: "costo_por_agenda", meta: "20000.00" });
+    const rastro = await rastroDe("objetivos");
+    expect(rastro.length).toBeGreaterThan(0);
+    expect(rastro.every((c) => c.origen === "mcp" && c.userId === paid.id)).toBe(true);
+
+    const noDePauta = { cohorte_id: cohorteId, metrica: "conversion_agenda_venta", meta: 30, aceptable: 20 };
+    expect(await filaDePrevia("guardar_objetivo", noDePauta, tokens.paid)).toMatchObject({ se_puede_aplicar: false });
+    expect(await filaDePrevia("guardar_objetivo", costoPorAgenda(1, { cohorte_id: cohorteAjenaId }), tokens.paid))
+      .toMatchObject({ se_puede_aplicar: false, razon: "No existe esa cohorte en este programa." });
+    expect(await db.select().from(objetivos)).toEqual([fila]);
+
+    await aplicar("quitar_objetivo", { cohorte_id: cohorteId, metrica: "costo_por_agenda" }, tokens.paid);
+    expect(await db.select().from(objetivos)).toHaveLength(0);
   });
 
   // Falla si la vista previa no dice valor actual → nuevo con su unidad, si guardar no devuelve el id de lo que crea, o si el rastro no dice mcp.
