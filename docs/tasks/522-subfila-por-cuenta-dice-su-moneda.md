@@ -3,7 +3,7 @@ id: 522
 etapa: pauta
 serves: "restricción moneda-visible · hallazgo de la sesión orquestadora del 7-dic en el recorrido de 438"
 depends: [416]
-status: todo
+status: en main  # 8-dic: #206 en main y recorrido local hecho; falta que Mani acepte el texto
 ---
 
 # 522 · La subfila por cuenta dice que su inversión es COP convertido
@@ -34,7 +34,7 @@ Medido en `main` (f1d3c38f) el 7-dic:
 
 - [x] La subfila de una cuenta en USD dice en pantalla que es COP convertido y con qué TRM.
 - [x] Un día sin TRM no mueve el orden de las cuentas en silencio.
-- [ ] Recorrido en `dev:local` con la semilla; Mani acepta el texto.
+- [ ] Recorrido en `dev:local` con la semilla; Mani acepta el texto. (8-dic: recorrido hecho como gerente, Pauta de octubre con «Por cuenta»: la nota sale en «Cómo leer la tarjeta» de la subfila «Cuenta Recorrido 2 (USD)»; consola limpia. Falta el sí de Mani al texto.)
 
 ## Avance 8-dic
 

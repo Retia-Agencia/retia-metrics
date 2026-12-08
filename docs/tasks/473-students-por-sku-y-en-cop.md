@@ -143,4 +143,4 @@ sale de la vista del programa; el descuento va en la línea).
 - [ ] La tarjeta "Cohorte activa" no aparece en la vista del programa; `git grep "Cohorte activa" -- app/(app)/p/[programa]/programa app/(app)/p/[programa]/students` vacío.
 - [ ] Recorrido en producción con los tres roles (gerente, closer, customer success): filtros, USD/COP, detalle con
       comprobante atribuido.
-- [ ] Los 8 abonos de septiembre tienen TRM del día después de la siguiente corrida del cron de pauta.
+- [ ] Los 8 abonos de septiembre tienen TRM del día después de la siguiente corrida del cron de pauta. (8-dic: en producción hay 12 abonos vigentes de septiembre; 10 tienen TRM y 2 no (3-sep y 8-sep, USD 500 cada uno): `tasas_cambio` empieza el 16-sep y el cron no llena hacia atrás. Necesita una carga de la TRM histórica de esos días, con el ok de Mani.)
