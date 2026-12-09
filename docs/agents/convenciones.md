@@ -87,8 +87,9 @@
   la vista de un periodo, `lib/hub` y `lib/metricas` la vuelven `CifraDeMetrica` sin tocar la base, y `lib/hub-programa` /
   `lib/hub-todos` componen la pantalla. La herramienta del MCP que responde lo mismo que una pantalla llama a la MISMA
   función de composición; si necesita menos, la función recibe qué secciones pedir. Una suma entre programas o un reparto
-  por moneda es una regla del Hub y vive en `lib/hub/cifras-de-todos.ts`, nunca en la página. Deuda viva que no se
-  copia: `resumen_del_hub` recompone la vista por su cuenta (A-04) y `totales` sigue en `app/(app)/hub/page.tsx` (A-11).
+  por moneda es una regla del Hub y vive en `lib/hub/cifras-de-todos.ts`, nunca en la página. La composición del resumen
+  de un programa vive en `lib/hub-programa/resumen-del-programa.ts` y la usan la pantalla y `resumen_del_hub`. Deuda viva
+  que no se copia: `totales` sigue en `app/(app)/hub/page.tsx` (A-11).
 - **Las capas van en una sola dirección: `app` → `components` → `lib` → `lib/db`.** (1) `lib/**` no importa
   `@/components/**` ni `@/app/**`, tampoco tipos. (2) `components/**` no importa `@/lib/db` ni `drizzle-orm`, salvo tipos: los
   datos llegan por props desde la página; de `app/` solo importa server actions (`acciones*.ts`), que es el patrón de Next.
