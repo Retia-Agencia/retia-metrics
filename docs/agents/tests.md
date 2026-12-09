@@ -57,6 +57,11 @@ el Hub cuenta ventas anuladas"), el test no entra.
 - Constantes, getters, formas de tipos, mocks que devuelven mocks, snapshots.
 - **Guardianes por regex que un lint o un tipo pueden hacer.** Si la regla cabe en ESLint
   (`no-restricted-imports`, `no-restricted-syntax`) o en el tipo, va ahí: falla en el editor y no cuesta suite.
+- **Un guardián con recorrido propio.** Un guardián nuevo lee el código con `tests/helpers/codigo-fuente.ts`; los viejos que
+  traen su copia se migran al tocarlos.
+- **Un test sobre código que la app no alcanza.** Si `knip --production` marca la función o el archivo y no es una de las
+  excepciones de `restricciones.md#sin-codigo-muerto`, el test sale con ella (regla 3 de "Cuándo un test sale"). Un
+  componente se prueba solo si una página lo monta.
 - Casos que solo cambian el dato sin cambiar la rama (`it.each` con diez correos válidos prueba lo mismo diez veces).
 
 ### Cuándo un test sale
@@ -78,6 +83,9 @@ restricción conserva su test dueño.
   (cadenero, `AGENTS.md` §Review principle) rechaza el que no la tenga o el que no pase los cinco filtros.
 - **Extender antes de crear.** Un archivo nuevo solo si el comportamiento no tiene dueño. Primero se busca el
   dueño (`rg` por la función central).
+- **Los tests viven planos en `tests/`, sin subcarpetas por dominio.** `vitest.config.ts` y
+  `tests/base-por-archivo-guardian.test.ts` leen solo ese nivel: un test con mocks en una subcarpeta correría sin aislar y
+  contaminaría a otros. Su dominio va en el nombre (`deals-…`, `pauta-…`).
 - **Un archivo de base nuevo dice por qué no es puro**, en su comentario de cabecera.
 - **Techo de tiempo:** ningún shard del CI pasa de 2 min de `npm test` (6 shards desde el 25-nov). Si un PR lo cruza, ese PR recorta o
   baja de nivel antes de entrar.

@@ -95,6 +95,12 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   responden la MISMA pregunta, la respuesta vive en un modulo y los dos la importan — la proyeccion
   es del llamador, el predicado es del modulo (asi se consolido `programasActivos`). Dos preguntas
   distintas que hoy dan el mismo SQL siguen siendo dos funciones.
+<a id="buscar-antes-de-crear"></a>
+- **Buscar antes de crear.** Antes de escribir una función de fecha, dinero, vigencia, normalización o periodo, busca la
+  existente: `rg -n "function (dias|fecha|hora|mes|rango|periodo|normalizar|sinTildes|monto)" lib`. Si responde la misma
+  pregunta, se importa; si le falta un caso, se extiende allí; la segunda copia se borra en el mismo PR. El helper privado
+  dentro de un archivo también cuenta como copia. Medido el 9-dic: 10 copias de "días entre dos fechas" y 6 de "fin de mes".
+  El límite es el de la regla de arriba: dos preguntas distintas que hoy dan el mismo resultado siguen siendo dos funciones.
 <a id="registros-anulados"></a>
 - **Un registro anulado no cuenta en NINGUNA metrica, y eso lo garantiza un predicado y un
   guardian (ADR 0026, ADR 0038).** Llamadas, ventas y abonos se anulan (nunca se borran) con
@@ -116,14 +122,15 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 - **Nunca convertir moneda en silencio.** Tickets en USD, pauta en COP, sin TRM historica unica.
   Siempre mostrar la moneda al lado del numero.
 <a id="fechas-de-bogota"></a>
-- **TODA fecha de este sistema es de Bogota, Colombia (Mani, 19-sep).** No existe "la zona del
-  entorno": la maquina de quien corre un script y una funcion de Vercel no son la misma, y sobre
-  una columna `timestamptz` eso produce instantes distintos para la MISMA fila. Colombia no tiene
-  horario de verano, asi que siempre es `-05:00` y va **explicito**. Dos lugares lo implementan y
-  no debe haber un tercero: `parsearFecha` en `lib/sheets/mapeo.ts` (lo que entra desde las hojas)
-  y `hoyEnBogota()` en `lib/format.ts` (lo que la app prellena). `new Date(a, m, d)` y
-  `toISOString().slice(0,10)` estan PROHIBIDOS para una fecha de negocio: el primero usa la zona
-  del proceso y el segundo da el dia en UTC, que de 7pm a medianoche ya es manana.
+- **TODA fecha de este sistema es de Bogotá, con `-05:00` explícito, y se construye solo en cuatro módulos:**
+  `lib/format.ts` (instantes, días y hora en TypeScript: `hoyEnBogota`, `instanteDeBogota`, `fechaDeInstanteEnBogota`),
+  `lib/dias-habiles.ts` (día de calendario y su aritmética), `lib/queries/hechos/fechas.ts` (el día en SQL) y
+  `parsearFecha` en `lib/sheets/mapeo.ts` (lo que entra de una hoja). Fuera de ellos no se escribe `"America/Bogota"`
+  ni `T00:00:00-05:00`, ni se arma un `Intl.DateTimeFormat` con esa zona: se llama a la función. `new Date(a, m, d)` y
+  `toISOString().slice(0,10)` están PROHIBIDOS para una fecha de negocio: el primero usa la zona del proceso (la máquina
+  de un script y una función de Vercel no son la misma) y el segundo da el día en UTC, que de 7 p. m. a medianoche ya es
+  mañana. Vigilan `tests/fecha-cruda-guardian.test.ts` y el lint (hoy solo el ancla SQL y `getUTCDay`). Las copias a mano
+  que quedan son deuda medida (A-08, S-01 y S-02 de `docs/auditoria-2026-12-09/`), no un permiso: no se agrega otra.
 <a id="dias-habiles"></a>
 - **Solo dias habiles, y los festivos cuentan como habiles.** Regla de Retia, no del calendario
   colombiano: solo se excluyen sabados y domingos.
@@ -265,21 +272,68 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   roles, Conexión de formularios, Motivos, Áreas; Canales pasó a Hub › Origen). Antes de agregar una pantalla, un campo o un catálogo, se busca
   qué quitar: un catálogo existe solo si el código decide con su valor o una métrica lo agrupa. Quienes usan el CRM
   no son técnicos; la complejidad de operación cuenta como deuda, igual que la del código.
+<a id="prueba-de-necesidad"></a>
+- **Prueba de necesidad antes de construir.** El ticket que crea un módulo de `lib/`, una tabla, una ruta, un cron, un
+  endpoint de máquina o una herramienta o acción MCP responde en su encabezado:
+  1. `pedido_por:` persona y cita (transcripción, reporte, mensaje). "Mani" vale solo si dice qué problema de negocio resuelve.
+  2. `usuarios:` cuántas personas y con qué rol.
+  3. `pantalla:` el objeto donde vive (Programa, Deal, Lead, Perfil, Hub) o "ninguna" con su porqué.
+  4. `medida_de_uso:` la consulta que dirá si se usa (filas, `mcp_llamadas`, `change_log.origen`, logs).
+
+  Una abstracción que solo paga con cientos de usuarios no entra (ver [escala real](#escala-real)). Extraer una función o
+  partir un archivo dentro de un módulo que ya existe no crea nada nuevo y no pasa por esta prueba.
+<a id="uso-medido"></a>
+- **Uso medido o retiro.** A los 30 días de que algo entra a producción se corre su medida de uso y se anota en su ticket.
+  Una tabla en cero filas, un cron cuya salida nadie lee o una herramienta MCP sin llamadas se retira en el ticket siguiente
+  o queda con una decisión escrita de Mani o Daniel y una fecha de revisión. Extiende el ADR 0131 de la columna a la tabla:
+  `tests/columnas-sin-lector-guardian.test.ts` no ve tablas que el código escribe y nadie llena. Esta regla no autoriza a
+  retirar por cuenta propia lo que ya existía el 9-dic: eso espera las decisiones del paso 6 de
+  `docs/auditoria-2026-12-09/00-indice.md`.
 <a id="organizacion-por-dominio"></a>
-- **La estructura se organiza por dominio, no por tamaño ni por tipo técnico.** Las pantallas,
-  tipos y helpers que pertenecen a un mismo límite viven juntos: por ejemplo,
-  `components/resources/` y `components/admin/`. Las rutas en `app/` coordinan; las consultas y
-  mutaciones de negocio viven en `lib/`; un componente de pantalla no debe importar la
-  implementación interna de otro dominio para reutilizar un tipo o helper. Extraer una pieza solo
-  cuando tenga una responsabilidad y contrato propios, conservar imports públicos durante la
-  migración y añadir un test de su comportamiento puro. No hacer movimientos masivos ni crear
-  carpetas genéricas (`shared`, `common`, `utils`) para esconder acoplamiento. Ver ADR 0033.
+- **`lib/` es una matriz: la capa decide la carpeta de primer nivel y el dominio decide el archivo (ADR 0033).**
+  Así está construido y así se mantiene; no se mueve en masa. Dónde va cada cosa nueva:
+
+  | Qué es | Dónde va |
+  |---|---|
+  | Regla pura de un dominio (sin base) | `lib/<dominio>/` |
+  | Escritura con efecto de negocio (motor, dinero, llamadas) | `lib/<dominio>/` (`deals`, `calendly`, `ingesta`, `pauta`) |
+  | Escritura de una entidad configurable | `lib/catalogo/<entidad>.ts`, por el molde |
+  | Lectura SQL que usan dos o más llamadores | `lib/queries/<concepto>.ts` |
+  | Composición de una pantalla (consulta y arma) | `cargar-datos.ts` en la carpeta del dominio que muestra; el MCP llama a la misma composición |
+  | Datos ya consultados a cifra con texto | `lib/hub/` (puro) |
+  | Lectura o huella que solo usa una acción del MCP | `<x>-para-accion.ts` junto a la escritura que previsualiza (`lib/<dominio>/` o `lib/catalogo/`) |
+  | Transversal sin dominio | raíz de `lib/`, solo si está en la lista cerrada de `convenciones.md` |
+
+  Las rutas de `app/` coordinan; las consultas y mutaciones de negocio viven en `lib/`. En `components/` la carpeta es el
+  dominio (`components/resources/`, `components/admin/`) y una pantalla no importa la implementación interna de otro
+  dominio para reutilizar un tipo o helper. Prohibido: carpetas `shared`, `common`, `utils` o `helpers` para esconder
+  acoplamiento. La dirección entre capas está en `convenciones.md`.
+<a id="sin-sinonimos"></a>
+- **Sin módulos paralelos.** Antes de crear `lib/<x>/` se busca si existe `lib/<sinónimo>/` (singular y plural, español e
+  inglés, "metas" y "objetivos"). Si existe, se extiende. Un cargador de pantalla de menos de 100 líneas no justifica una
+  carpeta propia: vive en la del dominio que consulta. Las parejas que ya hay (`calls` y `llamadas`, `programa` y
+  `programas`, `metas` y `objetivos`) son deuda por fusionar (A-14, P-10): nada nuevo entra a la gemela más chica.
 <a id="crecimiento-medido"></a>
-- **El crecimiento se mide antes de reorganizar.** Un módulo grande no se divide por contar líneas:
-  se identifica una frontera de dominio, se extraen primero tipos/helpers puros, se conserva el
-  comportamiento, y se valida con typecheck, lint y tests del dominio más la suite completa.
-  Las extracciones posteriores de `mi-dia-registro`, `dashboard` y `schema` deben seguir el mismo
-  orden; si no hay frontera estable, se deja el módulo en su lugar y se documenta la deuda.
+- **El crecimiento se mide antes de reorganizar.** Un módulo grande no se divide por contar líneas: se identifica una
+  frontera de dominio, se extraen primero tipos y helpers puros con contrato propio, se conservan los imports públicos
+  durante la mudanza y el comportamiento, y se valida con typecheck, lint y el CI del PR. Si no hay frontera estable, el
+  módulo se queda en su lugar y se documenta la deuda.
+<a id="tamano-de-archivo"></a>
+- **600 líneas es una alarma, no una orden de partir.** Un archivo de `lib/`, `app/` o `components/` que cruza las 600
+  lleva en la cabecera una línea que dice por qué sigue siendo una sola responsabilidad (registro, esquema, puerta única
+  como `moverEtapa`); si no se puede escribir esa línea, hay una frontera y se parte con la regla de arriba. Los 24 que ya
+  pasaban el 9-dic la reciben al tocarse (S-19). Una función nueva con más de 5 parámetros recibe un objeto con nombre.
+<a id="sin-codigo-muerto"></a>
+- **Sin código muerto.** Lo que un PR deja sin uso se borra en ese PR. Un export que nadie importa pierde el `export` o se
+  borra; una función que solo usan los tests se borra con sus casos, salvo que sea la entrada declarada de un guardián (se
+  dice en su comentario) o la use un script de `package.json`. Se mide con `npx knip@latest --production --reporter json`
+  (lo que la app no alcanza) y `npx knip@latest` (lo que nadie alcanza): un PR no suma hallazgos a ninguno de los dos frente
+  a `main`. Es una revisión del autor; el CI todavía no la corre.
+<a id="scripts-de-una-vez"></a>
+- **Un script de una sola vez vive hasta que corre.** Si escribe en producción, entra al repo, corre con el ok de Mani y el
+  PR que lo cierra borra el script, su lógica de `lib/` y su test, y agrega una fila a `docs/operations.md` §13 (fecha,
+  ticket, commit y qué cambió); git es la evidencia. Si solo lee, se corre y se borra sin commitearlo. Solo los scripts de
+  `package.json` son operación viva.
 <a id="instancias-y-tipos"></a>
 - **Las instancias viven en la base, los tipos viven en el codigo (ADR 0012).** Si el codigo no
   toma una decision segun un valor (un programa, una cohorte, un closer, un producto, una
@@ -369,9 +423,8 @@ cambio que los rompa como una regresion, y cualquier crecimiento que los supere 
 que hay que re-pensar el diseno:
 
 <a id="sync-en-lotes"></a>
-- **El sync completo cabe en el limite de una funcion de Vercel.** Con inserciones fila por fila
-  tardaba 161 segundos y se pasaba; con lotes de 200 tarda 4,0 segundos para 1.253 personas.
-  Cualquier operacion nueva sobre el set completo se escribe por lotes desde el principio.
+- **Toda operación sobre el set completo se escribe por lotes desde el principio**, para caber en una función de Vercel.
+  Medido con 1.253 personas: fila por fila tardaba 161 segundos y se pasaba; con lotes de 200, 4,0 segundos.
 <a id="costo-medido"></a>
 - **El costo de una pantalla es el número de idas y vueltas a la base y los megas que baja, no lo que tarda cada
   consulta** (medido el 14-nov, `docs/estudio-rendimiento-y-conexion.md` §13.2): las consultas tardan de 0,06 a 23 ms
@@ -383,9 +436,9 @@ que hay que re-pensar el diseno:
   cuánto cuesta un render). Los tickets 435 a 440, 447 y 524 son la evidencia; la tabla de producción del 8-dic está
   en el estudio §14.6.
 <a id="escala-real"></a>
-- **Escala real hoy: ~3.000 filas por hoja, dos programas, 5 usuarios concurrentes.** No es un
-  sistema de alto trafico y no hay que disenarlo como si lo fuera. Si el volumen se multiplica
-  por diez, revisar la estrategia de lectura completa de la hoja.
+- **Escala real: un CRM interno con 28 usuarios registrados, 6 closers activos (medido el 9-dic) y unos 5 usuarios
+  concurrentes.** No es un sistema de alto tráfico y no hay que diseñarlo como si lo fuera. El volumen por tabla está sin
+  medir aquí: mídelo en producción antes de citarlo. Si se multiplica por diez, se revisan las lecturas completas.
 
 <a id="contrato-de-tests"></a>
 - **Contrato de tests (Mani, 25-nov-2026).** Todo test nuevo declara en el PR "falla si ___" y pasa los cinco

@@ -538,3 +538,11 @@ membresías y cohortes.
   closer. La caja de julio y agosto cuadra por cohorte, no por día (ADR 0059 punto 6).
 - En el **Kanban**, los deals migrados aparecen en su etapa y se pueden mover por el motor.
 - Una muestra de 5 deals al azar: la ficha contra la hoja, fila por fila.
+
+## 13. Scripts de una sola vez ya corridos
+
+Una fila por script que escribió en producción y se borró del repo (`docs/agents/restricciones.md#scripts-de-una-vez`). El
+código está en git, en el commit anterior al que lo borró.
+
+| Fecha | Ticket | Commit que lo borró | Qué cambió |
+|---|---|---|---|

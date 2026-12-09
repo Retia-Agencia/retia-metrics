@@ -83,6 +83,24 @@
   como tipo: se derivan, con un chequeo de exhaustividad en compilación en los dos sentidos para que agregar un miembro
   obligue a actualizar. La herramienta expone los mismos filtros que la app, no un subconjunto. Olor: un literal repetido
   entre `app/` y `lib/mcp/`. Es la regla del ADR 0012 aplicada al MCP: lo que crece no puede estar duplicado.
+- **El Hub tiene cuatro pisos y cada cifra baja por ellos en orden.** `lib/queries` consulta, `lib/queries/vista-*` arma
+  la vista de un periodo, `lib/hub` y `lib/metricas` la vuelven `CifraDeMetrica` sin tocar la base, y `lib/hub-programa` /
+  `lib/hub-todos` componen la pantalla. La herramienta del MCP que responde lo mismo que una pantalla llama a la MISMA
+  función de composición; si necesita menos, la función recibe qué secciones pedir. Una suma entre programas o un reparto
+  por moneda es una regla del Hub y vive en `lib/hub/cifras-de-todos.ts`, nunca en la página. Deuda viva que no se
+  copia: `resumen_del_hub` recompone la vista por su cuenta (A-04) y `totales` sigue en `app/(app)/hub/page.tsx` (A-11).
+- **Las capas van en una sola dirección: `app` → `components` → `lib` → `lib/db`.** (1) `lib/**` no importa
+  `@/components/**` ni `@/app/**`. (2) `components/**` no importa `@/lib/db`: los datos llegan por props desde la página; de
+  `app/` solo importa server actions (`acciones*.ts`), que es el patrón de Next. (3) `app/**` no importa `drizzle-orm`: la
+  consulta va a `lib/`. (4) `lib/deals/**` no tiene ciclos ni `await import(`. Medido el 9-dic, lo incumplen 6 archivos de
+  (1), 5 de (2), 14 de (3) y el núcleo de dinero en (4): son deuda (A-02, A-06, A-07, A-11) y no se suma otro. Todavía no hay
+  lint que lo vigile; cuando entre (A-17), cada excepción se nombra ahí con el hallazgo que la cerrará y el ticket que la
+  cierra la borra.
+- **La raíz de `lib/` es una lista cerrada:** `errors.ts`, `errors-zod.ts`, `format.ts`, `periodo.ts`, `rangos.ts`,
+  `dias-habiles.ts`, `claves-de-fecha-lista.ts`, `nav.ts`, `filtros-alias.ts`, `programa-preferido.ts`,
+  `programa-preferido-servidor.ts`, `identificadores.ts`, `monedas.ts`, `utils.ts` (solo `cn`). Un archivo nuevo va a la
+  carpeta de su dominio (tabla en `restricciones.md#organizacion-por-dominio`). Los demás que hoy están en la raíz sobran y se
+  mudan al tocarlos; sacar uno de la lista es libre, sumar uno exige decir por qué no tiene dominio.
 - **Un paquete no se instala antes del codigo que lo usa.** Instalar por adelantado es
   abstraccion especulativa (ADR 0006).
 - **Dentro de una plantilla `sql` de drizzle, las columnas salen SIN calificar.**
@@ -200,3 +218,38 @@
 - **Idioma:** UI en espanol. Nombres de variables, tablas y archivos sin acentos, consistentes.
   Mensajes de commit en espanol.
 
+## Documentación y comentarios
+
+**Comentarios en código**
+- Comenta solo el porqué que el código no puede decir: una restricción externa, un bug que la forma evita, una decisión
+  contraintuitiva. Nunca el qué: si el nombre o el tipo lo dicen, no se comenta.
+- Nada de historia en el código: ni números de ticket, ni fechas, ni nombres de personas, ni "antes…", "se retiró". Eso vive
+  en el commit y en el ticket. Un ADR se cita solo si la línea no se entiende sin él, y como máximo una vez por archivo. Dos
+  excepciones: un test de regresión o un guardián dice en una línea qué incidente atrapa (`tests.md`), y una excepción del
+  lint nombra el hallazgo o ticket que la cerrará.
+- Nada de JSDoc en funciones o campos internos con tipos claros. JSDoc solo en lo que exporta un contrato que otros consumen
+  (MCP, rutas públicas) y solo si añade algo al tipo.
+- Encabezado de archivo solo si el nombre no basta o una regla lo pide (archivo de más de 600 líneas, test de base que
+  explica por qué no es puro), y como máximo 2 líneas.
+- Una regla global (`AGENTS.md`, `restricciones.md`) no se repite en un comentario: la vigila su guardián.
+- Explicar una métrica ("qué mide, cómo se calcula") va en su ficha de `lib/metricas/registro.ts`, nunca en un comentario ni
+  en un texto a mano de un componente.
+- Si tocas una función, el comentario que la acompaña queda cierto en el mismo commit o se borra. Los comentarios viejos que
+  incumplen esto se limpian por carpeta en su propia tanda, no de paso en otro PR.
+
+**ADR**
+- Se escribe solo si se cumplen las tres: es difícil de revertir (esquema, contrato público, modelo de dominio, permisos),
+  sorprendería a quien llegue, y hubo alternativas reales, que se escriben en su sección "Descartado".
+- No merece ADR: cómo se pagina, cómo se nombra un rótulo, el orden de una pantalla, el detalle de una fase. Va en el ticket.
+- Un ADR que cambia otro lo reemplaza entero o lo enmienda en el mismo commit, con el estado y el índice del viejo al día
+  (N8, `restricciones.md#norte-de-las-metricas`).
+
+**Tickets**
+- Un ticket por trabajo que no cabe en una sesión o que otra persona debe poder retomar. Tope 80 líneas; si crece, se parte.
+  Si crea algo nuevo, su encabezado lleva la prueba de necesidad (`restricciones.md#prueba-de-necesidad`).
+- El cierre sigue N9: casillas marcadas, `status:` del archivo y fila de `docs/tasks/README.md` iguales en el mismo commit
+  (lo vigila `tests/tracker-coherente.test.ts`).
+
+**Docs**
+- Una cosa se define en un solo lugar; los demás enlazan. Si te descubres copiando un párrafo, enlaza.
+- Topes: `AGENTS.md` 120 líneas, `contratos.md` 100. Superar un tope obliga a quitar antes de agregar.

@@ -341,10 +341,9 @@ pantallas en `components/`: la columna dice cuáles son de cada componente.
 | 11 · Plataforma | `auth/` (roles, guardas, alcance, vista, revalidación), `db/`, `errors.ts`, `errors-zod.ts`, `format.ts`, `closers/identidad.ts` | `vigente.ts`, `nerd-stats.ts`, `bitacora.ts` | `app-sidebar.tsx`, `program-switcher.tsx`, `user-menu.tsx`, `ui/` |
 | 12 · Migración | `migracion/` (extractores, `importar.ts`, `deshacer.ts`), `sheets/` (lectura una vez) | `conciliacion-sheets.ts` | `app/(app)/ajustes/migracion/` |
 
-**Dos olores de acoplamiento que el cuadro destapa** (candidatos en `plan.md` §4.14): `lib/queries/` agrupa
-por tipo técnico (40 archivos de todos los componentes en una carpeta) y unos 30 componentes viven sueltos en
-la raíz de `components/`, contra el ADR 0033 (por dominio, no por tipo). No se mueven en masa: se migran
-cuando un ticket toque su componente.
+**Cómo se reparte `lib/`:** la capa decide la carpeta y el dominio el archivo; la tabla de dónde va cada cosa vive en
+`docs/agents/restricciones.md#organizacion-por-dominio`. Los componentes sueltos en la raíz de `components/` sí son deuda
+(ADR 0033): se mudan a la carpeta de su dominio cuando un ticket los toque, nunca en masa.
 
 **Reglas que cumple toda mutación nueva** (salen de la auditoría del 19-sep, que encontró las dos
 violaciones en el MVP):
@@ -359,7 +358,7 @@ violaciones en el MVP):
 - **Leer, decidir y escribir van en la misma transacción** (por ejemplo, validar el saldo y registrar
   el abono), o dos peticiones simultáneas aprueban lo mismo.
 - **Ningún historial ni lista crece sin tope en una pantalla:** carga por lotes o bajo demanda.
-- **Las fechas de negocio pasan por `lib/format.ts`**; nunca `toISOString().slice(0,10)`.
+- **Las fechas de negocio** siguen `docs/agents/restricciones.md#fechas-de-bogota`.
 
 **Los guardianes** (tests que recorren el código y fallan si alguien rompe una regla sin darse cuenta)
 están en la tabla de contratos de `AGENTS.md`: vigencia, rastro, rol de vista, identidad del closer,

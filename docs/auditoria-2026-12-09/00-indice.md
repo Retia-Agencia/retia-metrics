@@ -67,10 +67,10 @@ lo que necesita decisión, y al final los refactors con riesgo.
 
 | Paso | Sesión | Cierra | Toca código | Decisión previa |
 |---|---|---|---|---|
-| 1 | **Hecho el 9-dic (pendiente de commit).** Quitar lo que miente: comentarios y docs que contradicen el código; una sola regla de tests locales; README | D-03, D-04, D-05, D-13, D-17, S-14, S-15 | solo comentarios | ninguna |
-| 2 | Reglas de estructura que describan el código real y pegar los textos propuestos (P-1 a P-6 del frente 1; §6 de 2, 3 y 4) | A-01, A-05, A-08 (regla), A-13 (regla), D-08, D-18 | `AGENTS.md`, `docs/agents` | Mani acepta los textos |
+| 1 | **Hecho el 9-dic (#270).** Quitar lo que miente: comentarios y docs que contradicen el código; una sola regla de tests locales; README | D-03, D-04, D-05, D-13, D-17, S-14, S-15 | solo comentarios | ninguna |
+| 2 | **Hecho el 9-dic (directo a `main`); ver "Cómo se cerró el paso 2".** Reglas de estructura que describan el código real y pegar los textos propuestos (P-1 a P-6 del frente 1; §6 de 2, 3 y 4; §7 del 4) | A-01, A-05, A-08 (regla), A-13 (regla), D-08 (en `AGENTS.md` y `docs/agents`), D-10 (criterio), D-18 | `AGENTS.md`, `docs/agents` | Mani acepta los textos |
 | 3 | Guardianes de capa en lint con excepciones nombradas | A-17 | `eslint.config.mjs` | ninguna |
-| 4 | Archivo histórico de docs, handoff → `estado.md`, tickets cerrados fuera, índice de ADR verificado | D-01, D-02, D-06, D-07, D-09, D-11, D-15, D-19, D-20 | docs y un test | ninguna (varios docs los leen tests: ver advertencias del frente 4) |
+| 4 | Archivo histórico de docs, handoff → `estado.md`, tickets cerrados fuera, índice de ADR verificado, y las reglas que el paso 2 dejó esperando | D-01, D-02, D-06, D-07, D-08 (resto de `docs/`), D-09, D-11, D-15, D-16, D-19, D-20 | docs y un test | ninguna (varios docs los leen tests: ver advertencias del frente 4) |
 | 5 | Borrar lo muerto sin decisión | S-03, S-04, S-07, S-13, P-05 | sí, bajo riesgo | ninguna |
 | 6 | Lista de decisiones para Mani y Daniel (una sesión corta que solo prepara la lista) | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
 | 7 | Fechas de Bogotá en sus módulos, con lint | A-08, S-01, S-02, S-16 | sí, bajo riesgo | ninguna |
@@ -81,6 +81,33 @@ lo que necesita decisión, y al final los refactors con riesgo.
 | 12 | Retiros decididos en el paso 6 (cockpit, Grain, pasarela, migración, acciones MCP) | P-01 a P-04, P-12 | sí, con DROP en dos tiempos | las del paso 6 |
 | 13 | Barrido de comentarios por carpeta y métrica explicada en un solo lugar | D-12, D-14 | solo comentarios y textos | ninguna |
 | 14 | Cortes de archivos grandes, `paginas.test.ts` sin mocks propios, guardianes al lint | S-08, S-09, S-10, S-18, S-19, A-03, A-12 | sí | ninguna |
+
+### Cómo se cerró el paso 2
+
+Choques entre propuestas y cómo quedaron:
+
+| Choque | Quedó |
+|---|---|
+| Fechas: cuatro módulos (P-3) o dos más SQL y `parsearFecha` (§3 del frente 2) | Son los mismos cuatro; una sola regla. `lib/fechas/` (S-20) exigiría enmendarla |
+| Cargador de pantalla en `lib/<pantalla>/` (P-1) o sin carpeta propia si es corto (frente 3, sin sinónimos) | `cargar-datos.ts` en la carpeta del dominio que muestra |
+| Tope de 600 líneas (frente 2) o no partir por contar líneas (crecimiento medido, frente 1) | 600 es alarma: se justifica en la cabecera o se parte por frontera |
+| Nada de historia en comentarios (frente 4) o incidente en el test y hallazgo en la excepción del lint (`tests.md`, P-4) | Prohibida, con esas dos excepciones nombradas |
+| Script de una vez con registro (frente 2) o sin commitear (`convenciones.md`) | Si escribe en producción, entra y deja fila en `operations.md` §13; si solo lee, no se commitea |
+| Capas en una dirección (P-4) y componentes que importan server actions | Las `acciones*.ts` son la excepción |
+
+Lo que no se pegó, porque hoy sería falso o le falta una decisión:
+
+- **`tests/<carpeta-de-lib-dueña>/` (P-6, A-18), al paso 14.** `vitest.config.ts` decide qué archivo corre aislado leyendo solo
+  el primer nivel de `tests/`, y `tests/base-por-archivo-guardian.test.ts` igual: un test con mocks en una subcarpeta
+  contaminaría a otros. Primero se hacen recursivos los dos. Hoy `tests.md` dice que la suite es plana.
+- **"El MCP escribe solo lo usado" (§6.2 del frente 3), al paso 6.** Contradice el ADR 0129 y su guardián
+  (`tests/mcp-cobertura-guardian.test.ts`); entra si Mani enmienda el ADR.
+- **Reglas del frente 4 que nombran archivos por crear, al paso 4:** `docs/_archivo/` para tickets cerrados y actas, estado
+  del ticket solo en el frontmatter (choca con N9 y `tests/tracker-coherente.test.ts`), topes de `estado.md`, `reglas.md` y
+  `trabajo.md`, y el índice de ADR exigido por test.
+
+Las reglas de capa dicen que aún no tienen lint (paso 3), la de fechas que el lint es parcial (paso 7; ese paso también
+corrige el comentario "dos implementaciones centrales" de `eslint.config.mjs:32`).
 
 Los pasos 1 a 5 no tocan comportamiento y pueden ir seguidos. Los pasos 7, 8, 10 y 11 tienen archivos disjuntos entre
 sí y pueden correr en paralelo en worktrees. El 9 depende de la decisión del corte de ROAS. El 12 depende del 6.
