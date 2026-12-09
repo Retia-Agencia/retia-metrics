@@ -5,14 +5,16 @@ import { createHash, timingSafeEqual } from "node:crypto";
  * secretos, firmas o desafíos en el código pasa por `igualEnTiempoConstante`: nadie más llama `timingSafeEqual`.
  */
 
-/** Compara en tiempo constante. Longitudes distintas son `false` (`timingSafeEqual` lanzaría). */
+/**
+ * Compara en tiempo constante. Cada entrada se reduce primero a su sha256 (32 bytes siempre) y se comparan los hashes:
+ * ni el contenido ni el largo del secreto se pueden medir por el tiempo de respuesta, y `timingSafeEqual` nunca lanza
+ * por longitudes distintas.
+ */
 export function igualEnTiempoConstante(a: Buffer | string, b: Buffer | string): boolean {
-  const x = typeof a === "string" ? Buffer.from(a) : a;
-  const y = typeof b === "string" ? Buffer.from(b) : b;
-  return x.length === y.length && timingSafeEqual(x, y);
+  return timingSafeEqual(hash(a), hash(b));
 }
 
-function hash(valor: string): Buffer {
+function hash(valor: Buffer | string): Buffer {
   return createHash("sha256").update(valor).digest();
 }
 
@@ -26,7 +28,7 @@ export function secretoDeMaquinaValido(
 ): boolean {
   const esperado = process.env[variable];
   const recibido = request.headers.get(header);
-  return Boolean(esperado && recibido && igualEnTiempoConstante(hash(esperado), hash(recibido)));
+  return Boolean(esperado && recibido && igualEnTiempoConstante(esperado, recibido));
 }
 
 /** El cron de Vercel manda `Authorization: Bearer ${CRON_SECRET}`. Sin secreto configurado nadie entra. */
