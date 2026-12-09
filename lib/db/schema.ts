@@ -2720,7 +2720,7 @@ export const gastoPauta = pgTable(
  * Una proyeccion del ROAS guardada con su fecha (ticket 375, ADR 0115 N3). El cron diario escribe una por
  * programa y dia: el periodo es el mes en curso de Bogota hasta ese dia (`desde`..`hasta`, fijos), con el
  * ROAS a hoy y el proyectado. Nunca se reescribe `roas_proyectado` despues: una proyeccion que cambia al
- * verla no sirve para compararla. `confirmada_en` y `roas_real` ya no se usan y salen con su migracion (ADR 0126).
+ * verla no sirve para compararla (ADR 0126).
  * Todo monto en USD; un ROAS que no se pudo calcular es NULL con su `motivo`, nunca un cero.
  */
 export const proyeccionesRoas = pgTable(
@@ -2745,8 +2745,6 @@ export const proyeccionesRoas = pgTable(
     ultimaCitaEn: timestamp("ultima_cita_en", { withTimezone: true }),
     /** Las probabilidades usadas, por closer, con su muestra y si cayo a la tasa del programa. */
     supuestos: jsonb("supuestos").notNull().default({}),
-    confirmadaEn: timestamp("confirmada_en", { withTimezone: true }),
-    roasReal: numeric("roas_real", { precision: 10, scale: 4 }),
     creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

@@ -1275,6 +1275,13 @@
       "when": 1796828906287,
       "tag": "0181_proxima-cohorte-se-retira",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1796841032507,
+      "tag": "0182_roas-sin-confirmacion",
+      "breakpoints": true
     }
   ]
 }
