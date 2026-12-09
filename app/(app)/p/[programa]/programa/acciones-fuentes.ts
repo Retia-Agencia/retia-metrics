@@ -2,13 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import type { Session } from "next-auth";
-import { eq } from "drizzle-orm";
+import { programaDeObjeto } from "@/lib/auth/alcance";
 import { requireRole } from "@/lib/auth/guards";
 import { exigirAccesoAlPrograma } from "@/lib/catalogo/acceso-programa";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
-import { programs, sources } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import {
   activarFuente,
@@ -66,20 +65,18 @@ async function actorDe(session: Session): Promise<Actor> {
   return { id: session.user.id, rol };
 }
 
-async function exigirProgramaVisible(session: Session, actor: Actor, programId: string | undefined): Promise<void> {
+async function exigirProgramaVisible(session: Session, actor: Actor, programId: string | null): Promise<void> {
   // Igual que en acciones-programa.ts: la fuente de un programa inactivo tambien se configura.
   if (!programId) throw new ErrorDeApp("No existe la fuente.", 404);
   await exigirAccesoAlPrograma(db, { id: session.user.id, rol: actor.rol }, programId, "No puedes administrar este programa.");
 }
 
 async function exigirProgramaPorId(session: Session, actor: Actor, id: string): Promise<void> {
-  const [programa] = await db.select({ programId: programs.id }).from(programs).where(eq(programs.id, id));
-  await exigirProgramaVisible(session, actor, programa?.programId);
+  await exigirProgramaVisible(session, actor, await programaDeObjeto(db, "programa", id));
 }
 
 async function exigirProgramaDeFuente(session: Session, actor: Actor, id: string): Promise<void> {
-  const [fuente] = await db.select({ programId: sources.programId }).from(sources).where(eq(sources.id, id));
-  await exigirProgramaVisible(session, actor, fuente?.programId);
+  await exigirProgramaVisible(session, actor, await programaDeObjeto(db, "fuente", id));
 }
 
 /** Revalida la pantalla de fuentes tras una escritura. */

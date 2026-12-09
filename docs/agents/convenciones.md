@@ -91,7 +91,7 @@
   `resumen_del_hub` leen igual (lecturas comerciales, escalera, ROAS con su proyección) vive en
   `lib/hub-programa/resumen-del-programa.ts` y ambos lo llaman; la pantalla pide por sección y el resumen, todo. Deuda viva
   que no se copia: la tabla semanal, Cumplimiento y el desglose por SKU todavía los leen componentes (`components/pauta`,
-  `components/metas`; A-06), y `totales` sigue en `app/(app)/hub/page.tsx` (A-11).
+  `components/metas`; A-06). Los totales de `/hub` viven en `lib/hub-todos/totales.ts` (`totalesDeTodos`).
 - **Las capas van en una sola dirección: `app` → `components` → `lib` → `lib/db`.** (1) `lib/**` no importa
   `@/components/**` ni `@/app/**`, tampoco tipos. (2) `components/**` no importa `@/lib/db` ni `drizzle-orm`, salvo tipos: los
   datos llegan por props desde la página; de `app/` solo importa server actions (`acciones*.ts`), que es el patrón de Next.

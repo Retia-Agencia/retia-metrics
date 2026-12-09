@@ -627,3 +627,13 @@ export async function anularAbono(
     });
   });
 }
+
+/** El abono VIGENTE con su deal (anulado o no: el deal se lee por su id), para quien autoriza una acción sobre el comprobante; `null` si el abono no existe o está anulado. */
+export async function abonoVigenteConDeal(db: Db, abonoId: string): Promise<{ programId: string; deal: FilaDeal } | null> {
+  const [fila] = await db
+    .select({ abono: { programId: abonos.programId }, deal: deals })
+    .from(abonos)
+    .innerJoin(deals, eq(deals.id, abonos.dealId))
+    .where(and(eq(abonos.id, abonoId), vigente(abonos), incluyendoAnulados(deals)));
+  return fila ? { programId: fila.abono.programId, deal: fila.deal } : null;
+}

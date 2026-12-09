@@ -123,3 +123,12 @@ export async function urlParaVer(db: Db, almacen: Almacen, archivoId: string): P
   if (!archivo) throw new ErrorDeApp("No existe el archivo.", 404);
   return almacen.urlDeLectura(archivo.ruta, 60);
 }
+
+/** ¿Este archivo es de este programa? Cualquier estado: el estado `listo` lo exige `urlParaVer`. */
+export async function archivoDelPrograma(db: Db, archivoId: string, programId: string): Promise<boolean> {
+  const [archivo] = await db.select({ id: archivos.id }).from(archivos).where(and(
+    eq(archivos.id, archivoId),
+    eq(archivos.programId, programId),
+  ));
+  return archivo != null;
+}

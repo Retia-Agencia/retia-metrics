@@ -1,14 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
 import type { Session } from "next-auth";
+import { idDeProgramaPorSlug, programaDeMembresiaDeUsuario, programaDeObjeto } from "@/lib/auth/alcance";
 import { requireAdministracionDeUsuarios, requireAdministracionGlobal, requireRole } from "@/lib/auth/guards";
 import { exigirAccesoAlPrograma } from "@/lib/catalogo/acceso-programa";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
-import { cohorts, miembrosPrograma, programs, skus } from "@/lib/db/schema";
 import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import {
   crearPrograma,
@@ -26,6 +25,7 @@ import {
   desactivarSku,
   editarSku,
   reactivarSku,
+  skuEsDelPrograma,
   type EntradaSku,
 } from "@/lib/catalogo/skus";
 
@@ -73,7 +73,7 @@ async function actorGerente(): Promise<{ session: Session; rol: NonNullable<Awai
 
 async function exigirProgramaVisible(
   actor: Awaited<ReturnType<typeof actorGerente>>,
-  programId: string | undefined,
+  programId: string | null,
 ): Promise<void> {
   // `exigirAccesoAlPrograma` y no `programaEnAlcance`: este decide por alcance sin mirar si el
   // programa esta activo, y la ficha configura y activa programas inactivos (ADR 0094 punto 4).
@@ -82,13 +82,11 @@ async function exigirProgramaVisible(
 }
 
 async function exigirProgramaPorId(actor: Awaited<ReturnType<typeof actorGerente>>, id: string): Promise<void> {
-  const [programa] = await db.select({ programId: programs.id }).from(programs).where(eq(programs.id, id));
-  await exigirProgramaVisible(actor, programa?.programId);
+  await exigirProgramaVisible(actor, await programaDeObjeto(db, "programa", id));
 }
 
 async function exigirProgramaDeCohorte(actor: Awaited<ReturnType<typeof actorGerente>>, id: string): Promise<void> {
-  const [cohorte] = await db.select({ programId: cohorts.programId }).from(cohorts).where(eq(cohorts.id, id));
-  await exigirProgramaVisible(actor, cohorte?.programId);
+  await exigirProgramaVisible(actor, await programaDeObjeto(db, "cohorte", id));
 }
 
 async function exigirSkuDelPrograma(
@@ -96,24 +94,17 @@ async function exigirSkuDelPrograma(
   slug: string,
   skuId: string,
 ): Promise<void> {
-  const [programa] = await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, slug));
-  if (!programa) throw new ErrorDeApp("No existe el programa.", 404);
-  await exigirProgramaPorId(actor, programa.id);
-  const [sku] = await db.select({ id: skus.id }).from(skus).where(and(
-    eq(skus.id, skuId), eq(skus.programId, programa.id),
-  ));
-  if (!sku) throw new ErrorDeApp("El SKU no pertenece a este programa.", 404);
+  const programId = await idDeProgramaPorSlug(db, slug);
+  if (!programId) throw new ErrorDeApp("No existe el programa.", 404);
+  await exigirProgramaPorId(actor, programId);
+  if (!(await skuEsDelPrograma(db, skuId, programId))) throw new ErrorDeApp("El SKU no pertenece a este programa.", 404);
 }
 
 async function exigirProgramaDeMembresia(
   actor: Awaited<ReturnType<typeof actorGerente>>,
   input: { userId: string; programId: string },
 ): Promise<void> {
-  const [membresia] = await db
-    .select({ programId: miembrosPrograma.programId })
-    .from(miembrosPrograma)
-    .where(and(eq(miembrosPrograma.userId, input.userId), eq(miembrosPrograma.programId, input.programId)));
-  await exigirProgramaVisible(actor, membresia?.programId);
+  await exigirProgramaVisible(actor, await programaDeMembresiaDeUsuario(db, input.userId, input.programId));
 }
 
 type EntradaProgramaNuevo = Pick<EntradaPrograma, "nombre" | "slug">;
@@ -281,8 +272,7 @@ export async function crearSkuAccion(slug: string, input: EntradaSku): Promise<R
   try {
     const actor = await actorGerente();
     await exigirProgramaPorId(actor, input.programId);
-    const [programa] = await db.select({ slug: programs.slug }).from(programs).where(eq(programs.id, input.programId));
-    if (programa?.slug !== slug) throw new ErrorDeApp("El programa no coincide con la ruta.", 404);
+    if ((await idDeProgramaPorSlug(db, slug)) !== input.programId) throw new ErrorDeApp("El programa no coincide con la ruta.", 404);
     const creado = await crearSku(db, actor.session.user.id, input);
     revalidarNav();
     return creado.herencia ? { ok: true, heredado: creado.herencia } : { ok: true };
