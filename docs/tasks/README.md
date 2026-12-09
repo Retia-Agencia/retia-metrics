@@ -775,7 +775,7 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [ ] | 529 | [Un deploy no rompe a los clientes conectados, y la bitácora nunca tumba una respuesta](./529-mcp-contrato-estable-con-clientes-conectados.md) | — | todo · 9-dic · esquema publicado tolerante y validación estricta en el servidor |
 | [ ] | 530 | [Agendar con Calendly no deja citas huérfanas](./530-agendar-con-calendly-sin-citas-huerfanas.md) | — | todo · 9-dic · compensar la reserva si la transacción falla |
 | [ ] | 531 | [OAuth y tokens endurecidos antes de que se conecte todo el equipo](./531-oauth-y-tokens-endurecidos.md) | 383 | todo · 9-dic · rebinding de DNS, reúso del refresh, token sin vencimiento, retención de vistas previas; dos migraciones con ok de Mani |
-| [ ] | 532 | [Cobertura del MCP: cada capacidad pendiente se expone o queda fuera con razón](./532-mcp-cobertura-de-lo-pendiente.md) | 386 | por grill · 9-dic · propuesta: 13 se exponen y 46 quedan fuera; decide Mani |
+| [ ] | 532 | [Cobertura del MCP: cada capacidad pendiente se expone o queda fuera con razón](./532-mcp-cobertura-de-lo-pendiente.md) | 386 | todo · 9-dic · Mani aprobó: 13 se exponen y 46 quedan fuera con razón |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)
 

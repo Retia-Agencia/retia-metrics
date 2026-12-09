@@ -3,7 +3,7 @@ id: 532
 etapa: mcp
 serves: "lib/mcp/cobertura.ts (trinquete TOPE_DE_PENDIENTES_DEL_MCP = 59) · pedido de Mani del 9-dic: el MCP cubre todo el scope que debe"
 depends: [386]
-status: por grill  # 9-dic: propuesta abajo, decide Mani
+status: todo  # 9-dic: Mani aprobó la propuesta tal cual
 ---
 
 # 532 · Cobertura del MCP: cada capacidad pendiente se expone o queda fuera con razón
@@ -13,7 +13,7 @@ status: por grill  # 9-dic: propuesta abajo, decide Mani
 dice a cada persona «todavía solo en la app» y nadie sabe si algún día llegan. «Todo el scope que debe» exige cerrar cada una:
 o se expone como acción, o pasa a `fuera` con su razón, y el trinquete baja a 0.
 
-## Propuesta (9-dic, para que Mani decida)
+## Decisión (9-dic, Mani aprobó la propuesta tal cual)
 
 | Grupo | Capacidades | Propuesta | Razón |
 |---|---|---|---|
@@ -31,7 +31,7 @@ o se expone como acción, o pasa a `fuera` con su razón, y el trinquete baja a 
 Resultado si se aprueba: 13 acciones nuevas, 46 `fuera` con razón y el trinquete en 0.
 
 ## Done cuando
-- [ ] Mani aprueba o corrige la tabla.
+- [x] Mani aprueba o corrige la tabla. Aprobada tal cual el 9-dic.
 - [ ] Las expuestas son acciones con vista previa, su `puede` central y su test de alcance (`tests/mcp-acciones-alcance.test.ts`).
 - [ ] Las demás pasan a `fuera` con su razón en `cobertura.ts`.
 - [ ] `TOPE_DE_PENDIENTES_DEL_MCP = 0`.
