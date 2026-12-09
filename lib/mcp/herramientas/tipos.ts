@@ -15,11 +15,17 @@ export interface ContextoMcp {
 }
 
 /**
+ * Lo único que `puede` de una acción lee del contexto: el rol de la conexión y su «Opera como closer». Se deriva de
+ * `ContextoMcp`, así que un contexto completo lo cumple y `escribeEnMcp` lo arma sin `db` ni token, sin cast.
+ */
+export type SujetoDeAccionMcp = Pick<ContextoMcp, "rol"> & { session: { user: Pick<ContextoMcp["session"]["user"], "operaComoCloser"> } };
+
+/**
  * La puerta de las herramientas y acciones de operación (ADR 0149): la misma pregunta que sus
  * pantallas (`abreOperacion`), con el rol de la conexión y su «Opera como closer». El alcance y el
  * dueño los siguen decidiendo las consultas y las funciones de `lib/` que cada una llama.
  */
-export function abreOperacionMcp(contexto: ContextoMcp): boolean {
+export function abreOperacionMcp(contexto: SujetoDeAccionMcp): boolean {
   return abreOperacion({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser });
 }
 

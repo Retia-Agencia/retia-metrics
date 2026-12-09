@@ -145,7 +145,7 @@ function GuiaDeConexion({ direccion, herramienta, onHerramienta, onCopiar }: { d
 function Lista({ conexiones, revocando, onRevocar }: { conexiones: ConexionOauthVista[]; revocando: string | null; onRevocar: (id: string, nombre: string) => void }) {
   return <ul className="divide-y">{conexiones.map((conexion) => <li key={conexion.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{conexion.clienteNombre}</p><Badge variant="exito">Activa</Badge></div><p className="mt-1 text-xs text-muted-foreground">{conexion.scopeEtiqueta} · Conectada <span className="cifra">{conexion.creado}</span> · Último uso: <span className="cifra">{conexion.ultimoUso}</span> · {conexion.vence}</p></div>
-    <Button type="button" size="sm" variant="destructive" disabled={revocando === conexion.id} onClick={() => onRevocar(conexion.id, conexion.clienteNombre)}><Unplug aria-hidden />{revocando === conexion.id ? "Desconectando..." : "Desconectar"}</Button>
+    <Button type="button" size="sm" variant="destructive" className="h-11 sm:h-7" disabled={revocando === conexion.id} onClick={() => onRevocar(conexion.id, conexion.clienteNombre)}><Unplug aria-hidden />{revocando === conexion.id ? "Desconectando..." : "Desconectar"}</Button>
   </li>)}</ul>;
 }
 
