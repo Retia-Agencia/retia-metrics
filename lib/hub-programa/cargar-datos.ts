@@ -22,7 +22,6 @@ import { comisionDeCloser, lineasDeComisionPorCloser } from "@/lib/queries/comis
 import { cajaPorOrigen } from "@/lib/queries/dashboard";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { origenDelPrograma } from "@/lib/queries/origen";
-import { calcularProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { leerSeriesDeDinero } from "@/lib/queries/series-dinero";
@@ -32,8 +31,6 @@ import {
   type EntradaDeVista,
   type VistaDelDashboard,
 } from "@/lib/queries/vista-dashboard";
-import { vistaDeEscalera } from "@/lib/queries/vista-escalera";
-import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
 import {
   detalleDeCifra,
   detallesDeOperacion,
@@ -43,7 +40,7 @@ import {
   type DetalleDeCifra,
 } from "@/lib/queries/vista-metrica";
 import type { VentanaRitmo } from "@/lib/queries/proyeccion";
-import { citasPorTipoDelRango, ventasPorTipoDeCierreDelRango } from "@/lib/queries/tipo-de-cita";
+import { escaleraDeLaVista, lecturasComercialesDelPeriodo, roasConProyeccion } from "@/lib/hub-programa/resumen-del-programa";
 
 export type SeccionDelHubDelPrograma = SeccionDelHub;
 
@@ -120,7 +117,6 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   const vista = await armarVistaDelDashboard(entradaDeVista, db, contexto);
   const ahoraDeVista = entradaDeVista.ahora ?? new Date();
   const cohorteId = vista.filtroDeCohorte.cohorteId;
-  const cohorteIdDeB = vista.filtroDeCohorte.cohorteIdDeB;
   const { elegida } = vista.filtroDeCohorte;
   const sinActividad = elegida !== null
     && vista.embudo.agendas === 0 && vista.embudo.cierres === 0 && vista.caja.every((c) => c.total === 0)
@@ -133,20 +129,13 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   const comparativoClaves = vista.comparativo.map((fila) => fila.clave);
   const [
     detallesCrudos,
-    showPorCita,
     detalleCitasSinMarcarComercial,
     detallesOperacionCrudos,
     vistaComercial,
-    distribucionPorTipo,
+    lecturasComerciales,
     origenDeLaCaja,
   ] = await Promise.all([
     detallesDelDashboard(entradaDetalles, db),
-    seccion === "comercial" && !sinActividad
-      ? showPorCitaDelRango({
-          programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
-          cohorteId, ...vista.filtrosDeSku,
-        }, ahoraDeVista, db)
-      : undefined,
     seccion === "comercial" && !sinActividad
       ? detalleDeCifra("citas_sin_marcar", { ...entradaDetalles, ahora: ahoraDeVista }, db)
       : undefined,
@@ -159,21 +148,12 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       : undefined,
     seccion === "comercial" && !sinActividad
       ? cargarVistaComercial(db, {
-          programa, busqueda, vista, cohorteId, cohorteIdDeB, origen, hoy, veEquipo, rol,
+          programa, busqueda, vista, cohorteId, origen, hoy, veEquipo, rol,
         })
       : null,
     seccion === "comercial" && !sinActividad
-      ? Promise.all([
-          citasPorTipoDelRango({
-            programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
-            cohorteId, ...vista.filtrosDeSku,
-          }, db),
-          ventasPorTipoDeCierreDelRango({
-            programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
-            cohorteId, ...vista.filtrosDeSku,
-          }, db),
-        ])
-      : null,
+      ? lecturasComercialesDelPeriodo(db, { programId: programa.id, vista, ahora: ahoraDeVista })
+      : undefined,
     seccion === "dinero"
       ? cajaPorOrigen({
           programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
@@ -185,6 +165,10 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   const detalles = proyectar(detallesCrudos);
   const detallesOperacion = detallesOperacionCrudos ? proyectar(detallesOperacionCrudos) : undefined;
   if (seccion === "comercial") {
+    const showPorCita = lecturasComerciales?.showPorCita;
+    const distribucionPorTipo = lecturasComerciales
+      ? [lecturasComerciales.conteosDeCitas, lecturasComerciales.conteosDeVentas] as const
+      : null;
     const evidencia = veEquipo && !sinActividad ? Object.fromEntries(await Promise.all(
       (["agendas", "shows", "cierres", "citas_sin_marcar", "grupo_citas", "grupo_shows", "grupo_pendientes"] as const).map(async (metrica) => {
         const [lista] = await listaDeMetrica(metrica, {
@@ -246,12 +230,11 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
 
 async function cargarVistaComercial(
   db: Db,
-  { programa, busqueda, vista, cohorteId, cohorteIdDeB, origen, hoy, veEquipo, rol }: {
+  { programa, busqueda, vista, cohorteId, origen, hoy, veEquipo, rol }: {
     programa: { id: string; slug: string };
     busqueda: Record<string, string | string[] | undefined>;
     vista: VistaDelDashboard;
     cohorteId: string | null;
-    cohorteIdDeB: string | null;
     origen: string;
     hoy: string;
     veEquipo: boolean;
@@ -275,7 +258,7 @@ async function cargarVistaComercial(
     Promise.all(metricas.map((metrica) => detalleDeCifra(
       metrica, { ...datos, origenDeal: filtroDeOrigen, area: filtroDeArea }, db,
     ))),
-    vistaDeEscalera({ ...datos, cohorteIdDeB, conEquipo: veEquipo }, db),
+    escaleraDeLaVista(db, { programa, vista, hoy, origen, conEquipo: veEquipo }),
   ]);
   const enlacesDeOrigen = Object.fromEntries((["todos", "completo", "parcial"] as const).map((valor) => {
     const url = new URL(origen, "http://retia.local");
@@ -329,13 +312,12 @@ async function cargarDatosDePauta(db: Db, entrada: EntradaDeDatosDelHubDelProgra
   const vista = vistaDePauta(busqueda.vista);
 
   if (vista === "resultados") {
-    const [roas, objetivosDeLaCohorte] = await Promise.all([
-      cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora, null, corteDeRoas),
+    const [{ roas, proyeccion }, objetivosDeLaCohorte] = await Promise.all([
+      roasConProyeccion(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy, ahora, corte: corteDeRoas }),
       contexto.filtroDeCohorte.elegida?.id
         ? objetivosDeCohortes(db, [contexto.filtroDeCohorte.elegida.id])
         : Promise.resolve([]),
     ]);
-    const proyeccion = await calcularProyeccionDeRoas(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy, ahora, vista: roas, tasasDelPrograma: corteDeRoas !== null });
     return { seccion: "pauta", vista, ahora, ultimaSincronizacion, roas, objetivosDeLaCohorte, proyeccion } as const;
   }
 

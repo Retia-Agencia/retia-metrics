@@ -12,8 +12,7 @@ import {
 import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, tipoDeLista } from "@/lib/queries/filtros-de-lista";
 import { resolverCohorte, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
-import { armarVistaDelDashboard, cohorteDeLaPauta, resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
-import { nombreDeEtapa, proyectarDashboardSegunRol, vistaDeLista } from "@/lib/queries/vista-metrica";
+import { nombreDeEtapa, vistaDeLista } from "@/lib/queries/vista-metrica";
 import type { Herramienta } from "./tipos";
 import { programaVisible } from "./programa";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeSeccionHub } from "@/lib/mcp/enlaces";
@@ -22,21 +21,11 @@ import { nombreCorto, nombreLargo, TITULOS_DE_LISTA } from "@/lib/vocabulario-me
 import { aSalidaDeResumen, salidaDeResumen } from "@/lib/mcp/salidas/resumen";
 import { salidaDeConsultaDeMetrica } from "@/lib/mcp/salidas/metrica";
 import { textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
-import { cargarPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
-import { vistaDeEscalera } from "@/lib/queries/vista-escalera";
-import { leerProyeccion, ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
-import { leerCumplimientoDeCohorte } from "@/lib/metas/cumplimiento-de-cohorte";
-import { leerDesglosePorSku } from "@/lib/metas/desglose-por-sku";
-import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
-import { calcularProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import { diasEntre, sumarDias } from "@/lib/dias-habiles";
 import type { HechoConsultable } from "@/lib/queries/hechos/registro";
 import { consultarHechosMcp } from "./hechos";
 import type { CLAVES_DE_SIGUIENTE_PASO } from "@/lib/mcp/salidas/metrica";
-import { cifrasDelDia } from "@/lib/hub/cifras-de-comercial";
-import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
-import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
-import { citasPorTipoDelRango, ventasPorTipoDeCierreDelRango } from "@/lib/queries/tipo-de-cita";
+import { resumenDelPrograma } from "@/lib/hub-programa/resumen-del-programa";
 import { NOMBRE_DE_TIPO_DE_CIERRE, type TipoDeCierre } from "@/lib/deals/tipo-de-cita";
 
 function tasaLegible(nombre: string, razon: RazonConCobertura, cobertura: number | null, parcial: boolean): string {
@@ -142,72 +131,20 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
   async ejecutar(contexto, entrada) {
     const programa = await programaVisible(contexto, entrada.programa);
     const hoy = hoyEnBogota();
-    const ahora = new Date();
-    const periodoPedido = parsearPeriodoUrl(busquedaDePeriodoMcp(entrada));
-    const entradaDeVista = { programId: programa.id, hoy, ahora, periodo: periodoPedido, preset: presetDePeriodoMcp(entrada) };
-    const contextoDeVista = await resolverContextoDeVista(entradaDeVista, contexto.db);
-    const sinProyectar = await armarVistaDelDashboard(entradaDeVista, contexto.db, contextoDeVista);
-    const vista = proyectarDashboardSegunRol(sinProyectar, contexto.rol);
-    const cohorteDePauta = contextoDeVista.filtroDeCohorte.elegida?.id ?? null;
-    const cohorteDeLaTabla = cohorteDeLaPauta(contextoDeVista);
-    const ventanaRitmo = ventanaRitmoDeUrl(undefined);
-    const [pauta, escalera, planeacion, cumplimiento, roasProyectado, showPorCita, conteosDeCitas, conteosDeVentas, desglose] = await Promise.all([
-      cargarPautaSemanal(contexto.db, {
-        programId: programa.id,
-        rango: vista.periodo.a,
-        hoy,
-        // La misma cohorte que filtra el resto de la vista (D-13): sin filtro de cohorte, «Todas», como la pantalla.
-        cohorteId: cohorteDeLaTabla,
-        paso: "semana",
-        porCuenta: false,
-      }),
-      vistaDeEscalera({
-        programId: programa.id,
-        slug: programa.slug,
-        hoy,
-        periodo: vista.periodo,
-        claveCloser: vista.claveCloser,
-        cohorteId: vista.filtroDeCohorte.cohorteId,
-        cohorteIdDeB: vista.filtroDeCohorte.cohorteIdDeB,
-        origen: enlaceDeSeccionHub(programa.slug, "comercial"),
-        conEquipo: veEquipoComercial(contexto.rol),
-      }, contexto.db),
-      leerProyeccion({ programId: programa.id, hoy, ahora, ventanaDiasHabiles: ventanaRitmo }, contexto.db),
-      leerCumplimientoDeCohorte(programa.id, cohorteDePauta, hoy, contexto.db),
-      (async () => {
-        const roas = await cargarRoasDePauta(contexto.db, programa.id, vista.periodo.a, hoy, ahora);
-        return calcularProyeccionDeRoas(contexto.db, { programId: programa.id, rango: vista.periodo.a, hoy, ahora, vista: roas });
-      })(),
-      showPorCitaDelRango({
-        programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
-        cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku,
-      }, ahora, contexto.db),
-      citasPorTipoDelRango({
-        programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
-        cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku,
-      }, contexto.db),
-      ventasPorTipoDeCierreDelRango({
-        programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser,
-        cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku,
-      }, contexto.db),
-      // El desglose de la cohorte activa de `norte.cohorte`, de la misma lectura que la tarjeta del Hub.
-      vista.cohorte ? leerDesglosePorSku(vista.cohorte.cohorteId, hoy, contexto.db) : Promise.resolve(null),
-    ]);
-    const elDia = cifrasDelDia({
-      embudo: vista.embudo,
-      showPorCita,
-      explicaciones: explicacionesDeComercial(),
-      contexto: {
-        programa: programa.nombre,
-        cohorte: vista.filtroDeCohorte.elegida?.codigo ?? null,
-        rango: vista.periodo.a,
-        hoy,
-        closer: vista.closers.find((closer) => closer.id === vista.claveCloser)?.label ?? null,
+    const enlace = enlaceDeSeccionHub(programa.slug, "comercial");
+    const { vista, elDia, ...extras } = await resumenDelPrograma(contexto.db, {
+      programa,
+      rol: contexto.rol,
+      hoy,
+      entradaDeVista: {
+        programId: programa.id, hoy, ahora: new Date(),
+        periodo: parsearPeriodoUrl(busquedaDePeriodoMcp(entrada)), preset: presetDePeriodoMcp(entrada),
       },
+      origen: enlace,
     });
+    const { conteosDeCitas, conteosDeVentas } = extras;
     const grupo = vista.embudo.grupo;
     const caja = vista.caja.map((valor) => monto(valor.total, valor.moneda));
-    const enlace = enlaceDeSeccionHub(programa.slug, "comercial");
     const lineas = [
       `Programa: ${programa.nombre}`,
       `Periodo: ${vista.periodo.a.desde} a ${vista.periodo.a.hasta} (Bogotá)`,
@@ -232,7 +169,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
       estructurado: aSalidaDeResumen(
         vista,
         elDia,
-        { hoy, pauta: pauta.filas, escalera, planeacion, cumplimiento, roasProyectado, conteosDeCitas, conteosDeVentas, desglose },
+        extras,
         { nombre: programa.nombre, slug: programa.slug },
         enlace,
       ),
