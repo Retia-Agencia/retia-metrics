@@ -53,10 +53,7 @@ export function resultadoDuplicado(fuente: string): boolean {
 }
 
 /** `archivo:regla` → por qué se acepta hoy. */
-const EXCEPCIONES: Record<string, string> = {
-  "lib/reporte-whatsapp/mensaje.ts:intl": "espera DM-1: arma el día del mensaje de WhatsApp ('martes 8-dic'); cambiar su texto pide el ok de Mani y coordinar con Juanito",
-  "lib/reporte-whatsapp/que-toca.ts:intl": "espera DM-1: decide qué reporte toca en la hora de Bogotá; vive con el contrato de Juanito y no se toca sin su coordinación",
-};
+const EXCEPCIONES: Record<string, string> = {};
 
 function rel(f: string): string {
   return path.relative(RAIZ, f).split(path.sep).join("/");

@@ -71,9 +71,9 @@ lo que necesita decisión, y al final los refactors con riesgo.
 | 2 | **Hecho el 9-dic (directo a `main`); ver "Cómo se cerró el paso 2".** Reglas de estructura que describan el código real y pegar los textos propuestos (P-1 a P-6 del frente 1; §6 de 2, 3 y 4; §7 del 4) | A-01, A-05, A-08 (regla), A-13 (regla), D-08 (en `AGENTS.md` y `docs/agents`), D-10 (criterio), D-18 | `AGENTS.md`, `docs/agents` | Mani acepta los textos |
 | 3 | **Hecho el 9-dic (#271).** Guardianes de capa y raíz de `lib/` cerrada en lint, con 46 archivos exentos nombrados: al cerrar A-02, A-06, A-07, A-09, A-11 o A-13 se borra su línea de `eslint.config.mjs` | A-17 | `eslint.config.mjs` | ninguna |
 | 4 | **Hecho el 9-dic; ver "Cómo se cerró el paso 4".** Archivo histórico de docs, handoff reescrito, tickets cerrados fuera, índice de ADR verificado, y las reglas que el paso 2 dejó esperando | D-01, D-02, D-06, D-07, D-08 (resto de `docs/`), D-09, D-11, D-15, D-16, D-19, D-20 | docs y un test | ninguna (varios docs los leen tests: ver advertencias del frente 4) |
-| 5 | Borrar lo muerto sin decisión | S-03, S-04, S-07, S-13, P-05 | sí, bajo riesgo | ninguna |
+| 5 | **Hecho el 9-dic (#274).** Borrar lo muerto sin decisión. S-04 no era cierto: los dos archivos `142-nuevas-*` sí corren, importados por otros tests | S-03, S-04, S-07, S-13, P-05 | sí, bajo riesgo | ninguna |
 | 6 | **Hecho el 9-dic ([05-decisiones.md](05-decisiones.md)).** Lista de decisiones para Mani y Daniel | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
-| 7 | Fechas de Bogotá en sus módulos, con lint | A-08, S-01, S-02, S-16 | sí, bajo riesgo | ninguna |
+| 7 | **Hecho el 9-dic (#275).** Fechas de Bogotá en sus módulos, con lint | A-08, S-01, S-02, S-16 | sí, bajo riesgo | ninguna |
 | 8 | Identidad del lead fuera de `lib/sheets` | S-05, R-11, R-12 | sí, medio (ingesta) | ninguna; prerrequisito de retirar Sheets |
 | 9 | Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | ninguna (aclarado el 9-dic) |
 | 10 | Romper el ciclo del núcleo de dinero | A-02 | sí, medio (dinero) | ninguna |
@@ -104,9 +104,6 @@ Lo que no se pegó, porque hoy sería falso o le falta una decisión:
   (ADR 0129).
 - **Reglas del frente 4 que nombran archivos por crear:** entraron en el paso 4, con los cambios de "Cómo se cerró el paso 4".
 
-La regla de fechas dice que su lint es parcial (paso 7; ese paso también
-corrige el comentario "dos implementaciones centrales" de `eslint.config.mjs:32`).
-
 ### Cómo se cerró el paso 4
 
 `docs/` queda con lo vigente y `docs/_archivo/` con la historia ([MANIFEST](../_archivo/MANIFEST.md)). Se movió, no se borró. Lo que se
@@ -122,15 +119,10 @@ hizo distinto a la propuesta del frente 4:
 
 ### Qué depende de qué
 
-- **Se puede ya:** 5 (borrar lo muerto). El índice y el handoff los escribe una
-  sola sesión.
-- **Después del 5**, porque tocan archivos que él poda: 7 (`lib/rangos.ts`), 8 (`lib/sheets/`) y 10 (`lib/deals/lineas.ts`).
-- **Después del 7:** 8 (los dos mueven `parsearFecha`) y 9 (los dos cambian `lib/mcp/herramientas/metricas.ts`). El 8 y el
-  9 sí pueden ir a la vez, y el 10 puede ir a la vez que cualquiera de los tres. El 9 ya no espera decisión
-  (ver `05-decisiones.md`).
+- **Se puede ya:** 8, 9 y 10, los tres a la vez si hace falta. El índice y el handoff los escribe una sola sesión.
 - **Después de 8, 9 y 10:** 11. Comparte con ellos las rutas de formularios, `components/hub/cuerpo-del-hub.tsx` y
   `lib/deals/lineas.ts`.
-- **El 12 espera las respuestas del 6**, y el retiro de Sheets además el 8.
+- **El 12, por partes:** el retiro de Sheets espera el 8, 082 y 418; el cockpit, el 19-dic; el `DROP` del ROAS, el ok de Mani.
 - **Al final:** 13 (comentarios) y 14 (cortes de archivos), para no reescribir lo que otro paso va a mover o borrar.
 
 ## Decisiones que esperan a alguien (resumen del 9-dic; manda [05-decisiones.md](05-decisiones.md))
