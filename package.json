@@ -45,6 +45,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@modelcontextprotocol/server": "^2.4.0",
+    "@tanstack/react-virtual": "^3.14.32",
     "@vercel/functions": "^3.12.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

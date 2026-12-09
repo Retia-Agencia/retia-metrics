@@ -28,7 +28,7 @@ import {
 } from "@/lib/deals/etapas";
 import { carteraVencida } from "@/lib/queries/cartera";
 import { cohorteActiva } from "@/lib/queries/cohortes";
-import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
+import { saldosDeDeals, saldosDeLineas, type SaldoDeDeal, type SaldoDeLinea } from "@/lib/queries/saldo";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { hoyEnBogota } from "@/lib/format";
@@ -39,7 +39,6 @@ import { filtroDeFechaDeLaUrl, type FiltroDeFecha } from "@/lib/periodo";
 import { atajosDePeriodo, type AtajoDePeriodo } from "@/lib/periodo";
 import { cerradosEn, fechaAnclaCall, fechaAnclaDealCreado } from "@/lib/queries/metricas-filtros";
 import { ultimaActividadPorDeal, ultimaActividadSql } from "@/lib/queries/ultima-actividad";
-import { casaSinTildes } from "@/lib/busqueda-sin-tildes";
 import { dealsConAbonoSinComprobante } from "@/lib/deals/abono-sin-comprobante";
 import type { AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { linkEnviadoSinCita } from "@/lib/deals/handoff";
@@ -50,6 +49,9 @@ import { redondearUsd } from "@/lib/dinero";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
 import { nombreDelSku, opcionesDeSkuYCiclo } from "@/lib/queries/opciones-de-sku";
 import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { sinTildesSql } from "@/lib/busqueda-sin-tildes";
+import { TARJETAS_POR_PAGINA_DE_COLUMNA } from "@/lib/deals/tablero-por-columna";
 
 /**
  * Los deals de un programa agrupados por etapa, para el Kanban (ticket 069).
@@ -141,10 +143,89 @@ export interface TarjetaDeal {
   avisos: AvisosDeTarjeta;
 }
 
+/** Lo que vale y lo abonado de un deal: lo mismo para su tarjeta y para el pie de su columna. */
+interface MontosDeDeal {
+  potencialUsd: number;
+  confirmadoUsd: number;
+}
+
+/** El potencial de una columna: la suma de los potenciales de sus deals. */
+function potencialDeColumna(montos: readonly MontosDeDeal[]): number {
+  return redondearUsd(montos.reduce((total, monto) => total + monto.potencialUsd, 0));
+}
+
 /** Lo confirmado de una columna: solo existe en las etapas donde se abona; en el resto, `null`. */
-function confirmadoDeColumna(clave: ColumnaDelTablero, tarjetas: readonly TarjetaDeal[]): number | null {
+function confirmadoDeColumna(clave: ColumnaDelTablero, montos: readonly MontosDeDeal[]): number | null {
   if (!(ETAPAS_VENDIDAS as readonly ColumnaDelTablero[]).includes(clave)) return null;
-  return redondearUsd(tarjetas.reduce((total, tarjeta) => total + tarjeta.confirmadoUsd, 0));
+  return redondearUsd(montos.reduce((total, monto) => total + monto.confirmadoUsd, 0));
+}
+
+/** La suma de los precios de las líneas vigentes de cada deal (saldo de `saldosDeLineas`, ADR 0024). */
+function valorDeLineasPorDeal(saldosPorLinea: Map<string, SaldoDeLinea>): Map<string, number> {
+  const valor = new Map<string, number>();
+  for (const linea of saldosPorLinea.values()) {
+    valor.set(linea.dealId, (valor.get(linea.dealId) ?? 0) + linea.precio);
+  }
+  return valor;
+}
+
+/**
+ * Los montos de UN deal: una sola definición para la tarjeta y para el pie de la columna paginada.
+ * Sin líneas, el potencial es el precio de referencia de su ciclo (461); lo confirmado, lo abonado de su saldo.
+ */
+function montosDeDeal(
+  deal: { dealId: string; cohortId: string | null },
+  saldo: SaldoDeDeal | undefined,
+  valorDeLineas: Map<string, number>,
+  precioDelCiclo: Map<string, number | null>,
+): MontosDeDeal {
+  return {
+    potencialUsd: redondearUsd(
+      valorDeLineas.get(deal.dealId) ?? ((deal.cohortId ? precioDelCiclo.get(deal.cohortId) : null) ?? 0),
+    ),
+    confirmadoUsd: redondearUsd(saldo?.abonado ?? 0),
+  };
+}
+
+/**
+ * Cuántos deals lee `montosDeDeals` por vuelta. Las cifras del pie cubren la columna ENTERA (miles de ids en
+ * los programas grandes, y diez veces más si crecen): por lotes acotados cada lectura y cada `inArray` tienen
+ * techo y caben en una función de Vercel (AGENTS.md: operaciones sobre el set completo por lotes).
+ */
+const DEALS_POR_LOTE_DE_MONTOS = 1_000;
+
+/**
+ * Los montos de muchos deals con las lecturas de la tarjeta (`saldosDeDeals`, `saldosDeLineas`,
+ * `preciosDeReferenciaDeCiclos`), por lotes de `DEALS_POR_LOTE_DE_MONTOS`, uno tras otro: tres lecturas por
+ * lote. Se recuerdan por solicitud, así que si `tableroKanban` pide los mismos ids (un solo lote) no vuelven a la base.
+ */
+async function montosDeDeals(
+  db: Db,
+  filas: readonly { dealId: string; cohortId: string | null }[],
+): Promise<Map<string, MontosDeDeal>> {
+  const montos = new Map<string, MontosDeDeal>();
+  for (let inicio = 0; inicio < filas.length; inicio += DEALS_POR_LOTE_DE_MONTOS) {
+    const lote = filas.slice(inicio, inicio + DEALS_POR_LOTE_DE_MONTOS);
+    const dealIds = lote.map((fila) => fila.dealId);
+    const [saldos, saldosPorLinea, precioDelCiclo] = await Promise.all([
+      saldosDeDeals(db, dealIds),
+      saldosDeLineas(db, dealIds),
+      preciosDeReferenciaDeCiclos(db, lote.flatMap((fila) => fila.cohortId ? [fila.cohortId] : [])),
+    ]);
+    const valorDeLineas = valorDeLineasPorDeal(saldosPorLinea);
+    for (const fila of lote) montos.set(fila.dealId, montosDeDeal(fila, saldos.get(fila.dealId), valorDeLineas, precioDelCiclo));
+  }
+  return montos;
+}
+
+/**
+ * La llave SQL del orden por nombre, con el contrato de la pantalla (`localeCompare(..., "es", { sensitivity: "base" })`):
+ * sin mayúsculas ni tildes (`sinTildesSql`, la misma normalización de la búsqueda) y comparada byte a byte
+ * (`collate "C"`), para que no dependa de la colación de la base: igual en Postgres y en PGlite. El nombre vacío es
+ * `null` y va al final. Diferencia conocida con `localeCompare`: la ñ se ordena como n y la puntuación por su byte.
+ */
+function nombreParaOrdenarSql() {
+  return sql<string>`nullif(${sinTildesSql(sql`trim(${leads.nombre})`)}, '') collate "C"`;
 }
 
 /** Una columna del tablero: la etapa y sus tarjetas. */
@@ -421,14 +502,14 @@ export async function tableroKanban(
   const { actividad, cierre, llamada, seguimiento } = rangos;
   // Los filtros previos no dependen entre si: una sola ida a la base, no una por filtro.
   const [cerrados, conLlamadaEnRango] = await Promise.all([
-    cierre ? cerradosEn(db, programId, cierre) : null,
-    llamada ? llamadasEn(db, programId, llamada) : null,
+    cierre ? cerradosDelTablero(db, programId, cierre) : null,
+    llamada ? llamadasDelTablero(db, programId, llamada) : null,
   ]);
   // La cartera vencida y la busqueda de texto solo dependen del programa: corren a la vez que la lectura
   // de los deals (la latencia a la base, no el SQL, es lo que cuesta; el SQL tarda milisegundos).
   const carteraPendiente = carteraVencida(db, programId, hoy);
   carteraPendiente.catch(() => {}); // si el tablero sale antes de esperarla, que no quede un rechazo sin atender
-  const leadsCasanPendiente = leadsQueCasan(db, programId, filtros.q ?? "");
+  const leadsCasanPendiente = leadsQueCasanDelTablero(db, programId, filtros.q);
   const filasPendientes = db
     .select({
       dealId: deals.id,
@@ -558,10 +639,7 @@ export async function tableroKanban(
   const contactos = new Set(actividades.filter(esContactoRegistrado).map((a) => a.dealId));
   // Sin líneas, el potencial del deal es el precio de referencia de su ciclo (461, una sola definición).
   const precioDelCiclo = await preciosDeReferenciaDeCiclos(db, filas.flatMap((f) => f.cohortId ? [f.cohortId] : []));
-  const valorDeLineasPorDeal = new Map<string, number>();
-  for (const linea of saldosPorLinea.values()) {
-    valorDeLineasPorDeal.set(linea.dealId, (valorDeLineasPorDeal.get(linea.dealId) ?? 0) + linea.precio);
-  }
+  const valorDeLineas = valorDeLineasPorDeal(saldosPorLinea);
   const ciclosPorDeal = new Map<string, Set<string>>();
   for (const linea of ciclosDeLineas) {
     const ciclos = ciclosPorDeal.get(linea.dealId) ?? new Set<string>();
@@ -618,10 +696,7 @@ export async function tableroKanban(
       diasEnEtapa: diasDesde(entrada, hoy),
       creadoEn: f.createdAt,
       ultimaActividadEn: ultimaActividad.get(f.dealId) ?? f.createdAt,
-      potencialUsd: redondearUsd(
-        valorDeLineasPorDeal.get(f.dealId) ?? ((f.cohortId ? precioDelCiclo.get(f.cohortId) : null) ?? 0),
-      ),
-      confirmadoUsd: redondearUsd(saldo?.abonado ?? 0),
+      ...montosDeDeal(f, saldo, valorDeLineas, precioDelCiclo),
       llamada: llamadaActiva
         ? {
             id: llamadaActiva.id,
@@ -666,7 +741,7 @@ export async function tableroKanban(
     return {
       clave,
       tarjetas,
-      potencialUsd: redondearUsd(tarjetas.reduce((total, tarjeta) => total + tarjeta.potencialUsd, 0)),
+      potencialUsd: potencialDeColumna(tarjetas),
       confirmadoUsd: confirmadoDeColumna(clave, tarjetas),
     };
   });
@@ -679,23 +754,48 @@ export interface PaginaDelTablero {
   tablero: TableroKanban;
 }
 
+/** Qué filas pide la consulta ordenada del tablero. */
+type UniversoDeFilas =
+  /** Las tarjetas de las columnas de la vista. */
+  | { tipo: "tablero" }
+  /** Las tarjetas de UNA columna de la vista. */
+  | { tipo: "columna"; clave: ColumnaDelTablero }
+  /** Las del tablero más las de Próxima Cohorte (marcadas aparte), para contarlas en la misma lectura. */
+  | { tipo: "tablero_y_proxima_cohorte" };
+
+interface FilaOrdenada {
+  id: string;
+  etapa: EtapaDeal;
+  cohortId: string | null;
+  /** Cuántas filas tiene el universo pedido, sin la página (`count(*) over()`). */
+  total: number;
+  /** Solo con `tablero_y_proxima_cohorte`: el deal va al contador de Próxima Cohorte, no a una columna. */
+  enProximaCohorte: boolean;
+}
+
 /**
- * Página operativa del Kanban. El armado final vuelve a `tableroKanban` limitado a los ids
- * elegidos para conservar exactamente avisos, saldos y llamadas de la pantalla.
+ * LA consulta ordenada del tablero: los ids que pasan los filtros de la pantalla, en el orden de
+ * `compararTarjetas` (columna de la vista, después el campo de orden con los vacíos al final, después
+ * `createdAt` desc y el id), resuelta en SQL. La usan la página del MCP (`paginaDelTablero`), la primera
+ * página de cada columna (`primerasPaginasDelTablero`) y "más de esta columna" (`masDeLaColumna`): un solo
+ * WHERE para las tres, con la búsqueda de toda pantalla (`leadsQueCasan`, ADR 0152). Las tarjetas las arma
+ * siempre `tableroKanban` con `soloDeals`: una sola definición de tarjeta.
  */
-export async function paginaDelTablero(
+async function filasOrdenadasDelTablero(
   db: Db,
   programId: string,
   alcance: AlcanceDeals,
   filtros: FiltrosDeEntradaKanban,
-  pagina: { limite: number; offset: number },
-  hoy: string = hoyEnBogota(),
-  ahora: Date = new Date(),
-): Promise<PaginaDelTablero> {
+  universo: UniversoDeFilas,
+  pagina: { limite: number; offset: number } | null,
+  hoy: string,
+  ahora: Date,
+): Promise<FilaOrdenada[]> {
   const rangos = rangosDeFecha(filtros);
-  const [cerrados, conLlamadaEnRango] = await Promise.all([
-    rangos.cierre ? cerradosEn(db, programId, rangos.cierre) : null,
-    rangos.llamada ? llamadasEn(db, programId, rangos.llamada) : null,
+  const [cerrados, conLlamadaEnRango, leadsCasan] = await Promise.all([
+    rangos.cierre ? cerradosDelTablero(db, programId, rangos.cierre) : null,
+    rangos.llamada ? llamadasDelTablero(db, programId, rangos.llamada) : null,
+    leadsQueCasanDelTablero(db, programId, filtros.q),
   ]);
   const entrada = entradaAEtapaActualSql(db);
   const agenda = fechaLlamadaAgendadaVigenteSql(db);
@@ -712,11 +812,10 @@ export async function paginaDelTablero(
   const limiteAntiguedad = filtrosVisibles.antiguedadMinima == null
     ? undefined
     : new Date(inicioDeDia(hoy).getTime() - (filtrosVisibles.antiguedadMinima - 1) * MS_POR_DIA);
-  const q = filtrosVisibles.q?.trim();
-  const condiciones = and(
+  // Lo que comparten las columnas y el contador de Próxima Cohorte (`tableroKanban` aplica a los dos lo mismo).
+  const comunes = and(
     condicionesBaseDelTablero(db, programId, alcance, rangos, filtros, { cerrados, conLlamadaEnRango }),
     filtrosVisibles.ownerUserId ? eq(deals.ownerUserId, filtrosVisibles.ownerUserId) : undefined,
-    filtrosVisibles.cohorteId ? dealEnCiclo(db, filtrosVisibles.cohorteId) : undefined,
     filtrosVisibles.canal ? eq(canal, filtrosVisibles.canal) : undefined,
     filtrosVisibles.leadQuality ? eq(leads.leadQuality, filtrosVisibles.leadQuality) : undefined,
     filtrosVisibles.leadValue ? eq(leads.leadValue, filtrosVisibles.leadValue) : undefined,
@@ -726,17 +825,29 @@ export async function paginaDelTablero(
     rangos.actividad ? lt(actividad.fecha, instanteSql(diaSiguiente(rangos.actividad.hasta))) : undefined,
     rangos.seguimiento ? gte(deals.fechaSeguimiento, rangos.seguimiento.desde) : undefined,
     rangos.seguimiento ? lt(deals.fechaSeguimiento, fechaSiguiente(rangos.seguimiento.hasta)) : undefined,
-    q && q.length >= 2 ? or(casaSinTildes(leads.nombre, q), casaSinTildes(leads.emailNormalizado, q)) : undefined,
-    sql`${deals.pendiente} is distinct from 'proxima_cohorte'`,
-    inArray(deals.etapa, [...columnas]),
+    leadsCasan === null ? undefined : leadsCasan.size > 0 ? inArray(deals.leadId, [...leadsCasan]) : sql`false`,
   );
+  // Las columnas llevan el filtro de cohorte; el contador de Próxima Cohorte no (ADR 0104), igual que `tableroKanban`.
+  const delTablero = and(
+    filtrosVisibles.cohorteId ? dealEnCiclo(db, filtrosVisibles.cohorteId) : undefined,
+    sql`${deals.pendiente} is distinct from 'proxima_cohorte'`,
+    inArray(deals.etapa, universo.tipo === "columna" ? [universo.clave] : [...columnas]),
+  );
+  const deProximaCohorte = eq(deals.pendiente, "proxima_cohorte");
+  const conProxima = universo.tipo === "tablero_y_proxima_cohorte";
   const ordenColumna = sql<number>`case ${sql.join(columnas.map((clave, indice) => sql`when ${deals.etapa} = ${clave} then ${indice}`), sql.raw(" "))} else ${columnas.length} end`;
   const principal = orden.campo === "actividad" ? actividad.fecha
     : orden.campo === "creado" ? deals.createdAt
       : orden.campo === "agenda" ? sql<Date>`"llamada_agendada_vigente"."fecha"`
-        : sql<string>`nullif(trim(${leads.nombre}), '')`;
+        : nombreParaOrdenarSql();
   const ordenPrincipal = orden.sentido === "asc" ? asc(principal) : desc(principal);
-  const filas = await db.select({ id: deals.id, total: sql<number>`count(*) over()` })
+  const consulta = db.select({
+    id: deals.id,
+    etapa: deals.etapa,
+    cohortId: deals.cohortId,
+    total: sql<number>`count(*) over()`,
+    enProximaCohorte: conProxima ? sql<boolean>`coalesce(${deProximaCohorte}, false)` : sql<boolean>`false`,
+  })
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
     .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
@@ -748,7 +859,8 @@ export async function paginaDelTablero(
     .leftJoin(actividad.pagos, eq(actividad.pagos.dealId, deals.id))
     .leftJoin(actividad.movimientos, eq(actividad.movimientos.dealId, deals.id))
     .where(and(
-      condiciones,
+      comunes,
+      conProxima ? or(delTablero, deProximaCohorte) : delTablero,
       vigente(deals),
       incluyendoAnulados(entrada),
       incluyendoAnulados(agenda),
@@ -759,11 +871,138 @@ export async function paginaDelTablero(
       incluyendoAnulados(actividad.movimientos),
     ))
     .orderBy(asc(ordenColumna), asc(sql`${principal} is null`), ordenPrincipal, desc(deals.createdAt), asc(deals.id))
-    .limit(pagina.limite).offset(pagina.offset);
+    .$dynamic();
+  const filas = pagina ? await consulta.limit(pagina.limite).offset(pagina.offset) : await consulta;
+  return filas.map((fila) => ({ ...fila, total: Number(fila.total), enProximaCohorte: Boolean(fila.enProximaCohorte) }));
+}
+
+/**
+ * Las tarjetas de `ids` armadas por `tableroKanban` (una sola definición de tarjeta), en el orden de `ids`:
+ * el orden de la consulta SQL manda, para que paginar sea estable aunque el orden en memoria empate distinto.
+ */
+async function tarjetasEnOrden(
+  db: Db,
+  programId: string,
+  alcance: AlcanceDeals,
+  filtros: FiltrosDeEntradaKanban,
+  ids: readonly string[],
+  hoy: string,
+  ahora: Date,
+): Promise<TarjetaDeal[]> {
+  if (ids.length === 0) return [];
+  const tablero = await tableroKanban(db, programId, alcance, filtros, hoy, ahora, { soloDeals: ids });
+  const porId = new Map(tablero.columnas.flatMap((columna) => columna.tarjetas).map((tarjeta) => [tarjeta.dealId, tarjeta]));
+  return ids.flatMap((id) => porId.get(id) ?? []);
+}
+
+/**
+ * Página operativa del Kanban. El armado final vuelve a `tableroKanban` limitado a los ids
+ * elegidos para conservar exactamente avisos, saldos y llamadas de la pantalla.
+ */
+export async function paginaDelTablero(
+  db: Db,
+  programId: string,
+  alcance: AlcanceDeals,
+  filtros: FiltrosDeEntradaKanban,
+  pagina: { limite: number; offset: number },
+  hoy: string = hoyEnBogota(),
+  ahora: Date = new Date(),
+): Promise<PaginaDelTablero> {
+  const filas = await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero" }, pagina, hoy, ahora);
   const ids = filas.map((fila) => fila.id);
-  const total = Number(filas[0]?.total ?? 0);
+  const total = filas[0]?.total ?? 0;
   const tablero = await tableroKanban(db, programId, alcance, filtros, hoy, ahora, { soloDeals: ids });
   return { ids, total, tablero };
+}
+
+/** Una columna de la pantalla Deals: su primera página de tarjetas y las cifras de la columna ENTERA. */
+export interface ColumnaPaginada extends ColumnaKanban {
+  /** Cuántos deals tiene la columna con los filtros, no cuántas tarjetas llegaron. */
+  cantidad: number;
+}
+
+/** El tablero de la pantalla Deals, cargado por columna (la primera página de cada una). */
+export interface TableroPaginado {
+  columnas: ColumnaPaginada[];
+  /** El total de deals de las columnas de la vista con los filtros (como `TableroKanban.total`). */
+  total: number;
+  /** Cuántos deals tienen el pendiente Próxima Cohorte con los filtros, sin el de cohorte (ADR 0104). */
+  enProximaCohorte: number;
+}
+
+/**
+ * La pantalla Deals sin montar el programa entero: de cada columna llegan las primeras
+ * `TARJETAS_POR_PAGINA_DE_COLUMNA` tarjetas, y la cantidad, el Potencial y el Recaudado de la columna ENTERA
+ * (con las mismas lecturas y fórmulas de la tarjeta, sobre todos los ids filtrados). El resto de una columna lo
+ * pide la pantalla al bajar, con `masDeLaColumna`. Medido el 9-dic: el tablero entero eran ~2.200 tarjetas y
+ * ~2,1 MB de props por programa; el servidor iba bien, el navegador no.
+ */
+export async function primerasPaginasDelTablero(
+  db: Db,
+  programId: string,
+  alcance: AlcanceDeals,
+  filtros: FiltrosDeEntradaKanban,
+  hoy: string = hoyEnBogota(),
+  ahora: Date = new Date(),
+): Promise<TableroPaginado> {
+  const columnas = COLUMNAS_DE_VISTA[filtros.vista ?? VISTA_PREDETERMINADA];
+  const filas = await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero_y_proxima_cohorte" }, null, hoy, ahora);
+  const porColumna = new Map<ColumnaDelTablero, FilaOrdenada[]>(columnas.map((clave) => [clave, []]));
+  let enProximaCohorte = 0;
+  for (const fila of filas) {
+    if (fila.enProximaCohorte) enProximaCohorte += 1;
+    else porColumna.get(fila.etapa)?.push(fila);
+  }
+  const enColumnas = [...porColumna.values()].flat();
+  const idsDePagina = [...porColumna.values()].flatMap((lista) => lista.slice(0, TARJETAS_POR_PAGINA_DE_COLUMNA).map((fila) => fila.id));
+  const [tarjetas, montos] = await Promise.all([
+    tarjetasEnOrden(db, programId, alcance, filtros, idsDePagina, hoy, ahora),
+    montosDeDeals(db, enColumnas.map((fila) => ({ dealId: fila.id, cohortId: fila.cohortId }))),
+  ]);
+  const tarjetaPorId = new Map(tarjetas.map((tarjeta) => [tarjeta.dealId, tarjeta]));
+  const columnasPaginadas = columnas.map((clave): ColumnaPaginada => {
+    const todas = porColumna.get(clave)!;
+    const montosDeLaColumna = todas.flatMap((fila) => montos.get(fila.id) ?? []);
+    return {
+      clave,
+      tarjetas: todas.slice(0, TARJETAS_POR_PAGINA_DE_COLUMNA).flatMap((fila) => tarjetaPorId.get(fila.id) ?? []),
+      cantidad: todas.length,
+      potencialUsd: potencialDeColumna(montosDeLaColumna),
+      confirmadoUsd: confirmadoDeColumna(clave, montosDeLaColumna),
+    };
+  });
+  return { columnas: columnasPaginadas, total: enColumnas.length, enProximaCohorte };
+}
+
+/**
+ * Las siguientes `TARJETAS_POR_PAGINA_DE_COLUMNA` tarjetas de UNA columna desde `offset`, con los mismos
+ * filtros y el mismo orden de `primerasPaginasDelTablero`. `hayMas` dice si la columna sigue después y
+ * `siguienteOffset`, desde dónde pedir la próxima.
+ * Quien llama valida que la columna sea de la vista y que el offset sea un entero no negativo.
+ *
+ * Límite conocido: el offset se cuenta sobre el orden de AHORA. Si otra persona mueve un deal o le cambia la llave
+ * de orden entre una página y la siguiente, una tarjeta puede saltarse o repetirse (la pantalla muestra una vez la
+ * repetida); recargar lo arregla. Un cursor por llave no sirve: la llave de orden es calculada (última actividad,
+ * agenda, nombre normalizado), no una columna.
+ */
+export async function masDeLaColumna(
+  db: Db,
+  programId: string,
+  alcance: AlcanceDeals,
+  filtros: FiltrosDeEntradaKanban,
+  clave: ColumnaDelTablero,
+  offset: number,
+  hoy: string = hoyEnBogota(),
+  ahora: Date = new Date(),
+): Promise<{ tarjetas: TarjetaDeal[]; hayMas: boolean; siguienteOffset: number }> {
+  const filas = await filasOrdenadasDelTablero(
+    db, programId, alcance, filtros, { tipo: "columna", clave }, { limite: TARJETAS_POR_PAGINA_DE_COLUMNA, offset }, hoy, ahora,
+  );
+  if (filas.length === 0) return { tarjetas: [], hayMas: false, siguienteOffset: offset };
+  const tarjetas = await tarjetasEnOrden(db, programId, alcance, filtros, filas.map((fila) => fila.id), hoy, ahora);
+  // El siguiente offset cuenta las filas de la consulta, no las tarjetas: así la pantalla siempre avanza.
+  const siguienteOffset = offset + filas.length;
+  return { tarjetas, hayMas: siguienteOffset < filas[0]!.total, siguienteOffset };
 }
 
 function compararTarjetas(
@@ -996,6 +1235,24 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
 /** El rango del filtro de fecha, bajo la llave del campo que filtra; los otros, ausentes. */
 function rangosDeFecha(f: FiltrosDeEntradaKanban): Partial<Record<CampoDeFechaDeDeal, { desde: string; hasta: string }>> {
   return f.fecha ? { [f.fecha.campo]: f.fecha.periodo.a } : {};
+}
+
+/**
+ * Los filtros previos del tablero, recordados por solicitud: la página paginada los pide para ordenar los ids y
+ * otra vez `tableroKanban` al armar esas tarjetas; con la memoria, la segunda vez no vuelve a la base.
+ */
+function cerradosDelTablero(db: Db, programId: string, rango: { desde: string; hasta: string }) {
+  return unaVezPorSolicitud(db, claveDe("tablero:cerrados", programId, rango), () => cerradosEn(db, programId, rango));
+}
+
+function llamadasDelTablero(db: Db, programId: string, rango: { desde: string; hasta: string }) {
+  return unaVezPorSolicitud(db, claveDe("tablero:llamadas", programId, rango), () => llamadasEn(db, programId, rango));
+}
+
+/** La búsqueda del tablero es `leadsQueCasan` (nombre, correo, teléfono por dígitos, cédula): la de toda pantalla. */
+function leadsQueCasanDelTablero(db: Db, programId: string, q: string | undefined) {
+  const texto = q?.trim() ?? "";
+  return unaVezPorSolicitud(db, claveDe("tablero:leadsQueCasan", programId, texto), () => leadsQueCasan(db, programId, texto));
 }
 
 /**

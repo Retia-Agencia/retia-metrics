@@ -36,6 +36,7 @@ import { iniciarMedicionDeSolicitud } from "@/lib/db/medidor";
  */
 export const ACCIONES_DE_SOLO_LECTURA = [
   "revisarMovimientoAccion",
+  "masTarjetasDeColumnaAccion",
   "opcionesDeSkuDelDealAccion",
   "buscarDealsAbiertosAccion",
   "detalleDePuntoAccion",
