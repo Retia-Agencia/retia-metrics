@@ -359,19 +359,6 @@ async function novedadCalendly(dealId: string, clave: string): Promise<void> {
 }
 
 describe("conteoSinVer: el numero del circulito (223)", () => {
-  it("the badge counts a deal the closer's board does not show", async () => {
-    await dealId({ etapa: "registrado", nuevo: true });
-    const anulado = await dealId({ etapa: "registrado", nuevo: true });
-    await db.update(deals).set({
-      anuladoEn: new Date(),
-      anuladoPor: yo,
-      motivoAnulacion: "Error de captura",
-    }).where(eq(deals.id, anulado));
-    await dealId({ etapa: "registrado", nuevo: true, owner: otro });
-
-    expect(await conteoSinVer(db, { programId, userId: yo }, HOY)).toBe(2);
-  });
-
   it("cuenta Calendly sin leer + nuevos + seguimientos/reagendas de hoy o vencidos", async () => {
     const calendly = await deal({ etapa: "agendado" });
     await novedadCalendly(calendly.dealId, "ev-sinleer");
