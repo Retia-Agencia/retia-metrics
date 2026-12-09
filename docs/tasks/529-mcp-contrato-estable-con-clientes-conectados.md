@@ -36,8 +36,13 @@ status: en curso  # 9-dic: PR abierto, falta el visto bueno y el merge
 - [x] Un lote de 51 responde «divídelo en tandas» (test).
 - [x] `program_id` llenado o la razón anotada aquí. Se llena en los cuatro resolvedores de `lib/mcp/herramientas/programa.ts`
       (`programaVisible`, `programaDeLaFichaMcp`, `programaOperativoMcp` y, por delegación, `programaOperativoOVisible`) mediante
-      `contexto.rastro`, sin tocar ninguna herramienta. Queda nulo cuando la herramienta no resuelve programa
+      `contexto.anotacion`, sin tocar ninguna herramienta. Queda nulo cuando la herramienta no resuelve programa
       (`programas_visibles`, `capacidades`), cuando recorre varios (`buscar`) o cuando resuelve dos distintos. La parte de
       `acciones.ts` que usa `programaEnAlcance` o `programaDeLaFichaPorId` por id (no por slug) tampoco lo anota: cubrirlo exigiría
       tocar esa ruta, queda fuera de este ticket.
 - [x] `docs/mcp.md` §5 actualizado: agregar un campo ya no exige reconectar; quitarlo sí.
+
+## Nota de entrega
+Los clientes conectados antes de este deploy conservan el esquema estricto que leyeron: tras el merge, todo el equipo reconecta
+una sola vez. Desde ahí, agregar un campo no obliga a reconectar; quitarlo, cambiarle el tipo, agregar un valor a un enum o
+volver un campo nulo u opcional, sí.

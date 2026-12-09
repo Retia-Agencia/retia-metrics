@@ -5,7 +5,7 @@ import { codigoDeEntradaInvalida, registrarLlamada, segundosDeEspera, type Entra
 import { esquemaPublicado } from "./esquema-publicado";
 import { herramientasPara } from "./herramientas";
 import { registrarPrompts } from "./prompts";
-import type { ContextoMcp, Herramienta, RastroDeLlamada } from "./herramientas/tipos";
+import type { ContextoMcp, Herramienta, AnotacionDeLlamada } from "./herramientas/tipos";
 import { sesionDeToken } from "./sesion";
 import { esVistaValida, PREFIJO_SUPLANTACION } from "@/lib/auth/vista";
 import { conContadorDeConsultas } from "@/lib/db/medidor";
@@ -24,6 +24,8 @@ function clienteDe(server: McpServer): string | null {
  * La bitácora es de mejor esfuerzo (ticket 529): un INSERT que falla se anota en el log y nunca cambia la respuesta de
  * algo que ya corrió. El rastro de negocio de un cambio vive en `change_log`, no aquí.
  */
+// ponytail: el tope de 300/min cuenta filas de `mcp_llamadas`; si los INSERT fallan de forma persistente, el tope deja de
+// frenar (falla abierto) y el único rastro es este `console.error`. Techo aceptado; salida: alertar sobre ese log o contar el tope fuera de la tabla.
 async function anotarLlamada(db: Db, entrada: EntradaDeLlamada): Promise<void> {
   try {
     await registrarLlamada(db, entrada);
@@ -106,7 +108,7 @@ function registrarUna<E extends z.ZodObject>(
         return respuesta;
       }
 
-      const rastro: RastroDeLlamada = { programId: null, ambiguo: false };
+      const anotacion: AnotacionDeLlamada = { programId: null, ambiguo: false };
       let userIdVista: string | null = null;
       let resultado: "ok" | "error" | "denegado" = "ok";
       let codigoError: string | null = null;
@@ -132,7 +134,7 @@ function registrarUna<E extends z.ZodObject>(
           session: sesion.session,
           rol: sesion.rol,
           escritura: sesion.escritura,
-          rastro,
+          anotacion,
         };
         if (!herramienta.puede(contexto)) {
           throw new ErrorDeApp("No puedes usar esta herramienta con esta conexión o mientras usas Ver como.", 403);
@@ -168,7 +170,7 @@ function registrarUna<E extends z.ZodObject>(
         userId: contextoBase.session.user.id,
         userIdVista,
         herramienta: herramienta.nombre,
-        programId: rastro.ambiguo ? null : rastro.programId,
+        programId: anotacion.ambiguo ? null : anotacion.programId,
         resultado,
         codigoError,
         duracionMs: Date.now() - inicio,

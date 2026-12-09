@@ -300,9 +300,12 @@ El cliente valida `structuredContent` contra el esquema que leyó **al conectars
 - **Agregar un campo** ya no obliga a reconectar: un cliente con el esquema viejo acepta la respuesta con el campo nuevo
   (el cliente verá el campo solo cuando reconecte). Caso que lo motivó, 8-dic: `resumen_del_hub` ganó
   `norte.desglose_por_sku` en #225 y las sesiones abiertas rechazaron la respuesta hasta reconectar.
-- **Quitar un campo, renombrarlo o cambiarle el tipo** sí rompe a los clientes abiertos (rechazan un campo requerido que ya
-  no llega, o de otro tipo). Al cerrar ese cambio, decir en el handoff que los clientes abiertos deben reconectar (sesión
+- **Lo que sigue rompiendo a los clientes abiertos:** quitar un campo, renombrarlo, cambiarle el tipo, agregar un valor a un
+  enum o literal (el cliente rechaza el valor que no conoce) y volver un campo nulo u opcional (rechaza el `null` o la
+  ausencia). Al cerrar ese cambio, decir en el handoff que los clientes abiertos deben reconectar (sesión
   nueva o reconexión del conector).
+- **Los clientes conectados antes del deploy del ticket 529 conservan el esquema estricto** que leyeron: tras ese merge todos
+  reconectan una sola vez; desde entonces, agregar un campo ya no lo exige.
 - Si un cliente rechaza una respuesta, distinguir caché de desfase real: abrir una conexión nueva contra `/api/mcp`
   (`tools/list` y `tools/call`) y comparar las llaves del esquema con las de `structuredContent`; si coinciden, es el
   caché del cliente.

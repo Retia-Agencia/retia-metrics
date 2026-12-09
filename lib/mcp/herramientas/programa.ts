@@ -5,10 +5,10 @@ import { abreOperacionMcp, type ContextoMcp } from "./tipos";
 
 /** Anota en la bitácora el programa que resolvió la llamada (ticket 529); si resuelve otro distinto, no atribuye ninguno. */
 function anotarPrograma<P extends ProgramaVisible>(contexto: ContextoMcp, programa: P): P {
-  const rastro = contexto.rastro;
-  if (rastro) {
-    if (rastro.programId === null) rastro.programId = programa.id;
-    else if (rastro.programId !== programa.id) rastro.ambiguo = true;
+  const anotacion = contexto.anotacion;
+  if (anotacion) {
+    if (anotacion.programId === null) anotacion.programId = programa.id;
+    else if (anotacion.programId !== programa.id) anotacion.ambiguo = true;
   }
   return programa;
 }

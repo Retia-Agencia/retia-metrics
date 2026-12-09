@@ -1,3 +1,4 @@
+import type { StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import type { z } from "zod";
 
 /**
@@ -21,7 +22,7 @@ export function sinPropiedadesCerradas<T>(esquema: T): T {
  * respuesta. La validación sigue estricta en el servidor: `validate` es el del esquema original y `servidor.ts` además
  * corre `herramienta.salida.safeParse`. Quitar un campo o cambiarle el tipo sí rompe y se anuncia (docs/mcp.md §5).
  */
-export function esquemaPublicado(salida: z.ZodObject): z.ZodObject {
+export function esquemaPublicado(salida: z.ZodObject): StandardSchemaWithJSON {
   const estandar = salida["~standard"];
   return {
     "~standard": {
@@ -32,5 +33,5 @@ export function esquemaPublicado(salida: z.ZodObject): z.ZodObject {
           sinPropiedadesCerradas(estandar.jsonSchema.output(opciones)),
       },
     },
-  } as unknown as z.ZodObject;
+  };
 }
