@@ -4,6 +4,13 @@ import { abreOperacion, type Rol } from "@/lib/auth/roles";
 import type { ConexionDeLectura } from "@/lib/db/mcp-lectura";
 import type { Db } from "@/lib/db/tipos";
 
+/** Lo que una llamada deja anotado en `mcp_llamadas` además de su resultado: el programa que resolvió (ticket 529). */
+export interface RastroDeLlamada {
+  programId: string | null;
+  /** Resolvió dos programas distintos: no se anota ninguno, para no atribuir la llamada a uno solo. */
+  ambiguo: boolean;
+}
+
 export interface ContextoMcp {
   db: Db;
   session: Session;
@@ -12,6 +19,8 @@ export interface ContextoMcp {
   escritura: boolean;
   /** La conexión de solo lectura de `consultar_datos`; ausente si `DATABASE_URL_MCP_LECTURA` no está configurada. */
   conexionDeLectura?: ConexionDeLectura | null;
+  /** Lo arma `servidor.ts` por llamada; lo llenan los resolvedores de `herramientas/programa.ts`. Ausente fuera del servidor (tests directos). */
+  rastro?: RastroDeLlamada;
 }
 
 /**

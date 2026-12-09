@@ -26,7 +26,7 @@ describe("contrato de seguridad del dominio MCP", () => {
     expect(fuente).toContain("idempotentHint: herramienta.soloLectura");
     expect(fuente).toContain("openWorldHint: false");
     expect(fuente).toContain("destructiveHint: herramienta.destructiva ?? false");
-    expect(fuente).toContain("outputSchema: herramienta.salida");
+    expect(fuente).toContain("outputSchema: esquemaPublicado(herramienta.salida)");
     expect(fuente).toContain("herramienta.salida.safeParse(estructurado)");
   });
 

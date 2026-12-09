@@ -3,6 +3,16 @@ import { programaOperativoPorSlug, programasOperativos, type ActorDeOperacion } 
 import { ErrorDeApp } from "@/lib/errors";
 import { abreOperacionMcp, type ContextoMcp } from "./tipos";
 
+/** Anota en la bitácora el programa que resolvió la llamada (ticket 529); si resuelve otro distinto, no atribuye ninguno. */
+function anotarPrograma<P extends ProgramaVisible>(contexto: ContextoMcp, programa: P): P {
+  const rastro = contexto.rastro;
+  if (rastro) {
+    if (rastro.programId === null) rastro.programId = programa.id;
+    else if (rastro.programId !== programa.id) rastro.ambiguo = true;
+  }
+  return programa;
+}
+
 export async function programaVisible(contexto: ContextoMcp, slug: string) {
   const programa = await programaVisiblePorSlug(
     contexto.session.user.id,
@@ -11,14 +21,14 @@ export async function programaVisible(contexto: ContextoMcp, slug: string) {
     contexto.db,
   );
   if (!programa) throw new ErrorDeApp("No existe ese programa", 404);
-  return programa;
+  return anotarPrograma(contexto, programa);
 }
 
 /** El programa de la pestaña Programa (`programaDeLaFichaPorSlug`): el visible y, para quien administra, también el inactivo (ADR 0150). */
 export async function programaDeLaFichaMcp(contexto: ContextoMcp, slug: string): Promise<ProgramaVisible> {
   const programa = await programaDeLaFichaPorSlug(contexto.session.user.id, contexto.rol, slug, contexto.db);
   if (!programa) throw new ErrorDeApp("No existe ese programa", 404);
-  return programa;
+  return anotarPrograma(contexto, programa);
 }
 
 function actorDeOperacion(contexto: ContextoMcp): ActorDeOperacion {
@@ -32,7 +42,7 @@ function actorDeOperacion(contexto: ContextoMcp): ActorDeOperacion {
 export async function programaOperativoMcp(contexto: ContextoMcp, slug: string): Promise<ProgramaVisible> {
   const programa = await programaOperativoPorSlug(contexto.db, actorDeOperacion(contexto), slug);
   if (!programa) throw new ErrorDeApp("No existe ese programa", 404);
-  return programa;
+  return anotarPrograma(contexto, programa);
 }
 
 /** Los programas operativos de la conexión, para lo que recorre todos (Buscar en el CRM). */

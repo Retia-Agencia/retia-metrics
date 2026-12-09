@@ -291,17 +291,21 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
    parte de una etapa donde la regla de negocio permite la acción (p. ej. `anotar` con próximo contacto no se
    permite desde `contactado`).
 
-**Cambiar la salida de una herramienta** (agregar, quitar o renombrar un campo de su `outputSchema`): las salidas son
-`.strict()` (sin campos adicionales) y el cliente valida `structuredContent` contra el esquema que leyó de `tools/list`
-**al conectarse**. El servidor no avisa del cambio (sin `notifications/tools/list_changed`), así que un cliente conectado
-antes del deploy rechaza la respuesta nueva con «Structured content does not match the tool's output schema: … must NOT
-have additional properties» hasta que reconecte (sesión nueva o reconexión del conector). No es un bug del servidor.
-Para distinguirlo de un desfase real entre `salida` y lo que arma la herramienta: abrir una conexión nueva contra
-`/api/mcp` (`tools/list` y `tools/call`) y comparar las llaves del esquema con las de `structuredContent`; si coinciden,
-es el caché del cliente. Caso medido el 8-dic: `resumen_del_hub` ganó `norte.desglose_por_sku` en #225 (09:52); una sesión
-conectada a las 07:45 lo rechazó, y la conexión nueva mostró esquema y salida con las mismas llaves (`cohorte`,
-`desglose_por_sku`, `metas_del_mes`). Al cerrar un cambio de salida, decir en el handoff que los clientes abiertos deben
-reconectar.
+**Cambiar la salida de una herramienta** (agregar, quitar o renombrar un campo de su `outputSchema`): las salidas se
+declaran `.strict()` y el servidor las valida estrictas antes de responder (`herramienta.salida.safeParse`), así la deriva
+propia sigue fallando en el CI y en ejecución. Pero el esquema que se **publica** en `tools/list` pasa por
+`esquemaPublicado` (`lib/mcp/esquema-publicado.ts`) y no lleva `additionalProperties:false` en ningún nivel (ticket 529).
+El cliente valida `structuredContent` contra el esquema que leyó **al conectarse**; el servidor no avisa del cambio (sin
+`notifications/tools/list_changed`, es sin estado, ADR 0119).
+- **Agregar un campo** ya no obliga a reconectar: un cliente con el esquema viejo acepta la respuesta con el campo nuevo
+  (el cliente verá el campo solo cuando reconecte). Caso que lo motivó, 8-dic: `resumen_del_hub` ganó
+  `norte.desglose_por_sku` en #225 y las sesiones abiertas rechazaron la respuesta hasta reconectar.
+- **Quitar un campo, renombrarlo o cambiarle el tipo** sí rompe a los clientes abiertos (rechazan un campo requerido que ya
+  no llega, o de otro tipo). Al cerrar ese cambio, decir en el handoff que los clientes abiertos deben reconectar (sesión
+  nueva o reconexión del conector).
+- Si un cliente rechaza una respuesta, distinguir caché de desfase real: abrir una conexión nueva contra `/api/mcp`
+  (`tools/list` y `tools/call`) y comparar las llaves del esquema con las de `structuredContent`; si coinciden, es el
+  caché del cliente.
 
 **Cambiar quién puede usar una herramienta:** edita la función de `lib/auth/roles.ts` que la herramienta usa (o agrega una) y su test en `tests/roles-operacion.test.ts`. No toques la herramienta.
 
