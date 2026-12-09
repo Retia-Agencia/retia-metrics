@@ -441,9 +441,9 @@ ejecuta para ComunicArte ni Tactical; queda como referencia para otro programa q
 | # | Qué | Quién | Cómo se comprueba |
 |---|---|---|---|
 | 1 | **S1 decidido.** Sin Supabase Pro no hay respaldos: la migración escribe en la única base y desde ese día la historia vive solo ahí | equipo | Pro pagado, o el respaldo manual de 12.3 paso 1 como regla fija |
-| 2 | **La C3 de cada programa existe y está activa** (O-5). Sin cohorte activa, el primer abono no tiene a qué cohorte asignarse | gerente | Ajustes → Programas y cohortes |
+| 2 | **La C3 de cada programa existe y está activa** (O-5). Sin cohorte activa, el primer abono no tiene a qué cohorte asignarse | gerente | `/p/[programa]/programa` (el ciclo nace con su primer SKU) |
 | 3 | **Cada closer tiene cuenta, rol y membresía** en sus programas, y su correo de Calendly vinculado (096) | gerente o Mani | Ajustes → Usuarios. El dueño de un deal migrado sale del nombre de la hoja solo si ese nombre es un usuario del CRM (ADR 0030); si no, el deal nace sin dueño y va al Inbox |
-| 4 | **Los montos de comisión cargados** (062) | hecho el 29-sep | Ajustes → Programas: CA USD 80, TI USD 100 |
+| 4 | **Los montos de comisión cargados** (062) | hecho el 29-sep | la comisión es un porcentaje del SKU, en `/p/[programa]/programa` (ya no son montos fijos) |
 | 5 | **Los 12 "cohorte pasada" de ComunicArte marcados** en el template (`movidoDesde`, 080) | quien conozca la hoja | el template de CA los trae |
 | 6 | **Ensayo contra producción** de los dos programas, sin `--aplicar` (078). Transacción corta que se deshace sola | Alejo, con el ok de Mani | conteos coherentes con el ensayo local |
 | 7 | **Revisión a mano** de los encabezados corridos del `Registro de llamadas` de CA (080) | Alejo | una muestra de filas del template contra la hoja |

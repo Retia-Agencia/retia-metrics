@@ -2,8 +2,7 @@
 
 The agent should run these to get fast signal on whether code works. Keep them current.
 
-- **Test:** `npm test` (Vitest por `scripts/test.mjs`: una suite por máquina, sin huérfanos, límite
-  de 480 s; ver Conventions). 1.810 pasando al 1-oct; entre 60 y 190 s según la máquina.
+- **Test:** Vitest (`scripts/test.mjs`) corre en el CI del PR, no en local: la regla vigente es la del punto 🩸 de abajo.
   Un programa de prueba ACTIVO se crea con `PROGRAMA_DE_PRUEBA` (`tests/helpers/programa-de-prueba.ts`):
   desde la 0031 un programa nace inactivo y la base exige el token para activarlo (`reactivarPrograma` exige además fuente principal, ADR 0068). Los tests que necesitan base usan PGlite en
   memoria con todas las migraciones aplicadas: `tests/helpers/base-de-prueba.ts` (ADR 0020). **Desde el 1-oct
@@ -31,14 +30,13 @@ The agent should run these to get fast signal on whether code works. Keep them c
   los 480 s en una Mac con 16,5 GB de swap (1-oct) y cada corrida local compite con las sesiones paralelas. La suite completa la valida el CI de cada
   PR y de cada push a `main` (no usa la máquina de nadie). `npm test` en el CI, medido con el ticket 150: **vitest 372 s → 274 s**
   (paso de 6 min 12 s a 4 min 34 s; ~8 min la corrida entera). Un archivo suelto en local no gana: ~3,7 s
-  antes y ~4,2 s después, porque la migración sigue pagándose una vez. **Desde el 1-oct la valida un
-  checkpoint** (`docs/plan-reparto.md` §6): dos al día, nadie empuja mientras corre, y si sale verde se marca con
-  el tag `cp-AAAAMMDD-N`; si sale rojo, el culpable está entre el último tag y la punta. **Un ticket no está
-  terminado hasta el checkpoint verde que lo incluye.** El CI del PR es el nivel 1 de cada sesión (typecheck,
+  antes y ~4,2 s después, porque la migración sigue pagándose una vez. **La verificación es el CI del PR**;
+  los checkpoints "dos al día" y los tags `cp-AAAAMMDD-N` (`docs/plan-reparto.md` §6) son historia (el último
+  tag es `cp-20261114-2`). El CI del PR es el nivel 1 de cada sesión (typecheck,
   lint y tests, regla del 20-nov). El CI además corre lo que en local se salta: los tests
   contra Postgres real (`DATABASE_URL_PRUEBA_POSTGRES`), que el 1-oct estuvieron rojos 3 h sin que nadie mirara.
-  Ojo: el CI cancela la corrida anterior al empujar otro commit (`cancel-in-progress`): entre checkpoints es
-  alarma, no reja, y durante un checkpoint no se empuja. Pendiente: CI también en ramas.
+  Ojo: el CI cancela la corrida anterior al empujar otro commit (`cancel-in-progress`): espera el verde del PR
+  antes de mergear.
 - **Typecheck:** `npm run typecheck` (`tsc --noEmit`) · **Lint:** `npm run lint`
 - **Humo de la UI (ADR 0083, 9-oct):** `npm run test:humo` (Playwright, `e2e/humo.spec.ts`). Con `npm run dev:local`
   ya arriba, entra con cada rol de la base local, visita cada pantalla y cada tab de programa, hace clic en todo lo

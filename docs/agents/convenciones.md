@@ -95,8 +95,8 @@
   UNA sola tabla la plantilla es segura, porque no hay ambiguedad que resolver.
   **Afinado el 19-sep midiendolo, porque la regla de arriba esta escrita mas ancha de lo que es:**
   lo que desactiva la calificacion es meter una TABLA en la plantilla (`${people}`), no la plantilla
-  en si. Una plantilla que solo referencia columnas las sigue calificando —`sql`${syncRuns.fuentesLeidas}``
-  dentro de un select con join se renderiza `"sync_runs"."fuentes_leidas"`, comprobado con
+  en si. Una plantilla que solo referencia columnas las sigue calificando —`sql`${deals.etapa}``
+  dentro de un select con join se renderiza `"deals"."etapa"` (el ejemplo original era `sync_runs`, que ya no existe), comprobado con
   `.toSQL()`—. La conducta practica no cambia (**nada de subconsultas correlacionadas**), pero no
   hay que desconfiar de un cast de tipo sobre una columna ni "arreglarlo" a ciegas. Si dudas,
   imprime `query.toSQL().sql`: cuesta un comando y responde de verdad.
@@ -112,9 +112,9 @@
   transaccion real y corre **en orden**; quien necesite leer y decidir dentro de la misma
   transaccion usa `db.transaction` directo. **La exclusion mutua sigue viviendo en un indice
   unico**, no en `pg_advisory_lock`: con el pooler en modo transaction un lock de sesion no
-  sobrevive entre consultas. **Hecho en el sync (ADR 0005):** el INSERT de la corrida ES el
-  candado, contra un indice unico parcial `WHERE estado = 'corriendo'`. Si necesitas exclusion
-  mutua en otra parte, ese es el molde: no hay candado que pedir ni que acordarse de soltar.
+  sobrevive entre consultas. **Molde estrenado por el sync (hoy retirado; ADR 0005):** el INSERT de la
+  corrida era el candado, contra un indice unico parcial `WHERE estado = 'corriendo'`. Si necesitas
+  exclusion mutua en otra parte, ese sigue siendo el molde: no hay candado que pedir ni que acordarse de soltar.
   Un script de `scripts/` **sale con `process.exit`**: `pg` deja el pool abierto y el
   proceso se queda colgado.
 - **UN solo proyecto de Supabase, "CRM Retia" (ref `hfqmiyiuyqapdsbywrag`), y ES produccion**
@@ -167,18 +167,10 @@
   sesion commitea nombrando sus archivos (nunca `git add -A`), nadie toca el tracker ni el
   handoff, y un coordinador revisa contra el "Done cuando", marca y migra. No van juntos dos
   tickets que escriben la misma logica ni dos que necesiten migracion.
-- **Un fallo de `npm test` por timeout no es una regresion.** Los tests con PGlite aplican todas
+- **Un fallo por timeout en el CI no es una regresion.** Los tests con PGlite aplican todas
   las migraciones; con varias sesiones compitiendo por la maquina el suite se cae en cascada por
-  el reloj. Re-corre el archivo solo antes de investigar (`testTimeout` y `hookTimeout` en 20s).
-- 🩸 **Desde el 20-nov ningún test corre en local** (Feedback loops): lo que sigue es historia del candado y vale
-  solo si Mani pide una corrida local explícita. **UNA suite por maquina, y siempre por `npm test`** (28-sep). Una corrida de 66 s se colgo
-  mas de 55 minutos varias veces: tres suites a la vez (sesion, agente y un subagente que se
-  relanzaba) mas workers de vitest que sobrevivian a su padre muerto. `npm test` es
-  `scripts/test.mjs`: un candado por maquina (si ya hay una suite viva, sale de inmediato y dice
-  cual), barre los workers huerfanos de este repo y corta el grupo de procesos entero a los
-  `TEST_TIMEOUT_S` (480 s). **Nunca `npx vitest run` directo, nunca la suite en background, nunca
-  relanzarla en bucle.** Un archivo suelto: `npm test -- tests/x.test.ts`. Si ves "Ya hay una suite
-  corriendo", espera o mata ese pid; no lances otra. Y quien delega a un agente lo detiene por su
+  el reloj. Re-corre el job del CI antes de investigar (`testTimeout` y `hookTimeout` en 20s).
+- Ningún test corre en local: el CI del PR corre la suite (ver docs/agents/feedback-loops.md). Y quien delega a un agente lo detiene por su
   tarea (en Claude Code, `TaskStop`), no matando sus procesos: el agente vivo los relanza.
 - 🔑 **Todos los devs comparten el MISMO `.env.local` (29-sep, Mani): una sesion puede consultar Typeform y
   Calendly por API sin pedirle nada a nadie.** Los tokens son de dev, **ninguna ruta de la app los lee**

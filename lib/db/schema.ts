@@ -921,8 +921,8 @@ export const entregasWebhook = pgTable(
  * objeto central del CRM y **es tambien la venta**: cohorte, owner y
  * fechas viven aqui, y por eso `sales` se disuelve (ticket 038).
  *
- * El ticket lo da la cohorte. Al vender se congela el total como ticket menos
- * descuento en `valorVendidoUsd`; cambiar después el precio de la cohorte no mueve
+ * El ticket lo da el SKU (`precioListaUsd`). Al vender se congela el total como ticket menos
+ * descuento en `valorVendidoUsd`; cambiar después el precio del SKU no mueve
  * lo que ya se vendió.
  *
  * Derivados, nunca almacenados (ADR 0037 punto 6, ADR 0024): `abonado`, `saldo`,

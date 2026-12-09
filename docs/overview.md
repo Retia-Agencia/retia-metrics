@@ -271,7 +271,7 @@ Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manu
 | % de cierre | de esos deals con show, cuántos están vendidos hoy; por closer, sobre los shows que tomó: cada deal va al closer de su último show o, sin show, al de su última cita (ADR 0079). Mismo grupo arriba y abajo: nunca pasa de 100% |
 | Agenda → venta | de los deals con cita en el rango, cuántos tuvieron show y están vendidos hoy = % de show × % de cierre (ADR 0079) |
 | Caja recaudada | suma de abonos cuya fecha cae en el rango |
-| Meta de cupos y meta dinámica | de la cohorte; la dinámica ("meta de hoy") es lo que faltaba al abrir hoy ÷ días hábiles que quedan contando hoy; no descuenta lo que se vende hoy (352, DA-5) |
+| Meta de cupos y meta dinámica | la meta de cupos es del SKU y el programa suma las de sus SKUs con cupo; la dinámica ("meta de hoy") es lo que faltaba al abrir hoy ÷ días hábiles que quedan contando hoy; no descuenta lo que se vende hoy (352, DA-5) |
 | Contribución | las ventas de la cohorte de un closer. **No existe meta individual** (ADR 0023) |
 | Conversión etapa a etapa y tiempo en etapa | cuenta deals distintos, no entradas |
 | Registros vs agendas por canal | la métrica de Media: TikTok puede traer muchos registros y pocas agendas |
@@ -503,11 +503,11 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 
 **El ciclo**
 
-- **Cohorte:** el ciclo de venta de un programa (C1, C2, C3), con su ventana de venta, su meta de cupos y su meta de
-  leads por día (dos cohortes del programa no comparten ningún día de venta, ADR 0123). No tiene precio ni pantalla
-  propia: **nace con el primer SKU que nombra su número**, y ahí se declaran su ventana y su meta; después se editan en
-  los objetivos de la vista del programa (ADR 0139). La que vende hoy es la que tiene hoy dentro de su ventana; nadie la
-  activa. *Evitar: "corte", "cohorte por definir".* En el Hub es un **filtro propio**, separado del Periodo: elegir C3
+- **Cohorte:** el ciclo de venta de un programa (C1, C2, C3). Agrupa los deals por `dealEnCiclo` y no guarda metas: la meta
+  de cupos y el precio son del SKU y la meta de leads por día es del programa (ADR 0151). Su ventana de venta no se
+  captura: se deriva de las ventanas de sus SKUs, y dos cohortes del programa no comparten ningún día de venta (ADR
+  0123). No tiene precio ni pantalla propia: **nace con el primer SKU que nombra su número** (ADR 0139). La que vende
+  hoy es la que tiene hoy dentro de su ventana; nadie la activa. *Evitar: "corte", "cohorte por definir".* En el Hub es un **filtro propio**, separado del Periodo: elegir C3
   deja solo los hechos de los deals de C3, sin importar la fecha (377).
 - **SKU:** lo único que gerencia crea: un nombre ("Programa virtual", "Uno a uno") en una cohorte de un programa, con su
   precio de lista, su % de comisión y si cuenta como cupo (`tactical_investor_uno_a_uno_c3`). Su código lo arma el

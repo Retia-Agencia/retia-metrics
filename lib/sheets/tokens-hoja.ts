@@ -5,8 +5,7 @@ import { MAPEO_ENVIO } from "@/lib/ingesta/adaptador-sheets";
 /**
  * Lee los TOKENS de envio de una pestana de Google Sheets (ticket 110, conciliacion).
  *
- * Vive en su propio archivo a proposito: el ticket 111 (traslado) esta tocando el resto
- * de `lib/sheets/` en paralelo, y la conciliacion solo necesita la columna `token`, no
+ * Vive en su propio archivo a proposito: la conciliacion solo necesita la columna `token`, no
  * el envio completo. Reusa la misma resolucion de columnas por TEXTO del encabezado
  * (`resolverColumnas`, ADR 0019) y el mapeo por defecto del adaptador de hojas, para
  * que "el token de la hoja" signifique lo mismo aqui y en la ingesta.

@@ -13,7 +13,7 @@ Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, un
 Lee AGENTS.md y las entradas «8-dic (noche, 5)…», «8-dic (noche, 4)…», «8-dic (noche, 3)…», «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
-Sigue (9-dic): medir la fase 1 del 526 (24 h de `vercel logs --query costo` desde el deploy de fb0d9c60, 8-dic 14:46, buscar `identicas > 0`) y arrancar su fase 2; el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
+Sigue (9-dic): auditoría del repo en docs/auditoria-2026-12-09/00-indice.md, paso 2 en adelante (el paso 1 está en main); medir la fase 1 del 526 (24 h de `vercel logs --query costo` desde el deploy de fb0d9c60, 8-dic 14:46, buscar `identicas > 0`) y arrancar su fase 2; el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
 guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles, objetivos, umbrales, programa y setter);
 dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
 Esperan a Mani: test:humo del 433;
@@ -23,6 +23,18 @@ Mani sale de Retia: la entrega del handoff es a más tardar la segunda semana de
 Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
+
+### 9-dic (mediodía) · Auditoría del repo en cuatro frentes y paso 1 hecho (sesión de Mani; cuatro auditores en Opus, correcciones en Sonnet)
+- **Qué hay:** `docs/auditoria-2026-12-09/` con `00-indice.md` (diagnóstico, cruces y orden de 14 pasos), `01-arquitectura.md`
+  (A-01 a A-18), `02-alcance-y-redundancia.md` (S-01 a S-20, R-01 a R-14), `03-proposito-crm.md` (P-01 a P-15, con uso
+  medido en producción) y `04-docs-y-comentarios.md` (D-01 a D-20). Cada informe trae texto listo para `AGENTS.md` /
+  `docs/agents` y un backlog con criterio de hecho.
+- **Paso 1 hecho (este PR):** comentarios y docs que contradecían el código (D-03, D-04, D-05, D-13, D-17, S-14, S-15).
+  13 archivos, solo comentarios y prosa.
+- **Cómo retomar:** abrir `docs/auditoria-2026-12-09/00-indice.md`, sección "Orden único", y tomar el paso 2 (reglas de
+  estructura que describan el código real: pegar P-1 a P-6 del frente 1 y §6 de los frentes 2, 3 y 4). Los pasos 2 a 5
+  no tocan comportamiento. El paso 6 es una sesión corta que arma la lista de decisiones para Mani y Daniel (sección
+  "Decisiones que esperan a alguien" del índice).
 
 ### 9-dic (tarde) · MCP robusto: 529 a 532 done, 528 en main; seis PR y tres migraciones (sesión del MCP; hijas en Sonnet, revisión adversarial por PR)
 - **En main:** #254 y #257 (531: DNS anclado al validar CIMD, reúso del refresh revoca la conexión, token rechaza clientes
