@@ -56,7 +56,7 @@ async function contexto(formData: FormData) {
 
 export async function permitirConexion(formData: FormData): Promise<never> {
   const { real, rolReal, peticion } = await contexto(formData);
-  const scope = scopeConcedido({ rol: rolReal, operaComoCloser: real.user.operaComoCloser }, peticion.scopePedido);
+  const scope = scopeConcedido({ rol: rolReal, operaComoCloser: real.user.operaComoCloser, alcanceLimitado: real.user.alcanceLimitado }, peticion.scopePedido);
   const code = await crearCodigoDeAutorizacion(db, {
     userId: real.user.id,
     clientId: peticion.cliente.clientId,

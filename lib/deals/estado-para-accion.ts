@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { abonos, calls, dealEtapaHistorial, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { huellaDeEstado } from "@/lib/db/huella";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { saldosDeDeals } from "@/lib/queries/saldo";
@@ -47,7 +48,7 @@ export async function estadoParaAccionDeal(
 export async function huellaDeAccionDeal(db: Db, dealId: string, opciones: { bloquear?: true } = {}): Promise<string | null> {
   const estado = await estadoParaAccionDeal(db, dealId, opciones);
   if (!estado) return null;
-  const estable = textoDeBitacora({
+  return huellaDeEstado({
     etapa: estado.etapa,
     pendiente: estado.pendiente,
     ownerUserId: estado.ownerUserId,
@@ -55,7 +56,6 @@ export async function huellaDeAccionDeal(db: Db, dealId: string, opciones: { blo
     anuladoEn: estado.anuladoEn,
     ultimoMovimientoId: estado.ultimoMovimientoId,
   });
-  return createHash("sha256").update(estable ?? "null").digest("hex");
 }
 
 /** Los campos del deal que cobro y onboarding leen y escriben; una sola lectura para vista previa, ensayo y huella. */
@@ -154,11 +154,10 @@ export async function huellaDeAccionAbonos(
     ? await consulta.for("update", { of: abonos })
     : await consulta;
   const saldo = (await saldosDeDeals(db, [dealId])).get(dealId);
-  const estable = textoDeBitacora({
+  return huellaDeEstado({
     deal,
     saldo: saldo?.saldo ?? null,
     abonado: saldo?.abonado ?? null,
     abonos: filas.map((fila) => fila.id).sort(),
   });
-  return createHash("sha256").update(estable ?? "null").digest("hex");
 }

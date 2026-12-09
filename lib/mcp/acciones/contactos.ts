@@ -5,7 +5,7 @@ import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { leerContactoParaAccion, idsDeEnviosDeLaPersona } from "@/lib/ingesta/contacto-para-accion";
 import { confirmarCorreo, EnvioConDealVigenteError, separarCorreo } from "@/lib/ingesta/separar";
 import { ensayar } from "./ensayo";
-import { huellaDeEstado } from "./huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
 

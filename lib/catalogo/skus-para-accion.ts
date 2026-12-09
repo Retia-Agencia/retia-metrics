@@ -1,7 +1,6 @@
-import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { cohorts, programs, skus } from "@/lib/db/schema";
-import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
+import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 
 /**
@@ -38,7 +37,7 @@ export function resumenDeSku(sku: typeof skus.$inferSelect) {
 export async function huellaDeSku(db: Db, id: string, bloquear?: true): Promise<string | null> {
   const fila = await leerSkuParaAccion(db, id, bloquear === true);
   if (!fila) return null;
-  return createHash("sha256").update(textoDeBitacora({ sku: fila.sku, cohorte: fila.codigoCohorte }) ?? "null").digest("hex");
+  return huellaDeEstado({ sku: fila.sku, cohorte: fila.codigoCohorte });
 }
 
 /** Crear no tiene SKU previo: la huella es el programa y los códigos que ya tiene, para ver un alta concurrente. */
@@ -47,7 +46,5 @@ export async function huellaDeProgramaParaCrearSku(db: Db, programId: string, bl
   const [programa] = bloquear ? await consulta.for("update") : await consulta;
   if (!programa) return null;
   const existentes = await db.select({ codigo: skus.codigo }).from(skus).where(eq(skus.programId, programId));
-  return createHash("sha256")
-    .update(textoDeBitacora(existentes.map((fila) => fila.codigo).sort()) ?? "null")
-    .digest("hex");
+  return huellaDeEstado(existentes.map((fila) => fila.codigo).sort());
 }

@@ -86,6 +86,8 @@ export interface OpcionesMolde<Entrada extends Record<string, unknown>> {
 }
 
 export interface Catalogo<Entrada extends Record<string, unknown>> {
+  /** Una fila por id (activa o no), o `undefined`. Con `bloquear` la deja tomada hasta el final de la transacción (huella del MCP). */
+  leer: (id: string, opciones?: { bloquear?: true }) => Promise<FilaCatalogo | undefined>;
   listar: (opciones?: { soloActivos?: boolean }) => Promise<FilaCatalogo[]>;
   // La entrada se tipa con `Entrada` para el llamador, pero SIEMPRE se revalida en
   // runtime con el esquema zod dentro del molde (defensa de borde, ADR 0012).
@@ -122,17 +124,20 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
   const idCol = columnas.id as never;
   const activoCol = columnas.activo as never;
 
-  async function leerFila(id: string): Promise<FilaCatalogo | undefined> {
-    const filas = await db
+  async function leerFila(id: string, bloquear = false): Promise<FilaCatalogo | undefined> {
+    const consulta = db
       .select(seleccion as never)
       .from(tabla as never)
       .where(eq(idCol, id));
+    const filas = bloquear ? await (consulta as unknown as { for: (modo: "update") => Promise<unknown[]> }).for("update") : await consulta;
     return filas[0] as FilaCatalogo | undefined;
   }
 
   const mensajeDuplicado = opciones.mensajeDuplicado ?? `Ya existe ${nombreEntidad} con ese nombre.`;
 
   return {
+    leer: (id, opcionesLeer) => leerFila(id, opcionesLeer?.bloquear === true),
+
     async listar(opcionesListar) {
       const query = db.select(seleccion as never).from(tabla as never);
       const filas = opcionesListar?.soloActivos

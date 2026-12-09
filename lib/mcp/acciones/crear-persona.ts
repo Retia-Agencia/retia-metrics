@@ -5,7 +5,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { buscarPersonaPorCorreoDeAlta, crearPersonaManual, type Actor, type ResultadoAltaManual } from "@/lib/mutations/personas";
 import { puedeAcceder } from "@/lib/auth/roles";
 import { ensayar } from "./ensayo";
-import { huellaDeEstado } from "./huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 

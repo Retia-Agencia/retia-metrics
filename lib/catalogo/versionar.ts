@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { ErrorDeApp } from "@/lib/errors";
 import { esViolacionUnica } from "@/lib/db/errores";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 
 /**
  * La operacion `reemplazar` de las entidades versionadas (recursos y enlaces de
@@ -48,6 +49,8 @@ export interface OpcionesReemplazo {
   id: string;
   /** La URL nueva, ya validada como https:// por el esquema de la entidad. */
   nuevaUrl: string;
+  /** Quién lo pidió: queda en `change_log` (por defecto, la app). */
+  origen?: OrigenOperativo;
 }
 
 /**
@@ -55,7 +58,7 @@ export interface OpcionesReemplazo {
  * nueva ya vigente. Lanza 404 si la fila no existe.
  */
 export async function reemplazarVersionado(opciones: OpcionesReemplazo): Promise<FilaVersionada> {
-  const { db, tabla, nombreTabla, nombreEntidad, etiqueta, userId, id, nuevaUrl } = opciones;
+  const { db, tabla, nombreTabla, nombreEntidad, etiqueta, userId, id, nuevaUrl, origen = "app" } = opciones;
 
   const columnas = tabla as unknown as Record<string, unknown>;
   const idCol = columnas.id as never;
@@ -97,7 +100,7 @@ export async function reemplazarVersionado(opciones: OpcionesReemplazo): Promise
         campo: "url",
         valorAnterior: String(anterior.url),
         valorNuevo: nuevaUrl,
-        origen: "app" as const,
+        origen,
         userId,
       }),
       (tx as Db).insert(changeLog).values({
@@ -107,7 +110,7 @@ export async function reemplazarVersionado(opciones: OpcionesReemplazo): Promise
         campo: "reemplazaA",
         valorAnterior: null,
         valorNuevo: id,
-        origen: "app" as const,
+        origen,
         userId,
       }),
     ]);

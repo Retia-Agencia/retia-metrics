@@ -89,7 +89,7 @@ export type Actor =
    * movimiento se puede corregir (ADR 0078).
    */
   | { tipo: "sistema"; porUsuario?: string }
-  | { tipo: "usuario"; userId: string; rol: Rol; operaComoCloser: boolean };
+  | { tipo: "usuario"; userId: string; rol: Rol; operaComoCloser: boolean; /** Alcance explícito de la sesión; solo lo leen las funciones de configuración que distinguen lo global (MCP). */ alcanceLimitado?: boolean };
 
 /**
  * Fila del historial de etapas: el origen es OBLIGATORIO en el tipo (migración 0135). Nulo

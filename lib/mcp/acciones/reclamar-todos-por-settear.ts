@@ -4,7 +4,7 @@ import { dealsPorSettearSinDueno, reclamarDealsPorSettear } from "@/lib/deals/re
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { ensayar } from "./ensayo";
-import { huellaDeEstado } from "./huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
 

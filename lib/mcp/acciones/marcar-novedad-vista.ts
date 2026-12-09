@@ -3,7 +3,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { leerNovedadParaAccion, marcarNovedadCalendlyVista } from "@/lib/notificaciones-calendly/notificaciones";
 import { trabajaLeadsEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
-import { huellaDeEstado } from "./huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
 

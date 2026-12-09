@@ -9,7 +9,10 @@ import { ACCIONES } from "./index";
  * `puede` recibe un `SujetoDeAccionMcp` (rol y `operaComoCloser`), así que basta ese sujeto mínimo, sin `db` ni token y
  * sin cast: una acción que pase a leer algo más no compila.
  */
-export function escribeEnMcp(sujeto: { rol: Rol; operaComoCloser: boolean }): boolean {
-  const contexto: SujetoDeAccionMcp = { rol: sujeto.rol, session: { user: { operaComoCloser: sujeto.operaComoCloser } } };
+export function escribeEnMcp(sujeto: { rol: Rol; operaComoCloser: boolean; alcanceLimitado?: boolean }): boolean {
+  const contexto: SujetoDeAccionMcp = {
+    rol: sujeto.rol,
+    session: { user: { operaComoCloser: sujeto.operaComoCloser, alcanceLimitado: sujeto.alcanceLimitado ?? false } },
+  };
   return ACCIONES.some((accion) => accion.puede(contexto));
 }
