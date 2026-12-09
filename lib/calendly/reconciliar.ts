@@ -189,6 +189,7 @@ export async function reconciliarCalendly(
   // ponytail: la reparacion de deals lee todos los envios y puede llamar a Calendly; el webhook la omite (reparar: false) y la corren la ingesta (acotada) y el cron.
   if (opciones.reparar === false) return resumen;
 
+  // ponytail: la columna generada calendly_invitado_uuid toma un solo uuid por envio (el primero de respuestas::text, orden de almacenamiento de jsonb); un envio con dos links /invitees/ distintos (agenda y reagenda en campos distintos) solo repara el primero. Hoy no existe ninguno (paridad 8-dic: 1.585 citas, 0 envios con dos uuid) y es la misma definicion de dealDelEnvioConLaCita y alarmasCalendlyDe. Si aparece, extraer todos los uuid en SQL con jsonb_path_query.
   // El uuid y el link salen en SQL: la columna generada evita bajar `respuestas` completa.
   const filtroAlcance = alcance && alcance.size > 0
     ? sql`and "s"."lead_id" = any(${sql.param([...alcance])}::uuid[])`
