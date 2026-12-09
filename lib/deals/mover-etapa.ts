@@ -52,6 +52,7 @@ import { encolarVenta } from "@/lib/meta-capi/disparo";
 import { encolarAvisoDeEstudiante } from "@/lib/avisos-cs/encolar";
 import { asignarLinea, asignarLineasPredeterminadas, asegurarLineaConCupo } from "./lineas";
 import { congelarComisionDeLineas } from "./comision-de-linea";
+import { porQueAunNoOcurrio } from "./estado-de-llamada";
 
 /**
  * `moverEtapa()`: el UNICO camino para cambiar `deals.etapa` (ADR 0037 punto 4,
@@ -837,8 +838,6 @@ const HECHOS_VACIOS: HechosDelDeal = {
 };
 
 async function darPorAtendida(tx: Db, deal: FilaDeal, actorUserId: string): Promise<void> {
-  // Import diferido: llamadas.ts usa moverEtapa; cargarlo aquí evita un ciclo de módulos.
-  const { porQueAunNoOcurrio } = await import("./llamadas");
   const [call] = await tx
     .select()
     .from(calls)

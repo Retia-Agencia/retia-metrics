@@ -10,10 +10,22 @@ import type { DatosDelHubDelPrograma } from "@/lib/hub-programa/cargar-datos";
 import { explicacionDe, explicacionesDeRecorridos } from "@/lib/metricas/explicacion";
 import { cifrasDeComisionPorCloser } from "@/lib/hub/cifras-de-comision";
 import { comparacionesDe, nombreDePedido } from "@/lib/periodo";
+import type { VistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { urlDeLista } from "@/lib/queries/vista-metrica";
 import { cifrasDeObjetivos } from "@/lib/hub/cifras-de-objetivos";
 import { explicacionesDeObjetivos } from "@/lib/hub/explicaciones-de-objetivos";
 import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
+
+/** El contexto que las cifras de una vista usan para nombrar sus filtros y su periodo: lo comparten la pantalla y el resumen del MCP. */
+export function contextoDeCifras(vista: VistaDelDashboard, programa: string, hoy: string) {
+  return {
+    programa,
+    cohorte: vista.filtroDeCohorte.elegida?.codigo ?? null,
+    rango: vista.periodo.a,
+    hoy,
+    closer: vista.closers.find((closer) => closer.id === vista.claveCloser)?.label ?? null,
+  };
+}
 
 type DatosComerciales = Extract<DatosDelHubDelPrograma, { seccion: "comercial" }>;
 type DatosDeDinero = Extract<DatosDelHubDelPrograma, { seccion: "dinero" }>;
@@ -29,13 +41,7 @@ export function cifrasComercialesDelPrograma(e: {
   const { vista, detalles } = datos;
   const comercial = datos.vistaComercial!;
   const detallesOperacion = datos.detallesOperacion;
-  const contexto = {
-    programa: programa.nombre,
-    cohorte: vista.filtroDeCohorte.elegida?.codigo ?? null,
-    rango: vista.periodo.a,
-    hoy,
-    closer: vista.closers.find((closer) => closer.id === vista.claveCloser)?.label ?? null,
-  };
+  const contexto = contextoDeCifras(vista, programa.nombre, hoy);
   const explicaciones = explicacionesDeComercial();
   const recorridos = { contexto, explicaciones: explicacionesDeRecorridos() };
   const primeraComparacion = comparacionesDe(vista.periodo)[0];
@@ -140,13 +146,7 @@ export function cifrasDeDineroDelPrograma(e: {
   const { datos, programa, hoy } = e;
   const { vista, detalles } = datos;
   const explicaciones = explicacionesDeDinero();
-  const contexto = {
-    programa: programa.nombre,
-    cohorte: vista.filtroDeCohorte.elegida?.codigo ?? null,
-    rango: vista.periodo.a,
-    hoy,
-    closer: vista.closers.find((closer) => closer.id === vista.claveCloser)?.label ?? null,
-  };
+  const contexto = contextoDeCifras(vista, programa.nombre, hoy);
   const primeraComparacion = comparacionesDe(vista.periodo)[0];
   const cifras = cifrasDeDinero({
     dinero: vista.dinero,

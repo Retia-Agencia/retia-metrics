@@ -39,7 +39,8 @@ import { confirmarCorreo, EnvioConDealVigenteError, esquemaContacto, separarCorr
 import { crearOVincularPlataforma } from "@/lib/catalogo/plataformas";
 import { deshacerEvento, esquemaDeshacerEvento, type EntradaDeshacerEvento } from "@/lib/deshacer/deshacer";
 import { dealEditableParaLineas } from "@/lib/deals/lineas-para-accion";
-import { actualizarVentaTrasCambiarLineas, asignarLinea, anularLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea } from "@/lib/deals/lineas";
+import { actualizarVentaTrasCambiarLineas, anularLinea, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
+import { asignarLinea, editarValorDeLinea } from "@/lib/deals/lineas";
 import { lineasVisiblesDelDeal, skusActivosDelPrograma } from "@/lib/queries/lineas-de-deal";
 import { rutaDelCatalogoDeSkus } from "@/lib/programas/rutas";
 

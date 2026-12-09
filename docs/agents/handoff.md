@@ -45,7 +45,6 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 | 23-dic | Medir `leida_en` de las novedades de Calendly y evaluar qué se marca y por qué canal | decisión 5 |
 | Diciembre | Mani apaga a mano las pestañas de gestión de las hojas | ticket 082 |
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
-| Con el deploy del #276 vivo | Aplicar la migración 0182 (`DROP` de `confirmada_en` y `roas_real`); ok de Mani el 9-dic | ADR 0126, enmienda |
 | Enero | Entrega del CRM | |
 
 ## Sueltos sin ticket

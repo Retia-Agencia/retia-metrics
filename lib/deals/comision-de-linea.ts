@@ -4,7 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { esLineaVendida } from "./lineas";
+import { esLineaVendida } from "./linea-vendida";
 
 export interface ActorDeComisionDeLinea {
   actorId: string | null;

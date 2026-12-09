@@ -24,7 +24,7 @@ import {
 import { moverEtapa, RESULTADOS_FALLIDOS } from "./mover-etapa";
 import { puedeTrabajarDeal } from "./permiso";
 import { transicion, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
-import { ETIQUETA_DE_RESULTADO } from "./estado-de-llamada";
+import { ETIQUETA_DE_RESULTADO, porQueAunNoOcurrio } from "./estado-de-llamada";
 
 /**
  * Agregar una llamada NATIVA a un deal, y completar la `agendada` que el sistema dejó
@@ -95,20 +95,6 @@ export async function anularLlamada(
 type Transaccion = {
   transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T>;
 };
-
-/** Una llamada solo puede contarse como ocurrida cuando llegó su instante de agenda. */
-export function llamadaYaPudoOcurrir(fechaAgenda: Date | null, ahora: Date): boolean {
-  return fechaAgenda != null && fechaAgenda <= ahora;
-}
-
-/** Por qué la llamada todavía no se puede dar por atendida, o `null` si ya se puede. Un solo texto
- * para el servidor y la pantalla. */
-export function porQueAunNoOcurrio(fechaAgenda: Date | null, ahora: Date): string | null {
-  if (llamadaYaPudoOcurrir(fechaAgenda, ahora)) return null;
-  return fechaAgenda == null
-    ? "La llamada no tiene fecha de agenda: todavía no se puede marcar como atendida."
-    : `La llamada es el ${fechaHoraEnBogota(fechaAgenda)}: todavía no se puede marcar como atendida.`;
-}
 
 function exigirQueLaLlamadaYaPudoOcurrir(fechaAgenda: Date | null, ahora: Date): void {
   const mensaje = porQueAunNoOcurrio(fechaAgenda, ahora);

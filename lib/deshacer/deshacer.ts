@@ -16,7 +16,8 @@ import { anularLlamada, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
 import { REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { restaurarPendienteAlDeshacerLlamadaFallida } from "./reagenda";
-import { anularLinea, recalcularDealPorLineas } from "@/lib/deals/lineas";
+import { anularLinea } from "@/lib/deals/cambios-de-linea";
+import { recalcularDealPorLineas } from "@/lib/deals/lineas";
 
 export const esquemaDeshacerEvento = z.object({
   dealId: z.string().uuid("El deal no es válido."),
