@@ -7,7 +7,7 @@ import {
   leerTramoDelDiaParaAccion,
   resolverCuentaDelProgramaParaAccion,
   resumenDeTramo,
-} from "@/lib/catalogo/valores-para-accion";
+} from "@/lib/catalogo/plan-de-inversion-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
@@ -31,7 +31,7 @@ const idDePrograma = z.string().uuid("Programa inválido.").describe("Programa a
 const cuenta = z.string().trim().min(1, "Di cuál es la cuenta de Meta.").max(120, "Máximo 120 caracteres.")
   .describe("Cuenta de Meta del programa, por su nombre o su id. Si el nombre no existe, el error lista las cuentas del programa.");
 
-const actorDeLib = (actor: ActorDeMovimiento) => ({ id: actor.userId, rol: actor.rol });
+const actorDeLib = (actor: ActorDeMovimiento) => ({ id: actor.userId, rol: actor.rol, alcanceLimitado: actor.alcanceLimitado ?? false });
 
 async function ubicarPrograma(db: Db, objetivo: ObjetivoAccionMcp) {
   const programa = await leerProgramaParaAccion(db, objetivo.id);

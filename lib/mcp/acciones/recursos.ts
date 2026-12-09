@@ -13,7 +13,7 @@ import {
   huellaDeRecurso,
   leerRecursoPorTituloParaAccion,
   resumenDeRecurso,
-} from "@/lib/catalogo/valores-para-accion";
+} from "@/lib/catalogo/recursos-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
@@ -37,7 +37,7 @@ const idDePrograma = z.string().uuid("Programa inválido.").describe("Programa a
 const titulo = esquemaRecurso.shape.titulo.describe("Título del recurso tal como lo muestra la pantalla de Recursos (máximo 120 caracteres).");
 const url = esquemaUrlHttps.max(2000, "Máximo 2000 caracteres.");
 
-const actorDeLib = (actor: ActorDeMovimiento) => ({ id: actor.userId, rol: actor.rol });
+const actorDeLib = (actor: ActorDeMovimiento) => ({ id: actor.userId, rol: actor.rol, alcanceLimitado: actor.alcanceLimitado ?? false });
 const opciones = { origen: "mcp" } as const;
 const AUSENTE = "No existe un recurso activo con ese título en este programa.";
 

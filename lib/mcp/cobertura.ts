@@ -51,10 +51,10 @@ const COBERTURA_DECLARADA = {
   "app/(app)/acciones-vista.ts#cambiarVista": { clase: "fuera", razon: "La suplantación de identidad siempre queda fuera del MCP." },
   "app/(app)/acciones-vista.ts#verComoUsuario": { clase: "fuera", razon: "La suplantación de identidad siempre queda fuera del MCP." },
 
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarIntegracionAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarIntegracionAccion": { clase: "fuera", razon: "Reprocesa un sobre de webhook con error: repite un efecto externo (crea o actualiza leads y registra una entrega) y necesita ver el error y el sobre en la pantalla de salud antes de decidir; es raro y de alto impacto (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#configurarMetaCapiAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#mandarPruebaMetaCapiAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarRoundRobinAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarRoundRobinAccion": { clase: "fuera", razon: "Es un identificador propio y de una sola vez, que solo un administrador cambia sobre su propia fila: se hace en el perfil de la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#probarIntegracionAccion": { clase: "lectura", herramienta: null, razon: "Las pruebas de integraciones todavía solo se consultan en la app." },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#sincronizarMetaDelProgramaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
 

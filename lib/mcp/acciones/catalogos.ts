@@ -17,7 +17,7 @@ import {
   huellaDelCatalogo,
   resolverValorDeCatalogoParaAccion,
   resumenDeValorDeCatalogo,
-} from "@/lib/catalogo/valores-para-accion";
+} from "@/lib/catalogo/valores-de-catalogo-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
@@ -55,7 +55,7 @@ const baseArgumentos = {
 const valor = z.string().trim().min(1, "Di cuál es el valor del catálogo.").max(120, "Máximo 120 caracteres.")
   .describe("El valor del catálogo, por su nombre actual o por su id. Si el nombre está en más de una lista, el error trae las opciones con su id.");
 
-const actorDeLib = (actor: ActorDeMovimiento) => ({ id: actor.userId, rol: actor.rol });
+const actorDeLib = (actor: ActorDeMovimiento) => ({ id: actor.userId, rol: actor.rol, alcanceLimitado: actor.alcanceLimitado ?? false });
 const ORIGEN = "mcp" as const;
 
 interface ObjetivoCatalogo extends ObjetivoAccionMcp {

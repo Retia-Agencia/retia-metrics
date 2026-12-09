@@ -9,6 +9,7 @@ import {
   miembrosPrograma,
   motivos,
   planInversion,
+  plataformasPago,
   programs,
   recursos,
   users,
@@ -22,6 +23,10 @@ import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
 /**
+ * No es una prueba pura ni cabe en `mcp-acciones-configuracion`: necesita un mundo propio (cohorte con notas, cuentas de
+ * Meta con tramos, un catálogo con valores y recursos con historial, más un gerente con alcance limitado) que esa suite
+ * no arma, y compartirlo la obligaría a reiniciar su estado por cada grupo. Usa la base de PGlite y la ruta real del MCP.
+ *
  * Las 13 acciones del ticket 532 (cobertura del MCP): notas de cohorte, plan de inversión diario, valores de catálogo y
  * recursos del programa. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
  * `mcp` y que quien no tiene la capacidad de su pantalla no la descubre y recibe 403 si la fuerza.
@@ -157,7 +162,7 @@ describe("plan de inversión diario", () => {
     expect(await claves(tokens.closer)).not.toContain("guardar_tramo_de_plan");
 
     expect(await filaDePrevia("guardar_tramo_de_plan", tramo(), tokens.paid))
-      .toMatchObject({ se_puede_aplicar: true, antes: null, despues: { monto_diario: "100000 COP" } });
+      .toMatchObject({ se_puede_aplicar: true, antes: null, despues: { monto_diario: "COP 100.000" } });
     expect(await db.select().from(planInversion)).toHaveLength(0);
     await aplicar("guardar_tramo_de_plan", tramo(), tokens.paid);
     expect(await db.select().from(planInversion)).toMatchObject([{ cuentaId, moneda: "COP", montoDiario: "100000.00", activo: true }]);
@@ -166,7 +171,7 @@ describe("plan de inversión diario", () => {
       .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("se cruza con otro tramo") });
 
     const cambio = await filaDePrevia("guardar_tramo_de_plan", tramo({ monto_diario: 80000, tramo_del_dia: "2026-12-05" }), tokens.paid);
-    expect(cambio).toMatchObject({ se_puede_aplicar: true, antes: { monto_diario: "100000 COP" }, despues: { monto_diario: "80000 COP" } });
+    expect(cambio).toMatchObject({ se_puede_aplicar: true, antes: { monto_diario: "COP 100.000" }, despues: { monto_diario: "COP 80.000" } });
     await aplicar("guardar_tramo_de_plan", tramo({ monto_diario: 80000, tramo_del_dia: "2026-12-05" }), tokens.paid);
     expect(await db.select().from(planInversion)).toMatchObject([{ montoDiario: "80000.00" }]);
 
@@ -233,15 +238,19 @@ describe("valores de catálogo", () => {
   it("rechaza propiedades que el catálogo no tiene y no acepta el catálogo de plataformas", async () => {
     expect(await filaDePrevia("agregar_valor_de_catalogo", motivo({ nombre: "X", propiedades: { inventada: true } })))
       .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Propiedades:") });
-    expect(texto(await preparar("agregar_valor_de_catalogo", motivo({ catalogo: "plataformas", nombre: "PayPal" })))).toContain("catalogo");
+    const antes = await db.select().from(plataformasPago);
+    const rechazo = texto(await preparar("agregar_valor_de_catalogo", motivo({ catalogo: "plataformas", nombre: "PayPal" })));
+    expect(rechazo).toContain("catalogo");
+    expect(rechazo).toContain("motivos");
+    expect(rechazo).not.toContain("plataformas\"");
+    expect(await db.select().from(plataformasPago)).toHaveLength(antes.length);
     expect(await db.select().from(motivos).where(eq(motivos.nombre, "X"))).toHaveLength(0);
   });
 
-  // Falla si quien administra con alcance limitado a un programa puede tocar lo global: la server action lo rechaza con `administraGlobal`.
-  it("un gerente con alcance limitado ve la acción pero la escritura global se rechaza", async () => {
-    expect(await claves(tokens.limitado)).toContain("agregar_valor_de_catalogo");
-    expect(await filaDePrevia("agregar_valor_de_catalogo", motivo({ nombre: "No debe entrar" }), tokens.limitado))
-      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("No tienes permiso para administrar la configuración global") });
+  // Falla si quien administra con alcance limitado a un programa descubre o puede tocar lo global: la server action lo rechaza con `administraGlobal` y el MCP lo oculta con el alcance real de la sesión.
+  it("un gerente con alcance limitado no ve la acción global y, si la fuerza, se rechaza", async () => {
+    expect(await claves(tokens.limitado)).not.toContain("agregar_valor_de_catalogo");
+    expect(texto(await preparar("agregar_valor_de_catalogo", motivo({ nombre: "No debe entrar" }), tokens.limitado))).toMatch(/permiso|rol|disponible/i);
     expect(await db.select().from(motivos).where(eq(motivos.nombre, "No debe entrar"))).toHaveLength(0);
   });
 });

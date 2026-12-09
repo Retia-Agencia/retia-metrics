@@ -67,6 +67,7 @@ function actorDe(contexto: ContextoMcp): ActorDeMovimiento {
     userId: contexto.session.user.id,
     rol: contexto.rol,
     operaComoCloser: contexto.session.user.operaComoCloser,
+    alcanceLimitado: contexto.session.user.alcanceLimitado,
   };
 }
 
@@ -306,7 +307,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
           }
           const actual = await accion.huella(tx, objetivo, { bloquear: true });
           if (actual == null || actual !== huellas.get(objetivo.id)) {
-            throw new ErrorDeApp("El deal cambió desde la vista previa.", 409);
+            throw new ErrorDeApp(accion.ubicar ? "El registro cambió desde la vista previa; prepárala de nuevo." : "El deal cambió desde la vista previa.", 409);
           }
           // Solo las acciones que se deshacen miran los eventos del deal; un SKU u otro objetivo que no es deal no los tiene.
           const anteriores = new Set(accion.seDeshace ? (await eventosDeshacibles(tx, actor, objetivo.id)).map((evento) => evento.id) : []);

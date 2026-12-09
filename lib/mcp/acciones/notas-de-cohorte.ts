@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { configuraPrograma } from "@/lib/auth/roles";
 import { editarCohorte, esquemaNotasDeCohorte } from "@/lib/catalogo/cohortes";
-import { huellaDeNotasDeCohorte, leerNotasDeCohorteParaAccion } from "@/lib/catalogo/valores-para-accion";
+import { huellaDeNotasDeCohorte, leerNotasDeCohorteParaAccion } from "@/lib/catalogo/notas-de-cohorte-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";

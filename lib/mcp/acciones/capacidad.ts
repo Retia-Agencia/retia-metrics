@@ -17,10 +17,10 @@ export function editaObjetivosEnMcp(contexto: SujetoDeAccionMcp): boolean {
 }
 
 /**
- * Quién ve las acciones de los valores de catálogo: la pregunta de la pantalla de catálogos (`administraGlobal`), a nivel
- * de lista, sin el alcance de la persona (el contexto del MCP no lo trae). Quien administra con alcance limitado la ve pero
- * cada escritura la rechaza `exigirAdministracionGlobal`, que lee ese alcance de la base, igual que la server action.
+ * Quién ve las acciones de los valores de catálogo: la pregunta de la pantalla de catálogos (`administraGlobal`) con el
+ * alcance real de la sesión (`session.user.alcanceLimitado`, que llena `lib/mcp/sesion.ts`; ausente es sin límite).
+ * `exigirAdministracionGlobal` repite la pregunta leyendo el alcance de la base en cada escritura: segunda puerta.
  */
 export function administraCatalogosEnMcp(contexto: SujetoDeAccionMcp): boolean {
-  return administraGlobal({ rol: contexto.rol, alcanceLimitado: false });
+  return administraGlobal({ rol: contexto.rol, alcanceLimitado: contexto.session.user.alcanceLimitado ?? false });
 }
