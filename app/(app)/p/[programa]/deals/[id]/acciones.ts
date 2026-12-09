@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { PENDIENTES, type EtapaDeal } from "@/lib/deals/etapas";
 import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
@@ -10,15 +9,17 @@ import type { Session } from "next-auth";
 import { requireOperacion, requireOperacionDeLectura, requireRole } from "@/lib/auth/guards";
 import { esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
+import { programaDeObjeto } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
-import { abonos, calls, dealLineas, deals, etapaDealEnum, leadContactos, programs } from "@/lib/db/schema";
+import { etapaDealEnum } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { adjuntarComprobante, registrarAbono, pegarComprobante, cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
+import { abonoVigenteConDeal, adjuntarComprobante, registrarAbono, pegarComprobante, cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
 import { almacenDeArchivos, confirmarArchivo, pedirSubida, verificarArchivo } from "@/lib/archivos";
 import { MAX_BYTES, TIPOS_PERMITIDOS } from "@/lib/archivos/reglas";
 import { puedeTrabajarDeal } from "@/lib/deals/permiso";
+import { dealPorId } from "@/lib/deals/leer-deal";
 import { esquemaActividad, registrarActividad, type EntradaActividad } from "@/lib/deals/actividades";
 import { anotar, esquemaAnotar, type DatosAnotar, type AnotacionHecha } from "@/lib/deals/anotar";
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
@@ -27,20 +28,19 @@ import { anularAbonoComo, anularDealComo } from "@/lib/deals/anular";
 import { abreDealPorId, exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
 import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals/editar-deal";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
-import { agregarLlamadaSinCalendly, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamadaSinCalendly, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
+import { agregarLlamadaSinCalendly, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamadaSinCalendly, RESULTADOS_FALLIDOS, dealIdDeLlamadaVigente, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import type { HorarioDeEvento } from "@/lib/calendly/escritura";
 import { cancelarCitaEnCalendly, cancelarCitasReemplazadas } from "@/lib/calendly/una-cita-activa";
 import { avisandoReservaSinRegistrar, citaElegida, esquemaDiaDeAgenda, esquemaHoraDeAgenda, esquemaHoraElegida, exigirSinCitaAgendada, horasLibresDelDeal, reservarParaDeal, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
 import { marcarCortesia } from "@/lib/deals/cortesia";
-import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { confirmarCorreo, EnvioConDealVigenteError, esquemaContacto, separarCorreo } from "@/lib/ingesta/separar";
 import { crearOVincularPlataforma } from "@/lib/catalogo/plataformas";
 import { deshacerEvento, esquemaDeshacerEvento, type EntradaDeshacerEvento } from "@/lib/deshacer/deshacer";
-import { dealEditableParaLineas } from "@/lib/deals/lineas-para-accion";
-import { actualizarVentaTrasCambiarLineas, anularLinea, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
-import { asignarLinea, editarValorDeLinea } from "@/lib/deals/lineas";
+import { dealEditableParaLineas, dealVigenteConSlugDelPrograma } from "@/lib/deals/lineas-para-accion";
+import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLineaYRecalcular, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
+import { editarValorDeLinea } from "@/lib/deals/lineas";
 import { lineasVisiblesDelDeal, skusActivosDelPrograma } from "@/lib/queries/lineas-de-deal";
 import { rutaDelCatalogoDeSkus } from "@/lib/programas/rutas";
 
@@ -156,11 +156,7 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
     const ctx: Contexto = { session, actor: { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, puerta: "operacion" };
     await exigirDealVisible(ctx, dealId);
-    const [deal] = await db.select({ programId: deals.programId, programaSlug: programs.slug })
-      .from(deals)
-      .innerJoin(programs, eq(programs.id, deals.programId))
-      .where(and(eq(deals.id, dealId), vigente(deals)))
-      .limit(1);
+    const deal = await dealVigenteConSlugDelPrograma(db, dealId);
     if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
     const [lineas, skusActivos] = await Promise.all([
       lineasVisiblesDelDeal(db, dealId),
@@ -190,19 +186,7 @@ export async function asignarSkuAccion(entrada: { dealId: string; skuId: string;
     // Una sola transacción para la línea, sus derivados y el reajuste de la fecha límite: si algo falla no queda una
     // línea a medias ni una fecha inválida, y reintentar tras un fallo no la duplica (525 fase 2b).
     await (db as unknown as Transaccion).transaction(async (tx) => {
-      await asignarLinea(tx, { deal, skuId: datos.skuId, valorVendidoUsd: datos.valorVendidoUsd, ...actor });
-      if (!datos.reemplazaLineaId) {
-        await actualizarVentaTrasCambiarLineas(tx, deal.id, actor);
-        return;
-      }
-      const [reemplazada] = await tx.select({ id: dealLineas.id }).from(dealLineas).where(and(
-        eq(dealLineas.id, datos.reemplazaLineaId!),
-        eq(dealLineas.dealId, deal.id),
-        vigente(dealLineas),
-      ));
-      if (!reemplazada) throw new ErrorDeApp("La línea a reemplazar no es una línea vigente de este deal.", 409);
-      await quitarLinea(tx, { deal, lineaId: reemplazada.id, ...actor });
-      await actualizarVentaTrasCambiarLineas(tx, deal.id, actor);
+      await asignarLineaYRecalcular(tx, { deal, skuId: datos.skuId, valorVendidoUsd: datos.valorVendidoUsd, reemplazaLineaId: datos.reemplazaLineaId, ...actor });
     });
     return {};
   });
@@ -424,11 +408,8 @@ export async function anularDealAccion(entrada: EntradaAnularDeal): Promise<Resu
 async function decidirCorreoDesdeDeal(entrada: unknown, accion: "confirmar" | "separar"): Promise<ResultadoFicha> {
   return correr(async (ctx) => {
     const datos = esquemaContacto.parse(entrada);
-    const [contacto] = await db
-      .select({ programId: leadContactos.programId })
-      .from(leadContactos)
-      .where(eq(leadContactos.id, datos.contactoId));
-    if (!contacto || !(await programaOperativo(db, ctx.actor, contacto.programId))) {
+    const programId = await programaDeObjeto(db, "contacto", datos.contactoId);
+    if (!programId || !(await programaOperativo(db, ctx.actor, programId))) {
       throw new ErrorDeApp("No existe ese contacto.", 404);
     }
     const actor = { id: ctx.actor.userId, rol: ctx.actor.rol };
@@ -531,7 +512,7 @@ export async function pedirSubidaParaAbonoAccion(
   return correr(async (ctx) => {
     const datos = esquemaPedirSubidaParaAbono.parse(entrada);
     await exigirDealVisible(ctx, datos.dealId);
-    const [deal] = await db.select().from(deals).where(and(eq(deals.id, datos.dealId), incluyendoAnulados(deals)));
+    const deal = await dealPorId(db, datos.dealId);
     if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
     if (!trabajaLeads(ctx.actor) || !puedeTrabajarDeal(ctx.actor, deal)) {
       throw new ErrorDeApp("Solo el dueño del deal puede subir un comprobante para sus abonos.", 403);
@@ -575,16 +556,13 @@ export async function crearPlataformaParaAbonoAccion(
   return correr(async (ctx) => {
     const datos = esquemaCrearPlataformaParaAbono.parse(entrada);
     await exigirDealVisible(ctx, datos.dealId);
-    const [deal] = await db
-      .select({ programId: deals.programId })
-      .from(deals)
-      .where(and(eq(deals.id, datos.dealId), incluyendoAnulados(deals)));
-    if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
+    const programId = await programaDeObjeto(db, "deal", datos.dealId);
+    if (!programId) throw new ErrorDeApp("No existe el deal.", 404);
     const plataforma = await crearOVincularPlataforma(
       db,
       { id: ctx.actor.userId, rol: ctx.actor.rol },
       datos.nombre,
-      deal.programId,
+      programId,
     );
     return { plataforma: { id: plataforma.id, nombre: String(plataforma.nombre) } };
   });
@@ -619,17 +597,13 @@ export async function pedirSubidaComprobanteAccion(
   return correr(async (ctx) => {
     const datos = esquemaPedirSubidaComprobanteAccion.parse(entrada);
     await exigirAbonoVisible(ctx, datos.abonoId);
-    const [fila] = await db
-      .select({ abono: { programId: abonos.programId }, deal: deals })
-      .from(abonos)
-      .innerJoin(deals, eq(deals.id, abonos.dealId))
-      .where(and(eq(abonos.id, datos.abonoId), vigente(abonos), incluyendoAnulados(deals)));
+    const fila = await abonoVigenteConDeal(db, datos.abonoId);
     if (!fila) throw new ErrorDeApp("No existe el abono vigente.", 404);
     if (!puedeTrabajarDeal(ctx.actor, fila.deal)) {
       throw new ErrorDeApp("Solo el dueño del deal puede adjuntar el comprobante.", 403);
     }
     return pedirSubida(db, almacenDeArchivos(), {
-      programId: fila.abono.programId,
+      programId: fila.programId,
       tipoMime: datos.tipoMime,
       bytes: datos.bytes,
       actorId: ctx.actor.userId,
@@ -770,8 +744,7 @@ export async function reagendarLlamadaAccion(entrada: EntradaReagendar): Promise
     const { actor } = ctx;
     const { callId, horaElegida, notas } = esquemaReagendar.parse(entrada);
     await exigirLlamadaVisible(ctx, callId);
-    const [llamada] = await db.select({ dealId: calls.dealId }).from(calls).where(and(eq(calls.id, callId), vigente(calls)));
-    const dealId = llamada?.dealId;
+    const dealId = await dealIdDeLlamadaVigente(db, callId);
     if (!dealId) throw new ErrorDeApp("La llamada no pertenece a un deal.", 409);
     // Solo la escritura va dentro del aviso de reserva (ticket 530); la cita vieja se cancela en Calendly después
     // del commit, como hace `reagendarLlamada` y el `diferido` del MCP.

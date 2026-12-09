@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Session } from "next-auth";
 import { requireOperacion, requireOperacionDeLectura } from "@/lib/auth/guards";
@@ -9,16 +8,15 @@ import { asignaPagosDePasarela, AuthorizationError, esRolValido, trabajaLeads, t
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
-import { calls, deals } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { reclamarDeal, reclamarDealsPorSettear } from "@/lib/deals/reclamar";
 import { clasificarFilasDeReclamo, reclamarDealsDeCsv } from "@/lib/deals/reclamar-por-csv";
+import { exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib } from "@/lib/deals/alcance";
 import { editarDeal } from "@/lib/deals/editar-deal";
 import { completarAgendada, esquemaCompletar, instante, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import { asignarLlamadaSuelta, crearDealDesdeSuelta, descartarLlamadaSuelta, esquemaDescartarSuelta } from "@/lib/calendly/colgar-llamada";
 import { buscarDealsAbiertos, type DealAbiertoBuscado } from "@/lib/queries/inbox";
-import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { buscarLeads } from "@/lib/queries/leads";
 import { asignarCompraALead } from "@/lib/pagos/asignar";
 
@@ -63,19 +61,11 @@ async function exigirProgramaVisible(ctx: Contexto, programId: string | undefine
 }
 
 async function exigirDealVisible(ctx: Contexto, dealId: string): Promise<void> {
-  const [d] = await db
-    .select({ programId: deals.programId })
-    .from(deals)
-    .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
-  await exigirProgramaVisible(ctx, d?.programId);
+  await exigirDealVisibleEnLib(db, ctx.actor, dealId);
 }
 
 async function exigirLlamadaVisible(ctx: Contexto, callId: string): Promise<void> {
-  const [c] = await db
-    .select({ programId: calls.programId })
-    .from(calls)
-    .where(and(eq(calls.id, callId), incluyendoAnulados(calls)));
-  await exigirProgramaVisible(ctx, c?.programId);
+  await exigirLlamadaVisibleEnLib(db, ctx.actor, callId);
 }
 
 function aError(error: unknown): { ok: false; error: string; status?: number } {

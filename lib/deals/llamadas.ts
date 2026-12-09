@@ -1131,3 +1131,9 @@ async function dealCompletableDelActor(
 ): Promise<DealDelActor> {
   return dealDelActor(db, dealId, actor, true);
 }
+
+/** El deal al que cuelga una llamada VIGENTE, o `null` si no existe, está anulada o está suelta. */
+export async function dealIdDeLlamadaVigente(db: Db, callId: string): Promise<string | null> {
+  const [llamada] = await db.select({ dealId: calls.dealId }).from(calls).where(and(eq(calls.id, callId), vigente(calls)));
+  return llamada?.dealId ?? null;
+}

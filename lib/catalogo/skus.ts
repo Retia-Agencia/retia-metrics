@@ -330,3 +330,9 @@ export async function slugsDelPrograma(db: Db, programId: string) {
     .groupBy(skus.slug)
     .orderBy(asc(skus.slug));
 }
+
+/** ¿Este SKU es de este programa? Lo que una acción por slug comprueba antes de editar o activar un SKU. */
+export async function skuEsDelPrograma(db: Db, skuId: string, programId: string): Promise<boolean> {
+  const [sku] = await db.select({ id: skus.id }).from(skus).where(and(eq(skus.id, skuId), eq(skus.programId, programId)));
+  return sku != null;
+}

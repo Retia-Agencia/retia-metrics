@@ -27,3 +27,9 @@ export async function dealBloqueadoConLead(tx: Db, dealId: string): Promise<{ de
   if (!fila) throw new ErrorDeApp("No existe el deal.", 404);
   return fila;
 }
+
+/** La fila del deal por su id, anulado o no (misma razón que arriba: es una fila por su id, no una métrica), o `null`. Sin bloqueo: para quien solo lee. */
+export async function dealPorId(db: Db, dealId: string): Promise<FilaDeal | null> {
+  const [deal] = await db.select().from(deals).where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
+  return deal ?? null;
+}

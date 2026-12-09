@@ -1,24 +1,20 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
 import { requireOperacion } from "@/lib/auth/guards";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
-import { miembrosPrograma } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { asignarEventoDeMembresia } from "@/lib/catalogo/usuarios";
+import { membresiaActivaConCuenta } from "@/lib/calendly/cuentas";
 import { eventosDelUsuario, tokenDeCalendlyDelPrograma, type TipoDeEventoCalendly } from "@/lib/calendly/escritura";
 
 async function contexto(membresiaId: string) {
   const session = await requireOperacion();
   const rol = await rolDeVista(session);
   if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-  const [m] = await db
-    .select({ programId: miembrosPrograma.programId, email: miembrosPrograma.calendlyEmail })
-    .from(miembrosPrograma)
-    .where(and(eq(miembrosPrograma.id, membresiaId), eq(miembrosPrograma.activo, true)));
+  const m = await membresiaActivaConCuenta(db, membresiaId);
   if (!m || !(await programaOperativo(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, m.programId))) throw new ErrorDeApp("No existe esa membresía activa.", 404);
   return { session, m };
 }

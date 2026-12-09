@@ -383,12 +383,12 @@ const REGLAS_DE_ARQUITECTURA = [
     // respuesta (lib/auth/alcance.ts); una consulta con su propio join a `miembros_programa` se desincroniza sin lanzar error.
     // Las excepciones NO limitan una lectura al alcance de una sesion; son una de estas cuatro cosas:
     //  - la definicion: schema.ts (la tabla) y alcance.ts (la funcion);
-    //  - el lado de ESCRITURA: acceso-programa.ts, catalogo/usuarios.ts, mutations/personas.ts, queries/programas.ts (alcance de
-    //    edicion) y las acciones que resuelven el programa de la membresia que van a tocar antes de autorizarla;
+    //  - el lado de ESCRITURA: acceso-programa.ts, catalogo/usuarios.ts, mutations/personas.ts y queries/programas.ts (alcance de
+    //    edicion); las acciones ya no leen la membresia: preguntan `programaDeObjeto` de lib/auth/alcance.ts;
     //  - la IDENTIDAD de un miembro, sin sesion: host de una cita (calendly/*), dueno de un deal (deals/duenos.ts,
     //    setter-por-defecto.ts), closer que trajo al lead (atribucion/captacion-del-closer.ts), nombre de un dueno entre los
     //    miembros (queries/resolver-filtros.ts) y destinatarios de un aviso (avisos-cs/pendientes.ts);
-    //  - la configuracion de una membresia por id (app/(app)/acciones-calendly.ts).
+    //  - la configuracion de una membresia por id (calendly/cuentas.ts, `membresiaActivaConCuenta`).
     selectors: [
       { selector: "Identifier[name='miembrosPrograma']", message: "El alcance se pregunta con lib/auth/alcance.ts (programasVisibles, idsDeProgramasVisibles, programaEnAlcance), no con un join propio a miembros_programa (ADR 0048)." },
     ],
@@ -410,9 +410,6 @@ const REGLAS_DE_ARQUITECTURA = [
       "lib/calendly/escritura.ts",
       "lib/calendly/pertenencia.ts",
       "lib/calendly/round-robin.ts",
-      "app/(app)/acciones-calendly.ts",
-      "app/(app)/ajustes/usuarios/acciones.ts",
-      "app/(app)/p/[programa]/programa/acciones-programa.ts",
     ],
   },
   {
@@ -542,15 +539,6 @@ const REGLAS_DE_ARQUITECTURA = [
     solo: ["app/**"],
     excepto: [
       // A-11
-      "app/(app)/acciones-calendly.ts",
-      "app/(app)/ajustes/usuarios/acciones.ts",
-      "app/(app)/p/[programa]/archivos/[id]/route.ts",
-      "app/(app)/p/[programa]/deals/[id]/acciones.ts",
-      "app/(app)/p/[programa]/inbox/acciones.ts",
-      "app/(app)/p/[programa]/leads/acciones.ts",
-      "app/(app)/p/[programa]/programa/acciones-fuentes.ts",
-      "app/(app)/p/[programa]/programa/acciones-integraciones.ts",
-      "app/(app)/p/[programa]/programa/acciones-programa.ts",
       "app/api/cron/calendly/route.ts",
       "app/api/oauth/token/route.ts",
       "app/api/semaforo/envios/route.ts",

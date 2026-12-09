@@ -9,7 +9,7 @@ import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { anularAbonoVigente } from "./abonos";
 import { congelarComisionDeLineas } from "./comision-de-linea";
 import { recalcularEtapaTrasAnularAbono } from "./etapa-por-abonos";
-import { insertarLinea, lineaVigente, recalcularDealPorLineas, type Actor, type FilaDeal } from "./lineas";
+import { asignarLinea, insertarLinea, lineaVigente, recalcularDealPorLineas, type Actor, type FilaDeal } from "./lineas";
 import { reajustarFechaLimiteAlInicio } from "./pago";
 
 // Piso más alto del núcleo de dinero: coordina líneas, abonos, comisión y etapa; nadie de ese núcleo lo importa.
@@ -152,4 +152,31 @@ export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: st
     throw new ErrorDeApp("Una línea con abonos no se puede quitar; anúlala.", 409);
   }
   return anularLinea(tx, entrada);
+}
+
+/**
+ * «Asignar una línea y recalcular la venta»: la alta con su fecha límite, el reemplazo opcional de una línea vigente
+ * del mismo deal y la venta al día. La ficha del deal y el MCP importan esta misma función. Quien llama abre la
+ * transacción: sin ella, un fallo a mitad deja una línea sin recalcular. Devuelve la línea nueva.
+ */
+export async function asignarLineaYRecalcular(tx: Db, entrada: {
+  deal: FilaDeal;
+  skuId: string;
+  valorVendidoUsd?: number;
+  reemplazaLineaId?: string;
+} & Actor) {
+  const { reemplazaLineaId, ...alta } = entrada;
+  const actor: Actor = { actorId: entrada.actorId, etiqueta: entrada.etiqueta, origen: entrada.origen, reversionId: entrada.reversionId };
+  const linea = await asignarLinea(tx, alta);
+  if (reemplazaLineaId) {
+    const [reemplazada] = await tx.select({ id: dealLineas.id }).from(dealLineas).where(and(
+      eq(dealLineas.id, reemplazaLineaId),
+      eq(dealLineas.dealId, entrada.deal.id),
+      vigente(dealLineas),
+    ));
+    if (!reemplazada) throw new ErrorDeApp("La línea a reemplazar no es una línea vigente de este deal.", 409);
+    await quitarLinea(tx, { deal: entrada.deal, lineaId: reemplazada.id, ...actor });
+  }
+  await actualizarVentaTrasCambiarLineas(tx, entrada.deal.id, actor);
+  return linea;
 }
