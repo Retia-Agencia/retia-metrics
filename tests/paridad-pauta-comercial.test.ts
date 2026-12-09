@@ -118,7 +118,7 @@ describe("I-1: fórmulas del Excel de la tabla semanal", () => {
     await sembrar();
     const vista = await cargarPautaSemanal(db, { programId, rango: SEMANA_1, hoy: HOY, cohorteId: null });
     expect(total(vista, "show_por_cita").cobertura).toMatchObject({ estado: "parcial", razon: "2 sin resultado" });
-    expect(total(vista, "ventas_sobre_llamadas").cobertura.estado).toBe("ok");
+    expect(total(vista, "ventas_sobre_llamadas").cobertura).toMatchObject({ estado: "parcial", razon: "2 sin resultado" });
     expect(total(vista, "ventas_sobre_citas").cobertura.estado).toBe("ok");
   });
 });
