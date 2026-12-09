@@ -215,8 +215,20 @@ conectado por OAuth todavía.
    token personal.
 3. Fase 3 (ChatGPT): necesita una cuenta de ChatGPT con modo desarrollador y probar contra producción. Se decide con Mani
    si se hace o se descarta.
-4. `npm run test:humo` de la pantalla de consentimiento: solo contra `dev:local` y con una excepción de Mani a
-   `docs/agents/feedback-loops.md:25`.
+
+**8-dic (decisión de Mani): test:humo reemplazado por el recorrido a mano.** Se hizo en `dev:local` desde el navegador,
+con usuarios sembrados y el cliente CIMD real de Claude Code (`https://claude.ai/oauth/claude-code-client-metadata`, que
+devuelve el código a un puerto loopback; ningún código salió de la máquina):
+- **Closer (`mani.closer`), celular a 375 px:** la pantalla dice «Claude Code quiere usar el CRM como … (Closer)» y
+  «Podrá consultar y proponer cambios que tú confirmas». No hay desborde horizontal, «Permitir» y «Cancelar» van
+  apilados a todo el ancho, y el código vuelve con `state` e `iss`. Con el token: escritura, 16 herramientas, 40
+  acciones. `anotar` con vista previa y confirmación crea la actividad, y el rastro en `change_log` dice `mcp`. Después,
+  «Desconectar» en Mi espacio › Info › Conexiones de IA (pide confirmación) da 401 en `tools/list` y 400 en el refresh.
+- **Gerente, escritorio:** «Cancelar» vuelve con `error=access_denied` y el mismo `state`. «Permitir» da un token de
+  escritura con 20 herramientas, y la vista previa de un cambio funciona. Después, el developer lo revoca desde Ajustes ›
+  Usuarios («1 conexión de IA activa» › Revocar): 401 y 400, y el rastro en `change_log` queda a nombre del developer.
+- **Hallazgo menor, sin arreglar:** en el celular, los botones del consentimiento miden 32 px de alto, por debajo de
+  los 44 px recomendados para el toque.
 
 ## Done cuando
 
@@ -227,8 +239,10 @@ conectado por OAuth todavía.
       Mani; no se parcha por cliente).
 - [x] Desconectar desde Mi espacio o revocar desde Ajustes › Usuarios corta en la siguiente llamada.
   *8-dic: recorrido local, 401 en `tools/list` y 400 en el refresh (ver Avance 8-dic).*
-- [ ] Tests de arriba en verde; typecheck, lint y `npm run build` limpios; recorrido de la pantalla de consentimiento
+- [x] Tests de arriba en verde; typecheck, lint y `npm run build` limpios; recorrido de la pantalla de consentimiento
       en escritorio y celular (`npm run test:humo` sigue verde).
+  *8-dic (decisión de Mani): test:humo reemplazado por el recorrido a mano (ver Avance 8-dic). Tests, typecheck, lint y
+  build los cubre el CI de cada PR (#247 y #249 en verde).*
 - [x] Los cinco puntos de "Antes de abrir el MCP a otros roles" resueltos y probados.
   *Avance 9-nov: caducidad, retención a 90 días, paginación del tablero y la cartera, margen del tope documentado y forja por rol en `tests/mcp-roles.test.ts`. La bandeja se paginó el 8-dic (#249).*
 - [x] `docs/operations.md` con la guía de conexión; tracker y `status:` iguales.
