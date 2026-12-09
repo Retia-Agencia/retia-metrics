@@ -19,6 +19,8 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 - **Michael ya salió:** media va directo con su equipo y el visto bueno de Daniel Tovar.
 - Los recorridos con cuentas ajenas no se hacen: se usa `dev:local` con el usuario sembrado del mismo rol.
 - La alerta de Health de Comunícate con Confianza se deja sonar (Mani, 8-dic).
+- **Cerrado, no volver a preguntar:** TRM del 3 y 8-sep (cargada, `tasas_cambio` empieza el 27-ago), `test:humo` (Mani decidió no correrlo)
+  y el aviso a Daniel Tovar sobre los meses cerrados (456) y la comparación del ROAS.
 
 ## Frentes abiertos
 
@@ -39,8 +41,7 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 | 23-dic | Medir `leida_en` de las novedades de Calendly y evaluar qué se marca y por qué canal | decisión 5 |
 | Diciembre | Mani apaga a mano las pestañas de gestión de las hojas | ticket 082 |
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
-| Sin fecha | `DROP` de `confirmada_en` y `roas_real` en `proyecciones_roas`, con el ok de Mani | ADR 0126, enmienda |
-| Sin fecha | Mani le avisa a Daniel Tovar que se quitó la comparación del ROAS proyectado con el real, que él pidió el 3-nov | ADR 0126, enmienda |
+| Con el deploy del #276 vivo | Aplicar la migración 0182 (`DROP` de `confirmada_en` y `roas_real`); ok de Mani el 9-dic | ADR 0126, enmienda |
 | Enero | Entrega del CRM | |
 
 ## Sueltos sin ticket
@@ -50,7 +51,6 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 - «Registrar contacto» sin nota no hace nada ni avisa.
 - Un programa ajeno muestra la pantalla de 404 pero responde HTTP 200.
 - `docs/pruebas-operacion-comercial.md` está desactualizado.
-- `test:humo` no corre en el CI (ADR 0083).
 
 Salen de las entradas del 8 y 9-dic; antes de arreglar uno, reproducirlo.
 
