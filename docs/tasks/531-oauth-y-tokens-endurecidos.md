@@ -3,7 +3,7 @@ id: 531
 etapa: mcp
 serves: "ADR 0119 punto 12 (sin texto libre guardado) · RFC 9700 §4.14.2 (detección de reúso del refresh) · restricciones.md (secretos) · hallazgos del brief del MCP del 9-dic"
 depends: [383]
-status: todo
+status: en curso
 ---
 
 # 531 · OAuth y tokens endurecidos antes de que se conecte todo el equipo
@@ -22,7 +22,7 @@ Las migraciones (B y C) se aplican con el ok de Mani, después del deploy del c�
 
 ## Done cuando
 - [ ] A: test con un `lookup` que cambia de respuesta: el `fetch` usa la dirección verificada.
-- [ ] B: test: el refresh anterior revoca la conexión; el vigente rota como hoy (`tests/oauth-flujo.test.ts`).
-- [ ] C: ningún token personal sin vencimiento en producción (consulta de solo lectura anotada aquí).
+- [x] B: test: el refresh anterior revoca la conexión; el vigente rota como hoy (`tests/oauth-flujo.test.ts`).
+- [x] C: ningún token personal sin vencimiento en producción (consulta de solo lectura anotada aquí). 9-dic: consulta de solo lectura en producción, 0 tokens personales sin vence_en tras la 0178.
 - [ ] D: retención de 7 días con su test en `retencion`.
 - [ ] E: procedimiento en `docs/operations.md`.

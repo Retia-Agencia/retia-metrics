@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { mcpTokens, oauthCodigos, users } from "@/lib/db/schema";
+import { mcpTokens, oauthClientes, oauthCodigos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { validarPeticionDeAutorizar } from "@/lib/oauth/autorizar";
 import { crearCodigoDeAutorizacion } from "@/lib/oauth/codigos";
@@ -67,12 +67,32 @@ describe("flujo OAuth MCP", () => {
     expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(inicial.refresh_token) })).status).toBe(400);
   });
 
-  it("el refresh viejo tras rotar responde invalid_grant", async () => {
+  it("el refresh viejo dentro de la gracia responde invalid_grant sin cortar la conexión (reintento del cliente)", async () => {
     const inicial = await cuerpo(await canjear(await codigo()));
-    await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(inicial.refresh_token) });
+    const rotado = await cuerpo(await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(inicial.refresh_token) }));
     const repetido = await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(inicial.refresh_token) });
     expect(repetido.status).toBe(400);
     expect(await cuerpo(repetido)).toMatchObject({ error: "invalid_grant" });
+    expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(rotado.refresh_token) })).status).toBe(200);
+  });
+
+  it("el refresh viejo fuera de la gracia es reúso: revoca la conexión y el vigente deja de servir (RFC 9700 §4.14.2)", async () => {
+    const inicial = await cuerpo(await canjear(await codigo()));
+    const rotado = await cuerpo(await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(inicial.refresh_token) }));
+    await db.update(mcpTokens).set({ rotadoEn: new Date(Date.now() - 60_000) });
+    const reusado = await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(inicial.refresh_token) });
+    expect(await cuerpo(reusado)).toMatchObject({ error: "invalid_grant" });
+    expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(rotado.refresh_token) })).status).toBe(400);
+    expect((await mcp(String(rotado.access_token))).status).toBe(401);
+  });
+
+  it("un cliente bloqueado no canjea código ni rota refresh", async () => {
+    const previo = await cuerpo(await canjear(await codigo()));
+    await db.insert(oauthClientes).values({ clientId, nombre: "Cliente", redirectUris: [redirectUri], bloqueadoEn: new Date() });
+    const canje = await canjear(await codigo());
+    expect(await cuerpo(canje)).toMatchObject({ error: "invalid_client" });
+    const rotacion = await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(previo.refresh_token) });
+    expect(await cuerpo(rotacion)).toMatchObject({ error: "invalid_client" });
   });
 
   it("rechaza PKCE malo, código vencido, otro redirect, otro cliente y resource ajeno", async () => {
