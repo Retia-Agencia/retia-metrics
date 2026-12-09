@@ -3,7 +3,7 @@ id: 387
 etapa: mcp
 serves: "ADR 0119 · docs/mcp.md §7 y §8 · pedido de Mani del 7-nov: ver y administrar el MCP sin abrir el código, y gráficas dentro del chat"
 depends: [348, 385]
-status: idea  # 8-dic (decisión de Mani): se mantiene; se retoma con la guía de onboarding del MCP
+status: descartado  # 9-dic (decisión de Mani): se descarta entero; lo que sirve de él (medir el uso, robustez) vive en el 528 al 531
 ---
 
 # 387 — El MCP del CRM: administración visual, evaluación de descubrimiento y visualizaciones en el chat

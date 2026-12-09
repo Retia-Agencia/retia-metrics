@@ -24,6 +24,17 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 9-dic (mañana) · MCP: brief de estado, 387 descartado y la robustez en tickets 528 a 532 (sesión del MCP)
+- **Brief:** «Estado del MCP del CRM de Retia» (https://claude.ai/artifact/AbmprX3gWaaMdVH8FQZmbn): qué puede cada rol, uso real,
+  arquitectura, consultas, cambios, concurrencia, seguridad, guardianes y deuda. #251 (botones de 44 px en móvil, `escribeEnMcp`
+  sin cast, aviso de página fuera de rango en la bandeja) y #253 (comentario de la puerta `ficha`) en main; docs al día (e3312749).
+- **Decisiones de Mani:** 387 descartado. Los reportes de fallas del MCP los recibe quien reemplace a Mani (aún sin nombre); la
+  guía de onboarding lo dice así.
+- **Pedido de Mani:** todo el equipo usará el MCP, así que los hallazgos se corrigen con prioridad: 528 (Hub y listas sin fuerza
+  bruta), 529 (un deploy no rompe a los clientes conectados), 530 (Calendly sin citas huérfanas), 531 (OAuth endurecido; dos
+  migraciones con ok de Mani) y 532 (cobertura de las 59 pendientes, por grill).
+- **Al salir Mani:** revocar su token personal y sus conexiones OAuth desde Ajustes › Usuarios.
+
 ### 9-dic (madrugada) · Operación del closer, cierre: 280 done, #252 en main, 446 con revisión programada (orquestadora)
 - **280 done:** en producción ya hubo 20 reagendas de closers desde la ficha (Nicolás 10, Dana 5, Andrea 4, Maru 1); 15
   nacen con huella de Calendly sin duplicado, y los webhooks de Calendly traen la nueva con Meet y la vieja cancelada por el

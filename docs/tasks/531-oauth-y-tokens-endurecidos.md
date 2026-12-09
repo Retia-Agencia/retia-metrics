@@ -1,0 +1,28 @@
+---
+id: 531
+etapa: mcp
+serves: "ADR 0119 punto 12 (sin texto libre guardado) · RFC 9700 §4.14.2 (detección de reúso del refresh) · restricciones.md (secretos) · hallazgos del brief del MCP del 9-dic"
+depends: [383]
+status: todo
+---
+
+# 531 · OAuth y tokens endurecidos antes de que se conecte todo el equipo
+
+## Por qué y qué se hace
+
+| # | Hallazgo (9-dic) | Arreglo | ¿Migración? |
+|---|---|---|---|
+| A | La verificación de DNS del documento del cliente (CIMD) y el `fetch` son llamadas separadas (`lib/oauth/cimd.ts:83-87`): un DNS que cambia entre las dos (rebinding) podría apuntar el `fetch` a una dirección privada | El `fetch` se conecta a la dirección ya verificada (un `lookup` fijo en el agente HTTP) | No |
+| B | Reusar un refresh viejo da `invalid_grant` pero no corta la conexión; solo el código reusado la corta (`lib/oauth/emision.ts:51-70`) | Guardar el hash del refresh anterior al rotar; si llega, se revoca la conexión entera (RFC 9700 §4.14.2) | Sí: una columna en `mcp_tokens` |
+| C | El token personal del developer anterior al 383 no vence (`vence_en` nulo; `lib/mcp/token.ts:132`) | Fijarle `creado_en + 365 días` y exigir `vence_en` en todo token personal (`CHECK`) | Sí: dato y `CHECK` |
+| D | La vista previa guarda los argumentos completos, notas incluidas, 90 días tras vencer (`lib/retencion/retencion.ts:15`), contra el ADR 0119 punto 12 | Bajar a 7 días tras vencer. El reintento de una confirmación ocurre dentro de los 10 minutos de la vista previa, y el rastro de lo aplicado vive en `change_log`; 7 días alcanzan para revisar una escritura dudosa de la semana | No |
+| E | No hay forma de bloquear un cliente OAuth salvo SQL (`oauth_clientes.bloqueado_en` solo se lee) | Sin pantalla: es raro y de emergencia. Se documenta el procedimiento en `docs/operations.md` (bloquear el cliente y revocar sus conexiones) | No |
+
+Las migraciones (B y C) se aplican con el ok de Mani, después del deploy del código (regla de migraciones en dos tiempos).
+
+## Done cuando
+- [ ] A: test con un `lookup` que cambia de respuesta: el `fetch` usa la dirección verificada.
+- [ ] B: test: el refresh anterior revoca la conexión; el vigente rota como hoy (`tests/oauth-flujo.test.ts`).
+- [ ] C: ningún token personal sin vencimiento en producción (consulta de solo lectura anotada aquí).
+- [ ] D: retención de 7 días con su test en `retencion`.
+- [ ] E: procedimiento en `docs/operations.md`.

@@ -1,0 +1,37 @@
+---
+id: 532
+etapa: mcp
+serves: "lib/mcp/cobertura.ts (trinquete TOPE_DE_PENDIENTES_DEL_MCP = 59) · pedido de Mani del 9-dic: el MCP cubre todo el scope que debe"
+depends: [386]
+status: por grill  # 9-dic: propuesta abajo, decide Mani
+---
+
+# 532 · Cobertura del MCP: cada capacidad pendiente se expone o queda fuera con razón
+
+## Por qué
+`lib/mcp/cobertura.ts` tiene 59 capacidades `pendiente`: ni expuestas ni declaradas fuera. Mientras sigan así, `capacidades` le
+dice a cada persona «todavía solo en la app» y nadie sabe si algún día llegan. «Todo el scope que debe» exige cerrar cada una:
+o se expone como acción, o pasa a `fuera` con su razón, y el trinquete baja a 0.
+
+## Propuesta (9-dic, para que Mani decida)
+
+| Grupo | Capacidades | Propuesta | Razón |
+|---|---|---|---|
+| Notas de cohorte | 1 | Exponer | Texto de gerencia, sin efecto externo, se pide naturalmente en un chat |
+| Plan de inversión diario de Meta (tramos) | 2 | Exponer | El paid trafficker ajusta presupuesto conversando; es dato del CRM, no toca Meta |
+| Valores de catálogo (agregar, renombrar, propiedad, desactivar, reactivar, borrar sin uso) | 6 | Exponer | Mantenimiento de gerencia, reversible, sin efecto externo |
+| Recursos del programa | 4 | Exponer | Igual que catálogo |
+| Media (piezas, personas creadoras, enlaces fijos, tipos) | 8 | Fuera | Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker) |
+| Integraciones y Meta (vincular, activar, desactivar, sincronizar, probar, conversiones, integración del programa, reprocesar entrega) | 8 | Fuera | Credenciales, efecto externo y verificación visual; raras y de alto impacto |
+| Calendly y perfil (membresía, dirección adicional, espacio propio, perfil, identificador comercial, asignación rotativa) | 7 | Fuera | Configuración de una vez por persona, con conexión a terceros |
+| Dinero (plataformas y enlaces de pago, SKU del enlace) | 11 | Fuera | Un enlace de pago mal creado cobra mal; se configura mirando la pantalla |
+| Programa y fuentes (crear, activar, desactivar programa; fuentes y su mapeo; fuente principal; WhatsApp) | 11 | Fuera | Configuración estructural con validación visual |
+| Cédula de una persona (operación) | 1 | Fuera | Decidido en el 517: sin acción MCP por ahora |
+
+Resultado si se aprueba: 13 acciones nuevas, 46 `fuera` con razón y el trinquete en 0.
+
+## Done cuando
+- [ ] Mani aprueba o corrige la tabla.
+- [ ] Las expuestas son acciones con vista previa, su `puede` central y su test de alcance (`tests/mcp-acciones-alcance.test.ts`).
+- [ ] Las demás pasan a `fuera` con su razón en `cobertura.ts`.
+- [ ] `TOPE_DE_PENDIENTES_DEL_MCP = 0`.
