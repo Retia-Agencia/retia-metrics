@@ -76,14 +76,17 @@ describe("flujo OAuth MCP", () => {
     expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(rotado.refresh_token) })).status).toBe(200);
   });
 
-  it("el refresh viejo fuera de la gracia es reúso: revoca la conexión y el vigente deja de servir (RFC 9700 §4.14.2)", async () => {
-    const inicial = await cuerpo(await canjear(await codigo()));
-    const rotado = await cuerpo(await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(inicial.refresh_token) }));
-    await db.update(mcpTokens).set({ rotadoEn: new Date(Date.now() - 60_000) });
-    const reusado = await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(inicial.refresh_token) });
+  it("un refresh ya rotado fuera de la gracia es reúso, aunque haya habido otra rotación después: revoca la conexión (RFC 9700 §4.14.2)", async () => {
+    const r1 = await cuerpo(await canjear(await codigo()));
+    const r2 = await cuerpo(await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(r1.refresh_token) }));
+    const r3 = await cuerpo(await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(r2.refresh_token) }));
+    const { hashDeToken } = await import("@/lib/mcp/token");
+    await db.update(mcpTokens).set({ rotadoEn: new Date(Date.now() - 60_000) })
+      .where(eq(mcpTokens.refreshHash, hashDeToken(String(r3.refresh_token))));
+    const reusado = await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(r1.refresh_token) });
     expect(await cuerpo(reusado)).toMatchObject({ error: "invalid_grant" });
-    expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(rotado.refresh_token) })).status).toBe(400);
-    expect((await mcp(String(rotado.access_token))).status).toBe(401);
+    expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(r3.refresh_token) })).status).toBe(400);
+    expect((await mcp(String(r3.access_token))).status).toBe(401);
   });
 
   it("un cliente bloqueado no canjea código ni rota refresh", async () => {

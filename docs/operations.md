@@ -315,9 +315,10 @@ el traslado y la migración de la etapa 7. `sync_runs` se borró de la base el 1
   valer si la persona se desactiva en Ajustes › Usuarios. Si un token se filtra: revócalo y emite otro; no hay forma de
   recuperar el valor porque solo se guarda su hash.
 - **Bloquear un cliente OAuth (emergencia, 531):** no hay pantalla, por decisión: es raro y de emergencia. Se hace por
-  SQL con la URL directa de la base (`DATABASE_URL_DIRECTA`) y es el único camino. Hoy `bloqueado_en` solo lo lee el
-  documento del cliente (autorizar de nuevo); que el endpoint de tokens también rechace clientes bloqueados llega con
-  la parte B del 531 (otro PR). Por eso se cortan también los códigos y las conexiones vivas:
+  SQL con la URL directa de la base (`DATABASE_URL_DIRECTA`) y es el único camino. `bloqueado_en` lo leen el documento
+  del cliente (autorizar de nuevo) y el endpoint de tokens, que rechaza con `invalid_client` el canje del código y la
+  rotación del refresh. Un access token ya emitido sigue valiendo hasta que vence (1 hora) o se revoca. Por eso se
+  cortan también los códigos y las conexiones vivas:
 
   ```sql
   -- 1. Copia el client_id exacto
