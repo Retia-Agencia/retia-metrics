@@ -4,7 +4,7 @@ import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import { crearDealAMano, dealAbiertoDe, DealYaAbierto, ETAPA_DE_ENTRADA, leadDeLaAlta, type DealCreado, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { ensayar } from "./ensayo";
-import { huellaDeEstado } from "./huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 

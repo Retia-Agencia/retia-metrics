@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { huellaDeEstado } from "@/lib/mcp/acciones/huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 
 /**
  * Lecturas de las notas de una cohorte para las acciones del MCP (ticket 532): el estado que se muestra antes de confirmar y la huella que detecta un

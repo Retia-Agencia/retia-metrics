@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { programs, recursos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { huellaDeEstado } from "@/lib/mcp/acciones/huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 
 /**
  * Lecturas de recursos del programa para las acciones del MCP (ticket 532): el estado que se muestra antes de confirmar y la huella que detecta un

@@ -1,7 +1,6 @@
-import { createHash } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { dealLineas, deals, leads, skus } from "@/lib/db/schema";
-import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
+import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -61,5 +60,5 @@ export async function huellaDeAccionLineas(db: Db, dealId: string, opciones?: { 
   const base = await huellaDeAccionAbonos(db, dealId, opciones);
   if (!base) return null;
   const lineas = await lineasDelDeal(db, dealId, opciones?.bloquear === true);
-  return createHash("sha256").update(textoDeBitacora({ base, lineas }) ?? "null").digest("hex");
+  return huellaDeEstado({ base, lineas });
 }

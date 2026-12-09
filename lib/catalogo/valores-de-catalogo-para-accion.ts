@@ -1,6 +1,6 @@
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
-import { huellaDeEstado } from "@/lib/mcp/acciones/huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 import type { FilaCatalogo } from "./molde";
 import { definicionDeCatalogo } from "./valores-de-catalogo";
 

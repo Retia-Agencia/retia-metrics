@@ -3,7 +3,7 @@ import { cuentasPublicitarias, planInversion } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { monto } from "@/lib/format";
-import { huellaDeEstado } from "@/lib/mcp/acciones/huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 
 /**
  * Lecturas de los tramos del plan de inversión diario para las acciones del MCP (ticket 532): el estado que se muestra antes de confirmar y la huella que detecta un
