@@ -314,18 +314,20 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
 **Cambiar la salida de una herramienta** (agregar, quitar o renombrar un campo de su `outputSchema`): las salidas se
 declaran `.strict()` y el servidor las valida estrictas antes de responder (`herramienta.salida.safeParse`), así la deriva
 propia sigue fallando en el CI y en ejecución. Pero el esquema que se **publica** en `tools/list` pasa por
-`esquemaPublicado` (`lib/mcp/esquema-publicado.ts`) y no lleva `additionalProperties:false` en ningún nivel (ticket 529).
-El cliente valida `structuredContent` contra el esquema que leyó **al conectarse**; el servidor no avisa del cambio (sin
+`esquemaPublicado` (`lib/mcp/esquema-publicado.ts`) y solo describe forma, tipos y descripciones: sin `required`, sin
+`enum` ni `const` (sus valores quedan en la descripción como «Valores conocidos: …»), con todo tipo admitiendo `null`, sin
+restricciones de valor (`pattern`, `minimum`, `maxLength`…) y sin `additionalProperties:false` (tickets 529 y 536). La
+raíz objeto conserva `type: "object"` porque el SDK la envolvería en `{result}` si no. El cliente valida
+`structuredContent` contra el esquema que leyó **al conectarse**; el servidor no avisa del cambio (sin
 `notifications/tools/list_changed`, es sin estado, ADR 0119).
-- **Agregar un campo** ya no obliga a reconectar: un cliente con el esquema viejo acepta la respuesta con el campo nuevo
-  (el cliente verá el campo solo cuando reconecte). Caso que lo motivó, 8-dic: `resumen_del_hub` ganó
-  `norte.desglose_por_sku` en #225 y las sesiones abiertas rechazaron la respuesta hasta reconectar.
-- **Lo que sigue rompiendo a los clientes abiertos:** quitar un campo, renombrarlo, cambiarle el tipo, agregar un valor a un
-  enum o literal (el cliente rechaza el valor que no conoce) y volver un campo nulo u opcional (rechaza el `null` o la
-  ausencia). Al cerrar ese cambio, decir en el handoff que los clientes abiertos deben reconectar (sesión
-  nueva o reconexión del conector).
-- **Los clientes conectados antes del deploy del ticket 529 conservan el esquema estricto** que leyeron: tras ese merge todos
-  reconectan una sola vez; desde entonces, agregar un campo ya no lo exige.
+- **Ya no rompen a los clientes abiertos (536):** agregar, quitar, renombrar, volver opcional o volver nulo un campo, y
+  agregar un valor a un enum o literal. Casos que lo motivaron: `resumen_del_hub` ganó `norte.desglose_por_sku` (8-dic) y
+  el 534 cambió `cohorte_de_destino` (9-dic); las sesiones abiertas rechazaron la respuesta hasta reconectar.
+- **Lo único que rompe es cambiarle el tipo a un campo existente** (texto a número, objeto a lista). La regla: crear un
+  campo nuevo con otro nombre y conservar el viejo; no reutilizar el nombre con otro tipo. Si no hay más remedio, decir
+  en el handoff que los clientes abiertos deben reconectar (sesión nueva o reconexión del conector).
+- **Los clientes conectados antes del deploy del ticket 536 conservan el esquema estricto** que leyeron: tras ese deploy
+  todos reconectan una sola vez; desde entonces ninguno de los cambios de arriba lo exige.
 - Si un cliente rechaza una respuesta, distinguir caché de desfase real: abrir una conexión nueva contra `/api/mcp`
   (`tools/list` y `tools/call`) y comparar las llaves del esquema con las de `structuredContent`; si coinciden, es el
   caché del cliente.

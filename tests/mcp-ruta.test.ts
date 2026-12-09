@@ -11,6 +11,7 @@ import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal, revocarToken } from "@/lib/mcp/token";
 import { purgarLlamadasAntiguas } from "@/lib/mcp/bitacora";
 import { programasVisiblesMcp } from "@/lib/mcp/herramientas/programas";
+import { ETAPAS } from "@/lib/deals/etapas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
@@ -163,19 +164,44 @@ describe("ruta MCP real", () => {
     expect(JSON.stringify(salida)).not.toMatch(/"(?:programId|id|activo)"\s*:/);
   });
 
-  it("ningún esquema de salida publicado en tools/list cierra las propiedades, a ningún nivel", async () => {
-    const cerrados = (esquema: unknown, ruta = "$"): string[] => {
-      if (Array.isArray(esquema)) return esquema.flatMap((x, i) => cerrados(x, `${ruta}[${i}]`));
-      if (esquema === null || typeof esquema !== "object") return [];
-      return Object.entries(esquema).flatMap(([clave, valor]) =>
-        clave === "additionalProperties" && valor === false ? [ruta] : cerrados(valor, `${ruta}.${clave}`));
+  it("el esquema de salida publicado en tools/list solo describe: sin required, enum, const, restricciones ni propiedades cerradas, todo tipo admite null y los enum quedan en la descripción", async () => {
+    const MAPAS = ["properties", "patternProperties", "$defs", "definitions"];
+    const HIJOS = ["items", "prefixItems", "additionalProperties", "not", "if", "then", "else", "anyOf", "oneOf", "allOf"];
+    const PROHIBIDAS = [
+      "required", "enum", "const", "pattern", "format", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
+      "minLength", "maxLength", "minItems", "maxItems", "uniqueItems", "multipleOf",
+    ];
+    const esObjeto = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
+    // Las llaves de properties y similares son nombres de campo: solo se recorren sus valores como esquemas.
+    // La raíz objeto conserva type "object" a propósito (el SDK envolvería la salida si no) y la envoltura `{result}` de
+    // una salida que no es objeto trae su propio `required`: ambas son del SDK, no del esquema publicado.
+    const violaciones = (nodo: unknown, ruta = "$"): string[] => {
+      if (Array.isArray(nodo)) return nodo.flatMap((x, i) => violaciones(x, `${ruta}[${i}]`));
+      if (!esObjeto(nodo)) return [];
+      const aqui: string[] = [];
+      const raiz = ruta === "$";
+      for (const palabra of PROHIBIDAS) if (palabra in nodo && !(raiz && palabra === "required" && "result" in (nodo.properties as object))) aqui.push(`${ruta}: ${palabra}`);
+      if (nodo.additionalProperties === false) aqui.push(`${ruta}: additionalProperties:false`);
+      if ("type" in nodo && !(raiz && nodo.type === "object")) {
+        const tipos = Array.isArray(nodo.type) ? nodo.type : [nodo.type];
+        if (!tipos.includes("null")) aqui.push(`${ruta}: type sin null`);
+      }
+      for (const clave of MAPAS) {
+        const mapa = nodo[clave];
+        if (esObjeto(mapa)) for (const [nombre, hijo] of Object.entries(mapa)) aqui.push(...violaciones(hijo, `${ruta}.${clave}.${nombre}`));
+      }
+      for (const clave of HIJOS) if (clave in nodo) aqui.push(...violaciones(nodo[clave], `${ruta}.${clave}`));
+      return aqui;
     };
     const listado = await json(await post("tools/list", {}, tokenCloser.valor));
     const herramientas = (listado.result as { tools: { name: string; outputSchema?: unknown }[] }).tools;
     expect(herramientas.length).toBeGreaterThan(10);
     for (const herramienta of herramientas) {
-      expect(cerrados(herramienta.outputSchema), herramienta.name).toEqual([]);
+      expect(violaciones(herramienta.outputSchema), herramienta.name).toEqual([]);
     }
+    // Un enum conocido (las etapas del deal) conserva sus valores en la descripción del esquema publicado.
+    const tablero = herramientas.find((herramienta) => herramienta.name === "tablero_de_deals");
+    expect(JSON.stringify(tablero?.outputSchema)).toContain(`Valores conocidos: ${ETAPAS.join(", ")}.`);
   });
 
   it("sin token, falso, revocado o de usuario inactivo responde 401 vacío con challenge", async () => {
