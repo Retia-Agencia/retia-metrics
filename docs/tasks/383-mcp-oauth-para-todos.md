@@ -85,8 +85,8 @@ Quienes usan el CRM no son técnicos: nadie debería copiar un token. Con este t
 - Con sesión: **pantalla de consentimiento** en Tinta (`docs/structure.md` §9): "**Claude** quiere usar el CRM como
   **Ana Pérez (Closer)**", qué podrá hacer (solo consultar / consultar y hacer cambios con tu confirmación), y dos
   botones. Para no técnicos: nada de "scope", "client_id" ni URLs crudas en la pantalla (N5).
-- El scope `escritura` solo se ofrece si el rol puede escribir algo (`trabajaLeads`, `marcaOnboarding` o
-  `esAccesoTotal`); si no, se concede `lectura` aunque el cliente pida más.
+- El scope `escritura` solo se ofrece si alguna acción del registro `ACCIONES` pasa su `puede` para el sujeto
+  (`escribeEnMcp`, ticket 386; ya no es una lista de roles); si no, se concede `lectura` aunque el cliente pida más.
 - Validar que `resource` sea la URL canónica del MCP (`https://<host>/api/mcp`, sin barra final). Otra cosa: error.
 - Al aceptar: código de autorización de un solo uso, **10 minutos**, guardado con hash en **`oauth_codigos`**
   (`hash`, `user_id`, `client_id`, `redirect_uri`, `code_challenge`, `scope`, `resource`, `vence_en`, `usado_en`).
@@ -147,7 +147,7 @@ nullable, sin reescribir las existentes.
 - `resource` de otro servidor → rechazado; token emitido para otro `resource` → 401 en `/api/mcp`.
 - Refresh viejo tras rotar → rechazado. Refresh tras 90 días sin uso → rechazado.
 - Usuario desactivado → su refresh y su acceso dejan de servir en la siguiente llamada.
-- Scope: un paid trafficker que pide `escritura` recibe `lectura`.
+- Scope: un paid trafficker que pide `escritura` la recibe (ADR 0150, ticket 386); media, sin acciones, recibe `lectura`.
 - CIMD: cada regla anti-SSRF con su caso (http, IP privada, documento gigante, redirect a otro host, `redirect_uri`
   que no está en el documento).
 - Ningún secreto (código, acceso, refresh) aparece en `change_log`, en la bitácora ni en una respuesta que no sea la de
