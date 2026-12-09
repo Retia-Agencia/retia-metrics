@@ -3,7 +3,7 @@ id: 414
 etapa: pauta
 serves: "docs/paid-media-excels-2026-11-10.md §5 opción B y §6 · pedido de Dani Rodríguez (7-nov): sección diaria · docs/diseno-cifra-y-pauta.md §4.3"
 depends: [412, 419]
-status: en main  # 8-dic (auditoría): código en main (#175 y anteriores); falta comparar contra el boceto y decidir el chip del cambio
+status: done  # 9-dic (decisión de Mani): Mani acepta la tabla como está; el chip «Cambio contra el día anterior» queda fijo (la comparación va siempre)
 ---
 
 # 414 — Tabla de Pauta por día
@@ -30,7 +30,7 @@ status: en main  # 8-dic (auditoría): código en main (#175 y anteriores); falt
   *(12-nov: `tests/pauta-semanal.test.ts` › «414»: inversión, agendadas, agendas de Meta, ventas y vendido suman la semana;
   CPM, CTR y llegada suman sus partes; el costo de la semana es el gasto de los días entre sus agendas, porque un día con 0
   agendas no tiene costo.)*
-- [ ] Por día con "en curso", "Parcial" y CSV; igual al boceto. *(Hecho: «en curso», «Parcial» en Comercial de la columna
+- [x] **9-dic (decisión de Mani): Mani acepta la tabla como está; el chip «Cambio contra el día anterior» queda fijo (la comparación va siempre).** Por día con "en curso", "Parcial" y CSV; igual al boceto. *(Hecho: «en curso», «Parcial» en Comercial de la columna
   que contiene hoy, CSV `pauta-diaria-…csv` y textos de la celda en día. **Falta** compararlo lado a lado con el boceto.)*
 - [x] **(Enmienda 13-nov, H-3 de `docs/reportes/revision-hub-metricas-mcp-2026-11-13.md`.) Toda celda que abre una lista
   cuenta lo mismo que su lista.** Deuda escrita en el handoff del 11-nov: "ninguna otra celda de la tabla semanal tiene su

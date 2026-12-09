@@ -9,7 +9,7 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 // Cada deal es una fila de la vista previa: el tope es el de `mover_etapa`, no el de la pantalla.
 const argumentos = z.object({
-  deal_ids: z.array(z.string().uuid("Deal inválido.")).min(1, "Elige al menos un deal.").max(50),
+  deal_ids: z.array(z.string().uuid("Deal inválido.")).min(1, "Elige al menos un deal.").max(50, "Máximo 50 por llamada: divídelo en tandas."),
   id_de_la_cohorte: z.string().uuid("Cohorte inválida."),
 }).strict();
 

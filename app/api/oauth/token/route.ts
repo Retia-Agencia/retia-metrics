@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { clienteOauthBloqueado } from "@/lib/oauth/clientes";
 import { buscarCodigo } from "@/lib/oauth/codigos";
 import { consumirCodigoYEmitirParOauth, revocarPorCodigo, rotarRefresh } from "@/lib/oauth/emision";
 import { urlDelRecurso } from "@/lib/oauth/origen";
@@ -25,6 +26,9 @@ export async function POST(request: Request) {
   const grant = form.get("grant_type");
   const clientId = form.get("client_id");
   if (!clientId) return error("invalid_client", "Falta client_id.");
+  // RFC 6749 §5.2: `invalid_client` y no `invalid_grant`, porque lo que falla es el cliente y no la concesión; el
+  // cliente no debe reintentar con otro código ni otro refresh. Vale para los dos grants (ticket 531).
+  if (await clienteOauthBloqueado(db, clientId)) return error("invalid_client", "El cliente OAuth está bloqueado.");
   if (grant === "authorization_code") {
     const codigoValor = form.get("code");
     const redirectUri = form.get("redirect_uri");

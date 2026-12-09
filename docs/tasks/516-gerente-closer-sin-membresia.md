@@ -3,7 +3,7 @@ id: 516
 etapa: roles
 serves: "decisión de Mani del 7-dic (opción A) · ADR 0148 · restricciones gerente-y-closer-disjuntos, capacidades-por-rol y definición única"
 depends: []
-status: en main
+status: done  # 9-dic (decisión de Mani): crear la persona de Tactical queda como operación de Alejo, fuera del ticket
 ---
 
 # 516 · El gerente que opera como closer trabaja en todo su alcance, sin membresía
@@ -32,7 +32,7 @@ deben poder hacer todo. La membresía sigue siendo la rotación del equipo (Cale
   *7-dic: mismos tests: sin capacidad o fuera del alcance no.*
 - [x] Calendly, round-robin, setter por defecto y captación no cambian.
   *7-dic: el PR #163 no toca Calendly ni round-robin.*
-- [ ] Alejo crea la persona de Tactical Investor en producción.
+- [x] **9-dic (decisión de Mani): crear la persona de Tactical queda como operación de Alejo, fuera del ticket.** Alejo crea la persona de Tactical Investor en producción.
   *8-dic (noche), lectura de producción: Alejo no es dueño de ningún deal de Tactical (sus 7 deals son de Comunicate con
   Confianza, el último del 3-nov); las 6 personas creadas a mano en Tactical el 7-dic son de Andrea Machado. Tiene
   «Opera como closer» y membresía activa en Tactical. Mensaje para Alejo en el handoff (entrada «Students, roles y configuración»). 9-dic: Mani ya le mandó el mensaje; espera su respuesta.*

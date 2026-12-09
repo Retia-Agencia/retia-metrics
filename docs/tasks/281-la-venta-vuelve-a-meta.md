@@ -3,7 +3,7 @@ id: 281
 etapa: pauta
 serves: "Cada venta de un programa le llega a Meta como Purchase con su valor, una sola vez por deal, para que la pauta optimice por ventas (Michael y Anderson, 19-oct; ADR 0097)"
 depends: [278]
-status: en main  # 8-dic (auditoría): código y migración en main, 113 Purchase enviados en producción; falta ver uno en Events Manager con su calidad de coincidencia
+status: done  # 9-dic (decisión de Mani): 113 Purchase enviados bastan como evidencia; el dataset vive en el portafolio de ComunicArte y Mani no tiene acceso (ADR 0097)
 ---
 
 # 281 — La venta vuelve a Meta (API de Conversiones)

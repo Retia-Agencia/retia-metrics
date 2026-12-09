@@ -3,7 +3,7 @@ id: 531
 etapa: mcp
 serves: "ADR 0119 punto 12 (sin texto libre guardado) · RFC 9700 §4.14.2 (detección de reúso del refresh) · restricciones.md (secretos) · hallazgos del brief del MCP del 9-dic"
 depends: [383]
-status: todo
+status: en curso
 ---
 
 # 531 · OAuth y tokens endurecidos antes de que se conecte todo el equipo
@@ -20,9 +20,18 @@ status: todo
 
 Las migraciones (B y C) se aplican con el ok de Mani, después del deploy del código (regla de migraciones en dos tiempos).
 
+## Límites conocidos
+
+- **El reúso se reconoce mientras el refresh rotado no habría vencido.** La retención borra cada fila de
+  `oauth_refrescos_rotados` al pasar su `vence_en` (90 días desde que se emitió ese refresh). Si la persona legítima
+  pasa más de eso sin usar su conexión y alguien que copió un refresh la sigue rotando, el refresh viejo que ella
+  presente ya no está guardado: responde `invalid_grant` sin revocar. Alternativa no adoptada: podar las filas solo
+  cuando la conexión muere (revocada o vencida), que guarda la historia entera de una conexión viva sin tope.
+
 ## Done cuando
-- [ ] A: test con un `lookup` que cambia de respuesta: el `fetch` usa la dirección verificada.
-- [ ] B: test: el refresh anterior revoca la conexión; el vigente rota como hoy (`tests/oauth-flujo.test.ts`).
-- [ ] C: ningún token personal sin vencimiento en producción (consulta de solo lectura anotada aquí).
-- [ ] D: retención de 7 días con su test en `retencion`.
-- [ ] E: procedimiento en `docs/operations.md`.
+- [x] A: test con un `lookup` que cambia de respuesta: el `fetch` usa la dirección verificada.
+- [x] B: test: el refresh anterior revoca la conexión; el vigente rota como hoy (`tests/oauth-flujo.test.ts`). 9-dic, PR 257: todo refresh rotado queda en `oauth_refrescos_rotados` (0179, aplicada en producción), no solo el último; reusar cualquiera fuera de 30 s desde la última rotación revoca la conexión (test de doble rotación R1→R2→R3 y reúso de R1), dentro de la gracia responde `invalid_grant` sin revocar, y la retención poda los vencidos (`tests/retencion.test.ts`).
+- [x] C: ningún token personal sin vencimiento en producción (consulta de solo lectura anotada aquí). 9-dic: consulta de solo lectura en producción, 0 tokens personales sin vence_en tras la 0178.
+- [x] D: retención de 7 días con su test en `retencion`.
+- [x] E: procedimiento en `docs/operations.md`.
+- [ ] Borrar `mcp_tokens.refresh_anterior_hash` (0178, sin uso desde la 0179) en dos tiempos: primero el deploy que deja de nombrarla en el esquema, después el `DROP COLUMN` con el ok de Mani.

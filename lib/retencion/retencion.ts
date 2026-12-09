@@ -1,5 +1,5 @@
 import { and, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
-import { entregasWebhook, mcpVistasPrevias, notificacionesCalendly, sobresCrudos } from "@/lib/db/schema";
+import { entregasWebhook, mcpVistasPrevias, notificacionesCalendly, oauthRefrescosRotados, sobresCrudos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 
 /**
@@ -12,7 +12,12 @@ import type { Db } from "@/lib/db/tipos";
  */
 export const DIAS_SOBRE_PROCESADO = 180;
 export const DIAS_NOTIFICACION = 90;
-export const DIAS_VISTA_PREVIA_MCP = 90;
+/**
+ * Los reintentos de una confirmación ocurren dentro de los 10 minutos de la vista previa y el rastro de lo aplicado
+ * vive en `change_log`; los argumentos completos (con notas de texto libre) no se guardan más de una semana
+ * tras vencer (ADR 0119 punto 12: sin texto libre guardado).
+ */
+export const DIAS_VISTA_PREVIA_MCP = 7;
 export const TAMANO_DE_LOTE = 500;
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -22,6 +27,7 @@ export interface ResumenRetencion {
   entregas: number;
   notificaciones: number;
   vistasPreviasMcp: number;
+  refrescosRotados: number;
 }
 
 /**
@@ -98,7 +104,7 @@ export async function purgarNotificacionesVencidas(db: Db, ahora: Date = new Dat
   return total;
 }
 
-/** Borra por lotes vistas previas vencidas hace más de 90 días, se hayan confirmado o no. */
+/** Borra por lotes vistas previas vencidas hace más de 7 días, se hayan confirmado o no. */
 export async function purgarVistasPreviasVencidas(db: Db, ahora: Date = new Date()): Promise<number> {
   const corte = new Date(ahora.getTime() - DIAS_VISTA_PREVIA_MCP * DIA_MS);
   let total = 0;
@@ -116,9 +122,30 @@ export async function purgarVistasPreviasVencidas(db: Db, ahora: Date = new Date
   return total;
 }
 
+/**
+ * Borra por lotes los refresh OAuth rotados cuyo vencimiento ya pasó (ticket 531): vencidos no servirían ni robados, así
+ * que guardarlos no detecta nada. Sin plazo extra: el corte es su propio `vence_en`.
+ */
+export async function purgarRefrescosRotadosVencidos(db: Db, ahora: Date = new Date()): Promise<number> {
+  let total = 0;
+  for (;;) {
+    const lote = await db.select({ hash: oauthRefrescosRotados.hash }).from(oauthRefrescosRotados)
+      .where(lt(oauthRefrescosRotados.venceEn, ahora)).limit(TAMANO_DE_LOTE);
+    if (lote.length === 0) break;
+    const borradas = await db.delete(oauthRefrescosRotados).where(and(
+      inArray(oauthRefrescosRotados.hash, lote.map((fila) => fila.hash)),
+      lt(oauthRefrescosRotados.venceEn, ahora),
+    )).returning();
+    total += borradas.length;
+    if (lote.length < TAMANO_DE_LOTE) break;
+  }
+  return total;
+}
+
 export async function aplicarRetencion(db: Db, ahora: Date = new Date()): Promise<ResumenRetencion> {
   const { sobres, entregas } = await purgarSobresVencidos(db, ahora);
   const notificaciones = await purgarNotificacionesVencidas(db, ahora);
   const vistasPreviasMcp = await purgarVistasPreviasVencidas(db, ahora);
-  return { sobres, entregas, notificaciones, vistasPreviasMcp };
+  const refrescosRotados = await purgarRefrescosRotadosVencidos(db, ahora);
+  return { sobres, entregas, notificaciones, vistasPreviasMcp, refrescosRotados };
 }

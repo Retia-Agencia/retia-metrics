@@ -90,6 +90,9 @@ Lo que pide cada cliente (verificado el 6-nov):
     resuelve antes del handler: resultado `error` y código `ENTRADA_INVALIDA:<campos>` con la ruta de cada campo que falló
     (`periodo`, `desde`...), nunca el valor ni el nombre de una clave desconocida. Sin columna nueva. El periodo de las
     herramientas acepta además un mes concreto `AAAA-MM`, que se lee con la misma función que la URL de las pantallas.
+    **Enmendado el 9-dic (ticket 529):** la bitácora es de mejor esfuerzo: un INSERT que falla se anota con `console.error` y no
+    cambia la respuesta. El tope por minuto (punto 11) cuenta las filas de esta tabla, así que si los INSERT fallan de forma
+    persistente el tope falla abierto.
 
 13. **El programa sigue siendo frontera.** Toda herramienta de lista exige programa y lo resuelve con el alcance; un
     programa ajeno responde que no existe, como el 404 de las pantallas.

@@ -3,7 +3,7 @@ id: 428
 etapa: operacion
 serves: "Mani, 13-nov (carril H de `docs/plan-reparto.md` §4): que Juanito avise a cada closer qué registros tiene pendientes · 071 · 128 · 390"
 depends: [390]
-status: en main  # 8-dic (auditoría): Juanito ya manda y confirma (128 envíos, 16-nov a 8-dic); falta preguntar a 2 closers si lo reciben, medir D-4 y revisar N8
+status: done  # 9-dic (decisión de Mani): los 128 envíos confirmados bastan; preguntar a las closers, D-4 y N8 salen del alcance
 ---
 
 # 428 — Juanito avisa por WhatsApp los registros pendientes de cada closer
@@ -39,7 +39,7 @@ falta). Cero cálculo nuevo; un concepto, un módulo (N1).
 - [x] El contrato del endpoint con lista blanca y su test (hecho 14-nov, `dc7ba64b`) (molde `tests/semaforo-endpoint.test.ts`); 401 sin secreto.
 - [x] Un closer solo recibe lo suyo (hecho 14-nov) (el dueño sale del criterio de closer del registro); un test forjado con otro closer.
 - [x] Probado de punta a punta con Juanito, y con la regla de no repetir dentro de la ventana de silencio (8-dic, solo lectura: `avisos_pendientes_closer_envios` tiene 128 filas, 5 closers, 17 días entre el 16-nov y el 8-dic, 30 de la mañana y 9 de la tarde en los últimos 7 días; el índice único `(user_id, dia, ventana)` impide repetir. Verificación previa del 17-nov arriba).
-- [ ] Regla N8 y N9; tracker y `status:` coinciden.
+- [x] **9-dic (decisión de Mani): los 128 envíos confirmados bastan; preguntar a las closers, D-4 y N8 salen del alcance.** Regla N8 y N9; tracker y `status:` coinciden.
 
 ## Decisiones (14-nov, Mani)
 - **D-1: registro pendiente = cualquier cosa que no se haya hecho en los deals que vienen de etapas anteriores**, agrupada por deal y fácil de ver lo que le falta a cada uno (no una lista suelta de citas). Incluye las citas pasadas sin resultado, y lo que ya calcula la bandeja (071) y las alertas (128): siguiente paso, comprobante por confirmar, etc. Un deal por bloque, con lo que le falta.

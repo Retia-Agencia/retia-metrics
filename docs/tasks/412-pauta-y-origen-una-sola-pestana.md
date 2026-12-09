@@ -3,7 +3,7 @@ id: 412
 etapa: pauta
 serves: "docs/paid-media-2026-11-09.md (extracción completa, briefs de las hijas y prompt de la sesión padre) · Reunión con Paid Media (Dani Rodríguez y Michael, 7-nov) · weekly con Daniel Tovar del 3-nov (docs/weekly-2026-11-03.md) · reportes de Paid Media de 30X (diario y semanal) e imagen de KPI General/Comercial/Tráfico que pasó Mani el 9-nov · ADR 0115 N1, N3 y N5 · contrato C-1 y C-2 (docs/hub.md §8)"
 depends: [355, 370, 371, 375, 377]
-status: en main
+status: done  # 9-dic (decisión de Mani): el CRM es la fuente de verdad (Q-2): el cuadre con el Excel y las 13 ventas de ComunicArte salen del ticket
 ---
 
 # 412 — Pauta y Origen, una sola pestaña: el Excel de pauta sale del CRM
@@ -124,7 +124,7 @@ migración esté en `main`.
 ## Done cuando
 
 - [x] `?seccion=origen` lleva a Pauta con la misma URL; no queda ningún enlace a la pestaña vieja.
-- [ ] La tabla semanal cuadra contra el Excel de Paid Media de una semana cerrada (Mani elige cuál), fila por fila, o
+- [x] **9-dic (decisión de Mani): el CRM es la fuente de verdad (Q-2): el cuadre con el Excel y las 13 ventas de ComunicArte salen del ticket.** La tabla semanal cuadra contra el Excel de Paid Media de una semana cerrada (Mani elige cuál), fila por fila, o
       la diferencia está explicada en "Cómo se calcula".
       **Abierta, con el primer cruce hecho (12-nov, hija H4).** Fuente: los reportes diarios de Paid Media que pasó Mani
       (`Reporte_Diario_Llamadas_Tactical.xlsx` y `Reporte_Diario_Llamada_Comunicarte.xlsx`, pestaña "Cohorte Oct - Nov",

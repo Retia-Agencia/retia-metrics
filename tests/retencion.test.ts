@@ -7,6 +7,7 @@ import {
   mcpTokens,
   mcpVistasPrevias,
   notificacionesCalendly,
+  oauthRefrescosRotados,
   programs,
   sobresCrudos,
   sources,
@@ -17,10 +18,10 @@ import type { Db } from "@/lib/db/tipos";
 import {
   DIAS_NOTIFICACION,
   DIAS_SOBRE_PROCESADO,
-  DIAS_VISTA_PREVIA_MCP,
   TAMANO_DE_LOTE,
   aplicarRetencion,
   purgarNotificacionesVencidas,
+  purgarRefrescosRotadosVencidos,
   purgarSobresVencidos,
   purgarVistasPreviasVencidas,
 } from "@/lib/retencion/retencion";
@@ -192,16 +193,30 @@ describe("notificaciones de Calendly", () => {
 });
 
 describe("vistas previas del MCP", () => {
-  it("borra la vencida hace 91 días y conserva la de 89, confirmada o no", async () => {
+  it("borra la vencida hace 8 días y conserva la de hace 6, confirmada o no", async () => {
     const [usuario] = await db.insert(users).values({ email: "retencion-mcp@r.co", rol: "developer", nombre: "MCP" }).returning();
-    const [token] = await db.insert(mcpTokens).values({ userId: usuario.id, nombre: "prueba", hash: "a".repeat(64), scope: "escritura" }).returning();
+    const [token] = await db.insert(mcpTokens).values({ userId: usuario.id, nombre: "prueba", hash: "a".repeat(64), scope: "escritura", venceEn: AHORA }).returning();
     await db.insert(mcpVistasPrevias).values([
-      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP + 92), venceEn: hace(DIAS_VISTA_PREVIA_MCP + 91), confirmadaEn: hace(DIAS_VISTA_PREVIA_MCP + 91) },
-      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP - 88), venceEn: hace(DIAS_VISTA_PREVIA_MCP - 89) },
-      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP - 88), venceEn: hace(DIAS_VISTA_PREVIA_MCP - 89), confirmadaEn: hace(1) },
+      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(9), venceEn: hace(8), confirmadaEn: hace(8) },
+      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(7), venceEn: hace(6) },
+      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(7), venceEn: hace(6), confirmadaEn: hace(1) },
     ]);
     expect(await purgarVistasPreviasVencidas(db, AHORA)).toBe(1);
     expect(await db.select().from(mcpVistasPrevias)).toHaveLength(2);
+  });
+});
+
+describe("refresh OAuth rotados", () => {
+  it("borra el que ya venció y conserva el que sigue vigente", async () => {
+    const [usuario] = await db.insert(users).values({ email: "retencion-oauth@r.co", rol: "developer", nombre: "OAuth" }).returning();
+    const [token] = await db.insert(mcpTokens).values({ userId: usuario.id, nombre: "cliente", hash: "b".repeat(64), scope: "lectura",
+      tipo: "oauth", venceEn: AHORA }).returning();
+    await db.insert(oauthRefrescosRotados).values([
+      { hash: "vencido", tokenId: token.id, rotadoEn: hace(100), venceEn: hace(1) },
+      { hash: "vigente", tokenId: token.id, rotadoEn: hace(10), venceEn: new Date(AHORA.getTime() + DIA) },
+    ]);
+    expect(await purgarRefrescosRotadosVencidos(db, AHORA)).toBe(1);
+    expect(await db.select({ hash: oauthRefrescosRotados.hash }).from(oauthRefrescosRotados)).toEqual([{ hash: "vigente" }]);
   });
 });
 
@@ -217,7 +232,7 @@ describe("ruta del cron", () => {
       const vencido = await sobre({ recibido: new Date(Date.now() - (DIAS_SOBRE_PROCESADO + 1) * DIA) });
       const r = await GET(new Request("http://localhost/api/cron/retencion", { headers: { authorization: "Bearer bueno" } }));
       expect(r.status).toBe(200);
-      expect(await r.json()).toEqual({ sobres: 1, entregas: 1, notificaciones: 0, vistasPreviasMcp: 0 });
+      expect(await r.json()).toEqual({ sobres: 1, entregas: 1, notificaciones: 0, vistasPreviasMcp: 0, refrescosRotados: 0 });
       expect(await idsDeSobres()).not.toContain(vencido);
     } finally {
       if (anterior === undefined) delete process.env.CRON_SECRET;
@@ -225,7 +240,7 @@ describe("ruta del cron", () => {
     }
   });
 
-  it("aplicarRetencion junta los cuatro conteos", async () => {
-    expect(await aplicarRetencion(db, AHORA)).toEqual({ sobres: 0, entregas: 0, notificaciones: 0, vistasPreviasMcp: 0 });
+  it("aplicarRetencion junta los cinco conteos", async () => {
+    expect(await aplicarRetencion(db, AHORA)).toEqual({ sobres: 0, entregas: 0, notificaciones: 0, vistasPreviasMcp: 0, refrescosRotados: 0 });
   });
 });

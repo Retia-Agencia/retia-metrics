@@ -1,5 +1,5 @@
 ---
-status: en main
+status: done  # 9-dic (decisión de Mani): panel de Supabase del 9-dic: 5,59 GB del 1 al 9-dic (~0,66 GB/día); la meta del −60 % no se cumplió, pero con Pro (250 GB por ciclo) basta
 ---
 
 # 471 — Bajar el egress de Supabase y el costo de Vercel
