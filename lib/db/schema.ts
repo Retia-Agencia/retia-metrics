@@ -3067,7 +3067,10 @@ export const mcpTokens = pgTable(
     ultimoUsoEn: timestamp("ultimo_uso_en", { withTimezone: true }),
     revocadoEn: timestamp("revocado_en", { withTimezone: true }),
     revocadoPorUserId: uuid("revocado_por_user_id").references(() => users.id, { onDelete: "set null" }),
-    /** Vencimiento del acceso. Nulo = no vence (solo los personales anteriores al 383). */
+    /**
+     * Vencimiento del acceso. Todo token personal vence (CHECK de la 0178, ticket 531: los anteriores al 383 recibieron
+     * `creado_en + 365 días`). Un OAuth lo lleva desde que nace.
+     */
     venceEn: timestamp("vence_en", { withTimezone: true }),
     /** Solo `tipo = 'oauth'` (ticket 383): el cliente (URL del documento CIMD) y la audiencia (RFC 8707). */
     clientId: text("client_id"),
@@ -3075,14 +3078,22 @@ export const mcpTokens = pgTable(
     /** sha256 del refresh token vigente. Unico; rota en cada uso. */
     refreshHash: text("refresh_hash"),
     refreshVenceEn: timestamp("refresh_vence_en", { withTimezone: true }),
+    /**
+     * sha256 del refresh que se rotó por última vez y cuándo (ticket 531, RFC 9700 §4.14.2). Si vuelve a llegar fuera
+     * de la gracia de reintento, alguien lo copió: se revoca la conexión entera.
+     */
+    refreshAnteriorHash: text("refresh_anterior_hash"),
+    rotadoEn: timestamp("rotado_en", { withTimezone: true }),
     /** El codigo de autorizacion que lo emitio: reutilizarlo revoca todo lo emitido con el. */
     codigoId: uuid("codigo_id").references((): AnyPgColumn => oauthCodigos.id, { onDelete: "set null" }),
   },
   (t) => [
     uniqueIndex("mcp_tokens_hash_idx").on(t.hash),
     uniqueIndex("mcp_tokens_refresh_hash_idx").on(t.refreshHash),
+    uniqueIndex("mcp_tokens_refresh_anterior_hash_idx").on(t.refreshAnteriorHash),
     index("mcp_tokens_user_idx").on(t.userId),
     index("mcp_tokens_codigo_idx").on(t.codigoId),
+    check("mcp_tokens_personal_vence", sql`${t.tipo} <> 'personal' OR ${t.venceEn} IS NOT NULL`),
   ],
 );
 
