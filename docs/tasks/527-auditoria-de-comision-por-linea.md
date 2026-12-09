@@ -3,7 +3,7 @@ id: 527
 etapa: control
 serves: "restricciones.md (caja y ventas separadas, definición única, rol en servidor) · ADR 0067 (toda cifra abre su lista) · ADR 0137 (comisión por línea) · docs/mcp.md §5"
 depends: [520, 525]
-status: hecho  # 8-dic: #244 y #245 en producción; Mani revisó la tarjeta (Jero, 10,04%)
+status: done  # 8-dic: #244 y #245 en producción; Mani revisó la tarjeta (Jero, 10,04%)
 ---
 
 # 527 · Gerencia audita la comisión de los closers línea por línea
@@ -41,8 +41,8 @@ en el panel de la cifra. Alertas automáticas de líneas sin abono propio.
 - [x] Un deal en etapa vendida sin ningún abono no marca su línea de cupo (falso positivo que halló Codex en #244; mismo archivo).
 - [x] El paid trafficker no recibe la auditoría en Dinero (`tests/paginas.test.ts`) y el closer no usa `comision_por_linea`
       aunque la pida con una entrada válida (`tests/mcp-acciones-closer.test.ts`).
-- [ ] PR mergeado con el CI en verde.
-- [ ] Recorrido visual de Hub › Dinero como gerente en producción: la tarjeta, el panel de una cifra y el enlace al deal.
+- [x] PR mergeado con el CI en verde. (8-dic: #244 y #245, 11 de 11 chequeos en verde cada uno)
+- [x] Recorrido visual de Hub › Dinero como gerente en producción: la tarjeta, el panel de una cifra y el enlace al deal. (8-dic: Mani revisó la tarjeta en producción, Jero, 10,04 %)
 
 ## Avance
 - **8-dic:** abierto por Mani; consulta, tarjeta y herramienta en la rama `527-auditoria-de-comision`.
