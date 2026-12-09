@@ -15,6 +15,7 @@ import {
 } from "@/lib/mcp/herramientas/operacion";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 const medir = process.env.MEDIR_VOLUMEN === "1";
 
@@ -132,15 +133,15 @@ describe.skipIf(!medir)("herramientas MCP a 10x del volumen actual", () => {
 
   it("mantiene cada ejecución por debajo del tope de humo de PGlite", async () => {
     const casos: Array<{ nombre: string; ejecutar: () => Promise<unknown> }> = [
-      { nombre: "buscar_leads", ejecutar: () => buscarLeadsMcp.ejecutar(contexto(), { programa: "mcp-volumen-a", q: "", pagina: 1 }) },
-      { nombre: "tablero_de_deals", ejecutar: () => tableroDeDealsMcp.ejecutar(contexto(), tableroDeDealsMcp.entrada.parse({ programa: "mcp-volumen-a" })) },
-      { nombre: "bandeja", ejecutar: () => bandejaMcp.ejecutar(contexto(), bandejaMcp.entrada.parse({ programa: "mcp-volumen-a" })) },
-      { nombre: "cartera_vencida", ejecutar: () => carteraVencidaMcp.ejecutar(contexto(), { programa: "mcp-volumen-a" }) },
-      { nombre: "ficha_de_lead", ejecutar: () => fichaDeLeadMcp.ejecutar(contexto(), fichaDeLeadMcp.entrada.parse({ programa: "mcp-volumen-a", id: leadId })) },
-      { nombre: "ficha_de_deal", ejecutar: () => fichaDeDealMcp.ejecutar(contexto(), { programa: "mcp-volumen-a", id: dealId }) },
-      { nombre: "origen_del_programa", ejecutar: () => origenDelProgramaMcp.ejecutar(contexto(), { programa: "mcp-volumen-a", periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30" }) },
-      { nombre: "pauta_roas", ejecutar: () => pautaRoasMcp.ejecutar(contexto(), { programa: "mcp-volumen-a", periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30", nivel: "total" }) },
-      { nombre: "resumen_del_hub", ejecutar: () => resumenDelHubMcp.ejecutar(contexto(), { programa: "mcp-volumen-a", periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30" }) },
+      { nombre: "buscar_leads", ejecutar: () => ejecutarHerramienta(buscarLeadsMcp, contexto(), { programa: "mcp-volumen-a", q: "", pagina: 1 }) },
+      { nombre: "tablero_de_deals", ejecutar: () => ejecutarHerramienta(tableroDeDealsMcp, contexto(), tableroDeDealsMcp.entrada.parse({ programa: "mcp-volumen-a" })) },
+      { nombre: "bandeja", ejecutar: () => ejecutarHerramienta(bandejaMcp, contexto(), bandejaMcp.entrada.parse({ programa: "mcp-volumen-a" })) },
+      { nombre: "cartera_vencida", ejecutar: () => ejecutarHerramienta(carteraVencidaMcp, contexto(), { programa: "mcp-volumen-a" }) },
+      { nombre: "ficha_de_lead", ejecutar: () => ejecutarHerramienta(fichaDeLeadMcp, contexto(), fichaDeLeadMcp.entrada.parse({ programa: "mcp-volumen-a", id: leadId })) },
+      { nombre: "ficha_de_deal", ejecutar: () => ejecutarHerramienta(fichaDeDealMcp, contexto(), { programa: "mcp-volumen-a", id: dealId }) },
+      { nombre: "origen_del_programa", ejecutar: () => ejecutarHerramienta(origenDelProgramaMcp, contexto(), { programa: "mcp-volumen-a", periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30" }) },
+      { nombre: "pauta_roas", ejecutar: () => ejecutarHerramienta(pautaRoasMcp, contexto(), { programa: "mcp-volumen-a", periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30", nivel: "total" }) },
+      { nombre: "resumen_del_hub", ejecutar: () => ejecutarHerramienta(resumenDelHubMcp, contexto(), { programa: "mcp-volumen-a", periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30" }) },
     ];
     const mediciones: Array<{ nombre: string; ms: number }> = [];
 
@@ -157,12 +158,12 @@ describe.skipIf(!medir)("herramientas MCP a 10x del volumen actual", () => {
   }, 120_000);
 
   it("pagina tablero y cartera con el mismo contrato de buscar personas", async () => {
-    const tablero = await tableroDeDealsMcp.ejecutar(contexto(), tableroDeDealsMcp.entrada.parse({ programa: "mcp-volumen-a", pagina: 1 }));
+    const tablero = await ejecutarHerramienta(tableroDeDealsMcp, contexto(), tableroDeDealsMcp.entrada.parse({ programa: "mcp-volumen-a", pagina: 1 }));
     const tarjetas = (tablero.estructurado.tablero as { columnas: Array<{ tarjetas: unknown[] }>; en_proxima_cohorte: unknown[] });
     expect(tarjetas.columnas.flatMap((columna) => columna.tarjetas).length + tarjetas.en_proxima_cohorte.length).toBeLessThanOrEqual(50);
     expect(tablero.estructurado).toMatchObject({ pagina: 1, hay_otra_pagina: true });
 
-    const cartera = await carteraVencidaMcp.ejecutar(contexto(), { programa: "mcp-volumen-a", pagina: 1 });
+    const cartera = await ejecutarHerramienta(carteraVencidaMcp, contexto(), { programa: "mcp-volumen-a", pagina: 1 });
     expect((cartera.estructurado.filas as unknown[]).length).toBeLessThanOrEqual(50);
     expect(cartera.estructurado).toMatchObject({ pagina: 1, hay_otra_pagina: true });
   }, 120_000);

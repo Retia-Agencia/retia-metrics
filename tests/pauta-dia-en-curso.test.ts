@@ -13,6 +13,8 @@ import {
   gastoAEstaHora,
   sincronizarDiaEnCurso,
 } from "@/lib/pauta/dia-en-curso";
+import { conMemoriaDeLlamada } from "@/lib/db/por-solicitud";
+import { gastoConvertidoDeRangos } from "@/lib/queries/hechos/gasto";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
@@ -144,6 +146,20 @@ describe("fotos de pauta del día en curso", () => {
     expect(primera.estado).toBe("ok");
     expect(segunda).toMatchObject({ estado: "reciente", ultimaFoto: AHORA });
     expect(f).toHaveBeenCalledTimes(llamadasPrimera);
+  });
+
+  // 528: la sincronización olvida las lecturas de gasto que la misma llamada ya hizo. Falla si un prefijo de
+  // `olvidarDeLaSolicitud` no casa con la clave real (la lectura de la unión, `gastoCrudoDeLaUnion`, quedaba viva).
+  it("después de sincronizar, la misma llamada lee el gasto nuevo y no el recordado", async () => {
+    const pedido = [{ programId, rango: { desde: "2026-10-14", hasta: "2026-10-14" } }];
+    const { antes, despues } = await conMemoriaDeLlamada(db, async () => {
+      const antes = await gastoConvertidoDeRangos(db, pedido, "COP");
+      await sincronizarDiaEnCurso(db, { tokens: new Map([[programId, TOKEN]]), ahora: AHORA, disparadaPor: "endpoint", f: fetchMeta() });
+      const despues = await gastoConvertidoDeRangos(db, pedido, "COP");
+      return { antes: antes[0]!.filas.length, despues: despues[0]!.filas.length };
+    });
+    expect(antes).toBe(0);
+    expect(despues).toBeGreaterThan(0);
   });
 
   it("suma los anuncios por campaña y cuenta los que no llegan a una campaña", async () => {

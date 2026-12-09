@@ -9,6 +9,7 @@ import { armarVistaDelDashboard, resolverContextoDeVista } from "@/lib/queries/v
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 /**
  * NUMEROS DORADOS DE COMERCIAL (390): todos los esperados salen a mano de la semilla.
@@ -120,7 +121,7 @@ describe("dorado de Comercial: el Hub", () => {
 describe("dorado de Comercial: resumen_del_hub", () => {
   it("conserva los mismos números que la función canónica del Hub", async () => {
     const hub = await vistaDelHub();
-    const salida = await resumenDelHubMcp.ejecutar(contexto(), {
+    const salida = await ejecutarHerramienta(resumenDelHubMcp, contexto(), {
       programa: "dorado-comercial", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
     });
     const mcp = salida.estructurado as {

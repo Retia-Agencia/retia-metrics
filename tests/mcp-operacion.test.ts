@@ -15,6 +15,7 @@ import { sesionDeToken } from "@/lib/mcp/sesion";
 import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -118,7 +119,7 @@ describe("herramientas MCP de operación", () => {
   it("buscar_leads conserva filtros y paginación de la función de la página", async () => {
     const entrada = { programa: "operacion-a", q: "ana", deal: "con" as const, pagina: 1 };
     const directo = await leadsDelPrograma(db, programaA, { ...filtrosDeLeads(entrada, 0).filtro, porPagina: 50 });
-    const salida = await buscarLeadsMcp.ejecutar(contexto(gerenteId, "gerente"), entrada);
+    const salida = await ejecutarHerramienta(buscarLeadsMcp, contexto(gerenteId, "gerente"), entrada);
     const filas = salida.estructurado.filas as { id_de_la_persona: string; enlace_de_la_persona: string }[];
     expect(filas.map((fila) => fila.id_de_la_persona)).toEqual(directo.filas.map((fila) => fila.id));
     expect(filas[0]?.enlace_de_la_persona).toMatch(`/p/operacion-a/leads/${leadId}`);
@@ -127,7 +128,7 @@ describe("herramientas MCP de operación", () => {
   });
 
   it("un closer no puede forjar un programa fuera de sus membresías", async () => {
-    await expect(buscarLeadsMcp.ejecutar(contexto(closerId, "closer"), {
+    await expect(ejecutarHerramienta(buscarLeadsMcp, contexto(closerId, "closer"), {
       programa: "operacion-b", q: "ana", pagina: 1,
     })).rejects.toThrow("No existe ese programa");
   });
@@ -135,7 +136,7 @@ describe("herramientas MCP de operación", () => {
   it("ficha_de_lead aplica la misma proyección básica de Customer Success", async () => {
     const ctx = contexto(csId, "customer_success");
     const directo = await fichaDeLeadParaActor(db, programaA, leadId, { rol: "customer_success", operaComoCloser: false });
-    const salida = await fichaDeLeadMcp.ejecutar(ctx, fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId, detalle: "completa" }));
+    const salida = await ejecutarHerramienta(fichaDeLeadMcp, ctx, fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId, detalle: "completa" }));
     const ficha = salida.estructurado.ficha as { envios: Record<string, unknown>[]; deals: Record<string, unknown>[]; enlace: string };
     expect(salida.estructurado.basico).toBe(true);
     expect(ficha.envios).toHaveLength(directo!.ficha.envios.length);
@@ -145,27 +146,27 @@ describe("herramientas MCP de operación", () => {
     expect(JSON.stringify(ficha)).not.toMatch(/"closer"\s*:/);
     expect(fichaDeLeadMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|programId|leadQuality|leadValue|ownerNombre|enlaceLead)"\s*:/);
-    const compacta = await fichaDeLeadMcp.ejecutar(ctx, fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId }));
+    const compacta = await ejecutarHerramienta(fichaDeLeadMcp, ctx, fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId }));
     expect(JSON.stringify((compacta.estructurado.ficha as { envios: unknown[] }).envios)).not.toMatch(/"(?:campos|cambios)"\s*:/);
-    const gerencia = await fichaDeLeadMcp.ejecutar(contexto(gerenteId, "gerente"), fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId, detalle: "completa" }));
+    const gerencia = await ejecutarHerramienta(fichaDeLeadMcp, contexto(gerenteId, "gerente"), fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId, detalle: "completa" }));
     expect((gerencia.estructurado.ficha as { deals: Record<string, unknown>[] }).deals[0]).toHaveProperty("dueno", "Closer");
   });
 
   it("ficha_de_deal conserva la ficha visible y oculta como 404 el deal de otro dueño", async () => {
     const ctx = contexto(closerId, "closer");
     const directo = await fichaDeDealVisible(db, programaA, dealId, ctx.session, "closer");
-    const salida = await fichaDeDealMcp.ejecutar(ctx, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }));
+    const salida = await ejecutarHerramienta(fichaDeDealMcp, ctx, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }));
     expect((salida.estructurado.ficha as { id_del_deal: string }).id_del_deal).toBe(directo!.ficha.dealId);
     expect(fichaDeDealMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|programId|leadQuality|leadValue|ownerNombre|enlaceLead)"\s*:/);
-    await expect(fichaDeDealMcp.ejecutar(ctx, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealAjenoId })))
+    await expect(ejecutarHerramienta(fichaDeDealMcp, ctx, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealAjenoId })))
       .rejects.toThrow("No existe ese deal");
   });
 
   it("tablero_de_deals conserva el resultado paginado y declara filtros sin mezclar opciones", async () => {
     const ctx = contexto(closerId, "closer");
     const directo = await tableroDeDealsParaActor(db, programaA, ctx.session, { q: "ana", vista: "todo" });
-    const salida = await tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", q: "ana", vista: "todo" }));
+    const salida = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", q: "ana", vista: "todo" }));
     const tablero = salida.estructurado.tablero as { total: number; columnas: { tarjetas: { id_del_deal: string; enlace: string }[] }[] };
     expect(tablero.total).toBe(directo.tablero.total);
     expect(salida.estructurado).toMatchObject({ pagina: 1, hay_otra_pagina: false });
@@ -186,31 +187,31 @@ describe("herramientas MCP de operación", () => {
       return { db, session, rol, tokenId: crypto.randomUUID(), escritura: false } satisfies ContextoMcp;
     };
     const idsDeBuscar = async (ctx: ContextoMcp) => {
-      const salida = await buscarMcp.ejecutar(ctx, buscarMcp.entrada.parse({ texto: "ana", programa: "operacion-a" }));
+      const salida = await ejecutarHerramienta(buscarMcp, ctx, buscarMcp.entrada.parse({ texto: "ana", programa: "operacion-a" }));
       return JSON.stringify(salida.estructurado.programas);
     };
     const idsDeTablero = async (ctx: ContextoMcp) => {
-      const salida = await tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", vista: "todo" }));
+      const salida = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", vista: "todo" }));
       return (salida.estructurado.tablero as { columnas: { tarjetas: { id_del_deal: string }[] }[] }).columnas.flatMap((c) => c.tarjetas).map((t) => t.id_del_deal);
     };
     const comoCloser = await como("closer");
     expect(comoCloser.rol).toBe("closer");
-    await expect(fichaDeDealMcp.ejecutar(comoCloser, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).rejects.toThrow("No existe ese deal");
+    await expect(ejecutarHerramienta(fichaDeDealMcp, comoCloser, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).rejects.toThrow("No existe ese deal");
     expect(await idsDeBuscar(comoCloser)).not.toContain(dealId);
     expect(await idsDeTablero(comoCloser)).toEqual([]);
     const completo = await como();
-    await expect(fichaDeDealMcp.ejecutar(completo, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).resolves.toBeTruthy();
+    await expect(ejecutarHerramienta(fichaDeDealMcp, completo, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).resolves.toBeTruthy();
     expect(await idsDeBuscar(completo)).toContain(dealId);
     expect((await idsDeTablero(completo)).sort()).toEqual([dealId, dealAjenoId].sort());
   });
 
   it("resuelve dueño por nombre o id, falla de forma accionable y separa las opciones", async () => {
     const ctx = contexto(gerenteId, "gerente");
-    const porNombre = await tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: "Closer" }));
-    const porId = await tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: closerId }));
+    const porNombre = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: "Closer" }));
+    const porId = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: closerId }));
     expect((porNombre.estructurado.tablero as { total: number }).total).toBe((porId.estructurado.tablero as { total: number }).total);
-    await expect(tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: "Nadie" }))).rejects.toThrow(/Opciones:/);
-    const opciones = await opcionesDeFiltrosMcp.ejecutar(ctx, opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a" }));
+    await expect(ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: "Nadie" }))).rejects.toThrow(/Opciones:/);
+    const opciones = await ejecutarHerramienta(opcionesDeFiltrosMcp, ctx, opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a" }));
     expect(opciones.estructurado.opciones).toMatchObject({ duenos: expect.arrayContaining([expect.objectContaining({ id: closerId, nombre: "Closer" })]), cohorte_activa: expect.objectContaining({ codigo: "A1" }) });
     expect(opciones.estructurado.opciones).not.toHaveProperty("owners");
     expect(opcionesDeFiltrosMcp.salida.safeParse(opciones.estructurado).success).toBe(true);
@@ -218,7 +219,7 @@ describe("herramientas MCP de operación", () => {
 
   it("opciones de filtros proyecta dimensiones comerciales por rol", async () => {
     const pedir = (userId: string, rol: ContextoMcp["rol"], de: "tablero" | "hechos") =>
-      opcionesDeFiltrosMcp.ejecutar(contexto(userId, rol), opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a", de }));
+      ejecutarHerramienta(opcionesDeFiltrosMcp, contexto(userId, rol), opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a", de }));
     for (const de of ["tablero", "hechos"] as const) {
       const paid = (await pedir(paidId, "paid_trafficker", de)).estructurado.opciones as Record<string, unknown>;
       expect(paid).not.toHaveProperty("duenos");
@@ -241,9 +242,9 @@ describe("herramientas MCP de operación", () => {
     const [persona] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "duplicado@retia.test", nombre: "Duplicado" }).returning();
     await db.insert(deals).values({ programId: programaA, leadId: persona.id, ownerUserId: duplicado.id, etapa: "contactado" });
     const ctx = contexto(gerenteId, "gerente");
-    await expect(tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: "Closer" })))
+    await expect(ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: "Closer" })))
       .rejects.toThrow(new RegExp(`${closerId}.*${duplicado.id}|${duplicado.id}.*${closerId}`));
-    const pedido = await tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: closerId }));
+    const pedido = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: closerId }));
     expect(pedido.estructurado.filtros_aplicados).toEqual(expect.arrayContaining([
       expect.objectContaining({ campo: "dueno", id: closerId, origen: "pedido" }),
     ]));
@@ -256,9 +257,9 @@ describe("herramientas MCP de operación", () => {
     const [persona] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "otra-cohorte@retia.test", nombre: "Otra cohorte" }).returning();
     await db.insert(deals).values({ programId: programaA, leadId: persona.id, cohortId: otra.id, ownerUserId: closerId, etapa: "contactado" });
     const ctx = contexto(gerenteId, "gerente");
-    const predeterminado = await tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a" }));
-    const todas = await tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", cohorte: "todas" }));
-    const ciclo = await tableroDeDealsMcp.ejecutar(ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", cohorte: otra.id }));
+    const predeterminado = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a" }));
+    const todas = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", cohorte: "todas" }));
+    const ciclo = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", cohorte: otra.id }));
     expect(predeterminado.estructurado.tablero).toEqual(todas.estructurado.tablero);
     expect(ciclo.estructurado.tablero).toMatchObject({ total: 1 });
     expect((predeterminado.estructurado.tablero as { total: number }).total).toBeGreaterThan(1);
@@ -267,7 +268,7 @@ describe("herramientas MCP de operación", () => {
   it("bandeja conserva el alcance y las secciones de la composición de página", async () => {
     const ctx = contexto(closerId, "closer");
     const directo = await bandejaParaActor(db, programaA, ctx.session, "closer");
-    const salida = await bandejaMcp.ejecutar(ctx, bandejaMcp.entrada.parse({ programa: "operacion-a" }));
+    const salida = await ejecutarHerramienta(bandejaMcp, ctx, bandejaMcp.entrada.parse({ programa: "operacion-a" }));
     const llamadas = salida.estructurado.llamadas_por_registrar as { id_del_deal: string; enlace: string }[];
     expect(llamadas.map((fila) => fila.id_del_deal)).toEqual(directo!.inbox.llamadasDeHoy.map((fila) => fila.dealId));
     expect(llamadas[0]?.enlace).toMatch(`/p/operacion-a/deals/${dealId}`);

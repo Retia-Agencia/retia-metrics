@@ -1,15 +1,15 @@
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { abonos, dealLineas, deals, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveCloserSql, claveDeCloserSql } from "@/lib/closers/identidad";
-import { aplicarPagina, condicionesDeFiltros, expresionDeOrden, seleccionarDimensiones, totalDeConsulta } from "@/lib/queries/hechos/consultar";
+import { aplicarPagina, condicionesDeFiltros, expresionDeOrden, ordenDeGrupos, seleccionarDimensiones, totalDeConsulta } from "@/lib/queries/hechos/consultar";
 import type { ConsultaAgrupada, ConsultaDeLista, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
 import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
 import { closerDeAbono, filtroCaja } from "@/lib/queries/metricas-filtros";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { filtraPorSku, lineasConFiltro, type FiltroDeSku } from "@/lib/queries/filtros-de-sku";
 
 export type DimensionAbono = "dia" | "semana" | "mes" | "moneda" | "plataforma" | "registrado_por" | "dueno" | "cohorte";
 export type MedidaAbono = "abonos" | "monto";
@@ -28,6 +28,12 @@ const dimensiones = {
   dueno: deals.ownerUserId,
   cohorte: skuDelAbono.cohortId,
 } as const;
+
+/** El SKU de la línea del abono, para agrupar (528): el abono es de UNA línea, como la cohorte de arriba. */
+const dimensionesDeSku = {
+  nombre_del_sku: skuDelAbono.slug,
+  sku: skuDelAbono.id,
+} as const satisfies Record<FiltroDeSku, SQLWrapper>;
 
 export interface FilaAbono {
   abonoId: string;
@@ -95,22 +101,25 @@ export async function gruposDeCajaPorCloser(
 function alcance(db: Db, opciones: Pick<ConsultaDeLista<DimensionAbono, string>, "programId" | "rango" | "filtros" | "filtrosDeSku">) {
   return and(
     filtroCaja({ programId: opciones.programId, rango: opciones.rango }, db),
-    condicionDeSkuParaDeal(db, opciones.programId, deals.id, opciones.filtrosDeSku),
+    // 528: el SKU del abono es el de SU línea, la regla de la caja del Hub (`filtroCaja`, 512), no cualquier SKU del deal.
+    filtraPorSku(opciones.filtrosDeSku) ? inArray(abonos.lineaId, lineasConFiltro(db, opciones.programId, { ...opciones.filtrosDeSku })) : undefined,
     condicionesDeFiltros(dimensiones, opciones.filtros),
   );
 }
 
 function consultaAgrupada<D extends DimensionAbono>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaAbono>) {
   const agruparPor = opciones.agruparPor.includes("moneda" as D) ? opciones.agruparPor : [...opciones.agruparPor, "moneda" as D];
-  const elegidas = seleccionarDimensiones(dimensiones, agruparPor);
-  let consulta = db.select({ ...elegidas, abonos: sql<number>`count(*)::int`, monto: sql<number>`${sumaDeAbonos()}::float8` })
+  // Por SKU, cada abono cae en el grupo del SKU de SU línea (como el filtro): los grupos suman la caja total.
+  const deGrupo = { ...dimensiones, ...dimensionesDeSku } as typeof dimensiones;
+  const elegidas = seleccionarDimensiones(deGrupo, agruparPor);
+  const grupo = agruparPor.map((nombre) => deGrupo[nombre]);
+  return db.select({ ...elegidas, abonos: sql<number>`count(*)::int`, monto: sql<number>`${sumaDeAbonos()}::float8` })
     .from(abonos).innerJoin(deals, and(eq(deals.id, abonos.dealId), incluyendoAnulados(deals)))
     .innerJoin(lineaDelAbono, eq(lineaDelAbono.id, abonos.lineaId))
     .innerJoin(skuDelAbono, and(eq(skuDelAbono.id, lineaDelAbono.skuId), eq(skuDelAbono.programId, lineaDelAbono.programId)))
-    .where(and(alcance(db, opciones), vigente(abonos))).groupBy(...agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
-  const orden = expresionDeOrden({ ...dimensiones, abonos: sql<number>`count(*)::int`, monto: sql<number>`${sumaDeAbonos()}::float8` }, opciones.orden);
-  if (orden) consulta = consulta.orderBy(orden);
-  return consulta;
+    .where(and(alcance(db, opciones), vigente(abonos))).groupBy(...grupo)
+    .orderBy(...ordenDeGrupos({ ...deGrupo, abonos: sql<number>`count(*)::int`, monto: sql<number>`${sumaDeAbonos()}::float8` }, grupo, opciones.orden))
+    .$dynamic();
 }
 
 export async function agrupar<D extends DimensionAbono>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaAbono>) {

@@ -2,7 +2,7 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Session } from "next-auth";
-import { calls, dealEtapaHistorial, deals, gastoPauta, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { calls, cohorts, dealEtapaHistorial, dealLineas, deals, gastoPauta, leads, miembrosPrograma, programs, skus, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
 import { consultarHechosMcp } from "@/lib/mcp/herramientas/hechos";
@@ -12,6 +12,7 @@ import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -79,15 +80,15 @@ describe("consultar_hechos", () => {
     ["venta", "dia", "ventas"], ["abono", "dia", "abonos"], ["gasto", "dia", "monto"],
   ] as const)("%s lista y agrupa con totales paginados", async (hecho, dimension, medida) => {
     const base = { programa: slug, hecho, ...periodo, pagina: 1, tamano_de_pagina: 1 };
-    const lista = (await consultarHechosMcp.ejecutar(contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse(base))).estructurado;
+    const lista = (await ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse(base))).estructurado;
     expect(lista.filas).toHaveLength(Math.min(1, lista.total as number));
-    const grupo = (await consultarHechosMcp.ejecutar(contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ ...base, agrupar_por: [dimension] }))).estructurado;
+    const grupo = (await ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ ...base, agrupar_por: [dimension] }))).estructurado;
     expect(grupo.total).toBeGreaterThan(0);
     expect((grupo.filas as Record<string, unknown>[])[0]).toHaveProperty(medida);
   });
 
   it("excluye el abono anulado y separa COP de USD aunque no se pida moneda", async () => {
-    const resultado = await consultarHechosMcp.ejecutar(contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "abono", ...periodo, agrupar_por: ["dia"], tamano_de_pagina: 50 }));
+    const resultado = await ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "abono", ...periodo, agrupar_por: ["dia"], tamano_de_pagina: 50 }));
     const filas = resultado.estructurado.filas as Array<Record<string, unknown>>;
     expect(filas).toHaveLength(2);
     expect(new Set(filas.map((fila) => fila.moneda))).toEqual(new Set(["COP", "USD"]));
@@ -95,7 +96,7 @@ describe("consultar_hechos", () => {
   });
 
   it("resuelve dueño por nombre igual que por id y cohorte todas no filtra", async () => {
-    const pedir = async (valor: string) => consultarHechosMcp.ejecutar(contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, filtros: { dueno: [valor], cohorte: ["todas"] } }));
+    const pedir = async (valor: string) => ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, filtros: { dueno: [valor], cohorte: ["todas"] } }));
     expect((await pedir("Nicolas")).estructurado.total).toBe((await pedir(closerId)).estructurado.total);
     await expect(pedir("Nadie")).rejects.toThrow(/en Hechos A.*Opciones/);
   });
@@ -118,7 +119,7 @@ describe("consultar_hechos", () => {
       fechaAgenda: new Date("2026-11-08T12:00:00-05:00"),
       origen: "app",
     });
-    const pedir = (filtros: Record<string, (string | null)[]>) => consultarHechosMcp.ejecutar(
+    const pedir = (filtros: Record<string, (string | null)[]>) => ejecutarHerramienta(consultarHechosMcp, 
       contexto(gerenteId, "gerente"),
       consultarHechosMcp.entrada.parse({ programa: slug, hecho: "agenda", ...periodo, filtros, campos: ["dueno", "cohorte"] }),
     );
@@ -132,15 +133,15 @@ describe("consultar_hechos", () => {
   });
 
   it("respeta frontera y permisos comerciales", async () => {
-    await expect(consultarHechosMcp.ejecutar(contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: "hechos-b", hecho: "envio", ...periodo }))).rejects.toThrow("No existe ese programa");
-    await expect(consultarHechosMcp.ejecutar(contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, agrupar_por: ["dueno"] }))).rejects.toThrow("Tu rol no ve el trabajo por closer");
-    await expect(consultarHechosMcp.ejecutar(contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, agrupar_por: ["dueno"] }))).resolves.toBeDefined();
+    await expect(ejecutarHerramienta(consultarHechosMcp, contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: "hechos-b", hecho: "envio", ...periodo }))).rejects.toThrow("No existe ese programa");
+    await expect(ejecutarHerramienta(consultarHechosMcp, contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, agrupar_por: ["dueno"] }))).rejects.toThrow("Tu rol no ve el trabajo por closer");
+    await expect(ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, agrupar_por: ["dueno"] }))).resolves.toBeDefined();
     expect(consultarHechosMcp.puede(contexto(closerId, "closer"))).toBe(false);
   });
 
   it("paid trafficker no puede pedir dimensiones del equipo mediante campos", async () => {
     for (const campo of ["dueno", "registrado_por"] as const) {
-      await expect(consultarHechosMcp.ejecutar(
+      await expect(ejecutarHerramienta(consultarHechosMcp, 
         contexto(paidId, "paid_trafficker"),
         consultarHechosMcp.entrada.parse({ programa: slug, hecho: "abono", ...periodo, campos: [campo] }),
       )).rejects.toMatchObject({ status: 403, message: "Tu rol no ve el trabajo por closer" });
@@ -153,7 +154,7 @@ describe("consultar_hechos", () => {
       { programa: slug, hecho: "abono" as const, ...periodo, agrupar_por: ["dia" as const] },
     ];
     for (const pedido of pedidos) {
-      const salida = await consultarHechosMcp.ejecutar(
+      const salida = await ejecutarHerramienta(consultarHechosMcp, 
         contexto(paidId, "paid_trafficker"),
         consultarHechosMcp.entrada.parse(pedido),
       );
@@ -167,7 +168,7 @@ describe("consultar_hechos", () => {
   });
 
   it("gerencia recibe dueño y quién registró con sus nombres", async () => {
-    const salida = await consultarHechosMcp.ejecutar(
+    const salida = await ejecutarHerramienta(consultarHechosMcp, 
       contexto(gerenteId, "gerente"),
       consultarHechosMcp.entrada.parse({ programa: slug, hecho: "abono", ...periodo, campos: ["dueno", "registrado_por"] }),
     );
@@ -182,12 +183,12 @@ describe("consultar_hechos", () => {
   });
 
   it("capacidades proyecta por rol y publica el esquema de hechos", async () => {
-    const paid = await capacidadesMcp.ejecutar(contexto(paidId, "paid_trafficker"), { detalle: "esquema", herramienta: "consultar_hechos" });
+    const paid = await ejecutarHerramienta(capacidadesMcp, contexto(paidId, "paid_trafficker"), { detalle: "esquema", herramienta: "consultar_hechos" });
     expect(paid.estructurado.acciones).toEqual([]);
     const consulta = (paid.estructurado.consultas as Array<{ hechos: Record<string, { dimensiones: string[]; valores?: Record<string, Array<{ valor: string; etiqueta: string }>> }> }>)[0];
     expect(consulta.hechos.venta.dimensiones).not.toContain("dueno");
     expect(consulta.hechos.cita.valores?.tipo).toEqual(Object.entries(TIPOS_DE_CITA).map(([valor, ficha]) => ({ valor, etiqueta: ficha.nombre })));
-    const gerente = await capacidadesMcp.ejecutar(contexto(gerenteId, "gerente"), { detalle: "esquema", herramienta: "consultar_hechos" });
+    const gerente = await ejecutarHerramienta(capacidadesMcp, contexto(gerenteId, "gerente"), { detalle: "esquema", herramienta: "consultar_hechos" });
     expect((gerente.estructurado.consultas as Array<{ hechos: Record<string, { dimensiones: string[] }> }>)[0].hechos.venta.dimensiones).toContain("dueno");
     const pendientes = gerente.estructurado.todavia_solo_en_la_app as Array<{ grupo: string; capacidad: string }>;
     expect(pendientes).toEqual([]);
@@ -196,9 +197,39 @@ describe("consultar_hechos", () => {
     expect(gerente.texto).toContain("todavía solo en la app");
   });
 
+  // 528: agrupar por SKU es UNA consulta con página y total en SQL (antes, una por SKU y la página cortada en memoria). Falla si
+  // el grupo cuenta líneas en vez de deals, pierde al deal que tiene dos SKUs o se aparta del filtro por ese mismo SKU.
+  it("agrupa por SKU con la misma cifra que el filtro por ese SKU y pagina los grupos", async () => {
+    const [programa] = await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, slug));
+    const [ciclo] = await db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.programId, programa.id));
+    const [mentoria] = await db.insert(skus).values({ programId: programa.id, nombre: "Mentoría", slug: "mentoria", cohortId: ciclo.id, codigo: "hechos_a_mentoria_h1", precioListaUsd: "200" }).returning();
+    const [venta] = await db.select({ id: deals.id }).from(deals).where(eq(deals.leadId, leadId));
+    const [otraPersona] = await db.insert(leads).values({ programId: programa.id, emailNormalizado: "solo-mentoria@retia.test", fechaPrimeraAplicacion: new Date("2026-11-02T12:00:00-05:00") }).returning();
+    const [soloMentoria] = await db.insert(deals).values({ programId: programa.id, leadId: otraPersona.id, cohortId: ciclo.id, ownerUserId: closerId, etapa: "ganado_parcial", valorVendidoUsd: "200" }).returning();
+    await db.insert(dealEtapaHistorial).values({ dealId: soloMentoria.id, de: "agendado", a: "ganado_parcial", userId: closerId, fecha: new Date("2026-11-09T12:00:00-05:00") });
+    // Dos líneas de Mentoría en el deal de siempre: cuenta una vez en su grupo.
+    await db.insert(dealLineas).values([venta, venta, soloMentoria].map((deal) => ({ dealId: deal.id, programId: programa.id, skuId: mentoria.id, precioListaUsd: "200", valorVendidoUsd: "200" })));
+    const pedir = async (extra: Record<string, unknown>) => (await ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"),
+      consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, ...extra }))).estructurado;
+
+    const primera = await pedir({ agrupar_por: ["nombre_del_sku"], tamano_de_pagina: 1 });
+    const segunda = await pedir({ agrupar_por: ["nombre_del_sku"], tamano_de_pagina: 1, pagina: 2 });
+    expect([primera.total, primera.hay_otra_pagina, segunda.hay_otra_pagina]).toEqual([2, true, false]);
+    const grupos = [...primera.filas as Record<string, unknown>[], ...segunda.filas as Record<string, unknown>[]];
+    expect(grupos).toEqual([{ nombre_del_sku: "mentoria", ventas: 2 }, { nombre_del_sku: "programa_virtual", ventas: 1 }]);
+    for (const grupo of grupos) {
+      expect((await pedir({ filtros: { nombre_del_sku: [grupo.nombre_del_sku] } })).total).toBe(grupo.ventas);
+    }
+    const porId = await pedir({ agrupar_por: ["sku"], filtros: { sku: [mentoria.id] } });
+    expect(porId.filas).toEqual([{ sku: mentoria.id, ventas: 2 }]);
+    // Falla si ordenar por una dimensión que no se agrupa vuelve a romper la consulta en vez de explicar qué pedir.
+    await expect(pedir({ agrupar_por: ["dia"], orden: { campo: "sku", sentido: "asc" } }))
+      .rejects.toMatchObject({ status: 422, message: "Para ordenar por sku, agrupa por sku." });
+  });
+
   it("ficha de lead acepta alias y canónico, pero no ambos", async () => {
-    await expect(fichaDeLeadMcp.ejecutar(contexto(gerenteId, "gerente"), fichaDeLeadMcp.entrada.parse({ programa: slug, id: leadId }))).resolves.toBeDefined();
-    await expect(fichaDeLeadMcp.ejecutar(contexto(gerenteId, "gerente"), fichaDeLeadMcp.entrada.parse({ programa: slug, id_de_la_persona: leadId }))).resolves.toBeDefined();
+    await expect(ejecutarHerramienta(fichaDeLeadMcp, contexto(gerenteId, "gerente"), fichaDeLeadMcp.entrada.parse({ programa: slug, id: leadId }))).resolves.toBeDefined();
+    await expect(ejecutarHerramienta(fichaDeLeadMcp, contexto(gerenteId, "gerente"), fichaDeLeadMcp.entrada.parse({ programa: slug, id_de_la_persona: leadId }))).resolves.toBeDefined();
     expect(() => fichaDeLeadMcp.entrada.parse({ programa: slug, id: leadId, id_de_la_persona: leadId })).toThrow();
   });
 });

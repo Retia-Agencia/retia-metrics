@@ -45,6 +45,23 @@ export function expresionDeOrden<C extends string>(
   return orden.sentido === "asc" ? asc(columnas[orden.campo]) : desc(columnas[orden.campo]);
 }
 
+/**
+ * El ORDER BY de una consulta agrupada (528): el orden pedido y después cada expresión del GROUP BY que el pedido no
+ * nombra, en el orden del GROUP BY. Así dos grupos empatados en lo pedido (o sin orden pedido) salen siempre en el mismo
+ * orden y una página no salta ni repite grupos. `grupo` es la MISMA lista que recibe `groupBy`: se escribe una vez.
+ */
+export function ordenDeGrupos<C extends string>(
+  columnas: Expresiones<C>,
+  grupo: readonly SQLWrapper[],
+  orden: Orden<C> | undefined,
+): SQL[] {
+  const pedida = orden ? columnas[orden.campo] : undefined;
+  return [
+    ...(orden ? [expresionDeOrden(columnas, orden)!] : []),
+    ...grupo.filter((expresion) => expresion !== pedida).map((expresion) => asc(expresion)),
+  ];
+}
+
 export function seleccionarDimensiones<D extends Dimension>(
   dimensiones: Expresiones<D>,
   nombres: readonly D[],

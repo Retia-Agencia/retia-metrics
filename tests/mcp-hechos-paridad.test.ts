@@ -1,7 +1,8 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "next-auth";
-import { calls, dealEtapaHistorial, deals, leads, miembrosPrograma, programs, sources, submissions, users } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { calls, cohorts, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, programs, skus, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
@@ -14,9 +15,11 @@ import { METRICAS_DE_LISTA } from "@/lib/queries/filtros-de-lista";
 import { vistaDeLista } from "@/lib/queries/vista-metrica";
 import { armarVistaDelDashboard, resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
+import { cajaRecaudada, ventasDelRangoConValor } from "@/lib/queries/dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 // 407 fase 2: la cifra de cada metrica registrada es la misma por las tres puertas (la lista del Hub, consultar_metrica y
 // consultar_hechos / resumen_del_hub). Este archivo ata esa igualdad: si una definicion se mueve (p. ej. cuando
@@ -79,7 +82,7 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
     for (const metrica of METRICAS_DE_LISTA) {
       let salida;
       try {
-        salida = await consultarMetricaMcp.ejecutar(contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica, ...periodo }));
+        salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica, ...periodo }));
       } catch (error) {
         // Una metrica que pide un filtro obligatorio (escalon, nivel...) se rechaza igual por la pantalla.
         if (error instanceof ErrorDeApp) continue;
@@ -96,9 +99,9 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
 
   it("las ventas son la misma cifra en resumen_del_hub, consultar_metrica y consultar_hechos", async () => {
     const [resumen, metrica, hechos] = await Promise.all([
-      resumenDelHubMcp.ejecutar(contexto(), { programa: slug, ...periodo }),
-      consultarMetricaMcp.ejecutar(contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "cierres", ...periodo })),
-      consultarHechosMcp.ejecutar(contexto(), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, agrupar_por: ["dia"], tamano_de_pagina: 200 })),
+      ejecutarHerramienta(resumenDelHubMcp, contexto(), { programa: slug, ...periodo }),
+      ejecutarHerramienta(consultarMetricaMcp, contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "cierres", ...periodo })),
+      ejecutarHerramienta(consultarHechosMcp, contexto(), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, agrupar_por: ["dia"], tamano_de_pagina: 200 })),
     ]);
     const delHub = (resumen.estructurado as { cifras: { ventas: { valor: number } } }).cifras.ventas.valor;
     const deMetrica = (metrica.estructurado.resumen as { total: number }).total;
@@ -117,7 +120,7 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
     const [vista, showPorCita, salida] = await Promise.all([
       armarVistaDelDashboard(entrada, db, contextoDeVista),
       showPorCitaDelRango({ programId: id, rango: RANGO, cohorteId: contextoDeVista.filtroDeCohorte.cohorteId }, ahora, db),
-      resumenDelHubMcp.ejecutar(contexto(), { programa: slug, ...periodo }),
+      ejecutarHerramienta(resumenDelHubMcp, contexto(), { programa: slug, ...periodo }),
     ]);
     const tarjetas = cifrasDelDia({
       embudo: vista.embudo,
@@ -142,8 +145,8 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
 
   it("lo que entro a caja es el mismo monto por moneda en consultar_metrica y consultar_hechos", async () => {
     const [metrica, hechos] = await Promise.all([
-      consultarMetricaMcp.ejecutar(contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "caja", ...periodo })),
-      consultarHechosMcp.ejecutar(contexto(), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "abono", ...periodo, agrupar_por: ["moneda"], tamano_de_pagina: 200 })),
+      ejecutarHerramienta(consultarMetricaMcp, contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "caja", ...periodo })),
+      ejecutarHerramienta(consultarHechosMcp, contexto(), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "abono", ...periodo, agrupar_por: ["moneda"], tamano_de_pagina: 200 })),
     ]);
     const deMetrica = Object.fromEntries((metrica.estructurado.resumen as { entro_a_caja: Array<{ moneda: string; valor?: number; total?: number }> })
       .entro_a_caja.map((linea) => [linea.moneda.toUpperCase(), Number(linea.valor ?? linea.total)]));
@@ -153,11 +156,64 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
     expect(deMetrica).toEqual(deHechos);
   });
 
+  // 528: el abono es de UNA línea y cuenta en el SKU de esa línea, como la caja del Hub (`filtroCaja`, 512), también si la
+  // línea se anuló. Falla si consultar_hechos vuelve a contar el abono en cada SKU del deal (la mentoría sin abonos
+  // aparecía con los 100 USD) o si sus grupos dejan de sumar la caja total.
+  it("el abono por SKU es la caja del Hub por SKU: cuenta en su línea y los grupos suman la caja", async () => {
+    const id = await programaId();
+    const [deal] = await db.select().from(deals).where(eq(deals.programId, id));
+    const [ciclo] = await db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.programId, id));
+    const [mentoria, taller] = await db.insert(skus).values([
+      { programId: id, nombre: "Mentoría", slug: "mentoria", cohortId: ciclo.id, codigo: "paridad_mentoria_p1", precioListaUsd: "200" },
+      { programId: id, nombre: "Taller", slug: "taller", cohortId: ciclo.id, codigo: "paridad_taller_p1", precioListaUsd: "50" },
+    ]).returning();
+    const [, lineaTaller] = await db.insert(dealLineas).values([mentoria, taller].map((sku) => ({
+      dealId: deal.id, programId: id, skuId: sku.id, precioListaUsd: sku.precioListaUsd, valorVendidoUsd: sku.precioListaUsd,
+    }))).returning();
+    await abonoDePrueba(db, { programId: id, dealId: deal.id, lineaId: lineaTaller.id, fecha: "2026-11-09", monto: "50", moneda: "USD", registradoPorUserId: deal.ownerUserId });
+    await db.update(dealLineas).set({ anuladaEn: new Date("2026-11-10T12:00:00-05:00"), anuladaPor: gerenteId }).where(eq(dealLineas.id, lineaTaller.id));
+
+    const hechos = async (extra: Record<string, unknown>) => (await ejecutarHerramienta(consultarHechosMcp, contexto(),
+      consultarHechosMcp.entrada.parse({ programa: slug, hecho: "abono", ...periodo, tamano_de_pagina: 200, ...extra }))).estructurado;
+    const usd = (filas: unknown) => (filas as Array<{ moneda: string; monto: number }>)
+      .filter((fila) => fila.moneda === "USD").reduce((total, fila) => total + Number(fila.monto), 0);
+    const hub = async (nombreDeSku?: string) => (await cajaRecaudada({ programId: id, rango: RANGO, nombreDeSku }, db))
+      .filter((linea) => linea.moneda === "USD").reduce((total, linea) => total + linea.total, 0);
+
+    const grupos = (await hechos({ agrupar_por: ["nombre_del_sku"] })).filas as Array<{ nombre_del_sku: string; moneda: string; monto: number }>;
+    expect(grupos.filter((fila) => fila.moneda === "USD").map((fila) => [fila.nombre_del_sku, Number(fila.monto)]))
+      .toEqual([["programa_virtual", 100], ["taller", 50]]);
+    expect(usd(grupos)).toBe(await hub());
+    for (const nombre of ["programa_virtual", "mentoria", "taller"]) {
+      expect(usd((await hechos({ agrupar_por: ["moneda"], filtros: { nombre_del_sku: [nombre] } })).filas), nombre).toBe(await hub(nombre));
+    }
+    expect(await hub("mentoria")).toBe(0);
+  });
+
+  // 528: SKU + cohorte casan en la MISMA línea, como en el Hub (`dealsConSku`). Falla si consultar_hechos vuelve a
+  // aplicar los dos filtros por separado: el deal con Virtual del ciclo P-1 y Mentoría del P-2 salía como «Mentoría P-1».
+  it("SKU y cohorte juntos piden la misma línea que el Hub", async () => {
+    const id = await programaId();
+    const [deal] = await db.select().from(deals).where(eq(deals.programId, id));
+    const [p1] = await db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.programId, id));
+    const [p2] = await insertarCiclosDePrueba(db, { programId: id, codigo: "P-2", metaCupos: 10, fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-31", fechaInicioClases: "2027-01-10" });
+    const [mentoria] = await db.insert(skus).values({ programId: id, nombre: "Mentoría", slug: "mentoria", cohortId: p2.id, codigo: "paridad_mentoria_p2", precioListaUsd: "200" }).returning();
+    await db.insert(dealLineas).values({ dealId: deal.id, programId: id, skuId: mentoria.id, precioListaUsd: "200", valorVendidoUsd: "200" });
+
+    for (const [cohorte, nombre, esperado] of [[p1.id, "mentoria", 0], [p2.id, "mentoria", 1], [p1.id, "programa_virtual", 1]] as const) {
+      const mcp = (await ejecutarHerramienta(consultarHechosMcp, contexto(), consultarHechosMcp.entrada.parse({
+        programa: slug, hecho: "venta", ...periodo, filtros: { cohorte: [cohorte], nombre_del_sku: [nombre] },
+      }))).estructurado.total;
+      const hub = (await ventasDelRangoConValor({ programId: id, rango: RANGO, cohorteId: cohorte, nombreDeSku: nombre }, db)).length;
+      expect([mcp, hub], `${nombre} en ${cohorte === p1.id ? "P-1" : "P-2"}`).toEqual([esperado, esperado]);
+    }
+  });
+
   it("agendas y citas por consultar_hechos suman lo mismo que su lista paginada", async () => {
     for (const [hecho, medida] of [["agenda", "agendas"], ["cita", "citas"]] as const) {
       const [lista, grupos] = await Promise.all([
-        consultarHechosMcp.ejecutar(contexto(), consultarHechosMcp.entrada.parse({ programa: slug, hecho, ...periodo, tamano_de_pagina: 200 })),
-        consultarHechosMcp.ejecutar(contexto(), consultarHechosMcp.entrada.parse({ programa: slug, hecho, ...periodo, agrupar_por: ["dia"], tamano_de_pagina: 200 })),
+        ejecutarHerramienta(consultarHechosMcp, contexto(), consultarHechosMcp.entrada.parse({ programa: slug, hecho, ...periodo, tamano_de_pagina: 200 })),
+        ejecutarHerramienta(consultarHechosMcp, contexto(), consultarHechosMcp.entrada.parse({ programa: slug, hecho, ...periodo, agrupar_por: ["dia"], tamano_de_pagina: 200 })),
       ]);
       const suma = (grupos.estructurado.filas as Array<Record<string, number>>).reduce((total, fila) => total + Number(fila[medida]), 0);
       expect(lista.estructurado.total, hecho).toBe(suma);
@@ -173,7 +229,7 @@ describe("siguientes_pasos de consultar_metrica", () => {
   });
 
   it("ofrece comparar, abrir por canal y el enlace al Hub, con argumentos que la herramienta acepta", async () => {
-    const salida = await consultarMetricaMcp.ejecutar(contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "cierres", ...periodo }));
+    const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "cierres", ...periodo }));
     expect(consultarMetricaMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     const pasos = salida.estructurado.siguientes_pasos as Array<{ clave: string; herramienta: string | null; argumentos: Record<string, unknown>; enlace: string | null }>;
     expect(pasos.map((paso) => paso.clave)).toEqual(["comparar_periodo_anterior", "desglosar_por_origen", "abrir_en_el_hub"]);
@@ -186,8 +242,8 @@ describe("siguientes_pasos de consultar_metrica", () => {
     expect(pasos[2].enlace).toContain(slug);
 
     const [agendas, shows] = await Promise.all([
-      consultarMetricaMcp.ejecutar(contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "agendas", ...periodo })),
-      consultarMetricaMcp.ejecutar(contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "shows", ...periodo })),
+      ejecutarHerramienta(consultarMetricaMcp, contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "agendas", ...periodo })),
+      ejecutarHerramienta(consultarMetricaMcp, contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "shows", ...periodo })),
     ]);
     const pasoDeAgendas = (agendas.estructurado.siguientes_pasos as typeof pasos).find((paso) => paso.clave === "desglosar_por_origen");
     const pasoDeShows = (shows.estructurado.siguientes_pasos as typeof pasos).find((paso) => paso.clave === "desglosar_por_origen");
@@ -198,7 +254,7 @@ describe("siguientes_pasos de consultar_metrica", () => {
   });
 
   it("ofrece la pagina siguiente solo cuando existe", async () => {
-    const salida = await consultarMetricaMcp.ejecutar(contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "cierres", ...periodo }));
+    const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: "cierres", ...periodo }));
     const claves = (salida.estructurado.siguientes_pasos as Array<{ clave: string }>).map((paso) => paso.clave);
     expect(claves).not.toContain("ver_mas_filas");
   });

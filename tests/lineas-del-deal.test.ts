@@ -24,6 +24,7 @@ import { vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -301,7 +302,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     // Falla si la herramienta del MCP se aparta de la misma lectura o si su salida no cumple el esquema que publica.
     const [gerente] = await db.insert(users).values({ email: "gerente-527@retia.test", rol: "gerente" }).returning();
     const { comisionPorLineaMcp } = await import("@/lib/mcp/herramientas/comision");
-    const { estructurado } = await comisionPorLineaMcp.ejecutar({
+    const { estructurado } = await ejecutarHerramienta(comisionPorLineaMcp, {
       db, tokenId: "test", escritura: false, rol: "gerente",
       session: { expires: "2099-01-01T00:00:00.000Z", user: { id: gerente.id, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
     }, { programa: "lineas-376", periodo: "este_mes" });

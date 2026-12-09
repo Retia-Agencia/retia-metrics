@@ -363,12 +363,17 @@ function ventasPorFechaDeRangos(db: Db, pedidos: readonly PedidoDeRoas[]): Promi
   return unaVezPorElemento(db, pedidos, ({ programId, rango, cohorteId }) => claveDe("ventasPorFechaDeRoas", programId, rango.desde,
     rango.hasta, cohorteId), async (porLeer) => {
     const grupos = gruposDeCohorte(porLeer);
-    const dias = ventasConDiaEn(db, rangoQueCubre(porLeer.map(({ rango }) => rango))).as("ventas_por_fecha_roas");
-    const filas = await db.select({ dealId: dias.dealId, dia: dias.dia, programId: deals.programId, ciclos: ciclosDelDeal(db, grupos) })
-      .from(dias)
-      .innerJoin(deals, and(eq(deals.id, dias.dealId), or(...grupos.map(({ programId, cohorteId }) => and(
-        eq(deals.programId, programId), cohorteId === null ? undefined : dealEnCiclo(db, cohorteId)))), vigente(deals)))
-      .where(incluyendoAnulados(dias));
+    const cubre = rangoQueCubre(porLeer.map(({ rango }) => rango));
+    // La lectura de la unión también se recuerda (528): las semanas de la tabla de Pauta y el periodo del resumen del MCP
+    // son pedidos distintos con la misma unión, y cada uno la leía otra vez.
+    const filas = await unaVezPorSolicitud(db, claveDe("ventasPorFechaDeRoasDeLaUnion", cubre.desde, cubre.hasta, grupos), () => {
+      const dias = ventasConDiaEn(db, cubre).as("ventas_por_fecha_roas");
+      return db.select({ dealId: dias.dealId, dia: dias.dia, programId: deals.programId, ciclos: ciclosDelDeal(db, grupos) })
+        .from(dias)
+        .innerJoin(deals, and(eq(deals.id, dias.dealId), or(...grupos.map(({ programId, cohorteId }) => and(
+          eq(deals.programId, programId), cohorteId === null ? undefined : dealEnCiclo(db, cohorteId)))), vigente(deals)))
+        .where(incluyendoAnulados(dias));
+    });
     return porLeer.map(({ programId, rango, cohorteId }) => filas
       .filter((fila) => fila.programId === programId && enCiclo(fila, cohorteId) && enElRango(fila.dia, rango))
       .map(({ dealId }) => ({ dealId })));
@@ -385,14 +390,16 @@ type DealDelUniverso = { id: string; submissionOrigenId: string | null; etapa: (
 async function dealsDelUniversoDeRangos(db: Db, entradas: ReadonlyArray<Grupo & { ids: readonly string[] }>): Promise<DealDelUniverso[][]> {
   const grupos = idsPorGrupo(entradas);
   if (grupos.length === 0) return entradas.map(() => []);
-  const filas = await db.select({ id: deals.id, submissionOrigenId: deals.submissionOrigenId, etapa: deals.etapa,
-    programId: deals.programId, ciclos: ciclosDelDeal(db, grupos) })
+  // Se recuerda por sus grupos (528): dos lecturas del ROAS con el mismo universo de envíos (la tabla de Pauta y el resumen
+  // del MCP) preguntaban lo mismo dos veces.
+  const filas = await unaVezPorSolicitud(db, claveDe("dealsDelUniversoDeRoas", grupos), () => db.select({ id: deals.id,
+    submissionOrigenId: deals.submissionOrigenId, etapa: deals.etapa, programId: deals.programId, ciclos: ciclosDelDeal(db, grupos) })
     .from(deals).where(and(eq(deals.cortesia, false), or(...grupos.map(({ programId, cohorteId, ids }) => and(
       eq(deals.programId, programId),
       cohorteId === null ? undefined : dealEnCiclo(db, cohorteId),
       inArray(deals.submissionOrigenId, ids),
     ))), vigente(deals)))
-    .orderBy(asc(deals.id));
+    .orderBy(asc(deals.id)));
   return entradas.map(({ programId, cohorteId, ids }) => {
     const suyos = new Set(ids);
     return filas.filter((fila) => fila.programId === programId && enCiclo(fila, cohorteId)
@@ -409,11 +416,14 @@ function citasDeLosDeals(db: Db, entradas: ReadonlyArray<{ programId: string; id
   return soloConIds(entradas, (conIds) => unaVezPorElemento(db, conIds, ({ programId, ids }) => claveDe("citasDeLosDeals", programId, ids),
     async (porLeer) => {
       const grupos = idsPorGrupo(porLeer.map(({ programId, ids }) => ({ programId, cohorteId: null, ids })));
-      const filas = await db.select({ programId: calls.programId, id: calls.id, dealId: calls.dealId, fechaAgenda: calls.fechaAgenda,
-        fechaLlamada: calls.fechaLlamada, createdAt: calls.createdAt, resultado: calls.resultado })
+      // La lectura de la unión también se recuerda (528): las semanas de la tabla de Pauta juntan los mismos deals que el
+      // periodo entero de otra lectura del ROAS, con claves de entrada distintas.
+      const filas = await unaVezPorSolicitud(db, claveDe("citasDeLosDealsDeLaUnion", grupos), () => db.select({ programId: calls.programId,
+        id: calls.id, dealId: calls.dealId, fechaAgenda: calls.fechaAgenda, fechaLlamada: calls.fechaLlamada, createdAt: calls.createdAt,
+        resultado: calls.resultado })
         .from(calls).where(and(or(...grupos.map(({ programId, ids }) => and(eq(calls.programId, programId), inArray(calls.dealId, ids)))),
           vigente(calls)))
-        .orderBy(asc(calls.id));
+        .orderBy(asc(calls.id)));
       // El mismo predicado de cada entrada, en memoria: su programa y sus deals.
       return porLeer.map(({ programId, ids }) => {
         const suyos = new Set(ids);
@@ -431,14 +441,16 @@ function origenesHistoricosDeVentas(db: Db, entradas: ReadonlyArray<Grupo & { id
   return soloConIds(entradas, (conIds) => unaVezPorElemento(db, conIds, ({ programId, cohorteId, ids }) =>
     claveDe("origenesHistoricosDeVentas", programId, cohorteId, ids), async (porLeer) => {
     const grupos = idsPorGrupo(porLeer);
-    const filas = await db.select({ programId: deals.programId, ciclos: ciclosDelDeal(db, grupos), dealId: deals.id,
+    // La lectura de la unión también se recuerda (528), por la misma razón que las citas de los deals.
+    const filas = await unaVezPorSolicitud(db, claveDe("origenesHistoricosDeVentasDeLaUnion", grupos), () => db.select({
+      programId: deals.programId, ciclos: ciclosDelDeal(db, grupos), dealId: deals.id,
       envioId: submissions.id, fechaEnvio: submissions.fechaEnvio, createdAt: submissions.createdAt })
       .from(deals).leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
       .where(and(or(...grupos.map(({ programId, cohorteId, ids }) => and(
         eq(deals.programId, programId),
         cohorteId === null ? undefined : dealEnCiclo(db, cohorteId),
         inArray(deals.id, ids),
-      ))), vigente(deals)));
+      ))), vigente(deals))));
     return porLeer.map(({ programId, cohorteId, ids }) => {
       const suyos = new Set(ids);
       return filas.filter((fila) => fila.programId === programId && enCiclo(fila, cohorteId) && suyos.has(fila.dealId))

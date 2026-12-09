@@ -3,7 +3,7 @@ id: 528
 etapa: mcp
 serves: "restricciones.md (escala real, diseña para diez veces) · docs/mcp.md §4 regla 7 (listas largas se paginan en SQL) · pedido de Mani del 9-dic: todo el equipo usará el MCP y no puede estar hecho a fuerza bruta"
 depends: [526]
-status: todo
+status: en curso
 ---
 
 # 528 · Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo
@@ -43,8 +43,89 @@ Cambiar la definición de cualquier cifra: la paridad con el Hub (`tests/mcp-hec
 peticiones.
 
 ## Done cuando
-- [ ] Desglose de consultas de `resumen_del_hub` por cargador anotado aquí, antes y después.
-- [ ] `resumen_del_hub` sin consultas idénticas y con el tope del guardián fijado con lo medido.
+- [x] Desglose de consultas de `resumen_del_hub` por cargador anotado aquí, antes y después.
+- [x] `resumen_del_hub` sin consultas idénticas y con el tope del guardián fijado con lo medido.
 - [ ] `students`, `cartera_vencida`, `bandeja` y `consultar_hechos` por SKU paginan en SQL; sus tests de paginación siguen verdes.
+  `consultar_hechos` por SKU sí; las otras tres no (ver Avance: su elegibilidad y su orden viven en TypeScript).
 - [ ] Paridad con el Hub verde en el CI.
 - [ ] Una semana después del merge, p95 de `resumen_del_hub` en producción medido y anotado aquí.
+
+## Avance
+- **9-dic, primera entrega (PR de la rama `528-mcp-lecturas-sin-fuerza-bruta`).** Medido en PGlite con la siembra del guardián
+  (`tests/consultas-por-herramienta-mcp.test.ts`: un programa con N closers, N ciclos con SKU, ventas con abono, citas y N
+  campañas con gasto), periodo `este_mes`, gerente.
+
+  **Causa principal:** el `cache` de React no recuerda nada en un route handler, y el MCP es `app/api/mcp/route.ts`. Toda
+  `unaVezPorSolicitud` volvía a la base: de 158 consultas de `resumen_del_hub`, 79 eran idénticas a otra de la misma llamada.
+  La pantalla Hub no tenía ese problema (allí `cache` sí recuerda). Arreglo: `conMemoriaDeLlamada` en `lib/db/por-solicitud.ts`
+  (una memoria por llamada con `AsyncLocalStorage`, misma regla de transacción de siempre) y cada herramienta de solo lectura corre
+  dentro de ella (ver segunda entrega); `confirmar_cambio`, la única que escribe, queda sin memoria.
+  Causas menores: el ROAS leía por lotes con claves de elemento distintas pero el mismo SQL de unión (semanas de pauta contra el
+  periodo); ahora cada SQL de unión se recuerda por su clave (`lib/queries/roas-de-pauta.ts`, `lib/queries/escalera.ts`).
+
+  **Antes** (sin memoria, como en producción), `resumen_del_hub`, consultas (idénticas):
+
+  | Periodo | 1 de todo | 4 de todo |
+  |---|---|---|
+  | `este_mes` | 158 (79) | 162 (73) |
+  | `hoy` | 128 (51) | 132 (51) |
+  | `ultimos_28` / custom desde marzo | 158 (75) | 162 (69) |
+
+  Por cargador, aislado, 1 de todo (4 de todo entre paréntesis cuando cambia):
+
+  | Cargador | Consultas | Idénticas |
+  |---|---|---|
+  | `resolverContextoDeVista` | 3 | 0 |
+  | `armarVistaDelDashboard` (compartido con la pantalla) | 40 | 8 (6) |
+  | `cargarPautaSemanal` | 47 | 17 (13) |
+  | `vistaDeEscalera` | 5 | 0 |
+  | `leerProyeccion` | 8 (10) | 0 (1) |
+  | `leerCumplimientoDeCohorte` | 22 (24) | 1 (2) |
+  | `cargarRoasDePauta` | 24 | 4 |
+  | `calcularProyeccionDeRoas` | 3 | 0 |
+  | show por cita, citas por tipo, ventas por tipo de cierre, desglose por SKU | 1 cada uno | 0 |
+
+  **Después**, 0 idénticas en todos: `este_mes` 77 (1 de todo) y 80 (4, 8 y 10 de todo); `hoy` y `mes_pasado` 75 / 78;
+  `ultimos_28` y custom desde marzo (37 semanas) 81 / 84. El costo ya no crece con semanas, cohortes ni closers. Costo marginal
+  por cargador compartiendo la memoria de la llamada, 1 de todo (4 de todo): contexto 3, `armarVistaDelDashboard` 30,
+  pauta semanal 27, escalera 1, proyección 5 (6), cumplimiento 4 (6), ROAS del periodo 0 (ya leído), proyección de ROAS 1, los
+  cuatro de una consulta 1 cada uno. Lo que queda repetido a propósito: el ROAS se lee dos veces con `ahora` distinto (la pauta
+  semanal con el fin del día, el ROAS del periodo con el `ahora` real, como la pantalla); no son idénticas.
+
+  **Las otras herramientas**, consultas antes → después (iguales con 4 y con 8 de todo salvo donde se dice):
+  `students` 21 (2 o 3 idénticas) → 13; `cartera_vencida` 17 (5) → 9 (`carteraVencida` se recuerda por solicitud: la lista de
+  Students y la cartera la pedían igual); `bandeja` 23 → 23, sin idénticas ni N+1; `consultar_hechos` agrupado por SKU 7 + una
+  por SKU (15 con 8 SKUs) → 7, una consulta agrupada con `LIMIT`/`OFFSET` y su `COUNT` (`agrupacionPorSku` en
+  `lib/queries/filtros-de-sku.ts`, la misma regla de `condicionDeSkuParaDeal`: el hecho entra en el grupo de cada SKU vigente
+  de su deal). Test nuevo en `tests/mcp-hechos.test.ts`: el grupo de un SKU da la misma cifra que el filtro por ese SKU y pagina.
+
+  **Guardián:** `tests/consultas-por-herramienta-mcp.test.ts`, tope exacto por herramienta (80 resumen, 84 resumen desde marzo,
+  13 students, 9 cartera, 23 bandeja general y por sección, 7 hechos por SKU), 0 idénticas, y el mismo costo con 4 y con 8 de
+  todo.
+
+  **No hecho: paginar en SQL `students`, `cartera_vencida` y `bandeja`.** Quién entra en esas listas y en qué orden lo deciden
+  reglas que viven en TypeScript: el saldo de cada línea (`saldosDeLineas`, `esLineaVendida`), la fecha efectiva de pago de la
+  cartera (`fechaEfectivaDePago`) y la cascada de motivos de atención de la bandeja (`diasHabilesEntre`). Llevarlas a SQL
+  sería una segunda definición de la misma pregunta (restricción «definición única»). Lo que sí quedó: su costo es fijo (no
+  crece con deals, ciclos ni closers) y tiene tope. Camino de mejora: una sola definición SQL del saldo por línea y del motivo
+  de atención, que la pantalla y el MCP lean igual; pide un ADR antes de tocarla.
+- **9-dic, segunda entrega (revisión del PR #260).**
+  - **Memoria en un solo punto.** `ejecutarHerramienta` (`lib/mcp/herramientas/index.ts`) es la única forma de correr una
+    herramienta: el servidor (`registrarUna`) y los tests la usan, así que los tests de paridad miden con la memoria de producción.
+    `HERRAMIENTAS` ya no envuelve nada.
+  - **Claves de memoria completas.** `claveDeAlcance` (`lib/queries/dashboard.ts`) arma la clave con todos los campos de
+    `Alcance`, tipada para que un campo nuevo no compile hasta entrar en la clave. Omisiones reales que había: `embudoPorCloser`
+    sin `soloDealsDe`; `contarCortesias`, `leadsDelRango` y `leerMetrica` sin `soloCupo`; `showsSinGrain` sin SKU;
+    `dealsDelEmbudoComercial` sin SKU, `soloDealsDe` ni `soloCupo`.
+  - **Abono por SKU = caja del Hub por SKU.** En `consultar_hechos`, el abono cuenta en el SKU de SU línea, filtrado y agrupado
+    (incluida la línea anulada, 512), con `lineasConFiltro` (`lib/queries/filtros-de-sku.ts`), la misma función que usa
+    `lineasDelFiltro` del Hub. Los grupos suman la caja total. SKU y cohorte juntos casan en la misma línea en todos los
+    hechos de deal (`dealsConLinea`, la misma de `dealsConSku`).
+  - **Paginación determinista.** `ordenDeGrupos` (`lib/queries/hechos/consultar.ts`) agrega al ORDER BY cada expresión del
+    GROUP BY que el orden pedido no nombra, en los seis hechos. Ordenar por una dimensión que no se agrupa responde «Para
+    ordenar por X, agrupa por X.» en vez de romper la consulta.
+  - **Día en curso.** `sincronizarDiaEnCurso` olvidaba prefijos que no existen y no olvidaba `gastoCrudoDeLaUnion:` ni
+    `diasConGastoDeLaUnion:`: tras sincronizar, la misma llamada seguía leyendo el gasto de antes.
+  - **Guardián ampliado:** `resumen_del_hub` como closer 79, `ficha_de_deal` (closer) 48, `tablero_de_deals` 20,
+    `mis_cifras` (closer) 41; medidas sin cambio de código, sin idénticas y sin N+1.
+- **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge.

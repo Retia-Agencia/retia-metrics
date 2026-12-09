@@ -154,6 +154,25 @@ export function claveDeSoloDeals(soloDealsDe: AlcanceDePrograma["soloDealsDe"]):
     : `ids:${JSON.stringify([...soloDealsDe.ids].sort())}`;
 }
 
+/**
+ * La clave de memoria de una lectura por alcance (528): TODOS los campos de `Alcance`. Cada campo puede cambiar el SQL
+ * (`soloDealsDe` recorta las llamadas, `soloCupo` el SKU de un ciclo), y una clave que olvida uno devuelve la cifra de otro
+ * alcance sin error. El tipo obliga a sumar aquí todo campo nuevo de `Alcance`.
+ */
+export function claveDeAlcance(alcance: Alcance | Omit<Alcance, "claveCloser">): string {
+  const campos: Record<keyof Required<Alcance>, unknown> = {
+    programId: alcance.programId,
+    rango: `${alcance.rango.desde}..${alcance.rango.hasta}`,
+    claveCloser: ("claveCloser" in alcance ? alcance.claveCloser : null) ?? null,
+    cohorteId: alcance.cohorteId ?? null,
+    nombreDeSku: alcance.nombreDeSku ?? null,
+    skuId: alcance.skuId ?? null,
+    soloDealsDe: claveDeSoloDeals(alcance.soloDealsDe),
+    soloCupo: alcance.soloCupo ?? false,
+  };
+  return claveDe(campos);
+}
+
 export interface CajaPorMoneda {
   moneda: string;
   total: number;
@@ -266,9 +285,7 @@ async function ventasDelRango(
   alcance: Alcance,
   db: Db,
 ): Promise<number> {
-  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId, soloCupo } = alcance;
-  return unaVezPorSolicitud(db, claveDe("ventasDelRango", programId, rango.desde, rango.hasta,
-    claveCloser ?? null, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null, soloCupo ?? false), () => leerVentasDelRango(alcance, db));
+  return unaVezPorSolicitud(db, claveDe("ventasDelRango", claveDeAlcance(alcance)), () => leerVentasDelRango(alcance, db));
 }
 
 async function leerVentasDelRango(
@@ -288,9 +305,7 @@ export async function contarCortesias(
   alcance: Alcance,
   db: Db = dbDeLaApp,
 ): Promise<number> {
-  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
-  return unaVezPorSolicitud(db, claveDe("contarCortesias", programId, rango.desde, rango.hasta,
-    claveCloser ?? null, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null), () => leerCortesias(alcance, db));
+  return unaVezPorSolicitud(db, claveDe("contarCortesias", claveDeAlcance(alcance)), () => leerCortesias(alcance, db));
 }
 
 async function leerCortesias(
@@ -309,8 +324,7 @@ function ventasPorCloser(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db,
 ): Promise<{ clave: string; closerId: string | null; cierres: number }[]> {
-  const { programId, rango, cohorteId, nombreDeSku, skuId, soloCupo } = alcance;
-  return unaVezPorSolicitud(db, claveDe("ventasPorCloser", programId, rango.desde, rango.hasta, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null, soloCupo ?? false), () => db
+  return unaVezPorSolicitud(db, claveDe("ventasPorCloser", claveDeAlcance(alcance)), () => db
     .select({
       clave: claveCloserSql(users.id, users.closerId),
       closerId: sql<string | null>`min(${etiquetaDeCloserSql()})`,
@@ -341,9 +355,7 @@ export async function ventasDelRangoConValor(
   alcance: Alcance,
   db: Db = dbDeLaApp,
 ): Promise<VentaDelRangoConValor[]> {
-  return unaVezPorSolicitud(db, claveDe("ventasDelRangoConValor", alcance.programId, alcance.rango.desde,
-    alcance.rango.hasta, alcance.claveCloser ?? null, alcance.cohorteId ?? null,
-    alcance.nombreDeSku ?? null, alcance.skuId ?? null, alcance.soloCupo ?? false), () => db
+  return unaVezPorSolicitud(db, claveDe("ventasDelRangoConValor", claveDeAlcance(alcance)), () => db
     .select({
       dealId: deals.id,
       claveCloser: claveCloserSql(users.id, users.closerId),
@@ -395,8 +407,7 @@ async function lineasVendidasSinCloserDelRango(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db,
 ): Promise<LineaVendidaDelRango[]> {
-  return unaVezPorSolicitud(db, claveDe("lineasVendidasDelRango", alcance.programId, alcance.rango.desde,
-    alcance.rango.hasta, alcance.cohorteId ?? null, alcance.nombreDeSku ?? null, alcance.skuId ?? null), async () => {
+  return unaVezPorSolicitud(db, claveDe("lineasVendidasDelRango", claveDeAlcance(alcance)), async () => {
     const ventas = ventasConDiaEn(db).as("ventas_de_las_lineas");
     const abonosDelDeal = db.select({
       dealId: abonos.dealId,
@@ -517,8 +528,7 @@ export interface VentasDeCohorte {
  * filas, así que las filas pueden sumar más ventas que el total; el dinero no se repite (cada línea es de un ciclo).
  */
 export function ventasPorCohorte(alcance: Alcance, db: Db = dbDeLaApp): Promise<VentasDeCohorte[]> {
-  return unaVezPorSolicitud(db, claveDe("ventasPorCohorte", alcance.programId, alcance.rango.desde, alcance.rango.hasta,
-    alcance.claveCloser ?? null, alcance.cohorteId ?? null, alcance.nombreDeSku ?? null, alcance.skuId ?? null, alcance.soloCupo ?? false), () => leerVentasPorCohorte(alcance, db));
+  return unaVezPorSolicitud(db, claveDe("ventasPorCohorte", claveDeAlcance(alcance)), () => leerVentasPorCohorte(alcance, db));
 }
 
 async function leerVentasPorCohorte(alcance: Alcance, db: Db): Promise<VentasDeCohorte[]> {
@@ -622,9 +632,7 @@ export async function cajaRecaudada(
   alcance: Alcance,
   db: Db = dbDeLaApp,
 ): Promise<CajaPorMoneda[]> {
-  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
-  return unaVezPorSolicitud(db, claveDe("cajaRecaudada", programId, rango.desde, rango.hasta,
-    claveCloser ?? null, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null), () => db
+  return unaVezPorSolicitud(db, claveDe("cajaRecaudada", claveDeAlcance(alcance)), () => db
     .select({
       moneda: abonos.moneda,
       total: sql<number>`${sumaDeAbonos()}::float8`,
@@ -647,13 +655,12 @@ export async function cajaPorOrigen(
   alcance: Alcance,
   db: Db = dbDeLaApp,
 ): Promise<CajaPorOrigen[]> {
-  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
+  const { rango } = alcance;
   const origen = sql<"de_ventas_del_periodo" | "completan_ventas_anteriores">`case
     when ${inArray(abonos.dealId, idsDeVentasEn(db, rango))} then 'de_ventas_del_periodo'
     else 'completan_ventas_anteriores'
   end`;
-  return unaVezPorSolicitud(db, claveDe("cajaPorOrigen", programId, rango.desde, rango.hasta,
-    claveCloser ?? null, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null), () => db
+  return unaVezPorSolicitud(db, claveDe("cajaPorOrigen", claveDeAlcance(alcance)), () => db
     .select({
       moneda: abonos.moneda,
       origen,
@@ -709,10 +716,7 @@ export function embudoDelRango(
   db: Db = dbDeLaApp,
   ahora: Date = new Date(),
 ): Promise<EmbudoDelRango> {
-  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId, soloCupo } = alcance;
-  return unaVezPorSolicitud(db, claveDe("embudoDelRango", programId, rango.desde, rango.hasta,
-    claveCloser ?? null, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null, soloCupo ?? false,
-    claveDeSoloDeals(alcance.soloDealsDe), ahora), () => leerEmbudoDelRango(alcance, db, ahora));
+  return unaVezPorSolicitud(db, claveDe("embudoDelRango", claveDeAlcance(alcance), ahora), () => leerEmbudoDelRango(alcance, db, ahora));
 }
 
 async function leerEmbudoDelRango(
@@ -832,9 +836,7 @@ export function embudoPorCloser(
   db: Db = dbDeLaApp,
   ahora: Date = new Date(),
 ): Promise<(EmbudoDelRango & { clave: string; closerId: string | null; caja: CajaPorMoneda[] })[]> {
-  const { programId, rango, cohorteId, nombreDeSku, skuId, soloCupo } = alcance;
-  return unaVezPorSolicitud(db, claveDe("embudoPorCloser", programId, rango.desde, rango.hasta,
-    cohorteId ?? null, nombreDeSku ?? null, skuId ?? null, soloCupo ?? false, ahora), () => leerEmbudoPorCloser(alcance, db, ahora));
+  return unaVezPorSolicitud(db, claveDe("embudoPorCloser", claveDeAlcance(alcance), ahora), () => leerEmbudoPorCloser(alcance, db, ahora));
 }
 
 /** La caja del rango por closer y moneda: no depende del instante, así que el Hub la lee una vez por solicitud. */
@@ -842,8 +844,7 @@ function cajaPorCloser(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db,
 ): Promise<{ clave: string; closerId: string | null; moneda: string; total: number }[]> {
-  const { programId, rango, cohorteId, nombreDeSku, skuId } = alcance;
-  return unaVezPorSolicitud(db, claveDe("cajaPorCloser", programId, rango.desde, rango.hasta, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null), () =>
+  return unaVezPorSolicitud(db, claveDe("cajaPorCloser", claveDeAlcance(alcance)), () =>
     db
       .select({
         clave: claveCloserSql(users.id, abonos.closerId),
@@ -1060,9 +1061,7 @@ export async function leadsDelRango(
   alcance: Alcance,
   db: Db = dbDeLaApp,
 ): Promise<LeadsDelRango> {
-  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
-  return unaVezPorSolicitud(db, claveDe("leadsDelRango", programId, rango.desde, rango.hasta,
-    claveCloser ?? null, cohorteId ?? null, nombreDeSku ?? null, skuId ?? null), () => leerLeadsDelRango(alcance, db));
+  return unaVezPorSolicitud(db, claveDe("leadsDelRango", claveDeAlcance(alcance)), () => leerLeadsDelRango(alcance, db));
 }
 
 async function leerLeadsDelRango(

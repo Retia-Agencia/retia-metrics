@@ -3,7 +3,7 @@ import { calls, deals, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Area } from "@/lib/atribucion/canal";
-import type { Alcance } from "@/lib/queries/dashboard";
+import { claveDeAlcance, type Alcance } from "@/lib/queries/dashboard";
 import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import {
   fechaAnclaCall,
@@ -95,8 +95,7 @@ export async function dealsDelEmbudoComercial(
   db: Db,
   alcance: Alcance,
 ): Promise<DealParaEmbudoComercial[]> {
-  return unaVezPorSolicitud(db, claveDe("dealsDelEmbudoComercial", alcance.programId, alcance.rango.desde,
-    alcance.rango.hasta, alcance.claveCloser, alcance.cohorteId), () => leerDealsDelEmbudoComercial(db, alcance));
+  return unaVezPorSolicitud(db, claveDe("dealsDelEmbudoComercial", claveDeAlcance(alcance)), () => leerDealsDelEmbudoComercial(db, alcance));
 }
 
 async function leerDealsDelEmbudoComercial(

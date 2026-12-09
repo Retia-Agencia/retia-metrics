@@ -7,7 +7,7 @@ import { coberturaDeGastoDeRangos, type CoberturaDeGasto, type PedidoDeGasto } f
 import { convertirGasto, type MonedaGasto } from "@/lib/pauta/convertir-gasto";
 import { tasasDeRangos, type TasasDelRango } from "@/lib/trm/consultar";
 import { rangoUnionPorPrograma } from "@/lib/rangos";
-import { aplicarPagina, condicionesDeFiltros, expresionDeOrden, seleccionarDimensiones, totalDeConsulta } from "@/lib/queries/hechos/consultar";
+import { aplicarPagina, condicionesDeFiltros, expresionDeOrden, ordenDeGrupos, seleccionarDimensiones, totalDeConsulta } from "@/lib/queries/hechos/consultar";
 import type { ConsultaAgrupada, ConsultaDeLista, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
 import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
 
@@ -52,11 +52,9 @@ function consultaAgrupada<D extends DimensionGasto>(db: Db, opciones: ConsultaAg
   const agruparPor = opciones.agruparPor.includes("moneda" as D) ? opciones.agruparPor : [...opciones.agruparPor, "moneda" as D];
   const elegidas = seleccionarDimensiones(dimensiones, agruparPor);
   const suma = sql<number>`sum(${gastoPauta.monto})::float8`;
-  let consulta = db.select({ ...elegidas, monto: suma }).from(gastoPauta).leftJoin(pautaObjetos, conObjeto).where(alcanceNativo(opciones))
-    .groupBy(...agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
-  const orden = expresionDeOrden({ ...dimensiones, monto: suma }, opciones.orden);
-  if (orden) consulta = consulta.orderBy(orden);
-  return consulta;
+  const grupo = agruparPor.map((nombre) => dimensiones[nombre]);
+  return db.select({ ...elegidas, monto: suma }).from(gastoPauta).leftJoin(pautaObjetos, conObjeto).where(alcanceNativo(opciones))
+    .groupBy(...grupo).orderBy(...ordenDeGrupos({ ...dimensiones, monto: suma }, grupo, opciones.orden)).$dynamic();
 }
 
 export async function agrupar<D extends DimensionGasto>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaGasto>) {

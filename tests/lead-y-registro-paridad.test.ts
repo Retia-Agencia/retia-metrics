@@ -6,6 +6,7 @@ import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { HOY_DORADO, sembrarDorada, type SemillaDorada } from "./helpers/semilla-dorada";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 /**
  * Paridad de LEAD (403 F3, ADR 0115 N2): la misma cifra en el Hub y en el MCP, con el esperado escrito a mano.
@@ -48,7 +49,7 @@ describe("lead: el Hub y el MCP cuentan lo mismo", () => {
     }, db);
     expect(vista.leads.leads).toBe(esperado);
 
-    const salida = await consultarMetricaMcp.ejecutar(contexto(), {
+    const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(), {
       programa: slug, metrica: "leads", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
     });
     expect((salida.estructurado.resumen as { total: number }).total).toBe(esperado);

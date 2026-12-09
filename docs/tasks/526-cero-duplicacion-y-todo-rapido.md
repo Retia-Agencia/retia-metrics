@@ -60,4 +60,9 @@ JavaScript de primera carga y prefetch (443). Rutas sin tráfico en la ventana: 
   principal) se leía por cada link de pieza del mismo programa, y un link fijo se resolvía dos veces (lista y pestaña de links).
   Ahora la fuente se recuerda por solicitud y el cargador resuelve cada pieza una vez. Antes 1 a 5 idénticas en 6 de 10 deals y
   6 en `/media`; después 0 en los 10 deals y 0 en `/media`. El guardián siembra ambos casos en un describe aparte (no mueve los topes).
+- **9-dic, desde el 528 (MCP).** `armarVistaDelDashboard` daba 6 a 8 consultas idénticas solo en el MCP: el `cache` de React no
+  recuerda en un route handler. Se arregló en el MCP (memoria por llamada, `conMemoriaDeLlamada`), sin tocar
+  `armarVistaDelDashboard`: la pantalla queda igual. También del 528 y compartido con la pantalla: la unión de rangos del ROAS
+  (`roas-de-pauta.ts`) y las citas de la escalera (`escalera.ts`) se recuerdan por su SQL de unión, y `carteraVencida` por
+  solicitud. Los topes de `consultas-por-pagina` no se movieron.
 - **Falta:** ventana de 24 h en producción desde el deploy de `fb0d9c60` (8-dic 14:46 Bogotá); al cerrar no había tráfico.

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { cache } from "react";
 import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
@@ -27,6 +28,23 @@ export function claveDe(...partes: unknown[]): string {
   return partes.map((parte) => typeof parte === "string" ? parte : valorEstable(parte)).join(":");
 }
 
+/**
+ * La memoria de una llamada que no es un render (528): una herramienta de solo lectura del MCP corre en un route handler,
+ * donde `cache` de React no recuerda (cada lectura recibía un mapa nuevo). Medido el 9-dic: `resumen_del_hub` repetía la
+ * mitad de sus consultas (79 de 158 idénticas en la base de prueba). La memoria es de UNA base: una transacción (`tx`)
+ * dentro de la llamada lee directo, porque sus lecturas deben ver sus propias escrituras.
+ */
+const memoriaDeLlamada = new AsyncLocalStorage<{ db: Db; memoria: MemoriaDeSolicitud }>();
+
+/**
+ * Corre `leer` con una memoria propia para las lecturas sobre `db`: cada `unaVezPorSolicitud` con la misma clave lee
+ * una sola vez dentro de la llamada. Solo para trabajo que no escribe lo que después vuelve a leer (el MCP la abre en
+ * sus herramientas de solo lectura).
+ */
+export function conMemoriaDeLlamada<T>(db: Db, leer: () => Promise<T>): Promise<T> {
+  return memoriaDeLlamada.run({ db, memoria: new Map() }, leer);
+}
+
 /** Fabrica comprobable del alcance de lecturas de un render. */
 export function crearUnaVezPorSolicitud(dependencias: DependenciasPorSolicitud) {
   /**
@@ -38,6 +56,8 @@ export function crearUnaVezPorSolicitud(dependencias: DependenciasPorSolicitud) 
    * re-render: medido el 8-dic, `/mi-espacio` tras una acción corría 230 consultas con 181 idénticas.
    */
   function memoriaDe(db: Db): MemoriaDeSolicitud | null {
+    const deLlamada = memoriaDeLlamada.getStore();
+    if (deLlamada) return deLlamada.db === db ? deLlamada.memoria : null;
     if (!dependencias.esLaBaseDeLaApp(db)) return null;
     try {
       return dependencias.obtenerMemoria();
@@ -110,7 +130,7 @@ export function crearUnaVezPorSolicitud(dependencias: DependenciasPorSolicitud) 
   function olvidarDeLaSolicitud(prefijo: string): void {
     let memoria: MemoriaDeSolicitud;
     try {
-      memoria = dependencias.obtenerMemoria();
+      memoria = memoriaDeLlamada.getStore()?.memoria ?? dependencias.obtenerMemoria();
     } catch {
       return;
     }

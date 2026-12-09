@@ -4,7 +4,7 @@ import { calls } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ocurrio } from "@/lib/deals/resultados-de-llamada";
-import { claveDeSoloDeals, tasa, type Alcance } from "@/lib/queries/dashboard";
+import { claveDeAlcance, tasa, type Alcance } from "@/lib/queries/dashboard";
 import { filtroLlamadas, llamadaOcurrio } from "@/lib/queries/metricas-filtros";
 import { vigente } from "@/lib/queries/vigente";
 
@@ -45,9 +45,7 @@ export async function showsSinGrain(
   alcance: Alcance,
   db: Db = dbDeLaApp,
 ): Promise<{ sinGrain: number; shows: number; pct: number | null }> {
-  const { programId, rango, claveCloser, cohorteId } = alcance;
-  return unaVezPorSolicitud(db, claveDe("showsSinGrain", programId, rango.desde, rango.hasta,
-    claveCloser ?? null, cohorteId ?? null, claveDeSoloDeals(alcance.soloDealsDe)), () => leerShowsSinGrain(alcance, db));
+  return unaVezPorSolicitud(db, claveDe("showsSinGrain", claveDeAlcance(alcance)), () => leerShowsSinGrain(alcance, db));
 }
 
 async function leerShowsSinGrain(

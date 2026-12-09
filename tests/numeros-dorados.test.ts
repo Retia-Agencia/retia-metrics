@@ -11,6 +11,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import {
   HOY_DORADO, PERIODOS_DORADOS, sembrarDorada, type ClaveDeal, type SemillaDorada,
 } from "./helpers/semilla-dorada";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 /**
  * NUMEROS DORADOS (ticket 385, contrato de metricas y datos §4).
@@ -185,7 +186,7 @@ describe("MCP contra Hub, con el escalon conteo y despues claves", () => {
     const entrada = { programa: slug(p), periodo: "custom" as const, desde: rango.desde, hasta: rango.hasta };
     const pagina = await vistaDe(p, per);
 
-    const resumen = await resumenDelHubMcp.ejecutar(contexto(), entrada);
+    const resumen = await ejecutarHerramienta(resumenDelHubMcp, contexto(), entrada);
     const salida = resumen.estructurado as {
       cifras: Record<"ventas" | "vendido" | "recaudado" | "por_cobrar", { valor: number }>;
       entro_a_caja: Array<{ moneda: string; total: number }>;
@@ -196,12 +197,12 @@ describe("MCP contra Hub, con el escalon conteo y despues claves", () => {
     expect(salida.cifras.recaudado.valor).toBe(pagina.dinero.recaudado);
     expect(salida.cifras.por_cobrar.valor).toBe(pagina.dinero.porCobrar);
 
-    const cierres = await consultarMetricaMcp.ejecutar(contexto(), { ...entrada, metrica: "cierres", pagina: 1 });
+    const cierres = await ejecutarHerramienta(consultarMetricaMcp, contexto(), { ...entrada, metrica: "cierres", pagina: 1 });
     const filas = cierres.estructurado.filas as Array<{ enlace: string | null }>;
     expect((cierres.estructurado.resumen as { total: number }).total).toBe(pagina.embudo.cierres);
     compararConteoYClaves(filas.map((f) => s.claveDe(f.enlace!.split("/").pop()!)), VENTAS[p][per]);
 
-    const caja = await consultarMetricaMcp.ejecutar(contexto(), { ...entrada, metrica: "caja", pagina: 1 });
+    const caja = await ejecutarHerramienta(consultarMetricaMcp, contexto(), { ...entrada, metrica: "caja", pagina: 1 });
     expect((caja.estructurado.resumen as { entro_a_caja: unknown }).entro_a_caja).toEqual(pagina.caja);
   });
 });

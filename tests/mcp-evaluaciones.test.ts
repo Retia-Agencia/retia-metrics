@@ -16,7 +16,7 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import { editarDeal } from "@/lib/deals/editar-deal";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
-import { HERRAMIENTAS, type ContextoMcp } from "@/lib/mcp/herramientas";
+import { HERRAMIENTAS, type ContextoMcp, ejecutarHerramienta } from "@/lib/mcp/herramientas";
 import type { ResultadoDeHerramienta } from "@/lib/mcp/herramientas/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -270,7 +270,7 @@ function contexto(opciones: { como?: "gerente" | "closer"; escritura?: boolean }
 }
 
 async function herramientasDescubribles(ctx: ContextoMcp): Promise<Set<string>> {
-  const salida = await capacidadesMcp.ejecutar(ctx, capacidadesMcp.entrada.parse({ detalle: "nombre" }));
+  const salida = await ejecutarHerramienta(capacidadesMcp, ctx, capacidadesMcp.entrada.parse({ detalle: "nombre" }));
   const consultas = salida.estructurado.consultas as Array<{ nombre: string }>;
   return new Set(consultas.map((consulta) => consulta.nombre));
 }
@@ -297,7 +297,7 @@ describe("evaluaciones de preguntas reales del MCP", () => {
           const contextoDeLlamada = opciones
             ? contexto({ como: opciones.como, escritura: opciones.escritura })
             : ctx;
-          return herramienta!.ejecutar(contextoDeLlamada, pedido);
+          return ejecutarHerramienta(herramienta!, contextoDeLlamada, pedido);
         },
       };
 
