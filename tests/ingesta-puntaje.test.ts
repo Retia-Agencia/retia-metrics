@@ -9,7 +9,7 @@ import {
 } from "@/lib/ingesta/adaptador-typeform";
 import { mapeoWebhookDesdeFuente } from "@/lib/ingesta/mapeo-webhook";
 import { construirEnvio } from "@/lib/ingesta/envio";
-import { entradasDesdeMatriz } from "@/lib/ingesta/adaptador-sheets";
+import { entradasDesdeMatriz } from "@/lib/sheets/adaptador";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import completo from "./fixtures/typeform-completo.json";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";

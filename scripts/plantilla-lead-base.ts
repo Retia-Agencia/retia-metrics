@@ -1,4 +1,5 @@
-import { MAPEO_FORMULARIO, type MapeoColumnas } from "../lib/sheets/mapeo";
+import { MAPEO_FORMULARIO } from "../lib/sheets/mapeo";
+import type { MapeoColumnas } from "../lib/ingesta/mapeo-de-columnas";
 
 /**
  * La plantilla de lead (B4 del 114): qué pregunta trae el nombre, el correo y el WhatsApp.

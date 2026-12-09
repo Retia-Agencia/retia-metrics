@@ -6,7 +6,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
-import type { MapeoColumnas } from "@/lib/sheets/mapeo";
+import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 import { probarMapeoDeFuente, type ResultadoPrueba } from "@/lib/sheets/probar-fuente";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
 import { exigirAccesoAlPrograma } from "./acceso-programa";

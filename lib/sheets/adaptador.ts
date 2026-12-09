@@ -1,5 +1,7 @@
-import { MAPEO_FORMULARIO, resolverColumnas, ZONA_BOGOTA, type MapeoColumnas } from "@/lib/sheets/mapeo";
-import type { CampoEnvio, EntradaEnvio } from "./envio";
+import { MAPEO_FORMULARIO } from "./mapeo";
+import { resolverColumnas, type MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
+import { ZONA_BOGOTA } from "@/lib/ingesta/fecha-de-celda";
+import type { CampoEnvio, EntradaEnvio } from "@/lib/ingesta/envio";
 
 /**
  * El adaptador de Google Sheets (ticket 048): convierte una pestana en entradas de la

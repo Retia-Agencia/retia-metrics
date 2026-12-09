@@ -5,8 +5,9 @@ import {
   normalizarTelefono,
   type EntradaEnvio,
 } from "@/lib/ingesta/envio";
-import { entradasDesdeMatriz } from "@/lib/ingesta/adaptador-sheets";
-import { MapeoInvalidoError, ZONA_BOGOTA } from "@/lib/sheets/mapeo";
+import { entradasDesdeMatriz } from "@/lib/sheets/adaptador";
+import { MapeoInvalidoError } from "@/lib/ingesta/mapeo-de-columnas";
+import { ZONA_BOGOTA } from "@/lib/ingesta/fecha-de-celda";
 
 /**
  * Tickets 048 y 049, la parte pura: una fila de la hoja (o un payload de webhook) se

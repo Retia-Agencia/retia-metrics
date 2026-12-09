@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { leadContactos, leads, programs, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { entradasDesdeMatriz } from "@/lib/ingesta/adaptador-sheets";
+import { entradasDesdeMatriz } from "@/lib/sheets/adaptador";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import {
   apartarLasQueYaEntraron,

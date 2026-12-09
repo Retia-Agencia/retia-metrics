@@ -16,7 +16,7 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { agregarLlamada, pegarGrain } from "@/lib/deals/llamadas";
-import { entradasDesdeMatriz } from "@/lib/ingesta/adaptador-sheets";
+import { entradasDesdeMatriz } from "@/lib/sheets/adaptador";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { apartarLasQueYaEntraron } from "@/lib/sheets/traslado";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";

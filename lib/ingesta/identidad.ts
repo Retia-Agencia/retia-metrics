@@ -187,3 +187,10 @@ export function resolverIdentidad(
 
   return { asignaciones, contactosNuevos, posiblesDuplicados };
 }
+
+/** Llave del dedup. Sin esto, todas las tasas mienten. */
+export function normalizarEmail(v: unknown): string | null {
+  const s = String(v ?? "").toLowerCase().trim();
+  if (!s || !s.includes("@")) return null;
+  return s;
+}

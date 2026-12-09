@@ -6,7 +6,7 @@ import type { OpcionesAdaptador } from "./proveedores";
 /**
  * El adaptador de Typeform (ticket 106, ADR 0055 punto 2): convierte un
  * `form_response` de Typeform en una `EntradaEnvio`, la MISMA forma con la que entra
- * una fila de Google Sheets (`adaptador-sheets.ts`). Todo lo que es propio del
+ * una fila de Google Sheets (`lib/sheets/adaptador.ts`). Todo lo que es propio del
  * PAYLOAD de Typeform vive aqui y en ningun otro lado; lo que es propio de un ENVIO
  * (los centinelas, la identidad, el dedup) vive en `construirEnvio`, que no sabe de
  * donde vino la entrada.

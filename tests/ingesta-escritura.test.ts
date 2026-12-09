@@ -4,7 +4,7 @@ import { changeLog, leadContactos, leads, programs, sources, submissions } from 
 import type { Db } from "@/lib/db/tipos";
 import type { EntradaEnvio } from "@/lib/ingesta/envio";
 import type { Calificacion } from "@/lib/ingesta/calificacion";
-import { entradasDesdeMatriz } from "@/lib/ingesta/adaptador-sheets";
+import { entradasDesdeMatriz } from "@/lib/sheets/adaptador";
 import { ingerirEntradas, primeraAplicacion, resumirEnvios } from "@/lib/ingesta/ingerir";
 import { leadsDelRango } from "@/lib/queries/dashboard";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";

@@ -1,4 +1,4 @@
-import { MapeoInvalidoError } from "@/lib/sheets/mapeo";
+import { MapeoInvalidoError } from "@/lib/ingesta/mapeo-de-columnas";
 import {
   celda,
   columna,

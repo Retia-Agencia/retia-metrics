@@ -1,6 +1,6 @@
 import { leerPestana } from "./leer";
-import { resolverColumnas, type MapeoColumnas } from "./mapeo";
-import { MAPEO_ENVIO } from "@/lib/ingesta/adaptador-sheets";
+import { resolverColumnas, type MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
+import { MAPEO_ENVIO } from "@/lib/sheets/adaptador";
 
 /**
  * Lee los TOKENS de envio de una pestana de Google Sheets (ticket 110, conciliacion).

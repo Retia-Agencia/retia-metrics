@@ -1,4 +1,74 @@
-import { MAPEO_FORMULARIO, type MapeoColumnas } from "./mapeo";
+/**
+ * Resolucion de columnas: que encabezado de la hoja alimenta que campo.
+ *
+ * El mapeo se guarda por fuente en `sources.mapeoColumnas` y se resuelve **por
+ * coincidencia de texto en el encabezado**, no por posicion. Los tres formularios
+ * de personas (uno de los programas aporta dos, el otro uno) tienen el mismo
+ * esquema pero redaccion distinta en las preguntas, asi que buscar por fragmento
+ * aguanta esas diferencias sin un mapeo por hoja.
+ *
+ * Si un campo obligatorio no encuentra columna, el sync falla ruidosamente.
+ * Nunca se adivina.
+ */
+
+import { ErrorDeApp } from "@/lib/errors";
+
+export type MapeoColumnas = Record<string, string | string[]>;
+
+/** Quita acentos y baja a minusculas, para comparar encabezados sin sorpresas. */
+export function normalizarTexto(v: unknown): string {
+  return String(v ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+export class MapeoInvalidoError extends ErrorDeApp {
+  constructor(
+    readonly campo: string,
+    readonly buscado: string[],
+    readonly encabezados: string[],
+  ) {
+    // 422: el mensaje dice que columna falto y que encabezados venian, y eso es
+    // exactamente lo que hace falta para arreglar el mapeo sin abrir los logs.
+    super(
+      `No encontre columna para "${campo}". Busque: ${buscado.join(" | ")}. ` +
+        `Encabezados reales: ${encabezados.filter(Boolean).join(" · ")}`,
+      422,
+    );
+  }
+}
+
+/**
+ * Devuelve el indice de columna de cada campo del mapeo.
+ * `obligatorios` son los que, de faltar, detienen el sync.
+ */
+export function resolverColumnas(
+  encabezados: string[],
+  mapeo: MapeoColumnas,
+  obligatorios: string[] = [],
+): Record<string, number> {
+  const normalizados = encabezados.map(normalizarTexto);
+  const indices: Record<string, number> = {};
+
+  for (const [campo, patron] of Object.entries(mapeo)) {
+    const buscados = (Array.isArray(patron) ? patron : [patron]).map(normalizarTexto);
+
+    // Exacto primero, parcial despues. Con solo `includes`, un patron de una sola
+    // palabra como "estado" agarra "estado de la llamada" nada mas que por estar
+    // mas a la izquierda, y el error es invisible.
+    let i = normalizados.findIndex((h) => h !== "" && buscados.includes(h));
+    if (i < 0) i = normalizados.findIndex((h) => h !== "" && buscados.some((b) => h.includes(b)));
+
+    if (i >= 0) indices[campo] = i;
+    else if (obligatorios.includes(campo)) {
+      throw new MapeoInvalidoError(campo, buscados, encabezados);
+    }
+  }
+
+  return indices;
+}
 
 /**
  * Combinacion del mapeo de columnas campo por campo (ADR 0019, ticket 016).
@@ -36,13 +106,13 @@ export interface MapeoCombinado {
  * Combina fuente, programa y defecto campo por campo con la precedencia del ADR
  * 0019. Un nivel nulo o vacio simplemente no aporta campos; nunca rompe.
  *
- * El defecto por defecto es `MAPEO_FORMULARIO`. Se recibe como parametro para poder
- * probarlo aislado, no para cambiarlo en produccion.
+ * El defecto lo pasa quien llama (hoy `MAPEO_FORMULARIO`, de `lib/sheets/mapeo.ts`):
+ * este modulo no conoce titulos de preguntas.
  */
 export function combinarMapeo(
   fuente: MapeoColumnas | null | undefined,
   programa: MapeoColumnas | null | undefined,
-  defecto: MapeoColumnas = MAPEO_FORMULARIO,
+  defecto: MapeoColumnas,
 ): MapeoCombinado {
   const mapeo: MapeoColumnas = {};
   const origen: Record<string, OrigenDelCampo> = {};

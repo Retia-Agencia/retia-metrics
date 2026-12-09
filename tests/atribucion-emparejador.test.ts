@@ -301,7 +301,7 @@ describe("guardian: los UTM detallados se leen solo dentro de atribucion", () =>
     // como llegaron, sin interpretarlas. Interpretar sigue siendo solo de lib/atribucion/.
     [path.join("lib", "ingesta", "envio.ts"), "las promueve tal como llegaron; escribe y no interpreta"],
     [path.join("lib", "ingesta", "ingerir.ts"), "escribe las columnas promovidas en submissions; no interpreta"],
-    [path.join("lib", "ingesta", "adaptador-sheets.ts"), "mapea el encabezado de la hoja a la columna; no interpreta"],
+    [path.join("lib", "sheets", "adaptador.ts"), "mapea el encabezado de la hoja a la columna; no interpreta"],
     [path.join("lib", "ingesta", "adaptador-typeform.ts"), "mapea el campo oculto de Typeform a la columna; no interpreta"],
     [path.join("lib", "ingesta", "adaptador-dapta.ts"), "mapea las UTM de Dapta a la columna; no interpreta"],
     [path.join("lib", "ingesta", "mapeo-webhook.ts"), "traduce la llave del mapeo de la fuente; no interpreta"],

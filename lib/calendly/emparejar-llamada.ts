@@ -1,4 +1,4 @@
-import { normalizarEmail } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
 
 /**
  * A que deal va una llamada que trae Calendly, o si queda SUELTA (ticket 096, ADR 0049).

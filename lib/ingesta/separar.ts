@@ -12,7 +12,7 @@ import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { abrirDeal } from "@/lib/deals/mover-etapa";
 import { puedeDecidirDuplicado } from "@/lib/deals/permiso";
 import { vigente } from "@/lib/queries/vigente";
-import { normalizarEmail } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "./identidad";
 import { envioMasReciente } from "./envio-de-origen";
 import { etapaDeEntrada } from "./etapa-de-entrada";
 import { hechosDeEntradaDelEnvio } from "./regla-de-deals";

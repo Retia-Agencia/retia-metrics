@@ -52,7 +52,7 @@ const REGLAS_DE_ARQUITECTURA = [
     selectors: [
       { selector: "NewExpression[callee.property.name='DateTimeFormat']", message: "Formateador de fecha escrito a mano: usa lib/format.ts (hoyEnBogota, fechaDeInstanteEnBogota, horaEnBogota, partesDelDiaEnBogota) o lib/dias-habiles.ts (diaDeCalendario)." },
     ],
-    excepto: ["lib/format.ts", "lib/dias-habiles.ts", "lib/sheets/mapeo.ts", "lib/calendly/escritura.ts"],
+    excepto: ["lib/format.ts", "lib/dias-habiles.ts", "lib/ingesta/fecha-de-celda.ts", "lib/calendly/escritura.ts"],
   },
   {
     // El offset de Bogota solo se escribe donde se construye el instante. `.` en lugar de los dos puntos por el selector.
@@ -61,7 +61,7 @@ const REGLAS_DE_ARQUITECTURA = [
       { selector: "TemplateElement[value.raw=/\\d-05.00/]", message: "Offset de Bogota escrito a mano: usa medianocheDeBogota, mediodiaDeBogota o instanteDeBogota de lib/format.ts." },
       { selector: "Literal[value=/\\d-05.00/]", message: "Offset de Bogota escrito a mano: usa medianocheDeBogota, mediodiaDeBogota o instanteDeBogota de lib/format.ts." },
     ],
-    excepto: ["lib/format.ts", "lib/sheets/mapeo.ts"],
+    excepto: ["lib/format.ts", "lib/ingesta/fecha-de-celda.ts"],
   },
   {
     // Antes: tests/calendly-colgar-guardian.test.ts (ticket 096, ADR 0049). Una llamada colgada del deal equivocado no lanza error.
@@ -471,6 +471,24 @@ const REGLAS_DE_ARQUITECTURA = [
       { selector: "CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='cohorts'] > ObjectExpression > SpreadElement", message: "Un update de cohorts nombra sus columnas en un objeto literal: el periodo del ciclo lo escribe solo sincronizarCiclo (ADR 0151)." },
     ],
     excepto: ["lib/catalogo/ciclo.ts"],
+  },
+  {
+    // Auditoria 9-dic, paso 8 (S-05): lib/sheets es la lectura puntual de una hoja; la identidad del lead y el mapeo de
+    // columnas son de la ingesta. Quien importa de lib/sheets sin ser lectura de hojas esta usando la carpeta equivocada.
+    patterns: [{ regex: "^(@/lib/|(\\.\\./)+(lib/)?)sheets(/|$)", message: "lib/sheets solo lee hojas una vez; la identidad del lead y el mapeo viven en lib/ingesta." }],
+    selectors: [
+      { selector: ":matches(ImportExpression, TSImportType)[source.value=/^(@.lib.|([.][.].)+(lib.)?)sheets(.|$)/]", message: "lib/sheets solo lee hojas una vez; la identidad del lead y el mapeo viven en lib/ingesta." },
+    ],
+    solo: ["lib/**", "app/**", "components/**"],
+    excepto: [
+      "lib/sheets/**",
+      "lib/migracion/**",
+      "lib/archivos/espejo-drive.ts",
+      "lib/catalogo/fuentes.ts",
+      "lib/queries/conciliacion-sheets.ts",
+      "components/admin/fuentes-admin.tsx",
+      "app/(app)/p/[programa]/programa/acciones-fuentes.ts",
+    ],
   },
   // Capas en una sola direccion: app -> components -> lib -> lib/db (docs/agents/convenciones.md). Cada excepcion es deuda con
   // el hallazgo de docs/auditoria-2026-12-09/ que la cierra; quien lo cierre borra su linea y ninguna se agrega. `patterns` ve los

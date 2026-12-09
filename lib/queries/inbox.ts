@@ -18,7 +18,7 @@ import { vigente } from "@/lib/queries/vigente";
 import { ultimaActividadPorDeal } from "@/lib/queries/ultima-actividad";
 import { citaSinCloserConHost, explicarSuelta, sueltaPorAsignar, type ExplicacionDeSuelta } from "@/lib/calendly/suelta";
 import { puedeColgarSuelta } from "@/lib/calendly/suelta";
-import { normalizarEmail } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
 import { closerHost, emparejarLlamada, type CloserDelPrograma } from "@/lib/calendly/emparejar-llamada";
 import { candidatosPorCorreo, closersConCalendly } from "@/lib/calendly/colgar-llamada";
 import { HORAS_PARA_ALERTAR_CITA_SUELTA } from "@/lib/calendly/reconciliar";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapeoWebhookDesdeFuente } from "@/lib/ingesta/mapeo-webhook";
-import { MapeoInvalidoError } from "@/lib/sheets/mapeo";
+import { MapeoInvalidoError } from "@/lib/ingesta/mapeo-de-columnas";
 
 /** El minimo que toda fuente webhook necesita desde el 117: que pregunta trae el correo. */
 const CORREO = { emailNormalizado: "correo electronico" };

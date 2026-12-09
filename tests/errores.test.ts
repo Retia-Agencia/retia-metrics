@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { respuestaDeError } from "@/lib/auth/guards";
 import { AuthorizationError, AuthenticationError } from "@/lib/auth/roles";
-import { MapeoInvalidoError } from "@/lib/sheets/mapeo";
+import { MapeoInvalidoError } from "@/lib/ingesta/mapeo-de-columnas";
 
 // guards.ts importa la instancia completa de Auth.js, que no resuelve fuera de
 // Next. Mismo mock que usa tests/guards.test.ts.

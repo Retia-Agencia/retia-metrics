@@ -1,11 +1,12 @@
 import { leerPestana } from "./leer";
+import { MAPEO_FORMULARIO, OBLIGATORIOS_FORMULARIO } from "./mapeo";
 import {
+  combinarMapeo,
   normalizarTexto,
   resolverColumnas,
-  OBLIGATORIOS_FORMULARIO,
   type MapeoColumnas,
-} from "./mapeo";
-import { combinarMapeo, type OrigenDelCampo } from "./plantilla-lead";
+  type OrigenDelCampo,
+} from "@/lib/ingesta/mapeo-de-columnas";
 
 /**
  * Probar el mapeo de una fuente contra la hoja REAL (ticket 016, ADR 0019).
@@ -60,7 +61,7 @@ export async function probarMapeoDeFuente(
   const matriz = await leerPestana(datos.sheetId, datos.tab, datos.rango);
   const encabezados = (matriz[0] ?? []).map((h) => String(h ?? "").trim());
 
-  const { mapeo, origen } = combinarMapeo(datos.mapeoColumnas, plantillaLead);
+  const { mapeo, origen } = combinarMapeo(datos.mapeoColumnas, plantillaLead, MAPEO_FORMULARIO);
 
   // Lanza MapeoInvalidoError si falta un obligatorio. No se captura aca: el llamador
   // (server action / activar) decide como presentarlo. Es un 422 con el detalle.
