@@ -1,0 +1,38 @@
+# Decisiones que destraban la limpieza (paso 6)
+
+Una fila por decisión; la evidencia está en el hallazgo citado ([03](03-proposito-crm.md), [01](01-arquitectura.md),
+[02](02-alcance-y-redundancia.md)). Las cifras de uso son de producción al 9-dic: se repite la consulta antes de retirar algo.
+"Recomendación" es de la auditoría, no una decisión tomada. Al decidir, se llena la última columna con quién y cuándo.
+
+## Mani
+
+| # | Pregunta | Lo que se sabe | Recomendación | Decisión |
+|---|---|---|---|---|
+| 1 | ¿El MCP sigue cubriendo todas las escrituras de la app, o lee todo y escribe solo lo usado? (P-01, enmienda al ADR 0129) | 64 acciones, 14 confirmaciones en un mes, ninguna de closers. Cada acción nueva de la app obliga a su espejo | Solo lo usado: abonos, mover etapa, actividad y líneas; el resto sale tras 30 días más de medición | |
+| 2 | ¿El cockpit de media (tickets 322 a 338) se retira o queda con dueño y fecha? (P-02, A-16) | 16 tablas sin filas; lo pidió Michael, que ya salió. Falta confirmar si el motor de n8n lee esas tablas | Se revisa ticket por ticket contigo, con visto bueno de Daniel | |
+| 3 | ¿Se apaga el cron que guarda transcripciones de Grain? (P-03) | 61 guardadas, ninguna pantalla las lee; son conversaciones con datos personales. Su uso previsto es el ticket 329, sin empezar | Apagar y retirar la tabla, si el 329 no arranca ya | |
+| 4 | ¿Se retira la migración desde Sheets? (P-12, S-11, S-12) | Los tickets 082 (lo haces a mano en diciembre) y 418 (sin fecha, depende del Excel de Dani Rodríguez) siguen abiertos por decisión tuya del 8-dic | Esperar a cerrar esos dos. El paso 8 va primero | |
+| 5 | ¿Qué día se mide si alguien lee las novedades de Calendly? (P-06) | 1.764 creadas y 3 leídas, pero hasta hoy no había forma de marcarlas (537) | 23-dic, dos semanas después del arreglo; sin lecturas, se retiran | |
+
+## Daniel Tovar
+
+| # | Pregunta | Lo que se sabe | Recomendación | Decisión |
+|---|---|---|---|---|
+| 6 | ¿Algún programa venderá por pasarela (Hotmart) antes de marzo? (P-04) | Cero compras y un endpoint público abierto para eso | Si no, retirar | |
+| 7 | ¿Los closers van a usar Recursos? (P-07) | Lo pidieron y está vacío | Cargarlo en diciembre o retirarlo | |
+| 8 | ¿Qué mensajes automáticos de Juanito siguen? (P-09, con Alejo) | Seis tipos de mensaje; Alejo dijo que mandaba demasiada información | Lista de qué se queda; apagar el resto | |
+| 9 | ¿Quién administra el CRM desde enero? (P-11) | Nerd Stats y la bitácora solo las ve el developer | Nombrar a alguien y pasar lo útil a Ajustes › Salud | |
+| 10 | ¿Sirve confirmar el ROAS proyectado? (P-13) | 4 confirmados de 110 | Dejar la proyección; quitar la confirmación si no aporta | |
+| 11 | ¿Quién es dueño en Pauta del envío de compras a Meta? (P-14) | Funciona: 114 compras enviadas. Nadie responde por él y no está documentado | Nombrar dueño; si Pauta no optimiza por compras, apagarlo | |
+
+## Dani Rodríguez, vía Mani
+
+| # | Pregunta | Lo que se sabe | Recomendación | Decisión |
+|---|---|---|---|---|
+| 12 | ¿Va a cargar el plan de inversión diario? (P-07) | Vacío; el 417 se cerró el 9-dic sin esperar el primer plan | Cargar el de enero o retirarlo | |
+
+## Ya no necesita decisión
+
+- **El corte de ROAS del MCP (A-04).** La pantalla solo aplica un corte cuando la persona elige "Ver solo" en la URL
+  (`app/(app)/p/[programa]/hub/page.tsx:104`); sin ese filtro no pasa ninguno, igual que el MCP (`lib/mcp/herramientas/metricas.ts`).
+  Leído en el código, sin comparar cifras en producción. El paso 9 conserva ese comportamiento y no espera a nadie.

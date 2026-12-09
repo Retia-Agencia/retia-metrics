@@ -28,7 +28,8 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 - **Qué cambió:** `eslint.config.mjs` prohíbe `lib` → `components`/`app`, la base en `components`, `drizzle-orm` en `app`, ciclos e
   `import()` en `lib/deals`, y archivos nuevos en la raíz de `lib/`. Hay 46 archivos exentos, cada uno con el hallazgo que lo cierra.
 - **Verificado:** lint sin errores, cada regla cae con una fuente sintética y ninguna excepción sobra (sin ella, su archivo falla).
-- **Cómo retomar:** paso 4 (archivo histórico de docs). Al cerrar un hallazgo, borrar su excepción del lint en el mismo PR.
+- **Paso 6 a medias:** la lista de decisiones está en `docs/auditoria-2026-12-09/05-decisiones.md`; faltan las respuestas.
+- **Cómo retomar:** pasos 4 y 5, que pueden ir en paralelo (índice, "Qué depende de qué"). Al cerrar un hallazgo, borrar su excepción del lint en el mismo PR.
 
 ### 9-dic (tarde, 2) · Auditoría, paso 2 hecho: reglas que describen el código (sesión de Mani; solo docs, directo a main)
 - **Qué cambió:** `AGENTS.md` pasa de 34 restricciones sueltas a grupos con su guardián al lado, y ya no dice que los leads se leen de

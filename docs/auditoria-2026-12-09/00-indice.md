@@ -69,13 +69,13 @@ lo que necesita decisión, y al final los refactors con riesgo.
 |---|---|---|---|---|
 | 1 | **Hecho el 9-dic (#270).** Quitar lo que miente: comentarios y docs que contradicen el código; una sola regla de tests locales; README | D-03, D-04, D-05, D-13, D-17, S-14, S-15 | solo comentarios | ninguna |
 | 2 | **Hecho el 9-dic (directo a `main`); ver "Cómo se cerró el paso 2".** Reglas de estructura que describan el código real y pegar los textos propuestos (P-1 a P-6 del frente 1; §6 de 2, 3 y 4; §7 del 4) | A-01, A-05, A-08 (regla), A-13 (regla), D-08 (en `AGENTS.md` y `docs/agents`), D-10 (criterio), D-18 | `AGENTS.md`, `docs/agents` | Mani acepta los textos |
-| 3 | **Hecho el 9-dic (por PR).** Guardianes de capa y raíz de `lib/` cerrada en lint, con 46 archivos exentos nombrados: al cerrar A-02, A-06, A-07, A-09, A-11 o A-13 se borra su línea de `eslint.config.mjs` | A-17 | `eslint.config.mjs` | ninguna |
+| 3 | **Hecho el 9-dic (#271).** Guardianes de capa y raíz de `lib/` cerrada en lint, con 46 archivos exentos nombrados: al cerrar A-02, A-06, A-07, A-09, A-11 o A-13 se borra su línea de `eslint.config.mjs` | A-17 | `eslint.config.mjs` | ninguna |
 | 4 | Archivo histórico de docs, handoff → `estado.md`, tickets cerrados fuera, índice de ADR verificado, y las reglas que el paso 2 dejó esperando | D-01, D-02, D-06, D-07, D-08 (resto de `docs/`), D-09, D-11, D-15, D-16, D-19, D-20 | docs y un test | ninguna (varios docs los leen tests: ver advertencias del frente 4) |
 | 5 | Borrar lo muerto sin decisión | S-03, S-04, S-07, S-13, P-05 | sí, bajo riesgo | ninguna |
-| 6 | Lista de decisiones para Mani y Daniel (una sesión corta que solo prepara la lista) | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
+| 6 | **Lista lista el 9-dic en [05-decisiones.md](05-decisiones.md); faltan las respuestas.** Lista de decisiones para Mani y Daniel | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
 | 7 | Fechas de Bogotá en sus módulos, con lint | A-08, S-01, S-02, S-16 | sí, bajo riesgo | ninguna |
 | 8 | Identidad del lead fuera de `lib/sheets` | S-05, R-11, R-12 | sí, medio (ingesta) | ninguna; prerrequisito de retirar Sheets |
-| 9 | Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | Mani: qué corte usa el MCP |
+| 9 | Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | ninguna (aclarado el 9-dic) |
 | 10 | Romper el ciclo del núcleo de dinero | A-02 | sí, medio (dinero) | ninguna |
 | 11 | Negocio fuera de rutas y componentes; molde único de webhooks y crons | A-06, A-07, A-09, A-10, A-11 | sí, medio | ninguna |
 | 12 | Retiros decididos en el paso 6 (cockpit, Grain, pasarela, migración, acciones MCP) | P-01 a P-04, P-12 | sí, con DROP en dos tiempos | las del paso 6 |
@@ -109,12 +109,22 @@ Lo que no se pegó, porque hoy sería falso o le falta una decisión:
 La regla de fechas dice que su lint es parcial (paso 7; ese paso también
 corrige el comentario "dos implementaciones centrales" de `eslint.config.mjs:32`).
 
-Los pasos 1 a 5 no tocan comportamiento y pueden ir seguidos. Los pasos 7, 8, 10 y 11 tienen archivos disjuntos entre
-sí y pueden correr en paralelo en worktrees. El 9 depende de la decisión del corte de ROAS. El 12 depende del 6.
+### Qué depende de qué
 
-## Decisiones que esperan a alguien (resumen; detalle en el frente 3)
+- **Se puede en paralelo ya:** 4 (docs), 5 (borrar lo muerto) y las respuestas del 6. El índice y el handoff los escribe una
+  sola sesión.
+- **Después del 5**, porque tocan archivos que él poda: 7 (`lib/rangos.ts`), 8 (`lib/sheets/`) y 10 (`lib/deals/lineas.ts`).
+- **Después del 7:** 8 (los dos mueven `parsearFecha`) y 9 (los dos cambian `lib/mcp/herramientas/metricas.ts`). El 8 y el
+  9 sí pueden ir a la vez, y el 10 puede ir a la vez que cualquiera de los tres. El 9 ya no espera decisión
+  (ver `05-decisiones.md`).
+- **Después de 8, 9 y 10:** 11. Comparte con ellos las rutas de formularios, `components/hub/cuerpo-del-hub.tsx` y
+  `lib/deals/lineas.ts`.
+- **El 12 espera las respuestas del 6**, y el retiro de Sheets además el 8.
+- **Al final:** 13 (comentarios) y 14 (cortes de archivos), para no reescribir lo que otro paso va a mover o borrar.
 
-- **Mani:** corte de ROAS para el MCP (A-04); enmendar el ADR 0129 para que el MCP escriba solo lo usado (P-01); destino
+## Decisiones que esperan a alguien (resumen del 9-dic; manda [05-decisiones.md](05-decisiones.md))
+
+- **Mani:** enmendar el ADR 0129 para que el MCP escriba solo lo usado (P-01); destino
   del cockpit y del cron de Grain (P-02, P-03); cerrar 082 y 418 y retirar la migración (P-12); fecha para medir las
   novedades de Calendly (P-06); si n8n lee las tablas del cockpit (A-16).
 - **Daniel Tovar:** si algún programa venderá por pasarela antes de marzo (P-04); recursos vacíos (P-07); qué mensajes de
