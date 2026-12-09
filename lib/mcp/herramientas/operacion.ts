@@ -310,7 +310,7 @@ export const bandejaMcp: Herramienta<typeof entradaBandeja> = {
     const resultado = await bandejaParaActor(contexto.db, visible.id, contexto.session, contexto.rol);
     if (!resultado) throw new ErrorDeApp("No existe ese programa", 404);
     // ponytail: la bandeja completa se arma en memoria (bandejaParaActor, el orden de la pantalla) y se corta aquí; el techo
-    // medido es ~2.000 filas de atención en Tactical Investor. Si crece 10x, paginar en SQL dentro de bandejaParaActor.
+    // medido es ~2.000 filas de atención en el programa más grande. Si crece 10x, paginar en SQL dentro de bandejaParaActor.
     const completa = aSalidaDeBandeja(resultado, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) });
     const estructurado = paginarSalidaDeBandeja(completa, entrada.seccion, entrada.pagina, TAMANO_PAGINA, FILAS_DE_VISTA_GENERAL_DE_BANDEJA);
     const t = estructurado.paginacion.totales;
