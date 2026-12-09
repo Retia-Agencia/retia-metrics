@@ -22,7 +22,7 @@ import { comisionDeCloser, lineasDeComisionPorCloser } from "@/lib/queries/comis
 import { cajaPorOrigen } from "@/lib/queries/dashboard";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { origenDelPrograma } from "@/lib/queries/origen";
-import { calcularProyeccionDeRoas, proyeccionesConfirmadas } from "@/lib/queries/proyeccion-roas";
+import { calcularProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { leerSeriesDeDinero } from "@/lib/queries/series-dinero";
@@ -335,11 +335,8 @@ async function cargarDatosDePauta(db: Db, entrada: EntradaDeDatosDelHubDelProgra
         ? objetivosDeCohortes(db, [contexto.filtroDeCohorte.elegida.id])
         : Promise.resolve([]),
     ]);
-    const [proyeccion, historial] = await Promise.all([
-      calcularProyeccionDeRoas(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy, ahora, vista: roas, tasasDelPrograma: corteDeRoas !== null }),
-      proyeccionesConfirmadas(db, programa.id),
-    ]);
-    return { seccion: "pauta", vista, ahora, ultimaSincronizacion, roas, objetivosDeLaCohorte, proyeccion, historial } as const;
+    const proyeccion = await calcularProyeccionDeRoas(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy, ahora, vista: roas, tasasDelPrograma: corteDeRoas !== null });
+    return { seccion: "pauta", vista, ahora, ultimaSincronizacion, roas, objetivosDeLaCohorte, proyeccion } as const;
   }
 
   const [roas, vistaOrigen, formulario, porPregunta] = await Promise.all([

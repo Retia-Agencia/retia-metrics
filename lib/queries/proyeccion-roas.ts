@@ -1,9 +1,9 @@
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { claveCloserSql, etiquetaDeCloserSql } from "@/lib/closers/identidad";
 import type { RazonConCobertura } from "@/lib/cobertura";
 import { calls, cohorts, deals, proyeccionesRoas, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { citaPorVenirDeDealAbierto, estaAgendada, fueReagendada } from "@/lib/deals/resultados-de-llamada";
+import { citaPorVenirDeDealAbierto } from "@/lib/deals/resultados-de-llamada";
 import { sumarDias } from "@/lib/dias-habiles";
 import type { Rango } from "@/lib/queries/dashboard";
 import { cargarRoasDePauta, type VistaRoasDePauta } from "@/lib/queries/roas-de-pauta";
@@ -191,7 +191,7 @@ const numerico = (n: number | null) => (n === null ? null : n.toFixed(4));
 
 /**
  * Guarda la proyección del día (una por programa y día, índice único). Idempotente: si ya existe no se
- * reescribe, porque una proyección que cambia al verla no sirve para confirmarla. Devuelve si escribió.
+ * reescribe, porque una proyección que cambia al verla no sirve para compararla después. Devuelve si escribió.
  */
 export async function guardarProyeccionDelDia(db: Db, programId: string, hoy: string, ahora: Date): Promise<boolean> {
   const rango = rangoDelMesHastaHoy(hoy);
@@ -203,52 +203,4 @@ export async function guardarProyeccionDelDia(db: Db, programId: string, hoy: st
     citasPendientes: p.citasPendientes, ultimaCitaEn: p.ultimaCitaEn, supuestos: p.supuestos,
   }).onConflictDoNothing().returning();
   return escritas.length > 0;
-}
-
-/**
- * Confirma las proyecciones cuyas citas pendientes ya tienen resultado: recalcula el MISMO rango y guarda el
- * ROAS real. Una cita reagendada no cuenta como resuelta (la representa su cita nueva, que la proyección no
- * conocía): la fila espera. Una cita anulada sí (ya no existe para ninguna métrica). Devuelve cuántas confirmó.
- */
-export async function confirmarProyecciones(db: Db, programId: string, hoy: string, ahora: Date): Promise<number> {
-  const abiertas = await db.select().from(proyeccionesRoas).where(and(
-    eq(proyeccionesRoas.programId, programId), isNull(proyeccionesRoas.confirmadaEn),
-  ));
-  let confirmadas = 0;
-  for (const fila of abiertas) {
-    const ids = (fila.supuestos as Partial<SupuestosDeProyeccion>).citasPendientesIds ?? [];
-    if (ids.length === 0 || !fila.ultimaCitaEn || fila.ultimaCitaEn.getTime() > ahora.getTime()) continue;
-    const citas = await db.select({ id: calls.id, resultado: calls.resultado }).from(calls)
-      .where(and(eq(calls.programId, programId), inArray(calls.id, ids), vigente(calls)));
-    if (citas.some((c) => estaAgendada(c.resultado) || fueReagendada(c.resultado))) continue;
-    const real = await cargarRoasDePauta(db, programId, { desde: fila.desde, hasta: fila.hasta }, hoy, ahora);
-    const marcadas = await db.update(proyeccionesRoas).set({
-      confirmadaEn: ahora, roasReal: numerico(real.total.roas.valor),
-    }).where(and(eq(proyeccionesRoas.id, fila.id), isNull(proyeccionesRoas.confirmadaEn))).returning();
-    confirmadas += marcadas.length;
-  }
-  return confirmadas;
-}
-
-export interface ProyeccionGuardada {
-  dia: string;
-  desde: string;
-  hasta: string;
-  roasProyectado: number | null;
-  motivo: string | null;
-  citasPendientes: number;
-  confirmadaEn: Date | null;
-  roasReal: number | null;
-}
-
-/** Las últimas proyecciones ya confirmadas del programa, para decir «Proyectado el 6-nov: 2,4× · Real: 2,1×». */
-export async function proyeccionesConfirmadas(db: Db, programId: string, limite = 3): Promise<ProyeccionGuardada[]> {
-  const filas = await db.select().from(proyeccionesRoas).where(and(
-    eq(proyeccionesRoas.programId, programId), isNotNull(proyeccionesRoas.confirmadaEn),
-  )).orderBy(desc(proyeccionesRoas.dia)).limit(limite);
-  const num = (v: string | null) => (v === null ? null : Number(v));
-  return filas.map((f) => ({
-    dia: f.dia, desde: f.desde, hasta: f.hasta, roasProyectado: num(f.roasProyectado), motivo: f.motivo,
-    citasPendientes: f.citasPendientes, confirmadaEn: f.confirmadaEn, roasReal: num(f.roasReal),
-  }));
 }

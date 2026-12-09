@@ -316,7 +316,7 @@ async function SeccionPauta({
             mostrar: urlConSeccion(base, busqueda, "1", { parametro: "filas_vacias" }),
             esconder: urlConSeccion(base, busqueda, null, { parametro: "filas_vacias" }),
           }} />
-        <PautaProyeccion proyeccion={datos.proyeccion} historial={corte ? [] : datos.historial} objetivos={datos.objetivosDeLaCohorte} hoy={hoy}
+        <PautaProyeccion proyeccion={datos.proyeccion} objetivos={datos.objetivosDeLaCohorte} hoy={hoy}
           programa={programaNombre} cohorte={cohorteCodigo ?? undefined} corte={corte}
           hrefPendientes={datos.proyeccion.citasPendientes > 0 ? enlaceRoas("total", undefined, "pendiente") : null} />
       </section>
