@@ -20,6 +20,14 @@ status: en curso
 
 Las migraciones (B y C) se aplican con el ok de Mani, después del deploy del código (regla de migraciones en dos tiempos).
 
+## Límites conocidos
+
+- **El reúso se reconoce mientras el refresh rotado no habría vencido.** La retención borra cada fila de
+  `oauth_refrescos_rotados` al pasar su `vence_en` (90 días desde que se emitió ese refresh). Si la persona legítima
+  pasa más de eso sin usar su conexión y alguien que copió un refresh la sigue rotando, el refresh viejo que ella
+  presente ya no está guardado: responde `invalid_grant` sin revocar. Alternativa no adoptada: podar las filas solo
+  cuando la conexión muere (revocada o vencida), que guarda la historia entera de una conexión viva sin tope.
+
 ## Done cuando
 - [x] A: test con un `lookup` que cambia de respuesta: el `fetch` usa la dirección verificada.
 - [x] B: test: el refresh anterior revoca la conexión; el vigente rota como hoy (`tests/oauth-flujo.test.ts`). 9-dic, PR 257: todo refresh rotado queda en `oauth_refrescos_rotados` (0179, aplicada en producción), no solo el último; reusar cualquiera fuera de 30 s desde la última rotación revoca la conexión (test de doble rotación R1→R2→R3 y reúso de R1), dentro de la gracia responde `invalid_grant` sin revocar, y la retención poda los vencidos (`tests/retencion.test.ts`).

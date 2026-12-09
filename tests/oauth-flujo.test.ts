@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { mcpTokens, oauthClientes, oauthCodigos, users } from "@/lib/db/schema";
+import { mcpTokens, oauthClientes, oauthCodigos, oauthRefrescosRotados, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { validarPeticionDeAutorizar } from "@/lib/oauth/autorizar";
+import { hashDeToken } from "@/lib/mcp/token";
 import { crearCodigoDeAutorizacion } from "@/lib/oauth/codigos";
 import { emitirParOauth } from "@/lib/oauth/emision";
 import { challengeS256 } from "@/lib/oauth/pkce";
@@ -76,13 +77,14 @@ describe("flujo OAuth MCP", () => {
     expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(rotado.refresh_token) })).status).toBe(200);
   });
 
-  it("un refresh ya rotado fuera de la gracia es reúso, aunque haya habido otra rotación después: revoca la conexión (RFC 9700 §4.14.2)", async () => {
+  it("un refresh rotado hace más de 30 s es reúso aunque la conexión acabe de rotar: revoca la conexión (RFC 9700 §4.14.2)", async () => {
+    // R1→R2→R3 deja la conexión con `rotado_en` en este instante; solo la fila de R1 se corre 60 s atrás. Es quien
+    // copió R1 y rota cada menos de 30 s cuando la persona legítima presenta su R1.
     const r1 = await cuerpo(await canjear(await codigo()));
     const r2 = await cuerpo(await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(r1.refresh_token) }));
     const r3 = await cuerpo(await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(r2.refresh_token) }));
-    const { hashDeToken } = await import("@/lib/mcp/token");
-    await db.update(mcpTokens).set({ rotadoEn: new Date(Date.now() - 60_000) })
-      .where(eq(mcpTokens.refreshHash, hashDeToken(String(r3.refresh_token))));
+    await db.update(oauthRefrescosRotados).set({ rotadoEn: new Date(Date.now() - 60_000) })
+      .where(eq(oauthRefrescosRotados.hash, hashDeToken(String(r1.refresh_token))));
     const reusado = await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(r1.refresh_token) });
     expect(await cuerpo(reusado)).toMatchObject({ error: "invalid_grant" });
     expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(r3.refresh_token) })).status).toBe(400);
@@ -102,7 +104,7 @@ describe("flujo OAuth MCP", () => {
     const malo = await codigo();
     expect((await canjear(malo, { code_verifier: "x".repeat(43) })).status).toBe(400);
     const vencido = await codigo();
-    await db.update(oauthCodigos).set({ venceEn: new Date(0) }).where(eq(oauthCodigos.hash, (await import("@/lib/mcp/token")).hashDeToken(vencido)));
+    await db.update(oauthCodigos).set({ venceEn: new Date(0) }).where(eq(oauthCodigos.hash, hashDeToken(vencido)));
     expect((await canjear(vencido)).status).toBe(400);
     expect((await canjear(await codigo(), { redirect_uri: "http://localhost:9999/otro" })).status).toBe(400);
     expect((await canjear(await codigo(), { client_id: "https://otro.example/cimd" })).status).toBe(400);

@@ -49,7 +49,7 @@ export async function consumirCodigoYEmitirParOauth(db: Db, entrada: {
 }
 
 /**
- * Gracia tras la última rotación de una conexión en la que un refresh ya rotado que vuelve a llegar NO se toma como robo
+ * Gracia tras la rotación de UN refresh en la que ese mismo refresh, si vuelve a llegar, NO se toma como robo
  * (ticket 531). Cubre dos casos legítimos: el cliente que reintenta porque se le perdió la respuesta de la rotación, y
  * dos peticiones del mismo cliente que rotan a la vez (la segunda pierde la carrera del UPDATE y revocar tumbaría la
  * conexión de la primera). 30 s superan con margen un reintento tras un timeout de red y no le dan nada a quien copió el
@@ -61,7 +61,7 @@ const GRACIA_DE_REINTENTO_MS = 30_000;
 
 /**
  * Rota el par y guarda el refresh recibido en `oauth_refrescos_rotados` (0179). Si después llega cualquier refresh ya
- * rotado de la conexión (RFC 9700 §4.14.2), no solo el último, y la conexión no rotó en los últimos 30 s, alguien lo
+ * rotado de la conexión (RFC 9700 §4.14.2), no solo el último, y ese refresh se rotó hace 30 s o más, alguien lo
  * copió: se revoca la conexión entera, como al reusar el código (`revocarPorCodigo`).
  */
 export async function rotarRefresh(db: Db, entrada: { refreshToken: string; clientId: string; ahora?: Date }) {
@@ -94,17 +94,19 @@ export async function rotarRefresh(db: Db, entrada: { refreshToken: string; clie
 }
 
 /**
- * La gracia se mide contra la última rotación de la conexión (`mcp_tokens.rotado_en`), no contra la del refresh
- * recibido. Sin filtrar por cliente a propósito: quien presenta el refresh rotado de otra conexión ya tiene un valor
+ * La gracia se mide contra la rotación del refresh recibido (`oauth_refrescos_rotados.rotado_en`), no contra la última de
+ * la conexión (`mcp_tokens.rotado_en`). Los dos casos legítimos presentan un refresh que se acaba de rotar: el perdedor
+ * de una rotación simultánea y el cliente que reintenta. Medir contra la conexión dejaba escapar a quien rota cada menos
+ * de 30 s: cuando la persona legítima presentara su refresh viejo, la conexión siempre parecería recién rotada. Sin filtrar por cliente a propósito: quien presenta el refresh rotado de otra conexión ya tiene un valor
  * copiado, y revocar es el lado seguro.
  */
 async function revocarSiEsReuso(tx: Db, hashRecibido: string, ahora: Date) {
-  const [rotada] = await tx.select({ id: mcpTokens.id, rotadoEn: mcpTokens.rotadoEn }).from(oauthRefrescosRotados)
+  const [rotada] = await tx.select({ id: mcpTokens.id, rotadoEn: oauthRefrescosRotados.rotadoEn }).from(oauthRefrescosRotados)
     .innerJoin(mcpTokens, eq(mcpTokens.id, oauthRefrescosRotados.tokenId))
     .where(and(eq(oauthRefrescosRotados.hash, hashRecibido), eq(mcpTokens.tipo, "oauth"), isNull(mcpTokens.revocadoEn)))
     .limit(1);
   if (!rotada) return;
-  if (rotada.rotadoEn && rotada.rotadoEn.getTime() > ahora.getTime() - GRACIA_DE_REINTENTO_MS) return;
+  if (rotada.rotadoEn.getTime() > ahora.getTime() - GRACIA_DE_REINTENTO_MS) return;
   const [fila] = await tx.update(mcpTokens).set({ revocadoEn: ahora })
     .where(and(eq(mcpTokens.id, rotada.id), isNull(mcpTokens.revocadoEn))).returning();
   if (fila) await rastro(tx, { id: fila.id, etiqueta: fila.nombre, campo: "revocado", userId: fila.userId, valor: "si" });
