@@ -23,7 +23,7 @@ import { llamadaSinDealAnulado } from "@/lib/queries/llamada-sin-deal-anulado";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import type { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
-import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { agrupacionPorSku, condicionDeSkuParaDeal, FILTROS_DE_SKU } from "@/lib/queries/filtros-de-sku";
 import { dealEnCiclo, dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -158,14 +158,24 @@ function consultaAgrupada<D extends DimensionAgenda>(
       programId: programa.programId,
       cohortes: (programa.filtros as Filtros<DimensionAgenda> | undefined)?.cohorte,
     })));
-  const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
+  // Por SKU solo con UN programa (528): la tabla de SKUs es de un programa, y quien agrupa por SKU es una consulta de uno.
+  const porSku = programas.length === 1
+    ? agrupacionPorSku(db, programas[0].programId, programas[0].filtrosDeSku, opciones.agruparPor)
+    : null;
+  if (!porSku && programas.length !== 1 && opciones.agruparPor.some((nombre) => (FILTROS_DE_SKU as readonly string[]).includes(nombre))) {
+    throw new Error("agruparDeProgramas: agrupar por SKU es de un solo programa");
+  }
+  const deGrupo = { ...(porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones), ...porSku?.dimensiones } as typeof dimensiones;
   const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({ programId: definicionAgendas.programaId, ...elegidas, agendas: sql<number>`count(*)::int` }).from(definicionAgendas)
     .leftJoin(cicloDelHecho, ciclo.union)
     .where(or(...programas.map((programa) => alcance(db, { ...opciones, ...programa }))))
-    .groupBy(definicionAgendas.programaId, ...opciones.agruparPor.map((nombre) => deGrupo[nombre])).$dynamic();
+    .groupBy(definicionAgendas.programaId, ...opciones.agruparPor.map((nombre) => deGrupo[nombre]), ...porSku?.grupoExtra ?? []).$dynamic();
+  // El SKU se une después del WHERE solo porque la unión es opcional; el SQL sale con el JOIN en su lugar.
+  if (porSku) consulta = consulta.innerJoin(porSku.tabla, eq(porSku.tabla.dealId, definicionAgendas.idDelDeal));
   const orden = expresionDeOrden({ ...deGrupo, agendas: sql<number>`count(*)::int` }, opciones.orden);
-  if (orden) consulta = consulta.orderBy(orden);
+  const ordenes = [...(orden ? [orden] : []), ...porSku?.orden ?? []];
+  if (ordenes.length) consulta = consulta.orderBy(...ordenes);
   return consulta;
 }
 

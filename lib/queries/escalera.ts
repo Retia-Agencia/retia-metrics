@@ -231,7 +231,8 @@ function primerosAbonosDeLotes(db: Db, lotes: readonly LoteDeEscalera[]) {
 
 /** Las citas vigentes de varios lotes en una lectura, con su programa para repartirlas (438). */
 function citasDeLotes(db: Db, lotes: readonly LoteDeEscalera[], ahora: Date) {
-  return db.select({
+  // Una vez por solicitud (528): la escalera del Hub y la del ROAS ubican los mismos vendidos con el mismo `ahora`.
+  return unaVezPorSolicitud(db, claveDe("citasDeLotesDeEscalera", lotes.map((lote) => claveDe(lote.programId, lote.dealIds)), ahora), () => db.select({
     programId: calls.programId,
     dealId: calls.dealId,
     dia: fechaAnclaCall(),
@@ -240,7 +241,7 @@ function citasDeLotes(db: Db, lotes: readonly LoteDeEscalera[], ahora: Date) {
     sinResultado: sql<boolean>`coalesce(${citaVencidaSinResultado(ahora, "incluir")}, false)`,
     atendida: sql<boolean>`${calls.resultado} in (${sql.raw(resultadosQueOcurrieronComoLiterales())})`,
   }).from(calls).where(and(or(...lotes.map((lote) => and(eq(calls.programId, lote.programId), inArray(calls.dealId, [...lote.dealIds])))),
-    vigente(calls)));
+    vigente(calls))));
 }
 
 /**

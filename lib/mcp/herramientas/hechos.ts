@@ -12,7 +12,7 @@ import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
-import { CAMPO_MULTIPLE_DE_FILTRO_DE_SKU, FILTROS_DE_SKU, opcionesDeFiltrosDeSku, type FiltrosDeSkuMultiples } from "@/lib/queries/filtros-de-sku";
+import { CAMPO_MULTIPLE_DE_FILTRO_DE_SKU, FILTROS_DE_SKU, type FiltrosDeSkuMultiples } from "@/lib/queries/filtros-de-sku";
 
 const hechos = Object.keys(HECHOS_CONSULTABLES) as [HechoConsultable, ...HechoConsultable[]];
 const dimensiones = [...new Set(Object.values(HECHOS_CONSULTABLES).flatMap((hecho) => hecho.dimensiones))] as [string, ...string[]];
@@ -120,49 +120,10 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
     let filasCrudas: Record<string, unknown>[];
     let total: number;
     if (agrupado) {
-      const dimensionesSku = pedido.agrupar_por!.filter((dimension) => (FILTROS_DE_SKU as readonly string[]).includes(dimension));
-      if (dimensionesSku.length === 0) {
-        const agrupadas = { ...opciones, agruparPor: pedido.agrupar_por! };
-        [filasCrudas, total] = await Promise.all([modulo.agrupar(contexto.db, agrupadas), modulo.contarGrupos(contexto.db, agrupadas)]);
-      } else {
-        const disponibles = await opcionesDeFiltrosDeSku(contexto.db, programa.id);
-        const pideNombre = dimensionesSku.includes("nombre_del_sku");
-        const pideSku = dimensionesSku.includes("sku");
-        const combinaciones = pideSku
-          ? disponibles.skus.map((sku) => ({ nombre_del_sku: sku.slug, sku: sku.id }))
-          : disponibles.nombres.map((nombre) => ({ nombre_del_sku: nombre.slug, sku: undefined }));
-        const permitidas = combinaciones.filter((combinacion) =>
-          (!filtrosDeSku.nombresDeSku?.length || filtrosDeSku.nombresDeSku.includes(combinacion.nombre_del_sku))
-          && (!filtrosDeSku.skuIds?.length || (combinacion.sku !== undefined && filtrosDeSku.skuIds.includes(combinacion.sku))));
-        const otras = pedido.agrupar_por!.filter((dimension) => !(FILTROS_DE_SKU as readonly string[]).includes(dimension));
-        const grupos = await Promise.all(permitidas.map(async (combinacion) => {
-          const filas = await modulo.agrupar(contexto.db, {
-            ...opciones,
-            agruparPor: otras,
-            pagina: undefined,
-            orden: pedido.orden && otras.includes(pedido.orden.campo) ? pedido.orden : undefined,
-            filtrosDeSku: {
-              nombresDeSku: [combinacion.nombre_del_sku],
-              ...(combinacion.sku ? { skuIds: [combinacion.sku] } : {}),
-            },
-          });
-          return filas.map((fila) => ({
-            ...fila,
-            ...(pideNombre ? { nombre_del_sku: combinacion.nombre_del_sku } : {}),
-            ...(pideSku ? { sku: combinacion.sku } : {}),
-          }));
-        }));
-        const todas: Record<string, unknown>[] = grupos.flat();
-        if (pedido.orden) todas.sort((a, b) => {
-          const izquierda = a[pedido.orden!.campo];
-          const derecha = b[pedido.orden!.campo];
-          const comparacion = String(izquierda ?? "").localeCompare(String(derecha ?? ""), "es", { numeric: true });
-          return pedido.orden!.sentido === "asc" ? comparacion : -comparacion;
-        });
-        total = todas.length;
-        const inicio = (pedido.pagina - 1) * pedido.tamano_de_pagina;
-        filasCrudas = todas.slice(inicio, inicio + pedido.tamano_de_pagina);
-      }
+      // Por SKU también es UNA consulta agrupada con su página y su total en SQL (528): antes se leía un SKU por consulta y
+      // la página se cortaba en memoria.
+      const agrupadas = { ...opciones, agruparPor: pedido.agrupar_por! };
+      [filasCrudas, total] = await Promise.all([modulo.agrupar(contexto.db, agrupadas), modulo.contarGrupos(contexto.db, agrupadas)]);
     } else {
       const resultado = await modulo.listar(contexto.db, opciones);
       filasCrudas = resultado.filas;

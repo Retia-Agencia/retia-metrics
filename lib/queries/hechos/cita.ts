@@ -12,7 +12,7 @@ import {
   totalDeConsulta,
 } from "@/lib/queries/hechos/consultar";
 import type { ConsultaAgrupada, ConsultaDeLista, Filtros, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
-import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { agrupacionPorSku, condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
 import { alias } from "drizzle-orm/pg-core";
@@ -84,7 +84,8 @@ function consultaAgrupada<D extends DimensionCita>(
   const ciclo = agrupacionPorCiclo(db, cicloDelHecho, { id: definicionCitas.idDelDeal, cohorteDerivada: definicionCitas.cohorteId },
     definicionCitas.programaId, porCiclo,
     [{ programId: opciones.programId, cohortes: (opciones.filtros as Filtros<DimensionCita> | undefined)?.cohorte }]);
-  const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
+  const porSku = agrupacionPorSku(db, opciones.programId, opciones.filtrosDeSku, opciones.agruparPor);
+  const deGrupo = { ...(porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones), ...porSku?.dimensiones } as typeof dimensiones;
   const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({
     ...elegidas,
@@ -93,13 +94,16 @@ function consultaAgrupada<D extends DimensionCita>(
   }).from(definicionCitas)
     .leftJoin(cicloDelHecho, ciclo.union)
     .where(alcance(db, opciones))
-    .groupBy(...opciones.agruparPor.map((nombre) => deGrupo[nombre])).$dynamic();
+    .groupBy(...opciones.agruparPor.map((nombre) => deGrupo[nombre]), ...porSku?.grupoExtra ?? []).$dynamic();
+  // El SKU se une después del WHERE solo porque la unión es opcional; el SQL sale con el JOIN en su lugar.
+  if (porSku) consulta = consulta.innerJoin(porSku.tabla, eq(porSku.tabla.dealId, definicionCitas.idDelDeal));
   const orden = expresionDeOrden({
     ...deGrupo,
     citas: medidaDeCitas,
     shows: medidaDeShows,
   }, opciones.orden);
-  if (orden) consulta = consulta.orderBy(orden);
+  const ordenes = [...(orden ? [orden] : []), ...porSku?.orden ?? []];
+  if (ordenes.length) consulta = consulta.orderBy(...ordenes);
   return consulta;
 }
 

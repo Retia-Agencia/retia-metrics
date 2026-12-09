@@ -2,7 +2,7 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Session } from "next-auth";
-import { calls, dealEtapaHistorial, deals, gastoPauta, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { calls, cohorts, dealEtapaHistorial, dealLineas, deals, gastoPauta, leads, miembrosPrograma, programs, skus, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
 import { consultarHechosMcp } from "@/lib/mcp/herramientas/hechos";
@@ -194,6 +194,33 @@ describe("consultar_hechos", () => {
     expect(pendientes.every((fila) => ["operacion", "configuracion"].includes(fila.grupo))).toBe(true);
     expect(pendientes.every((fila) => fila.capacidad.length > 0 && !/Accion\b/.test(fila.capacidad))).toBe(true);
     expect(gerente.texto).toContain("todavía solo en la app");
+  });
+
+  // 528: agrupar por SKU es UNA consulta con página y total en SQL (antes, una por SKU y la página cortada en memoria). Falla si
+  // el grupo cuenta líneas en vez de deals, pierde al deal que tiene dos SKUs o se aparta del filtro por ese mismo SKU.
+  it("agrupa por SKU con la misma cifra que el filtro por ese SKU y pagina los grupos", async () => {
+    const [programa] = await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, slug));
+    const [ciclo] = await db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.programId, programa.id));
+    const [mentoria] = await db.insert(skus).values({ programId: programa.id, nombre: "Mentoría", slug: "mentoria", cohortId: ciclo.id, codigo: "hechos_a_mentoria_h1", precioListaUsd: "200" }).returning();
+    const [venta] = await db.select({ id: deals.id }).from(deals).where(eq(deals.leadId, leadId));
+    const [otraPersona] = await db.insert(leads).values({ programId: programa.id, emailNormalizado: "solo-mentoria@retia.test", fechaPrimeraAplicacion: new Date("2026-11-02T12:00:00-05:00") }).returning();
+    const [soloMentoria] = await db.insert(deals).values({ programId: programa.id, leadId: otraPersona.id, cohortId: ciclo.id, ownerUserId: closerId, etapa: "ganado_parcial", valorVendidoUsd: "200" }).returning();
+    await db.insert(dealEtapaHistorial).values({ dealId: soloMentoria.id, de: "agendado", a: "ganado_parcial", userId: closerId, fecha: new Date("2026-11-09T12:00:00-05:00") });
+    // Dos líneas de Mentoría en el deal de siempre: cuenta una vez en su grupo.
+    await db.insert(dealLineas).values([venta, venta, soloMentoria].map((deal) => ({ dealId: deal.id, programId: programa.id, skuId: mentoria.id, precioListaUsd: "200", valorVendidoUsd: "200" })));
+    const pedir = async (extra: Record<string, unknown>) => (await consultarHechosMcp.ejecutar(contexto(gerenteId, "gerente"),
+      consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, ...extra }))).estructurado;
+
+    const primera = await pedir({ agrupar_por: ["nombre_del_sku"], tamano_de_pagina: 1 });
+    const segunda = await pedir({ agrupar_por: ["nombre_del_sku"], tamano_de_pagina: 1, pagina: 2 });
+    expect([primera.total, primera.hay_otra_pagina, segunda.hay_otra_pagina]).toEqual([2, true, false]);
+    const grupos = [...primera.filas as Record<string, unknown>[], ...segunda.filas as Record<string, unknown>[]];
+    expect(grupos).toEqual([{ nombre_del_sku: "mentoria", ventas: 2 }, { nombre_del_sku: "programa_virtual", ventas: 1 }]);
+    for (const grupo of grupos) {
+      expect((await pedir({ filtros: { nombre_del_sku: [grupo.nombre_del_sku] } })).total).toBe(grupo.ventas);
+    }
+    const porId = await pedir({ agrupar_por: ["sku"], filtros: { sku: [mentoria.id] } });
+    expect(porId.filas).toEqual([{ sku: mentoria.id, ventas: 2 }]);
   });
 
   it("ficha de lead acepta alias y canónico, pero no ambos", async () => {

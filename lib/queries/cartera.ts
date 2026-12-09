@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { deals, leads } from "@/lib/db/schema";
 import { inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
+import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
 import { fechaEfectivaDePago } from "@/lib/deals/pago";
 import { hoyEnBogota } from "@/lib/format";
@@ -57,7 +58,15 @@ function diasEntre(a: string, b: string): number {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / MS_POR_DIA);
 }
 
-export async function carteraVencida(db: Db, programId: string, hoy: string = hoyEnBogota(), cohorteId?: string | null): Promise<CarteraVencida> {
+/**
+ * Una vez por solicitud (528): la cartera de Students la piden la lista de Students (para marcar lo vencido) y la cartera
+ * misma; con la misma cohorte es la misma lectura.
+ */
+export function carteraVencida(db: Db, programId: string, hoy: string = hoyEnBogota(), cohorteId?: string | null): Promise<CarteraVencida> {
+  return unaVezPorSolicitud(db, claveDe("carteraVencida", programId, hoy, cohorteId ?? null), () => leerCarteraVencida(db, programId, hoy, cohorteId));
+}
+
+async function leerCarteraVencida(db: Db, programId: string, hoy: string, cohorteId?: string | null): Promise<CarteraVencida> {
   // La cohorte activa no depende de los deals: se pide a la vez (una ida a la base menos).
   const [filas, activa] = await Promise.all([
     db

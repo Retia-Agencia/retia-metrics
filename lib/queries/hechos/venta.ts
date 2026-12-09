@@ -17,7 +17,7 @@ import type { AlcanceDeHecho, ConsultaAgrupada, ConsultaDeLista, Filtros, ListaP
 import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
 import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { agrupacionPorSku, condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -72,7 +72,8 @@ function consultaAgrupada<D extends DimensionVenta>(
   const porCiclo = opciones.agruparPor.includes("cohorte" as D);
   const ciclo = agrupacionPorCiclo(db, cicloDelHecho, { id: deals.id, cohorteDerivada: dimensiones.cohorte }, deals.programId, porCiclo,
     [{ programId: opciones.programId, cohortes: (opciones.filtros as Filtros<DimensionVenta> | undefined)?.cohorte }]);
-  const deGrupo = porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones;
+  const porSku = agrupacionPorSku(db, opciones.programId, opciones.filtrosDeSku, opciones.agruparPor);
+  const deGrupo = { ...(porCiclo ? { ...dimensiones, cohorte: ciclo.columna } : dimensiones), ...porSku?.dimensiones } as typeof dimensiones;
   const elegidas = seleccionarDimensiones(deGrupo, opciones.agruparPor);
   let consulta = db.select({ ...elegidas, ventas: sql<number>`count(*)::int` }).from(dias)
     .innerJoin(deals, and(eq(deals.id, dias.dealId), vigente(deals)))
@@ -86,9 +87,12 @@ function consultaAgrupada<D extends DimensionVenta>(
       }),
       incluyendoAnulados(dias),
     ))
-    .groupBy(...opciones.agruparPor.map((nombre) => deGrupo[nombre])).$dynamic();
+    .groupBy(...opciones.agruparPor.map((nombre) => deGrupo[nombre]), ...porSku?.grupoExtra ?? []).$dynamic();
+  // El SKU se une después del WHERE solo porque la unión es opcional; el SQL sale con el JOIN en su lugar.
+  if (porSku) consulta = consulta.innerJoin(porSku.tabla, eq(porSku.tabla.dealId, deals.id));
   const orden = expresionDeOrden({ ...deGrupo, ventas: sql<number>`count(*)::int` }, opciones.orden);
-  if (orden) consulta = consulta.orderBy(orden);
+  const ordenes = [...(orden ? [orden] : []), ...porSku?.orden ?? []];
+  if (ordenes.length) consulta = consulta.orderBy(...ordenes);
   return consulta;
 }
 

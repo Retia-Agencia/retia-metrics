@@ -11,9 +11,19 @@ import { misCifrasMcp } from "./mis-cifras";
 import { comisionPorLineaMcp } from "./comision";
 import { studentsMcp } from "./students";
 import { horasDisponiblesMcp } from "./agenda";
+import { conMemoriaDeLlamada } from "@/lib/db/por-solicitud";
+
+/**
+ * Una herramienta de solo lectura lee cada pregunta una vez por llamada, como la pantalla por render (528): el MCP corre
+ * en un route handler, donde `cache` de React no recuerda. Las que escriben leen siempre directo.
+ */
+function conMemoriaSiSoloLee(herramienta: Herramienta): Herramienta {
+  if (!herramienta.soloLectura) return herramienta;
+  return { ...herramienta, ejecutar: (contexto, entrada) => conMemoriaDeLlamada(contexto.db, () => herramienta.ejecutar(contexto, entrada)) };
+}
 
 /** Registro exhaustivo: una herramienta que no aparece aquí no existe para el MCP. */
-export const HERRAMIENTAS = [
+export const HERRAMIENTAS: readonly Herramienta[] = ([
   programasVisiblesMcp,
   capacidadesMcp,
   resumenDelHubMcp,
@@ -37,7 +47,7 @@ export const HERRAMIENTAS = [
   comisionPorLineaMcp,
   prepararAccionMcp,
   confirmarCambioMcp,
-] as const satisfies readonly Herramienta[];
+] as const satisfies readonly Herramienta[]).map(conMemoriaSiSoloLee);
 
 export function herramientasPara(contexto: ContextoMcp): readonly Herramienta[] {
   return HERRAMIENTAS.filter((herramienta) => herramienta.puede(contexto));

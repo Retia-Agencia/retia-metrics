@@ -9,7 +9,7 @@ import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
 import { closerDeAbono, filtroCaja } from "@/lib/queries/metricas-filtros";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { agrupacionPorSku, condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 
 export type DimensionAbono = "dia" | "semana" | "mes" | "moneda" | "plataforma" | "registrado_por" | "dueno" | "cohorte";
 export type MedidaAbono = "abonos" | "monto";
@@ -102,14 +102,20 @@ function alcance(db: Db, opciones: Pick<ConsultaDeLista<DimensionAbono, string>,
 
 function consultaAgrupada<D extends DimensionAbono>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaAbono>) {
   const agruparPor = opciones.agruparPor.includes("moneda" as D) ? opciones.agruparPor : [...opciones.agruparPor, "moneda" as D];
-  const elegidas = seleccionarDimensiones(dimensiones, agruparPor);
+  // Por SKU, el abono entra en el grupo de cada SKU de su DEAL: la misma regla del filtro de SKU de este hecho.
+  const porSku = agrupacionPorSku(db, opciones.programId, opciones.filtrosDeSku, agruparPor);
+  const deGrupo = { ...dimensiones, ...porSku?.dimensiones } as typeof dimensiones;
+  const elegidas = seleccionarDimensiones(deGrupo, agruparPor);
   let consulta = db.select({ ...elegidas, abonos: sql<number>`count(*)::int`, monto: sql<number>`${sumaDeAbonos()}::float8` })
     .from(abonos).innerJoin(deals, and(eq(deals.id, abonos.dealId), incluyendoAnulados(deals)))
     .innerJoin(lineaDelAbono, eq(lineaDelAbono.id, abonos.lineaId))
     .innerJoin(skuDelAbono, and(eq(skuDelAbono.id, lineaDelAbono.skuId), eq(skuDelAbono.programId, lineaDelAbono.programId)))
-    .where(and(alcance(db, opciones), vigente(abonos))).groupBy(...agruparPor.map((nombre) => dimensiones[nombre])).$dynamic();
-  const orden = expresionDeOrden({ ...dimensiones, abonos: sql<number>`count(*)::int`, monto: sql<number>`${sumaDeAbonos()}::float8` }, opciones.orden);
-  if (orden) consulta = consulta.orderBy(orden);
+    .where(and(alcance(db, opciones), vigente(abonos))).groupBy(...agruparPor.map((nombre) => deGrupo[nombre]), ...porSku?.grupoExtra ?? []).$dynamic();
+  // El SKU se une después del WHERE solo porque la unión es opcional; el SQL sale con el JOIN en su lugar.
+  if (porSku) consulta = consulta.innerJoin(porSku.tabla, eq(porSku.tabla.dealId, deals.id));
+  const orden = expresionDeOrden({ ...deGrupo, abonos: sql<number>`count(*)::int`, monto: sql<number>`${sumaDeAbonos()}::float8` }, opciones.orden);
+  const ordenes = [...(orden ? [orden] : []), ...porSku?.orden ?? []];
+  if (ordenes.length) consulta = consulta.orderBy(...ordenes);
   return consulta;
 }
 
