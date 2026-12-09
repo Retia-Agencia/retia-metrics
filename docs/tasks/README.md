@@ -210,7 +210,7 @@ el pago y el deal cae en Students sin dueño. D1 a D6 decididas por Mani el 16-n
 | [x] | 453 | [Reembolso y contracargo: una persona escoge](./453-reembolsos-de-la-pasarela.md) | 455 | **reemplazado · 7-dic** · fusionado en 242 · antes: todo |
 | [x] | 454 | [Conectar el Hotmart de LiderArte y recuperar las compras que ya pasaron](./454-conectar-hotmart-de-liderarte.md) | 455 | descartado · 8-dic (decisión de Mani): LiderArte no vende por Hotmart · antes: todo · espera acceso a Hotmart |
 | [x] | 455 | [Una compra de Hotmart recorre todo: del webhook a Students](./455-la-compra-recorre-todo.md) | 448 a 451 | **reemplazado · 7-dic** · fusionado en 448 · antes: todo |
-| [ ] | 456 | [La venta cuenta por el día de su primer pago](./456-la-venta-por-el-primer-pago.md) | — | en main · 8-dic · p95 medido (ruta del Hub 2,1 s en producción; el primer pago cuesta 0,23 ms) y sin índice; falta que Mani avise a Daniel Tovar (mensaje listo) |
+| [x] | 456 | [La venta cuenta por el día de su primer pago](./456-la-venta-por-el-primer-pago.md) | — | done · 9-dic · p95 medido sin índice (Hub 2,1 s; el primer pago 0,23 ms) · aviso a Daniel enviado por Mani |
 
 ## 23 · Onboarding de un programa (ADR 0132) · 14-nov
 
