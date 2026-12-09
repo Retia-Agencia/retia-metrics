@@ -219,8 +219,8 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
       ...((Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as TipoDeCierre[]).map((tipo) =>
         `${NOMBRE_DE_TIPO_DE_CIERRE[tipo]}: ${tipo === "sin_llamada" ? "—" : num(conteosDeCitas[tipo])} citas · ${num(conteosDeVentas[tipo])} ventas`)),
       `Llamadas realizadas: ${num(elDia.realizadas.valor ?? 0)}`,
-      `% de show: ${elDia.showPorCita.valor === null ? "—" : pct(elDia.showPorCita.valor)} · ${num(elDia.partes.showPorCita[0])} de ${num(elDia.partes.showPorCita[1])}`,
-      `${nombreCorto("ventas_sobre_llamadas")}: ${elDia.ventasSobreLlamadas.valor === null ? "—" : pct(elDia.ventasSobreLlamadas.valor)} · ${num(elDia.partes.ventasSobreLlamadas[0])} de ${num(elDia.partes.ventasSobreLlamadas[1])}`,
+      `% de show: ${elDia.showPorCita.valor === null ? "—" : pct(elDia.showPorCita.valor)} · ${num(elDia.partes.showPorCita[0])} de ${num(elDia.partes.showPorCita[1])}${elDia.showPorCita.etiquetas.includes("Parcial") ? " · parcial" : ""}`,
+      `${nombreCorto("ventas_sobre_llamadas")}: ${elDia.ventasSobreLlamadas.valor === null ? "—" : pct(elDia.ventasSobreLlamadas.valor)} · ${num(elDia.partes.ventasSobreLlamadas[0])} de ${num(elDia.partes.ventasSobreLlamadas[1])}${elDia.ventasSobreLlamadas.etiquetas.includes("Parcial") ? " · parcial" : ""}`,
       `${nombreCorto("ventas_sobre_citas")}: ${elDia.ventasSobreCitas.valor === null ? "—" : pct(elDia.ventasSobreCitas.valor)} · ${num(elDia.partes.ventasSobreCitas[0])} de ${num(elDia.partes.ventasSobreCitas[1])}`,
       tasaLegible(nombreCorto("asistencia"), vista.embudo.razonShow, grupo.cobertura, grupo.parcial),
       tasaLegible(nombreCorto("cierre_de_ventas"), vista.embudo.razonCierre, grupo.cobertura, grupo.parcial),

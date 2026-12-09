@@ -122,7 +122,8 @@ export function cifrasDelDia(e: EntradaDeCifrasDelDia): CifrasDelDia {
     }),
     ventasSobreLlamadas: armarCifra({
       concepto: "ventas_sobre_llamadas", explicacion: e.explicaciones.ventas_sobre_llamadas,
-      ...razon(partesLlamadas, "Sin llamadas realizadas en el periodo"),
+      ...razon(partesLlamadas, e.showPorCita.sinMarcar > 0 && e.showPorCita.citasQueYaDebianOcurrir > 0
+        ? "Todas las citas debidas siguen sin resultado" : "Sin llamadas realizadas en el periodo"),
       // El denominador (llamadas realizadas) depende del resultado de la cita: con citas sin marcar la tasa es parcial, como show por cita.
       parcial: partesLlamadas[1] > 0 && e.showPorCita.sinMarcar > 0 ? `${num(e.showPorCita.sinMarcar)} sin resultado` : undefined,
       partes: partesLlamadas, linea: lineaDeBase(partesLlamadas, partesLlamadas[1] === 0 ? null : partesLlamadas[0] / partesLlamadas[1]),
