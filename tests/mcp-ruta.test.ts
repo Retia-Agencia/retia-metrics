@@ -166,7 +166,7 @@ describe("ruta MCP real", () => {
 
   it("el esquema de salida publicado en tools/list solo describe: sin required, enum, const, restricciones ni propiedades cerradas, todo tipo admite null y los enum quedan en la descripción", async () => {
     const MAPAS = ["properties", "patternProperties", "$defs", "definitions"];
-    const HIJOS = ["items", "prefixItems", "additionalProperties", "not", "if", "then", "else", "anyOf", "oneOf", "allOf"];
+    const HIJOS = ["items", "prefixItems", "additionalItems", "unevaluatedItems", "unevaluatedProperties", "additionalProperties", "not", "if", "then", "else", "anyOf", "oneOf", "allOf"];
     const PROHIBIDAS = [
       "required", "enum", "const", "pattern", "format", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
       "minLength", "maxLength", "minItems", "maxItems", "uniqueItems", "multipleOf",
@@ -181,7 +181,9 @@ describe("ruta MCP real", () => {
       const aqui: string[] = [];
       const raiz = ruta === "$";
       for (const palabra of PROHIBIDAS) if (palabra in nodo && !(raiz && palabra === "required" && "result" in (nodo.properties as object))) aqui.push(`${ruta}: ${palabra}`);
-      if (nodo.additionalProperties === false) aqui.push(`${ruta}: additionalProperties:false`);
+      for (const cierre of ["additionalProperties", "items", "additionalItems", "unevaluatedItems", "unevaluatedProperties"]) {
+        if (nodo[cierre] === false) aqui.push(`${ruta}: ${cierre}:false`);
+      }
       if ("type" in nodo && !(raiz && nodo.type === "object")) {
         const tipos = Array.isArray(nodo.type) ? nodo.type : [nodo.type];
         if (!tipos.includes("null")) aqui.push(`${ruta}: type sin null`);
@@ -199,6 +201,14 @@ describe("ruta MCP real", () => {
     for (const herramienta of herramientas) {
       expect(violaciones(herramienta.outputSchema), herramienta.name).toEqual([]);
     }
+    // La tupla real `partes` de resumen_del_hub no cierra los elementos extra (zod emite items:false en las tuplas).
+    const resumen = await json(await post("tools/list", {}, tokenGerente.valor));
+    const delHub = (resumen.result as { tools: { name: string; outputSchema?: unknown }[] }).tools
+      .find((herramienta) => herramienta.name === "resumen_del_hub");
+    const texto = JSON.stringify(delHub?.outputSchema);
+    expect(texto).toContain('"partes":{');
+    expect(texto).toContain("prefixItems");
+    expect(texto).not.toMatch(/"(?:items|additionalItems|unevaluatedItems|unevaluatedProperties)":false/);
     // Un enum conocido (las etapas del deal) conserva sus valores en la descripción del esquema publicado.
     const tablero = herramientas.find((herramienta) => herramienta.name === "tablero_de_deals");
     expect(JSON.stringify(tablero?.outputSchema)).toContain(`Valores conocidos: ${ETAPAS.join(", ")}.`);

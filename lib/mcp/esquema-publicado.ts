@@ -14,9 +14,11 @@ const RESTRICCIONES = new Set([
 
 /** Llaves cuyo valor es un mapa de nombre a esquema: las llaves del mapa son nombres, no palabras clave. */
 const MAPAS_DE_ESQUEMAS = new Set(["properties", "patternProperties", "$defs", "definitions"]);
+/** Llaves que con `false` cierran lo que el esquema no enumera (zod emite `items:false` en las tuplas fijas). */
+const CIERRES = new Set(["additionalProperties", "items", "additionalItems", "unevaluatedItems", "unevaluatedProperties"]);
 /** Llaves cuyo valor es un esquema o una lista de esquemas. */
 const ESQUEMAS_HIJOS = new Set([
-  "items", "prefixItems", "additionalProperties", "not", "if", "then", "else", "anyOf", "oneOf", "allOf",
+  "items", "prefixItems", "additionalItems", "additionalProperties", "unevaluatedItems", "unevaluatedProperties", "not", "if", "then", "else", "anyOf", "oneOf", "allOf",
 ]);
 
 function conValoresConocidos(descripcion: unknown, valores: unknown[]): string {
@@ -37,7 +39,7 @@ function comoEsquemaOLista(valor: unknown): unknown {
 /**
  * Deja del JSON Schema de salida solo lo que describe: forma, tipos y descripciones, a todo nivel. Quita `required`,
  * `enum`/`const` (sus valores pasan a la descripción como «Valores conocidos: …»), las restricciones de valor y
- * `additionalProperties:false`, y hace que todo nodo con `type` admita `null`. Así un cambio de salida que no cambia el
+ * lo que cierra el esquema (`additionalProperties`, `items`, `additionalItems`, `unevaluated*` en `false`), y hace que todo nodo con `type` admita `null`. Así un cambio de salida que no cambia el
  * tipo de un campo existente no hace que un cliente abierto rechace la respuesta (529, 536).
  *
  * Recorre sabiendo qué es palabra clave y qué es nombre: las llaves de `properties`, `patternProperties`, `$defs` y
@@ -50,7 +52,7 @@ export function esquemaQueSoloDescribe<T>(esquema: T): T {
   for (const [clave, valor] of Object.entries(esquema)) {
     if (clave === "required" && Array.isArray(valor)) continue;
     if (clave === "enum" || clave === "const" || RESTRICCIONES.has(clave)) continue;
-    if (clave === "additionalProperties" && valor === false) continue;
+    if (CIERRES.has(clave) && valor === false) continue;
     if (MAPAS_DE_ESQUEMAS.has(clave) && esObjeto(valor)) {
       salida[clave] = Object.fromEntries(
         Object.entries(valor).map(([nombre, hijo]) => [nombre, esquemaQueSoloDescribe(hijo)]),
