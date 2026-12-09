@@ -1,4 +1,5 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
+import { igualEnTiempoConstante } from "@/lib/auth/secretos";
 
 const FORMATO_VERIFICADOR_PKCE = /^[A-Za-z0-9\-._~]{43,128}$/;
 export const FORMATO_CHALLENGE_PKCE = /^[A-Za-z0-9_-]{43}$/;
@@ -11,5 +12,5 @@ export function challengeS256(verificador: string): string | null {
 export function verificarPkce(verificador: string, challenge: string): boolean {
   const calculado = challengeS256(verificador);
   if (!calculado || !FORMATO_CHALLENGE_PKCE.test(challenge)) return false;
-  return timingSafeEqual(Buffer.from(calculado), Buffer.from(challenge));
+  return igualEnTiempoConstante(calculado, challenge);
 }

@@ -1,7 +1,7 @@
 import { respuestaCierreSchema } from "@/lib/alertas/contrato";
 import { db } from "@/lib/db";
 import { textoDeCierre } from "@/lib/salud/cierre";
-import { secretoDeMaquinaValido } from "@/lib/semaforo/secreto";
+import { secretoDeMaquinaValido } from "@/lib/auth/secretos";
 
 export const runtime = "nodejs";
 

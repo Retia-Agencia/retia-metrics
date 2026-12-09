@@ -1,4 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
+import { igualEnTiempoConstante } from "@/lib/auth/secretos";
 import type { ProveedorFormulario } from "@/lib/catalogo/fuentes-webhook";
 import type { EntradaEnvio } from "./envio";
 import {
@@ -37,7 +38,7 @@ function firmaTypeformValida(cuerpoCrudo: string, header: string | null, secreto
   } catch {
     return false;
   }
-  return recibido.length === esperado.length && timingSafeEqual(recibido, esperado);
+  return igualEnTiempoConstante(recibido, esperado);
 }
 
 function firmaDaptaValida(cuerpoCrudo: string, header: string | null, secreto: string): boolean {
@@ -46,7 +47,7 @@ function firmaDaptaValida(cuerpoCrudo: string, header: string | null, secreto: s
   if (!/^[0-9a-f]{64}$/.test(enviado)) return false;
   const esperado = createHmac("sha256", secreto).update(cuerpoCrudo, "utf8").digest();
   const recibido = Buffer.from(enviado, "hex");
-  return recibido.length === esperado.length && timingSafeEqual(recibido, esperado);
+  return igualEnTiempoConstante(recibido, esperado);
 }
 
 export const PROVEEDORES: Record<ProveedorFormulario, ProveedorWebhook> = {

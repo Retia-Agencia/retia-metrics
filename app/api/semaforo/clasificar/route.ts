@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { clasificarCampanas } from "@/lib/pauta/proposito";
-import { secretoDeSemaforoValido } from "@/lib/semaforo/secreto";
+import { secretoDeSemaforoValido } from "@/lib/auth/secretos";
 
 export const runtime = "nodejs";
 

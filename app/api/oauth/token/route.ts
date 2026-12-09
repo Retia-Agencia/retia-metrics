@@ -1,8 +1,6 @@
-import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
 import { clienteOauthBloqueado } from "@/lib/oauth/clientes";
-import { buscarCodigo } from "@/lib/oauth/codigos";
+import { buscarCodigo, usuarioDelCodigoActivo } from "@/lib/oauth/codigos";
 import { consumirCodigoYEmitirParOauth, revocarPorCodigo, rotarRefresh } from "@/lib/oauth/emision";
 import { urlDelRecurso } from "@/lib/oauth/origen";
 import { verificarPkce } from "@/lib/oauth/pkce";
@@ -46,9 +44,7 @@ export async function POST(request: Request) {
       || !verificarPkce(verificador, codigo.codeChallenge)) {
       return error("invalid_grant", "El código no es válido.");
     }
-    const [usuario] = await db.select({ id: users.id }).from(users)
-      .where(and(eq(users.id, codigo.userId), eq(users.activo, true))).limit(1);
-    if (!usuario) return error("invalid_grant", "La persona ya no está activa.");
+    if (!(await usuarioDelCodigoActivo(db, codigo.userId))) return error("invalid_grant", "La persona ya no está activa.");
     const par = await consumirCodigoYEmitirParOauth(db, { codigoId: codigo.id, userId: codigo.userId,
       clientId, resource: codigo.resource, scope: codigo.scope });
     if (!par) {

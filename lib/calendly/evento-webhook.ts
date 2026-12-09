@@ -1,4 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
+import { igualEnTiempoConstante } from "@/lib/auth/secretos";
 
 /**
  * Lo PURO del webhook de Calendly (ticket 096, A5): verificar la firma y leer el evento.
@@ -49,7 +50,7 @@ export function verificarFirmaCalendly(
 
   const esperado = createHmac("sha256", clave).update(`${t}.${cuerpoCrudo}`, "utf8").digest();
   const recibido = Buffer.from(v1, "hex");
-  return recibido.length === esperado.length && timingSafeEqual(recibido, esperado) ? "valida" : "invalida";
+  return igualEnTiempoConstante(recibido, esperado) ? "valida" : "invalida";
 }
 
 // ─────────────────────────────────────────────────────────── evento

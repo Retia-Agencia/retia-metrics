@@ -1,7 +1,7 @@
 import { estudiantesNuevosPendientes } from "@/lib/avisos-cs/pendientes";
 import { esquemaRespuestaEstudiantesNuevos } from "@/lib/avisos-cs/contrato";
 import { db } from "@/lib/db";
-import { secretoDeSemaforoValido } from "@/lib/semaforo/secreto";
+import { secretoDeSemaforoValido } from "@/lib/auth/secretos";
 
 export const runtime = "nodejs";
 

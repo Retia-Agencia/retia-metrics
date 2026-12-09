@@ -1,10 +1,11 @@
 import { and, asc, eq, type SQL } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
-import { miembrosPrograma, programs, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { cohorts, deals, leadContactos, miembrosPrograma, programs, sources, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAccesoTotal, esAdministrador, tieneAlcanceConfigurable, type Rol } from "./roles";
 import { programasActivos } from "@/lib/queries/programas";
+import { incluyendoAnulados } from "@/lib/queries/vigente";
 
 /**
  * "¿Qué programas ve esta sesión?" — LA respuesta, en un solo módulo (ADR 0048
@@ -247,4 +248,54 @@ export async function programaEnAlcance(
 ): Promise<boolean> {
   const ids = await idsDeProgramasVisibles(userId, rol, db);
   return ids.has(programId);
+}
+
+/**
+ * Los objetos cuyo programa se pregunta por su id: lo que una acción recibe por id y necesita
+ * ubicar en un programa ANTES de decidir el alcance. La unión es cerrada y el mapa exhaustivo:
+ * un tipo nuevo no compila sin su lectura.
+ *
+ * Cada lectura conserva el filtro que tenía donde estaba copiada: el deal se lee con
+ * `incluyendoAnulados` (anular corrige la captura y la ficha sigue abriendo, ADR 0026 punto 4) y
+ * la membresía sin mirar `activo` (el equipo se arma con el programa inactivo, ADR 0132).
+ */
+export type TipoDeObjeto = "programa" | "cohorte" | "fuente" | "membresia" | "contacto" | "deal";
+
+const PROGRAMA_DE_OBJETO: Record<TipoDeObjeto, (db: Db, id: string) => Promise<string | undefined>> = {
+  programa: async (db, id) =>
+    (await db.select({ programId: programs.id }).from(programs).where(eq(programs.id, id)))[0]?.programId,
+  cohorte: async (db, id) =>
+    (await db.select({ programId: cohorts.programId }).from(cohorts).where(eq(cohorts.id, id)))[0]?.programId,
+  fuente: async (db, id) =>
+    (await db.select({ programId: sources.programId }).from(sources).where(eq(sources.id, id)))[0]?.programId,
+  membresia: async (db, id) =>
+    (await db.select({ programId: miembrosPrograma.programId }).from(miembrosPrograma).where(eq(miembrosPrograma.id, id)))[0]?.programId,
+  contacto: async (db, id) =>
+    (await db.select({ programId: leadContactos.programId }).from(leadContactos).where(eq(leadContactos.id, id)))[0]?.programId,
+  deal: async (db, id) =>
+    (await db.select({ programId: deals.programId }).from(deals).where(and(eq(deals.id, id), incluyendoAnulados(deals))))[0]?.programId,
+};
+
+/**
+ * LA pregunta «¿de qué programa es este objeto?»: el `programId` de la fila, o `null` si no existe. Solo ubica:
+ * decidir si la sesión lo ve es de `programaEnAlcance`, `programaOperativo` o `exigirAccesoAlPrograma`, y el
+ * orden «alcance primero, luego existencia» de cada acción no cambia.
+ */
+export async function programaDeObjeto(db: Db, tipo: TipoDeObjeto, id: string): Promise<string | null> {
+  return (await PROGRAMA_DE_OBJETO[tipo](db, id)) ?? null;
+}
+
+/** El id de un programa por su slug (único), o `null`: la mitad por slug de «¿de qué programa es?» para rutas que lo traen en la URL. */
+export async function idDeProgramaPorSlug(db: Db, slug: string): Promise<string | null> {
+  const [programa] = await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, slug));
+  return programa?.id ?? null;
+}
+
+/** El programa de la membresía de ESTA persona en ESTE programa (la que el administrador va a tocar), o `null` si no existe, activa o no. */
+export async function programaDeMembresiaDeUsuario(db: Db, userId: string, programId: string): Promise<string | null> {
+  const [membresia] = await db
+    .select({ programId: miembrosPrograma.programId })
+    .from(miembrosPrograma)
+    .where(and(eq(miembrosPrograma.userId, userId), eq(miembrosPrograma.programId, programId)));
+  return membresia?.programId ?? null;
 }

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth, signIn } from "@/lib/auth";
 import { destinoInicial } from "@/lib/auth/page-guards";
-import { loginLocalHabilitado, LOGIN_LOCAL_ID } from "@/lib/auth/login-local";
+import { loginLocalHabilitado, LOGIN_LOCAL_ID, usuariosParaLoginLocal } from "@/lib/auth/login-local";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Marca } from "@/components/marca";
@@ -15,22 +15,6 @@ const MENSAJES_ERROR: Record<string, string> = {
     "No pudimos completar el ingreso. Cierra las otras pestañas del CRM e intenta de nuevo; si sigue pasando, avisa al equipo técnico.",
   Verification: "El enlace expiró. Intenta entrar de nuevo.",
 };
-
-/**
- * Los usuarios activos que ofrece el formulario local (solo dev). Import dinamico del
- * driver, igual que `lib/auth/revalidacion.ts`: mantiene la base fuera del bundle que no
- * la necesita. Nunca corre en produccion (el formulario no se pinta).
- */
-async function usuariosParaLoginLocal(): Promise<{ email: string; nombre: string | null; rol: string }[]> {
-  const { db } = await import("@/lib/db");
-  const { users } = await import("@/lib/db/schema");
-  const { eq, asc } = await import("drizzle-orm");
-  return db
-    .select({ email: users.email, nombre: users.nombre, rol: users.rol })
-    .from(users)
-    .where(eq(users.activo, true))
-    .orderBy(asc(users.email));
-}
 
 type Busqueda = Promise<Record<string, string | string[] | undefined>>;
 

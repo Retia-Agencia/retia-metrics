@@ -1,5 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import { dealLineas, deals, leads, skus } from "@/lib/db/schema";
+import { dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
 import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -61,4 +61,14 @@ export async function huellaDeAccionLineas(db: Db, dealId: string, opciones?: { 
   if (!base) return null;
   const lineas = await lineasDelDeal(db, dealId, opciones?.bloquear === true);
   return huellaDeEstado({ base, lineas });
+}
+
+/** El deal VIGENTE con el slug de su programa, para armar la ruta del catálogo de SKUs en la ficha; `null` si no existe o está anulado. */
+export async function dealVigenteConSlugDelPrograma(db: Db, dealId: string): Promise<{ programId: string; programaSlug: string } | null> {
+  const [deal] = await db.select({ programId: deals.programId, programaSlug: programs.slug })
+    .from(deals)
+    .innerJoin(programs, eq(programs.id, deals.programId))
+    .where(and(eq(deals.id, dealId), vigente(deals)))
+    .limit(1);
+  return deal ?? null;
 }

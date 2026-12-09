@@ -57,3 +57,19 @@ export function proveedorLoginLocal(): Provider | null {
     },
   });
 }
+
+/**
+ * Los usuarios activos que ofrece el formulario local (solo dev). Import dinamico del driver, igual que
+ * `lib/auth/revalidacion.ts`: este archivo lo carga la configuracion de Auth y la base no debe entrar en ese bundle.
+ * Nunca corre en produccion (el formulario no se pinta).
+ */
+export async function usuariosParaLoginLocal(): Promise<{ email: string; nombre: string | null; rol: string }[]> {
+  const { db } = await import("@/lib/db");
+  const { users } = await import("@/lib/db/schema");
+  const { eq, asc } = await import("drizzle-orm");
+  return db
+    .select({ email: users.email, nombre: users.nombre, rol: users.rol })
+    .from(users)
+    .where(eq(users.activo, true))
+    .orderBy(asc(users.email));
+}

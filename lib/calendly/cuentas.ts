@@ -1,4 +1,4 @@
-import { and, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { miembrosPrograma, miembrosProgramaCalendlyExtra } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { BASE, coleccionCompleta, ErrorDeCalendly, organizacionDelToken, type FetchLike } from "./cita";
@@ -117,4 +117,17 @@ export async function cuentasPorPrograma(
     }),
   );
   return Object.fromEntries(pares);
+}
+
+/**
+ * El programa y la cuenta de Calendly de una membresía ACTIVA, o `null` si no existe o está inactiva. Para las acciones
+ * que leen los tipos de evento de la cuenta de un closer: el programa decide el alcance y el token, el correo decide
+ * de quién se leen.
+ */
+export async function membresiaActivaConCuenta(db: Db, membresiaId: string): Promise<{ programId: string; email: string | null } | null> {
+  const [m] = await db
+    .select({ programId: miembrosPrograma.programId, email: miembrosPrograma.calendlyEmail })
+    .from(miembrosPrograma)
+    .where(and(eq(miembrosPrograma.id, membresiaId), eq(miembrosPrograma.activo, true)));
+  return m ?? null;
 }

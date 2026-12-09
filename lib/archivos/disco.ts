@@ -1,4 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
+import { igualEnTiempoConstante } from "@/lib/auth/secretos";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
@@ -31,7 +32,7 @@ export function esFirmaLocalValida(
   if (!esRutaLocalValida(ruta) || !Number.isSafeInteger(exp) || exp <= (opciones.ahora ?? Date.now())) return false;
   const esperada = Buffer.from(firmaDeUrlLocal(metodo, ruta, exp, exigirSecreto(opciones.secreto)), "hex");
   const recibida = Buffer.from(firma, "hex");
-  return esperada.length === recibida.length && timingSafeEqual(esperada, recibida);
+  return igualEnTiempoConstante(esperada, recibida);
 }
 
 export function crearAlmacenEnDisco(opciones: {
