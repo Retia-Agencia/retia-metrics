@@ -3,7 +3,7 @@ id: 154
 etapa: NC2
 serves: "Capacitación de closers (operations.md §12.4); la parte de closer del 149"
 depends: [153, 203]
-status: en curso  # 8-dic (decisión de Mani): absorbe el 149
+status: done  # 8-dic: manual con 205, 206 y una sección por rol (absorbe el 149); enlace en el menú de usuario (#250)
 ---
 
 # 154 — El manual de operación comercial de Retia (artifact para los closers)
@@ -56,6 +56,6 @@ y onboarding, su cuenta de Calendly por programa (152), y los errores típicos. 
     obligatorio, Mi espacio › Mi día.
   - **Alcance del 149:** grupo «8 · Por rol» con «Quién ve qué» (closer, gerente, CS, pauta, media, developer) y una
     sección por rol (gerente, CS, pauta, developer) con su día y lo que configura. Sin imágenes, así que ninguna trae datos
-    de producción. El enlace para todos los roles va en el menú de usuario (PR #250).
+    de producción. El enlace para todos los roles está en el menú de usuario (#250, `3952fcd9`, `components/user-menu.tsx:233`).
   - **Sin confirmar en el código:** quién muda un deal en Próxima cohorte cuando su cohorte se activa (la ficha lo promete
     en `ficha-transicion.tsx:179`; `activarCohorte` ya no existe). El manual repite el aviso de la ficha y nada más.

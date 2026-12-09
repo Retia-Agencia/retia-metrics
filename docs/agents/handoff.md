@@ -24,6 +24,25 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 8-dic (noche, 11) · Operación del closer: 143, 152, 154, 156, 157 y 390 done; #246, #248 y #250 en main (orquestadora; hijas en Sonnet, revisó Opus)
+- **Done:** 143, 156 y 157 con recorrido en `dev:local` (157 con webhook de Calendly firmado: caminos A, B y D, código de
+  otro programa no casa, firma ausente o mala → 401, suelta forjada rechazada); 152 con la forjada de `membresiaId`
+  ajena; 390 con la cobertura parcial de ventas sobre llamadas (#248, `ae3576e6`); 154 con el manual por rol (absorbe el
+  149, `14a16ce3`) y el enlace en el menú de usuario (#250, `3952fcd9`).
+- **446 en main:** #246 (`b5bcb6b9`) quita las respuestas del select de `reconciliarCalendly` (mismas cifras antes y
+  después en producción). Falta un 200 del cron del 9-dic 13:00 UTC: `vercel logs --environment production --query
+  cron/calendly --since 24h`.
+- **Esperan a otro:** 456 (p95 de Comercial medido; Mani manda el aviso a Daniel: las ventas de un mes cerrado se mueven
+  con un abono tardío fechado en ese mes), 350 (Mani decide lo absorbido del 287: filtro de campaña en Calls y origen en
+  grain.csv no existen; `hub/pauta-citas.csv` lo cubre sin datos de persona), 280 (Nicolás hace una reagenda real desde
+  el CRM). Los mensajes listos están en las notas compartidas de la sesión padre (`op-closer-mensajes.md`).
+- **Hallazgos sin ticket:** «Tuvieron show» de Pauta sin parcial (`lib/pauta/cifras-del-embudo-comercial.ts:65`);
+  «Registrar contacto» sin nota no hace nada ni avisa; el 404 de un programa ajeno responde HTTP 200; `/urgencias` sigue en
+  `docs/structure.md:336`; `docs/pruebas-operacion-comercial.md` está desactualizado; nadie muda un deal de Próxima
+  cohorte al activarse la cohorte aunque la ficha lo promete (`ficha-transicion.tsx:179`).
+- **Base local:** quedó con clave de firma `clave-local-157` en `integraciones` de `comunicarte-local` y deals movidos por
+  los recorridos; `npm run db:local` la re-siembra.
+
 ### 8-dic (noche, 10) · Cierre del MCP: guía de onboarding al día, scope del paid (#247, 2e083c2d) y bandeja paginada (#249, e4498946) (sesión hija; implementó Sonnet, revisó Opus)
 - **Guía de onboarding** (https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc, Claude Doc) contrastada con la matriz real
   del registro (`HERRAMIENTAS`/`ACCIONES` y su `puede`): closer 16/40, gerente 20/49, paid 9/2, CS 15/38, media 2/0
