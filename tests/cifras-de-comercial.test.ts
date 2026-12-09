@@ -138,6 +138,18 @@ describe("419 E-2: las cifras clave de Comercial", () => {
     expect(cifras.ventasSobreLlamadas.linea).toBeNull();
   });
 
+  it("con citas debidas no show y sin marcar mezcladas (realizadas 0), ventas sobre llamadas no dice «siguen sin resultado»", () => {
+    const cifras = cifrasDelDia({
+      embudo: embudo({ conShow: 0, vendidos: 0 }),
+      showPorCita: { citasDelDia: 12, citasQueYaDebianOcurrir: 5, realizadas: 0, sinMarcar: 2, porcentaje: 0 },
+      explicaciones,
+      contexto,
+    });
+    // Falla si el motivo vuelve a decir «siguen sin resultado» cuando solo algunas citas debidas siguen sin marcar y el resto fue no show (revisión de Codex, PR 248).
+    expect(cifras.ventasSobreLlamadas.valor).toBeNull();
+    expect(JSON.stringify(cifras.ventasSobreLlamadas)).not.toContain("siguen sin resultado");
+  });
+
   it("con citas sin resultado, ventas sobre llamadas dice parcial «N sin resultado» y ventas sobre citas no (su base no depende del resultado)", () => {
     const cifras = cifrasDelDia({
       embudo: embudo({ conShow: 6, vendidos: 3, sinMarcar: 4 }),
