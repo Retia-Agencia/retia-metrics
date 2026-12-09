@@ -3,7 +3,7 @@ id: 350
 etapa: pauta
 serves: "Paid Ads Trafficker (29-oct): ROAS atribuido a su origen y el registro de llamadas por anuncio y campaña · 123, 125, 288"
 depends: [123, 247, 349]
-status: en main
+status: en main  # 8-dic: recorrido hecho; falta que Mani decida lo absorbido del 287
 ---
 
 # 350 — ROAS por anuncio y campaña, y el registro de llamadas exportable
@@ -74,7 +74,14 @@ Pauta llevan la explicación de fuentes, fórmulas, madurez, TRM, cobertura y ci
   *7-dic: `tests/paginas.test.ts:1726`, cabecera anónima.*
 - [x] La cobertura se muestra siempre que haya ventas sin anuncio.
   *7-dic: `tests/roas-de-pauta.test.ts:186` y `:244`.*
-- [ ] Recorrido con clic en todo lo que se abre, claro y oscuro; `npm run build` (hay un componente cliente).
+- [x] Recorrido con clic en todo lo que se abre, claro y oscuro; `npm run build` (hay un componente cliente).
+  *8-dic (reemplazo en `dev:local` como gerente y como `pauta@retia.local`): la tarjeta hoy es «¿Qué trae ventas?» en Hub › Pauta ›
+  Origen y calidad (`?seccion=pauta&vista=calidad`, `components/pauta/que-trae-ventas.tsx`), con selector Cuenta/Canal/Campaña/Anuncio;
+  cada campaña abre su diálogo (`?roas_campana=`) con conjuntos y anuncios. Las 59 cifras de los tres diálogos abren su lista con el
+  mismo conteo que la cifra; las 60 explicaciones abren; «—» con su motivo de cobertura; «Sin campaña de Meta» sin detalle por diseño;
+  pauta ve las listas sin closer, deal ni monto. Claro y oscuro con captura: legible, sin colores a mano. Consola sin errores de la
+  app. El CSV de citas de Pauta (`hub/pauta-citas.csv`) trae `fecha_hora_bogota,resultado,campana,conjunto,anuncio,canal`, 70 filas
+  = Agendadas, sin columnas de persona. `npm run build`: el job `chequeos (build)` del CI de main está verde.*
 
 ## Enmienda 30-oct (auditoría de métricas)
 
@@ -85,3 +92,11 @@ Pauta llevan la explicación de fuentes, fórmulas, madurez, TRM, cobertura y ci
 - Pauta pinta este ROAS y la tabla interina con dos anclas de venta (R-01, U-03): las une el 355.
 
 **9-nov (N9):** vuelve a `en main` como pedía la enmienda del 30-oct: sus casillas siguen vacías hasta que Mani confirme cada una con su evidencia.
+
+## Pendiente (8-dic): lo absorbido del 287, sin construir — decide Mani
+
+El recorrido del 8-dic encontró que lo que este ticket absorbió del 287 no existe: `/p/<programa>/calls` no tiene filtro por campaña
+ni anuncio (`app/(app)/p/[programa]/calls/page.tsx:75-100`) y el CSV de Grain (`calls/grain.csv`) no trae área, canal, campaña,
+conjunto ni anuncio, y sí trae columnas de persona (Lead, Correo). El pedido de Pauta del 29-oct («de qué anuncios y campañas llegan
+más no shows») ya lo responde `hub/pauta-citas.csv` (resultado por campaña, conjunto, anuncio y canal, anónimo), sin área ni link de
+Grain. Propuesta: dar lo del 287 por cubierto con ese CSV y cerrar el 350, o abrir un ticket para el filtro en Calls.
