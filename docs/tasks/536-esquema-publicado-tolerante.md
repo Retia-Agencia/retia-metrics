@@ -35,7 +35,7 @@ Alternativas descartadas: `notifications/tools/list_changed` (servidor sin estad
 siempre (acumula basura en cada salida); revocar tokens en cada deploy (obliga a todos a repetir el OAuth).
 
 ## Done cuando
-- [ ] Test de `tools/list`: ningún esquema de salida tiene `additionalProperties:false`, `required`, `enum`, `const` ni
+- [x] Test de `tools/list`: ningún esquema de salida tiene `additionalProperties:false`, `required`, `enum`, `const` ni
       restricciones de valor, y todo nodo con `type` admite `null`. Un enum conserva sus valores en la descripción.
-- [ ] docs/mcp.md §5 dice qué sigue rompiendo (solo el cambio de tipo) y la regla del campo nuevo.
+- [x] docs/mcp.md §5 dice qué sigue rompiendo (solo el cambio de tipo) y la regla del campo nuevo.
 - [ ] En main con CI verde y revisión de Codex. Los clientes reconectan una sola vez después del deploy.
