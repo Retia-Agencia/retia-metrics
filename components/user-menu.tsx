@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, LogOut, Eye, UserCircle, Users } from "lucide-react";
+import { BookOpen, Check, LogOut, Eye, UserCircle, Users } from "lucide-react";
 import { Enlace } from "@/components/enlace";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -227,6 +227,13 @@ export function UserMenu({
         <DropdownMenuItem render={<Enlace precarga="navegacion" href="/mi-espacio" />}>
           <UserCircle className="size-4" />
           Mi espacio
+        </DropdownMenuItem>
+        {/* El manual (`/manual`, cualquier rol con sesión): pestaña nueva y sin precarga, es un handler, no una página. */}
+        <DropdownMenuItem
+          render={<a href="/manual" target="_blank" rel="noopener noreferrer" />}
+        >
+          <BookOpen className="size-4" />
+          Manual
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => signOut({ redirectTo: "/login" })}>
           <LogOut className="size-4" />
