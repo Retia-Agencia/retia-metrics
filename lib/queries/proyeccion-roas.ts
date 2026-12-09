@@ -201,6 +201,6 @@ export async function guardarProyeccionDelDia(db: Db, programId: string, hoy: st
     gastoUsd: p.gastoUsd === null ? null : p.gastoUsd.toFixed(2), vendidoUsd: p.vendidoUsd.toFixed(2),
     roasAHoy: numerico(p.roasAHoy.valor), roasProyectado: numerico(p.valor), motivo: p.motivo,
     citasPendientes: p.citasPendientes, ultimaCitaEn: p.ultimaCitaEn, supuestos: p.supuestos,
-  }).onConflictDoNothing().returning({ id: proyeccionesRoas.id });
+  }).onConflictDoNothing().returning();
   return escritas.length > 0;
 }
