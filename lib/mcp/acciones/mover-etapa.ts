@@ -26,7 +26,7 @@ const movimiento = z.object({
 }).strict();
 
 export const argumentosMoverEtapa = z.object({
-  movimientos: z.array(movimiento).min(1).max(50),
+  movimientos: z.array(movimiento).min(1).max(50, "Máximo 50 por llamada: divídelo en tandas."),
 }).strict();
 
 interface ObjetivoMover extends ObjetivoAccionMcp {
