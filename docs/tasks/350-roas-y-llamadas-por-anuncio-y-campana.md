@@ -3,7 +3,7 @@ id: 350
 etapa: pauta
 serves: "Paid Ads Trafficker (29-oct): ROAS atribuido a su origen y el registro de llamadas por anuncio y campaña · 123, 125, 288"
 depends: [123, 247, 349]
-status: en main  # 8-dic: recorrido hecho; falta que Mani decida lo absorbido del 287
+status: done  # 9-dic (decisión de Mani): lo absorbido del 287 queda cubierto por `hub/pauta-citas.csv`; no se construye el filtro en Calls
 ---
 
 # 350 — ROAS por anuncio y campaña, y el registro de llamadas exportable
@@ -100,3 +100,5 @@ ni anuncio (`app/(app)/p/[programa]/calls/page.tsx:75-100`) y el CSV de Grain (`
 conjunto ni anuncio, y sí trae columnas de persona (Lead, Correo). El pedido de Pauta del 29-oct («de qué anuncios y campañas llegan
 más no shows») ya lo responde `hub/pauta-citas.csv` (resultado por campaña, conjunto, anuncio y canal, anónimo), sin área ni link de
 Grain. Propuesta: dar lo del 287 por cubierto con ese CSV y cerrar el 350, o abrir un ticket para el filtro en Calls.
+
+**9-dic (decisión de Mani):** «Sí, cerrarlo». Lo absorbido del 287 se da por cubierto con `hub/pauta-citas.csv` (resultado por campaña, conjunto, anuncio y canal, anónimo). No se construye el filtro por campaña ni anuncio en Calls, ni se agregan columnas al CSV de Grain. Si Pauta pide el área o el link de Grain, va en un ticket nuevo.
