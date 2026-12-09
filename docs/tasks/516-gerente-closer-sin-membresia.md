@@ -35,4 +35,4 @@ deben poder hacer todo. La membresía sigue siendo la rotación del equipo (Cale
 - [ ] Alejo crea la persona de Tactical Investor en producción.
   *8-dic (noche), lectura de producción: Alejo no es dueño de ningún deal de Tactical (sus 7 deals son de Comunicate con
   Confianza, el último del 3-nov); las 6 personas creadas a mano en Tactical el 7-dic son de Andrea Machado. Tiene
-  «Opera como closer» y membresía activa en Tactical. Mensaje para Alejo en el handoff (entrada «Students, roles y configuración»).*
+  «Opera como closer» y membresía activa en Tactical. Mensaje para Alejo en el handoff (entrada «Students, roles y configuración»). 9-dic: Mani ya le mandó el mensaje; espera su respuesta.*

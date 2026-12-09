@@ -194,7 +194,7 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
 - [ ] Test: crear Virtual C4 con N nuevo crea el ciclo con su ventana; con ventana que choca → 400 y no queda nada.
 - [ ] Test: el código sale `tactical_investor_uno_a_uno_c3` desde "Uno a Uno" y "uno a uno" (mismo slug).
 - [ ] Test de paridad: cupos, comisión y metas por programa y cohorte idénticos antes y después de la migración.
-- [x] Gerencia crea la C4 de Tactical en producción desde el popup antes del 15-dic. (8-dic, lectura de producción: existe `tactical_investor_programa_virtual_c4`, activo y predeterminado.) (8-dic, noche: la creó un developer el 20-nov, no gerencia (`change_log`); USD 1.500, meta 50 cupos, ventas 17-nov a 18-ene, clases desde el 25-ene. Falta solo que Alejo confirme esos datos: mensaje en el handoff, entrada «Students, roles y configuración».)
+- [x] Gerencia crea la C4 de Tactical en producción desde el popup antes del 15-dic. (8-dic, lectura de producción: existe `tactical_investor_programa_virtual_c4`, activo y predeterminado.) (8-dic, noche: la creó un developer el 20-nov, no gerencia (`change_log`); USD 1.500, meta 50 cupos, ventas 17-nov a 18-ene, clases desde el 25-ene. Falta solo que Alejo confirme esos datos: mensaje en el handoff, entrada «Students, roles y configuración». 9-dic: Mani ya le mandó el mensaje; espera su respuesta.)
 
 #### 460 — Líneas en la ficha del deal y abono por línea (antes corte 2, pasos 2, 3, 5 y 6)
 

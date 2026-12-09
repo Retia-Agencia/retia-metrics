@@ -73,4 +73,4 @@ atribución.
 
 **8-dic (noche), lectura de producción:** Juanjo tiene la bandera encendida y membresía activa solo en Comunicarte; no
 es dueño de ningún deal y no ha hecho ninguna acción en el CRM desde el 7-dic. Falta su confirmación; mensaje en el handoff
-(entrada «Students, roles y configuración»).
+(entrada «Students, roles y configuración»). 9-dic: Mani ya le mandó el mensaje; espera su respuesta.

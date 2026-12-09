@@ -76,7 +76,7 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 - **`test:humo` (433, 420):** solo es legítimo contra `dev:local`. Producción no sirve (no existe el login por correo y el
   humo escribe al renderizar) y el CI no tiene job de Playwright. **Mani decidió no correrlo:** 433 y 420 pasan a `done`
   con los recorridos a mano en `dev:local` (433 el 8-dic; 420 el 7 y 8-dic) como evidencia.
-- **Mensajes listos para que Mani los mande** (WhatsApp):
+- **Mensajes para Alejo y Juanjo** (WhatsApp; Mani los mandó el 9-dic, falta su respuesta para cerrar 376, 516 y 519):
   - Alejo: «Hey Alejo, qué más? Dos cosas del CRM: 1. Lo de la persona de Tactical que vendiste por fuera del formulario
     ya quedó arreglado desde el 7 de diciembre. Ya la puedes crear tú: en Tactical Investor entras a Deals, le das «Nuevo
     deal», pones el correo de la persona y creas el deal; ahí mismo registras el abono con el comprobante. Cuando la crees
