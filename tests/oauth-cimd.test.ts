@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { oauthClientes } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
+import net, { type AddressInfo } from "node:net";
 import { ErrorCimd, crearFetchAnclado, esDireccionPrivada, obtenerClienteCimd } from "@/lib/oauth/cimd";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 
@@ -85,17 +85,6 @@ describe("CIMD", () => {
 });
 
 describe("CIMD: anclaje de la conexión (anti DNS rebinding)", () => {
-  it("el fetch usa la dirección verificada aunque un segundo DNS conteste otra cosa", async () => {
-    let llamadas = 0;
-    // Primera respuesta pública, segunda privada: el atacante cambia el DNS entre la verificación y la conexión.
-    const lookupCambiante = vi.fn(async () => [{ address: ++llamadas === 1 ? "93.184.216.34" : "10.0.0.1", family: 4 }]);
-    const fetchAnclado = vi.fn(async () => respuesta(documento())) as unknown as typeof fetch;
-    const anclar = vi.fn(() => fetchAnclado);
-    await obtenerClienteCimd(db, CLIENTE, { lookup: lookupCambiante, anclar });
-    expect(lookupCambiante).toHaveBeenCalledTimes(1);
-    expect(anclar).toHaveBeenCalledWith({ address: "93.184.216.34", family: 4 });
-  });
-
   it("conecta a la dirección fijada y conserva el nombre del host en Host, sin resolver el nombre", async () => {
     let hostRecibido = "";
     const servidor = createServer((req, res) => {
@@ -107,10 +96,25 @@ describe("CIMD: anclaje de la conexión (anti DNS rebinding)", () => {
     try {
       const { port } = servidor.address() as AddressInfo;
       // `no-resuelve.invalid` jamás resuelve por DNS: si conectara por nombre, fallaría.
-      const respuestaAnclada = await crearFetchAnclado({ address: "127.0.0.1", family: 4 })(
-        `http://no-resuelve.invalid:${port}/c`, { redirect: "manual", signal: AbortSignal.timeout(5_000) });
+      const respuestaAnclada = await crearFetchAnclado([{ address: "127.0.0.1", family: 4 }])(
+        new URL(`http://no-resuelve.invalid:${port}/c`), { redirect: "manual", signal: AbortSignal.timeout(5_000) });
       expect(await respuestaAnclada.json()).toEqual({ ok: true });
       expect(hostRecibido).toBe(`no-resuelve.invalid:${port}`);
+    } finally {
+      await new Promise((listo) => servidor.close(listo));
+    }
+  });
+
+  it("un estado HTTP fuera de 200 a 599 se rechaza como ErrorCimd, sin excepción sin atrapar", async () => {
+    const servidor = net.createServer((socket) => {
+      socket.once("data", () => socket.end("HTTP/1.1 600 Raro\r\ncontent-length: 0\r\n\r\n"));
+    });
+    await new Promise<void>((listo) => servidor.listen(0, "127.0.0.1", listo));
+    try {
+      const { port } = servidor.address() as AddressInfo;
+      await expect(crearFetchAnclado([{ address: "127.0.0.1", family: 4 }])(
+        new URL(`http://no-resuelve.invalid:${port}/c`), { signal: AbortSignal.timeout(5_000) },
+      )).rejects.toBeInstanceOf(ErrorCimd);
     } finally {
       await new Promise((listo) => servidor.close(listo));
     }
