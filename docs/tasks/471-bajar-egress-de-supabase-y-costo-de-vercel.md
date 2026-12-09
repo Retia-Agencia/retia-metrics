@@ -187,7 +187,7 @@ egress real (el real solo está en el panel de Supabase y el ranking se queda co
 
 **Pendiente de Mani (panel de Supabase, organización "Agencia - Dani", proyecto `CRM Retia`):** (1) egress por día de un día
 hábil antes del 30-nov (jueves 26-nov) y uno después (jueves 3-dic); (2) el uso acumulado del ciclo hoy 7-dic frente a los
-15,68 GB del 29 y 30-nov (la resta entre ambos, dividida por los días, es el ritmo real nuevo). Con eso se decide Pro; con
+15,68 GB del 29 y 30-nov (la resta entre ambos, dividida por los días, es el ritmo real nuevo). Ya no decide Pro (8-dic, Mani: Supabase ya está en Pro); solo confirma que el egress bajó. Con
 0,16 GB por día el ciclo del 13-dic al 13-ene cabe en 5 GB, y el ritmo anterior era ~0,54 GB por día.
 
 #### Vercel (`vercel usage --scope agencia-dani --breakdown weekly`, CLI 59.11.7 sí tiene el comando)

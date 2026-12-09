@@ -98,7 +98,7 @@ El 457 y el 458 no tienen fila en este tracker; el 473 y el 512 tampoco (su arch
 | 433 | `test:humo` (prohibido en local por `feedback-loops.md:25`; el recorrido a mano se hizo el 8-dic) | Mani |
 | 449 | Enlaces de LiderArte cargados en producción con su `off=` | Mani |
 | 456 | Cifras confirmadas el 8-dic; falta medir el p95 de Comercial y avisar a Daniel que las ventas de meses cerrados pueden moverse | Mani |
-| 471 | Panel de Supabase (proyecto `CRM Retia`): egress por día del jueves 26-nov contra el jueves 3-dic, y el acumulado del ciclo hoy contra 15,68 GB del 30-nov; con eso decidir Pro antes del 10-dic | Mani |
+| 471 | Panel de Supabase (proyecto `CRM Retia`): egress por día del jueves 26-nov contra el jueves 3-dic, y el acumulado del ciclo hoy contra 15,68 GB del 30-nov; solo para confirmar que el egress bajó: Supabase ya está en Pro (Mani, 8-dic), no hay fecha límite | Mani |
 | 473 | Recorrido y TRM hechos el 8-dic; faltan los cinco tests del «Done cuando» | Claude |
 | 516 | Alejo crea la persona de Tactical Investor en producción | Alejo |
 
