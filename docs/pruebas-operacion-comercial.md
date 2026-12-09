@@ -58,9 +58,8 @@ transiciones.
   sin alerta.
 - [ ] **13. Atendido sin Grain (ADR 0066).** En otro Agendado, muévelo a Atendido sin Grain. Pasa, y la ficha y
   la tarjeta muestran en rojo **"atendido sin Grain"**. Pega el Grain: la alerta se apaga sola.
-- [ ] **14. "¿Cómo terminó?"** En un Atendido, la ficha ofrece los seis botones (Pagó ahora, Compromiso,
-  Seguimiento, Otra llamada, Próxima cohorte, Perdido). Seguimiento pide fecha; Próxima cohorte pide cohorte;
-  Perdido pide motivo.
+- [ ] **14. "¿Cómo terminó?"** En un Atendido, la ficha ofrece los cinco botones (Pagó ahora, Compromiso,
+  Seguimiento, Otra llamada, Perdido). Seguimiento pide fecha; Perdido pide motivo.
 
 ## D. Compromiso y pago
 

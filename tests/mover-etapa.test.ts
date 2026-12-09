@@ -394,40 +394,29 @@ describe("corregir el último movimiento", () => {
       dealId,
       de: "contactado",
       a: "calificado",
-      pendienteDe: "proxima_cohorte",
+      pendienteDe: "seguimiento",
       pendienteA: null,
       userId: closer,
       fecha: new Date("2026-10-03T15:00:00-05:00"),
-    });
-    await db.insert(changeLog).values({
-      tabla: "deals",
-      registroId: dealId,
-      etiqueta: dealId,
-      campo: "cohorteDestinoTexto",
-      valorAnterior: "2027",
-      valorNuevo: null,
-      origen: "app",
-      userId: closer,
-      detectadoEn: new Date("2026-10-03T15:00:00-05:00"),
     });
 
     await moverEtapa(db, {
       dealId,
       a: "contactado",
-      pendiente: "proxima_cohorte",
+      pendiente: "seguimiento",
       correccion: true,
       actor: comoCloser(),
       motivoId: motivoCorreccion,
     });
 
     const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
-    expect(deal).toMatchObject({ etapa: "contactado", pendiente: "proxima_cohorte", cohorteDestinoTexto: "2027" });
+    expect(deal).toMatchObject({ etapa: "contactado", pendiente: "seguimiento" });
     expect(await historial(dealId)).toEqual(expect.arrayContaining([
-      expect.objectContaining({ de: "calificado", a: "contactado", pendienteA: "proxima_cohorte", motivoId: motivoCorreccion, userId: closer }),
+      expect.objectContaining({ de: "calificado", a: "contactado", pendienteA: "seguimiento", motivoId: motivoCorreccion, userId: closer }),
     ]));
     expect(await db.select().from(changeLog).where(eq(changeLog.registroId, dealId))).toEqual(expect.arrayContaining([
       expect.objectContaining({ campo: "etapa", valorAnterior: "calificado", valorNuevo: "contactado", userId: closer }),
-      expect.objectContaining({ campo: "cohorteDestinoTexto", valorAnterior: null, valorNuevo: "2027", userId: closer }),
+      expect.objectContaining({ campo: "pendiente", valorAnterior: null, valorNuevo: "seguimiento", userId: closer }),
     ]));
   });
 
@@ -532,54 +521,6 @@ describe("el motivo", () => {
 });
 
 describe("los hechos salen de la base", () => {
-  it("Proxima Cohorte usa la cohorte DESTINO (columna aparte), no muda cohort_id (punto 1)", async () => {
-    const base = { programId, metaCupos: 30, fechaInicioClases: "2026-11-01", fechaCierreVentas: "2026-10-25" };
-    const [origen] = await insertarCiclosDePrueba(db, { ...base, codigo: "C3", fechaInicioVentas: "2026-09-01" });
-    const [destino] = await insertarCiclosDePrueba(db, { ...base, codigo: "C4" });
-
-    // Sin cohorte destino escrita, falta el requisito.
-    const dealId = await nuevoDeal("contactado", { ownerUserId: closer, cohortId: origen.id });
-    const e = await rechazo(moverEtapa(db, { dealId, a: "contactado", pendiente: "proxima_cohorte", actor: comoCloser() }));
-    expect(e.faltantes.map((f) => f.codigo)).toEqual(["cohorte_destino"]);
-
-    // Se pasa la cohorte destino en el mismo movimiento (punto 6). cohort_id NO cambia.
-    await moverEtapa(db, {
-      dealId,
-      a: "contactado",
-      pendiente: "proxima_cohorte",
-      actor: comoCloser(),
-      datos: { cohorteDestinoId: destino.id },
-    });
-    expect(await etapaDe(dealId)).toBe("contactado");
-    const [d] = await db.select().from(deals).where(eq(deals.id, dealId));
-    expect(d.cohortId).toBe(origen.id);
-    expect(d.cohorteDestinoId).toBe(destino.id);
-  });
-
-  it("la cohorte destino tiene que ser de OTRO estado igual, del mismo programa y distinta al origen (puntos 1 y 6)", async () => {
-    const base = { programId, metaCupos: 30, fechaInicioClases: "2026-11-01", fechaCierreVentas: "2026-10-25" };
-    const [origen] = await insertarCiclosDePrueba(db, { ...base, codigo: "C3", fechaInicioVentas: "2026-09-01" });
-    // Cohorte de OTRO programa: el programa es frontera (ADR 0043).
-    const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "q", nombre: "Q" }).returning();
-    const [ajena] = await insertarCiclosDePrueba(db, { programId: otro.id, codigo: "Q1", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-25" });
-
-    const dealId = await nuevoDeal("contactado", { ownerUserId: closer, cohortId: origen.id });
-
-    // De otro programa: 422, y nada escrito (rollback).
-    let e = await rechazo(
-      moverEtapa(db, { dealId, a: "contactado", pendiente: "proxima_cohorte", actor: comoCloser(), datos: { cohorteDestinoId: ajena.id } }),
-    );
-    expect(e.status).toBe(422);
-    expect(await etapaDe(dealId)).toBe("contactado");
-    expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].cohorteDestinoId).toBeNull();
-
-    // La misma cohorte de origen: 422.
-    e = await rechazo(
-      moverEtapa(db, { dealId, a: "contactado", pendiente: "proxima_cohorte", actor: comoCloser(), datos: { cohorteDestinoId: origen.id } }),
-    );
-    expect(e.status).toBe(422);
-  });
-
   it("el dinero mueve el deal: Abonado con saldo, Completo sin saldo, y A1 vuelve a la etapa de donde vino", async () => {
     const dealId = await nuevoDeal("atendido", { ownerUserId: closer });
     await db.insert(dealEtapaHistorial).values({ dealId, de: "agendado", a: "atendido" });
@@ -778,7 +719,7 @@ describe("revisarMovimiento: la vista previa es un ensayo del motor (ADR 0072 pu
   });
 });
 
-// Contratos del ticket 142 sobre el estado compuesto (etapa + pendiente), Próxima Cohorte y los
+// Contratos del ticket 142 sobre el estado compuesto (etapa + pendiente) y los
 // nacimientos. Viven aquí, con la base compartida del archivo, porque moverEtapa es su dueño.
 let secuencia = 0;
 async function nuevoEnLeadPropio(etapa: EtapaDeal, pendiente: PendienteDeal | null = null, extra: Partial<typeof deals.$inferInsert> = {}) {
@@ -829,40 +770,6 @@ describe("estado compuesto e historial", () => {
     const h = await historial(d.id);
     expect(h.map((x) => x.a)).toEqual(["en_gestion", "contactado"]);
     expect(h[1].fecha.getTime()).toBeGreaterThanOrEqual(h[0].fecha.getTime());
-  });
-});
-
-describe("pendientes y Próxima Cohorte", () => {
-  async function cohortes() {
-    const base = { programId, metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-30" };
-    const [origen, destino] = await insertarCiclosDePrueba(db, [
-      { ...base, codigo: "O", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
-      { ...base, codigo: "D", fechaInicioVentas: "2026-10-01" },
-    ]);
-    return { origen, destino };
-  }
-
-  it("PC conserva su contrato legado, pero ya no tiene una RET que lo quite", async () => {
-    const { origen, destino } = await cohortes();
-    const d = await nuevoEnLeadPropio("calificado", null, { cohortId: origen.id });
-    await moverEtapa(db, { dealId: d.id, a: "calificado", pendiente: "proxima_cohorte", actor: comoCloser(), datos: { cohorteDestinoId: destino.id } });
-    expect(await filaDeal(d.id)).toMatchObject({ etapa: "calificado", pendiente: "proxima_cohorte", cohortId: origen.id });
-
-    expect((await rechazo(moverEtapa(db, { dealId: d.id, a: "calificado", pendiente: null, actor: sistema }))).faltantes.map((f) => f.codigo)).toEqual(["transicion_no_permitida"]);
-  });
-
-  it("Cierre perdido limpia Próxima Cohorte sin mudar la cohorte", async () => {
-    const { origen, destino } = await cohortes();
-    const d = await nuevoEnLeadPropio("calificado", "proxima_cohorte", { cohortId: origen.id, cohorteDestinoId: destino.id });
-    await moverEtapa(db, { dealId: d.id, a: "cierre_perdido", actor: comoCloser(), motivoId: motivoActivo });
-    expect(await filaDeal(d.id)).toMatchObject({ etapa: "cierre_perdido", pendiente: null, cohortId: origen.id });
-  });
-
-  it("R a En gestión ya no conserva Próxima Cohorte", async () => {
-    const { origen } = await cohortes();
-    const sin = await nuevoEnLeadPropio("cierre_perdido", null, { cohortId: origen.id });
-    await moverEtapa(db, { dealId: sin.id, a: "en_gestion", pendiente: "proxima_cohorte", actor: comoCloser(), motivoId: motivoRecuperacion });
-    expect(await filaDeal(sin.id)).toMatchObject({ etapa: "en_gestion", pendiente: null });
   });
 });
 

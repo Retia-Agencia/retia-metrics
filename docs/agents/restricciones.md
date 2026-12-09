@@ -162,7 +162,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   **«Opera como closer» suma, no reemplaza (ADR 0149, enmienda el 0084 y el 0148):** las pantallas y acciones de
   trabajar leads (Inbox, Leads, Deals y su ficha, Calls, Recursos, sus CSV y sus adaptadores MCP) se abren con
   `abreOperacion` (`puedeVerOperacion(rol)` o `trabajaLeads(sujeto)`), por `paginaDeOperacion`, `requireOperacion` y
-  `abreOperacionMcp`, nunca con `requireRole("gerente", "closer")`. Configuración del programa, Próxima cohorte y
+  `abreOperacionMcp`, nunca con `requireRole("gerente", "closer")`. Configuración del programa y
   objetivos siguen por rol. En el MCP, cada acción pregunta el programa con la puerta de su pantalla (ADR 0150): operación,
   el operativo; onboarding, objetivos, umbrales y configuración, el alcance. Quien entra solo por la capacidad necesita membresía activa en el programa
   (`operaEnPrograma`, `lib/auth/operacion.ts`) y ve como quien no administra: sus deals (`alcanceDeDeals`). Lo de su rol

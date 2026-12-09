@@ -97,8 +97,7 @@ async function leerUniverso(
 ): Promise<Universo> {
   const alcance: AlcanceDeals = { tipo: "dueno", userId };
   const tablero = await tableroKanban(db, programId, alcance, {}, hoy);
-  // Próxima Cohorte queda fuera de estas filas, pero sigue dentro del universo del tablero.
-  const tarjetas = [...tablero.columnas.flatMap((c) => c.tarjetas), ...tablero.enProximaCohorte];
+  const tarjetas = tablero.columnas.flatMap((c) => c.tarjetas);
 
   const ids = tarjetas.map((t) => t.dealId);
 

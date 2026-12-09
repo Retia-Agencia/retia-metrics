@@ -1,6 +1,6 @@
 # Matriz rol × herramienta del MCP (insumo del ticket 386)
 
-> Nota del 9-dic-2026: esta matriz es una foto histórica tomada en `bb465175`; sus cifras («20 herramientas / 18 acciones», 102 pendientes) ya no son las vivas. Hoy son 23 herramientas, 66 acciones y 0 pendientes (ticket 532). La fuente de verdad son los registros (`lib/mcp/herramientas/index.ts`, `lib/mcp/acciones/index.ts`, `lib/mcp/cobertura.ts`) y la herramienta `capacidades`.
+> Nota del 9-dic-2026: esta matriz es una foto histórica tomada en `bb465175`; sus cifras («20 herramientas / 18 acciones», 102 pendientes) ya no son las vivas; `proxima_cohorte` y `asignar_proxima_cohorte` se retiraron en el 534 (ADR 0153) y sus filas salieron de esta foto. Hoy son 23 herramientas, 66 acciones y 0 pendientes (ticket 532). La fuente de verdad son los registros (`lib/mcp/herramientas/index.ts`, `lib/mcp/acciones/index.ts`, `lib/mcp/cobertura.ts`) y la herramienta `capacidades`.
 
 Estado: revisada con Mani el 8-dic-2026 (ver «Decisiones de Mani del 8-dic-2026»). Borrador original: Fecha: 21-nov-2026. Base: `origin/main` en `bb465175`.
 Todo sale del código; donde no se pudo derivar dice "sin fuente verificada". No cambia código.
@@ -140,8 +140,6 @@ La columna "Función" es la que decide `puede`.
 | `marcar_cortesia` | `esAdministrador` (`marcar-cortesia.ts`), igual que `marcarCortesia` en la app | sí | NO | sí | NO | NO | NO | no (la app lo deshace desde el historial) |
 | `marcar_onboarded` | `marcaOnboarding` (`onboarding.ts`); sobre el deal decide `puedeMarcarOnboarding` | sí | propios | sí | NO | sí, estudiantes de sus programas (membresía activa) | NO | no (se corrige con `desmarcar_onboarded`) |
 | `desmarcar_onboarded` | `marcaOnboarding` (`onboarding.ts`) | sí | propios | sí | NO | sí, estudiantes de sus programas | NO | no |
-| `proxima_cohorte` | `abreOperacionMcp` (`proxima-cohorte.ts`), la puerta de `proximaCohorteAccion` en la ficha (ADR 0149) | sí | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no |
-| `asignar_proxima_cohorte` | `puedeVerOperacion` (`asignar-proxima-cohorte.ts`), por rol como la pantalla Próxima cohorte (ADR 0149 punto 2); `asignarProximaCohorte` exige dueño o administrador por deal | sí | propios | sí | NO | NO | NO | no |
 | `editar_deal` | `abreOperacionMcp` (`editar-deal.ts`), la puerta de `editarDealAccion` (ADR 0149); `editarDeal` exige dueño o administrador | sí | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no |
 | `agendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`agendar-llamada.ts`), la misma del botón de la ficha | solo con `operaComoCloser` | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no (efecto externo en Calendly) |
 | `reagendar_llamada` | `trabajaLeads` con el rol y `operaComoCloser` de la sesión (`reagendar-llamada.ts`), la misma del botón de la ficha | solo con `operaComoCloser` | propios | sí | con `operaComoCloser` y membresía, propios | con `operaComoCloser` y membresía, propios | NO | no (efecto externo en Calendly) |
@@ -201,7 +199,6 @@ vienen de tres fuentes: lo que el 386 dice que cada rol "necesita hacer", las ca
 | Editar acuerdo de pago | falta (`cobertura.ts`) |
 | Agendar o reagendar llamada (en Calendly o manual) | `agendar_llamada`, `reagendar_llamada` |
 | Editar el descuento de la venta o el motivo de un Cierre Perdido | `editar_deal` |
-| Dejar un estudiante esperando una cohorte futura, o asignar varios a su cohorte | `proxima_cohorte`, `asignar_proxima_cohorte` |
 | Ceder su deal a otro closer | falta y fuera de alcance por decisión (ADR 0134; la app tampoco lo permite) |
 | Adjuntar comprobante como archivo | falta (`pedirSubida...`, `cobertura.ts:108,112`); el MCP solo acepta URL |
 
@@ -302,7 +299,6 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 | `asignarCompraAccion` (`:176`) | Empareja una compra de pasarela con un lead; toca caja, riesgo medio, baja frecuencia. |
 | `reclamarTodosPorSettearAccion` (`:168`) | Lote de reclamos; útil para gerente, riesgo medio por masivo; depende de `reclamarDealAccion`. |
 | `cambiarCohorteAccion` (`:118`) | Afecta cohorte y fechas de un estudiante (devuelve `fechaLimiteAjustada`, `deals/[id]/acciones.ts:655`); riesgo medio. |
-| `proximaCohorteAccion` (`:105`) y `asignarProximaCohorteAccion` (`:33`, en lote) | Expuestas en la tanda O3 (`proxima_cohorte`, `asignar_proxima_cohorte`). Cambian la meta de la cohorte vía asignación; frecuencia estacional (cierre de cohorte). |
 | `editarDealAccion` (`:94`) | Expuesta en la tanda O3 (`editar_deal`: descuento y motivo de pérdida); el dueño se cubre con `reasignar_deal` (`reasignar-deal.ts:25` llama `editarDeal`). |
 | `marcarCortesiaAccion` (`:116`) | Cambia el tratamiento de una venta (cortesía); afecta métricas de caja y ventas separadas. |
 | `desmarcarOnboardedAccion` (`:117`) | Va con `marcarOnboardedAccion`; se priorizan juntas en el mismo PR. |

@@ -2,6 +2,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { abonos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, motivos, reversiones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import type { PendienteDeal } from "@/lib/deals/etapas";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
@@ -279,6 +280,10 @@ async function deshacerEtapa(
       throw new ErrorDeApp("Ese movimiento no se puede deshacer.", 409);
     }
     if (!puedeDeshacer(actor, { autorId: fila.historia.userId, ownerUserId: deal.ownerUserId })) throw new ErrorDeApp("No puedes deshacer este evento.", 403);
+    // ADR 0153: deshacer devolvería el deal a un pendiente que ya no existe; el CHECK de la base tampoco lo admite.
+    if (fila.historia.pendienteDe === "proxima_cohorte" && fila.historia.de === entrada.evento.a) {
+      throw new ErrorDeApp("Próxima cohorte se retiró: este movimiento ya no se puede deshacer. Cambia el SKU del deal.", 409);
+    }
     historia = fila.historia;
   } else if (!esAdministrador(actor.rol) && !puedeTrabajarDeal(actor, deal)) {
     throw new ErrorDeApp("No puedes corregir este deal.", 403);
@@ -287,7 +292,7 @@ async function deshacerEtapa(
   await insertarReversion(tx, { id: reversionId, dealId: deal.id, eventoTipo: "etapa", eventoId: entrada.evento.id, motivo: entrada.motivo?.trim() || null, userId: actor.userId });
   await moverEtapa(tx, {
     dealId: deal.id, a: entrada.evento.a, actor: { tipo: "usuario", ...actor }, correccion: true, reversionId,
-    pendiente: historia?.de === entrada.evento.a ? historia.pendienteDe : null,
+    pendiente: historia?.de === entrada.evento.a ? (historia.pendienteDe as PendienteDeal | null) : null,
     origen: opciones.origen,
   });
 }

@@ -1,8 +1,9 @@
 import { z } from "zod";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
-import { etapaDealEnum, pendienteDealEnum } from "@/lib/db/schema";
+import { etapaDealEnum } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { deshacerEvento, type EntradaDeshacerEvento } from "@/lib/deshacer/deshacer";
+import { PENDIENTES } from "./etapas";
 import { exigirDealVisible } from "./alcance";
 import { esquemaProximoContacto } from "./proximo-contacto";
 import { esquemaDescuentoUsdOpcional } from "./valor-vendido";
@@ -13,14 +14,13 @@ export const esquemaDatos = z.object({
   descuentoUsd: esquemaDescuentoUsdOpcional,
   fechaLimitePago: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida.").nullable().optional(),
   acuerdoPago: z.string().trim().max(500).nullable().optional(),
-  cohorteDestinoId: z.string().uuid().nullable().optional(),
   fechaSeguimiento: esquemaProximoContacto,
 }).optional();
 
 export const esquemaMover = z.object({
   dealId: z.string().uuid("Deal inválido."),
   a: z.enum(etapaDealEnum.enumValues),
-  pendiente: z.enum(pendienteDealEnum.enumValues).nullable().optional(),
+  pendiente: z.enum(PENDIENTES).nullable().optional(),
   motivoId: z.string().uuid().nullable().optional(),
   comentarioMotivo: z.string().trim().max(4000, "El comentario es muy largo.").optional(),
   correccion: z.boolean().optional(),

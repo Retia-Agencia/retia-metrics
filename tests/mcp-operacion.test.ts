@@ -174,7 +174,7 @@ describe("herramientas MCP de operación", () => {
     expect(salida.estructurado.filtros_aplicados).toEqual([]);
     expect(tablero.columnas.flatMap((c) => c.tarjetas).map((t) => t.id_del_deal)).toEqual([dealId]);
     expect(tableroDeDealsMcp.salida.safeParse(salida.estructurado).success).toBe(true);
-    expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|ownerUserId|leadQuality|leadValue|enlaceLead|enProximaCohorte)"\s*:/);
+    expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|ownerUserId|leadQuality|leadValue|enlaceLead)"\s*:/);
   });
 
   it("un developer con vista de closer ve solo lo de su alcance en buscar, tablero_de_deals y ficha_de_deal (404 en el deal ajeno), sin leer cookies", async () => {

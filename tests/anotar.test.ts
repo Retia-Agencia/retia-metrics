@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   calls,
-  changeLog,
   dealActividades,
   dealEtapaHistorial,
   deals,
@@ -17,7 +16,6 @@ import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { ErrorDeApp } from "@/lib/errors";
-import { ventasPorCohorte } from "@/lib/queries/dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -28,7 +26,6 @@ let cerrar: () => Promise<void>;
 let vaciar: () => Promise<void>;
 let programId: string;
 let cohortId: string;
-let cohorteDestinoId: string;
 let closerId: string;
 let motivoReagendaId: string;
 let motivoQuePideTextoId: string;
@@ -48,7 +45,7 @@ beforeEach(async () => {
     nombre: "Anotar",
   }).returning();
   programId = programa.id;
-  const [actual, destino] = await insertarCiclosDePrueba(db, [
+  const [actual] = await insertarCiclosDePrueba(db, [
     {
       programId,
       codigo: "C1",
@@ -57,17 +54,8 @@ beforeEach(async () => {
       fechaInicioVentas: "2026-09-01",
       fechaCierreVentas: "2026-09-30",
     },
-    {
-      programId,
-      codigo: "C2",
-      metaCupos: 10,
-      fechaInicioClases: "2027-02-01",
-      fechaInicioVentas: "2027-01-01",
-      fechaCierreVentas: "2027-01-31",
-    },
   ]);
   cohortId = actual.id;
-  cohorteDestinoId = destino.id;
   closerId = (await db.insert(users).values({ email: "closer-anotar@retia.co", rol: "closer" }).returning())[0].id;
   const motivosCreados = await db.insert(motivos).values([
     { nombre: "No pudo asistir", tipo: "reagenda" },
@@ -182,81 +170,6 @@ describe("anotar", () => {
     expect(resumenDelCambio(resultado.cambio).some((linea) => linea.startsWith("Quedó en Hacer seguimiento hasta el"))).toBe(true);
   });
 
-  it("Próxima cohorte asigna destino sin cambiar cohort_id ni etapa", async () => {
-    const deal = await nuevoDeal("contactado");
-    const resultado = await anotar(db, actor(), {
-      dealId: deal.id,
-      proximaCohorte: { cohorteDestinoId },
-    });
-    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({
-      etapa: "contactado",
-      cohortId,
-      pendiente: "proxima_cohorte",
-      cohorteDestinoId,
-    });
-    expect(resultado.pendientePuesto).toBe("proxima_cohorte");
-    expect(resumenDelCambio(resultado.cambio)).toEqual(["Quedó en Próxima cohorte."]);
-    expect(await db.select().from(changeLog).where(eq(changeLog.registroId, deal.id))).toEqual(
-      expect.arrayContaining([expect.objectContaining({ campo: "cohorteDestinoId", valorAnterior: null, valorNuevo: cohorteDestinoId })]),
-    );
-    expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, deal.id))).toEqual([
-      expect.objectContaining({
-        userId: null,
-        nota: "Cohorte asignada: C2",
-      }),
-    ]);
-  });
-
-  it("Próxima cohorte rechaza una cohorte no futura o de otro programa", async () => {
-    const deal = await nuevoDeal("contactado");
-    await expect(anotar(db, actor(), {
-      dealId: deal.id,
-      proximaCohorte: { cohorteDestinoId: cohortId },
-    })).rejects.toThrow("distinta a la actual");
-
-    const [programaAjeno] = await db.insert(programs).values({
-      ...PROGRAMA_DE_PRUEBA,
-      slug: "anotar-ajeno",
-      nombre: "Anotar ajeno",
-    }).returning();
-    const [ajena] = await insertarCiclosDePrueba(db, {
-      programId: programaAjeno.id,
-      codigo: "A1",
-      metaCupos: 10,
-    });
-    await expect(anotar(db, actor(), {
-      dealId: deal.id,
-      proximaCohorte: { cohorteDestinoId: ajena.id },
-    })).rejects.toThrow("otro programa");
-
-    const [activaDistinta] = await insertarCiclosDePrueba(db, {
-      programId,
-      codigo: "C0",
-      metaCupos: 10,
-      fechaInicioClases: "2026-08-01",
-      fechaInicioVentas: "2026-07-01",
-      fechaCierreVentas: "2026-07-31",
-    });
-    await expect(anotar(db, actor(), {
-      dealId: deal.id,
-      proximaCohorte: { cohorteDestinoId: activaDistinta.id },
-    })).rejects.toThrow("solo admite una cohorte futura");
-  });
-
-  it("las métricas cuentan la venta en la cohorte de origen mientras espera", async () => {
-    const deal = await nuevoDeal("contactado");
-    await anotar(db, actor(), { dealId: deal.id, proximaCohorte: { cohorteDestinoId } });
-    await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, deal.id));
-    await db.insert(dealEtapaHistorial).values({ dealId: deal.id, de: "contactado", a: "ganado_parcial" });
-
-    const metricas = await ventasPorCohorte({
-      programId,
-      rango: { desde: "2020-01-01", hasta: "2099-12-31" },
-    }, db);
-    expect(metricas.find((fila) => fila.cohorteId === cohortId)?.ventas).toBe(1);
-    expect(metricas.find((fila) => fila.cohorteId === cohorteDestinoId)?.ventas ?? 0).toBe(0);
-  });
-
   it("con cita viva rechaza la reagenda con 409 y no mueve nada", async () => {
     const deal = await nuevoDeal("agendado");
     const llamada = await llamadaAgendada(deal.id);
@@ -292,17 +205,11 @@ describe("anotar", () => {
     expect(r2.etapaDespues).toBe("potencial");
     expect((await db.select().from(deals).where(eq(deals.id, potencial.id)))[0].etapa).toBe("potencial");
 
-    // Tampoco mueve de etapa cuando cambia a Próxima Cohorte.
-    const conPendiente = await nuevoDeal("potencial");
-    const r3 = await anotar(db, actor(), {
-      dealId: conPendiente.id,
-      comentario: "Quiere la próxima",
-      proximaCohorte: { cohorteDestinoId },
-    });
-    expect(r3.etapaDespues).toBe("potencial");
-    const filaCambiada = (await db.select().from(deals).where(eq(deals.id, conPendiente.id)))[0];
-    expect(filaCambiada.etapa).toBe("potencial");
-    expect(filaCambiada).toMatchObject({ cohortId, pendiente: "proxima_cohorte", cohorteDestinoId });
+    // Tampoco mueve de etapa cuando deja Seguimiento.
+    const conPendiente = await nuevoDeal("atendido");
+    const r3 = await anotar(db, actor(), { dealId: conPendiente.id, comentario: "Volver en octubre", proximoContacto: "2026-10-12" });
+    expect(r3.etapaDespues).toBe("atendido");
+    expect((await db.select().from(deals).where(eq(deals.id, conPendiente.id)))[0]).toMatchObject({ etapa: "atendido", cohortId, pendiente: "seguimiento" });
   });
 
   it("una nota del sistema no cuenta como actividad comercial", async () => {
@@ -325,7 +232,7 @@ describe("anotar", () => {
       dealId: deal.id,
       comentario: "Dos a la vez",
       proximoContacto: "2026-10-12",
-      proximaCohorte: { cohorteDestinoId },
+      reagenda: { motivoId: motivoReagendaId },
     })).rejects.toThrow("Una anotación solo puede dejar un pendiente");
   });
 

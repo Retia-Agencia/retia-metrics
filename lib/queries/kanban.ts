@@ -1,4 +1,4 @@
-import { and, asc, between, desc, eq, gte, inArray, isNull, lt, max, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, between, desc, eq, gte, inArray, isNull, lt, max, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   calls,
@@ -102,7 +102,6 @@ export interface TarjetaDeal {
   etapa: EtapaDeal;
   pendiente: PendienteDeal | null;
   tieneCitaVigente: boolean;
-  cohorteDestinoTexto: string | null;
   ownerUserId: string | null;
   ownerNombre: string | null;
   /** Solo la ve el dueño en su alcance personal; para equipo siempre es false. */
@@ -241,11 +240,6 @@ export interface TableroKanban {
   columnas: ColumnaKanban[];
   /** El total de tarjetas visibles tras aplicar los filtros, en las columnas de la vista. */
   total: number;
-  /**
-   * Los deals con el pendiente Próxima Cohorte (ADR 0104): no van a ninguna columna, pero el
-   * tablero los devuelve aparte, sin el filtro de cohorte, para el contador y para Mi espacio.
-   */
-  enProximaCohorte: TarjetaDeal[];
 }
 
 /** Una asignación sigue nueva solo dentro del alcance personal de su dueño. */
@@ -442,10 +436,7 @@ export function dealsDelUniversoDelTablero(
         undefined,
       ),
       vigente(deals),
-      or(
-        inArray(deals.etapa, COLUMNAS_DE_VISTA[VISTA_PREDETERMINADA]),
-        eq(deals.pendiente, "proxima_cohorte"),
-      ),
+      inArray(deals.etapa, COLUMNAS_DE_VISTA[VISTA_PREDETERMINADA]),
     ));
 }
 
@@ -517,7 +508,6 @@ export async function tableroKanban(
       leadId: deals.leadId,
       etapa: deals.etapa,
       pendiente: deals.pendiente,
-      cohorteDestinoTexto: deals.cohorteDestinoTexto,
       ownerUserId: deals.ownerUserId,
       ownerNovedadEn: deals.ownerNovedadEn,
       fechaLimitePago: deals.fechaLimitePago,
@@ -583,7 +573,7 @@ export async function tableroKanban(
       return dia >= seguimiento.desde && dia <= seguimiento.hasta;
     });
   }
-  if (filas.length === 0) return { columnas: columnasVacias(), total: 0, enProximaCohorte: [] };
+  if (filas.length === 0) return { columnas: columnasVacias(), total: 0 };
 
   const dealIds = filas.map((f) => f.dealId);
   const leadIds = [...new Set(filas.map((f) => f.leadId))];
@@ -680,7 +670,6 @@ export async function tableroKanban(
       etapa: f.etapa,
       pendiente: f.pendiente,
       tieneCitaVigente: conCitaVigente.has(f.dealId),
-      cohorteDestinoTexto: f.cohorteDestinoTexto,
       ownerUserId: f.ownerUserId,
       ownerNombre: f.ownerNombre,
       esNuevo: esNuevoPara(alcance, f),
@@ -725,10 +714,7 @@ export async function tableroKanban(
   });
 
   const filtrosVisibles = alcance.tipo === "dueno" ? { ...filtros, ownerUserId: null } : filtros;
-  const enProximaCohorte = tarjetas.filter((t) =>
-    t.pendiente === "proxima_cohorte" && pasaFiltros(t, { ...filtrosVisibles, cohorteId: null }),
-  );
-  const filtradas = tarjetas.filter((t) => t.pendiente !== "proxima_cohorte" && pasaFiltros(t, filtrosVisibles));
+  const filtradas = tarjetas.filter((t) => pasaFiltros(t, filtrosVisibles));
 
   // Cada deal va a UNA columna; las que la vista no muestra simplemente no salen.
   const porColumna = new Map<ColumnaDelTablero, TarjetaDeal[]>();
@@ -745,7 +731,7 @@ export async function tableroKanban(
       confirmadoUsd: confirmadoDeColumna(clave, tarjetas),
     };
   });
-  return { columnas, total: columnas.reduce((total, columna) => total + columna.tarjetas.length, 0), enProximaCohorte };
+  return { columnas, total: columnas.reduce((total, columna) => total + columna.tarjetas.length, 0) };
 }
 
 export interface PaginaDelTablero {
@@ -759,9 +745,7 @@ type UniversoDeFilas =
   /** Las tarjetas de las columnas de la vista. */
   | { tipo: "tablero" }
   /** Las tarjetas de UNA columna de la vista. */
-  | { tipo: "columna"; clave: ColumnaDelTablero }
-  /** Las del tablero más las de Próxima Cohorte (marcadas aparte), para contarlas en la misma lectura. */
-  | { tipo: "tablero_y_proxima_cohorte" };
+  | { tipo: "columna"; clave: ColumnaDelTablero };
 
 interface FilaOrdenada {
   id: string;
@@ -769,8 +753,6 @@ interface FilaOrdenada {
   cohortId: string | null;
   /** Cuántas filas tiene el universo pedido, sin la página (`count(*) over()`). */
   total: number;
-  /** Solo con `tablero_y_proxima_cohorte`: el deal va al contador de Próxima Cohorte, no a una columna. */
-  enProximaCohorte: boolean;
 }
 
 /**
@@ -812,7 +794,6 @@ async function filasOrdenadasDelTablero(
   const limiteAntiguedad = filtrosVisibles.antiguedadMinima == null
     ? undefined
     : new Date(inicioDeDia(hoy).getTime() - (filtrosVisibles.antiguedadMinima - 1) * MS_POR_DIA);
-  // Lo que comparten las columnas y el contador de Próxima Cohorte (`tableroKanban` aplica a los dos lo mismo).
   const comunes = and(
     condicionesBaseDelTablero(db, programId, alcance, rangos, filtros, { cerrados, conLlamadaEnRango }),
     filtrosVisibles.ownerUserId ? eq(deals.ownerUserId, filtrosVisibles.ownerUserId) : undefined,
@@ -827,14 +808,10 @@ async function filasOrdenadasDelTablero(
     rangos.seguimiento ? lt(deals.fechaSeguimiento, fechaSiguiente(rangos.seguimiento.hasta)) : undefined,
     leadsCasan === null ? undefined : leadsCasan.size > 0 ? inArray(deals.leadId, [...leadsCasan]) : sql`false`,
   );
-  // Las columnas llevan el filtro de cohorte; el contador de Próxima Cohorte no (ADR 0104), igual que `tableroKanban`.
   const delTablero = and(
     filtrosVisibles.cohorteId ? dealEnCiclo(db, filtrosVisibles.cohorteId) : undefined,
-    sql`${deals.pendiente} is distinct from 'proxima_cohorte'`,
     inArray(deals.etapa, universo.tipo === "columna" ? [universo.clave] : [...columnas]),
   );
-  const deProximaCohorte = eq(deals.pendiente, "proxima_cohorte");
-  const conProxima = universo.tipo === "tablero_y_proxima_cohorte";
   const ordenColumna = sql<number>`case ${sql.join(columnas.map((clave, indice) => sql`when ${deals.etapa} = ${clave} then ${indice}`), sql.raw(" "))} else ${columnas.length} end`;
   const principal = orden.campo === "actividad" ? actividad.fecha
     : orden.campo === "creado" ? deals.createdAt
@@ -846,7 +823,6 @@ async function filasOrdenadasDelTablero(
     etapa: deals.etapa,
     cohortId: deals.cohortId,
     total: sql<number>`count(*) over()`,
-    enProximaCohorte: conProxima ? sql<boolean>`coalesce(${deProximaCohorte}, false)` : sql<boolean>`false`,
   })
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
@@ -860,7 +836,7 @@ async function filasOrdenadasDelTablero(
     .leftJoin(actividad.movimientos, eq(actividad.movimientos.dealId, deals.id))
     .where(and(
       comunes,
-      conProxima ? or(delTablero, deProximaCohorte) : delTablero,
+      delTablero,
       vigente(deals),
       incluyendoAnulados(entrada),
       incluyendoAnulados(agenda),
@@ -873,7 +849,7 @@ async function filasOrdenadasDelTablero(
     .orderBy(asc(ordenColumna), asc(sql`${principal} is null`), ordenPrincipal, desc(deals.createdAt), asc(deals.id))
     .$dynamic();
   const filas = pagina ? await consulta.limit(pagina.limite).offset(pagina.offset) : await consulta;
-  return filas.map((fila) => ({ ...fila, total: Number(fila.total), enProximaCohorte: Boolean(fila.enProximaCohorte) }));
+  return filas.map((fila) => ({ ...fila, total: Number(fila.total) }));
 }
 
 /**
@@ -926,8 +902,6 @@ export interface TableroPaginado {
   columnas: ColumnaPaginada[];
   /** El total de deals de las columnas de la vista con los filtros (como `TableroKanban.total`). */
   total: number;
-  /** Cuántos deals tienen el pendiente Próxima Cohorte con los filtros, sin el de cohorte (ADR 0104). */
-  enProximaCohorte: number;
 }
 
 /**
@@ -946,13 +920,9 @@ export async function primerasPaginasDelTablero(
   ahora: Date = new Date(),
 ): Promise<TableroPaginado> {
   const columnas = COLUMNAS_DE_VISTA[filtros.vista ?? VISTA_PREDETERMINADA];
-  const filas = await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero_y_proxima_cohorte" }, null, hoy, ahora);
+  const filas = await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero" }, null, hoy, ahora);
   const porColumna = new Map<ColumnaDelTablero, FilaOrdenada[]>(columnas.map((clave) => [clave, []]));
-  let enProximaCohorte = 0;
-  for (const fila of filas) {
-    if (fila.enProximaCohorte) enProximaCohorte += 1;
-    else porColumna.get(fila.etapa)?.push(fila);
-  }
+  for (const fila of filas) porColumna.get(fila.etapa)?.push(fila);
   const enColumnas = [...porColumna.values()].flat();
   const idsDePagina = [...porColumna.values()].flatMap((lista) => lista.slice(0, TARJETAS_POR_PAGINA_DE_COLUMNA).map((fila) => fila.id));
   const [tarjetas, montos] = await Promise.all([
@@ -971,7 +941,7 @@ export async function primerasPaginasDelTablero(
       confirmadoUsd: confirmadoDeColumna(clave, montosDeLaColumna),
     };
   });
-  return { columnas: columnasPaginadas, total: enColumnas.length, enProximaCohorte };
+  return { columnas: columnasPaginadas, total: enColumnas.length };
 }
 
 /**
@@ -1128,7 +1098,6 @@ export interface OpcionCanal {
 }
 export interface OpcionesDeTablero {
   owners: OpcionCatalogo[];
-  cohortesDestino: OpcionCatalogo[];
   ciclos: OpcionCatalogo[];
   skus: OpcionCatalogo[];
   nombresDeSku: { slug: string; nombre: string }[];
@@ -1204,12 +1173,10 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
 
   const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.localeCompare(b.nombre);
   const ciclosConSku = new Map<string, OpcionCatalogo>();
-  const destinosFuturos = new Map<string, OpcionCatalogo>();
   const nombresPorSlug = new Map<string, { slug: string; nombre: string }>();
   const opcionesSku: OpcionCatalogo[] = [];
   for (const fila of cicloFilas) {
     const ciclo = { id: fila.cicloId, nombre: fila.cicloCodigo };
-    if (fila.estado === "futuro") destinosFuturos.set(ciclo.id, ciclo);
     if (fila.id == null || fila.codigo == null || fila.slug == null || fila.nombre == null) continue;
     ciclosConSku.set(ciclo.id, ciclo);
     opcionesSku.push({ id: fila.id, nombre: fila.codigo });
@@ -1218,7 +1185,6 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
   const ciclos = [...ciclosConSku.values()].sort(porNombre);
   const nombresDeSku = [...nombresPorSlug.values()].sort(porNombre);
   const owners = ownerFilas;
-  const cohortesDestino = [...destinosFuturos.values()].sort(porNombre);
   const canales = canalFilas
     .filter((c) => c.utmSource && c.utmMedium)
     .map((c) => ({ clave: `${c.utmSource}|${c.utmMedium}`, utmSource: c.utmSource!, utmMedium: c.utmMedium! }))
@@ -1229,7 +1195,7 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
   const inicioDeLaCohorteActiva = activa?.fechaInicioClases ?? null;
   const plataformas = plataformasDelProg.map((p) => ({ id: p.id, nombre: String(p.nombre) }));
 
-  return { owners, cohortesDestino, ciclos, skus: opcionesSku, nombresDeSku, canales, leadQualities, leadValues, inicioDeLaCohorteActiva, motivos: listaMotivos, plataformas };
+  return { owners, ciclos, skus: opcionesSku, nombresDeSku, canales, leadQualities, leadValues, inicioDeLaCohorteActiva, motivos: listaMotivos, plataformas };
 }
 
 /** El rango del filtro de fecha, bajo la llave del campo que filtra; los otros, ausentes. */

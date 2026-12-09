@@ -52,8 +52,7 @@ beforeEach(async () => {
       programId, leadId: lead.id, submissionOrigenId: envio.id, cohortId: n % 3 ? cohorte1 : cohorte2,
       ownerUserId: n % 2 ? dueno1 : dueno2,
       etapa: n === 0 || n === 4 || n === 6 ? "agendado" : n === 2 ? "atendido" : n % 2 ? "contactado" : "calificado",
-      pendiente: n === 4 || n === 6 ? "reagenda" : n === 2 ? "seguimiento" : n === 5 ? "proxima_cohorte" : null,
-      cohorteDestinoTexto: n === 5 ? "Cohorte futura" : null,
+      pendiente: n === 4 || n === 6 ? "reagenda" : n === 2 ? "seguimiento" : null,
       fechaSeguimiento: n === 2 ? "2026-11-18" : null,
       createdAt: new Date(n < 2 ? "2026-11-01T12:00:00-05:00" : `2026-11-0${n + 1}T12:00:00-05:00`),
     }).returning();
@@ -218,14 +217,13 @@ describe("tablero de la pantalla cargado por columna", () => {
   });
 
   // Falla si la cantidad, el Potencial o el Recaudado de una columna salen de las tarjetas cargadas (40) y no de
-  // la columna entera, o si el contador de Próxima Cohorte o el total se cortan con la página: el pie de
+  // la columna entera, o si el total se corta con la página: el pie de
   // Registrado mostraría el potencial de 40 deals y no el de todos.
   it("cada columna trae su primera página con la cantidad y las cifras de la columna entera", async () => {
     for (const filtros of [{}, { ownerUserId: dueno1 }, { cohorteId: cohorte1 }]) {
       const completo = await tableroKanban(db, programId, { tipo: "todos" }, filtros, HOY, AHORA);
       const paginado = await primerasPaginasDelTablero(db, programId, { tipo: "todos" }, filtros, HOY, AHORA);
       expect(paginado.total).toBe(completo.total);
-      expect(paginado.enProximaCohorte).toBe(completo.enProximaCohorte.length);
       expect(paginado.columnas.map(({ clave, cantidad, potencialUsd, confirmadoUsd }) => ({ clave, cantidad, potencialUsd, confirmadoUsd })))
         .toEqual(completo.columnas.map(({ clave, tarjetas, potencialUsd, confirmadoUsd }) => ({ clave, cantidad: tarjetas.length, potencialUsd, confirmadoUsd })));
       for (const columna of paginado.columnas) expect(columna.tarjetas.length).toBe(Math.min(columna.cantidad, TARJETAS_POR_PAGINA_DE_COLUMNA));

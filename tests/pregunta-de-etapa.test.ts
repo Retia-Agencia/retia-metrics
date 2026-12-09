@@ -153,11 +153,6 @@ describe("respuestasDe: lo que depende del pendiente", () => {
     expect(respuestasDe("atendido", "seguimiento", false).map((r) => r.id)).toContain("agendo");
   });
 
-  it("en Agendado, Próxima cohorte solo aparece con un pendiente (PC)", () => {
-    expect(respuestasDe("agendado", null, false).map((r) => r.id)).not.toContain("proxima_cohorte");
-    expect(respuestasDe("agendado", "reagenda", false).map((r) => r.id)).toContain("proxima_cohorte");
-  });
-
   it("Agendado con la cita ya cancelada no ofrece Terminó/Se movió/No asistió y sí Agendar nueva cita; con cita vigente, al revés", () => {
     const sinCita = respuestasDe("agendado", "reagenda", false).map((r) => r.id);
     const conCita = respuestasDe("agendado", "reagenda", true).map((r) => r.id);
@@ -324,8 +319,8 @@ describe("gruposSinDueno: lo que un closer ofrece sobre un deal sin dueño (tick
       const sinDueno = gruposSinDueno(completos);
       // Los dos gestos que reclaman el deal solos (más Anotar, que la pantalla pone aparte).
       expect(idsDe(sinDueno)).toEqual(["contacto", "lo_estoy_trabajando"]);
-      // Nada que pida dueño sobrevive: Descartar y Próxima cohorte estaban en los grupos
-      // completos y aquí no están.
+      // Nada que pida dueño sobrevive: Descartar estaba en los grupos
+      // completos y aquí no está.
       const completosIds = completos.moverA.flatMap((grupo) => grupo.respuestas.map((r) => r.id));
       expect(completosIds).toContain("descartar");
       expect(idsDe(sinDueno)).not.toContain("descartar");

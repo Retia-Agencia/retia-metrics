@@ -34,14 +34,12 @@ export interface FlechaCliente {
 export type MapaTransiciones = FlechaCliente[];
 
 /**
- * Los datos que se TECLEAN en el dialogo de una flecha: motivo, valor vendido, fechas,
- * cohorte destino. Los requisitos que se prueban con un HECHO (contacto, llamada, abono)
+ * Los datos que se TECLEAN en el dialogo de una flecha: motivo, valor vendido, fechas. Los requisitos que se prueban con un HECHO (contacto, llamada, abono)
  * no se piden por dialogo: el motor los mide contra la base.
  */
 const REQUISITOS_QUE_SE_TECLEAN: ReadonlySet<CodigoRequisito> = new Set([
   "valor_vendido",
   "fecha_limite_pago",
-  "cohorte_destino",
   "fecha_seguimiento",
   "motivo",
 ]);

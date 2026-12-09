@@ -168,8 +168,6 @@ export const registroDeals = {
   motivoId: restaurar(deals, "deals", "motivoId"),
   submissionOrigenId: sistema,
   onboardedAt: restaurar(deals, "deals", "onboardedAt"),
-  cohorteDestinoId: restaurar(deals, "deals", "cohorteDestinoId"),
-  cohorteDestinoTexto: restaurar(deals, "deals", "cohorteDestinoTexto"),
   valorVendidoUsd: sistema,
   cortesia: restaurar(deals, "deals", "cortesia"),
   creadoPor: identidad,
@@ -232,11 +230,15 @@ export const registroActividades = {
 
 /**
  * Campos que el deal ya no tiene pero que siguen en eventos viejos del `change_log` (ticket 513: el setter vive en la
- * cita). Se omiten en un grupo para que el resto del evento (por ejemplo el dueño de un handoff) siga deshaciéndose; un
+ * cita; ticket 534: la espera de Próxima cohorte). Se omiten en un grupo para que el resto del evento (por ejemplo el dueño de un handoff) siga deshaciéndose; un
  * evento que solo los cambió dice por qué no se deshace.
  */
 const camposRetiradosDeDeals = {
   setterUserId: { no: "El setter ya no vive en el deal: el crédito está en la cita.", omitirEnGrupo: true },
+  // ADR 0153: Próxima cohorte se retiró y sus columnas se borraron. Un evento viejo que las tocó se rechaza entero con esta
+  // razón (sin `omitirEnGrupo`: restaurar solo la mitad de aquel movimiento dejaría el deal en un estado que ya no existe).
+  cohorteDestinoId: { no: "Próxima cohorte se retiró: este cambio ya no se puede deshacer. Cambia el SKU del deal." },
+  cohorteDestinoTexto: { no: "Próxima cohorte se retiró: este cambio ya no se puede deshacer. Cambia el SKU del deal." },
 } satisfies Record<string, ReglaDeCampo>;
 
 export const REGISTRO = {

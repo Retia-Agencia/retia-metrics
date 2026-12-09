@@ -80,7 +80,7 @@ afterAll(async () => {
 /** Crea un lead con su deal. Devuelve el id del deal (y del lead por si hace falta). */
 async function crearDeal(o: {
   etapa: EtapaDeal;
-  pendiente?: "reagenda" | "seguimiento" | "proxima_cohorte" | null;
+  pendiente?: "reagenda" | "seguimiento" | null;
   programa?: string;
   owner?: string | null;
   anulado?: boolean;

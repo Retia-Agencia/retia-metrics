@@ -55,8 +55,8 @@ export const rolEnum = pgEnum("rol", [
  * puertas de entrada, no tres pasos. Ninguna consulta debe comparar etapas por su
  * posicion (ADR 0037).
  *
- * Re-agenda, Seguimiento y Proxima Cohorte ya NO son etapas: son el Pendiente del deal
- * (`pendienteDealEnum`, ADR 0070).
+ * Re-agenda y Seguimiento ya NO son etapas: son el Pendiente del deal
+ * (`pendienteDealEnum`, ADR 0070). Proxima Cohorte se retiro (ADR 0153).
  *
  * Que movimiento entre ellas es legal NO vive aca: vive en `lib/deals/etapas.ts`
  * (ticket 043), como dato.
@@ -77,13 +77,20 @@ export const etapaDealEnum = pgEnum("etapa_deal", [
 ]);
 
 /**
- * Lo que el closer tiene que hacer con un deal que no avanzo (ADR 0070): re-agendar,
- * hacer el seguimiento o esperar la proxima cohorte. Enum y no catalogo porque el codigo
- * decide con el (Inbox, Kanban, la cita que mueve a Agendado). Un deal tiene a lo sumo
- * uno (`deals.pendiente`, nullable) y poner uno NO mueve la etapa. Solo `moverEtapa()`
- * lo escribe.
+ * Lo que el closer tiene que hacer con un deal que no avanzo (ADR 0070): re-agendar o
+ * hacer el seguimiento. Enum y no catalogo porque el codigo decide con el (Inbox, Kanban,
+ * la cita que mueve a Agendado). Un deal tiene a lo sumo uno (`deals.pendiente`, nullable)
+ * y poner uno NO mueve la etapa. Solo `moverEtapa()` lo escribe.
+ *
+ * `proxima_cohorte` es SOLO historia (ADR 0153): el flujo se retiro y una fila de
+ * `deal_etapa_historial` aun lo tiene. Quitar un valor de un enum exige recrear el tipo y las
+ * vistas `crm_definicion.deals` y `mcp_lectura.deals`, asi que se queda en el tipo de la base y un
+ * CHECK lo prohibe en `deals.pendiente` y `deal_actividades.pendiente_puesto`. El codigo vivo
+ * usa `PendienteVigente`.
  */
 export const pendienteDealEnum = pgEnum("pendiente_deal", ["reagenda", "seguimiento", "proxima_cohorte"]);
+/** Los pendientes que existen hoy (ADR 0153); `pendienteDealEnum` conserva ademas el historico. */
+export type PendienteVigente = "reagenda" | "seguimiento";
 
 export const tipoContactoEnum = pgEnum("tipo_contacto", ["correo", "telefono"]);
 export const estadoArchivoEnum = pgEnum("estado_archivo", ["pendiente", "listo"]);
@@ -961,11 +968,11 @@ export const deals = pgTable(
     etapa: etapaDealEnum("etapa").notNull().default("registrado"),
     /**
      * El Pendiente del deal (ADR 0070): nulo = ninguno. Poner uno no mueve la etapa y todo
-     * cambio de etapa lo limpia. Sus datos viven en `fechaSeguimiento`, `cohorteDestinoId`
-     * y el motivo de la fila del historial que lo puso. Como `etapa`, solo lo escribe
-     * `moverEtapa()`.
+     * cambio de etapa lo limpia. Sus datos viven en `fechaSeguimiento` y el motivo de la fila
+     * del historial que lo puso. Como `etapa`, solo lo escribe `moverEtapa()`. Nunca vale
+     * `proxima_cohorte` (CHECK `deals_pendiente_vigente`, ADR 0153).
      */
-    pendiente: pendienteDealEnum("pendiente"),
+    pendiente: pendienteDealEnum("pendiente").$type<PendienteVigente>(),
     /**
      * El acuerdo de pago, como lo conversaron (ADR 0053): *"el otro 30% en tal fecha y
      * el 20% en tal otra"*. Texto libre y opcional: no hay cuotas en v1.
@@ -987,20 +994,6 @@ export const deals = pgTable(
       { onDelete: "restrict" },
     ),
     onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
-    /**
-     * Proxima Cohorte guarda las DOS cohortes (Mani, 27-sep, ticket 103): `cohortId`
-     * sigue siendo la de origen, asi su conversion no pierde el deal, y esta es a la
-     * que va (pendiente Proxima Cohorte, ADR 0070 punto 8).
-     */
-    cohorteDestinoId: uuid("cohorte_destino_id").references(() => cohorts.id, {
-      onDelete: "restrict",
-    }),
-    /**
-     * A que corte quiere entrar, en texto libre, cuando esa corte todavia no existe
-     * (ticket 293, "Esperando corte"): lo escribe una persona y nadie empareja con el.
-     * Solo vive con el pendiente Proxima Cohorte, y sin cohorte destino es obligatorio.
-     */
-    cohorteDestinoTexto: text("cohorte_destino_texto"),
     /**
      * Lo que de verdad se vendió, en USD: ticket de la cohorte menos el descuento
      * escrito por el closer. Se congela al vender; de aquí salen saldo y Completo.
@@ -1061,6 +1054,8 @@ export const deals = pgTable(
       foreignColumns: [cohorts.id, cohorts.programId],
     }).onDelete("restrict"),
     check("deals_valor_vendido_no_negativo", sql`${t.valorVendidoUsd} IS NULL OR ${t.valorVendidoUsd} >= 0`),
+    // ADR 0153: `proxima_cohorte` es historia; ningun deal vivo lo lleva.
+    check("deals_pendiente_vigente", sql`${t.pendiente} IS NULL OR ${t.pendiente} <> 'proxima_cohorte'`),
     uniqueIndex("deals_huella_migracion_idx")
       .on(t.huellaMigracion)
       .where(sql`${t.huellaMigracion} is not null`),
@@ -1107,16 +1102,6 @@ export const deals = pgTable(
     check(
       "deals_venta_directa_sin_dueno",
       sql`${t.ventaDirectaEn} IS NULL OR ${t.ownerUserId} IS NULL`,
-    ),
-    // Esperando corte (ticket 293): el texto solo vive con el pendiente Proxima Cohorte,
-    // y un deal en espera sin cohorte destino lleva texto. Sin la primera mitad, salir del
-    // pendiente sin limpiar el texto dejaria una nota huerfana que la bandeja ya no ve.
-    // El coalesce no es adorno: un CHECK que da NULL PASA, y length(trim(NULL)) es NULL.
-    check(
-      "deals_esperando_corte_con_texto",
-      sql`(${t.cohorteDestinoTexto} IS NULL OR ${t.pendiente} = 'proxima_cohorte')
-          AND (${t.pendiente} IS DISTINCT FROM 'proxima_cohorte' OR ${t.cohorteDestinoId} IS NOT NULL
-               OR coalesce(length(trim(${t.cohorteDestinoTexto})), 0) > 0)`,
     ),
   ],
 );
@@ -1233,7 +1218,7 @@ export const dealActividades = pgTable(
     fecha: timestamp("fecha", { withTimezone: true }).notNull().defaultNow(),
     nota: text("nota"),
     proximoContacto: date("proximo_contacto"),
-    pendientePuesto: pendienteDealEnum("pendiente_puesto"),
+    pendientePuesto: pendienteDealEnum("pendiente_puesto").$type<PendienteVigente>(),
     /**
      * Una nota o un contacto mal puesto se ANULA (ADR 0117, enmienda al ADR 0026): un contacto
      * habilita En Contacto y cuenta como gestion, asi que lo anulado sale de toda lectura por
@@ -1246,6 +1231,8 @@ export const dealActividades = pgTable(
   (t) => [
     index("deal_actividades_deal_idx").on(t.dealId, t.fecha),
     check("deal_actividades_contacto_con_usuario", sql`${t.tipo} <> 'contacto' OR ${t.userId} IS NOT NULL`),
+    // ADR 0153: `proxima_cohorte` es historia; una actividad nueva no lo pone.
+    check("deal_actividades_pendiente_vigente", sql`${t.pendientePuesto} IS NULL OR ${t.pendientePuesto} <> 'proxima_cohorte'`),
     check(
       "deal_actividades_anulacion_completa",
       sql`(${t.anuladoEn} IS NULL AND ${t.anuladoPor} IS NULL AND ${t.motivoAnulacion} IS NULL)

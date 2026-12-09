@@ -1,13 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { changeLog, dealActividades, dealEtapaHistorial, deals, leads, programs, users } from "@/lib/db/schema";
+import { changeLog, dealEtapaHistorial, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { registrarActividad } from "@/lib/deals/actividades";
 import { destinosDeCorreccion } from "@/lib/deals/etapas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
-import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -29,34 +28,6 @@ afterAll(async () => cerrar());
 async function nuevo(etapa: "potencial" | "registrado" | "en_gestion" | "contactado") {
   const lead = (await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: `a${n++}@retia.co` }).returning())[0];
   return (await db.insert(deals).values({ leadId: lead.id, programId, etapa }).returning())[0];
-}
-
-async function enProximaCohorte(fechaInicioVentas: string | null) {
-  const actual = (await insertarCiclosDePrueba(db, {
-    programId,
-    codigo: "C1",
-    metaCupos: 10,
-    fechaInicioClases: "2026-10-01",
-    // Antigua a proposito: el destino puede vender desde el 2000 y no pueden solaparse (0122).
-    fechaInicioVentas: "1999-01-01",
-    fechaCierreVentas: "1999-12-31",
-  }))[0];
-  const destino = (await insertarCiclosDePrueba(db, {
-    programId,
-    codigo: "C2",
-    metaCupos: 10,
-    fechaInicioClases: "2099-02-01",
-    fechaInicioVentas,
-    fechaCierreVentas: "2099-01-31",
-  }))[0];
-  const deal = await nuevo("contactado");
-  await db.update(deals).set({
-    ownerUserId: closer,
-    cohortId: actual.id,
-    cohorteDestinoId: destino.id,
-    pendiente: "proxima_cohorte",
-  }).where(eq(deals.id, deal.id));
-  return { deal, actual, destino };
 }
 
 describe("registrarActividad", () => {
@@ -94,40 +65,5 @@ describe("registrarActividad", () => {
     await registrarActividad(db, actor(), { dealId: d.id, tipo: "nota", nota: "Dato interno" });
     expect((await db.select().from(deals).where(eq(deals.id, d.id)))[0]).toMatchObject({ ownerUserId: closer, etapa: "en_gestion" });
     expect(await db.select().from(dealEtapaHistorial).where(eq(dealEtapaHistorial.dealId, d.id))).toHaveLength(1);
-  });
-
-  it("registra el contacto pero no retoma antes del inicio de ventas de la destino", async () => {
-    const { deal, actual } = await enProximaCohorte("2099-01-01");
-
-    await registrarActividad(db, actor(), { dealId: deal.id, tipo: "contacto", canal: "WhatsApp", nota: "Respondió" });
-
-    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({
-      cohortId: actual.id,
-      pendiente: "proxima_cohorte",
-    });
-    expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, deal.id))).toHaveLength(1);
-  });
-
-  it("un contacto ya no ejecuta la mudanza diferida RET", async () => {
-    const { deal, actual } = await enProximaCohorte("2000-01-01");
-
-    await registrarActividad(db, actor(), { dealId: deal.id, tipo: "contacto", canal: "WhatsApp", nota: "Respondió" });
-
-    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({
-      cohortId: actual.id,
-      pendiente: "proxima_cohorte",
-    });
-  });
-
-  it("registra el contacto pero no retoma si la destino no tiene inicio de ventas", async () => {
-    const { deal, actual } = await enProximaCohorte(null);
-
-    await registrarActividad(db, actor(), { dealId: deal.id, tipo: "contacto", canal: "WhatsApp", nota: "Respondió" });
-
-    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({
-      cohortId: actual.id,
-      pendiente: "proxima_cohorte",
-    });
-    expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, deal.id))).toHaveLength(1);
   });
 });

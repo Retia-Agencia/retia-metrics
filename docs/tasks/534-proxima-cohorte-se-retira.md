@@ -28,12 +28,15 @@ otras partes del CRM inconsistentes con el estado del repositorio. Haz recorrido
    acciones, cobertura, salida `en_proxima_cohorte`), deshacer, navegación, seeds, tests y docs vigentes. Esquema:
    columnas `cohorte_destino_*` fuera; `deals.pendiente` y `deal_actividades.pendiente_puesto` tipadas con los pendientes
    vigentes y con CHECK; migración generada, sin aplicar.
-2. **Resolver el deal que espera** con la regla nueva (Cambiar SKU C3 → C4), con el ok de Mani.
+2. **Resolver el deal que espera** (hecho 9-dic con el ok de Mani): se usó el flujo viejo de asignar destino, que pasa
+   la línea a C4 y limpia el pendiente. Cambiar SKU solo no lo limpia (hallazgo de Codex). Producción: 0 deals con el
+   pendiente.
 3. **Migración en producción** después del deploy vivo de la fase 1.
 
 ## Done cuando
 - [ ] Fase 1 en main con CI verde y revisión de Codex.
-- [ ] Recorrido local: Anotar y Mover sin Próxima cohorte; Deals sin contador; la ruta vieja da 404; Cambiar SKU a un
-      ciclo siguiente cambia la cohorte; ciclo con dos SKUs con cupo; deal sin línea; ficha de un deal con historia de
-      Próxima cohorte se lee bien.
+- [x] Recorrido local (9-dic): Anotar y Mover sin Próxima cohorte (y sin «Próximo paso» vacío en Registrado); Deals
+      sin contador ni pestaña; la ruta vieja da 404; Cambiar SKU C1 → C2 deja el deal en C2 con la línea C1 anulada;
+      C2 con dos SKUs con cupo; quitar la única línea no rompe la ficha (conserva su último ciclo, 0151); la historia
+      de Próxima cohorte se lee y no ofrece Deshacer; vista closer sin la opción.
 - [ ] 0 deals con el pendiente en producción y migración aplicada tras el deploy.

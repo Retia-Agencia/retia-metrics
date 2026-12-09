@@ -9,8 +9,8 @@ const TODO: HechosDelDeal = {
   pendienteActual: null,
   tieneLlamadaConFecha: true, llamadaSucedio: true, llamadaFallida: true,
   valorVendidoUsd: 1000, esHistorico: false,
-  fechaLimitePago: "2026-10-20", cohorteDestinoId: "destino",
-  fechaInicioVentasCohorteDestino: "2026-10-01", fechaUltimoContacto: new Date("2026-10-02T12:00:00-05:00"),
+  fechaLimitePago: "2026-10-20",
+  fechaUltimoContacto: new Date("2026-10-02T12:00:00-05:00"),
   fechaSeguimiento: "2026-10-20", abonosVigentes: 1,
   saldo: 100, motivoId: "motivo",
 };
@@ -18,7 +18,7 @@ const ROMPER: Record<Codigo, Partial<HechosDelDeal>> = {
   dueno: { tieneDueno: false }, actividad: { tieneActividadComercial: false }, contacto: { tieneContactoRegistrado: false, fechaUltimoContacto: null },
   llamada_con_fecha: { tieneLlamadaConFecha: false }, llamada_sucedio: { llamadaSucedio: false }, llamada_fallida: { llamadaFallida: false },
   valor_vendido: { valorVendidoUsd: null }, fecha_limite_pago: { fechaLimitePago: null },
-  cohorte_destino: { cohorteDestinoId: null }, fecha_seguimiento: { fechaSeguimiento: null }, abono: { abonosVigentes: 0 },
+  fecha_seguimiento: { fechaSeguimiento: null }, abono: { abonosVigentes: 0 },
   saldo_pendiente: { saldo: 0 }, saldo_en_cero: { saldo: 100 },
   sin_abonos: { abonosVigentes: 1 }, motivo: { motivoId: null },
 };
@@ -40,7 +40,7 @@ const ESPERADOS: Record<string, Codigo[]> = {
   E13: ["valor_vendido", "saldo_en_cero"], E14: [],
   RETRO: ["fecha_seguimiento", "motivo"], F: ["motivo"], RF: ["motivo"], P: ["motivo"], R: ["motivo"], A1: ["sin_abonos"], A2: ["saldo_pendiente"],
   PR1: ["llamada_fallida"], PR2: ["motivo"], PS1: ["fecha_seguimiento"],
-  PS2: ["contacto"], PS3: ["fecha_seguimiento"], PC: ["cohorte_destino"],
+  PS2: ["contacto"], PS3: ["fecha_seguimiento"],
 };
 
 describe("requisitos de cada flecha", () => {

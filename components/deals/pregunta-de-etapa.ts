@@ -61,13 +61,6 @@ const respuestasDeRecuperacion: readonly Respuesta[] = [
   { id: "recuperar_agendado", etiqueta: "A agendado", accion: { tipo: "mover", a: "agendado", pendiente: null } },
 ];
 
-const proximaCohorte = (etapa: EtapaDeal, soloConPendiente = false): Respuesta => ({
-  id: "proxima_cohorte",
-  etiqueta: "Próxima cohorte",
-  accion: { tipo: "mover", a: etapa, pendiente: "proxima_cohorte" },
-  ...(soloConPendiente ? { soloConPendiente } : {}),
-});
-
 const registrarContacto: Respuesta = {
   id: "contacto",
   etiqueta: "Registrar contacto",
@@ -89,22 +82,21 @@ const pago = (etiqueta: string): Respuesta => ({ id: "abono", etiqueta, accion: 
 export const PREGUNTA_DE_ETAPA: Readonly<Record<EtapaDeal, PreguntaDeEtapa>> = {
   potencial: {
     pregunta: null,
-    respuestas: [registrarContacto, loEstoyTrabajando, proximaCohorte("potencial"), dejarParaMasAdelante, descartar()],
+    respuestas: [registrarContacto, loEstoyTrabajando, dejarParaMasAdelante, descartar()],
   },
   registrado: {
     pregunta: null,
-    respuestas: [registrarContacto, loEstoyTrabajando, proximaCohorte("registrado"), dejarParaMasAdelante, descartar()],
+    respuestas: [registrarContacto, loEstoyTrabajando, dejarParaMasAdelante, descartar()],
   },
   en_gestion: {
     pregunta: "¿Se logró el contacto?",
-    respuestas: [{ ...registrarContacto, etiqueta: "Sí" }, proximaCohorte("en_gestion"), dejarParaMasAdelante, descartar()],
+    respuestas: [{ ...registrarContacto, etiqueta: "Sí" }, dejarParaMasAdelante, descartar()],
   },
   contactado: {
     pregunta: "¿Califica?",
     respuestas: [
       { id: "califica", etiqueta: "Sí", accion: { tipo: "mover", a: "calificado", pendiente: null } },
       { id: "negocia", etiqueta: "Negocia", accion: { tipo: "mover", a: "compromiso_verbal", pendiente: null } },
-      proximaCohorte("contactado"),
       dejarParaMasAdelante,
       descartar("No califica"),
     ],
@@ -120,7 +112,6 @@ export const PREGUNTA_DE_ETAPA: Readonly<Record<EtapaDeal, PreguntaDeEtapa>> = {
         etiqueta: "Interesado, más adelante",
         accion: { tipo: "mover", a: "calificado", pendiente: "seguimiento" },
       },
-      proximaCohorte("calificado"),
       dejarParaMasAdelante,
       descartar(),
     ],
@@ -133,7 +124,6 @@ export const PREGUNTA_DE_ETAPA: Readonly<Record<EtapaDeal, PreguntaDeEtapa>> = {
       // Con la cita ya fallida (Re-agenda) no hay cita que mover: se agenda una nueva (E7 limpia el pendiente).
       { id: "agendar_nueva", etiqueta: "Agendar nueva cita", accion: { tipo: "llamada", uso: "agendar" }, soloSinCita: true },
       { id: "fallida", etiqueta: `${ETIQUETA_DE_RESULTADO.no_show} o canceló`, accion: { tipo: "llamada", uso: "fallida" }, soloConCita: true },
-      proximaCohorte("agendado", true),
       dejarParaMasAdelante,
       descartar(),
     ],
@@ -146,7 +136,6 @@ export const PREGUNTA_DE_ETAPA: Readonly<Record<EtapaDeal, PreguntaDeEtapa>> = {
       { id: "compromiso", etiqueta: "Compromiso", accion: { tipo: "mover", a: "compromiso_verbal", pendiente: null } },
       { id: "seguimiento", etiqueta: "Seguimiento", accion: { tipo: "mover", a: "atendido", pendiente: "seguimiento" } },
       { id: "otra_llamada", etiqueta: "Otra llamada", accion: { tipo: "mover", a: "atendido", pendiente: "reagenda" } },
-      proximaCohorte("atendido"),
       dejarParaMasAdelante,
       descartar("Perdido"),
     ],
@@ -165,7 +154,6 @@ export const PREGUNTA_DE_ETAPA: Readonly<Record<EtapaDeal, PreguntaDeEtapa>> = {
         etiqueta: "Se echó para atrás",
         accion: { tipo: "retroceder", destinos: ["atendido", "contactado", "calificado"] },
       },
-      proximaCohorte("compromiso_verbal"),
       dejarParaMasAdelante,
       descartar(),
     ],
@@ -381,7 +369,7 @@ export function actividadesQueNoMueven(etapa: EtapaDeal): TipoDeActividad[] {
  * (`registrarActividad`), "Lo estoy trabajando" (E1 por `moverConHecho`) y Anotar (`anotar`)—.
  * Anotar es un gesto aparte (no una respuesta de la pregunta), así que de la lista de
  * `moverA` solo sobreviven las respuestas `contacto` y `lo_estoy_trabajando`. Todo lo demás
- * (Descartar, Corregir, Próxima cohorte, pago, llamadas…) sigue pidiendo dueño: la reja de
+ * (Descartar, Corregir, pago, llamadas…) sigue pidiendo dueño: la reja de
  * verdad la aplica el motor (`quienNoPuede` en `mover-etapa.ts`), esto solo decide QUÉ se
  * ofrece para no mostrar botones que van a dar 403.
  *
@@ -393,7 +381,7 @@ export const RESPUESTAS_SIN_DUENO: readonly string[] = ["contacto", "lo_estoy_tr
 export interface GruposDeTransicion {
   /** Cambian la etapa: un grupo por destino, cada grupo con sus respuestas. */
   moverA: GrupoDeRespuestas[];
-  /** Misma etapa, queda un pendiente con fecha (Seguimiento, Re-agenda, Próxima cohorte). */
+  /** Misma etapa, queda un pendiente con fecha (Seguimiento, Re-agenda). */
   enEspera: Respuesta[];
   /** Los tipos de actividad que no mueven y abre el único botón "Registrar actividad". */
   actividades: TipoDeActividad[];

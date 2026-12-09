@@ -32,7 +32,6 @@ export const TONO_DE_ETAPA: Readonly<Record<EtapaDeal, TonoEtapa>> = {
 export const TONO_DE_PENDIENTE: Readonly<Record<PendienteDeal, TonoEtapa>> = {
   reagenda: "alerta",
   seguimiento: "info",
-  proxima_cohorte: "neutro",
 };
 
 export const TONO_DE_COLUMNA: Readonly<Record<ColumnaDelTablero, TonoEtapa>> = {

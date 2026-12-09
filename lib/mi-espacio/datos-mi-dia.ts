@@ -51,7 +51,7 @@ export async function cargarDatosDeMiDia(db: Db, entrada: EntradaDeMiDia) {
   const [filas, llamadasDeHoy, opciones, pendientes, grupo] = await Promise.all([
     delRango,
     deHoy,
-    opcionesDeFicha(db, entrada.programId, null, null),
+    opcionesDeFicha(db, entrada.programId, null),
     pendientesDelCloserEnPrograma(db, {
       programId: entrada.programId,
       userId: entrada.userId,

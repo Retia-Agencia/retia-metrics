@@ -200,7 +200,7 @@ const entradaTablero = conAlias(z.object({
   campos: z.array(z.string().min(1).max(100)).max(30).optional(),
 }).strict(), { closer: "dueno" });
 
-const CAMPOS_DE_TARJETA = ["id_del_deal", "id_de_la_persona", "nombre", "etapa", "dueno", "cohorte", "ultima_actividad", "enlace", "cantidad_de_envios", "email", "pendiente", "cohorte_de_destino", "es_nuevo", "saldo", "fuente", "medio", "calidad", "valor", "dias_en_la_etapa", "creado_en", "potencial", "recaudado", "llamada", "avisos", "enlace_de_la_persona"] as const;
+const CAMPOS_DE_TARJETA = ["id_del_deal", "id_de_la_persona", "nombre", "etapa", "dueno", "cohorte", "ultima_actividad", "enlace", "cantidad_de_envios", "email", "pendiente", "es_nuevo", "saldo", "fuente", "medio", "calidad", "valor", "dias_en_la_etapa", "creado_en", "potencial", "recaudado", "llamada", "avisos", "enlace_de_la_persona"] as const;
 
 function parametrosDeTablero(entrada: z.output<typeof entradaTablero>): Record<string, string | undefined> {
   return Object.fromEntries(Object.entries(entrada)

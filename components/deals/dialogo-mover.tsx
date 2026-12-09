@@ -28,7 +28,6 @@ import type { RequisitoRevisado } from "@/lib/deals/mover-etapa";
 import { revisarMovimientoAccion } from "@/app/(app)/p/[programa]/deals/acciones";
 import type { FlechaCliente } from "./transiciones";
 import { camposDeDialogo } from "./transiciones";
-import type { OpcionCatalogo } from "@/lib/queries/kanban";
 import { fechaDeInstanteEnBogota, fechaHoraEnBogota, hoyEnBogota, monto } from "@/lib/format";
 import { proximoContactoSugerido } from "@/lib/deals/proximo-contacto";
 import { Campo, claseTextarea } from "./ficha/campos";
@@ -37,11 +36,10 @@ import { horaElegidaCompleta, SelectorDeHora, type HoraElegida } from "@/compone
 
 /**
  * El dialogo de una respuesta de la pregunta de la etapa (ADR 0072): recoge lo que la
- * flecha PIDE (descuento, fecha limite de pago, cohorte destino, fecha de seguimiento y/o
+ * flecha PIDE (descuento, fecha limite de pago, fecha de seguimiento y/o
  * motivo) y muestra, en verde y en rojo, lo que el deal tiene y le falta para entrar. Lo
  * recogido se manda en `datos`/`motivoId` en la MISMA server action, asi que el motor lo
- * escribe en una sola transaccion (`moverEtapa`); Próxima cohorte usa su cambio inmediato
- * de cohorte y conserva la etapa.
+ * escribe en una sola transaccion (`moverEtapa`).
  *
  * La lista verde y roja NO la calcula esta pantalla: es un ensayo del motor
  * (`revisarMovimientoAccion`), que se repite cada vez que cambian los datos. Lo que falta
@@ -55,7 +53,6 @@ import { horaElegidaCompleta, SelectorDeHora, type HoraElegida } from "@/compone
 export interface DatosDialogo {
   descuentoUsd?: number;
   fechaLimitePago?: string | null;
-  cohorteDestinoId?: string | null;
   fechaSeguimiento?: string | null;
   motivoId?: string | null;
   motivoLibre?: { texto: string; guardarComoOpcion: boolean };
@@ -87,7 +84,6 @@ export interface DialogoMoverProps {
   nombreDeEtapa: Record<EtapaDeal, string>;
   /** Para lo que falta y se arregla en la ficha (un contacto, una llamada, un abono). */
   rutaDeLaFicha: string;
-  cohortes: OpcionCatalogo[];
   /** Motivos activos con su tipo; el dialogo filtra por el tipo de la flecha. */
   motivos: { id: string; nombre: string; tipo: string; pideTexto?: boolean }[];
   plataformas: { id: string; nombre: string }[];
@@ -133,7 +129,6 @@ const ETIQUETA: Record<CodigoRequisito, string> = {
   cohorte: "Cohorte",
   valor_vendido: "Descuento (USD)",
   fecha_limite_pago: "Fecha límite de pago",
-  cohorte_destino: "Cohorte a la que quiere entrar",
   fecha_seguimiento: "Próximo contacto",
   motivo: "Motivo",
   actividad: "Actividad comercial",
@@ -162,7 +157,6 @@ export function DialogoMover({
   movimiento,
   nombreDeEtapa,
   rutaDeLaFicha,
-  cohortes,
   motivos,
   plataformas,
   saldo,
@@ -219,7 +213,6 @@ export function DialogoMover({
         datos: {
           descuentoUsd: datos.descuentoUsd,
           fechaLimitePago: datos.fechaLimitePago,
-          cohorteDestinoId: datos.cohorteDestinoId,
           fechaSeguimiento: datos.fechaSeguimiento,
         },
       });
@@ -415,31 +408,6 @@ export function DialogoMover({
                 />
               ) : null}
 
-              {campo === "cohorte_destino" ? (
-                cohortes.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No hay próxima cohorte creada. Pídele a quien administra que la cree en la pestaña Programa.
-                  </p>
-                ) : (
-                  <Select
-                    value={datos.cohorteDestinoId ?? null}
-                    items={cohortes.map((c) => ({ value: c.id, label: c.nombre }))}
-                    onValueChange={(v: string | null) => setDatos((d) => ({ ...d, cohorteDestinoId: v }))}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Elige la cohorte" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cohortes.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          {c.nombre}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )
-              ) : null}
-
               {campo === "motivo" ? (
                 <Select
                   value={datos.motivoLibre ? OTRO_MOTIVO : (datos.motivoId ?? null)}
@@ -608,7 +576,6 @@ const NOMBRE_DE_REQUISITO: Record<CodigoRequisito, string> = {
   llamada_fallida: `La llamada quedó como «${ETIQUETA_DE_RESULTADO.no_show}» o «${ETIQUETA_DE_RESULTADO.cancelada}»`,
   valor_vendido: "Tiene valor vendido",
   fecha_limite_pago: "Tiene fecha límite de pago",
-  cohorte_destino: "Tiene la cohorte a la que quiere entrar",
   fecha_seguimiento: "Tiene próximo contacto",
   abono: "Tiene un abono",
   saldo_pendiente: "Queda saldo por pagar",

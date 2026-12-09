@@ -96,7 +96,6 @@ export const SEGMENTOS_DE_RUTA = new Set([
   "perfil",
   "ping",
   "programa",
-  "proxima-cohorte",
   "proyeccion-roas",
   "recursos",
   "reporte",

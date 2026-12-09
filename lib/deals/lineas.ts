@@ -128,7 +128,7 @@ async function escribirDerivados(tx: Db, dealId: string, actor: Actor): Promise<
       ? null
       : (vendidas.reduce((centavos, f) => centavos + Math.round(Number(f.linea.valorVendidoUsd) * 100), 0) / 100).toFixed(2);
   }
-  // Un deal sin líneas de cupo conserva la cohorte (p. ej. próxima cohorte).
+  // Un deal sin líneas de cupo conserva la cohorte.
   if (cupos.length > 0) cambios.cohortId = cohorte!.cohortId;
   await editarConRastro(
     {
@@ -342,32 +342,6 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
   );
   await actualizarVentaTrasCambiarLineas(tx, entrada.deal.id, entrada);
   return { linea: nueva, fechaLimiteAjustada };
-}
-
-export async function cambiarSkuDeLineaConCupo(tx: Db, entrada: {
-  deal: FilaDeal; cohortId: string;
-} & Actor) {
-  const linea = await lineaConCupoVigente(tx, entrada.deal.id);
-  if (!linea) return asegurarLineaConCupo(tx, entrada);
-  const [origen] = await tx.select({ slug: skus.slug }).from(skus).where(eq(skus.id, linea.skuId));
-  const [mismoNombre] = origen
-    ? await tx.select({ sku: skus }).from(skus)
-      .where(and(
-        eq(skus.programId, entrada.deal.programId), eq(skus.cohortId, entrada.cohortId),
-        eq(skus.slug, origen.slug), eq(skus.activo, true), eq(skus.cuentaComoCupo, true),
-      ))
-    : [];
-  const sku = mismoNombre?.sku ?? await skuConCupoDeCohorte(tx, entrada.deal.programId, entrada.cohortId);
-  await editarConRastro(
-    {
-      db: tx, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: entrada.actorId,
-      etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", reversionId: entrada.reversionId,
-    },
-    linea.id, { skuId: sku.id, precioListaUsd: sku.precioListaUsd },
-  );
-  await escribirDerivados(tx, entrada.deal.id, entrada);
-  await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, entrada);
-  return { ...linea, skuId: sku.id, precioListaUsd: sku.precioListaUsd };
 }
 
 /** Anula una línea (y sus abonos) y reajusta la fecha límite al inicio de clases que queda. */

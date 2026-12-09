@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray } from "drizzle-orm";
 import {
   abonos,
   calls,
@@ -17,7 +17,7 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
-import { destinosDeCorreccion, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, siguientesDe, transicion, type EtapaDeal, type PendienteDeal } from "@/lib/deals/etapas";
+import { destinosDeCorreccion, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE_HISTORICO, siguientesDe, transicion, type EtapaDeal, type PendienteDeal, type PendienteHistorico } from "@/lib/deals/etapas";
 import type { ActorDeDeal } from "@/lib/deals/permiso";
 import { eventosDeshacibles, idDelGrupo, type EventoDeshacible } from "@/lib/deshacer/deshacer";
 import { leerHechos } from "@/lib/deals/mover-etapa";
@@ -29,7 +29,7 @@ import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-d
 import { duenosPosibles } from "@/lib/deals/duenos";
 import { esAtendidaSinGrain } from "@/lib/queries/sin-grain";
 import { descuentosDeDeals, saldosDeDeals, type DescuentoDeDeal, type SaldoDeDeal } from "@/lib/queries/saldo";
-import { columnasCohorteConEstado, estadoDeCohorteSql } from "@/lib/cohortes/estado";
+import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
 import { esEtapaVendida } from "@/lib/deals/etapas";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { inboxDelPrograma, type MotivoAtencion } from "@/lib/queries/inbox";
@@ -245,9 +245,6 @@ export interface FichaDeDeal {
   vendido: boolean;
   /** `inicioClases`: nulo si la cohorte futura esta "por definir" (ticket 227). */
   cohorte: { id: string; codigo: string; inicioClases: string | null } | null;
-  /** Destino legado de un pendiente Próxima Cohorte anterior al ticket 231. */
-  cohorteDestino: { id: string; codigo: string; inicioVentas: string | null } | null;
-  cohorteDestinoTexto: string | null;
   acuerdoPago: string | null;
   fechaLimitePago: string | null;
   /**
@@ -650,7 +647,6 @@ export async function fichaDeDeal(
 
   const idsDeCohortes = [
     deal.cohortId,
-    deal.cohorteDestinoId,
     ...cambiosFilas.flatMap((c) => CAMPOS_COHORTE.has(c.campo) ? [c.valorAnterior, c.valorNuevo] : []),
   ].filter((x): x is string => x != null && UUID_DE_BITACORA.test(x));
   // Con la seleccion de lectores: el inicio de clases de cada ciclo sale de sus SKUs (ADR 0151).
@@ -673,8 +669,9 @@ export async function fichaDeDeal(
     if (CAMPOS_COHORTE.has(campo)) return cohorteDeId(valor)?.codigo ?? "—";
     if (CAMPOS_MOTIVO.has(campo)) return nombreDeMotivo(valor) ?? "—";
     if (campo === "etapa" && valor in NOMBRE_DE_ETAPA) return NOMBRE_DE_ETAPA[valor as EtapaDeal];
-    if ((campo === "pendiente" || campo === "pendientePuesto" || campo === "pendiente_puesto") && valor in NOMBRE_DE_PENDIENTE) {
-      return NOMBRE_DE_PENDIENTE[valor as PendienteDeal];
+    if ((campo === "pendiente" || campo === "pendientePuesto" || campo === "pendiente_puesto") && valor in NOMBRE_DE_PENDIENTE_HISTORICO) {
+      // Historia: una fila vieja del `change_log` conserva «Próxima cohorte» (ADR 0153) y se sigue leyendo con su nombre.
+      return NOMBRE_DE_PENDIENTE_HISTORICO[valor as PendienteHistorico];
     }
     if (CAMPOS_FECHA.has(campo) && !Number.isNaN(new Date(valor).getTime())) return fechaHoraEnBogota(valor);
     return valor;
@@ -741,7 +738,6 @@ export async function fichaDeDeal(
     idsDePlataformas.length > 0 ? await db.select().from(plataformasPago).where(inArray(plataformasPago.id, idsDePlataformas)) : [];
 
   const cohorte = cohorteDeId(deal.cohortId);
-  const cohorteDestino = cohorteDeId(deal.cohorteDestinoId);
   const cohorteDelTicket = cohorte;
   const valorVendidoUsd = deal.valorVendidoUsd == null ? null : Number(deal.valorVendidoUsd);
   const [precioDelTicket, descuentos] = await Promise.all([
@@ -802,10 +798,6 @@ export async function fichaDeDeal(
     // deal con abonos en cualquier etapa: un perdido con abono seguia "vendido" solo en esta ficha.
     vendido: esEtapaVendida(deal.etapa),
     cohorte: cohorte ? { id: cohorte.id, codigo: cohorte.codigo, inicioClases: cohorte.fechaInicioClases } : null,
-    cohorteDestino: cohorteDestino
-      ? { id: cohorteDestino.id, codigo: cohorteDestino.codigo, inicioVentas: cohorteDestino.fechaInicioVentas }
-      : null,
-    cohorteDestinoTexto: deal.cohorteDestinoTexto,
     acuerdoPago: deal.acuerdoPago,
     fechaLimitePago: deal.fechaLimitePago,
     fechaLimiteSugerida,
@@ -906,7 +898,6 @@ export async function fichaDeDeal(
 
 /** Lo que los formularios de la ficha ofrecen, todo acotado al programa del deal. */
 export interface OpcionesDeFicha {
-  cohortesDestino: { id: string; nombre: string }[];
   motivos: { id: string; nombre: string; tipo: string; pideTexto: boolean }[];
   plataformas: { id: string; nombre: string }[];
   enlacesDePago: EnlaceDeLaPantalla[];
@@ -918,14 +909,8 @@ export async function opcionesDeFicha(
   db: Db,
   programId: string,
   ownerActualId: string | null,
-  cohorteActualId: string | null,
   yaLeido?: { enlacesDePago?: EnlaceDeLaPantalla[] },
 ): Promise<OpcionesDeFicha> {
-  const hoy = hoyEnBogota();
-  const cohortesFilas = await db
-    .select(columnasCohorteConEstado(hoy))
-    .from(cohorts)
-    .where(and(eq(cohorts.programId, programId), ne(estadoDeCohorteSql(hoy), "cerrado")));
   const motivosFilas = await db.select().from(motivos).where(eq(motivos.activo, true));
   const plataformas = (await plataformasDelPrograma(db, programId)).map((p) => ({ id: p.id, nombre: String(p.nombre) }));
   const enlacesDePago = yaLeido?.enlacesDePago ?? await enlacesDePagoVigentes({ programId }, db);
@@ -939,10 +924,6 @@ export async function opcionesDeFicha(
   }
 
   return {
-    cohortesDestino: cohortesFilas
-      .filter((c) => c.estado === "futuro" && c.id !== cohorteActualId)
-      .map((c) => ({ id: c.id, nombre: c.codigo }))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     motivos: motivosFilas.map((m) => ({ id: m.id, nombre: m.nombre, tipo: m.tipo, pideTexto: m.pideTexto })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     plataformas,
     enlacesDePago,

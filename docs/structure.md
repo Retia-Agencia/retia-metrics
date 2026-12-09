@@ -41,7 +41,7 @@ flowchart TD
   CAL --> LLA["Llamada. El closer se entera por su Calendly y por los push de Juanito"]
   LLA --> REG["Fila a mano en Registro de llamadas<br/>Show Sí/No, Cierre Sí/No, notas"]
   REG -->|"cierra"| EST["Fila en Estudiantes de la cohorte<br/>comprobante al grupo de WhatsApp"]
-  REG -->|"no cierra"| FU["Follow up, reagenda, rechazo o próxima cohorte, en texto libre"]
+  REG -->|"no cierra"| FU["Follow up, reagenda, rechazo o paso a otro ciclo, en texto libre"]
   EST --> CART["Cartera repartida en cuatro lugares sin dueño"]
 ```
 
@@ -194,9 +194,8 @@ Los pendientes son tres (ADR 0070, ampliado por ADR 0072):
 |---|---|---|---|---|
 | Re-agenda | la cita falló o hace falta otra llamada | Calendly en Agendado; el dueño en Atendido con motivo | una cita nueva lleva el deal a Agendado | `alerta` |
 | Seguimiento | hay que volver a contactar en una fecha | el dueño en Calificado, Atendido o Compromiso Verbal; también el retroceso | un cambio de etapa o un hecho que retoma el deal | `info` |
-| Próxima Cohorte | quiere entrar a otra cohorte: la asignada (`cohorte_destino_id`) o, si todavía no existe, la que dice `cohorte_destino_texto` en texto libre (293) | el closer desde Anotar | se muda solo cuando su cohorte destino se activa (`activarCohorte`), o al asignarle la activa desde la pantalla Próxima cohorte (ADR 0104, 297); también cualquier cambio de etapa (agendar incluido) o Corregir, que restaura el texto desde `change_log` | `neutro` |
 
-Poner un pendiente no cambia la etapa. Todo cambio de etapa lo limpia por defecto. Re-agenda guarda el resultado de la llamada y Seguimiento exige fecha. Elegir **Próxima cohorte** nunca cambia `cohort_id` en el acto (ADR 0104, enmienda del 231): pone el pendiente con la cohorte futura elegida o, si la cohorte todavía no existe, con `cohorte_destino_texto` obligatorio. Mientras espera, el deal cuenta en su cohorte de origen y no sale en el Kanban: vive en la pantalla **Próxima cohorte** del programa (vistas Sin cohorte asignada y Con cohorte asignada), donde se le asigna cohorte. Al activarse la cohorte destino, `activarCohorte` lo muda por `cambiarCohorteDelDeal` en la misma transacción, **conserva la etapa** y deja nota con origen, destino y etapa. La base lo garantiza con el CHECK `deals_esperando_corte_con_texto` (migraciones 0100 y 0101): el texto solo vive con este pendiente, y el pendiente sin destino exige texto. El texto lo escribe una persona y nada empareja con él. No hay reloj que quite los otros pendientes: lo vencido aparece como alerta al leer (ADR 0070).
+Poner un pendiente no cambia la etapa. Todo cambio de etapa lo limpia por defecto. Re-agenda guarda el resultado de la llamada y Seguimiento exige fecha. Próxima cohorte se retiró (ADR 0153): pasar a otro ciclo = Cambiar SKU; si el ciclo no tiene SKU todavía, Seguimiento con la fecha en que abren ventas (ADR 0153). No hay reloj que quite los otros pendientes: lo vencido aparece como alerta al leer (ADR 0070).
 
 ### 3.1 La tabla de transiciones
 
@@ -234,9 +233,8 @@ Poner un pendiente no cambia la etapa. Todo cambio de etapa lo limpia por defect
 | PS1 | Atendido | Seguimiento | closer | fecha de seguimiento |
 | PS2 | Calificado | Seguimiento | closer | contacto previo y fecha |
 | PS3 | Compromiso Verbal | Seguimiento | closer | fecha de seguimiento |
-| PC | setteo, Agendado, Atendido o Compromiso Verbal | ninguno | closer | pone el pendiente con la cohorte futura elegida o, sin ella, con el texto obligatorio (293); nunca cambia la cohorte en el acto ni la etapa. La mudanza la hace `activarCohorte` (ADR 0104) |
 
-PC ya no es una flecha del motor aunque conserva su id de negocio en la pregunta de la etapa. RET se retiró: no existe una mudanza diferida por contacto.
+PC se retiró con la pantalla Próxima cohorte (ADR 0153). RET se retiró: no existe una mudanza diferida por contacto.
 
 CORR es una flecha sintética y no una fila de `TRANSICIONES`: `destinosDeCorreccion` ofrece todas las etapas salvo la
 actual, las dos Ganado y Cierre perdido; desde Ganado o Cierre perdido no ofrece ninguna. El botón **Corregir etapa**
@@ -274,7 +272,6 @@ Después de una llamada atendida, una sola pregunta decide el siguiente paso (AD
 | Compromiso | Compromiso Verbal | valor vendido, área y fecha límite | E10 |
 | Seguimiento | se queda en Atendido con Seguimiento | fecha de seguimiento | PS1 |
 | Otra llamada | se queda en Atendido con Re-agenda | motivo | PR2 |
-| Próxima cohorte | se queda en Atendido con el pendiente; se muda al activarse su cohorte (ADR 0104) | cohorte destino, o el texto de la cohorte si no existe (293) | PC |
 | Perdido | Cierre perdido | motivo | P |
 
 Una llamada `no_show` o `cancelada` sobre Agendado pone Re-agenda por PR1. Una cita nueva limpia Re-agenda: en Agendado usa E7 y desde Atendido con pendiente usa E9. Grain o la confirmación manual de que ocurrió llevan Agendado a Atendido por E8.
