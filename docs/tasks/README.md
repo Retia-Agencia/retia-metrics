@@ -778,6 +778,7 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [x] | 532 | [Cobertura del MCP: cada capacidad pendiente se expone o queda fuera con razón](./532-mcp-cobertura-de-lo-pendiente.md) | 386 | done · 9-dic · #259: 13 acciones expuestas y 46 fuera con razón; los clientes se reconectan una vez · antes: en curso · 9-dic · construido en la rama 532-mcp-cobertura (falta el merge). Mani aprobó: 13 se exponen y 46 quedan fuera con razón |
 | [ ] | 533 | [Deals carga por columna y monta solo lo visible](./533-deals-carga-por-columna.md) | 526, 528 | en main · 9-dic · PR #264: primera página de 40 por columna con cifras de la columna entera, el resto al bajar, columnas virtualizadas; la página del MCP busca también por teléfono y cédula · recorrido local hecho · producción 9-dic: 59 tarjetas montadas de 2.204, 1.791 nodos, documento de 420 KB · falta el p95 del servidor |
 | [ ] | 534 | [Próxima cohorte se retira: pasar de ciclo es cambiar el SKU](./534-proxima-cohorte-se-retira.md) | 512, 525 | en curso · 9-dic · ADR 0153: sin pendiente, pantalla ni herramientas; Cambiar SKU o Seguimiento si el ciclo no existe |
+| [ ] | 535 | [Código muerto y textos del modelo viejo de cohortes](./535-codigo-muerto-tras-skus.md) | 534 | en curso · 9-dic · archivos, acciones y campos sin lector; textos que piden crear o activar una cohorte |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)
 
