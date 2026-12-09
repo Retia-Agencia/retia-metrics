@@ -121,7 +121,11 @@ función de la pantalla); con `modo: manual` solo guardan día, hora y link de u
 son de Bogotá. La vista previa no reserva nada: lee el evento (closer o round robin), comprueba que la hora siga libre y dice
 en `aviso` qué se creará (invitado, fecha y hora, evento) y que no se deshace con `deshacer_evento`; en `reagendar_llamada`
 avisa además que cancelará la cita vieja en Calendly. La reserva ocurre al confirmar; la cancelación de la cita vieja y de
-las reemplazadas ocurre después de confirmar, como en `marcar_fallida`, y si falla queda una nota en el deal. Solo las usa
+las reemplazadas ocurre después de confirmar, como en `marcar_fallida`, y si falla queda una nota en el deal. Si la
+transacción falla después de que Calendly aceptó la reserva, la reserva NO se cancela: el webhook de Calendly la registra y
+la cuelga del deal, y es la fuente de verdad de las citas (Mani, 9-dic). La fila rechazada dice en `aviso` que la cita sí
+quedó y que no se vuelva a agendar, y el deal recibe una nota por si el webhook no llega (ticket 530,
+`avisandoReservaSinRegistrar`). Solo las usa
 quien trabaja leads (`trabajaLeads`): un gerente sin `operaComoCloser` no.
 
 `editar_deal` cambia el descuento de la venta (con motivo si el deal ya vendió) y el motivo de un Cierre Perdido, con el
