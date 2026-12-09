@@ -3,7 +3,7 @@ id: 280
 etapa: llamadas
 serves: "Agendar, reagendar y cancelar desde el CRM crea, mueve y cancela la cita real en Calendly, con su Meet y su correo al lead, en cualquier estado del deal (Nicolás y Daniel, grupo Nuevos closers Retia, 14 y 19-oct; Mani, 19-oct)"
 depends: []
-status: en main
+status: done  # 9-dic: 20 reagendas reales de closers desde el CRM, confirmadas por los webhooks de Calendly
 ---
 
 # 280 — El CRM agenda, reagenda y cancela en Calendly
@@ -72,6 +72,21 @@ cualquier momento.
 - Sin probar: cancelar un evento pasado (documentado como `Event in the past`).
 - Residuo en producción: la llamada suelta cancelada `0953a21e-f3e8-4151-a045-187e7c084615` (Confianza, sin deal),
   anulada el 19-oct con rastro (motivo: cita de prueba del spike).
+
+## Uso real en producción (9-dic, solo lectura, orquestadora «Operación del closer»)
+
+Las reagendas reales desde el CRM ya ocurrieron y reemplazan la reagenda de prueba con Nicolás:
+- **20 reagendas hechas por closers desde la ficha** desde el 19-oct (`change_log` de `calls.resultado` → `reagendada`
+  con `user_id` de persona, sin developer): Nicolás 10, Dana 5, Andrea 4, Maru 1. Las de Mani del 2-dic son el relleno
+  `relleno_reagenda`, no cuentan.
+- **La cita nueva existe en Calendly una sola vez:** en 15 de las 20, la llamada nueva nace en el mismo minuto con huella
+  `calendly:<uuid>` y ninguna otra fila con esa huella (sin duplicado entre la escritura del CRM y el webhook). Las 5
+  restantes, de octubre y noviembre, no tienen huella: se pusieron fuera de Calendly.
+- **Calendly lo confirma con sus propios webhooks** (`sobres_crudos`, origen `calendly`): la cita nueva llega con su
+  Google Meet (las dos de Andrea del 8-dic y la del 1-dic), y la vieja futura llega cancelada con `canceler_type: host`
+  (revisadas cinco: 3c0b2731, 3af6a9cf, 82b24edc, 73e7224e, 6efd5d31), que es la cancelación del CRM con el token del owner.
+- **Recorrido del diálogo en `dev:local`:** el selector abre, pero en local no puede reservar porque el token de Calendly es
+  falso (401, recorrido del 153 el 8-dic). El uso real de cuatro closers en producción reemplaza la reserva local.
 
 ## Done cuando
 
