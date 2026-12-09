@@ -20,7 +20,9 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
   Su usuario se desactivó el 9-dic. Sus 2 deals ganados quedan a su nombre como histórico (Mani): la venta y la comisión son de
   quien vendió. Uno tiene saldo vencido y nadie que lo cobre (`91bc479b`, Comunícate con Confianza).
 - **Desactivar a alguien solo le cierra la entrada:** sus deals abiertos siguen a su nombre, nadie recibe el aviso y no aparecen
-  como «sin dueño». No hay traspaso; propuesto a Mani el 9-dic.
+  como «sin dueño». No hay traspaso. Mani lo dejó para después (9-dic): que Desactivar
+  pida destino por programa para los deals abiertos (otra persona o sin dueño) y liste las citas futuras; el cobro de ventas con
+  saldo va en una segunda entrega. Hacerlo antes de que salga un closer con deals abiertos.
 - Los recorridos con cuentas ajenas no se hacen: se usa `dev:local` con el usuario sembrado del mismo rol.
 - La alerta de Health de Comunícate con Confianza se deja sonar (Mani, 8-dic).
 - **Cerrado, no volver a preguntar:** TRM del 3 y 8-sep (cargada, `tasas_cambio` empieza el 27-ago), `test:humo` (Mani decidió no correrlo)
