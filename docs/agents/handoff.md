@@ -25,7 +25,7 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Paso 5 (borrar lo muerto); después 7, 8, 9 y 10 |
-| Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Solo falta la 10: la confirmación del ROAS proyectado |
+| Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 32 abiertos; el estado está en cada archivo |
 
 ## Con fecha

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
 import { cifrasDeProyeccion } from "@/lib/pauta/cifras-de-proyeccion";
-import type { ProyeccionDeRoas, ProyeccionGuardada } from "@/lib/queries/proyeccion-roas";
+import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import { cifrasDelSemaforo, motivoSinCosto } from "@/lib/semaforo/cifras-del-semaforo";
 import type { MetricaSemaforo } from "@/lib/semaforo/semaforo";
 
@@ -69,15 +69,11 @@ const proyeccion = (o: Partial<ProyeccionDeRoas> = {}): ProyeccionDeRoas => ({
   roasAHoy: { valor: 6.1, base: 10, faltan: 0, motivo: null },
   citasPendientes: 18, ultimaCitaEn: new Date("2026-11-20T15:00:00Z"), ...o,
 });
-const guardada = (o: Partial<ProyeccionGuardada>): ProyeccionGuardada => ({
-  dia: "2026-11-03", desde: "2026-10-27", hasta: "2026-11-02", roasProyectado: 7.2, motivo: null, citasPendientes: 5,
-  confirmadaEn: new Date(), roasReal: 6.8, ...o,
-});
 const objetivoRoas: ObjetivoDeCohorte = { id: "o", cohortId: "c", area: "paid", metrica: "roas", meta: 8, aceptable: 5, moneda: null, activo: true };
 
 describe("419: la proyección del ROAS como dos Cifras", () => {
   it("ROAS a hoy: parcial con las citas pendientes, partes y estado por objetivo", () => {
-    const { aHoy } = cifrasDeProyeccion({ proyeccion: proyeccion(), historial: [], objetivos: [objetivoRoas], hoy: "2026-11-20" });
+    const { aHoy } = cifrasDeProyeccion({ proyeccion: proyeccion(), objetivos: [objetivoRoas], hoy: "2026-11-20" });
     expect(aHoy.textoDelValor).toBe("6,1×");
     expect(aHoy.etiquetas).toEqual(["Parcial"]);
     expect(aHoy.linea).toEqual({ antes: "", cifra: "18", despues: " citas de pauta pendientes" });
@@ -85,19 +81,17 @@ describe("419: la proyección del ROAS como dos Cifras", () => {
     expect(aHoy.explicacion.formula.conLosNumeros).toBe("Con los números de esta cifra: USD 12.200,00 ÷ USD 2.000,00 = 6,1×");
   });
 
-  it("ROAS proyectado: la última confirmada contra lo real y los supuestos de cada closer", () => {
+  it("ROAS proyectado: su valor y los supuestos de cada closer", () => {
     const { proyectado } = cifrasDeProyeccion({
       proyeccion: proyeccion(),
-      historial: [guardada({ dia: "2026-10-27", roasProyectado: 5, roasReal: 5.5 }), guardada({}), guardada({ dia: "2026-11-04", roasReal: null })],
       objetivos: [], hoy: "2026-11-20",
     });
     expect(proyectado.textoDelValor).toBe("8,3×");
-    expect(proyectado.linea).toEqual({ antes: "Proyectado el 3-nov: ", cifra: "7,2×", despues: " · real: 6,8×" });
     expect(proyectado.explicacion.lectura.some(([r, t]) => r === "Maru" && t.includes("con la tasa del programa"))).toBe(true);
   });
 
   it("un proyectado que no se puede calcular dice por qué", () => {
-    const { proyectado } = cifrasDeProyeccion({ proyeccion: proyeccion({ valor: null, motivo: "Falta el gasto de 3 días del periodo" }), historial: [], objetivos: [], hoy: "2026-11-20" });
+    const { proyectado } = cifrasDeProyeccion({ proyeccion: proyeccion({ valor: null, motivo: "Falta el gasto de 3 días del periodo" }), objetivos: [], hoy: "2026-11-20" });
     expect(proyectado.textoDelValor).toBe("—");
     expect(proyectado.explicacion.lectura[0][1]).toContain("Falta el gasto de 3 días del periodo");
   });
