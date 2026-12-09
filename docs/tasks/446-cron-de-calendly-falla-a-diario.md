@@ -3,7 +3,7 @@ id: 446
 etapa: operacion
 serves: "docs/estudio-rendimiento-y-conexion.md §11 · vercel logs --status-code 5xx, 8 al 14-nov"
 depends: []
-status: en curso  # 8-dic (auditoría): arreglo del TypeError en main (b4ba446b, 14-nov); falta la pieza 4 (`reconciliarCalendly` sigue bajando `respuestas`) y confirmar el 200 en Vercel
+status: en main  # 8-dic (noche): pieza 4 en main con #246; falta ver el 200 del cron del 9-dic 13:00 UTC
 ---
 
 # 446 — El cron de Calendly falla todos los días
@@ -41,6 +41,15 @@ un test con una cita cuyo deal está anulado, otra con el deal en Completo y otr
 
 - **8-dic (auditoría del tracker):** el arreglo de los puntos 1 a 3 está en main desde el 14-nov (`b4ba446b`: `lib/calendly/colgar-llamada.ts` y `lib/calendly/reconciliar.ts` ya no se caen por una cita cuyo deal no está abierto; tests en `tests/calendly-reconciliar.test.ts` y `tests/cron-calendly.test.ts`). Posteriores a esa fecha, `reconciliar.ts` y la ruta del cron no se tocaron. La pieza 4 sigue sin hacer: `lib/calendly/reconciliar.ts:203` aún selecciona `submissions.respuestas` completa. El 200 diario en producción no se pudo verificar (la auditoría no tiene los logs de Vercel): sin fuente verificada.
 
+- **8-dic (noche, orquestadora Operación del closer):** pieza 4 en main con #246 (`b5bcb6b9`, CI verde; hija en Sonnet, revisor Claude en sesión
+  fresca porque Codex no tenía cuota). `reconciliarCalendly` ya no baja `respuestas`: lee `(lead_id, uuid, link)` en SQL con la
+  columna generada `calendly_invitado_uuid` (0165) y el link con `jsonb_path_query`. **Paridad en producción antes del cambio
+  (solo lectura, 9.776 envíos):** la lógica vieja (`linksConUuid` en memoria) y la nueva dan las mismas 1.585 citas
+  (588, 803 y 194 por programa), con el mismo uuid, el mismo link y los mismos leads; ningún envío trae dos uuid. Lo que se deja de
+  bajar: 1,8 MB de `respuestas` con cita de 8,7 MB en total por corrida del cron. Techo nombrado con `ponytail:` (un uuid por
+  envío, la misma definición de `dealDelEnvioConLaCita`). **Cron en producción:** `vercel logs --query cron/calendly
+  --since 14d` da 200 en las 14 corridas del 25-nov al 8-dic (13:00 UTC); el TypeError no volvió desde el arreglo del 14-nov.
+
 ## Done cuando
 - [x] Test de regresión con los tres casos; verde (rojo con el mismo TypeError sin el arreglo, 14-nov).
 - [x] Qué dejó de reconciliarse entre el 8 y el 14-nov (producción, solo lectura, 14-nov noche): casi nada. Llamadas de
@@ -48,6 +57,8 @@ un test con una cita cuyo deal está anulado, otra con el deal en Completo y otr
       14-nov 22:32, futura). Desde el 8-nov nacieron 114 llamadas ya colgadas de su deal (Tactical 85, Confianza 29,
       Comunicarte 42): el webhook hizo el trabajo y el cron era solo la red diaria. No hay nada que re-correr; las 3
       sueltas las toma el cron en su primera pasada con el arreglo, o un closer desde el Inbox.
-- [ ] `reconciliarCalendly` ya no selecciona `respuestas` completa; mismas cifras antes y después en producción (solo lectura).
+- [x] `reconciliarCalendly` ya no selecciona `respuestas` completa; mismas cifras antes y después en producción (solo lectura).
+      *8-dic: #246 (`b5bcb6b9`); paridad 1.585 citas idénticas con la consulta exacta que entró (ver Avance).*
 - [ ] El cron responde 200 al día siguiente del despliegue (`vercel logs --query cron/calendly`).
+      *Falta solo la corrida del 9-dic 13:00 UTC (8 a. m. Bogotá), la primera con #246: `vercel logs --environment production --query cron/calendly --since 24h`. Si da 200, se marca y el ticket pasa a `done`. Las 14 corridas previas (25-nov a 8-dic) dieron 200.*
 - [x] Typecheck, lint, tests del cambio (77 verdes); tracker y `status:` iguales (siguen `todo`: faltan las dos casillas de producción).
