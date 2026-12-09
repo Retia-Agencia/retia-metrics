@@ -90,17 +90,17 @@
   por moneda es una regla del Hub y vive en `lib/hub/cifras-de-todos.ts`, nunca en la página. Deuda viva que no se
   copia: `resumen_del_hub` recompone la vista por su cuenta (A-04) y `totales` sigue en `app/(app)/hub/page.tsx` (A-11).
 - **Las capas van en una sola dirección: `app` → `components` → `lib` → `lib/db`.** (1) `lib/**` no importa
-  `@/components/**` ni `@/app/**`. (2) `components/**` no importa `@/lib/db`: los datos llegan por props desde la página; de
-  `app/` solo importa server actions (`acciones*.ts`), que es el patrón de Next. (3) `app/**` no importa `drizzle-orm`: la
-  consulta va a `lib/`. (4) `lib/deals/**` no tiene ciclos ni `await import(`. Medido el 9-dic, lo incumplen 6 archivos de
-  (1), 5 de (2), 14 de (3) y el núcleo de dinero en (4): son deuda (A-02, A-06, A-07, A-11) y no se suma otro. Todavía no hay
-  lint que lo vigile; cuando entre (A-17), cada excepción se nombra ahí con el hallazgo que la cerrará y el ticket que la
-  cierra la borra.
+  `@/components/**` ni `@/app/**`, tampoco tipos. (2) `components/**` no importa `@/lib/db` ni `drizzle-orm`, salvo tipos: los
+  datos llegan por props desde la página; de `app/` solo importa server actions (`acciones*.ts`), que es el patrón de Next.
+  (3) `app/**` no importa `drizzle-orm`: la consulta va a `lib/`. (4) `lib/deals/**` no tiene ciclos ni `import()`. Lo vigila
+  `eslint.config.mjs`, donde cada excepción es deuda nombrada con el hallazgo de la auditoría del 9-dic que la cierra: quien lo
+  cierra borra su línea, y no se agrega otra.
 - **La raíz de `lib/` es una lista cerrada:** `errors.ts`, `errors-zod.ts`, `format.ts`, `periodo.ts`, `rangos.ts`,
   `dias-habiles.ts`, `claves-de-fecha-lista.ts`, `nav.ts`, `filtros-alias.ts`, `programa-preferido.ts`,
   `programa-preferido-servidor.ts`, `identificadores.ts`, `monedas.ts`, `utils.ts` (solo `cn`). Un archivo nuevo va a la
   carpeta de su dominio (tabla en `restricciones.md#organizacion-por-dominio`). Los demás que hoy están en la raíz sobran y se
-  mudan al tocarlos; sacar uno de la lista es libre, sumar uno exige decir por qué no tiene dominio.
+  mudan al tocarlos; sacar uno de la lista es libre, sumar uno exige decir por qué no tiene dominio. Lo vigila `eslint.config.mjs`
+  (`retia/raiz-de-lib-cerrada`).
 - **Un paquete no se instala antes del codigo que lo usa.** Instalar por adelantado es
   abstraccion especulativa (ADR 0006).
 - **Dentro de una plantilla `sql` de drizzle, las columnas salen SIN calificar.**

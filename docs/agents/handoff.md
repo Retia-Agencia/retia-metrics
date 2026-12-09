@@ -13,7 +13,7 @@ Seguimos con el CRM de Retia (sesión de Mani, orquestadora; hijas en Sonnet, un
 Lee AGENTS.md y las entradas «8-dic (noche, 5)…», «8-dic (noche, 4)…», «8-dic (noche, 3)…», «8-dic (noche) · 525 implementado…» y «8-dic (tarde) · C2 del MCP…» en Memory de docs/agents/handoff.md. main tiene todo lo de esas entradas.
 Reglas de trabajo: la hija en worktree rebasa sobre origin/main y abre el PR sin mergear y sin tests en local; la padre lee el diff, espera el CI verde y mergea.
 Un cambio solo de docs va con commit directo a main, sin PR (Mani, 8-dic). Las migraciones las aplica la padre con el ok de Mani y el SQL leído.
-Sigue (9-dic): auditoría del repo en docs/auditoria-2026-12-09/00-indice.md, paso 3 en adelante (los pasos 1 y 2 están en main); medir la fase 1 del 526 (24 h de `vercel logs --query costo` desde el deploy de fb0d9c60, 8-dic 14:46, buscar `identicas > 0`) y arrancar su fase 2; el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
+Sigue (9-dic): auditoría del repo en docs/auditoria-2026-12-09/00-indice.md, paso 4 en adelante (los pasos 1 a 3 están hechos); medir la fase 1 del 526 (24 h de `vercel logs --query costo` desde el deploy de fb0d9c60, 8-dic 14:46, buscar `identicas > 0`) y arrancar su fase 2; el 525 está hecho (ADR 0151: meta, ventana y clases son del SKU); el test de la guarda 0176 ya se borró (#229);
 guía de onboarding del MCP (sumar O2, O3, lecturas students y horas_disponibles, objetivos, umbrales, programa y setter);
 dependabot mayores #159 a #161 (vitest 5, @types/node 24, googleapis 191) como ticket aparte.
 Esperan a Mani: test:humo del 433;
@@ -24,6 +24,12 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 9-dic (tarde, 3) · Auditoría, paso 3 hecho: las capas tienen lint (sesión de Mani)
+- **Qué cambió:** `eslint.config.mjs` prohíbe `lib` → `components`/`app`, la base en `components`, `drizzle-orm` en `app`, ciclos e
+  `import()` en `lib/deals`, y archivos nuevos en la raíz de `lib/`. Hay 46 archivos exentos, cada uno con el hallazgo que lo cierra.
+- **Verificado:** lint sin errores, cada regla cae con una fuente sintética y ninguna excepción sobra (sin ella, su archivo falla).
+- **Cómo retomar:** paso 4 (archivo histórico de docs). Al cerrar un hallazgo, borrar su excepción del lint en el mismo PR.
+
 ### 9-dic (tarde, 2) · Auditoría, paso 2 hecho: reglas que describen el código (sesión de Mani; solo docs, directo a main)
 - **Qué cambió:** `AGENTS.md` pasa de 34 restricciones sueltas a grupos con su guardián al lado, y ya no dice que los leads se leen de
   Sheets. `restricciones.md` tiene la matriz de `lib/`, las fechas en cuatro módulos y siete reglas nuevas (buscar antes de crear, prueba de
@@ -31,7 +37,7 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
   del Hub, la dirección de capas, la lista cerrada de la raíz de `lib/` y las reglas de comentarios, ADR, tickets y docs.
 - **Lo que no se pegó y por qué:** índice de la auditoría, "Cómo se cerró el paso 2" (tests en subcarpetas, escritura del MCP por
   uso, reglas que nombran archivos por crear).
-- **Cómo retomar:** paso 3, guardianes de capa en `eslint.config.mjs` con las excepciones actuales nombradas. Toca código: va por PR.
+- **Cómo retomar:** ver la entrada de arriba.
 
 ### 9-dic (mediodía) · Auditoría del repo en cuatro frentes y paso 1 hecho (sesión de Mani; cuatro auditores en Opus, correcciones en Sonnet)
 - **Qué hay:** `docs/auditoria-2026-12-09/` con `00-indice.md` (diagnóstico, cruces y orden de 14 pasos), `01-arquitectura.md`
