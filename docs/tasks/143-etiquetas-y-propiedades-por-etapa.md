@@ -3,7 +3,7 @@ id: 143
 etapa: NC2
 serves: "comercial.md GC-02, GC-32, §9.2"
 depends: [142, QD-4, QD-10]
-status: en main
+status: done  # 8-dic: recorrido en dev:local como gerente
 ---
 
 > **2-oct (Mani, sesión del 142):** el área declarada al entrar a Atendido (ADR 0072 punto 6) se construye AQUÍ, no
@@ -53,3 +53,19 @@ Que cada etapa tenga sus etiquetas y propiedades, y que un deal sin la propiedad
 Una etiqueta que el código puede calcular (DESATENDIDO, Obsoleto) se **deriva** y no se guarda (ADR 0024);
 una que es juicio del closer o del formulario es una fila de catálogo (ADR 0012). El "sin valor" de cada
 propiedad exigida es una cifra con su lista (137).
+
+## Cierre (8-dic, recorrido de reemplazo en `dev:local`)
+
+Regla de Mani del 8-dic: recorrido con el usuario sembrado del mismo rol (`gerente@retia.local`, `comunicarte-local`).
+Hecho por una hija de la orquestadora «Operación del closer». La propiedad que falta sale en rojo (`text-tono-peligro`) en la
+ficha y en la tarjeta del Kanban («Le falta 1»):
+- Contactado: «Falta registrar un contacto con el lead.» ✅
+- Agendado: «Falta una llamada con fecha.» ✅
+- Compromiso Verbal: «Falta la fecha límite de pago.» (y «Falta el valor vendido» en la cabecera) ✅
+- Ganado Pago Parcial: «Falta la fecha límite de pago.» ✅
+- Cierre perdido sin motivo: «Falta el motivo.» ✅
+- En gestión con dueño: sin aviso, como debe ser.
+
+Ya no aplica de la tabla del 2-oct: **la cohorte** (dejó de ser objeto; se vende un SKU en el deal, ADR 0151) y **el área
+declarada** en Atendido y después (retirada con el origen declarado en el 216, `c9ed9521`, 9-oct). La implementación del
+ticket es `02fd1b80` (2-oct). No se probó la falta de abono en Ganado (la cubre `lib/deals/requisitos.ts` y sus tests).

@@ -3,7 +3,7 @@ id: 156
 etapa: O2
 serves: "docs/anotaciones.md A-34, A-35, A-36, A-37, A-38, A-39 · ADR 0075"
 depends: [155]
-status: en main
+status: done  # 8-dic: recorrido en dev:local; A-35 y A-36 reemplazados después por 423 y 168/176
 ---
 
 # 156 — La operación comercial intuitiva: Transición por etapa destino, alertas en su recuadro, comprobante sin reja y el closer ve lo suyo
@@ -67,3 +67,23 @@ Que un closer nuevo mueva un deal sin memorizar el flujo. Sale de la llamada de 
 - Recorrido en `dev:local` como `mani.closer` y como gerente: mover desde la ficha y arrastrando en el Kanban por
   todas las etapas del seed (153), pegar un comprobante después, y **forjar** la ficha y la consulta de un deal
   ajeno. Consola sin errores. Las anotaciones A-34 a A-39 quedan resueltas con fecha.
+
+## Cierre (8-dic, recorrido de reemplazo en `dev:local`)
+
+Recorrido como `mani.closer` y `gerente@retia.local` en `comunicarte-local` (hija de la orquestadora «Operación del closer»).
+Consola sin errores. Por anotación:
+- **A-34 ✅** Los formularios de llamada dicen «Link de la reunión (opcional)» con la ayuda «Calendly, Meet, Zoom o el que acordaron».
+- **A-35, reemplazada después:** el comprobante volvió a ser obligatorio al registrar el pago (pedido de Michael el 11-nov,
+  ticket 423, `18c897d4`, ADR 0034 enmendado: «Obligatorio. Pega un link o sube el archivo», `components/deals/formulario-abono.tsx:186`).
+  Lo que sigue vivo del 156 se comprobó: un abono sin comprobante (hay 52 migrados) da la alerta «Hay un abono sin comprobante»
+  (hoy en el bloque «Urgente»), y «Agregar comprobante» (antes «Pegar comprobante») lo escribe con rastro
+  («Abono editado · Comprobante») y la alerta se va.
+- **A-36, reemplazada después:** las alertas van apiladas encima de Transición (`app/(app)/p/[programa]/deals/[id]/page.tsx:129-130`)
+  y sin alertas el bloque desaparece; «Nada pendiente» se quitó el 9-oct (`8e8a9379`) y la ficha se rehízo en el 168 y el 176.
+- **A-37 ✅** Un botón por etapa destino, con su descripción; «Ganado · registrar pago» es uno solo; Anotar, Corregir etapa y A futuro
+  aparte. Movidos desde la ficha: Agendado → Atendido («¿Cómo va la cita? · Terminó») y Contactado → Cierre perdido (exige motivo).
+- **A-38 ✅** Soltar una tarjeta en otra columna del Kanban abre el mismo pop-up que el botón de la ficha. Matiz (anotado para Mani,
+  sin ticket): Registrado → En gestión por arrastre ofrece dos respuestas («Registrar contacto» y «Lo estoy trabajando») y el
+  botón de la ficha abre directo la segunda.
+- **A-39 ✅ forjada:** como `mani.closer`, la ficha de un deal de Carlos da 404; el Kanban con `?owner=<Carlos>` redirige a
+  `?closer=` y muestra solo los 72 de Mani; como gerente, la misma ficha abre.
