@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { abonos, calls, dealLineas, skus, dealActividades, dealEtapaHistorial, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma, programs, users } from "@/lib/db/schema";
+import { abonos, calls, dealLineas, skus, dealActividades, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -126,7 +126,6 @@ async function deal(dealId: string) {
 }
 
 const acciones = () => import("@/app/(app)/p/[programa]/deals/[id]/acciones");
-const accionesMover = () => import("@/app/(app)/p/[programa]/deals/acciones");
 
 describe("crear plataforma desde el flujo de abono", () => {
   it("un closer con membresia la crea y vincula al programa del deal", async () => {
@@ -324,26 +323,6 @@ describe("marcar cortesía, forjando la petición", () => {
 });
 
 describe("editar el deal, forjando la peticion", () => {
-  it("mover rechaza un próximo contacto pasado antes de llamar al motor", async () => {
-    const dealId = await nuevoDeal(programaA, closerA);
-    auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
-    const r = await (await accionesMover()).moverDeal({
-      dealId,
-      a: "atendido",
-      pendiente: "seguimiento",
-      datos: { fechaSeguimiento: "2000-01-01" },
-    });
-    expect(r).toMatchObject({ ok: false, status: 400, error: "El próximo contacto tiene que ser una fecha futura." });
-  });
-
-  it("mover un deal de otro programa devuelve 404 y no lo cambia", async () => {
-    const dealId = await nuevoDeal(programaB, closerA);
-    auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
-    const r = await (await accionesMover()).moverDeal({ dealId, a: "agendado", pendiente: "reagenda" });
-    expect(r).toMatchObject({ ok: false, status: 404 });
-    expect((await deal(dealId)).etapa).toBe("atendido");
-  });
-
   it("un closer no se reasigna el deal de otro ni el suyo: el `ownerUserId` del cuerpo no manda", async () => {
     const dealId = await nuevoDeal(programaA, closerA);
     auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
@@ -499,19 +478,6 @@ describe("el paid trafficker no toca deals, forjando la petición (102)", () => 
     const [p] = await db.insert(users).values({ email: "pauta@retiagrowth.com", rol: "paid_trafficker" }).returning();
     return p.id;
   }
-  async function historial(dealId: string) {
-    return db.select().from(dealEtapaHistorial).where(eq(dealEtapaHistorial.dealId, dealId));
-  }
-
-  it("mover: 403 y ni la etapa ni el historial se mueven", async () => {
-    const dealId = await nuevoDeal(programaA, closerA);
-    const antes = (await historial(dealId)).length;
-    auth.mockResolvedValue(sesion(await pauta(), "paid_trafficker", null));
-    const r = await (await accionesMover()).moverDeal({ dealId, a: "agendado", pendiente: "reagenda" });
-    expect(r).toMatchObject({ ok: false, status: 403 });
-    expect((await deal(dealId)).etapa).toBe("atendido");
-    expect(await historial(dealId)).toHaveLength(antes);
-  });
 
   it("anular y registrar una actividad: rechazado y la base quieta", async () => {
     const dealId = await nuevoDeal(programaA, closerA);
@@ -635,16 +601,18 @@ describe("paid trafficker con «Opera como closer»: el programa operativo exige
 
   // Falla si una acción de operación vuelve a mirar solo alcance y dueño: su alcance de pauta ve todo
   // programa, así que con la membresía revocada seguía moviendo el deal que era suyo.
-  it("con la membresía revocada ya no mueve el deal que es suyo", async () => {
+  it("con la membresía revocada ya no escribe en el deal que es suyo", async () => {
     const pt = await ptConCapacidad(true);
     const antes = await dealContactado(pt);
     const despues = await dealContactado(pt);
     auth.mockResolvedValue(sesionPt(pt));
-    expect(await (await accionesMover()).moverDeal({ dealId: antes, a: "calificado" })).toEqual({ ok: true });
+    const a = await acciones();
+    expect(await a.registrarActividadAccion({ dealId: antes, tipo: "nota", nota: "con membresía" })).toEqual({ ok: true });
 
     await db.update(miembrosPrograma).set({ activo: false }).where(eq(miembrosPrograma.userId, pt));
-    expect(await (await accionesMover()).moverDeal({ dealId: despues, a: "calificado" })).toMatchObject({ ok: false, status: 404 });
-    expect((await deal(despues)).etapa).toBe("contactado");
+    expect(await a.registrarActividadAccion({ dealId: despues, tipo: "nota", nota: "sin membresía" })).toMatchObject({ ok: false });
+    const notas = await db.select().from(dealActividades).where(eq(dealActividades.dealId, despues));
+    expect(notas.filter((n) => n.tipo === "nota")).toHaveLength(0);
   });
 
   // Falla si el menú y `/recursos` vuelven a ofrecer la operación en todo programa del alcance de pauta:

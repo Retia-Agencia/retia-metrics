@@ -1,5 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import { cohorts, deals, dealEtapaHistorial, motivos, users } from "@/lib/db/schema";
+import { deals, dealEtapaHistorial, motivos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ETAPAS_EN_ORDEN, esEtapaVendida, type EtapaDeal } from "@/lib/deals/etapas";
@@ -529,7 +529,6 @@ async function dealsParaEntradaDelEmbudo(db: Db, programId: string, cohorteId: s
   })
     .from(deals)
     .leftJoin(users, eq(users.id, deals.ownerUserId))
-    .leftJoin(cohorts, eq(cohorts.id, deals.cohortId))
     .leftJoin(motivos, eq(motivos.id, deals.motivoId))
     .where(and(eq(deals.programId, programId), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals))));
 }

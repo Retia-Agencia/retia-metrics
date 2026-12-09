@@ -75,7 +75,7 @@ export const PASOS_DE_CONFIGURACION: Record<
   },
   cohorte_activa: {
     titulo: "Cohorte activa",
-    explicacion: "La cohorte que se está vendiendo y su meta.",
+    explicacion: "El SKU con ventana de ventas abierta y su meta de cupos.",
     exigidoParaActivar: false,
     seccion: "ventas",
     hecho: (h) => h.tieneCohorteActiva,

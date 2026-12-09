@@ -151,7 +151,7 @@ export function ObjetivosDeLaCohorte({
   }
 
   if (cohortes.length === 0) {
-    return <p className="text-sm text-muted-foreground">Crea una cohorte antes de definir sus objetivos.</p>;
+    return <p className="text-sm text-muted-foreground">Crea un SKU con su ventana de ventas para abrir la cohorte y definir sus objetivos.</p>;
   }
 
   return (

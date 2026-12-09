@@ -26,7 +26,6 @@ import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { anularAbonoComo, anularDealComo } from "@/lib/deals/anular";
 import { exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
 import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals/editar-deal";
-import { marcarLinkEnviado } from "@/lib/deals/handoff";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
 import { agregarLlamadaSinCalendly, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamadaSinCalendly, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import type { HorarioDeEvento } from "@/lib/calendly/escritura";
@@ -59,7 +58,7 @@ import { rutaDelCatalogoDeSkus } from "@/lib/programas/rutas";
  * - Tras escribir, `revalidatePath` por PATRON para el Kanban (`"/p/[programa]/deals"`,
  *   `"page"`); la ficha misma la refresca el cliente con `router.refresh()` (AGENTS.md:
  *   `revalidatePath` no refresca la pantalla que acaba de escribir).
- * - Mover de etapa NO esta aqui: la ficha reusa `moverDeal` de `../acciones.ts`.
+ * - Mover de etapa NO esta aqui: pasa por `moverEtapa()` (ADR 0037).
  */
 
 export type ResultadoFicha<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string; dealId?: string };
@@ -440,17 +439,6 @@ export async function confirmarCorreoDesdeDealAccion(entrada: { contactoId: stri
 
 export async function separarCorreoDesdeDealAccion(entrada: { contactoId: string }): Promise<ResultadoFicha> {
   return decidirCorreoDesdeDeal(entrada, "separar");
-}
-
-const esquemaLinkEnviado = z.object({ dealId: id("Deal inválido.") });
-
-export async function marcarLinkEnviadoAccion(entrada: z.input<typeof esquemaLinkEnviado>): Promise<ResultadoFicha> {
-  return correr(async (ctx) => {
-    const { dealId } = esquemaLinkEnviado.parse(entrada);
-    await exigirDealVisible(ctx, dealId);
-    await marcarLinkEnviado(db, ctx.actor, dealId);
-    return {};
-  });
 }
 
 const esquemaAcuerdo = z.object({

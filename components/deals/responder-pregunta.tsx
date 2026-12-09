@@ -19,7 +19,7 @@ import { avisarCambioDeNotificaciones } from "@/lib/mi-espacio/aviso-notificacio
  * desde donde se tome:
  *
  * - una flecha (`mover`, `retroceder`) abre `DialogoMover`, que pide sus datos y muestra lo
- *   que el deal tiene y le falta, y confirma con `moverDeal`;
+ *   que el deal tiene y le falta, y confirma con `moverConHechoAccion`;
  * - una actividad abre su pop-up aquí;
  * - "No asistió o canceló" y "Se movió" abren el diálogo de resultado de la cita aquí mismo.
  */

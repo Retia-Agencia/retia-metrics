@@ -136,7 +136,7 @@ export function ConfiguracionHoy({ datos, enlace = false }: { datos: DatosDelPan
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
         <DialogTitle>Configuración de Hoy</DialogTitle>
         <DialogDescription>Con estos datos se calculan los objetivos y los leads que hacen falta. Cada cambio queda registrado.</DialogDescription>
-        {!datos.cohorte ? <p className="text-sm text-muted-foreground">No hay una cohorte activa. Configúrala en Programa.</p> : null}
+        {!datos.cohorte ? <p className="text-sm text-muted-foreground">Hoy no hay SKUs vendiéndose. Créalos en Programa → Ventas.</p> : null}
 
         <Grupo titulo="Objetivos" pregunta="¿Cuánto queremos vender, hasta cuándo y cuántos leads por día?">
           <div className="grid gap-3 sm:grid-cols-3">
