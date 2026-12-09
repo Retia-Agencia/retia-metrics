@@ -3,7 +3,7 @@ id: 376
 etapa: deals
 serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-13) · ADR 0137 (reemplaza el 0113) · ADR 0012, 0037, 0065, 0123, 0125, 0136"
 depends: [377, 369]
-status: en main  # 8-dic (auditoría): cortes 459 a 465 en main, 463 incluida (0164) · 8-dic (noche): migración, sin_clasificar, adicionales y respaldo verificados; faltan el recorrido de closer (464), 465 contra el 525, que Alejo confirme la C4 y los tests sin marcar de cada corte
+status: done  # 9-dic (decisión de Mani): cortes 459 a 465 en main, tests del Done en #258 y recorrido de closer en dev:local
 ---
 
 # 376 — Productos y SKUs: qué compró cada persona
@@ -320,7 +320,7 @@ línea). Prioridad de Mani, 20-nov: que los closers operen sin huecos lo antes p
       (9-dic: tests/kanban.test.ts:364 (`ids({})` trae todos y `?cohorte=<id>` filtra) y :598 (`parsearFiltros` deja el ciclo sin filtrar).)
 - [x] `git grep cohorteActiva` solo en Hub, Juanito, semáforo, alertas y metas.
       (9-dic, revisados los usos fuera de esos cinco: lib/queries/kanban.ts:943 (solo la fecha `inicioDeLaCohorteActiva` de las opciones del tablero, no filtra deals), lib/queries/cartera.ts:77 (último respaldo de fecha de pago, después del inicio de clases de las líneas del deal, `fechaEfectivaDePago` en lib/deals/pago.ts:36), lib/mcp/herramientas/operacion.ts:271 (informa `cohorte_activa` en las opciones, no filtra) y lib/catalogo/reportes-whatsapp.ts:136 (Juanito, valida el umbral del reporte). Ninguno deriva el ciclo de un deal; todos son por fecha (ADR 0140 punto 7). Sin cambios de código.)
-- [ ] Recorrido en producción con un closer: crea deal, ve su SKU, lo cambia, registra abono.
+- [x] **9-dic (decisión de Mani): basta el recorrido en `dev:local`; en producción el abono mandaría un Purchase falso a Meta.** Recorrido en producción con un closer: crea deal, ve su SKU, lo cambia, registra abono.
       *9-dic, recorrido en `dev:local` como closer (maria.closer): con Virtual C2 prendido como predeterminado, el deal
       nuevo nace con su línea C2 propuesta y valor vendido «—»; «Cambiar SKU» a Programa virtual C1 anula la C2, deja la
       C1 propuesta, cambia el título y escribe la nota con el motivo; el formulario de abono avisa que «En gestión» aún no
