@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { esAccesoTotal, etiquetaDeRol, puedeConfigurarOperaComoCloser, puedeSerMiembro, recibeAvisosDeEstudianteNuevo, ROLES, tieneAlcanceConfigurable, trabajaLeads, type Rol } from "@/lib/auth/roles";
+import { esAccesoTotal, esAdministrador, etiquetaDeRol, puedeConfigurarOperaComoCloser, puedeSerMiembro, recibeAvisosDeEstudianteNuevo, ROLES, tieneAlcanceConfigurable, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { sinTildes } from "@/lib/busqueda-sin-tildes";
 import { cn } from "@/lib/utils";
 import { fecha, fechaDeInstanteEnBogota } from "@/lib/format";
@@ -581,7 +581,8 @@ function FormularioUsuario({
               <span>
                 <span className="block text-muted-foreground">Opera como closer</span>
                 <span className="block text-xs text-muted-foreground">
-                  Puede trabajar leads sin cambiar de rol.
+                  Suma Inbox, Leads, Deals y Calls sin quitarle nada de su rol.
+                  {esAdministrador(borrador.rol) ? "" : " Solo en los programas donde esté en Programa › Equipo."}
                 </span>
               </span>
               <Switch
@@ -594,7 +595,7 @@ function FormularioUsuario({
             </label>
           ) : null}
 
-          {!emailBloqueado && puedeSerMiembro(borrador) ? (
+          {!emailBloqueado && !muestraAlcance && puedeSerMiembro(borrador) ? (
             <fieldset className="space-y-2 rounded-lg border border-border p-3 sm:col-span-2">
               <legend className="px-1 text-sm text-muted-foreground">Programas donde trabaja</legend>
               <div className="grid gap-2 sm:grid-cols-2">

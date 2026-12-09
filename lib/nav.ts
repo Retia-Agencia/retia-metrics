@@ -1,5 +1,5 @@
 import type { Rol, SujetoDeCapacidad } from "@/lib/auth/roles";
-import { administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, puedeVerOperacion, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
+import { administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, marcaOnboardingDelPrograma, puedeVerOperacion, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
 
 export type ItemNav = {
   href: string;
@@ -341,22 +341,24 @@ export function navParaRol(
  * porque el gerente y el developer sí lo usan.
  */
 export function rutaInicial(sujeto: SujetoDeCapacidad, primerPrograma: string | null): string {
+  if (!sujeto.rol) return "/login";
   const { rol } = sujeto;
-  if (!rol) return "/login";
-  if (trabajaLeads(sujeto) && !esAdministrador(rol)) return "/mi-espacio";
+  // La entrada es la del ROL: «Opera como closer» suma pestañas, no cambia a dónde llega (ADR 0154).
+  const porRol = { rol, operaComoCloser: false };
+  if (trabajaLeads(porRol) && !esAdministrador(rol)) return "/mi-espacio";
   // El paid trafficker aterriza en Mi espacio (ticket 179): su sección Canales (pares sin
   // clasificar y conteo por canal) es ahora su punto de entrada, no `/ajustes/canales`.
   // Por capacidad, nunca por el literal del rol (ADR 0025).
-  if (manejaPauta(rol) && !esAdministrador(rol) && !trabajaLeads(sujeto)) return "/mi-espacio";
+  if (manejaPauta(rol) && !esAdministrador(rol)) return "/mi-espacio";
   // El customer success (ticket 145) aterriza en los Students de su primer programa visible:
   // es la única pantalla que ve. Por capacidad —`marcaOnboarding` sin administrar, trabajar
   // leads ni manejar pauta—, nunca por el literal del rol (ADR 0025). Sin un programa visible
   // va a Mi espacio, que para ese rol muestra el mensaje de "pídele a gerencia que te agregue
   // a un programa" (A-04 del customer success): un destino dentro de la app, no el login.
-  if (marcaOnboarding(rol) && !esAdministrador(rol) && !trabajaLeads(sujeto) && !manejaPauta(rol)) {
+  if (marcaOnboardingDelPrograma(rol)) {
     return primerPrograma ? rutaDePrograma(primerPrograma, "students") : "/mi-espacio";
   }
   // Media aterriza en su pagina (ADR 0107): ni el Hub ni Ajustes le abren.
-  if (trabajaContenido(rol) && !esAdministrador(rol) && !trabajaLeads(sujeto) && !manejaPauta(rol)) return "/media";
+  if (trabajaContenido(rol) && !esAdministrador(rol) && !manejaPauta(rol)) return "/media";
   return primerPrograma ? rutaDePrograma(primerPrograma, "hub") : "/ajustes";
 }

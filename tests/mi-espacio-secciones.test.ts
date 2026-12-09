@@ -31,10 +31,19 @@ describe("seccionesDeRol: qué ve cada rol", () => {
     expect(ids("gerente", true)).toEqual(["mi-dia", "metricas", "por-decidir", "info"]);
   });
 
+  // Bug (9-dic): la marca le quitaba Canales al paid trafficker, que es el trabajo de su rol.
+  it("«Opera como closer» suma secciones y no le quita ninguna a ningún rol", () => {
+    for (const rol of ["developer", "gerente", "closer", "customer_success", "paid_trafficker", "media"] as const) {
+      expect(ids(rol, true), rol).toEqual(expect.arrayContaining(ids(rol)));
+    }
+    expect(ids("paid_trafficker", true)).toEqual(["mi-dia", "metricas", "canales", "info"]);
+    expect(seccionPedida({ rol: "paid_trafficker", operaComoCloser: true }, undefined)?.id).toBe("canales");
+  });
+
   it("el developer (acceso total) cae en la unión: Mi día, Info y Métricas", () => {
     // El developer responde `true` a `trabajaLeads`, `manejaPauta` y `esAdministrador`.
     // `info` lo habilita (cualquiera de las tres), `mi-dia` y `metricas`
-    // por `trabajaLeads`; `canales` exige `!esAdministrador && !trabajaLeads` y
+    // por `trabajaLeads`; `canales` exige `!esAdministrador` y
     // `por-decidir` excluye acceso total, así que ambas lo dejan fuera. La página NO las usa
     // en vista `todo`: `esAccesoTotal` corta antes y muestra el mensaje; en vista
     // `gerente`/`closer` el rol de vista ya es ese rol.

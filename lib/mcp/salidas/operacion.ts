@@ -91,7 +91,7 @@ const dealDePersona = z.object({
   creado_en: instante.describe("Instante de creación del deal."),
   llamadas: z.number().int().describe("Cantidad de llamadas del deal."),
   anulado: z.object({ en: instante.describe("Instante de anulación."), motivo: z.string().describe("Motivo de anulación.") }).strict().nullable().describe("Anulación del deal, o null si está vigente."),
-  enlace: z.string().describe("Enlace al deal en el CRM."),
+  enlace: z.string().nullable().describe("Enlace al deal en el CRM; null si quien consulta no puede abrir ese deal."),
 }).strict().describe("Deal visible de la persona.");
 
 const compraDePersona = z.object({
@@ -102,7 +102,7 @@ const compraDePersona = z.object({
   precio_de_lista: dinero.describe("Precio de lista almacenado, en USD."),
   valor_vendido: dinero.describe("Valor vendido almacenado, en USD."),
   asignada_en: instante.describe("Instante de asignación de la línea."),
-  enlace: z.string().describe("Enlace al deal de la compra en el CRM."),
+  enlace: z.string().nullable().describe("Enlace al deal de la compra en el CRM; null si quien consulta no puede abrir ese deal."),
 }).strict().describe("Línea vigente de compra de un deal vigente de la persona.");
 
 const valorDeCampo = z.object({
@@ -150,7 +150,7 @@ export const salidaDeFichaDeLead = z.object({
   }).strict().describe("Ficha de la persona con la proyección autorizada para el rol."),
 }).strict();
 
-export function aSalidaDeFichaDeLead(resultado: { ficha: FichaDeLead; basico: boolean }, programaVisible: ProgramaVisible, enlaces: { persona: (id: string) => string; deal: (id: string) => string }, detalle: "compacta" | "completa" = "compacta") {
+export function aSalidaDeFichaDeLead(resultado: { ficha: FichaDeLead; basico: boolean }, programaVisible: ProgramaVisible, enlaces: { persona: (id: string) => string; deal: (id: string) => string | null }, detalle: "compacta" | "completa" = "compacta") {
   const f = resultado.ficha;
   const detalleVisible = resultado.basico ? "compacta" : detalle;
   const valor = (v: FichaDeLead["envios"][number]["campos"][number]["valor"]) => ({ estado: v.tipo, texto: v.tipo === "valor" ? v.texto : null });

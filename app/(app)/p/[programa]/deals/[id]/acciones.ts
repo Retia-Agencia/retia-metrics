@@ -24,7 +24,7 @@ import { anotar, esquemaAnotar, type DatosAnotar, type AnotacionHecha } from "@/
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { anularAbonoComo, anularDealComo } from "@/lib/deals/anular";
-import { exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
+import { abreDealPorId, exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
 import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals/editar-deal";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
 import { agregarLlamadaSinCalendly, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamadaSinCalendly, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
@@ -110,16 +110,20 @@ async function correr<T extends object>(
   cuerpo: (ctx: Contexto) => Promise<T>,
   permitidos?: readonly Rol[],
 ): Promise<ResultadoFicha<T>> {
+  let ctx: Contexto | null = null;
   try {
     // La guarda va DENTRO del try: un 403 (rol, o la reja de solo lectura del "ver como",
     // ticket 172) vuelve como resultado y la pantalla lo muestra, no como excepción.
-    const ctx = await contextoDe(permitidos);
-    const extra = await normalizando(() => cuerpo(ctx));
+    const contexto = await contextoDe(permitidos);
+    ctx = contexto;
+    const extra = await normalizando(() => cuerpo(contexto));
     // El Kanban es otra ruta: su cache de ruta queda vieja (por PATRON, AGENTS.md).
     revalidatePath("/p/[programa]/deals", "page");
     return { ok: true, ...extra };
   } catch (error) {
-    return aError(error);
+    const { dealId, ...fallo } = aError(error);
+    // «Abrir deal» solo si el deal que bloquea le abre a esta persona (ADR 0154).
+    return dealId && ctx && (await abreDealPorId(db, ctx.actor, dealId)) ? { ...fallo, dealId } : fallo;
   }
 }
 

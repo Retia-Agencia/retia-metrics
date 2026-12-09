@@ -48,7 +48,7 @@ export default async function FichaDelLeadPage({ params, searchParams }: Props) 
     programId: programa.id, leadId: id, userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser,
   });
   if (!datos) notFound();
-  const { resultado: { ficha, basico }, otros, visibles, abonos, puedeEscribirCedula } = datos;
+  const { resultado: { ficha, basico }, otros, visibles, abonos, puedeEscribirCedula, dealsQueAbre } = datos;
 
   // El aviso de otros programas (091): la funcion da el hecho; que se ve de cada programa lo
   // decide el alcance de ESTA sesion (ADR 0048). De un programa que no ve, solo que existe.
@@ -75,8 +75,8 @@ export default async function FichaDelLeadPage({ params, searchParams }: Props) 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
           <FichaLeadEnvios ficha={ficha} />
           <div className="space-y-4">
-            <FichaLeadDeals ficha={ficha} slug={programa.slug} origen={origenDeEstaFicha} abreFicha={!basico} />
-            <FichaLeadCompras ficha={ficha} slug={programa.slug} origen={origenDeEstaFicha} />
+            <FichaLeadDeals ficha={ficha} slug={programa.slug} origen={origenDeEstaFicha} dealsQueAbre={dealsQueAbre} />
+            <FichaLeadCompras ficha={ficha} slug={programa.slug} origen={origenDeEstaFicha} dealsQueAbre={dealsQueAbre} />
             {abonos.length > 0 ? <FichaLeadAbonos abonos={abonos} slug={programa.slug} /> : null}
             <FichaLeadContactos ficha={ficha} />
           </div>

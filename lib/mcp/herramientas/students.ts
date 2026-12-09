@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { esAdministrador, trabajaLeads, veStudents } from "@/lib/auth/roles";
+import { abreFichaDeDeal } from "@/lib/auth/alcance-deals";
+import { veStudents } from "@/lib/auth/roles";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
@@ -57,8 +58,8 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
     const inicio = (numeroPagina - 1) * TAMANO_PAGINA;
     const pagina = lineas.slice(inicio, inicio + TAMANO_PAGINA);
     const haySiguiente = inicio + TAMANO_PAGINA < lineas.length;
-    // La ficha del deal es de quien trabaja leads o administra; Customer Success solo abre la persona (como la pantalla).
-    const abreFicha = trabajaLeads({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }) || esAdministrador(contexto.rol);
+    // El enlace al deal, solo del deal que esta persona puede abrir (como la pantalla, ADR 0154).
+    const actor = { userId: contexto.session.user.id, rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser };
     const usd = (valor: number) => ({ valor, moneda: "USD" as const, legible: monto(valor, "USD") });
     const filas = pagina.map(({ student: s, linea }) => ({
       id_del_deal: s.dealId,
@@ -78,7 +79,7 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
       acuerdo_de_pago: s.acuerdoPago,
       fecha_limite_de_pago: s.fechaLimitePago,
       vencida: s.vencido ? { fecha_limite: s.vencido.fechaLimite, dias_de_atraso: s.vencido.diasDeAtraso } : null,
-      enlace_del_deal: abreFicha ? enlaceDeDeal(visible.slug, s.dealId) : null,
+      enlace_del_deal: abreFichaDeDeal(actor, { ownerUserId: s.ownerUserId }) ? enlaceDeDeal(visible.slug, s.dealId) : null,
       enlace_de_la_persona: enlaceDeLead(visible.slug, s.leadId),
     }));
     const estructurado = {

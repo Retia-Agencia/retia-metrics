@@ -3,6 +3,7 @@
 - **Estado:** aceptado, 7-dic-2026 (Mani). Se construye en el ticket 519.
 - **Enmienda:** ADR 0084 (la capacidad ya no es solo del gerente en la práctica: abre las pantallas de operación a
   cualquier rol que la admita) y ADR 0148 (su punto 5 se conserva: quien no administra necesita membresía).
+- **Enmendado por:** ADR 0154 (los enlaces preguntan por deal; la marca no cambia la entrada ni las secciones del rol).
 - **Confirma:** ADR 0003 (las rutas de administración siguen disjuntas), ADR 0025 (el developer no necesita nada),
   ADR 0075 (quien no administra ve sus deals), ADR 0107 (media nunca trabaja leads).
 

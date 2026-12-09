@@ -22,6 +22,10 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 - **Cerrado, no volver a preguntar:** TRM del 3 y 8-sep (cargada, `tasas_cambio` empieza el 27-ago), `test:humo` (Mani decidió no correrlo)
   y el aviso a Daniel Tovar sobre los meses cerrados (456) y la comparación del ROAS.
 
+- **«Opera como closer» (ADR 0154, 9-dic):** revisado para todos los roles, con su tabla en el ADR. Juanjo Gaitán es Customer Success
+  con la marca: entra por Students y el nombre abre la persona. No recibe los avisos de pendientes por WhatsApp (solo salen
+  para el rol closer); decidirlo es de Mani.
+
 ## Frentes abiertos
 
 | Frente | Dónde está | Qué sigue |

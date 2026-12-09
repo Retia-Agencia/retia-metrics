@@ -133,6 +133,16 @@ describe("herramientas MCP de operación", () => {
     })).rejects.toThrow("No existe ese programa");
   });
 
+  it("ficha_de_lead enlaza solo los deals que la persona puede abrir (ADR 0154)", async () => {
+    const enlaceDelDeal = async (userId: string) => {
+      const salida = await ejecutarHerramienta(fichaDeLeadMcp, contexto(userId, "closer"), fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId }));
+      expect(fichaDeLeadMcp.salida.safeParse(salida.estructurado).success).toBe(true);
+      return (salida.estructurado.ficha as { deals: { enlace: string | null }[] }).deals.map((d) => d.enlace);
+    };
+    expect(await enlaceDelDeal(closerId)).toEqual([expect.stringContaining(dealId)]);
+    expect(await enlaceDelDeal(otroCloserId)).toEqual([null]);
+  });
+
   it("ficha_de_lead aplica la misma proyección básica de Customer Success", async () => {
     const ctx = contexto(csId, "customer_success");
     const directo = await fichaDeLeadParaActor(db, programaA, leadId, { rol: "customer_success", operaComoCloser: false });

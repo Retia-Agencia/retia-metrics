@@ -4,7 +4,8 @@ import { Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { paginaConRol, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, esRolValido, ROLES_QUE_VEN_STUDENTS, trabajaLeads } from "@/lib/auth/roles";
+import { abreFichaDeDeal } from "@/lib/auth/alcance-deals";
+import { esRolValido, puedeVerOperacion, ROLES_QUE_VEN_STUDENTS } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { ORDENES_STUDENTS } from "@/lib/queries/estudiantes";
@@ -46,7 +47,8 @@ type Props = {
  *
  * El customer success (ticket 145) entra aquí con las mismas columnas que ve un closer, en los
  * programas donde tiene membresía activa. Puede marcar/desmarcar el onboarding desde la celda
- * (`OnboardingCelda`) y abrir desde el nombre la vista básica del lead; no abre la ficha del deal.
+ * (`OnboardingCelda`) y abrir desde el nombre la ficha de la persona. «Opera como closer» no le cambia
+ * eso: solo le suma el enlace al deal en las demás celdas de los students que puede abrir (ADR 0154).
  */
 export default async function StudentsDelProgramaPage({ params, searchParams }: Props) {
   const session = await paginaConRol(...ROLES_QUE_VEN_STUDENTS);
@@ -55,11 +57,12 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
   const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
   if (!esRolValido(rol)) notFound();
 
-  // ¿La fila abre la ficha del deal? La ficha es de quien trabaja leads o administra; el
-  // customer success NO entra ahí (la ficha rechaza su rol), así que para él las celdas se
-  // pintan como texto plano, nunca como enlaces a una pantalla que lo rechazaría. Por
-  // capacidad (ADR 0025), nunca `rol === "..."`.
-  const abreFicha = trabajaLeads({ rol, operaComoCloser: session.user.operaComoCloser }) || esAdministrador(rol);
+  // ¿La fila abre la ficha del deal? Se pregunta POR DEAL, con la misma regla que deja entrar a la
+  // ficha (`abreFichaDeDeal`, ADR 0154): esta lista trae los students de todos los dueños y quien no
+  // administra solo abre los suyos y los sin dueño. El nombre siempre abre algo: el deal, para quien
+  // opera por su rol y lo puede abrir; si no, la ficha de la persona.
+  const actor = { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };
+  const operaPorRol = puedeVerOperacion(rol);
 
   const query = await searchParams;
   const { opcionesSku, ciclos, filtro, orden, filas, pagos, trmHoy, tasasPorDia } = await cargarDatosDeStudents(db, { programId: programa.id, busqueda: query });
@@ -202,18 +205,21 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                     : resumenLinea?.saldo.valor == null
                       ? (moneda === "cop" ? "COP sin TRM" : "USD sin definir")
                       : saldoEnUnaFrase(resumenLinea.saldo.valor, moneda === "cop" ? "COP" : "USD");
-                  const href = enlaceConVuelta(`/p/${programa.slug}/deals/${f.dealId}`, origen);
                   const hrefLead = enlaceConVuelta(`/p/${programa.slug}/leads/${f.leadId}`, origen);
+                  const hrefDeal = abreFichaDeDeal(actor, { ownerUserId: f.ownerUserId })
+                    ? enlaceConVuelta(`/p/${programa.slug}/deals/${f.dealId}`, origen)
+                    : undefined;
+                  const hrefNombre = operaPorRol ? hrefDeal ?? hrefLead : hrefLead;
                   return <Fragment key={linea?.lineaId ?? `sin-sku:${f.dealId}`}>
                     {iniciaGrupo ? <tr className="border-b bg-muted/60"><th className="px-2 py-2 text-left font-semibold" colSpan={9}>{grupo}</th></tr> : null}
-                    <tr className={abreFicha ? "cursor-pointer border-b hover:bg-muted/50" : "border-b hover:bg-muted/50"}>
+                    <tr className={hrefDeal ? "cursor-pointer border-b hover:bg-muted/50" : "border-b hover:bg-muted/50"}>
                       <td>
-                        <CeldaDeal abreFicha={abreFicha} href={href} hrefBasico={hrefLead} extra="font-medium text-marca-texto" title={f.email} enfocable>
+                        <CeldaDeal href={hrefNombre} extra="font-medium text-marca-texto" title={f.email} enfocable>
                           {f.nombre ?? f.email}
                         </CeldaDeal>
                       </td>
                       <td>
-                        <CeldaDeal abreFicha={abreFicha} href={href} hrefBasico={hrefLead} extra={f.cedula ? "cifra" : "text-muted-foreground"}>
+                        <CeldaDeal href={hrefNombre} extra={f.cedula ? "cifra" : "text-muted-foreground"}>
                           {f.cedula ?? "—"}
                         </CeldaDeal>
                       </td>
@@ -226,26 +232,25 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                           dealId={f.dealId}
                           fechaOnboarding={f.onboardedAt ? fecha(fechaDeInstanteEnBogota(f.onboardedAt)) : null}
                           puedeMarcar={puedeMarcarOnboarding(
-                            { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser },
+                            actor,
                             { ownerUserId: f.ownerUserId },
                             true,
                           )}
                         />
                       </td>
                       <td>
-                        <CeldaDeal abreFicha={abreFicha} href={href}>
+                        <CeldaDeal href={hrefDeal}>
                           <Badge variant={TONO_DE_ETAPA[f.etapa]}>{NOMBRE_DE_ETAPA[f.etapa]}</Badge>
                         </CeldaDeal>
                       </td>
-                      <td><CeldaDeal abreFicha={abreFicha} href={href}>{linea?.cicloCodigo ?? "Sin ciclo"}</CeldaDeal></td>
+                      <td><CeldaDeal href={hrefDeal}>{linea?.cicloCodigo ?? "Sin ciclo"}</CeldaDeal></td>
                       <td>
-                        <CeldaDeal abreFicha={abreFicha} href={href}>{f.ownerNombre ?? (f.ownerUserId ? "Closer sin nombre" : "Sin dueño")}</CeldaDeal>
+                        <CeldaDeal href={hrefDeal}>{f.ownerNombre ?? (f.ownerUserId ? "Closer sin nombre" : "Sin dueño")}</CeldaDeal>
                       </td>
                       <td>
                         {/* Sin valor vendido el saldo es texto, no una cifra: con `cifra` se lee como un número roto (A-17). */}
                         <CeldaDeal
-                          abreFicha={abreFicha}
-                          href={href}
+                          href={hrefDeal}
                           extra={resumenLinea?.saldo.valor != null ? "cifra whitespace-nowrap" : "text-muted-foreground"}
                         >
                           {saldo}
@@ -263,7 +268,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                         ) : null}
                       </td>
                       <td title={f.acuerdoPago ?? undefined}>
-                        <CeldaDeal abreFicha={abreFicha} href={href}>
+                        <CeldaDeal href={hrefDeal}>
                           {f.vencido ? (
                             <Badge variant="peligro">
                               Vencida el <span className="cifra">{fecha(f.vencido.fechaLimite)}</span> · <span className="cifra">{num(f.vencido.diasDeAtraso)}</span> días
@@ -392,33 +397,27 @@ function etiquetaTrm(
 }
 
 /**
- * Una celda de la fila de un estudiante: abre la ficha del deal cuando el rol la ve. Para quien
- * no la abre, la celda del nombre puede recibir `hrefBasico` hacia la vista básica del lead; las
- * demás quedan como texto plano. La decisión de capacidad se toma una vez en el servidor.
+ * Una celda de la fila de un estudiante: enlace si recibe `href`, texto plano si no. A dónde lleva
+ * cada una lo decide la página, por deal, en el servidor.
  */
 function CeldaDeal({
-  abreFicha,
   href,
-  hrefBasico,
   children,
   extra = "",
   title,
   enfocable = false,
 }: {
-  abreFicha: boolean;
   /** La celda del nombre es el enlace que recibe el foco del teclado; las demás no (una parada por fila). */
   enfocable?: boolean;
-  href: string;
-  hrefBasico?: string;
+  href?: string;
   children: ReactNode;
   extra?: string;
   title?: string;
 }) {
   const clase = `block px-2 py-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${extra}`.trim();
-  const destino = abreFicha ? href : hrefBasico;
-  if (destino) {
+  if (href) {
     return (
-      <Enlace precarga="al-pasar" href={destino} tabIndex={enfocable ? undefined : -1} className={clase} title={title}>
+      <Enlace precarga="al-pasar" href={href} tabIndex={enfocable ? undefined : -1} className={clase} title={title}>
         {children}
       </Enlace>
     );

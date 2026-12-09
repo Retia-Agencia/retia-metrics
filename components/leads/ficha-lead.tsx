@@ -106,7 +106,7 @@ function FilaDeal({ deal, slug, origen, abreFicha }: { deal: DealDeLaFicha; slug
   const contenido = (
     <>
         <div className="min-w-0 space-y-1">
-          <p className={anulado ? "font-medium text-muted-foreground line-through" : "font-medium text-marca-texto"}>
+          <p className={anulado ? "font-medium text-muted-foreground line-through" : abreFicha ? "font-medium text-marca-texto" : "font-medium"}>
             {deal.cohorteCodigo ?? "Sin cohorte"} · {deal.ownerNombre ?? "Sin dueño"}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -150,7 +150,7 @@ function FilaDeal({ deal, slug, origen, abreFicha }: { deal: DealDeLaFicha; slug
   );
 }
 
-export function FichaLeadDeals({ ficha, slug, origen, abreFicha }: { ficha: FichaDeLead; slug: string; origen: string; abreFicha: boolean }) {
+export function FichaLeadDeals({ ficha, slug, origen, dealsQueAbre }: { ficha: FichaDeLead; slug: string; origen: string; dealsQueAbre: ReadonlySet<string> }) {
   const abiertos = ficha.deals.filter((d) => !d.anulado && !d.cerrado);
   const otros = ficha.deals.filter((d) => d.anulado || d.cerrado);
   return (
@@ -172,7 +172,7 @@ export function FichaLeadDeals({ ficha, slug, origen, abreFicha }: { ficha: Fich
               ) : (
                 <ul className="divide-y divide-border">
                   {abiertos.map((d) => (
-                    <FilaDeal key={d.id} deal={d} slug={slug} origen={origen} abreFicha={abreFicha} />
+                    <FilaDeal key={d.id} deal={d} slug={slug} origen={origen} abreFicha={dealsQueAbre.has(d.id)} />
                   ))}
                 </ul>
               )}
@@ -182,7 +182,7 @@ export function FichaLeadDeals({ ficha, slug, origen, abreFicha }: { ficha: Fich
                 <h3 className="text-xs font-medium text-muted-foreground">Cerrados y anulados</h3>
                 <ul className="divide-y divide-border">
                   {otros.map((d) => (
-                    <FilaDeal key={d.id} deal={d} slug={slug} origen={origen} abreFicha={abreFicha} />
+                    <FilaDeal key={d.id} deal={d} slug={slug} origen={origen} abreFicha={dealsQueAbre.has(d.id)} />
                   ))}
                 </ul>
               </section>
@@ -194,7 +194,7 @@ export function FichaLeadDeals({ ficha, slug, origen, abreFicha }: { ficha: Fich
   );
 }
 
-export function FichaLeadCompras({ ficha, slug, origen }: { ficha: FichaDeLead; slug: string; origen: string }) {
+export function FichaLeadCompras({ ficha, slug, origen, dealsQueAbre }: { ficha: FichaDeLead; slug: string; origen: string; dealsQueAbre: ReadonlySet<string> }) {
   return (
     <Card>
       <CardHeader>
@@ -206,15 +206,11 @@ export function FichaLeadCompras({ ficha, slug, origen }: { ficha: FichaDeLead; 
         <Vacio>Sin compras</Vacio>
       ) : (
         <ul className="divide-y border-t">
-          {ficha.compras.map((compra) => (
-            <li key={compra.lineaId}>
-              <Enlace
-                precarga="al-pasar"
-                href={enlaceConVuelta(`/p/${slug}/deals/${compra.dealId}`, origen)}
-                className="flex flex-wrap items-start justify-between gap-3 px-4 py-3 text-sm outline-none transition-colors duration-150 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
+          {ficha.compras.map((compra) => {
+            const contenido = (
+              <>
                 <div className="min-w-0">
-                  <p className="font-medium text-marca-texto">{compra.skuNombre}</p>
+                  <p className={dealsQueAbre.has(compra.dealId) ? "font-medium text-marca-texto" : "font-medium"}>{compra.skuNombre}</p>
                   <p className="text-xs text-muted-foreground">
                     {compra.skuCodigo} · Ciclo {compra.ciclo} · {dia(compra.asignadaEn)}
                   </p>
@@ -223,9 +219,25 @@ export function FichaLeadCompras({ ficha, slug, origen }: { ficha: FichaDeLead; 
                   <Dato etiqueta="Precio de lista (USD)"><span className="cifra">{monto(compra.precioListaUsd, "USD")}</span></Dato>
                   <Dato etiqueta="Valor vendido (USD)"><span className="cifra">{monto(compra.valorVendidoUsd, "USD")}</span></Dato>
                 </dl>
-              </Enlace>
-            </li>
-          ))}
+              </>
+            );
+            const clase = "flex flex-wrap items-start justify-between gap-3 px-4 py-3 text-sm";
+            return (
+              <li key={compra.lineaId}>
+                {dealsQueAbre.has(compra.dealId) ? (
+                  <Enlace
+                    precarga="al-pasar"
+                    href={enlaceConVuelta(`/p/${slug}/deals/${compra.dealId}`, origen)}
+                    className={`${clase} outline-none transition-colors duration-150 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50`}
+                  >
+                    {contenido}
+                  </Enlace>
+                ) : (
+                  <div className={clase}>{contenido}</div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>

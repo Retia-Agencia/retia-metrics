@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { abreFichaDeDeal } from "@/lib/auth/alcance-deals";
 import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo, type ActorDeOperacion } from "@/lib/auth/operacion";
 import { abonos, calls, deals } from "@/lib/db/schema";
@@ -32,6 +33,16 @@ export async function exigirDealVisible(db: Db, actor: ActorDeOperacion, dealId:
     .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
   await exigirPrograma(db, actor, fila?.programId, puerta);
   return fila!;
+}
+
+/**
+ * ¿La ficha de este deal le abre a esta persona? Para ofrecer el enlace al deal que bloquea una acción
+ * (ADR 0154). El programa ya lo exigió la acción: aquí solo se mira el dueño.
+ */
+export async function abreDealPorId(db: Db, actor: ActorDeOperacion, dealId: string): Promise<boolean> {
+  const [fila] = await db.select({ ownerUserId: deals.ownerUserId }).from(deals)
+    .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
+  return fila != null && abreFichaDeDeal(actor, fila);
 }
 
 export async function exigirLlamadaVisible(db: Db, actor: ActorDeOperacion, callId: string, puerta: PuertaDelPrograma = "operacion"): Promise<{ programId: string; dealId: string | null }> {

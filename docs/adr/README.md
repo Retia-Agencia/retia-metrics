@@ -100,6 +100,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0151](./0151-la-meta-y-la-ventana-son-del-sku-el-ciclo-solo-guarda-objetivos-de-pauta.md) | La meta de cupos, la ventana de ventas y el inicio de clases son de cada SKU; dos ciclos distintos de un programa no comparten días de venta (los SKUs de un ciclo sí); la meta del programa suma sus SKUs con cupo; la meta de leads por día es del programa; el ciclo solo guarda los objetivos de pauta; la pasarela asigna por el SKU del enlace (**enmienda 0139, 0140 punto 7 y 0123**, ticket 525) |
 | [0152](./0152-las-listas-del-mcp-paginan-sobre-la-lectura-de-su-pantalla.md) | Students, cartera vencida y bandeja del MCP paginan sobre la misma lectura de su pantalla; no hay versión SQL propia del MCP; se revisa si la bandeja pasa de 10.000 filas de atención o su p95 de 3 s (ticket 528) |
 | [0153](./0153-proxima-cohorte-se-retira-el-cambio-de-ciclo-es-cambiar-el-sku.md) | Próxima cohorte se retira: pasar a otro ciclo es Cambiar SKU (o Seguimiento si el ciclo aún no tiene SKU); `proxima_cohorte` queda solo como historia del enum, con CHECK; reemplaza el 0104 y enmienda el 0070 |
+| [0154](./0154-el-enlace-al-deal-pregunta-por-deal-y-la-marca-no-cambia-la-pantalla-del-rol.md) | Todo enlace a un deal pregunta por ese deal con `abreFichaDeDeal`, la misma función que abre la ficha; «Opera como closer» no cambia la pantalla de entrada ni las secciones del rol. Trae la tabla rol × marca × dueño. Enmienda el 0149 y el 0075 |
 
 **Origen y atribución**
 

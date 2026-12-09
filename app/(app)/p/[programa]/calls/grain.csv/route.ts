@@ -1,4 +1,4 @@
-import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
+import { alcanceDeDeals, dealVisiblePara } from "@/lib/auth/alcance-deals";
 import { programaOperativoPorSlug } from "@/lib/auth/operacion";
 import { requireOperacion, respuestaDeError } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
@@ -47,7 +47,7 @@ export async function GET(
           etapaDeal: fila.etapa ? nombreDeEtapa(fila.etapa) : null,
           cohorte: fila.cohorteCodigo,
           linkGrain: fila.linkGrain,
-          linkCrm: fila.dealId
+          linkCrm: fila.dealId && dealVisiblePara(alcance, fila.ownerUserId)
             ? new URL(`/p/${encodeURIComponent(programa.slug)}/deals/${fila.dealId}`, origen).toString()
             : null,
         };

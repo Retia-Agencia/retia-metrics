@@ -1,3 +1,4 @@
+import { abreFichaDeDeal } from "@/lib/auth/alcance-deals";
 import type { Rol } from "@/lib/auth/roles";
 import { idsDeProgramasVisibles } from "@/lib/auth/alcance";
 import type { Db } from "@/lib/db/tipos";
@@ -16,10 +17,13 @@ export async function cargarDatosDeFichaDeLead(db: Db, entrada: { programId: str
   ]);
   // Proyección de la capacidad `fijaCedula` sin consultas nuevas: los dueños salen de los deals que la ficha
   // ya leyó y el alcance de `visibles` (para el customer success, su membresía). La reja real es `fijarCedula`.
+  const actor = { userId: entrada.userId, rol: entrada.rol, operaComoCloser: entrada.operaComoCloser };
   const puedeEscribirCedula = puedeFijarCedulaDelLead(
-    { userId: entrada.userId, rol: entrada.rol, operaComoCloser: entrada.operaComoCloser },
+    actor,
     resultado.ficha.deals.filter((deal) => !deal.anulado).map((deal) => ({ ownerUserId: deal.ownerId })),
     visibles.has(entrada.programId),
   );
-  return { resultado, otros, visibles, abonos, puedeEscribirCedula };
+  // Los deals que esta persona puede abrir: los demás se muestran sin enlace (ADR 0154).
+  const dealsQueAbre = new Set(resultado.ficha.deals.filter((deal) => abreFichaDeDeal(actor, { ownerUserId: deal.ownerId })).map((deal) => deal.id));
+  return { resultado, otros, visibles, abonos, puedeEscribirCedula, dealsQueAbre };
 }

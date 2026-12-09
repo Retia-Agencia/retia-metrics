@@ -465,6 +465,15 @@ describe("navegacion por rol", () => {
     expect(rutaInicial(sujeto("customer_success"), null)).toBe("/mi-espacio");
   });
 
+  // Bug (9-dic): con la marca, customer success dejaba de entrar a Students y caía en Mi espacio.
+  it("«Opera como closer» no cambia la pantalla de entrada de ningún rol (ADR 0154)", () => {
+    for (const rol of ["developer", "gerente", "closer", "customer_success", "paid_trafficker", "media"] as const) {
+      for (const programa of ["programa-a", null]) {
+        expect(rutaInicial(sujeto(rol, true), programa), rol).toBe(rutaInicial(sujeto(rol), programa));
+      }
+    }
+  });
+
   it("el developer aterriza en el Dashboard del primer programa, como el gerente", () => {
     expect(rutaInicial(sujeto("developer"), "programa-a")).toBe("/p/programa-a/hub");
     // Sin programas activos, cae en ajustes: tiene acceso total de administracion.

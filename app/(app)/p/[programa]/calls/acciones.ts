@@ -5,7 +5,7 @@ import { requireOperacion } from "@/lib/auth/guards";
 import { programaOperativoPorSlug } from "@/lib/auth/operacion";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
-import { alcanceDeDeals, llamadaVisiblePara } from "@/lib/auth/alcance-deals";
+import { alcanceDeDeals, dealVisiblePara, llamadaVisiblePara } from "@/lib/auth/alcance-deals";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
@@ -14,7 +14,8 @@ import { visibilidadDeLlamada } from "@/lib/queries/llamadas";
 import { marcarConfirmacionMasiva } from "@/lib/deals/llamadas";
 
 export type ResultadoDetalleDeLlamada =
-  | { ok: true; detalle: DetalleDeLlamada }
+  /** `abreDeal`: quien atendió la llamada de un deal ajeno ve la llamada, pero no abre ese deal (ADR 0154). */
+  | { ok: true; detalle: DetalleDeLlamada; abreDeal: boolean }
   | { ok: false; error: string };
 
 const esquema = z.object({
@@ -46,7 +47,7 @@ export async function detalleDeLlamadaAccion(
 
       const detalle = await detalleDeLlamada(db, programa.id, callId);
       return detalle
-        ? { ok: true, detalle }
+        ? { ok: true, detalle, abreDeal: detalle.dealId != null && dealVisiblePara(alcance, visibilidad.ownerUserId) }
         : { ok: false, error: "Esa llamada no existe." };
     });
   } catch (error) {
