@@ -1,6 +1,5 @@
 import { useId } from "react";
 import { BarraApilada100, LeyendaDeBarras, type TonoDeBarra } from "@/components/graficas/barras";
-import { EnlaceAInfo } from "@/components/hub/info-de-pagina";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { cifrasDeEscalera } from "@/lib/hub/cifras-de-recorridos";
@@ -29,7 +28,7 @@ export function Escalera({ vista, programa, cifras }: { cifras?: CifrasDeEscaler
   const titulo = "¿Cómo cierra cada llamada?";
   return <Card id={cifras ? "como-cierra" : undefined} className={cifras ? "scroll-mt-4" : undefined} aria-labelledby={idDelTitulo}>
     <CardHeader><div className="flex flex-wrap items-center gap-2">
-      <CardTitle id={idDelTitulo} className="flex items-center gap-1.5 text-base">{titulo}{programa ? ` · ${programa}` : ""}{cifras ? null : <EnlaceAInfo seccion="escalera" etiqueta={titulo} />}</CardTitle>
+      <CardTitle id={idDelTitulo} className="flex items-center gap-1.5 text-base">{titulo}{programa ? ` · ${programa}` : ""}</CardTitle>
       {vista.sinCorte ? <Badge variant="alerta">Sin corte de pago rápido</Badge> : null}
     </div>{cifras ? <p className="text-xs text-muted-foreground">Cerró en la llamada: el primer pago cae el mismo día (Bogotá) que la llamada con show. Cerró días después: el primer pago llega días hábiles después de esa llamada. No cerró: tuvo show y no hay venta. Nadie lo etiqueta: se calcula con la llamada marcada y el primer abono. Una cita sin marcar no entra. Las ventas sin llamada registrada van aparte. Cada deal lo dice en su ficha.</p> : null}</CardHeader>
     <CardContent><BarraDeCierre fila={vista.principal} cifras={cifras?.principal} leyenda /></CardContent>

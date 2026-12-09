@@ -48,7 +48,10 @@ interface DefinicionDeHecho {
   };
 }
 
-type DefinicionFuente = Omit<DefinicionDeHecho, "modulo"> & { modulo: object };
+/** El cast de `HECHOS_CONSULTABLES` no ve si a un módulo le falta una función: aquí falla el typecheck. */
+type DefinicionFuente = Omit<DefinicionDeHecho, "modulo"> & {
+  modulo: Record<keyof DefinicionDeHecho["modulo"], (db: Db, opciones: never) => Promise<unknown>>;
+};
 
 const definiciones = {
   envio: { dimensiones: dimensionesEnvio, medidas: ["envios"] as const satisfies readonly MedidaEnvio[], camposDeLista: ["id_del_envio", ...dimensionesEnvio], modulo: envioConsultable },

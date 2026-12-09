@@ -105,6 +105,12 @@ export async function agrupar<D extends DimensionVenta>(
     await aplicarPagina(consultaAgrupada(db, opciones), opciones.pagina) as Array<Record<D, string | null> & { ventas: number }>);
 }
 
+export async function contarGrupos<D extends DimensionVenta>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaVenta>): Promise<number> {
+  return unaVezPorSolicitud(db, claveDe("contarGruposDeVentas", opciones.programId, opciones.rango.desde,
+    opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden), () =>
+    totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined })));
+}
+
 /** Un programa de una lista de ventas por conjunto (438): su alcance de siempre, con su rango, SKU y filtros. */
 type ProgramaDeVentas<D extends DimensionVenta> = AlcanceDeHecho & { filtros?: Filtros<D> };
 /** Una fila de una lista por conjunto: la venta de siempre y el programa al que pertenece. */

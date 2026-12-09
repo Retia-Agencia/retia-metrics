@@ -61,6 +61,10 @@ export async function agrupar<D extends DimensionGasto>(db: Db, opciones: Consul
   return await aplicarPagina(consultaAgrupada(db, opciones), opciones.pagina);
 }
 
+export async function contarGrupos<D extends DimensionGasto>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaGasto>): Promise<number> {
+  return totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined }));
+}
+
 export async function listar<D extends DimensionGasto = DimensionGasto>(db: Db, opciones: ConsultaDeLista<D, D | MedidaGasto>): Promise<ListaPaginada<FilaGastoNativo>> {
   const construir = () => db.select({ gastoId: gastoPauta.id, ...dimensiones, monto: sql<number>`${gastoPauta.monto}::float8` }).from(gastoPauta).leftJoin(pautaObjetos, conObjeto).where(alcanceNativo(opciones));
   let consulta = construir().$dynamic();
@@ -179,11 +183,12 @@ function armarGasto(crudos: readonly GastoCrudo[], tasas: TasasDelRango, cobertu
 }
 
 /**
- * Las cuentas de Meta de VARIOS programas en una lectura (438), por nombre: los renglones de «Por cuenta» y «Ver por Cuenta». Una lista por programa en el orden pedido. Cada programa queda en
- * la memoria con su propia clave. El orden por nombre es global y el reparto lo conserva.
+ * Las cuentas de Meta de VARIOS programas en una lectura (438), por nombre: los renglones de «Por cuenta» y «Ver por Cuenta».
+ * Una lista por programa en el orden pedido. Cada programa queda en la memoria con su clave, distinta de la de
+ * `cuentasDelPrograma` (`lib/catalogo/meta.ts`): esa trae otras columnas. El orden por nombre es global y el reparto lo conserva.
  */
 export async function cuentasDeProgramas(db: Db, programIds: readonly string[]): Promise<Array<Array<{ id: string; nombre: string }>>> {
-  return unaVezPorElemento(db, programIds, (programId) => claveDe("cuentasDelPrograma", programId), async (programas) => {
+  return unaVezPorElemento(db, programIds, (programId) => claveDe("cuentasDeProgramas", programId), async (programas) => {
     const filas = await db.select({ programId: cuentasPublicitarias.programId, id: cuentasPublicitarias.id, nombre: cuentasPublicitarias.nombre })
       .from(cuentasPublicitarias).where(inArray(cuentasPublicitarias.programId, programas))
       .orderBy(asc(cuentasPublicitarias.nombre), asc(cuentasPublicitarias.id));
