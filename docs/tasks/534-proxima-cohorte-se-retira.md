@@ -1,0 +1,39 @@
+---
+id: 534
+etapa: sku
+serves: "ADR 0153 · Mani, 9-dic: retirar Próxima cohorte; pasar de ciclo es solo asignar o cambiar SKUs"
+depends: [512, 525]
+status: en curso  # 9-dic
+---
+
+# 534 · Próxima cohorte se retira: pasar de ciclo es cambiar el SKU
+
+## Pedido de Mani (9-dic)
+«Quiero retirarla y que sea únicamente por medio de asignación de SKUs. Además, revisa que no quede código muerto u
+otras partes del CRM inconsistentes con el estado del repositorio. Haz recorrido local, prueba edge cases y deja en main.»
+
+## Lo medido (9-dic, `main` 36dcb6cd, producción en solo lectura)
+- 58 archivos de `app`, `components`, `lib`, `scripts` y `tests` nombran el flujo (`proxima_cohorte`, `cohorteDestino*`,
+  `asignar-proxima-cohorte`, `lib/proxima-cohorte`).
+- Producción: 1 deal vigente con el pendiente (Comunicarte, Atendido, C3 → C4) y 1 sola nota «Cohorte asignada» en toda
+  la historia (19-nov). 0 deals con `cohorte_destino_texto`.
+- `mudarDealsDeProximaCohorte` solo se llama al asignar un destino ya activo; nada muda a quien espera un destino futuro.
+- `pendiente_deal` lo usan `deals.pendiente`, `deal_actividades.pendiente_puesto` (0 filas con el valor) y
+  `deal_etapa_historial.pendiente_de/pendiente_a` (1 fila). Las vistas `crm_definicion.deals` y `mcp_lectura.deals`
+  dependen de `deals.pendiente`.
+
+## Fases
+1. **Código fuera (PR).** Pantalla, componentes, acciones, motor (flecha PC, requisito `cohorte_destino`, espera
+   restaurada en correcciones), Anotar, pregunta de etapa, tablero y su contador, ficha, notificaciones, MCP (dos
+   acciones, cobertura, salida `en_proxima_cohorte`), deshacer, navegación, seeds, tests y docs vigentes. Esquema:
+   columnas `cohorte_destino_*` fuera; `deals.pendiente` y `deal_actividades.pendiente_puesto` tipadas con los pendientes
+   vigentes y con CHECK; migración generada, sin aplicar.
+2. **Resolver el deal que espera** con la regla nueva (Cambiar SKU C3 → C4), con el ok de Mani.
+3. **Migración en producción** después del deploy vivo de la fase 1.
+
+## Done cuando
+- [ ] Fase 1 en main con CI verde y revisión de Codex.
+- [ ] Recorrido local: Anotar y Mover sin Próxima cohorte; Deals sin contador; la ruta vieja da 404; Cambiar SKU a un
+      ciclo siguiente cambia la cohorte; ciclo con dos SKUs con cupo; deal sin línea; ficha de un deal con historia de
+      Próxima cohorte se lee bien.
+- [ ] 0 deals con el pendiente en producción y migración aplicada tras el deploy.
