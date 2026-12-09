@@ -774,7 +774,7 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [ ] | 528 | [Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo](./528-mcp-lecturas-sin-fuerza-bruta.md) | 526 | todo · 9-dic · pedido de Mani tras el brief del MCP: `resumen_del_hub` hasta 470 consultas y p95 6,8 s; cuatro listas cortadas en memoria |
 | [ ] | 529 | [Un deploy no rompe a los clientes conectados, y la bitácora nunca tumba una respuesta](./529-mcp-contrato-estable-con-clientes-conectados.md) | — | todo · 9-dic · esquema publicado tolerante y validación estricta en el servidor |
 | [ ] | 530 | [Agendar con Calendly no deja citas huérfanas](./530-agendar-con-calendly-sin-citas-huerfanas.md) | — | todo · 9-dic · compensar la reserva si la transacción falla |
-| [ ] | 531 | [OAuth y tokens endurecidos antes de que se conecte todo el equipo](./531-oauth-y-tokens-endurecidos.md) | 383 | todo · 9-dic · rebinding de DNS, reúso del refresh, token sin vencimiento, retención de vistas previas; dos migraciones con ok de Mani |
+| [ ] | 531 | [OAuth y tokens endurecidos antes de que se conecte todo el equipo](./531-oauth-y-tokens-endurecidos.md) | 383 | en curso · 9-dic · A, D y E hechos; B y C esperan el ok de Mani · rebinding de DNS, reúso del refresh, token sin vencimiento, retención de vistas previas; dos migraciones con ok de Mani |
 | [ ] | 532 | [Cobertura del MCP: cada capacidad pendiente se expone o queda fuera con razón](./532-mcp-cobertura-de-lo-pendiente.md) | 386 | por grill · 9-dic · propuesta: 13 se exponen y 46 quedan fuera; decide Mani |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)

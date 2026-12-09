@@ -1,5 +1,8 @@
 import { isIP } from "node:net";
 import { lookup as lookupDns } from "node:dns/promises";
+import http from "node:http";
+import https from "node:https";
+import { Readable } from "node:stream";
 import { eq } from "drizzle-orm";
 import { oauthClientes } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -9,6 +12,44 @@ const MAXIMO_BYTES = 64 * 1024;
 
 export class ErrorCimd extends Error {}
 type Lookup = (host: string, opciones: { all: true; verbatim: true }) => Promise<Array<{ address: string; family: number }>>;
+
+type Direccion = { address: string; family: number };
+
+/**
+ * `fetch` que se conecta a una dirección ya verificada y no vuelve a resolver el nombre (anti DNS rebinding).
+ * El nombre del host se conserva en la URL, en el encabezado Host y en el SNI de TLS; solo cambia a quién se conecta.
+ * Respeta `redirect: "manual"` (nunca sigue redirecciones) y la señal de cancelación del llamador.
+ */
+export function crearFetchAnclado(direccion: Direccion): typeof fetch {
+  return ((entrada: string | URL | Request, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+    const url = new URL(entrada instanceof Request ? entrada.url : String(entrada));
+    const cliente = url.protocol === "http:" ? http : https;
+    const solicitud = cliente.request(url, {
+      method: "GET",
+      headers: { ...Object.fromEntries(new Headers(init?.headers).entries()), host: url.host },
+      lookup: (_host, _opciones, devolver) => {
+        // Node puede pedir todas las direcciones (`all: true`) o una sola, según la versión.
+        if ((_opciones as { all?: boolean }).all) {
+          (devolver as unknown as (e: Error | null, d: Direccion[]) => void)(null, [direccion]);
+        } else devolver(null, direccion.address, direccion.family);
+      },
+      signal: init?.signal ?? undefined,
+    }, (respuesta) => {
+      const cabeceras = new Headers();
+      for (const [nombre, valor] of Object.entries(respuesta.headers)) {
+        if (valor !== undefined) cabeceras.set(nombre, Array.isArray(valor) ? valor.join(", ") : valor);
+      }
+      const estado = respuesta.statusCode ?? 502;
+      const sinCuerpo = estado < 200 || estado === 204 || estado === 205 || estado === 304;
+      if (sinCuerpo) respuesta.resume();
+      resolve(new Response(sinCuerpo ? null : (Readable.toWeb(respuesta) as ReadableStream<Uint8Array>), {
+        status: estado, headers: cabeceras,
+      }));
+    });
+    solicitud.on("error", reject);
+    solicitud.end();
+  })) as typeof fetch;
+}
 
 export function esDireccionPrivada(valor: string): boolean {
   const ip = valor.toLowerCase().split("%")[0];
@@ -62,7 +103,7 @@ async function leerConTope(response: Response): Promise<string> {
 export async function obtenerClienteCimd(
   db: Db,
   clientId: string,
-  dependencias: { fetch?: typeof fetch; lookup?: Lookup; ahora?: Date } = {},
+  dependencias: { fetch?: typeof fetch; anclar?: (direccion: Direccion) => typeof fetch; lookup?: Lookup; ahora?: Date } = {},
 ): Promise<{ clientId: string; nombre: string; redirectUris: string[] }> {
   let url: URL;
   try { url = new URL(clientId); } catch { throw new ErrorCimd("client_id debe ser una URL https."); }
@@ -84,7 +125,9 @@ export async function obtenerClienteCimd(
   if (direcciones.length === 0 || direcciones.some(({ address }) => esDireccionPrivada(address))) {
     throw new ErrorCimd("El host de client_id resuelve a una dirección no pública.");
   }
-  const response = await (dependencias.fetch ?? fetch)(url, {
+  // La conexión va a la dirección ya verificada: un segundo DNS (rebinding) no puede apuntarla a una red privada.
+  const descargar = dependencias.fetch ?? (dependencias.anclar ?? crearFetchAnclado)(direcciones[0]);
+  const response = await descargar(url, {
     redirect: "manual",
     signal: AbortSignal.timeout(5_000),
     headers: { accept: "application/json" },

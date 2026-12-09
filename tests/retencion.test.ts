@@ -192,14 +192,15 @@ describe("notificaciones de Calendly", () => {
 });
 
 describe("vistas previas del MCP", () => {
-  it("borra la vencida hace 91 días y conserva la de 89, confirmada o no", async () => {
+  it("borra la vencida hace más de 7 días y conserva la de menos, confirmada o no", async () => {
     const [usuario] = await db.insert(users).values({ email: "retencion-mcp@r.co", rol: "developer", nombre: "MCP" }).returning();
     const [token] = await db.insert(mcpTokens).values({ userId: usuario.id, nombre: "prueba", hash: "a".repeat(64), scope: "escritura" }).returning();
     await db.insert(mcpVistasPrevias).values([
-      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP + 92), venceEn: hace(DIAS_VISTA_PREVIA_MCP + 91), confirmadaEn: hace(DIAS_VISTA_PREVIA_MCP + 91) },
-      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP - 88), venceEn: hace(DIAS_VISTA_PREVIA_MCP - 89) },
-      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP - 88), venceEn: hace(DIAS_VISTA_PREVIA_MCP - 89), confirmadaEn: hace(1) },
+      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP + 2), venceEn: hace(DIAS_VISTA_PREVIA_MCP + 1), confirmadaEn: hace(DIAS_VISTA_PREVIA_MCP + 1) },
+      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP), venceEn: hace(DIAS_VISTA_PREVIA_MCP - 1) },
+      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP), venceEn: hace(DIAS_VISTA_PREVIA_MCP - 1), confirmadaEn: hace(1) },
     ]);
+    expect(DIAS_VISTA_PREVIA_MCP).toBe(7); // ADR 0119 punto 12: texto libre guardado solo una semana tras vencer
     expect(await purgarVistasPreviasVencidas(db, AHORA)).toBe(1);
     expect(await db.select().from(mcpVistasPrevias)).toHaveLength(2);
   });

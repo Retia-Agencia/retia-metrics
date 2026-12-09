@@ -314,6 +314,19 @@ el traslado y la migración de la etapa 7. `sync_runs` se borró de la base el 1
   Gerencia también puede revocarla desde Ajustes › Usuarios, dentro de su alcance. También deja de
   valer si la persona se desactiva en Ajustes › Usuarios. Si un token se filtra: revócalo y emite otro; no hay forma de
   recuperar el valor porque solo se guarda su hash.
+- **Bloquear un cliente OAuth (emergencia, 531):** no hay pantalla, por decisión: es raro y de emergencia. Se hace por
+  SQL con la URL directa de la base (`DATABASE_URL_DIRECTA`) y es el único camino. Primero se bloquea el cliente (lo
+  rechaza al autorizar de nuevo) y luego se cortan sus conexiones activas:
+
+  ```sql
+  UPDATE oauth_clientes SET bloqueado_en = now() WHERE client_id = '<url del documento del cliente>';
+  UPDATE mcp_tokens SET revocado_en = now()
+   WHERE tipo = 'oauth' AND client_id = '<url del documento del cliente>' AND revocado_en IS NULL;
+  ```
+
+  Para deshacer el bloqueo: `UPDATE oauth_clientes SET bloqueado_en = NULL WHERE client_id = '...'`; las conexiones
+  revocadas no se reviven, cada persona vuelve a conectar. Estos dos UPDATE no dejan rastro en `change_log`: anota quién
+  y por qué en el canal del equipo.
 - **Rastro:** emitir y revocar quedan en `change_log` (tabla `mcp_tokens`, sin valor ni hash); cada llamada queda en
   `mcp_llamadas` (herramienta, resultado, duración, cliente, y a quién se suplantó con `vista`), **sin argumentos**.
   Tope: 300 llamadas por minuto por token; la 301 recibe "Muchas consultas seguidas" y también queda registrada.
