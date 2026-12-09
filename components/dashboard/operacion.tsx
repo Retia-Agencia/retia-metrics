@@ -6,7 +6,6 @@ import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { Cifra, CifraConLista } from "@/components/cifra-con-lista";
 import { Escalera } from "@/components/dashboard/escalera";
 import { BarraApilada100, EmbudoDeBarras, LeyendaDeBarras } from "@/components/graficas/barras";
-import { EnlaceAInfo } from "@/components/hub/info-de-pagina";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,10 +53,6 @@ const LEYENDA_DE_ETAPAS = [
   { etiqueta: "Se perdieron aquí", tono: "peligro" },
 ] as const;
 
-function Titulo({ id, children, sinInfo = false }: { id: string; children: string; sinInfo?: boolean }) {
-  return <CardTitle className="flex items-center gap-1.5 text-base">{children}{sinInfo ? null : <EnlaceAInfo seccion={id} etiqueta={children} />}</CardTitle>;
-}
-
 function Celda({ titulo, detalle, children, cifra }: { titulo: string; detalle?: DetalleDeCifra | null; children: ReactNode; cifra?: CifraDeMetrica }) {
   if (cifra) return <Cifra cifra={cifra} tamano="celda">{children}</Cifra>;
   return <CifraConLista titulo={titulo} detalle={detalle ?? undefined}>{children}</CifraConLista>;
@@ -67,7 +62,7 @@ function Caminos({ vista, detalles, cifras }: { vista: VistaDelDashboard; detall
   const titulo = "¿Dónde se quedan y cuánto tardan?";
   const tiempo = new Map(vista.embudoEtapas.tiempoEnEtapa.map((fila) => [fila.etapa, fila.medianaDiasHabiles]));
   const detalle = (grupo: "pasos" | "siguen" | "perdidos", etapa: EtapaDelCamino) => detalles?.[grupo][etapa];
-  return <Card><CardHeader><Titulo id="etapas" sinInfo={!!cifras}>{titulo}</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Abiertos, aunque hayan vuelto a una etapa anterior. Se perdieron aquí: hoy en Cierre Perdido.</p> : null}</CardHeader><CardContent className="space-y-6">
+  return <Card><CardHeader><CardTitle className="text-base">{titulo}</CardTitle>{cifras ? <p className="text-xs text-muted-foreground">Abiertos, aunque hayan vuelto a una etapa anterior. Se perdieron aquí: hoy en Cierre Perdido.</p> : null}</CardHeader><CardContent className="space-y-6">
     <LeyendaDeBarras items={LEYENDA_DE_ETAPAS} />
     {vista.embudoEtapas.conversion.porCamino.map((camino) => <section key={camino.camino} className="space-y-3">
       <h3 className="font-medium">{camino.camino === "setter" ? "Camino del setter" : "Camino de la llamada"}</h3>
@@ -93,7 +88,7 @@ function RendimientoDelEquipo({ vista, cifras, citasSinResultado }: { cifras?: C
   // Con el filtro de closer, las demás filas saldrían en cero por el filtro, no por la realidad.
   const filas = vista.claveCloser ? vista.comparativo.filter((fila) => fila.clave === vista.claveCloser) : vista.comparativo;
   if (filas.length === 0) return null;
-  return <Card><CardHeader><Titulo id="closers" sinInfo={!!cifras}>{titulo}</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Las tres tasas cuentan personas: quien tuvo dos citas cuenta una vez. Citas sin resultado cuenta citas. Las citas, llamadas y ventas de cada closer están en El día con el filtro de closer. Sin casos sale «—».</p> : null}</CardHeader><CardContent className="overflow-x-auto">
+  return <Card><CardHeader><CardTitle className="text-base">{titulo}</CardTitle>{cifras ? <p className="text-xs text-muted-foreground">Las tres tasas cuentan personas: quien tuvo dos citas cuenta una vez. Citas sin resultado cuenta citas. Las citas, llamadas y ventas de cada closer están en El día con el filtro de closer. Sin casos sale «—».</p> : null}</CardHeader><CardContent className="overflow-x-auto">
     <Tabla cabeceras={["Closer", nombreCorto("asistencia"), nombreCorto("cierre_de_ventas"), nombreCorto("cita_a_venta"), "Citas sin resultado"]}>
       {filas.map((fila) => {
         const cifrasFila = cifras?.find((c) => c.clave === fila.clave);
@@ -171,7 +166,7 @@ export function Operacion({
           : <Cifra key={cifra.concepto} cifra={cifra} mostrarCobertura />)}
     </div><TablaDeTipos cifras={cifras} /></div> : null}
     {veEquipo ? <RendimientoDelEquipo vista={vista} citasSinResultado={citasSinResultado} cifras={cifras?.closers} /> : null}
-    {embudoComercial ? <Card><CardHeader><Titulo id="embudo" sinInfo={!!cifras}>¿Dónde se pierden?</Titulo></CardHeader><CardContent className="space-y-4">
+    {embudoComercial ? <Card><CardHeader><CardTitle className="text-base">¿Dónde se pierden?</CardTitle></CardHeader><CardContent className="space-y-4">
       <div className="space-y-2">
         {enlacesDeOrigen ? <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Origen del deal"><span className="mr-1 text-xs text-muted-foreground">Origen del deal</span>{opciones.map((opcion) => <Button key={opcion.clave} size="sm" variant={origenEmbudo === opcion.clave ? "default" : "outline"} nativeButton={false} render={<Enlace precarga="nunca" scroll={false} href={enlacesDeOrigen[opcion.clave]} />}>{opcion.etiqueta}</Button>)}</div> : null}
         {enlacesDeArea ? <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Área"><span className="mr-1 text-xs text-muted-foreground">Área</span>{opcionesDeArea.map((opcion) => <Button key={opcion.clave} size="sm" variant={areaEmbudo === opcion.clave ? "default" : "outline"} nativeButton={false} render={<Enlace precarga="nunca" scroll={false} href={enlacesDeArea[opcion.clave]} />}>{opcion.etiqueta}</Button>)}</div> : null}
