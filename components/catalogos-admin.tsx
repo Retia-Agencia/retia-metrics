@@ -282,7 +282,11 @@ function PanelCatalogo({ catalogo }: { catalogo: CatalogoVista }) {
               <select
                 className="h-8 rounded-md border border-border bg-background px-2"
                 value={opcionesNuevas[campo] ?? opciones[0]?.valor ?? ""}
-                onChange={(e) => setOpcionesNuevas((actuales) => ({ ...actuales, [campo]: e.currentTarget.value }))}
+                onChange={(e) => {
+                  // Se lee antes: el actualizador corre después del evento, cuando `currentTarget` ya es null.
+                  const valor = e.currentTarget.value;
+                  setOpcionesNuevas((actuales) => ({ ...actuales, [campo]: valor }));
+                }}
               >
                 {opciones.map((opcion) => (
                   <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>
