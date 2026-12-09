@@ -103,14 +103,19 @@ describe("flujo OAuth MCP", () => {
     expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(segundo.refresh_token) })).status).toBe(400);
   });
 
-  it("rechaza método plain y concede solo lectura al paid trafficker", async () => {
+  it("el paid trafficker que pide escritura la recibe (antes recibía lectura y no podía confirmar objetivos, ADR 0150)", () => {
+    expect(scopeConcedido({ rol: "paid_trafficker", operaComoCloser: false }, "escritura offline_access")).toBe("escritura");
+    expect(scopeConcedido({ rol: "paid_trafficker", operaComoCloser: false }, "lectura")).toBe("lectura");
+    expect(scopeConcedido({ rol: "media", operaComoCloser: false }, "escritura")).toBe("lectura");
+  });
+
+  it("rechaza el método plain en la petición de autorizar", async () => {
     const params = { response_type: "code", client_id: clientId, redirect_uri: "http://localhost/callback",
       code_challenge_method: "plain", code_challenge: "a".repeat(43), resource };
     await expect(validarPeticionDeAutorizar(db, params, {
       lookup: async () => [{ address: "93.184.216.34", family: 4 }],
       fetch: async () => new Response(JSON.stringify({ client_id: clientId, client_name: "Cliente", redirect_uris: ["http://localhost/callback"] }), { headers: { "content-type": "application/json" } }),
     })).rejects.toMatchObject({ redirigir: true, codigo: "invalid_request" });
-    expect(scopeConcedido("paid_trafficker", "escritura offline_access")).toBe("lectura");
   });
 
   it("un token OAuth de otro resource responde 401", async () => {

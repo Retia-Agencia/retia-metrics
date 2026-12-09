@@ -60,7 +60,7 @@ export default async function AutorizarPage({ searchParams }: { searchParams: Bu
   const rolReal = rolRealDeSesion(real);
   if (!rolReal) return <Marco><TarjetaDeError /></Marco>;
 
-  const scope = scopeConcedido(rolReal, peticion.scopePedido);
+  const scope = scopeConcedido({ rol: rolReal, operaComoCloser: real.user.operaComoCloser }, peticion.scopePedido);
   const nombre = real.user.name ?? real.user.email ?? "Usuario";
   return (
     <Marco>
