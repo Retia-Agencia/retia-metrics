@@ -16,6 +16,7 @@ import { explicacionDe } from "@/lib/metricas/explicacion";
 import { REGISTRO, type ClaveRegistrada } from "@/lib/metricas/registro";
 import { METRICAS_DE_LISTA } from "@/lib/queries/filtros-de-lista";
 import { salidaDeResumen } from "@/lib/mcp/salidas/resumen";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 const SIN_HALLAZGOS = {
   sinCobertura: [],
@@ -112,7 +113,7 @@ describe("cobertura de conceptos del MCP", () => {
     const session = { user: { id: "dev", email: "dev@retia.test", name: "Dev", rol, operaComoCloser: false, closerId: null, alcanceLimitado: false } } as Session;
     const contexto = { db: {} as never, session, rol, tokenId: "token", escritura: false } satisfies ContextoMcp;
     const pedido = capacidadesMcp.entrada.parse({ concepto: "ventas" });
-    const respuesta = await capacidadesMcp.ejecutar(contexto, pedido);
+    const respuesta = await ejecutarHerramienta(capacidadesMcp, contexto, pedido);
     const concepto = respuesta.estructurado.concepto as { que: string; formula: unknown };
     expect(concepto.que).toEqual(explicacionDe("ventas").que);
     expect(concepto.formula).toEqual(explicacionDe("ventas").formula);
@@ -122,7 +123,7 @@ describe("cobertura de conceptos del MCP", () => {
     const rol = "developer" as const;
     const session = { user: { id: "dev", email: "dev@retia.test", name: "Dev", rol, operaComoCloser: false, closerId: null, alcanceLimitado: false } } as Session;
     const contexto = { db: {} as never, session, rol, tokenId: "token", escritura: false } satisfies ContextoMcp;
-    const respuesta = await capacidadesMcp.ejecutar(contexto, capacidadesMcp.entrada.parse({ concepto: "ticket_perdido" }));
+    const respuesta = await ejecutarHerramienta(capacidadesMcp, contexto, capacidadesMcp.entrada.parse({ concepto: "ticket_perdido" }));
     expect(respuesta.texto).not.toContain("todavía solo está disponible en la app");
     expect((respuesta.estructurado.concepto as { via: string[] } | undefined)?.via).toEqual(["resumen_del_hub"]);
   });

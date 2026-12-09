@@ -3,7 +3,7 @@ import { ZodError, z } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
 import { codigoDeEntradaInvalida, registrarLlamada, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
 import { esquemaPublicado } from "./esquema-publicado";
-import { herramientasPara } from "./herramientas";
+import { ejecutarHerramienta, herramientasPara } from "./herramientas";
 import { registrarPrompts } from "./prompts";
 import type { ContextoMcp, Herramienta, AnotacionDeLlamada } from "./herramientas/tipos";
 import { sesionDeToken } from "./sesion";
@@ -140,7 +140,7 @@ function registrarUna<E extends z.ZodObject>(
           throw new ErrorDeApp("No puedes usar esta herramienta con esta conexión o mientras usas Ver como.", 403);
         }
         const entrada = herramienta.entrada.parse(propios);
-        const salida = await herramienta.ejecutar(contexto, entrada);
+        const salida = await ejecutarHerramienta(herramienta, contexto, entrada);
         let estructurado = salida.estructurado;
         const validada = herramienta.salida.safeParse(estructurado);
         if (!validada.success) {

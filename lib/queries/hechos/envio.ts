@@ -9,6 +9,7 @@ import {
   aplicarPagina,
   condicionesDeFiltros,
   expresionDeOrden,
+  ordenDeGrupos,
   filtrosEfectivos,
   repartirPorPrograma,
   seleccionarDimensiones,
@@ -173,17 +174,15 @@ function consultaAgrupada<D extends DimensionEnvio>(
   opciones: ComunDeEnvios<D>,
 ) {
   const elegidas = seleccionarDimensiones(dimensiones, opciones.agruparPor);
-  let consulta = db
+  const grupo = [sources.programId, ...opciones.agruparPor.map((nombre) => dimensiones[nombre])];
+  return db
     .select({ programId: sources.programId, ...elegidas, envios: sql<number>`count(*)::int` })
     .from(submissions)
     .innerJoin(sources, eq(sources.id, submissions.sourceId))
     .where(or(...programas.map((programa) => filtroDeEnvios({ ...programa, universo: opciones.universo }))))
-    .groupBy(sources.programId, ...opciones.agruparPor.map((nombre) => dimensiones[nombre]))
+    .groupBy(...grupo)
+    .orderBy(...ordenDeGrupos({ ...dimensiones, envios: sql<number>`count(*)::int` }, grupo, opciones.orden))
     .$dynamic();
-  const ordenables = { ...dimensiones, envios: sql<number>`count(*)::int` };
-  const orden = expresionDeOrden(ordenables, opciones.orden);
-  if (orden) consulta = consulta.orderBy(orden);
-  return consulta;
 }
 
 /** Las partes de la clave de memoria de un programa agrupado: las de `agrupar` de un programa, así las dos comparten la lectura. */

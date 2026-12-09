@@ -12,7 +12,7 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
 import { abonos, calls, deals, definicionCitas, dealEtapaHistorial, leads, piezas, sources, submissions, users } from "@/lib/db/schema";
-import { cajaConMonedaDelPrograma, claveDeSoloDeals, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type LineaVendidaDelRango, type Rango } from "@/lib/queries/dashboard";
+import { cajaConMonedaDelPrograma, claveDeAlcance, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type LineaVendidaDelRango, type Rango } from "@/lib/queries/dashboard";
 import { claveCloserSql, claveDeCloser, claveDeCloserSql, etiquetaDeCloserSql } from "@/lib/closers/identidad";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { atendidaSinGrain } from "@/lib/queries/sin-grain";
@@ -1066,9 +1066,7 @@ async function leerMetrica(
   };
   if (!dependeDelReloj(metrica)) delete filtrosDeClave.ahora;
   const filtrosNormalizados = filtrosDeLaClave(filtrosDeClave);
-  return unaVezPorSolicitud(db, claveDe("leerMetrica", metrica, alcance.programId, alcance.rango.desde,
-    alcance.rango.hasta, alcance.claveCloser ?? null, alcance.cohorteId ?? null, alcance.nombreDeSku ?? null,
-    alcance.skuId ?? null, claveDeSoloDeals(alcance.soloDealsDe), filtrosNormalizados, pagina), () =>
+  return unaVezPorSolicitud(db, claveDe("leerMetrica", metrica, claveDeAlcance(alcance), filtrosNormalizados, pagina), () =>
     leerMetricaSinMemoria(metrica, alcance, filtros, pagina, db));
 }
 

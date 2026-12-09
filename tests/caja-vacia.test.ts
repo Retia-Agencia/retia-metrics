@@ -7,6 +7,7 @@ import { resumenDelHubMcp } from "@/lib/mcp/herramientas/metricas";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 /**
  * D-3 (auditoría 18-nov): «Entró a caja» sin abonos se pintaba de cuatro maneras («—», USD 0, un texto, nada). Por N5 una
@@ -37,7 +38,7 @@ describe("la caja vacía: un solo vacío, en la fuente", () => {
     const contexto: ContextoMcp = {
       db, session: { user: { id: gerenteId, email: "g@retia.test", name: "g" } } as Session, rol: "gerente", tokenId: crypto.randomUUID(), escritura: false,
     };
-    const salida = await resumenDelHubMcp.ejecutar(contexto, { programa: "caja-vacia", periodo: "custom", desde: "2026-11-02", hasta: "2026-11-03" });
+    const salida = await ejecutarHerramienta(resumenDelHubMcp, contexto, { programa: "caja-vacia", periodo: "custom", desde: "2026-11-02", hasta: "2026-11-03" });
     expect((salida.estructurado as { entro_a_caja: unknown }).entro_a_caja).toEqual([{ moneda: "USD", total: 0 }]);
   });
 

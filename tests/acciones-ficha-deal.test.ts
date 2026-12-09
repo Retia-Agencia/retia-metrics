@@ -596,9 +596,10 @@ describe("paid trafficker con «Opera como closer»: el programa operativo exige
     expect(await buscarLeadsAccion({ programaSlug: "a", texto: "ana" })).toEqual({ ok: false, error: "Ese programa no existe." });
 
     const { buscarLeadsMcp, buscarMcp } = await import("@/lib/mcp/herramientas/operacion");
+    const { ejecutarHerramienta } = await import("@/lib/mcp/herramientas");
     const ctx: ContextoMcp = { db, rol: "paid_trafficker", tokenId: crypto.randomUUID(), escritura: false, session: sesionPt(pt) as unknown as Session };
-    await expect(buscarLeadsMcp.ejecutar(ctx, buscarLeadsMcp.entrada.parse({ programa: "a", q: "ana" }))).rejects.toThrow("No existe ese programa");
-    expect((await buscarMcp.ejecutar(ctx, buscarMcp.entrada.parse({ texto: "Ana Buscada" }))).estructurado.programas).toEqual([]);
+    await expect(ejecutarHerramienta(buscarLeadsMcp, ctx, buscarLeadsMcp.entrada.parse({ programa: "a", q: "ana" }))).rejects.toThrow("No existe ese programa");
+    expect((await ejecutarHerramienta(buscarMcp, ctx, buscarMcp.entrada.parse({ texto: "Ana Buscada" }))).estructurado.programas).toEqual([]);
 
     await db.insert(miembrosPrograma).values({ userId: pt, programId: programaA, activo: true });
     expect(await buscarLeadsAccion({ programaSlug: "a", texto: "ana" })).toMatchObject({ ok: true, leads: [expect.anything()] });

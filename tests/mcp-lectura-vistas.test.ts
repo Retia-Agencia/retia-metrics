@@ -16,6 +16,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -335,7 +336,7 @@ describe("consultar_datos (herramienta)", () => {
 
   it("devuelve filas, columnas, la fórmula en palabras y dice que no es una cifra del Hub", async () => {
     const pedido = consultarDatosMcp.entrada.parse({ sql: "select programa, count(*) as ventas from mcp_lectura.ventas group by programa", programa: "lectura-a" });
-    const { estructurado, texto } = await consultarDatosMcp.ejecutar(contexto(gerenteId, "gerente"), pedido);
+    const { estructurado, texto } = await ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), pedido);
     expect(estructurado.filas).toEqual([{ programa: "lectura-a", ventas: 1 }]);
     expect(estructurado.columnas).toEqual([{ nombre: "programa", tipo: "texto" }, { nombre: "ventas", tipo: "numero" }]);
     expect(estructurado.es_cifra_del_hub).toBe(false);
@@ -346,14 +347,14 @@ describe("consultar_datos (herramienta)", () => {
   });
 
   it("un paid trafficker solo ve su programa y no ve al equipo comercial", async () => {
-    const todos = await consultarDatosMcp.ejecutar(contexto(paidId, "paid_trafficker"), consultarDatosMcp.entrada.parse({ sql: "select programa, dueno from mcp_lectura.deals" }));
+    const todos = await ejecutarHerramienta(consultarDatosMcp, contexto(paidId, "paid_trafficker"), consultarDatosMcp.entrada.parse({ sql: "select programa, dueno from mcp_lectura.deals" }));
     expect(new Set((todos.estructurado.filas as Array<{ programa: string }>).map((f) => f.programa))).toEqual(new Set(["lectura-a"]));
     expect((todos.estructurado.filas as Array<{ dueno: string | null }>).every((f) => f.dueno === null)).toBe(true);
-    await expect(consultarDatosMcp.ejecutar(contexto(paidId, "paid_trafficker"), consultarDatosMcp.entrada.parse({ sql: "select 1", programa: "lectura-b" }))).rejects.toThrow("No existe ese programa");
+    await expect(ejecutarHerramienta(consultarDatosMcp, contexto(paidId, "paid_trafficker"), consultarDatosMcp.entrada.parse({ sql: "select 1", programa: "lectura-b" }))).rejects.toThrow("No existe ese programa");
   });
 
   it("el tope de filas marca truncado", async () => {
-    const r = await consultarDatosMcp.ejecutar(contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: "select id_del_envio from mcp_lectura.envios", limite: 2 }));
+    const r = await ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: "select id_del_envio from mcp_lectura.envios", limite: 2 }));
     expect(r.estructurado).toMatchObject({ truncado: true, limite: 2 });
     expect(r.estructurado.filas).toHaveLength(2);
   });
@@ -364,7 +365,7 @@ describe("consultar_datos (herramienta)", () => {
     ["varias sentencias", "select 1; select 2", /una consulta por llamada/],
     ["tablas de la app", "select * from public.deals", /public/],
   ])("rechaza %s con un mensaje útil", async (_nombre, consulta, mensaje) => {
-    await expect(consultarDatosMcp.ejecutar(contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: consulta }))).rejects.toThrow(mensaje);
+    await expect(ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: consulta }))).rejects.toThrow(mensaje);
   });
 
   it("un comentario al final no rompe el tope de filas ni deja pasar una segunda sentencia", async () => {
@@ -379,7 +380,7 @@ describe("definiciones_de_metricas", () => {
   const contexto = (): ContextoMcp => ({ db, session: { user: { id: gerenteId, rol: "gerente" } } as Session, rol: "gerente", tokenId: "t", escritura: false, conexionDeLectura: conexion() });
 
   it("describe cada vista con todas sus columnas y las métricas del Hub que salen de ella", async () => {
-    const { estructurado } = await definicionesDeMetricasMcp.ejecutar(contexto(), definicionesDeMetricasMcp.entrada.parse({}));
+    const { estructurado } = await ejecutarHerramienta(definicionesDeMetricasMcp, contexto(), definicionesDeMetricasMcp.entrada.parse({}));
     expect(definicionesDeMetricasMcp.salida.safeParse(estructurado).success).toBe(true);
     const vistas = estructurado.vistas as Array<{ nombre: string; columnas: unknown[]; metricas_del_hub: Array<{ clave: string; consultar_con: string }> }>;
     expect(vistas.map((v) => v.nombre)).toEqual([...VISTAS_DE_LECTURA]);
@@ -392,7 +393,7 @@ describe("definiciones_de_metricas", () => {
 
   it("filtra por vista y dice si consultar_datos no está habilitada", async () => {
     const sinLectura = { ...contexto(), conexionDeLectura: null };
-    const r = await definicionesDeMetricasMcp.ejecutar(sinLectura, definicionesDeMetricasMcp.entrada.parse({ vista: "abonos" }));
+    const r = await ejecutarHerramienta(definicionesDeMetricasMcp, sinLectura, definicionesDeMetricasMcp.entrada.parse({ vista: "abonos" }));
     expect((r.estructurado.vistas as unknown[]).length).toBe(1);
     expect(r.estructurado.consultar_datos_disponible).toBe(false);
     expect(r.texto).toContain("no está habilitada");

@@ -77,18 +77,18 @@ export async function sincronizarDiaEnCurso(
       }
       throw error;
     } finally {
+      // Cada prefijo es el nombre de una clave real (`claveDe("<nombre>", ...)`) que lee gasto o el árbol de pauta. Las
+      // lecturas de la unión tienen su propia clave: sin ellas el Hub seguía viendo el gasto de antes (528).
       olvidarDeLaSolicitud("coberturaDeGasto:");
+      olvidarDeLaSolicitud("diasConGastoDeLaUnion:");
       olvidarDeLaSolicitud("gastoExtremos:");
       olvidarDeLaSolicitud("gastoCrudo:");
+      olvidarDeLaSolicitud("gastoCrudoDeLaUnion:");
       olvidarDeLaSolicitud("gastoParaCostoPorAgenda:");
       olvidarDeLaSolicitud("programaMideAgendasMeta:");
       olvidarDeLaSolicitud("arbolDePauta:");
       olvidarDeLaSolicitud("idsDeCampanas");
       olvidarDeLaSolicitud("objetosDePautaDelPrograma:");
-      olvidarDeLaSolicitud("objetosDePautaDeProgramas:");
-      olvidarDeLaSolicitud("objetosDePautaParaCosto:");
-      olvidarDeLaSolicitud("objetosDePautaParaRoas:");
-      olvidarDeLaSolicitud("objetosDePautaParaOrigen:");
       olvidarDeLaSolicitud("anunciosActivosParaOrigen:");
       olvidarDeLaSolicitud("cargarRoasDePauta:");
       olvidarDeLaSolicitud("resumenDeMetrica:");

@@ -17,6 +17,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -117,7 +118,7 @@ describe("herramientas MCP de métricas", () => {
     const contextoVista = await resolverContextoDeVista(entradaDeVista, db);
     const pagina = await armarVistaDelDashboard(entradaDeVista, db, contextoVista);
 
-    const salida = await resumenDelHubMcp.ejecutar(contexto(gerenteId, "gerente"), {
+    const salida = await ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), {
       programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
     });
     const estructurado = salida.estructurado as {
@@ -144,7 +145,7 @@ describe("herramientas MCP de métricas", () => {
     const [pauta, escalera, salida] = await Promise.all([
       cargarPautaSemanal(db, { programId: programaA, rango: pagina.periodo.a, hoy: hoyMcp, cohorteId: contextoVista.filtroDeCohorte.elegida?.id ?? null, paso: "semana", porCuenta: false }),
       vistaDeEscalera({ programId: programaA, slug: "programa-a", hoy: hoyMcp, periodo: pagina.periodo, claveCloser: pagina.claveCloser, cohorteId: pagina.filtroDeCohorte.cohorteId, cohorteIdDeB: pagina.filtroDeCohorte.cohorteIdDeB, origen: "/p/programa-a/hub?seccion=comercial", conEquipo: true }, db),
-      resumenDelHubMcp.ejecutar(contexto(gerenteId, "gerente"), { programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta }),
+      ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), { programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta }),
     ]);
     const mcp = salida.estructurado as {
       pauta: Array<{ clave: string; nombre: string; unidad: string; valor: number | null; cobertura: unknown }>;
@@ -174,7 +175,7 @@ describe("herramientas MCP de métricas", () => {
       leerProyeccion({ programId: programaA, hoy, ahora, ventanaDiasHabiles: ventana }, db),
       leerCumplimientoDeCohorte(programaA, cohorteId, hoy, db),
       calcularProyeccionDeRoas(db, { programId: programaA, rango: RANGO, hoy, ahora }),
-      resumenDelHubMcp.ejecutar(contexto(gerenteId, "gerente"), {
+      ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), {
         programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
       }),
     ]);
@@ -192,14 +193,14 @@ describe("herramientas MCP de métricas", () => {
 
   it("resumen_del_hub conserva su gate y oculta un programa ajeno", async () => {
     expect(resumenDelHubMcp.puede(contexto(closerId, "closer"))).toBe(false);
-    await expect(resumenDelHubMcp.ejecutar(contexto(closerId, "closer"), {
+    await expect(ejecutarHerramienta(resumenDelHubMcp, contexto(closerId, "closer"), {
       programa: "programa-b", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
     })).rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
   });
 
   it("consultar_metrica conserva el número de la función de página", async () => {
     const [pagina] = await resumenDeMetrica("cierres", { programId: programaA, rango: RANGO, hoy: HOY }, db);
-    const salida = await consultarMetricaMcp.ejecutar(contexto(gerenteId, "gerente"), {
+    const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
       programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
     });
     const resumen = salida.estructurado.resumen as { total: number };
@@ -213,7 +214,7 @@ describe("herramientas MCP de métricas", () => {
   // Atrapa: el MCP no podía filtrar por cohorte; respondía todas sin decirlo, mientras el Hub filtraba (512).
   it("consultar_metrica filtra por la cohorte pedida y, sin pedirla, declara que son todas", async () => {
     await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C9", metaCupos: 5 });
-    const pedir = (cohorte?: string) => consultarMetricaMcp.ejecutar(contexto(gerenteId, "gerente"), {
+    const pedir = (cohorte?: string) => ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
       programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
       ...(cohorte ? { cohorte } : {}),
     });
@@ -236,7 +237,7 @@ describe("herramientas MCP de métricas", () => {
       source: "facebook",
       pagina: 1,
     }, db);
-    const salida = await consultarMetricaMcp.ejecutar(contexto(gerenteId, "gerente"), {
+    const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
       programa: "programa-a",
       metrica: "registros",
       periodo: "custom",
@@ -251,7 +252,7 @@ describe("herramientas MCP de métricas", () => {
   });
 
   it("consultar_metrica convierte una combinación inexistente en error de aplicación", async () => {
-    await expect(consultarMetricaMcp.ejecutar(contexto(gerenteId, "gerente"), {
+    await expect(ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
       programa: "programa-a",
       metrica: "caja",
       periodo: "hoy",
@@ -261,13 +262,13 @@ describe("herramientas MCP de métricas", () => {
   });
 
   it("una llamada forjada de un closer a otro programa no confirma que exista", async () => {
-    await expect(consultarMetricaMcp.ejecutar(contexto(closerId, "closer"), {
+    await expect(ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {
       programa: "programa-b", metrica: "no_agendaron", periodo: "hoy", pagina: 1,
     })).rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
   });
 
   it("paid trafficker no recibe closers, deals ni montos", async () => {
-    const salida = await consultarMetricaMcp.ejecutar(contexto(paidId, "paid_trafficker"), {
+    const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(paidId, "paid_trafficker"), {
       programa: "programa-a", metrica: "agendas_creadas", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
     });
     const filas = salida.estructurado.filas as Array<{ responsable: unknown; valor: unknown }>;

@@ -1,6 +1,6 @@
 import { and, asc, between, eq, gt, inArray, isNotNull, isNull, lte, ne, notExists, notInArray, or, sql } from "drizzle-orm";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
-import { abonos, calls, deals, dealEtapaHistorial, dealLineas, leads, skus, submissions, users } from "@/lib/db/schema";
+import { abonos, calls, deals, dealEtapaHistorial, leads, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaDeCalendario } from "@/lib/dias-habiles";
@@ -20,6 +20,7 @@ import type { Rango } from "@/lib/queries/dashboard";
 import { diaDeCreacionDelDeal, diaDeEnvio, diaEnBogota } from "@/lib/queries/hechos/fechas";
 import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { dealsConLinea, lineasConFiltro } from "@/lib/queries/filtros-de-sku";
 
 /**
  * Fecha de calendario (Bogota) que ancla una fila de `calls`. Todo el embudo de
@@ -337,16 +338,7 @@ export function dealsConSku(
   programId: string,
   { nombreDeSku, skuId, cohorteId, soloCupo }: { nombreDeSku?: string | null; skuId?: string | null; cohorteId?: string | null; soloCupo?: boolean },
 ) {
-  return db.selectDistinct({ id: dealLineas.dealId }).from(dealLineas)
-    .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
-    .where(and(
-      eq(dealLineas.programId, programId),
-      isNull(dealLineas.anuladaEn),
-      nombreDeSku ? eq(skus.slug, nombreDeSku) : undefined,
-      skuId ? eq(skus.id, skuId) : undefined,
-      cohorteId ? eq(skus.cohortId, cohorteId) : undefined,
-      cohorteId && soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
-    ));
+  return dealsConLinea(db, programId, { nombresDeSku: [nombreDeSku], skuIds: [skuId], cohorteIds: [cohorteId], soloCupo });
 }
 
 /** El filtro de SKU de un deal; con la cohorte del alcance, la línea es de ese ciclo (`dealsConSku`). */
@@ -385,15 +377,7 @@ export function lineasDelFiltro(
   programId: string,
   { cohorteId, nombreDeSku, skuId }: { cohorteId?: string | null; nombreDeSku?: string | null; skuId?: string | null },
 ) {
-  return db.select({ id: dealLineas.id }).from(dealLineas)
-    .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
-    .where(and(
-      eq(dealLineas.programId, programId),
-      incluyendoAnulados(dealLineas),
-      cohorteId ? eq(skus.cohortId, cohorteId) : undefined,
-      nombreDeSku ? eq(skus.slug, nombreDeSku) : undefined,
-      skuId ? eq(skus.id, skuId) : undefined,
-    ));
+  return lineasConFiltro(db, programId, { cohorteIds: [cohorteId], nombresDeSku: [nombreDeSku], skuIds: [skuId] });
 }
 
 export function filtroLlamadas(alcance: Alcance, db: Db) {

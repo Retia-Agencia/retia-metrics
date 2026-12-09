@@ -9,6 +9,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -51,22 +52,22 @@ function contexto(id: string, rol: ContextoMcp["rol"]): ContextoMcp {
 
 describe("buscar global", () => {
   it("responde dueño y traspaso en una llamada, separado por programa", async () => {
-    const salida = await buscarMcp.ejecutar(contexto(gerenteId, "gerente"), buscarMcp.entrada.parse({ texto: "Alexander" }));
+    const salida = await ejecutarHerramienta(buscarMcp, contexto(gerenteId, "gerente"), buscarMcp.entrada.parse({ texto: "Alexander" }));
     const secciones = salida.estructurado.programas as Array<{ total: number; filas: Array<{ deals?: Array<{ dueno: { nombre: string }; cohorte: { codigo: string }; ultimo_cambio_de_dueno: { de: string; a: string; por: string } }> }> }>;
     expect(secciones).toHaveLength(2);
     expect(salida.estructurado).not.toHaveProperty("total");
     expect(secciones[0].filas[0].deals?.[0]).toMatchObject({ dueno: { nombre: "Nicolás" }, cohorte: { codigo: "C-11" }, ultimo_cambio_de_dueno: { de: "Alejo Carvajal", a: "Nicolás", por: "Mani" } });
     expect(salida.texto).toContain("antes Alejo Carvajal");
-    const completa = await buscarMcp.ejecutar(contexto(gerenteId, "gerente"), buscarMcp.entrada.parse({ texto: "Alexander", detalle: "completa" }));
+    const completa = await ejecutarHerramienta(buscarMcp, contexto(gerenteId, "gerente"), buscarMcp.entrada.parse({ texto: "Alexander", detalle: "completa" }));
     expect(completa.estructurado.programas).toBeTruthy();
   });
 
   it("el closer ve la persona sin el deal ajeno y no puede forjar programa", async () => {
     const ctx = contexto(closerId, "closer");
-    const salida = await buscarMcp.ejecutar(ctx, buscarMcp.entrada.parse({ texto: "Alexander", programa: "buscar-a" }));
+    const salida = await ejecutarHerramienta(buscarMcp, ctx, buscarMcp.entrada.parse({ texto: "Alexander", programa: "buscar-a" }));
     const fila = (salida.estructurado.programas as Array<{ filas: Array<{ deals: unknown[] }> }>)[0].filas[0];
     expect(fila.deals).toEqual([]);
-    await expect(buscarMcp.ejecutar(ctx, buscarMcp.entrada.parse({ texto: "Alexander", programa: "buscar-b" }))).rejects.toThrow("No existe ese programa");
+    await expect(ejecutarHerramienta(buscarMcp, ctx, buscarMcp.entrada.parse({ texto: "Alexander", programa: "buscar-b" }))).rejects.toThrow("No existe ese programa");
     expect(buscarMcp.puede(contexto(gerenteId, "customer_success"))).toBe(false);
   });
 });

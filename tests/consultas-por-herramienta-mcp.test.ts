@@ -29,7 +29,7 @@ import {
 } from "@/lib/db/schema";
 import { medir } from "@/lib/db/medidor";
 import type { Db } from "@/lib/db/tipos";
-import { HERRAMIENTAS, type ContextoMcp, type Herramienta } from "@/lib/mcp/herramientas";
+import { HERRAMIENTAS, type ContextoMcp, type Herramienta, ejecutarHerramienta } from "@/lib/mcp/herramientas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
@@ -39,7 +39,8 @@ const HOY = "2026-11-15";
 
 let base: Awaited<ReturnType<typeof crearBaseReutilizable>>;
 
-interface Sembrado { slug: string; gerenteId: string }
+/** El closer es el dueño del primer deal: así `ficha_de_deal` y las cifras propias leen lo que él ve en la app. */
+interface Sembrado { slug: string; gerenteId: string; closerId: string; dealId: string }
 
 /** Un programa con `variedad` closers, ciclos con SKU, ventas con abono, citas y campañas con gasto. */
 async function sembrar(db: Db, variedad: number): Promise<Sembrado> {
@@ -111,18 +112,23 @@ async function sembrar(db: Db, variedad: number): Promise<Sembrado> {
     programId: programa!.id, fecha: `2026-11-${String(2 + i * 3).padStart(2, "0")}`, monto: "100.00", moneda: "USD",
     origen: "meta_api" as const, pautaObjetoId: anuncio.id, agendasMeta: 1,
   })));
-  return { slug: programa!.slug, gerenteId: gerente!.id };
+  return { slug: programa!.slug, gerenteId: gerente!.id, closerId: closers[0]!.id, dealId: ventas[0]!.id };
 }
 
-function contexto(sembrado: Sembrado): ContextoMcp {
-  const session = { user: { id: sembrado.gerenteId, email: "gerente-herramienta@retia.test", name: "Gerente", rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } } as Session;
-  return { db: base.db, session, rol: "gerente", tokenId: crypto.randomUUID(), escritura: false };
+type Rol = "gerente" | "closer";
+
+function contexto(sembrado: Sembrado, rol: Rol): ContextoMcp {
+  const usuario = rol === "gerente"
+    ? { id: sembrado.gerenteId, email: "gerente-herramienta@retia.test", name: "Gerente", closerId: null }
+    : { id: sembrado.closerId, email: "closer-herramienta-1@retia.test", name: "Closer 1", closerId: "Closer 1" };
+  const session = { user: { ...usuario, rol, operaComoCloser: false, alcanceLimitado: false } } as Session;
+  return { db: base.db, session, rol, tokenId: crypto.randomUUID(), escritura: false };
 }
 
 /** La herramienta como la registra el servidor (con su memoria por llamada), validando la entrada como el SDK. */
-async function medirHerramienta(nombre: string, sembrado: Sembrado, entrada: Record<string, unknown>) {
+async function medirHerramienta(nombre: string, sembrado: Sembrado, rol: Rol, entrada: Record<string, unknown>) {
   const herramienta: Herramienta = HERRAMIENTAS.find((candidata) => candidata.nombre === nombre)!;
-  return medir(`/mcp/${nombre}`, () => herramienta.ejecutar(contexto(sembrado), herramienta.entrada.parse(entrada)));
+  return medir(`/mcp/${nombre}`, () => ejecutarHerramienta(herramienta, contexto(sembrado, rol), herramienta.entrada.parse(entrada)));
 }
 
 beforeAll(async () => {
@@ -135,16 +141,23 @@ afterAll(async () => {
   await base.cerrar();
 });
 
-/** El tope de cada pedido, medido tras el 528 (antes: resumen 158 a 162 con 69 a 79 idénticas, students 21, cartera 17, hechos por SKU 7 + uno por SKU). */
-const PEDIDOS: Record<string, { herramienta: string; tope: number; entrada: (slug: string) => Record<string, unknown> }> = {
-  resumen_del_hub: { herramienta: "resumen_del_hub", tope: 80, entrada: (slug) => ({ programa: slug, periodo: "este_mes" }) },
+/**
+ * El tope de cada pedido, medido tras el 528 (antes: resumen 158 a 162 con 69 a 79 idénticas, students 21, cartera 17, hechos por
+ * SKU 7 + uno por SKU). Ficha, tablero y cifras propias entraron ya medidas, sin cambio de código: el tope fija su costo de hoy.
+ */
+const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; entrada: (sembrado: Sembrado) => Record<string, unknown> }> = {
+  resumen_del_hub: { herramienta: "resumen_del_hub", tope: 80, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
   // Desde marzo: 37 semanas de pauta semanal en una lectura, no una por semana.
-  "resumen_del_hub desde marzo": { herramienta: "resumen_del_hub", tope: 84, entrada: (slug) => ({ programa: slug, periodo: "custom", desde: "2026-03-01", hasta: HOY }) },
-  students: { herramienta: "students", tope: 13, entrada: (slug) => ({ programa: slug }) },
-  cartera_vencida: { herramienta: "cartera_vencida", tope: 9, entrada: (slug) => ({ programa: slug }) },
-  bandeja: { herramienta: "bandeja", tope: 23, entrada: (slug) => ({ programa: slug }) },
-  "bandeja por sección": { herramienta: "bandeja", tope: 23, entrada: (slug) => ({ programa: slug, seccion: "atencion" }) },
-  "consultar_hechos por SKU": { herramienta: "consultar_hechos", tope: 7, entrada: (slug) => ({ programa: slug, hecho: "abono", periodo: "este_mes", agrupar_por: ["sku"] }) },
+  "resumen_del_hub desde marzo": { herramienta: "resumen_del_hub", tope: 84, entrada: ({ slug }) => ({ programa: slug, periodo: "custom", desde: "2026-03-01", hasta: HOY }) },
+  "resumen_del_hub como closer": { herramienta: "resumen_del_hub", tope: 79, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
+  students: { herramienta: "students", tope: 13, entrada: ({ slug }) => ({ programa: slug }) },
+  cartera_vencida: { herramienta: "cartera_vencida", tope: 9, entrada: ({ slug }) => ({ programa: slug }) },
+  bandeja: { herramienta: "bandeja", tope: 23, entrada: ({ slug }) => ({ programa: slug }) },
+  "bandeja por sección": { herramienta: "bandeja", tope: 23, entrada: ({ slug }) => ({ programa: slug, seccion: "atencion" }) },
+  "consultar_hechos por SKU": { herramienta: "consultar_hechos", tope: 7, entrada: ({ slug }) => ({ programa: slug, hecho: "abono", periodo: "este_mes", agrupar_por: ["sku"] }) },
+  ficha_de_deal: { herramienta: "ficha_de_deal", tope: 48, rol: "closer", entrada: ({ slug, dealId }) => ({ programa: slug, id_del_deal: dealId }) },
+  tablero_de_deals: { herramienta: "tablero_de_deals", tope: 20, entrada: ({ slug }) => ({ programa: slug }) },
+  mis_cifras: { herramienta: "mis_cifras", tope: 41, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
 };
 
 type Medicion = { consultas: number; identicas: string[] };
@@ -156,7 +169,7 @@ async function medirTodo(variedad: number) {
   const sembrado = await sembrar(base.db, variedad);
   const porPedido = new Map<string, Medicion>();
   for (const [nombre, pedido] of Object.entries(PEDIDOS)) {
-    const { costo, identicas } = await medirHerramienta(pedido.herramienta, sembrado, pedido.entrada(sembrado.slug));
+    const { costo, identicas } = await medirHerramienta(pedido.herramienta, sembrado, pedido.rol ?? "gerente", pedido.entrada(sembrado));
     porPedido.set(nombre, { consultas: costo.consultas, identicas: identicas.map(({ sentencia }) => sentencia.slice(0, 200)) });
   }
   mediciones.set(variedad, porPedido);

@@ -12,6 +12,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
 
 /**
  * D-13 (auditoría 18-nov): la columna Total de Pauta de la pantalla («Todas») y la de `resumen_del_hub` salían de
@@ -79,7 +80,7 @@ describe("Total de Pauta: una sola definición para la pantalla y el MCP (D-13)"
     const agendasPantalla = vista.filas.find((f) => f.clave === "agendas")!.celdas.total.valor;
     expect(agendasPantalla).toBe(3);
 
-    const salida = await resumenDelHubMcp.ejecutar(contexto(), { programa: "total-pauta", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta });
+    const salida = await ejecutarHerramienta(resumenDelHubMcp, contexto(), { programa: "total-pauta", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta });
     const mcp = (salida.estructurado as { pauta: Array<{ clave: string; valor: number | null }> }).pauta;
     for (const fila of vista.filas) {
       expect(mcp.find((f) => f.clave === fila.clave)?.valor, fila.clave).toBe(fila.celdas.total.valor);
@@ -99,7 +100,7 @@ describe("Total de Pauta: una sola definición para la pantalla y el MCP (D-13)"
 describe("metas_del_mes y cohorte con un periodo pasado (D-8)", () => {
   it("se rotulan como del mes en curso / cohorte activa, no del periodo pedido", async () => {
     const octubre = { desde: "2026-10-05", hasta: "2026-10-11" };
-    const salida = await resumenDelHubMcp.ejecutar(contexto(), { programa: "total-pauta", periodo: "custom", ...octubre });
+    const salida = await ejecutarHerramienta(resumenDelHubMcp, contexto(), { programa: "total-pauta", periodo: "custom", ...octubre });
     const e = salida.estructurado as { periodo: { desde: string }; norte: { metas_del_mes: { rotulo: string; mes_en_curso: string }; cohorte: { rotulo: string } | null } };
     expect(e.periodo.desde).toBe(octubre.desde);
     expect(e.norte.metas_del_mes.mes_en_curso).toBe(hoyEnBogota().slice(0, 7));

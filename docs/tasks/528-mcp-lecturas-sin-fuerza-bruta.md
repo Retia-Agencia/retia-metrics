@@ -58,8 +58,8 @@ peticiones.
   **Causa principal:** el `cache` de React no recuerda nada en un route handler, y el MCP es `app/api/mcp/route.ts`. Toda
   `unaVezPorSolicitud` volvía a la base: de 158 consultas de `resumen_del_hub`, 79 eran idénticas a otra de la misma llamada.
   La pantalla Hub no tenía ese problema (allí `cache` sí recuerda). Arreglo: `conMemoriaDeLlamada` en `lib/db/por-solicitud.ts`
-  (una memoria por llamada con `AsyncLocalStorage`, misma regla de transacción de siempre) y `HERRAMIENTAS` envuelve cada
-  herramienta de solo lectura (`lib/mcp/herramientas/index.ts`); `confirmar_cambio`, la única que escribe, queda sin memoria.
+  (una memoria por llamada con `AsyncLocalStorage`, misma regla de transacción de siempre) y cada herramienta de solo lectura corre
+  dentro de ella (ver segunda entrega); `confirmar_cambio`, la única que escribe, queda sin memoria.
   Causas menores: el ROAS leía por lotes con claves de elemento distintas pero el mismo SQL de unión (semanas de pauta contra el
   periodo); ahora cada SQL de unión se recuerda por su clave (`lib/queries/roas-de-pauta.ts`, `lib/queries/escalera.ts`).
 
@@ -109,4 +109,23 @@ peticiones.
   sería una segunda definición de la misma pregunta (restricción «definición única»). Lo que sí quedó: su costo es fijo (no
   crece con deals, ciclos ni closers) y tiene tope. Camino de mejora: una sola definición SQL del saldo por línea y del motivo
   de atención, que la pantalla y el MCP lean igual; pide un ADR antes de tocarla.
+- **9-dic, segunda entrega (revisión del PR #260).**
+  - **Memoria en un solo punto.** `ejecutarHerramienta` (`lib/mcp/herramientas/index.ts`) es la única forma de correr una
+    herramienta: el servidor (`registrarUna`) y los tests la usan, así que los tests de paridad miden con la memoria de producción.
+    `HERRAMIENTAS` ya no envuelve nada.
+  - **Claves de memoria completas.** `claveDeAlcance` (`lib/queries/dashboard.ts`) arma la clave con todos los campos de
+    `Alcance`, tipada para que un campo nuevo no compile hasta entrar en la clave. Omisiones reales que había: `embudoPorCloser`
+    sin `soloDealsDe`; `contarCortesias`, `leadsDelRango` y `leerMetrica` sin `soloCupo`; `showsSinGrain` sin SKU;
+    `dealsDelEmbudoComercial` sin SKU, `soloDealsDe` ni `soloCupo`.
+  - **Abono por SKU = caja del Hub por SKU.** En `consultar_hechos`, el abono cuenta en el SKU de SU línea, filtrado y agrupado
+    (incluida la línea anulada, 512), con `lineasConFiltro` (`lib/queries/filtros-de-sku.ts`), la misma función que usa
+    `lineasDelFiltro` del Hub. Los grupos suman la caja total. SKU y cohorte juntos casan en la misma línea en todos los
+    hechos de deal (`dealsConLinea`, la misma de `dealsConSku`).
+  - **Paginación determinista.** `ordenDeGrupos` (`lib/queries/hechos/consultar.ts`) agrega al ORDER BY cada expresión del
+    GROUP BY que el orden pedido no nombra, en los seis hechos. Ordenar por una dimensión que no se agrupa responde «Para
+    ordenar por X, agrupa por X.» en vez de romper la consulta.
+  - **Día en curso.** `sincronizarDiaEnCurso` olvidaba prefijos que no existen y no olvidaba `gastoCrudoDeLaUnion:` ni
+    `diasConGastoDeLaUnion:`: tras sincronizar, la misma llamada seguía leyendo el gasto de antes.
+  - **Guardián ampliado:** `resumen_del_hub` como closer 79, `ficha_de_deal` (closer) 48, `tablero_de_deals` 20,
+    `mis_cifras` (closer) 41; medidas sin cambio de código, sin idénticas y sin N+1.
 - **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge.
