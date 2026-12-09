@@ -1,5 +1,5 @@
 import { and, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
-import { entregasWebhook, mcpVistasPrevias, notificacionesCalendly, sobresCrudos } from "@/lib/db/schema";
+import { entregasWebhook, mcpVistasPrevias, notificacionesCalendly, oauthRefrescosRotados, sobresCrudos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 
 /**
@@ -27,6 +27,7 @@ export interface ResumenRetencion {
   entregas: number;
   notificaciones: number;
   vistasPreviasMcp: number;
+  refrescosRotados: number;
 }
 
 /**
@@ -121,9 +122,30 @@ export async function purgarVistasPreviasVencidas(db: Db, ahora: Date = new Date
   return total;
 }
 
+/**
+ * Borra por lotes los refresh OAuth rotados cuyo vencimiento ya pasó (ticket 531): vencidos no servirían ni robados, así
+ * que guardarlos no detecta nada. Sin plazo extra: el corte es su propio `vence_en`.
+ */
+export async function purgarRefrescosRotadosVencidos(db: Db, ahora: Date = new Date()): Promise<number> {
+  let total = 0;
+  for (;;) {
+    const lote = await db.select({ hash: oauthRefrescosRotados.hash }).from(oauthRefrescosRotados)
+      .where(lt(oauthRefrescosRotados.venceEn, ahora)).limit(TAMANO_DE_LOTE);
+    if (lote.length === 0) break;
+    const borradas = await db.delete(oauthRefrescosRotados).where(and(
+      inArray(oauthRefrescosRotados.hash, lote.map((fila) => fila.hash)),
+      lt(oauthRefrescosRotados.venceEn, ahora),
+    )).returning();
+    total += borradas.length;
+    if (lote.length < TAMANO_DE_LOTE) break;
+  }
+  return total;
+}
+
 export async function aplicarRetencion(db: Db, ahora: Date = new Date()): Promise<ResumenRetencion> {
   const { sobres, entregas } = await purgarSobresVencidos(db, ahora);
   const notificaciones = await purgarNotificacionesVencidas(db, ahora);
   const vistasPreviasMcp = await purgarVistasPreviasVencidas(db, ahora);
-  return { sobres, entregas, notificaciones, vistasPreviasMcp };
+  const refrescosRotados = await purgarRefrescosRotadosVencidos(db, ahora);
+  return { sobres, entregas, notificaciones, vistasPreviasMcp, refrescosRotados };
 }
