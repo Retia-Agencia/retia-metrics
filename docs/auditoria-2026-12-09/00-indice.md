@@ -77,7 +77,7 @@ lo que necesita decisión, y al final los refactors con riesgo.
 | 8 | **Hecho el 9-dic (#279); ver "Cómo se cerraron los pasos 8, 9 y 10".** Identidad del lead fuera de `lib/sheets` | S-05, R-11, R-12 | sí, medio (ingesta) | ninguna; prerrequisito de retirar Sheets |
 | 9 | **Hecho el 9-dic (#278).** Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | ninguna (aclarado el 9-dic) |
 | 10 | **Hecho el 9-dic (#277).** Romper el ciclo del núcleo de dinero | A-02 | sí, medio (dinero) | ninguna |
-| 11 | Negocio fuera de rutas y componentes; molde único de webhooks y crons | A-06, A-07, A-09, A-10, A-11 | sí, medio | ninguna |
+| 11 | **Hecho el 9-dic (#282, #283, #284); ver "Cómo se cerró el paso 11".** Negocio fuera de rutas y componentes; molde único de webhooks y crons | A-06, A-07, A-09, A-10, A-11 | sí, medio | ninguna |
 | 12 | Retiros decididos en el paso 6. Las columnas de la confirmación del ROAS salieron el 9-dic (#276, migración 0182). Quedan la migración de Sheets (tras 082 y 418) y, desde el 19-dic, el cockpit. Lo demás se queda | P-02, P-12, P-13 | sí, con DROP en dos tiempos | las del paso 6 |
 | 13 | Barrido de comentarios por carpeta y métrica explicada en un solo lugar | D-12, D-14 | solo comentarios y textos | ninguna |
 | 14 | Cortes de archivos grandes, `paginas.test.ts` sin mocks propios, guardianes al lint | S-08, S-09, S-10, S-18, S-19, A-03, A-12 | sí | ninguna |
@@ -135,11 +135,31 @@ Movimientos de código sin cambio de comportamiento. Lo distinto a la propuesta:
 - **Para el paso 11:** la tabla semanal, Cumplimiento y el desglose por SKU los leen componentes con sus propios argumentos. Al
   sacarlos (A-06) usan las mismas piezas que `resumenDelPrograma`; lo señaló Codex al revisar el #278.
 
+### Cómo se cerró el paso 11
+
+Movimientos de código sin cambio de comportamiento, salvo lo que se dice abajo. Lo distinto a la propuesta:
+
+| Propuesta | Quedó | Por qué |
+|---|---|---|
+| Ocho archivos de `app/` con SQL (A-11) | Los 15 que el lint tenía exentos | La regla "Una ruta coordina" queda sin excepciones |
+| Molde de webhooks y crons | `lib/ingesta/recepcion.ts` (`recibirWebhook`) y `lib/auth/cron.ts` (`rutaDeCron`), con su fila en `contratos.md` | Un webhook nuevo aporta dueño, firma y proceso; un cron, su tarea |
+| Componentes sin base (A-06) | `lib/hub-programa/cargar-datos-de-pauta.ts` carga Pauta; el `after` que refresca Meta lo programa la página | Un componente que escribe en render corre donde nadie lo espera |
+| `lib` sin importar de `components` (A-07) | Los tipos y valores viven en `lib`, junto a su cargador | El lint queda sin excepciones |
+
+- **Cambió el comportamiento en cuatro puntos menores:** la comparación de secretos ya no revela el largo; un error inesperado
+  en formularios responde 200 con el sobre marcado, no 500; el cron `mcp-retencion` responde sus errores como los demás; y si
+  falla la carga de una vista de Pauta, esa visita no refresca Meta.
+- **Comprobado en local:** 15 vistas del Hub dan los mismos textos antes y después del #284, y abrir Pauta dispara el refresco.
+- **Queda:** Cumplimiento y el desglose por SKU los leen componentes de `components/metas` por funciones de `lib`; el lint no lo
+  ve porque no importan la base. `tests/consultas-por-pagina.test.ts` mide los cargadores del Hub, no las lecturas de `pantalla`
+  (semáforo, tabla, gráfica): el costo de Pauta está subestimado en ese test desde antes.
+
 ### Qué depende de qué
 
-- **Se puede ya:** 11. El índice y el handoff los escribe una sola sesión.
+- **Se puede ya:** los scripts de una sola vez (S-12, aprobados) y el 14, salvo media y `lib/sheets`, que el 12 puede borrar.
+  El índice y el handoff los escribe una sola sesión.
 - **El 12, por partes:** el retiro de Sheets espera 082 y 418; el cockpit, el 19-dic.
-- **Al final:** 13 (comentarios) y 14 (cortes de archivos), para no reescribir lo que otro paso va a mover o borrar.
+- **Al final:** 13 (comentarios), para no reescribir lo que otro paso va a mover o borrar.
 
 ## Decisiones que esperan a alguien (resumen del 9-dic; manda [05-decisiones.md](05-decisiones.md))
 

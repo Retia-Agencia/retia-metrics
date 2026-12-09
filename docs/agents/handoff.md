@@ -7,7 +7,8 @@
 
 ```
 Seguimos con el CRM de Retia. Lee AGENTS.md, docs/agents/handoff.md y docs/auditoria-2026-12-09/00-indice.md (sección "Orden único").
-Los pasos 1 a 10 de la limpieza están en main. Sigue el paso 11 (negocio fuera de rutas y componentes; molde único de webhooks y crons).
+Los pasos 1 a 11 de la limpieza están en main. Siguen los scripts de una sola vez (S-12, ya aprobados) y después el paso 14, sin
+tocar media ni lib/sheets. El 12 espera sus fechas y el 13 va de último.
 Código por PR con CI verde; solo docs, directo a main. Ningún test corre en local.
 Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescribe este handoff.
 ```
@@ -36,7 +37,8 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Paso 11. Leer antes "Cómo se cerraron los pasos 8, 9 y 10": deja un aviso para el 11 y otro para el 12 |
+| Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | S-12 y luego el paso 14. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive) |
+| Webhook sin copia | `lib/ingesta/recepcion.ts` | **Decide Mani.** Si fallan a la vez el proceso y la copia del cuerpo, hoy se responde 200 y el lead o el pago se pierde sin aviso al proveedor. Propuesta: responder 503 solo en ese caso, para que reintente. Cambia la regla de "todo lo aceptado responde 200" |
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 32 abiertos; el estado está en cada archivo |
