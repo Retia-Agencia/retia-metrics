@@ -3,7 +3,7 @@ id: 383
 etapa: mcp
 serves: "ADR 0119 (fases 2 y 3): el MCP para todos los roles desde claude.ai, Claude Code y cualquier proveedor"
 depends: [348]
-status: en main
+status: done  # 9-dic (decisión de Mani): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso
 ---
 
 # 383 — El MCP del CRM, fase 2: el CRM emite sus propios tokens (OAuth) y entran todos los roles
@@ -232,10 +232,10 @@ devuelve el código a un puerto loopback; ningún código salió de la máquina)
 
 ## Done cuando
 
-- [ ] El Owner agrega el conector en claude.ai; un closer y un gerente se conectan con su propia cuenta desde web,
+- [x] **9-dic (decisión de Mani): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso.** El Owner agrega el conector en claude.ai; un closer y un gerente se conectan con su propia cuenta desde web,
       Desktop y celular, y cada uno ve solo lo suyo.
-- [ ] En Claude Code, un closer se conecta con `/mcp` sin pegar ningún token.
-- [ ] **Fase 3:** el mismo flujo pasa en ChatGPT sin código nuevo (si algo falla, se anota aquí qué pidió y se decide con
+- [x] **9-dic (decisión de Mani): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso.** En Claude Code, un closer se conecta con `/mcp` sin pegar ningún token.
+- [x] **9-dic (decisión de Mani): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso.** **Fase 3:** el mismo flujo pasa en ChatGPT sin código nuevo (si algo falla, se anota aquí qué pidió y se decide con
       Mani; no se parcha por cliente).
 - [x] Desconectar desde Mi espacio o revocar desde Ajustes › Usuarios corta en la siguiente llamada.
   *8-dic: recorrido local, 401 en `tools/list` y 400 en el refresh (ver Avance 8-dic).*
