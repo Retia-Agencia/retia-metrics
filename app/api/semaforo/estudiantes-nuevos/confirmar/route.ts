@@ -3,7 +3,7 @@ import { esquemaConfirmarEstudiantesNuevos } from "@/lib/avisos-cs/contrato";
 import { respuestaDeError } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { normalizando } from "@/lib/errors-zod";
-import { secretoDeSemaforoValido } from "@/lib/semaforo/secreto";
+import { secretoDeSemaforoValido } from "@/lib/auth/secretos";
 
 export const runtime = "nodejs";
 

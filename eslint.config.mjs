@@ -551,13 +551,6 @@ const REGLAS_DE_ARQUITECTURA = [
       "app/(app)/p/[programa]/programa/acciones-fuentes.ts",
       "app/(app)/p/[programa]/programa/acciones-integraciones.ts",
       "app/(app)/p/[programa]/programa/acciones-programa.ts",
-      "app/api/cron/calendly/route.ts",
-      "app/api/oauth/token/route.ts",
-      "app/api/semaforo/envios/route.ts",
-      "app/login/page.tsx",
-      // A-09
-      "app/api/webhooks/calendly/[programa]/route.ts",
-      "app/api/webhooks/formularios/[fuente]/route.ts",
     ],
   },
   {

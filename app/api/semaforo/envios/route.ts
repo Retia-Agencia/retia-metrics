@@ -1,12 +1,10 @@
-import { and, desc, eq, sql } from "drizzle-orm";
 import { reportesActivos } from "@/lib/catalogo/reportes-whatsapp";
 import { tokensMeta } from "@/lib/integraciones";
 import { db } from "@/lib/db";
-import { cuentasPublicitarias, fotosPauta } from "@/lib/db/schema";
 import { diaCalendarioAnterior } from "@/lib/dias-habiles";
-import { fechaDeInstanteEnBogota, horaEnBogota, horaEnPunto, isoEnBogota } from "@/lib/format";
+import { fechaDeInstanteEnBogota, horaEnPunto, isoEnBogota } from "@/lib/format";
 import { sincronizarDiaEnCurso } from "@/lib/pauta/dia-en-curso";
-import { saludDeCuentasMeta } from "@/lib/pauta/salud-cuentas";
+import { programasConCuentaCaida, saludDeCuentasMeta } from "@/lib/pauta/salud-cuentas";
 import { sincronizarPautaEnVentana } from "@/lib/pauta/sincronizar";
 import * as agenda from "@/lib/queries/hechos/agenda";
 import { saludDeFuentes } from "@/lib/queries/salud-fuentes";
@@ -15,41 +13,10 @@ import { armarMensajeDeHorasDeAgenda } from "@/lib/reporte-whatsapp/horas-de-age
 import { armarMensajeDeLaHora, enlaceAlHub } from "@/lib/reporte-whatsapp/mensaje";
 import { queTocaAhora } from "@/lib/reporte-whatsapp/que-toca";
 import { semaforoDelPrograma } from "@/lib/semaforo/semaforo";
-import { secretoDeSemaforoValido } from "@/lib/semaforo/secreto";
+import { secretoDeSemaforoValido } from "@/lib/auth/secretos";
+import { avisoDeFotoDelPrograma, ultimaFotoDePauta } from "@/lib/semaforo/fotos";
 
 export const runtime = "nodejs";
-
-async function ultimaFoto(programId?: string): Promise<Date | null> {
-  const [fila] = await db.select({ tomadaEn: fotosPauta.tomadaEn })
-    .from(fotosPauta)
-    .where(programId ? eq(fotosPauta.programId, programId) : undefined)
-    .orderBy(desc(fotosPauta.tomadaEn))
-    .limit(1);
-  return fila?.tomadaEn ?? null;
-}
-
-/** Programas con una cuenta activa cuyo ultimo intento fallo: el mismo criterio de `notasDeCalidad` en semaforo.ts. */
-async function programasConCuentaCaida(): Promise<Set<string>> {
-  const filas = await db.selectDistinct({ programId: cuentasPublicitarias.programId })
-    .from(cuentasPublicitarias)
-    .where(and(
-      eq(cuentasPublicitarias.activo, true),
-      sql`${cuentasPublicitarias.errorDeSincronizacionEn} > coalesce(${cuentasPublicitarias.sincronizadaOkEn}, '-infinity'::timestamptz)`,
-    ));
-  return new Set(filas.map((fila) => fila.programId));
-}
-
-/** El semaforo solo lee fotos de hoy: la del programa tambien, para no citar una hora de otro dia. */
-async function avisoDeFotoDelPrograma(programId: string, hoy: string): Promise<string> {
-  const [fila] = await db.select({ tomadaEn: fotosPauta.tomadaEn })
-    .from(fotosPauta)
-    .where(and(eq(fotosPauta.programId, programId), eq(fotosPauta.fecha, hoy)))
-    .orderBy(desc(fotosPauta.tomadaEn))
-    .limit(1);
-  return fila
-    ? `No se pudo leer Meta para este programa; cifras de su última foto (${horaEnBogota(isoEnBogota(fila.tomadaEn))}).`
-    : "No se pudo leer Meta para este programa; sin foto de hoy.";
-}
 
 export async function POST(request: Request) {
   if (!secretoDeSemaforoValido(request)) return new Response(null, { status: 401 });
@@ -80,11 +47,11 @@ export async function POST(request: Request) {
       });
       estado = resultado.estado;
       // Falla total: aviso global. Si no, el estado persistido de las cuentas cubre ok, reciente y corriendo.
-      if (resultado.estado !== "error") programasConErrorDia = await programasConCuentaCaida().catch(() => new Set<string>());
+      if (resultado.estado !== "error") programasConErrorDia = await programasConCuentaCaida(db).catch(() => new Set<string>());
     } catch {
       estado = "error";
     }
-    const foto = await ultimaFoto();
+    const foto = await ultimaFotoDePauta(db);
     sincronizacion = { estado, ultimaFoto: foto ? isoEnBogota(foto) : null };
   }
 
@@ -155,7 +122,7 @@ export async function POST(request: Request) {
                     ? `No se pudo releer el ${diaCierre} en Meta para este programa; cifras del último cron.`
                     : null)
                   : programasConErrorDia.has(pendiente.programId)
-                    ? await avisoDeFotoDelPrograma(pendiente.programId, fechaDeInstanteEnBogota(ahora))
+                    ? await avisoDeFotoDelPrograma(db, pendiente.programId, fechaDeInstanteEnBogota(ahora))
                     : null;
                 return texto
                   ? { ...resultado, notas: [...resultado.notas, { tipo: "problema" as const, texto }] }

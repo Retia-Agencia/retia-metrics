@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { normalizando } from "@/lib/errors-zod";
 import { esquemaConfirmarAvisosPendientes } from "@/lib/pendientes-de-closer/contrato";
 import { confirmarAvisosPendientes } from "@/lib/pendientes-de-closer/registrar";
-import { secretoDeMaquinaValido } from "@/lib/semaforo/secreto";
+import { secretoDeMaquinaValido } from "@/lib/auth/secretos";
 
 export const runtime = "nodejs";
 

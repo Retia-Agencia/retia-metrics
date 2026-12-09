@@ -1,4 +1,4 @@
-import { respuestaDeError } from "@/lib/auth/guards";
+import { rutaDeCron } from "@/lib/auth/cron";
 import { tokensMeta } from "@/lib/integraciones";
 import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
@@ -7,12 +7,9 @@ import { cuadrarPauta } from "@/lib/pauta/cuadre";
 import { leerTrm } from "@/lib/trm/registrar";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
-export async function GET(request: Request) {
-  const secreto = process.env.CRON_SECRET;
-  if (!secreto || request.headers.get("authorization") !== `Bearer ${secreto}`) {
-    return Response.json({ error: "No autorizado." }, { status: 401 });
-  }
+export const GET = rutaDeCron(async () => {
   const hoy = hoyEnBogota();
   let trm: Awaited<ReturnType<typeof leerTrm>> | { error: string };
   try {
@@ -21,24 +18,19 @@ export async function GET(request: Request) {
     console.error("cron pauta: la TRM no se pudo leer", error);
     trm = { error: "No se pudo actualizar la TRM." };
   }
+  const tokens = await tokensMeta(db);
+  const resumen = await sincronizarPauta(db, {
+    tokens,
+    hoy,
+    disparadaPor: "cron",
+  });
+  // El cuadre corre aunque la sincronización falle: ese es justo el día en que el descuadre debe avisarse.
+  let cuadre: Awaited<ReturnType<typeof cuadrarPauta>> | { error: string };
   try {
-    const tokens = await tokensMeta(db);
-    const resumen = await sincronizarPauta(db, {
-      tokens,
-      hoy,
-      disparadaPor: "cron",
-    });
-    // El cuadre corre aunque la sincronización falle: ese es justo el día en que el descuadre debe avisarse.
-    let cuadre: Awaited<ReturnType<typeof cuadrarPauta>> | { error: string };
-    try {
-      cuadre = await cuadrarPauta(db, { tokens, hoy });
-    } catch (error) {
-      console.error("cron pauta: el cuadre no se pudo ejecutar", error);
-      cuadre = { error: "No se pudo ejecutar el cuadre de pauta." };
-    }
-    return Response.json({ ...resumen, trm, cuadre });
+    cuadre = await cuadrarPauta(db, { tokens, hoy });
   } catch (error) {
-    return respuestaDeError(error);
+    console.error("cron pauta: el cuadre no se pudo ejecutar", error);
+    cuadre = { error: "No se pudo ejecutar el cuadre de pauta." };
   }
-}
-export const maxDuration = 300;
+  return { ...resumen, trm, cuadre };
+});
