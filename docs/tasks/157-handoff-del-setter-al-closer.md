@@ -3,7 +3,7 @@ id: 157
 etapa: O2
 serves: "docs/anotaciones.md A-40 · ADR 0076"
 depends: [156]
-status: en main
+status: done  # 8-dic: recorrido en dev:local con webhook firmado
 ---
 
 # 157 — El setter entrega el deal al closer por la cita: handoff, crédito y los cuatro caminos de una llamada
@@ -61,5 +61,20 @@ Como `mani.closer` y gerente en `comunicarte-local` (hija de la orquestadora «O
 - **Sueltas ✅ forjada:** mani no ve Colgar en sueltas ajenas; la acción del servidor capturada y repetida como mani sobre una
   suelta de otra closer responde `{"ok":false,"error":"Esta llamada la hospeda otra closer: la cuelga ella o quien administra."}`
   y la base no se mueve. Como gerente sí cuelga (el dueño pasa a la host).
-- **Falta:** el recorrido con un webhook de Calendly firmado contra el seed.
+- **Webhook de Calendly firmado ✅** contra el seed (`POST /api/webhooks/calendly/<id del programa>`, firma
+  `t=<ts>,v1=hmac-sha256("<ts>.<cuerpo>")` como `verificarFirmaCalendly`, clave local guardada en `integraciones.secretos`):
+  - **Sin firma → 401** (`entregas_webhook` registra `firma_ausente`); **firma mala → 401** (`firma_invalida`). Ninguno
+    crea llamada ni sobre.
+  - **Camino A (correo) → 200:** host `mani.closer`; el deal de Andrea Morales pasa de Carlos a Mani y de Registrado a
+    Agendado, la llamada queda colgada; setter vacío porque Carlos no tenía trabajo en el deal (regla de evidencia de
+    `colgar-llamada.ts:500-541`).
+  - **Camino B (`utm_content` = id del deal sin guiones) con correo ajeno → 200:** host `maria.closer`; el deal pasa de
+    Carlos a María y de Potencial a Agendado, llamada colgada. Un código válido casa aunque el correo sea otro.
+  - **Código que no casa:** uno inexistente y el de un deal de `tactical-local` enviados al webhook de `comunicarte-local`,
+    con correo ajeno → 200 y llamada suelta, sin deal ni dueño. El código de otro programa no casa.
+  - **Camino D (a mano):** «Poner una hora fuera de Calendly» (fecha, hora y link) desde Agendado.
+- **Crédito «una vez y no pisado»:** desde el 503a el crédito vive en la cita (`calls.setter_user_id`) y `darDealAlHost`
+  solo lo escribe si el deal seguía en una etapa de setteo y hay evidencia del dueño anterior; una reagenda llega con el
+  deal ya en Agendado y no lo escribe, y un deal que llegó agendado tampoco.
+- Typecheck, lint, build y tests del cambio quedaron en su PR original (CI verde al mergear).
 
