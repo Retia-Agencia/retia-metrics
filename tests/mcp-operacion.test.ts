@@ -267,11 +267,42 @@ describe("herramientas MCP de operación", () => {
   it("bandeja conserva el alcance y las secciones de la composición de página", async () => {
     const ctx = contexto(closerId, "closer");
     const directo = await bandejaParaActor(db, programaA, ctx.session, "closer");
-    const salida = await bandejaMcp.ejecutar(ctx, { programa: "operacion-a" });
+    const salida = await bandejaMcp.ejecutar(ctx, bandejaMcp.entrada.parse({ programa: "operacion-a" }));
     const llamadas = salida.estructurado.llamadas_por_registrar as { id_del_deal: string; enlace: string }[];
     expect(llamadas.map((fila) => fila.id_del_deal)).toEqual(directo!.inbox.llamadasDeHoy.map((fila) => fila.dealId));
     expect(llamadas[0]?.enlace).toMatch(`/p/operacion-a/deals/${dealId}`);
     expect(bandejaMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|unclaimed|pendienteSetteo|llamadasSueltas|llamadasDeHoy|llamadasSinCloser|saldoLegible|enlaceLead)"\s*:/);
+  });
+
+  it("bandeja pagina por sección: sin seccion trae 10 filas y el total real; con seccion y pagina 2 trae la segunda página", async () => {
+    // Bug (386): la bandeja devolvía todas las filas (1,17 M de caracteres en Tactical Investor) y el cliente la cortaba.
+    await db.insert(calls).values(Array.from({ length: 59 }, (_, i) => ({
+      programId: programaA,
+      dealId,
+      closerUserId: closerId,
+      resultado: "agendada" as const,
+      fechaAgenda: new Date(Date.UTC(2020, 0, 2 + i, 17)),
+      emailLead: "ana@retia.test",
+      origen: "calendly" as const,
+    })));
+    const ctx = contexto(closerId, "closer");
+    const orden = (await bandejaParaActor(db, programaA, ctx.session, "closer"))!.inbox.llamadasDeHoy.map((fila) => fila.callId);
+    expect(orden.length).toBe(60);
+
+    const general = await bandejaMcp.ejecutar(ctx, bandejaMcp.entrada.parse({ programa: "operacion-a" }));
+    expect(general.estructurado.llamadas_por_registrar).toHaveLength(10);
+    expect(general.estructurado.paginacion).toMatchObject({ seccion: null, pagina: 1, totales: { llamadas_por_registrar: 60 }, hay_siguiente: { llamadas_por_registrar: true } });
+    expect(general.texto).toContain("60 pendientes");
+    expect(general.texto).toContain("pide la sección llamadas_por_registrar, página 1");
+
+    const segunda = await bandejaMcp.ejecutar(ctx, bandejaMcp.entrada.parse({ programa: "operacion-a", seccion: "llamadas_por_registrar", pagina: 2 }));
+    expect((segunda.estructurado.llamadas_por_registrar as { id_de_la_llamada: string }[]).map((fila) => fila.id_de_la_llamada)).toEqual(orden.slice(50, 60));
+    expect(segunda.estructurado.atencion).toEqual([]);
+    expect(segunda.estructurado.paginacion).toMatchObject({ seccion: "llamadas_por_registrar", pagina: 2, totales: { llamadas_por_registrar: 60 }, hay_siguiente: { llamadas_por_registrar: false } });
+    const primera = await bandejaMcp.ejecutar(ctx, bandejaMcp.entrada.parse({ programa: "operacion-a", seccion: "llamadas_por_registrar" }));
+    expect(primera.estructurado.llamadas_por_registrar).toHaveLength(50);
+    expect(primera.estructurado.paginacion).toMatchObject({ hay_siguiente: { llamadas_por_registrar: true } });
+    expect(bandejaMcp.salida.safeParse(segunda.estructurado).success).toBe(true);
   });
 });
