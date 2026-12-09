@@ -136,7 +136,6 @@ describe("decidirAccionDeDeal: la tabla del insumo §3.1, fila por fila", () => 
     ["registrado", null],
     ["contactado", null],
     ["agendado", "reagenda"],
-    ["registrado", "proxima_cohorte"],
     ["atendido", "seguimiento"],
   ] as const)(
     "entra en Agendado + cita vigente con deal en %s/%s mueve a Agendado con la llamada",

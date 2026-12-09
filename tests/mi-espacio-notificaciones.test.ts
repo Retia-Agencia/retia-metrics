@@ -153,7 +153,6 @@ async function deal(o: OpcDeal): Promise<{ dealId: string; leadId: string }> {
       cohortId: prog === programId ? cohortId : null,
       etapa: o.etapa,
       pendiente: o.pendiente ?? null,
-      cohorteDestinoTexto: o.pendiente === "proxima_cohorte" ? "2027" : null,
       ownerUserId: o.owner ?? yo,
       ownerNovedadEn: o.nuevo ? new Date("2026-10-20T12:00:00Z") : null,
       valorVendidoUsd: "1000.00",
@@ -369,7 +368,6 @@ describe("conteoSinVer: el numero del circulito (223)", () => {
       motivoAnulacion: "Error de captura",
     }).where(eq(deals.id, anulado));
     await dealId({ etapa: "registrado", nuevo: true, owner: otro });
-    await dealId({ etapa: "atendido", pendiente: "proxima_cohorte", nuevo: true });
 
     expect(await conteoSinVer(db, { programId, userId: yo }, HOY)).toBe(2);
   });
@@ -380,10 +378,9 @@ describe("conteoSinVer: el numero del circulito (223)", () => {
     const nuevo = await dealId({ etapa: "registrado", nuevo: true });
     const segHoy = await dealId({ etapa: "atendido", pendiente: "seguimiento", fechaSeguimiento: HOY });
     const reagendaVencida = await dealId({ etapa: "contactado", pendiente: "reagenda", fechaSeguimiento: AYER });
-    // No cuentan: seguimiento futuro, deal viejo ya abierto, proxima_cohorte.
+    // No cuentan: seguimiento futuro y deal viejo ya abierto.
     await dealId({ etapa: "atendido", pendiente: "seguimiento", fechaSeguimiento: MANANA });
     await dealId({ etapa: "registrado", nuevo: false });
-    await dealId({ etapa: "atendido", pendiente: "proxima_cohorte" });
 
     const total = await conteoSinVer(db, { programId, userId: yo }, HOY);
     expect(total).toBe(4);

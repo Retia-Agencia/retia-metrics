@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { EtapaDeal } from "@/lib/deals/etapas";
+import { PENDIENTES, type EtapaDeal } from "@/lib/deals/etapas";
 import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
 import { esquemaProximoContacto } from "@/lib/deals/proximo-contacto";
 import type { Session } from "next-auth";
@@ -12,7 +12,7 @@ import { esRolValido, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
-import { abonos, calls, dealLineas, deals, etapaDealEnum, leadContactos, pendienteDealEnum, programs } from "@/lib/db/schema";
+import { abonos, calls, dealLineas, deals, etapaDealEnum, leadContactos, programs } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { adjuntarComprobante, registrarAbono, pegarComprobante, cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
@@ -284,7 +284,6 @@ const esquemaDatosMovimiento = z.object({
   descuentoUsd: esquemaDescuentoUsdOpcional,
   fechaLimitePago: dia.nullable().optional(),
   acuerdoPago: z.string().trim().max(500).nullable().optional(),
-  cohorteDestinoId: id("Cohorte inválida.").nullable().optional(),
   fechaSeguimiento: esquemaProximoContacto,
 }).optional();
 
@@ -317,7 +316,7 @@ const esquemaHecho = z.discriminatedUnion("tipo", [
 const esquemaMoverConHechoAccion = z.object({
   dealId: id("Deal inválido."),
   a: z.enum(etapaDealEnum.enumValues),
-  pendiente: z.enum(pendienteDealEnum.enumValues).nullable().optional(),
+  pendiente: z.enum(PENDIENTES).nullable().optional(),
   motivoId: id("Motivo inválido.").nullable().optional(),
   motivoLibre: z.object({
     texto: z.string().trim().min(1, "Escribe el motivo.").max(80, "El motivo no puede superar 80 caracteres."),
@@ -482,26 +481,6 @@ export async function anotarAccion(
     // El resumen se arma en el servidor; al cliente solo le llegan los textos, nunca el `cambio`.
     const { cambio, ...resto } = await anotar(db, ctx.actor, datos);
     return { ...resto, resumen: resumenDelCambio(cambio) };
-  });
-}
-
-const esquemaProximaCohorte = z.object({
-  dealId: id("Deal inválido."),
-  cohortId: id("Cohorte inválida."),
-});
-
-/** La respuesta "Próxima cohorte" cambia la cohorte ya; no pasa por el motor de etapas. */
-export async function proximaCohorteAccion(
-  entrada: z.input<typeof esquemaProximaCohorte>,
-): Promise<ResultadoFicha<{ resumen: string[] }>> {
-  return correr(async (ctx) => {
-    const { dealId, cohortId } = esquemaProximaCohorte.parse(entrada);
-    await exigirDealVisible(ctx, dealId);
-    const { cambio } = await anotar(db, ctx.actor, {
-      dealId,
-      proximaCohorte: { cohorteDestinoId: cohortId },
-    });
-    return { resumen: resumenDelCambio(cambio) };
   });
 }
 

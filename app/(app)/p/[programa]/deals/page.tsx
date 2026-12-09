@@ -22,8 +22,6 @@ import { DescargarDeals } from "@/components/deals/descargar-deals";
 import { ETAPA_DE_ENTRADA } from "@/lib/deals/crear-a-mano";
 import { PantallaFija } from "@/components/layout/pantalla-fija";
 import { BuscadorUrl } from "@/components/filtros/buscador-url";
-import { Enlace } from "@/components/enlace";
-import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -100,13 +98,6 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
       <PantallaFija>
         <>
           <div className="shrink-0">
-            {tablero.enProximaCohorte > 0 ? (
-              <div className="mb-3 flex justify-end">
-                <Button variant="outline" size="sm" nativeButton={false} render={<Enlace precarga="nunca" href={`/p/${programa.slug}/proxima-cohorte`} />}>
-                  <span className="cifra">{tablero.enProximaCohorte}</span> en Próxima cohorte
-                </Button>
-              </div>
-            ) : null}
             <FiltroKanban
               total={tablero.total}
               buscador={<BuscadorUrl />}
@@ -138,7 +129,6 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
             programaSlug={programa.slug}
             busqueda={queryConNombresVigentes(busqueda)}
             vista={vista}
-            cohortesDestino={opciones.cohortesDestino}
             motivos={opciones.motivos}
             plataformas={opciones.plataformas}
             inicioDeLaCohorteActiva={opciones.inicioDeLaCohorteActiva}

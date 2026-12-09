@@ -15,7 +15,6 @@ export async function cargarDatosDeFichaDeDeal(db: Db, entrada: { programId: str
       db,
       entrada.programId,
       ficha.owner?.id ?? null,
-      ficha.cohorte?.id ?? null,
       { enlacesDePago: ficha.enlacesDePago },
     ),
     alertasDelDeal(db, entrada.programId, ficha.dealId),

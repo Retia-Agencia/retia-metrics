@@ -160,10 +160,6 @@ export function TarjetaDealCard({
         </span>
       </div>
 
-      {tarjeta.pendiente === "proxima_cohorte" && tarjeta.cohorteDestinoTexto ? (
-        <p className="mt-2 text-xs text-muted-foreground">Cohorte: {tarjeta.cohorteDestinoTexto}</p>
-      ) : null}
-
       {llamada?.linkCalendly || (llamada && esCitaManual(llamada.origen)) ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           {llamada.linkCalendly ? (

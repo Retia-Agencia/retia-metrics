@@ -13,9 +13,6 @@ export interface HechosDelDeal {
   valorVendidoUsd: number | null;
   esHistorico: boolean;
   fechaLimitePago: string | null;
-  cohorteDestinoId: string | null;
-  cohorteDestinoTexto?: string | null;
-  fechaInicioVentasCohorteDestino: string | null;
   fechaUltimoContacto: Date | null;
   fechaSeguimiento: string | null;
   abonosVigentes: number;
@@ -39,7 +36,7 @@ export interface PropiedadesDelDeal {
 export type CodigoRequisito =
   | "transicion_no_permitida" | "cohorte" | "dueno" | "actividad" | "contacto"
   | "llamada_con_fecha" | "llamada_sucedio" | "llamada_fallida"
-  | "valor_vendido" | "fecha_limite_pago" | "cohorte_destino"
+  | "valor_vendido" | "fecha_limite_pago"
   | "fecha_seguimiento" | "abono" | "saldo_pendiente"
   | "saldo_en_cero" | "sin_abonos" | "motivo";
 export interface RequisitoFaltante { codigo: CodigoRequisito; mensaje: string }
@@ -56,7 +53,6 @@ export const MENSAJES: Record<CodigoReal, string> = {
   llamada_fallida: `La llamada no quedó como «${ETIQUETA_DE_RESULTADO.no_show}» ni como «${ETIQUETA_DE_RESULTADO.cancelada}».`,
   valor_vendido: "Falta el valor vendido.",
   fecha_limite_pago: "Falta la fecha límite de pago.",
-  cohorte_destino: "Falta la cohorte a la que quiere entrar.",
   fecha_seguimiento: "Falta el próximo contacto.",
   abono: "Falta registrar un abono.",
   saldo_pendiente: "El saldo ya está en cero: el deal va a Ganado Pagado Completo, no a Ganado Pago Parcial.",
@@ -78,7 +74,6 @@ const CUMPLE: Record<CodigoReal, (h: HechosEvaluables, eximirHistorico?: boolean
   llamada_fallida: (h) => h.llamadaFallida === true,
   valor_vendido: (h, eximir) => h.cortesia === true || (h.valorVendidoUsd ?? 0) > 0 || (eximir === true && h.esHistorico === true),
   fecha_limite_pago: (h) => h.fechaLimitePago != null,
-  cohorte_destino: (h) => h.cohorteDestinoId != null || Boolean(h.cohorteDestinoTexto?.trim()),
   fecha_seguimiento: (h) => h.fechaSeguimiento != null,
   abono: (h) => h.abonosVigentes > 0 || h.cortesia === true,
   saldo_pendiente: (h) => h.saldo != null && h.saldo > 0,
@@ -110,7 +105,6 @@ function requisitosDe(t: FlechaConRequisitos): CodigoReal[] {
     case "A2": requisitos = ["saldo_pendiente"]; break;
     case "PR1": requisitos = ["llamada_fallida"]; break;
     case "PS1": case "PS3": requisitos = ["fecha_seguimiento"]; break;
-    case "PC": requisitos = ["cohorte_destino"]; break;
     default: requisitos = [];
   }
   return requisitos;

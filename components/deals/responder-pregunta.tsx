@@ -5,9 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
-import type { OpcionCatalogo } from "@/lib/queries/kanban";
 import { DialogoMover, type DatosDialogo, type MovimientoDelDialogo } from "./dialogo-mover";
-import { moverConHechoAccion, proximaCohorteAccion, registrarActividadAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
+import { moverConHechoAccion, registrarActividadAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { DialogoFallida, DialogoReagendar } from "./ficha/acciones-de-llamada";
 import { Campo, claseInput, claseTextarea, DialogoForm } from "./ficha/campos";
 import { PREGUNTA_DE_ETAPA, type ClaveDestino, type Respuesta, type TipoDeActividad } from "./pregunta-de-etapa";
@@ -47,7 +46,6 @@ export interface DealQueResponde {
 }
 
 export interface OpcionesDeRespuesta {
-  cohortesDestino: OpcionCatalogo[];
   motivos: { id: string; nombre: string; tipo: string; pideTexto?: boolean }[];
   plataformas: { id: string; nombre: string }[];
 }
@@ -181,27 +179,21 @@ export function useResponder(
         : tipoDeHecho === "abono" && datos.abono?.lineaId
           ? { tipo: "abono" as const, lineaId: datos.abono.lineaId, fecha: datos.abono.fecha, monto: datos.abono.monto.trim(), moneda: datos.abono.moneda, plataformaId: datos.abono.plataformaId ?? "", comprobanteUrl: datos.abono.comprobanteUrl, archivoId: datos.abono.archivoId ?? undefined, confirmarSobrepago: datos.abono.confirmarSobrepago }
           : undefined;
-    const r = pendiente === "proxima_cohorte"
-      ? await proximaCohorteAccion({
-          dealId: deal.dealId,
-          cohortId: datos.cohorteDestinoId ?? "",
-        })
-      : await moverConHechoAccion({
-          dealId: deal.dealId,
-          a: destino,
-          pendiente,
-          motivoId: datos.motivoId ?? null,
-          motivoLibre: datos.motivoLibre,
-          comentarioMotivo: datos.comentarioMotivo,
-          comentario: datos.comentario,
-          hecho,
-          datos: {
-            descuentoUsd: datos.descuentoUsd,
-            fechaLimitePago: datos.fechaLimitePago,
-            cohorteDestinoId: datos.cohorteDestinoId,
-            fechaSeguimiento: datos.fechaSeguimiento,
-          },
-        });
+    const r = await moverConHechoAccion({
+      dealId: deal.dealId,
+      a: destino,
+      pendiente,
+      motivoId: datos.motivoId ?? null,
+      motivoLibre: datos.motivoLibre,
+      comentarioMotivo: datos.comentarioMotivo,
+      comentario: datos.comentario,
+      hecho,
+      datos: {
+        descuentoUsd: datos.descuentoUsd,
+        fechaLimitePago: datos.fechaLimitePago,
+        fechaSeguimiento: datos.fechaSeguimiento,
+      },
+    });
     setEnviando(false);
     if (r.ok) {
       toast.success(r.resumen[0], {
@@ -338,7 +330,6 @@ export function useResponder(
         nombreLead={deal.nombreLead}
         movimiento={movimiento}
         nombreDeEtapa={nombreDeEtapa}
-        cohortes={opciones.cohortesDestino}
         motivos={opciones.motivos}
         plataformas={opciones.plataformas}
         saldo={deal.saldo}

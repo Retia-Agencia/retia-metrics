@@ -221,7 +221,7 @@ export async function registrarAbono(
       if (!entrada.lineaId && lineas.length > 1) {
         throw new ErrorDeApp("Elige qué SKU está pagando", 422);
       }
-      // Sin línea pedida ni de cupo: un deal con cohorte propia (traslado, próxima cohorte) conserva su
+      // Sin línea pedida ni de cupo: un deal con cohorte propia (traslado) conserva su
       // SKU con cupo de siempre; uno sin cohorte está "Sin SKU" y nunca se inventa un ciclo por fecha.
       let linea = entrada.lineaId
         ? await lineaVigente(tx, deal.id, entrada.lineaId)

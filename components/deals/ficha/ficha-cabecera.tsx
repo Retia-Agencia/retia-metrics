@@ -89,10 +89,6 @@ export function FichaCabecera({
           <Dato etiqueta={saldo.etiqueta}>
             <span className={saldo.esCifra ? "cifra" : undefined}>{saldo.valor}</span>
           </Dato>
-          {ficha.cohorteDestino ? <Dato etiqueta="Cambia a cohorte">{ficha.cohorteDestino.codigo}</Dato> : null}
-          {ficha.pendiente === "proxima_cohorte" && ficha.cohorteDestinoTexto ? (
-            <Dato etiqueta="Sin cohorte asignada">{ficha.cohorteDestinoTexto}</Dato>
-          ) : null}
           {ficha.pendiente === "seguimiento" ? (
             <Dato etiqueta="Próximo contacto">{ficha.fechaSeguimiento ? fecha(ficha.fechaSeguimiento) : null}</Dato>
           ) : null}

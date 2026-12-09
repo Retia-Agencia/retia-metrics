@@ -99,8 +99,8 @@ Las consultas son de solo lectura. Las escrituras siguen el molde preparar → c
 
 Las acciones disponibles son `mover_etapa`, `deshacer_evento`, `marcar_show`, `pegar_grain`,
 `corregir_resultado`, `registrar_abono`, `cambiar_plataforma_de_abono`, `anular_deal`,
-`anular_abono`, `anular_llamada`, `marcar_fallida`, `asignar_llamada_suelta`, `reasignar_deal`, `proxima_cohorte`,
-`asignar_proxima_cohorte` (varios deals a la vez), `editar_deal`, `agendar_llamada`, `reagendar_llamada`, `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos`, `guardar_umbral`, `editar_programa`, `marcar_setter_por_defecto` y las 13 del ticket 532 (notas de cohorte, plan de inversión, valores de catálogo y recursos, tabla más abajo). Todas llaman el mismo caso de uso que la app y vuelven a
+`anular_abono`, `anular_llamada`, `marcar_fallida`, `asignar_llamada_suelta`, `reasignar_deal`,
+`editar_deal`, `agendar_llamada`, `reagendar_llamada`, `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos`, `guardar_umbral`, `editar_programa`, `marcar_setter_por_defecto` y las 13 del ticket 532 (notas de cohorte, plan de inversión, valores de catálogo y recursos, tabla más abajo). Todas llaman el mismo caso de uso que la app y vuelven a
 validar el alcance: un deal, una llamada o un abono de otro programa responde 404 y no revela que
 existe.
 
@@ -129,9 +129,7 @@ quedó y que no se vuelva a agendar, y el deal recibe una nota por si el webhook
 quien trabaja leads (`trabajaLeads`): un gerente sin `operaComoCloser` no.
 
 `editar_deal` cambia el descuento de la venta (con motivo si el deal ya vendió) y el motivo de un Cierre Perdido, con el
-esquema de `esquemaEditarDeal`; la etapa y el dueño quedan fuera (`mover_etapa`, `reasignar_deal`). `proxima_cohorte` deja
-un deal esperando una cohorte futura de su programa; `asignar_proxima_cohorte` asigna la cohorte destino a varios deals que
-ya esperan (una fila de vista previa por deal; todos del mismo programa que la cohorte).
+esquema de `esquemaEditarDeal`; la etapa y el dueño quedan fuera (`mover_etapa`, `reasignar_deal`).
 
 **Tanda O2 del 386 (7-dic, bandeja, personas y contactos).** Nueve acciones más, cada una con la misma función de `lib/` que su
 pantalla (origen `mcp` en el rastro) y ninguna se deshace en un paso:

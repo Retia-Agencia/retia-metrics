@@ -282,7 +282,6 @@ formulario (✅ ADR 0069; QD-3):
   | Compromiso | Compromiso Verbal | §3.6 |
   | Seguimiento | 🔴 estado "Seguimiento" dentro del deal (QM-10) | fecha de seguimiento |
   | Otra llamada | 🔴 estado "Pendiente Re-agenda" (QM-10), o Agendado si ya hay la llamada nueva | motivo de la lista de re-agenda |
-  | Próxima cohorte | 🔴 estado "Próxima Cohorte" (QM-10) | cohorte destino |
   | Perdido | Cierre perdido | motivo de la lista de pérdida |
 
   🔴 En 30X lo que el closer anota después de la reunión es la propiedad *Resultado de reunión completada*,
@@ -346,8 +345,7 @@ formulario (✅ ADR 0069; QD-3):
   13 motivos del ticket 104). El motivo queda también en el deal, no solo en el historial. ⚫ 30X tiene su
   propia lista de 7 motivos y un tercio de sus perdidos no dice por qué; aquí el motivo es obligatorio.
 - **Sale a:** se puede **recuperar** con un motivo de la lista de recuperación (✅ flecha R). Hoy vuelve a En
-  Contacto, Agendado o Próxima Cohorte; 🟡 con las etapas nuevas: a En gestión o Agendado (y al estado
-  Próxima Cohorte, QM-10). A las etapas de llamada y de pago solo se entra por un hecho (Grain, abono).
+  Contacto o Agendado; 🟡 con las etapas nuevas: a En gestión o Agendado. A las etapas de llamada y de pago solo se entra por un hecho (Grain, abono).
 - **Si vuelve a llenar el formulario** con el deal cerrado, se abre un deal **nuevo** y la ficha muestra los
   anteriores (✅ ADR 0037).
 
@@ -377,7 +375,6 @@ En gestión y Contactado.
 | Atendido → Ganado | pagó en la llamada | sistema, al registrar el abono | valor vendido > 0 + abono con comprobante + área declarada | T13, T14 | ✅ |
 | Atendido → (estado Seguimiento) | hay que volver a contactarlo | dueño | fecha de seguimiento | T24 | 🔴 QM-10 |
 | Atendido → (estado Re-agenda) o Agendado | hace falta otra llamada | dueño | motivo de re-agenda (o la llamada nueva) | T29, T27 | 🔴 QM-10 |
-| Atendido → (estado Próxima Cohorte) | quiere la siguiente cohorte | dueño | cohorte destino | T20, T28 | 🔴 QM-10 |
 | Compromiso Verbal → Ganado | primer abono | sistema | valor vendido > 0 + abono con comprobante + área declarada | T16, T17 | ✅ |
 | Compromiso Verbal → (estado Seguimiento) | el sí se echa para atrás | dueño | motivo de retroceso | T15 | 🔴 QM-10 |
 | Ganado Pago Parcial → Ganado Pagado Completo | los abonos cubren el valor vendido | sistema | saldo en cero + comprobante | T18 | ✅ |
@@ -400,7 +397,7 @@ Reglas de la tabla que siguen igual (✅ ADR 0037):
 
 ## 5. Los estados dentro del deal (🔴 QM-10)
 
-Dani: **Pendiente Re-agenda, Seguimiento y Próxima Cohorte no son etapas, son estados dentro del deal**
+Dani: **Pendiente Re-agenda y Seguimiento no son etapas (Próxima Cohorte se retiró, ADR 0153: pasar a otro ciclo = Cambiar SKU; si el ciclo no tiene SKU todavía, Seguimiento con la fecha en que abren ventas (ADR 0153)), son estados dentro del deal**
 (QD-1). Cómo se guardan (¿una propiedad del deal con su lista, como fila de catálogo?) y **en qué etapa queda
 el deal mientras tiene uno** es la QM-10, que se decide con un ADR antes del 142. Este manual no lo decide;
 deja la lectura de lo que hace 30X para esa conversación:
@@ -409,13 +406,10 @@ deja la lectura de lo que hace 30X para esa conversación:
 |---|---|---|---|
 | Pendiente Re-agenda | la llamada falló o hace falta otra, siempre con motivo | el deal se queda en **Agendado** con *Estado de agenda* = Cancelada o No asistió, y un workflow crea la tarea "Contactar para reprogramar" (W3, W5) | el deal se queda en Agendado (o Atendido, si la llamada sí ocurrió y hace falta otra) con el estado y su motivo |
 | Seguimiento | la llamada ocurrió y hay que volver a contactarlo, con fecha | el deal se queda en **Atendido** con *Resultado de reunión* = "Interesado - debe consultarlo" y *Próximo contacto* con fecha | el deal se queda en Atendido con el estado y su fecha de seguimiento |
-| Próxima Cohorte | quiere entrar, pero a la siguiente cohorte (con cohorte destino) | *Resultado de reunión* = "Interesado - problema de fecha o cohorte" | el deal se queda donde estaba, con el estado y la cohorte destino; su cohorte de origen no se toca (ADR 0056 punto 1) |
 
 Lo que ya está decidido sobre estos estados y debe sobrevivir a la QM-10:
 
 - Re-agenda **siempre** lleva motivo de la lista de re-agenda (ADR 0037, ADR 0056).
-- Próxima Cohorte guarda las **dos** cohortes: la de origen y la destino (ADR 0056 punto 1). Cuando la cohorte
-  destino abre ventas, el deal reaparece en el Inbox para recontactarlo (hoy T22).
 - Seguimiento exige fecha de seguimiento (T24).
 
 ---

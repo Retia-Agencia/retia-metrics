@@ -13,7 +13,7 @@ export async function cargarDatosDeCalls(db: Db, entrada: { session: Session; pr
   const [llamadas, opciones, opcionesFicha, cohortesSinOrdenar] = await Promise.all([
     llamadasDelPrograma(db, entrada.programId, alcance, filtro),
     opcionesDeLlamadas(db, entrada.programId),
-    opcionesDeFicha(db, entrada.programId, null, null),
+    opcionesDeFicha(db, entrada.programId, null),
     listarCohortes(db, entrada.programId),
   ]);
   const cohortes = cohortesSinOrdenar.sort((a, b) => (b.fechaInicioVentas ?? "").localeCompare(a.fechaInicioVentas ?? ""));

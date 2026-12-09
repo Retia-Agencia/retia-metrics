@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { etapaDealEnum, pendienteDealEnum } from "@/lib/db/schema";
+import { etapaDealEnum } from "@/lib/db/schema";
+import { PENDIENTES } from "@/lib/deals/etapas";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { esquemaMover, moverDealComo, revisarMovimientoComo, type EntradaMover } from "@/lib/deals/mover-deal";
 import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
@@ -12,14 +13,13 @@ const datos = z.object({
   descuento_usd: esquemaDescuentoUsdOpcional,
   fecha_limite_pago: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida.").nullable().optional(),
   acuerdo_pago: z.string().trim().max(500).nullable().optional(),
-  cohorte_destino_id: z.string().uuid().nullable().optional(),
   fecha_seguimiento: esquemaProximoContacto,
 }).strict().optional();
 
 const movimiento = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   a: z.enum(etapaDealEnum.enumValues),
-  pendiente: z.enum(pendienteDealEnum.enumValues).nullable().optional(),
+  pendiente: z.enum(PENDIENTES).nullable().optional(),
   motivo_id: z.string().uuid().nullable().optional(),
   comentario_motivo: z.string().trim().max(4000).optional(),
   datos,
@@ -44,7 +44,6 @@ function aMovimientoApp(mov: z.output<typeof movimiento>): EntradaMover {
       descuentoUsd: mov.datos.descuento_usd,
       fechaLimitePago: mov.datos.fecha_limite_pago,
       acuerdoPago: mov.datos.acuerdo_pago,
-      cohorteDestinoId: mov.datos.cohorte_destino_id,
       fechaSeguimiento: mov.datos.fecha_seguimiento,
     } : undefined,
   };

@@ -1,14 +1,13 @@
 /** Líneas del deal como fuente de verdad: valor vendido, cupo, saldo y comisión viven en la línea. Es base porque los derivados salen de SQL sobre abonos y líneas. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
-  abonos, cohorts, dealEtapaHistorial, dealLineas, deals, leads, plataformasPago,
+  abonos, dealEtapaHistorial, dealLineas, deals, leads, plataformasPago,
   programs, skus, sources, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearLineaSinClasificar } from "@/lib/deals/lineas";
 import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
-import { cambiarCohorteDelDeal } from "@/lib/deals/cambiar-cohorte";
 import {
   anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea,
 } from "@/lib/deals/lineas";
@@ -325,21 +324,6 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const [auditoria] = await lineasDeComisionPorCloser({ programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } }, db);
     expect(auditoria.deals.flatMap((fila) => fila.lineas).find((linea) => linea.lineaId === cupo.id))
       .toMatchObject({ abonosPropios: 0, sinAbonoPropio: false });
-  });
-
-  it("cambiar cohorte mueve la línea con cupo y no la duplica", async () => {
-    const { deal, correo } = await crearDeal();
-    const linea = await asignar(deal, virtual1, 90);
-    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
-    const destino = (await db.select().from(cohorts).where(eq(cohorts.id, cohort2Id)))[0];
-    await db.transaction((tx) => cambiarCohorteDelDeal(tx as Db, {
-      deal: actual, destino, actorId: closerId, etiqueta: correo, nota: () => "Cambio de cohorte",
-    }));
-    const vigentes = await db.select().from(dealLineas).where(and(eq(dealLineas.dealId, deal.id), isNull(dealLineas.anuladaEn)));
-    expect(vigentes).toHaveLength(1);
-    expect(vigentes[0].id).toBe(linea.id);
-    expect(vigentes[0].skuId).toBe(virtual2);
-    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].cohortId).toBe(cohort2Id);
   });
 
   it("cambiar SKU pasando abonos conserva Recaudado y deriva el ciclo de la línea nueva", async () => {

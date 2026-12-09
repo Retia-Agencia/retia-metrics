@@ -22,7 +22,7 @@ describe("etapas 30X", () => {
     ]);
     expect(ETAPAS_DE_SETTEO).toEqual(["potencial", "registrado", "en_gestion", "contactado", "calificado"]);
     expect(NOMBRE_DE_ETAPA.ganado_completo).toBe("Ganado Pagado Completo");
-    expect(NOMBRE_DE_PENDIENTE).toEqual({ reagenda: "Reagendar", seguimiento: "Hacer seguimiento", proxima_cohorte: "Próxima cohorte" });
+    expect(NOMBRE_DE_PENDIENTE).toEqual({ reagenda: "Reagendar", seguimiento: "Hacer seguimiento" });
   });
 
   it("contiene exactamente las flechas de etapa decididas", () => {
@@ -37,7 +37,7 @@ describe("etapas 30X", () => {
   });
 
   it("contiene todas las flechas que ponen pendiente; RET ya no existe", () => {
-    expect(new Set(TRANSICIONES_PENDIENTE.map((t) => t.id))).toEqual(new Set(["PR1", "PR2", "PS1", "PS2", "PS3", "PC"]));
+    expect(new Set(TRANSICIONES_PENDIENTE.map((t) => t.id))).toEqual(new Set(["PR1", "PR2", "PS1", "PS2", "PS3"]));
     for (const t of TRANSICIONES_PENDIENTE) expect(transicionPendiente(t.etapa, t.pone!)).toEqual(t);
     expect(new Set(TRANSICIONES_PENDIENTE.map((t) => `${t.etapa}>${t.pone}`)).size).toBe(TRANSICIONES_PENDIENTE.length);
     expect(transicionPendiente("potencial", "reagenda")).toBeNull();
@@ -45,7 +45,7 @@ describe("etapas 30X", () => {
 });
 
 describe("una cita nueva", () => {
-  const pendientes: readonly (PendienteDeal | null)[] = [null, "reagenda", "seguimiento", "proxima_cohorte"];
+  const pendientes: readonly (PendienteDeal | null)[] = [null, "reagenda", "seguimiento"];
   for (const etapa of ETAPAS) {
     for (const pendiente of pendientes) {
       const esperado = ETAPAS_DE_SETTEO.includes(etapa) || ((etapa === "agendado" || etapa === "atendido") && pendiente != null);

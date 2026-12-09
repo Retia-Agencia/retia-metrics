@@ -182,21 +182,16 @@ describe("agregarLlamada: la llamada nace del deal", () => {
 });
 
 describe("agregarLlamada: el efecto sobre la etapa (decisión 24-sep)", () => {
-  const AVANZAN: { etapa: EtapaDeal; pendiente?: "reagenda" | "seguimiento" | "proxima_cohorte" }[] = [
+  const AVANZAN: { etapa: EtapaDeal; pendiente?: "reagenda" | "seguimiento" }[] = [
     { etapa: "registrado" },
     { etapa: "contactado" },
     { etapa: "agendado", pendiente: "reagenda" },
-    { etapa: "calificado", pendiente: "proxima_cohorte" },
     { etapa: "atendido", pendiente: "seguimiento" },
   ];
 
   for (const { etapa, pendiente } of AVANZAN) {
     it(`desde ${etapa} pasa a Agendado y deja fila de historial`, async () => {
-      // Esperando corte (293): la base exige el texto con Próxima cohorte sin destino.
-      const dealId = await nuevoDeal(etapa, {
-        pendiente,
-        cohorteDestinoTexto: pendiente === "proxima_cohorte" ? "2027" : null,
-      });
+      const dealId = await nuevoDeal(etapa, { pendiente });
       const { movioAAgendado } = await agregarLlamada(db, comoCloser(), {
         dealId,
         fechaAgenda: enUnaHora(),

@@ -343,7 +343,6 @@ async function sembrarVolumen(
         programId: grupo.programa.id,
         etapa: destino.etapa === "cierre_perdido" ? "contactado" : destino.etapa,
         pendiente: destino.etapa === "cierre_perdido" ? null : destino.pendiente,
-        cohorteDestinoTexto: destino.pendiente === "proxima_cohorte" && destino.etapa !== "cierre_perdido" ? "2027" : null,
         huella: `seed-local:${grupo.programa.prefijo}:deal:${indice + 1}`,
         actorId,
         fechaEtapa: instanteDeBogota(DIAS_HABILES_SEPTIEMBRE[indiceFecha + 2], 10 + (indice % 7)),
@@ -396,11 +395,10 @@ async function sembrarVolumen(
     const candidatas = dealsCreados
       .filter((deal) => deal.id && leadPorCorreo.get(deal.correo)?.programId === programa.id)
       .filter((deal) => etapasConShow.has(deal.etapa)
-        || deal.pendiente === "proxima_cohorte"
         || deal.etapa === "agendado"
         || deal.pendiente === "reagenda");
     candidatas.forEach((deal, indice) => {
-      const show = etapasConShow.has(deal.etapa) || deal.pendiente === "proxima_cohorte";
+      const show = etapasConShow.has(deal.etapa);
       const resultado = show ? "show" : deal.pendiente === "reagenda" ? "no_show" : "agendada";
       llamadas.push({
         programId: programa.id,
@@ -557,7 +555,7 @@ export async function sembrarLocal(): Promise<void> {
   });
   await db.insert(integraciones).values({
     programId: p1.id, tipo: "calendly",
-    secretos: { token: patLocal("CALENDLY_PAT_LOCAL_COMUNICARTE") ?? "calendly-token-local-comunicarte" },
+    secretos: { token: patLocal("CALENDLY_PAT_LOCAL_COMUNICARTE") ?? "calendly-token-local-comunicarte", claveFirma: "calendly-firma-local-comunicarte" },
     config: {}, actualizadaPorUserId: actorId,
   });
   // Se activan despues de tener fuente principal (paso 7): la reja la exige (ADR 0068).
@@ -569,7 +567,7 @@ export async function sembrarLocal(): Promise<void> {
   });
   await db.insert(integraciones).values({
     programId: p2.id, tipo: "calendly",
-    secretos: { token: patLocal("CALENDLY_PAT_LOCAL_TACTICAL") ?? "calendly-token-local-tactical" },
+    secretos: { token: patLocal("CALENDLY_PAT_LOCAL_TACTICAL") ?? "calendly-token-local-tactical", claveFirma: "calendly-firma-local-tactical" },
     config: {}, actualizadaPorUserId: actorId,
   });
   let prog2 = p2;
@@ -1345,7 +1343,6 @@ export async function sembrarLocal(): Promise<void> {
           { etapa: "compromiso_verbal", cantidad: 10 },
           { etapa: "ganado_parcial", cantidad: 8 },
           { etapa: "ganado_completo", cantidad: 6 },
-          { etapa: "registrado", pendiente: "proxima_cohorte", cantidad: 5 },
           { etapa: "cierre_perdido", cantidad: 8 },
           { etapa: "atendido", pendiente: "seguimiento", cantidad: 7 },
         ],
@@ -1371,7 +1368,6 @@ export async function sembrarLocal(): Promise<void> {
           { etapa: "compromiso_verbal", cantidad: 8 },
           { etapa: "ganado_parcial", cantidad: 6 },
           { etapa: "ganado_completo", cantidad: 5 },
-          { etapa: "registrado", pendiente: "proxima_cohorte", cantidad: 4 },
           { etapa: "cierre_perdido", cantidad: 7 },
           { etapa: "atendido", pendiente: "seguimiento", cantidad: 5 },
         ],

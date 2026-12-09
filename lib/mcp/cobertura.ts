@@ -31,7 +31,6 @@ const COBERTURA_DECLARADA = {
 
   "app/(app)/p/[programa]/hub/acciones-graficas.ts#detalleDePuntoAccion": { clase: "lectura", herramienta: "consultar_metrica" },
   "app/(app)/p/[programa]/hub/acciones-tabla-semanal.ts#evidenciaDeCeldaSemanalAccion": { clase: "lectura", herramienta: "consultar_metrica" },
-  "app/(app)/p/[programa]/proxima-cohorte/acciones.ts#asignarProximaCohorteAccion": { clase: "expuesta", accion: "asignar_proxima_cohorte" },
 
   "app/(app)/p/[programa]/recursos/acciones.ts#crearRecursoAccion": { clase: "expuesta", accion: "crear_recurso" },
   "app/(app)/p/[programa]/recursos/acciones.ts#reemplazarRecursoAccion": { clase: "expuesta", accion: "reemplazar_recurso" },
@@ -108,7 +107,6 @@ const COBERTURA_DECLARADA = {
       "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarLinkEnviadoAccion": { clase: "expuesta", accion: "marcar_link_enviado" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#editarAcuerdoAccion": { clase: "expuesta", accion: "editar_acuerdo_de_pago" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#anotarAccion": { clase: "expuesta", accion: "anotar" },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#proximaCohorteAccion": { clase: "expuesta", accion: "proxima_cohorte" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#registrarActividadAccion": { clase: "expuesta", accion: "registrar_actividad" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#registrarAbonoAccion": { clase: "expuesta", accion: "registrar_abono" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#pedirSubidaParaAbonoAccion": { clase: "fuera", razon: "Prepara la subida de un ARCHIVO; el MCP no sube archivos y el enlace del comprobante entra por registrar_abono o pegar_comprobante." },

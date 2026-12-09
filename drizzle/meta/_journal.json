@@ -1268,6 +1268,13 @@
       "when": 1796797183138,
       "tag": "0180_borrar_refresh_anterior_531",
       "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1796828906287,
+      "tag": "0181_proxima-cohorte-se-retira",
+      "breakpoints": true
     }
   ]
 }

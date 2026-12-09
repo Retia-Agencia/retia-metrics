@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { trabajaLeads } from "@/lib/auth/roles";
 import { crearConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
-import { calls, cohorts, dealActividades, deals } from "@/lib/db/schema";
+import { calls, dealActividades, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { exigirTextoDelMotivo } from "@/lib/deals/motivo-con-texto";
@@ -14,8 +14,6 @@ import { dealBloqueadoConLead } from "./leer-deal";
 import { moverEtapa } from "./mover-etapa";
 import { puedeTrabajarDeal, type ActorDeDeal } from "./permiso";
 import type { CambioHecho } from "./resumen-del-cambio";
-import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
-import { hoyEnBogota } from "@/lib/format";
 
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.");
 const comentario = z.string().trim().max(4000, "El comentario es muy largo.").optional();
@@ -24,18 +22,11 @@ export const esquemaAnotar = z.object({
   dealId: z.string().uuid("El deal no es válido."),
   comentario,
   proximoContacto: dia.optional(),
-  proximaCohorte: z.union([
-    z.object({ cohorteDestinoId: z.string().uuid("La cohorte destino no es válida.") }).strict(),
-    z.object({
-      textoCohorte: z.string().trim().min(1, "Escribe a qué cohorte quiere entrar.").max(120, "La cohorte es muy larga."),
-    }).strict(),
-  ]).optional(),
   reagenda: z.object({
     motivoId: z.string().uuid("El motivo de re-agenda no es válido."),
   }).strict().optional(),
 }).superRefine((datos, ctx) => {
   const cuantos = Number(datos.proximoContacto !== undefined)
-    + Number(datos.proximaCohorte !== undefined)
     + Number(datos.reagenda !== undefined);
   if (cuantos > 1) ctx.addIssue({ code: "custom", message: "Una anotación solo puede dejar un pendiente." });
   if ((cuantos === 0 || datos.proximoContacto !== undefined) && !datos.comentario) {
@@ -46,8 +37,8 @@ export const esquemaAnotar = z.object({
 export type DatosAnotar = z.input<typeof esquemaAnotar>;
 
 export interface AnotacionHecha {
-  /** La nota que dejó la anotación (`deal_actividades`); `null` si solo movió la cohorte sin comentario. */
-  actividadId: string | null;
+  /** La nota que dejó la anotación (`deal_actividades`). */
+  actividadId: string;
   etapaAntes: EtapaDeal;
   etapaDespues: EtapaDeal;
   pendientePuesto: PendienteDeal | null;
@@ -101,46 +92,29 @@ export async function anotar(
 
       const opcionSolicitada: PendienteDeal | null = datos.proximoContacto !== undefined
         ? "seguimiento"
-        : datos.proximaCohorte !== undefined
-          ? "proxima_cohorte"
-          : datos.reagenda !== undefined
-            ? "reagenda"
-            : null;
-      if (opcionSolicitada && !pendientesParaAnotar(original.etapa, original.pendiente).includes(opcionSolicitada)) {
+        : datos.reagenda !== undefined
+          ? "reagenda"
+          : null;
+      if (opcionSolicitada && !pendientesParaAnotar(original.etapa).includes(opcionSolicitada)) {
         throw new ErrorDeApp("Ese próximo paso no está permitido desde la etapa actual.", 409);
       }
       if (datos.reagenda) {
         await exigirTextoDelMotivo(tx, datos.reagenda.motivoId, "reagenda", datos.comentario);
       }
 
-      let actividadId: string | null = null;
-      if (!datos.proximaCohorte || datos.comentario) {
-        actividadId = await crearConRastro(
-          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
-          {
-            dealId: original.id,
-            tipo: "nota",
-            canal: null,
-            userId: actor.userId,
-            fecha: new Date(),
-            nota: datos.comentario ?? null,
-            proximoContacto: datos.proximoContacto ?? null,
-            pendientePuesto: datos.proximaCohorte ? null : opcionSolicitada,
-          },
-        );
-      }
-
-      if (datos.proximaCohorte && "textoCohorte" in datos.proximaCohorte) {
-        await crearConRastro(
-          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
-          {
-            dealId: original.id,
-            tipo: "nota",
-            userId: null,
-            nota: `Esperando cohorte: ${datos.proximaCohorte.textoCohorte}`,
-          },
-        );
-      }
+      const actividadId = await crearConRastro(
+        { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
+        {
+          dealId: original.id,
+          tipo: "nota",
+          canal: null,
+          userId: actor.userId,
+          fecha: new Date(),
+          nota: datos.comentario ?? null,
+          proximoContacto: datos.proximoContacto ?? null,
+          pendientePuesto: opcionSolicitada,
+        },
+      );
 
       const etapa = original.etapa;
       let pendiente: PendienteDeal | null = original.pendiente;
@@ -159,45 +133,6 @@ export async function anotar(
           origen: opciones.origen,
         });
         pendiente = mov.pendienteA;
-      } else if (datos.proximaCohorte) {
-        if ("textoCohorte" in datos.proximaCohorte) {
-          const mov = await moverEtapa(tx, {
-            dealId: original.id,
-            a: etapa,
-            pendiente: "proxima_cohorte",
-            actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
-            datos: { cohorteDestinoId: null, cohorteDestinoTexto: datos.proximaCohorte.textoCohorte },
-            origen: opciones.origen,
-          });
-          pendiente = mov.pendienteA;
-        } else {
-        const [destino] = await tx
-          .select(columnasCohorteConEstado(hoyEnBogota()))
-          .from(cohorts)
-          .where(eq(cohorts.id, datos.proximaCohorte.cohorteDestinoId));
-        if (!destino || destino.programId !== original.programId) {
-          throw new ErrorDeApp("La cohorte destino no existe o es de otro programa.", 422);
-        }
-        if (destino.id === original.cohortId) {
-          throw new ErrorDeApp("La cohorte destino tiene que ser distinta a la actual.", 422);
-        }
-        if (destino.estado !== "futuro") {
-          throw new ErrorDeApp("Próxima cohorte solo admite una cohorte futura.", 409);
-        }
-        const mov = await moverEtapa(tx, {
-          dealId: original.id,
-          a: etapa,
-          pendiente: "proxima_cohorte",
-          actor: { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
-          datos: { cohorteDestinoId: destino.id, cohorteDestinoTexto: null },
-          origen: opciones.origen,
-        });
-        await crearConRastro(
-          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
-          { dealId: original.id, tipo: "nota", userId: null, nota: `Cohorte asignada: ${destino.codigo}` },
-        );
-        pendiente = mov.pendienteA;
-        }
       } else if (datos.reagenda) {
         // En Agendado sin cita viva, Re-agenda ya quedó puesta al resolver la cita anterior.
         // En las demás etapas, Anotar deja el pendiente sin crear ni mover ninguna cita.

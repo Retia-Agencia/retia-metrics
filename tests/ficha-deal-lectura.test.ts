@@ -397,20 +397,10 @@ describe("bloques puros de la ficha", () => {
 });
 
 describe("opcionesDeFicha", () => {
-  it("limita el destino a cohortes futuras distintas de la actual", async () => {
-    const [c2, c3] = await insertarCiclosDePrueba(db, [
-      { programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-11-01", fechaCierreVentas: "2026-10-31" },
-      { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-12-01", fechaCierreVentas: "2026-11-30" },
-      // Cerrada porque su ventana ya pasó (ADR 0137 punto 5), no porque alguien la cerrara a mano.
-      { programId, codigo: "C4", metaCupos: 10, fechaInicioClases: "2026-09-01", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31" },
-      { programId: otroPrograma, codigo: "C5", metaCupos: 10, fechaInicioClases: "2027-02-01", fechaCierreVentas: "2027-01-31" },
-    ]);
-    await db.update(deals).set({ cohortId: c2.id }).where(eq(deals.id, dealId));
+  // Falla si la ficha deja de ofrecer al dueño actual cuando ya no es dueño posible del programa (el selector quedaría sin su valor).
+  it("ofrece al dueño actual aunque no tenga membresía", async () => {
+    const o = await opcionesDeFicha(db, programId, closer);
 
-    const o = await opcionesDeFicha(db, programId, closer, c2.id);
-
-    expect(o.cohortesDestino.map((c) => c.nombre)).toEqual([c3.codigo]);
-    // El dueño actual aparece aunque no tenga membresia (para no dejar el selector sin su valor).
     expect(o.owners.map((x) => x.id)).toEqual([closer]);
   });
 });

@@ -159,8 +159,8 @@ describe.skipIf(!medir)("herramientas MCP a 10x del volumen actual", () => {
 
   it("pagina tablero y cartera con el mismo contrato de buscar personas", async () => {
     const tablero = await ejecutarHerramienta(tableroDeDealsMcp, contexto(), tableroDeDealsMcp.entrada.parse({ programa: "mcp-volumen-a", pagina: 1 }));
-    const tarjetas = (tablero.estructurado.tablero as { columnas: Array<{ tarjetas: unknown[] }>; en_proxima_cohorte: unknown[] });
-    expect(tarjetas.columnas.flatMap((columna) => columna.tarjetas).length + tarjetas.en_proxima_cohorte.length).toBeLessThanOrEqual(50);
+    const tarjetas = (tablero.estructurado.tablero as { columnas: Array<{ tarjetas: unknown[] }> });
+    expect(tarjetas.columnas.flatMap((columna) => columna.tarjetas).length).toBeLessThanOrEqual(50);
     expect(tablero.estructurado).toMatchObject({ pagina: 1, hay_otra_pagina: true });
 
     const cartera = await ejecutarHerramienta(carteraVencidaMcp, contexto(), { programa: "mcp-volumen-a", pagina: 1 });

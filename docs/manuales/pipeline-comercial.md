@@ -71,7 +71,6 @@ Los **pendientes** no son etapas: el deal se queda donde está.
 |---|---|---:|
 | Re-agenda | el sistema (no-show o cancelada) o el closer (otra llamada) | 66 |
 | Seguimiento | el closer, con fecha | 10 |
-| Próxima Cohorte | el closer, con cohorte destino | 0 |
 
 ## 5. Decisiones del 22-oct (loom de Nicolás)
 

@@ -9,9 +9,8 @@ import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
-import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
-// Tanda O3 del 386: próxima cohorte, editar deal y agendar/reagendar. Calendly es el único borde que se simula.
+// Tanda O3 del 386: editar deal y agendar/reagendar. Calendly es el único borde que se simula.
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
 const calendly = vi.hoisted(() => ({
   eventoParaAgendar: vi.fn(),
@@ -38,8 +37,6 @@ let programaB: string;
 let closerId: string;
 let tokenCloser: string;
 let tokenGerente: string;
-let cohorteFuturaA: string;
-let cohorteFuturaB: string;
 
 const DIA = "2099-03-02";
 const HORA = "10:00";
@@ -86,11 +83,6 @@ beforeEach(async () => {
   await db.insert(miembrosPrograma).values({ userId: closerId, programId: programaA });
   tokenCloser = (await emitirTokenPersonal(db, { userId: closerId, actorId: closerId, nombre: "O3", scope: "escritura" })).valor;
   tokenGerente = (await emitirTokenPersonal(db, { userId: gerente.id, actorId: gerente.id, nombre: "O3 gerente", scope: "escritura" })).valor;
-  const futura = { metaCupos: 10, fechaInicioClases: "2099-02-01", fechaInicioVentas: "2099-01-01", fechaCierreVentas: "2099-12-31" };
-  [cohorteFuturaA, cohorteFuturaB] = (await insertarCiclosDePrueba(db, [
-    { programId: programaA, codigo: "FA", ...futura },
-    { programId: programaB, codigo: "FB", ...futura },
-  ])).map((c) => c.id);
 });
 
 async function nuevoDeal(programId: string, valores: Partial<typeof deals.$inferInsert> = {}) {
@@ -137,52 +129,6 @@ async function origenesDelRastro(tabla: string, registroId: string, campo?: stri
     .where(and(eq(changeLog.tabla, tabla), eq(changeLog.registroId, registroId)));
   return filas.filter((fila) => !campo || fila.campo === campo).map((fila) => fila.origen);
 }
-
-describe("próxima cohorte por el MCP", () => {
-  it("un deal de otro programa no se manda a la cohorte de este, ni uno solo ni en lote", async () => {
-    // Falla si alguien quita la reja de programa: un closer mandaría estudiantes a una cohorte que no es de su programa.
-    // El CHECK deals_esperando_corte_con_texto exige destino o texto cuando el pendiente es proxima_cohorte.
-    const esperando = { pendiente: "proxima_cohorte", cohorteDestinoTexto: "Próxima cohorte" } as const;
-    const dealA = await nuevoDeal(programaA, esperando);
-    const dealB = await nuevoDeal(programaB, esperando);
-
-    // Un deal del programa B dentro del programa A: la reja de programa lo trata como inexistente.
-    const lote = await preparar("asignar_proxima_cohorte", { deal_ids: [dealA.id, dealB.id], id_de_la_cohorte: cohorteFuturaA });
-    expect(lote.previa.filas.find((f) => f.objetivo_id === dealA.id)).toMatchObject({ se_puede_aplicar: true });
-    expect(lote.previa.filas.find((f) => f.objetivo_id === dealB.id)).toMatchObject({ se_puede_aplicar: false, razon: "No existe ese deal" });
-
-    // Un deal de A hacia la cohorte de B: lo rechaza la función compartida, en las dos acciones.
-    const haciaB = await preparar("asignar_proxima_cohorte", { deal_ids: [dealA.id], id_de_la_cohorte: cohorteFuturaB });
-    expect(haciaB.previa.filas[0]).toMatchObject({
-      se_puede_aplicar: false,
-      razon: "Todos los deals deben esperar próxima cohorte en este programa.",
-    });
-    const solo = await preparar("proxima_cohorte", { deal_id: (await nuevoDeal(programaA)).id, id_de_la_cohorte: cohorteFuturaB });
-    expect(solo.previa.filas[0]).toMatchObject({ se_puede_aplicar: false, razon: "La cohorte destino no existe o es de otro programa." });
-
-    const resultado = await confirmar(lote.previa.id);
-    expect(resultado.filas.find((f) => f.objetivo_id === dealA.id)?.estado).toBe("aplicada");
-    expect(resultado.filas.find((f) => f.objetivo_id === dealB.id)?.estado).toBe("rechazada");
-    const [afuera] = await db.select().from(deals).where(eq(deals.id, dealB.id));
-    expect(afuera.cohorteDestinoId).toBeNull();
-    const [adentro] = await db.select().from(deals).where(eq(deals.id, dealA.id));
-    expect(adentro.cohorteDestinoId).toBe(cohorteFuturaA);
-    // El rastro dice que vino del MCP, no de la app.
-    expect(await origenesDelRastro("deals", dealA.id, "cohorteDestinoId")).toEqual(["mcp"]);
-  });
-
-  it("dejar a un estudiante esperando una cohorte futura no cambia su etapa", async () => {
-    const deal = await nuevoDeal(programaA);
-    const { previa } = await preparar("proxima_cohorte", { deal_id: deal.id, id_de_la_cohorte: cohorteFuturaA });
-    expect(previa.filas[0]).toMatchObject({ se_puede_aplicar: true });
-    expect((await confirmar(previa.id)).filas[0].estado).toBe("aplicada");
-    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({
-      etapa: "contactado",
-      pendiente: "proxima_cohorte",
-      cohorteDestinoId: cohorteFuturaA,
-    });
-  });
-});
 
 describe("editar_deal por el MCP", () => {
   it("cambia el motivo de pérdida sin tocar la etapa, y la etapa no entra por aquí", async () => {

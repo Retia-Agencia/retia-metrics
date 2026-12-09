@@ -23,7 +23,6 @@ import { exigirFechaLimiteValida } from "./pago";
 import { puedeTrabajarDeal } from "./permiso";
 import {
   NOMBRE_DE_ETAPA,
-  NOMBRE_DE_PENDIENTE,
   ETAPAS_VENDIDAS,
   FLECHA_CORRECCION,
   destinosDeCorreccion as destinosDeCorreccionPuros,
@@ -111,17 +110,13 @@ async function insertarHistorial(tx: Db, filas: FilaDeHistorial | FilaDeHistoria
  * 🎯 **Nada que PRUEBE un hecho entra por aca.** Las llamadas, los contactos y los
  * abonos se leen de la base, nunca del input: si el llamador pudiera afirmar "ya tiene
  * abono", la reja no seria una reja (mismo principio que los hechos). Estos son datos
- * del propio deal (descuento, fechas, acuerdo, cohorte destino), no evidencia de un
+ * del propio deal (descuento, fechas, acuerdo), no evidencia de un
  * evento.
  */
 export interface DatosMovimiento {
   descuentoUsd?: number;
   fechaLimitePago?: string | null;
   acuerdoPago?: string | null;
-  /** La cohorte a la que quiere entrar (Proxima Cohorte). `deals.cohorte_destino_id`. */
-  cohorteDestinoId?: string | null;
-  /** Texto libre de Esperando corte cuando la cohorte todavía no existe (ticket 293). */
-  cohorteDestinoTexto?: string | null;
   fechaSeguimiento?: string | null;
 }
 
@@ -194,67 +189,6 @@ export function resolverTransicion(
   return { transicion: transicion(de, de), pendienteA: null };
 }
 
-/**
- * Limpia el pendiente que deja de existir al cambiar de cohorte en el acto (ticket 231).
- * Vive en el motor porque `pendiente` es estado del deal; deja el diff en `change_log`
- * sin fabricar una transición RET ni cambiar la etapa.
- */
-export async function limpiarPendientePorCambioDeCohorte(
-  tx: Db,
-  deal: FilaDeal,
-  actorId: string,
-  etiqueta: string,
-  reversionId?: string,
-  origen: OrigenOperativo = "app",
-): Promise<void> {
-  if (deal.pendiente == null && deal.cohorteDestinoId == null && deal.cohorteDestinoTexto == null) return;
-  await tx
-    .update(deals)
-    .set({ pendiente: null, cohorteDestinoId: null, cohorteDestinoTexto: null, updatedAt: new Date() })
-    .where(eq(deals.id, deal.id));
-  await tx.insert(changeLog).values([
-    ...(deal.pendiente != null
-      ? [{
-          tabla: "deals",
-          registroId: deal.id,
-          etiqueta,
-          campo: "pendiente",
-          valorAnterior: deal.pendiente,
-          valorNuevo: null,
-          origen,
-          userId: actorId,
-          reversionId: reversionId ?? null,
-        }]
-      : []),
-    ...(deal.cohorteDestinoId != null
-      ? [{
-          tabla: "deals",
-          registroId: deal.id,
-          etiqueta,
-          campo: "cohorteDestinoId",
-          valorAnterior: deal.cohorteDestinoId,
-          valorNuevo: null,
-          origen,
-          userId: actorId,
-          reversionId: reversionId ?? null,
-        }]
-      : []),
-    ...(deal.cohorteDestinoTexto != null
-      ? [{
-          tabla: "deals",
-          registroId: deal.id,
-          etiqueta,
-          campo: "cohorteDestinoTexto",
-          valorAnterior: deal.cohorteDestinoTexto,
-          valorNuevo: null,
-          origen,
-          userId: actorId,
-          reversionId: reversionId ?? null,
-        }]
-      : []),
-  ]);
-}
-
 export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHecho> {
   return (db as unknown as Transaccion).transaction(async (tx) => {
     const [deal] = await tx
@@ -272,9 +206,6 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
       throw new MovimientoRechazado("Ese destino no está permitido para corregir la etapa.", [], 409);
     }
     const pendienteCorregido = mov.correccion ? (mov.pendiente ?? null) : null;
-    const esperaRestaurada = mov.correccion && pendienteCorregido === "proxima_cohorte"
-      ? await datosDeEsperaParaCorreccion(tx, deal.id)
-      : null;
     const resuelta = mov.correccion
       ? { transicion: FLECHA_CORRECCION, pendienteA: pendienteCorregido }
       : mov.ventaDirecta
@@ -295,10 +226,6 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
     }
     if (t.tipo === "etapa" && t.soloConPendiente && pendienteDe == null) {
       const faltantes = [{ codigo: "transicion_no_permitida" as const, mensaje: "Este movimiento solo está permitido cuando el deal tiene un pendiente." }];
-      throw new MovimientoRechazado(faltantes[0].mensaje, faltantes, 409);
-    }
-    if (t.id === "PC" && de === "agendado" && pendienteDe == null) {
-      const faltantes = [{ codigo: "transicion_no_permitida" as const, mensaje: `Agendado solo pasa a ${NOMBRE_DE_PENDIENTE.proxima_cohorte} cuando ya tiene un pendiente.` }];
       throw new MovimientoRechazado(faltantes[0].mensaje, faltantes, 409);
     }
 
@@ -358,16 +285,11 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
     // movio el deal entre la lectura y esta escritura, no se pisa, se rechaza.
     // Al perder (P) se escribe `deals.motivo_id` en la misma transaccion (punto 5): la
     // ficha del deal muestra el motivo, no solo el historial.
-    const saleDeProximaCohorte = pendienteDe === "proxima_cohorte" && pendienteA !== "proxima_cohorte";
-    const textoDestino = mov.datos?.cohorteDestinoTexto;
     const escritas = await tx
       .update(deals)
       .set({
         etapa: mov.a,
         pendiente: pendienteA,
-        ...(esperaRestaurada ?? {}),
-        ...(textoDestino !== undefined ? { cohorteDestinoTexto: textoDestino } : {}),
-        ...(saleDeProximaCohorte ? { cohorteDestinoId: null, cohorteDestinoTexto: null } : {}),
         updatedAt: new Date(),
         ...(mov.a === "cierre_perdido" || mov.a === "a_futuro" ? { motivoId: mov.motivoId ?? null } : {}),
         ...(t.id === "S4" ? { ventaDirectaEn: sql`clock_timestamp()` } : {}),
@@ -384,34 +306,6 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
         origen: mov.origen ?? "app",
         reversionId: mov.reversionId,
       });
-    }
-    const cambiosDeEspera = [
-      ...(textoDestino !== undefined && textoDestino !== deal.cohorteDestinoTexto
-        ? [{ campo: "cohorteDestinoTexto", valorAnterior: deal.cohorteDestinoTexto, valorNuevo: textoDestino }]
-        : []),
-      ...(saleDeProximaCohorte && deal.cohorteDestinoId != null
-        ? [{ campo: "cohorteDestinoId", valorAnterior: deal.cohorteDestinoId, valorNuevo: null }]
-        : []),
-      ...(saleDeProximaCohorte && deal.cohorteDestinoTexto != null
-        ? [{ campo: "cohorteDestinoTexto", valorAnterior: deal.cohorteDestinoTexto, valorNuevo: null }]
-        : []),
-      ...(esperaRestaurada?.cohorteDestinoId != null
-        ? [{ campo: "cohorteDestinoId", valorAnterior: deal.cohorteDestinoId, valorNuevo: esperaRestaurada.cohorteDestinoId }]
-        : []),
-      ...(esperaRestaurada?.cohorteDestinoTexto != null
-        ? [{ campo: "cohorteDestinoTexto", valorAnterior: deal.cohorteDestinoTexto, valorNuevo: esperaRestaurada.cohorteDestinoTexto }]
-        : []),
-    ];
-    if (cambiosDeEspera.length > 0) {
-      await tx.insert(changeLog).values(cambiosDeEspera.map((cambio) => ({
-        tabla: "deals",
-        registroId: deal.id,
-        etiqueta: deal.id,
-        ...cambio,
-        origen: mov.origen ?? "app",
-        userId: mov.actor.tipo === "usuario" ? mov.actor.userId : null,
-        reversionId: mov.reversionId ?? null,
-      })));
     }
     if ((ETAPAS_VENDIDAS as readonly EtapaDeal[]).includes(mov.a)) {
       await encolarVenta(tx, escritas[0]);
@@ -471,40 +365,11 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
 }
 
 /**
- * Una corrección que revive Próxima cohorte también revive el dato que ese movimiento
- * limpió. La bitácora es la fuente porque el historial de etapas solo guarda el pendiente.
- */
-async function datosDeEsperaParaCorreccion(
-  tx: Db,
-  dealId: string,
-): Promise<{ cohorteDestinoId: string | null; cohorteDestinoTexto: string | null }> {
-  const filas = await tx
-    .select({ campo: changeLog.campo, valorAnterior: changeLog.valorAnterior })
-    .from(changeLog)
-    .where(and(
-      eq(changeLog.tabla, "deals"),
-      eq(changeLog.registroId, dealId),
-      inArray(changeLog.campo, ["cohorteDestinoId", "cohorteDestinoTexto"]),
-      sql`${changeLog.valorNuevo} is null`,
-    ))
-    .orderBy(desc(changeLog.detectadoEn), desc(changeLog.id));
-  const ultimo = (campo: string) => filas.find((fila) => fila.campo === campo)?.valorAnterior ?? null;
-  const cohorteDestinoId = ultimo("cohorteDestinoId");
-  const cohorteDestinoTexto = ultimo("cohorteDestinoTexto");
-  if (cohorteDestinoId == null && !cohorteDestinoTexto?.trim()) {
-    throw new ErrorDeApp("No se puede restaurar Próxima cohorte: falta a qué cohorte iba.", 409);
-  }
-  return { cohorteDestinoId, cohorteDestinoTexto };
-}
-
-/**
  * Escribe en el deal, dentro de la transaccion del movimiento, los datos que trae el
  * movimiento (punto 6). No filtra por flecha: quien puede mover el deal (su dueño o
  * quien administra) tambien puede editarlo, asi que un dato de mas no abre ninguna
  * puerta; lo que la flecha EXIGE lo sigue midiendo `queLeFalta`. Valida cada uno antes:
  *  - **descuento**: se calcula contra el ticket de la cohorte y congela el total.
- *  - **cohorte destino**: del mismo programa (ADR 0043) y distinta de la de origen
- *    (`cohort_id`); no se exige estado `futuro` (Mani, 27-sep: no decidido).
  *
  * Pasa por `editarConRastro` para que quede en `change_log`, y usa la `tx` como base
  * asi la escritura vive o muere con el movimiento. Devuelve el deal con los valores ya
@@ -554,31 +419,6 @@ export async function escribirDatosDelDeal(
   }
   if (datos.acuerdoPago !== undefined) aplicar("acuerdoPago", datos.acuerdoPago);
   if (datos.fechaSeguimiento !== undefined) aplicar("fechaSeguimiento", datos.fechaSeguimiento);
-  if (datos.cohorteDestinoId !== undefined) {
-    if (datos.cohorteDestinoId !== null) {
-      // El programa es frontera (ADR 0043): la cohorte destino tiene que ser del mismo
-      // programa del deal, o mezclaria dos economias sin lanzar ningun error.
-      const [coh] = await tx
-        .select({ id: cohorts.id })
-        .from(cohorts)
-        .where(and(eq(cohorts.id, datos.cohorteDestinoId), eq(cohorts.programId, deal.programId)));
-      if (!coh) {
-        throw new MovimientoRechazado("La cohorte destino no existe o es de otro programa.", [], 422);
-      }
-      // Mudarse a la MISMA cohorte de origen no es Proxima Cohorte: es un no-op que
-      // dejaria el deal apuntando a si mismo.
-      if (datos.cohorteDestinoId === deal.cohortId) {
-        throw new MovimientoRechazado("La cohorte destino tiene que ser distinta a la de origen.", [], 422);
-      }
-    }
-    aplicar("cohorteDestinoId", datos.cohorteDestinoId);
-  }
-  // Se escribe junto con `pendiente` en el update final de `moverEtapa`: el CHECK de
-  // Esperando corte no admite que el texto exista ni un instante sin ese pendiente.
-  if (datos.cohorteDestinoTexto !== undefined) {
-    deal = { ...deal, cohorteDestinoTexto: datos.cohorteDestinoTexto };
-  }
-
   if (Object.keys(cambios).length === 0) return deal;
 
   await editarConRastro(
@@ -742,8 +582,6 @@ export interface AltaHistorica {
   etapa: EtapaDeal;
   /** Pendiente con el que nació según el histórico. */
   pendiente?: PendienteDeal | null;
-  /** A qué corte iba, si nació en Esperando corte (293): la base lo exige con ese pendiente. */
-  cohorteDestinoTexto?: string | null;
   /** `sheets:<programa>:<pestaña>:<llave>`. La garantia contra la segunda corrida (punto 2). */
   huella: string;
   actorId: string;
@@ -856,7 +694,6 @@ export async function abrirDealesHistoricos(db: Db, altas: readonly AltaHistoric
           programId: alta.programId,
           etapa: alta.etapa,
           pendiente: alta.pendiente ?? null,
-          cohorteDestinoTexto: alta.cohorteDestinoTexto ?? null,
           ownerUserId: alta.ownerUserId ?? null,
           cohortId: null,
           acuerdoPago: alta.acuerdoPago ?? null,
@@ -992,8 +829,6 @@ const HECHOS_VACIOS: HechosDelDeal = {
   valorVendidoUsd: null,
   esHistorico: false,
   fechaLimitePago: null,
-  cohorteDestinoId: null,
-  fechaInicioVentasCohorteDestino: null,
   fechaUltimoContacto: null,
   fechaSeguimiento: null,
   abonosVigentes: 0,
@@ -1107,9 +942,6 @@ export async function leerHechos(
         : [];
 
   const saldo = (await saldosDeDeals(tx, [deal.id])).get(deal.id);
-  const [cohorteDestino] = deal.cohorteDestinoId
-    ? await tx.select({ fechaInicioVentas: cohorts.fechaInicioVentas }).from(cohorts).where(eq(cohorts.id, deal.cohorteDestinoId))
-    : [];
 
   return {
     cortesia: deal.cortesia,
@@ -1122,12 +954,6 @@ export async function leerHechos(
     valorVendidoUsd: deal.valorVendidoUsd == null ? null : Number(deal.valorVendidoUsd),
     esHistorico: deal.huellaMigracion != null,
     fechaLimitePago: deal.fechaLimitePago,
-    // La cohorte destino es la columna aparte (Mani 27-sep, punto 1): `cohort_id` sigue
-    // siendo la de origen y no se toca al ir a Proxima Cohorte, asi la conversion de la
-    // cohorte de origen no pierde el deal. Ya no se exige que sea una cohorte `futuro`.
-    cohorteDestinoId: deal.cohorteDestinoId,
-    cohorteDestinoTexto: deal.cohorteDestinoTexto,
-    fechaInicioVentasCohorteDestino: cohorteDestino?.fechaInicioVentas ?? null,
     fechaUltimoContacto: contacto?.fecha ?? null,
     fechaSeguimiento: deal.fechaSeguimiento,
     abonosVigentes: saldo?.abonosVigentes ?? 0,

@@ -3,15 +3,19 @@ import {
   pendienteDealEnum,
   tipoMotivoEnum,
   type EtapaDeal,
+  type PendienteVigente,
 } from "@/lib/db/schema";
 
 export type { EtapaDeal };
-export type PendienteDeal = (typeof pendienteDealEnum.enumValues)[number];
+/** Los pendientes que existen hoy (ADR 0153): `reagenda | seguimiento`. Es el tipo de todo el codigo vivo. */
+export type PendienteDeal = PendienteVigente;
+/** Lo que puede leerse en una fila vieja de historial: ademas de los vigentes, `proxima_cohorte` (ADR 0153). */
+export type PendienteHistorico = (typeof pendienteDealEnum.enumValues)[number];
 export type TipoMotivo = (typeof tipoMotivoEnum.enumValues)[number];
 export type QuienMueve = "sistema" | "closer" | "ambos";
 
 export const ETAPAS: readonly EtapaDeal[] = etapaDealEnum.enumValues;
-export const PENDIENTES: readonly PendienteDeal[] = pendienteDealEnum.enumValues;
+export const PENDIENTES = ["reagenda", "seguimiento"] as const satisfies readonly PendienteDeal[];
 export const ETAPAS_EN_ORDEN: readonly EtapaDeal[] = [
   "potencial", "registrado", "en_gestion", "contactado", "calificado", "agendado",
   "atendido", "compromiso_verbal", "ganado_parcial", "ganado_completo", "cierre_perdido", "a_futuro",
@@ -39,7 +43,14 @@ export const NOMBRE_DE_ETAPA: Readonly<Record<EtapaDeal, string>> = {
   a_futuro: "A futuro",
 };
 export const NOMBRE_DE_PENDIENTE: Readonly<Record<PendienteDeal, string>> = {
-  reagenda: "Reagendar", seguimiento: "Hacer seguimiento", proxima_cohorte: "Próxima cohorte",
+  reagenda: "Reagendar", seguimiento: "Hacer seguimiento",
+};
+/**
+ * Solo para LEER historia: el `change_log` y las notas viejas conservan `proxima_cohorte` (ADR 0153) y la ficha
+ * sigue mostrándolo con su nombre. El código vivo nunca pone ese valor; usa `NOMBRE_DE_PENDIENTE`.
+ */
+export const NOMBRE_DE_PENDIENTE_HISTORICO: Readonly<Record<PendienteHistorico, string>> = {
+  ...NOMBRE_DE_PENDIENTE, proxima_cohorte: "Próxima cohorte",
 };
 
 export type ColumnaDelTablero = EtapaDeal;
@@ -157,7 +168,6 @@ const FILAS_PENDIENTE: readonly FilaPendiente[] = [
   ["PS1", "atendido", "seguimiento", "closer"],
   ["PS2", "calificado", "seguimiento", "closer"],
   ["PS3", "compromiso_verbal", "seguimiento", "closer"],
-  ["PC", ["potencial", "registrado", "en_gestion", "contactado", "calificado", "atendido", "compromiso_verbal", "agendado"], "proxima_cohorte", "closer"],
 ];
 
 const comoLista = <T>(valor: T | readonly T[]): readonly T[] => Array.isArray(valor) ? valor as readonly T[] : [valor as T];
@@ -206,13 +216,12 @@ export function transicionDeVentaDirecta(de: EtapaDeal, a: EtapaDeal): Transicio
 export function transicionPendiente(etapa: EtapaDeal, pone: PendienteDeal): TransicionPendiente | null {
   return INDICE_PENDIENTE.get(clavePendiente(etapa, pone)) ?? null;
 }
-/** Pendientes que el gesto Anotar puede ofrecer, derivados de las flechas PS*, PC y PR*. */
-export function pendientesParaAnotar(etapa: EtapaDeal, pendienteActual: PendienteDeal | null = null): PendienteDeal[] {
+/** Pendientes que el gesto Anotar puede ofrecer, derivados de las flechas PS* y PR*. */
+export function pendientesParaAnotar(etapa: EtapaDeal): PendienteDeal[] {
   return TRANSICIONES_PENDIENTE
     .filter((t) => t.etapa === etapa
       && t.pone != null
-      && /^(PS|PC|PR)/.test(t.id)
-      && !(t.id === "PC" && etapa === "agendado" && pendienteActual == null))
+      && /^(PS|PR)/.test(t.id))
     .map((t) => t.pone as PendienteDeal);
 }
 export function unaCitaMueveAAgendado(etapa: EtapaDeal, pendiente: PendienteDeal | null): boolean {

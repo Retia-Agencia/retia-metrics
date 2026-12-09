@@ -51,7 +51,7 @@ ADR o ticket en el paso 4 de §8.
 
 | # | Lo vigente | Lo que dijo Gerencia | Se reabre |
 |---|---|---|---|
-| 🩸 R-1 | Las **once etapas** de Retia (Pendiente Setteo, En Contacto, Agendado, Re-agenda, Atendido, Seguimiento, Compromiso Verbal, Abonado, Completo, Próxima Cohorte, Cierre Perdido) y su tabla de transiciones | Las etapas son las de 30X, con sus etiquetas y propiedades por etapa (§4) | ADR 0037, 0056; `structure.md` §3; tickets 043-047, 103, 104 (hechos: el cambio va en tickets nuevos) |
+| 🩸 R-1 | Las **diez etapas** de Retia (Pendiente Setteo, En Contacto, Agendado, Re-agenda, Atendido, Seguimiento, Compromiso Verbal, Abonado, Completo, Cierre Perdido; Próxima cohorte se retiró, ADR 0153) y su tabla de transiciones | Las etapas son las de 30X, con sus etiquetas y propiedades por etapa (§4) | ADR 0037, 0056; `structure.md` §3; tickets 043-047, 103, 104 (hechos: el cambio va en tickets nuevos) |
 | 🩸 R-2 | **No hay Atendido sin Grain** (requisito del motor, T10 y T7; ticket 044 y 058) | Se puede pasar a Atendido sin Grain, pero con *"una alarma así re roja"* y un conteo de cuántos no tienen transcript | ADR 0037 (requisito), 044, 058; `plan.md` §4.2 |
 | 🩸 R-3 | **El precio sale del producto** (ADR 0016, ticket 017); un producto por precio | *"No crees varios productos"* por cada descuento. Cada venta lleva un **valor vendido** que el closer escribe, **0 por defecto** | ADR 0016; 017, 060, 074; `plan.md` §4.2; `overview.md` §4 y §5 |
 | 🩸 R-4 | **Comisión = monto fijo por venta** (`programs.comision_por_venta_usd`: 80 y 100 USD; Alejo, 29-sep; ticket 062) | **Comisión = porcentaje** del valor vendido. Se deja el porcentaje que hoy da los 80 sobre 797 y *"se va calculando solo"* | 062; `overview.md` §7 |
@@ -196,8 +196,7 @@ dueño y la cohorte); el nombre compuesto no hace falta guardarlo: se **deriva**
 cohorte (ADR 0024).
 
 **Las nuestras sin etapa en 30X**, que hay que preguntarle a Dani (QD-1): **Pendiente Re-agenda**,
-**Seguimiento** y **Próxima Cohorte**. Lectura: en 30X podrían ser etiquetas (*"interesado, problema de
-fecha o corte"* se parece a Próxima Cohorte, y NURTURING a Seguimiento), pero eso lo dice Dani, no esta
+**Seguimiento** (Próxima Cohorte se retiró, ADR 0153: pasar a otro ciclo = Cambiar SKU; si el ciclo no tiene SKU todavía, Seguimiento con la fecha en que abren ventas (ADR 0153)). Lectura: en 30X podrían ser etiquetas (NURTURING se parece a Seguimiento), pero eso lo dice Dani, no esta
 tabla.
 
 ⚠️ Lo que no se pierde en el cambio, sea cual sea el mapeo: `moverEtapa()` sigue siendo el único

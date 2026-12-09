@@ -12,12 +12,10 @@ import { Campo, DialogoForm, claseInput, claseTextarea } from "./ficha/campos";
 import { avisarCambioDeNotificaciones } from "@/lib/mi-espacio/aviso-notificaciones";
 
 type Eleccion = "ninguno" | PendienteDeal;
-const COHORTE_SIN_CREAR = "sin_crear";
 
 export function DialogoAnotar({
   dealId,
   etapa,
-  pendienteActual,
   nombreLead,
   opciones,
   tieneCitaViva,
@@ -25,7 +23,6 @@ export function DialogoAnotar({
 }: {
   dealId: string;
   etapa: EtapaDeal;
-  pendienteActual: PendienteDeal | null;
   nombreLead: string;
   opciones: OpcionesDeFicha;
   tieneCitaViva: boolean;
@@ -35,17 +32,14 @@ export function DialogoAnotar({
   const [comentario, setComentario] = useState("");
   const [eleccion, setEleccion] = useState<Eleccion>("ninguno");
   const [proximoContacto, setProximoContacto] = useState("");
-  const [cohorteDestinoId, setCohorteDestinoId] = useState<string | null>(null);
-  const [textoCohorte, setTextoCohorte] = useState("");
   const [motivoId, setMotivoId] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-  const ofrecidos = pendientesParaAnotar(etapa, pendienteActual);
+  const ofrecidos = pendientesParaAnotar(etapa);
   const motivosReagenda = opciones.motivos.filter((m) => m.tipo === "reagenda");
   const motivoElegido = motivosReagenda.find((m) => m.id === motivoId);
 
   const invalido = ((eleccion === "ninguno" || eleccion === "seguimiento") && comentario.trim() === "")
     || (eleccion === "seguimiento" && !proximoContacto)
-    || (eleccion === "proxima_cohorte" && (!cohorteDestinoId || (cohorteDestinoId === COHORTE_SIN_CREAR && !textoCohorte.trim())))
     || (eleccion === "reagenda" && (
       !motivoId
       || (motivoElegido?.pideTexto === true && comentario.trim() === "")
@@ -57,9 +51,6 @@ export function DialogoAnotar({
       dealId,
       comentario,
       ...(eleccion === "seguimiento" ? { proximoContacto } : {}),
-      ...(eleccion === "proxima_cohorte" && cohorteDestinoId
-        ? { proximaCohorte: cohorteDestinoId === COHORTE_SIN_CREAR ? { textoCohorte } : { cohorteDestinoId } }
-        : {}),
       ...(eleccion === "reagenda" && motivoId
         ? { reagenda: { motivoId } }
         : {}),
@@ -109,9 +100,6 @@ export function DialogoAnotar({
             {ofrecidos.includes("seguimiento") ? (
               <Opcion valor="seguimiento" eleccion={eleccion} onElegir={setEleccion}>Próximo contacto</Opcion>
             ) : null}
-            {ofrecidos.includes("proxima_cohorte") ? (
-              <Opcion valor="proxima_cohorte" eleccion={eleccion} onElegir={setEleccion}>Quiere la próxima cohorte</Opcion>
-            ) : null}
             {ofrecidos.includes("reagenda") && !tieneCitaViva ? (
               <Opcion valor="reagenda" eleccion={eleccion} onElegir={setEleccion}>La llamada no se hizo / se reagenda</Opcion>
             ) : null}
@@ -124,39 +112,6 @@ export function DialogoAnotar({
             <Campo etiqueta="Fecha del próximo contacto" ayuda="El comentario es la razón del seguimiento.">
               <input type="date" className={claseInput} min={hoyEnBogota()} value={proximoContacto} onChange={(e) => setProximoContacto(e.currentTarget.value)} />
             </Campo>
-          ) : null}
-
-          {eleccion === "proxima_cohorte" ? (
-            <>
-            <Campo etiqueta="Cohorte destino">
-              <Select
-                value={cohorteDestinoId}
-                items={[
-                  ...opciones.cohortesDestino.map((c) => ({ value: c.id, label: c.nombre })),
-                  { value: COHORTE_SIN_CREAR, label: "La cohorte todavía no existe" },
-                ]}
-                onValueChange={setCohorteDestinoId}
-              >
-                <SelectTrigger className="w-full"><SelectValue placeholder="Elige la cohorte" /></SelectTrigger>
-                <SelectContent>
-                  {opciones.cohortesDestino.map((c) => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}
-                  <SelectItem value={COHORTE_SIN_CREAR}>La cohorte todavía no existe</SelectItem>
-                </SelectContent>
-              </Select>
-            </Campo>
-            {cohorteDestinoId === COHORTE_SIN_CREAR ? (
-              <Campo etiqueta="¿A qué cohorte quiere entrar?">
-                <input
-                  className={claseInput}
-                  value={textoCohorte}
-                  maxLength={120}
-                  required
-                  placeholder="Ej. 2027 o la de enero"
-                  onChange={(e) => setTextoCohorte(e.currentTarget.value)}
-                />
-              </Campo>
-            ) : null}
-            </>
           ) : null}
 
           {eleccion === "reagenda" ? (

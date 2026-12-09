@@ -92,10 +92,10 @@ describe("un deal ABIERTO por lead y programa (ADR 0037)", () => {
     expect(await db.select().from(deals)).toHaveLength(3);
   });
 
-  it("`proxima_cohorte` SI ocupa el cupo: es un deal abierto, no un cierre", async () => {
+  it("un deal abierto con pendiente SI ocupa el cupo: no es un cierre", async () => {
     await db
       .insert(deals)
-      .values({ leadId: leadA, programId: programaA, etapa: "registrado", pendiente: "proxima_cohorte", cohorteDestinoTexto: "2027" });
+      .values({ leadId: leadA, programId: programaA, etapa: "registrado", pendiente: "seguimiento" });
 
     await expect(
       db.insert(deals).values({ leadId: leadA, programId: programaA }),

@@ -152,7 +152,7 @@ y deals según su origen (ADR 0043).
    abren la misma pregunta con lo que el deal tiene y le falta (ADR 0072, 0075). 🟡 Lo obligatorio que falta
    sale en rojo (143).
 3. ✅ Después de la llamada pega el link de **Grain** (pasa solo a Atendido) y responde **"¿Cómo terminó?"**:
-   pagó, compromiso, seguimiento, otra llamada, próxima cohorte o perdido. No existe "no cerró" sin decir qué
+   pagó, compromiso, seguimiento, otra llamada o perdido. No existe "no cerró" sin decir qué
    sigue.
 4. ✅ Si cerró: escribe el **valor vendido** (el descuento sale contra el ticket base de la cohorte), registra
    el abono (el comprobante no bloquea: si falta, queda una alerta roja), la fecha límite y la nota del
@@ -215,7 +215,7 @@ su estado está en `plan.md` §4.0 ("Los traspasos entre actores").
    pendiente Re-agenda (ADR 0070). Un deal tiene todas las llamadas que haga falta y nunca se duplica.
 6. **Cómo terminó.** Pagó (Ganado Pago Parcial o Ganado Pagado Completo), dijo que sí y paga después
    (**Compromiso Verbal**, con fecha límite), lo va a pensar (pendiente Seguimiento), quiere la siguiente
-   cohorte (pendiente Próxima Cohorte), o dijo que no (**Cierre perdido**, con motivo).
+   cohorte (cambia el SKU del deal, o Seguimiento con la fecha en que abren ventas si el ciclo no tiene SKU; ADR 0153), o dijo que no (**Cierre perdido**, con motivo).
 7. **El pago.** El closer escribe el valor vendido; cada abono es una fila con su comprobante. La etapa la
    mueve la plata: primer abono, Ganado Pago Parcial; saldo en cero, Ganado Pagado Completo.
 8. **Estudiante.** Un deal en ganado es un estudiante de la cohorte de su deal desde el primer pago (GC-41).
@@ -227,7 +227,7 @@ su estado está en `plan.md` §4.0 ("Los traspasos entre actores").
 
 **Las once etapas del deal** (las del HubSpot de 30X, GC-01): Potencial · Registrado · Calificado · En
 gestión · Contactado · Agendado · Atendido · Compromiso Verbal · Ganado Pago Parcial · Ganado Pagado Completo
-· Cierre perdido. Re-agenda, Seguimiento y Próxima Cohorte son **pendientes** del deal, no etapas (ADR 0070).
+· Cierre perdido. Re-agenda y Seguimiento son **pendientes** del deal, no etapas (ADR 0070).
 Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manual-gestion-comercial.md) y
 `structure.md` §3.
 
@@ -413,17 +413,13 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Ticket perdido:** el precio de lista, en USD, de los deals perdidos; no es un valor pactado.
 - **Puerta de entrada:** las tres etapas donde nace un deal sin agenda (Potencial, Registrado, Calificado),
   más Agendado si agendó en el formulario. La decide el CRM con agenda y calidad (ADR 0069).
-- **Pendiente:** lo que el closer tiene que hacer con un deal que no avanzó: re-agendar, hacer el
-  seguimiento o esperar la próxima cohorte. El deal se queda en su etapa mientras lo tiene, y tiene a lo sumo
+- **Pendiente:** lo que el closer tiene que hacer con un deal que no avanzó: re-agendar o hacer el
+  seguimiento. El deal se queda en su etapa mientras lo tiene, y tiene a lo sumo
   uno. *No es una etapa ni un Estado* (ADR 0070). Desde el 9-oct no se elige: sale de lo que se anota
-  (próximo contacto → Hacer seguimiento, quiere la próxima cohorte → Próxima cohorte, no-show o reagenda →
+  (próximo contacto → Hacer seguimiento, no-show o reagenda →
   Reagendar; ADR 0081). *En la operación le dicen "tag".*
-- Tipo de cita (sustantivo: Primera, Setting, Reagenda, Seguimiento) dice qué fue una cita; el pendiente del deal (verbo: Reagendar, Hacer seguimiento, Próxima cohorte) dice qué falta hacer.
-- **Próxima cohorte (pantalla):** la pantalla del programa con los deals que esperan otra cohorte, vengan de la
-  cohorte que vengan, en cards. Dos vistas: **Sin cohorte asignada** (la cohorte todavía no existe y el closer dejó un
-  texto: hay que asignarles una) y **Con cohorte asignada** (esperan a que esa cohorte se active). El deal sigue
-  contando en su cohorte de origen y se muda solo, en su misma etapa, cuando la destino se activa (ADR 0104).
-  *Evitar: "corte", "Esperando corte".*
+- Tipo de cita (sustantivo: Primera, Setting, Reagenda, Seguimiento) dice qué fue una cita; el pendiente del deal (verbo: Reagendar, Hacer seguimiento) dice qué falta hacer.
+- **Pasar a otro ciclo:** es Cambiar SKU; si el ciclo no tiene SKU todavía, Seguimiento con la fecha en que abren ventas (ADR 0153). La pantalla Próxima cohorte se retiró.
 - **Mover y Anotar:** los dos únicos gestos sobre un deal. **Mover** cambia la etapa, por el diálogo de la
   etapa destino (el mismo del arrastre). **Anotar** no la cambia: deja un comentario y, si aplica, el dato
   que pone un pendiente. Cada anotación queda en las Actividades del deal (ADR 0081). *Evitar: "registrar
@@ -469,7 +465,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Compromiso Verbal:** la persona confirmó que va a pagar y dijo en qué fecha. Sin fecha prometida no es
   Compromiso Verbal: es Seguimiento (reunión del 9-oct).
 - **Notificaciones:** la pestaña de Mi espacio donde el closer ve lo que le toca, por tipo (Hoy, Re-agenda,
-  Seguimiento, Próxima Cohorte, Vencidos, Calendly, Nuevos), con las tarjetas de sus deals. El número sin
+  Seguimiento, Vencidos, Calendly, Nuevos), con las tarjetas de sus deals. El número sin
   ver cuenta lo nuevo que no ha abierto y lo que vence hoy o ya venció.
 - **Dueño:** el closer responsable de un deal. Los deals nacen sin dueño y se reclaman; un deal con llamada
   es siempre de quien da la llamada (ADR 0076). Una venta vigente (Abonado o Completo) nacida en el CRM nunca queda sin dueño: la base

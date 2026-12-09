@@ -86,10 +86,9 @@ interface OpcDeal {
   etapa: EtapaDeal;
   nombre?: string | null;
   envios?: number;
-  pendiente?: "reagenda" | "seguimiento" | "proxima_cohorte" | null;
+  pendiente?: "reagenda" | "seguimiento" | null;
   owner?: string;
   cohort?: string | null;
-  cohorteDestinoId?: string;
   utmSource?: string | null;
   utmMedium?: string | null;
   fechaLimitePago?: string | null;
@@ -135,7 +134,6 @@ async function deal(o: OpcDeal): Promise<string> {
       cohortId: o.cohort === undefined ? cohortId : o.cohort,
       etapa: o.etapa,
       pendiente: o.pendiente ?? null,
-      cohorteDestinoId: o.cohorteDestinoId,
       ownerNovedadEn: o.nuevo ? new Date("2026-10-20T12:00:00Z") : null,
       ownerUserId: o.owner ?? owner1,
       valorVendidoUsd: o.valorVendido === undefined ? "1000.00" : o.valorVendido,
@@ -399,12 +397,6 @@ describe("tableroKanban", () => {
     const pagina = await paginaDelTablero(db, programId, alcance, parsearFiltros({ sku: sku1.id }, HOY), { limite: 1, offset: 0 }, HOY);
     expect(pagina.ids).toEqual([primero]);
     expect(pagina.total).toBe(1);
-
-    const futuro = await deal({ etapa: "contactado", pendiente: "proxima_cohorte", cohort: otroCiclo.id, cohorteDestinoId: otroCiclo.id, valorVendido: null });
-    await db.insert(dealLineas).values({ ...linea, dealId: futuro, skuId: sku2.id });
-    expect((await leer({ cohorte: cohortId, sku: sku2.id })).enProximaCohorte.map((t) => t.dealId)).toEqual([futuro]);
-    expect((await leer({ cohorte: cohortId, sku: sku1.id })).enProximaCohorte).toEqual([]);
-    expect((await leer({ cohorte: cohortId, nombre_sku: "virtual" })).enProximaCohorte).toEqual([]);
   });
 
   it("aviso: compromiso verbal con fecha limite pasada", async () => {
@@ -479,7 +471,6 @@ describe("tableroKanban: lecturas en paralelo (paridad)", () => {
     await deal({ etapa: "ganado_parcial", abono: "400", fechaLimitePago: "2026-10-01" });
     const t = await tableroKanban(db, programId, { tipo: "todos" }, { q: "nadie se llama asi", fecha: dia("2026-01-01", "2026-01-02") }, HOY, ahora);
     expect(t.total).toBe(0);
-    expect(t.enProximaCohorte).toEqual([]);
     expect(t.columnas.length).toBeGreaterThan(0);
   });
 });

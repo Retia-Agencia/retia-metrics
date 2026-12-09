@@ -165,7 +165,6 @@ export function FichaTransicion({
               <DialogoAnotar
                 dealId={ficha.dealId}
                 etapa={ficha.etapa}
-                pendienteActual={ficha.pendiente}
                 nombreLead={deal.nombreLead}
                 opciones={opciones}
                 tieneCitaViva={ficha.tieneCitaVigente}
@@ -173,11 +172,6 @@ export function FichaTransicion({
               />
             </section>
           </div>
-        ) : null}
-        {ficha.pendiente === "proxima_cohorte" && ficha.cohorteDestino ? (
-          <p className="text-xs text-muted-foreground">
-            Pasa a {ficha.cohorteDestino.codigo} en su misma etapa cuando esa cohorte se active.
-          </p>
         ) : null}
       </CardContent>
       {dialogo}
