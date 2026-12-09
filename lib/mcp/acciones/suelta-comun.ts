@@ -1,6 +1,6 @@
 import { leerSueltaParaAccion } from "@/lib/calendly/suelta-para-accion";
 import type { Db } from "@/lib/db/tipos";
-import { huellaDeEstado } from "./huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 import type { UbicacionDeObjetivoMcp } from "./tipos";
 
 /** Dónde vive una llamada suelta, para la reja de programa de `preparar_accion` (compartido por descartarla y crear su deal). */

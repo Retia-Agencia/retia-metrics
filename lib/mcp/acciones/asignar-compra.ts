@@ -3,7 +3,7 @@ import { asignaPagosDePasarela } from "@/lib/auth/roles";
 import { asignarCompraALead } from "@/lib/pagos/asignar";
 import { leerCompraParaAccion, leerLeadParaAsignarCompra } from "@/lib/pagos/compra-para-accion";
 import { ensayar } from "./ensayo";
-import { huellaDeEstado } from "./huella";
+import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 

@@ -10,6 +10,7 @@ import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-
 import type { Session } from "next-auth";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { huellaDeCita } from "@/lib/calendly/huella";
 
 /**
  * Ticket 074: las server actions de la ficha del deal, mordidas como las muerde un atacante
@@ -48,6 +49,26 @@ vi.mock("@/lib/deals/pago", async (importOriginal) => {
     },
   };
 });
+
+// Calendly es un borde de red: se simula solo lo que agendar con hecho toca (reservar, leer y cancelar una cita).
+const calendly = vi.hoisted(() => ({
+  eventoParaAgendar: vi.fn(),
+  reservarCita: vi.fn(),
+  cancelarCita: vi.fn(),
+  tokenDeCalendlyDelPrograma: vi.fn(),
+  citaDeCalendly: vi.fn(),
+}));
+vi.mock("@/lib/calendly/escritura", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/calendly/escritura")>()),
+  eventoParaAgendar: calendly.eventoParaAgendar,
+  reservarCita: calendly.reservarCita,
+  cancelarCita: calendly.cancelarCita,
+  tokenDeCalendlyDelPrograma: calendly.tokenDeCalendlyDelPrograma,
+}));
+vi.mock("@/lib/calendly/cita", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/calendly/cita")>()),
+  citaDeCalendly: calendly.citaDeCalendly,
+}));
 
 let cerrar: () => Promise<void>;
 let vaciar: () => Promise<void>;
@@ -400,6 +421,56 @@ describe("marcar Show sobre una cita existente (ticket 232)", () => {
     });
 
     expect(r).toEqual({ ok: false, error: "Pon la fecha y la hora de la llamada." });
+  });
+});
+
+describe("mover con hecho agendado en Calendly (ticket 530)", () => {
+  it("si el motor rechaza después de reservar, no cancela en Calendly la cita reemplazada y dice que la nueva quedó", async () => {
+    // Falla si moverConHecho cancela las citas reemplazadas DENTRO de su transacción: el rechazo revierte el CRM pero
+    // no la cancelación, y el lead pierde su cita anterior. Y falla si la persona ve el rechazo del motor en vez de
+    // saber que la cita nueva sí quedó reservada (la volvería a agendar).
+    const dealId = await nuevoDeal(programaA, closerA);
+    await db.update(deals).set({ etapa: "compromiso_verbal" }).where(eq(deals.id, dealId));
+    const nueva = new Date("2099-03-02T15:00:00Z");
+    calendly.eventoParaAgendar.mockResolvedValue({
+      token: "token-de-prueba",
+      eventTypeUri: "https://api.calendly.com/event_types/prueba",
+      conLocation: false,
+      tracking: { codigoDeTracking: null },
+      etiqueta: "Agenda de prueba",
+    });
+    calendly.reservarCita.mockImplementation(async (_token: string, datos: { alAceptar?: (uuid: string | null) => void }) => {
+      datos.alAceptar?.(null);
+      datos.alAceptar?.("invitado-nueva");
+      // Mientras tanto el webhook registró otra cita futura del lead: la nueva la reemplaza.
+      await db.insert(calls).values({
+        dealId,
+        programId: programaA,
+        closerUserId: closerA,
+        emailLead: "lead@correo.co",
+        origen: "calendly",
+        resultado: "agendada",
+        fechaAgenda: new Date("2099-03-01T15:00:00Z"),
+        huellaFila: huellaDeCita("invitado-vieja"),
+      });
+      return { uuidInvitado: "invitado-nueva", uriEvento: "https://api.calendly.com/scheduled_events/nueva", fecha: nueva, hostEmail: null, joinUrl: null };
+    });
+    calendly.tokenDeCalendlyDelPrograma.mockResolvedValue("token-de-prueba");
+    calendly.citaDeCalendly.mockResolvedValue({ eventUri: "https://api.calendly.com/scheduled_events/vieja" });
+    calendly.cancelarCita.mockResolvedValue("cancelada");
+    auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
+
+    const r = await (await acciones()).moverConHechoAccion({
+      dealId,
+      a: "agendado",
+      hecho: { tipo: "agendado", horaElegida: { tipo: "calendly", fecha: nueva } },
+    });
+
+    expect(r.ok).toBe(false);
+    expect(r.ok ? null : r.error).toContain("sí quedó reservada en Calendly");
+    expect(calendly.reservarCita).toHaveBeenCalledTimes(1);
+    expect(calendly.cancelarCita).not.toHaveBeenCalled();
+    expect((await deal(dealId)).etapa).toBe("compromiso_verbal");
   });
 });
 

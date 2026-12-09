@@ -3,6 +3,7 @@ import { calls, dealEtapaHistorial, deals, motivos as tablaMotivos, tipoMotivoEn
 import type { Db } from "@/lib/db/tipos";
 import { moldeDeCatalogo } from "./molde";
 import { ErrorDeApp } from "@/lib/errors";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 
 /**
  * Motivos de perdida de una llamada (ADR 0012, ADR 0015), sobre el molde de
@@ -50,11 +51,11 @@ export function motivos(db?: Db) {
   );
   return {
     ...catalogo,
-    crear: async (userId: string, input: EntradaMotivo) => {
+    crear: async (userId: string, input: EntradaMotivo, origen?: OrigenOperativo) => {
       if (input.tipo === "correccion") {
         throw new ErrorDeApp("Los motivos de corrección ya no se crean; escribe el motivo al deshacer.", 400);
       }
-      return catalogo.crear(userId, input);
+      return catalogo.crear(userId, input, origen);
     },
   };
 }

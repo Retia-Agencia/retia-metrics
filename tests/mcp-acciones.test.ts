@@ -135,6 +135,7 @@ describe("acciones MCP", () => {
       "proxima_cohorte", "asignar_proxima_cohorte", "editar_deal", "agendar_llamada", "reagendar_llamada",
       "reclamar_todos_por_settear", "descartar_llamada_suelta", "crear_deal_desde_suelta", "crear_persona", "crear_deal",
       "confirmar_contacto", "separar_contacto", "marcar_novedad_vista",
+      "crear_recurso", "reemplazar_recurso", "desactivar_recurso", "borrar_recurso",
     ]);
     const previa = contenido(await preparar(dealId))!;
     expect((previa.filas as { se_puede_aplicar: boolean }[])[0].se_puede_aplicar).toBe(true);

@@ -24,10 +24,11 @@ export interface ContextoMcp {
 }
 
 /**
- * Lo único que `puede` de una acción lee del contexto: el rol de la conexión y su «Opera como closer». Se deriva de
+ * Lo único que `puede` de una acción lee del contexto: el rol de la conexión, su «Opera como closer» y, si se conoce, su
+ * alcance limitado (`administraGlobal` lo pregunta; ausente es sin límite). Se deriva de
  * `ContextoMcp`, así que un contexto completo lo cumple y `escribeEnMcp` lo arma sin `db` ni token, sin cast.
  */
-export type SujetoDeAccionMcp = Pick<ContextoMcp, "rol"> & { session: { user: Pick<ContextoMcp["session"]["user"], "operaComoCloser"> } };
+export type SujetoDeAccionMcp = Pick<ContextoMcp, "rol"> & { session: { user: Pick<ContextoMcp["session"]["user"], "operaComoCloser"> & { alcanceLimitado?: boolean } } };
 
 /**
  * La puerta de las herramientas y acciones de operación (ADR 0149): la misma pregunta que sus

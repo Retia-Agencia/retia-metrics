@@ -78,16 +78,17 @@ export const agendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
-  async aplicar(db, actor, base) {
+  async aplicar(db, actor, base, opciones) {
     const objetivo = base as Objetivo;
     await exigirDealVisible(db, actor, objetivo.id);
     await exigirSinCitaAgendada(db, objetivo.id);
     const horaElegida = await horaElegidaDe(objetivo);
     // En modo calendly esto reserva en Calendly, igual que la ficha (`agendarLlamadaAccion`).
+    // Si la transacción falla después, `confirmar_cambio` avisa que la cita sí quedó (ticket 530).
     const escrito = await agregarLlamadaSinCalendly(
       db,
       actor,
-      { dealId: objetivo.id, notas: objetivo.notas, ...await citaElegida(db, objetivo.id, horaElegida) },
+      { dealId: objetivo.id, notas: objetivo.notas, ...await citaElegida(db, objetivo.id, horaElegida, opciones) },
       { origen: "mcp" },
     );
     return {

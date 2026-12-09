@@ -1,8 +1,7 @@
-import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
 import { cohorts, objetivos, programs, umbralesAlerta } from "@/lib/db/schema";
-import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
+import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 import { num } from "@/lib/format";
 import { membresiasParaSetter } from "@/lib/deals/setter-por-defecto";
@@ -15,7 +14,6 @@ import { NOMBRE_DE_METRICA_CON_UMBRAL, type MetricaConUmbral } from "./umbrales"
  * porque el guardián del MCP prohíbe el SQL fuera de token, sesión, bitácora y vistas previas.
  */
 
-const huella = (estado: unknown) => createHash("sha256").update(textoDeBitacora(estado) ?? "null").digest("hex");
 
 export async function leerCohorteParaAccion(db: Db, id: string) {
   const [cohorte] = await db
@@ -76,7 +74,7 @@ export async function huellaDeCohorteParaObjetivos(db: Db, cohortId: string, blo
   // Con bloqueo también las filas que alimentan la huella: una edición concurrente no puede colarse entre la huella y aplicar.
   const consultaFilas = db.select().from(objetivos).where(eq(objetivos.cohortId, cohortId));
   const filas = bloquear ? await consultaFilas.for("update") : await consultaFilas;
-  return huella({ cohorte, objetivos: filas.sort((a, b) => a.id.localeCompare(b.id)) });
+  return huellaDeEstado({ cohorte, objetivos: filas.sort((a, b) => a.id.localeCompare(b.id)) });
 }
 
 /** Copiar mira las dos cohortes: la de origen (lo que se copia) y la de destino (que debe seguir vacía). */
@@ -90,7 +88,7 @@ export async function huellaDeCopiaDeObjetivos(
   if (encontradas.length < new Set([ids.desdeCohorteId, ids.haciaCohorteId]).size) return null;
   const consultaFilas = db.select().from(objetivos).where(inArray(objetivos.cohortId, [ids.desdeCohorteId, ids.haciaCohorteId]));
   const filas = bloquear ? await consultaFilas.for("update") : await consultaFilas;
-  return huella(filas.sort((a, b) => a.id.localeCompare(b.id)));
+  return huellaDeEstado(filas.sort((a, b) => a.id.localeCompare(b.id)));
 }
 
 export async function leerUmbralParaAccion(db: Db, programId: string, metrica: MetricaConUmbral, bloquear = false) {
@@ -112,7 +110,7 @@ export function resumenDeUmbral(fila: { metrica: MetricaConUmbral; aceptable: st
 
 /** Un solo umbral por programa y métrica: la huella es esa fila (o su ausencia, que también es un estado). */
 export async function huellaDeUmbral(db: Db, programId: string, metrica: MetricaConUmbral, bloquear?: true): Promise<string> {
-  return huella(await leerUmbralParaAccion(db, programId, metrica, bloquear === true));
+  return huellaDeEstado(await leerUmbralParaAccion(db, programId, metrica, bloquear === true));
 }
 
 // ─────────────────────────────────────────────── programa y setter por defecto (386, configuración, tanda 2)
@@ -171,7 +169,7 @@ export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "we
 /** La huella del programa es su fila de datos generales: una edición concurrente la cambia. */
 export async function huellaDeProgramaGeneral(db: Db, id: string, bloquear?: true): Promise<string | null> {
   const fila = await leerProgramaGeneralParaAccion(db, id, bloquear === true);
-  return fila ? huella(fila) : null;
+  return fila ? huellaDeEstado(fila) : null;
 }
 
 /**
@@ -183,5 +181,5 @@ export async function huellaDeSetterPorDefecto(db: Db, programId: string, bloque
   const [programa] = await db.select({ id: programs.id }).from(programs).where(eq(programs.id, programId));
   if (!programa) return null;
   const filas = await membresiasParaSetter(db, programId, bloquear === true);
-  return huella(filas.sort((a, b) => a.userId.localeCompare(b.userId)));
+  return huellaDeEstado(filas.sort((a, b) => a.userId.localeCompare(b.userId)));
 }

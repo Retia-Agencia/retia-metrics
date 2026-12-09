@@ -5,8 +5,9 @@ import { crearConRastro } from "@/lib/crm/rastro";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { ErrorDeApp } from "@/lib/errors";
 import { reclamarAlMoverPorE1 } from "./cambiar-dueno";
-import { agregarLlamada, marcarShow, pegarGrain } from "./llamadas";
+import { agregarLlamadaSinCalendly, marcarShow, pegarGrain } from "./llamadas";
 import type { CitaReservada } from "@/lib/calendly/escritura";
+import type { CitaACancelar } from "@/lib/calendly/una-cita-activa";
 import { registrarAbono, type DatosRegistrarAbono } from "./abonos";
 import { dealBloqueadoConLead } from "./leer-deal";
 import { exigirTextoDelMotivo } from "./motivo-con-texto";
@@ -50,13 +51,17 @@ export interface DatosMoverConHecho {
  * Registra el hecho que prueba la etapa y toma la flecha como una sola operación.
  * Las funciones de llamada y abono abren savepoints cuando reciben `tx`; el límite
  * exterior garantiza que un rechazo final del motor deshace también esos hechos.
+ *
+ * Nada se cancela en Calendly aquí adentro: un rechazo del motor revierte la escritura pero no
+ * una cancelación ya hecha. Las citas que la cita nueva reemplaza vuelven en `citasACancelar` y
+ * quien llama las cancela DESPUÉS del commit (`cancelarCitasReemplazadas`, ticket 530).
  */
 export async function moverConHecho(
   db: Db,
   actor: ActorDeDeal,
   entrada: DatosMoverConHecho,
   opciones: { cita?: CitaReservada } = {},
-): Promise<{ etapa: EtapaDeal; cambio: CambioHecho }> {
+): Promise<{ etapa: EtapaDeal; cambio: CambioHecho; citasACancelar: CitaACancelar[] }> {
   return (db as unknown as Transaccion).transaction(async (tx) => {
     const { deal: inicial, emailLead } = await dealBloqueadoConLead(tx, entrada.dealId);
     if (inicial.anuladoEn) throw new ErrorDeApp("El deal está anulado: no se mueve.", 409);
@@ -146,10 +151,11 @@ export async function moverConHecho(
     // La fecha de agenda de la llamada que ESTA operación creó (hecho agendado, o atendido
     // sin callId): de ahí sale `llamadaCreada` del aviso. Null si no se creó ninguna.
     let fechaLlamadaCreada: Date | null = null;
+    let citasACancelar: CitaACancelar[] = [];
     if (entrada.hecho?.tipo === "agendado") {
-      await agregarLlamada(tx, actor, opciones.cita
+      ({ citasACancelar } = await agregarLlamadaSinCalendly(tx, actor, opciones.cita
         ? { dealId: inicial.id, cita: opciones.cita }
-        : { dealId: inicial.id, fechaAgenda: entrada.hecho.fechaAgenda, linkCalendly: entrada.hecho.linkCalendly });
+        : { dealId: inicial.id, fechaAgenda: entrada.hecho.fechaAgenda, linkCalendly: entrada.hecho.linkCalendly }));
       fechaLlamadaCreada = entrada.hecho.fechaAgenda;
     } else if (entrada.hecho?.tipo === "atendido") {
       let callId = entrada.hecho.callId;
@@ -252,6 +258,6 @@ export async function moverConHecho(
           ? { monto: Number(entrada.hecho.monto), moneda: entrada.hecho.moneda ?? "USD" }
           : null,
     };
-    return { etapa: final.etapa, cambio };
+    return { etapa: final.etapa, cambio, citasACancelar };
   });
 }

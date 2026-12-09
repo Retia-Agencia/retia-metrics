@@ -100,7 +100,7 @@ Las consultas son de solo lectura. Las escrituras siguen el molde preparar → c
 Las acciones disponibles son `mover_etapa`, `deshacer_evento`, `marcar_show`, `pegar_grain`,
 `corregir_resultado`, `registrar_abono`, `cambiar_plataforma_de_abono`, `anular_deal`,
 `anular_abono`, `anular_llamada`, `marcar_fallida`, `asignar_llamada_suelta`, `reasignar_deal`, `proxima_cohorte`,
-`asignar_proxima_cohorte` (varios deals a la vez), `editar_deal`, `agendar_llamada`, `reagendar_llamada`, `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos`, `guardar_umbral`, `editar_programa` y `marcar_setter_por_defecto`. Todas llaman el mismo caso de uso que la app y vuelven a
+`asignar_proxima_cohorte` (varios deals a la vez), `editar_deal`, `agendar_llamada`, `reagendar_llamada`, `guardar_objetivo`, `quitar_objetivo`, `copiar_objetivos`, `guardar_umbral`, `editar_programa`, `marcar_setter_por_defecto` y las 13 del ticket 532 (notas de cohorte, plan de inversión, valores de catálogo y recursos, tabla más abajo). Todas llaman el mismo caso de uso que la app y vuelven a
 validar el alcance: un deal, una llamada o un abono de otro programa responde 404 y no revela que
 existe.
 
@@ -121,7 +121,11 @@ función de la pantalla); con `modo: manual` solo guardan día, hora y link de u
 son de Bogotá. La vista previa no reserva nada: lee el evento (closer o round robin), comprueba que la hora siga libre y dice
 en `aviso` qué se creará (invitado, fecha y hora, evento) y que no se deshace con `deshacer_evento`; en `reagendar_llamada`
 avisa además que cancelará la cita vieja en Calendly. La reserva ocurre al confirmar; la cancelación de la cita vieja y de
-las reemplazadas ocurre después de confirmar, como en `marcar_fallida`, y si falla queda una nota en el deal. Solo las usa
+las reemplazadas ocurre después de confirmar, como en `marcar_fallida`, y si falla queda una nota en el deal. Si la
+transacción falla después de que Calendly aceptó la reserva, la reserva NO se cancela: el webhook de Calendly la registra y
+la cuelga del deal, y es la fuente de verdad de las citas (Mani, 9-dic). La fila rechazada dice en `aviso` que la cita sí
+quedó y que no se vuelva a agendar, y el deal recibe una nota por si el webhook no llega (ticket 530,
+`avisandoReservaSinRegistrar`). Solo las usa
 quien trabaja leads (`trabajaLeads`): un gerente sin `operaComoCloser` no.
 
 `editar_deal` cambia el descuento de la venta (con motivo si el deal ya vendió) y el motivo de un Cierre Perdido, con el
@@ -165,8 +169,26 @@ Ninguna crea filas ni se deshace en un paso.
 | `editar_programa` | `configuraPrograma` | Cambia el nombre y los parámetros del programa (página web, Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido, meta de leads por día, ADR 0151 punto 5). Edición parcial: lo que no viene conserva su valor. La vista previa muestra antes → después solo de lo que cambia. **Nunca el slug**: la entrada no lo acepta (llaves `nombre`, `web_url`, `calendly_url`, `dias_sin_actividad`, `muestra_minima_conversion`, `corte_pago_rapido_dias`, `meta_leads_dia`, cada una con el validador de `esquemaPrograma.shape`, y `.strict()`; `null` limpia una URL, el corte o la meta de leads, ausente conserva) y el que se pasa a `editarPrograma` es siempre el guardado. |
 | `marcar_setter_por_defecto` | `configuraPrograma` | Elige quién recibe por defecto los deals nuevos del programa (nombre o id, o `null` para quitarlo). Misma validación que la pantalla: debe trabajar leads y tener membresía activa; el anterior deja de serlo. |
 
-Fuera del MCP por ahora: la ventana y las metas de la cohorte (se decide si las cohortes salen del CRM), editar la cohorte, crear, activar, desactivar o
-reactivar programas, membresías, Calendly, fuentes, plataformas, integraciones y Meta.
+Fuera del MCP por ahora: la ventana y las metas de la cohorte (se decide si las cohortes salen del CRM), crear, activar, desactivar o
+reactivar programas, membresías, Calendly, fuentes, plataformas, integraciones y Meta (cada una con su razón en `lib/mcp/cobertura.ts`).
+
+**Cobertura de lo pendiente (532, 9-dic: 13 acciones y 46 «fuera»).** Mani aprobó la tabla del ticket: 13 capacidades entran al MCP y las otras 46
+quedan declaradas «fuera» con su razón (media, integraciones y Meta, Calendly y perfil, dinero, programa y fuentes, y la cédula del 517), así que
+`TOPE_DE_PENDIENTES_DEL_MCP` baja de 59 a 0. Cada acción llama la misma función de `lib/` que su pantalla, con origen `mcp` en `change_log`;
+ninguna se deshace en un paso.
+
+| Acción | Quién (función central) y puerta | Qué hace |
+|---|---|---|
+| `editar_notas_de_cohorte` | `configuraPrograma`, `"ficha"` | Reemplaza las notas de una cohorte (máximo 500 caracteres, `null` las quita). |
+| `guardar_tramo_de_plan` | `manejaPauta`, `"ficha"` | Crea un tramo del plan de inversión diario de una cuenta de Meta, o con `tramo_del_dia` cambia el que cubre ese día. La moneda es la de la cuenta; un cruce con otro tramo activo se rechaza. |
+| `desactivar_tramo_de_plan` | `manejaPauta`, `"ficha"` | Retira un tramo (no se borra) pedido por la cuenta y un día que cubre. |
+| `agregar_valor_de_catalogo`, `renombrar_valor_de_catalogo`, `cambiar_propiedad_de_valor_de_catalogo`, `desactivar_valor_de_catalogo`, `reactivar_valor_de_catalogo`, `borrar_valor_de_catalogo` | `administraGlobal` (en la lista sin alcance; `exigirAdministracionGlobal` lo lee de la base en cada escritura), puerta operativa | Mantienen los valores de los catálogos globales que no se vinculan a programas (hoy motivos). Un valor se pide por su nombre o su id; agregar devuelve el id (`valor_de_catalogo`). Borrar solo procede si nadie lo usó. |
+| `crear_recurso`, `reemplazar_recurso`, `desactivar_recurso`, `borrar_recurso` | `abreOperacionMcp` (la de la pantalla de Recursos, ADR 0149), puerta operativa | Mantienen los enlaces del programa (solo https). El recurso activo se pide por su título; reemplazar conserva el historial y borrar solo procede sin historial. |
+
+Decisiones de forma: el tramo del plan se pide por cuenta (nombre o id) y un día que cubre, y el recurso por su título, porque ninguna lectura del MCP lista
+sus ids. Los catálogos son globales y no pertenecen a un programa, pero toda acción se prepara dentro de uno: `programa_id` es el programa desde el que se
+pide y debe coincidir con el de la petición (la función de `lib/` no valida programa alguno, así que la puerta es la operativa, ADR 0150 punto 2). El catálogo
+genérico deja fuera las plataformas de pago (dinero): sus altas y vínculos se hacen en la app. Los recursos globales (sin programa) tampoco se tocan por el MCP.
 
 **Decisión de Mani del 13-nov (deshacer igual que la app):** solo `mover_etapa`, `registrar_abono`, `marcar_confirmacion` y `reasignar_deal`
 devuelven un evento para deshacer (`seDeshace: true` en `lib/mcp/acciones/`). `registrar_abono` devuelve el evento de creación del abono: al deshacerlo, el abono deja de contar
@@ -326,7 +348,7 @@ El cliente valida `structuredContent` contra el esquema que leyó **al conectars
 
 La caducidad de credenciales, la retención de `mcp_llamadas` de 90 días, la paginación SQL, la búsqueda global, los filtros resueltos y la consulta genérica de hechos quedaron resueltos. El tope de 300 llamadas por minuto admite un sobrepaso pequeño bajo ráfaga, margen aceptado para el volumen actual. Quedan los `EXPLAIN` a 10× de las herramientas de operación y las evaluaciones de descubrimiento (386). `consultar_metrica` acepta `cohorte` (nombre, id o «todas»); sin pedirla son todas y lo declara en `filtros_aplicados` como valor por defecto, con «Desde el inicio» desde el inicio del programa (512). `consultar_metrica` todavía usa `closer` como código opaco, un concepto distinto del dueño del deal; es candidato a renombrarse en F5.
 
-**Alcance y límites del MCP (13-nov, ticket 411, ADR 0129):** la app y el MCP se comparan mediante el registro exhaustivo de `lib/mcp/cobertura.ts`; su guardián detecta funciones nuevas sin clasificar, filas obsoletas y acciones del MCP sin server action cubierta. El trinquete permite hoy 59 capacidades todavía solo en la app (1 de operación y 58 de configuración), además de 25 «fuera» por seguridad; solo puede bajar (`TOPE_DE_PENDIENTES_DEL_MCP`, 59). Una acción del MCP sin server action propia va en `ACCIONES_SIN_PAR_EN_LA_APP` con su razón: hoy `anular_llamada`, porque la app solo anula una llamada al deshacer su registro. El destino sigue siendo una puerta total con reglas de orientación (todo lo que la app muestra o permite por rol, también por el MCP). Medido el 9-nov en `mcp_llamadas`: el servidor responde en 98 a 3.053 ms por
+**Alcance y límites del MCP (13-nov, ticket 411, ADR 0129):** la app y el MCP se comparan mediante el registro exhaustivo de `lib/mcp/cobertura.ts`; su guardián detecta funciones nuevas sin clasificar, filas obsoletas y acciones del MCP sin server action cubierta. Desde el 9-dic (ticket 532) ninguna capacidad está «pendiente»: las 59 de entonces se resolvieron (13 expuestas, 46 «fuera» con su razón) y el trinquete queda en 0 (`TOPE_DE_PENDIENTES_DEL_MCP`); una capacidad nueva de la app entra otra vez como pendiente y sube el tope con su decisión. Una acción del MCP sin server action propia va en `ACCIONES_SIN_PAR_EN_LA_APP` con su razón: hoy `anular_llamada`, porque la app solo anula una llamada al deshacer su registro. El destino sigue siendo una puerta total con reglas de orientación (todo lo que la app muestra o permite por rol, también por el MCP). Medido el 9-nov en `mcp_llamadas`: el servidor responde en 98 a 3.053 ms por
 llamada (p95: `pauta_roas` 2,8 s, `tablero_de_deals` 2,0 s, `consultar_metrica` 1,0 s) y no se alcanzó el tope de 300/min; las
 fases siguientes están en `docs/tasks/411-mcp-puerta-total-sin-limitaciones.md`.
 
