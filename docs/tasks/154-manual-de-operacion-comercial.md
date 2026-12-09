@@ -41,3 +41,21 @@ y onboarding, su cuenta de Calendly por programa (152), y los errores típicos. 
      A-26 de `docs/anotaciones.md`.
 - **8-dic (auditoría del tracker):** el estado `in_progress` no lo acepta el tracker; es `en curso`. El manual sigue sirviéndose en `/manual` (`app/manual/route.ts`, solo con sesión) pero no cuenta aún Crear deal (205) ni la adopción por correo (206): `docs/manuales/operacion-comercial.html` no contiene «Crear deal» y su último cambio fue 3bc8e764 (295).
 - **8-dic (decisión de Mani):** Absorbe el 149 (un solo manual). Falta agregar Crear deal (205), la adopción por correo (206) y el recorrido de Mani como closer.
+- **8-dic (noche, orquestadora «Operación del closer»):**
+  - **Crear deal (205) y adopción por correo (206)** en el manual, el SKU en lugar de la cohorte y «Lo que le falta al CRM»
+    revisado (`bafafffd`).
+  - **Lista del 153 recorrida** como `mani.closer` en `dev:local` (reemplazo del recorrido de Mani, cuentas ajenas no):
+    de 33 pruebas, 13 pasan tal cual, 15 pasan con otro nombre o ruta, 3 fallan y 2 ya no aplican. Fallan: 28 (los seeds
+    «Perdido en Calendly» nacen con dueño y la sección ahora es «No agendaron»), 30 (`/urgencias` ya no existe;
+    `docs/structure.md:336` aún la nombra) y 32 (programa ajeno: la pantalla dice not-found pero el HTTP es 200). Hallazgos
+    nuevos: «Registrar contacto» sin nota no hace nada ni avisa; el diálogo de anular se titula «Deshacer»;
+    `docs/pruebas-operacion-comercial.md` necesita reescritura (cohorte → SKU, sin área declarada, sin rutas viejas).
+  - **Lo que encontró el recorrido entra al manual:** 12 etapas con A futuro, sin «Recuperar» (Cierre perdido y A futuro
+    vuelven a En gestión o Agendado), Atendido con sus cuatro salidas, tope de la fecha límite en el inicio de clases,
+    sobrepago aceptado con «Cambiar valor vendido», arrastre a Ganado abre el abono, «Corregir etapa» sin motivo
+    obligatorio, Mi espacio › Mi día.
+  - **Alcance del 149:** grupo «8 · Por rol» con «Quién ve qué» (closer, gerente, CS, pauta, media, developer) y una
+    sección por rol (gerente, CS, pauta, developer) con su día y lo que configura. Sin imágenes, así que ninguna trae datos
+    de producción. El enlace para todos los roles va en el menú de usuario (PR #250).
+  - **Sin confirmar en el código:** quién muda un deal en Próxima cohorte cuando su cohorte se activa (la ficha lo promete
+    en `ficha-transicion.tsx:179`; `activarCohorte` ya no existe). El manual repite el aviso de la ficha y nada más.

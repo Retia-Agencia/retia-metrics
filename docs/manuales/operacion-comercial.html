@@ -419,7 +419,7 @@
             <a href="#piezas">Piezas</a>
           </li>
           <li>
-            <a href="#corta">Las 11 etapas</a>
+            <a href="#corta">Las 12 etapas</a>
           </li>
         </ol>
       </li>
@@ -452,7 +452,7 @@
         <a class="group-link" href="#etapas">3 · Las etapas</a>
         <ol class="subnav">
           <li>
-            <a href="#etapas">Las 11 etapas</a>
+            <a href="#etapas">Las 12 etapas</a>
           </li>
           <li>
             <a href="#recorrido">Recorrido</a>
@@ -506,8 +506,28 @@
           </li>
         </ol>
       </li>
-      <li data-group="8 · Referencia">
-        <a class="group-link" href="#falta">8 · Referencia</a>
+      <li data-group="8 · Por rol">
+        <a class="group-link" href="#roles">8 · Por rol</a>
+        <ol class="subnav">
+          <li>
+            <a href="#roles">Quién ve qué</a>
+          </li>
+          <li>
+            <a href="#gerente">Gerente</a>
+          </li>
+          <li>
+            <a href="#cs">Customer Success</a>
+          </li>
+          <li>
+            <a href="#pauta">Pauta</a>
+          </li>
+          <li>
+            <a href="#developer">Developer</a>
+          </li>
+        </ol>
+      </li>
+      <li data-group="9 · Referencia">
+        <a class="group-link" href="#falta">9 · Referencia</a>
         <ol class="subnav">
           <li>
             <a href="#falta">Lo que falta</a>
@@ -529,7 +549,7 @@
       <p class="eyebrow">Retia · Manual de operación comercial</p>
       <h1>Cómo se trabaja un deal</h1>
       <p>Del formulario al student: qué haces en cada paso.</p>
-      <p class="muted">5 de octubre de 2026 · ComunicArte, Tactical Investor y Memorable</p>
+      <p class="muted">Actualizado el 8 de diciembre de 2026 · ComunicArte, Tactical Investor y Memorable</p>
       <ol class="flujo">
         <li>
           <a href="#llegada">
@@ -587,7 +607,7 @@
           <small>Registra un abono; si falta el comprobante, verás una alerta roja hasta que lo pegues.</small>
         </li>
         <li>
-          <b>Cuando pierdes un deal, eliges un motivo de la lista.</b>
+          <b>Cuando pierdes un deal, eliges un motivo de la lista o escribes uno con «Otro (escribir)».</b>
         </li>
         <li>
           <b>Perder no es anular.</b>
@@ -634,12 +654,12 @@
         <li>
           <b>Setter y closer:</b> el setter toma deals, contacta y envía el link de agenda. El closer da la llamada y cierra. Ambos usan una cuenta de closer.</li>
         <li>
-          <b>Ves tus deals:</b> el tablero y la lista muestran los tuyos y los que no tienen dueño en el Inbox. Gerencia ve todo, asigna y configura, pero no trabaja leads.</li>
+          <b>Ves tus deals:</b> el tablero y la lista muestran los tuyos y los que no tienen dueño en el Inbox. Gerencia ve todo, asigna y configura. Solo trabaja leads si tiene activado «Opera como closer» (mira la sección Gerente).</li>
       </ul>
     </section>
     <section id="corta">
       <h2>
-        <span class="n">Antes de empezar</span>Las 11 etapas</h2>
+        <span class="n">Antes de empezar</span>Las 12 etapas</h2>
       <div class="tabla">
         <table>
           <tbody>
@@ -686,6 +706,10 @@
             <tr>
               <td>Cierre perdido</td>
               <td>Dijo no, con motivo</td>
+            </tr>
+            <tr>
+              <td>A futuro</td>
+              <td>No compra ahora, pero puede volver; con motivo</td>
             </tr>
           </tbody>
         </table>
@@ -819,7 +843,7 @@
       <p>El deal nace en Agendado con cita, Calificado con un formulario High completo sin cita, Registrado con uno Low completo y Potencial con cualquier formulario parcial.</p>
       <ul>
         <li>
-          <b>Escríbele a un Calificado que siga sin cita después de 5 minutos.</b> El Inbox lo muestra como perdido en Calendly.</li>
+          <b>Escríbele a un Calificado que siga sin cita después de 5 minutos.</b> El Inbox lo muestra en No agendaron.</li>
         <li>
           <b>Un envío nuevo solo sube deals en Potencial o Registrado.</b> Después solo una cita los mueve a Agendado; si estaban cerrados, abre un deal nuevo.</li>
       </ul>
@@ -852,14 +876,15 @@
 
     <section id="etapas">
       <h2>
-        <span class="n">3 · Las etapas</span>Las 11 etapas</h2>
+        <span class="n">3 · Las etapas</span>Las 12 etapas</h2>
       <h3>Cómo se mueve un deal</h3>
       <p>En la ficha, la tarjeta <b>Transición</b> tiene dos gestos y nada más:</p>
       <ul>
-        <li><b>Mover a</b> cambia la etapa. Cada botón dice a dónde va y pide adentro lo que esa etapa necesita (la fecha de la cita, el Show y el Grain, el abono, el motivo). Arrastrar la tarjeta en el Kanban abre la misma ventana.</li>
-        <li><b>Anotar</b> nunca cambia la etapa. Deja un comentario y, si quieres, un próximo paso: Próximo contacto, Re-agenda o Próxima cohorte.</li>
+        <li><b>Mover a</b> cambia la etapa. Cada botón dice a dónde va y pide adentro lo que esa etapa necesita (la fecha de la cita, el Show y el Grain, el abono, el motivo). Arrastrar la tarjeta en el Kanban abre la misma ventana; si la sueltas en Ganado, se abre el formulario del abono.</li>
+        <li><b>Anotar</b> nunca cambia la etapa. Deja un comentario y, si quieres, un próximo paso: Próximo contacto, «La llamada no se hizo / se reagenda» o «Quiere la próxima cohorte».</li>
       </ul>
-      <p class="nota"><b>Corregir</b> deshace el último movimiento si lo hiciste por error. Pide el motivo.</p>
+      <p class="nota"><b>Corregir etapa</b> pone el deal en la etapa correcta si te equivocaste: eliges la etapa de destino y puedes escribir el motivo. No se ofrece desde Ganado, Cierre perdido ni A futuro.</p>
+      <p>Hay 12 etapas, y el tablero tiene una columna por cada una. A <b>A futuro</b> se llega con «Dejar para más adelante»: lo ofrecen todas las etapas abiertas, Ganado Pago Parcial y Cierre perdido. Cuándo usarla está explicado más abajo, en su propia etapa.</p>
       <details>
         <summary>Potencial</summary>
         <p>
@@ -870,6 +895,7 @@
         <ul>
           <li><b>Contactado:</b> Registrar contacto, cuando ya hablaste con la persona.</li>
           <li><b>En gestión:</b> Lo estoy trabajando. Pide un comentario con lo que hiciste y, si el deal no tiene dueño, te lo asigna.</li>
+          <li><b>A futuro:</b> Dejar para más adelante. Pide el motivo.</li>
           <li><b>Cierre perdido:</b> Descartar. Pide el motivo.</li>
         </ul>
         <p>
@@ -885,6 +911,7 @@
         <ul>
           <li><b>Contactado:</b> Registrar contacto.</li>
           <li><b>En gestión:</b> Lo estoy trabajando (comentario obligatorio; te asigna el deal si no tiene dueño).</li>
+          <li><b>A futuro:</b> Dejar para más adelante.</li>
           <li><b>Cierre perdido:</b> Descartar.</li>
         </ul>
         <p>
@@ -899,6 +926,7 @@
         </p>
         <ul>
           <li><b>Contactado:</b> "Sí, se logró el contacto".</li>
+          <li><b>A futuro:</b> Dejar para más adelante.</li>
           <li><b>Cierre perdido:</b> Descartar.</li>
         </ul>
         <p>
@@ -913,7 +941,8 @@
         </p>
         <ul>
           <li><b>Calificado:</b> "Sí, califica".</li>
-          <li><b>Compromiso Verbal:</b> Negocia. Pide la fecha límite de pago.</li>
+          <li><b>Compromiso Verbal:</b> Negocia. Pide la fecha límite de pago, que no puede pasar del inicio de clases.</li>
+          <li><b>A futuro:</b> Dejar para más adelante.</li>
           <li><b>Cierre perdido:</b> No califica.</li>
         </ul>
         <p>
@@ -928,8 +957,9 @@
         </p>
         <ul>
           <li><b>Agendado:</b> Agendó. Pide la fecha y hora de la cita.</li>
-          <li><b>Compromiso Verbal:</b> Negocia.</li>
+          <li><b>Compromiso Verbal:</b> Negocia. Pide la fecha límite de pago.</li>
           <li><b>Ganado:</b> Pagó. Registra el abono.</li>
+          <li><b>A futuro:</b> Dejar para más adelante.</li>
           <li><b>Cierre perdido:</b> Descartar.</li>
         </ul>
         <p>
@@ -944,6 +974,7 @@
         </p>
         <ul>
           <li><b>Atendido:</b> Terminó. Marca la llamada como Show y pide el link de Grain.</li>
+          <li><b>A futuro:</b> Dejar para más adelante.</li>
           <li><b>Cierre perdido:</b> Descartar.</li>
         </ul>
         <p>
@@ -958,9 +989,10 @@
         </p>
         <ul>
           <li><b>Ganado:</b> Pagó ahora. Registra el abono.</li>
-          <li><b>Compromiso Verbal:</b> quedó de pagar. Pide la fecha límite.</li>
+          <li><b>Compromiso Verbal:</b> quedó de pagar. Pide la fecha límite de pago, que no puede pasar del inicio de clases.</li>
           <li><b>Agendado:</b> Agendó otra cita (solo si el deal tiene un pendiente).</li>
-          <li><b>Cierre perdido:</b> Perdido.</li>
+          <li><b>A futuro:</b> Dejar para más adelante. Pide el motivo.</li>
+          <li><b>Cierre perdido:</b> Perdido. Pide el motivo.</li>
         </ul>
         <p>
           <b>Anotar</b> (la etapa no cambia): un comentario, Próximo contacto, Re-agenda (otra llamada, con motivo) o Próxima cohorte.</p>
@@ -968,13 +1000,14 @@
       <details>
         <summary>Compromiso Verbal</summary>
         <p>
-          <b>Qué significa:</b> prometió pagar antes de una fecha. Si vence, sale en Notificaciones.</p>
+          <b>Qué significa:</b> prometió pagar antes de una fecha. Si vence, sale en Mi espacio › Mi día › Pendientes.</p>
         <p>
           <b>Mover a</b> (cambia la etapa):
         </p>
         <ul>
           <li><b>Ganado:</b> Pagó. Registra el abono.</li>
           <li><b>Se echó para atrás:</b> vuelve a Atendido, Contactado o Calificado, según de dónde venía. Pide motivo y fecha del próximo contacto.</li>
+          <li><b>A futuro:</b> Dejar para más adelante.</li>
           <li><b>Cierre perdido:</b> Descartar.</li>
         </ul>
         <p>
@@ -989,6 +1022,7 @@
         </p>
         <ul>
           <li><b>Ganado:</b> Registrar abono. Si el saldo llega a cero, pasa solo a Pagado Completo.</li>
+          <li><b>A futuro:</b> Dejar para más adelante.</li>
           <li><b>Cierre perdido:</b> Desistió.</li>
         </ul>
         <p>
@@ -1015,13 +1049,31 @@
           <b>Mover a</b> (cambia la etapa):
         </p>
         <ul>
-          <li><b>En gestión:</b> Recuperar. Pide el motivo.</li>
+          <li><b>En gestión</b> (A gestión) y <b>Agendado</b> (A agendado): la persona volvió. Pide el motivo, por ejemplo «Volvió a mostrar interés». No hay un botón Recuperar: la recuperación es mover a una de estas dos etapas.</li>
+          <li><b>A futuro:</b> Dejar para más adelante, si en realidad sí compraría después.</li>
         </ul>
         <p>
           <b>Anotar</b> (la etapa no cambia): un comentario.</p>
       </details>
+      <details>
+        <summary>A futuro</summary>
+        <p>
+          <b>Qué significa:</b> no compra ahora, pero puede hacerlo después. Sigue abierto: no cuenta como venta ni como pérdida.</p>
+        <p>
+          <b>Cuándo se usa:</b> si dijo que no, es Cierre perdido. Si quiere avanzar pero con una fecha para volver a hablar, usa Anotar › Próximo contacto. Si quiere entrar a una cohorte concreta, usa Anotar › Quiere la próxima cohorte. A futuro es para quien está interesada, pero sin fecha ni cohorte todavía.</p>
+        <p>
+          <b>Mover a</b> (cambia la etapa):
+        </p>
+        <ul>
+          <li><b>En gestión</b> (A gestión) y <b>Agendado</b> (A agendado): retomas la conversación. Pide el motivo de la recuperación.</li>
+          <li><b>Cierre perdido:</b> Descartar, si finalmente no. Pide el motivo.</li>
+        </ul>
+        <p>
+          <b>Anotar</b> (la etapa no cambia): un comentario. Desde A futuro no se puede usar Corregir etapa.</p>
+        <p class="muted">Etapa agregada el 25 de noviembre de 2026. Revisada el 8 dic 2026.</p>
+      </details>
       <h3>Lo que pasa solo</h3>
-      <p>El CRM mueve el deal sin que hagas nada cuando llega el formulario, cuando se agenda una cita en Calendly (pasa a Agendado), cuando registras un abono (pasa a Ganado) y cuando un deal en Próxima cohorte recibe un contacto después de que abren las ventas de esa cohorte. El tiempo no mueve deals: lo vencido sale en Notificaciones.</p>
+      <p>El CRM mueve el deal sin que hagas nada cuando llega el formulario, cuando se agenda una cita en Calendly (pasa a Agendado), cuando registras un abono (pasa a Ganado) y cuando asignas una cohorte activa a un deal que esperaba la próxima cohorte (el deal se muda a esa cohorte y conserva su etapa). El tiempo no mueve deals: lo vencido sale en Mi espacio › Mi día › Pendientes.</p>
       <h3>El botón Resultado de una llamada</h3>
       <p>Una cita agendada tiene el botón <b>Resultado</b> en la tarjeta Llamadas de la ficha y en el detalle de la llamada (desde Calls o el Inbox). Es lo mismo que Mover y Anotar, en un clic:</p>
       <ul>
@@ -1057,9 +1109,9 @@
         <li>
           <b>Próximo contacto</b> (Seguimiento): está interesada, pero no ahora. Elige la fecha; el comentario es la razón.</li>
         <li>
-          <b>Próxima cohorte</b>: quiere entrar en una cohorte futura. Elige la cohorte; el deal vuelve cuando abran sus ventas y le registres un contacto. Si no hay cohortes futuras, la opción sale desactivada: pídele a Gerencia que cree el SKU de esa cohorte.</li>
+          <b>Próxima cohorte</b>: en Anotar se llama «Quiere la próxima cohorte». Elige una cohorte futura de la lista o «La cohorte todavía no existe» y escribe a cuál quiere entrar (por ejemplo, «la de enero»). El deal sale del tablero y pasa a la pantalla Próxima cohorte, donde tú o gerencia le asignan la cohorte cuando exista.</li>
       </ul>
-      <p>Los pendientes se ponen con Anotar y no cambian la etapa. Un deal tiene un solo pendiente a la vez; cuando vence, sale en Notificaciones.</p>
+      <p>Los pendientes se ponen con Anotar y no cambian la etapa. Un deal tiene un solo pendiente a la vez; cuando vence, sale en Mi espacio › Mi día › Pendientes.</p>
     </section>
 
     <section id="cierre">
@@ -1067,7 +1119,7 @@
         <span class="n">4 · El cierre</span>El cierre</h2>
       <ul>
         <li>
-          <b>Si la persona se compromete a pagar después, registra un Compromiso Verbal.</b> El CRM pide una fecha límite, prellenada con el inicio de clases.</li>
+          <b>Si la persona se compromete a pagar después, registra un Compromiso Verbal.</b> El CRM pide una fecha límite de pago, prellenada con el inicio de clases. No puedes poner una fecha posterior a ese inicio: el CRM la rechaza.</li>
         <li>
           <b>Si la persona ya pagó, registra descuento, plataforma, área y abono.</b> Puedes pegar el comprobante después, pero verás una alerta hasta hacerlo. Con saldo queda Parcial; sin saldo queda
           Completo.</li>
@@ -1085,7 +1137,7 @@
         <li>
           <b>El CRM calcula tu comisión</b> con el porcentaje de cada SKU vendido, congelado el día de la venta. Si un SKU no tiene porcentaje, esa venta queda sin comisión calculada.</li>
         <li>
-          <b>No puedes registrar un abono mayor que el saldo.</b> Todo se muestra en USD y el CRM no convierte monedas.</li>
+          <b>Un abono mayor que el saldo no se rechaza: el CRM te avisa del sobrepago.</b> El formulario del abono muestra cuánto sobra y ofrece «Cambiar valor vendido» por si el precio acordado era otro. Si el pago sí entró así, lo registras con el sobrepago. Los abonos y el saldo van en USD y el CRM no convierte monedas.</li>
         <li>
           <b>No confundas caja, ventas y cartera.</b> Caja es lo recibido en abonos, ventas son los deals Ganados y cartera es lo que falta cobrar. Una fecha vencida muestra Pago vencido.</li>
         <li>
@@ -1104,7 +1156,7 @@
         <li>
           <b>Para cambiar lo que compra, usa «Cambiar SKU» en la línea.</b> Eliges el SKU nuevo, escribes el motivo y decides si los abonos pasan a la línea nueva o se anulan (si se anulan, dejan de contar). Ya no existe «Cambiar cohorte». Es distinto de Próxima Cohorte, que hace que el deal <b>espere</b> una cohorte futura.</li>
         <li>
-          <b>Un deal en Próxima Cohorte sigue contando en la cohorte de origen.</b> Cuando tú lo retomas, se muda a la nueva. Si la cohorte destino todavía no tiene inicio de ventas, el deal espera hasta que Gerencia lo defina.</li>
+          <b>Un deal que espera la próxima cohorte sigue contando en la cohorte de origen y no aparece en el tablero:</b> está en la pantalla Próxima cohorte, en «Sin cohorte asignada» (escribiste el texto) o «Con cohorte asignada» (ya hay una cohorte). Tú, como dueño, o gerencia le asignan la cohorte desde ahí. Si la elegida ya está activa, el deal se muda en ese momento y conserva su etapa; si es futura, espera y la ficha avisa que pasa a esa cohorte cuando se active.</li>
         <li>
           <b>La meta de cupos pertenece al SKU, no a cada closer.</b> La meta del programa es la suma de las metas de sus SKUs con cupo. Tu contribución son las ventas que tú hiciste dentro de ellos. Un SKU sin cupo, como el 1:1, no tiene meta.</li>
       </ul>
@@ -1128,11 +1180,11 @@
       <h2>
         <span class="n">6 · Students y pérdidas</span>Perder y anular</h2>
       <p>
-        <b>Usa Cierre perdido</b> cuando dijo que no. Cuenta, pide motivo y puedes recuperarlo a En gestión.</p>
+        <b>Usa Cierre perdido</b> cuando dijo que no. Cuenta, pide motivo y, si vuelve, lo recuperas moviéndolo a En gestión o a Agendado con el motivo de la recuperación. Si la persona no dijo que no sino «ahora no», usa A futuro.</p>
       <p>
-        <b>Usa Anular</b> si registraste mal. No cuenta, queda tachado y libera el lead. Un duplicado se anula porque nadie dijo que no.</p>
+        <b>Usa Anular</b> si registraste mal. No cuenta, queda tachado y libera el lead. Un duplicado se anula porque nadie dijo que no. En el deal es el botón Anular deal; en un pago, Anular abono. Casi siempre se abre una ventana titulada <b>Deshacer</b>, que te muestra cómo quedará el deal antes de confirmar. Si el registro ya no se puede deshacer así, la ventana se titula Anular abono o Anular este deal. Un deal con abonos vigentes no se anula hasta que anules sus abonos.</p>
       <p>
-        <b>Usa Corregir</b> si elegiste mal la etapa. Pide motivo y vuelve a la anterior.</p>
+        <b>Usa Corregir etapa</b> si elegiste mal la etapa. Eliges la etapa correcta; el motivo es opcional pero conviene escribirlo. También puedes pulsar Deshacer en un movimiento del historial del deal.</p>
       <p>Si anulas un abono, el CRM recalcula la etapa: sin abonos vuelve atrás; si todavía queda saldo, pasa de Completo a Parcial.</p>
     </section>
 
@@ -1141,7 +1193,7 @@
         <span class="n">7 · Tu día</span>Tu día</h2>
       <ol>
         <li>
-          <b>Abre Mi espacio › Necesita atención.</b> Allí ves tus alertas, llamadas sin resultado, citas sueltas y duplicados.</li>
+          <b>Abre Mi espacio › Mi día.</b> Allí ves tu resumen, tus pendientes (llamadas sin resultado, sin Grain, sin comprobante, vencidos, re-agendas, nuevos y cambios en Calendly) y tus llamadas.</li>
         <li>
           <b>Después revisa el Inbox de cada programa.</b> Atiende primero Llamadas, porque se enfrían, y luego Deals.</li>
         <li>
@@ -1149,13 +1201,12 @@
         <li>
           <b>Después de cada llamada, pega el Grain y registra cómo terminó.</b> Hazlo ese día para que no quede roja.</li>
         <li>
-          <b>Antes de terminar, deja Necesita atención vacío y ninguna tarjeta tuya en rojo.</b>
+          <b>Antes de terminar, deja tus Pendientes vacíos y ninguna tarjeta tuya en rojo.</b>
         </li>
       </ol>
       <p>
-        <b>Mi espacio</b> reúne perfil, Calendly, atención y métricas. <b>Hub</b> tiene Comercial, Dinero, Pauta y Objetivos (si vamos a llegar a la meta del mes, del SKU, de la semana y de hoy); sus cifras abren listas. <b>Leads</b>
-        reúne personas y envíos. <b>Deals</b> es el tablero con Potencial, Confirmado, filtros, arrastre y Nuevo deal. <b>Calls</b> reúne llamadas. <b>Students</b> muestra saldo y onboarding. <b>Programa</b>
-        tiene Programa, Ventas e Integraciones. <b>Recursos</b> guarda material y pagos.</p>
+        <b>Mi espacio</b> reúne tu día (resumen, pendientes y llamadas), tus métricas y tu info (perfil, Calendly y enlace de captación). <b>Leads</b>
+        reúne personas y envíos. <b>Deals</b> es el tablero con sus 12 columnas, Potencial, Confirmado, filtros, arrastre y Nuevo deal. <b>Próxima cohorte</b> lista los deals que esperan otra cohorte. <b>Calls</b> reúne llamadas. <b>Students</b> muestra saldo y onboarding. <b>Recursos</b> guarda material y pagos. El Hub y la ficha del Programa no los ves como closer: son de gerencia y de pauta (mira sus secciones).</p>
       <h3>Secciones del Inbox</h3>
       <ul>
         <li>
@@ -1169,9 +1220,9 @@
         <li>
           <b>En Por settear, reclama el mayor puntaje.</b> Son deals sin dueño ni cita.</li>
         <li>
-          <b>En No agendaron, escribe de inmediato.</b> Son parciales High (llegaron al Calendly) en Potencial, sin cita después de 5 minutos.</li>
+          <b>En No agendaron, escribe de inmediato.</b> Son leads High que abrieron Calendly y no terminaron de agendar hace más de 5 minutos.</li>
       </ul>
-      <p>Lo vencido (pagos, compromisos, próximos contactos y llamadas sin Grain) está en Mi espacio › Notificaciones. El Inbox abre la primera pestaña con datos. Un Calendly desconocido muestra una franja roja para gerencia.</p>
+      <p>Lo vencido (pagos, compromisos, próximos contactos y llamadas sin Grain) está en Mi espacio › Mi día › Pendientes. El Inbox abre la primera pestaña con datos. Un Calendly desconocido muestra una franja roja para gerencia.</p>
     </section>
     <section id="alertas">
       <h2>
@@ -1255,12 +1306,16 @@
               <td>Pregunta cómo nos conoció y registra la respuesta.</td>
             </tr>
             <tr>
-              <td>La tarjeta vuelve cuando la sueltas en Ganado.</td>
-              <td>Usa Registrar abono; a Ganado solo llegas con plata.</td>
+              <td>Sueltas la tarjeta en Ganado y se abre el formulario del abono.</td>
+              <td>Es lo esperado: a Ganado solo llegas con plata. Registra el abono; si cierras la ventana sin guardar, la tarjeta se queda donde estaba.</td>
             </tr>
             <tr>
-              <td>El CRM dice "El abono supera el saldo".</td>
-              <td>Revisa el monto del abono o el descuento aplicado.</td>
+              <td>Sueltas la tarjeta en Ganado y el CRM dice «Desde esa etapa no se pasa a Ganado».</td>
+              <td>Esa etapa todavía no cobra. Primero mueve el deal a una etapa donde la persona ya hable de pagar (Contactado o una posterior).</td>
+            </tr>
+            <tr>
+              <td>El formulario avisa que el pago supera el saldo (sobrepago).</td>
+              <td>Revisa el monto. Si el precio acordado era otro, pulsa «Cambiar valor vendido»; si el pago entró así, regístralo con el sobrepago.</td>
             </tr>
             <tr>
               <td>El CRM no te deja crear otro deal.</td>
@@ -1295,9 +1350,232 @@
       </div>
     </section>
 
+    <section id="roles">
+      <h2>
+        <span class="n">8 · Por rol</span>Quién ve qué</h2>
+      <p class="muted">Sección nueva · 8 dic 2026</p>
+      <p>Todo este manual cuenta el trabajo de un closer. Estas páginas cuentan lo que ve y hace cada uno de los otros roles. Cada persona tiene un solo rol, y el rol decide qué pantallas le aparecen en el menú.</p>
+      <div class="tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Rol</th>
+              <th>Pantallas que le aparecen</th>
+              <th>Dónde empieza</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Closer</td>
+              <td>Mi espacio, Inbox, Leads, Deals, Próxima cohorte, Calls, Students y Recursos, solo en los programas donde tiene membresía. Es lo que cuentan las secciones 1 a 7.</td>
+              <td>Mi espacio</td>
+            </tr>
+            <tr>
+              <td>Gerencia comercial</td>
+              <td>Mi espacio, Hub, Leads, Deals, Próxima cohorte, Inbox, Calls, Students, Programa, Recursos, Media y Ajustes.</td>
+              <td>El Hub del primer programa</td>
+            </tr>
+            <tr>
+              <td>Customer Success</td>
+              <td>Mi espacio y Students.</td>
+              <td>Students del primer programa</td>
+            </tr>
+            <tr>
+              <td>Paid Trafficker (pauta)</td>
+              <td>Mi espacio, Hub y Programa.</td>
+              <td>Mi espacio</td>
+            </tr>
+            <tr>
+              <td>Media</td>
+              <td>Mi espacio y Media. No entra a Leads, Deals, Calls, Inbox, Students, Ajustes ni al Hub.</td>
+              <td>Media</td>
+            </tr>
+            <tr>
+              <td>Desarrollo (developer)</td>
+              <td>Todo, y además Nerd Stats.</td>
+              <td>El Hub del primer programa</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>
+          <b>Esconder un botón no es seguridad.</b> Cada pantalla y cada acción se vuelven a revisar en el servidor: si fuerzas una dirección que tu rol no abre, el CRM te responde que no tienes permiso.</li>
+        <li>
+          <b>«Opera como closer» suma, no cambia.</b> Es un interruptor que gerencia enciende en Ajustes › Usuarios para gerentes, pauta y Customer Success. La persona conserva todo lo de su rol y suma las pantallas de trabajar leads (Inbox, Leads, Deals, Calls y Recursos), con la regla de un closer: ve sus deals y los que no tienen dueño para reclamarlos. Para un closer y para el developer no hace falta. Media no puede tenerlo.</li>
+        <li>
+          <b>Gerentes y pauta pueden quedar limitados a algunos programas.</b> En Ajustes › Usuarios, «Programas que ve» recorta lo que aparece en el selector, y todo lo demás (Hub, listas, cifras) se limita a esos programas.</li>
+        <li>
+          <b>El developer puede mirar como otro rol.</b> Desde el menú de su usuario elige «Ver como»; la vista solo recorta lo que ve, nunca le da más. Mira su sección más abajo.</li>
+      </ul>
+    </section>
+    <section id="gerente">
+      <h2>
+        <span class="n">8 · Por rol</span>Gerente</h2>
+      <p class="muted">Sección nueva · 8 dic 2026</p>
+      <p>Gerencia ve todo el trabajo del equipo y configura los programas. No es un closer con más botones: son roles distintos. Solo trabaja deals propios si tiene activado «Opera como closer» (al final de esta página).</p>
+      <h3>Qué ves</h3>
+      <ul>
+        <li>
+          <b>Hub</b> es tu pantalla de entrada. Tiene cuatro pestañas: <b>Comercial</b> (el embudo, las llamadas y el trabajo de cada closer), <b>Dinero</b> (lo vendido, lo recaudado y lo que falta por cobrar, con la comisión por closer), <b>Pauta</b> (de dónde vienen los registros, qué rindió la plata y cómo va la cohorte) y <b>Objetivos</b> (si van a llegar a la meta del mes, de la cohorte, de la semana y de hoy). Cada cifra abre su lista. En el selector de programa puedes elegir «Todos los programas»: ahí solo se suma lo que se puede sumar.</li>
+        <li>
+          <b>Leads, Deals, Inbox, Calls y Students</b> muestran todo el programa, con el dueño en cada fila. <b>Próxima cohorte</b> lista los deals que esperan otra cohorte. <b>Recursos</b> lo puedes editar.</li>
+        <li>
+          <b>Mi espacio › Salud</b> cuenta lo que te toca decidir: agendados sin dueño, deals por settear, llamadas sueltas, hosts sin cuenta de Calendly (urgente) y el estado de la conexión de formularios.</li>
+        <li>
+          <b>Programa</b> es la ficha del programa, con sus pestañas Programa, Ventas e Integraciones. <b>Ajustes</b> tiene Usuarios, Conexión de formularios, Motivos y Rarezas de la migración. <b>Media</b> es la pantalla de contenido.</li>
+        <li>
+          <b>Si tu usuario tiene «Programas que ve» limitado,</b> solo ves esos programas y de Ajustes solo te aparece Usuarios, dentro de tu alcance.</li>
+      </ul>
+      <h3>Tu día</h3>
+      <ol>
+        <li>
+          <b>Abre el Hub y mira Objetivos.</b> Te dice si van a llegar a la meta del mes y de la cohorte, y cuánto toca hoy.</li>
+        <li>
+          <b>Revisa Mi espacio › Salud.</b> Atiende primero los hosts sin cuenta: sus citas llegan sin dueño hasta que les asignes su Calendly en Programa › Equipo.</li>
+        <li>
+          <b>Reparte lo que no tiene dueño en el Inbox.</b> En Agendados sin dueño y en Por settear, el botón Reasignar manda el deal a quien lo trabajará. Si el CRM marca Posible duplicado en un deal sin dueño, decides tú. En Pagos sin emparejar están las compras de Hotmart que esperan un lead o necesitan revisión.</li>
+        <li>
+          <b>Asigna la cohorte en Próxima cohorte.</b> Los deals de «Sin cohorte asignada» son los que esperan que alguien les diga a cuál entrar.</li>
+        <li>
+          <b>Revisa el cierre en el Hub.</b> En Comercial comparas a los closers; en Dinero auditas la comisión por closer, línea por línea.</li>
+      </ol>
+      <p>En la ficha de un deal tienes dos cosas que el closer no tiene: Editar, donde también cambias el «Dueño del deal», y Marcar como cortesía (desde Contactado, Calificado, Atendido o Compromiso Verbal).</p>
+      <h3>Cómo configuras lo que te toca</h3>
+      <ul>
+        <li>
+          <b>Crear un programa.</b> En el selector de programa pulsa «Nuevo programa» (solo si tu usuario no está limitado a algunos programas). Escribes el nombre y el CRM lo crea inactivo y te lleva a su recorrido de configuración, con siete pasos: Datos comerciales, Calendly, Formulario principal, Equipo, Cohorte activa, Plataforma de pago y Cuenta de Meta. El botón Activar se habilita cuando están hechos los dos que son obligatorios: Calendly y el formulario principal.</li>
+        <li>
+          <b>Editar un programa.</b> En Programa pulsa Editar. Cambias el nombre, los días hábiles sin actividad tras los que un deal se marca Estancado, el corte de pago rápido (días hábiles tras la cita) y la meta de leads por día hábil. Ahí mismo puedes desactivarlo. El slug (la dirección) no se cambia una vez creado.</li>
+        <li>
+          <b>Crear o editar un SKU.</b> En Programa › Ventas › SKUs y cohortes pulsa «Nuevo SKU». Pide el nombre, la cohorte (su número), el precio de lista en USD, el % de comisión, si cuenta como cupo, si es el predeterminado, el inicio y el cierre de ventas, el inicio de clases y, si cuenta como cupo, la meta de cupos. Una cohorte nace con su primer SKU y no se cambia al editar el SKU. Con Desactivar y Reactivar lo apagas o lo vuelves a abrir. Un SKU sin ventana de ventas se vende mientras esté activo.</li>
+        <li>
+          <b>Conectar una fuente de leads.</b> En Programa › Integraciones › Formularios editas el formulario, pegas su URL pública y lo marcas como principal: de ahí salen todos los links de captación. En esa misma pestaña conectas Calendly, las cuentas de Meta y los avisos por WhatsApp (el reporte del día y el cierre de ventas).</li>
+        <li>
+          <b>Plataformas de pago y enlaces de pago.</b> En Programa › Ventas eliges con qué se cobra y cargas los enlaces de pago de cada SKU.</li>
+        <li>
+          <b>Objetivos.</b> En Programa › Ventas › Objetivos de la cohorte pones el objetivo de cada métrica para esa cohorte (costo por agenda, ROAS, conversión de agenda a venta, agendas, inversión y costo por venta). Puedes copiar los de la cohorte anterior. La meta de cupos no está aquí: es de cada SKU.</li>
+        <li>
+          <b>Umbral de las alertas.</b> En Programa › Ventas › Alertas por persistencia defines, para la meta del mes y para la meta de la cohorte, el porcentaje de cumplimiento aceptable (de 1 a 100 %) y cuántos días hábiles seguidos por debajo disparan la alerta (de 1 a 30; si no lo cambias, son 5).</li>
+        <li>
+          <b>Plan de inversión diario.</b> En Programa › Ventas defines por cuenta y por tramo cuánto se invierte al día. También lo edita pauta.</li>
+        <li>
+          <b>Equipo del programa.</b> En Programa › Programa › Equipo agregas a las personas que trabajan el programa y vinculas el Calendly de cada una.</li>
+        <li>
+          <b>Usuarios.</b> En Ajustes › Usuarios agregas, editas y desactivas personas. Eliges el correo, el nombre y el rol; los programas donde trabaja; el correo de Calendly en cada programa (si trabaja leads); los programas que ve (si es gerente, pauta o media); y los números de WhatsApp.</li>
+        <li>
+          <b>Motivos.</b> En Ajustes › Motivos administras las listas de motivos que se piden al perder, retroceder, recuperar o dejar un deal para más adelante.</li>
+      </ul>
+      <h3>«Opera como closer»</h3>
+      <p>Si quieres cerrar ventas tú también, pídele a otro gerente (o al developer) que active «Opera como closer» en tu usuario, en Ajustes › Usuarios. Sigues viendo todo lo de gerencia, y además puedes ser dueño de deals, registrar llamadas y abonos, y tu Mi espacio suma Mi día y Métricas. Trabajas los programas que están dentro de tu alcance; no necesitas membresía. Tu comisión sale de lo que vendes como dueño del deal.</p>
+    </section>
+    <section id="cs">
+      <h2>
+        <span class="n">8 · Por rol</span>Customer Success</h2>
+      <p class="muted">Sección nueva · 8 dic 2026</p>
+      <p>Customer Success recibe a quien ya compró y se asegura de que empiece. Tu trabajo está en Students.</p>
+      <h3>Qué ves</h3>
+      <ul>
+        <li>
+          <b>Students</b>, solo de los programas donde gerencia te dio membresía. Es una tabla con nombre, cédula, onboarding, etapa, ciclo, closer, saldo, pagos y vencimiento. Puedes filtrarla por ciclo, SKU y onboarding.</li>
+        <li>
+          <b>Mi espacio</b>, con tu perfil y tus conexiones de IA. No tiene métricas ni pendientes de deals.</li>
+        <li>
+          <b>Nada más.</b> No ves el Hub, Leads, Deals, Calls, Inbox, Programa ni Ajustes.</li>
+      </ul>
+      <h3>Tu día</h3>
+      <ol>
+        <li>
+          <b>Entra a Students y filtra «Sin onboarding».</b> Son los compradores que todavía no han empezado.</li>
+        <li>
+          <b>Marca el onboarding en la celda de la persona</b> cuando esté lista para empezar. Es la única acción que tienes sobre un student: puedes marcarlo y desmarcarlo en cualquier student de tus programas, también si lo vendió otro closer.</li>
+        <li>
+          <b>Abre el nombre de la persona</b> para ver su ficha básica: sus datos, contactos, envíos y cuántas llamadas tuvo cada deal. No abre el deal ni el detalle de sus citas. Ahí puedes escribir la cédula si falta.</li>
+        <li>
+          <b>Atiende los avisos de estudiante nuevo.</b> Cuando un deal entra a Ganado, el CRM le avisa por WhatsApp a Customer Success con el nombre, el celular y el correo. Llegan al número que gerencia te guardó en Ajustes › Usuarios, y solo si ya le escribiste antes al asistente que los manda.</li>
+      </ol>
+      <h3>Cómo se configura lo tuyo</h3>
+      <p>Tú no configuras nada. Gerencia te crea el usuario en Ajustes › Usuarios con el rol Customer Success, marca los programas donde trabajas (la membresía que decide qué students ves) y guarda tus números de WhatsApp para los avisos.</p>
+      <h3>Si además vendes («Opera como closer»)</h3>
+      <p>Gerencia puede encenderte «Opera como closer». Conservas todo lo de Customer Success (el onboarding de todos los students y los avisos) y sumas Inbox, Leads, Deals, Calls y Recursos, y en Mi espacio, Mi día y Métricas. Funciona igual que para un closer: solo en los programas donde tienes membresía activa, con tus deals y los sin dueño para reclamar, y tu comisión sale de lo que vendas como dueño. Sigues sin Hub, Programa, Ajustes ni Próxima cohorte.</p>
+    </section>
+    <section id="pauta">
+      <h2>
+        <span class="n">8 · Por rol</span>Pauta</h2>
+      <p class="muted">Sección nueva · 8 dic 2026</p>
+      <p>El Paid Trafficker mira qué rinde la pauta y qué tan bien llegan los leads. Ve las cifras del programa, pero no el trabajo de cada closer.</p>
+      <h3>Qué ves</h3>
+      <ul>
+        <li>
+          <b>Mi espacio › Canales:</b> los envíos de formulario por canal y por área.</li>
+        <li>
+          <b>Hub</b>, de un programa o de «Todos los programas». Tiene Comercial, Dinero, Pauta y Objetivos, pero sin el comparativo entre closers, sin la comisión y sin el filtro por closer. En <b>Pauta</b> tienes dos vistas: Resultados (cómo va la cohorte, el costo por agenda, la tabla semanal y el ROAS) y Origen y calidad (qué trae ventas, qué llega sin origen y dónde se va la gente del formulario).</li>
+        <li>
+          <b>Detrás de cada cifra de pauta y de los pasos del embudo</b> abres la lista de personas, con su nombre y su etapa. No ves el closer, el deal ni los montos de cada una.</li>
+        <li>
+          <b>Programa</b>, solo con las pestañas Programa y Ventas. Es para consultar, salvo lo que te toca editar.</li>
+        <li>
+          <b>Nada más.</b> No ves Leads, Deals, Calls, Inbox ni Students, ni Ajustes.</li>
+      </ul>
+      <h3>Tu día</h3>
+      <ol>
+        <li>
+          <b>Abre Mi espacio › Canales</b> para ver cuántos envíos llegó por cada canal.</li>
+        <li>
+          <b>Pasa al Hub › Pauta › Resultados.</b> Compara el costo por agenda y el ROAS con el objetivo, por campaña, conjunto y anuncio. Los filtros son el periodo, la cohorte, el SKU y el corte de campaña o anuncio.</li>
+        <li>
+          <b>En Origen y calidad, abre «¿Qué llega sin origen?».</b> Es la lista de enlaces que llegan sin anuncio o sin UTM: ahí está lo que hay que corregir.</li>
+        <li>
+          <b>Cierra con Objetivos.</b> Te dice si el mes y la cohorte van a llegar.</li>
+      </ol>
+      <h3>Cómo configuras lo que te toca</h3>
+      <ul>
+        <li>
+          <b>Objetivos de pauta.</b> En Programa › Ventas › Objetivos de la cohorte editas solo las métricas de pauta: costo por agenda, ROAS, agendas de la cohorte, inversión de la cohorte y costo por venta. El resto de objetivos es de gerencia.</li>
+        <li>
+          <b>Plan de inversión diario.</b> En Programa › Ventas defines cuánto se invierte al día por cuenta de Meta y por tramo.</li>
+        <li>
+          <b>Lo que no configuras.</b> Los SKUs y su precio, las plataformas de pago, las alertas por persistencia, los formularios, Calendly, las cuentas de Meta y los usuarios son de gerencia. Si algo de eso está mal, avísale.</li>
+      </ul>
+      <h3>Si además vendes («Opera como closer»)</h3>
+      <p>Con «Opera como closer» y una membresía en un programa, sumas Inbox, Leads, Deals, Calls y Recursos de ese programa, solo con tus deals y los sin dueño. Sin membresía no operas ningún programa, aunque lo veas por pauta. No tienes Students.</p>
+    </section>
+    <section id="developer">
+      <h2>
+        <span class="n">8 · Por rol</span>Developer</h2>
+      <p class="muted">Sección nueva · 8 dic 2026</p>
+      <p>El rol Desarrollo es el dueño del CRM: pasa todas las guardas y no se le restringe nada. Ve lo mismo que gerencia y que un closer, y además lo que solo él ve.</p>
+      <h3>Qué ves</h3>
+      <ul>
+        <li>
+          <b>Todo:</b> Hub, Leads, Deals, Próxima cohorte, Inbox, Calls, Students, Programa, Recursos, Media y Ajustes completos, de todos los programas.</li>
+        <li>
+          <b>Nerd Stats</b>, solo para ti. Muestra la salud del sistema (entorno, versión desplegada, cuántas personas hay por rol y de dónde vienen las llamadas) y la bitácora del CRM, con los nombres de columnas y los valores internos que los demás no ven.</li>
+        <li>
+          <b>Mi espacio</b> no tiene secciones propias en la vista «Todo». Para ver una, cambia de vista.</li>
+      </ul>
+      <h3>Ver como</h3>
+      <ul>
+        <li>
+          <b>«Ver como» en el menú de tu usuario</b> cambia lo que ves: Todo (desarrollo), Como gerente, Como closer, Como paid trafficker, Como Customer Success o Como Media. La vista solo recorta lo que ves, nunca te da más. Sirve para comprobar cómo lo ve cada rol.</li>
+        <li>
+          <b>«Ver como persona»</b> te deja ver el CRM como una persona real de cualquier rol (menos otro developer), con sus membresías, sus deals y su alcance. Es solo de lectura.</li>
+      </ul>
+      <h3>Cómo configuras lo que te toca</h3>
+      <ul>
+        <li>
+          <b>Lo mismo que gerencia:</b> crear y editar programas, SKUs, fuentes, objetivos y alertas, y los usuarios (ver la sección Gerente). Nunca estás limitado a unos programas.</li>
+        <li>
+          <b>Usuarios con rol Desarrollo.</b> Solo tú puedes crear a otro developer: la opción solo aparece en tu lista de roles.</li>
+        <li>
+          <b>Claves personales de IA.</b> En Mi espacio › Conexiones de IA, solo tú puedes emitir una clave para conectar una herramienta a mano. Los demás roles conectan su IA con el flujo normal.</li>
+        <li>
+          <b>«Opera como closer»</b> no hace falta: ya trabajas leads. Para tener deals propios necesitas una membresía y, si quieres que te asignen citas, tu cuenta de Calendly.</li>
+      </ul>
+    </section>
     <section id="falta">
       <h2>
-        <span class="n">8 · Referencia</span>Lo que le falta al CRM</h2>
+        <span class="n">9 · Referencia</span>Lo que le falta al CRM</h2>
       <p>Al 8 de diciembre de 2026.</p>
       <ul class="falta">
         <li>
@@ -1311,14 +1589,14 @@
         <li>
           <span class="pill ok">Decidido</span> <b>No habrá una próxima fecha de pago aparte.</b> La fecha límite de pago es la que manda; si pactaste algo distinto, anótalo en el compromiso.</li>
         <li>
-          <span class="pill ok">Listo</span> <b>El rol Customer Success.</b> Ve Students y solo marca onboarded.</li>
+          <span class="pill ok">Listo</span> <b>El rol Customer Success.</b> Ve Students y solo marca onboarded. Si además vende, gerencia le enciende «Opera como closer».</li>
         <li>
           <span class="pill warn">Pendiente</span> <b>El onboarding por pasos</b> (bienvenida por WhatsApp, grupo, correo y Circle) todavía no existe. Mientras, usa onboarded.</li>
       </ul>
     </section>
     <section id="glosario">
       <h2>
-        <span class="n">8 · Referencia</span>Glosario</h2>
+        <span class="n">9 · Referencia</span>Glosario</h2>
       <dl class="glosario">
         <dt>Lead Quality</dt>
         <dd>Lead Quality es High o Low y decide si nace en Calificado.</dd>
@@ -1343,7 +1621,7 @@
         <dt>Pendiente</dt>
         <dd>Un pendiente es Re-agenda, Seguimiento o Próxima Cohorte; no cambia la etapa.</dd>
         <dt>Corregir</dt>
-        <dd>Corregir devuelve a la etapa anterior un deal que moviste por error.</dd>
+        <dd>Corregir etapa pone el deal en la etapa que elijas cuando lo moviste por error. No aplica a Ganado, Cierre perdido ni A futuro.</dd>
         <dt>Posible duplicado</dt>
         <dd>Posible duplicado avisa de otro correo con el mismo teléfono.</dd>
         <dt>Potencial/Confirmado</dt>
@@ -1358,11 +1636,13 @@
         <dd>La cartera es lo que falta por cobrar.</dd>
         <dt>Contribución</dt>
         <dd>Tu contribución son tus ventas dentro de una cohorte.</dd>
+        <dt>A futuro</dt>
+        <dd>A futuro es la etapa de quien no compra ahora, pero puede hacerlo después. Sigue abierta: no es venta ni pérdida.</dd>
         <dt>Cortesía</dt>
         <dd>Una cortesía es un cupo regalado: crea un student, pero no una venta.</dd>
       </dl>
     </section>
-    <footer>Retia · Manual de operación comercial · 5-oct-2026. Si el manual y el CRM no coinciden, manda el CRM: avisa a gerencia.</footer>
+    <footer>Retia · Manual de operación comercial · 8-dic-2026. Si el manual y el CRM no coinciden, manda el CRM: avisa a gerencia.</footer>
   </main>
 </div>
 <noscript>
@@ -1388,13 +1668,13 @@
   const p = [
   ["reglas", "Antes de empezar", "Reglas"],
   ["piezas", "Antes de empezar", "Piezas"],
-  ["corta", "Antes de empezar", "Las 11 etapas"],
+  ["corta", "Antes de empezar", "Las 12 etapas"],
   ["llegada", "1 · Llega el lead", "Llegada"],
   ["calidad", "1 · Llega el lead", "Quality y Value"],
   ["areas", "1 · Llega el lead", "Áreas"],
   ["deal", "2 · Aparece el deal", "Deal"],
   ["handoff", "2 · Aparece el deal", "Del setter al closer"],
-  ["etapas", "3 · Las etapas", "Las 11 etapas"],
+  ["etapas", "3 · Las etapas", "Las 12 etapas"],
   ["recorrido", "3 · Las etapas", "Recorrido"],
   ["pendientes", "3 · Las etapas", "Pendientes"],
   ["cierre", "4 · El cierre", "El cierre"],
@@ -1405,8 +1685,13 @@
   ["dia", "7 · Tu día", "Tu día"],
   ["alertas", "7 · Tu día", "Alertas"],
   ["errores", "7 · Tu día", "Errores"],
-  ["falta", "8 · Referencia", "Lo que falta"],
-  ["glosario", "8 · Referencia", "Glosario"]
+  ["roles", "8 · Por rol", "Quién ve qué"],
+  ["gerente", "8 · Por rol", "Gerente"],
+  ["cs", "8 · Por rol", "Customer Success"],
+  ["pauta", "8 · Por rol", "Pauta"],
+  ["developer", "8 · Por rol", "Developer"],
+  ["falta", "9 · Referencia", "Lo que falta"],
+  ["glosario", "9 · Referencia", "Glosario"]
   ];
   const map = new Map(p.map((x, i) => [x[0], [x, i]]));
   const root = document.documentElement;
