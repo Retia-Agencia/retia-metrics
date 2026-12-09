@@ -3,7 +3,7 @@ id: 529
 etapa: mcp
 serves: "docs/mcp.md §5 (receta «Cambiar la salida de una herramienta») · ADR 0119 puntos 11 y 12 · pedido de Mani del 9-dic: el MCP de todo el equipo no puede romperse con cada deploy"
 depends: []
-status: en curso  # 9-dic: PR abierto, falta el visto bueno y el merge
+status: done  # 9-dic: PR #255 mergeado
 ---
 
 # 529 · Un deploy no rompe a los clientes conectados, y la bitácora nunca tumba una respuesta

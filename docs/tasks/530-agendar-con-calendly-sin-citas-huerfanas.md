@@ -3,7 +3,7 @@ id: 530
 etapa: mcp
 serves: "restricciones.md (fuentes de verdad) · docs/mcp.md §4 (efectos externos) · hallazgo del brief del MCP del 9-dic"
 depends: []
-status: en curso
+status: done  # 9-dic: PR #256 mergeado
 ---
 
 # 530 · Agendar con Calendly no deja citas huérfanas

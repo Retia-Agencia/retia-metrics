@@ -3,7 +3,7 @@ id: 531
 etapa: mcp
 serves: "ADR 0119 punto 12 (sin texto libre guardado) · RFC 9700 §4.14.2 (detección de reúso del refresh) · restricciones.md (secretos) · hallazgos del brief del MCP del 9-dic"
 depends: [383]
-status: en curso
+status: done  # 9-dic: PR #254, #257 y #261 mergeados; 0178, 0179 y 0180 aplicadas en producción
 ---
 
 # 531 · OAuth y tokens endurecidos antes de que se conecte todo el equipo
@@ -34,4 +34,4 @@ Las migraciones (B y C) se aplican con el ok de Mani, después del deploy del c�
 - [x] C: ningún token personal sin vencimiento en producción (consulta de solo lectura anotada aquí). 9-dic: consulta de solo lectura en producción, 0 tokens personales sin vence_en tras la 0178.
 - [x] D: retención de 7 días con su test en `retencion`.
 - [x] E: procedimiento en `docs/operations.md`.
-- [ ] Borrar `mcp_tokens.refresh_anterior_hash` (0178, sin uso desde la 0179) en dos tiempos: primero el deploy que deja de nombrarla en el esquema, después el `DROP COLUMN` con el ok de Mani.
+- [x] **9-dic: #261 dejó de nombrarla; con ese deploy vivo se aplicó la 0180 en producción (0 filas con valor).** Borrar `mcp_tokens.refresh_anterior_hash` (0178, sin uso desde la 0179) en dos tiempos: primero el deploy que deja de nombrarla en el esquema, después el `DROP COLUMN` con el ok de Mani.

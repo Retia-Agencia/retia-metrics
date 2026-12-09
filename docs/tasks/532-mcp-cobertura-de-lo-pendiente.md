@@ -3,7 +3,7 @@ id: 532
 etapa: mcp
 serves: "lib/mcp/cobertura.ts (trinquete TOPE_DE_PENDIENTES_DEL_MCP = 59) · pedido de Mani del 9-dic: el MCP cubre todo el scope que debe"
 depends: [386]
-status: en curso  # 9-dic: Mani aprobó la propuesta tal cual; construido en el PR de la rama 532-mcp-cobertura, falta el merge
+status: done  # 9-dic: PR #259 mergeado; los clientes conectados antes del deploy se reconectan una vez
 ---
 
 # 532 · Cobertura del MCP: cada capacidad pendiente se expone o queda fuera con razón

@@ -24,6 +24,23 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 9-dic (tarde) · MCP robusto: 529 a 532 done, 528 en main; seis PR y tres migraciones (sesión del MCP; hijas en Sonnet, revisión adversarial por PR)
+- **En main:** #254 y #257 (531: DNS anclado al validar CIMD, reúso del refresh revoca la conexión, token rechaza clientes
+  bloqueados), #255 (529), #256 (530), #259 (532), #260 (528), #261 (531: deja de nombrar `refresh_anterior_hash`).
+  Migraciones 0178, 0179 y 0180 aplicadas en producción (182 en el tracker de drizzle).
+- **Lo que el equipo debe saber:** cada cliente del MCP conectado antes de estos deploys se reconecta una vez (cambió el
+  esquema de salida). Las reservas de Calendly no se cancelan nunca desde el CRM si el guardado falla: la persona ve que la
+  cita sí quedó y el deal recibe una nota; el webhook la registra.
+- **528 queda en main:** el 16-dic medir el p95 de `resumen_del_hub` en producción y anotarlo en el ticket. `students`,
+  `cartera_vencida` y `bandeja` siguen paginando en memoria a propósito (su elegibilidad vive en TypeScript, regla de
+  definición única); moverlas a SQL pide un ADR antes.
+- **Regla nueva del MCP:** toda herramienta corre por `ejecutarHerramienta` (`lib/mcp/herramientas/index.ts`), que pone la
+  memoria por llamada a las de solo lectura; los tests de paridad pasan por ahí. Toda clave de `unaVezPorSolicitud` lleva
+  cada entrada que cambia el SQL (`claveDeAlcance` lo fuerza en tipos).
+- **Abono por SKU:** el MCP ya cuenta el abono por la línea del propio abono, igual que la caja del Hub (antes lo ponía en
+  cada SKU del deal y los grupos sumaban más que la caja).
+- **Al salir Mani:** revocar su token personal y sus conexiones OAuth desde Ajustes › Usuarios.
+
 ### 9-dic (mañana) · MCP: brief de estado, 387 descartado y la robustez en tickets 528 a 532 (sesión del MCP)
 - **Brief:** «Estado del MCP del CRM de Retia» (https://claude.ai/artifact/AbmprX3gWaaMdVH8FQZmbn): qué puede cada rol, uso real,
   arquitectura, consultas, cambios, concurrencia, seguridad, guardianes y deuda. #251 (botones de 44 px en móvil, `escribeEnMcp`

@@ -3,7 +3,7 @@ id: 528
 etapa: mcp
 serves: "restricciones.md (escala real, diseña para diez veces) · docs/mcp.md §4 regla 7 (listas largas se paginan en SQL) · pedido de Mani del 9-dic: todo el equipo usará el MCP y no puede estar hecho a fuerza bruta"
 depends: [526]
-status: en curso
+status: en main  # 9-dic: PR #260 mergeado; faltan el p95 en producción (16-dic) y el ADR de las tres listas en memoria
 ---
 
 # 528 · Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo
@@ -47,7 +47,7 @@ peticiones.
 - [x] `resumen_del_hub` sin consultas idénticas y con el tope del guardián fijado con lo medido.
 - [ ] `students`, `cartera_vencida`, `bandeja` y `consultar_hechos` por SKU paginan en SQL; sus tests de paginación siguen verdes.
   `consultar_hechos` por SKU sí; las otras tres no (ver Avance: su elegibilidad y su orden viven en TypeScript).
-- [ ] Paridad con el Hub verde en el CI.
+- [x] Paridad con el Hub verde en el CI (#260, 9-dic, medida con la memoria de producción).
 - [ ] Una semana después del merge, p95 de `resumen_del_hub` en producción medido y anotado aquí.
 
 ## Avance
