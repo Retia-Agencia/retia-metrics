@@ -28,8 +28,8 @@ comparó una proyección con su resultado. De las 106 abiertas, 56 tenían citas
 pendientes, 8 esperaban citas futuras y 1 solo la frenaba una reagendada.
 
 Se quita el cálculo, la línea «Proyectado … · real …» y sus notas. El cron sigue guardando la proyección diaria, así que la
-comparación se puede hacer con una consulta puntual si Gerencia la pide. `confirmada_en` y `roas_real` quedan sin uso y se borran
-en una migración aparte, después de que este código esté en producción.
+comparación se puede hacer con una consulta puntual si Gerencia la pide. `confirmada_en` y `roas_real` se borraron
+el mismo día con la migración 0182, aplicada después de que este código estuviera en producción.
 
 **Descartado:** comparar en una fecha fija mostrando cuántas citas quedaron sin resultado. Es viable, pero el real seguiría
 incompleto mientras los resultados no se marquen, y ninguna decisión de pauta depende hoy de esa línea.

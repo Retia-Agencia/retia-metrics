@@ -78,7 +78,7 @@ lo que necesita decisión, y al final los refactors con riesgo.
 | 9 | Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | ninguna (aclarado el 9-dic) |
 | 10 | Romper el ciclo del núcleo de dinero | A-02 | sí, medio (dinero) | ninguna |
 | 11 | Negocio fuera de rutas y componentes; molde único de webhooks y crons | A-06, A-07, A-09, A-10, A-11 | sí, medio | ninguna |
-| 12 | Retiros decididos en el paso 6. Quedan la migración de Sheets (tras 082 y 418), el `DROP` de `confirmada_en` y `roas_real` en `proyecciones_roas` (el código ya no las usa, decisión 10) y, desde el 19-dic, el cockpit. Lo demás se queda | P-02, P-12, P-13 | sí, con DROP en dos tiempos | las del paso 6 |
+| 12 | Retiros decididos en el paso 6. Las columnas de la confirmación del ROAS salieron el 9-dic (#276, migración 0182). Quedan la migración de Sheets (tras 082 y 418) y, desde el 19-dic, el cockpit. Lo demás se queda | P-02, P-12, P-13 | sí, con DROP en dos tiempos | las del paso 6 |
 | 13 | Barrido de comentarios por carpeta y métrica explicada en un solo lugar | D-12, D-14 | solo comentarios y textos | ninguna |
 | 14 | Cortes de archivos grandes, `paginas.test.ts` sin mocks propios, guardianes al lint | S-08, S-09, S-10, S-18, S-19, A-03, A-12 | sí | ninguna |
 
@@ -122,7 +122,7 @@ hizo distinto a la propuesta del frente 4:
 - **Se puede ya:** 8, 9 y 10, los tres a la vez si hace falta. El índice y el handoff los escribe una sola sesión.
 - **Después de 8, 9 y 10:** 11. Comparte con ellos las rutas de formularios, `components/hub/cuerpo-del-hub.tsx` y
   `lib/deals/lineas.ts`.
-- **El 12, por partes:** el retiro de Sheets espera el 8, 082 y 418; el cockpit, el 19-dic; el `DROP` del ROAS, el ok de Mani.
+- **El 12, por partes:** el retiro de Sheets espera el 8, 082 y 418; el cockpit, el 19-dic.
 - **Al final:** 13 (comentarios) y 14 (cortes de archivos), para no reescribir lo que otro paso va a mover o borrar.
 
 ## Decisiones que esperan a alguien (resumen del 9-dic; manda [05-decisiones.md](05-decisiones.md))
