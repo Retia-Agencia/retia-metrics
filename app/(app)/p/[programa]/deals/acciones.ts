@@ -11,7 +11,7 @@ import { normalizando } from "@/lib/errors-zod";
 import { MovimientoRechazado, type RevisionDeMovimiento } from "@/lib/deals/mover-etapa";
 import type { RequisitoFaltante } from "@/lib/deals/requisitos";
 import { crearDealAMano, DealYaAbierto, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
-import { esquemaMover, esquemaRevisar, moverDealComo, revisarMovimientoComo, type EntradaMover, type EntradaRevisar } from "@/lib/deals/mover-deal";
+import { esquemaRevisar, revisarMovimientoComo, type EntradaRevisar } from "@/lib/deals/mover-deal";
 import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
 import { programaOperativoPorSlug } from "@/lib/auth/operacion";
 import { COLUMNAS_DE_VISTA, ETAPAS, VISTAS_DEL_TABLERO } from "@/lib/deals/etapas";
@@ -33,35 +33,14 @@ import { masDeLaColumna, parsearFiltros, type TarjetaDeal } from "@/lib/queries/
  * se mueve en un rechazo: lo garantiza el motor (la transaccion se deshace).
  *
  * El resultado es serializable (una server action viaja por red y una excepcion no
- * lleva su tipo), mismo patron que `mi-dia/acciones.ts`.
+ * lleva su tipo), mismo patron que las demas acciones de la app.
  */
-
-export type { EntradaMover } from "@/lib/deals/mover-deal";
-
-export type ResultadoMover =
-  | { ok: true }
-  | { ok: false; error: string; faltantes: { codigo: string; mensaje: string }[]; status: number };
 
 /** El actor del movimiento, armado desde la sesion. El rol es el DE VISTA (ticket 028). */
 async function actorDe(session: Session): Promise<{ tipo: "usuario"; userId: string; rol: import("@/lib/auth/roles").Rol; operaComoCloser: boolean }> {
   const rol = await rolDeVista(session);
   if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
   return { tipo: "usuario", userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };
-}
-
-export async function moverDeal(entrada: EntradaMover): Promise<ResultadoMover> {
-  // La ruta la ve quien `abreOperacion` (ADR 0149; developer por esAccesoTotal); quien puede mover
-  // ESTE deal lo decide `moverEtapa` (dueno o administrador). La guarda de aca es el
-  // acceso a la accion, no al deal.
-  try {
-    const session = await requireOperacion();
-    const mov = await normalizando(async () => esquemaMover.parse(entrada));
-    const actor = await actorDe(session);
-    await normalizando(() => moverDealComo(db, actor, mov, { origen: "app" }));
-    return { ok: true };
-  } catch (error) {
-    return aResultado(error);
-  }
 }
 
 export type { EntradaRevisar } from "@/lib/deals/mover-deal";
@@ -72,7 +51,7 @@ export type ResultadoRevisar =
 
 /**
  * Lo que el deal tiene y le falta para un movimiento, sin moverlo (ADR 0072 punto 2):
- * la lista en verde y rojo de la pregunta de la etapa. Misma guarda que `moverDeal`, y
+ * la lista en verde y rojo de la pregunta de la etapa. Misma guarda que las demas acciones de operacion, y
  * el mismo motor: es un ensayo de `moverEtapa` que se deshace (`revisarMovimiento`).
  */
 export async function revisarMovimientoAccion(entrada: EntradaRevisar): Promise<ResultadoRevisar> {

@@ -343,10 +343,6 @@ function ventasPorCloser(
 
 export interface VentaDelRangoConValor {
   dealId: string;
-  claveCloser: string;
-  /** La clave que usaría el filtro histórico del mismo dueño; null si su cuenta no tiene texto de closer. */
-  claveCloserHistorica: string | null;
-  cohortId: string | null;
   valorVendidoUsd: string | null;
 }
 
@@ -358,13 +354,6 @@ export async function ventasDelRangoConValor(
   return unaVezPorSolicitud(db, claveDe("ventasDelRangoConValor", claveDeAlcance(alcance)), () => db
     .select({
       dealId: deals.id,
-      claveCloser: claveCloserSql(users.id, users.closerId),
-      claveCloserHistorica: sql<string | null>`case
-        when ${users.id} is null or ${users.closerId} is not null
-          then ${claveCloserSql(sql`null::uuid`, users.closerId)}
-        else null
-      end`,
-      cohortId: deals.cohortId,
       valorVendidoUsd: deals.valorVendidoUsd,
     })
     .from(deals)

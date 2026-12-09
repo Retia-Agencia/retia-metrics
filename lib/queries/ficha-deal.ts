@@ -240,7 +240,7 @@ export interface FichaDeDeal {
   linkAgenda: string | null;
   tieneCitaVigente: boolean;
   valorVendidoUsd: number | null;
-  ticket: { cohorteId: string; codigo: string; precioUsd: number | null; esActivaSugerida: boolean } | null;
+  ticket: { cohorteId: string; codigo: string; precioUsd: number | null } | null;
   descuento: DescuentoDeDeal | null;
   vendido: boolean;
   /** `inicioClases`: nulo si la cohorte futura esta "por definir" (ticket 227). */
@@ -790,7 +790,6 @@ export async function fichaDeDeal(
           cohorteId: cohorteDelTicket.id,
           codigo: cohorteDelTicket.codigo,
           precioUsd: precioDelTicket,
-          esActivaSugerida: false,
         }
       : null,
     descuento: descuentos.get(deal.id) ?? null,

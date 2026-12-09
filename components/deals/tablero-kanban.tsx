@@ -28,7 +28,7 @@ import { DialogoDeshacer } from "./ficha/dialogo-deshacer";
  *   muestra lo que el deal tiene y le falta. Si ninguna respuesta lleva ahí, la tarjeta no
  *   se mueve y se dice por qué. Soltar en una columna de ganado abre el pop-up del abono
  *   (el mismo formulario de la ficha, con el tipo a elegir): a ganado solo se entra con plata (ADR 0037).
- * - **Todo movimiento pasa por la server action `moverDeal`**, que llama `moverEtapa()`:
+ * - **Todo movimiento pasa por una server action** que llama `moverEtapa()`:
  *   la reja de verdad está en el servidor. El cliente solo decide el resaltado del
  *   arrastre con la tabla de preguntas (`pregunta-de-etapa.ts`, datos planos).
  * - **Las columnas hacen scroll horizontal**; la página no se desplaza de lado en

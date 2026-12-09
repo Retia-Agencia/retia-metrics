@@ -41,5 +41,16 @@ Barrido con el compilador de TypeScript (exportaciones y archivos sin lector fue
 - Exportaciones que solo usan los tests y son funciones puras o entradas de guardianes, y los tipos inferidos del
   esquema: no estorban.
 
+## Hecho (9-dic, rama `535-codigo-muerto-tras-skus`)
+- Borrados los tres archivos sin importador, las siete acciones (con `app/(app)/perfil/acciones.ts` y
+  `app/(app)/mi-dia/acciones.ts` enteros, que solo las contenían), sus tests y sus líneas de `lib/mcp/cobertura.ts`.
+  Los tests de `moverDeal` en `tests/acciones-ficha-deal.test.ts` se quitaron (sus guardas ya las cubren otras pruebas)
+  salvo el de membresía revocada, que ahora pasa por `registrarActividadAccion`.
+- `siguienteCodigoDeCohorte` y su test; campos de `VentaDelRangoConValor`; `leftJoin(cohorts)` del embudo;
+  `esActivaSugerida` (también su campo `es_la_activa_sugerida` en la salida MCP de la ficha).
+- Textos corregidos: objetivos de la cohorte, configuración de Hoy y paso `cohorte_activa`.
+- Se deja: `editarCloserIdPropio` en `lib/catalogo/usuarios.ts` (lo prueba `tests/perfil.test.ts`; queda sin llamador de
+  producción, decidir si se borra con su test).
+
 ## Done cuando
 - [ ] En main con CI verde y revisión de Codex.
