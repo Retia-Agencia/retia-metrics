@@ -16,59 +16,59 @@ type ClaveDeServerAction = `${string}#${string}`;
  * Inventario exhaustivo de la frontera de escritura/lectura de la app frente al MCP.
  * La clave conserva archivo y exportación porque hay nombres repetidos en pantallas distintas.
  */
-export const COBERTURA_MCP = {
+const COBERTURA_DECLARADA = {
   "app/oauth/autorizar/acciones.ts#permitirConexion": { clase: "fuera", razon: "El consentimiento OAuth siempre queda fuera del MCP." },
   "app/oauth/autorizar/acciones.ts#cancelarConexion": { clase: "fuera", razon: "El consentimiento OAuth siempre queda fuera del MCP." },
 
-  "app/(app)/media/acciones.ts#crearCreadorAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear una persona creadora de contenido." },
-  "app/(app)/media/acciones.ts#editarCreadorAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar una persona creadora de contenido." },
-  "app/(app)/media/acciones.ts#crearTipoDePiezaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un tipo de pieza de contenido." },
-  "app/(app)/media/acciones.ts#crearPiezaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear una pieza de contenido." },
-  "app/(app)/media/acciones.ts#crearLinkFijoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un enlace fijo de una persona creadora." },
-  "app/(app)/media/acciones.ts#editarPiezaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar una pieza de contenido." },
-  "app/(app)/media/acciones.ts#marcarPublicadaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Marcar una pieza de contenido como publicada." },
-  "app/(app)/media/acciones.ts#descartarPiezaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Descartar una pieza de contenido." },
+  "app/(app)/media/acciones.ts#crearCreadorAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
+  "app/(app)/media/acciones.ts#editarCreadorAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
+  "app/(app)/media/acciones.ts#crearTipoDePiezaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
+  "app/(app)/media/acciones.ts#crearPiezaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
+  "app/(app)/media/acciones.ts#crearLinkFijoAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
+  "app/(app)/media/acciones.ts#editarPiezaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
+  "app/(app)/media/acciones.ts#marcarPublicadaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
+  "app/(app)/media/acciones.ts#descartarPiezaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
 
   "app/(app)/p/[programa]/hub/acciones-graficas.ts#detalleDePuntoAccion": { clase: "lectura", herramienta: "consultar_metrica" },
   "app/(app)/p/[programa]/hub/acciones-tabla-semanal.ts#evidenciaDeCeldaSemanalAccion": { clase: "lectura", herramienta: "consultar_metrica" },
   "app/(app)/p/[programa]/proxima-cohorte/acciones.ts#asignarProximaCohorteAccion": { clase: "expuesta", accion: "asignar_proxima_cohorte" },
 
-  "app/(app)/p/[programa]/recursos/acciones.ts#crearRecursoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un recurso del programa." },
-  "app/(app)/p/[programa]/recursos/acciones.ts#reemplazarRecursoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reemplazar un recurso del programa." },
-  "app/(app)/p/[programa]/recursos/acciones.ts#desactivarRecursoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un recurso del programa." },
-  "app/(app)/p/[programa]/recursos/acciones.ts#borrarRecursoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Borrar un recurso del programa que no se ha usado." },
+  "app/(app)/p/[programa]/recursos/acciones.ts#crearRecursoAccion": { clase: "expuesta", accion: "crear_recurso" },
+  "app/(app)/p/[programa]/recursos/acciones.ts#reemplazarRecursoAccion": { clase: "expuesta", accion: "reemplazar_recurso" },
+  "app/(app)/p/[programa]/recursos/acciones.ts#desactivarRecursoAccion": { clase: "expuesta", accion: "desactivar_recurso" },
+  "app/(app)/p/[programa]/recursos/acciones.ts#borrarRecursoAccion": { clase: "expuesta", accion: "borrar_recurso" },
 
-  "app/(app)/p/[programa]/programa/acciones-reporte-whatsapp.ts#guardarReporteWhatsappAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el reporte por WhatsApp de un programa." },
-  "app/(app)/p/[programa]/programa/acciones-cierre-de-ventas.ts#guardarCierreDeVentasAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el cierre de ventas por WhatsApp de un programa." },
-  "app/(app)/p/[programa]/programa/acciones.ts#crearOVincularPlataformaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear o vincular una plataforma de pago." },
-  "app/(app)/p/[programa]/programa/acciones.ts#asociarPlataformaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Vincular una plataforma de pago al programa." },
-  "app/(app)/p/[programa]/programa/acciones.ts#desasociarPlataformaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desvincular una plataforma de pago del programa." },
-  "app/(app)/p/[programa]/programa/acciones.ts#crearEnlacePagoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un enlace de pago." },
-  "app/(app)/p/[programa]/programa/acciones.ts#reemplazarEnlacePagoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reemplazar un enlace de pago." },
-  "app/(app)/p/[programa]/programa/acciones.ts#asignarSkuDeEnlacePagoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Elegir el SKU que vende un enlace de pago." },
-  "app/(app)/p/[programa]/programa/acciones.ts#desactivarEnlacePagoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un enlace de pago." },
+  "app/(app)/p/[programa]/programa/acciones-reporte-whatsapp.ts#guardarReporteWhatsappAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-cierre-de-ventas.ts#guardarCierreDeVentasAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones.ts#crearOVincularPlataformaAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones.ts#asociarPlataformaAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones.ts#desasociarPlataformaAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones.ts#crearEnlacePagoAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones.ts#reemplazarEnlacePagoAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones.ts#asignarSkuDeEnlacePagoAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones.ts#desactivarEnlacePagoAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
 
   "app/(app)/acciones-vista.ts#cambiarVista": { clase: "fuera", razon: "La suplantación de identidad siempre queda fuera del MCP." },
   "app/(app)/acciones-vista.ts#verComoUsuario": { clase: "fuera", razon: "La suplantación de identidad siempre queda fuera del MCP." },
 
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarIntegracionAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar una integración del programa." },
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#configurarMetaCapiAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el envío de conversiones a Meta." },
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#mandarPruebaMetaCapiAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Enviar una prueba de la integración con Meta." },
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarRoundRobinAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar la asignación rotativa de citas." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarIntegracionAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#configurarMetaCapiAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#mandarPruebaMetaCapiAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarRoundRobinAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#probarIntegracionAccion": { clase: "lectura", herramienta: null, razon: "Las pruebas de integraciones todavía solo se consultan en la app." },
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#sincronizarMetaDelProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Sincronizar manualmente los datos de Meta de un programa." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#sincronizarMetaDelProgramaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
 
-  "app/(app)/perfil/acciones.ts#guardarCloserIdPropioAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el identificador comercial del perfil propio." },
-  "app/(app)/perfil/acciones.ts#asignarMiCalendlyAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el Calendly del perfil propio." },
+  "app/(app)/perfil/acciones.ts#guardarCloserIdPropioAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
+  "app/(app)/perfil/acciones.ts#asignarMiCalendlyAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
   "app/(app)/acciones-calendly.ts#eventosDeMembresiaAccion": { clase: "lectura", herramienta: null, razon: "Los tipos de evento de Calendly todavía solo se consultan en la app." },
-  "app/(app)/acciones-calendly.ts#asignarEventoDeMembresiaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Asignar un tipo de evento de Calendly a una membresía." },
+  "app/(app)/acciones-calendly.ts#asignarEventoDeMembresiaAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-umbrales.ts#guardarUmbralAccion": { clase: "expuesta", accion: "guardar_umbral" },
 
-  "app/(app)/p/[programa]/programa/acciones-meta.ts#vincularCuentaMetaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Vincular una cuenta publicitaria de Meta." },
-  "app/(app)/p/[programa]/programa/acciones-meta.ts#activarCuentaMetaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Activar una cuenta publicitaria de Meta." },
-  "app/(app)/p/[programa]/programa/acciones-meta.ts#desactivarCuentaMetaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar una cuenta publicitaria de Meta." },
-  "app/(app)/p/[programa]/programa/acciones-plan-inversion.ts#guardarTramoDePlanAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear o editar un tramo del plan de inversión diario de una cuenta de Meta." },
-  "app/(app)/p/[programa]/programa/acciones-plan-inversion.ts#desactivarTramoDePlanAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un tramo del plan de inversión diario." },
+  "app/(app)/p/[programa]/programa/acciones-meta.ts#vincularCuentaMetaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-meta.ts#activarCuentaMetaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-meta.ts#desactivarCuentaMetaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-plan-inversion.ts#guardarTramoDePlanAccion": { clase: "expuesta", accion: "guardar_tramo_de_plan" },
+  "app/(app)/p/[programa]/programa/acciones-plan-inversion.ts#desactivarTramoDePlanAccion": { clase: "expuesta", accion: "desactivar_tramo_de_plan" },
 
   "app/(app)/p/[programa]/deals/acciones.ts#moverDeal": { clase: "expuesta", accion: "mover_etapa" },
   "app/(app)/p/[programa]/deals/acciones.ts#revisarMovimientoAccion": { clase: "lectura", herramienta: "preparar_accion" },
@@ -78,15 +78,15 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/programa/acciones-objetivos.ts#quitarObjetivoAccion": { clase: "expuesta", accion: "quitar_objetivo" },
   "app/(app)/p/[programa]/programa/acciones-objetivos.ts#copiarObjetivosAccion": { clase: "expuesta", accion: "copiar_objetivos" },
 
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#crearProgramaInactivoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear un programa inactivo." },
+  "app/(app)/p/[programa]/programa/acciones-programa.ts#crearProgramaInactivoAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#editarProgramaAccion": { clase: "expuesta", accion: "editar_programa" },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#desactivarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un programa." },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#activarProgramaDesdeFichaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Activar un programa después de validar su configuración." },
+  "app/(app)/p/[programa]/programa/acciones-programa.ts#desactivarProgramaAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-programa.ts#activarProgramaDesdeFichaAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#agregarAlProgramaAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#quitarDelProgramaAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#marcarSetterPorDefectoAccion": { clase: "expuesta", accion: "marcar_setter_por_defecto" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#conectarCalendlyAccion": { clase: "fuera", razon: "Los tokens y secretos de integraciones siempre quedan fuera del MCP." },
-  "app/(app)/p/[programa]/programa/acciones-programa.ts#editarCohorteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar las notas de una cohorte." },
+  "app/(app)/p/[programa]/programa/acciones-programa.ts#editarCohorteAccion": { clase: "expuesta", accion: "editar_notas_de_cohorte" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#crearSkuAccion": { clase: "expuesta", accion: "crear_sku" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#editarSkuAccion": { clase: "expuesta", accion: "editar_sku" },
   "app/(app)/p/[programa]/programa/acciones-programa.ts#desactivarSkuAccion": { clase: "expuesta", accion: "desactivar_sku" },
@@ -112,7 +112,7 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#registrarAbonoAccion": { clase: "expuesta", accion: "registrar_abono" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#pedirSubidaParaAbonoAccion": { clase: "fuera", razon: "Prepara la subida de un ARCHIVO; el MCP no sube archivos y el enlace del comprobante entra por registrar_abono o pegar_comprobante." },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#cambiarPlataformaDeAbonoAccion": { clase: "expuesta", accion: "cambiar_plataforma_de_abono" },
-  "app/(app)/p/[programa]/deals/[id]/acciones.ts#crearPlataformaParaAbonoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear una plataforma de pago al registrar un abono." },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#crearPlataformaParaAbonoAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#pegarComprobanteAccion": { clase: "expuesta", accion: "pegar_comprobante" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#pedirSubidaComprobanteAccion": { clase: "fuera", razon: "Prepara la subida de un ARCHIVO; el MCP no sube archivos y el enlace del comprobante entra por pegar_comprobante." },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#confirmarComprobanteAccion": { clase: "fuera", razon: "Cierra la subida de un ARCHIVO ya cargado desde el navegador (verifica y adjunta el archivo); el MCP no sube archivos, así que no tiene un archivo que confirmar." },
@@ -130,25 +130,25 @@ export const COBERTURA_MCP = {
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#horasDisponiblesAccion": { clase: "lectura", herramienta: "horas_disponibles" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#agendarLlamadaAccion": { clase: "expuesta", accion: "agendar_llamada" },
 
-  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#crearFuenteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear una fuente de registros." },
-  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#editarFuenteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Editar una fuente de registros." },
+  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#crearFuenteAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#editarFuenteAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#probarFuenteAccion": { clase: "lectura", herramienta: null, razon: "Las pruebas de fuentes todavía solo se consultan en la app." },
-  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#activarFuenteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Activar una fuente de registros." },
+  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#activarFuenteAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#rotarSecretoFuenteAccion": { clase: "fuera", razon: "Los tokens y secretos de integraciones siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#guardarSecretoFuenteAccion": { clase: "fuera", razon: "Los tokens y secretos de integraciones siempre quedan fuera del MCP." },
-  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#desactivarFuenteAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar una fuente de registros." },
-  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#marcarFuentePrincipalAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Elegir la fuente principal de un programa." },
-  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#editarPlantillaLeadAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el mapeo de campos de una fuente." },
+  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#desactivarFuenteAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#marcarFuentePrincipalAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#editarPlantillaLeadAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
 
-  "app/(app)/ajustes/catalogos/acciones.ts#agregarAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Agregar un valor a un catálogo." },
-  "app/(app)/ajustes/catalogos/acciones.ts#editarBooleanoAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Cambiar una propiedad de un valor de catálogo." },
-  "app/(app)/ajustes/catalogos/acciones.ts#renombrarAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Renombrar un valor de catálogo." },
-  "app/(app)/ajustes/catalogos/acciones.ts#desactivarAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desactivar un valor de catálogo." },
-  "app/(app)/ajustes/catalogos/acciones.ts#reactivarAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reactivar un valor de catálogo." },
-  "app/(app)/ajustes/catalogos/acciones.ts#borrarAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Borrar un valor de catálogo que no se ha usado." },
-  "app/(app)/ajustes/catalogos/acciones.ts#crearPlataformaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Crear una plataforma de pago global." },
-  "app/(app)/ajustes/catalogos/acciones.ts#asociarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Vincular una plataforma de pago a un programa." },
-  "app/(app)/ajustes/catalogos/acciones.ts#desasociarProgramaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Desvincular una plataforma de pago de un programa." },
+  "app/(app)/ajustes/catalogos/acciones.ts#agregarAccion": { clase: "expuesta", accion: "agregar_valor_de_catalogo" },
+  "app/(app)/ajustes/catalogos/acciones.ts#editarBooleanoAccion": { clase: "expuesta", accion: "cambiar_propiedad_de_valor_de_catalogo" },
+  "app/(app)/ajustes/catalogos/acciones.ts#renombrarAccion": { clase: "expuesta", accion: "renombrar_valor_de_catalogo" },
+  "app/(app)/ajustes/catalogos/acciones.ts#desactivarAccion": { clase: "expuesta", accion: "desactivar_valor_de_catalogo" },
+  "app/(app)/ajustes/catalogos/acciones.ts#reactivarAccion": { clase: "expuesta", accion: "reactivar_valor_de_catalogo" },
+  "app/(app)/ajustes/catalogos/acciones.ts#borrarAccion": { clase: "expuesta", accion: "borrar_valor_de_catalogo" },
+  "app/(app)/ajustes/catalogos/acciones.ts#crearPlataformaAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
+  "app/(app)/ajustes/catalogos/acciones.ts#asociarProgramaAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
+  "app/(app)/ajustes/catalogos/acciones.ts#desasociarProgramaAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
 
   "app/(app)/ajustes/usuarios/acciones.ts#crearUsuarioAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
   "app/(app)/ajustes/usuarios/acciones.ts#editarUsuarioAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
@@ -157,15 +157,15 @@ export const COBERTURA_MCP = {
   "app/(app)/ajustes/usuarios/acciones.ts#agregarWhatsappDeUsuarioAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
   "app/(app)/ajustes/usuarios/acciones.ts#quitarWhatsappDeUsuarioAccion": { clase: "fuera", razon: "Los usuarios, roles y alcances siempre quedan fuera del MCP." },
   "app/(app)/ajustes/usuarios/acciones.ts#revocarConexionDeIa": { clase: "fuera", razon: "Emitir o revocar credenciales siempre queda fuera del MCP." },
-  "app/(app)/ajustes/usuarios/acciones.ts#asignarCalendlyDeMembresiaAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el Calendly de una membresía." },
-  "app/(app)/ajustes/usuarios/acciones.ts#gestionarCalendlyExtraAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar una dirección adicional de Calendly." },
+  "app/(app)/ajustes/usuarios/acciones.ts#asignarCalendlyDeMembresiaAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
+  "app/(app)/ajustes/usuarios/acciones.ts#gestionarCalendlyExtraAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
 
   "app/(app)/p/[programa]/leads/acciones.ts#buscarLeadsAccion": { clase: "lectura", herramienta: "buscar_leads" },
   "app/(app)/p/[programa]/leads/acciones.ts#confirmarCorreoAccion": { clase: "expuesta", accion: "confirmar_contacto" },
   "app/(app)/p/[programa]/leads/acciones.ts#separarCorreoAccion": { clase: "expuesta", accion: "separar_contacto" },
-  "app/(app)/p/[programa]/leads/acciones.ts#fijarCedulaAccion": { clase: "pendiente", grupo: "operacion", capacidad: "Escribir o corregir la cédula de una persona (ticket 517: sin acción MCP por ahora)." },
+  "app/(app)/p/[programa]/leads/acciones.ts#fijarCedulaAccion": { clase: "fuera", razon: "Decidido en el ticket 517: la cédula no tiene acción MCP por ahora." },
 
-  "app/(app)/ajustes/salud/acciones.ts#reprocesarSobreAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Reprocesar una entrega fallida de una integración." },
+  "app/(app)/ajustes/salud/acciones.ts#reprocesarSobreAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
   "app/(app)/ajustes/salud/acciones.ts#cargarMasEntregasAccion": { clase: "lectura", herramienta: null, razon: "El historial técnico de entregas todavía solo se consulta en la app." },
   "app/(app)/mi-dia/acciones.ts#crearPersonaAccion": { clase: "expuesta", accion: "crear_persona" },
 
@@ -187,10 +187,17 @@ export const COBERTURA_MCP = {
   "app/(app)/mi-espacio/acciones.ts#emitirMiTokenAccion": { clase: "fuera", razon: "Emitir o revocar credenciales siempre queda fuera del MCP." },
   "app/(app)/mi-espacio/acciones.ts#revocarMiTokenAccion": { clase: "fuera", razon: "Emitir o revocar credenciales siempre queda fuera del MCP." },
   "app/(app)/mi-espacio/acciones.ts#desconectarMiConexionAccion": { clase: "fuera", razon: "Emitir o revocar credenciales siempre queda fuera del MCP." },
-  "app/(app)/mi-espacio/acciones.ts#asignarMiCalendlyAccion": { clase: "pendiente", grupo: "configuracion", capacidad: "Configurar el Calendly del espacio propio." },
+  "app/(app)/mi-espacio/acciones.ts#asignarMiCalendlyAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
   "app/(app)/mi-espacio/acciones.ts#marcarNovedadCalendlyVistaAccion": { clase: "expuesta", accion: "marcar_novedad_vista" },
   "app/(app)/mi-espacio/acciones.ts#abrirNovedadCalendlyAccion": { clase: "expuesta", accion: "marcar_novedad_vista" },
 } as const satisfies Record<ClaveDeServerAction, CoberturaDeServerAction>;
+
+/**
+ * El registro con el tipo ancho de la unión: hoy ninguna fila es `pendiente` (ticket 532, tope 0) y el literal de arriba ya
+ * no tiene esa rama, pero la clase sigue existiendo para la próxima capacidad nueva de la app y el compilador no debe
+ * rechazar a quien pregunte por ella (`capacidades`, el guardián).
+ */
+export const COBERTURA_MCP: Readonly<Record<string, CoberturaDeServerAction>> = COBERTURA_DECLARADA;
 
 /**
  * Acciones del MCP sin server action propia en la app, cada una con su razón. Hallazgo del 13-nov: la app no tiene
@@ -224,8 +231,12 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
  * elegir el SKU de un enlace de pago. 58 → 57.
  * 8-dic (417): 57 → 59 por dos capacidades NUEVAS, no por una regresión: guardar y desactivar un tramo del plan de
  * inversión diario. Entran como pendientes de configuración; el ticket no abre herramientas nuevas en el MCP.
+ * 9-dic (532): 59 → 0 por decisión de Mani, sin regresión. 13 capacidades entran al MCP (notas de cohorte, dos del plan de
+ * inversión, seis de valores de catálogo y cuatro de recursos) y las otras 46 pasan a «fuera» con su razón (media,
+ * integraciones y Meta, Calendly y perfil, dinero, programa y fuentes, y la cédula del 517). Una capacidad nueva de la
+ * app entra otra vez como pendiente y sube el tope en un ticket, con su decisión; mientras tanto el tope es 0.
  */
-export const TOPE_DE_PENDIENTES_DEL_MCP = 59;
+export const TOPE_DE_PENDIENTES_DEL_MCP = 0;
 
 type RazonSinLista =
   | `Se pide por consultar_hechos: ${string}`

@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { administraGlobal } from "@/lib/auth/roles";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { moldeDeCatalogo, type FilaCatalogo, type ResultadoBorrado } from "./molde";
 import { reemplazarVersionado, type FilaVersionada } from "./versionar";
 import { exigirAccesoAlPrograma, type ActorConAcceso } from "./acceso-programa";
@@ -140,6 +141,11 @@ async function leerRecurso(db: Db, id: string): Promise<RecursoVista | undefined
 /** Quien realiza la operacion: su id (para `change_log`) y su rol de vista (ADR 0028). */
 export type Actor = ActorConAcceso;
 
+/** Quién pidió la escritura: queda en `change_log` (por defecto, la app; el MCP dice `mcp`). */
+export interface OpcionesDeEscrituraDeRecurso {
+  origen?: OrigenOperativo;
+}
+
 /**
  * Crea un recurso vigente. El actor debe poder gestionar el programa destino
  * (administrador siempre; closer solo en sus programas activos, y NUNCA un recurso
@@ -151,11 +157,12 @@ export async function crearRecurso(
   db: Db,
   actor: Actor,
   input: EntradaRecurso,
+  opciones: OpcionesDeEscrituraDeRecurso = {},
 ): Promise<RecursoVista> {
   return normalizando(async () => {
     const datos = esquemaRecurso.parse(input);
     await exigirAccesoAlRecurso(db, actor, datos.programId ?? null);
-    const fila = await moldeRecursos(db).crear(actor.id, datos as unknown as CamposRecurso);
+    const fila = await moldeRecursos(db).crear(actor.id, datos as unknown as CamposRecurso, opciones.origen);
     return fila as RecursoVista;
   });
 }
@@ -198,6 +205,7 @@ export async function reemplazarRecurso(
   actor: Actor,
   id: string,
   nuevaUrl: string,
+  opciones: OpcionesDeEscrituraDeRecurso = {},
 ): Promise<RecursoVista> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
@@ -214,6 +222,7 @@ export async function reemplazarRecurso(
       userId: actor.id,
       id: objetivoId,
       nuevaUrl: url,
+      origen: opciones.origen,
     });
     return fila as unknown as RecursoVista;
   });
@@ -224,13 +233,14 @@ export async function desactivarRecurso(
   db: Db,
   actor: Actor,
   id: string,
+  opciones: OpcionesDeEscrituraDeRecurso = {},
 ): Promise<RecursoVista> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
     const actual = await leerRecurso(db, objetivoId);
     if (!actual) throw new ErrorDeApp("No existe un recurso con ese id.", 404);
     await exigirAccesoAlRecurso(db, actor, actual.programId);
-    const fila = await moldeRecursos(db).desactivar(actor.id, objetivoId);
+    const fila = await moldeRecursos(db).desactivar(actor.id, objetivoId, opciones.origen);
     return fila as RecursoVista;
   });
 }
@@ -260,6 +270,7 @@ export async function borrarRecursoSiNoSeUso(
   db: Db,
   actor: Actor,
   id: string,
+  opciones: OpcionesDeEscrituraDeRecurso = {},
 ): Promise<ResultadoBorrado> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
@@ -288,6 +299,6 @@ export async function borrarRecursoSiNoSeUso(
       return { borrado: false, referencias: Number(anteriores[0]?.n ?? 0) || 1 };
     }
 
-    return moldeRecursos(db).borrarSiNoSeUso(actor.id, objetivoId);
+    return moldeRecursos(db).borrarSiNoSeUso(actor.id, objetivoId, opciones.origen);
   });
 }

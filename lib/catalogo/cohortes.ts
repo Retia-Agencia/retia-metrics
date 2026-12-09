@@ -24,7 +24,7 @@ const esquemaId = z.string().uuid("El identificador no es válido.");
  * inicio de clases son de cada SKU (se editan en el popup del SKU) y la meta de leads por día es del programa (pestaña
  * Programa); el periodo del ciclo es derivado y nadie lo edita a mano.
  */
-const esquemaNotasDeCohorte = z.object({
+export const esquemaNotasDeCohorte = z.object({
   notas: z.string().trim().max(500, "Máximo 500 caracteres.").nullable()
     .transform((v) => (v === "" ? null : v)),
 }).strict();

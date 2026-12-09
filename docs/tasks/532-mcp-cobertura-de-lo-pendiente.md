@@ -3,7 +3,7 @@ id: 532
 etapa: mcp
 serves: "lib/mcp/cobertura.ts (trinquete TOPE_DE_PENDIENTES_DEL_MCP = 59) · pedido de Mani del 9-dic: el MCP cubre todo el scope que debe"
 depends: [386]
-status: todo  # 9-dic: Mani aprobó la propuesta tal cual
+status: en curso  # 9-dic: Mani aprobó la propuesta tal cual; construido en el PR de la rama 532-mcp-cobertura, falta el merge
 ---
 
 # 532 · Cobertura del MCP: cada capacidad pendiente se expone o queda fuera con razón
@@ -32,6 +32,6 @@ Resultado si se aprueba: 13 acciones nuevas, 46 `fuera` con razón y el trinquet
 
 ## Done cuando
 - [x] Mani aprueba o corrige la tabla. Aprobada tal cual el 9-dic.
-- [ ] Las expuestas son acciones con vista previa, su `puede` central y su test de alcance (`tests/mcp-acciones-alcance.test.ts`).
-- [ ] Las demás pasan a `fuera` con su razón en `cobertura.ts`.
-- [ ] `TOPE_DE_PENDIENTES_DEL_MCP = 0`.
+- [x] Las expuestas son acciones con vista previa, su `puede` central y su test de alcance (`tests/mcp-acciones-alcance.test.ts`; test dueño de los cuatro grupos en `tests/mcp-acciones-cobertura.test.ts`).
+- [x] Las demás pasan a `fuera` con su razón en `cobertura.ts`.
+- [x] `TOPE_DE_PENDIENTES_DEL_MCP = 0`.

@@ -1,0 +1,284 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { and, eq } from "drizzle-orm";
+import {
+  changeLog,
+  cohorts,
+  cuentasPublicitarias,
+  deals,
+  leads,
+  miembrosPrograma,
+  motivos,
+  planInversion,
+  programs,
+  recursos,
+  users,
+  usuariosProgramasAlcance,
+} from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
+import { emitirTokenPersonal } from "@/lib/mcp/token";
+import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+
+/**
+ * Las 13 acciones del ticket 532 (cobertura del MCP): notas de cohorte, plan de inversión diario, valores de catálogo y
+ * recursos del programa. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
+ * `mcp` y que quien no tiene la capacidad de su pantalla no la descubre y recibe 403 si la fuerza.
+ */
+
+const estado = vi.hoisted(() => ({ db: null as Db | null }));
+vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
+
+let db: Db;
+let cerrar: () => Promise<void>;
+let vaciar: () => Promise<void>;
+let programId: string;
+let otroProgramId: string;
+let cohorteId: string;
+let cohorteAjenaId: string;
+let gerenteId: string;
+let pauta: string;
+const tokens = {} as Record<"gerente" | "closer" | "paid" | "limitado", string>;
+
+beforeAll(async () => {
+  ({ db, cerrar, vaciar } = await crearBaseReutilizable());
+  estado.db = db;
+});
+afterAll(async () => {
+  estado.db = null;
+  await cerrar();
+});
+
+beforeEach(async () => {
+  await vaciar();
+  const [programa, otro] = await db.insert(programs).values([
+    { ...PROGRAMA_DE_PRUEBA, slug: "cobertura-a", nombre: "Cobertura A" },
+    { ...PROGRAMA_DE_PRUEBA, slug: "cobertura-b", nombre: "Cobertura B" },
+  ]).returning();
+  programId = programa.id;
+  otroProgramId = otro.id;
+  const [gerente, closer, paid, limitado] = await db.insert(users).values([
+    { email: "gerente-532@retia.test", nombre: "Gerente", rol: "gerente" },
+    { email: "closer-532@retia.test", nombre: "Closer", rol: "closer", closerId: "closer-532" },
+    { email: "paid-532@retia.test", nombre: "Paid", rol: "paid_trafficker" },
+    { email: "limitado-532@retia.test", nombre: "Gerente limitado", rol: "gerente" },
+  ]).returning();
+  gerenteId = gerente.id;
+  pauta = paid.id;
+  await db.insert(miembrosPrograma).values({ userId: closer.id, programId });
+  // El paid trafficker no tiene membresías: entra por su alcance. Un gerente con alcance explícito no administra lo global.
+  await db.insert(usuariosProgramasAlcance).values([{ userId: paid.id, programId }, { userId: limitado.id, programId }]);
+  const emitir = async (usuario: { id: string }, nombre: string) =>
+    (await emitirTokenPersonal(db, { userId: usuario.id, actorId: usuario.id, nombre, scope: "escritura" })).valor;
+  tokens.gerente = await emitir(gerente, "Gerente");
+  tokens.closer = await emitir(closer, "Closer");
+  tokens.paid = await emitir(paid, "Paid");
+  tokens.limitado = await emitir(limitado, "Limitado");
+
+  cohorteId = (await insertarCiclosDePrueba(db, { programId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31" }))[0].id;
+  cohorteAjenaId = (await insertarCiclosDePrueba(db, { programId: otroProgramId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31" }))[0].id;
+});
+
+async function post(params: Record<string, unknown>, token: string) {
+  const { POST } = await import("@/app/api/mcp/route");
+  const respuesta = await POST(new Request("https://crm.retia.test/api/mcp", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: crypto.randomUUID(), method: "tools/call", params }),
+  }));
+  const bruto = await respuesta.text();
+  const linea = bruto.startsWith("event:") ? bruto.split("\n").find((parte) => parte.startsWith("data: "))?.slice(6) ?? "{}" : bruto;
+  return JSON.parse(linea) as Record<string, unknown>;
+}
+const contenido = (r: Record<string, unknown>) => (r.result as { structuredContent?: Record<string, unknown> } | undefined)?.structuredContent;
+const texto = (r: Record<string, unknown>) => ((r.result as { content?: { text: string }[] } | undefined)?.content?.[0]?.text) ?? JSON.stringify(r);
+type Fila = {
+  se_puede_aplicar: boolean; razon: string | null; estado?: string;
+  antes: Record<string, unknown> | null; despues: Record<string, unknown> | null;
+  creados: { tipo: string; id: string }[];
+};
+
+const preparar = (accion: string, argumentos: Record<string, unknown>, token = tokens.gerente, programa = "cobertura-a") =>
+  post({ name: "preparar_accion", arguments: { programa, accion, argumentos } }, token);
+const confirmar = (id: string, token = tokens.gerente) => post({ name: "confirmar_cambio", arguments: { id } }, token);
+async function filaDePrevia(accion: string, argumentos: Record<string, unknown>, token = tokens.gerente) {
+  return (contenido(await preparar(accion, argumentos, token))!.filas as Fila[])[0];
+}
+async function aplicar(accion: string, argumentos: Record<string, unknown>, token = tokens.gerente) {
+  const previa = contenido(await preparar(accion, argumentos, token))!;
+  expect((previa.filas as Fila[])[0], accion).toMatchObject({ se_puede_aplicar: true });
+  const hecha = (contenido(await confirmar(previa.id as string, token))!.filas as Fila[])[0];
+  expect(hecha, accion).toMatchObject({ estado: "aplicada" });
+  return hecha;
+}
+const rastroDe = (tabla: string) => db.select().from(changeLog).where(eq(changeLog.tabla, tabla));
+async function claves(token: string) {
+  const capacidades = contenido(await post({ name: "capacidades", arguments: {} }, token))!;
+  return (capacidades.acciones as { clave: string }[]).map((accion) => accion.clave);
+}
+
+describe("notas de cohorte", () => {
+  // Falla si la acción deja de pasar por `editarCohorte` (sin rastro mcp) o si una cohorte de otro programa se puede tocar.
+  it("administración cambia las notas con rastro mcp, el programa es frontera y el closer no la ve", async () => {
+    expect(await claves(tokens.closer)).not.toContain("editar_notas_de_cohorte");
+    expect(texto(await preparar("editar_notas_de_cohorte", { cohorte_id: cohorteId, notas: "x" }, tokens.closer))).toContain("No puedes usar esa acción");
+
+    const previa = await filaDePrevia("editar_notas_de_cohorte", { cohorte_id: cohorteId, notas: "Priorizar seguimiento" });
+    expect(previa).toMatchObject({ se_puede_aplicar: true, antes: { notas: null }, despues: { notas: "Priorizar seguimiento" } });
+    await aplicar("editar_notas_de_cohorte", { cohorte_id: cohorteId, notas: "Priorizar seguimiento" });
+    expect((await db.select().from(cohorts).where(eq(cohorts.id, cohorteId)))[0].notas).toBe("Priorizar seguimiento");
+    const rastro = await rastroDe("cohorts");
+    expect(rastro.length).toBeGreaterThan(0);
+    expect(rastro.every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
+
+    expect(await filaDePrevia("editar_notas_de_cohorte", { cohorte_id: cohorteAjenaId, notas: "x" }))
+      .toMatchObject({ se_puede_aplicar: false, razon: "No existe esa cohorte en este programa." });
+    expect(texto(await preparar("editar_notas_de_cohorte", { cohorte_id: cohorteId, notas: "a".repeat(501) }))).toContain("Máximo 500 caracteres");
+  });
+});
+
+describe("plan de inversión diario", () => {
+  let cuentaId: string;
+  beforeEach(async () => {
+    cuentaId = (await db.insert(cuentasPublicitarias).values([
+      { programId, idMeta: "act-532", nombre: "Cuenta Principal", moneda: "COP", zonaHoraria: "America/Bogota" },
+      { programId: otroProgramId, idMeta: "act-532-ajena", nombre: "Cuenta Ajena", moneda: "COP", zonaHoraria: "America/Bogota" },
+    ]).returning())[0].id;
+  });
+
+  const tramo = (extra: Record<string, unknown> = {}) =>
+    ({ programa_id: programId, cuenta: "cuenta principal", desde: "2026-12-01", hasta: "2026-12-15", monto_diario: 100000, ...extra });
+
+  // Falla si el paid trafficker, que no es closer ni tiene membresía, no puede ajustar su plan, si la moneda deja de salir de la
+  // cuenta, si un tramo se cruza con otro o si el rastro no dice mcp.
+  it("el paid trafficker crea, edita por un día que cubre y desactiva un tramo, con rastro mcp", async () => {
+    expect(await claves(tokens.paid)).toEqual(expect.arrayContaining(["guardar_tramo_de_plan", "desactivar_tramo_de_plan"]));
+    expect(await claves(tokens.closer)).not.toContain("guardar_tramo_de_plan");
+
+    expect(await filaDePrevia("guardar_tramo_de_plan", tramo(), tokens.paid))
+      .toMatchObject({ se_puede_aplicar: true, antes: null, despues: { monto_diario: "100000 COP" } });
+    expect(await db.select().from(planInversion)).toHaveLength(0);
+    await aplicar("guardar_tramo_de_plan", tramo(), tokens.paid);
+    expect(await db.select().from(planInversion)).toMatchObject([{ cuentaId, moneda: "COP", montoDiario: "100000.00", activo: true }]);
+
+    expect(await filaDePrevia("guardar_tramo_de_plan", tramo({ desde: "2026-12-10", hasta: "2026-12-20" }), tokens.paid))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("se cruza con otro tramo") });
+
+    const cambio = await filaDePrevia("guardar_tramo_de_plan", tramo({ monto_diario: 80000, tramo_del_dia: "2026-12-05" }), tokens.paid);
+    expect(cambio).toMatchObject({ se_puede_aplicar: true, antes: { monto_diario: "100000 COP" }, despues: { monto_diario: "80000 COP" } });
+    await aplicar("guardar_tramo_de_plan", tramo({ monto_diario: 80000, tramo_del_dia: "2026-12-05" }), tokens.paid);
+    expect(await db.select().from(planInversion)).toMatchObject([{ montoDiario: "80000.00" }]);
+
+    expect(await filaDePrevia("desactivar_tramo_de_plan", { programa_id: programId, cuenta: "Cuenta Principal", tramo_del_dia: "2027-01-01" }, tokens.paid))
+      .toMatchObject({ se_puede_aplicar: false, razon: "No hay un tramo activo de esa cuenta que cubra ese día." });
+    await aplicar("desactivar_tramo_de_plan", { programa_id: programId, cuenta: "Cuenta Principal", tramo_del_dia: "2026-12-05" }, tokens.paid);
+    expect(await db.select().from(planInversion)).toMatchObject([{ activo: false }]);
+
+    const rastro = await rastroDe("plan_inversion");
+    expect(rastro.length).toBeGreaterThan(2);
+    expect(rastro.every((c) => c.origen === "mcp" && c.userId === pauta)).toBe(true);
+  });
+
+  // Falla si una cuenta de otro programa se puede usar: el programa es frontera y el error solo ofrece las del propio.
+  it("una cuenta de otro programa responde como una que no existe", async () => {
+    const previa = await filaDePrevia("guardar_tramo_de_plan", tramo({ cuenta: "Cuenta Ajena" }), tokens.gerente);
+    expect(previa).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("No existe esa cuenta de Meta en el programa.") });
+    expect(previa.razon).not.toContain("Cuenta Ajena.");
+    expect(await db.select().from(planInversion)).toHaveLength(0);
+  });
+});
+
+describe("valores de catálogo", () => {
+  const motivo = (extra: Record<string, unknown>) => ({ programa_id: programId, catalogo: "motivos", ...extra });
+
+  // Falla si algún verbo del catálogo deja de pasar por el molde con origen mcp, si el borrado dice «borrado» habiendo uso, o si
+  // un nombre repetido en dos listas elige uno sin avisar.
+  it("administración agrega, renombra, cambia una propiedad, desactiva, reactiva y borra un motivo, con rastro mcp", async () => {
+    expect(await claves(tokens.closer)).not.toContain("agregar_valor_de_catalogo");
+    const propios = (nombre: string) => db.select().from(motivos).where(eq(motivos.nombre, nombre));
+    const alta = await aplicar("agregar_valor_de_catalogo", motivo({ nombre: "Prueba presupuesto", propiedades: { "Pide texto": true, tipo: "reagenda" } }));
+    const [fila] = await propios("Prueba presupuesto");
+    expect(fila).toMatchObject({ tipo: "reagenda", pideTexto: true, activo: true });
+    expect(alta.creados).toEqual([{ tipo: "valor_de_catalogo", id: fila.id }]);
+
+    await aplicar("renombrar_valor_de_catalogo", motivo({ valor: "prueba PRESUPUESTO", nombre_nuevo: "Prueba sin dinero" }));
+    await aplicar("cambiar_propiedad_de_valor_de_catalogo", motivo({ valor: fila.id, propiedad: "pideTexto", nuevo_valor: false }));
+    expect((await propios("Prueba sin dinero"))[0]).toMatchObject({ id: fila.id, pideTexto: false });
+    await aplicar("desactivar_valor_de_catalogo", motivo({ valor: "Prueba sin dinero" }));
+    expect((await propios("Prueba sin dinero"))[0].activo).toBe(false);
+    await aplicar("reactivar_valor_de_catalogo", motivo({ valor: "Prueba sin dinero" }));
+    expect((await propios("Prueba sin dinero"))[0].activo).toBe(true);
+
+    // El mismo nombre en otra lista: no se elige uno por el usuario, el error trae las opciones con su id.
+    await db.insert(motivos).values({ nombre: "Prueba sin dinero", tipo: "perdida" });
+    const ambiguo = await filaDePrevia("renombrar_valor_de_catalogo", motivo({ valor: "Prueba sin dinero", nombre_nuevo: "Otro" }));
+    expect(ambiguo).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining(`id ${fila.id}`) });
+    await db.delete(motivos).where(and(eq(motivos.nombre, "Prueba sin dinero"), eq(motivos.tipo, "perdida")));
+
+    const lead = (await db.insert(leads).values({ programId, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: "motivo@retia.test" }).returning())[0];
+    const deal = (await db.insert(deals).values({ programId, leadId: lead.id, etapa: "contactado", motivoId: fila.id }).returning())[0];
+    expect(await filaDePrevia("borrar_valor_de_catalogo", motivo({ valor: "Prueba sin dinero" })))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("ya se usó") });
+    await db.delete(deals).where(eq(deals.id, deal.id));
+    await aplicar("borrar_valor_de_catalogo", motivo({ valor: "Prueba sin dinero" }));
+    expect(await propios("Prueba sin dinero")).toHaveLength(0);
+
+    const rastro = await db.select().from(changeLog).where(and(eq(changeLog.tabla, "motivos"), eq(changeLog.registroId, fila.id)));
+    expect(rastro.length).toBeGreaterThan(5);
+    expect(rastro.every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
+  });
+
+  // Falla si una propiedad inventada se descarta en silencio, o si una plataforma de pago (dinero, fuera del MCP) entra por el catálogo genérico.
+  it("rechaza propiedades que el catálogo no tiene y no acepta el catálogo de plataformas", async () => {
+    expect(await filaDePrevia("agregar_valor_de_catalogo", motivo({ nombre: "X", propiedades: { inventada: true } })))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Propiedades:") });
+    expect(texto(await preparar("agregar_valor_de_catalogo", motivo({ catalogo: "plataformas", nombre: "PayPal" })))).toContain("catalogo");
+    expect(await db.select().from(motivos).where(eq(motivos.nombre, "X"))).toHaveLength(0);
+  });
+
+  // Falla si quien administra con alcance limitado a un programa puede tocar lo global: la server action lo rechaza con `administraGlobal`.
+  it("un gerente con alcance limitado ve la acción pero la escritura global se rechaza", async () => {
+    expect(await claves(tokens.limitado)).toContain("agregar_valor_de_catalogo");
+    expect(await filaDePrevia("agregar_valor_de_catalogo", motivo({ nombre: "No debe entrar" }), tokens.limitado))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("No tienes permiso para administrar la configuración global") });
+    expect(await db.select().from(motivos).where(eq(motivos.nombre, "No debe entrar"))).toHaveLength(0);
+  });
+});
+
+describe("recursos del programa", () => {
+  const recurso = (extra: Record<string, unknown> = {}) => ({ programa_id: programId, titulo: "Guion de la llamada", url: "https://ejemplo.com/guion", ...extra });
+
+  // Falla si el closer con membresía no puede mantener los recursos de su programa por el MCP, si un http se cuela, si reemplazar
+  // pierde el origen mcp (versionar.ts lo escribía fijo como app) o si borrar elimina un recurso con historial.
+  it("un closer crea, reemplaza, desactiva y borra recursos de su programa con rastro mcp, y no toca un programa ajeno", async () => {
+    const [closer] = await db.select().from(users).where(eq(users.email, "closer-532@retia.test"));
+    expect(await claves(tokens.closer)).toEqual(expect.arrayContaining(["crear_recurso", "reemplazar_recurso", "desactivar_recurso", "borrar_recurso"]));
+    expect(texto(await preparar("crear_recurso", recurso({ url: "http://ejemplo.com/guion" }), tokens.closer))).toContain("https://");
+
+    await aplicar("crear_recurso", recurso(), tokens.closer);
+    expect(await filaDePrevia("crear_recurso", recurso(), tokens.closer)).toMatchObject({ se_puede_aplicar: false });
+    await aplicar("reemplazar_recurso", { programa_id: programId, titulo: "guion de la LLAMADA", nueva_url: "https://ejemplo.com/guion-v2" }, tokens.closer);
+    const versiones = await db.select().from(recursos).where(eq(recursos.programId, programId));
+    expect(versiones).toHaveLength(2);
+    expect(versiones.filter((v) => v.vigente).map((v) => v.url)).toEqual(["https://ejemplo.com/guion-v2"]);
+    expect((await rastroDe("recursos")).every((c) => c.origen === "mcp" && c.userId === closer.id)).toBe(true);
+
+    expect(await filaDePrevia("borrar_recurso", { programa_id: programId, titulo: "Guion de la llamada" }, tokens.closer))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("tiene historial") });
+    await aplicar("crear_recurso", recurso({ titulo: "Brochure", url: "https://ejemplo.com/brochure" }), tokens.closer);
+    await aplicar("borrar_recurso", { programa_id: programId, titulo: "Brochure" }, tokens.closer);
+    await aplicar("desactivar_recurso", { programa_id: programId, titulo: "Guion de la llamada" }, tokens.closer);
+    expect((await db.select().from(recursos).where(and(eq(recursos.programId, programId), eq(recursos.vigente, true))))[0]).toMatchObject({ activo: false });
+    expect(await db.select().from(recursos).where(eq(recursos.titulo, "Brochure"))).toHaveLength(0);
+
+    expect(texto(await preparar("crear_recurso", { ...recurso(), programa_id: otroProgramId }, tokens.closer))).toContain("No existe ese programa");
+  });
+
+  // Falla si un closer sin membresía en el programa puede tocar sus recursos (la puerta operativa y `exigirAccesoAlPrograma` deben coincidir).
+  it("quien no vende en el programa no lo ve, aunque la acción esté disponible para su rol", async () => {
+    await db.delete(miembrosPrograma);
+    expect(texto(await preparar("crear_recurso", recurso(), tokens.closer))).toContain("No existe ese programa");
+    expect(await db.select().from(recursos)).toHaveLength(0);
+  });
+});
