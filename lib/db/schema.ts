@@ -371,7 +371,7 @@ export const programs = pgTable(
      * otra redaccion: la plantilla se escribe UNA vez en el programa y cada fuente
      * solo ajusta los campos que su hoja redacta distinto. El mapeo efectivo se
      * combina campo por campo —fuente gana sobre programa, programa sobre el defecto
-     * del codigo— en `lib/sheets/plantilla-lead.ts`.
+     * del codigo— en `lib/ingesta/mapeo-de-columnas.ts`.
      *
      * Nula = el programa no ajusta nada y sus fuentes heredan el defecto. No inventa
      * campos: los campos son fijos en el codigo y lo demas va a `leads.raw`.

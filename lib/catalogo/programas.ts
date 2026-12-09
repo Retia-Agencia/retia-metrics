@@ -6,7 +6,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import type { MapeoColumnas } from "@/lib/sheets/mapeo";
+import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
 import { claveFirmaCalendly, tokenCalendly } from "@/lib/integraciones";

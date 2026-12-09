@@ -4,7 +4,7 @@ import { extraerSetteo } from "@/lib/migracion/extraer-setteo";
 import { extraerLlamadas } from "@/lib/migracion/extraer-llamadas";
 import { extraerEstudiantes } from "@/lib/migracion/extraer-estudiantes";
 import { juntar } from "@/lib/migracion/template";
-import { MapeoInvalidoError } from "@/lib/sheets/mapeo";
+import { MapeoInvalidoError } from "@/lib/ingesta/mapeo-de-columnas";
 
 /**
  * Ticket 078 paso 3 — el extractor, puro sobre matrices. Los encabezados son los REALES de

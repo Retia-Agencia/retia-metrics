@@ -1,6 +1,8 @@
-import { limpiar, normalizarEmail, normalizarTexto, parsearFecha } from "@/lib/sheets/mapeo";
 import type { Calificacion } from "./calificacion";
 import { estadoDesdeTexto } from "./estado";
+import { parsearFecha } from "./fecha-de-celda";
+import { normalizarEmail } from "./identidad";
+import { normalizarTexto } from "./mapeo-de-columnas";
 
 /**
  * El Envio (ADR 0036, tickets 048 y 049): una fila del formulario, parcial o completa,
@@ -148,6 +150,11 @@ const DIGITOS_MINIMOS_TELEFONO = 7;
 export function normalizarTelefono(v: unknown): string | null {
   const digitos = String(v ?? "").replace(/\D/g, "");
   return digitos.length >= DIGITOS_MINIMOS_TELEFONO ? digitos : null;
+}
+
+export function limpiar(v: unknown): string | null {
+  const s = String(v ?? "").trim();
+  return s === "" ? null : s;
 }
 
 /**

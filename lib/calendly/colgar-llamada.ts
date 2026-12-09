@@ -21,7 +21,7 @@ import { moverEtapa, MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { ETAPAS_DE_SETTEO, NOMBRE_DE_PENDIENTE, unaCitaMueveAAgendado } from "@/lib/deals/etapas";
 import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
 import { fechaHoraEnBogota } from "@/lib/format";
-import { normalizarEmail } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
 import { cambiarDuenoDeal } from "@/lib/deals/cambiar-dueno";
 import { tieneEvidenciaDeSetter } from "@/lib/deals/evidencia-de-setter";
 import { registrarNovedadCalendly } from "@/lib/notificaciones-calendly/notificaciones";

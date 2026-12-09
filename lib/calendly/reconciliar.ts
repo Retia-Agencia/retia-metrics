@@ -3,7 +3,7 @@ import { calls, deals, leads, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { tokenCalendly } from "@/lib/integraciones";
 import { vigente } from "@/lib/queries/vigente";
-import { normalizarEmail } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
 import { resolverCitaDeEnvio } from "./resolver-cita";
 import { huellaDeCita, uuidDeHuella, uuidDeHuellaSql } from "./huella";
 import { sueltaPorAsignar } from "./suelta";

@@ -1,6 +1,6 @@
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { diasEntre } from "@/lib/dias-habiles";
-import { MapeoInvalidoError } from "@/lib/sheets/mapeo";
+import { MapeoInvalidoError } from "@/lib/ingesta/mapeo-de-columnas";
 import {
   celda,
   columna,

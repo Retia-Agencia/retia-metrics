@@ -5,7 +5,8 @@
 import { celdaCsv } from "@/lib/deals/csv-deals";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizarTelefono } from "@/lib/ingesta/envio";
-import { MapeoInvalidoError, normalizarEmail } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
+import { MapeoInvalidoError, normalizarTexto } from "@/lib/ingesta/mapeo-de-columnas";
 
 const ENCABEZADOS_CORREO = ["correo", "email", "e-mail", "mail", "correo electronico"] as const;
 const ENCABEZADOS_TELEFONO = ["celular", "telefono", "movil", "phone", "whatsapp", "numero"] as const;
@@ -51,10 +52,6 @@ export interface ResultadoFilaReclamo extends Pick<FilaDeReclamo, "fila" | "corr
   categoria: CategoriaReclamoCsv;
   dealId: string | null;
   detalle: string;
-}
-
-function sinTildes(valor: string): string {
-  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
 function separadorDe(encabezado: string): "," | ";" {
@@ -126,7 +123,7 @@ export function parsearCsvDeReclamo(texto: string): CsvDeReclamo {
   const primeraLinea = limpio.split(/\r?\n/, 1)[0] ?? "";
   const registros = registrosCsv(limpio, separadorDe(primeraLinea));
   const encabezados = registros[0]?.celdas ?? [];
-  const normalizados = encabezados.map(sinTildes);
+  const normalizados = encabezados.map(normalizarTexto);
   const correoIndice = normalizados.findIndex((v) => ENCABEZADOS_CORREO.includes(v as typeof ENCABEZADOS_CORREO[number]));
   const telefonoIndice = normalizados.findIndex((v) => ENCABEZADOS_TELEFONO.includes(v as typeof ENCABEZADOS_TELEFONO[number]));
   if (correoIndice < 0 && telefonoIndice < 0) {

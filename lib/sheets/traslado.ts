@@ -1,6 +1,6 @@
 import { construirEnvio, type EntradaEnvio } from "@/lib/ingesta/envio";
 import type { CampoEnvio } from "@/lib/ingesta/envio";
-import type { MapeoColumnas } from "@/lib/sheets/mapeo";
+import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 
 /**
  * La logica PURA del traslado unico desde Sheets (ticket 111): que pestanas se leen y
@@ -9,7 +9,7 @@ import type { MapeoColumnas } from "@/lib/sheets/mapeo";
  *
  * Lo que NO vive aca, a proposito, porque ya existe: leer la hoja (`lib/sheets/leer.ts`),
  * convertir una fila en `EntradaEnvio` (`entradasDesdeMatriz` en
- * `lib/ingesta/adaptador-sheets.ts`), construir el Envio y aplicar los centinelas
+ * `lib/sheets/adaptador.ts`), construir el Envio y aplicar los centinelas
  * (`construirEnvio`), y escribir por la puerta unica (`ingerirEntradas`). Este modulo
  * solo decide QUE fuentes se trasladan y CUENTA, que es lo que el ticket pide reportar.
  */

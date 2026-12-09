@@ -11,7 +11,7 @@ import {
   type LlamadaHistorica,
 } from "@/lib/deals/historico";
 import { enviosDeOrigenPorLead } from "@/lib/ingesta/envio-de-origen";
-import { normalizarTexto } from "@/lib/sheets/mapeo";
+import { normalizarTexto } from "@/lib/ingesta/mapeo-de-columnas";
 import { usd } from "@/lib/format";
 import { consolidar } from "./consolidar";
 import type { Extraccion, RarezaTemplate, TipoRareza } from "./template";

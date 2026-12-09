@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { combinarMapeo } from "@/lib/sheets/plantilla-lead";
+import { combinarMapeo } from "@/lib/ingesta/mapeo-de-columnas";
 import { MAPEO_FORMULARIO } from "@/lib/sheets/mapeo";
 
 /**
@@ -39,7 +39,7 @@ describe("combinarMapeo", () => {
   });
 
   it("nulos en cualquier nivel no rompen; se usa el defecto de MAPEO_FORMULARIO", () => {
-    const { mapeo } = combinarMapeo(null, null);
+    const { mapeo } = combinarMapeo(null, null, MAPEO_FORMULARIO);
     // Sin fuente ni programa, el mapeo efectivo ES el defecto del codigo.
     expect(mapeo).toEqual(MAPEO_FORMULARIO);
   });

@@ -1,5 +1,4 @@
-import { combinarMapeo } from "@/lib/sheets/plantilla-lead";
-import { MapeoInvalidoError, type MapeoColumnas } from "@/lib/sheets/mapeo";
+import { combinarMapeo, MapeoInvalidoError, type MapeoColumnas } from "./mapeo-de-columnas";
 import type { CampoEnvio } from "./envio";
 import type { MapeoWebhook } from "./adaptador-typeform";
 

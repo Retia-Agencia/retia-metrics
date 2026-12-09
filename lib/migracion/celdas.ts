@@ -1,8 +1,11 @@
-import { limpiar, normalizarEmail, normalizarTexto, parsearFecha } from "@/lib/sheets/mapeo";
+import { limpiar } from "@/lib/ingesta/envio";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
+import { normalizarTexto } from "@/lib/ingesta/mapeo-de-columnas";
+import { parsearFecha } from "@/lib/ingesta/fecha-de-celda";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
 
 /**
- * Como se lee una celda de las pestañas de gestion. Reusa lo de `lib/sheets/mapeo.ts`
+ * Como se lee una celda de las pestañas de gestion. Reusa lo de `lib/ingesta/`
  * (correo, texto, fechas de Bogota con su piso de plausibilidad) y agrega lo que solo la
  * gestion tiene: montos con dos formatos, Si/No escritos a mano y columnas repetidas.
  */

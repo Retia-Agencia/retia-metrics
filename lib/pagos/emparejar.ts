@@ -3,7 +3,7 @@ import { leadContactos, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { resolverIdentidad, type ContactoConocido } from "@/lib/ingesta/identidad";
 import { normalizarTelefono } from "@/lib/ingesta/envio";
-import { normalizarEmail } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
 
 export async function emparejarComprador(db: Db, programId: string, datos: { correo?: string; telefono?: string }) {
   const correo = normalizarEmail(datos.correo); const telefono = normalizarTelefono(datos.telefono);

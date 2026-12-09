@@ -4,7 +4,7 @@ import { comprasPasarela } from "@/lib/db/schema";
 import { EVENTOS_DE_COMPRA_HOTMART, telefonoDelComprador } from "./hotmart";
 import { traducirCompra } from "./traducir";
 import { emparejarComprador } from "./emparejar";
-import { normalizarEmail } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
 import { normalizarTelefono } from "@/lib/ingesta/envio";
 import { PROVEEDORES_DE_PAGO } from "./proveedores";
 

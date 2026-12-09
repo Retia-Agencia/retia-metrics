@@ -125,7 +125,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 - **TODA fecha de este sistema es de Bogotá, con `-05:00` explícito, y se construye solo en cuatro módulos:**
   `lib/format.ts` (instantes, días y hora en TypeScript: `hoyEnBogota`, `instanteDeBogota`, `fechaDeInstanteEnBogota`),
   `lib/dias-habiles.ts` (día de calendario y su aritmética), `lib/queries/hechos/fechas.ts` (el día en SQL) y
-  `parsearFecha` en `lib/sheets/mapeo.ts` (lo que entra de una hoja). Fuera de ellos no se escribe `"America/Bogota"`
+  `parsearFecha` en `lib/ingesta/fecha-de-celda.ts` (lo que entra de una hoja). Fuera de ellos no se escribe `"America/Bogota"`
   ni `T00:00:00-05:00`, ni se arma un `Intl.DateTimeFormat` con esa zona: se llama a la función. `new Date(a, m, d)` y
   `toISOString().slice(0,10)` están PROHIBIDOS para una fecha de negocio: el primero usa la zona del proceso (la máquina
   de un script y una función de Vercel no son la misma) y el segundo da el día en UTC, que de 7 p. m. a medianoche ya es
@@ -380,8 +380,9 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 <a id="sync-de-sheets-retirado"></a>
 - **El sync de Sheets se retiro el 28-sep (ticket 108, decision A6 de `docs/_archivo/plan.md`).** Los leads
   entran solo por el webhook. `sync_runs` se borro en la migracion 0139; su molde de exclusion mutua
-  queda descrito en el ADR 0005. Lo que queda de `lib/sheets/` (lectura, mapeo, `parsearFecha`, dedup, prueba de fuente) sirve
-  para leer una hoja UNA vez: el traslado y la migracion de la etapa 7.
+  queda descrito en el ADR 0005. Lo que queda de `lib/sheets/` (lectura, defecto del formulario, prueba de fuente) sirve
+  para leer una hoja UNA vez: el traslado y la migracion de la etapa 7. La identidad del lead (`normalizarEmail`)
+  y el mapeo de columnas viven en `lib/ingesta/`, y el lint impide importar `lib/sheets` fuera de lo nombrado.
 <a id="deal-central"></a>
 - **El Deal es el objeto central, y `sales` ya no existe (ADR 0037).** Una venta es un deal en
   **Abonado o Completo**, nunca un deal a secas: contar todos los deals infla las ventas y **no

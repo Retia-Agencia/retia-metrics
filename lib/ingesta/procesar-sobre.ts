@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { calls, programs, sobresCrudos, sources } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { normalizarEmail, type MapeoColumnas } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "./identidad";
+import type { MapeoColumnas } from "./mapeo-de-columnas";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { resolverCitaDeEnvio } from "@/lib/calendly/resolver-cita";
 import { uuidInvitadoDelLink } from "@/lib/calendly/cita";

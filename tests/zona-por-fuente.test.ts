@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsearFecha, ZonaHorariaInvalidaError, ZONA_BOGOTA } from "@/lib/sheets/mapeo";
+import { parsearFecha, ZonaHorariaInvalidaError, ZONA_BOGOTA } from "@/lib/ingesta/fecha-de-celda";
 
 /**
  * Ticket 053: una celda de fecha se lee con la zona DE SU FUENTE (`sources.tz_fechas`).

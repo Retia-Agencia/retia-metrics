@@ -4,7 +4,7 @@ import { db } from "../lib/db";
 import { programs, sources, submissions } from "../lib/db/schema";
 import type { Db } from "../lib/db/tipos";
 import { leerPestana } from "../lib/sheets/leer";
-import { entradasDesdeMatriz } from "../lib/ingesta/adaptador-sheets";
+import { entradasDesdeMatriz } from "../lib/sheets/adaptador";
 import { ingerirEntradas, type ResultadoIngesta } from "../lib/ingesta/ingerir";
 import type { EntradaEnvio } from "../lib/ingesta/envio";
 import {

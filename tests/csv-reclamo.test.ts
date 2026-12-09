@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MapeoInvalidoError } from "@/lib/sheets/mapeo";
+import { MapeoInvalidoError } from "@/lib/ingesta/mapeo-de-columnas";
 import {
   csvDeNoReclamados,
   marcarDuplicados,

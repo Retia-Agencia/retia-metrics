@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
 import { sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import type { MapeoColumnas } from "@/lib/sheets/mapeo";
+import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 import { tokensDeHoja } from "@/lib/sheets/tokens-hoja";
 
 /**

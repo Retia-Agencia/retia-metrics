@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  resolverColumnas,
-  MapeoInvalidoError,
-  MAPEO_FORMULARIO,
-  OBLIGATORIOS_FORMULARIO,
-  parsearFecha,
-  normalizarEmail,
-} from "@/lib/sheets/mapeo";
+import { MAPEO_FORMULARIO, OBLIGATORIOS_FORMULARIO } from "@/lib/sheets/mapeo";
+import { resolverColumnas, MapeoInvalidoError } from "@/lib/ingesta/mapeo-de-columnas";
+import { parsearFecha } from "@/lib/ingesta/fecha-de-celda";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
 
 describe("normalizarEmail", () => {
   it("baja a minusculas y recorta", () => {

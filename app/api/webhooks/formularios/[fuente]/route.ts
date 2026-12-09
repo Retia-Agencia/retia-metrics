@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db as dbDeLaApp } from "@/lib/db";
 import { sources } from "@/lib/db/schema";
 import { guardarSobre, marcarSobreConError, type DuenoDelSobre } from "@/lib/ingesta/caja-negra";
-import type { MapeoColumnas } from "@/lib/sheets/mapeo";
+import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 import { procesarSobre, type MotivoProcesado } from "@/lib/ingesta/procesar-sobre";
 import { esProveedorRegistrado, PROVEEDORES } from "@/lib/ingesta/proveedores";
 import { registrarEntrega, type MotivoEntrega } from "@/lib/queries/entregas-webhook";

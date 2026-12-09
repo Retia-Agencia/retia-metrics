@@ -7,7 +7,7 @@ import { moverEtapa, MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { NOMBRE_DE_PENDIENTE, type EtapaDeal, type PendienteDeal } from "@/lib/deals/etapas";
 import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
 import { fechaHoraEnBogota } from "@/lib/format";
-import { normalizarEmail } from "@/lib/sheets/mapeo";
+import { normalizarEmail } from "@/lib/ingesta/identidad";
 import { camposDeInvitadoCalendly, rawDelInvitado, type EventoDeCalendly } from "./evento-webhook";
 import { closerHost } from "./emparejar-llamada";
 import { conjuntoDeEventosDelPrograma, eventoEsDelPrograma } from "./pertenencia";
