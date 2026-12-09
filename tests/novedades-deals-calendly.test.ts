@@ -13,6 +13,7 @@ import { cambiarDuenoDeal, marcarDealVisto } from "@/lib/deals/cambiar-dueno";
 import {
   abrirNovedadCalendly,
   marcarNovedadCalendlyVista,
+  marcarNovedadesCalendlyDelDealVistas,
   novedadesCalendlyDeUsuario,
   registrarNovedadCalendly,
 } from "@/lib/notificaciones-calendly/notificaciones";
@@ -95,3 +96,39 @@ describe("cola personal de Calendly", () => {
   });
 });
 
+describe("abrir la ficha del deal", () => {
+  it("el número sin ver no bajaba al abrir el deal (537): marca las propias sin leer y no toca otro usuario, deal, programa ni las ya leídas", async () => {
+    const ya = new Date("2026-01-02T00:00:00Z");
+    const nuevoDeal = async (pid: string, correo: string) => {
+      const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: pid, emailNormalizado: correo, nombre: correo }).returning();
+      const [deal] = await db.insert(deals).values({ programId: pid, leadId: lead.id, etapa: "agendado", ownerUserId: owner }).returning();
+      const [call] = await db.insert(calls).values({ programId: pid, dealId: deal.id, origen: "calendly", huellaFila: `calendly:${correo}`, resultado: "agendada" }).returning();
+      return { dealId: deal.id, callId: call.id };
+    };
+    const otroDeal = await nuevoDeal(programId, "b@correo.co");
+    const dealOtroPrograma = await nuevoDeal(otroProgramId, "c@correo.co");
+    let n = 0;
+    const fila = (userId: string, pid: string, d: { dealId: string; callId: string }, leidaEn: Date | null = null) =>
+      ({ userId, programId: pid, dealId: d.dealId, callId: d.callId, tipo: "cita_nueva" as const, claveEvento: `k${n++}`, leidaEn });
+    await db.insert(notificacionesCalendly).values([
+      fila(owner, programId, { dealId, callId }),
+      fila(owner, programId, { dealId, callId }),
+      fila(owner, programId, { dealId, callId }, ya),
+      fila(otro, programId, { dealId, callId }),
+      fila(owner, programId, otroDeal),
+      fila(owner, otroProgramId, dealOtroPrograma),
+    ]);
+
+    expect(await marcarNovedadesCalendlyDelDealVistas(db, { dealId, programId, userId: owner })).toBe(2);
+
+    const filas = await db.select().from(notificacionesCalendly);
+    const sinLeer = filas.filter((f) => f.leidaEn === null);
+    expect(sinLeer.map((f) => `${f.userId}:${f.dealId}:${f.programId}`).sort()).toEqual([
+      `${otro}:${dealId}:${programId}`,
+      `${owner}:${otroDeal.dealId}:${programId}`,
+      `${owner}:${dealOtroPrograma.dealId}:${otroProgramId}`,
+    ].sort());
+    expect(filas.filter((f) => f.leidaEn?.getTime() === ya.getTime())).toHaveLength(1);
+    expect(await marcarNovedadesCalendlyDelDealVistas(db, { dealId, programId, userId: owner })).toBe(0);
+  });
+});

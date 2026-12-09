@@ -26,6 +26,7 @@ import { FichaCierre } from "@/components/deals/ficha/ficha-cierre";
 import { FichaSkus } from "@/components/deals/ficha/ficha-skus";
 import { requireSesionReal } from "@/lib/auth/guards";
 import { marcarDealVisto } from "@/lib/deals/cambiar-dueno";
+import { marcarNovedadesCalendlyDelDealVistas } from "@/lib/notificaciones-calendly/notificaciones";
 import { hoyEnBogota } from "@/lib/format";
 import { esIdOpaco } from "@/lib/identificadores";
 import {
@@ -66,13 +67,20 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
   // Una vista suplantada no consume la señal de la persona real. Para el dueño normal,
   // abrir esta ficha es exactamente el gesto que marca el Deal como visto.
   const real = await requireSesionReal();
-  if (real.user.id === session.user.id && ficha.owner?.id === session.user.id) {
-    await marcarDealVisto(db, {
-      dealId: ficha.dealId,
-      programId: programa.id,
-      userId: session.user.id,
-      etiqueta: ficha.lead.nombre ?? ficha.lead.email,
-    });
+  if (real.user.id === session.user.id) {
+    // 537: abrir la ficha también marca vistas las novedades de Calendly del usuario para este deal;
+    // la novedad es del usuario, no del dueño, por eso no exige serlo.
+    await Promise.all([
+      ficha.owner?.id === session.user.id
+        ? marcarDealVisto(db, {
+            dealId: ficha.dealId,
+            programId: programa.id,
+            userId: session.user.id,
+            etiqueta: ficha.lead.nombre ?? ficha.lead.email,
+          })
+        : Promise.resolve(),
+      marcarNovedadesCalendlyDelDealVistas(db, { dealId: ficha.dealId, programId: programa.id, userId: session.user.id }),
+    ]);
   }
   const sinCierreQueMostrar = !hechosDeEscalera.hechos.vendido
     && hechosDeEscalera.hechos.citasAtendidas.length === 0

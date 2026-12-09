@@ -24,7 +24,7 @@ para ESE deal y programa, en una sola sentencia. No vuelve el botón «visto»: 
 El chip «Cambio en Calendly» sigue listando leídas y no leídas, como hoy; lo que baja es el número sin ver.
 
 ## Done cuando
-- [ ] Abrir la ficha marca vistas las novedades propias del deal y no toca las de otro usuario, otro deal u otro programa,
+- [x] Abrir la ficha marca vistas las novedades propias del deal y no toca las de otro usuario, otro deal u otro programa,
       ni las de una sesión en «Ver como» (test).
-- [ ] La razón de `marcar_novedad_vista` en `lib/mcp/cobertura.ts` dice que la app la marca al abrir el deal.
+- [x] La razón de `marcar_novedad_vista` en `lib/mcp/cobertura.ts` dice que la app la marca al abrir el deal.
 - [ ] En main con CI verde y revisión de Codex.
