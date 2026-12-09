@@ -138,6 +138,19 @@ describe("419 E-2: las cifras clave de Comercial", () => {
     expect(cifras.ventasSobreLlamadas.linea).toBeNull();
   });
 
+  it("con citas sin resultado, ventas sobre llamadas dice parcial «N sin resultado» y ventas sobre citas no (su base no depende del resultado)", () => {
+    const cifras = cifrasDelDia({
+      embudo: embudo({ conShow: 6, vendidos: 3, sinMarcar: 4 }),
+      showPorCita: { citasDelDia: 12, citasQueYaDebianOcurrir: 10, realizadas: 6, sinMarcar: 4, porcentaje: 0.6 },
+      explicaciones,
+      contexto,
+    });
+    // Falla si ventasSobreLlamadas vuelve a salir sin «Parcial» aun con citas pasadas sin resultado (ticket 390).
+    expect(cifras.ventasSobreLlamadas.etiquetas).toContain("Parcial");
+    expect(cifras.ventasSobreLlamadas.explicacion.lectura).toContainEqual(["Parcial", "4 sin resultado"]);
+    expect(cifras.ventasSobreCitas.etiquetas).not.toContain("Parcial");
+  });
+
   it("cada valor es el campo de la vista y cada tasa trae las partes del grupo de citas", () => {
     const c = cifrasClaveDeComercial({ embudo: embudo(), explicaciones, contexto });
     expect(c.citas.textoDelValor).toBe("12");
