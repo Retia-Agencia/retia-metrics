@@ -74,9 +74,9 @@ lo que necesita decisión, y al final los refactors con riesgo.
 | 5 | **Hecho el 9-dic (#274).** Borrar lo muerto sin decisión. S-04 no era cierto: los dos archivos `142-nuevas-*` sí corren, importados por otros tests | S-03, S-04, S-07, S-13, P-05 | sí, bajo riesgo | ninguna |
 | 6 | **Hecho el 9-dic ([05-decisiones.md](05-decisiones.md)).** Lista de decisiones para Mani y Daniel | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
 | 7 | **Hecho el 9-dic (#275).** Fechas de Bogotá en sus módulos, con lint | A-08, S-01, S-02, S-16 | sí, bajo riesgo | ninguna |
-| 8 | Identidad del lead fuera de `lib/sheets` | S-05, R-11, R-12 | sí, medio (ingesta) | ninguna; prerrequisito de retirar Sheets |
-| 9 | Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | ninguna (aclarado el 9-dic) |
-| 10 | Romper el ciclo del núcleo de dinero | A-02 | sí, medio (dinero) | ninguna |
+| 8 | **Hecho el 9-dic (#279); ver "Cómo se cerraron los pasos 8, 9 y 10".** Identidad del lead fuera de `lib/sheets` | S-05, R-11, R-12 | sí, medio (ingesta) | ninguna; prerrequisito de retirar Sheets |
+| 9 | **Hecho el 9-dic (#278).** Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | ninguna (aclarado el 9-dic) |
+| 10 | **Hecho el 9-dic (#277).** Romper el ciclo del núcleo de dinero | A-02 | sí, medio (dinero) | ninguna |
 | 11 | Negocio fuera de rutas y componentes; molde único de webhooks y crons | A-06, A-07, A-09, A-10, A-11 | sí, medio | ninguna |
 | 12 | Retiros decididos en el paso 6. Las columnas de la confirmación del ROAS salieron el 9-dic (#276, migración 0182). Quedan la migración de Sheets (tras 082 y 418) y, desde el 19-dic, el cockpit. Lo demás se queda | P-02, P-12, P-13 | sí, con DROP en dos tiempos | las del paso 6 |
 | 13 | Barrido de comentarios por carpeta y métrica explicada en un solo lugar | D-12, D-14 | solo comentarios y textos | ninguna |
@@ -117,12 +117,28 @@ hizo distinto a la propuesta del frente 4:
 | Secciones retiradas de `operations.md` y `structure.md` | Archivadas sin renumerar el resto | El código cita los números de sección |
 | Índice de ADR | El test exige fila por archivo y lo retirado fuera de "Vigentes" | Faltaban 0137, 0141 y 0142, y cuatro reemplazados figuraban vigentes |
 
+### Cómo se cerraron los pasos 8, 9 y 10
+
+Movimientos de código sin cambio de comportamiento. Lo distinto a la propuesta:
+
+| Propuesta | Quedó | Por qué |
+|---|---|---|
+| `normalizarEmail` a `lib/leads/identidad.ts` | `lib/ingesta/identidad.ts` | Ya existía: otro archivo sería un módulo sinónimo |
+| Re-exports durante la migración | Ninguno; todos los importadores cambiaron en el mismo PR | Lo verifica `tsc`, y un re-export conserva el nombre que engaña |
+| `MapeoColumnas` a `mapeo-webhook.ts` | `lib/ingesta/mapeo-de-columnas.ts`, con `combinarMapeo`; las fechas, en `fecha-de-celda.ts` | Lo usan también el catálogo, el CSV de reclamo y la migración |
+| `lib/sheets/mapeo.ts` vacío | Conserva `MAPEO_FORMULARIO` | El lint prohíbe títulos de pregunta en `lib/ingesta` |
+| Una sola función que cargue pantalla y MCP | Piezas compartidas más `resumenDelPrograma` | La pantalla carga por sección y su tope de consultas es exacto |
+
+- **El lint impide importar `lib/sheets`** desde la app, salvo siete excepciones nombradas en `eslint.config.mjs`.
+- **Antes de borrar `lib/sheets` (paso 12):** `lib/archivos/espejo-drive.ts` (respaldo de comprobantes en Drive) usa el cliente de
+  Google de `lib/sheets/auth.ts`. Sale de ahí primero, o el respaldo se rompe.
+- **Para el paso 11:** la tabla semanal, Cumplimiento y el desglose por SKU los leen componentes con sus propios argumentos. Al
+  sacarlos (A-06) usan las mismas piezas que `resumenDelPrograma`; lo señaló Codex al revisar el #278.
+
 ### Qué depende de qué
 
-- **Se puede ya:** 8, 9 y 10, los tres a la vez si hace falta. El índice y el handoff los escribe una sola sesión.
-- **Después de 8, 9 y 10:** 11. Comparte con ellos las rutas de formularios, `components/hub/cuerpo-del-hub.tsx` y
-  `lib/deals/lineas.ts`.
-- **El 12, por partes:** el retiro de Sheets espera el 8, 082 y 418; el cockpit, el 19-dic.
+- **Se puede ya:** 11. El índice y el handoff los escribe una sola sesión.
+- **El 12, por partes:** el retiro de Sheets espera 082 y 418; el cockpit, el 19-dic.
 - **Al final:** 13 (comentarios) y 14 (cortes de archivos), para no reescribir lo que otro paso va a mover o borrar.
 
 ## Decisiones que esperan a alguien (resumen del 9-dic; manda [05-decisiones.md](05-decisiones.md))

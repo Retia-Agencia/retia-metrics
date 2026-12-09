@@ -7,7 +7,7 @@
 
 ```
 Seguimos con el CRM de Retia. Lee AGENTS.md, docs/agents/handoff.md y docs/auditoria-2026-12-09/00-indice.md (sección "Orden único").
-Los pasos 1 a 7 de la limpieza están en main. Sigue el paso 8 (identidad del lead fuera de lib/sheets); el 9 y el 10 pueden ir a la vez.
+Los pasos 1 a 10 de la limpieza están en main. Sigue el paso 11 (negocio fuera de rutas y componentes; molde único de webhooks y crons).
 Código por PR con CI verde; solo docs, directo a main. Ningún test corre en local.
 Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescribe este handoff.
 ```
@@ -30,7 +30,7 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Paso 8 primero: el retiro de Sheets (paso 12) depende de él. El 9 y el 10 pueden ir a la vez; después el 11 |
+| Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Paso 11. Leer antes "Cómo se cerraron los pasos 8, 9 y 10": deja un aviso para el 11 y otro para el 12 |
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 32 abiertos; el estado está en cada archivo |
