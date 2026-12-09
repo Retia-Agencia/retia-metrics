@@ -33,3 +33,6 @@ deben poder hacer todo. La membresía sigue siendo la rotación del equipo (Cale
 - [x] Calendly, round-robin, setter por defecto y captación no cambian.
   *7-dic: el PR #163 no toca Calendly ni round-robin.*
 - [ ] Alejo crea la persona de Tactical Investor en producción.
+  *8-dic (noche), lectura de producción: Alejo no es dueño de ningún deal de Tactical (sus 7 deals son de Comunicate con
+  Confianza, el último del 3-nov); las 6 personas creadas a mano en Tactical el 7-dic son de Andrea Machado. Tiene
+  «Opera como closer» y membresía activa en Tactical. Mensaje para Alejo en el handoff (entrada «Students, roles y configuración»).*

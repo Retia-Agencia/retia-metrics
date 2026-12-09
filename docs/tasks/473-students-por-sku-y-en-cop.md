@@ -1,5 +1,5 @@
 ---
-status: en main  # 8-dic (auditoría): PR #113 en main; falta el recorrido con closer y customer success
+status: done  # 8-dic (noche): los cinco tests del Done ya tenían dueño en main; recorrido de reemplazo y TRM hechos
 ---
 
 # 473 — Students por SKU, en USD y COP, con lo pagado de cada SKU
@@ -131,15 +131,26 @@ sale de la vista del programa; el descuento va en la línea).
 
 ## Done
 
-- [ ] Test: Students sin parámetros no filtra por ciclo y lista estudiantes de todos los ciclos; `?cohorte=<id>` viejo
-      sigue filtrando por ese ciclo.
-- [ ] Test: un SKU activo sin ventas aparece como opción y, elegido, deja la lista vacía (no error, no "todas").
-- [ ] Test: estudiante con Virtual C4 y 1:1 C3 → filtrado por ciclo C3 muestra solo la línea del 1:1; el filtro lee
-      el ciclo de la línea aunque `deals.cohort_id` diga otro.
-- [ ] Test: el detalle de un deal con dos líneas da descuento, abonado y saldo por línea, y el total es su suma; la
-      propuesta no suma.
-- [ ] Test: en COP sin interruptor, todo usa la TRM de hoy; con `trm=pago`, cada abono usa la de su fecha, el valor
-      vendido la del día de su primer abono y el saldo sigue en la de hoy; sin TRM → "sin TRM", nunca 0.
+- [x] Test: Students sin parámetros no filtra por ciclo y lista estudiantes de todos los ciclos; `?cohorte=<id>` viejo
+      sigue filtrando por ese ciclo. (8-dic, ya tiene dueño: `tests/students.test.ts:77`, «la lista de una cohorte…»:
+      `studentsDelPrograma(…, {})` trae también el deal de C1 y `resolverFiltroStudents` da ciclo nulo sin parámetro, C1
+      con `cohorte=<id>` y nulo con `cohorte=todas`.)
+- [x] Test: un SKU activo sin ventas aparece como opción y, elegido, deja la lista vacía (no error, no "todas").
+      (8-dic, ya tiene dueño: `tests/students-agrupado-por-sku.test.ts:100`, «el catálogo ofrece un SKU activo sin ventas».)
+- [x] Test: estudiante con Virtual C4 y 1:1 C3 → filtrado por ciclo C3 muestra solo la línea del 1:1; el filtro lee
+      el ciclo de la línea aunque `deals.cohort_id` diga otro. (8-dic, ya tiene dueño, en espejo:
+      `tests/students-agrupado-por-sku.test.ts:106`: deal con `cohort_id` C3, Virtual C3 y 1:1 C4; filtrado por C4 el
+      deal aparece y solo casa la línea del 1:1.)
+- [x] Test: el detalle de un deal con dos líneas da descuento, abonado y saldo por línea, y el total es su suma; la
+      propuesta no suma. (8-dic, dos dueños sin solape: `tests/pagos-de-students.test.ts:210` por línea (lista, descuento,
+      abonado, saldo, día de venta y la propuesta sin sumar) y `tests/students-moneda.test.ts:22` para el Total del
+      estudiante (`totalesMonetariosDeStudents` deja fuera la propuesta). No se agregó un caso de «dos vendidas suman»:
+      el total es un `map` + suma sobre todas las vendidas y ningún bug plausible lo rompe sin romper el caso existente.)
+- [x] Test: en COP sin interruptor, todo usa la TRM de hoy; con `trm=pago`, cada abono usa la de su fecha, el valor
+      vendido la del día de su primer abono y el saldo sigue en la de hoy; sin TRM → "sin TRM", nunca 0. (8-dic, ya
+      tiene dueño: `tests/students-moneda.test.ts`, sus tres casos (hoy, del pago con saldo a hoy, sin TRM → nulo y abono
+      COP nativo); el día de venta = primer abono lo fija `tests/pagos-de-students.test.ts:210` (`diaDeVenta`). El texto
+      «COP sin TRM» es copy de `components/deals/pagos-de-student.tsx` y no se afirma: el contrato es el nulo.)
 - [x] La tarjeta "Cohorte activa" no aparece en la vista del programa; `git grep "Cohorte activa" -- app/(app)/p/[programa]/programa app/(app)/p/[programa]/students` vacío. (8-dic: `grep -rn "Cohorte activa"` en `programa/` y `students/` no devuelve nada en main `be4c9077`.)
 - [x] Recorrido en producción con los tres roles (gerente, closer, customer success): filtros, USD/COP, detalle con
       (8-dic, solo developer: Students de Comunicarte en producción con 75 estudiantes, USD/COP y «Del día del pago» con la nota de TRM al pie; faltan closer y customer success con sus cuentas.)

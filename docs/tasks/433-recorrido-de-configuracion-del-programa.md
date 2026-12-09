@@ -21,4 +21,6 @@ pendiente abre desplegado. Al final, Activar, habilitado solo con los exigidos l
 - [x] Tracker y `status:` iguales (N9).
   *7-dic: `tests/tracker-coherente.test.ts` verde.*
 
+**8-dic (noche):** Dónde se corre `test:humo` de forma legítima (8-dic, noche): solo contra `npm run dev:local` (base de Docker). No en producción: el login por correo de `dev:local` no existe allí (`lib/db/es-local.ts`) y el humo escribe lo que una página escribe al renderizar (`e2e/humo.spec.ts:13`). No en el CI: `.github/workflows/ci.yml` no tiene job de Playwright. Corre con los usuarios sembrados (`dev@`, `gerente@`, `carlos.closer@`, `pauta@` y `media@retia.local`), escritorio y celular, 6 a 12 min cada uno. Correrlo exige una excepción de Mani a `feedback-loops.md:25`; pregunta hecha el 8-dic.
+
 **14-nov (orquestador):** CI verde en `6b225924` (incluye build). Marcado solo lo que se ve en el código y los tests. Falta con evidencia escrita: `npm run test:humo` y el clic en cada paso con la consola abierta.

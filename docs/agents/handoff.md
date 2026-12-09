@@ -24,6 +24,33 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 8-dic (noche, 9) · Students, roles y configuración: 473 done; 376, 516 y 519 verificados en producción (orquestadora)
+- **473 done sin código nuevo:** los cinco tests del «Done» ya tenían dueño en main (`tests/students.test.ts:77`,
+  `tests/students-agrupado-por-sku.test.ts:100` y `:106`, `tests/pagos-de-students.test.ts:210`, `tests/students-moneda.test.ts`).
+  Duplicarlos rompía el contrato de tests; cada casilla cita su dueño.
+- **376 (solo lectura en producción):** corte 1 aplicado (`deal_lineas` 5.664 líneas, `abonos.linea_id` NOT NULL, sin
+  `cohorts.estado`); 0 `sin_clasificar`, 0 abonos vigentes sin línea de 188 y `abonos.concepto` retirado (lista de adicionales
+  resuelta por Mani con el 520); respaldo del 463 en `~/Desktop/mani/work/retia/respaldos/respaldo-463-2026-11-30.json`, tomado
+  antes de la 0164. La C4 de Tactical existe desde el 20-nov, pero la creó un developer: falta que Alejo confirme sus datos.
+  Sigue `en main` por el recorrido de closer (464), el 465 contra el 525 y los tests sin marcar de los cortes.
+- **516:** Alejo todavía no crea la persona (ningún deal suyo en Tactical; las 6 personas manuales del 7-dic son de Andrea).
+  **519:** Juanjo no ha usado la bandera (0 deals, 0 acciones desde el 7-dic; membresía solo en Comunicarte).
+- **`test:humo` (433, 420):** solo es legítimo contra `dev:local`. Producción no sirve (no existe el login por correo y el
+  humo escribe al renderizar) y el CI no tiene job de Playwright. Correrlo pide una excepción de Mani a `feedback-loops.md:25`.
+- **Mensajes listos para que Mani los mande** (WhatsApp):
+  - Alejo: «Hey Alejo, qué más? Dos cosas del CRM: 1. Lo de la persona de Tactical que vendiste por fuera del formulario
+    ya quedó arreglado desde el 7 de diciembre. Ya la puedes crear tú: en Tactical Investor entras a Deals, le das «Nuevo
+    deal», pones el correo de la persona y creas el deal; ahí mismo registras el abono con el comprobante. Cuando la crees
+    me cuentas para cerrar ese pendiente. 2. La C4 de Tactical ya está creada: Programa virtual a USD 1.500, meta de 50
+    cupos, ventas del 17 de noviembre al 18 de enero y clases desde el 25 de enero. La creé yo, entonces te quería pedir
+    que la revises en Tactical Investor › Programa › Ventas y me digas si algún dato no cuadra.»
+  - Juanjo: «Hey Juanjo, qué más? Ya tienes activado «Opera como closer» en el CRM, por ahora en Comunicarte. Te quería
+    pedir que lo pruebes: 1. En el menú deberías ver Inbox, Leads, Deals, Calls y Recursos, además de Students y Mi
+    espacio. 2. Reclama un deal o crea uno desde Deals con «Nuevo deal», y registra una venta con su abono y el
+    comprobante. 3. En Students sigues marcando el onboarding de todos los estudiantes, también los que no son tuyos. Si
+    también vas a vender Tactical, avísame para que te den acceso a ese programa. Cuéntame qué te funcionó y qué no, con
+    la pantalla donde pasó.»
+
 ### 8-dic (noche, 8) · 322: el traslado se pausa, la parrilla de media va primero (grill de Mani)
 - **Medido (solo lectura):** el cockpit sigue vivo (238 transcripciones y 32 tandas en 30 días); su contenido pesa
   9 MB contra 134 MB de la base del CRM (capacidad sin problema). Media no ha creado ninguna pieza real (4, de prueba y

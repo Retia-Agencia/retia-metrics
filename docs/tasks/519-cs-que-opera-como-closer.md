@@ -70,3 +70,7 @@ atribución.
 - Recorrido como CS con la bandera (vista de developer) en claro, oscuro y 375 px: menú, Inbox, ficha del deal,
   Students.
 - Lint, typecheck y CI en verde. Después del merge, Mani enciende la bandera de Juanjo en Ajustes › Usuarios.
+
+**8-dic (noche), lectura de producción:** Juanjo tiene la bandera encendida y membresía activa solo en Comunicarte; no
+es dueño de ningún deal y no ha hecho ninguna acción en el CRM desde el 7-dic. Falta su confirmación; mensaje en el handoff
+(entrada «Students, roles y configuración»).

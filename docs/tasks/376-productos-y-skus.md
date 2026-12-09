@@ -3,7 +3,7 @@ id: 376
 etapa: deals
 serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-13) · ADR 0137 (reemplaza el 0113) · ADR 0012, 0037, 0065, 0123, 0125, 0136"
 depends: [377, 369]
-status: en main  # 8-dic (auditoría): cortes 459 a 465 en main, 463 incluida (0164); faltan recorridos en producción con un closer y G2
+status: en main  # 8-dic (auditoría): cortes 459 a 465 en main, 463 incluida (0164) · 8-dic (noche): migración, sin_clasificar, adicionales y respaldo verificados; faltan el recorrido de closer (464), 465 contra el 525, que Alejo confirme la C4 y los tests sin marcar de cada corte
 ---
 
 # 376 — Productos y SKUs: qué compró cada persona
@@ -116,7 +116,8 @@ Nombres orientativos; respetar las convenciones de `docs/agents/convenciones.md`
    el lugar natural para mapear oferta → SKU más adelante.
 
 **Done del corte 1**
-- [ ] Migración aplicada en producción con el ok de Mani.
+- [x] Migración aplicada en producción con el ok de Mani. (8-dic, lectura de producción: `deal_lineas` existe con
+      5.664 líneas, `abonos.linea_id` es NOT NULL y `cohorts.estado` ya no existe.)
 - [ ] Test de paridad (pglite, ADR 0020) sobre una copia de los datos: caja, Vendido, Recaudado, Por cobrar, Ventas,
       cupos y metas por programa y cohorte **idénticos** antes y después; la única diferencia permitida son los
       adicionales, reportados con su monto.
@@ -126,7 +127,9 @@ Nombres orientativos; respetar las convenciones de `docs/agents/convenciones.md`
 - [ ] Test: un SKU de otro programa no entra a un deal (la base lo rechaza).
 - [ ] Test: abono a cualquier línea → Ganado parcial; todas las vendidas en 0 → Ganado completo; una propuesta sin
       abono no impide el completo; anular recalcula.
-- [ ] Lista de adicionales entregada a Mani.
+- [x] Lista de adicionales entregada a Mani. (8-dic: Mani decidió cada adicional el 7-dic y `scripts/520-retirar-adicionales.ts
+      --aplicar` corrió con su ok (los 3 `adicional` pasaron a `ticket`, handoff «7-dic · Pedido de Juanjo»). En producción
+      `abonos.concepto` ya no existe, hay 0 SKUs `sin_clasificar` y 0 abonos vigentes sin línea de 188.)
 
 ### Después del corte 1: el SKU reemplaza todo (ADR 0139, 20-nov)
 
@@ -191,7 +194,7 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
 - [ ] Test: crear Virtual C4 con N nuevo crea el ciclo con su ventana; con ventana que choca → 400 y no queda nada.
 - [ ] Test: el código sale `tactical_investor_uno_a_uno_c3` desde "Uno a Uno" y "uno a uno" (mismo slug).
 - [ ] Test de paridad: cupos, comisión y metas por programa y cohorte idénticos antes y después de la migración.
-- [x] Gerencia crea la C4 de Tactical en producción desde el popup antes del 15-dic. (8-dic, lectura de producción: existe `tactical_investor_programa_virtual_c4`, activo y predeterminado.)
+- [x] Gerencia crea la C4 de Tactical en producción desde el popup antes del 15-dic. (8-dic, lectura de producción: existe `tactical_investor_programa_virtual_c4`, activo y predeterminado.) (8-dic, noche: la creó un developer el 20-nov, no gerencia (`change_log`); USD 1.500, meta 50 cupos, ventas 17-nov a 18-ene, clases desde el 25-ene. Falta solo que Alejo confirme esos datos: mensaje en el handoff, entrada «Students, roles y configuración».)
 
 #### 460 — Líneas en la ficha del deal y abono por línea (antes corte 2, pasos 2, 3, 5 y 6)
 
@@ -257,7 +260,10 @@ respaldo de lo que tenía datos (ADR 0131), y la aplica con el ok de Mani.
 
 **Done**
 - [x] `git grep` de las cinco columnas y de `productos` vacío fuera de `drizzle/`. (8-dic: `lib/db/schema.ts` ya no tiene `ticket_usd`, `precio_usd` ni `productos`; `comision_porcentaje` queda solo en `skus` y `deal_lineas`; migración 0164, #73 `8cff9556`.)
-- [ ] Respaldo de los valores retirados guardado antes de aplicar.
+- [x] Respaldo de los valores retirados guardado antes de aplicar. (8-dic: `~/Desktop/mani/work/retia/respaldos/respaldo-463-2026-11-30.json`,
+      fuera del repo, generado por `scripts/respaldo-463.ts` el 30-nov a las 14:03 de Bogotá: 6 productos, 13 SKUs con su
+      producto, 5 programas, 12 cohortes y 94 deals con comisión. El script falla sin escribir si una columna ya no
+      existe, así que corrió con la 0164 todavía sin aplicar.)
 
 #### 464 — El ciclo del deal lo define su SKU; SKUs predeterminados (ADR 0140)
 
