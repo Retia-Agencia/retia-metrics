@@ -5,16 +5,15 @@ import type { CorteResuelto } from "@/lib/pauta/corte-de-pauta";
  * `CifraDeMetrica`; no consulta la base ni recalcula el ROAS. Módulo PURO.
  */
 import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
-import { fechaCorta, num, pct } from "@/lib/format";
-import { armarCifra, formatearValor, type CifraDeMetrica } from "@/lib/metricas/cifra";
+import { num, pct } from "@/lib/format";
+import { armarCifra, type CifraDeMetrica } from "@/lib/metricas/cifra";
 import { explicacionDe } from "@/lib/metricas/explicacion";
 import { estadoDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import { etiquetaDeSemana } from "@/lib/pauta/csv-tabla-semanal";
-import type { ProyeccionDeRoas, ProyeccionGuardada } from "@/lib/queries/proyeccion-roas";
+import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 
 export interface EntradaDeCifrasDeProyeccion {
   proyeccion: ProyeccionDeRoas;
-  historial: readonly ProyeccionGuardada[];
   objetivos: readonly ObjetivoDeCohorte[];
   hoy: string;
   programa?: string;
@@ -22,13 +21,7 @@ export interface EntradaDeCifrasDeProyeccion {
   cohorte?: string;
 }
 
-const veces = (n: number) => formatearValor("veces", n);
 const citas = (n: number) => `${num(n)} ${n === 1 ? "cita" : "citas"}`;
-
-/** La última proyección que ya tiene lo real al lado: la que dice si el modelo acierta. */
-function ultimaConfirmada(historial: readonly ProyeccionGuardada[]): ProyeccionGuardada | null {
-  return [...historial].filter((h) => h.roasReal !== null).sort((a, b) => b.dia.localeCompare(a.dia))[0] ?? null;
-}
 
 export function cifrasDeProyeccion(e: EntradaDeCifrasDeProyeccion): { aHoy: CifraDeMetrica; proyectado: CifraDeMetrica } {
   const p = e.proyeccion;
@@ -59,7 +52,6 @@ export function cifrasDeProyeccion(e: EntradaDeCifrasDeProyeccion): { aHoy: Cifr
     linea: pendientes,
   });
 
-  const confirmada = ultimaConfirmada(e.historial);
   const supuestos = p.valor === null ? [] : p.supuestos.porCloser.map((s): readonly [string, string] => [
     s.closer ?? "Sin closer",
     `${citas(s.citas)} pendientes: se presenta ${pct(s.pShow!)} y compra ${pct(s.pCierre!)}`
@@ -76,16 +68,8 @@ export function cifrasDeProyeccion(e: EntradaDeCifrasDeProyeccion): { aHoy: Cifr
     periodo,
     filtros,
     enCurso,
-    linea: confirmada
-      ? {
-        antes: `Proyectado el ${fechaCorta(confirmada.dia)}: `,
-        cifra: confirmada.roasProyectado === null ? "—" : veces(confirmada.roasProyectado),
-        despues: ` · real: ${veces(confirmada.roasReal!)}`,
-      }
-      : undefined,
     notas: [
       ...(e.corte ? [["Proyección", "Las citas pendientes de este corte se proyectan con las tasas históricas del programa completo."] as const] : []),
-      ...(confirmada ? [["Proyectado y real", `El ${fechaCorta(confirmada.dia)} se proyectó ${confirmada.roasProyectado === null ? "«—»" : veces(confirmada.roasProyectado)}; cuando ocurrieron esas citas, el ROAS fue ${veces(confirmada.roasReal!)}. Sirve para saber cuánto creerle a la proyección.`] as const] : []),
       ...supuestos,
     ],
   });

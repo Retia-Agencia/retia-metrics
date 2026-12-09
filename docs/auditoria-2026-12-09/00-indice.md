@@ -72,13 +72,13 @@ lo que necesita decisión, y al final los refactors con riesgo.
 | 3 | **Hecho el 9-dic (#271).** Guardianes de capa y raíz de `lib/` cerrada en lint, con 46 archivos exentos nombrados: al cerrar A-02, A-06, A-07, A-09, A-11 o A-13 se borra su línea de `eslint.config.mjs` | A-17 | `eslint.config.mjs` | ninguna |
 | 4 | **Hecho el 9-dic; ver "Cómo se cerró el paso 4".** Archivo histórico de docs, handoff reescrito, tickets cerrados fuera, índice de ADR verificado, y las reglas que el paso 2 dejó esperando | D-01, D-02, D-06, D-07, D-08 (resto de `docs/`), D-09, D-11, D-15, D-16, D-19, D-20 | docs y un test | ninguna (varios docs los leen tests: ver advertencias del frente 4) |
 | 5 | Borrar lo muerto sin decisión | S-03, S-04, S-07, S-13, P-05 | sí, bajo riesgo | ninguna |
-| 6 | **Hecho el 9-dic, salvo la 10 ([05-decisiones.md](05-decisiones.md)).** Lista de decisiones para Mani y Daniel | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
+| 6 | **Hecho el 9-dic ([05-decisiones.md](05-decisiones.md)).** Lista de decisiones para Mani y Daniel | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
 | 7 | Fechas de Bogotá en sus módulos, con lint | A-08, S-01, S-02, S-16 | sí, bajo riesgo | ninguna |
 | 8 | Identidad del lead fuera de `lib/sheets` | S-05, R-11, R-12 | sí, medio (ingesta) | ninguna; prerrequisito de retirar Sheets |
 | 9 | Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | ninguna (aclarado el 9-dic) |
 | 10 | Romper el ciclo del núcleo de dinero | A-02 | sí, medio (dinero) | ninguna |
 | 11 | Negocio fuera de rutas y componentes; molde único de webhooks y crons | A-06, A-07, A-09, A-10, A-11 | sí, medio | ninguna |
-| 12 | Retiros decididos en el paso 6. Quedan la migración de Sheets (tras 082 y 418), la confirmación del ROAS proyectado (decisión 10) y, desde el 19-dic, el cockpit. Lo demás se queda | P-02, P-12, P-13 | sí, con DROP en dos tiempos | las del paso 6 |
+| 12 | Retiros decididos en el paso 6. Quedan la migración de Sheets (tras 082 y 418), el `DROP` de `confirmada_en` y `roas_real` en `proyecciones_roas` (el código ya no las usa, decisión 10) y, desde el 19-dic, el cockpit. Lo demás se queda | P-02, P-12, P-13 | sí, con DROP en dos tiempos | las del paso 6 |
 | 13 | Barrido de comentarios por carpeta y métrica explicada en un solo lugar | D-12, D-14 | solo comentarios y textos | ninguna |
 | 14 | Cortes de archivos grandes, `paginas.test.ts` sin mocks propios, guardianes al lint | S-08, S-09, S-10, S-18, S-19, A-03, A-12 | sí | ninguna |
 
@@ -135,6 +135,6 @@ hizo distinto a la propuesta del frente 4:
 
 ## Decisiones que esperan a alguien (resumen del 9-dic; manda [05-decisiones.md](05-decisiones.md))
 
-- **Mani:** confirmar la 10 (ROAS proyectado). Por hacer: el levantamiento de media (19-dic), la evaluación de Calendly (23-dic),
+- **Mani:** nada por responder. Por hacer: el levantamiento de media (19-dic), la evaluación de Calendly (23-dic),
   preguntarle al equipo qué quiere en Recursos, y cerrar 082 y 418.
 - **Dani Rodríguez vía Mani:** el Excel del 418.

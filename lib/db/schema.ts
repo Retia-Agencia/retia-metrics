@@ -2719,9 +2719,8 @@ export const gastoPauta = pgTable(
 /**
  * Una proyeccion del ROAS guardada con su fecha (ticket 375, ADR 0115 N3). El cron diario escribe una por
  * programa y dia: el periodo es el mes en curso de Bogota hasta ese dia (`desde`..`hasta`, fijos), con el
- * ROAS a hoy y el proyectado. Cuando la ultima cita pendiente tiene resultado se recalcula el MISMO rango y
- * se guarda `roas_real`: la pantalla muestra "Proyectado el 6-nov: 2,4x · Real: 2,1x". Nunca se reescribe
- * `roas_proyectado` despues: una proyeccion que cambia al verla no sirve para confirmarla.
+ * ROAS a hoy y el proyectado. Nunca se reescribe `roas_proyectado` despues: una proyeccion que cambia al
+ * verla no sirve para compararla. `confirmada_en` y `roas_real` ya no se usan y salen con su migracion (ADR 0126).
  * Todo monto en USD; un ROAS que no se pudo calcular es NULL con su `motivo`, nunca un cero.
  */
 export const proyeccionesRoas = pgTable(
@@ -2742,7 +2741,7 @@ export const proyeccionesRoas = pgTable(
     /** Por que el proyectado es NULL (gasto parcial, sin muestra...). Nulo cuando se calculo. */
     motivo: text("motivo"),
     citasPendientes: integer("citas_pendientes").notNull().default(0),
-    /** Hora de la ultima cita pendiente: cuando pasa, la proyeccion se puede confirmar. */
+    /** Hora de la ultima cita pendiente: desde ahi se puede comparar con lo real. */
     ultimaCitaEn: timestamp("ultima_cita_en", { withTimezone: true }),
     /** Las probabilidades usadas, por closer, con su muestra y si cayo a la tasa del programa. */
     supuestos: jsonb("supuestos").notNull().default({}),
