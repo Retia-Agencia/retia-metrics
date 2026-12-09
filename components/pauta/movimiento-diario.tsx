@@ -1,28 +1,22 @@
-import { corteSinElCanalMeta, universoDelCorte, corteSinDetalleDeHoy, esCanalSinGasto, ROTULO_COSTO_HISTORICO_NO_DISPONIBLE, ROTULO_GASTO_SOLO_META, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
+import { universoDelCorte, corteSinDetalleDeHoy, esCanalSinGasto, ROTULO_COSTO_HISTORICO_NO_DISPONIBLE, ROTULO_GASTO_SOLO_META, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import type { JSX } from "react";
 import { InterruptoresDeGrafica } from "@/components/graficas/interruptores";
 import { crearModeloGrafica, type ExplicacionDeSerie, type SerieDeGrafica } from "@/components/graficas/contrato";
 import { GraficaConExplicacion } from "@/components/graficas/grafica-con-explicacion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { db } from "@/lib/db";
 import { cop, fecha, num, usd } from "@/lib/format";
-import { leerCumplimientoDeCohorte } from "@/lib/metas/cumplimiento-de-cohorte";
+import type { LecturasDeResultadosDePauta } from "@/lib/hub-programa/cargar-datos-de-pauta";
 import { explicacionDe, VARIANTES_DE_PAUTA } from "@/lib/metricas/explicacion";
 import type { ClaveRegistrada } from "@/lib/metricas/registro";
 import type { PeriodoResuelto } from "@/lib/periodo";
-import * as agenda from "@/lib/queries/hechos/agenda";
 import type { PuntoDiarioPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
-import { costoPorAgendaDeVentana } from "@/lib/semaforo/costo-por-agenda";
 import {
-  configDeGraficaEnOrigen,
   desplazarAlEjeDeA,
   etiquetaDeTramo,
-  pasoPorDefecto,
-  tramosDe,
   valoresPorTramo,
   type ConfigDeGrafica,
-  type Tramo,
 } from "@/lib/series-pasos";
+import { CLAVE_GRAFICA_DIARIA } from "@/lib/pauta/grafica-diaria";
 import { VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 
 /**
@@ -31,11 +25,8 @@ import { VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
  * suma cada celda), así que no vuelve a contar nada; solo las agendas de Meta, que la tabla da por semana, se leen
  * por tramo con el mismo `costoPorAgendaDeVentana`. Toda serie abre su explicación al hacer clic en un punto.
  */
-const CLAVE_GRAFICA_DIARIA = "pauta-diaria";
 const UNIDADES_DE_LA_GRAFICA = ["inversion", "cupos", "plata"] as const;
 const PASOS_DE_LA_GRAFICA = ["dia", "semana"] as const;
-/** Más tramos que esto no se piden a Meta uno por uno: la serie de agendas de Meta se omite y la gráfica lo dice. */
-const TRAMOS_MAXIMOS_SEGUN_META = 45;
 
 const SERIE = {
   inversion: VOCABULARIO_PAUTA_SEMANAL.inversion,
@@ -52,50 +43,27 @@ function acumular(valores: Array<number | null>, forma: ConfigDeGrafica["forma"]
   return valores.map((valor) => valor === null ? null : (total += valor));
 }
 
-async function agendasSegunMeta(p: PropsMovimiento, tramos: readonly Tramo[]): Promise<Array<number | null> | null> {
-  if (tramos.length > TRAMOS_MAXIMOS_SEGUN_META) return null;
-  const costos = await Promise.all(tramos.map((tramo) => costoPorAgendaDeVentana(db, {
-    programId: p.programId, desde: tramo.desde, hasta: tramo.hasta, cohorteId: p.cohorteId, corte: corteSinElCanalMeta(p.corte),
-  })));
-  return costos.map((costo) => costo.agendasMeta);
-}
-
 interface PropsMovimiento {
-  programId: string;
+  /** La configuración, los tramos y las lecturas de la gráfica, ya hechos por el cargador de la página. */
+  datos: LecturasDeResultadosDePauta["grafica"];
   programa?: string;
   cohorte?: string;
   rango: { desde: string; hasta: string };
   periodo: PeriodoResuelto;
   origen: string;
   hoy: string;
-  cohorteId: string | null;
   corte?: CorteResuelto | null;
   dias: PuntoDiarioPautaSemanal[];
 }
 
-export async function MovimientoDiario(p: PropsMovimiento): Promise<JSX.Element> {
-  const config = configDeGraficaEnOrigen(p.origen, CLAVE_GRAFICA_DIARIA, {
-    unidad: "inversion",
-    paso: pasoPorDefecto(p.rango) === "dia" ? "dia" : "semana",
-    forma: "paso",
-  });
-  if (config.paso === "mes") config.paso = "semana";
-  if (config.unidad !== "cupos" && config.unidad !== "plata") config.unidad = "inversion";
-  const tramos = tramosDe(p.rango, config.paso, p.hoy);
+export function MovimientoDiario(p: PropsMovimiento): JSX.Element {
+  const { config, tramos, cumplimiento, anterior, segunMeta } = p.datos;
   const porDia = <K extends keyof PuntoDiarioPautaSemanal>(campo: K) =>
     new Map(p.dias.flatMap((punto) => typeof punto[campo] === "number" ? [[punto.dia, punto[campo] as number] as const] : []));
   const serie = (campo: "inversionCop" | "agendas" | "ventas" | "vendidoUsd") => valoresPorTramo(porDia(campo), tramos, config.forma);
 
   const { corte } = p;
   const sinDetalleDeMeta = corteSinDetalleDeHoy(corte);
-  const [cumplimiento, anterior, segunMeta] = await Promise.all([
-    leerCumplimientoDeCohorte(p.programId, p.cohorteId, p.hoy),
-    p.periodo.b && config.unidad !== "plata"
-      ? (corte ? agenda.agendasPorDiaDelCorte(db, { programId: p.programId, ...p.periodo.b, cohorteId: p.cohorteId, corte })
-        : agenda.agendasDePauta(db, { programId: p.programId, rango: p.periodo.b, cohorteId: p.cohorteId }))
-      : Promise.resolve(null),
-    config.unidad === "cupos" && !sinDetalleDeMeta ? agendasSegunMeta(p, tramos) : Promise.resolve(null),
-  ]);
 
   const series: SerieDeGrafica[] = [];
   if (config.unidad === "inversion") {

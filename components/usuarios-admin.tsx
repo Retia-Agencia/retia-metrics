@@ -13,6 +13,7 @@ import { sinTildes } from "@/lib/busqueda-sin-tildes";
 import { cn } from "@/lib/utils";
 import { fecha, fechaDeInstanteEnBogota } from "@/lib/format";
 import { clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
+import type { UsuarioVista } from "@/lib/ajustes/usuarios/tipos";
 import {
   crearUsuarioAccion,
   agregarWhatsappDeUsuarioAccion,
@@ -32,31 +33,6 @@ import {
  * desde la base (no hay ningun literal de programa aca — ADR 0012). Las mutaciones
  * son server actions que ya enforzan `requireRole("gerente")` en el servidor.
  */
-
-export interface UsuarioVista {
-  id: string;
-  email: string;
-  nombre: string | null;
-  rol: Rol;
-  operaComoCloser: boolean;
-  closerId: string | null;
-  activo: boolean;
-  /** Programas donde tiene membresia activa. */
-  programas: string[];
-  /** Alcance explicito de un gerente o paid trafficker; vacio = todos. */
-  programasQueVe: string[];
-  whatsapps: string[];
-  /** Instante de creacion, ISO. */
-  creadoEn: string;
-  conexionesIa: Array<{
-    id: string;
-    clienteNombre: string;
-    scopeEtiqueta: string;
-    creado: string;
-    ultimoUso: string;
-    vence: string;
-  }>;
-}
 
 type FiltroPrograma = "todos" | "sin_programa" | (string & {});
 type FiltroEstado = "activos" | "inactivos" | "todos";

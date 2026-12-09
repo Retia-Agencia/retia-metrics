@@ -8,7 +8,7 @@ import { crearPiezaAccion } from "@/app/(app)/media/acciones";
 import { campanaDePieza } from "@/lib/atribucion/campana-de-pieza";
 import { sanearUtm } from "@/lib/atribucion/sanear-utm";
 import { BloqueDeLink, DialogoDeMedia, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
-import type { OpcionesDeMedia } from "./tipos";
+import type { OpcionesDeMedia } from "@/lib/media/tipos-de-vista";
 
 /**
  * "Agregar pieza": el formulario y, al crear, la confirmacion DENTRO del mismo pop-up (el link

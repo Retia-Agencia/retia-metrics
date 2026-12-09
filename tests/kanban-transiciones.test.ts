@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapaDeTransiciones } from "@/lib/deals/mapa-transiciones";
-import { camposDeDialogo, type FlechaCliente } from "@/components/deals/transiciones";
+import { camposDeDialogo, type FlechaCliente } from "@/lib/deals/transiciones-cliente";
 
 /**
  * Ticket 069 y 142: el mapa que el servidor le pasa al cliente sale de

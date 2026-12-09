@@ -1,4 +1,3 @@
-import { after } from "next/server";
 import type { ReactNode } from "react";
 import { ComisionPorCloser } from "@/components/dashboard/comision-por-closer";
 import { ConfiguracionHoy } from "@/components/dashboard/configuracion-hoy";
@@ -10,17 +9,17 @@ import { DashboardPrograma } from "@/components/dashboard-programa";
 import { PautaProyeccion } from "@/components/pauta-proyeccion";
 import { SemaforoDelPrograma } from "@/components/semaforo/semaforo-del-programa";
 import { LISTAS_DE_LA_TABLA_SEMANAL, TablaSemanalDePauta } from "@/components/pauta/tabla-semanal";
+import { MovimientoDiario } from "@/components/pauta/movimiento-diario";
 import { QueTraeVentas } from "@/components/pauta/que-trae-ventas";
 import { SinOrigen } from "@/components/pauta/sin-origen";
 import { DondeSeVaLaGente } from "@/components/pauta/embudo-del-formulario";
-import { db } from "@/lib/db";
 import { fecha } from "@/lib/format";
 import { cifrasComercialesDelPrograma, cifrasDeDineroDelPrograma, cifrasDeObjetivosDelPrograma } from "@/lib/hub-programa/cifras-del-programa";
-import { cargarDatosDelHubDelPrograma, type DatosDelHubDelPrograma, type EntradaDeDatosDelHubDelPrograma, type SeccionDelHubDelPrograma } from "@/lib/hub-programa/cargar-datos";
+import type { DatosDeLaPantallaDelHub } from "@/lib/hub-programa/cargar-datos-de-pauta";
 import { capacidadParaMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import { rangoDeLaSemana, type DatosDeObjetivos } from "@/lib/queries/objetivos";
 import { urlDeLista } from "@/lib/queries/vista-metrica";
-import { cohorteDeLaPauta, type ContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
+import { cohorteDeLaPauta, type ContextoDeVista } from "@/lib/queries/vista-dashboard";
 import type { PeriodoResuelto } from "@/lib/periodo";
 import { veEquipoComercial } from "@/lib/auth/roles";
 import { rutaDePrograma } from "@/lib/nav";
@@ -30,14 +29,11 @@ import { detalleDePuntoAccion } from "@/app/(app)/p/[programa]/hub/acciones-graf
 import { evidenciaDeCeldaSemanalAccion } from "@/app/(app)/p/[programa]/hub/acciones-tabla-semanal";
 import { type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { pasoDeTablaDePauta } from "@/lib/queries/hechos/pauta-semanal";
-import { cargarEmbudoComercialPorPauta, type NivelDeEmbudoComercial } from "@/lib/queries/embudo-comercial-por-pauta";
+import type { NivelDeEmbudoComercial } from "@/lib/queries/embudo-comercial-por-pauta";
 import { filasDeLaTablaDelEmbudo, type EnlaceDeCelda } from "@/lib/pauta/cifras-del-embudo-comercial";
 import { VER_POR_ORIGEN, verPorOrigen, type VerPorOrigen } from "@/lib/pauta/cifras-de-origen";
-import { debeSincronizarDesdeElHub, sincronizarDiaEnCurso } from "@/lib/pauta/dia-en-curso";
-import { tokensMeta } from "@/lib/integraciones";
 import { urlConSeccion } from "@/components/layout/pestanas";
 import { ROTULO_DIAGNOSTICO_SIN_CORTE, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
-import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 
 type ConfiguracionCrudaDeHoy = NonNullable<Awaited<ReturnType<typeof import("@/lib/queries/configuracion-de-hoy").leerConfiguracionDeHoy>>>;
@@ -67,39 +63,32 @@ function datosParaConfiguracionHoy(configuracion: ConfiguracionCrudaDeHoy, objet
 
 /**
  * El cuerpo de una pestaña: lo pesado. Llega por streaming detrás de `<Suspense>` mientras la cabecera
- * ya está pintada. Pauta y Origen no necesitan `armarVistaDelDashboard` (sus consultas son propias y solo
+ * ya está pintada. No consulta la base: la página arranca la carga (`cargarDatosDeLaPantallaDelHub`) sin esperarla y
+ * aquí solo se espera. Pauta y Origen no necesitan `armarVistaDelDashboard` (sus consultas son propias y solo
  * leen el periodo del contexto), así que no esperan las ~40 consultas de cifras.
  */
 export async function CuerpoDelHub({
-  rol, programa, busqueda, seccion, hoy, ventanaRitmo,
-  entradaDeVista, contexto, datosDeObjetivos, origen, configurar, norte, corte, base, datosCargados,
+  rol, programa, busqueda, hoy, ventanaRitmo,
+  contexto, datosPendientes, origen, norte, corte, base,
 }: {
   rol: Awaited<ReturnType<typeof rolDeVista>>;
   programa: { id: string; slug: string; nombre: string };
   busqueda: Record<string, string | string[] | undefined>;
   corte: CorteResuelto | null;
-  seccion: SeccionDelHubDelPrograma;
   hoy: string;
   ventanaRitmo: ReturnType<typeof ventanaRitmoDeUrl>;
-  entradaDeVista: EntradaDeVista;
   contexto: ContextoDeVista;
-  datosDeObjetivos: Promise<DatosDeObjetivos> | null;
+  datosPendientes: Promise<DatosDeLaPantallaDelHub>;
   origen: string;
-  configurar: { hrefBase: string; origen: string } | null;
   norte: ReactNode;
   base: string;
-  datosCargados?: DatosDelHubDelPrograma;
 }) {
   const slug = programa.slug;
   const veEquipo = veEquipoComercial(rol);
-  const entradaDelCargador = {
-    programa, rol, busqueda, seccion, hoy, ventanaRitmo,
-    entradaDeVista, contexto, datosDeObjetivos, origen, configurar, corte,
-  };
-  if (seccion === "pauta") {
+  const datos = await datosPendientes;
+  if (datos.seccion === "pauta") {
     return (
       <SeccionPauta
-        programId={programa.id}
         programaNombre={programa.nombre}
         slug={slug}
         rango={contexto.seleccion.rango}
@@ -112,15 +101,11 @@ export async function CuerpoDelHub({
         cohorteCodigo={contexto.filtroDeCohorte.elegida?.codigo ?? null}
         puedeAbrirLista={veEquipo}
         listasQueAbre={LISTAS_DE_LA_TABLA_SEMANAL.filter((metrica) => capacidadParaMetrica({ metrica, tieneOrigen: true })(rol))}
-        entradaDelCargador={entradaDelCargador}
         base={base}
-        datosCargados={datosCargados}
+        datos={datos}
       />
     );
   }
-
-  const datos = datosCargados ?? await cargarDatosDelHubDelPrograma(db, entradaDelCargador);
-  if (datos.seccion === "pauta") throw new Error("La sección de Pauta se arma en SeccionPauta");
 
   if (datos.seccion === "objetivos") {
     const semana = rangoDeLaSemana(hoy);
@@ -232,8 +217,7 @@ export async function CuerpoDelHub({
  * activa (ticket 197 §5). Una sola tabla con "Ver por: Campaña de Meta | Canal" (ticket 355):
  * el selector vive en la URL (`ver_por`) y reemplaza solo ese parámetro.
  */
-async function SeccionPauta({
-  programId,
+function SeccionPauta({
   programaNombre,
   slug,
   rango,
@@ -245,12 +229,10 @@ async function SeccionPauta({
   cohorteCodigo,
   puedeAbrirLista,
   listasQueAbre,
-  entradaDelCargador,
   corte,
   base,
-  datosCargados,
+  datos,
 }: {
-  programId: string;
   programaNombre: string;
   slug: string;
   rango: { desde: string; hasta: string };
@@ -264,28 +246,9 @@ async function SeccionPauta({
   puedeAbrirLista: boolean;
   /** Las listas de la tabla semanal que la sesión abre: la evidencia de sus celdas. */
   listasQueAbre: readonly Metrica[];
-  entradaDelCargador: EntradaDeDatosDelHubDelPrograma;
   base: string;
-  datosCargados?: DatosDelHubDelPrograma;
+  datos: Extract<DatosDeLaPantallaDelHub, { seccion: "pauta" }>;
 }) {
-  const datos = datosCargados ?? await cargarDatosDelHubDelPrograma(db, entradaDelCargador);
-  if (datos.seccion !== "pauta") throw new Error("SeccionPauta solo se arma con la sección de Pauta");
-  if (debeSincronizarDesdeElHub(datos.ultimaSincronizacion?.inicio ?? null, datos.ahora)) {
-    after(async () => {
-      try {
-        const resultado = await sincronizarDiaEnCurso(db, {
-          tokens: await tokensMeta(db),
-          ahora: datos.ahora,
-          disparadaPor: "hub",
-        });
-        if (resultado.estado === "error") {
-          console.error("hub pauta: no se pudo sincronizar el dia en curso", resultado.error);
-        }
-      } catch (error) {
-        console.error("hub pauta: no se pudo sincronizar el dia en curso", error);
-      }
-    });
-  }
   // La vista de Pauta (420): Resultados o Origen y calidad, con los mismos filtros. Solo corren las consultas de
   // la vista que se ve (197 §5); la proyección del ROAS necesita la vista del ROAS, así que la carga Resultados.
   const enlaceSinCorte = (nivel: NivelPauta, id: string | undefined, paso: PasoPauta) => urlDeLista({
@@ -299,8 +262,8 @@ async function SeccionPauta({
   if (datos.vista === "resultados") {
     return (
       <section className="space-y-4" data-vista-de-pauta="resultados">
-        <SemaforoDelPrograma programId={programId} programa={programaNombre} comparar={periodo.b !== null} corte={corte} />
-        <TablaSemanalDePauta programId={programId} programa={programaNombre} cohorte={cohorteCodigo ?? undefined} slug={slug} rango={rango} periodo={periodo} origen={origen} hoy={hoy} cohorteId={cohorteId} listasQueAbre={listasQueAbre} corte={corte} cargarEvidencia={evidenciaDeCeldaSemanalAccion}
+        <SemaforoDelPrograma datos={datos.pantalla.semaforo} programa={programaNombre} comparar={periodo.b !== null} corte={corte} />
+        <TablaSemanalDePauta datos={datos.pantalla.tabla} programa={programaNombre} cohorte={cohorteCodigo ?? undefined} slug={slug} rango={rango} origen={origen} hoy={hoy} cohorteId={cohorteId} listasQueAbre={listasQueAbre} corte={corte} cargarEvidencia={evidenciaDeCeldaSemanalAccion}
           paso={pasoDeTablaDePauta(busqueda.tabla)}
           hrefDePaso={{
             semana: urlConSeccion(base, busqueda, null, { parametro: "tabla" }),
@@ -316,6 +279,8 @@ async function SeccionPauta({
             mostrar: urlConSeccion(base, busqueda, "1", { parametro: "filas_vacias" }),
             esconder: urlConSeccion(base, busqueda, null, { parametro: "filas_vacias" }),
           }} />
+        <MovimientoDiario datos={datos.pantalla.grafica} programa={programaNombre} cohorte={cohorteCodigo ?? undefined} rango={rango} periodo={periodo}
+          origen={origen} hoy={hoy} corte={corte} dias={datos.pantalla.tabla.vista.dias} />
         <PautaProyeccion proyeccion={datos.proyeccion} objetivos={datos.objetivosDeLaCohorte} hoy={hoy}
           programa={programaNombre} cohorte={cohorteCodigo ?? undefined} corte={corte}
           hrefPendientes={datos.proyeccion.citasPendientes > 0 ? enlaceRoas("total", undefined, "pendiente") : null} />
@@ -336,22 +301,19 @@ async function SeccionPauta({
   const hrefEmbudo = `${hrefEmbudoBase}${hrefEmbudoBase.includes("?") ? "&" : "?"}area=paid`;
 
   // La tabla por campaña y anuncio (458): el universo de Comercial, no el del ROAS. Solo en Campaña o Anuncio.
-  const nivelDelEmbudo: NivelDeEmbudoComercial | null = verPor === "campana" ? "campana" : verPor === "anuncio" ? "anuncio" : null;
+  const embudoPorPauta = datos.pantalla.embudoPorPauta;
   let tablaDelEmbudo: { nivel: NivelDeEmbudoComercial; filas: ReturnType<typeof filasDeLaTablaDelEmbudo> } | undefined;
-  if (nivelDelEmbudo) {
-    const [grupos, opcionesDeCorte] = await Promise.all([
-      cargarEmbudoComercialPorPauta(db, { programId, rango, cohorteId }, nivelDelEmbudo),
-      opcionesDeCorteDePauta(db, programId),
-    ]);
-    const corteIdPorMeta = new Map(opcionesDeCorte.filter((o) => o.nivel === nivelDelEmbudo).map((o) => [o.idMeta, o.id]));
+  if (embudoPorPauta) {
+    const { nivel, grupos, opcionesDeCorte } = embudoPorPauta;
+    const corteIdPorMeta = new Map(opcionesDeCorte.filter((o) => o.nivel === nivel).map((o) => [o.idMeta, o.id]));
     const enlaceDeCelda: EnlaceDeCelda = (corteDeCelda, metrica) => {
       const href = urlDeLista({ slug, metrica, periodo: { ...periodo, b: null }, origen, cohorteId });
       return corteDeCelda ? `${href}&${new URLSearchParams({ corte: corteDeCelda.nivel, corte_id: corteDeCelda.corteId })}` : href;
     };
     tablaDelEmbudo = {
-      nivel: nivelDelEmbudo,
+      nivel,
       filas: filasDeLaTablaDelEmbudo(grupos, {
-        nivel: nivelDelEmbudo, programa: programaNombre, periodo: periodoEnPalabras,
+        nivel, programa: programaNombre, periodo: periodoEnPalabras,
         corteId: (idMeta) => corteIdPorMeta.get(idMeta),
         enlace: puedeAbrirLista ? enlaceDeCelda : undefined,
       }),
@@ -364,7 +326,7 @@ async function SeccionPauta({
         hrefCsv={`/p/${encodeURIComponent(slug)}/hub/pauta-citas.csv?${new URLSearchParams({ periodo: "custom", a_desde: rango.desde, a_hasta: rango.hasta, sin_b: "1", ...(corte ? { corte: corte.nivel, corte_id: corte.uuid } : {}) })}`}
         canalesDeOrigen={verPor === "canal" ? { canales: canalesConEnlaces(datos.vistaOrigen, slug, periodo, origen), totalEnvios: datos.vistaOrigen.totalEnvios } : undefined} />
       <div className="grid gap-4 xl:grid-cols-2">
-        <SinOrigen aviso={corte ? ROTULO_DIAGNOSTICO_SIN_CORTE : undefined} contexto={{ ...contexto, vista: datos.roasDelDiagnostico, corte: null, enlace: puedeAbrirLista ? enlaceSinCorte : undefined }} programId={programId} rango={rango} vistaOrigen={datos.vistaOrigen}
+        <SinOrigen aviso={corte ? ROTULO_DIAGNOSTICO_SIN_CORTE : undefined} contexto={{ ...contexto, vista: datos.roasDelDiagnostico, corte: null, enlace: puedeAbrirLista ? enlaceSinCorte : undefined }} traza={datos.pantalla.traza} vistaOrigen={datos.vistaOrigen}
           hrefPiezasDesconocidas={hrefDePiezasDesconocidas(slug, periodo, origen)} />
         <DondeSeVaLaGente embudo={datos.formulario} porPregunta={datos.porPregunta} programa={programaNombre} periodo={periodoEnPalabras}
           hrefNoAgendaron={puedeAbrirLista ? urlDeLista({ slug, metrica: "no_agendaron", periodo, origen }) : undefined} />

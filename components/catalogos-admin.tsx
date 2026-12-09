@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
+import type { CatalogoVista, ItemCatalogo, ProgramaOpcion } from "@/lib/ajustes/catalogos/tipos";
 import {
   agregarAccion,
   asociarProgramaAccion,
@@ -36,37 +37,6 @@ import {
  * programa en el servidor; aca solo se muestran los controles y se refleja el
  * resultado. Esconder un boton no es seguridad.
  */
-
-interface ProgramaOpcion {
-  id: string;
-  nombre: string;
-}
-
-interface ItemCatalogo {
-  id: string;
-  nombre: string;
-  activo: boolean;
-  booleanos: Record<string, boolean>;
-  opciones: Record<string, string>;
-  /** Los programas que sirve, solo en los catalogos vinculados (ADR 0034). */
-  programas?: string[];
-}
-
-export interface CatalogoVista {
-  slug: string;
-  nombre: string;
-  items: ItemCatalogo[];
-  /** Si este actor puede renombrar, desactivar y borrar (no solo crear y vincular). */
-  puedeAdministrar: boolean;
-  camposBooleanos: readonly { campo: string; etiqueta: string }[];
-  camposOpciones: readonly {
-    campo: string;
-    etiqueta: string;
-    opciones: readonly { valor: string; etiqueta: string }[];
-  }[];
-  /** Los programas vinculables. Ausente = este catalogo no se vincula a programas. */
-  programas?: ProgramaOpcion[];
-}
 
 export function CatalogosAdmin({ catalogos }: { catalogos: CatalogoVista[] }) {
   const [activo, setActivo] = useState(catalogos[0]?.slug ?? "");

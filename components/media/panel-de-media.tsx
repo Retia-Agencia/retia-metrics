@@ -10,7 +10,7 @@ import { fecha } from "@/lib/format";
 import { BadgeDeEstado } from "./estado-de-pieza";
 import { DialogoDeMedia, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { FormularioDePieza } from "./formulario-de-pieza";
-import type { OpcionesDeMedia, PiezaVista } from "./tipos";
+import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
 import type { ReactNode } from "react";
 
 /**

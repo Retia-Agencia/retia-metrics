@@ -1,4 +1,4 @@
-import type { CatalogoVista } from "@/components/catalogos-admin";
+import type { CatalogoVista } from "@/lib/ajustes/catalogos/tipos";
 import { vinculosDePlataformas } from "@/lib/catalogo/plataformas";
 import { REGISTRO_CATALOGOS } from "@/lib/catalogo/registro";
 import type { Db } from "@/lib/db/tipos";

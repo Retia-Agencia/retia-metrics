@@ -11,7 +11,7 @@ import { usd } from "@/lib/format";
 import type { ColumnaDelTablero, EtapaDeal, PendienteDeal, VistaDelTablero } from "@/lib/deals/etapas";
 import type { ColumnaPaginada, OpcionCatalogo, TarjetaDeal } from "@/lib/queries/kanban";
 import { masTarjetasDeColumnaAccion } from "@/app/(app)/p/[programa]/deals/acciones";
-import type { MapaTransiciones } from "./transiciones";
+import type { MapaTransiciones } from "@/lib/deals/transiciones-cliente";
 import type { TonoEtapa } from "./etapa-tono";
 import { TarjetaDealCard } from "./tarjeta-deal";
 import { respuestasHaciaColumna, sinRespuestasDeAbono } from "./pregunta-de-etapa";

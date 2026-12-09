@@ -3,7 +3,6 @@
  * calculado: el link ya armado y el estado ya decidido; ninguna regla vive en el cliente.
  */
 import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
-export type { EstadoDePieza };
 
 export interface PiezaVista {
   id: string;

@@ -4,19 +4,15 @@ import { Enlace } from "@/components/enlace";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Pestanas } from "@/components/layout/pestanas";
 import { EvidenciaAlAbrir, type CargarEvidenciaDeCelda, type ContextoDeEvidencia } from "@/components/pauta/evidencia-al-abrir";
-import { MovimientoDiario } from "@/components/pauta/movimiento-diario";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { objetivosDeCohortes } from "@/lib/catalogo/objetivos";
-import { db } from "@/lib/db";
 import { cop } from "@/lib/format";
+import type { LecturasDeResultadosDePauta } from "@/lib/hub-programa/cargar-datos-de-pauta";
 import { filasVisiblesDePauta } from "@/lib/pauta/filas-sin-datos";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import { EVIDENCIA_DE_CELDA_SEMANAL, LISTAS_DE_LA_TABLA_SEMANAL } from "@/lib/pauta/evidencia-de-celda-semanal";
-import type { PeriodoResuelto } from "@/lib/periodo";
 import { etiquetaDeSemana } from "@/lib/pauta/csv-tabla-semanal";
-import { cargarPautaSemanalDelCorte } from "@/lib/pauta/pauta-semanal-del-corte";
 import {
   type CeldaPautaSemanal,
   type ClavePautaSemanal,
@@ -48,12 +44,12 @@ function Celda({ cifra, celda, evidencia }: { cifra: CifraDeMetrica; celda: Celd
 }
 
 interface PropsTabla {
-  programId: string;
+  /** La tabla y los objetivos de la cohorte, ya leídos por el cargador de la página. */
+  datos: LecturasDeResultadosDePauta["tabla"];
   programa?: string;
   cohorte?: string;
   slug: string;
   rango: { desde: string; hasta: string };
-  periodo: PeriodoResuelto;
   origen: string;
   hoy: string;
   cohorteId: string | null;
@@ -90,11 +86,8 @@ function filasPorBloque(filas: FilaPautaSemanal[], bloque: FilaPautaSemanal["blo
   return filas.filter((fila) => fila.bloque === bloque);
 }
 
-export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
-  const [vista, objetivos] = await Promise.all([
-    cargarPautaSemanalDelCorte(db, { programId: p.programId, rango: p.rango, hoy: p.hoy, cohorteId: p.cohorteId, paso: p.paso, porCuenta: p.porCuenta, corte: p.corte }),
-    p.cohorteId ? objetivosDeCohortes(db, [p.cohorteId]) : Promise.resolve([]),
-  ]);
+export function TablaSemanalDePauta(p: PropsTabla): JSX.Element {
+  const { vista, objetivos } = p.datos;
   const paso = vista.paso;
   const textos = TEXTOS_DEL_PASO[paso];
   // La evidencia de cada celda se pide al abrirla; todas comparten el mismo contexto (una sola referencia en el payload).
@@ -130,7 +123,6 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
   const { visibles: filasVisibles, sinDatos: filasSinDatos } = filasVisiblesDePauta(vista.filas, mostrarVacias);
 
   return (
-    <>
     <Card aria-labelledby="tabla-semanal-pauta">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -216,8 +208,5 @@ export async function TablaSemanalDePauta(p: PropsTabla): Promise<JSX.Element> {
 
       </CardContent>
     </Card>
-    <MovimientoDiario programId={p.programId} programa={p.programa} cohorte={p.cohorte} rango={p.rango} periodo={p.periodo}
-      origen={p.origen} hoy={p.hoy} cohorteId={p.cohorteId} corte={p.corte} dias={vista.dias} />
-    </>
   );
 }

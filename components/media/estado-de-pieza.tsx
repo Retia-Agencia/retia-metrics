@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { EstadoDePieza } from "./tipos";
+import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
 
 export const ESTADOS: Record<EstadoDePieza, { texto: string; variante: "info" | "alerta" | "exito" | "neutro" }> = {
   programada: { texto: "Programada", variante: "info" },

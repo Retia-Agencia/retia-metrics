@@ -7,7 +7,7 @@
  * `armarCifra` (`evidenciaDeLista`). Solo servidor: toca la base.
  */
 import { and, eq } from "drizzle-orm";
-import { listaDeVentas } from "@/components/pauta/cumplimiento";
+import { listaDeVentas } from "@/lib/metas/lista-de-ventas";
 import { db } from "@/lib/db";
 import { cohorts } from "@/lib/db/schema";
 import { fechaCorta } from "@/lib/format";

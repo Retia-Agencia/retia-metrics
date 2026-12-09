@@ -90,8 +90,10 @@
   por moneda es una regla del Hub y vive en `lib/hub/cifras-de-todos.ts`, nunca en la página. Lo que la pantalla y
   `resumen_del_hub` leen igual (lecturas comerciales, escalera, ROAS con su proyección) vive en
   `lib/hub-programa/resumen-del-programa.ts` y ambos lo llaman; la pantalla pide por sección y el resumen, todo. Deuda viva
-  que no se copia: la tabla semanal, Cumplimiento y el desglose por SKU todavía los leen componentes (`components/pauta`,
-  `components/metas`; A-06). Los totales de `/hub` viven en `lib/hub-todos/totales.ts` (`totalesDeTodos`).
+  que no se copia: Cumplimiento y el desglose por SKU todavía los leen componentes (`components/metas`). Los totales de `/hub`
+  viven en `lib/hub-todos/totales.ts` (`totalesDeTodos`). Las lecturas de Pauta (semáforo, tabla semanal, gráfica diaria,
+  «sin origen» y el embudo por campaña) las hace `lib/hub-programa/cargar-datos-de-pauta.ts`; los componentes de
+  `components/pauta` solo pintan, y el `after` que refresca el día en curso de Meta lo programa la página, no un componente.
 - **Las capas van en una sola dirección: `app` → `components` → `lib` → `lib/db`.** (1) `lib/**` no importa
   `@/components/**` ni `@/app/**`, tampoco tipos. (2) `components/**` no importa `@/lib/db` ni `drizzle-orm`, salvo tipos: los
   datos llegan por props desde la página; de `app/` solo importa server actions (`acciones*.ts`), que es el patrón de Next.

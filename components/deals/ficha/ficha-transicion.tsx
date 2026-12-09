@@ -11,7 +11,7 @@ import { gruposDeTransicion, gruposSinDueno, sinRespuestasDeAbono, type ClaveDes
 import { DESCRIPCION_DE_CORREGIR, DESCRIPCION_DE_DESTINO, type DestinoConDescripcion } from "../descripcion-de-destino";
 import { useResponder, type DealQueResponde } from "../responder-pregunta";
 import { DialogoAnotar } from "../dialogo-anotar";
-import type { MapaTransiciones } from "../transiciones";
+import type { MapaTransiciones } from "@/lib/deals/transiciones-cliente";
 import type { TonoEtapa } from "../etapa-tono";
 import { DialogoDeshacer } from "./dialogo-deshacer";
 

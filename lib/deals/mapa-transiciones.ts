@@ -1,6 +1,6 @@
 import { TRANSICIONES, TRANSICIONES_PENDIENTE } from "@/lib/deals/etapas";
 import { requisitosDeTransicion } from "@/lib/deals/requisitos";
-import type { MapaTransiciones } from "@/components/deals/transiciones";
+import type { MapaTransiciones } from "@/lib/deals/transiciones-cliente";
 
 /**
  * Aplana la tabla de transiciones (`lib/deals/etapas.ts`) a datos planos y serializables

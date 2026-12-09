@@ -10,7 +10,7 @@ import { enlacesDePagoVigentes } from "@/lib/queries/recursos";
 import { fuentesParaAdmin } from "@/lib/queries/fuentes";
 import { saludDeFuentes } from "@/lib/queries/salud-fuentes";
 import { haceCuanto } from "@/lib/format";
-import type { ProgramaConFuentes } from "@/components/admin/fuentes-admin";
+import type { ProgramaConFuentes } from "@/lib/catalogo/fuentes-de-la-ficha";
 import { esProveedorRegistrado } from "@/lib/ingesta/proveedores";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
 

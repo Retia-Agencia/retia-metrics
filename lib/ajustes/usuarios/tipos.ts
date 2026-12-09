@@ -1,0 +1,27 @@
+import type { Rol } from "@/lib/auth/roles";
+
+/** Un usuario tal como lo pinta la pantalla de Usuarios: el cargador lo arma y el componente solo lo muestra. */
+export interface UsuarioVista {
+  id: string;
+  email: string;
+  nombre: string | null;
+  rol: Rol;
+  operaComoCloser: boolean;
+  closerId: string | null;
+  activo: boolean;
+  /** Programas donde tiene membresia activa. */
+  programas: string[];
+  /** Alcance explicito de un gerente o paid trafficker; vacio = todos. */
+  programasQueVe: string[];
+  whatsapps: string[];
+  /** Instante de creacion, ISO. */
+  creadoEn: string;
+  conexionesIa: Array<{
+    id: string;
+    clienteNombre: string;
+    scopeEtiqueta: string;
+    creado: string;
+    ultimoUso: string;
+    vence: string;
+  }>;
+}

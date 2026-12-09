@@ -15,10 +15,8 @@ import { ESTADOS } from "@/components/media/estado-de-pieza";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { Enlace } from "@/components/enlace";
-import {
-  PestanasDeMedia,
-  PESTANAS_DE_MEDIA,
-} from "@/components/media/pestanas-de-media";
+import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { PESTANAS_DE_MEDIA } from "@/lib/media/pestanas";
 import { PanelDeMedia } from "@/components/media/panel-de-media";
 import { PanelDeCreadores } from "@/components/media/panel-de-creadores";
 import { InfoUtmDeMedia } from "@/components/media/info-utm";
