@@ -3,11 +3,11 @@ import { queryConNombresVigentes, traeNombresViejos } from "@/lib/filtros-alias"
 import { paginaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { esAdministrador, trabajaLeads } from "@/lib/auth/roles";
-import { puedeRegistrarAbono } from "@/lib/deals/permiso";
+import { permisosDeTarjetas } from "@/lib/deals/tablero-por-columna";
 import { programaDeOperacion } from "@/lib/auth/page-guards";
 import { db } from "@/lib/db";
 import { cookies } from "next/headers";
-import { destinosDeCorreccion, ETAPAS_EN_ORDEN, NOMBRE_DE_COLUMNA, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, NOMBRE_DE_VISTA, VISTAS_DEL_TABLERO } from "@/lib/deals/etapas";
+import { ETAPAS_EN_ORDEN, NOMBRE_DE_COLUMNA, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, NOMBRE_DE_VISTA, VISTAS_DEL_TABLERO } from "@/lib/deals/etapas";
 import { COOKIE_VISTA_DEL_TABLERO } from "@/lib/deals/vista-recordada";
 import { mapaDeTransiciones } from "@/lib/deals/mapa-transiciones";
 import { type CampoDeFechaDeDeal } from "@/lib/queries/kanban";
@@ -69,17 +69,12 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
   });
   const { alcance: alcanceDeals, vista, filtros, tablero, opciones } = tableroLeido;
   const origen = origenDeLaPagina(`/p/${programa.slug}/deals`, busqueda);
-  const tarjetas = tablero.columnas.flatMap((c) => c.tarjetas);
-  const dealsQueRegistranAbono = rol == null ? [] : tarjetas
-    .filter((tarjeta) => puedeRegistrarAbono(
-      { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser },
-      { ownerUserId: tarjeta.ownerUserId },
-    ))
-    .map((tarjeta) => tarjeta.dealId);
-  const destinosDeCorreccionPorDeal = Object.fromEntries(tarjetas.map((tarjeta) => [
-    tarjeta.dealId,
-    destinosDeCorreccion(tarjeta.etapa).map((etapa) => ({ etapa, nombre: NOMBRE_DE_ETAPA[etapa] })),
-  ]));
+  // Solo llega la primera página de cada columna; sus permisos los decide el servidor, igual que los de cada
+  // página que la pantalla pide al bajar (`masTarjetasDeColumnaAccion`).
+  const { dealsQueRegistranAbono, destinosDeCorreccion: destinosDeCorreccionPorDeal } = permisosDeTarjetas(
+    { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser },
+    tablero.columnas.flatMap((c) => c.tarjetas),
+  );
 
   return (
     <PageShell
@@ -105,10 +100,10 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
       <PantallaFija>
         <>
           <div className="shrink-0">
-            {tablero.enProximaCohorte.length > 0 ? (
+            {tablero.enProximaCohorte > 0 ? (
               <div className="mb-3 flex justify-end">
                 <Button variant="outline" size="sm" nativeButton={false} render={<Enlace precarga="nunca" href={`/p/${programa.slug}/proxima-cohorte`} />}>
-                  <span className="cifra">{tablero.enProximaCohorte.length}</span> en Próxima cohorte
+                  <span className="cifra">{tablero.enProximaCohorte}</span> en Próxima cohorte
                 </Button>
               </div>
             ) : null}
@@ -141,6 +136,7 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
             nombreDePendiente={NOMBRE_DE_PENDIENTE}
             tonoDeColumna={TONO_DE_COLUMNA}
             programaSlug={programa.slug}
+            busqueda={queryConNombresVigentes(busqueda)}
             cohortesDestino={opciones.cohortesDestino}
             motivos={opciones.motivos}
             plataformas={opciones.plataformas}

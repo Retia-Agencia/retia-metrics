@@ -12,6 +12,13 @@ import { MovimientoRechazado, type RevisionDeMovimiento } from "@/lib/deals/move
 import type { RequisitoFaltante } from "@/lib/deals/requisitos";
 import { crearDealAMano, DealYaAbierto, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
 import { esquemaMover, esquemaRevisar, moverDealComo, revisarMovimientoComo, type EntradaMover, type EntradaRevisar } from "@/lib/deals/mover-deal";
+import { cookies } from "next/headers";
+import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
+import { programaOperativoPorSlug } from "@/lib/auth/operacion";
+import { COLUMNAS_DE_VISTA, ETAPAS } from "@/lib/deals/etapas";
+import { COOKIE_VISTA_DEL_TABLERO } from "@/lib/deals/vista-recordada";
+import { permisosDeTarjetas, type PermisosDeTarjetas } from "@/lib/deals/tablero-por-columna";
+import { masDeLaColumna, parsearFiltros, vistaDelTablero, type TarjetaDeal } from "@/lib/queries/kanban";
 
 /**
  * Server action del Kanban (ticket 069): mover un deal de etapa.
@@ -120,6 +127,60 @@ export async function crearDeal(entrada: EntradaDealAMano): Promise<ResultadoCre
       return { ok: false, error: error.issues[0]?.message ?? "Petición inválida.", status: 400 };
     }
     console.error("[deals] error no controlado al crear", error);
+    return { ok: false, error: "Error interno.", status: 500 };
+  }
+}
+
+export type ResultadoMasDeLaColumna =
+  | ({ ok: true; tarjetas: TarjetaDeal[]; hayMas: boolean; siguienteOffset: number } & PermisosDeTarjetas)
+  | { ok: false; error: string; status: number };
+
+const esquemaMasDeLaColumna = z.object({
+  programaSlug: z.string().min(1).max(200),
+  /** La query string de la pantalla tal como la ve el cliente: se vuelve a parsear y validar aquí. */
+  busqueda: z.string().max(4000),
+  columna: z.enum(ETAPAS, { message: "Columna inválida." }),
+  offset: z.number().int("Offset inválido.").min(0, "Offset inválido.").max(1_000_000, "Offset inválido."),
+}).strict();
+export type EntradaMasDeLaColumna = z.input<typeof esquemaMasDeLaColumna>;
+
+/**
+ * Las siguientes tarjetas de UNA columna del Kanban, cuando la pantalla baja cerca del final de lo cargado
+ * (la primera página llega con la página, `primerasPaginasDelTablero`).
+ *
+ * La misma cadena de la página, en su forma de acción: la operación (`abreOperacion`, aquí sin redirigir),
+ * el rol de vista y el programa operativo (`programaOperativoPorSlug`, que es lo que decide
+ * `programaDeOperacion`; un programa ajeno responde 404). El alcance sale de la sesión (`alcanceDeDeals`),
+ * nunca del cliente; los filtros se vuelven a leer de la query string con `parsearFiltros` y `vistaDelTablero`
+ * (con la vista recordada de la cookie, como la página), y la columna se valida contra las de esa vista. Los
+ * permisos de cada tarjeta (`permisosDeTarjetas`) se deciden aquí con el actor de la sesión.
+ *
+ * SOLO LECTURA (ticket 177): no muta nada, así que un developer que suplanta a un closer puede bajar por el
+ * tablero. Está en `ACCIONES_DE_SOLO_LECTURA`.
+ */
+export async function masTarjetasDeColumnaAccion(entrada: EntradaMasDeLaColumna): Promise<ResultadoMasDeLaColumna> {
+  try {
+    const session = await requireOperacionDeLectura();
+    const pedido = await normalizando(async () => esquemaMasDeLaColumna.parse(entrada));
+    const rol = await rolDeVista(session);
+    const actor = { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };
+    const programa = await programaOperativoPorSlug(db, actor, pedido.programaSlug);
+    if (!programa) throw new ErrorDeApp("No existe ese programa.", 404);
+    const parametros = new URLSearchParams(pedido.busqueda);
+    const busqueda: Record<string, string | string[]> = {};
+    for (const clave of new Set(parametros.keys())) {
+      const valores = parametros.getAll(clave);
+      busqueda[clave] = valores.length === 1 ? valores[0]! : valores;
+    }
+    const vista = vistaDelTablero(busqueda, (await cookies()).get(COOKIE_VISTA_DEL_TABLERO)?.value ?? null);
+    if (!COLUMNAS_DE_VISTA[vista].includes(pedido.columna)) throw new ErrorDeApp("Esa columna no está en la vista.", 400);
+    const alcance = await alcanceDeDeals(session);
+    const filtros = { ...parsearFiltros(busqueda), vista };
+    const pagina = await masDeLaColumna(db, programa.id, alcance, filtros, pedido.columna, pedido.offset);
+    return { ok: true, ...pagina, ...permisosDeTarjetas(actor, pagina.tarjetas) };
+  } catch (error) {
+    if (error instanceof ErrorDeApp) return { ok: false, error: error.message, status: error.status };
+    console.error("[deals] error no controlado al traer más tarjetas", error);
     return { ok: false, error: "Error interno.", status: 500 };
   }
 }

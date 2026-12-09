@@ -3,12 +3,14 @@ import { and, eq } from "drizzle-orm";
 import { calls, dealActividades, dealEtapaHistorial, deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { VistaDelTablero } from "@/lib/deals/etapas";
-import { canalDeLead, canalDeLeadSql, entradaAEtapaActualSql, entradasAEtapaActual, fechaLlamadaAgendadaVigenteSql, paginaDelTablero, tableroKanban, type FiltrosKanban } from "@/lib/queries/kanban";
+import { canalDeLead, canalDeLeadSql, entradaAEtapaActualSql, entradasAEtapaActual, fechaLlamadaAgendadaVigenteSql, masDeLaColumna, paginaDelTablero, primerasPaginasDelTablero, tableroKanban, type FiltrosKanban } from "@/lib/queries/kanban";
+import { TARJETAS_POR_PAGINA_DE_COLUMNA } from "@/lib/deals/tablero-por-columna";
 import { ultimaActividadPorDeal, ultimaActividadSql } from "@/lib/queries/ultima-actividad";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -170,6 +172,86 @@ describe("página SQL del tablero", () => {
     for (const fila of actividades) {
       if (!tarjetas.has(fila.dealId)) continue;
       expect(fila.fecha.getTime()).toBe(actividadTs.get(fila.dealId)?.getTime());
+    }
+  });
+});
+
+describe("tablero de la pantalla cargado por columna", () => {
+  const VACIA = new Date("2026-11-03T12:00:00-05:00");
+  let registrados: string[];
+
+  // Más de una página en Registrado (con empates de `createdAt` para el desempate por id), potencial por el
+  // precio de referencia del ciclo y un deal abonado para que el Recaudado no sea cero.
+  beforeEach(async () => {
+    await skuVirtualDePrueba(db, cohorte1);
+    const cantidad = TARJETAS_POR_PAGINA_DE_COLUMNA + 7;
+    const nuevos = await db.insert(leads).values(Array.from({ length: cantidad }, (_, n) => ({
+      programId, emailNormalizado: `registro-${n}@retia.test`, nombre: `Registro ${n}`, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA,
+    }))).returning();
+    registrados = (await db.insert(deals).values(nuevos.map((lead, n) => ({
+      programId, leadId: lead.id, cohortId: n % 2 ? cohorte1 : cohorte2, ownerUserId: n % 3 ? dueno1 : dueno2,
+      etapa: "registrado" as const,
+      createdAt: n % 4 === 0 ? VACIA : new Date(`2026-11-${String(10 + (n % 9)).padStart(2, "0")}T12:00:00-05:00`),
+    }))).returning()).map((deal) => deal.id);
+    const [pagado] = await db.insert(leads).values({ programId, emailNormalizado: "pagado@retia.test", nombre: "Pagado", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA }).returning();
+    const [deal] = await db.insert(deals).values({ programId, leadId: pagado.id, cohortId: cohorte1, ownerUserId: dueno1, etapa: "ganado_parcial", valorVendidoUsd: "1500.00" }).returning();
+    await abonoDePrueba(db, { programId, dealId: deal.id, fecha: "2026-11-15", monto: "300.00", moneda: "USD", registradoPorUserId: dueno1 });
+  });
+
+  // Falla si la cantidad, el Potencial o el Recaudado de una columna salen de las tarjetas cargadas (40) y no de
+  // la columna entera, o si el contador de Próxima Cohorte o el total se cortan con la página: el pie de
+  // Registrado mostraría el potencial de 40 deals y no el de todos.
+  it("cada columna trae su primera página con la cantidad y las cifras de la columna entera", async () => {
+    for (const filtros of [{}, { ownerUserId: dueno1 }, { cohorteId: cohorte1 }]) {
+      const completo = await tableroKanban(db, programId, { tipo: "todos" }, filtros, HOY, AHORA);
+      const paginado = await primerasPaginasDelTablero(db, programId, { tipo: "todos" }, filtros, HOY, AHORA);
+      expect(paginado.total).toBe(completo.total);
+      expect(paginado.enProximaCohorte).toBe(completo.enProximaCohorte.length);
+      expect(paginado.columnas.map(({ clave, cantidad, potencialUsd, confirmadoUsd }) => ({ clave, cantidad, potencialUsd, confirmadoUsd })))
+        .toEqual(completo.columnas.map(({ clave, tarjetas, potencialUsd, confirmadoUsd }) => ({ clave, cantidad: tarjetas.length, potencialUsd, confirmadoUsd })));
+      for (const columna of paginado.columnas) expect(columna.tarjetas.length).toBe(Math.min(columna.cantidad, TARJETAS_POR_PAGINA_DE_COLUMNA));
+    }
+    const sinFiltros = await primerasPaginasDelTablero(db, programId, { tipo: "todos" }, {}, HOY, AHORA);
+    const registrado = sinFiltros.columnas.find((columna) => columna.clave === "registrado")!;
+    expect(registrado.cantidad).toBe(registrados.length);
+    expect(registrado.cantidad).toBeGreaterThan(TARJETAS_POR_PAGINA_DE_COLUMNA);
+    expect(registrado.potencialUsd).toBeGreaterThan(0);
+    expect(sinFiltros.columnas.some((columna) => (columna.confirmadoUsd ?? 0) > 0)).toBe(true);
+  });
+
+  // Falla si "más de esta columna" parte la columna con otro orden, otro desempate u otro offset que la primera
+  // página: al bajar, una tarjeta se repetiría o se perdería.
+  it("la primera página y las siguientes de una columna reproducen la columna entera en el mismo orden", async () => {
+    const ordenes: Array<FiltrosKanban["orden"] | undefined> = [undefined, { campo: "creado", sentido: "asc" }, { campo: "nombre", sentido: "desc" }];
+    for (const orden of ordenes) {
+      const filtros = orden ? { orden } : {};
+      const esperados = (await tableroKanban(db, programId, { tipo: "todos" }, filtros, HOY, AHORA)).columnas
+        .find((columna) => columna.clave === "registrado")!.tarjetas.map((tarjeta) => tarjeta.dealId);
+      const primera = (await primerasPaginasDelTablero(db, programId, { tipo: "todos" }, filtros, HOY, AHORA)).columnas
+        .find((columna) => columna.clave === "registrado")!;
+      const recibidos = primera.tarjetas.map((tarjeta) => tarjeta.dealId);
+      let offset = recibidos.length;
+      let hayMas = recibidos.length < primera.cantidad;
+      while (hayMas) {
+        const mas = await masDeLaColumna(db, programId, { tipo: "todos" }, filtros, "registrado", offset, HOY, AHORA);
+        recibidos.push(...mas.tarjetas.map((tarjeta) => tarjeta.dealId));
+        offset = mas.siguienteOffset;
+        hayMas = mas.hayMas;
+      }
+      expect(recibidos).toEqual(esperados);
+    }
+  });
+
+  // Falla si la consulta paginada vuelve a buscar solo por nombre y correo: la pantalla (y el MCP, que lee la misma
+  // consulta, ADR 0152) dejaría de encontrar a la persona por su teléfono o su cédula, que `leadsQueCasan` sí encuentra.
+  it("la búsqueda por teléfono y por cédula encuentra el deal en la carga por columna y en la página del MCP", async () => {
+    const [lead] = await db.insert(leads).values({ programId, emailNormalizado: "telefono@retia.test", nombre: "Sin pistas", telefono: "+57 300 123 4567", cedula: "1020304050", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA }).returning();
+    const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId: cohorte1, ownerUserId: dueno1, etapa: "contactado" }).returning();
+    for (const q of ["300 123 4567", "1.020.304.050"]) {
+      const paginado = await primerasPaginasDelTablero(db, programId, { tipo: "todos" }, { q }, HOY, AHORA);
+      expect(paginado.columnas.flatMap((columna) => columna.tarjetas.map((tarjeta) => tarjeta.dealId))).toEqual([deal.id]);
+      const pagina = await paginaDelTablero(db, programId, { tipo: "todos" }, { q }, { limite: 10, offset: 0 }, HOY, AHORA);
+      expect(pagina.ids).toEqual([deal.id]);
     }
   });
 });

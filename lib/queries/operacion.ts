@@ -6,7 +6,7 @@ import { actorOperativo, alcanceDeInbox } from "@/lib/auth/contexto-operativo";
 import { alcanceDeDeals, alcanceDeDealsDeRol, dealVisiblePara } from "@/lib/auth/alcance-deals";
 import { fichaDeLead, fichaSinDetalleDeCitas } from "@/lib/queries/ficha-lead";
 import { fichaDeDeal } from "@/lib/queries/ficha-deal";
-import { opcionesDeTablero, parsearFiltros, tableroKanban, vistaDelTablero } from "@/lib/queries/kanban";
+import { opcionesDeTablero, parsearFiltros, primerasPaginasDelTablero, vistaDelTablero } from "@/lib/queries/kanban";
 import { inboxDelPrograma, perdidosEnCalendly } from "@/lib/queries/inbox";
 import { seccionesSinDueno } from "@/lib/queries/inbox-sin-dueno";
 
@@ -38,6 +38,10 @@ export async function fichaDeDealVisible(
   return dealVisiblePara(alcance, ficha.owner?.id ?? null) ? { ficha, actor } : null;
 }
 
+/**
+ * La pantalla Deals: la primera página de cada columna con las cifras de la columna entera
+ * (`primerasPaginasDelTablero`); el resto de una columna llega al bajar, por `masTarjetasDeColumnaAccion`.
+ */
 export async function tableroDeDealsParaActor(
   db: Db,
   programId: string,
@@ -49,7 +53,7 @@ export async function tableroDeDealsParaActor(
   const vista = vistaDelTablero(busqueda, vistaRecordada);
   const filtros = { ...parsearFiltros(busqueda), vista };
   const [tablero, opciones] = await Promise.all([
-    tableroKanban(db, programId, alcance, filtros),
+    primerasPaginasDelTablero(db, programId, alcance, filtros),
     opcionesDeTablero(db, programId),
   ]);
   return { alcance, vista, filtros, tablero, opciones };
