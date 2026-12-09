@@ -1,5 +1,7 @@
 # Matriz rol × herramienta del MCP (insumo del ticket 386)
 
+> Nota del 9-dic-2026: esta matriz es una foto histórica tomada en `bb465175`; sus cifras («20 herramientas / 18 acciones», 102 pendientes) ya no son las vivas. Hoy son 23 herramientas, 53 acciones y 59 pendientes. La fuente de verdad son los registros (`lib/mcp/herramientas/index.ts`, `lib/mcp/acciones/index.ts`, `lib/mcp/cobertura.ts`) y la herramienta `capacidades`.
+
 Estado: revisada con Mani el 8-dic-2026 (ver «Decisiones de Mani del 8-dic-2026»). Borrador original: Fecha: 21-nov-2026. Base: `origin/main` en `bb465175`.
 Todo sale del código; donde no se pudo derivar dice "sin fuente verificada". No cambia código.
 
