@@ -537,16 +537,6 @@ const REGLAS_DE_ARQUITECTURA = [
       { selector: "ImportExpression[source.value=/^drizzle-orm/]", message: "Una ruta coordina: la consulta vive en lib/." },
     ],
     solo: ["app/**"],
-    excepto: [
-      // A-11
-      "app/api/cron/calendly/route.ts",
-      "app/api/oauth/token/route.ts",
-      "app/api/semaforo/envios/route.ts",
-      "app/login/page.tsx",
-      // A-09
-      "app/api/webhooks/calendly/[programa]/route.ts",
-      "app/api/webhooks/formularios/[fuente]/route.ts",
-    ],
   },
   {
     // Un `await import()` entre modulos del motor esconde un ciclo en vez de romperlo; los ciclos los ve `import/no-cycle`, abajo.

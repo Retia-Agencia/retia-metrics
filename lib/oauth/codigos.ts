@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
-import { oauthCodigos } from "@/lib/db/schema";
+import { oauthCodigos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { hashDeToken, type McpScope } from "@/lib/mcp/token";
 
@@ -26,4 +26,11 @@ export async function marcarCodigoUsado(db: Db, id: string, ahora: Date) {
   const [codigo] = await db.update(oauthCodigos).set({ usadoEn: ahora })
     .where(and(eq(oauthCodigos.id, id), isNull(oauthCodigos.usadoEn))).returning();
   return codigo ?? null;
+}
+
+/** Si la persona dueña del código sigue activa: un código de alguien desactivado no emite tokens. */
+export async function usuarioDelCodigoActivo(db: Db, userId: string): Promise<boolean> {
+  const [usuario] = await db.select({ id: users.id }).from(users)
+    .where(and(eq(users.id, userId), eq(users.activo, true))).limit(1);
+  return usuario !== undefined;
 }

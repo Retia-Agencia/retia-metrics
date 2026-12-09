@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { cuentasPublicitarias } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { estadoDeCuenta, type EstadoDeCuentaMeta } from "@/lib/pauta/meta-api";
@@ -80,4 +80,15 @@ export async function saludDeCuentasMeta(
     resultado.get(cuenta.programId)!.push(salud);
   }
   return resultado;
+}
+
+/** Programas con una cuenta activa cuyo ultimo intento fallo: el mismo criterio de `notasDeCalidad` en semaforo.ts. */
+export async function programasConCuentaCaida(db: Db): Promise<Set<string>> {
+  const filas = await db.selectDistinct({ programId: cuentasPublicitarias.programId })
+    .from(cuentasPublicitarias)
+    .where(and(
+      eq(cuentasPublicitarias.activo, true),
+      sql`${cuentasPublicitarias.errorDeSincronizacionEn} > coalesce(${cuentasPublicitarias.sincronizadaOkEn}, '-infinity'::timestamptz)`,
+    ));
+  return new Set(filas.map((fila) => fila.programId));
 }

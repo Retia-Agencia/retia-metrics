@@ -1,7 +1,7 @@
 import { alertasActivas } from "@/lib/alertas/registro";
 import { respuestaAlertasSchema } from "@/lib/alertas/contrato";
 import { db } from "@/lib/db";
-import { secretoDeMaquinaValido } from "@/lib/semaforo/secreto";
+import { secretoDeMaquinaValido } from "@/lib/auth/secretos";
 
 export const runtime = "nodejs";
 
