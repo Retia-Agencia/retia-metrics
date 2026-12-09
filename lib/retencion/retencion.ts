@@ -12,7 +12,12 @@ import type { Db } from "@/lib/db/tipos";
  */
 export const DIAS_SOBRE_PROCESADO = 180;
 export const DIAS_NOTIFICACION = 90;
-export const DIAS_VISTA_PREVIA_MCP = 90;
+/**
+ * Los reintentos de una confirmación ocurren dentro de los 10 minutos de la vista previa y el rastro de lo aplicado
+ * vive en `change_log`; los argumentos completos (con notas de texto libre) no se guardan más de una semana
+ * tras vencer (ADR 0119 punto 12: sin texto libre guardado).
+ */
+export const DIAS_VISTA_PREVIA_MCP = 7;
 export const TAMANO_DE_LOTE = 500;
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -98,7 +103,7 @@ export async function purgarNotificacionesVencidas(db: Db, ahora: Date = new Dat
   return total;
 }
 
-/** Borra por lotes vistas previas vencidas hace más de 90 días, se hayan confirmado o no. */
+/** Borra por lotes vistas previas vencidas hace más de 7 días, se hayan confirmado o no. */
 export async function purgarVistasPreviasVencidas(db: Db, ahora: Date = new Date()): Promise<number> {
   const corte = new Date(ahora.getTime() - DIAS_VISTA_PREVIA_MCP * DIA_MS);
   let total = 0;

@@ -1,13 +1,15 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { ZodError, z } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
-import { codigoDeEntradaInvalida, registrarLlamada, segundosDeEspera } from "./bitacora";
+import { codigoDeEntradaInvalida, registrarLlamada, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
+import { esquemaPublicado } from "./esquema-publicado";
 import { herramientasPara } from "./herramientas";
 import { registrarPrompts } from "./prompts";
-import type { ContextoMcp, Herramienta } from "./herramientas/tipos";
+import type { ContextoMcp, Herramienta, AnotacionDeLlamada } from "./herramientas/tipos";
 import { sesionDeToken } from "./sesion";
 import { esVistaValida, PREFIJO_SUPLANTACION } from "@/lib/auth/vista";
 import { conContadorDeConsultas } from "@/lib/db/medidor";
+import type { Db } from "@/lib/db/tipos";
 
 function bytesDe(respuesta: unknown): number {
   return Buffer.byteLength(JSON.stringify(respuesta), "utf8");
@@ -16,6 +18,20 @@ function bytesDe(respuesta: unknown): number {
 function clienteDe(server: McpServer): string | null {
   const cliente = server.server.getClientVersion();
   return cliente ? `${cliente.name} ${cliente.version}` : null;
+}
+
+/**
+ * La bitácora es de mejor esfuerzo (ticket 529): un INSERT que falla se anota en el log y nunca cambia la respuesta de
+ * algo que ya corrió. El rastro de negocio de un cambio vive en `change_log`, no aquí.
+ */
+// ponytail: el tope de 300/min cuenta filas de `mcp_llamadas`; si los INSERT fallan de forma persistente, el tope deja de
+// frenar (falla abierto) y el único rastro es este `console.error`. Techo aceptado; salida: alertar sobre ese log o contar el tope fuera de la tabla.
+async function anotarLlamada(db: Db, entrada: EntradaDeLlamada): Promise<void> {
+  try {
+    await registrarLlamada(db, entrada);
+  } catch (falloDeBitacora) {
+    console.error("[mcp: no se pudo anotar la llamada]", falloDeBitacora);
+  }
 }
 
 function respuestaDeFalla(error: unknown): {
@@ -60,7 +76,7 @@ function registrarUna<E extends z.ZodObject>(
       title: herramienta.titulo,
       description: herramienta.descripcion,
       inputSchema: entradaComun,
-      outputSchema: herramienta.salida,
+      outputSchema: esquemaPublicado(herramienta.salida),
       annotations: {
         readOnlyHint: herramienta.soloLectura,
         idempotentHint: herramienta.soloLectura,
@@ -76,7 +92,7 @@ function registrarUna<E extends z.ZodObject>(
       if (espera !== null) {
         const mensaje = `Muchas consultas seguidas: espera ${espera} segundos.`;
         const respuesta = { isError: true, content: [{ type: "text" as const, text: mensaje }] };
-        await registrarLlamada(contextoBase.db, {
+        await anotarLlamada(contextoBase.db, {
           tokenId: contextoBase.tokenId,
           userId: contextoBase.session.user.id,
           userIdVista: null,
@@ -92,6 +108,7 @@ function registrarUna<E extends z.ZodObject>(
         return respuesta;
       }
 
+      const anotacion: AnotacionDeLlamada = { programId: null, ambiguo: false };
       let userIdVista: string | null = null;
       let resultado: "ok" | "error" | "denegado" = "ok";
       let codigoError: string | null = null;
@@ -117,6 +134,7 @@ function registrarUna<E extends z.ZodObject>(
           session: sesion.session,
           rol: sesion.rol,
           escritura: sesion.escritura,
+          anotacion,
         };
         if (!herramienta.puede(contexto)) {
           throw new ErrorDeApp("No puedes usar esta herramienta con esta conexión o mientras usas Ver como.", 403);
@@ -147,12 +165,12 @@ function registrarUna<E extends z.ZodObject>(
       // ponytail: Next `after()` requiere un contexto de request de Next y rompe la
       // invocación directa del adaptador en tests. Por ahora se espera este INSERT;
       // moverlo a una cola durable cuando el volumen haga visible este techo.
-      await registrarLlamada(contextoBase.db, {
+      await anotarLlamada(contextoBase.db, {
         tokenId: contextoBase.tokenId,
         userId: contextoBase.session.user.id,
         userIdVista,
         herramienta: herramienta.nombre,
-        programId: null,
+        programId: anotacion.ambiguo ? null : anotacion.programId,
         resultado,
         codigoError,
         duracionMs: Date.now() - inicio,

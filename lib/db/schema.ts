@@ -3155,8 +3155,8 @@ export const mcpLlamadas = pgTable(
  * Vista previa de una escritura del MCP (ticket 411 F2, D1): `preparar_accion` la guarda y
  * `confirmar_cambio` la aplica UNA vez. El uso unico lo garantiza la base: el UPDATE que pone
  * `confirmada_en` exige que siga nula y sin vencer (molde del ADR 0005). `accion` es texto, no enum:
- * el tipo vive en el registro `ACCIONES` del codigo (ADR 0012). Se purga a los 90 dias, como
- * `mcp_llamadas`; el rastro permanente del cambio sigue en `change_log` con origen `mcp`.
+ * el tipo vive en el registro `ACCIONES` del codigo (ADR 0012). Se purga 7 dias despues de
+ * vencer (ADR 0119 punto 12); el rastro permanente del cambio sigue en `change_log` con origen `mcp`.
  */
 export const mcpVistasPrevias = pgTable(
   "mcp_vistas_previas",
