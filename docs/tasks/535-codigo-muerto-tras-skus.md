@@ -3,7 +3,7 @@ id: 535
 etapa: sku
 serves: "Mani, 9-dic: que no quede código muerto ni partes del CRM inconsistentes con el estado del repositorio"
 depends: [534]
-status: en curso  # 9-dic
+status: done  # 9-dic: PR #267 mergeado; es_la_activa_sugerida se conserva en el MCP (siempre false) para no romper clientes
 ---
 
 # 535 · Código muerto y textos del modelo viejo de cohortes
@@ -53,4 +53,8 @@ Barrido con el compilador de TypeScript (exportaciones y archivos sin lector fue
   producción, decidir si se borra con su test).
 
 ## Done cuando
-- [ ] En main con CI verde y revisión de Codex.
+- [x] En main con CI verde y revisión de Codex (PR #267, 52c11ac2). Codex pidió conservar el campo publicado
+      `es_la_activa_sugerida`: queda como literal `false`. El guardián de cobertura pidió registrar `crear_persona`,
+      `marcar_link_enviado` y `marcar_novedad_vista` como acciones solo del MCP.
+- Hallado, fuera de alcance: la app no tiene cómo marcar vista una novedad de Calendly (`abrirNovedadCalendly` no tiene
+  llamador en pantalla).
