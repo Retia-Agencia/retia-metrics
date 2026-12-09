@@ -1,14 +1,13 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { programaDeObjeto } from "@/lib/auth/alcance";
 import { requireFichaDeLead, requireOperacion } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { programaOperativo, programaOperativoPorSlug, type ActorDeOperacion } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
-import { leadContactos } from "@/lib/db/schema";
 import { abreDealPorId } from "@/lib/deals/alcance";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
@@ -68,11 +67,8 @@ async function correr(entrada: unknown, accion: "confirmar" | "separar"): Promis
       if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
       operador = { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };
       const datos = esquemaContacto.parse(entrada);
-      const [c] = await db
-        .select({ programId: leadContactos.programId })
-        .from(leadContactos)
-        .where(eq(leadContactos.id, datos.contactoId));
-      if (!c || !(await programaOperativo(db, operador, c.programId))) {
+      const programId = await programaDeObjeto(db, "contacto", datos.contactoId);
+      if (!programId || !(await programaOperativo(db, operador, programId))) {
         throw new ErrorDeApp("No existe ese contacto.", 404);
       }
       const actor = { id: session.user.id, rol };

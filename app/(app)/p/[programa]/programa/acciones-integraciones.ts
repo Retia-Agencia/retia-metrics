@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { programaDeObjeto } from "@/lib/auth/alcance";
 import { requireRole } from "@/lib/auth/guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { esRolValido } from "@/lib/auth/roles";
 import { exigirAccesoAlPrograma } from "@/lib/catalogo/acceso-programa";
 import { db } from "@/lib/db";
-import { programs, tipoIntegracionEnum, type TipoIntegracion } from "@/lib/db/schema";
+import { tipoIntegracionEnum, type TipoIntegracion } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
 import { configurarMetaCapi, guardarIntegracion, probarIntegracionGuardada, tokensMeta } from "@/lib/integraciones";
@@ -28,8 +28,7 @@ async function actorGerente(programId: string) {
   const session = await requireRole("gerente");
   const rol = await rolDeVista(session);
   if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-  const [programa] = await db.select({ id: programs.id }).from(programs).where(eq(programs.id, programId));
-  if (!programa) throw new ErrorDeApp("No existe el programa.", 404);
+  if (!(await programaDeObjeto(db, "programa", programId))) throw new ErrorDeApp("No existe el programa.", 404);
   await exigirAccesoAlPrograma(db, { id: session.user.id, rol }, programId, "No puedes administrar este programa.");
   return session.user.id;
 }

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
-import { actualizarVentaTrasCambiarLineas, anularLinea, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
-import { asignarLinea, editarValorDeLinea } from "@/lib/deals/lineas";
+import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLineaYRecalcular, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
+import { editarValorDeLinea } from "@/lib/deals/lineas";
 import {
   dealEditableParaLineas as dealEditable,
   estadoDeLineasParaAccion as estadoDeLineas,
@@ -80,7 +80,7 @@ const argumentosAsignar = z.object({
   valor_vendido_usd: valor.optional(),
 }).strict();
 
-export const asignarSkuMcp = accionDeLinea<typeof argumentosAsignar, Awaited<ReturnType<typeof asignarLinea>>>({
+export const asignarSkuMcp = accionDeLinea<typeof argumentosAsignar, Awaited<ReturnType<typeof asignarLineaYRecalcular>>>({
   clave: "asignar_sku",
   titulo: "Asignar SKU a un deal",
   cuandoUsarla: "Cuando un deal debe llevar un SKU más. Sin valor vendido se usa el precio de lista del SKU. El SKU tiene que estar activo y ser del programa del deal.",
@@ -91,14 +91,12 @@ export const asignarSkuMcp = accionDeLinea<typeof argumentosAsignar, Awaited<Ret
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     const rastro = { actorId: actor.userId, etiqueta, origen: "mcp" as const };
-    const linea = await asignarLinea(db, {
+    return asignarLineaYRecalcular(db, {
       deal,
       skuId: objetivo.skuId as string,
       valorVendidoUsd: objetivo.valor as number | undefined,
       ...rastro,
     });
-    await actualizarVentaTrasCambiarLineas(db, deal.id, rastro);
-    return linea;
   },
 });
 

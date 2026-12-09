@@ -1,14 +1,12 @@
-import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
-import { almacenDeArchivos, urlParaVer } from "@/lib/archivos";
+import { almacenDeArchivos, archivoDelPrograma, urlParaVer } from "@/lib/archivos";
 import { programaVisiblePorSlug } from "@/lib/auth/alcance";
 import { requireFichaDeLead, respuestaDeError } from "@/lib/auth/guards";
 import { programaDeFichaDeLead } from "@/lib/auth/operacion";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
-import { archivos } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 
 export const runtime = "nodejs";
@@ -25,11 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prog
     const actor = { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };
     if (!programa || !ES_UUID.test(id) || !(await programaDeFichaDeLead(db, actor, programa.id))) throw new ErrorDeApp("No existe el archivo.", 404);
 
-    const [archivo] = await db.select({ id: archivos.id }).from(archivos).where(and(
-      eq(archivos.id, id),
-      eq(archivos.programId, programa.id),
-    ));
-    if (!archivo) throw new ErrorDeApp("No existe el archivo.", 404);
+    if (!(await archivoDelPrograma(db, id, programa.id))) throw new ErrorDeApp("No existe el archivo.", 404);
     const destino = await urlParaVer(db, almacenDeArchivos(), id);
     return NextResponse.redirect(new URL(destino, request.url));
   } catch (error) {
