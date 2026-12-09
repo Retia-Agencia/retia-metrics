@@ -491,7 +491,7 @@ día; clic en un punto para abrir esa cifra; clic en la leyenda para prender o a
 Subtítulo: "El ROAS de hoy es parcial mientras haya citas pendientes; el proyectado estima cuánto subirá."
 
 - **ROAS a hoy:** 6,1×, En seguimiento, badge Parcial, línea "**18** citas de pauta pendientes".
-- **ROAS proyectado:** 8,3×, línea "Proyectado el 3 nov: **7,2×** · real: **6,8×**".
+- **ROAS proyectado:** 8,3×, sin línea de apoyo (la comparación con lo real se retiró el 9-dic, ADR 0126).
 
 ## 5. Hub › Pauta › Origen y calidad (tres bloques)
 
@@ -647,7 +647,7 @@ CifraDeMetrica {
   comparacion?  // { referencia, valor }   (solo si se pidió comparar, o la columna anterior en una tabla)
   estado?       // { tono, fuente: "esperado" | "objetivo", umbrales }
   avance?       // { llevamos, meta, esperado, fraccionDeTiempo }
-  notas?        // [rótulo, frase] propias de la cifra (otras campañas, proyectado contra real)
+  notas?        // [rótulo, frase] propias de la cifra (otras campañas, supuestos de una proyección)
   lista         // la lista detrás de la cifra; sin lista no se muestra
 }
 ```

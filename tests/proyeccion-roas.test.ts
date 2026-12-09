@@ -10,7 +10,7 @@ import { GET } from "@/app/api/cron/proyeccion-roas/route";
 import { calls, cuentasPublicitarias, dealEtapaHistorial, deals, gastoPauta, leads, pautaObjetos, programs, proyeccionesRoas, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
-import { calcularProyeccionDeRoas, confirmarProyecciones, guardarProyeccionDelDia, proyectarRoas, proyeccionesConfirmadas } from "@/lib/queries/proyeccion-roas";
+import { calcularProyeccionDeRoas, proyectarRoas } from "@/lib/queries/proyeccion-roas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -198,7 +198,7 @@ describe("cron de la proyección (375)", () => {
     await ejemploDeDani();
     expect((await (await llamar()).json()).programas).toHaveLength(2);
     const [primera] = await db.select().from(proyeccionesRoas).where(eq(proyeccionesRoas.programId, programId));
-    expect(primera).toMatchObject({ dia: HOY, desde: "2026-11-01", hasta: HOY, citasPendientes: 10, confirmadaEn: null });
+    expect(primera).toMatchObject({ dia: HOY, desde: "2026-11-01", hasta: HOY, citasPendientes: 10 });
     expect(Number(primera!.roasProyectado)).toBeCloseTo(4.785, 3);
     await db.update(gastoPauta).set({ monto: "1000" }); // el mundo cambia: lo guardado no
     await llamar();
@@ -206,29 +206,5 @@ describe("cron de la proyección (375)", () => {
     expect(filas.filter((f) => f.programId === programId)).toHaveLength(1);
     expect(filas.filter((f) => f.programId === otroProgramId)).toHaveLength(1); // el otro programa tiene la suya, sin cruzar
     expect(Number(filas.find((f) => f.programId === programId)!.roasProyectado)).toBeCloseTo(4.785, 3);
-  });
-
-  it("confirma cuando la última cita pendiente tiene resultado, con el mismo rango, y no antes", async () => {
-    await ejemploDeDani();
-    expect(await guardarProyeccionDelDia(db, programId, HOY, AHORA)).toBe(true);
-    const lunes = new Date("2026-11-09T18:00:00-05:00");
-    // Antes de que ocurran las citas no se confirma.
-    expect(await confirmarProyecciones(db, programId, "2026-11-09", lunes)).toBe(0);
-    const citas = await db.select().from(calls).where(eq(calls.programId, programId));
-    const pendientes = citas.filter((c) => c.resultado === "agendada");
-    for (const [i, c] of pendientes.entries()) {
-      if (i < pendientes.length - 1) await db.update(calls).set({ resultado: "no_show" }).where(eq(calls.id, c.id));
-    }
-    expect(await confirmarProyecciones(db, programId, "2026-11-09", lunes)).toBe(0); // falta una
-    const ultima = pendientes.at(-1)!;
-    await db.update(calls).set({ resultado: "no_show" }).where(eq(calls.id, ultima.id));
-    expect(await confirmarProyecciones(db, programId, "2026-11-09", lunes)).toBe(1);
-    expect(await confirmarProyecciones(db, programId, "2026-11-09", lunes)).toBe(0); // idempotente
-    const [fila] = await db.select().from(proyeccionesRoas).where(eq(proyeccionesRoas.programId, programId));
-    expect(fila!.confirmadaEn).not.toBeNull();
-    expect(Number(fila!.roasReal)).toBeCloseTo(400 / 500, 4); // nadie compró: el real queda en el ROAS a hoy
-    expect(Number(fila!.roasProyectado)).toBeCloseTo(4.785, 3); // lo proyectado no se reescribe
-    const [guardada] = await proyeccionesConfirmadas(db, programId);
-    expect(guardada).toMatchObject({ dia: HOY, citasPendientes: 10 });
   });
 });

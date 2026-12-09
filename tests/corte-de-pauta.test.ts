@@ -239,7 +239,7 @@ describe("Ver solo, fase 2a", () => {
     const fila = filaDeQueTraeVentas(v.total, { vista: v, programa: "Pauta", periodo: "octubre", corte }, "total");
     expect(JSON.stringify(fila.roas)).toContain('Cuenta · Cuenta');
     const p = await calcularProyeccionDeRoas(db, { programId, rango: RANGO, hoy: RANGO.hasta, ahora: AHORA, vista: v, tasasDelPrograma: true });
-    const cifras = cifrasDeProyeccion({ proyeccion: p, historial: [], objetivos: [], hoy: RANGO.hasta, corte });
+    const cifras = cifrasDeProyeccion({ proyeccion: p, objetivos: [], hoy: RANGO.hasta, corte });
     expect(JSON.stringify(cifras.proyectado)).toContain("tasas históricas del programa completo");
     expect(JSON.stringify(cifras.aHoy)).toContain("Cuenta · Cuenta");
   });
