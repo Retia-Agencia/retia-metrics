@@ -6,7 +6,7 @@ import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeTab } from "@/lib/mcp/enlaces";
 import { conAlias } from "@/lib/mcp/vocabulario";
-import { aSalidaDeBandeja, aSalidaDeBuscarLeads, paginarSalidaDeBandeja, SECCIONES_DE_BANDEJA, aSalidaDeFichaDeDeal, aSalidaDeFichaDeLead, aSalidaDeTablero, salidaDeBandeja, salidaDeBuscar, salidaDeBuscarLeads, salidaDeFichaDeDeal, salidaDeFichaDeLead, salidaDeTablero } from "@/lib/mcp/salidas/operacion";
+import { aSalidaDeBandeja, aSalidaDeBuscarLeads, paginarSalidaDeBandeja, SECCIONES_DE_BANDEJA, FILAS_DE_VISTA_GENERAL_DE_BANDEJA, aSalidaDeFichaDeDeal, aSalidaDeFichaDeLead, aSalidaDeTablero, salidaDeBandeja, salidaDeBuscar, salidaDeBuscarLeads, salidaDeFichaDeDeal, salidaDeFichaDeLead, salidaDeTablero } from "@/lib/mcp/salidas/operacion";
 import { camposDeFiltrosDeLeads, filtrosDeLeads } from "@/lib/queries/filtros-de-leads";
 import { alertasDelDeal } from "@/lib/queries/ficha-deal";
 import { camposDeFiltrosKanban, opcionesDeTablero, paginaDelTablero, parsearFiltros, vistaDelTablero } from "@/lib/queries/kanban";
@@ -290,10 +290,9 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
   },
 };
 
-const FILAS_DE_VISTA_GENERAL_DE_BANDEJA = 10;
 const entradaBandeja = z.object({
   programa,
-  seccion: z.enum(SECCIONES_DE_BANDEJA).optional().describe("Sección a paginar. Sin ella, cada sección trae solo sus primeras 10 filas y el total real."),
+  seccion: z.enum(SECCIONES_DE_BANDEJA).optional().describe(`Sección a paginar. Sin ella, cada sección trae solo sus primeras ${FILAS_DE_VISTA_GENERAL_DE_BANDEJA} filas y el total real.`),
   pagina: pagina.describe("Página de la sección pedida, desde 1. Sin seccion se ignora."),
 }).strict();
 
@@ -301,7 +300,7 @@ export const bandejaMcp: Herramienta<typeof entradaBandeja> = {
   nombre: "bandeja",
   titulo: "Bandeja de pendientes",
   descripcion:
-    "Úsala cuando necesites saber qué trabajo operativo está pendiente hoy en un programa. Devuelve llamadas vencidas sin resultado, llamadas sueltas, atención, deals por preparar y agendados sin dueño igual que la pantalla. Un closer ve sus deals donde aplica dueño y Gerencia ve el equipo. Sin seccion devuelve solo las primeras 10 filas de cada sección y el total real de cada una en paginacion.totales; para ver más, pide una sección (por ejemplo atencion) con pagina 1, 2, 3…: trae 50 filas por página y paginacion.hay_siguiente dice si hay otra. No resuelve los pendientes ni modifica datos.",
+    "Úsala cuando necesites saber qué trabajo operativo está pendiente hoy en un programa. Devuelve llamadas vencidas sin resultado, llamadas sueltas, atención, deals por preparar y agendados sin dueño igual que la pantalla. Un closer ve sus deals donde aplica dueño y Gerencia ve el equipo. Sin seccion devuelve solo las primeras " + FILAS_DE_VISTA_GENERAL_DE_BANDEJA + " filas de cada sección y el total real de cada una en paginacion.totales; para ver más, pide una sección (por ejemplo atencion) con pagina 1, 2, 3…: trae " + TAMANO_PAGINA + " filas por página y paginacion.hay_siguiente dice si hay otra. No resuelve los pendientes ni modifica datos.",
   entrada: entradaBandeja,
   salida: salidaDeBandeja,
   puede: (contexto) => abreOperacionMcp(contexto),
@@ -315,10 +314,11 @@ export const bandejaMcp: Herramienta<typeof entradaBandeja> = {
     const completa = aSalidaDeBandeja(resultado, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) });
     const estructurado = paginarSalidaDeBandeja(completa, entrada.seccion, entrada.pagina, TAMANO_PAGINA, FILAS_DE_VISTA_GENERAL_DE_BANDEJA);
     const t = estructurado.paginacion.totales;
-    const total = SECCIONES_DE_BANDEJA.reduce((suma, s) => suma + t[s], 0);
+    // El total legible es el de main: sin llamadas_sin_closer (cubre todo el programa y repite filas de llamadas_por_registrar).
+    const total = t.llamadas_por_registrar + t.llamadas_sin_deal + t.atencion + t.perdidos + t.pendiente_de_setteo + t.sin_dueno;
     const pedir = SECCIONES_DE_BANDEJA.filter((s) => estructurado.paginacion.hay_siguiente[s]).map((s) => `pide la sección ${s}, página ${estructurado.paginacion.seccion === s ? estructurado.paginacion.pagina + 1 : 1}`);
     return {
-      texto: `${num(total)} pendientes en la bandeja.\nPor registrar: ${num(t.llamadas_por_registrar)} · sin deal: ${num(t.llamadas_sin_deal)} · atención: ${num(t.atencion)} · sin dueño: ${num(t.pendiente_de_setteo + t.sin_dueno)}\n${estructurado.paginacion.seccion ? `Sección ${estructurado.paginacion.seccion}, página ${num(estructurado.paginacion.pagina)}.` : "Vista general: primeras 10 filas de cada sección."}${pedir.length ? ` Hay más: ${pedir.join("; ")}.` : ""}\n${enlaceDeTab(visible.slug, "inbox")}`,
+      texto: `${num(total)} pendientes en la bandeja.\nPor registrar: ${num(t.llamadas_por_registrar)} · sin deal: ${num(t.llamadas_sin_deal)} · atención: ${num(t.atencion)} · sin dueño: ${num(t.pendiente_de_setteo + t.sin_dueno)}\n${estructurado.paginacion.seccion ? `Sección ${estructurado.paginacion.seccion}, página ${num(estructurado.paginacion.pagina)}.` : `Vista general: primeras ${FILAS_DE_VISTA_GENERAL_DE_BANDEJA} filas de cada sección.`}${pedir.length ? ` Hay más: ${pedir.join("; ")}.` : ""}\n${enlaceDeTab(visible.slug, "inbox")}`,
       estructurado,
     };
   },
