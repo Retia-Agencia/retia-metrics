@@ -32,6 +32,8 @@ abrir comprobantes como paid trafficker y crear personas desde el MCP.
    o sin marca, y no depende de una membresía.
 4. **Lo que es de trabajar leads se abre por capacidad también en los bordes:** evento de Calendly propio (`requireOperacion`),
    comprobantes (`requireFichaDeLead`) y `crear_persona` del MCP (`trabajaLeadsEnMcp`).
+   Los comprobantes **no** se limitan por dueño: la ficha de la persona los muestra a quien la abre en su programa, y
+   Customer Success los revisa para todos sus students. Limitarlos por dueño le quitaría algo de su rol.
 
 ## Qué puede cada combinación
 
