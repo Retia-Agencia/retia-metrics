@@ -200,7 +200,7 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
   // 535: las server actions de estas tres no tenían pantalla que las llamara y se borraron; el MCP usa su función de lib/.
   crear_persona: "La app crea la persona al crear el deal a mano; la acción suelta no tenía pantalla (535).",
   marcar_link_enviado: "La app no tiene botón para marcar el link enviado; la acción no tenía pantalla (535).",
-  marcar_novedad_vista: "La app no tiene botón para marcar vista una novedad de Calendly; la acción no tenía pantalla (535).",
+  marcar_novedad_vista: "La app marca vistas las novedades de Calendly al abrir el deal, sin acción propia (537).",
 } as const;
 
 /**

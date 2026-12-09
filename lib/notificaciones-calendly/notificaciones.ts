@@ -120,6 +120,26 @@ export async function marcarNovedadCalendlyVista(
   return filas.length > 0;
 }
 
+/** Abrir la ficha de un deal marca vistas, en una sola sentencia, todas las novedades de Calendly sin leer de ese usuario para ese deal y programa (537). Devuelve cuántas marcó. */
+export async function marcarNovedadesCalendlyDelDealVistas(
+  db: Db,
+  entrada: { dealId: string; programId: string; userId: string },
+): Promise<number> {
+  const filas = await db
+    .update(notificacionesCalendly)
+    .set({ leidaEn: new Date() })
+    .where(
+      and(
+        eq(notificacionesCalendly.userId, entrada.userId),
+        eq(notificacionesCalendly.dealId, entrada.dealId),
+        eq(notificacionesCalendly.programId, entrada.programId),
+        isNull(notificacionesCalendly.leidaEn),
+      ),
+    )
+    .returning();
+  return filas.length;
+}
+
 /** Lo que una acción del MCP necesita de una novedad: su programa, su deal y si ya se vio. No filtra por usuario: quien actúa filtra al escribir. */
 export async function leerNovedadParaAccion(db: Db, notificationId: string, opciones: { bloquear?: true } = {}) {
   const consulta = db
