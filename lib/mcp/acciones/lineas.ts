@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
-import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea } from "@/lib/deals/lineas";
+import { actualizarVentaTrasCambiarLineas, anularLinea, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
+import { asignarLinea, editarValorDeLinea } from "@/lib/deals/lineas";
 import {
   dealEditableParaLineas as dealEditable,
   estadoDeLineasParaAccion as estadoDeLineas,
@@ -15,7 +16,7 @@ import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 /**
  * Acciones de líneas (SKUs) de un deal del MCP (ticket 386). Llaman las MISMAS funciones que la ficha
- * (`lib/deals/lineas.ts`): el valor vendido del deal, la cohorte, el rastro y la etapa tras anular se
+ * (`lib/deals/lineas.ts` y `lib/deals/cambios-de-linea.ts`): el valor vendido del deal, la cohorte, el rastro y la etapa tras anular se
  * recalculan allá. Quién puede es la regla de la ficha: el deal visible en el alcance de la sesión y
  * `puedeTrabajarDeal` (dueño o quien administra). La línea anulada no se edita ni se quita (`lineaVigente`).
  */

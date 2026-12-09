@@ -182,7 +182,7 @@ const DIMENSIONES_DE_VENTA = ["dia", "semana", "mes", "area", "canal", "cuenta",
 const DIMENSIONES_DE_ABONO = ["dia", "semana", "mes", "dueno", "cohorte", "moneda"] as const;
 
 const DINERO_DE_VENTAS: ReferenciaAFuncion = { archivo: "lib/queries/dinero-de-ventas.ts", nombre: "dineroDeVentas" };
-const LINEA_VENDIDA: ReferenciaAFuncion = { archivo: "lib/deals/lineas.ts", nombre: "esLineaVendida" };
+const LINEA_VENDIDA: ReferenciaAFuncion = { archivo: "lib/deals/linea-vendida.ts", nombre: "esLineaVendida" };
 
 const PAUTA_SEMANAL: ReferenciaAFuncion = { archivo: "lib/queries/hechos/pauta-semanal.ts", nombre: "cargarPautaSemanal" };
 
@@ -345,7 +345,7 @@ const REGISTRO_BASE = {
     sumaEntreProgramas: true,
     cobertura: "no_aplica",
     funcionSql: { archivo: "lib/queries/dashboard.ts", nombre: "lineasVendidasDelRango" },
-    gemelaTs: { archivo: "lib/deals/lineas.ts", nombre: "esLineaVendida" },
+    gemelaTs: { archivo: "lib/deals/linea-vendida.ts", nombre: "esLineaVendida" },
     listas: ["skus_vendidos"],
   }),
   // Cupos vendidos y Llevamos (392): la misma venta, leída en el día y acumulada hasta hoy. No tienen consulta propia.

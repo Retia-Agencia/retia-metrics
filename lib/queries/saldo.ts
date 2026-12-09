@@ -3,8 +3,7 @@ import { abonos, cohorts, dealLineas, deals, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { esLineaVendida } from "@/lib/deals/lineas";
-
+import { esLineaVendida } from "@/lib/deals/linea-vendida";
 /**
  * Lo abonado y el saldo de un deal: UNA sola definicion (ADR 0024).
  *

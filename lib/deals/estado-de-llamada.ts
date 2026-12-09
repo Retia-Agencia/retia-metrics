@@ -146,3 +146,17 @@ export function citaActiva<
     .sort((a, b) => (b.fechaAgenda?.getTime() ?? Number.NEGATIVE_INFINITY) - (a.fechaAgenda?.getTime() ?? Number.NEGATIVE_INFINITY))[0];
   return activa?.id ?? null;
 }
+
+/** Una llamada solo puede contarse como ocurrida cuando llegó su instante de agenda. */
+export function llamadaYaPudoOcurrir(fechaAgenda: Date | null, ahora: Date): boolean {
+  return fechaAgenda != null && fechaAgenda <= ahora;
+}
+
+/** Por qué la llamada todavía no se puede dar por atendida, o `null` si ya se puede. Un solo texto
+ * para el servidor y la pantalla. */
+export function porQueAunNoOcurrio(fechaAgenda: Date | null, ahora: Date): string | null {
+  if (llamadaYaPudoOcurrir(fechaAgenda, ahora)) return null;
+  return fechaAgenda == null
+    ? "La llamada no tiene fecha de agenda: todavía no se puede marcar como atendida."
+    : `La llamada es el ${fechaHoraEnBogota(fechaAgenda)}: todavía no se puede marcar como atendida.`;
+}
