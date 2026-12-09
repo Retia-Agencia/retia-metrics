@@ -10,7 +10,14 @@ export const PERIODOS_MCP = [
 const fechaBogota = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Usa una fecha AAAA-MM-DD de Bogotá.");
 
 export const camposDePeriodoMcp = {
-  periodo: z.union([z.enum(PERIODOS_MCP), esquemaDeMes]),
+  // La regla es la de la pantalla (377, `elegirCohorteDelHub`): «Desde el inicio» arranca en lo primero de la cohorte
+  // elegida y, sin elegir, de la activa. Se dice aquí, en el campo que comparten todas las herramientas, para que nadie
+  // lo lea como la historia completa del programa.
+  periodo: z.union([z.enum(PERIODOS_MCP), esquemaDeMes]).describe(
+    "Un atajo, `custom` (con desde y hasta) o un mes AAAA-MM. `desde_el_inicio` empieza en lo primero que pasó en la "
+      + "cohorte del filtro o, sin filtro, en la cohorte activa del programa: no es toda la historia. Para toda la "
+      + "historia usa `custom` desde la fecha más antigua.",
+  ),
   desde: fechaBogota.optional(),
   hasta: fechaBogota.optional(),
 };
