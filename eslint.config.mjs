@@ -455,7 +455,102 @@ const REGLAS_DE_ARQUITECTURA = [
     ],
     excepto: ["lib/catalogo/ciclo.ts"],
   },
+  // Capas en una sola direccion: app -> components -> lib -> lib/db (docs/agents/convenciones.md). Cada excepcion es deuda con
+  // el hallazgo de docs/auditoria-2026-12-09/ que la cierra; quien lo cierre borra su linea y ninguna se agrega. ESLint mira los
+  // imports estaticos con `patterns` y los `import()` con `selectors`.
+  {
+    patterns: [{ group: ["@/components/**", "@/app/**"], message: "lib/ no importa de components/ ni de app/, tampoco tipos: el valor o el tipo vive en lib/ y la pantalla lo importa de ahi." }],
+    selectors: [
+      { selector: "ImportExpression[source.value=/^@.(components|app)./]", message: "lib/ no importa de components/ ni de app/." },
+    ],
+    solo: ["lib/**"],
+    excepto: [
+      // A-07
+      "lib/ajustes/catalogos/cargar-datos.ts",
+      "lib/ajustes/usuarios/cargar-datos.ts",
+      "lib/deals/mapa-transiciones.ts",
+      "lib/media/cargar-datos.ts",
+      "lib/pauta/lista-de-celda-semanal.ts",
+      "lib/queries/ficha-programa.ts",
+    ],
+  },
+  {
+    patterns: [
+      { group: ["@/lib/db", "@/lib/db/**", "drizzle-orm", "drizzle-orm/**"], allowTypeImports: true, message: "Un componente no consulta la base: los datos llegan por props desde la pagina (los tipos si se pueden importar)." },
+    ],
+    selectors: [
+      { selector: "ImportExpression[source.value=/^(@.lib.db|drizzle-orm)/]", message: "Un componente no consulta la base: los datos llegan por props desde la pagina." },
+    ],
+    solo: ["components/**"],
+    excepto: [
+      // A-06
+      "components/hub/cuerpo-del-hub.tsx",
+      "components/pauta/movimiento-diario.tsx",
+      "components/pauta/sin-origen.tsx",
+      "components/pauta/tabla-semanal.tsx",
+      "components/semaforo/semaforo-del-programa.tsx",
+    ],
+  },
+  {
+    // De app/ un componente solo importa server actions (`acciones*.ts`), que es el patron de Next.
+    patterns: [{ regex: "^@/app/(?!(.*/)?acciones(-[^/]+)?$)", message: "De app/ un componente solo importa server actions (acciones*.ts)." }],
+    solo: ["components/**"],
+  },
+  {
+    patterns: [{ group: ["drizzle-orm", "drizzle-orm/**"], message: "Una ruta coordina: la consulta vive en lib/." }],
+    selectors: [
+      { selector: "ImportExpression[source.value=/^drizzle-orm/]", message: "Una ruta coordina: la consulta vive en lib/." },
+    ],
+    solo: ["app/**"],
+    excepto: [
+      // A-11
+      "app/(app)/acciones-calendly.ts",
+      "app/(app)/ajustes/usuarios/acciones.ts",
+      "app/(app)/p/[programa]/archivos/[id]/route.ts",
+      "app/(app)/p/[programa]/deals/[id]/acciones.ts",
+      "app/(app)/p/[programa]/inbox/acciones.ts",
+      "app/(app)/p/[programa]/leads/acciones.ts",
+      "app/(app)/p/[programa]/programa/acciones-fuentes.ts",
+      "app/(app)/p/[programa]/programa/acciones-integraciones.ts",
+      "app/(app)/p/[programa]/programa/acciones-programa.ts",
+      "app/api/cron/calendly/route.ts",
+      "app/api/oauth/token/route.ts",
+      "app/api/semaforo/envios/route.ts",
+      "app/login/page.tsx",
+      // A-09
+      "app/api/webhooks/calendly/[programa]/route.ts",
+      "app/api/webhooks/formularios/[fuente]/route.ts",
+    ],
+  },
+  {
+    // Un `await import()` entre modulos del motor esconde un ciclo en vez de romperlo; los ciclos los ve `import/no-cycle`, abajo.
+    selectors: [{ selector: "ImportExpression", message: "lib/deals no esconde un ciclo con import(): saca lo compartido a un modulo que ambos importen." }],
+    solo: ["lib/deals/**"],
+    excepto: [
+      // A-02
+      "lib/deals/lineas.ts",
+      "lib/deals/mover-etapa.ts",
+    ],
+  },
 ];
+
+/**
+ * La raiz de lib/ es una lista cerrada (docs/agents/convenciones.md): un archivo nuevo va a la carpeta de su dominio.
+ */
+const RAIZ_DE_LIB = [
+  "claves-de-fecha-lista", "dias-habiles", "errors", "errors-zod", "filtros-alias", "format", "identificadores", "monedas",
+  "nav", "periodo", "programa-preferido", "programa-preferido-servidor", "rangos", "utils",
+];
+// A-13: sobran en la raiz; quien los mude borra su nombre.
+const SOBRAN_EN_LA_RAIZ = [
+  "busqueda-sin-tildes", "cobertura", "cohortes-por-defecto", "contexto-de-cifra", "criterios-de-closer", "dinero", "escalones",
+  "leads-calidad", "series-alineadas", "series-pasos", "tiempos", "variacion", "vocabulario-metricas",
+];
+const raizDeLibCerrada = {
+  create: (contexto) => ({
+    Program: (nodo) => contexto.report({ node: nodo, message: "La raiz de lib/ es una lista cerrada: este archivo va a la carpeta de su dominio (docs/agents/convenciones.md)." }),
+  }),
+};
 
 function restringir(reglas) {
   const aReglas = (activas) => ({
@@ -497,6 +592,18 @@ const eslintConfig = defineConfig([
     ".claude/**",
   ]),
   ...restringir(REGLAS_DE_ARQUITECTURA),
+  {
+    files: ["lib/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    ignores: [...RAIZ_DE_LIB, ...SOBRAN_EN_LA_RAIZ].map((nombre) => `lib/${nombre}.ts`),
+    plugins: { retia: { rules: { "raiz-de-lib-cerrada": raizDeLibCerrada } } },
+    rules: { "retia/raiz-de-lib-cerrada": "error" },
+  },
+  {
+    files: ["lib/deals/**/*.{ts,tsx}"],
+    // A-02: el nucleo de dinero es un ciclo (con lib/queries/saldo.ts); crear-a-mano y llamadas entran a el por un `import()`.
+    ignores: ["abonos", "comision-de-linea", "crear-a-mano", "lineas", "llamadas", "mover-etapa", "valor-vendido"].map((nombre) => `lib/deals/${nombre}.ts`),
+    rules: { "import/no-cycle": ["error", { ignoreExternal: true }] },
+  },
 ]);
 
 export default eslintConfig;

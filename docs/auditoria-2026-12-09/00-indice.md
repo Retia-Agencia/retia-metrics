@@ -69,7 +69,7 @@ lo que necesita decisión, y al final los refactors con riesgo.
 |---|---|---|---|---|
 | 1 | **Hecho el 9-dic (#270).** Quitar lo que miente: comentarios y docs que contradicen el código; una sola regla de tests locales; README | D-03, D-04, D-05, D-13, D-17, S-14, S-15 | solo comentarios | ninguna |
 | 2 | **Hecho el 9-dic (directo a `main`); ver "Cómo se cerró el paso 2".** Reglas de estructura que describan el código real y pegar los textos propuestos (P-1 a P-6 del frente 1; §6 de 2, 3 y 4; §7 del 4) | A-01, A-05, A-08 (regla), A-13 (regla), D-08 (en `AGENTS.md` y `docs/agents`), D-10 (criterio), D-18 | `AGENTS.md`, `docs/agents` | Mani acepta los textos |
-| 3 | Guardianes de capa en lint con excepciones nombradas | A-17 | `eslint.config.mjs` | ninguna |
+| 3 | **Hecho el 9-dic (por PR).** Guardianes de capa y raíz de `lib/` cerrada en lint, con 46 archivos exentos nombrados: al cerrar A-02, A-06, A-07, A-09, A-11 o A-13 se borra su línea de `eslint.config.mjs` | A-17 | `eslint.config.mjs` | ninguna |
 | 4 | Archivo histórico de docs, handoff → `estado.md`, tickets cerrados fuera, índice de ADR verificado, y las reglas que el paso 2 dejó esperando | D-01, D-02, D-06, D-07, D-08 (resto de `docs/`), D-09, D-11, D-15, D-16, D-19, D-20 | docs y un test | ninguna (varios docs los leen tests: ver advertencias del frente 4) |
 | 5 | Borrar lo muerto sin decisión | S-03, S-04, S-07, S-13, P-05 | sí, bajo riesgo | ninguna |
 | 6 | Lista de decisiones para Mani y Daniel (una sesión corta que solo prepara la lista) | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
@@ -106,7 +106,7 @@ Lo que no se pegó, porque hoy sería falso o le falta una decisión:
   del ticket solo en el frontmatter (choca con N9 y `tests/tracker-coherente.test.ts`), topes de `estado.md`, `reglas.md` y
   `trabajo.md`, y el índice de ADR exigido por test.
 
-Las reglas de capa dicen que aún no tienen lint (paso 3), la de fechas que el lint es parcial (paso 7; ese paso también
+La regla de fechas dice que su lint es parcial (paso 7; ese paso también
 corrige el comentario "dos implementaciones centrales" de `eslint.config.mjs:32`).
 
 Los pasos 1 a 5 no tocan comportamiento y pueden ir seguidos. Los pasos 7, 8, 10 y 11 tienen archivos disjuntos entre
