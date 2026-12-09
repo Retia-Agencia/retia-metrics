@@ -180,6 +180,44 @@ si está); margen del tope por minuto aceptado y documentado; customer success y
 **Falta** (casillas abiertas abajo): conectar en claude.ai (necesita al Owner del plan), Claude Code, ChatGPT y
 `npm run test:humo` de la pantalla de consentimiento; `npm run build` local no se corrió (swap lleno), lo cubrió el CI.
 
+## Avance (8-dic, cierre del MCP)
+
+**Uso real en producción (solo lectura sobre `mcp_tokens` y `mcp_llamadas`):** gerencia se conectó desde claude.ai por
+OAuth (cliente CIMD de Claude) cuatro veces entre el 9 y el 20 de noviembre y lleva unas 1.470 llamadas en 19
+herramientas. Customer success se conectó el 4-dic. Ningún closer, paid trafficker, ChatGPT ni Claude Code se ha
+conectado por OAuth todavía.
+
+**Recorrido local (`dev:local`, usuarios sembrados, el endpoint real `/api/oauth/token` con el client id de claude.ai):**
+
+| Rol | Scope | Herramientas | Acciones |
+|---|---|---|---|
+| closer | escritura | 16 | 40 |
+| gerente | escritura | 20 | 49 |
+| paid trafficker | lectura → escritura con #247 | 9 | 2 (`guardar_objetivo`, `quitar_objetivo`) |
+| customer success | escritura | 15 | 38 |
+| media | lectura | 2 | 0 |
+
+- **Bug hallado:** `scopeConcedido` le daba «lectura» al paid trafficker, y la ADR 0150 le abre sus objetivos de pauta.
+  Con «lectura» no podía preparar ningún cambio. PR #247: el scope de escritura ahora sale del registro `ACCIONES`
+  (`escribeEnMcp`), así que un rol recibe escritura si y solo si tiene al menos una acción. Un paid conectado antes de
+  ese deploy debe desconectar y volver a conectar.
+- **Paid de punta a punta** (token de escritura forjado, como lo deja #247): fijar el objetivo de ROAS (vista previa
+  «desde 2,00 ×» / «desde 1,50 ×», confirmar, `creados`), y el rastro en `change_log` queda con origen `mcp`.
+  `conversion_agenda_venta` se rechaza («Solo quien administra cambia este objetivo»). `copiar_objetivos` se rechaza
+  y lista las dos acciones disponibles. Quitar el objetivo aplica.
+- **Desconectar y revocar:** con «Desconectar» propio (closer) y con la revocación desde Ajustes (developer sobre el
+  gerente), `tools/list` da 401 y el refresh da 400 en la siguiente llamada. Todos los tokens del recorrido quedaron
+  revocados.
+
+**Lo que falta, exacto:**
+1. Un closer real se conecta con su propia cuenta desde claude.ai web, Desktop y celular. Gerencia ya lo hizo en web.
+2. Claude Code con `/mcp` (OAuth interactivo). Necesita una persona con navegador y cuenta. El developer usa hoy un
+   token personal.
+3. Fase 3 (ChatGPT): necesita una cuenta de ChatGPT con modo desarrollador y probar contra producción. Se decide con Mani
+   si se hace o se descarta.
+4. `npm run test:humo` de la pantalla de consentimiento: solo contra `dev:local` y con una excepción de Mani a
+   `docs/agents/feedback-loops.md:25`.
+
 ## Done cuando
 
 - [ ] El Owner agrega el conector en claude.ai; un closer y un gerente se conectan con su propia cuenta desde web,
@@ -187,11 +225,14 @@ si está); margen del tope por minuto aceptado y documentado; customer success y
 - [ ] En Claude Code, un closer se conecta con `/mcp` sin pegar ningún token.
 - [ ] **Fase 3:** el mismo flujo pasa en ChatGPT sin código nuevo (si algo falla, se anota aquí qué pidió y se decide con
       Mani; no se parcha por cliente).
-- [ ] Desconectar desde Mi espacio o revocar desde Ajustes › Usuarios corta en la siguiente llamada.
+- [x] Desconectar desde Mi espacio o revocar desde Ajustes › Usuarios corta en la siguiente llamada.
+  *8-dic: recorrido local, 401 en `tools/list` y 400 en el refresh (ver Avance 8-dic).*
 - [ ] Tests de arriba en verde; typecheck, lint y `npm run build` limpios; recorrido de la pantalla de consentimiento
       en escritorio y celular (`npm run test:humo` sigue verde).
-- [ ] Los cinco puntos de "Antes de abrir el MCP a otros roles" resueltos y probados.
-- [ ] `docs/operations.md` con la guía de conexión; tracker y `status:` iguales.
+- [x] Los cinco puntos de "Antes de abrir el MCP a otros roles" resueltos y probados.
+  *Avance 9-nov: caducidad, retención a 90 días, paginación del tablero y la cartera, margen del tope documentado y forja por rol en `tests/mcp-roles.test.ts`. La bandeja se paginó el 8-dic (#249).*
+- [x] `docs/operations.md` con la guía de conexión; tracker y `status:` iguales.
+  *§8.1 de `docs/operations.md`; tracker y archivo dicen «en main».*
 
 ## Fuera de este ticket
 

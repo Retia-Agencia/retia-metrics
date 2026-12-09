@@ -24,6 +24,25 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 8-dic (noche, 10) · Cierre del MCP: guía de onboarding al día, scope del paid (#247, 2e083c2d) y bandeja paginada (#249, e4498946) (sesión hija; implementó Sonnet, revisó Opus)
+- **Guía de onboarding** (https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc, Claude Doc) contrastada con la matriz real
+  del registro (`HERRAMIENTAS`/`ACCIONES` y su `puede`): closer 16/40, gerente 20/49, paid 9/2, CS 15/38, media 2/0
+  (herramientas/acciones). Cada pestaña dice qué consulta, qué cambia y qué se queda en la app. ChatGPT figura como «todavía
+  sin probar». La pestaña Pauta asume #247 desplegado.
+- **#247:** `scopeConcedido` daba «lectura» al paid trafficker aunque la ADR 0150 le abre sus objetivos de pauta. El
+  scope ahora sale de `ACCIONES` (`lib/mcp/acciones/escribe.ts`), sin lista de roles a mano. **#249:** `bandeja` excedía al
+  cliente en producción. Ahora trae 10 filas por sección y, con `seccion`, 50 por página, con `paginacion`. **Después
+  de los dos deploys, quien estaba conectado desconecta y vuelve a conectar** (esquema `.strict()`, `docs/mcp.md` §5).
+- **348:** sus dos casillas quedaron con evidencia (producción: Tactical octubre 17 = 17 = SQL independiente; Comunicarte
+  39 = Hub). **383:** desconectar, revocar, los cinco puntos y operations hechos. Faltan cuatro cosas, listadas en su
+  Avance 8-dic: closer real en claude.ai, Claude Code `/mcp`, ChatGPT (fase 3, decide Mani) y `test:humo` (excepción de
+  Mani). **386:** todo hecho salvo pasar a `done` junto con la fila del tracker. **387:** propuesta escrita en el ticket
+  (descartar A y C, B como 15 preguntas a mano), sin decidir.
+- **No se cambió ningún `status:`**: el tracker exige el archivo y la fila del README iguales, y el README lo edita
+  Mani. 348 y 386 están listos para `done` en los dos lados a la vez.
+- **Codex** tenía el límite de uso hasta el 10-dic. Las revisiones las hizo Opus en sesión aparte (regla del revisor
+  distinto).
+
 ### 8-dic (noche, 9) · Students, roles y configuración: 473 done; 376, 516 y 519 verificados en producción (orquestadora)
 - **473 done sin código nuevo:** los cinco tests del «Done» ya tenían dueño en main (`tests/students.test.ts:77`,
   `tests/students-agrupado-por-sku.test.ts:100` y `:106`, `tests/pagos-de-students.test.ts:210`, `tests/students-moneda.test.ts`).

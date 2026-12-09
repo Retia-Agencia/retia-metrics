@@ -93,8 +93,20 @@ status: en curso  # 8-dic (auditoría): C1 (#214), ADR 0150 (#216) y C2 (#219, #
   `resumen_del_hub` trae `norte.desglose_por_sku` (#225). Un cliente conectado antes de ese deploy lo rechaza por esquema
   `.strict()` hasta reconectar; medido y explicado en `docs/mcp.md` §5 «Cambiar la salida de una herramienta».
 
+
+- **8-dic (noche), cierre:** la matriz real por rol sale del registro (`HERRAMIENTAS` y `ACCIONES` con su `puede`):
+  closer 16 herramientas y 40 acciones; gerente sin «opera como closer» 20 y 49; paid trafficker 9 y 2 (objetivos de
+  pauta); customer success con «opera» 15 y 38; media solo `programas_visibles` y `capacidades`. `crear_persona` es solo
+  de closer, igual que en la app (`app/(app)/mi-dia/acciones.ts:80`). Dos arreglos: **#247** (el scope OAuth del paid
+  era «lectura» y no podía usar sus acciones; ahora el scope sale de `ACCIONES`, `lib/mcp/acciones/escribe.ts`) y
+  **#249** (`bandeja` devolvía todo y excedía al cliente: 10 filas por sección en la vista general, y con `seccion` 50
+  por página, con `paginacion.totales` y `hay_siguiente`). Los dos cambian la salida o el scope: quien estaba conectado
+  desconecta y vuelve a conectar. **Guía de onboarding actualizada** (pestañas Empezar aquí, Closer, Gerencia, Pauta,
+  CS y Media) contra esa matriz: nada en la guía que la herramienta no haga, y nada que haga sin estar en la guía.
+  La ventana y la meta del SKU siguen fuera. Paid de punta a punta en `dev:local`: ver el 383, Avance 8-dic.
+
 ## Done cuando
 
 - [x] Matriz rol × requerimiento × tool, revisada con Mani. (8-dic, `docs/mcp-matriz-rol-tool.md` «Decisiones de Mani del 8-dic-2026»)
 - [x] Tests forjados por rol y por escritura en verde; ninguna escritura sin rastro. (1-dic, PR #115)
-- [ ] Tracker y `status:` iguales (N9).
+- [ ] Tracker y `status:` iguales (N9). *(8-dic: falta pasar a `done` el archivo y la fila del tracker juntos; el README lo actualiza Mani.)*

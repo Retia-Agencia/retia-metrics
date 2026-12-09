@@ -54,6 +54,14 @@ vendidos en la misma respuesta). El orden es 385 (cifras y esquema), luego B (me
 ## Avance
 
 - **8-dic (decisión de Mani):** Mani lo mantiene como idea; se retoma con la guía de onboarding del MCP.
+- **8-dic (noche), propuesta para Mani al cerrar la guía (no decidida):** descartar A y C, y reducir B a un
+  documento sin código. Por qué: con la salida de Mani «nada nuevo se construye». A es una pantalla que solo usaría
+  el developer, y la actividad ya se ve con SQL de solo lectura sobre `mcp_llamadas`. C es una superficie nueva que nadie
+  mantendría. B es lo único que protege al equipo después de enero: detecta si un deploy rompe una respuesta. **B
+  mínimo:** 15 preguntas reales en `docs/mcp.md` (cinco de gerencia, cinco de closer, tres de pauta y dos de CS), cada
+  una con la herramienta que debe escoger el modelo y la cifra esperada contra el Hub o la pantalla. Quien herede el
+  CRM las corre a mano después de un cambio del MCP. Sin arnés ni métricas de tokens. Si Mani dice sí, la «Done
+  cuando» se reduce a B; si dice no, el ticket pasa a `descartado`.
 
 ## Done cuando (cuando se apruebe)
 

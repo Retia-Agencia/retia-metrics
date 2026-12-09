@@ -231,10 +231,18 @@ hace falta `lock_timeout`, pero la FK sobre `users` sí toca esa tabla, así que
 
 ## Done cuando
 
-- [ ] Un developer crea su token en Mi espacio, corre el `claude mcp add` que la pantalla le da y, en Claude Code contra
+- [x] Un developer crea su token en Mi espacio, corre el `claude mcp add` que la pantalla le da y, en Claude Code contra
       `dev:local`, usa las once herramientas de la tabla.
-- [ ] La misma pregunta ("¿cuántas ventas tuvo Tactical en octubre?") da la misma cifra en el MCP y en el Hub (test y
+  *8-dic: hecho contra producción, más exigente que `dev:local`. `claude mcp get retia-crm` muestra el servidor http de
+  `/api/mcp` con el token personal del developer, conectado. Las once herramientas de la fase 1 respondieron con datos
+  reales. `bandeja` devolvía una respuesta demasiado grande para el cliente y se paginó en el 386 (PR #249).*
+- [x] La misma pregunta ("¿cuántas ventas tuvo Tactical en octubre?") da la misma cifra en el MCP y en el Hub (test y
       prueba a mano).
+  *8-dic: Tactical Investor, octubre de 2026. `resumen_del_hub` (ventas) da 17, `consultar_metrica` (cierres) da 17 con 17
+  filas, y un conteo SQL independiente de solo lectura en producción también da 17. El conteo toma deals vigentes, sin
+  cortesía, en Abonado o Completo, con el día de su primer abono vigente entre el 1 y el 31 de octubre. Comunicarte,
+  octubre: el MCP da 39 y el Hub en pantalla da 39 (leído a mano el 8-dic, ticket 456). Test dueño:
+  `tests/mcp-hechos-paridad.test.ts:97`.*
 - [x] Todos los tests de arriba en verde; typecheck, lint y `npm run build` limpios (el build es obligatorio: hay un
       componente cliente nuevo en Mi espacio).
 - [x] Revisión con el método de AGENTS.md "Y para una regla de PERMISO… hay que forjar la petición": se arma a mano una

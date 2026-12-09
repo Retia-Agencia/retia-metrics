@@ -295,10 +295,14 @@ el traslado y la migración de la etapa 7. `sync_runs` se borró de la base el 1
 
 ### 8.1 Conectar una IA al CRM
 
-- **Qué es:** `POST/GET /api/mcp`, un servidor MCP de solo lectura con once herramientas (programas visibles, resumen del
-  Hub, consultar métrica, buscar leads, ficha de lead y de deal, tablero de deals, bandeja, cartera vencida, ROAS de pauta
-  y origen). Cada herramienta responde lo que la pantalla correspondiente le mostraría a esa persona: mismo rol, mismo
-  alcance de programas, mismas cifras. Cada persona entra con Google y la IA recibe únicamente lo que ese rol ya ve.
+- **Qué es:** `POST/GET /api/mcp`, un servidor MCP con lecturas y con cambios que piden vista previa y confirmación
+  (`preparar_accion` → `confirmar_cambio`). La lista de herramientas por rol está en `docs/mcp.md` §3. Cada herramienta
+  responde lo que la pantalla correspondiente le mostraría a esa persona: mismo rol, mismo alcance de programas, mismas
+  cifras. Cada persona entra con Google y la IA recibe únicamente lo que ese rol ya ve y cambia. El scope de escritura
+  se concede a quien tiene al menos una acción (`escribeEnMcp`, 386). Guía para los equipos, una pestaña por rol:
+  https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc
+- **Tras cambiar la salida de una herramienta:** un cliente conectado antes del deploy rechaza la salida nueva hasta
+  que la persona desconecta y vuelve a conectar (`docs/mcp.md` §5).
 - **Claude Team/Enterprise:** el Owner entra a **Organization settings › Connectors › Add custom connector**, usa
   `https://<host>/api/mcp` y deja seleccionada **Use Claude's published identity**. Luego cada miembro abre
   **Connectors › Connect** e ingresa con su cuenta de Google del CRM.
