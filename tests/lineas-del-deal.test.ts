@@ -8,9 +8,8 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import { crearLineaSinClasificar } from "@/lib/deals/lineas";
 import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
-import {
-  anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea,
-} from "@/lib/deals/lineas";
+import { anularLinea, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
+import { asignarLinea, editarValorDeLinea } from "@/lib/deals/lineas";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { tableroKanban } from "@/lib/queries/kanban";
 import { cajaRecaudada, dineroDelRango, ventasDelRangoConValor, ventasPorCohorte } from "@/lib/queries/dashboard";

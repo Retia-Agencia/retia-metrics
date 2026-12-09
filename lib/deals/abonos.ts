@@ -16,7 +16,8 @@ import { moverEtapa } from "./mover-etapa";
 import { puedeDeshacer, puedeRegistrarAbono, puedeTrabajarDeal } from "./permiso";
 import { aceptaAbono, NOMBRE_DE_ETAPA, transicion, type EtapaDeal } from "./etapas";
 import { marcarListo, type ArchivoVerificado } from "@/lib/archivos";
-import { asegurarLineaConCupo, estadoDePagoPorLineas, lineasConCupoVigentes, lineaVigente, recalcularDealPorLineas, recalcularEtapaTrasAnularAbono } from "./lineas";
+import { recalcularEtapaTrasAnularAbono } from "./etapa-por-abonos";
+import { asegurarLineaConCupo, estadoDePagoPorLineas, lineasConCupoVigentes, lineaVigente, recalcularDealPorLineas } from "./lineas";
 import { congelarComisionDeLineas } from "./comision-de-linea";
 
 /**

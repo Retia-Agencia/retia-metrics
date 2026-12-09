@@ -12,7 +12,8 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { ErrorDeApp } from "@/lib/errors";
-import { agregarLlamada, completarAgendada, llamadaYaPudoOcurrir, marcarShow, reagendarLlamada } from "@/lib/deals/llamadas";
+import { agregarLlamada, completarAgendada, marcarShow, reagendarLlamada } from "@/lib/deals/llamadas";
+import { llamadaYaPudoOcurrir } from "@/lib/deals/estado-de-llamada";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 

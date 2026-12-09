@@ -3,7 +3,8 @@ import { and, eq, ne } from "drizzle-orm";
 import { db } from "../lib/db";
 import { abonos, dealLineas, deals } from "../lib/db/schema";
 import type { Db } from "../lib/db/tipos";
-import { estadoDePagoPorLineas, recalcularEtapaTrasAnularAbono } from "../lib/deals/lineas";
+import { recalcularEtapaTrasAnularAbono } from "../lib/deals/etapa-por-abonos";
+import { estadoDePagoPorLineas } from "../lib/deals/lineas";
 import { vigente } from "../lib/queries/vigente";
 
 async function main(): Promise<void> {

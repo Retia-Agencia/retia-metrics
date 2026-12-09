@@ -546,11 +546,6 @@ const REGLAS_DE_ARQUITECTURA = [
     // Un `await import()` entre modulos del motor esconde un ciclo en vez de romperlo; los ciclos los ve `import/no-cycle`, abajo.
     selectors: [{ selector: "ImportExpression", message: "lib/deals no esconde un ciclo con import(): saca lo compartido a un modulo que ambos importen." }],
     solo: ["lib/deals/**"],
-    excepto: [
-      // A-02
-      "lib/deals/lineas.ts",
-      "lib/deals/mover-etapa.ts",
-    ],
   },
 ];
 
@@ -619,9 +614,7 @@ const eslintConfig = defineConfig([
     rules: { "retia/raiz-de-lib-cerrada": "error" },
   },
   {
-    files: ["lib/deals/**/*.{ts,tsx}"],
-    // A-02: el nucleo de dinero es un ciclo (con lib/queries/saldo.ts); crear-a-mano y llamadas entran a el por un `import()`.
-    ignores: ["abonos", "comision-de-linea", "crear-a-mano", "lineas", "llamadas", "mover-etapa", "valor-vendido"].map((nombre) => `lib/deals/${nombre}.ts`),
+    files: ["lib/deals/**/*.{ts,tsx}", "lib/queries/saldo.ts"],
     rules: { "import/no-cycle": ["error", { ignoreExternal: true }] },
   },
 ]);

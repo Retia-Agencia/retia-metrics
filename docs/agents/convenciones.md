@@ -93,7 +93,7 @@
 - **Las capas van en una sola dirección: `app` → `components` → `lib` → `lib/db`.** (1) `lib/**` no importa
   `@/components/**` ni `@/app/**`, tampoco tipos. (2) `components/**` no importa `@/lib/db` ni `drizzle-orm`, salvo tipos: los
   datos llegan por props desde la página; de `app/` solo importa server actions (`acciones*.ts`), que es el patrón de Next.
-  (3) `app/**` no importa `drizzle-orm`: la consulta va a `lib/`. (4) `lib/deals/**` no tiene ciclos ni `import()`. Lo vigila
+  (3) `app/**` no importa `drizzle-orm`: la consulta va a `lib/`. (4) `lib/deals/**` y `lib/queries/saldo.ts` no tienen ciclos, y `lib/deals/**` tampoco `import()`. Lo vigila
   `eslint.config.mjs`, donde cada excepción es deuda nombrada con el hallazgo de la auditoría del 9-dic que la cierra: quien lo
   cierra borra su línea, y no se agrega otra.
 - **La raíz de `lib/` es una lista cerrada:** `errors.ts`, `errors-zod.ts`, `format.ts`, `periodo.ts`, `rangos.ts`,
