@@ -176,6 +176,10 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   (`operaEnPrograma`, `lib/auth/operacion.ts`) y ve como quien no administra: sus deals (`alcanceDeDeals`). Lo de su rol
   no se pierde: el customer success con la capacidad sigue marcando el onboarding de todo el programa
   (`marcaOnboardingDelPrograma`) y recibiendo los avisos de estudiante nuevo.
+  **Un enlace a un deal pregunta por ese deal (ADR 0154):** `abreFichaDeDeal` (`lib/auth/alcance-deals.ts`), la misma función
+  que abre la ficha, nunca `trabajaLeads` de la sesión sobre una lista con deals de varios dueños (Students daba 404). La
+  pantalla de entrada y las secciones de cada rol no cambian con la marca: antes de condicionar algo a `trabajaLeads`,
+  pregúntate si se lo quita a un rol al encenderla. La tabla rol × marca × dueño está en el ADR.
 <a id="developer-dueno"></a>
 - 👑 **El developer es el DUEÑO: no se le restringe NADA, en lo absoluto** (Mani, 18-sep; ADR 0025
   punto 5). La proyeccion por rol existe para que una pantalla no le salga vacia, **nunca para

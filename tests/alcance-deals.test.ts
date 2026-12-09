@@ -102,6 +102,27 @@ describe("alcance de deals desde la sesión (ADR 0075)", () => {
   });
 });
 
+describe("abreFichaDeDeal: rol, marca y dueño (ADR 0154)", () => {
+  // Bug (9-dic): Students enlazaba todos los deals a quien opera como closer y los ajenos daban 404.
+  it.each([
+    // rol, marca, [propio, sin dueño, ajeno]
+    ["developer", false, [true, true, true]],
+    ["gerente", false, [true, true, true]],
+    ["gerente", true, [true, true, true]],
+    ["closer", false, [true, true, false]],
+    ["customer_success", false, [false, false, false]],
+    ["customer_success", true, [true, true, false]],
+    ["paid_trafficker", false, [false, false, false]],
+    ["paid_trafficker", true, [true, true, false]],
+    ["media", false, [false, false, false]],
+    ["media", true, [false, false, false]],
+  ] as const)("%s con marca %s", async (rol, operaComoCloser, esperado) => {
+    const { abreFichaDeDeal } = await import("@/lib/auth/alcance-deals");
+    const actor = { userId: "yo", rol, operaComoCloser };
+    expect(["yo", null, "otro"].map((ownerUserId) => abreFichaDeDeal(actor, { ownerUserId }))).toEqual(esperado);
+  });
+});
+
 describe("ficha de deal", () => {
   it("un closer recibe 404 al forjar la ficha de otro dueño", async () => {
     fichaDeDeal.mockResolvedValueOnce({ ...FICHA, owner: { id: "u-ajeno", nombre: "Ajeno" } });

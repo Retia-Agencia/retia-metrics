@@ -3,7 +3,7 @@ import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { buscarPersonaPorCorreoDeAlta, crearPersonaManual, type Actor, type ResultadoAltaManual } from "@/lib/mutations/personas";
-import { puedeAcceder } from "@/lib/auth/roles";
+import { trabajaLeadsEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "@/lib/db/huella";
 import type { CreadoMcp } from "./creados";
@@ -38,7 +38,7 @@ export const crearPersonaMcp: AccionMcp<typeof argumentos, ResultadoAltaManual> 
   cuandoUsarla: "Cuando quien trabaja leads recibe a alguien que no pasó por el formulario (WhatsApp, masivos) y hay que darlo de alta en el programa. Solo crea la persona; el deal se abre con crear_deal. Si el correo ya existe en el programa no duplica: dice cuál es.",
   argumentos,
   ejemplo: { programa_id: "00000000-0000-4000-8000-000000000000", correo: "ana@ejemplo.com", nombre: "Ana Pérez" },
-  puede: (contexto) => puedeAcceder(contexto.rol, ["closer"]),
+  puede: trabajaLeadsEnMcp,
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id, correo: entrada.correo, nombre: entrada.nombre, telefono: entrada.telefono }],
   async ubicar(db, objetivo) {

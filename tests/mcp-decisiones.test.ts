@@ -317,6 +317,15 @@ describe("students", () => {
     const filas = salida.estructurado.filas as Array<{ enlace_del_deal: string | null; enlace_de_la_persona: string }>;
     expect(filas).toHaveLength(1);
     expect(filas[0].enlace_del_deal).toBeNull();
+
+    // Con «Opera como closer» suma el enlace solo de lo que puede abrir: el deal es de otro dueño (ADR 0154).
+    const conMarca = contexto(cs.id, "customer_success");
+    conMarca.session.user.operaComoCloser = true;
+    const enlaces = async () => ((await ejecutarHerramienta(studentsMcp, conMarca, { programa: "decision-a", pagina: 1 }))
+      .estructurado.filas as typeof filas).map((fila) => fila.enlace_del_deal !== null);
+    expect(await enlaces()).toEqual([false]);
+    await db.update(deals).set({ ownerUserId: cs.id }).where(eq(deals.programId, programaA));
+    expect(await enlaces()).toEqual([true]);
     expect(studentsMcp.puede(contexto(paidId, "paid_trafficker"))).toBe(false);
     await expect(ejecutarHerramienta(studentsMcp, contexto(paidId, "paid_trafficker"), { programa: "decision-a", pagina: 1 }))
       .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });

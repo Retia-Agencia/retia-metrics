@@ -58,6 +58,7 @@ export function DetalleDeLlamada({
   explicacionDeSuelta?: ExplicacionDeSuelta;
 }) {
   const [detalle, setDetalle] = useState<Detalle | null>(null);
+  const [abreDeal, setAbreDeal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Un contador que sube con cada resultado exitoso (ticket 229, A-141): entra en las
   // dependencias del efecto para que éste vuelva a pedir el detalle. `router.refresh()` no
@@ -69,8 +70,10 @@ export function DetalleDeLlamada({
     let vigente = true;
     void detalleDeLlamadaAccion({ programaSlug, callId }).then((resultado) => {
       if (!vigente) return;
-      if (resultado.ok) setDetalle(resultado.detalle);
-      else setError(resultado.error);
+      if (resultado.ok) {
+        setDetalle(resultado.detalle);
+        setAbreDeal(resultado.abreDeal);
+      } else setError(resultado.error);
     });
     return () => { vigente = false; };
   }, [callId, programaSlug, recarga]);
@@ -114,7 +117,7 @@ export function DetalleDeLlamada({
         ) : null}
 
         <DialogFooter>
-          {detalle?.dealId && conIrAlDeal ? (
+          {detalle?.dealId && abreDeal && conIrAlDeal ? (
             <Button nativeButton={false} render={<Enlace precarga="nunca" href={enlaceConVuelta(`/p/${programaSlug}/deals/${detalle.dealId}`, origen ?? "")} />}>
               Ir al deal
             </Button>

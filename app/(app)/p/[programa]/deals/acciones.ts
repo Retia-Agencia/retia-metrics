@@ -10,7 +10,8 @@ import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { MovimientoRechazado, type RevisionDeMovimiento } from "@/lib/deals/mover-etapa";
 import type { RequisitoFaltante } from "@/lib/deals/requisitos";
-import { crearDealAMano, DealYaAbierto, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
+import { crearDealAMano, DealYaAbierto, type ActorDeAlta, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
+import { abreDealPorId } from "@/lib/deals/alcance";
 import { esquemaRevisar, revisarMovimientoComo, type EntradaRevisar } from "@/lib/deals/mover-deal";
 import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
 import { programaOperativoPorSlug } from "@/lib/auth/operacion";
@@ -80,7 +81,7 @@ function aResultado(error: unknown): { ok: false; error: string; faltantes: Requ
 
 export type ResultadoCrearDeal =
   | { ok: true; dealId: string; leadCreado: boolean }
-  /** `dealExistenteId`: el deal abierto que ya tiene el lead, para enlazarlo (ticket 140). */
+  /** `dealExistenteId`: el deal abierto que ya tiene el lead, para enlazarlo (ticket 140). Ausente si es de otro dueño: no le abriría (ADR 0154). */
   | { ok: false; error: string; status: number; dealExistenteId?: string };
 
 /**
@@ -90,12 +91,17 @@ export type ResultadoCrearDeal =
  * VISTA (ticket 028), y el `users.id` de la sesion, nunca del input.
  */
 export async function crearDeal(entrada: EntradaDealAMano): Promise<ResultadoCrearDeal> {
+  let actor: ActorDeAlta | null = null;
   try {
     const session = await requireOperacion();
     const { userId, rol, operaComoCloser } = await actorDe(session);
-    const r = await crearDealAMano(db, { userId, rol, operaComoCloser }, entrada);
+    actor = { userId, rol, operaComoCloser };
+    const r = await crearDealAMano(db, actor, entrada);
     return { ok: true, dealId: r.dealId, leadCreado: r.leadCreado };
   } catch (error) {
+    if (error instanceof DealYaAbierto && actor && !(await abreDealPorId(db, actor, error.dealId))) {
+      return { ok: false, error: "Este lead ya tiene un deal abierto con otro dueño. Pídele a gerencia que te lo asigne.", status: error.status };
+    }
     if (error instanceof DealYaAbierto) {
       return { ok: false, error: error.message, status: error.status, dealExistenteId: error.dealId };
     }

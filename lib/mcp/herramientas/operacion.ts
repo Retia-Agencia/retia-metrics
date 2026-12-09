@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { abreFichaDeLead, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
-import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
+import { abreFichaDeDeal, alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
@@ -141,7 +141,7 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead> = {
   nombre: "ficha_de_lead",
   titulo: "Ficha de una persona",
   descripcion:
-    "Úsala cuando ya tengas el identificador opaco de una persona y necesites su detalle. Devuelve contactos, envíos y deals con la misma proyección de la pantalla; Customer Success recibe solo el detalle básico. Cada deal y la persona incluyen enlace al CRM. No modifica la ficha.",
+    "Úsala cuando ya tengas el identificador opaco de una persona y necesites su detalle. Devuelve contactos, envíos y deals con la misma proyección de la pantalla; Customer Success recibe solo el detalle básico. La persona incluye enlace al CRM, y cada deal el suyo si quien consulta puede abrirlo. No modifica la ficha.",
   entrada: entradaFichaDeLead,
   salida: salidaDeFichaDeLead,
   puede: (contexto) => abreFichaDeLead({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }),
@@ -153,7 +153,10 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead> = {
       operaComoCloser: contexto.session.user.operaComoCloser,
     });
     if (!resultado) throw new ErrorDeApp("No existe ese lead", 404);
-    const estructurado = aSalidaDeFichaDeLead(resultado, { nombre: visible.nombre, slug: visible.slug }, { persona: (id) => enlaceDeLead(visible.slug, id), deal: (id) => enlaceDeDeal(visible.slug, id) }, entrada.detalle);
+    // El enlace, solo de los deals que esta persona puede abrir (como la pantalla, ADR 0154).
+    const actor = { userId: contexto.session.user.id, rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser };
+    const dealsQueAbre = new Set(resultado.ficha.deals.filter((d) => abreFichaDeDeal(actor, { ownerUserId: d.ownerId })).map((d) => d.id));
+    const estructurado = aSalidaDeFichaDeLead(resultado, { nombre: visible.nombre, slug: visible.slug }, { persona: (id) => enlaceDeLead(visible.slug, id), deal: (id) => dealsQueAbre.has(id) ? enlaceDeDeal(visible.slug, id) : null }, entrada.detalle);
     return {
       texto: `${resultado.ficha.nombre ?? resultado.ficha.email} · ${resultado.ficha.email}\n${num(resultado.ficha.envios.length)} envíos · ${num(resultado.ficha.deals.length)} deals\n${estructurado.ficha.enlace}`,
       estructurado,

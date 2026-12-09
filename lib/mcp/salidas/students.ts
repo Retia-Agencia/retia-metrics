@@ -63,7 +63,7 @@ export const salidaDeStudents = z.object({
       fecha_limite: z.string().describe("Fecha límite contra la que venció, con formato AAAA-MM-DD."),
       dias_de_atraso: z.number().int().describe("Días calendario transcurridos desde la fecha límite."),
     }).strict().nullable().describe("Presente solo si el deal está en cartera vencida a hoy (Bogotá)."),
-    enlace_del_deal: z.string().url().nullable().describe("Enlace al deal en el CRM; null para quien no abre la ficha del deal (Customer Success)."),
+    enlace_del_deal: z.string().url().nullable().describe("Enlace al deal en el CRM; null si la persona no puede abrir ese deal (Customer Success, o un closer con el deal de otro dueño)."),
     enlace_de_la_persona: z.string().url().describe("Enlace a la ficha de la persona en el CRM."),
   }).strict().describe("Una línea vendida de un estudiante.")).describe("Filas de la página pedida."),
 }).strict();

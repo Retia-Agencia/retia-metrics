@@ -213,6 +213,18 @@ describe("sobre un lead con deal abierto", () => {
     expect(await foto()).toEqual(antes);
   });
 
+  // Bug (9-dic): ofrecía «Abrir deal» hacia uno de otro dueño, que responde 404.
+  it("si el deal abierto es de otro dueño lo dice y no ofrece el enlace", async () => {
+    const leadId = await nuevoLead(programaA);
+    await db.insert(deals).values({ leadId, programId: programaA, etapa: "agendado", ownerUserId: developer });
+    auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
+
+    const r = await (await acciones()).crearDeal({ programId: programaA, lead: { tipo: "existente", leadId } });
+
+    expect(r).toMatchObject({ ok: false, status: 409, error: expect.stringMatching(/otro dueño/) });
+    expect(r).not.toHaveProperty("dealExistenteId");
+  });
+
   it("tambien si el lead llega por correo en el alta manual: el dedup lo encuentra y enlaza su deal", async () => {
     const leadId = await nuevoLead(programaA);
     const [abierto] = await db.insert(deals).values({ leadId, programId: programaA, etapa: "en_gestion" }).returning();

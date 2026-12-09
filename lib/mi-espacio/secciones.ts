@@ -68,9 +68,9 @@ export const SECCIONES: readonly SeccionMiEspacio[] = [
   {
     id: "canales",
     etiqueta: "Canales",
-    // El paid trafficker: maneja pauta pero no administra la app ni trabaja leads. Por
-    // capacidad, nunca por el literal del rol (ADR 0025).
-    habilita: (sujeto) => manejaPauta(sujeto.rol) && !esAdministrador(sujeto.rol) && !trabajaLeads(sujeto),
+    // El paid trafficker: maneja pauta pero no administra la app. Por capacidad, nunca por el
+    // literal del rol (ADR 0025), y sin mirar «Opera como closer»: la marca no se la quita (ADR 0154).
+    habilita: (sujeto) => manejaPauta(sujeto.rol) && !esAdministrador(sujeto.rol),
     // Los Canales son globales y el paid trafficker no tiene membresías: la sección no se
     // acota por programa (ve todo, como hoy en /ajustes/canales).
     porPrograma: false,
@@ -100,12 +100,15 @@ export function seccionesDeRol(sujeto: SujetoDeCapacidad): SeccionMiEspacio[] {
 
 /**
  * La sección POR DEFECTO del rol: el trabajo de su rol, no Info. Para quien trabaja leads
- * es Mi día; para el gerente, Por decidir; para el paid trafficker, Canales. Info queda
+ * es Mi día; para el gerente, Por decidir; para el paid trafficker, Canales, también cuando
+ * opera como closer (Canales no depende de una membresía, ADR 0154). Info queda
  * como red por si un rol sólo tuviera esa sección.
  */
 function seccionPorDefecto(sujeto: SujetoDeCapacidad): SeccionMiEspacio | null {
   const disponibles = seccionesDeRol(sujeto);
   if (disponibles.length === 0) return null;
+  const canales = disponibles.find((s) => s.id === "canales");
+  if (canales) return canales;
   return trabajaLeads(sujeto)
     ? disponibles.find((s) => s.id === "mi-dia") ?? disponibles[0]
     : disponibles.find((s) => s.id !== "info") ?? disponibles[0];

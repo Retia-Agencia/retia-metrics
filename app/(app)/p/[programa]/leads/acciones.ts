@@ -6,9 +6,10 @@ import { z } from "zod";
 import { requireFichaDeLead, requireOperacion } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
-import { programaOperativo, programaOperativoPorSlug } from "@/lib/auth/operacion";
+import { programaOperativo, programaOperativoPorSlug, type ActorDeOperacion } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
 import { leadContactos } from "@/lib/db/schema";
+import { abreDealPorId } from "@/lib/deals/alcance";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { confirmarCorreo, EnvioConDealVigenteError, esquemaContacto, separarCorreo } from "@/lib/ingesta/separar";
@@ -59,17 +60,19 @@ export async function buscarLeadsAccion(entrada: {
 }
 
 async function correr(entrada: unknown, accion: "confirmar" | "separar"): Promise<ResultadoLeads> {
+  let operador: ActorDeOperacion | null = null;
   try {
     const session = await requireOperacion();
     await normalizando(async () => {
       const rol = await rolDeVista(session);
       if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
+      operador = { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };
       const datos = esquemaContacto.parse(entrada);
       const [c] = await db
         .select({ programId: leadContactos.programId })
         .from(leadContactos)
         .where(eq(leadContactos.id, datos.contactoId));
-      if (!c || !(await programaOperativo(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, c.programId))) {
+      if (!c || !(await programaOperativo(db, operador, c.programId))) {
         throw new ErrorDeApp("No existe ese contacto.", 404);
       }
       const actor = { id: session.user.id, rol };
@@ -78,7 +81,10 @@ async function correr(entrada: unknown, accion: "confirmar" | "separar"): Promis
     });
     return { ok: true };
   } catch (error) {
-    if (error instanceof EnvioConDealVigenteError) return { ok: false, error: error.message, dealId: error.dealId };
+    if (error instanceof EnvioConDealVigenteError) {
+      const abre = operador != null && (await abreDealPorId(db, operador, error.dealId));
+      return { ok: false, error: error.message, ...(abre ? { dealId: error.dealId } : {}) };
+    }
     if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
     console.error("[leads] error no controlado", error);
     return { ok: false, error: "Error interno." };

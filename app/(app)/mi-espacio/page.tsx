@@ -174,7 +174,7 @@ export default async function MiEspacioPage({ searchParams }: Props) {
   // Calendly por programa (169) y, sin membresías, el mensaje A-04. El gerente y el paid
   // trafficker NO pasan por aquí (no trabajan leads): no ven ni Calendly ni ese mensaje. El
   // gerente con `operaComoCloser` trabaja en su alcance sin membresía (ADR 0148): tampoco.
-  if (sinProgramaDondeTrabajar(puedeTrabajar, rol, membresias)) {
+  if (sinProgramaDondeTrabajar(puedeTrabajar, rol, membresias, seccion)) {
     // El dueño en vista `closer` (sin suplantar) tampoco tiene membresías: no se le pide que
     // le hable a su gerente. Se decide por la cuenta de VERDAD (excepción nombrada en el
     // guardián de `rol-de-vista-centralizado`); bajo "ver como" la sesión efectiva es la del
@@ -184,6 +184,10 @@ export default async function MiEspacioPage({ searchParams }: Props) {
     return (
       <PageShell titulo="Mi espacio" descripcion="Tu perfil y tu trabajo por programa.">
         <div className="space-y-6">
+          {/* Canales es del rol, no de trabajar leads: sin programa asignado sigue a un clic. */}
+          {seccion && secciones.some((s) => s.id === "canales") ? (
+            <TabsDeMiEspacio secciones={secciones} actual={seccion.id} slug={null} />
+          ) : null}
           {perfil}
           <p className="max-w-prose text-sm text-muted-foreground">
             {esDueno

@@ -1,5 +1,6 @@
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
 import { programasVisibles, programaVisiblePorSlug } from "@/lib/auth/alcance";
+import { operaEnPrograma, operativosEntre } from "@/lib/auth/operacion";
 import { enlacesDeCaptacion } from "@/lib/atribucion/captacion-del-closer";
 import { cuentasPorPrograma } from "@/lib/calendly/cuentas";
 import { membresiasConCalendlyDe } from "@/lib/catalogo/usuarios";
@@ -73,10 +74,16 @@ async function cargarDatosDeSeccion(db: Db, entrada: EntradaDeMiEspacio, program
  * Quien trabaja leads y no tiene un solo programa donde hacerlo: el mensaje A-04 ("pídele a tu
  * gerente que te agregue"). Un closer trabaja por membresía; el gerente con `operaComoCloser`
  * trabaja en los programas de su alcance sin membresía (ADR 0148), así que nunca cae aquí. La
- * usan el cargador y la página, para que los dos decidan igual.
+ * usan el cargador y la página, para que los dos decidan igual. Canales es del ROL (paid
+ * trafficker) y no depende de trabajar leads: se abre aunque falte la membresía (ADR 0154).
  */
-export function sinProgramaDondeTrabajar(puedeTrabajar: boolean, rol: Rol, membresias: readonly unknown[]): boolean {
-  return puedeTrabajar && membresias.length === 0 && !esAdministrador(rol);
+export function sinProgramaDondeTrabajar(
+  puedeTrabajar: boolean,
+  rol: Rol,
+  membresias: readonly unknown[],
+  seccion: Pick<SeccionMiEspacio, "id"> | null,
+): boolean {
+  return puedeTrabajar && membresias.length === 0 && !esAdministrador(rol) && seccion?.id !== "canales";
 }
 
 export async function cargarDatosDeMiEspacio(db: Db, entrada: EntradaDeMiEspacio) {
@@ -88,7 +95,7 @@ export async function cargarDatosDeMiEspacio(db: Db, entrada: EntradaDeMiEspacio
     : [[], []] as const;
 
   const membresias = entrada.puedeTrabajar ? await membresiasConCalendlyDe(db, entrada.userId) : [];
-  if (sinProgramaDondeTrabajar(entrada.puedeTrabajar, entrada.rol, membresias)) {
+  if (sinProgramaDondeTrabajar(entrada.puedeTrabajar, entrada.rol, membresias, entrada.seccion)) {
     return { conexionesIa, membresias, calendly: null, enlaces: [], visibles: [], programa: null, deSeccion: null };
   }
   // Sin sección la página solo muestra perfil y conexiones: no lee Calendly, enlaces ni programas.
@@ -113,9 +120,13 @@ export async function cargarDatosDeMiEspacio(db: Db, entrada: EntradaDeMiEspacio
   let programa: Awaited<ReturnType<typeof programaVisiblePorSlug>> = null;
   if (entrada.seccion?.porPrograma) {
     if (!entrada.cargarProgramasVisibles) visibles = await programasVisibles(entrada.userId, entrada.rol, db);
+    // Las secciones de trabajar leads, solo en programas que opera: un paid trafficker con la marca ve
+    // por su alcance programas donde no vende. Gerente y closer no leen nada más (`operativosEntre`).
+    const trabajo = entrada.puedeTrabajar ? { userId: entrada.userId, rol: entrada.rol, operaComoCloser: true } : null;
     programa = entrada.programaPedido
       ? await programaVisiblePorSlug(entrada.userId, entrada.rol, entrada.programaPedido, db)
-      : elegirPrograma(visibles, entrada.programaPreferido ?? null);
+      : elegirPrograma(trabajo ? await operativosEntre(db, trabajo, visibles) : visibles, entrada.programaPreferido ?? null);
+    if (trabajo && programa && entrada.programaPedido && !(await operaEnPrograma(db, trabajo, programa.id))) programa = null;
   }
 
   const deSeccion = programa || entrada.seccion?.id === "canales"
