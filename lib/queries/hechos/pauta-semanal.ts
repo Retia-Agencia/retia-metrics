@@ -407,9 +407,9 @@ function celdasDelRango(
     ),
     ventas_sobre_llamadas: conNotaSobreCien(conPartes(
       showPorCita.realizadas === 0
-        ? sinDato(showPorCita.citasQueYaDebianOcurrir === 0
-          ? "Sin llamadas realizadas de Paid en el periodo"
-          : "Todas las citas de Paid debidas siguen sin resultado")
+        ? sinDato(showPorCita.citasQueYaDebianOcurrir > 0 && showPorCita.sinMarcar === showPorCita.citasQueYaDebianOcurrir
+          ? "Todas las citas de Paid debidas siguen sin resultado"
+          : "Sin llamadas realizadas de Paid en el periodo")
         // Su denominador depende del resultado de la cita: misma cobertura que show_por_cita.
         : celda(conteos.ventas / showPorCita.realizadas, showPorCita.sinMarcar > 0
           ? { estado: "parcial", razon: `${showPorCita.sinMarcar} sin resultado` }
