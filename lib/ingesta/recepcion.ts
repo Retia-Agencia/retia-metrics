@@ -18,12 +18,14 @@ import { registrarEntrega } from "@/lib/queries/entregas-webhook";
  *     `sobres_crudos` con `error: null`. Si despues algo no se puede procesar (o `procesar` lanza) se ACTUALIZA esa
  *     misma fila con el error y se responde 200: el proveedor no reintenta en bucle, el lead o el pago no se pierden y el
  *     payload queda para reprocesar. Guardar el sobre nunca tumba el procesamiento.
- *  4. **La salud del CRM (ticket 110):** CADA entrega, aceptada o rechazada, va a `entregas_webhook` con su codigo HTTP y
+ *     **La unica excepcion es 503:** fallo el proceso Y el error no quedo escrito. Sin rastro en la base, el reintento del
+ *     proveedor es lo unico que salva el envio; `procesar` es idempotente, asi que repetirlo no duplica.
+ *  4. **La salud del CRM (ticket 110):** CADA entrega, aceptada o rechazada (salvo ese 503, que solo va al log), va a `entregas_webhook` con su codigo HTTP y
  *     su motivo. Un rechazo va sin cuerpo (un cuerpo sin firma valida es de cualquiera). Registrar la entrega nunca
  *     cambia la respuesta ni tumba el procesamiento.
  *
  * Una ruta que usa este molde esta en la lista publica de `proxy.ts`: un webhook no tiene sesion, la firma es la
- * autenticacion, y nunca responde con redireccion. Todo lo aceptado responde 200.
+ * autenticacion, y nunca responde con redireccion. Todo lo aceptado responde 200, salvo el 503 del punto 3.
  */
 
 export type Firma = "valida" | "invalida" | "ausente";
@@ -99,8 +101,9 @@ export async function recibirWebhook<C>(req: Request, opciones: OpcionesDeRecepc
       leadId: null,
     };
   }
-  if (resultado.error !== null) {
-    await marcarSobreConError(db, sobreId, dueno, cuerpo, resultado.error);
+  if (resultado.error !== null && !(await marcarSobreConError(db, sobreId, dueno, cuerpo, resultado.error))) {
+    console.error(`[webhook] envio sin procesar y sin rastro: 503 para que el proveedor reintente (${dueno.canal}, programa ${programId})`);
+    return Response.json({ error: "No disponible. Reintenta." }, { status: 503 });
   }
   await registrarEntrega(db, {
     programId,

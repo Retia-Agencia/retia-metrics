@@ -10,7 +10,7 @@ import type { Db } from "@/lib/db/tipos";
  * programa, sin fuente).
  *
  * Guardar el sobre NUNCA tumba el procesamiento: si la escritura falla se loguea y se
- * sigue.
+ * sigue. Si ademas el procesamiento falla, la ruta responde 503 (`recepcion.ts`).
  */
 
 /** De donde viene el sobre: formulario, Calendly o pago. */
@@ -42,8 +42,8 @@ export async function guardarSobre(db: Db, dueno: DuenoDelSobre, cuerpo: string)
 
 /**
  * Marca el sobre de ESTA entrega con el error. Si ya hay fila la ACTUALIZA; si el insert
- * inicial habia fallado (`sobreId` nulo), intenta un insert de respaldo. Cualquier fallo
- * al escribir se loguea y no cambia la respuesta.
+ * inicial habia fallado (`sobreId` nulo), intenta un insert de respaldo. No lanza: devuelve
+ * `false` si el error no quedo escrito, porque entonces nadie del equipo puede enterarse.
  */
 export async function marcarSobreConError(
   db: Db,
@@ -51,14 +51,16 @@ export async function marcarSobreConError(
   dueno: DuenoDelSobre,
   cuerpo: string,
   error: string,
-): Promise<void> {
+): Promise<boolean> {
   try {
     if (sobreId !== null) {
       await db.update(sobresCrudos).set({ error }).where(eq(sobresCrudos.id, sobreId));
     } else {
       await db.insert(sobresCrudos).values(valores(dueno, cuerpo, error));
     }
+    return true;
   } catch (e) {
     console.error(`[webhook] no se pudo marcar el sobre crudo (${dueno.canal}, programa ${dueno.programId})`, e);
+    return false;
   }
 }

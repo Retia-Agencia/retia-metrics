@@ -32,7 +32,8 @@ import daptaPruebaReal from "./fixtures/dapta-prueba-real.json";
  * tildes y signos, tal como quedan de llave en `submissions.respuestas`.
  *
  * El invariante que todo esto protege: **con firma valida, el lead SIEMPRE se guarda**
- * —como lead, o como sobre crudo— y la ruta responde 200, nunca 500.
+ * —como lead, o como sobre crudo— y la ruta responde 200, nunca 500. Si no quedo de ninguna
+ * de las dos formas, 503: el proveedor reintenta.
  */
 
 const holder: { db: Db | null } = { db: null };
@@ -883,5 +884,37 @@ describe("caso D — caja negra: se guarda el cuerpo crudo de CADA envío", () =
     const sobres = await db.select().from(sobresCrudos);
     expect(sobres).toHaveLength(1);
     expect(sobres[0].cuerpo).toBe(crudo);
+  });
+
+  describe("sin caja negra", () => {
+    /** Falla toda escritura en `sobres_crudos` de ese tipo; lo demás sigue funcionando. */
+    const sinEscribirSobres = (operacion: "insert" | "update") => {
+      const real = db[operacion].bind(db) as (tabla: unknown) => unknown;
+      return vi.spyOn(db, operacion).mockImplementation(((tabla: unknown) => {
+        if (tabla === sobresCrudos) throw new Error("fallo simulado de la caja negra");
+        return real(tabla);
+      }) as never);
+    };
+
+    it("el envío se procesa bien: 200 y el lead entra", async () => {
+      const espia = sinEscribirSobres("insert");
+      try {
+        const cuerpo = JSON.stringify(conAgenda(fixture(), ""));
+        expect((await invocar(sourceId, cuerpo, firmar(cuerpo))).status).toBe(200);
+      } finally {
+        espia.mockRestore();
+      }
+      expect(await db.select().from(leads)).toHaveLength(1);
+    });
+
+    it.each(["insert", "update"] as const)("🩸 el proceso falla y el error no se puede escribir (%s): 503, no un 200 que pierde el envío", async (operacion) => {
+      const espia = sinEscribirSobres(operacion);
+      try {
+        const cuerpo = "no es json {{{";
+        expect((await invocar(sourceId, cuerpo, firmar(cuerpo))).status).toBe(503);
+      } finally {
+        espia.mockRestore();
+      }
+    });
   });
 });

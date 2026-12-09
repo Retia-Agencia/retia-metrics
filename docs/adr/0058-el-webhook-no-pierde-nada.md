@@ -28,6 +28,9 @@ posibles para encontrar fallas rápido, así en producción no se pierden leads"
 1. **Caja negra.** Todo envío con firma buena guarda su cuerpo crudo en `sobres_crudos` apenas la
    firma cuadra (`error` nulo = se procesó bien). Si algo falla después, esa misma fila guarda el
    error y la ruta responde 200. Guardar el sobre nunca tumba la ingesta del lead (migración 0034).
+   **Única excepción (Mani, 9-dic): 503** cuando falla el proceso y tampoco se pudo escribir el error en la
+   caja negra. Con 200, ese envío se perdía sin que nadie lo supiera; con 503 el proveedor puede reintentar y la
+   ingesta es idempotente. Esa respuesta no deja fila en `entregas_webhook`: solo va al log.
 2. **Capturar es genérico; entender es configuración.** Toda respuesta, campo oculto y **variable**
    de Typeform entra sola a `submissions.respuestas` (las variables con el prefijo `variable:`). Qué
    variable es el Estado lo dice el mapeo de la fuente (`estadoHoja`, por defecto `estado`), igual que
