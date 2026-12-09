@@ -546,8 +546,8 @@ const RAIZ_DE_LIB = [
 ];
 // A-13: sobran en la raiz; quien los mude borra su nombre.
 const SOBRAN_EN_LA_RAIZ = [
-  "busqueda-sin-tildes", "cobertura", "cohortes-por-defecto", "contexto-de-cifra", "criterios-de-closer", "dinero", "escalones",
-  "leads-calidad", "series-alineadas", "series-pasos", "tiempos", "variacion", "vocabulario-metricas",
+  "busqueda-sin-tildes", "cobertura", "cohortes-por-defecto", "criterios-de-closer", "dinero", "escalones",
+  "leads-calidad", "series-pasos", "tiempos", "variacion", "vocabulario-metricas",
 ];
 const raizDeLibCerrada = {
   create: (contexto) => ({

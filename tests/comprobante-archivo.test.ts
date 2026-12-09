@@ -2,7 +2,7 @@ import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
 
-import { AlmacenEnMemoria } from "@/lib/archivos/memoria";
+import { AlmacenEnMemoria } from "./helpers/almacen-en-memoria";
 import { confirmarArchivo, pedirSubida, verificarArchivo } from "@/lib/archivos";
 import { adjuntarComprobante, registrarAbono } from "@/lib/deals/abonos";
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";

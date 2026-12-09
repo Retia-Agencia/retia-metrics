@@ -39,15 +39,13 @@ const MINIMO_DE_PANTALLAS = 3;
 const RUTAS_GLOBALES = [
   "/",
   "/mi-espacio",
-  "/mi-dia",
   "/media",
-  // El Hub de todos y cada pestaña suya; `/dashboard` queda para probar que la ruta vieja redirige (ticket 250).
+  // El Hub de todos y cada pestaña suya.
   "/hub",
   "/hub?seccion=comercial",
   "/hub?seccion=dinero",
   "/hub?seccion=pauta",
   "/hub?seccion=origen",
-  "/dashboard",
   "/perfil",
   "/nerd-stats",
   "/nerd-stats/bitacora",
@@ -59,11 +57,10 @@ const RUTAS_GLOBALES = [
   "/ajustes/migracion",
 ];
 
-// Las pestañas del Hub van una por una; `/dashboard` y `/metas` prueban las redirecciones viejas (ticket 250).
+// Las pestañas del Hub van una por una.
 const TABS_DE_PROGRAMA = [
   "", "/inbox", "/deals", "/leads", "/calls", "/students", "/recursos", "/programa",
   "/hub", "/hub?seccion=comercial", "/hub?seccion=dinero", "/hub?seccion=pauta", "/hub?seccion=origen",
-  "/dashboard", "/metas",
 ];
 
 /**

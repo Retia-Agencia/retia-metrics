@@ -780,8 +780,7 @@ describe("índice de Ajustes por rol (ticket 173)", () => {
 });
 
 /**
- * `/perfil` se fusionó en Mi espacio (ticket 172): solo redirige. La guarda de `/mi-dia` (que
- * también redirige a Mi espacio) la prueba "pagina de closer", más abajo.
+ * `/perfil` se fusionó en Mi espacio (ticket 172): solo redirige.
  */
 describe("perfil redirige a Mi espacio (ticket 172)", () => {
   it("/perfil manda a /mi-espacio a cualquiera con sesion", async () => {
@@ -806,7 +805,19 @@ describe("developer pasa toda guarda de pagina (ADR 0025)", () => {
   it("a un gerente SI lo redirige una guarda exclusiva de closer (disjuncion, ADR 0003)", async () => {
     auth.mockResolvedValue(sesionGerente);
     const { paginaConRol } = await import("@/lib/auth/page-guards");
-    await expect(paginaConRol("closer")).rejects.toBeInstanceOf(Redireccion);
+    // Aterriza en su primer programa VISIBLE (destinoInicial -> programasVisibles, ticket 071).
+    programasVisibles.mockResolvedValue([{ id: "p-1", slug: "programa-a", nombre: "Programa A" }]);
+    await expect(paginaConRol("closer")).rejects.toMatchObject({ destino: "/p/programa-a/hub" });
+  });
+
+  it("una guarda de closer rechaza a un developer en vista 'gerente' y lo deja pasar en vista 'closer' (ticket 028)", async () => {
+    auth.mockResolvedValue(sesionDeveloper);
+    programasVisibles.mockResolvedValue([{ id: "p-1", slug: "programa-a", nombre: "Programa A" }]);
+    const { paginaConRol } = await import("@/lib/auth/page-guards");
+    ponerVista("gerente");
+    await expect(paginaConRol("closer")).rejects.toMatchObject({ destino: "/p/programa-a/hub" });
+    ponerVista("closer");
+    await expect(paginaConRol("closer")).resolves.toBeTruthy();
   });
 });
 
@@ -987,97 +998,6 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
       secciones: ["programa", "ventas", "integraciones"],
       muestraComision: true,
     });
-  });
-});
-
-/**
- * El Dashboard y Metas pasaron a ser el Hub (ticket 250, ADR 0086). Sus rutas viejas solo
- * redirigen, pero con la MISMA guarda que tenían: un closer que forja una URL vieja recibe el
- * mismo 404 que con el Hub, y quien entra llega a la misma vista con todos sus filtros.
- */
-describe("las rutas viejas del Dashboard y de Metas redirigen al Hub (ticket 250)", () => {
-  const SLUG = "programa-a";
-  const CLOSER = "6f1c2a9e-3b4d-4c5e-8f70-1a2b3c4d5e6f";
-
-  async function destino(ruta: string, busqueda: Record<string, string | string[]> = {}): Promise<string> {
-    const modulo = (await import(/* @vite-ignore */ ruta)) as {
-      default: (props: {
-        params: Promise<{ programa: string }>;
-        searchParams: Promise<Record<string, string | string[] | undefined>>;
-      }) => Promise<unknown>;
-    };
-    try {
-      await modulo.default({ params: Promise.resolve({ programa: SLUG }), searchParams: Promise.resolve(busqueda) });
-      return "sin-redireccion";
-    } catch (e) {
-      if (e instanceof NoEncontrado) return "notFound";
-      if (e instanceof Redireccion) return e.destino;
-      throw e;
-    }
-  }
-
-  const VIEJAS = [
-    "@/app/(app)/p/[programa]/dashboard/page",
-    "@/app/(app)/p/[programa]/dashboard/lista/page",
-    "@/app/(app)/p/[programa]/metas/page",
-  ];
-
-  it.each(VIEJAS)("%s responde 404 a un closer, como el Hub (ADR 0082)", async (ruta) => {
-    auth.mockResolvedValue(sesionCloser);
-    expect(await destino(ruta)).toBe("notFound");
-  });
-
-  it.each(VIEJAS)("%s manda al login a quien no tiene sesión", async (ruta) => {
-    auth.mockResolvedValue(null);
-    expect(await destino(ruta)).toBe("/login");
-  });
-
-  it("el Dashboard abre el Hub con sus filtros y la pestaña con su nombre nuevo", async () => {
-    auth.mockResolvedValue(sesionGerente);
-    const busqueda = { seccion: "operacion", rango: "custom", desde: "2026-10-01", hasta: "2026-10-14", closer: CLOSER };
-    expect(await destino("@/app/(app)/p/[programa]/dashboard/page", busqueda)).toBe(
-      `/p/${SLUG}/hub?seccion=comercial&rango=custom&desde=2026-10-01&hasta=2026-10-14&closer=${CLOSER}`,
-    );
-    expect(await destino("@/app/(app)/p/[programa]/dashboard/page", { seccion: "pulso" })).toBe(`/p/${SLUG}/hub?seccion=hoy`);
-    expect(await destino("@/app/(app)/p/[programa]/dashboard/page", { seccion: "dinero" })).toBe(`/p/${SLUG}/hub?seccion=dinero`);
-    expect(await destino("@/app/(app)/p/[programa]/dashboard/page")).toBe(`/p/${SLUG}/hub`);
-  });
-
-  it("Metas abre la pestaña Objetivos (506)", async () => {
-    auth.mockResolvedValue(sesionGerente);
-    expect(await destino("@/app/(app)/p/[programa]/metas/page", { mes: "2026-09" })).toBe(
-      `/p/${SLUG}/hub?mes=2026-09&seccion=objetivos`,
-    );
-  });
-
-  it("la lista vieja deja pasar al paid trafficker, como el tablero: el destino aplica la capacidad de la cifra (361)", async () => {
-    auth.mockResolvedValue(sesionPaidTrafficker);
-    expect(await destino("@/app/(app)/p/[programa]/dashboard/lista/page", { metrica: "agendas_creadas" })).toBe(
-      `/p/${SLUG}/hub/lista?metrica=agendas_creadas`,
-    );
-  });
-
-  it("la lista de una cifra abre la misma lista en el Hub", async () => {
-    auth.mockResolvedValue(sesionGerente);
-    expect(await destino("@/app/(app)/p/[programa]/dashboard/lista/page", { metrica: "cierres", pagina: "2" })).toBe(
-      `/p/${SLUG}/hub/lista?metrica=cierres&pagina=2`,
-    );
-  });
-
-  it.each(["@/app/(app)/dashboard/page", "@/app/(app)/dashboard/lista/page"])(
-    "%s responde 404 a un closer, como el Hub de todos (HUB-1)",
-    async (ruta) => {
-      auth.mockResolvedValue(sesionCloser);
-      expect(await destino(ruta)).toBe("notFound");
-    },
-  );
-
-  it("el Dashboard de todos los programas y su lista abren el Hub de todos", async () => {
-    auth.mockResolvedValue(sesionGerente);
-    expect(await destino("@/app/(app)/dashboard/page", { seccion: "pulso", rango: "mes" })).toBe("/hub?seccion=hoy&rango=mes");
-    expect(await destino("@/app/(app)/dashboard/lista/page", { metrica: "caja", moneda: "USD" })).toBe(
-      "/hub/lista?metrica=caja&moneda=USD",
-    );
   });
 });
 
@@ -1324,47 +1244,6 @@ describe("pagina de recursos /p/[programa]/recursos (ticket 023)", () => {
     auth.mockResolvedValue(sesion);
     ponerVista(vista);
     expect(await puedeEditarDeRecursos()).toBe(ve);
-  });
-});
-
-describe("pagina de closer", () => {
-  it("/mi-dia rechaza a un gerente y lo manda a su vista", async () => {
-    auth.mockResolvedValue(sesionGerente);
-    // El gerente rechazado aterriza en su primer programa VISIBLE (destinoInicial ->
-    // programasVisibles por el alcance del rol, ticket 071).
-    programasVisibles.mockResolvedValue([{ id: "p-1", slug: "programa-a", nombre: "Programa A" }]);
-    expect(await destinoDe("@/app/(app)/mi-dia/page")).toBe("/p/programa-a/hub");
-  });
-
-  it("/mi-dia manda al login a quien no tiene sesion", async () => {
-    auth.mockResolvedValue(null);
-    expect(await destinoDe("@/app/(app)/mi-dia/page")).toBe("/login");
-  });
-
-  it("/mi-dia deja pasar a un closer (ticket 003)", async () => {
-    auth.mockResolvedValue(sesionCloser);
-    // Un closer con un programa donde vende: la pagina arma su contexto y renderiza.
-    programasGestionablesPorUsuario.mockResolvedValue([{ id: "p-1", nombre: "Programa A" }]);
-    // Pasa la guarda y la ruta vieja redirige a Mi espacio (ticket 172).
-    expect(await destinoDe("@/app/(app)/mi-dia/page")).toBe("/mi-espacio");
-  });
-
-  it("/mi-dia niega el registro a un developer en vista 'gerente' (ADR 0003 recuperado, ticket 028)", async () => {
-    auth.mockResolvedValue(sesionDeveloper);
-    ponerVista("gerente");
-    // En vista gerente, `paginaConRol("closer")` lo estrecha a gerente y lo rechaza,
-    // igual que a un gerente de verdad: aterriza en su primer programa VISIBLE.
-    programasVisibles.mockResolvedValue([{ id: "p-1", slug: "programa-a", nombre: "Programa A" }]);
-    expect(await destinoDe("@/app/(app)/mi-dia/page")).toBe("/p/programa-a/hub");
-  });
-
-  it("/mi-dia deja pasar a un developer en vista 'closer'", async () => {
-    auth.mockResolvedValue(sesionDeveloper);
-    ponerVista("closer");
-    // En vista closer se proyecta como closer: acotado a sus programas por membresia.
-    programasGestionablesPorUsuario.mockResolvedValue([]);
-    // Pasa la guarda y la ruta vieja redirige a Mi espacio (ticket 172).
-    expect(await destinoDe("@/app/(app)/mi-dia/page")).toBe("/mi-espacio");
   });
 });
 

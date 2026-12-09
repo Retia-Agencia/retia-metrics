@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { aUtc, sumarDias } from "@/lib/dias-habiles";
-import { esFecha, resolverRango } from "@/lib/rangos";
+import { aUtc, lunesDe, sumarDias } from "@/lib/dias-habiles";
+import { esFecha } from "@/lib/rangos";
 import { diasHabilesEntre, esDiaHabil } from "@/lib/dias-habiles";
 import { fecha as formatearFecha, NOMBRES_DE_MES } from "@/lib/format";
 import type { Rango } from "@/lib/queries/dashboard";
@@ -247,7 +247,7 @@ interface OpcionesDeUrl {
  * el selector debe decir lo que se está consultando, no repetir el valor inválido.
  *
  * Las claves nuevas prevalecen sobre las antiguas. En enlaces viejos, desde/hasta
- * solo cuentan con custom, igual que en resolverRango, para conservar su significado.
+ * solo cuentan con custom, para conservar su significado.
  * Las comparaciones salen de `comparar` y, en URLs viejas, de `b_desde`/`b_hasta`, que va primero.
  */
 export function parsearPeriodoUrl(url: Record<string, unknown>, opciones: OpcionesDeUrl = {}): EntradaDePeriodo {
@@ -444,17 +444,18 @@ export function resolverPeriodo(
     a = { desde: inicio, hasta: hoy };
     previo = anterior ? ventana(anterior) : null;
   } else if (preset === "este_mes" || preset === "mes_pasado") {
+    // "Este mes" y "Esta semana" llegan hasta hoy (Mani, 17-sep): los días futuros en cero ensuciarían las tasas.
     a = preset === "este_mes"
-      ? resolverRango({ preset: "mes", hoy }).rango
+      ? { desde: `${hoy.slice(0, 7)}-01`, hasta: hoy }
       : mesAnterior(hoy);
     previo = mesAnterior(a.desde);
   } else if (preset === "esta_semana" || preset === "semana_pasada") {
-    const semana = resolverRango({ preset: "semana", hoy }).rango;
+    const lunes = lunesDe(hoy);
     a = preset === "esta_semana"
-      ? semana
+      ? { desde: lunes, hasta: hoy }
       : {
-          desde: sumarDias(semana.desde, -7),
-          hasta: sumarDias(semana.desde, -1),
+          desde: sumarDias(lunes, -7),
+          hasta: sumarDias(lunes, -1),
         };
     previo = {
       desde: sumarDias(a.desde, -7),
@@ -472,7 +473,7 @@ export function resolverPeriodo(
     };
   } else {
     const dia = sumarDias(hoy, preset === "ayer" ? -1 : preset === "manana" ? 1 : 0);
-    a = resolverRango({ preset: "hoy", hoy: dia }).rango;
+    a = { desde: dia, hasta: dia };
     let anteriorHabil = sumarDias(dia, -1);
     while (!esDiaHabil(anteriorHabil)) {
       anteriorHabil = sumarDias(anteriorHabil, -1);

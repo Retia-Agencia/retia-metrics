@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Bloque } from "@/components/dashboard/bloque";
-import { rangoLegible } from "@/components/dashboard/proyeccion";
 import type { CifrasDeObjetivos } from "@/lib/hub/cifras-de-objetivos";
 import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
-import { num } from "@/lib/format";
+import { num, rangoLegible } from "@/lib/format";
 
 const FUENTE = "CRM de Retia. Programa completo y hoy en Bogotá; no depende de los filtros del Hub.";
 

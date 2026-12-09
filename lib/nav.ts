@@ -29,12 +29,6 @@ export const RUTA_HUB_TODOS = "/hub";
 export const SECCIONES_DEL_HUB = ["comercial", "dinero", "pauta", "objetivos"] as const;
 export type SeccionDelHub = (typeof SECCIONES_DEL_HUB)[number];
 
-/** Las pestañas del Dashboard que cambiaron de nombre al pasar al Hub (ticket 250). */
-const SECCION_VIEJA_EN_EL_HUB: Readonly<Record<string, string>> = {
-  pulso: "hoy",
-  operacion: "comercial",
-};
-
 /**
  * `?seccion=origen` ya no existe (412): Origen es la vista Canal de Pauta. Devuelve la query de Pauta con
  * todo lo demás intacto, `ver_por=canal` si la URL no traía `ver_por` y `vista=calidad` si no traía vista; `null` si la sección no era Origen.
@@ -71,26 +65,6 @@ export function queryDeComercialDesdeHoy(
   return `?${q.toString()}`;
 }
 
-/**
- * La query con la que una URL vieja (`dashboard`, `metas` y sus listas) abre la misma vista
- * en el Hub (ticket 250): conserva cada filtro y traduce la pestaña al nombre nuevo.
- * `seccion` la fija cuando la ruta vieja era una pestaña entera (Metas vive en Hoy).
- * Devuelve `""` o `"?..."`.
- */
-export function queryHaciaElHub(
-  busqueda: Record<string, string | string[] | undefined>,
-  seccion?: SeccionDelHub,
-): string {
-  const q = new URLSearchParams();
-  for (const [clave, valor] of Object.entries(busqueda)) {
-    for (const v of Array.isArray(valor) ? valor : valor === undefined ? [] : [valor]) {
-      q.append(clave, clave === "seccion" ? SECCION_VIEJA_EN_EL_HUB[v] ?? v : v);
-    }
-  }
-  if (seccion) q.set("seccion", seccion);
-  const texto = q.toString();
-  return texto ? `?${texto}` : "";
-}
 /** No puede ser un slug: los slugs no admiten dos puntos. */
 export const VALOR_PROGRAMA_TODOS = ":todos";
 

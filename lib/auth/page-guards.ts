@@ -33,7 +33,7 @@ import { iniciarMedicionDeSolicitud } from "@/lib/db/medidor";
  * El programa se resuelve por el ALCANCE del rol (`programasVisibles`, ADR 0048):
  * el gerente y el developer ven todos los activos; el closer, solo aquellos donde tiene
  * membresia activa. Asi el closer aterriza en el Inbox de un programa que SI ve (ticket
- * 071); si no ve ninguno, `rutaInicial` lo lleva a `/mi-dia` de respaldo. El developer
+ * 071); si no ve ninguno, `rutaInicial` decide el respaldo. El developer
  * nunca es redirigido en la practica (pasa toda guarda), pero se resuelve igual.
  */
 export async function destinoInicial(

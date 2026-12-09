@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { deduplicarPorCorreo } from "@/lib/sheets/dedup";
 import { parsearFecha, ZonaHorariaInvalidaError, ZONA_BOGOTA } from "@/lib/sheets/mapeo";
 
 /**
@@ -54,33 +53,5 @@ describe("parsearFecha con la zona de la fuente", () => {
     );
     // Ni siquiera con una celda vacia: la configuracion rota se reporta igual.
     expect(() => parsearFecha("", "Bogota")).toThrow(ZonaHorariaInvalidaError);
-  });
-});
-
-describe("el dedup lee cada fila con la zona de su fuente", () => {
-  it("ordena primera y ultima aplicacion con el instante real, no con el texto", () => {
-    // La fila A es de una fuente en UTC y la B de una en Bogota. Leidas las dos como
-    // Bogota, A (23:05) parece POSTERIOR a B (20:00). En realidad A fue a las 18:05 de
-    // Bogota, ANTES que B.
-    const a = { emailNormalizado: "x@correo.co", fechaAplicacion: "16/9/2026 23:05:00" };
-    const b = { emailNormalizado: "x@correo.co", fechaAplicacion: "16/9/2026 20:00:00" };
-    const zonas = new Map<object, string>([
-      [a, "UTC"],
-      [b, ZONA_BOGOTA],
-    ]);
-
-    const { personas } = deduplicarPorCorreo([a, b], (fila) => zonas.get(fila) ?? ZONA_BOGOTA);
-
-    expect(personas[0].fechaPrimeraAplicacion!.toISOString()).toBe("2026-09-16T23:05:00.000Z");
-    expect(personas[0].fechaUltimaAplicacion!.toISOString()).toBe("2026-09-17T01:00:00.000Z");
-    // `raw` es la fila mas reciente de verdad.
-    expect(personas[0].raw).toBe(b);
-  });
-
-  it("sin funcion de zona, todo es Bogota como antes", () => {
-    const { personas } = deduplicarPorCorreo([
-      { emailNormalizado: "y@correo.co", fechaAplicacion: "12/8/2026 19:30:00" },
-    ]);
-    expect(personas[0].fechaPrimeraAplicacion!.toISOString()).toBe("2026-08-13T00:30:00.000Z");
   });
 });

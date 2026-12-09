@@ -1,7 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import { createElement } from "react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { Proyeccion, rangoLegible } from "@/components/dashboard/proyeccion";
 import { eq } from "drizzle-orm";
 import { calls, cohorts, dealEtapaHistorial, dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -50,9 +47,6 @@ const cohorte: DatosParaProyeccion = {
   ventanaHasta: "2026-10-21",
   conversion: porObjetivo,
 };
-
-const pintar = (datos: DatosParaProyeccion, ventanas = [] as Parameters<typeof Proyeccion>[0]["ventanas"]) =>
-  renderToStaticMarkup(createElement(Proyeccion, { datos: calcularProyeccion(datos), ventanas }));
 
 describe("proyección", () => {
   it("separa la meta de leads declarada del requerido calculado", () => {
@@ -110,12 +104,6 @@ describe("proyección", () => {
     ]);
     expect(tramos.reduce((s, t) => s + t.ventas, 0)).toBe(20);
   });
-
-  it("escribe un rango en fechas de calendario", () => {
-    expect(rangoLegible("2026-10-27", "2026-10-31")).toBe("27 al 31 oct");
-    expect(rangoLegible("2026-10-30", "2026-11-04")).toBe("30 oct al 4 nov");
-    expect(rangoLegible("2026-11-04", "2026-11-04")).toBe("4 nov");
-  });
 });
 
 describe("la muestra mínima es del programa (352, C-17)", () => {
@@ -164,11 +152,10 @@ describe("la conversión agenda → venta", () => {
     expect(calcularProyeccion({ ...cohorte, conversion }).agendasRequeridasDia.razon).toContain("cuando se registren se puede medir");
   });
 
-  it("con cobertura parcial proyecta con lo medido y lo dice en pantalla; nunca lo presenta como completo", () => {
+  it("con cobertura parcial proyecta con lo medido", () => {
     const parcial = elegirConversion({ objetivo: null, anterior: medida("C3", 3, 1, 3, 7), enCurso: null, muestraMinima: 1 });
     const proyeccion = calcularProyeccion({ ...cohorte, conversion: parcial });
     expect(proyeccion.agendasRequeridasDia.valor).not.toBeNull();
-    expect(pintar({ ...cohorte, conversion: parcial })).toContain("parcial");
 
     const completa = elegirConversion({ objetivo: null, anterior: medida("C3", 10, 2, 5), enCurso: null, muestraMinima: 1 });
     const calculada = calcularProyeccion({ ...cohorte, conversion: completa });
@@ -176,29 +163,26 @@ describe("la conversión agenda → venta", () => {
   });
 });
 
-describe("la tarjeta se lee como una cadena", () => {
-  it("cada raya trae su razón en palabras de gerencia, sin texto del sistema", () => {
+describe("las razones de lo que no se puede calcular", () => {
+  it("cada valor sin calcular trae su razón en palabras de gerencia", () => {
     const sinConversion = elegirConversion({ objetivo: null, anterior: null, enCurso: { ...medida("C4", 3, 0), madurando: true } });
     const datos = { ...cohorte, ventasVentana: 0, conversion: sinConversion };
     const resultado = calcularProyeccion(datos);
-    const pantalla = pintar(datos);
 
     expect(resultado.ritmo.valor).toBeNull();
     expect(resultado.showsRequeridosDia.valor).toBeNull();
     expect(resultado.agendasRequeridasDia.valor).toBeNull();
     expect(resultado.leadsRequeridosDia.valor).toBeNull();
-    expect(pantalla).toContain("No hubo ventas en los últimos 10 días hábiles, así que no hay ritmo con qué proyectar. Prueba con una ventana más larga.");
-    expect(pantalla).toContain("En C4 van 3 shows y hacen falta 20");
-    expect(pantalla).toContain("Sale de las agendas por día, que todavía no se pueden calcular.");
-    for (const jerga of ["Infinity", "NaN", "mayor que cero", "ventana de ritmo", "→ venta"]) expect(pantalla).not.toContain(jerga);
+    expect(resultado.ritmo.razon).toBe("No hubo ventas en los últimos 10 días hábiles, así que no hay ritmo con qué proyectar. Prueba con una ventana más larga.");
+    expect(resultado.showsRequeridosDia.razon).toContain("En C4 van 3 shows y hacen falta 20");
+    expect(resultado.leadsRequeridosDia.razon).toBe("Sale de las agendas por día, que todavía no se pueden calcular.");
   });
 
-  it("explica una ventana recortada y la falta de leads", () => {
+  it("explica la falta de leads con la ventana recortada", () => {
     const datos = { ...cohorte, ventanaRecortada: true, registrosVentana: 0, agendasVentana: 0 };
     expect(calcularProyeccion(datos).leadsRequeridosDia.razon).toBe(
       "No entraron leads desde que empezó la venta de la cohorte, así que no sabemos cuántos hacen falta para una agenda.",
     );
-    expect(pintar(datos)).toContain(", desde que empezó la venta)");
   });
 });
 

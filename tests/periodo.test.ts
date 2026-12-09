@@ -28,6 +28,9 @@ describe("periodo A contra B", () => {
   ])("fin de mes / cuatro y cinco semanas: %s", (hoy, desde, hasta) => {
     expect(resolver("este_mes", hoy).b).toEqual({ desde, hasta });
   });
+  it("un domingo, esta semana arranca el lunes anterior y llega hasta hoy", () => {
+    expect(resolver("esta_semana", "2026-09-20").a).toEqual({ desde: "2026-09-14", hasta: "2026-09-20" });
+  });
   it("el lunes compara solo el lunes anterior; pasada va de lunes a domingo", () => {
     expect(resolver("esta_semana", "2026-09-14").b).toEqual({ desde: "2026-09-07", hasta: "2026-09-07" });
     expect(resolver("semana_pasada", "2026-09-14").a).toEqual({ desde: "2026-09-07", hasta: "2026-09-13" });
@@ -84,7 +87,7 @@ describe("periodo A contra B", () => {
     const p = resolverPeriodo(parsearPeriodoUrl({ periodo: "custom", a_desde: vieja.desde, a_hasta: vieja.hasta, comparar: "anterior" }), { hoy: "2026-10-01" });
     expect(p.b).toEqual({ desde: "2026-08-05", hasta: "2026-08-06" });
   });
-  it("el atajo viejo ignora fechas sobrantes, igual que resolverRango", () => {
+  it("el atajo viejo ignora fechas sobrantes", () => {
     const p = resolverPeriodo(parsearPeriodoUrl({ rango: "mes", desde: "2026-08-01", hasta: "2026-08-31" }), { hoy: "2026-10-01" });
     expect(p.preset).toBe("este_mes");
     expect(p.a.desde).toBe("2026-10-01");

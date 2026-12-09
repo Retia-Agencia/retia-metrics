@@ -186,11 +186,10 @@ export async function asociarProgramaAccion(
     const actor = await actorDe(session);
     await asociarPrograma(db, actor, plataformaId, programId);
     revalidatePath("/ajustes/catalogos");
-    // El selector de plataformas de estas dos pantallas cambia con el vinculo, asi que
+    // El selector de plataformas de estas pantallas cambia con el vinculo, asi que
     // su cache de ruta queda vieja. La pantalla actual la refresca `router.refresh()`;
     // `revalidatePath` es para LAS OTRAS.
     revalidatePath("/p/[programa]/recursos", "page");
-    revalidatePath("/mi-dia");
     revalidatePath("/p/[programa]/programa", "page");
     revalidatePath("/p/[programa]/deals/[id]", "page");
     return { ok: true };
@@ -210,7 +209,6 @@ export async function desasociarProgramaAccion(
     await desasociarPrograma(db, actor, plataformaId, programId);
     revalidatePath("/ajustes/catalogos");
     revalidatePath("/p/[programa]/recursos", "page");
-    revalidatePath("/mi-dia");
     revalidatePath("/p/[programa]/programa", "page");
     revalidatePath("/p/[programa]/deals/[id]", "page");
     return { ok: true };
