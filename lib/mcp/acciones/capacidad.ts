@@ -10,7 +10,7 @@ export function trabajaLeadsEnMcp(contexto: SujetoDeAccionMcp): boolean {
  * Quién ve las acciones de objetivos: la pregunta de la pantalla Programa, sin condiciones extra (ADR 0150). A nivel de
  * lista, `editaObjetivo` en sus dos mitades: administración, o quien maneja pauta, aunque no opere como closer. Qué
  * métricas puede tocar el paid trafficker lo decide cada fila en `lib/catalogo/objetivos.ts`, y el programa, la puerta
- * `"alcance"` de la acción.
+ * `"ficha"` de la acción.
  */
 export function editaObjetivosEnMcp(contexto: SujetoDeAccionMcp): boolean {
   return editaObjetivo(contexto.rol, false) || editaObjetivo(contexto.rol, true);
