@@ -23,7 +23,7 @@ export const AREAS_DE_OBJETIVO = ["paid", "organico", "referidos"] as const;
 /** El 400 de un objetivo `cupos` (ADR 0151 punto 6): la pantalla y el MCP lo muestran tal cual. */
 export const MENSAJE_CUPOS_ES_DEL_SKU = "La meta de cupos es de cada SKU: se fija en el SKU que cuenta como cupo, no como objetivo de la cohorte.";
 export type AreaDeObjetivo = (typeof AREAS_DE_OBJETIVO)[number];
-export type MonedaDeObjetivo = "COP" | "USD";
+type MonedaDeObjetivo = "COP" | "USD";
 
 const numeroDecimal = (nombre: string) =>
   z.coerce
@@ -76,7 +76,7 @@ export function areaCanonicaDeObjetivo(metrica: MetricaObjetivo, area: AreaDeObj
 }
 
 /** Moneda y área se derivan de la métrica aunque un cliente viejo todavía las mande. */
-export const esquemaObjetivo = esquemaEntradaObjetivo.transform((datos) => {
+const esquemaObjetivo = esquemaEntradaObjetivo.transform((datos) => {
   const definicion = DEFINICION_METRICAS_OBJETIVO[datos.metrica];
   return {
     ...datos,
@@ -319,7 +319,7 @@ export async function copiarObjetivos(
  * ADR 0141: los umbrales (calidad del gasto) que un ciclo nuevo hereda; agendas e inversión son del tamaño de cada ciclo.
  * `cupos` no se hereda ni se escribe: la meta de cupos es de cada SKU (ADR 0151 punto 6).
  */
-export const METRICAS_HEREDABLES: readonly MetricaObjetivo[] = [
+const METRICAS_HEREDABLES: readonly MetricaObjetivo[] = [
   "costo_por_agenda",
   "costo_por_venta",
   "roas",

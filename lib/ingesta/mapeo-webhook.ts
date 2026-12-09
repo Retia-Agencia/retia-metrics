@@ -126,17 +126,6 @@ export function mapeoWebhookDesdeFuente(
   return resuelto;
 }
 
-/**
- * Solo el titulo de la pregunta de agenda, para quien relee un envio ya guardado ("buscar
- * llamada", 096) y no va a ingerir nada: no exige el correo.
- */
-export function campoAgendaDeFuente(
-  mapeoFuente: MapeoColumnas | null | undefined,
-  plantillaLead: MapeoColumnas | null | undefined,
-): string | undefined {
-  return traducirMapeo(mapeoFuente, plantillaLead).campoAgenda;
-}
-
 function traducirMapeo(
   mapeoFuente: MapeoColumnas | null | undefined,
   plantillaLead: MapeoColumnas | null | undefined,

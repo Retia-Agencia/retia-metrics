@@ -29,7 +29,7 @@ export type MotivoEntrega =
 /** Los 200 con firma buena tienen sobre crudo y pueden reprocesarse si fallaron. */
 const MOTIVOS_CON_SOBRE: MotivoEntrega[] = ["procesado", "sin_correo", "contenido_invalido", "fallo_ingesta"];
 /** Un rechazo (404, 401) se guarda SIN cuerpo: un cuerpo sin firma valida es de cualquiera. */
-export const MOTIVOS_DE_RECHAZO: MotivoEntrega[] = [
+const MOTIVOS_DE_RECHAZO: MotivoEntrega[] = [
   "fuente_no_encontrada",
   "sin_secreto",
   "firma_ausente",
@@ -124,7 +124,7 @@ export interface EntregaListada {
 
 /** Cuantas entregas trae la pantalla, la mas reciente arriba. Un tope sano a esta escala. */
 /** Cuantas entregas trae cada pagina, la mas reciente arriba. Se cargan mas bajo demanda. */
-export const ENTREGAS_POR_PAGINA = 25;
+const ENTREGAS_POR_PAGINA = 25;
 
 /**
  * El cursor de paginacion keyset: la fecha e id de la ULTIMA entrega mostrada. La

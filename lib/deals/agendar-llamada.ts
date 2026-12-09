@@ -62,7 +62,7 @@ export async function invitadoDelDeal(db: Db, dealId: string): Promise<{ nombre:
  * Lo que sí se hace es decir la verdad: quien reserva anota la reserva aceptada con `anotarReserva`, y quien abre
  * la transacción (`avisandoReservaSinRegistrar`) cambia el error por `ReservaSinRegistrar`.
  */
-export interface ReservaAceptada {
+interface ReservaAceptada {
   dealId: string;
   /** La hora pedida: Calendly reserva exactamente esa. */
   fecha: Date;

@@ -46,7 +46,7 @@ export type LeadRef =
   /** Un Lead que esta corrida va a crear. Su llave es su correo principal. */
   | { tipo: "nuevo"; correo: string };
 
-export interface Asignacion {
+interface Asignacion {
   token: string;
   posicion: number | null;
   lead: LeadRef | null;
@@ -55,7 +55,7 @@ export interface Asignacion {
   marcado: boolean;
 }
 
-export interface ContactoNuevo {
+interface ContactoNuevo {
   lead: LeadRef;
   tipo: "correo" | "telefono";
   valor: string;

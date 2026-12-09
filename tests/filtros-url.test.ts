@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { hayFiltrosActivos, siguienteQuery } from "@/components/filtros/query";
+import { siguienteQuery } from "@/components/filtros/query";
 import {
   activosEnPopover,
   cambiosParaQuitar,
-  clavesABorrar,
-  clavesDelPopover,
   etiquetaDelValor,
   etiquetasActivas,
   filtroActivo,
-  hayAlgunActivo,
   valorDeFiltro,
   type FiltroDeclarado,
   type LectorDeUrl,
@@ -36,11 +33,6 @@ describe("filtros en la URL", () => {
       closer: null,
       desde: null,
     })).toBe("orden=reciente");
-  });
-
-  it("detecta solo filtros con valor", () => {
-    expect(hayFiltrosActivos("closer=&pagina=2&resultado=venta", ["closer", "resultado"])).toBe(true);
-    expect(hayFiltrosActivos(new URLSearchParams("closer=&pagina=2"), ["closer", "resultado"])).toBe(false);
   });
 });
 
@@ -131,24 +123,10 @@ describe("la barra de lista deriva todo de las declaraciones (ticket 202)", () =
     expect(cambiosParaQuitar([deal])).toEqual({ deal: null });
   });
 
-  it("las claves a borrar salen de las declaraciones, con las extras y sin duplicar", () => {
-    expect(clavesABorrar(filtros)).toEqual(["deal", "calidad", "fecha", "periodo", "a_desde", "a_hasta"]);
-  });
-
-  it("'Quitar filtros' del popover abarca todas las claves declaradas", () => {
-    expect(clavesDelPopover(filtros)).toEqual(["deal", "calidad", "fecha", "periodo", "a_desde", "a_hasta"]);
-  });
-
   it("las etiquetas activas conservan el orden de la declaración y traen sus claves", () => {
     const activas = etiquetasActivas(filtros, leerDe("calidad=high&deal=con&fecha=creado"));
     expect(activas.map((a) => a.nombre)).toEqual(["deal", "calidad", "fecha"]);
     expect(activas[0]).toMatchObject({ etiqueta: "Deal", valor: "con", texto: "Con deal", claves: ["deal"] });
     expect(activas[2].claves).toEqual(["fecha", "periodo", "a_desde", "a_hasta"]);
-  });
-
-  it("hayAlgunActivo mira a la vista y popover", () => {
-    expect(hayAlgunActivo(filtros, leerDe(""))).toBe(false);
-    expect(hayAlgunActivo(filtros, leerDe("pagina=2"))).toBe(false);
-    expect(hayAlgunActivo(filtros, leerDe("calidad=high"))).toBe(true);
   });
 });

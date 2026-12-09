@@ -58,7 +58,7 @@ export interface AnuncioConPlantilla {
 }
 
 /** Un codigo de `utm_content` con medio `contenido` que no resolvio a una pieza viva del programa (ADR 0108). */
-export interface PiezaDesconocida {
+interface PiezaDesconocida {
   codigo: string | null;
   envios: number;
 }

@@ -360,7 +360,7 @@ export function useResponder(
 }
 
 /** Los botones de las respuestas, en el orden de la tabla. */
-export function BotonesDeRespuesta({
+function BotonesDeRespuesta({
   respuestas,
   onElegir,
   deshabilitado = false,

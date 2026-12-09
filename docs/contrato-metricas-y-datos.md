@@ -165,7 +165,7 @@ agrupa (ADR 0012). Checklist:
    probada, `grep` de sus llamadores (AGENTS.md, recorrido del 20-sep).
 7. **La suite completa no se corre en local**: la valida el CI de cada push y el checkpoint (AGENTS.md "Feedback loops").
 
-Guardianes: 🔒 `tests/gasto-paridad.test.ts`, `tests/tasas-del-grupo.test.ts`, `tests/series-alineadas.test.ts`,
+Guardianes: 🔒 `tests/gasto-paridad.test.ts`, `tests/tasas-del-grupo.test.ts`,
 `tests/preguntas-disponibles-paridad.test.ts`, `tests/mcp-metricas.test.ts` (MCP contra pantalla).
 
 ## 5. Cómo se retira algo

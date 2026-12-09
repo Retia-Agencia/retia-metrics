@@ -38,7 +38,7 @@ export interface ComisionDeCloser {
 }
 
 /** Una línea vendida con su comisión, tal como entra a la suma del closer (527). */
-export interface LineaDeComision {
+interface LineaDeComision {
   lineaId: string;
   skuNombre: string;
   skuCodigo: string;

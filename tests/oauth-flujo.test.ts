@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { validarPeticionDeAutorizar } from "@/lib/oauth/autorizar";
 import { hashDeToken } from "@/lib/mcp/token";
 import { crearCodigoDeAutorizacion } from "@/lib/oauth/codigos";
-import { emitirParOauth } from "@/lib/oauth/emision";
+import { consumirCodigoYEmitirParOauth } from "@/lib/oauth/emision";
 import { challengeS256 } from "@/lib/oauth/pkce";
 import { scopeConcedido } from "@/lib/oauth/scope";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -144,11 +144,11 @@ describe("flujo OAuth MCP", () => {
   });
 
   it("un token OAuth de otro resource responde 401", async () => {
-    const par = await emitirParOauth(db, { userId, clientId, resource: "https://ajeno.test/api/mcp",
-      scope: "lectura", codigoId: (await db.select().from(oauthCodigos).limit(1))[0]?.id ?? (await db.insert(oauthCodigos).values({
+    const par = (await consumirCodigoYEmitirParOauth(db, { userId, clientId, resource: "https://ajeno.test/api/mcp",
+      scope: "lectura", codigoId: (await db.insert(oauthCodigos).values({
         hash: "h-otro", userId, clientId, redirectUri, codeChallenge: "a".repeat(43), scope: "lectura",
         resource, venceEn: new Date(Date.now() + 60_000),
-      }).returning())[0].id });
+      }).returning())[0].id }))!;
     expect((await mcp(par.accessToken)).status).toBe(401);
   });
 });

@@ -61,10 +61,6 @@ export async function agrupar<D extends DimensionGasto>(db: Db, opciones: Consul
   return await aplicarPagina(consultaAgrupada(db, opciones), opciones.pagina);
 }
 
-export async function contarGrupos<D extends DimensionGasto>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaGasto>): Promise<number> {
-  return totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined }));
-}
-
 export async function listar<D extends DimensionGasto = DimensionGasto>(db: Db, opciones: ConsultaDeLista<D, D | MedidaGasto>): Promise<ListaPaginada<FilaGastoNativo>> {
   const construir = () => db.select({ gastoId: gastoPauta.id, ...dimensiones, monto: sql<number>`${gastoPauta.monto}::float8` }).from(gastoPauta).leftJoin(pautaObjetos, conObjeto).where(alcanceNativo(opciones));
   let consulta = construir().$dynamic();
@@ -85,7 +81,7 @@ export async function listar<D extends DimensionGasto = DimensionGasto>(db: Db, 
  * El gasto PAID del programa es el que trae `area = 'paid'` o está colgado de un objeto de pauta
  * (ADR 0062): la misma condición que usa `coberturaDeGasto`, para que cobertura y suma no divergan.
  */
-export interface FilaGasto {
+interface FilaGasto {
   fecha: string;
   montoUsd: number;
   /** El `idMeta` del anuncio al que está colgado el gasto, o null si solo trae `area`. */
@@ -182,14 +178,9 @@ function armarGasto(crudos: readonly GastoCrudo[], tasas: TasasDelRango, cobertu
   return { filas, totalUsd, porAnuncio, porCuenta, trmEtiqueta: tasas.etiqueta, diasSinTrm: convertidos.diasSinTrm, cobertura };
 }
 
-/** Las cuentas de Meta del programa, por nombre: los renglones de «Por cuenta» y «Ver por Cuenta». Nunca de otro programa. */
-export async function cuentasDelPrograma(db: Db, programId: string): Promise<Array<{ id: string; nombre: string }>> {
-  return (await cuentasDeProgramas(db, [programId]))[0];
-}
-
 /**
- * Las cuentas de VARIOS programas en una lectura (438), una lista por programa en el orden pedido. Cada programa queda en
- * la memoria con la clave de `cuentasDelPrograma`. El orden por nombre es global y el reparto lo conserva.
+ * Las cuentas de Meta de VARIOS programas en una lectura (438), por nombre: los renglones de «Por cuenta» y «Ver por Cuenta». Una lista por programa en el orden pedido. Cada programa queda en
+ * la memoria con su propia clave. El orden por nombre es global y el reparto lo conserva.
  */
 export async function cuentasDeProgramas(db: Db, programIds: readonly string[]): Promise<Array<Array<{ id: string; nombre: string }>>> {
   return unaVezPorElemento(db, programIds, (programId) => claveDe("cuentasDelPrograma", programId), async (programas) => {

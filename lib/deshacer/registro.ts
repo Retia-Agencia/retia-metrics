@@ -24,7 +24,7 @@ export interface ContextoDeRestauracion {
   origen: OrigenOperativo;
 }
 
-export type RestaurarCampo = (
+type RestaurarCampo = (
   tx: Db,
   actor: ActorDeDeal,
   registroId: string,
@@ -153,7 +153,7 @@ const restaurarFechaDeConfirmacion: ReglaDeCampo = {
   },
 };
 
-export const registroDeals = {
+const registroDeals = {
   id: identidad, leadId: identidad, programId: identidad,
   cohortId: sistema,
   ownerUserId: restaurarDueno,
@@ -175,7 +175,7 @@ export const registroDeals = {
   huellaMigracion: sistema, createdAt: identidad, updatedAt: sistema,
 } satisfies Record<keyof typeof deals.$inferSelect, ReglaDeCampo>;
 
-export const registroCalls = {
+const registroCalls = {
   id: identidad,
   dealId: restaurar(calls, "calls", "dealId"),
   programId: identidad,
@@ -196,7 +196,7 @@ export const registroCalls = {
   anuladoEn: anulacion, anuladoPor: anulacion, motivoAnulacion: anulacion, createdAt: identidad,
 } satisfies Record<keyof typeof calls.$inferSelect, ReglaDeCampo>;
 
-export const registroAbonos = {
+const registroAbonos = {
   id: identidad, dealId: identidad, lineaId: sistema, programId: identidad,
   fecha: no("Un pago mal registrado se deshace anulando el abono."),
   monto: no("Un pago mal registrado se deshace anulando el abono."),
@@ -211,13 +211,13 @@ export const registroAbonos = {
   huellaMigracion: sistema, createdAt: identidad,
 } satisfies Record<keyof typeof abonos.$inferSelect, ReglaDeCampo>;
 
-export const registroLineas = {
+const registroLineas = {
   id: identidad, dealId: identidad, programId: identidad, skuId: identidad,
   precioListaUsd: sistema, valorVendidoUsd: sistema, comisionPorcentaje: sistema, asignadaPor: identidad,
   asignadaEn: identidad, anuladaEn: anulacion, anuladaPor: anulacion,
 } satisfies Record<keyof typeof dealLineas.$inferSelect, ReglaDeCampo>;
 
-export const registroActividades = {
+const registroActividades = {
   id: identidad, dealId: identidad,
   tipo: restaurar(dealActividades, "deal_actividades", "tipo"),
   canal: restaurar(dealActividades, "deal_actividades", "canal"), userId: identidad,

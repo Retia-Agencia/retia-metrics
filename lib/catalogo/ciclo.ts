@@ -24,7 +24,7 @@ export interface EspejoDelCiclo {
 }
 
 /** Lo que el periodo necesita de cada SKU del ciclo (en cualquier estado: activo o inactivo). */
-export interface SkuDelCiclo {
+interface SkuDelCiclo {
   fechaInicioVentas: string | null;
   fechaCierreVentas: string | null;
 }
@@ -56,7 +56,7 @@ function maximo(valores: (string | null)[]): string | null {
  * cierre de los SKUs con ventana completa. Si ninguno la tiene, el periodo se queda como estaba: un ciclo cerrado sin
  * inicio de ventas (C1) no pierde su cierre (no se borra historia).
  */
-export function espejoDeSkus(actual: EspejoDelCiclo, delCiclo: SkuDelCiclo[]): EspejoDelCiclo {
+function espejoDeSkus(actual: EspejoDelCiclo, delCiclo: SkuDelCiclo[]): EspejoDelCiclo {
   const conVentana = delCiclo.filter((sku) => sku.fechaInicioVentas !== null && sku.fechaCierreVentas !== null);
   if (conVentana.length === 0) return actual;
   return {

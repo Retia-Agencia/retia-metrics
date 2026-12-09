@@ -35,5 +35,3 @@ export async function fuentesParaAdmin(db: Db = dbDeLaApp) {
 
   return { programas, fuentes };
 }
-
-export type FuentesParaAdmin = Awaited<ReturnType<typeof fuentesParaAdmin>>;

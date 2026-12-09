@@ -81,13 +81,12 @@ describe("operaciones de catalogos — el gerente administra", () => {
   beforeEach(() => auth.mockResolvedValue(sesionGerente));
 
   it("crear agrega la fila y deja change_log con el userId del gerente", async () => {
-    const { crearItem, listarItems } = await ops();
+    const { crearItem } = await ops();
     const creada = await crearItem(db, "plataformas", { nombre: "Wise" });
     expect(creada.nombre).toBe("Wise");
     expect(creada.activo).toBe(true);
 
-    const items = await listarItems(db, "plataformas");
-    expect(items.find((i) => i.id === creada.id)).toBeDefined();
+    expect(await db.select().from(plataformasPago).where(eq(plataformasPago.id, creada.id))).toHaveLength(1);
 
     const log = await db.select().from(changeLog).where(eq(changeLog.registroId, creada.id));
     expect(log).toHaveLength(1);
@@ -124,7 +123,7 @@ describe("operaciones de catalogos — el gerente administra", () => {
   });
 
   it("desactivar marca inactivo y reactivar lo vuelve activo, ambos en change_log", async () => {
-    const { crearItem, desactivarItem, reactivarItem, listarItems } = await ops();
+    const { crearItem, desactivarItem, reactivarItem } = await ops();
     const creada = await crearItem(db, "motivos", { nombre: "Webinar" });
 
     const desactivada = await desactivarItem(db, "motivos", creada.id);
@@ -133,8 +132,7 @@ describe("operaciones de catalogos — el gerente administra", () => {
     const reactivada = await reactivarItem(db, "motivos", creada.id);
     expect(reactivada.activo).toBe(true);
 
-    const activos = await listarItems(db, "motivos");
-    expect(activos.find((i) => i.id === creada.id)?.activo).toBe(true);
+    expect((await db.select().from(motivos).where(eq(motivos.id, creada.id)))[0].activo).toBe(true);
 
     const log = await db.select().from(changeLog).where(eq(changeLog.registroId, creada.id));
     const cambiosActivo = log.filter((l) => l.campo === "activo");
@@ -180,13 +178,12 @@ describe("operaciones de catalogos — el gerente administra", () => {
 describe("operaciones de catalogos — borrar solo lo que nunca se uso (ticket 030)", () => {
   it("borra de verdad una fila sin referencias y deja la huella en change_log", async () => {
     auth.mockResolvedValue(sesionGerente);
-    const { crearItem, listarItems, borrarItemSiNoSeUso } = await ops();
+    const { crearItem, borrarItemSiNoSeUso } = await ops();
     const creada = await crearItem(db, "motivos", { nombre: "Error de dedo" });
 
     expect(await borrarItemSiNoSeUso(db, "motivos", creada.id)).toEqual({ borrado: true });
 
-    const items = await listarItems(db, "motivos");
-    expect(items.find((i) => i.id === creada.id)).toBeUndefined();
+    expect(await db.select().from(motivos).where(eq(motivos.id, creada.id))).toHaveLength(0);
 
     const borrado = (
       await db.select().from(changeLog).where(eq(changeLog.registroId, creada.id))

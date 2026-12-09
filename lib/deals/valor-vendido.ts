@@ -9,7 +9,7 @@ import { saldosDeLineas } from "@/lib/queries/saldo";
 import { asegurarLineaConCupo, editarValorDeLinea, lineaConCupoVigente, lineaVigente } from "./lineas";
 
 /** Descuento en USD escrito por el closer. Cero es un descuento válido. */
-export const esquemaDescuentoUsd = z
+const esquemaDescuentoUsd = z
   .number({ error: "El descuento debe ser un número." })
   .min(0, "El descuento no puede ser negativo.")
   .multipleOf(0.01, "El descuento admite máximo dos decimales.")

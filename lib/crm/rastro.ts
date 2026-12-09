@@ -49,10 +49,8 @@ import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
  * divergencia que el invariante 1 del plan prohibe.
  */
 
-/** Las tablas operativas, por su nombre en la base. Es lo que vigila el guardian. */
-export const TABLAS_CON_RASTRO = ["deals", "deal_lineas", "calls", "abonos", "deal_actividades", "piezas", "leads"] as const;
-
-export type TablaConRastro = (typeof TABLAS_CON_RASTRO)[number];
+/** Las tablas operativas, por su nombre en la base. */
+type TablaConRastro = "deals" | "deal_lineas" | "calls" | "abonos" | "deal_actividades" | "piezas" | "leads";
 export type OrigenOperativo = "app" | "mcp" | "hotmart";
 
 /**

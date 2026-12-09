@@ -31,7 +31,7 @@ export type EntradaDeshacerEvento = z.input<typeof esquemaDeshacerEvento>;
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 type FilaCambio = typeof changeLog.$inferSelect;
 
-export type ClasificacionDeGrupo = { tipo: "creacion" } | { tipo: "restaurar" } | { tipo: "no"; razon: string };
+type ClasificacionDeGrupo = { tipo: "creacion" } | { tipo: "restaurar" } | { tipo: "no"; razon: string };
 
 const compararTexto = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
@@ -56,7 +56,7 @@ function agrupar(filas: readonly FilaCambio[]): FilaCambio[][] {
   return [...grupos.values()].map((grupo) => grupo.sort((a, b) => compararTexto(a.id, b.id)));
 }
 
-export function clasificarGrupo(
+function clasificarGrupo(
   filas: readonly FilaCambio[],
   contexto: { esPrimerGrupo: boolean; razonDinamica?: string | null },
 ): ClasificacionDeGrupo {

@@ -9,7 +9,7 @@ import { objetosDePautaDelPrograma } from "@/lib/pauta/objetos-del-programa";
 import { gastoConvertido } from "@/lib/queries/hechos/gasto";
 import { fechaAnclaEnvio } from "@/lib/queries/metricas-filtros";
 
-export interface FilaTraza {
+interface FilaTraza {
   idMeta: string;
   nombre: string;
   campana: string;

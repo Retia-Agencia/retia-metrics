@@ -50,12 +50,12 @@ export interface FiltroLeads {
 export const LEADS_POR_PAGINA = 100;
 export const ORDENES_DE_LEADS = ["actividad", "creado", "nombre"] as const;
 export const SENTIDOS_DE_ORDEN_DE_LEADS = ["asc", "desc"] as const;
-export type OrdenDeLeads = (typeof ORDENES_DE_LEADS)[number];
-export type SentidoDeOrdenDeLeads = (typeof SENTIDOS_DE_ORDEN_DE_LEADS)[number];
+type OrdenDeLeads = (typeof ORDENES_DE_LEADS)[number];
+type SentidoDeOrdenDeLeads = (typeof SENTIDOS_DE_ORDEN_DE_LEADS)[number];
 
 /** Las calidades que manda un formulario (ADR 0069; 30X tiene tres) y la cubeta de las que faltan. */
 export const CALIDADES_DE_LEAD = ["high", "mid", "low", "sin_calidad"] as const;
-export type CalidadDeLead = (typeof CALIDADES_DE_LEAD)[number];
+type CalidadDeLead = (typeof CALIDADES_DE_LEAD)[number];
 
 /** Sobre qué fecha filtra la base de leads (ticket 141). */
 export const CAMPOS_DE_FECHA_DE_LEAD = ["creado", "ultimo_envio"] as const;

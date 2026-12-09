@@ -11,8 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { num, pct, usd } from "@/lib/format";
-import { ETIQUETA_CRITERIO_DE_CLOSER } from "@/lib/criterios-de-closer";
-import { AREAS, ETIQUETA_DE_AREA } from "@/lib/atribucion/canal";
+import { AREAS, NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
 import type {
   AreaEmbudoComercial,
   OrigenEmbudoComercial,
@@ -26,8 +25,8 @@ import {
   type DetallesDeOperacion,
   type DetallesDelDashboard,
 } from "@/lib/queries/vista-metrica";
-import { Caja, Tabla } from "@/components/dashboard/piezas";
-import { nombreCorto, nombreLargo, UNIVERSO_COMERCIAL } from "@/lib/vocabulario-metricas";
+import { Tabla } from "@/components/dashboard/piezas";
+import { nombreCorto, UNIVERSO_COMERCIAL } from "@/lib/vocabulario-metricas";
 import { CifraDeRazon } from "@/components/cifra-de-razon";
 import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA, type TipoDeCierre, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import type { CifrasPorTipoDeCita } from "@/lib/hub/cifras-por-tipo-de-cita";
@@ -54,22 +53,6 @@ const LEYENDA_DE_ETAPAS = [
   { etiqueta: "Siguen aquí", tono: "alerta" },
   { etiqueta: "Se perdieron aquí", tono: "peligro" },
 ] as const;
-
-export function textoComisionPrograma(): string {
-  return "La comisión corresponde a cada SKU y su porcentaje se congela con el primer abono de la línea.";
-}
-
-/** Comparativo compacto que Hoy conserva; Comercial reúne estas cifras en su tabla de closers. */
-export function Comparativo({ vista, detalles, titulo = "¿Cómo va cada closer?" }: { vista: VistaDelDashboard; detalles?: DetallesDeOperacion["comparativo"]; titulo?: string; contexto?: string }) {
-  return <Card><CardHeader><CardTitle className="text-base">{titulo}</CardTitle><p className="text-xs text-muted-foreground">Citas y realizadas {ETIQUETA_CRITERIO_DE_CLOSER.quien_tomo_la_llamada}; ventas y comisión {ETIQUETA_CRITERIO_DE_CLOSER.dueno_del_deal}; lo que entró a caja {ETIQUETA_CRITERIO_DE_CLOSER.quien_registro_el_abono}.</p></CardHeader><CardContent>
-    {vista.comparativo.length === 0 ? <p className="text-sm text-muted-foreground">Nadie registró actividad en este rango.</p> : <div className="overflow-x-auto"><Tabla cabeceras={["Closer", nombreCorto("citas"), nombreCorto("asistencia"), nombreCorto("ventas"), nombreCorto("cierre_de_ventas"), nombreCorto("entro_a_caja")] }>
-      {vista.comparativo.map((fila) => {
-        const c = detalles?.[fila.clave];
-        return <tr key={fila.clave}><td className="py-2">{fila.closerId ?? "Sin closer"}</td><td className="cifra text-right"><Celda titulo={nombreLargo("citas")} detalle={c?.agendas}>{num(fila.agendas)}</Celda></td><td className="cifra text-right"><Celda titulo={nombreLargo("asistencia")} detalle={c?.grupo_citas}><CifraDeRazon razon={fila.razonShow} formato={pct} /></Celda></td><td className="cifra text-right"><Celda titulo={nombreLargo("ventas")} detalle={c?.cierres}>{num(fila.cierres)}</Celda></td><td className="cifra text-right"><Celda titulo={nombreLargo("cierre_de_ventas")} detalle={c?.grupo_shows}><CifraDeRazon razon={fila.razonCierre} formato={pct} /></Celda></td><td className="cifra text-right"><Celda titulo={nombreLargo("entro_a_caja")} detalle={c?.caja}><Caja caja={fila.caja} /></Celda></td></tr>;
-      })}
-    </Tabla></div>}
-  </CardContent></Card>;
-}
 
 function Titulo({ id, children, sinInfo = false }: { id: string; children: string; sinInfo?: boolean }) {
   return <CardTitle className="flex items-center gap-1.5 text-base">{children}{sinInfo ? null : <EnlaceAInfo seccion={id} etiqueta={children} />}</CardTitle>;
@@ -174,7 +157,7 @@ export function Operacion({
   const ventasSinLlamada = vistaEscalera?.principal.grupos.ventas_sin_llamada;
   const opciones = [{ clave: "todos", etiqueta: "Todos" }, { clave: "completo", etiqueta: "Formulario completo" }, { clave: "parcial", etiqueta: "Parcial" }] as const;
   const embudoCortado = areaEmbudo !== "todas" || origenEmbudo !== "todos";
-  const opcionesDeArea = [{ clave: "todas", etiqueta: "Todas" }, ...AREAS.map((area) => ({ clave: area, etiqueta: ETIQUETA_DE_AREA[area] }))] as const;
+  const opcionesDeArea = [{ clave: "todas", etiqueta: "Todas" }, ...AREAS.map((area) => ({ clave: area, etiqueta: NOMBRE_DE_AREA[area] }))] as const;
   return <section id="operacion" className="scroll-mt-4 space-y-4">
     {cifras ? null : <p className="text-xs text-muted-foreground">{UNIVERSO_COMERCIAL}</p>}
     {cifras ? <div className="space-y-3"><h3 className="text-lg font-semibold">El día</h3><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

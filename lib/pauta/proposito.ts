@@ -13,7 +13,7 @@ import {
 
 export type PropositoCampana = "agenda" | "lanzamiento" | "otro";
 
-export interface AsignacionDeProposito {
+interface AsignacionDeProposito {
   codigo: string;
   proposito: PropositoCampana;
 }

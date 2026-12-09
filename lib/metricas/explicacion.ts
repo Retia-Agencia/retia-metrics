@@ -145,7 +145,7 @@ const CLAVES_DE_GRUPOS = Object.keys(GRUPOS_DE_CIERRE) as GrupoDeCierre[];
 const RECORRIDOS_DE_ESCALERA = variantesDeEscalera(ESCALONES, NOMBRE_DE_ESCALON);
 const RECORRIDOS_DE_GRUPOS = variantesDeEscalera(CLAVES_DE_GRUPOS, NOMBRE_DE_GRUPO_DE_CIERRE);
 
-export const RECORRIDOS_DE_COMERCIAL: Record<string, BaseDeRecorrido> = {
+const RECORRIDOS_DE_COMERCIAL: Record<string, BaseDeRecorrido> = {
   ...RECORRIDOS_DE_ESCALERA,
   ...RECORRIDOS_DE_GRUPOS,
   porcentaje_de_escalera: { base: "ventas_por_escalon", variante: {

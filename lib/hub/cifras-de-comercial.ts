@@ -27,15 +27,13 @@ export const CONCEPTOS_DE_COMERCIAL = [
   "citas", "citas_confirmadas", "shows", "ventas", "show_por_cita", "ventas_sobre_llamadas", "ventas_sobre_citas",
   "asistencia", "cierre_de_ventas", "cita_a_venta", "citas_sin_marcar", "vendido", "recaudado", "por_cobrar",
 ] as const;
-export type ConceptoDeComercial = (typeof CONCEPTOS_DE_COMERCIAL)[number];
+type ConceptoDeComercial = (typeof CONCEPTOS_DE_COMERCIAL)[number];
 export type ExplicacionesDeComercial = Record<ConceptoDeComercial, ExplicacionDeConcepto>;
 
 /** Las listas que abre Comercial: las cinco primeras filas de cada una, ya escritas, las lee la página. */
-export type ListaDeComercial = "agendas" | "shows" | "citas_sin_marcar" | "grupo_citas" | "grupo_shows" | "grupo_pendientes" | "cierres";
+type ListaDeComercial = "agendas" | "shows" | "citas_sin_marcar" | "grupo_citas" | "grupo_shows" | "grupo_pendientes" | "cierres";
 
 export type ContextoDeComercial = ContextoDelHub;
-export type { FilasDeEvidencia } from "@/lib/hub/contexto-de-cifras";
-export { periodoDelHub as periodoDeComercial } from "@/lib/hub/contexto-de-cifras";
 
 const BASE_DE_LAS_TASAS = "personas ya tienen resultado marcado";
 const MOTIVO_SIN_CITAS = "Sin citas en el periodo";
@@ -162,7 +160,7 @@ export interface CifrasClaveDeComercial {
   sinMarcar: CifraDeMetrica | null;
 }
 
-export interface PartesDelGrupo {
+interface PartesDelGrupo {
   embudo: EmbudoDelRango;
   anterior?: EmbudoDelRango | null;
   referencia?: string;
@@ -191,7 +189,7 @@ const referenciaDe = (p: PartesDelGrupo) => (p.anterior ? p.referencia : undefin
 
 // Las tres tasas del grupo de citas, las mismas para el programa, para la fila de un closer y para el día de Hoy.
 
-export function cifraDeAsistencia(p: PartesDelGrupo, explicacion: ExplicacionDeConcepto): CifraDeMetrica {
+function cifraDeAsistencia(p: PartesDelGrupo, explicacion: ExplicacionDeConcepto): CifraDeMetrica {
   const g = p.embudo.grupo;
   const deLaRazon = entradaDesdeRazon(p.embudo.razonShow, { base: BASE_DE_LAS_TASAS });
   return armarCifra({
@@ -206,7 +204,7 @@ export function cifraDeAsistencia(p: PartesDelGrupo, explicacion: ExplicacionDeC
   });
 }
 
-export function cifraDeCierreDeVentas(p: PartesDelGrupo, explicacion: ExplicacionDeConcepto): CifraDeMetrica {
+function cifraDeCierreDeVentas(p: PartesDelGrupo, explicacion: ExplicacionDeConcepto): CifraDeMetrica {
   const g = p.embudo.grupo;
   const deLaRazon = entradaDesdeRazon(p.embudo.razonCierre, { base: BASE_DE_LAS_TASAS });
   return armarCifra({
@@ -221,7 +219,7 @@ export function cifraDeCierreDeVentas(p: PartesDelGrupo, explicacion: Explicacio
   });
 }
 
-export function cifraDeCitaAVenta(p: PartesDelGrupo, explicacion: ExplicacionDeConcepto): CifraDeMetrica {
+function cifraDeCitaAVenta(p: PartesDelGrupo, explicacion: ExplicacionDeConcepto): CifraDeMetrica {
   const g = p.embudo.grupo;
   const deLaRazon = entradaDesdeRazon(g.razonAgendaAVenta, { base: BASE_DE_LAS_TASAS });
   return armarCifra({
@@ -247,7 +245,7 @@ function tasasDelGrupo(p: PartesDelGrupo, x: ExplicacionesDeComercial): Pick<Cif
 }
 
 /** Las citas pasadas sin resultado del grupo: `null` si no hay ninguna. */
-export function cifraSinMarcar(p: PartesDelGrupo, explicacion: ExplicacionDeConcepto): CifraDeMetrica | null {
+function cifraSinMarcar(p: PartesDelGrupo, explicacion: ExplicacionDeConcepto): CifraDeMetrica | null {
   const sinMarcar = p.embudo.grupo.sinMarcar;
   if (sinMarcar <= 0) return null;
   return armarCifra({
@@ -293,7 +291,7 @@ export function cifrasClaveDeComercial(e: EntradaDeCifrasClave): CifrasClaveDeCo
 // La tabla de closers: cada celda, una Cifra.
 
 /** Lo que la tabla necesita de una fila del comparativo (`VistaDelDashboard["comparativo"][number]`). */
-export type FilaDelComparativo = EmbudoDelRango & { clave: string; closerId: string | null };
+type FilaDelComparativo = EmbudoDelRango & { clave: string; closerId: string | null };
 
 export interface EntradaDeCifrasDeCloser {
   fila: FilaDelComparativo;

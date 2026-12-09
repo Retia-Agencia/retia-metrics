@@ -18,8 +18,3 @@ export function PantallaFija({ children, className }: { children: ReactNode; cla
 export function clasesDeZonaConScroll(className?: string): string {
   return cn("md:relative md:min-h-0 md:flex-1 md:overflow-y-auto", className);
 }
-
-/** La zona con scroll de una pantalla fija: lo que crece se desplaza aquí y la página no se mueve. */
-export function ZonaConScroll({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={clasesDeZonaConScroll(className)}>{children}</div>;
-}

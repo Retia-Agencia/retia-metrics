@@ -121,7 +121,7 @@ export async function exigirFechaLimiteValida(db: Db, deal: DealParaFecha, fecha
   }
 }
 
-export const esquemaAcuerdoDePago = z.object({
+const esquemaAcuerdoDePago = z.object({
   dealId: z.string().uuid("El deal no es válido."),
   /** Texto libre; vacío lo borra. Omitido no lo toca. */
   acuerdoPago: z.string().trim().optional(),

@@ -104,7 +104,7 @@ export function listaDeOrigen(vista: VistaRoasDePauta, r: RenglonRoas, paso: "ag
  * Lo que decía el "Cómo se calcula" del ROAS de pauta (madurez, tasa de cambio, cobertura del gasto, citas sin marcar,
  * ventas sin valor y la reconciliación con Comercial): ahora son notas de la explicación del ROAS del Total.
  */
-export function notasDelRoasTotal(vista: VistaRoasDePauta): Array<readonly [string, string]> {
+function notasDelRoasTotal(vista: VistaRoasDePauta): Array<readonly [string, string]> {
   const notas: Array<readonly [string, string]> = [];
   const { total, coberturaGasto } = vista;
   if (vista.ventanaCierreDias === null) notas.push(["Madurez", "Todavía no hay 5 ventas para estimar cuánto tarda una venta."]);

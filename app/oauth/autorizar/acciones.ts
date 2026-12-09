@@ -7,7 +7,7 @@ import { rolRealDeSesion, sesionEfectiva } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeAutorizar, validarPeticionDeAutorizar } from "@/lib/oauth/autorizar";
 import { crearCodigoDeAutorizacion } from "@/lib/oauth/codigos";
-import { issuer } from "@/lib/oauth/origen";
+import { origenDeLaApp } from "@/lib/oauth/origen";
 import { scopeConcedido } from "@/lib/oauth/scope";
 
 function parametros(formData: FormData): Record<string, string> {
@@ -32,7 +32,7 @@ function redirigirError(error: ErrorDeAutorizar): never {
     error: error.codigo,
     error_description: error.message,
     state: error.state,
-    iss: issuer(),
+    iss: origenDeLaApp(),
   }));
 }
 
@@ -65,7 +65,7 @@ export async function permitirConexion(formData: FormData): Promise<never> {
     scope,
     resource: peticion.resource,
   });
-  redirect(destino(peticion.redirectUri, { code, state: peticion.state, iss: issuer() }));
+  redirect(destino(peticion.redirectUri, { code, state: peticion.state, iss: origenDeLaApp() }));
 }
 
 export async function cancelarConexion(formData: FormData): Promise<never> {
@@ -73,6 +73,6 @@ export async function cancelarConexion(formData: FormData): Promise<never> {
   redirect(destino(peticion.redirectUri, {
     error: "access_denied",
     state: peticion.state,
-    iss: issuer(),
+    iss: origenDeLaApp(),
   }));
 }

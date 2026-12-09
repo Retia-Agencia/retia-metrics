@@ -104,11 +104,6 @@ export type ClaveCloser =
   | { tipo: "usuario"; userId: string }
   | { tipo: "historico"; clave: string };
 
-/** La `claveCloser` de un closer con cuenta: su `users.id`. */
-export function claveDeUsuario(userId: string): string {
-  return userId;
-}
-
 /** La `claveCloser` de un closer solo historico (texto, sin cuenta). */
 export function claveHistorica(texto: string | null | undefined): string {
   return `${PREFIJO_HISTORICO}${claveDeCloser(texto)}`;

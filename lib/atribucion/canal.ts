@@ -10,9 +10,6 @@ export const NOMBRE_DE_AREA: Record<Area, string> = {
   sin_utm: "Sin UTM",
 };
 
-/** La etiqueta legible de cada área para la fila de chips y el chip de la lista: una sola copia. */
-export const ETIQUETA_DE_AREA: Record<Area, string> = NOMBRE_DE_AREA;
-
 export const MEDIOS_PAGOS = ["cpc", "paid_social", "paid"] as const;
 export const UTM_SOURCE_CLOSER = "closer";
 /** La fuente del link fijo de un creador cuando no pertenece a una red concreta. */
@@ -21,7 +18,7 @@ export const UTM_MEDIUM_REFERIDO = "referido";
 /** El medio del link de una pieza de contenido (ADR 0108): el emparejador decide con el. */
 export const UTM_MEDIUM_CONTENIDO = "contenido";
 
-export interface Canal {
+interface Canal {
   clave: string;
   nombre: string;
   plataforma: string;
@@ -96,18 +93,6 @@ function canalDelSource(source: string | null): Canal | null {
     plataforma,
     cuenta,
   };
-}
-
-/** Presenta una clave ya derivada sin volver a consultar un catálogo. */
-export function nombreDeCanal(clave: string): string {
-  const palabras = clave.split(" ");
-  const plataformaLarga = palabras[0] === "audience" && palabras[1] === "network";
-  const corte = plataformaLarga ? 2 : 1;
-  const plataforma = palabras.slice(0, corte).join(" ");
-  const cuenta = palabras.slice(corte).join(" ");
-  return cuenta === ""
-    ? capitalizarPalabras(plataforma)
-    : `${capitalizarPalabras(plataforma)} · ${capitalizarPalabras(cuenta)}`;
 }
 
 /**

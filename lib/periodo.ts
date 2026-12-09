@@ -2,7 +2,7 @@ import { z } from "zod";
 import { aUtc, lunesDe, sumarDias } from "@/lib/dias-habiles";
 import { esFecha } from "@/lib/rangos";
 import { diasHabilesEntre, esDiaHabil } from "@/lib/dias-habiles";
-import { fecha as formatearFecha, NOMBRES_DE_MES } from "@/lib/format";
+import { fecha as formatearFecha } from "@/lib/format";
 import type { Rango } from "@/lib/queries/dashboard";
 
 export const atajosDePeriodo = {
@@ -219,23 +219,6 @@ export function nombreDePedido(pedido: PedidoDeComparacion, preset: EntradaDePer
   return "Periodo anterior";
 }
 
-/** Describe en palabras la base que acompaña a una variación: la de la primera comparación. */
-export function descripcionDeComparacion(periodo: PeriodoResuelto): string {
-  const [primera] = comparacionesDe(periodo);
-  if (!primera) return "sin comparación";
-  if (primera.pedido.tipo !== "rango") {
-    const nombre = nombreDePedido(primera.pedido, periodo.preset).toLowerCase();
-    // El periodo anterior de un mes se dice con el mes: "contra el mismo punto de septiembre" (377, A-167).
-    const mesDeB = primera.rango.desde.slice(0, 7) === primera.rango.hasta.slice(0, 7) ? primera.rango.desde : null;
-    if (nombre === "periodo anterior" && (periodo.preset === "este_mes" || periodo.preset === "mes_pasado") && mesDeB) {
-      return `contra el mismo punto de ${NOMBRES_DE_MES[Number(mesDeB.slice(5, 7)) - 1]}`;
-    }
-    if (nombre === "periodo anterior") return "contra el mismo punto del periodo anterior";
-    return `contra la ${nombre} al mismo día hábil`;
-  }
-  return `contra ${legibleRango(primera.rango)}`;
-}
-
 interface OpcionesDeUrl {
   /** El atajo cuando la URL no dice ninguno; cada pantalla decide su pregunta inicial. */
   porDefecto?: AtajoDePeriodo;
@@ -380,7 +363,7 @@ function diaQueCompletaHabiles({
  * anterior exageraría la variación (ADR 0067). El cierre anterior es el tope,
  * aunque no alcance los hábiles de A. Sin hábiles devuelve null, no un rango ficticio.
  */
-export function mismoPuntoHabil(a: Rango, anterior: Rango): Rango | null {
+function mismoPuntoHabil(a: Rango, anterior: Rango): Rango | null {
   const n = diasHabilesEntre(a.desde, a.hasta);
   if (n === 0 || diasHabilesEntre(anterior.desde, anterior.hasta) === 0) return null;
 

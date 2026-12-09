@@ -10,7 +10,6 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import {
   debeSincronizarDesdeElHub,
-  gastoAEstaHora,
   sincronizarDiaEnCurso,
 } from "@/lib/pauta/dia-en-curso";
 import { conMemoriaDeLlamada } from "@/lib/db/por-solicitud";
@@ -262,25 +261,5 @@ describe("fotos de pauta del día en curso", () => {
 
     const bordes = f.mock.calls.map(([entrada]) => new URL(String(entrada)).pathname.split("/").at(-1));
     expect(bordes).toEqual(expect.arrayContaining(["campaigns", "adsets", "ads", "insights"]));
-  });
-
-  it("elige la última foto sin pasarse de la hora pedida", async () => {
-    await sembrarArbol(AHORA);
-    const [campana] = await db.select().from(pautaObjetos)
-      .where(eq(pautaObjetos.idMeta, "camp-1"));
-    await db.insert(fotosPauta).values([
-      { tomadaEn: new Date("2026-10-13T10:58:00-05:00"), fecha: "2026-10-13",
-        programId, campanaId: campana.id, gasto: "18.00", moneda: "COP", agendasMeta: 2 },
-      { tomadaEn: new Date("2026-10-13T11:05:00-05:00"), fecha: "2026-10-13",
-        programId, campanaId: campana.id, gasto: "21.00", moneda: "COP", agendasMeta: 3 },
-    ]);
-
-    const foto = await gastoAEstaHora(db, {
-      campanaId: campana.id, fecha: "2026-10-13", hora: "11:00",
-    });
-    expect(foto).toMatchObject({ gasto: "18.00", agendasMeta: 2, registrosMeta: null });
-    expect(await gastoAEstaHora(db, {
-      campanaId: campana.id, fecha: "2026-10-12", hora: "11:00",
-    })).toBeNull();
   });
 });

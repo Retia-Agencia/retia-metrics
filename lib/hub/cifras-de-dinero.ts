@@ -22,11 +22,11 @@ import type { DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
 export const CONCEPTOS_DE_DINERO = ["skus_vendidos", "vendido", "recaudado", "por_cobrar", "entro_a_caja", "ventas"] as const;
-export type ConceptoDeDinero = (typeof CONCEPTOS_DE_DINERO)[number];
+type ConceptoDeDinero = (typeof CONCEPTOS_DE_DINERO)[number];
 export type ExplicacionesDeDinero = Record<ConceptoDeDinero, ExplicacionDeConcepto>;
 
 /** Las listas que abre Dinero: las ventas del periodo (con sus tres columnas) y los abonos del periodo. */
-export type ListaDeDinero = "contratado" | "caja";
+type ListaDeDinero = "contratado" | "caja";
 
 /** Las monedas en que la base deja registrar un abono (conjunto cerrado, ADR 0124). */
 const UNIDAD_DE_MONEDA = { COP: "cop", USD: "usd" } as const;
@@ -41,13 +41,13 @@ function esMoneda(moneda: string): moneda is Moneda {
  * las tres: una venta con abonos en otra moneda SÍ cuenta en Vendido y queda fuera solo de Recaudado y Por cobrar; una
  * venta sin valor vendido queda fuera de las tres.
  */
-export function fraseSinValorVendido(dinero: DineroDeVentas): string | undefined {
+function fraseSinValorVendido(dinero: DineroDeVentas): string | undefined {
   const n = dinero.sinValorVendido;
   if (n <= 0) return undefined;
   return `${num(n)} ${n === 1 ? "venta no tiene valor vendido y no suma" : "ventas no tienen valor vendido y no suman"}.`;
 }
 
-export function fraseSinSaldo(dinero: DineroDeVentas): string | undefined {
+function fraseSinSaldo(dinero: DineroDeVentas): string | undefined {
   const n = dinero.sinSaldoCalculable;
   if (n <= 0) return undefined;
   return `${num(n)} ${n === 1 ? "venta quedó" : "ventas quedaron"} fuera porque no ${n === 1 ? "tiene" : "tienen"} valor vendido o ${n === 1 ? "tiene" : "tienen"} abonos en otra moneda.`;
@@ -80,7 +80,7 @@ export interface CifrasDeDinero {
 }
 
 /** Vendido, Recaudado y Por cobrar de un conjunto de ventas: el del periodo, el de una cohorte o el del día. */
-export function tresDeLasVentas(p: {
+function tresDeLasVentas(p: {
   dinero: DineroDeVentas;
   desgloseSkus?: readonly DesgloseDeSkuVendido[];
   anterior?: DineroDeVentas | null;

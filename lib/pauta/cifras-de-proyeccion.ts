@@ -26,7 +26,7 @@ const veces = (n: number) => formatearValor("veces", n);
 const citas = (n: number) => `${num(n)} ${n === 1 ? "cita" : "citas"}`;
 
 /** La última proyección que ya tiene lo real al lado: la que dice si el modelo acierta. */
-export function ultimaConfirmada(historial: readonly ProyeccionGuardada[]): ProyeccionGuardada | null {
+function ultimaConfirmada(historial: readonly ProyeccionGuardada[]): ProyeccionGuardada | null {
   return [...historial].filter((h) => h.roasReal !== null).sort((a, b) => b.dia.localeCompare(a.dia))[0] ?? null;
 }
 

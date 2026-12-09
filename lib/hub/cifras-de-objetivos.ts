@@ -4,7 +4,7 @@ import { armarCifra, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/l
 import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
 export const CONCEPTOS_DE_OBJETIVOS = ["cupos_vendidos", "leads", "leads_que_hacen_falta", "llevamos"] as const;
-export type ConceptoDeObjetivos = (typeof CONCEPTOS_DE_OBJETIVOS)[number];
+type ConceptoDeObjetivos = (typeof CONCEPTOS_DE_OBJETIVOS)[number];
 export type ExplicacionesDeObjetivos = Record<ConceptoDeObjetivos, ExplicacionDeConcepto>;
 type ListaDeObjetivos = "cierres" | "leads";
 

@@ -1,9 +1,9 @@
-import { and, desc, eq, lt, lte } from "drizzle-orm";
+import { and, desc, eq, lt } from "drizzle-orm";
 import { fotosPauta, gastoPauta, pautaObjetos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { olvidarDeLaSolicitud } from "@/lib/db/por-solicitud";
 import { ErrorDeApp } from "@/lib/errors";
-import { fechaDeInstanteEnBogota, instanteDeBogota } from "@/lib/format";
+import { fechaDeInstanteEnBogota } from "@/lib/format";
 import {
   mensajeSeguroDePauta,
   sincronizarPautaEnVentana,
@@ -11,7 +11,7 @@ import {
 } from "./sincronizar";
 import type { TokensMeta } from "@/lib/integraciones";
 
-export const MINUTOS_ENTRE_FOTOS = 20;
+const MINUTOS_ENTRE_FOTOS = 20;
 const DIAS_DE_FOTOS = 30;
 const LOTE = 200;
 
@@ -185,24 +185,4 @@ export async function sincronizarDiaEnCurso(
   } catch (error) {
     return { estado: "error", error: mensajeSeguroDePauta(error, args.tokens) };
   }
-}
-
-export async function gastoAEstaHora(
-  db: Db,
-  args: { campanaId: string; fecha: string; hora: `${number}${number}:${number}${number}` },
-): Promise<{ gasto: string; moneda: string; agendasMeta: number | null; registrosMeta: number | null; tomadaEn: Date } | null> {
-  const instante = instanteDeBogota(args.fecha, args.hora);
-  if (!instante) return null;
-  const [foto] = await db.select({
-    gasto: fotosPauta.gasto,
-    moneda: fotosPauta.moneda,
-    agendasMeta: fotosPauta.agendasMeta,
-    registrosMeta: fotosPauta.registrosMeta,
-    tomadaEn: fotosPauta.tomadaEn,
-  }).from(fotosPauta).where(and(
-    eq(fotosPauta.campanaId, args.campanaId),
-    eq(fotosPauta.fecha, args.fecha),
-    lte(fotosPauta.tomadaEn, instante),
-  )).orderBy(desc(fotosPauta.tomadaEn)).limit(1);
-  return foto ?? null;
 }

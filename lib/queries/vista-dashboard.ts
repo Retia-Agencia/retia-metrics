@@ -85,7 +85,7 @@ export interface EntradaDeVista {
 }
 
 /** El filtro de cohorte tal como quedó resuelto: lo que la barra y la línea de texto necesitan. */
-export interface FiltroDeCohorteResuelto {
+interface FiltroDeCohorteResuelto {
   /** Lo que filtró las consultas: la cohorte elegida, o `null` con "Todas" o sin filtro. */
   cohorteId: string | null;
   /** La elegida (aunque no se aplique como filtro): sus fechas rigen "Desde el inicio". */

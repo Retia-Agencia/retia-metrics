@@ -2,7 +2,7 @@ import { changeLog } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 
 /** Confirma que un secreto cambió sin copiarlo a la bitácora. */
-export const TOKEN_OCULTO = "(oculto)";
+const TOKEN_OCULTO = "(oculto)";
 
 export async function registrarCambioDeSecreto(
   db: Db,

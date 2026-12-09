@@ -5,7 +5,7 @@
  * ambos, gana el vigente. PURO: lo usan la consulta (`parsearFiltros`) y la pagina
  * (que redirige al nombre vigente para que el chip refleje el filtro).
  */
-export const ALIAS_DE_PARAMETROS: Readonly<Record<string, string>> = {
+const ALIAS_DE_PARAMETROS: Readonly<Record<string, string>> = {
   owner: "closer",
   leadQuality: "calidad",
   leadValue: "valor",

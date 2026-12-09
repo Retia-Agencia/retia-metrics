@@ -26,7 +26,7 @@ type Lista = NonNullable<EntradaDeCifra["lista"]>;
 type Comparacion = NonNullable<EntradaDeCifra["comparacion"]>;
 
 /** El periodo como se lee en "Calculada con": "1-nov a hoy", o un solo día. */
-export function periodoDelHub(rango: { desde: string; hasta: string }, hoy: string): string {
+function periodoDelHub(rango: { desde: string; hasta: string }, hoy: string): string {
   const dia = (d: string) => (d === hoy ? "hoy" : fechaCorta(d));
   return rango.desde === rango.hasta ? dia(rango.desde) : `${fechaCorta(rango.desde)} a ${dia(rango.hasta)}`;
 }

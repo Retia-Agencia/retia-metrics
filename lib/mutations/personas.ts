@@ -47,7 +47,7 @@ export interface ResultadoAltaManual {
 }
 
 /** Entrada de `crearPersonaManual`. El correo es obligatorio y se normaliza. */
-export const esquemaPersonaManual = z.object({
+const esquemaPersonaManual = z.object({
   programId: z.string().uuid("Programa inválido."),
   correo: z.string().trim().toLowerCase().email("Correo inválido."),
   nombre: z.string().trim().max(120, "Máximo 120 caracteres.").optional(),

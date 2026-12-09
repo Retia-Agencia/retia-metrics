@@ -29,7 +29,7 @@ import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
  * - **Vencida es estrictamente anterior a hoy** (día de Bogotá): el día de la fecha límite aún
  *   es plazo. No hay gracia ni movimiento automático: solo lista (Mani, 28-sep).
  */
-export interface DealEnCartera {
+interface DealEnCartera {
   dealId: string;
   leadId: string;
   nombreLead: string | null;

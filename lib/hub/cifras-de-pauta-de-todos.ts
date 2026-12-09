@@ -9,7 +9,7 @@ import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import type { ClavePautaSemanal, VistaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 
 export const FILAS_SUMABLES_DE_PAUTA = ["inversion", "agendas", "ventas", "facturacion"] as const satisfies readonly ClavePautaSemanal[];
-export type FilaSumableDePauta = (typeof FILAS_SUMABLES_DE_PAUTA)[number];
+type FilaSumableDePauta = (typeof FILAS_SUMABLES_DE_PAUTA)[number];
 
 const MOTIVO_SIN_DATO: Record<FilaSumableDePauta, string> = {
   inversion: "Ningún programa tiene gasto cargado en el periodo",

@@ -18,7 +18,7 @@ import { vigente } from "@/lib/queries/vigente";
  */
 
 /** Atendido o más adelante, sin Cierre perdido: un deal perdido no tiene nada que completar. */
-export const ETAPAS_ATENDIDAS: readonly EtapaDeal[] = [
+const ETAPAS_ATENDIDAS: readonly EtapaDeal[] = [
   "atendido", "compromiso_verbal", "ganado_parcial", "ganado_completo",
 ];
 
@@ -82,7 +82,7 @@ export function conAbonoVigente(db: Db) {
   return inArray(deals.id, db.select({ id: abonos.dealId }).from(abonos).where(vigente(abonos)));
 }
 
-export interface BanderaDelPulso {
+interface BanderaDelPulso {
   cantidad: number;
   /** Sobre los deals atendidos del mismo alcance; `null` si no hay ninguno. */
   pct: number | null;

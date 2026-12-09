@@ -12,10 +12,10 @@ import path from "node:path";
  * cabecera, y la guarda no recibe el `Request`).
  *
  * Mientras TODO write sea una server action, la reja basta —hoy los únicos handlers que
- * pasan por la guarda son GET (`/api/me`, `/api/admin/ping`), y los POST (webhooks) no
+ * pasan por la guarda son GET (`/api/admin/ping`), y los POST (webhooks) no
  * usan sesión—. Este guardian falla el día que alguien agregue un route handler de
- * escritura (POST/PUT/PATCH/DELETE) que llame `requireSession`/`requireRole`/
- * `requireGerente`: en ese momento la reja hay que extenderla pasándole el método a la
+ * escritura (POST/PUT/PATCH/DELETE) que llame `requireSession`/`requireRole`:
+ * en ese momento la reja hay que extenderla pasándole el método a la
  * guarda (opción B), o la escritura por handler se colaría bajo suplantación sin error.
  *
  * Mismo molde de análisis de texto que los otros guardianes del repo. Más una prueba de
@@ -25,7 +25,7 @@ import path from "node:path";
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 const EXTENSIONES = new Set([".ts", ".tsx"]);
 const METODOS_DE_ESCRITURA = ["POST", "PUT", "PATCH", "DELETE"];
-const GUARDAS_DE_SESION = ["requireSession", "requireRole", "requireGerente", "requireOperacion", "requireOperacionDeLectura", "requireFichaDeLead"];
+const GUARDAS_DE_SESION = ["requireSession", "requireRole", "requireOperacion", "requireOperacionDeLectura", "requireFichaDeLead"];
 
 /** Todos los `route.ts`/`route.tsx` bajo `dir`, recursivo y ordenado. */
 function routeHandlers(dir: string): string[] {
@@ -82,7 +82,7 @@ function violaciones(raiz: string): string[] {
 }
 
 describe("la reja de solo lectura no cubre route handlers (ticket 172, decisión 7 opción A)", () => {
-  it("ningún route handler de escritura (POST/PUT/PATCH/DELETE) pasa por requireSession/requireRole/requireGerente", () => {
+  it("ningún route handler de escritura (POST/PUT/PATCH/DELETE) pasa por requireSession/requireRole", () => {
     const fuera = violaciones(RAIZ);
     expect(
       fuera,

@@ -19,7 +19,7 @@ import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial"
 type Rango = { desde: string; hasta: string };
 
 /** Las filas que tienen objetivo en Programa › Objetivos (diseño §4.3: costo por agenda, ROAS, Agenda → venta). */
-export const METRICAS_DE_OBJETIVO: Partial<Record<ClavePautaSemanal, MetricaObjetivo>> = {
+const METRICAS_DE_OBJETIVO: Partial<Record<ClavePautaSemanal, MetricaObjetivo>> = {
   costo_agenda_crm: "costo_por_agenda",
   costo_agenda_meta: "costo_por_agenda",
   roas: "roas",
@@ -95,7 +95,7 @@ export function explicacionSemanal(clave: ClavePautaSemanal) {
   );
 }
 
-export function textoDePeriodoDeCelda(rango: Rango, esTotal: boolean, paso: PasoDeTablaDePauta = "semana"): string {
+function textoDePeriodoDeCelda(rango: Rango, esTotal: boolean, paso: PasoDeTablaDePauta = "semana"): string {
   if (esTotal) return `del ${etiquetaDeSemana(rango)}`;
   return paso === "dia" ? `día ${etiquetaDeSemana(rango)}` : `semana del ${etiquetaDeSemana(rango)}`;
 }

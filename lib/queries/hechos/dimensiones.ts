@@ -2,7 +2,7 @@ import type { Rango } from "@/lib/queries/dashboard";
 import type { FiltrosDeSkuMultiples } from "@/lib/queries/filtros-de-sku";
 
 export type Dimension = string;
-export type ValorFiltro = string | null;
+type ValorFiltro = string | null;
 export type Filtros<D extends Dimension> = Partial<Record<D, readonly ValorFiltro[]>>;
 
 export interface Orden<C extends string> {

@@ -227,7 +227,7 @@ radar.
 | PT-33 | Todo por campaña, conjunto y anuncio | Tab Campañas: árbol de Meta con embudo, gasto, costos y ROAS por fila | · | 125 | M | 🟢 |
 | PT-34 | Objeciones ("Ghosting", "Price") con su oportunidad | Ranking de motivos de pérdida (catálogo 104) con deals y ticket perdido estimado. No lo pidieron de palabra: sale de la captura 2 | `motivos` | 065 | M | 🟢 entra (Mani, 29-sep) |
 | PT-35 | "Ad profit por etapa" de Adpulze | La semántica no está clara y nadie lo pidió | · | · | — | ⚫ |
-| PT-36 | Presets de fecha (hoy, ayer, 7, 14 y 30 días, este mes, mes pasado, personalizado) | `lib/rangos.ts` tiene hoy, semana, mes, cohorte y personalizado; se suman los que faltan | · | 095 | M | 🟢 |
+| PT-36 | Presets de fecha (hoy, ayer, 7, 14 y 30 días, este mes, mes pasado, personalizado) | `lib/periodo.ts` tiene hoy, semana, mes, cohorte y personalizado; se suman los que faltan | · | 095 | M | 🟢 |
 | PT-37 | Comparativo en cada KPI | DP-16 | · | 089, 095 | M | 🟢 |
 
 ### D. Pauta de Meta: la integración

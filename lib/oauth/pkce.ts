@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
-export const FORMATO_VERIFICADOR_PKCE = /^[A-Za-z0-9\-._~]{43,128}$/;
+const FORMATO_VERIFICADOR_PKCE = /^[A-Za-z0-9\-._~]{43,128}$/;
 export const FORMATO_CHALLENGE_PKCE = /^[A-Za-z0-9_-]{43}$/;
 
 export function challengeS256(verificador: string): string | null {

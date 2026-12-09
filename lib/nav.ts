@@ -16,18 +16,17 @@ export type ItemNav = {
  * Solo entran las tabs que ya tienen pantalla (Alejo, 28-sep): cada ticket que construye
  * una (Leads 072, Deals 069, Calls 098, Students 099...) la agrega aqui y en la nav.
  */
-export const TABS_DE_PROGRAMA = ["hub", "leads", "deals", "inbox", "calls", "students", "recursos", "programa"] as const;
+const TABS_DE_PROGRAMA = ["hub", "leads", "deals", "inbox", "calls", "students", "recursos", "programa"] as const;
 export type TabDePrograma = (typeof TABS_DE_PROGRAMA)[number];
 
 /** La tab con la que se entra a un programa cuando no se viene de otra. */
-export const TAB_POR_DEFECTO: TabDePrograma = "hub";
+const TAB_POR_DEFECTO: TabDePrograma = "hub";
 
 /** Ruta del Hub de todos los programas visibles: solo suma (ADR 0048, ADR 0086). */
 export const RUTA_HUB_TODOS = "/hub";
 
 /** Las pestañas del Hub, en el orden del ADR 0086. */
-export const SECCIONES_DEL_HUB = ["comercial", "dinero", "pauta", "objetivos"] as const;
-export type SeccionDelHub = (typeof SECCIONES_DEL_HUB)[number];
+export type SeccionDelHub = "comercial" | "dinero" | "pauta" | "objetivos";
 
 /**
  * `?seccion=origen` ya no existe (412): Origen es la vista Canal de Pauta. Devuelve la query de Pauta con

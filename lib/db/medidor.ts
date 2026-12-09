@@ -76,7 +76,6 @@ export const SEGMENTOS_DE_RUTA = new Set([
   "mcp",
   "meta-capi",
   "mcp-retencion",
-  "me",
   "media",
   "mi-espacio",
   "migracion",

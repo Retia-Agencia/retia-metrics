@@ -113,12 +113,6 @@ export async function agrupar<D extends DimensionCita>(
     await aplicarPagina(consultaAgrupada(db, opciones), opciones.pagina) as Array<Record<D, string | null> & { citas: number; shows: number }>);
 }
 
-export async function contarGrupos<D extends DimensionCita>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaCita>): Promise<number> {
-  return unaVezPorSolicitud(db, claveDe("contarGruposDeCitas", opciones.programId, opciones.rango.desde,
-    opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden), () =>
-    totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined })));
-}
-
 export async function listar<D extends DimensionCita = DimensionCita>(
   db: Db,
   opciones: ConsultaDeLista<D, D>,

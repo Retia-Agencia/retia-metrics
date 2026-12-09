@@ -5,11 +5,9 @@ import {
   desplazarAlEjeDeA,
   etiquetaDeTramo,
   hrefConConfigDeGrafica,
-  indicesDeTramos,
   leerConfigDeGrafica,
   pasoPorDefecto,
   tramosDe,
-  valoresDeAcumulado,
   valoresPorTramo,
 } from "@/lib/series-pasos";
 
@@ -64,16 +62,6 @@ it("la comparación se pone día a día sobre el eje de A y se corta donde B se 
   expect(hastaDatos).toBe("2026-10-03");
   const tramos = tramosDe(a, "dia", hoy);
   expect(valoresPorTramo(porDia, tramos, "acum", hastaDatos)).toEqual([5, 5, 6, null, null]);
-});
-
-it("un acumulado por punto se lee por tramo: al cierre o por diferencia", () => {
-  const dias = ["2026-11-02", "2026-11-03", "2026-11-04"]; // hábiles
-  const tramos = tramosDe({ desde: "2026-10-30", hasta: hoy }, "semana", hoy);
-  const indices = indicesDeTramos(dias, tramos);
-  expect(indices).toEqual([-1, 2]);
-  expect(valoresDeAcumulado([1, 4, 9], indices, "acum")).toEqual([0, 9]);
-  expect(valoresDeAcumulado([1, 4, 9], indices, "paso")).toEqual([0, 9]);
-  expect(valoresDeAcumulado([1, null], [0, 1], "acum")).toEqual([1, null]);
 });
 
 it("los tres interruptores viajan en la URL y un valor raro cae al predeterminado", () => {

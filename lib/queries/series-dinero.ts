@@ -28,7 +28,7 @@ export interface VentanaDeDinero {
   cajaPorMoneda: Map<string, Map<string, number>>;
 }
 
-export interface MetaDeSerie {
+interface MetaDeSerie {
   etiqueta: string;
   cupos: number | null;
   /** Cupos × precio de la cohorte, la regla de `metas.ts`. */

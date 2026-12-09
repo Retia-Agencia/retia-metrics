@@ -33,7 +33,7 @@ export interface VentaParaMetas {
   dia: string;
 }
 
-export interface FilaMetaDelMes {
+interface FilaMetaDelMes {
   cohorteId: string | null;
   codigo: string;
   metaCupos: number;
@@ -45,7 +45,7 @@ export interface FilaMetaDelMes {
   cumplimiento: number | null;
 }
 
-export interface CompensacionSemanal {
+interface CompensacionSemanal {
   desde: string;
   hasta: string;
   meta: number;
@@ -55,7 +55,7 @@ export interface CompensacionSemanal {
   diasHabilesRestantes: number;
 }
 
-export interface CompensacionDeCohorte {
+interface CompensacionDeCohorte {
   codigo: string;
   porDia: number;
 }
@@ -139,14 +139,6 @@ const NOMBRES_DE_MESES = [
 export function nombreDelMes(mes: string): string {
   const [anio, numeroMes] = mes.split("-").map(Number);
   return `${NOMBRES_DE_MESES[numeroMes - 1]} ${anio}`;
-}
-
-export function moverMes(mes: string, delta: number): string {
-  const [anio, numeroMes] = mes.split("-").map(Number);
-  const indice = anio * 12 + numeroMes - 1 + delta;
-  const nuevoAnio = Math.floor(indice / 12);
-  const nuevoMes = indice - nuevoAnio * 12 + 1;
-  return `${nuevoAnio}-${String(nuevoMes).padStart(2, "0")}`;
 }
 
 /** Arma la meta mensual sin base, reloj ni I/O. Todas las fechas son días de Bogotá. */

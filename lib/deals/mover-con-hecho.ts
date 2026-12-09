@@ -24,7 +24,7 @@ import type { CambioHecho } from "./resumen-del-cambio";
 
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
-export type HechoDelMovimiento =
+type HechoDelMovimiento =
   | { tipo: "atendido"; callId?: string; fechaAgenda?: Date; linkGrain?: string }
   | { tipo: "agendado"; fechaAgenda: Date; linkCalendly?: string }
   | ({ tipo: "abono" } & Omit<DatosRegistrarAbono, "dealId">);

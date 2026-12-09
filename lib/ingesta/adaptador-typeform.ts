@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { ESTADO_CON_CALENDLY } from "./calificacion";
 import type { CampoEnvio, EntradaEnvio } from "./envio";
-import type { MapeoColumnas } from "@/lib/sheets/mapeo";
 import type { OpcionesAdaptador } from "./proveedores";
 
 /**
@@ -145,7 +144,7 @@ export interface MapeoWebhook {
 }
 
 /** El nombre por defecto de la variable de Estado, si el mapeo no dice otra (punto E). */
-export const VARIABLE_ESTADO_POR_DEFECTO = "estado";
+const VARIABLE_ESTADO_POR_DEFECTO = "estado";
 
 /**
  * El prefijo reservado con el que una VARIABLE de Typeform entra a las columnas del
@@ -157,7 +156,7 @@ export const VARIABLE_ESTADO_POR_DEFECTO = "estado";
  * valor es la variable—; el prefijo es determinista y se autodescribe en `respuestas`
  * (un lector ve `variable:score` y sabe que es una variable, no una pregunta).
  */
-export const PREFIJO_VARIABLE = "variable:";
+const PREFIJO_VARIABLE = "variable:";
 
 export type OpcionesTypeform = OpcionesAdaptador;
 
@@ -434,9 +433,6 @@ function aEnteroONull(valor: unknown): number | null {
   const n = Number(String(valor).trim());
   return Number.isFinite(n) ? Math.round(n) : null;
 }
-
-/** El mapeo laxo para reusar el resolvedor de la hoja si hiciera falta en el futuro. */
-export type MapeoWebhookColumnas = MapeoColumnas;
 
 /**
  * Encuentra en `columnas` la primera que case con alguno de los patrones, exacto

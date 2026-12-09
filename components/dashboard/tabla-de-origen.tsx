@@ -13,7 +13,7 @@ import type { FilaOrigenCanal, FilaOrigenUtm } from "@/lib/queries/origen";
  * La tabla desplegable de Hub › Origen (311). Es cliente solo por el despliegue: los enlaces
  * llegan calculados del servidor, porque `urlDeLista` vive en un módulo que carga la base.
  */
-export interface EnlacesDeOrigen { registros: string; agendas: string }
+interface EnlacesDeOrigen { registros: string; agendas: string }
 export type CanalConEnlaces = Omit<FilaOrigenCanal, "pares"> & {
   enlaces: EnlacesDeOrigen;
   nombre: string;

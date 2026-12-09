@@ -48,7 +48,7 @@ export const columnasDelEnvioConRespuestas = {
 };
 
 /** Convierte los pares filtrados por SQL en el objeto minimo que espera `utmsDelEnvio`. */
-export function respuestasUtmDelEnvioLiviano(valor: unknown): Record<string, unknown> {
+function respuestasUtmDelEnvioLiviano(valor: unknown): Record<string, unknown> {
   if (!Array.isArray(valor)) return {};
   const respuestas: Record<string, unknown> = {};
   for (const par of valor) {

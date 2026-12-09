@@ -16,25 +16,12 @@ import type { NivelPauta, PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { leerProyeccion, type ValorDeProyeccion } from "@/lib/queries/proyeccion";
 import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 
-import { ROTULO_DE_TONO, UMBRAL_EN_META, UMBRAL_EN_SEGUIMIENTO } from "@/lib/metricas/cifra";
+import { UMBRAL_EN_META, UMBRAL_EN_SEGUIMIENTO } from "@/lib/metricas/cifra";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
 
 // La escala de estado vive UNA vez en la Cifra (419, DM-1); aquí solo se reexporta para quien ya la importaba.
-export { UMBRAL_EN_META, UMBRAL_EN_SEGUIMIENTO };
 
 export type EstadoDeCumplimiento = "en_meta" | "en_seguimiento" | "rezagado";
-
-export const VARIANTE_POR_ESTADO = {
-  en_meta: "exito",
-  en_seguimiento: "alerta",
-  rezagado: "peligro",
-} as const;
-
-export const ETIQUETA_POR_ESTADO: Record<EstadoDeCumplimiento, string> = {
-  en_meta: ROTULO_DE_TONO[VARIANTE_POR_ESTADO.en_meta],
-  en_seguimiento: ROTULO_DE_TONO[VARIANTE_POR_ESTADO.en_seguimiento],
-  rezagado: ROTULO_DE_TONO[VARIANTE_POR_ESTADO.rezagado],
-};
 
 export function estadoDeCumplimiento({ llevamos, meta, esperado }: {
   llevamos: number;
@@ -48,7 +35,7 @@ export function estadoDeCumplimiento({ llevamos, meta, esperado }: {
   return { estado: "rezagado", ratio };
 }
 
-export interface MedidaDeCumplimiento {
+interface MedidaDeCumplimiento {
   llevamos: number;
   meta: number;
   esperado: number | null;
@@ -56,7 +43,7 @@ export interface MedidaDeCumplimiento {
   cumplimiento: ReturnType<typeof estadoDeCumplimiento>;
 }
 
-export interface BarraDeCumplimiento {
+interface BarraDeCumplimiento {
   cupos: MedidaDeCumplimiento;
   usd: MedidaDeCumplimiento | null;
 }

@@ -19,7 +19,7 @@ export const METRICAS_DEL_REPORTE = ["costo_por_agenda"] as const satisfies read
 export type MetricaDelReporte = (typeof METRICAS_DEL_REPORTE)[number];
 
 /** El unico esquema de la configuracion; crear y editar validan exactamente lo mismo. */
-export const esquemaReporteWhatsapp = z.object({
+const esquemaReporteWhatsapp = z.object({
   programId: z.string().uuid("Programa inválido."),
   activo: z.boolean(),
   destino: z.preprocess(

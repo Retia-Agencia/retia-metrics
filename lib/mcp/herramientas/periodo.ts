@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
 import { atajosDePeriodo, esquemaDeMes, type AtajoDePeriodo } from "@/lib/periodo";
 
-export const PERIODOS_MCP = [
+const PERIODOS_MCP = [
   ...(Object.keys(atajosDePeriodo) as AtajoDePeriodo[]),
   "custom",
 ] as const;

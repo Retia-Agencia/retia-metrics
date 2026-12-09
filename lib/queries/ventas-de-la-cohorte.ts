@@ -114,7 +114,7 @@ export async function ventasDelFiltro(
 }
 
 /** Cuántas ventas ocuparon el cupo de un SKU en un día. */
-export interface VentasDelDia {
+interface VentasDelDia {
   dia: string;
   cantidad: number;
 }

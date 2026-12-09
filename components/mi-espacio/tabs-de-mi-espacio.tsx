@@ -1,8 +1,6 @@
 import { Enlace } from "@/components/enlace";
 import type { SeccionId, SeccionMiEspacio } from "@/lib/mi-espacio/secciones";
 
-export type { SeccionId as TabMiEspacio };
-
 /**
  * La navegación por tabs de Mi espacio (tickets 172, 179): enlaces que cambian `?tab=` sin
  * perder el programa. Es un componente de servidor; la tab activa la decide la URL, no el

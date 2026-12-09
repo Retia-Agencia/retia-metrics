@@ -326,20 +326,3 @@ export async function sincronizarPauta(
     refrescarArbol: true,
   });
 }
-
-export type UltimaSincronizacionPauta = {
-  fin: Date | null;
-  inicio: Date;
-  estado: "corriendo" | "ok" | "error";
-  error: string | null;
-};
-
-export async function ultimaSincronizacionPauta(db: Db): Promise<UltimaSincronizacionPauta | null> {
-  const [ultima] = await db.select({
-    fin: pautaSincronizaciones.fin,
-    inicio: pautaSincronizaciones.inicio,
-    estado: pautaSincronizaciones.estado,
-    error: pautaSincronizaciones.error,
-  }).from(pautaSincronizaciones).orderBy(desc(pautaSincronizaciones.inicio)).limit(1);
-  return ultima ?? null;
-}

@@ -13,12 +13,6 @@ export const IDENTIFICADORES_MCP = [
   "programa",
 ] as const;
 
-export const ALIAS_DE_IDENTIFICADORES = {
-  lead_id: "id_de_la_persona",
-  id_del_lead: "id_de_la_persona",
-  deal_id: "id_del_deal",
-} as const;
-
 /** Acepta un alias retrocompatible, pero entrega siempre la clave canónica. */
 export function conAlias<S extends z.ZodRawShape, C extends keyof S & string, A extends Record<string, C>>(
   esquemaStrict: z.ZodObject<S>,

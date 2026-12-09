@@ -35,7 +35,7 @@ export function arbolesDesdeObjetos(
 }
 
 /** Proyección mínima de los árboles de Meta. */
-export async function arbolesDePauta(db: Db, programIds: string[]): Promise<Map<string, ArbolDePauta>> {
+async function arbolesDePauta(db: Db, programIds: string[]): Promise<Map<string, ArbolDePauta>> {
   if (programIds.length === 0) return new Map();
   return arbolesDesdeObjetos(await objetosDePautaDeProgramas(db, programIds));
 }

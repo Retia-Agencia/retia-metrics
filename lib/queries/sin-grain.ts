@@ -16,7 +16,7 @@ import { vigente } from "@/lib/queries/vigente";
  * `vigente(calls)` en su propia cadena (guardian de `tests/vigencia-centralizada.test.ts`).
  */
 
-export function sinGrabacion() {
+function sinGrabacion() {
   return or(isNull(calls.linkGrain), sql`trim(${calls.linkGrain}) = ''`);
 }
 

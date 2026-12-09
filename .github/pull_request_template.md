@@ -17,7 +17,7 @@ La tabla completa vive en `AGENTS.md` (Restricciones y Contratos); esto es su í
 - [ ] **Vigencia.** Toda lectura de `calls`, `deals` o `abonos` pasa por `vigente()` o `incluyendoAnulados()`, escrita en la misma cadena (no izada a un `const`).
 - [ ] **Una pregunta, un módulo.** Si dos lugares dan la misma cifra, la cifra vive en un módulo y los dos la importan (saldo, `programasActivos`, última actividad…).
 - [ ] **Dinero.** Saldo y abonado desde `lib/queries/saldo.ts`; la moneda al lado del número; caja ≠ ventas; una venta es un deal en Abonado o Completo.
-- [ ] **Cifras de pantalla (ADR 0067).** Período A contra B por `lib/periodo.ts` y `lib/variacion.ts`; número y %; la cifra abre su lista con el universo de `lib/queries/metricas-filtros.ts`, no con otra consulta.
+- [ ] **Cifras de pantalla (ADR 0067).** Período A contra B por `lib/periodo.ts` y `armarCifra` (`lib/metricas/cifra.ts`); número y %; la cifra abre su lista con el universo de `lib/queries/metricas-filtros.ts`, no con otra consulta.
 - [ ] **Closers.** "¿Son el mismo closer?" solo por `lib/closers/identidad.ts`; nada de comparar `closer_id` crudo.
 - [ ] **Fechas de Bogotá.** `parsearFecha` y `hoyEnBogota()`; nada de `new Date(a, m, d)` ni `toISOString().slice(0, 10)` para una fecha de negocio.
 - [ ] **Centinelas.** Un dato nuevo que entra de una fuente: ¿qué escribe esa fuente cuando no sabe? (`1/1/0001`, una macro `{{...}}`, un vacío). Se lee como ausente, no como dato.

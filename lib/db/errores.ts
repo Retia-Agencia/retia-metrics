@@ -24,7 +24,7 @@ function* recorrerCausas(error: unknown): Generator<unknown> {
  * Camina el error y su cadena de `cause` buscando el codigo SQLSTATE dado. Es la
  * base parametrizada de los detectores concretos de abajo.
  */
-export function esCodigoPostgres(error: unknown, codigo: string): boolean {
+function esCodigoPostgres(error: unknown, codigo: string): boolean {
   for (const actual of recorrerCausas(error)) {
     if (typeof actual === "object" && (actual as { code?: unknown }).code === codigo) {
       return true;

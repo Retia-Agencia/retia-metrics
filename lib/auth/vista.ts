@@ -142,7 +142,7 @@ export async function rolDeVistaConValor(
 export const rolDeVista = memoizadaPorSolicitud(leerRolDeVista);
 
 /** El id de la persona suplantada en el valor de la cookie, o `null` si no suplanta. */
-export function idSuplantadoDeCookie(cruda: string | undefined): string | null {
+function idSuplantadoDeCookie(cruda: string | undefined): string | null {
   if (!cruda || !cruda.startsWith(PREFIJO_SUPLANTACION)) return null;
   const id = cruda.slice(PREFIJO_SUPLANTACION.length).trim();
   return id.length > 0 ? id : null;

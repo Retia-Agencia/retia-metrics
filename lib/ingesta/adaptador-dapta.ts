@@ -93,7 +93,7 @@ function aplanarObjeto(
  * lead falso en produccion sin un solo error, asi que se rechaza: el sobre queda guardado
  * con el error y la ruta responde 200, que es justo lo que el editor necesita ver.
  */
-export function esEntregaDePrueba(payload: PayloadDapta): boolean {
+function esEntregaDePrueba(payload: PayloadDapta): boolean {
   return payload.data.test === true || payload.submission.id === "test-submission";
 }
 

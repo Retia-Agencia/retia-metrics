@@ -3,7 +3,7 @@ import type { ZodError } from "zod";
 import { mcpLlamadas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 
-export const TOPE_POR_MINUTO = 300;
+const TOPE_POR_MINUTO = 300;
 
 export interface EntradaDeLlamada {
   tokenId: string;

@@ -33,7 +33,6 @@ import { MONEDAS } from "@/lib/monedas";
  * Viven en `lib/monedas.ts` (una sola definicion, importable desde el cliente) y se
  * reexportan aca para no romper a quien ya las importaba de este modulo.
  */
-export { MONEDAS };
 
 /** id: uuid o error de validacion (400). */
 const esquemaId = z.string().uuid("El identificador no es válido.");
@@ -59,8 +58,6 @@ export const esquemaEnlacePago = z.object({
 
 /** Entrada de un enlace de pago (lo que el llamador escribe). */
 export type EntradaEnlacePago = z.input<typeof esquemaEnlacePago>;
-/** Enlace de pago ya validado y normalizado. */
-export type EnlacePagoValidado = z.output<typeof esquemaEnlacePago>;
 
 /** Un enlace de pago tal como lo ve el llamador. */
 export interface EnlacePagoVista extends FilaCatalogo {
@@ -172,30 +169,6 @@ export async function crearEnlacePago(
 }
 
 /**
- * Edita un enlace de pago. Un cambio de URL puntual va mejor por `reemplazar`. Se
- * exige acceso al programa GUARDADO y al de la ENTRADA (un closer no lo saca hacia
- * otro programa donde no vende).
- */
-export async function editarEnlacePago(
-  db: Db,
-  actor: Actor,
-  id: string,
-  input: EntradaEnlacePago,
-): Promise<EnlacePagoVista> {
-  return normalizando(async () => {
-    const objetivoId = idValido(id);
-    const datos = esquemaEnlacePago.parse(input);
-    const actual = await leerEnlace(db, objetivoId);
-    if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
-    await exigirAcceso(db, actor, actual.programId);
-    await exigirAcceso(db, actor, datos.programId);
-    await exigirSkuDelPrograma(db, datos.skuId, datos.programId, actual.skuId);
-    const fila = await moldeEnlaces(db).editar(actor.id, objetivoId, datos as unknown as CamposEnlacePago);
-    return fila as EnlacePagoVista;
-  });
-}
-
-/**
  * Reemplaza la URL de un enlace de pago conservando el historial (ADR 0017). Misma
  * logica que un recurso; vive en `versionar.ts`. Requiere acceso al programa.
  */
@@ -269,22 +242,6 @@ export async function asignarSkuDeEnlacePago(
     });
     await exigirSkuDelPrograma(db, datos.skuId, actual.programId, actual.skuId);
     const fila = await moldeEnlaces(db).editar(actor.id, objetivoId, datos as unknown as CamposEnlacePago);
-    return fila as EnlacePagoVista;
-  });
-}
-
-/** Reactiva un enlace de pago desactivado. Requiere acceso al programa. */
-export async function reactivarEnlacePago(
-  db: Db,
-  actor: Actor,
-  id: string,
-): Promise<EnlacePagoVista> {
-  return normalizando(async () => {
-    const objetivoId = idValido(id);
-    const actual = await leerEnlace(db, objetivoId);
-    if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
-    await exigirAcceso(db, actor, actual.programId);
-    const fila = await moldeEnlaces(db).reactivar(actor.id, objetivoId);
     return fila as EnlacePagoVista;
   });
 }

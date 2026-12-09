@@ -43,14 +43,7 @@ import { registrarCambioDeSecreto } from "@/lib/integraciones/rastro";
 
 const esquemaId = z.string().uuid("El identificador no es válido.");
 
-/**
- * Tipos de fuente. La hoja de calculo y, desde el ticket 105, el webhook de un
- * formulario (ADR 0055). `upload` existe en el enum pero no se usa.
- */
-export const TIPOS_FUENTE = ["google_sheet", "upload", "webhook"] as const;
 const TIPOS_HOJA = ["google_sheet", "upload"] as const;
-
-export { PROVEEDORES_FORMULARIO, rutaDelWebhook, type ProveedorFormulario } from "./fuentes-webhook";
 
 /**
  * El mapeo de columnas: un objeto de campo → patron (texto o lista de textos). Se
@@ -132,7 +125,7 @@ function umbralesEnOrden(d: { umbralSinRespuestaHoras?: number; umbralMuertaHora
  * recibe: la salida tiene que volver a ser una entrada valida. El secreto NO esta aqui
  * (ver `rotarSecretoDeFuente`).
  */
-export const esquemaFuente = z.union([
+const esquemaFuente = z.union([
   z.object({
     ...camposComunes,
     tipo: z.enum(TIPOS_HOJA).default("google_sheet"),
@@ -153,7 +146,6 @@ export const esquemaFuente = z.union([
 });
 
 export type EntradaFuente = z.input<typeof esquemaFuente>;
-export type FuenteValidada = z.output<typeof esquemaFuente>;
 
 /** Quien realiza la operacion: su id (para `change_log`) y su rol (para el guard). */
 export interface Actor {

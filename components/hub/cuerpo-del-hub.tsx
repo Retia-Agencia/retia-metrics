@@ -43,7 +43,7 @@ import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 type ConfiguracionCrudaDeHoy = NonNullable<Awaited<ReturnType<typeof import("@/lib/queries/configuracion-de-hoy").leerConfiguracionDeHoy>>>;
 
 /** La configuración de Objetivos con los números vivos de su proyección. */
-export function datosParaConfiguracionHoy(configuracion: ConfiguracionCrudaDeHoy, objetivos: DatosDeObjetivos, slug: string, ritmo: ReturnType<typeof ventanaRitmoDeUrl>) {
+function datosParaConfiguracionHoy(configuracion: ConfiguracionCrudaDeHoy, objetivos: DatosDeObjetivos, slug: string, ritmo: ReturnType<typeof ventanaRitmoDeUrl>) {
   return {
     ...configuracion,
     slug,
@@ -232,7 +232,7 @@ export async function CuerpoDelHub({
  * activa (ticket 197 §5). Una sola tabla con "Ver por: Campaña de Meta | Canal" (ticket 355):
  * el selector vive en la URL (`ver_por`) y reemplaza solo ese parámetro.
  */
-export async function SeccionPauta({
+async function SeccionPauta({
   programId,
   programaNombre,
   slug,

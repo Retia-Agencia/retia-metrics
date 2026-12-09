@@ -11,7 +11,7 @@ import { definicionDeCatalogo } from "./valores-de-catalogo";
  */
 
 /** Una fila de un catálogo por id (activa o no), o null. Con `bloquear` queda tomada hasta el final de la transacción. */
-export async function leerValorDeCatalogoParaAccion(db: Db, slug: string, id: string, bloquear = false) {
+async function leerValorDeCatalogoParaAccion(db: Db, slug: string, id: string, bloquear = false) {
   const fila = await definicionDeCatalogo(slug).fabrica(db).leer(id, bloquear ? { bloquear: true } : undefined);
   return fila ?? null;
 }

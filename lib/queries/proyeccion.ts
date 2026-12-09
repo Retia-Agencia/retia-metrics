@@ -17,7 +17,7 @@ import { estadoDeCohorteSql } from "@/lib/cohortes/estado";
 import { metaCuposDelCicloSql, metaLeadsDiaDelProgramaSql } from "@/lib/cohortes/del-sku";
 
 /** Las ventanas que se pueden escoger en pantalla (`?ritmo=`), en días hábiles. */
-export const OPCIONES_VENTANA_RITMO = [5, 10, 20] as const;
+const OPCIONES_VENTANA_RITMO = [5, 10, 20] as const;
 export type VentanaRitmo = (typeof OPCIONES_VENTANA_RITMO)[number];
 export const VENTANA_RITMO_POR_DEFECTO: VentanaRitmo = 10;
 
@@ -34,9 +34,9 @@ export function ventanaRitmoDeUrl(valor: unknown): VentanaRitmo {
  */
 export const MUESTRA_MINIMA_CONVERSION = 20;
 
-export type OrigenConversion = "objetivo_cohorte" | "cohorte_anterior" | "cohorte_en_curso" | "sin_conversion";
+type OrigenConversion = "objetivo_cohorte" | "cohorte_anterior" | "cohorte_en_curso" | "sin_conversion";
 
-export interface ConversionElegida {
+interface ConversionElegida {
   razonShow: RazonConCobertura;
   razonCierre: RazonConCobertura;
   /** Solo existe cuando manda el objetivo declarado agenda → venta. */
@@ -151,7 +151,7 @@ export function metaDeLeads(leads: { metaLeadsDia: number | null } | null): numb
   return leads?.metaLeadsDia ?? null;
 }
 
-export interface TramoSemanal {
+interface TramoSemanal {
   tipo: "resto_semana" | "semana" | "final";
   desde: string;
   hasta: string;

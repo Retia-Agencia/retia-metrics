@@ -28,7 +28,7 @@ export const NOMBRE_DE_METRICA_CON_UMBRAL: Record<MetricaConUmbral, string> = {
 export const DIAS_SEGUIDOS_POR_DEFECTO = 5;
 
 /** El único esquema de la entidad. `aceptable` es un porcentaje de cumplimiento: 80 = 80 %. */
-export const esquemaUmbral = z.object({
+const esquemaUmbral = z.object({
   programId: z.string().uuid("Programa inválido."),
   metrica: z.enum(METRICAS_CON_UMBRAL),
   aceptable: z.coerce

@@ -122,7 +122,7 @@ export type ResultadoCita =
   | { estado: "error"; mensaje: string };
 
 /** La nota visible que queda en el deal cuando la cita de Calendly no esta vigente. */
-export function notaDeCita(cita: Exclude<ResultadoCita, { estado: "vigente" }>): string {
+function notaDeCita(cita: Exclude<ResultadoCita, { estado: "vigente" }>): string {
   switch (cita.estado) {
     case "cancelada":
       return "La cita de Calendly está cancelada.";
@@ -169,7 +169,7 @@ export type AccionDeDeal =
   | { tipo: "notificar_reenvio"; etapa: EtapaDeal; nota: string };
 
 /** Los datos de la llamada de Calendly que hay que crear antes de ir a Agendado. */
-export interface LlamadaDeCita {
+interface LlamadaDeCita {
   inicio: Date;
   uuidInvitado: string;
   correoHost?: string | null;

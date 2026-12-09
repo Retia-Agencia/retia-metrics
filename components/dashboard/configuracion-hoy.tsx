@@ -14,7 +14,7 @@ import { definicion, nombreCorto } from "@/lib/vocabulario-metricas";
 import { textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
 
 /** Los números vivos de la cohorte, para que cada ejemplo del panel sea con sus cifras y no inventado. */
-export interface VivoDeHoy {
+interface VivoDeHoy {
   faltan: number;
   diasHabilesRestantes: number;
   ventasPorDia: number | null;

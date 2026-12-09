@@ -10,7 +10,7 @@ import { esquemaDescuentoUsdOpcional } from "./valor-vendido";
 import { moverEtapa, revisarMovimiento, type Actor, type RevisionDeMovimiento } from "./mover-etapa";
 
 /** Los datos que una flecha puede pedir, compartidos por la pantalla y el MCP. */
-export const esquemaDatos = z.object({
+const esquemaDatos = z.object({
   descuentoUsd: esquemaDescuentoUsdOpcional,
   fechaLimitePago: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida.").nullable().optional(),
   acuerdoPago: z.string().trim().max(500).nullable().optional(),

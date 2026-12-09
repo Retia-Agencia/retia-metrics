@@ -82,7 +82,7 @@ function filaDelSku(sku: SkuConSusVentas, hoy: string, ventanaDiasHabiles: Venta
 }
 
 /** Arma el desglose sin base ni reloj; null si el ciclo tiene menos de dos SKUs con cupo. */
-export function armarDesglosePorSku(entrada: {
+function armarDesglosePorSku(entrada: {
   cicloId: string;
   hoy: string;
   skus: readonly SkuConSusVentas[];

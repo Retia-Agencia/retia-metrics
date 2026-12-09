@@ -8,10 +8,6 @@ export function diaEnBogota(fecha: Fecha) {
   return sql<string>`(${fecha} AT TIME ZONE 'America/Bogota')::date`;
 }
 
-export function horaMinutoEnBogota(fecha: Fecha) {
-  return sql<string>`to_char(${fecha} AT TIME ZONE 'America/Bogota', 'HH24:MI')`;
-}
-
 export function inicioDelDiaEnBogota(fecha: Fecha) {
   return sql<Date>`${fecha}::timestamp AT TIME ZONE 'America/Bogota'`;
 }

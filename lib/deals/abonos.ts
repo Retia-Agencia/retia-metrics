@@ -55,7 +55,7 @@ export interface ActorDeAbono {
 
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
-export const esquemaRegistrarAbono = esquemaAbono.omit({ programId: true }).extend({
+const esquemaRegistrarAbono = esquemaAbono.omit({ programId: true }).extend({
   confirmarSobrepago: z.boolean().optional().default(false),
 });
 export type DatosRegistrarAbono = z.input<typeof esquemaRegistrarAbono> & {
@@ -79,21 +79,21 @@ export interface AbonoRegistrado {
   cohorteAsignada: string | null;
 }
 
-export const esquemaPegarComprobante = z.object({
+const esquemaPegarComprobante = z.object({
   abonoId: z.string().uuid("El abono no es válido."),
   comprobanteUrl: z.string().url("El comprobante debe ser una URL válida."),
   motivo: z.string().trim().max(500).optional().transform((v) => v || null),
 });
 export type DatosPegarComprobante = z.input<typeof esquemaPegarComprobante>;
 
-export const esquemaAdjuntarComprobante = z.object({
+const esquemaAdjuntarComprobante = z.object({
   abonoId: z.string().uuid("El abono no es válido."),
   archivoId: z.string().uuid("El archivo no es válido."),
   motivo: z.string().trim().max(500).optional().transform((v) => v || null),
 });
 export type DatosAdjuntarComprobante = z.input<typeof esquemaAdjuntarComprobante>;
 
-export const esquemaCambiarPlataformaDeAbono = z.object({
+const esquemaCambiarPlataformaDeAbono = z.object({
   abonoId: z.string().uuid("El abono no es válido."),
   plataformaId: z
     .string({ error: "Elige la plataforma por la que entró el pago." })
@@ -503,7 +503,7 @@ export async function cambiarPlataformaDeAbono(
   });
 }
 
-export const esquemaAnularAbono = z.object({
+const esquemaAnularAbono = z.object({
   abonoId: z.string().uuid("El abono no es válido."),
   motivo: z.string().trim().optional().transform((valor) => valor || null),
 });

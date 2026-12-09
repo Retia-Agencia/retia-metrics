@@ -6,9 +6,9 @@ import { validarSoloSelect } from "@/lib/queries/mcp-lectura/validar";
 export const FILAS_POR_DEFECTO = 200;
 export const FILAS_MAXIMAS = 1_000;
 
-export type Valor = string | number | boolean | null;
+type Valor = string | number | boolean | null;
 
-export interface ColumnaDevuelta {
+interface ColumnaDevuelta {
   nombre: string;
   /** Tipo de Postgres en palabras (texto, numero, fecha, si_no). */
   tipo: "texto" | "numero" | "fecha" | "si_no" | "otro";

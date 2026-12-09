@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 
 const LOTE = 200;
 
-export const esquemaGastoPauta = z.object({
+const esquemaGastoPauta = z.object({
   programId: z.string().uuid(),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   monto: z.string().regex(/^\d+(\.\d{1,2})?$/),

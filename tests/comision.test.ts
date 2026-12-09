@@ -1,7 +1,6 @@
 import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { textoComisionPrograma } from "@/components/dashboard/operacion";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { hoyEnBogota } from "@/lib/format";
 import {
@@ -167,12 +166,11 @@ describe("comision del comparativo", () => {
     expect((await lineaDelDeal(sinPorcentaje.id)).comisionPorcentaje).toBeNull();
   });
 
-  it("sin porcentaje conserva null, marca la venta y muestra el texto del pie", async () => {
+  it("sin porcentaje conserva null, y marca la venta", async () => {
     const deal = await vender(null);
     const v = await vista();
     expect((await lineaDelDeal(deal.id)).comisionPorcentaje).toBeNull();
     expect(v.comparativo[0]).toMatchObject({ cierres: 1, comisionUsd: 0, ventasSinComision: 1 });
-    expect(textoComisionPrograma()).toContain("cada SKU");
   });
 
   it("un closer sin closer_id aparece por su users.id en caja y comisión", async () => {

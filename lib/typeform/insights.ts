@@ -15,7 +15,7 @@
  * verse, igual que en Calendly (ADR 0057). `fetch` es inyectable; ningun test toca la API.
  */
 
-export interface PreguntaDelInsights {
+interface PreguntaDelInsights {
   id: string;
   titulo: string;
   tipo: string;
@@ -70,7 +70,7 @@ function entero(valor: unknown): number | null {
 }
 
 /** Valida la respuesta del summary. Una forma inesperada lanza: no se pinta un embudo inventado. */
-export function interpretarInsights(formId: string, json: unknown): InsightsDelFormulario {
+function interpretarInsights(formId: string, json: unknown): InsightsDelFormulario {
   const raiz = (typeof json === "object" && json !== null ? json : {}) as {
     form?: { summary?: { unique_visits?: unknown; responses_count?: unknown } };
     fields?: unknown;

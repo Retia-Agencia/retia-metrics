@@ -60,7 +60,7 @@ export interface EnvioDeLaFicha {
   cambios: DiferenciaEntreEnvios[] | null;
 }
 
-export interface ContactoDeLaFicha {
+interface ContactoDeLaFicha {
   id: string;
   tipo: "correo" | "telefono";
   valor: string;
@@ -89,7 +89,7 @@ export interface DealDeLaFicha {
   anulado: { en: Date; motivo: string } | null;
 }
 
-export interface CompraDeLaFicha {
+interface CompraDeLaFicha {
   lineaId: string;
   dealId: string;
   skuId: string;

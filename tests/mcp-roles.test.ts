@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { miembrosPrograma, mcpTokens, oauthCodigos, programs, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
-import { emitirParOauth } from "@/lib/oauth/emision";
+import { consumirCodigoYEmitirParOauth } from "@/lib/oauth/emision";
 import { herramientasPara, HERRAMIENTAS } from "@/lib/mcp/herramientas";
 import { revocarConexionOauthAdministrada, revocarConexionOauthPropia } from "@/lib/oauth/conexiones";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -35,7 +35,7 @@ async function emitirActor(email: string, rol: Rol, limitado: boolean, indice: n
     resource: "http://localhost:3000/api/mcp",
     venceEn: new Date(Date.now() + 60_000),
   }).returning();
-  const par = await emitirParOauth(db, { userId: usuario.id, clientId: "https://cliente.example/oauth.json", resource: "http://localhost:3000/api/mcp", scope: "lectura", codigoId: codigo.id });
+  const par = (await consumirCodigoYEmitirParOauth(db, { userId: usuario.id, clientId: "https://cliente.example/oauth.json", resource: "http://localhost:3000/api/mcp", scope: "lectura", codigoId: codigo.id }))!;
   return { id: usuario.id, userId: usuario.id, rol, token: par.accessToken, limitado };
 }
 

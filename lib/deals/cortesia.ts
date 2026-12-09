@@ -12,7 +12,7 @@ import { dealBloqueadoConLead } from "./leer-deal";
 import { moverEtapa } from "./mover-etapa";
 import { recalcularDealPorLineas } from "./lineas";
 
-export const esquemaMarcarCortesia = z.object({ dealId: z.string().uuid("El deal no es válido.") });
+const esquemaMarcarCortesia = z.object({ dealId: z.string().uuid("El deal no es válido.") });
 export type DatosMarcarCortesia = z.input<typeof esquemaMarcarCortesia>;
 
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
