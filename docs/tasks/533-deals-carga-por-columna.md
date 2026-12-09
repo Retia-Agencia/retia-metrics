@@ -27,6 +27,18 @@ navegador se saturaba. El servidor iba bien (p50 0,16 s, p95 1,4 a 3,1 s, 22 con
 - Las cifras del pie salen de `montosDeDeal` (la misma función que llena la tarjeta) sobre todos los ids de la columna.
 - Los permisos por tarjeta (`permisosDeTarjetas`) se deciden en el servidor para cada página, también las del bajar.
 
+- La vista viaja con la petición (la que la página resolvió); la acción ya no relee la cookie, así que otra pestaña
+  que cambie la vista recordada no rompe el bajar de esta.
+- El orden por nombre en SQL es `lower` + sin tildes (`sinTildesSql`, la de la búsqueda) con `collate "C"`: el contrato
+  de `localeCompare(..., "es", { sensitivity: "base" })`, igual en Postgres y PGlite (la ñ se ordena como n).
+- Las cifras del pie leen los montos por lotes de 1.000 deals (`DEALS_POR_LOTE_DE_MONTOS`), uno tras otro.
+
+## Límite conocido
+La paginación es por offset sobre el orden del momento: si otra persona mueve un deal o cambia su llave de orden
+entre una página y la siguiente, una tarjeta puede saltarse o repetirse (la repetida se muestra una vez). Recargar lo
+arregla. Un cursor por llave no sirve porque la llave de orden es calculada (última actividad, agenda, nombre
+normalizado), no una columna.
+
 ## Done cuando
 - [ ] `tests/kanban-paginado.test.ts`: cifras de la columna entera, páginas que reproducen la columna, búsqueda por
       teléfono y cédula por la consulta paginada; tope de `/p/[programa]/deals` en 23. CI verde.

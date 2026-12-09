@@ -18,8 +18,13 @@ export function sinTildes(texto: string): string {
   return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+/** Gemela SQL de `sinTildes`: el texto (columna o expresión) en minúsculas y sin tildes. */
+export function sinTildesSql(texto: SQLWrapper): SQL {
+  return sql`lower(translate(normalize(${texto}, NFC), ${CON_TILDE}, ${SIN_TILDE}))`;
+}
+
 /** La condición SQL: la columna contiene `busqueda`, sin importar tildes ni mayúsculas. */
 export function casaSinTildes(columna: SQLWrapper, busqueda: string): SQL {
   const patron = `%${sinTildes(busqueda).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  return sql`lower(translate(normalize(${columna}, NFC), ${CON_TILDE}, ${SIN_TILDE})) like ${patron}`;
+  return sql`${sinTildesSql(columna)} like ${patron}`;
 }

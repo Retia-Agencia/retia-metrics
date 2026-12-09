@@ -6,6 +6,7 @@ import type { VistaDelTablero } from "@/lib/deals/etapas";
 import { canalDeLead, canalDeLeadSql, entradaAEtapaActualSql, entradasAEtapaActual, fechaLlamadaAgendadaVigenteSql, masDeLaColumna, paginaDelTablero, primerasPaginasDelTablero, tableroKanban, type FiltrosKanban } from "@/lib/queries/kanban";
 import { TARJETAS_POR_PAGINA_DE_COLUMNA } from "@/lib/deals/tablero-por-columna";
 import { ultimaActividadPorDeal, ultimaActividadSql } from "@/lib/queries/ultima-actividad";
+import { sinTildes } from "@/lib/busqueda-sin-tildes";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -129,6 +130,24 @@ describe("página SQL del tablero", () => {
           vista: "llamada",
         });
       }
+    }
+  });
+
+  // Falla si el orden por nombre de la consulta paginada vuelve a la colación de la base: con "C" (PGlite) o con la
+  // de producción, "Zoe" y "Álvaro" no quedan donde los pone `localeCompare(..., "es", { sensitivity: "base" })`.
+  it("ordena por nombre sin mayúsculas ni tildes, como localeCompare es base", async () => {
+    const nombres = ["Zoe", "Álvaro", "alberto"];
+    const ids = new Map<string, string>();
+    for (const nombre of nombres) {
+      const [lead] = await db.insert(leads).values({ programId, emailNormalizado: `${sinTildes(nombre)}@orden.test`, nombre, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA }).returning();
+      const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, etapa: "registrado" }).returning();
+      ids.set(deal.id, nombre);
+    }
+    const esperado = [...nombres].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+    for (const sentido of ["asc", "desc"] as const) {
+      const pagina = await paginaDelTablero(db, programId, { tipo: "todos" }, { orden: { campo: "nombre", sentido } }, { limite: 100, offset: 0 }, HOY, AHORA);
+      const recibidos = pagina.ids.flatMap((id) => ids.get(id) ?? []);
+      expect(recibidos).toEqual(sentido === "asc" ? esperado : [...esperado].reverse());
     }
   });
 

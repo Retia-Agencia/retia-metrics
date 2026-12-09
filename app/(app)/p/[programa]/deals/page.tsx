@@ -137,6 +137,7 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
             tonoDeColumna={TONO_DE_COLUMNA}
             programaSlug={programa.slug}
             busqueda={queryConNombresVigentes(busqueda)}
+            vista={vista}
             cohortesDestino={opciones.cohortesDestino}
             motivos={opciones.motivos}
             plataformas={opciones.plataformas}

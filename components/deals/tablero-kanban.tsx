@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { usd } from "@/lib/format";
-import type { ColumnaDelTablero, EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
+import type { ColumnaDelTablero, EtapaDeal, PendienteDeal, VistaDelTablero } from "@/lib/deals/etapas";
 import type { ColumnaPaginada, OpcionCatalogo, TarjetaDeal } from "@/lib/queries/kanban";
 import { masTarjetasDeColumnaAccion } from "@/app/(app)/p/[programa]/deals/acciones";
 import type { MapaTransiciones } from "./transiciones";
@@ -54,6 +54,8 @@ export interface TableroKanbanProps {
   programaSlug: string;
   /** La query string de la pantalla: la acción que trae más tarjetas la vuelve a leer y validar en el servidor. */
   busqueda: string;
+  /** La vista que la página resolvió: la acción baja por esta, aunque otra pestaña cambie la recordada. */
+  vista: VistaDelTablero;
   cohortesDestino: OpcionCatalogo[];
   motivos: { id: string; nombre: string; tipo: string; pideTexto?: boolean }[];
   plataformas: OpcionCatalogo[];
@@ -108,6 +110,7 @@ export function TableroKanban({
   tonoDeColumna,
   programaSlug,
   busqueda,
+  vista,
   cohortesDestino,
   motivos,
   plataformas,
@@ -219,7 +222,7 @@ export function TableroKanban({
     const offset = cargado?.porColumna[columna.clave]?.siguienteOffset ?? columna.tarjetas.length;
     cambiarColumna(base, columna, (actual) => ({ ...actual, estado: "cargando" }));
     try {
-      const r = await masTarjetasDeColumnaAccion({ programaSlug, busqueda, columna: columna.clave, offset });
+      const r = await masTarjetasDeColumnaAccion({ programaSlug, busqueda, vista, columna: columna.clave, offset });
       if (!r.ok) {
         toast.error(r.error);
         cambiarColumna(base, columna, (actual) => ({ ...actual, estado: "error" }));

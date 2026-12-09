@@ -12,13 +12,11 @@ import { MovimientoRechazado, type RevisionDeMovimiento } from "@/lib/deals/move
 import type { RequisitoFaltante } from "@/lib/deals/requisitos";
 import { crearDealAMano, DealYaAbierto, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
 import { esquemaMover, esquemaRevisar, moverDealComo, revisarMovimientoComo, type EntradaMover, type EntradaRevisar } from "@/lib/deals/mover-deal";
-import { cookies } from "next/headers";
 import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
 import { programaOperativoPorSlug } from "@/lib/auth/operacion";
-import { COLUMNAS_DE_VISTA, ETAPAS } from "@/lib/deals/etapas";
-import { COOKIE_VISTA_DEL_TABLERO } from "@/lib/deals/vista-recordada";
+import { COLUMNAS_DE_VISTA, ETAPAS, VISTAS_DEL_TABLERO } from "@/lib/deals/etapas";
 import { permisosDeTarjetas, type PermisosDeTarjetas } from "@/lib/deals/tablero-por-columna";
-import { masDeLaColumna, parsearFiltros, vistaDelTablero, type TarjetaDeal } from "@/lib/queries/kanban";
+import { masDeLaColumna, parsearFiltros, type TarjetaDeal } from "@/lib/queries/kanban";
 
 /**
  * Server action del Kanban (ticket 069): mover un deal de etapa.
@@ -139,6 +137,11 @@ const esquemaMasDeLaColumna = z.object({
   programaSlug: z.string().min(1).max(200),
   /** La query string de la pantalla tal como la ve el cliente: se vuelve a parsear y validar aquí. */
   busqueda: z.string().max(4000),
+  /**
+   * La vista que la página ya resolvió (URL o cookie recordada). Viaja con la petición y no se vuelve a leer la
+   * cookie: si otra pestaña cambia la vista recordada, esta pestaña sigue bajando por la vista que muestra.
+   */
+  vista: z.enum(VISTAS_DEL_TABLERO, { message: "Vista inválida." }),
   columna: z.enum(ETAPAS, { message: "Columna inválida." }),
   offset: z.number().int("Offset inválido.").min(0, "Offset inválido.").max(1_000_000, "Offset inválido."),
 }).strict();
@@ -151,8 +154,9 @@ export type EntradaMasDeLaColumna = z.input<typeof esquemaMasDeLaColumna>;
  * La misma cadena de la página, en su forma de acción: la operación (`abreOperacion`, aquí sin redirigir),
  * el rol de vista y el programa operativo (`programaOperativoPorSlug`, que es lo que decide
  * `programaDeOperacion`; un programa ajeno responde 404). El alcance sale de la sesión (`alcanceDeDeals`),
- * nunca del cliente; los filtros se vuelven a leer de la query string con `parsearFiltros` y `vistaDelTablero`
- * (con la vista recordada de la cookie, como la página), y la columna se valida contra las de esa vista. Los
+ * nunca del cliente; los filtros se vuelven a leer de la query string con `parsearFiltros`, la vista es la que la
+ * página ya resolvió (validada contra `VISTAS_DEL_TABLERO`; no es permiso, solo decide columnas, ADR 0103) y la
+ * columna se valida contra las de esa vista. Los
  * permisos de cada tarjeta (`permisosDeTarjetas`) se deciden aquí con el actor de la sesión.
  *
  * SOLO LECTURA (ticket 177): no muta nada, así que un developer que suplanta a un closer puede bajar por el
@@ -172,7 +176,7 @@ export async function masTarjetasDeColumnaAccion(entrada: EntradaMasDeLaColumna)
       const valores = parametros.getAll(clave);
       busqueda[clave] = valores.length === 1 ? valores[0]! : valores;
     }
-    const vista = vistaDelTablero(busqueda, (await cookies()).get(COOKIE_VISTA_DEL_TABLERO)?.value ?? null);
+    const vista = pedido.vista;
     if (!COLUMNAS_DE_VISTA[vista].includes(pedido.columna)) throw new ErrorDeApp("Esa columna no está en la vista.", 400);
     const alcance = await alcanceDeDeals(session);
     const filtros = { ...parsearFiltros(busqueda), vista };

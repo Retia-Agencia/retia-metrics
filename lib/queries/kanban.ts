@@ -50,6 +50,7 @@ import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
 import { nombreDelSku, opcionesDeSkuYCiclo } from "@/lib/queries/opciones-de-sku";
 import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { sinTildesSql } from "@/lib/busqueda-sin-tildes";
 import { TARJETAS_POR_PAGINA_DE_COLUMNA } from "@/lib/deals/tablero-por-columna";
 
 /**
@@ -187,25 +188,44 @@ function montosDeDeal(
 }
 
 /**
+ * Cuántos deals lee `montosDeDeals` por vuelta. Las cifras del pie cubren la columna ENTERA (miles de ids en
+ * los programas grandes, y diez veces más si crecen): por lotes acotados cada lectura y cada `inArray` tienen
+ * techo y caben en una función de Vercel (AGENTS.md: operaciones sobre el set completo por lotes).
+ */
+const DEALS_POR_LOTE_DE_MONTOS = 1_000;
+
+/**
  * Los montos de muchos deals con las lecturas de la tarjeta (`saldosDeDeals`, `saldosDeLineas`,
- * `preciosDeReferenciaDeCiclos`), por conjunto: una lectura de cada una, sin importar cuántos deals. Las tres
- * se recuerdan por solicitud, así que si `tableroKanban` pide los mismos ids no vuelven a la base.
+ * `preciosDeReferenciaDeCiclos`), por lotes de `DEALS_POR_LOTE_DE_MONTOS`, uno tras otro: tres lecturas por
+ * lote. Se recuerdan por solicitud, así que si `tableroKanban` pide los mismos ids (un solo lote) no vuelven a la base.
  */
 async function montosDeDeals(
   db: Db,
   filas: readonly { dealId: string; cohortId: string | null }[],
 ): Promise<Map<string, MontosDeDeal>> {
-  const dealIds = filas.map((fila) => fila.dealId);
-  const [saldos, saldosPorLinea, precioDelCiclo] = await Promise.all([
-    saldosDeDeals(db, dealIds),
-    saldosDeLineas(db, dealIds),
-    preciosDeReferenciaDeCiclos(db, filas.flatMap((fila) => fila.cohortId ? [fila.cohortId] : [])),
-  ]);
-  const valorDeLineas = valorDeLineasPorDeal(saldosPorLinea);
-  return new Map(filas.map((fila) => [
-    fila.dealId,
-    montosDeDeal(fila, saldos.get(fila.dealId), valorDeLineas, precioDelCiclo),
-  ]));
+  const montos = new Map<string, MontosDeDeal>();
+  for (let inicio = 0; inicio < filas.length; inicio += DEALS_POR_LOTE_DE_MONTOS) {
+    const lote = filas.slice(inicio, inicio + DEALS_POR_LOTE_DE_MONTOS);
+    const dealIds = lote.map((fila) => fila.dealId);
+    const [saldos, saldosPorLinea, precioDelCiclo] = await Promise.all([
+      saldosDeDeals(db, dealIds),
+      saldosDeLineas(db, dealIds),
+      preciosDeReferenciaDeCiclos(db, lote.flatMap((fila) => fila.cohortId ? [fila.cohortId] : [])),
+    ]);
+    const valorDeLineas = valorDeLineasPorDeal(saldosPorLinea);
+    for (const fila of lote) montos.set(fila.dealId, montosDeDeal(fila, saldos.get(fila.dealId), valorDeLineas, precioDelCiclo));
+  }
+  return montos;
+}
+
+/**
+ * La llave SQL del orden por nombre, con el contrato de la pantalla (`localeCompare(..., "es", { sensitivity: "base" })`):
+ * sin mayúsculas ni tildes (`sinTildesSql`, la misma normalización de la búsqueda) y comparada byte a byte
+ * (`collate "C"`), para que no dependa de la colación de la base: igual en Postgres y en PGlite. El nombre vacío es
+ * `null` y va al final. Diferencia conocida con `localeCompare`: la ñ se ordena como n y la puntuación por su byte.
+ */
+function nombreParaOrdenarSql() {
+  return sql<string>`nullif(${sinTildesSql(sql`trim(${leads.nombre})`)}, '') collate "C"`;
 }
 
 /** Una columna del tablero: la etapa y sus tarjetas. */
@@ -819,7 +839,7 @@ async function filasOrdenadasDelTablero(
   const principal = orden.campo === "actividad" ? actividad.fecha
     : orden.campo === "creado" ? deals.createdAt
       : orden.campo === "agenda" ? sql<Date>`"llamada_agendada_vigente"."fecha"`
-        : sql<string>`nullif(trim(${leads.nombre}), '')`;
+        : nombreParaOrdenarSql();
   const ordenPrincipal = orden.sentido === "asc" ? asc(principal) : desc(principal);
   const consulta = db.select({
     id: deals.id,
@@ -959,6 +979,11 @@ export async function primerasPaginasDelTablero(
  * filtros y el mismo orden de `primerasPaginasDelTablero`. `hayMas` dice si la columna sigue después y
  * `siguienteOffset`, desde dónde pedir la próxima.
  * Quien llama valida que la columna sea de la vista y que el offset sea un entero no negativo.
+ *
+ * Límite conocido: el offset se cuenta sobre el orden de AHORA. Si otra persona mueve un deal o le cambia la llave
+ * de orden entre una página y la siguiente, una tarjeta puede saltarse o repetirse (la pantalla muestra una vez la
+ * repetida); recargar lo arregla. Un cursor por llave no sirve: la llave de orden es calculada (última actividad,
+ * agenda, nombre normalizado), no una columna.
  */
 export async function masDeLaColumna(
   db: Db,
