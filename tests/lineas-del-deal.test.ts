@@ -1,9 +1,9 @@
 /** Líneas del deal como fuente de verdad: valor vendido, cupo, saldo y comisión viven en la línea. Es base porque los derivados salen de SQL sobre abonos y líneas. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
   abonos, cohorts, dealEtapaHistorial, dealLineas, deals, leads, plataformasPago,
-  programs, skus, users,
+  programs, skus, sources, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearLineaSinClasificar } from "@/lib/deals/lineas";
@@ -12,13 +12,14 @@ import { cambiarCohorteDelDeal } from "@/lib/deals/cambiar-cohorte";
 import {
   anularLinea, asignarLinea, cambiarSkuDeLinea, editarValorDeLinea, quitarLinea,
 } from "@/lib/deals/lineas";
+import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { tableroKanban } from "@/lib/queries/kanban";
-import { cajaRecaudada, dineroDelRango, ventasPorCohorte } from "@/lib/queries/dashboard";
+import { cajaRecaudada, dineroDelRango, ventasDelRangoConValor, ventasPorCohorte } from "@/lib/queries/dashboard";
 import { ciclosDelDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 import * as hechoAbono from "@/lib/queries/hechos/abono";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
-import { comisionesPorCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
+import { comisionesDeDeals, comisionesPorCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
 import { vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -179,6 +180,46 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const abierto = await crearDeal("atendido");
     const propuesta = await asignar(abierto.deal, virtual1, 100);
     expect((await saldosDeLineas(db, [abierto.deal.id])).get(propuesta.id)?.vendida).toBe(false);
+  });
+
+  // Falla si una línea propuesta (la que el webhook crea por cada SKU predeterminado) entra a Vendido, Ventas, cupos o comisión
+  // antes del primer abono, o si con él no suma su valor completo ese día (ADR 0137, ADR 0140). Entra por `ingerirEntradas`,
+  // la misma puerta del webhook de leads.
+  it("un deal que nace por el webhook con dos SKUs predeterminados trae dos propuestas que no suman a nada hasta su primer abono", async () => {
+    await db.update(skus).set({ predeterminado: true }).where(inArray(skus.id, [virtual1, virtual2]));
+    const [fuente] = await db.insert(sources).values({ programId, nombre: "Typeform", tipo: "google_sheet" }).returning();
+    await ingerirEntradas(db, programId, [{
+      sourceId: fuente.id, zona: "UTC", posicion: null,
+      columnas: { Token: "t-376", Correo: "webhook-376@lineas.test", WhatsApp: "", "Submitted At": "2026-11-19T15:00:00Z", Estado: "", utm_source: "", utm_medium: "", utm_campaign: "" },
+      campos: { token: "Token", correo: "Correo", telefono: "WhatsApp", fechaEnvio: "Submitted At", estadoHoja: "Estado", utmSource: "utm_source", utmMedium: "utm_medium", utmCampaign: "utm_campaign" },
+    }], { aplicarReglaDeDeals: true });
+    const [nacido] = await db.select().from(deals).where(eq(deals.programId, programId));
+    const propuestas = await db.select().from(dealLineas).where(eq(dealLineas.dealId, nacido.id));
+    expect(propuestas).toHaveLength(2);
+    // El deal nace en una etapa abierta; se le asigna la closer para que pueda abonar.
+    await db.update(deals).set({ etapa: "compromiso_verbal", ownerUserId: closerId }).where(eq(deals.id, nacido.id));
+
+    const hoy = { desde: "2026-11-19", hasta: "2026-11-19" };
+    const cifras = async () => ({
+      dinero: await dineroDelRango({ programId, rango: hoy }, db),
+      cuposC1: await ventasDelRangoConValor({ programId, rango: hoy, cohorteId: cohortId, soloCupo: true }, db),
+      cuposC2: await ventasDelRangoConValor({ programId, rango: hoy, cohorteId: cohort2Id, soloCupo: true }, db),
+      comision: (await comisionesDeDeals(db, [nacido.id])).get(nacido.id),
+    });
+
+    const antes = await cifras();
+    expect(antes.dinero).toMatchObject({ vendido: 0, ventas: 0, lineas: 0 });
+    expect(antes.cuposC1).toHaveLength(0);
+    expect(antes.cuposC2).toHaveLength(0);
+    expect(antes.comision).toBe(0);
+
+    await pago(nacido.id, "30", propuestas.find((linea) => linea.skuId === virtual1)!.id);
+
+    const despues = await cifras();
+    expect(despues.dinero).toMatchObject({ vendido: 220, ventas: 1, lineas: 2 });
+    expect(despues.cuposC1).toHaveLength(1);
+    expect(despues.cuposC2).toHaveLength(1);
+    expect(despues.comision).toBe(22);
   });
 
   it("saldo del deal suma líneas vendidas y el sobrepago se rechaza por su línea", async () => {
