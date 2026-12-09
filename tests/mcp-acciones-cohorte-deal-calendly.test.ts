@@ -362,9 +362,20 @@ describe("una reserva de Calendly que el CRM no alcanza a registrar (ticket 530)
     expect(await notasDe(deal.id)).toEqual([]);
   });
 
-  it("al reagendar a la misma hora, la cita vieja no cuenta como registrada y la nota dice que sigue activa", async () => {
+  it.each([
+    ["con la huella del invitado", false],
+    ["con el cuerpo de Calendly ilegible (sin huella)", true],
+  ])("al reagendar a la misma hora, %s, la cita vieja no cuenta como registrada y la nota dice que sigue activa", async (_caso, sinHuella) => {
     // Falla si la verificación vuelve a ser por fecha: la cita vieja, agendada a esa hora, daría un falso «ya está»
     // y la persona vería un error genérico. Y falla si la nota no avisa que la cita anterior sigue activa en Calendly.
+    // Sin huella (Calendly respondió 2xx y el cuerpo no se pudo leer) la fecha es lo único que queda: en una reagenda
+    // no sirve, porque la cita vieja ocupa esa misma hora (revisión de Codex del 9-dic).
+    if (sinHuella) {
+      calendly.reservarCita.mockImplementation(async (_token: string, datos: { alAceptar?: (uuid: string | null) => void }) => {
+        datos.alAceptar?.(null);
+        throw new Error("Calendly respondió 2xx con un cuerpo ilegible");
+      });
+    }
     const deal = await nuevoDeal(programaA, { etapa: "agendado" });
     await db.insert(calls).values({
       dealId: deal.id,

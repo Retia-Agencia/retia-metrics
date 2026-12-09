@@ -86,10 +86,12 @@ export class ReservaSinRegistrar extends ErrorDeApp {
 /**
  * ¿El CRM sí tiene la cita en el deal? Pasa si la escritura respondió error después de su commit, o si el webhook
  * ya la colgó: entonces la reserva no es el problema y sale el error original. Se pregunta por la huella del
- * invitado; por la fecha solo si el cuerpo de la reserva no se pudo leer (al reagendar a la misma hora la cita
- * vieja sigue agendada tras el rollback y la fecha daría un falso sí). Si la base no contesta, se asume que no.
+ * invitado; por la fecha solo si el cuerpo de la reserva no se pudo leer y no es una reagenda. En una reagenda sin
+ * huella la respuesta es siempre no: la cita vieja sigue agendada tras el rollback y, a la misma hora, la fecha
+ * daría un falso sí que esconde la reserva nueva. Si la base no contesta, se asume que no.
  */
 async function citaRegistradaEnElDeal(db: Db, reserva: ReservaAceptada): Promise<boolean> {
+  if (!reserva.uuidInvitado && reserva.reagenda) return false;
   try {
     const misma = reserva.uuidInvitado
       ? eq(calls.huellaFila, huellaDeCita(reserva.uuidInvitado))
