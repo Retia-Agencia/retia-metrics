@@ -1,6 +1,6 @@
 # 0087: El área sale de una regla, el detalle de pauta sale del árbol de Meta, y los canales se definen solos
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/hub.md` H-3 y H-11). Se construye en los tickets
+- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/_archivo/hub.md` H-3 y H-11). Se construye en los tickets
   119, 120, 246, 247 y 248.
 - **Enmienda:** ADR 0051 (el catálogo de canales deja de decidir el área), ADR 0045 (la cubeta "sin clasificar"
   desaparece), ADR 0062 puntos 1, 2, 4 y 6 (la llave es cualquier id de Meta que exista en el árbol; la plantilla
@@ -12,7 +12,7 @@
 
 ## Contexto
 
-Lo medido el 14-oct (`docs/hub.md` §2.4 y §2.5):
+Lo medido el 14-oct (`docs/_archivo/hub.md` §2.4 y §2.5):
 
 - El catálogo `canales` tiene 26 filas y 22 son combinaciones de orgánico. Cada creadora nueva suma unas cinco, y
   `instagram francisco` ya llega sin clasificar. Mani: *"no sé si la manera en la que lo manejamos con canales que

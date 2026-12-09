@@ -8,7 +8,7 @@ status: todo  # 8-dic (decisión de Mani): se mantiene, frente de Mani con Juani
 
 # 286 — El top 10 de UTMs orgánicos cada 15 días
 
-> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** se descarta la parte del Hub; queda solo lo de Juanito.
+> **2-dic ([hub-simple](../_archivo/hub-simple.md) §6, aprobado por Mani):** se descarta la parte del Hub; queda solo lo de Juanito.
 
 ## Por qué
 

@@ -1,6 +1,6 @@
 # 0090: Los planes de acción viven en el CRM, y un rojo del semáforo se cierra con una acción
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/hub.md` H-7). Se construye en los tickets 257 y
+- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/_archivo/hub.md` H-7). Se construye en los tickets 257 y
   261.
 - **Confirma:** ADR 0042 (todo movimiento del CRM deja rastro), ADR 0043 (el programa es frontera), ADR 0082 (el
   closer no entra al Hub), ADR 0023 (no hay metas individuales: una acción tiene dueño, no una meta).

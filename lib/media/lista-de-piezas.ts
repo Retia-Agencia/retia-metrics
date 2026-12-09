@@ -8,7 +8,7 @@ import { esRedDeContenido } from "./redes";
 
 /**
  * La lista de piezas de /media (ticket 321): filtros, orden y pagina, todo en SQL (contrato C-2,
- * docs/hub.md §8). El programa es frontera: la lista solo ve piezas de los creadores que le
+ * docs/_archivo/hub.md §8). El programa es frontera: la lista solo ve piezas de los creadores que le
  * pasa la pagina (`creadorIds`, ya filtrados por alcance y programa), y un `creador` de la URL
  * que no este ahi se ignora. Los parametros de la URL se validan contra listas blancas: un
  * valor raro vuelve al default, nunca llega a la consulta.

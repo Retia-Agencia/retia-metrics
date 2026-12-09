@@ -31,7 +31,7 @@ import { LOCAL_DB_URL, validarUrlLocal } from "./db-local-url";
  *     Siempre exige `SCRIPT_ACTOR_EMAIL` (ADR 0029): su correo queda en `change_log`.
  *
  *   npm run migracion:deshacer -- --programa <slug> [--aplicar] [--local]
- *     La reversa nivel 3 del corte (`operations.md` §12.3, ticket 127): borra lo que escribio la
+ *     La reversa nivel 3 del corte (`docs/_archivo/operations-sync-y-corte.md` §12.3, ticket 127): borra lo que escribio la
  *     migracion en ESE programa, reconocido por su huella, y nada mas. Se niega, sin borrar nada,
  *     si alguien ya trabajo encima. Ensayo por defecto; `--aplicar` con el ok de Mani.
  *
@@ -228,7 +228,7 @@ async function deshacer() {
     for (const [motivo, n] of Object.entries(resultado.motivos)) {
       console.error(`  ${n} ${DESCRIPCION_DE_MOTIVO[motivo as keyof typeof DESCRIPCION_DE_MOTIVO]}`);
     }
-    console.error("\n  Es el nivel 4 de la reversa (operations.md §12.3): se anula fila por fila (ADR 0038).\n");
+    console.error("\n  Es el nivel 4 de la reversa (docs/_archivo/operations-sync-y-corte.md §12.3): se anula fila por fila (ADR 0038).\n");
     process.exit(1);
   }
   console.log(`\n${aplicar ? "DESHECHO" : "ENSAYO (nada quedó borrado)"} · ${slug}`);

@@ -1,6 +1,6 @@
 # 0086: El Hub reemplaza al Dashboard y a Metas, y el periodo se compara "con" algo, sin A ni B
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/hub.md` H-1, H-2 y H-12). Se construye en los
+- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/_archivo/hub.md` H-1, H-2 y H-12). Se construye en los
   tickets 250, 251 y 252.
 - **Enmienda:** ADR 0050 (la tab Dashboard pasa a llamarse Hub), ADR 0067 punto 2 (cómo se presenta el selector
   de periodo; la regla de comparación no cambia), ADR 0082 (lo que el closer no abre ahora se llama Hub).
@@ -40,7 +40,7 @@ A y B no se entiende (*"B no lo entiendo bien"*).
 
 - Pulso desaparece como pestaña: lo suyo (meta del mes, banderas, alertas) se reparte en Hoy.
 - El PDF del 021 sigue congelado: Hoy y el resumen de las 18 h (ADR 0089) cubren el reporte de Michael.
-- Ningún cálculo cambia por renombrar: las consultas siguen en `lib/queries/` (`docs/hub.md` §5).
+- Ningún cálculo cambia por renombrar: las consultas siguen en `lib/queries/` (`docs/_archivo/hub.md` §5).
 
 ## Alternativas descartadas
 

@@ -41,7 +41,7 @@ Sí, con revisión visual.
 
 ## Anotaciones de UI (30-sep, Mani)
 
-Este ticket recoge de [`docs/anotaciones.md`](../anotaciones.md): A-10 (las cohortes se encuentran desde el programa, no dos niveles adentro de Ajustes). El texto vive allá.
+Este ticket recoge de [`docs/anotaciones.md`](../../anotaciones.md): A-10 (las cohortes se encuentran desde el programa, no dos niveles adentro de Ajustes). El texto vive allá.
 
 ---
 

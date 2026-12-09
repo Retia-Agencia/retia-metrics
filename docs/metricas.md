@@ -1,6 +1,6 @@
 # Métricas del CRM: de dónde sale cada cifra
 
-> **El diccionario de métricas del CRM, y el único** (desde el 15-oct; antes vivía en `docs/hub.md` §5). Para
+> **El diccionario de métricas del CRM, y el único** (desde el 15-oct; antes vivía en `docs/_archivo/hub.md` §5). Para
 > cada métrica y cada dato: de qué tabla sale, qué cuenta y qué no, con qué fecha, en qué moneda, en qué función
 > vive y cómo comprobarla contra la fuente. Sobre **qué hace hoy** una métrica, si el código y este documento
 > discrepan, **manda el código** y este documento se corrige en el mismo cambio; sobre **qué debería hacer**, manda el
@@ -163,7 +163,7 @@ Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o l�
 
 - **Origen:** el mismo `insights`, la conversión `offsite_conversion.fb_pixel_custom.invitee_meeting_scheduled`
   (`gasto_pauta.agendas_meta`, `fotos_pauta.agendas_meta`).
-- **Uso:** **control**, nunca el costo oficial (H-4 de `docs/hub.md`, ADR 0088). Sirve para ver la diferencia
+- **Uso:** **control**, nunca el costo oficial (H-4 de `docs/_archivo/hub.md`, ADR 0088). Sirve para ver la diferencia
   contra el CRM. Desde el 414 es fila propia de Tráfico en la tabla de Pauta («Agendas de Meta», `cargarPautaSemanal`):
   el mismo número que divide el costo según Meta de esa columna (solo campañas de agenda, D-2).
 - **Por qué difieren (medido el 15-oct, ComunicArte, agendas creadas del 9 al 13-oct):**
@@ -541,7 +541,7 @@ Es la métrica del semáforo por WhatsApp. Para un programa y un día:
 | Origen del cierre | por venta: agenda del día, seguimiento o sin llamada | ventas | 🟡 254 |
 | Cierre del ciclo | rojos con una acción registrada ÷ rojos, y horas hasta la acción | % | 🟡 261 |
 
-**Propuestas sin decidir (HQ-7 de `docs/hub.md`):** CAC en COP y en USD; los tres grupos del origen del cierre
+**Propuestas sin decidir (HQ-7 de `docs/_archivo/hub.md`):** CAC en COP y en USD; los tres grupos del origen del cierre
 salen del deal sin pedirle un clic al closer.
 
 ### 3.5 Hub › Objetivos
@@ -624,4 +624,4 @@ Lo que hoy suma el gasto de cada programa (`cuentas_publicitarias`, todas en `Am
 `[CP] - Milena - [Nas & Be]` (USD) es visible para el usuario de sistema pero está restringida y **no entra**
 (Mani, 15-oct). Las cuentas que nombró Pauta son todas las de la tabla: la de Juan Pablo Vieira es Tactical Assets
 SAS (Tactical) y la de Francisco es 567726836094755 (Power Talk, Comunícate con Confianza). Power Talk **es** Comunícate con Confianza
-(Paid Media, 17-nov, Q-1 de `docs/paid-media-excels-2026-11-10.md` §7): no se crea ningún programa nuevo.
+(Paid Media, 17-nov, Q-1 de `docs/_archivo/paid-media-excels-2026-11-10.md` §7): no se crea ningún programa nuevo.

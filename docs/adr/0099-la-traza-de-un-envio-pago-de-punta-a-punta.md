@@ -64,7 +64,7 @@ anuncio (123, 125, 288), el árbol (247) y la librería de anuncios (284) quedan
    Con el 282, se suma "sin `fbclid`" con el mismo molde.
 6. **Toda cifra por anuncio dice su cobertura.** Una vista que reparte agendas, ventas o costo por anuncio muestra
    cuántas quedaron sin anuncio ("12 de 40 ventas sin anuncio"), igual que "Sin UTM" (ADR 0087): un hueco de
-   captación se ve, nunca se esconde en un total que cuadra (C-1, `docs/hub.md` §8).
+   captación se ve, nunca se esconde en un total que cuadra (C-1, `docs/_archivo/hub.md` §8).
 
 ## Consecuencias
 

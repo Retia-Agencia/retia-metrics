@@ -32,7 +32,7 @@
 | Excel | `Reporte_Diario_Llamada_Comunicarte.xlsx`, pestaña "Cohorte Oct - Nov", fila 18 "Ventas" (captura manual) y tabla semanal filas 45-61 (`=SUM` de la fila 18 por bloques de 7 columnas) | Ventas que alguien anota por día. Semanas **sábado a viernes** (26-sep fue sábado; 2-oct, viernes) |
 | CRM | `consultar_metrica cierres` y `consultar_hechos venta`, programa `comunicarte`, 26-sep a 30-oct | Deals con **primera entrada a Abonado o Completo** (`lib/queries/metricas-filtros.ts:236-248`, `ventasConDiaEn`; `docs/metricas.md:431`). Total 28, igual al del ticket 412 |
 
-Corrección al ticket 412: dice que ComunicArte corta "de viernes a jueves" (`docs/tasks/412-pauta-y-origen-una-sola-pestana.md`, bloque del
+Corrección al ticket 412: dice que ComunicArte corta "de viernes a jueves" (`docs/_archivo/tasks/412-pauta-y-origen-una-sola-pestana.md`, bloque del
 cuadre). Por las fechas de la hoja es **sábado a viernes**. Los totales semanales no cambian, pero la etiqueta sí.
 
 ### 1.2 Hipótesis y resultado
@@ -129,7 +129,7 @@ es un tema de fecha como en ComunicArte.
 ### 2.1 Q-2 "Agendas del día"
 
 La medida original (Tactical, 5 a 11 oct): Excel 88; CRM 124 Paid creadas, 162 de todas las áreas, 65 citas con fecha en la semana
-(`docs/paid-media-excels-2026-11-10.md:21`, `:191`). Se rehizo **día por día** y con una semana limpia (después del arranque).
+(`docs/_archivo/paid-media-excels-2026-11-10.md:21`, `:191`). Se rehizo **día por día** y con una semana limpia (después del arranque).
 
 **Semana 5 a 11 oct (Tactical)**
 
@@ -279,7 +279,7 @@ la fecha de corte del Excel sea el 30-sep (último día sin gasto en el CRM) o l
 
 | # | Pregunta | Evidencia (fuente) | Recomendación | Responde |
 |---|---|---|---|---|
-| Q-1 | ¿PowerTalk es Comunícate con Confianza? | La cuenta de Meta de Francisco está asignada a ese programa (`docs/metricas.md` §4); inversión y ventas de 4 semanas cuadran (`docs/tasks/412-pauta-y-origen-una-sola-pestana.md`, tabla "Semana", ventas 9 contra 10 del 5-oct al 8-nov, TRM implícita ≈ 3.164 a 3.396). ADR 0087 línea 20: la plantilla de Pauta del 29-sep solo la usa Power Talk. Pesa en contra: ventas pocas por semana (1 a 6) | **Sí, es el mismo.** Pedirle a Paid que lo confirme; no crear programa (sin ADR 0012 ni migración) | Paid Media |
+| Q-1 | ¿PowerTalk es Comunícate con Confianza? | La cuenta de Meta de Francisco está asignada a ese programa (`docs/metricas.md` §4); inversión y ventas de 4 semanas cuadran (`docs/_archivo/tasks/412-pauta-y-origen-una-sola-pestana.md`, tabla "Semana", ventas 9 contra 10 del 5-oct al 8-nov, TRM implícita ≈ 3.164 a 3.396). ADR 0087 línea 20: la plantilla de Pauta del 29-sep solo la usa Power Talk. Pesa en contra: ventas pocas por semana (1 a 6) | **Sí, es el mismo.** Pedirle a Paid que lo confirme; no crear programa (sin ADR 0012 ni migración) | Paid Media |
 | Q-2 | "Agendas del día" | §2.1: el Excel se parece a las **citas con fecha ese día**; las creadas del CRM están infladas por la carga del 8-oct (95 de 124) | Dos filas: Agendadas (creadas) y Citas del día (fecha); mapear "Agendas del día" a Citas del día | Michael (Paid Media si la arma Pauta) |
 | Q-3 | "Llamadas realizadas" | §2.2: cobertura de resultado marcado 5 % (Tactical) y 12 % (ComunicArte); el Excel mide lo que el closer dice | Llamada = cita realizada marcada en el CRM; cierre diario de resultados; el Excel no se retira en esa fila hasta pasar un umbral | Michael |
 | Q-4 | "Inversión sugerida" | Escalones por rango de días en ComunicArte (600k, 560k, 480k, 750k) y Power Talk (620k, 1,1M); en Tactical, copia del gasto diario (14 al 19 oct). **La fija Pauta a mano, a veces por tramos de 3 a 7 días y a veces es el gasto del día** | Forma **b** de `paid-media-excels-2026-11-10.md` §5.4, pero por **tramos de fechas** (programa, cuenta opcional, desde, hasta, monto), no por día; el 417 queda con migración | Paid Media |
@@ -294,7 +294,7 @@ la fecha de corte del Excel sea el 30-sep (último día sin gasto en el CRM) o l
 
 ## 6. Cuando Mani responda: qué se actualiza
 
-- **`docs/paid-media-excels-2026-11-10.md` §7:** poner estado y fecha en cada Q-.
+- **`docs/_archivo/paid-media-excels-2026-11-10.md` §7:** poner estado y fecha en cada Q-.
 - **417:** Q-4 respondida y escrita ahí (línea 21 de la casilla).
 - **418:** agregar la condición "cero ventas del Excel sin deal en el CRM" y el §1.5 (Tactical) como parte del cuadre.
 - **421:** el sí de Michael a DM-8 (línea 11, "Bloqueado por").

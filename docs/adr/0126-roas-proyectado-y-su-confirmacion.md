@@ -1,7 +1,7 @@
 # 0126 — ROAS proyectado y su confirmación
 
 - **Estado:** aceptada · 9-nov-2026 (Mani decidió las cinco reglas en chat)
-- **Relacionadas:** ADR 0115 (N3 cobertura), ticket 351 (cobertura del gasto), 352 (muestra mínima), 355 (madurez del ROAS), 375, `docs/weekly-2026-11-03.md`
+- **Relacionadas:** ADR 0115 (N3 cobertura), ticket 351 (cobertura del gasto), 352 (muestra mínima), 355 (madurez del ROAS), 375, `docs/_archivo/weekly-2026-11-03.md`
 
 ## Contexto
 

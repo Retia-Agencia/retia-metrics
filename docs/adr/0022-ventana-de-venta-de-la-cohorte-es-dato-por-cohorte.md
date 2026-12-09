@@ -1,6 +1,7 @@
 # 0022 — La ventana de venta es dato de cada cohorte, no una regla del codigo
 
-**Fecha:** 2026-09-17 · **Estado:** aceptado (Mani, en `/grill-with-docs`)
+**Fecha:** 2026-09-17 · **Estado:** aceptado (Mani, en `/grill-with-docs`) · **Enmendado por:** [0123](./0123-las-ventanas-de-venta-no-se-solapan.md)
+(las ventanas de un programa no se solapan) y [0151](./0151-la-meta-y-la-ventana-son-del-sku-el-ciclo-solo-guarda-objetivos-de-pauta.md) (la ventana es del SKU)
 
 Todo el pilar de metas del dashboard (dias habiles de la cohorte, "dia 23 de 27", meta dinamica)
 depende de saber entre que dos fechas vende una cohorte. `cohorts` guardaba el cierre

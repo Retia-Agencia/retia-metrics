@@ -8,13 +8,13 @@
 > pendiente se escribe una sola vez, en el componente que lo dueña, y los cruces entre roles quedan a la
 > vista. El texto anterior, con los tracks y la historia de las integraciones: `git show 951b62a:docs/plan.md`.
 >
-> **Dónde vive cada cosa, sin copias:** los actores y sus historias en [`overview.md`](./overview.md) §4;
+> **Dónde vive cada cosa, sin copias:** los actores y sus historias en [`overview.md`](../overview.md) §4;
 > los componentes, lo que falta y las decisiones abiertas en este plan; el código de cada componente y las
-> pantallas por rol en [`structure.md`](./structure.md) §4.1 y §8; el estado de cada ticket solo en
+> pantallas por rol en [`structure.md`](../structure.md) §4.1 y §8; el estado de cada ticket solo en
 > [`tasks/README.md`](./tasks/README.md); el orden por olas en [`plan-reparto.md`](./plan-reparto.md) §4; el
-> porqué en [`adr/`](./adr/README.md). Un ADR manda sobre este plan.
+> porqué en [`adr/`](../adr/README.md). Un ADR manda sobre este plan.
 >
-> **El mapa visual** es [`manuales/mapa-crm.html`](./manuales/mapa-crm.html): una vista de esos tres documentos (overview §4,
+> **El mapa visual** es [`manuales/mapa-crm.html`](./mapa-crm.html): una vista de esos tres documentos (overview §4,
 > este plan y structure §8). No se edita a mano por su cuenta: cuando cambian ellos, se regenera.
 
 Leyenda: ✅ hecho o decidido · 🟡 en `main`, falta checkpoint o recorrido · ⛔ bloqueado por una decisión ·

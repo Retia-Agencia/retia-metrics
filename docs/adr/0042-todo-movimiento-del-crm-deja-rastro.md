@@ -36,4 +36,4 @@ de fabricarla: un historial de auditoría fabricado se ve idéntico al de verdad
 🔴 **R2: que el rastro lo garantice la base con triggers** en vez de un guardián por regex. Se descartó
 porque con `neon-http` el trigger no sabía quién escribía; con las transacciones reales del ADR 0047,
 `SET LOCAL app.user_id` lo resuelve. El guardián de hoy no ve alias de tabla ni `.delete(`. Decide
-Mani (`docs/plan.md` §7).
+Mani (`docs/_archivo/plan.md` §7).

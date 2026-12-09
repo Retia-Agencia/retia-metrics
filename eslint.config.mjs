@@ -19,7 +19,7 @@ const CODIGO = [
 
 const REGLAS_DE_ARQUITECTURA = [
   {
-    // Antes: tests/enlace-guardian.test.ts. `Enlace` decide el prefetch (docs/tasks/442-prefetch-decidido.md).
+    // Antes: tests/enlace-guardian.test.ts. `Enlace` decide el prefetch (docs/_archivo/tasks/442-prefetch-decidido.md).
     paths: [{ name: "next/link", message: "Usa <Enlace> de components/enlace.tsx: es el unico que decide el prefetch." }],
     excepto: ["components/enlace.tsx"],
   },

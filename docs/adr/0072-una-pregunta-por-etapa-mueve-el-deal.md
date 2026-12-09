@@ -11,7 +11,7 @@
 - **Enmienda:** ADR 0070 punto 6 (Seguimiento también en Calificado y en Compromiso Verbal) y ADR 0071 punto 5
   (la pregunta de Atendido pasa a ser una de varias). **Confirma:** ADR 0037 (solo el motor escribe la etapa; a
   ganado solo por un abono; no hay relojes).
-- **Fuentes:** [`insumos/30x-ciclo-de-vida.md`](../insumos/30x-ciclo-de-vida.md) (el método: *el comercial
+- **Fuentes:** [`insumos/30x-ciclo-de-vida.md`](../_archivo/insumos/30x-ciclo-de-vida.md) (el método: *el comercial
   llena propiedades, el sistema mueve los deals*), [`manual-gestion-comercial.md`](../manual-gestion-comercial.md) §0.
 
 ## Contexto

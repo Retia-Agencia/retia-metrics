@@ -1,6 +1,6 @@
 # Lo que toca hacer
 
-Weekly del 4-nov-2026 con Daniel Tovar. Este documento es el plan de trabajo que sale de ahí. Si hay que retomar o reforzar algo, la fuente oficial de lo que pidió Daniel es la transcripción: [`docs/reportes/weekly-2026-11-04-transcripcion.md`](docs/reportes/weekly-2026-11-04-transcripcion.md). Las partes del Hub están en las líneas 148 a 430.
+Weekly del 4-nov-2026 con Daniel Tovar. Este documento es el plan de trabajo que sale de ahí. Si hay que retomar o reforzar algo, la fuente oficial de lo que pidió Daniel es la transcripción: [`docs/reportes/weekly-2026-11-04-transcripcion.md`](../reportes/weekly-2026-11-04-transcripcion.md). Las partes del Hub están en las líneas 148 a 430.
 
 ## 1. Las dos prioridades
 

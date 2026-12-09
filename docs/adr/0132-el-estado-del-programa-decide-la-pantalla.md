@@ -1,7 +1,7 @@
 # 0132 — El estado del programa decide qué pantallas ofrece, y los pasos para activarlo viven en un registro
 
 - **Estado:** aceptada · 14-nov-2026 (Mani)
-- **Relacionadas:** ADR 0057 (token de Calendly), ADR 0068 (fuente principal), ADR 0094 punto 4 (la ficha admite un inactivo), ADR 0050 (navegación por objetos), ADR 0077 (cada dato en la pantalla de su objeto), ADR 0115 N1, N2 y N7, tickets 430 a 434, análisis en `docs/onboarding-de-programa.md`
+- **Relacionadas:** ADR 0057 (token de Calendly), ADR 0068 (fuente principal), ADR 0094 punto 4 (la ficha admite un inactivo), ADR 0050 (navegación por objetos), ADR 0077 (cada dato en la pantalla de su objeto), ADR 0115 N1, N2 y N7, tickets 430 a 434, análisis en `docs/_archivo/onboarding-de-programa.md`
 
 ## Contexto
 

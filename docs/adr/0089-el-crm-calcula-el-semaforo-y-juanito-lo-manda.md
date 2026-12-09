@@ -1,6 +1,6 @@
 # 0089: El CRM calcula el semáforo de pauta y Juanito lo manda
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/hub.md` H-6). Se construye en los tickets 245,
+- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/_archivo/hub.md` H-6). Se construye en los tickets 245,
   258, 259 y 260.
 - **Enmienda:** la restricción de `AGENTS.md` "nada de la app es público; única excepción `/api/health`": se
   agrega **una segunda excepción nombrada**, el endpoint de máquina del semáforo. El handoff de Meta del 13-oct
@@ -21,7 +21,7 @@ cron corre una vez al día, y el semáforo necesita varias lecturas en horario h
 
 ## Decisión
 
-1. **El semáforo se calcula en el CRM, con el diccionario de métricas** (`docs/hub.md` §5): por programa y por
+1. **El semáforo se calcula en el CRM, con el diccionario de métricas** (`docs/_archivo/hub.md` §5): por programa y por
    campaña, el costo por agenda oficial contra el objetivo de la cohorte (meta y aceptable, 122). Juanito no lee
    Meta ni la base.
 2. **Un endpoint de máquina** (lo define el 259) es la segunda excepción a "nada es público":
@@ -75,7 +75,7 @@ pero dejaba el destino y los horarios en el `.env` de Juanito). Ahora:
    calculado. Juanito arma el texto con el formato de 30X y lo pone en su cola anti-ban. En su `.env` quedan solo la
    URL del endpoint y el secreto.
 3. **Por qué:** un programa nuevo, un horario distinto o una métrica más se cambian desde el CRM sin tocar ni
-   desplegar Juanito (contrato C-1, `docs/hub.md` §8: lo de hoy son datos). Una métrica nueva es una fila de
+   desplegar Juanito (contrato C-1, `docs/_archivo/hub.md` §8: lo de hoy son datos). Una métrica nueva es una fila de
    configuración y un interruptor, no una variable en un VPS.
 4. **Costo aceptado:** el endpoint (259) decide además qué toca a qué hora; la regla de horario vive en un módulo
    puro con tests. Y como Juanito ya no sabe solo a quién escribir, **guarda la última configuración buena** (destinos
@@ -84,7 +84,7 @@ pero dejaba el destino y los horarios en el `.env` de Juanito). Ahora:
 5. **Lo que sigue igual:** el CRM calcula, Juanito no lee Meta ni la base, el endpoint devuelve solo agregados y se
    autentica con un secreto en tiempo constante, y durante el día se compara contra ayer a la misma hora.
 
-Las decisiones abiertas HQ-2 y HQ-3 (`docs/plan.md` §7) dejan de ser configuración de Juanito: se responden llenando
+Las decisiones abiertas HQ-2 y HQ-3 (`docs/_archivo/plan.md` §7) dejan de ser configuración de Juanito: se responden llenando
 esa pantalla.
 
 ## Enmienda 15-oct (Mani): el texto también lo arma el CRM

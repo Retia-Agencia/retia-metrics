@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 /**
- * Prueba de COSTURA de la etapa E2 (`docs/plan-reparto.md`, E2): "una cita de Calendly cae en
+ * Prueba de COSTURA de la etapa E2 (`docs/_archivo/plan-reparto.md`, E2): "una cita de Calendly cae en
  * su deal, el Grain lo pasa a Atendido, un abono a Abonado, el que salda a Completo, y anular
  * ese abono lo devuelve". Cruza los dos carriles en un solo recorrido, contra PGlite con TODAS
  * las migraciones:

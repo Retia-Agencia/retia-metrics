@@ -1,7 +1,7 @@
 ---
 id: 509
 etapa: avisos
-serves: "docs/hub-simple.md §7 · D-10 · pedidos P-8 y P-9 de Alejo · reemplaza al 342 y al 344"
+serves: "docs/_archivo/hub-simple.md §7 · D-10 · pedidos P-8 y P-9 de Alejo · reemplaza al 342 y al 344"
 depends: [501]
 status: en main  # 8-dic (auditoría): lado CRM en #162 (409b7c11); falta Juanito (cron 7:30, sin fuente verificada) y una semana confirmada por las closers
 ---
@@ -73,4 +73,4 @@ miembros). Se cargan desde la UI una vez desplegado.
 
 - [x] El texto de un día cuadra con Comercial en ese día filtrado por cada closer (test de paridad) (`tests/cierre-de-ventas-endpoint.test.ts`, #162, 409b7c11).
 - [x] 342 y 344 marcados como reemplazados en el tracker (`status: reemplazado` en ambos archivos, 2-dic).
-- [ ] Una semana de mensajes confirmados por las closers (lo verifica Alejo; `docs/hub-simple.md` §8, paso 5).
+- [ ] Una semana de mensajes confirmados por las closers (lo verifica Alejo; `docs/_archivo/hub-simple.md` §8, paso 5).

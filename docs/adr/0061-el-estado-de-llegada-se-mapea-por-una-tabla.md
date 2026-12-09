@@ -1,10 +1,10 @@
 # 0061 — El Estado de llegada lo manda el formulario y una tabla por programa lo lleva a su etapa
 
-- **Estado:** aceptado · 29-sep-2026 (Mani, en la sesión que mapeó la reunión con Pauta). **Reemplaza el
+- **Estado:** reemplazado por el [ADR 0069](./0069-la-etapa-de-entrada-la-decide-el-crm.md). Antes: aceptado · 29-sep-2026 (Mani, en la sesión que mapeó la reunión con Pauta). **Reemplaza el
   ADR 0054** (queda en la tabla de retirados de `README.md`).
 - **Relacionadas:** ADR 0004 (se guarda como llegó), ADR 0012 (instancias en la base), ADR 0036 (el
   envío, parcial y completo), ADR 0037 (dónde nace un deal), ADR 0055 y 0058 (el webhook), ADR 0060 (el
-  origen es del envío); tickets 117 y 118; `docs/analytics.md` DP-8 a DP-10.
+  origen es del envío); tickets 117 y 118; `docs/_archivo/analytics.md` DP-8 a DP-10.
 
 ## Contexto
 
@@ -64,7 +64,7 @@ Con el ok de Mani, los dos Typeform mandan además una variable `etapa`: `Setteo
 al salir de la pregunta del Calendly. Es una previsión para cuando haya más estados de llegada; **hoy el
 CRM no la usa** y el punto 4 sigue siendo la fuente de verdad de "agendó" (el link del Calendly). Si un
 día `etapa` y el link discrepan, gana el link (punto 4).
-`estado` no cambia. Detalle en `docs/analytics.md` §2.2 y O-8.
+`estado` no cambia. Detalle en `docs/_archivo/analytics.md` §2.2 y O-8.
 
 ## Consecuencias
 

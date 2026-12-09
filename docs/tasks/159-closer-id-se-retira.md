@@ -28,7 +28,7 @@ como herencia del MVP y de las hojas.
 salen sin closer y su caja no aparece en el comparativo.
 
 **2-oct (Mani): se parte en dos.** La primera mitad (FK en abonos, lecturas por la FK y alta sin `closer_id`)
-va YA como el [167](./167-quien-cobro-es-una-fk.md). Este ticket queda con lo que espera al corte: borrar
+va YA como el [167](../_archivo/tasks/167-quien-cobro-es-una-fk.md). Este ticket queda con lo que espera al corte: borrar
 `users.closer_id`, su índice y el guardián que ya no tenga objeto.
 
 ## Lo que sigue vivo (medido el 15-oct)

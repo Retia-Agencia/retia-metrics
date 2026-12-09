@@ -70,15 +70,15 @@ lo que necesita decisión, y al final los refactors con riesgo.
 | 1 | **Hecho el 9-dic (#270).** Quitar lo que miente: comentarios y docs que contradicen el código; una sola regla de tests locales; README | D-03, D-04, D-05, D-13, D-17, S-14, S-15 | solo comentarios | ninguna |
 | 2 | **Hecho el 9-dic (directo a `main`); ver "Cómo se cerró el paso 2".** Reglas de estructura que describan el código real y pegar los textos propuestos (P-1 a P-6 del frente 1; §6 de 2, 3 y 4; §7 del 4) | A-01, A-05, A-08 (regla), A-13 (regla), D-08 (en `AGENTS.md` y `docs/agents`), D-10 (criterio), D-18 | `AGENTS.md`, `docs/agents` | Mani acepta los textos |
 | 3 | **Hecho el 9-dic (#271).** Guardianes de capa y raíz de `lib/` cerrada en lint, con 46 archivos exentos nombrados: al cerrar A-02, A-06, A-07, A-09, A-11 o A-13 se borra su línea de `eslint.config.mjs` | A-17 | `eslint.config.mjs` | ninguna |
-| 4 | Archivo histórico de docs, handoff → `estado.md`, tickets cerrados fuera, índice de ADR verificado, y las reglas que el paso 2 dejó esperando | D-01, D-02, D-06, D-07, D-08 (resto de `docs/`), D-09, D-11, D-15, D-16, D-19, D-20 | docs y un test | ninguna (varios docs los leen tests: ver advertencias del frente 4) |
+| 4 | **Hecho el 9-dic; ver "Cómo se cerró el paso 4".** Archivo histórico de docs, handoff reescrito, tickets cerrados fuera, índice de ADR verificado, y las reglas que el paso 2 dejó esperando | D-01, D-02, D-06, D-07, D-08 (resto de `docs/`), D-09, D-11, D-15, D-16, D-19, D-20 | docs y un test | ninguna (varios docs los leen tests: ver advertencias del frente 4) |
 | 5 | Borrar lo muerto sin decisión | S-03, S-04, S-07, S-13, P-05 | sí, bajo riesgo | ninguna |
-| 6 | **Lista lista el 9-dic en [05-decisiones.md](05-decisiones.md); faltan las respuestas.** Lista de decisiones para Mani y Daniel | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
+| 6 | **Hecho el 9-dic, salvo la 10 ([05-decisiones.md](05-decisiones.md)).** Lista de decisiones para Mani y Daniel | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
 | 7 | Fechas de Bogotá en sus módulos, con lint | A-08, S-01, S-02, S-16 | sí, bajo riesgo | ninguna |
 | 8 | Identidad del lead fuera de `lib/sheets` | S-05, R-11, R-12 | sí, medio (ingesta) | ninguna; prerrequisito de retirar Sheets |
 | 9 | Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | ninguna (aclarado el 9-dic) |
 | 10 | Romper el ciclo del núcleo de dinero | A-02 | sí, medio (dinero) | ninguna |
 | 11 | Negocio fuera de rutas y componentes; molde único de webhooks y crons | A-06, A-07, A-09, A-10, A-11 | sí, medio | ninguna |
-| 12 | Retiros decididos en el paso 6 (cockpit, Grain, pasarela, migración, acciones MCP) | P-01 a P-04, P-12 | sí, con DROP en dos tiempos | las del paso 6 |
+| 12 | Retiros decididos en el paso 6. Quedan la migración de Sheets (tras 082 y 418), la confirmación del ROAS proyectado (decisión 10) y, desde el 19-dic, el cockpit. Lo demás se queda | P-02, P-12, P-13 | sí, con DROP en dos tiempos | las del paso 6 |
 | 13 | Barrido de comentarios por carpeta y métrica explicada en un solo lugar | D-12, D-14 | solo comentarios y textos | ninguna |
 | 14 | Cortes de archivos grandes, `paginas.test.ts` sin mocks propios, guardianes al lint | S-08, S-09, S-10, S-18, S-19, A-03, A-12 | sí | ninguna |
 
@@ -100,18 +100,29 @@ Lo que no se pegó, porque hoy sería falso o le falta una decisión:
 - **`tests/<carpeta-de-lib-dueña>/` (P-6, A-18), al paso 14.** `vitest.config.ts` decide qué archivo corre aislado leyendo solo
   el primer nivel de `tests/`, y `tests/base-por-archivo-guardian.test.ts` igual: un test con mocks en una subcarpeta
   contaminaría a otros. Primero se hacen recursivos los dos. Hoy `tests.md` dice que la suite es plana.
-- **"El MCP escribe solo lo usado" (§6.2 del frente 3), al paso 6.** Contradice el ADR 0129 y su guardián
-  (`tests/mcp-cobertura-guardian.test.ts`); entra si Mani enmienda el ADR.
-- **Reglas del frente 4 que nombran archivos por crear, al paso 4:** `docs/_archivo/` para tickets cerrados y actas, estado
-  del ticket solo en el frontmatter (choca con N9 y `tests/tracker-coherente.test.ts`), topes de `estado.md`, `reglas.md` y
-  `trabajo.md`, y el índice de ADR exigido por test.
+- **"El MCP escribe solo lo usado" (§6.2 del frente 3): descartada.** Mani decidió el 9-dic que el MCP sigue cubriendo todo
+  (ADR 0129).
+- **Reglas del frente 4 que nombran archivos por crear:** entraron en el paso 4, con los cambios de "Cómo se cerró el paso 4".
 
 La regla de fechas dice que su lint es parcial (paso 7; ese paso también
 corrige el comentario "dos implementaciones centrales" de `eslint.config.mjs:32`).
 
+### Cómo se cerró el paso 4
+
+`docs/` queda con lo vigente y `docs/_archivo/` con la historia ([MANIFEST](../_archivo/MANIFEST.md)). Se movió, no se borró. Lo que se
+hizo distinto a la propuesta del frente 4:
+
+| Propuesta | Quedó | Por qué |
+|---|---|---|
+| `handoff.md` → `estado.md` | Mismo nombre, reescrito, tope 150 líneas | El skill `/handoff` y `/scaffold` escriben en ese nombre |
+| `restricciones.md` → `reglas.md` | Mismo nombre | `AGENTS.md` y los mensajes del lint enlazan sus anclas |
+| `feedback-loops`, `convenciones`, `tests` y `skills` en un solo `trabajo.md` | Separados; `skills` y `feedback-loops` condensados | `AGENTS.md` ya los carga por demanda: juntarlos obliga a leer todo |
+| Secciones retiradas de `operations.md` y `structure.md` | Archivadas sin renumerar el resto | El código cita los números de sección |
+| Índice de ADR | El test exige fila por archivo y lo retirado fuera de "Vigentes" | Faltaban 0137, 0141 y 0142, y cuatro reemplazados figuraban vigentes |
+
 ### Qué depende de qué
 
-- **Se puede en paralelo ya:** 4 (docs), 5 (borrar lo muerto) y las respuestas del 6. El índice y el handoff los escribe una
+- **Se puede ya:** 5 (borrar lo muerto). El índice y el handoff los escribe una
   sola sesión.
 - **Después del 5**, porque tocan archivos que él poda: 7 (`lib/rangos.ts`), 8 (`lib/sheets/`) y 10 (`lib/deals/lineas.ts`).
 - **Después del 7:** 8 (los dos mueven `parsearFecha`) y 9 (los dos cambian `lib/mcp/herramientas/metricas.ts`). El 8 y el
@@ -124,10 +135,6 @@ corrige el comentario "dos implementaciones centrales" de `eslint.config.mjs:32`
 
 ## Decisiones que esperan a alguien (resumen del 9-dic; manda [05-decisiones.md](05-decisiones.md))
 
-- **Mani:** enmendar el ADR 0129 para que el MCP escriba solo lo usado (P-01); destino
-  del cockpit y del cron de Grain (P-02, P-03); cerrar 082 y 418 y retirar la migración (P-12); fecha para medir las
-  novedades de Calendly (P-06); si n8n lee las tablas del cockpit (A-16).
-- **Daniel Tovar:** si algún programa venderá por pasarela antes de marzo (P-04); recursos vacíos (P-07); qué mensajes de
-  Juanito siguen (P-09, con Alejo); dueño de Meta CAPI en Pauta (P-14); quién administra el CRM desde enero (P-11);
-  si la confirmación del ROAS proyectado aporta (P-13).
-- **Dani Rodríguez vía Mani:** plan de inversión (P-07) y el Excel del 418.
+- **Mani:** confirmar la 10 (ROAS proyectado). Por hacer: el levantamiento de media (19-dic), la evaluación de Calendly (23-dic),
+  preguntarle al equipo qué quiere en Recursos, y cerrar 082 y 418.
+- **Dani Rodríguez vía Mani:** el Excel del 418.

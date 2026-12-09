@@ -72,7 +72,7 @@ Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 
   programa es la suma de los SKUs con cupo del ciclo que vende.
 - El popup Nuevo SKU pide ventana, inicio de clases y, con cupo, meta. Ya no pide ventana y metas «del ciclo» cuando N es
   nuevo. La pestaña Objetivos edita solo objetivos de pauta por ciclo.
-- Plan por fases en `docs/tasks/525-la-cohorte-deja-de-ser-objeto.md`; las columnas viejas de `cohorts` se borran en dos
+- Plan por fases en `docs/_archivo/tasks/525-la-cohorte-deja-de-ser-objeto.md`; las columnas viejas de `cohorts` se borran en dos
   tiempos.
 
 ## Precisiones de la implementación (8-dic, orquestador del ticket 525)
