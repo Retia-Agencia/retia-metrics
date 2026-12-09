@@ -31,20 +31,33 @@ Lo que sí se hace:
    agendar.» Llega a la ficha (el error de la acción) y al MCP (el `aviso` de la fila rechazada), también cuando el error de
    fondo no es de negocio, que va al log y no a la persona.
 2. Rastro durable por si el webhook está caído: una nota del sistema en el deal, escrita con la base de afuera de la
-   transacción fallida, que dice que la cita existe en Calendly y el CRM no la había registrado. Si la nota también falla,
-   solo queda el log.
+   transacción fallida, que dice que la cita existe en Calendly y el CRM no la había registrado. Al reagendar dice además
+   que la cita anterior sigue activa en Calendly hasta que el webhook registre la nueva. Si la nota también falla, solo
+   queda el log.
 3. Si el CRM sí tiene la cita en el deal (la escritura respondió error después de su commit, o el webhook ya la colgó), la
-   reserva no es el problema: sale el error original.
+   reserva no es el problema: sale el error original. Se verifica por la huella del invitado (`huellaDeCita`, el uuid se
+   anota apenas se lee el cuerpo del POST, antes de pedir el evento) y por la fecha solo si ese cuerpo no se pudo leer: al
+   reagendar a la misma hora, la cita vieja sigue agendada tras el rollback y la fecha daría un falso sí.
 
 Una pieza central en `lib/deals/agendar-llamada.ts`: quien reserva anota la reserva aceptada (`anotarReserva`, obligatorio en
 `reservarParaDeal` y `citaElegida`; `reservarCita` la avisa con `alAceptar` apenas Calendly responde 2xx), y quien abre la
 transacción la envuelve en `avisandoReservaSinRegistrar`, que lanza `ReservaSinRegistrar`. La usan la ficha (agendar,
-reagendar, mover con hecho agendado) y `confirmar_cambio` del MCP.
+reagendar, mover con hecho agendado) y `confirmar_cambio` del MCP. En la ficha, agendar y reagendar envuelven solo la
+escritura (`agregarLlamadaSinCalendly`, `reagendarLlamadaSinCalendly`) y cancelan las citas viejas en Calendly después,
+como el `diferido` del MCP.
+
+**Pendiente:** mover con hecho agendado (`moverConHecho`) llama `agregarLlamada` dentro de su transacción, así que la
+cancelación de las citas reemplazadas sigue corriendo adentro. Sacarla toca `lib/deals/mover-con-hecho.ts`; queda para otro
+ticket.
 
 ## Done cuando
 - [x] Con un Calendly falso, por `confirmar_cambio`: la transacción falla después de reservar, `cancelarCita` NO se llama, la
   nota queda en el deal y el `aviso` dice que la cita sí quedó (test).
-- [x] Un webhook `invitee.created` posterior de esa reserva cuelga la llamada del deal, sin duplicados (test).
+- [x] Un webhook `invitee.created` posterior de esa reserva cuelga la llamada del deal, sin duplicados: ya lo prueban
+  `tests/calendly-colgar-llamada.test.ts` («el correo del lead cuelga la llamada de su deal…» y «la misma cita dos veces no
+  duplica la llamada»); la escritura fallida no deja nada porque hace rollback.
+- [x] Si el webhook ya registró la reserva en el deal (misma huella), sale el error original y no queda nota (test).
+- [x] Al reagendar a la misma hora, la cita vieja no cuenta como registrada y la nota dice que la anterior sigue activa (test).
 - [x] `reservarCita` avisa la reserva aceptada aunque falle la lectura del evento, y no la avisa si Calendly la rechaza (test).
 - [x] El camino feliz no cambia: `tests/mcp-acciones-cohorte-deal-calendly.test.ts` sigue verde.
 - [x] `tests/calendly-escritura-guardian.test.ts` sigue verde (solo `escritura.ts` y `suscripcion.ts` escriben en Calendly).

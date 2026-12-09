@@ -232,9 +232,10 @@ export async function reservarCita(
     tracking: { codigoDeTracking: string | null };
     /**
      * Se llama apenas Calendly acepta la reserva (respuesta 2xx), antes de leer su cuerpo y el evento: desde ahí
-     * la cita existe aunque lo que sigue falle (ticket 530, `avisandoReservaSinRegistrar`).
+     * la cita existe aunque lo que sigue falle (ticket 530, `avisandoReservaSinRegistrar`). Primero sin el uuid del
+     * invitado y otra vez con él en cuanto se lee el cuerpo, antes de pedir el evento: la última llamada manda.
      */
-    alAceptar?: () => void;
+    alAceptar?: (uuidInvitado: string | null) => void;
   },
   fetchImpl?: FetchLike,
 ): Promise<CitaReservada> {
@@ -257,12 +258,14 @@ export async function reservarCita(
       },
     }),
   });
-  if (respuesta.ok) datos.alAceptar?.();
+  if (respuesta.ok) datos.alAceptar?.(null);
   const cuerpo = await jsonDeCalendly(respuesta);
   const recurso = cuerpo.resource as { uri?: unknown; event?: unknown } | undefined;
   if (typeof recurso?.uri !== "string" || typeof recurso.event !== "string") {
     throw new ErrorDeApp("Calendly no devolvió la cita reservada.", 502);
   }
+  const uuidInvitado = recurso.uri.split("/").filter(Boolean).at(-1) ?? recurso.uri;
+  datos.alAceptar?.(uuidInvitado);
   const evento = await jsonDeCalendly(await fetcher(recurso.event, { method: "GET", headers: headers(token) }));
   const e = evento.resource as { uri?: unknown; start_time?: unknown; event_memberships?: unknown; location?: unknown } | undefined;
   if (typeof e?.uri !== "string" || typeof e.start_time !== "string") {
@@ -274,7 +277,7 @@ export async function reservarCita(
   const host = membresias[0] as { user_email?: unknown } | undefined;
   const location = typeof e.location === "object" && e.location !== null ? e.location as { join_url?: unknown } : null;
   return {
-    uuidInvitado: recurso.uri.split("/").filter(Boolean).at(-1) ?? recurso.uri,
+    uuidInvitado,
     uriEvento: e.uri,
     fecha,
     hostEmail: typeof host?.user_email === "string" ? host.user_email.trim().toLowerCase() : null,

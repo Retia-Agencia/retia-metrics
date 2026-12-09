@@ -28,8 +28,9 @@ import { exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exi
 import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals/editar-deal";
 import { marcarLinkEnviado } from "@/lib/deals/handoff";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
-import { agregarLlamada, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamada, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
+import { agregarLlamadaSinCalendly, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamadaSinCalendly, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import type { HorarioDeEvento } from "@/lib/calendly/escritura";
+import { cancelarCitaEnCalendly, cancelarCitasReemplazadas } from "@/lib/calendly/una-cita-activa";
 import { avisandoReservaSinRegistrar, citaElegida, esquemaDiaDeAgenda, esquemaHoraDeAgenda, esquemaHoraElegida, exigirSinCitaAgendada, horasLibresDelDeal, reservarParaDeal, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
@@ -798,9 +799,12 @@ export async function reagendarLlamadaAccion(entrada: EntradaReagendar): Promise
     const [llamada] = await db.select({ dealId: calls.dealId }).from(calls).where(and(eq(calls.id, callId), vigente(calls)));
     const dealId = llamada?.dealId;
     if (!dealId) throw new ErrorDeApp("La llamada no pertenece a un deal.", 409);
+    // Solo la escritura va dentro del aviso de reserva (ticket 530); la cita vieja se cancela en Calendly después
+    // del commit, como hace `reagendarLlamada` y el `diferido` del MCP.
     const r = await avisandoReservaSinRegistrar(db, async (anotarReserva) =>
-      reagendarLlamada(db, actor, { callId, notas, ...await citaElegida(db, dealId, horaElegida, { anotarReserva }) }));
-    return { movioAAgendado: r.movioAAgendado, cancelacionPendiente: r.cancelacionPendiente };
+      reagendarLlamadaSinCalendly(db, actor, { callId, notas, ...await citaElegida(db, dealId, horaElegida, { anotarReserva, reagenda: true }) }));
+    const cancelacionPendiente = await cancelarCitaEnCalendly(db, r.dealId, r.vieja, "Reagendada", {});
+    return { movioAAgendado: r.movioAAgendado, cancelacionPendiente };
   });
 }
 
@@ -849,8 +853,10 @@ export async function agendarLlamadaAccion(entrada: z.input<typeof esquemaAgenda
     const datos = esquemaAgendar.parse(entrada);
     await exigirDealVisible(ctx, datos.dealId);
     await exigirSinCitaAgendada(db, datos.dealId);
+    // Solo la escritura va dentro del aviso de reserva (ticket 530); las citas reemplazadas se cancelan después.
     const resultado = await avisandoReservaSinRegistrar(db, async (anotarReserva) =>
-      agregarLlamada(db, ctx.actor, { dealId: datos.dealId, notas: datos.notas, ...await citaElegida(db, datos.dealId, datos.horaElegida, { anotarReserva }) }));
+      agregarLlamadaSinCalendly(db, ctx.actor, { dealId: datos.dealId, notas: datos.notas, ...await citaElegida(db, datos.dealId, datos.horaElegida, { anotarReserva }) }));
+    await cancelarCitasReemplazadas(db, resultado.citasACancelar);
     return { movioAAgendado: resultado.movioAAgendado };
   });
 }

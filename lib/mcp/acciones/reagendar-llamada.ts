@@ -106,7 +106,7 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
     const escrito = await reagendarLlamadaSinCalendly(
       db,
       actor,
-      { callId: objetivo.llamadaId, notas: objetivo.notas, ...await citaElegida(db, objetivo.id, horaElegida, opciones) },
+      { callId: objetivo.llamadaId, notas: objetivo.notas, ...await citaElegida(db, objetivo.id, horaElegida, { anotarReserva: opciones.anotarReserva, reagenda: true }) },
       undefined,
       { origen: "mcp" },
     );

@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { eventoParaAgendar, horarioDelEvento, horasDisponibles, reservarCita, type CitaReservada, type HorarioDeEvento } from "@/lib/calendly/escritura";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
+import { huellaDeCita } from "@/lib/calendly/huella";
 import { calls, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -65,6 +66,10 @@ export interface ReservaAceptada {
   dealId: string;
   /** La hora pedida: Calendly reserva exactamente esa. */
   fecha: Date;
+  /** El invitado de Calendly, nulo si no se alcanzó a leer el cuerpo de la reserva. */
+  uuidInvitado: string | null;
+  /** Reemplaza una cita agendada: la anterior sigue activa en Calendly hasta que el webhook registre la nueva. */
+  reagenda: boolean;
 }
 export type AnotarReserva = (reserva: ReservaAceptada) => void;
 
@@ -80,15 +85,19 @@ export class ReservaSinRegistrar extends ErrorDeApp {
 
 /**
  * ¿El CRM sí tiene la cita en el deal? Pasa si la escritura respondió error después de su commit, o si el webhook
- * ya la colgó: entonces la reserva no es el problema y sale el error original. Si la base no contesta, se asume
- * que no.
+ * ya la colgó: entonces la reserva no es el problema y sale el error original. Se pregunta por la huella del
+ * invitado; por la fecha solo si el cuerpo de la reserva no se pudo leer (al reagendar a la misma hora la cita
+ * vieja sigue agendada tras el rollback y la fecha daría un falso sí). Si la base no contesta, se asume que no.
  */
 async function citaRegistradaEnElDeal(db: Db, reserva: ReservaAceptada): Promise<boolean> {
   try {
+    const misma = reserva.uuidInvitado
+      ? eq(calls.huellaFila, huellaDeCita(reserva.uuidInvitado))
+      : and(eq(calls.fechaAgenda, reserva.fecha), eq(calls.resultado, "agendada"));
     const [fila] = await db
       .select({ id: calls.id })
       .from(calls)
-      .where(and(eq(calls.dealId, reserva.dealId), eq(calls.fechaAgenda, reserva.fecha), eq(calls.resultado, "agendada"), vigente(calls)));
+      .where(and(eq(calls.dealId, reserva.dealId), misma, vigente(calls)));
     return fila != null;
   } catch {
     return false;
@@ -117,7 +126,7 @@ export async function avisandoReservaSinRegistrar<T>(
       await dejarNotaDelSistema(
         db,
         reserva.dealId,
-        `La cita de Calendly del ${fechaHoraEnBogota(reserva.fecha)} quedó reservada, pero el CRM no la había registrado cuando falló la escritura. Calendly avisa y se registra sola; si en unos minutos no aparece en el deal, ese aviso no llegó: revisa la cita en Calendly antes de agendar otra.`,
+        `La cita de Calendly del ${fechaHoraEnBogota(reserva.fecha)} quedó reservada, pero el CRM no la había registrado cuando falló la escritura. Calendly avisa y se registra sola; si en unos minutos no aparece en el deal, ese aviso no llegó: revisa la cita en Calendly antes de agendar otra.${reserva.reagenda ? " La cita anterior sigue activa en Calendly hasta que ese aviso registre la nueva." : ""}`,
         opciones.origen ?? "app",
       );
     } catch (falla) {
@@ -132,7 +141,7 @@ export async function reservarParaDeal(
   db: Db,
   dealId: string,
   fecha: Date,
-  opciones: { anotarReserva: AnotarReserva },
+  opciones: { anotarReserva: AnotarReserva; reagenda?: true },
 ): Promise<CitaReservada> {
   const invitado = await invitadoDelDeal(db, dealId);
   const evento = await eventoParaAgendar(db, dealId);
@@ -142,7 +151,7 @@ export async function reservarParaDeal(
     invitado,
     conLocation: evento.conLocation,
     tracking: evento.tracking,
-    alAceptar: () => opciones.anotarReserva({ dealId, fecha }),
+    alAceptar: (uuidInvitado) => opciones.anotarReserva({ dealId, fecha, uuidInvitado, reagenda: opciones.reagenda ?? false }),
   });
 }
 
@@ -173,7 +182,7 @@ export async function citaElegida(
   db: Db,
   dealId: string,
   horaElegida: HoraElegida,
-  opciones: { anotarReserva: AnotarReserva },
+  opciones: { anotarReserva: AnotarReserva; reagenda?: true },
 ): Promise<{ cita: CitaReservada } | { fechaAgenda: Date; linkCalendly?: string }> {
   const elegida = resolverHoraElegida(horaElegida);
   if (horaElegida.tipo === "calendly") return { cita: await reservarParaDeal(db, dealId, elegida.fecha, opciones) };

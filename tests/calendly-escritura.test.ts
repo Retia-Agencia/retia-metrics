@@ -195,7 +195,8 @@ describe("API de escritura", () => {
       .mockResolvedValueOnce(json(201, { resource: { uri: "https://api.calendly.com/invitees/INV", event: "https://api.calendly.com/scheduled_events/EV" } }))
       .mockResolvedValueOnce(json(500, { message: "Internal error" }));
     await expect(reservarCita("token", { ...datos, alAceptar: aceptada }, conGetCaido)).rejects.toThrow("Internal error");
-    expect(aceptada).toHaveBeenCalledTimes(1);
+    // Primero sin el invitado (al 2xx) y luego con él, leído del cuerpo antes de pedir el evento.
+    expect(aceptada.mock.calls).toEqual([[null], ["INV"]]);
 
     const rechazada = vi.fn();
     const conHoraOcupada = vi.fn().mockResolvedValueOnce(json(400, { message: "The selected time is not available" }));
