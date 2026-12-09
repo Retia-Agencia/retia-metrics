@@ -3,7 +3,7 @@ id: 537
 etapa: mi-espacio
 serves: "Mani, 9-dic: arreglar lo que venía de antes · ticket 201 (novedades de Calendly) · ticket 223 (número sin ver)"
 depends: [201, 222, 223]
-status: en curso  # 9-dic
+status: done  # 9-dic: PR #268 mergeado
 ---
 
 # 537 · Abrir el deal marca vistas sus novedades de Calendly
@@ -27,4 +27,5 @@ El chip «Cambio en Calendly» sigue listando leídas y no leídas, como hoy; lo
 - [x] Abrir la ficha marca vistas las novedades propias del deal y no toca las de otro usuario, otro deal u otro programa,
       ni las de una sesión en «Ver como» (test).
 - [x] La razón de `marcar_novedad_vista` en `lib/mcp/cobertura.ts` dice que la app la marca al abrir el deal.
-- [ ] En main con CI verde y revisión de Codex.
+- [x] En main con CI verde y revisión de Codex (PR #268, 0583e767). Codex halló que los tests de la ficha no simulaban la
+      función nueva; quedó simulada y con test de «Ver como» en `tests/alcance-deals.test.ts`.

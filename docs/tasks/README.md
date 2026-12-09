@@ -779,8 +779,8 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [ ] | 533 | [Deals carga por columna y monta solo lo visible](./533-deals-carga-por-columna.md) | 526, 528 | en main · 9-dic · PR #264: primera página de 40 por columna con cifras de la columna entera, el resto al bajar, columnas virtualizadas; la página del MCP busca también por teléfono y cédula · recorrido local hecho · producción 9-dic: 59 tarjetas montadas de 2.204, 1.791 nodos, documento de 420 KB · falta el p95 del servidor |
 | [x] | 534 | [Próxima cohorte se retira: pasar de ciclo es cambiar el SKU](./534-proxima-cohorte-se-retira.md) | 512, 525 | done · 9-dic · PR #266 · 0181 aplicada en producción · ADR 0153: sin pendiente, pantalla ni herramientas; Cambiar SKU o Seguimiento si el ciclo no existe |
 | [x] | 535 | [Código muerto y textos del modelo viejo de cohortes](./535-codigo-muerto-tras-skus.md) | 534 | done · 9-dic · PR #267 · archivos, acciones y campos sin lector; textos que piden crear o activar una cohorte |
-| [ ] | 536 | [El esquema publicado del MCP solo describe; el servidor valida](./536-esquema-publicado-tolerante.md) | 529 | en curso · 9-dic · sin required, enum ni restricciones; todo tipo admite null |
-| [ ] | 537 | [Abrir el deal marca vistas sus novedades de Calendly](./537-novedad-calendly-vista-al-abrir.md) | 201, 222, 223 | en curso · 9-dic · el número sin ver de Mi espacio no bajaba desde el 222 |
+| [x] | 536 | [El esquema publicado del MCP solo describe; el servidor valida](./536-esquema-publicado-tolerante.md) | 529 | done · 9-dic · PR #269 · sin required, enum ni restricciones; todo tipo admite null |
+| [x] | 537 | [Abrir el deal marca vistas sus novedades de Calendly](./537-novedad-calendly-vista-al-abrir.md) | 201, 222, 223 | done · 9-dic · PR #268 · el número sin ver de Mi espacio no bajaba desde el 222 |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)
 

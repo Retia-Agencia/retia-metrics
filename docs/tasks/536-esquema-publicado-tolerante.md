@@ -3,7 +3,7 @@ id: 536
 etapa: mcp
 serves: "Mani, 9-dic: que un cambio de salida del MCP no obligue a todo el equipo a reconectar · docs/mcp.md §5 · sigue al 529"
 depends: [529]
-status: en curso  # 9-dic
+status: done  # 9-dic: PR #269 mergeado; los clientes conectados antes del deploy reconectan una vez
 ---
 
 # 536 · El esquema publicado del MCP solo describe; el servidor es el que valida
@@ -38,4 +38,7 @@ siempre (acumula basura en cada salida); revocar tokens en cada deploy (obliga a
 - [x] Test de `tools/list`: ningún esquema de salida tiene `additionalProperties:false`, `required`, `enum`, `const` ni
       restricciones de valor, y todo nodo con `type` admite `null`. Un enum conserva sus valores en la descripción.
 - [x] docs/mcp.md §5 dice qué sigue rompiendo (solo el cambio de tipo) y la regla del campo nuevo.
-- [ ] En main con CI verde y revisión de Codex. Los clientes reconectan una sola vez después del deploy.
+- [x] En main con CI verde y revisión de Codex (PR #269, 7ec8d83e). La adversarial halló que las tuplas fijas seguían
+      publicando `items:false`; también se quitan `additionalItems`, `unevaluatedItems` y `unevaluatedProperties` en
+      `false`. Excepción del SDK: la raíz de una salida objeto se publica `type:"object"` (con null la envolvería en
+      `{result}`). Los clientes reconectan una sola vez después del deploy.
