@@ -94,7 +94,8 @@ export function DialogoAnotar({
             />
           </Campo>
 
-          <fieldset className="space-y-2">
+          {/* Sin pendientes que ofrecer en esta etapa, «Ninguno» sería la única opción: no se muestra (ADR 0153). */}
+          {ofrecidos.length > 0 ? <fieldset className="space-y-2">
             <legend className="text-xs font-medium text-muted-foreground">Próximo paso</legend>
             <Opcion valor="ninguno" eleccion={eleccion} onElegir={setEleccion}>Ninguno</Opcion>
             {ofrecidos.includes("seguimiento") ? (
@@ -106,7 +107,7 @@ export function DialogoAnotar({
             {ofrecidos.includes("reagenda") && tieneCitaViva ? (
               <p className="text-sm text-muted-foreground">Esta cita se resuelve desde Resultado, en la llamada.</p>
             ) : null}
-          </fieldset>
+          </fieldset> : null}
 
           {eleccion === "seguimiento" ? (
             <Campo etiqueta="Fecha del próximo contacto" ayuda="El comentario es la razón del seguimiento.">

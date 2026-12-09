@@ -44,7 +44,9 @@ Medido el 9-dic en producción: el flujo se usó una vez en toda la historia (1 
 
 ## Consecuencias
 
-- El deal que esperaba se resuelve antes de la migración con la misma regla: su SKU C3 pasa al SKU C4.
+- El deal que esperaba se resolvió el 9-dic-2026, antes de retirar el código, con el flujo viejo de asignar destino
+  (deja el SKU en C4 y limpia el pendiente). Cambiar SKU no limpia `deals.pendiente`, así que la migración solo se
+  aplica tras verificar 0 filas con `proxima_cohorte`; si quedara alguna, falla entera y no cambia nada.
 - Un closer que oye «quiero la próxima cohorte» abre la ficha y cambia el SKU; si el ciclo no existe, deja Seguimiento.
 - Las notas del sistema y el `change_log` que dicen «Próxima cohorte» o «Esperando cohorte» no se reescriben: son
   historia. La ficha los sigue mostrando con su nombre.
