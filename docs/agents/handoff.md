@@ -31,8 +31,8 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 - **Lo que el equipo debe saber:** cada cliente del MCP conectado antes de estos deploys se reconecta una vez (cambió el
   esquema de salida). Las reservas de Calendly no se cancelan nunca desde el CRM si el guardado falla: la persona ve que la
   cita sí quedó y el deal recibe una nota; el webhook la registra.
-- **528 queda en main:** el 16-dic medir el p95 de `resumen_del_hub` en producción y anotarlo en el ticket, con la
-  consulta de `mcp_llamadas` que deja el ticket. `students`, `cartera_vencida` y `bandeja` paginan en memoria por decisión
+- **528 queda en main:** el 16-dic medir el p95 de `resumen_del_hub` en producción y anotarlo en el ticket: lo hace
+  la tarea programada `medir-p95-528` (16-dic 9:00, pedida por Mani), con la consulta que deja el ticket. `students`, `cartera_vencida` y `bandeja` paginan en memoria por decisión
   del ADR 0152: leen con la función de su pantalla; se revisa si la bandeja pasa de 10.000 filas de atención o su p95 de 3 s.
 - **Regla nueva del MCP:** toda herramienta corre por `ejecutarHerramienta` (`lib/mcp/herramientas/index.ts`), que pone la
   memoria por llamada a las de solo lectura; los tests de paridad pasan por ahí. Toda clave de `unaVezPorSolicitud` lleva
