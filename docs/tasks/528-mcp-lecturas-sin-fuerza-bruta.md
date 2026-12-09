@@ -3,7 +3,7 @@ id: 528
 etapa: mcp
 serves: "restricciones.md (escala real, diseña para diez veces) · docs/mcp.md §4 regla 7 (listas largas se paginan en SQL) · pedido de Mani del 9-dic: todo el equipo usará el MCP y no puede estar hecho a fuerza bruta"
 depends: [526]
-status: en main  # 9-dic: PR #260 mergeado; faltan el p95 en producción (16-dic) y el ADR de las tres listas en memoria
+status: en main  # 9-dic: PR #260 mergeado y ADR 0152; solo falta el p95 en producción (16-dic)
 ---
 
 # 528 · Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo
@@ -45,8 +45,10 @@ peticiones.
 ## Done cuando
 - [x] Desglose de consultas de `resumen_del_hub` por cargador anotado aquí, antes y después.
 - [x] `resumen_del_hub` sin consultas idénticas y con el tope del guardián fijado con lo medido.
-- [ ] `students`, `cartera_vencida`, `bandeja` y `consultar_hechos` por SKU paginan en SQL; sus tests de paginación siguen verdes.
-  `consultar_hechos` por SKU sí; las otras tres no (ver Avance: su elegibilidad y su orden viven en TypeScript).
+- [x] `students`, `cartera_vencida`, `bandeja` y `consultar_hechos` por SKU paginan en SQL; sus tests de paginación siguen verdes.
+  **9-dic: `consultar_hechos` por SKU pagina en SQL (#260). Las otras tres no, por decisión del ADR 0152:** leen con la
+  función de su pantalla para no tener una segunda definición; su costo en consultas es fijo y tiene tope, y el ADR fija
+  cuándo revisarlo (bandeja con más de 10.000 filas de atención o p95 de más de 3 s).
 - [x] Paridad con el Hub verde en el CI (#260, 9-dic, medida con la memoria de producción).
 - [ ] Una semana después del merge, p95 de `resumen_del_hub` en producción medido y anotado aquí.
 
@@ -128,4 +130,13 @@ peticiones.
     `diasConGastoDeLaUnion:`: tras sincronizar, la misma llamada seguía leyendo el gasto de antes.
   - **Guardián ampliado:** `resumen_del_hub` como closer 79, `ficha_de_deal` (closer) 48, `tablero_de_deals` 20,
     `mis_cifras` (closer) 41; medidas sin cambio de código, sin idénticas y sin N+1.
-- **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge.
+- **9-dic, producción justo después del deploy de #260** (`mcp_llamadas`, una llamada por caso, en frío): `resumen_del_hub`
+  hizo 79 consultas en LiderArte (31 leads), 84 y 96 a 97 en Comunicarte y Tactical Investor (más de mil leads cada uno),
+  contra la mediana de 207 y el máximo de 470 de antes. El costo no crece con el tamaño del programa; la diferencia sale de
+  las ramas que activan los datos reales (más cohortes y cuentas de pauta que la siembra del guardián). Duración: de 0,4 a
+  2,4 s. Abono por SKU de Comunicarte en noviembre: 22.384 USD, igual a la caja del Hub.
+- **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge (16-dic). Consulta, solo lectura:
+  `select herramienta, count(*), percentile_cont(0.5) within group (order by duracion_ms)::int, percentile_cont(0.95) within
+  group (order by duracion_ms)::int, max(consultas) from mcp_llamadas where creado_en > '2026-12-09 06:50:00+00' group by 1;`
+  Se cierra si `resumen_del_hub` tiene al menos 20 llamadas, p95 menor que 6,8 s y no más de 120 consultas, y `bandeja`
+  queda en 3 s o menos de p95 (disparador del ADR 0152).
