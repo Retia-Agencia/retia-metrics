@@ -136,7 +136,7 @@ export async function marcarNovedadesCalendlyDelDealVistas(
         isNull(notificacionesCalendly.leidaEn),
       ),
     )
-    .returning();
+    .returning({ id: notificacionesCalendly.id });
   return filas.length;
 }
 
