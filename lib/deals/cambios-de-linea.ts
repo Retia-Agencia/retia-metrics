@@ -1,0 +1,155 @@
+import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { abonos, cohorts, dealActividades, dealLineas, deals, skus } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
+import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
+import { ErrorDeApp } from "@/lib/errors";
+import { saldosDeLineas } from "@/lib/queries/saldo";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { anularAbonoVigente } from "./abonos";
+import { congelarComisionDeLineas } from "./comision-de-linea";
+import { recalcularEtapaTrasAnularAbono } from "./etapa-por-abonos";
+import { insertarLinea, lineaVigente, recalcularDealPorLineas, type Actor, type FilaDeal } from "./lineas";
+import { reajustarFechaLimiteAlInicio } from "./pago";
+
+// Piso más alto del núcleo de dinero: coordina líneas, abonos, comisión y etapa; nadie de ese núcleo lo importa.
+
+export async function actualizarVentaTrasCambiarLineas(tx: Db, dealId: string, actor: Actor): Promise<boolean> {
+  const [conteo] = await tx.select({ total: sql<number>`count(*)::int` }).from(abonos)
+    .where(and(eq(abonos.dealId, dealId), vigente(abonos)));
+  if (Number(conteo?.total ?? 0) === 0) return false;
+
+  const [deal] = await tx.select().from(deals)
+    .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
+  if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
+  await congelarComisionDeLineas(tx, dealId, actor);
+  await recalcularEtapaTrasAnularAbono(tx, deal, actor.origen ?? "app");
+  return true;
+}
+
+const esquemaCambiarSkuDeLinea = z.object({
+  lineaId: z.string().uuid("La línea no es válida."),
+  skuId: z.string().uuid("El SKU no es válido."),
+  motivo: z.string().trim().min(1, "El motivo es obligatorio."),
+  abonos: z.enum(["pasar", "descartar"]),
+});
+
+/** Reemplaza una línea conservando la fuente de verdad en líneas, abonos y derivados. */
+export async function cambiarSkuDeLinea(tx: Db, entrada: {
+  deal: FilaDeal;
+  lineaId: string;
+  skuId: string;
+  motivo: string;
+  abonos: "pasar" | "descartar";
+} & Actor) {
+  const validacion = esquemaCambiarSkuDeLinea.safeParse(entrada);
+  if (!validacion.success) {
+    throw new ErrorDeApp(validacion.error.issues[0]?.message ?? "El cambio de SKU no es válido.", 422);
+  }
+  const datos = validacion.data;
+  const vieja = await lineaVigente(tx, entrada.deal.id, datos.lineaId);
+  if (datos.skuId === vieja.skuId) throw new ErrorDeApp("La línea ya tiene ese SKU.", 422);
+  const [origen] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo })
+    .from(skus)
+    .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
+    .where(eq(skus.id, vieja.skuId));
+  if (!origen) throw new ErrorDeApp("El SKU anterior no existe.", 409);
+
+  // Sin reajuste intermedio: con la vieja y la nueva vigentes a la vez, el tope sería el inicio más temprano de
+  // las dos y podría bajar una fecha que el SKU nuevo sí admite. Se reajusta una vez, al final.
+  const nueva = await insertarLinea(tx, { ...entrada, skuId: datos.skuId });
+  const [destino] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo })
+    .from(skus)
+    .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
+    .where(eq(skus.id, nueva.skuId));
+  if (!destino) throw new ErrorDeApp("El SKU nuevo no existe.", 409);
+
+  const pagos = await tx.select({ id: abonos.id }).from(abonos)
+    .where(and(eq(abonos.lineaId, vieja.id), vigente(abonos)));
+  for (const pago of pagos) {
+    if (datos.abonos === "pasar") {
+      await editarConRastro(
+        {
+          db: tx, tabla: abonos, nombreTabla: "abonos", actorId: entrada.actorId,
+          etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", reversionId: entrada.reversionId,
+        },
+        pago.id,
+        { lineaId: nueva.id },
+      );
+    } else {
+      if (!entrada.actorId) throw new Error("Descartar abonos exige un actor.");
+      await anularAbonoVigente(tx, {
+        abonoId: pago.id,
+        motivo: datos.motivo,
+        actorId: entrada.actorId,
+        etiqueta: entrada.etiqueta,
+        origen: entrada.origen,
+        reversionId: entrada.reversionId,
+      });
+    }
+  }
+  await anularLineaSinReajuste(tx, { ...entrada, lineaId: vieja.id });
+
+  // Ya con la línea nueva y la vieja anulada: el tope es el inicio de clases del deal, el más temprano de sus SKUs.
+  const reajuste = await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, entrada);
+  const fechaLimiteAjustada = reajuste?.nueva ?? null;
+
+  const notaAbonos = pagos.length > 0
+    ? ` Abonos ${datos.abonos === "pasar" ? "pasados" : "descartados"}.`
+    : "";
+  const notaFecha = fechaLimiteAjustada
+    ? ` La fecha límite de pago pasó de ${reajuste!.anterior} a ${fechaLimiteAjustada}, el inicio de clases.`
+    : "";
+  await crearConRastro(
+    {
+      db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: entrada.actorId,
+      etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", reversionId: entrada.reversionId,
+    },
+    {
+      dealId: entrada.deal.id,
+      tipo: "nota",
+      userId: entrada.actorId,
+      nota: `Cambio de SKU: ${origen.codigo} (${origen.ciclo}) → ${destino.codigo} (${destino.ciclo}).${notaAbonos} ${datos.motivo}${notaFecha}`,
+    },
+  );
+  await actualizarVentaTrasCambiarLineas(tx, entrada.deal.id, entrada);
+  return { linea: nueva, fechaLimiteAjustada };
+}
+
+/** Anula una línea (y sus abonos) y reajusta la fecha límite al inicio de clases que queda. */
+export async function anularLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
+  await anularLineaSinReajuste(tx, entrada);
+  await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, entrada);
+}
+
+async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
+  if (!entrada.actorId) throw new Error("Anular una línea exige un actor.");
+  const linea = await lineaVigente(tx, entrada.deal.id, entrada.lineaId);
+  // ADR 0137 §10 (enmienda 6-dic, ticket 510): anular la línea anula sus abonos, como anular un deal (ADR 0026).
+  // Sin esto el abono quedaba colgado de una línea anulada: fuera de Recaudado y dentro de Entró a caja.
+  const pagos = await tx.select({ id: abonos.id }).from(abonos)
+    .where(and(eq(abonos.lineaId, linea.id), vigente(abonos)));
+  for (const pago of pagos) {
+    await anularAbonoVigente(tx, {
+      abonoId: pago.id, motivo: "Se anuló su línea", actorId: entrada.actorId,
+      etiqueta: entrada.etiqueta, origen: entrada.origen, reversionId: entrada.reversionId,
+    });
+  }
+  await editarConRastro(
+    {
+      db: tx, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: entrada.actorId,
+      etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", reversionId: entrada.reversionId,
+    },
+    linea.id, { anuladaEn: new Date(), anuladaPor: entrada.actorId },
+  );
+  await recalcularDealPorLineas(tx, entrada.deal.id, entrada);
+  await recalcularEtapaTrasAnularAbono(tx, entrada.deal, entrada.origen ?? "app");
+}
+
+export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
+  const saldo = (await saldosDeLineas(tx, [entrada.deal.id])).get(entrada.lineaId);
+  if (saldo && saldo.abonosVigentes > 0) {
+    throw new ErrorDeApp("Una línea con abonos no se puede quitar; anúlala.", 409);
+  }
+  return anularLinea(tx, entrada);
+}

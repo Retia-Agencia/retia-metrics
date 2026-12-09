@@ -47,7 +47,7 @@ import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { cicloDelDeal } from "@/lib/queries/deal-en-ciclo";
 import { dineroDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { SaldoDeLinea } from "@/lib/queries/saldo";
-import { esLineaVendida } from "@/lib/deals/lineas";
+import { esLineaVendida } from "@/lib/deals/linea-vendida";
 import { grupoDeCitas, tasasDelAlcance, type TasasDelGrupo } from "@/lib/queries/tasas-del-grupo";
 import { razonVacia, type RazonConCobertura } from "@/lib/cobertura";
 import { citaMarcadaConfirmadaSql } from "@/lib/deals/confirmacion-de-cita";
