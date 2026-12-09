@@ -126,6 +126,10 @@ export async function agrupar<D extends DimensionAbono>(db: Db, opciones: Consul
   return await aplicarPagina(consultaAgrupada(db, opciones), opciones.pagina);
 }
 
+export async function contarGrupos<D extends DimensionAbono>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaAbono>): Promise<number> {
+  return totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined }));
+}
+
 export async function listar<D extends DimensionAbono = DimensionAbono>(db: Db, opciones: ConsultaDeLista<D, D | "monto">): Promise<ListaPaginada<FilaAbono>> {
   const construir = () => db.select({ abonoId: abonos.id, dealId: abonos.dealId, ...dimensiones, monto: sql<number>`${abonos.monto}::float8` })
     .from(abonos).innerJoin(deals, and(eq(deals.id, abonos.dealId), incluyendoAnulados(deals)))

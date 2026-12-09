@@ -210,6 +210,13 @@ export async function agruparDeProgramas<D extends DimensionAgenda>(
     repartirPorPrograma(faltantes, await consultaAgrupada(db, faltantes, opciones) as Array<FilaAgrupada<D> & { programId: string }>));
 }
 
+export async function contarGrupos<D extends DimensionAgenda>(db: Db, opciones: ConsultaAgendaAgrupada<D>): Promise<number> {
+  return unaVezPorSolicitud(db, claveDe("contarGruposDeAgendas", opciones.programId, opciones.rango.desde,
+    opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.creadaHasta,
+    opciones.soloPrimeraCita ?? false), () =>
+    totalDeConsulta(db, consultaAgrupada(db, [opciones], { ...opciones, pagina: undefined })));
+}
+
 export async function listar<D extends DimensionAgenda = DimensionAgenda>(
   db: Db,
   opciones: ConsultaAgendaLista<D>,
