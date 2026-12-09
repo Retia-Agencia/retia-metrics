@@ -134,7 +134,7 @@ describe.skipIf(!medir)("herramientas MCP a 10x del volumen actual", () => {
     const casos: Array<{ nombre: string; ejecutar: () => Promise<unknown> }> = [
       { nombre: "buscar_leads", ejecutar: () => buscarLeadsMcp.ejecutar(contexto(), { programa: "mcp-volumen-a", q: "", pagina: 1 }) },
       { nombre: "tablero_de_deals", ejecutar: () => tableroDeDealsMcp.ejecutar(contexto(), tableroDeDealsMcp.entrada.parse({ programa: "mcp-volumen-a" })) },
-      { nombre: "bandeja", ejecutar: () => bandejaMcp.ejecutar(contexto(), { programa: "mcp-volumen-a" }) },
+      { nombre: "bandeja", ejecutar: () => bandejaMcp.ejecutar(contexto(), bandejaMcp.entrada.parse({ programa: "mcp-volumen-a" })) },
       { nombre: "cartera_vencida", ejecutar: () => carteraVencidaMcp.ejecutar(contexto(), { programa: "mcp-volumen-a" }) },
       { nombre: "ficha_de_lead", ejecutar: () => fichaDeLeadMcp.ejecutar(contexto(), fichaDeLeadMcp.entrada.parse({ programa: "mcp-volumen-a", id: leadId })) },
       { nombre: "ficha_de_deal", ejecutar: () => fichaDeDealMcp.ejecutar(contexto(), { programa: "mcp-volumen-a", id: dealId }) },

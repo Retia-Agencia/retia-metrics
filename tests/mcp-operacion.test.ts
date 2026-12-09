@@ -267,7 +267,7 @@ describe("herramientas MCP de operación", () => {
   it("bandeja conserva el alcance y las secciones de la composición de página", async () => {
     const ctx = contexto(closerId, "closer");
     const directo = await bandejaParaActor(db, programaA, ctx.session, "closer");
-    const salida = await bandejaMcp.ejecutar(ctx, { programa: "operacion-a" });
+    const salida = await bandejaMcp.ejecutar(ctx, bandejaMcp.entrada.parse({ programa: "operacion-a" }));
     const llamadas = salida.estructurado.llamadas_por_registrar as { id_del_deal: string; enlace: string }[];
     expect(llamadas.map((fila) => fila.id_del_deal)).toEqual(directo!.inbox.llamadasDeHoy.map((fila) => fila.dealId));
     expect(llamadas[0]?.enlace).toMatch(`/p/operacion-a/deals/${dealId}`);
