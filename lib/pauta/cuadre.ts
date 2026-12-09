@@ -7,7 +7,7 @@ import {
   programs,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { sumarDias } from "@/lib/dias-habiles";
+import { diasDelRango, sumarDias } from "@/lib/dias-habiles";
 import type { TokensMeta } from "@/lib/integraciones";
 import { gastoDiarioDeCuenta } from "./meta-api";
 import { mensajeSeguroDePauta, type FetchMeta } from "./sincronizar";
@@ -33,19 +33,13 @@ export interface DescuadreDePauta {
   gastoCrm: string;
 }
 
-function diasEntre(desde: string, hasta: string): string[] {
-  const dias: string[] = [];
-  for (let fecha = desde; fecha <= hasta; fecha = sumarDias(fecha, 1)) dias.push(fecha);
-  return dias;
-}
-
 export async function cuadrarPauta(
   db: Db,
   args: { tokens: TokensMeta; hoy: string; f?: FetchMeta },
 ): Promise<ResumenCuadrePauta> {
   const desde = [sumarDias(args.hoy, -30), PRIMER_DIA_CUADRE].sort().at(-1)!;
   const hasta = sumarDias(args.hoy, -1);
-  const dias = diasEntre(desde, hasta);
+  const dias = diasDelRango(desde, hasta);
   const cuentas = (await db.select().from(cuentasPublicitarias))
     .filter((cuenta) => args.tokens.has(cuenta.programId));
   const resultados = await Promise.allSettled(cuentas.map(async (cuenta) => {

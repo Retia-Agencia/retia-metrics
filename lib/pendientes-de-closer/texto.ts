@@ -1,3 +1,4 @@
+import { diaCortoConSemanaEnBogota, horaEnBogota, mediodiaDeBogota } from "@/lib/format";
 import type { VentanaPendientes } from "./contrato";
 
 export type TipoPendienteCloser = "sin_resultado" | "sin_comprobante" | "sin_grain" | "reagenda" | "vencidos" | "nuevos";
@@ -29,18 +30,15 @@ export interface DatosTextoPendientes {
   enlaces: { programa: string; url: string }[];
 }
 
-const DIA = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "short", day: "2-digit", month: "short" });
-const HORA = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hour12: false });
-
 function fechaComoDate(fecha: Date | string | null): Date | null {
   if (fecha === null) return null;
-  return fecha instanceof Date ? fecha : new Date(`${fecha}T12:00:00-05:00`);
+  return fecha instanceof Date ? fecha : mediodiaDeBogota(fecha);
 }
 
 function fechaCorta(fecha: Date | string | null): string {
   const valor = fechaComoDate(fecha);
   if (!valor) return "fecha pendiente";
-  return DIA.format(valor).replaceAll(".", "").replace(" de ", "-");
+  return diaCortoConSemanaEnBogota(valor).replaceAll(".", "").replace(" de ", "-");
 }
 
 export interface RapidoPendiente {
@@ -120,7 +118,7 @@ function nombreDePila(nombre: string): string {
 function textoDeLaTarde(datos: DatosTextoPendientes): string {
   const citas = datos.deals.flatMap((deal) => deal.pendientes
     .filter((p) => p.tipo === "sin_resultado")
-    .map((p) => `${deal.nombreLead} (${fechaComoDate(p.fecha) ? HORA.format(fechaComoDate(p.fecha)!) : "—"})`));
+    .map((p) => `${deal.nombreLead} (${fechaComoDate(p.fecha) ? horaEnBogota(fechaComoDate(p.fecha)!) : "—"})`));
   const sinGrain = datos.deals.flatMap((deal) => deal.pendientes
     .filter((p) => p.tipo === "sin_grain")
     .map(() => deal.nombreLead));

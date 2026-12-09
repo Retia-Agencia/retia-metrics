@@ -86,11 +86,6 @@ export function diaDe(iso: string): string {
   return fechaDeInstanteEnBogota(iso);
 }
 
-/** Dias de calendario entre dos dias `YYYY-MM-DD` (b - a). Aritmetica de calendario, sin zona. */
-export function diasEntre(a: string, b: string): number {
-  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
-}
-
 /** El numero de fila de la hoja (1 = encabezados) de la fila `i` de los datos. */
 export function filaDeLaHoja(i: number): number {
   return i + 2;

@@ -28,7 +28,8 @@ import type { RequisitoRevisado } from "@/lib/deals/mover-etapa";
 import { revisarMovimientoAccion } from "@/app/(app)/p/[programa]/deals/acciones";
 import type { FlechaCliente } from "./transiciones";
 import { camposDeDialogo } from "./transiciones";
-import { fechaDeInstanteEnBogota, fechaHoraEnBogota, hoyEnBogota, monto } from "@/lib/format";
+import { sumarDias } from "@/lib/dias-habiles";
+import { fechaHoraEnBogota, hoyEnBogota, monto } from "@/lib/format";
 import { proximoContactoSugerido } from "@/lib/deals/proximo-contacto";
 import { Campo, claseTextarea } from "./ficha/campos";
 import { FormularioAbono, datosInicialesDeAbono, type DatosFormularioAbono } from "./formulario-abono";
@@ -168,7 +169,7 @@ export function DialogoMover({
 }: DialogoMoverProps) {
   const campos = camposDeDialogo(flecha);
   const hoy = hoyEnBogota();
-  const manana = fechaDeInstanteEnBogota(new Date(new Date(`${hoy}T12:00:00-05:00`).getTime() + 86_400_000));
+  const manana = sumarDias(hoy, 1);
   // Solo arranca lleno lo que esta flecha pide: un dato que no se pide no viaja, porque
   // `moverEtapa` escribe todo lo que llega y pisaria el descuento o la fecha que ya tenia.
   // El descuento arranca VACIO por la misma razon: vacio no viaja y conserva el que el deal

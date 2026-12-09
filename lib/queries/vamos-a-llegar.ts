@@ -1,6 +1,6 @@
 import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
-import { diasHabilesEntre, esperadoLineal, metaDeHoy } from "@/lib/dias-habiles";
+import { diasHabilesEntre, esperadoLineal, metaDeHoy, ultimoDiaDelMes } from "@/lib/dias-habiles";
 import { alertasDelPrograma, type Alerta } from "@/lib/queries/alertas";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import {
@@ -94,12 +94,6 @@ export function celdaDeMeta(args: {
     proyeccion: args.proyeccion ?? null,
     tono,
   };
-}
-
-function ultimoDiaDelMes(mes: string): string {
-  const [anio, numero] = mes.split("-").map(Number);
-  const dia = new Date(Date.UTC(anio, numero, 0)).getUTCDate();
-  return `${mes}-${String(dia).padStart(2, "0")}`;
 }
 
 /** Lo ya leido de la base, sin reloj: lo que `armarVamosALlegar` necesita. */

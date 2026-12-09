@@ -1,6 +1,7 @@
 import type { Db } from "@/lib/db/tipos";
 import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
+import { medianocheDeBogota } from "@/lib/format";
 import { fichasDeLeads } from "@/lib/queries/ficha-lead";
 import { historiaDeDeals } from "@/lib/queries/ficha-deal";
 
@@ -74,7 +75,7 @@ export async function recorridoDeLeads(
         ...historia.abonos.map((abono): EventoDeRecorrido => ({
           leadId: ficha.id,
           dealId: deal.id,
-          fecha: new Date(`${abono.fecha}T00:00:00-05:00`),
+          fecha: medianocheDeBogota(abono.fecha),
           tipo: "abono",
           detalle: abono.nota ? `Abono: ${abono.nota}` : "Abono",
           anulado: abono.anuladoEn !== null,

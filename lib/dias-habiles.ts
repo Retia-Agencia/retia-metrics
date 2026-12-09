@@ -25,10 +25,10 @@ const partesEnBogota = new Intl.DateTimeFormat("en-CA", {
 });
 
 /**
- * Dia de calendario en Bogota como 'YYYY-MM-DD', venga string ISO o Date. Es la
- * unica definicion de "que dia es" del proyecto: el dashboard la usa sobre `new
- * Date()` para saber que es hoy sin depender de la zona del servidor (Vercel corre
- * en UTC, asi que a las 19:00 de Bogota ya seria manana).
+ * Dia de calendario en Bogota como 'YYYY-MM-DD', venga string ISO o Date. Un string ya es
+ * un dia (se recorta); un Date es un instante y se observa en Bogota, sin depender de la zona
+ * del servidor (Vercel corre en UTC, asi que a las 19:00 de Bogota ya seria manana).
+ * `fechaDeInstanteEnBogota` y `hoyEnBogota` de lib/format.ts delegan en esta funcion.
  */
 export function diaDeCalendario(fecha: FechaCalendario): string {
   if (typeof fecha === "string") return fecha.slice(0, 10);
@@ -53,6 +53,25 @@ export function aIso(ms: number): string {
 
 export function sumarDias(fecha: string, dias: number): string {
   return aIso(aUtc(fecha) + dias * MS_POR_DIA);
+}
+
+/** Dias de calendario de `desde` a `hasta`, con signo: negativo si `hasta` es anterior. */
+export function diasEntre(desde: string, hasta: string): number {
+  return Math.round((aUtc(hasta) - aUtc(desde)) / MS_POR_DIA);
+}
+
+/** Cada dia ISO de [desde, hasta], ambos extremos; vacio si `hasta` es anterior a `desde`. */
+export function diasDelRango(desde: string, hasta: string): string[] {
+  const dias: string[] = [];
+  const fin = aUtc(hasta);
+  for (let ms = aUtc(desde); ms <= fin; ms += MS_POR_DIA) dias.push(aIso(ms));
+  return dias;
+}
+
+/** El ultimo dia del mes de 'YYYY-MM' o 'YYYY-MM-DD'. */
+export function ultimoDiaDelMes(mes: string): string {
+  const [anio, numero] = mes.split("-").map(Number);
+  return aIso(Date.UTC(anio, numero, 0));
 }
 
 /** Día de la semana de una fecha ISO (0=domingo..6=sábado). */

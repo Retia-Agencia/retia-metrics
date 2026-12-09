@@ -3,7 +3,7 @@ import { and, eq, lt, lte, or, sql } from "drizzle-orm";
 import { cuentasPublicitarias, fotosPauta } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { diaCalendarioAnterior } from "@/lib/dias-habiles";
-import { fechaDeInstanteEnBogota, instanteDeBogota } from "@/lib/format";
+import { fechaDeInstanteEnBogota, horaEnBogota, instanteDeBogota } from "@/lib/format";
 import { objetivosDeCohortes } from "@/lib/catalogo/objetivos";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import {
@@ -81,16 +81,10 @@ function corteDeHora(dia: string, hora: number): Date {
 }
 
 function partesDeHoraEnBogota(instante: Date): { hora: number; minuto: number; texto: string } {
-  const partes = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Bogota",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(instante);
-  const mapa = Object.fromEntries(partes.map((parte) => [parte.type, parte.value]));
-  const hora = Number(mapa.hour);
-  const minuto = Number(mapa.minute);
-  return { hora, minuto, texto: `${mapa.hour}:${mapa.minute}` };
+  const texto = horaEnBogota(instante);
+  if (texto === null) throw new Error("No se pudo leer la hora de Bogotá.");
+  const [hora, minuto] = texto.split(":").map(Number);
+  return { hora, minuto, texto };
 }
 
 async function leerUmbral(db: Db, programId: string, hoy: string): Promise<{

@@ -12,7 +12,7 @@ import type { AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { vigente } from "@/lib/queries/vigente";
 import { esAtendidaSinGrain } from "@/lib/queries/sin-grain";
 import { novedadesCalendlyDeUsuario } from "@/lib/notificaciones-calendly/notificaciones";
-import { hoyEnBogota } from "@/lib/format";
+import { hoyEnBogota, medianocheDeBogota } from "@/lib/format";
 import { citaCuentaComoPorMarcar } from "@/lib/deals/resultados-de-llamada";
 import { fechaDeAbonoSinComprobantePorDeal } from "@/lib/deals/abono-sin-comprobante";
 
@@ -236,7 +236,7 @@ function valorDeFecha(f: Date | string | null): number {
   if (f == null) return Number.POSITIVE_INFINITY;
   if (f instanceof Date) return f.getTime();
   // 'YYYY-MM-DD': se compara como instante del día en Bogotá para un orden estable.
-  return new Date(`${f}T00:00:00-05:00`).getTime();
+  return medianocheDeBogota(f).getTime();
 }
 
 /** Desempate estable por dealId, para que el orden no dependa del azar. */

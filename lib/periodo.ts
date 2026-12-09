@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aUtc, lunesDe, sumarDias } from "@/lib/dias-habiles";
+import { diasEntre, lunesDe, sumarDias } from "@/lib/dias-habiles";
 import { esFecha } from "@/lib/rangos";
 import { diasHabilesEntre, esDiaHabil } from "@/lib/dias-habiles";
 import { fecha as formatearFecha } from "@/lib/format";
@@ -373,7 +373,7 @@ function mismoPuntoHabil(a: Rango, anterior: Rango): Rango | null {
       ancla: anterior.desde,
       cantidad: n,
       direccion: "adelante",
-      limiteEnDias: (aUtc(anterior.hasta) - aUtc(anterior.desde)) / 86_400_000,
+      limiteEnDias: diasEntre(anterior.desde, anterior.hasta),
     }),
   };
 }

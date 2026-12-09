@@ -44,6 +44,7 @@ import { categoriaDeUtm } from "@/lib/atribucion/canal";
 import { cargarEscalera, ESCALONES_QUE_PAGARON, GRUPOS_DE_CIERRE, esEscalon, esGrupoDeCierre, filtrarEscalera, type Escalon, type EnvioDeOrigen } from "@/lib/queries/escalera";
 import { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { cargarRoasDePauta, filtrarEnviosDePauta, type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
+import { diasEntre } from "@/lib/dias-habiles";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
 import type { TipoDeCierre, TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import { ventasConTipoDeCierreDelAlcance } from "@/lib/queries/tipo-de-cita";
@@ -791,11 +792,7 @@ function consultaDe(
 
 /** Edad y bucket de una fila, con la misma regla que el SQL de `camposDe`. */
 function edadYBucket(fecha: string, hoy: string): { antiguedad: number; bucket: string } {
-  const dia = (f: string) => {
-    const [a, m, d] = f.split("-").map(Number);
-    return Math.floor(Date.UTC(a, m - 1, d) / 86_400_000);
-  };
-  const antiguedad = Math.max(0, dia(hoy) - dia(fecha));
+  const antiguedad = Math.max(0, diasEntre(fecha, hoy));
   const bucket = antiguedad <= 7 ? "0-7" : antiguedad <= 30 ? "8-30" : antiguedad <= 90 ? "31-90" : ">90";
   return { antiguedad, bucket };
 }
@@ -1165,7 +1162,7 @@ async function leerMetricaDePauta(
   const envios = filtrarEnviosDePauta(vista.envios, filtros.nivel, filtros.idMeta);
   const filas: FilaDeMetrica[] = [];
   const base = (e: (typeof envios)[number], id: string, fecha: string, dealId: string | null, etapa: string | null): FilaDeMetrica => {
-    const antiguedad = Math.max(0, Math.round((Date.parse(`${filtros.hoy}T12:00:00-05:00`) - Date.parse(`${fecha}T12:00:00-05:00`)) / 86_400_000));
+    const antiguedad = Math.max(0, diasEntre(fecha, filtros.hoy));
     return { id, dealId, fecha, closer: null, claveCloser: "", etapa, antiguedad,
       bucket: antiguedad <= 7 ? "0-7" : antiguedad <= 30 ? "8-30" : antiguedad <= 90 ? "31-90" : ">90",
       moneda: null, monto: null, concepto: null, nota: null, cantidad: 1,

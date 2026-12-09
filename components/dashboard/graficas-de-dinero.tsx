@@ -4,7 +4,7 @@ import { Grafica } from "@/components/graficas/grafica";
 import { InterruptoresDeGrafica } from "@/components/graficas/interruptores";
 import { fecha, monto, num, usd } from "@/lib/format";
 import { nombreCorto } from "@/lib/vocabulario-metricas";
-import { sumarDias } from "@/lib/dias-habiles";
+import { diasEntre, sumarDias } from "@/lib/dias-habiles";
 import type { SeriesDeDinero, VentanaDeDinero } from "@/lib/queries/series-dinero";
 import type { VistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { urlDeLista } from "@/lib/queries/vista-metrica";
@@ -77,7 +77,7 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
   const etiquetas = tramos.map(etiquetaDeTramo);
   const cohorteA = vista.filtroDeCohorte.cohorteId;
   const cohorteB = vista.filtroDeCohorte.cohorteIdDeB;
-  const saltoB = b ? (Date.parse(b.rango.desde) - Date.parse(a.rango.desde)) / 86_400_000 : 0;
+  const saltoB = b ? diasEntre(a.rango.desde, b.rango.desde) : 0;
   const sufijoDePunto = (tramo: Tramo) => {
     if (config.paso === "dia") return `${config.forma === "acum" ? "hasta el " : ""}${diaCorto(tramo.desde)}`;
     if (config.paso === "semana") return `${config.forma === "acum" ? "hasta la " : ""}semana del ${diaCorto(tramo.desde)}`;

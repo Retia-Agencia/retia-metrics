@@ -7,7 +7,7 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { diaDeCalendario, esDiaHabil } from "@/lib/dias-habiles";
-import { hoyEnBogota } from "@/lib/format";
+import { hoyEnBogota, mediodiaDeBogota } from "@/lib/format";
 import {
   pendientesDelCloserEnPrograma,
   type PendienteDelCloser,
@@ -42,7 +42,7 @@ interface CitasAntiguasDePrograma {
 
 function fechaDePendiente(pendiente: PendienteDelCloser): Date {
   if (pendiente.fechaClave instanceof Date) return pendiente.fechaClave;
-  if (typeof pendiente.fechaClave === "string") return new Date(`${pendiente.fechaClave}T12:00:00-05:00`);
+  if (typeof pendiente.fechaClave === "string") return mediodiaDeBogota(pendiente.fechaClave);
   return pendiente.creadoEn;
 }
 

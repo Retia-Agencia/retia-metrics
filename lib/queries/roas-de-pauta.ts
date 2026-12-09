@@ -8,7 +8,7 @@ import { calls, deals, leads, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { citaPorVenirDeDealAbierto, citaSinResultado, noAsistio, ocurrio } from "@/lib/deals/resultados-de-llamada";
-import { diaDeCalendario } from "@/lib/dias-habiles";
+import { diaDeCalendario, diasEntre } from "@/lib/dias-habiles";
 import { arbolesDesdeObjetos } from "@/lib/pauta/arbol";
 import { objetosDePautaDeProgramas } from "@/lib/pauta/objetos-del-programa";
 import { diaCubierto, motivoDeGasto, type CoberturaDeGasto } from "@/lib/pauta/cobertura-de-gasto";
@@ -112,11 +112,9 @@ export interface VistaRoasDePauta {
 }
 
 
-function diasEntre(desde: string, hasta: string): number {
-  const partes = (v: string) => v.split("-").map(Number) as [number, number, number];
-  const [ad, md, dd] = partes(desde);
-  const [ah, mh, dh] = partes(hasta);
-  return Math.max(0, Math.round((Date.UTC(ah, mh - 1, dh) - Date.UTC(ad, md - 1, dd)) / 86_400_000));
+/** Dias de calendario de `desde` a `hasta`, sin bajar de 0. */
+function diasHasta(desde: string, hasta: string): number {
+  return Math.max(0, diasEntre(desde, hasta));
 }
 
 function renglonBase(nivel: NivelPauta, id: string | null, nombre: string, padreId: string | null): RenglonRoas {
@@ -131,7 +129,7 @@ function sumarEnvio(r: RenglonRoas, e: FilaPorEnvioPauta, hoy: string) {
   r.agendas += e.citas.length;
   r.shows += e.citas.filter((c) => ocurrio(c.resultado)).length;
   r.noShows += e.citas.filter((c) => noAsistio(c.resultado)).length;
-  const dias = diasEntre(e.diaEnvio, hoy);
+  const dias = diasHasta(e.diaEnvio, hoy);
   r.desdeDias = r.desdeDias === null ? dias : Math.min(r.desdeDias, dias);
   r.hastaDias = r.hastaDias === null ? dias : Math.max(r.hastaDias, dias);
   if (e.venta) {
@@ -580,7 +578,7 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
     const diasCierre = ventasPrograma.flatMap((v) => {
       const origen = fechaOrigen.get(v.dealId);
       return origen?.envioId && origen.createdAt
-        ? [diasEntre(diaDelEnvio({ fechaEnvio: origen.fechaEnvio, createdAt: origen.createdAt }), diaDeCalendario(v.dia))]
+        ? [diasHasta(diaDelEnvio({ fechaEnvio: origen.fechaEnvio, createdAt: origen.createdAt }), diaDeCalendario(v.dia))]
         : [];
     });
     const ventanaCierreDias = diasCierre.length >= 5 ? medianaDe(diasCierre) : null;

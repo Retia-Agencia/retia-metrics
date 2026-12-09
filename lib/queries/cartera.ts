@@ -4,6 +4,7 @@ import { inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
 import { fechaEfectivaDePago } from "@/lib/deals/pago";
+import { diasEntre } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { saldosDeDeals } from "@/lib/queries/saldo";
@@ -49,13 +50,6 @@ export interface CarteraVencida {
   vencidos: DealEnCartera[];
   /** Deals en Abonado con saldo y sin fecha de referencia alguna: ni vencidos ni al día. */
   sinFechaDeReferencia: number;
-}
-
-const MS_POR_DIA = 24 * 60 * 60 * 1000;
-
-/** Días de calendario entre dos `YYYY-MM-DD` (b - a). Sin zonas: se compara en UTC a medianoche. */
-function diasEntre(a: string, b: string): number {
-  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / MS_POR_DIA);
 }
 
 /**

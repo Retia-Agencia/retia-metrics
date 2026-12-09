@@ -1,4 +1,4 @@
-import { cop, horaEnBogota, instanteDeBogota, num, pct } from "@/lib/format";
+import { cop, horaEnBogota, instanteDeBogota, num, partesDelDiaEnBogota, pct } from "@/lib/format";
 import { rutaDePrograma } from "@/lib/nav";
 import { NOTA_SIN_ERRORES } from "@/lib/semaforo/semaforo";
 import { nombreCorto, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
@@ -207,15 +207,8 @@ function conteoDeColores(bloques: Bloque[]): string {
 export function fechaDeCierre(dia: string): string {
   const instante = instanteDeBogota(dia, "12:00");
   if (!instante) return dia;
-  const partes = new Intl.DateTimeFormat("es-CO", {
-    timeZone: "America/Bogota",
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-  }).formatToParts(instante);
-  const valor = (tipo: Intl.DateTimeFormatPartTypes) =>
-    partes.find((parte) => parte.type === tipo)?.value.replace(".", "") ?? "";
-  return `${valor("weekday")} ${valor("day")}-${valor("month")}`;
+  const { semana, dia: numero, mes } = partesDelDiaEnBogota(instante);
+  return `${semana} ${numero}-${mes}`;
 }
 
 export function enlaceAlHub(origen: string, slug: string): string {

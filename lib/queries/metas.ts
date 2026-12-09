@@ -3,7 +3,7 @@ import { db as dbDeLaApp } from "@/lib/db";
 import { cohorts, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
-import { diaDeCalendario, diaDeLaSemana, diasHabilesEntre, metaDeHoy, metaLineal } from "@/lib/dias-habiles";
+import { diaDeCalendario, diasHabilesEntre, lunesDe, metaDeHoy, metaLineal, sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
 import type { Rango } from "@/lib/queries/dashboard";
 import { leerVentasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { vistaDeCohorteActiva } from "@/lib/queries/dashboard";
@@ -83,30 +83,13 @@ export interface MetasDelMes extends MetasDelMesCalculadas {
   compensacionCohorte: CompensacionDeCohorte | null;
 }
 
-function fechaDeNumero(numero: number): string {
-  const fecha = new Date(numero * 86_400_000);
-  const anio = fecha.getUTCFullYear();
-  const mes = String(fecha.getUTCMonth() + 1).padStart(2, "0");
-  const dia = String(fecha.getUTCDate()).padStart(2, "0");
-  return `${anio}-${mes}-${dia}`;
-}
-
-function numeroDeFecha(fecha: string): number {
-  const [anio, mes, dia] = diaDeCalendario(fecha).split("-").map(Number);
-  return Math.floor(Date.UTC(anio, mes - 1, dia) / 86_400_000);
-}
-
 function rangoDelMes(mes: string): Rango {
-  const [anio, numeroMes] = mes.split("-").map(Number);
-  const primeroSiguiente = Math.floor(Date.UTC(anio, numeroMes, 1) / 86_400_000);
-  return { desde: `${mes}-01`, hasta: fechaDeNumero(primeroSiguiente - 1) };
+  return { desde: `${mes}-01`, hasta: ultimoDiaDelMes(mes) };
 }
 
 function rangoDeLaSemana(hoy: string): Rango {
-  const numero = numeroDeFecha(hoy);
-  const dia = diaDeLaSemana(fechaDeNumero(numero));
-  const desde = numero - (dia === 0 ? 6 : dia - 1);
-  return { desde: fechaDeNumero(desde), hasta: fechaDeNumero(desde + 6) };
+  const desde = lunesDe(diaDeCalendario(hoy));
+  return { desde, hasta: sumarDias(desde, 6) };
 }
 
 function maxFecha(...fechas: string[]): string {

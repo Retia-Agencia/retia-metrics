@@ -129,8 +129,9 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   ni `T00:00:00-05:00`, ni se arma un `Intl.DateTimeFormat` con esa zona: se llama a la función. `new Date(a, m, d)` y
   `toISOString().slice(0,10)` están PROHIBIDOS para una fecha de negocio: el primero usa la zona del proceso (la máquina
   de un script y una función de Vercel no son la misma) y el segundo da el día en UTC, que de 7 p. m. a medianoche ya es
-  mañana. Vigilan `tests/fecha-cruda-guardian.test.ts` y el lint (hoy solo el ancla SQL y `getUTCDay`). Las copias a mano
-  que quedan son deuda medida (A-08, S-01 y S-02 de `docs/auditoria-2026-12-09/`), no un permiso: no se agrega otra.
+  mañana. Vigilan `tests/fecha-cruda-guardian.test.ts` y el lint: el ancla SQL, `getUTCDay`, los helpers de calendario con nombre
+  duplicado (`sumarDias`, `diasEntre`, `ultimoDiaDelMes`...), `new Intl.DateTimeFormat` y el offset `-05:00` escrito a mano.
+  `"America/Bogota"` solo se escribe fuera de esos módulos como dato (el schema, el contrato del MCP, la zona de una cuenta).
 <a id="dias-habiles"></a>
 - **Solo dias habiles, y los festivos cuentan como habiles.** Regla de Retia, no del calendario
   colombiano: solo se excluyen sabados y domingos.

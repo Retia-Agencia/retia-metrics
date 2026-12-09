@@ -3,7 +3,7 @@ import { deals, dealEtapaHistorial, motivos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ETAPAS_EN_ORDEN, esEtapaVendida, type EtapaDeal } from "@/lib/deals/etapas";
-import { diaDeCalendario, diasHabilesEntre, esDiaHabil } from "@/lib/dias-habiles";
+import { diaDeCalendario, diasEntre, diasHabilesEntre, esDiaHabil } from "@/lib/dias-habiles";
 import { cerradosEn, esReversaDeVenta } from "@/lib/queries/metricas-filtros";
 import { tasa, type Rango } from "@/lib/queries/dashboard";
 import { vigente } from "@/lib/queries/vigente";
@@ -225,9 +225,9 @@ export function calcularEmbudoEtapas({
   const sinDueno = abiertosBase.filter((deal) => deal.ownerUserId === null);
   // Días de calendario de Bogotá, la misma regla que la antigüedad de toda lista (ticket 188):
   // en horas, un deal de las 18:00 seguía en "0-7" a la mañana del octavo día y su lista decía 8.
-  const hoyBogota = diaComoNumero(diaDeCalendario(ahora));
+  const hoyBogota = diaDeCalendario(ahora);
   const porAntiguedad = agrupar(sinDueno, (deal) => bucketDeAntiguedad(
-    Math.max(0, hoyBogota - diaComoNumero(diaDeCalendario(entradaPorDeal.get(deal.id)!.instante))),
+    Math.max(0, diasEntre(diaDeCalendario(entradaPorDeal.get(deal.id)!.instante), hoyBogota)),
   ));
   const sinDuenoPorAntiguedad = BUCKETS.map((bucket) => {
     const grupo = porAntiguedad.get(bucket) ?? [];
@@ -592,12 +592,6 @@ function compararOwner(a: AbiertosPorEtapaYOwner, b: AbiertosPorEtapaYOwner): nu
   if (a.ownerUserId === null) return b.ownerUserId === null ? 0 : 1;
   if (b.ownerUserId === null) return -1;
   return (a.ownerNombre ?? "").localeCompare(b.ownerNombre ?? "", "es");
-}
-
-/** Un día `YYYY-MM-DD` como número de días, para restar días de calendario sin zona. */
-function diaComoNumero(dia: string): number {
-  const [a, m, d] = dia.split("-").map(Number);
-  return Math.floor(Date.UTC(a, m - 1, d) / MS_POR_DIA);
 }
 
 function bucketDeAntiguedad(dias: number): BucketAntiguedad {

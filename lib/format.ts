@@ -1,5 +1,7 @@
 /** Formato colombiano: punto de miles, coma decimal. La moneda SIEMPRE visible. */
 
+import { diaDeCalendario } from "@/lib/dias-habiles";
+
 const numeroCO = new Intl.NumberFormat("es-CO");
 const formatosPorDecimales = new Map<number, Intl.NumberFormat>();
 
@@ -168,7 +170,6 @@ const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "o
  * era el 43 % de la CPU de un render de Hub › Pauta (perfil del 7-dic, ticket 524): la tabla llama estas funciones por
  * celda y por envío. Misma salida; solo cambia cuántas veces se construye el formateador.
  */
-const diaEnBogota = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" });
 const fechaYHoraEnBogota = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Bogota",
   year: "numeric",
@@ -192,6 +193,8 @@ const horaLegible = new Intl.DateTimeFormat("es-CO", {
 });
 const horaDelDia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", hour: "2-digit", hourCycle: "h23" });
 const nombreDelDia = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "long" });
+const partesDelDia = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "long", day: "numeric", month: "short" });
+const diaCortoConSemana = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "short", day: "2-digit", month: "short" });
 
 /**
  * El ID de una hoja de Google recortado para la pantalla (S-13). El ID completo no
@@ -225,7 +228,7 @@ export function truncarId(id: string | null | undefined, visibles = 8): string {
  * `/mi-dia` (el del cierre y el suelto): una sola respuesta para una sola pregunta.
  */
 export function hoyEnBogota(): string {
-  return diaEnBogota.format(new Date());
+  return diaDeCalendario(new Date());
 }
 
 /**
@@ -241,9 +244,19 @@ export function instanteDeBogota(dia: string, hora: string): Date | null {
   return Number.isNaN(instante.getTime()) ? null : instante;
 }
 
+/** El instante en que empieza un dia de calendario en Bogota. No valida: un texto que no es dia da Invalid Date. */
+export function medianocheDeBogota(dia: string): Date {
+  return new Date(`${dia}T00:00:00-05:00`);
+}
+
+/** El instante del mediodia de un dia de calendario en Bogota: el ancla que no cruza de dia por un desfase de horas. */
+export function mediodiaDeBogota(dia: string): Date {
+  return new Date(`${dia}T12:00:00-05:00`);
+}
+
 /** Fecha de calendario de un instante, observada en Bogota. */
 export function fechaDeInstanteEnBogota(instante: Date | string): string {
-  return diaEnBogota.format(new Date(instante));
+  return diaDeCalendario(new Date(instante));
 }
 
 /**
@@ -290,9 +303,21 @@ export function horaDelDiaEnBogota(instante: Date | string): number {
 /** El día de un instante en Bogotá con su nombre: "lunes, 5 ene". Agrupa las horas de una cita por día. */
 export function diaLegibleEnBogota(instante: Date | string): string {
   const d = new Date(instante);
-  const [, mes, dia] = diaEnBogota.format(d).split("-");
+  const [, mes, dia] = diaDeCalendario(d).split("-");
   // El mes sale de MESES y no del formateador: el "de" entre día y mes cambia según la versión de ICU.
   return `${nombreDelDia.format(d)}, ${Number(dia)} ${MESES[Number(mes) - 1]}`;
+}
+
+/** Las partes de un día en Bogotá para armar un mensaje: semana "lunes", día "5", mes "ene" (sin punto). */
+export function partesDelDiaEnBogota(instante: Date): { semana: string; dia: string; mes: string } {
+  const partes = partesDelDia.formatToParts(instante);
+  const valor = (tipo: Intl.DateTimeFormatPartTypes) => (partes.find((p) => p.type === tipo)?.value ?? "").replace(".", "");
+  return { semana: valor("weekday"), dia: valor("day"), mes: valor("month") };
+}
+
+/** "lun, 05 ene" tal como lo da Intl (con sus puntos): quien lo muestra decide cómo limpiarlo. */
+export function diaCortoConSemanaEnBogota(instante: Date): string {
+  return diaCortoConSemana.format(instante);
 }
 
 /** Una hora en punto como la pide un contrato de máquina: 9 → "09:00". */
