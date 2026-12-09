@@ -3,7 +3,7 @@ id: 420
 etapa: pauta
 serves: "docs/diseno-cifra-y-pauta.md §3 a §6 (norte: docs/bocetos/una-forma-de-metrica.html, tal cual) · DM-3, DM-5, DM-6, DM-7 · docs/paid-media-excels-2026-11-10.md §5.3 y §9.4 · ADR 0091 · ADR 0106"
 depends: [419]
-status: en main  # 8-dic (auditoría): todo el código en main (#196, #197, #179); falta repetir test:humo tras los cambios del 7-dic
+status: done  # 8-dic (noche): test:humo reemplazado por los recorridos del 7 y 8-dic (decisión de Mani)
 ---
 
 # 420 — Hub › Pauta en dos vistas, con la forma aprobada
@@ -42,7 +42,7 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 ## Done cuando
 
 - [x] Las dos vistas iguales al boceto en claro, oscuro y 375 px, lado a lado con el HTML. Toda cifra es la Cifra del 419 (la pieza del boceto); recorridas en claro, oscuro y 375 px sin scroll horizontal (11-nov).
-- [ ] Todo filtro en la URL y toda cifra recalculada con él; el cumplimiento solo sigue la cohorte; "hoy" siempre es hoy. **Hecho:**
+- [x] Todo filtro en la URL y toda cifra recalculada con él; el cumplimiento solo sigue la cohorte; "hoy" siempre es hoy. **Hecho:**
   `vista`, `ver_por`, `cumpl`, `g_pauta-diaria`, cohorte, periodo, closer, comparar y **«Ver solo» completo** (cuenta, canal,
   campaña, conjunto, anuncio; fases 1, 2a, 2b y 3, 7-dic). **Falta:** los atajos «Últimos 7 · 14 · 28 días» (el periodo es de todo el
   Hub; agregarlos enmienda el ADR 0067/0106, decisión de Mani del 18-nov), `npm run build` y `test:humo`.
@@ -83,7 +83,7 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 
 **7-dic (noche) · (a) y (d) arreglados** (#196, ff4d5dd4) en `components/pauta/tabla-semanal.tsx`: con un canal sin gasto no aparece el interruptor «Total / Por cuenta» (no hay cuentas de Meta que abrir), y el nombre de cada métrica se parte en dos renglones a 375 px (`max-w-32`, como ya hacían las subfilas por cuenta) para que el Total quede a la vista. (b) y (c) los decidió Mani esa misma noche (#197, ver arriba).
 
-- **8-dic (auditoría del tracker):** el trabajo ya entró a main. Los atajos «Últimos 7 · 14 · 28 días» que el «Falta» de la segunda casilla daba por pendientes ya existen: #116 (`48f38c0a`, ticket 500, `lib/periodo.ts`), en todo el Hub. `npm run build` pasa en el CI de main (job `chequeos (build)`, verde en `be4c9077`). Queda solo repetir `npm run test:humo` (no corre en el CI; la última corrida es del 11-nov, antes de #179, #196 y #197) y con eso marcar la segunda casilla y pasar a `done`. (#196, ff4d5dd4) en `components/pauta/tabla-semanal.tsx`: con un canal sin gasto no aparece el interruptor «Total / Por cuenta» (no hay cuentas de Meta que abrir), y el nombre de cada métrica se parte en dos renglones a 375 px (`max-w-32`, como ya hacían las subfilas por cuenta) para que el Total quede a la vista. (b) y (c) los decidió Mani esa misma noche (#197, ver arriba).
+- **8-dic (auditoría del tracker):** el trabajo ya entró a main. Los atajos «Últimos 7 · 14 · 28 días» que el «Falta» de la segunda casilla daba por pendientes ya existen: #116 (`48f38c0a`, ticket 500, `lib/periodo.ts`), en todo el Hub. `npm run build` pasa en el CI de main (job `chequeos (build)`, verde en `be4c9077`). Queda solo repetir `npm run test:humo` (no corre en el CI; la última corrida es del 11-nov, antes de #179, #196 y #197) y con eso marcar la segunda casilla y pasar a `done`. **8-dic (noche, decisión de Mani): `test:humo` no se corre; lo reemplaza el recorrido a mano en `dev:local`: #179 recorrido el 7-dic en escritorio y 375 px, #196 y #197 el 8-dic (arriba). Segunda casilla marcada; `done`.** (#196, ff4d5dd4) en `components/pauta/tabla-semanal.tsx`: con un canal sin gasto no aparece el interruptor «Total / Por cuenta» (no hay cuentas de Meta que abrir), y el nombre de cada métrica se parte en dos renglones a 375 px (`max-w-32`, como ya hacían las subfilas por cuenta) para que el Total quede a la vista. (b) y (c) los decidió Mani esa misma noche (#197, ver arriba).
 
 - **8-dic (noche):** Dónde se corre `test:humo` de forma legítima (8-dic, noche): solo contra `npm run dev:local` (base de Docker). No en producción: el login por correo de `dev:local` no existe allí (`lib/db/es-local.ts`) y el humo escribe lo que una página escribe al renderizar (`e2e/humo.spec.ts:13`). No en el CI: `.github/workflows/ci.yml` no tiene job de Playwright. Corre con los usuarios sembrados (`dev@`, `gerente@`, `carlos.closer@`, `pauta@` y `media@retia.local`), escritorio y celular, 6 a 12 min cada uno. Correrlo exige una excepción de Mani a `feedback-loops.md:25`; pregunta hecha el 8-dic.
 

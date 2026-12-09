@@ -3,7 +3,7 @@ id: 433
 etapa: configuracion
 serves: "Mani, 14-nov: un onboarding paso a paso, súper intuitivo · ADR 0132 punto 3 · docs/onboarding-de-programa.md F3"
 depends: [430, 432]
-status: en main
+status: done  # 8-dic (noche): test:humo reemplazado por el recorrido a mano (decisión de Mani)
 ---
 
 # 433 — El recorrido de configuración de un programa inactivo
@@ -15,9 +15,10 @@ pendiente abre desplegado. Al final, Activar, habilitado solo con los exigidos l
 
 ## Done cuando
 - [x] Ningún editor reescrito: se reusan los de la ficha.
-- [ ] Typecheck, lint, tests del cambio y build en verde; `npm run test:humo` y clic en cada paso con la consola abierta,
+- [x] Typecheck, lint, tests del cambio y build en verde; `npm run test:humo` y clic en cada paso con la consola abierta,
       (8-dic: clic en los 7 pasos de «Recorrido Ocho Dic» en claro a 375 px y oscuro en escritorio, sin errores de consola ni scroll lateral; el primer pendiente (Calendly) abre desplegado y Activar dice «0 de 2 pasos obligatorios listos». Falta `test:humo`, que `docs/agents/feedback-loops.md:25` prohíbe correr en local: decide Mani.)
       en claro, oscuro y 375 px, comparado con `docs/bocetos/una-forma-de-metrica.html`.
+      (8-dic (noche, decisión de Mani): `test:humo` no se corre; lo reemplaza el recorrido a mano en `dev:local` del 8-dic descrito arriba; typecheck, lint, tests y build en verde en el CI de `6b225924`.)
 - [x] Tracker y `status:` iguales (N9).
   *7-dic: `tests/tracker-coherente.test.ts` verde.*
 
