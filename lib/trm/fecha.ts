@@ -1,14 +1,12 @@
 import { z } from "zod";
+import { sumarDias } from "@/lib/dias-habiles";
 
 export const fechaBogotaSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(esFechaCalendario, {
   message: "Fecha inválida.",
 });
 
 export function desplazarFecha(fecha: string, dias: number): string {
-  const fechaValida = fechaBogotaSchema.parse(fecha);
-  const [anio, mes, dia] = fechaValida.split("-").map(Number);
-  const instante = new Date(Date.UTC(anio, mes - 1, dia + dias));
-  return formarFecha(instante.getUTCFullYear(), instante.getUTCMonth() + 1, instante.getUTCDate());
+  return sumarDias(fechaBogotaSchema.parse(fecha), dias);
 }
 
 function esFechaCalendario(fecha: string): boolean {
@@ -24,8 +22,4 @@ function esFechaCalendario(fecha: string): boolean {
   return instante.getUTCFullYear() === anio
     && instante.getUTCMonth() === mes - 1
     && instante.getUTCDate() === dia;
-}
-
-function formarFecha(anio: number, mes: number, dia: number): string {
-  return `${String(anio).padStart(4, "0")}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
 }

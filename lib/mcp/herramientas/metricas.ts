@@ -29,7 +29,7 @@ import { leerCumplimientoDeCohorte } from "@/lib/metas/cumplimiento-de-cohorte";
 import { leerDesglosePorSku } from "@/lib/metas/desglose-por-sku";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { calcularProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
-import { sumarDias } from "@/lib/dias-habiles";
+import { diasEntre, sumarDias } from "@/lib/dias-habiles";
 import type { HechoConsultable } from "@/lib/queries/hechos/registro";
 import { consultarHechosMcp } from "./hechos";
 import type { CLAVES_DE_SIGUIENTE_PASO } from "@/lib/mcp/salidas/metrica";
@@ -71,7 +71,7 @@ const DESGLOSE_DE_ORIGEN: Partial<Record<(typeof METRICAS_DE_LISTA)[number], {
 
 /** El periodo inmediatamente anterior, de la misma duracion, en dias de Bogota (AAAA-MM-DD). */
 export function periodoAnteriorDe(desde: string, hasta: string): { desde: string; hasta: string } {
-  const dias = Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000) + 1;
+  const dias = diasEntre(desde, hasta) + 1;
   return { desde: sumarDias(desde, -dias), hasta: sumarDias(desde, -1) };
 }
 

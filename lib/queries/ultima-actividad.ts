@@ -1,6 +1,7 @@
 import { and, inArray, lt, max, sql } from "drizzle-orm";
 import { abonos, calls, dealActividades, dealEtapaHistorial } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { fechaDeInstanteEnBogota, medianocheDeBogota } from "@/lib/format";
 import { inicioDelDiaEnBogota } from "@/lib/queries/hechos/fechas";
 import { vigente } from "@/lib/queries/vigente";
 
@@ -58,7 +59,7 @@ export async function ultimaActividadPorDeal(
     anota(c.dealId, c.fechaAgenda);
   }
   // `abonos.fecha` es un día de calendario (`date`): se lee a medianoche de Bogotá.
-  for (const p of pagos) anota(p.dealId, p.fecha ? new Date(`${p.fecha}T00:00:00-05:00`) : null);
+  for (const p of pagos) anota(p.dealId, p.fecha ? medianocheDeBogota(p.fecha) : null);
   for (const m of movimientos) anota(m.dealId, m.fecha);
 
   return map;
@@ -82,9 +83,7 @@ export function ultimaActividadSql(db: Db, hasta?: Date) {
     .from(calls)
     .where(and(vigente(calls), limiteExclusivo ? lt(calls.fechaAgenda, limiteExclusivo) : undefined))
     .groupBy(calls.dealId).as("ultima_actividad_llamadas_agendadas");
-  const diaLimite = hasta
-    ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(hasta)
-    : undefined;
+  const diaLimite = hasta ? fechaDeInstanteEnBogota(hasta) : undefined;
   const pagos = db.select({
     dealId: abonos.dealId,
     fecha: inicioDelDiaEnBogota(max(abonos.fecha)).as("fecha"),

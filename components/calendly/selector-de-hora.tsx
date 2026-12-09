@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { horasDisponiblesAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { Button } from "@/components/ui/button";
-import { diaLegibleEnBogota, horaLegibleEnBogota, hoyEnBogota } from "@/lib/format";
+import { diaLegibleEnBogota, horaLegibleEnBogota, hoyEnBogota, instanteDeBogota } from "@/lib/format";
 import type { HorarioDeEvento } from "@/lib/calendly/escritura";
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -22,7 +22,8 @@ const NOMBRE_DIA: Record<string, string> = {
 };
 
 function mostrarHora(hora: string): string {
-  return horaLegibleEnBogota(new Date(`2026-01-05T${hora}:00-05:00`));
+  const instante = instanteDeBogota("2026-01-05", hora);
+  return instante ? horaLegibleEnBogota(instante) : hora;
 }
 
 function lineaDeHorario(horario: HorarioDeEvento | null): string {

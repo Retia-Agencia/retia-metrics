@@ -1,3 +1,4 @@
+import { horaEnBogota } from "@/lib/format";
 import type { MetricaDelReporte } from "@/lib/catalogo/reportes-whatsapp";
 import { MINUTOS_DE_GRACIA } from "@/lib/semaforo/semaforo";
 
@@ -16,16 +17,11 @@ export interface ReportePendiente {
   metricas: MetricaDelReporte[];
 }
 
-const horaEnBogota = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Bogota",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 /** Regla pura que Juanito consulta: no lee la base ni mezcla programas. */
 export function queTocaAhora(instante: Date, reportes: ReporteConfig[]): ReportePendiente[] {
-  const [horaTexto, minutoTexto] = horaEnBogota.format(instante).split(":");
+  const textoDeHora = horaEnBogota(instante);
+  if (textoDeHora === null) return [];
+  const [horaTexto, minutoTexto] = textoDeHora.split(":");
   const hora = Number(horaTexto);
   const minuto = Number(minutoTexto);
   if (minuto >= MINUTOS_DE_GRACIA) return [];

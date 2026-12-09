@@ -5,19 +5,12 @@ import { hostsDeCalendlySinCloser } from "@/lib/calendly/hosts-sin-closer";
 import { reportesActivos } from "@/lib/catalogo/reportes-whatsapp";
 import { programs, sources } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { fechaDeInstanteEnBogota, horaEnBogota, instanteDeBogota } from "@/lib/format";
+import { fechaDeInstanteEnBogota, horaEnBogota, instanteDeBogota, partesDelDiaEnBogota } from "@/lib/format";
 import { recibidosDesde, saludDeFuentes } from "@/lib/queries/salud-fuentes";
 
 function fechaDelCierre(ahora: Date): string {
-  const partes = new Intl.DateTimeFormat("es-CO", {
-    timeZone: "America/Bogota",
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-  }).formatToParts(ahora);
-  const valor = (tipo: Intl.DateTimeFormatPartTypes) =>
-    partes.find((parte) => parte.type === tipo)?.value.replace(".", "") ?? "";
-  return `${valor("weekday")} ${valor("day")} ${valor("month")}`;
+  const { semana, dia, mes } = partesDelDiaEnBogota(ahora);
+  return `${semana} ${dia} ${mes}`;
 }
 
 export async function textoDeCierre(db: Db, ahora: Date): Promise<string> {

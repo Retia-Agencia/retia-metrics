@@ -12,7 +12,7 @@ import {
   noReagendadaSql,
   ocurrio,
 } from "@/lib/deals/resultados-de-llamada";
-import { diaDeCalendario } from "@/lib/dias-habiles";
+import { diaDeCalendario, diasEntre } from "@/lib/dias-habiles";
 import { dealsConSku, fechaAnclaCall } from "@/lib/queries/metricas-filtros";
 import { vigente } from "@/lib/queries/vigente";
 import type { Rango } from "@/lib/queries/dashboard";
@@ -149,14 +149,9 @@ function tasasDe(miembros: readonly MiembroDelGrupo[], sinMarcar = 0): TasasDelG
   };
 }
 
-function numeroDeDia(fecha: string): number {
-  const [anio, mes, dia] = fecha.split("-").map(Number);
-  return Math.floor(Date.UTC(anio, mes - 1, dia) / 86_400_000);
-}
-
 /** ¿El rango termina hace menos de los días de madurez del programa (30 por defecto)? Las dos fechas son días de Bogotá. */
 export function rangoMadurando(rango: Rango, hoy: string, diasParaMadurar: number = DIAS_PARA_MADURAR): boolean {
-  return numeroDeDia(hoy) - numeroDeDia(rango.hasta) < diasParaMadurar;
+  return diasEntre(rango.hasta, hoy) < diasParaMadurar;
 }
 
 /**

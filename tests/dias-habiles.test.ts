@@ -5,9 +5,12 @@ import {
   esDiaHabil,
   diasHabilesEntre,
   diaHabilDe,
+  diasDelRango,
+  diasEntre,
   esperadoLineal,
   metaDeHoy,
   metaLineal,
+  ultimoDiaDelMes,
 } from "@/lib/dias-habiles";
 
 describe("esDiaHabil", () => {
@@ -156,5 +159,23 @@ describe("diaHabilAnterior", () => {
     expect(diaHabilAnterior("2026-10-14")).toBe("2026-10-13");
     // 12-oct es festivo en Colombia y para Retia es hábil.
     expect(diaHabilAnterior("2026-10-13")).toBe("2026-10-12");
+  });
+});
+
+describe("aritmetica de dias de calendario", () => {
+  it("ultimoDiaDelMes: febrero bisiesto y diciembre, con mes o con dia", () => {
+    expect(ultimoDiaDelMes("2028-02")).toBe("2028-02-29");
+    expect(ultimoDiaDelMes("2026-02-10")).toBe("2026-02-28");
+    expect(ultimoDiaDelMes("2026-12")).toBe("2026-12-31");
+  });
+
+  it("diasEntre lleva signo y cruza el ano", () => {
+    expect(diasEntre("2026-12-30", "2027-01-02")).toBe(3);
+    expect(diasEntre("2027-01-02", "2026-12-30")).toBe(-3);
+  });
+
+  it("diasDelRango incluye ambos extremos y es vacio si esta invertido", () => {
+    expect(diasDelRango("2026-12-30", "2027-01-01")).toEqual(["2026-12-30", "2026-12-31", "2027-01-01"]);
+    expect(diasDelRango("2026-10-02", "2026-10-01")).toEqual([]);
   });
 });

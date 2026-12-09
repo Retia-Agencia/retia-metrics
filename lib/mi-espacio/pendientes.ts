@@ -1,6 +1,7 @@
 import type { Db } from "@/lib/db/tipos";
 import { NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
 import { diaDeCalendario, sumarDias } from "@/lib/dias-habiles";
+import { mediodiaDeBogota } from "@/lib/format";
 import {
   notificacionesCompletasDeChip,
   type ChipNotificacion,
@@ -56,7 +57,7 @@ export function tipoDePendientePedido(valor: string | undefined): TipoDePendient
 
 function fechaComoDate(notificacion: NotificacionCompleta): Date {
   if (notificacion.fechaClave instanceof Date) return notificacion.fechaClave;
-  if (typeof notificacion.fechaClave === "string") return new Date(`${notificacion.fechaClave}T12:00:00-05:00`);
+  if (typeof notificacion.fechaClave === "string") return mediodiaDeBogota(notificacion.fechaClave);
   return notificacion.tarjeta.creadoEn;
 }
 
@@ -80,7 +81,7 @@ export async function pendientesDelCloserEnPrograma(
     ? TIPOS_DE_PENDIENTE.filter((tipo) => tipo.avisaJuanito)
     : TIPOS_DE_PENDIENTE;
   const limiteSeguimiento = sumarDias(entrada.dia, 6);
-  const mediodia = new Date(`${entrada.dia}T12:00:00-05:00`).getTime();
+  const mediodia = mediodiaDeBogota(entrada.dia).getTime();
   const filas: PendienteDelCloser[] = [];
   let citasAntiguas = 0;
 

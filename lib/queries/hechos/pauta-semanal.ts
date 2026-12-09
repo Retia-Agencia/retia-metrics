@@ -21,7 +21,7 @@ import { semanasDelRango } from "@/lib/rangos";
 import { costoPorAgendaDelCrm, type CostoPorAgendaDelCrm } from "@/lib/queries/hechos/costo-agenda-crm";
 import { costoPorAgendaDeVentanas, type CostoPorAgenda } from "@/lib/semaforo/costo-por-agenda";
 import { tasasDeRangos, type TasasDelRango } from "@/lib/trm/consultar";
-import { sumarDias } from "@/lib/dias-habiles";
+import { diasDelRango } from "@/lib/dias-habiles";
 import { nombreCorto, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 import { estadoDeCobertura, type RazonConCobertura } from "@/lib/cobertura";
 import { cargarRoasDePauta, cargarRoasDeRangos, type RenglonRoas, type VistaRoasDePauta } from "@/lib/queries/roas-de-pauta";
@@ -474,16 +474,9 @@ const DEFINICION_FILAS: Array<Pick<FilaPautaSemanal, "clave" | "bloque" | "nombr
   { clave: "frecuencia", bloque: "trafico", nombre: VOCABULARIO_PAUTA_SEMANAL.frecuencia, unidad: "razon" },
 ];
 
-/** Los días del rango, en orden, sin pasar de `hasta`. */
-function diasEntre(desde: string, hasta: string): string[] {
-  const dias: string[] = [];
-  for (let dia = desde; dia <= hasta; dia = sumarDias(dia, 1)) dias.push(dia);
-  return dias;
-}
-
 function columnasDelPaso(rango: Rango, paso: PasoDeTablaDePauta, hoy: string): Rango[] {
   if (paso === "semana") return semanasDelRango(rango);
-  return diasEntre(rango.desde, rango.hasta < hoy ? rango.hasta : hoy).map((dia) => ({ desde: dia, hasta: dia }));
+  return diasDelRango(rango.desde, rango.hasta < hoy ? rango.hasta : hoy).map((dia) => ({ desde: dia, hasta: dia }));
 }
 
 /**
@@ -957,7 +950,7 @@ function armarVista(plan: Plan, leida: LecturaDeLaEntrada): VistaPautaSemanal {
     };
   });
   // La TRM del periodo cubre cada uno de sus días: da lo mismo que leer la de cada día solo.
-  const dias = diasEntre(args.rango.desde, args.rango.hasta).map((dia) => {
+  const dias = diasDelRango(args.rango.desde, args.rango.hasta).map((dia) => {
     const inversion = convertirFilas(gastos.filter((fila) => fila.fecha === dia), leida.tasas[0].porDia, "monto", "COP");
     const delDia = ventas.filter((fila) => fila.dia === dia);
     return {

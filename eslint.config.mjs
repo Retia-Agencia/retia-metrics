@@ -29,7 +29,7 @@ const REGLAS_DE_ARQUITECTURA = [
     excepto: ["components/graficas/**"],
   },
   {
-    // Antes: tests/anclas-de-fecha-guardian.test.ts. AGENTS.md: fechas de Bogota solo por las dos implementaciones centrales.
+    // Antes: tests/anclas-de-fecha-guardian.test.ts. AGENTS.md: fechas de Bogota solo por los cuatro modulos centrales.
     // `.` en lugar de la comilla: esquery no admite `/` ni escapes dentro de un regex de selector.
     selectors: [
       { selector: "TemplateElement[value.raw=/AT TIME\\s+ZONE\\s+.America.Bogota./i]", message: "Ancla de dia de Bogota escrita a mano: usa lib/queries/hechos/fechas.ts." },
@@ -41,9 +41,27 @@ const REGLAS_DE_ARQUITECTURA = [
     // Antes: tests/calendario-guardian.test.ts. La aritmetica de calendario y dias habiles vive en un solo modulo.
     selectors: [
       { selector: "CallExpression[callee.property.name='getUTCDay']", message: "Aritmetica de calendario fuera de lib/dias-habiles.ts." },
-      { selector: "FunctionDeclaration[id.name=/^(sumarDias|lunesDe)$/]", message: "Helper de calendario duplicado: usa lib/dias-habiles.ts." },
+      { selector: "FunctionDeclaration[id.name=/^(sumarDias|lunesDe|diasEntre|diasDelRango|ultimoDiaDelMes|finDeMes|numeroDeDia|numeroDeFecha)$/]", message: "Helper de calendario duplicado: usa lib/dias-habiles.ts." },
     ],
     excepto: ["lib/dias-habiles.ts"],
+  },
+  {
+    // Fechas de Bogota en TypeScript (docs/agents/restricciones.md#fechas-de-bogota): un formateador de fecha se crea una vez
+    // en uno de los modulos centrales, nunca por llamada ni en una pantalla o consulta.
+    solo: ["app/**", "components/**", "lib/**"],
+    selectors: [
+      { selector: "NewExpression[callee.property.name='DateTimeFormat']", message: "Formateador de fecha escrito a mano: usa lib/format.ts (hoyEnBogota, fechaDeInstanteEnBogota, horaEnBogota, partesDelDiaEnBogota) o lib/dias-habiles.ts (diaDeCalendario)." },
+    ],
+    excepto: ["lib/format.ts", "lib/dias-habiles.ts", "lib/sheets/mapeo.ts", "lib/calendly/escritura.ts"],
+  },
+  {
+    // El offset de Bogota solo se escribe donde se construye el instante. `.` en lugar de los dos puntos por el selector.
+    solo: ["app/**", "components/**", "lib/**"],
+    selectors: [
+      { selector: "TemplateElement[value.raw=/\\d-05.00/]", message: "Offset de Bogota escrito a mano: usa medianocheDeBogota, mediodiaDeBogota o instanteDeBogota de lib/format.ts." },
+      { selector: "Literal[value=/\\d-05.00/]", message: "Offset de Bogota escrito a mano: usa medianocheDeBogota, mediodiaDeBogota o instanteDeBogota de lib/format.ts." },
+    ],
+    excepto: ["lib/format.ts", "lib/sheets/mapeo.ts"],
   },
   {
     // Antes: tests/calendly-colgar-guardian.test.ts (ticket 096, ADR 0049). Una llamada colgada del deal equivocado no lanza error.

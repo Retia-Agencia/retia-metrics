@@ -1,5 +1,5 @@
 import { NOMBRES_DE_MES } from "@/lib/format";
-import { aUtc, lunesDe, sumarDias } from "@/lib/dias-habiles";
+import { diasEntre, lunesDe, sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
 import { semanasDelRango } from "@/lib/rangos";
 import type { Rango } from "@/lib/queries/dashboard";
 
@@ -35,7 +35,7 @@ const SEMANAS_MAXIMAS = 26;
 
 /** Hasta 31 días, día; hasta 26 semanas, semana; más, mes. */
 export function pasoPorDefecto(rango: Rango): Paso {
-  const dias = (aUtc(rango.hasta) - aUtc(rango.desde)) / 86_400_000 + 1;
+  const dias = diasEntre(rango.desde, rango.hasta) + 1;
   if (dias <= DIAS_MAXIMOS_POR_DIA) return "dia";
   return dias <= SEMANAS_MAXIMAS * 7 ? "semana" : "mes";
 }
@@ -88,12 +88,6 @@ export function nombreDeMes(mes: string): string {
   return nombre.charAt(0).toUpperCase() + nombre.slice(1);
 }
 
-function finDeMes(dia: string): string {
-  const [anio, mes] = dia.split("-").map(Number);
-  const siguiente = mes === 12 ? `${anio + 1}-01-01` : `${anio}-${String(mes + 1).padStart(2, "0")}-01`;
-  return sumarDias(siguiente, -1);
-}
-
 /**
  * Los tramos del eje X sobre el rango, recortado a hoy (no hay datos del futuro). Semana de lunes a domingo,
  * mes calendario; el primero y el último se recortan a los bordes del rango. Un tramo cuyo último día natural
@@ -118,8 +112,8 @@ export function tramosDe(rango: Rango, paso: Paso, hoy: string): Tramo[] {
     }));
   }
   const meses: Tramo[] = [];
-  for (let inicio = recortado.desde; inicio <= hasta; inicio = sumarDias(finDeMes(inicio), 1)) {
-    const fin = finDeMes(inicio);
+  for (let inicio = recortado.desde; inicio <= hasta; inicio = sumarDias(ultimoDiaDelMes(inicio), 1)) {
+    const fin = ultimoDiaDelMes(inicio);
     meses.push({
       desde: inicio,
       hasta: fin < hasta ? fin : hasta,
@@ -166,7 +160,7 @@ export function desplazarAlEjeDeA(
   a: Rango,
   b: Rango,
 ): { porDia: Map<string, number>; hastaDatos: string } {
-  const salto = (aUtc(a.desde) - aUtc(b.desde)) / 86_400_000;
+  const salto = diasEntre(b.desde, a.desde);
   const porDia = new Map<string, number>();
   for (const [dia, valor] of porDiaDeB) {
     if (dia < b.desde || dia > b.hasta) continue;

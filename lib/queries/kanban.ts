@@ -31,10 +31,10 @@ import { cohorteActiva } from "@/lib/queries/cohortes";
 import { saldosDeDeals, saldosDeLineas, type SaldoDeDeal, type SaldoDeLinea } from "@/lib/queries/saldo";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { hoyEnBogota } from "@/lib/format";
+import { fechaDeInstanteEnBogota, hoyEnBogota, medianocheDeBogota } from "@/lib/format";
 import { conNombresVigentes } from "@/lib/filtros-alias";
 import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-de-llamada";
-import { diaDeCalendario } from "@/lib/dias-habiles";
+import { diaDeCalendario, diasEntre, sumarDias } from "@/lib/dias-habiles";
 import { filtroDeFechaDeLaUrl, type FiltroDeFecha } from "@/lib/periodo";
 import { atajosDePeriodo, type AtajoDePeriodo } from "@/lib/periodo";
 import { cerradosEn, fechaAnclaCall, fechaAnclaDealCreado } from "@/lib/queries/metricas-filtros";
@@ -340,12 +340,9 @@ export const camposDeFiltrosKanban = {
   vista: vistaSchema.optional(),
 };
 
-const MS_POR_DIA = 24 * 60 * 60 * 1000;
-
 /** Dias de calendario entre dos instantes, medidos por su dia de Bogota. */
 function diasDesde(instante: Date, hoy: string): number {
-  const diaEntrada = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(instante);
-  return Math.max(0, Math.round((Date.parse(`${hoy}T00:00:00Z`) - Date.parse(`${diaEntrada}T00:00:00Z`)) / MS_POR_DIA));
+  return Math.max(0, diasEntre(fechaDeInstanteEnBogota(instante), hoy));
 }
 
 /** El par canal de un lead, o `null` si le falta alguna mitad. */
@@ -787,13 +784,13 @@ async function filasOrdenadasDelTablero(
   const filtrosVisibles = alcance.tipo === "dueno" ? { ...filtros, ownerUserId: null } : filtros;
   const columnas = COLUMNAS_DE_VISTA[filtros.vista ?? VISTA_PREDETERMINADA];
   const orden = filtros.orden ?? ORDEN_PREDETERMINADO;
-  const inicioDeDia = (dia: string) => new Date(`${dia}T00:00:00-05:00`);
-  const diaSiguiente = (dia: string) => new Date(inicioDeDia(dia).getTime() + MS_POR_DIA);
-  const fechaSiguiente = (dia: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(diaSiguiente(dia));
+  const inicioDeDia = medianocheDeBogota;
+  const diaSiguiente = (dia: string) => medianocheDeBogota(sumarDias(dia, 1));
+  const fechaSiguiente = (dia: string) => sumarDias(dia, 1);
   const instanteSql = (fecha: Date) => sql<Date>`${fecha.toISOString()}::timestamptz`;
   const limiteAntiguedad = filtrosVisibles.antiguedadMinima == null
     ? undefined
-    : new Date(inicioDeDia(hoy).getTime() - (filtrosVisibles.antiguedadMinima - 1) * MS_POR_DIA);
+    : inicioDeDia(sumarDias(hoy, -(filtrosVisibles.antiguedadMinima - 1)));
   const comunes = and(
     condicionesBaseDelTablero(db, programId, alcance, rangos, filtros, { cerrados, conLlamadaEnRango }),
     filtrosVisibles.ownerUserId ? eq(deals.ownerUserId, filtrosVisibles.ownerUserId) : undefined,
