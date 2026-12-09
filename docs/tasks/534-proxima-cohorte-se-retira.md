@@ -3,7 +3,7 @@ id: 534
 etapa: sku
 serves: "ADR 0153 · Mani, 9-dic: retirar Próxima cohorte; pasar de ciclo es solo asignar o cambiar SKUs"
 depends: [512, 525]
-status: en curso  # 9-dic
+status: done  # 9-dic: PR #266 mergeado; 0181 aplicada en producción tras el deploy; los clientes MCP conectados antes del deploy se reconectan una vez
 ---
 
 # 534 · Próxima cohorte se retira: pasar de ciclo es cambiar el SKU
@@ -34,9 +34,10 @@ otras partes del CRM inconsistentes con el estado del repositorio. Haz recorrido
 3. **Migración en producción** después del deploy vivo de la fase 1.
 
 ## Done cuando
-- [ ] Fase 1 en main con CI verde y revisión de Codex.
+- [x] Fase 1 en main con CI verde y revisión de Codex (PR #266, 2c99434c; el hallazgo de Codex queda resuelto en la fase 2).
 - [x] Recorrido local (9-dic): Anotar y Mover sin Próxima cohorte (y sin «Próximo paso» vacío en Registrado); Deals
       sin contador ni pestaña; la ruta vieja da 404; Cambiar SKU C1 → C2 deja el deal en C2 con la línea C1 anulada;
       C2 con dos SKUs con cupo; quitar la única línea no rompe la ficha (conserva su último ciclo, 0151); la historia
       de Próxima cohorte se lee y no ofrece Deshacer; vista closer sin la opción.
-- [ ] 0 deals con el pendiente en producción y migración aplicada tras el deploy.
+- [x] 0 deals con el pendiente en producción y migración aplicada tras el deploy (9-dic: columnas `cohorte_destino_*`
+      fuera, CHECKs `*_pendiente_vigente` creados, 1 fila de historia conservada).
