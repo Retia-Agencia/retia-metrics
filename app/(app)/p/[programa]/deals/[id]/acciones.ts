@@ -363,13 +363,15 @@ export async function moverConHechoAccion(
     const hechoDelDominio = hecho?.tipo === "agendado"
       ? { tipo: "agendado" as const, fechaAgenda: hecho.fecha, ...(hecho.link ? { linkCalendly: hecho.link } : {}) }
       : hecho;
-    // Si el movimiento falla después de reservar, la persona ve que la cita sí quedó en Calendly (ticket 530).
-    const { etapa, cambio } = await avisandoReservaSinRegistrar(db, async (anotarReserva) => {
+    // Si el movimiento falla después de reservar, la persona ve que la cita sí quedó en Calendly (ticket 530); las
+    // citas que la nueva reemplaza se cancelan en Calendly solo después del commit.
+    const { etapa, cambio, citasACancelar } = await avisandoReservaSinRegistrar(db, async (anotarReserva) => {
       const cita = hecho?.tipo === "agendado" && datos.hecho?.tipo === "agendado" && datos.hecho.horaElegida.tipo === "calendly"
         ? await reservarParaDeal(db, datos.dealId, hecho.fecha, { anotarReserva })
         : undefined;
       return moverConHecho(db, ctx.actor, { ...datos, hecho: hechoDelDominio }, { cita });
     });
+    await cancelarCitasReemplazadas(db, citasACancelar);
     if (hechoDelDominio?.tipo === "atendido" && hechoDelDominio.linkGrain) programarLecturaDeGrainDelDeal(datos.dealId);
     return { etapa, resumen: resumenDelCambio(cambio) };
   });

@@ -42,13 +42,10 @@ Lo que sí se hace:
 Una pieza central en `lib/deals/agendar-llamada.ts`: quien reserva anota la reserva aceptada (`anotarReserva`, obligatorio en
 `reservarParaDeal` y `citaElegida`; `reservarCita` la avisa con `alAceptar` apenas Calendly responde 2xx), y quien abre la
 transacción la envuelve en `avisandoReservaSinRegistrar`, que lanza `ReservaSinRegistrar`. La usan la ficha (agendar,
-reagendar, mover con hecho agendado) y `confirmar_cambio` del MCP. En la ficha, agendar y reagendar envuelven solo la
-escritura (`agregarLlamadaSinCalendly`, `reagendarLlamadaSinCalendly`) y cancelan las citas viejas en Calendly después,
-como el `diferido` del MCP.
-
-**Pendiente:** mover con hecho agendado (`moverConHecho`) llama `agregarLlamada` dentro de su transacción, así que la
-cancelación de las citas reemplazadas sigue corriendo adentro. Sacarla toca `lib/deals/mover-con-hecho.ts`; queda para otro
-ticket.
+reagendar, mover con hecho agendado) y `confirmar_cambio` del MCP. Nada se cancela en Calendly dentro de una transacción:
+agendar y reagendar en la ficha envuelven solo la escritura (`agregarLlamadaSinCalendly`, `reagendarLlamadaSinCalendly`), y
+`moverConHecho` usa `agregarLlamadaSinCalendly` y devuelve las `citasACancelar`; las citas viejas se cancelan después del
+commit, como el `diferido` del MCP.
 
 ## Done cuando
 - [x] Con un Calendly falso, por `confirmar_cambio`: la transacción falla después de reservar, `cancelarCita` NO se llama, la
@@ -58,6 +55,8 @@ ticket.
   duplica la llamada»); la escritura fallida no deja nada porque hace rollback.
 - [x] Si el webhook ya registró la reserva en el deal (misma huella), sale el error original y no queda nota (test).
 - [x] Al reagendar a la misma hora, la cita vieja no cuenta como registrada y la nota dice que la anterior sigue activa (test).
+- [x] Mover con hecho agendado: si el motor rechaza después de reservar, la cita reemplazada no se cancela en Calendly y el
+  error dice que la nueva quedó (test en `tests/acciones-ficha-deal.test.ts`, rojo con el código anterior).
 - [x] `reservarCita` avisa la reserva aceptada aunque falle la lectura del evento, y no la avisa si Calendly la rechaza (test).
 - [x] El camino feliz no cambia: `tests/mcp-acciones-cohorte-deal-calendly.test.ts` sigue verde.
 - [x] `tests/calendly-escritura-guardian.test.ts` sigue verde (solo `escritura.ts` y `suscripcion.ts` escriben en Calendly).
