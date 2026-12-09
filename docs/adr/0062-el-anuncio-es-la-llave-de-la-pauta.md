@@ -5,7 +5,7 @@
 - **Enmienda:** ADR 0045 punto 2 (conjunto y anuncio fuera), ADR 0051 puntos 1, 3, 4 y 5 (el CRM genera
   todos los links) y ADR 0052 puntos 2 y 4 (el trafficker carga el gasto y no ve caja).
 - **Relacionadas:** ADR 0004, 0012, 0043, 0044, 0045, 0057 (secreto en la base), 0060 (el origen es del
-  envío); tickets 084, 085, 092, 101, 102, 115, 116, 119, 120, 121, 125; `docs/analytics.md` DP-1 a DP-4,
+  envío); tickets 084, 085, 092, 101, 102, 115, 116, 119, 120, 121, 125; `docs/_archivo/analytics.md` DP-1 a DP-4,
   DP-12, DP-21, DP-22 y DP-25.
 
 ## Contexto

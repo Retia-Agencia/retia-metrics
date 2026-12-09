@@ -1,8 +1,8 @@
 # Manual de gestión comercial: cómo se mueve un deal por las etapas de 30X
 
-> **Qué es:** la respuesta a la **QD-8** de [`comercial.md`](./comercial.md) §7.0: cuándo y cómo pasa un
+> **Qué es:** la respuesta a la **QD-8** de [`comercial.md`](./_archivo/comercial.md) §7.0: cuándo y cómo pasa un
 > deal de una etapa a otra, qué tiene que tener para entrar a cada una y quién lo mueve. Lo escribe Alejo
-> (carril de Alejo en NC1, [`plan-reparto.md`](./plan-reparto.md) §4) y es el insumo del ticket **142**
+> (carril de Alejo en NC1, [`plan-reparto.md`](./_archivo/plan-reparto.md) §4) y es el insumo del ticket **142**
 > (las once etapas en una migración), que abre NC2.
 >
 > **Para quién:** closers, gerencia y quien construya el 142. Está escrito para leerse sin saber de código;
@@ -12,11 +12,11 @@
 > [ADR 0071](./adr/0071-como-se-mueve-un-deal-por-las-etapas-de-30x.md) y la QM-10 en el
 > [ADR 0070](./adr/0070-re-agenda-seguimiento-y-proxima-cohorte-son-pendientes-del-deal.md). Donde este texto
 > diga 🟡 o 🔴 sobre algo que esos ADR deciden, mandan los ADR. Norte de 30X:
-> [`insumos/30x-ciclo-de-vida.md`](./insumos/30x-ciclo-de-vida.md).
+> [`insumos/30x-ciclo-de-vida.md`](./_archivo/insumos/30x-ciclo-de-vida.md).
 >
 > **Borrador del 1-oct-2026.** No es un ADR y no decide nada que no esté
 > decidido: junta lo que ya dicen `comercial.md`, los ADR vigentes y lo que se leyó del HubSpot de 30X
-> ([`insumos/hubspot-30x-workflow.md`](./insumos/hubspot-30x-workflow.md)), y **marca como pendiente** lo
+> ([`insumos/hubspot-30x-workflow.md`](./_archivo/insumos/hubspot-30x-workflow.md)), y **marca como pendiente** lo
 > que espera una decisión (QM-10, QM-12, QD-2 y las dudas de §10). Lo que este manual propone y nadie ha
 > confirmado va con 🟡.
 
@@ -28,7 +28,7 @@ decisión abierta · ⚫ lo hace 30X y aquí no se copia.
 ## 0. El método de Retia desde el 2-oct: el ciclo de vida de 30X
 
 **Mani, 2-oct:** *el diagrama del ciclo de vida de 30X es como se maneja la gestión comercial en Retia.* Está
-transcrito en [`insumos/30x-ciclo-de-vida.md`](./insumos/30x-ciclo-de-vida.md). Donde Retia se aparta, lo dice
+transcrito en [`insumos/30x-ciclo-de-vida.md`](./_archivo/insumos/30x-ciclo-de-vida.md). Donde Retia se aparta, lo dice
 un ADR: la etapa de entrada (0069), los pendientes (0070) y las reglas de movimiento (0071). Lo demás de este
 manual baja de ahí.
 
@@ -41,7 +41,7 @@ alrededor de ellas, y esas sirven:
 | Propiedades condicionales: cada etapa pide solo lo suyo | las propiedades obligatorias por etapa | 143, §6 |
 | Prioridad HVM × Lead Quality y tiempo de respuesta por etiqueta; 15 deals por bloque | el orden de la cola del closer | hub del closer (QD-12, 075); ver M-5 |
 | Flag DESATENDIDO (+2 días sin contacto, sin próximo paso, con contacto previo) | alerta calculada al leer, no mueve el deal | 128, 071 |
-| Reglas de oro (no arrastrar, registrar todo, motivo al perder, 3 intentos) | lo que se le enseña al closer en el corte | este manual; `operations.md` §12 |
+| Reglas de oro (no arrastrar, registrar todo, motivo al perder, 3 intentos) | lo que se le enseña al closer en el corte | este manual; `docs/_archivo/operations-sync-y-corte.md` §12 |
 
 ### Lo que faltaba decidir para dejarlo igual al diagrama
 
@@ -78,7 +78,7 @@ alrededor de ellas, y esas sirven:
 3. **143** propiedades por etapa y **128** alertas (con los tres intentos y DESATENDIDO).
 4. **117** enmendado (la etapa de entrada por agenda y calidad) y **118** (D-7).
 5. **078 `--aplicar`**: la migración de las hojas a las etapas nuevas.
-6. **El corte** (`operations.md` §12): los closers pasan a trabajar en el CRM = **hito B**.
+6. **El corte** (`docs/_archivo/operations-sync-y-corte.md` §12): los closers pasan a trabajar en el CRM = **hito B**.
 7. **148** el dashboard comercial y el hub del closer; **082** apagar las pestañas de gestión de las hojas a la
    semana hábil del corte = **hito C**.
 
@@ -485,8 +485,8 @@ Todas se calculan al leer: nada se guarda ni la apaga un clic (ADR 0024).
 ## 9. Lo que queda pendiente
 
 Puesto al día el 2-oct. Lo cerrado: QM-10 (ADR 0070), QM-12 y D-1 a D-9 (ADR 0071; D-6 reemplazada por el
-ADR 0076), QD-2 (confirmada el 2-oct). La lista única de lo abierto vive en `plan.md` §7; lo que toca a este
-manual:
+ADR 0076), QD-2 (confirmada el 2-oct). Lo que toca a este manual (al 2-oct; lo abierto hoy está en
+[`tasks/README.md`](./tasks/README.md)):
 
 | # | Qué | Quién decide | Bloquea |
 |---|---|---|---|

@@ -33,7 +33,7 @@ Dos hechos ponen el límite:
    job en cada corrida del Vault de Supabase (`crm_url`, `cron_secret`), nunca del repo. **Corre en los minutos 13 y
    43** (`13,43 * * * *`, UTC), lejos de la carga de `:00`. Empezó en GitHub Actions y se cambió el mismo día: su
    schedule es "best effort" y en 11 h corrió una sola vez, aun movido a `13,43`; el workflow y sus secretos se
-   borraron. Se descartaron Vercel Pro (R3 de `docs/plan.md` §7, USD 20 por usuario al mes) y un cron externo
+   borraron. Se descartaron Vercel Pro (R3 de `docs/_archivo/plan.md` §7, USD 20 por usuario al mes) y un cron externo
    (cron-job.org), que le entrega `CRON_SECRET` a un tercero. El costo aceptado: es infraestructura que vive en la
    base y no en el código, y rotar `CRON_SECRET` exige cambiarlo también en el Vault. Ningún runner se da por
    confiable: Webhook Health marca la fuente cuando la última lectura exitosa (`sources.form30x_leido_en`, que

@@ -6,7 +6,7 @@
   regla de la comisión del ticket 062 (monto fijo vigente).
 - **Relacionadas:** ADR 0024 (una sola definición del dinero derivado), ADR 0026 (vigencia), ADR 0042
   (rastro de toda escritura), ADR 0048 (la comisión no se suma entre programas), ADR 0053 (acuerdo de pago).
-- **De dónde sale:** reunión con Gerencia del 30-sep (`docs/comercial.md` R-3, R-4, GC-09 a GC-13, QM-1,
+- **De dónde sale:** reunión con Gerencia del 30-sep (`docs/_archivo/comercial.md` R-3, R-4, GC-09 a GC-13, QM-1,
   QM-2).
 
 ## Contexto

@@ -21,7 +21,7 @@ import { cache } from "react";
  * Hasta el 8-dic la memoria se apagaba con la cabecera `next-action`. Esa cabecera sigue
  * puesta durante el re-render posterior a la accion, asi que ese render entero leia sin
  * memoria: `/mi-espacio` tras una accion corria 230 consultas con 181 identicas (medido en
- * local; en produccion, hasta 180 identicas, docs/estudio-rendimiento-y-conexion.md §14.6).
+ * local; en produccion, hasta 180 identicas, docs/_archivo/estudio-rendimiento-y-conexion.md §14.6).
  */
 
 /**

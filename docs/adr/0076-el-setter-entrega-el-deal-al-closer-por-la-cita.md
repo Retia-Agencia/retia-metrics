@@ -1,6 +1,6 @@
 # 0076 — El setter entrega el deal al closer por la cita y recibe crédito solo con evidencia
 
-- **Estado:** aceptado · 2-oct-2026 (Mani); enmendado · 1-nov-2026 (Mani) y 2-dic-2026 (ticket 503). Se construye en el [157](../tasks/157-handoff-del-setter-al-closer.md).
+- **Estado:** aceptado · 2-oct-2026 (Mani); enmendado · 1-nov-2026 (Mani) y 2-dic-2026 (ticket 503). Se construye en el [157](../_archivo/tasks/157-handoff-del-setter-al-closer.md).
 - **Enmienda:** ADR 0049 (cómo se cuelga una llamada: se agrega la llave del deal antes del correo, y una suelta
   solo la cuelga su host o quien administra).
 - **Confirma:** ADR 0049 punto 6 (una suelta nunca se asigna sola), ADR 0037 (un lead tiene a lo sumo un deal

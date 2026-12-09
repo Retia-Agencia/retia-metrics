@@ -269,14 +269,14 @@ Mani las contestó en la sesión del 1-oct, en nombre del equipo comercial. Lo q
 
 | QD | Respuesta (Mani, 1-oct) | Qué cambia | Estado |
 |---|---|---|---|
-| QD-1 | Lo que hace cada etapa ya está leído en [`insumos/hubspot-30x-workflow.md`](insumos/hubspot-30x-workflow.md) §3: **Potencial y Registrado son dos puertas de entrada** (parcial sin calidad; completo Low o Mid), un workflow los lleva a **En gestión** (la cola del setter), **Calificado** es la puerta del High, **Contactado** casi no se usa en B2C. Pendiente Re-agenda, Seguimiento y Próxima Cohorte: Dani dijo que **son estados dentro del deal, no etapas** | El 142 tiene su definición de etapas. Cómo se modela un "estado dentro del deal" es **QM-10** | ✅ etapas · 🔴 QM-10 |
+| QD-1 | Lo que hace cada etapa ya está leído en [`insumos/hubspot-30x-workflow.md`](./insumos/hubspot-30x-workflow.md) §3: **Potencial y Registrado son dos puertas de entrada** (parcial sin calidad; completo Low o Mid), un workflow los lleva a **En gestión** (la cola del setter), **Calificado** es la puerta del High, **Contactado** casi no se usa en B2C. Pendiente Re-agenda, Seguimiento y Próxima Cohorte: Dani dijo que **son estados dentro del deal, no etapas** | El 142 tiene su definición de etapas. Cómo se modela un "estado dentro del deal" es **QM-10** | ✅ etapas · 🔴 QM-10 |
 | QD-2 | De las hojas hay solo dos destinos: **descartados y setteo → la cola del setter** (los descartados se recuperan con un envío masivo por Kapso, fuera del CRM: la mayoría son muy viejos) y **cerrados → ganado, en su cohorte, como estudiantes**. Con las etapas de 30X | Propuesta a confirmar: cola del setter = **En gestión**; cerrados = **Ganado Pago Parcial** o **Ganado Pagado Completo** según su saldo. El mapeo del 077/080 se rehace así (lo hace la sesión de migración, el 142 no lo tocó) | ✅ **confirmada por Mani el 2-oct**: la cola del setter es En gestión; los cerrados, Ganado parcial o completo según su saldo |
 | QD-3 | Ya decidido en el **ADR 0069**: parcial → Potencial (venga con la calidad que venga, enmienda del 16-oct); completo Low o Mid → Registrado; completo High → Calificado; agendó → Agendado | Nada nuevo | ✅ |
 | QD-4 | Toda propiedad obligatoria que falte es **alerta roja**, sin grados: algo de una etapa anterior quedó sin llenar | El 143 y el 128 usan un solo nivel para "le falta algo"; cuáles son obligatorias por etapa sale del manual (QD-8) | ✅ |
 | QD-5 | **Esos**: ComunicArte **10,04%** (80 sobre 797), Tactical **6,67%** (100 sobre 1.500) | Dato del 133; se carga por programa, no cambia el diseño | ✅ |
 | QD-6 | Cinco días hábiles seguidos por debajo, **configurable**. "¿Umbrales de qué?": las métricas con umbral son las de la meta y el semáforo (DP-24); falta la lista | El 147 deja de estar bloqueado por el número; la lista de métricas es **QM-11** | 🟡 |
 | QD-7 | El precio se elige **al crear el programa**; no se carga ahora. La configuración de la app (programas, precios, cohortes) **la hacen los usuarios según su rol**, no el equipo de desarrollo. Lo que sí se hace al final: un **manual de uso del CRM por rol**, enlazado dentro del CRM | Ticket nuevo **149** (manual por rol), al cierre de v1 | ✅ |
-| QD-8 | El manual de gestión comercial **lo escribe Alejo** (Alejandro Dávila), con lo que ya leyó del HubSpot de 30X | Tarea de docs del carril de Alejo en NC1 (`plan-reparto.md`); el 142 lo espera. Borrador: [`manual-gestion-comercial.md`](./manual-gestion-comercial.md) | 🟡 Alejo |
+| QD-8 | El manual de gestión comercial **lo escribe Alejo** (Alejandro Dávila), con lo que ya leyó del HubSpot de 30X | Tarea de docs del carril de Alejo en NC1 (`plan-reparto.md`); el 142 lo espera. Borrador: [`manual-gestion-comercial.md`](../manual-gestion-comercial.md) | 🟡 Alejo |
 | QD-9 | **"Corte" es Cohorte**, y ese es el nombre que se usa. Cortesía: un deal con **100% de descuento** (no cubre nada del valor), o una persona creada **directo como estudiante**, sin deal | Cuál de las dos es **QM-12** | 🔴 QM-12 |
 | QD-10 | Las etiquetas de 30X **no se usan**. Solo **Lead Value** y **Lead Quality**, las que calcula el formulario | El 143 se encoge: sin catálogo de etiquetas, solo propiedades por etapa | ✅ |
 | QD-11 | Si no cuadran es problema de 30X: los pantallazos eran referencia de qué sirve para Retia | Se cierra sin acción | ✅ |
@@ -349,7 +349,7 @@ Mani las contestó en la sesión del 1-oct, en nombre del equipo comercial. Lo q
 - **QM-8:** ✅ en parte (Mani, 30-sep): **el norte comercial es la prioridad.** Sigue abierto qué hace el
   carril de Alejo mientras tanto con lo de pauta (119, 120, 125, 126): ¿se pausa o sigue en paralelo
   mientras no toque etapas ni dinero?
-- ✅ **QM-10 (1-oct, de QD-1), cerrada por el [ADR 0070](./adr/0070-re-agenda-seguimiento-y-proxima-cohorte-son-pendientes-del-deal.md):** son **Pendientes** del deal (enum nullable, a lo sumo uno), el deal se queda en su etapa y `moverEtapa()` escribe los dos. La pregunta original: Pendiente Re-agenda, Seguimiento y Próxima Cohorte son **estados dentro del
+- ✅ **QM-10 (1-oct, de QD-1), cerrada por el [ADR 0070](../adr/0070-re-agenda-seguimiento-y-proxima-cohorte-son-pendientes-del-deal.md):** son **Pendientes** del deal (enum nullable, a lo sumo uno), el deal se queda en su etapa y `moverEtapa()` escribe los dos. La pregunta original: Pendiente Re-agenda, Seguimiento y Próxima Cohorte son **estados dentro del
   deal** (Dani). ¿Qué son en la base: una propiedad del deal con su lista (fila de catálogo, ADR 0012), que
   convive con la etapa? ¿Y en qué etapa de 30X queda el deal mientras tiene uno de esos estados? Se decide con
   `/grill-with-docs` antes del 142, porque cambia el enum y la tabla de transiciones.
@@ -421,9 +421,9 @@ para mover entre etapas, qué propiedad es obligatoria, "fecha corte", "cortesí
 como pregunta en §7.
 
 **Lectura por API (1-oct, solo lectura), que completa los pantallazos:**
-[`insumos/hubspot-30x-workflow.md`](insumos/hubspot-30x-workflow.md) cuenta el recorrido de un deal de punta
+[`insumos/hubspot-30x-workflow.md`](./insumos/hubspot-30x-workflow.md) cuenta el recorrido de un deal de punta
 a punta: quién mueve cada etapa, qué llena el closer, los workflows reconstruidos desde el historial, las
-integraciones y las etiquetas. [`insumos/hubspot-30x-catalogo.md`](insumos/hubspot-30x-catalogo.md) es el
+integraciones y las etiquetas. [`insumos/hubspot-30x-catalogo.md`](./insumos/hubspot-30x-catalogo.md) es el
 anexo completo: los 22 pipelines con sus etapas y conteos, y todas las propiedades con sus opciones. Contesta
 en parte la QD-1 (Potencial y Registrado son dos puertas de entrada, no dos pasos: formulario parcial frente a
 completo con calidad baja o media) y la QD-4 (los resultados de la reunión atendida son la propiedad

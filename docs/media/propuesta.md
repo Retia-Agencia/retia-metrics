@@ -32,7 +32,7 @@ Para media eso significa dos cosas, que son los dos componentes:
 | No asumir | Cada regla del pipeline la define media; tech no inventa ni un plazo ni un paso | F3 (*"no inventar ninguna regla"*), F4, R |
 | Nada rígido | Plazos, recurrencias, tipos de contenido, estados, volúmenes, CTAs: datos que se editan, no código. El sistema **flexibiliza la estandarización**: propone el estándar y deja moverlo | R; ADR 0012 del repo |
 | Sin nombres propios | Roles, no personas: coordinación de media, edición, creador, closer, gerencia. Quien ocupa cada rol es un dato | R |
-| Crecer sin romperse | Un creador, un programa, un tipo de contenido o una persona nueva entra como dato, sin código | R; contrato C-1 de `docs/hub.md` |
+| Crecer sin romperse | Un creador, un programa, un tipo de contenido o una persona nueva entra como dato, sin código | R; contrato C-1 de `docs/_archivo/hub.md` |
 | Migrar, no crear de cero | Lo que ya existe y media ya usa (el cockpit) se trae al CRM; lo nuevo se construye una vez | R |
 | Frontera de programa | Lo que se aprende de las llamadas de un programa solo alimenta el contenido de ese programa | Regla dura del repo |
 

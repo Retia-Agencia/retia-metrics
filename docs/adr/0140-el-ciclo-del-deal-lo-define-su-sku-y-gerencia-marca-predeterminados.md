@@ -62,4 +62,4 @@ cambiar; varios predeterminados, sin bloqueo, "como el de si cuenta para los cup
   producción antes o junto con el 464**.
 - Los deals abiertos que ya existen no se tocan: conservan la línea del backfill del corte 1.
 - Gerencia controla en qué ciclo nacen los deals cambiando un interruptor, sin código ni fechas.
-- Plan de ejecución: ticket 464 en `docs/tasks/376-productos-y-skus.md`.
+- Plan de ejecución: ticket 464 en `docs/_archivo/tasks/376-productos-y-skus.md`.

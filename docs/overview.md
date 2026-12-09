@@ -2,8 +2,8 @@
 
 Qué es la herramienta, para quién, qué hace y qué no, de principio a fin. Es la lectura para entender
 el producto sin abrir código. Los diagramas y los componentes están en
-[`structure.md`](./structure.md); cómo se opera, en [`operations.md`](./operations.md); en qué orden
-se construye y qué falta decidir, en [`plan.md`](./plan.md); el porqué de cada decisión, en
+[`structure.md`](./structure.md); cómo se opera, en [`operations.md`](./operations.md); qué falta,
+en [`tasks/README.md`](./tasks/README.md); el porqué de cada decisión, en
 [`adr/`](./adr/README.md).
 
 Consolidado el 27-sep-2026 a partir de la spec (16 al 24-sep), el diseño del producto, el glosario,
@@ -47,7 +47,7 @@ la plata cobrada, con las métricas calculándose solas encima.** No es un dashb
 sigue viviendo en WhatsApp: es donde se trabaja el pipeline. Y de ahí sale, sin armar nada a mano, la
 analítica de toda la operación: de dónde viene cada lead y cada venta hasta el anuncio, cuánto cuesta cada
 etapa con el gasto de Meta, y cómo va la cohorte contra su meta cada día (reunión con Pauta, 29-sep;
-[`analytics.md`](./analytics.md)).
+[`analytics.md`](./_archivo/analytics.md)).
 
 **Lo que tiene que trackear, sí o sí:**
 
@@ -97,7 +97,7 @@ Binance/USDT. Los abonos se registran siempre en **USD** (Michael, 16-sep).
 
 **Esta sección es la ficha canónica de cada actor** (Mani, 2-oct): quiénes son, qué historias de usuario
 tienen, qué ven y qué operan. Qué hace cada actor en cada componente del CRM está en la matriz de
-[`plan.md`](./plan.md) §4.0; qué pantalla ve cada uno, en [`structure.md`](./structure.md) §8. Leyenda: ✅
+[`_archivo/plan.md`](./_archivo/plan.md) §4.0 (foto de octubre); qué pantalla ve cada uno, en [`structure.md`](./structure.md) §8. Leyenda: ✅
 construido · 🟡 en `main`, sin recorrido · ⛔ decidido, sin construir.
 
 | Actor | Quiénes | Su momento de tensión hoy |
@@ -194,7 +194,7 @@ como" gerente o closer (ADR 0025, 0028).
 
 Un actor le entrega algo a otro en nueve puntos (setter → closer por la cita, closer → Customer Success al
 ganar, closer → Pauta con el área declarada, gerente ↔ closer al reasignar, y los del sistema). La tabla con
-su estado está en `plan.md` §4.0 ("Los traspasos entre actores").
+su estado a octubre está en `docs/_archivo/plan.md` §4.0 ("Los traspasos entre actores").
 
 ## 5. El recorrido de un lead, de principio a fin
 
@@ -340,7 +340,7 @@ el traslado y la migración de lo que hay en Sheets.
 6. Un closer que necesita un brochure o un link de pago lo encuentra vigente en Resources y lo copia en
    un clic. ✅ hecho.
 
-Qué paso del plan cumple cada uno: `plan.md` §6.
+Qué paso del plan original cumplía cada uno: `docs/_archivo/plan.md` §6.
 
 ## 10. De dónde salió
 
@@ -596,7 +596,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   Origen. Reemplazó al Dashboard y a Metas (ADR 0086). *Evitar: "dashboard".*
 - **Acción:** lo que se decidió hacer, con dueño, estado y la cifra que lo justifica; vive en el programa (ADR 0090).
 - **Hecho:** una cosa que se cuenta (envío, agenda, cita, venta, abono, gasto), con sus dimensiones; toda métrica es una
-  agregación sobre un hecho (`docs/hub.md` §8, C-2).
+  agregación sobre un hecho (`docs/_archivo/hub.md` §8, C-2).
 - **Cerró en la llamada:** el primer pago fue el mismo día de Bogotá que una llamada atendida.
 - **Cerró días después:** el primer pago llegó después de una llamada atendida, dentro o después del corte de pago rápido del programa.
 - **No cerró:** tuvo una llamada atendida y no compró; corresponde al escalón `atendio_no_compro` de la escalera.

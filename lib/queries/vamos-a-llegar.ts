@@ -15,7 +15,7 @@ import { dineroDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ven
 import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 
 /**
- * "¿Vamos a llegar?" (371, `docs/hub.md` §0 G-7): lo que llevamos contra la meta del mes y de la
+ * "¿Vamos a llegar?" (371, `docs/_archivo/hub.md` §0 G-7): lo que llevamos contra la meta del mes y de la
  * cohorte activa, en cupos y en USD. Son las cuatro combinaciones, siempre, y NO dependen de ningun
  * filtro: la funcion recibe solo programa y hoy (ADR 0023: la meta es de la cohorte, no se reparte).
  *

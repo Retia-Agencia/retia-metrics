@@ -28,7 +28,7 @@ import { actorDelScript } from "./actor";
  *
  * ── Que se lee y que NO ──────────────────────────────────────────────────────────────
  * Solo las fuentes `google_sheet` registradas de cada programa (la pestana FUENTE de su
- * formulario). Las vistas derivadas y los respaldos del `docs/structure.md` §10 NO son
+ * formulario). Las vistas derivadas y los respaldos del `docs/_archivo/structure-hojas-y-migracion.md` §10 NO son
  * fuentes: no tienen fila en `sources`, asi que es imposible que el traslado las lea. La
  * hoja y la pestana salen de la fila de `sources`, NUNCA escritas en el codigo (ADR 0012).
  *

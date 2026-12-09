@@ -10,7 +10,7 @@
 > corrige (la jerarquía es la del ADR 0115, N8: sobre qué hace hoy el código manda el código; sobre qué debería
 > hacer, ADR vigente > ticket > documento de reunión).
 >
-> **El diccionario de métricas es [`docs/metricas.md`](./metricas.md) (desde el 15-oct; del 14 al 15-oct fue §5):
+> **El diccionario de métricas es [`docs/metricas.md`](../metricas.md) (desde el 15-oct; del 14 al 15-oct fue §5):
 > la única tabla de definiciones.** Reemplaza a `analytics.md` §6, que queda como historia de la reunión con Pauta.
 
 Leyenda: ✅ existe o decidido · 🟡 propuesta, falta el ok de alguien · 🔴 falta decidir · ❌ no existe · 🩸 dato
@@ -443,7 +443,7 @@ migración lo permita; `ad_spend` (vacía) la reemplaza `gasto_pauta` (120).
 
 ## 5. El diccionario de métricas
 
-**Se mudó a [`docs/metricas.md`](./metricas.md) el 15-oct**, con el linaje completo de cada cifra (tabla, filtros,
+**Se mudó a [`docs/metricas.md`](../metricas.md) el 15-oct**, con el linaje completo de cada cifra (tabla, filtros,
 fecha, moneda, función y cómo verificarla). Ese es el único diccionario; aquí no se repite. Las tablas que vivían
 aquí siguen en git (`git show cbdc31a:docs/hub.md`).
 

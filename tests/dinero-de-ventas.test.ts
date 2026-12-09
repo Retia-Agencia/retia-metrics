@@ -15,7 +15,7 @@ import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 369: Vendido, Recaudado y Por cobrar son tres cifras del MISMO conjunto de ventas
- * (docs/hub.md §0, G-3 y DH-2). Lo recaudado es a hoy; "Entró a caja" es otra pregunta.
+ * (docs/_archivo/hub.md §0, G-3 y DH-2). Lo recaudado es a hoy; "Entró a caja" es otra pregunta.
  */
 let db: Db;
 let cerrar: () => Promise<void>;

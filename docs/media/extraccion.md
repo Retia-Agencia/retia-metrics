@@ -218,12 +218,12 @@ Grain: cómo integrarlo · ManyChat: para qué lo usan, ¿se integra por API? ·
 |---|---|---|
 | Roles `gerente`, `closer`, `developer`, `paid_trafficker`, `customer_success` | `lib/db/schema.ts` (`rolEnum`), preguntas en `lib/auth/roles.ts` | M1: **no hay rol de media**. Hay que agregarlo con su pregunta (como `manejaPauta`, ADR 0052), nunca un `rol === "media"` suelto |
 | `calls.link_grain` y la métrica "atendidos sin Grain" | `lib/queries/sin-grain.ts` (ADR 0066, ticket 135) | M2: el CRM **ya sabe qué llamada tiene Grain**, pero guarda el link, no el transcript |
-| Abonos con fecha, caja y saldo en `lib/queries/saldo.ts`; "lo que pagó en la llamada" ya es concepto (`docs/comercial.md` GC-13) | `lib/deals/abonos.ts` | M3: **"pagó en la llamada" se puede DERIVAR** (abono vigente el mismo día de la cita) en vez de pedirle a la closer otra marca. Hay que validarlo con datos |
+| Abonos con fecha, caja y saldo en `lib/queries/saldo.ts`; "lo que pagó en la llamada" ya es concepto (`docs/_archivo/comercial.md` GC-13) | `lib/deals/abonos.ts` | M3: **"pagó en la llamada" se puede DERIVAR** (abono vigente el mismo día de la cita) en vez de pedirle a la closer otra marca. Hay que validarlo con datos |
 | Un solo generador de links con UTM, derivado y no guardado | `generarLink` en `lib/atribucion/link-de-captacion.ts` (ADR 0024, 0051) | M15, M18: la UTM del día **tiene que salir de aquí**. La regla del repo prohíbe un segundo generador |
-| El área y el canal salen de una regla | `resolverCanal` en `lib/atribucion/canal.ts` (ADR 0087) | Las stories ya llegan como `instagram rosario` / `milena` con `stories`, `manychat`, `storiesfijadas` (`docs/analytics.md`, `docs/hub.md`): **ya caen en Orgánico** |
-| Leads por UTM | `submissions` + `utmsDelEnvio` + Hub › Origen (248) | M5: **leads por historia es una agregación sobre el hecho envío** (contrato C-2 de `docs/hub.md` §8), no una tabla nueva |
+| El área y el canal salen de una regla | `resolverCanal` en `lib/atribucion/canal.ts` (ADR 0087) | Las stories ya llegan como `instagram rosario` / `milena` con `stories`, `manychat`, `storiesfijadas` (`docs/_archivo/analytics.md`, `docs/_archivo/hub.md`): **ya caen en Orgánico** |
+| Leads por UTM | `submissions` + `utmsDelEnvio` + Hub › Origen (248) | M5: **leads por historia es una agregación sobre el hecho envío** (contrato C-2 de `docs/_archivo/hub.md` §8), no una tabla nueva |
 | Semáforo de WhatsApp | ADR 0089, `lib/reporte-whatsapp/` | ⚠️ **Choque de nombre**: "semáforo" ya significa otra cosa en el repo. El de historias necesita otro nombre en `docs/overview.md` §11 |
-| Metas del mes y de la cohorte, Hub | `docs/hub.md`, `docs/metricas.md` | M6: hay metas comerciales; **no hay meta de leads de stories** |
+| Metas del mes y de la cohorte, Hub | `docs/_archivo/hub.md`, `docs/metricas.md` | M6: hay metas comerciales; **no hay meta de leads de stories** |
 
 ### 5.2 En el cockpit (`../pipeline-creacion-contenido`)
 

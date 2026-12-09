@@ -1,6 +1,6 @@
 # 0060 — El origen es del envío; la venta hereda el del envío que abrió su deal
 
-- **Estado:** aceptado · 29-sep-2026 (Mani). Cierra la ficha D5 de `docs/plan.md` §7.1.
+- **Estado:** aceptado · 29-sep-2026 (Mani). Cierra la ficha D5 de `docs/_archivo/plan.md` §7.1.
 - **Relacionadas:** ADR 0004 (se guarda como llegó), ADR 0005 (el dedup vive en un índice), ADR 0024
   (lo derivado no se guarda), ADR 0035 (a qué lead pertenece un envío), ADR 0037 (el deal y el cupo),
   ADR 0045 (el emparejador de atribución), ADR 0051 (la convención de UTM); ticket 115.

@@ -11,13 +11,13 @@ deals, las llamadas, los pagos y la plata cobrada, con las métricas calculándo
 | Documento | Qué tiene |
 |---|---|
 | [`AGENTS.md`](./AGENTS.md) | el contrato para trabajar en este repo: reglas que no se pueden violar, contratos, comandos y convenciones |
-| [`docs/plan.md`](./docs/plan.md) | el plan de implementación original: tracks, orden, hitos y decisiones abiertas. **Histórico**: el estado vigente está en `AGENTS.md`, `docs/agents/` y `docs/tasks/README.md` |
 | [`docs/overview.md`](./docs/overview.md) | qué es la herramienta de principio a fin, y el vocabulario del negocio |
 | [`docs/structure.md`](./docs/structure.md) | diagramas y componentes, técnicos y operacionales, y el sistema de diseño |
 | [`docs/operations.md`](./docs/operations.md) | entornos, URLs de cada programa, variables, base de datos, scripts, despliegue |
 | [`docs/adr/`](./docs/adr/README.md) | las decisiones de arquitectura y por qué |
-| [`docs/tasks/README.md`](./docs/tasks/README.md) | el estado de cada ticket |
-| [`docs/agents/handoff.md`](./docs/agents/handoff.md) | la memoria de sesiones |
+| [`docs/tasks/README.md`](./docs/tasks/README.md) | los tickets abiertos |
+| [`docs/agents/handoff.md`](./docs/agents/handoff.md) | en qué va el trabajo y qué sigue |
+| [`docs/_archivo/`](./docs/_archivo/MANIFEST.md) | historia: planes, reuniones, auditorías y tickets cerrados |
 
 ## Requisitos
 

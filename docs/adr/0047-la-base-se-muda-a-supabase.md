@@ -27,7 +27,7 @@ inclinó la decisión fue el punto 1.
    La enmienda del 14-nov reemplaza `postgres-js`: aun con `prepare: false`, ese driver enviaba las
    consultas parametrizadas en dos idas y el pooler transaction podía soltar la conexión entre
    ambas, produciendo cuelgues o parámetros cruzados. La medición y el control están en
-   `docs/estudio-rendimiento-y-conexion.md` §3 y §13.1.
+   `docs/_archivo/estudio-rendimiento-y-conexion.md` §3 y §13.1.
 2. **Dos conexiones:**
    - la app entra por el **pooler en modo transaction (puerto 6543)**, en `DATABASE_URL`, porque es
      el que aguanta funciones serverless;

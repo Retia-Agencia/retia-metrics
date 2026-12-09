@@ -1,7 +1,7 @@
 # 0137 — Lo que se vende es un SKU, en una línea del deal; la cohorte deja de administrarse a mano
 
 - **Estado:** aceptada · 19-nov-2026. **El punto 5, el producto del punto 1 y las enmiendas del cupo en el producto y de la comisión del programa como defecto los reemplaza el ADR 0139 (20-nov).** (Mani, grill del ticket 376). Nace del weekly con Daniel Tovar del 3-nov
-  (`docs/weekly-2026-11-03.md` §Modelo de producto; transcripción `docs/reportes/weekly-2026-11-04-transcripcion.md:166-235`).
+  (`docs/_archivo/weekly-2026-11-03.md` §Modelo de producto; transcripción `docs/reportes/weekly-2026-11-04-transcripcion.md:166-235`).
 - **Reemplaza:** ADR 0113 (el abono adicional): el 1:1 deja de ser un abono sin producto y pasa a ser la venta de su SKU.
   **Nota del 7-dic (ticket 520, Mani):** el reemplazo quedó completo. `registrarAbono` y la acción MCP ya no reciben
   `concepto`, el desglose «Abonos adicionales» de Entró a caja y la insignia «Adicional» de la ficha se quitaron, y los
@@ -171,7 +171,7 @@ del corte 1.
 | Varios deals por lead, uno por producto | Rompe `deals_uno_abierto_por_lead_y_programa_idx`, el emparejamiento de Calendly, el Inbox y el motor de etapas; infla la conversión |
 | Asignar = vender | Un SKU asignado que nunca se paga sería una venta fantasma que alguien tiene que anular a mano |
 | Ventas = líneas | La conversión subiría con cada upsell: una persona "convertiría" dos veces (lo que el ADR 0113 quiso evitar) |
-| Código del SKU con mes y año | El mes no identifica la cohorte (una ventana cruza meses); es el desorden de "tbd" y meses que tiene HubSpot (`docs/comercial.md:527`) |
+| Código del SKU con mes y año | El mes no identifica la cohorte (una ventana cruza meses); es el desorden de "tbd" y meses que tiene HubSpot (`docs/_archivo/comercial.md:527`) |
 | Lista fija global de productos | Un producto nuevo pediría tocar configuración; Mani prefiere texto libre controlado por quién crea |
 | Eliminar `deals.cohort_id` ya | Un solo cambio gigante sobre el objeto central, con riesgo alto sobre metas, cartera y ROAS que hoy cuadran |
 

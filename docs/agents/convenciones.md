@@ -177,7 +177,7 @@
   despliega el codigo sin ellas: drizzle las pide por nombre en cada `select()`.
 - **Un `CHECK` nuevo se crea despues de arreglar los datos**, en la misma migracion. El de la
   0009 habria fallado con las cohortes activas que estaban sin inicio de ventas.
-- **Trabajo en paralelo: olas de tickets listos, varias sesiones por persona** (1-oct, `docs/plan-reparto.md`
+- **Trabajo en paralelo: olas de tickets listos, varias sesiones por persona** (1-oct, `docs/_archivo/plan-reparto.md`
   §1): se ordenan solo las migraciones (una cola), los archivos calientes (un dueño por ola) y las decisiones.
 - **Trabajo en paralelo: el reparto se hace por ARCHIVOS, no por el grafo de dependencias**
   (17-sep, tres sesiones sin choques). Los puntos de colision son las migraciones (journal +
@@ -242,14 +242,19 @@
   sorprendería a quien llegue, y hubo alternativas reales, que se escriben en su sección "Descartado".
 - No merece ADR: cómo se pagina, cómo se nombra un rótulo, el orden de una pantalla, el detalle de una fase. Va en el ticket.
 - Un ADR que cambia otro lo reemplaza entero o lo enmienda en el mismo commit, con el estado y el índice del viejo al día
-  (N8, `restricciones.md#norte-de-las-metricas`).
+  (N8, `restricciones.md#norte-de-las-metricas`). El índice lo exige `tests/adr-de-las-filas.test.ts`: cada archivo con su fila, y
+  lo reemplazado o retirado fuera de "Vigentes".
 
 **Tickets**
 - Un ticket por trabajo que no cabe en una sesión o que otra persona debe poder retomar. Tope 80 líneas; si crece, se parte.
   Si crea algo nuevo, su encabezado lleva la prueba de necesidad (`restricciones.md#prueba-de-necesidad`).
-- El cierre sigue N9: casillas marcadas, `status:` del archivo y fila de `docs/tasks/README.md` iguales en el mismo commit
-  (lo vigila `tests/tracker-coherente.test.ts`).
+- El estado vive solo en el `status:` del archivo, con su razón al lado. `docs/tasks/` tiene solo tickets abiertos y su README los
+  lista sin estado.
+- El cierre sigue N9, en un solo commit: casillas marcadas con evidencia, `status: done`, `git mv` a `docs/_archivo/tasks/` y fila
+  fuera del README (lo vigila `tests/tracker-coherente.test.ts`).
 
 **Docs**
 - Una cosa se define en un solo lugar; los demás enlazan. Si te descubres copiando un párrafo, enlaza.
-- Topes: `AGENTS.md` 120 líneas, `contratos.md` 100. Superar un tope obliga a quitar antes de agregar.
+- Un acta, una auditoría o un plan se archiva en `docs/_archivo/` cuando sus decisiones ya son ADR o tickets, con su línea en
+  `docs/_archivo/MANIFEST.md`. Lo archivado no se actualiza ni se cita como regla.
+- Topes: `AGENTS.md` 120 líneas, `contratos.md` 100, `handoff.md` 150, `feedback-loops.md` 100, `skills.md` 60, `docs/tasks/README.md` 100. Superar un tope obliga a quitar antes de agregar.

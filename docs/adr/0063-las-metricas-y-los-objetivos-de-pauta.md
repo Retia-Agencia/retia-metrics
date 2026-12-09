@@ -5,7 +5,7 @@
 - **Relacionadas:** ADR 0013 (caja y ventas), 0022 (ventana de la cohorte), 0023 (la meta no se reparte
   entre closers), 0024 (una definición por pregunta), 0043 y 0048 (frontera y agregado), 0045 (regla del
   cero), 0060 (pauta cuenta envíos, venta cuenta deals); tickets 067, 088, 090, 122, 123, 124;
-  `docs/analytics.md` DP-5 a DP-7, DP-11, DP-16, DP-23 y DP-24.
+  `docs/_archivo/analytics.md` DP-5 a DP-7, DP-11, DP-16, DP-23 y DP-24.
 
 ## Contexto
 
@@ -44,7 +44,7 @@ umbrales.
 7. **Comparativos:** cada KPI contra el periodo anterior del mismo largo y contra la cohorte anterior en
    el mismo día hábil de su ventana. Es la misma consulta con otro rango (089), no una métrica aparte.
 8. **Las fórmulas viven en un módulo cada una** y las importan la pantalla, el PDF (021) y cualquier otra
-   consulta (ADR 0024). Su tabla completa está en `docs/analytics.md` §6. Sin gasto en una rebanada, la
+   consulta (ADR 0024). Su tabla completa está en `docs/_archivo/analytics.md` §6. Sin gasto en una rebanada, la
    celda dice "sin pauta", nunca $0 (ADR 0045).
 
 ## Consecuencias
@@ -66,14 +66,14 @@ umbrales.
 | Umbrales en el código | Cambian por cohorte y por programa (ADR 0012) |
 
 > ⚠️ **1-oct: abierto.** La migración 0057 quita `cohorts.trm_cohorte` (Mani). De dónde sale la TRM del ROAS es
-> la decisión A12 de `docs/plan.md` §7, y se toma antes de E7. Hasta entonces, lo que este documento dice de la
+> la decisión A12 de `docs/_archivo/plan.md` §7, y se toma antes de E7. Hasta entonces, lo que este documento dice de la
 > "TRM de la cohorte" describe la intención, no una columna que exista.
 
 ## Enmienda 10-nov-2026 (Mani, audit del Hub 403 F1, D-B): un solo ROAS, el de la cohorte de registro
 
 La tabla semanal de Pauta (412) calculaba el ROAS con las ventas por **fecha de venta** de la semana, mientras la tabla por
 campaña, el MCP (`pauta_roas`) y el ROAS proyectado (ADR 0126) lo calculan por cohorte de registro. Dos respuestas con el mismo
-rótulo, hasta 3× de diferencia (`docs/audit-hub-2026-11-10.md` §2, I-2), y contra lo pedido por Gerencia el 3-nov ("por el día
+rótulo, hasta 3× de diferencia (`docs/_archivo/audit-hub-2026-11-10.md` §2, I-2), y contra lo pedido por Gerencia el 3-nov ("por el día
 en que se creó el envío"). Se decide:
 
 1. **ROAS = vendido de las personas cuyo envío cae en la semana (la cohorte de registro, ticket 355) ÷ gasto de la semana.** La

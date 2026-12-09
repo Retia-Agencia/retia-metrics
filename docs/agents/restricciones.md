@@ -62,7 +62,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   los nuevos. **"Sin UTM" no es un estado de error**: es un hecho del lead, tan valido como `facebook / cpc`, y se
   muestra siempre con su conteo y su porcentaje.
 <a id="norte-de-las-metricas"></a>
-- **Norte de las métricas (ADR 0115, aceptado el 30-oct; auditoría en `docs/auditoria-metricas-2026-10-30.md`).**
+- **Norte de las métricas (ADR 0115, aceptado el 30-oct; auditoría en `docs/_archivo/auditoria-metricas-2026-10-30.md`).**
   El 30-oct el CRM mostraba un ROAS ×2,2 del real, un % de show sobre una de cada cinco citas y una comisión corta en un
   40 %, con la suite en verde: cada pregunta tenía varias respuestas y ninguna pantalla distinguía una cifra a medias.
   Nueve reglas, cada una con su guardián: **(N1)** un concepto, un módulo (venta, show, cita sin resultado, agenda,
@@ -75,8 +75,8 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   que una métrica necesita se exige al escribir, no se parcha al leer; **(N7)** reemplazar es borrar, y cada función que
   cita el diccionario tiene un llamador fuera de `tests/`; **(N8)** sobre qué hace el código manda el código, sobre qué
   debería hacer manda ADR vigente > ticket > documento de reunión, y una enmienda reescribe título, índice, diccionario y
-  vocabulario en el mismo commit; **(N9)** un ticket es `done` solo con sus casillas marcadas y el tracker igual al
-  `status:` del archivo.
+  vocabulario en el mismo commit; **(N9)** un ticket es `done` solo con sus casillas marcadas, y al
+  cerrarse su archivo pasa a `docs/_archivo/tasks/`; el estado vive solo en su `status:`.
 <a id="caja-y-ventas-separadas"></a>
 - **Caja recaudada y ventas cerradas son dos metricas separadas.** Los montos de la columna
   Precio son adelantos parciales, no precios finales. Nunca inferir una de la otra. La caja es
@@ -243,7 +243,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   telefonos y nombres nunca identifican una ruta.
 <a id="secretos"></a>
 - **Secretos solo en `.env.local` y en Vercel.** Nunca en el repo, nunca abiertos en un editor
-  (ver la seccion de incidentes en `docs/agents/handoff.md`). **Excepcion nombrada (ticket 105, ADR
+  (ver los incidentes en `docs/operations.md` §9). **Excepcion nombrada (ticket 105, ADR
   0055):** el secreto HMAC de cada fuente webhook vive en `sources.secreto_webhook`, porque es una fila
   editable (ADR 0012) y verificar una firma exige el valor. Lo escribe SOLO `escribirSecreto` (privada en `lib/catalogo/fuentes.ts`), por dos puertas: `rotarSecretoDeFuente` lo genera y `guardarSecretoDeFuente` guarda el que genera el proveedor (Form30x no acepta uno propio, 15-oct); se
   muestra una vez, nunca pasa por el molde ni por `change_log`, y ninguna lectura del catalogo ni de la
@@ -262,7 +262,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   entiende a la primera y sirve para decidir: jerarquía de tres pesos, visual antes que tabla, nada vacío a la vista,
   poco texto (lo demás en "Cómo se calcula"), nada redundante, lo principal nunca plegado y toda cifra abre su lista.
   El contrato completo, con sus diez puntos (el 10, la Cifra, del 10-nov), vive en `docs/structure.md` §9 ("Contrato de entendimiento") y se lee
-  antes de tocar una pantalla. Lo que pidió gerencia en el weekly (`docs/hub.md` §0) decide qué va arriba.
+  antes de tocar una pantalla. Lo que pidió gerencia en el weekly (`docs/_archivo/hub.md` §0) decide qué va arriba.
 
 **Arquitectura**
 
@@ -377,7 +377,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   meses "¿quien puso estos links?" no tiene respuesta en la base. Esos 5 siguen sin rastro a
   proposito: un historial de auditoria fabricado se ve igual que el de verdad.
 <a id="sync-de-sheets-retirado"></a>
-- **El sync de Sheets se retiro el 28-sep (ticket 108, decision A6 de `docs/plan.md`).** Los leads
+- **El sync de Sheets se retiro el 28-sep (ticket 108, decision A6 de `docs/_archivo/plan.md`).** Los leads
   entran solo por el webhook. `sync_runs` se borro en la migracion 0139; su molde de exclusion mutua
   queda descrito en el ADR 0005. Lo que queda de `lib/sheets/` (lectura, mapeo, `parsearFecha`, dedup, prueba de fuente) sirve
   para leer una hoja UNA vez: el traslado y la migracion de la etapa 7.
@@ -427,7 +427,7 @@ que hay que re-pensar el diseno:
   Medido con 1.253 personas: fila por fila tardaba 161 segundos y se pasaba; con lotes de 200, 4,0 segundos.
 <a id="costo-medido"></a>
 - **El costo de una pantalla es el número de idas y vueltas a la base y los megas que baja, no lo que tarda cada
-  consulta** (medido el 14-nov, `docs/estudio-rendimiento-y-conexion.md` §13.2): las consultas tardan de 0,06 a 23 ms
+  consulta** (medido el 14-nov, `docs/_archivo/estudio-rendimiento-y-conexion.md` §13.2): las consultas tardan de 0,06 a 23 ms
   dentro de la base (`EXPLAIN (ANALYZE, BUFFERS)`); lo que pesa es la ida y vuelta (101 ms desde local) y transferir
   columnas grandes (una consulta que bajaba 5,96 MB de `jsonb` para contar). El techo no es la CPU sino el pool del
   pooler (§13.4: con 4 instancias × 10 conexiones, 13 de 16 renders pesados terminaron y el resto falló por

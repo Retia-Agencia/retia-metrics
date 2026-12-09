@@ -1,11 +1,11 @@
 # Reunión con Alejo Carvajal: la vista diaria del Hub (transcripción)
 
-- **Recibida:** 2-dic-2026, pegada por Mani en la sesión que escribió `docs/hub-simple.md`. La fecha exacta de la reunión
+- **Recibida:** 2-dic-2026, pegada por Mani en la sesión que escribió `docs/_archivo/hub-simple.md`. La fecha exacta de la reunión
   no quedó registrada (fue después del viernes 27-nov, porque se revisa ese día).
 - **Quién habla (lectura de Mani, sin verificar contra audio):** Speaker 1 es Alejo Carvajal; Speaker 2 es Mani. Speaker 3
   y el último bloque largo rotulado "Speaker 1" (desde "Sabes qué es lo más difícil") son otra persona de Retia: habla de
   "lo que te dice Alejo" en tercera persona.
-- **Qué se sacó de aquí:** `docs/hub-simple.md` §1 cita cada pedido contra esta transcripción.
+- **Qué se sacó de aquí:** `docs/_archivo/hub-simple.md` §1 cita cada pedido contra esta transcripción.
 - Texto literal, sin corregir.
 
 ---

@@ -5,7 +5,7 @@
   `docs/structure.md` §9.
 - **Relacionadas:** ADR 0023 (el filtro sale de la URL), ADR 0024 (una cifra, una definición), ADR 0043 y
   0048 (el programa es frontera; "todos" solo suma), ADR 0050 (navegación por objetos).
-- **De dónde sale:** reunión con Gerencia del 30-sep (`docs/comercial.md` GC-34 a GC-38, §9.4, §9.7).
+- **De dónde sale:** reunión con Gerencia del 30-sep (`docs/_archivo/comercial.md` GC-34 a GC-38, §9.4, §9.7).
 
 ## Contexto
 

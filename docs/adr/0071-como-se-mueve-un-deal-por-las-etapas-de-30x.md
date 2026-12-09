@@ -7,8 +7,8 @@
 - **Enmienda:** ADR 0059 punto 7 (los cerrados de la hoja sin monto). **Confirma:** ADR 0037 (no hay relojes),
   0065 (valor vendido), 0069 (etapa de entrada) y 0070 (pendientes).
 - **Fuentes:** [`manual-gestion-comercial.md`](../manual-gestion-comercial.md) §3, §4 y §10 (borrador de Alejo,
-  1-oct); [`insumos/30x-ciclo-de-vida.md`](../insumos/30x-ciclo-de-vida.md) (el diagrama y el manual de 30X);
-  [`insumos/hubspot-30x-workflow.md`](../insumos/hubspot-30x-workflow.md).
+  1-oct); [`insumos/30x-ciclo-de-vida.md`](../_archivo/insumos/30x-ciclo-de-vida.md) (el diagrama y el manual de 30X);
+  [`insumos/hubspot-30x-workflow.md`](../_archivo/insumos/hubspot-30x-workflow.md).
 
 ## Contexto
 

@@ -2,7 +2,7 @@ import type { Db } from "@/lib/db/tipos";
 import { cortesiaDeDeals, saldosDeLineas, type SaldoDeDeal, type SaldoDeLinea } from "@/lib/queries/saldo";
 
 /**
- * Las tres cifras del dinero de un conjunto de ventas (ticket 369, G-3 y DH-2 de `docs/hub.md` §0).
+ * Las tres cifras del dinero de un conjunto de ventas (ticket 369, G-3 y DH-2 de `docs/_archivo/hub.md` §0).
  *
  * - **Vendido:** Σ valor vendido (USD) de las ventas.
  * - **Recaudado:** Σ abonos de ticket vigentes de ESAS ventas, a hoy, sin importar cuándo se abonaron.

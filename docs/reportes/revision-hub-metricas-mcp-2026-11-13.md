@@ -3,8 +3,8 @@
 > Revisión de solo lectura pedida por Mani. No se tocó código, tracker ni tickets. Es un reporte, no un plan aprobado:
 > en la jerarquía del ADR 0115 (N8) mandan ADR vigente > ticket > este documento.
 >
-> **Cómo se hizo.** Leí `docs/tasks/README.md`, las entradas del 9 al 13-nov de `docs/agents/handoff.md`, `docs/hub.md` §0,
-> `docs/weekly-2026-11-03.md`, `docs/audit-hub-2026-11-10.md`, `docs/contrato-metricas-y-datos.md`, `docs/mcp.md`, las casillas
+> **Cómo se hizo.** Leí `docs/tasks/README.md`, las entradas del 9 al 13-nov de `docs/agents/handoff.md`, `docs/_archivo/hub.md` §0,
+> `docs/_archivo/weekly-2026-11-03.md`, `docs/_archivo/audit-hub-2026-11-10.md`, `docs/contrato-metricas-y-datos.md`, `docs/mcp.md`, las casillas
 > de 29 tickets, y contrasté con el código por `grep`, `git tag` y `gh run list`.
 > **Lo que NO hice:** abrir la app, correr tests ni consultar producción. Todo lo que dice "medido" aquí es medido en el repo;
 > lo que viene de un documento lo cito.
@@ -26,7 +26,7 @@ confirmada: no hay que desmarcarla.
 
 ## 2. Lo que pidieron Gerencia y Pauta, y dónde está
 
-### 2.1 Gerencia (weekly con Daniel Tovar, 3-nov). Fuente: `docs/hub.md` §0, tabla G-1 a G-14
+### 2.1 Gerencia (weekly con Daniel Tovar, 3-nov). Fuente: `docs/_archivo/hub.md` §0, tabla G-1 a G-14
 
 | Pedido | Ticket | Estado en el tracker |
 |---|---|---|
@@ -42,10 +42,10 @@ confirmada: no hay que desmarcarla.
 | G-14 Certeza de que la data está bien | 352 a 356, 385 y sus hijos | done, salvo 390, 401 y 403 (abajo) |
 
 Lo único de Gerencia sin construir es G-13 (376). Lo que el repo no registra es **el paso 5 de la fase 1**: "sentarse con
-Daniel Tovar a usarlo" (`docs/hub.md` §0). Sin eso no hay prueba de que el Hub ya le sirve, que fue la queja original
+Daniel Tovar a usarlo" (`docs/_archivo/hub.md` §0). Sin eso no hay prueba de que el Hub ya le sirve, que fue la queja original
 ("no está tal cual lo que yo necesito ver").
 
-### 2.2 Pauta (reunión del 7-nov y Excels). Fuente: `docs/paid-media-2026-11-09.md`, `docs/paid-media-excels-2026-11-10.md`
+### 2.2 Pauta (reunión del 7-nov y Excels). Fuente: `docs/_archivo/paid-media-2026-11-09.md`, `docs/_archivo/paid-media-excels-2026-11-10.md`
 
 | Pedido | Ticket | Estado |
 |---|---|---|
@@ -115,7 +115,7 @@ viva: ComunicArte trae 41 ventas en el Excel contra 28 en el CRM (fila 412 del t
 
 **D. Bloqueados por una respuesta de fuera:** 417 (Q-4), 418 (Excel y fecha), 421 (DM-8).
 
-**E. Pausados a propósito** (`docs/hub.md` §0, fase 2): 257, 261, 286, 288, 123, 124, 125, 249, 284, 285, 300.
+**E. Pausados a propósito** (`docs/_archivo/hub.md` §0, fase 2): 257, 261, 286, 288, 123, 124, 125, 249, 284, 285, 300.
 
 ## 4. Hallazgos: dónde puede haber errores
 
@@ -266,8 +266,8 @@ casillas, en el ticket que ya era su dueño.
 | H-6 `docs/mcp.md` se contradice | **411**, misma sección | Se arregla en el commit de F3 |
 | H-7 Re-agenda al deshacer | **368**, "Hallazgo del 13-nov" | Qué pasa, por qué, dos caminos para decidir |
 | H-8 Inbox infiere «Sin UTM» | **359**, casilla nueva | El arreglo y las dos excepciones que se borran del guardián |
-| Higiene (403, 367, 368, checkpoint) | `docs/plan-reparto.md` §4, "Reordenada el 13-nov", paso 0 | Qué, por qué y cómo se verifica |
-| Orden y reparto para dos personas | `docs/plan-reparto.md` §4, misma sección | Orden por carril (propuesto), costuras, prueba de costura y los dos prompts |
+| Higiene (403, 367, 368, checkpoint) | `docs/_archivo/plan-reparto.md` §4, "Reordenada el 13-nov", paso 0 | Qué, por qué y cómo se verifica |
+| Orden y reparto para dos personas | `docs/_archivo/plan-reparto.md` §4, misma sección | Orden por carril (propuesto), costuras, prueba de costura y los dos prompts |
 | Memoria de la sesión | `docs/agents/handoff.md`, entrada del 13-nov y prompt de arranque | — |
 
 **Respondidas por Mani el mismo día:** el botón Info de cada pestaña se retira (la explicación de cada cifra lo reemplaza); el
@@ -282,5 +282,5 @@ F3 primero.
 
 - No comparé ninguna cifra del Hub contra producción ni contra el MCP. La mejor prueba pendiente del frente de métricas es
   esa: la misma pregunta en el Hub, en el MCP y en el mensaje de WhatsApp, para un programa y un periodo cerrado.
-- No leí completos `docs/hub.md` §2 a §8 ni las entradas del handoff anteriores al 9-nov.
+- No leí completos `docs/_archivo/hub.md` §2 a §8 ni las entradas del handoff anteriores al 9-nov.
 - La cobertura del MCP en H-5 es por nombre de server action, no un cruce uno a uno con cada rol.

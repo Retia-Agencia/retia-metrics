@@ -136,7 +136,7 @@ Reglas de UI que aplican a toda pantalla, no a una. El 075 las usa como criterio
 ## Recorrido 7 · 3-oct · Mani (gerente y "como closer") + audit de la sesión central
 
 Diecinueve notas de Mani y el audit del repo que las acompañó. El principio que las ordena es el ADR 0077: cada dato
-vive en la pantalla de su objeto, y lo que no se usa se quita. Reparto en `docs/plan-reparto.md` §4, ola O3.
+vive en la pantalla de su objeto, y lo que no se usa se quita. Reparto en `docs/_archivo/plan-reparto.md` §4, ola O3.
 
 | Id | Pantalla | Tipo | Anotación | Destino | Estado |
 |---|---|---|---|---|---|
@@ -177,7 +177,7 @@ vive en la pantalla de su objeto, y lo que no se usa se quita. Reparto en `docs/
 
 ## Recorrido 8 · 3-oct (noche) · Mani usando el CRM + audit de la sesión central
 
-Diez notas de Mani y un hallazgo del audit. Reparto en `docs/plan-reparto.md` §4, ola O4.
+Diez notas de Mani y un hallazgo del audit. Reparto en `docs/_archivo/plan-reparto.md` §4, ola O4.
 
 | Id | Pantalla | Tipo | Anotación | Destino | Estado |
 |---|---|---|---|---|---|
@@ -481,7 +481,7 @@ Para verificar un traspaso de lead entre closers hicieron falta ~18 llamadas. Me
 | A-181 | MCP › `tablero_de_deals` | bug | El filtro `closer` acepta texto libre pero solo funciona con el id de usuario: con «Nicolás» responde 0 sin error y repite `dueno: Nicolás` como si se hubiera aplicado. Debe aceptar nombre o id y, si no entiende o es ambiguo, **fallar con un mensaje que diga qué corregir**, nunca vacío. En métricas, `closer` significa otra cosa (código opaco de 64 hex): un parámetro, un significado. | 411 (F1) | abierta |
 | A-182 | MCP › `tablero_de_deals` | aclaración | Sin `cohorte`, filtra a la cohorte activa sin decirlo («por defecto»); falta «todas las cohortes» y buscar un deal por nombre en todo el programa. Todo filtro por defecto se declara en la respuesta. | 411 (F1) | abierta |
 | A-183 | MCP › tamaño de respuesta | cambio | `tablero_de_deals` repite en cada llamada las opciones completas (19 motivos, canales, plataformas, cohortes, dueños) y `ficha_de_lead` devuelve todos los campos del formulario, `fbclid` incluido. Opciones en una herramienta aparte, parámetro `campos` y vista compacta. | 411 (F1) | abierta |
-| A-184 | MCP › paginación | cambio | `tablero_de_deals` carga el tablero entero y recorta 50 tarjetas por página en memoria. Paginar y filtrar en SQL (contrato C-2 de `docs/hub.md` §8); `EXPLAIN` a 10× el volumen. | 411 (F1, F4) · deuda del 386 | abierta |
+| A-184 | MCP › paginación | cambio | `tablero_de_deals` carga el tablero entero y recorta 50 tarjetas por página en memoria. Paginar y filtrar en SQL (contrato C-2 de `docs/_archivo/hub.md` §8); `EXPLAIN` a 10× el volumen. | 411 (F1, F4) · deuda del 386 | abierta |
 | A-185 | MCP › medición | cambio | `mcp_llamadas` guarda solo `duracion_ms`. Agregar bytes de respuesta y consultas por llamada (migración) para saber con datos qué es overhead y qué es consulta. | 411 (F4) | abierta |
 
 ## Recorrido · 10-nov · Mani sobre el boceto "Una forma de métrica" (v1)

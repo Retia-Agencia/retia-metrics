@@ -8,8 +8,8 @@
 - **Reemplaza:** las etapas 3, 9 y 11 del ADR 0037 y las flechas T6, T7, T8, T15, T19 a T29 y el destino 9 de
   la R de `docs/structure.md` §3.1. **Enmienda:** ADR 0056 punto 1 (cuándo se muda la cohorte) y ADR 0049
   punto 4 (qué hace una cita nueva).
-- **Fuentes:** `docs/comercial.md` §4 y §7.0 (QD-1: Dani, *"son estados dentro del deal"*),
-  `docs/manual-gestion-comercial.md` §3.4 a §3.6 y §5, `docs/insumos/hubspot-30x-workflow.md` (W3, W5).
+- **Fuentes:** `docs/_archivo/comercial.md` §4 y §7.0 (QD-1: Dani, *"son estados dentro del deal"*),
+  `docs/manual-gestion-comercial.md` §3.4 a §3.6 y §5, `docs/_archivo/insumos/hubspot-30x-workflow.md` (W3, W5).
 
 ## Contexto
 

@@ -10,7 +10,7 @@
 >
 > **Este documento escribe en palabras todo lo que el boceto muestra**, para construirlo sin abrirlo y sin perder detalle. Si el
 > boceto y este texto discrepan, manda el boceto en lo visual y este texto en las reglas. Las cifras del boceto son **de ejemplo**;
-> las fórmulas son las vigentes (`docs/metricas.md`, `docs/paid-media-2026-11-09.md` §3).
+> las fórmulas son las vigentes (`docs/metricas.md`, `docs/_archivo/paid-media-2026-11-09.md` §3).
 >
 > Jerarquía (ADR 0115, N8): es un documento de diseño. Lo que diga un ADR vigente manda sobre él; los tickets 414 a 421 lo
 > ejecutan. Las definiciones siguen viviendo solo en `docs/metricas.md`.
@@ -410,7 +410,7 @@ comparado con el periodo anterior. Un programa a la vez: nunca se mezclan." Arri
 
 ### 4.1 "¿Vamos a llegar a la meta de la cohorte?"
 > **Enmienda del ticket 505 (3-dic):** este bloque sale de Pauta. «¿Vamos a llegar?» vive solo en la pestaña Objetivos
-> (`docs/hub-simple.md` §5.5, D-12). Lo que sigue queda como registro del diseño.
+> (`docs/_archivo/hub-simple.md` §5.5, D-12). Lo que sigue queda como registro del diseño.
 
 Subtítulo: "Solo cambia con la cohorte: el periodo y los demás filtros no la mueven." Interruptor **Cupos | Plata** arriba a la
 derecha.
@@ -579,7 +579,7 @@ Ninguna cifra desaparece; lo que se quita es la repetición. La gráfica por dí
 
 ### 7.2 Lo que este diseño no decide: el 403 (audit, F1)
 
-El audit (`docs/audit-hub-2026-11-10.md` §8) tiene abiertas D-A (show, cierre y agenda → venta de Pauta con el grupo de citas de
+El audit (`docs/_archivo/audit-hub-2026-11-10.md` §8) tiene abiertas D-A (show, cierre y agenda → venta de Pauta con el grupo de citas de
 Paid), D-B (un solo ROAS, por cohorte de registro), D-C (un rótulo por concepto: "Vendido" en vez de "Facturación", "De cita a
 venta", "Asistencia" frente a "% de show por cita") y D-E (inversión "—" sin gasto cargado). **Hasta que Mani decida, la forma se
 construye pero los rótulos y fórmulas de esas cifras no se fijan** (mensaje de la sesión del 403, 10-nov). La forma ayuda a
@@ -660,4 +660,4 @@ se evolucionan, no se duplican (§9 punto 9 de `structure.md`): `components/cifr
 
 ## 11. Cómo trabajan dos personas (ola O12)
 
-Ver `docs/plan-reparto.md` §4, ola O12, y los tickets 414 a 421 en `docs/tasks/README.md`, sección 21.
+Ver `docs/_archivo/plan-reparto.md` §4, ola O12, y los tickets 414 a 421 (cerrados en `docs/_archivo/tasks/`, salvo el 418).

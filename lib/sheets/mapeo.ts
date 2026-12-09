@@ -200,7 +200,7 @@ function instanteDelReloj(
  * de contar como lead sin que nada falle y sin que la cifra se vea rara: en un
  * programa de `production` eran el 39% de las personas. Un centinela se devuelve
  * como `null`, que es lo que de verdad significa, y el dedup ya sabe tratar una fila
- * sin fecha (F-02). El detalle del incidente esta en `docs/agents/handoff.md`.
+ * sin fecha (F-02). El detalle del incidente esta en `docs/_archivo/handoff-memoria-2026.md`.
  */
 export function parsearFecha(v: unknown, zona: string = ZONA_BOGOTA): Date | null {
   // La zona se valida antes que la celda: una fuente mal configurada falla aunque la

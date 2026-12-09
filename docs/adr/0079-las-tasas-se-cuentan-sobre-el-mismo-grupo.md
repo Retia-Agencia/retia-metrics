@@ -71,7 +71,7 @@ La cita pasada sin resultado sigue fuera del cociente y se muestra aparte; lo qu
 ## Enmienda 10-nov-2026 (Mani, audit del Hub 403 F1, D-A): Pauta usa este grupo, restringido a Paid
 
 La tabla semanal de Pauta (412) le pasaba a `showPorCita` **todas** las citas del rango, con las futuras y las sin resultado
-en el denominador: 4 % a 11 % de show donde el grupo da 33 % a 75 % (`docs/audit-hub-2026-11-10.md` §1, I-1). El cierre y la
+en el denominador: 4 % a 11 % de show donde el grupo da 33 % a 75 % (`docs/_archivo/audit-hub-2026-11-10.md` §1, I-1). El cierre y la
 agenda → venta mezclaban ventas de una semana con shows de otra. Pauta pidió ver show y close rate junto al gasto (reunión del
 7-nov), no otra fórmula. Por eso:
 

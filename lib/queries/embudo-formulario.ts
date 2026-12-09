@@ -17,7 +17,7 @@ import { diaDeCalendario } from "@/lib/dias-habiles";
 import { diaDeEnvio } from "@/lib/queries/hechos/fechas";
 
 /**
- * El embudo del formulario POR CANAL (ticket 126, parte A; `docs/analytics.md` §6): de las
+ * El embudo del formulario POR CANAL (ticket 126, parte A; `docs/_archivo/analytics.md` §6): de las
  * personas-envío que dejaron datos, cuántas completaron, cuántas llegaron al Calendly y cuántas
  * agendaron. Lo agregado por pregunta lo da el Insights de Typeform (parte B); esto es lo que
  * el CRM ve desde el primer parcial, y es lo único que trae canal.

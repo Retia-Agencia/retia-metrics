@@ -45,7 +45,7 @@ La tabla completa vive en `AGENTS.md` (Restricciones y Contratos); esto es su í
 
 ## Cómo se probó
 
-- [ ] `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` (el CI los corre).
+- [ ] CI verde en el último commit (typecheck, lint, build y tests; los tests no corren en local)
 - [ ] Una función nueva de `lib/`: alguien la llama (`grep`), y el guardián que la cubre muerde en los dos sentidos.
 - [ ] Si toca una pantalla: se hizo clic en todo lo que se abre (menús, selects, diálogos), claro y oscuro, 390 px, y se miró la consola.
 - [ ] Si toca un permiso: se forjó la petición desde la vista que NO debería poder (403 o 404 y la base quieta).
@@ -53,4 +53,4 @@ La tabla completa vive en `AGENTS.md` (Restricciones y Contratos); esto es su í
 
 ## Tracker
 
-- [ ] `docs/tasks/README.md` y el `status` del ticket actualizados.
+- [ ] `status:` del ticket al día; si se cerró, su archivo pasó a `docs/_archivo/tasks/` y su fila salió de `docs/tasks/README.md`.

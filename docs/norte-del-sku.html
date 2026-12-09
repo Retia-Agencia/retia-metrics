@@ -81,7 +81,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 <header class="stack prose">
   <span class="eyebrow">Retia Metrics · audit · 20-nov-2026 · base en la migración 0156</span>
   <h1>El SKU reemplaza a la cohorte, al ticket y al % del programa: qué falta y qué se contradice</h1>
-  <p class="rec"><b>Actualización 20-nov, ADR 0140:</b> D-0, D-2 y D-3 quedaron decididos en la variante «más barata»: el ciclo del deal sale de sus líneas; gerencia marca SKUs <b>predeterminados</b> (varios, sin bloqueo) y todo deal nuevo nace con una línea propuesta de cada uno; el tablero de Deals filtra por Nombre del SKU, SKU, Ciclo y «Sin SKU», sin cohorte activa por defecto; la ventana se queda solo para ritmo y proyección. El 464 ya existe en <code>docs/tasks/376-productos-y-skus.md</code>. Con eso el 459 ya no depende del 464: orden 459 → 460 + 464 (salen juntos) → 461 → 462 → 463. Siguen abiertas D-1 y D-4 a D-10.</p>
+  <p class="rec"><b>Actualización 20-nov, ADR 0140:</b> D-0, D-2 y D-3 quedaron decididos en la variante «más barata»: el ciclo del deal sale de sus líneas; gerencia marca SKUs <b>predeterminados</b> (varios, sin bloqueo) y todo deal nuevo nace con una línea propuesta de cada uno; el tablero de Deals filtra por Nombre del SKU, SKU, Ciclo y «Sin SKU», sin cohorte activa por defecto; la ventana se queda solo para ritmo y proyección. El 464 ya existe en <code>docs/_archivo/tasks/376-productos-y-skus.md</code>. Con eso el 459 ya no depende del 464: orden 459 → 460 + 464 (salen juntos) → 461 → 462 → 463. Siguen abiertas D-1 y D-4 a D-10.</p>
   <p>Contraste del ADR 0137 (con sus enmiendas del 19 y 20-nov), el ADR 0139 y el plan del ticket 376 (cortes 459 a 463) contra el código de <code>main</code> en <code>91963d31</code> y contra los datos vivos del CRM. No rediseña lo decidido: dice dónde el código todavía no lo cumple, qué rompe cada corte y qué hueco no tiene ticket. Todo lo citado es <code>archivo:línea</code> medido hoy con <code>git grep</code>; las cifras de deals y ventas salen del CRM en producción (vistas de lectura del MCP, 20-nov).</p>
   <nav class="toc" aria-label="Secciones">
     <a href="#hallazgos">Hallazgos que cambian el plan</a>
@@ -174,7 +174,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 
   <article class="finding">
     <div class="head"><span class="pill acc">Contradicción de fechas</span><h3>H9. La urgencia del 459 se calculó con una fecha vieja</h3></div>
-    <p>ADR 0139 punto 8 y el 376 (<code>docs/tasks/376-productos-y-skus.md:135-136</code>, <code>:168</code>) dicen que la C3 de Tactical cierra el 15-dic y que el popup existe para crear la C4. Según Mani, la C3 de Tactical cerró ventas el 16-nov y la C4 ya existe, creada por la pantalla puente (ComunicArte: C3 hasta el 10-nov, C4 desde el 11). El criterio «gerencia crea la C4 de Tactical desde el popup» ya no se puede cumplir. La fecha real la ponen el próximo ciclo que haya que crear (la C5 de Tactical o la siguiente de ComunicArte) y los programas nuevos.</p>
+    <p>ADR 0139 punto 8 y el 376 (<code>docs/_archivo/tasks/376-productos-y-skus.md:135-136</code>, <code>:168</code>) dicen que la C3 de Tactical cierra el 15-dic y que el popup existe para crear la C4. Según Mani, la C3 de Tactical cerró ventas el 16-nov y la C4 ya existe, creada por la pantalla puente (ComunicArte: C3 hasta el 10-nov, C4 desde el 11). El criterio «gerencia crea la C4 de Tactical desde el popup» ya no se puede cumplir. La fecha real la ponen el próximo ciclo que haya que crear (la C5 de Tactical o la siguiente de ComunicArte) y los programas nuevos.</p>
   </article>
 
   <article class="finding ok">
@@ -423,7 +423,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 </section>
 
 <footer class="stack">
-  <p>Fuentes: <code>docs/adr/0137-lo-que-se-vende-es-un-sku-en-una-linea-del-deal.md</code>, <code>docs/adr/0139-el-sku-es-lo-unico-que-se-administra-la-cohorte-es-su-ciclo.md</code>, <code>docs/tasks/376-productos-y-skus.md</code> (cortes 459 a 463 viven dentro de ese archivo, no hay archivos propios), <code>docs/agents/restricciones.md</code>, código en <code>main</code> a <code>91963d31</code>. Cifras de deals y ventas: vistas <code>mcp_lectura.deals</code> y <code>mcp_lectura.ventas</code> del CRM, 20-nov-2026; no son cifras del Hub.</p>
+  <p>Fuentes: <code>docs/adr/0137-lo-que-se-vende-es-un-sku-en-una-linea-del-deal.md</code>, <code>docs/adr/0139-el-sku-es-lo-unico-que-se-administra-la-cohorte-es-su-ciclo.md</code>, <code>docs/_archivo/tasks/376-productos-y-skus.md</code> (cortes 459 a 463 viven dentro de ese archivo, no hay archivos propios), <code>docs/agents/restricciones.md</code>, código en <code>main</code> a <code>91963d31</code>. Cifras de deals y ventas: vistas <code>mcp_lectura.deals</code> y <code>mcp_lectura.ventas</code> del CRM, 20-nov-2026; no son cifras del Hub.</p>
   <p>Audit de solo lectura: no se cambió código ni datos. Los tickets 464 y 465 son propuestas y no existen en <code>docs/tasks/</code>.</p>
 </footer>
 
