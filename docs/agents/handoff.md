@@ -23,8 +23,8 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
   y el aviso a Daniel Tovar sobre los meses cerrados (456) y la comparación del ROAS.
 
 - **«Opera como closer» (ADR 0154, 9-dic):** revisado para todos los roles, con su tabla en el ADR. Juanjo Gaitán es Customer Success
-  con la marca: entra por Students y el nombre abre la persona. No recibe los avisos de pendientes por WhatsApp (solo salen
-  para el rol closer); decidirlo es de Mani.
+  con la marca: entra por Students y el nombre abre la persona. Los avisos de pendientes por WhatsApp salen también para quien
+  tiene la marca; los 3 gerentes que la tienen no han registrado número en Ajustes › Usuarios y sin él no les llegan.
 
 ## Frentes abiertos
 

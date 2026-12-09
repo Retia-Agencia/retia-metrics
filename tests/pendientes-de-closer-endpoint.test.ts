@@ -147,6 +147,26 @@ describe("avisos de registros pendientes", () => {
     expect(cuerpo.sinDestinatario).toEqual([otro]);
   });
 
+  // Antes solo salían para el rol closer: quien vende con «Opera como closer» no se enteraba (9-dic, ADR 0154).
+  it("avisa a quien opera como closer en los programas que opera, y a nadie más", async () => {
+    const [cs, csSinPrograma, gerente, gerenteSinMarca, dev] = await db.insert(users).values([
+      { email: "cs@retia.test", nombre: "Ceci Ese", rol: "customer_success", operaComoCloser: true },
+      { email: "cs-sin@retia.test", nombre: "Sin Programa", rol: "customer_success", operaComoCloser: true },
+      { email: "gerente@retia.test", nombre: "Gere Marca", rol: "gerente", operaComoCloser: true },
+      { email: "gerente-sin@retia.test", nombre: "Gere Sola", rol: "gerente" },
+      { email: "dev@retia.test", nombre: "Deve Loper", rol: "developer" },
+    ]).returning();
+    await db.insert(miembrosPrograma).values({ userId: cs.id, programId });
+    for (const u of [cs, csSinPrograma, gerente, gerenteSinMarca, dev]) await dealNuevo(u.id, `Lead de ${u.nombre}`);
+
+    const cuerpo = esquemaRespuestaAvisosPendientes.parse(await (await listar(
+      request("/api/pendientes/avisos", { ventana: "manana" }),
+    )).json());
+
+    expect(cuerpo.avisos).toEqual([]);
+    expect(cuerpo.sinDestinatario).toEqual([cs.id, gerente.id].sort());
+  });
+
   it("no avisa de atraso viejo ni de deals perdidos: solo lo accionable", async () => {
     await dealNuevo(closer, "Reciente Uno");
     await dealNuevo(closer, "Viejo Atrasado", { creadoEn: new Date("2026-10-01T10:00:00Z") });

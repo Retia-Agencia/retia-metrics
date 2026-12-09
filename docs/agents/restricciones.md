@@ -231,7 +231,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   Es el unico endpoint de maquina que lleva datos personales: solo dentro del `texto` ya armado y en los telefonos
   de CS declarados por su contrato `.strict()`; sin secreto responde 401 sin cuerpo.
   **`POST /api/pendientes/avisos` y su `/confirmar`** (ticket 428): Juanito usa el mismo secreto para pedir y
-  confirmar los avisos personales de registros pendientes de cada closer; el texto ya armado solo lleva el nombre
+  confirmar los avisos personales de registros pendientes de cada closer y de quien opera como closer (ADR 0154); el texto ya armado solo lleva el nombre
   completo de sus propios leads, sin correos ni telefonos, y sin secreto responde 401 sin cuerpo.
   **`POST /api/cierre-de-ventas`** (ticket 509): con el mismo secreto, Juanito pide a las 7:30 el cierre de ayer (el lunes,
   sábado y domingo) para el grupo de ventas de cada programa con la configuración encendida. Es de solo lectura (el CRM no

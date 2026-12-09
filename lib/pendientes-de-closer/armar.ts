@@ -5,7 +5,8 @@ import {
   usuariosWhatsapp,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { programasVisibles } from "@/lib/auth/alcance";
+import { programasOperativos } from "@/lib/auth/operacion";
+import { esAccesoTotal, trabajaLeads } from "@/lib/auth/roles";
 import { diaDeCalendario, esDiaHabil } from "@/lib/dias-habiles";
 import { hoyEnBogota, mediodiaDeBogota } from "@/lib/format";
 import {
@@ -54,15 +55,21 @@ function pendienteDe(pendiente: PendienteDelCloser): PendienteDeDeal {
   };
 }
 
+/**
+ * A quién se le avisa: quien vende, por su rol (closer) o con «Opera como closer» (Mani, 9-dic, ADR 0154),
+ * en los programas que opera. El developer no: cumple `trabajaLeads` por acceso total, no porque venda.
+ */
 async function closersElegibles(db: Db): Promise<CloserElegible[]> {
   const [cuentas, telefonos] = await Promise.all([
     db.select({
       userId: users.id,
       nombre: users.nombre,
       email: users.email,
+      rol: users.rol,
+      operaComoCloser: users.operaComoCloser,
     })
       .from(users)
-      .where(and(eq(users.activo, true), eq(users.rol, "closer")))
+      .where(eq(users.activo, true))
       .orderBy(asc(users.id)),
     db.select({ userId: usuariosWhatsapp.userId, telefono: usuariosWhatsapp.telefono })
       .from(usuariosWhatsapp)
@@ -74,11 +81,12 @@ async function closersElegibles(db: Db): Promise<CloserElegible[]> {
     lista.push(fila.telefono);
     telefonosPorUsuario.set(fila.userId, lista);
   }
-  const closers = await Promise.all(cuentas.map(async (cuenta) => ({
+  const venden = cuentas.filter((cuenta) => trabajaLeads(cuenta) && !esAccesoTotal(cuenta.rol));
+  const closers = await Promise.all(venden.map(async (cuenta) => ({
     userId: cuenta.userId,
     nombre: cuenta.nombre ?? cuenta.email,
     telefonos: telefonosPorUsuario.get(cuenta.userId) ?? [],
-    programas: await programasVisibles(cuenta.userId, "closer", db),
+    programas: await programasOperativos(db, cuenta),
   })));
   return closers.filter((closer) => closer.programas.length > 0);
 }
