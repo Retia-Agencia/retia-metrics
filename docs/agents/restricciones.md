@@ -98,7 +98,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 <a id="registros-anulados"></a>
 - **Un registro anulado no cuenta en NINGUNA metrica, y eso lo garantiza un predicado y un
   guardian (ADR 0026, ADR 0038).** Llamadas, ventas y abonos se anulan (nunca se borran) con
-  quien, cuando y por que. Toda lectura de `calls`, `sales` o `abonos` —en `lib/`, `app/`,
+  quien, cuando y por que. Toda lectura de `calls`, `deals`, `abonos`, `dealActividades` o `piezas` —en `lib/`, `app/`,
   `components/` o `scripts/`, no solo en `lib/queries/`— pasa por `vigente(tabla)` de
   `lib/queries/vigente.ts`; la que quiere ver lo anulado lo dice con `incluyendoAnulados(tabla)`.
   `tests/vigencia-centralizada.test.ts` recorre el codigo cadena por cadena y falla si una consulta
@@ -324,9 +324,8 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   proposito: un historial de auditoria fabricado se ve igual que el de verdad.
 <a id="sync-de-sheets-retirado"></a>
 - **El sync de Sheets se retiro el 28-sep (ticket 108, decision A6 de `docs/plan.md`).** Los leads
-  entran solo por el webhook. `sync_runs` queda como historial de solo lectura (nadie escribe en ella) y
-  su molde de exclusion mutua (el INSERT como candado contra un indice unico parcial) sigue en el ADR
-  0005. Lo que queda de `lib/sheets/` (lectura, mapeo, `parsearFecha`, dedup, prueba de fuente) sirve
+  entran solo por el webhook. `sync_runs` se borro en la migracion 0139; su molde de exclusion mutua
+  queda descrito en el ADR 0005. Lo que queda de `lib/sheets/` (lectura, mapeo, `parsearFecha`, dedup, prueba de fuente) sirve
   para leer una hoja UNA vez: el traslado y la migracion de la etapa 7.
 <a id="deal-central"></a>
 - **El Deal es el objeto central, y `sales` ya no existe (ADR 0037).** Una venta es un deal en
@@ -394,4 +393,4 @@ que hay que re-pensar el diseno:
   otro test), vive en el nivel más barato que lo ve, prueba por la puerta pública y sobrevive a un refactor sin
   cambio de comportamiento. Cada comportamiento tiene un solo test dueño; los duplicados, las migraciones de
   datos ya aplicadas en producción y los textos de UI que no son contrato se borran. Ningún shard del CI pasa
-  de 4 min de `npm test`. Origen: 4.975 tests y ~16 min de CPU por corrida sin medida de qué protegen.
+  de 2 min (`docs/agents/tests.md`). Origen: 4.975 tests y ~16 min de CPU por corrida sin medida de qué protegen.

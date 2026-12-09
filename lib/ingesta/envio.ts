@@ -4,9 +4,9 @@ import { estadoDesdeTexto } from "./estado";
 
 /**
  * El Envio (ADR 0036, tickets 048 y 049): una fila del formulario, parcial o completa,
- * normalizada. Es la UNICA puerta de la ingesta: una fila de Google Sheets hoy y un
- * payload de webhook (Dapta) manana llegan aqui con la misma forma, `EntradaEnvio`, y
- * salen como el mismo `Envio`. Si el webhook se escribiera aparte, habria dos
+ * normalizada. Es la UNICA puerta de la ingesta: la entrada es el payload del
+ * webhook (Typeform, Dapta), con la forma `EntradaEnvio`, y sale como `Envio`. Sheets
+ * solo quedo para el traslado puntual y entra por la misma puerta. Si el webhook se escribiera aparte, habria dos
  * implementaciones de los centinelas y de la identidad, y divergirian en silencio
  * (la herida de los ADR 0024 y 0026).
  *

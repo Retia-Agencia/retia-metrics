@@ -39,9 +39,9 @@ import { getTableConfig, PgDialect, PgTable } from "drizzle-orm/pg-core";
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 
 /**
- * Las tres tablas que se anulan. `sales` salio con el ticket 038 (se disolvio en el
+ * Las cinco tablas que se anulan. `sales` salio con el ticket 038 (se disolvio en el
  * Deal) y `deals` entro con el 040: un deal anulado no cuenta en NINGUNA metrica
- * (ADR 0038), y el riesgo es exactamente el mismo que el de las otras dos — no es
+ * (ADR 0038), y el riesgo es exactamente el mismo que el de las demas — no es
  * escribir la anulacion, es OLVIDAR una consulta, porque una cifra inflada se ve
  * perfectamente creible y no lanza ningun error.
  */

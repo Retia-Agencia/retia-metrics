@@ -39,7 +39,7 @@ import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
  *    sin `SCRIPT_ACTOR_EMAIL`.
  * 3. **Un guardian** (`tests/rastro-operativo.test.ts`) recorre `lib/`, `app/`,
  *    `components/` y `scripts/` y falla si aparece un `insert`/`update` sobre esas
- *    cuatro tablas fuera de aqui.
+ *    cinco tablas fuera de aqui.
  *
  * ## Lo que NO pasa por aca
  *

@@ -505,7 +505,7 @@ Tabs a la izquierda, un selector de programa arriba (ADR 0050). Las tabs de prog
 |---|---|---|---|---|
 | **Mi espacio** | `/mi-espacio` | 3, 10 | el perfil y lo de la persona según su rol (179): closer, sus pendientes, deals, llamadas y students; gerente, lo que tiene por decidir; paid trafficker, sus canales. `/mi-dia` y `/perfil` redirigen aquí hasta después del 10-oct | ✅ |
 | **Inbox** | `/p/<programa>/inbox` | 3 | lo sin dueño (Setteo ordenado), llamadas sueltas, "se perdió en el Calendly" y lo que necesita atención | ✅ |
-| **Hub** | `/p/<programa>/hub` y `/hub` ("todos") | 8, 9 | reemplazó al Dashboard y a Metas (ADR 0086): cinco pestañas por `?seccion=` (Hoy, Comercial, Dinero, Pauta, Origen; `SECCIONES_DEL_HUB` en `lib/nav.ts`); un programa o "todos los programas" (solo lo sumable), cada cifra abre su lista (`.../hub/lista`). Las rutas viejas `dashboard`, `metas` y `/ajustes/canales` redirigen aquí | ✅ |
+| **Hub** | `/p/<programa>/hub` y `/hub` ("todos") | 8, 9 | reemplazó al Dashboard y a Metas (ADR 0086): cuatro pestañas por `?seccion=` (Comercial, Dinero, Pauta, Objetivos; `SECCIONES_DEL_HUB` en `lib/nav.ts:29`, ADR 0146); un programa o "todos los programas" (solo lo sumable), cada cifra abre su lista (`.../hub/lista`). Las rutas viejas `dashboard`, `metas` y `/ajustes/canales` redirigen aquí | ✅ |
 | **Leads** | `/p/<programa>/leads` y `/leads/<id>` | 1 | la base de personas del programa, con o sin deal, y su ficha | ✅ · falta buscador por texto |
 | **Deals** | `/p/<programa>/deals` y `/deals/<id>` | 2 | Kanban por etapas y la ficha del deal | ✅ · vista tabla pendiente |
 | **Calls** | `/p/<programa>/calls` | 4 | llamadas de hoy y próximas, sin resultado, sueltas | ✅ |
@@ -546,11 +546,10 @@ en otro programa. Cada tarjeta lleva a su lista ya filtrada.
 
 | Pestaña | Qué tiene | ¿Se suma en "todos los programas"? |
 |---|---|---|
-| Hoy | el reporte diario: cupos del día, la semana, el mes y la cohorte con meta y cumplimiento; ritmo y proyección; registros, agendas creadas, citas, % de show por deal y por cita, caja | los conteos y la caja sí; metas y tasas por programa |
 | Comercial | embudo del periodo, comparativo entre closers (solo `veEquipoComercial`), deals contra agendas y la escalera de conversión | los conteos sí |
 | Dinero | lo contratado, lo cobrado por moneda y la cartera | sí (por moneda) |
 | Pauta | gasto, ROAS por campaña, conjunto y anuncio, y llamadas por anuncio | el gasto sí; lo demás por programa |
-| Origen | de dónde vino cada envío: área y canal por la regla (ADR 0087), sin UTM, macros, traza Paid, plantillas por cuenta | los conteos sí |
+| Objetivos | los objetivos del ciclo y su cumplimiento (ADR 0146, `lib/nav.ts:29`) | por programa |
 
 La tabla que sigue es el plan del Dashboard de septiembre y queda como historia; lo que falta de ella vive en sus
 tickets (123, 124, 249, 254):

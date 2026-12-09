@@ -13,8 +13,8 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
  *
  * Por eso el predicado vive aca y ninguna consulta vuelve a escribir
  * `isNull(anuladoEn)` a mano. La regla la enforza `tests/vigencia-centralizada.test.ts`,
- * que recorre `lib/queries/` cadena por cadena y falla si una lee `calls`, `sales` o
- * `abonos` sin pasar por este modulo.
+ * que recorre `lib/queries/` cadena por cadena y falla si una lee `calls`, `deals`, `abonos`,
+ * `dealActividades` o `piezas` sin pasar por este modulo.
  */
 
 /**
