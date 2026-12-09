@@ -189,6 +189,20 @@ describe("acciones MCP", () => {
     expect(texto(await preparar(ajeno, tokenEscritura.valor, "accion-b"))).toContain("No existe ese programa");
   });
 
+  it("un lote de 51 responde «divídelo en tandas», en mover_etapa y en asignar_proxima_cohorte", async () => {
+    const id = "00000000-0000-4000-8000-000000000000";
+    const mover = await post("tools/call", {
+      name: "preparar_accion",
+      arguments: { programa: "accion-a", accion: "mover_etapa", argumentos: { movimientos: Array.from({ length: 51 }, () => ({ deal_id: id, a: "calificado" })) } },
+    }, tokenEscritura.valor);
+    expect(texto(mover)).toContain("Máximo 50 por llamada: divídelo en tandas.");
+    const asignar = await post("tools/call", {
+      name: "preparar_accion",
+      arguments: { programa: "accion-a", accion: "asignar_proxima_cohorte", argumentos: { deal_ids: Array.from({ length: 51 }, () => id), id_de_la_cohorte: id } },
+    }, tokenEscritura.valor);
+    expect(texto(asignar)).toContain("Máximo 50 por llamada: divídelo en tandas.");
+  });
+
   it("rechaza el deal de otro dueño y continúa un lote", async () => {
     const uno = await nuevoDeal();
     const ajeno = await nuevoDeal(programaA, otroCloserId);

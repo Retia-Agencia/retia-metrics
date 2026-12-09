@@ -163,6 +163,21 @@ describe("ruta MCP real", () => {
     expect(JSON.stringify(salida)).not.toMatch(/"(?:programId|id|activo)"\s*:/);
   });
 
+  it("ningún esquema de salida publicado en tools/list cierra las propiedades, a ningún nivel", async () => {
+    const cerrados = (esquema: unknown, ruta = "$"): string[] => {
+      if (Array.isArray(esquema)) return esquema.flatMap((x, i) => cerrados(x, `${ruta}[${i}]`));
+      if (esquema === null || typeof esquema !== "object") return [];
+      return Object.entries(esquema).flatMap(([clave, valor]) =>
+        clave === "additionalProperties" && valor === false ? [ruta] : cerrados(valor, `${ruta}.${clave}`));
+    };
+    const listado = await json(await post("tools/list", {}, tokenCloser.valor));
+    const herramientas = (listado.result as { tools: { name: string; outputSchema?: unknown }[] }).tools;
+    expect(herramientas.length).toBeGreaterThan(10);
+    for (const herramienta of herramientas) {
+      expect(cerrados(herramienta.outputSchema), herramienta.name).toEqual([]);
+    }
+  });
+
   it("sin token, falso, revocado o de usuario inactivo responde 401 vacío con challenge", async () => {
     const falso = `retia_mcp_${"a".repeat(43)}`;
     const revocado = await emitirTokenPersonal(db, {

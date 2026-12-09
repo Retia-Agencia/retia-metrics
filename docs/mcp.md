@@ -252,7 +252,7 @@ Estas reglas se aplican a **toda** herramienta nueva o modificada. Las marcadas 
 **Operación**
 18. 🔒 **Toda llamada deja rastro sin argumentos** y hay **tope por minuto**. **También un rechazo del esquema** (el SDK valida antes del handler: `auditarRechazosDeEntrada` en `lib/mcp/servidor.ts` envuelve ese paso): queda `error` con `ENTRADA_INVALIDA:<campos que fallaron>`, sin valores (`tests/mcp-rechazos.test.ts`). Los accesos OAuth duran una hora, el refresh 90 días, los tokens personales nuevos un año y `mcp_llamadas` conserva 90 días. *(Spec MCP: limitar la tasa y registrar el uso.)*
 19. **No hay passthrough de tokens.** El servidor solo acepta tokens emitidos para él (`retia_mcp_…`) y nunca reenvía el del cliente a otro servicio. *(MCP, "Security Best Practices": token passthrough es un anti-patrón.)*
-20. **Las escrituras se descubren por `capacidades` y entran por `preparar_accion` + `confirmar_cambio`** (decisión D1, 12-nov): vista previa de diez minutos, confirmación humana explícita, consumo atómico una sola vez, scope `escritura`, rastro con origen `mcp` y deshacer (ADR 0042/0117). Cada fila del lote se confirma en su propia transacción y se rechaza si el deal cambió. El resultado de cada fila se guarda en la MISMA transacción que la fila: una fila con resultado se aplicó y una sin resultado no. Confirmar de nuevo con el mismo token devuelve lo guardado y no vuelve a aplicar nada. **Riesgo aceptado (13-nov):** si ese reintento llega mientras la primera confirmación todavía aplica filas, dice «no se aplicó» de las que aún no terminan; preparar de nuevo no duplica nada, porque su huella ya cambió y la fila se rechaza. `mcp_vistas_previas.argumentos` guarda los argumentos completos (las notas de texto libre incluidas) y se purga 90 días después de vencer la vista previa, se haya confirmado o no (`lib/retencion/retencion.ts`, `DIAS_VISTA_PREVIA_MCP`).
+20. **Las escrituras se descubren por `capacidades` y entran por `preparar_accion` + `confirmar_cambio`** (decisión D1, 12-nov): vista previa de diez minutos, confirmación humana explícita, consumo atómico una sola vez, scope `escritura`, rastro con origen `mcp` y deshacer (ADR 0042/0117). Cada fila del lote se confirma en su propia transacción y se rechaza si el deal cambió. El resultado de cada fila se guarda en la MISMA transacción que la fila: una fila con resultado se aplicó y una sin resultado no. Confirmar de nuevo con el mismo token devuelve lo guardado y no vuelve a aplicar nada. **Riesgo aceptado (13-nov):** si ese reintento llega mientras la primera confirmación todavía aplica filas, dice «no se aplicó» de las que aún no terminan; preparar de nuevo no duplica nada, porque su huella ya cambió y la fila se rechaza. `mcp_vistas_previas.argumentos` guarda los argumentos completos (las notas de texto libre incluidas) y se purga 7 días después de vencer la vista previa, se haya confirmado o no (`lib/retencion/retencion.ts`, `DIAS_VISTA_PREVIA_MCP`).
 
 ## 5. Recetas
 
@@ -295,17 +295,24 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
    parte de una etapa donde la regla de negocio permite la acción (p. ej. `anotar` con próximo contacto no se
    permite desde `contactado`).
 
-**Cambiar la salida de una herramienta** (agregar, quitar o renombrar un campo de su `outputSchema`): las salidas son
-`.strict()` (sin campos adicionales) y el cliente valida `structuredContent` contra el esquema que leyó de `tools/list`
-**al conectarse**. El servidor no avisa del cambio (sin `notifications/tools/list_changed`), así que un cliente conectado
-antes del deploy rechaza la respuesta nueva con «Structured content does not match the tool's output schema: … must NOT
-have additional properties» hasta que reconecte (sesión nueva o reconexión del conector). No es un bug del servidor.
-Para distinguirlo de un desfase real entre `salida` y lo que arma la herramienta: abrir una conexión nueva contra
-`/api/mcp` (`tools/list` y `tools/call`) y comparar las llaves del esquema con las de `structuredContent`; si coinciden,
-es el caché del cliente. Caso medido el 8-dic: `resumen_del_hub` ganó `norte.desglose_por_sku` en #225 (09:52); una sesión
-conectada a las 07:45 lo rechazó, y la conexión nueva mostró esquema y salida con las mismas llaves (`cohorte`,
-`desglose_por_sku`, `metas_del_mes`). Al cerrar un cambio de salida, decir en el handoff que los clientes abiertos deben
-reconectar.
+**Cambiar la salida de una herramienta** (agregar, quitar o renombrar un campo de su `outputSchema`): las salidas se
+declaran `.strict()` y el servidor las valida estrictas antes de responder (`herramienta.salida.safeParse`), así la deriva
+propia sigue fallando en el CI y en ejecución. Pero el esquema que se **publica** en `tools/list` pasa por
+`esquemaPublicado` (`lib/mcp/esquema-publicado.ts`) y no lleva `additionalProperties:false` en ningún nivel (ticket 529).
+El cliente valida `structuredContent` contra el esquema que leyó **al conectarse**; el servidor no avisa del cambio (sin
+`notifications/tools/list_changed`, es sin estado, ADR 0119).
+- **Agregar un campo** ya no obliga a reconectar: un cliente con el esquema viejo acepta la respuesta con el campo nuevo
+  (el cliente verá el campo solo cuando reconecte). Caso que lo motivó, 8-dic: `resumen_del_hub` ganó
+  `norte.desglose_por_sku` en #225 y las sesiones abiertas rechazaron la respuesta hasta reconectar.
+- **Lo que sigue rompiendo a los clientes abiertos:** quitar un campo, renombrarlo, cambiarle el tipo, agregar un valor a un
+  enum o literal (el cliente rechaza el valor que no conoce) y volver un campo nulo u opcional (rechaza el `null` o la
+  ausencia). Al cerrar ese cambio, decir en el handoff que los clientes abiertos deben reconectar (sesión
+  nueva o reconexión del conector).
+- **Los clientes conectados antes del deploy del ticket 529 conservan el esquema estricto** que leyeron: tras ese merge todos
+  reconectan una sola vez; desde entonces, agregar un campo ya no lo exige.
+- Si un cliente rechaza una respuesta, distinguir caché de desfase real: abrir una conexión nueva contra `/api/mcp`
+  (`tools/list` y `tools/call`) y comparar las llaves del esquema con las de `structuredContent`; si coinciden, es el
+  caché del cliente.
 
 **Cambiar quién puede usar una herramienta:** edita la función de `lib/auth/roles.ts` que la herramienta usa (o agrega una) y su test en `tests/roles-operacion.test.ts`. No toques la herramienta.
 
@@ -321,7 +328,7 @@ reconectar.
 
 ## 7. Deuda conocida
 
-La caducidad de credenciales, la retención de 90 días, la paginación SQL, la búsqueda global, los filtros resueltos y la consulta genérica de hechos quedaron resueltos. El tope de 300 llamadas por minuto admite un sobrepaso pequeño bajo ráfaga, margen aceptado para el volumen actual. Quedan los `EXPLAIN` a 10× de las herramientas de operación y las evaluaciones de descubrimiento (386). `consultar_metrica` acepta `cohorte` (nombre, id o «todas»); sin pedirla son todas y lo declara en `filtros_aplicados` como valor por defecto, con «Desde el inicio» desde el inicio del programa (512). `consultar_metrica` todavía usa `closer` como código opaco, un concepto distinto del dueño del deal; es candidato a renombrarse en F5.
+La caducidad de credenciales, la retención de `mcp_llamadas` de 90 días, la paginación SQL, la búsqueda global, los filtros resueltos y la consulta genérica de hechos quedaron resueltos. El tope de 300 llamadas por minuto admite un sobrepaso pequeño bajo ráfaga, margen aceptado para el volumen actual. Quedan los `EXPLAIN` a 10× de las herramientas de operación y las evaluaciones de descubrimiento (386). `consultar_metrica` acepta `cohorte` (nombre, id o «todas»); sin pedirla son todas y lo declara en `filtros_aplicados` como valor por defecto, con «Desde el inicio» desde el inicio del programa (512). `consultar_metrica` todavía usa `closer` como código opaco, un concepto distinto del dueño del deal; es candidato a renombrarse en F5.
 
 **Alcance y límites del MCP (13-nov, ticket 411, ADR 0129):** la app y el MCP se comparan mediante el registro exhaustivo de `lib/mcp/cobertura.ts`; su guardián detecta funciones nuevas sin clasificar, filas obsoletas y acciones del MCP sin server action cubierta. El trinquete permite hoy 59 capacidades todavía solo en la app (1 de operación y 58 de configuración), además de 25 «fuera» por seguridad; solo puede bajar (`TOPE_DE_PENDIENTES_DEL_MCP`, 59). Una acción del MCP sin server action propia va en `ACCIONES_SIN_PAR_EN_LA_APP` con su razón: hoy `anular_llamada`, porque la app solo anula una llamada al deshacer su registro. El destino sigue siendo una puerta total con reglas de orientación (todo lo que la app muestra o permite por rol, también por el MCP). Medido el 9-nov en `mcp_llamadas`: el servidor responde en 98 a 3.053 ms por
 llamada (p95: `pauta_roas` 2,8 s, `tablero_de_deals` 2,0 s, `consultar_metrica` 1,0 s) y no se alcanzó el tope de 300/min; las

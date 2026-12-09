@@ -3,7 +3,7 @@ id: 417
 etapa: pauta
 serves: "docs/paid-media-excels-2026-11-10.md §2 (inversión sugerida, diferencia vs plan) y §6 · Q-4"
 depends: [414, 416]
-status: en main  # 8-dic: #242 en main (d1bdd2f3) y 0177 aplicada en producción; falta verlo con el primer plan real cargado
+status: done  # 9-dic (decisión de Mani): Mani lo cierra sin esperar el primer plan real cargado
 ---
 
 # 417 — Plan de inversión diario y diferencia contra el plan
@@ -26,4 +26,4 @@ status: en main  # 8-dic: #242 en main (d1bdd2f3) y 0177 aplicada en producción
 
 - [x] Q-4 respondida y escrita aquí (17-nov).
 - [x] Ok de Mani a la migración de `plan_inversion` (tramos de fecha por cuenta, con actor y rastro). *(8-dic, aplicada.)*
-- [ ] Plan y diferencia en la tabla por día y por cuenta, con su ficha. *(Código en main; falta verlo con el primer plan real.)*
+- [x] **9-dic (decisión de Mani): Mani lo cierra sin esperar el primer plan real cargado.** Plan y diferencia en la tabla por día y por cuenta, con su ficha. *(Código en main; falta verlo con el primer plan real.)*

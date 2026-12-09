@@ -3,7 +3,7 @@ id: 242
 etapa: dinero
 serves: "Mani, 14-oct: debe haber manera de hacer devoluciones (A-149)"
 depends: [240]
-status: todo  # 8-dic (noche, decisión de Mani): D-1 a D-8 cerradas, D-4 precisada y D-6 cambiada (el closer también registra); Gerencia las ratifica antes de construir
+status: todo  # 9-dic (decisión de Mani): Mani ratifica D-1 a D-8 por Gerencia; listo para construir
 ---
 
 # 242 — Una devolución se registra como devolución, no como abono anulado

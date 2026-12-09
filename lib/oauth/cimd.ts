@@ -1,5 +1,8 @@
 import { isIP } from "node:net";
 import { lookup as lookupDns } from "node:dns/promises";
+import http from "node:http";
+import https from "node:https";
+import { Readable } from "node:stream";
 import { eq } from "drizzle-orm";
 import { oauthClientes } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -9,6 +12,55 @@ const MAXIMO_BYTES = 64 * 1024;
 
 export class ErrorCimd extends Error {}
 type Lookup = (host: string, opciones: { all: true; verbatim: true }) => Promise<Array<{ address: string; family: number }>>;
+
+type Direccion = { address: string; family: number };
+
+/** Lo único que el CIMD necesita de un fetch: GET de una URL con encabezados y señal. */
+type FetchCimd = (url: URL, init: RequestInit) => Promise<Response>;
+
+/**
+ * GET que se conecta a las direcciones ya verificadas y no vuelve a resolver el nombre (anti DNS rebinding).
+ * El nombre del host se conserva en la URL, en el encabezado Host y en el SNI de TLS; solo cambia a quién se conecta.
+ * Solo GET y nunca sigue redirecciones. Fuera de pruebas la URL es siempre https (`obtenerClienteCimd` lo exige);
+ * http existe únicamente para probar con un socket local. `agent: false` evita el pool: un socket keep-alive
+ * reutilizado (su clave ignora `lookup`) saltaría el anclaje.
+ */
+export function crearFetchAnclado(direcciones: Direccion[]): FetchCimd {
+  return (url, init) => new Promise<Response>((resolve, reject) => {
+    const cliente = url.protocol === "http:" ? http : https;
+    const solicitud = cliente.request(url, {
+      method: "GET",
+      agent: false,
+      headers: { ...Object.fromEntries(new Headers(init.headers).entries()), host: url.host },
+      lookup: (_host, opciones, devolver) => {
+        // Node pide la lista completa (`all: true`, para caer de IPv6 a IPv4) o una sola dirección.
+        if ((opciones as { all?: boolean }).all) {
+          (devolver as unknown as (e: Error | null, d: Direccion[]) => void)(null, direcciones);
+        } else devolver(null, direcciones[0].address, direcciones[0].family);
+      },
+      signal: init.signal ?? undefined,
+    }, (respuesta) => {
+      try {
+        const estado = respuesta.statusCode ?? 502;
+        if (estado < 200 || estado > 599) throw new ErrorCimd("Respuesta HTTP inválida.");
+        const cabeceras = new Headers();
+        for (const [nombre, valor] of Object.entries(respuesta.headers)) {
+          if (valor !== undefined) cabeceras.set(nombre, Array.isArray(valor) ? valor.join(", ") : valor);
+        }
+        const sinCuerpo = estado === 204 || estado === 205 || estado === 304;
+        if (sinCuerpo) respuesta.resume();
+        resolve(new Response(sinCuerpo ? null : (Readable.toWeb(respuesta) as ReadableStream<Uint8Array>), {
+          status: estado, headers: cabeceras,
+        }));
+      } catch (error) {
+        respuesta.destroy();
+        reject(error);
+      }
+    });
+    solicitud.on("error", reject);
+    solicitud.end();
+  });
+}
 
 export function esDireccionPrivada(valor: string): boolean {
   const ip = valor.toLowerCase().split("%")[0];
@@ -62,7 +114,7 @@ async function leerConTope(response: Response): Promise<string> {
 export async function obtenerClienteCimd(
   db: Db,
   clientId: string,
-  dependencias: { fetch?: typeof fetch; lookup?: Lookup; ahora?: Date } = {},
+  dependencias: { fetch?: typeof fetch; anclar?: (direcciones: Direccion[]) => FetchCimd; lookup?: Lookup; ahora?: Date } = {},
 ): Promise<{ clientId: string; nombre: string; redirectUris: string[] }> {
   let url: URL;
   try { url = new URL(clientId); } catch { throw new ErrorCimd("client_id debe ser una URL https."); }
@@ -84,7 +136,9 @@ export async function obtenerClienteCimd(
   if (direcciones.length === 0 || direcciones.some(({ address }) => esDireccionPrivada(address))) {
     throw new ErrorCimd("El host de client_id resuelve a una dirección no pública.");
   }
-  const response = await (dependencias.fetch ?? fetch)(url, {
+  // La conexión va a la dirección ya verificada: un segundo DNS (rebinding) no puede apuntarla a una red privada.
+  const descargar = dependencias.fetch ?? (dependencias.anclar ?? crearFetchAnclado)(direcciones);
+  const response = await descargar(url, {
     redirect: "manual",
     signal: AbortSignal.timeout(5_000),
     headers: { accept: "application/json" },

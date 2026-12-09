@@ -3,7 +3,7 @@ id: 446
 etapa: operacion
 serves: "docs/estudio-rendimiento-y-conexion.md §11 · vercel logs --status-code 5xx, 8 al 14-nov"
 depends: []
-status: en main  # 8-dic (noche): pieza 4 en main con #246; falta ver el 200 del cron del 9-dic 13:00 UTC
+status: done  # 9-dic (decisión de Mani): corrida del 9-dic 8:00 a. m. Bogotá con 200 (`vercel logs --query cron/calendly`, 08:00:31)
 ---
 
 # 446 — El cron de Calendly falla todos los días
@@ -59,6 +59,6 @@ un test con una cita cuyo deal está anulado, otra con el deal en Completo y otr
       sueltas las toma el cron en su primera pasada con el arreglo, o un closer desde el Inbox.
 - [x] `reconciliarCalendly` ya no selecciona `respuestas` completa; mismas cifras antes y después en producción (solo lectura).
       *8-dic: #246 (`b5bcb6b9`); paridad 1.585 citas idénticas con la consulta exacta que entró (ver Avance).*
-- [ ] El cron responde 200 al día siguiente del despliegue (`vercel logs --query cron/calendly`).
+- [x] **9-dic (decisión de Mani): corrida del 9-dic 8:00 a. m. Bogotá con 200 (`vercel logs --query cron/calendly`, 08:00:31).** El cron responde 200 al día siguiente del despliegue (`vercel logs --query cron/calendly`).
       *Falta solo la corrida del 9-dic 13:00 UTC (8 a. m. Bogotá), la primera con #246: `vercel logs --environment production --query cron/calendly --since 24h`. Si da 200, se marca y el ticket pasa a `done`. Las 14 corridas previas (25-nov a 8-dic) dieron 200.*
 - [x] Typecheck, lint, tests del cambio (77 verdes); tracker y `status:` iguales (siguen `todo`: faltan las dos casillas de producción).
