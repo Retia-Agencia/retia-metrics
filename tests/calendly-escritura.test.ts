@@ -180,6 +180,29 @@ describe("API de escritura", () => {
     expect(cita).toMatchObject({ uuidInvitado: "INV", uriEvento: "https://api.calendly.com/scheduled_events/EV", hostEmail: "host@calendly.co", joinUrl: "https://meet.google.com/abc" });
   });
 
+  it("avisa que Calendly aceptó la reserva aunque falle la lectura del evento, y no avisa si la rechaza", async () => {
+    // Falla si el aviso llega solo cuando todo sale bien: con el GET caído la persona vería un error genérico y
+    // volvería a agendar una cita que ya existe (ticket 530). Y falla si avisa ante un rechazo: diría que reservó.
+    const datos = {
+      eventTypeUri: "https://api.calendly.com/event_types/E",
+      startTime: new Date("2026-10-20T14:00:00Z"),
+      invitado: { nombre: "Ana", correo: "ana@correo.co" },
+      conLocation: false,
+      tracking: { codigoDeTracking: null },
+    };
+    const aceptada = vi.fn();
+    const conGetCaido = vi.fn()
+      .mockResolvedValueOnce(json(201, { resource: { uri: "https://api.calendly.com/invitees/INV", event: "https://api.calendly.com/scheduled_events/EV" } }))
+      .mockResolvedValueOnce(json(500, { message: "Internal error" }));
+    await expect(reservarCita("token", { ...datos, alAceptar: aceptada }, conGetCaido)).rejects.toThrow("Internal error");
+    expect(aceptada).toHaveBeenCalledTimes(1);
+
+    const rechazada = vi.fn();
+    const conHoraOcupada = vi.fn().mockResolvedValueOnce(json(400, { message: "The selected time is not available" }));
+    await expect(reservarCita("token", { ...datos, alAceptar: rechazada }, conHoraOcupada)).rejects.toThrow("not available");
+    expect(rechazada).not.toHaveBeenCalled();
+  });
+
   it.each([
     [403, "Event is already canceled", "ya_cancelada"],
     [400, "Event in the past", "pasada"],

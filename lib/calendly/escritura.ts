@@ -230,11 +230,16 @@ export async function reservarCita(
     invitado: { nombre: string; correo: string };
     conLocation: boolean;
     tracking: { codigoDeTracking: string | null };
+    /**
+     * Se llama apenas Calendly acepta la reserva (respuesta 2xx), antes de leer su cuerpo y el evento: desde ahí
+     * la cita existe aunque lo que sigue falle (ticket 530, `avisandoReservaSinRegistrar`).
+     */
+    alAceptar?: () => void;
   },
   fetchImpl?: FetchLike,
 ): Promise<CitaReservada> {
   const fetcher = fetchDisponible(fetchImpl);
-  const cuerpo = await jsonDeCalendly(await fetcher(`${BASE}/invitees`, {
+  const respuesta = await fetcher(`${BASE}/invitees`, {
     method: "POST",
     headers: headers(token),
     body: JSON.stringify({
@@ -251,7 +256,9 @@ export async function reservarCita(
         salesforce_uuid: null,
       },
     }),
-  }));
+  });
+  if (respuesta.ok) datos.alAceptar?.();
+  const cuerpo = await jsonDeCalendly(respuesta);
   const recurso = cuerpo.resource as { uri?: unknown; event?: unknown } | undefined;
   if (typeof recurso?.uri !== "string" || typeof recurso.event !== "string") {
     throw new ErrorDeApp("Calendly no devolvió la cita reservada.", 502);
@@ -275,14 +282,10 @@ export async function reservarCita(
   };
 }
 
-/**
- * El motivo viaja a Calendly y lo ven el lead y el host. "No se pudo registrar la cita" es el de una
- * reserva que el CRM no alcanzó a guardar (ticket 530, `lib/deals/agendar-llamada.ts`).
- */
 export async function cancelarCita(
   token: string,
   uriEvento: string,
-  motivo: "Reagendada" | "Cancelada" | "No se pudo registrar la cita",
+  motivo: "Reagendada" | "Cancelada",
   fetchImpl?: FetchLike,
 ): Promise<"cancelada" | "ya_cancelada" | "pasada"> {
   const fetcher = fetchDisponible(fetchImpl);

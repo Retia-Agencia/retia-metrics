@@ -30,7 +30,7 @@ import { marcarLinkEnviado } from "@/lib/deals/handoff";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
 import { agregarLlamada, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamada, RESULTADOS_FALLIDOS, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import type { HorarioDeEvento } from "@/lib/calendly/escritura";
-import { citaElegida, compensandoSiFalla, esquemaDiaDeAgenda, esquemaHoraDeAgenda, esquemaHoraElegida, exigirSinCitaAgendada, horasLibresDelDeal, reservarParaDeal, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
+import { avisandoReservaSinRegistrar, citaElegida, esquemaDiaDeAgenda, esquemaHoraDeAgenda, esquemaHoraElegida, exigirSinCitaAgendada, horasLibresDelDeal, reservarParaDeal, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
 import { marcarCortesia } from "@/lib/deals/cortesia";
@@ -362,10 +362,10 @@ export async function moverConHechoAccion(
     const hechoDelDominio = hecho?.tipo === "agendado"
       ? { tipo: "agendado" as const, fechaAgenda: hecho.fecha, ...(hecho.link ? { linkCalendly: hecho.link } : {}) }
       : hecho;
-    // Si el movimiento falla después de reservar, la reserva se cancela (ticket 530).
-    const { etapa, cambio } = await compensandoSiFalla(db, async (alFallar) => {
+    // Si el movimiento falla después de reservar, la persona ve que la cita sí quedó en Calendly (ticket 530).
+    const { etapa, cambio } = await avisandoReservaSinRegistrar(db, async (anotarReserva) => {
       const cita = hecho?.tipo === "agendado" && datos.hecho?.tipo === "agendado" && datos.hecho.horaElegida.tipo === "calendly"
-        ? await reservarParaDeal(db, datos.dealId, hecho.fecha, { alFallar })
+        ? await reservarParaDeal(db, datos.dealId, hecho.fecha, { anotarReserva })
         : undefined;
       return moverConHecho(db, ctx.actor, { ...datos, hecho: hechoDelDominio }, { cita });
     });
@@ -798,8 +798,8 @@ export async function reagendarLlamadaAccion(entrada: EntradaReagendar): Promise
     const [llamada] = await db.select({ dealId: calls.dealId }).from(calls).where(and(eq(calls.id, callId), vigente(calls)));
     const dealId = llamada?.dealId;
     if (!dealId) throw new ErrorDeApp("La llamada no pertenece a un deal.", 409);
-    const r = await compensandoSiFalla(db, async (alFallar) =>
-      reagendarLlamada(db, actor, { callId, notas, ...await citaElegida(db, dealId, horaElegida, { alFallar }) }));
+    const r = await avisandoReservaSinRegistrar(db, async (anotarReserva) =>
+      reagendarLlamada(db, actor, { callId, notas, ...await citaElegida(db, dealId, horaElegida, { anotarReserva }) }));
     return { movioAAgendado: r.movioAAgendado, cancelacionPendiente: r.cancelacionPendiente };
   });
 }
@@ -849,8 +849,8 @@ export async function agendarLlamadaAccion(entrada: z.input<typeof esquemaAgenda
     const datos = esquemaAgendar.parse(entrada);
     await exigirDealVisible(ctx, datos.dealId);
     await exigirSinCitaAgendada(db, datos.dealId);
-    const resultado = await compensandoSiFalla(db, async (alFallar) =>
-      agregarLlamada(db, ctx.actor, { dealId: datos.dealId, notas: datos.notas, ...await citaElegida(db, datos.dealId, datos.horaElegida, { alFallar }) }));
+    const resultado = await avisandoReservaSinRegistrar(db, async (anotarReserva) =>
+      agregarLlamada(db, ctx.actor, { dealId: datos.dealId, notas: datos.notas, ...await citaElegida(db, datos.dealId, datos.horaElegida, { anotarReserva }) }));
     return { movioAAgendado: resultado.movioAAgendado };
   });
 }

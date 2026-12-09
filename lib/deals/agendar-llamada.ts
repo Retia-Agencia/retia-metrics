@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { cancelarCita, eventoParaAgendar, horarioDelEvento, horasDisponibles, reservarCita, type CitaReservada, type HorarioDeEvento } from "@/lib/calendly/escritura";
-import { huellaDeCita } from "@/lib/calendly/huella";
+import { eventoParaAgendar, horarioDelEvento, horasDisponibles, reservarCita, type CitaReservada, type HorarioDeEvento } from "@/lib/calendly/escritura";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { calls, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -55,56 +54,41 @@ export async function invitadoDelDeal(db: Db, dealId: string): Promise<{ nombre:
 }
 
 /**
- * Ticket 530. La reserva en Calendly es un efecto externo: si la escritura del CRM falla después, la
- * transacción no la revierte y el lead queda invitado a una llamada que el CRM no tiene. Quien reserva
- * registra con `alFallar` cómo deshacerla; quien abre la transacción (`compensandoSiFalla`) la corre si
- * esa transacción falla, con la base de afuera, porque la transacción fallida ya no escribe. Devuelve si
- * quedó pendiente.
+ * Ticket 530 (Mani, 9-dic). La reserva en Calendly es un efecto externo que la transacción del CRM no revierte, y
+ * NO se cancela si la escritura falla después: el webhook de Calendly registra toda reserva y la cuelga de su deal
+ * (`registrarLlamadaDeCalendly`, idempotente por la huella), así que el webhook es la fuente de verdad de las
+ * citas. Cancelar le mandaría al lead una confirmación y luego una cancelación por una operación que falló.
+ * Lo que sí se hace es decir la verdad: quien reserva anota la reserva aceptada con `anotarReserva`, y quien abre
+ * la transacción (`avisandoReservaSinRegistrar`) cambia el error por `ReservaSinRegistrar`.
  */
-export type Compensacion = (dbFuera: Db) => Promise<{ pendiente: boolean }>;
-export type AlFallar = (compensacion: Compensacion) => void;
+export interface ReservaAceptada {
+  dealId: string;
+  /** La hora pedida: Calendly reserva exactamente esa. */
+  fecha: Date;
+}
+export type AnotarReserva = (reserva: ReservaAceptada) => void;
 
-/**
- * Corre `escribir` y, si falla, corre una vez cada compensación que registró y relanza el error
- * ORIGINAL: la compensación nunca tapa por qué falló la escritura. La ficha del deal y
- * `confirmar_cambio` del MCP envuelven aquí su transacción.
- */
-export async function compensandoSiFalla<T>(
-  db: Db,
-  escribir: (alFallar: AlFallar) => Promise<T>,
-  opciones: { alQuedarPendiente?: () => void } = {},
-): Promise<T> {
-  const compensaciones: Compensacion[] = [];
-  try {
-    return await escribir((compensacion) => { compensaciones.push(compensacion); });
-  } catch (error) {
-    let pendiente = false;
-    for (const compensar of compensaciones) {
-      try {
-        pendiente = (await compensar(db)).pendiente || pendiente;
-      } catch (falla) {
-        // Ni la cancelación ni la nota se pudieron escribir: el log es el único rastro que queda.
-        console.error("[agenda] no se pudo compensar una reserva de Calendly", falla);
-        pendiente = true;
-      }
-    }
-    if (pendiente) opciones.alQuedarPendiente?.();
-    throw error;
+/** El error que ve la persona cuando Calendly aceptó la reserva y el CRM no alcanzó a registrarla. */
+export class ReservaSinRegistrar extends ErrorDeApp {
+  constructor(readonly fecha: Date) {
+    super(
+      `La cita sí quedó reservada en Calendly para el ${fechaHoraEnBogota(fecha)} (hora de Bogotá), pero el CRM no alcanzó a registrarla. Se registra sola en unos segundos; no la vuelvas a agendar.`,
+      500,
+    );
   }
 }
 
 /**
- * ¿El CRM sí guardó la cita en este deal? Pasa cuando la escritura respondió error después de su
- * commit, o cuando el webhook de Calendly ya colgó la cita del deal: esa no se cancela. Si la base no
- * contesta se asume que no: lo más probable es que la base sea la que hizo fallar la escritura, y una
- * cancelación de más la reconcilia el webhook de cancelación, mientras que una cita huérfana no la ve nadie.
+ * ¿El CRM sí tiene la cita en el deal? Pasa si la escritura respondió error después de su commit, o si el webhook
+ * ya la colgó: entonces la reserva no es el problema y sale el error original. Si la base no contesta, se asume
+ * que no.
  */
-async function citaGuardadaEnElDeal(db: Db, dealId: string, uuidInvitado: string): Promise<boolean> {
+async function citaRegistradaEnElDeal(db: Db, reserva: ReservaAceptada): Promise<boolean> {
   try {
     const [fila] = await db
       .select({ id: calls.id })
       .from(calls)
-      .where(and(eq(calls.dealId, dealId), eq(calls.huellaFila, huellaDeCita(uuidInvitado)), vigente(calls)));
+      .where(and(eq(calls.dealId, reserva.dealId), eq(calls.fechaAgenda, reserva.fecha), eq(calls.resultado, "agendada"), vigente(calls)));
     return fila != null;
   } catch {
     return false;
@@ -112,46 +96,54 @@ async function citaGuardadaEnElDeal(db: Db, dealId: string, uuidInvitado: string
 }
 
 /**
- * Cancela una vez la reserva que el CRM no guardó. Si la cancelación falla, el deal queda con una nota
- * para cancelarla a mano, el mismo rastro que deja la cancelación diferida (`cancelarCitaEnCalendly`).
+ * Corre la escritura que reserva en Calendly. Si falla después de que Calendly aceptó la reserva y el CRM no la
+ * tiene, deja una nota en el deal con la base de afuera (la transacción fallida ya no escribe), para que el closer
+ * la vea si el webhook nunca llega, y lanza `ReservaSinRegistrar` en vez del error original, que va al log y no a
+ * la persona. La ficha del deal y `confirmar_cambio` del MCP envuelven aquí su transacción.
  */
-async function cancelarReservaNoGuardada(
+export async function avisandoReservaSinRegistrar<T>(
   db: Db,
-  reserva: { token: string; dealId: string; cita: CitaReservada; origen: OrigenOperativo },
-): Promise<{ pendiente: boolean }> {
-  if (await citaGuardadaEnElDeal(db, reserva.dealId, reserva.cita.uuidInvitado)) return { pendiente: false };
+  escribir: (anotarReserva: AnotarReserva) => Promise<T>,
+  opciones: { origen?: OrigenOperativo } = {},
+): Promise<T> {
+  const anotada: { reserva?: ReservaAceptada } = {};
   try {
-    await cancelarCita(reserva.token, reserva.cita.uriEvento, "No se pudo registrar la cita");
-    return { pendiente: false };
-  } catch {
-    await dejarNotaDelSistema(
-      db,
-      reserva.dealId,
-      `La cita de Calendly del ${fechaHoraEnBogota(reserva.cita.fecha)} quedó reservada pero el CRM no la pudo guardar, y no se pudo cancelar. Cancélala en Calendly antes de agendar de nuevo.`,
-      reserva.origen,
-    );
-    return { pendiente: true };
+    return await escribir((reserva) => { anotada.reserva = reserva; });
+  } catch (error) {
+    const reserva = anotada.reserva;
+    if (!reserva || await citaRegistradaEnElDeal(db, reserva)) throw error;
+    console.error("[agenda] la cita quedó reservada en Calendly y el CRM no la registró", error);
+    try {
+      await dejarNotaDelSistema(
+        db,
+        reserva.dealId,
+        `La cita de Calendly del ${fechaHoraEnBogota(reserva.fecha)} quedó reservada, pero el CRM no la había registrado cuando falló la escritura. Calendly avisa y se registra sola; si en unos minutos no aparece en el deal, ese aviso no llegó: revisa la cita en Calendly antes de agendar otra.`,
+        opciones.origen ?? "app",
+      );
+    } catch (falla) {
+      console.error("[agenda] no se pudo dejar la nota de la reserva sin registrar", falla);
+    }
+    throw new ReservaSinRegistrar(reserva.fecha);
   }
 }
 
-/** Reserva en Calendly y registra con `alFallar` la cancelación por si la escritura del CRM falla después. */
+/** Reserva en Calendly y anota la reserva apenas Calendly la acepta, aunque lo que sigue falle. */
 export async function reservarParaDeal(
   db: Db,
   dealId: string,
   fecha: Date,
-  opciones: { alFallar: AlFallar; origen?: OrigenOperativo },
+  opciones: { anotarReserva: AnotarReserva },
 ): Promise<CitaReservada> {
   const invitado = await invitadoDelDeal(db, dealId);
   const evento = await eventoParaAgendar(db, dealId);
-  const cita = await reservarCita(evento.token, {
+  return reservarCita(evento.token, {
     eventTypeUri: evento.eventTypeUri,
     startTime: fecha,
     invitado,
     conLocation: evento.conLocation,
     tracking: evento.tracking,
+    alAceptar: () => opciones.anotarReserva({ dealId, fecha }),
   });
-  opciones.alFallar((dbFuera) => cancelarReservaNoGuardada(dbFuera, { token: evento.token, dealId, cita, origen: opciones.origen ?? "app" }));
-  return cita;
 }
 
 /**
@@ -174,15 +166,14 @@ export async function horasLibresDelDeal(
 }
 
 /**
- * Valida la hora y, si es de Calendly, RESERVA la cita (efecto externo: la transacción no la revierte,
- * la cancela la compensación que se registra en `alFallar`). Devuelve lo que `agregarLlamada` y
- * `reagendarLlamada` reciben.
+ * Valida la hora y, si es de Calendly, RESERVA la cita (efecto externo, no se revierte con la
+ * transacción; ver `avisandoReservaSinRegistrar`). Devuelve lo que `agregarLlamada` y `reagendarLlamada` reciben.
  */
 export async function citaElegida(
   db: Db,
   dealId: string,
   horaElegida: HoraElegida,
-  opciones: { alFallar: AlFallar; origen?: OrigenOperativo },
+  opciones: { anotarReserva: AnotarReserva },
 ): Promise<{ cita: CitaReservada } | { fechaAgenda: Date; linkCalendly?: string }> {
   const elegida = resolverHoraElegida(horaElegida);
   if (horaElegida.tipo === "calendly") return { cita: await reservarParaDeal(db, dealId, elegida.fecha, opciones) };

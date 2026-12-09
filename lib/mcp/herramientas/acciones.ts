@@ -1,7 +1,7 @@
 import { z, ZodError } from "zod";
 import { ACCIONES, accionPorClave, CLAVES_DE_ACCION } from "@/lib/mcp/acciones";
 import { TIPOS_DE_CREADO } from "@/lib/mcp/acciones/creados";
-import { compensandoSiFalla } from "@/lib/deals/agendar-llamada";
+import { avisandoReservaSinRegistrar, ReservaSinRegistrar } from "@/lib/deals/agendar-llamada";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
@@ -300,10 +300,9 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         filas.push(fila);
         continue;
       }
-      // Si la transacción falla después de un efecto externo (una reserva en Calendly), se deshace aquí (ticket 530).
-      let compensacionPendiente = false;
       try {
-        const aplicado = await compensandoSiFalla(contexto.db, (alFallar) => contexto.db.transaction(async (tx) => {
+        // Si la transacción falla después de reservar en Calendly, el error dice que la cita sí quedó (ticket 530).
+        const aplicado = await avisandoReservaSinRegistrar(contexto.db, (anotarReserva) => contexto.db.transaction(async (tx) => {
           if (!accion.ubicar && !await ubicacionVisibleDeDeal(tx, alcance, objetivo.id, { bloquear: true })) {
             throw new ErrorDeApp(accion.objetivoAusente ?? "No existe ese deal", 404);
           }
@@ -313,7 +312,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
           }
           // Solo las acciones que se deshacen miran los eventos del deal; un SKU u otro objetivo que no es deal no los tiene.
           const anteriores = new Set(accion.seDeshace ? (await eventosDeshacibles(tx, actor, objetivo.id)).map((evento) => evento.id) : []);
-          const aplicacion = await accion.aplicar(tx, actor, objetivo, { origen: "mcp", alFallar });
+          const aplicacion = await accion.aplicar(tx, actor, objetivo, { origen: "mcp", anotarReserva });
           const nuevos = accion.seDeshace
             ? (await eventosDeshacibles(tx, actor, objetivo.id)).filter((evento) => !anteriores.has(evento.id) && evento.puedeDeshacer)
             : [];
@@ -321,7 +320,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
           const resultado = { objetivo_id: objetivo.id, estado: "aplicada" as const, razon: null, evento_id: nuevo?.id ?? null, aviso: null, creados: accion.creados(aplicacion, objetivo) };
           await anotarFila(tx, guardada.id, resultado);
           return { fila: resultado, diferido: diferidoDe(aplicacion) };
-        }), { alQuedarPendiente: () => { compensacionPendiente = true; } });
+        }), { origen: "mcp" });
         let fila: z.output<typeof filaResultado> = aplicado.fila;
         if (aplicado.diferido) {
           let pendiente = false;
@@ -341,10 +340,15 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         filas.push(fila);
       } catch (error) {
         const falla = mensajeDeError(error);
-        const aviso = compensacionPendiente
-          ? "La cita quedó reservada en Calendly y no se pudo cancelar; el deal tiene una nota para cancelarla a mano."
-          : null;
-        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: falla.mensaje, evento_id: null, aviso, creados: [] };
+        const reservada = error instanceof ReservaSinRegistrar;
+        const fila = {
+          objetivo_id: objetivo.id,
+          estado: "rechazada" as const,
+          razon: reservada ? "El CRM no alcanzó a registrar la cita." : falla.mensaje,
+          evento_id: null,
+          aviso: reservada ? falla.mensaje : null,
+          creados: [],
+        };
         await anotarFila(contexto.db, guardada.id, fila);
         filas.push(fila);
       }

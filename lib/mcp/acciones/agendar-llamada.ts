@@ -83,8 +83,8 @@ export const agendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string
     await exigirDealVisible(db, actor, objetivo.id);
     await exigirSinCitaAgendada(db, objetivo.id);
     const horaElegida = await horaElegidaDe(objetivo);
-    // En modo calendly esto reserva en Calendly, igual que la ficha (`agendarLlamadaAccion`); si la transacción
-    // falla después, `confirmar_cambio` cancela la reserva (ticket 530).
+    // En modo calendly esto reserva en Calendly, igual que la ficha (`agendarLlamadaAccion`).
+    // Si la transacción falla después, `confirmar_cambio` avisa que la cita sí quedó (ticket 530).
     const escrito = await agregarLlamadaSinCalendly(
       db,
       actor,

@@ -101,8 +101,8 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
     const objetivo = base as Objetivo;
     await exigirLlamadaDelDeal(db, actor, objetivo);
     const horaElegida = await horaElegidaDe(objetivo);
-    // En modo calendly esto reserva en Calendly, igual que la ficha (`reagendarLlamadaAccion`); si la transacción
-    // falla después, `confirmar_cambio` cancela la reserva (ticket 530).
+    // En modo calendly esto reserva en Calendly, igual que la ficha (`reagendarLlamadaAccion`).
+    // Si la transacción falla después, `confirmar_cambio` avisa que la cita sí quedó (ticket 530).
     const escrito = await reagendarLlamadaSinCalendly(
       db,
       actor,
