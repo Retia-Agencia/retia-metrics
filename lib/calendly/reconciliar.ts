@@ -103,16 +103,6 @@ type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> 
 const enTransaccion = <T>(db: Db, fn: (tx: Db) => Promise<T>) =>
   (db as unknown as Transaccion).transaction(fn);
 
-function linksConUuid(valor: unknown): { link: string; uuid: string }[] {
-  if (typeof valor === "string") {
-    const hallazgo = valor.match(/\/invitees\/([^/?#\s"']+)/i);
-    return hallazgo ? [{ link: valor, uuid: hallazgo[1] }] : [];
-  }
-  if (Array.isArray(valor)) return valor.flatMap(linksConUuid);
-  if (valor && typeof valor === "object") return Object.values(valor).flatMap(linksConUuid);
-  return [];
-}
-
 /**
  * Unico barrido que reconcilia formulario y Calendly (ticket 363). Primero manda el UUID
  * del invitado; solo sin esa prueba cae al correo confirmado. Nombre y telefono nunca
@@ -199,19 +189,36 @@ export async function reconciliarCalendly(
   // ponytail: la reparacion de deals lee todos los envios y puede llamar a Calendly; el webhook la omite (reparar: false) y la corren la ingesta (acotada) y el cron.
   if (opciones.reparar === false) return resumen;
 
-  const envios = await db
-    .select({ leadId: submissions.leadId, respuestas: submissions.respuestas })
-    .from(submissions)
-    .innerJoin(sources, and(eq(sources.id, submissions.sourceId), eq(sources.programId, programId)))
-    .where(alcance && alcance.size > 0 ? inArray(submissions.leadId, [...alcance]) : sql`true`);
+  // ponytail: la columna generada calendly_invitado_uuid toma un solo uuid por envio (el primero de respuestas::text, orden de almacenamiento de jsonb); un envio con dos links /invitees/ distintos (agenda y reagenda en campos distintos) solo repara el primero. Hoy no existe ninguno (paridad 8-dic: 1.585 citas, 0 envios con dos uuid) y es la misma definicion de dealDelEnvioConLaCita y alarmasCalendlyDe. Si aparece, extraer todos los uuid en SQL con jsonb_path_query.
+  // El uuid y el link salen en SQL: la columna generada evita bajar `respuestas` completa.
+  const filtroAlcance = alcance && alcance.size > 0
+    ? sql`and "s"."lead_id" = any(${sql.param([...alcance])}::uuid[])`
+    : sql``;
+  const respuestaEnvios = await db.execute(sql`
+    select "s"."lead_id" as "leadId",
+      "s"."calendly_invitado_uuid" as "uuid",
+      (
+        select e #>> '{}'
+        from jsonb_path_query("s"."respuestas", 'strict $.**') e
+        where jsonb_typeof(e) = 'string'
+          and strpos(e #>> '{}', '/invitees/' || "s"."calendly_invitado_uuid") > 0
+        limit 1
+      ) as "link"
+    from "submissions" "s"
+    inner join "sources" on "sources"."id" = "s"."source_id"
+    where "sources"."program_id" = ${programId}::uuid
+      and "s"."calendly_invitado_uuid" is not null
+      ${filtroAlcance}
+  `);
+  const envios = (Array.isArray(respuestaEnvios) ? respuestaEnvios : respuestaEnvios.rows) as {
+    leadId: string | null; uuid: string; link: string;
+  }[];
   const porUuid = new Map<string, { link: string; leadIds: Set<string> }>();
   for (const envio of envios) {
     if (!envio.leadId) continue;
-    for (const cita of linksConUuid(envio.respuestas)) {
-      const actual = porUuid.get(cita.uuid) ?? { link: cita.link, leadIds: new Set<string>() };
-      actual.leadIds.add(envio.leadId);
-      porUuid.set(cita.uuid, actual);
-    }
+    const actual = porUuid.get(envio.uuid) ?? { link: envio.link, leadIds: new Set<string>() };
+    actual.leadIds.add(envio.leadId);
+    porUuid.set(envio.uuid, actual);
   }
   const token = porUuid.size > 0 ? await tokenCalendly(db, programId) : null;
   for (const [uuid, cita] of porUuid) {
