@@ -3079,10 +3079,9 @@ export const mcpTokens = pgTable(
     refreshHash: text("refresh_hash"),
     refreshVenceEn: timestamp("refresh_vence_en", { withTimezone: true }),
     /**
-     * `refresh_anterior_hash` (0178) quedó sin uso: la 0179 guarda todos los rotados en `oauth_refrescos_rotados`.
-     * Se borra en dos tiempos. `rotado_en` es la última rotación de la conexión: mide la gracia de reintento.
+     * Última rotación de la conexión, para auditar. La gracia de reintento se mide contra el `rotado_en` del refresh que
+     * llega (`oauth_refrescos_rotados`), no contra esta.
      */
-    refreshAnteriorHash: text("refresh_anterior_hash"),
     rotadoEn: timestamp("rotado_en", { withTimezone: true }),
     /** El codigo de autorizacion que lo emitio: reutilizarlo revoca todo lo emitido con el. */
     codigoId: uuid("codigo_id").references((): AnyPgColumn => oauthCodigos.id, { onDelete: "set null" }),
@@ -3090,7 +3089,6 @@ export const mcpTokens = pgTable(
   (t) => [
     uniqueIndex("mcp_tokens_hash_idx").on(t.hash),
     uniqueIndex("mcp_tokens_refresh_hash_idx").on(t.refreshHash),
-    uniqueIndex("mcp_tokens_refresh_anterior_hash_idx").on(t.refreshAnteriorHash),
     index("mcp_tokens_user_idx").on(t.userId),
     index("mcp_tokens_codigo_idx").on(t.codigoId),
     check("mcp_tokens_personal_vence", sql`${t.tipo} <> 'personal' OR ${t.venceEn} IS NOT NULL`),
@@ -3099,9 +3097,9 @@ export const mcpTokens = pgTable(
 
 /**
  * Todo refresh que una conexión OAuth ya rotó (ticket 531, RFC 9700 §4.14.2). Si alguno vuelve a llegar fuera de la
- * gracia de reintento, alguien lo copió: se revoca la conexión entera. Guardar solo el último (la columna
- * `refresh_anterior_hash` de la 0178) dejaba escapar a quien rota dos veces seguidas. `vence_en` es el del refresh
- * cuando se rotó: pasado ese día ya no sirve ni para canjear, y la retención lo borra.
+ * gracia de reintento, alguien lo copió: se revoca la conexión entera. Guardar solo el último (la columna de la 0178,
+ * borrada en la 0180) dejaba escapar a quien rota dos veces seguidas. `vence_en` es el del refresh cuando se rotó:
+ * pasado ese día ya no sirve ni para canjear, y la retención lo borra.
  */
 export const oauthRefrescosRotados = pgTable(
   "oauth_refrescos_rotados",
