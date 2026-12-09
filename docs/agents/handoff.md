@@ -14,8 +14,7 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 
 ## Contexto que no está en el código
 
-- **Mani sale de Retia.** La entrega es a más tardar la segunda semana de enero de 2027. Quién administra el CRM después es la
-  pregunta 9 de [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md).
+- **Mani sale de Retia.** La entrega es a más tardar la segunda semana de enero de 2027.
 - **Al salir Mani:** revocar su token personal del MCP y sus conexiones OAuth en Ajustes › Usuarios.
 - **Michael ya salió:** media va directo con su equipo y el visto bueno de Daniel Tovar.
 - Los recorridos con cuentas ajenas no se hacen: se usa `dev:local` con el usuario sembrado del mismo rol.
@@ -26,7 +25,7 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Paso 5 (borrar lo muerto); después 7, 8, 9 y 10 |
-| Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Faltan Daniel Tovar (6 a 11) y Dani Rodríguez (12) |
+| Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Solo falta la 10: la confirmación del ROAS proyectado |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 32 abiertos; el estado está en cada archivo |
 
 ## Con fecha
@@ -38,6 +37,7 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 | 19-dic | Fecha límite del levantamiento de media; si no ocurrió, se vuelve a decidir el cockpit | ticket 336, decisión 2 |
 | 23-dic | Medir `leida_en` de las novedades de Calendly y evaluar qué se marca y por qué canal | decisión 5 |
 | Diciembre | Mani apaga a mano las pestañas de gestión de las hojas | ticket 082 |
+| Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
 | Enero | Entrega del CRM | |
 
 ## Sueltos sin ticket

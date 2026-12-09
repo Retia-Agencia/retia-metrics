@@ -18,18 +18,18 @@ Una fila por decisión; la evidencia está en el hallazgo citado ([03](03-propos
 
 | # | Pregunta | Lo que se sabe | Recomendación | Decisión |
 |---|---|---|---|---|
-| 6 | ¿Algún programa venderá por pasarela (Hotmart) antes de marzo? (P-04) | Cero compras y un endpoint público abierto para eso | Si no, retirar | |
-| 7 | ¿Los closers van a usar Recursos? (P-07) | Lo pidieron y está vacío | Cargarlo en diciembre o retirarlo | |
-| 8 | ¿Qué mensajes automáticos de Juanito siguen? (P-09, con Alejo) | Seis tipos de mensaje; Alejo dijo que mandaba demasiada información | Lista de qué se queda; apagar el resto | |
-| 9 | ¿Quién administra el CRM desde enero? (P-11) | Nerd Stats y la bitácora solo las ve el developer | Nombrar a alguien y pasar lo útil a Ajustes › Salud | |
-| 10 | ¿Sirve confirmar el ROAS proyectado? (P-13) | 4 confirmados de 110 | Dejar la proyección; quitar la confirmación si no aporta | |
-| 11 | ¿Quién es dueño en Pauta del envío de compras a Meta? (P-14) | Funciona: 114 compras enviadas. Nadie responde por él y no está documentado | Nombrar dueño; si Pauta no optimiza por compras, apagarlo | |
+| 6 | ¿Algún programa venderá por pasarela (Hotmart) antes de marzo? (P-04) | Cero compras y un endpoint público abierto para eso | Si no, retirar | **Se queda (Mani, 9-dic).** Sí venden por Hotmart, pero los formularios aún no llevan al checkout directo: por ahora no hay nada que hacer |
+| 7 | ¿Los closers van a usar Recursos? (P-07) | Lo pidieron y está vacío | Cargarlo en diciembre o retirarlo | **Se queda (Mani, 9-dic).** Mani le pregunta al equipo qué quiere ver ahí |
+| 8 | ¿Qué mensajes automáticos de Juanito siguen? (P-09, con Alejo) | Seis tipos de mensaje; Alejo dijo que mandaba demasiada información | Lista de qué se queda; apagar el resto | **Se quedan los seis (Mani, 9-dic)** |
+| 9 | ¿Quién administra el CRM desde enero? (P-11) | Nerd Stats y la bitácora solo las ve el developer | Nombrar a alguien y pasar lo útil a Ajustes › Salud | **Cerrada (Mani, 9-dic): se resuelve con otra persona. No volver a preguntarla** |
+| 10 | ¿Sirve confirmar el ROAS proyectado? (P-13) | 4 confirmados de 110 | Dejar la proyección; quitar la confirmación si no aporta | Mani dijo el 9-dic quitar la confirmación, con un dato errado de por medio (no es manual: la hace el cron). Medido ese día: las 4 confirmadas son de LiderArte, sin valor proyectado y con ROAS real 0; nunca ha comparado una proyección con su resultado. **Falta que Mani lo confirme** |
+| 11 | ¿Quién es dueño en Pauta del envío de compras a Meta? (P-14) | Funciona: 114 compras enviadas. Nadie responde por él y no está documentado | Nombrar dueño; si Pauta no optimiza por compras, apagarlo | **Se sigue enviando (Mani, 9-dic).** Pauta decide qué hace con los eventos; lo nuestro es que salgan bien. El job queda documentado en `docs/operations.md` §6 |
 
 ## Dani Rodríguez, vía Mani
 
 | # | Pregunta | Lo que se sabe | Recomendación | Decisión |
 |---|---|---|---|---|
-| 12 | ¿Va a cargar el plan de inversión diario? (P-07) | Vacío; el 417 se cerró el 9-dic sin esperar el primer plan | Cargar el de enero o retirarlo | |
+| 12 | ¿Va a cargar el plan de inversión diario? (P-07) | Vacío; el 417 se cerró el 9-dic sin esperar el primer plan | Cargar el de enero o retirarlo | **Se queda (Mani, 9-dic)** para cuando Pauta lo necesite |
 
 ## Ya no necesita decisión
 

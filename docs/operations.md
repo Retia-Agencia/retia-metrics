@@ -248,14 +248,17 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 
 ## 6. Despliegue
 
-- **`main` es producción:** un `git push origin main` dispara el deploy. Antes de empujar: `npm test`,
-  `npm run typecheck`, `npm run lint` y `npm run build`.
+- **`main` es producción:** un `git push origin main` dispara el deploy. El código entra por PR con el CI verde
+  (`docs/agents/feedback-loops.md`).
 - **Cómo saber qué commit está vivo:** la CLI de Vercel de esta máquina está logueada y alcanza el
   proyecto (el conector MCP pide OAuth y no arranca en una sesión no interactiva).
   `vercel ls --yes` da el deploy de producción más reciente y `vercel inspect <url>` su fecha; se cruza
   con `git log --format='%h %ci'`.
 - **`/api/health` no prueba nada de la base:** devuelve un JSON constante. Que las consultas corran solo
   lo prueba una sesión real abriendo una pantalla que consulte.
+- **El envío de ventas a Meta no está en `vercel.json`:** lo dispara la base con `pg_cron` cada 5 minutos (job
+  `enviar-meta-capi`, llama a `/api/cron/meta-capi` con el secreto en Vault; ADR 0097). Se revisa con
+  `select jobname, schedule, active from cron.job`. Qué hace Pauta con esos eventos es de Pauta; aquí se responde por que salgan.
 - Si una migración no es aditiva, hay una ventana en que código y esquema no se entienden: migrar y
   desplegar seguidos.
 
