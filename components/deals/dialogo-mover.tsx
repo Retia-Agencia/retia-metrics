@@ -469,10 +469,11 @@ export function DialogoMover({
                 <div className="space-y-2">
                   <Input
                     value={datos.motivoLibre.texto}
-                    onChange={(e) => setDatos((d) => ({
-                      ...d,
-                      motivoLibre: { ...d.motivoLibre!, texto: e.currentTarget.value },
-                    }))}
+                    onChange={(e) => {
+                      // Se lee antes: el actualizador corre después del evento, cuando `currentTarget` ya es null.
+                      const texto = e.currentTarget.value;
+                      setDatos((d) => ({ ...d, motivoLibre: { ...d.motivoLibre!, texto } }));
+                    }}
                     maxLength={80}
                     required
                     placeholder="Escribe el motivo"
@@ -481,10 +482,10 @@ export function DialogoMover({
                     <input
                       type="checkbox"
                       checked={datos.motivoLibre.guardarComoOpcion}
-                      onChange={(e) => setDatos((d) => ({
-                        ...d,
-                        motivoLibre: { ...d.motivoLibre!, guardarComoOpcion: e.currentTarget.checked },
-                      }))}
+                      onChange={(e) => {
+                        const guardarComoOpcion = e.currentTarget.checked;
+                        setDatos((d) => ({ ...d, motivoLibre: { ...d.motivoLibre!, guardarComoOpcion } }));
+                      }}
                     />
                     Guardar como opción para la próxima vez
                   </label>
