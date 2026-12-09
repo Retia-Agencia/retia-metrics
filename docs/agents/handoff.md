@@ -7,7 +7,7 @@
 
 ```
 Seguimos con el CRM de Retia. Lee AGENTS.md, docs/agents/handoff.md y docs/auditoria-2026-12-09/00-indice.md (sección "Orden único").
-Los pasos 1 a 7 de la limpieza están en main. Toma el siguiente según "Qué depende de qué" del índice.
+Los pasos 1 a 7 de la limpieza están en main. Sigue el paso 8 (identidad del lead fuera de lib/sheets); el 9 y el 10 pueden ir a la vez.
 Código por PR con CI verde; solo docs, directo a main. Ningún test corre en local.
 Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescribe este handoff.
 ```
@@ -24,7 +24,8 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Pasos 8, 9 y 10, que pueden ir a la vez; después el 11 |
+| Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Paso 8 primero: el retiro de Sheets (paso 12) depende de él. El 9 y el 10 pueden ir a la vez; después el 11 |
+| Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 32 abiertos; el estado está en cada archivo |
 
@@ -39,6 +40,7 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 | Diciembre | Mani apaga a mano las pestañas de gestión de las hojas | ticket 082 |
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
 | Sin fecha | `DROP` de `confirmada_en` y `roas_real` en `proyecciones_roas`, con el ok de Mani | ADR 0126, enmienda |
+| Sin fecha | Mani le avisa a Daniel Tovar que se quitó la comparación del ROAS proyectado con el real, que él pidió el 3-nov | ADR 0126, enmienda |
 | Enero | Entrega del CRM | |
 
 ## Sueltos sin ticket
