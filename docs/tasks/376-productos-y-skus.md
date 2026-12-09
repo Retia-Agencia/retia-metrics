@@ -298,6 +298,11 @@ línea). Prioridad de Mani, 20-nov: que los closers operen sin huecos lo antes p
 - [ ] Test: el tablero sin parámetros no filtra por ciclo; `?cohorte=<id>` viejo sigue filtrando.
 - [ ] `git grep cohorteActiva` solo en Hub, Juanito, semáforo, alertas y metas.
 - [ ] Recorrido en producción con un closer: crea deal, ve su SKU, lo cambia, registra abono.
+      *9-dic, recorrido en `dev:local` como closer (maria.closer): con Virtual C2 prendido como predeterminado, el deal
+      nuevo nace con su línea C2 propuesta y valor vendido «—»; «Cambiar SKU» a Programa virtual C1 anula la C2, deja la
+      C1 propuesta, cambia el título y escribe la nota con el motivo; el formulario de abono avisa que «En gestión» aún no
+      cobra. El abono se hizo en ComunicArte local (Tactical local no tiene plataformas de pago sembradas): USD 300 con
+      autor, el deal pasa a Ganado parcial con vendido USD 797 (la línea completa). En producción no se hizo: decide Mani.*
 
 ### 465 — Un ciclo nuevo hereda los umbrales del anterior (ADR 0141)
 

@@ -3,7 +3,7 @@ id: 424
 etapa: pauta
 serves: "Dani Rodríguez (Paid Media), audio del 11-nov, «top 1 prioridades»: ver y descargar la traza completa de cada lead (formulario, campaña, agenda, compra, programa) · Mani, 12-nov"
 depends: []
-status: en main
+status: done  # 9-dic (decisión de Mani): Mani lo cierra sin esperar la confirmación de Dani Rodríguez
 ---
 
 # 424 — La historia del lead se descarga desde la lista que ya abre cada cifra
@@ -96,4 +96,4 @@ cada lead que ya arman las fichas.
 - [x] Test: la ficha del lead y la del deal siguen dando lo mismo después de generalizar sus funciones.
 - [x] `npm run build`; recorrido en `dev:local` con gerente y paid trafficker, claro, oscuro y 375 px, lado a lado con el
       boceto.
-- [ ] Dani Rodríguez descargó una semana real y dijo que le sirve.
+- [x] **9-dic (decisión de Mani): Mani lo cierra sin esperar la confirmación de Dani Rodríguez.** Dani Rodríguez descargó una semana real y dijo que le sirve.
