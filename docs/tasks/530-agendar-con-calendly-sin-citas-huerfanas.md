@@ -3,7 +3,7 @@ id: 530
 etapa: mcp
 serves: "restricciones.md (fuentes de verdad) · docs/mcp.md §4 (efectos externos) · hallazgo del brief del MCP del 9-dic"
 depends: []
-status: todo
+status: en curso
 ---
 
 # 530 · Agendar con Calendly no deja citas huérfanas
@@ -23,7 +23,17 @@ fallida (el mismo mecanismo de «quedó pendiente y el deal tiene una nota para 
 CRM diría «agendada» sin cita en Calendly, y el closer se presenta a una llamada que el lead no tiene. Es peor.
 
 ## Done cuando
-- [ ] Con un Calendly falso: la transacción falla después de reservar y la reserva se cancela una vez (test).
-- [ ] Si la cancelación también falla, queda el rastro durable (test).
-- [ ] El camino feliz no cambia: `tests/mcp-acciones-cohorte-deal-calendly.test.ts` sigue verde.
-- [ ] `tests/calendly-escritura-guardian.test.ts` sigue verde (solo `escritura.ts` y `suscripcion.ts` escriben en Calendly).
+- [x] Con un Calendly falso: la transacción falla después de reservar y la reserva se cancela una vez (test).
+- [x] Si la cancelación también falla, queda el rastro durable (test).
+- [x] El camino feliz no cambia: `tests/mcp-acciones-cohorte-deal-calendly.test.ts` sigue verde.
+- [x] `tests/calendly-escritura-guardian.test.ts` sigue verde (solo `escritura.ts` y `suscripcion.ts` escriben en Calendly).
+
+## Cómo quedó (9-dic, en PR)
+- `lib/deals/agendar-llamada.ts`: quien reserva (`reservarParaDeal`, `citaElegida`) registra con `alFallar` la cancelación;
+  quien abre la transacción la envuelve en `compensandoSiFalla`, que si falla cancela cada reserva una vez con el motivo
+  «No se pudo registrar la cita» y relanza el error original. `alFallar` es obligatorio: ningún llamador reserva sin decir
+  quién compensa.
+- No cancela si el CRM sí guardó la cita en el deal (error después del commit, o el webhook ya la colgó).
+- Si la cancelación falla: nota del sistema en el deal, escrita con la base de afuera (sobrevive al rollback). En el MCP la
+  fila rechazada lo avisa cuando el error es de negocio.
+- La ficha (agendar, reagendar, mover con hecho agendado) y `confirmar_cambio` del MCP envuelven su transacción ahí.

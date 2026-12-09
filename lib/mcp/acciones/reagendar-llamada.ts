@@ -97,15 +97,16 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionLlamada(db, objetivo.id, (objetivo as Objetivo).llamadaId, opciones),
-  async aplicar(db, actor, base) {
+  async aplicar(db, actor, base, opciones) {
     const objetivo = base as Objetivo;
     await exigirLlamadaDelDeal(db, actor, objetivo);
     const horaElegida = await horaElegidaDe(objetivo);
-    // En modo calendly esto reserva en Calendly, igual que la ficha (`reagendarLlamadaAccion`).
+    // En modo calendly esto reserva en Calendly, igual que la ficha (`reagendarLlamadaAccion`); si la transacción
+    // falla después, `confirmar_cambio` cancela la reserva (ticket 530).
     const escrito = await reagendarLlamadaSinCalendly(
       db,
       actor,
-      { callId: objetivo.llamadaId, notas: objetivo.notas, ...await citaElegida(db, objetivo.id, horaElegida) },
+      { callId: objetivo.llamadaId, notas: objetivo.notas, ...await citaElegida(db, objetivo.id, horaElegida, opciones) },
       undefined,
       { origen: "mcp" },
     );

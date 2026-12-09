@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { Db } from "@/lib/db/tipos";
+import type { AlFallar } from "@/lib/deals/agendar-llamada";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { EventoDeshacible } from "@/lib/deshacer/deshacer";
 import type { SujetoDeAccionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -60,7 +61,11 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   objetivos(argumentos: z.output<E>): ObjetivoAccionMcp[];
   revisar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp): Promise<RevisionAccionMcp>;
   huella(db: Db, objetivo: ObjetivoAccionMcp, opciones?: { bloquear?: true }): Promise<string | null>;
-  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp" }): Promise<R>;
+  /**
+   * `db` es la transacción de `confirmar_cambio`. Un efecto externo que esa transacción no revierte (una reserva
+   * en Calendly) registra en `alFallar` cómo deshacerse si la transacción falla (ticket 530).
+   */
+  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp"; alFallar: AlFallar }): Promise<R>;
   /**
    * Las filas que esta aplicación CREÓ (ticket 386), a partir de lo que `aplicar` devolvió. Obligatorio en toda
    * acción: las que solo editan declaran `sinCreados`, así ninguna olvida contestar la pregunta.

@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { calls, changeLog, deals, leads, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
+import { calls, changeLog, dealActividades, deals, leads, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
+import { huellaDeCita } from "@/lib/calendly/huella";
+import { compensandoSiFalla, reservarParaDeal } from "@/lib/deals/agendar-llamada";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -15,6 +17,7 @@ const calendly = vi.hoisted(() => ({
   horasDisponibles: vi.fn(),
   horarioDelEvento: vi.fn(),
   reservarCita: vi.fn(),
+  cancelarCita: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
 vi.mock("@/lib/calendly/escritura", async (importOriginal) => ({
@@ -23,6 +26,7 @@ vi.mock("@/lib/calendly/escritura", async (importOriginal) => ({
   horasDisponibles: calendly.horasDisponibles,
   horarioDelEvento: calendly.horarioDelEvento,
   reservarCita: calendly.reservarCita,
+  cancelarCita: calendly.cancelarCita,
 }));
 
 let db: Db;
@@ -61,6 +65,7 @@ beforeEach(async () => {
     hostEmail: "closer@calendly.co",
     joinUrl: "https://meet.example.com/calendly",
   });
+  calendly.cancelarCita.mockReset().mockResolvedValue("cancelada");
   const [a, b] = await db.insert(programs).values([
     { ...PROGRAMA_DE_PRUEBA, slug: "o3-a", nombre: "O3 A" },
     { ...PROGRAMA_DE_PRUEBA, slug: "o3-b", nombre: "O3 B" },
@@ -228,6 +233,7 @@ describe("agendar y reagendar por el MCP", () => {
     expect((await confirmar(previa.id)).filas[0].estado).toBe("aplicada");
     expect(calendly.reservarCita).toHaveBeenCalledTimes(1);
     expect(calendly.reservarCita.mock.calls[0][1]).toMatchObject({ startTime: INSTANTE });
+    expect(calendly.cancelarCita).not.toHaveBeenCalled();
     const [llamada] = await db.select().from(calls).where(eq(calls.dealId, deal.id));
     expect(llamada).toMatchObject({ resultado: "agendada", origen: "calendly", calendlyHostEmail: "closer@calendly.co" });
   });
@@ -285,5 +291,78 @@ describe("agendar y reagendar por el MCP", () => {
     expect(nueva).toMatchObject({ resultado: "agendada", closerUserId: closerId });
     expect(nueva?.fechaAgenda?.toISOString()).toBe(INSTANTE.toISOString());
     expect(await origenesDelRastro("calls", nueva!.id)).toContain("mcp");
+  });
+});
+
+describe("una reserva de Calendly que el CRM no guarda (ticket 530)", () => {
+  // Una fecha inválida hace fallar la escritura DENTRO de la transacción, después de reservar: es el caso del
+  // tope de tiempo o de un error de base, que no se simulan.
+  async function confirmarConEscrituraQueFalla(dealId: string) {
+    calendly.reservarCita.mockResolvedValue({
+      uuidInvitado: "invitado-530",
+      uriEvento: "https://api.calendly.com/scheduled_events/530",
+      fecha: new Date(Number.NaN),
+      hostEmail: null,
+      joinUrl: null,
+    });
+    const { previa } = await preparar("agendar_llamada", { deal_id: dealId, modo: "calendly", dia: DIA, hora: HORA });
+    return post({ name: "confirmar_cambio", arguments: { id: previa.id } }, tokenCloser);
+  }
+
+  const notasDelDeal = async (dealId: string) =>
+    (await db.select().from(dealActividades).where(and(eq(dealActividades.dealId, dealId), eq(dealActividades.tipo, "nota"))))
+      .map((fila) => fila.nota ?? "");
+
+  it("si la transacción falla después de reservar, la reserva se cancela una vez", async () => {
+    // Falla si confirmar_cambio deja de correr la compensación: el lead queda invitado a una llamada que el CRM no tiene.
+    const deal = await nuevoDeal(programaA);
+    await confirmarConEscrituraQueFalla(deal.id);
+
+    expect(calendly.reservarCita).toHaveBeenCalledTimes(1);
+    expect(calendly.cancelarCita).toHaveBeenCalledTimes(1);
+    expect(calendly.cancelarCita.mock.calls[0].slice(0, 3)).toEqual([
+      "token-de-prueba",
+      "https://api.calendly.com/scheduled_events/530",
+      "No se pudo registrar la cita",
+    ]);
+    expect(await db.select().from(calls).where(eq(calls.dealId, deal.id))).toHaveLength(0);
+    expect(await notasDelDeal(deal.id)).toEqual([]);
+  });
+
+  it("si la cancelación también falla, el deal queda con una nota que sobrevive al rollback, y sale el error original", async () => {
+    // Falla si el rastro se escribe con la transacción fallida (se pierde en el rollback) o no se escribe: nadie vería
+    // la cita huérfana. Y falla si la compensación tapa el error de la escritura.
+    calendly.cancelarCita.mockRejectedValue(new Error("Calendly no responde"));
+    const deal = await nuevoDeal(programaA);
+    const original = new Error("la transacción no alcanzó a confirmar");
+    await expect(compensandoSiFalla(db, (alFallar) => db.transaction(async (tx) => {
+      await reservarParaDeal(tx, deal.id, INSTANTE, { alFallar });
+      throw original;
+    }))).rejects.toBe(original);
+
+    expect(calendly.cancelarCita).toHaveBeenCalledTimes(1);
+    const notas = await notasDelDeal(deal.id);
+    expect(notas).toHaveLength(1);
+    expect(notas[0]).toContain("no se pudo cancelar");
+  });
+
+  it("una escritura que falla después de guardar la cita no la cancela", async () => {
+    // Falla si la compensación no mira si el CRM ya guardó la cita (error después del commit, o el webhook ya la colgó):
+    // cancelaría la cita real del lead.
+    const deal = await nuevoDeal(programaA);
+    const original = new Error("la escritura respondió error después del commit");
+    await expect(compensandoSiFalla(db, async (alFallar) => {
+      const cita = await reservarParaDeal(db, deal.id, INSTANTE, { alFallar });
+      await db.insert(calls).values({
+        dealId: deal.id,
+        programId: programaA,
+        origen: "calendly",
+        resultado: "agendada",
+        fechaAgenda: cita.fecha,
+        huellaFila: huellaDeCita(cita.uuidInvitado),
+      });
+      throw original;
+    })).rejects.toBe(original);
+    expect(calendly.cancelarCita).not.toHaveBeenCalled();
   });
 });

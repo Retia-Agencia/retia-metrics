@@ -275,10 +275,14 @@ export async function reservarCita(
   };
 }
 
+/**
+ * El motivo viaja a Calendly y lo ven el lead y el host. "No se pudo registrar la cita" es el de una
+ * reserva que el CRM no alcanzó a guardar (ticket 530, `lib/deals/agendar-llamada.ts`).
+ */
 export async function cancelarCita(
   token: string,
   uriEvento: string,
-  motivo: "Reagendada" | "Cancelada",
+  motivo: "Reagendada" | "Cancelada" | "No se pudo registrar la cita",
   fetchImpl?: FetchLike,
 ): Promise<"cancelada" | "ya_cancelada" | "pasada"> {
   const fetcher = fetchDisponible(fetchImpl);
