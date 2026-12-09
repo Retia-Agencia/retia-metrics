@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { calls, changeLog, deals, leads, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
+import { calls, changeLog, dealActividades, deals, leads, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
+import { huellaDeCita } from "@/lib/calendly/huella";
+import { avisandoReservaSinRegistrar, ReservaSinRegistrar, reservarParaDeal } from "@/lib/deals/agendar-llamada";
+import { fechaHoraEnBogota } from "@/lib/format";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -15,6 +18,7 @@ const calendly = vi.hoisted(() => ({
   horasDisponibles: vi.fn(),
   horarioDelEvento: vi.fn(),
   reservarCita: vi.fn(),
+  cancelarCita: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
 vi.mock("@/lib/calendly/escritura", async (importOriginal) => ({
@@ -23,6 +27,7 @@ vi.mock("@/lib/calendly/escritura", async (importOriginal) => ({
   horasDisponibles: calendly.horasDisponibles,
   horarioDelEvento: calendly.horarioDelEvento,
   reservarCita: calendly.reservarCita,
+  cancelarCita: calendly.cancelarCita,
 }));
 
 let db: Db;
@@ -54,13 +59,19 @@ beforeEach(async () => {
   });
   calendly.horasDisponibles.mockReset().mockResolvedValue([INSTANTE]);
   calendly.horarioDelEvento.mockReset().mockResolvedValue(null);
-  calendly.reservarCita.mockReset().mockResolvedValue({
-    uuidInvitado: "invitado-o3",
-    uriEvento: "https://api.calendly.com/scheduled_events/o3",
-    fecha: INSTANTE,
-    hostEmail: "closer@calendly.co",
-    joinUrl: "https://meet.example.com/calendly",
+  // Como el real, avisa apenas Calendly acepta la reserva.
+  calendly.reservarCita.mockReset().mockImplementation(async (_token: string, datos: { alAceptar?: (uuid: string | null) => void }) => {
+    datos.alAceptar?.(null);
+    datos.alAceptar?.("invitado-o3");
+    return {
+      uuidInvitado: "invitado-o3",
+      uriEvento: "https://api.calendly.com/scheduled_events/o3",
+      fecha: INSTANTE,
+      hostEmail: "closer@calendly.co",
+      joinUrl: "https://meet.example.com/calendly",
+    };
   });
+  calendly.cancelarCita.mockReset().mockResolvedValue("cancelada");
   const [a, b] = await db.insert(programs).values([
     { ...PROGRAMA_DE_PRUEBA, slug: "o3-a", nombre: "O3 A" },
     { ...PROGRAMA_DE_PRUEBA, slug: "o3-b", nombre: "O3 B" },
@@ -285,5 +296,90 @@ describe("agendar y reagendar por el MCP", () => {
     expect(nueva).toMatchObject({ resultado: "agendada", closerUserId: closerId });
     expect(nueva?.fechaAgenda?.toISOString()).toBe(INSTANTE.toISOString());
     expect(await origenesDelRastro("calls", nueva!.id)).toContain("mcp");
+  });
+});
+
+describe("una reserva de Calendly que el CRM no alcanza a registrar (ticket 530)", () => {
+  // Calendly acepta la reserva y devuelve una fecha inválida: la escritura del CRM falla DENTRO de la transacción,
+  // después de reservar, con un error que no es de negocio. Es el caso del tope de tiempo o de un error de base.
+  async function confirmarConEscrituraQueFalla(dealId: string) {
+    calendly.reservarCita.mockImplementation(async (_token: string, datos: { alAceptar?: (uuid: string | null) => void }) => {
+      datos.alAceptar?.(null);
+      datos.alAceptar?.("invitado-530");
+      return {
+        uuidInvitado: "invitado-530",
+        uriEvento: "https://api.calendly.com/scheduled_events/530",
+        fecha: new Date(Number.NaN),
+        hostEmail: null,
+        joinUrl: null,
+      };
+    });
+    const { previa } = await preparar("agendar_llamada", { deal_id: dealId, modo: "calendly", dia: DIA, hora: HORA });
+    return (await post({ name: "confirmar_cambio", arguments: { id: previa.id } }, tokenCloser)).result!.structuredContent as {
+      filas: Array<{ estado: string; aviso: string | null }>;
+    };
+  }
+
+  it("la reserva no se cancela, la fila avisa que la cita sí quedó y el deal queda con una nota", async () => {
+    // Falla si confirmar_cambio cancela la reserva (el lead recibe confirmación y cancelación), si responde un error
+    // genérico en vez de decir que la cita quedó (la persona la vuelve a agendar), o si no deja la nota durable.
+    const deal = await nuevoDeal(programaA);
+    const confirmado = await confirmarConEscrituraQueFalla(deal.id);
+
+    expect(confirmado.filas[0].estado).toBe("rechazada");
+    expect(confirmado.filas[0].aviso).toContain("sí quedó reservada en Calendly");
+    expect(confirmado.filas[0].aviso).toContain("no la vuelvas a agendar");
+    expect(confirmado.filas[0].aviso).toContain(fechaHoraEnBogota(INSTANTE));
+    expect(calendly.cancelarCita).not.toHaveBeenCalled();
+    expect(await db.select().from(calls).where(eq(calls.dealId, deal.id))).toHaveLength(0);
+    const notas = await db.select().from(dealActividades)
+      .where(and(eq(dealActividades.dealId, deal.id), eq(dealActividades.tipo, "nota")));
+    expect(notas).toHaveLength(1);
+    expect(notas[0].nota).toContain("quedó reservada");
+  });
+
+  const notasDe = async (dealId: string) =>
+    (await db.select().from(dealActividades).where(and(eq(dealActividades.dealId, dealId), eq(dealActividades.tipo, "nota"))))
+      .map((fila) => fila.nota ?? "");
+
+  it("si el webhook ya registró la reserva en el deal, sale el error original y no queda nota", async () => {
+    // Falla si la verificación deja de mirar la huella: diría que el CRM no la registró, con una nota falsa en el deal.
+    const deal = await nuevoDeal(programaA);
+    const original = new Error("la escritura falló después de que llegó el webhook");
+    await expect(avisandoReservaSinRegistrar(db, async (anotarReserva) => {
+      await reservarParaDeal(db, deal.id, INSTANTE, { anotarReserva });
+      // El webhook colgó la cita del deal mientras la escritura del CRM fallaba.
+      await db.insert(calls).values({
+        dealId: deal.id,
+        programId: programaA,
+        origen: "calendly",
+        resultado: "agendada",
+        fechaAgenda: INSTANTE,
+        huellaFila: huellaDeCita("invitado-o3"),
+      });
+      throw original;
+    })).rejects.toBe(original);
+    expect(await notasDe(deal.id)).toEqual([]);
+  });
+
+  it("al reagendar a la misma hora, la cita vieja no cuenta como registrada y la nota dice que sigue activa", async () => {
+    // Falla si la verificación vuelve a ser por fecha: la cita vieja, agendada a esa hora, daría un falso «ya está»
+    // y la persona vería un error genérico. Y falla si la nota no avisa que la cita anterior sigue activa en Calendly.
+    const deal = await nuevoDeal(programaA, { etapa: "agendado" });
+    await db.insert(calls).values({
+      dealId: deal.id,
+      programId: programaA,
+      closerUserId: closerId,
+      origen: "crm",
+      resultado: "agendada",
+      fechaAgenda: INSTANTE,
+    });
+    await expect(avisandoReservaSinRegistrar(db, async (anotarReserva) => {
+      await reservarParaDeal(db, deal.id, INSTANTE, { anotarReserva, reagenda: true });
+      throw new Error("la transacción del reagendamiento no confirmó");
+    })).rejects.toBeInstanceOf(ReservaSinRegistrar);
+    const notas = await notasDe(deal.id);
+    expect(notas).toHaveLength(1);
+    expect(notas[0]).toContain("La cita anterior sigue activa en Calendly");
   });
 });
