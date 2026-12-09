@@ -456,12 +456,12 @@ const REGLAS_DE_ARQUITECTURA = [
     excepto: ["lib/catalogo/ciclo.ts"],
   },
   // Capas en una sola direccion: app -> components -> lib -> lib/db (docs/agents/convenciones.md). Cada excepcion es deuda con
-  // el hallazgo de docs/auditoria-2026-12-09/ que la cierra; quien lo cierre borra su linea y ninguna se agrega. ESLint mira los
-  // imports estaticos con `patterns` y los `import()` con `selectors`.
+  // el hallazgo de docs/auditoria-2026-12-09/ que la cierra; quien lo cierre borra su linea y ninguna se agrega. `patterns` ve los
+  // imports estaticos; `selectors`, los `import()` de valor y de tipo. Ambos cubren el alias `@/` y la ruta relativa.
   {
-    patterns: [{ group: ["@/components/**", "@/app/**"], message: "lib/ no importa de components/ ni de app/, tampoco tipos: el valor o el tipo vive en lib/ y la pantalla lo importa de ahi." }],
+    patterns: [{ regex: "^(@/|(\\.\\./)+)(components|app)/", message: "lib/ no importa de components/ ni de app/, tampoco tipos: el valor o el tipo vive en lib/ y la pantalla lo importa de ahi." }],
     selectors: [
-      { selector: "ImportExpression[source.value=/^@.(components|app)./]", message: "lib/ no importa de components/ ni de app/." },
+      { selector: ":matches(ImportExpression, TSImportType)[source.value=/^(@.|([.][.].)+)(components|app)./]", message: "lib/ no importa de components/ ni de app/." },
     ],
     solo: ["lib/**"],
     excepto: [
@@ -476,10 +476,10 @@ const REGLAS_DE_ARQUITECTURA = [
   },
   {
     patterns: [
-      { group: ["@/lib/db", "@/lib/db/**", "drizzle-orm", "drizzle-orm/**"], allowTypeImports: true, message: "Un componente no consulta la base: los datos llegan por props desde la pagina (los tipos si se pueden importar)." },
+      { regex: "^((@/|(\\.\\./)+)lib/db|drizzle-orm)(/|$)", allowTypeImports: true, message: "Un componente no consulta la base: los datos llegan por props desde la pagina (los tipos si se pueden importar)." },
     ],
     selectors: [
-      { selector: "ImportExpression[source.value=/^(@.lib.db|drizzle-orm)/]", message: "Un componente no consulta la base: los datos llegan por props desde la pagina." },
+      { selector: "ImportExpression[source.value=/^((@.|([.][.].)+)lib.db|drizzle-orm)/]", message: "Un componente no consulta la base: los datos llegan por props desde la pagina." },
     ],
     solo: ["components/**"],
     excepto: [
@@ -493,7 +493,10 @@ const REGLAS_DE_ARQUITECTURA = [
   },
   {
     // De app/ un componente solo importa server actions (`acciones*.ts`), que es el patron de Next.
-    patterns: [{ regex: "^@/app/(?!(.*/)?acciones(-[^/]+)?$)", message: "De app/ un componente solo importa server actions (acciones*.ts)." }],
+    patterns: [{ regex: "^(@/|(\\.\\./)+)app/(?!(.*/)?acciones(-[^/]+)?$)", message: "De app/ un componente solo importa server actions (acciones*.ts)." }],
+    selectors: [
+      { selector: ":matches(ImportExpression, TSImportType)[source.value=/^(@.|([.][.].)+)app./]:not([source.value=/.acciones(-[a-z-]+)?$/])", message: "De app/ un componente solo importa server actions (acciones*.ts)." },
+    ],
     solo: ["components/**"],
   },
   {
