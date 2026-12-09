@@ -23,8 +23,8 @@ y onboarding, su cuenta de Calendly por programa (152), y los errores típicos. 
 
 ## Avance
 
-- **2-oct (Mani):** borrador en [`docs/manuales/operacion-comercial.html`](../manuales/operacion-comercial.html), con
-  las reglas de los manuales en [`docs/manuales/README.md`](../manuales/README.md). Sigue el flujo lead → deal →
+- **2-oct (Mani):** borrador en [`docs/manuales/operacion-comercial.html`](../../manuales/operacion-comercial.html), con
+  las reglas de los manuales en [`docs/manuales/README.md`](../../manuales/README.md). Sigue el flujo lead → deal →
   etapas → cierre → dinero → students, y cierra con "lo que le falta al CRM". Lead Quality y Lead Value se
   explicaron con la lógica de los dos Typeform leída por API el 2-oct. Sigue al motor donde el ADR 0072 todavía no
   se construyó: el área declarada se pide en Compromiso Verbal y en la venta, no en Atendido.

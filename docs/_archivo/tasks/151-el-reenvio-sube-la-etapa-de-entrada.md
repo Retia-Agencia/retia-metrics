@@ -12,7 +12,7 @@ status: done
 que después manda su completa High se quedaba en Potencial: el motor no tenía la flecha y un deal abierto no cambia de
 etapa por un reenvío. Mani (2-oct): la flecha se agrega, **todas las subidas**, y "todos los envíos de un Lead deben
 quedar visibles y asociados, y debe avisarse cuando hizo más de un envío". Decisión escrita en el
-[ADR 0073](../adr/0073-un-reenvio-sube-el-deal-a-su-mejor-etapa-de-entrada.md).
+[ADR 0073](../../adr/0073-un-reenvio-sube-el-deal-a-su-mejor-etapa-de-entrada.md).
 
 ## Objetivo
 

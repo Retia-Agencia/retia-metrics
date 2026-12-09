@@ -1,6 +1,6 @@
 # 0074 — Lo propio del closer lo edita el closer; lo que decide acceso o atribución, quien administra
 
-- **Estado:** aceptado · 2-oct-2026 (Mani). Se construye en el [152](../tasks/152-el-closer-asigna-su-calendly.md).
+- **Estado:** aceptado · 2-oct-2026 (Mani). Se construye en el [152](../_archivo/tasks/152-el-closer-asigna-su-calendly.md).
 - **Enmienda:** ticket 096 / ADR 0049 en un punto: la cuenta de Calendly de una membresía ya no la asigna solo quien
   administra; también la asigna el closer dueño de esa membresía.
 - **Confirma:** ADR 0030 (el `closer_id` lo decide quien administra), ADR 0003 y 0025 (los roles y las membresías los

@@ -1,7 +1,7 @@
 ---
 id: 443
 etapa: rendimiento
-serves: "Mani, 14-nov: revisar el lado cliente · docs/estudio-rendimiento-y-conexion.md §13.6"
+serves: "Mani, 14-nov: revisar el lado cliente · docs/_archivo/estudio-rendimiento-y-conexion.md §13.6"
 depends: [436]
 status: todo  # 8-dic (decisión de Mani): ya no bloquea el 445; sigue como ticket propio
 ---

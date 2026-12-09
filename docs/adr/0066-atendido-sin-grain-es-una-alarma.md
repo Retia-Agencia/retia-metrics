@@ -4,7 +4,7 @@
   requisito de Grain para entrar a Atendido (T7, T10) y el ticket 058 (el Grain como única prueba).
 - **Relacionadas:** ADR 0024 (lo que se puede calcular no se guarda), ADR 0015 (resultado de llamada),
   ADR 0056 (el motor decide quién mueve y con qué datos).
-- **De dónde sale:** reunión con Gerencia del 30-sep (`docs/comercial.md` R-2, GC-20).
+- **De dónde sale:** reunión con Gerencia del 30-sep (`docs/_archivo/comercial.md` R-2, GC-20).
 
 ## Contexto
 

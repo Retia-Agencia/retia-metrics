@@ -3,11 +3,12 @@
 Cómo se opera la herramienta: entornos, URLs de cada programa, variables, base de datos, scripts,
 despliegue, secretos, incidentes que enseñaron algo y la deuda que queda. Qué es el producto:
 [`overview.md`](./overview.md). Cómo está hecho: [`structure.md`](./structure.md). Qué falta
-construir: [`plan.md`](./plan.md). Las reglas duras del repo están en [`AGENTS.md`](../AGENTS.md) y
+construir: [`tasks/README.md`](./tasks/README.md). Las reglas duras del repo están en [`AGENTS.md`](../AGENTS.md) y
 **mandan sobre este documento**.
 
 Consolidado el 27-sep-2026 desde el handoff, los ADR 0018 y 0047, la estructura de las hojas y lo
-medido ese día.
+medido ese día. Las secciones 7 (sync retirado) y 12 (guion del corte) están en
+[`operations-sync-y-corte.md`](./_archivo/operations-sync-y-corte.md); el resto conserva su número.
 
 ---
 
@@ -25,9 +26,8 @@ medido ese día.
   usuarios: un gerente y un developer), 24 migraciones aplicadas, RLS sin políticas en todas las tablas
   y Data API apagada. En plan gratis un proyecto **se pausa tras 7 días sin uso**: pasar producción a
   Pro (25 USD/mes) es la primera compra cuando haya operación real (ADR 0047).
-- **Vercel:** team `agencia-dani`, proyecto `retia-metrics`, **plan Hobby** (verificado el 21-sep): el
-  cron solo puede correr una vez al día. Hobby es para uso no comercial; pasar a Pro es la decisión R3
-  (`plan.md` §7; Calendly ya no la exige: A5 se resolvió por webhook, sin cron).
+- **Vercel:** team `agencia-dani`, proyecto `retia-metrics`, **plan Pro** desde el
+  12-nov (incidente de ese día, §9).
 - **Google Cloud:** proyecto `retia-growth`, dentro de la organización `retiagrowth.com`. Ahí viven la
   cuenta de servicio de lectura de hojas (`retia-metrics-sync@retia-growth.iam.gserviceaccount.com`) y
   el cliente OAuth del login. La pantalla de consentimiento es External y está publicada: cualquiera
@@ -56,7 +56,7 @@ servicio, nunca con "cualquiera con el enlace"**. Los scripts siguen leyendo los
 | Landing | `programavirtual.eventoscomunicarte.com/landing.html` (el contenido vive en ese iframe) | 🔴 falta |
 | Calendly | una organización por programa, un solo tipo de evento ("Postulación Método Comunicarte"); token verificado el 28-sep | una organización, evento "Postulación: De Cero a Tactical Investor"; token verificado el 28-sep (451 citas en ±3 meses) |
 | `calendly_token` en la base (producción) | cargado por Mani el 28-sep (entonces desde `/ajustes/programas`; hoy la tab Programa) | cargado por Mani el 28-sep |
-| **PAT de Calendly** (uno por programa, ADR 0057). **No trae llamadas** (eso lo hace el webhook): el CRM lo usa para preguntarle a Calendly en cuatro momentos, listados en `plan.md` §4.3c | en `programs.calendly_token`, verificado presente el 28-sep (sin leer el valor). Lo cambia un administrador en la tab Programa (`/p/<slug>/programa`); ninguna lectura lo devuelve. En local: `CALENDLY_PAT_LOCAL_COMUNICARTE` (§3) | en `programs.calendly_token`, verificado presente el 28-sep. En local: `CALENDLY_PAT_LOCAL_TACTICAL` |
+| **PAT de Calendly** (uno por programa, ADR 0057). **No trae llamadas** (eso lo hace el webhook): el CRM lo usa para preguntarle a Calendly en cuatro momentos, listados en `docs/_archivo/plan.md` §4.3c | en `programs.calendly_token`, verificado presente el 28-sep (sin leer el valor). Lo cambia un administrador en la tab Programa (`/p/<slug>/programa`); ninguna lectura lo devuelve. En local: `CALENDLY_PAT_LOCAL_COMUNICARTE` (§3) | en `programs.calendly_token`, verificado presente el 28-sep. En local: `CALENDLY_PAT_LOCAL_TACTICAL` |
 | Cuenta de Calendly de cada closer (096) | por membresía, en `miembros_programa.calendly_email`: se elige en `/ajustes/usuarios` → "Cuentas de Calendly por programa", de la lista que da el PAT. 🔴 Vincular a las closers al desplegar la 0038 | igual |
 | `web_url` / `calendly_url` en la base | vacías, y desde el 28-sep fuera del formulario (nada las lee) | vacías |
 
@@ -121,7 +121,7 @@ editor) y en Vercel.
 | `SEED_GERENTE_EMAIL`, `SEED_GERENTE_NOMBRE` | el gerente que siembra `seed:users` | local |
 | `ENLACES_PAGO_JSON` | los enlaces de pago que carga `cargar-enlaces-pago` (el JSON lo tiene Mani) | local |
 | `TYPEFORM_TOKEN` | token personal de Typeform, **por cuenta**: ve los forms de los tres programas (Comunícate con Confianza: `E5F4chVT`, en la cuenta de Francisco) (lectura de forms, variables, webhooks y respuestas). Solo para scripts y revisiones de devs; la app no lo lee | local |
-| `META_SYSTEM_TOKEN` | token del usuario del sistema `retia-insights` del portafolio Agencia Retia Growth (14-oct): **solo `ads_read`**, caducidad Nunca, ve las 7 cuentas publicitarias (`docs/hub.md` §2.4). Solo para scripts y devs; **la app no lo lee**: en producción el token vive en la base (`meta_conexiones`, 119, ADR 0062). Copia de respaldo fuera del repo en `~/.config/retia/meta.env` de Mani. La API exige `v26.0` | local |
+| `META_SYSTEM_TOKEN` | token del usuario del sistema `retia-insights` del portafolio Agencia Retia Growth (14-oct): **solo `ads_read`**, caducidad Nunca, ve las 7 cuentas publicitarias (`docs/_archivo/hub.md` §2.4). Solo para scripts y devs; **la app no lo lee**: en producción el token vive en la base (`meta_conexiones`, 119, ADR 0062). Copia de respaldo fuera del repo en `~/.config/retia/meta.env` de Mani. La API exige `v26.0` | local |
 | `CALENDLY_ACCESS_TOKEN_COMUNICARTE`, `CALENDLY_ACCESS_TOKEN_TACTICAL`, `CALENDLY_ACCESS_TOKEN_COMUNICATE_CONFIANZA` | un access token por programa, de una cuenta OWNER (ve miembros, tipos de evento, citas y webhooks de su organizacion). Solo para scripts y revisiones de devs; en produccion el token vive en la base (ADR 0057) | local |
 | `SEMAFORO_SECRETO` | el secreto con que Juanito llama a `POST /api/semaforo/envios` (ADR 0089, 259); el mismo valor va en `RETIA_SEMAFORO_SECRETO` del `.env` de Juanito, local y VPS. Generado el 15-oct sin mostrarlo | Vercel |
 | `ALERTAS_SECRETO` | el secreto con que Juanito llama a `POST /api/salud/alertas` (ADR 0130, 425) | Vercel |
@@ -259,21 +259,6 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 - Si una migración no es aditiva, hay una ventana en que código y esquema no se entienden: migrar y
   desplegar seguidos.
 
-## 7. El sync de Sheets (retirado)
-
-**Retirado el 28-sep (ticket 108).** Los leads entran solo por el webhook (corte directo, 22-sep). Se
-fueron el cron, la corrida manual, `lib/sheets/sync.ts` y `plan-sync.ts`, sus scripts y sus tests
-(`git show bfeea2a:<ruta>` los recupera). Queda en `lib/sheets/` lo que lee una hoja una sola vez, para
-el traslado y la migración de la etapa 7. `sync_runs` se borró de la base el 13-nov (401 M13; estaba vacía).
-
-- 🩸 La primera corrida del cron contra Supabase (28-sep, 7:52 a.m.) metió **5.343 leads sin envíos** en
-  producción por la puerta descartada, y se borraron con el ok de Mani. **Lección:** cambiar el
-  `DATABASE_URL` de producción también redirige a los crons; revisar `vercel.json` cuando se cambia la
-  base.
-- Ya no queda ningún route handler que mute con sesión: el único, `POST /api/sync/[programa]`, se fue
-  con su chequeo de origen (`exigirMismoOrigen`). El webhook muta, pero se autentica por firma HMAC y no
-  por cookie.
-
 ## 8. Secretos y accesos
 
 - **Nada de la app es público** salvo `/api/health`. `proxy.ts` exige sesión en todo lo demás; un
@@ -354,6 +339,7 @@ el traslado y la migración de la etapa 7. `sync_runs` se borró de la base el 1
 | 22-sep | al cambiar de driver se cayó el build: un componente de cliente importaba un módulo que arrastra la base | un componente `"use client"` no importa nada de `lib/db` |
 | 23-sep | `next dev` murió con "Jest worker encountered 2 child process exceptions" tras levantar un segundo servidor sobre la misma `.next` | antes de arrancar un servidor, mirar si ya hay uno en el 3000 |
 | 27-sep | agregar un cálculo en los Typeform activó `score` e insertó la columna "Score" en la O de las dos hojas; los Apps Script leen por posición y dejaron de clasificar leads nuevos, sin error, durante ~40 min (1 lead real afectado, rescatado) | un cambio en Typeform se verifica mirando la fila 1 de la hoja después del primer envío; nunca reconectar la integración con Sheets. Detalle en `work/retia/apps-script-sheets/README.md` |
+| 28-sep | al mudar la base a Supabase, el cron del sync corrió contra la base nueva y metió 5.343 leads sin envíos en producción | cambiar el `DATABASE_URL` de producción también redirige a los crons: revisar `vercel.json` en el mismo cambio |
 | 14-oct | la sesión del Hub agregó `ad_id`, `adset_id` y `campaign_id` a los tres Typeform afirmando que "no rompía nada" sin leer la fila de arriba; el 30-sep el mismo tipo de cambio (`utm_id`) había corrido las columnas de las hojas. Se revirtió al minuto, sin envíos en medio, y se volvió a aplicar cuando Mani confirmó que las hojas ya no se usan. Medido el 15-oct: los closers sí seguían usándolas; se corrieron 3 columnas (Submitted = T, Token = U, Estado = V), en CA el enrutador dejó de clasificar y en TI escribió el Estado encima de `campaign_id` y copió sin fecha. El CRM no se afectó | antes de afirmar que un cambio en un borde no rompe nada, leer esta tabla y el README de los Apps Script |
 | 15-oct | la cita de Calendly de un lead de TI (2-oct) no tenía llamada. El webhook sí la creó el 2-oct: la borró el corte en cero del 7-oct (203), y la recuperación del 8-oct solo trajo citas **futuras**. Medido contra Calendly (inicio desde el 1-oct): 21 citas previas al corte siguen sin llamada: 12 de estudiantes ya vendidos y 2 canceladas de deals en Calificado (se dejan como historia, Mani), 1 prueba de Mani, y 6 de personas que no estaban en el CRM porque el 208 filtró por la fecha del **formulario** (25 a 27-sep, antes de C3) y no por la de la cita (1 y 2-oct, ya en C3), o porque agendaron sin pasar por el formulario. Esas 6 se metieron el 15-oct con el ok de Mani, por las puertas del 208 (formulario rearmado desde Typeform, cita desde Calendly, `crearDealDesdeSuelta` para las 2 sin formulario): Agendado en C3, con la host de dueña y la llamada creada el día en que agendaron. Después del corte, 0 perdidas | un borrado masivo sobre `calls` se recupera sobre **toda** la ventana borrada, no solo lo futuro, y se mide contra Calendly antes de cerrar. Y una llamada recreada hoy cuenta como agenda de hoy (`metricas.md`, agendas por `created_at`) |
 | 21-oct | Tactical y Confianza no tenían id del anuncio en ningún envío pago (1 y 2 de unos 500 cada uno en 14 días), sin un solo error. Los anuncios sí lo mandaban: el botón de postular de sus landings de Lovable copiaba una lista fija de cinco `utm_*` y botaba `utm_id`, `ad_id` y `fbclid`. La de ComunicArte además rellenaba `direct / organic` a quien llegaba sin UTM, así que esos leads contaban como orgánicos (154 en 14 días). Se arreglaron las cuatro el 21-oct (ADR 0099, enmienda) | una landing se prueba abriéndola con parámetros de prueba e interceptando el clic del botón, sin enviar el formulario; y en Lovable, Publish sube todo lo pendiente del proyecto, no solo el cambio: se identifica el proyecto por el dominio publicado antes de pegar un prompt |
@@ -422,122 +408,6 @@ hoja no coinciden, manda el reporte):
 
 Los reportes diarios del equipo contaban los leads por fecha UTC; los consolidados, por fecha de
 Bogotá. Por eso las dos cuentas no coinciden día a día.
-
-## 12. El corte (hito B): guion, capacitación y reversa
-
-> **Decisión vigente · 7-oct-2026 (ticket 203):** ComunicArte y Tactical Investor **no migran** la historia de
-> Sheets. Producción se respaldó, su historia operativa se borró por `program_id` y ambos arrancaron en cero; desde
-> ahí solo entra lo nuevo por webhook. Comunícate con Confianza quedó fuera del alcance. Por tanto, para esos dos
-> programas **no se ejecutan** los pasos de `migracion:extraer`, `migracion:importar` ni la reversa del 078 descritos
-> abajo; se conservan como procedimiento histórico y para otro programa que decida migrar. Falta el 082: poner las
-> pestañas de gestión en solo lectura después de la semana acordada.
-
-El procedimiento histórico de abajo describía el día en que los closers dejaban las pestañas de gestión
-(`Setteo`, `Registro de llamadas`, `Estudiantes`) y el 078 traía lo abierto. Desde la decisión del 7-oct no se
-ejecuta para ComunicArte ni Tactical; queda como referencia para otro programa que sí decida migrar.
-
-### 12.1 Antes del día (bloquea el corte si falta algo)
-
-| # | Qué | Quién | Cómo se comprueba |
-|---|---|---|---|
-| 1 | **S1 decidido.** Sin Supabase Pro no hay respaldos: la migración escribe en la única base y desde ese día la historia vive solo ahí | equipo | Pro pagado, o el respaldo manual de 12.3 paso 1 como regla fija |
-| 2 | **La C3 de cada programa existe y está activa** (O-5). Sin cohorte activa, el primer abono no tiene a qué cohorte asignarse | gerente | `/p/[programa]/programa` (el ciclo nace con su primer SKU) |
-| 3 | **Cada closer tiene cuenta, rol y membresía** en sus programas, y su correo de Calendly vinculado (096) | gerente o Mani | Ajustes → Usuarios. El dueño de un deal migrado sale del nombre de la hoja solo si ese nombre es un usuario del CRM (ADR 0030); si no, el deal nace sin dueño y va al Inbox |
-| 4 | **Los montos de comisión cargados** (062) | hecho el 29-sep | la comisión es un porcentaje del SKU, en `/p/[programa]/programa` (ya no son montos fijos) |
-| 5 | **Los 12 "cohorte pasada" de ComunicArte marcados** en el template (`movidoDesde`, 080) | quien conozca la hoja | el template de CA los trae |
-| 6 | **Ensayo contra producción** de los dos programas, sin `--aplicar` (078). Transacción corta que se deshace sola | Alejo, con el ok de Mani | conteos coherentes con el ensayo local |
-| 7 | **Revisión a mano** de los encabezados corridos del `Registro de llamadas` de CA (080) | Alejo | una muestra de filas del template contra la hoja |
-| 8 | **La capacitación de 12.4 hecha** | Alejo o Mani | cada closer completó el recorrido una vez |
-
-### 12.2 El día, en orden
-
-1. **Aviso** a los closers por el grupo: desde la hora H no se escribe en las pestañas de gestión. Siguen
-   atendiendo por WhatsApp y Calendly como siempre; lo que pase en esa ventana se anota aparte y se carga
-   en el CRM al terminar.
-2. **Extraer** con las hojas de ese momento, una vez por programa:
-   `npm run migracion:extraer -- --programa comunicarte` y lo mismo con `tactical-investor`. El template
-   queda en `.migracion/` (ignorado por git: lleva correos).
-3. **Marcar a mano** en el template de CA los "cohorte pasada" (`movidoDesde: "C1"`), igual que en el
-   ensayo.
-4. **Ensayo final** de cada template contra producción (`npm run migracion:importar -- <template>`, sin
-   `--aplicar`). Los conteos tienen que coincidir con el ensayo del día anterior, salvo lo que se movió ese
-   día. Si no coinciden, se para y se entiende por qué.
-5. **Respaldo** (12.3 paso 1) y revisión de `pg_stat_activity`: ninguna transacción larga abierta.
-6. **Aplicar**, un programa a la vez, con el ok de Mani:
-   `SCRIPT_ACTOR_EMAIL=<tu correo de developer> npm run migracion:importar -- <template> --aplicar`.
-   Cada programa entra en **una sola transacción**: si algo falla a la mitad, no queda nada escrito.
-7. **Conciliar** (12.5). Si algo no cuadra, se decide ahí si se corrige o se revierte (12.3).
-8. **Abrir:** aviso por el grupo de que desde ya se registra solo en el CRM. La primera hora, alguien del
-   equipo técnico en línea para dudas.
-9. **Registrar** en el handoff y en el ticket 078 la hora, los conteos y las rarezas.
-
-Las pestañas **no se tocan** ese día: quedan como respaldo hasta el 082, que las pone en solo lectura
-después de una semana hábil operando solo en el CRM (hito C).
-
-### 12.3 Plan de reversa
-
-Lo migrado se reconoce siempre: los deals y abonos por `huella_migracion`, y las llamadas por
-`huella_fila` que empieza con `sheets:` (ADR 0059). Eso vuelve la reversa selectiva: nunca hace falta
-tocar lo que entró por el webhook.
-
-1. **Antes de aplicar, un respaldo:** `pg_dump` de producción por la conexión directa (5432) a un archivo
-   **fuera del repo** (lleva datos personales), con la fecha y la hora en el nombre. Sin S1 es la única
-   vuelta atrás para un daño que no venga de la migración.
-2. **Falla durante `--aplicar`:** la transacción se deshace sola. No hay nada que revertir: se corrige la
-   causa y se vuelve al paso 4 de 12.2.
-3. **Aplicado pero mal, antes de abrir a los closers:** nadie tocó todavía los deals migrados, así que
-   deshacerlos es borrar lo que lleva huella de ese programa, con
-   `npm run migracion:deshacer -- --programa <slug>` (ticket 127). Sin `--aplicar` es un ensayo que solo
-   imprime conteos; con `--aplicar` y el ok de Mani borra los deals migrados (con su historial y sus
-   notas), sus abonos, las llamadas `sheets:` y las rarezas del programa, y deja una fila
-   `reversa_migracion` por registro en `change_log`. Leads, envíos y lo que entró por el webhook o
-   Calendly no se tocan. **Se niega sin borrar nada** si alguien ya trabajó encima (un reclamo, una
-   edición, un abono o una llamada del CRM, un movimiento de etapa, una anulación): eso es el nivel 4.
-   La alternativa es restaurar el respaldo del paso 1, que también se lleva lo que entró por el webhook
-   en esas horas.
-4. **Mal y con los closers ya trabajando:** no se revierte en bloque, porque encima ya hay trabajo real.
-   Se corrige fila por fila: un deal o un abono migrado que no debía existir se **anula** con su motivo
-   (ADR 0038: anular es "esto nunca pasó", y deja rastro); lo que faltó se carga a mano.
-5. **El CRM no sirve para operar** (se cae o bloquea el trabajo): los closers vuelven a las pestañas, que
-   siguen intactas hasta el 082. Lo que registraron en el CRM mientras tanto queda ahí y se reconcilia
-   después, a mano. Es la razón para no apagar las pestañas hasta el hito C.
-
-### 12.4 Capacitación
-
-Una sesión por programa, con los closers, sobre la base local (`npm run dev:local`) y compartiendo
-pantalla: ahí se pueden equivocar sin consecuencias. Solo lo que existe hoy.
-
-**Closer**, cada uno lo hace una vez:
-
-1. **Inbox:** reclamar un Setteo; ver los agendados sin dueño; asignar una llamada suelta de Calendly a su
-   deal.
-2. **Ficha del deal:** registrar un contacto con canal y nota (reemplaza los `Registro 1-5`); pegar el link
-   de Grain después de la llamada (el deal pasa solo a Atendido); marcar un no show (va a Re-agenda); mover
-   de etapa.
-3. **Cobrar:** elegir el producto, registrar el abono con el link del comprobante (la foto llega con el
-   035), poner la fecha límite de pago y la nota del acuerdo. El deal pasa solo a Abonado, y a Completo con
-   saldo cero.
-4. **Students:** marcar el onboarding desde la ficha y verlo en la lista de su cohorte.
-5. **Leads:** confirmar o separar un posible duplicado.
-6. **Recursos** (brochures y links de pago) y el **Dashboard** con su comisión.
-
-**Lo que deja de hacer desde el corte:** escribir en las pestañas de gestión, llenar Sí/No a mano, mandar el
-comprobante al grupo como registro y calcular su comisión. Todavía no existe su link de captación (092):
-mientras tanto, un lead que trae un closer no queda atribuido a él.
-
-**Gerente:** el Dashboard por programa y el comparativo entre closers; la cartera vencida en Students y en el
-Inbox; reasignar deals sin dueño; `/ajustes/migracion` para revisar las rarezas los primeros días; usuarios,
-membresías y cohortes.
-
-### 12.5 Conciliación, el mismo día
-
-- Por programa, los conteos del `--aplicar` coinciden con el último ensayo.
-- En `/ajustes/migracion` se revisan las rarezas por tipo, primero las de plata (`abono_sin_deal`,
-  `monto_cobrado_desconocido`, `fecha_aproximada`).
-- **Students de la C2** contra la pestaña de estudiantes de la C2: las mismas personas y la misma caja por
-  closer. La caja de julio y agosto cuadra por cohorte, no por día (ADR 0059 punto 6).
-- En el **Kanban**, los deals migrados aparecen en su etapa y se pueden mover por el motor.
-- Una muestra de 5 deals al azar: la ficha contra la hoja, fila por fila.
 
 ## 13. Scripts de una sola vez ya corridos
 

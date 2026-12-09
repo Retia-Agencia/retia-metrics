@@ -1,6 +1,6 @@
 # 0068 — El link de captación sale de la fuente, con una principal por programa
 
-- **Estado:** aceptado · 1-oct-2026 (Mani, cierra A11 de `docs/plan.md` §7). **Enmienda** el ADR 0051 (de dónde
+- **Estado:** aceptado · 1-oct-2026 (Mani, cierra A11 de `docs/_archivo/plan.md` §7). **Enmienda** el ADR 0051 (de dónde
   sale el destino del generador) y cierra lo que el ADR 0064 dejó abierto. Se construye en el ticket 092.
 - **Relacionadas:** ADR 0005 (las garantías viven en la base), ADR 0012 (instancias en la base), ADR 0024
   (derivado, nunca guardado), ADR 0043 (el programa es frontera), ADR 0055 (el webhook estándar), ADR 0064.

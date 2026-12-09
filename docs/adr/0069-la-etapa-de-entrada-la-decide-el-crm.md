@@ -16,7 +16,7 @@
   reconcilia ambos órdenes y solo lleva a Agendado una llamada que siga agendada; una cita cancelada antes de
   llegar el formulario no convierte el deal en Agendado.
 - **Relacionadas:** ADR 0061 (la tabla de Estados de llegada, ticket 117), ADR 0064 (varios formularios),
-  `docs/comercial.md` (la operación de 30X, la misma para todos los programas; GC-27: ningún lead se descarta).
+  `docs/_archivo/comercial.md` (la operación de 30X, la misma para todos los programas; GC-27: ningún lead se descarta).
 
 ## Contexto
 
@@ -32,7 +32,7 @@ hay razón para que cada programa enrute distinto.
 1. **Todo formulario manda tres hechos, iguales en todos los programas:** si agendó, `lead_quality` y
    `lead_value`. Ninguno se calcula en el CRM; el CRM solo **enruta** con ellos.
 2. **La etapa de entrada sale de una regla única del CRM, la misma de 30X** (medida en su HubSpot el 1-oct,
-   `docs/insumos/hubspot-30x-workflow.md` §3: su app de ingesta crea el deal así):
+   `docs/_archivo/insumos/hubspot-30x-workflow.md` §3: su app de ingesta crea el deal así):
 
    | Formulario | Calidad | Agendó | Etapa de entrada (30X) | Hoy, mientras no entren las etapas de 30X |
    |---|---|---|---|---|
@@ -58,7 +58,7 @@ hay razón para que cada programa enrute distinto.
 ## Cuándo se construye
 
 - Mani (1-oct) aprobó la regla y pidió alinearla con la migración a 30X: se construye junto con las etapas
-  nuevas (`docs/comercial.md`), no antes, para no migrar los deals dos veces.
+  nuevas (`docs/_archivo/comercial.md`), no antes, para no migrar los deals dos veces.
 - 30X tiene tres calidades (Low, Mid, High) y nuestros formularios dos (Low, High). Mid cae en Registrado.
 
 ## Alternativas descartadas

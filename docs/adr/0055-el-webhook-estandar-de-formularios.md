@@ -1,8 +1,8 @@
 # 0055 — Un webhook estándar para cualquier formulario; el programa sale de la URL
 
 **Fecha:** 2026-09-27 · **Estado:** aceptado (Mani, 27-sep) · **Cierra:** la decisión A2 de
-`docs/plan.md` §7 · **Toca:** ADR 0004, ADR 0036, ADR 0039, ADR 0054 · **Track propio:** Integraciones
-(`docs/plan.md` §4.3a)
+`docs/_archivo/plan.md` §7 · **Toca:** ADR 0004, ADR 0036, ADR 0039, ADR 0054 · **Track propio:** Integraciones
+(`docs/_archivo/plan.md` §4.3a)
 
 ## El problema
 

@@ -1,7 +1,7 @@
 # 0131 — Lo que nadie lee se borra de la base: seis migraciones, cada una con su respaldo
 
 - **Estado:** aceptada · 14-nov-2026 (Mani, aplicadas con su ok una por una)
-- **Relacionadas:** ADR 0115 N7 (reemplazar es borrar), ADR 0012 (instancias en la base, tipos en el código), ADR 0087 (el canal sale de una regla), ADR 0005 (índices únicos), ticket 401, auditoría 385 F3 (`docs/auditoria-datos-2026-11/`)
+- **Relacionadas:** ADR 0115 N7 (reemplazar es borrar), ADR 0012 (instancias en la base, tipos en el código), ADR 0087 (el canal sale de una regla), ADR 0005 (índices únicos), ticket 401, auditoría 385 F3 (`docs/_archivo/auditoria-datos-2026-11/`)
 
 ## Contexto
 
@@ -22,7 +22,7 @@ El ticket 401 los retiró en seis migraciones, una por grupo, para poder reverti
 | 0137 (M11) | `submissions`: `estado_hoja`, `posicion_en_hoja`, `version_puntaje` | `estado_hoja` igual a `calificacion` en las 3.218 filas |
 | 0138 (M12) | `users.calendly_email`, `programs.record_personas_por_dia_habil` | 0 de 28; récord 73 Comunicarte y 30 Tactical, sin lector |
 | 0139 (M13) | `sync_runs`, `change_log.sync_run_id`, tipo `estado_sync` | tabla vacía |
-| 0140 (M14) | `canales`, `areas`, tipo `formato_utm` | 26 y 3 filas; respaldo en `docs/auditoria-datos-2026-11/canales-y-areas-antes-de-m14.json` |
+| 0140 (M14) | `canales`, `areas`, tipo `formato_utm` | 26 y 3 filas; respaldo en `docs/_archivo/auditoria-datos-2026-11/canales-y-areas-antes-de-m14.json` |
 
 4. **`change_log` conserva su historia** (incluidas las filas de `canales` y `areas`).
 

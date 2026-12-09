@@ -1,7 +1,7 @@
 # 0039 — Un programa, una fuente de leads activa
 
 **Fecha:** 2026-09-21 · **Reescrito:** 2026-09-27 (la fuente es el formulario desde el webhook, T1 del
-22-sep) · **Estado:** aceptado; cómo se registra una fuente webhook está abierto (`docs/plan.md` §7, A2)
+22-sep) · **Estado:** aceptado; cómo se registra una fuente webhook está abierto (`docs/_archivo/plan.md` §7, A2)
 
 ## El problema
 

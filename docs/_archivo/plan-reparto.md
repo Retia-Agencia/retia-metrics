@@ -23,7 +23,7 @@
 > directo y se valida por checkpoints (§6).
 >
 > **Quién es quién:** "Alejo" en este documento es **Alejandro Dávila**, dev (`alejandrod-24`). El Alejo
-> gerente de [`overview.md`](./overview.md) §4 es **Alejo Carvajal**, que aquí solo aparece como quien
+> gerente de [`overview.md`](../overview.md) §4 es **Alejo Carvajal**, que aquí solo aparece como quien
 > decide áreas y umbrales.
 
 ---
@@ -123,8 +123,8 @@ tickets en la etapa 0, con el ok de Mani**; hasta entonces mandan los tickets co
 
 ### 🌊 Ola O12 · una forma de métrica y Pauta en dos vistas · abierta el 10-nov · dos personas
 
-Sale del boceto aprobado por Mani el 10-nov (**norte visual, tal cual**: [`docs/bocetos/una-forma-de-metrica.html`](./bocetos/una-forma-de-metrica.html);
-todo en palabras en [`docs/diseno-cifra-y-pauta.md`](./diseno-cifra-y-pauta.md)) y del 403 (audit del Hub). Trabajan **Mani y un compañero**,
+Sale del boceto aprobado por Mani el 10-nov (**norte visual, tal cual**: [`docs/bocetos/una-forma-de-metrica.html`](../bocetos/una-forma-de-metrica.html);
+todo en palabras en [`docs/diseno-cifra-y-pauta.md`](../diseno-cifra-y-pauta.md)) y del 403 (audit del Hub). Trabajan **Mani y un compañero**,
 cada uno con sus sesiones. El compañero tiene más tokens: lleva el carril pesado (pantalla y consultas de Pauta). Mani lleva lo que
 solo él puede hacer (decidir y hablar con Paid Media y Michael) y las definiciones, que implementa con Codex (`/delegate`).
 
@@ -168,7 +168,7 @@ archivos nombrados, pull --rebase antes de push, y tu avance va en el archivo de
 
 #### Reordenada el 13-nov: primero una sola forma de cifra en todo el Hub
 
-Sale de la revisión del 13-nov ([`docs/reportes/revision-hub-metricas-mcp-2026-11-13.md`](./reportes/revision-hub-metricas-mcp-2026-11-13.md)).
+Sale de la revisión del 13-nov ([`docs/reportes/revision-hub-metricas-mcp-2026-11-13.md`](../reportes/revision-hub-metricas-mcp-2026-11-13.md)).
 **Decidido por Mani el 13-nov:** Hoy, Comercial y Dinero pasan a la Cifra **antes** de seguir abriendo Pauta. No hay tickets
 nuevos: se enmendaron 419, 414, 422, 411, 368, 390, 358 y 359, cada uno con su sección "Enmienda 13-nov" y sus casillas. La tabla
 de arriba sigue valiendo para los archivos de cada carril; lo que cambia es **el orden**. El reparto por carril de abajo es
@@ -639,8 +639,8 @@ espera dos cosas que no son código. Sin ellas, ninguna cantidad de sesiones ade
 
 | Qué | Quién | Destraba |
 |---|---|---|
-| ✅ ~~**QM-10**~~: cerrada el 1-oct por el [ADR 0070](./adr/0070-re-agenda-seguimiento-y-proxima-cohorte-son-pendientes-del-deal.md) (son **Pendientes** del deal, no etapas) | Mani | 142 → 143, 128, 118, el 117 enmendado, el `--aplicar` del 078, el corte, 148 |
-| ✅ ~~**Manual de gestión comercial** (QD-8)~~: aprobado el 2-oct; dudas contestadas en el [ADR 0071](./adr/0071-como-se-mueve-un-deal-por-las-etapas-de-30x.md) (D-7 queda para el 118) | Alejo → Mani | 142 y 143 (qué es obligatorio por etapa) |
+| ✅ ~~**QM-10**~~: cerrada el 1-oct por el [ADR 0070](../adr/0070-re-agenda-seguimiento-y-proxima-cohorte-son-pendientes-del-deal.md) (son **Pendientes** del deal, no etapas) | Mani | 142 → 143, 128, 118, el 117 enmendado, el `--aplicar` del 078, el corte, 148 |
+| ✅ ~~**Manual de gestión comercial** (QD-8)~~: aprobado el 2-oct; dudas contestadas en el [ADR 0071](../adr/0071-como-se-mueve-un-deal-por-las-etapas-de-30x.md) (D-7 queda para el 118) | Alejo → Mani | 142 y 143 (qué es obligatorio por etapa) |
 
 **Tickets listos, una sesión cada uno:**
 
@@ -859,7 +859,7 @@ Backend puro.
   `submissionOrigenId` al abrir cada deal histórico (el envío más reciente del lead): **antes de aplicar la
   migración en el corte**, o los deals migrados nacen sin origen.
 - **El corte** (⚠️ 1-oct: **se muda a la salida de NC2**, con las etapas de 30X; los pasos no cambian) (el guion completo, la capacitación y la reversa
-  viven en [`operations.md`](./operations.md) §12):
+  viven en [`operations.md`](../operations.md) §12):
   0. S1 decidido (Supabase Pro o no, con un respaldo manual si es no).
   1. Ensayo final de la migración en la base local con las hojas del día.
   2. Los closers dejan de escribir en las pestañas de gestión por unas horas; la migración corre en
@@ -934,7 +934,7 @@ Backend puro.
 | → [142] las once etapas en **una** migración: enum, transiciones, requisitos y la traducción de deals, historial y estados de llegada · L | → [078] `--aplicar` con el mapeo de la QD-2 (regenerar antes el template de ComunicArte) · M |
 | → [143] propiedades obligatorias por etapa (sin catálogo de etiquetas: QD-10) · M | → [147] alertas por persistencia (5 hábiles, configurable) · M |
 | → [128] alertas del deal (rojo: falta algo, QD-4) · M | → [145] rol Customer Success y onboarding (`lib/auth/`) · M |
-| → [118] "se perdió en el Calendly" · S | → guion del corte ([`operations.md`](./operations.md) §12) al día con las etapas nuevas · S |
+| → [118] "se perdió en el Calendly" · S | → guion del corte ([`operations.md`](../operations.md) §12) al día con las etapas nuevas · S |
 | → [144] próxima fecha de pago y cartera · M | |
 | → [146] meta del mes y página de Metas · M | |
 

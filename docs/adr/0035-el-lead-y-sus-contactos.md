@@ -38,7 +38,7 @@ fusionaba por teléfono.
 - Qué hace la app con un Lead marcado que nadie resuelve. Si la lista de posibles duplicados crece
   sin que nadie la mire, falta un recordatorio, no una regla.
 - `leads.estado` es texto desde la migración 0020; si se retira en favor de `calificacion` es la
-  decisión D4 (`docs/plan.md` §7).
+  decisión D4 (`docs/_archivo/plan.md` §7).
 
 ## Descartado
 

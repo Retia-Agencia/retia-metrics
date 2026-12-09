@@ -2,7 +2,7 @@
 
 - **Estado:** aceptado · 30-oct-2026 (Mani, tras la auditoría de métricas). Se construye en los tickets
   351 a 362.
-- **Sale de:** `docs/auditoria-metricas-2026-10-30.md`, que encontró unos 90 hallazgos con nueve causas raíz (§2).
+- **Sale de:** `docs/_archivo/auditoria-metricas-2026-10-30.md`, que encontró unos 90 hallazgos con nueve causas raíz (§2).
 - **Confirma:** ADR 0024 (una cifra, una definición) y lo extiende de dinero a todo concepto; ADR 0067 (toda cifra abre
   su lista); ADR 0077 (cada dato en la pantalla de su objeto, lo que no se usa se quita).
 - **Enmienda:** la frase de `docs/metricas.md` "si el código y este documento discrepan, manda el código" queda
@@ -30,7 +30,7 @@ Nueve reglas. Cada una dice qué se enforza y dónde; una regla sin guardián es
 | N6 | **Lo que una métrica necesita se exige al escribir.** | Si una cifra depende de un dato, la escritura lo exige o lo avisa, no la lectura: una venta no entra sin % de comisión, una llamada pasada sin resultado genera aviso al closer, un envío pago sin `utm_id` enciende la alarma. Arreglar en la lectura esconde el dato que falta | tests de la reja en `moverEtapa` (356) y del aviso (341) |
 | N7 | **Reemplazar es borrar.** | Un cargador, una pantalla o un componente que reemplaza a otro se entrega con el borrado del viejo en el mismo ticket, o el ticket no está terminado. Cada función que cita `docs/metricas.md` existe y tiene al menos un llamador fuera de `tests/` | guardián del diccionario: recorre `metricas.md`, busca cada función citada y falla si no existe o nadie la llama (361) |
 | N8 | **Una jerarquía, y las enmiendas arriba.** | Sobre qué hace el código hoy manda el código. Sobre qué debería hacer: **ADR vigente > ticket > documento de reunión** (`comercial.md`, `analytics.md`, `hub.md` son contexto e historia). Las definiciones de métricas viven **solo** en `docs/metricas.md`; los demás documentos enlazan, no copian. Una enmienda reescribe en el mismo commit el título y el índice del ADR, la fila de `metricas.md` y el vocabulario de `overview.md` §11 | revisión, con la lista de N8 en el "Done cuando" de todo ticket de métricas (362) |
-| N9 | **Terminado es con evidencia.** | Un ticket pasa a `done` solo con cada casilla de su "Done cuando" marcada y su evidencia (test, commit o recorrido). El estado del tracker y el `status:` del archivo coinciden siempre | `tests/tracker-coherente.test.ts` (362) |
+| N9 | **Terminado es con evidencia.** | Un ticket pasa a `done` solo con cada casilla de su "Done cuando" marcada y su evidencia (test, commit o recorrido). El estado vive solo en el `status:` del archivo; al cerrarse, el archivo pasa a `docs/_archivo/tasks/` (enmienda del 9-dic) | `tests/tracker-coherente.test.ts` (362) |
 
 ## Consecuencias
 
@@ -44,7 +44,7 @@ Nueve reglas. Cada una dice qué se enforza y dónde; una regla sin guardián es
 ## Enmienda 10-nov-2026 (Mani, audit del Hub 403 F1, D-C y D-E)
 
 **D-C, un rótulo por concepto y el universo a la vista (N4).** El audit encontró un mismo concepto con varios rótulos y un mismo
-rótulo con varios significados (`docs/audit-hub-2026-11-10.md` §5 y §7). Rige este vocabulario, que sale solo de
+rótulo con varios significados (`docs/_archivo/audit-hub-2026-11-10.md` §5 y §7). Rige este vocabulario, que sale solo de
 `lib/vocabulario-metricas.ts`, en Comercial, Pauta, `/hub`, el MCP y los CSV:
 - **Agendadas** = citas creadas en el periodo. **Citas** = citas por la fecha de la cita. El MCP dice «agendadas» a lo creado.
 - **Asistencia** = por deal (ADR 0079). **% de show por cita** = por cita, aparte y nombrado así.
@@ -55,3 +55,8 @@ rótulo con varios significados (`docs/audit-hub-2026-11-10.md` §5 y §7). Rige
 
 **D-E, un vacío no es un cero (N5, N3).** En la tabla semanal, una semana sin gasto cargado muestra **«—» con «Gasto de Meta desde
 el …»** en Inversión, Profit y CPM, igual que ya hace el ROAS; 0 queda para cuando el gasto cargado sumó cero.
+
+## Enmienda 9-dic-2026 (auditoría del repo, D-07)
+
+N9 pedía que el estado del tracker y el del archivo coincidieran: dos copias del mismo dato. Queda una. `docs/tasks/` tiene solo
+tickets abiertos, su README los lista sin estado y los cerrados viven en `docs/_archivo/tasks/`. La exigencia de evidencia no cambia.

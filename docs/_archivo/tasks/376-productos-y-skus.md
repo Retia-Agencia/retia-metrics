@@ -8,7 +8,7 @@ status: done  # 9-dic (decisión de Mani): cortes 459 a 465 en main, tests del D
 
 # 376 — Productos y SKUs: qué compró cada persona
 
-**Norte de la migración a SKUs: [`docs/norte-del-sku.html`](../norte-del-sku.html)** (audit del 20-nov-2026, ábrelo en el
+**Norte de la migración a SKUs: [`docs/norte-del-sku.html`](../../norte-del-sku.html)** (audit del 20-nov-2026, ábrelo en el
 navegador). Inventario de side effects por superficie con archivo:línea, decisiones abiertas D-0 a D-10, orden de los
 cortes (incluye los tickets propuestos 464 y 465) y restricciones tocadas. Léelo antes de tocar cualquier corte; si
 una decisión se cierra, actualízalo ahí y en el ADR.

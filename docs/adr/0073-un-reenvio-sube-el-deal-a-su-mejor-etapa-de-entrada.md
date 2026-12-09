@@ -1,7 +1,7 @@
 # 0073 — Un reenvío sube el deal a la etapa de entrada de su mejor envío, y el CRM avisa los envíos repetidos
 
 - **Estado:** aceptado · 2-oct-2026 (Mani, en la revisión del checkpoint `cp-20261002-2`). Se construye en el
-  [151](../tasks/151-el-reenvio-sube-la-etapa-de-entrada.md).
+  [151](../_archivo/tasks/151-el-reenvio-sube-la-etapa-de-entrada.md).
 - **Enmienda:** ADR 0069 (la tabla de entrada gana la fila del parcial Low, y deja de valer solo al nacer el deal) y
   ADR 0037 en un punto: un reenvío **sí** cambia la etapa de un deal abierto, solo en las tres flechas de abajo.
   **Confirma:** ADR 0035 (la identidad del lead: el correo manda, el teléfono une y marca, nada se fusiona solo) y

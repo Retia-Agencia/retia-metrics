@@ -15,7 +15,7 @@ import { incluyendoAnulados } from "@/lib/queries/vigente";
 
 /**
  * La REVERSA de la migracion de las pestañas de gestion de UN programa (ticket 127,
- * `operations.md` §12.3 nivel 3): borra lo que escribio `importarGestion` y nada mas.
+ * `docs/_archivo/operations-sync-y-corte.md` §12.3 nivel 3): borra lo que escribio `importarGestion` y nada mas.
  *
  * - **Lo migrado se reconoce por su huella** (ADR 0059): deals y abonos por `huella_migracion`,
  *   llamadas por `huella_fila` que empieza con `sheets:` y `origen = 'sheets'`. Lo que entro por

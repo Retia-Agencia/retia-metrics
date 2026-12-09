@@ -1,7 +1,7 @@
 ---
 id: 418
 etapa: pauta
-serves: "docs/paid-media-excels-2026-11-10.md §3 y §6 · pedido de Dani Rodríguez: cuando cuadre, dejar el Excel"
+serves: "docs/_archivo/paid-media-excels-2026-11-10.md §3 y §6 · pedido de Dani Rodríguez: cuando cuadre, dejar el Excel"
 depends: [414, 415, 416]
 status: todo  # 8-dic (decisión de Mani): sin fecha de apagado del Excel por ahora
 ---

@@ -614,7 +614,7 @@ hacía en la §13.8 (el tiempo real por ruta) la responde `vercel logs --query c
 - **Decisiones de la §10 que cambiaron desde el 17-nov:** la 4 (prefetch) la cerró el 471: `<Enlace precarga>` con una regla
   de ESLint, sin medir el peso en producción; la 5 (plan, pooler, región) se movió al 471: la región es `cle1` (medida el
   4-dic, `ms/consulta` −42 % a −77 %) y la cuenta de conexiones con números **sigue sin escribirse**.
-- **La brecha de la §14.6** (producción contra topes del guardián) la lleva el [526](./tasks/526-cero-duplicacion-y-todo-rapido.md) (Mani, 8-dic).
+- **La brecha de la §14.6** (producción contra topes del guardián) la lleva el [526](../tasks/526-cero-duplicacion-y-todo-rapido.md) (Mani, 8-dic).
 
 ### 14.6 Inventario de Vercel con el medidor del 436 (8-dic-2026)
 

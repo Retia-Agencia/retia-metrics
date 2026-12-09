@@ -3,8 +3,9 @@
 Cada archivo `NNNN-slug.md` es **una** decisión difícil de revertir: el contexto, lo que se decidió y
 por qué. Se escribe un ADR solo si se cumplen las tres: es difícil de revertir, sorprendería a quien
 llegue después, y hubo alternativas reales. `/grill-with-docs` y `/improve-codebase` los proponen en
-el momento justo. Un ADR nuevo toma el **siguiente número libre (hoy 0115)**; los números retirados
-no se reutilizan, porque el código los cita.
+el momento justo. Un ADR nuevo toma el siguiente número libre (`ls docs/adr | tail -2`); los números retirados
+no se reutilizan, porque el código los cita. `tests/adr-de-las-filas.test.ts` exige que cada archivo tenga su fila y que
+uno reemplazado o retirado esté en "Retirados", no en "Vigentes".
 
 **27-sep-2026: la carpeta se depuró.** Quedan solo los ADR que describen lo que está confirmado para
 construir, **reescritos** para decir la decisión vigente sin capas de enmiendas. Los que ya no
@@ -26,7 +27,6 @@ comentarios; esta tabla es la que los resuelve.
 | [0064](./0064-un-programa-puede-tener-varios-formularios-activos.md) | Un programa puede tener varios formularios activos a la vez (migrar de proveedor sin perder envíos) |
 | [0068](./0068-el-link-de-captacion-sale-de-la-fuente.md) | El link de captación sale de la fuente, con una principal por programa (`programs.form_url` se retira) |
 | [0069](./0069-la-etapa-de-entrada-la-decide-el-crm.md) | La etapa de entrada la decide el CRM con la agenda y la calidad; el formulario ya no manda `estado` (reemplaza al 0061) |
-| [0061](./0061-el-estado-de-llegada-se-mapea-por-una-tabla.md) | El Estado de llegada lo manda el formulario y una tabla por programa lo lleva a su etapa (reemplaza el 0054) |
 | [0055](./0055-el-webhook-estandar-de-formularios.md) | Un webhook estándar para cualquier formulario; el programa sale de la URL |
 | [0056](./0056-el-motor-decide-quien-mueve-con-que-motivo-y-datos.md) | El motor decide quién mueve, con qué motivo (cuatro listas) y con qué datos (**el punto 1 lo enmienda el 0070: la cohorte se muda al retomar**) |
 | [0057](./0057-el-programa-lleva-su-formulario-y-su-token-de-calendly.md) | El programa lleva su formulario y su token de Calendly (segundo secreto en la base) |
@@ -59,9 +59,8 @@ comentarios; esta tabla es la que los resuelve.
 | [0026](./0026-anular-registros-y-borrar-del-catalogo.md) | Un registro se anula, no se borra; del catálogo se borra solo lo que nunca se usó (**enmendado por el 0117**) |
 | [0038](./0038-anular-no-es-cierre-perdido.md) | Anular no es Cierre Perdido (enmendado 11-nov: la llamada de un deal anulado tampoco cuenta) |
 | [0042](./0042-todo-movimiento-del-crm-deja-rastro.md) | Todo movimiento del CRM deja rastro, desde el primer día |
-| [0059](./0059-el-deal-historico-nace-en-su-etapa.md) | El deal histórico nace en su etapa, por un template y con su huella |
 | [0060](./0060-el-origen-es-del-envio-y-la-venta-hereda-el-del-envio-que-abrio-el-deal.md) | El origen es del envío; la venta hereda el del envío que abrió su deal (cierra D5) |
-| [0022](./0022-ventana-de-venta-de-la-cohorte-es-dato-por-cohorte.md) | La ventana de venta es dato de cada cohorte |
+| [0022](./0022-ventana-de-venta-de-la-cohorte-es-dato-por-cohorte.md) | La ventana de venta es un dato, no una regla del código (enmendado: sin solape, 0123; hoy la ventana es del SKU, 0151) |
 | [0080](./0080-la-cohorte-del-deal-la-elige-su-dueno.md) | La cohorte del deal la elige su dueño entre las que venden hoy; en el solape se pueden elegir dos |
 | [0081](./0081-mover-o-anotar.md) | Sobre un deal hay dos gestos, Mover y Anotar; Mover pide adentro lo que la etapa destino necesita y los pendientes salen de lo anotado |
 | [0082](./0082-el-closer-ve-solo-lo-que-usa.md) | El closer abre solo lo que usa: sin Ajustes, Programa, Hub (de un programa ni de "todos", **enmienda del 30-oct**) ni Metas, cerrados en el servidor |
@@ -85,8 +84,11 @@ comentarios; esta tabla es la que los resuelve.
 | [0135](./0135-el-mcp-lee-datos-con-sql-por-un-usuario-de-base-propio.md) | El MCP lee datos con SQL de solo lectura (`consultar_datos`) por un usuario de base propio (`mcp_lectura_login`) y un alcance que fija el servidor una sola vez por transacción; `SET LOCAL ROLE` se descartó porque `SET ROLE` se autoriza contra el usuario de sesión (ticket 407, fase 1) |
 | [0136](./0136-la-venta-cuenta-por-el-dia-del-primer-pago.md) | La venta cuenta por el día de su primer pago (abono vigente más antiguo, respaldo al día de la etapa): reemplaza fechar la venta por la entrada a Abonado o Completo |
 | [0138](./0138-pauta-abre-las-listas-del-embudo-comercial.md) | Pauta abre las cuatro listas del embudo comercial con la capacidad del tablero y la proyección de persona (sin closer, deal ni monto); el Hub conserva solo esos detalles para quien ve el tablero (enmienda al ADR 0052, ticket 458) |
+| [0137](./0137-lo-que-se-vende-es-un-sku-en-una-linea-del-deal.md) | Lo que se vende es un SKU, en una línea del deal (programa × producto × cohorte, con precio); reemplaza el 0113. El punto 5 y el producto del punto 1 los reemplaza el 0139 |
 | [0139](./0139-el-sku-es-lo-unico-que-se-administra-la-cohorte-es-su-ciclo.md) | El SKU es lo único que se administra (nombre, cohorte, precio, % de comisión y cupo); la cohorte queda como el ciclo C<N> que nace desde el popup del SKU con ventana y metas obligatorias; salen `productos`, el ticket y el % del programa y el precio de la cohorte (reemplaza el punto 5 del ADR 0137, ticket 376) |
 | [0140](./0140-el-ciclo-del-deal-lo-define-su-sku-y-gerencia-marca-predeterminados.md) | El ciclo de un deal sale de sus líneas, no de la fecha; gerencia marca SKUs predeterminados (varios, sin bloqueo) que todo deal nuevo recibe como líneas propuestas; el tablero de Deals filtra por SKU y deja la cohorte activa (enmienda los ADR 0139 y 0137, ticket 464) |
+| [0141](./0141-un-ciclo-nuevo-hereda-los-umbrales-del-anterior.md) | Un ciclo nuevo hereda los umbrales del ciclo anterior de su programa, con rastro |
+| [0142](./0142-re-agenda-vuelve-a-ser-tag-del-deal.md) | Re-agenda vuelve a ser un tag del deal, no una columna; reemplaza la columna derivada del 0103 |
 | [0143](./0143-etapa-a-futuro-y-motivos-libres.md) | A futuro cuenta como deal abierto; toda flecha con motivo acepta texto y puede guardarlo como opción mediante el molde desde el movimiento (ticket 470) |
 | [0144](./0144-reja-central-de-alcance-en-acciones-mcp.md) | Las acciones MCP revisan la visibilidad del deal una vez, en el centro, al preparar y otra vez al confirmar con el dueño actual; un deal ajeno se ve como inexistente; en el MCP el alcance sale del rol del contexto, nunca de cookies (ticket 386) |
 | [0145](./0145-una-cita-nunca-cambia-de-fecha.md) | Una cita nunca cambia de fecha: CRM y Calendly conservan la fila anterior y crean otra; la historia previa se rellena desde `change_log` con ensayo en seco (ticket 502, D-16) |
@@ -142,9 +144,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0100](./0100-un-deal-tiene-una-sola-cita-activa.md) | Un deal tiene una sola cita futura activa: la reserva que llega reemplaza a la anterior (vieja `reagendada` y cancelada en Calendly, dueño = host de la nueva) por las cuatro puertas (formulario, webhook, suelta, CRM); enmienda el 0049 |
 | [0101](./0101-un-resultado-se-corrige-con-rastro-y-la-cita-se-resuelve-en-un-solo-lugar.md) | Un resultado de llamada se corrige (Show, No show, Cancelada) con motivo y rastro, y la etapa la mueve el motor; Resultado es la única puerta de una cita viva, el selector muestra el horario de Calendly y permite una hora fuera de Calendly (tickets 291 y 292) |
 | [0102](./0102-lead-value-mide-poder-economico-e-intencion.md) | Lead Value mide poder económico e intención: "facilidades de pago" y "puede esperar" bajan un nivel cada una, sin esconder el Calendly ni cambiar Lead Quality; no se recalcula hacia atrás (ticket 295); enmienda el estándar de puntaje |
-| [0103](./0103-el-kanban-tiene-columna-re-agenda-y-tres-vistas.md) | El Kanban tiene una columna Re-agenda derivada del pendiente, a la izquierda de Agendado, y tres vistas (Llamada, Setteo, Todo) recordadas por persona; sin etapas nuevas (ticket 296); confirma el 0070 |
-| [0104](./0104-proxima-cohorte-es-una-pantalla-del-programa.md) | Próxima cohorte es una pantalla del programa (cards, sin filtro de cohorte, vistas Sin y Con cohorte asignada); el deal cuenta en su origen y se muda en su misma etapa cuando su cohorte se activa. Enmienda el 231 y retira la bandeja del 293 (**reemplazado por el 0153**) |
-| [0105](./0105-un-envio-falso-se-marca-sospechoso-y-se-anula-en-cascada.md) | **Retirado el 7-dic-2026.** Un envío falso marca su deal como Sospechoso (reglas de teléfono y correo más Haiku, en unión), visible y contando; nada se anula solo; anular por envío falso anula en cascada deal, llamadas, envío y lead, y cancela la cita, sin borrar. Las llamadas sueltas de Calendly también se juzgan. Envíos y leads entran a la vigencia |
+| [0103](./0103-el-kanban-tiene-columna-re-agenda-y-tres-vistas.md) | El Kanban tiene tres vistas (Llamada, Setteo, Todo) recordadas por persona, sin etapas nuevas; su columna Re-agenda la reemplaza el 0142 |
 | [0106](./0106-la-comparacion-es-opcional-y-pueden-ser-varias.md) | La comparación es opcional (el Hub abre en la cohorte en curso, sin B) y pueden ser hasta tres en `?comparar=`; `periodo.b` es la primera. La gráfica no dibuja la meta y su tooltip es corto. Enmienda el 0067 y el 0091 |
 | [0033](./0033-estructura-por-dominio-y-extracciones-incrementales.md) | Estructura por dominio y extracciones incrementales |
 
@@ -158,7 +158,6 @@ comentarios; esta tabla es la que los resuelve.
 | [0110](./0110-el-creador-y-la-pieza-de-contenido.md) | El creador (programa opcional) y la pieza son datos; el link fijo es una pieza permanente; los estados de media se anclan a cuatro significados del código |
 | [0111](./0111-el-cockpit-se-migra-por-estrangulamiento.md) | El cockpit se migra al CRM por estrangulamiento: datos y pantallas al CRM, el motor sigue en n8n detrás de una fachada |
 | [0112](./0112-insights-de-llamadas-desde-grain.md) | Los insights salen del link público de Grain (al pegar y por cron), una extracción guardada por llamada; media ve citas sin identidad; el agente del cruce deja propuestas en el banco |
-| [0113](./0113-el-abono-adicional.md) | **Reemplazado por el 0137 (ticket 520).** Lo vendido aparte del programa (1:1) entra como abono adicional del deal: suma a la caja, no toca saldo, etapa, ventas, meta ni comisión; nota obligatoria; se registra desde el mismo formulario que el ticket, con el tipo elegido primero (enmienda 1-nov); cierra la D3 del 0037 |
 | [0114](./0114-el-crm-decide-los-avisos-y-juanito-los-entrega.md) | El CRM decide los avisos al equipo y Juanito los entrega: aviso post-llamada y resumen de la mañana al closer, pulso del día al grupo de ventas, la confirmación la dice el closer y la reenvía Juanito; sin datos del lead; banner del Hub como único latido. **Enmienda 3-nov:** el CRM cancela en Calendly a quien no confirmó, solo en casos seguros y con modo aprobar por programa (366) |
 | [0115](./0115-reglas-de-norte-de-las-metricas.md) | Las nueve reglas de norte de las métricas: un concepto un módulo, paridad probada, toda razón con su cobertura, un nombre por concepto, la pantalla sin jerga y con formato único, la escritura exige lo que la métrica necesita, reemplazar es borrar, una jerarquía con las enmiendas arriba, terminado con evidencia (tickets 351 a 362); **enmienda 10-nov: vocabulario único de rótulos y universo a la vista (D-C), vacío es «—» (D-E)** |
 | [0116](./0116-la-busqueda-por-texto-viaja-en-la-url.md) | La búsqueda libre de las listas viaja en `?q=` como única excepción de dato personal en query strings; Volver usa el historial de la app y cae al destino validado cuando no lo hay (ticket 365) |
@@ -212,7 +211,7 @@ comentarios; esta tabla es la que los resuelve.
 
 | # | Qué decía | Por qué se retiró | Dónde quedó lo vigente |
 |---|---|---|---|
-| 0054 | El Estado de llegada lo pone el formulario (tres valores fijos: descartado, setteo, con calendly) y el CRM lo traduce | El 29-sep una edición del Typeform de Tactical quitó la variable y el CRM dejó de abrir deals en silencio; Mani pidió que los valores y su etapa sean datos y que descartado desaparezca (`docs/analytics.md` §2.4) | 0061. El código lo sigue hasta el ticket 117. Texto: `git show 17cbcd1:docs/adr/0054-el-estado-de-llegada-lo-pone-el-formulario.md` |
+| 0054 | El Estado de llegada lo pone el formulario (tres valores fijos: descartado, setteo, con calendly) y el CRM lo traduce | El 29-sep una edición del Typeform de Tactical quitó la variable y el CRM dejó de abrir deals en silencio; Mani pidió que los valores y su etapa sean datos y que descartado desaparezca (`docs/_archivo/analytics.md` §2.4) | 0061. El código lo sigue hasta el ticket 117. Texto: `git show 17cbcd1:docs/adr/0054-el-estado-de-llegada-lo-pone-el-formulario.md` |
 
 ## Retirados el 14-nov
 
@@ -220,3 +219,14 @@ comentarios; esta tabla es la que los resuelve.
 |---|---|---|---|
 | 0092 | Form30x es el tercer proveedor de formularios | El programa AI Second Brain Jurídico salió del CRM | No aplica; se retiró el proveedor |
 | 0093 | Los parciales de Form30x se leen por la API cada 30 minutos | El programa AI Second Brain Jurídico salió del CRM | No aplica; se retiró el proveedor |
+
+## Retirados después del 14-nov (y el 0061)
+
+El archivo sigue en la carpeta con su estado al inicio.
+
+| # | Qué decía | Por qué se retiró | Dónde quedó lo vigente |
+|---|---|---|---|
+| 0061 | El Estado de llegada lo manda el formulario y una tabla por programa lo lleva a su etapa | La etapa de entrada la decide el CRM con la agenda y la calidad | 0069 |
+| 0104 | Próxima cohorte es una pantalla del programa | Pasar a otro ciclo es cambiar el SKU | 0153 |
+| 0105 | Un envío falso se marca Sospechoso y se anula en cascada | Mani descartó el frente el 7-dic; no se construyó | No aplica |
+| 0113 | El abono adicional (1:1) suma a la caja sin ser venta | El 1:1 es la venta de su SKU | 0137 |

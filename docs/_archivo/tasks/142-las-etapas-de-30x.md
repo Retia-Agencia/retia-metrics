@@ -14,20 +14,20 @@ las reglas de movimiento no se pueden reescribir. No se toca nada de etapas ante
 
 > **1-oct (Mani, `comercial.md` §7.0):** QD-1 contestada: cada etapa se define como en `insumos/hubspot-30x-workflow.md` §3, y Pendiente Re-agenda, Seguimiento y Próxima Cohorte son **estados dentro del deal**, no etapas (cómo se modelan: QM-10, ADR antes de este ticket). QD-2: descartados y setteo a la cola del setter (propuesta: En gestión), cerrados a ganado en su cohorte. Sigue esperando el manual de Alejo (QD-8).
 
-> **1-oct, QM-10 cerrada por el [ADR 0070](../adr/0070-re-agenda-seguimiento-y-proxima-cohorte-son-pendientes-del-deal.md):**
+> **1-oct, QM-10 cerrada por el [ADR 0070](../../adr/0070-re-agenda-seguimiento-y-proxima-cohorte-son-pendientes-del-deal.md):**
 > Re-agenda, Seguimiento y Próxima Cohorte son **Pendientes** del deal: `deals.pendiente`, un `pgEnum` nullable de
 > tres valores, a lo sumo uno por deal. El deal se queda en su etapa (salvo el retroceso de Compromiso Verbal, que
 > vuelve a la etapa previa del historial). Solo `moverEtapa()` escribe etapa y pendiente, y cada movimiento deja
 > huella en `deal_etapa_historial`. Este ticket ya no espera la QM-10; sigue esperando el manual (QD-8).
 
 > **2-oct, desbloqueado:** el manual de gestión comercial (QD-8) quedó aprobado y sus dudas, contestadas en el
-> [ADR 0071](../adr/0071-como-se-mueve-un-deal-por-las-etapas-de-30x.md): primera actividad → En gestión, contacto
+> [ADR 0071](../../adr/0071-como-se-mueve-un-deal-por-las-etapas-de-30x.md): primera actividad → En gestión, contacto
 > logrado → Contactado, Calificado con dos entradas, deal a mano en En gestión, seis botones en Atendido, los tres
 > intentos se cuentan y alertan (con el 128), la cortesía es un deal con 100% de descuento y marca (el motor acepta
 > valor 0 solo con ella), y el Parcial que desiste es Cierre perdido. Las reglas por etapa están en el manual §3 y §4;
 > el norte de 30X, en `insumos/30x-ciclo-de-vida.md`.
 
-> **2-oct, [ADR 0072](../adr/0072-una-pregunta-por-etapa-mueve-el-deal.md):** cada etapa tiene UNA pregunta cuya
+> **2-oct, [ADR 0072](../../adr/0072-una-pregunta-por-etapa-mueve-el-deal.md):** cada etapa tiene UNA pregunta cuya
 > respuesta es la flecha (tabla en el ADR, punto 1); el Kanban se arrastra y soltar abre esa pregunta con lo que el deal
 > tiene y le falta; Seguimiento también en Calificado (ya contactado) y en Compromiso Verbal; el área declarada se pide
 > al entrar a Atendido; nada automatizado. El orden de la cola (Lead Value, días en la etapa, última actividad, próximo

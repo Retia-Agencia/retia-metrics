@@ -1,9 +1,9 @@
 # 0145 — Una cita nunca cambia de fecha
 
 - **Estado:** Aceptado · 3-dic-2026 (Mani). Propuesto el 2-dic-2026, ticket 502.
-- **Enmienda:** [ticket 096](../tasks/096-calendly-cuelga-llamadas-de-deals.md) y
+- **Enmienda:** [ticket 096](../_archivo/tasks/096-calendly-cuelga-llamadas-de-deals.md) y
   [ADR 0049](0049-calendly-cuelga-llamadas-de-deals.md) en la decisión del 28-sep: «la reagenda mueve la misma llamada».
-- **Concreta:** D-16 de `docs/hub-simple.md`.
+- **Concreta:** D-16 de `docs/_archivo/hub-simple.md`.
 
 ## Contexto
 

@@ -77,4 +77,4 @@ el 20-nov: 243 usos de `cohortId` en 60 archivos de `lib`, `app` y `components`;
 - Al crear un programa ya no se pide ticket (`program-switcher.tsx`, `programas-admin.tsx`).
 - El filtro Producto del corte 3 se llama **Nombre del SKU** y agrupa por slug; no hay lista fija.
 - `cohorts` sigue existiendo como tabla. El nombre "cohorte" se queda en la interfaz (C3 es como lo dice el negocio).
-- Plan de ejecución: `docs/tasks/376-productos-y-skus.md` §Cortes 2 a 4, tickets 459 a 463.
+- Plan de ejecución: `docs/_archivo/tasks/376-productos-y-skus.md` §Cortes 2 a 4, tickets 459 a 463.

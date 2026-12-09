@@ -24,7 +24,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import real from "./fixtures/typeform-real-tactical.json";
 
 /**
- * Prueba de COSTURA de la etapa E1 (`docs/plan-reparto.md` §4, E1). Cruza los dos
+ * Prueba de COSTURA de la etapa E1 (`docs/_archivo/plan-reparto.md` §4, E1). Cruza los dos
  * carriles de la etapa en un solo recorrido, contra PGlite con TODAS las migraciones:
  *
  *  - carril Mani (motor): un deal registra su llamada y su Grain, moviéndose por el

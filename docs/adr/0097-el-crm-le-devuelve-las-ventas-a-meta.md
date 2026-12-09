@@ -2,7 +2,7 @@
 
 - **Estado:** aceptado, 19-oct-2026 (Mani, `/grill-with-docs`, tras la reunión con Michael y el mensaje del grupo de
   Pauta del mismo día). Se construye en el 281; el 282 y el 283 lo amplían.
-- **Cierra:** CAPI-1 del backlog de `docs/plan.md`.
+- **Cierra:** CAPI-1 del backlog de `docs/_archivo/plan.md`.
 - **Enmienda:** ADR 0095 (entra el tipo `meta_capi` en `integraciones`).
 - **Confirma:** ADR 0037 (una venta es un deal en Abonado o Completo), ADR 0038 (anulado no es Cierre Perdido), ADR
   0043 (el programa es frontera), ADR 0042 (toda escritura deja rastro).

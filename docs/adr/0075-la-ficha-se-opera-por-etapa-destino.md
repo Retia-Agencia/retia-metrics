@@ -1,7 +1,7 @@
 # 0075 — El deal se mueve con botones de etapa destino, el comprobante no bloquea y el closer ve solo sus deals
 
 - **Estado:** aceptado · 2-oct-2026 (Mani, tras la llamada de onboarding con los closers nuevos). Se construye en el
-  [156](../tasks/156-operacion-comercial-intuitiva.md).
+  [156](../_archivo/tasks/156-operacion-comercial-intuitiva.md).
 - **Enmienda:** ADR 0072 punto 1 (la cara de la pregunta: se presenta por **etapa destino**, no por respuesta);
   ADR 0037 y 0071 en el requisito `comprobante` (deja de ser reja para entrar a Ganado); ADR 0048 solo para las
   **listas operativas de deals** de un closer (el Dashboard sigue con "todos ven todo" en su programa).

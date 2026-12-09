@@ -4,16 +4,12 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * N9 del ADR 0115 (ticket 362): terminado es con evidencia. El estado de cada fila de
- * `docs/tasks/README.md` coincide con el `status:` del archivo del ticket, y un ticket `done`
- * no tiene casillas `[ ]` en su "Done cuando". El 30-oct el 350 estaba `done` con sus cinco
- * casillas vacías y 143, 152, 156 y 157 decían `done` en el tracker y `en curso` en su archivo.
- *
- * Los desajustes de hoy NO se corrigen aquí: el tracker lo pone al día Mani en el checkpoint.
- * Quedan como excepciones nombradas y fechadas; una que ya no hace falta también falla, para que
- * la lista solo se achique.
+ * N9 del ADR 0115: terminado es con evidencia. `docs/tasks/` tiene solo tickets abiertos y su README lista exactamente esos;
+ * los cerrados viven en `docs/_archivo/tasks/`, y un `done` no tiene casillas `[ ]` en su "Done cuando". Atrapa lo del 30-oct:
+ * un ticket `done` con sus cinco casillas vacías, y tickets cuyo estado decía una cosa en el tracker y otra en su archivo.
  */
-const RAIZ_TAREAS = fileURLToPath(new URL("../docs/tasks/", import.meta.url));
+const ABIERTOS = fileURLToPath(new URL("../docs/tasks/", import.meta.url));
+const ARCHIVADOS = fileURLToPath(new URL("../docs/_archivo/tasks/", import.meta.url));
 
 const ESTADOS = ["todo", "en curso", "en main", "done", "bloqueado", "reemplazado", "descartado", "por grill", "idea"] as const;
 type Estado = (typeof ESTADOS)[number];
@@ -27,18 +23,9 @@ const SINONIMOS: Record<string, Estado> = {
   "por-grill": "por grill",
 };
 
-type Regla = "estado" | "casilla" | "done-cuando";
-
 /**
- * Clave `<id>:<regla>`. Fecha y razón, siempre. Vacía desde el 8-dic: la auditoría del tracker resolvió 281, 308, 322
- * y 328 con evidencia (cada archivo dice lo real y su fila lo repite).
- */
-const EXCEPCIONES: Record<string, string> = {};
-
-export /**
  * 30-oct: tickets cerrados ANTES de la N9 con casillas vacías en su "Done cuando" (la costumbre era marcar el
- * tracker y no el archivo). Lista congelada: no crece. Mani decide en el checkpoint si se marcan con su evidencia
- * o se reabren; cada uno que se arregle sale de aquí (si sobra, el test falla).
+ * tracker y no el archivo). Lista congelada: no crece; si uno se arregla y sobra aquí, el test falla.
  */
 const CERRADOS_ANTES_DE_N9_SIN_CASILLAS = new Set([
   "007", "016", "036", "037", "038", "039", "040", "041", "043", "044", "045", "046", "047", "048",
@@ -49,43 +36,19 @@ const CERRADOS_ANTES_DE_N9_SIN_CASILLAS = new Set([
   "241", "244", "245", "246", "255", "259", "260", "264", "265", "269", "310",
 ]);
 
-interface FilaDelTracker {
-  id: string;
-  casilla: string;
+export interface Ticket {
   archivo: string;
-  estado: string;
+  texto: string;
 }
 
-export interface Desajuste {
-  id: string;
-  regla: Regla;
-  detalle: string;
-}
-
-/** Las filas del tracker que enlazan al archivo de un ticket. */
-export function filasDelTracker(texto: string): FilaDelTracker[] {
-  const filas: FilaDelTracker[] = [];
-  for (const linea of texto.split("\n")) {
-    const celdas = linea.split("|").map((celda) => celda.trim());
-    // | ✓ | # | Ticket | Depende de | Estado |
-    if (celdas.length < 7 || !/^\[.\]$/.test(celdas[1])) continue;
-    const enlace = /\]\(\.\/([^)]+\.md)\)/.exec(celdas[3]);
-    if (!enlace) continue;
-    filas.push({ casilla: celdas[1], id: celdas[2], archivo: enlace[1], estado: celdas[5] });
-  }
-  return filas;
+/** Los archivos que enlazan las filas `| 082 | [Título](./082-x.md) |` del README. */
+export function archivosDelTracker(texto: string): string[] {
+  return texto.split("\n").flatMap((linea) => /^\|\s*\d{3}\s*\|\s*\[.*\]\(\.\/([^)]+\.md)\)/.exec(linea)?.[1] ?? []);
 }
 
 export function normalizarStatus(status: string): string {
   const limpio = status.replace(/#.*$/, "").trim().toLowerCase();
   return SINONIMOS[limpio] ?? limpio;
-}
-
-/** El estado con que empieza la celda ("done · 29-oct · …", "reemplazado por el 235"), sin negritas; null si no empieza con uno. */
-export function estadoDeLaCelda(celda: string): Estado | null {
-  const inicio = celda.replace(/\*/g, "").trim().toLowerCase();
-  const encontrados = ESTADOS.filter((estado) => inicio === estado || new RegExp(`^${estado}\\b`).test(inicio));
-  return encontrados.sort((a, b) => b.length - a.length)[0] ?? null;
 }
 
 export function statusDelArchivo(texto: string): string | null {
@@ -107,85 +70,85 @@ export function casillasVaciasDelDoneCuando(texto: string): number {
   return vacias;
 }
 
-export function desajustes(fila: FilaDelTracker, textoDelArchivo: string | null): Desajuste[] {
-  if (textoDelArchivo === null) return [{ id: fila.id, regla: "estado", detalle: `no existe ${fila.archivo}` }];
-  const status = statusDelArchivo(textoDelArchivo);
-  const enTracker = estadoDeLaCelda(fila.estado);
-  const encontrados: Desajuste[] = [];
-  if (enTracker !== status) {
-    encontrados.push({ id: fila.id, regla: "estado", detalle: `tracker "${enTracker ?? fila.estado.slice(0, 30)}", archivo "${status}"` });
-  }
-  // `[-]` también cierra: el tracker lo usa para lo descartado.
-  const marcada = fila.casilla !== "[ ]";
-  if (marcada !== (enTracker !== null && CERRADOS.includes(enTracker))) {
-    encontrados.push({ id: fila.id, regla: "casilla", detalle: `casilla ${fila.casilla} con estado "${enTracker}"` });
-  }
-  if (status === "done") {
-    const vacias = casillasVaciasDelDoneCuando(textoDelArchivo);
-    if (vacias > 0) encontrados.push({ id: fila.id, regla: "done-cuando", detalle: `${vacias} casillas vacías` });
-  }
-  return encontrados;
+/** Lo que está mal en la carpeta de abiertos: estado cerrado o desconocido, o README y carpeta distintos. */
+export function desajustesDeAbiertos(tracker: string, tickets: readonly Ticket[]): string[] {
+  const filas = archivosDelTracker(tracker);
+  const archivos = new Set(tickets.map((t) => t.archivo));
+  return [
+    ...tickets.flatMap(({ archivo, texto }) => {
+      const status = statusDelArchivo(texto);
+      if (!ESTADOS.some((estado) => estado === status)) return [`${archivo}: status "${status}" no existe`];
+      return CERRADOS.some((estado) => estado === status) ? [`${archivo}: "${status}" va en docs/_archivo/tasks/`] : [];
+    }),
+    ...[...archivos].filter((a) => !filas.includes(a)).map((a) => `${a}: sin fila en el README`),
+    ...filas.filter((a) => !archivos.has(a)).map((a) => `${a}: fila sin archivo`),
+    ...filas.filter((a, i) => filas.indexOf(a) !== i).map((a) => `${a}: fila repetida`),
+  ];
+}
+
+/** Lo que está mal en un ticket archivado: sigue abierto, o es `done` sin evidencia. */
+export function desajustesDeArchivado({ archivo, texto }: Ticket): string[] {
+  const status = statusDelArchivo(texto);
+  if (!CERRADOS.some((estado) => estado === status)) return [`${archivo}: "${status}" no está cerrado`];
+  const vacias = status === "done" ? casillasVaciasDelDoneCuando(texto) : 0;
+  return vacias > 0 ? [`${archivo}: ${vacias} casillas vacías`] : [];
 }
 
 const ARCHIVO_DONE = "---\nstatus: done\n---\n# X\n## Done cuando\n- [x] uno\n- [x] dos\n## Después\n- [ ] no cuenta\n";
 
 describe("tracker coherente: las reglas (mordidas en los dos sentidos)", () => {
-  const fila = (estado: string, casilla = "[x]"): FilaDelTracker => ({ id: "999", casilla, archivo: "999-x.md", estado });
+  const fila = "| # | Ticket |\n|---|---|\n| 999 | [X [con corchetes]](./999-x.md) |\n";
+  const abierto = (status: string): Ticket => ({ archivo: "999-x.md", texto: `status: ${status}\n## Done cuando\n- [ ] falta\n` });
 
-  it("una fila al día no da desajustes", () => {
-    expect(desajustes(fila("done · 30-oct · `abc`"), ARCHIVO_DONE)).toEqual([]);
-    expect(desajustes(fila("reemplazado por el 235 (13-oct)"), "status: reemplazado\n")).toEqual([]);
-    expect(desajustes(fila("en curso · 30-oct", "[ ]"), "status: in_progress\n")).toEqual([]);
+  it("un ticket abierto con su fila pasa, aunque tenga casillas vacías y razón al lado del estado", () => {
+    expect(desajustesDeAbiertos(fila, [abierto("en main  # falta el p95")])).toEqual([]);
+    expect(desajustesDeAbiertos(fila, [abierto("in_progress")])).toEqual([]);
   });
 
-  it("una fila desfasada falla: done en el tracker, en curso en el archivo", () => {
-    expect(desajustes(fila("done · 2-oct"), "status: en curso\n").map((d) => d.regla)).toEqual(["estado"]);
+  it("un cerrado o un estado inventado en la carpeta de abiertos falla", () => {
+    expect(desajustesDeAbiertos(fila, [abierto("done")])).toEqual(['999-x.md: "done" va en docs/_archivo/tasks/']);
+    expect(desajustesDeAbiertos(fila, [abierto("casi")])).toEqual(['999-x.md: status "casi" no existe']);
   });
 
-  it("una casilla que no cuadra con su estado falla", () => {
-    expect(desajustes(fila("todo", "[x]"), "status: todo\n").map((d) => d.regla)).toEqual(["casilla"]);
-    expect(desajustes(fila("done · 30-oct", "[ ]"), ARCHIVO_DONE).map((d) => d.regla)).toEqual(["casilla"]);
+  it("README y carpeta distintos fallan en los dos sentidos, y una fila repetida también", () => {
+    expect(desajustesDeAbiertos("", [abierto("todo")])).toEqual(["999-x.md: sin fila en el README"]);
+    expect(desajustesDeAbiertos(fila, [])).toEqual(["999-x.md: fila sin archivo"]);
+    expect(desajustesDeAbiertos(fila + fila, [abierto("todo")])).toEqual(["999-x.md: fila repetida"]);
   });
 
-  it("un done con una casilla vacía en su Done cuando falla; fuera de esa sección no cuenta", () => {
-    const conVacia = ARCHIVO_DONE.replace("- [x] dos", "- [ ] dos");
-    expect(desajustes(fila("done · 30-oct"), conVacia)).toEqual([{ id: "999", regla: "done-cuando", detalle: "1 casillas vacías" }]);
-  });
-
-  it("un ticket que no es done puede tener casillas vacías", () => {
-    expect(desajustes(fila("en main", "[ ]"), "status: en main\n## Done cuando\n- [ ] falta\n")).toEqual([]);
-  });
-
-  it("lee las filas reales del formato del tracker", () => {
-    const texto = "| ✓ | # | Ticket | Depende de | Estado |\n|---|---|---|---|---|\n"
-      + "| [x] | 350 | [ROAS](./350-roas.md) | 123 | done · 29-oct |\n"
-      + "| [x] | · | Plantilla sin archivo | · | done · 1-oct |\n";
-    expect(filasDelTracker(texto)).toEqual([{ casilla: "[x]", id: "350", archivo: "350-roas.md", estado: "done · 29-oct" }]);
+  it("un archivado sigue cerrado y con evidencia; fuera de su Done cuando las casillas no cuentan", () => {
+    const archivado = (texto: string) => desajustesDeArchivado({ archivo: "999-x.md", texto });
+    expect(archivado(ARCHIVO_DONE)).toEqual([]);
+    expect(archivado("status: descartado\n## Done cuando\n- [ ] ya no\n")).toEqual([]);
+    expect(archivado("status: en main\n")).toEqual(['999-x.md: "en main" no está cerrado']);
+    expect(archivado(ARCHIVO_DONE.replace("- [x] dos", "- [ ] dos"))).toEqual(["999-x.md: 1 casillas vacías"]);
   });
 });
 
-describe("tracker coherente: docs/tasks/README.md contra cada archivo (N9)", () => {
-  const tracker = fs.readFileSync(path.join(RAIZ_TAREAS, "README.md"), "utf8");
-  const leer = (archivo: string) => {
-    const ruta = path.join(RAIZ_TAREAS, archivo);
-    return fs.existsSync(ruta) ? fs.readFileSync(ruta, "utf8") : null;
-  };
-  const todos = filasDelTracker(tracker).flatMap((fila) => desajustes(fila, leer(fila.archivo)));
-  const claves = new Set(todos.map((d) => `${d.id}:${d.regla}`));
-  const exceptuado = (d: Desajuste) => `${d.id}:${d.regla}` in EXCEPCIONES
-    || (d.regla === "done-cuando" && CERRADOS_ANTES_DE_N9_SIN_CASILLAS.has(d.id));
+describe("tracker coherente: docs/tasks y docs/_archivo/tasks (N9)", () => {
+  // Los briefs de Codex del 142 y el 151 son anexos, no tickets.
+  const leer = (carpeta: string): Ticket[] => fs.readdirSync(carpeta)
+    .filter((archivo) => archivo.endsWith(".md") && archivo !== "README.md" && !archivo.includes("-brief-codex"))
+    .map((archivo) => ({ archivo, texto: fs.readFileSync(path.join(carpeta, archivo), "utf8") }));
+  const archivados = leer(ARCHIVADOS);
+  const malos = archivados.flatMap((ticket) => desajustesDeArchivado(ticket));
+  const conCasillas = new Set(malos.filter((m) => m.endsWith("casillas vacías")).map((m) => m.slice(0, 3)));
 
-  it("encuentra filas que revisar", () => {
-    expect(filasDelTracker(tracker).length).toBeGreaterThan(300);
+  it("la carpeta y el README de abiertos dicen lo mismo", () => {
+    expect(desajustesDeAbiertos(fs.readFileSync(path.join(ABIERTOS, "README.md"), "utf8"), leer(ABIERTOS))).toEqual([]);
   });
 
-  it("el tracker y los archivos dicen lo mismo, salvo las excepciones nombradas", () => {
-    const sinExcepcion = todos.filter((d) => !exceptuado(d));
-    expect(sinExcepcion).toEqual([]);
+  it("ningún ticket está en las dos carpetas", () => {
+    const cerrados = new Set(archivados.map((t) => t.archivo.slice(0, 3)));
+    expect(leer(ABIERTOS).filter((t) => cerrados.has(t.archivo.slice(0, 3))).map((t) => t.archivo)).toEqual([]);
+  });
+
+  it("todo archivado está cerrado con evidencia, salvo la lista congelada", () => {
+    expect(archivados.length).toBeGreaterThan(400);
+    expect(malos.filter((m) => !(m.endsWith("casillas vacías") && CERRADOS_ANTES_DE_N9_SIN_CASILLAS.has(m.slice(0, 3))))).toEqual([]);
   });
 
   it("ninguna excepción sobra", () => {
-    expect(Object.keys(EXCEPCIONES).filter((clave) => !claves.has(clave))).toEqual([]);
-    expect([...CERRADOS_ANTES_DE_N9_SIN_CASILLAS].filter((id) => !claves.has(`${id}:done-cuando`))).toEqual([]);
+    expect([...CERRADOS_ANTES_DE_N9_SIN_CASILLAS].filter((id) => !conCasillas.has(id))).toEqual([]);
   });
 });

@@ -26,7 +26,7 @@ import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
- * Ticket 127 — la reversa nivel 3 del corte (`operations.md` §12.3): deshacer la migracion de
+ * Ticket 127 — la reversa nivel 3 del corte (`docs/_archivo/operations-sync-y-corte.md` §12.3): deshacer la migracion de
  * UN programa por su huella. Lo que se prueba es la promesa entera: borra lo migrado y nada
  * mas (ni lo del webhook, ni el otro programa), deja rastro, y se NIEGA sin borrar nada en
  * cuanto alguien trabajo encima, porque ahi ya es historia y se anula (ADR 0038).

@@ -1,87 +1,61 @@
 ## Feedback loops
 
-The agent should run these to get fast signal on whether code works. Keep them current.
+**Local: typecheck y lint. Los tests: solo el CI del PR.**
 
-- **Test:** Vitest (`scripts/test.mjs`) corre en el CI del PR, no en local: la regla vigente es la del punto 🩸 de abajo.
-  Un programa de prueba ACTIVO se crea con `PROGRAMA_DE_PRUEBA` (`tests/helpers/programa-de-prueba.ts`):
-  desde la 0031 un programa nace inactivo y la base exige el token para activarlo (`reactivarPrograma` exige además fuente principal, ADR 0068). Los tests que necesitan base usan PGlite en
-  memoria con todas las migraciones aplicadas: `tests/helpers/base-de-prueba.ts` (ADR 0020). **Desde el 1-oct
-  (ticket 150) la base se migra UNA vez por corrida** en el `globalSetup` (`tests/helpers/volcado-global.ts`) y
-  cada archivo carga ese volcado; si no existe, migra por su cuenta como antes. Una migración con SQL roto
-  revienta la corrida entera, una vez, con el error de la migración (probado en una rama desechable).
-  **Desde el 14-oct, una base por ARCHIVO:** `crearBaseReutilizable()` en `beforeAll`, `await vaciar()` al
-  empezar cada `beforeEach` y `cerrar` en `afterAll`. `vaciar` trunca las tablas y restaura las filas que
-  siembran las migraciones (~25 ms contra ~0,6 s por test de un PGlite nuevo en el CI; la suite llegó a 462 s).
-  `crearBaseDePrueba()` (base nueva) queda solo para las excepciones con razón que nombra
-  `tests/base-por-archivo-guardian.test.ts`: tests que cambian el esquema o prueban migraciones.
-  `npm run test:cambios` (`vitest run --changed`) existe, pero desde el 20-nov no se corre en local (ver abajo).
-  El lock se resincronizó otra vez el 28-sep (`649bf2c`): la primera corrida del CI lo midió roto en
-  Linux (faltaban `@emnapi/core` y `@emnapi/runtime` 1.11.3), y desde ahí `npm ci` pasa en el CI. Si te
-  vuelve a fallar, `npm install --package-lock-only` y commit del lock, nunca `--no-package-lock`. Si ves 46 tests caídos por `drizzle-orm/postgres-js`,
-  a tu `node_modules` le falta el driver `postgres`: es entorno, no regresión.
-- 🩸 **Ningún test corre en local: todo cambio entra por PR y lo verifica el CI del PR** (Mani, 20-nov; reemplaza la
-  regla del 1-oct, que permitía los archivos del cambio "si había aire"). Ni la suite, ni archivos sueltos
-  (`npm test -- tests/x.test.ts`), ni `test:cambios`, ni `test:humo`, en ninguna sesión, hija o agente. Typecheck y
-  lint locales son opcionales (no son tests y el CI los repite). **Excepción (Mani, 20-nov noche):** después de que el CI marque archivos
-  en rojo, la sesión que los arregla puede correr en local solo esos archivos, uno por uno (`npm test -- tests/x.test.ts`),
-  nunca la suite; cada vuelta de CI cuesta ~8 min. Cada sesión escribe el código y sus tests, empuja
-  su rama y **abre el PR; no mergea**. Mani no aprueba PRs: la sesión padre lee el diff contra el ticket, espera el
-  CI verde del PR (con main traído si otro PR tocó sus archivos) y mergea. Origen: la suite se cortó tres veces a
-  los 480 s en una Mac con 16,5 GB de swap (1-oct) y cada corrida local compite con las sesiones paralelas. La suite completa la valida el CI de cada
-  PR y de cada push a `main` (no usa la máquina de nadie). `npm test` en el CI, medido con el ticket 150: **vitest 372 s → 274 s**
-  (paso de 6 min 12 s a 4 min 34 s; ~8 min la corrida entera). Un archivo suelto en local no gana: ~3,7 s
-  antes y ~4,2 s después, porque la migración sigue pagándose una vez. **La verificación es el CI del PR**;
-  los checkpoints "dos al día" y los tags `cp-AAAAMMDD-N` (`docs/plan-reparto.md` §6) son historia (el último
-  tag es `cp-20261114-2`). El CI del PR es el nivel 1 de cada sesión (typecheck,
-  lint y tests, regla del 20-nov). El CI además corre lo que en local se salta: los tests
-  contra Postgres real (`DATABASE_URL_PRUEBA_POSTGRES`), que el 1-oct estuvieron rojos 3 h sin que nadie mirara.
-  Ojo: el CI cancela la corrida anterior al empujar otro commit (`cancel-in-progress`): espera el verde del PR
-  antes de mergear.
-- **Typecheck:** `npm run typecheck` (`tsc --noEmit`) · **Lint:** `npm run lint`
-- **Humo de la UI (ADR 0083, 9-oct):** `npm run test:humo` (Playwright, `e2e/humo.spec.ts`). Con `npm run dev:local`
-  ya arriba, entra con cada rol de la base local, visita cada pantalla y cada tab de programa, hace clic en todo lo
-  que se abre (botones, selects, menús, plegables, y un nivel dentro de cada diálogo) y falla con cualquier error de
-  consola o de página, un 5xx, una sesión perdida o un rol que la base no tiene. **Corta las escrituras en la red**
-  (aborta todo lo que no sea GET); lo que una página escribe al renderizar sí ocurre, por eso solo contra `dev:local`. Escritorio y
-  celular (`--project=escritorio` / `--project=celular`); unos 6 a 12 min por proyecto. Desde el 20-nov no se corre
-  en local (regla de arriba) y todavía no está en el CI: hasta que entre, un cambio de pantalla se verifica abriendo
-  la pantalla con `dev:local` (un recorrido, no un test; los previews de Vercel no tienen base). La primera vez: `npx playwright install chromium`.
-- **Worktree restringido en Windows:** si PowerShell bloquea `npm.ps1`, usar `npm.cmd`. Si Vite no
-  puede escribir en `node_modules/.vite-temp` porque las dependencias son compartidas, usar
-  `npm.cmd test -- --configLoader runner tests/<archivo>.test.ts`; conserva el candado de `npm test`.
-- **Run:** `npm run dev` (http://localhost:3000) — **escribe en producción**, es la unica base.
-- **Base local (ticket 113):** `npm run db:local` (Docker: Postgres 17, todas las migraciones y un seed
-  por `lib/`) y `npm run dev:local` (la app contra ella, sin tocar `.env.local`). Para clics de prueba en
-  pantallas. Sembrar contra Postgres real ya destapo un bug que PGlite escondia. **Login local (ticket
-  069):** `dev:local` habilita un proveedor de credenciales que entra con solo un correo de `users`
-  (activo), SIN Google; existe unicamente con `AUTH_LOGIN_LOCAL=1` **y** una `DATABASE_URL` local
-  (`lib/db/es-local.ts`, la unica respuesta a "¿es local?"), asi que en produccion no se registra y el rol
-  sigue saliendo de la base por los callbacks de siempre.
-  **`npm run seed:recorrido`** (despues de `db:local`) suma lo que `seed:local` no tiene para recorrer las pantallas a mano:
-  citas confirmadas, una segunda cuenta de Meta con gasto, envios organicos y referidos, compras de pasarela sin emparejar,
-  llamadas sueltas, novedades de Calendly, deals por settear, un correo alterno sin confirmar y cobro. Solo corre contra
-  la URL local, es idempotente (marcador `@recorrido.local`) y no toca lo ya sembrado.
-- **Revisar datos de produccion (Mani, 27-nov):** al trabajar en el repo, directo a la base con las variables de
-  `.env.local`, sin el filtro de rol ni de vistas: `psql "${DATABASE_URL_DIRECTA%%\?*}"` (psql no acepta el
-  `?pgbouncer=` de la URL) y cada consulta dentro de `begin read only; … rollback;`. La herramienta
-  `consultar_datos` del MCP es para los usuarios del CRM (ve solo `mcp_lectura` y lo que su rol permite), no
-  para diagnosticar. Logs de Storage y de la API: el conector de Supabase ya ve la organizacion "Agencia - Dani"
-  (proyecto `CRM Retia`). Escribir en produccion sigue pidiendo el ok de Mani.
-- **Medir una pantalla en producción (436, 445):** cada petición escribe una línea `{"costo":{"ruta","consultas","identicas","nMasUno","msEnBase","ms"}}`.
-  `vercel logs --query costo --json --environment production --since 2h --until 1h --limit 1000` (el repo ya está enlazado;
-  la CLI 59 devuelve como máximo 50 líneas por consulta: si una ventana trae 50, partirla en ventanas más cortas hasta que
-  baje de 50). Se agrupa por `ruta` y se saca p50 y p95 de `ms` y `consultas`; la tabla del 8-dic y el método están en
-  `docs/estudio-rendimiento-y-conexion.md` §14.6. En local, `npm run dev:local` imprime la misma línea. Compara contra el
-  tope de la página en `tests/consultas-por-pagina.test.ts`, sabiendo que no es el mismo escenario (§14.6).
-- **Bucle de conexión (435):** `tests/conexion-pooler.test.ts` corre contra Postgres real con `DATABASE_URL_PRUEBA_POSTGRES`
-  y solo en el CI (regla de arriba: ningún test corre en local). Para el pooler de producción no hay comando local:
-  la prueba de 4 instancias × 10 conexiones de la §13.4 del estudio cargó el pooler real y no debe repetirse contra producción.
-- **Cuadre read-only del Hub (510):** `npx tsx scripts/cuadre-del-hub.ts --programa comunicarte` compara las cifras del Hub
-  contra las vistas de definición para todas las combinaciones de filtros; abre una transacción `read only` y nunca escribe.
-- **CI:** `.github/workflows/ci.yml` corre `npm ci`, typecheck, lint, test y build en cada PR y en cada push a `main`.
-  Desde el 25-nov `npm test` va en 6 shards (`--shard=i/6`, un runner cada uno) y typecheck, lint y build en
-  otro job: en un solo job la suite llegó a 462 s y se cortó en los 480 s. El checkpoint es verde solo si
-  los 8 jobs lo son (typecheck y lint en un runner, build en otro, desde el 26-nov).
-  Sin proteccion de `main` (Mani, 28-sep): es alarma, no reja; si queda en rojo, se arregla primero.
+| Qué | Comando | Dónde |
+|---|---|---|
+| Typecheck | `npm run typecheck` | local y CI |
+| Lint | `npm run lint` | local y CI |
+| Tests | `npm test` (Vitest, 6 shards) | solo CI |
+| Build | `npm run build` (no necesita `.env.local`) | CI; local si tocas un componente cliente |
+| App contra la base local | `npm run db:local` y `npm run dev:local` | local |
+| App contra producción | `npm run dev` (**escribe en producción**) | solo con motivo |
 
-`npm run build` no necesita `.env.local`: el cliente de la base se crea de forma perezosa.
+### Tests
+
+- 🩸 **Ningún test corre en local** (Mani, 20-nov): ni la suite, ni un archivo suelto, ni `test:cambios`, ni `test:humo`, en
+  ninguna sesión, hija o agente. Compiten por la memoria de la máquina. **Excepción:** cuando el CI marca archivos en rojo, la
+  sesión que los arregla puede correr solo esos, uno por uno (`npm test -- tests/x.test.ts`).
+- **Todo cambio de código entra por PR.** La sesión hija abre el PR y no mergea. Mani no aprueba PRs: la sesión padre lee el diff
+  contra el ticket, espera el CI verde del último commit (con `main` traído si otro PR tocó sus archivos) y mergea. Un cambio solo
+  de docs va directo a `main`.
+- **CI** (`.github/workflows/ci.yml`): typecheck y lint, build y 6 shards de tests, 8 jobs; es verde solo si los 8 lo son. Corre en
+  cada PR y cada push a `main`, e incluye los tests contra Postgres real (`DATABASE_URL_PRUEBA_POSTGRES`). Empujar otro commit
+  cancela la corrida anterior. `main` no tiene protección: si queda en rojo, se arregla primero.
+- **Base de los tests:** PGlite en memoria con todas las migraciones (ADR 0020), migrada una vez por corrida
+  (`tests/helpers/volcado-global.ts`): una migración rota revienta la corrida entera. Cada archivo usa `crearBaseReutilizable()` en
+  `beforeAll`, `await vaciar()` en `beforeEach` y `cerrar` en `afterAll`. `crearBaseDePrueba()` queda para las excepciones de
+  `tests/base-por-archivo-guardian.test.ts`.
+- Un programa de prueba **activo** se crea con `PROGRAMA_DE_PRUEBA` (`tests/helpers/programa-de-prueba.ts`): un programa nace
+  inactivo y la base exige el token para activarlo (ADR 0068).
+- Si `npm ci` falla por el lock, `npm install --package-lock-only` y commit del lock, nunca `--no-package-lock`. Muchos tests caídos
+  por `drizzle-orm/postgres-js` es un `node_modules` viejo, no una regresión.
+
+### Ver la app
+
+- **Base local:** `db:local` levanta Postgres 17 en Docker con migraciones y seed; `npm run seed:recorrido` suma los casos para
+  recorrer a mano (citas confirmadas, segunda cuenta de Meta, compras sin emparejar, sueltas, cobro). Es idempotente y solo corre
+  contra la URL local.
+- **Login local:** `dev:local` entra con solo un correo activo de `users`. Existe únicamente con `AUTH_LOGIN_LOCAL=1` y una
+  `DATABASE_URL` local (`lib/db/es-local.ts`); en producción no se registra.
+- **Un cambio de pantalla se verifica abriéndola** en `dev:local` y mirando la consola. Los previews de Vercel no tienen base.
+- **Humo de la UI (ADR 0083):** `npm run test:humo` (Playwright) recorre cada pantalla con cada rol y aborta las escrituras de red.
+  No corre en local y todavía no está en el CI.
+
+### Mirar producción
+
+- **Datos (Mani, 27-nov):** `psql "${DATABASE_URL_DIRECTA%%\?*}"` con las variables de `.env.local` (psql no acepta el
+  `?pgbouncer=`), y cada consulta dentro de `begin read only; … rollback;`. `consultar_datos` del MCP es para los usuarios, no para
+  diagnosticar. Escribir en producción pide el ok de Mani. Logs de Storage y de la API: conector de Supabase, proyecto `CRM Retia`.
+- **Costo de una pantalla:** cada petición escribe `{"costo":{"ruta","consultas","identicas","nMasUno","msEnBase","ms"}}`. Se lee con
+  `vercel logs --query costo --json --environment production --since 2h --until 1h --limit 1000`; la CLI 59 devuelve máximo 50 líneas,
+  así que se parte la ventana hasta bajar de 50. Método y tabla: `docs/_archivo/estudio-rendimiento-y-conexion.md` §14.6. Tope de
+  cada página: `tests/consultas-por-pagina.test.ts`.
+- **Cuadre del Hub:** `npx tsx scripts/cuadre-del-hub.ts --programa comunicarte` compara el Hub contra las vistas de definición; abre
+  una transacción `read only`.
+- **El pooler no se prueba con carga contra producción.** Su test es `tests/conexion-pooler.test.ts`, solo en el CI.
+
+### Windows
+
+Si PowerShell bloquea `npm.ps1`, usa `npm.cmd`. Si Vite no puede escribir en `node_modules/.vite-temp`, agrega
+`--configLoader runner` al comando de la excepción de arriba.

@@ -1,7 +1,7 @@
 ---
 id: 526
 etapa: rendimiento
-serves: "docs/estudio-rendimiento-y-conexion.md §14.6 (inventario de Vercel del 8-dic) · contrato de rendimiento (docs/agents/contratos.md) · brecha que el 445 dejó para decisión de Mani"
+serves: "docs/_archivo/estudio-rendimiento-y-conexion.md §14.6 (inventario de Vercel del 8-dic) · contrato de rendimiento (docs/agents/contratos.md) · brecha que el 445 dejó para decisión de Mani"
 depends: [445, 436]
 status: en curso  # 8-dic: fase 1 en main (#237) y medidor entre copias (#238); falta la medición de 24 h en producción
 ---

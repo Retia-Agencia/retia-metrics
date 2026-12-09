@@ -15,7 +15,7 @@ import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Paridad N2 de la tabla semanal de Pauta contra las otras superficies (403 F3, ADR 0115 N1/N2, D-A/D-B/D-E del
- * audit `docs/audit-hub-2026-11-10.md`). Compara SALIDAS, no imports: I-1 nació con la función correcta y la entrada
+ * audit `docs/_archivo/audit-hub-2026-11-10.md`). Compara SALIDAS, no imports: I-1 nació con la función correcta y la entrada
  * equivocada. Estos tests nacen rojos con I-1, I-2 e I-8 sin arreglar y los deja en verde el arreglo (F3 bis).
  */
 let db: Db;

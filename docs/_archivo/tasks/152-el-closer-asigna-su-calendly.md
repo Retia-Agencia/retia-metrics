@@ -9,7 +9,7 @@ status: done  # 8-dic: recorrido en dev:local y forjada rechazada en el servidor
 # 152 — El closer asigna y cambia su propia cuenta de Calendly por programa
 
 **Origen:** Mani, 2-oct, antes de meter dos closers nuevos. Decisión en el
-[ADR 0074](../adr/0074-lo-propio-del-closer-lo-edita-el-closer.md).
+[ADR 0074](../../adr/0074-lo-propio-del-closer-lo-edita-el-closer.md).
 
 ## Objetivo
 

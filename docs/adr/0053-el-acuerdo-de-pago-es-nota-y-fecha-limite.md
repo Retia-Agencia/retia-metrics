@@ -1,7 +1,7 @@
 # 0053 — El acuerdo de pago es una nota y una fecha límite, no cuotas
 
 **Fecha:** 2026-09-24 · **Reescrito:** 2026-09-27 (absorbe el ADR retirado 0041) · **Estado:** aceptado (Mani, tras la reunión con los closers) ·
-**Implementación:** ticket 061 (paso 3 de `docs/plan.md`) · **Reemplaza:** ADR 0041 (las cuotas pactadas,
+**Implementación:** ticket 061 (paso 3 de `docs/_archivo/plan.md`) · **Reemplaza:** ADR 0041 (las cuotas pactadas,
 retirado) · **Toca:** ADR 0013, ADR 0024, ADR 0037 (la "fecha prometida" de Compromiso Verbal)
 
 ## El problema

@@ -5,7 +5,7 @@
 - **Concreta:** ADR 0115 N1 (un concepto, un módulo), N4 (un nombre por concepto), N7 (reemplazar es borrar) y N8 (código >
   ADR > ticket > reunión), y la decisión 1 del ticket 385 (registro tipado como fuente de verdad).
 - **No cambia ninguna fórmula ni ningún nombre:** solo agrega dónde viven sus campos estructurados y quién los vigila.
-- **Diseño completo:** `docs/diseno-registro-de-metricas.md`.
+- **Diseño completo:** `docs/_archivo/diseno-registro-de-metricas.md`.
 
 ## Contexto
 
@@ -42,7 +42,7 @@ así que un concepto podía existir en la pantalla sin fila en el diccionario, o
   código; editar una definición dejaría de ser leer un documento.
 - **Mantener el .md a mano y parsear la tabla:** el parseo de tablas markdown es frágil y cada cambio se hace en dos lugares.
 - **Importar las funciones reales en el registro:** lo vuelve solo de servidor.
-- **Un motor de capa semántica (MetricFlow, Cube):** descartados a esta escala en `docs/auditoria-datos-2026-11/f6-investigacion.md`.
+- **Un motor de capa semántica (MetricFlow, Cube):** descartados a esta escala en `docs/_archivo/auditoria-datos-2026-11/f6-investigacion.md`.
 
 ## Consecuencias
 

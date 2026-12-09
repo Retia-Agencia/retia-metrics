@@ -10,7 +10,7 @@ Un manual por rol, escrito para quien opera el CRM, no para quien lo construye. 
 | Manual | Para quién | Archivo |
 |---|---|---|
 | Operación comercial | todos los roles: el flujo del closer y una sección por rol (gerente, CS, pauta, developer; absorbe el 149) | [`operacion-comercial.html`](./operacion-comercial.html) |
-| Mapa del CRM | gerencia y quien construye: actores, componentes, traspasos y lo que falta. **Excepción a "sin jerga":** cita tickets y decisiones, porque es para planear. Es una vista de `overview.md` §4, `plan.md` §4 y `structure.md` §8 y se regenera desde ellos | [`mapa-crm.html`](./mapa-crm.html) |
+| Mapa del CRM | gerencia y quien construye: actores, componentes, traspasos y lo que falta. **Excepción a "sin jerga":** cita tickets y decisiones, porque es para planear. **Archivado el 9-dic:** foto de octubre, ya no se regenera | [`mapa-crm.html`](../_archivo/mapa-crm.html) |
 | Pipeline comercial | gerencia y quien construye: de dónde salen score, Lead Value y Lead Quality, dónde nace el deal, las once etapas y los pendientes, con cifras de producción y el feedback de los closers. **Excepción de formato:** es `.md` (Mani, 22-oct) y es una vista de `lib/deals/etapas.ts`, `docs/dapta/README.md` y el ADR 0070 | [`pipeline-comercial.md`](./pipeline-comercial.md) |
 
 ## Reglas para escribirlos

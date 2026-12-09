@@ -102,7 +102,7 @@ export function mapeoEnvioDesdeHoja(
 /**
  * De las fuentes de un programa, cuales se trasladan.
  *
- * **La frontera del mapa de hojas (`docs/structure.md` §10) vive aca, en el TIPO de
+ * **La frontera del mapa de hojas (`docs/_archivo/structure-hojas-y-migracion.md` §10) vive aca, en el TIPO de
  * fuente, no en una lista de nombres de pestana:** solo se lee lo que es una fuente
  * `google_sheet` registrada, que apunta a la pestana FUENTE de su formulario. Las
  * vistas derivadas (`_kpis`, `Dashboard*`) y los respaldos (`BK_*`, `Copia de ...`)

@@ -38,7 +38,7 @@ parcial.)
 desde Sheets, el mapeo se resuelve **por texto del encabezado, nunca por posición**, en tres niveles
 (la fuente, la plantilla del programa, el defecto del código) y un campo obligatorio que falta lanza
 `MapeoInvalidoError` con lo que se buscaba y los encabezados reales. 🔴 Cómo se declara el mapeo de un
-formulario que entra por webhook es parte del contrato del webhook (`docs/plan.md` §7, A2).
+formulario que entra por webhook es parte del contrato del webhook (`docs/_archivo/plan.md` §7, A2).
 
 **6. Un centinela no es un dato.** Las promovidas se guardan normalizadas (correo en minúsculas,
 fecha como `timestamptz` en Bogotá, teléfono en dígitos). Cada campo promovido responde la pregunta

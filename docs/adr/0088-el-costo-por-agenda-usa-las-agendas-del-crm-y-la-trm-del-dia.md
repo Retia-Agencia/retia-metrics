@@ -1,6 +1,6 @@
 # 0088: El costo por agenda divide por las agendas de Meta en el semáforo y por las del CRM en el Hub (sin construir), y el dinero se cruza con la TRM de cada día
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/hub.md` H-4 y H-5). Se construye en los tickets
+- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/_archivo/hub.md` H-4 y H-5). Se construye en los tickets
   120, 123, 244 y 249. **Cierra la decisión A12** de `plan.md` §7.
 - **Enmendado el 16-oct-2026** (abajo): en el semáforo, el único costo por agenda que existe hoy, el denominador son
   las agendas según Meta (`lib/semaforo/costo-por-agenda.ts`); el punto 1 queda para el Hub, que todavía no tiene costo
@@ -35,7 +35,7 @@
 4. **El gasto se guarda en la moneda de su cuenta** y nunca se convierte al guardar. Al sumar dos monedas o al
    cruzar con ventas, **cada día se convierte con su propia TRM**.
 5. **Toda cifra convertida dice la tasa que usó**: una fecha, "TRM 3.912 (13-oct)"; un rango, "TRM 3.880 a 3.950".
-6. **Las unidades:** CPL y costo por agenda en COP; costo por venta en COP y en USD (propuesta, `docs/hub.md`
+6. **Las unidades:** CPL y costo por agenda en COP; costo por venta en COP y en USD (propuesta, `docs/_archivo/hub.md`
    HQ-7); ROAS = contratado de Paid en USD ÷ gasto de Paid en USD.
 
 ## Consecuencias
