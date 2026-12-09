@@ -76,6 +76,13 @@ Lo que pertenece a otro hijo del 385 (ver `docs/auditoria-datos-2026-11/f7-plan.
 | Comunícate con Confianza | 100 % de 2 | 57 % de 7 | 68 % de 57 | 67 % de 49 | 76 % de 37 | 30 % de 27 |
 Lectura: **no hay subida medible todavía**; Comunicarte y Tactical siguen en 8 a 12 % en las semanas recientes y las más viejas tienen más resultado solo porque tuvieron más tiempo. Confianza ya marcaba. La casilla 3 sigue abierta: repetir la consulta hacia el 21-nov (dos semanas con el chip) y comparar la semana del 2-nov contra la del 16-nov. Consulta: citas por `program_id` y `date_trunc('week', fecha_agenda at time zone 'America/Bogota')`, `anulado_en is null`.
 
+## Revisión de Codex (9-dic)
+
+Codex revisó #248 después del merge y encontró que, con citas debidas, cero realizadas y no shows marcados, «Ventas sobre
+llamadas» decía «Todas las citas debidas siguen sin resultado», y era falso. Arreglado en #252 (`cf08b77f`, CI verde): ese
+motivo solo sale cuando todas las citas debidas siguen sin marcar (`lib/hub/cifras-de-comercial.ts` y
+`lib/queries/hechos/pauta-semanal.ts`); test dueño en `tests/cifras-de-comercial.test.ts` (caso mezclado, rojo sin el arreglo).
+
 ## Para Alejo (carril P), 14-nov: el «parcial» del Hub (casilla 4)
 **Qué falta.** `lib/queries/tasas-del-grupo.ts` ya devuelve `razonShow` con base, faltan y `estadoDeCobertura` (ticket 351, probado en `tests/tasas-del-grupo.test.ts`), y el MCP conserva `{valor, cobertura}`. Lo que no está comprobado es que **toda razón del Hub que dependa del resultado de la cita** (asistencia, % de show, cierre de ventas, cita a venta, ROAS que usa ventas con cita) se pinte en pantalla con «parcial · N de M» o «—» y nunca el número a secas, **en las pantallas nuevas del 419 E-3** (Comercial, Dinero, Hoy), que son tuyas.
 **Cómo.** Al pasar cada pestaña a la Cifra (E-3), la cifra recibe su `RazonConCobertura` (`lib/cobertura.ts`) y la Cifra muestra la cobertura; agregar a tu test de la pestaña un caso con 3 de 10 citas resueltas que espere «parcial» con base y faltan.

@@ -24,6 +24,17 @@ Commits con archivos nombrados. Al cerrar, actualiza este handoff.
 ```
 ## Memory
 
+### 9-dic (madrugada) · Operación del closer, cierre: 280 done, #252 en main, 446 con revisión programada (orquestadora)
+- **280 done:** en producción ya hubo 20 reagendas de closers desde la ficha (Nicolás 10, Dana 5, Andrea 4, Maru 1); 15
+  nacen con huella de Calendly sin duplicado, y los webhooks de Calendly traen la nueva con Meet y la vieja cancelada por el
+  host. No hace falta la reagenda de prueba con Nicolás.
+- **#252 (`cf08b77f`):** arregla lo que Codex encontró en #248 (motivo falso con no shows marcados). Codex revisó #246 y
+  #250 sin hallazgos.
+- **446:** tarea programada `cerrar-446-cron-calendly` (9-dic 8:15 a. m. Bogotá) lee el cron de las 13:00 UTC y, si dio 200
+  en un despliegue con #246, pasa el ticket a done. Si no, lo deja en main y avisa.
+- **456:** solo falta que Mani le mande a Daniel el aviso de los meses cerrados (texto en `op-closer-mensajes.md`).
+- El worktree `op-closer-c80ce1` lo recicló una limpieza; todo estaba en main.
+
 ### 8-dic (noche, 11) · Operación del closer: 143, 152, 154, 156, 157 y 390 done; #246, #248 y #250 en main (orquestadora; hijas en Sonnet, revisó Opus)
 - **Done:** 143, 156 y 157 con recorrido en `dev:local` (157 con webhook de Calendly firmado: caminos A, B y D, código de
   otro programa no casa, firma ausente o mala → 401, suelta forjada rechazada); 152 con la forjada de `membresiaId`
