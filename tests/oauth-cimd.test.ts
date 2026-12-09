@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { oauthClientes } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { ErrorCimd, esDireccionPrivada, obtenerClienteCimd } from "@/lib/oauth/cimd";
+import { createServer } from "node:http";
+import net, { type AddressInfo } from "node:net";
+import { ErrorCimd, crearFetchAnclado, esDireccionPrivada, obtenerClienteCimd } from "@/lib/oauth/cimd";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 
 let db: Db;
@@ -79,5 +81,42 @@ describe("CIMD", () => {
     expect(fetchFalso).toHaveBeenCalledTimes(1);
     await db.update(oauthClientes).set({ bloqueadoEn: new Date() });
     await expect(obtenerClienteCimd(db, CLIENTE, { lookup: lookupPublico, fetch: fetchFalso })).rejects.toThrow("bloqueado");
+  });
+});
+
+describe("CIMD: anclaje de la conexión (anti DNS rebinding)", () => {
+  it("conecta a la dirección fijada y conserva el nombre del host en Host, sin resolver el nombre", async () => {
+    let hostRecibido = "";
+    const servidor = createServer((req, res) => {
+      hostRecibido = req.headers.host ?? "";
+      res.setHeader("content-type", "application/json");
+      res.end("{\"ok\":true}");
+    });
+    await new Promise<void>((listo) => servidor.listen(0, "127.0.0.1", listo));
+    try {
+      const { port } = servidor.address() as AddressInfo;
+      // `no-resuelve.invalid` jamás resuelve por DNS: si conectara por nombre, fallaría.
+      const respuestaAnclada = await crearFetchAnclado([{ address: "127.0.0.1", family: 4 }])(
+        new URL(`http://no-resuelve.invalid:${port}/c`), { redirect: "manual", signal: AbortSignal.timeout(5_000) });
+      expect(await respuestaAnclada.json()).toEqual({ ok: true });
+      expect(hostRecibido).toBe(`no-resuelve.invalid:${port}`);
+    } finally {
+      await new Promise((listo) => servidor.close(listo));
+    }
+  });
+
+  it("un estado HTTP fuera de 200 a 599 se rechaza como ErrorCimd, sin excepción sin atrapar", async () => {
+    const servidor = net.createServer((socket) => {
+      socket.once("data", () => socket.end("HTTP/1.1 600 Raro\r\ncontent-length: 0\r\n\r\n"));
+    });
+    await new Promise<void>((listo) => servidor.listen(0, "127.0.0.1", listo));
+    try {
+      const { port } = servidor.address() as AddressInfo;
+      await expect(crearFetchAnclado([{ address: "127.0.0.1", family: 4 }])(
+        new URL(`http://no-resuelve.invalid:${port}/c`), { signal: AbortSignal.timeout(5_000) },
+      )).rejects.toBeInstanceOf(ErrorCimd);
+    } finally {
+      await new Promise((listo) => servidor.close(listo));
+    }
   });
 });

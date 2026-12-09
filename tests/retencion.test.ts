@@ -17,7 +17,6 @@ import type { Db } from "@/lib/db/tipos";
 import {
   DIAS_NOTIFICACION,
   DIAS_SOBRE_PROCESADO,
-  DIAS_VISTA_PREVIA_MCP,
   TAMANO_DE_LOTE,
   aplicarRetencion,
   purgarNotificacionesVencidas,
@@ -192,13 +191,13 @@ describe("notificaciones de Calendly", () => {
 });
 
 describe("vistas previas del MCP", () => {
-  it("borra la vencida hace 91 días y conserva la de 89, confirmada o no", async () => {
+  it("borra la vencida hace 8 días y conserva la de hace 6, confirmada o no", async () => {
     const [usuario] = await db.insert(users).values({ email: "retencion-mcp@r.co", rol: "developer", nombre: "MCP" }).returning();
     const [token] = await db.insert(mcpTokens).values({ userId: usuario.id, nombre: "prueba", hash: "a".repeat(64), scope: "escritura" }).returning();
     await db.insert(mcpVistasPrevias).values([
-      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP + 92), venceEn: hace(DIAS_VISTA_PREVIA_MCP + 91), confirmadaEn: hace(DIAS_VISTA_PREVIA_MCP + 91) },
-      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP - 88), venceEn: hace(DIAS_VISTA_PREVIA_MCP - 89) },
-      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(DIAS_VISTA_PREVIA_MCP - 88), venceEn: hace(DIAS_VISTA_PREVIA_MCP - 89), confirmadaEn: hace(1) },
+      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(9), venceEn: hace(8), confirmadaEn: hace(8) },
+      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(7), venceEn: hace(6) },
+      { tokenId: token.id, userId: usuario.id, programId, accion: "mover_etapa", argumentos: {}, huellas: [], vistaPrevia: [], creadoEn: hace(7), venceEn: hace(6), confirmadaEn: hace(1) },
     ]);
     expect(await purgarVistasPreviasVencidas(db, AHORA)).toBe(1);
     expect(await db.select().from(mcpVistasPrevias)).toHaveLength(2);
