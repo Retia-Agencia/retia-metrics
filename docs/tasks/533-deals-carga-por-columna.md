@@ -3,7 +3,7 @@ id: 533
 etapa: rendimiento
 serves: "Pantalla Deals sin montar el programa entero: primera página por columna, el resto al bajar, columnas virtualizadas"
 depends: [526, 528]
-status: en curso  # 9-dic: PR abierto desde la rama deals-carga-por-columna
+status: en main  # 9-dic: PR #264 mergeado (5922a310); falta medir en producción
 ---
 
 # 533 · Deals carga por columna y monta solo lo visible
@@ -40,7 +40,10 @@ arregla. Un cursor por llave no sirve porque la llave de orden es calculada (úl
 normalizado), no una columna.
 
 ## Done cuando
-- [ ] `tests/kanban-paginado.test.ts`: cifras de la columna entera, páginas que reproducen la columna, búsqueda por
+- [x] `tests/kanban-paginado.test.ts`: cifras de la columna entera, páginas que reproducen la columna, búsqueda por
       teléfono y cédula por la consulta paginada; tope de `/p/[programa]/deals` en 23. CI verde.
-- [ ] Recorrido en `dev:local`: bajar una columna larga, arrastrar a una columna vacía, mover y ver el refresco.
+- [x] Recorrido en `dev:local`: bajar una columna larga, arrastrar a una columna vacía, mover y ver el refresco.
+      9-dic, gerente, 354 deals en Registrado: 349/349 por páginas, 9 a 12 tarjetas montadas por columna (92 en el
+      tablero de 524), ~22 nodos por tarjeta (página ~2.400 nodos), orden por nombre igual a `localeCompare` es,
+      arrastre a A futuro vacía y movimiento con refresco. Destapó el crash del motivo libre (PR #265, aparte).
 - [ ] Medición en producción del peso de la página y del p95 tras el deploy.
