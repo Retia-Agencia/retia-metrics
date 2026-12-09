@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { EventoDeshacible } from "@/lib/deshacer/deshacer";
-import type { ContextoMcp } from "@/lib/mcp/herramientas/tipos";
+import type { SujetoDeAccionMcp } from "@/lib/mcp/herramientas/tipos";
 import type { PuertaDelPrograma } from "@/lib/deals/alcance";
 import type { CreadoMcp } from "./creados";
 
@@ -40,7 +40,8 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   cuandoUsarla: string;
   argumentos: E;
   ejemplo: z.input<E>;
-  puede(contexto: ContextoMcp): boolean;
+  /** Propiedad (no método) para que el compilador rechace un `puede` que lea más que `SujetoDeAccionMcp`. */
+  puede: (contexto: SujetoDeAccionMcp) => boolean;
   /**
    * Qué se pregunta del programa en preparar y confirmar: por defecto el OPERATIVO (ADR 0149). La puerta es la de la
    * pantalla dueña del dato (ADR 0150): una acción de operación deja el valor por defecto; una que corresponde a una

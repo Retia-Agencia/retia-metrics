@@ -78,10 +78,10 @@ export default async function AutorizarPage({ searchParams }: { searchParams: Bu
         </CardHeader>
         <CardContent className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Formulario params={params} action={cancelarConexion}>
-            <Button type="submit" variant="outline" className="w-full sm:w-auto">Cancelar</Button>
+            <Button type="submit" variant="outline" className="h-11 w-full sm:h-8 sm:w-auto">Cancelar</Button>
           </Formulario>
           <Formulario params={params} action={permitirConexion}>
-            <Button type="submit" className="w-full sm:w-auto">Permitir</Button>
+            <Button type="submit" className="h-11 w-full sm:h-8 sm:w-auto">Permitir</Button>
           </Formulario>
         </CardContent>
       </Card>

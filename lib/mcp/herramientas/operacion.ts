@@ -317,8 +317,12 @@ export const bandejaMcp: Herramienta<typeof entradaBandeja> = {
     // El total legible es el de main: sin llamadas_sin_closer (cubre todo el programa y repite filas de llamadas_por_registrar).
     const total = t.llamadas_por_registrar + t.llamadas_sin_deal + t.atencion + t.perdidos + t.pendiente_de_setteo + t.sin_dueno;
     const pedir = SECCIONES_DE_BANDEJA.filter((s) => estructurado.paginacion.hay_siguiente[s]).map((s) => `pide la sección ${s}, página ${estructurado.paginacion.seccion === s ? estructurado.paginacion.pagina + 1 : 1}`);
+    const { seccion: pedida, pagina: paginaPedida } = estructurado.paginacion;
+    const fueraDeRango = pedida && paginaPedida > 1 && (estructurado[pedida] as unknown[]).length === 0
+      ? `\nLa página ${num(paginaPedida)} de ${pedida} no tiene filas: la sección tiene ${num(t[pedida])} (${num(Math.ceil(t[pedida] / TAMANO_PAGINA))} páginas de ${TAMANO_PAGINA}).`
+      : "";
     return {
-      texto: `${num(total)} pendientes en la bandeja.\nPor registrar: ${num(t.llamadas_por_registrar)} · sin deal: ${num(t.llamadas_sin_deal)} · atención: ${num(t.atencion)} · sin dueño: ${num(t.pendiente_de_setteo + t.sin_dueno)}\n${estructurado.paginacion.seccion ? `Sección ${estructurado.paginacion.seccion}, página ${num(estructurado.paginacion.pagina)}.` : `Vista general: primeras ${FILAS_DE_VISTA_GENERAL_DE_BANDEJA} filas de cada sección.`}${pedir.length ? ` Hay más: ${pedir.join("; ")}.` : ""}\n${enlaceDeTab(visible.slug, "inbox")}`,
+      texto: `${num(total)} pendientes en la bandeja.\nPor registrar: ${num(t.llamadas_por_registrar)} · sin deal: ${num(t.llamadas_sin_deal)} · atención: ${num(t.atencion)} · sin dueño: ${num(t.pendiente_de_setteo + t.sin_dueno)}\n${estructurado.paginacion.seccion ? `Sección ${estructurado.paginacion.seccion}, página ${num(estructurado.paginacion.pagina)}.` : `Vista general: primeras ${FILAS_DE_VISTA_GENERAL_DE_BANDEJA} filas de cada sección.`}${pedir.length ? ` Hay más: ${pedir.join("; ")}.` : ""}${fueraDeRango}\n${enlaceDeTab(visible.slug, "inbox")}`,
       estructurado,
     };
   },
