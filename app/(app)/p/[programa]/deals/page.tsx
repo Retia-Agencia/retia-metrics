@@ -7,7 +7,7 @@ import { permisosDeTarjetas } from "@/lib/deals/tablero-por-columna";
 import { programaDeOperacion } from "@/lib/auth/page-guards";
 import { db } from "@/lib/db";
 import { cookies } from "next/headers";
-import { ETAPAS_EN_ORDEN, NOMBRE_DE_COLUMNA, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, NOMBRE_DE_VISTA, VISTAS_DEL_TABLERO } from "@/lib/deals/etapas";
+import { ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, NOMBRE_DE_VISTA, VISTAS_DEL_TABLERO } from "@/lib/deals/etapas";
 import { COOKIE_VISTA_DEL_TABLERO } from "@/lib/deals/vista-recordada";
 import { mapaDeTransiciones } from "@/lib/deals/mapa-transiciones";
 import { type CampoDeFechaDeDeal } from "@/lib/queries/kanban";
@@ -123,7 +123,7 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
             mapa={mapaDeTransiciones()}
             destinosDeCorreccion={destinosDeCorreccionPorDeal}
             nombreDeEtapa={NOMBRE_DE_ETAPA}
-            nombreDeColumna={NOMBRE_DE_COLUMNA}
+            nombreDeColumna={NOMBRE_DE_ETAPA}
             nombreDePendiente={NOMBRE_DE_PENDIENTE}
             tonoDeColumna={TONO_DE_COLUMNA}
             programaSlug={programa.slug}

@@ -14,7 +14,7 @@ import { puedeTrabajarDeal, type ActorDeDeal } from "./permiso";
  * token, sesión, bitácora y vistas previas.
  */
 
-export const MENSAJE_SIN_PERMISO_DE_LINEAS = "Solo el dueño o quien administra puede editar los SKUs del deal.";
+const MENSAJE_SIN_PERMISO_DE_LINEAS = "Solo el dueño o quien administra puede editar los SKUs del deal.";
 
 /**
  * Quién puede tocar las líneas de ESTE deal, con el mismo orden de rejas que `dealEditable` de la ficha

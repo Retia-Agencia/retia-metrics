@@ -43,7 +43,6 @@ function celdas<K extends Escalon | GrupoDeCierre>(claves: readonly K[]): Record
 const fila: FilaDeEscalera = {
   clave: "",
   etiqueta: "Todos",
-  esSinDueno: false,
   total: 0,
   celdas: celdas(ESCALONES),
   grupos: celdas(Object.keys(GRUPOS_DE_CIERRE) as GrupoDeCierre[]),

@@ -556,14 +556,14 @@ export async function darDealAlHost(
 
 // ─────────────────────────────────────────────────────────── asignar una suelta a mano
 
-export const esquemaAsignarSuelta = z.object({
+const esquemaAsignarSuelta = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   dealId: z.string().uuid("El deal no es válido."),
 });
 
 export type DatosAsignarSuelta = z.input<typeof esquemaAsignarSuelta>;
 
-export const esquemaCrearDealDesdeSuelta = z.object({
+const esquemaCrearDealDesdeSuelta = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   nombre: z.string().optional(),
   telefono: z.string().optional(),

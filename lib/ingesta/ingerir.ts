@@ -597,8 +597,7 @@ function porLlegada(a: EnvioGuardado, b: EnvioGuardado): number {
 }
 
 /**
- * El resumen de un lead a partir de sus envios. Mismas reglas que el dedup de la hoja
- * (`lib/sheets/dedup.ts`), que las aprendio sangrando:
+ * El resumen de un lead a partir de sus envios. Las reglas:
  * - las fechas: la mas antigua y la mas reciente, ignorando las nulas (la primera usa
  *   `createdAt` si el envio no trae fecha, ver `primeraAplicacion`). Una parcial trae
  *   el placeholder `1/1/0001`, que el parser ya devuelve nulo, y una fecha nula NUNCA le

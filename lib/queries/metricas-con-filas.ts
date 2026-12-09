@@ -94,8 +94,8 @@ export type Metrica =
  * Las listas de las tasas (ADR 0079): deals del grupo de citas, con show, con show vendidos hoy, y
  * sin show (el no-show por semana del ticket 189, la otra mitad del grupo).
  */
-export const METRICAS_DE_GRUPO = ["grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show", "grupo_pendientes"] as const;
-export type MetricaDeGrupo = (typeof METRICAS_DE_GRUPO)[number];
+const METRICAS_DE_GRUPO = ["grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show", "grupo_pendientes"] as const;
+type MetricaDeGrupo = (typeof METRICAS_DE_GRUPO)[number];
 type MetricaSql = Exclude<Metrica, MetricaDeGrupo | MetricaDeEmbudo | MetricaDeEmbudoFormulario | MetricaDelEmbudoComercial | "escalera" | "pauta_meta" | "skus_vendidos">;
 
 function esMetricaDeGrupo(metrica: Metrica): metrica is MetricaDeGrupo {
@@ -103,7 +103,7 @@ function esMetricaDeGrupo(metrica: Metrica): metrica is MetricaDeGrupo {
 }
 
 /** Las métricas que no se atribuyen a un closer: con closer no hay cifra ("—"), nunca el programa entero. */
-export const METRICAS_SIN_CLOSER: readonly Metrica[] = [
+const METRICAS_SIN_CLOSER: readonly Metrica[] = [
   "leads", "deals_creados", "deals_que_agendaron", "deals_desde_completo", "deals_desde_parcial",
   "completos_que_agendaron", "parciales_que_agendaron", "agendas_creadas", "registros",
   "embudo_comercial_creados", "embudo_comercial_agendaron", "embudo_comercial_shows", "embudo_comercial_compraron",
@@ -246,7 +246,7 @@ export interface FilaDeMetrica {
   dealIds?: string[];
 }
 
-export interface SubtotalDeMetrica {
+interface SubtotalDeMetrica {
   cantidad: number;
   caja: CajaPorMoneda[];
 }
@@ -1300,26 +1300,6 @@ function dineroDeVentasDeLineas(lineas: readonly LineaVendidaDelRango[], db: Db)
   return dineroDeVentas(
     db, lineas.map((linea) => linea.dealId), lineas, { elConjuntoSonLasLineas: true },
   );
-}
-
-/**
- * Las fechas de TODAS las filas de una métrica SQL, sin paginar (ticket 189): para repartir una
- * cifra por semana cuando sus fechas no se conocen de antemano (las agendas futuras). Mismo universo
- * que la cifra y la lista; solo para métricas de pocas filas.
- */
-export async function fechasDeMetrica(
-  metrica: "agendas_futuras",
-  filtros: FiltrosDeMetrica & { programId: string },
-  db: Db = dbDeLaApp,
-): Promise<string[]> {
-  const leer = async () => {
-    const fuente = fuenteDe(metrica);
-    const filas = await consultaDe(metrica, camposDe(metrica, fuente, filtros.hoy, false), filtros, filtros, db);
-    return filas.map((f) => f.fecha);
-  };
-  if (filtros.ahora === undefined) return leer();
-  const filtrosNormalizados = filtrosDeLaClave(filtros);
-  return unaVezPorSolicitud(db, claveDe("fechasDeMetrica", metrica, filtrosNormalizados), leer);
 }
 
 /**

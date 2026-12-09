@@ -32,7 +32,7 @@ type DefinicionDeAlerta = {
   evaluar(contexto: ContextoDeAlertas, ahora: Date): { clave: string; texto: string }[];
 };
 
-export const HORAS_SILENCIO_GLOBAL = 3;
+const HORAS_SILENCIO_GLOBAL = 3;
 
 const destino = "Revisar en Ajustes › Conexión de formularios.";
 const contexto = (fuente: SaludDeFuenteConDatos) => `${fuente.programaNombre} · ${fuente.nombre}`;

@@ -33,11 +33,6 @@ export function citaSinCloserConHost() {
   );
 }
 
-/** El mismo predicado sobre una fila ya leida. */
-export function esSueltaPorAsignar(llamada: { dealId: string | null; origen: string }): boolean {
-  return llamada.dealId == null && llamada.origen === ORIGEN_DE_SUELTA_ASIGNABLE;
-}
-
 /** Solo la host de Calendly, o quien administra, puede colgar una llamada suelta. */
 export function puedeColgarSuelta(args: {
   actorUserId: string;

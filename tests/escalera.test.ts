@@ -8,7 +8,6 @@ import {
   cargarHechosDeEscaleraDeDeal,
   cargarEscalera,
   escalonDeDeal,
-  escaleraDeDeals,
   filtrarEscalera,
   GRUPOS_DE_CIERRE,
   grupoDeCierre,
@@ -238,7 +237,8 @@ describe("cargarEscalera: los siete escalones contra la base", () => {
     await sembrar({ etapaVendida: true, ventaEl: "2026-09-20", abonos: [{ fecha: "2026-09-20" }] }); // fuera del periodo
     await sembrar({ etapaVendida: true, cortesia: true });
     await sembrar({ citas: [{ dia: "2026-10-05", resultado: "show" }] });
-    const resumen = await escaleraDeDeals(db, { programId, rango });
+    const { cargada } = await porEscalon();
+    const resumen = resumirEscalera(cargada.deals, cargada.corteDias);
     const pagaron = resumen.lineas.filter((l) => ESCALONES_QUE_PAGARON.includes(l.escalon)).reduce((s, l) => s + l.deals, 0);
     const [cierres] = await listaDeMetrica("cierres", { programId, rango, hoy: "2026-10-31" }, 1, db);
     expect(pagaron).toBe(3);

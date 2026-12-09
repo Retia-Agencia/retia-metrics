@@ -142,9 +142,9 @@ export const VALORES_ORDEN_STUDENTS = ORDENES_STUDENTS.map((opcion) => opcion.va
   ...OrdenStudents[],
 ];
 export const ONBOARDING_STUDENTS = ["si", "no"] as const;
-export type OnboardingStudents = (typeof ONBOARDING_STUDENTS)[number];
+type OnboardingStudents = (typeof ONBOARDING_STUDENTS)[number];
 
-export const ORDEN_STUDENTS_POR_DEFECTO: OrdenStudents = "correo:asc";
+const ORDEN_STUDENTS_POR_DEFECTO: OrdenStudents = "correo:asc";
 
 export interface CohorteParaFiltroStudents {
   id: string;

@@ -27,7 +27,7 @@ export const TIPOS_DE_PENDIENTE = [
 export type TipoDePendiente = (typeof TIPOS_DE_PENDIENTE)[number]["tipo"];
 export type GrupoDePendiente = "vencido" | "hoy" | "proximo";
 
-export const DIAS_MAXIMOS_DE_AVISO = 7;
+const DIAS_MAXIMOS_DE_AVISO = 7;
 const CHIPS_CON_TOPE_DE_ANTIGUEDAD: readonly TipoDePendiente[] = ["sin_grain", "reagenda", "nuevos"];
 
 export interface PendienteDelCloser {

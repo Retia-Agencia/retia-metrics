@@ -18,7 +18,6 @@ export {
   ESCALONES,
   GRUPOS_DE_CIERRE,
   NOMBRE_DE_ESCALON,
-  NOMBRE_DE_GRUPO_DE_CIERRE,
   type Escalon,
   type GrupoDeCierre,
 } from "@/lib/escalones";
@@ -28,7 +27,7 @@ import { ciclosDelDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
  * La escalera de conversión (ADR 0109, ticket 319): en qué escalón paga, o se queda, cada deal.
  *
  * UNA sola función decide el escalón de un deal (`escalonDeDeal`, pura) y UNA lo carga
- * (`escaleraDeDeals`). Toda vista (Hub, media, insights) importa de aquí; ninguna recalcula un
+ * (`cargarEscalera`). Toda vista (Hub, media, insights) importa de aquí; ninguna recalcula un
  * escalón. El escalón se calcula al leer y nunca se guarda: un deal que paga sube de escalón solo.
  *
  * El universo de un periodo (ADR 0109 punto 1, precisado en `docs/metricas.md`):
@@ -132,7 +131,7 @@ function ubicarEnEscalon(hechos: HechosDeEscalera, corte: number | null): Omit<U
   return { escalon: "dejo_datos", diasCitaAPago: null };
 }
 
-export const SIN_CALIDAD = "Sin calidad";
+const SIN_CALIDAD = "Sin calidad";
 
 /** Los UTM crudos del envio que abrio el deal (`utmsDelEnvio` los interpreta); nulo si el deal no tiene envio de origen. */
 export type EnvioDeOrigen = Parameters<typeof utmsDeLaProyeccion>[0];
@@ -319,7 +318,7 @@ export async function cargarHechosDeEscaleraDeDeal(
 }
 
 /** Aplica `escalonDeDeal` a los hechos compartidos de un lote. */
-export async function ubicacionesDeEscalera(
+async function ubicacionesDeEscalera(
   db: Db,
   args: LoteDeEscalera,
   ahora: Date = new Date(),
@@ -550,18 +549,4 @@ export function agruparEscalera(
   return [...grupos]
     .map(([clave, { etiqueta, deals: delGrupo }]) => ({ clave, etiqueta, resumen: resumirEscalera(delGrupo, cargada.corteDias) }))
     .sort((a, b) => b.resumen.total - a.resumen.total || a.etiqueta.localeCompare(b.etiqueta));
-}
-
-/**
- * LA función de la escalera (ADR 0109 punto 4): carga el programa y entrega el resumen del
- * conjunto pedido. Una vista que necesite más (desglose, lista) usa `cargarEscalera` UNA vez y
- * `filtrarEscalera`/`agruparEscalera` sobre lo cargado.
- */
-export async function escaleraDeDeals(
-  db: Db,
-  alcance: { programId: string; rango: Rango },
-  filtros: FiltrosDeEscalera = {},
-): Promise<ResumenDeEscalera> {
-  const cargada = await cargarEscalera(db, alcance);
-  return resumirEscalera(filtrarEscalera(cargada, { ...filtros, escalon: undefined }), cargada.corteDias);
 }

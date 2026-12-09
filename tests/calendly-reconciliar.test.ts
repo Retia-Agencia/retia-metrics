@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { calls, changeLog, deals, leadContactos, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { abrirDeal, abrirDealHistorico } from "@/lib/deals/mover-etapa";
-import { alarmasCalendly, reconciliarCalendly } from "@/lib/calendly/reconciliar";
+import { alarmasCalendlyDe, reconciliarCalendly } from "@/lib/calendly/reconciliar";
 import { colgarSueltaEnDeal, dealDelEnvioConLaCita } from "@/lib/calendly/colgar-llamada";
 import { anularDeal } from "@/lib/deals/anular-deal";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -138,7 +138,7 @@ describe("reconciliarCalendly", () => {
   it("evita omitir la alarma cuando un deal tiene cita en su envio pero ninguna llamada", async () => {
     await escenario({ uuid: "uuid-sin-llamada", llamada: false });
 
-    expect(await alarmasCalendly(db, programId)).toMatchObject({ dealsConCitaSinLlamada: 1 });
+    expect((await alarmasCalendlyDe(db, [programId])).get(programId)).toMatchObject({ dealsConCitaSinLlamada: 1 });
   });
 
   it("sin UUID solo usa un correo confirmado; nunca uno unido por teléfono sin confirmar", async () => {

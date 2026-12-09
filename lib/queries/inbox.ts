@@ -87,7 +87,7 @@ export type MotivoAtencion =
   | "proximo_contacto_vencido"
   | "estancado";
 
-export interface SugerenciaDeSuelta {
+interface SugerenciaDeSuelta {
   dealId: string;
   leadNombre: string | null;
   leadEmail: string;
@@ -125,7 +125,7 @@ export interface FilaLlamadaSinCloser {
 }
 
 /** Una fila de "lo mío que necesita atención" (sección 4). */
-export interface FilaAtencion {
+interface FilaAtencion {
   dealId: string;
   leadNombre: string | null;
   leadEmail: string;
@@ -163,7 +163,7 @@ export type AlcanceInbox = { ownerUserId: string } | "equipo";
  * ponytail: el techo es un solo valor para todos los programas. Si uno necesita otro,
  * el camino de mejora es una columna en `programs` con su migracion.
  */
-export const MINUTOS_PERDIDO_EN_CALENDLY = 5;
+const MINUTOS_PERDIDO_EN_CALENDLY = 5;
 
 export interface FilaPerdidoEnCalendly {
   dealId: string;

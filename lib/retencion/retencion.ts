@@ -17,7 +17,7 @@ export const DIAS_NOTIFICACION = 90;
  * vive en `change_log`; los argumentos completos (con notas de texto libre) no se guardan más de una semana
  * tras vencer (ADR 0119 punto 12: sin texto libre guardado).
  */
-export const DIAS_VISTA_PREVIA_MCP = 7;
+const DIAS_VISTA_PREVIA_MCP = 7;
 export const TAMANO_DE_LOTE = 500;
 
 const DIA_MS = 24 * 60 * 60 * 1000;

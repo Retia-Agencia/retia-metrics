@@ -8,7 +8,7 @@ import type { CeldaDeEscalera, FilaDeEscalera, VistaDeEscalera } from "@/lib/que
 import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
 /** Claves de presentación pendientes de las fichas de E-1; el texto siempre llega del llamador. */
-export type ExplicacionesDeRecorridos = Readonly<Record<string, ExplicacionDeConcepto>>;
+type ExplicacionesDeRecorridos = Readonly<Record<string, ExplicacionDeConcepto>>;
 interface ContextoDeRecorridos { contexto: ContextoDelHub; explicaciones: ExplicacionesDeRecorridos; referencia?: string }
 function constructor(e: ContextoDeRecorridos) {
   return (concepto: string, valor: number | null, opciones: Partial<Omit<EntradaDeCifra, "concepto" | "valor" | "explicacion">> = {}) => {

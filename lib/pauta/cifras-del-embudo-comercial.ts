@@ -18,7 +18,7 @@ export type EnlaceDeCelda = (
   metrica: MetricaDelEmbudoComercial,
 ) => string;
 
-export interface CeldaDelEmbudoComercial {
+interface CeldaDelEmbudoComercial {
   cantidad: CifraDeMetrica;
   porcentaje: CifraDeMetrica;
 }
@@ -39,7 +39,7 @@ export interface ContextoDeLaTablaDelEmbudo {
 }
 
 /** Una fila de la tabla: las cuatro celdas con su cantidad y su porcentaje del paso anterior. */
-export function filaDeLaTablaDelEmbudo(
+function filaDeLaTablaDelEmbudo(
   grupo: GrupoDelEmbudoComercial,
   c: ContextoDeLaTablaDelEmbudo,
 ): FilaDeLaTablaDelEmbudo {

@@ -45,7 +45,7 @@ export function creadores(db?: Db) {
   );
 }
 
-export const esquemaTipoPieza = z.object({
+const esquemaTipoPieza = z.object({
   nombre: z.string().trim().min(1, "El nombre es obligatorio.").max(60, "Máximo 60 caracteres."),
 });
 export type EntradaTipoPieza = z.input<typeof esquemaTipoPieza>;

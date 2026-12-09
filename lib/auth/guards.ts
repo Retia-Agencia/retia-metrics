@@ -12,7 +12,6 @@ import {
   abreOperacion,
   administraGlobal,
   administraUsuarios,
-  manejaPautaGlobal,
   AuthorizationError,
   etiquetaDeRol,
   puedeAcceder,
@@ -27,8 +26,8 @@ import { iniciarMedicionDeSolicitud } from "@/lib/db/medidor";
  */
 
 /**
- * Las server actions que pueden usar la guarda de SOLO LECTURA (`requireSessionDeLectura`,
- * `requireRoleDeLectura` o `requireOperacionDeLectura`, ticket 177): las que no mutan nada y
+ * Las server actions que pueden usar la guarda de SOLO LECTURA (`requireSessionDeLectura`
+ * o `requireOperacionDeLectura`, ticket 177): las que no mutan nada y
  * por eso un developer que suplanta a un closer ("ver como") debe poder correrlas. La lista ES la excepción, como
  * `TABLAS_PUENTE_BORRABLES`: `tests/reja-solo-lectura.test.ts` barre el código y falla si
  * una server action usa la guarda de lectura sin estar nombrada aquí. Agregar una nueva es
@@ -89,11 +88,7 @@ export async function requireSessionDeLectura(): Promise<Session> {
   return sesionEfectiva(real);
 }
 
-/**
- * El acceso por rol, dado una forma de resolver la sesión. Lo comparten `requireRole` (con
- * la reja de solo lectura) y `requireRoleDeLectura` (sin ella): la única diferencia es qué
- * sesión reciben.
- */
+/** El acceso por rol sobre una sesión ya resuelta. */
 async function exigirRol(session: Session, permitidos: Rol[]): Promise<Session> {
   // Se evalua contra el ROL DE VISTA (ticket 028): un developer en vista `closer` es
   // un closer para el servidor, y en vista `gerente` vuelve a tener prohibido lo del
@@ -159,7 +154,7 @@ export async function requireOperacion(): Promise<Session> {
 /**
  * Como `requireOperacion` pero SIN la reja de solo lectura (ticket 177), para una acción de
  * operación que solo lee. Su uso está acotado por `ACCIONES_DE_SOLO_LECTURA` y lo vigila
- * `tests/reja-solo-lectura.test.ts`, igual que `requireRoleDeLectura`.
+ * `tests/reja-solo-lectura.test.ts`.
  */
 export async function requireOperacionDeLectura(): Promise<Session> {
   return exigirOperacion(await requireSessionDeLectura());
@@ -200,29 +195,6 @@ export async function requireAdministracionDeUsuarios(): Promise<Session> {
   return session;
 }
 
-/** Guarda de servidor para Canales y Meta, sin ampliar el resto de Ajustes. */
-export async function requirePautaGlobal(): Promise<Session> {
-  const session = await requireSession();
-  const rol = await rolDeVista(session);
-  if (!manejaPautaGlobal({ rol, alcanceLimitado: session.user.alcanceLimitado })) {
-    throw new AuthorizationError("No tienes permiso para administrar la configuración global de pauta.");
-  }
-  return session;
-}
-
-/**
- * Como `requireRole` pero SIN la reja de solo lectura (ticket 177): para una server action
- * que solo lee y necesita además comprobar el rol. Misma lógica de rol que `requireRole`,
- * sin duplicarla. Su uso está acotado por `ACCIONES_DE_SOLO_LECTURA` y lo vigila
- * `tests/reja-solo-lectura.test.ts`.
- */
-export async function requireRoleDeLectura(...permitidos: Rol[]): Promise<Session> {
-  return exigirRol(await requireSessionDeLectura(), permitidos);
-}
-
-/** Azucar para el caso mas comun. */
-export const requireGerente = () => requireRole("gerente");
-
 /**
  * Traduce los errores de las guardas a una respuesta HTTP.
  * Uso: `try { await requireRole("gerente") } catch (e) { return respuestaDeError(e) }`
@@ -245,5 +217,5 @@ export function respuestaDeError(error: unknown): Response {
   return Response.json({ error: "Error interno." }, { status: 500 });
 }
 
-export { AuthenticationError, AuthorizationError, puedeAcceder };
+export { AuthorizationError };
 export type { Rol };

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { editarProgramaAccion } from "@/app/(app)/p/[programa]/programa/acciones-programa";
 import { guardarObjetivoAccion, quitarObjetivoAccion } from "@/app/(app)/p/[programa]/programa/acciones-objetivos";
-import { abrirInfo } from "@/components/hub/info-de-pagina";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { DatosConfiguracionHoy } from "@/lib/queries/configuracion-de-hoy";
@@ -14,7 +13,7 @@ import { definicion, nombreCorto } from "@/lib/vocabulario-metricas";
 import { textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
 
 /** Los números vivos de la cohorte, para que cada ejemplo del panel sea con sus cifras y no inventado. */
-export interface VivoDeHoy {
+interface VivoDeHoy {
   faltan: number;
   diasHabilesRestantes: number;
   ventasPorDia: number | null;
@@ -43,28 +42,21 @@ function Grupo({ titulo, pregunta, children }: { titulo: string; pregunta: strin
 }
 
 /**
- * Un campo explicado: el nombre en palabras de todos los días, para qué sirve, qué cifras de Hoy cambia (con
- * el enlace a su apartado del Info), un ejemplo con números de la cohorte y el valor de hoy con su origen.
+ * Un campo explicado: el nombre en palabras de todos los días, para qué sirve, qué cifras cambia, un ejemplo con números de la cohorte y el valor de hoy con su origen.
  */
-function Campo({ titulo, sirve, cambia, ejemplo, ahora, verEnInfo, children }: {
+function Campo({ titulo, sirve, cambia, ejemplo, ahora, children }: {
   titulo: string;
   sirve: string;
-  cambia: { texto: string; seccion: string }[];
+  cambia: string;
   ejemplo: string;
   ahora: string;
-  verEnInfo: (seccion: string) => void;
   children: React.ReactNode;
 }) {
   return (
     <div className="space-y-1.5 text-sm">
       <label className="block space-y-1"><span className="font-medium">{titulo}</span>{children}</label>
       <p className="text-xs text-muted-foreground">{sirve}</p>
-      <p className="text-xs text-muted-foreground">
-        Cambia:{" "}
-        {cambia.map((c, i) => (
-          <span key={c.seccion + c.texto}>{i > 0 ? ", " : ""}<button type="button" className="text-primary underline-offset-4 hover:underline" onClick={() => verEnInfo(c.seccion)}>{c.texto}</button></span>
-        ))}
-      </p>
+      <p className="text-xs text-muted-foreground">Cambia: {cambia}</p>
       <p className="rounded-md bg-muted px-2 py-1 text-xs">Ejemplo: {ejemplo}</p>
       <p className="text-xs"><span className="text-muted-foreground">Ahora: </span>{ahora}</p>
     </div>
@@ -95,12 +87,6 @@ export function ConfiguracionHoy({ datos, enlace = false }: { datos: DatosDelPan
   const [ritmo, setRitmo] = useState(String(datos.ritmo));
   const v = datos.vivo;
   const codigo = datos.cohorte?.codigo ?? "la cohorte";
-
-  /** Cierra el panel y abre el Info de Hoy en su apartado (`?info=`), sin pedirle nada al servidor. */
-  const verEnInfo = (seccion: string) => {
-    setAbierto(false);
-    abrirInfo(seccion);
-  };
 
   const guardar = () => iniciar(async () => {
     const resultados = [];
@@ -167,26 +153,23 @@ export function ConfiguracionHoy({ datos, enlace = false }: { datos: DatosDelPan
           <Campo
             titulo="De cada 100 citas, ¿cuántas deberían terminar en venta? (%)"
             sirve="Una promesa de conversión de cita a venta. Si la escribes, manda sobre lo que se mide."
-            cambia={[{ texto: "leads que hacen falta", seccion: "leads-que-hacen-falta" }]}
+            cambia="leads que hacen falta"
             ejemplo={`con 15 %, de 100 citas se esperan 15 ventas. Hoy lo medido es cierre ${textoDeRazon(v.razonCierre, pct)} × asistencia ${textoDeRazon(v.razonShow, pct)}.`}
             ahora={v.objetivoAgendaAVenta !== null ? `${p1(v.objetivoAgendaAVenta)} (escrito por ustedes).` : `sin escribir: se usa lo medido (${v.origenDeLaTasa}): cierre ${textoDeRazon(v.razonCierre, pct)} y asistencia ${textoDeRazon(v.razonShow, pct)}.`}
-            verEnInfo={verEnInfo}
           ><input className={claseInput} type="number" min="0" max="100" step="0.01" value={objetivo} disabled={!datos.cohorte} onChange={(e) => setObjetivo(e.target.value)} /></Campo>
           <Campo
             titulo={nombreCorto("citas_minimas")}
             sirve={definicion("citas_minimas")}
-            cambia={[{ texto: "asistencia y cierre medidos", seccion: "embudo" }, { texto: "leads que hacen falta", seccion: "leads-que-hacen-falta" }]}
+            cambia="asistencia y cierre medidos, leads que hacen falta"
             ejemplo={`${codigo} tiene ${v.personasConCita === null ? "—" : num(v.personasConCita)} personas con cita y ${v.asistentes === null ? "—" : num(v.asistentes)} asistentes: ${v.personasConCita !== null && v.asistentes !== null && v.personasConCita >= Number(muestra) && v.asistentes >= Number(muestra) ? `con ${num(Number(muestra) || 0)} sí alcanza.` : `con ${num(Number(muestra) || 0)} todavía no alcanza.`}`}
             ahora={`${num(datos.programa.muestraMinimaConversion)} (del programa).`}
-            verEnInfo={verEnInfo}
           ><input className={claseInput} type="number" min="1" value={muestra} onChange={(e) => setMuestra(e.target.value)} /></Campo>
           <Campo
             titulo={nombreCorto("dias_del_ritmo")}
             sirve={definicion("dias_del_ritmo")}
-            cambia={[{ texto: "leads que hacen falta", seccion: "leads-que-hacen-falta" }, { texto: "reparto de la semana", seccion: "semana" }]}
+            cambia="leads que hacen falta, reparto de la semana"
             ejemplo={`con ${ritmo} días se miran los últimos ${ritmo} días hábiles; hoy da ${v.citasPorLead === null ? "—" : p1(v.citasPorLead)} citas por lead.`}
             ahora={`${datos.ritmo} días hábiles (vive en el enlace; no se guarda en el programa).`}
-            verEnInfo={verEnInfo}
           ><select className={claseInput} value={ritmo} onChange={(e) => setRitmo(e.target.value)}><option value="5">5 días hábiles (una semana)</option><option value="10">10 días hábiles (dos semanas)</option><option value="20">20 días hábiles (un mes)</option></select></Campo>
         </Grupo>
 

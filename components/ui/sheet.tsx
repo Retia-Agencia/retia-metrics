@@ -48,10 +48,6 @@ function SheetContent({ className, children, ...props }: Omit<DialogPrimitive.Po
   )
 }
 
-function SheetClose({ ...props }: DialogPrimitive.Close.Props) {
-  return <DialogPrimitive.Close data-slot="sheet-close-accion" {...props} />
-}
-
 function SheetTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return <DialogPrimitive.Title data-slot="sheet-title" className={cn("text-base font-semibold text-balance", className)} {...props} />
 }
@@ -60,4 +56,4 @@ function SheetDescription({ className, ...props }: DialogPrimitive.Description.P
   return <DialogPrimitive.Description data-slot="sheet-description" className={cn("text-sm", className)} {...props} />
 }
 
-export { Sheet, SheetTrigger, SheetContent, SheetClose, SheetTitle, SheetDescription }
+export { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetDescription }

@@ -18,7 +18,7 @@ import type { DimensionVenta } from "@/lib/queries/hechos/venta";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import type { ClaveDeConcepto } from "@/lib/vocabulario-metricas";
 
-export type TipoDeMetrica =
+type TipoDeMetrica =
   /** Un conteo o una suma directa sobre un hecho. */
   | "simple"
   /** Un valor que escribe una persona (objetivo, ajuste de la pantalla): nadie lo calcula. `funcionSql` es quien lo lee. */
@@ -34,22 +34,22 @@ export type UnidadDeMetrica = "cupos" | "personas" | "citas" | "deals" | "dinero
 export type MonedaDeMetrica = "usd" | "cop";
 
 /** Dimensiones de la caja (abonos). Sin módulo en `hechos/` desde el 10-nov (403 F4: no tenía llamador); la caja se lee por `filtroCaja`. */
-export type DimensionAbono = "dia" | "semana" | "mes" | "dueno" | "cohorte" | "moneda";
+type DimensionAbono = "dia" | "semana" | "mes" | "dueno" | "cohorte" | "moneda";
 
 /** Los hechos de `docs/metricas.md` §1; todos tienen módulo en `lib/queries/hechos/` salvo `abono` (ver `DimensionAbono`). */
 export type HechoDeMetrica = "venta" | "abono" | "envio" | "agenda" | "lead" | "cita" | "gasto" | "deal" | "plan";
 
 /** Dimensiones del gasto de pauta. `hechos/gasto.ts` no tiene lista blanca propia: la tabla semanal solo agrupa por día y semana. */
-export type DimensionGasto = "dia" | "semana";
+type DimensionGasto = "dia" | "semana";
 
 /** Deals creados desde un formulario: se ubican por el día del envío que los abrió y se filtran por cohorte. Sin módulo propio en `hechos/`. */
-export type DimensionDeal = "dia" | "semana" | "mes" | "cohorte" | "escalon" | "etapa" | "dueno";
+type DimensionDeal = "dia" | "semana" | "mes" | "cohorte" | "escalon" | "etapa" | "dueno";
 
 /** Objetivos y su reparto (cohorte, mes, semana, día): se leen por cohorte o por mes. Sin módulo propio en `hechos/`. */
-export type DimensionPlan = "cohorte" | "mes";
+type DimensionPlan = "cohorte" | "mes";
 
 /** La dimensión que cada hecho admite: la lista blanca del módulo, por tipo (C-2). */
-export interface DimensionesPorHecho {
+interface DimensionesPorHecho {
   venta: DimensionVenta;
   abono: DimensionAbono;
   envio: DimensionEnvio;
@@ -79,7 +79,7 @@ export type AnclaDeFecha =
   | "sin_fecha";
 
 /** Las tablas cuya lectura debe pasar por `vigente()` para esta métrica (ADR 0026, 0038). */
-export type TablaConVigencia = "deals" | "deal_lineas" | "abonos" | "calls" | "deal_actividades";
+type TablaConVigencia = "deals" | "deal_lineas" | "abonos" | "calls" | "deal_actividades";
 
 /**
  * Cómo dice la métrica lo que NO pudo calcular (N3).
@@ -87,9 +87,9 @@ export type TablaConVigencia = "deals" | "deal_lineas" | "abonos" | "calls" | "d
  * - `exclusiones_contadas_aparte`: deja fuera filas que no se pueden valorar y las cuenta aparte, nunca las inventa.
  * - `razon_con_cobertura`: devuelve `RazonConCobertura` (`lib/cobertura.ts`).
  */
-export type CoberturaDeMetrica = "no_aplica" | "exclusiones_contadas_aparte" | "razon_con_cobertura";
+type CoberturaDeMetrica = "no_aplica" | "exclusiones_contadas_aparte" | "razon_con_cobertura";
 
-export type CriterioDeCloser =
+type CriterioDeCloser =
   | "quien_tomo_la_llamada"
   | "dueno_del_deal"
   | "quien_registro_el_abono";

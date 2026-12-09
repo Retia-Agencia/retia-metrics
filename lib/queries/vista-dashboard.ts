@@ -1,7 +1,6 @@
 import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
 import { claveHistorica } from "@/lib/closers/identidad";
-import { type SeleccionDeRango } from "@/lib/rangos";
 import { comparacionesDe, parsearPeriodoUrl, resolverPeriodo, type EntradaDePeriodo, type PeriodoResuelto } from "@/lib/periodo";
 import {
   armarContextoDelFiltro,
@@ -32,6 +31,7 @@ import {
   type EmbudoDelRango,
   type LeadsDelRango,
   type OpcionDeCloser,
+  type Rango,
   type DesgloseDeSkuVendido,
   type VistaDeCohorte,
 } from "@/lib/queries/dashboard";
@@ -68,7 +68,7 @@ export interface EntradaDeVista {
   programId: string;
   /** Hoy en Bogota, 'YYYY-MM-DD'. */
   hoy: string;
-  /** Lo que venga en la URL; si no sirve, `resolverRango` cae a hoy. */
+  /** Lo que venga en la URL; si no sirve, `parsearPeriodoUrl` cae a hoy. */
   preset: string;
   periodo?: EntradaDePeriodo;
   desde?: string;
@@ -85,7 +85,7 @@ export interface EntradaDeVista {
 }
 
 /** El filtro de cohorte tal como quedó resuelto: lo que la barra y la línea de texto necesitan. */
-export interface FiltroDeCohorteResuelto {
+interface FiltroDeCohorteResuelto {
   /** Lo que filtró las consultas: la cohorte elegida, o `null` con "Todas" o sin filtro. */
   cohorteId: string | null;
   /** La elegida (aunque no se aplique como filtro): sus fechas rigen "Desde el inicio". */
@@ -98,6 +98,12 @@ export interface FiltroDeCohorteResuelto {
   cohorteIdDeB: string | null;
   /** Las ventas reales de la elegida (o del programa con "Todas"), con su día. */
   ventas: { dealId: string; dia: string }[];
+}
+
+/** El rango que de verdad se usó y el nombre de su atajo; si lo pedido no sirve, dice "hoy". */
+interface SeleccionDeRango {
+  preset: "hoy" | "semana" | "mes" | "custom";
+  rango: Rango;
 }
 
 export interface VistaDelDashboard {

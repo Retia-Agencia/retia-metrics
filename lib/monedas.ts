@@ -16,5 +16,3 @@
  * sabiendo escribir. Filas viejas en COP siguen legibles: la columna es texto.
  */
 export const MONEDAS = ["USD"] as const;
-
-export type Moneda = (typeof MONEDAS)[number];

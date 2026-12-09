@@ -22,7 +22,7 @@ const REGLAS_COMUNES = [
   "Termina ofreciendo una comparación con el periodo anterior, un desglose y una gráfica.",
 ].join(" ");
 
-export const PROMPTS_DE_ANALISIS: readonly DefinicionDePrompt[] = [
+const PROMPTS_DE_ANALISIS: readonly DefinicionDePrompt[] = [
   {
     nombre: "cierre_de_mes",
     titulo: "Cierre de mes",

@@ -348,29 +348,3 @@ export function InboxPorSettear({
     </Card>
   );
 }
-
-export function InboxSinDueno({
-  pendienteSetteo,
-  unclaimed,
-  puedeReclamar,
-  administra,
-  duenos,
-  programId,
-}: {
-  pendienteSetteo: FilaSinDueno[];
-  unclaimed: FilaSinDueno[];
-  /** Trabaja leads: ve el botón Reclamar (la reja es el servidor). */
-  puedeReclamar: boolean;
-  /** Administra: ve el select de Reasignar. */
-  administra: boolean;
-  /** Los dueños posibles del programa, para el select de reasignar. */
-  duenos: DuenoPosible[];
-  programId: string;
-}) {
-  return (
-    <div className="space-y-4">
-      <InboxAgendadosSinDueno filas={unclaimed} puedeReclamar={puedeReclamar} administra={administra} duenos={duenos} />
-      <InboxPorSettear filas={pendienteSetteo} puedeReclamar={puedeReclamar} administra={administra} duenos={duenos} programId={programId} />
-    </div>
-  );
-}

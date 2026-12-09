@@ -40,7 +40,7 @@ import { puedeTrabajarDeal, type ActorDeDeal } from "./permiso";
  * La marca se escribe por `editarConRastro`: queda quien, cuando y por que en `change_log`.
  * La base ademas exige los tres campos juntos (`deals_anulacion_completa`, ADR 0005).
  */
-export const esquemaAnularDeal = z.object({
+const esquemaAnularDeal = z.object({
   dealId: z.string().uuid("El deal no es válido."),
   motivo: z.string().trim().optional().transform((valor) => valor || null),
 });

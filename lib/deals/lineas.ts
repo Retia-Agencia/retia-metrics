@@ -48,7 +48,7 @@ export async function actualizarVentaTrasCambiarLineas(tx: Db, dealId: string, a
   return true;
 }
 
-export async function skuConCupoDeCohorte(tx: Db, programId: string, cohortId: string) {
+async function skuConCupoDeCohorte(tx: Db, programId: string, cohortId: string) {
   const filas = await tx.select({ sku: skus })
     .from(skus)
     .where(and(

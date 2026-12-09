@@ -23,8 +23,6 @@ import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { diaDeEnvio } from "@/lib/queries/hechos/fechas";
 import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
-export { diaDelEnvio } from "@/lib/queries/atribucion-de-pauta";
-
 export const NIVELES_PAUTA = ["cuenta_meta", "campana", "conjunto", "anuncio", "anuncio_sin_identificar", "sin_anuncio", "canal", "total"] as const;
 /**
  * El renglón de «Ver por Cuenta» que junta lo que no es de ninguna cuenta de Meta (416): el gasto cargado a mano y los
@@ -33,10 +31,9 @@ export const NIVELES_PAUTA = ["cuenta_meta", "campana", "conjunto", "anuncio", "
 export const SIN_CUENTA = "sin-cuenta";
 export type NivelPauta = (typeof NIVELES_PAUTA)[number];
 export const NIVEL_PAUTA_POR_DEFECTO: NivelPauta = "total";
-export const PASOS_PAUTA = ["registro", "agenda", "show", "no_show", "venta", "pendiente"] as const;
-export type PasoPauta = (typeof PASOS_PAUTA)[number];
+export type PasoPauta = "registro" | "agenda" | "show" | "no_show" | "venta" | "pendiente";
 
-export interface CitaDePauta {
+interface CitaDePauta {
   id: string;
   fecha: Date;
   resultado: string;

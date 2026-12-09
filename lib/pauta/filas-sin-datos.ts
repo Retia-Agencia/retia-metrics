@@ -8,7 +8,7 @@ import type { CeldasPautaSemanal, FilaPautaSemanal } from "@/lib/queries/hechos/
 const tieneValor = (celdas: CeldasPautaSemanal): boolean =>
   celdas.total.valor !== null || celdas.porColumna.some((celda) => celda.valor !== null);
 
-export const filaSinDatos = (fila: Pick<FilaPautaSemanal, "celdas">): boolean => !tieneValor(fila.celdas);
+const filaSinDatos = (fila: Pick<FilaPautaSemanal, "celdas">): boolean => !tieneValor(fila.celdas);
 
 /** Las filas que se pintan y cuántas quedaron escondidas; con `mostrarVacias` todas se pintan y ninguna cuenta como escondida. */
 export function filasVisiblesDePauta<F extends Pick<FilaPautaSemanal, "celdas">>(

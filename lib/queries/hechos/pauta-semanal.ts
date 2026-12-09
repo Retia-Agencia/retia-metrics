@@ -31,10 +31,9 @@ import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { tramosDePlanDeProgramas } from "@/lib/catalogo/plan-inversion";
 import { diferenciaContraElPlan, planDelRango, type PlanDelRango, type TramoDePlan } from "@/lib/pauta/plan-de-inversion";
 
-export type BloquePautaSemanal = "general" | "comercial" | "trafico";
+type BloquePautaSemanal = "general" | "comercial" | "trafico";
 /** Las columnas de la tabla: una por semana (lunes a domingo, Bogotá) o una por día (414). */
-export const PASOS_DE_TABLA_DE_PAUTA = ["semana", "dia"] as const;
-export type PasoDeTablaDePauta = (typeof PASOS_DE_TABLA_DE_PAUTA)[number];
+export type PasoDeTablaDePauta = "semana" | "dia";
 
 /** `?tabla=dia` en la URL; cualquier otro valor es la tabla por semana (un filtro de lectura, no una escritura). */
 export function pasoDeTablaDePauta(valor: string | string[] | undefined): PasoDeTablaDePauta {

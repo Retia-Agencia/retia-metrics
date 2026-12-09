@@ -120,7 +120,7 @@ function exigirQueLaLlamadaYaPudoOcurrir(fechaAgenda: Date | null, ahora: Date):
  * INSTANTE (`timestamptz`), no un día de calendario: quien la arma la construye en
  * Bogotá (`-05:00`), nunca con `new Date(a, m, d)` ni `toISOString().slice(0, 10)`.
  */
-export const esquemaAgregarLlamada = z.object({
+const esquemaAgregarLlamada = z.object({
   dealId: z.string().uuid("El deal no es válido."),
   fechaAgenda: z.date({ message: "Falta la fecha de la cita." }),
   linkCalendly: z
@@ -255,7 +255,7 @@ export async function agregarLlamadaSinCalendly(
  * fecha y el link, y queda como su `closer_user_id`, todo por `editarConRastro` para
  * que el `change_log` registre quién lo hizo.
  */
-export const esquemaCompletarAgendada = z.object({
+const esquemaCompletarAgendada = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   fechaAgenda: z.date({ message: "Falta la fecha de la cita." }),
   linkCalendly: z
@@ -344,7 +344,7 @@ export async function completarAgendada(
  * comprueba que sea de Grain de verdad, porque una reja que rechace un link válido de
  * otra herramienta cuesta más de lo que protege.
  */
-export const esquemaPegarGrain = z.object({
+const esquemaPegarGrain = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   linkGrain: z.string().url("El link de la grabación no es una URL válida."),
 });
@@ -405,7 +405,7 @@ export async function pegarGrain(
 // ─────────────────────────────────────────── 177 · "Show" en un clic (sin Grain)
 
 /** Datos para marcar una llamada como show en un clic (ticket 177): solo la llamada. */
-export const esquemaMarcarShow = z.object({
+const esquemaMarcarShow = z.object({
   callId: z.string().uuid("La llamada no es válida."),
 });
 
@@ -674,7 +674,7 @@ async function marcarComoShow(
  * Datos para reagendar una cita (ticket 177): la llamada vieja que se cierra y los datos
  * de la nueva, iguales a los de `agregarLlamada`.
  */
-export const esquemaReagendar = z.object({
+const esquemaReagendar = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   fechaAgenda: z.date({ message: "Falta la fecha de la cita." }),
   motivoId: z.string().uuid("El motivo no es válido.").optional(),
@@ -860,7 +860,7 @@ export { RESULTADOS_FALLIDOS };
 /**
  * Datos para marcar una llamada como fallida (ticket 059).
  */
-export const esquemaMarcarFallida = z.object({
+const esquemaMarcarFallida = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   resultado: z.enum(RESULTADOS_FALLIDOS, {
     message: "El resultado tiene que ser no_show o cancelada.",

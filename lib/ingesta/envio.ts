@@ -174,7 +174,7 @@ const UTM_CAPTURADOS = new Set(["utm_id", "utm_term", "utm_content"]);
  * Lee un UTM: lo recorta como `limpiar`, pero un valor CENTINELA (`xxxxx`) es "sin UTM"
  * y devuelve null. NO normaliza nada mas (ADR 0004: un UTM real se guarda como llego).
  */
-export function limpiarUtm(v: unknown): string | null {
+function limpiarUtm(v: unknown): string | null {
   const s = limpiar(v);
   if (s === null) return null;
   return VALORES_CENTINELA_UTM.includes(s.toLowerCase() as (typeof VALORES_CENTINELA_UTM)[number])

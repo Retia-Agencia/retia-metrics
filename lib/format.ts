@@ -322,6 +322,14 @@ export function fecha(iso: string): string {
   return `${Number(dia)} ${nombre} ${anio}`;
 }
 
+/** "27 al 31 oct", "30 oct al 4 nov" o "4 nov": un rango de días, sin año. */
+export function rangoLegible(desde: string, hasta: string): string {
+  const dia = (iso: string) => fecha(iso).replace(/ \d{4}$/, "");
+  if (desde === hasta) return dia(desde);
+  const mismoMes = desde.slice(0, 7) === hasta.slice(0, 7);
+  return `${mismoMes ? String(Number(desde.slice(8))) : dia(desde)} al ${dia(hasta)}`;
+}
+
 /**
  * Hace cuanto paso un instante, en palabras. Vive aca y no dentro de una pantalla
  * porque lo preguntan dos (la tab Programa y `/nerd-stats`) y la respuesta tiene

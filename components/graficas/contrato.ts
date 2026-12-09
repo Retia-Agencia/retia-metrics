@@ -33,7 +33,7 @@ export interface ExplicacionDeSerie {
   motivoVacio: string;
 }
 
-export interface ResumenDePunto {
+interface ResumenDePunto {
   metrica: "cierres" | "caja";
   desde: string;
   hasta: string;
@@ -137,7 +137,7 @@ export function crearModeloGrafica(entrada: EntradaDeGrafica): ModeloDeGrafica {
 }
 
 /** La unidad que el tooltip escribe tras el valor de una serie. */
-export function unidadDeSerie(modelo: ModeloDeGrafica, serie: SerieDeGrafica): string {
+function unidadDeSerie(modelo: ModeloDeGrafica, serie: SerieDeGrafica): string {
   if (serie.unidad !== undefined) return serie.unidad;
   return serie.eje === 1 && modelo.unidadSecundaria ? modelo.unidadSecundaria : modelo.unidad;
 }

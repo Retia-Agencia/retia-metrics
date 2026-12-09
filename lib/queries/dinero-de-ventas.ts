@@ -133,25 +133,3 @@ export function dineroDeUnaVenta(saldo: SaldoDeDeal | undefined): { vendido: num
   if (!saldo || saldo.saldo === null || saldo.precio === null) return null;
   return { vendido: saldo.precio, recaudado: saldo.abonado, porCobrar: Math.max(0, saldo.saldo) };
 }
-
-/**
- * Suma las tres cifras de varios programas (ADR 0048): las tres son USD y sumables, y la suma conserva el
- * invariante porque cada programa lo cumple por separado. Una tasa (el % recaudado) se calcula DESPUÉS, sobre el total.
- */
-export function sumarDineroDeVentas(xs: readonly DineroDeVentas[]): DineroDeVentas {
-  const total = xs.reduce<DineroDeVentas>((t, x) => ({
-    vendido: t.vendido + x.vendido,
-    recaudado: t.recaudado + x.recaudado,
-    porCobrar: t.porCobrar + x.porCobrar,
-    sobrepago: t.sobrepago + x.sobrepago,
-    ventas: t.ventas + x.ventas,
-    lineas: t.lineas + x.lineas,
-    sinSaldoCalculable: t.sinSaldoCalculable + x.sinSaldoCalculable,
-    sinValorVendido: t.sinValorVendido + x.sinValorVendido,
-  }), { ...SIN_DINERO });
-  return {
-    ...total,
-    vendido: centavos(total.vendido), recaudado: centavos(total.recaudado),
-    porCobrar: centavos(total.porCobrar), sobrepago: centavos(total.sobrepago),
-  };
-}

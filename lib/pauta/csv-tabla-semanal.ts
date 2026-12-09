@@ -12,7 +12,7 @@ export function etiquetaDeSemana(semana: { desde: string; hasta: string }): stri
     : `${fechaCorta(semana.desde)} a ${fechaCorta(semana.hasta)}`;
 }
 
-export function textoDeValorSemanal(valor: number, unidad: UnidadPautaSemanal): string {
+function textoDeValorSemanal(valor: number, unidad: UnidadPautaSemanal): string {
   switch (unidad) {
     case "COP": return cop(valor);
     case "USD": return usd(valor);
@@ -22,7 +22,7 @@ export function textoDeValorSemanal(valor: number, unidad: UnidadPautaSemanal): 
   }
 }
 
-export function textoDeCeldaSemanal(celda: CeldaPautaSemanal, fila: Pick<FilaPautaSemanal, "unidad">): string {
+function textoDeCeldaSemanal(celda: CeldaPautaSemanal, fila: Pick<FilaPautaSemanal, "unidad">): string {
   return celda.valor === null ? "—" : textoDeValorSemanal(celda.valor, fila.unidad);
 }
 

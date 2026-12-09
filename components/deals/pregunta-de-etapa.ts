@@ -187,7 +187,7 @@ export function respuestasDe(
 }
 
 /** Si la respuesta deja la tarjeta en la columna `columna` del Kanban. */
-export function llevaA(accion: AccionDeRespuesta, etapa: EtapaDeal, columna: EtapaDeal): boolean {
+function llevaA(accion: AccionDeRespuesta, etapa: EtapaDeal, columna: EtapaDeal): boolean {
   switch (accion.tipo) {
     case "mover":
       return accion.a === columna && accion.a !== etapa;
@@ -208,51 +208,6 @@ export type ClaveDestino = EtapaDeal | "ganado";
 export interface GrupoDeRespuestas {
   destino: ClaveDestino;
   respuestas: Respuesta[];
-}
-
-type AccionDescriptible = Respuesta | "contacto" | "nota";
-
-/** Explica una accion con la misma regla de destino que agrupa los botones de Transicion. */
-export function queHace(
-  etapa: EtapaDeal,
-  pendiente: PendienteDeal | null,
-  accionOId: AccionDescriptible,
-  orden: readonly EtapaDeal[],
-  nombreDeEtapa: Record<EtapaDeal, string>,
-  nombreDePendiente: Record<PendienteDeal, string>,
-): string {
-  const respuesta = typeof accionOId === "string" ? null : accionOId;
-  const accion = respuesta?.accion;
-  const id = typeof accionOId === "string" ? accionOId : accionOId.id;
-  const actividad = id === "contacto" ? id : accion?.tipo === "actividad" ? accion.actividad : null;
-  const registro = id === "nota"
-    ? "Una nota en el historial."
-    : id === "descartar"
-      ? "Se pierde; pide el motivo."
-      : accion?.tipo === "abono"
-        ? "Registra el pago."
-        : accion?.tipo === "retroceder"
-          ? "Vuelve a la etapa anterior según el historial."
-          : accion?.tipo === "llamada"
-            ? accion.uso === "agendar"
-              ? "Anota la cita con fecha."
-              : accion.uso === "reprogramar"
-                ? "La cita cambió de fecha."
-                : "Queda para re-agendar."
-            : actividad === "contacto"
-              ? "Hablaste con el lead."
-              : null;
-  const con = (consecuencia: string) => (registro ? `${registro} ${consecuencia}` : consecuencia);
-  const pasaA = (destino: EtapaDeal | undefined) =>
-    destino && destino !== etapa ? con(`El deal pasa a ${nombreDeEtapa[destino]}.`) : con("No cambia la etapa.");
-
-  // Una actividad mueve con la regla del motor, no con la de las columnas del Kanban.
-  if (actividad) return pasaA(etapaTrasActividad(etapa, actividad));
-  if (accion?.tipo === "abono") return con("El deal pasa a Ganado.");
-  if (accion?.tipo === "mover" && accion.a === etapa && accion.pendiente != null) {
-    return con(`Queda en ${nombreDeEtapa[etapa]} con ${nombreDePendiente[accion.pendiente]}.`);
-  }
-  return pasaA(accion ? orden.filter((candidato) => llevaA(accion, etapa, candidato)).at(-1) : undefined);
 }
 
 /**
@@ -330,28 +285,9 @@ export function sinRespuestasDeAbono<T extends { accion: AccionDeRespuesta }>(re
   return respuestas.filter((r) => r.accion.tipo !== "abono");
 }
 
-/** Si la respuesta cambia la etapa del deal (va al grupo "Mover a" de Transición, ticket 176). */
-export function cambiaLaEtapa(etapa: EtapaDeal, accion: AccionDeRespuesta): boolean {
-  switch (accion.tipo) {
-    case "mover":
-      return accion.a !== etapa;
-    case "retroceder":
-      return accion.destinos.length > 0;
-    case "abono":
-      return true;
-    case "actividad":
-      // Una actividad mueve con la regla del motor (`etapaTrasActividad`), no con las columnas.
-      return etapaTrasActividad(etapa, accion.actividad) !== etapa;
-    case "llamada":
-      // "Agendó" mueve a Agendado (salvo desde Agendado, donde limpia el pendiente); reprogramar y
-      // fallida dejan la MISMA etapa con un pendiente.
-      return accion.uso === "agendar" && etapa !== "agendado";
-  }
-}
-
 export type TipoDeActividad = "contacto" | "nota";
 
-export const TIPOS_DE_ACTIVIDAD: readonly TipoDeActividad[] = ["contacto", "nota"];
+const TIPOS_DE_ACTIVIDAD: readonly TipoDeActividad[] = ["contacto", "nota"];
 
 /**
  * Los tipos de actividad que NO cambian la etapa en esta etapa (ticket 176, decisión 1):

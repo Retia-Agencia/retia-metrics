@@ -100,7 +100,7 @@ export const esquemaPrograma = z.object({
 /** Entrada validada de un programa (lo que el llamador escribe). */
 export type EntradaPrograma = z.input<typeof esquemaPrograma>;
 /** Programa ya validado y normalizado. */
-export type ProgramaValidado = z.output<typeof esquemaPrograma>;
+type ProgramaValidado = z.output<typeof esquemaPrograma>;
 
 /**
  * Un programa tal como lo ve el llamador: la fila del molde SIN el token de Calendly,

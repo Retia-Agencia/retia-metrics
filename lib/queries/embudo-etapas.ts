@@ -20,8 +20,6 @@ import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
  * Cada cifra conserva sus ids para abrir exactamente la lista que la produjo.
  */
 
-export const REGLA_TIEMPO_EN_ETAPA = "Suma todas las veces que el deal estuvo en esta etapa.";
-
 export const PASOS_DE_CONVERSION = [
   "en_gestion",
   "contactado",
@@ -33,7 +31,7 @@ export const PASOS_DE_CONVERSION = [
   "ganado_completo",
 ] as const;
 
-export type PasoConversion = (typeof PASOS_DE_CONVERSION)[number];
+type PasoConversion = (typeof PASOS_DE_CONVERSION)[number];
 export type BucketAntiguedad = "0-7" | "8-30" | "31-90" | ">90";
 
 export interface DealParaEmbudo {
@@ -56,7 +54,7 @@ export interface HistorialParaEmbudo {
   fecha: Date;
 }
 
-export interface PasoDeConversion {
+interface PasoDeConversion {
   paso: PasoConversion;
   llegaron: number;
   dealIds: string[];
@@ -72,16 +70,16 @@ export interface PasoDeConversion {
   otrosDealIds: string[];
 }
 
-export interface LecturaDeConversion {
+interface LecturaDeConversion {
   entraron: number;
   dealIds: string[];
   pasos: PasoDeConversion[];
 }
 
-export type CaminoDelEmbudo = "setter" | "llamada";
+type CaminoDelEmbudo = "setter" | "llamada";
 export type EtapaDelCamino = "en_gestion" | "contactado" | "calificado" | "agendado" | "atendido" | "compromiso_verbal" | "ganado";
 
-export interface PasoDeCamino {
+interface PasoDeCamino {
   camino: CaminoDelEmbudo;
   etapa: EtapaDelCamino;
   llegaron: number;
@@ -94,18 +92,18 @@ export interface PasoDeCamino {
   perdidosAquiDealIds: string[];
 }
 
-export interface LecturaPorCamino {
+interface LecturaPorCamino {
   camino: CaminoDelEmbudo;
   pasos: PasoDeCamino[];
 }
 
-export interface ConversionPorPuerta {
+interface ConversionPorPuerta {
   puerta: EtapaDeal;
   deals: number;
   dealIds: string[];
 }
 
-export interface ConversionEmbudo {
+interface ConversionEmbudo {
   /**
    * "Setteo No Calificado" ya no es etapa; con el ADR 0069 los no calificados
    * entran por Potencial (parcial) y Registrado (completo sin High), y el ticket
@@ -118,7 +116,7 @@ export interface ConversionEmbudo {
   porCamino: LecturaPorCamino[];
 }
 
-export interface TiempoEnEtapa {
+interface TiempoEnEtapa {
   etapa: EtapaDeal;
   deals: number;
   dealIds: string[];
@@ -141,7 +139,7 @@ export interface SinDuenoPorAntiguedad {
   dealIds: string[];
 }
 
-export interface MotivoDePerdida {
+interface MotivoDePerdida {
   motivo: string;
   deals: number;
   dealIds: string[];

@@ -32,8 +32,7 @@ export type MedidaEnvio = "envios";
  * del formulario. El parcial de una persona que luego completó (mismo formulario y mismo token) es la misma
  * aplicación: no cuenta aparte, o la persona valdría dos. UNA definición, para la cifra, la lista y el MCP.
  */
-export const TIPOS_DE_ENVIO = ["completo", "parcial"] as const;
-export type TipoDeEnvio = (typeof TIPOS_DE_ENVIO)[number];
+type TipoDeEnvio = "completo" | "parcial";
 
 const tipoSql = sql<TipoDeEnvio>`case when ${submissions.esParcial} then 'parcial' else 'completo' end`;
 const parcialSinCompleto = sql`(${submissions.esParcial} and not exists (
@@ -46,8 +45,7 @@ const parcialSinCompleto = sql`(${submissions.esParcial} and not exists (
  *   el costo por registro, la conversión de la landing, la proyección y el reporte diario.
  * - `completos_y_parciales`: la cifra «Envíos»: completos más los parciales de quien nunca completó.
  */
-export const UNIVERSOS_DE_ENVIO = ["completos", "completos_y_parciales"] as const;
-export type UniversoDeEnvio = (typeof UNIVERSOS_DE_ENVIO)[number];
+export type UniversoDeEnvio = "completos" | "completos_y_parciales";
 export const ROTULO_DE_UNIVERSO_DE_ENVIO: Record<UniversoDeEnvio, string> = {
   completos: "solo formularios completos",
   completos_y_parciales: "formularios completos más parciales sin completar",

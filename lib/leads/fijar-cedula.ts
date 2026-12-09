@@ -14,7 +14,7 @@ import { vigente } from "@/lib/queries/vigente";
 /** La única escritura de `leads.cedula` (ticket 517). La normalización vive en `./cedula`. */
 
 /** Vacío después de normalizar = borrar la cédula (`null`). */
-export const esquemaFijarCedula = z.object({
+const esquemaFijarCedula = z.object({
   leadId: z.string().uuid("La persona no es válida."),
   cedula: z.string().max(60, "La cédula es demasiado larga.").transform(normalizarCedula)
     .refine((c) => c.length <= LARGO_MAXIMO_DE_CEDULA, `La cédula no puede pasar de ${LARGO_MAXIMO_DE_CEDULA} caracteres.`),

@@ -20,7 +20,7 @@ import { tokenTypeform } from "@/lib/integraciones";
  * guarda en la caché: el siguiente intento vuelve a preguntar.
  */
 
-export const CACHE_INSIGHTS_MS = 5 * 60_000;
+const CACHE_INSIGHTS_MS = 5 * 60_000;
 
 export type EmbudoPorPreguntaDeFuente =
   | { fuenteId: string; fuente: string; estado: "ok"; leidoEn: Date; insights: InsightsDelFormulario }

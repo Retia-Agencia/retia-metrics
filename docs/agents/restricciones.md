@@ -416,7 +416,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   hoja, preguntale lo mismo: ¿cual es el valor que esta fuente escribe cuando no sabe?** Y ojo con
   el efecto de segundo orden, que fue el peor: el dedup conserva la fecha mas antigua, asi que el
   ano 1 le ganaba a las buenas y **una sola fila envenenada le borraba la fecha real a alguien que
-  si la tenia** (839 de las 1.034). Tests en `tests/dedup.test.ts`.
+  si la tenia** (839 de las 1.034). Tests en `tests/sheets-mapeo.test.ts`.
 
 **Rendimiento y escala** — observados en produccion, no decididos en una reunion. Trata cualquier
 cambio que los rompa como una regresion, y cualquier crecimiento que los supere como una senal de

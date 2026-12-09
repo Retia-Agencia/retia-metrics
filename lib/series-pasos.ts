@@ -61,9 +61,9 @@ export function leerConfigDeGrafica(
   return config;
 }
 
-export const claveEnUrl = (clave: string) => `g_${clave}`;
+const claveEnUrl = (clave: string) => `g_${clave}`;
 
-export function escribirConfigDeGrafica(config: ConfigDeGrafica, opciones?: { sinUnidad?: boolean }): string {
+function escribirConfigDeGrafica(config: ConfigDeGrafica, opciones?: { sinUnidad?: boolean }): string {
   return opciones?.sinUnidad
     ? [config.paso, config.forma].join(",")
     : [config.unidad, config.paso, config.forma].join(",");
@@ -202,35 +202,4 @@ export function hrefConConfigDeGrafica(
   const [ruta, query] = partirOrigen(origen);
   query.set(claveEnUrl(clave), escribirConfigDeGrafica(config, opciones));
   return `${ruta}?${query.toString()}`;
-}
-
-/**
- * Para series que ya vienen acumuladas por punto (los hábiles de Deals contra agendas): el índice del último
- * punto cuyo día no pasa del final de cada tramo, o -1 si todavía no hay ninguno.
- */
-export function indicesDeTramos(dias: readonly string[], tramos: readonly Tramo[]): number[] {
-  return tramos.map((tramo) => {
-    let indice = -1;
-    for (let i = 0; i < dias.length && dias[i] <= tramo.hasta; i++) indice = i;
-    return indice;
-  });
-}
-
-/**
- * Un valor por tramo a partir de una serie acumulada por punto. `Acumulado` lee el acumulado al cierre del
- * tramo; `Por paso` resta el del tramo anterior. Un punto que falta (la comparación ya se acabó) da `null`.
- */
-export function valoresDeAcumulado(
-  acumulado: ReadonlyArray<number | null | undefined>,
-  indices: readonly number[],
-  forma: Forma,
-): Array<number | null> {
-  const alCierre = (indice: number) => (indice < 0 ? 0 : (acumulado[indice] ?? null));
-  return indices.map((indice, k) => {
-    const actual = alCierre(indice);
-    if (actual === null) return null;
-    if (forma === "acum") return actual;
-    const anterior = k === 0 ? 0 : alCierre(indices[k - 1]);
-    return anterior === null ? null : actual - anterior;
-  });
 }

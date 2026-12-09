@@ -8,7 +8,6 @@ import { llamadaSinDealAnulado } from "@/lib/queries/llamada-sin-deal-anulado";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import type { Alcance } from "@/lib/queries/dashboard";
 import {
-  claveCloserSql,
   etiquetaDeCloserSql,
   claveDeCloserSql,
   igualCloser,
@@ -83,7 +82,7 @@ function porClaveConFk(
  * `closer_id` se retiro, 401 M10). Una clave de cuenta filtra por el id; la historica vacia es la
  * fila "sin closer" del comparativo; una historica con texto ya no tiene que casar en las llamadas.
  */
-export function porClaveDeLlamada(claveCloser: string | null | undefined) {
+function porClaveDeLlamada(claveCloser: string | null | undefined) {
   const clave = parsearClaveCloser(claveCloser);
   if (clave == null) return undefined;
   if (clave.tipo === "usuario") return eq(calls.closerUserId, clave.userId);
@@ -117,12 +116,6 @@ export function closerDeAbono() {
   end`;
 }
 
-/** Identidad de agrupacion: UUID para lo nuevo, texto normalizado solo para la historia. */
-export function claveDeRegistradorDeAbono() {
-  return claveCloserSql(abonos.registradoPorUserId, abonos.closerId);
-}
-
-export { ETAPAS_VENDIDAS };
 /**
  * El dia (Bogota) en que la etapa registro la venta: la PRIMERA entrada del deal a Ganado Pago Parcial o
  * Ganado Pagado Completo. Es una pregunta distinta de "¿cuando se vendio?" (ADR 0136): contesta "¿cuando
@@ -175,7 +168,7 @@ function diaDeVenta(primerPago: ReturnType<typeof primerPagoPorDeal>) {
  * despues se perdio (ADR 0038): ninguna de las dos es reversa. La usan el SQL de abajo y el embudo
  * por etapas en memoria (`esReversaDeVenta`), con la misma lista.
  */
-export const DESTINOS_DE_REVERSA: readonly EtapaDeal[] = ETAPAS_EN_ORDEN.filter(
+const DESTINOS_DE_REVERSA: readonly EtapaDeal[] = ETAPAS_EN_ORDEN.filter(
   (etapa) => !ETAPAS_VENDIDAS.includes(etapa) && etapa !== "cierre_perdido",
 );
 
@@ -196,7 +189,7 @@ const reversaDeVenta = alias(dealEtapaHistorial, "reversa_de_venta");
  * unico abono se anulo deja de ser venta en toda metrica. La subconsulta va con operadores de drizzle
  * sobre un alias, no con la plantilla `sql`, para que las columnas salgan calificadas (AGENTS.md).
  */
-export const esMovimientoDeVenta = (db: Db) => and(
+const esMovimientoDeVenta = (db: Db) => and(
   inArray(dealEtapaHistorial.a, [...ETAPAS_VENDIDAS]),
   notExists(
     db
@@ -220,7 +213,7 @@ export const etapaVendida = () => inArray(deals.etapa, [...ETAPAS_VENDIDAS]);
 
 const vendidoEnElRango = (rango: Rango) => between(diaDeEtapaDeVenta(), rango.desde, rango.hasta);
 
-export const ETAPAS_DE_CIERRE = [...ETAPAS_VENDIDAS, "cierre_perdido"] as const;
+const ETAPAS_DE_CIERRE = [...ETAPAS_VENDIDAS, "cierre_perdido"] as const;
 
 /**
  * Los deals CERRADOS en el rango (ticket 141): la "Close date" de HubSpot, que vale para los
@@ -320,7 +313,7 @@ export function citaNiCanceladaNiReagendada() {
  * respuesta a "¿este hecho es de la cohorte C?": cifra, resumen y lista la importan de aquí. Un hecho sin
  * deal (una llamada suelta) no es de ninguna cohorte, así que con una cohorte elegida no cuenta.
  */
-export function dealsDeLaCohorte(db: Db, programId: string, cohorteId: string) {
+function dealsDeLaCohorte(db: Db, programId: string, cohorteId: string) {
   return db
     .select({ id: deals.id })
     .from(deals)
@@ -372,7 +365,7 @@ export function filtroCaja(alcance: Alcance, db: Db) {
  * Un deal con Virtual C3 y Virtual C4 aporta a C4 solo su línea C4: sus abonos y su valor. La línea anulada
  * se incluye a propósito, porque la vigencia del dinero la decide el abono (`vigente(abonos)` en cada lector).
  */
-export function lineasDelFiltro(
+function lineasDelFiltro(
   db: Db,
   programId: string,
   { cohorteId, nombreDeSku, skuId }: { cohorteId?: string | null; nombreDeSku?: string | null; skuId?: string | null },
@@ -443,7 +436,7 @@ export function ventasDelAlcance(alcance: Alcance, db: Db) {
     .where(and(deDealEnAlcance(alcance, db), incluyendoAnulados(ventas)));
 }
 
-export function cortesiasEn(db: Db, rango: Rango) {
+function cortesiasEn(db: Db, rango: Rango) {
   return db
     .select({ dealId: dealEtapaHistorial.dealId })
     .from(dealEtapaHistorial)
@@ -670,7 +663,7 @@ export function citaVencidaSinResultado(ahora: Date, negociosCerrados: NegociosC
  * `coalesce(fecha_agenda, fecha_llamada) <= ahora` escrito con operadores de drizzle sobre las
  * columnas: un `Date` dentro de `sql` llega crudo al driver y depende de su conversión implícita.
  */
-export function llamadaYaDebiaOcurrir(ahora: Date) {
+function llamadaYaDebiaOcurrir(ahora: Date) {
   return or(lte(calls.fechaAgenda, ahora), and(isNull(calls.fechaAgenda), lte(calls.fechaLlamada, ahora)));
 }
 

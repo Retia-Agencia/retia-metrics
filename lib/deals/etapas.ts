@@ -54,8 +54,6 @@ export const NOMBRE_DE_PENDIENTE_HISTORICO: Readonly<Record<PendienteHistorico, 
 };
 
 export type ColumnaDelTablero = EtapaDeal;
-export const COLUMNAS_EN_ORDEN: readonly ColumnaDelTablero[] = ETAPAS_EN_ORDEN;
-export const NOMBRE_DE_COLUMNA: Readonly<Record<ColumnaDelTablero, string>> = NOMBRE_DE_ETAPA;
 
 /**
  * Las vistas del Kanban (ADR 0103): qué columnas se muestran. No son permisos ni filtros: no
@@ -70,9 +68,9 @@ export const NOMBRE_DE_VISTA: Readonly<Record<VistaDelTablero, string>> = {
 /** Lo que cierra un deal sin pasar por llamada: el setter negocia y cobra por chat (E5, E6). */
 const CIERRE_SIN_LLAMADA: readonly EtapaDeal[] = ["compromiso_verbal", "ganado_parcial", "ganado_completo", "cierre_perdido", "a_futuro"];
 export const COLUMNAS_DE_VISTA: Readonly<Record<VistaDelTablero, readonly ColumnaDelTablero[]>> = {
-  llamada: COLUMNAS_EN_ORDEN.slice(COLUMNAS_EN_ORDEN.indexOf("agendado")),
+  llamada: ETAPAS_EN_ORDEN.slice(ETAPAS_EN_ORDEN.indexOf("agendado")),
   setteo: [...ETAPAS_DE_SETTEO, ...CIERRE_SIN_LLAMADA],
-  todo: COLUMNAS_EN_ORDEN,
+  todo: ETAPAS_EN_ORDEN,
 };
 
 export interface FlechaBase {
@@ -178,7 +176,7 @@ export const TRANSICIONES: readonly Transicion[] = FILAS_ETAPA.flatMap(([id, de,
     soloConPendiente: opciones?.soloConPendiente ?? false,
   }))),
 );
-export const TRANSICIONES_VENTA_DIRECTA: readonly Transicion[] = FILAS_VENTA_DIRECTA.flatMap(
+const TRANSICIONES_VENTA_DIRECTA: readonly Transicion[] = FILAS_VENTA_DIRECTA.flatMap(
   ([id, de, a, quien, opciones]) => comoLista(de).flatMap((origen) => comoLista(a).map((destino) => ({
     tipo: "etapa" as const, id, de: origen, a: destino, quien,
     exigeMotivo: opciones?.motivo != null, tipoDeMotivo: opciones?.motivo ?? null,

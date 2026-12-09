@@ -15,10 +15,9 @@ import { entradaDesdeRazon } from "@/lib/metricas/razon-a-cifra";
 import { armarCifra, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
 import type { VistaDeMisMetricas } from "@/lib/queries/mi-espacio-metricas";
 
-export const CONCEPTOS_DE_MI_ESPACIO = [
-  "citas", "shows", "asistencia", "no_asistio", "show_sin_confirmar", "ventas", "cierre_de_ventas", "citas_pendientes", "comision", "entro_a_caja",
-] as const;
-export type ConceptoDeMiEspacio = (typeof CONCEPTOS_DE_MI_ESPACIO)[number];
+type ConceptoDeMiEspacio =
+  | "citas" | "shows" | "asistencia" | "no_asistio" | "show_sin_confirmar"
+  | "ventas" | "cierre_de_ventas" | "citas_pendientes" | "comision" | "entro_a_caja";
 export type ExplicacionesDeMiEspacio = Record<ConceptoDeMiEspacio, ExplicacionDeConcepto>;
 
 /** «Tú»: el filtro de closer de Mi espacio es siempre la persona que mira. */
@@ -26,7 +25,7 @@ const TU = "Tú";
 const BASE_DEL_CIERRE = "personas con cita realizada ya tienen resultado marcado";
 const BASE_DE_LA_ASISTENCIA = "personas con cita pasada ya tienen resultado marcado";
 
-export function contextoDeMiEspacio(e: { programa: string; periodo: VistaDeMisMetricas["periodo"]; hoy: string }): ContextoDelHub {
+function contextoDeMiEspacio(e: { programa: string; periodo: VistaDeMisMetricas["periodo"]; hoy: string }): ContextoDelHub {
   return { programa: e.programa, cohorte: null, rango: e.periodo.a, hoy: e.hoy, closer: TU };
 }
 

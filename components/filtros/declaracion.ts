@@ -13,7 +13,7 @@
  */
 
 /** Una opcion de un filtro de seleccion simple. */
-export interface OpcionDeFiltro {
+interface OpcionDeFiltro {
   value: string;
   label: string;
 }
@@ -88,20 +88,6 @@ export function activosEnPopover(filtros: FiltroDeclarado[], leer: LectorDeUrl):
   return filtros.filter((f) => filtroActivo(f, leer)).length;
 }
 
-/**
- * Las claves de la URL que borra "Quitar todo" (y "Quitar filtros" del popover): el
- * `nombre` de cada filtro mas sus `clavesExtra`. Sale de las declaraciones, nunca de un
- * arreglo escrito aparte (regla 4 del ticket). Sin duplicados y en orden estable.
- */
-export function clavesABorrar(filtros: FiltroDeclarado[]): string[] {
-  const claves = new Set<string>();
-  for (const filtro of filtros) {
-    claves.add(filtro.nombre);
-    for (const extra of filtro.clavesExtra ?? []) claves.add(extra);
-  }
-  return [...claves];
-}
-
 /** Cambios de URL que dejan todos los filtros sin aplicar, incluidos los defaults. */
 export function cambiosParaQuitar(filtros: FiltroDeclarado[]): Record<string, string | null> {
   return Object.fromEntries(
@@ -110,11 +96,6 @@ export function cambiosParaQuitar(filtros: FiltroDeclarado[]): Record<string, st
       ...(filtro.clavesExtra ?? []).map((clave) => [clave, null] as const),
     ]),
   );
-}
-
-/** Las claves del popover (sus `nombre` + `clavesExtra`): lo que borra "Quitar filtros". */
-export function clavesDelPopover(filtros: FiltroDeclarado[]): string[] {
-  return clavesABorrar(filtros);
 }
 
 /** Una etiqueta activa, para la linea de estado: su filtro, el valor y el texto legible. */
@@ -151,9 +132,4 @@ export function etiquetasActivas(filtros: FiltroDeclarado[], leer: LectorDeUrl):
     });
   }
   return activas;
-}
-
-/** ¿Hay algun filtro activo (a la vista o en el popover)? Decide si se muestra "Quitar todo". */
-export function hayAlgunActivo(filtros: FiltroDeclarado[], leer: LectorDeUrl): boolean {
-  return filtros.some((f) => filtroActivo(f, leer));
 }

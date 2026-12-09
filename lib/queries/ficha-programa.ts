@@ -30,7 +30,7 @@ import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia
  * pantalla que muestra "tiene token" no necesita el mapeo de columnas de una fuente.
  */
 
-export interface DatosDelPrograma {
+interface DatosDelPrograma {
   id: string;
   slug: string;
   nombre: string;
@@ -54,7 +54,7 @@ export interface DatosDelPrograma {
   metaLeadsDia: number | null;
 }
 
-export interface FuenteDeLaFicha {
+interface FuenteDeLaFicha {
   id: string;
   nombre: string;
   tipo: string;
@@ -67,7 +67,7 @@ export interface FuenteDeLaFicha {
   principal: boolean;
 }
 
-export interface MiembroDeLaFicha {
+interface MiembroDeLaFicha {
   membresiaId: string;
   userId: string;
   nombre: string;
@@ -76,7 +76,7 @@ export interface MiembroDeLaFicha {
   calendlyEmail: string | null;
 }
 
-export interface CheckoutDeLaFicha {
+interface CheckoutDeLaFicha {
   id: string;
   nombre: string;
   url: string;
@@ -121,7 +121,7 @@ export interface FichaDelPrograma {
  * en el componente, porque el componente es de cliente y una pagina de servidor no puede
  * llamar a una funcion exportada desde un modulo `"use client"`.
  */
-export function aCohorteVista(c: Cohorte, precioUsd: number | null): CohorteVista {
+function aCohorteVista(c: Cohorte, precioUsd: number | null): CohorteVista {
   return {
     id: c.id,
     codigo: c.codigo,

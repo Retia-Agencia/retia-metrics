@@ -114,7 +114,7 @@ export interface FichaDeActividad {
   anuladoPorNombre: string | null;
 }
 
-export interface FichaDeMovimiento {
+interface FichaDeMovimiento {
   id: string;
   de: EtapaDeal | null;
   a: EtapaDeal;

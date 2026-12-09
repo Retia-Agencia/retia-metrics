@@ -30,7 +30,7 @@ async function buscarUsuario(email: string) {
  * (`da***@gmail.com`). Un ingreso rechazado se puede diagnosticar sin dejar el correo completo en
  * los logs (PII). Ticket 521.
  */
-export function enmascararCorreo(email: string): string {
+function enmascararCorreo(email: string): string {
   const arroba = email.lastIndexOf("@");
   if (arroba < 0) return `${email.slice(0, 2)}***`;
   return `${email.slice(0, Math.min(2, arroba))}***${email.slice(arroba)}`;

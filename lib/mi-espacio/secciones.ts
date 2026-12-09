@@ -103,7 +103,7 @@ export function seccionesDeRol(sujeto: SujetoDeCapacidad): SeccionMiEspacio[] {
  * es Mi día; para el gerente, Por decidir; para el paid trafficker, Canales. Info queda
  * como red por si un rol sólo tuviera esa sección.
  */
-export function seccionPorDefecto(sujeto: SujetoDeCapacidad): SeccionMiEspacio | null {
+function seccionPorDefecto(sujeto: SujetoDeCapacidad): SeccionMiEspacio | null {
   const disponibles = seccionesDeRol(sujeto);
   if (disponibles.length === 0) return null;
   return trabajaLeads(sujeto)

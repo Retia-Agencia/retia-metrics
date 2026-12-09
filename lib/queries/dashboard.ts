@@ -21,7 +21,7 @@ import {
   llamadaOcurrio,
   ventasConDiaEn,
 } from "@/lib/queries/metricas-filtros";
-export { fechaAnclaCall, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
+export { ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { and, between, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db as dbDeLaApp } from "@/lib/db";
@@ -466,7 +466,7 @@ async function lineasVendidasSinCloserDelRango(
   });
 }
 
-export function desgloseDeSkusVendidos(
+function desgloseDeSkusVendidos(
   lineas: readonly Pick<LineaVendidaDelRango, "skuNombre">[],
 ): DesgloseDeSkuVendido[] {
   const porSku = new Map<string, number>();

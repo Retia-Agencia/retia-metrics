@@ -101,10 +101,10 @@ describe("reja de solo lectura al suplantar (ticket 172)", () => {
   it("bajo suplantación con next-action: la guarda de LECTURA pasa y la de ESCRITURA (requireRole) da 403", async () => {
     cookieVista = `usuario:${closerId}`;
     nextAction = "accion-forjada"; // una server action forjada, como la que arma moverDeal
-    const { requireRole, requireRoleDeLectura } = await import("@/lib/auth/guards");
+    const { requireRole, requireOperacionDeLectura } = await import("@/lib/auth/guards");
 
     // La guarda de lectura (revisarMovimiento, buscarDealsAbiertos) pasa con la sesión del closer.
-    const lectura = await requireRoleDeLectura("gerente", "closer");
+    const lectura = await requireOperacionDeLectura();
     expect(lectura.user.id).toBe(closerId);
     expect(lectura.user.suplantadoPor).toMatchObject({ id: developerId });
 
@@ -144,14 +144,14 @@ describe("reja de solo lectura al suplantar (ticket 172)", () => {
 });
 
 /**
- * Ticket 177 — la guarda de SOLO LECTURA (`requireRoleDeLectura` / `requireSessionDeLectura`):
+ * Ticket 177 — la guarda de SOLO LECTURA (`requireOperacionDeLectura` / `requireSessionDeLectura`):
  * una server action que solo LEE puede correr bajo suplantación. La lista de las que la usan
  * ES la excepción (`ACCIONES_DE_SOLO_LECTURA`), y este guardián falla si una server action usa
  * la guarda de lectura sin estar nombrada. Molde de barrido como `TABLAS_PUENTE_BORRABLES`.
  */
 describe("ACCIONES_DE_SOLO_LECTURA: la lista es la excepción (ticket 177)", () => {
   const RAIZ = fileURLToPath(new URL("../", import.meta.url));
-  const GUARDAS = ["requireRoleDeLectura", "requireSessionDeLectura", "requireOperacionDeLectura"];
+  const GUARDAS = ["requireSessionDeLectura", "requireOperacionDeLectura"];
 
   function archivosDe(dir: string): string[] {
     const abs = path.join(RAIZ, dir);
@@ -198,9 +198,9 @@ describe("ACCIONES_DE_SOLO_LECTURA: la lista es la excepción (ticket 177)", () 
 
   it("el guardián NO es trivial: una acción nueva con la guarda, sin nombrar, se caza", () => {
     const fuente = `
-      import { requireRoleDeLectura } from "@/lib/auth/guards";
+      import { requireOperacionDeLectura } from "@/lib/auth/guards";
       export async function accionNuevaForjada() {
-        await requireRoleDeLectura("gerente", "closer");
+        await requireOperacionDeLectura();
         return { ok: true };
       }
     `;

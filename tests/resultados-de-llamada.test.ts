@@ -7,7 +7,6 @@ import {
   CITA_SUELTA_CUENTA_COMO_POR_MARCAR,
   citaCuentaComoPorMarcar,
   citaSinResultado,
-  esShow,
   estaAgendada,
   fueCancelada,
   fueReagendada,
@@ -37,12 +36,10 @@ describe("resultados de llamada", () => {
     expect(estaAgendada("agendada")).toBe(true);
     expect(fueCancelada("cancelada")).toBe(true);
     expect(fueReagendada("reagendada")).toBe(true);
-    expect(esShow("show")).toBe(true);
     for (const resultado of ["no_show", "perdida", "cerrada", "compromiso_pago"]) {
       expect(estaAgendada(resultado)).toBe(false);
       expect(fueCancelada(resultado)).toBe(false);
       expect(fueReagendada(resultado)).toBe(false);
-      expect(esShow(resultado)).toBe(false);
     }
   });
 

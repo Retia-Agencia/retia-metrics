@@ -36,7 +36,7 @@ import { diaDeEnvio } from "@/lib/queries/hechos/fechas";
  *   cuenta aparte en `sinCalidad` para que la pantalla lo diga.
  */
 
-export const METRICA_NO_AGENDARON = "no_agendaron" as const;
+const METRICA_NO_AGENDARON = "no_agendaron" as const;
 export type MetricaDeEmbudoFormulario = typeof METRICA_NO_AGENDARON;
 
 export function esMetricaDeEmbudoFormulario(metrica: string): metrica is MetricaDeEmbudoFormulario {
@@ -44,11 +44,11 @@ export function esMetricaDeEmbudoFormulario(metrica: string): metrica is Metrica
 }
 
 /** La única respuesta a “¿este registro llegó al Calendly?”. */
-export function llegoAlCalendly(envios: readonly Pick<Envio, "calificacion" | "leadQuality">[]): boolean {
+function llegoAlCalendly(envios: readonly Pick<Envio, "calificacion" | "leadQuality">[]): boolean {
   return envios.some((envio) => agendoElEnvio(envio.calificacion) || esCalidadAlta(envio.leadQuality));
 }
 
-export type OrigenDelEmbudoFormulario = "canal" | "sin_utm";
+type OrigenDelEmbudoFormulario = "canal" | "sin_utm";
 
 export interface PasosDelFormulario {
   dejoDatos: number;

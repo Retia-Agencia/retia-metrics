@@ -7,7 +7,6 @@ import {
   cifrasClaveDeComercial,
   cifrasDelDia,
   cifrasDeCloser,
-  periodoDeComercial,
   type ContextoDeComercial,
   type ExplicacionesDeComercial,
 } from "@/lib/hub/cifras-de-comercial";
@@ -188,7 +187,8 @@ describe("419 E-2: las cifras clave de Comercial", () => {
     expect(c.asistencia.explicacion.filtros).toEqual([["Programa", "Programa de prueba"], ["Cohorte", "C6"], ["Periodo", "1-nov a 10-nov"]]);
     const filtrada = cifrasClaveDeComercial({ embudo: embudo(), explicaciones, contexto: { ...contexto, cohorte: null, closer: "Ana", rango: { desde: "2026-11-01", hasta: "2026-11-13" } } });
     expect(filtrada.citas.explicacion.filtros).toEqual([["Programa", "Programa de prueba"], ["Cohorte", "Todas"], ["Periodo", "1-nov a hoy"], ["Closer", "Ana"]]);
-    expect(periodoDeComercial({ desde: "2026-11-13", hasta: "2026-11-13" }, "2026-11-13")).toBe("hoy");
+    const deHoy = cifrasClaveDeComercial({ embudo: embudo(), explicaciones, contexto: { ...contexto, rango: { desde: "2026-11-13", hasta: "2026-11-13" } } });
+    expect(deHoy.citas.explicacion.filtros).toContainEqual(["Periodo", "hoy"]);
   });
 
   it("parcial: con citas sin marcar las tres tasas lo dicen con su motivo y aparece la cifra de sin marcar", () => {

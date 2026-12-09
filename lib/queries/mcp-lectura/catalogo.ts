@@ -254,10 +254,6 @@ export const VISTA_POR_ANCLA = {
   primera_aplicacion: "leads",
 } as const satisfies Record<Exclude<AnclaDeFecha, "sin_fecha">, VistaDeLectura>;
 
-export function esVistaDeLectura(nombre: string): nombre is VistaDeLectura {
-  return (VISTAS_DE_LECTURA as readonly string[]).includes(nombre);
-}
-
 /** Las reglas que acompañan a toda consulta (las lee el agente en `definiciones_de_metricas`). */
 export const REGLAS_DE_LECTURA = [
   "Solo un SELECT por llamada, sobre las vistas del esquema mcp_lectura. La base rechaza todo lo demás.",

@@ -1,4 +1,4 @@
-import type { Almacen } from "./almacen";
+import type { Almacen } from "@/lib/archivos/almacen";
 
 export class AlmacenEnMemoria implements Almacen {
   private readonly objetos = new Map<string, Uint8Array>();

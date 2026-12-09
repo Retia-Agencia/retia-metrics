@@ -9,7 +9,7 @@ const FUENTE = "datos.gov.co 32sa-8pi3";
 
 type DbEscritura = Pick<Db, "insert">;
 
-export async function registrarTasa(db: DbEscritura, fila: TrmPublicada): Promise<void> {
+async function registrarTasa(db: DbEscritura, fila: TrmPublicada): Promise<void> {
   await db.insert(tasasCambio).values({
     vigenteDesde: fila.vigenteDesde,
     vigenteHasta: fila.vigenteHasta,

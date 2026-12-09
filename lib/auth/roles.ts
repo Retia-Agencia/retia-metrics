@@ -16,8 +16,8 @@ export const ROLES = [
 export type Rol = (typeof ROLES)[number];
 
 /** Los roles que abren la operación por su rol (ticket 348); la capacidad la suma `abreOperacion` (ADR 0149). */
-export const ROLES_DE_OPERACION = ["gerente", "closer"] as const satisfies readonly Rol[];
-export const ROLES_DE_FICHA_DE_LEAD = [
+const ROLES_DE_OPERACION = ["gerente", "closer"] as const satisfies readonly Rol[];
+const ROLES_DE_FICHA_DE_LEAD = [
   ...ROLES_DE_OPERACION,
   "customer_success",
 ] as const satisfies readonly Rol[];

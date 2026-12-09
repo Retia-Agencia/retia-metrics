@@ -10,7 +10,7 @@ import { destinoDeCaptacion, generarLink } from "./link-de-captacion";
 export { campanaDePieza };
 
 /** Sin programa no hay link: el creador no tiene embudo (ADR 0110 punto 2). */
-export const SIN_PROGRAMA_SIN_LINK =
+const SIN_PROGRAMA_SIN_LINK =
   "Este creador no tiene programa: su contenido se planea pero no tiene link ni mide ventas. Asígnale un programa para generarlo.";
 
 /**

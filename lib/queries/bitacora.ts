@@ -39,7 +39,7 @@ export const POR_PAGINA = 50;
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)));
 
 /** Los filtros, validados en el borde (la URL). Lo que no valida se descarta, no se adivina. */
-export const esquemaFiltroBitacora = z.object({
+const esquemaFiltroBitacora = z.object({
   usuario: z.union([z.literal(USUARIO_SISTEMA), z.uuid()]).optional().catch(undefined),
   tabla: z.string().regex(/^[a-z_]{1,64}$/).optional().catch(undefined),
   desde: dia.optional().catch(undefined),

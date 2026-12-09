@@ -23,7 +23,7 @@ const DETALLE_POR_ESTADO = new Map<number, string>([
 ]);
 
 // ponytail: porcentaje del tope; ignora el ritmo de gasto. Evolución: días de margen según el gasto diario reciente.
-export const UMBRAL_CERCA_DEL_TOPE = 0.1;
+const UMBRAL_CERCA_DEL_TOPE = 0.1;
 
 export function diagnosticoDeCuenta(
   estado: EstadoDeCuentaMeta,

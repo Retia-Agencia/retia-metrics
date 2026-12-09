@@ -7,7 +7,6 @@ import {
   crearEnlacePago,
   desactivarEnlacePago,
   esquemaEnlacePago,
-  reactivarEnlacePago,
   reemplazarEnlacePago,
 } from "@/lib/catalogo/enlaces-pago";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -185,9 +184,9 @@ describe("reemplazar enlace de pago", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────── desactivar / reactivar
+// ─────────────────────────────────────────────────────────── desactivar
 
-describe("desactivar y reactivar enlace de pago (nunca DELETE)", () => {
+describe("desactivar enlace de pago (nunca DELETE)", () => {
   it("desactivar no borra la fila y queda en change_log", async () => {
     const creado = await crearEnlacePago(db, actorGerente, enlaceValido());
     await desactivarEnlacePago(db, actorGerente, creado.id);
@@ -198,12 +197,5 @@ describe("desactivar y reactivar enlace de pago (nunca DELETE)", () => {
 
     const log = await logDe(creado.id);
     expect(log.some((l) => l.campo === "activo" && l.valorNuevo === "false")).toBe(true);
-  });
-
-  it("reactivar vuelve a dejar el enlace activo", async () => {
-    const creado = await crearEnlacePago(db, actorGerente, enlaceValido());
-    await desactivarEnlacePago(db, actorGerente, creado.id);
-    const react = await reactivarEnlacePago(db, actorGerente, creado.id);
-    expect(react.activo).toBe(true);
   });
 });

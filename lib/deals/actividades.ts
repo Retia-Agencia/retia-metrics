@@ -29,7 +29,7 @@ import { cambiarDuenoDeal } from "./cambiar-dueno";
  *
  * `fecha` es un INSTANTE; ausente = ahora. La arma quien llama, en Bogota (`-05:00`).
  */
-export const esquemaRegistrarActividad = z.object({
+const esquemaRegistrarActividad = z.object({
   dealId: z.string().uuid("El deal no es válido."),
   tipo: z.enum(["contacto", "nota"], { message: "El tipo tiene que ser contacto o nota." }),
   canal: z.string().trim().max(60, "El canal es muy largo.").optional(),

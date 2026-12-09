@@ -48,7 +48,7 @@ import {
  * para pegar en el formulario y un secreto que se ve UNA sola vez, al generarlo.
  */
 
-export interface FuenteVista {
+interface FuenteVista {
   id: string;
   programId: string;
   nombre: string;
@@ -73,7 +73,7 @@ export interface FuenteVista {
 }
 
 /** La salud de una fuente ya resuelta para pintar: el "hace X" viene del servidor. */
-export interface SaludVista {
+interface SaludVista {
   estado: EstadoDeFuente;
   ultimoHace: string;
   sobresPendientes: number;

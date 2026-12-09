@@ -24,7 +24,7 @@ import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
  * `leerProyeccion` (253). Esta funcion solo las junta.
  */
 
-export type TonoDeMeta = "ok" | "atencion" | "peligro" | "neutro";
+type TonoDeMeta = "ok" | "atencion" | "peligro" | "neutro";
 
 export interface CeldaDeMeta {
   llevamos: number;
@@ -103,7 +103,7 @@ function ultimoDiaDelMes(mes: string): string {
 }
 
 /** Lo ya leido de la base, sin reloj: lo que `armarVamosALlegar` necesita. */
-export interface EntradaDeVamosALlegar {
+interface EntradaDeVamosALlegar {
   hoy: string;
   cohortes: readonly CohorteParaMetas[];
   /** Ventas del programa con su dia, hasta hoy (las del mes y las de la cohorte). */
@@ -116,7 +116,7 @@ export interface EntradaDeVamosALlegar {
 }
 
 /** Los cuatro grupos de ventas cuyo Vendido hace falta: mes y cohorte, con y sin las de hoy. */
-export function idsParaVendido(
+function idsParaVendido(
   hoy: string,
   ventas: readonly VentaParaMetas[],
   ventasCohorte: readonly { dealId: string; dia: string }[],
@@ -132,7 +132,7 @@ export function idsParaVendido(
 }
 
 /** Arma las cuatro combinaciones sin base ni reloj. */
-export function armarVamosALlegar(entrada: EntradaDeVamosALlegar): VamosALlegar {
+function armarVamosALlegar(entrada: EntradaDeVamosALlegar): VamosALlegar {
   const { hoy } = entrada;
   const mesClave = hoy.slice(0, 7);
   const finDeMes = ultimoDiaDelMes(mesClave);

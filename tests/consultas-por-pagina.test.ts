@@ -207,15 +207,9 @@ const PAGINAS = {
 const SIN_CONSULTAS = [
   "app/page.tsx",
   "app/login/page.tsx",
-  "app/(app)/mi-dia/page.tsx",
   "app/(app)/perfil/page.tsx",
   "app/(app)/ajustes/page.tsx",
   "app/(app)/ajustes/canales/page.tsx",
-  "app/(app)/dashboard/page.tsx",
-  "app/(app)/dashboard/lista/page.tsx",
-  "app/(app)/p/[programa]/dashboard/page.tsx",
-  "app/(app)/p/[programa]/dashboard/lista/page.tsx",
-  "app/(app)/p/[programa]/metas/page.tsx",
   "app/(app)/p/[programa]/page.tsx",
 ] as const;
 

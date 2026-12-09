@@ -16,24 +16,17 @@ export type ItemNav = {
  * Solo entran las tabs que ya tienen pantalla (Alejo, 28-sep): cada ticket que construye
  * una (Leads 072, Deals 069, Calls 098, Students 099...) la agrega aqui y en la nav.
  */
-export const TABS_DE_PROGRAMA = ["hub", "leads", "deals", "inbox", "calls", "students", "recursos", "programa"] as const;
+const TABS_DE_PROGRAMA = ["hub", "leads", "deals", "inbox", "calls", "students", "recursos", "programa"] as const;
 export type TabDePrograma = (typeof TABS_DE_PROGRAMA)[number];
 
 /** La tab con la que se entra a un programa cuando no se viene de otra. */
-export const TAB_POR_DEFECTO: TabDePrograma = "hub";
+const TAB_POR_DEFECTO: TabDePrograma = "hub";
 
 /** Ruta del Hub de todos los programas visibles: solo suma (ADR 0048, ADR 0086). */
 export const RUTA_HUB_TODOS = "/hub";
 
 /** Las pestañas del Hub, en el orden del ADR 0086. */
-export const SECCIONES_DEL_HUB = ["comercial", "dinero", "pauta", "objetivos"] as const;
-export type SeccionDelHub = (typeof SECCIONES_DEL_HUB)[number];
-
-/** Las pestañas del Dashboard que cambiaron de nombre al pasar al Hub (ticket 250). */
-const SECCION_VIEJA_EN_EL_HUB: Readonly<Record<string, string>> = {
-  pulso: "hoy",
-  operacion: "comercial",
-};
+export type SeccionDelHub = "comercial" | "dinero" | "pauta" | "objetivos";
 
 /**
  * `?seccion=origen` ya no existe (412): Origen es la vista Canal de Pauta. Devuelve la query de Pauta con
@@ -71,26 +64,6 @@ export function queryDeComercialDesdeHoy(
   return `?${q.toString()}`;
 }
 
-/**
- * La query con la que una URL vieja (`dashboard`, `metas` y sus listas) abre la misma vista
- * en el Hub (ticket 250): conserva cada filtro y traduce la pestaña al nombre nuevo.
- * `seccion` la fija cuando la ruta vieja era una pestaña entera (Metas vive en Hoy).
- * Devuelve `""` o `"?..."`.
- */
-export function queryHaciaElHub(
-  busqueda: Record<string, string | string[] | undefined>,
-  seccion?: SeccionDelHub,
-): string {
-  const q = new URLSearchParams();
-  for (const [clave, valor] of Object.entries(busqueda)) {
-    for (const v of Array.isArray(valor) ? valor : valor === undefined ? [] : [valor]) {
-      q.append(clave, clave === "seccion" ? SECCION_VIEJA_EN_EL_HUB[v] ?? v : v);
-    }
-  }
-  if (seccion) q.set("seccion", seccion);
-  const texto = q.toString();
-  return texto ? `?${texto}` : "";
-}
 /** No puede ser un slug: los slugs no admiten dos puntos. */
 export const VALOR_PROGRAMA_TODOS = ":todos";
 

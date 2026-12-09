@@ -72,7 +72,7 @@ export interface DestinoDeCaptacion {
  * Las fuentes de un programa que se pueden repartir (activas y con URL publica), con la
  * principal primero. Es la lista del selector del builder; vacia, el programa no genera links.
  */
-export function destinosDelPrograma(
+function destinosDelPrograma(
   db: Db,
   programId: string,
 ): Promise<(DestinoDeCaptacion & { principal: boolean })[]> {

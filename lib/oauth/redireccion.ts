@@ -1,5 +1,3 @@
-import { isIP } from "node:net";
-
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 function urlValida(valor: string): URL | null {
@@ -24,8 +22,4 @@ export function coincideRedireccion(pedida: string, publicadas: readonly string[
       && publicada.pathname === solicitud.pathname
       && publicada.search === solicitud.search;
   });
-}
-
-export function esHostIp(host: string): boolean {
-  return isIP(host.replace(/^\[|\]$/g, "")) !== 0;
 }

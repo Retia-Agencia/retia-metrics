@@ -26,10 +26,10 @@ export const ORDENES_LLAMADAS = [
 
 export type OrdenLlamadas = (typeof ORDENES_LLAMADAS)[number]["value"];
 
-export const FECHAS_LLAMADAS = ["llamada", "agenda"] as const;
+const FECHAS_LLAMADAS = ["llamada", "agenda"] as const;
 export type FechaLlamadas = (typeof FECHAS_LLAMADAS)[number];
 
-export const ORDEN_LLAMADAS_POR_DEFECTO: OrdenLlamadas = "llamada:desc";
+const ORDEN_LLAMADAS_POR_DEFECTO: OrdenLlamadas = "llamada:desc";
 
 /** Pares [valor, etiqueta] para filtros y exportes, derivados de la única tabla de etiquetas. */
 export const RESULTADOS = Object.entries(ETIQUETA_DE_RESULTADO) as Array<[keyof typeof ETIQUETA_DE_RESULTADO, string]>;

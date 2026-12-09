@@ -52,7 +52,7 @@ export interface ActorDeAlta {
   operaComoCloser: boolean;
 }
 
-export const esquemaDealAMano = z.object({
+const esquemaDealAMano = z.object({
   programId: z.string().uuid("Programa inválido."),
   lead: z.discriminatedUnion("tipo", [
     z.object({ tipo: z.literal("existente"), leadId: z.string().uuid("Lead inválido.") }),

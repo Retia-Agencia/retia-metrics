@@ -23,26 +23,8 @@ export interface DefinicionCatalogo {
   /** Id opaco del catalogo en la URL y en el registro (no es un dato del negocio). */
   slug: string;
   /**
-   * Si un closer tambien lo administra (enmienda del ticket 013, Mani 19 y 20-sep).
-   *
-   * Solo las plataformas de pago: un closer se topa con "necesito cobrar por un medio
-   * que no esta" y no deberia esperar a un gerente. Los motivos de perdida y los
-   * son las etiquetas con las que
-   * se mide a todo el equipo.
-   *
-   * Es una propiedad del CATALOGO, no un `rol === "closer"` escrito en la pantalla:
-   * asi el developer nunca queda afuera (ADR 0025) y agregar un catalogo compartido
-   * sigue siendo una linea de este registro.
-   */
-  compartidoConClosers: boolean;
-  /**
-   * Si sus filas se vinculan a programas por tabla puente (ADR 0034). Hoy tambien solo
+   * Si sus filas se vinculan a programas por tabla puente (ADR 0034). Hoy solo
    * las plataformas de pago.
-   *
-   * Es OTRA pregunta que `compartidoConClosers`, aunque hoy las dos den el mismo
-   * catalogo: una dice QUIEN lo administra y la otra QUE FORMA tiene. Un catalogo
-   * futuro puede ser compartido sin programas, o tener programas y ser de pura
-   * administracion.
    */
   vinculadoAProgramas: boolean;
   /** Nombre visible de la pestaña, en español. */
@@ -65,7 +47,6 @@ export const REGISTRO_CATALOGOS: readonly DefinicionCatalogo[] = [
   {
     slug: "plataformas",
     vinculadoAProgramas: true,
-    compartidoConClosers: true,
     nombre: "Plataformas de pago",
     camposBooleanos: [],
     camposOpciones: [],
@@ -75,7 +56,6 @@ export const REGISTRO_CATALOGOS: readonly DefinicionCatalogo[] = [
   {
     slug: "motivos",
     vinculadoAProgramas: false,
-    compartidoConClosers: false,
     nombre: "Motivos",
     camposBooleanos: [{ campo: "pideTexto", etiqueta: "Pide texto" }],
     camposOpciones: [{

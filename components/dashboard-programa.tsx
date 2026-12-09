@@ -9,8 +9,6 @@ import type { PasoComercialConDetalle } from "@/components/dashboard/operacion";
 import type { DetalleDeCifra, DetallesDeOperacion, DetallesDelDashboard } from "@/lib/queries/vista-metrica";
 import type { SeriesDeDinero } from "@/lib/queries/series-dinero";
 
-export { textoComisionPrograma } from "@/components/dashboard/operacion";
-
 /**
  * Pinta UNA sección comercial del dashboard (ticket 197): el dashboard es una pantalla fija
  * con cada sección en su pestaña (`?seccion=`), así que `seccion` decide cuál se arma. No

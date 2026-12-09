@@ -13,7 +13,7 @@ import type { EmbudoPorPreguntaDeFuente } from "@/lib/queries/embudo-por-pregunt
  * en un bloque. Arriba, los cuatro pasos del total como Cifras, cada uno con cuántos se fueron en ese paso, y la
  * pregunta que más pierde; debajo, plegado, el detalle por canal y por pregunta (no agendaron, sin calidad).
  */
-export function cifrasDelEmbudo(embudo: EmbudoDelFormulario, filtros: ReadonlyArray<readonly [string, string]>, periodo: string): CifraDeMetrica[] {
+function cifrasDelEmbudo(embudo: EmbudoDelFormulario, filtros: ReadonlyArray<readonly [string, string]>, periodo: string): CifraDeMetrica[] {
   const { total } = embudo;
   const base = explicacionDe("embudo", { universo: "todas" });
   return PASOS.map((paso, i) => {

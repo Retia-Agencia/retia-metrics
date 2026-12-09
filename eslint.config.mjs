@@ -287,7 +287,7 @@ const REGLAS_DE_ARQUITECTURA = [
   {
     // Forma B: `session.user.rol` crudo, sin proyectar por la vista. Las excepciones leen el rol como IDENTIDAD ("quien eres
     // realmente"), no como proyeccion de una pantalla: la definicion misma, el callback de Auth.js que lo escribe, el cambio de
-    // vista y su selector, /api/me, el aterrizaje al entrar y el mensaje de un Mi espacio vacio.
+    // vista y su selector, el aterrizaje al entrar y el mensaje de un Mi espacio vacio.
     selectors: [
       { selector: "MemberExpression[property.name='rol'][object.property.name='user']", message: "No leas session.user.rol crudo: usa rolDeVista(session) (ADR 0028)." },
     ],
@@ -297,7 +297,6 @@ const REGLAS_DE_ARQUITECTURA = [
       "lib/auth/config.ts",
       "app/(app)/acciones-vista.ts",
       "app/(app)/layout.tsx",
-      "app/api/me/route.ts",
       "app/page.tsx",
       "app/login/page.tsx",
       "app/(app)/mi-espacio/page.tsx",
@@ -546,8 +545,8 @@ const RAIZ_DE_LIB = [
 ];
 // A-13: sobran en la raiz; quien los mude borra su nombre.
 const SOBRAN_EN_LA_RAIZ = [
-  "busqueda-sin-tildes", "cobertura", "cohortes-por-defecto", "contexto-de-cifra", "criterios-de-closer", "dinero", "escalones",
-  "leads-calidad", "series-alineadas", "series-pasos", "tiempos", "variacion", "vocabulario-metricas",
+  "busqueda-sin-tildes", "cobertura", "cohortes-por-defecto", "dinero", "escalones",
+  "leads-calidad", "series-pasos", "tiempos", "vocabulario-metricas",
 ];
 const raizDeLibCerrada = {
   create: (contexto) => ({

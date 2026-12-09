@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 
 import { confirmarArchivo, pedirSubida, urlParaVer } from "@/lib/archivos";
-import { AlmacenEnMemoria } from "@/lib/archivos/memoria";
+import { AlmacenEnMemoria } from "./helpers/almacen-en-memoria";
 import { MAX_BYTES } from "@/lib/archivos/reglas";
 import { archivos, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";

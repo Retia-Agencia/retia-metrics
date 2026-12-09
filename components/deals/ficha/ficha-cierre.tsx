@@ -38,7 +38,7 @@ export function FichaCierre({
       <Badge variant={TONO_DE_CIERRE[grupo]} title={nombreDelEscalon}>
         {textoDeCierre(grupo, dias)}
       </Badge>
-      <EnlaceAInfo seccion="escalera" etiqueta="Cómo cerró" href={hrefInfo} />
+      <EnlaceAInfo etiqueta="Cómo cerró" href={hrefInfo} />
     </div>
   );
 }

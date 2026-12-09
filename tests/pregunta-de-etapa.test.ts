@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   ETAPAS,
-  NOMBRE_DE_ETAPA,
-  NOMBRE_DE_PENDIENTE,
   TRANSICIONES,
   TRANSICIONES_PENDIENTE,
   transicion,
@@ -14,15 +12,14 @@ import {
 import {
   PREGUNTA_DE_ETAPA,
   actividadesQueNoMueven,
-  cambiaLaEtapa,
   gruposDeTransicion,
   gruposSinDueno,
-  queHace,
   respuestasDe,
   respuestasHacia,
   respuestasHaciaColumna,
   respuestasPorDestino,
   RESPUESTAS_SIN_DUENO,
+  type AccionDeRespuesta,
   type PreguntaDeEtapa,
   type Respuesta,
 } from "@/components/deals/pregunta-de-etapa";
@@ -200,42 +197,6 @@ describe("respuestasHacia: soltar en una columna del Kanban (ADR 0072 punto 2)",
   });
 });
 
-describe("respuestasPorDestino: Transición (ADR 0075)", () => {
-  it("explica todas las respuestas y nombra el mismo destino que su grupo", () => {
-    for (const etapa of ETAPAS) {
-      const grupos = respuestasPorDestino(etapa, "reagenda", true, ETAPAS);
-      for (const respuesta of respuestasDe(etapa, "reagenda", true)) {
-        const texto = queHace(etapa, "reagenda", respuesta, ETAPAS, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE);
-        expect(texto, `${etapa}/${respuesta.id}`).not.toBe("");
-        const grupo = grupos.destinos.find((candidato) => candidato.respuestas.includes(respuesta));
-        if (grupo) {
-          const nombre = grupo.destino === "ganado" ? "Ganado" : NOMBRE_DE_ETAPA[grupo.destino];
-          expect(texto, `${etapa}/${respuesta.id}`).toContain(nombre);
-        }
-      }
-    }
-    for (const accion of ["contacto", "nota"] as const) {
-      expect(queHace("atendido", null, accion, ETAPAS, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE)).not.toBe("");
-    }
-  });
-
-  it("Contacto dice lo que hace el motor, en toda etapa (A-52)", () => {
-    for (const etapa of ETAPAS) {
-      const texto = queHace(etapa, null, "contacto", ETAPAS, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE);
-      const destino = etapaTrasActividad(etapa, "contacto");
-      expect(texto, etapa).toContain(
-        destino === etapa ? "No cambia la etapa." : `El deal pasa a ${NOMBRE_DE_ETAPA[destino]}.`,
-      );
-    }
-    const texto = (etapa: EtapaDeal, tipo: "contacto" | "nota") =>
-      queHace(etapa, null, tipo, ETAPAS, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE);
-    expect(texto("potencial", "contacto")).toBe("Hablaste con el lead. El deal pasa a Contactado.");
-    expect(texto("calificado", "contacto")).toBe("Hablaste con el lead. No cambia la etapa.");
-    expect(texto("calificado", "nota")).toBe("Una nota en el historial. No cambia la etapa.");
-  });
-
-});
-
 describe("etapaTrasActividad: la regla de registrarActividad", () => {
   it("contacto lleva a Contactado desde las etapas de entrada y En gestión", () => {
     for (const etapa of ETAPAS) {
@@ -264,6 +225,25 @@ describe("etapaTrasActividad: la regla de registrarActividad", () => {
     ]);
   });
 });
+
+/** Segunda cuenta, escrita aparte de la pantalla, de si una respuesta cambia la etapa (ticket 176). */
+function cambiaLaEtapa(etapa: EtapaDeal, accion: AccionDeRespuesta): boolean {
+  switch (accion.tipo) {
+    case "mover":
+      return accion.a !== etapa;
+    case "retroceder":
+      return accion.destinos.length > 0;
+    case "abono":
+      return true;
+    case "actividad":
+      // Una actividad mueve con la regla del motor (`etapaTrasActividad`), no con las columnas.
+      return etapaTrasActividad(etapa, accion.actividad) !== etapa;
+    case "llamada":
+      // "Agendó" mueve a Agendado (salvo desde Agendado, donde limpia el pendiente); reprogramar y
+      // fallida dejan la MISMA etapa con un pendiente.
+      return accion.uso === "agendar" && etapa !== "agendado";
+  }
+}
 
 describe("gruposDeTransicion: guardián de 'Mover a' (ticket 176, decisión 1)", () => {
   // La regla única: si una respuesta cambia la etapa, va en "Mover a". El guardián recorre

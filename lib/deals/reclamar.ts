@@ -46,7 +46,7 @@ import type { OrigenOperativo } from "@/lib/crm/rastro";
  * (ADR 0042). Si el deal ya tenia dueño, `editarConRastro` no reescribiria nada, pero aqui se
  * rechaza antes con un mensaje claro.
  */
-export const esquemaReclamarDeal = z.object({
+const esquemaReclamarDeal = z.object({
   dealId: z.string().uuid("El deal no es válido."),
 });
 export type DatosReclamarDeal = z.input<typeof esquemaReclamarDeal>;

@@ -85,7 +85,7 @@ export async function listar<D extends DimensionGasto = DimensionGasto>(db: Db, 
  * El gasto PAID del programa es el que trae `area = 'paid'` o está colgado de un objeto de pauta
  * (ADR 0062): la misma condición que usa `coberturaDeGasto`, para que cobertura y suma no divergan.
  */
-export interface FilaGasto {
+interface FilaGasto {
   fecha: string;
   montoUsd: number;
   /** El `idMeta` del anuncio al que está colgado el gasto, o null si solo trae `area`. */
@@ -182,17 +182,13 @@ function armarGasto(crudos: readonly GastoCrudo[], tasas: TasasDelRango, cobertu
   return { filas, totalUsd, porAnuncio, porCuenta, trmEtiqueta: tasas.etiqueta, diasSinTrm: convertidos.diasSinTrm, cobertura };
 }
 
-/** Las cuentas de Meta del programa, por nombre: los renglones de «Por cuenta» y «Ver por Cuenta». Nunca de otro programa. */
-export async function cuentasDelPrograma(db: Db, programId: string): Promise<Array<{ id: string; nombre: string }>> {
-  return (await cuentasDeProgramas(db, [programId]))[0];
-}
-
 /**
- * Las cuentas de VARIOS programas en una lectura (438), una lista por programa en el orden pedido. Cada programa queda en
- * la memoria con la clave de `cuentasDelPrograma`. El orden por nombre es global y el reparto lo conserva.
+ * Las cuentas de Meta de VARIOS programas en una lectura (438), por nombre: los renglones de «Por cuenta» y «Ver por Cuenta».
+ * Una lista por programa en el orden pedido. Cada programa queda en la memoria con su clave, distinta de la de
+ * `cuentasDelPrograma` (`lib/catalogo/meta.ts`): esa trae otras columnas. El orden por nombre es global y el reparto lo conserva.
  */
 export async function cuentasDeProgramas(db: Db, programIds: readonly string[]): Promise<Array<Array<{ id: string; nombre: string }>>> {
-  return unaVezPorElemento(db, programIds, (programId) => claveDe("cuentasDelPrograma", programId), async (programas) => {
+  return unaVezPorElemento(db, programIds, (programId) => claveDe("cuentasDeProgramas", programId), async (programas) => {
     const filas = await db.select({ programId: cuentasPublicitarias.programId, id: cuentasPublicitarias.id, nombre: cuentasPublicitarias.nombre })
       .from(cuentasPublicitarias).where(inArray(cuentasPublicitarias.programId, programas))
       .orderBy(asc(cuentasPublicitarias.nombre), asc(cuentasPublicitarias.id));

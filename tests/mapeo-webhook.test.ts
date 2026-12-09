@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campoAgendaDeFuente, mapeoWebhookDesdeFuente } from "@/lib/ingesta/mapeo-webhook";
+import { mapeoWebhookDesdeFuente } from "@/lib/ingesta/mapeo-webhook";
 import { MapeoInvalidoError } from "@/lib/sheets/mapeo";
 
 /** El minimo que toda fuente webhook necesita desde el 117: que pregunta trae el correo. */
@@ -78,11 +78,6 @@ describe("mapeoWebhookDesdeFuente — precedencia y traduccion de vocabulario", 
 
     const enLaPlantilla = mapeoWebhookDesdeFuente(null, { ...CORREO, agenda: "Reserva tu llamada" });
     expect(enLaPlantilla.campoAgenda).toBe("Reserva tu llamada");
-  });
-
-  it("releer la agenda de un envio guardado no exige el correo (buscar llamada, 096)", () => {
-    expect(campoAgendaDeFuente({ agenda: "Agenda aquí tu entrevista" }, null)).toBe("Agenda aquí tu entrevista");
-    expect(campoAgendaDeFuente(null, null)).toBeUndefined();
   });
 
   it("los campos no promovidos (ingreso, motivo, urgencia...) no ensucian el mapeo del Envio", () => {

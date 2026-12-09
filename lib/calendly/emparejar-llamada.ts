@@ -30,7 +30,7 @@ import { normalizarEmail } from "@/lib/sheets/mapeo";
  */
 
 /** Un correo de un lead, tal como esta en `lead_contactos`. */
-export interface CorreoDeLead {
+interface CorreoDeLead {
   valor: string;
   /** Falso si entro unido por telefono y nadie lo confirmo (ADR 0035). */
   confirmado: boolean;

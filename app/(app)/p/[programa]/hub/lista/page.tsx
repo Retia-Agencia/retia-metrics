@@ -7,7 +7,7 @@ import { esAdministrador, veEquipoComercial, veLeadsDePauta } from "@/lib/auth/r
 import { nombreDeEtapa, urlDeLista } from "@/lib/queries/vista-metrica";
 import { capacidadParaMetrica, esListaDeVentas, METRICAS_FOTO_DE_HOY, proyectarListaSegunRol, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { esMetricaDeEmbudo, METRICAS_DE_EMBUDO_SIN_PERIODO } from "@/lib/queries/embudo-con-filas";
-import { ETIQUETA_DE_AREA } from "@/lib/atribucion/canal";
+import { NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
 import { NOMBRE_DE_ESCALON } from "@/lib/queries/escalera";
 import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, entradaDeLaUrl, listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, tipoDeLista } from "@/lib/queries/filtros-de-lista";
 import { fecha, fechaHoraEnBogota, hoyEnBogota, monto, num } from "@/lib/format";
@@ -161,7 +161,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
           {moneda ? <Badge variant="secondary">{moneda}</Badge> : null}
           {cohorte ? <Badge variant="secondary">Cohorte filtrada</Badge> : null}
           {soloCupo ? <Badge variant="secondary">Solo las que ocupan un cupo</Badge> : null}
-          {area ? <Badge variant="secondary">Área: {ETIQUETA_DE_AREA[area]}</Badge> : null}
+          {area ? <Badge variant="secondary">Área: {NOMBRE_DE_AREA[area]}</Badge> : null}
           {corteQuery ? <Badge variant="secondary">{busqueda.corte === "campana" ? "Campaña del corte" : busqueda.corte === "anuncio" ? "Anuncio del corte" : "Corte de pauta"}</Badge> : null}
           {calidad ? <Badge variant="secondary">Calidad: {calidad}</Badge> : null}
           {resultado ? <Badge variant="secondary">{`Resultado: ${ETIQUETA_DE_RESULTADO[resultado === "no_show" ? "no_show" : "show"]}`}</Badge> : null}

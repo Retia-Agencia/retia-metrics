@@ -76,7 +76,7 @@ export function periodoAnteriorDe(desde: string, hasta: string): { desde: string
 }
 
 /** Los pasos proactivos de una consulta (407, ADR 0135): solo los que la herramienta destino permite a este rol. */
-export function siguientesPasosDeMetrica(
+function siguientesPasosDeMetrica(
   contexto: Parameters<typeof consultarMetricaMcp.ejecutar>[0],
   entrada: z.infer<typeof entradaMetrica>,
   vista: { desde: string; hasta: string; haySiguiente: boolean; enlace: string },

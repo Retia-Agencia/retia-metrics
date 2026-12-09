@@ -76,7 +76,7 @@ import { TARJETAS_POR_PAGINA_DE_COLUMNA } from "@/lib/deals/tablero-por-columna"
  */
 
 /** Los avisos de una tarjeta. Cada uno se pinta con su `<Badge variant>` en la UI. */
-export interface AvisosDeTarjeta {
+interface AvisosDeTarjeta {
   /** Propiedades acumuladas que exige la etapa actual (rojo). */
   faltanALaEtapa: number;
   /** Compromiso Verbal con fecha limite de pago ya pasada (rojo). */
@@ -228,7 +228,7 @@ function nombreParaOrdenarSql() {
 }
 
 /** Una columna del tablero: la etapa y sus tarjetas. */
-export interface ColumnaKanban {
+interface ColumnaKanban {
   clave: ColumnaDelTablero;
   tarjetas: TarjetaDeal[];
   potencialUsd: number;
@@ -252,7 +252,7 @@ export function esNuevoPara(
     fila.ownerNovedadEn != null;
 }
 
-export const CAMPOS_DE_ORDEN_KANBAN = ["actividad", "creado", "nombre", "agenda"] as const;
+const CAMPOS_DE_ORDEN_KANBAN = ["actividad", "creado", "nombre", "agenda"] as const;
 
 export interface OrdenKanban {
   campo: (typeof CAMPOS_DE_ORDEN_KANBAN)[number];
@@ -293,8 +293,8 @@ const ordenSchema = z.object({
 const ORDEN_PREDETERMINADO = { campo: "actividad", sentido: "desc" } as const;
 
 const vistaSchema = z.enum(VISTAS_DEL_TABLERO);
-export const TAGS_DE_DEAL = ["por_reagendar", "seguimiento", "sin"] as const;
-export type TagDeDeal = (typeof TAGS_DE_DEAL)[number];
+const TAGS_DE_DEAL = ["por_reagendar", "seguimiento", "sin"] as const;
+type TagDeDeal = (typeof TAGS_DE_DEAL)[number];
 const tagSchema = z.enum(TAGS_DE_DEAL);
 
 /**

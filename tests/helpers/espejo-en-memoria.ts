@@ -1,4 +1,4 @@
-import type { Espejo } from "./espejo";
+import type { Espejo } from "@/lib/archivos/espejo";
 
 type Carpeta = { id: string; nombre: string; padreId: string };
 type Archivo = {

@@ -15,7 +15,7 @@ import { moldeDeCatalogo } from "./molde";
  */
 
 /** El unico esquema de la configuracion; crear y editar validan exactamente lo mismo. */
-export const esquemaCierreDeVentasWhatsapp = z.object({
+const esquemaCierreDeVentasWhatsapp = z.object({
   programId: z.string().uuid("Programa inválido."),
   activo: z.boolean(),
   // La misma regla que `reportes_whatsapp.destino`, sin el nulo: este envío no tiene grupo por defecto.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { administraGlobal, administraUsuarios, editaObjetivo, esAdministrador, leePrograma, manejaPauta, manejaPautaGlobal, marcaOnboarding, puedeAcceder, esRolValido, puedeSerMiembro, puedeTocarMembresia, trabajaLeads, trabajaContenido, puedeConfigurarOperaComoCloser, tieneAlcanceConfigurable, veDetalleTecnico, veEquipoComercial, veSoloLoBasicoDelLead, veTableroDelPrograma, configuraPrograma, type Rol } from "@/lib/auth/roles";
-import { VALOR_PROGRAMA_TODOS, navParaRol, programaDeRuta, queryHaciaElHub, rutaAlCambiarDePrograma, rutaInicial } from "@/lib/nav";
+import { VALOR_PROGRAMA_TODOS, navParaRol, programaDeRuta, rutaAlCambiarDePrograma, rutaInicial } from "@/lib/nav";
 import { authConfig } from "@/lib/auth/config";
 
 const sujeto = (rol: Rol | null | undefined, operaComoCloser = false) => ({ rol, operaComoCloser });
@@ -629,14 +629,6 @@ describe("el Hub reemplaza al Dashboard y a Metas (ticket 250, ADR 0086)", () =>
       expect(items.filter((i) => i.etiqueta === "Hub").map((i) => i.href)).toEqual(["/p/programa-a/hub"]);
       expect(items.some((i) => i.etiqueta === "Dashboard" || i.etiqueta === "Metas")).toBe(false);
     }
-  });
-
-  it("una query vieja conserva cada filtro y traduce la pestaña", () => {
-    expect(queryHaciaElHub({})).toBe("");
-    expect(queryHaciaElHub({ seccion: "pulso", rango: "mes" })).toBe("?seccion=hoy&rango=mes");
-    expect(queryHaciaElHub({ seccion: "operacion" })).toBe("?seccion=comercial");
-    expect(queryHaciaElHub({ seccion: "pauta", source: ["meta", "google"] })).toBe("?seccion=pauta&source=meta&source=google");
-    expect(queryHaciaElHub({ mes: "2026-09", vacio: undefined }, "objetivos")).toBe("?mes=2026-09&seccion=objetivos");
   });
 });
 

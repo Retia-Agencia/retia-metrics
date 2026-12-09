@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { armarMetasDelMes, leerMetasDelMes, moverMes, nombreDelMes, type CohorteParaMetas } from "@/lib/queries/metas";
+import { armarMetasDelMes, leerMetasDelMes, nombreDelMes, type CohorteParaMetas } from "@/lib/queries/metas";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -108,10 +108,8 @@ describe("146: cálculo puro de metas mensuales", () => {
     expect(Number.isFinite(resultado.compensacionSemanal!.porDia)).toBe(true);
   });
 
-  it("nombra y mueve meses sin Date ni Intl", () => {
+  it("nombra meses sin Date ni Intl", () => {
     expect(nombreDelMes("2026-09")).toBe("septiembre 2026");
-    expect(moverMes("2026-12", 1)).toBe("2027-01");
-    expect(moverMes("2026-01", -1)).toBe("2025-12");
   });
 });
 

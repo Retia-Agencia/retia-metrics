@@ -53,12 +53,8 @@ export const camposDeFiltrosDeLista = {
   paso: z.enum(["registro", "agenda", "show", "no_show", "venta", "pendiente"]).optional(),
 };
 
-const esquemaDeFiltros = z.object({
-  metrica: z.enum(METRICAS_DE_LISTA),
-  ...camposDeFiltrosDeLista,
-});
-
-export type FiltrosDeLista = z.infer<typeof esquemaDeFiltros>;
+export type FiltrosDeLista = { metrica: (typeof METRICAS_DE_LISTA)[number] }
+  & z.infer<z.ZodObject<typeof camposDeFiltrosDeLista>>;
 
 export function tipoDeLista({ metrica, source, medium, campaign, categoria }: FiltrosDeLista) {
   const tieneOrigen = source !== undefined || medium !== undefined || campaign !== undefined || categoria !== undefined;

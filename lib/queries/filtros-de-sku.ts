@@ -8,11 +8,6 @@ import { incluyendoAnulados } from "@/lib/queries/vigente";
 export const FILTROS_DE_SKU = ["nombre_del_sku", "sku"] as const;
 export type FiltroDeSku = (typeof FILTROS_DE_SKU)[number];
 
-export const PARAMETROS_DE_FILTROS_DE_SKU = {
-  nombre_del_sku: "sku_nombre",
-  sku: "sku",
-} as const satisfies Record<FiltroDeSku, "sku_nombre" | "sku">;
-
 export const camposMcpDeFiltrosDeSku = {
   nombre_del_sku: z.string().trim().min(1).max(300).optional(),
   sku: z.string().uuid().optional(),
@@ -64,14 +59,6 @@ export async function opcionesDeFiltrosDeSku(db: Db, programId: string): Promise
   };
 }
 
-/** Traduce el nombre público del MCP al campo de Alcance, exhaustivamente. */
-export function campoDeAlcanceParaFiltroDeSku(filtro: FiltroDeSku): keyof FiltrosDeSku {
-  switch (filtro) {
-    case "nombre_del_sku": return "nombreDeSku";
-    case "sku": return "skuId";
-  }
-}
-
 /**
  * Lo que una línea de deal debe cumplir para un filtro de SKU (512, 514): su SKU por nombre o por id y, con cohorte, ser
  * de un SKU de ese ciclo (con `soloCupo`, que además cuente como cupo). Todos los filtros casan en la MISMA línea: «Virtual
@@ -95,7 +82,7 @@ export function filtraPorSku(filtro: FiltroDeLinea | undefined): boolean {
 }
 
 /** El predicado de la línea sobre `skus` (unido a `deal_lineas` por SKU y programa). */
-export function condicionDeLaLinea(filtro: FiltroDeLinea): SQL | undefined {
+function condicionDeLaLinea(filtro: FiltroDeLinea): SQL | undefined {
   const nombres = valores(filtro.nombresDeSku);
   const ids = valores(filtro.skuIds);
   const cohortes = valores(filtro.cohorteIds);

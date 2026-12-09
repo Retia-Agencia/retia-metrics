@@ -210,7 +210,7 @@ type CamposDeSku = Partial<Omit<typeof skus.$inferInsert, "id" | "programId" | "
  * Escribe en un SKU solo los campos que cambian, con su rastro en `change_log`. No toca el espejo del ciclo: quien
  * la llama corre `sincronizarCiclo` al terminar (una vez por ciclo, no por SKU).
  */
-export async function actualizarSkuConRastro(
+async function actualizarSkuConRastro(
   tx: Db,
   actual: typeof skus.$inferSelect,
   valores: CamposDeSku,

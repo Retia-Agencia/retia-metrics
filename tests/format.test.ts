@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DatoOVacio } from "@/components/dato-o-vacio";
-import { abreviado, diaLegibleEnBogota, fecha, fechaDeInstanteEnBogota, horaDelDiaEnBogota, horaEnBogota, horaEnPunto, horaLegibleEnBogota, instanteDeBogota, isoEnBogota, monto, pct, pctDePuntos, razon, saldoEnUnaFrase, saldoLegible, usd } from "@/lib/format";
+import { abreviado, diaLegibleEnBogota, fecha, fechaDeInstanteEnBogota, horaDelDiaEnBogota, horaEnBogota, horaEnPunto, horaLegibleEnBogota, instanteDeBogota, isoEnBogota, monto, pct, pctDePuntos, rangoLegible, razon, saldoEnUnaFrase, saldoLegible, usd } from "@/lib/format";
 
 /**
  * Ticket 005 — la moneda va SIEMPRE al lado del numero y nunca se convierte
@@ -132,6 +132,12 @@ describe("fecha de calendario legible", () => {
   it("lo que no es una fecha se devuelve tal cual, sin inventar un dia", () => {
     expect(fecha("")).toBe("");
     expect(fecha("sin fecha")).toBe("sin fecha");
+  });
+
+  it("un rango repite el mes solo cuando cambia", () => {
+    expect(rangoLegible("2026-10-27", "2026-10-31")).toBe("27 al 31 oct");
+    expect(rangoLegible("2026-10-30", "2026-11-04")).toBe("30 oct al 4 nov");
+    expect(rangoLegible("2026-11-04", "2026-11-04")).toBe("4 nov");
   });
 });
 

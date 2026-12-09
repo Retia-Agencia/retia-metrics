@@ -10,5 +10,3 @@ export function origenDeLaApp(): string {
 export function urlDelRecurso(): string {
   return `${origenDeLaApp()}/api/mcp`;
 }
-
-export const issuer = origenDeLaApp;

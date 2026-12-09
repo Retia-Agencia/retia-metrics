@@ -11,7 +11,7 @@ import {
 } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 
-export interface AbonoDeStudent {
+interface AbonoDeStudent {
   id: string;
   lineaId: string;
   fecha: string;

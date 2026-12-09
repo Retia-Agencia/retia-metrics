@@ -1,4 +1,4 @@
-export const CLAVES_DE_PASO = [
+const CLAVES_DE_PASO = [
   "datos",
   "calendly",
   "fuente_principal",
@@ -12,9 +12,9 @@ export type ClaveDePaso = (typeof CLAVES_DE_PASO)[number];
 
 export const SECCIONES_DE_LA_FICHA = ["programa", "ventas", "integraciones"] as const;
 
-export type SeccionDeLaFicha = (typeof SECCIONES_DE_LA_FICHA)[number];
+type SeccionDeLaFicha = (typeof SECCIONES_DE_LA_FICHA)[number];
 
-export const SECCION_VIEJA_DE_LA_FICHA: Readonly<Record<string, SeccionDeLaFicha>> = {
+const SECCION_VIEJA_DE_LA_FICHA: Readonly<Record<string, SeccionDeLaFicha>> = {
   general: "programa",
   equipo: "programa",
   captacion: "integraciones",
@@ -35,7 +35,7 @@ export type HechosDeConfiguracion = {
   cuentasMeta: number;
 };
 
-export const PASOS_DE_CONFIGURACION: Record<
+const PASOS_DE_CONFIGURACION: Record<
   ClaveDePaso,
   {
     titulo: string;

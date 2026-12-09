@@ -33,7 +33,7 @@ export const MAPEO_ENVIO: Record<CampoEnvio, string | string[]> = {
  * `MapeoInvalidoError` en vez de adivinar. Es sobre la COLUMNA, no la celda: un parcial
  * abandonado antes del correo es un envio legitimo con la celda vacia.
  */
-export const OBLIGATORIOS_ENVIO: CampoEnvio[] = ["token", "correo", "fechaEnvio"];
+const OBLIGATORIOS_ENVIO: CampoEnvio[] = ["token", "correo", "fechaEnvio"];
 
 export interface OpcionesDeFuente {
   sourceId: string;

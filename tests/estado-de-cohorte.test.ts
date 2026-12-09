@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { columnasCohorteConEstado, estadoDeCohorte, estadoDeCohorteSql } from "@/lib/cohortes/estado";
+import { columnasCohorteConEstado, estadoDeCohorteSql } from "@/lib/cohortes/estado";
 import { cohorts, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { hoyEnBogota } from "@/lib/format";
@@ -32,12 +32,12 @@ afterAll(async () => cerrar());
 
 /**
  * El estado de una cohorte (futuro, activo, cerrado) se deduce de su ventana de ventas y nadie lo fija a mano
- * (ticket 376 B2). Por que es de base: la paridad entre `estadoDeCohorte` (TS) y `estadoDeCohorteSql` solo se
+ * (ticket 376 B2). Por que es de base: `estadoDeCohorteSql` solo se
  * ve ejecutando el SQL, y `cohorteActiva` lee la ventana de la tabla. Que la columna `estado` no exista la
  * guarda `esquema-cohorte.test.ts`; el EXCLUDE sin solape, `cohortes-sin-solape.test.ts`.
  */
 describe("estado deducido de la ventana de la cohorte", () => {
-  it("mantiene paridad TS/SQL en todos los bordes, incluido 23:30 en Bogota", async () => {
+  it("acierta en todos los bordes, incluido 23:30 en Bogota", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-21T04:30:00.000Z"));
     const hoy = hoyEnBogota();
@@ -75,7 +75,6 @@ describe("estado deducido de la ventana de la cohorte", () => {
     for (const fila of filas) {
       const caso = casos.find((c) => c.codigo === fila.codigo)!;
       expect(fila.estadoSql).toBe(caso.esperado);
-      expect(estadoDeCohorte(fila, hoy)).toBe(caso.esperado);
       expect(fila.estado).toBe(fila.estadoSql);
     }
   });

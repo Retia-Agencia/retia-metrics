@@ -234,9 +234,9 @@ export async function detallesDelDashboard(entrada: EntradaDeDetalles, db: Db = 
  * los del grupo con show.
  */
 export const CELDAS_DEL_COMPARATIVO = ["agendas", "shows", "grupo_citas", "cierres", "grupo_shows", "caja", "grupo_pendientes"] as const;
-export type CeldaDelComparativo = (typeof CELDAS_DEL_COMPARATIVO)[number];
+type CeldaDelComparativo = (typeof CELDAS_DEL_COMPARATIVO)[number];
 /** Por la clave de cada fila del comparativo (`users.id` o `historico:<texto>`). */
-export type DetallesDelComparativo = Record<string, Record<CeldaDelComparativo, DetalleDeCifra>>;
+type DetallesDelComparativo = Record<string, Record<CeldaDelComparativo, DetalleDeCifra>>;
 
 /**
  * Cada celda es la lista de ESE closer en esa métrica: el filtro por clave de toda lista, así que

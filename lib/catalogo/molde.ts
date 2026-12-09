@@ -46,7 +46,7 @@ export interface FilaCatalogo {
  * uso, asi que no debe poder borrarse. Contar solo lo vigente daria cero y ofreceria
  * borrar algo que la base no deja.
  */
-export interface Dependiente {
+interface Dependiente {
   /** La tabla que referencia este catalogo. */
   tabla: PgTable;
   /** La columna FK de esa tabla que apunta al `id` de este catalogo. */

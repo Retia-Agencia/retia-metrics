@@ -138,7 +138,7 @@ export const VOCABULARIO_PAUTA_SEMANAL = {
  * vocabulario (`VOCABULARIO_PAUTA_SEMANAL`) y no en `ClaveDeMetrica`: el Hub no las muestra, la Pauta sí. `gasto`,
  * `envios`, `pct_no_asistio` y `otras_campaignas` no son conceptos aparte (son una suma, otro concepto o un desglose).
  */
-export type ClaveDePauta =
+type ClaveDePauta =
   | "inversion" | "inversion_planeada" | "diferencia_plan" | "agendas_meta" | "costo_agenda_crm" | "costo_agenda_meta" | "cac" | "roas" | "profit" | "vendido_cohorte" | "ventas_cohorte"
   | "cpm" | "ctr" | "llegada_landing" | "conversion_landing" | "frecuencia";
 

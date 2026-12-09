@@ -61,7 +61,7 @@ export const MENSAJES: Record<CodigoReal, string> = {
   motivo: "Falta el motivo.",
 };
 type HechosEvaluables = PropiedadesDelDeal & Partial<HechosDelDeal>;
-export function cumpleDueno(h: Pick<PropiedadesDelDeal, "tieneDueno" | "esVentaDirecta">): boolean {
+function cumpleDueno(h: Pick<PropiedadesDelDeal, "tieneDueno" | "esVentaDirecta">): boolean {
   return h.tieneDueno || h.esVentaDirecta === true;
 }
 const CUMPLE: Record<CodigoReal, (h: HechosEvaluables, eximirHistorico?: boolean) => boolean> = {

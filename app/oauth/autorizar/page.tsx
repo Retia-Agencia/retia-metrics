@@ -8,7 +8,7 @@ import { etiquetaDeRol } from "@/lib/auth/roles";
 import { rolRealDeSesion, sesionEfectiva } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeAutorizar } from "@/lib/oauth/autorizar";
-import { issuer } from "@/lib/oauth/origen";
+import { origenDeLaApp } from "@/lib/oauth/origen";
 import { scopeConcedido } from "@/lib/oauth/scope";
 import { cancelarConexion, permitirConexion } from "./acciones";
 import { cargarDatosDeAutorizacion } from "@/lib/oauth/cargar-datos-de-autorizacion";
@@ -26,7 +26,7 @@ function redireccionDeError(error: ErrorDeAutorizar): string {
   url.searchParams.set("error", error.codigo);
   url.searchParams.set("error_description", error.message);
   if (error.state !== undefined) url.searchParams.set("state", error.state);
-  url.searchParams.set("iss", issuer());
+  url.searchParams.set("iss", origenDeLaApp());
   return url.toString();
 }
 

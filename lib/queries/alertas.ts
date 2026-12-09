@@ -42,7 +42,7 @@ export interface DatosDeAlertas {
   cohorteActivaId: string | null;
 }
 
-export interface DiaDeAlerta {
+interface DiaDeAlerta {
   dia: string;
   /** Fracción de cumplimiento (1 = 100 %); `null` si ese día no había nada esperado. */
   cumplimiento: number | null;

@@ -36,8 +36,3 @@ export const esquemaAbono = z.object({
     .uuid("Plataforma inválida."),
   comprobanteUrl: z.string().url("El comprobante debe ser una URL válida.").optional(),
 });
-
-/** Entrada de un abono (lo que el llamador escribe). */
-export type EntradaAbono = z.input<typeof esquemaAbono>;
-/** Abono ya validado y normalizado. */
-export type AbonoValidado = z.output<typeof esquemaAbono>;

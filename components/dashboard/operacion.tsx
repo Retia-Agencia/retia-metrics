@@ -6,13 +6,11 @@ import type { CifraDeMetrica } from "@/lib/metricas/cifra";
 import { Cifra, CifraConLista } from "@/components/cifra-con-lista";
 import { Escalera } from "@/components/dashboard/escalera";
 import { BarraApilada100, EmbudoDeBarras, LeyendaDeBarras } from "@/components/graficas/barras";
-import { EnlaceAInfo } from "@/components/hub/info-de-pagina";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { num, pct, usd } from "@/lib/format";
-import { ETIQUETA_CRITERIO_DE_CLOSER } from "@/lib/criterios-de-closer";
-import { AREAS, ETIQUETA_DE_AREA } from "@/lib/atribucion/canal";
+import { AREAS, NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
 import type {
   AreaEmbudoComercial,
   OrigenEmbudoComercial,
@@ -26,8 +24,8 @@ import {
   type DetallesDeOperacion,
   type DetallesDelDashboard,
 } from "@/lib/queries/vista-metrica";
-import { Caja, Tabla } from "@/components/dashboard/piezas";
-import { nombreCorto, nombreLargo, UNIVERSO_COMERCIAL } from "@/lib/vocabulario-metricas";
+import { Tabla } from "@/components/dashboard/piezas";
+import { nombreCorto, UNIVERSO_COMERCIAL } from "@/lib/vocabulario-metricas";
 import { CifraDeRazon } from "@/components/cifra-de-razon";
 import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA, type TipoDeCierre, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import type { CifrasPorTipoDeCita } from "@/lib/hub/cifras-por-tipo-de-cita";
@@ -55,26 +53,6 @@ const LEYENDA_DE_ETAPAS = [
   { etiqueta: "Se perdieron aquí", tono: "peligro" },
 ] as const;
 
-export function textoComisionPrograma(): string {
-  return "La comisión corresponde a cada SKU y su porcentaje se congela con el primer abono de la línea.";
-}
-
-/** Comparativo compacto que Hoy conserva; Comercial reúne estas cifras en su tabla de closers. */
-export function Comparativo({ vista, detalles, titulo = "¿Cómo va cada closer?" }: { vista: VistaDelDashboard; detalles?: DetallesDeOperacion["comparativo"]; titulo?: string; contexto?: string }) {
-  return <Card><CardHeader><CardTitle className="text-base">{titulo}</CardTitle><p className="text-xs text-muted-foreground">Citas y realizadas {ETIQUETA_CRITERIO_DE_CLOSER.quien_tomo_la_llamada}; ventas y comisión {ETIQUETA_CRITERIO_DE_CLOSER.dueno_del_deal}; lo que entró a caja {ETIQUETA_CRITERIO_DE_CLOSER.quien_registro_el_abono}.</p></CardHeader><CardContent>
-    {vista.comparativo.length === 0 ? <p className="text-sm text-muted-foreground">Nadie registró actividad en este rango.</p> : <div className="overflow-x-auto"><Tabla cabeceras={["Closer", nombreCorto("citas"), nombreCorto("asistencia"), nombreCorto("ventas"), nombreCorto("cierre_de_ventas"), nombreCorto("entro_a_caja")] }>
-      {vista.comparativo.map((fila) => {
-        const c = detalles?.[fila.clave];
-        return <tr key={fila.clave}><td className="py-2">{fila.closerId ?? "Sin closer"}</td><td className="cifra text-right"><Celda titulo={nombreLargo("citas")} detalle={c?.agendas}>{num(fila.agendas)}</Celda></td><td className="cifra text-right"><Celda titulo={nombreLargo("asistencia")} detalle={c?.grupo_citas}><CifraDeRazon razon={fila.razonShow} formato={pct} /></Celda></td><td className="cifra text-right"><Celda titulo={nombreLargo("ventas")} detalle={c?.cierres}>{num(fila.cierres)}</Celda></td><td className="cifra text-right"><Celda titulo={nombreLargo("cierre_de_ventas")} detalle={c?.grupo_shows}><CifraDeRazon razon={fila.razonCierre} formato={pct} /></Celda></td><td className="cifra text-right"><Celda titulo={nombreLargo("entro_a_caja")} detalle={c?.caja}><Caja caja={fila.caja} /></Celda></td></tr>;
-      })}
-    </Tabla></div>}
-  </CardContent></Card>;
-}
-
-function Titulo({ id, children, sinInfo = false }: { id: string; children: string; sinInfo?: boolean }) {
-  return <CardTitle className="flex items-center gap-1.5 text-base">{children}{sinInfo ? null : <EnlaceAInfo seccion={id} etiqueta={children} />}</CardTitle>;
-}
-
 function Celda({ titulo, detalle, children, cifra }: { titulo: string; detalle?: DetalleDeCifra | null; children: ReactNode; cifra?: CifraDeMetrica }) {
   if (cifra) return <Cifra cifra={cifra} tamano="celda">{children}</Cifra>;
   return <CifraConLista titulo={titulo} detalle={detalle ?? undefined}>{children}</CifraConLista>;
@@ -84,7 +62,7 @@ function Caminos({ vista, detalles, cifras }: { vista: VistaDelDashboard; detall
   const titulo = "¿Dónde se quedan y cuánto tardan?";
   const tiempo = new Map(vista.embudoEtapas.tiempoEnEtapa.map((fila) => [fila.etapa, fila.medianaDiasHabiles]));
   const detalle = (grupo: "pasos" | "siguen" | "perdidos", etapa: EtapaDelCamino) => detalles?.[grupo][etapa];
-  return <Card><CardHeader><Titulo id="etapas" sinInfo={!!cifras}>{titulo}</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Abiertos, aunque hayan vuelto a una etapa anterior. Se perdieron aquí: hoy en Cierre Perdido.</p> : null}</CardHeader><CardContent className="space-y-6">
+  return <Card><CardHeader><CardTitle className="text-base">{titulo}</CardTitle>{cifras ? <p className="text-xs text-muted-foreground">Abiertos, aunque hayan vuelto a una etapa anterior. Se perdieron aquí: hoy en Cierre Perdido.</p> : null}</CardHeader><CardContent className="space-y-6">
     <LeyendaDeBarras items={LEYENDA_DE_ETAPAS} />
     {vista.embudoEtapas.conversion.porCamino.map((camino) => <section key={camino.camino} className="space-y-3">
       <h3 className="font-medium">{camino.camino === "setter" ? "Camino del setter" : "Camino de la llamada"}</h3>
@@ -110,7 +88,7 @@ function RendimientoDelEquipo({ vista, cifras, citasSinResultado }: { cifras?: C
   // Con el filtro de closer, las demás filas saldrían en cero por el filtro, no por la realidad.
   const filas = vista.claveCloser ? vista.comparativo.filter((fila) => fila.clave === vista.claveCloser) : vista.comparativo;
   if (filas.length === 0) return null;
-  return <Card><CardHeader><Titulo id="closers" sinInfo={!!cifras}>{titulo}</Titulo>{cifras ? <p className="text-xs text-muted-foreground">Las tres tasas cuentan personas: quien tuvo dos citas cuenta una vez. Citas sin resultado cuenta citas. Las citas, llamadas y ventas de cada closer están en El día con el filtro de closer. Sin casos sale «—».</p> : null}</CardHeader><CardContent className="overflow-x-auto">
+  return <Card><CardHeader><CardTitle className="text-base">{titulo}</CardTitle>{cifras ? <p className="text-xs text-muted-foreground">Las tres tasas cuentan personas: quien tuvo dos citas cuenta una vez. Citas sin resultado cuenta citas. Las citas, llamadas y ventas de cada closer están en El día con el filtro de closer. Sin casos sale «—».</p> : null}</CardHeader><CardContent className="overflow-x-auto">
     <Tabla cabeceras={["Closer", nombreCorto("asistencia"), nombreCorto("cierre_de_ventas"), nombreCorto("cita_a_venta"), "Citas sin resultado"]}>
       {filas.map((fila) => {
         const cifrasFila = cifras?.find((c) => c.clave === fila.clave);
@@ -174,7 +152,7 @@ export function Operacion({
   const ventasSinLlamada = vistaEscalera?.principal.grupos.ventas_sin_llamada;
   const opciones = [{ clave: "todos", etiqueta: "Todos" }, { clave: "completo", etiqueta: "Formulario completo" }, { clave: "parcial", etiqueta: "Parcial" }] as const;
   const embudoCortado = areaEmbudo !== "todas" || origenEmbudo !== "todos";
-  const opcionesDeArea = [{ clave: "todas", etiqueta: "Todas" }, ...AREAS.map((area) => ({ clave: area, etiqueta: ETIQUETA_DE_AREA[area] }))] as const;
+  const opcionesDeArea = [{ clave: "todas", etiqueta: "Todas" }, ...AREAS.map((area) => ({ clave: area, etiqueta: NOMBRE_DE_AREA[area] }))] as const;
   return <section id="operacion" className="scroll-mt-4 space-y-4">
     {cifras ? null : <p className="text-xs text-muted-foreground">{UNIVERSO_COMERCIAL}</p>}
     {cifras ? <div className="space-y-3"><h3 className="text-lg font-semibold">El día</h3><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -188,7 +166,7 @@ export function Operacion({
           : <Cifra key={cifra.concepto} cifra={cifra} mostrarCobertura />)}
     </div><TablaDeTipos cifras={cifras} /></div> : null}
     {veEquipo ? <RendimientoDelEquipo vista={vista} citasSinResultado={citasSinResultado} cifras={cifras?.closers} /> : null}
-    {embudoComercial ? <Card><CardHeader><Titulo id="embudo" sinInfo={!!cifras}>¿Dónde se pierden?</Titulo></CardHeader><CardContent className="space-y-4">
+    {embudoComercial ? <Card><CardHeader><CardTitle className="text-base">¿Dónde se pierden?</CardTitle></CardHeader><CardContent className="space-y-4">
       <div className="space-y-2">
         {enlacesDeOrigen ? <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Origen del deal"><span className="mr-1 text-xs text-muted-foreground">Origen del deal</span>{opciones.map((opcion) => <Button key={opcion.clave} size="sm" variant={origenEmbudo === opcion.clave ? "default" : "outline"} nativeButton={false} render={<Enlace precarga="nunca" scroll={false} href={enlacesDeOrigen[opcion.clave]} />}>{opcion.etiqueta}</Button>)}</div> : null}
         {enlacesDeArea ? <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Área"><span className="mr-1 text-xs text-muted-foreground">Área</span>{opcionesDeArea.map((opcion) => <Button key={opcion.clave} size="sm" variant={areaEmbudo === opcion.clave ? "default" : "outline"} nativeButton={false} render={<Enlace precarga="nunca" scroll={false} href={enlacesDeArea[opcion.clave]} />}>{opcion.etiqueta}</Button>)}</div> : null}

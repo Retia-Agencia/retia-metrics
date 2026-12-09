@@ -277,7 +277,7 @@ pantallas en `components/`: la columna dice cuáles son de cada componente.
 | 6 · Students | `deals/estudiante.ts` | `estudiantes.ts`, `cohortes.ts` | `app/(app)/p/[programa]/students/` |
 | 7 · Origen y atribución | `atribucion/` (`canal.ts`, `emparejar.ts`, `link-de-captacion.ts`, `utm-del-envio.ts`), `deals/rellenar-origen.ts` | `origen-declarado.ts`, `registros-agendas-canal.ts`, `pauta-interina.ts` | `admin/areas-admin.tsx`, `pauta-interina.tsx`, `registros-agendas-canal.tsx` |
 | 8 · Pauta | ❌ `lib/pauta/` (119, 120) | ❌ | ❌ tab Campañas (125) |
-| 9 · Métricas y metas | `periodo.ts`, `variacion.ts`, `series-alineadas.ts`, `dias-habiles.ts`, `rangos.ts` | `dashboard.ts`, `vista-*.ts`, `metricas-*.ts`, `serie.ts`, `agregado-programas.ts`, `deals-contra-agendas.ts`, `ventanas-de-cohortes.ts` | `dashboard-programa.tsx`, `cifra-con-lista.tsx`, `selector-periodo.tsx`, `graficas/`, `deals-contra-agendas.tsx`, `variacion.tsx` |
+| 9 · Métricas y metas | `periodo.ts`, `dias-habiles.ts`, `rangos.ts` | `dashboard.ts`, `vista-*.ts`, `metricas-*.ts`, `serie.ts`, `agregado-programas.ts`, `deals-contra-agendas.ts`, `ventanas-de-cohortes.ts` | `dashboard-programa.tsx`, `cifra-con-lista.tsx`, `selector-periodo.tsx`, `graficas/`, `deals-contra-agendas.tsx`, `variacion.tsx` |
 | 10 · Configuración | `catalogo/` (el molde y una entidad por archivo: programas, cohortes, usuarios, fuentes, motivos, plataformas, enlaces de pago, recursos, áreas, canales) | `programas.ts`, `ficha-programa.ts`, `fuentes.ts`, `recursos.ts` | `admin/`, `programas-admin.tsx`, `cohortes-admin.tsx`, `usuarios-admin.tsx`, `catalogos-admin.tsx`, `resources/` |
 | 11 · Plataforma | `auth/` (roles, guardas, alcance, vista, revalidación), `db/`, `errors.ts`, `errors-zod.ts`, `format.ts`, `closers/identidad.ts` | `vigente.ts`, `nerd-stats.ts`, `bitacora.ts` | `app-sidebar.tsx`, `program-switcher.tsx`, `user-menu.tsx`, `ui/` |
 | 12 · Migración | `migracion/` (extractores, `importar.ts`, `deshacer.ts`), `sheets/` (lectura una vez) | `conciliacion-sheets.ts` | `app/(app)/ajustes/migracion/` |
@@ -443,9 +443,9 @@ la §4.1.
 
 | Pantalla | Ruta | Componente | Qué es | Estado |
 |---|---|---|---|---|
-| **Mi espacio** | `/mi-espacio` | 3, 10 | el perfil y lo de la persona según su rol (179): closer, sus pendientes, deals, llamadas y students; gerente, lo que tiene por decidir; paid trafficker, sus canales. `/mi-dia` y `/perfil` redirigen aquí hasta después del 10-oct | ✅ |
+| **Mi espacio** | `/mi-espacio` | 3, 10 | el perfil y lo de la persona según su rol (179): closer, sus pendientes, deals, llamadas y students; gerente, lo que tiene por decidir; paid trafficker, sus canales. `/perfil` redirige aquí; `/mi-dia` se borró el 9-dic, sin visitas | ✅ |
 | **Inbox** | `/p/<programa>/inbox` | 3 | lo sin dueño (Setteo ordenado), llamadas sueltas, "se perdió en el Calendly" y lo que necesita atención | ✅ |
-| **Hub** | `/p/<programa>/hub` y `/hub` ("todos") | 8, 9 | reemplazó al Dashboard y a Metas (ADR 0086): cuatro pestañas por `?seccion=` (Comercial, Dinero, Pauta, Objetivos; `SECCIONES_DEL_HUB` en `lib/nav.ts:29`, ADR 0146); un programa o "todos los programas" (solo lo sumable), cada cifra abre su lista (`.../hub/lista`). Las rutas viejas `dashboard`, `metas` y `/ajustes/canales` redirigen aquí | ✅ |
+| **Hub** | `/p/<programa>/hub` y `/hub` ("todos") | 8, 9 | reemplazó al Dashboard y a Metas (ADR 0086): cuatro pestañas por `?seccion=` (Comercial, Dinero, Pauta, Objetivos; `SeccionDelHub` en `lib/nav.ts`, ADR 0146); un programa o "todos los programas" (solo lo sumable), cada cifra abre su lista (`.../hub/lista`). `/ajustes/canales` redirige aquí; `dashboard` y `metas` se borraron el 9-dic, sin visitas | ✅ |
 | **Leads** | `/p/<programa>/leads` y `/leads/<id>` | 1 | la base de personas del programa, con o sin deal, y su ficha | ✅ · falta buscador por texto |
 | **Deals** | `/p/<programa>/deals` y `/deals/<id>` | 2 | Kanban por etapas y la ficha del deal | ✅ · vista tabla pendiente |
 | **Calls** | `/p/<programa>/calls` | 4 | llamadas de hoy y próximas, sin resultado, sueltas | ✅ |
@@ -596,7 +596,7 @@ paginación e ids porque pertenecen al programa anterior.
   (`desglosesDelResumen`): por closer (agrupado por `claveDeCloser`, ADR 0030), por etapa y por antigüedad
   (0-7, 8-30, 31-90, >90 días desde la fecha de la fila hasta hoy en Bogotá; lo futuro cuenta 0).
 - Paso 2, la **lista**: `/p/[programa]/hub/lista?metrica=caja|agendas|shows|cierres|leads&periodo=custom&a_desde…&b_hasta[&closer=<sha256>][&moneda=USD][&pagina=N]`
-  (la vieja `dashboard/lista` redirige; el enlace lo arma solo `urlDeLista`),
+  (el enlace lo arma solo `urlDeLista`),
   paginada en el servidor (50 por página, más antiguas primero), con el total arriba y los filtros como
   chips. El closer viaja como código opaco (sha256 de su forma normalizada); un código desconocido da 404,
   nunca ensancha al programa entero. Un abono, una llamada o un lead sin deal sale sin enlace, no se descarta.
@@ -634,13 +634,9 @@ paginación e ids porque pertenecen al programa anterior.
   de su venta. Sin actividad desde la cual contar, A cae a Hoy con aviso; sin anterior B es nulo, nunca una
   ventana inventada. Bajo el filtro Cohorte va una línea con sus fechas de venta y la primera y la última venta
   reales (`lib/hub/linea-de-cohorte.ts`); la lista detrás de cada cifra recibe `cohorte` (`urlDeLista`).
-- `lib/variacion.ts`: `{ actual, anterior, delta, deltaPct }`; `deltaPct` es una fracción y vale `null`
-  con base cero. Base negativa usa su magnitud. `Variacion` pinta `358 → 4 · −354 · −99%`, con `cifra`,
-  `num`/`pct`, menos tipográfico y `—` con base cero. `porcentajeConBase(cantidad, base)` escribe
-  `50% de 12`; con base cero escribe `—`. El signo no decide un tono de éxito o peligro.
-- `pivotarSerie` (`lib/series-alineadas.ts`) exige programa, rechaza filas ajenas, suma por día y valor
-  de dimensión y rellena huecos con cero.
-- Tests: `periodo.test.ts`, `variacion.test.ts`, `series-alineadas.test.ts`, `vista-dashboard.test.ts`
+- El cambio de una cifra contra su referencia lo escribe `armarCifra` (`lib/metricas/cifra.ts`) y lo pinta
+  `CambioDeCifra`: cantidad y %, o puntos en una tasa; `—` con base cero. El signo no decide un tono de éxito o peligro.
+- Tests: `periodo.test.ts`, `cifra-de-metrica.test.ts`, `vista-dashboard.test.ts`
   y el borde de página en `paginas.test.ts`.
 
 **Contrato de gráficas (ADR 0091):** toda gráfica usa `components/graficas/`, nunca ECharts directo. Línea expresa

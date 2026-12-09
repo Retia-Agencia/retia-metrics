@@ -5,7 +5,6 @@ import type { EntradaCatalogo } from "./registro";
 import {
   borrarItemSiNoSeUsoComo,
   crearItemComo,
-  definicionDeCatalogo,
   desactivarItemComo,
   editarBooleanoItemComo,
   reactivarItemComo,
@@ -30,21 +29,6 @@ import {
  * tests sobre PGlite sin Neon. El archivo NO lleva `"use server"`: es logica pura
  * que las server actions (`app/(app)/ajustes/catalogos/acciones.ts`) envuelven.
  */
-
-/**
- * Lista los items de un catalogo (activos e inactivos).
- *
- * Un catalogo COMPARTIDO (hoy solo las plataformas de pago) lo lee tambien un closer;
- * el resto sigue siendo de administracion. La pregunta se le hace al registro, no se
- * escribe un rol a mano en la pantalla: asi el developer entra por `requireRole`
- * (ADR 0025) y agregar un catalogo compartido no toca este archivo.
- */
-export async function listarItems(db: Db, slug: string): Promise<FilaCatalogo[]> {
-  const def = definicionDeCatalogo(slug);
-  if (def.compartidoConClosers) await requireRole("gerente", "closer");
-  else await requireRole("gerente");
-  return def.fabrica(db).listar();
-}
 
 /** Crea un item. Solo gerente. La entrada se valida con el esquema del catalogo. */
 export async function crearItem(

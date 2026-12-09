@@ -37,12 +37,12 @@ import {
  * resultado. Esconder un boton no es seguridad.
  */
 
-export interface ProgramaOpcion {
+interface ProgramaOpcion {
   id: string;
   nombre: string;
 }
 
-export interface ItemCatalogo {
+interface ItemCatalogo {
   id: string;
   nombre: string;
   activo: boolean;

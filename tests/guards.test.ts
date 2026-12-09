@@ -188,19 +188,3 @@ describe("la vista estrecha la guarda (ticket 028)", () => {
     await expect(requireRole("closer")).rejects.toBeInstanceOf(AuthorizationError);
   });
 });
-
-describe("GET /api/me — cualquier usuario autenticado", () => {
-  it("el closer solo obtiene sus propios datos", async () => {
-    auth.mockResolvedValue(sesionCloser);
-    const { GET } = await import("@/app/api/me/route");
-    const res = await GET();
-    expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toMatchObject({ id: "u-2", rol: "closer" });
-  });
-
-  it("sin sesion recibe 401", async () => {
-    auth.mockResolvedValue(undefined);
-    const { GET } = await import("@/app/api/me/route");
-    expect((await GET()).status).toBe(401);
-  });
-});

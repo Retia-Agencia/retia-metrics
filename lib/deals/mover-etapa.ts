@@ -987,7 +987,7 @@ export async function etapaALaQueVuelve(tx: Db, dealId: string): Promise<EtapaDe
   return fila?.de ?? "compromiso_verbal";
 }
 
-export async function etapaAntesDeCompromiso(tx: Db, dealId: string): Promise<EtapaDeal | null> {
+async function etapaAntesDeCompromiso(tx: Db, dealId: string): Promise<EtapaDeal | null> {
   const [fila] = await tx
     .select({ de: dealEtapaHistorial.de })
     .from(dealEtapaHistorial)

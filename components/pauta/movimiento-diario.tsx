@@ -31,7 +31,7 @@ import { VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
  * suma cada celda), así que no vuelve a contar nada; solo las agendas de Meta, que la tabla da por semana, se leen
  * por tramo con el mismo `costoPorAgendaDeVentana`. Toda serie abre su explicación al hacer clic en un punto.
  */
-export const CLAVE_GRAFICA_DIARIA = "pauta-diaria";
+const CLAVE_GRAFICA_DIARIA = "pauta-diaria";
 const UNIDADES_DE_LA_GRAFICA = ["inversion", "cupos", "plata"] as const;
 const PASOS_DE_LA_GRAFICA = ["dia", "semana"] as const;
 /** Más tramos que esto no se piden a Meta uno por uno: la serie de agendas de Meta se omite y la gráfica lo dice. */

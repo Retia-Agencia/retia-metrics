@@ -18,7 +18,7 @@ import {
  * `cargarEntradaDelEmbudo`): la lista no tiene un filtro propio que pueda discrepar. Los ids
  * no viajan en la URL; la lista se recalcula con la métrica, la etapa (o el paso) y el rango.
  */
-export const METRICAS_DE_EMBUDO = [
+const METRICAS_DE_EMBUDO = [
   "etapa_entraron",
   "etapa_paso",
   "etapa_siguen",

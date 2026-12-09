@@ -12,12 +12,12 @@ import { CONEXION_TIMEOUT_MS } from "@/lib/tiempos";
  * `consultar_datos` simplemente no se registra (`lib/mcp/herramientas/datos.ts`).
  */
 
-export const USUARIO_DE_LECTURA = "mcp_lectura_login";
+const USUARIO_DE_LECTURA = "mcp_lectura_login";
 /** Conexiones de ESTE proceso para el MCP analítico. Se suman al tope de la app (AGENTS.md › Contratos, ticket 441). */
-export const MAX_CONEXIONES_DE_LECTURA = 2;
+const MAX_CONEXIONES_DE_LECTURA = 2;
 export const TOPE_DE_LA_CONSULTA_MS = 5_000;
 
-export interface CampoDeResultado {
+interface CampoDeResultado {
   nombre: string;
   /** OID de Postgres del tipo de la columna. */
   tipo: number;

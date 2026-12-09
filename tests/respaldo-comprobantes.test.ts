@@ -2,8 +2,8 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 
-import { AlmacenEnMemoria } from "@/lib/archivos/memoria";
-import { EspejoEnMemoria } from "@/lib/archivos/espejo-memoria";
+import { AlmacenEnMemoria } from "./helpers/almacen-en-memoria";
+import { EspejoEnMemoria } from "./helpers/espejo-en-memoria";
 import { respaldarComprobantes } from "@/lib/archivos/respaldo";
 import { abonos, archivos, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";

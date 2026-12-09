@@ -29,7 +29,7 @@ export interface CifrasDePeriodo {
   comisionUsd: number;
 }
 
-export interface DetallesDeMisMetricas {
+interface DetallesDeMisMetricas {
   agendas: DetalleDeCifra;
   shows: DetalleDeCifra;
   noShows: DetalleDeCifra;

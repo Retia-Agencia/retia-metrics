@@ -31,12 +31,6 @@ async function insertarParOauth(db: Db, entrada: {
   return { accessToken: acceso.valor, refreshToken: refresh.valor, scope: entrada.scope };
 }
 
-export async function emitirParOauth(db: Db, entrada: {
-  userId: string; clientId: string; resource: string; scope: McpScope; codigoId: string; ahora?: Date;
-}) {
-  return db.transaction((tx) => insertarParOauth(tx, entrada));
-}
-
 export async function consumirCodigoYEmitirParOauth(db: Db, entrada: {
   codigoId: string; userId: string; clientId: string; resource: string; scope: McpScope; ahora?: Date;
 }) {

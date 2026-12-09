@@ -46,11 +46,11 @@ import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
  */
 
 /** El valor por defecto de `programs.dias_para_madurar` (352, C-17): cada programa lleva el suyo. */
-export const DIAS_PARA_MADURAR = 30;
+const DIAS_PARA_MADURAR = 30;
 export const UMBRAL_SIN_MARCAR = 0.1;
 
 /** Los dias de madurez del programa; sin fila (programa inexistente) cae al valor por defecto. */
-export async function diasParaMadurarDe(db: Db, programId: string): Promise<number> {
+async function diasParaMadurarDe(db: Db, programId: string): Promise<number> {
   return unaVezPorSolicitud(db, claveDe("diasParaMadurar", programId), async () => {
     const [fila] = await db.select({ dias: programs.diasParaMadurar }).from(programs).where(eq(programs.id, programId));
     return fila?.dias ?? DIAS_PARA_MADURAR;
@@ -258,7 +258,7 @@ export function tasasDelAlcance(grupo: GrupoDeCitas, claveCloser: string | null 
  * Lee las citas del programa en el rango, de deals vigentes y no cortesía, con la clave del closer
  * resuelta como en el comparativo (la FK `closer_user_id`).
  */
-export async function leerCitasDelGrupo(
+async function leerCitasDelGrupo(
   db: Db,
   { programId, rango, cohorteId, nombreDeSku, skuId, area, corte }: { programId: string; rango: Rango; cohorteId?: string | null; nombreDeSku?: string | null; skuId?: string | null; area?: "paid"; corte?: CortePauta | null },
 ): Promise<CitaParaTasas[]> {

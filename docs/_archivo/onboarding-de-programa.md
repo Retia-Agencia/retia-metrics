@@ -129,8 +129,8 @@ se habilita solo con los exigidos en verde. Al activar, `revalidarNav()` (ya exi
 
 La tarjeta "Fuera de esta pestaña" se borra: ya no hay afuera. `?seccion=ventas` conserva su nombre porque lo enlazan
 el Hub, `components/dashboard/alertas.tsx:26` y `components/pauta/cumplimiento.tsx:58`. Las secciones viejas
-(`general`, `equipo`, `captacion`) se traducen con un mapa, el mismo molde que `SECCION_VIEJA_EN_EL_HUB` en
-`lib/nav.ts:33`, para que ningún enlace guardado se rompa.
+(`general`, `equipo`, `captacion`) se traducen con un mapa, `SECCION_VIEJA_DE_LA_FICHA` en
+`lib/programas/configuracion.ts`, para que ningún enlace guardado se rompa.
 
 Por qué tres y no dos: Ventas tiene cuatro tarjetas con tablas editables; fundida en Programa, la pestaña se vuelve un
 scroll largo y "lo principal nunca plegado" (contrato de `docs/structure.md` §9) deja de cumplirse. Si Mani prefiere

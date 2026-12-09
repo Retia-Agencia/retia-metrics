@@ -5,7 +5,7 @@ interface FilaConSaldo {
   saldo: Pick<SaldoDeDeal, "moneda" | "abonado" | "saldo" | "sinSaldoPorque"> | null;
 }
 
-export interface TotalDeStudentsPorMoneda {
+interface TotalDeStudentsPorMoneda {
   moneda: string;
   recaudado: number;
   porCobrar: number;

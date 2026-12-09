@@ -2,7 +2,7 @@ import { fechaCorta, NOMBRES_DE_MES } from "@/lib/format";
 import type { PeriodoResuelto } from "@/lib/periodo";
 
 /** El periodo dicho como complemento de frase: "en octubre", "hoy", "entre el 1-oct y el 9-oct". */
-export function periodoEnFrase(periodo: PeriodoResuelto): string {
+function periodoEnFrase(periodo: PeriodoResuelto): string {
   const { a, preset } = periodo;
   if (preset === "hoy") return "hoy";
   if (preset === "ayer") return "ayer";

@@ -28,7 +28,7 @@ export type EstadoSuscripcion =
   | { tipo: "deshabilitada"; estado: string }
   | { tipo: "eventos_incompletos"; faltan: string[] };
 
-export interface CitaSinLlamada {
+interface CitaSinLlamada {
   uuidInvitado: string;
   nombre: string | null;
   correo: string | null;

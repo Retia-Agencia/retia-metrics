@@ -46,7 +46,7 @@ function comoEsquemaOLista(valor: unknown): unknown {
  * `definitions` son nombres (un campo puede llamarse `required`, `type` o `enum`); solo sus valores son esquemas. Las
  * demás llaves, como `default`, `examples` o `description`, se copian tal cual.
  */
-export function esquemaQueSoloDescribe<T>(esquema: T): T {
+function esquemaQueSoloDescribe<T>(esquema: T): T {
   if (!esObjeto(esquema)) return esquema;
   const salida: Objeto = {};
   for (const [clave, valor] of Object.entries(esquema)) {

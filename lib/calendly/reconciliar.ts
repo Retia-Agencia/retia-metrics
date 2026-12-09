@@ -94,11 +94,6 @@ export async function alarmasCalendlyDe(
   return resultado;
 }
 
-/** Wrapper de un programa; conserva el contrato publico anterior. */
-export async function alarmasCalendly(db: Db, programId: string, ahora: Date = new Date()): Promise<AlarmasCalendly> {
-  return (await alarmasCalendlyDe(db, [programId], ahora)).get(programId)!;
-}
-
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 const enTransaccion = <T>(db: Db, fn: (tx: Db) => Promise<T>) =>
   (db as unknown as Transaccion).transaction(fn);

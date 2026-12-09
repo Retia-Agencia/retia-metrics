@@ -5,7 +5,6 @@ import { pendientesDelCloserEnPrograma, tipoDePendientePedido } from "@/lib/mi-e
 import { opcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { resolverPeriodo } from "@/lib/periodo";
 import { grupoDeCitas, tasasDelAlcance } from "@/lib/queries/tasas-del-grupo";
-import { razonVacia } from "@/lib/cobertura";
 
 type Busqueda = Record<string, string | string[] | undefined>;
 
@@ -93,5 +92,3 @@ export async function cargarDatosDeMiDia(db: Db, entrada: EntradaDeMiDia) {
     },
   };
 }
-
-export type DatosDeMiDia = Awaited<ReturnType<typeof cargarDatosDeMiDia>>;
