@@ -1,12 +1,12 @@
-import { corteSinElCanalMeta, corteSinDetalleDeHoy, esCanalSinGasto, ROTULO_COSTO_NO_DISPONIBLE, ROTULO_GASTO_SOLO_META, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
+import { esCanalSinGasto, ROTULO_COSTO_NO_DISPONIBLE, ROTULO_GASTO_SOLO_META, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import { Badge } from "@/components/ui/badge";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { db } from "@/lib/db";
-import { cop, horaDelDiaEnBogota, horaLegibleEnBogota } from "@/lib/format";
+import { cop, horaLegibleEnBogota } from "@/lib/format";
+import type { LecturasDeResultadosDePauta } from "@/lib/hub-programa/cargar-datos-de-pauta";
 import { ROTULO_DE_TONO } from "@/lib/metricas/cifra";
 import { cifrasDelSemaforo } from "@/lib/semaforo/cifras-del-semaforo";
-import { semaforoDelPrograma, type MetricaSemaforo } from "@/lib/semaforo/semaforo";
+import type { MetricaSemaforo } from "@/lib/semaforo/semaforo";
 
 function costo(valor: number | null): string {
   return valor === null ? "Sin costo" : cop(valor);
@@ -21,20 +21,19 @@ function Trayectoria({ puntos }: { puntos: MetricaSemaforo["trayectoria"] }) {
  * "¿Cómo va el costo por agenda hoy?" (419 paso 3, diseño §4.2): cuatro Cifras que arma el servidor. El costo y su
  * color son los del semáforo y del reporte de WhatsApp; debajo, la trayectoria del día, la racha y las notas.
  */
-export async function SemaforoDelPrograma({ programId, programa, comparar = false, corte }: {
-  programId: string;
+export function SemaforoDelPrograma({ datos, programa, comparar = false, corte }: {
+  /** La lectura del semáforo (la hace el cargador de la página); `null` cuando el corte no tiene detalle de hoy. */
+  datos: LecturasDeResultadosDePauta["semaforo"];
   programa?: string;
   /** Solo si se pidió comparar en la página: "Ayer a esta hora". */
   comparar?: boolean;
   corte?: CorteResuelto | null;
 }) {
-  if (corte && corteSinDetalleDeHoy(corte)) return <Card>
+  if (!datos) return <Card>
     <CardHeader><CardTitle>¿Cómo va el costo por agenda hoy?</CardTitle></CardHeader>
     <CardContent><p className="text-sm text-muted-foreground">{esCanalSinGasto(corte) ? ROTULO_GASTO_SOLO_META : ROTULO_COSTO_NO_DISPONIBLE}</p></CardContent>
   </Card>;
-  const ahora = new Date();
-  const tipo = horaDelDiaEnBogota(ahora) >= 18 ? "cierre" : "dia";
-  const metrica = await semaforoDelPrograma(db, { programId, ahora, tipo, corte: corteSinElCanalMeta(corte) });
+  const { metrica, tipo, ahora } = datos;
   const cifras = cifrasDelSemaforo({ metrica, tipo, hora: horaLegibleEnBogota(ahora), comparar, programa, corte });
   const problemas = metrica.notas.filter((nota) => nota.tipo === "problema");
 

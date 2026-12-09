@@ -51,6 +51,12 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+// `after` solo existe dentro de una solicitud de Next: el Hub de Pauta lo usa para refrescar el día en curso de Meta.
+vi.mock("next/server", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/server")>(),
+  after: vi.fn(),
+}));
+
 const redirect = vi.fn();
 const permanentRedirect = vi.fn();
 const notFound = vi.fn();
@@ -147,6 +153,26 @@ vi.mock("@/lib/queries/embudo-comercial", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/embudo-comercial")>(),
   cargarEmbudoComercial: vi.fn(async () => []),
 }));
+// Las páginas del Hub arrancan la carga de su cuerpo sin esperarla (`CuerpoDelHub` la espera dentro de su <Suspense>). Aquí la
+// carga arranca al esperarla, no al llamar la página: así cada prueba ve las lecturas del cuerpo solo cuando ejecuta el cuerpo
+// (`renderizar`), como cuando eran del render. Pauta lee la base por sus lecturas propias: aquí solo importa con qué props se
+// arma su sección, así que se entrega sin ellas.
+vi.mock("@/lib/hub-programa/cargar-datos-de-pauta", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/hub-programa/cargar-datos-de-pauta")>();
+  return {
+    ...real,
+    cargarDatosDeLaPantallaDelHub: (...args: Parameters<typeof real.cargarDatosDeLaPantallaDelHub>) => {
+      let carga: ReturnType<typeof real.cargarDatosDeLaPantallaDelHub> | undefined;
+      const cargar = () => carga ??= args[1].seccion === "pauta"
+        ? Promise.resolve({ seccion: "pauta", vista: "resultados" } as never)
+        : real.cargarDatosDeLaPantallaDelHub(...args);
+      return {
+        then: (alExito: never, alFallo: never) => cargar().then(alExito, alFallo),
+        catch: () => Promise.resolve(undefined),
+      };
+    },
+  };
+});
 const cargarDatosDelHubDeTodos = vi.fn(async () => ({}));
 const contextosDelHubDeTodos = vi.fn(async (_db: unknown, entrada: { programas: { id: string }[] }) => ({
   elegido: entrada.programas[0]!,

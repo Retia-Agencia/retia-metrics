@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { ComparativoPorPrograma } from "@/components/hub/comparativo-por-programa";
 import { CuerpoDelHub } from "@/components/hub/cuerpo-del-hub";
 import { EsqueletoDelHub, EsqueletoDelNorte } from "@/components/hub/esqueleto-del-hub";
@@ -18,7 +19,8 @@ import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
 import { cifrasDeTotalesDePauta } from "@/lib/hub/cifras-de-pauta-de-todos";
 import { sumarCifrasDeProgramas, type ConceptoSumableDeTodos } from "@/lib/hub/cifras-de-todos";
-import { cargarDatosDelHubDeTodos, contextosDelHubDeTodos, type DatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
+import { cargarDatosDeLaPantallaDelHub } from "@/lib/hub-programa/cargar-datos-de-pauta";
+import { cargarDatosDelHubDeTodos, contextosDelHubDeTodos, entradaDelProgramaDeTodos, type DatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
 import { COHORTE_ACTIVA, filtrosDeTodos, type FiltrosDeTodos } from "@/lib/hub-todos/filtros";
 import { queryDePeriodo, urlDeListaTodos } from "@/lib/hub-todos/navegacion";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
@@ -26,6 +28,7 @@ import { origenDeLaPagina } from "@/lib/navegacion/volver";
 import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, RUTA_HUB_TODOS, rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
 import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
+import { sincronizarPautaDesdeElHub } from "@/lib/pauta/dia-en-curso";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { parsearPeriodoUrl, periodoPorDefectoDelHub, resolverPeriodo } from "@/lib/periodo";
 
@@ -79,6 +82,15 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
   const contextosPendientes = sinProgramas ? null : contextosDelHubDeTodos(db, entrada);
   const datosPendientes = contextosPendientes ? cargarDatosDelHubDeTodos(db, entrada, contextosPendientes) : null;
   datosPendientes?.catch(() => undefined);
+  // Abrir Pauta refresca el día en curso de Meta si la última sincronización ya envejeció. Corre después de la respuesta;
+  // si la carga falló, no hay con qué decidir y no sincroniza.
+  if (seccion === "pauta" && datosPendientes) {
+    after(async () => {
+      const datos = await datosPendientes.catch(() => null);
+      if (datos?.seccion !== "pauta") return;
+      await sincronizarPautaDesdeElHub(db, { ultimaSincronizacion: datos.elegido.datos.ultimaSincronizacion?.inicio ?? null, ahora: datos.elegido.datos.ahora });
+    });
+  }
   const contextos = contextosPendientes ? await contextosPendientes : null;
   const periodo = contextos
     ? contextos.bases.find(({ programa }) => programa.id === contextos.elegido.id)!.contexto.periodo
@@ -207,15 +219,13 @@ async function Contenido(p: {
           programa={detalle.programa}
           busqueda={p.busqueda}
           corte={null}
-          seccion={p.seccion}
           hoy={p.hoy}
           ventanaRitmo={datos.ventanaRitmo}
-          entradaDeVista={detalle.entradaDeVista}
           contexto={detalle.contexto}
-          datosDeObjetivos={detalle.datosDeObjetivos}
+          datosPendientes={cargarDatosDeLaPantallaDelHub(db, entradaDelProgramaDeTodos(
+            { rol: p.rol, busqueda: p.busqueda, hoy: p.hoy, origen: p.origen }, datos.ventanaRitmo, detalle, p.seccion,
+          ), detalle.datos)}
           origen={p.origen}
-          configurar={null}
-          datosCargados={detalle.datos}
           norte={<Suspense fallback={<EsqueletoDelNorte />}><VamosALlegar programa={detalle.programa} hoy={p.hoy} origen={p.origen} conListas={veEquipoComercial(p.rol)} configurar={null} /></Suspense>}
         />
       </section>

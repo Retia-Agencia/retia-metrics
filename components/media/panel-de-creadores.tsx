@@ -5,7 +5,7 @@ import { crearLinkFijoAccion } from "@/app/(app)/media/acciones";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { DialogoDeMedia, Etiqueta, campoSelect, copiar, useAccionDeMedia } from "./dialogo-de-media";
-import type { CreadorConLinksVista, OpcionesDeMedia } from "./tipos";
+import type { CreadorConLinksVista, OpcionesDeMedia } from "@/lib/media/tipos-de-vista";
 
 const SIN_RED = "__sin_red__";
 

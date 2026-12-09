@@ -1,28 +1,26 @@
 import type { JSX } from "react";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { db } from "@/lib/db";
+import type { LecturasDeCalidadDePauta } from "@/lib/hub-programa/cargar-datos-de-pauta";
 import { armarCifra } from "@/lib/metricas/cifra";
 import { explicacionDe } from "@/lib/metricas/explicacion";
 import { cifrasDeSinOrigen, type ContextoDeOrigen } from "@/lib/pauta/cifras-de-origen";
 import { num, pct } from "@/lib/format";
 import type { VistaOrigen } from "@/lib/queries/origen";
-import { trazaPorAnuncio } from "@/lib/queries/traza-por-anuncio";
 
 /**
  * "¿Qué llega sin origen?" (420, diseño §5.2): lo que no se puede atribuir a un anuncio, la lista para corregir los
  * enlaces. Reemplaza a la Traza de pauta y recoge lo que Origen decía del rastreo (precisión hasta el anuncio y el
  * contenido con código que no reconocemos), así ninguna de esas cifras se pierde.
  */
-export async function SinOrigen({ contexto, programId, rango, vistaOrigen, hrefPiezasDesconocidas, aviso }: {
+export function SinOrigen({ contexto, traza, vistaOrigen, hrefPiezasDesconocidas, aviso }: {
   contexto: ContextoDeOrigen;
-  programId: string;
-  rango: { desde: string; hasta: string };
+  /** Los anuncios sin id y los registros sin UTM, leídos por el cargador de la página. */
+  traza: LecturasDeCalidadDePauta["traza"];
   vistaOrigen: VistaOrigen;
   hrefPiezasDesconocidas: string;
   aviso?: string;
-}): Promise<JSX.Element> {
-  const traza = await trazaPorAnuncio(db, { programId, rango });
+}): JSX.Element {
   const [sinAnuncio, ventasSinAnuncio] = cifrasDeSinOrigen(contexto);
   const filtros: Array<readonly [string, string]> = [];
   if (contexto.programa) filtros.push(["Programa", contexto.programa]);

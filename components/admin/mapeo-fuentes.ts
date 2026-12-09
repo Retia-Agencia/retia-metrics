@@ -1,4 +1,4 @@
-export type MapeoColumnas = Record<string, string | string[]>;
+import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 
 export interface ParMapeo {
   campo: string;

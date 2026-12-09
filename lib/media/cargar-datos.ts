@@ -11,8 +11,8 @@ import { estadoDePieza } from "@/lib/media/estado-de-pieza";
 import { filtroDePiezasDesdeUrl, piezasDeMedia } from "@/lib/media/lista-de-piezas";
 import { creadoresVisibles, linksFijosVisibles, veCreadoresSinPrograma } from "@/lib/media/piezas";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
-import type { CreadorConLinksVista, OpcionesDeMedia, PiezaVista } from "@/components/media/tipos";
-import { SIN_PROGRAMA, pestanaValida } from "@/components/media/pestanas-de-media";
+import type { CreadorConLinksVista, OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
+import { SIN_PROGRAMA, pestanaValida } from "@/lib/media/pestanas";
 
 type Busqueda = Record<string, string | undefined>;
 

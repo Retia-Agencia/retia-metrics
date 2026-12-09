@@ -79,15 +79,14 @@ export async function contextosDelHubDeTodos(db: Db, entrada: EntradaDelHubDeTod
 
 type ContextosDelHubDeTodos = Awaited<ReturnType<typeof contextosDelHubDeTodos>>;
 
-export async function cargarDatosDelHubDeTodos(
-  db: Db,
-  entrada: EntradaDelHubDeTodos,
-  /** La cabecera de `/hub` ya los pidió para pintar el periodo: se reutilizan, nunca se resuelven dos veces. */
-  contextos: ContextosDelHubDeTodos | Promise<ContextosDelHubDeTodos> = contextosDelHubDeTodos(db, entrada),
+/** La entrada del cargador de un programa del Hub de todos: el mismo cargador de su Hub, sin «Configurar» ni «Ver solo». */
+export function entradaDelProgramaDeTodos(
+  entrada: Pick<EntradaDelHubDeTodos, "rol" | "busqueda" | "hoy" | "origen">,
+  ventanaRitmo: ContextosDelHubDeTodos["ventanaRitmo"],
+  base: ContextosDelHubDeTodos["bases"][number],
+  seccion: SeccionDelHub,
 ) {
-  const { elegido, ventanaRitmo, bases } = await contextos;
-
-  const entradaDelPrograma = (base: typeof bases[number], seccion: SeccionDelHub) => ({
+  return {
     programa: base.programa,
     rol: entrada.rol,
     busqueda: entrada.busqueda,
@@ -100,7 +99,16 @@ export async function cargarDatosDelHubDeTodos(
     origen: entrada.origen,
     configurar: null,
     corte: null,
-  });
+  };
+}
+
+export async function cargarDatosDelHubDeTodos(
+  db: Db,
+  entrada: EntradaDelHubDeTodos,
+  /** La cabecera de `/hub` ya los pidió para pintar el periodo: se reutilizan, nunca se resuelven dos veces. */
+  contextos: ContextosDelHubDeTodos | Promise<ContextosDelHubDeTodos> = contextosDelHubDeTodos(db, entrada),
+) {
+  const { elegido, ventanaRitmo, bases } = await contextos;
 
   if (entrada.seccion === "pauta") {
     // 438: la tabla de todos los programas en una lectura por conjunto, cada uno con su rango y su cohorte.
@@ -113,14 +121,14 @@ export async function cargarDatosDelHubDeTodos(
     })));
     const programas = bases.map((base, i) => ({ ...base, semanal: semanales[i] }));
     const seleccionado = programas.find(({ programa }) => programa.id === elegido.id)!;
-    const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(seleccionado, "pauta"));
+    const datos = await cargarDatosDelHubDelPrograma(db, entradaDelProgramaDeTodos(entrada, ventanaRitmo, seleccionado, "pauta"));
     if (datos.seccion !== "pauta") throw new Error("El cargador no devolvió Pauta");
     return { seccion: "pauta", programas, elegido: { ...seleccionado, datos }, ventanaRitmo } as const;
   }
 
   if (entrada.seccion === "comercial") {
     const programas = await Promise.all(bases.map(async (base) => {
-      const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(base, "comercial"));
+      const datos = await cargarDatosDelHubDelPrograma(db, entradaDelProgramaDeTodos(entrada, ventanaRitmo, base, "comercial"));
       if (datos.seccion !== "comercial") throw new Error("El cargador no devolvió Comercial");
       return {
         ...base,
@@ -139,7 +147,7 @@ export async function cargarDatosDelHubDeTodos(
 
   if (entrada.seccion === "dinero") {
     const programas = await Promise.all(bases.map(async (base) => {
-      const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(base, "dinero"));
+      const datos = await cargarDatosDelHubDelPrograma(db, entradaDelProgramaDeTodos(entrada, ventanaRitmo, base, "dinero"));
       if (datos.seccion !== "dinero") throw new Error("El cargador no devolvió Dinero");
       return { ...base, datos, cifras: cifrasDeDineroDelPrograma({ datos, programa: base.programa, hoy: entrada.hoy }) };
     }));
@@ -147,7 +155,7 @@ export async function cargarDatosDelHubDeTodos(
   }
 
   const programas = await Promise.all(bases.map(async (base) => {
-    const datos = await cargarDatosDelHubDelPrograma(db, entradaDelPrograma(base, "objetivos"));
+    const datos = await cargarDatosDelHubDelPrograma(db, entradaDelProgramaDeTodos(entrada, ventanaRitmo, base, "objetivos"));
     if (datos.seccion !== "objetivos") throw new Error("El cargador no devolvió Objetivos");
     return {
       ...base,

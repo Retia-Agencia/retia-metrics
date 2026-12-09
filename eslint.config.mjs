@@ -499,15 +499,6 @@ const REGLAS_DE_ARQUITECTURA = [
       { selector: ":matches(ImportExpression, TSImportType)[source.value=/^(@.|([.][.].)+)(components|app)./]", message: "lib/ no importa de components/ ni de app/." },
     ],
     solo: ["lib/**"],
-    excepto: [
-      // A-07
-      "lib/ajustes/catalogos/cargar-datos.ts",
-      "lib/ajustes/usuarios/cargar-datos.ts",
-      "lib/deals/mapa-transiciones.ts",
-      "lib/media/cargar-datos.ts",
-      "lib/pauta/lista-de-celda-semanal.ts",
-      "lib/queries/ficha-programa.ts",
-    ],
   },
   {
     patterns: [
@@ -517,14 +508,6 @@ const REGLAS_DE_ARQUITECTURA = [
       { selector: "ImportExpression[source.value=/^((@.|([.][.].)+)lib.db|drizzle-orm)/]", message: "Un componente no consulta la base: los datos llegan por props desde la pagina." },
     ],
     solo: ["components/**"],
-    excepto: [
-      // A-06
-      "components/hub/cuerpo-del-hub.tsx",
-      "components/pauta/movimiento-diario.tsx",
-      "components/pauta/sin-origen.tsx",
-      "components/pauta/tabla-semanal.tsx",
-      "components/semaforo/semaforo-del-programa.tsx",
-    ],
   },
   {
     // De app/ un componente solo importa server actions (`acciones*.ts`), que es el patron de Next.

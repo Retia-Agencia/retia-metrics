@@ -9,7 +9,7 @@ import {
   sincronizarPautaEnVentana,
   type FetchMeta,
 } from "./sincronizar";
-import type { TokensMeta } from "@/lib/integraciones";
+import { tokensMeta, type TokensMeta } from "@/lib/integraciones";
 
 const MINUTOS_ENTRE_FOTOS = 20;
 const DIAS_DE_FOTOS = 30;
@@ -26,6 +26,29 @@ const UNA_HORA_MS = 60 * 60_000;
 /** El Hub refresca en segundo plano cuando nunca ha corrido o la ultima corrida ya envejecio. */
 export function debeSincronizarDesdeElHub(ultimoInicio: Date | null, ahora: Date): boolean {
   return ultimoInicio === null || ahora.getTime() - ultimoInicio.getTime() > UNA_HORA_MS;
+}
+
+/**
+ * Lo que la página del Hub programa con `after` cuando se abre Pauta: refresca el día en curso si la última
+ * sincronización ya envejeció. Nunca lanza (corre después de la respuesta): un fallo solo queda en el registro.
+ */
+export async function sincronizarPautaDesdeElHub(
+  db: Db,
+  { ultimaSincronizacion, ahora }: { ultimaSincronizacion: Date | null; ahora: Date },
+): Promise<void> {
+  if (!debeSincronizarDesdeElHub(ultimaSincronizacion, ahora)) return;
+  try {
+    const resultado = await sincronizarDiaEnCurso(db, {
+      tokens: await tokensMeta(db),
+      ahora,
+      disparadaPor: "hub",
+    });
+    if (resultado.estado === "error") {
+      console.error("hub pauta: no se pudo sincronizar el dia en curso", resultado.error);
+    }
+  } catch (error) {
+    console.error("hub pauta: no se pudo sincronizar el dia en curso", error);
+  }
 }
 
 type AcumuladoCampana = {

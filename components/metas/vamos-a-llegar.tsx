@@ -1,7 +1,7 @@
 import { VamosALlegarProgramaVista } from "@/components/metas/vamos-a-llegar-programa";
 import { cifrasDelDesglose, cifrasDelNorte, type ListasDelNorte } from "@/lib/hub/cifras-del-norte";
 import { leerDesglosePorSku, leerVistaPreviaPorSku, type DesglosePorSku } from "@/lib/metas/desglose-por-sku";
-import { listaDeVentas } from "@/components/pauta/cumplimiento";
+import { listaDeVentas } from "@/lib/metas/lista-de-ventas";
 import { leerEvidenciaDeVentas } from "@/lib/metas/cumplimiento-de-cohorte";
 import { explicacionesDelNorte } from "@/lib/hub/explicaciones-del-norte";
 import { urlDeLista } from "@/lib/queries/vista-metrica";

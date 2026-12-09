@@ -1,4 +1,4 @@
-import type { UsuarioVista } from "@/components/usuarios-admin";
+import type { UsuarioVista } from "@/lib/ajustes/usuarios/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { listarUsuarios } from "@/lib/catalogo/usuarios";

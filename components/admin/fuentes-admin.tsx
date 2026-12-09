@@ -23,11 +23,12 @@ import {
 } from "@/app/(app)/p/[programa]/programa/acciones-fuentes";
 import { PROVEEDORES_FORMULARIO, rutaDelWebhook, type ProveedorFormulario } from "@/lib/catalogo/fuentes-webhook";
 import type { ColumnaResuelta } from "@/lib/sheets/probar-fuente";
+import type { FuenteDeLaFicha, ProgramaConFuentes, SaludDeLaFicha } from "@/lib/catalogo/fuentes-de-la-ficha";
+import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 import type { EstadoDeFuente } from "@/lib/queries/salud-fuentes";
 import {
   aMapeo,
   aPares,
-  type MapeoColumnas,
   type ParMapeo,
 } from "@/components/admin/mapeo-fuentes";
 
@@ -47,47 +48,6 @@ import {
  * Una fuente webhook (ticket 105) no tiene hoja: tiene proveedor, una URL derivada
  * para pegar en el formulario y un secreto que se ve UNA sola vez, al generarlo.
  */
-
-interface FuenteVista {
-  id: string;
-  programId: string;
-  nombre: string;
-  tipo: string;
-  sheetId: string | null;
-  tab: string | null;
-  rango: string;
-  mapeoColumnas: MapeoColumnas;
-  proveedor: ProveedorFormulario | null;
-  tieneSecreto: boolean;
-  activo: boolean;
-  ultimaSync: string | null;
-  orden: number;
-  umbralSinRespuestaHoras: number;
-  umbralMuertaHoras: number;
-  /** Donde la gente llena el formulario (ADR 0068): el destino de los links de captación. */
-  urlPublica: string | null;
-  /** La fuente que el generador de links usa por defecto; a lo sumo una por programa. */
-  principal: boolean;
-  /** Solo en las fuentes activas (ticket 107): se calcula en el servidor, no aqui. */
-  salud: SaludVista | null;
-}
-
-/** La salud de una fuente ya resuelta para pintar: el "hace X" viene del servidor. */
-interface SaludVista {
-  estado: EstadoDeFuente;
-  ultimoHace: string;
-  sobresPendientes: number;
-  /** Envíos completos recientes sin un Estado que el programa reconozca (117). */
-  sinCalidad: number;
-}
-
-export interface ProgramaConFuentes {
-  id: string;
-  slug: string;
-  nombre: string;
-  plantillaLead: MapeoColumnas | null;
-  fuentes: FuenteVista[];
-}
 
 type TipoBorrador = "google_sheet" | "webhook";
 
@@ -117,7 +77,7 @@ const BORRADOR_VACIO: Borrador = {
   umbralMuertaHoras: "120",
 };
 
-function aBorrador(f: FuenteVista): Borrador {
+function aBorrador(f: FuenteDeLaFicha): Borrador {
   return {
     tipo: f.tipo === "webhook" ? "webhook" : "google_sheet",
     proveedor: f.proveedor ?? PROVEEDORES_FORMULARIO[0],
@@ -277,7 +237,7 @@ function FilaFuente({
   onDesactivar,
   onMarcarPrincipal,
 }: {
-  fuente: FuenteVista;
+  fuente: FuenteDeLaFicha;
   pendiente: boolean;
   onEditar: () => void;
   onActivar: () => void;
@@ -569,7 +529,7 @@ const MARCA_DE_SALUD: Record<EstadoDeFuente, { texto: (hace: string) => string; 
   sin_envios: { texto: () => "todavía sin envíos", tono: "alerta" },
 };
 
-function MarcaDeSalud({ salud }: { salud: SaludVista }) {
+function MarcaDeSalud({ salud }: { salud: SaludDeLaFicha }) {
   const marca = MARCA_DE_SALUD[salud.estado];
   return (
     <>

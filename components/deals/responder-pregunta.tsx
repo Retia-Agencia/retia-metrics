@@ -10,7 +10,7 @@ import { moverConHechoAccion, registrarActividadAccion } from "@/app/(app)/p/[pr
 import { DialogoFallida, DialogoReagendar } from "./ficha/acciones-de-llamada";
 import { Campo, claseInput, claseTextarea, DialogoForm } from "./ficha/campos";
 import { PREGUNTA_DE_ETAPA, type ClaveDestino, type Respuesta, type TipoDeActividad } from "./pregunta-de-etapa";
-import type { FlechaCliente, MapaTransiciones } from "./transiciones";
+import type { FlechaCliente, MapaTransiciones } from "@/lib/deals/transiciones-cliente";
 import { avisarCambioDeNotificaciones } from "@/lib/mi-espacio/aviso-notificaciones";
 
 /**

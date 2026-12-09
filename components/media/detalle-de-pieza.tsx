@@ -7,7 +7,7 @@ import { descartarPiezaAccion, marcarPublicadaAccion } from "@/app/(app)/media/a
 import { fecha } from "@/lib/format";
 import { BadgeDeEstado } from "./estado-de-pieza";
 import { BloqueDeLink, DialogoDeMedia, useAccionDeMedia } from "./dialogo-de-media";
-import type { PiezaVista } from "./tipos";
+import type { PiezaVista } from "@/lib/media/tipos-de-vista";
 
 /** El pop-up de una pieza: sus datos, su link con el UTM desglosado y las dos acciones (publicar, descartar). */
 export function DetalleDePieza({ pieza, onCerrar }: { pieza: PiezaVista; onCerrar: () => void }) {

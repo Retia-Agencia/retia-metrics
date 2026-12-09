@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { CuerpoDelHub } from "@/components/hub/cuerpo-del-hub";
 import { EsqueletoDelHub, EsqueletoDelNorte } from "@/components/hub/esqueleto-del-hub";
@@ -13,9 +14,11 @@ import { paginaConCapacidad, programaDeTabOConfigurar } from "@/lib/auth/page-gu
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
+import { cargarDatosDeLaPantallaDelHub } from "@/lib/hub-programa/cargar-datos-de-pauta";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
 import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
 import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
+import { sincronizarPautaDesdeElHub } from "@/lib/pauta/dia-en-curso";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import { parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
@@ -151,6 +154,22 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
     : null;
   const datosDelPrograma = { id: programa.id, slug: programa.slug, nombre: programa.nombre };
   const norte = <VamosALlegar programa={datosDelPrograma} hoy={hoy} origen={origen} conListas={veEquipo} configurar={configurar} />;
+  // El cuerpo carga todo lo suyo aquí, no en el render de sus componentes: la promesa arranca sin esperarse (la cabecera
+  // sale antes) y `CuerpoDelHub` la espera dentro de su <Suspense>. El `catch` vacío solo evita el aviso de rechazo sin
+  // manejar; quien espera la promesa sigue viendo el error.
+  const datosPendientes = cargarDatosDeLaPantallaDelHub(db, {
+    programa: datosDelPrograma, rol, busqueda, seccion, hoy, ventanaRitmo, entradaDeVista, contexto, datosDeObjetivos, origen, configurar, corte,
+  });
+  datosPendientes.catch(() => undefined);
+  // Abrir Pauta refresca el día en curso de Meta si la última sincronización ya envejeció. Corre después de la respuesta;
+  // si la carga falló, no hay con qué decidir y no sincroniza.
+  if (seccion === "pauta") {
+    after(async () => {
+      const datos = await datosPendientes.catch(() => null);
+      if (datos?.seccion !== "pauta") return;
+      await sincronizarPautaDesdeElHub(db, { ultimaSincronizacion: datos.ultimaSincronizacion?.inicio ?? null, ahora: datos.ahora });
+    });
+  }
 
   return (
     <PageShell titulo={programa.nombre} fija>
@@ -188,14 +207,11 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
               programa={datosDelPrograma}
               busqueda={busqueda}
               corte={corte}
-              seccion={seccion}
               hoy={hoy}
               ventanaRitmo={ventanaRitmo}
-              entradaDeVista={entradaDeVista}
               contexto={contexto}
-              datosDeObjetivos={datosDeObjetivos}
+              datosPendientes={datosPendientes}
               origen={origen}
-              configurar={configurar}
               norte={<Suspense fallback={<EsqueletoDelNorte />}>{norte}</Suspense>}
               base={base}
             />
