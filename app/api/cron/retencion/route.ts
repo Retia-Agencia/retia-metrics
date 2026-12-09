@@ -4,7 +4,10 @@ import { aplicarRetencion } from "@/lib/retencion/retencion";
 
 export const runtime = "nodejs";
 
-/** Retencion diaria de sobres, entregas y notificaciones (ADR 0127, ticket 402). */
+/**
+ * Retencion diaria (ADR 0127, ticket 402): sobres crudos con sus entregas, notificaciones de Calendly, vistas previas
+ * del MCP vencidas y refresh OAuth rotados ya vencidos (ticket 531). Detalle y plazos en `lib/retencion/retencion.ts`.
+ */
 export async function GET(request: Request) {
   const secreto = process.env.CRON_SECRET;
   if (!secreto || request.headers.get("authorization") !== `Bearer ${secreto}`) {
