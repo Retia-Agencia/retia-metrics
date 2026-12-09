@@ -613,7 +613,7 @@
         </div>
         <div class="card">
           <b>Deal</b>
-          <small>La oportunidad, con dueño, etapa y cohorte. Hay una abierta por lead.</small>
+          <small>La oportunidad, con dueño, etapa y SKU (el producto que vende). Hay una abierta por lead.</small>
         </div>
         <div class="card">
           <b>Llamada</b>
@@ -833,7 +833,7 @@
           <b>Si lo creas por WhatsApp o referido, nace tuyo en En gestión.</b> Solo el dueño o gerencia pueden moverlo.</li>
       </ul>
       <h3>Cómo se ve</h3>
-      <p>La tarjeta resume el deal. La ficha añade cohorte, setter, origen, perfil, contactos, llamadas, log y facturación.</p>
+      <p>La tarjeta resume el deal. La ficha añade SKUs, setter, origen, perfil, contactos, llamadas, log y facturación.</p>
     </section>
     <section id="handoff">
       <h2>
@@ -1057,7 +1057,7 @@
         <li>
           <b>Próximo contacto</b> (Seguimiento): está interesada, pero no ahora. Elige la fecha; el comentario es la razón.</li>
         <li>
-          <b>Próxima cohorte</b>: quiere entrar en una cohorte futura. Elige la cohorte; el deal vuelve cuando abran sus ventas y le registres un contacto. Si no hay cohortes futuras, la opción sale desactivada: pídele a Gerencia que la cree, aunque no tenga fechas.</li>
+          <b>Próxima cohorte</b>: quiere entrar en una cohorte futura. Elige la cohorte; el deal vuelve cuando abran sus ventas y le registres un contacto. Si no hay cohortes futuras, la opción sale desactivada: pídele a Gerencia que cree el SKU de esa cohorte.</li>
       </ul>
       <p>Los pendientes se ponen con Anotar y no cambian la etapa. Un deal tiene un solo pendiente a la vez; cuando vence, sale en Notificaciones.</p>
     </section>
@@ -1081,9 +1081,9 @@
         <span class="n">5 · El dinero</span>Dinero</h2>
       <ul>
         <li>
-          <b>Calcula el valor vendido</b> restando el descuento al ticket base de la cohorte. Calcula el saldo restando los abonos al valor vendido.</li>
+          <b>Calcula el valor vendido</b> restando el descuento al precio de lista del SKU. Calcula el saldo restando los abonos al valor vendido.</li>
         <li>
-          <b>El CRM calcula tu comisión</b> con el porcentaje del programa que estaba vigente el día de la venta.</li>
+          <b>El CRM calcula tu comisión</b> con el porcentaje de cada SKU vendido, congelado el día de la venta. Si un SKU no tiene porcentaje, esa venta queda sin comisión calculada.</li>
         <li>
           <b>No puedes registrar un abono mayor que el saldo.</b> Todo se muestra en USD y el CRM no convierte monedas.</li>
         <li>
@@ -1098,15 +1098,15 @@
         <span class="n">5 · El dinero</span>Cohortes</h2>
       <ul>
         <li>
-          <b>Una cohorte es un grupo que empieza clases en una fecha y tiene un ticket base.</b> Gerencia la configura y el deal nace en la cohorte que tenga las ventas abiertas.</li>
+          <b>La cohorte ya no se administra aparte: la trae el SKU.</b> Un SKU es un producto con su precio, su ventana de ventas, su inicio de clases y, si cuenta como cupo, su meta de cupos. Su cohorte (C3, C4…) es el ciclo al que pertenece. Gerencia crea y edita los SKUs en Programa › Ventas; una cohorte nace con su primer SKU.</li>
         <li>
-          <b>Una cohorte futura puede quedar "por definir".</b> Gerencia la crea en Programa aunque todavía no sepa las fechas de ventas ni de clases; mientras no las tenga, no vende ni cuenta en días hábiles ni metas, y aparece como "Por definir".</li>
+          <b>Tu deal vende el SKU que le pongas.</b> En la ficha, la sección SKUs muestra cada línea con su precio de lista, lo vendido, lo recaudado y lo que falta por cobrar. Elige un SKU y pulsa «Asignar SKU» para agregar uno. El deal cuenta en la cohorte de sus SKUs, así que uno con SKUs de dos cohortes aparece en las dos.</li>
         <li>
-          <b>Un deal en Próxima Cohorte sigue contando en la cohorte de origen.</b> Cuando tú lo retomas, se muda a la nueva. Si la cohorte destino todavía no tiene inicio de ventas, el deal espera hasta que Gerencia la defina.</li>
+          <b>Para cambiar lo que compra, usa «Cambiar SKU» en la línea.</b> Eliges el SKU nuevo, escribes el motivo y decides si los abonos pasan a la línea nueva o se anulan (si se anulan, dejan de contar). Ya no existe «Cambiar cohorte». Es distinto de Próxima Cohorte, que hace que el deal <b>espere</b> una cohorte futura.</li>
         <li>
-          <b>La meta pertenece a la cohorte, no a cada closer.</b> Tu contribución son las ventas que tú hiciste dentro de ella.</li>
+          <b>Un deal en Próxima Cohorte sigue contando en la cohorte de origen.</b> Cuando tú lo retomas, se muda a la nueva. Si la cohorte destino todavía no tiene inicio de ventas, el deal espera hasta que Gerencia lo defina.</li>
         <li>
-          <b>Para cambiar la cohorte de un deal, usa "Cambiar cohorte", arriba a la derecha de la ficha</b> (junto a Editar). Mueve el deal <b>ya</b> a una cohorte que vende hoy (o futura/activa si es student). Es distinto de Próxima Cohorte, que hace que el deal <b>espere</b> una cohorte futura.</li>
+          <b>La meta de cupos pertenece al SKU, no a cada closer.</b> La meta del programa es la suma de las metas de sus SKUs con cupo. Tu contribución son las ventas que tú hiciste dentro de ellos. Un SKU sin cupo, como el 1:1, no tiene meta.</li>
       </ul>
     </section>
     <section id="students">
@@ -1153,15 +1153,17 @@
         </li>
       </ol>
       <p>
-        <b>Mi espacio</b> reúne perfil, Calendly, atención y métricas. <b>Hub</b> tiene Hoy (cómo va el mes, con las metas del mes y la cohorte), Comercial, Dinero, Pauta y Origen; sus cifras abren listas. <b>Leads</b>
+        <b>Mi espacio</b> reúne perfil, Calendly, atención y métricas. <b>Hub</b> tiene Comercial, Dinero, Pauta y Objetivos (si vamos a llegar a la meta del mes, del SKU, de la semana y de hoy); sus cifras abren listas. <b>Leads</b>
         reúne personas y envíos. <b>Deals</b> es el tablero con Potencial, Confirmado, filtros, arrastre y Nuevo deal. <b>Calls</b> reúne llamadas. <b>Students</b> muestra saldo y onboarding. <b>Programa</b>
-        tiene General, Equipo, Captación y Ventas. <b>Recursos</b> guarda material y pagos.</p>
+        tiene Programa, Ventas e Integraciones. <b>Recursos</b> guarda material y pagos.</p>
       <h3>Secciones del Inbox</h3>
       <ul>
         <li>
           <b>En Por registrar, resuelve llamadas pasadas.</b> Abre la llamada y marca su Resultado.</li>
         <li>
-          <b>En Sin deal, cuelga citas sueltas.</b> Lo hace quien dará la llamada, o gerencia.</li>
+          <b>En Sin deal, resuelve las citas sueltas.</b> Lo hace quien dará la llamada, o gerencia. Cada cita ofrece tres salidas. <b>Buscar otro deal</b> la cuelga de un deal abierto que ya existe (si el CRM sospecha de uno, te lo sugiere con «Es ella o él: colgar en…»). <b>Crear deal nuevo</b> sirve para quien agendó sin llenar el formulario: abre «Crear deal desde la llamada» con el correo de Calendly fijo y el nombre y el teléfono para completar; al confirmar con «Crear deal», el CRM crea la persona y su deal y cuelga la cita, que queda en Agendado a nombre de quien da la llamada. Si ese correo ya tiene un deal abierto, no crea otro y te ofrece «Asignar a un deal». <b>Descartar</b> es solo para citas de prueba o duplicadas, con motivo.</li>
+        <li>
+          <b>Muchas sueltas se cuelgan solas.</b> Cuando esa persona llena el formulario con el mismo correo, el CRM cuelga sus citas sueltas de su deal sin que hagas nada, siempre que no haya duda: el correo debe ser de una sola persona con un solo deal abierto. Si hay dos deals abiertos, la cita sigue suelta y la resuelves tú. Nunca cruza de un programa a otro.</li>
         <li>
           <b>En Agendados sin dueño, toma el más viejo.</b> Ya tiene cita, pero no closer.</li>
         <li>
@@ -1296,22 +1298,22 @@
     <section id="falta">
       <h2>
         <span class="n">8 · Referencia</span>Lo que le falta al CRM</h2>
-      <p>Al 5 de octubre de 2026.</p>
+      <p>Al 8 de diciembre de 2026.</p>
       <ul class="falta">
         <li>
-          <span class="pill ok">Listo</span> <b>Memorable</b> opera en el CRM desde el primer lead.</li>
+          <span class="pill ok">Listo</span> <b>Memorable, ComunicArte y Tactical</b> operan en el CRM. ComunicArte y Tactical empezaron desde cero el 7 de octubre: lo que esté en las hojas viejas no cuenta en el CRM ni en tus cifras.</li>
         <li>
-          <span class="pill warn">Pendiente</span> <b>ComunicArte y Tactical</b> usan las hojas hasta terminar el traslado.</li>
+          <span class="pill warn">Pendiente</span> <b>Apagar las pestañas de gestión de las hojas.</b> Siguen existiendo como historial. No trabajes en ellas: todo se registra en el CRM.</li>
         <li>
-          <span class="pill warn">Pendiente</span> <b>El corte</b> incluye capacitación y apaga las pestañas una semana después.</li>
+          <span class="pill ok">Listo</span> <b>El enlace de captación por closer</b> existe: lo genera el CRM y el lead que llega por él queda con tu nombre como quien lo trajo.</li>
         <li>
-          <b>Falta el enlace de captación por closer.</b></li>
+          <span class="pill warn">Pendiente</span> <b>Las alertas por métricas caídas</b> ya se calculan, pero todavía no tienen pantalla propia. Mientras, revisa Objetivos en el Hub.</li>
         <li>
-          <b>Faltan alertas por métricas caídas.</b> Mientras, revisa el Pulso.</li>
+          <span class="pill ok">Decidido</span> <b>No habrá una próxima fecha de pago aparte.</b> La fecha límite de pago es la que manda; si pactaste algo distinto, anótalo en el compromiso.</li>
         <li>
-          <span class="pill bad">Espera decisión</span> <b>La próxima fecha de pago y la cartera</b> siguen sin definir. Mientras, anota el acuerdo en el compromiso.</li>
+          <span class="pill ok">Listo</span> <b>El rol Customer Success.</b> Ve Students y solo marca onboarded.</li>
         <li>
-          <span class="pill bad">Espera decisión</span> <b>Onboarding por pasos y Customer Success</b> siguen sin definir. Mientras, usa onboarded.</li>
+          <span class="pill warn">Pendiente</span> <b>El onboarding por pasos</b> (bienvenida por WhatsApp, grupo, correo y Circle) todavía no existe. Mientras, usa onboarded.</li>
       </ul>
     </section>
     <section id="glosario">
@@ -1333,7 +1335,7 @@
         <dt>Link de agenda</dt>
         <dd>El link de agenda es el Calendly del programa con la marca del deal.</dd>
         <dt>Llamada suelta</dt>
-        <dd>Una llamada suelta es una cita que el CRM no pudo unir con certeza.</dd>
+        <dd>Una llamada suelta es una cita que el CRM no pudo unir con certeza. Sale de Sin deal cuando la cuelgas de un deal, creas el deal desde ella con «Crear deal nuevo» o cuando llega el formulario del mismo correo.</dd>
         <dt>Show/no-show</dt>
         <dd>Show significa que asistió; no-show, que no asistió.</dd>
         <dt>Grain</dt>
