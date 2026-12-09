@@ -8,6 +8,7 @@ const opcionesDeFicha = vi.fn();
 const alertasDelDeal = vi.fn();
 const requireSesionReal = vi.fn();
 const marcarDealVisto = vi.fn();
+const marcarNovedadesCalendlyDelDealVistas = vi.fn();
 const notFound = vi.fn(() => { throw new Error("notFound"); });
 
 vi.mock("@/lib/auth/page-guards", () => ({
@@ -19,6 +20,7 @@ vi.mock("@/lib/auth/page-guards", () => ({
 }));
 vi.mock("@/lib/auth/guards", () => ({ requireSesionReal }));
 vi.mock("@/lib/deals/cambiar-dueno", () => ({ marcarDealVisto }));
+vi.mock("@/lib/notificaciones-calendly/notificaciones", () => ({ marcarNovedadesCalendlyDelDealVistas }));
 vi.mock("@/lib/auth/vista", () => ({ rolDeVista }));
 vi.mock("@/lib/auth/alcance", () => ({ programaVisiblePorSlug }));
 vi.mock("@/lib/db", () => ({ db: {} }));
@@ -73,6 +75,7 @@ beforeEach(() => {
   paginaDeOperacion.mockReset().mockResolvedValue(SESSION);
   requireSesionReal.mockReset().mockResolvedValue(SESSION);
   marcarDealVisto.mockReset();
+  marcarNovedadesCalendlyDelDealVistas.mockReset().mockResolvedValue(0);
   rolDeVista.mockReset().mockResolvedValue("closer");
   programaVisiblePorSlug.mockReset().mockResolvedValue({ id: "p-1", slug: "programa-a", nombre: "Programa A" });
   fichaDeDeal.mockReset().mockResolvedValue(FICHA);
@@ -111,6 +114,18 @@ describe("ficha de deal", () => {
   ])("un closer abre un deal %s", async (_caso, owner) => {
     fichaDeDeal.mockResolvedValueOnce({ ...FICHA, owner });
     await expect(abrir()).resolves.toBeTruthy();
+  });
+
+  it("537: abrir la ficha marca vistas las novedades de Calendly del usuario, aunque no sea el dueño, y «Ver como» no las consume", async () => {
+    fichaDeDeal.mockResolvedValueOnce({ ...FICHA, owner: null });
+    await abrir();
+    expect(marcarNovedadesCalendlyDelDealVistas).toHaveBeenCalledWith({}, { dealId: ID, programId: "p-1", userId: "u-closer" });
+
+    marcarNovedadesCalendlyDelDealVistas.mockClear();
+    requireSesionReal.mockResolvedValueOnce({ user: { ...SESSION.user, id: "u-dev" } });
+    await abrir();
+    expect(marcarNovedadesCalendlyDelDealVistas).not.toHaveBeenCalled();
+    expect(marcarDealVisto).not.toHaveBeenCalled();
   });
 
   it.each(["gerente", "developer"] as const)("%s abre el deal de cualquier dueño", async (rol) => {
