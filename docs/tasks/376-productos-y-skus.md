@@ -118,15 +118,20 @@ Nombres orientativos; respetar las convenciones de `docs/agents/convenciones.md`
 **Done del corte 1**
 - [x] Migración aplicada en producción con el ok de Mani. (8-dic, lectura de producción: `deal_lineas` existe con
       5.664 líneas, `abonos.linea_id` es NOT NULL y `cohorts.estado` ya no existe.)
-- [ ] Test de paridad (pglite, ADR 0020) sobre una copia de los datos: caja, Vendido, Recaudado, Por cobrar, Ventas,
+- [x] Test de paridad (pglite, ADR 0020) sobre una copia de los datos: caja, Vendido, Recaudado, Por cobrar, Ventas,
       cupos y metas por programa y cohorte **idénticos** antes y después; la única diferencia permitida son los
       adicionales, reportados con su monto.
-- [ ] Test: `deals.cohort_id` y `deals.valor_vendido_usd` siempre iguales a lo que dicen las líneas, después de
+      (9-dic (decisión de Mani): la migración ya corrió; la coherencia la cubren filtros-sku-hub.test.ts:69 y lineas-del-deal.test.ts:118.)
+- [x] Test: `deals.cohort_id` y `deals.valor_vendido_usd` siempre iguales a lo que dicen las líneas, después de
       asignar, editar, quitar, abonar y anular.
-- [ ] Test: la cohorte activa se deduce de la ventana; no existe forma de activarla a mano.
-- [ ] Test: un SKU de otro programa no entra a un deal (la base lo rechaza).
-- [ ] Test: abono a cualquier línea → Ganado parcial; todas las vendidas en 0 → Ganado completo; una propuesta sin
+      (9-dic: tests/lineas-del-deal.test.ts:118 (asignar, editar, quitar, pagar, anular pago y anular línea).)
+- [x] Test: la cohorte activa se deduce de la ventana; no existe forma de activarla a mano.
+      (9-dic: tests/estado-de-cohorte.test.ts:40 (paridad TS/SQL en los bordes) y :83 (`cohorteActiva` sigue la ventana de Bogotá); `cohorts` ya no tiene columna `estado` en `lib/db/schema.ts`, así que no hay dónde activarla a mano.)
+- [x] Test: un SKU de otro programa no entra a un deal (la base lo rechaza).
+      (9-dic: tests/propuestas-de-sku-del-deal.test.ts:123 (la FK compuesta de `deal_lineas` lo rechaza).)
+- [x] Test: abono a cualquier línea → Ganado parcial; todas las vendidas en 0 → Ganado completo; una propuesta sin
       abono no impide el completo; anular recalcula.
+      (9-dic: tests/lineas-del-deal.test.ts:148 (parcial con el primer abono, completo al pagar todo, una propuesta nueva no deshace el completo, anular el último abono vuelve a parcial).)
 - [x] Lista de adicionales entregada a Mani. (8-dic: Mani decidió cada adicional el 7-dic y `scripts/520-retirar-adicionales.ts
       --aplicar` corrió con su ok (los 3 `adicional` pasaron a `ticket`, handoff «7-dic · Pedido de Juanjo»). En producción
       `abonos.concepto` ya no existe, hay 0 SKUs `sin_clasificar` y 0 abonos vigentes sin línea de 188.)
@@ -190,10 +195,14 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
    existen sin fechas se listan para Mani antes de migrar; no se inventan fechas).
 
 **Done**
-- [ ] Test: forjar el POST de un closer creando un SKU → 403 y la base no se mueve.
-- [ ] Test: crear Virtual C4 con N nuevo crea el ciclo con su ventana; con ventana que choca → 400 y no queda nada.
-- [ ] Test: el código sale `tactical_investor_uno_a_uno_c3` desde "Uno a Uno" y "uno a uno" (mismo slug).
-- [ ] Test de paridad: cupos, comisión y metas por programa y cohorte idénticos antes y después de la migración.
+- [x] Test: forjar el POST de un closer creando un SKU → 403 y la base no se mueve.
+      (9-dic: el rechazo se expresa como ok:false (catalogo-skus.test.ts:74/:84), decisión de Mani.)
+- [x] Test: crear Virtual C4 con N nuevo crea el ciclo con su ventana; con ventana que choca → 400 y no queda nada.
+      (9-dic: tests/catalogo-skus.test.ts:98 (C4 con su ventana; ventana que choca → 400 "se solapan" y no quedan cohorte ni SKU).)
+- [x] Test: el código sale `tactical_investor_uno_a_uno_c3` desde "Uno a Uno" y "uno a uno" (mismo slug).
+      (9-dic: tests/catalogo-skus.test.ts:143.)
+- [x] Test de paridad: cupos, comisión y metas por programa y cohorte idénticos antes y después de la migración.
+      (9-dic (decisión de Mani): la migración ya corrió; la coherencia la cubren filtros-sku-hub.test.ts:69 y lineas-del-deal.test.ts:118.)
 - [x] Gerencia crea la C4 de Tactical en producción desde el popup antes del 15-dic. (8-dic, lectura de producción: existe `tactical_investor_programa_virtual_c4`, activo y predeterminado.) (8-dic, noche: la creó un developer el 20-nov, no gerencia (`change_log`); USD 1.500, meta 50 cupos, ventas 17-nov a 18-ene, clases desde el 25-ene. Falta solo que Alejo confirme esos datos: mensaje en el handoff, entrada «Students, roles y configuración». 9-dic: Mani ya le mandó el mensaje; espera su respuesta.)
 
 #### 460 — Líneas en la ficha del deal y abono por línea (antes corte 2, pasos 2, 3, 5 y 6)
@@ -207,9 +216,12 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
 4. Permisos: closer sobre deal ajeno → 403.
 
 **Done**
-- [ ] Test: una persona con Virtual C3 y Uno a uno C3 tiene dos líneas y dos saldos en su deal.
-- [ ] Test: el closer asigna, edita valor y quita sin abonos; con abonos solo anula.
-- [ ] Test: una línea propuesta no suma a Vendido, Ventas, cupos ni comisión; con su primer abono suma su valor completo ese día.
+- [x] Test: una persona con Virtual C3 y Uno a uno C3 tiene dos líneas y dos saldos en su deal.
+      (9-dic: tests/lineas-del-deal.test.ts:225 (dos líneas, saldo 90 del deal = suma de los saldos por línea) y tests/students-agrupado-por-sku.test.ts:71.)
+- [x] Test: el closer asigna, edita valor y quita sin abonos; con abonos solo anula.
+      (9-dic: tests/propuestas-de-sku-del-deal.test.ts:82 (sin abonos) y :92 (con abonos solo anula, `quitarLinea` da 409).)
+- [x] Test: una línea propuesta no suma a Vendido, Ventas, cupos ni comisión; con su primer abono suma su valor completo ese día.
+      (9-dic: tests/lineas-del-deal.test.ts:188 (Vendido, Ventas, cupos por ciclo y comisión en cero con propuestas; con el primer abono suman el valor completo de las dos líneas ese día).)
 - [x] `sin_clasificar` vacío en producción. (8-dic, lectura de producción: 0 SKUs `sin_clasificar` y 0 abonos vigentes sin línea de 188.)
 
 #### 461 — Dinero sin ticket del programa: precio de referencia y comisión por línea
@@ -232,9 +244,12 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
    y el recorrido de configuración); la vista del programa deja de mostrarlos.
 
 **Done**
-- [ ] Ningún lector de `programs.ticket_usd`, `programs.comision_porcentaje` ni `cohorts.precio_usd` en `lib`, `app`, `components`.
-- [ ] Test de paridad: meta en USD, ticket perdido, proyección de ROAS y comisión idénticos donde el ciclo tiene un solo SKU con cupo.
-- [ ] Test: ciclo sin SKU con cupo → la cifra dice "sin precio" (nulo), nunca 0.
+- [x] Ningún lector de `programs.ticket_usd`, `programs.comision_porcentaje` ni `cohorts.precio_usd` en `lib`, `app`, `components`.
+      (9-dic: las tres columnas salieron en la migración 0164 (#73) y ya no están en `lib/db/schema.ts`; ningún lector compila sin ellas (tsc).)
+- [x] Test de paridad: meta en USD, ticket perdido, proyección de ROAS y comisión idénticos donde el ciclo tiene un solo SKU con cupo.
+      (9-dic: tests/precio-de-referencia.test.ts:90 (meta USD 7.970, ticket perdido 797, proyección ROAS) y tests/comision-por-linea.test.ts:58 (comisión de un solo SKU = valor × % de la línea; la comisión no lee el precio de referencia, por eso no entra en el primero).)
+- [x] Test: ciclo sin SKU con cupo → la cifra dice "sin precio" (nulo), nunca 0.
+      (9-dic: tests/precio-de-referencia.test.ts:110.)
 
 #### 462 — Hub, ficha del lead, Students y MCP por SKU (antes corte 3, pasos 1, 2, 4, 5 y 6)
 
@@ -249,8 +264,10 @@ Mani, 2-dic: un deal con SKUs de varios ciclos pertenece a todos en filtros y ci
 5. MCP: nombre del SKU y SKU como filtros de `consultar_metrica` y `consultar_hechos`; líneas en `ficha_de_deal` y `ficha_de_lead`.
 
 **Done**
-- [ ] Test: Virtual C3 + Uno a uno C3 cuenta 1 en Ventas, 2 en SKUs vendidos y aparece en el filtro de cada nombre.
-- [ ] Las cifras del Hub con los filtros nuevos cuadran con la suma de las líneas (test de coherencia).
+- [x] Test: Virtual C3 + Uno a uno C3 cuenta 1 en Ventas, 2 en SKUs vendidos y aparece en el filtro de cada nombre.
+      (9-dic: tests/filtros-sku-hub.test.ts:61 (el deal de dos líneas aparece bajo cada nombre y cada SKU) y :77 (sin filtro: 2 ventas y 3 SKUs vendidos, el deal de dos líneas cuenta una vez en Ventas).)
+- [x] Las cifras del Hub con los filtros nuevos cuadran con la suma de las líneas (test de coherencia).
+      (9-dic: tests/filtros-sku-hub.test.ts:69.)
 
 #### 463 — Migración de retiro (destructiva, al final)
 
@@ -290,14 +307,25 @@ línea). Prioridad de Mani, 20-nov: que los closers operen sin huecos lo antes p
    `lib/mcp/salidas/operacion.ts`).
 
 **Done**
-- [ ] Test: con dos SKUs predeterminados activos, un deal que entra por webhook nace con dos líneas propuestas y nada
+- [x] Test: con dos SKUs predeterminados activos, un deal que entra por webhook nace con dos líneas propuestas y nada
       suma a Vendido, Ventas, cupos ni comisión.
-- [ ] Test: sin predeterminados, el deal nace "Sin SKU" y aparece con ese filtro.
-- [ ] Test: un SKU predeterminado desactivado no se asigna.
-- [ ] Test: forjar el POST de un closer que prende Predeterminado → 403 y la base no se mueve.
-- [ ] Test: el tablero sin parámetros no filtra por ciclo; `?cohorte=<id>` viejo sigue filtrando.
-- [ ] `git grep cohorteActiva` solo en Hub, Juanito, semáforo, alertas y metas.
+      (9-dic: tests/lineas-del-deal.test.ts:188; entra por `ingerirEntradas` con `aplicarReglaDeDeals`, la misma puerta del webhook de leads.)
+- [x] Test: sin predeterminados, el deal nace "Sin SKU" y aparece con ese filtro.
+      (9-dic: tests/propuestas-de-sku-del-deal.test.ts:55 (nace sin líneas y con `cohort_id` nulo) y tests/kanban.test.ts:364 (el filtro `sku=sin` lo lista).)
+- [x] Test: un SKU predeterminado desactivado no se asigna.
+      (9-dic: tests/propuestas-de-sku-del-deal.test.ts:62.)
+- [x] Test: forjar el POST de un closer que prende Predeterminado → 403 y la base no se mueve.
+      (9-dic: el rechazo se expresa como ok:false (catalogo-skus.test.ts:74/:84), decisión de Mani.)
+- [x] Test: el tablero sin parámetros no filtra por ciclo; `?cohorte=<id>` viejo sigue filtrando.
+      (9-dic: tests/kanban.test.ts:364 (`ids({})` trae todos y `?cohorte=<id>` filtra) y :598 (`parsearFiltros` deja el ciclo sin filtrar).)
+- [x] `git grep cohorteActiva` solo en Hub, Juanito, semáforo, alertas y metas.
+      (9-dic, revisados los usos fuera de esos cinco: lib/queries/kanban.ts:943 (solo la fecha `inicioDeLaCohorteActiva` de las opciones del tablero, no filtra deals), lib/queries/cartera.ts:77 (último respaldo de fecha de pago, después del inicio de clases de las líneas del deal, `fechaEfectivaDePago` en lib/deals/pago.ts:36), lib/mcp/herramientas/operacion.ts:271 (informa `cohorte_activa` en las opciones, no filtra) y lib/catalogo/reportes-whatsapp.ts:136 (Juanito, valida el umbral del reporte). Ninguno deriva el ciclo de un deal; todos son por fecha (ADR 0140 punto 7). Sin cambios de código.)
 - [ ] Recorrido en producción con un closer: crea deal, ve su SKU, lo cambia, registra abono.
+      *9-dic, recorrido en `dev:local` como closer (maria.closer): con Virtual C2 prendido como predeterminado, el deal
+      nuevo nace con su línea C2 propuesta y valor vendido «—»; «Cambiar SKU» a Programa virtual C1 anula la C2, deja la
+      C1 propuesta, cambia el título y escribe la nota con el motivo; el formulario de abono avisa que «En gestión» aún no
+      cobra. El abono se hizo en ComunicArte local (Tactical local no tiene plataformas de pago sembradas): USD 300 con
+      autor, el deal pasa a Ganado parcial con vendido USD 797 (la línea completa). En producción no se hizo: decide Mani.*
 
 ### 465 — Un ciclo nuevo hereda los umbrales del anterior (ADR 0141)
 
@@ -309,11 +337,15 @@ Va **después de que el 461 esté en main**, porque los dos tocan `lib/catalogo/
 2. La confirmación del popup dice qué umbrales heredó y de qué ciclo.
 
 **Done**
-- [ ] Test: el ciclo anterior tiene `costo_por_agenda` → el ciclo nuevo nace con la misma meta, el mismo aceptable y
+- [x] Test: el ciclo anterior tiene `costo_por_agenda` → el ciclo nuevo nace con la misma meta, el mismo aceptable y
       la misma moneda, y el semáforo del día en que empieza a vender ya tiene umbral.
-- [ ] Test: el ciclo anterior no tiene objetivos → el nuevo tampoco tiene y el Hub dice "sin umbral".
-- [ ] Test: `cupos`, `agendas` e `inversion` no se copian.
-- [ ] Test: cada fila copiada tiene su `change_log` con actor.
+      (9-dic: tests/herencia-de-umbrales.test.ts:62.)
+- [x] Test: el ciclo anterior no tiene objetivos → el nuevo tampoco tiene y el Hub dice "sin umbral".
+      (9-dic: tests/herencia-de-umbrales.test.ts:78 (el nuevo no tiene objetivos) y tests/semaforo-programa.test.ts:513 (un ciclo sin objetivo da `sin_dato` con motivo `sin_umbral`, la regla detrás del texto del Hub).)
+- [x] Test: `cupos`, `agendas` e `inversion` no se copian.
+      (9-dic: tests/herencia-de-umbrales.test.ts:104.)
+- [x] Test: cada fila copiada tiene su `change_log` con actor.
+      (9-dic: tests/herencia-de-umbrales.test.ts:118.)
 
 ## Fuera de este ticket
 
