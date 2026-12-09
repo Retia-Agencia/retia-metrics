@@ -3,7 +3,7 @@ id: 386
 etapa: mcp
 serves: "ADR 0119 · ADR 0042 (rastro) · ADR 0038 (anular) · ADR 0037 (deal) · ADR 0117 (deshacer)"
 depends: [348, 384]
-status: en curso  # 8-dic (auditoría): C1 (#214), ADR 0150 (#216) y C2 (#219, #220) en main; el 525 ya cerró y la ventana y la meta del SKU quedan fuera del MCP salvo que Mani las pida; 8-dic (noche): guía actualizada, #247 y #249 en main; listo para done, falta cambiarlo junto con la fila del tracker (Mani)
+status: done
 ---
 
 # 386 — Integridad de las tools de operación del MCP, por rol y por requerimiento
@@ -109,4 +109,4 @@ status: en curso  # 8-dic (auditoría): C1 (#214), ADR 0150 (#216) y C2 (#219, #
 
 - [x] Matriz rol × requerimiento × tool, revisada con Mani. (8-dic, `docs/mcp-matriz-rol-tool.md` «Decisiones de Mani del 8-dic-2026»)
 - [x] Tests forjados por rol y por escritura en verde; ninguna escritura sin rastro. (1-dic, PR #115)
-- [ ] Tracker y `status:` iguales (N9). *(8-dic: falta pasar a `done` el archivo y la fila del tracker juntos; el README lo actualiza Mani.)*
+- [x] Tracker y `status:` iguales (N9). *(8-dic: archivo y fila del tracker en `done` en el mismo commit.)*
