@@ -60,3 +60,5 @@ commit, como el `diferido` del MCP.
 - [x] `reservarCita` avisa la reserva aceptada aunque falle la lectura del evento, y no la avisa si Calendly la rechaza (test).
 - [x] El camino feliz no cambia: `tests/mcp-acciones-cohorte-deal-calendly.test.ts` sigue verde.
 - [x] `tests/calendly-escritura-guardian.test.ts` sigue verde (solo `escritura.ts` y `suscripcion.ts` escriben en Calendly).
+
+**9-dic (revisión adversarial de Codex sobre todo lo del día):** una reagenda que Calendly acepta (2xx) con el cuerpo ilegible no tiene huella; la verificación caía a la fecha y, a la misma hora, la cita vieja daba un falso «ya está registrada» (error genérico, sin nota ni `ReservaSinRegistrar`). Arreglado en #263 (301c5f3a): una reagenda sin huella nunca cuenta como registrada. El test dueño de «reagendar a la misma hora» cubre los dos casos. Los otros dos hallazgos de esa revisión quedan aceptados: el bloqueo OAuth lo cubre el paso 4 de `docs/operations.md` (revoca las conexiones vivas) y `reconciliarCalendly` lee un solo identificador por envío (0 envíos con dos, límite escrito en el código).
