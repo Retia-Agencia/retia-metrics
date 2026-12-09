@@ -17,6 +17,10 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 - **Mani sale de Retia.** La entrega es a más tardar la segunda semana de enero de 2027.
 - **Al salir Mani:** revocar su token personal del MCP y sus conexiones OAuth en Ajustes › Usuarios.
 - **Michael ya salió:** media va directo con su equipo y el visto bueno de Daniel Tovar.
+  Su usuario se desactivó el 9-dic. Sus 2 deals ganados quedan a su nombre como histórico (Mani): la venta y la comisión son de
+  quien vendió. Uno tiene saldo vencido y nadie que lo cobre (`91bc479b`, Comunícate con Confianza).
+- **Desactivar a alguien solo le cierra la entrada:** sus deals abiertos siguen a su nombre, nadie recibe el aviso y no aparecen
+  como «sin dueño». No hay traspaso; propuesto a Mani el 9-dic.
 - Los recorridos con cuentas ajenas no se hacen: se usa `dev:local` con el usuario sembrado del mismo rol.
 - La alerta de Health de Comunícate con Confianza se deja sonar (Mani, 8-dic).
 - **Cerrado, no volver a preguntar:** TRM del 3 y 8-sep (cargada, `tasas_cambio` empieza el 27-ago), `test:humo` (Mani decidió no correrlo)
@@ -24,7 +28,7 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 
 - **«Opera como closer» (ADR 0154, 9-dic):** revisado para todos los roles, con su tabla en el ADR. Juanjo Gaitán es Customer Success
   con la marca: entra por Students y el nombre abre la persona. Los avisos de pendientes por WhatsApp salen también para quien
-  tiene la marca; los 3 gerentes que la tienen no han registrado número en Ajustes › Usuarios y sin él no les llegan.
+  tiene la marca; Alejo y Dani la tienen pero sin número en Ajustes › Usuarios, así que no les llegan.
 
 ## Frentes abiertos
 
