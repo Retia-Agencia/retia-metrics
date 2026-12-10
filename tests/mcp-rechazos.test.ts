@@ -1,9 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { mcpLlamadas, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { codigoDeEntradaInvalida } from "@/lib/mcp/bitacora";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -106,15 +104,5 @@ describe("la bitácora guarda la causa de cada falla y nunca lo que escribió la
     const texto = JSON.stringify(registro);
     for (const marca of MARCAS) expect(texto).not.toContain(marca);
     expect(texto).not.toContain("ana@ejemplo.com");
-  });
-});
-
-describe("codigoDeEntradaInvalida", () => {
-  it("la llave libre de un record no llega a la bitácora", () => {
-    const esquema = z.object({ filtros: z.record(z.string().regex(/^[a-z]+$/), z.string()) });
-    const analisis = esquema.safeParse({ filtros: { "MARCA-LLAVE-ana@ejemplo.com": "x" } });
-    expect(analisis.success).toBe(false);
-    const codigo = codigoDeEntradaInvalida((analisis as { error: z.ZodError }).error);
-    expect(codigo).toBe("ENTRADA_INVALIDA:filtros.clave_desconocida");
   });
 });

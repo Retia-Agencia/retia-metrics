@@ -14,31 +14,16 @@ export interface FiltroAplicado {
   como_quitarlo?: string;
 }
 
-export type HalladoEnCatalogo =
-  | { tipo: "uno"; opcion: OpcionCatalogo }
-  | { tipo: "ambiguo"; candidatos: OpcionCatalogo[] }
-  | { tipo: "ninguno" };
-
-/**
- * El emparejamiento de un valor pedido con un catálogo: el id exacto, luego el nombre exacto y por último el que lo contiene,
- * sin importar mayúsculas ni tildes. Lo comparten los filtros y el programa de las herramientas del MCP.
- */
-export function buscarEnCatalogo(valor: string, opciones: readonly OpcionCatalogo[]): HalladoEnCatalogo {
+/** `campo` es el nombre del filtro: es la causa que queda en la bitácora cuando no se resuelve. */
+function resolverCatalogo(valor: string, opciones: readonly OpcionCatalogo[], tipo: string, programa: string, campo: string): OpcionCatalogo {
   const porId = opciones.find((opcion) => opcion.id === valor);
-  if (porId) return { tipo: "uno", opcion: porId };
+  if (porId) return porId;
   const buscado = sinTildes(valor.trim());
   const exactos = opciones.filter((opcion) => sinTildes(opcion.nombre) === buscado);
   const candidatos = exactos.length > 0 ? exactos : opciones.filter((opcion) => sinTildes(opcion.nombre).includes(buscado));
-  if (candidatos.length === 1) return { tipo: "uno", opcion: candidatos[0] };
-  return candidatos.length > 1 ? { tipo: "ambiguo", candidatos } : { tipo: "ninguno" };
-}
-
-/** `campo` es el nombre del filtro: es la causa que queda en la bitácora cuando no se resuelve. */
-function resolverCatalogo(valor: string, opciones: readonly OpcionCatalogo[], tipo: string, programa: string, campo: string): OpcionCatalogo {
-  const hallado = buscarEnCatalogo(valor, opciones);
-  if (hallado.tipo === "uno") return hallado.opcion;
-  if (hallado.tipo === "ambiguo") {
-    throw new ErrorDeApp(`"${valor}" es ambiguo: ${hallado.candidatos.map((c) => `${c.nombre} (${c.id})`).join(", ")}. Usa el id.`, 422, `${campo}_ambiguo`);
+  if (candidatos.length === 1) return candidatos[0];
+  if (candidatos.length > 1) {
+    throw new ErrorDeApp(`"${valor}" es ambiguo: ${candidatos.map((c) => `${c.nombre} (${c.id})`).join(", ")}. Usa el id.`, 422, `${campo}_ambiguo`);
   }
   throw new ErrorDeApp(`No hay ningún ${tipo} "${valor}" en ${programa}. Opciones: ${opciones.map((o) => o.nombre).join(", ")}`, 422, campo);
 }

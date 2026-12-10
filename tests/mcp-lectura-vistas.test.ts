@@ -326,6 +326,7 @@ describe("la causa de un rechazo de consultar_datos", () => {
       ["delete from mcp_lectura.deals where x = 'MARCA-SQL-ana@ejemplo.com'", "sql_escritura"],
       ["select 'MARCA-SQL-ana@ejemplo.com' from public.deals", "sql_esquema_ajeno"],
       ["select marca_sql_ana_ejemplo from mcp_lectura.ventas", "sql_42703"],
+      ["select (select unnest(array[1, 2])) as marca_sql", "sql_21000"],
     ];
     for (const [consulta, causa] of casos) {
       const error = await consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], veEquipo: true }).catch((e: unknown) => e);

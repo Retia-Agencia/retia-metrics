@@ -119,8 +119,8 @@ se revisan a mano.
 3. **El programa es una frontera.** Todo acceso pasa por los resolvedores de `lib/mcp/herramientas/programa.ts`; un programa ajeno
    responde «No existe ese programa», igual que uno inexistente. *(ADR 0119 punto 7.)* Todo parámetro `programa` acepta el slug o
    el nombre (sin importar mayúsculas ni tildes) y su descripción sale de una sola constante (`DESCRIPCION_DEL_PROGRAMA`). El slug
-   se prueba primero; si no resuelve, el nombre se busca solo entre los programas de ESA puerta (visible, ficha u operativo) para
-   esa persona. Dos programas con el mismo nombre dan un 422 que los nombra; si no hay ninguno, el 404 lista únicamente lo que la
+   se prueba primero; si no resuelve, el nombre exacto se busca solo entre los programas de ESA puerta (visible, ficha u
+   operativo) para esa persona: no hay coincidencia parcial. Sin una coincidencia única, el 404 lista únicamente lo que la
    persona ve por esa puerta, así que uno ajeno y uno inexistente responden idéntico. Un rol sin la capacidad sigue recibiendo el
    404 sin lista.
 4. 🔒 **`lib/mcp/` no hace SQL** salvo `token.ts`, `sesion.ts`, `bitacora.ts` y `vistas-previas.ts`, que tienen tabla propia. Los
@@ -164,12 +164,9 @@ se revisan a mano.
 **Operación**
 18. 🔒 **Toda llamada deja rastro sin argumentos** y hay **tope por minuto**. **También un rechazo del esquema**
     (`auditarRechazosDeEntrada` en `lib/mcp/servidor.ts`, porque el SDK valida antes del handler): queda `error` con
-    `ENTRADA_INVALIDA:<campos que fallaron>`, sin valores. **Toda falla de la app guarda su causa** en `codigo_error`:
-    `APP_<estado>:<causa>`, donde la causa es una clave estable escrita en el código (`ErrorDeApp` la recibe como tercer
-    argumento: el nombre del filtro, la regla de `validarSoloSelect` o el SQLSTATE, como `sql_42703`), nunca armada con lo que
-    escribió la persona. Sin causa queda `APP_422:sin_causa`, para contarlas y completarlas; las que salen de `lib/deals`, de
-    `lib/mcp/acciones` y de `sesion.ts` o `vistas-previas.ts` hoy quedan así. Una llave libre de un record se anota como
-    `clave_desconocida`. Los accesos OAuth duran una hora, el refresh 90 días, los tokens personales
+    `ENTRADA_INVALIDA:<campos que fallaron>`, sin valores. **Toda falla de la app guarda su causa** en `codigo_error` como
+    `APP_<estado>:<causa>`, con la causa escrita como literal en el código y nunca armada con lo que escribió la persona. `sin_causa`
+    es una falla que aún no la declara. Los accesos OAuth duran una hora, el refresh 90 días, los tokens personales
     un año y `mcp_llamadas` conserva 90 días.
 19. **No hay passthrough de tokens.** El servidor solo acepta tokens emitidos para él (`retia_mcp_…`) y nunca reenvía el del cliente a
     otro servicio. *(MCP, "Security Best Practices".)*

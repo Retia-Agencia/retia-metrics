@@ -55,7 +55,7 @@ function traducir(error: unknown): never {
   if (codigo === "42501") {
     throw new ErrorDeApp("Esa consulta toca algo fuera de las vistas de lectura. Solo puedes leer las vistas de mcp_lectura (definiciones_de_metricas las describe).", 403, "sql_42501");
   }
-  if (codigo?.startsWith("42") || codigo?.startsWith("22")) throw new ErrorDeApp(`La consulta no es válida: ${mensaje}`, 422, `sql_${codigo}`);
+  if (codigo && ["42", "22", "21", "0A", "54"].some((clase) => codigo.startsWith(clase))) throw new ErrorDeApp(`La consulta no es válida: ${mensaje}`, 422, `sql_${codigo}`);
   throw error;
 }
 

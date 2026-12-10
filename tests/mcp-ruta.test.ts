@@ -338,6 +338,16 @@ describe("ruta MCP real", () => {
     expect(ajeno).not.toMatch(/ajeno/i);
   });
 
+  it("un nombre parcial no resuelve a otro programa", async () => {
+    for (const programa of ["Visible", "a", " "]) {
+      const respuesta = await json(await post("tools/call", {
+        name: "ficha_de_deal",
+        arguments: { programa, id: crypto.randomUUID() },
+      }, tokenCloser.valor));
+      expect((respuesta.result as { content: { text: string }[] }).content[0].text).toMatch(/^No existe ese programa\. /);
+    }
+  });
+
   it("el programa se pide por nombre, sin importar mayúsculas ni tildes, y la bitácora atribuye el programa resuelto", async () => {
     const respuesta = await json(await post("tools/call", {
       name: "ficha_de_deal",

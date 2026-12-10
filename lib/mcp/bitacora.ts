@@ -49,14 +49,12 @@ export async function purgarLlamadasAntiguas(db: Db, dias = 90, ahora = new Date
 /**
  * El código con que queda un rechazo de entrada en la bitácora (ticket 400): `ENTRADA_INVALIDA:` y los
  * campos que fallaron (ruta del esquema, nunca el valor que mandó el cliente: puede traer nombres o correos).
- * Una clave que el esquema no conoce (también la de un record) se anota como `clave_desconocida`, sin copiar su nombre.
+ * Una clave que el esquema no conoce se anota como `clave_desconocida`, sin copiar su nombre.
  */
 export function codigoDeEntradaInvalida(error: ZodError): string {
   const campos = new Set<string>();
   for (const issue of error.issues) {
-    // En un record con llaves libres (`filtros`) la última parte de la ruta ES la llave que escribió la persona.
-    if (issue.code === "invalid_key") campos.add([...issue.path.slice(0, -1), "clave_desconocida"].join("."));
-    else campos.add(issue.code === "unrecognized_keys" ? "clave_desconocida" : issue.path.join(".") || "entrada");
+    campos.add(issue.code === "unrecognized_keys" ? "clave_desconocida" : issue.path.join(".") || "entrada");
   }
   return `ENTRADA_INVALIDA:${[...campos].sort().join(",")}`.slice(0, 200);
 }

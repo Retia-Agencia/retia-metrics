@@ -30,5 +30,5 @@ Qué herramienta usar, sin explorar las demás:
 - Un deal concreto: Ficha de un deal (ficha_de_deal). Todos los deals por etapa: Tablero de deals (tablero_de_deals). Pendientes del día: Bandeja de pendientes (bandeja).
 - Lista de estudiantes (pagos, onboarding, SKU, ciclo, saldo): Students (students). Horas libres para agendar la llamada de un deal (antes de preparar la acción de agendar o reagendar): Horas disponibles (horas_disponibles). Quién debe dinero: Cartera vencida (cartera_vencida). Rendimiento de anuncios: ROAS de pauta (pauta_roas). De dónde llegan los registros: Origen del programa (origen_del_programa).
 - Piezas de contenido, creadores y links: Media (contenido_de_media).
-- No sabes el slug de un programa para una herramienta que lo exige: Programas visibles (programas_visibles); nunca adivines un slug.
+- Todo programa se pide por nombre o slug; si no lo sabes: Programas visibles (programas_visibles).
 - Nunca mezcles programas en una misma cifra: consulta uno por uno y preséntalos lado a lado.`;

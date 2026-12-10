@@ -8,7 +8,7 @@ import {
 } from "@/lib/auth/alcance";
 import { programaOperativoPorSlug, programasOperativos, type ActorDeOperacion } from "@/lib/auth/operacion";
 import { ErrorDeApp } from "@/lib/errors";
-import { buscarEnCatalogo } from "@/lib/queries/resolver-filtros";
+import { sinTildes } from "@/lib/busqueda-sin-tildes";
 import { abreOperacionMcp, type ContextoMcp } from "./tipos";
 
 /** Anota en la bitácora el programa que resolvió la llamada (ticket 529); si resuelve otro distinto, no atribuye ninguno. */
@@ -34,25 +34,20 @@ interface PuertaDePrograma {
 }
 
 /**
- * El programa que pidió la persona, por slug exacto o, si no, por nombre (sin mayúsculas ni tildes) entre los programas de
- * ESTA puerta. La lista solo se lee cuando el slug no resuelve. Si no hay uno solo, la respuesta nombra lo que esa persona ve
- * por esa puerta: un programa ajeno y uno que no existe responden igual.
+ * El programa que pidió la persona: el slug exacto o, si no, el nombre exacto (sin mayúsculas ni tildes) entre los programas de
+ * ESTA puerta. Un programa es una frontera: no hay coincidencia parcial. La lista solo se lee cuando el slug no resuelve; sin
+ * una coincidencia única la respuesta nombra lo que esa persona ve por esa puerta, así que uno ajeno y uno inexistente
+ * responden igual.
  */
 async function resolverPrograma(contexto: ContextoMcp, pedido: string, puerta: PuertaDePrograma): Promise<ProgramaVisible> {
   const exacto = await puerta.porSlug(pedido);
   if (exacto) return anotarPrograma(contexto, exacto);
   const lista = await puerta.lista();
-  const hallado = buscarEnCatalogo(pedido, lista.map((programa) => ({ id: programa.slug, nombre: programa.nombre })));
-  if (hallado.tipo === "uno") {
-    const resuelto = await puerta.porSlug(hallado.opcion.id);
+  const buscado = sinTildes(pedido.trim());
+  const porNombre = lista.filter((programa) => sinTildes(programa.nombre.trim()) === buscado);
+  if (porNombre.length === 1) {
+    const resuelto = await puerta.porSlug(porNombre[0].slug);
     if (resuelto) return anotarPrograma(contexto, resuelto);
-  }
-  if (hallado.tipo === "ambiguo") {
-    throw new ErrorDeApp(
-      `«${pedido}» corresponde a más de un programa: ${hallado.candidatos.map((c) => `${c.nombre} (${c.id})`).join(", ")}. Usa el slug.`,
-      422,
-      "programa_ambiguo",
-    );
   }
   const visibles = lista.map((programa) => `${programa.nombre} (${programa.slug})`).join(", ");
   throw new ErrorDeApp(
