@@ -5,6 +5,7 @@ import { avisandoReservaSinRegistrar, ReservaSinRegistrar } from "@/lib/deals/ag
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
+import { esEtapaVendida } from "@/lib/deals/etapas";
 import { MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
@@ -13,7 +14,7 @@ import { anotarFila, guardarVistaPrevia, leerVistaPreviaConfirmada, tomarVistaPr
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
-import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
+import { cambioDeEtapa, unir } from "@/lib/mcp/acciones/resumen";
 import type { AplicacionAccionMcp, UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
 
 const claveAccion = z.enum(CLAVES_DE_ACCION);
@@ -49,7 +50,8 @@ const filaCreado = z.object({
 }).strict();
 const filaResultado = z.object({
   objetivo_id: z.string().uuid().describe("Identificador opaco del deal procesado."),
-  estado: z.enum(["aplicada", "rechazada"]).describe("Resultado definitivo de esta fila."),
+  estado: z.enum(["aplicada", "rechazada", "en_curso"])
+    .describe("Resultado de esta fila. en_curso: la primera confirmación todavía no termina; repite la misma para saber cómo quedó."),
   razon: z.string().nullable().describe("Motivo legible del rechazo, cuando exista."),
   evento_id: z.string().uuid().nullable().describe("Evento con el que puede deshacerse la fila aplicada."),
   aviso: z.string().nullable().default(null).describe("Aviso de un efecto externo que quedó pendiente."),
@@ -88,8 +90,10 @@ function errorDeArgumentos(error: ZodError, accion: (typeof ACCIONES)[number]): 
   return new ErrorDeApp(mensaje, 400, `argumentos${raiz}`);
 }
 
+const esRechazo = (error: unknown): error is MovimientoRechazado | ErrorDeApp => error instanceof MovimientoRechazado || error instanceof ErrorDeApp;
+
 function mensajeDeError(error: unknown): { mensaje: string; status: number } {
-  if (error instanceof MovimientoRechazado || error instanceof ErrorDeApp) return { mensaje: error.message, status: error.status };
+  if (esRechazo(error)) return { mensaje: error.message, status: error.status };
   throw error;
 }
 
@@ -114,12 +118,22 @@ async function ubicacionVisibleDeDeal(
   return ubicacion && dealVisiblePara(alcance, ubicacion.ownerUserId ?? null) ? ubicacion : null;
 }
 
-/** Lo que la persona lee antes de confirmar: el resumen de la acción. El respaldo (una vista guardada antes de que existiera `resumen`) solo dice la etapa si hay las dos; si no, el nombre. */
+/** Lo que la persona lee antes de confirmar: el resumen de la acción y, si el resumen no lo dice ya, el cambio de etapa. */
 function textoDeFila(fila: { nombre: string; antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; detalle?: Record<string, unknown> }): string {
-  if (typeof fila.detalle?.resumen === "string") return `${fila.nombre}: ${fila.detalle.resumen}`;
+  const resumen = typeof fila.detalle?.resumen === "string" ? fila.detalle.resumen : null;
   const { etapa: antes } = fila.antes ?? {};
   const { etapa: despues } = fila.despues ?? {};
-  return typeof antes === "string" && typeof despues === "string" ? `${fila.nombre}: ${nombreDeEtapa(antes)} → ${nombreDeEtapa(despues)}` : fila.nombre;
+  const etapa = typeof antes === "string" && typeof despues === "string" && antes !== despues ? cambioDeEtapa(antes, despues) : null;
+  return unir([fila.nombre, unir([resumen, etapa && !resumen?.includes(etapa) && `etapa ${etapa}`])], ": ");
+}
+
+/** Quedar vendido encola los dos avisos en el motor de etapas, una sola vez por deal. */
+function avisoDeVenta(fila: { antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; se_puede_aplicar: boolean }): string {
+  const { etapa: antes } = fila.antes ?? {};
+  const { etapa: despues } = fila.despues ?? {};
+  return fila.se_puede_aplicar && typeof antes === "string" && !esEtapaVendida(antes) && typeof despues === "string" && esEtapaVendida(despues)
+    ? " La primera vez que un deal queda vendido se avisa a Customer Success y la compra se reporta a Meta, salvo una cortesía o un programa con ese reporte apagado."
+    : "";
 }
 
 function avisoDe(aplicacion: unknown): string | null {
@@ -156,7 +170,9 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
       : accion.puerta === "alcance"
         ? await programaVisible(contexto, pedido.programa)
         : await programaOperativoMcp(contexto, pedido.programa);
-    const analisis = accion.argumentos.safeParse(pedido.argumentos);
+    const analisis = accion.argumentos.safeParse("programa_id" in accion.argumentos.shape
+      ? { programa_id: visible.id, ...pedido.argumentos }
+      : pedido.argumentos);
     if (!analisis.success) throw errorDeArgumentos(analisis.error, accion as (typeof ACCIONES)[number]);
     const actor = actorDe(contexto);
     const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
@@ -172,6 +188,8 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
         huellas.push({ objetivo_id: objetivo.id, huella: null });
         continue;
       }
+      // Antes de revisar: un cambio entre las dos lecturas rechaza la confirmación en vez de aprobarse sin que nadie lo viera.
+      huellas.push({ objetivo_id: objetivo.id, huella: await accion.huella(contexto.db, objetivo) });
       try {
         const revision = await accion.revisar(contexto.db, actor, objetivo);
         filas.push({
@@ -189,7 +207,6 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
         const falla = mensajeDeError(error);
         filas.push({ objetivo_id: objetivo.id, nombre: estado.nombre ?? "Sin nombre", antes: estado.antes, despues: null, se_puede_aplicar: false, razon: falla.mensaje, efecto_externo: accion.efectoExterno });
       }
-      huellas.push({ objetivo_id: objetivo.id, huella: await accion.huella(contexto.db, objetivo) });
     }
     const guardada = await guardarVistaPrevia(contexto.db, {
       tokenId: contexto.tokenId,
@@ -200,7 +217,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
       huellas,
       vistaPrevia: filas,
     });
-    const texto = filas.map((fila) => `${textoDeFila(fila)}: ${fila.se_puede_aplicar ? "se puede aplicar" : `no se podrá aplicar: ${fila.razon}`}${fila.aviso ? ` ${fila.aviso}` : ""}${typeof fila.detalle?.aviso === "string" ? ` ${fila.detalle.aviso}` : ""}`).join("\n");
+    const texto = filas.map((fila) => `${textoDeFila(fila)}: ${fila.se_puede_aplicar ? "se puede aplicar" : `no se podrá aplicar: ${fila.razon}`}${avisoDeVenta(fila)}${fila.aviso ? ` ${fila.aviso}` : ""}${typeof fila.detalle?.aviso === "string" ? ` ${fila.detalle.aviso}` : ""}`).join("\n");
     const estructurado = {
       id: guardada.id,
       vence_en: guardada.venceEn.toISOString(),
@@ -225,6 +242,33 @@ type VistaGuardada = {
   detalle?: Record<string, unknown>;
 };
 
+/** La ruta del MCP se corta a los 60 s (`maxDuration`); pasado este margen, una fila sin resultado ya no se va a aplicar. */
+const ESPERA_DE_LA_PRIMERA_CONFIRMACION_MS = 90_000;
+
+function filaSinAplicar(objetivoId: string, estado: "rechazada" | "en_curso", razon: string): z.output<typeof filaResultado> {
+  return { objetivo_id: objetivoId, estado, razon, evento_id: null, aviso: null, creados: [] };
+}
+
+const noSeAplico = (objetivoId: string) => filaSinAplicar(objetivoId, "rechazada", "No se aplicó: prepárala de nuevo.");
+
+/** Por objetivo, la última anotación de cada fila. */
+function resultadosGuardados(resultado: unknown): Map<string, z.output<typeof filaResultado>> {
+  const filas = (Array.isArray(resultado) ? resultado : []).flatMap((fila) => {
+    const valida = filaResultado.safeParse(fila);
+    return valida.success ? [valida.data] : [];
+  });
+  return new Map(filas.map((fila) => [fila.objetivo_id, fila]));
+}
+
+/** Un error a mitad del lote deja escrito qué filas no se aplicaron, para que repetir la confirmación lo diga de una vez. */
+async function anotarLoQueNoSeAplico(contexto: ContextoMcp, id: string, objetivos: readonly { id: string }[]): Promise<void> {
+  const guardada = await leerVistaPreviaConfirmada(contexto.db, { id, tokenId: contexto.tokenId });
+  const guardados = resultadosGuardados(guardada?.resultado);
+  for (const objetivo of objetivos) {
+    if (!guardados.has(objetivo.id)) await anotarFila(contexto.db, id, noSeAplico(objetivo.id));
+  }
+}
+
 function respuestaDeConfirmacion(
   id: string,
   filas: z.output<typeof filaResultado>[],
@@ -236,7 +280,7 @@ function respuestaDeConfirmacion(
   const estructurado = { id, filas, como_deshacer: comoDeshacer };
   const texto = filas.map((fila) => {
     const vista = vistas.get(fila.objetivo_id) ?? { nombre: "Sin nombre", antes: null, despues: null };
-    return `${textoDeFila(vista)}: ${fila.estado}${fila.razon ? `: ${fila.razon}` : ""}${fila.creados.length ? `; creó ${fila.creados.map((creado) => `${creado.tipo} ${creado.id}`).join(", ")}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}${fila.aviso ? ` ${fila.aviso}` : ""}`;
+    return `${textoDeFila(vista)}: ${fila.estado.replace("_", " ")}${fila.razon ? `: ${fila.razon}` : ""}${fila.creados.length ? `; creó ${fila.creados.map((creado) => `${creado.tipo} ${creado.id}`).join(", ")}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}${fila.aviso ? ` ${fila.aviso}` : ""}`;
   }).join("\n");
   return { texto, estructurado };
 }
@@ -244,7 +288,7 @@ function respuestaDeConfirmacion(
 export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
   nombre: "confirmar_cambio",
   titulo: "Confirmar un cambio",
-  descripcion: "Úsala cuando la persona ya dio su sí explícito a una vista previa vigente. Aplica cada fila una sola vez y explica cuáles se rechazaron y cómo deshacer las aplicadas.",
+  descripcion: "Úsala cuando la persona ya dio su sí explícito a una vista previa vigente. Aplica cada fila una sola vez y explica cuáles se rechazaron y cómo deshacer las aplicadas. Si la respuesta no llega, repite la misma confirmación: devuelve lo que quedó, sin aplicar dos veces; no prepares otra.",
   entrada: entradaConfirmar,
   salida: salidaConfirmar,
   puede: (contexto) => contexto.escritura,
@@ -282,20 +326,11 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
     const actor = actorDe(contexto);
     const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     if (esReintento) {
-      const resultados = Array.isArray(guardada.resultado) ? guardada.resultado : [];
-      const guardados = new Map<string, z.output<typeof filaResultado>>();
-      for (const resultado of resultados) {
-        const valido = filaResultado.safeParse(resultado);
-        if (valido.success) guardados.set(valido.data.objetivo_id, valido.data);
-      }
-      const filas = objetivos.map((objetivo) => guardados.get(objetivo.id) ?? {
-        objetivo_id: objetivo.id,
-        estado: "rechazada" as const,
-        razon: "No se aplicó: prepárala de nuevo.",
-        evento_id: null,
-        aviso: null,
-        creados: [],
-      });
+      const guardados = resultadosGuardados(guardada.resultado);
+      const sigueEnCurso = Date.now() - (guardada.confirmadaEn?.getTime() ?? 0) < ESPERA_DE_LA_PRIMERA_CONFIRMACION_MS;
+      const filas = objetivos.map((objetivo) => guardados.get(objetivo.id) ?? (sigueEnCurso
+        ? filaSinAplicar(objetivo.id, "en_curso", "La primera confirmación todavía no termina: repite esta misma en unos segundos; no prepares otra.")
+        : noSeAplico(objetivo.id)));
       return respuestaDeConfirmacion(guardada.id, filas, vistas);
     }
     const filas: z.output<typeof filaResultado>[] = [];
@@ -347,6 +382,8 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         }
         filas.push(fila);
       } catch (error) {
+        // Si la base tampoco deja anotar, el margen de la primera confirmación lo resuelve solo.
+        if (!esRechazo(error)) await anotarLoQueNoSeAplico(contexto, guardada.id, objetivos).catch(() => undefined);
         const falla = mensajeDeError(error);
         const reservada = error instanceof ReservaSinRegistrar;
         const fila = {

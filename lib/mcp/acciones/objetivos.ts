@@ -70,7 +70,7 @@ const argumentosGuardar = z.object({
   ...clave,
   meta: z.number().describe("La meta, el valor del semáforo verde, en la unidad de la métrica (COP en las de costo e inversión, veces en ROAS, % en conversión, conteo en agendas)."),
   aceptable: z.number().nullable().optional()
-    .describe("El valor del semáforo amarillo, en la misma unidad. En una métrica de costo debe ser mayor o igual que la meta; en las demás, menor o igual. Sin él (null) el objetivo no tiene amarillo."),
+    .describe("El valor del semáforo amarillo, en la misma unidad. En una métrica de costo debe ser mayor o igual que la meta; en las demás, menor o igual. Si no lo mandas, el objetivo conserva el que tenga; null lo quita."),
 }).strict();
 
 interface ObjetivoGuardar extends ObjetivoAccionMcp {
@@ -86,7 +86,7 @@ async function ejecutarGuardar(db: Db, actor: Actor, { datos }: ObjetivoGuardar)
     area: datos.area,
     metrica: datos.metrica,
     meta: datos.meta,
-    aceptable: datos.aceptable ?? null,
+    aceptable: datos.aceptable === undefined && existente?.aceptable != null ? Number(existente.aceptable) : datos.aceptable ?? null,
   }, ORIGEN);
 }
 
@@ -120,7 +120,9 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
     // Sin ensayo (rechazado) se dice lo pedido, para que la razón se lea junto al valor.
     const cambio = despues
       ? `verde ${antes && antes.verde !== despues.verde ? `${antes.verde} → ` : ""}${despues.verde}`
-        + (despues.amarillo ? `, amarillo ${antes?.amarillo && antes.amarillo !== despues.amarillo ? `${antes.amarillo} → ` : ""}${despues.amarillo}` : "")
+        + (despues.amarillo
+          ? `, amarillo ${antes?.amarillo && antes.amarillo !== despues.amarillo ? `${antes.amarillo} → ` : ""}${despues.amarillo}`
+          : antes?.amarillo ? `, se quita el amarillo (${antes.amarillo})` : "")
       : `verde ${valorDeObjetivoConUnidad(datos.metrica, datos.meta)}${datos.aceptable != null ? `, amarillo ${valorDeObjetivoConUnidad(datos.metrica, datos.aceptable)}` : ""}`;
     return {
       antes,

@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, or, sql } from "drizzle-orm";
 import { abonos, archivos, changeLog, deals, leads, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
@@ -50,6 +50,25 @@ export async function exigirComprobanteSinRepetir(tx: Db, entrada: {
   const deQuien = `${otro.lead?.trim() || otro.correo}${dueno ? ` (dueño: ${dueno})` : ""}`;
   if (!entrada.confirmado) throw new ComprobanteRepetidoError(deQuien);
   return deQuien;
+}
+
+/**
+ * El abono vigente del MISMO deal que puede ser este mismo pago: igual monto, moneda y fecha, o el mismo enlace de
+ * comprobante. Solo para avisar antes de registrarlo: un pago repartido en varias líneas también se ve así.
+ */
+export async function abonoIgualEnElDeal(db: Db, entrada: { dealId: string; fecha: string; monto: string; moneda: string; url: string }) {
+  const mismoComprobante = sql<boolean>`coalesce(trim(${abonos.comprobanteUrl}) = ${entrada.url}, false)`;
+  const [igual] = await db
+    .select({ monto: abonos.monto, moneda: abonos.moneda, fecha: abonos.fecha, mismoComprobante })
+    .from(abonos)
+    .where(and(
+      eq(abonos.dealId, entrada.dealId),
+      vigente(abonos),
+      or(and(eq(abonos.monto, entrada.monto), eq(abonos.moneda, entrada.moneda), eq(abonos.fecha, entrada.fecha)), mismoComprobante),
+    ))
+    .orderBy(desc(mismoComprobante), desc(abonos.createdAt))
+    .limit(1);
+  return igual ?? null;
 }
 
 export async function dejarRastroDeRepetido(tx: Db, entrada: {

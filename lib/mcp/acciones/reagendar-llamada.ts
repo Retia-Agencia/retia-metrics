@@ -57,7 +57,7 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
     const objetivo = base as Objetivo;
     const [deal, llamada] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      estadoParaAccionLlamada(db, objetivo.llamadaId),
+      estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId),
     ]);
     // Nada se reserva ni se cancela aquí: se prueba la escritura como una cita manual y, aparte, se lee Calendly.
     const prueba = await ensayar(db, async (tx) => {

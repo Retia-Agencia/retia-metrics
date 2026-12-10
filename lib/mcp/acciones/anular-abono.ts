@@ -7,10 +7,9 @@ import {
   huellaDeAccionAbono,
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
-import { monto } from "@/lib/format";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
-import { cambioDeEtapa, cambioDeSaldo, entreComillas, unir } from "./resumen";
+import { cambioDeEtapa, cambioDeSaldo, elAbono, entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -43,7 +42,7 @@ async function ejecutar(
   );
   return {
     resultado,
-    abono: await estadoParaAccionAbono(db, objetivo.abonoId),
+    abono: await estadoParaAccionAbono(db, objetivo.id, objetivo.abonoId),
     saldo: (await saldosDeDeals(db, [objetivo.id])).get(objetivo.id) ?? null,
   };
 }
@@ -68,7 +67,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
     const objetivo = base as Objetivo;
     const [deal, abono, saldo] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      estadoParaAccionAbono(db, objetivo.abonoId),
+      estadoParaAccionAbono(db, objetivo.id, objetivo.abonoId),
       saldosDeDeals(db, [objetivo.id]).then((mapa) => mapa.get(objetivo.id) ?? null),
     ]);
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
@@ -89,7 +88,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([
-          `anular el abono${abono && saldo?.moneda ? ` de ${monto(Number(abono.monto), saldo.moneda)}` : ""}`,
+          `anular ${elAbono(abono)}`,
           `motivo: ${entreComillas(objetivo.motivo)}`,
           prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
           etapa && `etapa ${etapa}`,

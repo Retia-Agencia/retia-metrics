@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/tipos";
 import { calls, dealActividades, deals } from "@/lib/db/schema";
-import { crearConRastro } from "@/lib/crm/rastro";
+import { crearConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { ErrorDeApp } from "@/lib/errors";
 import { reclamarAlMoverPorE1 } from "./cambiar-dueno";
@@ -60,8 +60,9 @@ export async function moverConHecho(
   db: Db,
   actor: ActorDeDeal,
   entrada: DatosMoverConHecho,
-  opciones: { cita?: CitaReservada } = {},
+  opciones: { cita?: CitaReservada; origen?: OrigenOperativo } = {},
 ): Promise<{ etapa: EtapaDeal; cambio: CambioHecho; citasACancelar: CitaACancelar[] }> {
+  const origen = opciones.origen ?? "app";
   return (db as unknown as Transaccion).transaction(async (tx) => {
     const { deal: inicial, emailLead } = await dealBloqueadoConLead(tx, entrada.dealId);
     if (inicial.anuladoEn) throw new ErrorDeApp("El deal está anulado: no se mueve.", 409);
@@ -100,7 +101,7 @@ export async function moverConHecho(
       );
       if (!entrada.motivoLibre && entrada.comentarioMotivo?.trim()) {
         await crearConRastro(
-          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead },
+          { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen },
           {
             dealId: inicial.id,
             tipo: "nota",
@@ -113,12 +114,15 @@ export async function moverConHecho(
       }
     }
 
+    // Sin un motivo que lo reciba, el comentario del motivo es el comentario del movimiento.
+    const comentario = entrada.comentario?.trim() || (tipoDeMotivo && motivoId ? undefined : entrada.comentarioMotivo?.trim());
+
     // "Lo estoy trabajando" (E1, ticket 228) es el gesto con el que un closer toma un lead que
     // casi siempre llega sin dueño: pide comentario y, como Anotar y registrar un contacto,
     // reclama el deal si no tiene dueño. Sin esto, E1 fallaría por "falta dueño" justo en el
     // caso común.
     if (resuelta.transicion?.id === "E1") {
-      if (!entrada.comentario?.trim()) {
+      if (!comentario) {
         throw new ErrorDeApp("Escribe qué hiciste con el lead.", 400);
       }
       await reclamarAlMoverPorE1(tx, {
@@ -134,16 +138,16 @@ export async function moverConHecho(
     // mover: así cuenta como la actividad que E1 exige cuando el motor lee los hechos. Va en la
     // misma transacción, por `crearConRastro`, así que si el movimiento se rechaza también se
     // deshace. No se duplica con el de re-agenda: ese cuelga de un motivo, este no.
-    if (entrada.comentario?.trim()) {
+    if (comentario) {
       await crearConRastro(
-        { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead },
+        { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, origen },
         {
           dealId: inicial.id,
           tipo: "nota",
           canal: null,
           userId: actor.userId,
           fecha: new Date(),
-          nota: entrada.comentario.trim(),
+          nota: comentario,
         },
       );
     }
@@ -155,14 +159,14 @@ export async function moverConHecho(
     if (entrada.hecho?.tipo === "agendado") {
       ({ citasACancelar } = await agregarLlamadaSinCalendly(tx, actor, opciones.cita
         ? { dealId: inicial.id, cita: opciones.cita }
-        : { dealId: inicial.id, fechaAgenda: entrada.hecho.fechaAgenda, linkCalendly: entrada.hecho.linkCalendly }));
+        : { dealId: inicial.id, fechaAgenda: entrada.hecho.fechaAgenda, linkCalendly: entrada.hecho.linkCalendly }, { origen }));
       fechaLlamadaCreada = entrada.hecho.fechaAgenda;
     } else if (entrada.hecho?.tipo === "atendido") {
       let callId = entrada.hecho.callId;
       if (!callId) {
         if (!entrada.hecho.fechaAgenda) throw new ErrorDeApp("Falta la fecha de la llamada.", 422);
         callId = await crearConRastro(
-          { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: emailLead ?? inicial.id },
+          { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: emailLead ?? inicial.id, origen },
           {
             dealId: inicial.id,
             programId: inicial.programId,
@@ -182,9 +186,9 @@ export async function moverConHecho(
           .where(and(eq(calls.id, callId), eq(calls.dealId, inicial.id), vigente(calls)));
         if (!llamada) throw new ErrorDeApp("La llamada no pertenece a este deal.", 404);
       }
-      await marcarShow(tx, actor, { callId });
+      await marcarShow(tx, actor, { callId }, { origen });
       if (entrada.hecho.linkGrain?.trim()) {
-        await pegarGrain(tx, actor, { callId, linkGrain: entrada.hecho.linkGrain.trim() });
+        await pegarGrain(tx, actor, { callId, linkGrain: entrada.hecho.linkGrain.trim() }, { origen });
       }
     } else if (entrada.hecho?.tipo === "abono") {
       // El descuento y la fecha límite del diálogo van ANTES del pago: el saldo que deja el
@@ -196,7 +200,7 @@ export async function moverConHecho(
           userId: actor.userId,
           rol: actor.rol,
           operaComoCloser: actor.operaComoCloser,
-        });
+        }, origen);
       }
       await registrarAbono(tx, actor, {
         dealId: inicial.id,
@@ -209,7 +213,7 @@ export async function moverConHecho(
         archivo: entrada.hecho.archivo,
         confirmarSobrepago: entrada.hecho.confirmarSobrepago,
         confirmarComprobanteRepetido: entrada.hecho.confirmarComprobanteRepetido,
-      });
+      }, { origen });
     }
 
     const [actual] = await tx
@@ -220,6 +224,8 @@ export async function moverConHecho(
     // El hecho puede haber dejado el deal donde se pedía (Show → Atendido, abono → Ganado).
     // Si no, el motor toma la flecha; también cuando solo cambia el PENDIENTE en la misma
     // etapa (PR2 pone Re-agenda): comparar solo la etapa la saltaría.
+    // Sin un hecho decide siempre el motor: el mismo pendiente con otra fecha de seguimiento también
+    // es un cambio.
     if (entrada.hecho?.tipo === "abono") {
       if (actual.etapa !== "ganado_parcial" && actual.etapa !== "ganado_completo") {
         throw new ErrorDeApp(
@@ -227,7 +233,7 @@ export async function moverConHecho(
           409,
         );
       }
-    } else if (actual.etapa !== entrada.a || actual.pendiente !== (entrada.pendiente ?? null)) {
+    } else if (!entrada.hecho || actual.etapa !== entrada.a || actual.pendiente !== (entrada.pendiente ?? null)) {
       await moverEtapa(tx, {
         dealId: inicial.id,
         a: entrada.a,
@@ -236,6 +242,7 @@ export async function moverConHecho(
         motivoId: motivoId ?? null,
         correccion: entrada.correccion,
         datos: entrada.datos,
+        origen,
       });
     }
 

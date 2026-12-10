@@ -94,7 +94,7 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | `comision_por_linea` | Comisión por línea | Para auditar la comisión de cada closer línea por línea (SKU, ciclo, valor vendido en USD, %, comisión y abonos propios) y ver qué líneas pagan sin un abono propio; la misma lectura que Hub › Dinero › Comisión por closer | gerente, developer (`auditaComision`) |
 | `contenido_de_media` | Contenido de media | Para ver las piezas de contenido de un programa con su estado y link, y los creadores con sus links fijos: la pantalla Media, solo lectura | media, gerente, developer (`trabajaContenido`) |
 | `preparar_accion` | Preparar una acción | Para revisar antes y después, permisos y requisitos sin cambiar el negocio | quien tenga scope de escritura; la acción decide el rol |
-| `confirmar_cambio` | Confirmar un cambio | Para aplicar una vista previa vigente una sola vez, solo tras el sí explícito | quien tenga scope de escritura y no esté suplantando |
+| `confirmar_cambio` | Confirmar un cambio | Para aplicar una vista previa vigente una sola vez, solo tras el sí explícito; si se pierde la respuesta, se repite igual | quien tenga scope de escritura y no esté suplantando |
 
 **Las acciones no se listan aquí.** `capacidades` las entrega según el rol, con cuándo usarlas, sus argumentos, un ejemplo y si se
 deshacen (`se_deshace`); salen del registro `ACCIONES`. Qué hace cada una está en su archivo de `lib/mcp/acciones/`.
@@ -174,9 +174,10 @@ se revisan a mano.
 19. **No hay passthrough de tokens.** El servidor solo acepta tokens emitidos para él (`retia_mcp_…`) y nunca reenvía el del cliente a
     otro servicio. *(MCP, "Security Best Practices".)*
 20. **Las escrituras entran por `preparar_accion` + `confirmar_cambio`** (ADR 0119, puntos 9 y 10). El resultado de cada fila se
-    guarda en la MISMA transacción que la fila: una fila con resultado se aplicó y una sin resultado no. Confirmar de nuevo devuelve
-    lo guardado y no vuelve a aplicar nada. **Riesgo aceptado:** si ese reintento llega mientras la primera confirmación todavía aplica
-    filas, dice «no se aplicó» de las que aún no terminan; preparar de nuevo no duplica nada, porque su huella ya cambió.
+    guarda en la MISMA transacción que la fila. **Ante una respuesta perdida se repite la misma confirmación**, que devuelve lo
+    guardado sin aplicar nada otra vez; preparar otra sí puede duplicar, porque su huella se toma después del primer cambio. Una fila
+    sin resultado dice `en_curso` mientras la primera confirmación puede seguir viva (90 s; la ruta se corta a los 60) y «no se
+    aplicó» después. `registrar_abono` avisa además si el deal ya tiene un abono igual o con el mismo comprobante.
     `mcp_vistas_previas.argumentos` guarda los argumentos completos, notas de texto libre incluidas, y se purga 7 días después de
     vencer la vista previa (`DIAS_VISTA_PREVIA_MCP` en `lib/retencion/retencion.ts`).
 
@@ -211,12 +212,15 @@ Lo que los guardianes exigen y se olvida:
    `sinCreados` si solo edita, mueve o anula. La función de `lib/` devuelve el id (si no lo devolvía, se le agrega) y un tipo
    nuevo de registro se agrega a `TIPOS_DE_CREADO`.
    `detalle.resumen` nombra cada valor que se guarda, con nombres y no ids: es lo que la persona lee en
-   `texto_para_la_persona` antes de confirmar.
+   `texto_para_la_persona` antes de confirmar. El cambio de etapa y el aviso de venta los agrega el centro si `antes` y `despues`
+   traen `etapa`; lo demás que la acción hace de paso (reclama el deal, abre otro, cancela una cita) lo dice ella.
+   Una llamada o un abono se lee con `estadoParaAccionLlamada` o `estadoParaAccionAbono`, que no devuelven los de otro deal.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero. Si ninguna lectura del MCP lista el id del objetivo, se pide por lo que la persona ve: un
    objetivo por cohorte, métrica y área; un recurso por su título.
 3. El programa: `puerta` solo se declara (`"alcance"` o `"ficha"`) si la función de `lib/` ya exige ese alcance; si no, se queda la
-   operativa, que es la de por defecto (ADR 0119 punto 7).
+   operativa, que es la de por defecto (ADR 0119 punto 7). Si la función pide el id del programa, el argumento es
+   `programa_id: programaDelPedido`: el centro lo llena y el ejemplo no lo trae, porque ninguna herramienta devuelve ese id.
 4. El deal: la visibilidad la revisa el centro (ADR 0119 punto 8) y la acción no la repite. Es visibilidad, no permiso de trabajo: un
    deal sin dueño se ve para poder reclamarlo, y quién puede trabajarlo lo decide la función de `lib/deals`. `ejemplo` usa
    `00000000-0000-4000-8000-000000000000` como `deal_id`: lo exige `tests/mcp-acciones-alcance.test.ts`, que prueba toda acción de

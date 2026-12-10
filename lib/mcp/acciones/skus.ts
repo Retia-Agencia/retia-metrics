@@ -16,6 +16,7 @@ import { fecha, monto, pctDePuntos } from "@/lib/format";
 import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
 import { sinCreados, type CreadoMcp } from "./creados";
+import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
@@ -78,7 +79,7 @@ const comision = z.number();
 // ───────────────────────────────────────────── crear
 
 const argumentosCrear = z.object({
-  programa_id: z.string().uuid("Programa inválido."),
+  programa_id: programaDelPedido,
   nombre: z.string().trim().max(80),
   cohorte: z.number().int("La cohorte debe ser un entero."),
   precio_lista_usd: precio,
@@ -127,7 +128,6 @@ export const crearSkuMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<t
   cuandoUsarla: "Cuando un administrador crea un SKU de un programa. Un SKU que cuenta como cupo exige su ventana de ventas y su meta de cupos; si el número de cohorte es nuevo, la cohorte nace con él.",
   argumentos: argumentosCrear,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     nombre: "Programa completo",
     cohorte: 3,
     precio_lista_usd: "797.00",

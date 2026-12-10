@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   changeLog,
   dealActividades,
@@ -9,6 +9,7 @@ import {
   mcpLlamadas,
   mcpVistasPrevias,
   miembrosPrograma,
+  motivos,
   programs,
   users,
 } from "@/lib/db/schema";
@@ -106,13 +107,19 @@ function texto(respuesta: Record<string, unknown>) {
   return ((respuesta.result as { content?: { text: string }[] } | undefined)?.content?.[0]?.text) ?? JSON.stringify(respuesta);
 }
 
-async function preparar(dealId: string, token = tokenEscritura.valor, programa = "accion-a") {
+/** Con el ejemplo que la IA recibe, a menos que el test pida otra cosa: uno que no se pueda aplicar tumba los demás tests. */
+async function preparar(
+  dealId: string,
+  token = tokenEscritura.valor,
+  programa = "accion-a",
+  movimiento: Record<string, unknown> = (moverEtapaMcp.ejemplo as { movimientos: Record<string, unknown>[] }).movimientos[0],
+) {
   return post("tools/call", {
     name: "preparar_accion",
     arguments: {
       programa,
       accion: "mover_etapa",
-      argumentos: { movimientos: [{ deal_id: dealId, a: "calificado" }] },
+      argumentos: { movimientos: [{ ...movimiento, deal_id: dealId }] },
     },
   }, token);
 }
@@ -291,7 +298,7 @@ describe("acciones MCP", () => {
     const estados = await Promise.all(ids.map(async (id) => (await db.select().from(deals).where(eq(deals.id, id)))[0].etapa));
     expect(estados).toEqual(["calificado", "contactado", "contactado"]);
     const [guardada] = await db.select().from(mcpVistasPrevias).where(eq(mcpVistasPrevias.id, previa.id as string));
-    expect(guardada.resultado).toEqual([expect.objectContaining({ objetivo_id: ids[0], estado: "aplicada" })]);
+    expect(guardada.resultado).toEqual(ids.map((id, i) => expect.objectContaining({ objetivo_id: id, estado: i === 0 ? "aplicada" : "rechazada" })));
 
     const reintento = contenido(await confirmar(previa.id as string))!;
     expect(reintento.filas).toEqual([
@@ -300,6 +307,61 @@ describe("acciones MCP", () => {
       expect.objectContaining({ objetivo_id: ids[2], estado: "rechazada", razon: "No se aplicó: prepárala de nuevo." }),
     ]);
     expect(await db.select().from(dealEtapaHistorial)).toHaveLength(1);
+  });
+
+  // Falla si repetir la confirmación mientras la primera aplica dice «no se aplicó»: la IA prepara otra y el pago entra dos veces.
+  it("repetir la confirmación dice que sigue en curso mientras la primera puede terminar, y que no se aplicó cuando ya no puede", async () => {
+    const dealId = await nuevoDeal();
+    const id = contenido(await preparar(dealId))!.id as string;
+    const tomadaHace = (ms: number) => db.update(mcpVistasPrevias).set({ confirmadaEn: new Date(Date.now() - ms) }).where(eq(mcpVistasPrevias.id, id));
+    await tomadaHace(1_000);
+    expect(contenido(await confirmar(id))!.filas).toEqual([expect.objectContaining({ estado: "en_curso" })]);
+    await tomadaHace(2 * 60_000);
+    expect(contenido(await confirmar(id))!.filas).toEqual([expect.objectContaining({ estado: "rechazada", razon: "No se aplicó: prepárala de nuevo." })]);
+    expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa).toBe("contactado");
+  });
+
+  // Falla si el comentario que la persona aprobó se pierde, o si la vista previa acepta sin texto un motivo que lo exige.
+  it("perder un deal guarda el comentario como nota, y el motivo que pide texto lo exige desde la vista previa", async () => {
+    const dealId = await nuevoDeal();
+    const [motivo] = await db.insert(motivos).values({ nombre: "Otra razón de pérdida", tipo: "perdida", pideTexto: true }).returning();
+    const perder = { a: "cierre_perdido", motivo_id: motivo.id };
+    const sinTexto = contenido(await preparar(dealId, undefined, undefined, perder))!;
+    expect(sinTexto.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false })]);
+
+    const previa = contenido(await preparar(dealId, undefined, undefined, { ...perder, comentario_motivo: "Viaja y retoma el otro año" }))!;
+    expect(contenido(await confirmar(previa.id as string))!.filas).toEqual([expect.objectContaining({ estado: "aplicada" })]);
+    const notas = await db.select().from(dealActividades).where(and(eq(dealActividades.dealId, dealId), eq(dealActividades.tipo, "nota")));
+    expect(notas.map((nota) => nota.nota)).toEqual(["Viaja y retoma el otro año"]);
+    expect((await db.select().from(changeLog).where(eq(changeLog.registroId, notas[0].id))).every((fila) => fila.origen === "mcp")).toBe(true);
+  });
+
+  // Falla si la vista previa dice que sí y confirmar dice que no (un deal sin dueño con actividad), o si calla que el deal queda a su nombre.
+  it("pasar a En gestión un deal sin dueño responde lo mismo al preparar y al confirmar, y dice a quién queda", async () => {
+    const dealId = await nuevoDeal();
+    await db.update(deals).set({ etapa: "registrado", ownerUserId: null }).where(eq(deals.id, dealId));
+    const sinComentario = contenido(await preparar(dealId, undefined, undefined, { a: "en_gestion" }))!;
+    expect(sinComentario.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: "Escribe qué hiciste con el lead." })]);
+
+    const previa = contenido(await preparar(dealId, undefined, undefined, { a: "en_gestion", comentario_motivo: "Le escribí por WhatsApp" }))!;
+    expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
+    expect(previa.texto_para_la_persona).toContain("queda a tu nombre");
+    expect(contenido(await confirmar(previa.id as string))!.filas).toEqual([expect.objectContaining({ estado: "aplicada" })]);
+    expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0]).toMatchObject({ etapa: "en_gestion", ownerUserId: closerId });
+  });
+
+  // Falla si la huella se toma después de revisar: lo que cambió en medio se aplicaría sin que la persona lo viera.
+  it("rechaza al confirmar un cambio que entró mientras se armaba la vista previa", async () => {
+    const dealId = await nuevoDeal();
+    const original = moverEtapaMcp.revisar;
+    const espia = vi.spyOn(moverEtapaMcp, "revisar").mockImplementationOnce(async (...argumentos) => {
+      const revision = await original(...argumentos);
+      await db.update(deals).set({ pendiente: "seguimiento" }).where(eq(deals.id, dealId));
+      return revision;
+    });
+    const id = contenido(await preparar(dealId))!.id as string;
+    espia.mockRestore();
+    expect(contenido(await confirmar(id))!.filas).toEqual([expect.objectContaining({ estado: "rechazada", razon: "El deal cambió desde la vista previa." })]);
   });
 
   it("rechaza una huella cambiada por la app", async () => {

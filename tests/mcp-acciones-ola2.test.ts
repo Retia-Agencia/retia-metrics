@@ -1,10 +1,11 @@
 import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { abonos, calls, changeLog, dealActividades, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { pegarGrainMcp } from "@/lib/mcp/acciones/pegar-grain";
+import { tablaClasificada } from "@/lib/crm/columnas";
 import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
 import { registrarAbono } from "@/lib/deals/abonos";
@@ -68,7 +69,7 @@ beforeEach(async () => {
 async function nuevoDeal(
   etapa: typeof deals.$inferInsert.etapa = "atendido",
   programa = programId,
-  ownerUserId = closerId,
+  ownerUserId: string | null = closerId,
 ) {
   const [lead] = await db.insert(leads).values({ programId: programa, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: `${crypto.randomUUID()}@retia.co` }).returning();
   const [deal] = await db.insert(deals).values({ leadId: lead.id, programId: programa, ownerUserId, cohortId: programa === programId ? cohorteId : null, etapa, valorVendidoUsd: "1000" }).returning();
@@ -296,7 +297,6 @@ const CASOS_OLA_2 = [
           deal_id: dealId,
           fecha: "2026-11-13",
           monto: "25",
-          nota: "Mentoría",
           plataforma_id: plataformaId,
           comprobante_url: "https://example.test/matriz",
         },
@@ -390,15 +390,28 @@ describe("acciones MCP ola 2", () => {
     expect(sinMotivo.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.stringContaining("motivo") })]);
   });
 
-  // Falla si confirmar un abono o su deshacer se lee a ciegas: el monto, la fecha y la plataforma tienen que estar en el texto, y deshacer nunca dice «Sin etapa».
-  it("la vista previa de un abono dice monto, fecha y plataforma, y la de deshacer dice lo que queda", async () => {
+  // Falla si confirmar un abono o su deshacer se lee a ciegas: el monto, la fecha, la plataforma y los avisos que salen del CRM por la venta
+  // tienen que estar en el texto, y deshacer nunca dice «Sin etapa».
+  it("la vista previa de un abono dice monto, fecha, plataforma y a quién se avisa, y la de deshacer dice lo que queda", async () => {
     const dealId = await nuevoDeal("compromiso_verbal");
     const previa = await preparar("registrar_abono", { deal_id: dealId, fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId, comprobante_url: "https://example.test/ticket" });
-    for (const dato of ["USD 25,00", "13 nov 2026", "Wompi ola 2"]) expect(previa.texto_para_la_persona).toContain(dato);
+    for (const dato of ["USD 25,00", "13 nov 2026", "Wompi ola 2", "Customer Success", "Meta"]) expect(previa.texto_para_la_persona).toContain(dato);
     const resultado = await confirmar(previa.id as string);
     const deshecha = await preparar("deshacer_evento", { deal_id: dealId, evento_id: evento(resultado)! });
     expect(deshecha.texto_para_la_persona).not.toContain("Sin etapa");
     expect(deshecha.texto_para_la_persona).toContain("anular el registro que creó ese evento");
+  });
+
+  // Falla si un pago que ya está en el deal se prepara otra vez como si fuera nuevo: la persona dice que sí y la caja lo cuenta doble.
+  it("registrar_abono avisa si el deal ya tiene un abono igual o con el mismo comprobante, sin impedirlo", async () => {
+    const pago = { deal_id: await nuevoDeal("compromiso_verbal"), fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId, comprobante_url: "https://example.test/pago" };
+    await aplicar("registrar_abono", pago);
+    const otroComprobante = { comprobante_url: "https://example.test/otro" };
+    const igual = await preparar("registrar_abono", { ...pago, ...otroComprobante });
+    expect(igual.filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
+    expect(igual.texto_para_la_persona).toContain("El deal ya tiene el abono de USD 25,00 del 13 nov 2026.");
+    expect((await preparar("registrar_abono", { ...pago, monto: "30" })).texto_para_la_persona).toContain("con este mismo comprobante");
+    expect((await preparar("registrar_abono", { ...pago, ...otroComprobante, monto: "30" })).texto_para_la_persona).not.toContain("El deal ya tiene");
   });
 
   it("registrar_abono ticket deshace el abono y restaura etapa y pendiente", async () => {
@@ -443,6 +456,8 @@ describe("acciones MCP ola 2", () => {
     if (accion === "anular_llamada") { id = await nuevaLlamada(dealId); tabla = calls; argumentos = { ...argumentos, llamada_id: id }; }
     const previa = await preparar(accion, argumentos);
     expect(previa.texto_para_la_persona).toContain(motivo);
+    // Sin la fecha, dos abonos del mismo monto se leen igual y se anula el que no era.
+    if (accion === "anular_abono") expect(previa.texto_para_la_persona).toContain("13 nov 2026");
     const resultado = await confirmar(previa.id as string);
     expect(await db.select().from(tabla).where(and(eq(tabla.id, id), vigente(tabla)))).toHaveLength(0);
     const [fila] = await db.select().from(tabla).where(eq(tabla.id, id));
@@ -514,7 +529,6 @@ describe("acciones MCP ola 2", () => {
         deal_id: dealId,
         fecha: "2026-11-13",
         monto: "25",
-        nota: "Mentoría concurrente",
         plataforma_id: plataformaId,
         comprobante_url: "https://example.test/nuevo",
       } : accion === "cambiar_plataforma_de_abono" ? {
@@ -727,10 +741,11 @@ describe("acciones MCP ola 2", () => {
       huellaFila: `calendly:${huella}`,
     }).returning())[0];
     const sinReemplazo = await crearSuelta("SIN-REEMPLAZO");
-    expect((await preparar("asignar_llamada_suelta", {
+    const antesDeLaCita = await preparar("asignar_llamada_suelta", {
       deal_id: dealId,
       llamada_id: sinReemplazo.id,
-    }).then((x) => x.filas) as Record<string, unknown>[])[0]).toMatchObject({ efecto_externo: false });
+    });
+    expect((antesDeLaCita.filas as Record<string, unknown>[])[0]).toMatchObject({ efecto_externo: false });
 
     await db.insert(calls).values({
       dealId,
@@ -742,14 +757,67 @@ describe("acciones MCP ola 2", () => {
       fechaAgenda: new Date("2099-11-13T15:00:00Z"),
       huellaFila: "calendly:VIEJA",
     });
+    // Esa cita entró después de la vista previa: aplicarla la cancelaría sin que nadie lo hubiera leído.
+    expect((await confirmar(antesDeLaCita.id as string)).filas).toEqual([expect.objectContaining({ estado: "rechazada", razon: "El deal cambió desde la vista previa." })]);
+
     const conReemplazo = await crearSuelta("CON-REEMPLAZO");
-    expect((await preparar("asignar_llamada_suelta", {
+    const previa = await preparar("asignar_llamada_suelta", {
       deal_id: dealId,
       llamada_id: conReemplazo.id,
-    }).then((x) => x.filas) as Record<string, unknown>[])[0]).toMatchObject({
+    });
+    expect((previa.filas as Record<string, unknown>[])[0]).toMatchObject({
       efecto_externo: true,
       aviso: "También cancelará la cita en Calendly, y deshacer no la restaura.",
     });
+    expect(previa.texto_para_la_persona).toContain("se cancela la cita del 13 nov 2099");
+  });
+
+  // Falla si colgar una llamada le cambia el dueño al deal sin decirlo, o si la respuesta no trae con qué deshacerlo.
+  it("asignar_llamada_suelta dice quién queda de dueño y el evento que devuelve la vuelve a dejar suelta", async () => {
+    const dealId = await nuevoDeal("contactado", programId, null);
+    const [suelta] = await db.insert(calls).values({
+      programId, closerUserId: closerId, calendlyHostEmail: "ola2@calendly.co", emailLead: "suelta@retia.co", origen: "calendly",
+      resultado: "agendada", fechaAgenda: new Date("2099-11-14T15:00:00Z"), huellaFila: "calendly:SIN-DUENO",
+    }).returning();
+    const previa = await preparar("asignar_llamada_suelta", { deal_id: dealId, llamada_id: suelta.id });
+    expect(previa.texto_para_la_persona).toContain("dueño: sin dueño → Closer ola 2");
+    const eventoId = evento(await confirmar(previa.id as string));
+    expect((await deshacer(dealId, eventoId!)).filas).toEqual([expect.objectContaining({ estado: "aplicada" })]);
+    expect((await db.select().from(calls).where(eq(calls.id, suelta.id)))[0].dealId).toBeNull();
+  });
+
+  // Falla si con un deal propio y el id de una llamada o un abono de otro, la vista previa rechaza pero muestra lo ajeno.
+  it("un deal propio no sirve para ver la grabación, el abono, el deal ni la cita de otro closer", async () => {
+    const deal_id = await nuevoDeal();
+    const ajeno = await nuevoDeal("atendido", programId, otroCloserId);
+    const deOtroCloser = { programId, closerUserId: otroCloserId, calendlyHostEmail: "otro-ola2@calendly.co", emailLead: "ajena@retia.co", origen: "calendly", fechaAgenda: new Date("2099-11-14T15:00:00Z") };
+    const [llamada, suelta] = await db.insert(calls).values([
+      { ...deOtroCloser, dealId: ajeno, resultado: "show", linkGrain: "https://grain.com/share/ajena", huellaFila: "calendly:AJENA" },
+      { ...deOtroCloser, resultado: "agendada", huellaFila: "calendly:SUELTA-AJENA" },
+    ]).returning();
+    const [abono] = await abonoDePrueba(db, { dealId: ajeno, programId, fecha: "2026-11-13", monto: "321.45", moneda: "USD", lineaSinClasificar: true, plataformaId, registradoPorUserId: otroCloserId });
+    for (const [accion, argumentos] of [
+      ["pegar_grain", { llamada_id: llamada.id, link_grain: "https://grain.com/share/propia" }],
+      ["anular_abono", { abono_id: abono.id, motivo: "Duplicado" }],
+      ["asignar_llamada_suelta", { llamada_id: llamada.id }],
+      ["asignar_llamada_suelta", { llamada_id: suelta.id }],
+    ] as const) {
+      const previa = await preparar(accion, { deal_id, ...argumentos });
+      expect(previa.filas, accion).toEqual([expect.objectContaining({ se_puede_aplicar: false })]);
+      expect(JSON.stringify(previa), accion).not.toMatch(new RegExp(`share/ajena|321[.,]45|2099|${ajeno}`));
+    }
+  });
+
+  // Falla si el registro le dice a la IA que una columna la cambian menos acciones de las que la cambian: respondería que no se puede o usaría otra.
+  it.each(CASOS_OLA_2)("$accion está en cada columna de deal, llamada o abono que cambia", async ({ accion, crear }) => {
+    await aplicar(accion, (await crear("normal")).argumentos);
+    const cambios = await db.select().from(changeLog).where(and(eq(changeLog.origen, "mcp"), inArray(changeLog.tabla, ["deals", "calls", "abonos"])));
+    expect(cambios.length).toBeGreaterThan(0);
+    for (const { tabla, campo } of cambios) {
+      const nombre = campo.replace(/[A-Z]/g, (letra) => `_${letra.toLowerCase()}`);
+      const acciones = tablaClasificada(tabla)?.columnas.find((columna) => columna.nombre === nombre)?.acciones;
+      if (acciones) expect(acciones, `${tabla}.${nombre}`).toContain(accion);
+    }
   });
 
   it.each(CASOS_OLA_2)(

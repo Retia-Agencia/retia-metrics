@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { editarDeal, esquemaEditarDeal } from "@/lib/deals/editar-deal";
-import { estadoParaAccionDeal, huellaDeAccionDeal, nombresDeCatalogosParaAccion } from "@/lib/deals/estado-para-accion";
+import { estadoParaAccionDeal, nombresDeCatalogosParaAccion } from "@/lib/deals/estado-para-accion";
 import { monto } from "@/lib/format";
 import { lineaConCupoVigente } from "@/lib/deals/lineas";
+import { huellaDeAccionLineas } from "@/lib/deals/lineas-para-accion";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { entreComillas, unir } from "./resumen";
@@ -94,7 +95,7 @@ export const editarDealMcp: AccionMcp<typeof argumentos> = {
       detalle: { resumen },
     };
   },
-  huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
+  huella: (db, objetivo, opciones) => huellaDeAccionLineas(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: sinCreados,
   seDeshace: false,

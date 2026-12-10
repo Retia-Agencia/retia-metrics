@@ -16,7 +16,7 @@ export const FILAS_DE_TABLA = ["programa", "equipo", "dueno", "propia", "global"
 type FilasDeTabla = (typeof FILAS_DE_TABLA)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
-type TicketDeAccion = 546 | 547 | 548;
+type TicketDeAccion = 544 | 546 | 547 | 548;
 
 type Directa = { clase: "directa" };
 type PorAccion = { clase: "accion"; acciones: readonly [string, ...string[]] };
@@ -85,9 +85,23 @@ const COLUMNAS = {
     columnas: {
       id: deshacer("deals", "id"), leadId: deshacer("deals", "leadId"), programId: deshacer("deals", "programId"),
       cohortId: deshacer("deals", "cohortId"),
-      ownerUserId: accion("reasignar_deal", "reclamar_deal", "reclamar_todos_por_settear"),
+      ownerUserId: accion(
+        "reasignar_deal", "reclamar_deal", "reclamar_todos_por_settear", "registrar_actividad", "anotar", "mover_etapa",
+        "asignar_llamada_suelta", "deshacer_evento",
+      ),
       ventaDirectaEn: deshacer("deals", "ventaDirectaEn"), ownerNovedadEn: deshacer("deals", "ownerNovedadEn"),
-      handoffEn: accion("marcar_link_enviado"), etapa: accion("mover_etapa"), pendiente: accion("mover_etapa"), acuerdoPago: DIRECTA,
+      handoffEn: accion("marcar_link_enviado"),
+      etapa: accion(
+        "mover_etapa", "registrar_actividad", "agendar_llamada", "reagendar_llamada", "completar_agendada", "asignar_llamada_suelta",
+        "marcar_show", "pegar_grain", "corregir_resultado", "registrar_abono", "anular_abono", "marcar_cortesia", "editar_deal",
+        "editar_valor_linea", "asignar_sku", "cambiar_sku", "quitar_linea", "anular_linea", "deshacer_evento",
+      ),
+      pendiente: accion(
+        "mover_etapa", "anotar", "marcar_fallida", "agendar_llamada", "reagendar_llamada", "completar_agendada",
+        "asignar_llamada_suelta", "marcar_show", "pegar_grain", "corregir_resultado", "registrar_abono", "marcar_cortesia",
+        "deshacer_evento",
+      ),
+      acuerdoPago: DIRECTA,
       fechaLimitePago: DIRECTA, fechaSeguimiento: DIRECTA, motivoId: DIRECTA, submissionOrigenId: deshacer("deals", "submissionOrigenId"),
       onboardedAt: DIRECTA, valorVendidoUsd: deshacer("deals", "valorVendidoUsd"), cortesia: accion("marcar_cortesia"),
       creadoPor: deshacer("deals", "creadoPor"), anuladoEn: accion("anular_deal", "deshacer_evento"),
@@ -100,18 +114,26 @@ const COLUMNAS = {
   calls: {
     filas: "dueno",
     columnas: {
-      id: deshacer("calls", "id"), dealId: accion("asignar_llamada_suelta", "crear_deal_desde_suelta"),
-      programId: deshacer("calls", "programId"), closerUserId: accion("completar_agendada", "reasignar_deal"), setterUserId: DIRECTA,
+      id: deshacer("calls", "id"), dealId: accion("asignar_llamada_suelta", "crear_deal_desde_suelta", "deshacer_evento"),
+      programId: deshacer("calls", "programId"), setterUserId: porHacer(546),
+      closerUserId: accion(
+        "completar_agendada", "reasignar_deal", "agendar_llamada", "reagendar_llamada", "asignar_llamada_suelta",
+        "crear_deal_desde_suelta", "deshacer_evento",
+      ),
       linkCalendly: accion("completar_agendada", "agendar_llamada", "reagendar_llamada"), linkGrain: DIRECTA,
       calendlyHostEmail: deshacer("calls", "calendlyHostEmail"), emailLead: deshacer("calls", "emailLead"),
-      fechaAgenda: accion("completar_agendada", "agendar_llamada", "reagendar_llamada"), fechaLlamada: accion("marcar_show"),
-      resultado: accion("marcar_show", "pegar_grain", "marcar_fallida", "corregir_resultado", "reagendar_llamada"),
+      fechaAgenda: accion("completar_agendada", "agendar_llamada", "reagendar_llamada"),
+      fechaLlamada: accion("marcar_show", "pegar_grain", "corregir_resultado", "mover_etapa"),
+      resultado: accion(
+        "marcar_show", "pegar_grain", "marcar_fallida", "corregir_resultado", "agendar_llamada", "reagendar_llamada",
+        "asignar_llamada_suelta", "mover_etapa", "deshacer_evento",
+      ),
       confirmacion: accion("marcar_confirmacion"), confirmacionEn: accion("marcar_confirmacion"),
       fechaSeguimiento: DIRECTA, motivoId: DIRECTA, notas: DIRECTA,
       origen: deshacer("calls", "origen"), huellaFila: deshacer("calls", "huellaFila"), raw: deshacer("calls", "raw"),
-      anuladoEn: accion("anular_llamada", "descartar_llamada_suelta", "deshacer_evento"),
-      anuladoPor: accion("anular_llamada", "descartar_llamada_suelta", "deshacer_evento"),
-      motivoAnulacion: accion("anular_llamada", "descartar_llamada_suelta", "deshacer_evento"), createdAt: deshacer("calls", "createdAt"),
+      anuladoEn: accion("anular_llamada", "anular_deal", "descartar_llamada_suelta", "deshacer_evento"),
+      anuladoPor: accion("anular_llamada", "anular_deal", "descartar_llamada_suelta", "deshacer_evento"),
+      motivoAnulacion: accion("anular_llamada", "anular_deal", "descartar_llamada_suelta", "deshacer_evento"), createdAt: deshacer("calls", "createdAt"),
     },
   },
   abonos: {
@@ -120,12 +142,12 @@ const COLUMNAS = {
       id: deshacer("abonos", "id"), dealId: deshacer("abonos", "dealId"), lineaId: accion("registrar_abono", "cambiar_sku"),
       programId: deshacer("abonos", "programId"), fecha: accion("anular_abono", "registrar_abono"),
       monto: accion("anular_abono", "registrar_abono"), moneda: accion("anular_abono", "registrar_abono"), plataformaId: DIRECTA,
-      enlacePagoId: accion("registrar_abono"), comprobanteUrl: DIRECTA, comprobanteArchivoId: fija(RAZON.alSubir),
+      enlacePagoId: fija("Ningún pago nuevo lo guarda: solo lo traen los importados"), comprobanteUrl: DIRECTA, comprobanteArchivoId: fija(RAZON.alSubir),
       registradoPorUserId: deshacer("abonos", "registradoPorUserId"), closerId: deshacer("abonos", "closerId"),
       origen: deshacer("abonos", "origen"), referenciaExterna: deshacer("abonos", "referenciaExterna"), nota: DIRECTA,
-      anuladoEn: accion("anular_abono", "cambiar_sku", "deshacer_evento"),
-      anuladoPor: accion("anular_abono", "cambiar_sku", "deshacer_evento"),
-      motivoAnulacion: accion("anular_abono", "cambiar_sku", "deshacer_evento"),
+      anuladoEn: accion("anular_abono", "cambiar_sku", "anular_linea", "deshacer_evento"),
+      anuladoPor: accion("anular_abono", "cambiar_sku", "anular_linea", "deshacer_evento"),
+      motivoAnulacion: accion("anular_abono", "cambiar_sku", "anular_linea", "deshacer_evento"),
       // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
       huellaMigracion: deshacer("abonos", "huellaMigracion"), createdAt: deshacer("abonos", "createdAt"),
     },
@@ -144,12 +166,12 @@ const COLUMNAS = {
   leads: {
     filas: "dueno",
     columnas: {
-      id: fija(RAZON.identidad), programId: fija(RAZON.une), emailNormalizado: porHacer(546), nombre: DIRECTA, telefono: porHacer(546),
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), emailNormalizado: porHacer(546), nombre: porHacer(544), telefono: porHacer(546),
       cedula: DIRECTA, fechaPrimeraAplicacion: fija(RAZON.calculada), fechaUltimaAplicacion: fija(RAZON.calculada),
       numAplicaciones: fija(RAZON.calculada), entrada: fija(RAZON.calculada), calificacion: fija(RAZON.calculada),
       puntaje: fija(RAZON.calculada), leadQuality: fija(RAZON.calculada), leadValue: fija(RAZON.calculada),
       // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
-      traidoPorUserId: DIRECTA,
+      traidoPorUserId: porHacer(544),
       createdAt: fija(RAZON.automatica), updatedAt: fija(RAZON.automatica),
     },
   },
@@ -183,8 +205,8 @@ const COLUMNAS = {
     filas: "dueno",
     columnas: {
       id: deshacer("deal_lineas", "id"), dealId: deshacer("deal_lineas", "dealId"), programId: deshacer("deal_lineas", "programId"),
-      skuId: accion("cambiar_sku", "asignar_sku"), precioListaUsd: deshacer("deal_lineas", "precioListaUsd"),
-      valorVendidoUsd: accion("editar_valor_linea", "asignar_sku", "editar_deal", "mover_etapa"),
+      skuId: accion("cambiar_sku", "asignar_sku", "asignar_llamada_suelta"), precioListaUsd: deshacer("deal_lineas", "precioListaUsd"),
+      valorVendidoUsd: accion("editar_valor_linea", "asignar_sku", "editar_deal", "mover_etapa", "asignar_llamada_suelta"),
       comisionPorcentaje: porHacer(546),
       asignadaPor: deshacer("deal_lineas", "asignadaPor"), asignadaEn: deshacer("deal_lineas", "asignadaEn"),
       anuladaEn: accion("anular_linea", "quitar_linea", "cambiar_sku", "deshacer_evento"),
@@ -270,8 +292,8 @@ const COLUMNAS = {
     filas: "programa",
     columnas: {
       id: fija(RAZON.identidad), cohortId: fija(RAZON.une), area: accion("guardar_objetivo"), metrica: accion("guardar_objetivo"),
-      meta: DIRECTA, aceptable: DIRECTA, moneda: accion("guardar_objetivo"), activo: accion("quitar_objetivo"),
-      createdAt: fija(RAZON.automatica),
+      meta: DIRECTA, aceptable: DIRECTA, moneda: accion("guardar_objetivo"),
+      activo: fija("Siempre está activo: quitar_objetivo borra la fila"), createdAt: fija(RAZON.automatica),
     },
   },
   planInversion: {
@@ -306,7 +328,7 @@ const COLUMNAS = {
   cohorts: {
     filas: "programa",
     columnas: {
-      id: fija(RAZON.identidad), programId: fija(RAZON.une), codigo: accion("editar_sku"), fechaInicioVentas: accion("editar_sku"),
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), codigo: accion("crear_sku"), fechaInicioVentas: accion("editar_sku"),
       fechaCierreVentas: accion("editar_sku"), notas: DIRECTA,
     },
   },

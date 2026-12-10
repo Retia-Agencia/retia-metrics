@@ -101,6 +101,20 @@ describe("consultar_hechos", () => {
     await expect(pedir("Nadie")).rejects.toThrow(/en Hechos A.*Opciones/);
   });
 
+  // Falla si el periodo se calcula antes que el filtro: con una cohorte pasada, «Desde el inicio» arranca en la activa y la respuesta sale vacía.
+  it("desde el inicio arranca en la cohorte del filtro", async () => {
+    const [{ id: programId }] = await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, "hechos-b"));
+    await insertarCiclosDePrueba(db, [
+      { programId, codigo: "H-0", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-10-31" },
+      { programId, codigo: "H-1", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30" },
+    ]);
+    const desde = async (filtros?: { cohorte: string[] }) => {
+      const pedido = consultarHechosMcp.entrada.parse({ programa: "hechos-b", hecho: "venta", periodo: "desde_el_inicio", filtros });
+      return ((await ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), pedido)).estructurado.periodo as { desde: string }).desde;
+    };
+    expect([await desde(), await desde({ cohorte: ["H-0"] })]).toEqual(["2026-11-01", "2026-09-01"]);
+  });
+
   it("conserva sin dueño y sin cohorte, y rechaza todas junto con otra cohorte", async () => {
     const programId = (await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, slug)))[0].id;
     const [sinAsignar] = await db.insert(leads).values({

@@ -71,12 +71,12 @@ export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
     const objetivo = base as Objetivo;
     const [deal, llamada, nombres] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      estadoParaAccionLlamada(db, objetivo.llamadaId),
+      estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId),
       nombresDeCatalogosParaAccion(db, objetivo.id, { motivos: [objetivo.motivoId] }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await escribir(tx, actor, objetivo),
-      llamada: await estadoParaAccionLlamada(tx, objetivo.llamadaId),
+      llamada: await estadoParaAccionLlamada(tx, objetivo.id, objetivo.llamadaId),
       deal: await estadoParaAccionDeal(tx, objetivo.id),
     }));
     const tocaCalendly = prueba.ok && prueba.resultado.resultado.cancelacion != null;

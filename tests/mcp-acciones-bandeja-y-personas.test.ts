@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq } from "drizzle-orm";
 import {
   calls, changeLog, comprasPasarela, deals, integraciones, leadContactos, leads, miembrosPrograma,
-  notificacionesCalendly, programs, users,
+  notificacionesCalendly, programs, sources, submissions, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
@@ -154,10 +154,11 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
   });
 
   // Falla si la persona se duplica con el mismo correo, o si crear persona deja rastro de otro origen. También si confirmar_cambio no devuelve el id
-  // de lo que creó (una IA no podría encadenar crear_persona con crear_deal) o devuelve uno que no está en la base (ticket 386).
+  // de lo que creó (una IA no podría encadenar crear_persona con crear_deal) o devuelve uno que no está en la base (ticket 386), y si
+  // pide el id del programa, que ninguna herramienta entrega: basta con su nombre.
   it("crear_persona da de alta una vez y la segunda vista previa dice que ya existe", async () => {
-    const argumentos = { programa_id: programId, correo: " Ana@Retia.TEST ", nombre: "Ana" };
-    const previa = await preparar("crear_persona", argumentos, tokens.closerA);
+    const argumentos = { correo: " Ana@Retia.TEST ", nombre: "Ana" };
+    const previa = await preparar("crear_persona", argumentos, tokens.closerA, "Bandeja A");
     expect(previa.fila.se_puede_aplicar).toBe(true);
     const aplicada = await confirmar(previa.id, tokens.closerA);
     expect(aplicada.estado).toBe("aplicada");
@@ -179,7 +180,7 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     const ajena = await preparar("crear_deal", { programa_id: programId, persona: { tipo: "existente", lead_id: deOtroPrograma.id } }, tokens.closerA);
     expect(ajena.fila.se_puede_aplicar).toBe(false);
     const libre = await nuevoLead();
-    const previa = await preparar("crear_deal", { programa_id: programId, persona: { tipo: "existente", lead_id: libre.id } }, tokens.closerA);
+    const previa = await preparar("crear_deal", { persona: { tipo: "existente", lead_id: libre.id } }, tokens.closerA, "Bandeja A");
     expect(previa.fila.se_puede_aplicar).toBe(true);
     const aplicada = await confirmar(previa.id, tokens.closerA);
     expect(aplicada.estado).toBe("aplicada");
@@ -249,6 +250,7 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     const llamada = await nuevaSuelta();
     const previa = await preparar("crear_deal_desde_suelta", { llamada_id: llamada.id, nombre: "Beto" }, tokens.closerA);
     expect(previa.fila.se_puede_aplicar).toBe(true);
+    expect(previa.paraLaPersona).toContain("dueño: Closer A");
     expect((await confirmar(previa.id, tokens.closerA)).estado).toBe("aplicada");
     const colgada = (await db.select().from(calls).where(eq(calls.id, llamada.id)))[0];
     expect(colgada.dealId).not.toBeNull();
@@ -278,19 +280,35 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     expect((await rastroDe("compras_pasarela", compra.id)).every((c) => c.origen === "mcp")).toBe(true);
   });
 
-  // Falla si un closer que no es dueño del deal abierto puede decidir un posible duplicado, o si confirmar deja el rastro sin mcp.
+  // Falla si escribir en un deal sin dueño lo deja a nombre de quien escribe sin que lo haya leído antes de decir que sí.
+  it.each([
+    ["registrar_actividad", { tipo: "contacto", canal: "whatsapp", nota: "Le escribí" }],
+    ["anotar", { comentario: "Le escribí" }],
+  ])("%s avisa que el deal sin dueño queda a nombre de quien lo hace", async (accion, argumentos) => {
+    const deal = await nuevoDeal(null);
+    const previa = await preparar(accion, { deal_id: deal.id, ...argumentos }, tokens.closerA);
+    expect(previa.paraLaPersona).toContain("queda a tu nombre");
+    expect((await confirmar(previa.id, tokens.closerA)).estado).toBe("aplicada");
+    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].ownerUserId).toBe(closerA);
+  });
+
+  // Falla si un closer que no es dueño del deal abierto puede decidir un posible duplicado, si confirmar deja el rastro sin mcp, o si separar
+  // abre un deal nuevo sin decirlo.
   it.each(["confirmar_contacto", "separar_contacto"])("%s solo lo decide el dueño del deal abierto o quien administra", async (accion) => {
     const lead = await nuevoLead();
     await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId: closerA, etapa: "registrado" });
+    const [fuente] = await db.insert(sources).values({ programId, nombre: "Formulario" }).returning();
+    const [envio] = await db.insert(submissions).values({ leadId: lead.id, sourceId: fuente.id, token: crypto.randomUUID(), fechaEnvio: FECHA_LEAD_DE_PRUEBA }).returning();
     const contacto = (await db.insert(leadContactos).values({
-      leadId: lead.id, programId, tipo: "correo", valor: `otro-${crypto.randomUUID()}@retia.test`, esPrincipal: false, confirmado: false,
+      leadId: lead.id, programId, tipo: "correo", valor: `otro-${crypto.randomUUID()}@retia.test`, submissionId: envio.id, esPrincipal: false, confirmado: false,
     }).returning())[0];
     const ajena = await preparar(accion, { contacto_id: contacto.id }, tokens.closerB);
     expect(ajena.fila.se_puede_aplicar).toBe(false);
     expect(ajena.fila.razon).toContain("dueño del deal");
+    const previa = await preparar(accion, { contacto_id: contacto.id }, tokens.closerA);
+    expect(previa.fila.se_puede_aplicar).toBe(true);
+    if (accion === "separar_contacto") expect(previa.paraLaPersona).toContain("abrirle un deal sin dueño");
     if (accion === "confirmar_contacto") {
-      const previa = await preparar(accion, { contacto_id: contacto.id }, tokens.closerA);
-      expect(previa.fila.se_puede_aplicar).toBe(true);
       expect((await confirmar(previa.id, tokens.closerA)).estado).toBe("aplicada");
       expect((await db.select().from(leadContactos).where(eq(leadContactos.id, contacto.id)))[0].confirmado).toBe(true);
       expect((await rastroDe("lead_contactos", contacto.id)).every((c) => c.origen === "mcp")).toBe(true);

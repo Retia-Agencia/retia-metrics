@@ -10,7 +10,7 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
-import { entreComillas, unir } from "./resumen";
+import { elAbono, entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
@@ -42,7 +42,7 @@ async function ejecutar(
     motivo: objetivo.motivo,
     confirmarComprobanteRepetido: objetivo.confirmarComprobanteRepetido,
   }, { origen: "mcp" });
-  return { abono: await estadoParaAccionAbono(db, objetivo.abonoId), repetidoDe };
+  return { abono: await estadoParaAccionAbono(db, objetivo.id, objetivo.abonoId), repetidoDe };
 }
 
 const tieneComprobante = (abono: { comprobanteUrl: string | null; comprobanteArchivoId: string | null } | null) =>
@@ -70,7 +70,7 @@ export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
     const objetivo = base as Objetivo;
     const [deal, abono] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      estadoParaAccionAbono(db, objetivo.abonoId),
+      estadoParaAccionAbono(db, objetivo.id, objetivo.abonoId),
     ]);
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
     return {
@@ -80,7 +80,7 @@ export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([
-          `${abono && tieneComprobante(abono) ? "reemplazar" : "pegar"} el comprobante del abono por ${objetivo.comprobanteUrl}`,
+          `${abono && tieneComprobante(abono) ? "reemplazar" : "pegar"} el comprobante de ${elAbono(abono)} por ${objetivo.comprobanteUrl}`,
           objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`,
           prueba.ok && prueba.resultado.repetidoDe && `con el comprobante repetido confirmado: ya está en el deal de ${prueba.resultado.repetidoDe}`,
         ], ", "),

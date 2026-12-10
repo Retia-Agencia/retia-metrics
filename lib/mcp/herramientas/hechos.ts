@@ -7,6 +7,7 @@ import { ROTULO_DE_UNIVERSO_DE_ENVIO } from "@/lib/queries/hechos/envio";
 import { UNIVERSO_DE_ENVIO_CONSULTABLE } from "@/lib/queries/hechos/registro";
 import { salidaDeConsultaDeHechos } from "@/lib/mcp/salidas/hechos";
 import { DIMENSIONES_DEL_EQUIPO_COMERCIAL, HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
+import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
@@ -58,6 +59,7 @@ async function resolverFiltros(
   const filtros: Record<string, readonly (string | null)[]> = {};
   const filtrosDeSku: FiltrosDeSkuMultiples = {};
   const aplicados: FiltroAplicado[] = [];
+  let cohortePedida: string | undefined;
   for (const [dimension, valores] of Object.entries(pedidos ?? {})) {
     if (!valores) continue;
     if ((FILTROS_DE_SKU as readonly string[]).includes(dimension)) {
@@ -75,6 +77,7 @@ async function resolverFiltros(
       const todas = resueltos.some((filtro) => filtro.id === null);
       if (todas && valores.length > 1) throw new ErrorDeApp("todas no se combina con otras cohortes", 422, "cohorte_todas");
       if (!todas) filtros.cohorte = [...resueltos.flatMap((filtro) => filtro.id!.split(",")), ...(valores.includes(null) ? [null] : [])];
+      cohortePedida = todas ? TODAS_LAS_COHORTES : resueltos.map((filtro) => filtro.id).join(",") || undefined;
       aplicados.push(...resueltos);
       if (valores.includes(null)) aplicados.push({ campo: "cohorte", id: null, nombre: "Sin cohorte", origen: "pedido" });
     } else {
@@ -82,7 +85,7 @@ async function resolverFiltros(
       aplicados.push(...valores.map((valor) => ({ campo: dimension, id: valor, nombre: valor ?? "Sin valor", origen: "pedido" as const })));
     }
   }
-  return { filtros, filtrosDeSku, aplicados };
+  return { filtros, filtrosDeSku, aplicados, cohortePedida };
 }
 
 export const consultarHechosMcp: Herramienta<typeof entrada> = {
@@ -102,14 +105,15 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
     if (DIMENSIONES_DEL_EQUIPO_COMERCIAL.some((dimension) => dimensionesPedidas.has(dimension)) && !veEquipo) {
       throw new ErrorDeApp("Tu rol no ve el trabajo por closer", 403, "dimension_de_equipo");
     }
+    const { filtros, filtrosDeSku, aplicados, cohortePedida } = await resolverFiltros(contexto, programa, pedido.filtros);
     const periodoPedido = await resolverContextoDeVista({
       programId: programa.id,
       hoy: hoyEnBogota(),
       periodo: parsearPeriodoUrl(busquedaDePeriodoMcp(pedido)),
       preset: presetDePeriodoMcp(pedido),
+      filtroDeCohorte: { parametro: cohortePedida },
     }, contexto.db);
     const rango = periodoPedido.periodo.a;
-    const { filtros, filtrosDeSku, aplicados } = await resolverFiltros(contexto, programa, pedido.filtros);
     const agrupado = (pedido.agrupar_por?.length ?? 0) > 0;
     const ordenables = new Set<string>([...(agrupado ? definicion.dimensiones : definicion.camposDeLista), ...definicion.medidas]);
     if (pedido.orden && !ordenables.has(pedido.orden.campo)) throw new ErrorDeApp(`No puedes ordenar por "${pedido.orden.campo}". Opciones: ${[...ordenables].join(", ")}`, 422, "orden");

@@ -3,14 +3,17 @@ import {
   asignarLlamadaSueltaSinCalendly,
 } from "@/lib/calendly/colgar-llamada";
 import { cancelarCitasReemplazadas } from "@/lib/calendly/una-cita-activa";
+import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 import {
   estadoParaAccionDeal,
   estadoParaAccionLlamada,
   huellaDeAccionLlamadaSuelta,
 } from "@/lib/deals/estado-para-accion";
+import { huellaDeAccionLineas } from "@/lib/deals/lineas-para-accion";
 import { ensayar } from "./ensayo";
-import { laLlamada } from "./resumen";
+import { antesYDespues, laLlamada, unir } from "./resumen";
+import { citasQueSeCancelan, duenoYSkusDelDeal } from "./suelta-comun";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -52,45 +55,55 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
   objetivos: (entrada) => [{ id: entrada.deal_id, llamadaId: entrada.llamada_id }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
-    const [deal, llamada] = await Promise.all([
+    const [deal, llamada, vendia] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      estadoParaAccionLlamada(db, objetivo.llamadaId),
+      estadoParaAccionLlamada(db, null, objetivo.llamadaId),
+      duenoYSkusDelDeal(db, objetivo.id),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await escribir(tx, actor, objetivo),
       deal: await estadoParaAccionDeal(tx, objetivo.id),
-      llamada: await estadoParaAccionLlamada(tx, objetivo.llamadaId),
+      llamada: await estadoParaAccionLlamada(tx, objetivo.id, objetivo.llamadaId),
+      vende: await duenoYSkusDelDeal(tx, objetivo.id),
     }));
-    const tocaCalendly = prueba.ok && prueba.resultado.resultado.citasACancelar.length > 0;
+    // Una suelta no tiene deal que diga de quién es: solo se muestra si esta persona la puede colgar.
+    const suelta = prueba.ok ? llamada : null;
+    const citasACancelar = prueba.ok ? prueba.resultado.resultado.citasACancelar : [];
+    const tocaCalendly = citasACancelar.length > 0;
     return {
-      antes: deal && llamada ? {
+      antes: deal ? {
         etapa: deal.etapa,
         pendiente: deal.pendiente,
-        deal_id_llamada: llamada.dealId,
-        resultado: llamada.resultado,
+        ...vendia,
+        ...(suelta ? { deal_id_llamada: suelta.dealId, resultado: suelta.resultado } : {}),
       } : null,
       despues: prueba.ok ? {
         etapa: prueba.resultado.deal?.etapa,
         pendiente: prueba.resultado.deal?.pendiente,
         deal_id_llamada: prueba.resultado.llamada?.dealId,
         resultado: prueba.resultado.llamada?.resultado,
+        ...prueba.resultado.vende,
       } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        resumen: `colgar ${laLlamada(llamada?.fechaAgenda)} de este deal`,
-        aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
+        resumen: unir([
+          `colgar ${laLlamada(suelta?.fechaAgenda)} de este deal`,
+          prueba.ok && `dueño: ${antesYDespues(vendia.dueno, prueba.resultado.vende.dueno)}`,
+          prueba.ok && `SKU: ${antesYDespues(vendia.skus, prueba.resultado.vende.skus)}`,
+          await citasQueSeCancelan(db, citasACancelar),
+        ]),
+        aviso: "Si la llamada no era de este deal, se puede deshacer y vuelve a quedar suelta; el dueño, el SKU y la etapa que hayan cambiado se corrigen aparte.",
       },
       efectoExterno: tocaCalendly,
       ...(tocaCalendly ? { aviso: AVISO_CALENDLY } : {}),
     };
   },
-  huella: (db, objetivo, opciones) => huellaDeAccionLlamadaSuelta(
-    db,
-    objetivo.id,
-    (objetivo as Objetivo).llamadaId,
-    opciones,
-  ),
+  async huella(db, objetivo, opciones) {
+    const lineas = await huellaDeAccionLineas(db, objetivo.id, opciones);
+    const suelta = await huellaDeAccionLlamadaSuelta(db, objetivo.id, (objetivo as Objetivo).llamadaId, opciones);
+    return lineas && suelta && huellaDeEstado({ lineas, suelta });
+  },
   async aplicar(db, actor, base) {
     const resultado = await escribir(db, actor, base as Objetivo);
     return {
@@ -103,6 +116,9 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
     };
   },
   creados: sinCreados,
-  seDeshace: false,
+  eventoDeshacer: (nuevos, objetivo) => nuevos.find((evento) =>
+    evento.registroId === (objetivo as Objetivo).llamadaId && evento.resumen.some((cambio) => cambio.campo === "dealId")
+  ),
+  seDeshace: true,
   efectoExterno: true,
 };

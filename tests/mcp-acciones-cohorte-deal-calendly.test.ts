@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { calls, changeLog, dealActividades, deals, leads, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
+import { calls, changeLog, dealActividades, dealLineas, deals, leads, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
 import { huellaDeCita } from "@/lib/calendly/huella";
 import { avisandoReservaSinRegistrar, ReservaSinRegistrar, reservarParaDeal } from "@/lib/deals/agendar-llamada";
 import { fechaHoraEnBogota } from "@/lib/format";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 
@@ -150,6 +151,18 @@ describe("editar_deal por el MCP", () => {
       motivoId: m2.id,
     });
     expect(await origenesDelRastro("deals", deal.id, "motivoId")).toEqual(["mcp"]);
+  });
+
+  // Falla si la huella no mira lo que esta acción cambia: se aplicaría sobre un descuento o un motivo que la persona no leyó.
+  it.each(["descuento", "motivo"])("rechaza si el %s cambió en la app después de la vista previa", async (que) => {
+    const [m1, m2, m3] = await db.insert(motivos).values(["Sin dinero", "Sin tiempo", "No responde"].map((nombre) => ({ nombre, tipo: "perdida" as const }))).returning();
+    const deal = await nuevoDeal(programaA, { etapa: "cierre_perdido", motivoId: m1.id });
+    await lineaConCupoDePrueba(db, deal.id);
+    const { previa } = await preparar("editar_deal", { deal_id: deal.id, motivo_id: m2.id });
+    expect(previa.filas[0]).toMatchObject({ se_puede_aplicar: true });
+    if (que === "motivo") await db.update(deals).set({ motivoId: m3.id }).where(eq(deals.id, deal.id));
+    else await db.update(dealLineas).set({ valorVendidoUsd: "900" }).where(eq(dealLineas.dealId, deal.id));
+    expect((await confirmar(previa.id)).filas).toEqual([expect.objectContaining({ estado: "rechazada", razon: "El deal cambió desde la vista previa." })]);
   });
 });
 

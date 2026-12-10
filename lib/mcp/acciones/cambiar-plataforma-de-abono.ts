@@ -9,7 +9,7 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
-import { entreComillas, unir } from "./resumen";
+import { elAbono, entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -41,7 +41,7 @@ async function ejecutar(
     plataformaId: objetivo.plataformaId,
     motivo: objetivo.motivo,
   }, { origen: "mcp" });
-  return estadoParaAccionAbono(db, objetivo.abonoId);
+  return estadoParaAccionAbono(db, objetivo.id, objetivo.abonoId);
 }
 
 export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
@@ -66,7 +66,7 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
     const objetivo = base as Objetivo;
     const [deal, abono] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      estadoParaAccionAbono(db, objetivo.abonoId),
+      estadoParaAccionAbono(db, objetivo.id, objetivo.abonoId),
     ]);
     const nombres = await nombresDeCatalogosParaAccion(db, objetivo.id, { plataformas: [abono?.plataformaId, objetivo.plataformaId] });
     const prueba = await ensayar(db, async (tx) => ({
@@ -88,7 +88,7 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([
-          `cambiar la plataforma del abono: ${(abono?.plataformaId && nombres.plataformas.get(abono.plataformaId)) || "sin plataforma"} → ${nombres.plataformas.get(objetivo.plataformaId) ?? "la elegida"}`,
+          `cambiar la plataforma de ${elAbono(abono)}: ${(abono?.plataformaId && nombres.plataformas.get(abono.plataformaId)) || "sin plataforma"} → ${nombres.plataformas.get(objetivo.plataformaId) ?? "la elegida"}`,
           objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`,
         ]),
         aviso: "No se deshace en un paso; si la plataforma quedó mal, vuelve a cambiarla.",
