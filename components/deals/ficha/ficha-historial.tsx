@@ -9,7 +9,7 @@ import type { EtapaDeal } from "@/lib/deals/etapas";
 import type { FichaDeEvento } from "@/lib/queries/ficha-deal";
 import type { TonoEtapa } from "../etapa-tono";
 import { Vacio } from "./campos";
-import { DialogoDeshacer, type EventoParaDeshacer } from "./dialogo-deshacer";
+import { DialogoDeshacer, type CambioParaDeshacer, type EventoParaDeshacer } from "./dialogo-deshacer";
 
 /** El objeto y su accion con la concordancia del espanol ("Llamada creada", no "Llamada creado"). */
 const ACCION_DE_OBJETO: Record<string, Record<"creado" | "editado", string>> = {
@@ -38,7 +38,8 @@ export function FichaHistorial({
 }) {
   const [seleccion, setSeleccion] = useState<{
     evento: EventoParaDeshacer;
-    cambios: { etiqueta: string; ahora: string | null; quedaria: string | null }[];
+    cambios: CambioParaDeshacer[];
+    avisos: string[];
     destinoPreferido: EtapaDeal | null;
   } | null>(null);
   return (
@@ -73,7 +74,7 @@ export function FichaHistorial({
                 ) : (
                   <div className="min-w-0">
                     <p className="break-words font-medium">
-                      {evento.esDeshacer ? "Deshacer: " : null}
+                      {evento.esDeshacer && !evento.gesto ? "Deshacer: " : null}
                       {evento.titulo ?? (
                         <>
                           {ACCION_DE_OBJETO[evento.tabla]?.[evento.accion] ?? `${evento.tabla} ${evento.accion}`}
@@ -81,6 +82,7 @@ export function FichaHistorial({
                         </>
                       )}
                     </p>
+                    {evento.campos.length > 0 ? (
                     <details className="mt-1 text-xs text-muted-foreground">
                       <summary className="w-fit cursor-pointer rounded-sm transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                         Ver campos
@@ -98,6 +100,7 @@ export function FichaHistorial({
                         })}
                       </ul>
                     </details>
+                    ) : null}
                   </div>
                 )}
                 {evento.deshecho ? (
@@ -107,7 +110,8 @@ export function FichaHistorial({
                     {evento.deshecho.motivo ? ` · ${evento.deshecho.motivo}` : null}
                   </span>
                 ) : null}
-                {evento.deshacer?.puede && !evento.esDeshacer ? (
+                {evento.deshacer?.razon ? <span className="text-xs text-muted-foreground">{evento.deshacer.razon}</span> : null}
+                {evento.deshacer?.puede ? (
                   <Button
                     type="button"
                     variant="ghost"
@@ -117,6 +121,7 @@ export function FichaHistorial({
                         ? { tipo: "etapa", id: evento.id, a: evento.de ?? evento.a }
                         : { tipo: "cambio", changeLogId: evento.id },
                       cambios: evento.deshacer!.cambios,
+                      avisos: evento.deshacer!.avisos,
                       destinoPreferido: evento.tipo === "etapa" ? evento.de : null,
                     })}
                   >
@@ -141,6 +146,7 @@ export function FichaHistorial({
         dealId={dealId}
         evento={seleccion.evento}
         cambios={seleccion.cambios}
+        avisos={seleccion.avisos}
         destinos={seleccion.evento.tipo === "etapa" ? destinosDeCorreccion : []}
         destinoPreferido={seleccion.destinoPreferido}
       />
