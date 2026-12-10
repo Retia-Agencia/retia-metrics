@@ -37,7 +37,10 @@ async function skuConCupoDeCohorte(tx: Db, programId: string, cohortId: string) 
   return filas[0].sku;
 }
 
+/** La línea que se va a tocar. Bloquea primero el deal, como los abonos: sin ese orden, dos escrituras se traban. */
 export async function lineaVigente(tx: Db, dealId: string, lineaId: string) {
+  await tx.select({ id: deals.id }).from(deals)
+    .where(and(eq(deals.id, dealId), incluyendoAnulados(deals))).for("no key update");
   const [linea] = await tx.select().from(dealLineas)
     .where(and(eq(dealLineas.id, lineaId), eq(dealLineas.dealId, dealId), vigente(dealLineas)));
   if (!linea) throw new ErrorDeApp("La línea no existe, está anulada o no pertenece a este deal.", 400);
@@ -178,9 +181,10 @@ export async function pasarAlSkuQueVende(
 ): Promise<boolean> {
   return (db as unknown as Transaccion).transaction(async (tx) => {
     // El formulario y Calendly avisan del mismo regreso casi a la vez: el segundo espera aquí y ya no halla qué cambiar.
+    // Con `for update` se trabarían: cada uno ya insertó filas que apuntan a este deal, y ese bloqueo choca con ellas.
     const [deal] = await tx.select().from(deals).where(and(
       eq(deals.id, entrada.dealId), notInArray(deals.etapa, [...ETAPAS_VENDIDAS, "cierre_perdido"]), vigente(deals),
-    )).for("update");
+    )).for("no key update");
     if (!deal) return false;
 
     const dia = fechaDeInstanteEnBogota(entrada.regreso);

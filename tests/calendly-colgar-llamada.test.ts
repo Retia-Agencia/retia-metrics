@@ -252,6 +252,8 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
       fechaAgenda: vieja.inicio, createdAt: new Date("2026-01-15T15:00:00.000Z"),
     });
     expect(await registrarLlamadaDeCalendly(db, programId, { ...vieja, linkCalendly: "https://calendly.test/c" })).toMatchObject({ tipo: "repetida" });
+    // Reservada antes del cierre, pero Calendly la entregó hoy.
+    await registrarLlamadaDeCalendly(db, programId, cita({ reservadaEn: "2026-01-20T15:00:00.000Z" }));
     expect(await skuDelDeal()).toEqual([c3.id]);
 
     await registrarLlamadaDeCalendly(db, programId, cita());

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { calls, dealActividades, deals, leadContactos, leads, miembrosPrograma, miembrosProgramaCalendlyExtra, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -104,6 +104,10 @@ type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> 
 function enTransaccion<T>(db: Db, fn: (tx: Db) => Promise<T>): Promise<T> {
   return (db as unknown as Transaccion).transaction(fn);
 }
+
+/** Cuándo reservó el lead: lo que dijo Calendly o, si la cita no lo trae, el día en que entró al CRM. */
+export const reservaDeLlamada = sql`coalesce((${calls.raw}->>'reservadaEn')::timestamptz, ${calls.createdAt})`
+  .mapWith(calls.createdAt);
 
 /** La huella de una cita en `calls.huella_fila`: la usan este modulo y el 052, y nadie la arma a mano. */
 export { huellaDeCita };
@@ -377,8 +381,8 @@ export async function efectoSobreElDeal(
     origen: opciones.origen,
   });
   const duenoAnterior = await darDealAlHost(tx, dealId, callIdNueva, deal.ownerUserId, host, etiqueta ?? dealId, opciones);
-  // El regreso es el día en que entró la cita, no hoy: una cita vieja que se cuelga o se repara tarde no cambia el SKU.
-  const [{ reservada }] = await tx.select({ reservada: calls.createdAt }).from(calls)
+  // El regreso es el día de la reserva, no hoy: una cita vieja que se cuelga o se repara tarde no cambia el SKU.
+  const [{ reservada }] = await tx.select({ reservada: reservaDeLlamada }).from(calls)
     .where(and(eq(calls.id, callIdNueva), incluyendoAnulados(calls)));
   await pasarAlSkuQueVende(tx, { dealId, regreso: reservada, etiqueta: etiqueta ?? dealId, origen: opciones.origen });
 

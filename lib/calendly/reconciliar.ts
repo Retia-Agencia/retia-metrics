@@ -192,6 +192,7 @@ export async function reconciliarCalendly(
   const respuestaEnvios = await db.execute(sql`
     select "s"."lead_id" as "leadId",
       "s"."calendly_invitado_uuid" as "uuid",
+      "s"."fecha_envio" as "fechaEnvio",
       (
         select e #>> '{}'
         from jsonb_path_query("s"."respuestas", 'strict $.**') e
@@ -206,12 +207,12 @@ export async function reconciliarCalendly(
       ${filtroAlcance}
   `);
   const envios = (Array.isArray(respuestaEnvios) ? respuestaEnvios : respuestaEnvios.rows) as {
-    leadId: string | null; uuid: string; link: string;
+    leadId: string | null; uuid: string; fechaEnvio: string | null; link: string;
   }[];
-  const porUuid = new Map<string, { link: string; leadIds: Set<string> }>();
+  const porUuid = new Map<string, { link: string; fechaEnvio: string | null; leadIds: Set<string> }>();
   for (const envio of envios) {
     if (!envio.leadId) continue;
-    const actual = porUuid.get(envio.uuid) ?? { link: envio.link, leadIds: new Set<string>() };
+    const actual = porUuid.get(envio.uuid) ?? { link: envio.link, fechaEnvio: envio.fechaEnvio, leadIds: new Set<string>() };
     actual.leadIds.add(envio.leadId);
     porUuid.set(envio.uuid, actual);
   }
@@ -258,6 +259,8 @@ export async function reconciliarCalendly(
       inicio: resuelta.inicio,
       correoInvitado: deal.email,
       correoHost: resuelta.correoHost ?? null,
+      // La agenda va dentro del formulario: la cita se reservó a más tardar cuando se envió.
+      reservadaEn: cita.fechaEnvio && new Date(cita.fechaEnvio).toISOString(),
     });
     if (registrada.tipo === "colgada") resumen.dealsReparados++;
     else if (registrada.tipo === "suelta") registrarFalla(uuid, registrada.motivo);
