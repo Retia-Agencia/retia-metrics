@@ -53,6 +53,7 @@ export type AbonoDelDeal = RegistroDelDeal & Pick<typeof abonos.$inferSelect, "l
 export interface EventosDelDeal {
   deal: typeof deals.$inferSelect;
   registros: ReadonlyMap<string, RegistroDelDeal>;
+  llamadas: readonly (RegistroDelDeal & Pick<typeof calls.$inferSelect, "fechaAgenda">)[];
   lineas: readonly LineaDelDeal[];
   abonos: readonly AbonoDelDeal[];
   grupos: readonly FilaCambio[][];
@@ -70,7 +71,7 @@ export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { blo
   const [deal] = opciones.bloquear ? await consulta.for("update") : await consulta;
   if (!deal) return null;
   const [llamadas, lineas, pagos, actividades] = await Promise.all([
-    db.select({ id: calls.id, anuladoEn: calls.anuladoEn }).from(calls).where(and(eq(calls.dealId, dealId), incluyendoAnulados(calls))),
+    db.select({ id: calls.id, anuladoEn: calls.anuladoEn, fechaAgenda: calls.fechaAgenda }).from(calls).where(and(eq(calls.dealId, dealId), incluyendoAnulados(calls))),
     db.select({ id: dealLineas.id, anuladoEn: dealLineas.anuladaEn, skuId: dealLineas.skuId, valorVendidoUsd: dealLineas.valorVendidoUsd, codigoSku: skus.codigo })
       .from(dealLineas).innerJoin(skus, eq(skus.id, dealLineas.skuId)).where(and(eq(dealLineas.dealId, dealId), incluyendoAnulados(dealLineas))),
     db.select({
@@ -95,7 +96,7 @@ export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { blo
       : [],
   ]);
   return {
-    deal, registros, lineas, abonos: pagos, grupos,
+    deal, registros, llamadas, lineas, abonos: pagos, grupos,
     reversiones: new Map(deshechos.map((fila) => [fila.eventoId!, fila])),
     skusAnteriores: new Map(skusAnteriores.map((sku) => [sku.id, sku.codigo])),
   };

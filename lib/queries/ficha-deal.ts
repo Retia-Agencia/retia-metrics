@@ -28,7 +28,7 @@ import { leerHechos } from "@/lib/deals/mover-etapa";
 import { propiedadesQueLeFaltan, queLeFalta, type RequisitoFaltante } from "@/lib/deals/requisitos";
 import { fechaEfectivaDePago } from "@/lib/deals/pago";
 import { inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
-import { fecha, fechaHoraEnBogota, hoyEnBogota, monto } from "@/lib/format";
+import { fecha, hoyEnBogota } from "@/lib/format";
 import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-de-llamada";
 import { duenosPosibles } from "@/lib/deals/duenos";
 import { esAtendidaSinGrain } from "@/lib/queries/sin-grain";
@@ -133,7 +133,7 @@ interface FichaDeEventoBase {
   id: string;
   fecha: Date;
   porNombre: string | null;
-  /** `avisos`: qué más vuelve y qué no. `razon`: por qué una anulación no se ofrece deshacer. */
+  /** `avisos`: qué más vuelve y qué no. `razon`: por qué no se ofrece deshacer. */
   deshacer: { puede: boolean; cambios: { etiqueta: string; ahora: string | null; quedaria: string | null }[]; avisos: string[]; razon: string | null } | null;
   deshecho: { porNombre: string | null; fecha: Date; motivo: string | null } | null;
   esDeshacer: boolean;
@@ -152,6 +152,8 @@ export type FichaDeEvento =
       tabla: string;
       accion: "creado" | "editado";
       titulo?: string;
+      /** Cuál de los abonos, las llamadas o las líneas del deal es. */
+      sena?: string | null;
       /** La fila anuló el registro o lo recuperó: `titulo` ya lo dice completo. */
       gesto?: "anulacion" | "recuperacion";
       campos: { campo: string; etiqueta?: string; valorAnterior: string | null; valorNuevo: string | null }[];
@@ -593,13 +595,6 @@ export async function fichaDeDeal(
       });
     }
   }
-  /** Cuál de los abonos o las llamadas es, en un log donde puede haber varios. */
-  const senaDelRegistro = (id: string | null): string | null => {
-    const abono = abonosFilas.find((fila) => fila.id === id);
-    if (abono) return `${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}`;
-    const llamada = llamadasFilas.find((fila) => fila.id === id);
-    return llamada?.fechaAgenda ? fechaHoraEnBogota(llamada.fechaAgenda) : null;
-  };
   const cambiosPorRegistro = new Map<string, Extract<FichaDeEvento, { tipo: "cambio" }>[]>();
   for (const [claveDeGrupo, cambio] of cambiosAgrupados) {
     const [, registroId] = claveDeGrupo.split("\u0000");
@@ -616,11 +611,12 @@ export async function fichaDeDeal(
     evento.id = idDelGrupo(filas);
     if (esAlta(filas)) evento.accion = "creado";
     evento.esDeshacer = filas.some((fila) => fila.reversionId != null);
+    evento.sena = deshacerPorId.get(evento.id)?.sena;
     evento.gesto = esAnulacion(filas) ? "anulacion" : esRecuperacion(filas) ? "recuperacion" : undefined;
     if (evento.gesto) {
       const objeto = NOMBRE_DE_REGISTRO[evento.tabla as TablaDeshacible];
       const hecho = `${objeto.nombre} ${evento.gesto === "anulacion" ? "anulad" : "recuperad"}${objeto.genero}`;
-      evento.titulo = [hecho, senaDelRegistro(filas[0].registroId)].filter(Boolean).join(" · ");
+      evento.titulo = [hecho, evento.sena].filter(Boolean).join(" · ");
     } else if (evento.tabla === "deal_lineas") {
       // De una línea, el log cuenta solo que se anuló o se recuperó; lo demás lo dicen sus SKUs.
       cambiosAgrupados.delete(claveDeGrupo);
@@ -650,9 +646,9 @@ export async function fichaDeDeal(
     return {
       deshacer: {
         puede: evento.puedeDeshacer,
-        cambios: cambiosLegibles(evento, { etapaDeHoy: deal.etapa, sena: senaDelRegistro(evento.registroId), nombres: nombresDeLosIds }),
+        cambios: cambiosLegibles(evento, { etapaDeHoy: deal.etapa, nombres: nombresDeLosIds }),
         avisos: evento.anulacion ? avisosDeAlcance(evento.anulacion) : [],
-        razon: evento.deshecho ? null : evento.anulacion?.razon ?? null,
+        razon: evento.deshecho ? null : evento.razon,
       },
       deshecho: evento.deshecho ? {
         porNombre: nombreDe(evento.deshecho.userId),

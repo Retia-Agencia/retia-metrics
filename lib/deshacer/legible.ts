@@ -1,5 +1,7 @@
+import { ETIQUETA_DE_CONFIRMACION, ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE_HISTORICO, type EtapaDeal, type PendienteHistorico } from "@/lib/deals/etapas";
-import { fechaHoraEnBogota } from "@/lib/format";
+import { fecha, fechaHoraEnBogota } from "@/lib/format";
+import type { FichaDeEvento } from "@/lib/queries/ficha-deal";
 import type { EventoDeshacible } from "./deshacer";
 import type { TablaDeshacible } from "./registro";
 
@@ -32,13 +34,20 @@ export const ETIQUETA_CAMPO: Readonly<Record<string, string>> = {
   parecidos: "Aviso al crear", motivoAnulacion: "Motivo",
 };
 
-const CAMPOS_USUARIO = new Set(["ownerUserId", "owner_user_id", "setterUserId", "setter_user_id"]);
+/** También se deshacen, así que al hacerlo se nombran; en el Historial serían ruido. */
+const ETIQUETA_AL_DESHACER: Readonly<Record<string, string>> = {
+  ...ETIQUETA_CAMPO, closerUserId: "Closer", confirmacion: "Confirmación de la cita", handoffEn: "Link enviado", onboardedAt: "Onboarding",
+  comprobanteArchivoId: "Comprobante", enlacePagoId: "Enlace de pago",
+};
+
+const CAMPOS_USUARIO = new Set(["ownerUserId", "owner_user_id", "setterUserId", "setter_user_id", "closerUserId"]);
 const CAMPOS_COHORTE = new Set(["cohortId", "cohort_id"]);
 const CAMPOS_MOTIVO = new Set(["motivoId", "motivo_id"]);
 const CAMPOS_FECHA = new Set([
   "fecha", "fechaAgenda", "fecha_agenda", "fechaLlamada", "fecha_llamada", "fechaLimitePago", "fecha_limite_pago",
-  "fechaSeguimiento", "fecha_seguimiento", "proximoContacto", "proximo_contacto",
+  "fechaSeguimiento", "fecha_seguimiento", "proximoContacto", "proximo_contacto", "handoffEn", "onboardedAt",
 ]);
+const SOLO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_DE_BITACORA = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Los ids que traen unos cambios y que se dicen con el nombre que tienen en su catálogo. */
@@ -47,6 +56,8 @@ export function idsPorNombrar(cambios: readonly { campo: string; valores: readon
     .filter((valor): valor is string => valor != null && UUID_DE_BITACORA.test(valor));
   return { usuarios: de(CAMPOS_USUARIO), cohortes: de(CAMPOS_COHORTE), motivos: de(CAMPOS_MOTIVO) };
 }
+
+const unirConPunto = (partes: readonly (string | null | undefined)[]) => partes.filter(Boolean).join(" · ");
 
 type Nombrar = (id: string) => string | null | undefined;
 export interface NombresDeLosIds {
@@ -65,26 +76,31 @@ export function valorLegible(nombres: NombresDeLosIds, campo: string, valor: str
     // Historia: una fila vieja del `change_log` conserva «Próxima cohorte» y se sigue leyendo con su nombre.
     return NOMBRE_DE_PENDIENTE_HISTORICO[valor as PendienteHistorico];
   }
+  if (campo === "resultado" && valor in ETIQUETA_DE_RESULTADO) return ETIQUETA_DE_RESULTADO[valor as keyof typeof ETIQUETA_DE_RESULTADO];
+  if (campo === "confirmacion" && valor in ETIQUETA_DE_CONFIRMACION) return ETIQUETA_DE_CONFIRMACION[valor as keyof typeof ETIQUETA_DE_CONFIRMACION];
+  if (campo === "cortesia") return valor === "true" ? "Sí" : "No";
+  if (CAMPOS_FECHA.has(campo) && SOLO_DIA.test(valor)) return fecha(valor);
   if (CAMPOS_FECHA.has(campo) && !Number.isNaN(new Date(valor).getTime())) return fechaHoraEnBogota(valor);
-  return valor;
+  return UUID_DE_BITACORA.test(valor) ? "otro" : valor;
 }
 
 /** Qué cambia al deshacer: un alta se dice en una línea; una edición, solo con los campos que tienen nombre para una persona. */
 export function cambiosLegibles(
   evento: EventoDeshacible,
-  { etapaDeHoy, sena, nombres }: { etapaDeHoy: EtapaDeal; sena: string | null; nombres: NombresDeLosIds },
+  { etapaDeHoy, nombres }: { etapaDeHoy: EtapaDeal; nombres: NombresDeLosIds },
 ): { etiqueta: string; ahora: string | null; quedaria: string | null }[] {
   const objeto = NOMBRE_DE_REGISTRO[evento.tabla as TablaDeshacible];
+  const etiquetaDelRegistro = () => unirConPunto([objeto.nombre, evento.sena]);
   if (evento.anulacion) {
     const mueveDinero = evento.tabla === "abonos" || evento.tabla === "deal_lineas";
     return [{
-      etiqueta: [objeto.nombre, sena].filter(Boolean).join(" · "),
+      etiqueta: etiquetaDelRegistro(),
       ahora: `Anulad${objeto.genero}`,
       quedaria: mueveDinero ? "Vigente otra vez, con la etapa y el saldo recalculados" : "Vigente otra vez",
     }];
   }
   if (evento.esCreacion) {
-    return [{ etiqueta: objeto.nombre, ahora: "Registrado", quedaria: "Anulado: deja de contar en las cifras" }];
+    return [{ etiqueta: etiquetaDelRegistro(), ahora: `Registrad${objeto.genero}`, quedaria: `Anulad${objeto.genero}: deja de contar en las cifras` }];
   }
   // Corregir una etapa parte de donde está el deal HOY, no de donde lo dejó ese movimiento.
   if (evento.tabla === "deal_etapa_historial") {
@@ -96,10 +112,34 @@ export function cambiosLegibles(
     }
     // La cohorte es del deal: soltar su cita no se la quita.
     if (evento.tabla === "calls" && cambio.campo === "cohortId") return [];
-    const etiqueta = ETIQUETA_CAMPO[cambio.campo];
+    const etiqueta = ETIQUETA_AL_DESHACER[cambio.campo];
     return etiqueta
       ? [{ etiqueta, ahora: valorLegible(nombres, cambio.campo, cambio.ahora), quedaria: valorLegible(nombres, cambio.campo, cambio.quedaria) }]
       : [];
   });
   return legibles.length > 0 ? legibles : [{ etiqueta: "Cambio", ahora: null, quedaria: "Vuelve al valor anterior" }];
+}
+
+type CambioDeLaFicha = Extract<FichaDeEvento, { tipo: "cambio" }>;
+
+/** «Llamada creada», no «Llamada creado». */
+export function accionDelCambio({ tabla, accion }: Pick<CambioDeLaFicha, "tabla" | "accion">): string {
+  const objeto = NOMBRE_DE_REGISTRO[tabla as TablaDeshacible];
+  return `${objeto.nombre} ${accion === "creado" ? "cread" : "editad"}${objeto.genero}`;
+}
+
+/** Al recuperar algo, «recuperado» ya dice que fue un deshacer. */
+export const prefijoDeDeshacer = (evento: FichaDeEvento) =>
+  evento.esDeshacer && !(evento.tipo === "cambio" && evento.gesto) ? "Deshacer: " : "";
+
+/** El evento en una línea de texto, para quien no tiene la pantalla. */
+export function eventoEnUnaLinea(evento: FichaDeEvento): string {
+  const linea = evento.tipo === "etapa"
+    ? unirConPunto([evento.de ? `${NOMBRE_DE_ETAPA[evento.de]} → ${NOMBRE_DE_ETAPA[evento.a]}` : `Alta en ${NOMBRE_DE_ETAPA[evento.a]}`, evento.motivoNombre])
+    : evento.gesto && evento.titulo ? evento.titulo : unirConPunto([
+      evento.titulo ?? accionDelCambio(evento),
+      evento.sena,
+      evento.accion === "editado" && !evento.titulo ? [...new Set(evento.campos.flatMap(({ campo }) => ETIQUETA_CAMPO[campo] ?? []))].join(", ") : null,
+    ]);
+  return `${prefijoDeDeshacer(evento)}${linea}`;
 }
