@@ -21,7 +21,9 @@ const lineaDeDesglose = z.object({
   nombre: z.string().describe("Nombre legible del grupo."),
   cantidad: z.number().describe("Cantidad de filas de la métrica en este grupo."),
   entro_a_caja: z.array(campoPorMoneda("entro_a_caja", { unidad: "dinero", monedas: ["usd", "cop"] }))
-    .describe("Entró a caja en el grupo, separado por moneda."),
+    .describe("Entró a caja en el grupo, separado por moneda. Solo en la métrica de caja; vacío en las demás."),
+  vendido: campoDeMetrica("vendido", { unidad: "dinero", monedas: ["usd"] }).nullable()
+    .describe("Vendido del grupo. Solo en la métrica de lo vendido; null en las demás."),
 }).strict();
 
 const fila = z.object({
@@ -78,7 +80,7 @@ export const salidaDeConsultaDeMetrica = z.object({
     disponible: z.boolean().describe("Indica si la métrica se puede calcular con los datos disponibles."),
     total: z.number().describe("Cantidad total de filas que cumplen la métrica y los filtros."),
     entro_a_caja: z.array(campoPorMoneda("entro_a_caja", { unidad: "dinero", monedas: ["usd", "cop"] }))
-      .describe("Entró a caja en toda la consulta, separado por moneda."),
+      .describe("Entró a caja en toda la consulta, separado por moneda. Solo en la métrica de caja; vacío en las demás."),
     vendido: campoDeMetrica("vendido", { unidad: "dinero", monedas: ["usd"] }).nullable().describe(descripcionDeMetrica("vendido")),
     recaudado: campoDeMetrica("recaudado", { unidad: "dinero", monedas: ["usd"] }).nullable().describe(descripcionDeMetrica("recaudado")),
     por_cobrar: campoDeMetrica("por_cobrar", { unidad: "dinero", monedas: ["usd"] }).nullable().describe(descripcionDeMetrica("por_cobrar")),
