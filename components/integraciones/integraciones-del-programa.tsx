@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import type { TipoIntegracion } from "@/lib/db/schema";
 import type { CuentaDelPrograma } from "@/lib/catalogo/meta";
 import type { CuentaVisibleMeta } from "@/lib/pauta/meta-api";
-import type { ResumenMetaCapi } from "@/lib/meta-capi/resumen";
+import type { ResumenDeEvento, ResumenMetaCapi } from "@/lib/meta-capi/resumen";
 import { Badge } from "@/components/ui/badge";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -207,6 +207,21 @@ export function IntegracionesDelPrograma({
   );
 }
 
+function FilaDeResumen({ titulo, resumen }: { titulo: string; resumen: ResumenDeEvento }) {
+  return (
+    <div className="space-y-1">
+      <p className="text-xs font-medium">{titulo}</p>
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="exito">{resumen.enviado} enviados</Badge>
+        <Badge variant="alerta">{resumen.fallido} fallidos</Badge>
+        <Badge variant="neutro">{resumen.vencido} vencidos</Badge>
+        <Badge variant="neutro">{resumen.omitido} omitidos</Badge>
+      </div>
+      <p className="text-xs text-muted-foreground">{resumen.enviadosConFbc} de {resumen.enviado} enviados con identificador del clic</p>
+    </div>
+  );
+}
+
 function MetaCapi({
   programId, integracion, resumen,
 }: {
@@ -230,7 +245,7 @@ function MetaCapi({
     : !ultimaPrueba
       ? { variante: "alerta" as const, texto: "Falta la prueba" }
       : encendido
-        ? { variante: "exito" as const, texto: "Enviando ventas" }
+        ? { variante: "exito" as const, texto: "Enviando ventas y asistencias" }
         : { variante: "alerta" as const, texto: "Apagada" };
 
   function abrirDialogo() {
@@ -285,7 +300,7 @@ function MetaCapi({
         <div className="space-y-1">
           <CardTitle className="text-base">Meta CAPI</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Devuelve cada venta del CRM a Meta como Purchase para que la pauta optimice por ventas.
+            Devuelve a Meta cada venta del CRM (Purchase) y cada llamada a la que el lead asistió (Atendido) para que la pauta optimice por ventas y asistencias.
           </p>
         </div>
         <Badge variant={estado.variante}>{estado.texto}</Badge>
@@ -341,32 +356,27 @@ function MetaCapi({
         <section className={`space-y-3 border-t border-border pt-4${ultimaPrueba ? "" : " opacity-60"}`}>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={encendido ? "exito" : "neutro"}>3 · {encendido ? "Hecho" : "Pendiente"}</Badge>
-            <h3 className="text-sm font-medium">Enviar ventas a Meta</h3>
+            <h3 className="text-sm font-medium">Enviar ventas y asistencias a Meta</h3>
           </div>
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-sm text-muted-foreground">
-                Cada deal que entra por primera vez a Abonado o Completo sale como Purchase en menos de 5 minutos. Las cortesías no se mandan.
+                Cada deal que entra por primera vez a Abonado o Completo sale como Purchase, y al entrar por primera vez a Atendido sale como Atendido, en menos de 5 minutos. Las cortesías no se mandan.
               </p>
               {!ultimaPrueba ? <p className="text-xs text-muted-foreground">Disponible después de una prueba exitosa.</p> : null}
             </div>
             <Switch
               checked={encendido} onCheckedChange={cambiarEnvio}
-              disabled={!ultimaPrueba || pendiente} aria-label="Enviar ventas a Meta"
+              disabled={!ultimaPrueba || pendiente} aria-label="Enviar ventas y asistencias a Meta"
             />
           </div>
         </section>
 
         <div className="space-y-2 border-t border-border pt-4">
           <p className="text-sm font-medium">Últimos 7 días</p>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="exito">{resumen.enviado} enviados</Badge>
-            <Badge variant="alerta">{resumen.fallido} fallidos</Badge>
-            <Badge variant="neutro">{resumen.vencido} vencidos</Badge>
-            <Badge variant="neutro">{resumen.omitido} omitidos</Badge>
-          </div>
-          <p className="text-xs text-muted-foreground">{resumen.enviadosConFbc} de {resumen.enviadosTotal} enviados con fbc</p>
-          <p className="text-xs text-muted-foreground">Omitidos: ventas que entraron con el envío apagado o cortesías.</p>
+          <FilaDeResumen titulo="Ventas (Purchase)" resumen={resumen.ventas} />
+          <FilaDeResumen titulo="Citas realizadas (Atendido)" resumen={resumen.atendidos} />
+          <p className="text-xs text-muted-foreground">Omitidos: eventos que entraron con el envío apagado o cortesías.</p>
         </div>
       </CardContent>
 

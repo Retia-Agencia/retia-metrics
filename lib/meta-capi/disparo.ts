@@ -1,6 +1,10 @@
-import { eventosMeta } from "@/lib/db/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { abonos, calls, eventosMeta } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { credencialesMetaCapi } from "@/lib/integraciones";
+import { medianocheDeBogota } from "@/lib/format";
+import { vigente } from "@/lib/queries/vigente";
+import type { EventoMeta } from "./payload";
 
 type DealEncolable = {
   id: string;
@@ -9,34 +13,79 @@ type DealEncolable = {
   valorVendidoUsd: string | null;
 };
 
+const DIA = 24 * 60 * 60 * 1000;
+// Meta rechaza un evento de mas de 7 dias; con 6 queda margen para reintentar.
+const ANTIGUEDAD_MAXIMA = 6 * DIA;
+
 export function estadoInicial(input: {
+  evento: EventoMeta;
   cortesia: boolean;
   valor: string | null;
   programaEncendido: boolean;
 }): { estado: "pendiente" | "omitido"; razon: string | null } {
   if (input.cortesia) return { estado: "omitido", razon: "cortesia" };
-  if (input.valor === null || Number(input.valor) === 0) return { estado: "omitido", razon: "sin_valor" };
+  // El valor es de la venta: Atendido no lleva custom_data, asi que no se omite por no tenerlo.
+  if (input.evento === "purchase" && (input.valor === null || Number(input.valor) === 0)) {
+    return { estado: "omitido", razon: "sin_valor" };
+  }
   if (!input.programaEncendido) return { estado: "omitido", razon: "programa_apagado" };
   return { estado: "pendiente", razon: null };
 }
 
-/** Único escritor de eventos_meta: se llama dentro de la transacción de moverEtapa. */
-export async function encolarVenta(tx: Db, deal: DealEncolable): Promise<void> {
+/**
+ * Cuando paso de verdad lo que se manda a Meta, que lo exige (maximo 7 dias). Sin dato, futuro o de
+ * mas de 6 dias, vale el momento del envio: es lo que se hacia antes de tener la fecha real.
+ */
+export function momentoDelEvento(ocurrioEn: Date | null, ahora: Date): Date {
+  if (ocurrioEn === null || ocurrioEn.getTime() > ahora.getTime()) return ahora;
+  if (ahora.getTime() - ocurrioEn.getTime() > ANTIGUEDAD_MAXIMA) return ahora;
+  return ocurrioEn;
+}
+
+/**
+ * Un abono guarda solo el dia (Bogota). Se toma el ultimo segundo de ese dia, para que un clic en el
+ * anuncio ese mismo dia siga siendo anterior a la venta. Si el dia es hoy, ese instante es futuro y
+ * `momentoDelEvento` lo manda a `ahora`.
+ */
+async function primerAbonoDelDeal(tx: Db, dealId: string): Promise<Date | null> {
+  const [fila] = await tx.select({ fecha: sql<string | null>`min(${abonos.fecha})` }).from(abonos)
+    .where(and(eq(abonos.dealId, dealId), vigente(abonos)));
+  return fila?.fecha ? new Date(medianocheDeBogota(fila.fecha).getTime() + DIA - 1000) : null;
+}
+
+async function ultimaAsistenciaDelDeal(tx: Db, dealId: string): Promise<Date | null> {
+  const cuando = sql<Date | string | null>`coalesce(${calls.fechaLlamada}, ${calls.fechaAgenda})`;
+  const [fila] = await tx.select({ cuando }).from(calls)
+    .where(and(eq(calls.dealId, dealId), eq(calls.resultado, "show"), vigente(calls)))
+    .orderBy(sql`${cuando} desc nulls last`).limit(1);
+  return fila?.cuando ? new Date(fila.cuando) : null;
+}
+
+async function encolar(tx: Db, evento: EventoMeta, deal: DealEncolable): Promise<void> {
   const credenciales = await credencialesMetaCapi(tx, deal.programId);
+  const valor = evento === "purchase" ? deal.valorVendidoUsd : null;
   const inicial = estadoInicial({
+    evento,
     cortesia: deal.cortesia,
-    valor: deal.valorVendidoUsd,
+    valor,
     programaEncendido: credenciales?.encendido === true,
   });
   const ahora = new Date();
+  const ocurrioEn = evento === "purchase"
+    ? await primerAbonoDelDeal(tx, deal.id)
+    : await ultimaAsistenciaDelDeal(tx, deal.id);
   await tx.insert(eventosMeta).values({
     programId: deal.programId,
     dealId: deal.id,
-    evento: "purchase",
+    evento,
     eventId: deal.id,
-    eventTime: ahora,
-    valor: deal.valorVendidoUsd,
+    eventTime: momentoDelEvento(ocurrioEn, ahora),
+    valor,
     estado: inicial.estado,
     razon: inicial.razon,
   }).onConflictDoNothing({ target: [eventosMeta.dealId, eventosMeta.evento] });
 }
+
+/** Único escritor de eventos_meta: se llaman dentro de la transacción de moverEtapa. */
+export const encolarVenta = (tx: Db, deal: DealEncolable) => encolar(tx, "purchase", deal);
+export const encolarAtendido = (tx: Db, deal: DealEncolable) => encolar(tx, "atendido", deal);

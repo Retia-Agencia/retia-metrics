@@ -1,10 +1,10 @@
-import { and, asc, eq, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lte, or } from "drizzle-orm";
 import { deals, eventosMeta, leads, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { credencialesMetaCapi } from "@/lib/integraciones";
 import { columnasUtmDelEnvio, utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
-import { payloadDeVenta } from "./payload";
+import { payloadDelEvento } from "./payload";
 
 const HORA = 60 * 60 * 1000;
 const LIMITE_META = 7 * 24 * HORA - HORA;
@@ -17,6 +17,8 @@ async function pendientes(db: Db, ahora: Date) {
     id: eventosMeta.id,
     programId: eventosMeta.programId,
     dealId: eventosMeta.dealId,
+    evento: eventosMeta.evento,
+    creadoEn: eventosMeta.createdAt,
     eventTime: eventosMeta.eventTime,
     intentos: eventosMeta.intentos,
     valor: eventosMeta.valor,
@@ -39,25 +41,28 @@ async function pendientes(db: Db, ahora: Date) {
     .orderBy(asc(eventosMeta.eventTime));
 }
 
+/**
+ * Meta pide el clic MAS RECIENTE. Se mira hasta el momento en que se encolo el evento (no su
+ * `event_time`, que ahora puede ser de dias atras) y se toma el primero que si trae identificador.
+ * El envio de origen del deal cuenta aunque sea de otra fila de lead, para no perder lo que ya llevaba fbc.
+ */
 async function fbclidDelEvento(
   db: Db,
   evento: Pendiente,
 ): Promise<{ fbclid: string; capturadoEn: Date } | null> {
-  const seleccion = { ...columnasUtmDelEnvio, createdAt: submissions.createdAt };
-  const directa = evento.submissionOrigenId
-    ? (await db.select(seleccion).from(submissions).where(eq(submissions.id, evento.submissionOrigenId)).limit(1))[0]
-    : null;
-  if (directa) {
-    const fbclid = utmsDeLaProyeccion(directa).fbclid;
-    return fbclid ? { fbclid, capturadoEn: directa.createdAt } : null;
-  }
-  const [primera] = await db.select(seleccion).from(submissions)
+  const delLead = and(eq(submissions.leadId, evento.lead.id), eq(sources.programId, evento.programId));
+  const filas = await db.select({ ...columnasUtmDelEnvio, createdAt: submissions.createdAt }).from(submissions)
     .innerJoin(sources, eq(sources.id, submissions.sourceId))
-    .where(and(eq(submissions.leadId, evento.lead.id), eq(sources.programId, evento.programId)))
-    .orderBy(asc(submissions.createdAt)).limit(1);
-  if (!primera) return null;
-  const fbclid = utmsDeLaProyeccion(primera).fbclid;
-  return fbclid ? { fbclid, capturadoEn: primera.createdAt } : null;
+    .where(and(
+      evento.submissionOrigenId ? or(delLead, eq(submissions.id, evento.submissionOrigenId)) : delLead,
+      lte(submissions.createdAt, evento.creadoEn),
+    ))
+    .orderBy(desc(submissions.createdAt));
+  for (const fila of filas) {
+    const fbclid = utmsDeLaProyeccion(fila).fbclid;
+    if (fbclid) return { fbclid, capturadoEn: fila.createdAt };
+  }
+  return null;
 }
 
 function lotes<T>(filas: T[], tamano: number): T[][] {
@@ -115,7 +120,8 @@ export async function enviarEventosPendientes(db: Db, f: typeof fetch, ahora: Da
       return {
         evento,
         fbc,
-        payload: payloadDeVenta({
+        payload: payloadDelEvento({
+          evento: evento.evento,
           deal: { id: evento.dealId, valorVendidoUsd: evento.valor },
           lead: evento.lead,
           fbc,
@@ -123,11 +129,13 @@ export async function enviarEventosPendientes(db: Db, f: typeof fetch, ahora: Da
         }),
       };
     }));
-    const viejos = preparados.filter(({ evento }) => ahora.getTime() - evento.eventTime.getTime() > AISLAR_DESDE)
-      .map((fila) => [fila]);
-    const recientes = preparados.filter(({ evento }) => ahora.getTime() - evento.eventTime.getTime() <= AISLAR_DESDE);
+    // Meta rechaza el lote entero por un solo evento malo: el que ya fallo o esta por vencer va solo.
+    const aislar = ({ evento }: (typeof preparados)[number]) =>
+      evento.intentos > 0 || ahora.getTime() - evento.eventTime.getTime() > AISLAR_DESDE;
+    const solos = preparados.filter(aislar).map((fila) => [fila]);
+    const recientes = preparados.filter((fila) => !aislar(fila));
 
-    for (const lote of [...viejos, ...lotes(recientes, 500)]) {
+    for (const lote of [...solos, ...lotes(recientes, 500)]) {
       let respuesta: Response | null = null;
       let errorDeRed: string | null = null;
       try {
@@ -135,6 +143,7 @@ export async function enviarEventosPendientes(db: Db, f: typeof fetch, ahora: Da
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ data: lote.map((fila) => fila.payload), access_token: credenciales.token }),
+          signal: AbortSignal.timeout(30_000),
         });
       } catch {
         errorDeRed = "No se pudo contactar a Meta.";
