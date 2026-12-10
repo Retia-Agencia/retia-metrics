@@ -135,6 +135,17 @@ peticiones.
   contra la mediana de 207 y el máximo de 470 de antes. El costo no crece con el tamaño del programa; la diferencia sale de
   las ramas que activan los datos reales (más cohortes y cuentas de pauta que la siembra del guardián). Duración: de 0,4 a
   2,4 s. Abono por SKU de Comunicarte en noviembre: 22.384 USD, igual a la caja del Hub.
+- **9-dic, tercera entrega: el costo de cada consulta, no solo cuántas son.** Medido con `EXPLAIN ANALYZE` sobre producción, solo
+  lectura, Comunicarte. Dos causas:
+  - `crm_definicion.citas` numera todas las citas con una ventana, y Postgres la recalculaba por cada fila que la unía (271
+    veces en una consulta). Ahora la primera cita se calcula una vez por consulta (`esPrimeraCitaDelDeal`) y el tipo de cierre
+    lee solo las citas de su deal (LATERAL en `ventasConTipoDeCierreDelAlcance`). Tiempo de base de `resumen_del_hub`: `este_mes`
+    714 → 368 ms, `desde_el_inicio` 1.628 → 562 ms.
+  - `alertasDelDeal` armaba la bandeja del equipo entero (unos 2.200 deals) para quedarse con un deal. Ahora lee
+    `pendientesDelDeal`, las mismas secciones con el alcance de un deal (la cartera también): `ficha_de_deal` pasa de 57 a 46 consultas.
+  - Mismas cifras: 12 resúmenes (4 programas por 3 periodos) y las alertas de 315 deals, sin diferencias con el código anterior.
+  - Por mirar: con 5 resúmenes a la vez cada uno tarda de 1,6 a 2,0 s, contra 0,6 a 0,8 s solo. No está medido si el límite es
+    el pool de 5 conexiones o la CPU de la base; se vuelve a medir con este cambio en producción antes de tocar el pool.
 - **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge (16-dic). Consulta, solo lectura:
   `select herramienta, count(*), percentile_cont(0.5) within group (order by duracion_ms)::int, percentile_cont(0.95) within
   group (order by duracion_ms)::int, max(consultas) from mcp_llamadas where creado_en > '2026-12-09 06:50:00+00' group by 1;`

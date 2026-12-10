@@ -54,13 +54,13 @@ export interface CarteraVencida {
 
 /**
  * Una vez por solicitud (528): la cartera de Students la piden la lista de Students (para marcar lo vencido) y la cartera
- * misma; con la misma cohorte es la misma lectura.
+ * misma; con la misma cohorte es la misma lectura. Con `dealId` mira solo ese deal, con las mismas reglas.
  */
-export function carteraVencida(db: Db, programId: string, hoy: string = hoyEnBogota(), cohorteId?: string | null): Promise<CarteraVencida> {
-  return unaVezPorSolicitud(db, claveDe("carteraVencida", programId, hoy, cohorteId ?? null), () => leerCarteraVencida(db, programId, hoy, cohorteId));
+export function carteraVencida(db: Db, programId: string, hoy: string = hoyEnBogota(), cohorteId?: string | null, dealId?: string): Promise<CarteraVencida> {
+  return unaVezPorSolicitud(db, claveDe("carteraVencida", programId, hoy, cohorteId ?? null, dealId ?? null), () => leerCarteraVencida(db, programId, hoy, cohorteId, dealId));
 }
 
-async function leerCarteraVencida(db: Db, programId: string, hoy: string, cohorteId?: string | null): Promise<CarteraVencida> {
+async function leerCarteraVencida(db: Db, programId: string, hoy: string, cohorteId?: string | null, dealId?: string): Promise<CarteraVencida> {
   // La cohorte activa no depende de los deals: se pide a la vez (una ida a la base menos).
   const [filas, activa] = await Promise.all([
     db
@@ -76,7 +76,7 @@ async function leerCarteraVencida(db: Db, programId: string, hoy: string, cohort
     })
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
-    .where(and(eq(deals.programId, programId), eq(deals.etapa, "ganado_parcial"), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals))),
+    .where(and(eq(deals.programId, programId), eq(deals.etapa, "ganado_parcial"), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, dealId ? eq(deals.id, dealId) : undefined, vigente(deals))),
     cohorteActiva(programId, db, hoy),
   ]);
   if (filas.length === 0) return { vencidos: [], sinFechaDeReferencia: 0 };

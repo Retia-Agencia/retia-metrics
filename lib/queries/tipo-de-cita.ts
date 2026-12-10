@@ -61,10 +61,16 @@ export function citasPorTipoDelRango(
   });
 }
 
-/** Una fila por venta del alcance, con la última cita ocurrida hasta su día de venta. */
+/**
+ * Una fila por venta del alcance, con la última cita ocurrida hasta su día de venta. El tipo se busca con LATERAL por deal:
+ * la ventana de la vista va por deal, así Postgres numera solo las citas de ese deal y no las de toda la base por cada venta.
+ */
 export function ventasConTipoDeCierreDelAlcance(alcance: Alcance, db: Db) {
   const ventas = ventasDelAlcance(alcance, db).as("ventas_para_tipo_de_cierre");
-  const tipos = tiposDeCita(db);
+  const tipos = db.select({ tipo: definicionCitas.tipo }).from(definicionCitas)
+    // La vista ya excluye anulados y la llamada de afuera va con vigente(calls): aquí solo se busca su tipo.
+    .where(and(eq(definicionCitas.idDelDeal, ventas.dealId), eq(definicionCitas.idDeLaLlamada, calls.id), incluyendoAnulados(calls)))
+    .as("tipos_de_cita");
   const tipo = sql<TipoDeCierre>`coalesce(${tipos.tipo}, 'sin_llamada')`;
   return db
     .selectDistinctOn([ventas.dealId], {
@@ -79,7 +85,7 @@ export function ventasConTipoDeCierreDelAlcance(alcance: Alcance, db: Db) {
       lte(fechaAnclaCall(), ventas.dia),
       vigente(calls),
     ))
-    .leftJoin(tipos, and(eq(tipos.idDeLaLlamada, calls.id), incluyendoAnulados(tipos)))
+    .leftJoinLateral(tipos, sql`true`)
     .orderBy(ventas.dealId, desc(fechaAnclaCall()), desc(calls.createdAt), desc(calls.id));
 }
 

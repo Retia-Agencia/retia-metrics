@@ -159,6 +159,9 @@ export interface Inbox {
 /** El alcance del Inbox: un dueño (el closer) o todo el equipo (quien administra). */
 export type AlcanceInbox = { ownerUserId: string } | "equipo";
 
+/** Las secciones por deal también se leen para uno solo (`pendientesDelDeal`), con las mismas reglas de la bandeja. */
+type AlcanceDeSeccion = AlcanceInbox | { dealId: string };
+
 /**
  * ponytail: el techo es un solo valor para todos los programas. Si uno necesita otro,
  * el camino de mejora es una columna en `programs` con su migracion.
@@ -266,12 +269,7 @@ export async function inboxDelPrograma(
   ahora: Date = new Date(),
   actor?: { userId: string; rol: Rol; operaComoCloser: boolean },
 ): Promise<Inbox> {
-  // Cuántos días hábiles sin actividad marcan "estancado" (por programa, ADR 0012).
-  const [programa] = await db
-    .select({ diasSinActividad: programs.diasSinActividad })
-    .from(programs)
-    .where(eq(programs.id, programId));
-  const diasEstancado = programa?.diasSinActividad ?? 3;
+  const diasEstancado = await diasParaEstancado(db, programId);
 
   const [llamadasDeHoy, llamadasSueltas, llamadasSinCloser, atencion] = await Promise.all([
     seccionLlamadasDeHoy(db, programId, alcance, ahora),
@@ -284,6 +282,31 @@ export async function inboxDelPrograma(
   return { llamadasDeHoy, porMarcarPorCloser, llamadasSueltas, llamadasSinCloser, atencion };
 }
 
+/** Lo que la bandeja del equipo diría de UN deal, sin leer los demás deals del programa. */
+export async function pendientesDelDeal(
+  db: Db,
+  programId: string,
+  dealId: string,
+  hoy: string = hoyEnBogota(),
+  ahora: Date = new Date(),
+): Promise<Pick<Inbox, "llamadasDeHoy" | "atencion">> {
+  const diasEstancado = await diasParaEstancado(db, programId);
+  const [llamadasDeHoy, atencion] = await Promise.all([
+    seccionLlamadasDeHoy(db, programId, { dealId }, ahora),
+    seccionAtencion(db, programId, { dealId }, hoy, diasEstancado),
+  ]);
+  return { llamadasDeHoy, atencion };
+}
+
+/** Cuántos días hábiles sin actividad marcan "estancado" (por programa, ADR 0012). */
+async function diasParaEstancado(db: Db, programId: string): Promise<number> {
+  const [programa] = await db
+    .select({ diasSinActividad: programs.diasSinActividad })
+    .from(programs)
+    .where(eq(programs.id, programId));
+  return programa?.diasSinActividad ?? 3;
+}
+
 // ───────────────────────────────────────────── sección 1: llamadas que ya pasaron sin resultado
 
 /**
@@ -293,7 +316,7 @@ export async function inboxDelPrograma(
 async function seccionLlamadasDeHoy(
   db: Db,
   programId: string,
-  alcance: AlcanceInbox,
+  alcance: AlcanceDeSeccion,
   ahora: Date,
 ): Promise<FilaLlamada[]> {
   const filas = await db
@@ -520,7 +543,7 @@ function sugerenciasDeSuelta(
 async function seccionAtencion(
   db: Db,
   programId: string,
-  alcance: AlcanceInbox,
+  alcance: AlcanceDeSeccion,
   hoy: string,
   diasEstancado: number,
 ): Promise<FilaAtencion[]> {
@@ -562,7 +585,7 @@ async function seccionAtencion(
   const sinComprobante = await dealsConAbonoSinComprobante(db, dealIds);
 
   // (c) Pago vencido con saldo: la MISMA cifra de la cartera (ADR 0024), acotada a estos deals.
-  const cartera = await carteraVencida(db, programId, hoy);
+  const cartera = await carteraVencida(db, programId, hoy, null, typeof alcance === "object" && "dealId" in alcance ? alcance.dealId : undefined);
   const vencidoPorDeal = new Map(cartera.vencidos.map((v) => [v.dealId, v]));
 
   // (d) Re-envío sin atender: último envío COMPLETO del lead vs. última actividad del deal.
@@ -668,9 +691,10 @@ async function dealsConCitaVigente(db: Db, dealIds: string[]): Promise<Set<strin
   return new Set(filas.flatMap((fila) => fila.dealId ? [fila.dealId] : []));
 }
 
-/** El predicado de alcance sobre `deals`: un dueño concreto, o todo (equipo). */
-function alcanceDeDeal(alcance: AlcanceInbox) {
-  return alcance === "equipo" ? undefined : eq(deals.ownerUserId, alcance.ownerUserId);
+/** El predicado de alcance sobre `deals`: un deal, un dueño concreto, o todo (equipo). */
+function alcanceDeDeal(alcance: AlcanceDeSeccion) {
+  if (alcance === "equipo") return undefined;
+  return "dealId" in alcance ? eq(deals.id, alcance.dealId) : eq(deals.ownerUserId, alcance.ownerUserId);
 }
 
 /**

@@ -117,10 +117,13 @@ export async function agruparTrazas(
 /**
  * D-20 (hub-simple.md): Agendadas de Pauta cuenta solo la primera cita de cada deal, la que compró la pauta. El tipo lo
  * decide `crm_definicion.citas.tipo` (Primera o Setting); una reagenda o un seguimiento ya no suman agendas.
+ * `any(array(...))` y no `in (...)`: la vista numera todas las citas con una ventana y, unida con `in`, Postgres la
+ * recalculaba por cada agenda (271 veces en una consulta). El arreglo se calcula una sola vez por consulta.
  */
 function esPrimeraCitaDelDeal(db: Db, idDeLaLlamada: AnyColumn) {
-  return inArray(idDeLaLlamada, db.select({ id: definicionCitas.idDeLaLlamada }).from(definicionCitas)
-    .where(inArray(definicionCitas.tipo, [...TIPOS_DE_PRIMERA_CITA])));
+  const primeras = db.select({ id: definicionCitas.idDeLaLlamada }).from(definicionCitas)
+    .where(inArray(definicionCitas.tipo, [...TIPOS_DE_PRIMERA_CITA]));
+  return sql`${idDeLaLlamada} = any(array(${primeras}))`;
 }
 
 function alcance(db: Db, opciones: AlcanceDeHecho & { filtros?: Filtros<DimensionAgenda>; creadaHasta?: Date; soloPrimeraCita?: boolean }) {
