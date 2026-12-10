@@ -415,3 +415,4 @@ código está en git, en el commit anterior al que lo borró.
 
 | Fecha | Ticket | Commit que lo borró | Qué cambió |
 |---|---|---|---|
+| 10-dic-2026 | ADR 0157 | `65e1f295` | Pasó al SKU que vende los deals abiertos y sin abonos de Comunicarte y Tactical Investor cuyo lead volvió después de que cerrara la C3. Cada uno quedó con su nota y su rastro en `change_log`; no cambió etapa ni precio |
