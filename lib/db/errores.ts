@@ -92,7 +92,7 @@ export function nombreDeConstraint(error: unknown): string | null {
  * (SQLSTATE `23503` foreign_key_violation, o `23001` restrict_violation).
  *
  * Es el codigo que la base devuelve cuando un `DELETE` choca contra una FK con accion
- * `restrict`. En el borrado del catalogo (ADR 0026 punto 5) es la RED del caso de
+ * `restrict`. En el borrado del catalogo (ADR 0026 punto 6) es la RED del caso de
  * carrera: `borrarSiNoSeUso` cuenta las referencias y solo borra si son cero, pero
  * entre el conteo y el `DELETE` alguien pudo usar la fila. Sin este detector esa
  * carrera sale como 500; con el, como el 400 legible que pide el criterio del ticket

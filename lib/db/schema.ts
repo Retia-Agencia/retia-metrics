@@ -1356,7 +1356,7 @@ export const calls = pgTable(
      * `anuladoPor` es una FK a `users` con `restrict`, no texto copiado como
      * `closerId` (ADR 0011): quien anula es siempre una cuenta de la app, nunca una
      * fila importada de la hoja, y perder la atribucion vaciaria la mitad del valor
-     * de conservar el registro. El `restrict` es la misma regla del ADR 0026 punto 5:
+     * de conservar el registro. El `restrict` es la misma regla del ADR 0026 punto 6:
      * no se borra lo que ya se uso.
      *
      * Lo anulado desaparece de toda metrica por UN predicado (`lib/queries/vigente.ts`),

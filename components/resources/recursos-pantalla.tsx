@@ -129,7 +129,7 @@ export function RecursosPantalla({
   }
 
   /**
-   * Borrar es la unica operacion IRREVERSIBLE de la pantalla (ADR 0026 punto 5), asi
+   * Borrar es la unica operacion IRREVERSIBLE de la pantalla (ADR 0026 punto 6), asi
    * que pide confirmacion explicita. El verbo del mensaje sale de lo que de verdad
    * paso: un recurso con historial NO se borra —se dice cuantas versiones lo
    * encadenan y se ofrece desactivar— y solo cuando se borro se dice "borrado".

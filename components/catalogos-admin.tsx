@@ -127,7 +127,7 @@ function PanelCatalogo({ catalogo }: { catalogo: CatalogoVista }) {
   }
 
   /**
-   * Borrar es la unica operacion IRREVERSIBLE de la pantalla (ADR 0026 punto 5), asi
+   * Borrar es la unica operacion IRREVERSIBLE de la pantalla (ADR 0026 punto 6), asi
    * que pide confirmacion explicita. El verbo del mensaje sale de lo que de verdad
    * paso: si el item tiene referencias NO se borra —se dice cuantas y se ofrece
    * desactivar— y solo cuando se borro se dice "borrado".

@@ -263,7 +263,7 @@ describe.each(CATALOGOS)("molde de catalogo — $titulo", (caso) => {
 
 /**
  * El guardian estatico del ticket 011 exigia que el molde NUNCA borrara. El ticket 030
- * lo enmienda (ADR 0026 punto 5): el molde SI borra, pero SOLO por `borrarSiNoSeUso` y
+ * lo enmienda (ADR 0026 punto 6): el molde SI borra, pero SOLO por `borrarSiNoSeUso` y
  * SOLO cuando no hay referencias. La garantia que protege el historial se conserva
  * afinada, no aflojada: (1) el único archivo de `lib/catalogo/` que contiene un DELETE
  * es `molde.ts` —ningún catálogo concreto borra a mano—, y (2) ese DELETE vive dentro
@@ -350,7 +350,7 @@ describe("guardian estatico — el molde solo borra por borrarSiNoSeUso", () => 
   });
 });
 
-describe("motivos declara quien lo usa (ADR 0026 punto 5)", () => {
+describe("motivos declara quien lo usa (ADR 0026 punto 6)", () => {
   it("un motivo usado por una llamada no se borra: devuelve el conteo", async () => {
     const cat = motivos(db);
     const m = await cat.crear(userId, { nombre: "Motivo usado", tipo: "perdida" });
