@@ -13,7 +13,7 @@ import { asignarLinea, editarValorDeLinea } from "@/lib/deals/lineas";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { tableroKanban } from "@/lib/queries/kanban";
 import { cajaRecaudada, dineroDelRango, ventasDelRangoConValor, ventasPorCohorte } from "@/lib/queries/dashboard";
-import { ciclosDelDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { ciclosPorDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 import * as hechoAbono from "@/lib/queries/hechos/abono";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
@@ -412,6 +412,14 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(await ids(cohortId)).toContain(deal.id);
     expect(await ids(cohort2Id)).toContain(deal.id);
   });
+  const ciclosDe = async (dealId: string) => {
+    const leer = async (soloCupo: boolean) => {
+      const delDeal = ciclosPorDeal(db, programId, { soloCupo });
+      return (await db.select({ ciclos: delDeal.ciclos }).from(delDeal).where(eq(delDeal.dealId, dealId)))[0].ciclos;
+    };
+    return { todos: await leer(false), deCupo: await leer(true) };
+  };
+
   it("un deal pertenece a cada ciclo de sus líneas, pero solo ocupa cupo donde su SKU es cupo", async () => {
     const { deal } = await crearDeal("atendido");
     await asignar(deal, virtual2);
@@ -423,10 +431,9 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(await esta(cohort2Id)).toBe(true);
     expect(await esta(cohortId, true)).toBe(false);
     expect(await esta(cohort2Id, true)).toBe(true);
-    // Falla si `ciclosDelDeal` (la lista que usan la meta del mes y la escalera en memoria) deja de decir lo mismo que
+    // Falla si `ciclosPorDeal` (la lista que usan la meta del mes y la escalera en memoria) deja de decir lo mismo que
     // `dealEnCiclo`: serían dos definiciones de pertenencia (525 fase 1).
-    const [ciclos] = await db.select({ todos: ciclosDelDeal(db), deCupo: ciclosDelDeal(db, undefined, { soloCupo: true }) })
-      .from(deals).where(eq(deals.id, deal.id));
+    const ciclos = await ciclosDe(deal.id);
     expect([...ciclos.todos].sort()).toEqual([cohortId, cohort2Id].sort());
     expect(ciclos.deCupo).toEqual([cohort2Id]);
   });
@@ -448,8 +455,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
       .where(and(eq(deals.id, deal.id), dealEnCiclo(db, cohortId, { soloCupo })))).length === 1;
     expect(await esta(false)).toBe(true);
     expect(await esta(true)).toBe(false);
-    const [ciclos] = await db.select({ todos: ciclosDelDeal(db), deCupo: ciclosDelDeal(db, undefined, { soloCupo: true }) })
-      .from(deals).where(eq(deals.id, deal.id));
+    const ciclos = await ciclosDe(deal.id);
     expect(ciclos).toEqual({ todos: [cohortId], deCupo: [] });
   });
 

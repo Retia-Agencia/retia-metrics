@@ -810,6 +810,13 @@ export const submissions = pgTable(
      */
     calendlyInvitadoUuid: text("calendly_invitado_uuid")
       .generatedAlwaysAs(sql`(regexp_match(respuestas::text, '/invitees/([^/?#[:space:]"''\\\\]+)'))[1]`),
+    /**
+     * Las llaves de atribucion que quedaron en `respuestas`, con su texto literal: solo las lee `lib/atribucion/`.
+     * Guardada porque recorrer el JSON al leer costaba 105 de los 110 ms de leer los envios de un programa (9-dic, ticket 528).
+     * `silent` (el ultimo `true`): un JSON que no sea objeto da `[]` y no tumba la ingesta.
+     */
+    respuestasUtm: jsonb("respuestas_utm")
+      .generatedAlwaysAs(sql`jsonb_path_query_array(respuestas, '$.keyvalue() ? (@.key like_regex "^ *(fbclid|utm_content|utm_term|utm_id|ad_id|adset_id|campaign_id) *$" flag "i")', '{}', true)`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
