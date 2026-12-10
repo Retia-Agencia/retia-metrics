@@ -757,7 +757,7 @@ interface FilaOrdenada {
  * `compararTarjetas` (columna de la vista, después el campo de orden con los vacíos al final, después
  * `createdAt` desc y el id), resuelta en SQL. La usan la página del MCP (`paginaDelTablero`), la primera
  * página de cada columna (`primerasPaginasDelTablero`) y "más de esta columna" (`masDeLaColumna`): un solo
- * WHERE para las tres, con la búsqueda de toda pantalla (`leadsQueCasan`, ADR 0152). Las tarjetas las arma
+ * WHERE para las tres, con la búsqueda de toda pantalla (`leadsQueCasan`, ADR 0119 punto 15). Las tarjetas las arma
  * siempre `tableroKanban` con `soloDeals`: una sola definición de tarjeta.
  */
 async function filasOrdenadasDelTablero(

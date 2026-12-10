@@ -128,7 +128,7 @@ describe("flujo OAuth MCP", () => {
     expect((await token({ grant_type: "refresh_token", client_id: clientId, refresh_token: String(segundo.refresh_token) })).status).toBe(400);
   });
 
-  it("el paid trafficker que pide escritura la recibe (antes recibía lectura y no podía confirmar objetivos, ADR 0150)", () => {
+  it("el paid trafficker que pide escritura la recibe (antes recibía lectura y no podía confirmar objetivos)", () => {
     expect(scopeConcedido({ rol: "paid_trafficker", operaComoCloser: false }, "escritura offline_access")).toBe("escritura");
     expect(scopeConcedido({ rol: "paid_trafficker", operaComoCloser: false }, "lectura")).toBe("lectura");
     expect(scopeConcedido({ rol: "media", operaComoCloser: false }, "escritura")).toBe("lectura");

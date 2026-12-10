@@ -33,7 +33,7 @@ export async function fichaDeDealVisible(
   if (!actor) return null;
   const ficha = await fichaDeDeal(db, programId, dealId, veDetalleTecnico(rol), actor);
   if (!ficha) return null;
-  // El rol llega del llamador (rolDeVista en la app, contexto.rol en el MCP): aquí no se leen cookies (ADR 0144).
+  // El rol llega del llamador (rolDeVista en la app, contexto.rol en el MCP): aquí no se leen cookies (ADR 0119 punto 8).
   return abreFichaDeDeal(actor, { ownerUserId: ficha.owner?.id ?? null }) ? { ficha, actor } : null;
 }
 

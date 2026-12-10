@@ -27,7 +27,7 @@ import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
- * Valores de los catálogos globales (ticket 532): agregar, renombrar, cambiar una propiedad, desactivar, reactivar y borrar
+ * Valores de los catálogos globales: agregar, renombrar, cambiar una propiedad, desactivar, reactivar y borrar
  * uno que no se ha usado. Llaman las MISMAS operaciones que la pantalla de catálogos (`lib/catalogo/valores-de-catalogo.ts`,
  * el tramo de `operaciones.ts` que no depende de la sesión): validación del molde, reglas de cada catálogo y rastro en
  * `change_log` con origen mcp viven allá. Capacidad: `administraGlobal`, la de la pantalla (`requireAdministracionGlobal`);
@@ -35,10 +35,10 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
  *
  * Los catálogos son GLOBALES: no pertenecen a un programa. Como toda acción del MCP se prepara dentro de un programa,
  * `programa_id` es el programa desde el que se pide y debe ser el mismo de la petición; no cambia qué se escribe. Puerta
- * operativa por defecto: la función de `lib/` no valida programa alguno (ADR 0150 punto 2).
+ * operativa por defecto: la función de `lib/` no valida programa alguno (ADR 0119 punto 7).
  *
  * Solo entran los catálogos que NO se vinculan a programas (`vinculadoAProgramas`, hoy motivos). Las plataformas de pago
- * son dinero (ticket 532, «Dinero»: fuera): su alta y sus vínculos se hacen en la app mirando la pantalla.
+ * son dinero: su alta y sus vínculos se hacen en la app mirando la pantalla.
  *
  * Ninguna lectura del MCP lista ids de catálogos, así que un valor se pide por su nombre (o su id). Agregar devuelve el id
  * del valor creado.

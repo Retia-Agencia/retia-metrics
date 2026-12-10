@@ -3,7 +3,7 @@ id: 528
 etapa: mcp
 serves: "restricciones.md (escala real, diseña para diez veces) · docs/mcp.md §4 regla 7 (listas largas se paginan en SQL) · pedido de Mani del 9-dic: todo el equipo usará el MCP y no puede estar hecho a fuerza bruta"
 depends: [526]
-status: en main  # 9-dic: PR #260 mergeado y ADR 0152; solo falta el p95 en producción (16-dic)
+status: en main  # 9-dic: PR #260 mergeado y ADR 0119 punto 15; solo falta el p95 en producción (16-dic)
 ---
 
 # 528 · Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo
@@ -46,7 +46,7 @@ peticiones.
 - [x] Desglose de consultas de `resumen_del_hub` por cargador anotado aquí, antes y después.
 - [x] `resumen_del_hub` sin consultas idénticas y con el tope del guardián fijado con lo medido.
 - [x] `students`, `cartera_vencida`, `bandeja` y `consultar_hechos` por SKU paginan en SQL; sus tests de paginación siguen verdes.
-  **9-dic: `consultar_hechos` por SKU pagina en SQL (#260). Las otras tres no, por decisión del ADR 0152:** leen con la
+  **9-dic: `consultar_hechos` por SKU pagina en SQL (#260). Las otras tres no, por decisión del ADR 0119 punto 15:** leen con la
   función de su pantalla para no tener una segunda definición; su costo en consultas es fijo y tiene tope, y el ADR fija
   cuándo revisarlo (bandeja con más de 10.000 filas de atención o p95 de más de 3 s).
 - [x] Paridad con el Hub verde en el CI (#260, 9-dic, medida con la memoria de producción).
@@ -173,4 +173,4 @@ peticiones.
   `select herramienta, count(*), percentile_cont(0.5) within group (order by duracion_ms)::int, percentile_cont(0.95) within
   group (order by duracion_ms)::int, max(consultas) from mcp_llamadas where creado_en > '2026-12-09 06:50:00+00' group by 1;`
   Se cierra si `resumen_del_hub` tiene al menos 20 llamadas, p95 menor que 6,8 s y no más de 120 consultas, y `bandeja`
-  queda en 3 s o menos de p95 (disparador del ADR 0152).
+  queda en 3 s o menos de p95 (disparador del ADR 0119 punto 15).

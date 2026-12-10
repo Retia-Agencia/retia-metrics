@@ -49,7 +49,7 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   puede: (contexto: SujetoDeAccionMcp) => boolean;
   /**
    * Qué se pregunta del programa en preparar y confirmar: por defecto el OPERATIVO (ADR 0149). La puerta es la de la
-   * pantalla dueña del dato (ADR 0150): una acción de operación deja el valor por defecto; una que corresponde a una
+   * pantalla dueña del dato (ADR 0119 punto 7): una acción de operación deja el valor por defecto; una que corresponde a una
    * pantalla que se abre por rol y valida el programa contra el alcance pide la suya: `"alcance"` (onboarding, que usa
    * los visibles) o `"ficha"` (la pestaña Programa, que además deja entrar a quien administra a programas inactivos). Solo se declara
    * si la función de `lib/` que llama ya exige ese alcance.

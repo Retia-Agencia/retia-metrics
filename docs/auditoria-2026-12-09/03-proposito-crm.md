@@ -82,7 +82,7 @@ producción medida el 9-dic.
 
 | Módulo | Qué hace | Rol | Quién lo pidió | Estado | Líneas | Veredicto |
 |---|---|---|---|---|---:|---|
-| `lib/mcp/acciones` (64 acciones en `lib/mcp/acciones/index.ts:53`) | Toda escritura de la app replicada en el MCP con vista previa y confirmación | closer, gerente | Mani, 9-nov (`docs/tasks/411-*.md`, serves; `docs/adr/0129-el-mcp-es-una-puerta-total-con-reglas-de-orientacion.md:3`) | vivo y casi sin uso: 14 `confirmar_cambio` en 33 días (9 gerente, 5 developer), 0 de closers; `change_log` con origen `mcp`: 23 filas en 4 tablas | 5.217 (+ parte de 8.190 de tests MCP) | Sobre-ingeniería: 64 acciones para ~5 tipos de escritura usados (P-01) |
+| `lib/mcp/acciones` (64 acciones en `lib/mcp/acciones/index.ts:53`) | Toda escritura de la app replicada en el MCP con vista previa y confirmación | closer, gerente | Mani, 9-nov (`docs/tasks/411-*.md`, serves; el 0129, reemplazado por el ADR 0119) | vivo y casi sin uso: 14 `confirmar_cambio` en 33 días (9 gerente, 5 developer), 0 de closers; `change_log` con origen `mcp`: 23 filas en 4 tablas | 5.217 (+ parte de 8.190 de tests MCP) | Sobre-ingeniería: 64 acciones para ~5 tipos de escritura usados (P-01) |
 
 ### 2.4 Experimento
 
@@ -108,7 +108,7 @@ producción medida el 9-dic.
 - **Qué:** 64 acciones MCP (`lib/mcp/acciones/index.ts:53`) que replican las escrituras de la app detrás de
   `preparar_accion` y `confirmar_cambio`.
 - **Dónde:** `lib/mcp/acciones/` (51 archivos, 5.217 líneas); `lib/mcp/servidor.ts:73`; 35 archivos de tests MCP (8.190 líneas).
-- **Evidencia:** el pedido es de Mani ("el MCP no limita acciones", ticket 411 serves; ADR 0129:3). El ADR 0119:15 dice que
+- **Evidencia:** el pedido es de Mani ("el MCP no limita acciones", ticket 411 serves; el 0129, reemplazado por el ADR 0119). El ADR 0119:15 dice que
   "los closers quieren mover su pipeline rápido", pero en `mcp_llamadas` (7-nov a 9-dic) los 6 closers activos tienen
   **0 llamadas**. `confirmar_cambio`: 14 (9 gerente, 5 developer). `change_log` con origen `mcp`: 23 filas (12 abonos,
   5 deals, 3 actividades, 3 líneas). Las lecturas sí se usan: 1.473 llamadas de 3 gerentes.
@@ -120,7 +120,7 @@ producción medida el 9-dic.
   con uso medido (registrar y corregir abono, mover etapa, registrar actividad, líneas de deal) y retirar el resto tras
   30 días más de medición con `change_log.origen = 'mcp'`.
 - **Esfuerzo:** M. **Riesgo:** bajo; un gerente que use una acción retirada la hace en la pantalla.
-- **Decisión previa:** Mani: enmendar ADR 0129 ("puerta total" pasa a "lectura total, escritura de lo usado").
+- **Decisión previa:** Mani: enmendar el 0129, reemplazado por el ADR 0119 ("puerta total" pasa a "lectura total, escritura de lo usado").
 
 ### P-02 · El cockpit de media es un sistema entero sin datos
 - **Qué:** esquema, pantallas y tickets para migrar el cockpit de contenido al CRM (ADR 0111).
@@ -329,7 +329,7 @@ producción medida el 9-dic.
   de columna: el guardián `tests/columnas-sin-lector-guardian.test.ts` no ve tablas que se escriben y nadie llena.
 <a id="mcp-escritura-por-uso"></a>
 - **El MCP lee todo y escribe solo lo usado.** Una acción MCP nueva exige dos usos pedidos por alguien distinto del
-  developer; la cobertura total de escrituras no es meta (enmienda al ADR 0129, si Mani la acepta).
+  developer; la cobertura total de escrituras no es meta (enmienda al 0129, reemplazado por el ADR 0119, si Mani la acepta).
 ```
 
 ### 6.3 Reglas actuales incumplidas
@@ -353,7 +353,7 @@ producción medida el 9-dic.
 | 3 | Pegar las reglas de prueba de necesidad, sin sinónimos y uso medido | P-08, P-10 | `AGENTS.md`, `docs/agents/restricciones.md` | Mani acepta el texto de §6 | reglas en main |
 | 4 | Apagar el cron de Grain y retirar `transcripciones_llamada` | P-03 | `vercel.json`, `app/api/cron/grain`, `lib/grain/transcripciones.ts`, migración | Mani (plan de media) | cron fuera de `vercel.json`; tabla con DROP en dos tiempos; `sin-grain` y CSV siguen |
 | 5 | Retirar la pasarela de pagos | P-04 | `lib/pagos/**`, `app/api/webhooks/pagos/**`, `lib/mcp/acciones/asignar-compra.ts`, alerta, tabla, `proxy.ts` | Daniel: sin pasarela en Q1 | `grep -r "lib/pagos"` vacío; ruta pública fuera de la lista; CI verde |
-| 6 | Congelar y recortar las acciones MCP | P-01 | `lib/mcp/acciones/**`, guardián de cobertura, `docs/mcp.md`, ADR 0129 | Mani enmienda el ADR 0129 | ACCIONES con solo las usadas en 60 días según `change_log.origen='mcp'`; guardián de cobertura retirado |
+| 6 | Congelar y recortar las acciones MCP | P-01 | `lib/mcp/acciones/**`, guardián de cobertura, `docs/mcp.md`, ADR 0119 | Mani enmienda el 0129, reemplazado por el ADR 0119 | ACCIONES con solo las usadas en 60 días según `change_log.origen='mcp'`; guardián de cobertura retirado |
 | 7 | Decidir el cockpit de media | P-02 | `lib/db/schema.ts:1788-2238`, `lib/media`, `components/media`, tickets 322 a 338 | Mani con visto bueno de Daniel | o retirado (DROP en dos tiempos y tickets descartados) o con dueño y fecha escritos en el ticket 322 |
 | 8 | Preguntar por recursos y plan de inversión; retirar cuotas y enlaces de pago | P-07 | `lib/db/schema.ts:1263,2239,2287,2585`, pantallas | Daniel, Dani Rodríguez | cada tabla con filas en enero o retirada |
 | 9 | Inventario de mensajes de Juanito con Daniel y Alejo | P-09 | `lib/reporte-whatsapp`, `lib/semaforo`, `lib/avisos-cs`, `lib/pendientes-de-closer`, `lib/cierre-de-ventas` | Daniel y Alejo | lista escrita de qué se queda; lo que no, apagado |

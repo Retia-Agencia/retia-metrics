@@ -98,7 +98,7 @@ const leerDeal = async (id: string) => (await db.select().from(deals).where(eq(d
 
 describe("onboarding y cortesía por MCP", () => {
   it("Customer Success marca y desmarca el onboarding del estudiante de un closer, con rastro mcp", async () => {
-    // Bug: la reja de dueño de ADR 0144 le oculta al CS todo deal ajeno y lo deja sin su única acción.
+    // Bug: la reja de dueño del centro (ADR 0119 punto 8) le oculta al CS todo deal ajeno y lo deja sin su única acción.
     const estudiante = await nuevoDeal("ganado_parcial");
     expect(((await post({ name: "capacidades", arguments: {} }, "customerSuccess")).result as { structuredContent: { acciones: { clave: string }[] } })
       .structuredContent.acciones.map((accion) => accion.clave)).toEqual(["marcar_onboarded", "desmarcar_onboarded"]);

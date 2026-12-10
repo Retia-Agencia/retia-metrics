@@ -471,11 +471,11 @@ dueño (`reclamarDeal`, ADR 0003).
 ## Recorrido · 9-nov (noche) · Mani usando el MCP del CRM (cliente Claude Code, Comunícate con Confianza)
 
 Para verificar un traspaso de lead entre closers hicieron falta ~18 llamadas. Medido en `mcp_llamadas`: el servidor respondió en
-98 a 2.062 ms cada una; lo lento fue la forma del MCP (ver el ticket 411 y el ADR 0129). Cada anotación nombra su limitación.
+98 a 2.062 ms cada una; lo lento fue la forma del MCP (ver el ticket 411 y el ADR 0119). Cada anotación nombra su limitación.
 
 | Id | Pantalla | Tipo | Anotación | Destino | Estado |
 |---|---|---|---|---|---|
-| A-178 | MCP › alcance | cambio | **El MCP no debe limitar acciones ni métricas:** es una puerta con reglas de orientación, con visibilidad completa y control total según el rol (decisión de Mani, 9-nov). Hoy son once consultas de solo lectura. Principio en el ADR 0129; diseño y fases en el ticket 411. | 411 · ADR 0129 | resuelta (411, PR #28) |
+| A-178 | MCP › alcance | cambio | **El MCP no debe limitar acciones ni métricas:** es una puerta con reglas de orientación, con visibilidad completa y control total según el rol (decisión de Mani, 9-nov). Hoy son once consultas de solo lectura. Principio en el ADR 0119 punto 1; diseño y fases en el ticket 411. | 411 · ADR 0119 | resuelta (411, PR #28) |
 | A-179 | MCP › `buscar_leads` | cambio | La búsqueda devuelve etapa pero no el dueño del deal; para saber de quién es un lead hay que abrir su ficha, una por una. La fila debe traer dueño, etapa, programa, cohorte y última actividad. | 411 (F1) | resuelta (411, PR #28) |
 | A-180 | MCP › nombres de campos | bug | `buscar_leads` devuelve `id_de_la_persona` y `ficha_de_lead` exige `id` (`.strict()`): 3 rechazos seguidos. Un solo nombre por concepto en todas las herramientas, alias aceptados de entrada y un guardián de coherencia. | 411 (F1) | resuelta (411, PR #28) |
 | A-181 | MCP › `tablero_de_deals` | bug | El filtro `closer` acepta texto libre pero solo funciona con el id de usuario: con «Nicolás» responde 0 sin error y repite `dueno: Nicolás` como si se hubiera aplicado. Debe aceptar nombre o id y, si no entiende o es ambiguo, **fallar con un mensaje que diga qué corregir**, nunca vacío. En métricas, `closer` significa otra cosa (código opaco de 64 hex): un parámetro, un significado. | 411 (F1) | resuelta (411, PR #28) |
