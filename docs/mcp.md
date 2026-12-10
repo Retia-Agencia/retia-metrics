@@ -72,11 +72,11 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | Herramienta | Título | Cuándo usarla | Roles |
 |---|---|---|---|
 | `programas_visibles` | Programas visibles | Para saber qué programas puede consultar la persona y obtener su slug | todos |
-| `capacidades` | Capacidades | Para descubrir las consultas y, con detalle esquema, sus filtros, dimensiones y medidas; con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
+| `capacidades` | Capacidades | Para descubrir las consultas y las acciones: sin argumentos, el índice. Devuelve solo lo pedido: con `herramienta` o `accion` y detalle esquema, sus argumentos, dimensiones y medidas; con `concepto`, qué mide una métrica y dónde se pide; con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
 | `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial (Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje), más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones | gerente, paid trafficker |
 | `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas | gerente, paid trafficker, closer (según la métrica) |
 | `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo | gerente, paid trafficker (sin trabajo por closer) |
-| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: qué vistas y columnas existen, qué cuenta cada una, con qué fecha, y qué métricas oficiales del Hub salen de ellas | gerente, paid trafficker, developer (`puedeConsultarDatos`) |
+| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: sin argumentos, el índice de vistas y de las métricas oficiales del Hub que salen de ellas; con `vista`, sus columnas y, por métrica, la fórmula y con qué herramienta y argumentos se pide | gerente, paid trafficker, developer (`puedeConsultarDatos`) |
 | `consultar_datos` | Consultar datos | Para explorar con un SELECT sobre las vistas de `mcp_lectura` cuando ninguna otra herramienta responde; nunca para una métrica registrada del Hub | gerente, paid trafficker, developer, y solo si `DATABASE_URL_MCP_LECTURA` está configurada |
 | `buscar` | Buscar en el CRM | Para encontrar una persona, sus deals, llamadas y último traspaso, con una sección por programa | gerente, closer |
 | `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono | gerente, closer |

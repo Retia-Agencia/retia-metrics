@@ -17,7 +17,7 @@ export const salidaDeConsultarDatos = z.object({
   metricas_del_hub_relacionadas: z.array(z.object({
     clave: z.string().describe("Clave de la métrica del Hub."),
     nombre: z.string().describe("Nombre de la métrica en el Hub."),
-  }).strict()).describe("Métricas registradas del Hub que miden lo mismo: para una cifra oficial usa consultar_metrica."),
+  }).strict()).describe("Métricas registradas del Hub que salen de las mismas vistas: capacidades, con su clave en `concepto`, dice con qué herramienta se pide la cifra oficial."),
 }).strict();
 
 export const salidaDeDefiniciones = z.object({
@@ -33,19 +33,22 @@ export const salidaDeDefiniciones = z.object({
       nombre: z.string().describe("Nombre de la columna."),
       tipo: z.enum(["texto", "fecha", "numero", "si_no", "id"]).describe("Tipo de la columna."),
       descripcion: z.string().describe("Qué significa."),
-    }).strict()).describe("Columnas de la vista."),
+    }).strict()).optional().describe("Columnas de la vista; llegan al pedir una vista."),
     metricas_del_hub: z.array(z.object({
       clave: z.string().describe("Clave de la métrica."),
       nombre: z.string().describe("Nombre en el Hub."),
-      que: z.string().describe("Qué mide."),
+      consultar_con: z.string().describe("Herramienta que devuelve la cifra oficial."),
+      argumentos: z.array(z.record(z.string(), z.unknown())).optional()
+        .describe("Lo que esa herramienta recibe además del programa y el periodo, un juego por consulta; vacío si no recibe nada más."),
+      campo: z.string().optional().describe("En qué parte de la respuesta de esa herramienta viene la cifra."),
+      que: z.string().optional().describe("Qué mide."),
       formula: z.object({
         forma: z.enum(["razon", "suma", "conteo", "resta", "producto"]).describe("Operación."),
         terminos: z.array(z.string()).describe("Partes de la fórmula, en orden."),
-      }).strict().describe("Fórmula en palabras de negocio."),
-      se_ubica_por: z.string().describe("Con qué fecha se ubica en un periodo."),
-      monedas: z.array(z.string()).describe("Monedas en que se expresa; vacío si no es dinero."),
-      cobertura: z.string().describe("Cómo dice la métrica lo que no pudo calcular."),
-      consultar_con: z.string().describe("Herramienta que devuelve la cifra oficial."),
+      }).strict().optional().describe("Fórmula en palabras de negocio."),
+      se_ubica_por: z.string().optional().describe("Con qué fecha se ubica en un periodo."),
+      monedas: z.array(z.string()).optional().describe("Monedas en que se expresa; vacío si no es dinero."),
+      cobertura: z.string().optional().describe("Cómo dice la métrica lo que no pudo calcular."),
     }).strict()).describe("Métricas registradas del Hub que salen de esta vista: su definición es la oficial."),
   }).strict()).describe("Vistas descritas."),
 }).strict();

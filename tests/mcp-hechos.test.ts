@@ -194,7 +194,27 @@ describe("consultar_hechos", () => {
     expect(pendientes).toEqual([]);
     expect(pendientes.every((fila) => ["operacion", "configuracion"].includes(fila.grupo))).toBe(true);
     expect(pendientes.every((fila) => fila.capacidad.length > 0 && !/Accion\b/.test(fila.capacidad))).toBe(true);
-    expect(gerente.texto).toContain("todavía solo en la app");
+  });
+
+  // Falla si pedir una sola cosa vuelve a traer el catálogo entero, o si el índice vuelve a traer descripciones y esquemas.
+  it("capacidades devuelve solo lo pedido, y un índice cuando no se pide nada", async () => {
+    const escribe = { ...contexto(gerenteId, "gerente"), escritura: true };
+    const pedir = async (pedido: Record<string, unknown>) => {
+      const { estructurado } = await ejecutarHerramienta(capacidadesMcp, escribe, capacidadesMcp.entrada.parse(pedido));
+      return estructurado as { consultas: Array<Record<string, unknown>>; acciones: Array<Record<string, unknown>> };
+    };
+    const consulta = await pedir({ herramienta: "bandeja", detalle: "esquema" });
+    expect(consulta.consultas.map((fila) => fila.nombre)).toEqual(["bandeja"]);
+    expect(consulta.consultas[0]).toHaveProperty("entrada");
+    expect(consulta.acciones).toEqual([]);
+    const accion = await pedir({ accion: "registrar_abono", detalle: "esquema" });
+    expect(accion.acciones.map((fila) => fila.clave)).toEqual(["registrar_abono"]);
+    expect(accion.acciones[0]).toHaveProperty("argumentos");
+    expect(accion.consultas).toEqual([]);
+    expect(await pedir({ tabla: "deals" })).toMatchObject({ consultas: [], acciones: [] });
+    const indice = await pedir({});
+    expect(new Set(indice.consultas.flatMap(Object.keys))).toEqual(new Set(["nombre", "titulo"]));
+    expect(new Set(indice.acciones.flatMap(Object.keys))).toEqual(new Set(["clave", "titulo"]));
   });
 
   // Falla si `capacidades` lista las tablas sin que se pidan (la respuesta crece para todos) o si un secreto sale como legible.

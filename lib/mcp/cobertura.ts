@@ -1,5 +1,5 @@
 import type { ACCIONES } from "@/lib/mcp/acciones";
-import type { ClaveRegistrada } from "@/lib/metricas/registro";
+import { fichaDe, type ClaveRegistrada } from "@/lib/metricas/registro";
 import type { ClaveDeConcepto } from "@/lib/vocabulario-metricas";
 
 type ClaveDeAccionMcp = (typeof ACCIONES)[number]["clave"];
@@ -207,7 +207,7 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
 export const TOPE_DE_PENDIENTES_DEL_MCP = 0;
 
 type RazonSinLista =
-  | `Se pide por consultar_hechos: ${string}`
+  | `Se pide por ${"consultar_hechos" | "consultar_metrica" | "pauta_roas"}: ${string}`
   | `Cifra de resumen_del_hub: ${string}`
   | `Pendiente en el MCP: ${string}`;
 
@@ -235,7 +235,7 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   proyeccion: "Cifra de resumen_del_hub: proyecta el cierre a partir del ritmo medido.",
   leads_que_hacen_falta: "Cifra de resumen_del_hub: deriva la necesidad diaria de las tasas y el objetivo.",
   cupos_con_caja: "Se pide por consultar_hechos: son ventas relacionadas con sus abonos vigentes.",
-  escalera_sin_resultado: "Se pide por consultar_hechos: es una marca de los deals de la escalera.",
+  escalera_sin_resultado: "Se pide por consultar_metrica: es una marca de los deals de la escalera, que se abre con su propio filtro.",
   descuento_promedio: "Cifra de resumen_del_hub: promedia el descuento de las ventas, sin filas propias.",
   descuento_promedio_porcentaje: "Cifra de resumen_del_hub: expresa el mismo descuento como porcentaje.",
   dias_cita_a_pago: "Cifra de resumen_del_hub: devuelve las medianas de pago rápido y pago después de la escalera de Comercial.",
@@ -246,9 +246,9 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   agendas_req: "Cifra de resumen_del_hub: deriva las agendas necesarias del objetivo y las tasas.",
   inversion_req: "Cifra de resumen_del_hub: deriva la inversión diaria de agendas y costo por agenda.",
   roas_proy: "Cifra de resumen_del_hub: proyecta el ROAS cuando terminen las citas pendientes.",
-  envios_sin_id: "Se pide por consultar_hechos: son envíos de pauta sin anuncio identificado.",
+  envios_sin_id: "Se pide por pauta_roas: son los envíos de pauta cuyo origen no llega hasta el anuncio.",
   registros_sin_utm: "Se pide por consultar_hechos: son envíos agrupables por la categoría sin origen.",
-  ventas_sin_anuncio: "Se pide por consultar_hechos: son ventas atribuibles a envíos sin anuncio identificado.",
+  ventas_sin_anuncio: "Se pide por pauta_roas: son las ventas de los niveles que no tienen anuncio identificado.",
   embudo: "Se pide por consultar_hechos: cuenta envíos por el paso alcanzado en el formulario.",
   inversion: "Se pide por consultar_hechos: es gasto de pauta agrupado por periodo.",
   inversion_planeada: "Cifra de resumen_del_hub: suma el plan diario que Pauta cargó por cuenta, sin personas que listar.",
@@ -331,13 +331,43 @@ export const CIFRAS_EN_EL_RESUMEN = {
   frecuencia: "pauta",
 } as const satisfies Partial<Record<ClaveDeConcepto, string>>;
 
-export function viaDeConceptoSinLista(clave: ClaveRegistrada): "consultar_hechos" | "resumen_del_hub" | "pendiente" {
+type ViaSinLista = "consultar_hechos" | "consultar_metrica" | "pauta_roas" | "resumen_del_hub" | "pendiente";
+
+export function viaDeConceptoSinLista(clave: ClaveRegistrada): ViaSinLista {
   const razon = (CONCEPTOS_SIN_LISTA_EN_EL_MCP as Partial<Record<ClaveRegistrada, RazonSinLista>>)[clave];
   if (!razon) throw new Error(`El concepto ${clave} no tiene vía de consulta registrada.`);
   if (razon.startsWith("Pendiente en el MCP")) return "pendiente";
-  return razon.startsWith("Se pide por consultar_hechos")
-    ? "consultar_hechos"
-    : "resumen_del_hub";
+  const pedida = /^Se pide por (\w+):/.exec(razon)?.[1] as ViaSinLista | undefined;
+  return pedida ?? "resumen_del_hub";
+}
+
+interface PedidoDeConcepto {
+  /** Un juego de argumentos por consulta, además del programa y el periodo. */
+  argumentos: Record<string, unknown>[];
+  /** Dónde viene la cifra dentro de la respuesta. */
+  campo?: string;
+}
+
+/** Conceptos que no se piden solo con el nombre de su lista. Los de consultar_hechos van todos aquí: la ficha no dice su hecho. */
+const PEDIDOS_PROPIOS: Partial<Record<ClaveRegistrada, PedidoDeConcepto>> = {
+  cupos_vendidos: { argumentos: [{ hecho: "venta" }] },
+  citas_del_dia: { argumentos: [{ hecho: "cita" }] },
+  cupos_con_caja: { argumentos: [{ hecho: "abono" }] },
+  registros_sin_utm: { argumentos: [{ hecho: "envio", filtros: { area: ["sin_utm"], tipo: ["completo"] } }] },
+  embudo: { argumentos: [{ hecho: "envio", agrupar_por: ["tipo"] }] },
+  inversion: { argumentos: [{ hecho: "gasto" }] },
+  escalera_sin_resultado: { argumentos: [{ metrica: "escalera", escalon: "cita_sin_resultado" }] },
+  ventas_cohorte: { argumentos: [{ metrica: "pauta_meta", nivel: "total", paso: "venta" }] },
+  envios_sin_id: { argumentos: [], campo: "precision_del_origen" },
+  ventas_sin_anuncio: { argumentos: [{ nivel: "sin_anuncio" }, { nivel: "anuncio_sin_identificar" }], campo: "desglose.filas.ventas" },
+};
+
+/** Con qué herramienta, argumentos y campo se obtiene la cifra oficial de un concepto. */
+export function comoSePide(clave: ClaveRegistrada): PedidoDeConcepto & { herramienta: ViaSinLista } {
+  const { listas } = fichaDe(clave);
+  const herramienta = listas.length > 0 ? "consultar_metrica" : viaDeConceptoSinLista(clave);
+  const campo = (CIFRAS_EN_EL_RESUMEN as Partial<Record<ClaveRegistrada, string>>)[clave];
+  return { herramienta, ...(PEDIDOS_PROPIOS[clave] ?? { argumentos: listas.map((metrica) => ({ metrica })), ...(campo ? { campo } : {}) }) };
 }
 
 type FichaAuditable = { listas: readonly string[] };

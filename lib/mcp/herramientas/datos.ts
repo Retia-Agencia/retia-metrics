@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { puedeConsultarDatos, veEquipoComercial } from "@/lib/auth/roles";
+import { comoSePide } from "@/lib/mcp/cobertura";
 import { salidaDeConsultarDatos, salidaDeDefiniciones } from "@/lib/mcp/salidas/datos";
 import { fichaDe, REGISTRO, type AnclaDeFecha, type ClaveRegistrada } from "@/lib/metricas/registro";
 import {
@@ -92,7 +93,7 @@ export const consultarDatosMcp: Herramienta<typeof entradaDatos> = {
 };
 
 const entradaDefiniciones = z.object({
-  vista: z.enum(VISTAS_DE_LECTURA).optional().describe("Una vista concreta; sin ella devuelve todas."),
+  vista: z.enum(VISTAS_DE_LECTURA).optional().describe("Una vista concreta, con sus columnas y la fórmula de sus métricas; sin ella llega el índice de todas."),
 }).strict();
 
 export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> = {
@@ -100,7 +101,7 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
   titulo: "Definiciones de métricas",
   descripcion:
     "Úsala cuando vayas a usar consultar_datos y necesites saber qué vistas y columnas existen, qué cuenta cada una y con qué fecha, y qué métricas oficiales del Hub salen de ellas. " +
-    "No consulta datos del negocio.",
+    "Sin argumentos devuelve el índice de vistas y métricas; con `vista`, sus columnas y cómo se pide cada métrica. No consulta datos del negocio.",
   entrada: entradaDefiniciones,
   salida: salidaDeDefiniciones,
   puede: (contexto) => puedeConsultarDatos(contexto.rol),
@@ -109,30 +110,38 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
     const nombres = pedido.vista ? [pedido.vista] : [...VISTAS_DE_LECTURA];
     const vistas = nombres.map((nombre) => {
       const definicion = CATALOGO_DE_VISTAS[nombre];
-      const columnas = Object.entries(definicion.columnas as Record<string, { tipo: TipoDeColumna; descripcion: string }>)
-        .map(([columna, datos]) => ({ nombre: columna, ...datos }));
+      const base = { nombre, fila: definicion.fila, cuenta: definicion.cuenta, fecha: definicion.fecha, vigencia: definicion.vigencia };
+      const metricas = metricasDeLaVista(nombre).map((metrica) => ({ ...metrica, pedido: comoSePide(metrica.clave) }));
+      if (!pedido.vista) {
+        return { ...base, metricas_del_hub: metricas.map(({ clave, nombre: rotulo, pedido: { herramienta } }) => ({ clave, nombre: rotulo, consultar_con: herramienta })) };
+      }
       return {
-        nombre,
-        fila: definicion.fila,
-        cuenta: definicion.cuenta,
-        fecha: definicion.fecha,
-        vigencia: definicion.vigencia,
-        columnas,
-        metricas_del_hub: metricasDeLaVista(nombre).map(({ clave, nombre: rotulo, ficha }) => ({
+        ...base,
+        columnas: Object.entries(definicion.columnas as Record<string, { tipo: TipoDeColumna; descripcion: string }>)
+          .map(([columna, datos]) => ({ nombre: columna, ...datos })),
+        metricas_del_hub: metricas.map(({ clave, nombre: rotulo, ficha, pedido: { herramienta, argumentos, campo } }) => ({
           clave,
           nombre: rotulo,
+          consultar_con: herramienta,
+          argumentos,
+          ...(campo ? { campo } : {}),
           que: ficha.que,
           formula: { forma: ficha.formula.forma, terminos: [...ficha.formula.terminos] },
           se_ubica_por: ANCLAS_EN_PALABRAS[ficha.anclaDeFecha],
           monedas: ficha.monedas.map((moneda) => moneda.toUpperCase()),
           cobertura: ficha.cobertura,
-          consultar_con: "consultar_metrica",
         })),
       };
     });
     const disponible = Boolean(contexto.conexionDeLectura);
     return {
-      texto: `${vistas.length} vistas descritas. ${disponible ? "" : "consultar_datos no está habilitada en este servidor: falta su conexión de lectura. "}Una métrica registrada se responde con consultar_metrica.`,
+      texto: [
+        pedido.vista
+          ? `La vista ${pedido.vista}, con sus columnas y sus métricas.`
+          : `${vistas.length} vistas, en índice: pide \`vista\` para ver las columnas de una y cómo se pide cada una de sus métricas.`,
+        ...(disponible ? [] : ["consultar_datos no está habilitada en este servidor: falta su conexión de lectura."]),
+        "La cifra oficial de una métrica la da la herramienta de su `consultar_con`.",
+      ].join(" "),
       estructurado: { consultar_datos_disponible: disponible, reglas: [...REGLAS_DE_LECTURA], vistas },
     };
   },

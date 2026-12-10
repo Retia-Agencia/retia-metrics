@@ -17,7 +17,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
-import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
+import { ejecutarHerramienta, HERRAMIENTAS } from "@/lib/mcp/herramientas";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -400,16 +400,36 @@ describe("consultar_datos (herramienta)", () => {
 describe("definiciones_de_metricas", () => {
   const contexto = (): ContextoMcp => ({ db, session: { user: { id: gerenteId, rol: "gerente" } } as Session, rol: "gerente", tokenId: "t", escritura: false, conexionDeLectura: conexion() });
 
-  it("describe cada vista con todas sus columnas y las métricas del Hub que salen de ella", async () => {
-    const { estructurado } = await ejecutarHerramienta(definicionesDeMetricasMcp, contexto(), definicionesDeMetricasMcp.entrada.parse({}));
+  interface Metrica { clave: string; consultar_con: string; argumentos?: Record<string, unknown>[]; campo?: string }
+  interface Vista { nombre: string; columnas?: unknown[]; metricas_del_hub: Metrica[] }
+  const describir = async (pedido: Record<string, unknown>) => {
+    const { estructurado } = await ejecutarHerramienta(definicionesDeMetricasMcp, contexto(), definicionesDeMetricasMcp.entrada.parse(pedido));
     expect(definicionesDeMetricasMcp.salida.safeParse(estructurado).success).toBe(true);
-    const vistas = estructurado.vistas as Array<{ nombre: string; columnas: unknown[]; metricas_del_hub: Array<{ clave: string; consultar_con: string }> }>;
-    expect(vistas.map((v) => v.nombre)).toEqual([...VISTAS_DE_LECTURA]);
-    const ventas = vistas.find((v) => v.nombre === "ventas")!;
+    return estructurado.vistas as Vista[];
+  };
+
+  it("sin vista entrega el índice, y con una vista sus columnas", async () => {
+    const indice = await describir({});
+    expect(indice.map((v) => v.nombre)).toEqual([...VISTAS_DE_LECTURA]);
+    expect(indice.every((v) => v.columnas === undefined)).toBe(true);
+    expect(indice.find((v) => v.nombre === "ventas")!.metricas_del_hub.map((m) => m.clave)).toContain("ventas");
+    const [ventas] = await describir({ vista: "ventas" });
     expect(ventas.columnas).toHaveLength(Object.keys(CATALOGO_DE_VISTAS.ventas.columnas).length);
-    expect(ventas.metricas_del_hub.map((m) => m.clave)).toContain("ventas");
-    expect(ventas.metricas_del_hub.every((m) => m.consultar_con === "consultar_metrica")).toBe(true);
-    expect(estructurado.consultar_datos_disponible).toBe(true);
+  });
+
+  // Falla si una métrica manda a una herramienta que no la responde, o con una clave que esa herramienta rechaza.
+  it("cada métrica dice la herramienta que la responde, con argumentos que esa herramienta acepta", async () => {
+    const metricas = (await Promise.all(VISTAS_DE_LECTURA.map((vista) => describir({ vista })))).flatMap((vistas) => vistas[0].metricas_del_hub);
+    for (const metrica of metricas) {
+      const herramienta = HERRAMIENTAS.find((candidata) => candidata.nombre === metrica.consultar_con);
+      expect(herramienta, metrica.clave).toBeDefined();
+      for (const argumentos of metrica.argumentos!.length > 0 ? metrica.argumentos! : [{}]) {
+        const pedido = herramienta!.entrada.safeParse({ programa: "programa", periodo: "hoy", ...argumentos });
+        expect(pedido.success, `${metrica.clave}: ${JSON.stringify(argumentos)}`).toBe(true);
+      }
+    }
+    expect(metricas.find((m) => m.clave === "ventas")).toMatchObject({ consultar_con: "consultar_metrica", argumentos: [{ metrica: "cierres" }] });
+    expect(metricas.find((m) => m.clave === "recaudado")).toMatchObject({ consultar_con: "resumen_del_hub", campo: "cifras.recaudado" });
   });
 
   it("filtra por vista y dice si consultar_datos no está habilitada", async () => {
