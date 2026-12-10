@@ -155,7 +155,7 @@ describe("filtros de SKU del Hub", () => {
       }, db);
       expect(pantalla.comision).toEqual({ totalUsd: 80, ventasSinComision: 0 });
       expect(pantalla.comparativo.reduce((suma, closer) => suma + closer.comisionUsd, 0)).toBe(80);
-      expect(pantalla.descuento).toEqual({ promedioPct: 20, promedioUsd: 200, ventas: 1 });
+      expect(pantalla.descuento).toEqual({ promedioPct: 0.2, promedioUsd: 200, ventas: 1 });
     });
   });
 

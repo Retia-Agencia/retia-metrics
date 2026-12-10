@@ -126,6 +126,7 @@ describe("381: embudo comercial", () => {
       await db.insert(calls).values({
         programId, dealId: deal.id, createdAt: enBogota("2026-10-02"), fechaAgenda: enBogota("2026-10-03"), resultado: "show",
       });
+      await db.insert(dealEtapaHistorial).values({ dealId: deal.id, de: "atendido", a: "ganado_parcial", fecha: enBogota("2026-10-03") });
       await abonoDePrueba(db, { programId, dealId: deal.id, fecha: pago, monto: "50", moneda: "USD" });
     }
     const pasos = await cargarEmbudoComercial(db, { programId, rango });
