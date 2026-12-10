@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { veEquipoComercial } from "@/lib/auth/roles";
+import { puedeConsultarDatos, veEquipoComercial } from "@/lib/auth/roles";
+import { NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/columnas";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
 import type { Herramienta } from "./tipos";
 import { ACCIONES, accionPorClave } from "@/lib/mcp/acciones";
@@ -14,6 +15,7 @@ const entrada = z.object({
   herramienta: z.string().min(1).max(100).optional(),
   accion: z.string().min(1).max(100).optional(),
   concepto: z.enum(conceptos).optional(),
+  tabla: z.enum(NOMBRES_DE_TABLA).optional().describe("Nombre de una tabla del CRM, para ver de quién es cada fila y qué es cada una de sus columnas."),
 }).strict();
 
 const consulta = z.object({
@@ -60,6 +62,19 @@ const salida = z.object({
     }).strict()).describe("Variables que intervienen en la fórmula."),
     via: z.array(z.string()).min(1).describe("Listas de consultar_metrica que abren el concepto, o herramienta de consulta equivalente."),
   }).strict().optional().describe("Definición canónica del concepto pedido."),
+  tabla: z.object({
+    nombre: z.string().describe("Nombre de la tabla en la base."),
+    filas: z.enum(["programa", "dueno", "propia", "global", "developer"])
+      .describe("De quién es cada fila: de un programa, del dueño del deal, de una sola persona, de todos o solo del equipo técnico."),
+    columnas: z.array(z.object({
+      nombre: z.string().describe("Nombre de la columna en la base."),
+      clase: z.enum(["directa", "accion", "fija", "secreta", "sin_uso"])
+        .describe("Qué es la columna: directa se corrige tal cual, acción se cambia con una acción con reglas, fija no se cambia, secreta nunca se muestra, sin uso es de una tabla que nadie usa todavía."),
+      acciones: z.array(z.string()).optional().describe("Acciones que hoy cambian la columna."),
+      ticket: z.number().optional().describe("Número del ticket que construirá la acción que todavía no existe."),
+      razon: z.string().optional().describe("Por qué la columna es como es, cuando hace falta decirlo."),
+    }).strict()).describe("Cada columna de la tabla con su clase."),
+  }).strict().optional().describe("La tabla pedida con su clasificación. Solo la ven los roles que exploran datos."),
 }).strict();
 
 export const capacidadesMcp: Herramienta<typeof entrada> = {
@@ -126,14 +141,16 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
           };
         })()
       : undefined;
+    const tabla = pedido.tabla && puedeConsultarDatos(contexto.rol) ? tablaClasificada(pedido.tabla) : undefined;
     const conceptoPendiente = concepto?.via.includes("pendiente") ?? false;
     return {
-      texto: `${consultas.length} consultas y ${acciones.length} acciones disponibles. ${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.${conceptoPendiente ? ` ${concepto?.nombre} todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.` : ""}`,
+      texto: `${consultas.length} consultas y ${acciones.length} acciones disponibles. ${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.${conceptoPendiente ? ` ${concepto?.nombre} todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.` : ""}${pedido.tabla && !tabla ? " Tu rol no ve el detalle de las tablas." : ""}`,
       estructurado: {
         consultas,
         acciones,
         todavia_solo_en_la_app: todaviaSoloEnLaApp,
         ...(concepto ? { concepto } : {}),
+        ...(tabla ? { tabla } : {}),
       },
     };
   },
