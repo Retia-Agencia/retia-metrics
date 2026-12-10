@@ -87,7 +87,7 @@ describe("la bitácora guarda la causa de cada falla y nunca lo que escribió la
   const hechos = { hecho: "envio", periodo: "hoy" };
 
   it("cada tipo de falla deja APP_<estado>:<causa> o la ruta del campo, y ninguna columna trae el texto forjado", async () => {
-    await llamar("consultar_hechos", { programa: "visible-a", ...hechos, filtros: { cohorte: [MARCAS[0]] } });
+    await llamar("consultar_hechos", { programa: "visible-a", ...hechos, hecho: "agenda", filtros: { cohorte: [MARCAS[0]] } });
     await llamar("consultar_hechos", { programa: "visible-a", ...hechos, campos: [MARCAS[1]] });
     await llamar("consultar_hechos", { programa: MARCAS[2], ...hechos });
     await llamar("consultar_hechos", { programa: "visible-a", ...hechos, filtros: { [MARCAS[3]]: ["x"] } });

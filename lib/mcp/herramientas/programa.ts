@@ -25,7 +25,7 @@ function anotarPrograma<P extends ProgramaVisible>(contexto: ContextoMcp, progra
 export const DESCRIPCION_DEL_PROGRAMA = "Nombre o slug del programa, como lo devuelve programas_visibles.";
 
 /** El parámetro `programa` de toda herramienta que lo pide. */
-export const campoPrograma = z.string().min(1).max(100).describe(DESCRIPCION_DEL_PROGRAMA);
+export const campoPrograma = z.string().min(1).max(120).describe(DESCRIPCION_DEL_PROGRAMA);
 
 /** Una puerta: cómo se pide un programa por slug y qué programas se ven por ella. Ninguna lista sale de otra puerta. */
 interface PuertaDePrograma {
