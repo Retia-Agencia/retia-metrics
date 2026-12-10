@@ -50,12 +50,12 @@ function nombresUnicos(nombres: readonly string[]): string[] {
 function traducir(error: unknown): never {
   const codigo = (error as { code?: string }).code;
   const mensaje = error instanceof Error ? error.message : "";
-  if (codigo === "57014") throw new ErrorDeApp(`La consulta pasó de ${TOPE_DE_LA_CONSULTA_MS / 1000} segundos y se canceló: acótala por programa, mes o día.`, 422);
-  if (codigo === "25006") throw new ErrorDeApp("Solo se permite leer.", 403);
+  if (codigo === "57014") throw new ErrorDeApp(`La consulta pasó de ${TOPE_DE_LA_CONSULTA_MS / 1000} segundos y se canceló: acótala por programa, mes o día.`, 422, "sql_57014");
+  if (codigo === "25006") throw new ErrorDeApp("Solo se permite leer.", 403, "sql_25006");
   if (codigo === "42501") {
-    throw new ErrorDeApp("Esa consulta toca algo fuera de las vistas de lectura. Solo puedes leer las vistas de mcp_lectura (definiciones_de_metricas las describe).", 403);
+    throw new ErrorDeApp("Esa consulta toca algo fuera de las vistas de lectura. Solo puedes leer las vistas de mcp_lectura (definiciones_de_metricas las describe).", 403, "sql_42501");
   }
-  if (codigo?.startsWith("42") || codigo?.startsWith("22")) throw new ErrorDeApp(`La consulta no es válida: ${mensaje}`, 422);
+  if (codigo && ["42", "22", "21", "0A", "54"].some((clase) => codigo.startsWith(clase))) throw new ErrorDeApp(`La consulta no es válida: ${mensaje}`, 422, `sql_${codigo}`);
   throw error;
 }
 
@@ -84,7 +84,7 @@ export async function consultarDatos(
   pedido: { sql: string; programaIds: readonly string[]; veEquipo: boolean; limite?: number },
 ): Promise<ResultadoDeDatos> {
   const validacion = validarSoloSelect(pedido.sql, VISTAS_DE_LECTURA);
-  if (!validacion.ok) throw new ErrorDeApp(validacion.mensaje, 422);
+  if (!validacion.ok) throw new ErrorDeApp(validacion.mensaje, 422, validacion.causa);
   const limite = Math.min(Math.max(pedido.limite ?? FILAS_POR_DEFECTO, 1), FILAS_MAXIMAS);
   try {
     const resultado = await ejecutarAcotado(conexion, { ...pedido, sql: validacion.sql, limite });

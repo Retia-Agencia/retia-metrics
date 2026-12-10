@@ -14,7 +14,8 @@ export interface FiltroAplicado {
   como_quitarlo?: string;
 }
 
-function resolverCatalogo(valor: string, opciones: readonly OpcionCatalogo[], tipo: string, programa: string): OpcionCatalogo {
+/** `campo` es el nombre del filtro: es la causa que queda en la bitácora cuando no se resuelve. */
+function resolverCatalogo(valor: string, opciones: readonly OpcionCatalogo[], tipo: string, programa: string, campo: string): OpcionCatalogo {
   const porId = opciones.find((opcion) => opcion.id === valor);
   if (porId) return porId;
   const buscado = sinTildes(valor.trim());
@@ -22,9 +23,9 @@ function resolverCatalogo(valor: string, opciones: readonly OpcionCatalogo[], ti
   const candidatos = exactos.length > 0 ? exactos : opciones.filter((opcion) => sinTildes(opcion.nombre).includes(buscado));
   if (candidatos.length === 1) return candidatos[0];
   if (candidatos.length > 1) {
-    throw new ErrorDeApp(`"${valor}" es ambiguo: ${candidatos.map((c) => `${c.nombre} (${c.id})`).join(", ")}. Usa el id.`, 422);
+    throw new ErrorDeApp(`"${valor}" es ambiguo: ${candidatos.map((c) => `${c.nombre} (${c.id})`).join(", ")}. Usa el id.`, 422, `${campo}_ambiguo`);
   }
-  throw new ErrorDeApp(`No hay ningún ${tipo} "${valor}" en ${programa}. Opciones: ${opciones.map((o) => o.nombre).join(", ")}`, 422);
+  throw new ErrorDeApp(`No hay ningún ${tipo} "${valor}" en ${programa}. Opciones: ${opciones.map((o) => o.nombre).join(", ")}`, 422, campo);
 }
 
 async function duenosPosiblesDelPrograma(db: Db, programId: string): Promise<OpcionCatalogo[]> {
@@ -42,7 +43,7 @@ async function duenosPosiblesDelPrograma(db: Db, programId: string): Promise<Opc
 }
 
 export async function resolverDueno(db: Db, programId: string, programaNombre: string, valor: string): Promise<FiltroAplicado> {
-  const elegido = resolverCatalogo(valor, await duenosPosiblesDelPrograma(db, programId), "dueño", programaNombre);
+  const elegido = resolverCatalogo(valor, await duenosPosiblesDelPrograma(db, programId), "dueño", programaNombre, "dueno");
   return { campo: "dueno", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
 }
 
@@ -51,7 +52,7 @@ export async function resolverCohorte(db: Db, programId: string, programaNombre:
   const valores = valor.split(",").map((v) => v.trim()).filter(Boolean);
   if (valores.some((v) => sinTildes(v) === "todas")) return { campo: "cohorte", id: null, nombre: "Todas", origen: "pedido" };
   const filas = await db.select({ id: cohorts.id, nombre: cohorts.codigo }).from(cohorts).where(eq(cohorts.programId, programId));
-  const elegidas = (valores.length > 0 ? valores : [valor]).map((v) => resolverCatalogo(v, filas, "cohorte", programaNombre));
+  const elegidas = (valores.length > 0 ? valores : [valor]).map((v) => resolverCatalogo(v, filas, "cohorte", programaNombre, "cohorte"));
   return { campo: "cohorte", id: elegidas.map((e) => e.id).join(","), nombre: elegidas.map((e) => e.nombre).join(" + "), origen: "pedido" };
 }
 

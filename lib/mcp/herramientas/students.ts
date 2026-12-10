@@ -11,11 +11,11 @@ import { ONBOARDING_STUDENTS, VALORES_ORDEN_STUDENTS } from "@/lib/queries/estud
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
 import { lineasDeStudents } from "@/lib/students/lineas-de-students";
-import { programaVisible } from "./programa";
+import { campoPrograma, programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
 
 const entradaStudents = z.object({
-  programa: z.string().min(1).max(100).describe("Slug del programa, como lo devuelve programas_visibles."),
+  programa: campoPrograma,
   cohorte: z.string().min(1).max(400).optional().describe("Una o varias cohortes separadas por coma, por su identificador opaco, o «todas». Con varias salen los estudiantes con una línea vendida en alguna. Una cohorte que no existe falla con sus opciones."),
   nombre_sku: z.string().min(1).max(100).optional().describe("Nombre del SKU, por su identificador de texto: junta todos los ciclos de ese SKU."),
   sku: z.string().min(1).max(100).optional().describe("Identificador opaco de un SKU de un ciclo concreto."),
@@ -38,7 +38,7 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     // Como la ruta del CSV de la pantalla: el alcance de la sesión, y un programa ajeno es un 404 igual que uno inexistente.
-    if (!veStudents(contexto.rol)) throw new ErrorDeApp("No existe ese programa", 404);
+    if (!veStudents(contexto.rol)) throw new ErrorDeApp("No existe ese programa", 404, "programa_por_rol");
     const visible = await programaVisible(contexto, entrada.programa);
     const datos = await cargarDatosDeStudents(contexto.db, {
       programId: visible.id,
@@ -114,5 +114,5 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
 
 function exigirOpcion(campo: string, pedido: string | undefined, valorTodos: string | null, resuelto: string | null, opciones: string[]) {
   if (pedido === undefined || pedido === valorTodos || resuelto !== null) return;
-  throw new ErrorDeApp(`${campo} «${pedido}» no existe en este programa. Opciones: ${opciones.length ? opciones.join("; ") : "ninguna"}.`, 422);
+  throw new ErrorDeApp(`${campo} «${pedido}» no existe en este programa. Opciones: ${opciones.length ? opciones.join("; ") : "ninguna"}.`, 422, campo);
 }

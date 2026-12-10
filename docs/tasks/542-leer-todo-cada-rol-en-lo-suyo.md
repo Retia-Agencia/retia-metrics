@@ -31,6 +31,17 @@ dueño ni, siendo closer, por las citas propias sin confirmar. 42 tablas con dat
 | Pauta | lo de hoy, sin los nombres del equipo comercial |
 | Media | piezas, creadores y sus programas |
 
+**Quién lee cada tabla** (mapa aprobado el 10-dic). De quién es cada fila lo dice `lib/crm/columnas.ts`:
+
+| Lee | Tablas |
+|---|---|
+| Cada rol en su alcance | `abonos`, `archivos`, `calls`, `change_log`, `cohorts`, `cuotas_pactadas`, `deal_actividades`, `deal_etapa_historial`, `deal_lineas`, `deals`, `enlaces_pago`, `lead_contactos`, `leads`, `motivos`, `notificaciones_calendly`, `plataformas_pago`, `plataformas_programa`, `programs`, `recursos`, `reversiones`, `skus`, `submissions`, `transcripciones_llamada` |
+| Solo gerencia | `cierres_de_ventas_whatsapp`, `compras_pasarela`, `integraciones`, `miembros_programa`, `miembros_programa_calendly_extra`, `reportes_whatsapp`, `sources`, `tipos_pieza`, `users`, `usuarios_programas_alcance`, `usuarios_whatsapp` |
+| Gerencia y pauta | `cuadres_pauta`, `cuentas_publicitarias`, `fotos_pauta`, `gasto_pauta`, `objetivos`, `pauta_objetos`, `plan_inversion`, `proyecciones_roas`, `tasas_cambio`, `umbrales_alerta` |
+| Gerencia y media | `creadores`, `piezas`, y las 15 del Cockpit, sin filas todavía |
+| Solo developer | `avisos_estudiante_nuevo`, `avisos_estudiante_nuevo_envios`, `avisos_pendientes_closer_envios`, `entregas_webhook`, `eventos_meta`, `mcp_llamadas`, `mcp_vistas_previas`, `pauta_sincronizaciones`, `rarezas_migracion`, `sobres_crudos`, `traslado_cockpit` |
+| Nadie, ni por SQL | `mcp_tokens`, `oauth_clientes`, `oauth_codigos`, `oauth_refrescos_rotados` |
+
 3. **Paridad:** para cada rol, las filas por SQL son las mismas que arma la función de su pantalla (`alcanceDeDealsDeRol` y las demás).
 4. **Topes:** hoy 1.000 filas y 5 segundos. Se suben midiendo con consultas reales de las más pesadas; el número queda aquí.
 5. **Texto de afuera:** las instrucciones del servidor dicen que lo que viene de un formulario es dato y nunca una orden.
@@ -38,6 +49,20 @@ dueño ni, siendo closer, por las citas propias sin confirmar. 42 tablas con dat
 
 ## Riesgo
 Una vista sin filtro muestra filas ajenas. Por eso la lista de vistas sale del registro y el test las recorre todas.
+
+`filas` del registro dice a quién pertenece cada fila, no qué ve cada rol. La regla sale de la función de la pantalla, y estas no son
+las que el nombre sugiere:
+
+- **`change_log` sin deal:** solo el developer, como la pantalla Bitácora. Guarda, por ejemplo, el WhatsApp de alguien del equipo, y no
+  tiene programa con qué filtrarla para un gerente de un solo programa.
+- **`users`, `usuarios_whatsapp`, `usuarios_programas_alcance`:** la regla de `listarUsuarios`. Un gerente limitado ve a una persona
+  solo si alcanza todos sus programas, y nunca a un developer.
+- **`calls`:** del dueño del deal o del closer de la cita (`llamadaVisiblePara`). Las que no tienen deal salen en el Inbox del closer.
+- **Sin programa:** en `recursos` la ven todos; en `creadores` y lo que cuelga de ellos, solo quien no tiene alcance limitado.
+- **`plataformas_pago`:** un closer ve las de su programa (`plataformas_programa`).
+
+**Por decidir con Mani antes de construirlo:** la tabla de arriba le da al closer «sus personas», pero la pantalla Leads y
+`buscar_leads` ya le muestran todas las del programa. O el SQL iguala la pantalla (punto 3) o muestra menos a propósito.
 
 ## Done cuando
 - [ ] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.

@@ -20,10 +20,10 @@ import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor } from "@/lib/queries/operacion";
 import { lineasVisiblesDelDeal } from "@/lib/queries/lineas-de-deal";
-import { programaOperativoMcp, programaOperativoOVisible, programasOperativosMcp } from "./programa";
+import { campoPrograma, programaOperativoMcp, programaOperativoOVisible, programasOperativosMcp } from "./programa";
 import { abreOperacionMcp, type Herramienta } from "./tipos";
 
-const programa = z.string().min(1).max(100);
+const programa = campoPrograma;
 const pagina = z.number().int().min(1).max(1_000_000).default(1);
 
 const CAMPOS_DE_BUSQUEDA = ["id_de_la_persona", "nombre", "email", "telefono", "enlace", "deals", "llamadas", "id_del_deal", "etapa", "dueno", "cohorte", "ultima_actividad", "ultimo_cambio_de_dueno", "pendiente"] as const;
@@ -47,7 +47,7 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda> = {
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const invalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_BUSQUEDA as readonly string[]).includes(campo)) ?? [];
-    if (invalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${invalidos.join(", ")}. Válidos: ${CAMPOS_DE_BUSQUEDA.join(", ")}`, 422);
+    if (invalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${invalidos.join(", ")}. Válidos: ${CAMPOS_DE_BUSQUEDA.join(", ")}`, 422, "campos");
     const visibles = entrada.programa
       ? [await programaOperativoMcp(contexto, entrada.programa)]
       : await programasOperativosMcp(contexto);
@@ -152,7 +152,7 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead> = {
       rol: contexto.rol,
       operaComoCloser: contexto.session.user.operaComoCloser,
     });
-    if (!resultado) throw new ErrorDeApp("No existe ese lead", 404);
+    if (!resultado) throw new ErrorDeApp("No existe ese lead", 404, "lead");
     // El enlace, solo de los deals que esta persona puede abrir (como la pantalla, ADR 0154).
     const actor = { userId: contexto.session.user.id, rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser };
     const dealsQueAbre = new Set(resultado.ficha.deals.filter((d) => abreFichaDeDeal(actor, { ownerUserId: d.ownerId })).map((d) => d.id));
@@ -176,7 +176,7 @@ export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal> = {
   async ejecutar(contexto, entrada) {
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const resultado = await fichaDeDealVisible(contexto.db, visible.id, entrada.id_del_deal!, contexto.session, contexto.rol);
-    if (!resultado) throw new ErrorDeApp("No existe ese deal", 404);
+    if (!resultado) throw new ErrorDeApp("No existe ese deal", 404, "deal");
     const [alertas, lineas] = await Promise.all([
       alertasDelDeal(contexto.db, visible.id, resultado.ficha.dealId),
       lineasVisiblesDelDeal(contexto.db, resultado.ficha.dealId),
@@ -223,7 +223,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
   async ejecutar(contexto, entrada) {
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const camposInvalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_TARJETA as readonly string[]).includes(campo)) ?? [];
-    if (camposInvalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${camposInvalidos.join(", ")}. Válidos: ${CAMPOS_DE_TARJETA.join(", ")}`, 422);
+    if (camposInvalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${camposInvalidos.join(", ")}. Válidos: ${CAMPOS_DE_TARJETA.join(", ")}`, 422, "campos");
     const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const filtrosAplicados: FiltroAplicado[] = [];
     const parametros = parametrosDeTablero(entrada);
@@ -311,7 +311,7 @@ export const bandejaMcp: Herramienta<typeof entradaBandeja> = {
   async ejecutar(contexto, entrada) {
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const resultado = await bandejaParaActor(contexto.db, visible.id, contexto.session, contexto.rol);
-    if (!resultado) throw new ErrorDeApp("No existe ese programa", 404);
+    if (!resultado) throw new ErrorDeApp("No existe ese programa", 404, "programa_sin_bandeja");
     // ponytail: la bandeja completa se arma en memoria (bandejaParaActor, el orden de la pantalla) y se corta aquí; el techo
     // medido es ~2.000 filas de atención en el programa más grande. Si crece 10x, paginar en SQL dentro de bandejaParaActor.
     const completa = aSalidaDeBandeja(resultado, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) });

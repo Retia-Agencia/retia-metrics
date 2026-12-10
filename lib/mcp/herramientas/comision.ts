@@ -8,11 +8,11 @@ import { parsearPeriodoUrl } from "@/lib/periodo";
 import { comisionDeCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
-import { programaVisible } from "./programa";
+import { campoPrograma, programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
 
 const entrada = z.object({
-  programa: z.string().min(1).max(100),
+  programa: campoPrograma,
   ...camposDePeriodoMcp,
 }).strict();
 

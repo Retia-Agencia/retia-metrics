@@ -7,11 +7,11 @@ import type { CifrasDePeriodo } from "@/lib/queries/mi-espacio-metricas";
 import { salidaDeMisCifras } from "@/lib/mcp/salidas/mis-cifras";
 import { nombreLargo } from "@/lib/vocabulario-metricas";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp } from "./periodo";
-import { programaVisible } from "./programa";
+import { campoPrograma, programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
 
 const entrada = z.object({
-  programa: z.string().min(1).max(100),
+  programa: campoPrograma,
   ...camposDePeriodoMcp,
 }).strict();
 

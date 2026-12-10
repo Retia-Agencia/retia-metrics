@@ -40,8 +40,8 @@ export const horasDisponiblesMcp: Herramienta<typeof entradaHorasDisponibles> = 
   async ejecutar(contexto, entrada) {
     const desde = entrada.desde ?? hoyEnBogota();
     const hasta = entrada.hasta ?? sumarDias(desde, DIAS_DE_MAS);
-    if (hasta < desde) throw new ErrorDeApp("hasta no puede ser anterior a desde.", 422);
-    if (hasta > sumarDias(desde, DIAS_DE_MAS)) throw new ErrorDeApp(`Calendly entrega máximo siete días por consulta: hasta debe ser ${sumarDias(desde, DIAS_DE_MAS)} o antes.`, 422);
+    if (hasta < desde) throw new ErrorDeApp("hasta no puede ser anterior a desde.", 422, "hasta_antes_de_desde");
+    if (hasta > sumarDias(desde, DIAS_DE_MAS)) throw new ErrorDeApp(`Calendly entrega máximo siete días por consulta: hasta debe ser ${sumarDias(desde, DIAS_DE_MAS)} o antes.`, 422, "hasta_pasa_del_tope");
 
     // El mismo alcance que la acción de la ficha: un deal de otro closer o de otro programa responde 404 como uno que no existe.
     await exigirDealVisible(contexto.db, actorDe(contexto), entrada.id_del_deal);
