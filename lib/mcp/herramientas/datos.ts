@@ -13,12 +13,12 @@ import {
 } from "@/lib/queries/mcp-lectura/catalogo";
 import { consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO } from "@/lib/queries/mcp-lectura/consultar";
 import { nombreDeConcepto } from "@/lib/vocabulario-metricas";
-import { programaVisible } from "./programa";
+import { campoPrograma, DESCRIPCION_DEL_PROGRAMA, programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
 
 const entradaDatos = z.object({
   sql: z.string().min(1).max(8_000).describe("Un solo SELECT sobre las vistas del esquema mcp_lectura."),
-  programa: z.string().min(1).max(100).optional().describe("Slug de un programa para acotar la consulta a ese programa. Sin él, ves todos los que te tocan."),
+  programa: campoPrograma.optional().describe(`${DESCRIPCION_DEL_PROGRAMA} Acota la consulta a ese programa; sin él, ves todos los que te tocan.`),
   limite: z.number().int().min(1).max(FILAS_MAXIMAS).default(FILAS_POR_DEFECTO).describe("Tope de filas devueltas."),
 }).strict();
 

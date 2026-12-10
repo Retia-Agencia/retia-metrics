@@ -26,9 +26,10 @@ const ESQUEMAS_AJENOS = new Set(["public", "pg_catalog", "information_schema", "
 
 export type ResultadoDeValidacion =
   | { ok: true; sql: string; vistas: string[] }
-  | { ok: false; mensaje: string };
+  | { ok: false; mensaje: string; causa: string };
 
-const rechazo = (mensaje: string): ResultadoDeValidacion => ({ ok: false, mensaje });
+/** `causa` es la clave estable de la regla que falló: la bitácora guarda esa y nunca el mensaje, que repite el SQL de la persona. */
+const rechazo = (causa: string, mensaje: string): ResultadoDeValidacion => ({ ok: false, mensaje, causa });
 
 interface Recorrido {
   palabras: string[];
@@ -116,27 +117,27 @@ function recorrer(texto: string): Recorrido {
 /** Acepta un solo SELECT (o WITH … SELECT, VALUES, TABLE) y devuelve el texto sin `;` final. */
 export function validarSoloSelect(texto: string, vistasConocidas: readonly string[]): ResultadoDeValidacion {
   const entrada = texto.trim();
-  if (!entrada) return rechazo("Escribe una consulta SELECT.");
+  if (!entrada) return rechazo("sql_vacio", "Escribe una consulta SELECT.");
   const { palabras, puntoYComa, limpio, abierto } = recorrer(entrada);
-  if (abierto) return rechazo(`La consulta tiene ${abierto}.`);
+  if (abierto) return rechazo("sql_sin_cerrar", `La consulta tiene ${abierto}.`);
   const sinFinal = limpio.replace(/[\s;]+$/u, "");
   if (puntoYComa !== -1 && puntoYComa < sinFinal.length) {
-    return rechazo("Solo se permite una consulta por llamada: quita el «;» del medio y envía un solo SELECT.");
+    return rechazo("sql_varias_consultas", "Solo se permite una consulta por llamada: quita el «;» del medio y envía un solo SELECT.");
   }
   for (const palabra of palabras) {
     if (PALABRAS_DE_ESCRITURA.has(palabra)) {
-      return rechazo(`No se permite «${palabra.toUpperCase()}»: esta herramienta solo lee. Para cambiar datos usa preparar_accion.`);
+      return rechazo("sql_escritura", `No se permite «${palabra.toUpperCase()}»: esta herramienta solo lee. Para cambiar datos usa preparar_accion.`);
     }
     if (FUNCIONES_PROHIBIDAS.has(palabra)) {
-      return rechazo(`No se permite usar «${palabra}»: la herramienta fija sola el alcance y no permite leer ajustes ni archivos.`);
+      return rechazo("sql_funcion_prohibida", `No se permite usar «${palabra}»: la herramienta fija sola el alcance y no permite leer ajustes ni archivos.`);
     }
     if (ESQUEMAS_AJENOS.has(palabra)) {
-      return rechazo(`Solo existen las vistas del esquema mcp_lectura (no «${palabra}»). Llama definiciones_de_metricas para ver sus columnas.`);
+      return rechazo("sql_esquema_ajeno", `Solo existen las vistas del esquema mcp_lectura (no «${palabra}»). Llama definiciones_de_metricas para ver sus columnas.`);
     }
   }
   const primera = palabras[0];
   if (!primera || !INICIOS_VALIDOS.has(primera)) {
-    return rechazo("Solo se permite leer: la consulta debe empezar con SELECT (o WITH … SELECT). Para cambiar datos usa preparar_accion.");
+    return rechazo("sql_no_es_select", "Solo se permite leer: la consulta debe empezar con SELECT (o WITH … SELECT). Para cambiar datos usa preparar_accion.");
   }
   const vistas = vistasConocidas.filter((vista) => new RegExp(`(?:^|[^A-Za-z0-9_])(?:mcp_lectura\\s*\\.\\s*)?${vista}(?![A-Za-z0-9_])`, "i").test(sinFinal.replace(/'(?:[^']|'')*'/g, " ")));
   return { ok: true, sql: sinFinal, vistas };

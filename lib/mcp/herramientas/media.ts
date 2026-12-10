@@ -11,13 +11,13 @@ import { ORDENES_DE_PIEZAS, PIEZAS_POR_PAGINA, type OrdenDePiezas } from "@/lib/
 import { creadoresVisibles, tiposDePieza } from "@/lib/media/piezas";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
 import type { PiezaVista } from "@/lib/media/tipos-de-vista";
-import { programaVisible } from "./programa";
+import { campoPrograma, programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
 
 const ORDENES = ORDENES_DE_PIEZAS.map((orden) => orden.value) as [OrdenDePiezas, ...OrdenDePiezas[]];
 
 const entradaMedia = z.object({
-  programa: z.string().min(1).max(100).describe("Slug del programa, como lo devuelve programas_visibles."),
+  programa: campoPrograma,
   estado: z.enum(ESTADOS_DE_PIEZA).optional().describe("programada, atrasada, publicada o fija (siempre visible). Sin valor trae todas."),
   red: z.enum(REDES_DE_CONTENIDO).optional().describe("Red donde se publica la pieza."),
   creador: z.string().min(1).max(200).optional().describe("Creador de la pieza, por nombre o id. Uno que no existe falla con sus opciones."),
@@ -34,7 +34,7 @@ function exigirOpcion(campo: string, pedido: string, opciones: { id: string; nom
   const halladas = opciones.filter((opcion) => opcion.id === buscado || sinTildes(opcion.nombre.trim()) === buscado);
   if (halladas.length === 1) return halladas[0].id;
   const lista = (halladas.length ? halladas : opciones).map((opcion) => `${opcion.nombre}: ${opcion.id}`).join("; ") || "ninguna";
-  throw new ErrorDeApp(halladas.length ? `Hay más de un ${campo} «${pedido}»; pide el id. Opciones: ${lista}.` : `${campo} «${pedido}» no existe en este programa. Opciones: ${lista}.`, 422);
+  throw new ErrorDeApp(halladas.length ? `Hay más de un ${campo} «${pedido}»; pide el id. Opciones: ${lista}.` : `${campo} «${pedido}» no existe en este programa. Opciones: ${lista}.`, 422, halladas.length ? `${campo}_ambiguo` : campo);
 }
 
 function linkDeSalida(link: PiezaVista["link"]) {
@@ -54,7 +54,7 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia> = {
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const { rol } = contexto;
-    if (!rol || !trabajaContenido(rol)) throw new ErrorDeApp("No existe ese programa", 404);
+    if (!rol || !trabajaContenido(rol)) throw new ErrorDeApp("No existe ese programa", 404, "programa_por_rol");
     const visible = await programaVisible(contexto, entrada.programa);
     const creador = entrada.creador === undefined ? undefined : exigirOpcion("creador", entrada.creador,
       (await creadoresVisibles({ id: contexto.session.user.id, rol }, contexto.db)).filter((fila) => fila.programId === visible.id));

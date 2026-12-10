@@ -12,13 +12,13 @@ import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/a
 import { anotarFila, guardarVistaPrevia, leerVistaPreviaConfirmada, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
-import { programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
+import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
 import type { AplicacionAccionMcp, UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
 
 const claveAccion = z.enum(CLAVES_DE_ACCION);
 const entradaPreparar = z.object({
-  programa: z.string().min(1).max(100),
+  programa: campoPrograma,
   accion: claveAccion,
   argumentos: z.record(z.string(), z.unknown()),
 }).strict();
@@ -62,7 +62,7 @@ const salidaConfirmar = z.object({
 }).strict();
 
 function actorDe(contexto: ContextoMcp): ActorDeMovimiento {
-  if (!contexto.rol) throw new ErrorDeApp("No tienes un rol válido para hacer cambios.", 403);
+  if (!contexto.rol) throw new ErrorDeApp("No tienes un rol válido para hacer cambios.", 403, "rol_invalido");
   return {
     tipo: "usuario",
     userId: contexto.session.user.id,
@@ -83,7 +83,9 @@ function errorDeArgumentos(error: ZodError, accion: (typeof ACCIONES)[number]): 
   const mensaje = primera?.message
     ? `${primera.message} (campo ${campo}). Esquema esperado: ${esperado}`
     : `El campo ${campo} no es válido. Esquema esperado: ${esperado}`;
-  return new ErrorDeApp(mensaje, 400);
+  // El primer tramo de la ruta es un campo del esquema; los siguientes pueden ser llaves libres de un record.
+  const raiz = typeof primera?.path[0] === "string" && primera.code !== "unrecognized_keys" ? `.${primera.path[0]}` : "";
+  return new ErrorDeApp(mensaje, 400, `argumentos${raiz}`);
 }
 
 function mensajeDeError(error: unknown): { mensaje: string; status: number } {
@@ -136,10 +138,10 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
   soloLectura: true,
   async ejecutar(contexto, pedido) {
     const accion = accionPorClave(pedido.accion);
-    if (!accion) throw new ErrorDeApp("No existe esa acción.", 404);
+    if (!accion) throw new ErrorDeApp("No existe esa acción.", 404, "accion");
     const permitidas = accionesPermitidas(contexto);
     if (!accion.puede(contexto)) {
-      throw new ErrorDeApp(`No puedes usar esa acción. Acciones disponibles: ${permitidas.map((a) => a.clave).join(", ") || "ninguna"}.`, 403);
+      throw new ErrorDeApp(`No puedes usar esa acción. Acciones disponibles: ${permitidas.map((a) => a.clave).join(", ") || "ninguna"}.`, 403, "accion_por_rol");
     }
     // El programa OPERATIVO (ADR 0149), el mismo resolvedor de las acciones de la app: con la
     // capacidad sola, además, membresía activa. Las acciones de administrar pasan igual (el
@@ -264,10 +266,10 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         ? await programaEnAlcance(contexto.session.user.id, contexto.rol, guardada.programId, contexto.db)
         : await programaOperativo(contexto.db, actorDeOperacion, guardada.programId);
     if (!programaSigue) {
-      throw new ErrorDeApp("No existe ese programa.", 404);
+      throw new ErrorDeApp("No existe ese programa.", 404, "programa_ya_no");
     }
     const accion = accionPorClave(guardada.accion);
-    if (!accion || !accion.puede(contexto)) throw new ErrorDeApp("Ya no puedes usar esa acción.", 403);
+    if (!accion || !accion.puede(contexto)) throw new ErrorDeApp("Ya no puedes usar esa acción.", 403, "accion_por_rol");
     const argumentos = accion.argumentos.parse(guardada.argumentos);
     const objetivos = accion.objetivos(argumentos);
     const huellas = new Map((guardada.huellas as HuellaGuardada[]).map((fila) => [fila.objetivo_id, fila.huella]));
@@ -304,11 +306,11 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         // Si la transacción falla después de reservar en Calendly, el error dice que la cita sí quedó (ticket 530).
         const aplicado = await avisandoReservaSinRegistrar(contexto.db, (anotarReserva) => contexto.db.transaction(async (tx) => {
           if (!accion.ubicar && !await ubicacionVisibleDeDeal(tx, alcance, objetivo.id, { bloquear: true })) {
-            throw new ErrorDeApp(accion.objetivoAusente ?? "No existe ese deal", 404);
+            throw new ErrorDeApp(accion.objetivoAusente ?? "No existe ese deal", 404, "objetivo_ausente");
           }
           const actual = await accion.huella(tx, objetivo, { bloquear: true });
           if (actual == null || actual !== huellas.get(objetivo.id)) {
-            throw new ErrorDeApp(accion.ubicar ? "El registro cambió desde la vista previa; prepárala de nuevo." : "El deal cambió desde la vista previa.", 409);
+            throw new ErrorDeApp(accion.ubicar ? "El registro cambió desde la vista previa; prepárala de nuevo." : "El deal cambió desde la vista previa.", 409, "cambio_desde_vista_previa");
           }
           // Solo las acciones que se deshacen miran los eventos del deal; un SKU u otro objetivo que no es deal no los tiene.
           const anteriores = new Set(accion.seDeshace ? (await eventosDeshacibles(tx, actor, objetivo.id)).map((evento) => evento.id) : []);

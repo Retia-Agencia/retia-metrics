@@ -21,11 +21,11 @@ import { cargarRoasDePauta, NIVEL_PAUTA_POR_DEFECTO, NIVELES_PAUTA, renglonesRoa
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp, type EntradaDePeriodoMcp } from "./periodo";
-import { programaVisible } from "./programa";
+import { campoPrograma, programaVisible } from "./programa";
 import type { ContextoMcp, Herramienta } from "./tipos";
 import { nombreCorto, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 
-const programa = z.string().min(1).max(100);
+const programa = campoPrograma;
 const pagina = z.number().int().min(1).max(1_000_000).default(1);
 
 async function programaVisibleConCapacidad(
@@ -33,7 +33,7 @@ async function programaVisibleConCapacidad(
   slug: string,
   capacidad: (rol: ContextoMcp["rol"]) => boolean,
 ) {
-  if (!capacidad(contexto.rol)) throw new ErrorDeApp("No existe ese programa", 404);
+  if (!capacidad(contexto.rol)) throw new ErrorDeApp("No existe ese programa", 404, "programa_por_rol");
   return programaVisible(contexto, slug);
 }
 
@@ -129,7 +129,7 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas> = {
       vista, renglones, nivel, orden: entrada.orden ?? "gasto", pagina: entrada.pagina ?? 1, tamano: TAMANO_PAGINA,
     });
     const fila = desglose ? vista.total : renglonRoasDeVista(vista, nivel, entrada.id);
-    if (!fila) throw new ErrorDeApp("Ese identificador no tiene datos en el periodo. Pide el nivel sin id para ver los que hay.", 404);
+    if (!fila) throw new ErrorDeApp("Ese identificador no tiene datos en el periodo. Pide el nivel sin id para ver los que hay.", 404, "id");
     const estado = estadoDeCobertura(fila.roas);
     const pendientes = fila.roas.agendasPendientes ?? 0;
     const roas = fila.roas.valor === null ? "—" : `${num(fila.roas.valor, 2)}${estado === "parcial" ? pendientes > 0 ? ` (parcial: ${num(pendientes)} ${pendientes === 1 ? "agenda pendiente" : "agendas pendientes"})` : " (parcial)" : ""}`;

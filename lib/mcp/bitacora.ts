@@ -58,3 +58,13 @@ export function codigoDeEntradaInvalida(error: ZodError): string {
   }
   return `ENTRADA_INVALIDA:${[...campos].sort().join(",")}`.slice(0, 200);
 }
+
+/**
+ * El código con que queda una falla de la app en la bitácora: `APP_<estado>:<causa>`. La causa es la clave que el código
+ * puso en el error (nunca un texto de la persona); se normaliza por si una clave trae mayúsculas, y una falla sin causa
+ * queda como `sin_causa` para poder contarlas y completarlas.
+ */
+export function codigoDeFallaDeApp(estado: number, causa: string | undefined): string {
+  const limpia = (causa ?? "").toLowerCase().replace(/[^a-z0-9_.]/g, "_").slice(0, 60);
+  return `APP_${estado}:${limpia || "sin_causa"}`;
+}

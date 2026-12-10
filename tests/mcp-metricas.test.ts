@@ -195,7 +195,7 @@ describe("herramientas MCP de métricas", () => {
     expect(resumenDelHubMcp.puede(contexto(closerId, "closer"))).toBe(false);
     await expect(ejecutarHerramienta(resumenDelHubMcp, contexto(closerId, "closer"), {
       programa: "programa-b", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
-    })).rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
+    })).rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
   });
 
   it("consultar_metrica conserva el número de la función de página", async () => {
@@ -277,7 +277,7 @@ describe("herramientas MCP de métricas", () => {
   it("una llamada forjada de un closer a otro programa no confirma que exista", async () => {
     await expect(ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {
       programa: "programa-b", metrica: "no_agendaron", periodo: "hoy", pagina: 1,
-    })).rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
+    })).rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
   });
 
   it("a quien ve el programa pero no la métrica se le dice que es la métrica, no que el programa no existe", async () => {

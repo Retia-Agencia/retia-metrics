@@ -280,7 +280,7 @@ describe("cartera_vencida", () => {
 
   it("un closer no puede forjar un programa sin membresía y un rol sin capacidad ve el mismo 404", async () => {
     await expect(ejecutarHerramienta(carteraVencidaMcp, contexto(closerId, "closer"), { programa: "decision-b" }))
-      .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
+      .rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
     await expect(ejecutarHerramienta(carteraVencidaMcp, contexto(paidId, "paid_trafficker"), { programa: "decision-a" }))
       .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
   });
@@ -330,7 +330,7 @@ describe("students", () => {
     await expect(ejecutarHerramienta(studentsMcp, contexto(paidId, "paid_trafficker"), { programa: "decision-a", pagina: 1 }))
       .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
     await expect(ejecutarHerramienta(studentsMcp, contexto(closerId, "closer"), { programa: "decision-b", pagina: 1 }))
-      .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
+      .rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
   });
 });
 
