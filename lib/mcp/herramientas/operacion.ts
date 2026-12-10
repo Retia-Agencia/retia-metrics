@@ -168,7 +168,7 @@ export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal> = {
   nombre: "ficha_de_deal",
   titulo: "Ficha de un deal",
   descripcion:
-    "Úsala cuando ya tengas el identificador opaco de un deal y necesites su historia operativa. Devuelve etapa, dueño, llamadas, abonos, actividades, bitácora y alertas; un closer solo puede abrir los mismos deals que en la pantalla. El dinero conserva su moneda y — significa que no se puede calcular. No modifica el deal.",
+    "Úsala cuando ya tengas el identificador opaco de un deal y necesites su historia operativa. Devuelve etapa, dueño, llamadas, abonos, actividades, alertas y la bitácora: qué pasó en el deal, quién lo hizo y si se puede deshacer, con el evento_id que pide deshacer_evento; un closer solo puede abrir los mismos deals que en la pantalla. El dinero conserva su moneda y — significa que no se puede calcular. No modifica el deal.",
   entrada: entradaFichaDeDeal,
   salida: salidaDeFichaDeDeal,
   puede: (contexto) => abreOperacionMcp(contexto),

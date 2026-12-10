@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { ETAPAS } from "@/lib/deals/etapas";
-import { fechaDeInstanteEnBogota } from "@/lib/format";
-import { monto } from "@/lib/format";
+import { eventoEnUnaLinea } from "@/lib/deshacer/legible";
+import { fechaDeInstanteEnBogota, fechaHoraEnBogota, monto } from "@/lib/format";
 import type { FichaDeLead } from "@/lib/queries/ficha-lead";
-import type { AlertasDelDeal, FichaDeDeal } from "@/lib/queries/ficha-deal";
+import type { AlertasDelDeal, FichaDeDeal, FichaDeEvento } from "@/lib/queries/ficha-deal";
 import type { LineaDeDealVisible } from "@/lib/queries/lineas-de-deal";
 import type { FiltrosKanban, TableroKanban, TarjetaDeal } from "@/lib/queries/kanban";
 import type { FiltroAplicado } from "@/lib/queries/resolver-filtros";
@@ -181,6 +181,20 @@ const usuario = z.object({ id: z.string().describe("Identificador opaco del usua
 const anulado = z.object({ en: instante.describe("Instante de anulación."), por: z.string().nullable().describe("Nombre de quien anuló."), motivo: z.string().describe("Motivo de anulación.") }).strict().nullable().describe("Datos de anulación, o null si está vigente.");
 const requisito = z.object({ codigo: z.string().describe("Clave estable del requisito."), mensaje: z.string().describe("Explicación legible del requisito.") }).strict().describe("Requisito del deal.");
 
+const EVENTOS_DE_LA_BITACORA = 30;
+const bitacora = z.object({
+  total: z.number().int().describe("Cuántos eventos tiene el deal en el Historial de la app, según lo que la persona ve ahí."),
+  hay_mas: z.boolean().describe(`Verdadero si el deal tiene más de ${EVENTOS_DE_LA_BITACORA} eventos: los más antiguos no salen aquí, se ven y se deshacen en el Historial del deal en la app.`),
+  eventos: z.array(z.object({
+    evento_id: z.string().describe("El evento_id que pide la acción deshacer_evento."),
+    que: z.string().describe("Qué pasó, en palabras."),
+    fecha: instante.describe("Instante del evento."),
+    por: z.string().nullable().describe("Quién lo hizo, o null si fue el sistema."),
+    se_puede_deshacer: z.boolean().describe("Indica si esta persona puede deshacerlo."),
+    razon: z.string().nullable().describe("Por qué no se puede deshacer, o null si se puede."),
+  }).strict()).describe(`Los ${EVENTOS_DE_LA_BITACORA} eventos más recientes, del más nuevo al más antiguo.`),
+}).strict().describe("Lo que pasó en el deal, hecho en la app o por el asistente: movimientos de etapa, cambios, altas y anulaciones.");
+
 export const salidaDeFichaDeDeal = z.object({
   programa,
   ficha: z.object({
@@ -204,6 +218,7 @@ export const salidaDeFichaDeDeal = z.object({
     lineas: z.array(z.object({ id: z.string().describe("Identificador opaco de la línea."), sku: z.string().describe("Nombre del SKU de la línea."), codigo: z.string().describe("Código único del SKU."), ciclo: z.string().describe("Ciclo (cohorte) al que pertenece el SKU, por ejemplo C3."), precio_de_lista: dinero.describe("Precio de lista del SKU cuando se asignó."), valor_vendido: dinero.describe("Valor vendido de la línea."), recaudado: dinero.describe("Total abonado a esta línea."), por_cobrar: dinero.nullable().describe("Saldo por cobrar de la línea, o null si no se puede calcular."), estado: z.enum(["propuesta", "vendida", "anulada"]).describe("Propuesta no cuenta en ninguna cifra hasta su primer abono; vendida ya cuenta; anulada no cuenta.") }).strict()).describe("Líneas de SKU del deal."),
     actividades: z.array(z.object({ id: z.string().describe("Identificador opaco de la actividad."), tipo: z.string().describe("Tipo de actividad."), canal: z.string().nullable().describe("Canal."), fecha: instante.describe("Instante de la actividad."), nota: z.string().nullable().describe("Nota."), proximo_contacto: fechaNegocio.nullable().describe("Fecha del próximo contacto."), pendiente: z.string().nullable().describe("Pendiente puesto por la actividad."), autor: z.string().nullable().describe("Nombre del autor."), anulado }).strict()).describe("Actividades del deal."),
     historial_de_etapas: z.array(z.object({ id: z.string().describe("Identificador opaco del movimiento."), desde: etapa.nullable().describe("Etapa anterior."), hasta: etapa.describe("Etapa nueva."), fecha: instante.describe("Instante del movimiento."), por: z.string().nullable().describe("Nombre de quien movió el deal."), motivo: z.string().nullable().describe("Motivo del movimiento."), origen: z.enum(["app", "mcp"]).nullable().describe("Por dónde entró el movimiento: la app o el asistente; nulo si es anterior al 13 de noviembre de 2026.") }).strict()).describe("Historial de etapas."),
+    bitacora,
     destinos_de_correccion: z.array(etapa).describe("Etapas válidas para corregir el deal."),
     enlaces_de_pago: z.array(z.object({ id: z.string().describe("Identificador opaco del enlace."), nombre: z.string().describe("Nombre del enlace."), enlace: z.string().describe("URL de pago."), monto: dinero.describe("Monto del enlace."), plataforma: z.string().nullable().describe("Nombre de la plataforma.") }).strict()).describe("Enlaces de pago disponibles."),
     enlace: z.string().describe("Enlace al deal en el CRM."),
@@ -218,6 +233,10 @@ export const salidaDeFichaDeDeal = z.object({
 
 const comoDinero = (valor: number, moneda: string) => ({ valor, moneda, legible: monto(valor, moneda) });
 const comoAnulado = (valor: { en: Date; porNombre: string | null; motivo: string } | null) => valor ? { en: valor.en.toISOString(), por: valor.porNombre, motivo: valor.motivo } : null;
+const aEventoDeBitacora = (evento: FichaDeEvento) => ({
+  evento_id: evento.id, que: eventoEnUnaLinea(evento), fecha: evento.fecha.toISOString(), por: evento.porNombre, se_puede_deshacer: evento.deshacer?.puede ?? false,
+  razon: evento.deshecho ? `Ya se deshizo el ${fechaHoraEnBogota(evento.deshecho.fecha)}${evento.deshecho.porNombre ? ` (${evento.deshecho.porNombre})` : ""}.` : evento.deshacer?.razon ?? null,
+});
 export function aSalidaDeFichaDeDeal(f: FichaDeDeal, alertas: AlertasDelDeal | null, programaVisible: ProgramaVisible, enlaces: { deal: (id: string) => string; persona: (id: string) => string }, lineas: LineaDeDealVisible[] = []) {
   const moneda = f.saldo.moneda;
   const ficha = {
@@ -238,6 +257,7 @@ export function aSalidaDeFichaDeDeal(f: FichaDeDeal, alertas: AlertasDelDeal | n
     lineas: lineas.map((x) => ({ id: x.id, sku: x.skuNombre, codigo: x.skuCodigo, ciclo: x.cohorte, precio_de_lista: comoDinero(x.precioListaUsd, "USD"), valor_vendido: comoDinero(x.valorVendidoUsd, "USD"), recaudado: comoDinero(x.recaudadoUsd, "USD"), por_cobrar: x.porCobrarUsd == null ? null : comoDinero(x.porCobrarUsd, "USD"), estado: x.estado })),
     actividades: f.actividades.map((x) => ({ id: x.id, tipo: x.tipo, canal: x.canal, fecha: x.fecha.toISOString(), nota: x.nota, proximo_contacto: x.proximoContacto, pendiente: x.pendientePuesto, autor: x.autorNombre, anulado: x.anuladoEn ? { en: x.anuladoEn.toISOString(), por: x.anuladoPorNombre, motivo: x.motivoAnulacion ?? "" } : null })),
     historial_de_etapas: f.historial.map((x) => ({ id: x.id, desde: x.de ? { clave: x.de, nombre: nombreDeEtapa(x.de) } : null, hasta: { clave: x.a, nombre: nombreDeEtapa(x.a) }, fecha: x.fecha.toISOString(), por: x.porNombre, motivo: x.motivoNombre, origen: x.origen })),
+    bitacora: { total: f.log.length, hay_mas: f.log.length > EVENTOS_DE_LA_BITACORA, eventos: f.log.slice(0, EVENTOS_DE_LA_BITACORA).map(aEventoDeBitacora) },
     destinos_de_correccion: f.destinosDeCorreccion.map((x) => ({ clave: x.etapa, nombre: x.nombre })),
     enlaces_de_pago: f.enlacesDePago.map((x) => ({ id: x.id, nombre: x.nombre, enlace: x.url, monto: comoDinero(Number(x.monto), x.moneda), plataforma: x.plataformaNombre })), enlace: enlaces.deal(f.dealId),
   };
