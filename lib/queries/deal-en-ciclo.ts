@@ -116,19 +116,28 @@ export function cicloDelDeal(
 }
 
 /**
- * Los ciclos del deal de la fila, como lista de ids ordenada (vacía si no tiene ninguno): la misma regla
+ * Los ciclos de cada deal vigente de un programa, como lista de ids ordenada (vacía si no tiene ninguno): la misma regla
  * (cohorte derivada más los ciclos de sus líneas vigentes) leída al revés, para filtrar o agrupar en memoria.
- * `tests/lineas-del-deal.test.ts` comprueba que responde lo mismo que `dealEnCiclo`. Viaja como texto y se parte
- * aquí: así no depende de cómo cada driver lee un `uuid[]` (igual que `roas-de-pauta`).
+ * `tests/lineas-del-deal.test.ts` comprueba que responde lo mismo que `dealEnCiclo`. Se une por `dealId` y se calcula una
+ * vez por consulta: correlacionada, recorría los SKUs una vez por deal (2.214 veces por resumen, ticket 528). Viaja como
+ * texto y se parte aquí: así no depende de cómo cada driver lee un `uuid[]` (igual que `roas-de-pauta`).
  */
-export function ciclosDelDeal(
-  db: Db,
-  deal: DealDeLaFila = DEAL_DE_LA_TABLA,
-  opciones: { soloCupo?: boolean } = {},
-): SQL<string[]> {
-  // `coalesce` a '': drizzle no llama a `mapWith` con NULL, así que un deal sin ningún ciclo llegaría como `null`
-  // y no como `[]` (CI del PR #222: «venta.ciclosIds is not iterable» en la meta del mes).
-  return sql`coalesce((select string_agg(ciclos.ciclo::text, ',' order by ciclos.ciclo::text) from (
-    select ${derivadaQueCuenta(db, deal, opciones.soloCupo)} as ciclo union ${ciclosDeSusLineas(db, deal, opciones.soloCupo)}
-  ) as ciclos where ciclos.ciclo is not null), '')`.mapWith((texto: string) => (texto ? String(texto).split(",") : []));
+export function ciclosPorDeal(db: Db, programId: string, opciones: { soloCupo?: boolean } = {}) {
+  const derivada = opciones.soloCupo
+    ? sql`case when count(${dealLineas.id}) = 0 then ${deals.cohortId} end`
+    : sql`${deals.cohortId}`;
+  // `concat_ws` salta los nulos: un deal sin ningún ciclo da '' y no null, que drizzle no pasaría por `mapWith`.
+  const ciclos = sql<string[]>`concat_ws(',', ${derivada}, string_agg(distinct ${skus.cohortId}::text, ','))`
+    .mapWith((texto: string) => [...new Set(texto ? String(texto).split(",") : [])].sort());
+  return db.select({ dealId: sql<string>`${deals.id}`.as("ciclos_deal_id"), ciclos: ciclos.as("ciclos_del_deal") })
+    .from(deals)
+    .leftJoin(dealLineas, and(eq(dealLineas.dealId, deals.id), vigente(dealLineas)))
+    .leftJoin(skus, and(
+      eq(skus.id, dealLineas.skuId),
+      eq(skus.programId, dealLineas.programId),
+      opciones.soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
+    ))
+    .where(and(eq(deals.programId, programId), vigente(deals)))
+    .groupBy(deals.id)
+    .as("ciclos_por_deal");
 }

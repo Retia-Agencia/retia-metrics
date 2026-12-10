@@ -21,7 +21,7 @@ export {
   type Escalon,
   type GrupoDeCierre,
 } from "@/lib/escalones";
-import { ciclosDelDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { ciclosPorDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * La escalera de conversión (ADR 0109, ticket 319): en qué escalón paga, o se queda, cada deal.
@@ -147,7 +147,7 @@ export interface DealEnLaEscalera extends UbicacionEnLaEscalera {
   ownerUserId: string | null;
   ownerCloserId: string | null;
   /**
-   * Los ciclos del deal por sus SKUs (`ciclosDelDeal`, la regla de `dealEnCiclo`): el filtro y la apertura por cohorte
+   * Los ciclos del deal por sus SKUs (`ciclosPorDeal`, la regla de `dealEnCiclo`): el filtro y la apertura por cohorte
    * en memoria preguntan aquí, no por la cohorte derivada, para que la lista diga lo mismo que la cifra filtrada en SQL.
    */
   ciclosIds: readonly string[];
@@ -360,11 +360,12 @@ export function cargarEscalera(
  * entre llamadas con distinto `ahora` o periodo (447, molde `cajaPorCloser`).
  */
 function dealsDeLaEscalera(db: Db, programId: string, cohorteId: string | null) {
-  return unaVezPorSolicitud(db, claveDe("dealsDeLaEscalera", programId, cohorteId), () =>
-    db.select({
+  return unaVezPorSolicitud(db, claveDe("dealsDeLaEscalera", programId, cohorteId), () => {
+    const delDeal = ciclosPorDeal(db, programId);
+    return db.select({
       id: deals.id,
       etapa: deals.etapa,
-      ciclosIds: ciclosDelDeal(db),
+      ciclosIds: delDeal.ciclos,
       ownerUserId: deals.ownerUserId,
       ownerCloserId: users.closerId,
       ownerNombre: users.nombre,
@@ -374,9 +375,11 @@ function dealsDeLaEscalera(db: Db, programId: string, cohorteId: string | null) 
       envio: columnasUtmDelEnvio,
       creado: diaDeCreacionDelDeal(),
     }).from(deals)
+      .innerJoin(delDeal, and(eq(delDeal.dealId, deals.id), incluyendoAnulados(delDeal)))
       .leftJoin(users, eq(users.id, deals.ownerUserId))
       .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
-      .where(and(eq(deals.programId, programId), eq(deals.cortesia, false), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals))));
+      .where(and(eq(deals.programId, programId), eq(deals.cortesia, false), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals)));
+  });
 }
 
 async function leerEscalera(

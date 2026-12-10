@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm";
 import { submissions } from "@/lib/db/schema";
 
 export type CampoUtm = "source" | "medium" | "campaign" | "content" | "term" | "id";
@@ -30,10 +29,7 @@ export const columnasUtmDelEnvio = {
   utmContent: submissions.utmContent,
   utmTerm: submissions.utmTerm,
   utmId: submissions.utmId,
-  respuestasUtm: sql<unknown>`jsonb_path_query_array(
-    ${submissions.respuestas},
-    '$.keyvalue() ? (@.key like_regex "^ *(fbclid|utm_content|utm_term|utm_id|ad_id|adset_id|campaign_id) *$" flag "i")'
-  )`,
+  respuestasUtm: submissions.respuestasUtm,
 };
 
 /** Proyeccion completa reservada para las fichas que muestran las respuestas del formulario. */

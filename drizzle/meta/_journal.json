@@ -1282,6 +1282,13 @@
       "when": 1796841032507,
       "tag": "0182_roas-sin-confirmacion",
       "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1796866595747,
+      "tag": "0183_mcp_consultas_por_conjunto_528",
+      "breakpoints": true
     }
   ]
 }

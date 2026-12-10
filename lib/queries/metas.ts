@@ -8,8 +8,8 @@ import type { Rango } from "@/lib/queries/dashboard";
 import { leerVentasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { vistaDeCohorteActiva } from "@/lib/queries/dashboard";
 import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
-import { vigente } from "@/lib/queries/vigente";
-import { ciclosDelDeal } from "@/lib/queries/deal-en-ciclo";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { ciclosPorDeal } from "@/lib/queries/deal-en-ciclo";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
 import { metaCuposDelCicloSql } from "@/lib/cohortes/del-sku";
 
@@ -305,9 +305,11 @@ async function cohortesParaMetas(db: Db, programId: string) {
 
 /** Los ciclos de cupo de cada deal vendido: la meta del mes compara cupos (`soloCupo`), como Llevamos. */
 async function cohortesDeDealsVendidos(db: Db, programId: string, dealIds: readonly string[]) {
+  const delDeal = ciclosPorDeal(db, programId, { soloCupo: true });
   return unaVezPorSolicitud(db, claveDe("cohortesDeDealsVendidos", programId, dealIds), () => db
-    .select({ dealId: deals.id, ciclosIds: ciclosDelDeal(db, undefined, { soloCupo: true }) })
+    .select({ dealId: deals.id, ciclosIds: delDeal.ciclos })
     .from(deals)
+    .innerJoin(delDeal, and(eq(delDeal.dealId, deals.id), incluyendoAnulados(delDeal)))
     .where(and(inArray(deals.id, [...dealIds]), eq(deals.programId, programId), vigente(deals))));
 }
 

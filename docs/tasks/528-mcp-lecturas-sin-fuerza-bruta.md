@@ -153,6 +153,12 @@ peticiones.
   `pg_stat_statements`: 17,5 s de base, y cuatro consultas suman el 75 % (una vez por llamada cada una): los deals del programa con
   sus ciclos (`string_agg` por deal, 5,2 s), los envíos crudos de pauta (2,9 s), las agendas de pauta por día (2,9 s) y las
   agendas de pauta de la cohorte (2,1 s). Ese es el siguiente arreglo. `ficha_de_deal`: 0,39 s y 47 consultas (una sola llamada).
+- **Cuarta entrega (9-dic): las cuatro consultas que cargan la CPU.** (a) Los ciclos de los deals se calculan una vez por consulta
+  (`ciclosPorDeal`) y no una vez por deal: de 120 a 17 ms, medido sin la proyección UTM, que la quita (b). 0 distintos en los 5.684 deals
+  vigentes de los cinco programas, con y sin `soloCupo`. (b) Las llaves de atribución de `respuestas` quedan guardadas en
+  `submissions.respuestas_utm` (migración 0183): extraerlas al leer costaba 105 de 110 ms. Mismo contenido en los 9.885 envíos.
+  (c) `crm_definicion.id_en_arbol` pasa a plpgsql con el mismo cuerpo: en la base local, 3.000 filas bajan de 275 a 56 ms, 0
+  distintas. La 0183 va **antes** del deploy. El efecto de (b) y (c) en producción se mide después de aplicarla.
 - **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge (16-dic). Consulta, solo lectura:
   `select herramienta, count(*), percentile_cont(0.5) within group (order by duracion_ms)::int, percentile_cont(0.95) within
   group (order by duracion_ms)::int, max(consultas) from mcp_llamadas where creado_en > '2026-12-09 06:50:00+00' group by 1;`
