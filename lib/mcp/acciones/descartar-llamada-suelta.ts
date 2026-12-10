@@ -4,6 +4,7 @@ import { descartarLlamadaSuelta } from "@/lib/calendly/colgar-llamada";
 import { ensayar } from "./ensayo";
 import { huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
 import { sinCreados } from "./creados";
+import { entreComillas } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -43,7 +44,7 @@ export const descartarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        resumen: "descartar la llamada suelta (queda anulada, no se borra)",
+        resumen: `descartar la llamada suelta${(objetivo as Entrada).motivo ? `, motivo ${entreComillas((objetivo as Entrada).motivo as string)}` : ""} (queda anulada, no se borra)`,
         aviso: "Una anulación no se puede deshacer.",
       },
     };

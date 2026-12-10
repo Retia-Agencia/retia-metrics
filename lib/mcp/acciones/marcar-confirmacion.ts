@@ -7,7 +7,9 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { marcarConfirmacion } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
+import { ETIQUETA_DE_CONFIRMACION } from "@/lib/deals/estado-de-llamada";
 import { ensayar } from "./ensayo";
+import { laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -68,6 +70,10 @@ export const marcarConfirmacionMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
+        resumen: unir([
+          objetivo.confirmacion ? `marcar ${laLlamada(llamada?.fechaAgenda)} como confirmada` : `quitar la confirmación de ${laLlamada(llamada?.fechaAgenda)}`,
+          llamada && `confirmación: ${llamada.confirmacion ? ETIQUETA_DE_CONFIRMACION[llamada.confirmacion] : "sin confirmar"} → ${objetivo.confirmacion ? ETIQUETA_DE_CONFIRMACION[objetivo.confirmacion] : "sin confirmar"}`,
+        ]),
         cita_en: llamada?.fechaAgenda?.toISOString() ?? null,
         lead: deal?.nombreLead ?? null,
       },

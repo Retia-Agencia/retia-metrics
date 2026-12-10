@@ -2,6 +2,7 @@ import { z } from "zod";
 import { asignaPagosDePasarela } from "@/lib/auth/roles";
 import { asignarCompraALead } from "@/lib/pagos/asignar";
 import { leerCompraParaAccion, leerLeadParaAsignarCompra } from "@/lib/pagos/compra-para-accion";
+import { monto } from "@/lib/format";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
@@ -65,7 +66,7 @@ export const asignarCompraMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        resumen: `asignar la compra a ${lead?.nombre ?? lead?.correo ?? "la persona elegida"}`,
+        resumen: `asignar la compra${compra ? ` de ${compra.monto != null && compra.moneda ? monto(Number(compra.monto), compra.moneda) : "monto sin registrar"} (${compra.proveedor}, ${compra.correo})` : ""} a ${lead?.nombre ?? lead?.correo ?? "la persona elegida"}`,
         aviso: "Solo vincula la compra con la persona; no crea el abono ni mueve el deal.",
       },
     };

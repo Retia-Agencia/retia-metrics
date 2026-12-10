@@ -7,7 +7,9 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { completarAgendada, esquemaCompletar, instante } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
+import { fechaHoraEnBogota, instanteDeBogota } from "@/lib/format";
 import { ensayar } from "./ensayo";
+import { unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -79,6 +81,7 @@ export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
       estadoParaAccionLlamada(db, objetivo.llamadaId),
     ]);
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
+    const cuando = instanteDeBogota(objetivo.dia, objetivo.hora);
     return {
       antes: deal && llamada
         ? { etapa: deal.etapa, fechaAgenda: llamada.fechaAgenda?.toISOString() ?? null }
@@ -91,6 +94,12 @@ export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
         : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
+      detalle: {
+        resumen: unir([
+          `completar la cita con fecha ${cuando ? fechaHoraEnBogota(cuando) : `${objetivo.dia} ${objetivo.hora}`} (hora de Bogotá)`,
+          objetivo.linkCalendly && `link ${objetivo.linkCalendly}`,
+        ], ", "),
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionLlamada(

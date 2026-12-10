@@ -7,6 +7,7 @@ import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
+import { unir } from "./resumen";
 import { huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
 import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
 
@@ -54,6 +55,7 @@ export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos, { dealId: str
       return { resultado, deal: await estadoParaAccionDeal(tx, resultado.dealId) };
     });
     const tocaCalendly = prueba.ok && prueba.resultado.resultado.citasACancelar.length > 0;
+    const datosDeLaPersona = unir([(objetivo as Entrada).nombre && `nombre ${(objetivo as Entrada).nombre}`, (objetivo as Entrada).telefono && `teléfono ${(objetivo as Entrada).telefono}`], ", ");
     return {
       antes: antes?.antes ?? null,
       despues: prueba.ok ? {
@@ -65,8 +67,8 @@ export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos, { dealId: str
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: prueba.ok
-          ? `${prueba.resultado.resultado.leadCreado ? "crear la persona y " : "usar la persona que ya existe con ese correo y "}abrir su deal en ${prueba.resultado.deal ? NOMBRE_DE_ETAPA[prueba.resultado.deal.etapa] : "su etapa de entrada"} con esta llamada colgada`
-          : "crear la persona y su deal desde la llamada suelta",
+          ? `${prueba.resultado.resultado.leadCreado ? "crear la persona y " : "usar la persona que ya existe con ese correo y "}abrir su deal en ${prueba.resultado.deal ? NOMBRE_DE_ETAPA[prueba.resultado.deal.etapa] : "su etapa de entrada"} con esta llamada colgada${datosDeLaPersona ? ` (${datosDeLaPersona})` : ""}`
+          : `crear la persona y su deal desde la llamada suelta${datosDeLaPersona ? ` (${datosDeLaPersona})` : ""}`,
         aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
       },
       efectoExterno: tocaCalendly,

@@ -106,7 +106,7 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
       detalle: {
         resumen: despues
           ? `${antes ? "cambiar" : "crear"} el tramo del plan de ${despues.cuenta}: ${despues.desde} al ${despues.hasta}, ${despues.monto_diario} por día${antes ? ` (antes ${antes.desde} al ${antes.hasta}, ${antes.monto_diario})` : ""}`
-          : `guardar un tramo del plan de inversión de ${datos.cuenta}`,
+          : `guardar un tramo del plan de inversión de ${datos.cuenta}: ${datos.desde} al ${datos.hasta}, ${datos.monto_diario} por día`,
       },
     };
   },

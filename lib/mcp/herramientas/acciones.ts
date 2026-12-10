@@ -91,10 +91,6 @@ function mensajeDeError(error: unknown): { mensaje: string; status: number } {
   throw error;
 }
 
-function etapaLegible(valor: unknown): string {
-  return typeof valor === "string" ? nombreDeEtapa(valor) : "Sin etapa";
-}
-
 async function ubicacionDeDeal(
   db: ContextoMcp["db"],
   dealId: string,
@@ -116,9 +112,12 @@ async function ubicacionVisibleDeDeal(
   return ubicacion && dealVisiblePara(alcance, ubicacion.ownerUserId ?? null) ? ubicacion : null;
 }
 
+/** Lo que la persona lee antes de confirmar: el resumen de la acción. El respaldo (una vista guardada antes de que existiera `resumen`) solo dice la etapa si hay las dos; si no, el nombre. */
 function textoDeFila(fila: { nombre: string; antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; detalle?: Record<string, unknown> }): string {
   if (typeof fila.detalle?.resumen === "string") return `${fila.nombre}: ${fila.detalle.resumen}`;
-  return `${fila.nombre}: ${etapaLegible(fila.antes?.etapa)} → ${etapaLegible(fila.despues?.etapa)}`;
+  const { etapa: antes } = fila.antes ?? {};
+  const { etapa: despues } = fila.despues ?? {};
+  return typeof antes === "string" && typeof despues === "string" ? `${fila.nombre}: ${nombreDeEtapa(antes)} → ${nombreDeEtapa(despues)}` : fila.nombre;
 }
 
 function diferidoDe(aplicacion: unknown): AplicacionAccionMcp["diferido"] {
@@ -194,7 +193,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
       huellas,
       vistaPrevia: filas,
     });
-    const texto = filas.map((fila) => `${textoDeFila(fila)}: ${fila.se_puede_aplicar ? "se puede aplicar" : `no se podrá aplicar: ${fila.razon}`}${fila.aviso ? ` ${fila.aviso}` : ""}`).join("\n");
+    const texto = filas.map((fila) => `${textoDeFila(fila)}: ${fila.se_puede_aplicar ? "se puede aplicar" : `no se podrá aplicar: ${fila.razon}`}${fila.aviso ? ` ${fila.aviso}` : ""}${typeof fila.detalle?.aviso === "string" ? ` ${fila.detalle.aviso}` : ""}`).join("\n");
     const estructurado = {
       id: guardada.id,
       vence_en: guardada.venceEn.toISOString(),

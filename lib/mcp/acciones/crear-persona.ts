@@ -5,6 +5,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { buscarPersonaPorCorreoDeAlta, crearPersonaManual, type Actor, type ResultadoAltaManual } from "@/lib/mutations/personas";
 import { trabajaLeadsEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
+import { unir } from "./resumen";
 import { huellaDeEstado } from "@/lib/db/huella";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
@@ -60,7 +61,9 @@ export const crearPersonaMcp: AccionMcp<typeof argumentos, ResultadoAltaManual> 
           ? "Ya existe una persona con ese correo en el programa: no se duplica. Usa su lead_id para abrirle un deal con crear_deal."
           : null,
       detalle: {
-        resumen: yaExistia ? "esa persona ya existe en el programa" : "crear la persona en el programa",
+        resumen: yaExistia
+          ? `${objetivo.correo} ya existe en el programa`
+          : `crear la persona ${unir([objetivo.nombre, objetivo.correo, objetivo.telefono && `tel. ${objetivo.telefono}`], ", ")} en el programa`,
         ...(existente ? { lead_id: existente.id, nombre_existente: existente.nombre } : {}),
       },
     };

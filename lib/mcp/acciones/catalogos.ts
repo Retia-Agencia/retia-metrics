@@ -150,7 +150,9 @@ export const agregarValorDeCatalogoMcp: AccionMcp<typeof argumentosAgregar, Awai
       despues: prueba.ok ? resumenDeValorDeCatalogo(objetivo.catalogo, prueba.resultado) : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { resumen: `agregar «${objetivo.nombre}» al catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
+      detalle: {
+        resumen: `agregar «${objetivo.nombre}» al catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}${Object.keys(objetivo.propiedades).length ? ` con ${Object.entries(objetivo.propiedades).map(([campo, dato]) => `${campo}: ${typeof dato === "boolean" ? (dato ? "sí" : "no") : dato}`).join(", ")}` : ""}`,
+      },
     };
   },
   huella: (db, objetivo) => huellaDelCatalogo(db, (objetivo as ObjetivoAgregar).catalogo),
@@ -202,7 +204,7 @@ export const renombrarValorDeCatalogoMcp: AccionMcp<typeof argumentosRenombrar, 
       despues: prueba.ok ? resumenDeValorDeCatalogo(objetivo.catalogo, prueba.resultado) : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { resumen: `renombrar «${objetivo.valor}» a «${objetivo.nombreNuevo}» en el catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
+      detalle: { resumen: `renombrar «${actual?.nombre ?? objetivo.valor}» a «${objetivo.nombreNuevo}» en el catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeValorDeCatalogo(db, (objetivo as ObjetivoRenombrar).catalogo, (objetivo as ObjetivoRenombrar).valor ?? "", opciones?.bloquear),
@@ -269,7 +271,7 @@ export const cambiarPropiedadDeValorDeCatalogoMcp: AccionMcp<typeof argumentosPr
       despues: prueba.ok ? resumenDeValorDeCatalogo(objetivo.catalogo, prueba.resultado) : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { resumen: `${objetivo.nuevoValor ? "activar" : "quitar"} «${objetivo.propiedad}» en «${objetivo.valor}» del catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
+      detalle: { resumen: `${objetivo.nuevoValor ? "activar" : "quitar"} «${objetivo.propiedad}» en «${actual?.nombre ?? objetivo.valor}» del catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeValorDeCatalogo(db, (objetivo as ObjetivoPropiedad).catalogo, (objetivo as ObjetivoPropiedad).valor ?? "", opciones?.bloquear),
@@ -322,7 +324,7 @@ function accionSobreValor(opciones: {
         sePuedeAplicar: prueba.ok,
         razon: prueba.ok ? null : prueba.razon,
         ...(opciones.aviso ? { aviso: opciones.aviso } : {}),
-        detalle: { resumen: `${opciones.verbo} «${objetivo.valor}» del catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
+        detalle: { resumen: `${opciones.verbo} «${actual?.nombre ?? objetivo.valor}» del catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
       };
     },
     huella: (db, objetivo, huellaOpciones) => huellaDeValorDeCatalogo(db, (objetivo as ObjetivoCatalogo).catalogo, (objetivo as ObjetivoCatalogo).valor ?? "", huellaOpciones?.bloquear),

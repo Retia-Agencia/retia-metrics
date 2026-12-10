@@ -7,6 +7,7 @@ import {
   huellaDeAccionDealConCamposDeCobro,
 } from "@/lib/deals/estado-para-accion";
 import { marcarLinkEnviado } from "@/lib/deals/handoff";
+import { fechaHoraEnBogota } from "@/lib/format";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
@@ -44,6 +45,7 @@ export const marcarLinkEnviadoMcp: AccionMcp<typeof argumentos> = {
       despues: prueba.ok ? { link_enviado_en: prueba.resultado?.handoffEn?.toISOString() ?? null } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
+      detalle: { resumen: `marcar el link de pago como enviado (${campos?.handoffEn ? `ya estaba marcado el ${fechaHoraEnBogota(campos.handoffEn)}: se reinicia el reloj` : "primera vez"})` },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDealConCamposDeCobro(db, objetivo.id, opciones),

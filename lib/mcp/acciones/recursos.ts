@@ -91,7 +91,7 @@ export const crearRecursoMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnTy
       despues,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { resumen: `crear el recurso «${objetivo.datos.titulo}»` },
+      detalle: { resumen: `crear el recurso «${objetivo.datos.titulo}» con el enlace ${objetivo.datos.url}` },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeProgramaParaCrearRecurso(db, objetivo.id, opciones?.bloquear),

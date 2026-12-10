@@ -4,9 +4,12 @@ import { exigirDealVisible } from "@/lib/deals/alcance";
 import {
   estadoParaAccionDeal,
   huellaDeAccionAbonos,
+  nombresDeCatalogosParaAccion,
 } from "@/lib/deals/estado-para-accion";
+import { fecha, monto } from "@/lib/format";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
+import { cambioDeEtapa, cambioDeSaldo, entreComillas, unir } from "./resumen";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -65,14 +68,17 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
   objetivos: (entrada) => [{ id: entrada.deal_id, datos: entrada }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
-    const [deal, saldo] = await Promise.all([
+    const { datos } = objetivo;
+    const [deal, saldo, nombres] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
       saldosDeDeals(db, [objetivo.id]).then((mapa) => mapa.get(objetivo.id) ?? null),
+      nombresDeCatalogosParaAccion(db, objetivo.id, { plataformas: [datos.plataforma_id], lineas: [datos.linea_id] }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await ejecutar(tx, actor, objetivo),
       saldo: (await saldosDeDeals(tx, [objetivo.id])).get(objetivo.id) ?? null,
     }));
+    const etapa = prueba.ok && deal ? cambioDeEtapa(deal.etapa, prueba.resultado.resultado.etapa) : null;
     return {
       antes: deal
         ? { etapa: deal.etapa, pendiente: deal.pendiente, saldo: saldo?.saldo ?? null }
@@ -82,6 +88,20 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
         : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
+      detalle: {
+        resumen: unir([
+          unir([
+            `registrar un abono de ${monto(Number(datos.monto), "USD")} del ${fecha(datos.fecha)}`,
+            nombres.plataformas.get(datos.plataforma_id) && `por ${nombres.plataformas.get(datos.plataforma_id)}`,
+            datos.linea_id && nombres.lineas.get(datos.linea_id) && `en la línea ${nombres.lineas.get(datos.linea_id)}`,
+            datos.nota && `nota ${entreComillas(datos.nota)}`,
+            `comprobante ${datos.comprobante_url}`,
+            datos.confirmar_sobrepago && "con el sobrepago confirmado",
+          ], ", "),
+          prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
+          etapa && `etapa ${etapa}`,
+        ]),
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionAbonos(db, objetivo.id, opciones),

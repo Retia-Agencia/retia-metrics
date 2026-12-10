@@ -4,10 +4,12 @@ import {
   estadoParaAccionDeal,
   estadoParaAccionLlamada,
   huellaDeAccionLlamada,
+  nombresDeCatalogosParaAccion,
 } from "@/lib/deals/estado-para-accion";
 import { corregirResultado, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { cambioDeResultado, entreComillas, laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -65,9 +67,10 @@ export const corregirResultadoMcp: AccionMcp<typeof argumentos> = {
   }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
-    const [deal, llamada] = await Promise.all([
+    const [deal, llamada, nombres] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
       estadoParaAccionLlamada(db, objetivo.llamadaId),
+      nombresDeCatalogosParaAccion(db, objetivo.id, { motivos: [objetivo.motivoReagendaId] }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await ejecutar(tx, actor, objetivo),
@@ -83,6 +86,12 @@ export const corregirResultadoMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
+        resumen: unir([
+          `corregir el resultado de ${laLlamada(llamada?.fechaAgenda)}`,
+          cambioDeResultado(llamada?.resultado, objetivo.resultado),
+          `motivo: ${entreComillas(objetivo.motivo)}`,
+          objetivo.motivoReagendaId && nombres.motivos.get(objetivo.motivoReagendaId) && `motivo de la reagenda: ${nombres.motivos.get(objetivo.motivoReagendaId)}`,
+        ]),
         aviso: "No se deshace en un paso; si quedó mal, vuelve a corregir el resultado.",
       },
     };

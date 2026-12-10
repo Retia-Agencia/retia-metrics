@@ -20,6 +20,9 @@ export interface CambioHecho {
   cohorteCambiada?: { de: string; a: string } | null;
 }
 
+/** Lo único que dice `resumenDelCambio` cuando solo se guardó el comentario. */
+export const ANOTACION_GUARDADA = "Anotación guardada.";
+
 /**
  * El cambio en palabras del negocio: una línea por cosa que pasó, en orden fijo
  * (etapa, pendiente, llamada, abono). Pura: no toca la base ni el reloj. Si nada
@@ -62,5 +65,5 @@ export function resumenDelCambio(c: CambioHecho): string[] {
     );
   }
 
-  return lineas.length > 0 ? lineas : ["Anotación guardada."];
+  return lineas.length > 0 ? lineas : [ANOTACION_GUARDADA];
 }

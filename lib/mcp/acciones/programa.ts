@@ -110,7 +110,7 @@ export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<Retur
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: !resumenAntes || !resumenDespues
-          ? "editar los datos del programa"
+          ? `editar los datos del programa: ${Object.entries(objetivo.datos).filter(([campo]) => campo !== "programa_id").map(([campo, valor]) => `${etiquetaDeCampoDePrograma(campo as CampoDeProgramaVisible)}: ${valor ?? "sin definir"}`).join("; ")}`
           : campos.length
             ? `cambiar: ${campos.map((campo) => `${etiquetaDeCampoDePrograma(campo)}: ${resumenAntes[campo]} → ${resumenDespues[campo]}`).join("; ")}`
             : "sin cambios",
@@ -183,7 +183,7 @@ export const marcarSetterPorDefectoMcp: AccionMcp<typeof argumentosSetter, Await
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: !despues
-          ? "elegir el setter por defecto"
+          ? `elegir el setter por defecto: ${objetivo.persona ?? "ninguno"}`
           : prueba.ok && marcadoAntes === prueba.resultado.setterId
             ? "sin cambios"
             : `setter por defecto: ${antes.setter_por_defecto?.nombre ?? "ninguno"} → ${despues.setter_por_defecto?.nombre ?? "ninguno"}`,

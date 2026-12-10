@@ -8,9 +8,10 @@ import { reagendarLlamadaSinCalendly } from "@/lib/deals/llamadas";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
-import { camposDeHora, horaElegidaDe, revisarReservaDeCalendly, type PedidoDeHora } from "./agenda";
+import { camposDeHora, citaPedida, horaElegidaDe, revisarReservaDeCalendly, type PedidoDeHora } from "./agenda";
 import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
+import { laLlamada } from "./resumen";
 import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -94,6 +95,7 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
       razon: prueba.ok ? null : prueba.razon,
       efectoExterno: objetivo.modo === "calendly" || cancelaLaVieja,
       ...(avisos.length ? { aviso: avisos.join(" ") } : {}),
+      detalle: { resumen: `reagendar ${laLlamada(llamada?.fechaAgenda)} para el ${citaPedida(objetivo)}` },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionLlamada(db, objetivo.id, (objetivo as Objetivo).llamadaId, opciones),

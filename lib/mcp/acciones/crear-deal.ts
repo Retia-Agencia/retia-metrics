@@ -3,7 +3,9 @@ import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import { crearDealAMano, dealAbiertoDe, DealYaAbierto, ETAPA_DE_ENTRADA, leadDeLaAlta, type DealCreado, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
+import { leerLeadParaAsignarCompra } from "@/lib/pagos/compra-para-accion";
 import { ensayar } from "./ensayo";
+import { unir } from "./resumen";
 import { huellaDeEstado } from "@/lib/db/huella";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
@@ -54,6 +56,11 @@ export const crearDealMcp: AccionMcp<typeof argumentos, DealCreado> = {
   async revisar(db, actor, base) {
     const objetivo = base as Entrada;
     const leadId = await leadDeLaAlta(db, objetivo.id, entradaDe(objetivo).lead);
+    const personaPedida = objetivo.persona;
+    const existente = personaPedida.tipo === "existente" ? await leerLeadParaAsignarCompra(db, objetivo.id, personaPedida.lead_id) : null;
+    const persona = personaPedida.tipo === "existente"
+      ? existente?.nombre ?? existente?.correo ?? "la persona elegida"
+      : unir([personaPedida.nombre, personaPedida.correo, personaPedida.telefono && `tel. ${personaPedida.telefono}`], ", ");
     const dealAbierto = leadId ? await dealAbiertoDe(db, leadId, objetivo.id) : null;
     const prueba = await ensayar(db, async (tx) => {
       try {
@@ -76,8 +83,8 @@ export const crearDealMcp: AccionMcp<typeof argumentos, DealCreado> = {
           : null,
       detalle: {
         resumen: creado
-          ? `${creado.leadCreado ? "crear la persona y " : "con la persona que ya existe, "}abrir su deal en ${NOMBRE_DE_ETAPA[ETAPA_DE_ENTRADA]}, con quien confirma como dueño`
-          : "abrir un deal a mano",
+          ? `${creado.leadCreado ? "crear la persona y " : ""}abrir un deal en ${NOMBRE_DE_ETAPA[ETAPA_DE_ENTRADA]} para ${persona}, con quien confirma como dueño`
+          : `abrir un deal a mano para ${persona}`,
         ...(dealYaAbierto ? { deal_existente_id: dealYaAbierto } : {}),
       },
     };

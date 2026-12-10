@@ -130,7 +130,7 @@ describe("acción MCP marcar_confirmacion", () => {
       antes: { confirmacion: null },
       despues: { confirmacion: "confirmada" },
       se_puede_aplicar: true,
-      detalle: { cita_en: "2026-11-20T14:00:00.000Z", lead: "Lead confirmado" },
+      detalle: { resumen: expect.stringContaining("la llamada del 20 nov 2026, 09:00"), cita_en: "2026-11-20T14:00:00.000Z", lead: "Lead confirmado" },
     })]);
 
     const primera = contenido(await confirmar(previa.id as string, token))!;

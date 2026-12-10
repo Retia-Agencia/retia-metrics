@@ -12,7 +12,8 @@ import {
 import { instante } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { fechaHoraEnBogota } from "@/lib/format";
+import { fechaHoraEnBogota, instanteDeBogota } from "@/lib/format";
+import { entreComillas, unir } from "./resumen";
 import type { Db } from "@/lib/db/tipos";
 
 /**
@@ -46,6 +47,16 @@ export function horaElegidaDe(pedido: PedidoDeHora): Promise<HoraElegida> {
     if (!pedido.linkReunion) throw new ErrorDeApp("Una cita manual necesita el link de la reunión.", 422);
     return esquemaHoraElegida.parse({ tipo: "manual", dia: pedido.dia, hora: pedido.hora, link: pedido.linkReunion });
   });
+}
+
+/** La cita pedida como la lee la persona: hora de Bogotá, modo, link y notas. */
+export function citaPedida(pedido: PedidoDeHora & { notas?: string }): string {
+  const cuando = instanteDeBogota(pedido.dia, pedido.hora);
+  return unir([
+    `${cuando ? fechaHoraEnBogota(cuando) : `${pedido.dia} ${pedido.hora}`} (hora de Bogotá)`,
+    pedido.modo === "calendly" ? "reservada en Calendly" : `manual${pedido.linkReunion ? `, link ${pedido.linkReunion}` : ""}`,
+    pedido.notas && `notas ${entreComillas(pedido.notas)}`,
+  ], ", ");
 }
 
 export interface RevisionDeCalendly {

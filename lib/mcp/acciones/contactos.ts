@@ -64,7 +64,7 @@ export const confirmarContactoMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        resumen: "confirmar que es la misma persona con otro correo",
+        resumen: `confirmar que ${ubicado?.antes.valor ?? "el contacto"} es la misma persona con otro correo`,
         aviso: "Una vez confirmado, el correo deja de estar marcado y ya no se puede separar desde aquí.",
       },
     };
@@ -106,8 +106,8 @@ export const separarContactoMcp: AccionMcp<typeof argumentos> = {
       razon: !prueba.ok ? prueba.razon : bloqueo ? bloqueo.mensaje : null,
       detalle: {
         resumen: separado
-          ? `separar el correo en una persona nueva y mover ${separado.enviosMovidos} envío(s)`
-          : "separar el correo en una persona nueva",
+          ? `separar ${ubicado?.antes.valor ?? "el contacto"} en una persona nueva y mover ${separado.enviosMovidos} envío(s)`
+          : `separar ${ubicado?.antes.valor ?? "el contacto"} en una persona nueva`,
         ...(bloqueo ? { deal_que_bloquea_id: bloqueo.dealId } : {}),
       },
     };

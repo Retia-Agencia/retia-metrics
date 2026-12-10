@@ -3,7 +3,10 @@ import { entradaDeEventoDeshacible, eventosDeshacibles } from "@/lib/deshacer/de
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { deshacerEventoComo } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
+import { NOMBRE_DE_ETAPA, type EtapaDeal } from "@/lib/deals/etapas";
+import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import { sinCreados } from "./creados";
+import { entreComillas, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -12,6 +15,8 @@ export const argumentosDeshacerEvento = z.object({
   evento_id: z.string().uuid("Evento inválido."),
   motivo: z.string().trim().max(500).optional(),
 }).strict();
+
+const FORMA_DE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface ObjetivoDeshacer extends ObjetivoAccionMcp {
   eventoId: string;
@@ -38,12 +43,31 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
     const estado = await estadoParaAccionDeal(db, objetivo.id);
     const evento = await eventoDelObjetivo(db, actor, objetivo);
     const razon = !evento ? "No existe ese evento en el deal." : !evento.puedeDeshacer ? "Este evento no se puede deshacer." : null;
+    // Un valor que es un id de persona se dice con su nombre; cualquier otro id se omite (nunca se escribe un uuid).
+    const idsDePersonas = (evento?.resumen ?? []).map((fila) => fila.quedaria).filter((valor): valor is string => valor != null && FORMA_DE_ID.test(valor));
+    const personas = idsDePersonas.length ? (await nombresDeUsuariosYCohortes(db, idsDePersonas, [])).usuarios : new Map<string, string>();
+    const quedaria = (campo: string, valor: string | null) => {
+      if (valor == null) return "vacío";
+      if (FORMA_DE_ID.test(valor)) return personas.get(valor) ?? null;
+      return campo === "etapa" ? NOMBRE_DE_ETAPA[valor as EtapaDeal] ?? valor : valor;
+    };
     return {
       antes: estado ? { etapa: estado.etapa, pendiente: estado.pendiente } : null,
       despues: evento ? { cambios: evento.resumen.map((fila) => ({ campo: fila.campo, valor: fila.quedaria })) } : null,
       sePuedeAplicar: razon == null,
       razon,
-      detalle: evento ? { resumen: evento.resumen, evento_id: evento.id } : undefined,
+      detalle: {
+        resumen: unir([
+          "deshacer un evento del deal",
+          evento?.esCreacion && "anular el registro que creó ese evento",
+          evento && evento.resumen.length > 0 && `queda: ${evento.resumen.map((fila) => {
+            const valor = quedaria(fila.campo, fila.quedaria);
+            return valor === null ? `${fila.campo} cambia` : `${fila.campo}: ${valor}`;
+          }).join(", ")}`,
+          objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`,
+        ]),
+        ...(evento ? { cambios: evento.resumen, evento_id: evento.id } : {}),
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),

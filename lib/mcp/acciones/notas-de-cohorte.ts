@@ -60,7 +60,7 @@ export const editarNotasDeCohorteMcp: AccionMcp<typeof argumentos, Awaited<Retur
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: !despues
-          ? `cambiar las notas de la cohorte ${actual.codigo}`
+          ? `cambiar las notas de la cohorte ${actual.codigo}: ${actual.notas ?? "sin notas"} → ${objetivo.notas ?? "sin notas"}`
           : actual.notas === despues.notas
             ? `notas de la cohorte ${actual.codigo}: sin cambios`
             : `notas de la cohorte ${actual.codigo}: ${actual.notas ?? "sin notas"} → ${despues.notas ?? "sin notas"}`,

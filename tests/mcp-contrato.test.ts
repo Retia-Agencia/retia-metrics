@@ -140,6 +140,11 @@ describe("contrato de herramientas del MCP", () => {
     }
   });
 
+  // Claude Code corta el texto en 4.096 caracteres: el 9-dic las reglas de moneda y fecha no llegaban al modelo.
+  it("las instrucciones caben enteras en el cliente", () => {
+    expect(INSTRUCCIONES_MCP.length).toBeLessThanOrEqual(4_096);
+  });
+
   it("las instrucciones no nombran herramientas que no existen", () => {
     const nombres = new Set(HERRAMIENTAS.map((herramienta) => herramienta.nombre));
     const citadas = INSTRUCCIONES_MCP.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? [];

@@ -204,7 +204,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     const programa = await programaVisible(contexto, entrada.programa);
     const { tieneOrigen, esListaDePauta, esListaDeOrigen } = tipoDeLista(entrada);
     const capacidad = capacidadParaMetrica({ metrica: entrada.metrica, tieneOrigen });
-    if (!capacidad(contexto.rol)) throw new ErrorDeApp("No existe ese programa", 404);
+    // El programa ya se validó como visible: decir que no existe mandaba a la persona a revisar el programa, no la métrica.
+    if (!capacidad(contexto.rol)) throw new ErrorDeApp("Esa métrica del programa no está disponible para tu rol.", 403);
     if (!combinacionDeFiltrosValida(entrada, { esAdmin: esAdministrador(contexto.rol) })) {
       throw new ErrorDeApp("No existe esa lista", 404);
     }

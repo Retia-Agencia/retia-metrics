@@ -281,7 +281,7 @@ describe("acciones MCP de líneas de un deal", () => {
       .toMatchObject({ se_puede_aplicar: false, razon: "No existe ese deal" });
     const dealId = await nuevoDeal();
     expect(await filaDePrevia("asignar_sku", { deal_id: dealId, sku_id: skuAjenoId }, tokens.closer))
-      .toMatchObject({ se_puede_aplicar: false, razon: "El SKU no existe, está inactivo o pertenece a otro programa." });
+      .toMatchObject({ se_puede_aplicar: false, razon: "El SKU no existe, está inactivo o pertenece a otro programa.", detalle: { resumen: "asignar el SKU elegido al deal al precio de lista" } });
     expect(await lineasDe(dealAjeno)).toHaveLength(0);
     expect(await lineasDe(dealId)).toHaveLength(0);
   });

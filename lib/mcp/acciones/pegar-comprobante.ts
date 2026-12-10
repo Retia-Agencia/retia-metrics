@@ -9,6 +9,7 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
@@ -72,6 +73,12 @@ export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
       despues: prueba.ok ? { etapa: deal?.etapa, tiene_comprobante: tieneComprobante(prueba.resultado) } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
+      detalle: {
+        resumen: unir([
+          `${abono && tieneComprobante(abono) ? "reemplazar" : "pegar"} el comprobante del abono por ${objetivo.comprobanteUrl}`,
+          objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`,
+        ], ", "),
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionAbono(db, objetivo.id, (objetivo as Objetivo).abonoId, opciones),

@@ -7,7 +7,7 @@ import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-par
 import { agregarLlamadaSinCalendly } from "@/lib/deals/llamadas";
 import type { Db } from "@/lib/db/tipos";
 import { fechaHoraEnBogota } from "@/lib/format";
-import { camposDeHora, horaElegidaDe, revisarReservaDeCalendly, type PedidoDeHora } from "./agenda";
+import { camposDeHora, citaPedida, horaElegidaDe, revisarReservaDeCalendly, type PedidoDeHora } from "./agenda";
 import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
 import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
@@ -75,6 +75,7 @@ export const agendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string
       razon: prueba.ok ? null : prueba.razon,
       efectoExterno: objetivo.modo === "calendly",
       ...(calendly ? { aviso: calendly.aviso } : {}),
+      detalle: { resumen: `agendar la llamada para el ${citaPedida(objetivo)}` },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),

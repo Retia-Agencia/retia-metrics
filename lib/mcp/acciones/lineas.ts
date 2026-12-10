@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
+import { estadoParaAccionDeal, nombresDeCatalogosParaAccion } from "@/lib/deals/estado-para-accion";
+import { monto } from "@/lib/format";
 import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLineaYRecalcular, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
 import { editarValorDeLinea } from "@/lib/deals/lineas";
 import {
@@ -10,6 +11,7 @@ import {
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
+import { entreComillas, unir } from "./resumen";
 import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -23,6 +25,15 @@ import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 type Ejecucion<R> = (db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp) => Promise<R>;
 
+/** Lo que `describir` necesita para decir un SKU o una línea por su nombre, y el valor que la línea tiene hoy. */
+interface NombresDeLinea {
+  sku: (id: unknown) => string | undefined;
+  linea: (id: unknown) => string | undefined;
+  valorDeLinea: (id: unknown) => string | undefined;
+}
+
+const dinero = (valor: unknown) => (valor == null ? undefined : monto(Number(valor), "USD"));
+
 /** Lo común de todas: revisar es ensayar la ejecución real y comparar el estado de las líneas antes y después. */
 function accionDeLinea<E extends z.ZodObject, R>(definicion: {
   clave: string;
@@ -32,6 +43,8 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
   ejemplo: z.input<E>;
   objetivos: AccionMcp<E>["objetivos"];
   ejecutar: Ejecucion<R>;
+  /** Lo que se va a guardar, con el SKU y el valor por nombre (`detalle.resumen`). */
+  describir: (objetivo: ObjetivoAccionMcp, nombres: NombresDeLinea) => string;
   /** Las filas que la ejecución abrió (ticket 386): obligatorio, `sinCreados` si solo edita, quita o anula. */
   creados: AccionMcp<E, R>["creados"];
   irreversible?: boolean;
@@ -45,7 +58,12 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
     puede: (contexto) => abreOperacionMcp(contexto),
     objetivos: definicion.objetivos,
     async revisar(db, actor, objetivo) {
-      const [deal, antes] = await Promise.all([estadoParaAccionDeal(db, objetivo.id), estadoDeLineas(db, objetivo.id)]);
+      const [deal, antes, catalogos] = await Promise.all([
+        estadoParaAccionDeal(db, objetivo.id),
+        estadoDeLineas(db, objetivo.id),
+        nombresDeCatalogosParaAccion(db, objetivo.id, { skus: [objetivo.skuId as string | undefined], lineas: [objetivo.lineaId as string | undefined] }),
+      ]);
+      const lineaDeAntes = (id: unknown) => antes?.lineas.find((linea) => linea.id === id);
       const prueba = await ensayar(db, async (tx) => {
         await definicion.ejecutar(tx, actor, objetivo);
         return estadoDeLineas(tx, objetivo.id);
@@ -55,7 +73,14 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
         despues: prueba.ok ? prueba.resultado : null,
         sePuedeAplicar: prueba.ok,
         razon: prueba.ok ? null : prueba.razon,
-        ...(definicion.irreversible ? { detalle: { aviso: "Una anulación no se puede deshacer." } } : {}),
+        detalle: {
+          resumen: definicion.describir(objetivo, {
+            sku: (id) => catalogos.skus.get(id as string),
+            linea: (id) => catalogos.lineas.get(id as string),
+            valorDeLinea: (id) => dinero(lineaDeAntes(id)?.valor_vendido_usd),
+          }),
+          ...(definicion.irreversible ? { aviso: "Una anulación no se puede deshacer." } : {}),
+        },
       };
     },
     huella: (db, objetivo, opciones) => huellaDeLineas(db, objetivo.id, opciones),
@@ -88,6 +113,7 @@ export const asignarSkuMcp = accionDeLinea<typeof argumentosAsignar, Awaited<Ret
   ejemplo: { deal_id: EJEMPLO_DEAL, sku_id: EJEMPLO_LINEA, valor_vendido_usd: 797 },
   objetivos: (entrada) => [{ id: entrada.deal_id, skuId: entrada.sku_id, valor: entrada.valor_vendido_usd }],
   creados: (linea): CreadoMcp[] => [{ tipo: "linea", id: linea.id }],
+  describir: (objetivo, nombres) => `asignar el SKU ${nombres.sku(objetivo.skuId) ?? "elegido"} al deal ${objetivo.valor != null ? `con valor vendido ${dinero(objetivo.valor)}` : "al precio de lista"}`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     const rastro = { actorId: actor.userId, etiqueta, origen: "mcp" as const };
@@ -116,6 +142,7 @@ export const editarValorLineaMcp = accionDeLinea({
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, valor_vendido_usd: 697 },
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, valor: entrada.valor_vendido_usd }],
   creados: sinCreados,
+  describir: (objetivo, nombres) => `cambiar el valor vendido de la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}: ${nombres.valorDeLinea(objetivo.lineaId) ?? "sin valor"} → ${dinero(objetivo.valor)}`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     const rastro = { actorId: actor.userId, etiqueta, origen: "mcp" as const };
@@ -142,6 +169,7 @@ export const quitarLineaMcp = accionDeLinea({
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
   irreversible: true,
+  describir: (objetivo, nombres) => `quitar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""}, que no tiene abonos`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     return quitarLinea(db, { deal, lineaId: objetivo.lineaId as string, actorId: actor.userId, etiqueta, origen: "mcp" });
@@ -157,6 +185,7 @@ export const anularLineaMcp = accionDeLinea({
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
   irreversible: true,
+  describir: (objetivo, nombres) => `anular la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""} y sus abonos`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     return anularLinea(db, { deal, lineaId: objetivo.lineaId as string, actorId: actor.userId, etiqueta, origen: "mcp" });
@@ -182,6 +211,11 @@ export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<Ret
   creados: (cambio): CreadoMcp[] => [{ tipo: "linea", id: cambio.linea.id }],
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, skuId: entrada.sku_id, motivo: entrada.motivo, abonos: entrada.abonos }],
   irreversible: true,
+  describir: (objetivo, nombres) => unir([
+    `cambiar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"} al SKU ${nombres.sku(objetivo.skuId) ?? "elegido"}`,
+    `abonos: ${objetivo.abonos === "pasar" ? "pasan a la línea nueva" : "se anulan"}`,
+    `motivo: ${entreComillas(objetivo.motivo as string)}`,
+  ], ", "),
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     return cambiarSkuDeLinea(db, {

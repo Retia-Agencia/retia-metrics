@@ -9,6 +9,7 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
 import type { Db } from "@/lib/db/tipos";
+import { fechaHoraEnBogota } from "@/lib/format";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp, UbicacionDeObjetivoMcp } from "./tipos";
@@ -54,6 +55,8 @@ function accionDeOnboarding(config: {
   titulo: string;
   cuandoUsarla: string;
   admite: (fila: { etapa: EtapaDeal; onboardedAt: Date | null }) => boolean;
+  /** Qué se va a guardar, dada la marca que el deal tiene hoy. */
+  resumen: (marcadoEn: Date | null) => string;
   escribir: (db: Db, actor: Parameters<typeof marcarOnboarded>[1], dealId: string) => Promise<unknown>;
 }): AccionMcp<typeof argumentos> {
   async function ejecutar(db: Db, actor: Parameters<typeof marcarOnboarded>[1], objetivo: ObjetivoAccionMcp) {
@@ -84,6 +87,7 @@ function accionDeOnboarding(config: {
         despues: prueba.ok ? { etapa: deal?.etapa, onboarded_en: prueba.resultado?.onboardedAt?.toISOString() ?? null } : null,
         sePuedeAplicar: prueba.ok,
         razon: prueba.ok ? null : prueba.razon,
+        detalle: { resumen: config.resumen(campos?.onboardedAt ?? null) },
       };
     },
     huella: (db, objetivo, opciones) => huellaDeAccionDealConCamposDeCobro(db, objetivo.id, opciones),
@@ -99,6 +103,7 @@ export const marcarOnboardedMcp = accionDeOnboarding({
   titulo: "Marcar onboarding completado",
   cuandoUsarla: "Cuando un estudiante (deal en Ganado pago parcial o Ganado pagado completo) terminó su onboarding. Se guarda la fecha y no se pisa: marcar de nuevo es un error. Lo hace el closer dueño, quien administra o el customer success del programa. Se corrige con desmarcar_onboarded.",
   admite: (fila) => esEstudiante(fila.etapa),
+  resumen: () => "marcar el onboarding como completado con la fecha de hoy",
   escribir: (db, actor, dealId) => marcarOnboarded(db, actor, { dealId }, { origen: "mcp" }),
 });
 
@@ -107,5 +112,6 @@ export const desmarcarOnboardedMcp = accionDeOnboarding({
   titulo: "Quitar marca de onboarding",
   cuandoUsarla: "Cuando la marca de onboarding se puso por error. Quien puede marcarla puede quitarla; queda en la bitácora con el valor anterior. Funciona aunque el deal ya no sea estudiante, mientras tenga la marca.",
   admite: (fila) => esEstudiante(fila.etapa) || fila.onboardedAt != null,
+  resumen: (marcadoEn) => `quitar la marca de onboarding${marcadoEn ? ` puesta el ${fechaHoraEnBogota(marcadoEn)}` : ""}`,
   escribir: (db, actor, dealId) => desmarcarOnboarded(db, actor, { dealId }, { origen: "mcp" }),
 });

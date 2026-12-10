@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { anotar, esquemaAnotar, type AnotacionHecha } from "@/lib/deals/anotar";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
-import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
+import { ANOTACION_GUARDADA, resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
+import { fecha } from "@/lib/format";
 import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
+import { entreComillas, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -53,7 +55,12 @@ export const anotarMcp: AccionMcp<typeof argumentos, AnotacionHecha> = {
         : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: prueba.ok ? { resumen: resumenDelCambio(prueba.resultado.cambio).join(" ") } : undefined,
+      detalle: {
+        resumen: unir([
+          `anotar ${entreComillas(objetivo.comentario)}${objetivo.proximoContacto ? `, próximo contacto ${fecha(objetivo.proximoContacto)}` : ""}`,
+          ...(prueba.ok ? resumenDelCambio(prueba.resultado.cambio).filter((linea) => linea !== ANOTACION_GUARDADA).map((linea) => linea.replace(/\.$/, "")) : []),
+        ]),
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),

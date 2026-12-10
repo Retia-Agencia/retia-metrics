@@ -167,6 +167,15 @@ describe("acciones MCP", () => {
     expect(historialFinal.map((fila) => fila.origen)).toEqual(["mcp", "mcp"]);
   });
 
+  it("la vista previa de mover dice el pendiente que se quita", async () => {
+    const dealId = await nuevoDeal();
+    await db.update(deals).set({ pendiente: "seguimiento" }).where(eq(deals.id, dealId));
+    const previa = contenido(await preparar(dealId))!;
+    expect(previa.texto_para_la_persona).toContain("Contactado → Calificado; se quita el pendiente");
+    await confirmar(previa.id as string);
+    expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].pendiente).toBeNull();
+  });
+
   it("el historial de etapas guarda el origen de cada movimiento y ninguna fila nueva queda nula", async () => {
     const dealId = await nuevoDeal();
     const actor = { tipo: "usuario" as const, userId: closerId, rol: "closer" as const, operaComoCloser: false };
