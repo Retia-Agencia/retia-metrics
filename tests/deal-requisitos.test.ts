@@ -15,6 +15,7 @@ const REQUISITOS_E13: Codigo[] = ["valor_vendido", "saldo_en_cero"];
 const NADA: HechosDelDeal = {
   cortesia: false,
   tieneDueno: false,
+  esVentaDirecta: false,
   tieneActividadComercial: false,
   tieneContactoRegistrado: false,
   pendienteActual: null,
@@ -86,7 +87,7 @@ describe("lo que no es un requisito", () => {
 });
 
 const PROPIEDADES_COMPLETAS: PropiedadesDelDeal = {
-  cortesia: false,
+  cortesia: false, esVentaDirecta: false,
   tieneCohorte: true, tieneDueno: true, tieneContactoRegistrado: true,
   tieneLlamadaConFecha: true, llamadaSucedio: true,
   fechaLimitePago: "2026-10-15", valorVendidoUsd: 1000,
@@ -108,7 +109,7 @@ describe("propiedades acumuladas de la etapa", () => {
   for (const [etapa, esperados] of Object.entries(FALTANTES_POR_ETAPA)) {
     it(`${etapa}: lista las faltantes y queda vacío al completarlas`, () => {
       const vacias: PropiedadesDelDeal = {
-        cortesia: false,
+        cortesia: false, esVentaDirecta: false,
         tieneCohorte: false, tieneDueno: false, tieneContactoRegistrado: false,
         tieneLlamadaConFecha: false, llamadaSucedio: false,
         fechaLimitePago: null, valorVendidoUsd: null, abonosVigentes: 0, saldo: null, motivoId: null,

@@ -4,6 +4,8 @@ import { NOMBRE_DE_ETAPA, transicion, type EtapaDeal, type FlechaCorreccion, typ
 export interface HechosDelDeal {
   cortesia: boolean;
   tieneDueno: boolean;
+  /** Entró por la pasarela sin dueño y así se queda: cumple lo que otra venta cumple con su dueño. */
+  esVentaDirecta: boolean;
   tieneActividadComercial: boolean;
   tieneContactoRegistrado: boolean;
   pendienteActual: PendienteDeal | null;
@@ -23,7 +25,7 @@ export interface PropiedadesDelDeal {
   cortesia: boolean;
   tieneCohorte: boolean;
   tieneDueno: boolean;
-  esVentaDirecta?: boolean;
+  esVentaDirecta: boolean;
   tieneContactoRegistrado: boolean;
   tieneLlamadaConFecha: boolean;
   llamadaSucedio: boolean;
@@ -62,7 +64,7 @@ export const MENSAJES: Record<CodigoReal, string> = {
 };
 type HechosEvaluables = PropiedadesDelDeal & Partial<HechosDelDeal>;
 function cumpleDueno(h: Pick<PropiedadesDelDeal, "tieneDueno" | "esVentaDirecta">): boolean {
-  return h.tieneDueno || h.esVentaDirecta === true;
+  return h.tieneDueno || h.esVentaDirecta;
 }
 const CUMPLE: Record<CodigoReal, (h: HechosEvaluables, eximirHistorico?: boolean) => boolean> = {
   cohorte: (h) => h.tieneCohorte,

@@ -821,6 +821,7 @@ function quienNoPuede(t: FlechaBase & { a?: EtapaDeal }, actor: Actor, deal: Fil
 const HECHOS_VACIOS: HechosDelDeal = {
   cortesia: false,
   tieneDueno: false,
+  esVentaDirecta: false,
   tieneActividadComercial: false,
   tieneContactoRegistrado: false,
   pendienteActual: null,
@@ -945,6 +946,7 @@ export async function leerHechos(
   return {
     cortesia: deal.cortesia,
     tieneDueno: deal.ownerUserId != null,
+    esVentaDirecta: deal.ventaDirectaEn != null,
     tieneActividadComercial: actividades.some((a) => a.tipo === "contacto" || a.tipo === "intento" || (a.tipo === "nota" && a.userId != null)),
     tieneContactoRegistrado: contacto != null,
     pendienteActual: deal.pendiente,

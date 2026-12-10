@@ -88,6 +88,7 @@ describe("marcar una cortesía", () => {
       cortesia: deal.cortesia,
       tieneCohorte: deal.cohortId != null,
       tieneDueno: deal.ownerUserId != null,
+      esVentaDirecta: false,
       tieneContactoRegistrado: false,
       tieneLlamadaConFecha: false,
       llamadaSucedio: false,
