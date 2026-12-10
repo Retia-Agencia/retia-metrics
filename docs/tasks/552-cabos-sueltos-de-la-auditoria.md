@@ -27,8 +27,8 @@ Casos poco frecuentes o que hoy pesan poco. Cada uno es independiente.
 8. **El ADR 0119 no nombra como excepción los recursos de todos los programas**, que solo se editan en la app.
 9. **Anular un abono de un deal en A futuro falla** si le queda otro vigente: responde 422, «no puede pasar de A futuro a Ganado Pago
    Parcial» (`lib/deals/etapa-por-abonos.ts`). Reproducido en la base local.
-10. **Anular la línea de una cortesía deja la marca de cortesía puesta**: el deal vuelve a Atendido y no admite pagos. Reproducido en la
-    base local.
+10. **Anular la línea de una cortesía deja la marca de cortesía puesta**: el deal vuelve a Atendido y rechaza todo abono con
+    409, también con otro SKU asignado. Reproducido en la base local.
 11. **El rastro dice «app» cuando fue el MCP** en el reclamo al mover a En gestión (`lib/deals/cambiar-dueno.ts`) y al dar por atendida una
     llamada (`lib/deals/mover-etapa.ts`).
 12. **`separar_contacto` no devuelve los ids** de la persona y el deal que crea.
