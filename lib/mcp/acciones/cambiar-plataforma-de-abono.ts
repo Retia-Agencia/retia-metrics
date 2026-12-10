@@ -68,7 +68,7 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
       estadoParaAccionDeal(db, objetivo.id),
       estadoParaAccionAbono(db, objetivo.abonoId),
     ]);
-    const nombres = await nombresDeCatalogosParaAccion(db, { plataformas: [abono?.plataformaId, objetivo.plataformaId] });
+    const nombres = await nombresDeCatalogosParaAccion(db, objetivo.id, { plataformas: [abono?.plataformaId, objetivo.plataformaId] });
     const prueba = await ensayar(db, async (tx) => ({
       abono: await ejecutar(tx, actor, objetivo),
       deal: await estadoParaAccionDeal(tx, objetivo.id),

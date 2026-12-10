@@ -61,7 +61,7 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
       const [deal, antes, catalogos] = await Promise.all([
         estadoParaAccionDeal(db, objetivo.id),
         estadoDeLineas(db, objetivo.id),
-        nombresDeCatalogosParaAccion(db, { skus: [objetivo.skuId as string | undefined], lineas: [objetivo.lineaId as string | undefined] }),
+        nombresDeCatalogosParaAccion(db, objetivo.id, { skus: [objetivo.skuId as string | undefined], lineas: [objetivo.lineaId as string | undefined] }),
       ]);
       const lineaDeAntes = (id: unknown) => antes?.lineas.find((linea) => linea.id === id);
       const prueba = await ensayar(db, async (tx) => {

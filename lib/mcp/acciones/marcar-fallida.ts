@@ -14,7 +14,7 @@ import {
 import { ErrorDeApp } from "@/lib/errors";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
-import { cambioDeResultado, laLlamada, unir } from "./resumen";
+import { nombreDeResultado, cambioDeResultado, laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -72,7 +72,7 @@ export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
     const [deal, llamada, nombres] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
       estadoParaAccionLlamada(db, objetivo.llamadaId),
-      nombresDeCatalogosParaAccion(db, { motivos: [objetivo.motivoId] }),
+      nombresDeCatalogosParaAccion(db, objetivo.id, { motivos: [objetivo.motivoId] }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await escribir(tx, actor, objetivo),
@@ -93,7 +93,7 @@ export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([
-          `marcar ${laLlamada(llamada?.fechaAgenda)} como ${objetivo.resultado === "no_show" ? "no asistió" : "cancelada"}`,
+          `marcar ${laLlamada(llamada?.fechaAgenda)} como ${nombreDeResultado(objetivo.resultado)}`,
           cambioDeResultado(llamada?.resultado, objetivo.resultado),
           objetivo.motivoId && nombres.motivos.get(objetivo.motivoId) && `motivo: ${nombres.motivos.get(objetivo.motivoId)}`,
         ]),

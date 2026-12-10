@@ -21,10 +21,11 @@ export function cambioDeEtapa(antes: string | null | undefined, despues: string 
   return antes && despues ? `${nombreDeEtapa(antes)} → ${nombreDeEtapa(despues)}` : null;
 }
 
+export const nombreDeResultado = (resultado: string) => ETIQUETA_DE_RESULTADO[resultado as keyof typeof ETIQUETA_DE_RESULTADO] ?? resultado;
+
 /** "Agendada → Realizada"; null si falta uno de los dos resultados. */
 export function cambioDeResultado(antes: string | null | undefined, despues: string | null | undefined): string | null {
-  const nombre = (resultado: string) => ETIQUETA_DE_RESULTADO[resultado as keyof typeof ETIQUETA_DE_RESULTADO] ?? resultado;
-  return antes && despues ? `${nombre(antes)} → ${nombre(despues)}` : null;
+  return antes && despues ? `${nombreDeResultado(antes)} → ${nombreDeResultado(despues)}` : null;
 }
 
 /** "la llamada del 15 dic 2026, 10:00" (hora de Bogotá), o "la llamada" si no tiene fecha. */

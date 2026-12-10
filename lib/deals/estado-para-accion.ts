@@ -165,9 +165,11 @@ export async function huellaDeAccionAbonos(
 /**
  * Los nombres que la vista previa de una acción dice en lugar de los ids que recibe: plataforma de pago, motivo, SKU y la
  * línea (por el código de su SKU). Un id que no existe no sale en el mapa; quien arma la frase omite ese dato, nunca escribe el id.
+ * El SKU se busca en el programa del deal y la línea en el deal: uno ajeno responde como inexistente (frontera de programa).
  */
 export async function nombresDeCatalogosParaAccion(
   db: Db,
+  dealId: string,
   ids: { plataformas?: readonly (string | null | undefined)[]; motivos?: readonly (string | null | undefined)[]; skus?: readonly (string | null | undefined)[]; lineas?: readonly (string | null | undefined)[] },
 ) {
   const limpios = (lista: readonly (string | null | undefined)[] = []) => [...new Set(lista.filter((id): id is string => !!id))];
@@ -175,9 +177,9 @@ export async function nombresDeCatalogosParaAccion(
   const [filasPlataformas, filasMotivos, filasSkus, filasLineas] = await Promise.all([
     pPlataformas.length ? db.select({ id: plataformasPago.id, nombre: plataformasPago.nombre }).from(plataformasPago).where(inArray(plataformasPago.id, pPlataformas)) : [],
     pMotivos.length ? db.select({ id: motivos.id, nombre: motivos.nombre }).from(motivos).where(inArray(motivos.id, pMotivos)) : [],
-    pSkus.length ? db.select({ id: skus.id, nombre: skus.codigo }).from(skus).where(inArray(skus.id, pSkus)) : [],
+    pSkus.length ? db.select({ id: skus.id, nombre: skus.codigo }).from(skus).innerJoin(deals, eq(deals.programId, skus.programId)).where(and(eq(deals.id, dealId), inArray(skus.id, pSkus), incluyendoAnulados(deals))) : [],
     pLineas.length
-      ? db.select({ id: dealLineas.id, nombre: skus.codigo }).from(dealLineas).innerJoin(skus, eq(skus.id, dealLineas.skuId)).where(inArray(dealLineas.id, pLineas))
+      ? db.select({ id: dealLineas.id, nombre: skus.codigo }).from(dealLineas).innerJoin(skus, eq(skus.id, dealLineas.skuId)).where(and(eq(dealLineas.dealId, dealId), inArray(dealLineas.id, pLineas)))
       : [],
   ]);
   const mapa = (filas: { id: string; nombre: string }[]) => new Map(filas.map((fila) => [fila.id, fila.nombre]));

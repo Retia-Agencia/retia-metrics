@@ -72,7 +72,7 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
     const [deal, saldo, nombres] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
       saldosDeDeals(db, [objetivo.id]).then((mapa) => mapa.get(objetivo.id) ?? null),
-      nombresDeCatalogosParaAccion(db, { plataformas: [datos.plataforma_id], lineas: [datos.linea_id] }),
+      nombresDeCatalogosParaAccion(db, objetivo.id, { plataformas: [datos.plataforma_id], lineas: [datos.linea_id] }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await ejecutar(tx, actor, objetivo),

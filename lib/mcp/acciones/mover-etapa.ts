@@ -5,6 +5,7 @@ import { estadoParaAccionDeal, huellaDeAccionDeal, nombresDeCatalogosParaAccion 
 import { esquemaMover, moverDealComo, revisarMovimientoComo, type EntradaMover } from "@/lib/deals/mover-deal";
 import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
 import { esquemaProximoContacto } from "@/lib/deals/proximo-contacto";
+import { resolverTransicion } from "@/lib/deals/mover-etapa";
 import { fecha, monto } from "@/lib/format";
 import { sinCreados } from "./creados";
 import { cambioDeEtapa, entreComillas, unir } from "./resumen";
@@ -63,20 +64,23 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
     const mov = (objetivo as ObjetivoMover).movimiento;
     const [antes, nombres] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      nombresDeCatalogosParaAccion(db, { motivos: [mov.motivo_id] }),
+      nombresDeCatalogosParaAccion(db, objetivo.id, { motivos: [mov.motivo_id] }),
     ]);
     const revision = await revisarMovimientoComo(db, actor, { ...aMovimientoApp(mov), a: mov.a });
+    // El pendiente que deja el motor: cambiar de etapa quita el que había, y eso también se confirma.
+    const pendiente = antes ? resolverTransicion(antes.etapa, antes.pendiente, mov.a, mov.pendiente ?? null).pendienteA : null;
     const destino = revision.destinoRetro ?? mov.a;
     const { datos } = mov;
     return {
       antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente } : null,
-      despues: { etapa: destino, pendiente: mov.pendiente ?? null },
+      despues: { etapa: destino, pendiente },
       sePuedeAplicar: revision.bloqueo == null && revision.requisitos.every((r) => r.cumple),
       razon: revision.bloqueo ?? revision.requisitos.find((r) => !r.cumple)?.mensaje ?? null,
       detalle: {
         resumen: unir([
           cambioDeEtapa(antes?.etapa, destino) ?? `mover a ${NOMBRE_DE_ETAPA[destino]}`,
-          mov.pendiente && `pendiente: ${NOMBRE_DE_PENDIENTE[mov.pendiente]}`,
+          pendiente && `pendiente: ${NOMBRE_DE_PENDIENTE[pendiente]}`,
+          !pendiente && antes?.pendiente && `se quita el pendiente ${NOMBRE_DE_PENDIENTE[antes.pendiente]}`,
           mov.motivo_id && nombres.motivos.get(mov.motivo_id) && `motivo: ${nombres.motivos.get(mov.motivo_id)}`,
           mov.comentario_motivo && `comentario: ${entreComillas(mov.comentario_motivo)}`,
           datos?.descuento_usd != null && `descuento: ${monto(Number(datos.descuento_usd), "USD")}`,
