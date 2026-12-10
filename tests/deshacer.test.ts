@@ -221,6 +221,8 @@ describe("deshacer cambios", () => {
       { programId, origen: "calendly", emailLead: "lead@correo.co" },
     );
     await editarConRastro({ db, tabla: calls, nombreTabla: "calls", actorId: autor, etiqueta: "Lead" }, sueltaId, { dealId, cohortId: crypto.randomUUID() });
+    const asignacion = (await fichaDeDeal(db, programId, dealId, false, actor(autor)))?.log.find((fila) => fila.tipo === "cambio" && fila.tabla === "calls" && fila.deshacer?.puede);
+    expect(asignacion?.deshacer?.cambios).toEqual([{ etiqueta: "Llamada", ahora: "En este deal", quedaria: "Vuelve a las llamadas sin asignar" }]);
     await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: await evento("calls", sueltaId, "dealId") } });
     expect((await db.select({ dealId: calls.dealId }).from(calls).where(eq(calls.id, sueltaId)))[0].dealId).toBeNull();
 

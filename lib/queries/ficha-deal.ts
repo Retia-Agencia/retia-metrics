@@ -684,6 +684,8 @@ export async function fichaDeDeal(
       if (evento.tabla === "calls" && (cambio.campo === "dealId" || cambio.campo === "deal_id")) {
         return [{ etiqueta: "Llamada", ahora: "En este deal", quedaria: cambio.quedaria === null ? "Vuelve a las llamadas sin asignar" : "Otro deal" }];
       }
+      // La cohorte es del deal: soltar su cita no se la quita.
+      if (evento.tabla === "calls" && cambio.campo === "cohortId") return [];
       const etiqueta = ETIQUETA_CAMPO[cambio.campo];
       return etiqueta
         ? [{ etiqueta, ahora: valorLegible(cambio.campo, cambio.ahora), quedaria: valorLegible(cambio.campo, cambio.quedaria) }]
