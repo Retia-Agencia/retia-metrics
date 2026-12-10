@@ -146,6 +146,13 @@ peticiones.
   - Mismas cifras: 12 resúmenes (4 programas por 3 periodos) y las alertas de 315 deals, sin diferencias con el código anterior.
   - Por mirar: con 5 resúmenes a la vez cada uno tarda de 1,6 a 2,0 s, contra 0,6 a 0,8 s solo. No está medido si el límite es
     el pool de 5 conexiones o la CPU de la base; se vuelve a medir con este cambio en producción antes de tocar el pool.
+- **9-dic, producción después del #287: el límite con llamadas a la vez es la CPU de la base, no el pool.** Cinco
+  `resumen_del_hub` de Comunicarte a la vez (este mes, mes pasado, últimos 28, desde el inicio, octubre), en caliente: 2,0 a
+  3,0 s cada uno. No se compara con los 1,6 a 2,0 s de antes: no se guardó qué periodos eran. `pg_stat_activity` durante la
+  corrida: hasta 16 consultas activas a la vez y 458 de 475 muestras sin espera (CPU). Subir el pool lo empeora.
+  `pg_stat_statements`: 17,5 s de base, y cuatro consultas suman el 75 % (una vez por llamada cada una): los deals del programa con
+  sus ciclos (`string_agg` por deal, 5,2 s), los envíos crudos de pauta (2,9 s), las agendas de pauta por día (2,9 s) y las
+  agendas de pauta de la cohorte (2,1 s). Ese es el siguiente arreglo. `ficha_de_deal`: 0,39 s y 47 consultas (una sola llamada).
 - **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge (16-dic). Consulta, solo lectura:
   `select herramienta, count(*), percentile_cont(0.5) within group (order by duracion_ms)::int, percentile_cont(0.95) within
   group (order by duracion_ms)::int, max(consultas) from mcp_llamadas where creado_en > '2026-12-09 06:50:00+00' group by 1;`
