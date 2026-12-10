@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { puedeConsultarDatos, veEquipoComercial } from "@/lib/auth/roles";
-import { comoSePide } from "@/lib/mcp/cobertura";
+import { comoLoPide } from "@/lib/mcp/cobertura";
 import { salidaDeConsultarDatos, salidaDeDefiniciones } from "@/lib/mcp/salidas/datos";
 import { fichaDe, REGISTRO, type AnclaDeFecha, type ClaveRegistrada } from "@/lib/metricas/registro";
 import {
@@ -107,11 +107,14 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
   puede: (contexto) => puedeConsultarDatos(contexto.rol),
   soloLectura: true,
   async ejecutar(contexto, pedido) {
+    // Importación diferida: index registra esta herramienta y una importación estática crearía un ciclo.
+    const { herramientasPara } = await import("./index");
+    const quien = { rol: contexto.rol, herramientas: new Set(herramientasPara(contexto).map((herramienta) => herramienta.nombre)) };
     const nombres = pedido.vista ? [pedido.vista] : [...VISTAS_DE_LECTURA];
     const vistas = nombres.map((nombre) => {
       const definicion = CATALOGO_DE_VISTAS[nombre];
       const base = { nombre, fila: definicion.fila, cuenta: definicion.cuenta, fecha: definicion.fecha, vigencia: definicion.vigencia };
-      const metricas = metricasDeLaVista(nombre).map((metrica) => ({ ...metrica, pedido: comoSePide(metrica.clave) }));
+      const metricas = metricasDeLaVista(nombre).map((metrica) => ({ ...metrica, pedido: comoLoPide(metrica.clave, quien) }));
       if (!pedido.vista) {
         return { ...base, metricas_del_hub: metricas.map(({ clave, nombre: rotulo, pedido: { herramienta } }) => ({ clave, nombre: rotulo, consultar_con: herramienta })) };
       }
@@ -119,12 +122,13 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
         ...base,
         columnas: Object.entries(definicion.columnas as Record<string, { tipo: TipoDeColumna; descripcion: string }>)
           .map(([columna, datos]) => ({ nombre: columna, ...datos })),
-        metricas_del_hub: metricas.map(({ clave, nombre: rotulo, ficha, pedido: { herramienta, argumentos, campo } }) => ({
+        metricas_del_hub: metricas.map(({ clave, nombre: rotulo, ficha, pedido: { herramienta, argumentos, campo, nota } }) => ({
           clave,
           nombre: rotulo,
           consultar_con: herramienta,
           argumentos,
           ...(campo ? { campo } : {}),
+          ...(nota ? { nota } : {}),
           que: ficha.que,
           formula: { forma: ficha.formula.forma, terminos: [...ficha.formula.terminos] },
           se_ubica_por: ANCLAS_EN_PALABRAS[ficha.anclaDeFecha],

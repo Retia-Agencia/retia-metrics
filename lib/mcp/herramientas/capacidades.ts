@@ -4,7 +4,7 @@ import { FILAS_DE_TABLA, NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/co
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
 import type { Herramienta } from "./tipos";
 import { ACCIONES, accionPorClave } from "@/lib/mcp/acciones";
-import { COBERTURA_MCP, comoSePide, viaDeConceptoSinLista } from "@/lib/mcp/cobertura";
+import { COBERTURA_MCP, comoLoPide, listasAbiertas, type PedidoDeConcepto } from "@/lib/mcp/cobertura";
 import { explicacionDe } from "@/lib/metricas/explicacion";
 import { REGISTRO, type ClaveRegistrada } from "@/lib/metricas/registro";
 
@@ -61,7 +61,7 @@ const salida = z.object({
       nombre: z.string().describe("Nombre de la variable."),
       explicacion: z.string().describe("Significado de la variable."),
     }).strict()).describe("Variables que intervienen en la fórmula."),
-    via: z.array(z.string()).min(1).describe("Listas de consultar_metrica que abren el concepto, o herramienta de consulta equivalente."),
+    via: z.array(z.string()).describe("Listas de consultar_metrica que abren sus filas con tu rol; si no hay, la herramienta que devuelve la cifra. Vacío si nada de lo tuyo lo abre."),
   }).strict().optional().describe("Definición canónica del concepto pedido."),
   tabla: z.object({
     nombre: z.string().describe("Nombre de la tabla en la base."),
@@ -70,7 +70,7 @@ const salida = z.object({
     columnas: z.array(z.object({
       nombre: z.string().describe("Nombre de la columna en la base."),
       clase: z.enum(["directa", "accion", "fija", "secreta", "sin_uso"])
-        .describe("Qué es la columna: directa se corrige sin reglas propias, y mientras no exista la acción genérica la cambia alguna de la lista de acciones disponibles o la app; acción se cambia solo con las acciones que se listan; fija no se cambia; secreta nunca se muestra; sin uso es de una tabla que nadie usa todavía."),
+        .describe("Qué es la columna: directa se corrige sin reglas propias, y mientras no exista la acción genérica la cambia la app o alguna de las acciones que salen al pedir capacidades sin argumentos; acción se cambia solo con las acciones que se listan; fija no se cambia; secreta nunca se muestra; sin uso es de una tabla que nadie usa todavía."),
       acciones: z.array(z.string()).optional().describe("Acciones que hoy cambian la columna. Pueden ser alternativas o pasos en orden: para corregir la fecha, el monto o la moneda de un pago primero se anula el abono y luego se registra uno nuevo."),
       ticket: z.number().optional().describe("Número del ticket que construirá la acción que todavía no existe."),
       razon: z.string().optional().describe("Por qué la columna es como es, cuando hace falta decirlo."),
@@ -91,17 +91,15 @@ function resumirTabla(tabla: NonNullable<ReturnType<typeof tablaClasificada>>): 
   const conAccion = tabla.columnas.filter((c) => c.clase === "accion").map((c) => `${c.nombre} (${c.acciones?.join(" o ") ?? "acción todavía en construcción"})`);
   const directas = tabla.columnas.filter((c) => c.clase === "directa").length;
   const cambios = conAccion.length > 0 ? `Se cambian con una acción: ${conAccion.join(", ")}.` : "Ninguna columna se cambia con una acción hoy.";
-  const aparte = directas > 0 ? ` Otras ${directas} se corrigen sin reglas propias: hoy, con alguna de las acciones disponibles o en la app.` : "";
+  const aparte = directas > 0 ? ` Otras ${directas} se corrigen sin reglas propias: hoy, en la app o con alguna acción; pide capacidades sin argumentos para ver cuáles.` : "";
   return `Las filas de ${tabla.nombre} son ${DUENOS_DE_FILA[tabla.filas]}. ${cambios}${aparte}`;
 }
 
 const NO_DISPONIBLE = "Lo que pediste no está entre lo disponible para ti: pide capacidades sin argumentos para ver el índice.";
 
-function dondeSePide(clave: ClaveRegistrada): string {
-  const { herramienta, argumentos, campo } = comoSePide(clave);
-  if (herramienta === "pendiente") return "Todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.";
+function dondeSePide({ herramienta, argumentos, campo, nota }: PedidoDeConcepto): string {
   const con = argumentos.length > 0 ? ` con ${argumentos.map((juego) => JSON.stringify(juego)).join(" y ")}` : "";
-  return `Se pide a ${herramienta}${con}${campo ? `, en ${campo}` : ""}.`;
+  return [...(herramienta ? [`Se pide a ${herramienta}${con}${campo ? `, en ${campo}` : ""}.`] : []), ...(nota ? [nota] : [])].join(" ");
 }
 
 export const capacidadesMcp: Herramienta<typeof entrada> = {
@@ -118,9 +116,10 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
     const unaSola = Boolean(pedido.herramienta || pedido.accion);
     const puntual = unaSola || Boolean(pedido.concepto || pedido.tabla);
     const detalle = pedido.detalle === "esquema" && !unaSola ? "nombre" : pedido.detalle ?? (puntual ? "resumen" : "nombre");
-    const disponibles = herramientasPara(contexto).filter((herramienta) =>
-      !["preparar_accion", "confirmar_cambio"].includes(herramienta.nombre)
-      && (puntual ? herramienta.nombre === pedido.herramienta : true));
+    const permitidasPorRol = herramientasPara(contexto);
+    const disponibles = permitidasPorRol.filter((herramienta) => puntual
+      ? herramienta.nombre === pedido.herramienta
+      : !["preparar_accion", "confirmar_cambio"].includes(herramienta.nombre));
     const consultas = disponibles.map((herramienta) => {
       const base: Record<string, unknown> = { nombre: herramienta.nombre, titulo: herramienta.titulo };
       if (detalle !== "nombre") base.descripcion = herramienta.descripcion;
@@ -157,11 +156,13 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
     const todaviaSoloEnLaApp = Object.values(COBERTURA_MCP)
       .filter((fila) => fila.clase === "pendiente")
       .map((fila) => ({ grupo: fila.grupo, capacidad: fila.capacidad }));
+    const quien = { rol: contexto.rol, herramientas: new Set(permitidasPorRol.map((herramienta) => herramienta.nombre)) };
+    const ruta = pedido.concepto ? comoLoPide(pedido.concepto, quien) : undefined;
     const concepto = pedido.concepto
       ? (() => {
           const explicacion = explicacionDe(pedido.concepto);
-          const listas = REGISTRO[pedido.concepto].listas;
-          const via: string[] = listas.length > 0 ? [...listas] : [viaDeConceptoSinLista(pedido.concepto)];
+          const listas = listasAbiertas(pedido.concepto, quien);
+          const via: string[] = listas.length > 0 ? listas : ruta?.herramienta ? [ruta.herramienta] : [];
           return {
             nombre: explicacion.rotulo,
             que: explicacion.que,
@@ -184,7 +185,7 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
       ...(pedido.accion ? permitidas.length > 0
         ? permitidas.map((accion) => `${accion.titulo} (${accion.clave}): ${accion.cuandoUsarla} ${accion.seDeshace ? "Se puede deshacer." : "No se puede deshacer."}`)
         : [NO_DISPONIBLE] : []),
-      ...(concepto && pedido.concepto ? [`${concepto.nombre}: ${concepto.que} ${dondeSePide(pedido.concepto)}`] : []),
+      ...(concepto && ruta ? [`${concepto.nombre}: ${concepto.que} ${dondeSePide(ruta)}`] : []),
       ...(tabla ? [resumirTabla(tabla)] : []),
       ...(!puntual && todaviaSoloEnLaApp.length > 0 ? [`${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.`] : []),
     ].join(" ");

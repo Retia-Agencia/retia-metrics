@@ -37,10 +37,11 @@ export const salidaDeDefiniciones = z.object({
     metricas_del_hub: z.array(z.object({
       clave: z.string().describe("Clave de la métrica."),
       nombre: z.string().describe("Nombre en el Hub."),
-      consultar_con: z.string().describe("Herramienta que devuelve la cifra oficial."),
+      consultar_con: z.string().nullable().describe("Herramienta que devuelve la cifra oficial; null si ninguna de las tuyas la devuelve: con `vista`, `nota` dice por qué."),
       argumentos: z.array(z.record(z.string(), z.unknown())).optional()
-        .describe("Lo que esa herramienta recibe además del programa y el periodo, un juego por consulta; vacío si no recibe nada más."),
+        .describe("Lo que esa herramienta recibe además del programa y el periodo, un juego por consulta; vacío si no recibe nada más. Si trae `periodo`, la cifra es de ese."),
       campo: z.string().optional().describe("En qué parte de la respuesta de esa herramienta viene la cifra."),
+      nota: z.string().optional().describe("Lo que hay que saber para pedirla o leerla bien, como el filtro que falta escoger o de qué área es."),
       que: z.string().optional().describe("Qué mide."),
       formula: z.object({
         forma: z.enum(["razon", "suma", "conteo", "resta", "producto"]).describe("Operación."),

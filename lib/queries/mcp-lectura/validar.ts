@@ -31,12 +31,6 @@ export type ResultadoDeValidacion =
 /** `causa` es la clave estable de la regla que falló: la bitácora guarda esa y nunca el mensaje, que repite el SQL de la persona. */
 const rechazo = (causa: string, mensaje: string): ResultadoDeValidacion => ({ ok: false, mensaje, causa });
 
-/** Los únicos blancos de Postgres: para él un espacio duro es parte de un nombre, y `\s` lo daría por blanco. */
-const BLANCOS = "[ \\t\\n\\r\\f\\v]*";
-const SOLO_BLANCOS = new RegExp(`^${BLANCOS}$`);
-/** Pegado a un punto o a otra letra, `as` es el nombre de una columna o parte de uno, no la palabra que introduce un alias. */
-const TERMINA_EN_NOMBRE = new RegExp(`(?:\\.${BLANCOS}|[\\w$\\u0080-\\uffff])$`);
-
 interface Recorrido {
   /** `esNombre`: va justo después de `AS`, así que es un alias y no una orden. */
   palabras: { texto: string; esNombre: boolean }[];
@@ -112,11 +106,10 @@ function recorrer(texto: string): Recorrido {
       let j = i + 1;
       while (j < n && esParteDePalabra(texto[j])) j++;
       const palabra = texto.slice(i, j).toLowerCase();
-      const esNombre = finDelAs !== -1 && SOLO_BLANCOS.test(limpio.slice(finDelAs));
-      const introduceNombre = palabra === "as" && !esNombre && !TERMINA_EN_NOMBRE.test(limpio);
+      const esNombre = finDelAs !== -1 && limpio.slice(finDelAs).trim() === "";
       palabras.push({ texto: palabra, esNombre });
       limpio += texto.slice(i, j);
-      finDelAs = introduceNombre ? limpio.length : -1;
+      finDelAs = palabra === "as" ? limpio.length : -1;
       i = j;
       continue;
     }
@@ -137,7 +130,8 @@ export function validarSoloSelect(texto: string, vistasConocidas: readonly strin
     return rechazo("sql_varias_consultas", "Solo se permite una consulta por llamada: quita el «;» del medio y envía un solo SELECT.");
   }
   for (const { texto: palabra, esNombre } of palabras) {
-    if (PALABRAS_DE_ESCRITURA.has(palabra) && !esNombre) {
+    // INTO es la única orden que puede ir pegada a un nombre, y ese nombre puede llamarse «as».
+    if (PALABRAS_DE_ESCRITURA.has(palabra) && (!esNombre || palabra === "into")) {
       return rechazo("sql_escritura", `No se permite «${palabra.toUpperCase()}»: esta herramienta solo lee. Si es el nombre de una columna, escríbelo entre comillas dobles; para cambiar datos usa preparar_accion.`);
     }
     if (FUNCIONES_PROHIBIDAS.has(palabra)) {
