@@ -73,6 +73,17 @@ Las filas que escribe una misma anulación comparten `change_log.operacion_id`; 
 que de ellas vuelve solo el registro pedido y el diálogo lo dice. Nada vuelve mientras su deal o su línea sigan anulados. Lo que
 anula «Cambiar SKU» no se recupera así: se cambia otra vez el SKU (ADR 0147).
 
+Otro registro ocupó su lugar, además del deal abierto, la cita agendada y el crédito de setteo, en estos casos:
+
+- **El mismo pago ya está.** Otro abono vigente del deal, registrado o recuperado después de esta anulación, tiene el mismo
+  monto, moneda y fecha. Si la fecha es otra no se rechaza, porque las cuotas iguales son normales: se avisa antes de confirmar,
+  con su monto y su fecha. También se rechaza si otro abono posterior ya ocupó el saldo de la línea.
+- **El mismo SKU ya está.** El deal tiene otra línea vigente de ese SKU.
+- **El deal es una cortesía** y volvería algún abono: una cortesía no lleva pagos.
+
+Anular y recuperar el único abono mueve la fecha de cierre del deal (el filtro «Cierre», `cerradosEn`) al día en que se recuperó:
+ese día volvió a entrar a Ganado. La fecha de la venta no cambia, porque es la del primer pago (ADR 0136).
+
 **6. Quién.** Quien hizo la acción, el dueño del deal o quien administra (`esAdministrador`, que incluye al developer).
 Para el onboarding, además, quien puede marcarlo (`puedeMarcarOnboarding`). Lo decide UNA función de
 `lib/deals/permiso.ts`. Lo hecho por el sistema (sync, webhook, motor) no muestra el botón: se deshace su causa, o se
