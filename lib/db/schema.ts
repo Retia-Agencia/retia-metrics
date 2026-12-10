@@ -1676,6 +1676,8 @@ export const changeLog = pgTable(
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     /** La reversion que escribio esta fila (ADR 0117). Con valor, la fila no se deshace. */
     reversionId: uuid("reversion_id").references((): AnyPgColumn => reversiones.id, { onDelete: "restrict" }),
+    /** Igual en todas las filas que escribio una misma anulacion, para deshacerla entera. Nulo en las anteriores a la columna. */
+    operacionId: uuid("operacion_id"),
   },
   (t) => [
     index("change_log_detectado_idx").on(t.detectadoEn),
