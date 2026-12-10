@@ -142,7 +142,7 @@ peticiones.
     lee solo las citas de su deal (LATERAL en `ventasConTipoDeCierreDelAlcance`). Tiempo de base de `resumen_del_hub`: `este_mes`
     714 → 368 ms, `desde_el_inicio` 1.628 → 562 ms.
   - `alertasDelDeal` armaba la bandeja del equipo entero (unos 2.200 deals) para quedarse con un deal. Ahora lee
-    `pendientesDelDeal`, las mismas secciones con el alcance de un deal: `ficha_de_deal` pasa de 57 a 49 consultas.
+    `pendientesDelDeal`, las mismas secciones con el alcance de un deal (la cartera también): `ficha_de_deal` pasa de 57 a 46 consultas.
   - Mismas cifras: 12 resúmenes (4 programas por 3 periodos) y las alertas de 315 deals, sin diferencias con el código anterior.
   - Por mirar: con 5 resúmenes a la vez cada uno tarda de 1,6 a 2,0 s, contra 0,6 a 0,8 s solo. No está medido si el límite es
     el pool de 5 conexiones o la CPU de la base; se vuelve a medir con este cambio en producción antes de tocar el pool.

@@ -585,7 +585,7 @@ async function seccionAtencion(
   const sinComprobante = await dealsConAbonoSinComprobante(db, dealIds);
 
   // (c) Pago vencido con saldo: la MISMA cifra de la cartera (ADR 0024), acotada a estos deals.
-  const cartera = await carteraVencida(db, programId, hoy);
+  const cartera = await carteraVencida(db, programId, hoy, null, typeof alcance === "object" && "dealId" in alcance ? alcance.dealId : undefined);
   const vencidoPorDeal = new Map(cartera.vencidos.map((v) => [v.dealId, v]));
 
   // (d) Re-envío sin atender: último envío COMPLETO del lead vs. última actividad del deal.
