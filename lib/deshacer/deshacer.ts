@@ -13,7 +13,7 @@ import { anularAbono } from "@/lib/deals/abonos";
 import { anularDeal } from "@/lib/deals/anular-deal";
 import { anularActividad } from "@/lib/deals/actividades";
 import { anularLlamada, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
-import { REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
+import { IDENTIDAD_DE_ALTA, REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { restaurarPendienteAlDeshacerLlamadaFallida } from "./reagenda";
 import { anularLinea } from "@/lib/deals/cambios-de-linea";
@@ -57,12 +57,19 @@ function agrupar(filas: readonly FilaCambio[]): FilaCambio[][] {
   return [...grupos.values()].map((grupo) => grupo.sort((a, b) => compararTexto(a.id, b.id)));
 }
 
-function clasificarGrupo(
-  filas: readonly FilaCambio[],
-  contexto: { esPrimerGrupo: boolean; razonDinamica?: string | null },
-): ClasificacionDeGrupo {
-  if (contexto.esPrimerGrupo && filas.every((fila) => fila.valorAnterior === null)) return { tipo: "creacion" };
-  if (contexto.razonDinamica) return { tipo: "no", razon: contexto.razonDinamica };
+/**
+ * ¿Este grupo es el alta del registro? Lo dice su identidad, no que todo estuviera vacío antes: un alta puede traer en la
+ * misma transacción una fila con valor anterior (el sobrepago confirmado), y llenar un campo vacío de un registro que creó
+ * el sistema es una edición.
+ */
+export function esAlta(filas: readonly Pick<FilaCambio, "tabla" | "campo" | "valorAnterior">[]): boolean {
+  return filas.some((fila) => fila.tabla in IDENTIDAD_DE_ALTA
+    && fila.campo === IDENTIDAD_DE_ALTA[fila.tabla as TablaDeshacible] && fila.valorAnterior === null);
+}
+
+function clasificarGrupo(filas: readonly FilaCambio[], razonDinamica: string | null): ClasificacionDeGrupo {
+  if (esAlta(filas)) return { tipo: "creacion" };
+  if (razonDinamica) return { tipo: "no", razon: razonDinamica };
   const tabla = filas[0]?.tabla;
   if (!tabla || !(tabla in REGISTRO)) return { tipo: "no", razon: "Este cambio no se puede deshacer." };
   const reglas = REGISTRO[tabla as TablaDeshacible] as Record<string, ReglaDeCampo>;
@@ -71,11 +78,6 @@ function clasificarGrupo(
   if (filas.some((fila) => reglas[fila.campo] && "restaurar" in reglas[fila.campo])) return { tipo: "restaurar" };
   const razon = filas.map((fila) => reglas[fila.campo]).find((regla) => regla && "no" in regla);
   return { tipo: "no", razon: razon && "no" in razon ? razon.no : "Este cambio no se puede deshacer." };
-}
-
-function esPrimerGrupo(grupo: readonly FilaCambio[], gruposDelRegistro: readonly FilaCambio[][]): boolean {
-  const ordenados = [...gruposDelRegistro].sort((a, b) => a[0].detectadoEn.getTime() - b[0].detectadoEn.getTime());
-  return idDelGrupo(ordenados[0] ?? []) === idDelGrupo(grupo);
 }
 
 /**
@@ -154,7 +156,7 @@ export async function eventoDeCreacion(
   )).orderBy(changeLog.detectadoEn);
   const grupo = agrupar(filas).find((candidato) =>
     candidato[0]?.userId != null
-    && candidato.every((fila) => fila.valorAnterior === null && fila.reversionId == null),
+    && esAlta(candidato) && candidato.every((fila) => fila.reversionId == null),
   );
   return grupo ? idDelGrupo(grupo) : null;
 }
@@ -197,10 +199,7 @@ async function deshacerCambio(
   const grupos = await gruposDelRegistro(tx, evento);
   const filas = grupos.find((grupo) => grupo.some((fila) => fila.id === evento.id));
   if (!filas) throw new ErrorDeApp("Este cambio no se puede deshacer.", 409);
-  const clasificacion = clasificarGrupo(filas, {
-    esPrimerGrupo: esPrimerGrupo(filas, grupos),
-    razonDinamica: await razonDinamica(tx, filas),
-  });
+  const clasificacion = clasificarGrupo(filas, await razonDinamica(tx, filas));
   if (clasificacion.tipo === "no") throw new ErrorDeApp(clasificacion.razon, 409);
   if (filas.some((fila) => fila.campo === "cortesia") && !esAdministrador(actor.rol)) {
     throw new ErrorDeApp("Solo quien administra puede deshacer una cortesía.", 403);
@@ -352,11 +351,6 @@ export async function eventosDeshacibles(db: Db, actor: ActorDeDeal, dealId: str
   const filas = await db.select().from(changeLog)
     .where(inArray(changeLog.registroId, ids)).orderBy(desc(changeLog.detectadoEn));
   const grupos = agrupar(filas);
-  const gruposPorRegistro = new Map<string, FilaCambio[][]>();
-  for (const grupo of grupos) {
-    const clave = `${grupo[0].tabla}\u0000${grupo[0].registroId ?? ""}`;
-    gruposPorRegistro.set(clave, [...(gruposPorRegistro.get(clave) ?? []), grupo]);
-  }
   const idsDeGrupo = grupos.map(idDelGrupo);
   const reversionesDeCambios = idsDeGrupo.length > 0
     ? await db.select().from(reversiones).where(and(eq(reversiones.eventoTipo, "cambio"), inArray(reversiones.eventoId, idsDeGrupo)))
@@ -366,11 +360,7 @@ export async function eventosDeshacibles(db: Db, actor: ActorDeDeal, dealId: str
   const lecturasDeRegistros: LecturasDeRegistros = new Map();
   for (const grupo of grupos) {
     const primera = grupo[0];
-    const claveRegistro = `${primera.tabla}\u0000${primera.registroId ?? ""}`;
-    const clasificacion = clasificarGrupo(grupo, {
-      esPrimerGrupo: esPrimerGrupo(grupo, gruposPorRegistro.get(claveRegistro) ?? []),
-      razonDinamica: await razonDinamica(db, grupo, lecturasDeRegistros),
-    });
+    const clasificacion = clasificarGrupo(grupo, await razonDinamica(db, grupo, lecturasDeRegistros));
     const id = idDelGrupo(grupo);
     const reversion = reversionPorEvento.get(id) ?? null;
     const cortesiaRestringida = grupo.some((fila) => fila.campo === "cortesia") && !esAdministrador(actor.rol);

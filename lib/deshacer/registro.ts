@@ -261,3 +261,13 @@ export const REGISTRO = {
 } as const;
 
 export type TablaDeshacible = keyof typeof REGISTRO;
+
+/** Columna obligatoria que se escribe al crear el registro y nunca se edita: el grupo que la trae es su alta. */
+export const IDENTIDAD_DE_ALTA = {
+  deals: "leadId",
+  deal_lineas: "dealId",
+  // `dealId` no sirve aquí: una llamada suelta se cuelga después.
+  calls: "programId",
+  abonos: "dealId",
+  deal_actividades: "dealId",
+} as const satisfies { [T in TablaDeshacible]: keyof (typeof REGISTRO)[T] };

@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, programs, reversiones, users } from "@/lib/db/schema";
+import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, plataformasPago, programs, reversiones, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
-import { pegarComprobante } from "@/lib/deals/abonos";
+import { pegarComprobante, registrarAbono } from "@/lib/deals/abonos";
+import { anularDealComo, anularLlamadaComo } from "@/lib/deals/anular";
 import { deshacerEvento, eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
@@ -288,6 +289,62 @@ describe("deshacer cambios", () => {
     });
     expect(await db.select().from(abonos).where(and(eq(abonos.id, abonoId), vigente(abonos)))).toHaveLength(0);
     expect((await db.select({ etapa: deals.etapa }).from(deals).where(eq(deals.id, dealId)))[0].etapa).toBe("atendido");
+  });
+
+  // Falla si el saldo que escribe el sobrepago confirmado hace que el alta del pago deje de leerse como alta.
+  it("un pago con sobrepago confirmado se ofrece y se deshace anulándolo", async () => {
+    const dealId = await deal();
+    await db.update(deals).set({ etapa: "atendido", valorVendidoUsd: "100" }).where(eq(deals.id, dealId));
+    await lineaConCupoDePrueba(db, dealId);
+    const [plataforma] = await db.insert(plataformasPago).values({ nombre: "Plataforma de sobrepago" }).returning();
+    const { abonoId } = await registrarAbono(db, actor(autor), {
+      dealId, fecha: "2026-11-03", monto: "150", plataformaId: plataforma.id,
+      comprobanteUrl: "https://drive.google.com/sobrepago", confirmarSobrepago: true,
+    });
+
+    const ficha = await fichaDeDeal(db, programId, dealId, false, actor(autor));
+    const eventoCreacion = ficha?.abonos.find((abono) => abono.id === abonoId)?.eventoCreacion;
+    expect(eventoCreacion).toMatchObject({ cambios: [{ quedaria: "Anulado: deja de contar en las cifras" }] });
+
+    await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: eventoCreacion!.id } });
+    expect((await db.select().from(abonos).where(eq(abonos.id, abonoId)))[0].anuladoEn).not.toBeNull();
+    expect((await db.select({ etapa: deals.etapa }).from(deals).where(eq(deals.id, dealId)))[0].etapa).toBe("atendido");
+  });
+
+  // Falla si llenar un campo vacío de un registro que creó el sistema se toma por su alta: anular le quitaba el dueño al
+  // deal, o el Grain a la cita, y decía que quedó anulado.
+  it("anular un registro que creó el sistema lo anula a él, no a la primera edición de una persona", async () => {
+    const dealId = await crearConRastro(
+      { db, tabla: deals, nombreTabla: "deals", actorId: null, etiqueta: "Lead", desdeElMotor: true },
+      { leadId, programId, etapa: "en_gestion" },
+    );
+    await cambiarDuenoDeal(db, { dealId, ownerActual: null, ownerNuevo: dueno, actorId: gerente, etiqueta: "Lead" });
+    const callId = await crearConRastro(
+      { db, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta: "Lead" },
+      { dealId, programId, origen: "calendly", resultado: "agendada", closerUserId: dueno },
+    );
+    const linkGrain = "https://grain.com/share/prueba";
+    await editarConRastro({ db, tabla: calls, nombreTabla: "calls", actorId: dueno, etiqueta: "Lead" }, callId, { linkGrain });
+
+    expect((await error(anularLlamadaComo(db, actor(gerente, "gerente"), { callId }, { origen: "app" }))).status).toBe(409);
+    expect((await db.select().from(calls).where(eq(calls.id, callId)))[0]).toMatchObject({ linkGrain, anuladoEn: null });
+
+    await anularDealComo(db, actor(gerente, "gerente"), { dealId }, { origen: "app" });
+    expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0]).toMatchObject({ ownerUserId: dueno, anuladoPor: gerente });
+  });
+
+  // Falla si la anulación de una línea vieja, sin alta en la bitácora, se ofrece como si fuera su creación.
+  it("un registro sin alta en la bitácora no ofrece deshacer su anulación", async () => {
+    const dealId = await deal();
+    const linea = await lineaConCupoDePrueba(db, dealId);
+    await db.delete(changeLog).where(eq(changeLog.registroId, linea.id));
+    await editarConRastro(
+      { db, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: autor, etiqueta: "Lead" },
+      linea.id, { anuladaEn: new Date(), anuladaPor: autor },
+    );
+    const changeLogId = await evento("deal_lineas", linea.id, "anuladaEn");
+    expect((await eventosDeshacibles(db, actor(autor), dealId)).find((fila) => fila.tabla === "deal_lineas")).toMatchObject({ esCreacion: false, puedeDeshacer: false });
+    expect(await error(deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId } }))).toMatchObject({ status: 409, message: "Una anulación no se deshace." });
   });
 
   it("un campo contable del abono no se ofrece ni se restaura en crudo", async () => {

@@ -19,7 +19,7 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { destinosDeCorreccion, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE_HISTORICO, siguientesDe, transicion, type EtapaDeal, type PendienteDeal, type PendienteHistorico } from "@/lib/deals/etapas";
 import type { ActorDeDeal } from "@/lib/deals/permiso";
-import { eventosDeshacibles, idDelGrupo, type EventoDeshacible } from "@/lib/deshacer/deshacer";
+import { esAlta, eventosDeshacibles, idDelGrupo, type EventoDeshacible } from "@/lib/deshacer/deshacer";
 import { leerHechos } from "@/lib/deals/mover-etapa";
 import { propiedadesQueLeFaltan, queLeFalta, type RequisitoFaltante } from "@/lib/deals/requisitos";
 import { fechaEfectivaDePago } from "@/lib/deals/pago";
@@ -605,14 +605,13 @@ export async function fichaDeDeal(
     };
     if (existente) {
       existente.campos.push(campo);
-      if (cambio.valorAnterior !== null) existente.accion = "editado";
     } else {
       cambiosAgrupados.set(clave, {
         id: cambio.id,
         fecha: cambio.detectadoEn,
         tipo: "cambio",
         tabla: cambio.tabla,
-        accion: cambio.valorAnterior === null ? "creado" : "editado",
+        accion: "editado",
         campos: [campo],
         porNombre: nombreDe(cambio.userId),
         deshacer: null,
@@ -629,20 +628,13 @@ export async function fichaDeDeal(
     grupos.push(cambio);
     cambiosPorRegistro.set(claveDeRegistro, grupos);
   }
-  for (const grupos of cambiosPorRegistro.values()) {
-    grupos.sort((a, b) => a.fecha.getTime() - b.fecha.getTime());
-    grupos.forEach((grupo, indice) => {
-      grupo.accion = indice === 0 && grupo.campos.every((campo) => campo.valorAnterior === null)
-        ? "creado"
-        : "editado";
-    });
-  }
 
   for (const [claveDeGrupo, evento] of cambiosAgrupados) {
     const filas = cambiosFilas.filter((fila) =>
       [fila.tabla, fila.registroId, fila.detectadoEn.toISOString(), fila.userId ?? ""].join("\u0000") === claveDeGrupo,
     );
     evento.id = idDelGrupo(filas);
+    if (esAlta(filas)) evento.accion = "creado";
     evento.esDeshacer = filas.some((fila) => fila.reversionId != null);
   }
 
