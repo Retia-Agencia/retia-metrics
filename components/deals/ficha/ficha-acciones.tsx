@@ -151,7 +151,7 @@ function DialogoEditar({
 
         <div className="min-w-0 space-y-3">
           {administra ? (
-            <Campo etiqueta="Dueño del deal" ayuda="Reasignar el trabajo de otro es de quien administra.">
+            <Campo etiqueta="Dueño del deal" ayuda="Solo quien administra lo cambia. La cita pendiente pasa también al nuevo dueño.">
               <Select
                 value={ownerId}
                 items={opciones.owners.map((o) => ({ value: o.id, label: o.nombre }))}

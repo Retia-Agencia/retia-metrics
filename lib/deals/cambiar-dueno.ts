@@ -1,5 +1,5 @@
-import { and, eq, isNotNull, sql } from "drizzle-orm";
-import { deals } from "@/lib/db/schema";
+import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { calls, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { editarConRastro } from "@/lib/crm/rastro";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
@@ -45,6 +45,39 @@ export async function cambiarDuenoDeal(
       ...entrada.cambiosAdicionales,
     },
   );
+}
+
+/**
+ * Las citas del deal que siguen sin resultado pasan al closer nuevo; las que ya tienen resultado son historia y no cambian.
+ * Una cita sin closer no se toca: la completa `completarAgendada` o el host de Calendly.
+ */
+export async function pasarCitasPendientes(
+  db: Db,
+  entrada: {
+    dealId: string;
+    closerNuevo: string;
+    actorId: string;
+    etiqueta: string;
+    reversionId?: string;
+    origen: OrigenOperativo;
+  },
+): Promise<void> {
+  const pendientes = await db
+    .select({ id: calls.id })
+    .from(calls)
+    .where(and(
+      eq(calls.dealId, entrada.dealId),
+      eq(calls.resultado, "agendada"),
+      ne(calls.closerUserId, entrada.closerNuevo),
+      vigente(calls),
+    ));
+  for (const { id } of pendientes) {
+    await editarConRastro(
+      { db, tabla: calls, nombreTabla: "calls", actorId: entrada.actorId, etiqueta: entrada.etiqueta, reversionId: entrada.reversionId, origen: entrada.origen },
+      id,
+      { closerUserId: entrada.closerNuevo },
+    );
+  }
 }
 
 /**

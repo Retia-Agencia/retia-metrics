@@ -14,7 +14,7 @@ import { puedeTrabajarDeal, type ActorDeDeal } from "./permiso";
 import { moverEtapa } from "./mover-etapa";
 import { ETAPAS_VENDIDAS } from "./etapas";
 import { congelarValorVendido, esquemaDescuentoUsdOpcional } from "./valor-vendido";
-import { cambiarDuenoDeal } from "./cambiar-dueno";
+import { cambiarDuenoDeal, pasarCitasPendientes } from "./cambiar-dueno";
 
 /**
  * Editar los campos sueltos de un deal (ticket 074, ADR 0042): un deal NO es inmutable.
@@ -149,6 +149,15 @@ export async function editarDeal(
             etiqueta: emailLead,
             origen,
           });
+      if (cambioDueno && ownerUserId !== undefined) {
+        await pasarCitasPendientes(tx, {
+          dealId: deal.id,
+          closerNuevo: ownerUserId,
+          actorId: actor.userId,
+          etiqueta: emailLead,
+          origen,
+        });
+      }
 
       if (cambioDeVenta) {
         const despues = (await saldosDeDeals(tx, [deal.id])).get(deal.id);
