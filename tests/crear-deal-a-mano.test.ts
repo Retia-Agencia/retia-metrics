@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq } from "drizzle-orm";
 import { changeLog, dealEtapaHistorial, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -189,10 +190,39 @@ describe("crear un deal sobre un lead sin deal abierto", () => {
     await db.insert(deals).values({ leadId, programId: programaA, etapa: "cierre_perdido" });
     auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
 
-    const r = await (await acciones()).crearDeal({ programId: programaA, lead: { tipo: "existente", leadId } });
+    const r = await (await acciones()).crearDeal({ programId: programaA, lead: { tipo: "existente", leadId }, parecidosVistos: [leadId] });
 
     expect(r).toMatchObject({ ok: true });
     expect(await dealsDe(leadId)).toHaveLength(2);
+  });
+});
+
+describe("sobre un lead que ya tuvo un deal (ADR 0158)", () => {
+  // Falla si se vuelve a abrir sin avisar un segundo deal de una persona que otro closer ya vendió, si el aviso compara al
+  // lead consigo mismo, o si el rastro del aviso queda fuera del evento de creación y el alta ya no se deshace anulando.
+  it("avisa de quién es sin escribir nada, y al confirmar crea el deal con el aviso en su evento de creación", async () => {
+    const leadId = await nuevoLead(programaA);
+    const [otra] = await db.insert(users).values({ email: "otra@retiagrowth.com", nombre: "Otra Closer", rol: "closer" }).returning();
+    await db.insert(deals).values({ leadId, programId: programaA, etapa: "ganado_completo", ownerUserId: otra.id });
+    auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
+    const antes = await foto();
+
+    const aviso = await (await acciones()).crearDeal({ programId: programaA, lead: { tipo: "existente", leadId } });
+
+    expect(aviso).toMatchObject({ ok: false, status: 409 });
+    const { parecidos } = aviso as { parecidos: { leadId: string; deal: string }[] };
+    expect(parecidos).toEqual([expect.objectContaining({ leadId, deal: expect.stringContaining("Otra Closer") })]);
+    expect(await foto()).toEqual(antes);
+
+    const r = await (await acciones()).crearDeal({
+      programId: programaA, lead: { tipo: "existente", leadId }, parecidosVistos: parecidos.map((p) => p.leadId),
+    });
+
+    expect(r).toMatchObject({ ok: true });
+    const dealId = (r as { dealId: string }).dealId;
+    const eventos = await eventosDeshacibles(db, { userId: closerA, rol: "closer", operaComoCloser: false }, dealId);
+    const conAviso = eventos.filter((evento) => evento.resumen.some((campo) => campo.campo === "parecidos"));
+    expect(conAviso).toEqual([expect.objectContaining({ esCreacion: true, puedeDeshacer: true })]);
   });
 });
 
@@ -214,14 +244,14 @@ describe("sobre un lead con deal abierto", () => {
   });
 
   // Bug (9-dic): ofrecía «Abrir deal» hacia uno de otro dueño, que responde 404.
-  it("si el deal abierto es de otro dueño lo dice y no ofrece el enlace", async () => {
+  it("si el deal abierto es de otro dueño dice de quién es y en qué etapa, y no ofrece el enlace", async () => {
     const leadId = await nuevoLead(programaA);
     await db.insert(deals).values({ leadId, programId: programaA, etapa: "agendado", ownerUserId: developer });
     auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
 
     const r = await (await acciones()).crearDeal({ programId: programaA, lead: { tipo: "existente", leadId } });
 
-    expect(r).toMatchObject({ ok: false, status: 409, error: expect.stringMatching(/otro dueño/) });
+    expect(r).toMatchObject({ ok: false, status: 409, error: expect.stringMatching(/otro dueño \(de dev@retiagrowth\.com, en Agendado\)/) });
     expect(r).not.toHaveProperty("dealExistenteId");
   });
 

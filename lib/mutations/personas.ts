@@ -7,6 +7,7 @@ import { normalizando } from "@/lib/errors-zod";
 import { esViolacionUnica } from "@/lib/db/errores";
 import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { insertarContactosDeAlta } from "@/lib/ingesta/contactos-de-alta";
+import { esquemaParecidosVistos, exigirParecidosVistos, rastroDeParecidos, type Parecido } from "@/lib/leads/parecidos";
 import type { Rol } from "@/lib/auth/roles";
 import { trabajaLeads } from "@/lib/auth/roles";
 import { esDuenoPosible } from "@/lib/deals/duenos";
@@ -44,6 +45,8 @@ export interface Actor {
 export interface ResultadoAltaManual {
   persona: Lead;
   creada: boolean;
+  /** Los parecidos que quien la creó tenía delante; vacío si no se creó. */
+  parecidos: Parecido[];
 }
 
 /** Entrada de `crearPersonaManual`. El correo es obligatorio y se normaliza. */
@@ -52,6 +55,7 @@ const esquemaPersonaManual = z.object({
   correo: z.string().trim().toLowerCase().email("Correo inválido."),
   nombre: z.string().trim().max(120, "Máximo 120 caracteres.").optional(),
   telefono: z.string().trim().max(40, "Máximo 40 caracteres.").optional(),
+  parecidosVistos: esquemaParecidosVistos,
 });
 
 export type EntradaPersonaManual = z.input<typeof esquemaPersonaManual>;
@@ -97,6 +101,9 @@ export async function buscarPersonaPorCorreoDeAlta(db: Db, programId: string, co
  * la persona y `/mi-dia` confirmaba "Persona creada" en los dos casos, asi que un
  * closer que reescribia un nombre sobre un correo ya existente veia un toast verde y
  * se iba creyendo que lo habia guardado. El nombre se descartaba en silencio.
+ *
+ * Si se parece a alguien del programa que no viene en `parecidosVistos`, no crea nada y
+ * lanza `ParecidosSinConfirmar` (ADR 0158).
  */
 export async function crearPersonaManual(
   db: Db,
@@ -126,7 +133,9 @@ export async function crearPersonaManual(
 
     // Dedup: si ya existe, se devuelve sin tocar nada ni escribir bitacora.
     const existente = await leerPorCorreo(db, datos.programId, datos.correo);
-    if (existente) return { persona: existente, creada: false };
+    if (existente) return { persona: existente, creada: false, parecidos: [] };
+
+    const parecidos = await exigirParecidosVistos(db, datos, datos.parecidosVistos);
 
     // El id se genera en codigo para meter el alta y su change_log en el mismo lote.
     const id = crypto.randomUUID();
@@ -172,6 +181,9 @@ export async function crearPersonaManual(
             userId: actor.id,
           }),
         ),
+        ...(parecidos.length > 0
+          ? [rastroDeParecidos(tx as Db, { tabla: "leads", registroId: id, etiqueta, userId: actor.id, origen: opciones.origen }, parecidos)]
+          : []),
       ]);
     } catch (error) {
       // Carrera con otro closer sobre el indice unico (programId, emailNormalizado):
@@ -180,11 +192,11 @@ export async function crearPersonaManual(
         // La creo el OTRO closer, no esta llamada: `creada: false` es correcto y es
         // justo lo que hace que la pantalla no afirme un alta que no hizo.
         const yaCreada = await leerPorCorreo(db, datos.programId, datos.correo);
-        if (yaCreada) return { persona: yaCreada, creada: false };
+        if (yaCreada) return { persona: yaCreada, creada: false, parecidos: [] };
       }
       throw error;
     }
 
-    return { persona: (await leerPersona(db, id))!, creada: true };
+    return { persona: (await leerPersona(db, id))!, creada: true, parecidos };
   });
 }

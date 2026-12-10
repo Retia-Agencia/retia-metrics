@@ -10,8 +10,8 @@ import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { MovimientoRechazado, type RevisionDeMovimiento } from "@/lib/deals/mover-etapa";
 import type { RequisitoFaltante } from "@/lib/deals/requisitos";
-import { crearDealAMano, DealYaAbierto, type ActorDeAlta, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
-import { abreDealPorId } from "@/lib/deals/alcance";
+import { crearDealAMano, DealYaAbierto, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
+import { avisoDeParecido, ParecidosSinConfirmar, type AvisoDeParecido } from "@/lib/leads/parecidos";
 import { esquemaRevisar, revisarMovimientoComo, type EntradaRevisar } from "@/lib/deals/mover-deal";
 import { alcanceDeDeals } from "@/lib/auth/alcance-deals";
 import { programaOperativoPorSlug } from "@/lib/auth/operacion";
@@ -81,8 +81,11 @@ function aResultado(error: unknown): { ok: false; error: string; faltantes: Requ
 
 export type ResultadoCrearDeal =
   | { ok: true; dealId: string; leadCreado: boolean }
-  /** `dealExistenteId`: el deal abierto que ya tiene el lead, para enlazarlo (ticket 140). Ausente si es de otro dueño: no le abriría (ADR 0154). */
-  | { ok: false; error: string; status: number; dealExistenteId?: string };
+  /**
+   * `dealExistenteId`: el deal abierto que ya tiene el lead, para enlazarlo. Ausente si es de otro dueño: no le abriría (ADR 0154).
+   * `parecidos`: no se creó nada; para crear, se reenvían sus `leadId` en `parecidosVistos` (ADR 0158).
+   */
+  | { ok: false; error: string; status: number; dealExistenteId?: string; parecidos?: AvisoDeParecido[] };
 
 /**
  * Crear un deal a mano (ticket 140). La guarda de la ruta es la misma del Kanban; el
@@ -91,19 +94,17 @@ export type ResultadoCrearDeal =
  * VISTA (ticket 028), y el `users.id` de la sesion, nunca del input.
  */
 export async function crearDeal(entrada: EntradaDealAMano): Promise<ResultadoCrearDeal> {
-  let actor: ActorDeAlta | null = null;
   try {
     const session = await requireOperacion();
     const { userId, rol, operaComoCloser } = await actorDe(session);
-    actor = { userId, rol, operaComoCloser };
-    const r = await crearDealAMano(db, actor, entrada);
+    const r = await crearDealAMano(db, { userId, rol, operaComoCloser }, entrada);
     return { ok: true, dealId: r.dealId, leadCreado: r.leadCreado };
   } catch (error) {
-    if (error instanceof DealYaAbierto && actor && !(await abreDealPorId(db, actor, error.dealId))) {
-      return { ok: false, error: "Este lead ya tiene un deal abierto con otro dueño. Pídele a gerencia que te lo asigne.", status: error.status };
-    }
     if (error instanceof DealYaAbierto) {
-      return { ok: false, error: error.message, status: error.status, dealExistenteId: error.dealId };
+      return { ok: false, error: error.message, status: error.status, ...(error.dealId ? { dealExistenteId: error.dealId } : {}) };
+    }
+    if (error instanceof ParecidosSinConfirmar) {
+      return { ok: false, error: error.message, status: error.status, parecidos: error.parecidos.map(avisoDeParecido) };
     }
     if (error instanceof ErrorDeApp) return { ok: false, error: error.message, status: error.status };
     if (error instanceof z.ZodError) {

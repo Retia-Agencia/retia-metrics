@@ -3,8 +3,10 @@ import { eq } from "drizzle-orm";
 import { changeLog, leadContactos, miembrosPrograma, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
+import { ParecidosSinConfirmar } from "@/lib/leads/parecidos";
 import { crearPersonaManual } from "@/lib/mutations/personas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
 /**
@@ -198,6 +200,68 @@ describe("crearPersonaManual", () => {
       { programId: programaA, correo: "x@correo.co" },
     );
     expect(resultado).toMatchObject({ creada: true, persona: { emailNormalizado: "x@correo.co" } });
+  });
+});
+
+describe("crearPersonaManual avisa a quién se parece (ADR 0158)", () => {
+  let n = 0;
+  async function yaEsta(datos: { nombre?: string; telefono?: string; programId?: string }) {
+    const [lead] = await db.insert(leads).values({
+      programId: programaA, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: `ya-esta-${++n}@correo.co`, ...datos,
+    }).returning();
+    return lead.id;
+  }
+  const avisoDe = (error: unknown) => {
+    expect(error).toBeInstanceOf(ParecidosSinConfirmar);
+    return Object.fromEntries((error as ParecidosSinConfirmar).parecidos.map((p) => [p.leadId, p.motivos]));
+  };
+
+  // Falla si el celular se compara con el indicativo puesto o solo contra una de sus dos fuentes, si el nombre distingue
+  // tildes, mayúsculas o espacios, si un nombre de una palabra avisa, si sale un lead de otro programa, o si la lista se recorta y esconde parecidos.
+  it("compara el celular sin indicativo, el correo de contacto y las palabras del nombre, solo en su programa", async () => {
+    const porTelefono = await yaEsta({ telefono: "300 111 2233" });
+    const porContacto = await yaEsta({});
+    const porCorreo = await yaEsta({});
+    await db.insert(leadContactos).values([
+      { leadId: porContacto, programId: programaA, tipo: "telefono", valor: "573001112233" },
+      { leadId: porCorreo, programId: programaA, tipo: "correo", valor: "nueva@correo.co" },
+    ]);
+    const porNombre = await yaEsta({ nombre: " JOSE   NUNEZ Prueba " });
+    const familia = [await yaEsta({ telefono: "3001112233" }), await yaEsta({ telefono: "3001112233" })];
+    await yaEsta({ nombre: "José" });
+    await yaEsta({ nombre: "José Prueba" });
+    await yaEsta({ nombre: "José Núñez", telefono: "3001112233", programId: programaB });
+
+    const error = await crearPersonaManual(db, actorAna(), {
+      programId: programaA, correo: "nueva@correo.co", nombre: "José Núñez", telefono: "+57 300 111 2233",
+    }).catch((e) => e);
+
+    expect(avisoDe(error)).toEqual({
+      [porTelefono]: ["telefono"],
+      [porContacto]: ["telefono"],
+      [porCorreo]: ["correo"],
+      [porNombre]: ["nombre"],
+      ...Object.fromEntries(familia.map((id) => [id, ["telefono"]])),
+    });
+  });
+
+  // Falla si el aviso deja el lead escrito, o si confirmar un parecido sirve para otro que apareció después del aviso.
+  it("sin confirmar no escribe nada, y un parecido nuevo vuelve a avisar", async () => {
+    const entrada = { programId: programaA, correo: "nueva@correo.co", nombre: "Lucía Ejemplo" };
+    const primera = await yaEsta({ nombre: "Lucía Ejemplo Uno" });
+    expect(avisoDe(await crearPersonaManual(db, actorAna(), entrada).catch((e) => e))).toEqual({ [primera]: ["nombre"] });
+
+    const segunda = await yaEsta({ nombre: "Lucía Ejemplo Dos" });
+    const otraVez = await crearPersonaManual(db, actorAna(), { ...entrada, parecidosVistos: [primera] }).catch((e) => e);
+    expect(Object.keys(avisoDe(otraVez)).sort()).toEqual([primera, segunda].sort());
+    expect(await db.select().from(leads)).toHaveLength(2);
+    expect(await db.select().from(changeLog)).toEqual([]);
+
+    const { persona, creada } = await crearPersonaManual(db, actorAna(), { ...entrada, parecidosVistos: [primera, segunda] });
+    expect(creada).toBe(true);
+    expect((await logDe(persona.id)).filter((l) => l.campo === "parecidos")).toEqual([
+      expect.objectContaining({ tabla: "leads", userId: anaUserId, origen: "app" }),
+    ]);
   });
 });
 

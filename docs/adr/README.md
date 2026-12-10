@@ -104,6 +104,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0155](./0155-el-hub-abre-sin-filtro-y-cada-lectura-recibe-el-mismo-filtro.md) | El Hub abre sin filtro de cohorte: la activa solo pone las fechas de «Desde el inicio» y los objetivos; programa, cohorte y SKU viajan juntos a cada lectura (`FiltroDeDeals`), así la cifra y su lista son la misma población; la barra muestra todos sus filtros siempre. Enmienda el 0106 y el 0136 |
 | [0156](./0156-el-filtro-de-cohorte-acepta-varias-y-la-fecha-se-elige-directo.md) | El filtro de cohorte acepta varias en toda pantalla y en el MCP (basta con estar en una); objetivos y metas usan la más reciente de las elegidas; Calls se filtra directo por el día de la llamada. Completa el 0155 y enmienda el 0106 |
 | [0157](./0157-el-lead-que-vuelve-pasa-al-sku-que-vende.md) | Si el lead completa otro formulario o reserva otra cita y el SKU de su deal abierto ya cerró ventas, el sistema lo pasa al SKU predeterminado; con abonos no se toca. Enmienda el 0140 y el 0147 |
+| [0158](./0158-crear-a-mano-avisa-a-quien-se-parece.md) | Crear un lead o un deal a mano avisa a quién se parece y de quién es, y pide confirmar; un enlace que vence no es comprobante y uno repetido en otro deal se confirma |
 
 **Origen y atribución**
 

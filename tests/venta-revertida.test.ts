@@ -36,7 +36,7 @@ const abono = (dealId: string, monto: string) => ({
   fecha: hoyEnBogota(),
   monto,
   plataformaId,
-  comprobanteUrl: "https://drive.google.com/comprobante",
+  comprobanteUrl: `https://drive.google.com/comprobante-${dealId}`,
 });
 
 beforeAll(async () => {

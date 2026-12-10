@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
 import { registrarAbono, type AbonoRegistrado } from "@/lib/deals/abonos";
 import { exigirDealVisible } from "@/lib/deals/alcance";
 import {
@@ -14,7 +15,7 @@ import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
-export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono se registra a mano en la app, donde se adjunta el archivo y se revisa antes de mover el deal.";
+export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono se registra a mano en la app, donde se adjunta el archivo y se revisa antes de mover el deal. Un enlace temporal, como los copiados de WhatsApp o Kapso, se rechaza porque vence.";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -24,8 +25,8 @@ const argumentos = z.object({
   linea_id: z.string().uuid("Línea inválida.").optional(),
   plataforma_id: z.string().uuid("Plataforma inválida."),
   confirmar_sobrepago: z.boolean().optional(),
-  comprobante_url: z.string({ error: MENSAJE_COMPROBANTE_MCP })
-    .url("El comprobante debe ser una URL válida.").max(2000),
+  confirmar_comprobante_repetido: z.boolean().optional(),
+  comprobante_url: esquemaEnlaceComprobante(MENSAJE_COMPROBANTE_MCP).max(2000),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {
@@ -47,6 +48,7 @@ async function ejecutar(
     lineaId: objetivo.datos.linea_id,
     plataformaId: objetivo.datos.plataforma_id,
     confirmarSobrepago: objetivo.datos.confirmar_sobrepago,
+    confirmarComprobanteRepetido: objetivo.datos.confirmar_comprobante_repetido,
     comprobanteUrl: objetivo.datos.comprobante_url,
   }, { origen: "mcp" });
 }
@@ -54,7 +56,7 @@ async function ejecutar(
 export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = {
   clave: "registrar_abono",
   titulo: "Registrar abono",
-  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. ${MENSAJE_COMPROBANTE_MCP}`,
+  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. confirmar_comprobante_repetido: true lo registra aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. ${MENSAJE_COMPROBANTE_MCP}`,
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
@@ -97,6 +99,7 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
             datos.nota && `nota ${entreComillas(datos.nota)}`,
             `comprobante ${datos.comprobante_url}`,
             datos.confirmar_sobrepago && "con el sobrepago confirmado",
+            prueba.ok && prueba.resultado.resultado.repetidoDe && `con el comprobante repetido confirmado: ya está en el deal de ${prueba.resultado.resultado.repetidoDe}`,
           ], ", "),
           prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
           etapa && `etapa ${etapa}`,

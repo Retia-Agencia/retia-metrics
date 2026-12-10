@@ -143,6 +143,10 @@ pantalla (origen `mcp` en el rastro) y ninguna se deshace en un paso:
 y `marcar_novedad_vista` (solo las novedades propias: `ubicar` recibe a quien actúa y la de otra persona responde «No existe esa novedad» desde preparar, además de que la escritura filtra por usuario; «abrir» en la app es esta acción más navegar, y en el MCP la vista previa
 trae el `deal_id` para `ficha_de_deal`). `crear_deal` y `crear_persona` salen de la decisión de «fuera por ahora» del 386.
 
+**Parecidos (ADR 0158).** `crear_persona`, `crear_deal` y `crear_deal_desde_suelta` dicen en la vista previa a quién se parece la persona, de
+quién es y por qué. No hay argumento para saltarlo: el sí a esa vista previa es la confirmación, y si aparece otro parecido
+antes del sí hay que volver a preparar.
+
 **Configuración, tanda 1 (386, 8-dic: objetivos y umbrales).** Cuatro acciones, cada una con la misma función de `lib/catalogo/` que su
 pantalla (Programa › Objetivos y Programa › Ventas › Alertas por persistencia) y rastro en `change_log` con origen `mcp` (el molde de catálogo
 recibe el origen como último parámetro, por defecto `app`; el catálogo y sus reglas no cambian). Ninguna se deshace en un paso.
@@ -202,6 +206,10 @@ corrige la afirmación de D3 de que toda escritura se deshace.
 **Decisión de Mani del 13-nov:** sin enlace del comprobante el abono se registra en la app,
 donde se adjunta el archivo y se revisa antes de mover el deal. Por eso `comprobante_url` es
 obligatorio solo en `registrar_abono` del MCP; no cambia la regla de la app.
+
+**Enlaces que vencen y comprobantes repetidos (ADR 0158).** `registrar_abono` y `pegar_comprobante` rechazan un enlace firmado que
+vence. Si el comprobante ya está en otro deal del programa, la vista previa dice en cuál y no se aplica hasta volver a prepararla con
+`confirmar_comprobante_repetido: true`.
 
 `marcar_fallida` y `asignar_llamada_suelta` entran como en la app. La vista previa avisa solo si
 la operación tocará Calendly. La escritura del CRM se confirma primero y la cancelación en

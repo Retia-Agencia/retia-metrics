@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
+import { pegarComprobante } from "@/lib/deals/abonos";
 import { deshacerEvento, eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
@@ -303,6 +304,26 @@ describe("deshacer cambios", () => {
     const e = await error(deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId } }));
     expect(e).toMatchObject({ status: 409, message: "Un pago mal registrado se deshace anulando el abono." });
     expect((await db.select({ monto: abonos.monto }).from(abonos).where(eq(abonos.id, abonoId)))[0].monto).toBe("400.00");
+  });
+
+  // Falla si el aviso confirmado que acompaña al comprobante bloquea deshacerlo: el botón se ofrecía y respondía con error.
+  it("un comprobante repetido que se confirmó se puede deshacer sin anular el abono", async () => {
+    const comprobanteUrl = "https://drive.google.com/pago-compartido";
+    const [otroLead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "otro@correo.co" }).returning();
+    const [otroDeal] = await db.insert(deals).values({ leadId: otroLead.id, programId, ownerUserId: dueno, etapa: "atendido" }).returning();
+    const otraLinea = await lineaConCupoDePrueba(db, otroDeal.id);
+    await db.insert(abonos).values({ dealId: otroDeal.id, lineaId: otraLinea.id, programId, fecha: "2026-11-03", monto: "300", registradoPorUserId: dueno, comprobanteUrl });
+    const dealId = await deal();
+    const linea = await lineaConCupoDePrueba(db, dealId);
+    const abonoId = await crearConRastro(
+      { db, tabla: abonos, nombreTabla: "abonos", actorId: autor, etiqueta: "Lead" },
+      { dealId, lineaId: linea.id, programId, fecha: "2026-11-03", monto: "300", moneda: "USD", registradoPorUserId: autor },
+    );
+    await pegarComprobante(db, actor(autor), { abonoId, comprobanteUrl, confirmarComprobanteRepetido: true });
+
+    await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: await evento("abonos", abonoId, "comprobanteUrl") } });
+
+    expect((await db.select().from(abonos).where(eq(abonos.id, abonoId)))[0]).toMatchObject({ comprobanteUrl: null, anuladoEn: null });
   });
 
   it("Calendly no restaura su hora; una llamada CRM sí", async () => {

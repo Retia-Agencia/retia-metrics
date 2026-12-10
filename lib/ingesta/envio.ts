@@ -1,3 +1,4 @@
+import { sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { Calificacion } from "./calificacion";
 import { estadoDesdeTexto } from "./estado";
 import { parsearFecha } from "./fecha-de-celda";
@@ -150,6 +151,16 @@ const DIGITOS_MINIMOS_TELEFONO = 7;
 export function normalizarTelefono(v: unknown): string | null {
   const digitos = String(v ?? "").replace(/\D/g, "");
   return digitos.length >= DIGITOS_MINIMOS_TELEFONO ? digitos : null;
+}
+
+/** El teléfono (ya en dígitos) sin su indicativo: `57300…` y `300…` son el mismo celular. */
+export function ultimosDiezDigitos(telefono: string): string {
+  return telefono.slice(-10);
+}
+
+/** Gemela SQL de `ultimosDiezDigitos`; quita lo que no es dígito porque `leads.telefono` guarda el texto tal como llegó. */
+export function ultimosDiezDigitosSql(telefono: SQLWrapper): SQL<string> {
+  return sql<string>`right(regexp_replace(${telefono}, '[^0-9]', '', 'g'), 10)`;
 }
 
 export function limpiar(v: unknown): string | null {

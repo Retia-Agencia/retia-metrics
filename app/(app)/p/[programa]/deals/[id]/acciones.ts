@@ -16,6 +16,8 @@ import { etapaDealEnum } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { abonoVigenteConDeal, adjuntarComprobante, registrarAbono, pegarComprobante, cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
+import { ComprobanteRepetidoError } from "@/lib/abonos/comprobante-repetido";
+import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
 import { almacenDeArchivos, confirmarArchivo, pedirSubida, verificarArchivo } from "@/lib/archivos";
 import { MAX_BYTES, TIPOS_PERMITIDOS } from "@/lib/archivos/reglas";
 import { puedeTrabajarDeal } from "@/lib/deals/permiso";
@@ -62,7 +64,7 @@ import { rutaDelCatalogoDeSkus } from "@/lib/programas/rutas";
  * - Mover de etapa NO esta aqui: pasa por `moverEtapa()` (ADR 0037).
  */
 
-export type ResultadoFicha<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string; dealId?: string };
+export type ResultadoFicha<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string; dealId?: string; comprobanteRepetido?: true };
 
 interface Contexto {
   session: Session;
@@ -98,7 +100,8 @@ async function exigirAbonoVisible(ctx: Contexto, abonoId: string): Promise<void>
   await exigirAbonoVisibleEnLib(db, ctx.actor, abonoId, ctx.puerta);
 }
 
-function aError(error: unknown): { ok: false; error: string; dealId?: string } {
+function aError(error: unknown): { ok: false; error: string; dealId?: string; comprobanteRepetido?: true } {
+  if (error instanceof ComprobanteRepetidoError) return { ok: false, error: error.message, comprobanteRepetido: true };
   if (error instanceof EnvioConDealVigenteError) return { ok: false, error: error.message, dealId: error.dealId };
   if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
   console.error("[ficha-deal] error no controlado", error);
@@ -295,9 +298,10 @@ const esquemaHecho = z.discriminatedUnion("tipo", [
     monto: z.string(),
     moneda: z.literal("USD"),
     plataformaId: plataformaObligatoria(),
-    comprobanteUrl: textoOpcional(z.string().url("El comprobante debe ser una URL válida.")),
+    comprobanteUrl: textoOpcional(esquemaEnlaceComprobante()),
     archivoId: textoOpcional(id("Archivo inválido.")),
     confirmarSobrepago: z.boolean().optional(),
+    confirmarComprobanteRepetido: z.boolean().optional(),
   }),
 ]);
 
@@ -478,9 +482,10 @@ const esquemaAbonoAccion = z.object({
   monto: z.string(),
   moneda: z.literal("USD").default("USD"),
   plataformaId: plataformaObligatoria(),
-  comprobanteUrl: textoOpcional(z.string().url("El comprobante debe ser una URL válida.")),
+  comprobanteUrl: textoOpcional(esquemaEnlaceComprobante()),
   archivoId: textoOpcional(id("Archivo inválido.")),
   confirmarSobrepago: z.boolean().optional(),
+  confirmarComprobanteRepetido: z.boolean().optional(),
 });
 export type EntradaAbono = z.input<typeof esquemaAbonoAccion>;
 
@@ -570,8 +575,9 @@ export async function crearPlataformaParaAbonoAccion(
 
 const esquemaComprobanteAccion = z.object({
   abonoId: id("Abono inválido."),
-  comprobanteUrl: z.string().url("El comprobante debe ser una URL válida."),
+  comprobanteUrl: esquemaEnlaceComprobante(),
   motivo: z.string().max(500).optional(),
+  confirmarComprobanteRepetido: z.boolean().optional(),
 });
 export type EntradaPegarComprobante = z.input<typeof esquemaComprobanteAccion>;
 
@@ -615,6 +621,7 @@ const esquemaConfirmarComprobanteAccion = z.object({
   abonoId: id("Abono inválido."),
   archivoId: id("Archivo inválido."),
   motivo: z.string().max(500).optional(),
+  confirmarComprobanteRepetido: z.boolean().optional(),
 });
 export type EntradaConfirmarComprobante = z.input<typeof esquemaConfirmarComprobanteAccion>;
 

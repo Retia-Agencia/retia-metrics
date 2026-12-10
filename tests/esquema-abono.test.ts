@@ -50,6 +50,34 @@ describe("esquema del abono", () => {
     expect(() => esquemaAbono.parse({ ...base, monto: "abc" })).toThrow();
   });
 
+  // Falla si un enlace firmado que vence se guarda como comprobante: a la hora el soporte del pago ya no existe.
+  it("rechaza el enlace temporal de cada almacén", () => {
+    for (const comprobanteUrl of [
+      "https://cubo.example.test/pago.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600",
+      "https://cubo.example.test/pago.png?x-amz-signature=abc",
+      "https://almacen.example.test/pago.png?X-Goog-Expires=900",
+      "https://almacen.example.test/pago.png?X-Goog-Signature=abc",
+      "https://cdn.example.test/pago.png?Expires=1790000000&Signature=abc&Key-Pair-Id=K1",
+      "https://cuenta.example.test/pago.png?sv=2024-01-01&se=2026-12-10T10%3A00Z&sig=abc",
+      "https://medios.example.test/v/pago.jpg?oh=abc&oe=6790ABCD",
+      "https://base.example.test/storage/v1/object/sign/comprobantes/pago.png?token=abc",
+    ]) {
+      expect(esquemaAbono.safeParse({ ...base, comprobanteUrl }).error?.issues[0].message, comprobanteUrl).toContain("vence");
+    }
+  });
+
+  // Falla si el detector se pasa de estricto y deja sin registrar ventas con un enlace de Drive o Dropbox, que no vence.
+  it("acepta un enlace permanente aunque traiga parámetros parecidos a los de una firma", () => {
+    for (const comprobanteUrl of [
+      "https://drive.google.com/file/d/abc/view?usp=sharing",
+      "https://www.dropbox.com/scl/fi/abc/pago.png?rlkey=abc&st=def&dl=0",
+      "https://archivos.example.test/pago.png?expires=nunca",
+      "https://archivos.example.test/pago.png?token=abc",
+    ]) {
+      expect(esquemaAbono.safeParse({ ...base, comprobanteUrl }).success, comprobanteUrl).toBe(true);
+    }
+  });
+
   it("rechaza un dealId que no es uuid", () => {
     expect(() => esquemaAbono.parse({ ...base, dealId: "no-es-uuid" })).toThrow();
   });

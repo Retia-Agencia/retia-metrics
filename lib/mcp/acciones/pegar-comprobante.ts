@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
+import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
 import { pegarComprobante } from "@/lib/deals/abonos";
 import { exigirAbonoVisible } from "@/lib/deals/alcance";
 import {
@@ -16,14 +17,16 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   abono_id: z.string().uuid("Abono inválido."),
-  comprobante_url: z.string().url("El comprobante debe ser una URL válida.").max(2000),
+  comprobante_url: esquemaEnlaceComprobante().max(2000),
   motivo: z.string().max(500).optional(),
+  confirmar_comprobante_repetido: z.boolean().optional(),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {
   abonoId: string;
   comprobanteUrl: string;
   motivo?: string;
+  confirmarComprobanteRepetido?: boolean;
 }
 
 async function ejecutar(
@@ -33,12 +36,13 @@ async function ejecutar(
 ) {
   const abono = await exigirAbonoVisible(db, actor, objetivo.abonoId);
   if (abono.dealId !== objetivo.id) throw new ErrorDeApp("No existe ese abono en el deal.", 404);
-  await pegarComprobante(db, actor, {
+  const { repetidoDe } = await pegarComprobante(db, actor, {
     abonoId: objetivo.abonoId,
     comprobanteUrl: objetivo.comprobanteUrl,
     motivo: objetivo.motivo,
+    confirmarComprobanteRepetido: objetivo.confirmarComprobanteRepetido,
   }, { origen: "mcp" });
-  return estadoParaAccionAbono(db, objetivo.abonoId);
+  return { abono: await estadoParaAccionAbono(db, objetivo.abonoId), repetidoDe };
 }
 
 const tieneComprobante = (abono: { comprobanteUrl: string | null; comprobanteArchivoId: string | null } | null) =>
@@ -47,7 +51,7 @@ const tieneComprobante = (abono: { comprobanteUrl: string | null; comprobanteArc
 export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
   clave: "pegar_comprobante",
   titulo: "Pegar enlace del comprobante",
-  cuandoUsarla: "Cuando un abono ya registrado necesita el enlace de su comprobante (comprobante tardío). No cambia la caja ni la etapa del deal. Si el abono ya tenía comprobante, motivo es obligatorio para reemplazarlo. El MCP no sube archivos: solo recibe el enlace.",
+  cuandoUsarla: "Cuando un abono ya registrado necesita el enlace de su comprobante (comprobante tardío). No cambia la caja ni la etapa del deal. Si el abono ya tenía comprobante, motivo es obligatorio para reemplazarlo. confirmar_comprobante_repetido: true lo guarda aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. El MCP no sube archivos: solo recibe el enlace. Un enlace temporal, como los copiados de WhatsApp o Kapso, se rechaza porque vence: la imagen se sube en la app.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
@@ -60,6 +64,7 @@ export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
     abonoId: entrada.abono_id,
     comprobanteUrl: entrada.comprobante_url,
     motivo: entrada.motivo,
+    confirmarComprobanteRepetido: entrada.confirmar_comprobante_repetido,
   }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
@@ -70,13 +75,14 @@ export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
     return {
       antes: deal && abono ? { etapa: deal.etapa, tiene_comprobante: tieneComprobante(abono) } : null,
-      despues: prueba.ok ? { etapa: deal?.etapa, tiene_comprobante: tieneComprobante(prueba.resultado) } : null,
+      despues: prueba.ok ? { etapa: deal?.etapa, tiene_comprobante: tieneComprobante(prueba.resultado.abono) } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([
           `${abono && tieneComprobante(abono) ? "reemplazar" : "pegar"} el comprobante del abono por ${objetivo.comprobanteUrl}`,
           objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`,
+          prueba.ok && prueba.resultado.repetidoDe && `con el comprobante repetido confirmado: ya está en el deal de ${prueba.resultado.repetidoDe}`,
         ], ", "),
       },
     };

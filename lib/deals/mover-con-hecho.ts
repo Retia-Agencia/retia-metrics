@@ -208,6 +208,7 @@ export async function moverConHecho(
         comprobanteUrl: entrada.hecho.comprobanteUrl,
         archivo: entrada.hecho.archivo,
         confirmarSobrepago: entrada.hecho.confirmarSobrepago,
+        confirmarComprobanteRepetido: entrada.hecho.confirmarComprobanteRepetido,
       });
     }
 

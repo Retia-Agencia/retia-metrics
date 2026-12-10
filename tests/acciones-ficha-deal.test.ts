@@ -127,6 +127,29 @@ async function deal(dealId: string) {
 
 const acciones = () => import("@/app/(app)/p/[programa]/deals/[id]/acciones");
 
+// Falla si la acción pierde la marca `comprobanteRepetido`: el diálogo mostraría un error suelto, sin forma de confirmar, y el pago no entraría.
+it("registrar un abono con un comprobante de otro deal vuelve marcado para confirmarlo, y confirmado entra", async () => {
+  const [cohorte] = await insertarCiclosDePrueba(db, {
+    programId: programaA, codigo: "C1", metaCupos: 10,
+    fechaInicioClases: "2026-10-01", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30",
+  });
+  await skuVirtualDePrueba(db, cohorte.id);
+  const [plataforma] = await db.insert(plataformasPago).values({ nombre: "Plataforma repetido" }).returning();
+  auth.mockResolvedValue(sesion(closerA, "closer", "Maru"));
+  const entrada = async () => {
+    const dealId = await nuevoDeal(programaA, closerA);
+    await db.update(deals).set({ cohortId: cohorte.id, valorVendidoUsd: "1000" }).where(eq(deals.id, dealId));
+    const linea = await lineaConCupoDePrueba(db, dealId);
+    return { dealId, lineaId: linea.id, fecha: "2026-09-28", monto: "300", plataformaId: plataforma.id, comprobanteUrl: "https://drive.google.com/compartido" };
+  };
+  const { registrarAbonoAccion } = await acciones();
+
+  expect(await registrarAbonoAccion(await entrada())).toMatchObject({ ok: true });
+  const repetida = await entrada();
+  expect(await registrarAbonoAccion(repetida)).toMatchObject({ ok: false, comprobanteRepetido: true });
+  expect(await registrarAbonoAccion({ ...repetida, confirmarComprobanteRepetido: true })).toMatchObject({ ok: true });
+});
+
 describe("crear plataforma desde el flujo de abono", () => {
   it("un closer con membresia la crea y vincula al programa del deal", async () => {
     const dealId = await nuevoDeal(programaA, closerA);

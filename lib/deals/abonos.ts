@@ -8,6 +8,8 @@ import { fecha, monto, usd } from "@/lib/format";
 import { normalizando } from "@/lib/errors-zod";
 import { trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { esquemaAbono } from "@/lib/abonos/esquema";
+import { dejarRastroDeRepetido, exigirComprobanteSinRepetir } from "@/lib/abonos/comprobante-repetido";
+import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
 import { exigirPlataformaActiva } from "@/lib/abonos/plataforma";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { saldosDeLineas } from "@/lib/queries/saldo";
@@ -58,6 +60,7 @@ type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> 
 
 const esquemaRegistrarAbono = esquemaAbono.omit({ programId: true }).extend({
   confirmarSobrepago: z.boolean().optional().default(false),
+  confirmarComprobanteRepetido: z.boolean().optional().default(false),
 });
 export type DatosRegistrarAbono = z.input<typeof esquemaRegistrarAbono> & {
   archivo?: ArchivoVerificado;
@@ -78,12 +81,15 @@ export interface AbonoRegistrado {
    * `null` si no se asignó nada porque ya tenía una.
    */
   cohorteAsignada: string | null;
+  /** De quién es el otro deal con este mismo comprobante, si se confirmó repetido. */
+  repetidoDe: string | null;
 }
 
 const esquemaPegarComprobante = z.object({
   abonoId: z.string().uuid("El abono no es válido."),
-  comprobanteUrl: z.string().url("El comprobante debe ser una URL válida."),
+  comprobanteUrl: esquemaEnlaceComprobante(),
   motivo: z.string().trim().max(500).optional().transform((v) => v || null),
+  confirmarComprobanteRepetido: z.boolean().optional().default(false),
 });
 export type DatosPegarComprobante = z.input<typeof esquemaPegarComprobante>;
 
@@ -91,6 +97,7 @@ const esquemaAdjuntarComprobante = z.object({
   abonoId: z.string().uuid("El abono no es válido."),
   archivoId: z.string().uuid("El archivo no es válido."),
   motivo: z.string().trim().max(500).optional().transform((v) => v || null),
+  confirmarComprobanteRepetido: z.boolean().optional().default(false),
 });
 export type DatosAdjuntarComprobante = z.input<typeof esquemaAdjuntarComprobante>;
 
@@ -175,7 +182,7 @@ async function exigirArchivoDelAbono(
   archivoId: string,
   programId: string,
   exigirListo: boolean,
-): Promise<void> {
+): Promise<typeof archivos.$inferSelect> {
   const [archivo] = await tx.select().from(archivos).where(eq(archivos.id, archivoId));
   if (!archivo || (exigirListo && archivo.estado !== "listo")) {
     throw new ErrorDeApp("El archivo no está listo para adjuntarse.", 422);
@@ -186,6 +193,7 @@ async function exigirArchivoDelAbono(
   if (archivo.subidoPorUserId !== actorId) {
     throw new ErrorDeApp("No puedes adjuntar un archivo subido por otra persona.", 403);
   }
+  return archivo;
 }
 
 export async function registrarAbono(
@@ -253,6 +261,13 @@ export async function registrarAbono(
         await exigirArchivoDelAbono(tx, actor.userId, archivo.archivoId, deal.programId, false);
         await marcarListo(tx, archivo);
       }
+      const repetidoDe = await exigirComprobanteSinRepetir(tx, {
+        programId: deal.programId,
+        dealId: deal.id,
+        url: entrada.comprobanteUrl,
+        sha256: archivo?.sha256,
+        confirmado: entrada.confirmarComprobanteRepetido,
+      });
 
       const abonoId = await crearConRastro(
         { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
@@ -286,6 +301,11 @@ export async function registrarAbono(
           userId: actor.userId,
         });
       }
+      if (repetidoDe) {
+        await dejarRastroDeRepetido(tx, {
+          abonoId, etiqueta: emailLead, deQuien: repetidoDe, actorId: actor.userId, origen: opciones.origen,
+        });
+      }
       await congelarComisionDeLineas(tx, deal.id, {
         actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen,
       });
@@ -294,7 +314,7 @@ export async function registrarAbono(
       });
       const { saldo, destino } = await destinoDespuesDelAbono(tx, deal.id);
 
-      if (deal.etapa === destino) return { abonoId, etapa: deal.etapa, movioElDeal: false, saldo, cohorteAsignada };
+      if (deal.etapa === destino) return { abonoId, etapa: deal.etapa, movioElDeal: false, saldo, cohorteAsignada, repetidoDe };
       if (!aceptaAbono(deal.etapa) || !transicion(deal.etapa, destino)) {
         // Desde una etapa sin flecha de pago se rechaza el abono y se deshace la transaccion.
         throw new ErrorDeApp(
@@ -310,7 +330,7 @@ export async function registrarAbono(
         actor: { tipo: "sistema" },
         origen: opciones.origen ?? "app",
       });
-      return { abonoId, etapa: destino, movioElDeal: true, saldo, cohorteAsignada };
+      return { abonoId, etapa: destino, movioElDeal: true, saldo, cohorteAsignada, repetidoDe };
     });
   });
 }
@@ -321,10 +341,10 @@ export async function pegarComprobante(
   actor: ActorDeAbono,
   datos: DatosPegarComprobante,
   opciones: { origen?: OrigenOperativo } = {},
-): Promise<void> {
+): Promise<{ repetidoDe: string | null }> {
   return normalizando(async () => {
     const entrada = esquemaPegarComprobante.parse(datos);
-    await (db as unknown as Transaccion).transaction(async (tx) => {
+    return (db as unknown as Transaccion).transaction(async (tx) => {
       const [referencia] = await tx
         .select({
           dealId: abonos.dealId,
@@ -347,11 +367,22 @@ export async function pegarComprobante(
       if (reemplazo && !entrada.motivo) {
         throw new ErrorDeApp("El motivo es obligatorio para reemplazar el comprobante.", 422);
       }
+      const repetidoDe = await exigirComprobanteSinRepetir(tx, {
+        programId: deal.programId,
+        dealId: deal.id,
+        url: entrada.comprobanteUrl,
+        confirmado: entrada.confirmarComprobanteRepetido,
+      });
       const editado = await editarConRastro(
         { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },
         entrada.abonoId,
         { comprobanteUrl: entrada.comprobanteUrl, comprobanteArchivoId: null },
       );
+      if (editado && repetidoDe) {
+        await dejarRastroDeRepetido(tx, {
+          abonoId: entrada.abonoId, etiqueta: emailLead, deQuien: repetidoDe, actorId: actor.userId, origen: opciones.origen,
+        });
+      }
       if (editado && reemplazo) {
         await dejarNotaDelActor(
           tx,
@@ -371,6 +402,7 @@ export async function pegarComprobante(
           opciones.origen ?? "app",
         );
       }
+      return { repetidoDe };
     });
   });
 }
@@ -409,13 +441,22 @@ export async function adjuntarComprobante(
         throw new ErrorDeApp("El motivo es obligatorio para reemplazar el comprobante.", 422);
       }
 
-      await exigirArchivoDelAbono(tx, actor.userId, entrada.archivoId, referencia.programId, true);
+      const archivo = await exigirArchivoDelAbono(tx, actor.userId, entrada.archivoId, referencia.programId, true);
+      const repetidoDe = await exigirComprobanteSinRepetir(tx, {
+        programId: referencia.programId,
+        dealId: deal.id,
+        sha256: archivo.sha256,
+        confirmado: entrada.confirmarComprobanteRepetido,
+      });
 
       const editado = await editarConRastro(
         { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead },
         entrada.abonoId,
         { comprobanteArchivoId: entrada.archivoId, comprobanteUrl: null },
       );
+      if (editado && repetidoDe) {
+        await dejarRastroDeRepetido(tx, { abonoId: entrada.abonoId, etiqueta: emailLead, deQuien: repetidoDe, actorId: actor.userId });
+      }
       if (editado && reemplazo) {
         await dejarNotaDelActor(
           tx,

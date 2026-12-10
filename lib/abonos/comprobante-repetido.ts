@@ -1,0 +1,73 @@
+import { and, asc, eq, ne, or, sql } from "drizzle-orm";
+import { abonos, archivos, changeLog, deals, leads, users } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
+import { ErrorDeApp } from "@/lib/errors";
+import { vigente } from "@/lib/queries/vigente";
+
+/** El comprobante ya respalda un pago de otro deal; quien lo registra puede confirmarlo. */
+export class ComprobanteRepetidoError extends ErrorDeApp {
+  constructor(deQuien: string) {
+    super(`Este comprobante ya está en el deal de ${deQuien}. Revisa que no sea el mismo pago; si está bien, confírmalo para guardarlo de todos modos.`, 422);
+  }
+}
+
+/**
+ * Rechaza un comprobante que ya está en otro deal del MISMO programa, salvo que venga confirmado; entonces devuelve de
+ * quién es, para el rastro. En el mismo deal es normal: un pago repartido en varias líneas.
+ * shortcut: avisa pero no garantiza (dos registros simultáneos no se ven), la garantía va en la base si pasa a ser prohibición.
+ */
+export async function exigirComprobanteSinRepetir(tx: Db, entrada: {
+  programId: string;
+  dealId: string;
+  url?: string;
+  sha256?: string | null;
+  confirmado: boolean;
+}): Promise<string | null> {
+  const mismoComprobante = or(
+    entrada.url ? eq(sql`trim(${abonos.comprobanteUrl})`, entrada.url) : undefined,
+    entrada.sha256 ? eq(archivos.sha256, entrada.sha256) : undefined,
+  );
+  if (!mismoComprobante) return null;
+  const [otro] = await tx
+    .select({ lead: leads.nombre, correo: leads.emailNormalizado, dueno: users.nombre, correoDelDueno: users.email })
+    .from(abonos)
+    .innerJoin(deals, eq(deals.id, abonos.dealId))
+    .innerJoin(leads, eq(leads.id, deals.leadId))
+    .leftJoin(users, eq(users.id, deals.ownerUserId))
+    .leftJoin(archivos, eq(archivos.id, abonos.comprobanteArchivoId))
+    .where(and(
+      eq(abonos.programId, entrada.programId),
+      ne(abonos.dealId, entrada.dealId),
+      vigente(abonos),
+      vigente(deals),
+      mismoComprobante,
+    ))
+    .orderBy(asc(abonos.createdAt))
+    .limit(1);
+  if (!otro) return null;
+  const dueno = otro.dueno ?? otro.correoDelDueno;
+  const deQuien = `${otro.lead?.trim() || otro.correo}${dueno ? ` (dueño: ${dueno})` : ""}`;
+  if (!entrada.confirmado) throw new ComprobanteRepetidoError(deQuien);
+  return deQuien;
+}
+
+export async function dejarRastroDeRepetido(tx: Db, entrada: {
+  abonoId: string;
+  etiqueta: string;
+  deQuien: string;
+  actorId: string;
+  origen?: OrigenOperativo;
+}): Promise<void> {
+  await tx.insert(changeLog).values({
+    tabla: "abonos",
+    registroId: entrada.abonoId,
+    etiqueta: entrada.etiqueta,
+    campo: "comprobante_repetido",
+    // Con un valor anterior, el alta del abono dejaría de leerse como alta y no se podría deshacer.
+    valorAnterior: null,
+    valorNuevo: `Comprobante repetido confirmado: ya estaba en el deal de ${entrada.deQuien}.`,
+    origen: entrada.origen ?? "app",
+    userId: entrada.actorId,
+  });
+}
