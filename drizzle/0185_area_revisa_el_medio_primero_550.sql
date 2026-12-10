@@ -1,6 +1,6 @@
 SET lock_timeout = '5s';--> statement-breakpoint
--- 0185 (ticket 550): mira primero si el medio ya es pago, que es comparar un texto, y busca en el árbol de anuncios solo si hace
--- falta. Las dos respuestas son 'paid', así que el área de cada envío no cambia. No toca datos, y conserva los permisos y la dueña.
+-- Comparar el medio cuesta menos que buscar en el árbol de anuncios, y las dos respuestas son 'paid': el orden no cambia el área.
+-- CREATE OR REPLACE conserva los permisos y la dueña.
 CREATE OR REPLACE FUNCTION crm_definicion.utm_area(source text, medium text, programa uuid, utm_id text, respuestas jsonb) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   SELECT CASE
