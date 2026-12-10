@@ -4,11 +4,8 @@ import * as esquema from "@/lib/db/schema";
 import { REGISTRO as REGLAS_DE_DESHACER, type ReglaDeCampo, type TablaDeshacible } from "@/lib/deshacer/registro";
 
 /**
- * Qué es cada columna de cada tabla del schema (ADR 0119 punto 11): si se lee, si se cambia y con qué. Es una sola
- * responsabilidad, un registro; pasa de 600 líneas porque lleva una entrada por columna y las tablas no se parten.
- *
- * Es exhaustivo por tipo en las dos direcciones: una tabla o columna nueva sin clase no compila, y una entrada de una
- * columna que ya no existe tampoco. Las claves son las del schema de Drizzle; `nombre` es el de la base.
+ * Qué es cada columna de cada tabla del schema (ADR 0119 punto 11). Una sola responsabilidad: un registro exhaustivo por
+ * tipo; pasa de 600 líneas porque lleva una entrada por columna. Las claves son las de Drizzle; `nombre` es el de la base.
  */
 
 /** De quién es cada fila de la tabla. */
@@ -17,18 +14,14 @@ export type FilasDeTabla = "programa" | "dueno" | "propia" | "global" | "develop
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
 export type TicketDeAccion = 546 | 547 | 548;
 
-type Directa = { clase: "directa"; razon?: string };
-type PorAccion = { clase: "accion"; acciones: readonly string[]; razon?: string };
-type PorHacer = { clase: "accion"; ticket: TicketDeAccion; razon?: string };
+type Directa = { clase: "directa" };
+type PorAccion = { clase: "accion"; acciones: readonly [string, ...string[]] };
+type PorHacer = { clase: "accion"; ticket: TicketDeAccion };
 type Fija = { clase: "fija"; razon: string };
 type Secreta = { clase: "secreta" };
-type SinUso = { clase: "sin_uso"; razon?: string };
+type SinUso = { clase: "sin_uso" };
 
 export type ColumnaClasificada = Directa | PorAccion | PorHacer | Fija | Secreta | SinUso;
-
-type NombreSensible = "secret" | "hash" | "token";
-/** Una columna que parece secreta y no lo es dice por qué, o no compila. */
-type ConRazonEscrita = Secreta | Fija | (Exclude<ColumnaClasificada, Secreta | Fija> & { razon: string });
 
 type TablasDelEsquema = {
   [K in keyof typeof esquema as (typeof esquema)[K] extends PgTable ? K : never]: (typeof esquema)[K];
@@ -38,9 +31,7 @@ type Clasificacion = {
   [T in keyof TablasDelEsquema]: {
     filas: FilasDeTabla;
     columnas: {
-      [C in keyof TablasDelEsquema[T]["$inferSelect"] & string]: Lowercase<C> extends `${string}${NombreSensible}${string}`
-        ? ConRazonEscrita
-        : ColumnaClasificada;
+      [C in keyof TablasDelEsquema[T]["$inferSelect"] & string]: ColumnaClasificada;
     };
   };
 };
@@ -48,7 +39,7 @@ type Clasificacion = {
 const DIRECTA: Directa = { clase: "directa" };
 const SECRETA: Secreta = { clase: "secreta" };
 const SIN_USO: SinUso = { clase: "sin_uso" };
-const accion = (...acciones: string[]): PorAccion => ({ clase: "accion", acciones });
+const accion = (...acciones: [string, ...string[]]): PorAccion => ({ clase: "accion", acciones });
 const porHacer = (ticket: TicketDeAccion): PorHacer => ({ clase: "accion", ticket });
 const fija = (razon: string): Fija => ({ clase: "fija", razon });
 
@@ -424,7 +415,7 @@ export const COLUMNAS = {
     },
   },
   users: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       id: fija(RAZON.identidad), email: fija(RAZON.acceso), nombre: fija(RAZON.acceso), rol: fija(RAZON.acceso),
       closerId: fija(RAZON.une), operaComoCloser: fija(RAZON.acceso), activo: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
@@ -438,7 +429,7 @@ export const COLUMNAS = {
     },
   },
   usuariosWhatsapp: {
-    filas: "propia",
+    filas: "programa",
     columnas: {
       id: fija(RAZON.identidad), userId: fija(RAZON.une), telefono: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
     },
@@ -577,7 +568,7 @@ export const COLUMNAS = {
     },
   },
   candidatos: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       id: SIN_USO, creadorId: SIN_USO, tematicaId: SIN_USO, externalId: SIN_USO, titulo: SIN_USO, guion: SIN_USO, idioma: SIN_USO,
       miniaturaUrl: SIN_USO, referente: SIN_USO, urlReferente: SIN_USO, vistas: SIN_USO, meGusta: SIN_USO, seguidores: SIN_USO,
@@ -588,7 +579,7 @@ export const COLUMNAS = {
     },
   },
   calificaciones: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       id: SIN_USO, creadorId: SIN_USO, tematicaId: SIN_USO, externalId: SIN_USO, titulo: SIN_USO, guion: SIN_USO, resultado: SIN_USO,
       calificacion: SIN_USO, referente: SIN_USO, urlReferente: SIN_USO, idioma: SIN_USO, vistas: SIN_USO, meGusta: SIN_USO,
@@ -605,14 +596,14 @@ export const COLUMNAS = {
     },
   },
   descartes: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       id: SIN_USO, tematicaId: SIN_USO, externalId: SIN_USO, titulo: SIN_USO, guion: SIN_USO, referente: SIN_USO, urlReferente: SIN_USO,
       relevanciaScore: SIN_USO, relevanciaRazon: SIN_USO, miniaturaUrl: SIN_USO, veredicto: SIN_USO, origen: SIN_USO, createdAt: SIN_USO,
     },
   },
   tematicas: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       id: SIN_USO, creadorId: SIN_USO, nombre: SIN_USO, descripcion: SIN_USO, criteriosRelevancia: SIN_USO, criteriosAprendidos: SIN_USO,
       advertenciaCriterios: SIN_USO, redes: SIN_USO, metaEntrega: SIN_USO, perfilLimpieza: SIN_USO, activo: SIN_USO, createdAt: SIN_USO,
@@ -634,10 +625,10 @@ export const COLUMNAS = {
     },
   },
   guionesLimpios: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       id: SIN_USO, red: SIN_USO, externalId: SIN_USO, creadorId: SIN_USO, texto: SIN_USO, modelo: SIN_USO,
-      criteriosHash: { clase: "sin_uso", razon: "Es la huella de los criterios con que se limpió el guion, no una credencial." },
+      criteriosHash: SIN_USO,
       updatedAt: SIN_USO,
     },
   },
@@ -648,13 +639,13 @@ export const COLUMNAS = {
     },
   },
   colecciones: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       id: SIN_USO, creadorId: SIN_USO, nombre: SIN_USO, activo: SIN_USO, createdAt: SIN_USO, updatedAt: SIN_USO,
     },
   },
   coleccionesVideos: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       coleccionId: SIN_USO, red: SIN_USO, externalId: SIN_USO, url: SIN_USO, agregadoEn: SIN_USO,
     },
@@ -672,13 +663,13 @@ export const COLUMNAS = {
     },
   },
   referentesSugeridosTematicas: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       sugeridoId: SIN_USO, tematicaId: SIN_USO,
     },
   },
   referentesTematicas: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       referenteId: SIN_USO, tematicaId: SIN_USO,
     },

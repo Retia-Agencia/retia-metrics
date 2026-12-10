@@ -243,7 +243,7 @@ Los tests corren en el CI.
   reglas sobre `lib/mcp/**`).
 - `tests/mcp-contrato.test.ts`: nombres válidos y únicos, descripción de cada herramienta y de cada campo de salida, toda herramienta en
   las instrucciones y en este documento, y toda cadena de entrada con tope.
-- `tests/columnas-clasificadas.test.ts`: cada columna con acción nombra una acción de `ACCIONES` o un ticket abierto, y las secretas son las siete del ticket. Que ninguna columna quede sin clase, y que una columna con `secret`, `hash` o `token` en el nombre sin ser secreta lleve su razón, lo hace cumplir el typecheck.
+- `tests/columnas-clasificadas.test.ts`: cada columna con acción nombra una acción de `ACCIONES` o un ticket abierto, y las secretas son las siete del ticket. Las columnas no secretas con `secret`, `hash` o `token` en el nombre son una lista escrita con su razón. Que ninguna columna quede sin clase lo hace cumplir el typecheck.
 - `tests/mcp-ruta.test.ts`: la ruta real de punta a punta, con peticiones forjadas (token falso, revocado, inactivo, rol sin permiso,
   programa ajeno, vista ajena, entradas desmedidas, tope).
 - `tests/mcp-cobertura-guardian.test.ts`: cada server action está clasificada en `lib/mcp/cobertura.ts`, ninguna fila quedó obsoleta y
