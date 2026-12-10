@@ -480,7 +480,7 @@ describe("acciones MCP ola 2", () => {
       expect.objectContaining({ se_puede_aplicar: false, razon: expect.stringContaining("Otro closer") }),
     ]);
     const confirmada = await preparar(accion, { ...argumentos, confirmar_comprobante_repetido: true });
-    expect(confirmada.texto_para_la_persona).toContain("comprobante repetido confirmado");
+    expect(confirmada.texto_para_la_persona).toMatch(/comprobante repetido confirmado: ya está en el deal de .*Otro closer/);
     expect((await confirmar(confirmada.id as string)).filas).toEqual([expect.objectContaining({ estado: "aplicada" })]);
     expect((await db.select().from(abonos).where(eq(abonos.dealId, dealId)))[0].comprobanteUrl).toBe(comprobanteUrl);
   });

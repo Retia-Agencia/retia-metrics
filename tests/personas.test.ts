@@ -217,7 +217,7 @@ describe("crearPersonaManual avisa a quién se parece (ADR 0158)", () => {
   };
 
   // Falla si el celular se compara con el indicativo puesto o solo contra una de sus dos fuentes, si el nombre distingue
-  // tildes, mayúsculas o espacios, si un nombre de una palabra avisa, o si sale un lead de otro programa.
+  // tildes, mayúsculas o espacios, si un nombre de una palabra avisa, si sale un lead de otro programa, o si la lista se recorta y esconde parecidos.
   it("compara el celular sin indicativo, el correo de contacto y las palabras del nombre, solo en su programa", async () => {
     const porTelefono = await yaEsta({ telefono: "300 111 2233" });
     const porContacto = await yaEsta({});
@@ -227,6 +227,7 @@ describe("crearPersonaManual avisa a quién se parece (ADR 0158)", () => {
       { leadId: porCorreo, programId: programaA, tipo: "correo", valor: "nueva@correo.co" },
     ]);
     const porNombre = await yaEsta({ nombre: " JOSE   NUNEZ Prueba " });
+    const familia = [await yaEsta({ telefono: "3001112233" }), await yaEsta({ telefono: "3001112233" })];
     await yaEsta({ nombre: "José" });
     await yaEsta({ nombre: "José Prueba" });
     await yaEsta({ nombre: "José Núñez", telefono: "3001112233", programId: programaB });
@@ -240,6 +241,7 @@ describe("crearPersonaManual avisa a quién se parece (ADR 0158)", () => {
       [porContacto]: ["telefono"],
       [porCorreo]: ["correo"],
       [porNombre]: ["nombre"],
+      ...Object.fromEntries(familia.map((id) => [id, ["telefono"]])),
     });
   });
 

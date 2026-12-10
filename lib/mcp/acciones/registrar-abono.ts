@@ -99,7 +99,7 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
             datos.nota && `nota ${entreComillas(datos.nota)}`,
             `comprobante ${datos.comprobante_url}`,
             datos.confirmar_sobrepago && "con el sobrepago confirmado",
-            datos.confirmar_comprobante_repetido && "con el comprobante repetido confirmado",
+            prueba.ok && prueba.resultado.resultado.repetidoDe && `con el comprobante repetido confirmado: ya está en el deal de ${prueba.resultado.resultado.repetidoDe}`,
           ], ", "),
           prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
           etapa && `etapa ${etapa}`,

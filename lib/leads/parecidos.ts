@@ -34,9 +34,7 @@ export type PersonaAComparar =
   | { programId: string; leadId: string }
   | { programId: string; correo: string; nombre?: string | null; telefono?: string | null };
 
-const MAXIMO_DE_PARECIDOS = 5;
-
-export const esquemaParecidosVistos = z.array(z.string().uuid("Parecido inválido.")).max(50).default([]);
+export const esquemaParecidosVistos = z.array(z.string().uuid("Parecido inválido.")).max(1000).default([]);
 
 export interface DealDeLead {
   dealId: string;
@@ -91,7 +89,7 @@ function nombreParecidoSql(nombre: string | null): SQL {
   return sql`(cardinality(${ajenas}) >= 2 and (${ajenas} @> ${propias} or ${ajenas} <@ ${propias}))`;
 }
 
-/** Los parecidos del programa, máximo cinco: primero el deal anterior de la misma persona y luego quienes tienen deal. */
+/** Todos los parecidos del programa, sin recortar (lo que no se muestra no se confirma): primero el deal anterior de la misma persona y luego quienes tienen deal. */
 export async function buscarParecidos(db: Db, persona: PersonaAComparar): Promise<Parecido[]> {
   const datos = await datosComparables(db, persona);
   if (!datos) return [];
@@ -142,13 +140,13 @@ export async function buscarParecidos(db: Db, persona: PersonaAComparar): Promis
     ...(conTelefono.has(lead.leadId) || lead.porTelefono ? ["telefono" as const] : []),
     ...(lead.porNombre ? ["nombre" as const] : []),
   ]));
-  // Orden total: al confirmar se exige la misma lista recortada que se mostró.
+  // Orden total: la huella del MCP compara la lista entera.
   const peso = (p: Parecido) => (p.etapa ? 0 : 2) + (p.motivos[0] === "nombre" ? 1 : 0);
   ajenos.sort((a, b) => peso(a) - peso(b) || (a.leadId < b.leadId ? -1 : 1));
   const propio = datos.leadId && deLeads.has(datos.leadId)
     ? [parecido(datos.leadId, datos.nombre?.trim() || datos.correo || "Sin nombre", ["deal_previo"])]
     : [];
-  return [...propio, ...ajenos].slice(0, MAXIMO_DE_PARECIDOS);
+  return [...propio, ...ajenos];
 }
 
 /** Hay parecidos que quien crea no ha visto: se le muestran y vuelve a pedirlo con sus `leadId`. */

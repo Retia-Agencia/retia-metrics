@@ -36,13 +36,13 @@ async function ejecutar(
 ) {
   const abono = await exigirAbonoVisible(db, actor, objetivo.abonoId);
   if (abono.dealId !== objetivo.id) throw new ErrorDeApp("No existe ese abono en el deal.", 404);
-  await pegarComprobante(db, actor, {
+  const { repetidoDe } = await pegarComprobante(db, actor, {
     abonoId: objetivo.abonoId,
     comprobanteUrl: objetivo.comprobanteUrl,
     motivo: objetivo.motivo,
     confirmarComprobanteRepetido: objetivo.confirmarComprobanteRepetido,
   }, { origen: "mcp" });
-  return estadoParaAccionAbono(db, objetivo.abonoId);
+  return { abono: await estadoParaAccionAbono(db, objetivo.abonoId), repetidoDe };
 }
 
 const tieneComprobante = (abono: { comprobanteUrl: string | null; comprobanteArchivoId: string | null } | null) =>
@@ -75,14 +75,14 @@ export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
     return {
       antes: deal && abono ? { etapa: deal.etapa, tiene_comprobante: tieneComprobante(abono) } : null,
-      despues: prueba.ok ? { etapa: deal?.etapa, tiene_comprobante: tieneComprobante(prueba.resultado) } : null,
+      despues: prueba.ok ? { etapa: deal?.etapa, tiene_comprobante: tieneComprobante(prueba.resultado.abono) } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([
           `${abono && tieneComprobante(abono) ? "reemplazar" : "pegar"} el comprobante del abono por ${objetivo.comprobanteUrl}`,
           objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`,
-          objetivo.confirmarComprobanteRepetido && "con el comprobante repetido confirmado",
+          prueba.ok && prueba.resultado.repetidoDe && `con el comprobante repetido confirmado: ya está en el deal de ${prueba.resultado.repetidoDe}`,
         ], ", "),
       },
     };

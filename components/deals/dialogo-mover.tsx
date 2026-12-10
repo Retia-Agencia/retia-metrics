@@ -32,7 +32,7 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { fechaHoraEnBogota, hoyEnBogota, monto } from "@/lib/format";
 import { proximoContactoSugerido } from "@/lib/deals/proximo-contacto";
 import { Campo, claseTextarea } from "./ficha/campos";
-import { FormularioAbono, datosInicialesDeAbono, faltaComprobante, type DatosFormularioAbono } from "./formulario-abono";
+import { FormularioAbono, conAvisoDeRepetido, datosInicialesDeAbono, faltaComprobante, type DatosFormularioAbono } from "./formulario-abono";
 import { horaElegidaCompleta, SelectorDeHora, type HoraElegida } from "@/components/calendly/selector-de-hora";
 
 /**
@@ -292,7 +292,8 @@ export function DialogoMover({
   async function confirmar() {
     if (!destino) return;
     const avisoDeRepetido = await onConfirmar(datos, destino);
-    if (avisoDeRepetido) setDatos((d) => (d.abono ? { ...d, abono: { ...d.abono, avisoDeRepetido } } : d));
+    const enviado = datos.abono;
+    if (avisoDeRepetido && enviado) setDatos((d) => (d.abono ? { ...d, abono: conAvisoDeRepetido(d.abono, enviado, avisoDeRepetido) } : d));
   }
 
   const motivosDeLaFlecha = flecha.tipoDeMotivo

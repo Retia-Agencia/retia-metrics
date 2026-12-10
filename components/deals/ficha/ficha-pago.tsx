@@ -26,7 +26,7 @@ import {
 import { Campo, claseInput, claseTextarea, DialogoForm, Vacio } from "./campos";
 import { useAccion } from "./uso-accion";
 import { cn } from "@/lib/utils";
-import { AYUDA_ENLACE_COMPROBANTE, ControlPlataforma, FormularioAbono, datosInicialesDeAbono, faltaComprobante } from "../formulario-abono";
+import { AYUDA_ENLACE_COMPROBANTE, ControlPlataforma, FormularioAbono, conAvisoDeRepetido, datosInicialesDeAbono, faltaComprobante } from "../formulario-abono";
 import { SubirArchivo } from "@/components/archivos/subir-archivo";
 import { DialogoDeshacer } from "./dialogo-deshacer";
 
@@ -346,7 +346,7 @@ function DialogoRegistrarAbono({
             {
               exito: "Abono registrado.",
               alExito: onCerrar,
-              alRepetido: (avisoDeRepetido) => setDatos((d) => ({ ...d, avisoDeRepetido })),
+              alRepetido: (aviso) => setDatos((d) => conAvisoDeRepetido(d, datos, aviso)),
             },
           );
         },
@@ -569,7 +569,7 @@ function DialogoComprobante({ abono, reemplazo, onCerrar }: { abono: FichaDeAbon
       }}
     >
       <Campo etiqueta="Link del comprobante" ayuda={AYUDA_ENLACE_COMPROBANTE}>
-        <input type="url" className={claseInput} value={url} onChange={(e) => { setUrl(e.target.value); setAvisoDeRepetido(null); }} placeholder="https://…" />
+        <input type="url" className={claseInput} value={url} disabled={pendiente} onChange={(e) => { setUrl(e.target.value); setAvisoDeRepetido(null); }} placeholder="https://…" />
       </Campo>
       {aviso}
     </DialogoForm>

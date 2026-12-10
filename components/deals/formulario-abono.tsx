@@ -35,6 +35,12 @@ export function faltaComprobante(datos: DatosFormularioAbono): boolean {
   return !datos.comprobanteUrl.trim() && !datos.archivoId && !datos.subidaFallo;
 }
 
+/** El aviso vale solo para el comprobante que se envió: si lo cambiaron mientras respondía el servidor, no confirma el nuevo. */
+export function conAvisoDeRepetido(actual: DatosFormularioAbono, enviado: DatosFormularioAbono, avisoDeRepetido: string): DatosFormularioAbono {
+  const esElMismo = actual.comprobanteUrl === enviado.comprobanteUrl && actual.archivoId === enviado.archivoId;
+  return esElMismo ? { ...actual, avisoDeRepetido } : actual;
+}
+
 export function datosInicialesDeAbono(moneda: string = "USD"): DatosFormularioAbono {
   return { lineaId: null, fecha: hoyEnBogota(), monto: "", moneda: moneda as "USD", plataformaId: null, comprobanteUrl: "", archivoId: null, confirmarSobrepago: false, subidaFallo: false, avisoDeRepetido: null };
 }

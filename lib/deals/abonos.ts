@@ -81,6 +81,8 @@ export interface AbonoRegistrado {
    * `null` si no se asignó nada porque ya tenía una.
    */
   cohorteAsignada: string | null;
+  /** De quién es el otro deal con este mismo comprobante, si se confirmó repetido. */
+  repetidoDe: string | null;
 }
 
 const esquemaPegarComprobante = z.object({
@@ -312,7 +314,7 @@ export async function registrarAbono(
       });
       const { saldo, destino } = await destinoDespuesDelAbono(tx, deal.id);
 
-      if (deal.etapa === destino) return { abonoId, etapa: deal.etapa, movioElDeal: false, saldo, cohorteAsignada };
+      if (deal.etapa === destino) return { abonoId, etapa: deal.etapa, movioElDeal: false, saldo, cohorteAsignada, repetidoDe };
       if (!aceptaAbono(deal.etapa) || !transicion(deal.etapa, destino)) {
         // Desde una etapa sin flecha de pago se rechaza el abono y se deshace la transaccion.
         throw new ErrorDeApp(
@@ -328,7 +330,7 @@ export async function registrarAbono(
         actor: { tipo: "sistema" },
         origen: opciones.origen ?? "app",
       });
-      return { abonoId, etapa: destino, movioElDeal: true, saldo, cohorteAsignada };
+      return { abonoId, etapa: destino, movioElDeal: true, saldo, cohorteAsignada, repetidoDe };
     });
   });
 }
@@ -339,10 +341,10 @@ export async function pegarComprobante(
   actor: ActorDeAbono,
   datos: DatosPegarComprobante,
   opciones: { origen?: OrigenOperativo } = {},
-): Promise<void> {
+): Promise<{ repetidoDe: string | null }> {
   return normalizando(async () => {
     const entrada = esquemaPegarComprobante.parse(datos);
-    await (db as unknown as Transaccion).transaction(async (tx) => {
+    return (db as unknown as Transaccion).transaction(async (tx) => {
       const [referencia] = await tx
         .select({
           dealId: abonos.dealId,
@@ -400,6 +402,7 @@ export async function pegarComprobante(
           opciones.origen ?? "app",
         );
       }
+      return { repetidoDe };
     });
   });
 }
