@@ -1,10 +1,14 @@
 import { z } from "zod";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { crearDealDesdeSueltaSinCalendly } from "@/lib/calendly/colgar-llamada";
+import { leerSueltaParaAccion } from "@/lib/calendly/suelta-para-accion";
 import { cancelarCitasReemplazadas } from "@/lib/calendly/una-cita-activa";
+import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
+import { parecidosDeLaAlta } from "@/lib/deals/crear-a-mano";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
+import { avisoParaVistaPrevia, type Parecido } from "@/lib/leads/parecidos";
 import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
@@ -25,15 +29,27 @@ interface Entrada extends ObjetivoAccionMcp {
   telefono?: string;
 }
 
-function escribir(
+async function parecidosDe(db: Db, objetivo: Entrada): Promise<Parecido[]> {
+  const llamada = await leerSueltaParaAccion(db, objetivo.id);
+  return llamada?.emailLead
+    ? parecidosDeLaAlta(db, llamada.programId, { tipo: "nuevo", correo: llamada.emailLead, nombre: objetivo.nombre, telefono: objetivo.telefono })
+    : [];
+}
+
+/** El sí a la vista previa confirma los parecidos que mostró; la huella ya garantizó que siguen siendo esos. */
+async function escribir(
   db: Parameters<typeof crearDealDesdeSueltaSinCalendly>[0],
   actor: Parameters<typeof crearDealDesdeSueltaSinCalendly>[1],
   objetivo: Entrada,
 ) {
+  const parecidos = await parecidosDe(db, objetivo);
   return crearDealDesdeSueltaSinCalendly(
     db,
     actor,
-    { callId: objetivo.id, nombre: objetivo.nombre || undefined, telefono: objetivo.telefono || undefined },
+    {
+      callId: objetivo.id, nombre: objetivo.nombre || undefined, telefono: objetivo.telefono || undefined,
+      parecidosVistos: parecidos.map((parecido) => parecido.leadId),
+    },
     { origen: "mcp" },
   );
 }
@@ -41,7 +57,7 @@ function escribir(
 export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos, { dealId: string; leadId: string; leadCreado: boolean; diferido: AplicacionAccionMcp["diferido"] }> = {
   clave: "crear_deal_desde_suelta",
   titulo: "Crear deal desde una llamada suelta",
-  cuandoUsarla: "Cuando una cita de Calendly sin deal es de una persona que aún no está en el CRM: crea la persona con el correo de la cita, abre su deal y cuelga la llamada. Si ya hay un deal, asignar_llamada_suelta.",
+  cuandoUsarla: "Cuando una cita de Calendly sin deal es de una persona que aún no está en el CRM: crea la persona con el correo de la cita, abre su deal y cuelga la llamada. Si ya hay un deal, asignar_llamada_suelta. Si se parece a alguien del programa o ya tuvo un deal, la vista previa lo avisa: muéstraselo completo a la persona antes de su sí.",
   argumentos,
   ejemplo: { llamada_id: "00000000-0000-4000-8000-000000000000", nombre: "Ana Pérez" },
   puede: (contexto) => abreOperacionMcp(contexto),
@@ -69,13 +85,19 @@ export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos, { dealId: str
         resumen: prueba.ok
           ? `${prueba.resultado.resultado.leadCreado ? "crear la persona y " : "usar la persona que ya existe con ese correo y "}abrir su deal en ${prueba.resultado.deal ? NOMBRE_DE_ETAPA[prueba.resultado.deal.etapa] : "su etapa de entrada"} con esta llamada colgada${datosDeLaPersona ? ` (${datosDeLaPersona})` : ""}`
           : `crear la persona y su deal desde la llamada suelta${datosDeLaPersona ? ` (${datosDeLaPersona})` : ""}`,
-        aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
+        aviso: unir([
+          avisoParaVistaPrevia(prueba.ok ? prueba.resultado.resultado.parecidos : []),
+          "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
+        ], " "),
       },
       efectoExterno: tocaCalendly,
       ...(tocaCalendly ? { aviso: AVISO_CALENDLY } : {}),
     };
   },
-  huella: (db, objetivo, opciones) => huellaDeSuelta(db, objetivo.id, opciones?.bloquear),
+  async huella(db, objetivo, opciones) {
+    const suelta = await huellaDeSuelta(db, objetivo.id, opciones?.bloquear);
+    return suelta && huellaDeEstado({ suelta, parecidos: await parecidosDe(db, objetivo as Entrada) });
+  },
   async aplicar(db, actor, objetivo) {
     const resultado = await escribir(db, actor, objetivo as Entrada);
     return {

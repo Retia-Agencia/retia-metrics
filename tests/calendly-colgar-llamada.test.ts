@@ -470,6 +470,25 @@ describe("crearDealDesdeSuelta", () => {
     expect((await db.select().from(calls).where(eq(calls.id, callId)))[0].dealId).toBeNull();
   });
 
+  // Falla si la suelta no pasa por el aviso de parecidos (ADR 0158), o si avisar deja el lead, el deal o la llamada a medias.
+  it("si se parece a otra persona avisa y revierte todo; confirmada, crea y cuelga", async () => {
+    const [parecida] = await db.insert(leads)
+      .values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "parecida@correo.co", telefono: "573009998877" })
+      .returning();
+    const callId = await sueltaDe("desde-suelta@correo.co");
+    const actor = { userId: maru, rol: "closer" as const, operaComoCloser: false };
+    const datos = { callId, telefono: "300 999 8877" };
+
+    await expect(crearDealDesdeSuelta(db, actor, datos)).rejects.toMatchObject({
+      status: 409, parecidos: [expect.objectContaining({ leadId: parecida.id, motivos: ["telefono"] })],
+    });
+    expect(await db.select().from(leads).where(eq(leads.emailNormalizado, "desde-suelta@correo.co"))).toEqual([]);
+    expect((await db.select().from(calls).where(eq(calls.id, callId)))[0].dealId).toBeNull();
+
+    const r = await crearDealDesdeSuelta(db, actor, { ...datos, parecidosVistos: [parecida.id] });
+    expect((await db.select().from(calls).where(eq(calls.id, callId)))[0].dealId).toBe(r.dealId);
+  });
+
   it("una llamada de un programa fuera del alcance responde 404", async () => {
     const callId = await sueltaDe("ajena@correo.co", otroProgramId);
     await expect(

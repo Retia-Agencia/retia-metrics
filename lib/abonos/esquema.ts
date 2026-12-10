@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaEnlaceComprobante } from "./enlace-comprobante";
 
 /**
  * Esquema zod de un abono (ADR 0013). Solo la validacion del borde. Desde el corte
@@ -34,5 +35,5 @@ export const esquemaAbono = z.object({
   plataformaId: z
     .string({ error: "Elige la plataforma por la que entró el pago." })
     .uuid("Plataforma inválida."),
-  comprobanteUrl: z.string().url("El comprobante debe ser una URL válida.").optional(),
+  comprobanteUrl: esquemaEnlaceComprobante().optional(),
 });

@@ -14,32 +14,43 @@ type ResultadoDeSubida =
 export function SubirArchivo({
   pedirSubida,
   alSubir,
+  alFallarSubida,
 }: {
   pedirSubida(meta: { tipoMime: TipoPermitido; bytes: number }): Promise<ResultadoDeSubida>;
   alSubir(archivoId: string): void | Promise<void>;
+  /** El almacén no recibió el archivo. No se llama si el archivo no sirve (tipo, tamaño) ni si falla `alSubir`. */
+  alFallarSubida?(): void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [estado, setEstado] = useState<"listo" | "preparando" | "subiendo" | "confirmando">("listo");
   const ocupado = estado !== "listo";
+
+  async function subir(preparado: File): Promise<string> {
+    const solicitud = await pedirSubida({ tipoMime: preparado.type as TipoPermitido, bytes: preparado.size });
+    if (!solicitud.ok) throw new Error(solicitud.error);
+
+    setEstado("subiendo");
+    const respuesta = await fetch(solicitud.subida.url, {
+      method: "PUT",
+      headers: solicitud.subida.cabeceras,
+      body: preparado,
+    });
+    if (!respuesta.ok) throw new Error("No se pudo subir el archivo.");
+    return solicitud.archivoId;
+  }
 
   async function seleccionar(archivo: File | undefined) {
     if (!archivo) return;
     try {
       setEstado("preparando");
       const preparado = await comprimirComprobante(archivo);
-      const solicitud = await pedirSubida({ tipoMime: preparado.type as TipoPermitido, bytes: preparado.size });
-      if (!solicitud.ok) throw new Error(solicitud.error);
-
-      setEstado("subiendo");
-      const respuesta = await fetch(solicitud.subida.url, {
-        method: "PUT",
-        headers: solicitud.subida.cabeceras,
-        body: preparado,
+      const archivoId = await subir(preparado).catch((error: unknown) => {
+        alFallarSubida?.();
+        throw error;
       });
-      if (!respuesta.ok) throw new Error("No se pudo subir el archivo.");
 
       setEstado("confirmando");
-      await alSubir(solicitud.archivoId);
+      await alSubir(archivoId);
       toast.success("Comprobante guardado.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo subir el comprobante.");

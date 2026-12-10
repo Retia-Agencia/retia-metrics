@@ -17,6 +17,7 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { anularAbono, cambiarPlataformaDeAbono, pegarComprobante, registrarAbono } from "@/lib/deals/abonos";
+import { ComprobanteRepetidoError } from "@/lib/abonos/comprobante-repetido";
 import { dealsConAbonoSinComprobante } from "@/lib/deals/abono-sin-comprobante";
 import { ErrorDeApp } from "@/lib/errors";
 import { saldosDeDeals } from "@/lib/queries/saldo";
@@ -104,12 +105,13 @@ async function nuevoDeal(etapa: EtapaDeal, extra: Partial<typeof deals.$inferIns
   return d.id;
 }
 
+/** Los abonos de un deal comparten comprobante (un pago repartido, permitido); cada deal tiene el suyo. */
 const abono = (dealId: string, monto: string, extra: Record<string, unknown> = {}) => ({
   dealId,
   fecha: "2026-09-28",
   monto,
   plataformaId,
-  comprobanteUrl: "https://drive.google.com/comprobante",
+  comprobanteUrl: `https://drive.google.com/comprobante-${dealId}`,
   ...extra,
 });
 
@@ -614,15 +616,74 @@ describe("comprobante posterior", () => {
     expect((await abonosDe(dealId))[0].comprobanteUrl).toBeNull();
   });
 
-  it("rechaza un link que no es URL", async () => {
+  // Falla si pegar un comprobante después acepta lo que registrar el abono rechaza, en especial un enlace que vence.
+  it("rechaza un link que no es URL o que vence", async () => {
     const dealId = await nuevoDeal("atendido");
     const registrado = await registrarAbono(db, comoCloser(), abono(dealId, "300", { comprobanteUrl: undefined }));
-    const error = await capturar(pegarComprobante(db, comoCloser(), {
-      abonoId: registrado.abonoId,
-      comprobanteUrl: "no-es-url",
-    }));
-    expect(error.status).toBe(400);
+    for (const comprobanteUrl of ["no-es-url", "https://cubo.example.test/pago.png?X-Amz-Expires=3600"]) {
+      const error = await capturar(pegarComprobante(db, comoCloser(), { abonoId: registrado.abonoId, comprobanteUrl }));
+      expect(error.status, comprobanteUrl).toBe(400);
+    }
     expect((await abonosDe(dealId))[0].comprobanteUrl).toBeNull();
+  });
+});
+
+describe("comprobante que ya está en otro deal", () => {
+  const link = "https://drive.google.com/pago-compartido";
+
+  async function avisosConfirmados(abonoId: string) {
+    return db.select().from(changeLog).where(and(eq(changeLog.registroId, abonoId), eq(changeLog.campo, "comprobante_repetido")));
+  }
+
+  // Falla si el mismo enlace entra callado en el deal de otra persona (al registrar o al pegar), si el aviso no dice de
+  // quién es, si el rechazo deja algo escrito, o si confirmarlo no deja constancia de quién lo hizo.
+  it("el mismo enlace se rechaza diciendo de quién es, y solo confirmado entra y deja rastro", async () => {
+    const primero = await nuevoDeal("atendido");
+    const nombreDelPrimero = `Lead ${leadN}`;
+    await registrarAbono(db, comoCloser(), abono(primero, "300", { comprobanteUrl: link }));
+
+    const segundo = await nuevoDeal("atendido");
+    const datos = abono(segundo, "200", { comprobanteUrl: ` ${link} ` });
+    const alRegistrar = await capturar(registrarAbono(db, comoCloser(), datos));
+    expect(alRegistrar).toBeInstanceOf(ComprobanteRepetidoError);
+    expect(alRegistrar.status).toBe(422);
+    expect(alRegistrar.message).toContain(nombreDelPrimero);
+    expect(alRegistrar.message).toContain("maru@retiagrowth.com");
+    expect(await abonosDe(segundo)).toHaveLength(0);
+    const registrado = await registrarAbono(db, comoCloser(), { ...datos, confirmarComprobanteRepetido: true });
+    expect(await avisosConfirmados(registrado.abonoId)).toMatchObject([{ tabla: "abonos", userId: closer }]);
+
+    const tercero = await nuevoDeal("atendido");
+    const { abonoId } = await registrarAbono(db, comoCloser(), abono(tercero, "100", { comprobanteUrl: undefined }));
+    expect(await capturar(pegarComprobante(db, comoCloser(), { abonoId, comprobanteUrl: link }))).toBeInstanceOf(ComprobanteRepetidoError);
+    expect((await abonosDe(tercero))[0].comprobanteUrl).toBeNull();
+    await pegarComprobante(db, comoCloser(), { abonoId, comprobanteUrl: link, confirmarComprobanteRepetido: true });
+    expect((await abonosDe(tercero))[0].comprobanteUrl).toBe(link);
+    expect(await avisosConfirmados(abonoId)).toMatchObject([{ tabla: "abonos", userId: closer }]);
+  });
+
+  // Falla si el aviso revela a una persona de otro programa, o si un abono o un deal anulado sigue frenando el pago bueno.
+  it("no avisa por otro programa ni por un abono o un deal anulado", async () => {
+    const [otroPrograma] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro", nombre: "Otro" }).returning();
+    const [ajeno] = await db.insert(leads)
+      .values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: otroPrograma.id, emailNormalizado: "ajeno@correo.co", nombre: "Persona Ajena" })
+      .returning();
+    const [dealAjeno] = await db.insert(deals)
+      .values({ leadId: ajeno.id, programId: otroPrograma.id, etapa: "atendido", ownerUserId: closer, valorVendidoUsd: "1000" })
+      .returning();
+    await abonoDePrueba(db, { dealId: dealAjeno.id, programId: otroPrograma.id, fecha: "2026-09-28", monto: "300", comprobanteUrl: link });
+
+    const conAbonoAnulado = await nuevoDeal("atendido");
+    const anulado = await registrarAbono(db, comoCloser(), abono(conAbonoAnulado, "300", { comprobanteUrl: link }));
+    await anularAbono(db, comoCloser(), { abonoId: anulado.abonoId, motivo: "Era de otra persona" });
+
+    const anulable = await nuevoDeal("atendido");
+    await registrarAbono(db, comoCloser(), abono(anulable, "300", { comprobanteUrl: link }));
+    await db.update(deals).set({ anuladoEn: new Date(), anuladoPor: closer, motivoAnulacion: "Duplicado" }).where(eq(deals.id, anulable));
+
+    const bueno = await nuevoDeal("atendido");
+    const { abonoId } = await registrarAbono(db, comoCloser(), abono(bueno, "300", { comprobanteUrl: link }));
+    expect(await avisosConfirmados(abonoId)).toHaveLength(0);
   });
 });
 

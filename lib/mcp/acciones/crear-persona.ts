@@ -3,6 +3,7 @@ import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { buscarPersonaPorCorreoDeAlta, crearPersonaManual, type Actor, type ResultadoAltaManual } from "@/lib/mutations/personas";
+import { avisoParaVistaPrevia, buscarParecidos, type PersonaAComparar } from "@/lib/leads/parecidos";
 import { trabajaLeadsEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
@@ -24,19 +25,20 @@ interface Entrada extends ObjetivoAccionMcp {
   telefono?: string;
 }
 
-function escribir(db: Db, actor: Actor, objetivo: Entrada) {
-  return crearPersonaManual(
-    db,
-    actor,
-    { programId: objetivo.id, correo: objetivo.correo, nombre: objetivo.nombre || undefined, telefono: objetivo.telefono || undefined },
-    { origen: "mcp" },
-  );
+const personaDe = (objetivo: Entrada) =>
+  ({ programId: objetivo.id, correo: objetivo.correo, nombre: objetivo.nombre || undefined, telefono: objetivo.telefono || undefined }) satisfies PersonaAComparar;
+
+/** El sí a la vista previa confirma los parecidos que mostró; la huella ya garantizó que siguen siendo esos. */
+async function escribir(db: Db, actor: Actor, objetivo: Entrada) {
+  const persona = personaDe(objetivo);
+  const parecidos = await buscarParecidos(db, persona);
+  return crearPersonaManual(db, actor, { ...persona, parecidosVistos: parecidos.map((parecido) => parecido.leadId) }, { origen: "mcp" });
 }
 
 export const crearPersonaMcp: AccionMcp<typeof argumentos, ResultadoAltaManual> = {
   clave: "crear_persona",
   titulo: "Crear persona",
-  cuandoUsarla: "Cuando quien trabaja leads recibe a alguien que no pasó por el formulario (WhatsApp, masivos) y hay que darlo de alta en el programa. Solo crea la persona; el deal se abre con crear_deal. Si el correo ya existe en el programa no duplica: dice cuál es.",
+  cuandoUsarla: "Cuando quien trabaja leads recibe a alguien que no pasó por el formulario (WhatsApp, masivos) y hay que darlo de alta en el programa. Solo crea la persona; el deal se abre con crear_deal. Si el correo ya existe en el programa no duplica: dice cuál es. Si se parece a alguien del programa, la vista previa lo avisa: muéstraselo completo a la persona antes de su sí.",
   argumentos,
   ejemplo: { programa_id: "00000000-0000-4000-8000-000000000000", correo: "ana@ejemplo.com", nombre: "Ana Pérez" },
   puede: trabajaLeadsEnMcp,
@@ -51,6 +53,7 @@ export const crearPersonaMcp: AccionMcp<typeof argumentos, ResultadoAltaManual> 
     const existente = await buscarPersonaPorCorreoDeAlta(db, objetivo.id, objetivo.correo);
     const prueba = await ensayar(db, (tx) => escribir(tx, { id: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser, closerId: null }, objetivo));
     const yaExistia = prueba.ok && !prueba.resultado.creada;
+    const aviso = prueba.ok ? avisoParaVistaPrevia(prueba.resultado.parecidos) : null;
     return {
       antes: existente ? { persona_existente: true, lead_id: existente.id } : { persona_existente: false },
       despues: prueba.ok && !yaExistia ? { persona_existente: true, entrada: "crm" } : null,
@@ -65,13 +68,17 @@ export const crearPersonaMcp: AccionMcp<typeof argumentos, ResultadoAltaManual> 
           ? `${objetivo.correo} ya existe en el programa`
           : `crear la persona ${unir([objetivo.nombre, objetivo.correo, objetivo.telefono && `tel. ${objetivo.telefono}`], ", ")} en el programa`,
         ...(existente ? { lead_id: existente.id, nombre_existente: existente.nombre } : {}),
+        ...(aviso ? { aviso } : {}),
       },
     };
   },
   async huella(db, objetivo) {
-    // Lo que puede cambiar entre la vista previa y el sí: que otra persona dé de alta el mismo correo.
+    // Lo que puede cambiar entre la vista previa y el sí: que otra persona dé de alta el mismo correo o uno parecido.
     const existente = await buscarPersonaPorCorreoDeAlta(db, objetivo.id, (objetivo as Entrada).correo);
-    return huellaDeEstado({ existente: existente?.id ?? null });
+    return huellaDeEstado({
+      existente: existente?.id ?? null,
+      parecidos: await buscarParecidos(db, personaDe(objetivo as Entrada)),
+    });
   },
   async aplicar(db, actor, base) {
     const resultado = await escribir(db, { id: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser, closerId: null }, base as Entrada);

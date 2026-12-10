@@ -26,7 +26,7 @@ import {
 import { Campo, claseInput, claseTextarea, DialogoForm, Vacio } from "./campos";
 import { useAccion } from "./uso-accion";
 import { cn } from "@/lib/utils";
-import { ControlPlataforma, FormularioAbono, datosInicialesDeAbono } from "../formulario-abono";
+import { AYUDA_ENLACE_COMPROBANTE, ControlPlataforma, FormularioAbono, datosInicialesDeAbono, faltaComprobante } from "../formulario-abono";
 import { SubirArchivo } from "@/components/archivos/subir-archivo";
 import { DialogoDeshacer } from "./dialogo-deshacer";
 
@@ -313,7 +313,7 @@ function DialogoRegistrarAbono({
     !datos.fecha && "fecha del pago",
     !datos.monto.trim() && "monto",
     !datos.plataformaId && "plataforma de pago",
-    !(datos.comprobanteUrl.trim() || datos.archivoId) && "comprobante",
+    faltaComprobante(datos) && "comprobante",
   ].filter((f): f is string => Boolean(f));
   const completo = faltan.length === 0;
   return (
@@ -325,7 +325,7 @@ function DialogoRegistrarAbono({
       deshabilitarConfirmar={!completo}
       faltan={faltan}
       confirmar={{
-        texto: "Registrar abono",
+        texto: datos.avisoDeRepetido ? "Registrar de todos modos" : "Registrar abono",
         enCurso: "Registrando…",
         onClick: () => {
           const lineaId = datos.lineaId;
@@ -341,8 +341,13 @@ function DialogoRegistrarAbono({
               comprobanteUrl: datos.comprobanteUrl,
               archivoId: datos.archivoId ?? undefined,
               confirmarSobrepago: datos.confirmarSobrepago,
+              confirmarComprobanteRepetido: datos.avisoDeRepetido != null,
             }),
-            { exito: "Abono registrado.", alExito: onCerrar },
+            {
+              exito: "Abono registrado.",
+              alExito: onCerrar,
+              alRepetido: (avisoDeRepetido) => setDatos((d) => ({ ...d, avisoDeRepetido })),
+            },
           );
         },
       }}
@@ -480,6 +485,9 @@ function DialogoComprobante({ abono, reemplazo, onCerrar }: { abono: FichaDeAbon
   const [url, setUrl] = useState("");
   const [motivo, setMotivo] = useState("");
   const [modo, setModo] = useState<"elegir" | "subir" | "link">("elegir");
+  const [avisoDeRepetido, setAvisoDeRepetido] = useState<string | null>(null);
+  const [archivoRepetido, setArchivoRepetido] = useState<string | null>(null);
+  const aviso = avisoDeRepetido ? <p role="alert" className="text-sm text-tono-alerta">{avisoDeRepetido}</p> : null;
   const titulo = reemplazo ? "Cambiar comprobante" : "Agregar comprobante";
   const descripcion = `${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}.${reemplazo ? " El comprobante actual se reemplaza; el cambio queda en la actividad del deal." : ""}`;
 
@@ -509,14 +517,33 @@ function DialogoComprobante({ abono, reemplazo, onCerrar }: { abono: FichaDeAbon
       <DialogoForm
         titulo={reemplazo ? "Cambiar comprobante" : "Subir comprobante"}
         descripcion={descripcion}
-        pendiente={false}
+        pendiente={pendiente}
         onCerrar={onCerrar}
+        confirmar={archivoRepetido ? {
+          texto: "Guardar de todos modos",
+          enCurso: "Guardando…",
+          // El archivo ya subió: se confirma ese mismo, sin volver a subirlo.
+          onClick: () => correr(() => confirmarComprobanteAccion({ abonoId: abono.id, archivoId: archivoRepetido, motivo, confirmarComprobanteRepetido: true }), {
+            exito: "Comprobante guardado.",
+            alExito: onCerrar,
+          }),
+        } : undefined}
       >
+        {aviso}
         <SubirArchivo
-          pedirSubida={(meta) => pedirSubidaComprobanteAccion({ abonoId: abono.id, ...meta })}
+          pedirSubida={(meta) => {
+            // Con otro archivo elegido, confirmar ya no puede guardar el anterior.
+            setAvisoDeRepetido(null);
+            setArchivoRepetido(null);
+            return pedirSubidaComprobanteAccion({ abonoId: abono.id, ...meta });
+          }}
           alSubir={async (archivoId) => {
             const resultado = await confirmarComprobanteAccion({ abonoId: abono.id, archivoId, motivo });
-            if (!resultado.ok) throw new Error(resultado.error);
+            if (!resultado.ok) {
+              setAvisoDeRepetido(resultado.comprobanteRepetido ? resultado.error : null);
+              setArchivoRepetido(resultado.comprobanteRepetido ? archivoId : null);
+              throw new Error(resultado.error);
+            }
             onCerrar();
           }}
         />
@@ -532,17 +559,19 @@ function DialogoComprobante({ abono, reemplazo, onCerrar }: { abono: FichaDeAbon
       onCerrar={onCerrar}
       deshabilitarConfirmar={url.trim() === ""}
       confirmar={{
-        texto: "Guardar comprobante",
+        texto: avisoDeRepetido ? "Guardar de todos modos" : "Guardar comprobante",
         enCurso: "Guardando…",
-        onClick: () => correr(() => pegarComprobanteAccion({ abonoId: abono.id, comprobanteUrl: url.trim(), motivo }), {
+        onClick: () => correr(() => pegarComprobanteAccion({ abonoId: abono.id, comprobanteUrl: url.trim(), motivo, confirmarComprobanteRepetido: avisoDeRepetido != null }), {
           exito: "Comprobante guardado.",
           alExito: onCerrar,
+          alRepetido: setAvisoDeRepetido,
         }),
       }}
     >
-      <Campo etiqueta="Link del comprobante">
-        <input type="url" className={claseInput} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+      <Campo etiqueta="Link del comprobante" ayuda={AYUDA_ENLACE_COMPROBANTE}>
+        <input type="url" className={claseInput} value={url} onChange={(e) => { setUrl(e.target.value); setAvisoDeRepetido(null); }} placeholder="https://…" />
       </Campo>
+      {aviso}
     </DialogoForm>
   );
 }

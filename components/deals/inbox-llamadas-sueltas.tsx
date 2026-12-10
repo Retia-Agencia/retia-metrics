@@ -5,9 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AvisoDeParecidos } from "@/components/deals/aviso-de-parecidos";
 import { DetalleDeLlamada } from "@/components/deals/detalle-de-llamada";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fechaHoraEnBogota } from "@/lib/format";
+import type { AvisoDeParecido } from "@/lib/leads/parecidos";
 import type { DealAbiertoBuscado, FilaLlamada } from "@/lib/queries/inbox";
 import {
   asignarLlamadaSueltaAccion,
@@ -218,16 +220,19 @@ function DialogoCrear({
   const [telefono, setTelefono] = useState("");
   const [pendiente, setPendiente] = useState(false);
   const [conflicto, setConflicto] = useState<string | null>(null);
+  const [parecidos, setParecidos] = useState<AvisoDeParecido[]>([]);
 
   async function crear() {
     setPendiente(true);
     setConflicto(null);
     try {
-      const r = await crearDealDesdeSueltaAccion({ callId, nombre, telefono });
+      const r = await crearDealDesdeSueltaAccion({ callId, nombre, telefono, parecidosVistos: parecidos.map((p) => p.leadId) });
       if (r.ok) {
         toast.success(r.movioAAgendado ? "Deal creado: quedó en Agendado." : "Deal creado y llamada asignada.");
         onCerrar();
         router.refresh();
+      } else if (r.parecidos) {
+        setParecidos(r.parecidos);
       } else if (r.status === 409) {
         setConflicto(r.error);
       } else {
@@ -245,18 +250,19 @@ function DialogoCrear({
       pendiente={pendiente}
       onCerrar={onCerrar}
       deshabilitarConfirmar={!email}
-      confirmar={{ texto: "Crear deal", enCurso: "Creando…", onClick: crear }}
+      confirmar={{ texto: parecidos.length > 0 ? "Crear de todos modos" : "Crear deal", enCurso: "Creando…", onClick: crear }}
     >
       <div className="min-w-0 space-y-3">
         <Campo etiqueta="Correo">
           <input className={claseInput} value={email ?? "Sin correo"} readOnly />
         </Campo>
         <Campo etiqueta="Nombre">
-          <input className={claseInput} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <input className={claseInput} value={nombre} onChange={(e) => { setNombre(e.target.value); setParecidos([]); }} />
         </Campo>
         <Campo etiqueta="Teléfono">
-          <input className={claseInput} value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+          <input className={claseInput} value={telefono} onChange={(e) => { setTelefono(e.target.value); setParecidos([]); }} />
         </Campo>
+        <AvisoDeParecidos parecidos={parecidos} />
         {conflicto ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">{conflicto}</p>

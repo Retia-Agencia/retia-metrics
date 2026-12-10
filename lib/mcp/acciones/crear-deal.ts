@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
-import { crearDealAMano, dealAbiertoDe, DealYaAbierto, ETAPA_DE_ENTRADA, leadDeLaAlta, type DealCreado, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
+import { crearDealAMano, dealAbiertoDe, DealYaAbierto, ETAPA_DE_ENTRADA, leadDeLaAlta, parecidosDeLaAlta, type ActorDeAlta, type DealCreado, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
+import type { Db } from "@/lib/db/tipos";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
+import { avisoParaVistaPrevia } from "@/lib/leads/parecidos";
 import { leerLeadParaAsignarCompra } from "@/lib/pagos/compra-para-accion";
 import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
@@ -37,10 +39,17 @@ function entradaDe(objetivo: Entrada): EntradaDealAMano {
   };
 }
 
+/** El sí a la vista previa confirma los parecidos que mostró; la huella ya garantizó que siguen siendo esos. */
+async function escribir(db: Db, actor: ActorDeAlta, objetivo: Entrada): Promise<DealCreado> {
+  const entrada = entradaDe(objetivo);
+  const parecidos = await parecidosDeLaAlta(db, entrada.programId, entrada.lead);
+  return crearDealAMano(db, actor, { ...entrada, parecidosVistos: parecidos.map((parecido) => parecido.leadId) }, { origen: "mcp" });
+}
+
 export const crearDealMcp: AccionMcp<typeof argumentos, DealCreado> = {
   clave: "crear_deal",
   titulo: "Crear deal",
-  cuandoUsarla: "Cuando hay que abrir a mano un deal en En gestión para una persona del programa (la elegida por su lead_id, o una nueva por correo; si el correo ya existe se usa esa persona, sin duplicarla). Si la persona ya tiene un deal abierto, la vista previa dice cuál y no se crea otro.",
+  cuandoUsarla: "Cuando hay que abrir a mano un deal en En gestión para una persona del programa (la elegida por su lead_id, o una nueva por correo; si el correo ya existe se usa esa persona, sin duplicarla). Si la persona ya tiene un deal abierto, la vista previa dice de quién es y no se crea otro. Si se parece a alguien del programa o ya tuvo un deal, la vista previa lo avisa: muéstraselo completo a la persona antes de su sí.",
   argumentos,
   ejemplo: {
     programa_id: "00000000-0000-4000-8000-000000000000",
@@ -61,39 +70,41 @@ export const crearDealMcp: AccionMcp<typeof argumentos, DealCreado> = {
     const persona = personaPedida.tipo === "existente"
       ? existente?.nombre ?? existente?.correo ?? "la persona elegida"
       : unir([personaPedida.nombre, personaPedida.correo, personaPedida.telefono && `tel. ${personaPedida.telefono}`], ", ");
-    const dealAbierto = leadId ? await dealAbiertoDe(db, leadId, objetivo.id) : null;
     const prueba = await ensayar(db, async (tx) => {
       try {
-        return { dealYaAbierto: null, creado: await crearDealAMano(tx, actor, entradaDe(objetivo), { origen: "mcp" }) };
+        return { dealYaAbierto: null, creado: await escribir(tx, actor, objetivo) };
       } catch (error) {
-        if (error instanceof DealYaAbierto) return { dealYaAbierto: error.dealId, creado: null };
+        if (error instanceof DealYaAbierto) return { dealYaAbierto: error, creado: null };
         throw error;
       }
     });
     const dealYaAbierto = prueba.ok ? prueba.resultado.dealYaAbierto : null;
     const creado = prueba.ok ? prueba.resultado.creado : null;
+    const aviso = avisoParaVistaPrevia(creado?.parecidos ?? []);
     return {
-      antes: { persona_existente: leadId !== null, deal_abierto_id: dealAbierto },
+      antes: { persona_existente: leadId !== null, deal_abierto_id: dealYaAbierto?.dealId ?? null },
       despues: creado ? { etapa: ETAPA_DE_ENTRADA, persona_nueva: creado.leadCreado } : null,
       sePuedeAplicar: prueba.ok && creado !== null,
-      razon: !prueba.ok
-        ? prueba.razon
-        : dealYaAbierto
-          ? "Esta persona ya tiene un deal abierto en el programa: trabaja ese."
-          : null,
+      razon: prueba.ok ? dealYaAbierto?.message ?? null : prueba.razon,
       detalle: {
         resumen: creado
           ? `${creado.leadCreado ? "crear la persona y " : ""}abrir un deal en ${NOMBRE_DE_ETAPA[ETAPA_DE_ENTRADA]} para ${persona}, con quien confirma como dueño`
           : `abrir un deal a mano para ${persona}`,
-        ...(dealYaAbierto ? { deal_existente_id: dealYaAbierto } : {}),
+        ...(dealYaAbierto?.dealId ? { deal_existente_id: dealYaAbierto.dealId } : {}),
+        ...(aviso ? { aviso } : {}),
       },
     };
   },
   async huella(db, objetivo) {
-    const leadId = await leadDeLaAlta(db, objetivo.id, entradaDe(objetivo as Entrada).lead);
-    return huellaDeEstado({ lead: leadId, dealAbierto: leadId ? await dealAbiertoDe(db, leadId, objetivo.id) : null });
+    const { lead } = entradaDe(objetivo as Entrada);
+    const leadId = await leadDeLaAlta(db, objetivo.id, lead);
+    return huellaDeEstado({
+      lead: leadId,
+      dealAbierto: leadId ? await dealAbiertoDe(db, leadId, objetivo.id) : null,
+      parecidos: await parecidosDeLaAlta(db, objetivo.id, lead),
+    });
   },
-  aplicar: (db, actor, objetivo) => crearDealAMano(db, actor, entradaDe(objetivo as Entrada), { origen: "mcp" }),
+  aplicar: (db, actor, objetivo) => escribir(db, actor, objetivo as Entrada),
   creados: (creado): CreadoMcp[] => [
     { tipo: "deal", id: creado.dealId },
     ...(creado.leadCreado ? [{ tipo: "persona" as const, id: creado.leadId }] : []),

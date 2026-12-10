@@ -83,7 +83,7 @@ type Fila = { se_puede_aplicar: boolean; razon: string | null; estado?: string; 
 async function preparar(accion: string, argumentos: Record<string, unknown>, token: string, programa = "bandeja-a") {
   const previa = contenido(await post({ name: "preparar_accion", arguments: { programa, accion, argumentos } }, token));
   if (!previa) throw new Error(`preparar_accion falló: ${accion}`);
-  return { id: previa.id as string, fila: (previa.filas as Fila[])[0] };
+  return { id: previa.id as string, fila: (previa.filas as Fila[])[0], paraLaPersona: previa.texto_para_la_persona as string };
 }
 async function confirmar(id: string, token: string) {
   const resultado = contenido(await post({ name: "confirmar_cambio", arguments: { id } }, token))!;
@@ -187,6 +187,38 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     expect(aplicada.creados).toEqual([{ tipo: "deal", id: creado.id }]);
     expect(creado).toMatchObject({ etapa: "en_gestion", ownerUserId: closerA });
     expect((await rastroDe("deals", creado.id)).filter((c) => c.campo === "leadId").map((c) => c.origen)).toEqual(["mcp"]);
+  });
+
+  // Falla si la IA puede abrir un segundo deal a alguien que otro closer ya trabajó sin que la vista previa lo diga, o si el sí
+  // a esa vista previa vale para un parecido que apareció después (ADR 0158).
+  it("crear_deal muestra los parecidos en la vista previa y uno nuevo la invalida", async () => {
+    const lead = await nuevoLead();
+    await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId: closerB, etapa: "cierre_perdido" });
+    const argumentos = { programa_id: programId, persona: { tipo: "existente", lead_id: lead.id } };
+
+    const previa = await preparar("crear_deal", argumentos, tokens.closerA);
+    expect(previa.fila.se_puede_aplicar).toBe(true);
+    expect(previa.paraLaPersona).toContain("Closer B");
+
+    await nuevoLead();
+    expect((await confirmar(previa.id, tokens.closerA)).estado).toBe("rechazada");
+    expect(await db.select().from(deals).where(eq(deals.leadId, lead.id))).toHaveLength(1);
+
+    const deNuevo = await preparar("crear_deal", argumentos, tokens.closerA);
+    expect((await confirmar(deNuevo.id, tokens.closerA)).estado).toBe("aplicada");
+  });
+
+  // Falla si alguna de las otras dos altas a mano del MCP calla los parecidos, o si el aviso de la suelta pisa el de que no se deshace.
+  it("crear_persona y crear_deal_desde_suelta también avisan", async () => {
+    const parecida = await nuevoLead();
+    const llamada = await nuevaSuelta();
+    const persona = await preparar("crear_persona", { programa_id: programId, correo: "nueva@retia.test", nombre: parecida.nombre }, tokens.closerA);
+    const suelta = await preparar("crear_deal_desde_suelta", { llamada_id: llamada.id, nombre: parecida.nombre }, tokens.closerA);
+    for (const previa of [persona, suelta]) {
+      expect(previa.fila.se_puede_aplicar).toBe(true);
+      expect(previa.paraLaPersona).toContain("nombre parecido");
+    }
+    expect(suelta.paraLaPersona).toContain("No se deshace en un paso");
   });
 
   // Falla si quien no hospeda la cita (ni administra) puede descartarla, o si descartar la borra en vez de anularla.

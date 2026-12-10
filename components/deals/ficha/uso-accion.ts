@@ -17,7 +17,12 @@ export function useAccion() {
 
   function correr<T extends object>(
     accion: () => Promise<ResultadoFicha<T>>,
-    opciones: { exito: string | ((r: { ok: true } & T) => string); alExito?: () => void },
+    opciones: {
+      exito: string | ((r: { ok: true } & T) => string);
+      alExito?: () => void;
+      /** Recibe el aviso de comprobante repetido en vez del toast, para mostrarlo y ofrecer confirmarlo. */
+      alRepetido?: (aviso: string) => void;
+    },
   ) {
     iniciar(async () => {
       const r = await accion();
@@ -25,6 +30,8 @@ export function useAccion() {
         toast.success(typeof opciones.exito === "function" ? opciones.exito(r) : opciones.exito);
         opciones.alExito?.();
         router.refresh();
+      } else if (r.comprobanteRepetido && opciones.alRepetido) {
+        opciones.alRepetido(r.error);
       } else {
         toast.error(r.error, { duration: 6000 });
       }

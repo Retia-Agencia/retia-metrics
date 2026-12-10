@@ -168,7 +168,7 @@ export function useResponder(
     destino: EtapaDeal,
     pendiente: PendienteDeal | null,
     tipoDeHecho?: MovimientoDelDialogo["hecho"],
-  ) {
+  ): Promise<string | null> {
     setEnviando(true);
     const hecho = tipoDeHecho === "atendido" && datos.llamada
       ? deal.llamada?.id
@@ -177,7 +177,7 @@ export function useResponder(
       : tipoDeHecho === "agendado" && datos.horaElegida
         ? { tipo: "agendado" as const, horaElegida: datos.horaElegida }
         : tipoDeHecho === "abono" && datos.abono?.lineaId
-          ? { tipo: "abono" as const, lineaId: datos.abono.lineaId, fecha: datos.abono.fecha, monto: datos.abono.monto.trim(), moneda: datos.abono.moneda, plataformaId: datos.abono.plataformaId ?? "", comprobanteUrl: datos.abono.comprobanteUrl, archivoId: datos.abono.archivoId ?? undefined, confirmarSobrepago: datos.abono.confirmarSobrepago }
+          ? { tipo: "abono" as const, lineaId: datos.abono.lineaId, fecha: datos.abono.fecha, monto: datos.abono.monto.trim(), moneda: datos.abono.moneda, plataformaId: datos.abono.plataformaId ?? "", comprobanteUrl: datos.abono.comprobanteUrl, archivoId: datos.abono.archivoId ?? undefined, confirmarSobrepago: datos.abono.confirmarSobrepago, confirmarComprobanteRepetido: datos.abono.avisoDeRepetido != null }
           : undefined;
     const r = await moverConHechoAccion({
       dealId: deal.dealId,
@@ -204,10 +204,12 @@ export function useResponder(
       setAbierta(null);
       avisarCambioDeNotificaciones();
       alTerminar();
-    } else {
-      // Se dice QUE falta, no un generico (ticket 044).
-      toast.error(r.error, { duration: 6000 });
+      return null;
     }
+    if (r.comprobanteRepetido) return r.error;
+    // Se dice qué falta, no un genérico.
+    toast.error(r.error, { duration: 6000 });
+    return null;
   }
 
   const ayudaActividad = actividadAbierta
@@ -337,7 +339,7 @@ export function useResponder(
         llamada={deal.llamada}
         fechaLimiteSugerida={deal.fechaLimiteSugerida ?? null}
         enviando={enviando}
-        onConfirmar={(datos, destino) => void confirmar(deal, datos, destino, movimiento.pendiente, movimiento.hecho)}
+        onConfirmar={(datos, destino) => confirmar(deal, datos, destino, movimiento.pendiente, movimiento.hecho)}
       />
     );
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -23,10 +23,20 @@ export interface DatosFormularioAbono {
   comprobanteUrl: string;
   archivoId: string | null;
   confirmarSobrepago: boolean;
+  subidaFallo: boolean;
+  /** El aviso del servidor de que ESTE comprobante ya está en otro deal; con él, registrar otra vez es confirmarlo. */
+  avisoDeRepetido: string | null;
+}
+
+export const AYUDA_ENLACE_COMPROBANTE = "Los links copiados de WhatsApp o Kapso vencen: descarga la imagen y súbela.";
+
+/** Sin comprobante no se registra el pago, salvo que el almacén haya fallado: entonces queda con alerta. */
+export function faltaComprobante(datos: DatosFormularioAbono): boolean {
+  return !datos.comprobanteUrl.trim() && !datos.archivoId && !datos.subidaFallo;
 }
 
 export function datosInicialesDeAbono(moneda: string = "USD"): DatosFormularioAbono {
-  return { lineaId: null, fecha: hoyEnBogota(), monto: "", moneda: moneda as "USD", plataformaId: null, comprobanteUrl: "", archivoId: null, confirmarSobrepago: false };
+  return { lineaId: null, fecha: hoyEnBogota(), monto: "", moneda: moneda as "USD", plataformaId: null, comprobanteUrl: "", archivoId: null, confirmarSobrepago: false, subidaFallo: false, avisoDeRepetido: null };
 }
 
 type Plataforma = { id: string; nombre: string };
@@ -96,7 +106,11 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
     if (lineaDelSkuAgregado?.id && lineaDelSkuAgregado.id !== datos.lineaId) onChange({ ...datos, lineaId: lineaDelSkuAgregado.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lineaDelSkuAgregado?.id]);
-  const cambiar = (cambio: Partial<DatosFormularioAbono>) => onChange({ ...datos, ...cambio });
+  // Una subida tarda: al terminar parte de los datos de ese momento, no de los que había al elegir el archivo.
+  const datosActuales = useRef(datos);
+  useEffect(() => { datosActuales.current = datos; });
+  const cambiar = (cambio: Partial<DatosFormularioAbono>) => onChange({ ...datosActuales.current, ...cambio });
+  const cambiarComprobante = (cambio: Partial<DatosFormularioAbono>) => cambiar({ ...cambio, avisoDeRepetido: null });
   const lineaElegida = vigentes.find((linea) => linea.id === datos.lineaId);
   const monto = Number(datos.monto);
   const pagoSuperaSaldo = lineaElegida?.porCobrarUsd != null && Number.isFinite(monto) && monto > lineaElegida.porCobrarUsd;
@@ -183,15 +197,23 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
         onValueChange={(plataformaId) => cambiar({ plataformaId })}
       />
     </Campo>
-    <Campo etiqueta="Comprobante (link o archivo)" ayuda="Obligatorio. Pega un link o sube el archivo.">
+    <Campo etiqueta="Comprobante (link o archivo)" ayuda={`${datos.subidaFallo ? "" : "Obligatorio. "}Sube el archivo o pega un link. ${AYUDA_ENLACE_COMPROBANTE}`}>
       <div className="space-y-3">
-        <input type="url" className={claseInput} value={datos.comprobanteUrl} onChange={(e) => cambiar({ comprobanteUrl: e.target.value })} placeholder="https://…" />
+        <input type="url" className={claseInput} value={datos.comprobanteUrl} onChange={(e) => cambiarComprobante({ comprobanteUrl: e.target.value })} placeholder="https://…" />
         {datos.archivoId ? <div className="flex items-center gap-2">
           <span className="text-sm">Archivo listo</span>
-          <Button type="button" size="xs" variant="ghost" onClick={() => cambiar({ archivoId: null })}>Quitar</Button>
-        </div> : <SubirArchivo pedirSubida={(meta) => pedirSubidaParaAbonoAccion({ dealId, ...meta })} alSubir={(archivoId) => cambiar({ archivoId })} />}
+          <Button type="button" size="xs" variant="ghost" onClick={() => cambiarComprobante({ archivoId: null })}>Quitar</Button>
+        </div> : <SubirArchivo
+          pedirSubida={(meta) => pedirSubidaParaAbonoAccion({ dealId, ...meta })}
+          alSubir={(archivoId) => cambiarComprobante({ archivoId, subidaFallo: false })}
+          alFallarSubida={() => cambiar({ subidaFallo: true })}
+        />}
       </div>
     </Campo>
+    {datos.subidaFallo && !datos.archivoId && !datos.comprobanteUrl.trim()
+      ? <p role="status" className="text-sm text-tono-alerta">No se pudo subir. Puedes registrar el pago sin comprobante y agregarlo después: queda con alerta.</p>
+      : null}
+    {datos.avisoDeRepetido ? <p role="alert" className="text-sm text-tono-alerta">{datos.avisoDeRepetido}</p> : null}
   </>;
 }
 

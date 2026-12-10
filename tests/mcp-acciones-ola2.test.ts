@@ -466,6 +466,25 @@ describe("acciones MCP ola 2", () => {
     expect(await db.select().from(abonos).where(eq(abonos.dealId, dealId))).toHaveLength(0);
   });
 
+  // Falla si un agente registra o pega un comprobante de otro deal sin que la persona vea de quién es, o si confirmarlo no se lee en la vista previa.
+  it.each(["registrar_abono", "pegar_comprobante"] as const)("%s dice en la vista previa de quién es un comprobante repetido y exige confirmarlo", async (accion) => {
+    const comprobanteUrl = "https://example.test/compartido";
+    const pagoAnterior = { programId, fecha: "2026-11-12", monto: "25", moneda: "USD", plataformaId, registradoPorUserId: closerId };
+    await abonoDePrueba(db, { ...pagoAnterior, dealId: await nuevoDeal("atendido", programId, otroCloserId), comprobanteUrl });
+    const dealId = await nuevoDeal("compromiso_verbal");
+    const argumentos = accion === "registrar_abono"
+      ? { deal_id: dealId, fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId, comprobante_url: comprobanteUrl }
+      : { deal_id: dealId, abono_id: (await abonoDePrueba(db, { ...pagoAnterior, dealId }))[0].id, comprobante_url: comprobanteUrl };
+
+    expect((await preparar(accion, argumentos)).filas).toEqual([
+      expect.objectContaining({ se_puede_aplicar: false, razon: expect.stringContaining("Otro closer") }),
+    ]);
+    const confirmada = await preparar(accion, { ...argumentos, confirmar_comprobante_repetido: true });
+    expect(confirmada.texto_para_la_persona).toContain("comprobante repetido confirmado");
+    expect((await confirmar(confirmada.id as string)).filas).toEqual([expect.objectContaining({ estado: "aplicada" })]);
+    expect((await db.select().from(abonos).where(eq(abonos.dealId, dealId)))[0].comprobanteUrl).toBe(comprobanteUrl);
+  });
+
   it("una huella de llamada cambiada entre preparar y confirmar rechaza sin aplicar", async () => {
     const dealId = await nuevoDeal();
     const callId = await nuevaLlamada(dealId);

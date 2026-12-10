@@ -103,7 +103,7 @@ async function asignar(deal: typeof deals.$inferSelect, skuId: string, valor?: n
 const pago = (dealId: string, monto: string, lineaId?: string) =>
   registrarAbono(db, actor(), {
     dealId, lineaId, fecha: "2026-11-19", monto, moneda: "USD",
-    plataformaId, comprobanteUrl: "https://example.test/comprobante",
+    plataformaId, comprobanteUrl: `https://example.test/comprobante-${dealId}`,
   });
 
 // Desde el 460 el abono elige su línea: un adicional sin clasificar se asigna aparte y se paga por su id.

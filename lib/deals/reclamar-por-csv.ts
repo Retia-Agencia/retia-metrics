@@ -1,9 +1,10 @@
 /** Clasificación y reclamo seguro, por lotes, de los deals identificados en un CSV. */
-import { and, eq, inArray, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or } from "drizzle-orm";
 import { esAdministrador, trabajaLeads } from "@/lib/auth/roles";
 import { deals, leadContactos, leads, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
+import { ultimosDiezDigitos, ultimosDiezDigitosSql } from "@/lib/ingesta/envio";
 import { resolverIdentidad, type ContactoConocido } from "@/lib/ingesta/identidad";
 import { vigente } from "@/lib/queries/vigente";
 import { ETAPAS_DE_SETTEO, NOMBRE_DE_ETAPA } from "./etapas";
@@ -46,16 +47,14 @@ export async function clasificarFilasDeReclamo(
     ...contactos,
   ];
 
-  const ultimosDiez = [...new Set(telefonos.filter((telefono) => telefono.length >= 10).map((telefono) => telefono.slice(-10)))];
-  // ponytail: este fallback vive solo en Reclamar desde CSV; si otro flujo lo necesita,
-  // se sube a lib/ingesta para que haya una sola definición compartida.
+  const ultimosDiez = [...new Set(telefonos.filter((telefono) => telefono.length >= 10).map(ultimosDiezDigitos))];
   const contactosPorSufijo = ultimosDiez.length === 0 ? [] : await db
-    .select({ leadId: leadContactos.leadId, sufijo: sql<string>`right(${leadContactos.valor}, 10)` })
+    .select({ leadId: leadContactos.leadId, sufijo: ultimosDiezDigitosSql(leadContactos.valor) })
     .from(leadContactos)
     .where(and(
       eq(leadContactos.programId, programId),
       eq(leadContactos.tipo, "telefono"),
-      inArray(sql<string>`right(${leadContactos.valor}, 10)`, ultimosDiez),
+      inArray(ultimosDiezDigitosSql(leadContactos.valor), ultimosDiez),
     ));
   const porSufijo = new Map<string, Set<string>>();
   for (const contacto of contactosPorSufijo) {
@@ -82,7 +81,7 @@ export async function clasificarFilasDeReclamo(
       };
     }
     if (fila.telefono && fila.telefono.length >= 10) {
-      const ids = [...(porSufijo.get(fila.telefono.slice(-10)) ?? [])];
+      const ids = [...(porSufijo.get(ultimosDiezDigitos(fila.telefono)) ?? [])];
       if (ids.length === 1) return { leadId: ids[0], detalle: "Coincidió por los últimos 10 dígitos del celular.", ambiguo: false };
       if (ids.length > 1) return { leadId: null, detalle: "Más de una persona comparte los últimos 10 dígitos del celular.", ambiguo: true };
     }

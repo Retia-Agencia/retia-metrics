@@ -27,6 +27,7 @@ import { cambiarDuenoDeal } from "@/lib/deals/cambiar-dueno";
 import { tieneEvidenciaDeSetter } from "@/lib/deals/evidencia-de-setter";
 import { registrarNovedadCalendly } from "@/lib/notificaciones-calendly/notificaciones";
 import { crearDealAMano } from "@/lib/deals/crear-a-mano";
+import { esquemaParecidosVistos, type Parecido } from "@/lib/leads/parecidos";
 import {
   cancelarCitasReemplazadas,
   reemplazarCitasAnteriores,
@@ -580,6 +581,7 @@ const esquemaCrearDealDesdeSuelta = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   nombre: z.string().optional(),
   telefono: z.string().optional(),
+  parecidosVistos: esquemaParecidosVistos,
 });
 
 export type DatosCrearDealDesdeSuelta = z.input<typeof esquemaCrearDealDesdeSuelta>;
@@ -778,9 +780,9 @@ export async function crearDealDesdeSueltaSinCalendly(
   actor: ActorDeAsignacion,
   datos: DatosCrearDealDesdeSuelta,
   opciones: { origen?: OrigenOperativo } = {},
-): Promise<{ dealId: string; leadId: string; leadCreado: boolean; movioAAgendado: boolean; citasACancelar: CitaACancelar[] }> {
+): Promise<{ dealId: string; leadId: string; leadCreado: boolean; parecidos: Parecido[]; movioAAgendado: boolean; citasACancelar: CitaACancelar[] }> {
   return normalizando(async () => {
-    const { callId, nombre, telefono } = esquemaCrearDealDesdeSuelta.parse(datos);
+    const { callId, nombre, telefono, parecidosVistos } = esquemaCrearDealDesdeSuelta.parse(datos);
     const escrito = await enTransaccion(db, async (tx) => {
       const [llamada] = await tx
         .select({
@@ -810,6 +812,7 @@ export async function crearDealDesdeSueltaSinCalendly(
         {
           programId: llamada.programId,
           lead: { tipo: "nuevo", correo: llamada.emailLead, nombre, telefono },
+          parecidosVistos,
         },
         opciones,
       );
@@ -819,7 +822,7 @@ export async function crearDealDesdeSueltaSinCalendly(
         .where(and(eq(deals.id, creado.dealId), eq(deals.programId, llamada.programId), vigente(deals)));
       const efecto = await colgarSueltaEnDeal(tx, llamada, deal, host, actor.userId, opciones);
       if (efecto.tipo === "suelta") throw new ErrorDeApp("El deal dejó de estar abierto.", 409);
-      return { dealId: creado.dealId, leadId: creado.leadId, leadCreado: creado.leadCreado, movioAAgendado: efecto.movioAAgendado, citasACancelar: efecto.citasACancelar };
+      return { dealId: creado.dealId, leadId: creado.leadId, leadCreado: creado.leadCreado, parecidos: creado.parecidos, movioAAgendado: efecto.movioAAgendado, citasACancelar: efecto.citasACancelar };
     });
     return escrito;
   });

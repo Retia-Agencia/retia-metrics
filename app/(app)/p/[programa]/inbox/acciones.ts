@@ -14,6 +14,7 @@ import { reclamarDeal, reclamarDealsPorSettear } from "@/lib/deals/reclamar";
 import { clasificarFilasDeReclamo, reclamarDealsDeCsv } from "@/lib/deals/reclamar-por-csv";
 import { exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib } from "@/lib/deals/alcance";
 import { editarDeal } from "@/lib/deals/editar-deal";
+import { avisoDeParecido, esquemaParecidosVistos, ParecidosSinConfirmar, type AvisoDeParecido } from "@/lib/leads/parecidos";
 import { completarAgendada, esquemaCompletar, instante, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import { asignarLlamadaSuelta, crearDealDesdeSuelta, descartarLlamadaSuelta, esquemaDescartarSuelta } from "@/lib/calendly/colgar-llamada";
 import { buscarDealsAbiertos, type DealAbiertoBuscado } from "@/lib/queries/inbox";
@@ -37,7 +38,7 @@ import { asignarCompraALead } from "@/lib/pagos/asignar";
  *   actual la refresca el cliente con `router.refresh()` (AGENTS.md).
  */
 
-export type ResultadoInbox<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string; status?: number };
+export type ResultadoInbox<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string; status?: number; parecidos?: AvisoDeParecido[] };
 
 interface Contexto {
   session: Session;
@@ -68,7 +69,10 @@ async function exigirLlamadaVisible(ctx: Contexto, callId: string): Promise<void
   await exigirLlamadaVisibleEnLib(db, ctx.actor, callId);
 }
 
-function aError(error: unknown): { ok: false; error: string; status?: number } {
+function aError(error: unknown): { ok: false; error: string; status?: number; parecidos?: AvisoDeParecido[] } {
+  if (error instanceof ParecidosSinConfirmar) {
+    return { ok: false, error: error.message, status: error.status, parecidos: error.parecidos.map(avisoDeParecido) };
+  }
   if (error instanceof ErrorDeApp) {
     return error.status === 409
       ? { ok: false, error: error.message, status: error.status }
@@ -274,6 +278,7 @@ const esquemaCrearDesdeSuelta = z.object({
   callId: id("Llamada inválida."),
   nombre: textoOpcional(z.string().max(200, "El nombre es demasiado largo.")),
   telefono: textoOpcional(z.string().max(80, "El teléfono es demasiado largo.")),
+  parecidosVistos: esquemaParecidosVistos,
 });
 export type EntradaCrearDealDesdeSuelta = z.input<typeof esquemaCrearDesdeSuelta>;
 

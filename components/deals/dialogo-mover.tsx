@@ -32,7 +32,7 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { fechaHoraEnBogota, hoyEnBogota, monto } from "@/lib/format";
 import { proximoContactoSugerido } from "@/lib/deals/proximo-contacto";
 import { Campo, claseTextarea } from "./ficha/campos";
-import { FormularioAbono, datosInicialesDeAbono, type DatosFormularioAbono } from "./formulario-abono";
+import { FormularioAbono, datosInicialesDeAbono, faltaComprobante, type DatosFormularioAbono } from "./formulario-abono";
 import { horaElegidaCompleta, SelectorDeHora, type HoraElegida } from "@/components/calendly/selector-de-hora";
 
 /**
@@ -105,8 +105,11 @@ export interface DialogoMoverProps {
    */
   fechaLimiteSugerida?: string | null;
   enviando: boolean;
-  /** `destino` es la etapa real: para el retroceso, la que dijo el ensayo. */
-  onConfirmar: (datos: DatosDialogo, destino: EtapaDeal) => void;
+  /**
+   * `destino` es la etapa real: para el retroceso, la que dijo el ensayo.
+   * Devuelve el aviso si el comprobante ya está en otro deal: el diálogo lo muestra y ofrece confirmarlo.
+   */
+  onConfirmar: (datos: DatosDialogo, destino: EtapaDeal) => Promise<string | null>;
 }
 
 /** Donde se arregla lo que falta y no se llena en este dialogo. */
@@ -270,7 +273,7 @@ export function DialogoMover({
     && datos.abono.fecha
     && datos.abono.monto.trim()
     && datos.abono.plataformaId
-    && (datos.abono.comprobanteUrl.trim() || datos.abono.archivoId)
+    && !faltaComprobante(datos.abono)
   );
   const motivoElegido = motivos.find((m) => m.id === datos.motivoId);
   const motivoLibreCompleto = !datos.motivoLibre || Boolean(datos.motivoLibre.texto.trim());
@@ -285,6 +288,12 @@ export function DialogoMover({
       && Boolean(revision?.requisitos.every((q) => q.cumple || requisitosQueEscribeElHecho.has(q.codigo)))
       && destino != null && llamadaCompleta && !llamadaAunNoPuedeAtenderse
       && abonoCompleto && comentarioMotivoCompleto && motivoLibreCompleto && comentarioCompleto;
+
+  async function confirmar() {
+    if (!destino) return;
+    const avisoDeRepetido = await onConfirmar(datos, destino);
+    if (avisoDeRepetido) setDatos((d) => (d.abono ? { ...d, abono: { ...d.abono, avisoDeRepetido } } : d));
+  }
 
   const motivosDeLaFlecha = flecha.tipoDeMotivo
     ? motivos.filter((m) => m.tipo === flecha.tipoDeMotivo)
@@ -524,10 +533,10 @@ export function DialogoMover({
           </Button>
           <Button
             type="button"
-            onClick={() => destino && onConfirmar(datos, destino)}
+            onClick={() => void confirmar()}
             disabled={enviando || !listo}
           >
-            {enviando ? "Guardando…" : "Confirmar"}
+            {enviando ? "Guardando…" : datos.abono?.avisoDeRepetido ? "Registrar de todos modos" : "Confirmar"}
           </Button>
         </DialogFooter>
       </DialogContent>

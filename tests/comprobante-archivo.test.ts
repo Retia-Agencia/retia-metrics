@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { AlmacenEnMemoria } from "./helpers/almacen-en-memoria";
 import { confirmarArchivo, pedirSubida, verificarArchivo } from "@/lib/archivos";
+import { ComprobanteRepetidoError } from "@/lib/abonos/comprobante-repetido";
 import { adjuntarComprobante, registrarAbono } from "@/lib/deals/abonos";
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { dealsConAbonoSinComprobante } from "@/lib/deals/abono-sin-comprobante";
@@ -198,6 +199,24 @@ describe("adjuntar comprobante", () => {
     expect((await errorDe(adjuntarComprobante(db, actor(), { abonoId, archivoId: await archivoListo(programId, otroCloser) }))).status).toBe(403);
   });
 
+  // Falla si la misma imagen subida dos veces entra callada en dos deals, o si confirmar obliga a subirla otra vez.
+  it("avisa si la misma imagen ya está en otro deal, y confirmar usa el archivo que ya subió", async () => {
+    const primero = await nuevoAbono();
+    await adjuntarComprobante(db, actor(), { abonoId: primero.abonoId, archivoId: await archivoListo() });
+    const { abonoId } = await nuevoAbono();
+    const archivoId = await archivoListo();
+
+    expect(await errorDe(adjuntarComprobante(db, actor(), { abonoId, archivoId }))).toBeInstanceOf(ComprobanteRepetidoError);
+    expect((await db.select().from(abonos).where(eq(abonos.id, abonoId)))[0].comprobanteArchivoId).toBeNull();
+
+    await adjuntarComprobante(db, actor(), { abonoId, archivoId, confirmarComprobanteRepetido: true });
+    expect((await db.select().from(abonos).where(eq(abonos.id, abonoId)))[0].comprobanteArchivoId).toBe(archivoId);
+    expect(await db.select().from(changeLog).where(and(
+      eq(changeLog.registroId, abonoId),
+      eq(changeLog.campo, "comprobante_repetido"),
+    ))).toHaveLength(1);
+  });
+
   it("trata un abono anulado como inexistente", async () => {
     const { abonoId } = await nuevoAbono({ anulado: true });
     expect((await errorDe(adjuntarComprobante(db, actor(), { abonoId, archivoId: await archivoListo() }))).status).toBe(404);
@@ -275,6 +294,23 @@ describe("registrar abono con archivo", () => {
     const [abono] = await db.select().from(abonos).where(eq(abonos.dealId, deal.id));
     expect(abono.comprobanteArchivoId).toBe(archivo.archivoId);
     expect((await db.select().from(archivos).where(eq(archivos.id, archivo.archivoId)))[0].estado).toBe("listo");
+  });
+
+  // Falla si «Pagó ahora» no mira el archivo, o si pierde la confirmación en el camino: el aviso saldría siempre y el pago no entraría nunca.
+  it("el camino Pagó ahora avisa de una imagen repetida y la confirmación llega hasta el abono", async () => {
+    const primero = await nuevoDeal();
+    await registrarAbono(db, actor(), { ...datosDeAbono(primero.id), archivo: await archivoVerificado() });
+    const segundo = await nuevoDeal();
+    const archivo = await archivoVerificado();
+    const mover = (confirmarComprobanteRepetido?: boolean) => moverConHecho(db, actor(), {
+      dealId: segundo.id,
+      a: "ganado_parcial",
+      hecho: { tipo: "abono", fecha: "2026-10-13", monto: "100", moneda: "USD", plataformaId, archivo, confirmarComprobanteRepetido },
+    });
+
+    expect(await errorDe(mover())).toBeInstanceOf(ComprobanteRepetidoError);
+    expect(await db.select().from(abonos).where(eq(abonos.dealId, segundo.id))).toHaveLength(0);
+    expect(await mover(true)).toMatchObject({ etapa: "ganado_parcial" });
   });
 
   it("conserva el registro con solo link o sin comprobante", async () => {

@@ -165,6 +165,7 @@ const ETIQUETA_CAMPO: Readonly<Record<string, string>> = {
   canal: "Canal", proximoContacto: "Próximo contacto", proximo_contacto: "Próximo contacto",
   pendientePuesto: "Pendiente", pendiente_puesto: "Pendiente", valorVendidoUsd: "Valor vendido (USD)",
   valor_vendido_usd: "Valor vendido (USD)", cortesia: "Cortesía",
+  parecidos: "Aviso al crear",
 };
 
 /** El objeto que se anula al deshacer su alta, por tabla de la bitácora. */
