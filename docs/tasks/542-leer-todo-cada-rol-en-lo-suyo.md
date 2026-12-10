@@ -50,8 +50,19 @@ dueño ni, siendo closer, por las citas propias sin confirmar. 42 tablas con dat
 ## Riesgo
 Una vista sin filtro muestra filas ajenas. Por eso la lista de vistas sale del registro y el test las recorre todas.
 
-Una fila sin deal en una tabla de dueño no puede usar la regla del deal sin dueño, que se ve para reclamarlo. Ejemplo: `change_log`
-guarda el cambio de WhatsApp de alguien del equipo, sin deal, y un closer la leería. Esas filas son solo de gerencia.
+`filas` del registro dice a quién pertenece cada fila, no qué ve cada rol. La regla sale de la función de la pantalla, y estas no son
+las que el nombre sugiere:
+
+- **`change_log` sin deal:** solo el developer, como la pantalla Bitácora. Guarda, por ejemplo, el WhatsApp de alguien del equipo, y no
+  tiene programa con qué filtrarla para un gerente de un solo programa.
+- **`users`, `usuarios_whatsapp`, `usuarios_programas_alcance`:** la regla de `listarUsuarios`. Un gerente limitado ve a una persona
+  solo si alcanza todos sus programas, y nunca a un developer.
+- **`calls`:** del dueño del deal o del closer de la cita (`llamadaVisiblePara`). Las que no tienen deal salen en el Inbox del closer.
+- **Sin programa:** en `recursos` la ven todos; en `creadores` y lo que cuelga de ellos, solo quien no tiene alcance limitado.
+- **`plataformas_pago`:** un closer ve las de su programa (`plataformas_programa`).
+
+**Por decidir con Mani antes de construirlo:** la tabla de arriba le da al closer «sus personas», pero la pantalla Leads y
+`buscar_leads` ya le muestran todas las del programa. O el SQL iguala la pantalla (punto 3) o muestra menos a propósito.
 
 ## Done cuando
 - [ ] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.

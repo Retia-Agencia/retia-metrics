@@ -54,7 +54,7 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 42 abiertos; el estado está en cada archivo |
-| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic. El 539 está en main (PR #299). En curso: 540, 541 y 545, cada uno en su rama; luego 542 y 543; después 544, 546 y 547. Se cierra con los 46 casos del 538 |
+| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic. El 539 está en main (PR #299). El 541 también (PR #300) y sigue abierto por sus dos mediciones. En curso: 540 y 545; luego 542 y 543; después 544, 546 y 547. Se cierra con los 46 casos del 538 |
 
 ## Con fecha
 
@@ -62,8 +62,10 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 |---|---|---|
 | Pendiente | Medir 24 h de consultas idénticas en producción desde `fb0d9c60` y arrancar la fase 2 | ticket 526 |
 | 16-dic | p95 de `resumen_del_hub` en producción (tarea programada `medir-p95-528`) | ticket 528 |
+| 17-dic | Leer las causas de una semana en `mcp_llamadas.codigo_error` y corregir las tres primeras de cada herramienta | ticket 541, paso 2 |
 | 19-dic | Fecha límite del levantamiento de media; si no ocurrió, se vuelve a decidir el cockpit | ticket 336, decisión 2 |
 | 23-dic | Medir `leida_en` de las novedades de Calendly y evaluar qué se marca y por qué canal | decisión 5 |
+| 24-dic | Medir si `consultar_hechos` y `consultar_metrica` fallan en menos del 5 % de las llamadas | ticket 541 |
 | Diciembre | Mani apaga a mano las pestañas de gestión de las hojas | ticket 082 |
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
 | Enero | Entrega del CRM | |
