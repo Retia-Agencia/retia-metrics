@@ -1,4 +1,7 @@
-import type { changeLog } from "@/lib/db/schema";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { abonos, calls, changeLog, dealActividades, dealLineas, deals, reversiones } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
+import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { IDENTIDAD_DE_ALTA, type TablaDeshacible } from "./registro";
 
 /** La bitácora guarda una fila por campo: un evento es el grupo de filas que una persona escribió de una vez en un registro. */
@@ -35,4 +38,42 @@ export function agrupar(filas: readonly FilaCambio[]): FilaCambio[][] {
 export function esAlta(filas: readonly Pick<FilaCambio, "tabla" | "campo" | "valorAnterior">[]): boolean {
   return filas.some((fila) => fila.tabla in IDENTIDAD_DE_ALTA
     && fila.campo === IDENTIDAD_DE_ALTA[fila.tabla as TablaDeshacible] && fila.valorAnterior === null);
+}
+
+interface RegistroDelDeal {
+  id: string;
+  anuladoEn: Date | null;
+  /** La línea que paga, si es un abono. */
+  lineaId?: string | null;
+}
+
+/** El deal con todos sus registros, anulados o no, y los eventos de su bitácora, del más reciente al más antiguo. */
+export interface EventosDelDeal {
+  deal: typeof deals.$inferSelect;
+  registros: ReadonlyMap<string, RegistroDelDeal>;
+  grupos: readonly FilaCambio[][];
+  reversiones: ReadonlyMap<string, typeof reversiones.$inferSelect>;
+}
+
+/** La única lectura de la que salen lo que se ofrece deshacer y lo que se deshace. `bloquear` toma el deal antes de leer lo demás. */
+export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { bloquear?: true } = {}): Promise<EventosDelDeal | null> {
+  const consulta = db.select().from(deals).where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
+  const [deal] = opciones.bloquear ? await consulta.for("update") : await consulta;
+  if (!deal) return null;
+  const [llamadas, lineas, pagos, actividades] = await Promise.all([
+    db.select({ id: calls.id, anuladoEn: calls.anuladoEn }).from(calls).where(and(eq(calls.dealId, dealId), incluyendoAnulados(calls))),
+    db.select({ id: dealLineas.id, anuladoEn: dealLineas.anuladaEn }).from(dealLineas).where(and(eq(dealLineas.dealId, dealId), incluyendoAnulados(dealLineas))),
+    db.select({ id: abonos.id, anuladoEn: abonos.anuladoEn, lineaId: abonos.lineaId }).from(abonos).where(and(eq(abonos.dealId, dealId), incluyendoAnulados(abonos))),
+    db.select({ id: dealActividades.id, anuladoEn: dealActividades.anuladoEn }).from(dealActividades).where(and(eq(dealActividades.dealId, dealId), incluyendoAnulados(dealActividades))),
+  ]);
+  const registros = new Map<string, RegistroDelDeal>(
+    [deal, ...llamadas, ...lineas, ...pagos, ...actividades].map((registro) => [registro.id, registro]),
+  );
+  const filas = await db.select().from(changeLog)
+    .where(inArray(changeLog.registroId, [...registros.keys()])).orderBy(desc(changeLog.detectadoEn));
+  const grupos = agrupar(filas);
+  const deshechos = grupos.length > 0
+    ? await db.select().from(reversiones).where(and(eq(reversiones.eventoTipo, "cambio"), inArray(reversiones.eventoId, grupos.map(idDelGrupo))))
+    : [];
+  return { deal, registros, grupos, reversiones: new Map(deshechos.map((fila) => [fila.eventoId!, fila])) };
 }

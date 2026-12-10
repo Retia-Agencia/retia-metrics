@@ -35,7 +35,8 @@ import { puedeTrabajarDeal, type ActorDeDeal } from "./permiso";
  * del embudo: el dashboard lee `calls` con `vigente(calls)`, que no mira el deal. Se eligio la
  * cascada y no un predicado que mire el deal porque ese predicado seria una subconsulta
  * correlacionada dentro de una plantilla `sql` (AGENTS.md la prohibe), y porque la llamada se
- * registro como parte del mismo error.
+ * registro como parte del mismo error. Comparten `operacionId` con el deal: deshacer la anulacion las
+ * recupera a ellas y no a las que ya estaban anuladas.
  *
  * La marca se escribe por `editarConRastro`: queda quien, cuando y por que en `change_log`.
  * La base ademas exige los tres campos juntos (`deals_anulacion_completa`, ADR 0005).
@@ -74,8 +75,9 @@ export async function anularDeal(db: Db, actor: ActorDeDeal, datos: DatosAnularD
         );
       }
 
+      const operacionId = crypto.randomUUID();
       await editarConRastro(
-        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead, reversionId: contexto.reversionId, origen: contexto.origen ?? "app" },
+        { db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.userId, etiqueta: emailLead, reversionId: contexto.reversionId, operacionId, origen: contexto.origen ?? "app" },
         deal.id,
         { anuladoEn: new Date(), anuladoPor: actor.userId, motivoAnulacion: motivo },
       );
@@ -86,7 +88,7 @@ export async function anularDeal(db: Db, actor: ActorDeDeal, datos: DatosAnularD
         .where(and(eq(calls.dealId, deal.id), vigente(calls)));
       for (const llamada of llamadas) {
         await editarConRastro(
-          { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: emailLead, reversionId: contexto.reversionId, origen: contexto.origen ?? "app" },
+          { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: emailLead, reversionId: contexto.reversionId, operacionId, origen: contexto.origen ?? "app" },
           llamada.id,
           { anuladoEn: new Date(), anuladoPor: actor.userId, motivoAnulacion: motivo ? `Se anuló su deal: ${motivo}` : null },
         );

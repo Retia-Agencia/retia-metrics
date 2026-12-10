@@ -67,7 +67,7 @@ function restaurar(tabla: PgTable, nombreTabla: Contexto["nombreTabla"], campo: 
 const no = (razon: string): ReglaDeCampo => ({ no: razon });
 const sistema: ReglaDeCampo = { no: "Este campo lo escribe el sistema.", omitirEnGrupo: true };
 const identidad = no("La identidad del registro no cambia.");
-const anulacion = no("Una anulación no se deshace.");
+const anulacion = no("Una anulación se deshace completa, no campo por campo.");
 
 const restaurarDueno: ReglaDeCampo = {
   restaurar: async (tx, actor, registroId, valorAnterior, reversionId, contexto) => {
@@ -262,6 +262,15 @@ export const REGISTRO = {
 } as const;
 
 export type TablaDeshacible = keyof typeof REGISTRO;
+
+/** Cómo se le dice a cada registro, con la concordancia de «anulado» y «recuperado». */
+export const NOMBRE_DE_REGISTRO: Readonly<Record<TablaDeshacible, { nombre: string; genero: "o" | "a" }>> = {
+  deals: { nombre: "Deal", genero: "o" },
+  deal_lineas: { nombre: "Línea", genero: "a" },
+  calls: { nombre: "Llamada", genero: "a" },
+  abonos: { nombre: "Abono", genero: "o" },
+  deal_actividades: { nombre: "Actividad", genero: "a" },
+};
 
 /** Columna obligatoria que se escribe al crear el registro y nunca se edita: el grupo que la trae es su alta. */
 export const IDENTIDAD_DE_ALTA = {

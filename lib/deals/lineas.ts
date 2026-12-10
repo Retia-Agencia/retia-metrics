@@ -17,6 +17,7 @@ export type Actor = {
   etiqueta: string;
   origen?: OrigenOperativo;
   reversionId?: string;
+  operacionId?: string;
 };
 
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
@@ -109,7 +110,7 @@ async function escribirDerivados(tx: Db, dealId: string, actor: Actor): Promise<
   await editarConRastro(
     {
       db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.actorId,
-      etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId,
+      etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId, operacionId: actor.operacionId,
     },
     dealId,
     cambios,

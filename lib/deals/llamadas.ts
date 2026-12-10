@@ -83,7 +83,7 @@ export async function anularLlamada(
     if (!contexto?.permisoValidado && !puedeTrabajarDeal(actor, deal)) throw new ErrorDeApp("No puedes anular esta llamada.", 403);
     if (llamada.anuladoEn) throw new ErrorDeApp("La llamada ya está anulada.", 409);
     await editarConRastro(
-      { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: llamada.emailLead ?? llamada.id, reversionId: contexto.reversionId, origen: contexto.origen ?? "app" },
+      { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: llamada.emailLead ?? llamada.id, reversionId: contexto.reversionId, operacionId: crypto.randomUUID(), origen: contexto.origen ?? "app" },
       llamada.id,
       { anuladoEn: new Date(), anuladoPor: actor.userId, motivoAnulacion: datos.motivo?.trim() || null },
     );

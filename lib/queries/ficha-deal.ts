@@ -19,13 +19,15 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { destinosDeCorreccion, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE_HISTORICO, siguientesDe, transicion, type EtapaDeal, type PendienteDeal, type PendienteHistorico } from "@/lib/deals/etapas";
 import type { ActorDeDeal } from "@/lib/deals/permiso";
+import { avisosDeAlcance, esAnulacion, esRecuperacion } from "@/lib/deshacer/anulacion";
 import { eventosDeshacibles, type EventoDeshacible } from "@/lib/deshacer/deshacer";
 import { esAlta, idDelGrupo } from "@/lib/deshacer/grupos";
+import { NOMBRE_DE_REGISTRO, type TablaDeshacible } from "@/lib/deshacer/registro";
 import { leerHechos } from "@/lib/deals/mover-etapa";
 import { propiedadesQueLeFaltan, queLeFalta, type RequisitoFaltante } from "@/lib/deals/requisitos";
 import { fechaEfectivaDePago } from "@/lib/deals/pago";
 import { inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
-import { fecha, fechaHoraEnBogota, hoyEnBogota } from "@/lib/format";
+import { fecha, fechaHoraEnBogota, hoyEnBogota, monto } from "@/lib/format";
 import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-de-llamada";
 import { duenosPosibles } from "@/lib/deals/duenos";
 import { esAtendidaSinGrain } from "@/lib/queries/sin-grain";
@@ -130,7 +132,8 @@ interface FichaDeEventoBase {
   id: string;
   fecha: Date;
   porNombre: string | null;
-  deshacer: { puede: boolean; cambios: { etiqueta: string; ahora: string | null; quedaria: string | null }[] } | null;
+  /** `avisos`: qué más vuelve y qué no. `razon`: por qué una anulación no se ofrece deshacer. */
+  deshacer: { puede: boolean; cambios: { etiqueta: string; ahora: string | null; quedaria: string | null }[]; avisos: string[]; razon: string | null } | null;
   deshecho: { porNombre: string | null; fecha: Date; motivo: string | null } | null;
   esDeshacer: boolean;
 }
@@ -148,6 +151,8 @@ export type FichaDeEvento =
       tabla: string;
       accion: "creado" | "editado";
       titulo?: string;
+      /** La fila anuló el registro o lo recuperó: `titulo` ya lo dice completo. */
+      gesto?: "anulacion" | "recuperacion";
       campos: { campo: string; etiqueta?: string; valorAnterior: string | null; valorNuevo: string | null }[];
     });
 
@@ -166,12 +171,7 @@ const ETIQUETA_CAMPO: Readonly<Record<string, string>> = {
   canal: "Canal", proximoContacto: "Próximo contacto", proximo_contacto: "Próximo contacto",
   pendientePuesto: "Pendiente", pendiente_puesto: "Pendiente", valorVendidoUsd: "Valor vendido (USD)",
   valor_vendido_usd: "Valor vendido (USD)", cortesia: "Cortesía",
-  parecidos: "Aviso al crear",
-};
-
-/** El objeto que se anula al deshacer su alta, por tabla de la bitácora. */
-const OBJETO_DESHACIBLE: Readonly<Record<string, string>> = {
-  deals: "Deal", calls: "Llamada", abonos: "Abono", deal_actividades: "Actividad",
+  parecidos: "Aviso al crear", motivoAnulacion: "Motivo",
 };
 
 const CAMPOS_USUARIO = new Set(["ownerUserId", "owner_user_id", "setterUserId", "setter_user_id"]);
@@ -565,9 +565,10 @@ export async function fichaDeDeal(
     .from(leadContactos)
     .where(and(eq(leadContactos.leadId, lead.id), eq(leadContactos.programId, deal.programId)))
     .orderBy(desc(leadContactos.esPrincipal), asc(leadContactos.createdAt));
-  const idsRelacionados = [...llamadasFilas, ...abonosFilas, ...actividadesFilas].map((x) => x.id);
-  const cambiosFilas = await cambiosDeDeals(db, [deal.id], idsRelacionados);
   const eventosConDeshacer = actor ? await eventosDeshacibles(db, actor, deal.id) : [];
+  const idsDeLineas = new Set(eventosConDeshacer.flatMap((evento) => evento.tabla === "deal_lineas" && evento.registroId ? [evento.registroId] : []));
+  const idsRelacionados = [...[...llamadasFilas, ...abonosFilas, ...actividadesFilas].map((x) => x.id), ...idsDeLineas];
+  const cambiosFilas = await cambiosDeDeals(db, [deal.id], idsRelacionados);
   const deshacerPorId = new Map(eventosConDeshacer.map((evento) => [evento.id, evento]));
   const enlacesDePago = await enlacesDePagoVigentes({ programId: deal.programId }, db);
 
@@ -621,6 +622,13 @@ export async function fichaDeDeal(
       });
     }
   }
+  /** Cuál de los abonos o las llamadas es, en un log donde puede haber varios. */
+  const senaDelRegistro = (id: string | null): string | null => {
+    const abono = abonosFilas.find((fila) => fila.id === id);
+    if (abono) return `${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}`;
+    const llamada = llamadasFilas.find((fila) => fila.id === id);
+    return llamada?.fechaAgenda ? fechaHoraEnBogota(llamada.fechaAgenda) : null;
+  };
   const cambiosPorRegistro = new Map<string, Extract<FichaDeEvento, { tipo: "cambio" }>[]>();
   for (const [claveDeGrupo, cambio] of cambiosAgrupados) {
     const [, registroId] = claveDeGrupo.split("\u0000");
@@ -637,6 +645,15 @@ export async function fichaDeDeal(
     evento.id = idDelGrupo(filas);
     if (esAlta(filas)) evento.accion = "creado";
     evento.esDeshacer = filas.some((fila) => fila.reversionId != null);
+    evento.gesto = esAnulacion(filas) ? "anulacion" : esRecuperacion(filas) ? "recuperacion" : undefined;
+    if (evento.gesto) {
+      const objeto = NOMBRE_DE_REGISTRO[evento.tabla as TablaDeshacible];
+      const hecho = `${objeto.nombre} ${evento.gesto === "anulacion" ? "anulad" : "recuperad"}${objeto.genero}`;
+      evento.titulo = [hecho, senaDelRegistro(filas[0].registroId)].filter(Boolean).join(" · ");
+    } else if (evento.tabla === "deal_lineas") {
+      // De una línea, el log cuenta solo que se anuló o se recuperó; lo demás lo dicen sus SKUs.
+      cambiosAgrupados.delete(claveDeGrupo);
+    }
   }
 
   const idsDeCohortes = [
@@ -674,8 +691,17 @@ export async function fichaDeDeal(
   // Lo que ve quien deshace: nunca ids ni nombres de columna (ADR 0115, N5). Un alta se dice en
   // una línea; una edición, solo con los campos que tienen nombre para una persona.
   const cambiosLegibles = (evento: EventoDeshacible) => {
+    const objeto = NOMBRE_DE_REGISTRO[evento.tabla as TablaDeshacible];
+    if (evento.anulacion) {
+      const mueveDinero = evento.tabla === "abonos" || evento.tabla === "deal_lineas";
+      return [{
+        etiqueta: [objeto.nombre, senaDelRegistro(evento.registroId)].filter(Boolean).join(" · "),
+        ahora: `Anulad${objeto.genero}`,
+        quedaria: mueveDinero ? "Vigente otra vez, con la etapa y el saldo recalculados" : "Vigente otra vez",
+      }];
+    }
     if (evento.esCreacion) {
-      return [{ etiqueta: OBJETO_DESHACIBLE[evento.tabla] ?? "Registro", ahora: "Registrado", quedaria: "Anulado: deja de contar en las cifras" }];
+      return [{ etiqueta: objeto.nombre, ahora: "Registrado", quedaria: "Anulado: deja de contar en las cifras" }];
     }
     // Corregir una etapa parte de donde está el deal HOY, no de donde lo dejó ese movimiento.
     if (evento.tabla === "deal_etapa_historial") {
@@ -702,6 +728,8 @@ export async function fichaDeDeal(
       deshacer: {
         puede: evento.puedeDeshacer,
         cambios: cambiosLegibles(evento),
+        avisos: evento.anulacion ? avisosDeAlcance(evento.anulacion) : [],
+        razon: evento.deshecho ? null : evento.anulacion?.razon ?? null,
       },
       deshecho: evento.deshecho ? {
         porNombre: nombreDe(evento.deshecho.userId),
@@ -724,9 +752,9 @@ export async function fichaDeDeal(
             ? [{ ...campo, etiqueta, valorAnterior: valorLegible(campo.campo, campo.valorAnterior), valorNuevo: valorLegible(campo.campo, campo.valorNuevo) }]
             : [];
         });
-        if (campos.length === 0) return [];
+        if (campos.length === 0 && !evento.titulo) return [];
         const cambioDeDueno = evento.accion === "editado" && campos.some((campo) => campo.campo === "ownerUserId" || campo.campo === "owner_user_id");
-        return [{ ...evento, campos, titulo: cambioDeDueno ? "Cambio de dueño" : undefined }];
+        return [{ ...evento, campos, titulo: evento.titulo ?? (cambioDeDueno ? "Cambio de dueño" : undefined) }];
       });
 
   const idsDePlataformas = abonosFilas.map((a) => a.plataformaId).filter((x): x is string => x != null);
