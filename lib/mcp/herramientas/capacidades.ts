@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { puedeConsultarDatos, veEquipoComercial } from "@/lib/auth/roles";
+import { veEquipoComercial } from "@/lib/auth/roles";
 import { NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/columnas";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
 import type { Herramienta } from "./tipos";
@@ -74,7 +74,7 @@ const salida = z.object({
       ticket: z.number().optional().describe("Número del ticket que construirá la acción que todavía no existe."),
       razon: z.string().optional().describe("Por qué la columna es como es, cuando hace falta decirlo."),
     }).strict()).describe("Cada columna de la tabla con su clase."),
-  }).strict().optional().describe("La tabla pedida con su clasificación. Solo la ven los roles que exploran datos."),
+  }).strict().optional().describe("La tabla pedida con su clasificación. Describe las columnas, no da acceso a sus filas."),
 }).strict();
 
 export const capacidadesMcp: Herramienta<typeof entrada> = {
@@ -141,10 +141,10 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
           };
         })()
       : undefined;
-    const tabla = pedido.tabla && puedeConsultarDatos(contexto.rol) ? tablaClasificada(pedido.tabla) : undefined;
+    const tabla = pedido.tabla ? tablaClasificada(pedido.tabla) : undefined;
     const conceptoPendiente = concepto?.via.includes("pendiente") ?? false;
     return {
-      texto: `${consultas.length} consultas y ${acciones.length} acciones disponibles. ${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.${conceptoPendiente ? ` ${concepto?.nombre} todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.` : ""}${pedido.tabla && !tabla ? " Tu rol no ve el detalle de las tablas." : ""}`,
+      texto: `${consultas.length} consultas y ${acciones.length} acciones disponibles. ${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.${conceptoPendiente ? ` ${concepto?.nombre} todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.` : ""}`,
       estructurado: {
         consultas,
         acciones,

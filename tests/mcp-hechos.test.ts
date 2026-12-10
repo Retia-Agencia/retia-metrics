@@ -197,8 +197,8 @@ describe("consultar_hechos", () => {
     expect(gerente.texto).toContain("todavía solo en la app");
   });
 
-  // Falla si `capacidades` lista las tablas sin que se pidan (la respuesta crece para todos) o si deja ver el detalle a un rol sin SQL.
-  it("capacidades publica una tabla solo a pedido y solo a quien explora datos", async () => {
+  // Falla si `capacidades` lista las tablas sin que se pidan (la respuesta crece para todos) o si un secreto sale como legible.
+  it("capacidades publica la clase de las columnas de una tabla solo a pedido", async () => {
     const sinPedido = await ejecutarHerramienta(capacidadesMcp, contexto(gerenteId, "gerente"), { detalle: "nombre" });
     expect(sinPedido.estructurado.tabla).toBeUndefined();
     expect(JSON.stringify(sinPedido.estructurado)).not.toContain("mcp_tokens");
@@ -206,8 +206,6 @@ describe("consultar_hechos", () => {
     const tabla = gerente.estructurado.tabla as { nombre: string; filas: string; columnas: Array<{ nombre: string; clase: string }> };
     expect(tabla.filas).toBe("developer");
     expect(tabla.columnas.find((columna) => columna.nombre === "hash")?.clase).toBe("secreta");
-    const closer = await ejecutarHerramienta(capacidadesMcp, contexto(closerId, "closer"), { detalle: "nombre", tabla: "mcp_tokens" });
-    expect(closer.estructurado.tabla).toBeUndefined();
   });
 
   // 528: agrupar por SKU es UNA consulta con página y total en SQL (antes, una por SKU y la página cortada en memoria). Falla si

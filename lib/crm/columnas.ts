@@ -125,7 +125,6 @@ export const COLUMNAS = {
       registradoPorUserId: deshacer("abonos", "registradoPorUserId"), closerId: deshacer("abonos", "closerId"),
       origen: deshacer("abonos", "origen"), referenciaExterna: deshacer("abonos", "referenciaExterna"), nota: DIRECTA,
       anuladoEn: accion("anular_abono"), anuladoPor: accion("anular_abono"), motivoAnulacion: accion("anular_abono"),
-     
       // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
       huellaMigracion: deshacer("abonos", "huellaMigracion"), createdAt: deshacer("abonos", "createdAt"),
     },
@@ -683,7 +682,8 @@ export const COLUMNAS = {
     columnas: {
       referenteId: SIN_USO, tematicaId: SIN_USO,
     },
-  },} satisfies Clasificacion;
+  },
+} satisfies Clasificacion;
 
 export interface TablaClasificada {
   /** Nombre de la tabla en la base. */
