@@ -179,6 +179,16 @@ describe("acción MCP reasignar_deal", () => {
       fechaAgenda: new Date("2026-11-20T09:00:00-05:00"),
       origen: "crm",
     }).returning())[0];
+    const [conResultado] = await db.insert(calls).values({
+      programId,
+      dealId: deal.id,
+      closerUserId: closerId,
+      resultado: "no_show",
+      fechaAgenda: new Date("2026-11-18T09:00:00-05:00"),
+      origen: "crm",
+    }).returning();
+    const closerDe = async (id: string) =>
+      (await db.select({ closer: calls.closerUserId }).from(calls).where(eq(calls.id, id)))[0].closer;
     const previa = contenido(await preparar(deal.id, nuevoDuenoId))!;
     expect(previa.filas).toEqual([expect.objectContaining({
       antes: { dueno: { id: closerId, nombre: "Closer anterior" }, etapa: "agendado" },
@@ -190,7 +200,7 @@ describe("acción MCP reasignar_deal", () => {
           cita_en: "2026-11-20T14:00:00.000Z",
           closer_actual: "Closer anterior",
         },
-        aviso: expect.stringContaining("queda a nombre del closer anterior"),
+        aviso: expect.stringContaining("pasa también al nuevo dueño"),
       },
       efecto_externo: false,
     })]);
@@ -207,7 +217,9 @@ describe("acción MCP reasignar_deal", () => {
     // reasignar_deal es una acción del MCP: su rastro dice `mcp` (antes quedaba `app` porque editarDeal no recibía el origen).
     expect(cambios[0].origen).toBe("mcp");
     expect((await db.select({ owner: deals.ownerUserId }).from(deals).where(eq(deals.id, deal.id)))[0].owner).toBe(nuevoDuenoId);
-    expect((await db.select({ closer: calls.closerUserId }).from(calls).where(eq(calls.id, llamada.id)))[0].closer).toBe(closerId);
+    // Si la cita no sigue al dueño, sus cifras cuentan para el closer anterior; si sigue la que ya tiene resultado, se reescribe historia.
+    expect(await closerDe(llamada.id)).toBe(nuevoDuenoId);
+    expect(await closerDe(conResultado.id)).toBe(closerId);
 
     const deshacer = contenido(await post("tools/call", {
       name: "preparar_accion",
@@ -221,5 +233,6 @@ describe("acción MCP reasignar_deal", () => {
     expect(contenido(await confirmar(deshacer.id as string))!.filas)
       .toEqual([expect.objectContaining({ estado: "aplicada" })]);
     expect((await db.select({ owner: deals.ownerUserId }).from(deals).where(eq(deals.id, deal.id)))[0].owner).toBe(closerId);
+    expect(await closerDe(llamada.id)).toBe(closerId);
   });
 });
