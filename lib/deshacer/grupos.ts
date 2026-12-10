@@ -1,5 +1,5 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { abonos, calls, changeLog, dealActividades, dealLineas, deals, reversiones } from "@/lib/db/schema";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { abonos, calls, changeLog, dealActividades, dealLineas, deals, reversiones, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { IDENTIDAD_DE_ALTA, type TablaDeshacible } from "./registro";
@@ -43,14 +43,17 @@ export function esAlta(filas: readonly Pick<FilaCambio, "tabla" | "campo" | "val
 interface RegistroDelDeal {
   id: string;
   anuladoEn: Date | null;
-  /** La línea que paga, si es un abono. */
-  lineaId?: string | null;
 }
+
+type LineaDelDeal = RegistroDelDeal & Pick<typeof dealLineas.$inferSelect, "skuId" | "valorVendidoUsd"> & { codigoSku: string };
+export type AbonoDelDeal = RegistroDelDeal & Pick<typeof abonos.$inferSelect, "lineaId" | "monto" | "moneda" | "fecha" | "createdAt">;
 
 /** El deal con todos sus registros, anulados o no, y los eventos de su bitácora, del más reciente al más antiguo. */
 export interface EventosDelDeal {
   deal: typeof deals.$inferSelect;
   registros: ReadonlyMap<string, RegistroDelDeal>;
+  lineas: readonly LineaDelDeal[];
+  abonos: readonly AbonoDelDeal[];
   grupos: readonly FilaCambio[][];
   reversiones: ReadonlyMap<string, typeof reversiones.$inferSelect>;
 }
@@ -62,8 +65,11 @@ export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { blo
   if (!deal) return null;
   const [llamadas, lineas, pagos, actividades] = await Promise.all([
     db.select({ id: calls.id, anuladoEn: calls.anuladoEn }).from(calls).where(and(eq(calls.dealId, dealId), incluyendoAnulados(calls))),
-    db.select({ id: dealLineas.id, anuladoEn: dealLineas.anuladaEn }).from(dealLineas).where(and(eq(dealLineas.dealId, dealId), incluyendoAnulados(dealLineas))),
-    db.select({ id: abonos.id, anuladoEn: abonos.anuladoEn, lineaId: abonos.lineaId }).from(abonos).where(and(eq(abonos.dealId, dealId), incluyendoAnulados(abonos))),
+    db.select({ id: dealLineas.id, anuladoEn: dealLineas.anuladaEn, skuId: dealLineas.skuId, valorVendidoUsd: dealLineas.valorVendidoUsd, codigoSku: skus.codigo })
+      .from(dealLineas).innerJoin(skus, eq(skus.id, dealLineas.skuId)).where(and(eq(dealLineas.dealId, dealId), incluyendoAnulados(dealLineas))),
+    db.select({
+      id: abonos.id, anuladoEn: abonos.anuladoEn, lineaId: abonos.lineaId, monto: abonos.monto, moneda: abonos.moneda, fecha: abonos.fecha, createdAt: abonos.createdAt,
+    }).from(abonos).where(and(eq(abonos.dealId, dealId), incluyendoAnulados(abonos))).orderBy(asc(abonos.createdAt)),
     db.select({ id: dealActividades.id, anuladoEn: dealActividades.anuladoEn }).from(dealActividades).where(and(eq(dealActividades.dealId, dealId), incluyendoAnulados(dealActividades))),
   ]);
   const registros = new Map<string, RegistroDelDeal>(
@@ -75,5 +81,5 @@ export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { blo
   const deshechos = grupos.length > 0
     ? await db.select().from(reversiones).where(and(eq(reversiones.eventoTipo, "cambio"), inArray(reversiones.eventoId, grupos.map(idDelGrupo))))
     : [];
-  return { deal, registros, grupos, reversiones: new Map(deshechos.map((fila) => [fila.eventoId!, fila])) };
+  return { deal, registros, lineas, abonos: pagos, grupos, reversiones: new Map(deshechos.map((fila) => [fila.eventoId!, fila])) };
 }

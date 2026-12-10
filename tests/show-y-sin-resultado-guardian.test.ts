@@ -26,6 +26,7 @@ const EXCEPCIONES: Record<string, string> = {
   "lib/deals/handoff.ts": "Impide transferir un deal que todavía tiene una cita activa.",
   "lib/deals/llamadas.ts": "Valida y escribe correcciones de resultado; no calcula métricas.",
   "lib/deals/mover-etapa.ts": "Usa el estado pendiente para transiciones y delega ocurrió a ocurrio().",
+  "lib/deshacer/anulacion.ts": "Valida que no exista otra cita activa antes de recuperar una anulada.",
   "lib/ingesta/procesar-sobre.ts": "Empareja una cita activa durante la escritura de la ingesta.",
   "lib/migracion/consolidar.ts": "Migración histórica que traduce estados de origen.",
   "lib/migracion/extraer-llamadas.ts": "Migración histórica que traduce resultados de las hojas.",

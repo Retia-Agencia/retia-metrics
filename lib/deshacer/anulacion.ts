@@ -1,7 +1,6 @@
-import { and, asc, eq, gt, gte, inArray } from "drizzle-orm";
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { aplicarEventoDeCalendly } from "@/lib/calendly/eventos-de-cita";
 import { uuidDeHuella } from "@/lib/calendly/huella";
-import { esCitaActivaParaCancelar } from "@/lib/calendly/una-cita-activa";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { abonos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals } from "@/lib/db/schema";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
@@ -17,7 +16,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { fecha, fechaHoraEnBogota, monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { esAlta, type EventosDelDeal, type FilaCambio } from "./grupos";
+import { esAlta, type AbonoDelDeal, type EventosDelDeal, type FilaCambio } from "./grupos";
 import type { TablaDeshacible } from "./registro";
 
 /**
@@ -62,10 +61,9 @@ function sigueEnPie(eventos: EventosDelDeal, grupo: Grupo): boolean {
 const mismaEscritura = (a: FilaCambio, b: FilaCambio) =>
   a.detectadoEn.getTime() === b.detectadoEn.getTime() && a.userId === b.userId;
 
-/** Anular también ocurre dentro de «Cambiar SKU», que crea otra línea en la misma escritura: eso no es una anulación suelta. */
+/** Una línea también se anula dentro de «Cambiar SKU», que crea otra en la misma escritura: eso no es una anulación suelta. */
 function esParteDeCambiarSku(eventos: EventosDelDeal, grupo: Grupo): boolean {
-  return (tablaDe(grupo) === "deal_lineas" || tablaDe(grupo) === "abonos")
-    && eventos.grupos.some((otro) => otro[0].tabla === "deal_lineas" && esAlta(otro) && mismaEscritura(otro[0], grupo[0]));
+  return eventos.grupos.some((otro) => otro[0].tabla === "deal_lineas" && esAlta(otro) && mismaEscritura(otro[0], grupo[0]));
 }
 
 /** Por qué esta anulación no se puede deshacer, o `null` si se puede. El permiso se pregunta aparte. */
@@ -73,17 +71,17 @@ export function razonParaNoRecuperar(eventos: EventosDelDeal, grupo: Grupo): str
   const tabla = tablaDe(grupo);
   if (!sigueEnPie(eventos, grupo)) return "Esto ya se deshizo.";
   if (grupo[0].userId == null) return "Este cambio no se puede deshacer.";
-  if (esParteDeCambiarSku(eventos, grupo)) {
-    return tabla === "abonos"
-      ? "Este abono se descartó al cambiar el SKU: si el pago cuenta, regístralo otra vez."
-      : "Esta línea se anuló al cambiar el SKU: para volver atrás, usa Cambiar SKU otra vez.";
+  if (tabla === "deal_lineas" && esParteDeCambiarSku(eventos, grupo)) {
+    return "Esta línea se anuló al cambiar el SKU: para volver atrás, usa Cambiar SKU otra vez.";
+  }
+  const lineaId = tabla === "abonos" ? eventos.abonos.find((abono) => abono.id === grupo[0].registroId)?.lineaId : undefined;
+  const anulacionDeSuLinea = eventos.grupos.find((otro) => otro[0].registroId === lineaId && esAnulacion(otro) && sigueEnPie(eventos, otro));
+  if (anulacionDeSuLinea && esParteDeCambiarSku(eventos, anulacionDeSuLinea)) {
+    return "La línea que pagaba este abono cambió de SKU: si el pago cuenta, regístralo otra vez.";
   }
   if (tabla !== "deals" && eventos.deal.anuladoEn) return "El deal está anulado: recupera primero el deal.";
-  const lineaId = eventos.registros.get(grupo[0].registroId ?? "")?.lineaId;
-  if (tabla === "abonos" && lineaId && eventos.registros.get(lineaId)?.anuladoEn) {
-    return "La línea que paga este abono está anulada: recupera primero la línea.";
-  }
-  return null;
+  if (lineaId && eventos.registros.get(lineaId)?.anuladoEn) return "La línea que paga este abono está anulada: recupera primero la línea.";
+  return loQueTomoSuLugar(eventos, grupo);
 }
 
 /** Lo que esa anulación tocó y sigue anulado por ella. Sin `operacion_id` (anulaciones viejas) solo se sabe del registro mismo. */
@@ -94,13 +92,65 @@ export function gruposQueVuelven(eventos: EventosDelDeal, grupo: Grupo): Grupo[]
     : eventos.grupos.filter((otro) => otro[0].operacionId === operacionId && esAnulacion(otro) && sigueEnPie(eventos, otro));
 }
 
-export interface AlcanceDeAnulacion {
+const queVuelven = <T extends { id: string }>(filas: readonly T[], eventos: EventosDelDeal, grupo: Grupo): T[] => {
+  const ids = new Set(gruposQueVuelven(eventos, grupo).map((otro) => otro[0].registroId));
+  return filas.filter((fila) => ids.has(fila.id));
+};
+
+/** Los abonos vigentes que entraron después de esta anulación: registrados desde entonces o recuperados desde entonces. */
+function abonosPosteriores(eventos: EventosDelDeal, grupo: Grupo): AbonoDelDeal[] {
+  const { detectadoEn } = grupo[0];
+  const recuperados = new Set(eventos.grupos
+    .filter((otro) => otro[0].tabla === "abonos" && otro[0].detectadoEn > detectadoEn && esRecuperacion(otro))
+    .map((otro) => otro[0].registroId));
+  return eventos.abonos.filter((abono) => abono.anuladoEn == null && (abono.createdAt > detectadoEn || recuperados.has(abono.id)));
+}
+
+/** De los posteriores, los del mismo monto que uno que volvería. Con la misma fecha es el mismo pago; con otra puede ser una cuota igual. */
+function abonosIguales(eventos: EventosDelDeal, grupo: Grupo): { otro: AbonoDelDeal; mismaFecha: boolean }[] {
+  const posteriores = abonosPosteriores(eventos, grupo);
+  return queVuelven(eventos.abonos, eventos, grupo).flatMap((abono) => posteriores
+    .filter((otro) => otro.monto === abono.monto && otro.moneda === abono.moneda)
+    .map((otro) => ({ otro, mismaFecha: otro.fecha === abono.fecha })));
+}
+
+type AbonoNombrado = Pick<AbonoDelDeal, "monto" | "moneda" | "fecha">;
+const nombrarAbono = (abono: AbonoNombrado) => `${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}`;
+
+/** Lo que volvería contaría dos veces: el deal ya tiene otra línea del mismo SKU, es una cortesía o el pago se registró de nuevo. */
+function loQueTomoSuLugar(eventos: EventosDelDeal, grupo: Grupo): string | null {
+  const { deal } = eventos;
+  const lineas = queVuelven(eventos.lineas, eventos, grupo);
+  const otraLinea = eventos.lineas.find((otra) => otra.anuladoEn == null && lineas.some((linea) => linea.skuId === otra.skuId));
+  if (otraLinea) {
+    return `El deal ya tiene otra línea vigente del mismo SKU (${otraLinea.codigoSku}, ${monto(Number(otraLinea.valorVendidoUsd), "USD")}): anula esa primero si la que vale es esta.`;
+  }
+  if (deal.cortesia && queVuelven(eventos.abonos, eventos, grupo).length > 0) {
+    return "El deal es una cortesía y una cortesía no lleva pagos: deshaz primero la cortesía si este pago cuenta.";
+  }
+  const repetido = abonosIguales(eventos, grupo).find(({ mismaFecha }) => mismaFecha);
+  if (repetido) {
+    const salida = aceptaAbono(deal.etapa) ? " Si son dos pagos distintos, registra otra vez el que falta." : "";
+    return `Después de esta anulación entró otro abono igual (${nombrarAbono(repetido.otro)}): si es el mismo pago, no hay nada que recuperar.${salida}`;
+  }
+  return null;
+}
+
+interface AlcanceDeAnulacion {
   llamadas: number;
   abonos: number;
 }
 
-/** Cuántos registros vuelven con el pedido y cuántos se anularon con él pero hay que recuperar aparte. */
-export function alcanceDeAnulacion(eventos: EventosDelDeal, grupo: Grupo): { vuelven: AlcanceDeAnulacion; noVuelven: AlcanceDeAnulacion } {
+export interface LoQueDiceUnaAnulacion {
+  /** Cuántos registros vuelven con el pedido. */
+  vuelven: AlcanceDeAnulacion;
+  /** Cuántos se anularon con él pero hay que recuperar aparte. */
+  noVuelven: AlcanceDeAnulacion;
+  /** Abonos del mismo monto y otra fecha que entraron después: se puede recuperar, pero la persona lo sabe antes. */
+  parecidos: AbonoNombrado[];
+}
+
+export function alcanceDeAnulacion(eventos: EventosDelDeal, grupo: Grupo): LoQueDiceUnaAnulacion {
   const otros = (grupos: readonly Grupo[]): AlcanceDeAnulacion => {
     const resto = grupos.filter((otro) => otro[0].registroId !== grupo[0].registroId);
     return {
@@ -115,6 +165,7 @@ export function alcanceDeAnulacion(eventos: EventosDelDeal, grupo: Grupo): { vue
       ? eventos.grupos.filter((otro) => otro[0].operacionId == null && esAnulacion(otro)
         && mismaEscritura(otro[0], grupo[0]) && sigueEnPie(eventos, otro))
       : []),
+    parecidos: abonosIguales(eventos, grupo).filter(({ mismaFecha }) => !mismaFecha).map(({ otro }) => otro),
   };
 }
 
@@ -124,12 +175,14 @@ function nombrarAlcance({ llamadas, abonos: pagos }: AlcanceDeAnulacion): string
   return [contar(llamadas, "llamada", "llamadas"), contar(pagos, "abono", "abonos")].filter(Boolean).join(" y ") || null;
 }
 
-/** Lo que se lee antes de confirmar: qué más vuelve con el registro y qué no. */
-export function avisosDeAlcance({ vuelven, noVuelven }: ReturnType<typeof alcanceDeAnulacion>): string[] {
+/** Lo que se lee antes de confirmar: qué más vuelve con el registro, qué no y qué abono podría ser el mismo pago. */
+export function avisosDeAlcance({ vuelven, noVuelven, parecidos }: LoQueDiceUnaAnulacion): string[] {
   const [conEl, aparte] = [nombrarAlcance(vuelven), nombrarAlcance(noVuelven)];
   return [
     ...(conEl ? [`También vuelve lo que se anuló con él: ${conEl}.`] : []),
     ...(aparte ? [`No vuelve lo que se anuló al mismo tiempo: ${aparte}. Esta anulación es de antes de que el CRM guardara qué iba junto: deshaz cada una aparte.`] : []),
+    ...new Set(parecidos.map((abono) =>
+      `Después de esta anulación entró otro abono del mismo monto (${nombrarAbono(abono)}): revisa que no sea el mismo pago, porque contarían los dos.`)),
   ];
 }
 
@@ -139,8 +192,9 @@ export type ReservasDeCitas = ReadonlyMap<string, EstadoDeReserva>;
 
 type Llamada = typeof calls.$inferSelect;
 
-export const pideRevisarSuReserva = (llamada: Llamada, ahora: Date) =>
-  llamada.resultado === "agendada" && esCitaActivaParaCancelar(llamada, ahora);
+/** También una cita que ya pasó: si la reserva se canceló mientras estaba anulada, volvería como si la persona hubiera faltado. */
+export const pideRevisarSuReserva = (llamada: Llamada) =>
+  llamada.resultado === "agendada" && uuidDeHuella(llamada.huellaFila) !== null;
 
 const nombrarCita = (llamada: Pick<Llamada, "fechaAgenda">) =>
   llamada.fechaAgenda ? `la cita del ${fechaHoraEnBogota(llamada.fechaAgenda)}` : "la llamada sin fecha";
@@ -158,20 +212,19 @@ async function exigirLugarDeLasLlamadas(tx: Db, dealId: string, vuelven: readonl
   }
 }
 
-/** Un pago que se volvió a registrar mientras estaba anulado ya ocupa su saldo: recuperarlo lo contaría dos veces. */
-async function exigirLugarDelAbono(tx: Db, dealId: string, abonoId: string): Promise<void> {
-  const [abono] = await tx.select().from(abonos).where(and(eq(abonos.id, abonoId), incluyendoAnulados(abonos)));
-  if (!abono?.anuladoEn || !abono.lineaId) return;
-  const saldo = (await saldosDeLineas(tx, [dealId])).get(abono.lineaId)?.saldo;
-  if (saldo == null || Number(abono.monto) <= saldo) return;
-  const [posterior] = await tx.select({ fecha: abonos.fecha, monto: abonos.monto, moneda: abonos.moneda }).from(abonos)
-    .where(and(eq(abonos.lineaId, abono.lineaId), gt(abonos.createdAt, abono.anuladoEn), vigente(abonos)))
-    .orderBy(asc(abonos.createdAt)).limit(1);
-  if (posterior) {
-    throw new ErrorDeApp(
-      `Después de anularlo se registró otro abono (${monto(Number(posterior.monto), posterior.moneda)} del ${fecha(posterior.fecha)}) que ya ocupa ese saldo. Si es el mismo pago, no hay nada que recuperar; si son dos, registra el que falta como sobrepago.`,
-      409,
-    );
+/** El saldo que el abono dejó libre ya lo tomó otro posterior: recuperarlo lo dejaría pagado de más. */
+async function exigirSaldoLibre(tx: Db, eventos: EventosDelDeal, grupo: Grupo): Promise<void> {
+  const posteriores = abonosPosteriores(eventos, grupo);
+  for (const abono of queVuelven(eventos.abonos, eventos, grupo)) {
+    const posterior = posteriores.find((otro) => otro.lineaId === abono.lineaId);
+    if (!posterior) continue;
+    const saldo = (await saldosDeLineas(tx, [eventos.deal.id])).get(abono.lineaId)?.saldo;
+    if (saldo != null && Number(abono.monto) > saldo) {
+      throw new ErrorDeApp(
+        `Después de esta anulación entró otro abono (${nombrarAbono(posterior)}) que ya ocupa ese saldo: si es el mismo pago, no hay nada que recuperar.`,
+        409,
+      );
+    }
   }
 }
 
@@ -215,9 +268,9 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
     await recalcularEtapaTrasAnularAbono(tx, deal, actor.origen);
     // Una línea que no estaba vendida cuando se anuló puede volver a un deal que ya lo está.
     if (!eraVenta) await congelarComisionDeLineas(tx, deal.id, actor);
-  } else if (eraVenta && !esEtapaVendida(deal.etapa)) {
-    // Una venta sin abonos (una cortesía) no la reconoce el saldo: vuelve a donde estaba.
-    await moverEtapa(tx, { dealId: deal.id, a: etapaAnterior, actor: { tipo: "sistema" }, origen: actor.origen });
+  } else if (deal.cortesia && eraVenta && !esEtapaVendida(deal.etapa)) {
+    // El saldo no reconoce una cortesía: vuelve a la única etapa que tiene.
+    await moverEtapa(tx, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" }, origen: actor.origen });
   }
   await recalcularDealPorLineas(tx, deal.id, actor);
 }
@@ -226,16 +279,15 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
 async function ponerAlDiaLasCitas(tx: Db, llamadas: readonly Llamada[], reservas: ReservasDeCitas): Promise<string[]> {
   const avisos: string[] = [];
   for (const llamada of llamadas) {
-    if (!pideRevisarSuReserva(llamada, new Date())) continue;
+    if (!pideRevisarSuReserva(llamada)) continue;
     const estado = reservas.get(llamada.id) ?? "sin_respuesta";
-    const cita = fechaHoraEnBogota(llamada.fechaAgenda!);
     if (estado === "cancelada") {
       await aplicarEventoDeCalendly(tx, llamada.programId, {
         tipo: "cancelada", uuidInvitado: uuidDeHuella(llamada.huellaFila)!, reagendada: false, claveEvento: `recuperacion:${llamada.id}`,
       });
-      avisos.push(`La reserva del ${cita} ya está cancelada en Calendly: la cita vuelve como cancelada. Agenda otra si la persona sigue interesada.`);
+      avisos.push(`La reserva de ${nombrarCita(llamada)} ya está cancelada en Calendly: vuelve como cancelada. Agenda otra si la persona sigue interesada.`);
     } else if (estado === "sin_respuesta") {
-      avisos.push(`No se pudo comprobar en Calendly si la reserva del ${cita} sigue en pie: revísala antes de contar con esa cita.`);
+      avisos.push(`No se pudo comprobar en Calendly si se canceló la reserva de ${nombrarCita(llamada)}: revísala antes de contar con esa cita.`);
     }
   }
   return avisos;
@@ -259,7 +311,7 @@ export async function recuperarAnulacion(
   if (tabla === "deals" && ocupaElCupo(deal.etapa)) {
     await exigirSinOtroDealAbierto(tx, deal, "si este vuelve, quedarían dos abiertos.");
   }
-  if (tabla === "abonos") await exigirLugarDelAbono(tx, deal.id, grupo[0].registroId!);
+  await exigirSaldoLibre(tx, eventos, grupo);
   await exigirLugarDeLasLlamadas(tx, deal.id, llamadas, reservas);
 
   for (const otro of vuelven) {

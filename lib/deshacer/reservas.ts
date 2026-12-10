@@ -16,6 +16,8 @@ async function estadoDeLaReserva(db: Db, llamada: typeof calls.$inferSelect, fet
       correo: llamada.emailLead ?? "",
       uuidInvitado: uuidDeHuella(llamada.huellaFila)!,
       fetch,
+      // Si el correo no casa, se busca alrededor de cuando se agendó: una cita vieja queda fuera de las recientes de hoy.
+      ahora: llamada.createdAt,
     });
     if (!cita) return "sin_respuesta";
     return cita.cancelada ? "cancelada" : "vigente";
@@ -27,7 +29,7 @@ async function estadoDeLaReserva(db: Db, llamada: typeof calls.$inferSelect, fet
 
 /**
  * Las reservas de Calendly de las citas que volverían al deshacer esta anulación. Solo lee, y se llama ANTES de abrir la
- * transacción de `deshacerEvento`: adentro no hay red. Vacío si el evento no es una anulación con citas por venir.
+ * transacción de `deshacerEvento`: adentro no hay red. Vacío si el evento no es una anulación con citas de Calendly sin resultado.
  */
 export async function reservasDeLoQueVuelve(
   db: Db,
@@ -41,7 +43,6 @@ export async function reservasDeLoQueVuelve(
   const ids = gruposQueVuelven(eventos, grupo).filter((otro) => otro[0].tabla === "calls").map((otro) => otro[0].registroId!);
   if (ids.length === 0) return new Map();
   const llamadas = await db.select().from(calls).where(and(inArray(calls.id, ids), incluyendoAnulados(calls)));
-  const ahora = new Date();
-  return new Map(await Promise.all(llamadas.filter((llamada) => pideRevisarSuReserva(llamada, ahora))
+  return new Map(await Promise.all(llamadas.filter(pideRevisarSuReserva)
     .map(async (llamada) => [llamada.id, await estadoDeLaReserva(db, llamada, opciones.fetch)] as const)));
 }

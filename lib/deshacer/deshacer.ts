@@ -17,7 +17,7 @@ import { REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCa
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { restaurarPendienteAlDeshacerLlamadaFallida } from "./reagenda";
 import { agrupar, esAlta, idDelGrupo, leerEventosDelDeal, type EventosDelDeal, type FilaCambio } from "./grupos";
-import { alcanceDeAnulacion, esAnulacion, razonParaNoRecuperar, recuperarAnulacion, type AlcanceDeAnulacion, type ReservasDeCitas } from "./anulacion";
+import { alcanceDeAnulacion, esAnulacion, razonParaNoRecuperar, recuperarAnulacion, type LoQueDiceUnaAnulacion, type ReservasDeCitas } from "./anulacion";
 import { anularLinea } from "@/lib/deals/cambios-de-linea";
 import { recalcularDealPorLineas } from "@/lib/deals/lineas";
 
@@ -292,7 +292,7 @@ export interface EventoDeshacible {
   /** Es el alta del registro: deshacerla lo anula. La pantalla lo dice en una línea, sin campos. */
   esCreacion: boolean;
   /** Es una anulación: deshacerla recupera el registro. Dice qué vuelve con él y por qué no se puede, si no se puede. */
-  anulacion: { vuelven: AlcanceDeAnulacion; noVuelven: AlcanceDeAnulacion; razon: string | null } | null;
+  anulacion: (LoQueDiceUnaAnulacion & { razon: string | null }) | null;
   tabla: string;
   /** `null` en un movimiento de etapa: el registro es el deal. */
   registroId: string | null;
