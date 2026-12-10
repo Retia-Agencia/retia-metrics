@@ -140,7 +140,7 @@ se revisan a mano.
 
 **Salida**
 9. Toda respuesta trae **texto legible para una persona de negocio** y `structuredContent` con el dato. Cada monto lleva su moneda;
-   "—" significa que no se puede calcular; toda tasa trae su cobertura. Si la respuesta es sobre una cosa pedida (`capacidades` con `tabla`), el texto la responde en una o dos frases, no solo cuenta. *(ADR 0115 N3/N5.)*
+   "—" significa que no se puede calcular; toda tasa trae su cobertura. *(ADR 0115 N3/N5.)*
 10. **No se devuelve la vista interna de una pantalla tal cual.** Cada herramienta traduce la consulta canónica a un objeto con
     nombres de negocio, con una descripción por campo. Las claves de cifras salen de `lib/vocabulario-metricas.ts`, y unidad y monedas
     de `lib/metricas/registro.ts`. Las etapas salen como `{clave, nombre}` y el dinero como `{valor, moneda, legible}`.

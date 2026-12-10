@@ -18,7 +18,7 @@ escribe la acción. El mapa del 10-dic ya clasificó las 789 columnas de las 76 
   son 442 fijas y 9 de accesos). Conteo final: 72, 99, 448, 7 y 163: tres columnas pasaron de `fija` a `accion` porque una acción
   las escribe a propósito (`deals.handoff_en` por marcar_link_enviado; `lead_contactos.lead_id` y `submissions.lead_id` por separar_contacto).
 - `lib/deshacer/registro.ts` ya es exhaustivo para cinco tablas. No se copia: el registro nuevo lo importa para esas.
-- Por tabla: de quién es cada fila (`programa`, `dueno`, `propia`, `global`, `developer`). Lo usa el ticket 542.
+- Por tabla: de quién es cada fila (`programa`, `equipo`, `dueno`, `propia`, `global`, `developer`). Lo usa el ticket 542.
 - `capacidades` publica el registro por tabla, a pedido, para que la respuesta no crezca.
 
 ## Secretas

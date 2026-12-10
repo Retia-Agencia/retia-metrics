@@ -69,7 +69,7 @@ const salida = z.object({
     columnas: z.array(z.object({
       nombre: z.string().describe("Nombre de la columna en la base."),
       clase: z.enum(["directa", "accion", "fija", "secreta", "sin_uso"])
-        .describe("Qué es la columna: directa no tiene consecuencias en otros datos, pero la acción genérica para editarla todavía no existe; acción se cambia solo con las acciones que se listan; fija no se cambia; secreta nunca se muestra; sin uso es de una tabla que nadie usa todavía."),
+        .describe("Qué es la columna: directa se corrige sin reglas propias, y mientras no exista la acción genérica la cambia alguna de la lista de acciones disponibles o la app; acción se cambia solo con las acciones que se listan; fija no se cambia; secreta nunca se muestra; sin uso es de una tabla que nadie usa todavía."),
       acciones: z.array(z.string()).optional().describe("Acciones que hoy cambian la columna. Pueden ser alternativas o pasos en orden: para corregir la fecha, el monto o la moneda de un pago primero se anula el abono y luego se registra uno nuevo."),
       ticket: z.number().optional().describe("Número del ticket que construirá la acción que todavía no existe."),
       razon: z.string().optional().describe("Por qué la columna es como es, cuando hace falta decirlo."),
@@ -87,10 +87,10 @@ const DUENOS_DE_FILA: Record<(typeof FILAS_DE_TABLA)[number], string> = {
 };
 
 function resumirTabla(tabla: NonNullable<ReturnType<typeof tablaClasificada>>): string {
-  const conAccion = tabla.columnas.filter((c) => c.clase === "accion").map((c) => `${c.nombre} (${c.acciones?.join(" o ") ?? `acción pendiente, ticket ${c.ticket}`})`);
+  const conAccion = tabla.columnas.filter((c) => c.clase === "accion").map((c) => `${c.nombre} (${c.acciones?.join(" o ") ?? "acción todavía en construcción"})`);
   const directas = tabla.columnas.filter((c) => c.clase === "directa").length;
   const cambios = conAccion.length > 0 ? `Se cambian con una acción: ${conAccion.join(", ")}.` : "Ninguna columna se cambia con una acción hoy.";
-  const aparte = directas > 0 ? ` Otras ${directas} se pueden corregir sin consecuencias, pero la acción genérica todavía no existe.` : "";
+  const aparte = directas > 0 ? ` Otras ${directas} se corrigen sin reglas propias: hoy, con alguna de las acciones disponibles o en la app.` : "";
   return `Las filas de ${tabla.nombre} son ${DUENOS_DE_FILA[tabla.filas]}. ${cambios}${aparte}`;
 }
 
