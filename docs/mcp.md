@@ -72,7 +72,7 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | Herramienta | Título | Cuándo usarla | Roles |
 |---|---|---|---|
 | `programas_visibles` | Programas visibles | Para saber qué programas puede consultar la persona y obtener su slug | todos |
-| `capacidades` | Capacidades | Para descubrir las consultas y, con detalle esquema, sus filtros, dimensiones y medidas; con `tabla`, de quién es cada fila de esa tabla y la clase de cada columna | todos |
+| `capacidades` | Capacidades | Para descubrir las consultas y, con detalle esquema, sus filtros, dimensiones y medidas; con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
 | `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial (Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje), más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones | gerente, paid trafficker |
 | `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas | gerente, paid trafficker, closer (según la métrica) |
 | `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo | gerente, paid trafficker (sin trabajo por closer) |
@@ -140,7 +140,7 @@ se revisan a mano.
 
 **Salida**
 9. Toda respuesta trae **texto legible para una persona de negocio** y `structuredContent` con el dato. Cada monto lleva su moneda;
-   "—" significa que no se puede calcular; toda tasa trae su cobertura. *(ADR 0115 N3/N5.)*
+   "—" significa que no se puede calcular; toda tasa trae su cobertura. Si la respuesta es sobre una cosa pedida (`capacidades` con `tabla`), el texto la responde en una o dos frases, no solo cuenta. *(ADR 0115 N3/N5.)*
 10. **No se devuelve la vista interna de una pantalla tal cual.** Cada herramienta traduce la consulta canónica a un objeto con
     nombres de negocio, con una descripción por campo. Las claves de cifras salen de `lib/vocabulario-metricas.ts`, y unidad y monedas
     de `lib/metricas/registro.ts`. Las etapas salen como `{clave, nombre}` y el dinero como `{valor, moneda, legible}`.

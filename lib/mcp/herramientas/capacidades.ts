@@ -69,18 +69,35 @@ const salida = z.object({
     columnas: z.array(z.object({
       nombre: z.string().describe("Nombre de la columna en la base."),
       clase: z.enum(["directa", "accion", "fija", "secreta", "sin_uso"])
-        .describe("Qué es la columna: directa se corrige tal cual, acción se cambia con una acción con reglas, fija no se cambia, secreta nunca se muestra, sin uso es de una tabla que nadie usa todavía."),
-      acciones: z.array(z.string()).optional().describe("Acciones que hoy cambian la columna."),
+        .describe("Qué es la columna: directa no tiene consecuencias en otros datos, pero la acción genérica para editarla todavía no existe; acción se cambia solo con las acciones que se listan; fija no se cambia; secreta nunca se muestra; sin uso es de una tabla que nadie usa todavía."),
+      acciones: z.array(z.string()).optional().describe("Acciones que hoy cambian la columna. Pueden ser alternativas o pasos en orden: para corregir la fecha, el monto o la moneda de un pago primero se anula el abono y luego se registra uno nuevo."),
       ticket: z.number().optional().describe("Número del ticket que construirá la acción que todavía no existe."),
       razon: z.string().optional().describe("Por qué la columna es como es, cuando hace falta decirlo."),
     }).strict()).describe("Cada columna de la tabla con su clase."),
   }).strict().optional().describe("La tabla pedida con su clasificación. Describe las columnas, no da acceso a sus filas."),
 }).strict();
 
+const DUENOS_DE_FILA: Record<(typeof FILAS_DE_TABLA)[number], string> = {
+  programa: "de un programa",
+  equipo: "de alguien del equipo",
+  dueno: "del dueño del deal",
+  propia: "de una sola persona",
+  global: "de todos",
+  developer: "del equipo técnico",
+};
+
+function resumirTabla(tabla: NonNullable<ReturnType<typeof tablaClasificada>>): string {
+  const conAccion = tabla.columnas.filter((c) => c.clase === "accion").map((c) => `${c.nombre} (${c.acciones?.join(" o ") ?? `acción pendiente, ticket ${c.ticket}`})`);
+  const directas = tabla.columnas.filter((c) => c.clase === "directa").length;
+  const cambios = conAccion.length > 0 ? `Se cambian con una acción: ${conAccion.join(", ")}.` : "Ninguna columna se cambia con una acción hoy.";
+  const aparte = directas > 0 ? ` Otras ${directas} se pueden corregir sin consecuencias, pero la acción genérica todavía no existe.` : "";
+  return `Las filas de ${tabla.nombre} son ${DUENOS_DE_FILA[tabla.filas]}. ${cambios}${aparte}`;
+}
+
 export const capacidadesMcp: Herramienta<typeof entrada> = {
   nombre: "capacidades",
   titulo: "Capacidades",
-  descripcion: "Úsala cuando necesites descubrir qué consultas puede hacer el rol actual o conocer el esquema, dimensiones, medidas y filtros de una herramienta antes de llamarla. No consulta datos del negocio ni ejecuta acciones.",
+  descripcion: "Úsala cuando necesites descubrir qué consultas puede hacer el rol actual, conocer el esquema, dimensiones, medidas y filtros de una herramienta antes de llamarla, o saber qué acción cambia un dato (con `tabla`, la clase de cada columna). No consulta datos del negocio ni ejecuta acciones.",
   entrada,
   salida,
   puede: () => true,
@@ -142,9 +159,10 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
         })()
       : undefined;
     const tabla = pedido.tabla ? tablaClasificada(pedido.tabla) : undefined;
+    const resumenDeTabla = tabla ? ` ${resumirTabla(tabla)}` : "";
     const conceptoPendiente = concepto?.via.includes("pendiente") ?? false;
     return {
-      texto: `${consultas.length} consultas y ${acciones.length} acciones disponibles. ${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.${conceptoPendiente ? ` ${concepto?.nombre} todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.` : ""}`,
+      texto: `${consultas.length} consultas y ${acciones.length} acciones disponibles. ${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.${conceptoPendiente ? ` ${concepto?.nombre} todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.` : ""}${resumenDeTabla}`,
       estructurado: {
         consultas,
         acciones,

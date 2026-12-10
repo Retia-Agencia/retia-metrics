@@ -13,10 +13,10 @@ import { REGISTRO as REGLAS_DE_DESHACER, type ReglaDeCampo, type TablaDeshacible
  * `equipo` es una persona del Hub, que puede estar en varios programas o en ninguno; la ve quien alcanza todos los suyos.
  */
 export const FILAS_DE_TABLA = ["programa", "equipo", "dueno", "propia", "global", "developer"] as const;
-export type FilasDeTabla = (typeof FILAS_DE_TABLA)[number];
+type FilasDeTabla = (typeof FILAS_DE_TABLA)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
-export type TicketDeAccion = 546 | 547 | 548;
+type TicketDeAccion = 546 | 547 | 548;
 
 type Directa = { clase: "directa" };
 type PorAccion = { clase: "accion"; acciones: readonly [string, ...string[]] };
@@ -25,7 +25,7 @@ type Fija = { clase: "fija"; razon: string };
 type Secreta = { clase: "secreta" };
 type SinUso = { clase: "sin_uso" };
 
-export type ColumnaClasificada = Directa | PorAccion | PorHacer | Fija | Secreta | SinUso;
+type ColumnaClasificada = Directa | PorAccion | PorHacer | Fija | Secreta | SinUso;
 
 type TablasDelEsquema = {
   [K in keyof typeof esquema as (typeof esquema)[K] extends PgTable ? K : never]: (typeof esquema)[K];
@@ -67,7 +67,7 @@ const RAZON = {
   acceso: "Un acceso se cambia solo en la app",
 } as const;
 
-export const COLUMNAS = {
+const COLUMNAS = {
   comprasPasarela: {
     filas: "programa",
     columnas: {
@@ -84,9 +84,9 @@ export const COLUMNAS = {
     filas: "dueno",
     columnas: {
       id: deshacer("deals", "id"), leadId: deshacer("deals", "leadId"), programId: deshacer("deals", "programId"),
-      cohortId: deshacer("deals", "cohortId"), ownerUserId: accion("reasignar_deal", "reclamar_deal"),
+      cohortId: deshacer("deals", "cohortId"), ownerUserId: accion("reasignar_deal", "reclamar_deal", "reclamar_todos_por_settear"),
       ventaDirectaEn: deshacer("deals", "ventaDirectaEn"), ownerNovedadEn: deshacer("deals", "ownerNovedadEn"),
-      handoffEn: fija(RAZON.calculada), etapa: accion("mover_etapa"), pendiente: accion("mover_etapa"), acuerdoPago: DIRECTA,
+      handoffEn: accion("marcar_link_enviado"), etapa: accion("mover_etapa"), pendiente: accion("mover_etapa"), acuerdoPago: DIRECTA,
       fechaLimitePago: DIRECTA, fechaSeguimiento: DIRECTA, motivoId: DIRECTA, submissionOrigenId: deshacer("deals", "submissionOrigenId"),
       onboardedAt: DIRECTA, valorVendidoUsd: deshacer("deals", "valorVendidoUsd"), cortesia: accion("marcar_cortesia"),
       creadoPor: deshacer("deals", "creadoPor"), anuladoEn: accion("anular_deal"), anuladoPor: accion("anular_deal"),
@@ -99,27 +99,27 @@ export const COLUMNAS = {
   calls: {
     filas: "dueno",
     columnas: {
-      id: deshacer("calls", "id"), dealId: accion("asignar_llamada_suelta"), programId: deshacer("calls", "programId"),
-      closerUserId: accion("reasignar_deal"), setterUserId: DIRECTA, linkCalendly: accion("agendar_llamada"), linkGrain: DIRECTA,
+      id: deshacer("calls", "id"), dealId: accion("asignar_llamada_suelta", "crear_deal_desde_suelta"), programId: deshacer("calls", "programId"),
+      closerUserId: accion("completar_agendada", "reasignar_deal"), setterUserId: DIRECTA, linkCalendly: accion("completar_agendada", "agendar_llamada", "reagendar_llamada"), linkGrain: DIRECTA,
       calendlyHostEmail: deshacer("calls", "calendlyHostEmail"), emailLead: deshacer("calls", "emailLead"),
-      fechaAgenda: accion("reagendar_llamada"), fechaLlamada: accion("marcar_show"),
-      resultado: accion("marcar_show", "marcar_fallida", "corregir_resultado"), confirmacion: accion("marcar_confirmacion"),
+      fechaAgenda: accion("completar_agendada", "agendar_llamada", "reagendar_llamada"), fechaLlamada: accion("marcar_show"),
+      resultado: accion("marcar_show", "pegar_grain", "marcar_fallida", "corregir_resultado", "reagendar_llamada"), confirmacion: accion("marcar_confirmacion"),
       confirmacionEn: accion("marcar_confirmacion"), fechaSeguimiento: DIRECTA, motivoId: DIRECTA, notas: DIRECTA,
       origen: deshacer("calls", "origen"), huellaFila: deshacer("calls", "huellaFila"), raw: deshacer("calls", "raw"),
-      anuladoEn: accion("anular_llamada"), anuladoPor: accion("anular_llamada"), motivoAnulacion: accion("anular_llamada"),
+      anuladoEn: accion("anular_llamada", "descartar_llamada_suelta"), anuladoPor: accion("anular_llamada", "descartar_llamada_suelta"), motivoAnulacion: accion("anular_llamada", "descartar_llamada_suelta"),
       createdAt: deshacer("calls", "createdAt"),
     },
   },
   abonos: {
     filas: "dueno",
     columnas: {
-      id: deshacer("abonos", "id"), dealId: deshacer("abonos", "dealId"), lineaId: accion("cambiar_sku"),
+      id: deshacer("abonos", "id"), dealId: deshacer("abonos", "dealId"), lineaId: accion("registrar_abono", "cambiar_sku"),
       programId: deshacer("abonos", "programId"), fecha: accion("anular_abono", "registrar_abono"),
       monto: accion("anular_abono", "registrar_abono"), moneda: accion("anular_abono", "registrar_abono"), plataformaId: DIRECTA,
       enlacePagoId: accion("registrar_abono"), comprobanteUrl: DIRECTA, comprobanteArchivoId: fija(RAZON.alSubir),
       registradoPorUserId: deshacer("abonos", "registradoPorUserId"), closerId: deshacer("abonos", "closerId"),
       origen: deshacer("abonos", "origen"), referenciaExterna: deshacer("abonos", "referenciaExterna"), nota: DIRECTA,
-      anuladoEn: accion("anular_abono"), anuladoPor: accion("anular_abono"), motivoAnulacion: accion("anular_abono"),
+      anuladoEn: accion("anular_abono", "cambiar_sku"), anuladoPor: accion("anular_abono", "cambiar_sku"), motivoAnulacion: accion("anular_abono", "cambiar_sku"),
       // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
       huellaMigracion: deshacer("abonos", "huellaMigracion"), createdAt: deshacer("abonos", "createdAt"),
     },
@@ -127,7 +127,7 @@ export const COLUMNAS = {
   submissions: {
     filas: "dueno",
     columnas: {
-      id: fija(RAZON.identidad), leadId: fija(RAZON.deAfuera), sourceId: fija(RAZON.deAfuera), token: fija(RAZON.identidad),
+      id: fija(RAZON.identidad), leadId: accion("separar_contacto"), sourceId: fija(RAZON.deAfuera), token: fija(RAZON.identidad),
       esParcial: fija(RAZON.deAfuera), fechaEnvio: fija(RAZON.deAfuera), utmSource: fija(RAZON.deAfuera), utmMedium: fija(RAZON.deAfuera),
       utmCampaign: fija(RAZON.deAfuera), nombre: fija(RAZON.deAfuera), utmId: fija(RAZON.deAfuera), utmTerm: fija(RAZON.deAfuera),
       utmContent: fija(RAZON.deAfuera), calificacion: fija(RAZON.deAfuera), puntaje: fija(RAZON.deAfuera),
@@ -177,17 +177,17 @@ export const COLUMNAS = {
     filas: "dueno",
     columnas: {
       id: deshacer("deal_lineas", "id"), dealId: deshacer("deal_lineas", "dealId"), programId: deshacer("deal_lineas", "programId"),
-      skuId: accion("cambiar_sku"), precioListaUsd: deshacer("deal_lineas", "precioListaUsd"),
-      valorVendidoUsd: accion("editar_valor_linea"), comisionPorcentaje: porHacer(546),
+      skuId: accion("cambiar_sku", "asignar_sku"), precioListaUsd: deshacer("deal_lineas", "precioListaUsd"),
+      valorVendidoUsd: accion("editar_valor_linea", "asignar_sku", "editar_deal", "mover_etapa"), comisionPorcentaje: porHacer(546),
       asignadaPor: deshacer("deal_lineas", "asignadaPor"), asignadaEn: deshacer("deal_lineas", "asignadaEn"),
-      anuladaEn: accion("anular_linea"), anuladaPor: accion("anular_linea"),
+      anuladaEn: accion("anular_linea", "quitar_linea", "cambiar_sku"), anuladaPor: accion("anular_linea", "quitar_linea", "cambiar_sku"),
     },
   },
   leadContactos: {
     filas: "dueno",
     columnas: {
-      id: fija(RAZON.identidad), leadId: fija(RAZON.une), programId: fija(RAZON.une), tipo: fija(RAZON.identidad),
-      valor: fija(RAZON.identidad), submissionId: fija(RAZON.une), esPrincipal: accion("confirmar_contacto"),
+      id: fija(RAZON.identidad), leadId: accion("separar_contacto"), programId: fija(RAZON.une), tipo: fija(RAZON.identidad),
+      valor: fija(RAZON.identidad), submissionId: fija(RAZON.une), esPrincipal: accion("separar_contacto"),
       confirmado: accion("confirmar_contacto", "separar_contacto"), createdAt: fija(RAZON.automatica),
     },
   },
@@ -680,7 +680,7 @@ export const COLUMNAS = {
   },
 } satisfies Clasificacion;
 
-export interface TablaClasificada {
+interface TablaClasificada {
   /** Nombre de la tabla en la base. */
   nombre: string;
   filas: FilasDeTabla;
@@ -694,6 +694,7 @@ export interface TablaClasificada {
   }[];
 }
 
+/** La entrada del guardián (`tests/columnas-clasificadas.test.ts`): el registro con los nombres de la base. */
 export const TABLAS_CLASIFICADAS: readonly TablaClasificada[] = Object.entries(COLUMNAS).map(([clave, tabla]) => {
   const columnasDeDrizzle = (esquema as unknown as Record<string, Record<string, Column>>)[clave];
   const nombre = getTableName(columnasDeDrizzle as unknown as PgTable);
