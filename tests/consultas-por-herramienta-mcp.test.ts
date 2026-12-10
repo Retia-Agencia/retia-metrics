@@ -155,7 +155,7 @@ const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; en
   bandeja: { herramienta: "bandeja", tope: 23, entrada: ({ slug }) => ({ programa: slug }) },
   "bandeja por sección": { herramienta: "bandeja", tope: 23, entrada: ({ slug }) => ({ programa: slug, seccion: "atencion" }) },
   "consultar_hechos por SKU": { herramienta: "consultar_hechos", tope: 7, entrada: ({ slug }) => ({ programa: slug, hecho: "abono", periodo: "este_mes", agrupar_por: ["sku"] }) },
-  ficha_de_deal: { herramienta: "ficha_de_deal", tope: 46, rol: "closer", entrada: ({ slug, dealId }) => ({ programa: slug, id_del_deal: dealId }) },
+  ficha_de_deal: { herramienta: "ficha_de_deal", tope: 43, rol: "closer", entrada: ({ slug, dealId }) => ({ programa: slug, id_del_deal: dealId }) },
   tablero_de_deals: { herramienta: "tablero_de_deals", tope: 20, entrada: ({ slug }) => ({ programa: slug }) },
   mis_cifras: { herramienta: "mis_cifras", tope: 41, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
 };
