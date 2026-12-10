@@ -32,7 +32,7 @@ import { descuentosDeDeals, saldosDeDeals, type DescuentoDeDeal, type SaldoDeDea
 import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
 import { esEtapaVendida } from "@/lib/deals/etapas";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { inboxDelPrograma, type MotivoAtencion } from "@/lib/queries/inbox";
+import { pendientesDelDeal, type MotivoAtencion } from "@/lib/queries/inbox";
 import { columnasDelEnvioConRespuestas, utmsDelEnvio, type UtmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import { enlacesDePagoVigentes, type EnlaceDeLaPantalla } from "@/lib/queries/recursos";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
@@ -370,14 +370,14 @@ export async function alertasDelDeal(db: Db, programId: string, dealId: string):
     return { posiblesDuplicados, propiedades, urgentes: [], alertas: [], paraAvanzar: [], aviso: null };
   }
 
-  const [inbox, llamadasVigentes] = await Promise.all([
-    inboxDelPrograma(db, programId, "equipo"),
+  const [pendientes, llamadasVigentes] = await Promise.all([
+    pendientesDelDeal(db, programId, dealId),
     db.select().from(calls).where(and(eq(calls.dealId, dealId), vigente(calls))),
   ]);
 
   const encontradas = new Map<MotivoAlertaDeal, string>();
-  for (const fila of inbox.atencion) {
-    if (fila.dealId !== dealId || encontradas.has(fila.motivo)) continue;
+  for (const fila of pendientes.atencion) {
+    if (encontradas.has(fila.motivo)) continue;
     const mensaje = fila.motivo === "pago_vencido" && fila.fecha
       ? `La fecha de pago (${fecha(fila.fecha)}) se venció y queda saldo.`
       : fila.motivo === "estancado" && fila.diasSinActividad != null
@@ -385,7 +385,7 @@ export async function alertasDelDeal(db: Db, programId: string, dealId: string):
         : MENSAJE_ALERTA[fila.motivo];
     encontradas.set(fila.motivo, mensaje);
   }
-  if (inbox.llamadasDeHoy.some((fila) => fila.dealId === dealId)) {
+  if (pendientes.llamadasDeHoy.length > 0) {
     encontradas.set("llamada_sin_resultado", MENSAJE_ALERTA.llamada_sin_resultado);
   }
   if (llamadasVigentes.some(esAtendidaSinGrain)) {
