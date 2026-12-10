@@ -8,6 +8,7 @@ import { exigirProgramaEnAlcance } from "@/lib/catalogo/acceso-programa";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
 import { esViolacionUnica } from "@/lib/db/errores";
+import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { creadores, piezas, tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -298,11 +299,18 @@ export async function linkDeLaPieza(actor: ActorDeMedia, id: string, db: Db = db
 /** Los creadores que el actor ve: sin alcance limitado todos; con filas, solo los de esos programas. */
 export async function creadoresVisibles(actor: ActorDeMedia, db: Db = dbDeLaApp) {
   if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
-  const todos = await db.select().from(creadores).orderBy(asc(creadores.nombre));
+  const todos = await unaVezPorSolicitud(db, claveDe("creadoresDeMedia"), async () =>
+    db.select().from(creadores).orderBy(asc(creadores.nombre)));
   if (esAccesoTotal(actor.rol) || !tieneAlcanceConfigurable(actor.rol)) return todos;
   const alcance = await programasDelAlcance(actor.id, db);
   if (alcance.size === 0) return todos;
   return todos.filter((c) => c.programId !== null && alcance.has(c.programId));
+}
+
+/** El catálogo de tipos de pieza, activos o no: una pieza vieja conserva el suyo. */
+export async function tiposDePieza(db: Db = dbDeLaApp) {
+  return unaVezPorSolicitud(db, claveDe("tiposDePieza"), async () =>
+    db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre, activo: tiposPieza.activo }).from(tiposPieza).orderBy(asc(tiposPieza.nombre)));
 }
 
 /** Links fijos vivos de los creadores visibles para el actor. */

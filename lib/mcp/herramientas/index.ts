@@ -11,6 +11,7 @@ import { misCifrasMcp } from "./mis-cifras";
 import { comisionPorLineaMcp } from "./comision";
 import { studentsMcp } from "./students";
 import { horasDisponiblesMcp } from "./agenda";
+import { contenidoDeMediaMcp } from "./media";
 import type { z } from "zod";
 import { conMemoriaDeLlamada } from "@/lib/db/por-solicitud";
 
@@ -37,6 +38,7 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
   origenDelProgramaMcp,
   misCifrasMcp,
   comisionPorLineaMcp,
+  contenidoDeMediaMcp,
   prepararAccionMcp,
   confirmarCambioMcp,
 ] as const satisfies readonly Herramienta[];

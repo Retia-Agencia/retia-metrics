@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { miembrosPrograma, mcpTokens, oauthCodigos, programs, usuariosProgramasAlcance, users } from "@/lib/db/schema";
+import { creadores, miembrosPrograma, mcpTokens, oauthCodigos, piezas, programs, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { consumirCodigoYEmitirParOauth } from "@/lib/oauth/emision";
-import { herramientasPara, HERRAMIENTAS } from "@/lib/mcp/herramientas";
+import { ejecutarHerramienta, herramientasPara, HERRAMIENTAS } from "@/lib/mcp/herramientas";
+import { contenidoDeMediaMcp } from "@/lib/mcp/herramientas/media";
 import { revocarConexionOauthAdministrada, revocarConexionOauthPropia } from "@/lib/oauth/conexiones";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -117,9 +118,32 @@ describe("MCP por rol y alcance", () => {
     }
   });
 
-  it("Media solo recibe programas_visibles", () => {
+  it("Media solo recibe sus programas, sus capacidades y su contenido", () => {
     const actor = actores.find((item) => item.rol === "media")!;
-    expect(herramientasPara(contexto(actor)).map((tool) => tool.nombre)).toEqual(["programas_visibles", "capacidades"]);
+    expect(herramientasPara(contexto(actor)).map((tool) => tool.nombre)).toEqual(["programas_visibles", "capacidades", "contenido_de_media"]);
+  });
+
+  // Falla si la herramienta pierde el filtro de programa: quien no tiene alcance limitado ve creadores de todos los programas.
+  it("contenido_de_media trae solo los creadores y piezas del programa pedido", async () => {
+    const [deA, deB] = await db.insert(creadores).values([
+      { nombre: "Creadora A", slug: "creadora-a", programId: programaA },
+      { nombre: "Creadora B", slug: "creadora-b", programId: programaB },
+    ]).returning();
+    const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel de prueba" }).returning();
+    await db.insert(piezas).values([deA, deB].map((creador, i) => ({
+      codigo: `pieza-mcp-${i}`, nombre: `Pieza ${creador.nombre}`, creadorId: creador.id, programId: creador.programId,
+      tipoId: tipo.id, red: "instagram", permanente: true,
+    })));
+    const gerente = actores.find((item) => item.rol === "gerente" && !item.limitado)!;
+    const { estructurado } = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", pagina: 1 });
+    const salida = contenidoDeMediaMcp.salida.parse(estructurado) as { piezas: Array<{ nombre: string }>; creadores: Array<{ nombre: string }> };
+    expect(salida.piezas.map((pieza) => pieza.nombre)).toEqual(["Pieza Creadora A"]);
+    expect(salida.creadores.map((creador) => creador.nombre)).toEqual(["Creadora A"]);
+    // Un creador de otro programa no filtra a «todo» en silencio: falla, y sus opciones no lo nombran.
+    const ajeno = ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "Creadora B", pagina: 1 });
+    await expect(ajeno).rejects.toMatchObject({ status: 422, message: expect.stringMatching(/Opciones: Creadora A: \S+\.$/) });
+    const porNombre = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "creadóra a", tipo: "reel de prueba", pagina: 1 });
+    expect(porNombre.estructurado.total).toBe(1);
   });
 
   it("paid trafficker y Customer Success no reciben búsqueda global ni tablero de deals", () => {

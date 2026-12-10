@@ -1,15 +1,13 @@
-import { asc } from "drizzle-orm";
 import type { Rol } from "@/lib/auth/roles";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { desglosarLink } from "@/lib/atribucion/parametros-de-contenido";
 import { UTM_MEDIUM_CONTENIDO } from "@/lib/atribucion/canal";
 import { linkDePieza } from "@/lib/atribucion/link-de-pieza";
-import { tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { estadoDePieza } from "@/lib/media/estado-de-pieza";
 import { filtroDePiezasDesdeUrl, piezasDeMedia } from "@/lib/media/lista-de-piezas";
-import { creadoresVisibles, linksFijosVisibles, veCreadoresSinPrograma } from "@/lib/media/piezas";
+import { creadoresVisibles, linksFijosVisibles, tiposDePieza, veCreadoresSinPrograma } from "@/lib/media/piezas";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
 import type { CreadorConLinksVista, OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
 import { SIN_PROGRAMA, pestanaValida } from "@/lib/media/pestanas";
@@ -27,7 +25,7 @@ export async function cargarDatosDeMedia(db: Db, entrada: { userId: string; rol:
   const todos = await creadoresVisibles(actor, db);
   const lista = programa === undefined ? todos : todos.filter((creador) => programa === SIN_PROGRAMA ? creador.programId === null : creador.programId === programa);
   const nombreDePrograma = new Map(visibles.map((fila) => [fila.id, fila.nombre]));
-  const tipos = await db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre, activo: tiposPieza.activo }).from(tiposPieza).orderBy(asc(tiposPieza.nombre));
+  const tipos = await tiposDePieza(db);
   const nombreDeTipo = new Map(tipos.map((tipo) => [tipo.id, tipo.nombre]));
   const linksFijos = (await linksFijosVisibles(actor, db, todos)).filter((pieza) => lista.some((creador) => creador.id === pieza.creadorId));
   // Un link fijo sale en la lista de piezas y en la pestaña de links: una pieza, un link, una lectura (526).
