@@ -8,8 +8,12 @@ import { REGISTRO as REGLAS_DE_DESHACER, type ReglaDeCampo, type TablaDeshacible
  * tipo; pasa de 600 líneas porque lleva una entrada por columna. Las claves son las de Drizzle; `nombre` es el de la base.
  */
 
-/** De quién es cada fila de la tabla. */
-export type FilasDeTabla = "programa" | "dueno" | "propia" | "global" | "developer";
+/**
+ * De quién es cada fila de la tabla. Dice a quién pertenece, no qué ve cada rol: ese filtro es la función de la pantalla.
+ * `equipo` es una persona del Hub, que puede estar en varios programas o en ninguno; la ve quien alcanza todos los suyos.
+ */
+export const FILAS_DE_TABLA = ["programa", "equipo", "dueno", "propia", "global", "developer"] as const;
+export type FilasDeTabla = (typeof FILAS_DE_TABLA)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
 export type TicketDeAccion = 546 | 547 | 548;
@@ -415,7 +419,7 @@ export const COLUMNAS = {
     },
   },
   users: {
-    filas: "programa",
+    filas: "equipo",
     columnas: {
       id: fija(RAZON.identidad), email: fija(RAZON.acceso), nombre: fija(RAZON.acceso), rol: fija(RAZON.acceso),
       closerId: fija(RAZON.une), operaComoCloser: fija(RAZON.acceso), activo: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
@@ -429,13 +433,13 @@ export const COLUMNAS = {
     },
   },
   usuariosWhatsapp: {
-    filas: "programa",
+    filas: "equipo",
     columnas: {
       id: fija(RAZON.identidad), userId: fija(RAZON.une), telefono: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
     },
   },
   usuariosProgramasAlcance: {
-    filas: "programa",
+    filas: "equipo",
     columnas: {
       userId: fija(RAZON.acceso), programId: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
     },
@@ -618,7 +622,7 @@ export const COLUMNAS = {
     },
   },
   referentesSugeridos: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       id: SIN_USO, handle: SIN_USO, red: SIN_USO, afinidad: SIN_USO, razon: SIN_USO, seguidores: SIN_USO, bio: SIN_USO, url: SIN_USO,
       semillas: SIN_USO, estado: SIN_USO, createdAt: SIN_USO,
@@ -633,7 +637,7 @@ export const COLUMNAS = {
     },
   },
   referentes: {
-    filas: "global",
+    filas: "programa",
     columnas: {
       id: SIN_USO, handle: SIN_USO, red: SIN_USO, notas: SIN_USO, activo: SIN_USO, createdAt: SIN_USO, updatedAt: SIN_USO,
     },

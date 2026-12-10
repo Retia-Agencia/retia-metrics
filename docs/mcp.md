@@ -56,7 +56,7 @@ por cada tools/call:
 | `lib/mcp/esquema-publicado.ts` | El esquema de salida que ve el cliente, más laxo que el que valida el servidor (§5). |
 | `lib/queries/hechos/registro.ts`, `lib/queries/resolver-filtros.ts` | Hechos consultables y resolución de nombres o ids antes de consultar. |
 | `lib/queries/mcp-lectura/**`, `lib/db/mcp-lectura.ts` | El SELECT libre: catálogo de vistas, validación, transacción acotada y pool propio (§9). |
-| `lib/crm/columnas.ts` | **Qué es cada columna** de las 76 tablas (directa, acción, fija, secreta o sin uso) y de quién es cada fila. Exhaustivo por tipo: una tabla o columna nueva no compila sin su clase. `capacidades` lo publica por tabla. |
+| `lib/crm/columnas.ts` | **Qué es cada columna** del schema (directa, acción, fija, secreta o sin uso) y de quién es cada fila. Exhaustivo por tipo: una tabla o columna nueva no compila sin su clase. `capacidades` lo publica por tabla. |
 | `lib/auth/roles.ts` | **Quién puede qué.** Cada herramienta pregunta a una función de aquí; nunca compara un rol a mano. |
 | `lib/queries/*` | Las consultas y reglas que las pantallas **y** las herramientas comparten. El MCP no define ninguna métrica. |
 | `lib/db/schema.ts` (`mcpTokens`, `mcpLlamadas`, `mcpVistasPrevias`, `oauth*`) | Las tablas propias del MCP. |

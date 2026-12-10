@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { veEquipoComercial } from "@/lib/auth/roles";
-import { NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/columnas";
+import { FILAS_DE_TABLA, NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/columnas";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
 import type { Herramienta } from "./tipos";
 import { ACCIONES, accionPorClave } from "@/lib/mcp/acciones";
@@ -64,8 +64,8 @@ const salida = z.object({
   }).strict().optional().describe("Definición canónica del concepto pedido."),
   tabla: z.object({
     nombre: z.string().describe("Nombre de la tabla en la base."),
-    filas: z.enum(["programa", "dueno", "propia", "global", "developer"])
-      .describe("De quién es cada fila: de un programa, del dueño del deal, de una sola persona, de todos o solo del equipo técnico."),
+    filas: z.enum(FILAS_DE_TABLA)
+      .describe("De quién es cada fila: de un programa, de alguien del equipo, del dueño del deal, de una sola persona, de todos o solo del equipo técnico."),
     columnas: z.array(z.object({
       nombre: z.string().describe("Nombre de la columna en la base."),
       clase: z.enum(["directa", "accion", "fija", "secreta", "sin_uso"])
