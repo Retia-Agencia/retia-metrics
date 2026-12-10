@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { abonos, calls, changeLog, dealActividades, dealLineas, deals, reversiones, skus } from "@/lib/db/schema";
+import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import type { Db } from "@/lib/db/tipos";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { IDENTIDAD_DE_ALTA, type TablaDeshacible } from "./registro";
@@ -98,3 +99,50 @@ export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { blo
     skusAnteriores: new Map(skusAnteriores.map((sku) => [sku.id, sku.codigo])),
   };
 }
+
+/** Un evento: las filas que una persona escribió de una vez en un registro. */
+export type Grupo = readonly FilaCambio[];
+
+const SIN_MARCA = { anuladoEn: null, anuladoPor: null, motivoAnulacion: null } as const;
+export const MARCAS = {
+  deals: { tabla: deals, campo: "anuladoEn", sinMarca: SIN_MARCA },
+  deal_lineas: { tabla: dealLineas, campo: "anuladaEn", sinMarca: { anuladaEn: null, anuladaPor: null } },
+  calls: { tabla: calls, campo: "anuladoEn", sinMarca: SIN_MARCA },
+  abonos: { tabla: abonos, campo: "anuladoEn", sinMarca: SIN_MARCA },
+  deal_actividades: { tabla: dealActividades, campo: "anuladoEn", sinMarca: SIN_MARCA },
+} as const satisfies Record<TablaDeshacible, object>;
+
+export const tablaDe = (grupo: Grupo) => grupo[0].tabla as TablaDeshacible;
+const filaDeLaMarca = (filas: readonly Pick<FilaCambio, "tabla" | "campo" | "valorAnterior" | "valorNuevo">[]) =>
+  filas.find((fila) => fila.tabla in MARCAS && fila.campo === MARCAS[fila.tabla as TablaDeshacible].campo);
+
+/** El grupo que puso la marca de anulado. */
+export function esAnulacion(filas: Parameters<typeof filaDeLaMarca>[0]): boolean {
+  const marca = filaDeLaMarca(filas);
+  return marca != null && marca.valorAnterior === null && marca.valorNuevo !== null;
+}
+
+/** El grupo que la quitó. */
+export function esRecuperacion(filas: Parameters<typeof filaDeLaMarca>[0]): boolean {
+  const marca = filaDeLaMarca(filas);
+  return marca != null && marca.valorAnterior !== null && marca.valorNuevo === null;
+}
+
+/** La anulación es la que el registro tiene hoy: no la recuperaron ni la reemplazó otra posterior. */
+export function sigueEnPie(eventos: EventosDelDeal, grupo: Grupo): boolean {
+  const registro = eventos.registros.get(grupo[0].registroId ?? "");
+  return registro?.anuladoEn != null && filaDeLaMarca(grupo)?.valorNuevo === textoDeBitacora(registro.anuladoEn);
+}
+
+/** Lo que esa anulación tocó y sigue anulado por ella. Sin `operacion_id` (anulaciones viejas) solo se sabe del registro mismo. */
+export function gruposQueVuelven(eventos: EventosDelDeal, grupo: Grupo): Grupo[] {
+  const { operacionId } = grupo[0];
+  return operacionId == null
+    ? [grupo]
+    : eventos.grupos.filter((otro) => otro[0].operacionId === operacionId && esAnulacion(otro) && sigueEnPie(eventos, otro));
+}
+
+export const queVuelven = <T extends { id: string }>(filas: readonly T[], eventos: EventosDelDeal, grupo: Grupo): T[] => {
+  const ids = new Set(gruposQueVuelven(eventos, grupo).map((otro) => otro[0].registroId));
+  return filas.filter((fila) => ids.has(fila.id));
+};

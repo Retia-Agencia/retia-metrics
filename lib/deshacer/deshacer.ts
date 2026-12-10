@@ -16,8 +16,8 @@ import { anularLlamada, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
 import { REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { restaurarPendienteAlDeshacerLlamadaFallida } from "./reagenda";
-import { agrupar, esAlta, idDelGrupo, leerEventosDelDeal, type EventosDelDeal, type FilaCambio } from "./grupos";
-import { alcanceDeAnulacion, esAnulacion, razonParaNoRecuperar, recuperarAnulacion, type LoQueDiceUnaAnulacion, type ReservasDeCitas } from "./anulacion";
+import { agrupar, esAlta, esAnulacion, idDelGrupo, leerEventosDelDeal, type EventosDelDeal, type FilaCambio } from "./grupos";
+import { alcanceDeAnulacion, razonParaNoRecuperar, recuperarAnulacion, type LoQueDiceUnaAnulacion, type ReservasDeCitas } from "./anulacion";
 import { anularLinea } from "@/lib/deals/cambios-de-linea";
 import { recalcularDealPorLineas } from "@/lib/deals/lineas";
 
