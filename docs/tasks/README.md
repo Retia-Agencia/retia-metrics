@@ -43,6 +43,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 549 | [Lo que la IA pierde o calla](./549-lo-que-la-ia-pierde-o-calla.md) |
 | 550 | [El MCP, más rápido y más liviano](./550-mcp-mas-rapido-y-liviano.md) |
 | 551 | [Lo que la pantalla hace y el MCP no](./551-lo-que-la-pantalla-hace-y-el-mcp-no.md) |
+| 552 | [Cabos sueltos de la auditoría](./552-cabos-sueltos-de-la-auditoria.md) |
 | 443 | [El navegador recibe solo lo que la pantalla usa](./443-peso-del-cliente.md) |
 | 444 | [Lo que casi no cambia se lee de caché, con dueño e invalidación](./444-cache-de-lo-que-casi-no-cambia.md) |
 
