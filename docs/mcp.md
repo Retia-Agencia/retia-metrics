@@ -104,6 +104,8 @@ Lo que sorprende al mantenerlas:
   `lib/deals/agendar-llamada.ts`).
 - **Los demás efectos externos corren después del commit de su fila** (`diferido`): cancelar en Calendly y leer la grabación en
   Grain. Si la fila falla, no salen. Si falla la cancelación, la escritura no se revierte: la fila trae un aviso y el deal, una nota.
+- **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
+  reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se
   adjunta el archivo y se revisa antes de mover el deal. La regla de la app no cambia.
 

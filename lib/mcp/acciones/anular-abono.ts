@@ -94,7 +94,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
           prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
           etapa && `etapa ${etapa}`,
         ]),
-        aviso: "Una anulación no se puede deshacer.",
+        aviso: "Si fue un error, se puede deshacer: el abono vuelve y la etapa y el saldo se recalculan.",
       },
     };
   },
@@ -106,6 +106,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
   ),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: sinCreados,
-  seDeshace: false,
+  eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "abonos" && evento.anulacion != null),
+  seDeshace: true,
   efectoExterno: false,
 };

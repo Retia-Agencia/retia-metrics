@@ -6,6 +6,7 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
+import { vigente } from "@/lib/queries/vigente";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -303,7 +304,8 @@ describe("acciones MCP de líneas de un deal", () => {
     expect((await lineasDe(dealId))[0].valorVendidoUsd).toBe("100.00");
   });
 
-  it("quitar rechaza una línea con abonos y anular sí la anula", async () => {
+  // Falla si el evento que devuelve la anulación es el de su abono y no el de la línea: deshacerlo dejaría la línea anulada.
+  it("quitar rechaza una línea con abonos; anular sí la anula, y su evento la devuelve con el abono", async () => {
     const dealId = await nuevoDeal();
     await aplicar("asignar_sku", { deal_id: dealId, sku_id: skuBaseId }, tokens.closer);
     const [linea] = await lineasDe(dealId);
@@ -317,6 +319,10 @@ describe("acciones MCP de líneas de un deal", () => {
     const confirmada = await aplicar("anular_linea", { deal_id: dealId, linea_id: linea.id }, tokens.closer);
     expect((confirmada.filas as Fila[])[0].estado).toBe("aplicada");
     expect((await lineasDe(dealId))[0].anuladaEn).not.toBeNull();
+    const { evento_id } = (confirmada.filas as { evento_id: string }[])[0];
+    await aplicar("deshacer_evento", { deal_id: dealId, evento_id }, tokens.closer);
+    expect((await lineasDe(dealId))[0].anuladaEn).toBeNull();
+    expect(await db.select().from(abonos).where(and(eq(abonos.lineaId, linea.id), vigente(abonos)))).toHaveLength(1);
   });
 
   it("la vista previa muestra las líneas antes y después sin escribir", async () => {

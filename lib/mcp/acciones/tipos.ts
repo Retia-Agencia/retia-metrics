@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { Db } from "@/lib/db/tipos";
 import type { AnotarReserva } from "@/lib/deals/agendar-llamada";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
+import type { ReservasDeCitas } from "@/lib/deshacer/anulacion";
 import type { EventoDeshacible } from "@/lib/deshacer/deshacer";
 import type { SujetoDeAccionMcp } from "@/lib/mcp/herramientas/tipos";
 import type { PuertaDelPrograma } from "@/lib/deals/alcance";
@@ -35,6 +36,8 @@ export interface UbicacionDeObjetivoMcp {
 }
 
 export interface AplicacionAccionMcp {
+  /** Lo que la persona debe saber después de aplicar, aunque haya salido bien. */
+  avisos?: string[];
   diferido?: (db: Db) => Promise<{ pendiente: boolean }>;
 }
 
@@ -65,11 +68,13 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   objetivos(argumentos: z.output<E>): ObjetivoAccionMcp[];
   revisar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp): Promise<RevisionAccionMcp>;
   huella(db: Db, objetivo: ObjetivoAccionMcp, opciones?: { bloquear?: true }): Promise<string | null>;
+  /** Lo que hay que preguntarle a Calendly para aplicar, leído ANTES de la transacción: adentro no hay red. Llega en `opciones.reservas`. */
+  leerReservas?(db: Db, objetivo: ObjetivoAccionMcp): Promise<ReservasDeCitas>;
   /**
    * `db` es la transacción de `confirmar_cambio`. Una acción que reserva en Calendly anota la reserva con
    * `anotarReserva`, para que un fallo posterior diga que la cita sí quedó (ticket 530).
    */
-  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp"; anotarReserva: AnotarReserva }): Promise<R>;
+  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp"; anotarReserva: AnotarReserva; reservas?: ReservasDeCitas }): Promise<R>;
   /**
    * Las filas que esta aplicación CREÓ (ticket 386), a partir de lo que `aplicar` devolvió. Obligatorio en toda
    * acción: las que solo editan declaran `sinCreados`, así ninguna olvida contestar la pregunta.

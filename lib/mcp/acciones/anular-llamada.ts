@@ -89,7 +89,7 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
           `anular ${laLlamada(llamada?.fechaAgenda)}${llamada ? ` (resultado actual: ${ETIQUETA_DE_RESULTADO[llamada.resultado]})` : ""}`,
           `motivo: ${entreComillas(objetivo.motivo)}`,
         ]),
-        aviso: "Una anulación no se puede deshacer.",
+        aviso: "Si fue un error, se puede deshacer: la llamada vuelve al deal.",
       },
     };
   },
@@ -101,6 +101,7 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
   ),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: sinCreados,
-  seDeshace: false,
+  eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "calls" && evento.anulacion != null),
+  seDeshace: true,
   efectoExterno: false,
 };

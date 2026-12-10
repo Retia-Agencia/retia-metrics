@@ -120,6 +120,11 @@ function textoDeFila(fila: { nombre: string; antes: Record<string, unknown> | nu
   return typeof antes === "string" && typeof despues === "string" ? `${fila.nombre}: ${nombreDeEtapa(antes)} → ${nombreDeEtapa(despues)}` : fila.nombre;
 }
 
+function avisoDe(aplicacion: unknown): string | null {
+  const avisos = aplicacion && typeof aplicacion === "object" ? (aplicacion as AplicacionAccionMcp).avisos : undefined;
+  return Array.isArray(avisos) && avisos.length > 0 ? avisos.join(" ") : null;
+}
+
 function diferidoDe(aplicacion: unknown): AplicacionAccionMcp["diferido"] {
   if (!aplicacion || typeof aplicacion !== "object" || !("diferido" in aplicacion)) return undefined;
   const diferido = (aplicacion as AplicacionAccionMcp).diferido;
@@ -301,6 +306,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         continue;
       }
       try {
+        const reservas = await accion.leerReservas?.(contexto.db, objetivo);
         // Si la transacción falla después de reservar en Calendly, el error dice que la cita sí quedó (ticket 530).
         const aplicado = await avisandoReservaSinRegistrar(contexto.db, (anotarReserva) => contexto.db.transaction(async (tx) => {
           if (!accion.ubicar && !await ubicacionVisibleDeDeal(tx, alcance, objetivo.id, { bloquear: true })) {
@@ -312,12 +318,12 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
           }
           // Solo las acciones que se deshacen miran los eventos del deal; un SKU u otro objetivo que no es deal no los tiene.
           const anteriores = new Set(accion.seDeshace ? (await eventosDeshacibles(tx, actor, objetivo.id)).map((evento) => evento.id) : []);
-          const aplicacion = await accion.aplicar(tx, actor, objetivo, { origen: "mcp", anotarReserva });
+          const aplicacion = await accion.aplicar(tx, actor, objetivo, { origen: "mcp", anotarReserva, reservas });
           const nuevos = accion.seDeshace
             ? (await eventosDeshacibles(tx, actor, objetivo.id)).filter((evento) => !anteriores.has(evento.id) && evento.puedeDeshacer)
             : [];
           const nuevo = accion.seDeshace ? accion.eventoDeshacer?.(nuevos, objetivo) : null;
-          const resultado = { objetivo_id: objetivo.id, estado: "aplicada" as const, razon: null, evento_id: nuevo?.id ?? null, aviso: null, creados: accion.creados(aplicacion, objetivo) };
+          const resultado = { objetivo_id: objetivo.id, estado: "aplicada" as const, razon: null, evento_id: nuevo?.id ?? null, aviso: avisoDe(aplicacion), creados: accion.creados(aplicacion, objetivo) };
           await anotarFila(tx, guardada.id, resultado);
           return { fila: resultado, diferido: diferidoDe(aplicacion) };
         }), { origen: "mcp" });

@@ -432,7 +432,8 @@ describe("acciones MCP ola 2", () => {
     expect(rastro.map((fila) => fila.origen)).toEqual(["mcp"]);
   });
 
-  it.each(["anular_deal", "anular_abono", "anular_llamada"] as const)("%s es definitiva, guarda motivo y origen mcp", async (accion) => {
+  // Falla si una anulación hecha por el asistente no devuelve su evento, o si deshacer ese evento no recupera el registro.
+  it.each(["anular_deal", "anular_abono", "anular_llamada"] as const)("%s guarda motivo y origen mcp, y el evento que devuelve la deshace", async (accion) => {
     const dealId = await nuevoDeal();
     const motivo = "Duplicado confirmado";
     let argumentos: Record<string, unknown> = { deal_id: dealId, motivo };
@@ -441,13 +442,13 @@ describe("acciones MCP ola 2", () => {
     if (accion === "anular_abono") { const fila = (await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, nota: "Mentoría", plataformaId, registradoPorUserId: closerId }))[0]; id = fila.id; tabla = abonos; argumentos = { ...argumentos, abono_id: id }; }
     if (accion === "anular_llamada") { id = await nuevaLlamada(dealId); tabla = calls; argumentos = { ...argumentos, llamada_id: id }; }
     const previa = await preparar(accion, argumentos);
-    expect(previa.filas).toEqual([expect.objectContaining({ detalle: { resumen: expect.stringContaining(motivo), aviso: "Una anulación no se puede deshacer." } })]);
-    expect(previa.texto_para_la_persona).toContain("Una anulación no se puede deshacer.");
+    expect(previa.texto_para_la_persona).toContain(motivo);
     const resultado = await confirmar(previa.id as string);
-    expect(evento(resultado)).toBeNull();
     expect(await db.select().from(tabla).where(and(eq(tabla.id, id), vigente(tabla)))).toHaveLength(0);
     const [fila] = await db.select().from(tabla).where(eq(tabla.id, id));
     expect(fila.motivoAnulacion).toBe(motivo);
+    expect((await deshacer(dealId, evento(resultado)!)).filas).toEqual([expect.objectContaining({ estado: "aplicada" })]);
+    expect(await db.select().from(tabla).where(and(eq(tabla.id, id), vigente(tabla)))).toHaveLength(1);
     expect((await db.select().from(changeLog).where(eq(changeLog.registroId, id))).every((x) => x.origen === "mcp")).toBe(true);
   });
 
