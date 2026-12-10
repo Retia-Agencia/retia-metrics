@@ -14,7 +14,7 @@ import { resolverCohorte, type FiltroAplicado } from "@/lib/queries/resolver-fil
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { nombreDeEtapa, vistaDeLista } from "@/lib/queries/vista-metrica";
 import type { Herramienta } from "./tipos";
-import { programaVisible } from "./programa";
+import { campoPrograma, programaVisible } from "./programa";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeSeccionHub } from "@/lib/mcp/enlaces";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { nombreCorto, nombreLargo, TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
@@ -115,7 +115,7 @@ function siguientesPasosDeMetrica(
   return pasos;
 }
 
-const entradaResumen = z.object({ programa: z.string().min(1).max(100), ...camposDePeriodoMcp }).strict();
+const entradaResumen = z.object({ programa: campoPrograma, ...camposDePeriodoMcp }).strict();
 
 export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
   nombre: "resumen_del_hub",
@@ -178,7 +178,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
 };
 
 const entradaMetrica = z.object({
-  programa: z.string().min(1).max(100),
+  programa: campoPrograma,
   metrica: z.enum(METRICAS_DE_LISTA),
   ...camposDePeriodoMcp,
   pagina: z.number().int().min(1).max(1_000_000).default(1),
@@ -205,9 +205,9 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     const { tieneOrigen, esListaDePauta, esListaDeOrigen } = tipoDeLista(entrada);
     const capacidad = capacidadParaMetrica({ metrica: entrada.metrica, tieneOrigen });
     // El programa ya se validó como visible: decir que no existe mandaba a la persona a revisar el programa, no la métrica.
-    if (!capacidad(contexto.rol)) throw new ErrorDeApp("Esa métrica del programa no está disponible para tu rol.", 403);
+    if (!capacidad(contexto.rol)) throw new ErrorDeApp("Esa métrica del programa no está disponible para tu rol.", 403, "metrica_por_rol");
     if (!combinacionDeFiltrosValida(entrada, { esAdmin: esAdministrador(contexto.rol) })) {
-      throw new ErrorDeApp("No existe esa lista", 404);
+      throw new ErrorDeApp("No existe esa lista", 404, "lista");
     }
     const busqueda = busquedaDePeriodoMcp(entrada);
     // Sin cohorte pedida son todas, y «Desde el inicio» arranca donde arranca en el Hub sin filtro (`elegirCohorteDelHub`):
@@ -250,7 +250,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       paso: entrada.paso,
       pagina: entrada.pagina,
     }, contexto.db);
-    if (!vista) throw new ErrorDeApp("No existe ese programa", 404);
+    if (!vista) throw new ErrorDeApp("No existe ese programa", 404, "vista_sin_programa");
     const lista = proyectarListaSegunRol(vista.lista, { rol: contexto.rol, metrica: entrada.metrica, esListaDePauta, esListaDeOrigen });
     const desgloses = desglosesDelResumen(lista.grupos, nombreDeEtapa);
     const haySiguiente = entrada.pagina * TAMANO_PAGINA < lista.subtotal.cantidad;
