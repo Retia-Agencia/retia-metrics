@@ -33,7 +33,8 @@ cómo, o por qué no.
 | Evento del log | Deshacer |
 |---|---|
 | Se creó un abono | Se anula (el motor recalcula la etapa, A1 y A2) |
-| Se creó un deal a mano | Se anula, con sus llamadas y abonos (ADR 0038) |
+| Se creó un deal a mano | Se anula, con sus llamadas; con abonos vigentes se rechaza (ADR 0026, punto 2) |
+| Se anuló un registro | Se recupera, con lo que esa anulación tocó (punto 5b) |
 | Se registró una llamada en el CRM | Se anula |
 | Se colgó una llamada de Calendly de este deal | Vuelve a las sueltas del Inbox (no se anula: la cita existe) |
 | Se registró una nota o un contacto | Se anula (las actividades ganan la marca de anulado y `vigente()`) |
@@ -60,13 +61,17 @@ Sin esa reja, un deal en Ganado sin abono se contaría como venta sin un peso, s
 
 **5. Un deshacer no se deshace, y queda registrado.** Cada deshacer escribe una fila en `reversiones` (quién, cuándo,
 qué evento, motivo opcional) y marca con su id las filas de `change_log` y `deal_etapa_historial` que escribió. Esas
-filas no muestran "Deshacer"; el evento deshecho muestra "Deshecho" con quién y por qué. La base garantiza que un evento se deshace una sola vez (índice único). Lo que siempre se puede es volver a
+filas no muestran "Deshacer" (salvo las de una anulación, punto 5b); el evento deshecho muestra "Deshecho" con quién y por
+qué. La base garantiza que un evento se deshace una sola vez (índice único). Lo que siempre se puede es volver a
 hacer la acción normal, o volver a corregir la etapa.
 
-**5b. Una anulación sí se deshace** (enmienda, 10-dic-2026, Mani; se construye en el ticket 545). Vuelve exactamente lo que esa
+**5b. Una anulación sí se deshace** (enmienda, 10-dic-2026, Mani; ticket 545). Vuelve exactamente lo que esa
 anulación tocó, con sus citas o abonos, y se recalculan etapa y saldo. Si otro registro ocupó su lugar, se rechaza y dice cuál.
 Un lote del MCP se deshace completo con una llamada. La reserva cancelada en Calendly no vuelve (ADR 0096, punto 6b): la cita
 se recupera con el aviso de que hay que agendar otra. Antes no se podía y obligaba a registrar de nuevo, sin la historia.
+Las filas que escribe una misma anulación comparten `change_log.operacion_id`; las anteriores a esa columna no lo tienen, así
+que de ellas vuelve solo el registro pedido y el diálogo lo dice. Nada vuelve mientras su deal o su línea sigan anulados. Lo que
+anula «Cambiar SKU» no se recupera así: se cambia otra vez el SKU (ADR 0147).
 
 **6. Quién.** Quien hizo la acción, el dueño del deal o quien administra (`esAdministrador`, que incluye al developer).
 Para el onboarding, además, quien puede marcarlo (`puedeMarcarOnboarding`). Lo decide UNA función de
