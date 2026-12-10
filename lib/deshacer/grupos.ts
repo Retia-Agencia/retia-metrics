@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { abonos, calls, changeLog, dealActividades, dealLineas, deals, reversiones, skus } from "@/lib/db/schema";
+import { abonos, archivos, calls, changeLog, dealActividades, dealLineas, deals, reversiones, skus } from "@/lib/db/schema";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import type { Db } from "@/lib/db/tipos";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
@@ -47,7 +47,7 @@ interface RegistroDelDeal {
 }
 
 type LineaDelDeal = RegistroDelDeal & Pick<typeof dealLineas.$inferSelect, "skuId" | "valorVendidoUsd"> & { codigoSku: string };
-export type AbonoDelDeal = RegistroDelDeal & Pick<typeof abonos.$inferSelect, "lineaId" | "monto" | "moneda" | "fecha" | "createdAt">;
+export type AbonoDelDeal = RegistroDelDeal & Pick<typeof abonos.$inferSelect, "lineaId" | "monto" | "moneda" | "fecha" | "createdAt" | "comprobanteUrl"> & { sha256DelComprobante: string | null };
 
 /** El deal con todos sus registros, anulados o no, y los eventos de su bitácora, del más reciente al más antiguo. */
 export interface EventosDelDeal {
@@ -75,7 +75,8 @@ export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { blo
       .from(dealLineas).innerJoin(skus, eq(skus.id, dealLineas.skuId)).where(and(eq(dealLineas.dealId, dealId), incluyendoAnulados(dealLineas))),
     db.select({
       id: abonos.id, anuladoEn: abonos.anuladoEn, lineaId: abonos.lineaId, monto: abonos.monto, moneda: abonos.moneda, fecha: abonos.fecha, createdAt: abonos.createdAt,
-    }).from(abonos).where(and(eq(abonos.dealId, dealId), incluyendoAnulados(abonos))).orderBy(asc(abonos.createdAt)),
+      comprobanteUrl: abonos.comprobanteUrl, sha256DelComprobante: archivos.sha256,
+    }).from(abonos).leftJoin(archivos, eq(archivos.id, abonos.comprobanteArchivoId)).where(and(eq(abonos.dealId, dealId), incluyendoAnulados(abonos))).orderBy(asc(abonos.createdAt)),
     db.select({ id: dealActividades.id, anuladoEn: dealActividades.anuladoEn }).from(dealActividades).where(and(eq(dealActividades.dealId, dealId), incluyendoAnulados(dealActividades))),
   ]);
   const registros = new Map<string, RegistroDelDeal>(

@@ -325,7 +325,7 @@ export async function eventosDeshacibles(db: Db, actor: ActorDeDeal, dealId: str
     const id = idDelGrupo(grupo);
     const anulado = registros.get(primera.registroId!)?.anuladoEn != null;
     const esDeAnulacion = esAnulacion(grupo);
-    const anulacion = esDeAnulacion ? { ...alcanceDeAnulacion(eventos, grupo), razon: razonParaNoRecuperar(eventos, grupo) } : null;
+    const anulacion = esDeAnulacion ? { ...await alcanceDeAnulacion(db, eventos, grupo), razon: razonParaNoRecuperar(eventos, grupo) } : null;
     const clasificacion = anulacion ? null : clasificarGrupo(grupo, await razonDinamica(db, grupo, lecturasDeRegistros));
     const propia = eventos.reversiones.get(id) ?? (esDeAnulacion && primera.operacionId ? reversionPorOperacion.get(primera.operacionId) : null);
     // Un alta deshecha cuyo registro se recuperó ya no está deshecha: se puede volver a anular.

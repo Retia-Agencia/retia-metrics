@@ -58,6 +58,7 @@ export async function dejarRastroDeRepetido(tx: Db, entrada: {
   deQuien: string;
   actorId: string;
   origen?: OrigenOperativo;
+  reversionId?: string;
 }): Promise<void> {
   await tx.insert(changeLog).values({
     tabla: "abonos",
@@ -68,5 +69,6 @@ export async function dejarRastroDeRepetido(tx: Db, entrada: {
     valorNuevo: `Comprobante repetido confirmado: ya estaba en el deal de ${entrada.deQuien}.`,
     origen: entrada.origen ?? "app",
     userId: entrada.actorId,
+    reversionId: entrada.reversionId,
   });
 }

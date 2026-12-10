@@ -1,8 +1,10 @@
 import { and, eq } from "drizzle-orm";
+import { exigirComprobanteSinRepetir } from "@/lib/abonos/comprobante-repetido";
 import { calls } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { ocupaElCupo } from "@/lib/deals/deal-abierto";
 import { llamadaYaPudoOcurrir } from "@/lib/deals/estado-de-llamada";
-import { aceptaAbono } from "@/lib/deals/etapas";
+import { aceptaAbono, type EtapaDeal } from "@/lib/deals/etapas";
 import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { ErrorDeApp } from "@/lib/errors";
 import { fecha, fechaHoraEnBogota, monto } from "@/lib/format";
@@ -15,18 +17,16 @@ import { esRecuperacion, queVuelven, type AbonoDelDeal, type EventosDelDeal, typ
 
 type Llamada = typeof calls.$inferSelect;
 
-/** Los abonos vigentes que entraron después de esta anulación: registrados desde entonces o recuperados desde entonces. */
-function abonosPosteriores(eventos: EventosDelDeal, grupo: Grupo): AbonoDelDeal[] {
-  const { detectadoEn } = grupo[0];
-  const recuperados = new Set(eventos.grupos
-    .filter((otro) => otro[0].tabla === "abonos" && otro[0].detectadoEn > detectadoEn && esRecuperacion(otro))
-    .map((otro) => otro[0].registroId));
-  return eventos.abonos.filter((abono) => abono.anuladoEn == null && (abono.createdAt > detectadoEn || recuperados.has(abono.id)));
-}
+const seRegistroDespues = (grupo: Grupo, abono: AbonoDelDeal) => abono.createdAt > grupo[0].detectadoEn;
 
-/** De los posteriores, los del mismo monto que uno que volvería. Con la misma fecha es el mismo pago; con otra puede ser una cuota igual. */
+/** ¿Este registro volvió a estar vigente después de esta anulación? */
+const volvioDespues = (eventos: EventosDelDeal, grupo: Grupo, registroId: string) =>
+  eventos.grupos.some((otro) => otro[0].registroId === registroId && otro[0].detectadoEn > grupo[0].detectadoEn && esRecuperacion(otro));
+
+/** Los abonos que entraron o volvieron después, del mismo monto que uno que volvería. Con la misma fecha es el mismo pago; con otra puede ser una cuota igual. */
 export function abonosIguales(eventos: EventosDelDeal, grupo: Grupo): { otro: AbonoDelDeal; mismaFecha: boolean }[] {
-  const posteriores = abonosPosteriores(eventos, grupo);
+  const posteriores = eventos.abonos.filter((abono) =>
+    abono.anuladoEn == null && (seRegistroDespues(grupo, abono) || volvioDespues(eventos, grupo, abono.id)));
   return queVuelven(eventos.abonos, eventos, grupo).flatMap((abono) => posteriores
     .filter((otro) => otro.monto === abono.monto && otro.moneda === abono.moneda)
     .map((otro) => ({ otro, mismaFecha: otro.fecha === abono.fecha })));
@@ -39,7 +39,11 @@ export const nombrarAbono = (abono: AbonoNombrado) => `${monto(Number(abono.mont
 export function loQueTomoSuLugar(eventos: EventosDelDeal, grupo: Grupo): string | null {
   const { deal } = eventos;
   const lineas = queVuelven(eventos.lineas, eventos, grupo);
-  const otraLinea = eventos.lineas.find((otra) => otra.anuladoEn == null && lineas.some((linea) => linea.skuId === otra.skuId));
+  // Dos líneas del mismo SKU pueden convivir: solo estorba la que llegó a ese SKU, o volvió, después de esta anulación.
+  const llegoDespues = (otra: (typeof lineas)[number]) => volvioDespues(eventos, grupo, otra.id) || eventos.grupos.flat().some((fila) =>
+    fila.registroId === otra.id && fila.detectadoEn > grupo[0].detectadoEn && fila.campo === "skuId" && fila.valorNuevo === otra.skuId);
+  const otraLinea = eventos.lineas.find((otra) =>
+    otra.anuladoEn == null && lineas.some((linea) => linea.skuId === otra.skuId) && llegoDespues(otra));
   if (otraLinea) {
     return `El deal ya tiene otra línea vigente del mismo SKU (${otraLinea.codigoSku}, ${monto(Number(otraLinea.valorVendidoUsd), "USD")}): anula esa primero si la que vale es esta.`;
   }
@@ -57,27 +61,39 @@ export function loQueTomoSuLugar(eventos: EventosDelDeal, grupo: Grupo): string 
 export const nombrarCita = (llamada: Pick<Llamada, "fechaAgenda">) =>
   llamada.fechaAgenda ? `la cita del ${fechaHoraEnBogota(llamada.fechaAgenda)}` : "la llamada sin fecha";
 
-export async function exigirLugarDeLasLlamadas(tx: Db, dealId: string, vuelven: readonly Llamada[], reservas: ReservasDeCitas): Promise<void> {
+const llamadasVivas = (tx: Db, dealId: string) =>
+  tx.select().from(calls).where(and(eq(calls.dealId, dealId), vigente(calls)));
+
+/** ¿Falta que ocurra y su reserva sigue en pie? Una cita que ya pasó no ocupa el lugar de otra, aunque nadie le haya puesto resultado. */
+const porVenir = (llamada: Llamada, reservas: ReservasDeCitas) =>
+  estaAgendada(llamada.resultado) && !llamadaYaPudoOcurrir(llamada.fechaAgenda, new Date()) && reservas.get(llamada.id) !== "cancelada";
+
+export const citaPorVenirDelDeal = async (tx: Db, dealId: string, reservas: ReservasDeCitas) =>
+  (await llamadasVivas(tx, dealId)).find((llamada) => porVenir(llamada, reservas));
+
+/** Marcar cancelada la otra deja el deal en Re-agenda, o lo impide; reagendarla no. En Ganado Completo es al revés: ya no se reagenda. */
+function comoLiberarLaCita(etapa: EtapaDeal): string {
+  if (ocupaElCupo(etapa)) return " Si la hora que vale es la de esta, reagenda esa.";
+  return etapa === "ganado_completo" ? " Si la que vale es esta, marca esa como cancelada primero." : "";
+}
+
+export async function exigirLugarDeLasLlamadas(tx: Db, deal: EventosDelDeal["deal"], vuelven: readonly Llamada[], reservas: ReservasDeCitas): Promise<void> {
   if (vuelven.length === 0) return;
-  const vivas = await tx.select().from(calls).where(and(eq(calls.dealId, dealId), vigente(calls)));
-  const ahora = new Date();
-  // Una cita que ya pasó no ocupa el lugar de otra, aunque nadie le haya puesto resultado.
-  const porVenir = (llamada: Llamada) => estaAgendada(llamada.resultado) && !llamadaYaPudoOcurrir(llamada.fechaAgenda, ahora);
+  const vivas = await llamadasVivas(tx, deal.id);
   const conCredito = vivas.find((llamada) => llamada.setterUserId);
   if (conCredito && vuelven.some((llamada) => llamada.setterUserId)) {
     throw new ErrorDeApp(`El crédito de setteo del deal ya lo tiene ${nombrarCita(conCredito)}.`, 409);
   }
-  const agendada = vivas.find(porVenir);
-  if (agendada && vuelven.some((llamada) => porVenir(llamada) && reservas.get(llamada.id) !== "cancelada")) {
-    throw new ErrorDeApp(`El deal ya tiene agendada ${nombrarCita(agendada)}: márcala como cancelada primero si la que vale es esta.`, 409);
+  const agendada = vivas.find((llamada) => porVenir(llamada, reservas));
+  if (agendada && vuelven.some((llamada) => porVenir(llamada, reservas))) {
+    throw new ErrorDeApp(`El deal ya tiene agendada ${nombrarCita(agendada)}.${comoLiberarLaCita(deal.etapa)}`, 409);
   }
 }
 
-/** El saldo que el abono dejó libre ya lo tomó otro posterior: recuperarlo lo dejaría pagado de más. */
+/** El saldo que el abono dejó libre ya lo tomó otro REGISTRADO después. Uno recuperado no cuenta: ese sobrepago ya existía antes de anular. */
 export async function exigirSaldoLibre(tx: Db, eventos: EventosDelDeal, grupo: Grupo): Promise<void> {
-  const posteriores = abonosPosteriores(eventos, grupo);
   for (const abono of queVuelven(eventos.abonos, eventos, grupo)) {
-    const posterior = posteriores.find((otro) => otro.lineaId === abono.lineaId);
+    const posterior = eventos.abonos.find((otro) => otro.anuladoEn == null && otro.lineaId === abono.lineaId && seRegistroDespues(grupo, otro));
     if (!posterior) continue;
     const saldo = (await saldosDeLineas(tx, [eventos.deal.id])).get(abono.lineaId)?.saldo;
     if (saldo != null && Number(abono.monto) > saldo) {
@@ -87,4 +103,21 @@ export async function exigirSaldoLibre(tx: Db, eventos: EventosDelDeal, grupo: G
       );
     }
   }
+}
+
+export interface ComprobanteRepetido {
+  abono: AbonoDelDeal;
+  deQuien: string;
+}
+
+/** Los abonos que volverían y cuyo comprobante ya respalda un pago vigente de otro deal. No impide recuperar: puede ser un pago de dos personas. */
+export async function comprobantesRepetidos(db: Db, eventos: EventosDelDeal, grupo: Grupo): Promise<ComprobanteRepetido[]> {
+  const repetidos: ComprobanteRepetido[] = [];
+  for (const abono of queVuelven(eventos.abonos, eventos, grupo)) {
+    const deQuien = await exigirComprobanteSinRepetir(db, {
+      programId: eventos.deal.programId, dealId: eventos.deal.id, url: abono.comprobanteUrl?.trim(), sha256: abono.sha256DelComprobante, confirmado: true,
+    });
+    if (deQuien) repetidos.push({ abono, deQuien });
+  }
+  return repetidos;
 }

@@ -1,10 +1,12 @@
 import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import { dejarRastroDeRepetido } from "@/lib/abonos/comprobante-repetido";
 import { aplicarEventoDeCalendly } from "@/lib/calendly/eventos-de-cita";
 import { uuidDeHuella } from "@/lib/calendly/huella";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { calls, changeLog, dealEtapaHistorial, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { congelarComisionDeLineas } from "@/lib/deals/comision-de-linea";
+import { pasarCitasPendientes } from "@/lib/deals/cambiar-dueno";
 import { exigirSinOtroDealAbierto, ocupaElCupo } from "@/lib/deals/deal-abierto";
 import { recalcularEtapaTrasAnularAbono } from "@/lib/deals/etapa-por-abonos";
 import { aceptaAbono, esEtapaVendida, NOMBRE_DE_ETAPA, type EtapaDeal } from "@/lib/deals/etapas";
@@ -17,7 +19,10 @@ import { monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, sigueEnPie, tablaDe, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
-import { abonosIguales, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono, nombrarCita, type AbonoNombrado } from "./lugar-ocupado";
+import {
+  abonosIguales, citaPorVenirDelDeal, comprobantesRepetidos, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono, nombrarCita,
+  type AbonoNombrado, type ComprobanteRepetido,
+} from "./lugar-ocupado";
 
 /**
  * Deshacer una anulación (ADR 0117 punto 5b): qué vuelve, cuándo no puede volver y cómo se recalcula. Es la misma
@@ -88,9 +93,11 @@ export interface LoQueDiceUnaAnulacion {
   parecidos: AbonoNombrado[];
   otroSku: ReturnType<typeof lineasConOtroSku>;
   pagadasDeMas: ReturnType<typeof lineasPagadasDeMas>;
+  /** Abonos cuyo comprobante ya está vigente en otro deal. */
+  repetidos: ComprobanteRepetido[];
 }
 
-export function alcanceDeAnulacion(eventos: EventosDelDeal, grupo: Grupo): LoQueDiceUnaAnulacion {
+export async function alcanceDeAnulacion(db: Db, eventos: EventosDelDeal, grupo: Grupo): Promise<LoQueDiceUnaAnulacion> {
   const otros = (grupos: readonly Grupo[]): AlcanceDeAnulacion => {
     const resto = grupos.filter((otro) => otro[0].registroId !== grupo[0].registroId);
     return {
@@ -108,6 +115,8 @@ export function alcanceDeAnulacion(eventos: EventosDelDeal, grupo: Grupo): LoQue
     parecidos: abonosIguales(eventos, grupo).filter(({ mismaFecha }) => !mismaFecha).map(({ otro }) => otro),
     otroSku: lineasConOtroSku(eventos, grupo),
     pagadasDeMas: lineasPagadasDeMas(eventos, grupo),
+    // Solo se pregunta de una anulación que se puede deshacer: cada comprobante es una consulta.
+    repetidos: razonParaNoRecuperar(eventos, grupo) == null ? await comprobantesRepetidos(db, eventos, grupo) : [],
   };
 }
 
@@ -117,8 +126,11 @@ function nombrarAlcance({ llamadas, abonos: pagos }: AlcanceDeAnulacion): string
   return [contar(llamadas, "llamada", "llamadas"), contar(pagos, "abono", "abonos")].filter(Boolean).join(" y ") || null;
 }
 
+const avisoDeRepetido = ({ abono, deQuien }: ComprobanteRepetido) =>
+  `El comprobante del abono de ${nombrarAbono(abono)} ya está en el deal de ${deQuien}: revisa que no sea el mismo pago, porque contaría en los dos.`;
+
 /** Lo que se lee antes de confirmar: qué más vuelve con el registro, qué no y qué conviene revisar del dinero que vuelve. */
-export function avisosDeAlcance({ vuelven, noVuelven, parecidos, otroSku, pagadasDeMas }: LoQueDiceUnaAnulacion): string[] {
+export function avisosDeAlcance({ vuelven, noVuelven, parecidos, otroSku, pagadasDeMas, repetidos }: LoQueDiceUnaAnulacion): string[] {
   const [conEl, aparte] = [nombrarAlcance(vuelven), nombrarAlcance(noVuelven)];
   return [
     ...(conEl ? [`También vuelve lo que se anuló con él: ${conEl}.`] : []),
@@ -129,6 +141,7 @@ export function avisosDeAlcance({ vuelven, noVuelven, parecidos, otroSku, pagada
       `Después de esta anulación el deal pasó de ${antes} a ${ahora}: el abono vuelve pagando ${ahora}, con su precio y su comisión. Revisa que sea lo que la persona compró.`),
     ...pagadasDeMas.map(({ codigoSku, exceso }) =>
       `${codigoSku} quedaría pagado de más por ${monto(exceso, "USD")}: sus abonos sumarían más que su valor vendido.`),
+    ...repetidos.map(avisoDeRepetido),
   ];
 }
 
@@ -179,23 +192,36 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
     if (deal.etapa === "ganado_completo" && (await estadoDePagoPorLineas(tx, deal.id)).destino === "ganado_parcial") {
       await exigirSinOtroDealAbierto(tx, deal, "esto lo devolvería a Ganado Pago Parcial y quedarían dos abiertos.");
     }
-    await recalcularEtapaTrasAnularAbono(tx, deal, actor.origen);
+    await recalcularEtapaTrasAnularAbono(tx, deal, actor);
     // Una línea que no estaba vendida cuando se anuló puede volver a un deal que ya lo está.
     if (!eraVenta) await congelarComisionDeLineas(tx, deal.id, actor);
   } else if (deal.cortesia && eraVenta && !esEtapaVendida(deal.etapa)) {
     // El saldo no reconoce una cortesía: vuelve a la única etapa que tiene.
-    await moverEtapa(tx, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" }, origen: actor.origen });
+    await moverEtapa(tx, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" }, origen: actor.origen, reversionId: actor.reversionId });
   }
   await recalcularDealPorLineas(tx, deal.id, actor);
 }
 
 /** La reserva que se canceló mientras la cita estaba anulada: el CRM no se enteró, así que se aplica ahora el mismo evento. */
-async function ponerAlDiaLasCitas(tx: Db, llamadas: readonly Llamada[], reservas: ReservasDeCitas): Promise<string[]> {
+async function ponerAlDiaLasCitas(
+  tx: Db,
+  llamadas: readonly Llamada[],
+  { dealId, reservas, reversionId, origen }: { dealId: string; reservas: ReservasDeCitas; reversionId: string; origen: OrigenOperativo },
+): Promise<string[]> {
   const avisos: string[] = [];
   for (const llamada of llamadas) {
     if (!pideRevisarSuReserva(llamada)) continue;
     const estado = reservas.get(llamada.id) ?? "sin_respuesta";
-    if (estado === "cancelada") {
+    const laQueCuenta = estado === "cancelada" ? await citaPorVenirDelDeal(tx, dealId, reservas) : undefined;
+    if (laQueCuenta) {
+      // Con otra cita por venir no hay nada que reagendar: aplicar el evento dejaría la novedad y el pendiente Re-agenda.
+      await editarConRastro(
+        { db: tx, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta: llamada.emailLead ?? llamada.id, reversionId, origen },
+        llamada.id,
+        { resultado: "cancelada" },
+      );
+      avisos.push(`La reserva de ${nombrarCita(llamada)} ya está cancelada en Calendly: vuelve como cancelada. La que cuenta es ${nombrarCita(laQueCuenta)}.`);
+    } else if (estado === "cancelada") {
       await aplicarEventoDeCalendly(tx, llamada.programId, {
         tipo: "cancelada", uuidInvitado: uuidDeHuella(llamada.huellaFila)!, reagendada: false, claveEvento: `recuperacion:${llamada.id}`,
       });
@@ -226,7 +252,8 @@ export async function recuperarAnulacion(
     await exigirSinOtroDealAbierto(tx, deal, "si este vuelve, quedarían dos abiertos.");
   }
   await exigirSaldoLibre(tx, eventos, grupo);
-  await exigirLugarDeLasLlamadas(tx, deal.id, llamadas, reservas);
+  await exigirLugarDeLasLlamadas(tx, deal, llamadas, reservas);
+  const repetidos = await comprobantesRepetidos(tx, eventos, grupo);
 
   for (const otro of vuelven) {
     const marca = MARCAS[tablaDe(otro)];
@@ -239,5 +266,18 @@ export async function recuperarAnulacion(
   if (tabla === "abonos" || tabla === "deal_lineas") {
     await recalcularVenta(tx, eventos, grupo, { actorId, etiqueta: grupo[0].etiqueta ?? deal.id, reversionId, origen });
   }
-  return ponerAlDiaLasCitas(tx, llamadas, reservas);
+  for (const { abono, deQuien } of repetidos) {
+    await dejarRastroDeRepetido(tx, { abonoId: abono.id, etiqueta: grupo[0].etiqueta ?? deal.id, deQuien, actorId, origen, reversionId });
+  }
+  const cambioDeDueno = eventos.grupos.flat().some((fila) =>
+    fila.tabla === "deals" && fila.campo === "ownerUserId" && fila.detectadoEn > grupo[0].detectadoEn);
+  if (deal.ownerUserId && cambioDeDueno && idsDeLlamadas.length > 0) {
+    await pasarCitasPendientes(tx, {
+      dealId: deal.id, closerNuevo: deal.ownerUserId, soloLlamadas: idsDeLlamadas, actorId, etiqueta: grupo[0].etiqueta ?? deal.id, reversionId, origen,
+    });
+  }
+  return [
+    ...repetidos.map(avisoDeRepetido),
+    ...await ponerAlDiaLasCitas(tx, llamadas, { dealId: deal.id, reservas, reversionId, origen }),
+  ];
 }
