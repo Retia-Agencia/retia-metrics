@@ -13,13 +13,8 @@ El 9-dic Comunicarte tuvo 8 citas y Hub › Comercial mostraba 5. Las otras tres
 el Hub abría filtrado por C4, la activa. Con el periodo por defecto en «Desde el inicio» de la activa el filtro tenía sentido;
 al pasar el periodo a «Ayer» (500) quedó una pantalla que se lee como «lo que pasó ayer» y que callaba una parte.
 
-Desde que abrió la cohorte activa hasta el 9-dic, el filtro escondía (medido en producción):
-
-| Programa | Citas | Realizadas | Ventas | Caja (USD) |
-|---|---|---|---|---|
-| Comunicarte (C4) | 40 de 136 | 7 de 35 | 5 de 19 | 6.520 de 13.410 |
-| Tactical Investor (C4) | 71 de 210 | 7 de 27 | 5 de 22 | 6.175 de 22.431 |
-| Comunicate con confianza (C2) | 28 de 29 | 12 de 12 | 7 de 7 | 6.253 de 6.253 |
+Medido en producción desde que abrió la cohorte activa, el filtro escondía en los tres programas con venta abierta una parte
+de las citas, las realizadas, las ventas y la caja; en uno de ellos, casi todo. Las cifras no van aquí: el repo es público.
 
 Al revisar las demás lecturas apareció una segunda causa: varias recibían solo el programa o la cohorte y perdían el SKU.
 Con un SKU elegido, las banderas, la escalera, el embudo por etapas, las gráficas de Dinero y cinco listas seguían sumando
