@@ -2,6 +2,7 @@ import { objetoParaAtribucion } from "@/lib/queries/objetos-para-atribucion";
 import { objetoPerteneceAlCorte, atribuirEnviosDePauta, atribucionPorDeal, completoDelParcial, diaDelEnvio, perteneceAlCorte, type CortePauta, type AtribucionDePauta } from "@/lib/queries/atribucion-de-pauta";
 import { and, asc, between, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { anuncioDelArbol } from "@/lib/atribucion/emparejar";
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import { razon, razonVacia, type RazonConCobertura } from "@/lib/cobertura";
 import { calls, deals, leads, sources, submissions } from "@/lib/db/schema";
@@ -637,7 +638,7 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
           continue;
         }
         const a = anuncios.get(idMeta); if (a) a[campo] = (a[campo] ?? 0) + monto;
-        const arbolAnuncio = arbol.anuncios.find((x) => x.id === idMeta);
+        const arbolAnuncio = anuncioDelArbol(arbol, idMeta);
         if (arbolAnuncio) { const s = conjuntos.get(arbolAnuncio.conjuntoId); if (s) s[campo] = (s[campo] ?? 0) + monto;
           const c = campanas.get(arbolAnuncio.campanaId); if (c) c[campo] = (c[campo] ?? 0) + monto; }
       }
@@ -658,17 +659,20 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
       const fila = canalesMap.get(e.canalClave) ?? { ...renglonBase("canal", e.canalClave, e.canal, null), gastoUsd: null, gastoCop: null };
       sumarEnvio(fila, e, hoy); canalesMap.set(e.canalClave, fila);
     }
-    const para = (predicado: (envio: FilaPorEnvioPauta) => boolean) => universo.filter(predicado);
+    const porCampana = Map.groupBy(universo, (e) => e.campanaId);
+    const gruposDeRenglones: ReadonlyArray<[Map<string, RenglonRoas>, Map<string | null, FilaPorEnvioPauta[]>]> = [
+      [cuentas, Map.groupBy(universo, claveDeCuenta)],
+      [campanas, porCampana],
+      [conjuntos, Map.groupBy(universo, (e) => e.conjuntoId)],
+      [anuncios, Map.groupBy(universo, (e) => e.anuncioId)],
+      [anunciosSinIdentificar, Map.groupBy(universo.filter((e) => e.anuncioId === null), (e) => e.campanaId)],
+      [canalesMap, Map.groupBy(universo, (e) => e.canalClave)],
+    ];
     calcularRoas(total, universo, coberturaGasto, ahora);
-    calcularRoas(sinAnuncio, para((e) => e.campanaId === null), coberturaGasto, ahora);
-    for (const fila of cuentas.values()) calcularRoas(fila, para((e) => claveDeCuenta(e) === fila.id), coberturaGasto, ahora);
-    for (const fila of campanas.values()) calcularRoas(fila, para((e) => e.campanaId === fila.id), coberturaGasto, ahora);
-    for (const fila of conjuntos.values()) calcularRoas(fila, para((e) => e.conjuntoId === fila.id), coberturaGasto, ahora);
-    for (const fila of anuncios.values()) calcularRoas(fila, para((e) => e.anuncioId === fila.id), coberturaGasto, ahora);
-    for (const fila of anunciosSinIdentificar.values()) {
-      calcularRoas(fila, para((e) => e.campanaId === fila.id && e.anuncioId === null), coberturaGasto, ahora);
+    calcularRoas(sinAnuncio, porCampana.get(null) ?? [], coberturaGasto, ahora);
+    for (const [renglones, enviosPorId] of gruposDeRenglones) {
+      for (const fila of renglones.values()) calcularRoas(fila, enviosPorId.get(fila.id) ?? [], coberturaGasto, ahora);
     }
-    for (const fila of canalesMap.values()) calcularRoas(fila, para((e) => e.canalClave === fila.id), coberturaGasto, ahora);
     // Con gasto en cualquiera de las dos monedas: sin TRM del día, el USD queda en 0 aunque haya inversión en pesos (416).
     const visible = (r: RenglonRoas) => r.registros > 0 || r.agendas > 0 || r.ventas > 0 || (r.gastoUsd ?? 0) > 0 || (r.gastoCop ?? 0) > 0;
     const registros = universo.filter((e) => e.cuentaComoRegistro);
