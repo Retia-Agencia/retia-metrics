@@ -113,7 +113,7 @@ producción medida el 9-dic.
   **0 llamadas**. `confirmar_cambio`: 14 (9 gerente, 5 developer). `change_log` con origen `mcp`: 23 filas (12 abonos,
   5 deals, 3 actividades, 3 líneas). Las lecturas sí se usan: 1.473 llamadas de 3 gerentes.
 - **Por qué importa:** cada acción nueva de la app exige su espejo en el MCP (guardián de cobertura del 411 F3,
-  `docs/reportes/revision-hub-metricas-mcp-2026-11-13.md:169-176`). Es un impuesto sobre todo cambio futuro para un uso
+  `docs/_archivo/revision-hub-metricas-mcp-2026-11-13.md:169-176`). Es un impuesto sobre todo cambio futuro para un uso
   casi nulo, y quien herede el repo carga con él.
 - **Severidad:** alta (costo recurrente, no solo de stock).
 - **Acción:** congelar la capa: ninguna acción nueva; quitar el guardián de cobertura total; conservar solo las acciones

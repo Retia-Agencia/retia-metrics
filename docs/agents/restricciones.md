@@ -238,7 +238,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   guarda estado de envío) y el texto lleva solo conteos y el nombre del closer, ningún dato de leads; sin secreto responde
   401 sin cuerpo.
   **`POST /api/salud/alertas`** (ADR 0130, ticket 425) lo consulta Juanito con `x-alertas-secreto` y devuelve alertas tecnicas sin datos personales; **`POST /api/salud/cierre`** usa el mismo secreto y devuelve el cierre diario, también sin datos personales.
-  **El MCP del CRM** (ADR 0119, tickets 348, 383 y 384; por construir): `/api/mcp` y sus endpoints de OAuth.
+  **El MCP del CRM** (ADR 0119): `/api/mcp` y sus endpoints de OAuth.
   Sin token, 401 sin cuerpo; con token, la persona dueña del token con su rol y su alcance, revalidados en cada
   llamada, y nada que la app no le muestre.
   **`POST /api/webhooks/pagos/[fuente]`** recibe Hotmart: el `hottok` de `X-HOTMART-HOTTOK` se compara en tiempo constante; sin él responde 401 y nada se mueve. Con firma válida guarda el cuerpo crudo y la respuesta no expone datos personales.
