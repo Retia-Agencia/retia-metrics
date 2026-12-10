@@ -385,8 +385,24 @@ describe("consultar_datos (herramienta)", () => {
     ["set_config", "select set_config('role', 'postgres', true)", /set_config/],
     ["varias sentencias", "select 1; select 2", /una consulta por llamada/],
     ["tablas de la app", "select * from public.deals", /public/],
+    ["una orden que no empieza leyendo", "show server_version", /SHOW/],
+    ["una escritura dentro de un WITH", "with x as (insert into mcp_lectura.deals select 1 returning 1) select * from x", /INSERT/],
+    ["una escritura en un WITH materializado", "with x as materialized (delete from mcp_lectura.deals returning 1) select * from x", /DELETE/],
+    ["SELECT INTO", "select 1 as show into copia", /INTO/],
+    ["SELECT INTO tras un alias llamado as", "select 1 as as into copia", /INTO/],
+    ["SELECT INTO tras una columna llamada as", "select d . as into copia from mcp_lectura.deals d", /INTO/],
+    ["SELECT INTO tras un nombre que termina en as", "select 1 ñas into copia", /INTO/],
+    ["SELECT INTO tras un alias de espacio duro", "select 1 as \u00a0 into copia", /INTO/],
+    ["FOR UPDATE", "select 1 as set from mcp_lectura.deals for update", /UPDATE/],
+    ["otra sentencia tras un alias", "select 1 as set; set role postgres", /una consulta por llamada/],
+    ["una función prohibida como alias", "select 1 as set_config", /set_config/],
   ])("rechaza %s con un mensaje útil", async (_nombre, consulta, mensaje) => {
     await expect(ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: consulta }))).rejects.toThrow(mensaje);
+  });
+
+  it("una orden puede ser el nombre de una columna, después de AS o entre comillas", async () => {
+    expect(await leer('select count(*) as show, 1 as call, 2 as /* aparte */ set, 3 as "comment" from mcp_lectura.citas where false order by "show"'))
+      .toEqual([{ show: 0, call: 1, set: 2, comment: 3 }]);
   });
 
   it("un comentario al final no rompe el tope de filas ni deja pasar una segunda sentencia", async () => {
