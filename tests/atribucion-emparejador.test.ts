@@ -297,6 +297,7 @@ describe("guardian: los UTM detallados se leen solo dentro de atribucion", () =>
   const EXTENSIONES = new Set([".ts", ".tsx"]);
   const EXCEPCIONES = new Map([
     [path.join("lib", "db", "schema.ts"), "define las columnas; no las lee"],
+    [path.join("lib", "crm", "columnas.ts"), "clasifica las columnas; no las lee"],
     // La ingesta PROMUEVE las UTM a sus columnas (ticket 116): las nombra para copiarlas tal
     // como llegaron, sin interpretarlas. Interpretar sigue siendo solo de lib/atribucion/.
     [path.join("lib", "ingesta", "envio.ts"), "las promueve tal como llegaron; escribe y no interpreta"],

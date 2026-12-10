@@ -26,7 +26,7 @@ Uso restringido: no hay ninguna vista publica y no existe el auto-registro.
 | [feedback-loops.md](docs/agents/feedback-loops.md) | Antes de escribir código o tests y al verificar un cambio. |
 | [convenciones.md](docs/agents/convenciones.md) | Antes de escribir código, comentarios, un ADR, un ticket o docs. |
 | [tests.md](docs/agents/tests.md) | Antes de crear, cambiar o borrar un test. |
-| [mcp.md](docs/mcp.md) | Antes de tocar `lib/mcp/` o de agregar a la app una función, tabla o columna: el MCP se actualiza en el mismo PR. |
+| [mcp.md](docs/mcp.md) | Antes de tocar `lib/mcp/`. |
 
 ## Restricciones no-negociables
 
@@ -67,6 +67,7 @@ dice el código; qué debería hacer, ADR vigente, luego ticket, luego documento
 - Lo que la app no usa se borra en el PR que lo deja sin uso; un script de una sola vez se borra después de correr y deja su fila en `docs/operations.md` §13. (detalle: docs/agents/restricciones.md#sin-codigo-muerto, docs/agents/restricciones.md#scripts-de-una-vez)
 - Las instancias viven en la base y los tipos en código. Toda fila de catálogo, incluso desde scripts, usa el molde, deja rastro con actor y no se borra si ya se usó. Guardián: `tests/contrato-extension.test.ts`, `tests/catalogo.test.ts`, `tests/rastro-operativo.test.ts`. (detalle: docs/agents/restricciones.md#instancias-y-tipos, docs/agents/restricciones.md#catalogo-por-molde)
 - Diseña para la escala real. Toda operación sobre el set completo va por lotes y el costo de una pantalla se mide en idas a la base y megas. Guardián: `tests/consultas-por-pagina.test.ts`. (detalle: docs/agents/restricciones.md#escala-real, docs/agents/restricciones.md#sync-en-lotes, docs/agents/restricciones.md#costo-medido)
+- Un cambio que agrega o modifica una capacidad, tabla, columna o regla actualiza el MCP y `docs/mcp.md` en el mismo PR. Guardián: `lib/crm/columnas.ts` (typecheck), `tests/columnas-clasificadas.test.ts` y `tests/mcp-cobertura-guardian.test.ts` (una server action nueva). (detalle: docs/mcp.md)
 - Un test entra solo si nombra el bug que atrapa, nadie más lo atrapa y vive en el nivel más barato; cada comportamiento tiene un solo test dueño. (detalle: docs/agents/restricciones.md#contrato-de-tests)
 
 ## Permissions

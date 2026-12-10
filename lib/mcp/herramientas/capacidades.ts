@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { veEquipoComercial } from "@/lib/auth/roles";
+import { FILAS_DE_TABLA, NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/columnas";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
 import type { Herramienta } from "./tipos";
 import { ACCIONES, accionPorClave } from "@/lib/mcp/acciones";
@@ -14,6 +15,7 @@ const entrada = z.object({
   herramienta: z.string().min(1).max(100).optional(),
   accion: z.string().min(1).max(100).optional(),
   concepto: z.enum(conceptos).optional(),
+  tabla: z.enum(NOMBRES_DE_TABLA).optional().describe("Nombre de una tabla del CRM, para ver de quién es cada fila y qué es cada una de sus columnas."),
 }).strict();
 
 const consulta = z.object({
@@ -60,12 +62,42 @@ const salida = z.object({
     }).strict()).describe("Variables que intervienen en la fórmula."),
     via: z.array(z.string()).min(1).describe("Listas de consultar_metrica que abren el concepto, o herramienta de consulta equivalente."),
   }).strict().optional().describe("Definición canónica del concepto pedido."),
+  tabla: z.object({
+    nombre: z.string().describe("Nombre de la tabla en la base."),
+    filas: z.enum(FILAS_DE_TABLA)
+      .describe("De quién es cada fila: de un programa, de alguien del equipo, del dueño del deal, de una sola persona, de todos o solo del equipo técnico."),
+    columnas: z.array(z.object({
+      nombre: z.string().describe("Nombre de la columna en la base."),
+      clase: z.enum(["directa", "accion", "fija", "secreta", "sin_uso"])
+        .describe("Qué es la columna: directa se corrige sin reglas propias, y mientras no exista la acción genérica la cambia alguna de la lista de acciones disponibles o la app; acción se cambia solo con las acciones que se listan; fija no se cambia; secreta nunca se muestra; sin uso es de una tabla que nadie usa todavía."),
+      acciones: z.array(z.string()).optional().describe("Acciones que hoy cambian la columna. Pueden ser alternativas o pasos en orden: para corregir la fecha, el monto o la moneda de un pago primero se anula el abono y luego se registra uno nuevo."),
+      ticket: z.number().optional().describe("Número del ticket que construirá la acción que todavía no existe."),
+      razon: z.string().optional().describe("Por qué la columna es como es, cuando hace falta decirlo."),
+    }).strict()).describe("Cada columna de la tabla con su clase."),
+  }).strict().optional().describe("La tabla pedida con su clasificación. Describe las columnas, no da acceso a sus filas."),
 }).strict();
+
+const DUENOS_DE_FILA: Record<(typeof FILAS_DE_TABLA)[number], string> = {
+  programa: "de un programa",
+  equipo: "de alguien del equipo",
+  dueno: "del dueño del deal",
+  propia: "de una sola persona",
+  global: "de todos",
+  developer: "del equipo técnico",
+};
+
+function resumirTabla(tabla: NonNullable<ReturnType<typeof tablaClasificada>>): string {
+  const conAccion = tabla.columnas.filter((c) => c.clase === "accion").map((c) => `${c.nombre} (${c.acciones?.join(" o ") ?? "acción todavía en construcción"})`);
+  const directas = tabla.columnas.filter((c) => c.clase === "directa").length;
+  const cambios = conAccion.length > 0 ? `Se cambian con una acción: ${conAccion.join(", ")}.` : "Ninguna columna se cambia con una acción hoy.";
+  const aparte = directas > 0 ? ` Otras ${directas} se corrigen sin reglas propias: hoy, con alguna de las acciones disponibles o en la app.` : "";
+  return `Las filas de ${tabla.nombre} son ${DUENOS_DE_FILA[tabla.filas]}. ${cambios}${aparte}`;
+}
 
 export const capacidadesMcp: Herramienta<typeof entrada> = {
   nombre: "capacidades",
   titulo: "Capacidades",
-  descripcion: "Úsala cuando necesites descubrir qué consultas puede hacer el rol actual o conocer el esquema, dimensiones, medidas y filtros de una herramienta antes de llamarla. No consulta datos del negocio ni ejecuta acciones.",
+  descripcion: "Úsala cuando necesites descubrir qué consultas puede hacer el rol actual, conocer el esquema, dimensiones, medidas y filtros de una herramienta antes de llamarla, o saber qué acción cambia un dato (con `tabla`, la clase de cada columna). No consulta datos del negocio ni ejecuta acciones.",
   entrada,
   salida,
   puede: () => true,
@@ -126,14 +158,17 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
           };
         })()
       : undefined;
+    const tabla = pedido.tabla ? tablaClasificada(pedido.tabla) : undefined;
+    const resumenDeTabla = tabla ? ` ${resumirTabla(tabla)}` : "";
     const conceptoPendiente = concepto?.via.includes("pendiente") ?? false;
     return {
-      texto: `${consultas.length} consultas y ${acciones.length} acciones disponibles. ${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.${conceptoPendiente ? ` ${concepto?.nombre} todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.` : ""}`,
+      texto: `${consultas.length} consultas y ${acciones.length} acciones disponibles. ${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.${conceptoPendiente ? ` ${concepto?.nombre} todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.` : ""}${resumenDeTabla}`,
       estructurado: {
         consultas,
         acciones,
         todavia_solo_en_la_app: todaviaSoloEnLaApp,
         ...(concepto ? { concepto } : {}),
+        ...(tabla ? { tabla } : {}),
       },
     };
   },

@@ -56,6 +56,7 @@ por cada tools/call:
 | `lib/mcp/esquema-publicado.ts` | El esquema de salida que ve el cliente, más laxo que el que valida el servidor (§5). |
 | `lib/queries/hechos/registro.ts`, `lib/queries/resolver-filtros.ts` | Hechos consultables y resolución de nombres o ids antes de consultar. |
 | `lib/queries/mcp-lectura/**`, `lib/db/mcp-lectura.ts` | El SELECT libre: catálogo de vistas, validación, transacción acotada y pool propio (§9). |
+| `lib/crm/columnas.ts` | **Qué es cada columna** del schema (directa, acción, fija, secreta o sin uso) y de quién es cada fila. Exhaustivo por tipo: una tabla o columna nueva no compila sin su clase. `capacidades` lo publica por tabla. |
 | `lib/auth/roles.ts` | **Quién puede qué.** Cada herramienta pregunta a una función de aquí; nunca compara un rol a mano. |
 | `lib/queries/*` | Las consultas y reglas que las pantallas **y** las herramientas comparten. El MCP no define ninguna métrica. |
 | `lib/db/schema.ts` (`mcpTokens`, `mcpLlamadas`, `mcpVistasPrevias`, `oauth*`) | Las tablas propias del MCP. |
@@ -71,7 +72,7 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | Herramienta | Título | Cuándo usarla | Roles |
 |---|---|---|---|
 | `programas_visibles` | Programas visibles | Para saber qué programas puede consultar la persona y obtener su slug | todos |
-| `capacidades` | Capacidades | Para descubrir las consultas y, con detalle esquema, sus filtros, dimensiones y medidas | todos |
+| `capacidades` | Capacidades | Para descubrir las consultas y, con detalle esquema, sus filtros, dimensiones y medidas; con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
 | `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial (Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje), más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones | gerente, paid trafficker |
 | `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas | gerente, paid trafficker, closer (según la métrica) |
 | `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo | gerente, paid trafficker (sin trabajo por closer) |
@@ -249,6 +250,7 @@ Los tests corren en el CI.
   reglas sobre `lib/mcp/**`).
 - `tests/mcp-contrato.test.ts`: nombres válidos y únicos, descripción de cada herramienta y de cada campo de salida, toda herramienta en
   las instrucciones y en este documento, y toda cadena de entrada con tope.
+- `tests/columnas-clasificadas.test.ts`: cada columna con acción nombra una acción de `ACCIONES` o un ticket abierto, y las secretas son las siete del ticket. Las columnas no secretas con `secret`, `hash` o `token` en el nombre son una lista escrita con su razón. Que ninguna columna quede sin clase lo hace cumplir el typecheck.
 - `tests/mcp-ruta.test.ts`: la ruta real de punta a punta, con peticiones forjadas (token falso, revocado, inactivo, rol sin permiso,
   programa ajeno, vista ajena, entradas desmedidas, tope).
 - `tests/mcp-cobertura-guardian.test.ts`: cada server action está clasificada en `lib/mcp/cobertura.ts`, ninguna fila quedó obsoleta y
