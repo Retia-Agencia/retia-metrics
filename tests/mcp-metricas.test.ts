@@ -267,6 +267,12 @@ describe("herramientas MCP de métricas", () => {
     })).rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
   });
 
+  it("a quien ve el programa pero no la métrica se le dice que es la métrica, no que el programa no existe", async () => {
+    await expect(ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {
+      programa: "programa-a", metrica: "caja", periodo: "hoy", pagina: 1,
+    })).rejects.toMatchObject({ status: 403, message: "Esa métrica del programa no está disponible para tu rol." });
+  });
+
   it("paid trafficker no recibe closers, deals ni montos", async () => {
     const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(paidId, "paid_trafficker"), {
       programa: "programa-a", metrica: "agendas_creadas", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
