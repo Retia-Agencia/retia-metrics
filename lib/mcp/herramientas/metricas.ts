@@ -290,16 +290,19 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     });
     const texto = [
       `${TITULOS_DE_LISTA[entrada.metrica]}: ${lista.disponible ? num(lista.subtotal.cantidad) : "—"}`,
-      ...(montosDeLaLista.length ? [`Montos: ${montosDeLaLista.join(", ")}`] : []),
+      ...(montosDeLaLista.length ? [`${nombreCorto(entrada.metrica === "caja" ? "entro_a_caja" : "vendido")}: ${montosDeLaLista.join(", ")}`] : []),
       `Periodo: ${vista.periodo.a.desde} a ${vista.periodo.a.hasta} (Bogotá)`,
       `Página ${num(entrada.pagina)}: ${num(lista.filas.length)} filas. ${haySiguiente ? `Hay otra página; pide pagina ${entrada.pagina + 1}.` : "No hay otra página."}`,
     ].join("\n");
     const dinero = lista.dinero;
     const cifraUsd = (valor: number) => ({ valor, unidad: "dinero" as const, moneda: "USD" as const });
+    // El total de dinero de una lista es lo que suman sus filas: abonos solo en la de caja, lo vendido en las de ventas.
+    const entroACaja = (totales: Array<{ moneda: string; total: number }>) => entrada.metrica === "caja" ? totales : [];
     const linea = (item: { etiqueta: string; cantidad: number; caja: Array<{ moneda: string; total: number }> }) => ({
       nombre: item.etiqueta,
       cantidad: item.cantidad,
-      entro_a_caja: item.caja,
+      entro_a_caja: entroACaja(item.caja),
+      vendido: entrada.metrica === "contratado" ? cifraUsd(item.caja[0]?.total ?? 0) : null,
     });
     return {
       texto,
@@ -318,7 +321,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
         resumen: {
           disponible: lista.disponible,
           total: lista.subtotal.cantidad,
-          entro_a_caja: lista.subtotal.caja,
+          entro_a_caja: entroACaja(lista.subtotal.caja),
           vendido: dinero ? cifraUsd(dinero.vendido) : null,
           recaudado: dinero ? cifraUsd(dinero.recaudado) : null,
           por_cobrar: dinero ? cifraUsd(dinero.porCobrar) : null,
