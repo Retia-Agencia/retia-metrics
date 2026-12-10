@@ -556,6 +556,35 @@ describe("acciones MCP ola 2", () => {
     },
   );
 
+  // Falla si la vista previa no ve un abono que entró después: la persona confirmaría un saldo que ya no es, o el pago repetido.
+  it("deshacer_evento rechaza si entró otro abono después de preparar, aunque la etapa no cambie", async () => {
+    const dealId = await nuevoDeal("ganado_parcial");
+    const [, objetivo] = await abonoDePrueba(db, ["10", "20"].map((monto) => (
+      { dealId, programId, fecha: "2026-11-12", monto, moneda: "USD", plataformaId, registradoPorUserId: closerId })));
+    const anulado = await aplicar("anular_abono", { deal_id: dealId, abono_id: objetivo.id, motivo: "Duplicado" });
+    const previa = await preparar("deshacer_evento", { deal_id: dealId, evento_id: evento(anulado)! });
+    expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
+    await registrarAbono(db, { userId: closerId, rol: "closer", operaComoCloser: false }, {
+      dealId, fecha: "2026-11-13", monto: "1", moneda: "USD", plataformaId, comprobanteUrl: "https://example.test/app",
+    });
+    expect((await confirmar(previa.id as string)).filas).toEqual([expect.objectContaining({ estado: "rechazada" })]);
+    expect((await db.select().from(abonos).where(eq(abonos.id, objetivo.id)))[0].anuladoEn).not.toBeNull();
+  });
+
+  // Falla si el asistente entrega el id de un deal que esa persona no puede abrir, o calla el de uno suyo.
+  it.each([
+    ["de otro closer", () => otroCloserId, false],
+    ["suyo", () => closerId, true],
+  ])("deshacer la anulación de un deal cuando el lead abrió otro %s lo rechaza y solo da el id si puede abrirlo", async (_nombre, dueno, daElId) => {
+    const dealId = await nuevoDeal();
+    const anulado = await aplicar("anular_deal", { deal_id: dealId, motivo: "Duplicado" });
+    const [{ leadId }] = await db.select().from(deals).where(eq(deals.id, dealId));
+    const [otro] = await db.insert(deals).values({ leadId, programId, ownerUserId: dueno(), etapa: "en_gestion" }).returning();
+    const [fila] = (await preparar("deshacer_evento", { deal_id: dealId, evento_id: evento(anulado)! })).filas as { detalle: Record<string, unknown> }[];
+    expect(fila).toMatchObject({ se_puede_aplicar: false, razon: expect.any(String) });
+    expect(fila.detalle.deal_existente_id).toBe(daElId ? otro.id : undefined);
+  });
+
   it("deshacer_evento restaura el pendiente de una llamada fallida", async () => {
     const dealId = await nuevoDeal("agendado");
     const callId = await nuevaLlamada(dealId);

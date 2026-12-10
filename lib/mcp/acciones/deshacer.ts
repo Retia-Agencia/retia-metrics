@@ -4,8 +4,10 @@ import { avisosDeAlcance, type ReservasDeCitas } from "@/lib/deshacer/anulacion"
 import { entradaDeEventoDeshacible, eventosDeshacibles, type EventoDeshacible } from "@/lib/deshacer/deshacer";
 import { NOMBRE_DE_REGISTRO, type TablaDeshacible } from "@/lib/deshacer/registro";
 import { reservasDeLoQueVuelve } from "@/lib/deshacer/reservas";
+import { abreDealPorId } from "@/lib/deals/alcance";
 import { OtroDealAbierto } from "@/lib/deals/deal-abierto";
-import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
+import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
+import { huellaDeAccionLineas } from "@/lib/deals/lineas-para-accion";
 import { deshacerEventoComo, type ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
 import { NOMBRE_DE_ETAPA, type EtapaDeal } from "@/lib/deals/etapas";
@@ -63,6 +65,7 @@ async function revisarAnulacion(
       })
     : { ok: false as const, razon: anulacion.razon ?? "No puedes deshacer este evento." };
   const { conflicto, hecho } = prueba.ok ? prueba.resultado : { conflicto: null, hecho: null };
+  const abreElOtro = conflicto != null && await abreDealPorId(db, actor, conflicto.dealId);
   const avisos = [...avisosDeAlcance(anulacion), ...(hecho?.avisos ?? [])];
   return {
     antes: estado ? { etapa: estado.etapa, pendiente: estado.pendiente, saldo: saldo?.saldo ?? null } : null,
@@ -77,7 +80,7 @@ async function revisarAnulacion(
         objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`,
       ]),
       evento_id: evento.id,
-      ...(conflicto ? { deal_existente_id: conflicto.dealId } : {}),
+      ...(abreElOtro ? { deal_existente_id: conflicto.dealId } : {}),
       ...(avisos.length > 0 ? { aviso: avisos.join(" ") } : {}),
     },
   };
@@ -127,7 +130,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
       },
     };
   },
-  huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
+  huella: (db, objetivo, opciones) => huellaDeAccionLineas(db, objetivo.id, opciones),
   leerReservas: (db, objetivo) => reservasDeLoQueVuelve(db, pedidoDeCambio(objetivo as ObjetivoDeshacer)),
   async aplicar(db, actor, objetivoBase, opciones) {
     const objetivo = objetivoBase as ObjetivoDeshacer;
