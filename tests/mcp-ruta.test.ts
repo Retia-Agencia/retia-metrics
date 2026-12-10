@@ -274,7 +274,7 @@ describe("ruta MCP real", () => {
     const resultado = respuesta.result as { isError: boolean; content: { text: string }[] };
 
     expect(resultado.isError).toBe(true);
-    expect(resultado.content[0].text).toBe("No existe esa lista");
+    expect(resultado.content[0].text).toContain("no admite pago");
   });
 
   it("audita cada llamada sin argumentos de texto libre y registra a quién se suplantó", async () => {

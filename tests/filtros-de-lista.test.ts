@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   combinacionDeFiltrosValida,
   METRICAS_DE_LISTA,
+  porQueNoHayLista,
   type FiltrosDeLista,
 } from "@/lib/queries/filtros-de-lista";
 
@@ -39,6 +40,20 @@ describe("filtros compartidos de las listas del Hub", () => {
   ])("rechaza %s sin rechazar su combinación válida", (_regla, invalida, validaDeControl) => {
     expect(valida(invalida)).toBe(false);
     expect(valida(validaDeControl)).toBe(true);
+  });
+
+  // Falla si el error deja de nombrar el filtro que estorba o falta: quien pregunta vuelve a adivinar a ciegas.
+  it.each<[FiltrosDeLista, string, string]>([
+    [{ metrica: "caja", pago: "completo" }, "no admite pago", "closer, moneda."],
+    [{ metrica: "grupo_citas", area: "organico" }, "no admite area organico", "closer, area."],
+    [{ metrica: "etapa_paso" }, "necesita etapa", "etapa, closer."],
+    [{ metrica: "pauta_meta", nivel: "campana", paso: "venta" }, "con esos filtros necesita id", "nivel, id, paso."],
+    [{ metrica: "pauta_meta", nivel: "total", paso: "venta", id: "1" }, "con esos filtros no admite id", "nivel, id, paso."],
+    [{ metrica: "escalera", escalon: "ventas", grupo: "cerro_en_la_llamada" }, "no admite juntos escalon y grupo", "escalon, grupo, pago, calidad."],
+  ])("explica por qué %o no tiene lista y qué filtros admite", (filtros, motivo, admitidos) => {
+    const mensaje = porQueNoHayLista(filtros, { esAdmin: true });
+    expect(mensaje).toContain(`${filtros.metrica} ${motivo}.`);
+    expect(mensaje.endsWith(admitidos)).toBe(true);
   });
 
   it("trata la escalera con filtros de origen como lista de origen", () => {
