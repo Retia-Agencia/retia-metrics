@@ -53,8 +53,8 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | S-12 y luego el paso 14. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive) |
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
-| Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 41 abiertos; el estado está en cada archivo |
-| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic. El 539 está en main (PR #299). El 541 también (PR #300) y sigue abierto por sus dos mediciones. El 540 está en main (PR #301). En curso: 545; luego 542 y 543; después 544, 546 y 547. Se cierra con los 46 casos del 538 |
+| Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 44 abiertos; el estado está en cada archivo |
+| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic. El 539 está en main (PR #299). El 541 también (PR #300) y sigue abierto por sus dos mediciones. El 540 está en main (PR #301). En curso: 545, y detrás 549 y 550, que salieron de la auditoría del 10-dic; luego 542 y 543; después 544, 546, 547 y 551. Se cierra con los 46 casos del 538 |
 
 ## Con fecha
 
