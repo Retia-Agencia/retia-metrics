@@ -146,7 +146,7 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
     !esObjetivos ? opcionesDeFiltrosDeSku(db, programa.id) : Promise.resolve({ nombres: [], skus: [] }),
   ]);
 
-  const { elegida, opciones } = contexto.filtroDeCohorte;
+  const { cohorteId, elegida, opciones } = contexto.filtroDeCohorte;
   const conFiltroDeCohorte = seccion === "comercial" || seccion === "dinero" || seccion === "pauta";
   const origen = origenDeLaPagina(base, busqueda);
   const configurar = esAdministrador(rol)
@@ -185,7 +185,8 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
                 claveCloser={contexto.claveCloser}
                 closers={closersDelFiltro}
                 filtraCloser={veEquipo}
-                cohorte={conFiltroDeCohorte ? { valor: elegida?.id ?? TODAS_LAS_COHORTES, opciones } : undefined}
+                cohorte={conFiltroDeCohorte ? { valor: cohorteId ?? TODAS_LAS_COHORTES, opciones } : undefined}
+                nombreDelInicio={cohorteId === null && elegida ? `Desde el inicio de ${elegida.codigo}` : undefined}
                 sku={conFiltroDeCohorte ? { valor: contexto.filtrosDeSku, opciones: opcionesDeSku } : undefined}
                 corte={seccion === "pauta" ? { opciones: opcionesDeCorte, elegido: corte } : undefined}
                 vistas={seccion === "pauta" ? (

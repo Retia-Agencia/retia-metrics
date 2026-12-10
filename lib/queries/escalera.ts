@@ -9,7 +9,9 @@ import { diasHabilesEntre, diaDeCalendario, esDiaHabil } from "@/lib/dias-habile
 import { RESULTADOS_FALLIDOS } from "@/lib/deals/mover-etapa";
 import { resultadosQueOcurrieronComoLiterales } from "@/lib/deals/resultados-de-llamada";
 import type { Rango } from "@/lib/queries/dashboard";
-import { citaVencidaSinResultado, fechaAnclaCall, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
+import {
+  citaVencidaSinResultado, claveDeFiltroDeDeals, delFiltroDeDeals, fechaAnclaCall, ventasConDiaEn, type FiltroDeDeals,
+} from "@/lib/queries/metricas-filtros";
 import { diaDeCreacionDelDeal } from "@/lib/queries/hechos/fechas";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { ESCALONES, GRUPOS_DE_CIERRE, type Escalon, type GrupoDeCierre } from "@/lib/escalones";
@@ -21,7 +23,7 @@ export {
   type Escalon,
   type GrupoDeCierre,
 } from "@/lib/escalones";
-import { ciclosPorDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { ciclosPorDeal } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * La escalera de conversión (ADR 0109, ticket 319): en qué escalón paga, o se queda, cada deal.
@@ -347,21 +349,21 @@ export async function ubicacionesDeEscaleraDeLotes(
 /** Carga la escalera de un programa en un periodo: el escalón de cada deal de su universo. */
 export function cargarEscalera(
   db: Db,
-  alcance: { programId: string; rango: Rango; cohorteId?: string | null },
+  alcance: FiltroDeDeals & { rango: Rango },
   ahora: Date = new Date(),
 ): Promise<EscaleraCargada> {
-  return unaVezPorSolicitud(db, claveDe("cargarEscalera", alcance.programId, alcance.rango.desde,
-    alcance.rango.hasta, alcance.cohorteId, ahora), () => leerEscalera(db, alcance, ahora));
+  return unaVezPorSolicitud(db, claveDe("cargarEscalera", claveDeFiltroDeDeals(alcance), alcance.rango.desde,
+    alcance.rango.hasta, ahora), () => leerEscalera(db, alcance, ahora));
 }
 
 /**
- * Los deals candidatos de la escalera de un programa (y cohorte). No dependen del rango ni del
+ * Los deals candidatos de la escalera de un programa (con su cohorte y SKU). No dependen del rango ni del
  * instante: el rango se aplica en memoria. Separados para compartirse dentro de una solicitud
  * entre llamadas con distinto `ahora` o periodo (447, molde `cajaPorCloser`).
  */
-function dealsDeLaEscalera(db: Db, programId: string, cohorteId: string | null) {
-  return unaVezPorSolicitud(db, claveDe("dealsDeLaEscalera", programId, cohorteId), () => {
-    const delDeal = ciclosPorDeal(db, programId);
+function dealsDeLaEscalera(db: Db, filtro: FiltroDeDeals) {
+  return unaVezPorSolicitud(db, claveDe("dealsDeLaEscalera", claveDeFiltroDeDeals(filtro)), () => {
+    const delDeal = ciclosPorDeal(db, filtro.programId);
     return db.select({
       id: deals.id,
       etapa: deals.etapa,
@@ -378,22 +380,22 @@ function dealsDeLaEscalera(db: Db, programId: string, cohorteId: string | null) 
       .innerJoin(delDeal, and(eq(delDeal.dealId, deals.id), incluyendoAnulados(delDeal)))
       .leftJoin(users, eq(users.id, deals.ownerUserId))
       .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
-      .where(and(eq(deals.programId, programId), eq(deals.cortesia, false), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals)));
+      .where(and(delFiltroDeDeals(filtro, db), eq(deals.cortesia, false), vigente(deals)));
   });
 }
 
 async function leerEscalera(
   db: Db,
-  alcance: { programId: string; rango: Rango; cohorteId?: string | null },
+  alcance: FiltroDeDeals & { rango: Rango },
   ahora: Date,
 ): Promise<EscaleraCargada> {
-  const { programId, rango, cohorteId } = alcance;
+  const { programId, rango } = alcance;
   const [dias, filasDeals] = await Promise.all([
     // La venta de un deal y su día vienen de la UNICA definición de venta; se pide de siempre y
     // se reparte en memoria: un deal vendido ayer no es "sin vender" aunque se creara este mes.
     // `ventasConDiaEn` no filtra por programa: se une a `deals` (vigente, INLINE) y se acota aquí.
     ventasDelPrograma(db, programId),
-    dealsDeLaEscalera(db, programId, cohorteId ?? null),
+    dealsDeLaEscalera(db, alcance),
   ]);
 
   const diaDeVenta = new Map(dias.map((fila) => [fila.dealId, diaDeCalendario(fila.dia)]));

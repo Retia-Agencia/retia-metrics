@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { cargarEmbudoComercial, pasosDelEmbudoComercial } from "@/lib/queries/embudo-comercial";
 import { listaDeMetrica, resumenDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -112,5 +113,22 @@ describe("381: embudo comercial", () => {
     await db.update(submissions).set({ fechaEnvio: enBogota("2026-11-01") }).where(eq(submissions.esParcial, false));
     const hastaOctubre = await cargarEmbudoComercial(db, { programId, rango }, "parcial");
     expect(hastaOctubre[0]!.cantidad).toBe(1);
+  });
+
+  // Falla si la venta se vuelve a buscar solo dentro del periodo: el deal que se captura después de su primer pago sale
+  // como «no compró» (12 de 52 ventas de Tactical Investor, medido el 10-dic).
+  it("un deal capturado después de su primer pago cuenta como compra, y una venta posterior al periodo no", async () => {
+    for (const [email, pago] of [["antes@example.test", "2026-09-28"], ["despues@example.test", "2026-11-03"]] as const) {
+      const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: email }).returning();
+      const [deal] = await db.insert(deals).values({
+        programId, leadId: lead.id, ownerUserId: await duenoDePrueba(db, programId), etapa: "ganado_parcial", createdAt: enBogota("2026-10-02"),
+      }).returning();
+      await db.insert(calls).values({
+        programId, dealId: deal.id, createdAt: enBogota("2026-10-02"), fechaAgenda: enBogota("2026-10-03"), resultado: "show",
+      });
+      await abonoDePrueba(db, { programId, dealId: deal.id, fecha: pago, monto: "50", moneda: "USD" });
+    }
+    const pasos = await cargarEmbudoComercial(db, { programId, rango });
+    expect(pasos.map((paso) => paso.cantidad)).toEqual([2, 2, 2, 1]);
   });
 });

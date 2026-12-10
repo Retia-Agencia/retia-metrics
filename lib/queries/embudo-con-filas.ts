@@ -2,6 +2,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ETAPAS_EN_ORDEN, type EtapaDeal } from "@/lib/deals/etapas";
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import type { Rango } from "@/lib/queries/dashboard";
+import type { FiltroDeDeals } from "@/lib/queries/metricas-filtros";
 import {
   calcularEmbudoEtapas,
   cargarEntradaDelEmbudo,
@@ -70,7 +71,7 @@ export interface EmbudoConMiembros {
 /** Carga el embudo UNA vez y deja a mano cómo se lee cada uno de sus deals. */
 export async function leerEmbudoConMiembros(
   db: Db,
-  alcance: { programId: string; rango: Rango; cohorteId?: string | null },
+  alcance: FiltroDeDeals & { rango: Rango },
   ahora: Date = new Date(),
 ): Promise<EmbudoConMiembros> {
   const entrada = await cargarEntradaDelEmbudo(db, alcance, ahora);

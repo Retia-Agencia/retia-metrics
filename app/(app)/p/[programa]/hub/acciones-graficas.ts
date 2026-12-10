@@ -15,6 +15,7 @@ const entrada = z.object({
   desde: dia,
   hasta: dia,
   cohorteId: z.string().min(1).max(200).nullable(),
+  nombreDeSku: z.string().min(1).max(300).nullable(),
   claveCloser: z.string().min(1).max(300).nullable(),
   origen: z.string().min(1).max(2_000).startsWith("/"),
 }).refine((valor) => valor.desde <= valor.hasta, { message: "Periodo inválido." });
@@ -37,6 +38,7 @@ export async function detalleDePuntoAccion(input: EntradaDetalleDePunto) {
     periodo: { preset: "custom", a: { desde: validado.desde, hasta: validado.hasta }, b: null },
     claveCloser: validado.claveCloser,
     cohorteId: validado.cohorteId,
+    nombreDeSku: validado.nombreDeSku,
     origen: validado.origen,
   });
 }

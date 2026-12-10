@@ -28,8 +28,8 @@ function nombreDeRango(rango: Rango): string {
 }
 
 function nombresDeLeyenda(vista: VistaDelDashboard, datos: SeriesDeDinero) {
-  const { elegida, opciones, cohorteIdDeB, cohorteId } = vista.filtroDeCohorte;
-  const nombreA = cohorteId && elegida ? elegida.codigo : nombreDeRango(datos.a.rango);
+  const { codigo, opciones, cohorteIdDeB, cohorteId } = vista.filtroDeCohorte;
+  const nombreA = codigo ?? nombreDeRango(datos.a.rango);
   let nombreB: string | null = null;
   if (datos.b) {
     const codigoDeB = opciones.find((opcion) => opcion.id === cohorteIdDeB)?.codigo;
@@ -88,10 +88,10 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
     tramo, config, ventana.rango.desde, ventana === b ? saltoB : 0,
   );
   const enlace = (metrica: "cierres" | "caja", rango: Rango, cohorteId: string | null) => conListas
-    ? urlDeLista({ slug, metrica, periodo: { preset: "custom", a: rango, b: null }, origen, claveCloser: vista.claveCloser, cohorteId })
+    ? urlDeLista({ slug, metrica, periodo: { preset: "custom", a: rango, b: null }, origen, claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku })
     : null;
   const resumen = (metrica: "cierres" | "caja", rango: Rango, cohorteId: string | null) => conListas
-    ? { metrica, desde: rango.desde, hasta: rango.hasta, cohorteId, claveCloser: vista.claveCloser }
+    ? { metrica, desde: rango.desde, hasta: rango.hasta, cohorteId, nombreDeSku: vista.filtrosDeSku.nombreDeSku ?? null, claveCloser: vista.claveCloser }
     : null;
 
   const serie = (

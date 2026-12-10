@@ -174,6 +174,16 @@ describe("Comparar con la cohorte anterior compara dos cohortes, no dos fechas",
     expect(vista.anterior?.embudo.cierres).toBe(2);
     expect(vista.anterior?.caja).toEqual([{ moneda: "USD", total: 100 }]);
   });
+  // Falla si sin cohorte pedida B queda filtrada por la anterior: compararía todo el programa contra una sola cohorte.
+  it("sin cohorte pedida, la anterior solo pone las fechas de B", async () => {
+    const vista = await armarVistaDelDashboard({
+      programId: programaA, hoy: HOY, preset: "hoy",
+      periodo: parsearPeriodoUrl({ periodo: "desde_el_inicio", comparar: "cohorte" }),
+      filtroDeCohorte: {},
+    }, db);
+    expect(vista.periodo.b?.desde).toBe("2026-08-03");
+    expect(vista.filtroDeCohorte.cohorteIdDeB).toBeNull();
+  });
   it("una comparación por rango conserva la cohorte del filtro", async () => {
     const vista = await armarVistaDelDashboard({
       programId: programaA, hoy: HOY, preset: "hoy",
@@ -196,21 +206,24 @@ describe("enlaces viejos y fronteras", () => {
       periodo: parsearPeriodoUrl(url),
       filtroDeCohorte: {},
     }, db);
-    expect(vista.filtroDeCohorte.elegida?.codigo).toBe(codigo);
+    expect(vista.filtroDeCohorte.codigo).toBe(codigo);
     expect(vista.periodo.preset).toBe("desde_el_inicio");
   });
 
-  it("sin parámetro rige la cohorte activa (DH-1)", async () => {
+  // Falla si el Hub vuelve a abrir filtrado por la cohorte activa: el 9-dic escondió 3 de las 8 citas del día porque sus
+  // deals eran de la cohorte anterior (ADR 0155).
+  it("sin cohorte pedida no filtra: la activa solo pone las fechas y los objetivos", async () => {
     const vista = await vistaCon(undefined);
-    expect(vista.filtroDeCohorte.elegida?.codigo).toBe("C2");
+    expect(vista.embudo.cierres).toBe(3);
+    expect(vista.filtroDeCohorte).toMatchObject({ cohorteId: null, codigo: null, elegida: { codigo: "C2" } });
     expect(vista.filtroDeCohorte.opciones.map((o) => [o.codigo, o.activa])).toEqual(expect.arrayContaining([["C2", true], ["C1", false]]));
   });
 
   it("una cohorte de otro programa se ignora: el programa es frontera", async () => {
     const vista = await vistaCon(cAjena);
-    expect(vista.filtroDeCohorte.elegida?.codigo).toBe("C2");
+    expect(vista.filtroDeCohorte.cohorteId).toBeNull();
     expect(vista.filtroDeCohorte.opciones.map((o) => o.id)).not.toContain(cAjena);
-    expect(vista.embudo.cierres).toBe(2);
+    expect(vista.embudo.cierres).toBe(3);
   });
 
   it("en una lista, una cohorte ajena no filtra y una propia sí", async () => {

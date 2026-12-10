@@ -20,7 +20,7 @@ const input = {
   metrica: "cierres" as const,
   desde: "2026-11-01",
   hasta: "2026-11-04",
-  cohorteId: null,
+  cohorteId: null, nombreDeSku: null,
   claveCloser: null,
   origen: "/p/programa-a/hub?seccion=dinero",
 };

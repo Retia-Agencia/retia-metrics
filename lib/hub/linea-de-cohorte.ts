@@ -15,8 +15,12 @@ function periodoEnFrase(periodo: PeriodoResuelto): string {
   return a.desde === a.hasta ? `el ${fechaCorta(a.desde)}` : `entre el ${fechaCorta(a.desde)} y el ${fechaCorta(a.hasta)}`;
 }
 
-/** Cohorte y periodo que no se tocan: se dice, no se pinta una pantalla de ceros (regla del vacío, N5). */
-export function fraseSinActividad(codigoDeLaCohorte: string | null, periodo: PeriodoResuelto): string {
-  const sujeto = codigoDeLaCohorte ?? "El programa";
-  return `${sujeto} no tuvo actividad ${periodoEnFrase(periodo)}. Elige otro periodo o Desde el inicio.`;
+/**
+ * Un periodo sin actividad: se dice, no se pinta una pantalla de ceros (regla del vacío, N5). Con closer o SKU el vacío es
+ * de esos filtros, no de la cohorte ni del programa.
+ */
+export function fraseSinActividad(codigoDeLaCohorte: string | null, periodo: PeriodoResuelto, conOtrosFiltros: boolean): string {
+  const cuando = periodoEnFrase(periodo);
+  if (conOtrosFiltros) return `No hubo actividad ${cuando} con estos filtros. Quita un filtro o elige otro periodo.`;
+  return `${codigoDeLaCohorte ?? "El programa"} no tuvo actividad ${cuando}. Elige otro periodo.`;
 }

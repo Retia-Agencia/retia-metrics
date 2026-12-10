@@ -94,6 +94,19 @@ function condicionDeLaLinea(filtro: FiltroDeLinea): SQL | undefined {
   );
 }
 
+/** El filtro de UNA cohorte y UN SKU sobre una línea ya leída. */
+export type FiltroDeLineaVendida = FiltrosDeSku & { cohorteId?: string | null };
+
+/** Gemela en memoria de `condicionDeLaLinea` para una línea ya leída (`saldosDeLineas`): sin filtro, toda línea casa. */
+export function lineaDelFiltro(
+  linea: { cicloId: string; skuSlug: string; skuId: string },
+  filtro: FiltroDeLineaVendida,
+): boolean {
+  return (!filtro.cohorteId || linea.cicloId === filtro.cohorteId)
+    && (!filtro.nombreDeSku || linea.skuSlug === filtro.nombreDeSku)
+    && (!filtro.skuId || linea.skuId === filtro.skuId);
+}
+
 /** Los deals con una línea VIGENTE que cumple el filtro: la regla de un hecho por deal. */
 export function dealsConLinea(db: Db, programId: string, filtro: FiltroDeLinea) {
   return db.selectDistinct({ id: dealLineas.dealId }).from(dealLineas)

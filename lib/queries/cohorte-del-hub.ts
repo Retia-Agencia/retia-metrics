@@ -13,7 +13,8 @@ import { hoyEnBogota } from "@/lib/format";
 
 /**
  * El filtro de COHORTE del Hub (377, G-1): independiente del periodo. `?cohorte=<id>` elige una,
- * `?cohorte=todas` toda la vida del programa; sin él rige la activa (DH-1). Un id que no es de ESTE
+ * `?cohorte=todas` toda la vida del programa. Sin él NO se filtra (ADR 0155): la activa solo pone las fechas de
+ * "Desde el inicio" y los objetivos, porque una cita de otra cohorte también pasó ayer. Un id que no es de ESTE
  * programa se ignora y no filtra (el programa es frontera, como el de closer). Es la UNICA respuesta a
  * "¿qué cohorte mira el Hub?": la página, la lista detrás de cada cifra y el recorrido de enlaces
  * viejos la importan de aquí.
@@ -36,9 +37,11 @@ export interface OpcionDeCohorte {
 }
 
 export interface CohorteDelHub {
-  /** La elegida, o `null` con "Todas" (y en un programa sin cohortes). */
+  /** La que pone las fechas: la elegida, la activa si nadie eligió, o `null` con "Todas" (y en un programa sin cohortes). */
   cohorte: CohorteConEstado | null;
-  /** La activa del programa: la que rige sin `?cohorte=`. */
+  /** Si alguien PIDIÓ esa cohorte: solo entonces filtra los hechos. */
+  filtra: boolean;
+  /** La activa del programa. */
   activa: CohorteConEstado | null;
   /** Todas las del programa, la más reciente primero: las opciones del selector. */
   opciones: OpcionDeCohorte[];
@@ -89,12 +92,15 @@ export function elegirCohorteDelHub(todas: CohorteConEstado[], pedido: PedidoDeC
   const activa = todas.find((c) => c.estado === "activo") ?? null;
   const opciones = todas.map((c) => ({ id: c.id, codigo: c.codigo, activa: c.id === activa?.id }));
 
-  if (pedido.parametro === TODAS_LAS_COHORTES) return { cohorte: null, activa, opciones };
+  const resuelto = (cohorte: CohorteConEstado | null, pedida: boolean): CohorteDelHub =>
+    ({ cohorte, filtra: pedida && cohorte !== null, activa, opciones });
+
+  if (pedido.parametro === TODAS_LAS_COHORTES) return resuelto(null, false);
   const elegida = pedido.parametro ? todas.find((c) => c.id === pedido.parametro) : undefined;
-  if (elegida) return { cohorte: elegida, activa, opciones };
+  if (elegida) return resuelto(elegida, true);
   // Un enlace viejo con "Cohorte actual/anterior" (periodo) se lee como la cohorte que pedía.
-  if (pedido.cohorteVieja === "anterior" && activa) return { cohorte: anteriorDe(todas, activa), activa, opciones };
-  return { cohorte: activa, activa, opciones };
+  if (pedido.cohorteVieja === "anterior" && activa) return resuelto(anteriorDe(todas, activa), true);
+  return resuelto(activa, pedido.cohorteVieja !== undefined);
 }
 
 export async function cohorteDelHub(

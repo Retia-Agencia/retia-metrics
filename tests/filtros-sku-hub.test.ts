@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
+import { calls, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { escaleraDeLaVista } from "@/lib/hub-programa/resumen-del-programa";
 import { ventasDelRangoConValor } from "@/lib/queries/dashboard";
+import type { FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
+import { resumenDeMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -78,6 +81,82 @@ describe("filtros de SKU del Hub", () => {
     const todas = await vista();
     expect({ ventas: todas.embudo.cierres, skus: todas.dinero.lineas, vendido: todas.dinero.vendido, porCobrar: todas.dinero.porCobrar })
       .toEqual({ ventas: 2, skus: 3, vendido: 500, porCobrar: 500 });
+  });
+
+  // Falla si una lectura del Hub recibe el programa o la cohorte sin el resto del filtro: su cifra sale de todos los SKUs
+  // mientras las de al lado, y la lista que abre, son de uno (ADR 0155).
+  describe("un solo filtro de cohorte y SKU para cada cifra y su lista", () => {
+    let c4: string;
+
+    beforeEach(async () => {
+      [{ id: c4 }] = await insertarCiclosDePrueba(db, [
+        { programId, codigo: "C4", metaCupos: 10, fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-30", fechaInicioClases: "2027-01-10" },
+      ]);
+      const [virtualC4] = await db.insert(skus).values({
+        programId, nombre: "Virtual C4", slug: "virtual-c4", cohortId: c4, codigo: "VIRTUAL-C4", precioListaUsd: "1000", cuentaComoCupo: true,
+      }).returning();
+      const crear = async (email: string, etapa: "ganado_parcial" | "atendido", lineas: Array<{ skuId: string; lista: string; valor: string }>) => {
+        const [lead] = await db.insert(leads).values({ programId, emailNormalizado: email, entrada: "crm" }).returning();
+        const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId, etapa, createdAt: new Date("2026-11-09T10:00:00-05:00") }).returning();
+        await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: etapa, fecha: new Date("2026-11-10T11:00:00-05:00") });
+        await db.insert(dealLineas).values(lineas.map((linea) => ({
+          dealId: deal.id, programId, skuId: linea.skuId, precioListaUsd: linea.lista, valorVendidoUsd: linea.valor, comisionPorcentaje: "10",
+        })));
+        return deal.id;
+      };
+      // Una venta con una línea de cada ciclo y dos deals atendidos, uno de C4 y otro del uno a uno de C3.
+      await crear("c3-y-c4@retia.test", "ganado_parcial", [
+        { skuId: skuVirtual, lista: "200", valor: "200" }, { skuId: virtualC4.id, lista: "1000", valor: "800" },
+      ]);
+      for (const dealId of [
+        await crear("atendido-c4@retia.test", "atendido", [{ skuId: virtualC4.id, lista: "1000", valor: "1000" }]),
+        await crear("atendido-uno@retia.test", "atendido", [{ skuId: skuUnoAUno, lista: "100", valor: "100" }]),
+      ]) {
+        await db.insert(calls).values({ programId, dealId, fechaAgenda: new Date("2026-11-10T10:00:00-05:00"), resultado: "show" });
+      }
+    });
+
+    it.each([
+      ["sin filtro", () => ({}), { citas: 2, sinGrain: 2, abiertos: 2, ventas: 3, escalera: 5 }],
+      ["por cohorte", () => ({ cohorteId: c4 }), { citas: 1, sinGrain: 1, abiertos: 1, ventas: 1, escalera: 2 }],
+      ["por nombre de SKU", () => ({ nombreDeSku: "uno-a-uno-c3" }), { citas: 1, sinGrain: 1, abiertos: 1, ventas: 1, escalera: 2 }],
+      ["por SKU", () => ({ skuId: skuVirtual }), { citas: 0, sinGrain: 0, abiertos: 0, ventas: 3, escalera: 3 }],
+    ] as const)("%s", async (_caso, filtroDelCaso, esperado) => {
+      const filtro: FiltrosDeSku & { cohorteId?: string } = filtroDelCaso();
+      const { cohorteId, ...filtrosDeSku } = filtro;
+      const ahora = new Date(`${HOY}T12:00:00-05:00`);
+      const pantalla = await armarVistaDelDashboard({
+        programId, hoy: HOY, ahora, preset: "custom", periodo: { preset: "custom", a: RANGO }, filtroDeCohorte: { parametro: cohorteId }, filtrosDeSku,
+      }, db);
+      const escalera = await escaleraDeLaVista(db, { programa: { id: programId, slug: "sku-hub" }, vista: pantalla, hoy: HOY, origen: "/hub", conEquipo: false });
+      expect({
+        citas: pantalla.embudo.agendas,
+        sinGrain: pantalla.banderas.sinGrain.cantidad,
+        abiertos: pantalla.embudoEtapas.abiertos.filter((fila) => fila.etapa === "atendido").reduce((suma, fila) => suma + fila.deals, 0),
+        ventas: pantalla.embudo.cierres,
+        escalera: escalera.principal.total,
+      }).toEqual(esperado);
+
+      const enLista = async (metrica: Metrica, etapa?: "atendido") =>
+        (await resumenDeMetrica(metrica, { programId, rango: RANGO, hoy: HOY, ahora, etapa, ...filtro }, db))[0].subtotal.cantidad;
+      expect({
+        citas: await enLista("agendas"),
+        sinGrain: await enLista("atendidos_sin_grain"),
+        abiertos: await enLista("etapa_abiertos", "atendido"),
+        ventas: await enLista("cierres"),
+        escalera: await enLista("escalera"),
+      }).toEqual(esperado);
+    });
+
+    // Falla si la comisión o el descuento vuelven a sumar el deal entero bajo un filtro: C4 cargaría la comisión de C3.
+    it("la comisión y el descuento de una cohorte salen solo de sus líneas", async () => {
+      const pantalla = await armarVistaDelDashboard({
+        programId, hoy: HOY, preset: "custom", periodo: { preset: "custom", a: RANGO }, filtroDeCohorte: { parametro: c4 },
+      }, db);
+      expect(pantalla.comision).toEqual({ totalUsd: 80, ventasSinComision: 0 });
+      expect(pantalla.comparativo.reduce((suma, closer) => suma + closer.comisionUsd, 0)).toBe(80);
+      expect(pantalla.descuento).toEqual({ promedioPct: 20, promedioUsd: 200, ventas: 1 });
+    });
   });
 
   it("un slug que solo existe en otro programa no casa ningún deal", async () => {

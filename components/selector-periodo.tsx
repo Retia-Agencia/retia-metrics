@@ -41,6 +41,8 @@ interface SelectorPeriodoProps {
   /** Al recibir esta lista, el Hub confirma el borrador antes de cambiar la URL. */
   atajos?: readonly AtajoDePeriodo[];
   variante?: "bloque" | "chip";
+  /** El rótulo de «Desde el inicio» cuando su fecha sale de una cohorte que no filtra (ADR 0155). */
+  nombreDelInicio?: string;
 }
 
 interface BorradorDePeriodo {
@@ -49,7 +51,7 @@ interface BorradorDePeriodo {
   hasta: string;
 }
 
-export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas", soloA = false, mostrarCohortes = true, atajos: atajosDelHub, variante = "bloque" }: SelectorPeriodoProps) {
+export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas", soloA = false, mostrarCohortes = true, atajos: atajosDelHub, variante = "bloque", nombreDelInicio = atajosDePeriodo.desde_el_inicio }: SelectorPeriodoProps) {
   const searchParams = useSearchParams();
   // Lo pedido sale de la URL con el mismo parser del servidor; lo resuelto, del periodo.
   const pedidos = parsearPeriodoUrl(Object.fromEntries(searchParams.entries())).comparaciones ?? [];
@@ -58,9 +60,10 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
   const [borrador, setBorrador] = useState<BorradorDePeriodo>({ preset: periodo.preset, desde: periodo.a.desde, hasta: periodo.a.hasta });
   const [dialogoComparacion, setDialogoComparacion] = useState(false);
   const { poner } = useFiltrosUrl();
+  const nombreDeAtajo = (valor: AtajoDePeriodo) => valor === "desde_el_inicio" ? nombreDelInicio : atajosDePeriodo[valor];
   // "Desde el inicio" cuenta desde la cohorte del filtro: sin cohortes a la vista (todos los programas, listas) no existe.
   const atajos = atajosDelHub
-    ? atajosDelHub.map((valor) => [valor, atajosDePeriodo[valor]] as const)
+    ? atajosDelHub.map((valor) => [valor, nombreDeAtajo(valor)] as const)
     : Object.entries(atajosDePeriodo).filter(([valor]) => {
         // Los rangos "Últimos N" se estrenan solo en el Hub; las listas conservan su menú.
         if (valor.startsWith("ultimos_")) return false;
@@ -70,7 +73,7 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
   const borradorInvalido = borrador.preset === "custom"
     && (!FECHA_COMPLETA.test(borrador.desde) || !FECHA_COMPLETA.test(borrador.hasta) || borrador.desde > borrador.hasta);
   const legible = (r: PeriodoResuelto["a"]) => r.desde === r.hasta ? fecha(r.desde) : `${fecha(r.desde)} a ${fecha(r.hasta)}`;
-  const nombrePreset = periodo.preset === "custom" ? "Fechas elegidas" : atajosDePeriodo[periodo.preset];
+  const nombrePreset = periodo.preset === "custom" ? "Fechas elegidas" : nombreDeAtajo(periodo.preset);
   const esCohorte = periodo.preset === "desde_el_inicio";
   const yaPedido = (clave: string) => pedidos.some((p) => claveDePedido(p) === clave);
   // En un atajo de cohorte el periodo anterior ES la cohorte anterior: una sola opción.

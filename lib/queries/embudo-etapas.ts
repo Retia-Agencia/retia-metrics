@@ -4,12 +4,13 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ETAPAS_EN_ORDEN, esEtapaVendida, type EtapaDeal } from "@/lib/deals/etapas";
 import { diaDeCalendario, diasEntre, diasHabilesEntre, esDiaHabil } from "@/lib/dias-habiles";
-import { cerradosEn, esReversaDeVenta } from "@/lib/queries/metricas-filtros";
+import {
+  cerradosEn, claveDeFiltroDeDeals, delFiltroDeDeals, esReversaDeVenta, type FiltroDeDeals,
+} from "@/lib/queries/metricas-filtros";
 import { tasa, type Rango } from "@/lib/queries/dashboard";
 import { vigente } from "@/lib/queries/vigente";
 import { etiquetaDeCloser } from "@/lib/closers/identidad";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * Lecturas del embudo por etapas (ticket 065).
@@ -457,10 +458,10 @@ function mediana(valores: readonly number[]): number {
 /** Carga las filas del programa y delega todas las reglas al nucleo puro. */
 export async function embudoPorEtapas(
   db: Db,
-  { programId, rango, cohorteId }: { programId: string; rango: Rango; cohorteId?: string | null },
+  alcance: FiltroDeDeals & { rango: Rango },
   ahora: Date = new Date(),
 ): Promise<ResultadoEmbudoEtapas> {
-  return calcularEmbudoEtapas(await cargarEntradaDelEmbudo(db, { programId, rango, cohorteId }, ahora));
+  return calcularEmbudoEtapas(await cargarEntradaDelEmbudo(db, alcance, ahora));
 }
 
 /**
@@ -469,22 +470,22 @@ export async function embudoPorEtapas(
  */
 export function cargarEntradaDelEmbudo(
   db: Db,
-  alcance: { programId: string; rango: Rango; cohorteId?: string | null },
+  alcance: FiltroDeDeals & { rango: Rango },
   ahora: Date = new Date(),
 ): Promise<EntradaCalculoEmbudo> {
-  return unaVezPorSolicitud(db, claveDe("cargarEntradaDelEmbudo", alcance.programId, alcance.rango.desde,
-    alcance.rango.hasta, alcance.cohorteId ?? null, ahora), () => leerEntradaDelEmbudo(db, alcance, ahora));
+  return unaVezPorSolicitud(db, claveDe("cargarEntradaDelEmbudo", claveDeFiltroDeDeals(alcance), alcance.rango.desde,
+    alcance.rango.hasta, ahora), () => leerEntradaDelEmbudo(db, alcance, ahora));
 }
 
 async function leerEntradaDelEmbudo(
   db: Db,
-  { programId, rango, cohorteId }: { programId: string; rango: Rango; cohorteId?: string | null },
+  { rango, ...filtro }: FiltroDeDeals & { rango: Rango },
   ahora: Date,
 ): Promise<EntradaCalculoEmbudo> {
   const [filasDeal, filasHistorial, idsCerrados] = await Promise.all([
-    dealsParaEntradaDelEmbudo(db, programId, cohorteId ?? null),
-    historialParaEntradaDelEmbudo(db, programId, cohorteId ?? null),
-    cerradosEn(db, programId, rango, cohorteId),
+    dealsParaEntradaDelEmbudo(db, filtro),
+    historialParaEntradaDelEmbudo(db, filtro),
+    cerradosEn(db, filtro, rango),
   ]);
   const precios = await preciosDeReferenciaDeCiclos(
     db,
@@ -512,8 +513,8 @@ async function leerEntradaDelEmbudo(
   };
 }
 
-async function dealsParaEntradaDelEmbudo(db: Db, programId: string, cohorteId: string | null) {
-  return unaVezPorSolicitud(db, claveDe("dealsParaEntradaDelEmbudo", programId, cohorteId), () => db.select({
+async function dealsParaEntradaDelEmbudo(db: Db, filtro: FiltroDeDeals) {
+  return unaVezPorSolicitud(db, claveDe("dealsParaEntradaDelEmbudo", claveDeFiltroDeDeals(filtro)), () => db.select({
     id: deals.id,
     etapa: deals.etapa,
     ownerUserId: deals.ownerUserId,
@@ -528,11 +529,11 @@ async function dealsParaEntradaDelEmbudo(db: Db, programId: string, cohorteId: s
     .from(deals)
     .leftJoin(users, eq(users.id, deals.ownerUserId))
     .leftJoin(motivos, eq(motivos.id, deals.motivoId))
-    .where(and(eq(deals.programId, programId), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals))));
+    .where(and(delFiltroDeDeals(filtro, db), vigente(deals))));
 }
 
-async function historialParaEntradaDelEmbudo(db: Db, programId: string, cohorteId: string | null) {
-  return unaVezPorSolicitud(db, claveDe("historialParaEntradaDelEmbudo", programId, cohorteId), () => db.select({
+async function historialParaEntradaDelEmbudo(db: Db, filtro: FiltroDeDeals) {
+  return unaVezPorSolicitud(db, claveDe("historialParaEntradaDelEmbudo", claveDeFiltroDeDeals(filtro)), () => db.select({
     id: dealEtapaHistorial.id,
     dealId: dealEtapaHistorial.dealId,
     de: dealEtapaHistorial.de,
@@ -542,8 +543,7 @@ async function historialParaEntradaDelEmbudo(db: Db, programId: string, cohorteI
     .from(dealEtapaHistorial)
     .innerJoin(deals, and(
       eq(deals.id, dealEtapaHistorial.dealId),
-      eq(deals.programId, programId),
-      cohorteId ? dealEnCiclo(db, cohorteId) : undefined,
+      delFiltroDeDeals(filtro, db),
       vigente(deals),
     ))
     .orderBy(asc(dealEtapaHistorial.fecha), asc(dealEtapaHistorial.id)));

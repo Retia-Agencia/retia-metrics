@@ -75,6 +75,9 @@ export interface EntradaDeVistaDeEscalera {
   cohorteId?: string | null;
   /** La cohorte con que se consulta B (la anterior si se compara contra ella). */
   cohorteIdDeB?: string | null;
+  /** El filtro de SKU del Hub: el mismo en A y en B. */
+  nombreDeSku?: string | null;
+  skuId?: string | null;
   origen: string;
   /** Quien ve el trabajo del equipo (`veEquipoComercial`): sin él no hay closers ni listas. */
   conEquipo: boolean;
@@ -111,7 +114,7 @@ function fila(
               periodo: entrada.periodo,
               origen: entrada.origen,
               claveCloser: enlace.claveCloser,
-              cohorteId: entrada.cohorteId ?? undefined,
+              cohorteId: entrada.cohorteId ?? undefined, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId,
               escalera: { escalon, calidad: enlace.calidad },
             }),
           };
@@ -141,7 +144,7 @@ function fila(
               periodo: entrada.periodo,
               origen: entrada.origen,
               claveCloser: enlace.claveCloser,
-              cohorteId: entrada.cohorteId ?? undefined,
+              cohorteId: entrada.cohorteId ?? undefined, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId,
               escalera: { grupo, calidad: enlace.calidad },
             }),
           };
@@ -168,7 +171,7 @@ function fila(
             periodo: entrada.periodo,
             origen: entrada.origen,
             claveCloser: enlace.claveCloser,
-            cohorteId: entrada.cohorteId ?? undefined,
+            cohorteId: entrada.cohorteId ?? undefined, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId,
             escalera: { escalon: "cita_sin_resultado", calidad: enlace.calidad },
           }),
         };
@@ -186,9 +189,11 @@ function fila(
 
 /** Arma la tarjeta: carga la escalera del periodo A (y la del B si hay comparación) una vez cada una. */
 export async function vistaDeEscalera(entrada: EntradaDeVistaDeEscalera, db: Db = dbDeLaApp): Promise<VistaDeEscalera> {
+  const { programId, cohorteId, nombreDeSku, skuId } = entrada;
+  const filtro = { programId, cohorteId, nombreDeSku, skuId };
   const [cargada, anterior] = await Promise.all([
-    cargarEscalera(db, { programId: entrada.programId, rango: entrada.periodo.a, cohorteId: entrada.cohorteId }, entrada.ahora),
-    entrada.periodo.b ? cargarEscalera(db, { programId: entrada.programId, rango: entrada.periodo.b, cohorteId: entrada.cohorteIdDeB === undefined ? entrada.cohorteId : entrada.cohorteIdDeB }, entrada.ahora) : Promise.resolve(null),
+    cargarEscalera(db, { ...filtro, rango: entrada.periodo.a }, entrada.ahora),
+    entrada.periodo.b ? cargarEscalera(db, { ...filtro, rango: entrada.periodo.b, cohorteId: entrada.cohorteIdDeB === undefined ? cohorteId : entrada.cohorteIdDeB }, entrada.ahora) : Promise.resolve(null),
   ]);
   const delFiltro = { claveCloser: entrada.claveCloser };
   const principal = fila(

@@ -6,7 +6,7 @@ import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import { llamadaSinDealAnulado } from "@/lib/queries/llamada-sin-deal-anulado";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import type { Alcance } from "@/lib/queries/dashboard";
+import type { Alcance, AlcanceDePrograma } from "@/lib/queries/dashboard";
 import {
   etiquetaDeCloserSql,
   claveDeCloserSql,
@@ -230,8 +230,8 @@ const ETAPAS_DE_CIERRE = [...ETAPAS_VENDIDAS, "cierre_perdido"] as const;
  * eso esta `ventasConDiaEn`. Es otro concepto, la Close date (cuenta tambien los perdidos y un perdido
  * recuperado deja de estar cerrado), y por eso no importa la definicion de venta (392).
  */
-export async function cerradosEn(db: Db, programId: string, rango: Rango, cohorteId?: string | null): Promise<string[]> {
-  const historial = await historialParaCerrados(db, programId, cohorteId ?? null);
+export async function cerradosEn(db: Db, filtro: FiltroDeDeals, rango: Rango): Promise<string[]> {
+  const historial = await historialParaCerrados(db, filtro);
 
   // Recorrido en orden: una entrada abierta borra el cierre; la primera cerrada despues lo fija.
   const cierre = new Map<string, Date | null>();
@@ -248,11 +248,11 @@ export async function cerradosEn(db: Db, programId: string, rango: Rango, cohort
     .map(([dealId]) => dealId);
 }
 
-async function historialParaCerrados(db: Db, programId: string, cohorteId: string | null) {
-  return unaVezPorSolicitud(db, claveDe("historialParaCerrados", programId, cohorteId), () => db
+async function historialParaCerrados(db: Db, filtro: FiltroDeDeals) {
+  return unaVezPorSolicitud(db, claveDe("historialParaCerrados", claveDeFiltroDeDeals(filtro)), () => db
     .select({ dealId: dealEtapaHistorial.dealId, a: dealEtapaHistorial.a, fecha: dealEtapaHistorial.fecha })
     .from(dealEtapaHistorial)
-    .innerJoin(deals, and(eq(deals.id, dealEtapaHistorial.dealId), eq(deals.programId, programId), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals)))
+    .innerJoin(deals, and(eq(deals.id, dealEtapaHistorial.dealId), delFiltroDeDeals(filtro, db), vigente(deals)))
     .orderBy(asc(dealEtapaHistorial.fecha), asc(dealEtapaHistorial.id)));
 }
 
@@ -335,7 +335,7 @@ export function dealsConSku(
 }
 
 /** El filtro de SKU de un deal; con la cohorte del alcance, la línea es de ese ciclo (`dealsConSku`). */
-function porSkuDeDeal(alcance: Pick<Alcance, "programId" | "nombreDeSku" | "skuId" | "cohorteId" | "soloCupo">, db: Db) {
+function porSkuDeDeal(alcance: FiltroDeDeals, db: Db) {
   return alcance.nombreDeSku || alcance.skuId
     ? inArray(deals.id, dealsConSku(db, alcance.programId, alcance))
     : undefined;
@@ -347,6 +347,33 @@ function porSkuDeDeal(alcance: Pick<Alcance, "programId" | "nombreDeSku" | "skuI
  */
 export function porCohorteDeDeal(db: Db, cohorteId: string | null | undefined, opciones: { soloCupo?: boolean } = {}) {
   return cohorteId ? dealEnCiclo(db, cohorteId, opciones) : undefined;
+}
+
+/**
+ * Qué deals mira una pantalla del Hub, sin fecha ni closer: programa, cohorte y SKU (ADR 0155). Toda lectura de deals del
+ * Hub recibe ESTE filtro entero; pasar solo la cohorte dejaba la cifra de todos los SKUs junto a otras de uno solo.
+ */
+export type FiltroDeDeals = Pick<AlcanceDePrograma, "programId" | "cohorteId" | "nombreDeSku" | "skuId" | "soloCupo">;
+
+/** El predicado de `FiltroDeDeals` sobre `deals`. */
+export function delFiltroDeDeals(filtro: FiltroDeDeals, db: Db) {
+  return and(
+    eq(deals.programId, filtro.programId),
+    porCohorteDeDeal(db, filtro.cohorteId, { soloCupo: filtro.soloCupo }),
+    porSkuDeDeal(filtro, db),
+  );
+}
+
+/** La parte de la clave de memoria que pone `FiltroDeDeals`; el tipo obliga a sumar aquí todo campo nuevo. */
+export function claveDeFiltroDeDeals(filtro: FiltroDeDeals): string {
+  const campos: Record<keyof Required<FiltroDeDeals>, unknown> = {
+    programId: filtro.programId,
+    cohorteId: filtro.cohorteId ?? null,
+    nombreDeSku: filtro.nombreDeSku ?? null,
+    skuId: filtro.skuId ?? null,
+    soloCupo: filtro.soloCupo ?? false,
+  };
+  return claveDe(campos);
 }
 
 /** Una definición del universo por métrica; la vigencia queda visible en cada lector. */
@@ -394,12 +421,7 @@ export function filtroLlamadas(alcance: Alcance, db: Db) {
 
 /** Quien pertenece al alcance de una venta: programa, closer y cohorte del deal. Lo comparten la cifra y la serie. */
 function deDealEnAlcance(alcance: Alcance, db: Db) {
-  return and(
-    eq(deals.programId, alcance.programId),
-    porClaveDeDeal(alcance.claveCloser),
-    porCohorteDeDeal(db, alcance.cohorteId, { soloCupo: alcance.soloCupo }),
-    alcance.nombreDeSku || alcance.skuId ? porSkuDeDeal(alcance, db) : undefined,
-  );
+  return and(delFiltroDeDeals(alcance, db), porClaveDeDeal(alcance.claveCloser));
 }
 
 /**
