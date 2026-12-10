@@ -20,11 +20,22 @@ Casos poco frecuentes o que hoy pesan poco. Cada uno es independiente.
 3. **Separar un correo mientras su deal está anulado** y recuperar el deal después deja dos deals vivos con el mismo envío de origen
    (`lib/ingesta/separar.ts`).
 4. **Una venta anulada antes de que corra el envío a Meta** queda omitida, y recuperarla no la vuelve a poner en la fila
-   (`lib/meta-capi/enviar.ts`, `disparo.ts`).
+   (`lib/meta-capi/enviar.ts`, `disparo.ts`). Igual con una cortesía marcada por error: la venta real de después no se reporta.
 5. **La bandeja hace dos consultas por cada llamada suelta** (`lib/queries/inbox.ts`).
 6. **`comision_por_linea` no tiene límite de página.**
 7. **Dos abonos de la misma fecha cambian de orden** entre una carga y otra en Students y en la ficha del deal.
 8. **El ADR 0119 no nombra como excepción los recursos de todos los programas**, que solo se editan en la app.
+9. **Anular un abono de un deal en A futuro falla** si le queda otro vigente: responde 422, «no puede pasar de A futuro a Ganado Pago
+   Parcial» (`lib/deals/etapa-por-abonos.ts`). Reproducido en la base local.
+10. **Anular la línea de una cortesía deja la marca de cortesía puesta**: el deal vuelve a Atendido y no admite pagos. Reproducido en la
+    base local.
+11. **El rastro dice «app» cuando fue el MCP** en el reclamo al mover a En gestión (`lib/deals/cambiar-dueno.ts`) y al dar por atendida una
+    llamada (`lib/deals/mover-etapa.ts`).
+12. **`separar_contacto` no devuelve los ids** de la persona y el deal que crea.
+13. **El registro por columna no nombra dos caminos:** un abono puede crear la línea del deal, y agendar o reagendar por Calendly puede
+    adoptar una llamada suelta (`lib/crm/columnas.ts`).
+14. **Un `orden` o `campos` mal escrito en `consultar_hechos` le lista a pauta dimensiones que no puede usar.** Son solo nombres.
+15. **`DatosRegistrarAbono.nota` ya no la lee nadie** (`lib/deals/abonos.ts`): se borra.
 
 ## Revisado y descartado
 - Índice en `abonos.linea_id`: con el volumen de hoy ahorra milisegundos.
