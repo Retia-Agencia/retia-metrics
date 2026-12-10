@@ -319,9 +319,34 @@ describe("ruta MCP real", () => {
     }, tokenCloser.valor));
     const resultado = respuesta.result as { isError: boolean; content: { text: string }[] };
     expect(resultado.isError).toBe(true);
-    expect(resultado.content[0].text).toBe("No existe ese programa");
+    expect(resultado.content[0].text).toMatch(/^No existe ese programa\. /);
     const filas = await db.select().from(mcpLlamadas).where(eq(mcpLlamadas.tokenId, tokenCloser.id));
     expect(filas.at(-1)).toMatchObject({ herramienta: "ficha_de_deal", resultado: "denegado" });
+  });
+
+  it("un programa ajeno y uno que no existe responden igual, y solo nombran los programas que esa persona ve", async () => {
+    const texto = async (programa: string) => {
+      const respuesta = await json(await post("tools/call", {
+        name: "ficha_de_deal",
+        arguments: { programa, id: crypto.randomUUID() },
+      }, tokenCloser.valor));
+      return (respuesta.result as { content: { text: string }[] }).content[0].text;
+    };
+    const ajeno = await texto("ajeno-b");
+    expect(ajeno).toBe(await texto("no-existe-xyz"));
+    expect(ajeno).toContain("Visible A (visible-a)");
+    expect(ajeno).not.toMatch(/ajeno/i);
+  });
+
+  it("el programa se pide por nombre, sin importar mayúsculas ni tildes, y la bitácora atribuye el programa resuelto", async () => {
+    const respuesta = await json(await post("tools/call", {
+      name: "ficha_de_deal",
+      arguments: { programa: "VISIBLE á", id: crypto.randomUUID() },
+    }, tokenCloser.valor));
+    const texto = (respuesta.result as { content: { text: string }[] }).content[0].text;
+    expect(texto).not.toMatch(/^No existe ese programa/);
+    const filas = await db.select().from(mcpLlamadas).where(eq(mcpLlamadas.tokenId, tokenCloser.id));
+    expect(filas.at(-1)).toMatchObject({ herramienta: "ficha_de_deal", programId: programaA });
   });
 
   it("rechaza entradas con texto desmedido sin ejecutar la herramienta", async () => {

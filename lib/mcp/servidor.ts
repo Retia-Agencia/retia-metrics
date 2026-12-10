@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { ZodError, z } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
-import { codigoDeEntradaInvalida, registrarLlamada, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
+import { codigoDeEntradaInvalida, codigoDeFallaDeApp, registrarLlamada, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
 import { esquemaPublicado } from "./esquema-publicado";
 import { ejecutarHerramienta, herramientasPara } from "./herramientas";
 import { registrarPrompts } from "./prompts";
@@ -45,7 +45,7 @@ function respuestaDeFalla(error: unknown): {
       resultado: error.status === 401 || error.status === 403 || error.status === 404
         ? "denegado"
         : "error",
-      codigo: `APP_${error.status}`,
+      codigo: codigoDeFallaDeApp(error.status, error.causa),
     };
   }
   if (error instanceof ZodError) {
@@ -137,7 +137,7 @@ function registrarUna<E extends z.ZodObject>(
           anotacion,
         };
         if (!herramienta.puede(contexto)) {
-          throw new ErrorDeApp("No puedes usar esta herramienta con esta conexión o mientras usas Ver como.", 403);
+          throw new ErrorDeApp("No puedes usar esta herramienta con esta conexión o mientras usas Ver como.", 403, "herramienta_no_permitida");
         }
         const entrada = herramienta.entrada.parse(propios);
         const salida = await ejecutarHerramienta(herramienta, contexto, entrada);

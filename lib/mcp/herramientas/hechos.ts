@@ -10,7 +10,7 @@ import { DIMENSIONES_DEL_EQUIPO_COMERCIAL, HECHOS_CONSULTABLES, type HechoConsul
 import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
-import { programaVisible } from "./programa";
+import { campoPrograma, programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
 import { CAMPO_MULTIPLE_DE_FILTRO_DE_SKU, FILTROS_DE_SKU, type FiltrosDeSkuMultiples } from "@/lib/queries/filtros-de-sku";
 
@@ -19,7 +19,7 @@ const dimensiones = [...new Set(Object.values(HECHOS_CONSULTABLES).flatMap((hech
 const valorDeFiltro = z.union([z.string().max(200), z.null()]);
 
 const entrada = z.object({
-  programa: z.string().min(1).max(100),
+  programa: campoPrograma,
   hecho: z.enum(hechos),
   ...camposDePeriodoMcp,
   agrupar_por: z.array(z.enum(dimensiones)).max(3).optional(),
@@ -73,7 +73,7 @@ async function resolverFiltros(
     } else if (dimension === "cohorte") {
       const resueltos = await Promise.all(valores.filter((v): v is string => v !== null).map((valor) => resolverCohorte(contexto.db, programa.id, programa.nombre, valor)));
       const todas = resueltos.some((filtro) => filtro.id === null);
-      if (todas && valores.length > 1) throw new ErrorDeApp("todas no se combina con otras cohortes", 422);
+      if (todas && valores.length > 1) throw new ErrorDeApp("todas no se combina con otras cohortes", 422, "cohorte_todas");
       if (!todas) filtros.cohorte = [...resueltos.flatMap((filtro) => filtro.id!.split(",")), ...(valores.includes(null) ? [null] : [])];
       aplicados.push(...resueltos);
       if (valores.includes(null)) aplicados.push({ campo: "cohorte", id: null, nombre: "Sin cohorte", origen: "pedido" });
@@ -100,7 +100,7 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
     const dimensionesPedidas = new Set([...(pedido.agrupar_por ?? []), ...Object.keys(pedido.filtros ?? {}), pedido.orden?.campo, ...(pedido.campos ?? [])].filter(Boolean));
     const veEquipo = veEquipoComercial(contexto.rol);
     if (DIMENSIONES_DEL_EQUIPO_COMERCIAL.some((dimension) => dimensionesPedidas.has(dimension)) && !veEquipo) {
-      throw new ErrorDeApp("Tu rol no ve el trabajo por closer", 403);
+      throw new ErrorDeApp("Tu rol no ve el trabajo por closer", 403, "dimension_de_equipo");
     }
     const periodoPedido = await resolverContextoDeVista({
       programId: programa.id,
@@ -112,15 +112,15 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
     const { filtros, filtrosDeSku, aplicados } = await resolverFiltros(contexto, programa, pedido.filtros);
     const agrupado = (pedido.agrupar_por?.length ?? 0) > 0;
     const ordenables = new Set<string>([...(agrupado ? definicion.dimensiones : definicion.camposDeLista), ...definicion.medidas]);
-    if (pedido.orden && !ordenables.has(pedido.orden.campo)) throw new ErrorDeApp(`No puedes ordenar por "${pedido.orden.campo}". Opciones: ${[...ordenables].join(", ")}`, 422);
+    if (pedido.orden && !ordenables.has(pedido.orden.campo)) throw new ErrorDeApp(`No puedes ordenar por "${pedido.orden.campo}". Opciones: ${[...ordenables].join(", ")}`, 422, "orden");
     // Agrupado, una dimensión solo existe si se agrupa por ella: ordenar por otra rompía la consulta (528). La moneda del
     // dinero se agrupa siempre (abono y gasto la agregan solos).
     if (agrupado && pedido.orden && pedido.orden.campo !== "moneda" && (definicion.dimensiones as readonly string[]).includes(pedido.orden.campo)
       && !(pedido.agrupar_por as readonly string[]).includes(pedido.orden.campo)) {
-      throw new ErrorDeApp(`Para ordenar por ${pedido.orden.campo}, agrupa por ${pedido.orden.campo}.`, 422);
+      throw new ErrorDeApp(`Para ordenar por ${pedido.orden.campo}, agrupa por ${pedido.orden.campo}.`, 422, "orden_sin_agrupar");
     }
     const validos = new Set<string>(agrupado ? [...definicion.dimensiones, ...definicion.medidas] : definicion.camposDeLista);
-    for (const campo of pedido.campos ?? []) if (!validos.has(campo)) throw new ErrorDeApp(`No existe el campo "${campo}". Opciones: ${[...validos].join(", ")}`, 422);
+    for (const campo of pedido.campos ?? []) if (!validos.has(campo)) throw new ErrorDeApp(`No existe el campo "${campo}". Opciones: ${[...validos].join(", ")}`, 422, "campos");
     const opciones = { programId: programa.id, rango, filtros, filtrosDeSku, orden: pedido.orden, pagina: { numero: pedido.pagina, tamano: pedido.tamano_de_pagina } };
     const modulo = definicion.modulo;
     let filasCrudas: Record<string, unknown>[];

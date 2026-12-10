@@ -11,9 +11,14 @@
  * ninguna debe depender de la otra.
  */
 export class ErrorDeApp extends Error {
+  /**
+   * `causa`: una clave corta y estable escrita en el código (`cohorte`, `sql_42703`), nunca armada con lo que escribió la
+   * persona. La bitácora del MCP la guarda junto al estado para saber qué corregir sin guardar el texto del usuario.
+   */
   constructor(
     mensaje: string,
     readonly status: number,
+    readonly causa?: string,
   ) {
     super(mensaje);
     this.name = new.target.name;
@@ -37,6 +42,6 @@ export class ErrorDeCampo extends ErrorDeApp {
     status: number,
     readonly campo: string,
   ) {
-    super(mensaje, status);
+    super(mensaje, status, campo);
   }
 }

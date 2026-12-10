@@ -38,10 +38,10 @@ export function presetDePeriodoMcp(entrada: EntradaDePeriodoMcp): AtajoDePeriodo
 
 export function busquedaDePeriodoMcp(entrada: EntradaDePeriodoMcp) {
   if (entrada.periodo === "custom" && (!entrada.desde || !entrada.hasta)) {
-    throw new ErrorDeApp("Un periodo custom necesita desde y hasta.", 400);
+    throw new ErrorDeApp("Un periodo custom necesita desde y hasta.", 400, "periodo_custom_sin_fechas");
   }
   if (entrada.periodo !== "custom" && (entrada.desde || entrada.hasta)) {
-    throw new ErrorDeApp("Desde y hasta solo se usan con el periodo custom.", 400);
+    throw new ErrorDeApp("Desde y hasta solo se usan con el periodo custom.", 400, "periodo_fechas_sin_custom");
   }
   return {
     periodo: entrada.periodo,

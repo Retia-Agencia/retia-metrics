@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { mcpLlamadas, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { codigoDeEntradaInvalida } from "@/lib/mcp/bitacora";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -79,5 +81,40 @@ describe("rechazos de validación del MCP quedan en la bitácora", () => {
     const registro = await filas();
     expect(registro).toHaveLength(1);
     expect(registro[0]).toMatchObject({ resultado: "ok", codigoError: null });
+  });
+});
+
+describe("la bitácora guarda la causa de cada falla y nunca lo que escribió la persona", () => {
+  const MARCAS = ["MARCA-COHORTE-ana@ejemplo.com", "MARCA-CAMPO-ana@ejemplo.com", "MARCA-PROGRAMA-ana@ejemplo.com", "MARCA-LLAVE-ana@ejemplo.com"];
+  const hechos = { hecho: "envio", periodo: "hoy" };
+
+  it("cada tipo de falla deja APP_<estado>:<causa> o la ruta del campo, y ninguna columna trae el texto forjado", async () => {
+    await llamar("consultar_hechos", { programa: "visible-a", ...hechos, filtros: { cohorte: [MARCAS[0]] } });
+    await llamar("consultar_hechos", { programa: "visible-a", ...hechos, campos: [MARCAS[1]] });
+    await llamar("consultar_hechos", { programa: MARCAS[2], ...hechos });
+    await llamar("consultar_hechos", { programa: "visible-a", ...hechos, filtros: { [MARCAS[3]]: ["x"] } });
+    await llamar("consultar_hechos", { programa: "visible-a", hecho: "envio", periodo: "custom" });
+
+    const registro = await filas();
+    expect(registro.map((fila) => fila.codigoError).sort()).toEqual([
+      "APP_400:periodo_custom_sin_fechas",
+      "APP_404:programa",
+      "APP_422:campos",
+      "APP_422:cohorte",
+      expect.stringMatching(/^ENTRADA_INVALIDA:.*clave_desconocida/),
+    ].sort());
+    const texto = JSON.stringify(registro);
+    for (const marca of MARCAS) expect(texto).not.toContain(marca);
+    expect(texto).not.toContain("ana@ejemplo.com");
+  });
+});
+
+describe("codigoDeEntradaInvalida", () => {
+  it("la llave libre de un record no llega a la bitácora", () => {
+    const esquema = z.object({ filtros: z.record(z.string().regex(/^[a-z]+$/), z.string()) });
+    const analisis = esquema.safeParse({ filtros: { "MARCA-LLAVE-ana@ejemplo.com": "x" } });
+    expect(analisis.success).toBe(false);
+    const codigo = codigoDeEntradaInvalida((analisis as { error: z.ZodError }).error);
+    expect(codigo).toBe("ENTRADA_INVALIDA:filtros.clave_desconocida");
   });
 });

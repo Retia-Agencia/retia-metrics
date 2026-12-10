@@ -8,6 +8,7 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { areaSql, canalSql, cuentaSql } from "@/lib/atribucion/canal-sql";
+import { codigoDeFallaDeApp } from "@/lib/mcp/bitacora";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { consultarDatosMcp, definicionesDeMetricasMcp } from "@/lib/mcp/herramientas/datos";
 import { CATALOGO_DE_VISTAS, VISTAS_DE_LECTURA, type VistaDeLectura } from "@/lib/queries/mcp-lectura/catalogo";
@@ -314,6 +315,25 @@ describe("la base rechaza lo que la validación previa no vio", () => {
     await expect(acotado(`select mcp_lectura.fijar_alcance(array['${programaB}']::uuid[], true)`)).rejects.toMatchObject({ code: "42501" });
     const pedido = acotado(`select count(*) from mcp_lectura.deals where programa = 'lectura-b'`);
     expect((await pedido).filas).toEqual([[0]]);
+  });
+});
+
+describe("la causa de un rechazo de consultar_datos", () => {
+  it("es la regla que falló o el SQLSTATE, y el código de la bitácora no copia el SQL de la persona", async () => {
+    const casos: [string, string][] = [
+      ["", "sql_vacio"],
+      ["select 'MARCA-SQL-ana@ejemplo.com' as marca_sql; select 1", "sql_varias_consultas"],
+      ["delete from mcp_lectura.deals where x = 'MARCA-SQL-ana@ejemplo.com'", "sql_escritura"],
+      ["select 'MARCA-SQL-ana@ejemplo.com' from public.deals", "sql_esquema_ajeno"],
+      ["select marca_sql_ana_ejemplo from mcp_lectura.ventas", "sql_42703"],
+    ];
+    for (const [consulta, causa] of casos) {
+      const error = await consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], veEquipo: true }).catch((e: unknown) => e);
+      expect(error).toMatchObject({ causa });
+      const { status, causa: guardada } = error as { status: number; causa?: string };
+      expect(codigoDeFallaDeApp(status, guardada)).toBe(`APP_${status}:${causa}`);
+      expect(codigoDeFallaDeApp(status, guardada)).not.toMatch(/marca|ana|ejemplo/i);
+    }
   });
 });
 
