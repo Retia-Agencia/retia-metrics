@@ -305,6 +305,11 @@ export async function creadoresVisibles(actor: ActorDeMedia, db: Db = dbDeLaApp)
   return todos.filter((c) => c.programId !== null && alcance.has(c.programId));
 }
 
+/** El catálogo de tipos de pieza, activos o no: una pieza vieja conserva el suyo. */
+export async function tiposDePieza(db: Db = dbDeLaApp) {
+  return db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre, activo: tiposPieza.activo }).from(tiposPieza).orderBy(asc(tiposPieza.nombre));
+}
+
 /** Links fijos vivos de los creadores visibles para el actor. */
 export async function linksFijosVisibles(
   actor: ActorDeMedia,

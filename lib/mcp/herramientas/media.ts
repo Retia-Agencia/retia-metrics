@@ -7,6 +7,7 @@ import { salidaDeMedia } from "@/lib/mcp/salidas/media";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
 import { ESTADOS_DE_PIEZA } from "@/lib/media/estado-de-pieza";
 import { ORDENES_DE_PIEZAS, PIEZAS_POR_PAGINA, type OrdenDePiezas } from "@/lib/media/lista-de-piezas";
+import { creadoresVisibles, tiposDePieza } from "@/lib/media/piezas";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
 import type { PiezaVista } from "@/lib/media/tipos-de-vista";
 import { programaVisible } from "./programa";
@@ -18,11 +19,22 @@ const entradaMedia = z.object({
   programa: z.string().min(1).max(100).describe("Slug del programa, como lo devuelve programas_visibles."),
   estado: z.enum(ESTADOS_DE_PIEZA).optional().describe("programada, atrasada, publicada o fija (siempre visible). Sin valor trae todas."),
   red: z.enum(REDES_DE_CONTENIDO).optional().describe("Red donde se publica la pieza."),
+  creador: z.string().min(1).max(200).optional().describe("Creador de la pieza, por nombre o id. Uno que no existe falla con sus opciones."),
+  tipo: z.string().min(1).max(200).optional().describe("Tipo de pieza, por nombre o id. Uno que no existe falla con sus opciones."),
   // 80: el tope del buscador de la pantalla; más largo se cortaría en silencio.
   q: z.string().max(80).optional().describe("Texto para buscar por nombre de pieza, creador o tipo, como el buscador de la pantalla."),
   orden: z.enum(ORDENES).optional().describe("Orden de las piezas; por defecto, las creadas más recientemente primero."),
   pagina: z.number().int().min(1).max(1_000_000).default(1).describe("Página pedida, desde 1."),
 }).strict();
+
+/** El id de una opción pedida por nombre o id. La pantalla ignora un valor que no existe; aquí falla: sería «todo» sin explicación. */
+function exigirOpcion(campo: string, pedido: string, opciones: { id: string; nombre: string }[]): string {
+  const buscado = pedido.trim().toLowerCase();
+  const halladas = opciones.filter((opcion) => opcion.id === buscado || opcion.nombre.trim().toLowerCase() === buscado);
+  if (halladas.length === 1) return halladas[0].id;
+  const lista = (halladas.length ? halladas : opciones).map((opcion) => `${opcion.nombre}: ${opcion.id}`).join("; ") || "ninguna";
+  throw new ErrorDeApp(halladas.length ? `Hay más de un ${campo} «${pedido}»; pide el id. Opciones: ${lista}.` : `${campo} «${pedido}» no existe en este programa. Opciones: ${lista}.`, 422);
+}
 
 function linkDeSalida(link: PiezaVista["link"]) {
   return link.ok ? { url: link.url, motivo: null } : { url: null, motivo: link.motivo };
@@ -34,7 +46,7 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia> = {
   titulo: "Contenido de media",
   descripcion:
     "Úsala cuando necesites las piezas de contenido de un programa (programadas, atrasadas, publicadas o siempre visibles), su link de seguimiento, o los creadores y sus links fijos. " +
-    `Es la pantalla Media con sus filtros de estado, red y búsqueda, ${PIEZAS_POR_PAGINA} piezas por página. No trae leads, ventas ni resultados de cada pieza, ni los creadores sin programa. No modifica nada.`,
+    `Es la pantalla Media con sus mismos filtros, ${PIEZAS_POR_PAGINA} piezas por página. No trae leads, ventas ni resultados de cada pieza, ni los creadores sin programa. No modifica nada.`,
   entrada: entradaMedia,
   salida: salidaDeMedia,
   puede: (contexto) => trabajaContenido(contexto.rol),
@@ -43,10 +55,13 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia> = {
     const { rol } = contexto;
     if (!rol || !trabajaContenido(rol)) throw new ErrorDeApp("No existe ese programa", 404);
     const visible = await programaVisible(contexto, entrada.programa);
+    const creador = entrada.creador === undefined ? undefined : exigirOpcion("creador", entrada.creador,
+      (await creadoresVisibles({ id: contexto.session.user.id, rol }, contexto.db)).filter((fila) => fila.programId === visible.id));
+    const tipo = entrada.tipo === undefined ? undefined : exigirOpcion("tipo", entrada.tipo, await tiposDePieza(contexto.db));
     const datos = await cargarDatosDeMedia(contexto.db, {
       userId: contexto.session.user.id,
       rol,
-      pedido: { programa: visible.id, estado: entrada.estado, red: entrada.red, q: entrada.q, orden: entrada.orden, pagina: String(entrada.pagina) },
+      pedido: { programa: visible.id, estado: entrada.estado, red: entrada.red, creador, tipo, q: entrada.q, orden: entrada.orden, pagina: String(entrada.pagina) },
       hoy: hoyEnBogota(),
     });
     const piezas = datos.vistas.map((pieza) => ({

@@ -139,6 +139,11 @@ describe("MCP por rol y alcance", () => {
     const salida = contenidoDeMediaMcp.salida.parse(estructurado) as { piezas: Array<{ nombre: string }>; creadores: Array<{ nombre: string }> };
     expect(salida.piezas.map((pieza) => pieza.nombre)).toEqual(["Pieza Creadora A"]);
     expect(salida.creadores.map((creador) => creador.nombre)).toEqual(["Creadora A"]);
+    // Un creador de otro programa no filtra a «todo» en silencio: falla, y sus opciones no lo nombran.
+    const ajeno = ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "Creadora B", pagina: 1 });
+    await expect(ajeno).rejects.toMatchObject({ status: 422, message: expect.stringMatching(/Opciones: Creadora A: \S+\.$/) });
+    const porNombre = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "creadora a", tipo: "reel de prueba", pagina: 1 });
+    expect(porNombre.estructurado.total).toBe(1);
   });
 
   it("paid trafficker y Customer Success no reciben búsqueda global ni tablero de deals", () => {
