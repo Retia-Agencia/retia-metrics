@@ -62,7 +62,7 @@ export function Dinero({
         </Suspense>
       ) : null}
 
-      {vista.filtroDeCohorte.cohorteId === null ? <div className="grid gap-4">
+      {typeof vista.filtroDeCohorte.cohorteId !== "string" ? <div className="grid gap-4">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Ventas por cohorte</CardTitle>

@@ -11,6 +11,8 @@ import {
   type EntradaDeVista,
 } from "@/lib/queries/vista-dashboard";
 import { listaDeMetrica, resumenDeMetrica } from "@/lib/queries/metricas-con-filas";
+import type { ProgramaVisible } from "@/lib/auth/alcance";
+import { filtrosDeTodos } from "@/lib/hub-todos/filtros";
 import { cohorteDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { urlDeLista, vistaDeLista } from "@/lib/queries/vista-metrica";
 import { parsearPeriodoUrl, type PeriodoResuelto } from "@/lib/periodo";
@@ -184,6 +186,18 @@ describe("Comparar con la cohorte anterior compara dos cohortes, no dos fechas",
     expect(vista.periodo.b?.desde).toBe("2026-08-03");
     expect(vista.filtroDeCohorte.cohorteIdDeB).toBeNull();
   });
+  // Falla si con varias cohortes las fechas salen de una sola (se cortaría la vida de la más vieja) o si se inventa UNA anterior.
+  it("con varias cohortes, Desde el inicio arranca en la más vieja y no hay cohorte anterior", async () => {
+    const vista = await armarVistaDelDashboard({
+      programId: programaA, hoy: HOY, preset: "hoy",
+      periodo: parsearPeriodoUrl({ periodo: "desde_el_inicio", comparar: "cohorte" }),
+      filtroDeCohorte: { parametro: `${c2},${c1}` },
+    }, db);
+    expect(vista.periodo.a.desde).toBe("2026-08-03");
+    expect(vista.periodo.b).toBeNull();
+    expect(vista.embudo.cierres).toBe(6);
+    expect(vista.filtroDeCohorte).toMatchObject({ codigo: "C1 + C2", elegida: { codigo: "C2" } });
+  });
   it("una comparación por rango conserva la cohorte del filtro", async () => {
     const vista = await armarVistaDelDashboard({
       programId: programaA, hoy: HOY, preset: "hoy",
@@ -226,6 +240,17 @@ describe("enlaces viejos y fronteras", () => {
     expect(vista.embudo.cierres).toBe(3);
   });
 
+  // Falla si el Hub de todos exige a cada programa TODAS las cohortes pedidas, o le pasa a uno la cohorte de otro.
+  it("en el Hub de todos, cada programa filtra por las suyas de las pedidas y sale solo el que no tiene ninguna", async () => {
+    const programas = [{ id: programaA, slug: "programa-a", nombre: "Programa A" }, { id: otroPrograma, slug: "otro", nombre: "Otro" }] as ProgramaVisible[];
+    const filtros = await filtrosDeTodos(db, programas, { cohorte: "C1,AJENA,C2,no-existe" }, { aplica: true });
+    expect(new Set(filtros.cohortePorPrograma.get(programaA)!.split(","))).toEqual(new Set([c1, c2]));
+    expect(filtros.cohortePorPrograma.get(otroPrograma)).toBe(cAjena);
+    const soloDeA = await filtrosDeTodos(db, programas, { cohorte: "C1" }, { aplica: true });
+    expect(soloDeA.cohortePorPrograma.get(programaA)).toBe(c1);
+    expect(soloDeA.excluidos.map((programa) => programa.id)).toEqual([otroPrograma]);
+  });
+
   it("en una lista, una cohorte ajena no filtra y una propia sí", async () => {
     const base = { programId: programaA, metrica: "cierres" as const, hoy: HOY, pagina: 1, busqueda: { periodo: "custom", a_desde: SEPTIEMBRE.desde, a_hasta: SEPTIEMBRE.hasta, sin_b: "1" } };
     expect((await vistaDeLista({ ...base, cohorteId: cAjena }, db))!.lista.subtotal.cantidad).toBe(3);
@@ -238,6 +263,10 @@ describe("enlaces viejos y fronteras", () => {
     expect(new URL(href, "http://x").searchParams.get("cohorte")).toBe(c2);
     expect(new URL(urlDeLista({ slug: "programa-a", metrica: "cierres", periodo, origen: "/p/programa-a/hub" }), "http://x").searchParams.has("cohorte")).toBe(false);
     expect(cohorteDeLaUrl(c2)).toBe(c2);
+    // Varias viajan separadas por coma y lo que no es un id se cae sin llevarse a las demás.
+    const deVarias = urlDeLista({ slug: "programa-a", metrica: "cierres", periodo, origen: "/p/programa-a/hub", cohorteId: [c1, c2] });
+    expect(cohorteDeLaUrl(new URL(deVarias, "http://x").searchParams.get("cohorte"))).toBe(`${c1},${c2}`);
+    expect(cohorteDeLaUrl(`${c1},no-es-uuid,${c2}`)).toBe(`${c1},${c2}`);
     expect(cohorteDeLaUrl("todas")).toBe("todas");
     expect(cohorteDeLaUrl("no-es-uuid")).toBeUndefined();
     expect(cohorteDeLaUrl(["todas", "todas"])).toBeUndefined();

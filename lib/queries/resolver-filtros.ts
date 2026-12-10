@@ -46,11 +46,13 @@ export async function resolverDueno(db: Db, programId: string, programaNombre: s
   return { campo: "dueno", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
 }
 
+/** Una o varias cohortes por nombre o id, separadas por coma. El `id` es el valor de `?cohorte=` que pide ese filtro. */
 export async function resolverCohorte(db: Db, programId: string, programaNombre: string, valor: string): Promise<FiltroAplicado> {
-  if (sinTildes(valor.trim()) === "todas") return { campo: "cohorte", id: null, nombre: "Todas", origen: "pedido" };
+  const valores = valor.split(",").map((v) => v.trim()).filter(Boolean);
+  if (valores.some((v) => sinTildes(v) === "todas")) return { campo: "cohorte", id: null, nombre: "Todas", origen: "pedido" };
   const filas = await db.select({ id: cohorts.id, nombre: cohorts.codigo }).from(cohorts).where(eq(cohorts.programId, programId));
-  const elegido = resolverCatalogo(valor, filas, "cohorte", programaNombre);
-  return { campo: "cohorte", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
+  const elegidas = (valores.length > 0 ? valores : [valor]).map((v) => resolverCatalogo(v, filas, "cohorte", programaNombre));
+  return { campo: "cohorte", id: elegidas.map((e) => e.id).join(","), nombre: elegidas.map((e) => e.nombre).join(" + "), origen: "pedido" };
 }
 
 export async function nombresDeUsuariosYCohortes(db: Db, userIds: readonly string[], cohorteIds: readonly string[]) {

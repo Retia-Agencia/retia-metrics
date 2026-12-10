@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { calls, dealEtapaHistorial, deals, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { filtroDeFechaDeLaUrl } from "@/lib/periodo";
+import { etiquetaDeFecha, filtroDeFechaDeLaUrl } from "@/lib/periodo";
 import { CAMPOS_DE_FECHA_DE_DEAL, parsearFiltros, tableroKanban } from "@/lib/queries/kanban";
 import { CAMPOS_DE_FECHA_DE_LEAD, leadsDelPrograma } from "@/lib/queries/leads";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -18,10 +18,26 @@ import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 const bogota = (dia: string, hora = "12:00") => new Date(`${dia}T${hora}:00-05:00`);
 
 describe("141: el filtro de fecha de una lista, desde la URL", () => {
-  it("sin `fecha`, o con un campo que la lista no tiene, no hay filtro: la lista muestra todo", () => {
+  it("sin periodo ni `fecha` válida no hay filtro: la lista muestra todo", () => {
     expect(filtroDeFechaDeLaUrl({}, CAMPOS_DE_FECHA_DE_DEAL, "2026-10-01")).toBeNull();
-    expect(filtroDeFechaDeLaUrl({ periodo: "ayer" }, CAMPOS_DE_FECHA_DE_DEAL, "2026-10-01")).toBeNull();
     expect(filtroDeFechaDeLaUrl({ fecha: "ultimo_envio" }, CAMPOS_DE_FECHA_DE_DEAL, "2026-10-01")).toBeNull();
+  });
+
+  // falla si elegir un periodo sin elegir antes un campo vuelve a no filtrar nada (el control de fecha en Calls).
+  it("con un periodo y sin `fecha` válida filtra por el primer campo de la lista", () => {
+    expect(filtroDeFechaDeLaUrl({ periodo: "ayer" }, CAMPOS_DE_FECHA_DE_DEAL, "2026-10-01"))
+      .toMatchObject({ campo: CAMPOS_DE_FECHA_DE_DEAL[0], periodo: { preset: "ayer" } });
+    expect(filtroDeFechaDeLaUrl({ fecha: "ultimo_envio", a_desde: "2026-09-01", a_hasta: "2026-09-15" }, CAMPOS_DE_FECHA_DE_DEAL, "2026-10-01"))
+      .toMatchObject({ campo: CAMPOS_DE_FECHA_DE_DEAL[0], periodo: { a: { desde: "2026-09-01", hasta: "2026-09-15" } } });
+  });
+
+  // falla si un filtro de fecha que recorta la lista deja de decir qué campo y qué días usa en los filtros activos.
+  it("el filtro vigente dice su campo y su periodo; sin filtro no hay etiqueta", () => {
+    const campos = [{ valor: "creado", etiqueta: "Creado" }, { valor: "cierre", etiqueta: "Cierre" }];
+    const etiqueta = (url: Record<string, unknown>) => etiquetaDeFecha(filtroDeFechaDeLaUrl(url, ["creado", "cierre"], "2026-10-01"), campos);
+    expect(etiqueta({})).toBeNull();
+    expect(etiqueta({ fecha: "cierre", periodo: "ayer" })).toEqual({ etiqueta: "Cierre", texto: "Ayer" });
+    expect(etiqueta({ a_desde: "2026-09-01", a_hasta: "2026-09-15" })).toEqual({ etiqueta: "Creado", texto: "1 sep 2026 a 15 sep 2026" });
   });
 
   it("toma solo A, sin B ni avisos de B", () => {

@@ -35,16 +35,18 @@ describe("360: la bitacora usa el filtro de fecha de las listas", () => {
   });
 });
 
-describe("360: Calls filtra la fecha con campo + periodo", () => {
-  it("fecha=agenda&periodo=custom acota y el enlace viejo desde/hasta sigue valiendo", async () => {
+describe("360: Calls filtra la fecha de la llamada con un periodo", () => {
+  it("el periodo acota sin `fecha`, un `fecha=agenda` viejo cae al día de la llamada y desde/hasta sigue valiendo", async () => {
     const { filtroDeLlamadasDesdeUrl } = await import("@/lib/queries/llamadas");
     const alcance = { tipo: "todos" as const };
     const db = {} as never;
-    const nuevo = await filtroDeLlamadasDesdeUrl(db, "p", alcance, { fecha: "agenda", periodo: "custom", a_desde: "2026-10-01", a_hasta: "2026-10-05" }, "2026-10-10");
-    expect([nuevo.fecha, nuevo.desde, nuevo.hasta]).toEqual(["agenda", "2026-10-01", "2026-10-05"]);
+    const nuevo = await filtroDeLlamadasDesdeUrl(db, "p", alcance, { periodo: "custom", a_desde: "2026-10-01", a_hasta: "2026-10-05" }, "2026-10-10");
+    expect([nuevo.desde, nuevo.hasta]).toEqual(["2026-10-01", "2026-10-05"]);
+    const conAgenda = await filtroDeLlamadasDesdeUrl(db, "p", alcance, { fecha: "agenda", periodo: "custom", a_desde: "2026-10-01", a_hasta: "2026-10-05" }, "2026-10-10");
+    expect([conAgenda.desde, conAgenda.hasta]).toEqual(["2026-10-01", "2026-10-05"]);
     const viejo = await filtroDeLlamadasDesdeUrl(db, "p", alcance, { fecha: "agenda", desde: "2026-10-01", hasta: "2026-10-05" }, "2026-10-10");
-    expect([viejo.fecha, viejo.desde, viejo.hasta]).toEqual(["agenda", "2026-10-01", "2026-10-05"]);
+    expect([viejo.desde, viejo.hasta]).toEqual(["2026-10-01", "2026-10-05"]);
     const sin = await filtroDeLlamadasDesdeUrl(db, "p", alcance, {}, "2026-10-10");
-    expect([sin.fecha, sin.desde, sin.hasta, sin.filtroDeFecha]).toEqual(["llamada", null, null, null]);
+    expect([sin.desde, sin.hasta, sin.filtroDeFecha]).toEqual([null, null, null]);
   });
 });

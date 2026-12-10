@@ -7,6 +7,7 @@ import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { camposMcpDeFiltrosDeSku, filtrosDeSkuDeLaUrl } from "@/lib/queries/filtros-de-sku";
 import type { EntradaDeLista } from "@/lib/queries/vista-metrica";
 import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export const METRICAS_DE_LISTA = [
   "caja", "agendas", "canceladas", "citas_debidas", "citas_sin_marcar", "shows", "no_shows",
@@ -140,7 +141,7 @@ export function listaDelEmbudoComercialAdmiteCorte(metrica: Metrica): boolean {
  * (el SKU por nombre lo era) no puede volver a pasar. El SKU sale de `filtrosDeSkuDeLaUrl` (514: solo por nombre).
  */
 export function entradaDeLaUrl(
-  filtros: FiltrosDeLista & { cohorte?: string; cupo?: "ocupa" },
+  filtros: FiltrosDeLista & { cohorte?: FiltroDeCohorte; cupo?: "ocupa" },
   busqueda: Record<string, unknown>,
 ): Omit<EntradaDeLista, "programId" | "hoy" | "pagina" | "busqueda"> {
   const origen = normalizarFiltrosDeOrigen(filtros);

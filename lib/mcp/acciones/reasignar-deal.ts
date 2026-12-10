@@ -31,7 +31,7 @@ async function ejecutar(
 export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
   clave: "reasignar_deal",
   titulo: "Reasignar deal",
-  cuandoUsarla: "Cuando un administrador pasa un deal a otro closer del programa. Un closer no puede ceder su propio deal desde el MCP (ADR 0134).",
+  cuandoUsarla: "Cuando un administrador pasa un deal a otro closer del programa, por ejemplo si el dueño falta un día; la cita pendiente pasa con el deal. Un closer no puede ceder su propio deal desde el MCP (ADR 0134).",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
@@ -76,7 +76,9 @@ export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
           cita_en: llamadaPendiente.fechaAgenda?.toISOString() ?? null,
           closer_actual: llamadaPendiente.closerNombre,
         } : null,
-        aviso: "La llamada pendiente queda a nombre del closer anterior hasta que se reagende o se reasigne en la app.",
+        ...(llamadaPendiente?.closerNombre ? {
+          aviso: "La cita pendiente pasa también al nuevo dueño. Si el lead reagenda en el Calendly de otro closer, el deal vuelve a ese closer.",
+        } : {}),
       },
     };
   },

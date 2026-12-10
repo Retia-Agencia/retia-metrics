@@ -10,9 +10,10 @@ import { ventasDelFiltro, type VentaDeLaCohorte } from "@/lib/queries/ventas-de-
 import { columnasCohorteConEstado, type CohorteConEstado } from "@/lib/cohortes/estado";
 import { inicioClasesDelCicloSql } from "@/lib/cohortes/del-sku";
 import { hoyEnBogota } from "@/lib/format";
+import { cohortesDelFiltro, filtroDeCohortes, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 /**
- * El filtro de COHORTE del Hub (377, G-1): independiente del periodo. `?cohorte=<id>` elige una,
+ * El filtro de COHORTE del Hub (377, G-1): independiente del periodo. `?cohorte=<id>,<id>` elige una o varias,
  * `?cohorte=todas` toda la vida del programa. Sin él NO se filtra (ADR 0155): la activa solo pone las fechas de
  * "Desde el inicio" y los objetivos, porque una cita de otra cohorte también pasó ayer. Un id que no es de ESTE
  * programa se ignora y no filtra (el programa es frontera, como el de closer). Es la UNICA respuesta a
@@ -23,11 +24,22 @@ export const TODAS_LAS_COHORTES = "todas";
 
 const idDeCohorte = z.string().uuid();
 
-/** Lo que dice la URL, validado en el borde: `todas`, un uuid o nada. Cualquier otra cosa es nada. */
+/** El filtro ya resuelto que una acción del servidor recibe de vuelta del cliente. */
+export const esquemaDeFiltroDeCohorte = z.union([idDeCohorte, z.array(idDeCohorte).min(1).max(100).readonly()]).nullable();
+
+/** Las cohortes que pide `?cohorte=<id>,<id>`, validadas en el borde; `null` si no pide ninguna (`todas` incluido). */
+export function cohortesDeLaUrl(valor: unknown): FiltroDeCohorte {
+  return filtroDeCohortes(typeof valor === "string" ? valor.split(",").filter((id) => idDeCohorte.safeParse(id).success) : []);
+}
+
+/** El valor de `?cohorte=` que pide ese filtro: el inverso de `cohortesDeLaUrl`. */
+export function parametroDeCohortes(filtro: FiltroDeCohorte | undefined): string | null {
+  return cohortesDelFiltro(filtro).join(",") || null;
+}
+
+/** El mismo parámetro en su forma canónica, para quien distingue `todas` (la historia del programa) de no pedir nada. */
 export function cohorteDeLaUrl(valor: unknown): string | undefined {
-  if (valor === TODAS_LAS_COHORTES) return TODAS_LAS_COHORTES;
-  const id = idDeCohorte.safeParse(valor);
-  return id.success ? id.data : undefined;
+  return valor === TODAS_LAS_COHORTES ? TODAS_LAS_COHORTES : parametroDeCohortes(cohortesDeLaUrl(valor)) ?? undefined;
 }
 
 export interface OpcionDeCohorte {
@@ -37,10 +49,15 @@ export interface OpcionDeCohorte {
 }
 
 export interface CohorteDelHub {
-  /** La que pone las fechas: la elegida, la activa si nadie eligió, o `null` con "Todas" (y en un programa sin cohortes). */
+  /**
+   * Las que ponen las fechas, la más reciente primero: las elegidas, la activa si nadie eligió, o ninguna con "Todas" (y en
+   * un programa sin cohortes).
+   */
+  cohortes: CohorteConEstado[];
+  /** La más reciente de `cohortes`: la que pone los objetivos y los rótulos que hablan de UNA cohorte. */
   cohorte: CohorteConEstado | null;
-  /** Si alguien PIDIÓ esa cohorte: solo entonces filtra los hechos. */
-  filtra: boolean;
+  /** El filtro de los hechos: solo las cohortes que alguien PIDIÓ. */
+  filtro: FiltroDeCohorte;
   /** La activa del programa. */
   activa: CohorteConEstado | null;
   /** Todas las del programa, la más reciente primero: las opciones del selector. */
@@ -92,15 +109,17 @@ export function elegirCohorteDelHub(todas: CohorteConEstado[], pedido: PedidoDeC
   const activa = todas.find((c) => c.estado === "activo") ?? null;
   const opciones = todas.map((c) => ({ id: c.id, codigo: c.codigo, activa: c.id === activa?.id }));
 
-  const resuelto = (cohorte: CohorteConEstado | null, pedida: boolean): CohorteDelHub =>
-    ({ cohorte, filtra: pedida && cohorte !== null, activa, opciones });
+  const resuelto = (cohortes: CohorteConEstado[], pedidas: boolean): CohorteDelHub =>
+    ({ cohortes, cohorte: cohortes[0] ?? null, filtro: pedidas ? filtroDeCohortes(cohortes.map((c) => c.id)) : null, activa, opciones });
+  const una = (cohorte: CohorteConEstado | null) => (cohorte ? [cohorte] : []);
 
-  if (pedido.parametro === TODAS_LAS_COHORTES) return resuelto(null, false);
-  const elegida = pedido.parametro ? todas.find((c) => c.id === pedido.parametro) : undefined;
-  if (elegida) return resuelto(elegida, true);
+  if (pedido.parametro === TODAS_LAS_COHORTES) return resuelto([], false);
+  const pedidas = cohortesDelFiltro(cohortesDeLaUrl(pedido.parametro));
+  const elegidas = todas.filter((c) => pedidas.includes(c.id));
+  if (elegidas.length > 0) return resuelto(elegidas, true);
   // Un enlace viejo con "Cohorte actual/anterior" (periodo) se lee como la cohorte que pedía.
-  if (pedido.cohorteVieja === "anterior" && activa) return resuelto(anteriorDe(todas, activa), true);
-  return resuelto(activa, pedido.cohorteVieja !== undefined);
+  if (pedido.cohorteVieja === "anterior" && activa) return resuelto(una(anteriorDe(todas, activa)), true);
+  return resuelto(una(activa), pedido.cohorteVieja !== undefined);
 }
 
 export async function cohorteDelHub(
@@ -115,7 +134,7 @@ export async function cohorteDelHub(
 export interface ContextoDelFiltro {
   /** El día en que arranca "Desde el inicio": lo primero que pasó en la cohorte (o el programa). */
   inicio: string | null;
-  /** La ventana de venta de la cohorte anterior a la elegida; `null` con "Todas". */
+  /** La ventana de venta de la cohorte anterior a la elegida; `null` con "Todas" y con varias (no hay UNA anterior). */
   anterior: { id: string; inicio: string; cierre: string } | null;
   ventas: { dealId: string; dia: string }[];
 }
@@ -152,24 +171,26 @@ export function iniciosDeLaVidaDeProgramas(db: Db, programIds: readonly string[]
 }
 
 /**
- * "Desde el inicio" arranca en lo MÁS TEMPRANO entre el inicio de ventas de la cohorte y su primera venta
+ * "Desde el inicio" arranca en lo MÁS TEMPRANO entre el inicio de ventas de las cohortes elegidas y su primera venta
  * real: una venta anterior al inicio (C-08, medido el 3-nov) no puede quedar fuera del periodo.
  * Con "Todas", lo más temprano entre las cohortes del programa, su primera venta y su primer envío.
  * Puro sobre lo ya leído: la versión de varios programas lo arma con sus lecturas por conjunto (438).
  */
 export function armarContextoDelFiltro(leido: {
-  cohorte: typeof cohorts.$inferSelect | null;
+  /** Las que ponen las fechas (`CohorteDelHub.cohortes`). */
+  cohortes: readonly CohorteConEstado[];
+  /** Todas las del programa, en el orden de `cohortesDelHub`: de ahí sale la anterior a la elegida. */
+  delPrograma: readonly CohorteConEstado[];
   ventas: VentaDeLaCohorte[];
-  /** La ventana de la anterior a la elegida; `null` sin cohorte. */
-  anterior: ContextoDelFiltro["anterior"];
-  /** Solo sin cohorte elegida. */
+  /** Solo sin cohorte que ponga las fechas. */
   deLaVidaDelPrograma: InicioDeLaVida | null;
 }): ContextoDelFiltro {
-  const { cohorte, ventas, anterior, deLaVidaDelPrograma } = leido;
+  const { cohortes, delPrograma, ventas, deLaVidaDelPrograma } = leido;
+  const anterior = cohortes.length === 1 ? ventanasAnterioresEn(delPrograma, cohortes[0].id).anterior : null;
   const primeraVenta = ventas.map((v) => v.dia).sort()[0] ?? null;
   const candidatas: (string | null)[] = [primeraVenta];
-  if (cohorte) {
-    candidatas.push(cohorte.fechaInicioVentas);
+  if (cohortes.length > 0) {
+    candidatas.push(...cohortes.map((cohorte) => cohorte.fechaInicioVentas));
   } else if (deLaVidaDelPrograma) {
     candidatas.push(deLaVidaDelPrograma.inicio, deLaVidaDelPrograma.primero ? diaDeCalendario(deLaVidaDelPrograma.primero) : null);
   }
@@ -181,17 +202,16 @@ export function armarContextoDelFiltro(leido: {
 export async function contextoDelFiltro(
   db: Db,
   programId: string,
-  cohorte: typeof cohorts.$inferSelect | null,
+  cohortes: readonly CohorteConEstado[],
   hoy: string,
 ): Promise<ContextoDelFiltro> {
   // Las consultas son independientes entre sí: arrancan juntas (un viaje a la base, no tres en serie).
-  const [ventas, cohortesDelPrograma, deLaVidaDelPrograma] = await Promise.all([
-    ventasDelFiltro(db, programId, cohorte?.id ?? null, hoy),
-    cohorte ? cohortesDelHub(db, programId) : Promise.resolve(null),
-    cohorte
+  const [ventas, delPrograma, deLaVidaDelPrograma] = await Promise.all([
+    ventasDelFiltro(db, programId, filtroDeCohortes(cohortes.map((c) => c.id)), hoy),
+    cohortes.length === 1 ? cohortesDelHub(db, programId) : Promise.resolve([]),
+    cohortes.length > 0
       ? Promise.resolve(null)
       : iniciosDeLaVidaDeProgramas(db, [programId]).then(([deLaVida]) => deLaVida),
   ]);
-  const anterior = cohorte && cohortesDelPrograma ? ventanasAnterioresEn(cohortesDelPrograma, cohorte.id).anterior : null;
-  return armarContextoDelFiltro({ cohorte, ventas, anterior, deLaVidaDelPrograma });
+  return armarContextoDelFiltro({ cohortes, delPrograma, ventas, deLaVidaDelPrograma });
 }

@@ -170,7 +170,7 @@ describe("GET /p/[programa]/calls/grain.csv", () => {
     await crearLlamada({ nombre: "Ana A", correo: "ana-a@example.test", ownerUserId: closerPropio, linkGrain: null });
     await crearLlamada({ nombre: "Ana No show", correo: "ana-no@example.test", ownerUserId: closerPropio, resultado: "no_show" });
     await crearLlamada({ nombre: "Ana Vieja", correo: "ana-vieja@example.test", ownerUserId: closerPropio, fecha: "2026-10-01T15:00:00Z" });
-    const query = `?resultado=show&fecha=agenda&cohorte=${cohortId}&desde=2026-10-10&hasta=2026-10-16&q=Ana&orden=nombre%3Aasc`;
+    const query = `?resultado=show&cohorte=${cohortId}&periodo=custom&a_desde=2026-10-10&a_hasta=2026-10-16&q=Ana&orden=nombre%3Aasc`;
     const parametros = new URL(`https://crm.example/${query}`).searchParams;
     const alcance = { tipo: "todos" as const };
     const filtro = await filtroDeLlamadasDesdeUrl(db, programId, alcance, parametros);

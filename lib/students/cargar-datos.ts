@@ -28,7 +28,7 @@ export async function cargarDatosDeStudents(db: Db, entrada: { programId: string
   });
   const filasCandidatas = await studentsDelPrograma(db, entrada.programId, resuelto.filtro);
   const pagos = await pagosDeStudents(db, entrada.programId, filasCandidatas.map((fila) => fila.dealId));
-  const filtraSku = resuelto.filtro.cicloId || resuelto.filtro.nombreSku || resuelto.filtro.skuId;
+  const filtraSku = resuelto.filtro.cicloId != null || resuelto.filtro.nombreSku || resuelto.filtro.skuId;
   const filas = filtraSku ? filasCandidatas.filter((fila) => pagos.get(fila.dealId)?.lineas.some((linea) =>
     lineaVendidaCasaFiltro(linea, resuelto.filtro))) : filasCandidatas;
   const fechas = trmDeCadaPago

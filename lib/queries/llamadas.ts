@@ -5,7 +5,8 @@ import type { EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import { llamadaVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { vigente } from "@/lib/queries/vigente";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { dealEnCiclo, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
+import { cohortesDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { z } from "zod";
 import { hoyEnBogota } from "@/lib/format";
 import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
@@ -26,8 +27,8 @@ export const ORDENES_LLAMADAS = [
 
 export type OrdenLlamadas = (typeof ORDENES_LLAMADAS)[number]["value"];
 
-const FECHAS_LLAMADAS = ["llamada", "agenda"] as const;
-export type FechaLlamadas = (typeof FECHAS_LLAMADAS)[number];
+/** Calls filtra por UN solo día: el de la llamada (`fechaDeLaLlamada`). */
+const FECHAS_LLAMADAS = ["llamada"] as const;
 
 const ORDEN_LLAMADAS_POR_DEFECTO: OrdenLlamadas = "llamada:desc";
 
@@ -39,8 +40,7 @@ export type FiltroLlamadas = {
   resultado?: (typeof calls.$inferSelect)["resultado"] | null;
   desde?: string | null;
   hasta?: string | null;
-  fecha?: FechaLlamadas;
-  cohortId?: string | null;
+  cohortId?: FiltroDeCohorte;
   /**
    * Los leads que casan con la búsqueda (`leadsQueCasan`): si es un `Set`, solo pasan las
    * llamadas cuyo deal tiene un lead ahí (las sin deal quedan fuera al buscar); `null` =
@@ -71,7 +71,7 @@ export async function filtroDeLlamadasDesdeUrl(
   alcance: AlcanceDeals,
   parametros: ParametrosDeLlamadas,
   hoy: string = hoyEnBogota(),
-): Promise<FiltroLlamadas & { orden: OrdenLlamadas; fecha: FechaLlamadas; filtroDeFecha: FiltroDeFecha<FechaLlamadas> | null }> {
+): Promise<FiltroLlamadas & { orden: OrdenLlamadas; filtroDeFecha: FiltroDeFecha<(typeof FECHAS_LLAMADAS)[number]> | null }> {
   const resultado = valorDeParametro(parametros, "resultado");
   const ordenValues = ORDENES_LLAMADAS.map((opcion) => opcion.value) as [
     OrdenLlamadas,
@@ -81,23 +81,20 @@ export async function filtroDeLlamadasDesdeUrl(
     .enum(ordenValues)
     .catch(ORDEN_LLAMADAS_POR_DEFECTO)
     .parse(valorDeParametro(parametros, "orden"));
-  // La fecha es campo + periodo, como en Leads y Deals (ticket 360): `fecha=agenda&periodo=...`.
+  // La fecha es un periodo sobre el día de la llamada; un `fecha=agenda` de un enlace viejo cae a ese mismo campo.
   const conGet = parametros as URLSearchParams;
   const registro: Record<string, unknown> = typeof conGet.entries === "function"
     ? Object.fromEntries(conGet.entries())
     : (parametros as Record<string, unknown>);
-  // `desde`/`hasta` sueltos son la clave de antes del 360: un enlace viejo sigue acotando, sobre el
-  // campo que traiga (`fecha=agenda`) o la llamada, y pasa a ser un periodo a medida.
+  // `desde`/`hasta` sueltos son la clave de antes del 360: un enlace viejo sigue acotando y pasa a ser un periodo a medida.
   const desdeViejo = valorDeParametro(parametros, "desde") || null;
   const hastaViejo = valorDeParametro(parametros, "hasta") || null;
   const esViejo = (desdeViejo || hastaViejo) && registro.periodo === undefined;
-  const campoViejo = FECHAS_LLAMADAS.find((c) => c === valorDeParametro(parametros, "fecha")) ?? "llamada";
   const filtroDeFecha = esViejo
     ? desdeViejo && hastaViejo
-      ? filtroDeFechaDeLaUrl({ fecha: campoViejo, periodo: "custom", a_desde: desdeViejo, a_hasta: hastaViejo }, FECHAS_LLAMADAS, hoy)
+      ? filtroDeFechaDeLaUrl({ periodo: "custom", a_desde: desdeViejo, a_hasta: hastaViejo }, FECHAS_LLAMADAS, hoy)
       : null
     : filtroDeFechaDeLaUrl(registro, FECHAS_LLAMADAS, hoy);
-  const fecha: FechaLlamadas = esViejo ? campoViejo : filtroDeFecha?.campo ?? "llamada";
   const leadsCasan = await leadsQueCasan(db, programId, valorDeParametro(parametros, "q") ?? "");
 
   return {
@@ -107,9 +104,8 @@ export async function filtroDeLlamadasDesdeUrl(
       : null,
     desde: esViejo ? desdeViejo : filtroDeFecha?.periodo.a.desde ?? null,
     hasta: esViejo ? hastaViejo : filtroDeFecha?.periodo.a.hasta ?? null,
-    fecha,
     filtroDeFecha,
-    cohortId: valorDeParametro(parametros, "cohorte") || null,
+    cohortId: cohortesDeLaUrl(valorDeParametro(parametros, "cohorte")),
     leadsCasan,
     orden,
   };
@@ -181,7 +177,7 @@ export async function llamadasDelPrograma(
     .where(and(
       eq(calls.programId, programId),
       isNotNull(calls.dealId),
-      filtros.cohortId ? dealEnCiclo(db, filtros.cohortId) : undefined,
+      filtros.cohortId != null ? dealEnCiclo(db, filtros.cohortId) : undefined,
       vigente(calls),
     ));
 
@@ -192,9 +188,7 @@ export async function llamadasDelPrograma(
     .filter((f) => !filtros.closerUserId || f.closerUserId === filtros.closerUserId)
     .filter((f) => !filtros.resultado || f.resultado === filtros.resultado)
     .filter((f) => {
-      // Para traslados desde Sheets, `createdAt` es el traslado y no la agenda original.
-      // Es una limitación aceptada del filtro "Agendada" (ticket 277).
-      const fecha = filtros.fecha === "agenda" ? f.createdAt : fechaDeLaLlamada(f);
+      const fecha = fechaDeLaLlamada(f);
       if (!fecha) return !filtros.desde && !filtros.hasta;
       const dia = diaDeCalendario(fecha);
       return (!filtros.desde || dia >= filtros.desde) && (!filtros.hasta || dia <= filtros.hasta);

@@ -48,7 +48,8 @@ import { proximoContactoVencido } from "@/lib/deals/proximo-contacto";
 import { redondearUsd } from "@/lib/dinero";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
 import { nombreDelSku, opcionesDeSkuYCiclo } from "@/lib/queries/opciones-de-sku";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { cohortesDelFiltro, dealEnCiclo, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
+import { cohortesDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { sinTildesSql } from "@/lib/busqueda-sin-tildes";
 import { TARJETAS_POR_PAGINA_DE_COLUMNA } from "@/lib/deals/tablero-por-columna";
@@ -265,8 +266,8 @@ export interface FiltrosKanban {
   q?: string;
   /** Dueno del deal (`owner_user_id`). */
   ownerUserId?: string | null;
-  /** Cohorte de origen del deal (`cohort_id`). */
-  cohorteId?: string | null;
+  /** Las cohortes del filtro: el deal pertenece si está en alguna (`dealEnCiclo`, ADR 0147). */
+  cohorteId?: FiltroDeCohorte;
   sku?: string;
   nombreSku?: string;
   /** Canal del envio de origen del deal: `utm_source|utm_medium` (par exacto, ADR 0060). */
@@ -323,7 +324,7 @@ const PERIODOS_DE_FILTRO_KANBAN = [...Object.keys(atajosDePeriodo) as AtajoDePer
 export const camposDeFiltrosKanban = {
   q: z.string().max(300).optional(),
   closer: z.string().max(300).optional(),
-  cohorte: z.string().max(300).optional(),
+  cohorte: z.string().max(400).optional().describe("Una o varias cohortes separadas por coma, por código (C3) o identificador opaco; «todas» no filtra. Con varias, entra el deal que está en alguna."),
   sku: z.string().max(300).optional(),
   nombre_sku: z.string().max(300).optional(),
   canal: z.string().max(300).optional(),
@@ -457,11 +458,10 @@ export function parsearFiltros(
   const antiguedad = antiguedadCruda != null && /^\d+$/.test(antiguedadCruda) ? Number(antiguedadCruda) : null;
   const orden = ordenSchema.safeParse({ campo: texto(busqueda.orden), sentido: texto(busqueda.sentido) });
   const tag = tagSchema.safeParse(texto(busqueda.tag));
-  const cohorte = texto(busqueda.cohorte);
   return {
     q: texto(busqueda.q),
     ownerUserId: texto(busqueda.closer) ?? null,
-    cohorteId: cohorte === "todas" ? null : cohorte ?? null,
+    cohorteId: cohortesDeLaUrl(busqueda.cohorte),
     sku: texto(busqueda.sku),
     nombreSku: texto(busqueda.nombre_sku),
     canal: texto(busqueda.canal) ?? null,
@@ -806,7 +806,7 @@ async function filasOrdenadasDelTablero(
     leadsCasan === null ? undefined : leadsCasan.size > 0 ? inArray(deals.leadId, [...leadsCasan]) : sql`false`,
   );
   const delTablero = and(
-    filtrosVisibles.cohorteId ? dealEnCiclo(db, filtrosVisibles.cohorteId) : undefined,
+    filtrosVisibles.cohorteId != null ? dealEnCiclo(db, filtrosVisibles.cohorteId) : undefined,
     inArray(deals.etapa, universo.tipo === "columna" ? [universo.clave] : [...columnas]),
   );
   const ordenColumna = sql<number>`case ${sql.join(columnas.map((clave, indice) => sql`when ${deals.etapa} = ${clave} then ${indice}`), sql.raw(" "))} else ${columnas.length} end`;
@@ -1008,7 +1008,8 @@ function compararTarjetas(
 /** `true` si la tarjeta pasa todos los filtros dados. */
 function pasaFiltros(t: TarjetaDeal, f: FiltrosDeEntradaKanban): boolean {
   if (f.ownerUserId && t.ownerUserId !== f.ownerUserId) return false;
-  if (f.cohorteId && t.cohortId !== f.cohorteId && !t.ciclosIds.includes(f.cohorteId)) return false;
+  const cohortes = cohortesDelFiltro(f.cohorteId);
+  if (cohortes.length > 0 && !cohortes.some((id) => t.cohortId === id || t.ciclosIds.includes(id))) return false;
   if (f.canal && canalDeLead(t.utmSource, t.utmMedium) !== f.canal) return false;
   if (f.antiguedadMinima != null && t.diasEnEtapa < f.antiguedadMinima) return false;
   if (f.leadQuality && t.leadQuality !== f.leadQuality) return false;

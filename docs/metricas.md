@@ -20,7 +20,7 @@
 | Toda razón con su cobertura | Una tasa, un costo o un ROAS dice sobre qué base se midió y qué falta; con medio dato la pantalla dice "parcial" o "—" (ADR 0115 N3) | el tipo de la razón (ticket 351) |
 | «Closer» tiene tres criterios | Llamadas, shows y agendas: **quien tomó la llamada**; ventas, vendido, recaudado, por cobrar y comisión: **el dueño del deal**; caja: **quien registró el abono**. Cada ficha lo declara (`criterioDeCloser`) y el comparativo lo dice. `embudoPorCloser` y `embudoDelRango` comparten los conteos de llamadas | `conteosDeLlamadas` en `lib/queries/dashboard.ts`; `tests/closer-una-pregunta.test.ts` |
 | Una cohorte vende por vez | Las ventanas de venta de dos cohortes del mismo programa no comparten ningún día (cierre inclusive); la base lo exige con `cohorts_sin_solape_de_ventas` (ADR 0123). Una venta cae en cada ciclo del deal (su cohorte derivada y los ciclos de sus SKUs, `dealEnCiclo`, ADR 0147), nunca por fecha | `EXCLUDE` en `cohorts`; `tests/cohortes-sin-solape.test.ts` |
-| Periodo y cohorte son dos filtros | El **Periodo** (un atajo, un rango o **un mes concreto `AAAA-MM`**, del día 1 al último día del mes en Bogotá, ticket 400) filtra cada hecho por SU ancla de fecha (envío, agenda, cita, venta, abono); la **Cohorte** filtra por los ciclos del deal (`dealEnCiclo`: su cohorte derivada o un SKU vigente de ese ciclo, ADR 0147) en todos los hechos, salvo el dinero: SKUs vendidos, Vendido, Recaudado, Por cobrar y Entró a caja cuentan solo las líneas de SKUs de ese ciclo y los abonos de esas líneas (`lineasDelFiltro`, 512). Un deal con Virtual C3 y Virtual C4 es una venta en las dos, pero a C4 solo le aporta el dinero de su línea C4. Los filtros de SKU siguen la misma regla; los dos se cruzan con Y. "Todas" + "Desde el inicio" es la historia del programa, y un id de otro programa se ignora. Un cruce vacío se dice ("C3 no tuvo actividad en octubre"), no se pinta en ceros (ADR 0115 N5, ticket 377) | `filtroCaja`, `filtroLlamadas`, `filtroCierres`, `filtroLeads` y hermanos en `lib/queries/metricas-filtros.ts` (UN `cohorteId` en el `Alcance`); `cohorteDelHub` en `lib/queries/cohorte-del-hub.ts`; `tests/filtros-del-hub.test.ts` |
+| Periodo y cohorte son dos filtros | El **Periodo** (un atajo, un rango o **un mes concreto `AAAA-MM`**, del día 1 al último día del mes en Bogotá, ticket 400) filtra cada hecho por SU ancla de fecha (envío, agenda, cita, venta, abono); la **Cohorte** filtra por los ciclos del deal (`dealEnCiclo`: su cohorte derivada o un SKU vigente de ese ciclo, ADR 0147) en todos los hechos, y acepta varias (`?cohorte=<id>,<id>`: basta con estar en una, y el que está en dos cuenta una vez, ADR 0156), salvo el dinero: SKUs vendidos, Vendido, Recaudado, Por cobrar y Entró a caja cuentan solo las líneas de SKUs de ese ciclo y los abonos de esas líneas (`lineasDelFiltro`, 512). Un deal con Virtual C3 y Virtual C4 es una venta en las dos, pero a C4 solo le aporta el dinero de su línea C4. Los filtros de SKU siguen la misma regla; los dos se cruzan con Y. "Todas" + "Desde el inicio" es la historia del programa, y un id de otro programa se ignora. Un cruce vacío se dice ("No hubo actividad en octubre en C3"), no se pinta en ceros (ADR 0115 N5, ticket 377) | `filtroCaja`, `filtroLlamadas`, `filtroCierres`, `filtroLeads` y hermanos en `lib/queries/metricas-filtros.ts` (UN `cohorteId` en el `Alcance`); `cohorteDelHub` en `lib/queries/cohorte-del-hub.ts`; `tests/filtros-del-hub.test.ts` |
 | Un solo filtro por pantalla | Sin cohorte pedida no se filtra por cohorte: la activa solo pone las fechas de «Desde el inicio» y los objetivos. Programa, cohorte y SKU viajan juntos a cada lectura de deals del Hub (`FiltroDeDeals`), así la cifra y su lista son la misma población (ADR 0155) | `delFiltroDeDeals` en `lib/queries/metricas-filtros.ts`; `tests/filtros-sku-hub.test.ts` |
 | Un nombre por concepto | El rótulo de cada métrica sale de un solo vocabulario, el de `overview.md` §11 (ADR 0115 N4) | guardián de rótulos (ticket 357) |
 
@@ -101,8 +101,8 @@ Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o l�
 - **Cuenta:** deals vigentes, **sin cortesía**, que están **hoy** en **Abonado o Completo** (DA-1, Mani, 3-nov). Un
   deal es una venta una sola vez. La etapa actual la pregunta `etapaVendida()` (SQL) o `esEtapaVendida` (memoria):
   nadie más escribe esa lista (guardián).
-- **Fecha:** el **primer** día en que entró a una etapa vendida (Bogotá). La reversa de una venta (anular el
-  abono que la vendió, ticket 200) la saca.
+- **Fecha:** el día de su **primer abono vigente** (ADR 0136); sin abonos, el primer día en que entró a una etapa vendida
+  (Bogotá). La reversa de una venta (anular el abono que la vendió, ticket 200) la saca.
 - **Función:** `ventasConDiaEn` en `lib/queries/metricas-filtros.ts` (la única consulta, 392) y
   `lib/queries/hechos/venta.ts`; la de la cohorte entera, `ventasDeLaCohorte`. Los demás recorridos la importan:
   `idsDeVentasEn` (solo los deals, para `filtroCierres`, caja del día y ventas por closer), `ventasDelAlcance` (la serie
@@ -189,6 +189,43 @@ Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o l�
   - **Lo que no se sabe:** de dónde sale el enlace `utm_source=direct&utm_medium=organic&utm_campaign=direct` (10
     agendas). Si está dentro del recorrido de un anuncio (una landing, un mensaje automático), esas agendas son de
     pauta y se están perdiendo; se le preguntó a Pauta (15-oct).
+
+### 1.10 Casos borde: qué cuenta cada cifra
+
+Ninguna consulta mira cómo nació la cita (Calendly, creada a mano o reagendada desde el CRM): toda fila vigente de `calls` entra.
+«Persona» es un deal. Las tasas son % de show y % de cierre por persona (`lib/queries/tasas-del-grupo.ts`, ADR 0079).
+
+| La cita… | Agendadas (día en que se creó) | Citas (día de la cita) | Realizadas | Tasas por persona |
+|---|---|---|---|---|
+| se marcó show, compromiso de pago, cerrada o perdida | sí | sí | sí | suma en asistieron y en el total |
+| no show | sí | sí | no | solo en el total |
+| cancelada | sí | no, se informa aparte | no | solo en el total |
+| reagendada (la vieja) | sí | no, se informa aparte | no | no: la representa la nueva |
+| reagendada (la nueva) | sí, el día en que se reagendó | sí, en su propio día | según su resultado | según su resultado |
+| todavía no es su hora | sí | sí, «por venir» | no | no |
+| ya pasó y nadie la marcó | sí | sí, «sin resultado» | no | fuera del total; baja la cobertura y con más de 10 % la tasa dice «parcial» |
+| no tiene deal (suelta) | sí | sí, salvo con filtro de cohorte o SKU | según su resultado | no |
+| es de un deal de cortesía | sí | sí | según su resultado | no |
+| se marcó show antes de su hora | sí | sí | sí | no, hasta que llegue su hora |
+| está anulada, o su deal lo está | no | no | no | no |
+| es la segunda del mismo deal en el periodo | sí, otra | sí, otra | según su resultado | la persona cuenta una vez; su closer es quien tomó el último show |
+| su deal tiene SKUs de C3 y de C4 | una vez sin filtro o con las dos; también con cada una | igual | igual | igual |
+
+| La venta… | Ventas | Vendido, Recaudado, Por cobrar | Entró a caja |
+|---|---|---|---|
+| tiene abonos | el día de su primer abono vigente, aunque sea anterior al deal | cada línea, el día de su primer abono (o el de la venta) | cada abono, el día de su fecha |
+| está en Abonado o Completo sin abonos | el día en que entró a esa etapa | solo las líneas con cupo | nada |
+| tiene dos SKUs | una | las dos líneas | los abonos de las dos |
+| tiene dos SKUs y se filtra por la cohorte de uno | una | solo la línea de esa cohorte | solo los abonos de esa línea |
+| se capturó semanas después del pago | en el periodo del pago | igual | en el periodo del pago |
+| perdió su único abono (se anuló) | no; la etapa se devuelve | no | no |
+| pasó de Abonado a Cierre Perdido | no, y sale también del mes en que se vendió | no | sí: la plata entró |
+| es cortesía | no | no | nada: no tiene pagos |
+| tiene un abono en COP | sí | queda fuera de Recaudado y Por cobrar, y se avisa | aparte, en su moneda |
+| se pagó de más | sí | el exceso se muestra aparte, no resta deuda de otra venta | completo |
+
+**Closer, con tres criterios:** citas y realizadas, quien tomó la llamada; ventas y dinero vendido, el dueño del deal; caja, quien
+registró el abono. Con filtro de closer, Agendadas no responde: una reserva no es de nadie todavía (`filtroAgendasCreadas`).
 
 ## 2. El origen: a qué área pertenece cada cosa
 

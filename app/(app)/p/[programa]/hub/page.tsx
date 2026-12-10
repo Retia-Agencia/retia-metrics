@@ -22,11 +22,12 @@ import { sincronizarPautaDesdeElHub } from "@/lib/pauta/dia-en-curso";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import { parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
-import { cohorteDeLaUrl, TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
+import { cohorteDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { filtrosDeSkuDeLaUrl, opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { armarDatosDeObjetivos } from "@/lib/queries/objetivos";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
+import { cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 
 export const dynamic = "force-dynamic";
 
@@ -185,7 +186,7 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
                 claveCloser={contexto.claveCloser}
                 closers={closersDelFiltro}
                 filtraCloser={veEquipo}
-                cohorte={conFiltroDeCohorte ? { valor: cohorteId ?? TODAS_LAS_COHORTES, opciones } : undefined}
+                cohorte={conFiltroDeCohorte ? { valor: cohortesDelFiltro(cohorteId), opciones } : undefined}
                 nombreDelInicio={cohorteId === null && elegida ? `Desde el inicio de ${elegida.codigo}` : undefined}
                 sku={conFiltroDeCohorte ? { valor: contexto.filtrosDeSku, opciones: opcionesDeSku } : undefined}
                 corte={seccion === "pauta" ? { opciones: opcionesDeCorte, elegido: corte } : undefined}

@@ -152,7 +152,7 @@ describe("llamadasDelPrograma", () => {
     expect(filas.map((fila) => fila.callId)).toEqual([llamadaComoCloser]);
   });
 
-  it("elige llamada o agenda, cae a llamada ante un valor desconocido y ordena por la fecha elegida", async () => {
+  it("filtra por el día de la llamada (no el de la agenda), acepta un periodo sin `fecha` y ordena por la llamada", async () => {
     await db.update(calls).set({
       createdAt: new Date("2026-10-02T10:00:00-05:00"),
       fechaAgenda: new Date("2026-10-06T10:00:00-05:00"),
@@ -160,28 +160,19 @@ describe("llamadasDelPrograma", () => {
     }).where(eq(calls.id, llamadaDealPropio));
 
     const alcance = { tipo: "todos" as const };
-    const llamada = await filtroDeLlamadasDesdeUrl(db, programId, alcance, {
+    const delDia = await filtroDeLlamadasDesdeUrl(db, programId, alcance, {
       fecha: "desconocida",
-      desde: "2026-10-09",
-      hasta: "2026-10-09",
+      periodo: "custom",
+      a_desde: "2026-10-09",
+      a_hasta: "2026-10-09",
     });
-    expect(llamada.fecha).toBe("llamada");
-    expect((await llamadasDelPrograma(db, programId, alcance, llamada)).map((fila) => fila.callId))
+    expect((await llamadasDelPrograma(db, programId, alcance, delDia)).map((fila) => fila.callId))
       .toContain(llamadaDealPropio);
 
-    const diaOriginal = await llamadasDelPrograma(db, programId, alcance, {
-      fecha: "llamada",
-      desde: "2026-10-06",
-      hasta: "2026-10-06",
-    });
-    expect(diaOriginal.map((fila) => fila.callId)).not.toContain(llamadaDealPropio);
-
-    const agenda = await llamadasDelPrograma(db, programId, alcance, {
-      fecha: "agenda",
-      desde: "2026-10-02",
-      hasta: "2026-10-02",
-    });
-    expect(agenda.map((fila) => fila.callId)).toContain(llamadaDealPropio);
+    for (const dia of ["2026-10-06", "2026-10-02"]) {
+      const otroDia = await llamadasDelPrograma(db, programId, alcance, { desde: dia, hasta: dia });
+      expect(otroDia.map((fila) => fila.callId)).not.toContain(llamadaDealPropio);
+    }
 
     await db.update(calls).set({
       fechaAgenda: new Date("2026-10-05T10:00:00-05:00"),
@@ -203,6 +194,28 @@ describe("llamadasDelPrograma", () => {
     await expect(
       llamadasDelPrograma(db, programId, alcance, { cohortId: cohorteOtroProgramaId }),
     ).resolves.toEqual([]);
+  });
+
+  // falla si elegir varias cohortes deja de traer las llamadas de todas (o deja pasar las de una tercera).
+  it("con varias cohortes trae las llamadas de cualquiera de ellas y ninguna de otra", async () => {
+    const [c2, c3] = await insertarCiclosDePrueba(db, [
+      { programId, codigo: "C2", fechaInicioVentas: "2026-10-31", fechaCierreVentas: "2026-11-30" },
+      { programId, codigo: "C3", fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-31" },
+    ]);
+    const llamadaEn = async (cohortId: string, correo: string) => {
+      const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: correo, nombre: correo }).returning();
+      const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId, etapa: "agendado", ownerUserId: closer }).returning();
+      const [llamada] = await db.insert(calls).values({ programId, dealId: deal.id, closerUserId: closer, emailLead: correo, resultado: "show" }).returning();
+      return llamada.id;
+    };
+    const enC2 = await llamadaEn(c2.id, "c2@correo.co");
+    const enC3 = await llamadaEn(c3.id, "c3@correo.co");
+
+    const alcance = { tipo: "todos" as const };
+    const filtro = await filtroDeLlamadasDesdeUrl(db, programId, alcance, { cohorte: `${cohorteId},${c2.id}` });
+    const ids = (await llamadasDelPrograma(db, programId, alcance, filtro)).map((fila) => fila.callId);
+    expect(ids.sort()).toEqual([llamadaDealPropio, llamadaComoCloser, llamadaAjena, enC2].sort());
+    expect(ids).not.toContain(enC3);
   });
 
   it("mantiene las opciones de closer, incluidas las de llamadas sueltas", async () => {

@@ -37,11 +37,28 @@ function idsDeDealsConLineaEnCiclos(db: Db, cohorteIds: readonly string[], soloC
     ));
 }
 
-export function dealEnCiclo(db: Db, cohorteId: string, opciones: { soloCupo?: boolean } = {}) {
-  const conLinea = idsDeDealsConLineaEnCiclos(db, [cohorteId], opciones.soloCupo);
+/**
+ * El filtro de cohorte de cualquier lectura: una, varias (pertenece quien está en alguna) o `null` si no se filtra. Se
+ * arma con `filtroDeCohortes` (nunca una lista vacía ni de una) y quien compara ids lo abre con `cohortesDelFiltro`.
+ */
+export type FiltroDeCohorte = string | readonly string[] | null;
+
+export function filtroDeCohortes(ids: readonly string[]): FiltroDeCohorte {
+  const unicas = [...new Set(ids)];
+  return unicas.length > 1 ? unicas : unicas[0] ?? null;
+}
+
+export function cohortesDelFiltro(filtro: FiltroDeCohorte | undefined): readonly string[] {
+  if (filtro == null) return [];
+  return typeof filtro === "string" ? [filtro] : filtro;
+}
+
+export function dealEnCiclo(db: Db, filtro: NonNullable<FiltroDeCohorte>, opciones: { soloCupo?: boolean } = {}) {
+  const cohorteIds = [...cohortesDelFiltro(filtro)];
+  const conLinea = idsDeDealsConLineaEnCiclos(db, cohorteIds, opciones.soloCupo);
   const porDerivada = opciones.soloCupo
-    ? and(eq(deals.cohortId, cohorteId), sinLineasVigentes(db, DEAL_DE_LA_TABLA))
-    : eq(deals.cohortId, cohorteId);
+    ? and(inArray(deals.cohortId, cohorteIds), sinLineasVigentes(db, DEAL_DE_LA_TABLA))
+    : inArray(deals.cohortId, cohorteIds);
   return or(porDerivada, inArray(deals.id, conLinea))!;
 }
 

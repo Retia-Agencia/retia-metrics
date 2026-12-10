@@ -1,6 +1,7 @@
-import { and, eq, exists, min, not, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, eq, exists, inArray, min, not, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { QueryBuilder, type PgColumn } from "drizzle-orm/pg-core";
 import { cohorts, dealLineas, deals, programs, skus } from "@/lib/db/schema";
+import { cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 import { vigente } from "@/lib/queries/vigente";
 
 /**
@@ -78,26 +79,26 @@ const DEAL_DE_LA_TABLA: DealDeLaFilaParaClases = { id: deals.id, cohorteDerivada
  * Un deal sin ninguna línea vigente (legado, o al que le quitaron la última) usa el inicio del ciclo de su cohorte
  * derivada, que es la única pista que tiene: la misma regla de `dealEnCiclo` con `soloCupo` (ADR 0147).
  *
- * `cicloId` acota la respuesta a las líneas de ESE ciclo (la cartera filtrada por cohorte): un deal con Virtual C3 y
- * Virtual C4 mira C4 solo con su línea C4.
+ * `cicloId` acota la respuesta a las líneas de ESE ciclo, o de cualquiera de varios (la cartera filtrada por cohorte): un
+ * deal con Virtual C3 y Virtual C4 mira C4 solo con su línea C4.
  */
 export function inicioClasesDelDealSql(
   deal: DealDeLaFilaParaClases = DEAL_DE_LA_TABLA,
-  opciones: { cicloId?: string | null } = {},
+  opciones: { cicloId?: FiltroDeCohorte } = {},
 ): SQL<string | null> {
-  const { cicloId } = opciones;
+  const ciclos = [...cohortesDelFiltro(opciones.cicloId)];
   const deSusLineas = qb.select({ inicio: min(skus.fechaInicioClases) })
     .from(dealLineas)
     .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
     .where(and(
       eq(dealLineas.dealId, sql`${deal.id}`),
       vigente(dealLineas),
-      cicloId ? eq(skus.cohortId, cicloId) : undefined,
+      ciclos.length > 0 ? inArray(skus.cohortId, ciclos) : undefined,
     ));
   const tieneLineas = exists(qb.select({ uno: sql`1` }).from(dealLineas)
     .where(and(eq(dealLineas.dealId, sql`${deal.id}`), vigente(dealLineas))));
-  const deSuDerivada = cicloId
-    ? sql`case when ${deal.cohorteDerivada} = ${cicloId} then ${inicioClasesDelCicloSql(deal.cohorteDerivada)} end`
+  const deSuDerivada = ciclos.length > 0
+    ? sql`case when ${deal.cohorteDerivada} in (${sql.join(ciclos.map((ciclo) => sql`${ciclo}`), sql`, `)}) then ${inicioClasesDelCicloSql(deal.cohorteDerivada)} end`
     : inicioClasesDelCicloSql(deal.cohorteDerivada);
   return sql`coalesce((${deSusLineas}), case when ${not(tieneLineas)} then ${deSuDerivada} end)`
     .mapWith(skus.fechaInicioClases) as SQL<string | null>;

@@ -5,6 +5,7 @@ import type { EtapaDeal } from "@/lib/deals/etapas";
 import { etapaVendida } from "@/lib/queries/metricas-filtros";
 import { hoyEnBogota } from "@/lib/format";
 import { carteraVencida } from "@/lib/queries/cartera";
+import { cohortesDelFiltro, filtroDeCohortes, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 import { lineaDelFiltro } from "@/lib/queries/filtros-de-sku";
 import { saldosDeDeals, type SaldoDeDeal } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
@@ -39,7 +40,7 @@ export interface Estudiante {
 }
 
 export interface FiltroSkuStudents {
-  cicloId?: string | null;
+  cicloId?: FiltroDeCohorte;
   nombreSku?: string | null;
   skuId?: string | null;
 }
@@ -53,7 +54,8 @@ export function lineaVendidaCasaFiltro(
 }
 
 export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSkuStudents = {}): Promise<Estudiante[]> {
-  const filtraLineas = filtro.cicloId || filtro.nombreSku || filtro.skuId;
+  const ciclos = cohortesDelFiltro(filtro.cicloId);
+  const filtraLineas = ciclos.length > 0 || filtro.nombreSku || filtro.skuId;
   const dealsConLinea = filtraLineas
     ? db.select({ dealId: dealLineas.dealId })
       .from(dealLineas)
@@ -61,7 +63,7 @@ export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSku
       .where(and(
         eq(dealLineas.programId, programId),
         vigente(dealLineas),
-        filtro.cicloId ? eq(skus.cohortId, filtro.cicloId) : undefined,
+        ciclos.length > 0 ? inArray(skus.cohortId, [...ciclos]) : undefined,
         filtro.nombreSku ? eq(skus.slug, filtro.nombreSku) : undefined,
         filtro.skuId ? eq(skus.id, filtro.skuId) : undefined,
       ))
@@ -106,8 +108,8 @@ export interface FilaStudents extends Estudiante {
 }
 
 export interface FiltroStudents {
-  /** Nulo = todos los SKU y ciclos del programa. */
-  cicloId?: string | null;
+  /** Nulo = todos los SKU y ciclos del programa; con varios, la línea es de alguno. */
+  cicloId?: FiltroDeCohorte;
   nombreSku?: string | null;
   skuId?: string | null;
   onboarded?: OnboardingStudents | null;
@@ -161,20 +163,19 @@ export function resolverFiltroStudents<T extends CohorteParaFiltroStudents>(args
   orden?: string;
   leadsCasan?: Set<string> | null;
 }) {
-  const valorCiclo = args.ciclo ?? args.cohorte;
-  const cohorte = valorCiclo === "todas" || valorCiclo == null
-    ? null
-    : (args.cohortes.find((c) => c.id === valorCiclo) ?? null);
+  const pedidas = (args.ciclo ?? args.cohorte ?? "").split(",");
+  // Un id que no es del programa no filtra: como `todas`, deja pasar todo.
+  const cohortes = args.cohortes.filter((c) => pedidas.includes(c.id));
   const onboarding = ONBOARDING_STUDENTS.find((valor) => valor === args.onboarding) ?? null;
   const skuId = args.opcionesSku ? args.opcionesSku.find((sku) => sku.id === args.sku)?.id ?? null : args.sku ?? null;
   const nombreSku = args.opcionesSku ? args.opcionesSku.find((sku) => sku.slug === args.nombreSku)?.slug ?? null : args.nombreSku ?? null;
   const orden = ORDENES_STUDENTS.find((opcion) => opcion.value === args.orden)?.value
     ?? ORDEN_STUDENTS_POR_DEFECTO;
   return {
-    cohorte,
+    cohortes,
     orden,
     filtro: {
-      cicloId: cohorte?.id ?? null,
+      cicloId: filtroDeCohortes(cohortes.map((c) => c.id)),
       nombreSku,
       skuId,
       onboarded: onboarding,

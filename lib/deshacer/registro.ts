@@ -5,7 +5,7 @@ import type { ActorDeDeal } from "@/lib/deals/permiso";
 import { editarConRastro, type Contexto } from "@/lib/crm/rastro";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { and, eq } from "drizzle-orm";
-import { cambiarDuenoDeal } from "@/lib/deals/cambiar-dueno";
+import { cambiarDuenoDeal, pasarCitasPendientes } from "@/lib/deals/cambiar-dueno";
 import { exigirFechaLimiteValida } from "@/lib/deals/pago";
 import { corregirResultado, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
@@ -84,6 +84,16 @@ const restaurarDueno: ReglaDeCampo = {
       reversionId,
       origen: contexto.origen,
     });
+    if (valorAnterior !== null) {
+      await pasarCitasPendientes(tx, {
+        dealId: registroId,
+        closerNuevo: valorAnterior,
+        actorId: actor.userId,
+        etiqueta: registroId,
+        reversionId,
+        origen: contexto.origen,
+      });
+    }
   },
 };
 

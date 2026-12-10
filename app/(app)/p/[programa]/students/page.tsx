@@ -26,6 +26,7 @@ import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
 import { PagosDeStudentCelda } from "@/components/deals/pagos-de-student";
 import { copDeAbono, resumenMonetarioDeLinea, type VistaMonedaStudents } from "@/lib/students/moneda";
 import { lineasDeStudents } from "@/lib/students/lineas-de-students";
+import { cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 import { totalesDeStudents } from "@/lib/queries/estudiantes-totales";
 import { Pestanas } from "@/components/layout/pestanas";
 
@@ -80,10 +81,10 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
   const filasPorSku = lineasDeStudents(filas, pagos, filtro);
   const filtrosStudents: FiltroDeclarado[] = [
     {
-      tipo: "select",
+      tipo: "varias",
       nombre: "cohorte",
-      etiqueta: "Ciclo",
-      todos: "Todos los ciclos",
+      etiqueta: "Cohorte",
+      todos: "Todas",
       valorTodos: "todas",
       opciones: ciclos.map((c) => ({ value: c.id, label: c.codigo })),
     },
@@ -107,7 +108,8 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
   ];
   const skuElegido = catalogoSku.find((sku) => sku.id === filtro.skuId);
   const nombreElegido = catalogoSku.find((sku) => sku.slug === filtro.nombreSku)?.nombre;
-  const cicloElegido = ciclos.find((ciclo) => ciclo.id === filtro.cicloId)?.codigo;
+  const cohortesElegidas = cohortesDelFiltro(filtro.cicloId);
+  const cicloElegido = cohortesElegidas.length > 0 ? ciclos.filter((ciclo) => cohortesElegidas.includes(ciclo.id)).map((ciclo) => ciclo.codigo).join(" + ") : undefined;
   const partesTitulo = [skuElegido?.nombre ?? nombreElegido, skuElegido?.cicloCodigo ?? cicloElegido].filter(Boolean);
   const titulo = partesTitulo.length > 0 ? partesTitulo.join(" · ") : "Todos los students";
   const lineasVisibles = filasPorSku.flatMap(({ student, linea }) => linea ? [{ ...linea, dealId: student.dealId }] : []);
@@ -190,7 +192,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                     <th className="px-2 py-1.5 font-medium">Cédula</th>
                     <th className="px-2 py-1.5 font-medium">Onboarding</th>
                     <th className="px-2 py-1.5 font-medium">Etapa</th>
-                    <th className="px-2 py-1.5 font-medium">Ciclo</th>
+                    <th className="px-2 py-1.5 font-medium">Cohorte</th>
                     <th className="px-2 py-1.5 font-medium">Closer</th>
                     <th className="px-2 py-1.5 font-medium">Saldo</th>
                     <th className="px-2 py-1.5 font-medium">Pagos</th>
@@ -243,7 +245,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                           <Badge variant={TONO_DE_ETAPA[f.etapa]}>{NOMBRE_DE_ETAPA[f.etapa]}</Badge>
                         </CeldaDeal>
                       </td>
-                      <td><CeldaDeal href={hrefDeal}>{linea?.cicloCodigo ?? "Sin ciclo"}</CeldaDeal></td>
+                      <td><CeldaDeal href={hrefDeal}>{linea?.cicloCodigo ?? "Sin cohorte"}</CeldaDeal></td>
                       <td>
                         <CeldaDeal href={hrefDeal}>{f.ownerNombre ?? (f.ownerUserId ? "Closer sin nombre" : "Sin dueño")}</CeldaDeal>
                       </td>

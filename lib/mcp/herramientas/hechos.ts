@@ -74,7 +74,7 @@ async function resolverFiltros(
       const resueltos = await Promise.all(valores.filter((v): v is string => v !== null).map((valor) => resolverCohorte(contexto.db, programa.id, programa.nombre, valor)));
       const todas = resueltos.some((filtro) => filtro.id === null);
       if (todas && valores.length > 1) throw new ErrorDeApp("todas no se combina con otras cohortes", 422);
-      if (!todas) filtros.cohorte = [...resueltos.map((filtro) => filtro.id), ...(valores.includes(null) ? [null] : [])];
+      if (!todas) filtros.cohorte = [...resueltos.flatMap((filtro) => filtro.id!.split(",")), ...(valores.includes(null) ? [null] : [])];
       aplicados.push(...resueltos);
       if (valores.includes(null)) aplicados.push({ campo: "cohorte", id: null, nombre: "Sin cohorte", origen: "pedido" });
     } else {

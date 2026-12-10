@@ -22,6 +22,7 @@ import {
 } from "@/lib/queries/hechos/pauta-semanal";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { UNIVERSO_PAUTA, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
+import { cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 const NOMBRE_DE_BLOQUE = { general: "General", comercial: "Comercial", trafico: "Tráfico" } as const;
 
@@ -52,7 +53,7 @@ interface PropsTabla {
   rango: { desde: string; hasta: string };
   origen: string;
   hoy: string;
-  cohorteId: string | null;
+  cohorteId: FiltroDeCohorte;
   corte?: CorteResuelto | null;
   /** Las listas que la sesión abre (la reja de la página de lista): solo esas celdas traen su evidencia. */
   listasQueAbre?: readonly Metrica[];
@@ -109,7 +110,7 @@ export function TablaSemanalDePauta(p: PropsTabla): JSX.Element {
     });
   };
   const paramsCsv = new URLSearchParams({ a_desde: p.rango.desde, a_hasta: p.rango.hasta });
-  if (p.cohorteId) paramsCsv.set("cohorte", p.cohorteId);
+  if (p.cohorteId) paramsCsv.set("cohorte", cohortesDelFiltro(p.cohorteId).join(","));
   if (paso === "dia") paramsCsv.set("tabla", "dia");
   if (p.porCuenta) paramsCsv.set("por_cuenta", "1");
   if (p.corte) {
