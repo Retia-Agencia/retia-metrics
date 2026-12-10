@@ -30,7 +30,7 @@ describe("contrato de seguridad del dominio MCP", () => {
     expect(fuente).toContain("herramienta.salida.safeParse(estructurado)");
   });
 
-  it("ningún archivo de lib/mcp lee la request de Next: ni rolDeVista, ni alcanceDeDeals, ni cookies ni headers (ADR 0144)", () => {
+  it("ningún archivo de lib/mcp lee la request de Next: ni rolDeVista, ni alcanceDeDeals, ni cookies ni headers (ADR 0119 punto 8)", () => {
     // Fuera de una request de Next esas funciones revientan; el rol y el alcance salen de contexto.rol (alcanceDeDealsDeRol).
     const prohibido = /\b(rolDeVista|alcanceDeDeals)\b|["']next\/headers["']/;
     const archivos: string[] = [];

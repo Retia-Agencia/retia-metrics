@@ -1,7 +1,6 @@
 # 0042 — Todo movimiento del CRM deja rastro, y el rastro se escribe desde el día uno
 
-**Fecha:** 2026-09-21 · **Reescrito:** 2026-09-27 (implementado el 22-sep; la alternativa de triggers
-se reabrió con el ADR 0047) · **Estado:** aceptado
+**Fecha:** 2026-09-21 · **Reescrito:** 2026-09-27 (implementado el 22-sep) · **Estado:** aceptado
 
 Mani, 21-sep: *"modificar la info de un Deal se puede hacer cuando sea necesario (para asegurar
 integridad, todo movimiento en el CRM debe quedar en logs en Nerd Stats, trackeado, eso puede ser de
@@ -31,9 +30,9 @@ para todo (ADR 0038). Lo que **no** se edita a mano es la etapa (solo `moverEtap
 Si el rastro se retrofitea al final, todo lo escrito antes no tiene historia y no hay manera honesta
 de fabricarla: un historial de auditoría fabricado se ve idéntico al de verdad.
 
-## Abierto
+## Descartado
 
-🔴 **R2: que el rastro lo garantice la base con triggers** en vez de un guardián por regex. Se descartó
-porque con `neon-http` el trigger no sabía quién escribía; con las transacciones reales del ADR 0047,
-`SET LOCAL app.user_id` lo resuelve. El guardián de hoy no ve alias de tabla ni `.delete(`. Decide
-Mani (`docs/_archivo/plan.md` §7).
+**Que el rastro lo escriba la base con triggers** (R2). Se reabrió con las transacciones del ADR 0047 y se cerró el
+10-dic-2026: el rastro lo escribe el código. La app, los scripts y el MCP, que no tiene SQL de escritura (ADR 0119),
+pasan por `lib/`, y ahí `crearConRastro` y `editarConRastro` ya saben quién, desde dónde y qué cambió. El guardián no ve
+un alias de tabla ni un `.delete(`.

@@ -20,10 +20,10 @@ import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
- * Acciones del programa en la pestaña Programa (ticket 386, configuración, tanda 2). Llaman las MISMAS funciones que la
+ * Acciones del programa en la pestaña Programa. Llaman las MISMAS funciones que la
  * pantalla (`editarPrograma` y `marcarSetterPorDefecto`): validación, rastro en `change_log` con origen mcp y reglas del
  * setter viven allá. Capacidad: `configuraPrograma`, la de la pantalla (las dos server actions de la app piden `gerente`).
- * Puerta del programa: `"ficha"` (ADR 0150), la de la pestaña Programa, que deja a administración entrar a un programa
+ * Puerta del programa: `"ficha"`, la de la pestaña Programa, que deja a administración entrar a un programa
  * inactivo. Ninguna abre filas, así que declaran `sinCreados`.
  */
 
@@ -84,7 +84,7 @@ export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<Retur
     dias_sin_actividad: 5,
   },
   puede: (contexto) => configuraPrograma(contexto.rol),
-  puerta: "ficha", // La pestaña Programa abre con la puerta de la ficha y `editarProgramaAccion` exige el acceso al programa (ADR 0150).
+  puerta: "ficha", // La pestaña Programa abre con la puerta de la ficha y `editarProgramaAccion` exige el acceso al programa.
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id, datos: entrada }],
   async ubicar(db, objetivo) {
@@ -160,7 +160,7 @@ export const marcarSetterPorDefectoMcp: AccionMcp<typeof argumentosSetter, Await
     persona: "Nombre de la persona",
   },
   puede: (contexto) => configuraPrograma(contexto.rol),
-  puerta: "ficha", // `marcarSetterPorDefectoAccion` exige el acceso al programa, igual que la pestaña Programa (ADR 0150).
+  puerta: "ficha", // `marcarSetterPorDefectoAccion` exige el acceso al programa, igual que la pestaña Programa.
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id, persona: entrada.persona }],
   async ubicar(db, objetivo) {

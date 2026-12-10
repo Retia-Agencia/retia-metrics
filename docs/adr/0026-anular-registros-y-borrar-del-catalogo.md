@@ -33,8 +33,8 @@ olvidar una consulta**, porque una cifra inflada se ve creíble y no lanza ning�
 **4. Lo anulado se ve tachado en la ficha.** *Fuera de las métricas, dentro del historial.*
 Esconderlo ahí convertiría la anulación en un borrado con otro nombre.
 
-**5. Quién anula:** el closer, lo que registró él mismo mientras la cohorte siga activa; el gerente,
-cualquier registro. El motivo es obligatorio: es la mitad del valor de conservar la fila.
+**5. Quién anula** (enmendado por el ADR 0117)**:** quien hizo el registro, el dueño del deal o quien
+administra, en cualquier momento. El motivo es opcional; quién y cuándo, no.
 
 **6. Del catálogo se borra de verdad solo lo que nunca se usó.** Cero referencias: se borra, con
 confirmación y fila en `change_log`. Una o más: se desactiva y la app dice cuántas tiene. Lo que no

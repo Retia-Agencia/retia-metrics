@@ -10,10 +10,10 @@ import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
- * Notas de una cohorte (ticket 532). Llama la MISMA función que la pestaña Programa (`editarCohorte` en
+ * Notas de una cohorte. Llama la MISMA función que la pestaña Programa (`editarCohorte` en
  * `lib/catalogo/cohortes.ts`): validación (500 caracteres, vacío = sin notas) y rastro en `change_log` con origen mcp
  * viven allá. Capacidad: `configuraPrograma`, la de la pantalla (la server action pide `gerente`). Puerta `"ficha"`: la
- * pestaña Programa (ADR 0150). No abre filas: `sinCreados`.
+ * pestaña Programa. No abre filas: `sinCreados`.
  */
 
 const argumentos = z.object({
@@ -40,7 +40,7 @@ export const editarNotasDeCohorteMcp: AccionMcp<typeof argumentos, Awaited<Retur
     notas: "Cierre de ventas el viernes; priorizar seguimiento de agendados.",
   },
   puede: (contexto) => configuraPrograma(contexto.rol),
-  puerta: "ficha", // La pestaña Programa abre con la puerta de la ficha y la edición de notas es de su pantalla (ADR 0150).
+  puerta: "ficha", // La pestaña Programa abre con la puerta de la ficha y la edición de notas es de su pantalla.
   objetivoAusente: "No existe esa cohorte en este programa.",
   objetivos: (entrada) => [{ id: entrada.cohorte_id, notas: entrada.notas }],
   async ubicar(db, objetivo) {

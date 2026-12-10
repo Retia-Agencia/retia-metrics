@@ -224,7 +224,7 @@ function moldeFuentes(db: Db) {
       etiqueta: (fila) => String(fila.nombre),
       nombreEntidad: "una fuente",
       columnas: columnasFuentes,
-      // Quien apunta a `sources` con una FK `restrict` (ADR 0026 punto 5): borrar una
+      // Quien apunta a `sources` con una FK `restrict` (ADR 0026 punto 6): borrar una
       // fuente con envios o con sobres crudos reventaria con la FK y saldria como 500.
       // Con los dependientes declarados, `borrarSiNoSeUso` cuenta las referencias y
       // desactiva en vez de borrar. `sobres_crudos` (ticket 106): una fuente que ya

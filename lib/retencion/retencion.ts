@@ -15,7 +15,7 @@ export const DIAS_NOTIFICACION = 90;
 /**
  * Los reintentos de una confirmación ocurren dentro de los 10 minutos de la vista previa y el rastro de lo aplicado
  * vive en `change_log`; los argumentos completos (con notas de texto libre) no se guardan más de una semana
- * tras vencer (ADR 0119 punto 12: sin texto libre guardado).
+ * tras vencer.
  */
 const DIAS_VISTA_PREVIA_MCP = 7;
 export const TAMANO_DE_LOTE = 500;

@@ -261,7 +261,7 @@ describe("tablero de la pantalla cargado por columna", () => {
   });
 
   // Falla si la consulta paginada vuelve a buscar solo por nombre y correo: la pantalla (y el MCP, que lee la misma
-  // consulta, ADR 0152) dejaría de encontrar a la persona por su teléfono o su cédula, que `leadsQueCasan` sí encuentra.
+  // consulta, ADR 0119 punto 15) dejaría de encontrar a la persona por su teléfono o su cédula, que `leadsQueCasan` sí encuentra.
   it("la búsqueda por teléfono y por cédula encuentra el deal en la carga por columna y en la página del MCP", async () => {
     const [lead] = await db.insert(leads).values({ programId, emailNormalizado: "telefono@retia.test", nombre: "Sin pistas", telefono: "+57 300 123 4567", cedula: "1020304050", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA }).returning();
     const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId: cohorte1, ownerUserId: dueno1, etapa: "contactado" }).returning();

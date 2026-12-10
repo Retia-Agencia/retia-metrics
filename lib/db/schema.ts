@@ -1356,7 +1356,7 @@ export const calls = pgTable(
      * `anuladoPor` es una FK a `users` con `restrict`, no texto copiado como
      * `closerId` (ADR 0011): quien anula es siempre una cuenta de la app, nunca una
      * fila importada de la hoja, y perder la atribucion vaciaria la mitad del valor
-     * de conservar el registro. El `restrict` es la misma regla del ADR 0026 punto 5:
+     * de conservar el registro. El `restrict` es la misma regla del ADR 0026 punto 6:
      * no se borra lo que ya se uso.
      *
      * Lo anulado desaparece de toda metrica por UN predicado (`lib/queries/vigente.ts`),
@@ -3143,7 +3143,7 @@ export const oauthCodigos = pgTable(
 );
 
 /**
- * Cada llamada al MCP (ADR 0119, punto 12): quien, que herramienta, que programa, como termino.
+ * Cada llamada al MCP (ADR 0119, punto 16): quien, que herramienta, que programa, como termino.
  * Los argumentos de texto libre NO se guardan (pueden traer nombres o correos). El tope por token
  * se cuenta con el indice `(token_id, creado_en)`.
  */
@@ -3172,11 +3172,11 @@ export const mcpLlamadas = pgTable(
 );
 
 /**
- * Vista previa de una escritura del MCP (ticket 411 F2, D1): `preparar_accion` la guarda y
+ * Vista previa de una escritura del MCP: `preparar_accion` la guarda y
  * `confirmar_cambio` la aplica UNA vez. El uso unico lo garantiza la base: el UPDATE que pone
  * `confirmada_en` exige que siga nula y sin vencer (molde del ADR 0005). `accion` es texto, no enum:
  * el tipo vive en el registro `ACCIONES` del codigo (ADR 0012). Se purga 7 dias despues de
- * vencer (ADR 0119 punto 12); el rastro permanente del cambio sigue en `change_log` con origen `mcp`.
+ * vencer; el rastro permanente del cambio sigue en `change_log` con origen `mcp`.
  */
 export const mcpVistasPrevias = pgTable(
   "mcp_vistas_previas",

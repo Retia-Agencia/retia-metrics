@@ -16,10 +16,10 @@ import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
- * Tramos del plan de inversión diario de Meta (ticket 532). Llaman las MISMAS funciones que Programa › Ventas
+ * Tramos del plan de inversión diario de Meta. Llaman las MISMAS funciones que Programa › Ventas
  * (`guardarTramoDePlan` y `desactivarTramoDePlan` en `lib/catalogo/plan-inversion.ts`): validación, cruce de tramos, moneda
  * de la cuenta y rastro en `change_log` con origen mcp viven allá. Capacidad: `manejaPauta`, la de la pantalla (paid
- * trafficker, gerente y developer). Puerta `"ficha"`: la pestaña Programa, con el programa dentro del alcance (ADR 0150).
+ * trafficker, gerente y developer). Puerta `"ficha"`: la pestaña Programa, con el programa dentro del alcance.
  * Es dato del CRM, no toca Meta.
  *
  * Ninguna lectura del MCP lista ids de cuentas ni de tramos, así que se piden por lo que la pantalla de Pauta muestra: la
@@ -86,7 +86,7 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
     monto_diario: 150000,
   },
   puede: (contexto) => manejaPauta(contexto.rol),
-  puerta: "ficha", // Programa › Ventas abre con la puerta de la ficha y `guardarTramoDePlan` exige el programa en alcance (ADR 0150).
+  puerta: "ficha", // Programa › Ventas abre con la puerta de la ficha y `guardarTramoDePlan` exige el programa en alcance.
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id, datos: entrada }],
   ubicar: ubicarPrograma,
@@ -150,7 +150,7 @@ export const desactivarTramoDePlanMcp: AccionMcp<typeof argumentosDesactivar, Aw
     tramo_del_dia: "2026-12-15",
   },
   puede: (contexto) => manejaPauta(contexto.rol),
-  puerta: "ficha", // Igual que guardar_tramo_de_plan: `desactivarTramoDePlan` exige el programa en alcance (ADR 0150).
+  puerta: "ficha", // Igual que guardar_tramo_de_plan: `desactivarTramoDePlan` exige el programa en alcance.
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id, datos: entrada }],
   ubicar: ubicarPrograma,

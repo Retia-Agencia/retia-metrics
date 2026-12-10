@@ -3,7 +3,8 @@
 - **Estado:** aceptado, 7-dic-2026 (Mani). Se construye en el ticket 519.
 - **Enmienda:** ADR 0084 (la capacidad ya no es solo del gerente en la práctica: abre las pantallas de operación a
   cualquier rol que la admita) y ADR 0148 (su punto 5 se conserva: quien no administra necesita membresía).
-- **Enmendado por:** ADR 0154 (los enlaces preguntan por deal; la marca no cambia la entrada ni las secciones del rol).
+- **Enmendado por:** ADR 0154 (los enlaces preguntan por deal; la marca no cambia la entrada ni las secciones del rol) y
+  ADR 0119 punto 7 (cada acción del MCP usa la puerta de su pantalla).
 - **Confirma:** ADR 0003 (las rutas de administración siguen disjuntas), ADR 0025 (el developer no necesita nada),
   ADR 0075 (quien no administra ve sus deals), ADR 0107 (media nunca trabaja leads).
 
@@ -36,8 +37,8 @@ entraba, `puedeMarcarOnboarding` le quitaba el onboarding general.
    (`lib/auth/operacion.ts`) = alcance de la sesión + `operaEnPrograma`. Lo usan toda acción, CSV y herramienta o
    acción MCP de operación (incluidos `preparar_accion` y `confirmar_cambio`, que vuelve a preguntar al confirmar);
    una operación por id deriva el `programId` de su fila (`exigirDealVisible`, `exigirLlamadaVisible`,
-   `exigirAbonoVisible` de `lib/deals/alcance.ts`, puerta `"operacion"` por defecto). Solo el onboarding por rol usa
-   la puerta `"alcance"`. Así perder la membresía corta también los deals de los que ya era dueño.
+   `exigirAbonoVisible` de `lib/deals/alcance.ts`, puerta `"operacion"` por defecto). El onboarding por rol usa la
+   puerta `"alcance"` y la pestaña Programa, `"ficha"`. Así perder la membresía corta también los deals de los que ya era dueño.
 4. **El alcance de datos es el de quien no administra.** `alcanceDeDeals` y `alcanceDeInbox` deciden por
    `esAdministrador`: un CS o un paid trafficker con la capacidad ve sus deals, los sin dueño para reclamarlos y sus
    llamadas, nunca los del equipo. Ninguna consulta de alcance compara el rol con `closer`.

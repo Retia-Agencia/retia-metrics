@@ -289,8 +289,8 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
   cifras. Cada persona entra con Google y la IA recibe únicamente lo que ese rol ya ve y cambia. El scope de escritura
   se concede a quien tiene al menos una acción (`escribeEnMcp`, 386). Guía para los equipos, una pestaña por rol:
   https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc
-- **Tras cambiar la salida de una herramienta:** un cliente conectado antes del deploy rechaza la salida nueva hasta
-  que la persona desconecta y vuelve a conectar (`docs/mcp.md` §5).
+- **Tras cambiar la salida de una herramienta:** solo cambiarle el tipo a un campo obliga a desconectar y volver a conectar; lo
+  demás no rompe a los clientes ya conectados (`docs/mcp.md` §5).
 - **Claude Team/Enterprise:** el Owner entra a **Organization settings › Connectors › Add custom connector**, usa
   `https://<host>/api/mcp` y deja seleccionada **Use Claude's published identity**. Luego cada miembro abre
   **Connectors › Connect** e ingresa con su cuenta de Google del CRM.

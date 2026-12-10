@@ -19,9 +19,9 @@ const entrada = z.object({
 const usd = (valor: number | null) => ({ valor, moneda: "USD" as const, legible: valor === null ? "—" : monto(valor, "USD") });
 
 /**
- * Comisión por línea (527): la misma lectura que Hub › Dinero › Comisión por closer (`lineasDeComisionPorCloser`), con
+ * Comisión por línea: la misma lectura que Hub › Dinero › Comisión por closer (`lineasDeComisionPorCloser`), con
  * el periodo y la cohorte resueltos como el Hub. Solo quien audita la comisión; el rol es el de la conexión
- * (`contexto.rol`), nunca el de una vista con cookies (ADR 0144).
+ * (`contexto.rol`), nunca el de una vista con cookies (ADR 0119 punto 8).
  */
 export const comisionPorLineaMcp: Herramienta<typeof entrada> = {
   nombre: "comision_por_linea",

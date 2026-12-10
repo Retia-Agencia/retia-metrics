@@ -57,7 +57,7 @@ el motor de etapas y el MCP de lectura están bien protegidos. Los problemas est
 | Tests que no corren o solo protegen código muerto | A-18 | S-03, S-04, S-13 | | | sesión de limpieza |
 | Reglas de agente contradictorias o muertas | tabla de reglas | S-14, S-15 | §6.3 | D-03, D-05, D-18 | sesión de docs (directo a `main`) |
 | Comentarios con historia o falsos | | | | D-12, D-13 | sesión de docs, por carpeta |
-| MCP de escritura casi sin uso | nota | nota | P-01 | | decisión de Mani: enmendar ADR 0129 |
+| MCP de escritura casi sin uso | nota | nota | P-01 | | decisión de Mani: enmendar el 0129, reemplazado por el ADR 0119 |
 | `pg_cron` de Meta CAPI sin documentar | | inventario | P-14 | | docs + dueño en Pauta |
 
 ## Orden único propuesto para sesiones futuras
@@ -101,7 +101,7 @@ Lo que no se pegó, porque hoy sería falso o le falta una decisión:
   el primer nivel de `tests/`, y `tests/base-por-archivo-guardian.test.ts` igual: un test con mocks en una subcarpeta
   contaminaría a otros. Primero se hacen recursivos los dos. Hoy `tests.md` dice que la suite es plana.
 - **"El MCP escribe solo lo usado" (§6.2 del frente 3): descartada.** Mani decidió el 9-dic que el MCP sigue cubriendo todo
-  (ADR 0129).
+  (el 0119, que reemplazó al 0129).
 - **Reglas del frente 4 que nombran archivos por crear:** entraron en el paso 4, con los cambios de "Cómo se cerró el paso 4".
 
 ### Cómo se cerró el paso 4

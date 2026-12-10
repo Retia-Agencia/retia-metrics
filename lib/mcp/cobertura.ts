@@ -203,35 +203,7 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
   marcar_novedad_vista: "La app marca vistas las novedades de Calendly al abrir el deal, sin acción propia (537).",
 } as const;
 
-/**
- * Solo baja cuando una capacidad pendiente entra al MCP o sale justificadamente de su alcance.
- * 16-nov (Alejandro): 96 → 97 por una capacidad nueva, no por una regresión: asignar a un lead una compra de la
- * pasarela que no se emparejó sola (451, Hotmart). Entra como pendiente de operación hasta que el MCP la exponga.
- * 17-nov: reasignar_deal expuesta (411, ADR 0134), 97 → 96.
- * 20-nov: 96 → 98 por capacidades nuevas del 459 (ADR 0139): crear, editar, desactivar y reactivar un SKU y editar la
- * ventana de una cohorte entran como pendientes de configuración; sale crearCohorteAccion (la cohorte nace con su SKU).
- * 20-nov: 98 → 102 por las cuatro acciones de líneas del 460 (asignar SKU, editar valor, quitar y anular línea): pendientes de
- * operación hasta que el MCP escriba líneas (hoy ficha_de_deal solo las lee).
- * 21-nov (386): las ocho de SKUs y líneas entran al MCP (crear, editar, desactivar y reactivar SKU; asignar SKU, editar valor, quitar y
- * anular línea), 102 → 94.
- * 7-dic (386, O1): cobro y onboarding entran al MCP (marcar link enviado, acuerdo de pago, pegar comprobante, onboarding, cortesía) y
- * tres de comprobante por archivo salen como `fuera`; el tope baja al conteo real, 90 → 81.
- * 7-dic (386, O3): próxima cohorte (2), editar deal y agendar/reagendar entran al MCP; el tope baja al conteo real, 81 → 76
- * (75 de O3 más `fijarCedulaAccion` del 517, que llegó a main como pendiente).
- * 8-dic (386, configuración, tanda 1): objetivos (guardar, quitar, copiar) y umbral entran al MCP; el tope baja al conteo
- * real, 76 → 60 (el 76 ya estaba 12 por encima de los 64 pendientes de entonces: este paso lo deja exacto).
- * 8-dic (386, configuración, tanda 2): editar el programa (nombre y parámetros, nunca el slug) y el setter por defecto entran al
- * MCP, 60 → 58. La ventana de la cohorte queda pendiente mientras se define si las cohortes salen del CRM.
- * 8-dic (525, fase 4a): la ventana y las metas salen del ciclo (ADR 0151; se editan en el SKU, que ya está en el MCP) y
- * `reactivarProgramaAccion` se borra por no tener pantalla (la ficha activa con `activarProgramaDesdeFichaAccion`); entra
- * elegir el SKU de un enlace de pago. 58 → 57.
- * 8-dic (417): 57 → 59 por dos capacidades NUEVAS, no por una regresión: guardar y desactivar un tramo del plan de
- * inversión diario. Entran como pendientes de configuración; el ticket no abre herramientas nuevas en el MCP.
- * 9-dic (532): 59 → 0 por decisión de Mani, sin regresión. 13 capacidades entran al MCP (notas de cohorte, dos del plan de
- * inversión, seis de valores de catálogo y cuatro de recursos) y las otras 46 pasan a «fuera» con su razón (media,
- * integraciones y Meta, Calendly y perfil, dinero, programa y fuentes, y la cédula del 517). Una capacidad nueva de la
- * app entra otra vez como pendiente y sube el tope en un ticket, con su decisión; mientras tanto el tope es 0.
- */
+/** Solo baja cuando una capacidad pendiente entra al MCP o sale justificadamente de su alcance. */
 export const TOPE_DE_PENDIENTES_DEL_MCP = 0;
 
 type RazonSinLista =

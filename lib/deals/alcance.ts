@@ -8,14 +8,14 @@ import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 
 /**
- * Qué se pregunta del programa de la fila (ADR 0149):
+ * Qué se pregunta del programa de la fila (ADR 0149 y ADR 0119 punto 7):
  * - `"operacion"` (por defecto): el programa operativo (`programaOperativo`), para toda acción de
  *   trabajar leads, de la app o del MCP. Quien entra solo por «Opera como closer» necesita además
  *   su membresía activa; gerente, closer y developer no leen nada más que el alcance.
  * - `"alcance"`: solo el alcance de la sesión (programas visibles, activos). Para el onboarding, que el customer
- *   success sin la capacidad abre por su rol (`ROLES_ONBOARDING`) y no por la operación (ADR 0150).
+ *   success sin la capacidad abre por su rol (`ROLES_ONBOARDING`) y no por la operación.
  * - `"ficha"`: la puerta de la pestaña Programa (`programaDeLaFichaPorSlug`): el alcance, y además los programas
- *   inactivos para quien administra (ADR 0150).
+ *   inactivos para quien administra.
  */
 export type PuertaDelPrograma = "operacion" | "alcance" | "ficha";
 

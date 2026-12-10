@@ -190,7 +190,7 @@ función exportada de `lib/queries/` con un solo llamador en `tests/` que el dic
 
 ## 6. Dónde vive este contrato
 
-- **Este documento**, enlazado desde `AGENTS.md` junto a `docs/mcp.md`.
+- **Este documento**, enlazado desde la tabla de `docs/agents/skills.md`.
 - **Definiciones:** `docs/metricas.md` (única). **Vocabulario:** `docs/overview.md` §11. **Decisiones:** `docs/adr/`.
 - **Registro tipado** (F4, ADR 0120): `lib/metricas/registro.ts`, del que se verifica el diccionario
   (🔒 `tests/registro-de-metricas.test.ts`). Sobre qué hace hoy una cifra manda el código; sobre qué debería, el ADR (N8).

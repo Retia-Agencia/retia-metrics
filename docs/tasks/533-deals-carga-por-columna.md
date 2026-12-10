@@ -22,7 +22,7 @@ navegador se saturaba. El servidor iba bien (p50 0,16 s, p95 1,4 a 3,1 s, 22 con
 ## Cómo
 - Una sola consulta ordenada (`filasOrdenadasDelTablero` en `lib/queries/kanban.ts`) para la página del MCP, la primera
   página por columna y "más de esta columna". La búsqueda es `leadsQueCasan` (nombre, correo, teléfono, cédula): la del
-  tablero entero; antes la página del MCP solo buscaba nombre y correo (ADR 0152).
+  tablero entero; antes la página del MCP solo buscaba nombre y correo (ADR 0119 punto 15).
 - Las tarjetas las arma siempre `tableroKanban(..., { soloDeals })` y se ponen en el orden de la consulta SQL.
 - Las cifras del pie salen de `montosDeDeal` (la misma función que llena la tarjeta) sobre todos los ids de la columna.
 - Los permisos por tarjeta (`permisosDeTarjetas`) se deciden en el servidor para cada página, también las del bajar.

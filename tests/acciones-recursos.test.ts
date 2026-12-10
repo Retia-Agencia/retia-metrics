@@ -280,7 +280,7 @@ describe("acciones de recursos — el developer es el dueno (ADR 0025)", () => {
 });
 
 /**
- * Ticket 030 (ADR 0026 punto 5) para recursos: un recurso creado por error, que nadie
+ * Ticket 030 (ADR 0026 punto 6) para recursos: un recurso creado por error, que nadie
  * reemplazo todavia, se borra de verdad. Uno con historial NO se borra —el historial
  * es justo el punto del ticket 023— y el acceso por programa sigue siendo del servidor:
  * un closer no borra en un programa donde no vende, ni un recurso GLOBAL.

@@ -15,8 +15,8 @@ import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp, UbicacionDeObjetivoMcp } from "./tipos";
 
 /**
- * Onboarding de un estudiante (ticket 145). El customer success lo marca sin ser dueño del deal, así que estas dos
- * acciones NO usan la reja de dueño de `preparar_accion` (`alcanceDeDealsDeRol`, ADR 0144: un rol que no administra
+ * Onboarding de un estudiante. El customer success lo marca sin ser dueño del deal, así que estas dos
+ * acciones NO usan la reja de dueño de `preparar_accion` (`alcanceDeDealsDeRol`, ADR 0119 punto 8: un rol que no administra
  * ve solo lo suyo). Declaran `ubicar` y la reja es la misma que usa la pantalla Students: el programa con
  * membresía (ya impuesto por `programaVisible` y `programaEnAlcance`), no el dueño. Quién puede sobre ESE deal lo
  * decide `puedeMarcarOnboarding` dentro de `lib/deals/estudiante.ts`, igual que en la app.

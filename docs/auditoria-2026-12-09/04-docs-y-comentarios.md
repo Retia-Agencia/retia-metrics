@@ -208,7 +208,7 @@ test o script (no se mueve sin tocar el test), **N** = nadie lo referencia.
 - **Evidencia:** 137 ADR en 10 semanas (48 creados en septiembre, 52 en octubre, 27 en noviembre, 10 en diciembre,
   por `git log --diff-filter=A`). 85 citan un ticket en sus primeras 8 líneas; solo 42 tienen una sección de
   alternativas o descartado, aunque `docs/adr/README.md:3-5` exige "alternativas reales". Promedio 59 líneas,
-  mediana 53, máximo 184. Ejemplos de bitácora de implementación: 0152 (las listas del MCP paginan), 0142 (Re-agenda
+  mediana 53, máximo 184. Ejemplos de bitácora de implementación: 0152 (las listas del MCP paginan; lo reemplazó el 0119), 0142 (Re-agenda
   vuelve a ser tag), 0141 (umbrales heredados). Estados: 107 aceptados, 10 retirados, 5 propuestos, 5 enmendados,
   1 reemplazado, 9 sin estado legible en el encabezado.
 - **Por qué importa:** con tantos ADR las decisiones duras (dedup por correo, programa como frontera, SKU) pesan lo

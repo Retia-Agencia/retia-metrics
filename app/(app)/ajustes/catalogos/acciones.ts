@@ -111,7 +111,7 @@ export async function reactivarAccion(slug: string, id: string): Promise<Resulta
 }
 
 /**
- * Resultado del borrado: la pantalla lo usa para elegir el VERBO (ADR 0026 punto 5).
+ * Resultado del borrado: la pantalla lo usa para elegir el VERBO (ADR 0026 punto 6).
  * `borrado: true` → se borro de verdad; `borrado: false` con `referencias` → NO se
  * borro (hay que desactivar) y se dice cuantas lo referencian. Nunca se dice "borrado"
  * habiendo desactivado.

@@ -76,7 +76,7 @@ export async function reactivarItem(db: Db, slug: string, id: string): Promise<F
 }
 
 /**
- * Borra un item SOLO si nadie lo uso (ADR 0026 punto 5). Solo gerente. Valida id (uuid).
+ * Borra un item SOLO si nadie lo uso (ADR 0026 punto 6). Solo gerente. Valida id (uuid).
  *
  * No decide nada por su cuenta: el molde cuenta las referencias declaradas por el
  * catalogo y responde `{ borrado: true }` o `{ borrado: false, referencias }`. La

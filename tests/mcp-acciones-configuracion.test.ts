@@ -129,7 +129,7 @@ describe("acciones MCP de objetivos y umbrales", () => {
     expect(await db.select().from(changeLog)).toEqual(rastroAntes);
   });
 
-  // Falla si el paid trafficker vuelve a necesitar «Opera como closer» o membresía para lo que la pestaña Programa le deja (ADR 0150),
+  // Falla si el paid trafficker vuelve a necesitar «Opera como closer» o membresía para lo que la pestaña Programa le deja (ADR 0119 punto 7),
   // o si la puerta de alcance le abre una métrica que no es de pauta o un programa fuera de su alcance.
   it("el paid trafficker edita objetivos de pauta en su alcance, sin operar como closer ni membresía", async () => {
     const [paid] = await db.select().from(users).where(eq(users.email, "paid-config@retia.test"));
@@ -159,7 +159,7 @@ describe("acciones MCP de objetivos y umbrales", () => {
   });
 
   // Falla si el MCP pregunta el programa con los visibles (solo activos) y no con la puerta de la pestaña Programa, que deja
-  // a administración configurar un programa inactivo (ADR 0150, `programaDeLaFichaPorSlug`).
+  // a administración configurar un programa inactivo (`programaDeLaFichaPorSlug`).
   it("administración guarda un objetivo en un programa inactivo y el paid trafficker no lo ve", async () => {
     await db.update(programs).set({ activo: false }).where(eq(programs.id, programId));
     const [paid] = await db.select().from(users).where(eq(users.email, "paid-config@retia.test"));

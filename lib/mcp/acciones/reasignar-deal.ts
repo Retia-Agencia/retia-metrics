@@ -31,7 +31,7 @@ async function ejecutar(
 export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
   clave: "reasignar_deal",
   titulo: "Reasignar deal",
-  cuandoUsarla: "Cuando un administrador pasa un deal a otro closer del programa, por ejemplo si el dueño falta un día; la cita pendiente pasa con el deal. Un closer no puede ceder su propio deal desde el MCP (ADR 0134).",
+  cuandoUsarla: "Cuando un administrador pasa un deal a otro closer del programa, por ejemplo si el dueño falta un día; la cita pendiente pasa con el deal. Un closer no puede ceder su propio deal desde el MCP.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
