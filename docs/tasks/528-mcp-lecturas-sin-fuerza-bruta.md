@@ -167,7 +167,8 @@ peticiones.
 - **9-dic, cada persona contra cada lectura.** Las 23 personas activas, cada herramienta de lectura que ven en cada programa que
   ven (menos `consultar_metrica`, `consultar_datos`, `definiciones_de_metricas` y `horas_disponibles`), en sesión de solo lectura:
   743 llamadas, 0 fallas, la salida cumple su esquema. Salió un hueco: `pauta_roas` pedía un id que ninguna herramienta
-  entregaba; desde el #289 lista campañas, conjuntos y anuncios. Media se conecta, pero solo ve `programas_visibles` y `capacidades`.
+  entregaba; desde el #289 lista campañas, conjuntos y anuncios. Media solo veía
+  `programas_visibles` y `capacidades`; desde el #290 también consulta su pantalla (`contenido_de_media`, solo lectura).
 - **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge (16-dic). Consulta, solo lectura:
   `select herramienta, count(*), percentile_cont(0.5) within group (order by duracion_ms)::int, percentile_cont(0.95) within
   group (order by duracion_ms)::int, max(consultas) from mcp_llamadas where creado_en > '2026-12-09 06:50:00+00' group by 1;`
