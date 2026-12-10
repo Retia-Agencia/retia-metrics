@@ -4,6 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { editarConRastro } from "@/lib/crm/rastro";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { vigente } from "@/lib/queries/vigente";
+import { agendadaSql } from "./resultados-de-llamada";
 import { trabajaLeads, type Rol } from "@/lib/auth/roles";
 
 /**
@@ -67,10 +68,11 @@ export async function pasarCitasPendientes(
     .from(calls)
     .where(and(
       eq(calls.dealId, entrada.dealId),
-      eq(calls.resultado, "agendada"),
+      agendadaSql(),
       ne(calls.closerUserId, entrada.closerNuevo),
       vigente(calls),
-    ));
+    ))
+    .for("update");
   for (const { id } of pendientes) {
     await editarConRastro(
       { db, tabla: calls, nombreTabla: "calls", actorId: entrada.actorId, etiqueta: entrada.etiqueta, reversionId: entrada.reversionId, origen: entrada.origen },
