@@ -8,7 +8,7 @@ import type { Rango } from "@/lib/queries/dashboard";
 import { leerVentasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { vistaDeCohorteActiva } from "@/lib/queries/dashboard";
 import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
-import { vigente } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { ciclosPorDeal } from "@/lib/queries/deal-en-ciclo";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
 import { metaCuposDelCicloSql } from "@/lib/cohortes/del-sku";
@@ -309,7 +309,7 @@ async function cohortesDeDealsVendidos(db: Db, programId: string, dealIds: reado
   return unaVezPorSolicitud(db, claveDe("cohortesDeDealsVendidos", programId, dealIds), () => db
     .select({ dealId: deals.id, ciclosIds: delDeal.ciclos })
     .from(deals)
-    .innerJoin(delDeal, eq(delDeal.dealId, deals.id))
+    .innerJoin(delDeal, and(eq(delDeal.dealId, deals.id), incluyendoAnulados(delDeal)))
     .where(and(inArray(deals.id, [...dealIds]), eq(deals.programId, programId), vigente(deals))));
 }
 

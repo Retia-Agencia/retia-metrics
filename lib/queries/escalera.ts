@@ -375,7 +375,7 @@ function dealsDeLaEscalera(db: Db, programId: string, cohorteId: string | null) 
       envio: columnasUtmDelEnvio,
       creado: diaDeCreacionDelDeal(),
     }).from(deals)
-      .innerJoin(delDeal, eq(delDeal.dealId, deals.id))
+      .innerJoin(delDeal, and(eq(delDeal.dealId, deals.id), incluyendoAnulados(delDeal)))
       .leftJoin(users, eq(users.id, deals.ownerUserId))
       .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
       .where(and(eq(deals.programId, programId), eq(deals.cortesia, false), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, vigente(deals)));
