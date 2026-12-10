@@ -116,7 +116,11 @@ async function escribirDerivados(tx: Db, dealId: string, actor: Actor): Promise<
   );
 }
 
-type EntradaAsignar = { deal: FilaDeal; skuId: string; valorVendidoUsd?: number; asignadaEn?: Date } & Actor;
+type EntradaAsignar = {
+  deal: FilaDeal; skuId: string; valorVendidoUsd?: number; asignadaEn?: Date;
+  /** El SKU lo puso el sistema, aunque una persona abriera el deal: no queda como decisión suya (ADR 0156). */
+  porDefecto?: boolean;
+} & Actor;
 
 /** Asigna un SKU al deal y reajusta su fecha límite al inicio de clases nuevo. */
 export async function asignarLinea(tx: Db, entrada: EntradaAsignar) {
@@ -141,7 +145,7 @@ export async function insertarLinea(tx: Db, entrada: EntradaAsignar) {
     {
       dealId: entrada.deal.id, programId: entrada.deal.programId, skuId: sku.id,
       precioListaUsd: sku.precioListaUsd, valorVendidoUsd: String(valor),
-      asignadaPor: entrada.actorId, ...(entrada.asignadaEn ? { asignadaEn: entrada.asignadaEn } : {}),
+      asignadaPor: entrada.porDefecto ? null : entrada.actorId, ...(entrada.asignadaEn ? { asignadaEn: entrada.asignadaEn } : {}),
     },
   );
   await escribirDerivados(tx, entrada.deal.id, entrada);
@@ -163,14 +167,14 @@ async function skusPredeterminados(tx: Db, programId: string) {
 export async function asignarLineasPredeterminadas(tx: Db, entrada: { deal: FilaDeal } & Actor) {
   const asignadas = [];
   for (const { sku } of await skusPredeterminados(tx, entrada.deal.programId)) {
-    asignadas.push(await asignarLinea(tx, { ...entrada, skuId: sku.id }));
+    asignadas.push(await asignarLinea(tx, { ...entrada, skuId: sku.id, porDefecto: true }));
   }
   return asignadas;
 }
 
 /**
  * El lead volvió (otro envío completo u otra cita) y su deal abierto conserva un SKU que ya cerró ventas: la propuesta pasa
- * al SKU predeterminado, el mismo que tendría si el deal naciera hoy (ADR 0155). Con abonos no se toca.
+ * al SKU predeterminado, el mismo que tendría si el deal naciera hoy (ADR 0156). Con abonos no se toca.
  *
  * Edita la línea en vez de anularla y crear otra: sin abonos es una propuesta (ADR 0137), no hay venta que conservar, y
  * anular exige una persona. El SKU anterior queda en `change_log` y en la nota.

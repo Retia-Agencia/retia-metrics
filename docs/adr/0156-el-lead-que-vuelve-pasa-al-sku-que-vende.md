@@ -1,4 +1,4 @@
-# 0155: El lead que vuelve pasa al SKU que vende
+# 0156: El lead que vuelve pasa al SKU que vende
 
 - **Estado:** aceptado, 10-dic-2026 (Mani).
 - **Enmienda:** ADR 0140 (consecuencia «los deals abiertos que ya existen no se tocan») y ADR 0147 (el SKU de un deal solo lo
@@ -20,9 +20,9 @@ cohorte activa.
    naciera ese día), con nota del sistema. Vale para todos los programas.
 2. **Volver es** completar un formulario (un parcial no cuenta) o reservar una cita por Calendly. Se compara el día de Bogotá
    del envío o de la reserva con el cierre de ventas del SKU: una cita vieja que se repite o se repara tarde no cambia nada.
-3. **No se toca** un deal con abonos, vendido, perdido o anulado; ni el SKU que una persona asignó cuando ya estaba cerrado; ni
+3. **No se toca** un deal con abonos, vendido, perdido o anulado; ni el SKU que una persona eligió cuando ya estaba cerrado; ni
    un adicional sin equivalente en venta (un 1 a 1). Si el predeterminado también cerró, el deal se queda como está.
-4. El destino es el predeterminado del mismo producto (`skus.slug`); si el producto cambió de nombre, el que ocupa el cupo. Un
+4. El destino es el predeterminado del mismo producto (`skus.slug`); si ese producto no tiene predeterminado, el que ocupa el cupo. Un
    precio pactado se conserva; si no hay, rige el de lista del SKU nuevo.
 5. Se edita la línea (`pasarAlSkuQueVende`, `lib/deals/lineas.ts`) en vez de anularla y crear otra: no hay venta que conservar y
    anular exige una persona. El SKU anterior queda en `change_log` y en la nota.
@@ -40,4 +40,6 @@ cohorte activa.
 - Las citas que ese lead tuvo en la cohorte anterior pasan a contar en la nueva, porque la cita toma el ciclo del deal.
 - **Depende de que gerencia marque como predeterminado el SKU de la cohorte nueva al abrirla.** Con el predeterminado viejo
   marcado, los deals nuevos nacen mal y los que vuelven no se corrigen.
+- `deal_lineas.asignada_por` es quien ELIGIÓ el SKU: el predeterminado que pone el sistema en un deal abierto a mano queda
+  vacío, para no protegerlo como decisión de una persona. Quién abrió el deal sigue en `change_log`.
 - Una cita que el closer anota a mano, sin Calendly, no cambia el SKU: ahí lo revisa quien la anota.

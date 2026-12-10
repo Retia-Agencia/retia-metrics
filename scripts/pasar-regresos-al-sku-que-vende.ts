@@ -5,12 +5,13 @@ import { db } from "../lib/db";
 import { calls, dealLineas, deals } from "../lib/db/schema";
 import type { Db } from "../lib/db/tipos";
 import { pasarAlSkuQueVende } from "../lib/deals/lineas";
+import { diaEnBogota } from "../lib/queries/hechos/fechas";
 import { vigente } from "../lib/queries/vigente";
 
 /**
- * Aplica UNA vez la regla del ADR 0155 a los leads que volvieron antes de que existiera. La decisión es la de
- * `pasarAlSkuQueVende`; esto solo busca a quién preguntarle y cuándo volvió (su último envío completo, sin contar el
- * que abrió el deal, o su última cita).
+ * Aplica UNA vez la regla del ADR 0156 a los leads que volvieron antes de que existiera. La decisión es la de
+ * `pasarAlSkuQueVende`; esto solo busca a quién preguntarle y cuándo volvió (su último envío completo o su última cita).
+ * Un deal que nació con el SKU ya cerrado queda por fuera: ese lead no volvió.
  *
  *   npx tsx scripts/pasar-regresos-al-sku-que-vende.ts <slug del programa>... [--aplicar]
  *
@@ -29,8 +30,7 @@ async function main() {
   for (const slug of slugs) {
     const respuesta = await db.execute(sql`
       select "deals"."id", "leads"."email_normalizado" as "etiqueta", greatest(
-        (select max("s"."fecha_envio") from "submissions" "s" where "s"."lead_id" = "deals"."lead_id" and not "s"."es_parcial"
-          and "s"."id" is distinct from "deals"."submission_origen_id"),
+        (select max("s"."fecha_envio") from "submissions" "s" where "s"."lead_id" = "deals"."lead_id" and not "s"."es_parcial"),
         (select max(${reservaDeLlamada}) from "calls"
           where "calls"."deal_id" = "deals"."id" and "calls"."origen" = 'calendly' and ${vigente(calls)})
       ) as "regreso"
@@ -40,7 +40,8 @@ async function main() {
       where "programs"."slug" = ${slug} and ${vigente(deals)}
         and exists (
           select 1 from "deal_lineas" inner join "skus" on "skus"."id" = "deal_lineas"."sku_id"
-          where "deal_lineas"."deal_id" = "deals"."id" and ${vigente(dealLineas)} and "skus"."fecha_cierre_ventas" is not null
+          where "deal_lineas"."deal_id" = "deals"."id" and ${vigente(dealLineas)}
+            and ${diaEnBogota(deals.createdAt)} <= "skus"."fecha_cierre_ventas"
         )
     `);
     const filas = (Array.isArray(respuesta) ? respuesta : respuesta.rows) as { id: string; etiqueta: string; regreso: string | null }[];

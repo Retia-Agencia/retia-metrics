@@ -207,16 +207,20 @@ export async function registrarLlamadaDeCalendly(
     const previa = await llamadaPorHuella(tx, programId, cita.uuidInvitado);
     if (previa) {
       const [existente] = await tx
-        .select({ dealId: calls.dealId, emailLead: calls.emailLead })
+        .select({ dealId: calls.dealId, emailLead: calls.emailLead, raw: calls.raw })
         .from(calls)
         .where(and(eq(calls.id, previa), incluyendoAnulados(calls)));
-      if (cita.linkCalendly || cita.correoHost) {
+      // La cita que creó el formulario no trae cuándo se reservó; Calendly sí lo sabe.
+      const raw = existente?.raw as Record<string, unknown> | null;
+      const faltaReserva = cita.reservadaEn && !raw?.reservadaEn;
+      if (cita.linkCalendly || cita.correoHost || faltaReserva) {
         await editarConRastro(
           { db: tx, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta: cita.correoInvitado ?? previa },
           previa,
           {
             ...(cita.linkCalendly ? { linkCalendly: cita.linkCalendly } : {}),
             ...(cita.correoHost ? { calendlyHostEmail: cita.correoHost } : {}),
+            ...(faltaReserva ? { raw: { ...raw, reservadaEn: cita.reservadaEn } } : {}),
           },
         );
       }
@@ -358,7 +362,7 @@ async function crearLlamada(db: Db, valores: Record<string, unknown>, correo: st
 
 /**
  * Lo que una llamada nueva le hace al deal: el dueño pasa a la host registrada (con nota si
- * habia otro), el SKU que ya cerró ventas pasa al que vende (ADR 0155) y, si `unaCitaMueveAAgendado` lo dice, el motor lo lleva a Agendado. Lo usan el registro
+ * habia otro), el SKU que ya cerró ventas pasa al que vende (ADR 0156) y, si `unaCitaMueveAAgendado` lo dice, el motor lo lleva a Agendado. Lo usan el registro
  * automatico y la asignacion a mano de una suelta.
  */
 export async function efectoSobreElDeal(

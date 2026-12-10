@@ -234,7 +234,7 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
   });
 
   // Falla si Calendly deja de avisar que el lead volvió, o si repetir o reparar una cita reservada ANTES del cierre cambia
-  // el SKU de un lead que no ha vuelto (ADR 0155). La regla completa la prueba `lineas-del-deal.test.ts`.
+  // el SKU de un lead que no ha vuelto (ADR 0156). La regla completa la prueba `lineas-del-deal.test.ts`.
   it("una cita nueva pasa el deal al SKU que vende; una reservada antes del cierre no", async () => {
     const [cerrado, vendiendo] = await insertarCiclosDePrueba(db, [{ programId, codigo: "C3" }, { programId, codigo: "C4" }]);
     const base = { programId, nombre: "Programa virtual", slug: "programa_virtual", cuentaComoCupo: true, precioListaUsd: "100" };
@@ -252,8 +252,15 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
       fechaAgenda: vieja.inicio, createdAt: new Date("2026-01-15T15:00:00.000Z"),
     });
     expect(await registrarLlamadaDeCalendly(db, programId, { ...vieja, linkCalendly: "https://calendly.test/c" })).toMatchObject({ tipo: "repetida" });
-    // Reservada antes del cierre, pero Calendly la entregó hoy.
-    await registrarLlamadaDeCalendly(db, programId, cita({ reservadaEn: "2026-01-20T15:00:00.000Z" }));
+    // Reservadas antes del cierre que entran hoy: una directo de Calendly, otra que ya creó el formulario.
+    const tardia = cita({ reservadaEn: "2026-01-20T15:00:00.000Z" });
+    const delFormulario = cita({ reservadaEn: "2026-01-20T15:00:00.000Z" });
+    await registrarLlamadaDeCalendly(db, programId, tardia);
+    await db.insert(calls).values({
+      programId, dealId, origen: "calendly", resultado: "agendada", huellaFila: huellaDeCita(delFormulario.uuidInvitado),
+      fechaAgenda: delFormulario.inicio,
+    });
+    await registrarLlamadaDeCalendly(db, programId, delFormulario);
     expect(await skuDelDeal()).toEqual([c3.id]);
 
     await registrarLlamadaDeCalendly(db, programId, cita());

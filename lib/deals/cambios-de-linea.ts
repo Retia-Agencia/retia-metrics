@@ -147,6 +147,7 @@ async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId
 }
 
 export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
+  await lineaVigente(tx, entrada.deal.id, entrada.lineaId); // bloquea el deal: un abono en curso se ve antes de decidir
   const saldo = (await saldosDeLineas(tx, [entrada.deal.id])).get(entrada.lineaId);
   if (saldo && saldo.abonosVigentes > 0) {
     throw new ErrorDeApp("Una línea con abonos no se puede quitar; anúlala.", 409);

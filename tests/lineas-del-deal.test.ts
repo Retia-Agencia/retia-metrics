@@ -9,7 +9,7 @@ import type { Db } from "@/lib/db/tipos";
 import { crearLineaSinClasificar } from "@/lib/deals/lineas";
 import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
 import { anularLinea, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
-import { asignarLinea, editarValorDeLinea, pasarAlSkuQueVende } from "@/lib/deals/lineas";
+import { asignarLinea, asignarLineasPredeterminadas, editarValorDeLinea, pasarAlSkuQueVende } from "@/lib/deals/lineas";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { tableroKanban } from "@/lib/queries/kanban";
 import { cajaRecaudada, dineroDelRango, ventasDelRangoConValor, ventasPorCohorte } from "@/lib/queries/dashboard";
@@ -400,7 +400,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toEqual(antes);
   });
 
-  describe("el lead vuelve cuando su SKU ya cerró ventas (ADR 0155)", () => {
+  describe("el lead vuelve cuando su SKU ya cerró ventas (ADR 0156)", () => {
     const enDiciembre = new Date("2026-12-05T15:00:00.000Z");
     const volver = (dealId: string, regreso = enDiciembre) => pasarAlSkuQueVende(db, { dealId, regreso, etiqueta: "vuelve@lineas.test" });
     const skusDelDeal = async (dealId: string) => (await db.select().from(dealLineas)
@@ -453,6 +453,21 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
       await db.transaction((tx) => editarValorDeLinea(tx as Db, { deal: pactado, lineaId: linea.id, valorVendidoUsd: 80, ...contexto() }));
       await volver(pactado.id);
       expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0]).toMatchObject({ skuId: virtual2, valorVendidoUsd: "80.00" });
+    });
+
+    // Falla si el SKU que puso el sistema en un deal abierto a mano se protege como si la persona lo hubiera elegido.
+    it("un deal abierto a mano con el predeterminado ya cerrado también pasa", async () => {
+      const marcar = (id: string, predeterminado: boolean) => db.update(skus).set({ predeterminado }).where(eq(skus.id, id));
+      const { deal } = await crearDeal("registrado");
+      await marcar(virtual2, false);
+      await marcar(virtual1, true);
+      const [linea] = await db.transaction((tx) => asignarLineasPredeterminadas(tx as Db, { deal, ...contexto() }));
+      await db.update(dealLineas).set({ asignadaEn: new Date("2026-12-03T17:00:00.000Z") }).where(eq(dealLineas.id, linea.id));
+      await marcar(virtual1, false);
+      await marcar(virtual2, true);
+
+      expect(await volver(deal.id)).toBe(true);
+      expect(await skusDelDeal(deal.id)).toEqual([virtual2]);
     });
 
     // Falla si, con el predeterminado sin actualizar, el sistema asigna otro SKU cerrado.
