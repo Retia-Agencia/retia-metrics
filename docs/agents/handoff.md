@@ -17,7 +17,8 @@ Para el frente del MCP:
 
 ```
 /implement el MCP tan libre como la base. Lee AGENTS.md, docs/agents/handoff.md, el ticket 538 y el ADR 0119. Mani aprobó el mapa y
-las decisiones el 10-dic: no las reabras. 539, 540, 541 y 545 están en main. Siguen 549 y 550, en sus ramas, y después 542 y 543.
+las decisiones el 10-dic: no las reabras. 539, 540, 541 y 545 están en main. Siguen 550 y luego 549:
+están en ramas locales, y lo que falta está al final de cada ticket. Después, 542 y 543.
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
 

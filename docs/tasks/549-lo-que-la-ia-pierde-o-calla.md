@@ -41,3 +41,19 @@ Todo esto ya estaba en producción antes del 545. Cada punto nombra el caso que 
 - [ ] Cada punto tiene un test que falla sin el arreglo, o dice por qué no lo necesita.
 - [ ] Un closer crea una persona y su deal con solo el nombre del programa.
 - [ ] `docs/mcp.md` deja de aceptar el riesgo del reintento tal como está escrito.
+
+## Estado (10-dic, pausado por Mani)
+Los 14 puntos están en la rama local `549-lo-que-la-ia-pierde-o-calla` (worktree en `.claude/worktrees/`), sin push ni PR. El último
+commit, `wip(549)`, trae las correcciones de la primera revisión sin leer ni probar:
+1. **Grave:** si la conexión se cae mientras se guarda un abono, la fila aplicada podía quedar anotada como «No se aplicó». La
+   condición va en el UPDATE de `anotarFila`, no en una lectura aparte.
+2. `mover_etapa` rechaza el mismo deal dos veces en un lote.
+3. Agendar y reagendar por Calendly: si no llega la respuesta, decir que se revise Calendly antes de preparar otra vez.
+4. Tests del cambio de etapa que se dice centralmente y del SKU en la llamada suelta.
+5. El aviso de abono repetido no frena un pago partido en dos líneas con el mismo comprobante.
+6. `consultar_hechos` con «Sin cohorte» sola, desde el inicio, no recorta el periodo a la cohorte activa.
+7. Asignar una llamada suelta dice el setter que queda, porque deshacer no lo quita.
+8. «de el abono» pasa a «del abono».
+
+Falta: leer ese commit, medir la vista previa de 50 movimientos (cada uno se ensaya y la llamada se corta a los 60 s), traer main,
+otra revisión con un revisor nuevo, PR y CI. **Entra después del 550:** dos líneas de las instrucciones dependen de él.

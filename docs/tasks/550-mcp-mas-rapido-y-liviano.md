@@ -29,3 +29,19 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 - [ ] Las cifras de ROAS son idénticas antes y después, en todos los niveles y periodos probados.
 - [ ] El resumen del Hub y el ROAS bajan su tiempo medido en producción.
 - [ ] Pedir una sola herramienta o acción en `capacidades` no devuelve las demás.
+
+## Estado (10-dic, pausado por Mani)
+Construido en la rama local `550-mcp-mas-rapido-y-liviano` (worktree en `.claude/worktrees/`), sin push ni PR. La migración 0185 ya está
+en producción y su archivo solo existe en esa rama. El último commit, `wip(550)`, trae a medias las correcciones de la primera revisión:
+1. **Grave:** el validador deja pasar `select 1. as as into copia`. `into` no se exime nunca, y se van `TERMINA_EN_NOMBRE` y los blancos.
+2. **Grave:** `comoSePide` (`lib/mcp/cobertura.ts`) manda varias métricas a donde dan otra cifra: citas confirmadas, ventas sin anuncio,
+   cupos con caja, inversión, las cinco tasas y las que piden etapa. Lo que `resumen_del_hub` ya devuelve se pide ahí, con su campo.
+   Revisar los 85 conceptos uno por uno.
+3. La ruta tiene en cuenta el rol: un closer no tiene `resumen_del_hub`, y pauta no abre varias listas.
+4. `capacidades` responde por `preparar_accion` y `confirmar_cambio` si se piden por nombre.
+5. Con `tabla`, decir que el índice muestra las acciones.
+6. El test de las rutas también exige que la combinación de filtros sea válida, y fija `citas_confirmadas`.
+
+Falta: terminar y verificar eso, traer main, otra revisión con un revisor nuevo, PR y CI. Después, medir `resumen_del_hub` y ROAS en
+producción. Si el resumen sigue lento, la siguiente mejora es una migración que escriba la regla del área dentro de las vistas
+`crm_definicion.agendas` y `envios`, probada con el rol `mcp_lectura_login`.
