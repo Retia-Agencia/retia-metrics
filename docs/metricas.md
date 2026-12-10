@@ -216,6 +216,7 @@ Ninguna consulta mira cómo nació la cita (Calendly, creada a mano o reagendada
 | tiene abonos | el día de su primer abono vigente, aunque sea anterior al deal | cada línea, el día de su primer abono (o el de la venta) | cada abono, el día de su fecha |
 | está en Abonado o Completo sin abonos | el día en que entró a esa etapa | solo las líneas con cupo | nada |
 | tiene dos SKUs | una | las dos líneas | los abonos de las dos |
+| suma otro SKU en un mes posterior | una, en el mes de su primer abono | cada línea en su mes; en la lista de Ventas, en cambio, cada venta muestra su valor completo | cada abono, el día de su fecha |
 | tiene dos SKUs y se filtra por la cohorte de uno | una | solo la línea de esa cohorte | solo los abonos de esa línea |
 | se capturó semanas después del pago | en el periodo del pago | igual | en el periodo del pago |
 | perdió su único abono (se anuló) | no; la etapa se devuelve | no | no |

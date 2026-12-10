@@ -203,7 +203,7 @@ describe("MCP contra Hub, con el escalon conteo y despues claves", () => {
     compararConteoYClaves(filas.map((f) => s.claveDe(f.enlace!.split("/").pop()!)), VENTAS[p][per]);
 
     // falla si una lista de ventas vuelve a presentar lo vendido como lo que entró a caja, en el total o por responsable.
-    expect(cierres.estructurado.resumen).toMatchObject({ entro_a_caja: [], vendido: { valor: pagina.dinero.vendido } });
+    expect((cierres.estructurado.resumen as { entro_a_caja: unknown }).entro_a_caja).toEqual([]);
     const vendido = await ejecutarHerramienta(consultarMetricaMcp, contexto(), { ...entrada, metrica: "contratado", pagina: 1 });
     const porResponsable = (vendido.estructurado.desgloses as { por_responsable: Array<{ entro_a_caja: unknown[]; vendido: { valor: number } }> }).por_responsable;
     expect(porResponsable.flatMap((r) => r.entro_a_caja)).toEqual([]);
