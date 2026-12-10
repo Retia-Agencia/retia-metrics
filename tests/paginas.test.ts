@@ -182,8 +182,9 @@ const contextosDelHubDeTodos = vi.fn(async (_db: unknown, entrada: { programas: 
 vi.mock("@/lib/hub-todos/cargar-datos", () => ({ cargarDatosDelHubDeTodos, contextosDelHubDeTodos }));
 vi.mock("@/lib/hub-todos/filtros", () => ({
   COHORTE_ACTIVA: "activa",
+  cohortesEnFrase: () => "",
   filtrosDeTodos: vi.fn(async (_db: unknown, programas: { id: string }[]) => ({
-    cohorte: "todas", opcionesDeCohorte: [], opcionesDeSku: [],
+    cohortes: [], opcionesDeCohorte: [], opcionesDeSku: [],
     cohortePorPrograma: new Map(programas.map((programa) => [programa.id, "todas"])), incluidos: programas, excluidos: [],
   })),
 }));

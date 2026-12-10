@@ -102,6 +102,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0153](./0153-proxima-cohorte-se-retira-el-cambio-de-ciclo-es-cambiar-el-sku.md) | Próxima cohorte se retira: pasar a otro ciclo es Cambiar SKU (o Seguimiento si el ciclo aún no tiene SKU); `proxima_cohorte` queda solo como historia del enum, con CHECK; reemplaza el 0104 y enmienda el 0070 |
 | [0154](./0154-el-enlace-al-deal-pregunta-por-deal-y-la-marca-no-cambia-la-pantalla-del-rol.md) | Todo enlace a un deal pregunta por ese deal con `abreFichaDeDeal`, la misma función que abre la ficha; «Opera como closer» no cambia la pantalla de entrada ni las secciones del rol. Trae la tabla rol × marca × dueño. Enmienda el 0149 y el 0075 |
 | [0155](./0155-el-hub-abre-sin-filtro-y-cada-lectura-recibe-el-mismo-filtro.md) | El Hub abre sin filtro de cohorte: la activa solo pone las fechas de «Desde el inicio» y los objetivos; programa, cohorte y SKU viajan juntos a cada lectura (`FiltroDeDeals`), así la cifra y su lista son la misma población; la barra muestra todos sus filtros siempre. Enmienda el 0106 y el 0136 |
+| [0156](./0156-el-filtro-de-cohorte-acepta-varias-y-la-fecha-se-elige-directo.md) | El filtro de cohorte acepta varias en toda pantalla y en el MCP (basta con estar en una); objetivos y metas usan la más reciente de las elegidas; Calls se filtra directo por el día de la llamada. Completa el 0155 y enmienda el 0106 |
 
 **Origen y atribución**
 

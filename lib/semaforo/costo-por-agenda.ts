@@ -16,6 +16,7 @@ import { codigoCortoDeCampana, idsDeCampanas, type PropositoCampana } from "@/li
 import { EVENTO_AGENDA_META } from "@/lib/pauta/meta-api";
 import { objetosDePautaDeProgramas } from "@/lib/pauta/objetos-del-programa";
 import { rangoUnionPorPrograma } from "@/lib/rangos";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export interface NotaSemaforo {
   tipo: "problema" | "info";
@@ -385,7 +386,7 @@ export async function costoPorAgenda(
 
 /** Un pedido de costo por agenda: un programa y una ventana, los argumentos de siempre de `costoPorAgendaDeVentana`. */
 export interface PedidoDeCostoPorAgenda {
-  programId: string; desde: string; hasta: string; cohorteId?: string | null; corte?: CortePauta | null;
+  programId: string; desde: string; hasta: string; cohorteId?: FiltroDeCohorte; corte?: CortePauta | null;
   /** Las agendas ya contadas por quien pinta la celda (tabla de Pauta): con ellas no se vuelven a leer (503c). */
   agendasCrm?: number;
 }

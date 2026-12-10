@@ -9,8 +9,8 @@ import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
 import { csvDeCitasPauta } from "@/lib/pauta/csv-citas";
-import { cohorteEsDelPrograma } from "@/lib/pauta/lista-de-celda-semanal";
-import { cohorteDeLaUrl, TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
+import { cohortesSonDelPrograma } from "@/lib/pauta/lista-de-celda-semanal";
+import { cohortesDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 
 export const runtime = "nodejs";
@@ -31,8 +31,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ prog
     const corte = url.searchParams.has("corte") && url.searchParams.has("corte_id")
       ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programa.id), url.searchParams.get("corte") ?? undefined, url.searchParams.get("corte_id") ?? undefined) : null;
     const corteDeRoas = corteSinElCanalMeta(corte);
-    const pedida = cohorteDeLaUrl(url.searchParams.get("cohorte") ?? undefined);
-    const cohorteId = pedida && pedida !== TODAS_LAS_COHORTES && await cohorteEsDelPrograma(programa.id, pedida) ? pedida : null;
+    const pedidas = cohortesDeLaUrl(url.searchParams.get("cohorte"));
+    const cohorteId = pedidas && await cohortesSonDelPrograma(programa.id, pedidas) ? pedidas : null;
     const vista = await cargarRoasDePauta(db, programa.id, rango, hoyEnBogota(), new Date(), cohorteId, corteDeRoas);
     return new Response(csvDeCitasPauta(vista), { headers: {
       "content-type": "text/csv; charset=utf-8",

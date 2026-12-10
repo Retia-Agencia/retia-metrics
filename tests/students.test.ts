@@ -88,6 +88,9 @@ describe("studentsDelPrograma", () => {
     expect(resolverFiltroStudents({ cohortes: [{ id: c1 }, { id: c2 }] }).filtro.cicloId).toBeNull();
     expect(resolverFiltroStudents({ cohortes: [{ id: c1 }, { id: c2 }], cohorte: c1 }).filtro.cicloId).toBe(c1);
     expect(resolverFiltroStudents({ cohortes: [{ id: c1 }, { id: c2 }], cohorte: "todas" }).filtro.cicloId).toBeNull();
+    // falla si elegir dos cohortes pierde una, o si un id que no es del programa vuelve a filtrar.
+    expect(resolverFiltroStudents({ cohortes: [{ id: c1 }, { id: c2 }], cohorte: `${c1},${c2}` }).filtro.cicloId).toEqual([c1, c2]);
+    expect(resolverFiltroStudents({ cohortes: [{ id: c1 }, { id: c2 }], cohorte: `${c2},ajena` }).filtro.cicloId).toBe(c2);
   });
 
   it("trae el saldo del módulo, el dueño y la cartera vencida con su fecha y días", async () => {

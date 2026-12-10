@@ -3,6 +3,8 @@ import { calls, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, us
 import type { Db } from "@/lib/db/tipos";
 import { escaleraDeLaVista } from "@/lib/hub-programa/resumen-del-programa";
 import { ventasDelRangoConValor } from "@/lib/queries/dashboard";
+import { parametroDeCohortes } from "@/lib/queries/cohorte-del-hub";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 import type { FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { resumenDeMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
@@ -17,6 +19,7 @@ let programId: string;
 let skuVirtual: string;
 let skuUnoAUno: string;
 let ownerUserId: string;
+let c3: string;
 
 const HOY = "2026-11-20";
 const RANGO = { desde: "2026-11-01", hasta: HOY };
@@ -36,6 +39,7 @@ beforeEach(async () => {
     { programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" },
     { programId: ajeno.id, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" },
   ]);
+  c3 = cohorte.id;
   const filas = await db.insert(skus).values([
     { programId, nombre: "Virtual C3", slug: "virtual-c3", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "200", cuentaComoCupo: true },
     { programId, nombre: "Uno a uno C3", slug: "uno-a-uno-c3", cohortId: cohorte.id, codigo: "UNO-C3", precioListaUsd: "100", cuentaComoCupo: true },
@@ -89,12 +93,15 @@ describe("filtros de SKU del Hub", () => {
     let c4: string;
 
     beforeEach(async () => {
-      [{ id: c4 }] = await insertarCiclosDePrueba(db, [
+      const [cicloC4, cicloC5] = await insertarCiclosDePrueba(db, [
         { programId, codigo: "C4", metaCupos: 10, fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-30", fechaInicioClases: "2027-01-10" },
+        { programId, codigo: "C5", metaCupos: 10, fechaInicioVentas: "2027-01-11", fechaCierreVentas: "2027-01-30", fechaInicioClases: "2027-02-10" },
       ]);
-      const [virtualC4] = await db.insert(skus).values({
-        programId, nombre: "Virtual C4", slug: "virtual-c4", cohortId: c4, codigo: "VIRTUAL-C4", precioListaUsd: "1000", cuentaComoCupo: true,
-      }).returning();
+      c4 = cicloC4.id;
+      const [virtualC4, virtualC5] = await db.insert(skus).values([
+        { programId, nombre: "Virtual C4", slug: "virtual-c4", cohortId: c4, codigo: "VIRTUAL-C4", precioListaUsd: "1000", cuentaComoCupo: true },
+        { programId, nombre: "Virtual C5", slug: "virtual-c5", cohortId: cicloC5.id, codigo: "VIRTUAL-C5", precioListaUsd: "1000", cuentaComoCupo: true },
+      ]).returning();
       const crear = async (email: string, etapa: "ganado_parcial" | "atendido", lineas: Array<{ skuId: string; lista: string; valor: string }>) => {
         const [lead] = await db.insert(leads).values({ programId, emailNormalizado: email, entrada: "crm" }).returning();
         const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId, etapa, createdAt: new Date("2026-11-09T10:00:00-05:00") }).returning();
@@ -108,6 +115,8 @@ describe("filtros de SKU del Hub", () => {
       await crear("c3-y-c4@retia.test", "ganado_parcial", [
         { skuId: skuVirtual, lista: "200", valor: "200" }, { skuId: virtualC4.id, lista: "1000", valor: "800" },
       ]);
+      // Una venta de un ciclo que ningún caso pide: distingue «varias cohortes» de «sin filtro».
+      await crear("c5@retia.test", "ganado_parcial", [{ skuId: virtualC5.id, lista: "1000", valor: "1000" }]);
       for (const dealId of [
         await crear("atendido-c4@retia.test", "atendido", [{ skuId: virtualC4.id, lista: "1000", valor: "1000" }]),
         await crear("atendido-uno@retia.test", "atendido", [{ skuId: skuUnoAUno, lista: "100", valor: "100" }]),
@@ -117,16 +126,18 @@ describe("filtros de SKU del Hub", () => {
     });
 
     it.each([
-      ["sin filtro", () => ({}), { citas: 2, sinGrain: 2, abiertos: 2, ventas: 3, escalera: 5 }],
+      ["sin filtro", () => ({}), { citas: 2, sinGrain: 2, abiertos: 2, ventas: 4, escalera: 6 }],
       ["por cohorte", () => ({ cohorteId: c4 }), { citas: 1, sinGrain: 1, abiertos: 1, ventas: 1, escalera: 2 }],
+      // Falla si varias cohortes se cruzan en vez de sumarse, o si la venta que está en las dos cuenta dos veces.
+      ["por varias cohortes", () => ({ cohorteId: [c3, c4] }), { citas: 2, sinGrain: 2, abiertos: 2, ventas: 3, escalera: 5 }],
       ["por nombre de SKU", () => ({ nombreDeSku: "uno-a-uno-c3" }), { citas: 1, sinGrain: 1, abiertos: 1, ventas: 1, escalera: 2 }],
       ["por SKU", () => ({ skuId: skuVirtual }), { citas: 0, sinGrain: 0, abiertos: 0, ventas: 3, escalera: 3 }],
     ] as const)("%s", async (_caso, filtroDelCaso, esperado) => {
-      const filtro: FiltrosDeSku & { cohorteId?: string } = filtroDelCaso();
+      const filtro: FiltrosDeSku & { cohorteId?: FiltroDeCohorte } = filtroDelCaso();
       const { cohorteId, ...filtrosDeSku } = filtro;
       const ahora = new Date(`${HOY}T12:00:00-05:00`);
       const pantalla = await armarVistaDelDashboard({
-        programId, hoy: HOY, ahora, preset: "custom", periodo: { preset: "custom", a: RANGO }, filtroDeCohorte: { parametro: cohorteId }, filtrosDeSku,
+        programId, hoy: HOY, ahora, preset: "custom", periodo: { preset: "custom", a: RANGO }, filtroDeCohorte: { parametro: parametroDeCohortes(cohorteId) ?? undefined }, filtrosDeSku,
       }, db);
       const escalera = await escaleraDeLaVista(db, { programa: { id: programId, slug: "sku-hub" }, vista: pantalla, hoy: HOY, origen: "/hub", conEquipo: false });
       expect({

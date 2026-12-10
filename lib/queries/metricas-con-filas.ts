@@ -56,6 +56,7 @@ import {
   type OrigenEmbudoComercial,
   type PasoEmbudoComercial,
 } from "@/lib/queries/embudo-comercial";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export type Metrica =
   | "caja"
@@ -150,7 +151,7 @@ export interface FiltrosDeMetrica {
   claveCloser?: string | null;
   moneda?: string;
   /** El filtro de cohorte del Hub (377): acota con `dealEnCiclo` (ADR 0147) el universo de toda métrica con deal. */
-  cohorteId?: string | null;
+  cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
   skuId?: string | null;
   /**

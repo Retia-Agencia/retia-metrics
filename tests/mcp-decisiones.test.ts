@@ -247,7 +247,7 @@ describe("cartera_vencida", () => {
     });
     const [students, cartera] = await Promise.all([
       studentsDelPrograma(db, programaA, resueltos.filtro, hoyEnBogota()),
-      carteraVencida(db, programaA, hoyEnBogota(), resueltos.cohorte?.id),
+      carteraVencida(db, programaA, hoyEnBogota(), resueltos.filtro.cicloId),
     ]);
     const salida = await ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), {
       programa: "decision-a",

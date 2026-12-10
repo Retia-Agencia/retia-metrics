@@ -3,7 +3,7 @@ import type { Db } from "@/lib/db/tipos";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import type { PeriodoResuelto } from "@/lib/periodo";
-import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
+import { cohortesDeLaUrl, TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 
 export function cargarDatosDeListaDelHub(db: Db, entrada: { programas: ProgramaVisible[]; metrica: Metrica; periodo: PeriodoResuelto; hoy: string; moneda?: string; pagina: number; cohortePorPrograma?: Map<string, string>; nombreDeSku?: string }) {
   const filtros = { rango: entrada.periodo.a, hoy: entrada.hoy, moneda: entrada.moneda, nombreDeSku: entrada.nombreDeSku };
@@ -15,6 +15,6 @@ export function cargarDatosDeListaDelHub(db: Db, entrada: { programas: ProgramaV
   return Promise.all(entrada.programas.map((programa) => listaDeMetrica(entrada.metrica, {
     ...filtros,
     programId: programa.id,
-    cohorteId: entrada.cohortePorPrograma!.get(programa.id),
+    cohorteId: cohortesDeLaUrl(entrada.cohortePorPrograma!.get(programa.id)),
   }, entrada.pagina, db))).then((secciones) => secciones.flat());
 }

@@ -1,5 +1,6 @@
 import { abreviado } from "@/lib/format";
 import type { EntradaDeCifra } from "@/lib/metricas/cifra";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export interface SerieDeGrafica {
   clave: string;
@@ -37,7 +38,7 @@ interface ResumenDePunto {
   metrica: "cierres" | "caja";
   desde: string;
   hasta: string;
-  cohorteId: string | null;
+  cohorteId: FiltroDeCohorte;
   nombreDeSku: string | null;
   claveCloser: string | null;
 }

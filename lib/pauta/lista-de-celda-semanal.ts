@@ -6,7 +6,7 @@
  * (`leerEvidencia`, área paid y el mismo corte), mismo enlace, mismas cinco filas y la misma evidencia que arma
  * `armarCifra` (`evidenciaDeLista`). Solo servidor: toca la base.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { listaDeVentas } from "@/lib/metas/lista-de-ventas";
 import { db } from "@/lib/db";
 import { cohorts } from "@/lib/db/schema";
@@ -20,6 +20,7 @@ import { EVIDENCIA_DE_CELDA_SEMANAL, type EvidenciaDeCelda } from "@/lib/pauta/e
 import type { ClavePautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { nombreDeEtapa, urlDeLista } from "@/lib/queries/vista-metrica";
+import { type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 
 type Lista = NonNullable<EntradaDeCifra["lista"]>;
 type Rango = { desde: string; hasta: string };
@@ -29,7 +30,7 @@ export interface ArgsDeEvidenciaDeCelda {
   slug: string;
   clave: ClavePautaSemanal;
   rango: Rango;
-  cohorteId: string | null;
+  cohorteId: FiltroDeCohorte;
   corte: CorteResuelto | null;
   origen: string;
   hoy: string;
@@ -64,10 +65,10 @@ async function listaDelRango(p: Omit<ArgsDeEvidenciaDeCelda, "clave" | "rango">,
   };
 }
 
-/** ¿La cohorte es de este programa? La acción lo pregunta antes de leer: un id ajeno no se lee ni se ignora, se rechaza. */
-export async function cohorteEsDelPrograma(programId: string, cohorteId: string): Promise<boolean> {
-  const [fila] = await db.select({ id: cohorts.id }).from(cohorts).where(and(eq(cohorts.id, cohorteId), eq(cohorts.programId, programId))).limit(1);
-  return fila !== undefined;
+/** ¿Todas las cohortes son de este programa? La acción lo pregunta antes de leer: un id ajeno no se lee ni se ignora, se rechaza. */
+export async function cohortesSonDelPrograma(programId: string, filtro: NonNullable<FiltroDeCohorte>): Promise<boolean> {
+  const ids = [...cohortesDelFiltro(filtro)];
+  return await db.$count(cohorts, and(inArray(cohorts.id, ids), eq(cohorts.programId, programId))) === ids.length;
 }
 
 /** La evidencia de una celda; `null` si la fila no abre lista (no está en `EVIDENCIA_DE_CELDA_SEMANAL`). */

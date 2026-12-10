@@ -17,10 +17,13 @@ import { BuscadorUrl } from "@/components/filtros/buscador-url";
 import type { FiltroDeclarado } from "@/components/filtros/declaracion";
 import { FiltroFechaLista } from "@/components/filtro-fecha-lista";
 import { CLAVES_DE_FECHA_LISTA } from "@/lib/claves-de-fecha-lista";
+import { etiquetaDeFecha } from "@/lib/periodo";
 import { Button } from "@/components/ui/button";
 import { cargarDatosDeCalls } from "@/lib/calls/cargar-datos";
 
 export const dynamic = "force-dynamic";
+
+const CAMPOS_DE_FECHA = [{ valor: "llamada", etiqueta: "Fecha de la llamada" }] as const;
 
 type Props = {
   params: Promise<{ programa: string }>;
@@ -69,7 +72,7 @@ export default async function CallsDelProgramaPage({ params, searchParams }: Pro
   const hrefGrain = `/p/${programa.slug}/calls/grain.csv${queryGrain ? `?${queryGrain}` : ""}`;
 
   // Los filtros declarados de Calls (ticket 202): Closer (solo cuando la sesión ve a
-  // todos) y Resultado van a la vista; Desde/Hasta son un rango compuesto en el popover.
+  // todos), Resultado y Cohorte; la fecha de la llamada es una pieza compuesta en el popover.
   // La visibilidad de Closer sale de lo que ya decide la página (`alcance`), no de un
   // `rol === "..."` a mano.
   const filtrosCalls: FiltroDeclarado[] = [
@@ -90,10 +93,10 @@ export default async function CallsDelProgramaPage({ params, searchParams }: Pro
       opciones: RESULTADOS.map(([value, label]) => ({ value, label })),
     },
     {
-      tipo: "select",
+      tipo: "varias",
       nombre: "cohorte",
       etiqueta: "Cohorte",
-      todos: "Todas las cohortes",
+      todos: "Todas",
       opciones: cohortes.map((cohorte) => ({
         value: cohorte.id,
         label: `${cohorte.codigo}${cohorte.estado === "activo" ? " (activa)" : ""}`,
@@ -110,17 +113,11 @@ export default async function CallsDelProgramaPage({ params, searchParams }: Pro
             sustantivo={{ singular: "llamada", plural: "llamadas" }}
             filtros={filtrosCalls}
             buscador={<BuscadorUrl />}
-            clavesCompuestas={[...CLAVES_DE_FECHA_LISTA, "q"]}
+            clavesCompuestas={CLAVES_DE_FECHA_LISTA}
             compuestosPopover={
-              <FiltroFechaLista
-                campos={[
-                  { valor: "llamada", etiqueta: "Llamada" },
-                  { valor: "agenda", etiqueta: "Agendada" },
-                ]}
-                filtro={filtro.filtroDeFecha}
-              />
+              <FiltroFechaLista campos={CAMPOS_DE_FECHA} filtro={filtro.filtroDeFecha} />
             }
-            compuestoActivo={filtro.filtroDeFecha != null}
+            compuestoActivo={etiquetaDeFecha(filtro.filtroDeFecha, CAMPOS_DE_FECHA)}
             orden={
               <ControlDeOrden
                 nombre="orden"

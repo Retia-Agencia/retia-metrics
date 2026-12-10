@@ -44,7 +44,7 @@ import { ventasDeLaCohorte, type VentaDeLaCohorte } from "@/lib/queries/ventas-d
 import { claveCloserSql, claveDeCloserSql, claveHistorica, etiquetaDeCloserSql, parsearClaveCloser } from "@/lib/closers/identidad";
 import { cohorteActiva, type Cohorte } from "@/lib/queries/cohortes";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { cicloDelDeal } from "@/lib/queries/deal-en-ciclo";
+import { cicloDelDeal, cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 import { dineroDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { SaldoDeLinea } from "@/lib/queries/saldo";
 import { esLineaVendida } from "@/lib/deals/linea-vendida";
@@ -130,10 +130,10 @@ export interface AlcanceDePrograma {
    */
   soloDealsDe?: { area: string } | { ids: readonly string[] };
   /**
-   * La cohorte del filtro del Hub (377): solo los hechos de los deals de esa cohorte. Ausente o `null`
+   * Las cohortes del filtro del Hub (377): solo los hechos de los deals de alguna de ellas. Ausente o `null`
    * = "Todas". Se filtra en SQL con la pertenencia por SKU (`dealEnCiclo`, ADR 0147), nunca en memoria.
    */
-  cohorteId?: string | null;
+  cohorteId?: FiltroDeCohorte;
   /**
    * Con `cohorteId`, solo los deals que ocupan un cupo de ese ciclo (`dealEnCiclo` con `soloCupo`): la lista de Llevamos
    * de «¿Vamos a llegar?» (525 fase 4b). Solo lo leen las ventas (`filtroCierres`, `ventasDelAlcance`); toda clave
@@ -438,7 +438,7 @@ async function lineasVendidasSinCloserDelRango(
         eq(dealLineas.programId, alcance.programId), vigente(dealLineas),
         between(dia, alcance.rango.desde, alcance.rango.hasta),
         // 512: la cohorte acota la línea por su propio ciclo, no por la cohorte del deal.
-        alcance.cohorteId ? eq(cohorts.id, alcance.cohorteId) : undefined,
+        alcance.cohorteId ? inArray(cohorts.id, [...cohortesDelFiltro(alcance.cohorteId)]) : undefined,
         alcance.nombreDeSku ? eq(skus.slug, alcance.nombreDeSku) : undefined,
         alcance.skuId ? eq(skus.id, alcance.skuId) : undefined,
       ));
@@ -532,11 +532,11 @@ async function leerVentasPorCohorte(alcance: Alcance, db: Db): Promise<VentasDeC
     })
       .from(deals)
       .leftJoin(users, eq(users.id, deals.ownerUserId))
-      // Con una cohorte elegida solo su fila: la venta sigue contando, pero sus otros ciclos no se abren aquí.
+      // Con cohortes elegidas solo sus filas: la venta sigue contando, pero sus otros ciclos no se abren aquí.
       .leftJoin(ciclo, and(
         eq(ciclo.programId, deals.programId),
         cicloDelDeal(db, ciclo.id),
-        alcance.cohorteId ? eq(ciclo.id, alcance.cohorteId) : undefined,
+        alcance.cohorteId ? inArray(ciclo.id, [...cohortesDelFiltro(alcance.cohorteId)]) : undefined,
       ))
       .where(and(filtroCierres(alcance, db), vigente(deals))),
     lineasVendidasDelRango(alcance, db),

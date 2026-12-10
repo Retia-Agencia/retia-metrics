@@ -16,7 +16,7 @@ const dineroUsd = (descripcion: string) => z.object({
 export const salidaDeStudents = z.object({
   programa,
   filtros: z.object({
-    cohorte: z.string().describe("Identificador opaco del ciclo elegido, o todas."),
+    cohorte: z.string().describe("Identificadores opacos de las cohortes elegidas separados por coma, o todas."),
     nombre_sku: z.string().nullable().describe("Nombre del SKU aplicado (su identificador de texto), o null si no se filtró."),
     sku: z.string().nullable().describe("Identificador opaco del SKU aplicado, o null si no se filtró."),
     onboarding: z.enum(ONBOARDING_STUDENTS).nullable().describe("Estado de onboarding aplicado: si es hecho, no es pendiente; null incluye ambos."),

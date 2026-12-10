@@ -14,6 +14,7 @@ import {
 import { fecha, fechaDeInstanteEnBogota, num } from "@/lib/format";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { FiltroFechaLista } from "@/components/filtro-fecha-lista";
+import { etiquetaDeFecha } from "@/lib/periodo";
 import { CLAVES_DE_FECHA_LISTA } from "@/lib/claves-de-fecha-lista";
 import { BarraDeLista, ControlDeOrden } from "@/components/filtros/barra-de-lista";
 import { BuscadorUrl } from "@/components/filtros/buscador-url";
@@ -183,7 +184,7 @@ export default async function LeadsDelProgramaPage({ params, searchParams }: Pro
             buscador={<BuscadorUrl />}
             compuestosPopover={<FiltroFechaLista campos={CAMPOS} filtro={filtroDeFecha} />}
             clavesCompuestas={CLAVES_DE_FECHA_LISTA}
-            compuestoActivo={filtroDeFecha != null}
+            compuestoActivo={etiquetaDeFecha(filtroDeFecha, CAMPOS)}
             orden={
               <ControlDeOrden
                 nombre="orden"

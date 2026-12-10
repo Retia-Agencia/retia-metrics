@@ -26,7 +26,7 @@ export const salidaDeCarteraVencida = z.object({
   programa,
   fecha_de_corte: z.string().describe("Fecha de corte en Bogotá, con formato AAAA-MM-DD."),
   filtros: z.object({
-    cohorte: z.string().describe("Identificador opaco de la cohorte elegida, o todas."),
+    cohorte: z.string().describe("Identificadores opacos de las cohortes elegidas separados por coma, o todas."),
     onboarding: z.enum(ONBOARDING_STUDENTS).nullable().describe("Estado de onboarding aplicado, o null cuando se incluyen ambos."),
     busqueda: z.string().nullable().describe("Texto de búsqueda aplicado, o null cuando no se filtró por texto."),
     orden: z.enum(VALORES_ORDEN_STUDENTS).describe("Orden aplicado a las filas."),

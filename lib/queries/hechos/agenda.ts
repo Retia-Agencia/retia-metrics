@@ -25,7 +25,7 @@ import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import type { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { agrupacionPorSku, cohortesDeLinea, condicionDeSkuParaDeal, FILTROS_DE_SKU } from "@/lib/queries/filtros-de-sku";
-import { dealEnCiclo, dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
+import { dealEnCiclo, dealIdEnCiclos, type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 import { alias } from "drizzle-orm/pg-core";
 
 /** El ciclo al que se abre cada fila al agrupar por cohorte (525 fase 1, `agrupacionPorCiclo`). */
@@ -272,7 +272,7 @@ export async function agendasDePauta<D extends DimensionAgenda = "dia">(
   opciones: {
     programId: string;
     rango: { desde: string; hasta: string };
-    cohorteId?: string | null;
+    cohorteId?: FiltroDeCohorte;
     creadaHasta?: Date;
     agruparPor?: readonly D[];
   },
@@ -287,7 +287,7 @@ export async function agendasDePauta<D extends DimensionAgenda = "dia">(
 export async function agendasDePautaDeProgramas<D extends DimensionAgenda = "dia">(
   db: Db,
   opciones: {
-    programas: ReadonlyArray<{ programId: string; rango: { desde: string; hasta: string }; cohorteId?: string | null }>;
+    programas: ReadonlyArray<{ programId: string; rango: { desde: string; hasta: string }; cohorteId?: FiltroDeCohorte }>;
     creadaHasta?: Date;
     agruparPor?: readonly D[];
   },
@@ -296,7 +296,7 @@ export async function agendasDePautaDeProgramas<D extends DimensionAgenda = "dia
     programas: opciones.programas.map((programa) => ({
       programId: programa.programId,
       rango: programa.rango,
-      filtros: { ...filtrosDeAreaDePauta(), ...(programa.cohorteId ? { cohorte: [programa.cohorteId] } : {}) } as Filtros<D | "area" | "cohorte">,
+      filtros: { ...filtrosDeAreaDePauta(), ...(programa.cohorteId ? { cohorte: cohortesDelFiltro(programa.cohorteId) } : {}) } as Filtros<D | "area" | "cohorte">,
     })),
     agruparPor: (opciones.agruparPor ?? ["dia"]) as readonly D[],
     creadaHasta: opciones.creadaHasta,
@@ -328,7 +328,7 @@ export async function listarAgendasDePauta(
 
 /** Las agendas creadas del corte heredan el envío del deal; conserva el ancla y la primera cita (D-20) de agendasDePauta. */
 export async function agendasPorDiaDelCorte(db: Db, args: {
-  programId: string; desde: string; hasta: string; creadaHasta?: Date; cohorteId?: string | null; corte: CortePauta;
+  programId: string; desde: string; hasta: string; creadaHasta?: Date; cohorteId?: FiltroDeCohorte; corte: CortePauta;
 }) {
   const dia = fechaAnclaAgendaCreada();
   const citas = await db.select({ dia, dealId: deals.id, envioId: deals.submissionOrigenId }).from(calls)

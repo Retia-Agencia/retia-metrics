@@ -18,6 +18,7 @@ import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 
 import { UMBRAL_EN_META, UMBRAL_EN_SEGUIMIENTO } from "@/lib/metricas/cifra";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 // La escala de estado vive UNA vez en la Cifra (419, DM-1); aquí solo se reexporta para quien ya la importaba.
 
@@ -243,7 +244,7 @@ export async function leerEvidenciaDeVentas(
 }
 
 type ArgsDeEvidencia = {
-  programId: string; cohorteId: string | null; desde: string; hasta?: string; hoy: string; area?: "paid"; corte?: CortePauta | null; pauta?: { nivel: NivelPauta; paso: PasoPauta };
+  programId: string; cohorteId: FiltroDeCohorte; desde: string; hasta?: string; hoy: string; area?: "paid"; corte?: CortePauta | null; pauta?: { nivel: NivelPauta; paso: PasoPauta };
   /** Con la cohorte, solo las ventas que ocupan un cupo: la evidencia de Llevamos (`FiltrosDeMetrica.soloCupo`). */
   soloCupo?: boolean;
 };

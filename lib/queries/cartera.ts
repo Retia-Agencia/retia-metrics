@@ -9,7 +9,7 @@ import { hoyEnBogota } from "@/lib/format";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { dealEnCiclo, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * La cartera vencida de un programa (ticket 061, ADR 0053): los deals vigentes en Abonado con
@@ -56,11 +56,11 @@ export interface CarteraVencida {
  * Una vez por solicitud (528): la cartera de Students la piden la lista de Students (para marcar lo vencido) y la cartera
  * misma; con la misma cohorte es la misma lectura. Con `dealId` mira solo ese deal, con las mismas reglas.
  */
-export function carteraVencida(db: Db, programId: string, hoy: string = hoyEnBogota(), cohorteId?: string | null, dealId?: string): Promise<CarteraVencida> {
+export function carteraVencida(db: Db, programId: string, hoy: string = hoyEnBogota(), cohorteId?: FiltroDeCohorte, dealId?: string): Promise<CarteraVencida> {
   return unaVezPorSolicitud(db, claveDe("carteraVencida", programId, hoy, cohorteId ?? null, dealId ?? null), () => leerCarteraVencida(db, programId, hoy, cohorteId, dealId));
 }
 
-async function leerCarteraVencida(db: Db, programId: string, hoy: string, cohorteId?: string | null, dealId?: string): Promise<CarteraVencida> {
+async function leerCarteraVencida(db: Db, programId: string, hoy: string, cohorteId?: FiltroDeCohorte, dealId?: string): Promise<CarteraVencida> {
   // La cohorte activa no depende de los deals: se pide a la vez (una ida a la base menos).
   const [filas, activa] = await Promise.all([
     db
@@ -70,19 +70,19 @@ async function leerCarteraVencida(db: Db, programId: string, hoy: string, cohort
       ownerUserId: deals.ownerUserId,
       fechaLimitePago: deals.fechaLimitePago,
       acuerdoPago: deals.acuerdoPago,
-      inicioDelDeal: inicioClasesDelDealSql(undefined, { cicloId: cohorteId ?? null }),
+      inicioDelDeal: inicioClasesDelDealSql(undefined, { cicloId: cohorteId }),
       nombreLead: leads.nombre,
       emailLead: leads.emailNormalizado,
     })
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
-    .where(and(eq(deals.programId, programId), eq(deals.etapa, "ganado_parcial"), cohorteId ? dealEnCiclo(db, cohorteId) : undefined, dealId ? eq(deals.id, dealId) : undefined, vigente(deals))),
+    .where(and(eq(deals.programId, programId), eq(deals.etapa, "ganado_parcial"), cohorteId != null ? dealEnCiclo(db, cohorteId) : undefined, dealId ? eq(deals.id, dealId) : undefined, vigente(deals))),
     cohorteActiva(programId, db, hoy),
   ]);
   if (filas.length === 0) return { vencidos: [], sinFechaDeReferencia: 0 };
 
   const inicioDeLaActiva = activa?.fechaInicioClases ?? null;
-  const saldos = await saldosDeDeals(db, filas.map((f) => f.dealId), { cicloId: cohorteId ?? null });
+  const saldos = await saldosDeDeals(db, filas.map((f) => f.dealId), { cicloId: cohorteId });
 
   const vencidos: DealEnCartera[] = [];
   let sinFechaDeReferencia = 0;

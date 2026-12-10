@@ -390,6 +390,8 @@ describe("tableroKanban", () => {
     expect(opciones.nombresDeSku).toEqual([{ slug: "intensivo", nombre: "Intensivo" }, { slug: "virtual", nombre: "Virtual" }]);
     expect(await ids({})).toEqual([primero, segundo, conLineaAnulada, sinLineas].sort());
     expect(await ids({ cohorte: otroCiclo.id })).toEqual([segundo, conLineaAnulada].sort());
+    // falla si elegir varias cohortes deja fuera a los deals de alguna de ellas o mete al que no es de ninguna.
+    expect(await ids({ cohorte: `${cohortId},${otroCiclo.id}` })).toEqual([primero, segundo, conLineaAnulada].sort());
     expect(await ids({ sku: sku1.id })).toEqual([primero]);
     expect(await ids({ nombre_sku: "virtual" })).toEqual([primero]);
     expect(await ids({ sku: "sin" })).toEqual([conLineaAnulada, sinLineas].sort());
@@ -557,11 +559,14 @@ describe("opcionesDeTablero", () => {
   });
 });
 
+const COHORTE_A = "11111111-1111-4111-8111-111111111111";
+const COHORTE_B = "22222222-2222-4222-8222-222222222222";
+
 describe("parsearFiltros", () => {
   it("lee closer, cohorte, canal y antiguedad; ignora vacios y antiguedad no numerica", () => {
-    expect(parsearFiltros({ closer: "u1", cohorte: "c1", canal: "meta|cpc", antiguedad: "7" })).toEqual({
+    expect(parsearFiltros({ closer: "u1", cohorte: COHORTE_A, canal: "meta|cpc", antiguedad: "7" })).toEqual({
       ownerUserId: "u1",
-      cohorteId: "c1",
+      cohorteId: COHORTE_A,
       canal: "meta|cpc",
       antiguedadMinima: 7,
       orden: { campo: "actividad", sentido: "desc" },
@@ -586,11 +591,13 @@ describe("parsearFiltros", () => {
     expect(parsearFiltros({ orden: "creado", sentido: "otro" }).orden).toEqual({ campo: "actividad", sentido: "desc" });
   });
 
-  it("deja el ciclo sin filtrar por ausencia, vacío o todas y conserva un id explícito", () => {
+  it("deja la cohorte sin filtrar por ausencia, vacío, todas o un id inválido y conserva uno o varios ids", () => {
     expect(parsearFiltros({}, HOY).cohorteId).toBeNull();
     expect(parsearFiltros({ cohorte: "" }, HOY).cohorteId).toBeNull();
     expect(parsearFiltros({ cohorte: "todas" }, HOY).cohorteId).toBeNull();
-    expect(parsearFiltros({ cohorte: "c2" }, HOY).cohorteId).toBe("c2");
+    expect(parsearFiltros({ cohorte: "c2" }, HOY).cohorteId).toBeNull();
+    expect(parsearFiltros({ cohorte: COHORTE_B }, HOY).cohorteId).toBe(COHORTE_B);
+    expect(parsearFiltros({ cohorte: `${COHORTE_A},${COHORTE_B}` }, HOY).cohorteId).toEqual([COHORTE_A, COHORTE_B]);
   });
 
   it("acepta solo los tags publicados", () => {

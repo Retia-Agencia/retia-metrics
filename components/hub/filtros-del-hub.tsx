@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { SelectorDeVarias } from "@/components/filtros/selector-de-varias";
 import { useFiltrosUrl } from "@/components/filtros/use-filtros-url";
 import { SelectorPeriodo } from "@/components/selector-periodo";
 import { Select, SelectContent, SelectGroup, SelectLabel, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,8 +20,8 @@ export interface FiltrosDelHubProps {
   closers: readonly OpcionDeCloser[];
   /** Sin equipo comercial (paid trafficker, ticket 102) no hay filtro de closer. */
   filtraCloser?: boolean;
-  /** La cohorte del filtro: `todas` o su id. Ausente = la pestaña no filtra por cohorte (Pauta y Origen). */
-  cohorte?: { valor: string; opciones: readonly { id: string; codigo: string; activa: boolean }[] };
+  /** Las cohortes del filtro: sus ids, o vacío para todas. Ausente = la pestaña no filtra por cohorte (Pauta y Origen). */
+  cohorte?: { valor: readonly string[]; opciones: readonly { id: string; codigo: string; activa: boolean }[] };
   sku?: { valor: FiltrosDeSku; opciones: OpcionesDeFiltrosDeSku };
   corte?: { opciones: readonly OpcionDeCorte[]; elegido: CorteResuelto | null };
   vistas?: ReactNode;
@@ -31,7 +32,6 @@ export interface FiltrosDelHubProps {
   conComparacion?: boolean;
 }
 
-const TODAS = "todas";
 const TODOS = "todos";
 const claseEtiqueta = "text-muted-foreground";
 /** Ningún menú corta su texto (511): crece hasta la opción más larga y parte la línea solo si no cabe en pantalla. */
@@ -64,14 +64,6 @@ export function FiltrosDelHub({
   conComparacion = true,
 }: FiltrosDelHubProps) {
   const { poner, pendiente } = useFiltrosUrl();
-  const etiquetaDeCohorte = cohorte
-    ? cohorte.valor === TODAS
-      ? "Todas"
-      : (() => {
-          const opcion = cohorte.opciones.find((posible) => posible.id === cohorte.valor);
-          return opcion ? (opcion.activa ? `${opcion.codigo} (activa)` : opcion.codigo) : "Todas";
-        })()
-    : "Todas";
   const etiquetaDeNombreDeSku = sku?.opciones.nombres.find((opcion) => opcion.slug === sku.valor.nombreDeSku)?.nombre ?? "Todos";
   const etiquetaDeCloser = closers.find((closer) => closer.id === claveCloser)?.label ?? "Todos los closers";
   const etiquetaDeCorte = corte?.elegido?.etiqueta ?? "Todo el programa";
@@ -99,19 +91,16 @@ export function FiltrosDelHub({
 
         {cohorte ? (
           <ControlConEtiqueta etiqueta="Cohorte">
-            <Select
-              value={cohorte.valor}
-              items={[{ value: TODAS, label: "Todas" }, ...cohorte.opciones.map((opcion) => ({ value: opcion.id, label: opcion.activa ? `${opcion.codigo} (activa)` : opcion.codigo }))]}
-              onValueChange={(elegida: string | null) => { if (elegida) poner({ cohorte: elegida === TODAS ? null : elegida, pagina: null }); }}
-            >
-              <SelectTrigger size="sm" aria-label="Cohorte" className="max-w-56" title={etiquetaDeCohorte}><SelectValue /></SelectTrigger>
-              <SelectContent {...PROPS_DEL_MENU}>
-                <SelectItem className={CLASE_DE_OPCION} value={TODAS}>Todas</SelectItem>
-                {cohorte.opciones.map((opcion) => (
-                  <SelectItem className={CLASE_DE_OPCION} key={opcion.id} value={opcion.id}>{opcion.activa ? `${opcion.codigo} (activa)` : opcion.codigo}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SelectorDeVarias
+              valores={cohorte.valor}
+              opciones={cohorte.opciones.map((opcion) => ({ value: opcion.id, label: opcion.activa ? `${opcion.codigo} (activa)` : opcion.codigo }))}
+              todas="Todas"
+              aria-label="Cohorte"
+              size="sm"
+              className="max-w-56"
+              menu={PROPS_DEL_MENU}
+              onElegir={(ids) => poner({ cohorte: ids.join(",") || null, pagina: null })}
+            />
           </ControlConEtiqueta>
         ) : null}
 

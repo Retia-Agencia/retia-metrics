@@ -12,7 +12,7 @@
  * viven aparte.
  */
 
-/** Una opcion de un filtro de seleccion simple. */
+/** Una opcion de un filtro de seleccion. */
 interface OpcionDeFiltro {
   value: string;
   label: string;
@@ -35,11 +35,11 @@ export const OPCIONES_DE_ORDEN_DEALS = [
 ];
 
 /**
- * Un filtro declarado por una pantalla. Hoy solo hay seleccion simple (`select`); la API
- * deja sitio para agregar seleccion multiple despues sin romperla (fuera de alcance).
+ * Un filtro declarado por una pantalla: de seleccion simple (`select`) o de varias opciones a la vez
+ * (`varias`), cuyo valor en la URL son los valores separados por coma.
  */
 export interface FiltroDeclarado {
-  tipo: "select";
+  tipo: "select" | "varias";
   /** El nombre del parametro en la URL. NO cambia entre versiones (enlaces guardados). */
   nombre: string;
   /** La etiqueta corta ("Deal", "Calidad"): encabeza el chip y la fila del popover. */
@@ -61,6 +61,11 @@ export interface FiltroDeclarado {
 /** Lo que la barra necesita leer de la URL: el valor de un parametro, o `null`. */
 export type LectorDeUrl = (nombre: string) => string | null;
 
+/** Los valores vigentes de un filtro `varias` (los de la URL separados por coma); vacío si esta en "todos". */
+export function valoresDeFiltro(filtro: FiltroDeclarado, leer: LectorDeUrl): string[] {
+  return valorDeFiltro(filtro, leer)?.split(",").filter(Boolean) ?? [];
+}
+
 /** El valor vigente de un filtro, o `null` si esta en "todos". */
 export function valorDeFiltro(filtro: FiltroDeclarado, leer: LectorDeUrl): string | null {
   const valor = leer(filtro.nombre);
@@ -71,6 +76,9 @@ export function valorDeFiltro(filtro: FiltroDeclarado, leer: LectorDeUrl): strin
 
 /** La etiqueta legible del valor vigente de un filtro (lo que ve el usuario en el chip). */
 export function etiquetaDelValor(filtro: FiltroDeclarado, valor: string): string {
+  if (filtro.tipo === "varias") {
+    return valor.split(",").map((uno) => filtro.opciones.find((o) => o.value === uno)?.label ?? uno).join(", ");
+  }
   if (filtro.porDefecto?.valor === valor) return filtro.porDefecto.etiqueta;
   return filtro.opciones.find((o) => o.value === valor)?.label ?? valor;
 }

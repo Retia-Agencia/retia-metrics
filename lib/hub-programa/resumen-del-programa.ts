@@ -23,6 +23,7 @@ import {
 } from "@/lib/queries/vista-dashboard";
 import { vistaDeEscalera } from "@/lib/queries/vista-escalera";
 import { proyectarDashboardSegunRol } from "@/lib/queries/vista-metrica";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 interface ProgramaDelResumen {
   id: string;
@@ -87,7 +88,7 @@ export async function roasConProyeccion(
     rango: Rango;
     hoy: string;
     ahora: Date;
-    cohorteId: string | null;
+    cohorteId: FiltroDeCohorte;
     corte: CortePauta | null;
   },
 ) {

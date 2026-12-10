@@ -13,11 +13,13 @@ import {
 } from "@/components/ui/select";
 import { num } from "@/lib/format";
 import { useFiltrosUrl } from "@/components/filtros/use-filtros-url";
+import { SelectorDeVarias } from "@/components/filtros/selector-de-varias";
 import {
   activosEnPopover,
   cambiosParaQuitar,
   etiquetasActivas,
   valorDeFiltro,
+  valoresDeFiltro,
   type FiltroDeclarado,
 } from "@/components/filtros/declaracion";
 
@@ -50,7 +52,7 @@ export interface BarraDeListaProps {
   total?: number;
   /** Singular/plural del sustantivo contado. Por defecto "resultado"/"resultados". */
   sustantivo?: { singular: string; plural: string };
-  /** Los filtros declarados (seleccion simple). La barra deriva todo de aquí. */
+  /** Los filtros declarados (de una o de varias opciones). La barra deriva todo de aquí. */
   filtros: FiltroDeclarado[];
   /** El buscador, ya pintado (conserva su server action y debounce). Opcional. */
   buscador?: ReactNode;
@@ -60,8 +62,11 @@ export interface BarraDeListaProps {
   compuestosPopover?: ReactNode;
   /** Las claves de la URL de las piezas compuestas, para que "Quitar todo" las limpie. */
   clavesCompuestas?: string[];
-  /** ¿Hay alguna pieza compuesta ACTIVA? La barra no puede saberlo (es un nodo opaco). */
-  compuestoActivo?: boolean;
+  /**
+   * ¿Hay alguna pieza compuesta ACTIVA? La barra no puede saberlo (es un nodo opaco). Con su etiqueta y su texto sale en
+   * la línea de filtros activos con su ×, como los declarados: un filtro que recorta la lista siempre se ve.
+   */
+  compuestoActivo?: boolean | { etiqueta: string; texto: string } | null;
   /** El control de orden, ya pintado y separado de los filtros. Opcional. */
   orden?: ReactNode;
   /** Acciones de vista a la derecha (p. ej. Tarjetas/Tabla de Leads). Opcional. */
@@ -96,8 +101,12 @@ export function BarraDeLista({
   const leer = (nombre: string) => busqueda.get(nombre);
 
   const nPopover = activosEnPopover(filtros, leer) + (compuestoActivo ? 1 : 0);
-  const activas = etiquetasActivas(filtros, leer);
-  const hayActivos = activas.length > 0 || compuestoActivo;
+  const sinPiezas = Object.fromEntries(clavesDeLasPiezas.map((clave) => [clave, null]));
+  const activas = [
+    ...etiquetasActivas(filtros, leer),
+    ...(compuestoActivo && compuestoActivo !== true ? [{ nombre: "compuesto", ...compuestoActivo, cambiosAlQuitar: sinPiezas }] : []),
+  ];
+  const hayActivos = activas.length > 0 || Boolean(compuestoActivo);
   const hayNavegacionPendiente = pendiente || ordenPendiente;
 
   const quitarTodos = {
@@ -134,7 +143,7 @@ export function BarraDeLista({
             <PopoverContent aria-label="Más filtros">
               <div className="space-y-3">
                 {filtros.map((filtro) => (
-                  <FilaDeFiltro key={filtro.nombre} filtro={filtro} valor={valorDeFiltro(filtro, leer)} onElegir={poner} />
+                  <FilaDeFiltro key={filtro.nombre} filtro={filtro} valor={valorDeFiltro(filtro, leer)} valores={valoresDeFiltro(filtro, leer)} onElegir={poner} />
                 ))}
                 {compuestosPopover}
                 {nPopover > 0 ? (
@@ -203,16 +212,36 @@ export function BarraDeLista({
 function FilaDeFiltro({
   filtro,
   valor,
+  valores,
   onElegir,
 }: {
   filtro: FiltroDeclarado;
   valor: string | null;
+  /** Los valores vigentes de un filtro `varias`. */
+  valores: string[];
   onElegir: (cambios: Record<string, string | null>) => void;
 }) {
   const todos = filtro.todos ?? "Todos";
   const opciones = filtro.opciones.map((opcion) =>
     opcion.value === filtro.porDefecto?.valor ? { ...opcion, label: filtro.porDefecto.etiqueta } : opcion,
   );
+
+  if (filtro.tipo === "varias") {
+    return (
+      <div className="grid gap-1 text-xs text-muted-foreground">
+        {filtro.etiqueta}
+        <SelectorDeVarias
+          valores={valores}
+          opciones={opciones}
+          todas={todos}
+          aria-label={filtro.etiqueta}
+          className="w-full min-w-0"
+          menu={{ className: "w-auto min-w-(--anchor-width) max-w-[min(28rem,calc(100vw-2rem))]" }}
+          onElegir={(elegidos) => onElegir({ [filtro.nombre]: elegidos.join(",") || (filtro.valorTodos ?? null) })}
+        />
+      </div>
+    );
+  }
 
   return (
     <label className="grid gap-1 text-xs text-muted-foreground">

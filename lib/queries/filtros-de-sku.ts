@@ -4,6 +4,7 @@ import { z } from "zod";
 import { dealLineas, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
+import { cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export const FILTROS_DE_SKU = ["nombre_del_sku", "sku"] as const;
 export type FiltroDeSku = (typeof FILTROS_DE_SKU)[number];
@@ -94,15 +95,15 @@ function condicionDeLaLinea(filtro: FiltroDeLinea): SQL | undefined {
   );
 }
 
-/** El filtro de UNA cohorte y UN SKU sobre una línea ya leída. */
-export type FiltroDeLineaVendida = FiltrosDeSku & { cohorteId?: string | null };
+/** El filtro de cohorte y SKU sobre una línea ya leída. */
+export type FiltroDeLineaVendida = FiltrosDeSku & { cohorteId?: FiltroDeCohorte };
 
 /** Gemela en memoria de `condicionDeLaLinea` para una línea ya leída (`saldosDeLineas`): sin filtro, toda línea casa. */
 export function lineaDelFiltro(
   linea: { cicloId: string; skuSlug: string; skuId: string },
   filtro: FiltroDeLineaVendida,
 ): boolean {
-  return (!filtro.cohorteId || linea.cicloId === filtro.cohorteId)
+  return (!filtro.cohorteId || cohortesDelFiltro(filtro.cohorteId).includes(linea.cicloId))
     && (!filtro.nombreDeSku || linea.skuSlug === filtro.nombreDeSku)
     && (!filtro.skuId || linea.skuId === filtro.skuId);
 }

@@ -30,6 +30,7 @@ import { ROTULO_PORCENTAJE_DE_SHOW } from "@/lib/hub/explicaciones-de-comercial"
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { tramosDePlanDeProgramas } from "@/lib/catalogo/plan-inversion";
 import { diferenciaContraElPlan, planDelRango, type PlanDelRango, type TramoDePlan } from "@/lib/pauta/plan-de-inversion";
+import { type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 
 type BloquePautaSemanal = "general" | "comercial" | "trafico";
 /** Las columnas de la tabla: una por semana (lunes a domingo, Bogotá) o una por día (414). */
@@ -201,7 +202,7 @@ async function leerVentasDeAlcances(db: Db, alcances: readonly Plan[]): Promise<
   const programas = alcances.map(({ args, corte }) => ({
     programId: args.programId,
     rango: args.rango,
-    filtros: { ...(corte ? {} : { area: ["paid"] }), ...(args.cohorteId ? { cohorte: [args.cohorteId] } : {}) },
+    filtros: { ...(corte ? {} : { area: ["paid"] }), ...(args.cohorteId ? { cohorte: cohortesDelFiltro(args.cohorteId) } : {}) },
   }));
   const filas: Array<VentaSinValor & { programId: string }> = [];
   const tamano = 500;
@@ -605,7 +606,7 @@ export interface EntradaPautaSemanal {
   programId: string;
   rango: Rango;
   hoy: string;
-  cohorteId: string | null;
+  cohorteId: FiltroDeCohorte;
   paso?: PasoDeTablaDePauta;
   porCuenta?: boolean;
   corte?: CortePauta | null;
@@ -695,7 +696,7 @@ function lotesDeLectura(planes: readonly Plan[]): Plan[][] {
   const lotes: Array<{ hoy: string; alcances: Map<string, string>; planes: Plan[] }> = [];
   for (const plan of planes) {
     const { programId, rango, cohorteId, corte, hoy } = plan.args;
-    const alcance = claveDe(rango.desde, rango.hasta, cohorteId ?? "", corte ? `${corte.nivel}:${corte.id}` : "");
+    const alcance = claveDe(rango.desde, rango.hasta, cohorteId, corte ? `${corte.nivel}:${corte.id}` : "");
     const lote = lotes.find((candidato) => candidato.hoy === hoy && (candidato.alcances.get(programId) ?? alcance) === alcance);
     if (lote) {
       lote.alcances.set(programId, alcance);

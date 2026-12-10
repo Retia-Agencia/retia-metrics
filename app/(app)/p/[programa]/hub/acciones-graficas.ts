@@ -7,6 +7,7 @@ import { AuthorizationError, esAdministrador } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { hoyEnBogota } from "@/lib/format";
 import { detalleDeCifra } from "@/lib/queries/vista-metrica";
+import { esquemaDeFiltroDeCohorte } from "@/lib/queries/cohorte-del-hub";
 
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const entrada = z.object({
@@ -14,7 +15,7 @@ const entrada = z.object({
   metrica: z.enum(["cierres", "caja"]),
   desde: dia,
   hasta: dia,
-  cohorteId: z.string().min(1).max(200).nullable(),
+  cohorteId: esquemaDeFiltroDeCohorte,
   nombreDeSku: z.string().min(1).max(300).nullable(),
   claveCloser: z.string().min(1).max(300).nullable(),
   origen: z.string().min(1).max(2_000).startsWith("/"),

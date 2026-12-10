@@ -21,7 +21,7 @@ import { ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { valoresVendidosDeDeals } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { diaDeEnvio } from "@/lib/queries/hechos/fechas";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { dealEnCiclo, type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 
 export const NIVELES_PAUTA = ["cuenta_meta", "campana", "conjunto", "anuncio", "anuncio_sin_identificar", "sin_anuncio", "canal", "total"] as const;
 /**
@@ -184,7 +184,7 @@ export interface PedidoDeRoas {
   rango: Rango;
   hoy: string;
   ahora: Date;
-  cohorteId: string | null;
+  cohorteId: FiltroDeCohorte;
 }
 
 const claveDeRoas = ({ programId, rango, hoy, ahora, cohorteId }: PedidoDeRoas) =>
@@ -197,7 +197,7 @@ export function cargarRoasDePauta(
   rango: Rango,
   hoy: string,
   ahora: Date = new Date(),
-  cohorteId: string | null = null,
+  cohorteId: FiltroDeCohorte = null,
   corte: CortePauta | null = null,
 ): Promise<VistaRoasDePauta> {
   const pedido: PedidoDeRoas = { programId, rango, hoy, ahora, cohorteId };
@@ -226,7 +226,7 @@ function rangoQueCubre(rangos: readonly Rango[]): Rango {
   return rangos.reduce((a, b) => ({ desde: b.desde < a.desde ? b.desde : a.desde, hasta: b.hasta > a.hasta ? b.hasta : a.hasta }));
 }
 
-type Grupo = { programId: string; cohorteId: string | null };
+type Grupo = { programId: string; cohorteId: FiltroDeCohorte };
 
 /** Los grupos (programa, cohorte) de los pedidos, una vez cada uno: dos pedidos de un grupo filtran igual fuera del rango. */
 function gruposDeCohorte(pedidos: readonly Grupo[]): Grupo[] {
@@ -262,13 +262,17 @@ async function soloConIds<E extends { ids: readonly string[] }, T>(
  * y no arreglo: así no depende de cómo cada driver lee un `text[]`.
  */
 function ciclosDelDeal(db: Db, grupos: readonly Grupo[]) {
-  const cohortes = [...new Set(grupos.flatMap(({ cohorteId }) => (cohorteId === null ? [] : [cohorteId])))];
+  const cohortes = [...new Set(grupos.flatMap(({ cohorteId }) => cohortesDelFiltro(cohorteId)))];
   if (cohortes.length === 0) return sql<string>`''`;
   return sql<string>`concat_ws(',', ${sql.join(cohortes.map((cohorteId) =>
     sql`case when ${dealEnCiclo(db, cohorteId)} then ${cohorteId}::text end`), sql`, `)})`;
 }
 
-const enCiclo = (fila: { ciclos: string }, cohorteId: string | null) => cohorteId === null || fila.ciclos.split(",").includes(cohorteId);
+function enCiclo(fila: { ciclos: string }, filtro: FiltroDeCohorte): boolean {
+  if (filtro === null) return true;
+  const ciclos = fila.ciclos.split(",");
+  return cohortesDelFiltro(filtro).some((id) => ciclos.includes(id));
+}
 
 /**
  * Los envíos con su programa y su día de envío (`diaDeEnvio`, la MISMA expresión del filtro por rango), para leer los de

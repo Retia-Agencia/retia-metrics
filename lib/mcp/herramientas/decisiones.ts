@@ -8,6 +8,7 @@ import { enlaceDeDeal, enlaceDeLead, enlaceDeSeccionHub } from "@/lib/mcp/enlace
 import { aDesgloseDeRoas, ORDENES_DE_ROAS, aSalidaDeCarteraVencida, aSalidaDeOrigenDelPrograma, aSalidaDePautaRoas, salidaDeCarteraVencida, salidaDeOrigenDelPrograma, salidaDePautaRoas } from "@/lib/mcp/salidas/decisiones";
 import { parsearPeriodoUrl } from "@/lib/periodo";
 import { carteraVencida } from "@/lib/queries/cartera";
+import { parametroDeCohortes } from "@/lib/queries/cohorte-del-hub";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
 import {
   ONBOARDING_STUDENTS,
@@ -38,7 +39,7 @@ async function programaVisibleConCapacidad(
 
 const entradaCartera = z.object({
   programa,
-  cohorte: z.string().min(1).max(100).optional(),
+  cohorte: z.string().min(1).max(400).optional().describe("Una o varias cohortes separadas por coma, por su identificador opaco, o «todas»; como el filtro de la pantalla Students."),
   onboarding: z.enum(ONBOARDING_STUDENTS).optional(),
   q: z.string().max(200).optional(),
   orden: z.enum(VALORES_ORDEN_STUDENTS).optional(),
@@ -65,7 +66,7 @@ export const carteraVencidaMcp: Herramienta<typeof entradaCartera> = {
     const hoy = hoyEnBogota();
     const [students, cartera] = await Promise.all([
       studentsDelPrograma(contexto.db, visible.id, resueltos.filtro, hoy),
-      carteraVencida(contexto.db, visible.id, hoy, resueltos.cohorte?.id),
+      carteraVencida(contexto.db, visible.id, hoy, resueltos.filtro.cicloId),
     ]);
     const orden = new Map(students.map((fila, indice) => [fila.dealId, indice]));
     const vencidos = cartera.vencidos
@@ -77,7 +78,7 @@ export const carteraVencidaMcp: Herramienta<typeof entradaCartera> = {
     const haySiguiente = inicio + TAMANO_PAGINA < vencidos.length;
     const estructurado = { ...aSalidaDeCarteraVencida(
       { ...cartera, vencidos: filas }, { nombre: visible.nombre, slug: visible.slug }, hoy,
-      { cohorte: resueltos.cohorte?.id ?? "todas", onboarding: resueltos.filtro.onboarded, busqueda: entrada.q ?? null, orden: resueltos.orden },
+      { cohorte: parametroDeCohortes(resueltos.filtro.cicloId) ?? "todas", onboarding: resueltos.filtro.onboarded, busqueda: entrada.q ?? null, orden: resueltos.orden },
       { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) },
       monto,
     ), total: vencidos.length, pagina: numeroPagina, hay_otra_pagina: haySiguiente };

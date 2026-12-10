@@ -23,7 +23,7 @@ export {
   type Escalon,
   type GrupoDeCierre,
 } from "@/lib/escalones";
-import { ciclosPorDeal } from "@/lib/queries/deal-en-ciclo";
+import { ciclosPorDeal, cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * La escalera de conversión (ADR 0109, ticket 319): en qué escalón paga, o se queda, cada deal.
@@ -448,7 +448,7 @@ export interface FiltrosDeEscalera {
   pago?: "completo" | "parcial";
   claveCloser?: string | null;
   calidad?: string;
-  cohorteId?: string;
+  cohorteId?: FiltroDeCohorte;
   /** Solo los deals con cita pasada sin resultado (la lista de la marca aparte, 353). */
   citaSinResultado?: boolean;
 }
@@ -471,7 +471,7 @@ export function filtrarEscalera(cargada: EscaleraCargada, filtros: FiltrosDeEsca
   return cargada.deals.filter((deal) =>
     delCloser(deal, filtros.claveCloser)
     && (!filtros.calidad || deal.calidad === filtros.calidad)
-    && (!filtros.cohorteId || deal.ciclosIds.includes(filtros.cohorteId))
+    && (!filtros.cohorteId || cohortesDelFiltro(filtros.cohorteId).some((id) => deal.ciclosIds.includes(id)))
     && (!filtros.citaSinResultado || deal.citaSinResultado)
     && (!filtros.escalon || deal.escalon === filtros.escalon)
     && (!filtros.escalones || filtros.escalones.includes(deal.escalon))
