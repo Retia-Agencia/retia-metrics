@@ -202,8 +202,8 @@ export function avisoParaVistaPrevia(parecidos: readonly Parecido[]): string | n
 }
 
 /**
- * Qué aviso tenía delante quien creó la fila. Va en la transacción del alta y sin valor anterior: así queda en el
- * mismo evento de creación, que se deshace anulando el registro, y no como una edición suelta.
+ * Qué aviso tenía delante quien creó la fila. Va en la transacción del alta: así queda en el mismo evento de
+ * creación, que se deshace anulando el registro, y no como una edición suelta.
  */
 export function rastroDeParecidos(
   tx: Db,

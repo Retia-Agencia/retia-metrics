@@ -41,6 +41,11 @@ cómo, o por qué no.
 | Se marcó cortesía | Se quita la cortesía y el deal sale de Completo a la etapa en que estaba |
 | Movimiento de etapa | Corrección: el diálogo propone volver a la etapa de origen y deja escoger otra |
 
+**Qué grupo de cambios es un alta (10-dic-2026).** El que escribió la identidad del registro (`IDENTIDAD_DE_ALTA`), una
+columna obligatoria que nunca se edita. No sirve mirar si todo estaba vacío antes: el alta de un pago con sobrepago trae el
+saldo anterior, y el primer dueño de un deal que creó un formulario también llena un vacío sin ser un alta. Un registro sin
+alta humana en la bitácora se anula directo, sin pasar por deshacer.
+
 Al deshacer el resultado no show o cancelada de una llamada, si el deal sigue en Re-agenda y no queda otra llamada vigente
 con uno de esos resultados, también se restaura el pendiente anterior que registró la misma operación; si ese rastro no
 aparece, queda sin pendiente. Es una regla puntual en `lib/deshacer/` hasta que el ticket 411 construya la reversión

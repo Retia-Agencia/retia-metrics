@@ -64,7 +64,6 @@ export async function dejarRastroDeRepetido(tx: Db, entrada: {
     registroId: entrada.abonoId,
     etiqueta: entrada.etiqueta,
     campo: "comprobante_repetido",
-    // Con un valor anterior, el alta del abono dejaría de leerse como alta y no se podría deshacer.
     valorAnterior: null,
     valorNuevo: `Comprobante repetido confirmado: ya estaba en el deal de ${entrada.deQuien}.`,
     origen: entrada.origen ?? "app",

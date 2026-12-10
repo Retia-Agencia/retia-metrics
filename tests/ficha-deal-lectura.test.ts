@@ -206,7 +206,7 @@ describe("fichaDeDeal", () => {
     });
     await db.insert(changeLog).values([
       { tabla: "deals", registroId: dealId, campo: "owner_user_id", valorAnterior: "anterior", valorNuevo: closer, userId: closer, detectadoEn: new Date("2026-09-12T10:00:00Z"), origen: "app" },
-      { tabla: "abonos", registroId: abono.id, campo: "deal_id", valorAnterior: null, valorNuevo: dealId, detectadoEn: new Date("2026-09-11T10:00:00Z"), origen: "app" },
+      { tabla: "abonos", registroId: abono.id, campo: "dealId", valorAnterior: null, valorNuevo: dealId, detectadoEn: new Date("2026-09-11T10:00:00Z"), origen: "app" },
       { tabla: "abonos", registroId: abono.id, campo: "monto", valorAnterior: null, valorNuevo: "100", detectadoEn: new Date("2026-09-11T10:00:00Z"), origen: "app" },
       { tabla: "abonos", registroId: abono.id, campo: "moneda", valorAnterior: null, valorNuevo: "USD", detectadoEn: new Date("2026-09-11T10:00:00Z"), origen: "app" },
       { tabla: "deals", registroId: otroDeal.id, campo: "etapa", valorAnterior: "agendado", valorNuevo: "atendido", detectadoEn: new Date("2026-09-13T10:00:00Z"), origen: "app" },
@@ -216,7 +216,7 @@ describe("fichaDeDeal", () => {
     expect(f.log).toMatchObject([
       { tipo: "cambio", tabla: "deals", accion: "editado", campos: [{ campo: "owner_user_id", valorAnterior: "anterior", valorNuevo: closer }] },
       { tipo: "cambio", tabla: "abonos", accion: "creado", campos: expect.arrayContaining([
-        { campo: "deal_id", valorAnterior: null, valorNuevo: dealId },
+        { campo: "dealId", valorAnterior: null, valorNuevo: dealId },
         { campo: "monto", valorAnterior: null, valorNuevo: "100" },
         { campo: "moneda", valorAnterior: null, valorNuevo: "USD" },
       ]) },
@@ -226,9 +226,9 @@ describe("fichaDeDeal", () => {
     expect(f.log[0].porNombre).toBe("Maru");
   });
 
-  it("solo titula creado el primer grupo aunque una edición posterior llene un campo vacío", async () => {
+  it("solo titula creado el alta aunque una edición posterior llene un campo vacío", async () => {
     await db.insert(changeLog).values([
-      { tabla: "deals", registroId: dealId, campo: "lead_id", valorAnterior: null, valorNuevo: "inicial", detectadoEn: new Date("2026-09-10T10:00:00Z"), origen: "app" },
+      { tabla: "deals", registroId: dealId, campo: "leadId", valorAnterior: null, valorNuevo: "inicial", detectadoEn: new Date("2026-09-10T10:00:00Z"), origen: "app" },
       { tabla: "deals", registroId: dealId, campo: "owner_user_id", valorAnterior: null, valorNuevo: closer, detectadoEn: new Date("2026-09-11T10:00:00Z"), origen: "app" },
     ]);
 
@@ -245,7 +245,7 @@ describe("fichaDeDeal", () => {
     await db.insert(changeLog).values([
       { tabla: "deals", registroId: dealId, campo: "ownerUserId", valorAnterior: closer, valorNuevo: nuevoDueno.id, detectadoEn: instante, origen: "app" },
       { tabla: "deals", registroId: dealId, campo: "ownerNovedadEn", valorAnterior: null, valorNuevo: instante.toISOString(), detectadoEn: instante, origen: "app" },
-      { tabla: "deals", registroId: dealId, campo: "leadId", valorAnterior: null, valorNuevo: crypto.randomUUID(), detectadoEn: instante, origen: "app" },
+      { tabla: "deals", registroId: dealId, campo: "huellaMigracion", valorAnterior: null, valorNuevo: "huella", detectadoEn: instante, origen: "app" },
     ]);
 
     const visible = (await fichaDeDeal(db, programId, dealId, false))!.log.find(
@@ -258,7 +258,7 @@ describe("fichaDeDeal", () => {
     });
     expect(JSON.stringify(visible)).not.toContain(nuevoDueno.id);
     expect(JSON.stringify(visible)).not.toContain("ownerNovedadEn");
-    expect(JSON.stringify(visible)).not.toContain("leadId");
+    expect(JSON.stringify(visible)).not.toContain("huellaMigracion");
 
     const tecnico = (await fichaDeDeal(db, programId, dealId, true))!.log.find(
       (evento) => evento.tipo === "cambio" && evento.fecha.getTime() === instante.getTime(),

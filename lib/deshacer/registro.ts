@@ -254,10 +254,21 @@ const camposRetiradosDeDeals = {
 export const REGISTRO = {
   deals: { ...registroDeals, ...camposRetiradosDeDeals },
   deal_lineas: registroLineas,
-  calls: registroCalls,
+  // Asignar una cita suelta escribe `cohortId`, que ya no es columna: sin su regla no se podría deshacer la asignación.
+  calls: { ...registroCalls, cohortId: sistema },
   // `comprobante_repetido` es un aviso confirmado, no una columna: sin su regla no se podría deshacer el comprobante que lo trae.
   abonos: { ...registroAbonos, comprobante_repetido: sistema },
   deal_actividades: registroActividades,
 } as const;
 
 export type TablaDeshacible = keyof typeof REGISTRO;
+
+/** Columna obligatoria que se escribe al crear el registro y nunca se edita: el grupo que la trae es su alta. */
+export const IDENTIDAD_DE_ALTA = {
+  deals: "leadId",
+  deal_lineas: "dealId",
+  // `dealId` no sirve aquí: una llamada suelta se cuelga después.
+  calls: "programId",
+  abonos: "dealId",
+  deal_actividades: "dealId",
+} as const satisfies { [T in TablaDeshacible]: keyof (typeof REGISTRO)[T] };
