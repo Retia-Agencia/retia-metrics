@@ -6,7 +6,7 @@ import { parsearPeriodoUrl } from "@/lib/periodo";
 import { ROTULO_DE_UNIVERSO_DE_ENVIO } from "@/lib/queries/hechos/envio";
 import { UNIVERSO_DE_ENVIO_CONSULTABLE } from "@/lib/queries/hechos/registro";
 import { salidaDeConsultaDeHechos } from "@/lib/mcp/salidas/hechos";
-import { DIMENSIONES_DEL_EQUIPO_COMERCIAL, HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
+import { DIMENSIONES_DEL_EQUIPO_COMERCIAL, dimensionesVisibles, HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
@@ -31,8 +31,10 @@ const entrada = z.object({
   tamano_de_pagina: z.number().int().min(1).max(200).default(50),
 }).strict().superRefine((valor, contexto) => {
   const validas = new Set(HECHOS_CONSULTABLES[valor.hecho].dimensiones);
-  for (const dimension of valor.agrupar_por ?? []) if (!validas.has(dimension as never)) contexto.addIssue({ code: "custom", path: ["agrupar_por"], message: `${dimension} no existe para ${valor.hecho}.` });
-  for (const dimension of Object.keys(valor.filtros ?? {})) if (!validas.has(dimension as never)) contexto.addIssue({ code: "custom", path: ["filtros", dimension], message: `${dimension} no existe para ${valor.hecho}.` });
+  // Aquí no se sabe el rol: solo se ofrecen las que ve cualquiera.
+  const noExiste = (dimension: string) => `${dimension} no existe para ${valor.hecho}. Opciones: ${dimensionesVisibles(HECHOS_CONSULTABLES[valor.hecho].dimensiones, false).join(", ")}.`;
+  for (const dimension of valor.agrupar_por ?? []) if (!validas.has(dimension as never)) contexto.addIssue({ code: "custom", path: ["agrupar_por"], message: noExiste(dimension) });
+  for (const dimension of Object.keys(valor.filtros ?? {})) if (!validas.has(dimension as never)) contexto.addIssue({ code: "custom", path: ["filtros", dimension], message: noExiste(dimension) });
 });
 
 const nombresCanonicos: Record<string, string> = {

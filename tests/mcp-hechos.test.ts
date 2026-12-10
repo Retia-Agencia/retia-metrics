@@ -146,6 +146,13 @@ describe("consultar_hechos", () => {
     await expect(pedir({ cohorte: ["todas", null] })).rejects.toMatchObject({ status: 422, message: "todas no se combina con otras cohortes" });
   });
 
+  // Falla si el rechazo no dice con qué sí se agrupa, o si nombra las dimensiones del equipo a quien puede no verlas.
+  it("una dimensión que no existe se rechaza con las que sí sirven, sin las del equipo", () => {
+    const { error } = consultarHechosMcp.entrada.safeParse({ programa: slug, hecho: "abono", ...periodo, agrupar_por: ["hora"] });
+    expect(error?.issues[0].message).toMatch(/^hora no existe para abono\. Opciones: .*\bmoneda\b/);
+    expect(error?.issues[0].message).not.toMatch(/dueno|registrado_por/);
+  });
+
   it("respeta frontera y permisos comerciales", async () => {
     await expect(ejecutarHerramienta(consultarHechosMcp, contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: "hechos-b", hecho: "envio", ...periodo }))).rejects.toThrow("No existe ese programa");
     await expect(ejecutarHerramienta(consultarHechosMcp, contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, agrupar_por: ["dueno"] }))).rejects.toThrow("Tu rol no ve el trabajo por closer");
