@@ -50,6 +50,9 @@ dueño ni, siendo closer, por las citas propias sin confirmar. 42 tablas con dat
 ## Riesgo
 Una vista sin filtro muestra filas ajenas. Por eso la lista de vistas sale del registro y el test las recorre todas.
 
+Una fila sin deal en una tabla de dueño no puede usar la regla del deal sin dueño, que se ve para reclamarlo. Ejemplo: `change_log`
+guarda el cambio de WhatsApp de alguien del equipo, sin deal, y un closer la leería. Esas filas son solo de gerencia.
+
 ## Done cuando
 - [ ] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.
 - [ ] Un closer lista sus citas de la semana sin confirmar y coincide con su pantalla Calls.
