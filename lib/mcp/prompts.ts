@@ -50,7 +50,7 @@ const PROMPTS_DE_ANALISIS: readonly DefinicionDePrompt[] = [
     herramientas: ["pauta_roas"],
     encargo: ({ programa, mes }) =>
       `Revisa el ROAS de ${programa}${mes ? ` en ${mes}` : " en el mes en curso"}. ` +
-      "Usa pauta_roas: ordena los anuncios por retorno, separa los que ya vendieron de los que aún no tienen ventas y di cuánto de lo vendido es de la cohorte de registro de cada anuncio. " +
+      "Usa pauta_roas con nivel anuncio y orden roas: ordena los anuncios por retorno, separa los que ya vendieron de los que aún no tienen ventas y di cuánto de lo vendido es de la cohorte de registro de cada anuncio. " +
       "Un ROAS sin cobertura completa se dice como parcial, y un monto va siempre con su moneda. " + REGLAS_COMUNES,
   },
 ];

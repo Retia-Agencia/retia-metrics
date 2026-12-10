@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { estadoDeCobertura } from "@/lib/cobertura";
 import { ONBOARDING_STUDENTS, VALORES_ORDEN_STUDENTS } from "@/lib/queries/estudiantes";
-import { NIVELES_PAUTA, type RenglonRoas, type VistaRoasDePauta } from "@/lib/queries/roas-de-pauta";
+import { NIVELES_PAUTA, type NivelPauta, type RenglonRoas, type VistaRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import type { CarteraVencida } from "@/lib/queries/cartera";
 import type { VistaOrigen } from "@/lib/queries/origen";
 import { descripcionDeMetrica } from "./campos";
@@ -85,6 +86,31 @@ const roas = z.object({
   legible: z.string().describe("ROAS listo para mostrar, o — cuando no se puede calcular."),
 }).strict().describe("ROAS con su cobertura explícita.");
 
+/** Por qué columna se ordena la lista de un nivel de pauta, de mayor a menor. */
+export const ORDENES_DE_ROAS = ["gasto", "roas"] as const;
+export type OrdenDeRoas = (typeof ORDENES_DE_ROAS)[number];
+
+const desgloseDeRoas = z.object({
+  nivel: z.enum(NIVELES_PAUTA).describe("Nivel de las filas."),
+  orden: z.enum(ORDENES_DE_ROAS).describe("Orden de las filas, de mayor a menor; lo que no se puede calcular va al final."),
+  total: z.number().int().describe("Cantidad de filas del nivel con envíos, ventas o gasto en el periodo."),
+  pagina: z.number().int().describe("Página devuelta."),
+  hay_otra_pagina: z.boolean().describe("Indica si quedan filas en otra página."),
+  filas: z.array(z.object({
+    identificador: z.string().describe("Identificador opaco; con él y el mismo nivel se pide el detalle de esta fila."),
+    nombre: z.string().describe("Nombre legible de la fila."),
+    pertenece_a: z.string().nullable().describe("Nombre de la campaña o el conjunto que la contiene, o null si no aplica."),
+    envios: z.number().int().describe("Cantidad de envíos atribuidos."),
+    agendadas: z.number().int().describe(descripcionDeMetrica("agendadas")),
+    realizadas: z.number().int().describe(descripcionDeMetrica("shows")),
+    ventas: z.number().int().describe(descripcionDeMetrica("ventas")),
+    vendido_usd: z.number().describe("Valor vendido en USD."),
+    gasto_usd: z.number().nullable().describe("Gasto en USD, o null cuando no está disponible; null nunca es 0."),
+    roas: z.number().nullable().describe("Retorno por cada dólar gastado; null significa que no se puede calcular."),
+    estado: roas.shape.estado,
+  }).strict()).describe("Filas de la página."),
+}).strict();
+
 export const salidaDePautaRoas = z.object({
   programa,
   periodo,
@@ -104,13 +130,36 @@ export const salidaDePautaRoas = z.object({
     hasta_campana_o_conjunto: z.number().int().describe("Envíos atribuidos a campaña o conjunto, pero no a un anuncio."),
     solo_pauta: z.number().int().describe("Envíos identificados como pauta sin campaña."),
   }).strict().describe("Precisión con la que se pudo atribuir el origen de los envíos."),
+  desglose: desgloseDeRoas.nullable().describe("Las filas del nivel pedido sin id; null cuando se pidió una sola fila. Con desglose, las cifras de arriba son el total de pauta."),
   enlace: z.string().url().describe("Enlace a Pauta en el Hub del programa."),
 }).strict();
+
+export type DesgloseDeRoas = z.infer<typeof desgloseDeRoas>;
+
+/** Una página de los renglones de un nivel, en el orden pedido. */
+export function aDesgloseDeRoas(args: {
+  vista: VistaRoasDePauta; renglones: readonly RenglonRoas[]; nivel: NivelPauta; orden: OrdenDeRoas; pagina: number; tamano: number;
+}): DesgloseDeRoas {
+  const { vista, renglones, nivel, orden, pagina, tamano } = args;
+  const valor = (fila: RenglonRoas) => (orden === "roas" ? fila.roas.valor : fila.gastoUsd) ?? -1;
+  const ordenados = [...renglones].sort((a, b) => valor(b) - valor(a) || b.registros - a.registros || a.nombre.localeCompare(b.nombre, "es"));
+  const contenedores = nivel === "conjunto" || nivel === "anuncio_sin_identificar" ? vista.campanas : nivel === "anuncio" ? vista.conjuntos : [];
+  const nombrePorId = new Map(contenedores.map((fila) => [fila.id, fila.nombre]));
+  const inicio = (pagina - 1) * tamano;
+  return {
+    nivel, orden, total: ordenados.length, pagina, hay_otra_pagina: inicio + tamano < ordenados.length,
+    filas: ordenados.slice(inicio, inicio + tamano).map((fila) => ({
+      identificador: fila.id!, nombre: fila.nombre, pertenece_a: nombrePorId.get(fila.padreId) ?? null,
+      envios: fila.registros, agendadas: fila.agendas, realizadas: fila.shows, ventas: fila.ventas,
+      vendido_usd: fila.valorVendidoUsd, gasto_usd: fila.gastoUsd, roas: fila.roas.valor, estado: estadoDeCobertura(fila.roas),
+    })),
+  };
+}
 
 export function aSalidaDePautaRoas(args: {
   programa: ProgramaVisible; periodo: { desde: string; hasta: string }; fila: RenglonRoas;
   vista: VistaRoasDePauta; estado: "completa" | "parcial" | "no_calculable"; roasLegible: string;
-  enlace: string; dineroLegible: (valor: number, moneda: string) => string;
+  desglose: DesgloseDeRoas | null; enlace: string; dineroLegible: (valor: number, moneda: string) => string;
 }) {
   const { fila } = args;
   // La llave interna va en snake_case al contrato; copiarla tal cual la rechaza el `.strict()` (403 F0).
@@ -126,6 +175,7 @@ export function aSalidaDePautaRoas(args: {
       hasta_campana_o_conjunto: args.vista.cobertura.soloCampanaOConjunto,
       solo_pauta: args.vista.cobertura.sinCampana,
     },
+    desglose: args.desglose,
     enlace: args.enlace,
   };
 }

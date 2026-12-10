@@ -5,7 +5,7 @@ import { estadoDeCobertura } from "@/lib/cobertura";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota, monto, num, pct } from "@/lib/format";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeSeccionHub } from "@/lib/mcp/enlaces";
-import { aSalidaDeCarteraVencida, aSalidaDeOrigenDelPrograma, aSalidaDePautaRoas, salidaDeCarteraVencida, salidaDeOrigenDelPrograma, salidaDePautaRoas } from "@/lib/mcp/salidas/decisiones";
+import { aDesgloseDeRoas, ORDENES_DE_ROAS, aSalidaDeCarteraVencida, aSalidaDeOrigenDelPrograma, aSalidaDePautaRoas, salidaDeCarteraVencida, salidaDeOrigenDelPrograma, salidaDePautaRoas } from "@/lib/mcp/salidas/decisiones";
 import { parsearPeriodoUrl } from "@/lib/periodo";
 import { carteraVencida } from "@/lib/queries/cartera";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
@@ -16,7 +16,7 @@ import {
   VALORES_ORDEN_STUDENTS,
 } from "@/lib/queries/estudiantes";
 import { PRECISION_PAID, origenDelPrograma, resumenDeOrigen } from "@/lib/queries/origen";
-import { cargarRoasDePauta, NIVEL_PAUTA_POR_DEFECTO, NIVELES_PAUTA, renglonRoasDeVista } from "@/lib/queries/roas-de-pauta";
+import { cargarRoasDePauta, NIVEL_PAUTA_POR_DEFECTO, NIVELES_PAUTA, renglonesRoasDeVista, renglonRoasDeVista } from "@/lib/queries/roas-de-pauta";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp, type EntradaDePeriodoMcp } from "./periodo";
@@ -95,7 +95,9 @@ const entradaRoas = z.object({
   programa,
   ...camposDePeriodoMcp,
   nivel: z.enum(NIVELES_PAUTA).default(NIVEL_PAUTA_POR_DEFECTO),
-  id: z.string().min(1).max(200).optional(),
+  id: z.string().min(1).max(200).optional().describe("Identificador de una fila, tomado del desglose de ese nivel. Sin él, se listan todas."),
+  orden: z.enum(ORDENES_DE_ROAS).optional().describe("Orden del desglose, de mayor a menor; por defecto, gasto."),
+  pagina: pagina.optional(),
 }).strict();
 
 async function rangoDelHub(contexto: ContextoMcp, programId: string, entrada: EntradaDePeriodoMcp) {
@@ -110,8 +112,8 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas> = {
   nombre: "pauta_roas",
   titulo: "ROAS de pauta",
   descripcion:
-    "Úsala cuando necesites evaluar el rendimiento de pauta por nivel. Devuelve el ROAS para un periodo y para la misma jerarquía del Hub: total, campaña, conjunto, anuncio, anuncio sin identificar o sin anuncio. " +
-    "Las fechas son días de Bogotá. Vendido y gasto están en USD; la cobertura siempre acompaña al ROAS, parcial se declara y — significa que no se puede calcular. No pagina.",
+    "Úsala cuando necesites evaluar el rendimiento de pauta: el ROAS del periodo en la misma jerarquía del Hub. Con nivel campana, conjunto, anuncio, canal o cuenta_meta lista todas las filas de ese nivel, hasta 50 por página, ordenadas por gasto o por roas; con un id trae el detalle de una sola. " +
+    "Las fechas son días de Bogotá. Vendido y gasto están en USD; la cobertura siempre acompaña al ROAS, parcial se declara y — significa que no se puede calcular.",
   entrada: entradaRoas,
   salida: salidaDePautaRoas,
   puede: (contexto) => manejaPauta(contexto.rol),
@@ -121,8 +123,12 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas> = {
     const periodo = await rangoDelHub(contexto, visible.id, entrada);
     const vista = await cargarRoasDePauta(contexto.db, visible.id, periodo.rango, periodo.hoy);
     const nivel = entrada.nivel ?? NIVEL_PAUTA_POR_DEFECTO;
-    const fila = renglonRoasDeVista(vista, nivel, entrada.id);
-    if (!fila) throw new ErrorDeApp("No existe ese nivel de pauta", 404);
+    const renglones = entrada.id === undefined ? renglonesRoasDeVista(vista, nivel) : null;
+    const desglose = renglones && aDesgloseDeRoas({
+      vista, renglones, nivel, orden: entrada.orden ?? "gasto", pagina: entrada.pagina ?? 1, tamano: TAMANO_PAGINA,
+    });
+    const fila = desglose ? vista.total : renglonRoasDeVista(vista, nivel, entrada.id);
+    if (!fila) throw new ErrorDeApp("Ese identificador no tiene datos en el periodo. Pide el nivel sin id para ver los que hay.", 404);
     const estado = estadoDeCobertura(fila.roas);
     const pendientes = fila.roas.agendasPendientes ?? 0;
     const roas = fila.roas.valor === null ? "—" : `${num(fila.roas.valor, 2)}${estado === "parcial" ? pendientes > 0 ? ` (parcial: ${num(pendientes)} ${pendientes === 1 ? "agenda pendiente" : "agendas pendientes"})` : " (parcial)" : ""}`;
@@ -133,9 +139,13 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas> = {
         `${VOCABULARIO_PAUTA_SEMANAL.roas}: ${roas} · cobertura ${num(fila.roas.base)} de ${num(fila.roas.base + fila.roas.faltan)}${fila.roas.motivo ? ` · ${fila.roas.motivo}` : ""}`,
         `${nombreCorto("vendido")}: ${monto(fila.valorVendidoUsd, "USD")} · ${VOCABULARIO_PAUTA_SEMANAL.gasto.toLocaleLowerCase()}: ${fila.gastoUsd === null ? "—" : monto(fila.gastoUsd, "USD")}`,
         `${VOCABULARIO_PAUTA_SEMANAL.envios}: ${num(fila.registros)} · ${nombreCorto("agendadas").toLocaleLowerCase()}: ${num(fila.agendas)} · ${nombreCorto("shows").toLocaleLowerCase()}: ${num(fila.shows)} · ${nombreCorto("ventas").toLocaleLowerCase()}: ${num(fila.ventas)}`,
+        ...(desglose ? [
+          `Desglose: ${num(desglose.total)} filas, por ${desglose.orden}. Página ${num(desglose.pagina)}. ${desglose.hay_otra_pagina ? `Hay otra página; pide pagina ${desglose.pagina + 1}.` : "No hay otra página."}`,
+          ...desglose.filas.map((f) => `- ${f.nombre} · ${VOCABULARIO_PAUTA_SEMANAL.roas}: ${f.roas === null ? "—" : num(f.roas, 2)}${f.estado === "parcial" ? " (parcial)" : ""} · ${nombreCorto("vendido").toLocaleLowerCase()}: ${monto(f.vendido_usd, "USD")} · ${VOCABULARIO_PAUTA_SEMANAL.gasto.toLocaleLowerCase()}: ${f.gasto_usd === null ? "—" : monto(f.gasto_usd, "USD")} · ${num(f.agendadas)} ${nombreCorto("agendadas").toLocaleLowerCase()} · ${num(f.ventas)} ${nombreCorto("ventas").toLocaleLowerCase()}`),
+        ] : []),
         enlace,
       ].join("\n"),
-      estructurado: aSalidaDePautaRoas({ programa: { nombre: visible.nombre, slug: visible.slug }, periodo: periodo.rango, fila, vista, estado, roasLegible: roas, enlace, dineroLegible: monto }),
+      estructurado: aSalidaDePautaRoas({ programa: { nombre: visible.nombre, slug: visible.slug }, periodo: periodo.rango, fila, vista, desglose, estado, roasLegible: roas, enlace, dineroLegible: monto }),
     };
   },
 };
