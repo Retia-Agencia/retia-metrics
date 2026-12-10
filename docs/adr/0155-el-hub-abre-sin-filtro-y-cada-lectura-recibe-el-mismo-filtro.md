@@ -3,6 +3,7 @@
 - **Estado:** aceptado, 10-dic-2026 (Mani: «las citas de ayer salen solo 5 pero en realidad son 7», «quiero que el default sea
   sin filtro» y «que salga siempre la barra»).
 - **Retira:** DH-1 (377), «el Hub abre en la cohorte activa», y «Más filtros» (511, 514).
+- **Enmendado por:** ADR 0157 (el deal de un lead que vuelve sí cambia de cohorte si su SKU ya cerró ventas).
 - **Enmienda:** ADR 0106 punto 1 (la comparación con la cohorte anterior) y ADR 0136 en el embudo comercial.
 - **Completado por:** ADR 0156 (varias cohortes a la vez).
 - **Confirma:** ADR 0140 (la cohorte no sale de la fecha), 0147 (`dealEnCiclo`) y la regla 512 (el dinero es de la línea).

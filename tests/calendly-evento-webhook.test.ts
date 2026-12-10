@@ -81,6 +81,7 @@ describe("leerEventoDeCalendly", () => {
         utmContent: "0123456789abcdef0123456789abcdef",
         nombreInvitado: "Ana Pérez",
         telefonoInvitado: "+57 300 123 4567",
+        reservadaEn: "2026-09-28T20:00:00.000Z",
         joinUrl: null,
         eventType: "https://api.calendly.com/event_types/RR-TACTICAL",
         uuidAnterior: null,

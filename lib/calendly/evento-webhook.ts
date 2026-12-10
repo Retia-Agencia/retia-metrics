@@ -75,6 +75,7 @@ export type EventoDeCalendly =
       utmContent: string | null;
       nombreInvitado: string | null;
       telefonoInvitado: string | null;
+      reservadaEn: string;
       /** La URI del tipo de evento de la cita (`scheduled_event.event_type`), para el filtro
        * por programa en una org compartida (ADR 0098). Nula si el payload no la trae. */
       eventType: string | null;
@@ -99,6 +100,8 @@ export interface CamposDeInvitadoCalendly {
   utmContent?: string | null;
   nombreInvitado?: string | null;
   telefonoInvitado?: string | null;
+  /** Cuándo se reservó la cita, en ISO. La fila de `calls` puede nacer días después: entrega tardía o reparación. */
+  reservadaEn?: string | null;
 }
 
 export function camposDeInvitadoCalendly(
@@ -108,6 +111,7 @@ export function camposDeInvitadoCalendly(
     utmContent: datos.utmContent ?? null,
     nombreInvitado: datos.nombreInvitado ?? null,
     telefonoInvitado: datos.telefonoInvitado ?? null,
+    reservadaEn: datos.reservadaEn ?? null,
   };
 }
 
@@ -117,7 +121,12 @@ export function codigoDeDealDelInvitado(datos: CamposDeInvitadoCalendly): string
 
 export function rawDelInvitado(datos: CamposDeInvitadoCalendly): Record<string, string | null> {
   const campos = camposDeInvitadoCalendly(datos);
-  return { nombre: campos.nombreInvitado, telefono: campos.telefonoInvitado, utmContent: campos.utmContent };
+  return {
+    nombre: campos.nombreInvitado,
+    telefono: campos.telefonoInvitado,
+    utmContent: campos.utmContent,
+    ...(campos.reservadaEn ? { reservadaEn: campos.reservadaEn } : {}),
+  };
 }
 
 export type LecturaDeEvento = { ok: true; evento: EventoDeCalendly } | { ok: false; error: string };
@@ -199,6 +208,7 @@ export function leerEventoDeCalendly(cuerpoCrudo: string): LecturaDeEvento {
           utmContent: esObjeto(p.tracking) && typeof p.tracking.utm_content === "string" ? p.tracking.utm_content : null,
           nombreInvitado: typeof p.name === "string" ? p.name : null,
           telefonoInvitado: typeof p.text_reminder_number === "string" ? p.text_reminder_number : null,
+          reservadaEn: creadaEn,
           eventType: typeof cita.event_type === "string" ? cita.event_type : null,
           uuidAnterior: uuidDeInvitado(p.old_invitee),
           claveEvento,

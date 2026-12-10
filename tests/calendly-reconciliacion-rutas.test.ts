@@ -259,6 +259,20 @@ describe("matriz 363 por las rutas reales", () => {
     expect((await reconciliarCalendly(db, programId)).dudas).toBeGreaterThan(0);
   });
 
+  // Falla si la reparación guarda el día en que corrió: el lead parecería haber vuelto y su deal cambiaría de SKU (ADR 0157).
+  it("la llamada que se repara tarde conserva el día del envío", async () => {
+    const uuid = "REPARADA-TARDE";
+    vi.stubGlobal("fetch", calendlyApi(uuid));
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "tarde@correo.co" }).returning();
+    await abrirDeal(db, { leadId: lead.id, programId, etapa: "registrado", actor: { tipo: "sistema" } });
+    await db.insert(submissions).values({
+      sourceId, leadId: lead.id, token: "tarde", fechaEnvio: new Date("2026-10-20T15:00:00.000Z"),
+      respuestas: { [AGENDA]: `https://calendly.com/d/x/invitees/${uuid}` },
+    });
+    await reconciliarCalendly(db, programId);
+    expect((await db.select().from(calls))[0].raw).toMatchObject({ reservadaEn: "2026-10-20T15:00:00.000Z" });
+  });
+
   it("cita de otro programa: nunca cruza la frontera", async () => {
     const uuid = "OTRO-PROGRAMA";
     const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "frontera@correo.co" }).returning();

@@ -4,11 +4,13 @@ import {
   calls,
   changeLog,
   dealActividades,
+  dealLineas,
   deals,
   leadContactos,
   leads,
   miembrosPrograma,
   programs,
+  skus,
   sources,
   submissions,
   users,
@@ -20,11 +22,14 @@ import { agregarLlamada } from "@/lib/deals/llamadas";
 import {
   asignarLlamadaSuelta,
   crearDealDesdeSuelta,
+  huellaDeCita,
   registrarLlamadaDeCalendly,
   type CitaDeCalendly,
 } from "@/lib/calendly/colgar-llamada";
 import { aplicarReglaDeDeal } from "@/lib/ingesta/regla-de-deals";
+import { vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { codigoDeDeal } from "@/lib/calendly/link-de-agenda";
 import { citaYaGuardada } from "@/lib/ingesta/procesar-sobre";
@@ -226,6 +231,40 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
     await db.update(miembrosPrograma).set({ activo: false }).where(eq(miembrosPrograma.userId, maru));
     await registrarLlamadaDeCalendly(db, programId, cita({ correoHost: HOST_MARU }));
     expect((await deal()).ownerUserId).toBeNull();
+  });
+
+  // Falla si Calendly deja de avisar que el lead volvió, o si repetir o reparar una cita reservada ANTES del cierre cambia
+  // el SKU de un lead que no ha vuelto (ADR 0157). La regla completa la prueba `lineas-del-deal.test.ts`.
+  it("una cita nueva pasa el deal al SKU que vende; una reservada antes del cierre no", async () => {
+    const [cerrado, vendiendo] = await insertarCiclosDePrueba(db, [{ programId, codigo: "C3" }, { programId, codigo: "C4" }]);
+    const base = { programId, nombre: "Programa virtual", slug: "programa_virtual", cuentaComoCupo: true, precioListaUsd: "100" };
+    const [c3, c4] = await db.insert(skus).values([
+      { ...base, cohortId: cerrado.id, codigo: "cita_c3", fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-01-31" },
+      { ...base, cohortId: vendiendo.id, codigo: "cita_c4", predeterminado: true, fechaInicioVentas: "2026-02-01", fechaCierreVentas: "2099-12-31" },
+    ]).returning();
+    await db.insert(dealLineas).values({ dealId, programId, skuId: c3.id, precioListaUsd: "100", valorVendidoUsd: "100" });
+    const skuDelDeal = async () => (await db.select({ skuId: dealLineas.skuId }).from(dealLineas)
+      .where(and(eq(dealLineas.dealId, dealId), vigente(dealLineas)))).map((l) => l.skuId);
+
+    const vieja = cita();
+    await db.insert(calls).values({
+      programId, dealId, origen: "calendly", resultado: "agendada", huellaFila: huellaDeCita(vieja.uuidInvitado),
+      fechaAgenda: vieja.inicio, createdAt: new Date("2026-01-15T15:00:00.000Z"),
+    });
+    expect(await registrarLlamadaDeCalendly(db, programId, { ...vieja, linkCalendly: "https://calendly.test/c" })).toMatchObject({ tipo: "repetida" });
+    // Reservadas antes del cierre que entran hoy: una directo de Calendly, otra que ya creó el formulario.
+    const tardia = cita({ reservadaEn: "2026-01-20T15:00:00.000Z" });
+    const delFormulario = cita({ reservadaEn: "2026-01-20T15:00:00.000Z" });
+    await registrarLlamadaDeCalendly(db, programId, tardia);
+    await db.insert(calls).values({
+      programId, dealId, origen: "calendly", resultado: "agendada", huellaFila: huellaDeCita(delFormulario.uuidInvitado),
+      fechaAgenda: delFormulario.inicio,
+    });
+    await registrarLlamadaDeCalendly(db, programId, delFormulario);
+    expect(await skuDelDeal()).toEqual([c3.id]);
+
+    await registrarLlamadaDeCalendly(db, programId, cita());
+    expect(await skuDelDeal()).toEqual([c4.id]);
   });
 
   it("sobre un deal Atendido es una segunda llamada y la etapa no retrocede", async () => {

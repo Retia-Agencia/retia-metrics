@@ -4,11 +4,13 @@ import {
   calls,
   dealActividades,
   dealEtapaHistorial,
+  dealLineas,
   deals,
   leads,
   miembrosPrograma,
   motivos,
   programs,
+  skus,
   sources,
   submissions,
   users,
@@ -22,7 +24,9 @@ import { agendoElEnvio, esCalidadAlta, etapaDeEntrada } from "@/lib/ingesta/etap
 import { esViolacionCheck } from "@/lib/db/errores";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { registrarLlamadaDeCalendly } from "@/lib/calendly/colgar-llamada";
+import { vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
 
@@ -458,6 +462,30 @@ describe("aplicarReglaDeDeals via ingerirEntradas", () => {
         nota: "Llegó un envío con calidad High: el deal pasó de Potencial a Calificado.",
       },
     ]);
+  });
+
+  // Falla si el formulario deja de avisar que el lead volvió (el deal sigue en la cohorte cerrada), o si un parcial cuenta
+  // como registro (ADR 0157). La regla completa la prueba `lineas-del-deal.test.ts`.
+  it("un completo nuevo pasa el deal al SKU que vende; un parcial no", async () => {
+    const [cerrado, vendiendo] = await insertarCiclosDePrueba(db, [{ programId, codigo: "C3" }, { programId, codigo: "C4" }]);
+    const base = { programId, nombre: "Programa virtual", slug: "programa_virtual", cuentaComoCupo: true, precioListaUsd: "100" };
+    const [c3, c4] = await db.insert(skus).values([
+      { ...base, cohortId: cerrado.id, codigo: "regreso_c3", predeterminado: true, fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-09-30" },
+      { ...base, cohortId: vendiendo.id, codigo: "regreso_c4", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-10-31" },
+    ]).returning();
+    const ingerir = (e: Parameters<typeof entrada>[0]) =>
+      ingerirEntradas(db, programId, [entrada({ correo: "vuelve@correo.co", ...e })], { aplicarReglaDeDeals: true });
+    const skuDelDeal = async () => (await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(vigente(dealLineas))).map((l) => l.skuId);
+
+    await ingerir({ token: "regreso-1", fecha: "2026-09-20T15:00:00Z" });
+    await db.update(skus).set({ predeterminado: false }).where(eq(skus.id, c3.id));
+    await db.update(skus).set({ predeterminado: true }).where(eq(skus.id, c4.id));
+
+    await ingerir({ token: "regreso-2", esParcial: true, fecha: "2026-10-05T15:00:00Z" });
+    expect(await skuDelDeal()).toEqual([c3.id]);
+
+    await ingerir({ token: "regreso-3", fecha: "2026-10-06T15:00:00Z" });
+    expect(await skuDelDeal()).toEqual([c4.id]);
   });
 
   it("un deal que una persona llevó a En gestión no sube por un re-envío High", async () => {

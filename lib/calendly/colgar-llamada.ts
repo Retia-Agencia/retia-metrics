@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { calls, dealActividades, deals, leadContactos, leads, miembrosPrograma, miembrosProgramaCalendlyExtra, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -19,6 +19,7 @@ import {
 } from "./evento-webhook";
 import { moverEtapa, MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { ETAPAS_DE_SETTEO, NOMBRE_DE_PENDIENTE, unaCitaMueveAAgendado } from "@/lib/deals/etapas";
+import { pasarAlSkuQueVende } from "@/lib/deals/lineas";
 import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { normalizarEmail } from "@/lib/ingesta/identidad";
@@ -103,6 +104,10 @@ type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> 
 function enTransaccion<T>(db: Db, fn: (tx: Db) => Promise<T>): Promise<T> {
   return (db as unknown as Transaccion).transaction(fn);
 }
+
+/** Cuándo reservó el lead: lo que dijo Calendly o, si la cita no lo trae, el día en que entró al CRM. */
+export const reservaDeLlamada = sql`coalesce((${calls.raw}->>'reservadaEn')::timestamptz, ${calls.createdAt})`
+  .mapWith(calls.createdAt);
 
 /** La huella de una cita en `calls.huella_fila`: la usan este modulo y el 052, y nadie la arma a mano. */
 export { huellaDeCita };
@@ -202,16 +207,20 @@ export async function registrarLlamadaDeCalendly(
     const previa = await llamadaPorHuella(tx, programId, cita.uuidInvitado);
     if (previa) {
       const [existente] = await tx
-        .select({ dealId: calls.dealId, emailLead: calls.emailLead })
+        .select({ dealId: calls.dealId, emailLead: calls.emailLead, raw: calls.raw })
         .from(calls)
         .where(and(eq(calls.id, previa), incluyendoAnulados(calls)));
-      if (cita.linkCalendly || cita.correoHost) {
+      // La cita que creó el formulario no trae cuándo se reservó; Calendly sí lo sabe.
+      const raw = existente?.raw as Record<string, unknown> | null;
+      const faltaReserva = cita.reservadaEn && !raw?.reservadaEn;
+      if (cita.linkCalendly || cita.correoHost || faltaReserva) {
         await editarConRastro(
           { db: tx, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta: cita.correoInvitado ?? previa },
           previa,
           {
             ...(cita.linkCalendly ? { linkCalendly: cita.linkCalendly } : {}),
             ...(cita.correoHost ? { calendlyHostEmail: cita.correoHost } : {}),
+            ...(faltaReserva ? { raw: { ...raw, reservadaEn: cita.reservadaEn } } : {}),
           },
         );
       }
@@ -353,7 +362,7 @@ async function crearLlamada(db: Db, valores: Record<string, unknown>, correo: st
 
 /**
  * Lo que una llamada nueva le hace al deal: el dueño pasa a la host registrada (con nota si
- * habia otro) y, si `unaCitaMueveAAgendado` lo dice, el motor lo lleva a Agendado. Lo usan el registro
+ * habia otro), el SKU que ya cerró ventas pasa al que vende (ADR 0157) y, si `unaCitaMueveAAgendado` lo dice, el motor lo lleva a Agendado. Lo usan el registro
  * automatico y la asignacion a mano de una suelta.
  */
 export async function efectoSobreElDeal(
@@ -376,6 +385,10 @@ export async function efectoSobreElDeal(
     origen: opciones.origen,
   });
   const duenoAnterior = await darDealAlHost(tx, dealId, callIdNueva, deal.ownerUserId, host, etiqueta ?? dealId, opciones);
+  // El regreso es el día de la reserva, no hoy: una cita vieja que se cuelga o se repara tarde no cambia el SKU.
+  const [{ reservada }] = await tx.select({ reservada: reservaDeLlamada }).from(calls)
+    .where(and(eq(calls.id, callIdNueva), incluyendoAnulados(calls)));
+  await pasarAlSkuQueVende(tx, { dealId, regreso: reservada, etiqueta: etiqueta ?? dealId, origen: opciones.origen });
 
   if (!unaCitaMueveAAgendado(deal.etapa, deal.pendiente)) {
     return { movioAAgendado: false, duenoAnterior, citasACancelar };

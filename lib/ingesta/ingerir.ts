@@ -394,7 +394,7 @@ export async function ingerirEntradas(
             calificacion: envio.calificacion,
             leadQuality: envio.leadQuality,
           });
-          const r = await aplicarReglaDeDeal(tx, { ...lead, hechos }, cita, origen);
+          const r = await aplicarReglaDeDeal(tx, { ...lead, hechos }, cita, origen, envio.esParcial ? null : envio.fechaEnvio);
           resultado.reglaDeDeals.push({
             leadId: r.leadId,
             accion: r.accion,

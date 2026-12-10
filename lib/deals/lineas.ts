@@ -1,12 +1,14 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, notInArray, sql } from "drizzle-orm";
 import { abonos, changeLog, cohorts, dealLineas, deals, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
+import { fechaDeInstanteEnBogota } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import type { EtapaDeal } from "./etapas";
+import { ETAPAS_VENDIDAS, type EtapaDeal } from "./etapas";
 import { esLineaVendida } from "./linea-vendida";
+import { dejarNotaDelSistema } from "./nota-del-sistema";
 import { reajustarFechaLimiteAlInicio } from "./pago";
 
 export type FilaDeal = typeof deals.$inferSelect;
@@ -16,6 +18,8 @@ export type Actor = {
   origen?: OrigenOperativo;
   reversionId?: string;
 };
+
+type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
 async function skuConCupoDeCohorte(tx: Db, programId: string, cohortId: string) {
   const filas = await tx.select({ sku: skus })
@@ -33,7 +37,10 @@ async function skuConCupoDeCohorte(tx: Db, programId: string, cohortId: string) 
   return filas[0].sku;
 }
 
+/** La línea que se va a tocar. Bloquea primero el deal, como los abonos: sin ese orden, dos escrituras se traban. */
 export async function lineaVigente(tx: Db, dealId: string, lineaId: string) {
+  await tx.select({ id: deals.id }).from(deals)
+    .where(and(eq(deals.id, dealId), incluyendoAnulados(deals))).for("no key update");
   const [linea] = await tx.select().from(dealLineas)
     .where(and(eq(dealLineas.id, lineaId), eq(dealLineas.dealId, dealId), vigente(dealLineas)));
   if (!linea) throw new ErrorDeApp("La línea no existe, está anulada o no pertenece a este deal.", 400);
@@ -109,7 +116,11 @@ async function escribirDerivados(tx: Db, dealId: string, actor: Actor): Promise<
   );
 }
 
-type EntradaAsignar = { deal: FilaDeal; skuId: string; valorVendidoUsd?: number; asignadaEn?: Date } & Actor;
+type EntradaAsignar = {
+  deal: FilaDeal; skuId: string; valorVendidoUsd?: number; asignadaEn?: Date;
+  /** El SKU lo puso el sistema, aunque una persona abriera el deal: no queda como decisión suya (ADR 0157). */
+  porDefecto?: boolean;
+} & Actor;
 
 /** Asigna un SKU al deal y reajusta su fecha límite al inicio de clases nuevo. */
 export async function asignarLinea(tx: Db, entrada: EntradaAsignar) {
@@ -134,27 +145,109 @@ export async function insertarLinea(tx: Db, entrada: EntradaAsignar) {
     {
       dealId: entrada.deal.id, programId: entrada.deal.programId, skuId: sku.id,
       precioListaUsd: sku.precioListaUsd, valorVendidoUsd: String(valor),
-      asignadaPor: entrada.actorId, ...(entrada.asignadaEn ? { asignadaEn: entrada.asignadaEn } : {}),
+      asignadaPor: entrada.porDefecto ? null : entrada.actorId, ...(entrada.asignadaEn ? { asignadaEn: entrada.asignadaEn } : {}),
     },
   );
   await escribirDerivados(tx, entrada.deal.id, entrada);
   return (await lineaVigente(tx, entrada.deal.id, id));
 }
 
-/** Asigna, en orden estable, todas las propuestas predeterminadas activas del programa. */
-export async function asignarLineasPredeterminadas(tx: Db, entrada: { deal: FilaDeal } & Actor) {
-  const filas = await tx.select({ sku: skus, codigoCohorte: cohorts.codigo })
+/** Los SKUs que recibe un deal que nace hoy en el programa, en orden estable: ciclo de menor N y luego código. */
+async function skusPredeterminados(tx: Db, programId: string) {
+  const filas = await tx.select({ sku: skus, ciclo: cohorts.codigo })
     .from(skus)
     .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
-    .where(and(eq(skus.programId, entrada.deal.programId), eq(skus.activo, true), eq(skus.predeterminado, true)))
+    .where(and(eq(skus.programId, programId), eq(skus.activo, true), eq(skus.predeterminado, true)))
     .orderBy(asc(skus.codigo));
-  filas.sort((a, b) => {
-    const numero = (codigo: string) => Number(/^C(\d+)$/.exec(codigo)?.[1] ?? Number.MAX_SAFE_INTEGER);
-    return numero(a.codigoCohorte) - numero(b.codigoCohorte) || a.sku.codigo.localeCompare(b.sku.codigo);
-  });
+  const numero = (codigo: string) => Number(/^C(\d+)$/.exec(codigo)?.[1] ?? Number.MAX_SAFE_INTEGER);
+  return filas.sort((a, b) => numero(a.ciclo) - numero(b.ciclo) || a.sku.codigo.localeCompare(b.sku.codigo));
+}
+
+/** Asigna, en orden estable, todas las propuestas predeterminadas activas del programa. */
+export async function asignarLineasPredeterminadas(tx: Db, entrada: { deal: FilaDeal } & Actor) {
   const asignadas = [];
-  for (const fila of filas) asignadas.push(await asignarLinea(tx, { ...entrada, skuId: fila.sku.id }));
+  for (const { sku } of await skusPredeterminados(tx, entrada.deal.programId)) {
+    asignadas.push(await asignarLinea(tx, { ...entrada, skuId: sku.id, porDefecto: true }));
+  }
   return asignadas;
+}
+
+/**
+ * El lead volvió (otro envío completo u otra cita) y su deal abierto conserva un SKU que ya cerró ventas: la propuesta pasa
+ * al SKU predeterminado, el mismo que tendría si el deal naciera hoy (ADR 0157). Con abonos no se toca.
+ *
+ * Edita la línea en vez de anularla y crear otra: sin abonos es una propuesta (ADR 0137), no hay venta que conservar, y
+ * anular exige una persona. El SKU anterior queda en `change_log` y en la nota.
+ */
+export async function pasarAlSkuQueVende(
+  db: Db,
+  entrada: { dealId: string; regreso: Date; etiqueta: string; origen?: OrigenOperativo },
+): Promise<boolean> {
+  return (db as unknown as Transaccion).transaction(async (tx) => {
+    // El formulario y Calendly avisan del mismo regreso casi a la vez: el segundo espera aquí y ya no halla qué cambiar.
+    // Con `for update` se trabarían: cada uno ya insertó filas que apuntan a este deal, y ese bloqueo choca con ellas.
+    const [deal] = await tx.select().from(deals).where(and(
+      eq(deals.id, entrada.dealId), notInArray(deals.etapa, [...ETAPAS_VENDIDAS, "cierre_perdido"]), vigente(deals),
+    )).for("no key update");
+    if (!deal) return false;
+
+    const dia = fechaDeInstanteEnBogota(entrada.regreso);
+    const cerroVentas = (sku: typeof skus.$inferSelect) => sku.fechaCierreVentas !== null && dia > sku.fechaCierreVentas;
+    const lineas = await tx.select({ linea: dealLineas, sku: skus, ciclo: cohorts.codigo })
+      .from(dealLineas)
+      .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
+      .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
+      .where(and(eq(dealLineas.dealId, deal.id), vigente(dealLineas)))
+      .orderBy(asc(dealLineas.asignadaEn), asc(dealLineas.id));
+    // Una persona que asigna un SKU ya cerrado lo eligió a sabiendas: el sistema no le cambia la decisión.
+    const vencidas = lineas.filter(({ linea, sku }) => cerroVentas(sku)
+      && !(linea.asignadaPor !== null && fechaDeInstanteEnBogota(linea.asignadaEn) > sku.fechaCierreVentas!));
+    if (vencidas.length === 0) return false;
+
+    const [abono] = await tx.select({ id: abonos.id }).from(abonos)
+      .where(and(eq(abonos.dealId, deal.id), vigente(abonos))).limit(1);
+    if (abono) return false;
+
+    const vendiendo = (await skusPredeterminados(tx, deal.programId)).filter(({ sku }) => !cerroVentas(sku));
+    const puestos = new Set(lineas.map(({ sku }) => sku.id));
+    const actor: Actor = { actorId: null, etiqueta: entrada.etiqueta, origen: entrada.origen };
+    const cambios: string[] = [];
+    for (const { linea, sku, ciclo } of vencidas) {
+      // El mismo producto en otro ciclo; si el producto cambió de nombre, el que ocupa el cupo. Un adicional sin
+      // equivalente (p. ej. un 1 a 1) se queda como está.
+      const destino = vendiendo.find((fila) => fila.sku.slug === sku.slug)
+        ?? (sku.cuentaComoCupo ? vendiendo.find((fila) => fila.sku.cuentaComoCupo) : undefined);
+      if (!destino || puestos.has(destino.sku.id)) continue;
+      puestos.add(destino.sku.id);
+      const precioPactado = linea.valorVendidoUsd !== linea.precioListaUsd;
+      await editarConRastro(
+        {
+          db: tx, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: null,
+          etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app",
+        },
+        linea.id,
+        {
+          skuId: destino.sku.id,
+          precioListaUsd: destino.sku.precioListaUsd,
+          valorVendidoUsd: precioPactado ? linea.valorVendidoUsd : destino.sku.precioListaUsd,
+          // Un abono anulado pudo dejar congelado el % del SKU anterior.
+          comisionPorcentaje: null,
+        },
+      );
+      cambios.push(`${sku.codigo} (${ciclo}) → ${destino.sku.codigo} (${destino.ciclo})`);
+    }
+    if (cambios.length === 0) return false;
+
+    await escribirDerivados(tx, deal.id, actor);
+    await reajustarFechaLimiteAlInicio(tx, deal.id, actor);
+    await dejarNotaDelSistema(
+      tx,
+      deal.id,
+      `Cambio de SKU: ${cambios.join("; ")}. El lead volvió cuando el SKU anterior ya había cerrado ventas.`,
+      entrada.origen,
+    );
+    return true;
+  });
 }
 
 export async function asegurarLineaConCupo(tx: Db, entrada: {

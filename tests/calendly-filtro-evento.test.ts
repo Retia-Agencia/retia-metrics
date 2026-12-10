@@ -45,6 +45,7 @@ function agendada(parcial: Partial<CitaAgendada> = {}): CitaAgendada {
     utmContent: null,
     nombreInvitado: "Ana",
     telefonoInvitado: null,
+    reservadaEn: "2026-10-02T00:00:00.000Z",
     eventType: OTRO,
     uuidAnterior: null,
     claveEvento: `invitee.created:2026-10-02T00:00:0${n}.000Z:uuid-${n}`,
