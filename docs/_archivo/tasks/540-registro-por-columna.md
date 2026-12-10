@@ -3,7 +3,7 @@ id: 540
 etapa: mcp
 serves: "ADR 0119 punto 11 y ADR 0135: cada columna dice si se lee, si se cambia y con qué"
 depends: []
-status: todo  # 10-dic: mapa aprobado por Mani
+status: done  # 10-dic: PR #301 mergeado
 ---
 
 # 540 · Cada columna tiene su clase, y un guardián que no deja ninguna suelta
@@ -30,6 +30,6 @@ A `AGENTS.md`, con su guardián: «Un cambio que agrega o modifica una capacidad
 `docs/mcp.md` en el mismo PR.»
 
 ## Done cuando
-- [ ] Quitar una columna del registro rompe el typecheck; agregarla al schema sin clase, también.
-- [ ] Los totales del registro son los del mapa, y toda columna `accion` nombra una acción que existe o un ticket abierto.
-- [ ] Una columna cuyo nombre contiene `secret`, `hash` o `token` sin clase `secreta` pide una razón escrita.
+- [x] Quitar una columna del registro rompe el typecheck; agregarla al schema sin clase, también (probado en las dos direcciones).
+- [x] Los totales del registro son los del mapa, salvo las tres columnas corregidas, y toda columna `accion` nombra una acción que existe o un ticket abierto.
+- [x] Una columna cuyo nombre contiene `secret`, `hash` o `token` sin clase `secreta` pide una razón escrita.

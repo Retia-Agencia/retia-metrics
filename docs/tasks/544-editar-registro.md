@@ -18,7 +18,8 @@ medida_de_uso: "`mcp_vistas_previas` con `accion = editar_registro`, por tabla"
 ## Decisión
 1. `editar_registro(tabla, filas, cambios)`, con lote de hasta 500.
 2. Una columna directa puede tener su función de dominio: la validación de una URL, el aviso que dispara un onboarding. El registro
-   del 540 la nombra y `editar_registro` la llama; esas filas cuentan con el tope de 100.
+   del 540 la nombra y `editar_registro` la llama; esas filas cuentan con el tope de 100. `calls.link_grain` la necesita: pegarlo en una
+   cita agendada la marca realizada y mueve la etapa (`lib/deals/llamadas.ts`, `pegarGrain`).
 3. Permiso: la función de rol de la pantalla dueña de la tabla, por columna. Sin función declarada, no se edita.
 4. Pedir una columna que no es directa responde qué acción usar, con su ejemplo.
 5. Reemplaza y borra: `pegar_grain`, `cambiar_plataforma_de_abono`, `editar_acuerdo_de_pago`, `pegar_comprobante`, `editar_deal`,
