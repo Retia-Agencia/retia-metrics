@@ -1,17 +1,17 @@
-# 0156: El lead que vuelve pasa al SKU que vende
+# 0157: El lead que vuelve pasa al SKU que vende
 
 - **Estado:** aceptado, 10-dic-2026 (Mani).
-- **Enmienda:** ADR 0140 (consecuencia «los deals abiertos que ya existen no se tocan») y ADR 0147 (el SKU de un deal solo lo
-  cambia una persona). **Confirma:** ADR 0137 (una línea sin abonos es una propuesta) y 0151 (la ventana es del SKU).
+- **Enmienda:** ADR 0140 (consecuencia «los deals abiertos que ya existen no se tocan»), ADR 0147 (el SKU de un deal solo lo
+  cambia una persona) y ADR 0155 (descartaba mover deals de cohorte por la fecha de su cita: aquí manda que el lead volvió). **Confirma:** ADR 0137 (una línea sin abonos es una propuesta) y 0151 (la ventana es del SKU).
 
 ## Contexto
 
 Un deal recibe su SKU al nacer. Un lead tiene como máximo un deal abierto por programa, así que cuando vuelve a llenar el
 formulario o agenda otra cita, la ingesta reutiliza ese deal y nadie revisaba si su SKU seguía en venta.
 
-Medido el 10-dic en producción: de las citas reservadas desde que abrió la C4, el 23 % en Comunicarte (28 de 123) y el 18 % en
-Tactical (30 de 168) colgaban de un deal en C3, una cohorte ya cerrada. Por eso el Hub filtrado por la cohorte activa mostraba
-menos citas que con «Todas», y la venta de esos leads se contaba en C3. Los closers daban por hecho que el SKU era el de la
+Medido el 10-dic en producción, una parte de las citas reservadas desde que abrió la C4 colgaba de un deal en C3, una cohorte
+ya cerrada. Por eso el Hub filtrado por la cohorte activa mostraba menos citas que con «Todas», y la venta de esos leads se
+contaba en C3. Las cifras no van aquí: el repo es público. Los closers daban por hecho que el SKU era el de la
 cohorte activa.
 
 ## Decisión

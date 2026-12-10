@@ -400,7 +400,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toEqual(antes);
   });
 
-  describe("el lead vuelve cuando su SKU ya cerró ventas (ADR 0156)", () => {
+  describe("el lead vuelve cuando su SKU ya cerró ventas (ADR 0157)", () => {
     const enDiciembre = new Date("2026-12-05T15:00:00.000Z");
     const volver = (dealId: string, regreso = enDiciembre) => pasarAlSkuQueVende(db, { dealId, regreso, etiqueta: "vuelve@lineas.test" });
     const skusDelDeal = async (dealId: string) => (await db.select().from(dealLineas)
@@ -437,6 +437,8 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     it("no toca un deal con abonos, el SKU cerrado que eligió una persona, un adicional sin equivalente ni un precio pactado", async () => {
       const conAbono = (await crearDeal()).deal;
       await pago(conAbono.id, "40", (await propuesta(conAbono, virtual1)).id);
+      // El abono lo sube a Ganado; con la etapa desfasada, lo único que protege el dinero es mirar los abonos.
+      await db.update(deals).set({ etapa: "registrado" }).where(eq(deals.id, conAbono.id));
       const unoAUno = (await crearDeal("registrado")).deal;
       await propuesta(unoAUno, unoAUno1);
       const elegido = (await crearDeal("registrado")).deal;

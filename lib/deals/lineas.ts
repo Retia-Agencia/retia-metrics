@@ -118,7 +118,7 @@ async function escribirDerivados(tx: Db, dealId: string, actor: Actor): Promise<
 
 type EntradaAsignar = {
   deal: FilaDeal; skuId: string; valorVendidoUsd?: number; asignadaEn?: Date;
-  /** El SKU lo puso el sistema, aunque una persona abriera el deal: no queda como decisión suya (ADR 0156). */
+  /** El SKU lo puso el sistema, aunque una persona abriera el deal: no queda como decisión suya (ADR 0157). */
   porDefecto?: boolean;
 } & Actor;
 
@@ -174,7 +174,7 @@ export async function asignarLineasPredeterminadas(tx: Db, entrada: { deal: Fila
 
 /**
  * El lead volvió (otro envío completo u otra cita) y su deal abierto conserva un SKU que ya cerró ventas: la propuesta pasa
- * al SKU predeterminado, el mismo que tendría si el deal naciera hoy (ADR 0156). Con abonos no se toca.
+ * al SKU predeterminado, el mismo que tendría si el deal naciera hoy (ADR 0157). Con abonos no se toca.
  *
  * Edita la línea en vez de anularla y crear otra: sin abonos es una propuesta (ADR 0137), no hay venta que conservar, y
  * anular exige una persona. El SKU anterior queda en `change_log` y en la nota.

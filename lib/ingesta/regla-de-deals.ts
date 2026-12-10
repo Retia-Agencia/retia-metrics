@@ -525,7 +525,7 @@ async function aplicarReglaDeDealSinAdoptar(
 
 /**
  * Aplica la regla y, después de la adopción exacta por UUID, rescata las sueltas por correo. `completadoEn` es la fecha de
- * un envío COMPLETO: con ella, el deal que ya existía deja el SKU que cerró ventas (ADR 0156). Un parcial no es un registro.
+ * un envío COMPLETO: con ella, el deal que ya existía deja el SKU que cerró ventas (ADR 0157). Un parcial no es un registro.
  */
 export async function aplicarReglaDeDeal(
   db: Db,

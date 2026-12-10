@@ -465,7 +465,7 @@ describe("aplicarReglaDeDeals via ingerirEntradas", () => {
   });
 
   // Falla si el formulario deja de avisar que el lead volvió (el deal sigue en la cohorte cerrada), o si un parcial cuenta
-  // como registro (ADR 0156). La regla completa la prueba `lineas-del-deal.test.ts`.
+  // como registro (ADR 0157). La regla completa la prueba `lineas-del-deal.test.ts`.
   it("un completo nuevo pasa el deal al SKU que vende; un parcial no", async () => {
     const [cerrado, vendiendo] = await insertarCiclosDePrueba(db, [{ programId, codigo: "C3" }, { programId, codigo: "C4" }]);
     const base = { programId, nombre: "Programa virtual", slug: "programa_virtual", cuentaComoCupo: true, precioListaUsd: "100" };

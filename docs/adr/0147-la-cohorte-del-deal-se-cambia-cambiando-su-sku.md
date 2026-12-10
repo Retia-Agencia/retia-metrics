@@ -3,7 +3,7 @@
 - **Estado:** aceptada · 2-dic-2026 (Mani).
 - **Resuelve:** D-5 de `docs/norte-del-sku.html`, con la decisión de pasar o descartar abonos.
 - **Confirma:** ADR 0140: las líneas son la fuente de verdad del ciclo del deal.
-- **Enmendado por:** ADR 0156 (10-dic-2026): el sistema también cambia el SKU, solo cuando el lead vuelve y el suyo ya cerró ventas.
+- **Enmendado por:** ADR 0157 (10-dic-2026): el sistema también cambia el SKU, solo cuando el lead vuelve y el suyo ya cerró ventas.
 
 ## Contexto
 

@@ -234,7 +234,7 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
   });
 
   // Falla si Calendly deja de avisar que el lead volvió, o si repetir o reparar una cita reservada ANTES del cierre cambia
-  // el SKU de un lead que no ha vuelto (ADR 0156). La regla completa la prueba `lineas-del-deal.test.ts`.
+  // el SKU de un lead que no ha vuelto (ADR 0157). La regla completa la prueba `lineas-del-deal.test.ts`.
   it("una cita nueva pasa el deal al SKU que vende; una reservada antes del cierre no", async () => {
     const [cerrado, vendiendo] = await insertarCiclosDePrueba(db, [{ programId, codigo: "C3" }, { programId, codigo: "C4" }]);
     const base = { programId, nombre: "Programa virtual", slug: "programa_virtual", cuentaComoCupo: true, precioListaUsd: "100" };

@@ -362,7 +362,7 @@ async function crearLlamada(db: Db, valores: Record<string, unknown>, correo: st
 
 /**
  * Lo que una llamada nueva le hace al deal: el dueño pasa a la host registrada (con nota si
- * habia otro), el SKU que ya cerró ventas pasa al que vende (ADR 0156) y, si `unaCitaMueveAAgendado` lo dice, el motor lo lleva a Agendado. Lo usan el registro
+ * habia otro), el SKU que ya cerró ventas pasa al que vende (ADR 0157) y, si `unaCitaMueveAAgendado` lo dice, el motor lo lleva a Agendado. Lo usan el registro
  * automatico y la asignacion a mano de una suelta.
  */
 export async function efectoSobreElDeal(
