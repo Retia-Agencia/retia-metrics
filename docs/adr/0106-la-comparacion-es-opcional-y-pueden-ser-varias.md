@@ -21,6 +21,7 @@ Las gráficas, además, tienen un tooltip de párrafos y una línea punteada de 
    cayendo a Hoy). "Todos los programas" no tiene una cohorte común y conserva Hoy. La regla vive en
    `lib/periodo.ts` (`parsearPeriodoUrl(url, { porDefecto })` marca `predeterminado`, y `resolverPeriodo` decide la
    caída); quien pide la cohorte por defecto es solo el Hub de un programa: las listas reciben el periodo explícito.
+   *Enmienda ADR 0155 (10-dic):* el Hub ya no filtra por la activa; sin cohorte pedida, «Cohorte anterior» solo pone las fechas de B.
 2. **Comparar es agregar.** "Comparar con" agrega una comparación, y luego "Agregar comparación" suma otra, hasta
    **tres**; cada una se quita con su ×. Tres es el tope porque cada comparación es otra corrida completa de las
    consultas del periodo y una cuarta columna de cambios ya no se lee en 375 px. Las clases son las de antes:

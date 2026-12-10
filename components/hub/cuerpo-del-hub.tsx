@@ -98,7 +98,7 @@ export async function CuerpoDelHub({
         corte={corte}
         busqueda={busqueda}
         cohorteId={cohorteDeLaPauta(contexto)}
-        cohorteCodigo={contexto.filtroDeCohorte.elegida?.codigo ?? null}
+        cohorteCodigo={contexto.filtroDeCohorte.codigo}
         puedeAbrirLista={veEquipo}
         listasQueAbre={LISTAS_DE_LA_TABLA_SEMANAL.filter((metrica) => capacidadParaMetrica({ metrica, tieneOrigen: true })(rol))}
         base={base}
@@ -143,12 +143,12 @@ export async function CuerpoDelHub({
     />;
   }
   const { vista, sinActividad, detalles } = datos;
-  const { elegida } = vista.filtroDeCohorte;
+  const conOtrosFiltros = Boolean(vista.claveCloser || vista.filtrosDeSku.nombreDeSku || vista.filtrosDeSku.skuId);
 
   if (sinActividad) {
     return (
       <p role="status" className="rounded-lg border border-border p-6 text-sm text-muted-foreground">
-        {fraseSinActividad(elegida?.codigo ?? null, vista.periodo)}
+        {fraseSinActividad(vista.filtroDeCohorte.codigo, vista.periodo, conOtrosFiltros)}
       </p>
     );
   }
@@ -251,11 +251,13 @@ function SeccionPauta({
 }) {
   // La vista de Pauta (420): Resultados o Origen y calidad, con los mismos filtros. Solo corren las consultas de
   // la vista que se ve (197 §5); la proyección del ROAS necesita la vista del ROAS, así que la carga Resultados.
-  const enlaceSinCorte = (nivel: NivelPauta, id: string | undefined, paso: PasoPauta) => urlDeLista({
-    slug, metrica: "pauta_meta", periodo: { ...periodo, b: null }, origen, pauta: { nivel, id, paso },
+  const enlaceDePauta = (nivel: NivelPauta, id: string | undefined, paso: PasoPauta, cohorte: string | null) => urlDeLista({
+    slug, metrica: "pauta_meta", periodo: { ...periodo, b: null }, origen, cohorteId: cohorte, pauta: { nivel, id, paso },
   });
+  // El diagnóstico «sin origen» es del programa entero: sus listas no llevan ni el corte ni la cohorte.
+  const enlaceSinCorte = (nivel: NivelPauta, id: string | undefined, paso: PasoPauta) => enlaceDePauta(nivel, id, paso, null);
   const enlaceRoas = (nivel: NivelPauta, id: string | undefined, paso: PasoPauta) => {
-    const href = enlaceSinCorte(nivel, id, paso);
+    const href = enlaceDePauta(nivel, id, paso, cohorteId);
     return corte ? `${href}&${new URLSearchParams({ corte: corte.nivel, corte_id: corte.uuid })}` : href;
   };
 
@@ -323,7 +325,7 @@ function SeccionPauta({
   return (
     <section className="space-y-4" data-vista-de-pauta="calidad">
       <QueTraeVentas contexto={contexto} verPor={verPor} hrefDeVerPor={hrefDeVerPor} enlace={enlaceRoas} hrefEmbudo={hrefEmbudo} tablaDelEmbudo={tablaDelEmbudo}
-        hrefCsv={`/p/${encodeURIComponent(slug)}/hub/pauta-citas.csv?${new URLSearchParams({ periodo: "custom", a_desde: rango.desde, a_hasta: rango.hasta, sin_b: "1", ...(corte ? { corte: corte.nivel, corte_id: corte.uuid } : {}) })}`}
+        hrefCsv={`/p/${encodeURIComponent(slug)}/hub/pauta-citas.csv?${new URLSearchParams({ periodo: "custom", a_desde: rango.desde, a_hasta: rango.hasta, sin_b: "1", ...(cohorteId ? { cohorte: cohorteId } : {}), ...(corte ? { corte: corte.nivel, corte_id: corte.uuid } : {}) })}`}
         canalesDeOrigen={verPor === "canal" ? { canales: canalesConEnlaces(datos.vistaOrigen, slug, periodo, origen), totalEnvios: datos.vistaOrigen.totalEnvios } : undefined} />
       <div className="grid gap-4 xl:grid-cols-2">
         <SinOrigen aviso={corte ? ROTULO_DIAGNOSTICO_SIN_CORTE : undefined} contexto={{ ...contexto, vista: datos.roasDelDiagnostico, corte: null, enlace: puedeAbrirLista ? enlaceSinCorte : undefined }} traza={datos.pantalla.traza} vistaOrigen={datos.vistaOrigen}

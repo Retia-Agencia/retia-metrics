@@ -5,8 +5,8 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { etapasQueExigen } from "@/lib/deals/requisitos";
-import { tasa } from "@/lib/queries/dashboard";
-import { porClaveDeDeal, porCohorteDeDeal } from "@/lib/queries/metricas-filtros";
+import { tasa, type AlcanceDePrograma } from "@/lib/queries/dashboard";
+import { claveDeFiltroDeDeals, delFiltroDeDeals, porClaveDeDeal } from "@/lib/queries/metricas-filtros";
 import { atendidaSinGrain } from "@/lib/queries/sin-grain";
 import { vigente } from "@/lib/queries/vigente";
 
@@ -27,13 +27,12 @@ const ETAPAS_ATENDIDAS: readonly EtapaDeal[] = [
  * llevan valor vendido, `requisitos.ts`). El closer es el dueño del deal; con una clave histórica
  * exige el join de `users` por `deals.ownerUserId`. La vigencia la pone cada lector en su cadena.
  */
-export function filtroAtendidos(db: Db, { programId, claveCloser, cohorteId }: { programId: string; claveCloser?: string | null; cohorteId?: string | null }) {
+export function filtroAtendidos(db: Db, alcance: AlcanceDePrograma) {
   return and(
-    eq(deals.programId, programId),
+    delFiltroDeDeals(alcance, db),
     inArray(deals.etapa, [...ETAPAS_ATENDIDAS]),
     eq(deals.cortesia, false),
-    porClaveDeDeal(claveCloser),
-    porCohorteDeDeal(db, cohorteId),
+    porClaveDeDeal(alcance.claveCloser),
   );
 }
 
@@ -68,12 +67,11 @@ export function conLlamadaSinGrain(db: Db) {
  * caso de negocio; hoy no debería haber ninguno y si aparece uno se ve en vez de quedar callado. Foto de hoy,
  * como las otras banderas. El universo vive aquí y lo usan la cifra y la lista (ADR 0067).
  */
-export function filtroPerdidosConPagos(db: Db, { programId, claveCloser, cohorteId }: { programId: string; claveCloser?: string | null; cohorteId?: string | null }) {
+export function filtroPerdidosConPagos(db: Db, alcance: AlcanceDePrograma) {
   return and(
-    eq(deals.programId, programId),
+    delFiltroDeDeals(alcance, db),
     eq(deals.etapa, "cierre_perdido"),
-    porClaveDeDeal(claveCloser),
-    porCohorteDeDeal(db, cohorteId),
+    porClaveDeDeal(alcance.claveCloser),
   );
 }
 
@@ -97,15 +95,15 @@ export interface BanderasDelPulso {
 }
 
 export async function banderasDelPulso(
-  alcance: { programId: string; claveCloser?: string | null; cohorteId?: string | null },
+  alcance: AlcanceDePrograma,
   db: Db = dbDeLaApp,
 ): Promise<BanderasDelPulso> {
-  return unaVezPorSolicitud(db, claveDe("banderasDelPulso", alcance.programId,
-    alcance.claveCloser ?? null, alcance.cohorteId ?? null), () => leerBanderasDelPulso(alcance, db));
+  return unaVezPorSolicitud(db, claveDe("banderasDelPulso", claveDeFiltroDeDeals(alcance),
+    alcance.claveCloser ?? null), () => leerBanderasDelPulso(alcance, db));
 }
 
 async function leerBanderasDelPulso(
-  alcance: { programId: string; claveCloser?: string | null; cohorteId?: string | null },
+  alcance: AlcanceDePrograma,
   db: Db,
 ): Promise<BanderasDelPulso> {
   const [fila] = await db

@@ -815,6 +815,8 @@ async function leerMetricaDeGrupo(
     rango: alcance.rango,
     ahora: filtros.ahora ?? new Date(),
     cohorteId: alcance.cohorteId,
+    nombreDeSku: alcance.nombreDeSku,
+    skuId: alcance.skuId,
     // El grupo de citas de Paid (D-A, tabla semanal de Pauta): la misma lectura que la cifra de esa tabla.
     area: filtros.area === "paid" ? "paid" : undefined,
     corte: filtros.corte,
@@ -930,7 +932,7 @@ async function miembrosDeLaEscalera(alcance: Alcance, filtros: FiltrosDeMetrica,
   // "cita_sin_resultado" no es un escalón: es la marca aparte de la escalera (353).
   const citaSinResultado = escalon === "cita_sin_resultado";
   if (escalon !== undefined && grupo === undefined && !citaSinResultado && !esEscalon(escalon)) return [];
-  const cargada = await cargarEscalera(db, { programId: alcance.programId, rango: alcance.rango, cohorteId: alcance.cohorteId }, filtros.ahora);
+  const cargada = await cargarEscalera(db, alcance, filtros.ahora);
   const delOrigen = hayFiltroDeOrigen(filtros);
   return filtrarEscalera(cargada, {
     escalon: grupo || citaSinResultado ? undefined : (escalon as Escalon | undefined),
@@ -968,7 +970,7 @@ async function leerMetricaDeEmbudo(
   pagina: number | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
-  const embudo = await leerEmbudoConMiembros(db, { programId: alcance.programId, rango: alcance.rango, cohorteId: alcance.cohorteId }, filtros.ahora);
+  const embudo = await leerEmbudoConMiembros(db, alcance, filtros.ahora);
   const miembros = miembrosDeLaCifra(embudo, metrica, filtros, filtros.claveCloser);
   const personas = pagina === null ? new Map() : await personasDeDeals(db, alcance.programId, miembros.map((m) => m.dealId));
   return paginarOAgrupar(miembros.map((m) => filaDeDeal(m, filtros.hoy, personas)), pagina);

@@ -34,6 +34,7 @@ import { veEquipoComercial, type Rol } from "@/lib/auth/roles";
 import type { NivelPauta, PasoPauta } from "@/lib/queries/roas-de-pauta";
 import type { OrigenEmbudoComercial } from "@/lib/queries/embudo-comercial";
 import { gruposDeCajaPorCloser } from "@/lib/queries/hechos/abono";
+import type { FiltroDeDeals } from "@/lib/queries/metricas-filtros";
 import type { TipoDeCierre, TipoDeCita } from "@/lib/deals/tipo-de-cita";
 
 /**
@@ -202,6 +203,11 @@ export interface EntradaDeDetalles {
   ahora?: Date;
 }
 
+/** Programa, cohorte y SKU de la entrada: lo que toda lectura de deals recibe entero (`FiltroDeDeals`). */
+function filtroDeLaEntrada({ programId, cohorteId, nombreDeSku, skuId }: Omit<EntradaDeDetalles, "claveCloser">): FiltroDeDeals {
+  return { programId, cohorteId, nombreDeSku, skuId };
+}
+
 /** El resumen de UNA cifra del periodo A y el enlace a su lista. Solo agregados SQL. */
 export async function detalleDeCifra(metrica: Metrica, entrada: EntradaDeDetalles, db: Db = dbDeLaApp): Promise<DetalleDeCifra> {
   const claveCloser = entrada.claveCloser;
@@ -251,7 +257,7 @@ async function detallesDelComparativo(
 ): Promise<DetallesDelComparativo> {
   if (claves.length === 0) {
     // Conserva el costo fijo previo de esta función; no abre las cuatro lecturas por conjunto sin filas.
-    await grupoDeCitas(db, { programId: entrada.programId, rango: entrada.periodo.a, ahora });
+    await grupoDeCitas(db, { ...filtroDeLaEntrada(entrada), rango: entrada.periodo.a, ahora });
     return {};
   }
   return detallesDelComparativoEnMemoria(entrada, claves, db, ahora);
@@ -267,7 +273,7 @@ async function detallesDelComparativoEnMemoria(
   // misma expresión central que usa el filtro SQL; las filas del comparativo se acotan en memoria.
   const metricasPorConjunto = ["agendas", "shows", "cierres"] as const;
   const [grupo, resumenes, gruposDeCaja] = await Promise.all([
-    grupoDeCitas(db, { programId: entrada.programId, rango: entrada.periodo.a, ahora }),
+    grupoDeCitas(db, { ...filtroDeLaEntrada(entrada), rango: entrada.periodo.a, ahora }),
     Promise.all(metricasPorConjunto.map(async (metrica) => {
       const [resumen] = await resumenDeMetrica(metrica, {
         ...entrada,
@@ -276,14 +282,7 @@ async function detallesDelComparativoEnMemoria(
       }, db);
       return [metrica, resumen] as const;
     })),
-    gruposDeCajaPorCloser(db, {
-      programId: entrada.programId,
-      rango: entrada.periodo.a,
-      cohorteId: entrada.cohorteId,
-      nombreDeSku: entrada.nombreDeSku,
-      skuId: entrada.skuId,
-      hoy: entrada.hoy,
-    }),
+    gruposDeCajaPorCloser(db, { ...filtroDeLaEntrada(entrada), rango: entrada.periodo.a, hoy: entrada.hoy }),
   ]);
   const resumenPorMetrica = {
     ...Object.fromEntries(resumenes),
@@ -366,7 +365,7 @@ function detalleDelResumen(
       periodo: entrada.periodo,
       origen: entrada.origen,
       claveCloser,
-      cohorteId: entrada.cohorteId,
+      cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId,
       origenDeal: entrada.origenDeal,
     }),
     fotoDeHoy: METRICAS_FOTO_DE_HOY.includes(metrica),
@@ -409,7 +408,7 @@ export async function detallesDelEmbudo(
   db: Db = dbDeLaApp,
   ahora: Date = new Date(),
 ): Promise<DetallesDelEmbudo> {
-  const embudo = await leerEmbudoConMiembros(db, { programId: entrada.programId, rango: entrada.periodo.a, cohorteId: entrada.cohorteId }, ahora);
+  const embudo = await leerEmbudoConMiembros(db, { ...filtroDeLaEntrada(entrada), rango: entrada.periodo.a }, ahora);
   const detalle = (metrica: MetricaDeEmbudo, subconjunto: SubconjuntoDelEmbudo, claveCloser: string | null = null) =>
     detalleDeDeals(
       entrada,

@@ -143,7 +143,7 @@ describe("herramientas MCP de métricas", () => {
     const contextoVista = await resolverContextoDeVista(entradaDeVista, db);
     const pagina = await armarVistaDelDashboard(entradaDeVista, db, contextoVista);
     const [pauta, escalera, salida] = await Promise.all([
-      cargarPautaSemanal(db, { programId: programaA, rango: pagina.periodo.a, hoy: hoyMcp, cohorteId: contextoVista.filtroDeCohorte.elegida?.id ?? null, paso: "semana", porCuenta: false }),
+      cargarPautaSemanal(db, { programId: programaA, rango: pagina.periodo.a, hoy: hoyMcp, cohorteId: contextoVista.filtroDeCohorte.cohorteId, paso: "semana", porCuenta: false }),
       vistaDeEscalera({ programId: programaA, slug: "programa-a", hoy: hoyMcp, periodo: pagina.periodo, claveCloser: pagina.claveCloser, cohorteId: pagina.filtroDeCohorte.cohorteId, cohorteIdDeB: pagina.filtroDeCohorte.cohorteIdDeB, origen: "/p/programa-a/hub?seccion=comercial", conEquipo: true }, db),
       ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), { programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta }),
     ]);

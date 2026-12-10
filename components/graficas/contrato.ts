@@ -38,6 +38,7 @@ interface ResumenDePunto {
   desde: string;
   hasta: string;
   cohorteId: string | null;
+  nombreDeSku: string | null;
   claveCloser: string | null;
 }
 

@@ -76,8 +76,8 @@ export interface EntradaDeVista {
   /** La clave de identidad del closer (ticket 167): un `users.id` uuid, o `null`. */
   claveCloser?: string | null;
   /**
-   * Presente = el Hub filtra por cohorte (377): `parametro` es el `?cohorte=` de la URL (`todas`, un id
-   * o nada = la activa). Ausente = sin filtro de cohorte.
+   * Presente = la pantalla ofrece el filtro de cohorte (377): `parametro` es el `?cohorte=` de la URL (`todas`, un id
+   * o nada = no filtra, ADR 0155). Ausente = sin filtro de cohorte.
    */
   filtroDeCohorte?: { parametro?: string };
   filtrosDeSku?: FiltrosDeSku;
@@ -88,7 +88,9 @@ export interface EntradaDeVista {
 interface FiltroDeCohorteResuelto {
   /** Lo que filtró las consultas: la cohorte elegida, o `null` con "Todas" o sin filtro. */
   cohorteId: string | null;
-  /** La elegida (aunque no se aplique como filtro): sus fechas rigen "Desde el inicio". */
+  /** El código de la cohorte que filtra, o `null` sin filtro: lo que una pantalla puede rotular como «Cohorte». */
+  codigo: string | null;
+  /** La que pone las fechas de "Desde el inicio" y los objetivos: la pedida o, sin pedir ninguna, la activa (no filtra). */
   elegida: { id: string; codigo: string; metaCupos: number; inicioVentas: string | null; cierreVentas: string | null } | null;
   opciones: OpcionDeCohorte[];
   /**
@@ -254,10 +256,12 @@ function armarContextoDeVista(
   const { programId, hoy } = entrada;
   const claveCloser = entrada.claveCloser ?? null;
   const periodo = resolverPeriodo(pedido, { hoy, inicio: contexto.inicio, anterior: contexto.anterior });
-  const cohorteId = entrada.filtroDeCohorte ? delHub.cohorte?.id ?? null : null;
-  const cohorteIdDeB = comparacionesDe(periodo)[0]?.conCohorteAnterior ? contexto.anterior?.id ?? null : cohorteId;
+  const cohorteId = entrada.filtroDeCohorte && delHub.filtra ? delHub.cohorte?.id ?? null : null;
+  // Sin cohorte pedida, "Cohorte anterior" solo pone las fechas de B: filtrar un lado y el otro no compararía poblaciones distintas.
+  const cohorteIdDeB = cohorteId !== null && comparacionesDe(periodo)[0]?.conCohorteAnterior ? contexto.anterior?.id ?? null : cohorteId;
   const filtroDeCohorte: FiltroDeCohorteResuelto = {
     cohorteId,
+    codigo: cohorteId === null ? null : delHub.cohorte?.codigo ?? null,
     cohorteIdDeB,
     elegida: delHub.cohorte
       ? {
@@ -302,7 +306,9 @@ export async function armarVistaDelDashboard(
   const { cohorteId } = filtroDeCohorte;
   const rango = periodo.a;
 
-  const alcance = { programId, rango, claveCloser, cohorteId, ...filtrosDeSku };
+  // El comparativo, los caminos y la comisión por closer muestran a todo el equipo (ADR 0023): el resto del filtro es el mismo.
+  const delPrograma = { programId, rango, cohorteId, ...filtrosDeSku };
+  const alcance = { ...delPrograma, claveCloser };
   const ahora = entrada.ahora ?? new Date();
 
   const [
@@ -328,13 +334,13 @@ export async function armarVistaDelDashboard(
     ventasDelRangoConValor(alcance, db),
     ventasPorCohorte(alcance, db),
     sinResultadoDelRango(alcance, ahora, db),
-    banderasDelPulso({ programId, claveCloser, cohorteId }, db),
+    banderasDelPulso(alcance, db),
     contarCortesias(alcance, db),
     leadsDelRango(alcance, db),
     leerMetasDelMes(programId, hoy.slice(0, 7), hoy, db),
-    embudoPorEtapas(db, { programId, rango, cohorteId }, ahora),
-    embudoPorCloser({ programId, rango, cohorteId }, db, ahora),
-    comisionesPorCloser({ programId, rango, cohorteId }, db),
+    embudoPorEtapas(db, delPrograma, ahora),
+    embudoPorCloser(delPrograma, db, ahora),
+    comisionesPorCloser(delPrograma, db),
     contextoDeVista.closers(),
     periodo.b
       ? Promise.all([
@@ -352,8 +358,8 @@ export async function armarVistaDelDashboard(
   const idsDeVentas = ventasConValor.map((venta) => venta.dealId);
   const [dineroYSkus, descuentosPorDeal, comisionesPorDeal] = await Promise.all([
     dineroYSkusDelRango(alcance, db),
-    descuentosDeDeals(db, idsDeVentas),
-    comisionesDeDeals(db, idsDeVentas),
+    descuentosDeDeals(db, idsDeVentas, alcance),
+    comisionesDeDeals(db, idsDeVentas, alcance),
   ]);
   const { dinero, desgloseSkus } = dineroYSkus;
   const comisionPorClave = new Map(comisiones.map((c) => [c.userId ?? claveHistorica(c.closerId ?? ""), c]));

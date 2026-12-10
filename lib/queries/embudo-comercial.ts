@@ -50,6 +50,9 @@ export function esMetricaDelEmbudoComercial(metrica: string): metrica is Metrica
   return (METRICAS_DEL_EMBUDO_COMERCIAL as readonly string[]).includes(metrica);
 }
 
+/** Antes de cualquier fecha de negocio: un rango sin inicio. */
+const PRIMER_DIA = "0001-01-01";
+
 /** Un solo universo: cada paso es un subconjunto del anterior y puede filtrarse por origen. */
 export function pasosDelEmbudoComercial(
   dealsDelRango: readonly DealParaEmbudoComercial[],
@@ -127,9 +130,10 @@ async function leerDealsDelEmbudoComercial(
       llamadaOcurrio(),
       vigente(calls),
     )),
-    // Las ventas del rango de todos los programas, una vez por solicitud: el cruce con `creados` deja las de
-    // este programa, y el Hub de todos no repite la lectura por cada programa (508).
-    leerVentasConDiaEn(db, alcance.rango),
+    // Toda venta hasta el fin del periodo, igual que los shows: el deal ya se eligió por su creación, y uno capturado
+    // después de su primer pago también compró. De todos los programas y una vez por solicitud: el cruce con `creados`
+    // deja las de este, y el Hub de todos no repite la lectura por programa (508).
+    leerVentasConDiaEn(db, { desde: PRIMER_DIA, hasta: alcance.rango.hasta }),
   ]);
 
   const idsCompletos = new Set(completos.map((fila) => fila.dealId));

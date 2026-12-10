@@ -4,7 +4,8 @@ import { deals, leads, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Rango } from "@/lib/queries/dashboard";
-import { filtroCierres } from "@/lib/queries/metricas-filtros";
+import { lineaDelFiltro, type FiltroDeLineaVendida } from "@/lib/queries/filtros-de-sku";
+import { claveDeFiltroDeDeals, filtroCierres, type FiltroDeDeals } from "@/lib/queries/metricas-filtros";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
 
@@ -17,10 +18,15 @@ export function comisionDeDeal(
   return Math.round((Number(valorVendidoUsd) * Number(comisionPorcentaje) / 100 + Number.EPSILON) * 100) / 100;
 }
 
-/** Suma por deal la comisión de sus líneas vendidas; una línea sin % vuelve nulo el deal. */
-export async function comisionesDeDeals(db: Db, dealIds: readonly string[]): Promise<Map<string, number | null>> {
+/**
+ * Suma por deal la comisión de sus líneas vendidas; una línea sin % vuelve nulo el deal. Con cohorte o SKU suma solo las
+ * líneas de ese filtro (ADR 0155), como todo el dinero del Hub (512): un deal C3+C4 no le paga a C4 la comisión de C3.
+ */
+export async function comisionesDeDeals(
+  db: Db, dealIds: readonly string[], filtro: FiltroDeLineaVendida = {},
+): Promise<Map<string, number | null>> {
   if (dealIds.length === 0) return new Map();
-  const lineas = [...(await saldosDeLineas(db, dealIds)).values()].filter((linea) => linea.vendida);
+  const lineas = [...(await saldosDeLineas(db, dealIds)).values()].filter((linea) => linea.vendida && lineaDelFiltro(linea, filtro));
   return new Map([...new Set(dealIds)].map((dealId) => {
     const vendidas = lineas.filter((linea) => linea.dealId === dealId);
     if (vendidas.some((linea) => linea.comisionPorcentaje === null)) return [dealId, null];
@@ -76,21 +82,22 @@ export interface LineasDeComisionDeCloser {
 /**
  * La comisión de cada closer línea por línea (527): los mismos deals de la columna `cierres` y las mismas líneas
  * vendidas que `comisionesPorCloser`, que se arma sumando esto. Una sola lectura para las dos: no pueden discrepar.
+ * Con cohorte o SKU, cada deal trae solo sus líneas de ese filtro (ADR 0155).
  */
 export async function lineasDeComisionPorCloser(
-  { programId, rango, cohorteId }: { programId: string; rango: Rango; cohorteId?: string | null },
+  alcance: FiltroDeDeals & { rango: Rango },
   db: Db = dbDeLaApp,
 ): Promise<LineasDeComisionDeCloser[]> {
-  return unaVezPorSolicitud(db, claveDe("lineasDeComisionPorCloser", programId, rango.desde, rango.hasta, cohorteId ?? null), async () => {
+  return unaVezPorSolicitud(db, claveDe("lineasDeComisionPorCloser", claveDeFiltroDeDeals(alcance), alcance.rango.desde, alcance.rango.hasta), async () => {
     const filas = await db.select({
       dealId: deals.id, persona: leads.nombre, userId: users.id, closerId: users.closerId,
       nombre: users.nombre, email: users.email,
     }).from(deals)
       .leftJoin(users, eq(users.id, deals.ownerUserId))
       .leftJoin(leads, eq(leads.id, deals.leadId))
-      .where(and(filtroCierres({ programId, rango, cohorteId }, db), vigente(deals)));
+      .where(and(filtroCierres(alcance, db), vigente(deals)));
     const todas = filas.length === 0 ? [] : [...(await saldosDeLineas(db, filas.map((fila) => fila.dealId))).values()];
-    const vendidas = todas.filter((linea) => linea.vendida);
+    const vendidas = todas.filter((linea) => linea.vendida && lineaDelFiltro(linea, alcance));
     // Abonos vigentes del deal sobre TODAS sus líneas, no solo las vendidas. En la práctica es lo mismo (con un abono,
     // `esLineaVendida` vuelve vendidas todas las líneas), pero así la marca no depende de esa regla.
     const abonosDelDeal = new Map<string, number>();
@@ -127,11 +134,11 @@ export async function lineasDeComisionPorCloser(
 
 /** Suma exactamente los deals que forman la columna `cierres` del comparativo, desde sus líneas (527). */
 export async function comisionesPorCloser(
-  { programId, rango, cohorteId }: { programId: string; rango: Rango; cohorteId?: string | null },
+  alcance: FiltroDeDeals & { rango: Rango },
   db: Db = dbDeLaApp,
 ): Promise<ComisionDeCloser[]> {
-  return unaVezPorSolicitud(db, claveDe("comisionesPorCloser", programId, rango.desde, rango.hasta, cohorteId ?? null), async () => {
-    return (await lineasDeComisionPorCloser({ programId, rango, cohorteId }, db)).map(comisionDeCloser);
+  return unaVezPorSolicitud(db, claveDe("comisionesPorCloser", claveDeFiltroDeDeals(alcance), alcance.rango.desde, alcance.rango.hasta), async () => {
+    return (await lineasDeComisionPorCloser(alcance, db)).map(comisionDeCloser);
   });
 }
 

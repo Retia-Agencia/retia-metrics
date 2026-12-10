@@ -4,6 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { esLineaVendida } from "@/lib/deals/linea-vendida";
+import { lineaDelFiltro, type FiltroDeLineaVendida } from "@/lib/queries/filtros-de-sku";
 /**
  * Lo abonado y el saldo de un deal: UNA sola definicion (ADR 0024).
  *
@@ -85,17 +86,24 @@ export function descuentoDeDeal(
   return { usd: descuento, porcentaje: descuento / ticket };
 }
 
-/** Descuento total por deal, sumando únicamente sus líneas vigentes. */
+/** Descuento total por deal, sumando únicamente sus líneas vigentes; con cohorte o SKU, solo las de ese filtro (ADR 0155). */
 export async function descuentosDeDeals(
   db: Db,
   dealIds: readonly string[],
+  filtro: FiltroDeLineaVendida = {},
 ): Promise<Map<string, DescuentoDeDeal | null>> {
   if (dealIds.length === 0) return new Map();
-  const lineas = await db.select({
+  const lineas = (await db.select({
     dealId: dealLineas.dealId,
     precioListaUsd: dealLineas.precioListaUsd,
     valorVendidoUsd: dealLineas.valorVendidoUsd,
-  }).from(dealLineas).where(and(inArray(dealLineas.dealId, [...dealIds]), vigente(dealLineas)));
+    skuId: skus.id,
+    skuSlug: skus.slug,
+    cicloId: skus.cohortId,
+  }).from(dealLineas)
+    .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
+    .where(and(inArray(dealLineas.dealId, [...dealIds]), vigente(dealLineas))))
+    .filter((linea) => lineaDelFiltro(linea, filtro));
   const totales = new Map<string, { lista: number; vendido: number }>();
   for (const linea of lineas) {
     const total = totales.get(linea.dealId) ?? { lista: 0, vendido: 0 };

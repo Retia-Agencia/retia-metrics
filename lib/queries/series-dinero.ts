@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { nombreDeMes } from "@/lib/series-pasos";
 import { lineasVendidasDelRango, type Rango } from "@/lib/queries/dashboard";
 import { filtroCaja, ventasDelAlcance } from "@/lib/queries/metricas-filtros";
+import type { FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { leerMetasDelMes } from "@/lib/queries/metas";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -48,15 +49,18 @@ interface VentanaPedida {
   cohorteId: string | null;
 }
 
+/** Lo que A y B comparten: el programa, el closer y el SKU. La cohorte es de cada ventana. */
+type BaseDeLaSerie = FiltrosDeSku & { programId: string; claveCloser: string | null };
+
 const sumarEn = (mapa: Map<string, number>, clave: string, valor: number) =>
   mapa.set(clave, (mapa.get(clave) ?? 0) + valor);
 
 async function leerVentana(
   db: Db,
-  entrada: { programId: string; claveCloser: string | null },
+  base: BaseDeLaSerie,
   { rango, cohorteId }: VentanaPedida,
 ): Promise<VentanaDeDinero> {
-  const alcance = { programId: entrada.programId, rango, claveCloser: entrada.claveCloser, cohorteId };
+  const alcance = { ...base, rango, cohorteId };
   const ventasDelPeriodo = ventasDelAlcance(alcance, db).as("ventas_de_la_serie");
   const [ventas, lineas, caja, primerosAbonos] = await Promise.all([
     // El valor vendido del deal viaja en la misma lectura: es la alarma «sin valor vendido» de cada venta.
@@ -122,16 +126,15 @@ async function leerMeta(
  * con `lib/series-pasos.ts`: aquí no hay ningún número de meses.
  */
 export async function leerSeriesDeDinero(
-  entrada: {
-    programId: string;
+  entrada: BaseDeLaSerie & {
     a: VentanaPedida;
     b: VentanaPedida | null;
-    claveCloser: string | null;
     hoy: string;
   },
   db: Db = dbDeLaApp,
 ): Promise<SeriesDeDinero> {
-  const base = { programId: entrada.programId, claveCloser: entrada.claveCloser };
+  const { programId, claveCloser, nombreDeSku, skuId } = entrada;
+  const base = { programId, claveCloser, nombreDeSku, skuId };
   const [a, b, meta] = await Promise.all([
     leerVentana(db, base, entrada.a),
     entrada.b ? leerVentana(db, base, entrada.b) : Promise.resolve(null),

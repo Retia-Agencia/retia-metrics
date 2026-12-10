@@ -1,4 +1,4 @@
-import { objetivosDeCohortes, type ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
+import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
 import type { Db } from "@/lib/db/tipos";
 import { horaDelDiaEnBogota } from "@/lib/format";
 import {
@@ -76,11 +76,7 @@ async function lecturasDeResultados(db: Db, entrada: EntradaDeDatosDelHubDelProg
   const { config, tramos } = graficaDiariaDePauta(origen, rango, hoy);
   const sinDetalleDeHoy = corte !== null && corteSinDetalleDeHoy(corte);
   const tipo: "dia" | "cierre" = horaDelDiaEnBogota(datos.ahora) >= 18 ? "cierre" : "dia";
-  // La tabla lee los objetivos de la cohorte de la pauta; el cargador, los de la elegida. Si es la misma, no se lee dos veces.
-  const objetivosDeLaTabla = cohorteId === (contexto.filtroDeCohorte.elegida?.id ?? null)
-    ? Promise.resolve(datos.objetivosDeLaCohorte)
-    : cohorteId ? objetivosDeCohortes(db, [cohorteId]) : Promise.resolve([]);
-  const [semaforo, vista, objetivos, cumplimiento, anterior, segunMeta] = await Promise.all([
+  const [semaforo, vista, cumplimiento, anterior, segunMeta] = await Promise.all([
     sinDetalleDeHoy
       ? null
       : semaforoDelPrograma(db, { programId: programa.id, ahora: datos.ahora, tipo, corte: corteSinElCanalMeta(corte) })
@@ -89,7 +85,6 @@ async function lecturasDeResultados(db: Db, entrada: EntradaDeDatosDelHubDelProg
       programId: programa.id, rango, hoy, cohorteId,
       paso: pasoDeTablaDePauta(busqueda.tabla), porCuenta: busqueda.por_cuenta === "1", corte,
     }),
-    objetivosDeLaTabla,
     leerCumplimientoDeCohorte(programa.id, cohorteId, hoy, db),
     contexto.periodo.b && config.unidad !== "plata"
       ? (corte ? agenda.agendasPorDiaDelCorte(db, { programId: programa.id, ...contexto.periodo.b, cohorteId, corte })
@@ -97,7 +92,7 @@ async function lecturasDeResultados(db: Db, entrada: EntradaDeDatosDelHubDelProg
       : null,
     config.unidad === "cupos" && !corteSinDetalleDeHoy(corte) ? agendasSegunMeta(db, { programId: programa.id, cohorteId, corte }, tramos) : null,
   ]);
-  return { semaforo, tabla: { vista, objetivos }, grafica: { config, tramos, cumplimiento, anterior, segunMeta } };
+  return { semaforo, tabla: { vista, objetivos: datos.objetivosDeLaCohorte }, grafica: { config, tramos, cumplimiento, anterior, segunMeta } };
 }
 
 async function lecturasDeCalidad(db: Db, entrada: EntradaDeDatosDelHubDelPrograma): Promise<LecturasDeCalidadDePauta> {
