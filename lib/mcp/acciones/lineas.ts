@@ -47,7 +47,9 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
   describir: (objetivo: ObjetivoAccionMcp, nombres: NombresDeLinea) => string;
   /** Las filas que la ejecución abrió (ticket 386): obligatorio, `sinCreados` si solo edita, quita o anula. */
   creados: AccionMcp<E, R>["creados"];
-  irreversible?: boolean;
+  aviso?: string;
+  /** La ejecución anula la línea sin más: su evento se puede deshacer. */
+  seDeshace?: true;
 }): AccionMcp<E, R> {
   return {
     clave: definicion.clave,
@@ -79,14 +81,15 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
             linea: (id) => catalogos.lineas.get(id as string),
             valorDeLinea: (id) => dinero(lineaDeAntes(id)?.valor_vendido_usd),
           }),
-          ...(definicion.irreversible ? { aviso: "Una anulación no se puede deshacer." } : {}),
+          ...(definicion.aviso ? { aviso: definicion.aviso } : {}),
         },
       };
     },
     huella: (db, objetivo, opciones) => huellaDeLineas(db, objetivo.id, opciones),
     aplicar: (db, actor, objetivo) => definicion.ejecutar(db, actor, objetivo),
     creados: definicion.creados,
-    seDeshace: false,
+    eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "deal_lineas" && evento.anulacion != null),
+    seDeshace: definicion.seDeshace ?? false,
     efectoExterno: false,
   };
 }
@@ -163,12 +166,13 @@ const argumentosLinea = z.object({ deal_id: dealId, linea_id: lineaId }).strict(
 export const quitarLineaMcp = accionDeLinea({
   clave: "quitar_linea",
   titulo: "Quitar una línea sin abonos",
-  cuandoUsarla: "Cuando un SKU se asignó por error a un deal y todavía no tiene abonos. Con abonos se usa anular_linea. Una anulación no se puede deshacer.",
+  cuandoUsarla: "Cuando un SKU se asignó por error a un deal y todavía no tiene abonos. Con abonos se usa anular_linea.",
   argumentos: argumentosLinea,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
-  irreversible: true,
+  aviso: "Si fue un error, se puede deshacer: la línea vuelve al deal.",
+  seDeshace: true,
   describir: (objetivo, nombres) => `quitar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""}, que no tiene abonos`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
@@ -179,12 +183,13 @@ export const quitarLineaMcp = accionDeLinea({
 export const anularLineaMcp = accionDeLinea({
   clave: "anular_linea",
   titulo: "Anular una línea con abonos",
-  cuandoUsarla: "Cuando la línea de un deal que ya tiene abonos debe dejar de contar. Anula también sus abonos y recalcula el valor vendido y la etapa del deal. Si la persona sí pagó y solo cambia de SKU o de cohorte, usa cambiar SKU. Una anulación no se puede deshacer.",
+  cuandoUsarla: "Cuando la línea de un deal que ya tiene abonos debe dejar de contar. Anula también sus abonos y recalcula el valor vendido y la etapa del deal. Si la persona sí pagó y solo cambia de SKU o de cohorte, usa cambiar SKU.",
   argumentos: argumentosLinea,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
-  irreversible: true,
+  aviso: "Si fue un error, se puede deshacer: la línea vuelve con los abonos que se anulan ahora, y la etapa y el saldo se recalculan.",
+  seDeshace: true,
   describir: (objetivo, nombres) => `anular la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""} y sus abonos`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
@@ -210,7 +215,7 @@ export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<Ret
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, sku_id: EJEMPLO_LINEA, motivo: "Pasa a la cohorte siguiente.", abonos: "pasar" },
   creados: (cambio): CreadoMcp[] => [{ tipo: "linea", id: cambio.linea.id }],
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, skuId: entrada.sku_id, motivo: entrada.motivo, abonos: entrada.abonos }],
-  irreversible: true,
+  aviso: "Este cambio no se deshace: para volver atrás, se cambia otra vez al SKU anterior.",
   describir: (objetivo, nombres) => unir([
     `cambiar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"} al SKU ${nombres.sku(objetivo.skuId) ?? "elegido"}`,
     `abonos: ${objetivo.abonos === "pasar" ? "pasan a la línea nueva" : "se anulan"}`,

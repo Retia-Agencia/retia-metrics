@@ -19,7 +19,8 @@ motivo. No es un booleano: cuando el dinero no cuadra la pregunta es quién lo a
 qué. Borrar de verdad tampoco sirve: se lleva la explicación de por qué la caja de ese día bajó.
 
 **2. La anulación se propaga hacia abajo, en una sola escritura atómica.** Anular un deal anula sus
-llamadas y sus abonos. Anular un abono no anula el deal (un pago mal tecleado no hace falsa la
+llamadas. Con abonos vigentes no se anula: primero se anula cada abono, para que la plata recibida no
+desaparezca con el deal. Anular un abono no anula el deal (un pago mal tecleado no hace falsa la
 oportunidad), **pero el motor recalcula la etapa**: si el deal estaba en Completo por ese abono, deja
 de estarlo (transiciones A1 y A2).
 

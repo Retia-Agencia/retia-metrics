@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "next-auth";
-import { calls, deals, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { calls, changeLog, deals, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { bandejaMcp, buscarLeadsMcp, buscarMcp, fichaDeDealMcp, fichaDeLeadMcp, opcionesDeFiltrosMcp, tableroDeDealsMcp } from "@/lib/mcp/herramientas/operacion";
@@ -171,6 +171,20 @@ describe("herramientas MCP de operación", () => {
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|programId|leadQuality|leadValue|ownerNombre|enlaceLead)"\s*:/);
     await expect(ejecutarHerramienta(fichaDeDealMcp, ctx, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealAjenoId })))
       .rejects.toThrow("No existe ese deal");
+  });
+
+  // Falla si la bitácora no es la del Historial que esa persona ve en la app, o si recorta sin decir que hay más.
+  it("ficha_de_deal trae los 30 eventos más recientes del Historial y dice que hay más", async () => {
+    const ctx = contexto(closerId, "closer");
+    await db.insert(changeLog).values(Array.from({ length: 31 }, (_, i) => ({
+      tabla: "deals", registroId: dealId, campo: "acuerdoPago", valorAnterior: `Acuerdo ${i}`, valorNuevo: `Acuerdo ${i + 1}`,
+      origen: "app" as const, userId: closerId, detectadoEn: new Date(Date.UTC(2026, 10, 1, 12, i)),
+    })));
+    const historial = (await fichaDeDealVisible(db, programaA, dealId, ctx.session, "closer"))!.ficha.log;
+    const salida = await ejecutarHerramienta(fichaDeDealMcp, ctx, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }));
+    const { bitacora } = salida.estructurado.ficha as { bitacora: { eventos: { evento_id: string }[] } };
+    expect(bitacora).toMatchObject({ total: historial.length, hay_mas: true });
+    expect(bitacora.eventos.map((evento) => evento.evento_id)).toEqual(historial.slice(0, 30).map((evento) => evento.id));
   });
 
   it("tablero_de_deals conserva el resultado paginado y declara filtros sin mezclar opciones", async () => {

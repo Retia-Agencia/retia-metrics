@@ -61,13 +61,14 @@ export const anularDealMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([`anular el deal${antes ? ` (etapa actual: ${NOMBRE_DE_ETAPA[antes.etapa]})` : ""}`, `motivo: ${entreComillas(objetivo.motivo)}`]),
-        aviso: "Una anulación no se puede deshacer.",
+        aviso: "Si fue un error, se puede deshacer: el deal vuelve con las llamadas que se anulan ahora.",
       },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: sinCreados,
-  seDeshace: false,
+  eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "deals" && evento.anulacion != null),
+  seDeshace: true,
   efectoExterno: false,
 };

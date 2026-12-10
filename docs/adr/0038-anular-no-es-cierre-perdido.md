@@ -51,9 +51,9 @@ no marca la solucion (ADR 0026 punto 3; el guardian del molde de catalogo paso e
 **4. Nunca se borra.** Un deal anulado se queda en la base con quien, cuando y por que. Es la misma
 regla del ADR 0026 y de F-06: el CRM no borra, cambia de estado.
 
-**5. La anulacion se propaga hacia abajo, no hacia arriba.** Anular un deal anula sus calls y
-abonos por arrastre (ADR 0026 punto 2 aplicado al padre nuevo). Anular un abono **no** anula el
-deal: un pago mal tecleado es un pago mal tecleado, y el deal sigue siendo una oportunidad real.
+**5. La anulacion se propaga hacia abajo, no hacia arriba.** Anular un deal anula sus calls
+por arrastre, y con abonos vigentes se rechaza (ADR 0026 punto 2 aplicado al padre nuevo). Anular un
+abono **no** anula el deal: un pago mal tecleado es un pago mal tecleado, y el deal sigue siendo una oportunidad real.
 ⚠️ Lo que si tiene que pasar al anular un abono es que la **etapa se recalcule** por el motor del
 ADR 0037: si el deal estaba en Completo porque ese abono dejaba el saldo en 0, deja de estarlo. Un
 Student que no pago es la cifra inflada de esta familia.

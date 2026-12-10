@@ -23,7 +23,7 @@ export async function actualizarVentaTrasCambiarLineas(tx: Db, dealId: string, a
     .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
   if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
   await congelarComisionDeLineas(tx, dealId, actor);
-  await recalcularEtapaTrasAnularAbono(tx, deal, actor.origen ?? "app");
+  await recalcularEtapaTrasAnularAbono(tx, deal, actor);
   return true;
 }
 
@@ -64,6 +64,7 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
     .where(eq(skus.id, nueva.skuId));
   if (!destino) throw new ErrorDeApp("El SKU nuevo no existe.", 409);
 
+  const operacionId = crypto.randomUUID();
   const pagos = await tx.select({ id: abonos.id }).from(abonos)
     .where(and(eq(abonos.lineaId, vieja.id), vigente(abonos)));
   for (const pago of pagos) {
@@ -84,11 +85,12 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
         actorId: entrada.actorId,
         etiqueta: entrada.etiqueta,
         origen: entrada.origen,
+        operacionId,
         reversionId: entrada.reversionId,
       });
     }
   }
-  await anularLineaSinReajuste(tx, { ...entrada, lineaId: vieja.id });
+  await anularLineaSinReajuste(tx, { ...entrada, lineaId: vieja.id, operacionId });
 
   // Ya con la línea nueva y la vieja anulada: el tope es el inicio de clases del deal, el más temprano de sus SKUs.
   const reajuste = await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, entrada);
@@ -118,11 +120,12 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
 
 /** Anula una línea (y sus abonos) y reajusta la fecha límite al inicio de clases que queda. */
 export async function anularLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
-  await anularLineaSinReajuste(tx, entrada);
-  await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, entrada);
+  const operacion = { ...entrada, operacionId: crypto.randomUUID() };
+  await anularLineaSinReajuste(tx, operacion);
+  await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, operacion);
 }
 
-async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
+async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId: string; operacionId: string } & Actor) {
   if (!entrada.actorId) throw new Error("Anular una línea exige un actor.");
   const linea = await lineaVigente(tx, entrada.deal.id, entrada.lineaId);
   // ADR 0137 §10 (enmienda 6-dic, ticket 510): anular la línea anula sus abonos, como anular un deal (ADR 0026).
@@ -132,18 +135,18 @@ async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId
   for (const pago of pagos) {
     await anularAbonoVigente(tx, {
       abonoId: pago.id, motivo: "Se anuló su línea", actorId: entrada.actorId,
-      etiqueta: entrada.etiqueta, origen: entrada.origen, reversionId: entrada.reversionId,
+      etiqueta: entrada.etiqueta, origen: entrada.origen, operacionId: entrada.operacionId, reversionId: entrada.reversionId,
     });
   }
   await editarConRastro(
     {
       db: tx, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: entrada.actorId,
-      etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", reversionId: entrada.reversionId,
+      etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", operacionId: entrada.operacionId, reversionId: entrada.reversionId,
     },
     linea.id, { anuladaEn: new Date(), anuladaPor: entrada.actorId },
   );
   await recalcularDealPorLineas(tx, entrada.deal.id, entrada);
-  await recalcularEtapaTrasAnularAbono(tx, entrada.deal, entrada.origen ?? "app");
+  await recalcularEtapaTrasAnularAbono(tx, entrada.deal, entrada);
 }
 
 export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {

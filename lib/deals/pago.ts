@@ -75,6 +75,7 @@ export interface ActorDeReajuste {
   etiqueta: string;
   origen?: OrigenOperativo;
   reversionId?: string;
+  operacionId?: string;
 }
 
 /**
@@ -101,7 +102,7 @@ export async function reajustarFechaLimiteAlInicio(
   await editarConRastro(
     {
       db: tx, tabla: deals, nombreTabla: "deals", actorId: actor.actorId,
-      etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId,
+      etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId, operacionId: actor.operacionId,
     },
     dealId,
     { fechaLimitePago: maxima },

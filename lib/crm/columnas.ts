@@ -90,8 +90,8 @@ const COLUMNAS = {
       handoffEn: accion("marcar_link_enviado"), etapa: accion("mover_etapa"), pendiente: accion("mover_etapa"), acuerdoPago: DIRECTA,
       fechaLimitePago: DIRECTA, fechaSeguimiento: DIRECTA, motivoId: DIRECTA, submissionOrigenId: deshacer("deals", "submissionOrigenId"),
       onboardedAt: DIRECTA, valorVendidoUsd: deshacer("deals", "valorVendidoUsd"), cortesia: accion("marcar_cortesia"),
-      creadoPor: deshacer("deals", "creadoPor"), anuladoEn: accion("anular_deal"), anuladoPor: accion("anular_deal"),
-      motivoAnulacion: accion("anular_deal"),
+      creadoPor: deshacer("deals", "creadoPor"), anuladoEn: accion("anular_deal", "deshacer_evento"),
+      anuladoPor: accion("anular_deal", "deshacer_evento"), motivoAnulacion: accion("anular_deal", "deshacer_evento"),
       // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
       huellaMigracion: deshacer("deals", "huellaMigracion"),
       createdAt: deshacer("deals", "createdAt"), updatedAt: deshacer("deals", "updatedAt"),
@@ -109,8 +109,9 @@ const COLUMNAS = {
       confirmacion: accion("marcar_confirmacion"), confirmacionEn: accion("marcar_confirmacion"),
       fechaSeguimiento: DIRECTA, motivoId: DIRECTA, notas: DIRECTA,
       origen: deshacer("calls", "origen"), huellaFila: deshacer("calls", "huellaFila"), raw: deshacer("calls", "raw"),
-      anuladoEn: accion("anular_llamada", "descartar_llamada_suelta"), anuladoPor: accion("anular_llamada", "descartar_llamada_suelta"),
-      motivoAnulacion: accion("anular_llamada", "descartar_llamada_suelta"), createdAt: deshacer("calls", "createdAt"),
+      anuladoEn: accion("anular_llamada", "descartar_llamada_suelta", "deshacer_evento"),
+      anuladoPor: accion("anular_llamada", "descartar_llamada_suelta", "deshacer_evento"),
+      motivoAnulacion: accion("anular_llamada", "descartar_llamada_suelta", "deshacer_evento"), createdAt: deshacer("calls", "createdAt"),
     },
   },
   abonos: {
@@ -122,8 +123,9 @@ const COLUMNAS = {
       enlacePagoId: accion("registrar_abono"), comprobanteUrl: DIRECTA, comprobanteArchivoId: fija(RAZON.alSubir),
       registradoPorUserId: deshacer("abonos", "registradoPorUserId"), closerId: deshacer("abonos", "closerId"),
       origen: deshacer("abonos", "origen"), referenciaExterna: deshacer("abonos", "referenciaExterna"), nota: DIRECTA,
-      anuladoEn: accion("anular_abono", "cambiar_sku"), anuladoPor: accion("anular_abono", "cambiar_sku"),
-      motivoAnulacion: accion("anular_abono", "cambiar_sku"),
+      anuladoEn: accion("anular_abono", "cambiar_sku", "deshacer_evento"),
+      anuladoPor: accion("anular_abono", "cambiar_sku", "deshacer_evento"),
+      motivoAnulacion: accion("anular_abono", "cambiar_sku", "deshacer_evento"),
       // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
       huellaMigracion: deshacer("abonos", "huellaMigracion"), createdAt: deshacer("abonos", "createdAt"),
     },
@@ -185,7 +187,8 @@ const COLUMNAS = {
       valorVendidoUsd: accion("editar_valor_linea", "asignar_sku", "editar_deal", "mover_etapa"),
       comisionPorcentaje: porHacer(546),
       asignadaPor: deshacer("deal_lineas", "asignadaPor"), asignadaEn: deshacer("deal_lineas", "asignadaEn"),
-      anuladaEn: accion("anular_linea", "quitar_linea", "cambiar_sku"), anuladaPor: accion("anular_linea", "quitar_linea", "cambiar_sku"),
+      anuladaEn: accion("anular_linea", "quitar_linea", "cambiar_sku", "deshacer_evento"),
+      anuladaPor: accion("anular_linea", "quitar_linea", "cambiar_sku", "deshacer_evento"),
     },
   },
   leadContactos: {
@@ -471,6 +474,7 @@ const COLUMNAS = {
       id: fija(RAZON.registro), tabla: fija(RAZON.registro), registroId: fija(RAZON.registro), etiqueta: fija(RAZON.registro),
       campo: fija(RAZON.registro), valorAnterior: fija(RAZON.registro), valorNuevo: fija(RAZON.registro),
       detectadoEn: fija(RAZON.registro), origen: fija(RAZON.registro), userId: fija(RAZON.registro), reversionId: fija(RAZON.registro),
+      operacionId: fija(RAZON.registro),
     },
   },
   reversiones: {

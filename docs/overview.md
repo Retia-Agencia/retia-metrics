@@ -425,7 +425,8 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   que pone un pendiente. Cada anotación queda en las Actividades del deal (ADR 0081). *Evitar: "registrar
   actividad", "dejar en espera", "intento".*
 - **Deshacer:** devolver un evento humano del log a su estado anterior. Antes de confirmar muestra qué valor hay y
-  cuál quedará; el motivo es opcional y el log conserva quién lo hizo y cuándo. Un deshacer no se deshace.
+  cuál quedará; el motivo es opcional y el log conserva quién lo hizo y cuándo. Un deshacer no se deshace; una
+  anulación sí, y el registro vuelve.
 - **Venta (Ventas):** un deal en Abonado o Completo; cuenta una vez, el día en que entró a ese estado por primera vez (hora de Bogotá), y
   deja de ser venta si pasa a Cierre Perdido. Cada venta es un cupo. *No es «Cierre» ni «% de cierre»: ese es otro universo (deals con show).*
 - **SKUs vendidos:** líneas vendidas; cada línea cuenta una vez. Un deal con dos SKUs vendidos cuenta como una Venta y dos SKUs vendidos.

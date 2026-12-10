@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { calls, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { editarConRastro } from "@/lib/crm/rastro";
@@ -59,6 +59,8 @@ export async function pasarCitasPendientes(
     closerNuevo: string;
     actorId: string;
     etiqueta: string;
+    /** Solo estas, si quien llama no habla de todas las del deal. */
+    soloLlamadas?: readonly string[];
     reversionId?: string;
     origen: OrigenOperativo;
   },
@@ -70,6 +72,7 @@ export async function pasarCitasPendientes(
       eq(calls.dealId, entrada.dealId),
       agendadaSql(),
       ne(calls.closerUserId, entrada.closerNuevo),
+      entrada.soloLlamadas ? inArray(calls.id, [...entrada.soloLlamadas]) : undefined,
       vigente(calls),
     ))
     .for("update");

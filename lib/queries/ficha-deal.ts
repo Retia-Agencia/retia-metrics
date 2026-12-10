@@ -17,14 +17,18 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
-import { destinosDeCorreccion, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE_HISTORICO, siguientesDe, transicion, type EtapaDeal, type PendienteDeal, type PendienteHistorico } from "@/lib/deals/etapas";
+import { destinosDeCorreccion, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA, siguientesDe, transicion, type EtapaDeal, type PendienteDeal } from "@/lib/deals/etapas";
 import type { ActorDeDeal } from "@/lib/deals/permiso";
-import { esAlta, eventosDeshacibles, idDelGrupo, type EventoDeshacible } from "@/lib/deshacer/deshacer";
+import { avisosDeAlcance } from "@/lib/deshacer/anulacion";
+import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
+import { esAlta, esAnulacion, esRecuperacion, idDelGrupo } from "@/lib/deshacer/grupos";
+import { cambiosLegibles, ETIQUETA_CAMPO, idsPorNombrar, NOMBRE_DE_REGISTRO, valorLegible, type NombresDeLosIds } from "@/lib/deshacer/legible";
+import type { TablaDeshacible } from "@/lib/deshacer/registro";
 import { leerHechos } from "@/lib/deals/mover-etapa";
 import { propiedadesQueLeFaltan, queLeFalta, type RequisitoFaltante } from "@/lib/deals/requisitos";
 import { fechaEfectivaDePago } from "@/lib/deals/pago";
 import { inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
-import { fecha, fechaHoraEnBogota, hoyEnBogota } from "@/lib/format";
+import { fecha, hoyEnBogota } from "@/lib/format";
 import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-de-llamada";
 import { duenosPosibles } from "@/lib/deals/duenos";
 import { esAtendidaSinGrain } from "@/lib/queries/sin-grain";
@@ -129,7 +133,8 @@ interface FichaDeEventoBase {
   id: string;
   fecha: Date;
   porNombre: string | null;
-  deshacer: { puede: boolean; cambios: { etiqueta: string; ahora: string | null; quedaria: string | null }[] } | null;
+  /** `avisos`: qué más vuelve y qué no. `razon`: por qué no se ofrece deshacer. */
+  deshacer: { puede: boolean; cambios: { etiqueta: string; ahora: string | null; quedaria: string | null }[]; avisos: string[]; razon: string | null } | null;
   deshecho: { porNombre: string | null; fecha: Date; motivo: string | null } | null;
   esDeshacer: boolean;
 }
@@ -147,40 +152,12 @@ export type FichaDeEvento =
       tabla: string;
       accion: "creado" | "editado";
       titulo?: string;
+      /** Cuál de los abonos, las llamadas o las líneas del deal es. */
+      sena?: string | null;
+      /** La fila anuló el registro o lo recuperó: `titulo` ya lo dice completo. */
+      gesto?: "anulacion" | "recuperacion";
       campos: { campo: string; etiqueta?: string; valorAnterior: string | null; valorNuevo: string | null }[];
     });
-
-const ETIQUETA_CAMPO: Readonly<Record<string, string>> = {
-  etapa: "Etapa", pendiente: "Pendiente", ownerUserId: "Dueño", owner_user_id: "Dueño",
-  setterUserId: "Setter", setter_user_id: "Setter", cohortId: "Cohorte", cohort_id: "Cohorte",
-  monto: "Monto", moneda: "Moneda", fecha: "Fecha", origen: "Origen",
-  fechaAgenda: "Fecha de la cita", fecha_agenda: "Fecha de la cita",
-  fechaLlamada: "Fecha de la llamada", fecha_llamada: "Fecha de la llamada", resultado: "Resultado",
-  linkGrain: "Link de Grain", link_grain: "Link de Grain", linkCalendly: "Link de Calendly",
-  link_calendly: "Link de Calendly", comprobanteUrl: "Comprobante", comprobante_url: "Comprobante",
-  descuentoUsd: "Descuento (USD)", descuento_usd: "Descuento (USD)", fechaLimitePago: "Fecha límite de pago",
-  fecha_limite_pago: "Fecha límite de pago", fechaSeguimiento: "Fecha de seguimiento",
-  fecha_seguimiento: "Fecha de seguimiento", motivoId: "Motivo", motivo_id: "Motivo", nota: "Nota",
-  notas: "Notas", acuerdoPago: "Acuerdo de pago", acuerdo_pago: "Acuerdo de pago", tipo: "Tipo",
-  canal: "Canal", proximoContacto: "Próximo contacto", proximo_contacto: "Próximo contacto",
-  pendientePuesto: "Pendiente", pendiente_puesto: "Pendiente", valorVendidoUsd: "Valor vendido (USD)",
-  valor_vendido_usd: "Valor vendido (USD)", cortesia: "Cortesía",
-  parecidos: "Aviso al crear",
-};
-
-/** El objeto que se anula al deshacer su alta, por tabla de la bitácora. */
-const OBJETO_DESHACIBLE: Readonly<Record<string, string>> = {
-  deals: "Deal", calls: "Llamada", abonos: "Abono", deal_actividades: "Actividad",
-};
-
-const CAMPOS_USUARIO = new Set(["ownerUserId", "owner_user_id", "setterUserId", "setter_user_id"]);
-const CAMPOS_COHORTE = new Set(["cohortId", "cohort_id"]);
-const CAMPOS_MOTIVO = new Set(["motivoId", "motivo_id"]);
-const CAMPOS_FECHA = new Set([
-  "fecha", "fechaAgenda", "fecha_agenda", "fechaLlamada", "fecha_llamada", "fechaLimitePago", "fecha_limite_pago",
-  "fechaSeguimiento", "fecha_seguimiento", "proximoContacto", "proximo_contacto",
-]);
-const UUID_DE_BITACORA = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function respuestaLegible(valor: unknown): string | null {
   if (valor === null || valor === "") return null;
@@ -564,9 +541,10 @@ export async function fichaDeDeal(
     .from(leadContactos)
     .where(and(eq(leadContactos.leadId, lead.id), eq(leadContactos.programId, deal.programId)))
     .orderBy(desc(leadContactos.esPrincipal), asc(leadContactos.createdAt));
-  const idsRelacionados = [...llamadasFilas, ...abonosFilas, ...actividadesFilas].map((x) => x.id);
-  const cambiosFilas = await cambiosDeDeals(db, [deal.id], idsRelacionados);
   const eventosConDeshacer = actor ? await eventosDeshacibles(db, actor, deal.id) : [];
+  const idsDeLineas = new Set(eventosConDeshacer.flatMap((evento) => evento.tabla === "deal_lineas" && evento.registroId ? [evento.registroId] : []));
+  const idsRelacionados = [...[...llamadasFilas, ...abonosFilas, ...actividadesFilas].map((x) => x.id), ...idsDeLineas];
+  const cambiosFilas = await cambiosDeDeals(db, [deal.id], idsRelacionados);
   const deshacerPorId = new Map(eventosConDeshacer.map((evento) => [evento.id, evento]));
   const enlacesDePago = await enlacesDePagoVigentes({ programId: deal.programId }, db);
 
@@ -585,11 +563,8 @@ export async function fichaDeDeal(
   historialFilas.forEach((h) => sumar(h.userId));
   cambiosFilas.forEach((c) => sumar(c.userId));
   eventosConDeshacer.forEach((evento) => sumar(evento.deshecho?.userId));
-  cambiosFilas.forEach((c) => {
-    if (!CAMPOS_USUARIO.has(c.campo)) return;
-    if (c.valorAnterior && UUID_DE_BITACORA.test(c.valorAnterior)) sumar(c.valorAnterior);
-    if (c.valorNuevo && UUID_DE_BITACORA.test(c.valorNuevo)) sumar(c.valorNuevo);
-  });
+  const porNombrar = idsPorNombrar(cambiosFilas.map((c) => ({ campo: c.campo, valores: [c.valorAnterior, c.valorNuevo] })));
+  porNombrar.usuarios.forEach(sumar);
   const nombres = new Map<string, string | null>();
   for (const u of await nombresDeUsuarios(db, [...idsDeUsuarios])) nombres.set(u.id, u.nombre);
   const nombreDe = (id: string | null | undefined) => (id ? (nombres.get(id) ?? null) : null);
@@ -636,12 +611,19 @@ export async function fichaDeDeal(
     evento.id = idDelGrupo(filas);
     if (esAlta(filas)) evento.accion = "creado";
     evento.esDeshacer = filas.some((fila) => fila.reversionId != null);
+    evento.sena = deshacerPorId.get(evento.id)?.sena;
+    evento.gesto = esAnulacion(filas) ? "anulacion" : esRecuperacion(filas) ? "recuperacion" : undefined;
+    if (evento.gesto) {
+      const objeto = NOMBRE_DE_REGISTRO[evento.tabla as TablaDeshacible];
+      const hecho = `${objeto.nombre} ${evento.gesto === "anulacion" ? "anulad" : "recuperad"}${objeto.genero}`;
+      evento.titulo = [hecho, evento.sena].filter(Boolean).join(" · ");
+    } else if (evento.tabla === "deal_lineas") {
+      // De una línea, el log cuenta solo que se anuló o se recuperó; lo demás lo dicen sus SKUs.
+      cambiosAgrupados.delete(claveDeGrupo);
+    }
   }
 
-  const idsDeCohortes = [
-    deal.cohortId,
-    ...cambiosFilas.flatMap((c) => CAMPOS_COHORTE.has(c.campo) ? [c.valorAnterior, c.valorNuevo] : []),
-  ].filter((x): x is string => x != null && UUID_DE_BITACORA.test(x));
+  const idsDeCohortes = [...(deal.cohortId ? [deal.cohortId] : []), ...porNombrar.cohortes];
   // Con la seleccion de lectores: el inicio de clases de cada ciclo sale de sus SKUs (ADR 0151).
   const cohortesFilas = idsDeCohortes.length > 0
     ? await db.select(columnasCohorteConEstado(hoyEnBogota())).from(cohorts).where(inArray(cohorts.id, idsDeCohortes))
@@ -651,48 +633,12 @@ export async function fichaDeDeal(
   const idsDeMotivos = [
     deal.motivoId,
     ...historialFilas.map((h) => h.motivoId),
-    ...cambiosFilas.flatMap((c) => CAMPOS_MOTIVO.has(c.campo) ? [c.valorAnterior, c.valorNuevo] : []),
-  ].filter((x): x is string => x != null && UUID_DE_BITACORA.test(x));
+    ...porNombrar.motivos,
+  ].filter((x): x is string => x != null);
   const motivosFilas = idsDeMotivos.length > 0 ? await db.select().from(motivos).where(inArray(motivos.id, idsDeMotivos)) : [];
   const nombreDeMotivo = (id: string | null) => motivosFilas.find((m) => m.id === id)?.nombre ?? null;
 
-  const valorLegible = (campo: string, valor: string | null): string | null => {
-    if (valor === null) return null;
-    if (CAMPOS_USUARIO.has(campo)) return nombreDe(valor) ?? "—";
-    if (CAMPOS_COHORTE.has(campo)) return cohorteDeId(valor)?.codigo ?? "—";
-    if (CAMPOS_MOTIVO.has(campo)) return nombreDeMotivo(valor) ?? "—";
-    if (campo === "etapa" && valor in NOMBRE_DE_ETAPA) return NOMBRE_DE_ETAPA[valor as EtapaDeal];
-    if ((campo === "pendiente" || campo === "pendientePuesto" || campo === "pendiente_puesto") && valor in NOMBRE_DE_PENDIENTE_HISTORICO) {
-      // Historia: una fila vieja del `change_log` conserva «Próxima cohorte» (ADR 0153) y se sigue leyendo con su nombre.
-      return NOMBRE_DE_PENDIENTE_HISTORICO[valor as PendienteHistorico];
-    }
-    if (CAMPOS_FECHA.has(campo) && !Number.isNaN(new Date(valor).getTime())) return fechaHoraEnBogota(valor);
-    return valor;
-  };
-
-  // Lo que ve quien deshace: nunca ids ni nombres de columna (ADR 0115, N5). Un alta se dice en
-  // una línea; una edición, solo con los campos que tienen nombre para una persona.
-  const cambiosLegibles = (evento: EventoDeshacible) => {
-    if (evento.esCreacion) {
-      return [{ etiqueta: OBJETO_DESHACIBLE[evento.tabla] ?? "Registro", ahora: "Registrado", quedaria: "Anulado: deja de contar en las cifras" }];
-    }
-    // Corregir una etapa parte de donde está el deal HOY, no de donde lo dejó ese movimiento.
-    if (evento.tabla === "deal_etapa_historial") {
-      return [{ etiqueta: "Etapa", ahora: NOMBRE_DE_ETAPA[deal.etapa], quedaria: valorLegible("etapa", evento.resumen[0]?.quedaria ?? null) }];
-    }
-    const legibles = evento.resumen.flatMap((cambio) => {
-      if (evento.tabla === "calls" && (cambio.campo === "dealId" || cambio.campo === "deal_id")) {
-        return [{ etiqueta: "Llamada", ahora: "En este deal", quedaria: cambio.quedaria === null ? "Vuelve a las llamadas sin asignar" : "Otro deal" }];
-      }
-      // La cohorte es del deal: soltar su cita no se la quita.
-      if (evento.tabla === "calls" && cambio.campo === "cohortId") return [];
-      const etiqueta = ETIQUETA_CAMPO[cambio.campo];
-      return etiqueta
-        ? [{ etiqueta, ahora: valorLegible(cambio.campo, cambio.ahora), quedaria: valorLegible(cambio.campo, cambio.quedaria) }]
-        : [];
-    });
-    return legibles.length > 0 ? legibles : [{ etiqueta: "Cambio", ahora: null, quedaria: "Vuelve al valor anterior" }];
-  };
+  const nombresDeLosIds: NombresDeLosIds = { usuario: nombreDe, cohorte: (id) => cohorteDeId(id)?.codigo, motivo: nombreDeMotivo };
 
   const datosDeDeshacer = (id: string) => {
     const evento = deshacerPorId.get(id);
@@ -700,7 +646,9 @@ export async function fichaDeDeal(
     return {
       deshacer: {
         puede: evento.puedeDeshacer,
-        cambios: cambiosLegibles(evento),
+        cambios: cambiosLegibles(evento, { etapaDeHoy: deal.etapa, nombres: nombresDeLosIds }),
+        avisos: evento.anulacion ? avisosDeAlcance(evento.anulacion) : [],
+        razon: evento.deshecho ? null : evento.razon,
       },
       deshecho: evento.deshecho ? {
         porNombre: nombreDe(evento.deshecho.userId),
@@ -720,12 +668,12 @@ export async function fichaDeDeal(
         const campos = evento.campos.flatMap((campo) => {
           const etiqueta = ETIQUETA_CAMPO[campo.campo];
           return etiqueta
-            ? [{ ...campo, etiqueta, valorAnterior: valorLegible(campo.campo, campo.valorAnterior), valorNuevo: valorLegible(campo.campo, campo.valorNuevo) }]
+            ? [{ ...campo, etiqueta, valorAnterior: valorLegible(nombresDeLosIds, campo.campo, campo.valorAnterior), valorNuevo: valorLegible(nombresDeLosIds, campo.campo, campo.valorNuevo) }]
             : [];
         });
-        if (campos.length === 0) return [];
+        if (campos.length === 0 && !evento.titulo) return [];
         const cambioDeDueno = evento.accion === "editado" && campos.some((campo) => campo.campo === "ownerUserId" || campo.campo === "owner_user_id");
-        return [{ ...evento, campos, titulo: cambioDeDueno ? "Cambio de dueño" : undefined }];
+        return [{ ...evento, campos, titulo: evento.titulo ?? (cambioDeDueno ? "Cambio de dueño" : undefined) }];
       });
 
   const idsDePlataformas = abonosFilas.map((a) => a.plataformaId).filter((x): x is string => x != null);

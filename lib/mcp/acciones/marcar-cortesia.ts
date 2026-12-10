@@ -43,13 +43,13 @@ export const marcarCortesiaMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([`marcar la venta como cortesía (sin cobro, valor vendido ${monto(0, "USD")})`, prueba.ok && antes && cambioDeEtapa(antes.etapa, prueba.resultado?.etapa)]),
-        aviso: "No se deshace desde el MCP; la app lo deshace desde el historial del deal.",
       },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionAbonos(db, objetivo.id, opciones),
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo),
   creados: sinCreados,
-  seDeshace: false,
+  eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "deals" && evento.resumen.some((cambio) => cambio.campo === "cortesia")),
+  seDeshace: true,
   efectoExterno: false,
 };

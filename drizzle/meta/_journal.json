@@ -1289,6 +1289,13 @@
       "when": 1796866595747,
       "tag": "0183_mcp_consultas_por_conjunto_528",
       "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1796931996195,
+      "tag": "0184_deshacer_anulacion_545",
+      "breakpoints": true
     }
   ]
 }

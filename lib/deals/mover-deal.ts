@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { etapaDealEnum } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import type { ReservasDeCitas } from "@/lib/deshacer/anulacion";
 import { deshacerEvento, type EntradaDeshacerEvento } from "@/lib/deshacer/deshacer";
 import { PENDIENTES } from "./etapas";
 import { exigirDealVisible } from "./alcance";
@@ -39,10 +40,10 @@ export async function deshacerEventoComo(
   db: Db,
   actor: ActorDeMovimiento,
   entrada: EntradaDeshacerEvento,
-  opciones: { origen: OrigenOperativo },
-): Promise<void> {
+  opciones: { origen: OrigenOperativo; reservas?: ReservasDeCitas },
+): Promise<string[]> {
   await exigirDealVisible(db, actor, entrada.dealId);
-  await deshacerEvento(db, actor, entrada, opciones);
+  return deshacerEvento(db, actor, entrada, opciones);
 }
 
 export async function moverDealComo(

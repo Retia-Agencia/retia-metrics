@@ -1,9 +1,10 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { abonos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, motivos, reversiones } from "@/lib/db/schema";
+import { calls, changeLog, dealEtapaHistorial, deals, motivos, reversiones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import type { PendienteDeal } from "@/lib/deals/etapas";
+import { destinosDeCorreccion, type PendienteDeal } from "@/lib/deals/etapas";
 import { ErrorDeApp } from "@/lib/errors";
+import { fechaHoraEnBogota } from "@/lib/format";
 import { normalizando } from "@/lib/errors-zod";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { puedeDeshacer, puedeTrabajarDeal, type ActorDeDeal } from "@/lib/deals/permiso";
@@ -13,9 +14,12 @@ import { anularAbono } from "@/lib/deals/abonos";
 import { anularDeal } from "@/lib/deals/anular-deal";
 import { anularActividad } from "@/lib/deals/actividades";
 import { anularLlamada, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
-import { IDENTIDAD_DE_ALTA, REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
+import { REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { restaurarPendienteAlDeshacerLlamadaFallida } from "./reagenda";
+import { agrupar, esAlta, esAnulacion, idDelGrupo, leerEventosDelDeal, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
+import { alcanceDeAnulacion, razonParaNoRecuperar, recuperarAnulacion, type LoQueDiceUnaAnulacion, type ReservasDeCitas } from "./anulacion";
+import { nombrarAbono } from "./lugar-ocupado";
 import { anularLinea } from "@/lib/deals/cambios-de-linea";
 import { recalcularDealPorLineas } from "@/lib/deals/lineas";
 
@@ -30,45 +34,12 @@ export const esquemaDeshacerEvento = z.object({
 export type EntradaDeshacerEvento = z.input<typeof esquemaDeshacerEvento>;
 
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
-type FilaCambio = typeof changeLog.$inferSelect;
 
 type ClasificacionDeGrupo = { tipo: "creacion" } | { tipo: "restaurar" } | { tipo: "no"; razon: string };
 
-const compararTexto = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
-
-export function idDelGrupo(filas: readonly Pick<FilaCambio, "id">[]): string {
-  const id = filas.map((fila) => fila.id).sort(compararTexto)[0];
-  if (!id) throw new Error("Un grupo de cambios no puede estar vacío.");
-  return id;
-}
-
-function claveDeGrupo(fila: Pick<FilaCambio, "tabla" | "registroId" | "detectadoEn" | "userId">): string {
-  return [fila.tabla, fila.registroId ?? "", fila.detectadoEn.toISOString(), fila.userId ?? ""].join("\u0000");
-}
-
-function agrupar(filas: readonly FilaCambio[]): FilaCambio[][] {
-  const grupos = new Map<string, FilaCambio[]>();
-  for (const fila of filas) {
-    const clave = claveDeGrupo(fila);
-    const grupo = grupos.get(clave) ?? [];
-    grupo.push(fila);
-    grupos.set(clave, grupo);
-  }
-  return [...grupos.values()].map((grupo) => grupo.sort((a, b) => compararTexto(a.id, b.id)));
-}
-
-/**
- * ¿Este grupo es el alta del registro? Lo dice su identidad, no que todo estuviera vacío antes: un alta puede traer en la
- * misma transacción una fila con valor anterior (el sobrepago confirmado), y llenar un campo vacío de un registro que creó
- * el sistema es una edición.
- */
-export function esAlta(filas: readonly Pick<FilaCambio, "tabla" | "campo" | "valorAnterior">[]): boolean {
-  return filas.some((fila) => fila.tabla in IDENTIDAD_DE_ALTA
-    && fila.campo === IDENTIDAD_DE_ALTA[fila.tabla as TablaDeshacible] && fila.valorAnterior === null);
-}
-
 function clasificarGrupo(filas: readonly FilaCambio[], razonDinamica: string | null): ClasificacionDeGrupo {
   if (esAlta(filas)) return { tipo: "creacion" };
+  if (filas.some((fila) => fila.operacionId != null)) return { tipo: "no", razon: "Este cambio es parte de una anulación: deshaz la anulación." };
   if (razonDinamica) return { tipo: "no", razon: razonDinamica };
   const tabla = filas[0]?.tabla;
   if (!tabla || !(tabla in REGISTRO)) return { tipo: "no", razon: "Este cambio no se puede deshacer." };
@@ -138,12 +109,49 @@ async function razonDinamica(tx: Db, filas: readonly FilaCambio[], lecturas: Lec
   return null;
 }
 
-async function gruposDelRegistro(tx: Db, evento: FilaCambio): Promise<FilaCambio[][]> {
-  if (evento.registroId == null) return [];
-  const filas = await tx.select().from(changeLog).where(and(
-    eq(changeLog.tabla, evento.tabla), eq(changeLog.registroId, evento.registroId),
-  )).orderBy(changeLog.detectadoEn);
-  return agrupar(filas);
+const MENSAJE_SIN_PERMISO = "No puedes deshacer este evento.";
+const YA_SE_DESHIZO = "Esto ya se deshizo.";
+const DEAL_ANULADO = "El deal está anulado: recupera primero el deal.";
+const UN_DESHACER_NO_SE_DESHACE = "Esto ya es un deshacer: si hace falta, haz el cambio otra vez.";
+
+/** Por qué esta persona no puede deshacer este cambio, o `null`. La misma respuesta para lo que se ofrece y para lo que se escribe. */
+function rechazoDelCambio(actor: ActorDeDeal, eventos: EventosDelDeal, grupo: Grupo, clasificacion: ClasificacionDeGrupo | null): ErrorDeApp | null {
+  const { deal } = eventos;
+  const [primera] = grupo;
+  if (primera.userId == null) return new ErrorDeApp("Este cambio lo hizo el sistema: no se deshace.", 409);
+  if (clasificacion) {
+    const anulado = eventos.registros.get(primera.registroId!)?.anuladoEn != null;
+    const esElAlta = clasificacion.tipo === "creacion";
+    if (grupo.some((fila) => fila.reversionId != null)) return new ErrorDeApp(UN_DESHACER_NO_SE_DESHACE, 409);
+    // Un alta deshecha cuyo registro se recuperó se puede volver a anular.
+    if (eventos.reversiones.has(idDelGrupo(grupo)) && (!esElAlta || anulado)) return new ErrorDeApp(YA_SE_DESHIZO, 409);
+    if (deal.anuladoEn) return new ErrorDeApp(DEAL_ANULADO, 409);
+    if (esElAlta && anulado) return new ErrorDeApp("Ya está anulado.", 409);
+    if (clasificacion.tipo === "no") return new ErrorDeApp(clasificacion.razon, 409);
+  } else {
+    const razon = razonParaNoRecuperar(eventos, grupo);
+    if (razon) return new ErrorDeApp(razon, 409);
+  }
+  if (grupo.some((fila) => fila.campo === "cortesia") && !esAdministrador(actor.rol)) {
+    return new ErrorDeApp("Solo quien administra puede deshacer una cortesía.", 403);
+  }
+  return puedeDeshacer(actor, { autorId: primera.userId, ownerUserId: deal.ownerUserId, campo: primera.campo })
+    ? null
+    : new ErrorDeApp(MENSAJE_SIN_PERMISO, 403);
+}
+
+type MovimientoDeEtapa = { historia: typeof dealEtapaHistorial.$inferSelect; tipoMotivo: typeof motivos.$inferSelect.tipo | null; yaDeshecho: boolean };
+
+/** Lo mismo para un movimiento de etapa: deshacerlo es volver a la etapa de antes, y no desde cualquiera se puede. */
+function rechazoDelMovimiento(actor: ActorDeDeal, deal: EventosDelDeal["deal"], { historia, tipoMotivo, yaDeshecho }: MovimientoDeEtapa): ErrorDeApp | null {
+  if (historia.userId == null) return new ErrorDeApp("Este movimiento lo hizo el sistema: no se deshace.", 409);
+  if (historia.reversionId != null || tipoMotivo === "correccion") return new ErrorDeApp(UN_DESHACER_NO_SE_DESHACE, 409);
+  if (yaDeshecho) return new ErrorDeApp(YA_SE_DESHIZO, 409);
+  if (deal.anuladoEn) return new ErrorDeApp(DEAL_ANULADO, 409);
+  if (historia.de == null || !destinosDeCorreccion(deal.etapa).includes(historia.de)) {
+    return new ErrorDeApp("Desde su etapa de hoy, el deal no puede volver a la que tenía antes de este movimiento.", 409);
+  }
+  return puedeDeshacer(actor, { autorId: historia.userId, ownerUserId: deal.ownerUserId }) ? null : new ErrorDeApp(MENSAJE_SIN_PERMISO, 403);
 }
 
 /** El grupo humano que creó un registro, para que los botones viejos también dejen reversión. */
@@ -168,66 +176,54 @@ async function insertarReversion(
   valores: typeof reversiones.$inferInsert,
 ): Promise<void> {
   const insertadas = await tx.insert(reversiones).values(valores).onConflictDoNothing().returning();
-  if (insertadas.length === 0) throw new ErrorDeApp("Esto ya se deshizo.", 409);
-}
-
-async function dealIdDeRegistro(tx: Db, tabla: TablaDeshacible, registroId: string): Promise<string | null> {
-  if (tabla === "deals") return registroId;
-  const tablaDrizzle = tabla === "calls"
-    ? calls
-    : tabla === "abonos"
-      ? abonos
-      : tabla === "deal_lineas"
-        ? dealLineas
-        : dealActividades;
-  const [fila] = await tx.select({ dealId: tablaDrizzle.dealId }).from(tablaDrizzle)
-    .where(and(eq(tablaDrizzle.id, registroId), incluyendoAnulados(tablaDrizzle)));
-  return fila?.dealId ?? null;
+  if (insertadas.length === 0) throw new ErrorDeApp(YA_SE_DESHIZO, 409);
 }
 
 async function deshacerCambio(
   tx: Db,
   actor: ActorDeDeal,
   entrada: z.output<typeof esquemaDeshacerEvento> & { evento: { tipo: "cambio"; changeLogId: string } },
-  deal: typeof deals.$inferSelect,
-  opciones: { origen: OrigenOperativo },
-): Promise<void> {
-  const [evento] = await tx.select().from(changeLog).where(eq(changeLog.id, entrada.evento.changeLogId));
-  if (!evento || evento.userId == null || evento.reversionId != null || !(evento.tabla in REGISTRO) || evento.registroId == null) {
-    throw new ErrorDeApp("Este cambio no se puede deshacer.", 409);
-  }
+  eventos: EventosDelDeal,
+  opciones: { origen: OrigenOperativo; reservas: ReservasDeCitas },
+): Promise<string[]> {
+  const { deal } = eventos;
+  const filas = eventos.grupos.find((grupo) => grupo.some((fila) => fila.id === entrada.evento.changeLogId));
+  if (!filas) throw new ErrorDeApp("No existe ese evento en el deal.", 404);
+  const [evento] = filas;
   const tabla = evento.tabla as TablaDeshacible;
-  if (await dealIdDeRegistro(tx, tabla, evento.registroId) !== entrada.dealId) throw new ErrorDeApp("No existe ese evento en el deal.", 404);
-  const grupos = await gruposDelRegistro(tx, evento);
-  const filas = grupos.find((grupo) => grupo.some((fila) => fila.id === evento.id));
-  if (!filas) throw new ErrorDeApp("Este cambio no se puede deshacer.", 409);
-  const clasificacion = clasificarGrupo(filas, await razonDinamica(tx, filas));
-  if (clasificacion.tipo === "no") throw new ErrorDeApp(clasificacion.razon, 409);
-  if (filas.some((fila) => fila.campo === "cortesia") && !esAdministrador(actor.rol)) {
-    throw new ErrorDeApp("Solo quien administra puede deshacer una cortesía.", 403);
-  }
-  if (!puedeDeshacer(actor, { autorId: evento.userId, ownerUserId: deal.ownerUserId, campo: evento.campo })) {
-    throw new ErrorDeApp("No puedes deshacer este evento.", 403);
-  }
+  const registroId = evento.registroId!;
+  const clasificacion = esAnulacion(filas) ? null : clasificarGrupo(filas, await razonDinamica(tx, filas));
+  const rechazo = rechazoDelCambio(actor, eventos, filas, clasificacion);
+  if (rechazo) throw rechazo;
 
+  const eventoId = idDelGrupo(filas);
   const reversionId = crypto.randomUUID();
-  await insertarReversion(tx, {
-    id: reversionId, dealId: entrada.dealId, eventoTipo: "cambio", eventoId: idDelGrupo(filas),
+  const dejarReversion = () => insertarReversion(tx, {
+    id: reversionId, dealId: entrada.dealId, eventoTipo: "cambio", eventoId,
     motivo: entrada.motivo?.trim() || null, userId: actor.userId,
   });
 
-  if (clasificacion.tipo === "creacion") {
-    if (tabla === "abonos") await anularAbono(tx, actor, { abonoId: evento.registroId, motivo: entrada.motivo }, { reversionId, origen: opciones.origen });
-    else if (tabla === "deals") await anularDeal(tx, actor, { dealId: evento.registroId, motivo: entrada.motivo }, { reversionId, permisoValidado: true, origen: opciones.origen });
-    else if (tabla === "calls") await anularLlamada(tx, actor, { callId: evento.registroId, motivo: entrada.motivo }, { reversionId, permisoValidado: true, origen: opciones.origen });
-    else if (tabla === "deal_lineas") await anularLinea(tx, {
-      deal, lineaId: evento.registroId, actorId: actor.userId, etiqueta: evento.etiqueta ?? evento.registroId,
-      reversionId, origen: opciones.origen,
-    });
-    else await anularActividad(tx, actor, { actividadId: evento.registroId, motivo: entrada.motivo }, { reversionId, permisoValidado: true, origen: opciones.origen });
-    return;
+  if (!clasificacion) {
+    await dejarReversion();
+    return recuperarAnulacion(tx, actor.userId, { eventos, grupo: filas, reversionId, ...opciones });
   }
 
+  if (clasificacion.tipo === "creacion") {
+    // Un registro que se anuló deshaciendo su alta y luego se recuperó se vuelve a anular como cualquier otro: esa alta ya tiene su reversión.
+    const seAnulaOtraVez = eventos.reversiones.has(eventoId);
+    if (!seAnulaOtraVez) await dejarReversion();
+    const contexto = { reversionId: seAnulaOtraVez ? undefined : reversionId, origen: opciones.origen };
+    if (tabla === "abonos") await anularAbono(tx, actor, { abonoId: registroId, motivo: entrada.motivo }, contexto);
+    else if (tabla === "deals") await anularDeal(tx, actor, { dealId: registroId, motivo: entrada.motivo }, { ...contexto, permisoValidado: true });
+    else if (tabla === "calls") await anularLlamada(tx, actor, { callId: registroId, motivo: entrada.motivo }, { ...contexto, permisoValidado: true });
+    else if (tabla === "deal_lineas") await anularLinea(tx, {
+      ...contexto, deal, lineaId: registroId, actorId: actor.userId, etiqueta: evento.etiqueta ?? registroId,
+    });
+    else await anularActividad(tx, actor, { actividadId: registroId, motivo: entrada.motivo }, { ...contexto, permisoValidado: true });
+    return [];
+  }
+
+  await dejarReversion();
   const contexto: ContextoDeRestauracion = {
     motivo: entrada.motivo?.trim() || null,
     filas: filas as FilaDeGrupo[],
@@ -238,7 +234,7 @@ async function deshacerCambio(
     const r = (REGISTRO[tabla] as Record<string, ReglaDeCampo>)[fila.campo];
     if (r && "no" in r && r.omitirEnGrupo) continue;
     if (!r || !("restaurar" in r)) throw new ErrorDeApp(r?.no ?? "El cambio incluye un campo que no se puede deshacer.", 409);
-    await r.restaurar(tx, actor, evento.registroId, fila.valorAnterior, reversionId, contexto);
+    await r.restaurar(tx, actor, registroId, fila.valorAnterior, reversionId, contexto);
   }
 
   const cambioDeResultado = tabla === "calls" ? filas.find((fila) => fila.campo === "resultado") : undefined;
@@ -263,6 +259,7 @@ async function deshacerCambio(
       actorId: actor.userId, etiqueta: deal.id, reversionId, origen: opciones.origen,
     });
   }
+  return [];
 }
 
 async function deshacerEtapa(
@@ -278,10 +275,9 @@ async function deshacerEtapa(
       .from(dealEtapaHistorial).leftJoin(motivos, eq(motivos.id, dealEtapaHistorial.motivoId))
       .where(eq(dealEtapaHistorial.id, entrada.evento.id));
     if (!fila || fila.historia.dealId !== deal.id) throw new ErrorDeApp("No existe ese evento en el deal.", 404);
-    if (fila.historia.userId == null || fila.historia.reversionId != null || fila.tipoMotivo === "correccion") {
-      throw new ErrorDeApp("Ese movimiento no se puede deshacer.", 409);
-    }
-    if (!puedeDeshacer(actor, { autorId: fila.historia.userId, ownerUserId: deal.ownerUserId })) throw new ErrorDeApp("No puedes deshacer este evento.", 403);
+    // Si ya se deshizo lo dice `insertarReversion`, que además frena a dos personas a la vez.
+    const rechazo = rechazoDelMovimiento(actor, deal, { ...fila, yaDeshecho: false });
+    if (rechazo) throw rechazo;
     // ADR 0153: deshacer devolvería el deal a un pendiente que ya no existe; el CHECK de la base tampoco lo admite.
     if (fila.historia.pendienteDe === "proxima_cohorte" && fila.historia.de === entrada.evento.a) {
       throw new ErrorDeApp("Próxima cohorte se retiró: este movimiento ya no se puede deshacer. Cambia el SKU del deal.", 409);
@@ -299,22 +295,25 @@ async function deshacerEtapa(
   });
 }
 
+/** Deshace un evento del deal. Devuelve los avisos que la persona debe leer después (una reserva de Calendly que ya no está). */
 export async function deshacerEvento(
   db: Db,
   actor: ActorDeDeal,
   datos: EntradaDeshacerEvento,
-  opciones: { origen?: OrigenOperativo } = {},
-): Promise<void> {
+  opciones: { origen?: OrigenOperativo; reservas?: ReservasDeCitas } = {},
+): Promise<string[]> {
   return normalizando(async () => {
     const entrada = esquemaDeshacerEvento.parse(datos);
-    await (db as unknown as Transaccion).transaction(async (tx) => {
-      const [deal] = await tx.select().from(deals)
-        .where(and(eq(deals.id, entrada.dealId), incluyendoAnulados(deals))).for("update");
-      if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
-      if (deal.anuladoEn) throw new ErrorDeApp("El deal está anulado.", 409);
+    return (db as unknown as Transaccion).transaction(async (tx) => {
+      const eventos = await leerEventosDelDeal(tx, entrada.dealId, { bloquear: true });
+      if (!eventos) throw new ErrorDeApp("No existe el deal.", 404);
       const origen = opciones.origen ?? "app";
-      if (entrada.evento.tipo === "cambio") await deshacerCambio(tx, actor, { ...entrada, evento: entrada.evento }, deal, { origen });
-      else await deshacerEtapa(tx, actor, { ...entrada, evento: entrada.evento }, deal, { origen });
+      if (entrada.evento.tipo === "cambio") {
+        return deshacerCambio(tx, actor, { ...entrada, evento: entrada.evento }, eventos, { origen, reservas: opciones.reservas ?? new Map() });
+      }
+      if (eventos.deal.anuladoEn) throw new ErrorDeApp(DEAL_ANULADO, 409);
+      await deshacerEtapa(tx, actor, { ...entrada, evento: entrada.evento }, eventos.deal, { origen });
+      return [];
     });
   });
 }
@@ -323,10 +322,18 @@ export interface EventoDeshacible {
   id: string;
   fecha: Date;
   puedeDeshacer: boolean;
+  /** Por qué no se puede, dicho para la persona; `null` si se puede. */
+  razon: string | null;
   resumen: { campo: string; ahora: string | null; quedaria: string | null }[];
   /** Es el alta del registro: deshacerla lo anula. La pantalla lo dice en una línea, sin campos. */
   esCreacion: boolean;
+  /** Es una anulación: deshacerla recupera el registro. Dice qué vuelve con él. */
+  anulacion: LoQueDiceUnaAnulacion | null;
   tabla: string;
+  /** Cuál de los abonos, las llamadas o las líneas del deal es; `null` si no hay cómo distinguirlo. */
+  sena: string | null;
+  /** `null` en un movimiento de etapa: el registro es el deal. */
+  registroId: string | null;
   deshecho: { userId: string; fecha: Date; motivo: string | null } | null;
 }
 
@@ -339,45 +346,48 @@ export function entradaDeEventoDeshacible(evento: EventoDeshacible): z.output<ty
   return { tipo: "etapa", id: evento.id, a: analisis.data };
 }
 
+function senaDelRegistro(eventos: EventosDelDeal, registroId: string | null): string | null {
+  const abono = eventos.abonos.find((fila) => fila.id === registroId);
+  if (abono) return nombrarAbono(abono);
+  const llamada = eventos.llamadas.find((fila) => fila.id === registroId);
+  if (llamada) return llamada.fechaAgenda && fechaHoraEnBogota(llamada.fechaAgenda);
+  return eventos.lineas.find((fila) => fila.id === registroId)?.codigoSku ?? null;
+}
+
 /** Proyección única para la ficha y para validar qué se ofrece. */
 export async function eventosDeshacibles(db: Db, actor: ActorDeDeal, dealId: string): Promise<EventoDeshacible[]> {
-  const [deal] = await db.select().from(deals).where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
-  if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
-  const [llamadas, lineas, pagos, actividades] = await Promise.all([
-    db.select({ id: calls.id, anuladoEn: calls.anuladoEn }).from(calls).where(and(eq(calls.dealId, dealId), incluyendoAnulados(calls))),
-    db.select({ id: dealLineas.id, anuladoEn: dealLineas.anuladaEn }).from(dealLineas).where(and(eq(dealLineas.dealId, dealId), incluyendoAnulados(dealLineas))),
-    db.select({ id: abonos.id, anuladoEn: abonos.anuladoEn }).from(abonos).where(and(eq(abonos.dealId, dealId), incluyendoAnulados(abonos))),
-    db.select({ id: dealActividades.id, anuladoEn: dealActividades.anuladoEn }).from(dealActividades).where(and(eq(dealActividades.dealId, dealId), incluyendoAnulados(dealActividades))),
-  ]);
-  const registros = [deal, ...llamadas, ...lineas, ...pagos, ...actividades];
-  const ids = registros.map((fila) => fila.id);
-  const anulados = new Set(registros.filter((fila) => fila.anuladoEn != null).map((fila) => fila.id));
-  const filas = await db.select().from(changeLog)
-    .where(inArray(changeLog.registroId, ids)).orderBy(desc(changeLog.detectadoEn));
-  const grupos = agrupar(filas);
-  const idsDeGrupo = grupos.map(idDelGrupo);
-  const reversionesDeCambios = idsDeGrupo.length > 0
-    ? await db.select().from(reversiones).where(and(eq(reversiones.eventoTipo, "cambio"), inArray(reversiones.eventoId, idsDeGrupo)))
-    : [];
-  const reversionPorEvento = new Map(reversionesDeCambios.map((fila) => [fila.eventoId, fila]));
+  const eventos = await leerEventosDelDeal(db, dealId);
+  if (!eventos) throw new ErrorDeApp("No existe el deal.", 404);
+  const { deal, registros, grupos } = eventos;
+  // Lo que cayó en cascada se recupera con su operación: su fila del historial dice quién la deshizo.
+  const reversionPorOperacion = new Map(grupos.flatMap((grupo) => {
+    const reversion = eventos.reversiones.get(idDelGrupo(grupo));
+    return reversion && grupo[0].operacionId && esAnulacion(grupo) ? [[grupo[0].operacionId, reversion] as const] : [];
+  }));
   const cambios: EventoDeshacible[] = [];
   const lecturasDeRegistros: LecturasDeRegistros = new Map();
   for (const grupo of grupos) {
     const primera = grupo[0];
-    const clasificacion = clasificarGrupo(grupo, await razonDinamica(db, grupo, lecturasDeRegistros));
     const id = idDelGrupo(grupo);
-    const reversion = reversionPorEvento.get(id) ?? null;
-    const cortesiaRestringida = grupo.some((fila) => fila.campo === "cortesia") && !esAdministrador(actor.rol);
+    const anulado = registros.get(primera.registroId!)?.anuladoEn != null;
+    const esDeAnulacion = esAnulacion(grupo);
+    const anulacion = esDeAnulacion ? await alcanceDeAnulacion(db, eventos, grupo) : null;
+    const clasificacion = anulacion ? null : clasificarGrupo(grupo, await razonDinamica(db, grupo, lecturasDeRegistros));
+    const propia = eventos.reversiones.get(id) ?? (esDeAnulacion && primera.operacionId ? reversionPorOperacion.get(primera.operacionId) : null);
+    // Un alta deshecha cuyo registro se recuperó ya no está deshecha: se puede volver a anular.
+    const reversion = clasificacion?.tipo === "creacion" && !anulado ? null : propia ?? null;
+    const rechazo = rechazoDelCambio(actor, eventos, grupo, clasificacion);
     cambios.push({
       id,
       fecha: primera.detectadoEn,
-      puedeDeshacer: clasificacion.tipo !== "no" && reversion == null && primera.userId != null
-        && !(clasificacion.tipo === "creacion" && anulados.has(primera.registroId!))
-        && grupo.every((fila) => fila.reversionId == null) && !cortesiaRestringida
-        && puedeDeshacer(actor, { autorId: primera.userId, ownerUserId: deal.ownerUserId, campo: primera.campo }),
+      puedeDeshacer: rechazo == null,
+      razon: rechazo?.message ?? null,
       resumen: grupo.map((fila) => ({ campo: fila.campo, ahora: fila.valorNuevo, quedaria: fila.valorAnterior })),
-      esCreacion: clasificacion.tipo === "creacion",
+      esCreacion: clasificacion?.tipo === "creacion",
+      anulacion,
       tabla: primera.tabla,
+      sena: senaDelRegistro(eventos, primera.registroId),
+      registroId: primera.registroId,
       deshecho: reversion ? { userId: reversion.userId, fecha: reversion.fecha, motivo: reversion.motivo } : null,
     });
   }
@@ -388,15 +398,21 @@ export async function eventosDeshacibles(db: Db, actor: ActorDeDeal, dealId: str
     .where(eq(dealEtapaHistorial.dealId, dealId)).orderBy(desc(dealEtapaHistorial.fecha));
   return [
     ...cambios,
-    ...etapas.map(({ historia, reversion, tipoMotivo }) => ({
-      id: historia.id,
-      fecha: historia.fecha,
-      puedeDeshacer: historia.userId != null && historia.reversionId == null && reversion == null && tipoMotivo !== "correccion"
-        && puedeDeshacer(actor, { autorId: historia.userId, ownerUserId: deal.ownerUserId }),
-      resumen: [{ campo: "etapa", ahora: historia.a, quedaria: historia.de }],
-      esCreacion: false,
-      tabla: "deal_etapa_historial",
-      deshecho: reversion ? { userId: reversion.userId, fecha: reversion.fecha, motivo: reversion.motivo } : null,
-    })),
+    ...etapas.map(({ historia, reversion, tipoMotivo }) => {
+      const rechazo = rechazoDelMovimiento(actor, deal, { historia, tipoMotivo, yaDeshecho: reversion != null });
+      return {
+        id: historia.id,
+        fecha: historia.fecha,
+        puedeDeshacer: rechazo == null,
+        razon: rechazo?.message ?? null,
+        resumen: [{ campo: "etapa", ahora: historia.a, quedaria: historia.de }],
+        esCreacion: false,
+        anulacion: null,
+        tabla: "deal_etapa_historial",
+        sena: null,
+        registroId: null,
+        deshecho: reversion ? { userId: reversion.userId, fecha: reversion.fecha, motivo: reversion.motivo } : null,
+      };
+    }),
   ].sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
 }

@@ -28,6 +28,7 @@ import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { anularAbonoComo, anularDealComo } from "@/lib/deals/anular";
 import { abreDealPorId, exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
+import { OtroDealAbierto } from "@/lib/deals/deal-abierto";
 import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals/editar-deal";
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
 import { agregarLlamadaSinCalendly, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamadaSinCalendly, RESULTADOS_FALLIDOS, dealIdDeLlamadaVigente, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
@@ -40,6 +41,7 @@ import { marcarCortesia } from "@/lib/deals/cortesia";
 import { confirmarCorreo, EnvioConDealVigenteError, esquemaContacto, separarCorreo } from "@/lib/ingesta/separar";
 import { crearOVincularPlataforma } from "@/lib/catalogo/plataformas";
 import { deshacerEvento, esquemaDeshacerEvento, type EntradaDeshacerEvento } from "@/lib/deshacer/deshacer";
+import { reservasDeLoQueVuelve } from "@/lib/deshacer/reservas";
 import { dealEditableParaLineas, dealVigenteConSlugDelPrograma } from "@/lib/deals/lineas-para-accion";
 import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLineaYRecalcular, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
 import { editarValorDeLinea } from "@/lib/deals/lineas";
@@ -102,7 +104,7 @@ async function exigirAbonoVisible(ctx: Contexto, abonoId: string): Promise<void>
 
 function aError(error: unknown): { ok: false; error: string; dealId?: string; comprobanteRepetido?: true } {
   if (error instanceof ComprobanteRepetidoError) return { ok: false, error: error.message, comprobanteRepetido: true };
-  if (error instanceof EnvioConDealVigenteError) return { ok: false, error: error.message, dealId: error.dealId };
+  if (error instanceof EnvioConDealVigenteError || error instanceof OtroDealAbierto) return { ok: false, error: error.message, dealId: error.dealId };
   if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
   console.error("[ficha-deal] error no controlado", error);
   return { ok: false, error: "Error interno." };
@@ -369,12 +371,12 @@ export async function moverConHechoAccion(
 }
 
 /** Deshace una fila del log o corrige la etapa; actor y alcance salen de la sesión. */
-export async function deshacerEventoAccion(entrada: EntradaDeshacerEvento): Promise<ResultadoFicha> {
+export async function deshacerEventoAccion(entrada: EntradaDeshacerEvento): Promise<ResultadoFicha<{ avisos: string[] }>> {
   return correr(async (ctx) => {
     const datos = esquemaDeshacerEvento.parse(entrada);
     await exigirDealVisible(ctx, datos.dealId);
-    await deshacerEvento(db, ctx.actor, datos);
-    return {};
+    const reservas = await reservasDeLoQueVuelve(db, datos);
+    return { avisos: await deshacerEvento(db, ctx.actor, datos, { reservas }) };
   });
 }
 

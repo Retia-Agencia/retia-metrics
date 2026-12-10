@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +34,7 @@ export function DialogoDeshacer({
   dealId,
   evento,
   cambios,
+  avisos = [],
   destinos = [],
   destinoPreferido = null,
   titulo = "Deshacer",
@@ -42,15 +45,18 @@ export function DialogoDeshacer({
   dealId: string;
   evento: EventoParaDeshacer;
   cambios: CambioParaDeshacer[];
+  /** Qué más vuelve y qué no, al deshacer una anulación. */
+  avisos?: string[];
   destinos?: { etapa: EtapaDeal; nombre: string }[];
   destinoPreferido?: EtapaDeal | null;
   titulo?: "Deshacer" | "Corregir etapa";
   onExito?: () => void;
 }) {
   const router = useRouter();
+  const { programa: programaSlug } = useParams<{ programa: string }>();
   const [pendiente, iniciar] = useTransition();
   const [motivo, setMotivo] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ mensaje: string; dealId?: string } | null>(null);
   const primerDestino = destinos.some((destino) => destino.etapa === destinoPreferido)
     ? destinoPreferido
     : (destinos[0]?.etapa ?? null);
@@ -82,9 +88,10 @@ export function DialogoDeshacer({
       setError(null);
       const resultado = await deshacerEventoAccion(entrada);
       if (!resultado.ok) {
-        setError(resultado.error);
+        setError({ mensaje: resultado.error, dealId: resultado.dealId });
         return;
       }
+      for (const aviso of resultado.avisos) toast.warning(aviso, { duration: 10000 });
       cambiarApertura(false);
       onExito?.();
       router.refresh();
@@ -125,6 +132,7 @@ export function DialogoDeshacer({
               </li>
             ))}
           </ul>
+          {avisos.map((aviso) => <p key={aviso} className="text-sm text-muted-foreground">{aviso}</p>)}
 
           <Campo etiqueta="Motivo (opcional)">
             <textarea
@@ -134,7 +142,12 @@ export function DialogoDeshacer({
               onChange={(e) => setMotivo(e.target.value)}
             />
           </Campo>
-          {error ? <p className="text-sm text-tono-peligro">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="text-sm text-tono-peligro">
+              {error.mensaje}{" "}
+              {error.dealId ? <Enlace precarga="nunca" href={`/p/${programaSlug}/deals/${error.dealId}`} className="font-medium underline underline-offset-4">Abrir deal</Enlace> : null}
+            </p>
+          ) : null}
         </div>
 
         <DialogFooter>

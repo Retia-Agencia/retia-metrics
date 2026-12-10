@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, notInArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { abonos, archivos, changeLog, deals, enlacesPago, leads, plataformasPago, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -18,6 +18,7 @@ import { moverEtapa } from "./mover-etapa";
 import { puedeDeshacer, puedeRegistrarAbono, puedeTrabajarDeal } from "./permiso";
 import { aceptaAbono, NOMBRE_DE_ETAPA, transicion, type EtapaDeal } from "./etapas";
 import { marcarListo, type ArchivoVerificado } from "@/lib/archivos";
+import { exigirSinOtroDealAbierto } from "./deal-abierto";
 import { recalcularEtapaTrasAnularAbono } from "./etapa-por-abonos";
 import { asegurarLineaConCupo, estadoDePagoPorLineas, lineasConCupoVigentes, lineaVigente, recalcularDealPorLineas } from "./lineas";
 import { congelarComisionDeLineas } from "./comision-de-linea";
@@ -563,6 +564,7 @@ export async function anularAbonoVigente(tx: Db, entrada: {
   motivo: string | null;
   actorId: string;
   etiqueta: string;
+  operacionId: string;
   reversionId?: string;
   origen?: OrigenOperativo;
 }): Promise<void> {
@@ -573,7 +575,7 @@ export async function anularAbonoVigente(tx: Db, entrada: {
   await editarConRastro(
     {
       db: tx, tabla: abonos, nombreTabla: "abonos", actorId: entrada.actorId,
-      etiqueta: entrada.etiqueta, reversionId: entrada.reversionId, origen: entrada.origen ?? "app",
+      etiqueta: entrada.etiqueta, operacionId: entrada.operacionId, reversionId: entrada.reversionId, origen: entrada.origen ?? "app",
     },
     abono.id,
     { anuladoEn: new Date(), anuladoPor: entrada.actorId, motivoAnulacion: entrada.motivo },
@@ -630,40 +632,23 @@ export async function anularAbono(
       // dos quedarian abiertos: la base lo rechaza con un error crudo. Se ataja antes, con el
       // mensaje que dice que hacer, y no se escribe nada (`deals_uno_abierto_por_lead_y_programa_idx`).
       if (deal.etapa === "ganado_completo" && !deal.anuladoEn) {
-        const [otroAbierto] = await tx
-          .select({ id: deals.id })
-          .from(deals)
-          .where(
-            and(
-              eq(deals.leadId, deal.leadId),
-              eq(deals.programId, deal.programId),
-              ne(deals.id, deal.id),
-              notInArray(deals.etapa, ["ganado_completo", "cierre_perdido"]),
-              vigente(deals),
-            ),
-          )
-          .limit(1);
-        if (otroAbierto) {
-          throw new ErrorDeApp(
-            "Este lead ya tiene otro deal abierto en el programa: anular este abono devolvería el deal a Ganado Pago Parcial y quedarían dos abiertos. Cierra o anula el otro deal primero.",
-            409,
-          );
-        }
+        await exigirSinOtroDealAbierto(tx, deal, "anular este abono devolvería el deal a Ganado Pago Parcial y quedarían dos abiertos.");
       }
 
+      const operacionId = crypto.randomUUID();
       await anularAbonoVigente(tx, {
         abonoId: abono.id, motivo, actorId: actor.userId, etiqueta: emailLead,
-        reversionId: contexto.reversionId, origen: contexto.origen,
+        operacionId, reversionId: contexto.reversionId, origen: contexto.origen,
       });
       await recalcularDealPorLineas(tx, deal.id, {
-        actorId: actor.userId, etiqueta: emailLead, origen: contexto.origen,
+        actorId: actor.userId, etiqueta: emailLead, origen: contexto.origen, operacionId,
       });
 
       // Un deal anulado o perdido no se mueve por dinero: la anulacion queda escrita y ya.
       if (deal.anuladoEn || deal.etapa === "cierre_perdido") {
         return { etapa: deal.etapa, movioElDeal: false };
       }
-      const etapa = await recalcularEtapaTrasAnularAbono(tx, deal, contexto.origen ?? "app");
+      const etapa = await recalcularEtapaTrasAnularAbono(tx, deal, contexto);
       return { etapa, movioElDeal: etapa !== deal.etapa };
     });
   });

@@ -1,6 +1,7 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { deals, eventosMeta, integraciones, leads, programs, users } from "@/lib/db/schema";
+import { avisosEstudianteNuevo, dealEtapaHistorial, deals, eventosMeta, integraciones, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -59,6 +60,20 @@ describe("disparo de Purchase", () => {
     const filas = await db.select().from(eventosMeta);
     expect(filas).toHaveLength(2);
     expect(filas.map((fila) => fila.eventId)).toEqual(expect.arrayContaining([parcial.id, completo.id]));
+  });
+
+  // Falla si una venta de antes de que existieran los avisos, que no tiene fila que frene el suyo, se anuncia como nueva al
+  // completarse o al volver a Ganado.
+  it.each([
+    ["pasa de Abonado a Completo", []],
+    ["vuelve a Ganado después de salir", [{ de: "contactado", a: "ganado_parcial" }, { de: "ganado_parcial", a: "contactado" }]],
+  ] as const)("una venta vieja que %s no se anuncia otra vez", async (_caso, historial) => {
+    const deal = await nuevo({ encendido: true });
+    if (historial.length > 0) await db.insert(dealEtapaHistorial).values(historial.map((fila) => ({ dealId: deal.id, ...fila })));
+    else await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, deal.id));
+    await abonarYAvanzar(deal, "1000", "ganado_completo");
+    expect(await db.select().from(eventosMeta)).toHaveLength(0);
+    expect(await db.select().from(avisosEstudianteNuevo)).toHaveLength(0);
   });
 
   it.each([

@@ -129,7 +129,7 @@ export async function anularActividad(
       if (actividad.anuladoEn) throw new ErrorDeApp("La actividad ya está anulada.", 409);
       if (!contexto?.permisoValidado && !puedeTrabajarDeal(actor, deal)) throw new ErrorDeApp("No puedes anular esta actividad.", 403);
       await editarConRastro(
-        { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, reversionId: contexto.reversionId, origen: contexto.origen ?? "app" },
+        { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: actor.userId, etiqueta: emailLead, reversionId: contexto.reversionId, operacionId: crypto.randomUUID(), origen: contexto.origen ?? "app" },
         actividad.id,
         { anuladoEn: new Date(), anuladoPor: actor.userId, motivoAnulacion: motivo },
       );

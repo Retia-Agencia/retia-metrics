@@ -45,7 +45,7 @@ export const descartarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: `descartar la llamada suelta${(objetivo as Entrada).motivo ? `, motivo ${entreComillas((objetivo as Entrada).motivo as string)}` : ""} (queda anulada, no se borra)`,
-        aviso: "Una anulación no se puede deshacer.",
+        aviso: "Una llamada suelta descartada no se recupera.",
       },
     };
   },

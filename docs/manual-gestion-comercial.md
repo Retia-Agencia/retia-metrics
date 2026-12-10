@@ -468,13 +468,18 @@ Todas se calculan al leer: nada se guarda ni la apaga un clic (ADR 0024).
 | Cómo se dice en la pantalla | "el lead dijo que no" | "me equivoqué al registrar" | "corregir último movimiento" |
 | Motivo | lista de pérdida | texto de la anulación | lista de corrección |
 | ¿Es una etapa? | sí | no, es una marca | no, vuelve a la etapa anterior |
-| ¿Se recupera? | sí, con motivo de recuperación | no aplica | no aplica |
+| ¿Se recupera? | sí, con motivo de recuperación | sí, con «Deshacer» en el Historial (ADR 0117) | no aplica |
 | ¿Se borra? | no | no | no, queda en historial y bitácora |
 
 - **Un closer nunca usa Cierre perdido para limpiar un duplicado:** eso mete un "no" del cliente que nunca
   ocurrió. Lo correcto es anular (ADR 0038).
-- Anular un deal anula sus llamadas y abonos. Anular un abono **no** anula el deal, pero el motor recalcula la
-  etapa (A1, A2).
+- Anular un deal anula sus llamadas; si tiene abonos vigentes, primero se anula cada abono. Anular un abono **no**
+  anula el deal, pero el motor recalcula la etapa (A1, A2).
+- **Deshacer una anulación** devuelve el registro con lo que cayó con él, y la etapa y el saldo quedan como estaban. Si
+  otro ya ocupó su lugar (el lead tiene otro deal abierto, el pago se registró otra vez con la misma fecha, después entró otra
+  línea de ese SKU o el deal es una cortesía), se rechaza y dice cuál. Solo se avisa, antes de
+  confirmar, si hay un pago del mismo monto con otra fecha, si el deal pasó a otro SKU, si quedaría pagado de más o si el
+  comprobante ya está en el deal de otra persona.
 - Un deal anulado **libera el cupo**: se puede crear el correcto sobre el mismo lead (índice de un deal
   abierto por lead y programa, que excluye los anulados).
 - Lo raro que viene de las hojas **no se anula**: de la hoja sí pasó. Queda visible como rareza (ADR 0038,

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
 import { ocurrio } from "./resultados-de-llamada";
 import {
   calls,
@@ -26,6 +26,7 @@ import {
   ETAPAS_VENDIDAS,
   FLECHA_CORRECCION,
   destinosDeCorreccion as destinosDeCorreccionPuros,
+  esEtapaVendida,
   transicion,
   transicionDeVentaDirecta,
   transicionPendiente,
@@ -190,6 +191,16 @@ export function resolverTransicion(
   return { transicion: transicion(de, de), pendienteA: null };
 }
 
+/** Una venta de antes de que existieran los avisos no tiene fila que frene el suyo: lo dice el historial. */
+async function yaFueVenta(tx: Db, dealId: string): Promise<boolean> {
+  const [previo] = await tx.select({ id: dealEtapaHistorial.id }).from(dealEtapaHistorial)
+    .where(and(
+      eq(dealEtapaHistorial.dealId, dealId),
+      or(inArray(dealEtapaHistorial.a, ETAPAS_VENDIDAS), inArray(dealEtapaHistorial.de, ETAPAS_VENDIDAS)),
+    )).limit(1);
+  return previo != null;
+}
+
 export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHecho> {
   return (db as unknown as Transaccion).transaction(async (tx) => {
     const [deal] = await tx
@@ -308,7 +319,8 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
         reversionId: mov.reversionId,
       });
     }
-    if ((ETAPAS_VENDIDAS as readonly EtapaDeal[]).includes(mov.a)) {
+    // Antes de escribir este movimiento en el historial, que contaría como la venta anterior.
+    if (esEtapaVendida(mov.a) && !esEtapaVendida(de) && !(await yaFueVenta(tx, deal.id))) {
       await encolarVenta(tx, escritas[0]);
       await encolarAvisoDeEstudiante(tx, { programId: deal.programId, dealId: deal.id });
     }
@@ -821,6 +833,7 @@ function quienNoPuede(t: FlechaBase & { a?: EtapaDeal }, actor: Actor, deal: Fil
 const HECHOS_VACIOS: HechosDelDeal = {
   cortesia: false,
   tieneDueno: false,
+  esVentaDirecta: false,
   tieneActividadComercial: false,
   tieneContactoRegistrado: false,
   pendienteActual: null,
@@ -945,6 +958,7 @@ export async function leerHechos(
   return {
     cortesia: deal.cortesia,
     tieneDueno: deal.ownerUserId != null,
+    esVentaDirecta: deal.ventaDirectaEn != null,
     tieneActividadComercial: actividades.some((a) => a.tipo === "contacto" || a.tipo === "intento" || (a.tipo === "nota" && a.userId != null)),
     tieneContactoRegistrado: contacto != null,
     pendienteActual: deal.pendiente,

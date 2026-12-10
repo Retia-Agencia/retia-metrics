@@ -84,6 +84,8 @@ export interface Contexto {
   desdeDeshacerReagenda?: true;
   /** La operación de deshacer que causó esta escritura. */
   reversionId?: string;
+  /** La anulación que causó esta edición: un id por gesto, el mismo en toda su cascada, para deshacer justo lo que tocó. */
+  operacionId?: string;
   /** Borde que originó la escritura; la app conserva el valor histórico por defecto. */
   origen?: OrigenOperativo;
 }
@@ -279,6 +281,7 @@ export async function editarConRastro(
         origen,
         userId: actorId,
         reversionId: ctx.reversionId ?? null,
+        operacionId: ctx.operacionId ?? null,
       })),
     );
   });

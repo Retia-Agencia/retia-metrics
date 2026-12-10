@@ -7,9 +7,10 @@ import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { pegarGrainMcp } from "@/lib/mcp/acciones/pegar-grain";
 import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
-import { registrarAbono } from "@/lib/deals/abonos";
+import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
 import { marcarFallida } from "@/lib/deals/llamadas";
 import { camposDeCobroDeDeal } from "@/lib/deals/estado-para-accion";
+import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -390,15 +391,36 @@ describe("acciones MCP ola 2", () => {
     expect(sinMotivo.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.stringContaining("motivo") })]);
   });
 
-  // Falla si confirmar un abono o su deshacer se lee a ciegas: el monto, la fecha y la plataforma tienen que estar en el texto, y deshacer nunca dice «Sin etapa».
-  it("la vista previa de un abono dice monto, fecha y plataforma, y la de deshacer dice lo que queda", async () => {
+  // Falla si confirmar un abono o su deshacer se lee a ciegas: qué pago es y en qué etapa queda el deal tienen que estar en el texto,
+  // y lo que ya no se puede deshacer dice por qué.
+  it("la vista previa de un abono dice monto, fecha y plataforma, y la de deshacer dice qué pago es y cómo queda el deal", async () => {
     const dealId = await nuevoDeal("compromiso_verbal");
     const previa = await preparar("registrar_abono", { deal_id: dealId, fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId, comprobante_url: "https://example.test/ticket" });
     for (const dato of ["USD 25,00", "13 nov 2026", "Wompi ola 2"]) expect(previa.texto_para_la_persona).toContain(dato);
     const resultado = await confirmar(previa.id as string);
-    const deshecha = await preparar("deshacer_evento", { deal_id: dealId, evento_id: evento(resultado)! });
-    expect(deshecha.texto_para_la_persona).not.toContain("Sin etapa");
-    expect(deshecha.texto_para_la_persona).toContain("anular el registro que creó ese evento");
+    const elAlta = { deal_id: dealId, evento_id: evento(resultado)! };
+    const deshacerla = await preparar("deshacer_evento", elAlta);
+    const etapas = `${NOMBRE_DE_ETAPA.ganado_parcial} → ${NOMBRE_DE_ETAPA.compromiso_verbal}`;
+    for (const dato of ["USD 25,00", "13 nov 2026", etapas]) expect(deshacerla.texto_para_la_persona).toContain(dato);
+    await confirmar(deshacerla.id as string);
+    expect((await preparar("deshacer_evento", elAlta)).filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.any(String) })]);
+  });
+
+  // Falla si lo que alguien anuló en la app no se puede deshacer hablando: la ficha tiene que decir qué pasó, quién y con qué id.
+  it("una anulación hecha en la app sale en la bitácora de la ficha, y con ese id se deshace", async () => {
+    const dealId = await nuevoDeal("ganado_parcial");
+    const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", plataformaId, registradoPorUserId: closerId });
+    await anularAbono(db, { userId: closerId, rol: "closer", operaComoCloser: false }, { abonoId: abono.id });
+    const enLaBitacora = async () => {
+      const { ficha } = contenido(await post("tools/call", { name: "ficha_de_deal", arguments: { programa: "ola-2", id: dealId } }))! as {
+        ficha: { bitacora: { eventos: { evento_id: string; que: string }[] } };
+      };
+      return ficha.bitacora.eventos.find((fila) => fila.que.includes("USD 25,00 del 13 nov 2026"))!;
+    };
+    const anulacion = await enLaBitacora();
+    expect(anulacion).toMatchObject({ por: "Closer ola 2", se_puede_deshacer: true, razon: null });
+    await aplicar("deshacer_evento", { deal_id: dealId, evento_id: anulacion.evento_id });
+    expect(await db.select().from(abonos).where(and(eq(abonos.id, abono.id), vigente(abonos)))).toHaveLength(1);
   });
 
   it("registrar_abono ticket deshace el abono y restaura etapa y pendiente", async () => {
@@ -432,7 +454,8 @@ describe("acciones MCP ola 2", () => {
     expect(rastro.map((fila) => fila.origen)).toEqual(["mcp"]);
   });
 
-  it.each(["anular_deal", "anular_abono", "anular_llamada"] as const)("%s es definitiva, guarda motivo y origen mcp", async (accion) => {
+  // Falla si una anulación hecha por el asistente no devuelve su evento, o si deshacer ese evento no recupera el registro.
+  it.each(["anular_deal", "anular_abono", "anular_llamada"] as const)("%s guarda motivo y origen mcp, y el evento que devuelve la deshace", async (accion) => {
     const dealId = await nuevoDeal();
     const motivo = "Duplicado confirmado";
     let argumentos: Record<string, unknown> = { deal_id: dealId, motivo };
@@ -441,13 +464,13 @@ describe("acciones MCP ola 2", () => {
     if (accion === "anular_abono") { const fila = (await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, nota: "Mentoría", plataformaId, registradoPorUserId: closerId }))[0]; id = fila.id; tabla = abonos; argumentos = { ...argumentos, abono_id: id }; }
     if (accion === "anular_llamada") { id = await nuevaLlamada(dealId); tabla = calls; argumentos = { ...argumentos, llamada_id: id }; }
     const previa = await preparar(accion, argumentos);
-    expect(previa.filas).toEqual([expect.objectContaining({ detalle: { resumen: expect.stringContaining(motivo), aviso: "Una anulación no se puede deshacer." } })]);
-    expect(previa.texto_para_la_persona).toContain("Una anulación no se puede deshacer.");
+    expect(previa.texto_para_la_persona).toContain(motivo);
     const resultado = await confirmar(previa.id as string);
-    expect(evento(resultado)).toBeNull();
     expect(await db.select().from(tabla).where(and(eq(tabla.id, id), vigente(tabla)))).toHaveLength(0);
     const [fila] = await db.select().from(tabla).where(eq(tabla.id, id));
     expect(fila.motivoAnulacion).toBe(motivo);
+    expect((await deshacer(dealId, evento(resultado)!)).filas).toEqual([expect.objectContaining({ estado: "aplicada" })]);
+    expect(await db.select().from(tabla).where(and(eq(tabla.id, id), vigente(tabla)))).toHaveLength(1);
     expect((await db.select().from(changeLog).where(eq(changeLog.registroId, id))).every((x) => x.origen === "mcp")).toBe(true);
   });
 
@@ -554,6 +577,35 @@ describe("acciones MCP ola 2", () => {
       });
     },
   );
+
+  // Falla si la vista previa no ve un abono que entró después: la persona confirmaría un saldo que ya no es, o el pago repetido.
+  it("deshacer_evento rechaza si entró otro abono después de preparar, aunque la etapa no cambie", async () => {
+    const dealId = await nuevoDeal("ganado_parcial");
+    const [, objetivo] = await abonoDePrueba(db, ["10", "20"].map((monto) => (
+      { dealId, programId, fecha: "2026-11-12", monto, moneda: "USD", plataformaId, registradoPorUserId: closerId })));
+    const anulado = await aplicar("anular_abono", { deal_id: dealId, abono_id: objetivo.id, motivo: "Duplicado" });
+    const previa = await preparar("deshacer_evento", { deal_id: dealId, evento_id: evento(anulado)! });
+    expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
+    await registrarAbono(db, { userId: closerId, rol: "closer", operaComoCloser: false }, {
+      dealId, fecha: "2026-11-13", monto: "1", moneda: "USD", plataformaId, comprobanteUrl: "https://example.test/app",
+    });
+    expect((await confirmar(previa.id as string)).filas).toEqual([expect.objectContaining({ estado: "rechazada" })]);
+    expect((await db.select().from(abonos).where(eq(abonos.id, objetivo.id)))[0].anuladoEn).not.toBeNull();
+  });
+
+  // Falla si el asistente entrega el id de un deal que esa persona no puede abrir, o calla el de uno suyo.
+  it.each([
+    ["de otro closer", () => otroCloserId, false],
+    ["suyo", () => closerId, true],
+  ])("deshacer la anulación de un deal cuando el lead abrió otro %s lo rechaza y solo da el id si puede abrirlo", async (_nombre, dueno, daElId) => {
+    const dealId = await nuevoDeal();
+    const anulado = await aplicar("anular_deal", { deal_id: dealId, motivo: "Duplicado" });
+    const [{ leadId }] = await db.select().from(deals).where(eq(deals.id, dealId));
+    const [otro] = await db.insert(deals).values({ leadId, programId, ownerUserId: dueno(), etapa: "en_gestion" }).returning();
+    const [fila] = (await preparar("deshacer_evento", { deal_id: dealId, evento_id: evento(anulado)! })).filas as { detalle: Record<string, unknown> }[];
+    expect(fila).toMatchObject({ se_puede_aplicar: false, razon: expect.any(String) });
+    expect(fila.detalle.deal_existente_id).toBe(daElId ? otro.id : undefined);
+  });
 
   it("deshacer_evento restaura el pendiente de una llamada fallida", async () => {
     const dealId = await nuevoDeal("agendado");
