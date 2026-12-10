@@ -262,7 +262,7 @@ export async function reactivarRecurso(
 }
 
 /**
- * Borra un recurso SOLO si nadie lo uso (ADR 0026 punto 5): sin versiones que lo
+ * Borra un recurso SOLO si nadie lo uso (ADR 0026 punto 6): sin versiones que lo
  * encadenen → `DELETE` de verdad; con historial → no borra y devuelve el conteo para
  * que la pantalla desactive y lo explique. Requiere acceso al programa del recurso.
  */

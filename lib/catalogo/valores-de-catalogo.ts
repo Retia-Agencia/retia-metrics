@@ -119,7 +119,7 @@ export async function reactivarItemComo(
   return normalizando(() => def.fabrica(db).reactivar(userId, idValido(id), origen));
 }
 
-/** Borra SOLO si nadie lo uso (ADR 0026 punto 5): el molde cuenta las referencias y responde `borrado` o el conteo. */
+/** Borra SOLO si nadie lo uso (ADR 0026 punto 6): el molde cuenta las referencias y responde `borrado` o el conteo. */
 export async function borrarItemSiNoSeUsoComo(
   db: Db,
   userId: string,

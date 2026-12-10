@@ -353,7 +353,7 @@ export const reactivarValorDeCatalogoMcp = accionSobreValor({
   despues: (fila, catalogo) => resumenDeValorDeCatalogo(catalogo, fila),
 });
 
-/** Con uso no borra: lo dice como rechazo, nunca «borrado» habiendo desactivado (ADR 0026 punto 5). */
+/** Con uso no borra: lo dice como rechazo, nunca «borrado» habiendo desactivado (ADR 0026 punto 6). */
 export const borrarValorDeCatalogoMcp = accionSobreValor({
   clave: "borrar_valor_de_catalogo",
   titulo: "Borrar un valor de un catálogo que no se ha usado",

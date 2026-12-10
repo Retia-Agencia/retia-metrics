@@ -39,7 +39,7 @@ export function motivos(db?: Db) {
       esquema: esquemaMotivo as unknown as z.ZodType<EntradaMotivo>,
       etiqueta: (fila) => String(fila.nombre),
       nombreEntidad: "un motivo",
-      // Quien lo referencia por FK `restrict` (ADR 0026 punto 5). Sin esto el molde contaba
+      // Quien lo referencia por FK `restrict` (ADR 0026 punto 6). Sin esto el molde contaba
       // cero y un motivo ya usado reventaba con la FK al borrarse, en vez de desactivarse.
       dependientes: [
         { tabla: calls, columna: calls.motivoId },

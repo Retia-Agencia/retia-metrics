@@ -33,7 +33,7 @@ export interface FilaCatalogo {
 
 /**
  * Una tabla que apunta a este catalogo por una FK `restrict`, declarada JUNTO AL
- * catalogo y no dentro del molde (ADR 0026 punto 5).
+ * catalogo y no dentro del molde (ADR 0026 punto 6).
  *
  * El molde NO puede saber quien apunta a quien sin volverse un registro de llaves
  * foraneas escrito a mano que se desactualiza solo: cuando alguien agregue una tabla
@@ -77,7 +77,7 @@ export interface OpcionesMolde<Entrada extends Record<string, unknown>> {
   mensajeDuplicado?: string;
   /**
    * Las tablas que referencian este catalogo por FK `restrict`. Solo hace falta para
-   * `borrarSiNoSeUso` (ADR 0026 punto 5): un catalogo sin dependientes declarados no
+   * `borrarSiNoSeUso` (ADR 0026 punto 6): un catalogo sin dependientes declarados no
    * cuenta nada y siempre borra. Se declara aca, junto al catalogo, no en el molde.
    */
   dependientes?: readonly Dependiente[];
@@ -97,7 +97,7 @@ export interface Catalogo<Entrada extends Record<string, unknown>> {
   desactivar: (userId: string, id: string, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
   reactivar: (userId: string, id: string, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
   /**
-   * Borra la fila SOLO si nadie la ha usado (ADR 0026 punto 5). Cuenta las referencias
+   * Borra la fila SOLO si nadie la ha usado (ADR 0026 punto 6). Cuenta las referencias
    * primero: cero → `DELETE` de verdad + `change_log`; una o mas → no borra y devuelve
    * el conteo para que la pantalla lo explique. La pantalla debe desactivar en ese
    * caso; borrar y desactivar son dos operaciones que se nombran distinto.
@@ -280,7 +280,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
       const actual = await leerFila(id);
       if (!actual) throw new ErrorDeApp(`No existe ${nombreEntidad} con ese id.`, 404);
 
-      // 1) Contar referencias PRIMERO (ADR 0026 punto 5). Se suman todas las
+      // 1) Contar referencias PRIMERO (ADR 0026 punto 6). Se suman todas las
       // dependientes declaradas por el catalogo, incluidas las anuladas: la FK
       // `restrict` no distingue una fila viva de una anulada, y una fila que alguna
       // vez se uso no debe poder borrarse.
