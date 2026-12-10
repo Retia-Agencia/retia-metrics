@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
-import { pegarComprobante, registrarAbono } from "@/lib/deals/abonos";
+import { anularAbono, pegarComprobante, registrarAbono } from "@/lib/deals/abonos";
 import { anularDealComo, anularLlamadaComo } from "@/lib/deals/anular";
 import { deshacerEvento, eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
@@ -220,7 +220,7 @@ describe("deshacer cambios", () => {
       { db, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta: "Lead" },
       { programId, origen: "calendly", emailLead: "lead@correo.co" },
     );
-    await editarConRastro({ db, tabla: calls, nombreTabla: "calls", actorId: autor, etiqueta: "Lead" }, sueltaId, { dealId });
+    await editarConRastro({ db, tabla: calls, nombreTabla: "calls", actorId: autor, etiqueta: "Lead" }, sueltaId, { dealId, cohortId: crypto.randomUUID() });
     await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: await evento("calls", sueltaId, "dealId") } });
     expect((await db.select({ dealId: calls.dealId }).from(calls).where(eq(calls.id, sueltaId)))[0].dealId).toBeNull();
 
@@ -309,6 +309,29 @@ describe("deshacer cambios", () => {
     await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: eventoCreacion!.id } });
     expect((await db.select().from(abonos).where(eq(abonos.id, abonoId)))[0].anuladoEn).not.toBeNull();
     expect((await db.select({ etapa: deals.etapa }).from(deals).where(eq(deals.id, dealId)))[0].etapa).toBe("atendido");
+  });
+
+  // Falla si el alta de un pago ya anulado sin pasar por deshacer ofrece un botón que siempre responde «ya está anulado».
+  it("no ofrece deshacer el alta de un pago que ya está anulado", async () => {
+    const dealId = await deal();
+    await db.update(deals).set({ etapa: "ganado_parcial", valorVendidoUsd: "1000" }).where(eq(deals.id, dealId));
+    const linea = await lineaConCupoDePrueba(db, dealId);
+    const abonoId = await crearConRastro(
+      { db, tabla: abonos, nombreTabla: "abonos", actorId: autor, etiqueta: "Lead" },
+      { dealId, lineaId: linea.id, programId, fecha: "2026-11-03", monto: "300", moneda: "USD", registradoPorUserId: autor, origen: "app" },
+    );
+    const alta = async () => (await eventosDeshacibles(db, actor(autor), dealId)).find((fila) => fila.tabla === "abonos" && fila.esCreacion);
+    expect((await alta())?.puedeDeshacer).toBe(true);
+    await anularAbono(db, actor(autor), { abonoId });
+    expect((await alta())?.puedeDeshacer).toBe(false);
+  });
+
+  // Falla si un cambio viejo con una columna que ya no existe muestra un botón que siempre responde error.
+  it("un cambio con un campo retirado no se ofrece", async () => {
+    const dealId = await deal();
+    await editarConRastro({ db, tabla: deals, nombreTabla: "deals", actorId: autor, etiqueta: "Lead" }, dealId, { acuerdoPago: "Dos cuotas", areaDeclaradaId: crypto.randomUUID() });
+    const eventos = await eventosDeshacibles(db, actor(autor), dealId);
+    expect(eventos.find((fila) => fila.resumen.some((cambio) => cambio.campo === "acuerdoPago"))?.puedeDeshacer).toBe(false);
   });
 
   // Falla si llenar un campo vacío de un registro que creó el sistema se toma por su alta: anular le quitaba el dueño al

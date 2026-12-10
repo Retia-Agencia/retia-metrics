@@ -75,6 +75,8 @@ function clasificarGrupo(filas: readonly FilaCambio[], razonDinamica: string | n
   const reglas = REGISTRO[tabla as TablaDeshacible] as Record<string, ReglaDeCampo>;
   const bloqueante = filas.map((fila) => reglas[fila.campo]).find((regla) => regla && "no" in regla && !regla.omitirEnGrupo);
   if (bloqueante && "no" in bloqueante) return { tipo: "no", razon: bloqueante.no };
+  // Una columna retirada sin regla: al deshacer se rechazaría el grupo entero, así que no se ofrece.
+  if (filas.some((fila) => !reglas[fila.campo])) return { tipo: "no", razon: "El cambio incluye un campo que no se puede deshacer." };
   if (filas.some((fila) => reglas[fila.campo] && "restaurar" in reglas[fila.campo])) return { tipo: "restaurar" };
   const razon = filas.map((fila) => reglas[fila.campo]).find((regla) => regla && "no" in regla);
   return { tipo: "no", razon: razon && "no" in razon ? razon.no : "Este cambio no se puede deshacer." };
@@ -342,12 +344,14 @@ export async function eventosDeshacibles(db: Db, actor: ActorDeDeal, dealId: str
   const [deal] = await db.select().from(deals).where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
   if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
   const [llamadas, lineas, pagos, actividades] = await Promise.all([
-    db.select({ id: calls.id }).from(calls).where(and(eq(calls.dealId, dealId), incluyendoAnulados(calls))),
-    db.select({ id: dealLineas.id }).from(dealLineas).where(and(eq(dealLineas.dealId, dealId), incluyendoAnulados(dealLineas))),
-    db.select({ id: abonos.id }).from(abonos).where(and(eq(abonos.dealId, dealId), incluyendoAnulados(abonos))),
-    db.select({ id: dealActividades.id }).from(dealActividades).where(and(eq(dealActividades.dealId, dealId), incluyendoAnulados(dealActividades))),
+    db.select({ id: calls.id, anuladoEn: calls.anuladoEn }).from(calls).where(and(eq(calls.dealId, dealId), incluyendoAnulados(calls))),
+    db.select({ id: dealLineas.id, anuladoEn: dealLineas.anuladaEn }).from(dealLineas).where(and(eq(dealLineas.dealId, dealId), incluyendoAnulados(dealLineas))),
+    db.select({ id: abonos.id, anuladoEn: abonos.anuladoEn }).from(abonos).where(and(eq(abonos.dealId, dealId), incluyendoAnulados(abonos))),
+    db.select({ id: dealActividades.id, anuladoEn: dealActividades.anuladoEn }).from(dealActividades).where(and(eq(dealActividades.dealId, dealId), incluyendoAnulados(dealActividades))),
   ]);
-  const ids = [dealId, ...llamadas.map((fila) => fila.id), ...lineas.map((fila) => fila.id), ...pagos.map((fila) => fila.id), ...actividades.map((fila) => fila.id)];
+  const registros = [deal, ...llamadas, ...lineas, ...pagos, ...actividades];
+  const ids = registros.map((fila) => fila.id);
+  const anulados = new Set(registros.filter((fila) => fila.anuladoEn != null).map((fila) => fila.id));
   const filas = await db.select().from(changeLog)
     .where(inArray(changeLog.registroId, ids)).orderBy(desc(changeLog.detectadoEn));
   const grupos = agrupar(filas);
@@ -368,6 +372,7 @@ export async function eventosDeshacibles(db: Db, actor: ActorDeDeal, dealId: str
       id,
       fecha: primera.detectadoEn,
       puedeDeshacer: clasificacion.tipo !== "no" && reversion == null && primera.userId != null
+        && !(clasificacion.tipo === "creacion" && anulados.has(primera.registroId!))
         && grupo.every((fila) => fila.reversionId == null) && !cortesiaRestringida
         && puedeDeshacer(actor, { autorId: primera.userId, ownerUserId: deal.ownerUserId, campo: primera.campo }),
       resumen: grupo.map((fila) => ({ campo: fila.campo, ahora: fila.valorNuevo, quedaria: fila.valorAnterior })),

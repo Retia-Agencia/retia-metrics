@@ -254,7 +254,8 @@ const camposRetiradosDeDeals = {
 export const REGISTRO = {
   deals: { ...registroDeals, ...camposRetiradosDeDeals },
   deal_lineas: registroLineas,
-  calls: registroCalls,
+  // Asignar una cita suelta escribe `cohortId`, que ya no es columna: sin su regla no se podría deshacer la asignación.
+  calls: { ...registroCalls, cohortId: sistema },
   // `comprobante_repetido` es un aviso confirmado, no una columna: sin su regla no se podría deshacer el comprobante que lo trae.
   abonos: { ...registroAbonos, comprobante_repetido: sistema },
   deal_actividades: registroActividades,
