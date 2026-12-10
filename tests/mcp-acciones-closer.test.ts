@@ -95,6 +95,7 @@ async function aplicar(accion: string, argumentos: Record<string, unknown>, valo
   expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
   const resultado = contenido(await post({ name: "confirmar_cambio", arguments: { id: previa.id } }, valor))!;
   expect(resultado.filas).toEqual([expect.objectContaining({ estado: "aplicada" })]);
+  return previa.texto_para_la_persona as string;
 }
 
 async function esperarRastroMcp(registroId: string) {
@@ -133,11 +134,14 @@ describe("acciones altas del closer por MCP", () => {
 
   it("anota comentario y próximo contacto", async () => {
     const deal = await nuevoDeal(closerId, "atendido");
-    await aplicar("anotar", {
+    // Falla si la persona confirma sin ver qué se anota: la vista previa tiene que decir el comentario y la fecha.
+    const vistaPrevia = await aplicar("anotar", {
       deal_id: deal.id,
       comentario: "Escribir después del comité.",
       proximo_contacto: "2026-12-10",
     });
+    expect(vistaPrevia).toContain("«Escribir después del comité.»");
+    expect(vistaPrevia).toContain("10 dic 2026");
     const [actividad] = await db.select().from(dealActividades).where(eq(dealActividades.dealId, deal.id));
     expect(actividad).toMatchObject({ tipo: "nota", nota: "Escribir después del comité.", proximoContacto: "2026-12-10" });
     await esperarRastroMcp(actividad.id);

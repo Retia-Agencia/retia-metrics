@@ -17,7 +17,11 @@ export interface RevisionAccionMcp {
   despues: Record<string, unknown> | null;
   sePuedeAplicar: boolean;
   razon: string | null;
-  detalle?: Record<string, unknown>;
+  /**
+   * Lo que la persona lee antes de confirmar (`texto_para_la_persona`). `resumen` es obligatorio, en todo retorno de
+   * `revisar` también cuando no se puede aplicar: una frase que nombra cada valor que se guardará, así nadie confirma a ciegas.
+   */
+  detalle: { resumen: string; aviso?: string; [clave: string]: unknown };
   efectoExterno?: boolean;
   aviso?: string;
 }

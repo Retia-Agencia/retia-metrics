@@ -7,8 +7,10 @@ import {
   huellaDeAccionAbono,
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
+import { monto } from "@/lib/format";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
+import { cambioDeEtapa, cambioDeSaldo, entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -70,6 +72,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
       saldosDeDeals(db, [objetivo.id]).then((mapa) => mapa.get(objetivo.id) ?? null),
     ]);
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
+    const etapa = prueba.ok && deal ? cambioDeEtapa(deal.etapa, prueba.resultado.resultado.etapa) : null;
     return {
       antes: deal && abono ? {
         etapa: deal.etapa,
@@ -84,7 +87,15 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
       } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { aviso: "Una anulación no se puede deshacer." },
+      detalle: {
+        resumen: unir([
+          `anular el abono${abono && saldo?.moneda ? ` de ${monto(Number(abono.monto), saldo.moneda)}` : ""}`,
+          `motivo: ${entreComillas(objetivo.motivo)}`,
+          prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
+          etapa && `etapa ${etapa}`,
+        ]),
+        aviso: "Una anulación no se puede deshacer.",
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionAbono(

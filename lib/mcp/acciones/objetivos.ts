@@ -13,6 +13,7 @@ import {
   leerCohorteParaAccion,
   leerObjetivoPorClaveParaAccion,
   resumenDeObjetivo,
+  valorDeObjetivoConUnidad,
 } from "@/lib/catalogo/configuracion-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
@@ -116,17 +117,18 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
     const antes = existente ? resumenDeObjetivo(existente) : null;
     const despues = prueba.ok ? resumenDeObjetivo(prueba.resultado.objetivo) : null;
     const nombre = DEFINICION_METRICAS_OBJETIVO[datos.metrica].nombre;
+    // Sin ensayo (rechazado) se dice lo pedido, para que la razón se lea junto al valor.
     const cambio = despues
       ? `verde ${antes && antes.verde !== despues.verde ? `${antes.verde} → ` : ""}${despues.verde}`
         + (despues.amarillo ? `, amarillo ${antes?.amarillo && antes.amarillo !== despues.amarillo ? `${antes.amarillo} → ` : ""}${despues.amarillo}` : "")
-      : null;
+      : `verde ${valorDeObjetivoConUnidad(datos.metrica, datos.meta)}${datos.aceptable != null ? `, amarillo ${valorDeObjetivoConUnidad(datos.metrica, datos.aceptable)}` : ""}`;
     return {
       antes,
       despues,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        resumen: `${existente ? "cambiar" : "crear"} el objetivo ${nombre} (${antes?.area ?? despues?.area ?? "Total"}) de la cohorte ${cohorte?.codigo ?? ""}${cambio ? `: ${cambio}` : ""}`,
+        resumen: `${existente ? "cambiar" : "crear"} el objetivo ${nombre} (${antes?.area ?? despues?.area ?? "Total"}) de la cohorte ${cohorte?.codigo ?? ""}: ${cambio}`,
       },
     };
   },

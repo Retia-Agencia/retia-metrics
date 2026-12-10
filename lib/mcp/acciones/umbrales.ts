@@ -84,7 +84,7 @@ export const guardarUmbralMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<t
       detalle: {
         resumen: despues
           ? `${antes ? "cambiar" : "crear"} el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}: ${antes ? (cambios.join("; ") || "sin cambios") : `${despues.aceptable}, ${despues.dias_seguidos}${despues.activo ? "" : ", apagado"}`}`
-          : `guardar el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}`,
+          : `guardar el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}: ${datos.aceptable_porcentaje}, ${datos.dias_seguidos}${datos.activo ? "" : ", apagado"}`,
       },
     };
   },

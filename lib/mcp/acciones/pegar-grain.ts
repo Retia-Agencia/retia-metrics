@@ -9,6 +9,7 @@ import { pegarGrain } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
 import { programarLecturaDeGrain } from "@/lib/grain/despues";
 import { ensayar } from "./ensayo";
+import { laLlamada } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -83,6 +84,7 @@ export const pegarGrainMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
+        resumen: `guardar el link de Grain de ${laLlamada(llamada?.fechaAgenda)}: ${objetivo.linkGrain}`,
         aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
       },
     };

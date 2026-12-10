@@ -10,6 +10,7 @@ import {
   huellaDeAccionLlamadaSuelta,
 } from "@/lib/deals/estado-para-accion";
 import { ensayar } from "./ensayo";
+import { laLlamada } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -77,6 +78,7 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
+        resumen: `colgar ${laLlamada(llamada?.fechaAgenda)} de este deal`,
         aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
       },
       efectoExterno: tocaCalendly,

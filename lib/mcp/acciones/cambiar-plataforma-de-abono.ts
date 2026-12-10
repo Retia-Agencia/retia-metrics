@@ -5,9 +5,11 @@ import {
   estadoParaAccionAbono,
   estadoParaAccionDeal,
   huellaDeAccionAbono,
+  nombresDeCatalogosParaAccion,
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -66,6 +68,7 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
       estadoParaAccionDeal(db, objetivo.id),
       estadoParaAccionAbono(db, objetivo.abonoId),
     ]);
+    const nombres = await nombresDeCatalogosParaAccion(db, { plataformas: [abono?.plataformaId, objetivo.plataformaId] });
     const prueba = await ensayar(db, async (tx) => ({
       abono: await ejecutar(tx, actor, objetivo),
       deal: await estadoParaAccionDeal(tx, objetivo.id),
@@ -84,6 +87,10 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
+        resumen: unir([
+          `cambiar la plataforma del abono: ${(abono?.plataformaId && nombres.plataformas.get(abono.plataformaId)) || "sin plataforma"} → ${nombres.plataformas.get(objetivo.plataformaId) ?? "la elegida"}`,
+          objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`,
+        ]),
         aviso: "No se deshace en un paso; si la plataforma quedó mal, vuelve a cambiarla.",
       },
     };

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
+import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import { reclamarDeal } from "@/lib/deals/reclamar";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
@@ -29,6 +30,7 @@ export const reclamarDealMcp: AccionMcp<typeof argumentos> = {
   objetivos: (entrada) => [{ id: entrada.deal_id }],
   async revisar(db, actor, objetivo) {
     const antes = await estadoParaAccionDeal(db, objetivo.id);
+    const { usuarios } = await nombresDeUsuariosYCohortes(db, [actor.userId, antes?.ownerUserId].filter((id): id is string => id != null), []);
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo.id));
     return {
       antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente, ownerUserId: antes.ownerUserId } : null,
@@ -37,7 +39,10 @@ export const reclamarDealMcp: AccionMcp<typeof argumentos> = {
         : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { aviso: "Si lo reclamaste por error, pide a gerencia que lo reasigne." },
+      detalle: {
+        resumen: `reclamar el deal, dueño: ${(antes?.ownerUserId && usuarios.get(antes.ownerUserId)) || "sin dueño"} → ${usuarios.get(actor.userId) ?? "quien lo reclama"}`,
+        aviso: "Si lo reclamaste por error, pide a gerencia que lo reasigne.",
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),

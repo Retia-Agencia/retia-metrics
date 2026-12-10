@@ -8,6 +8,7 @@ import {
 import { marcarShow } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { cambioDeResultado, laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -64,6 +65,7 @@ export const marcarShowMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
+        resumen: unir([`marcar ${laLlamada(llamada?.fechaAgenda)} como realizada`, prueba.ok && cambioDeResultado(llamada?.resultado, prueba.resultado.llamada?.resultado)]),
         aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
       },
     };

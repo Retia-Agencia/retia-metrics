@@ -2,6 +2,8 @@ import { z } from "zod";
 import { anularDealComo } from "@/lib/deals/anular";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { ensayar } from "./ensayo";
+import { entreComillas, unir } from "./resumen";
+import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -57,7 +59,10 @@ export const anularDealMcp: AccionMcp<typeof argumentos> = {
       } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { aviso: "Una anulación no se puede deshacer." },
+      detalle: {
+        resumen: unir([`anular el deal${antes ? ` (etapa actual: ${NOMBRE_DE_ETAPA[antes.etapa]})` : ""}`, `motivo: ${entreComillas(objetivo.motivo)}`]),
+        aviso: "Una anulación no se puede deshacer.",
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),

@@ -390,6 +390,17 @@ describe("acciones MCP ola 2", () => {
     expect(sinMotivo.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.stringContaining("motivo") })]);
   });
 
+  // Falla si confirmar un abono o su deshacer se lee a ciegas: el monto, la fecha y la plataforma tienen que estar en el texto, y deshacer nunca dice «Sin etapa».
+  it("la vista previa de un abono dice monto, fecha y plataforma, y la de deshacer dice lo que queda", async () => {
+    const dealId = await nuevoDeal("compromiso_verbal");
+    const previa = await preparar("registrar_abono", { deal_id: dealId, fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId, comprobante_url: "https://example.test/ticket" });
+    for (const dato of ["USD 25,00", "13 nov 2026", "Wompi ola 2"]) expect(previa.texto_para_la_persona).toContain(dato);
+    const resultado = await confirmar(previa.id as string);
+    const deshecha = await preparar("deshacer_evento", { deal_id: dealId, evento_id: evento(resultado)! });
+    expect(deshecha.texto_para_la_persona).not.toContain("Sin etapa");
+    expect(deshecha.texto_para_la_persona).toContain("anular el registro que creó ese evento");
+  });
+
   it("registrar_abono ticket deshace el abono y restaura etapa y pendiente", async () => {
     const dealId = await nuevoDeal("compromiso_verbal");
     const antes = (await db.select().from(deals).where(eq(deals.id, dealId)))[0];
@@ -430,7 +441,8 @@ describe("acciones MCP ola 2", () => {
     if (accion === "anular_abono") { const fila = (await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, nota: "Mentoría", plataformaId, registradoPorUserId: closerId }))[0]; id = fila.id; tabla = abonos; argumentos = { ...argumentos, abono_id: id }; }
     if (accion === "anular_llamada") { id = await nuevaLlamada(dealId); tabla = calls; argumentos = { ...argumentos, llamada_id: id }; }
     const previa = await preparar(accion, argumentos);
-    expect(previa.filas).toEqual([expect.objectContaining({ detalle: { aviso: "Una anulación no se puede deshacer." } })]);
+    expect(previa.filas).toEqual([expect.objectContaining({ detalle: { resumen: expect.stringContaining(motivo), aviso: "Una anulación no se puede deshacer." } })]);
+    expect(previa.texto_para_la_persona).toContain("Una anulación no se puede deshacer.");
     const resultado = await confirmar(previa.id as string);
     expect(evento(resultado)).toBeNull();
     expect(await db.select().from(tabla).where(and(eq(tabla.id, id), vigente(tabla)))).toHaveLength(0);

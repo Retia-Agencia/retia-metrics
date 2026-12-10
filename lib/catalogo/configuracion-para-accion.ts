@@ -44,7 +44,7 @@ export async function leerObjetivoPorClaveParaAccion(
 type FilaObjetivo = { metrica: MetricaObjetivo; area: string | null; meta: string | number; aceptable: string | number | null };
 
 /** Un valor con su unidad visible: la moneda se dice (COP), nunca se convierte. */
-function valorDeObjetivoConUnidad(metrica: MetricaObjetivo, valor: string | number): string {
+export function valorDeObjetivoConUnidad(metrica: MetricaObjetivo, valor: string | number): string {
   const { unidad } = DEFINICION_METRICAS_OBJETIVO[metrica];
   const numero = Number(valor);
   if (unidad === "COP") return `${num(numero)} COP`;

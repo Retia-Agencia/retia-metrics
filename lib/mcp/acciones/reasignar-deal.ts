@@ -7,6 +7,7 @@ import { historiaDeDeals } from "@/lib/queries/ficha-deal";
 import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
+import { unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
@@ -66,6 +67,10 @@ export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
+        resumen: unir([
+          "reasignar el deal",
+          `dueño: ${dueno(antes?.ownerUserId ?? null)?.nombre ?? "sin dueño"} → ${dueno(objetivo.ownerUserId)?.nombre ?? "la persona elegida"}`,
+        ], ", "),
         llamada_pendiente: llamadaPendiente ? {
           id: llamadaPendiente.id,
           cita_en: llamadaPendiente.fechaAgenda?.toISOString() ?? null,

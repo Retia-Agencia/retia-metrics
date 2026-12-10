@@ -12,7 +12,9 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
+import { fecha, monto, pctDePuntos } from "@/lib/format";
 import { ensayar } from "./ensayo";
+import { unir } from "./resumen";
 import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
@@ -40,6 +42,33 @@ async function exigirPrograma(db: Db, actor: Actor, programId: string) {
 async function ubicarSku(db: Db, objetivo: ObjetivoAccionMcp) {
   const fila = await leerSku(db, objetivo.id);
   return fila ? { programId: fila.sku.programId, nombre: fila.sku.codigo, antes: resumenDeSku(fila.sku) } : null;
+}
+
+type FilaSku = NonNullable<Awaited<ReturnType<typeof leerSku>>>["sku"];
+
+function usdDeTexto(valor: string): string {
+  const numero = Number(valor);
+  return Number.isFinite(numero) ? monto(numero, "USD") : valor;
+}
+
+/** Cada campo del SKU que se edita, como lo lee la persona. */
+const CAMPOS_DE_SKU: { etiqueta: string; leer: (sku: FilaSku) => string }[] = [
+  { etiqueta: "nombre", leer: (sku) => sku.nombre },
+  { etiqueta: "precio de lista", leer: (sku) => usdDeTexto(sku.precioListaUsd) },
+  { etiqueta: "comisión", leer: (sku) => pctDePuntos(Number(sku.comisionPorcentaje)) },
+  { etiqueta: "cuenta como cupo", leer: (sku) => (sku.cuentaComoCupo ? "sí" : "no") },
+  { etiqueta: "predeterminado", leer: (sku) => (sku.predeterminado ? "sí" : "no") },
+  { etiqueta: "inicio de ventas", leer: (sku) => (sku.fechaInicioVentas ? fecha(sku.fechaInicioVentas) : "sin fecha") },
+  { etiqueta: "cierre de ventas", leer: (sku) => (sku.fechaCierreVentas ? fecha(sku.fechaCierreVentas) : "sin fecha") },
+  { etiqueta: "inicio de clases", leer: (sku) => (sku.fechaInicioClases ? fecha(sku.fechaInicioClases) : "sin fecha") },
+  { etiqueta: "meta de cupos", leer: (sku) => (sku.metaCupos == null ? "sin meta" : String(sku.metaCupos)) },
+];
+
+/** Lo que cambia entre dos versiones del SKU: `campo: antes → después`, solo los campos distintos. */
+function cambiosDeSku(antes: FilaSku, despues: FilaSku): string[] {
+  return CAMPOS_DE_SKU
+    .filter((campo) => campo.leer(antes) !== campo.leer(despues))
+    .map((campo) => `${campo.etiqueta}: ${campo.leer(antes)} → ${campo.leer(despues)}`);
 }
 
 const idDeSku = z.string().uuid("SKU inválido.");
@@ -122,9 +151,18 @@ export const crearSkuMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<t
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        resumen: prueba.ok
-          ? `crear el SKU ${prueba.resultado.sku.codigo} a ${prueba.resultado.sku.precioListaUsd} USD${prueba.resultado.herencia ? " (la cohorte nace con él)" : ""}`
-          : `crear el SKU ${objetivo.datos.nombre} de la cohorte C${objetivo.datos.cohorte}`,
+        resumen: unir([
+          prueba.ok
+            ? `crear el SKU ${prueba.resultado.sku.codigo}${prueba.resultado.herencia ? " (la cohorte nace con él)" : ""}`
+            : `crear el SKU ${objetivo.datos.nombre} de la cohorte C${objetivo.datos.cohorte}`,
+          `precio de lista ${usdDeTexto(objetivo.datos.precio_lista_usd)}`,
+          `comisión ${pctDePuntos(objetivo.datos.comision_porcentaje)}`,
+          objetivo.datos.cuenta_como_cupo ? "cuenta como cupo" : "no cuenta como cupo",
+          objetivo.datos.predeterminado && "predeterminado",
+          objetivo.datos.ventana && `ventas del ${fecha(objetivo.datos.ventana.inicio_ventas)} al ${fecha(objetivo.datos.ventana.cierre_ventas)}`,
+          objetivo.datos.ventana?.inicio_clases && `clases desde el ${fecha(objetivo.datos.ventana.inicio_clases)}`,
+          objetivo.datos.ventana?.meta_cupos != null && `meta de ${objetivo.datos.ventana.meta_cupos} cupos`,
+        ], ", "),
         ...(prueba.ok && prueba.resultado.herencia ? { cohorte_nueva: true, umbrales_heredados: prueba.resultado.herencia } : {}),
       },
     };
@@ -185,6 +223,23 @@ async function ejecutarEditar(db: Db, actor: Actor, objetivo: ObjetivoEditar) {
   return (await leerSku(db, objetivo.id))!.sku;
 }
 
+/** Lo que quedaría si el SKU se guardara con lo pedido: para decir el cambio también cuando el ensayo lo rechaza. */
+function skuPropuesto(actual: FilaSku, datos: z.output<typeof argumentosEditar>): FilaSku {
+  const cuentaComoCupo = datos.cuenta_como_cupo ?? actual.cuentaComoCupo;
+  return {
+    ...actual,
+    nombre: datos.nombre ?? actual.nombre,
+    precioListaUsd: datos.precio_lista_usd ?? actual.precioListaUsd,
+    comisionPorcentaje: datos.comision_porcentaje !== undefined ? String(datos.comision_porcentaje) : actual.comisionPorcentaje,
+    cuentaComoCupo,
+    predeterminado: datos.predeterminado ?? actual.predeterminado,
+    fechaInicioVentas: datos.inicio_ventas ?? actual.fechaInicioVentas,
+    fechaCierreVentas: datos.cierre_ventas ?? actual.fechaCierreVentas,
+    fechaInicioClases: datos.inicio_clases ?? actual.fechaInicioClases,
+    metaCupos: cuentaComoCupo ? datos.meta_cupos ?? actual.metaCupos : null,
+  };
+}
+
 export const editarSkuMcp: AccionMcp<typeof argumentosEditar> = {
   clave: "editar_sku",
   titulo: "Editar SKU",
@@ -204,7 +259,12 @@ export const editarSkuMcp: AccionMcp<typeof argumentosEditar> = {
       despues: prueba.ok ? resumenDeSku(prueba.resultado) : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { resumen: `editar el SKU ${actual?.sku.codigo ?? objetivo.id}` },
+      detalle: {
+        resumen: unir([
+          `editar el SKU ${actual?.sku.codigo ?? "elegido"}`,
+          ...(actual ? cambiosDeSku(actual.sku, prueba.ok ? prueba.resultado : skuPropuesto(actual.sku, objetivo.datos)) : []),
+        ], "; "),
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeSku(db, objetivo.id, opciones?.bloquear),
@@ -251,7 +311,7 @@ function accionDeActivo(
         despues: prueba.ok ? resumenDeSku(prueba.resultado) : null,
         sePuedeAplicar: prueba.ok,
         razon: prueba.ok ? null : prueba.razon,
-        detalle: { resumen: `${activar ? "reactivar" : "desactivar"} el SKU ${actual?.sku.codigo ?? objetivo.id}` },
+        detalle: { resumen: `${activar ? "reactivar" : "desactivar"} el SKU ${actual?.sku.codigo ?? "elegido"}` },
       };
     },
     huella: (db, objetivo, opciones) => huellaDeSku(db, objetivo.id, opciones?.bloquear),

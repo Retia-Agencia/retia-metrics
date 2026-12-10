@@ -300,6 +300,8 @@ Lo que los guardianes exigen y se olvida (PR #115 cayó en todos, 1-dic):
    `creados` es obligatorio: `sinCreados` si la acción solo edita, mueve o anula; si abre filas, la función de `lib/` devuelve el id
    (si no lo devolvía, se le agrega) y `creados` lo toma de lo que `aplicar` devolvió (`AccionMcp<E, R>`, sin casts). Un tipo
    nuevo de registro se agrega a `TIPOS_DE_CREADO`.
+   `detalle.resumen` es obligatorio en todo retorno de `revisar` (el compilador lo exige) y debe nombrar cada valor que se
+   guarda, con nombres y no ids: es lo que la persona lee en `texto_para_la_persona` antes de confirmar.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero.
 3. `ejemplo` usa `00000000-0000-4000-8000-000000000000` como `deal_id`: lo exige `tests/mcp-acciones-alcance.test.ts`,

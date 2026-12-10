@@ -184,6 +184,7 @@ describe("acción MCP reasignar_deal", () => {
       antes: { dueno: { id: closerId, nombre: "Closer anterior" }, etapa: "agendado" },
       despues: { dueno: { id: nuevoDuenoId, nombre: "Closer nuevo" }, etapa: "agendado" },
       detalle: {
+        resumen: "reasignar el deal, dueño: Closer anterior → Closer nuevo",
         llamada_pendiente: {
           id: llamada.id,
           cita_en: "2026-11-20T14:00:00.000Z",

@@ -7,7 +7,9 @@ import {
   huellaDeAccionDealConCamposDeCobro,
 } from "@/lib/deals/estado-para-accion";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
+import { fecha } from "@/lib/format";
 import { ensayar } from "./ensayo";
+import { entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
@@ -61,8 +63,12 @@ export const editarAcuerdoDePagoMcp: AccionMcp<typeof argumentos> = {
     const antes = deal && campos
       ? { etapa: deal.etapa, acuerdo_pago: campos.acuerdoPago, fecha_limite_pago: campos.fechaLimitePago }
       : null;
+    const resumen = unir([
+      objetivo.acuerdoPago !== undefined && `acuerdo de pago: ${campos?.acuerdoPago ? entreComillas(campos.acuerdoPago) : "sin acuerdo"} → ${objetivo.acuerdoPago ? entreComillas(objetivo.acuerdoPago) : "sin acuerdo"}`,
+      objetivo.fechaLimitePago !== undefined && `fecha límite de pago: ${campos?.fechaLimitePago ? fecha(campos.fechaLimitePago) : "sin fecha"} → ${objetivo.fechaLimitePago ? fecha(objetivo.fechaLimitePago) : "sin fecha"}`,
+    ]);
     if (objetivo.acuerdoPago === undefined && objetivo.fechaLimitePago === undefined) {
-      return { antes, despues: null, sePuedeAplicar: false, razon: "Indica el acuerdo de pago o la fecha límite." };
+      return { antes, despues: null, sePuedeAplicar: false, razon: "Indica el acuerdo de pago o la fecha límite.", detalle: { resumen: "editar el acuerdo de pago" } };
     }
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
     return {
@@ -72,6 +78,7 @@ export const editarAcuerdoDePagoMcp: AccionMcp<typeof argumentos> = {
         : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
+      detalle: { resumen },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDealConCamposDeCobro(db, objetivo.id, opciones),

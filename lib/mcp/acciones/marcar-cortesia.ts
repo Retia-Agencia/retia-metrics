@@ -3,7 +3,9 @@ import { esAdministrador } from "@/lib/auth/roles";
 import { exigirDealVisible } from "@/lib/deals/alcance";
 import { marcarCortesia } from "@/lib/deals/cortesia";
 import { estadoParaAccionDeal, huellaDeAccionAbonos } from "@/lib/deals/estado-para-accion";
+import { monto } from "@/lib/format";
 import { ensayar } from "./ensayo";
+import { cambioDeEtapa, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
@@ -39,7 +41,10 @@ export const marcarCortesiaMcp: AccionMcp<typeof argumentos> = {
         : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { aviso: "No se deshace desde el MCP; la app lo deshace desde el historial del deal." },
+      detalle: {
+        resumen: unir([`marcar la venta como cortesía (sin cobro, valor vendido ${monto(0, "USD")})`, prueba.ok && antes && cambioDeEtapa(antes.etapa, prueba.resultado?.etapa)]),
+        aviso: "No se deshace desde el MCP; la app lo deshace desde el historial del deal.",
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionAbonos(db, objetivo.id, opciones),

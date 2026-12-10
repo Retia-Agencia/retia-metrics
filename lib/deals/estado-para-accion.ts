@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
-import { abonos, calls, dealEtapaHistorial, deals, leads } from "@/lib/db/schema";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { abonos, calls, dealEtapaHistorial, dealLineas, deals, leads, motivos, plataformasPago, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
@@ -160,4 +160,26 @@ export async function huellaDeAccionAbonos(
     abonado: saldo?.abonado ?? null,
     abonos: filas.map((fila) => fila.id).sort(),
   });
+}
+
+/**
+ * Los nombres que la vista previa de una acción dice en lugar de los ids que recibe: plataforma de pago, motivo, SKU y la
+ * línea (por el código de su SKU). Un id que no existe no sale en el mapa; quien arma la frase omite ese dato, nunca escribe el id.
+ */
+export async function nombresDeCatalogosParaAccion(
+  db: Db,
+  ids: { plataformas?: readonly (string | null | undefined)[]; motivos?: readonly (string | null | undefined)[]; skus?: readonly (string | null | undefined)[]; lineas?: readonly (string | null | undefined)[] },
+) {
+  const limpios = (lista: readonly (string | null | undefined)[] = []) => [...new Set(lista.filter((id): id is string => !!id))];
+  const [pPlataformas, pMotivos, pSkus, pLineas] = [limpios(ids.plataformas), limpios(ids.motivos), limpios(ids.skus), limpios(ids.lineas)];
+  const [filasPlataformas, filasMotivos, filasSkus, filasLineas] = await Promise.all([
+    pPlataformas.length ? db.select({ id: plataformasPago.id, nombre: plataformasPago.nombre }).from(plataformasPago).where(inArray(plataformasPago.id, pPlataformas)) : [],
+    pMotivos.length ? db.select({ id: motivos.id, nombre: motivos.nombre }).from(motivos).where(inArray(motivos.id, pMotivos)) : [],
+    pSkus.length ? db.select({ id: skus.id, nombre: skus.codigo }).from(skus).where(inArray(skus.id, pSkus)) : [],
+    pLineas.length
+      ? db.select({ id: dealLineas.id, nombre: skus.codigo }).from(dealLineas).innerJoin(skus, eq(skus.id, dealLineas.skuId)).where(inArray(dealLineas.id, pLineas))
+      : [],
+  ]);
+  const mapa = (filas: { id: string; nombre: string }[]) => new Map(filas.map((fila) => [fila.id, fila.nombre]));
+  return { plataformas: mapa(filasPlataformas), motivos: mapa(filasMotivos), skus: mapa(filasSkus), lineas: mapa(filasLineas) };
 }

@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { editarDeal, esquemaEditarDeal } from "@/lib/deals/editar-deal";
-import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
+import { estadoParaAccionDeal, huellaDeAccionDeal, nombresDeCatalogosParaAccion } from "@/lib/deals/estado-para-accion";
+import { monto } from "@/lib/format";
 import { lineaConCupoVigente } from "@/lib/deals/lineas";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
+import { entreComillas, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -65,15 +67,23 @@ export const editarDealMcp: AccionMcp<typeof argumentos> = {
   }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
-    const [antes, descuentoAntes] = await Promise.all([
+    const [antes, descuentoAntes, nombres] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
       descuentoDeLaVenta(db, objetivo.id),
+      nombresDeCatalogosParaAccion(db, { motivos: [objetivo.motivoId] }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       ...(await ejecutar(tx, actor, objetivo)),
       descuento: await descuentoDeLaVenta(tx, objetivo.id),
     }));
     const sinCambios = prueba.ok && !prueba.resultado.hubo;
+    const descuentoCambia = objetivo.descuentoUsd !== undefined && objetivo.descuentoUsd !== descuentoAntes;
+    const resumen = sinCambios ? "editar el deal: sin cambios" : unir([
+      "editar el deal",
+      descuentoCambia && `descuento: ${descuentoAntes == null ? "sin descuento registrado" : monto(descuentoAntes, "USD")} → ${monto(objetivo.descuentoUsd as number, "USD")}`,
+      objetivo.motivoCambioVenta && `motivo del cambio: ${entreComillas(objetivo.motivoCambioVenta)}`,
+      objetivo.motivoId && nombres.motivos.get(objetivo.motivoId) && `motivo: ${nombres.motivos.get(objetivo.motivoId)}`,
+    ], ", ");
     return {
       antes: antes ? { etapa: antes.etapa, descuento_usd: descuentoAntes } : null,
       despues: prueba.ok
@@ -81,6 +91,7 @@ export const editarDealMcp: AccionMcp<typeof argumentos> = {
         : null,
       sePuedeAplicar: prueba.ok && !sinCambios,
       razon: prueba.ok ? (sinCambios ? "No hay nada que cambiar: los datos ya son esos." : null) : prueba.razon,
+      detalle: { resumen },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),

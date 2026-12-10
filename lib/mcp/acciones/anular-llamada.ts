@@ -8,6 +8,8 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
+import { entreComillas, laLlamada, unir } from "./resumen";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -82,7 +84,13 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
       } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { aviso: "Una anulación no se puede deshacer." },
+      detalle: {
+        resumen: unir([
+          `anular ${laLlamada(llamada?.fechaAgenda)}${llamada ? ` (resultado actual: ${ETIQUETA_DE_RESULTADO[llamada.resultado]})` : ""}`,
+          `motivo: ${entreComillas(objetivo.motivo)}`,
+        ]),
+        aviso: "Una anulación no se puede deshacer.",
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionLlamada(

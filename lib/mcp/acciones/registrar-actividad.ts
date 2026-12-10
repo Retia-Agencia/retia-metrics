@@ -3,6 +3,7 @@ import { esquemaActividad, registrarActividad } from "@/lib/deals/actividades";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
+import { entreComillas } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -58,6 +59,7 @@ export const registrarActividadMcp: AccionMcp<typeof argumentos, Awaited<ReturnT
         : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
+      detalle: { resumen: `registrar ${objetivo.tipo === "contacto" ? "contacto" : "nota"}${objetivo.canal ? ` por ${objetivo.canal}` : ""}: ${entreComillas(objetivo.nota)}` },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionDeal(db, objetivo.id, opciones),
