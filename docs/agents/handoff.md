@@ -33,6 +33,11 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
   con la marca: entra por Students y el nombre abre la persona. Los avisos de pendientes por WhatsApp salen también para quien
   tiene la marca; Alejo y Dani la tienen pero sin número en Ajustes › Usuarios, así que no les llegan.
 
+- **Filtros del Hub y de las listas (ADR 0155 y 0156, 10-dic):** el Hub abre sin cohorte, los filtros aceptan varias y la fecha de
+  Calls es el día de la cita. Citas, realizadas, ventas y caja cuadraron con la base del 1-nov al 9-dic en los tres programas.
+- **Datos por corregir, no cálculos (10-dic):** hay muchas citas pasadas sin resultado; hasta que las closers las marquen, las
+  realizadas salen cortas. Queda un posible abono doble en Comunicarte, que confirma quien lo registró.
+
 ## Frentes abiertos
 
 | Frente | Dónde está | Qué sigue |
@@ -40,7 +45,8 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | S-12 y luego el paso 14. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive) |
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
-| Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 32 abiertos; el estado está en cada archivo |
+| Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 33 abiertos; el estado está en cada archivo |
+| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) | Se prueban las dos alternativas: SQL en el MCP para todos los roles, y llave propia con skill para gerencia. Empieza por el registro por columna; D1 a D3 antes de escribir |
 
 ## Con fecha
 

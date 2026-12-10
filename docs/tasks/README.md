@@ -31,6 +31,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 526 | [Cero consultas repetidas, y cada pantalla lo más rápida posible](./526-cero-duplicacion-y-todo-rapido.md) |
 | 528 | [Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo](./528-mcp-lecturas-sin-fuerza-bruta.md) |
 | 533 | [Deals carga por columna y monta solo lo visible](./533-deals-carga-por-columna.md) |
+| 538 | [Consultar y corregir el CRM con la libertad de una conexión directa](./538-el-mcp-tan-libre-como-la-base.md) |
 | 443 | [El navegador recibe solo lo que la pantalla usa](./443-peso-del-cliente.md) |
 | 444 | [Lo que casi no cambia se lee de caché, con dueño e invalidación](./444-cache-de-lo-que-casi-no-cambia.md) |
 
