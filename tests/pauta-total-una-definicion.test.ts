@@ -92,7 +92,7 @@ describe("Total de Pauta: una sola definición para la pantalla y el MCP (D-13)"
     const sinFiltro = await resolverContextoDeVista(entrada, db);
     expect(sinFiltro.filtroDeCohorte.elegida?.id).toBe(c1);
     expect(cohorteDeLaPauta(sinFiltro)).toBeNull();
-    const conFiltro = await resolverContextoDeVista({ ...entrada, filtroDeCohorte: {} }, db);
+    const conFiltro = await resolverContextoDeVista({ ...entrada, filtroDeCohorte: { parametro: c1 } }, db);
     expect(cohorteDeLaPauta(conFiltro)).toBe(c1);
   });
 });

@@ -5,6 +5,7 @@ import type { EtapaDeal } from "@/lib/deals/etapas";
 import { etapaVendida } from "@/lib/queries/metricas-filtros";
 import { hoyEnBogota } from "@/lib/format";
 import { carteraVencida } from "@/lib/queries/cartera";
+import { lineaDelFiltro } from "@/lib/queries/filtros-de-sku";
 import { saldosDeDeals, type SaldoDeDeal } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
 
@@ -48,9 +49,7 @@ export function lineaVendidaCasaFiltro(
   filtro: FiltroSkuStudents,
 ): boolean {
   return linea.estado === "vendida"
-    && (!filtro.cicloId || linea.cicloId === filtro.cicloId)
-    && (!filtro.nombreSku || linea.skuSlug === filtro.nombreSku)
-    && (!filtro.skuId || linea.skuId === filtro.skuId);
+    && lineaDelFiltro(linea, { cohorteId: filtro.cicloId, nombreDeSku: filtro.nombreSku, skuId: filtro.skuId });
 }
 
 export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSkuStudents = {}): Promise<Estudiante[]> {

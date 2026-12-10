@@ -27,6 +27,7 @@ import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { leerSeriesDeDinero } from "@/lib/queries/series-dinero";
 import {
   armarVistaDelDashboard,
+  cohorteDeLaPauta,
   type ContextoDeVista,
   type EntradaDeVista,
   type VistaDelDashboard,
@@ -109,6 +110,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
         a: { rango: contexto.periodo.a, cohorteId: contexto.filtroDeCohorte.cohorteId },
         b: contexto.periodo.b ? { rango: contexto.periodo.b, cohorteId: contexto.filtroDeCohorte.cohorteIdDeB } : null,
         claveCloser: contexto.claveCloser,
+        ...contexto.filtrosDeSku,
         hoy,
       }, db)
     : undefined;
@@ -141,7 +143,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       : undefined,
     seccion === "comercial" && !sinActividad
       ? detallesDeOperacion(
-          { programId: programa.id, slug, hoy, periodo: vista.periodo, cohorteId, origen },
+          { programId: programa.id, slug, hoy, periodo: vista.periodo, cohorteId, ...vista.filtrosDeSku, origen },
           comparativoClaves,
           db,
         )
@@ -172,7 +174,8 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     const evidencia = veEquipo && !sinActividad ? Object.fromEntries(await Promise.all(
       (["agendas", "shows", "cierres", "citas_sin_marcar", "grupo_citas", "grupo_shows", "grupo_pendientes"] as const).map(async (metrica) => {
         const [lista] = await listaDeMetrica(metrica, {
-          programId: programa.id, hoy, rango: vista.periodo.a, claveCloser: vista.claveCloser, cohorteId, ahora: ahoraDeVista,
+          programId: programa.id, hoy, rango: vista.periodo.a, claveCloser: vista.claveCloser, cohorteId,
+          ...vista.filtrosDeSku, ahora: ahoraDeVista,
         }, 1, db);
         return [metrica, lista.filas.slice(0, 5).map((fila) => [fila.persona?.nombre ?? "Sin nombre", fechaCorta(fila.fecha)])] as const;
       }),
@@ -200,6 +203,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       (["contratado", "caja"] as const).map(async (metrica) => {
         const [lista] = await listaDeMetrica(metrica, {
           programId: programa.id, hoy, rango: vista.periodo.a, claveCloser: vista.claveCloser, cohorteId,
+          ...vista.filtrosDeSku,
         }, 1, db);
         return [metrica, lista.filas.slice(0, 5).map((fila) => [
           fila.persona?.nombre ?? "Sin nombre", fechaCorta(fila.fecha),
@@ -214,7 +218,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     // Comisión por closer línea por línea (527): solo quien la audita, decidido aquí y no en la pantalla; el paid
     // trafficker ve Dinero pero no recibe estos datos. Misma clave que `comisionesPorCloser` de la vista: no relee.
     const auditoriaDeComision = auditaComision(rol) && !sinActividad
-      ? (await lineasDeComisionPorCloser({ programId: programa.id, rango: vista.periodo.a, cohorteId }, db))
+      ? (await lineasDeComisionPorCloser({ programId: programa.id, rango: vista.periodo.a, cohorteId, ...vista.filtrosDeSku }, db))
         .filter((closer) => vista.claveCloser === null || closer.userId === vista.claveCloser)
         .map((closer) => ({ ...closer, ...comisionDeCloser(closer) }))
       : undefined;
@@ -252,7 +256,7 @@ async function cargarVistaComercial(
   const metricas = ["embudo_comercial_creados", "embudo_comercial_agendaron", "embudo_comercial_shows", "embudo_comercial_compraron"] as const;
   const [pasos, detallesEmbudo, escalera] = await Promise.all([
     cargarEmbudoComercial(
-      db, { programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser, cohorteId },
+      db, { programId: programa.id, rango: vista.periodo.a, claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku },
       filtroDeOrigen, filtroDeArea,
     ),
     Promise.all(metricas.map((metrica) => detalleDeCifra(
@@ -303,6 +307,7 @@ async function cargarDatosDePauta(db: Db, entrada: EntradaDeDatosDelHubDelProgra
   const corte = entrada.corte ?? null;
   // Canal › Meta es todo el gasto y todos los registros de Paid: el ROAS lo lee sin corte (solo cambia el rótulo).
   const corteDeRoas = corteSinElCanalMeta(corte);
+  const cohorteId = cohorteDeLaPauta(contexto);
   const ahora = new Date();
   const [ultimaSincronizacion] = await db
     .select({ inicio: pautaSincronizaciones.inicio })
@@ -313,7 +318,7 @@ async function cargarDatosDePauta(db: Db, entrada: EntradaDeDatosDelHubDelProgra
 
   if (vista === "resultados") {
     const [{ roas, proyeccion }, objetivosDeLaCohorte] = await Promise.all([
-      roasConProyeccion(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy, ahora, corte: corteDeRoas }),
+      roasConProyeccion(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy, ahora, cohorteId, corte: corteDeRoas }),
       contexto.filtroDeCohorte.elegida?.id
         ? objetivosDeCohortes(db, [contexto.filtroDeCohorte.elegida.id])
         : Promise.resolve([]),
@@ -322,13 +327,14 @@ async function cargarDatosDePauta(db: Db, entrada: EntradaDeDatosDelHubDelProgra
   }
 
   const [roas, vistaOrigen, formulario, porPregunta] = await Promise.all([
-    cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora, null, corteDeRoas),
+    cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora, cohorteId, corteDeRoas),
     origenDelPrograma(db, { programId: programa.id, rango: contexto.seleccion.rango, hoy }),
     embudoDelFormulario(db, { programId: programa.id, rango: contexto.seleccion.rango }),
     embudoPorPregunta(db, programa.id),
   ]);
-  // «¿Qué llega sin origen?» no sigue «Ver solo»: con corte lee además el ROAS de todo el programa.
-  const roasDelDiagnostico = corteDeRoas ? await cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora) : roas;
+  // «¿Qué llega sin origen?» no sigue «Ver solo» ni la cohorte (un registro sin deal no tiene ninguna): con alguno de
+  // los dos lee además el ROAS de todo el programa.
+  const roasDelDiagnostico = corteDeRoas || cohorteId ? await cargarRoasDePauta(db, programa.id, contexto.seleccion.rango, hoy, ahora) : roas;
   return { seccion: "pauta", vista, ahora, ultimaSincronizacion, roas, roasDelDiagnostico, vistaOrigen, formulario, porPregunta } as const;
 }
 

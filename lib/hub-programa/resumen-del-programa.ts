@@ -70,23 +70,28 @@ export function escaleraDeLaVista(
     claveCloser: vista.claveCloser,
     cohorteId: vista.filtroDeCohorte.cohorteId,
     cohorteIdDeB: vista.filtroDeCohorte.cohorteIdDeB,
+    ...vista.filtrosDeSku,
     origen,
     conEquipo,
   }, db);
 }
 
-/** El ROAS de Pauta y su proyección. Con corte («Ver solo») las tasas de la proyección son las del programa. */
+/**
+ * El ROAS de Pauta y su proyección, con la cohorte que filtra la vista (la misma de la tabla, ADR 0155). Con corte («Ver
+ * solo») las tasas de la proyección son las del programa.
+ */
 export async function roasConProyeccion(
   db: Db,
-  { programId, rango, hoy, ahora, corte }: {
+  { programId, rango, hoy, ahora, cohorteId, corte }: {
     programId: string;
     rango: Rango;
     hoy: string;
     ahora: Date;
+    cohorteId: string | null;
     corte: CortePauta | null;
   },
 ) {
-  const roas = await cargarRoasDePauta(db, programId, rango, hoy, ahora, null, corte);
+  const roas = await cargarRoasDePauta(db, programId, rango, hoy, ahora, cohorteId, corte);
   const proyeccion = await calcularProyeccionDeRoas(db, { programId, rango, hoy, ahora, vista: roas, tasasDelPrograma: corte !== null });
   return { roas, proyeccion };
 }
@@ -123,7 +128,7 @@ export async function resumenDelPrograma(
     escaleraDeLaVista(db, { programa, vista, hoy, origen, conEquipo: veEquipoComercial(rol) }),
     leerProyeccion({ programId: programa.id, hoy, ahora, ventanaDiasHabiles: ventanaRitmoDeUrl(undefined) }, db),
     leerCumplimientoDeCohorte(programa.id, cohorteDePauta, hoy, db),
-    roasConProyeccion(db, { programId: programa.id, rango: vista.periodo.a, hoy, ahora, corte: null }),
+    roasConProyeccion(db, { programId: programa.id, rango: vista.periodo.a, hoy, ahora, cohorteId: cohorteDeLaPauta(contextoDeVista), corte: null }),
     lecturasComercialesDelPeriodo(db, { programId: programa.id, vista, ahora }),
     // El desglose de la cohorte activa de `norte.cohorte`, de la misma lectura que la tarjeta del Hub.
     vista.cohorte ? leerDesglosePorSku(vista.cohorte.cohorteId, hoy, db) : Promise.resolve(null),

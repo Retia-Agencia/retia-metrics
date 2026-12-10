@@ -1205,7 +1205,7 @@ function rangosDeFecha(f: FiltrosDeEntradaKanban): Partial<Record<CampoDeFechaDe
  * otra vez `tableroKanban` al armar esas tarjetas; con la memoria, la segunda vez no vuelve a la base.
  */
 function cerradosDelTablero(db: Db, programId: string, rango: { desde: string; hasta: string }) {
-  return unaVezPorSolicitud(db, claveDe("tablero:cerrados", programId, rango), () => cerradosEn(db, programId, rango));
+  return unaVezPorSolicitud(db, claveDe("tablero:cerrados", programId, rango), () => cerradosEn(db, { programId }, rango));
 }
 
 function llamadasDelTablero(db: Db, programId: string, rango: { desde: string; hasta: string }) {

@@ -20,7 +20,7 @@ import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
 export function contextoDeCifras(vista: VistaDelDashboard, programa: string, hoy: string) {
   return {
     programa,
-    cohorte: vista.filtroDeCohorte.elegida?.codigo ?? null,
+    cohorte: vista.filtroDeCohorte.codigo,
     rango: vista.periodo.a,
     hoy,
     closer: vista.closers.find((closer) => closer.id === vista.claveCloser)?.label ?? null,
