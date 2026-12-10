@@ -42,6 +42,7 @@ import {
 } from "@/lib/queries/vista-metrica";
 import type { VentanaRitmo } from "@/lib/queries/proyeccion";
 import { escaleraDeLaVista, lecturasComercialesDelPeriodo, roasConProyeccion } from "@/lib/hub-programa/resumen-del-programa";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export type SeccionDelHubDelPrograma = SeccionDelHub;
 
@@ -238,7 +239,7 @@ async function cargarVistaComercial(
     programa: { id: string; slug: string };
     busqueda: Record<string, string | string[] | undefined>;
     vista: VistaDelDashboard;
-    cohorteId: string | null;
+    cohorteId: FiltroDeCohorte;
     origen: string;
     hoy: string;
     veEquipo: boolean;

@@ -101,6 +101,7 @@ describe("página SQL del tablero", () => {
       { nombre: "dueño", filtros: { ownerUserId: dueno1 } },
       { nombre: "cohorte", filtros: { cohorteId: cohorte2 } },
       { nombre: "cohorte todas", filtros: { cohorteId: null } },
+      { nombre: "varias cohortes", filtros: { cohorteId: [cohorte1, cohorte2] } },
       { nombre: "canal", filtros: { canal: "meta|cpc" } },
       { nombre: "calidad", filtros: { leadQuality: "caliente" } },
       { nombre: "antigüedad", filtros: { antiguedadMinima: 12 } },

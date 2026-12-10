@@ -3,7 +3,7 @@ import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { createHash } from "node:crypto";
 import { parsearPeriodoUrl, resolverPeriodo, type PeriodoResuelto } from "@/lib/periodo";
-import { cohorteDelHub, contextoDelFiltro } from "@/lib/queries/cohorte-del-hub";
+import { cohorteDelHub, contextoDelFiltro, parametroDeCohortes } from "@/lib/queries/cohorte-del-hub";
 import {
   desglosesDelResumen,
   listaDeMetrica,
@@ -36,6 +36,7 @@ import type { OrigenEmbudoComercial } from "@/lib/queries/embudo-comercial";
 import { gruposDeCajaPorCloser } from "@/lib/queries/hechos/abono";
 import type { FiltroDeDeals } from "@/lib/queries/metricas-filtros";
 import type { TipoDeCierre, TipoDeCita } from "@/lib/deals/tipo-de-cita";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * Codigo opaco estable de una CLAVE de closer (ticket 167): el sha256 de la
@@ -110,7 +111,7 @@ export function urlDeLista({
   origen: string;
   claveCloser?: string | null;
   moneda?: string;
-  cohorteId?: string | null;
+  cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
   skuId?: string | null;
   /** Solo Ventas con cohorte: las que ocupan un cupo (`?cupo=ocupa`), la lista de Llevamos de «¿Vamos a llegar?». */
@@ -148,7 +149,7 @@ export function urlDeLista({
   }
   if (claveCloser) q.set("closer", codigoDeCloser(claveCloser));
   if (moneda) q.set("moneda", moneda);
-  if (cohorteId) q.set("cohorte", cohorteId);
+  if (cohorteId) q.set("cohorte", parametroDeCohortes(cohorteId)!);
   if (nombreDeSku) q.set("sku_nombre", nombreDeSku);
   if (skuId) q.set("sku", skuId);
   if (soloCupo) q.set("cupo", "ocupa");
@@ -186,7 +187,7 @@ export interface EntradaDeDetalles {
   /** La clave de identidad del closer (ticket 167): `users.id` o `historico:<texto>`. */
   claveCloser: string | null;
   /** El filtro de cohorte del Hub (377): `null` o ausente = todas. Acota la cifra y viaja a su lista. */
-  cohorteId?: string | null;
+  cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
   skuId?: string | null;
   origenDeal?: OrigenEmbudoComercial;
@@ -457,7 +458,7 @@ export interface EntradaDeLista {
   hoy: string;
   codigoCloser?: string;
   moneda?: string;
-  cohorteId?: string | null;
+  cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
   skuId?: string | null;
   /** `?cupo=ocupa`: solo aplica a Ventas con una cohorte aplicada (`FiltrosDeMetrica.soloCupo`). */
@@ -496,12 +497,12 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
   const { programId, hoy, metrica, codigoCloser, moneda, cohorteId, nombreDeSku, skuId, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, pagina } = entrada;
   const seleccion = parsearPeriodoUrl(entrada.busqueda);
   // Un id de cohorte que no es de este programa se ignora: la lista no se filtra (el programa es frontera).
-  const delHub = await cohorteDelHub(db, programId, { parametro: cohorteId ?? undefined, cohorteVieja: seleccion.cohorteVieja });
-  const cohorteAplicada = cohorteId && delHub.cohorte?.id === cohorteId ? cohorteId : null;
+  const delHub = await cohorteDelHub(db, programId, { parametro: parametroDeCohortes(cohorteId) ?? undefined, cohorteVieja: seleccion.cohorteVieja });
+  const cohorteAplicada = cohorteId ? delHub.filtro : null;
   // Sin cohorte aplicada «ocupa un cupo» no tiene ciclo que preguntar: no filtra, y la pantalla no lo anuncia.
   const soloCupo = entrada.soloCupo === true && metrica === "cierres" && cohorteAplicada !== null;
   const contexto = seleccion.preset === "desde_el_inicio" || seleccion.comparaciones?.length
-    ? await contextoDelFiltro(db, programId, delHub.cohorte, hoy)
+    ? await contextoDelFiltro(db, programId, delHub.cohortes, hoy)
     : { inicio: null, anterior: null };
   const resuelto = resolverPeriodo(seleccion, { hoy, inicio: contexto.inicio, anterior: contexto.anterior });
   // `sin_b=1`: el origen no comparaba. Se calla también el aviso de "elige B", que aquí no aplica.

@@ -35,6 +35,7 @@ import { VER_POR_ORIGEN, verPorOrigen, type VerPorOrigen } from "@/lib/pauta/cif
 import { urlConSeccion } from "@/components/layout/pestanas";
 import { ROTULO_DIAGNOSTICO_SIN_CORTE, type CorteResuelto } from "@/lib/pauta/corte-de-pauta";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
+import { cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 type ConfiguracionCrudaDeHoy = NonNullable<Awaited<ReturnType<typeof import("@/lib/queries/configuracion-de-hoy").leerConfiguracionDeHoy>>>;
 
@@ -241,7 +242,7 @@ function SeccionPauta({
   hoy: string;
   busqueda: Record<string, string | string[] | undefined>;
   corte: CorteResuelto | null;
-  cohorteId: string | null;
+  cohorteId: FiltroDeCohorte;
   cohorteCodigo: string | null;
   puedeAbrirLista: boolean;
   /** Las listas de la tabla semanal que la sesión abre: la evidencia de sus celdas. */
@@ -251,7 +252,7 @@ function SeccionPauta({
 }) {
   // La vista de Pauta (420): Resultados o Origen y calidad, con los mismos filtros. Solo corren las consultas de
   // la vista que se ve (197 §5); la proyección del ROAS necesita la vista del ROAS, así que la carga Resultados.
-  const enlaceDePauta = (nivel: NivelPauta, id: string | undefined, paso: PasoPauta, cohorte: string | null) => urlDeLista({
+  const enlaceDePauta = (nivel: NivelPauta, id: string | undefined, paso: PasoPauta, cohorte: FiltroDeCohorte) => urlDeLista({
     slug, metrica: "pauta_meta", periodo: { ...periodo, b: null }, origen, cohorteId: cohorte, pauta: { nivel, id, paso },
   });
   // El diagnóstico «sin origen» es del programa entero: sus listas no llevan ni el corte ni la cohorte.
@@ -325,7 +326,7 @@ function SeccionPauta({
   return (
     <section className="space-y-4" data-vista-de-pauta="calidad">
       <QueTraeVentas contexto={contexto} verPor={verPor} hrefDeVerPor={hrefDeVerPor} enlace={enlaceRoas} hrefEmbudo={hrefEmbudo} tablaDelEmbudo={tablaDelEmbudo}
-        hrefCsv={`/p/${encodeURIComponent(slug)}/hub/pauta-citas.csv?${new URLSearchParams({ periodo: "custom", a_desde: rango.desde, a_hasta: rango.hasta, sin_b: "1", ...(cohorteId ? { cohorte: cohorteId } : {}), ...(corte ? { corte: corte.nivel, corte_id: corte.uuid } : {}) })}`}
+        hrefCsv={`/p/${encodeURIComponent(slug)}/hub/pauta-citas.csv?${new URLSearchParams({ periodo: "custom", a_desde: rango.desde, a_hasta: rango.hasta, sin_b: "1", ...(cohorteId ? { cohorte: cohortesDelFiltro(cohorteId).join(",") } : {}), ...(corte ? { corte: corte.nivel, corte_id: corte.uuid } : {}) })}`}
         canalesDeOrigen={verPor === "canal" ? { canales: canalesConEnlaces(datos.vistaOrigen, slug, periodo, origen), totalEnvios: datos.vistaOrigen.totalEnvios } : undefined} />
       <div className="grid gap-4 xl:grid-cols-2">
         <SinOrigen aviso={corte ? ROTULO_DIAGNOSTICO_SIN_CORTE : undefined} contexto={{ ...contexto, vista: datos.roasDelDiagnostico, corte: null, enlace: puedeAbrirLista ? enlaceSinCorte : undefined }} traza={datos.pantalla.traza} vistaOrigen={datos.vistaOrigen}

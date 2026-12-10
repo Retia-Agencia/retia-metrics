@@ -20,6 +20,7 @@ import { cohorteDeLaPauta } from "@/lib/queries/vista-dashboard";
 import { costoPorAgendaDeVentana } from "@/lib/semaforo/costo-por-agenda";
 import { semaforoDelPrograma, type MetricaSemaforo } from "@/lib/semaforo/semaforo";
 import type { Tramo } from "@/lib/series-pasos";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 /** Más tramos que esto no se piden a Meta uno por uno: la serie de agendas de Meta se omite y la gráfica lo dice. */
 const TRAMOS_MAXIMOS_SEGUN_META = 45;
@@ -60,7 +61,7 @@ export type DatosDeLaPantallaDelHub =
   | (Extract<DatosDePautaBase, { vista: "resultados" }> & { pantalla: LecturasDeResultadosDePauta })
   | (Extract<DatosDePautaBase, { vista: "calidad" }> & { pantalla: LecturasDeCalidadDePauta });
 
-async function agendasSegunMeta(db: Db, args: { programId: string; cohorteId: string | null; corte: EntradaDeDatosDelHubDelPrograma["corte"] }, tramos: readonly Tramo[]): Promise<Array<number | null> | null> {
+async function agendasSegunMeta(db: Db, args: { programId: string; cohorteId: FiltroDeCohorte; corte: EntradaDeDatosDelHubDelPrograma["corte"] }, tramos: readonly Tramo[]): Promise<Array<number | null> | null> {
   if (tramos.length > TRAMOS_MAXIMOS_SEGUN_META) return null;
   const costos = await Promise.all(tramos.map((tramo) => costoPorAgendaDeVentana(db, {
     programId: args.programId, desde: tramo.desde, hasta: tramo.hasta, cohorteId: args.cohorteId, corte: corteSinElCanalMeta(args.corte),
@@ -85,7 +86,7 @@ async function lecturasDeResultados(db: Db, entrada: EntradaDeDatosDelHubDelProg
       programId: programa.id, rango, hoy, cohorteId,
       paso: pasoDeTablaDePauta(busqueda.tabla), porCuenta: busqueda.por_cuenta === "1", corte,
     }),
-    leerCumplimientoDeCohorte(programa.id, cohorteId, hoy, db),
+    leerCumplimientoDeCohorte(programa.id, contexto.filtroDeCohorte.elegida?.id ?? null, hoy, db),
     contexto.periodo.b && config.unidad !== "plata"
       ? (corte ? agenda.agendasPorDiaDelCorte(db, { programId: programa.id, ...contexto.periodo.b, cohorteId, corte })
         : agenda.agendasDePauta(db, { programId: programa.id, rango: contexto.periodo.b, cohorteId }))

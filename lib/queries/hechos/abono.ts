@@ -10,6 +10,7 @@ import { closerDeAbono, filtroCaja } from "@/lib/queries/metricas-filtros";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { filtraPorSku, lineasConFiltro, type FiltroDeSku } from "@/lib/queries/filtros-de-sku";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export type DimensionAbono = "dia" | "semana" | "mes" | "moneda" | "plataforma" | "registrado_por" | "dueno" | "cohorte";
 export type MedidaAbono = "abonos" | "monto";
@@ -55,7 +56,7 @@ export interface FilaAbono {
  */
 export async function gruposDeCajaPorCloser(
   db: Db,
-  opciones: { programId: string; rango: { desde: string; hasta: string }; cohorteId?: string | null; nombreDeSku?: string | null; skuId?: string | null; hoy: string },
+  opciones: { programId: string; rango: { desde: string; hasta: string }; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; hoy: string },
 ) {
   const edad = sql<number>`greatest(0, ${opciones.hoy}::date - (${abonos.fecha})::date)`;
   const bucket = sql<string>`case

@@ -163,6 +163,10 @@ it("la cohorte elegida filtra A y B con su propia cohorte, y su meta es cupos po
   expect(total(serie.a.cuposPorDia)).toBe(1);
   expect(total(serie.b!.cuposPorDia)).toBe(1);
   expect(serie.meta).toMatchObject({ etiqueta: "Meta de SERIE", cupos: 22, usd: 2200 });
+  // Falla si con varias cohortes la línea de meta es la de una sola: las ventas de dos se medirían contra los cupos de una.
+  const deLasDos = await pedir({ a: { rango: { desde: "2026-08-01", hasta: hoy }, cohorteId: [cohortId, otra.id] } });
+  expect(total(deLasDos.a.cuposPorDia)).toBe(2);
+  expect(deLasDos.meta).toMatchObject({ etiqueta: "Meta de ANTES + SERIE", cupos: 32, usd: 2700 });
   // Sin cohorte, la de A no se mezcla con la de B.
   const todas = await pedir({ a: { rango: enB, cohorteId: null } });
   expect(total(todas.a.cuposPorDia)).toBe(1);

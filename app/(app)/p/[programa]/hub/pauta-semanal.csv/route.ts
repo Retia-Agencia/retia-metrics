@@ -11,6 +11,7 @@ import { hoyEnBogota } from "@/lib/format";
 import { csvDePautaSemanal } from "@/lib/pauta/csv-tabla-semanal";
 import { cargarPautaSemanalDelCorte } from "@/lib/pauta/pauta-semanal-del-corte";
 import { pasoDeTablaDePauta } from "@/lib/queries/hechos/pauta-semanal";
+import { cohortesDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 
 export const runtime = "nodejs";
 
@@ -28,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prog
       desde: url.searchParams.get("a_desde"),
       hasta: url.searchParams.get("a_hasta"),
     });
-    const cohorteId = url.searchParams.get("cohorte");
+    const cohorteId = cohortesDeLaUrl(url.searchParams.get("cohorte"));
     const paso = pasoDeTablaDePauta(url.searchParams.get("tabla") ?? undefined);
     const niveles = url.searchParams.getAll("corte");
     const ids = url.searchParams.getAll("corte_id");

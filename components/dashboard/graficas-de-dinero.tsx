@@ -21,6 +21,7 @@ import {
   type ConfigDeGrafica,
   type Tramo,
 } from "@/lib/series-pasos";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 function nombreDeRango(rango: Rango): string {
   const mismoMes = rango.desde.slice(0, 7) === rango.hasta.slice(0, 7);
@@ -87,17 +88,17 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
   const rangoDe = (tramo: Tramo, ventana: VentanaDeDinero) => rangoDelTramo(
     tramo, config, ventana.rango.desde, ventana === b ? saltoB : 0,
   );
-  const enlace = (metrica: "cierres" | "caja", rango: Rango, cohorteId: string | null) => conListas
+  const enlace = (metrica: "cierres" | "caja", rango: Rango, cohorteId: FiltroDeCohorte) => conListas
     ? urlDeLista({ slug, metrica, periodo: { preset: "custom", a: rango, b: null }, origen, claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku })
     : null;
-  const resumen = (metrica: "cierres" | "caja", rango: Rango, cohorteId: string | null) => conListas
+  const resumen = (metrica: "cierres" | "caja", rango: Rango, cohorteId: FiltroDeCohorte) => conListas
     ? { metrica, desde: rango.desde, hasta: rango.hasta, cohorteId, nombreDeSku: vista.filtrosDeSku.nombreDeSku ?? null, claveCloser: vista.claveCloser }
     : null;
 
   const serie = (
     ventana: VentanaDeDinero,
     nombre: string,
-    cohorteId: string | null,
+    cohorteId: FiltroDeCohorte,
     metrica: "cierres" | "caja",
     porDia: ReadonlyMap<string, number>,
     extras: Array<Array<{ etiqueta: string; texto: string }>>,

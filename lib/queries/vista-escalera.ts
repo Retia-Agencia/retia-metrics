@@ -19,6 +19,7 @@ import {
 } from "@/lib/queries/escalera";
 import { desglosesDelResumen, resumenDeDeals } from "@/lib/queries/metricas-con-filas";
 import { nombreDeEtapa, urlDeLista, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
+import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * La tarjeta "Ventas por escalón" del Hub (ticket 320, ADR 0109): la distribución de los deals del
@@ -72,9 +73,9 @@ export interface EntradaDeVistaDeEscalera {
   /** El filtro de closer del Hub; acota la fila principal y la de calidad. */
   claveCloser: string | null;
   /** El filtro de cohorte del Hub (377); `null` = todas. */
-  cohorteId?: string | null;
+  cohorteId?: FiltroDeCohorte;
   /** La cohorte con que se consulta B (la anterior si se compara contra ella). */
-  cohorteIdDeB?: string | null;
+  cohorteIdDeB?: FiltroDeCohorte;
   /** El filtro de SKU del Hub: el mismo en A y en B. */
   nombreDeSku?: string | null;
   skuId?: string | null;

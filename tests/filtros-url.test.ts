@@ -7,6 +7,7 @@ import {
   etiquetasActivas,
   filtroActivo,
   valorDeFiltro,
+  valoresDeFiltro,
   type FiltroDeclarado,
   type LectorDeUrl,
 } from "@/components/filtros/declaracion";
@@ -88,6 +89,21 @@ describe("la barra de lista deriva todo de las declaraciones (ticket 202)", () =
   it("traduce un valor a su etiqueta legible, y cae al valor crudo si no está", () => {
     expect(etiquetaDelValor(deal, "con")).toBe("Con deal");
     expect(etiquetaDelValor(deal, "desconocido")).toBe("desconocido");
+  });
+
+  // falla si el chip de un filtro de varias opciones muestra el valor crudo con comas, o "todas" cuenta como una opción.
+  it("un filtro de varias opciones lee sus valores y une sus etiquetas", () => {
+    const varias: FiltroDeclarado = {
+      tipo: "varias",
+      nombre: "cohorte",
+      etiqueta: "Cohorte",
+      valorTodos: "todas",
+      opciones: [{ value: "a", label: "C3" }, { value: "b", label: "C4" }],
+    };
+    expect(valoresDeFiltro(varias, leerDe("cohorte=a,b"))).toEqual(["a", "b"]);
+    expect(valoresDeFiltro(varias, leerDe("cohorte=todas"))).toEqual([]);
+    expect(valoresDeFiltro(varias, leerDe(""))).toEqual([]);
+    expect(etiquetaDelValor(varias, "a,b")).toBe("C3, C4");
   });
 
   it("sabe si un filtro está activo", () => {

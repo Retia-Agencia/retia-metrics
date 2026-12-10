@@ -21,7 +21,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/lib/db";
 import { cargarDatosDeListaDelHub } from "@/lib/hub-todos/lista/cargar-datos";
 import { COHORTE_ACTIVA, filtrosDeTodos } from "@/lib/hub-todos/filtros";
-import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 
 export const dynamic = "force-dynamic";
 
@@ -79,8 +78,8 @@ export default async function ListaDeTodosPage({ searchParams }: Props) {
       <div className="space-y-6">
         <div className="flex flex-wrap gap-2">
           <Badge variant="secondary">Todos los programas</Badge>
-          {filtros.cohorte !== TODAS_LAS_COHORTES ? (
-            <Badge variant="secondary">Cohorte {filtros.cohorte === COHORTE_ACTIVA ? "activa" : filtros.cohorte}</Badge>
+          {filtros.cohortes.length > 0 ? (
+            <Badge variant="secondary">Cohorte {filtros.cohortes.map((cohorte) => cohorte === COHORTE_ACTIVA ? "activa" : cohorte).join(" + ")}</Badge>
           ) : null}
           {filtros.nombreDeSku ? (
             <Badge variant="secondary">SKU {filtros.opcionesDeSku.find((opcion) => opcion.slug === filtros.nombreDeSku)?.nombre ?? filtros.nombreDeSku}</Badge>

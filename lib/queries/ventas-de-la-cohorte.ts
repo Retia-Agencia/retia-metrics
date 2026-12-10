@@ -6,7 +6,7 @@ import { claveDe, unaVezPorElemento } from "@/lib/db/por-solicitud";
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import { porClaveDeDeal, ventasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { dealEnCiclo, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 import { skusConCupoDelCiclo } from "@/lib/cohortes/del-sku";
 
 /** Sin límite inferior a propósito: lo vendido antes de `fecha_inicio_ventas` cuenta (DA-2). */
@@ -24,7 +24,7 @@ export interface VentaDeLaCohorte {
  */
 export type PedidoDeVentas =
   | { de: "cohorte"; cohorteId: string; hasta: string; claveCloser?: string | null }
-  | { de: "filtro"; programId: string; cohorteId: string | null; hasta: string };
+  | { de: "filtro"; programId: string; cohorteId: FiltroDeCohorte; hasta: string };
 
 function claveDePedido(pedido: PedidoDeVentas): string {
   return pedido.de === "cohorte"
@@ -106,7 +106,7 @@ export async function ventasDeLaCohorte(
 export async function ventasDelFiltro(
   db: Db,
   programId: string,
-  cohorteId: string | null,
+  cohorteId: FiltroDeCohorte,
   hasta: string,
 ): Promise<VentaDeLaCohorte[]> {
   const [ventas] = await ventasDePedidos(db, [{ de: "filtro", programId, cohorteId, hasta }]);

@@ -507,8 +507,9 @@ export interface FiltroDeFecha<C extends string> {
 
 /**
  * Lee el filtro de fecha de una lista desde la URL: `fecha` dice sobre qué campo y el resto son
- * las claves del selector (136). Sin `fecha`, o con un campo que la lista no tiene, no hay
- * filtro: una lista sin parámetros muestra todo, no "Hoy". `hoy` viene de `hoyEnBogota()`.
+ * las claves del selector (136). Con un periodo y sin `fecha` válida (falta, o no es un campo de la
+ * lista) filtra por el primer campo. Sin periodo y sin `fecha` válida no hay filtro: una lista sin
+ * parámetros muestra todo, no "Hoy". `hoy` viene de `hoyEnBogota()`.
  *
  * Las listas no tienen ventana de cohorte: un atajo de cohorte cae a Hoy con su aviso, igual
  * que una URL inválida. Los avisos que hablan de B se callan, porque aquí no hay B.
@@ -518,8 +519,10 @@ export function filtroDeFechaDeLaUrl<C extends string>(
   campos: readonly C[],
   hoy: string,
 ): FiltroDeFecha<C> | null {
-  const campo = url.fecha;
-  if (typeof campo !== "string" || !(campos as readonly string[]).includes(campo)) return null;
+  const pedido = url.fecha;
+  const conPeriodo = ["periodo", "a_desde", "a_hasta", "rango"].some((clave) => url[clave] !== undefined);
+  const campo = typeof pedido === "string" && (campos as readonly string[]).includes(pedido) ? pedido : conPeriodo ? campos[0] : null;
+  if (campo === null || campo === undefined) return null;
   const entrada = parsearPeriodoUrl(url);
   const periodo = resolverPeriodo({ ...entrada, comparaciones: [] }, { hoy });
   const cayoAHoy = periodo.preset !== entrada.preset;
@@ -528,5 +531,19 @@ export function filtroDeFechaDeLaUrl<C extends string>(
   return {
     campo: campo as C,
     periodo: { ...periodo, b: null, comparaciones: [], aviso: entrada.aviso ?? avisoDeCohorte ?? (cayoAHoy ? periodo.aviso : undefined) },
+  };
+}
+
+/** Cómo se lee el filtro de fecha vigente en la línea de filtros activos: el campo y su periodo. `null` si no filtra. */
+export function etiquetaDeFecha(
+  filtro: { campo: string; periodo: PeriodoResuelto } | null,
+  campos: readonly { valor: string; etiqueta: string }[],
+): { etiqueta: string; texto: string } | null {
+  if (!filtro) return null;
+  const { preset, a } = filtro.periodo;
+  const rangoElegido = a.desde === a.hasta ? formatearFecha(a.desde) : `${formatearFecha(a.desde)} a ${formatearFecha(a.hasta)}`;
+  return {
+    etiqueta: campos.find((campo) => campo.valor === filtro.campo)?.etiqueta ?? "Fecha",
+    texto: preset === "custom" ? rangoElegido : atajosDePeriodo[preset],
   };
 }

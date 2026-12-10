@@ -48,5 +48,9 @@ describe("resolución de filtros semánticos", () => {
     expect((await resolverCohorte(db, programId, "Resolver", "nov-26")).id).toBe(cohorteId);
     expect((await resolverCohorte(db, programId, "Resolver", cohorteId)).id).toBe(cohorteId);
     expect((await resolverCohorte(db, programId, "Resolver", "todas")).id).toBeNull();
+    // Falla si el MCP ignora la segunda cohorte de «NOV-26, DIC-26» y responde por una sola sin decirlo.
+    const [otra] = await insertarCiclosDePrueba(db, { programId, codigo: "DIC-26", metaCupos: 10, fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-30", fechaInicioClases: "2027-01-10" });
+    expect(await resolverCohorte(db, programId, "Resolver", "nov-26, DIC-26")).toMatchObject({ id: `${cohorteId},${otra.id}`, nombre: "NOV-26 + DIC-26" });
+    await expect(resolverCohorte(db, programId, "Resolver", "nov-26, ENE-27")).rejects.toThrow(/Opciones:/);
   });
 });

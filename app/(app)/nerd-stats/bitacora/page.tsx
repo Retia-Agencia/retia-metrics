@@ -18,10 +18,12 @@ import { BarraDeLista } from "@/components/filtros/barra-de-lista";
 import type { FiltroDeclarado } from "@/components/filtros/declaracion";
 import { FiltroFechaLista } from "@/components/filtro-fecha-lista";
 import { CLAVES_DE_FECHA_LISTA } from "@/lib/claves-de-fecha-lista";
-import { filtroDeFechaDeLaUrl } from "@/lib/periodo";
+import { etiquetaDeFecha, filtroDeFechaDeLaUrl } from "@/lib/periodo";
 import { hoyEnBogota } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+const CAMPOS_DE_FECHA = [{ valor: "escritura", etiqueta: "Fecha de la escritura" }] as const;
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -81,10 +83,10 @@ export default async function BitacoraPage({ searchParams }: Props) {
           sustantivo={{ singular: "escritura", plural: "escrituras" }}
           filtros={filtrosBitacora}
           compuestosPopover={
-            <FiltroFechaLista campos={[{ valor: "escritura", etiqueta: "Escritura" }]} filtro={filtroDeFecha} />
+            <FiltroFechaLista campos={CAMPOS_DE_FECHA} filtro={filtroDeFecha} />
           }
           clavesCompuestas={CLAVES_DE_FECHA_LISTA}
-          compuestoActivo={Boolean(filtro.desde || filtro.hasta)}
+          compuestoActivo={etiquetaDeFecha(filtroDeFecha, CAMPOS_DE_FECHA)}
         />
 
         <Card>

@@ -6,6 +6,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
 import { enlaceDeDeal, enlaceDeLead } from "@/lib/mcp/enlaces";
 import { salidaDeStudents } from "@/lib/mcp/salidas/students";
+import { parametroDeCohortes } from "@/lib/queries/cohorte-del-hub";
 import { ONBOARDING_STUDENTS, VALORES_ORDEN_STUDENTS } from "@/lib/queries/estudiantes";
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
@@ -15,7 +16,7 @@ import type { Herramienta } from "./tipos";
 
 const entradaStudents = z.object({
   programa: z.string().min(1).max(100).describe("Slug del programa, como lo devuelve programas_visibles."),
-  cohorte: z.string().min(1).max(100).optional().describe("Identificador opaco del ciclo (cohorte) o «todas». Un ciclo que no existe falla con sus opciones."),
+  cohorte: z.string().min(1).max(400).optional().describe("Una o varias cohortes separadas por coma, por su identificador opaco, o «todas». Con varias salen los estudiantes con una línea vendida en alguna. Una cohorte que no existe falla con sus opciones."),
   nombre_sku: z.string().min(1).max(100).optional().describe("Nombre del SKU, por su identificador de texto: junta todos los ciclos de ese SKU."),
   sku: z.string().min(1).max(100).optional().describe("Identificador opaco de un SKU de un ciclo concreto."),
   onboarding: z.enum(ONBOARDING_STUDENTS).optional().describe("si: onboarding hecho. no: onboarding pendiente. Sin valor trae ambos."),
@@ -47,7 +48,9 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
       },
     });
     // La pantalla ignora en silencio un valor que no existe; una herramienta no: sería «todo» o «cero filas» sin explicación.
-    exigirOpcion("cohorte", entrada.cohorte, "todas", datos.filtro.cicloId, datos.ciclos.map((c) => `${c.codigo}: ${c.id}`));
+    for (const id of entrada.cohorte === "todas" ? [] : entrada.cohorte?.split(",") ?? []) {
+      exigirOpcion("cohorte", id, null, datos.ciclos.some((c) => c.id === id) ? id : null, datos.ciclos.map((c) => `${c.codigo}: ${c.id}`));
+    }
     exigirOpcion("sku", entrada.sku, null, datos.filtro.skuId, datos.opcionesSku.flatMap((o) => o.id && o.codigo ? [`${o.codigo}: ${o.id}`] : []));
     exigirOpcion("nombre_sku", entrada.nombre_sku, null, datos.filtro.nombreSku, [...new Set(datos.opcionesSku.flatMap((o) => o.slug ? [o.slug] : []))]);
 
@@ -85,7 +88,7 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
     const estructurado = {
       programa: { nombre: visible.nombre, slug: visible.slug },
       filtros: {
-        cohorte: datos.filtro.cicloId ?? "todas",
+        cohorte: parametroDeCohortes(datos.filtro.cicloId) ?? "todas",
         nombre_sku: datos.filtro.nombreSku ?? null,
         sku: datos.filtro.skuId ?? null,
         onboarding: datos.filtro.onboarded ?? null,

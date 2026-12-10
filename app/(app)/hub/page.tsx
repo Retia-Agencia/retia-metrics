@@ -19,7 +19,7 @@ import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarDatosDeLaPantallaDelHub } from "@/lib/hub-programa/cargar-datos-de-pauta";
 import { cargarDatosDelHubDeTodos, contextosDelHubDeTodos, entradaDelProgramaDeTodos, type DatosDelHubDeTodos } from "@/lib/hub-todos/cargar-datos";
-import { COHORTE_ACTIVA, filtrosDeTodos, type FiltrosDeTodos } from "@/lib/hub-todos/filtros";
+import { COHORTE_ACTIVA, cohortesEnFrase, filtrosDeTodos, type FiltrosDeTodos } from "@/lib/hub-todos/filtros";
 import { totalesDeTodos } from "@/lib/hub-todos/totales";
 import { queryDePeriodo } from "@/lib/hub-todos/navegacion";
 import type { CifraDeMetrica } from "@/lib/metricas/cifra";
@@ -28,7 +28,6 @@ import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, RUTA_HUB_TODOS, ruta
 import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import { sincronizarPautaDesdeElHub } from "@/lib/pauta/dia-en-curso";
-import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { parsearPeriodoUrl, periodoPorDefectoDelHub, resolverPeriodo } from "@/lib/periodo";
 
 export const dynamic = "force-dynamic";
@@ -95,7 +94,6 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
     ? contextos.bases.find(({ programa }) => programa.id === contextos.elegido.id)!.contexto.periodo
     // Solo sin programas tras filtrar, y Objetivos no filtra: aquí la sección nunca es Objetivos.
     : resolverPeriodo(parsearPeriodoUrl(busqueda, { porDefecto: periodoPorDefectoDelHub(seccion === "objetivos" ? "comercial" : seccion, { todos: false }) }), { hoy });
-  const etiqueta = filtros.cohorte === COHORTE_ACTIVA ? "cohorte activa" : `la cohorte ${filtros.cohorte}`;
 
   return (
     <PageShell titulo="Todos los programas" fija>
@@ -113,7 +111,7 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
                 filtraCloser={false}
                 mostrarCohortes={false}
                 cohorte={{
-                  valor: filtros.cohorte,
+                  valor: filtros.cohortes,
                   opciones: [
                     { id: COHORTE_ACTIVA, codigo: "Activa", activa: false },
                     ...filtros.opcionesDeCohorte.map((codigo) => ({ id: codigo, codigo, activa: false })),
@@ -126,7 +124,7 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
           )}
         </div>
         <div className={clasesDeZonaConScroll()}>
-          {sinProgramas ? <p className="text-sm text-muted-foreground">Ningún programa tiene {etiqueta}.</p> : (
+          {sinProgramas ? <p className="text-sm text-muted-foreground">Ningún programa tiene {cohortesEnFrase(filtros.cohortes)}.</p> : (
           <Suspense key={JSON.stringify(busqueda)} fallback={<EsqueletoDelHub />}>
             <Contenido
               rol={rol}
@@ -167,9 +165,7 @@ async function Contenido(p: {
   const parametrosDelPrograma = new URLSearchParams(p.seccion === "objetivos" ? "" : queryDePeriodo(periodo));
   parametrosDelPrograma.set("seccion", p.seccion);
   if (p.seccion !== "objetivos") {
-    parametrosDelPrograma.set("cohorte", p.filtros.cohorte === TODAS_LAS_COHORTES
-      ? TODAS_LAS_COHORTES
-      : p.filtros.cohortePorPrograma.get(detalle.programa.id)!);
+    parametrosDelPrograma.set("cohorte", p.filtros.cohortePorPrograma.get(detalle.programa.id)!);
     if (p.filtros.nombreDeSku) parametrosDelPrograma.set("sku_nombre", p.filtros.nombreDeSku);
   }
   if (p.seccion === "pauta" && texto(p.busqueda.vista)) parametrosDelPrograma.set("vista", texto(p.busqueda.vista)!);
@@ -189,7 +185,7 @@ async function Contenido(p: {
         )}
         <h2 className="text-lg font-semibold">Por programa</h2>
         {p.filtros.excluidos.length > 0 ? (
-          <p className="text-sm text-muted-foreground">Sin {p.filtros.cohorte === COHORTE_ACTIVA ? "cohorte activa" : `la cohorte ${p.filtros.cohorte}`}: {p.filtros.excluidos.map((programa) => programa.nombre).join(", ")}.</p>
+          <p className="text-sm text-muted-foreground">Sin {cohortesEnFrase(p.filtros.cohortes)}: {p.filtros.excluidos.map((programa) => programa.nombre).join(", ")}.</p>
         ) : null}
         <ComparativoPorPrograma programas={tabla.programas} columnas={tabla.columnas} busqueda={p.busqueda} />
       </section>

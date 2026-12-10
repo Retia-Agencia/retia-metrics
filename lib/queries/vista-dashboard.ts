@@ -13,7 +13,7 @@ import {
 } from "@/lib/queries/cohorte-del-hub";
 import { cohortesActivasDeProgramas, type Cohorte } from "@/lib/queries/cohortes";
 import { ventasDePedidos, type PedidoDeVentas } from "@/lib/queries/ventas-de-la-cohorte";
-import { ventanasAnterioresEn } from "@/lib/queries/ventanas-de-cohortes";
+import { filtroDeCohortes, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 import {
   armarVistaDeCohorte,
   cajaRecaudada,
@@ -86,18 +86,18 @@ export interface EntradaDeVista {
 
 /** El filtro de cohorte tal como quedó resuelto: lo que la barra y la línea de texto necesitan. */
 interface FiltroDeCohorteResuelto {
-  /** Lo que filtró las consultas: la cohorte elegida, o `null` con "Todas" o sin filtro. */
-  cohorteId: string | null;
-  /** El código de la cohorte que filtra, o `null` sin filtro: lo que una pantalla puede rotular como «Cohorte». */
+  /** Lo que filtró las consultas: las cohortes elegidas, o `null` con "Todas" o sin filtro. */
+  cohorteId: FiltroDeCohorte;
+  /** Los códigos de las cohortes que filtran («C3 + C4»), o `null` sin filtro: lo que una pantalla puede rotular como «Cohorte». */
   codigo: string | null;
-  /** La que pone las fechas de "Desde el inicio" y los objetivos: la pedida o, sin pedir ninguna, la activa (no filtra). */
+  /** La que pone los objetivos: la pedida (con varias, la más reciente) o, sin pedir ninguna, la activa (no filtra). */
   elegida: { id: string; codigo: string; metaCupos: number; inicioVentas: string | null; cierreVentas: string | null } | null;
   opciones: OpcionDeCohorte[];
   /**
    * La cohorte con que se consulta B: la anterior cuando se compara contra "Cohorte anterior" (C3 contra C2
    * al mismo día hábil de su venta), la misma del filtro en cualquier otra comparación.
    */
-  cohorteIdDeB: string | null;
+  cohorteIdDeB: FiltroDeCohorte;
   /** Las ventas reales de la elegida (o del programa con "Todas"), con su día. */
   ventas: { dealId: string; dia: string }[];
 }
@@ -161,7 +161,7 @@ export interface ContextoDeVista {
   filtrosDeSku: FiltrosDeSku;
   claveCloser: string | null;
   cohorte: VistaDeCohorte | null;
-  cohorteIdDeB: string | null;
+  cohorteIdDeB: FiltroDeCohorte;
   /** Perezoso y memoizado: la consulta solo corre si alguien lo pide (el Hub la pide en la barra de filtros). */
   closers: () => Promise<OpcionDeCloser[]>;
 }
@@ -171,7 +171,7 @@ export interface ContextoDeVista {
  * `elegida` no sirve: sin filtro pedido (el MCP, `?cohorte=todas`) sigue trayendo la cohorte activa y la Pauta salía de
  * otra población que el resto de la respuesta (D-13: Agendadas 258 contra 257, Profit 9.091 contra 8.294).
  */
-export const cohorteDeLaPauta = (contexto: Pick<ContextoDeVista, "filtroDeCohorte">): string | null => contexto.filtroDeCohorte.cohorteId;
+export const cohorteDeLaPauta = (contexto: Pick<ContextoDeVista, "filtroDeCohorte">): FiltroDeCohorte => contexto.filtroDeCohorte.cohorteId;
 
 export async function resolverContextoDeVista(entrada: EntradaDeVista, db: Db = dbDeLaApp): Promise<ContextoDeVista> {
   const [contexto] = await resolverContextosDeVista([entrada], db);
@@ -203,7 +203,7 @@ export async function resolverContextosDeVista(entradas: readonly EntradaDeVista
     return {
       activa: activa ? pedir({ de: "cohorte", cohorteId: activa.id, hasta: entrada.hoy }) : null,
       delCloser: activa && claveCloser != null ? pedir({ de: "cohorte", cohorteId: activa.id, hasta: entrada.hoy, claveCloser }) : null,
-      filtro: pedir({ de: "filtro", programId: entrada.programId, cohorteId: delHub[i].cohorte?.id ?? null, hasta: entrada.hoy }),
+      filtro: pedir({ de: "filtro", programId: entrada.programId, cohorteId: filtroDeCohortes(delHub[i].cohortes.map((c) => c.id)), hasta: entrada.hoy }),
     };
   });
   // Solo sin cohorte elegida "Desde el inicio" mira la vida del programa (`contextoDelFiltro`).
@@ -217,14 +217,13 @@ export async function resolverContextosDeVista(entradas: readonly EntradaDeVista
   return entradas.map((entrada, i) => {
     const activa = activas[i];
     const { activa: deLaActiva, delCloser, filtro } = posiciones[i];
-    const elegida = delHub[i].cohorte;
     const cohorte = activa && deLaActiva !== null
       ? armarVistaDeCohorte(activa, entrada.hoy, ventas[deLaActiva], delCloser === null ? null : ventas[delCloser])
       : null;
     const contexto = armarContextoDelFiltro({
-      cohorte: elegida,
+      cohortes: delHub[i].cohortes,
+      delPrograma: cohortesPorEntrada[i],
       ventas: ventas[filtro],
-      anterior: elegida ? ventanasAnterioresEn(cohortesPorEntrada[i], elegida.id).anterior : null,
       deLaVidaDelPrograma: vidaDe.get(i) ?? null,
     });
     return armarContextoDeVista(entrada, pedidos[i], cohorte, delHub[i], contexto, db);
@@ -256,12 +255,12 @@ function armarContextoDeVista(
   const { programId, hoy } = entrada;
   const claveCloser = entrada.claveCloser ?? null;
   const periodo = resolverPeriodo(pedido, { hoy, inicio: contexto.inicio, anterior: contexto.anterior });
-  const cohorteId = entrada.filtroDeCohorte && delHub.filtra ? delHub.cohorte?.id ?? null : null;
+  const cohorteId = entrada.filtroDeCohorte ? delHub.filtro : null;
   // Sin cohorte pedida, "Cohorte anterior" solo pone las fechas de B: filtrar un lado y el otro no compararía poblaciones distintas.
   const cohorteIdDeB = cohorteId !== null && comparacionesDe(periodo)[0]?.conCohorteAnterior ? contexto.anterior?.id ?? null : cohorteId;
   const filtroDeCohorte: FiltroDeCohorteResuelto = {
     cohorteId,
-    codigo: cohorteId === null ? null : delHub.cohorte?.codigo ?? null,
+    codigo: cohorteId === null ? null : delHub.cohortes.map((c) => c.codigo).reverse().join(" + "),
     cohorteIdDeB,
     elegida: delHub.cohorte
       ? {

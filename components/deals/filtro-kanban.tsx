@@ -8,7 +8,7 @@ import { CLAVES_DE_FECHA_LISTA } from "@/lib/claves-de-fecha-lista";
 import { NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
 import { useFiltrosUrl } from "@/components/filtros/use-filtros-url";
 import { Button } from "@/components/ui/button";
-import type { PeriodoResuelto } from "@/lib/periodo";
+import { etiquetaDeFecha, type PeriodoResuelto } from "@/lib/periodo";
 import type { OpcionCanal, OpcionCatalogo, OrdenKanban } from "@/lib/queries/kanban";
 
 /**
@@ -19,8 +19,8 @@ import type { OpcionCanal, OpcionCatalogo, OrdenKanban } from "@/lib/queries/kan
  * completo, igual que un gerente (ADR 0048). Los ids que van a la URL son opacos (closer,
  * cohorte) o texto de canal; ningún dato personal.
  *
- * El tablero abre con todos los ciclos (ADR 0140). El filtro Ciclo conserva el
- * parámetro `cohorte` y reconoce "todas" en los enlaces existentes.
+ * El tablero abre con todas las cohortes (ADR 0140). El filtro Cohorte admite varias a la vez
+ * (`cohorte=<id>,<id>`) y reconoce "todas" y un solo id en los enlaces existentes.
  */
 
 const ANTIGUEDADES = [
@@ -118,10 +118,10 @@ export function FiltroKanban({
       opciones: leadValues.map((v) => ({ value: v, label: v })),
     },
     {
-      tipo: "select",
+      tipo: "varias",
       nombre: "cohorte",
-      etiqueta: "Ciclo",
-      todos: "Todos los ciclos",
+      etiqueta: "Cohorte",
+      todos: "Todas",
       valorTodos: "todas",
       opciones: ciclos.map((c) => ({ value: c.id, label: c.nombre })),
     },
@@ -176,7 +176,7 @@ export function FiltroKanban({
       filtros={filtros}
       compuestosPopover={<FiltroFechaLista campos={camposDeFecha} filtro={fecha} />}
       clavesCompuestas={CLAVES_DE_FECHA_LISTA}
-      compuestoActivo={fecha != null}
+      compuestoActivo={etiquetaDeFecha(fecha, camposDeFecha)}
       acciones={<SelectorDeVista vista={vista} vistas={vistas} />}
       orden={
         <ControlDeOrden

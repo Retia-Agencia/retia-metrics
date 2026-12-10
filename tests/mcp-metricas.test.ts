@@ -227,6 +227,19 @@ describe("herramientas MCP de métricas", () => {
     expect(consultarMetricaMcp.salida.safeParse(conCohorte.estructurado).success).toBe(true);
   });
 
+  // falla si, sin cohorte, «Desde el inicio» deja de ser el mismo periodo del Hub (arranca en la activa) o «todas» deja de traer la historia completa.
+  it("consultar_metrica desde el inicio: sin cohorte arranca en la activa, con todas en lo primero del programa", async () => {
+    await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C9", metaCupos: 5, fechaInicioVentas: "2026-11-06", fechaCierreVentas: "2099-12-31" });
+    const ventas = async (cohorte?: string) => {
+      const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
+        programa: "programa-a", metrica: "cierres", periodo: "desde_el_inicio", pagina: 1, ...(cohorte ? { cohorte } : {}),
+      });
+      return (salida.estructurado.resumen as { total: number }).total;
+    };
+    // La única venta es del 5-nov, un día antes de que abriera C9.
+    expect([await ventas(), await ventas("todas")]).toEqual([0, 1]);
+  });
+
   it("consultar_metrica aplica los filtros de origen igual que la función de página", async () => {
     const busqueda = { periodo: "custom", a_desde: RANGO.desde, a_hasta: RANGO.hasta, comparar: "no" };
     const pagina = await vistaDeLista({

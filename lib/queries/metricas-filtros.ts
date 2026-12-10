@@ -18,7 +18,7 @@ import { ETAPAS_EN_ORDEN, ETAPAS_VENDIDAS, type EtapaDeal } from "@/lib/deals/et
 import type { Rango } from "@/lib/queries/dashboard";
 import { diaDeCreacionDelDeal, diaDeEnvio, diaEnBogota } from "@/lib/queries/hechos/fechas";
 import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { dealEnCiclo, type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 import { dealsConLinea, lineasConFiltro } from "@/lib/queries/filtros-de-sku";
 
 /**
@@ -309,11 +309,11 @@ export function citaNiCanceladaNiReagendada() {
 
 /**
  * El filtro de COHORTE del Hub (377): un hecho pertenece a cada ciclo de su deal (`dealEnCiclo`, ADR 0147), sea
- * un abono, una llamada o el deal mismo. Sin cohorte (`null`/ausente, "Todas") no filtra. Es la UNICA
+ * un abono, una llamada o el deal mismo; con varias cohortes basta con estar en una. Sin cohorte (`null`/ausente, "Todas") no filtra. Es la UNICA
  * respuesta a "¿este hecho es de la cohorte C?": cifra, resumen y lista la importan de aquí. Un hecho sin
  * deal (una llamada suelta) no es de ninguna cohorte, así que con una cohorte elegida no cuenta.
  */
-function dealsDeLaCohorte(db: Db, programId: string, cohorteId: string) {
+function dealsDeLaCohorte(db: Db, programId: string, cohorteId: NonNullable<FiltroDeCohorte>) {
   return db
     .select({ id: deals.id })
     .from(deals)
@@ -329,9 +329,9 @@ function dealsDeLaCohorte(db: Db, programId: string, cohorteId: string) {
 export function dealsConSku(
   db: Db,
   programId: string,
-  { nombreDeSku, skuId, cohorteId, soloCupo }: { nombreDeSku?: string | null; skuId?: string | null; cohorteId?: string | null; soloCupo?: boolean },
+  { nombreDeSku, skuId, cohorteId, soloCupo }: { nombreDeSku?: string | null; skuId?: string | null; cohorteId?: FiltroDeCohorte; soloCupo?: boolean },
 ) {
-  return dealsConLinea(db, programId, { nombresDeSku: [nombreDeSku], skuIds: [skuId], cohorteIds: [cohorteId], soloCupo });
+  return dealsConLinea(db, programId, { nombresDeSku: [nombreDeSku], skuIds: [skuId], cohorteIds: cohortesDelFiltro(cohorteId), soloCupo });
 }
 
 /** El filtro de SKU de un deal; con la cohorte del alcance, la línea es de ese ciclo (`dealsConSku`). */
@@ -345,7 +345,7 @@ function porSkuDeDeal(alcance: FiltroDeDeals, db: Db) {
  * El filtro de cohorte de un deal: pertenece al ciclo (`dealEnCiclo`, ADR 0147). Con `soloCupo`, solo si ocupa un cupo
  * del ciclo: la pregunta de Llevamos (`ventasDeLaCohorte`), que deja fuera la venta de un SKU sin cupo, como un 1:1.
  */
-export function porCohorteDeDeal(db: Db, cohorteId: string | null | undefined, opciones: { soloCupo?: boolean } = {}) {
+export function porCohorteDeDeal(db: Db, cohorteId: FiltroDeCohorte | undefined, opciones: { soloCupo?: boolean } = {}) {
   return cohorteId ? dealEnCiclo(db, cohorteId, opciones) : undefined;
 }
 
@@ -395,9 +395,9 @@ export function filtroCaja(alcance: Alcance, db: Db) {
 function lineasDelFiltro(
   db: Db,
   programId: string,
-  { cohorteId, nombreDeSku, skuId }: { cohorteId?: string | null; nombreDeSku?: string | null; skuId?: string | null },
+  { cohorteId, nombreDeSku, skuId }: { cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null },
 ) {
-  return lineasConFiltro(db, programId, { cohorteIds: [cohorteId], nombresDeSku: [nombreDeSku], skuIds: [skuId] });
+  return lineasConFiltro(db, programId, { cohorteIds: cohortesDelFiltro(cohorteId), nombresDeSku: [nombreDeSku], skuIds: [skuId] });
 }
 
 export function filtroLlamadas(alcance: Alcance, db: Db) {

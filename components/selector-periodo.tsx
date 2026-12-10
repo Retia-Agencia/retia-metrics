@@ -23,8 +23,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const clavesPeriodo = ["periodo", "a_desde", "a_hasta", "rango", "desde", "hasta"];
 const clavesComparacion = ["comparar", "b_desde", "b_hasta"];
-const FECHA_COMPLETA = /^\d{4}-\d{2}-\d{2}$/;
-const claseInput = "cifra w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+export const FECHA_COMPLETA = /^\d{4}-\d{2}-\d{2}$/;
+export const claseDeInputDeFecha = "cifra w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
 interface SelectorPeriodoProps {
   periodo: PeriodoResuelto;
@@ -34,8 +34,6 @@ interface SelectorPeriodoProps {
    * pantallas pinta las dos juntas.
    */
   partes?: "ambas" | "periodo" | "comparacion";
-  /** Solo el periodo, sin comparación: el de las listas (ticket 141). */
-  soloA?: boolean;
   /** El agregado entre programas no tiene una ventana de cohorte común. */
   mostrarCohortes?: boolean;
   /** Al recibir esta lista, el Hub confirma el borrador antes de cambiar la URL. */
@@ -51,7 +49,7 @@ interface BorradorDePeriodo {
   hasta: string;
 }
 
-export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas", soloA = false, mostrarCohortes = true, atajos: atajosDelHub, variante = "bloque", nombreDelInicio = atajosDePeriodo.desde_el_inicio }: SelectorPeriodoProps) {
+export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas", mostrarCohortes = true, atajos: atajosDelHub, variante = "bloque", nombreDelInicio = atajosDePeriodo.desde_el_inicio }: SelectorPeriodoProps) {
   const searchParams = useSearchParams();
   // Lo pedido sale de la URL con el mismo parser del servidor; lo resuelto, del periodo.
   const pedidos = parsearPeriodoUrl(Object.fromEntries(searchParams.entries())).comparaciones ?? [];
@@ -65,9 +63,9 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
   const atajos = atajosDelHub
     ? atajosDelHub.map((valor) => [valor, nombreDeAtajo(valor)] as const)
     : Object.entries(atajosDePeriodo).filter(([valor]) => {
-        // Los rangos "Últimos N" se estrenan solo en el Hub; las listas conservan su menú.
+        // Los rangos "Últimos N" se estrenan solo en el Hub; el resto de pantallas conserva su menú.
         if (valor.startsWith("ultimos_")) return false;
-        return (mostrarCohortes && !soloA) || valor !== "desde_el_inicio";
+        return mostrarCohortes || valor !== "desde_el_inicio";
       });
   const enHub = atajosDelHub !== undefined;
   const borradorInvalido = borrador.preset === "custom"
@@ -98,11 +96,10 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
 
   function aplicarBorrador() {
     if (borradorInvalido) return;
-    const limpiar = soloA ? [...clavesPeriodo, ...clavesComparacion] : clavesPeriodo;
     if (borrador.preset === "custom") {
-      navegar({ periodo: "custom", a_desde: borrador.desde, a_hasta: borrador.hasta }, limpiar, () => setDialogoPeriodo(false));
+      navegar({ periodo: "custom", a_desde: borrador.desde, a_hasta: borrador.hasta }, clavesPeriodo, () => setDialogoPeriodo(false));
     } else {
-      navegar({ periodo: borrador.preset }, limpiar, () => setDialogoPeriodo(false));
+      navegar({ periodo: borrador.preset }, clavesPeriodo, () => setDialogoPeriodo(false));
     }
   }
 
@@ -130,7 +127,7 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
               if (enHub) {
                 setBorrador((actual) => ({ ...actual, preset: valor as AtajoDePeriodo | "custom" }));
               } else if (valor !== "custom") {
-                navegar({ periodo: valor }, soloA ? [...clavesPeriodo, ...clavesComparacion] : clavesPeriodo, () => setDialogoPeriodo(false));
+                navegar({ periodo: valor }, clavesPeriodo, () => setDialogoPeriodo(false));
               }
             }}
           >
@@ -166,7 +163,7 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
               <legend className="col-span-2 text-sm font-medium">Rango</legend>
               {(["desde", "hasta"] as const).map((extremo) => (
                 <label key={extremo} className="text-sm">{extremo === "desde" ? "Del" : "Al"}
-                  <input className={claseInput} type="date" name={`a_${extremo}`} aria-label={extremo} required
+                  <input className={claseDeInputDeFecha} type="date" name={`a_${extremo}`} aria-label={extremo} required
                     {...(enHub ? { value: extremo === "desde" ? borrador.desde : borrador.hasta, onChange: () => undefined } : { defaultValue: periodo.a[extremo] })} />
                 </label>
               ))}
@@ -176,7 +173,7 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
         </DialogContent>
       </Dialog> : null}
 
-      {!soloA && partes !== "periodo" ? pedidos.map((pedido, i) => {
+      {partes !== "periodo" ? pedidos.map((pedido, i) => {
         const clave = claveDePedido(pedido);
         const rango = resueltas.get(clave);
         const nombre = nombreDePedido(pedido, periodo.preset);
@@ -193,7 +190,7 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
         );
       }) : null}
 
-      {!soloA && partes !== "periodo" && pedidos.length < MAXIMO_DE_COMPARACIONES ? (
+      {partes !== "periodo" && pedidos.length < MAXIMO_DE_COMPARACIONES ? (
         <Dialog open={dialogoComparacion} onOpenChange={setDialogoComparacion}>
           <DialogTrigger
             render={<Button type="button" variant="outline" size={variante === "chip" ? "sm" : "default"} className="aria-expanded:border-ring" />}
@@ -234,7 +231,7 @@ export function SelectorPeriodo({ periodo, anteriorDisponible, partes = "ambas",
                 <legend className="col-span-2 text-sm font-medium">O un rango que elijo</legend>
                 {(["desde", "hasta"] as const).map((extremo) => (
                   <label key={extremo} className="text-sm">{extremo === "desde" ? "Del" : "Al"}
-                    <input className={claseInput} type="date" name={`b_${extremo}`} aria-label={`Comparación ${extremo}`} required />
+                    <input className={claseDeInputDeFecha} type="date" name={`b_${extremo}`} aria-label={`Comparación ${extremo}`} required />
                   </label>
                 ))}
               </fieldset>

@@ -22,5 +22,5 @@ function periodoEnFrase(periodo: PeriodoResuelto): string {
 export function fraseSinActividad(codigoDeLaCohorte: string | null, periodo: PeriodoResuelto, conOtrosFiltros: boolean): string {
   const cuando = periodoEnFrase(periodo);
   if (conOtrosFiltros) return `No hubo actividad ${cuando} con estos filtros. Quita un filtro o elige otro periodo.`;
-  return `${codigoDeLaCohorte ?? "El programa"} no tuvo actividad ${cuando}. Elige otro periodo.`;
+  return `No hubo actividad ${cuando} en ${codigoDeLaCohorte ?? "el programa"}. Elige otro periodo.`;
 }

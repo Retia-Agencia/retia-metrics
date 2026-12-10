@@ -9,10 +9,11 @@ import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
 import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
 import { EVIDENCIA_DE_CELDA_SEMANAL } from "@/lib/pauta/evidencia-de-celda-semanal";
-import { cohorteEsDelPrograma, leerEvidenciaDeCeldaSemanal } from "@/lib/pauta/lista-de-celda-semanal";
+import { cohortesSonDelPrograma, leerEvidenciaDeCeldaSemanal } from "@/lib/pauta/lista-de-celda-semanal";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { capacidadParaMetrica } from "@/lib/queries/metricas-con-filas";
 import type { ClavePautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
+import { esquemaDeFiltroDeCohorte } from "@/lib/queries/cohorte-del-hub";
 
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const claves = Object.keys(EVIDENCIA_DE_CELDA_SEMANAL) as [ClavePautaSemanal, ...ClavePautaSemanal[]];
@@ -21,7 +22,7 @@ const entrada = z.object({
   clave: z.enum(claves),
   desde: dia,
   hasta: dia,
-  cohorteId: z.string().uuid().nullable(),
+  cohorteId: esquemaDeFiltroDeCohorte,
   // El id del corte no siempre es uuid (el canal es «paid», «organico»…): lo valida `resolverCorteDePauta` contra el programa.
   corte: z.object({ nivel: z.string().min(1).max(40), id: z.string().min(1).max(200) }).nullable(),
   origen: z.string().min(1).max(2_000).startsWith("/"),
@@ -45,7 +46,7 @@ export async function evidenciaDeCeldaSemanalAccion(input: EntradaEvidenciaDeCel
     ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programa.id), validado.corte.nivel, validado.corte.id)
     : null;
   if (validado.corte && !corte) throw new AuthorizationError();
-  if (validado.cohorteId && !(await cohorteEsDelPrograma(programa.id, validado.cohorteId))) throw new AuthorizationError();
+  if (validado.cohorteId && !(await cohortesSonDelPrograma(programa.id, validado.cohorteId))) throw new AuthorizationError();
   return leerEvidenciaDeCeldaSemanal({
     programId: programa.id,
     slug: programa.slug,

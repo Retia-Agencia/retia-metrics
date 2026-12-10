@@ -1,4 +1,4 @@
-import { and, eq, min } from "drizzle-orm";
+import { and, asc, eq, inArray, min } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
 import { abonos, cohorts, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -9,8 +9,9 @@ import type { FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { leerMetasDelMes } from "@/lib/queries/metas";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
+import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
 import { metaCuposDelCicloSql } from "@/lib/cohortes/del-sku";
+import { type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 
 /** Lo que pasó cada día de una ventana: el insumo de toda gráfica de Dinero (ticket 370). */
 export interface VentanaDeDinero {
@@ -46,7 +47,7 @@ export interface SeriesDeDinero {
 
 interface VentanaPedida {
   rango: Rango;
-  cohorteId: string | null;
+  cohorteId: FiltroDeCohorte;
 }
 
 /** Lo que A y B comparten: el programa, el closer y el SKU. La cohorte es de cada ventana. */
@@ -97,20 +98,30 @@ async function leerVentana(
 }
 
 /**
- * La meta que acompaña al título (ADR 0106): la de la cohorte cuando hay una elegida, la del mes del
- * extremo final del periodo cuando no. Siempre del programa entero, nunca repartida entre closers.
+ * La meta que acompaña al título (ADR 0106): la de las cohortes elegidas (con varias, la suma), la del mes del
+ * extremo final del periodo cuando no hay ninguna. Siempre del programa entero, nunca repartida entre closers.
  */
 async function leerMeta(
   db: Db,
-  { programId, cohorteId, hasta, hoy }: { programId: string; cohorteId: string | null; hasta: string; hoy: string },
+  { programId, cohorteId, hasta, hoy }: { programId: string; cohorteId: FiltroDeCohorte; hasta: string; hoy: string },
 ): Promise<MetaDeSerie> {
   if (cohorteId) {
-    const [cohorte] = await db.select({ codigo: cohorts.codigo, metaCupos: metaCuposDelCicloSql() })
+    const elegidas = await db.select({ id: cohorts.id, codigo: cohorts.codigo, metaCupos: metaCuposDelCicloSql() })
       .from(cohorts)
-      .where(and(eq(cohorts.id, cohorteId), eq(cohorts.programId, programId)));
-    if (!cohorte) return { etiqueta: "Meta", cupos: null, usd: null };
-    const precioUsd = await precioDeReferenciaDelCiclo(db, cohorteId);
-    return { etiqueta: `Meta de ${cohorte.codigo}`, cupos: cohorte.metaCupos, usd: precioUsd === null ? null : cohorte.metaCupos * precioUsd };
+      .where(and(inArray(cohorts.id, [...cohortesDelFiltro(cohorteId)]), eq(cohorts.programId, programId)))
+      .orderBy(asc(cohorts.codigo));
+    if (elegidas.length === 0) return { etiqueta: "Meta", cupos: null, usd: null };
+    const precios = await preciosDeReferenciaDeCiclos(db, elegidas.map(({ id }) => id));
+    // Sin el precio de una no hay meta en USD de la suma: un parcial se leería como la meta entera.
+    const enUsd = elegidas.map(({ id, metaCupos }) => {
+      const precio = precios.get(id) ?? null;
+      return precio === null ? null : metaCupos * precio;
+    });
+    return {
+      etiqueta: `Meta de ${elegidas.map(({ codigo }) => codigo).join(" + ")}`,
+      cupos: elegidas.reduce((total, { metaCupos }) => total + metaCupos, 0),
+      usd: enUsd.some((usd) => usd === null) ? null : enUsd.reduce<number>((total, usd) => total + (usd ?? 0), 0),
+    };
   }
   const mes = (hasta < hoy ? hasta : hoy).slice(0, 7);
   const metas = await leerMetasDelMes(programId, mes, hoy, db);

@@ -19,7 +19,7 @@ import type { Rango } from "@/lib/queries/dashboard";
 import { razon, razonVacia, type RazonConCobertura } from "@/lib/cobertura";
 import { condicionDeAreaDePauta } from "@/lib/queries/hechos/agenda";
 import { confirmadaAntesDeLaCitaSql } from "@/lib/deals/confirmacion-de-cita";
-import { dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
+import { dealEnCiclo, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * Las tasas del embudo comercial sobre el MISMO grupo de personas (ADR 0079, ticket 187).
@@ -255,7 +255,7 @@ export function tasasDelAlcance(grupo: GrupoDeCitas, claveCloser: string | null 
  */
 async function leerCitasDelGrupo(
   db: Db,
-  { programId, rango, cohorteId, nombreDeSku, skuId, area, corte }: { programId: string; rango: Rango; cohorteId?: string | null; nombreDeSku?: string | null; skuId?: string | null; area?: "paid"; corte?: CortePauta | null },
+  { programId, rango, cohorteId, nombreDeSku, skuId, area, corte }: { programId: string; rango: Rango; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; area?: "paid"; corte?: CortePauta | null },
 ): Promise<CitaParaTasas[]> {
   return unaVezPorSolicitud(db, claveDe("leerCitasDelGrupo", programId, rango.desde, rango.hasta,
     cohorteId ?? null, nombreDeSku ?? null, skuId ?? null, area ?? null, ...(corte ? [corte.nivel, corte.id] : [])), async () => {
@@ -311,7 +311,7 @@ async function leerCitasDelGrupo(
 /** Lectura y cuenta juntas, para quien solo quiere el grupo del rango. */
 export async function grupoDeCitas(
   db: Db,
-  { programId, rango, ahora, cohorteId, nombreDeSku, skuId, area, corte }: { programId: string; rango: Rango; ahora: Date; cohorteId?: string | null; nombreDeSku?: string | null; skuId?: string | null; area?: "paid"; corte?: CortePauta | null },
+  { programId, rango, ahora, cohorteId, nombreDeSku, skuId, area, corte }: { programId: string; rango: Rango; ahora: Date; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; area?: "paid"; corte?: CortePauta | null },
 ): Promise<GrupoDeCitas> {
   const [citas, diasParaMadurar] = await Promise.all([
     leerCitasDelGrupo(db, { programId, rango, cohorteId, nombreDeSku, skuId, area, corte }),
