@@ -36,7 +36,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 542 | [Leer todo con SQL, cada rol en lo suyo](./542-leer-todo-cada-rol-en-lo-suyo.md) |
 | 543 | [Lotes para cualquier acción, y deshacer el lote entero](./543-lotes-para-cualquier-accion.md) |
 | 544 | [`editar_registro`: una acción para las 72 columnas directas](./544-editar-registro.md) |
-| 545 | [Deshacer una anulación](./545-deshacer-una-anulacion.md) |
 | 546 | [Persona, comisión, setter y cita duplicada](./546-correcciones-que-hoy-no-hace-nadie.md) |
 | 547 | [La configuración del programa por el MCP](./547-configuracion-por-el-mcp.md) |
 | 548 | [Media por el MCP, en lote](./548-media-por-el-mcp.md) |
