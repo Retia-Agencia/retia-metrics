@@ -198,9 +198,10 @@ describe("llamadasDelPrograma", () => {
 
   // falla si elegir varias cohortes deja de traer las llamadas de todas (o deja pasar las de una tercera).
   it("con varias cohortes trae las llamadas de cualquiera de ellas y ninguna de otra", async () => {
-    const [c2, c3] = await insertarCiclosDePrueba(db, ["C2", "C3"].map((codigo) => ({
-      programId, codigo, metaCupos: 10, fechaInicioClases: "2026-12-01", fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-11-30",
-    })));
+    const [c2, c3] = await insertarCiclosDePrueba(db, [
+      { programId, codigo: "C2", fechaInicioVentas: "2026-10-31", fechaCierreVentas: "2026-11-30" },
+      { programId, codigo: "C3", fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-31" },
+    ]);
     const llamadaEn = async (cohortId: string, correo: string) => {
       const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: correo, nombre: correo }).returning();
       const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId, etapa: "agendado", ownerUserId: closer }).returning();

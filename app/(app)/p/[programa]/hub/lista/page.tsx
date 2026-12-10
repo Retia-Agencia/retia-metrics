@@ -36,7 +36,7 @@ interface Props {
 export const esquema = z.object({
   metrica: z.enum(METRICAS_DE_LISTA),
   ...camposDeFiltrosDeLista,
-  cohorte: z.unknown().transform(cohortesDeLaUrl),
+  cohorte: z.unknown().optional().transform(cohortesDeLaUrl),
   /** Solo Ventas con cohorte: las que ocupan un cupo (la lista de Llevamos de «¿Vamos a llegar?»). */
   cupo: z.enum(["ocupa"]).optional().catch(undefined),
   pagina: z.string().regex(/^[1-9][0-9]{0,6}$/).transform(Number).pipe(z.number().max(1_000_000)).optional(),
