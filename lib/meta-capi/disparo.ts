@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { abonos, calls, eventosMeta } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { ocurrioSql } from "@/lib/deals/resultados-de-llamada";
 import { credencialesMetaCapi } from "@/lib/integraciones";
 import { medianocheDeBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
@@ -56,7 +57,7 @@ async function primerAbonoDelDeal(tx: Db, dealId: string): Promise<Date | null> 
 async function ultimaAsistenciaDelDeal(tx: Db, dealId: string): Promise<Date | null> {
   const cuando = sql<Date | string | null>`coalesce(${calls.fechaLlamada}, ${calls.fechaAgenda})`;
   const [fila] = await tx.select({ cuando }).from(calls)
-    .where(and(eq(calls.dealId, dealId), eq(calls.resultado, "show"), vigente(calls)))
+    .where(and(eq(calls.dealId, dealId), ocurrioSql(), vigente(calls)))
     .orderBy(sql`${cuando} desc nulls last`).limit(1);
   return fila?.cuando ? new Date(fila.cuando) : null;
 }
