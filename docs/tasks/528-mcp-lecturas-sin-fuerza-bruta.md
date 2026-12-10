@@ -159,6 +159,15 @@ peticiones.
   `submissions.respuestas_utm` (migración 0183): extraerlas al leer costaba 105 de 110 ms. Mismo contenido en los 9.885 envíos.
   (c) `crm_definicion.id_en_arbol` pasa a plpgsql con el mismo cuerpo: en la base local, 3.000 filas bajan de 275 a 56 ms, 0
   distintas. La 0183 va **antes** del deploy. El efecto de (b) y (c) en producción se mide después de aplicarla.
+- **9-dic, producción con la 0183 aplicada y el #288 vivo.** Los mismos cinco `resumen_del_hub` de Comunicarte a la vez: 0,9 a 2,1 s
+  cada uno, contra 2,0 a 3,0 s.
+- **9-dic, ¿aguanta al equipo entero a la vez?** 21 personas (todas menos media) con lo típico de su rol en el mismo instante:
+  62 llamadas por tanda, dos tandas, 0 fallas; la más lenta 6,3 s (`resumen_del_hub`, 2,6 s solo). Corrido desde un solo proceso
+  local con 25 conexiones a producción, así que mide el código y la base, no las instancias de Vercel. La base gastó unos 18 s en 138 llamadas.
+- **9-dic, cada persona contra cada lectura.** Las 23 personas activas, cada herramienta de lectura que ven en cada programa que
+  ven (menos `consultar_metrica`, `consultar_datos`, `definiciones_de_metricas` y `horas_disponibles`), en sesión de solo lectura:
+  743 llamadas, 0 fallas, la salida cumple su esquema. Salió un hueco: `pauta_roas` pedía un id que ninguna herramienta
+  entregaba; desde el #289 lista campañas, conjuntos y anuncios. Media se conecta, pero solo ve `programas_visibles` y `capacidades`.
 - **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge (16-dic). Consulta, solo lectura:
   `select herramienta, count(*), percentile_cont(0.5) within group (order by duracion_ms)::int, percentile_cont(0.95) within
   group (order by duracion_ms)::int, max(consultas) from mcp_llamadas where creado_en > '2026-12-09 06:50:00+00' group by 1;`
