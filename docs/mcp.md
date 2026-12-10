@@ -249,9 +249,12 @@ Los tests corren en el CI.
   `ACCIONES_SIN_PAR_EN_LA_APP` con su razón.
 - `tests/mcp-cobertura-conceptos.test.ts`: cada concepto del registro de métricas abre su lista por `consultar_metrica` o declara por
   dónde se consulta. Si dice «Cifra de resumen_del_hub», `CIFRAS_EN_EL_RESUMEN` apunta a su ruta y el test comprueba que exista.
+- `tests/consultas-por-herramienta-mcp.test.ts`: cuántas consultas a la base hace cada lectura. El tope es exacto: si una herramienta
+  gana o pierde una, el número se cambia en el mismo commit, con su razón.
 
 ## 7. Deuda conocida
 
+- Falta medir con `EXPLAIN` las herramientas de operación a diez veces el volumen actual.
 - `consultar_metrica` usa `closer` como código opaco, un concepto distinto del dueño del deal que filtran las demás. Es candidato a
   renombrarse.
 - Cada hecho se define una vez en SQL, en el esquema `crm_definicion`, y las vistas de `mcp_lectura` solo lo envuelven con el alcance.
