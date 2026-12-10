@@ -10,10 +10,11 @@ import { abreOperacion, type Rol } from "@/lib/auth/roles";
 import { operaEnPrograma } from "@/lib/auth/operacion";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import {
-  buscarParecidos, dealsDeLeads, duenoYEtapa, esquemaParecidosVistos, exigirParecidosVistos, rastroDeParecidos,
+  buscarParecidos, duenoYEtapa, esquemaParecidosVistos, exigirParecidosVistos, rastroDeParecidos,
   type DealDeLead, type Parecido,
 } from "@/lib/leads/parecidos";
 import { buscarPersonaPorCorreoDeAlta, crearPersonaManual } from "@/lib/mutations/personas";
+import { dealAbiertoDe } from "./deal-abierto";
 import { abrirDeal } from "./mover-etapa";
 import type { EtapaDeal } from "./etapas";
 
@@ -101,15 +102,6 @@ export class DealYaAbierto extends ErrorDeApp {
     );
     this.dealId = abre ? deal.dealId : null;
   }
-}
-
-/** Las etapas que liberan el cupo, las mismas del indice `deals_uno_abierto_por_lead_y_programa_idx`. */
-const CERRADAS: EtapaDeal[] = ["ganado_completo", "cierre_perdido"];
-
-/** El deal abierto (no cerrado, no anulado) del lead en el programa, si lo hay. */
-export async function dealAbiertoDe(db: Db, leadId: string, programId: string): Promise<DealDeLead | null> {
-  const deal = (await dealsDeLeads(db, programId, [leadId])).get(leadId);
-  return deal && !CERRADAS.includes(deal.etapa) ? deal : null;
 }
 
 /** El lead al que apuntaría el alta, si ya existe en el programa (por id, o por el correo con el mismo dedup del alta). Para la vista previa del MCP. */

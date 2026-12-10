@@ -13,9 +13,10 @@ import { anularAbono } from "@/lib/deals/abonos";
 import { anularDeal } from "@/lib/deals/anular-deal";
 import { anularActividad } from "@/lib/deals/actividades";
 import { anularLlamada, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
-import { IDENTIDAD_DE_ALTA, REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
+import { REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { restaurarPendienteAlDeshacerLlamadaFallida } from "./reagenda";
+import { agrupar, esAlta, idDelGrupo, type FilaCambio } from "./grupos";
 import { anularLinea } from "@/lib/deals/cambios-de-linea";
 import { recalcularDealPorLineas } from "@/lib/deals/lineas";
 
@@ -30,42 +31,8 @@ export const esquemaDeshacerEvento = z.object({
 export type EntradaDeshacerEvento = z.input<typeof esquemaDeshacerEvento>;
 
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
-type FilaCambio = typeof changeLog.$inferSelect;
 
 type ClasificacionDeGrupo = { tipo: "creacion" } | { tipo: "restaurar" } | { tipo: "no"; razon: string };
-
-const compararTexto = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
-
-export function idDelGrupo(filas: readonly Pick<FilaCambio, "id">[]): string {
-  const id = filas.map((fila) => fila.id).sort(compararTexto)[0];
-  if (!id) throw new Error("Un grupo de cambios no puede estar vacío.");
-  return id;
-}
-
-function claveDeGrupo(fila: Pick<FilaCambio, "tabla" | "registroId" | "detectadoEn" | "userId">): string {
-  return [fila.tabla, fila.registroId ?? "", fila.detectadoEn.toISOString(), fila.userId ?? ""].join("\u0000");
-}
-
-function agrupar(filas: readonly FilaCambio[]): FilaCambio[][] {
-  const grupos = new Map<string, FilaCambio[]>();
-  for (const fila of filas) {
-    const clave = claveDeGrupo(fila);
-    const grupo = grupos.get(clave) ?? [];
-    grupo.push(fila);
-    grupos.set(clave, grupo);
-  }
-  return [...grupos.values()].map((grupo) => grupo.sort((a, b) => compararTexto(a.id, b.id)));
-}
-
-/**
- * ¿Este grupo es el alta del registro? Lo dice su identidad, no que todo estuviera vacío antes: un alta puede traer en la
- * misma transacción una fila con valor anterior (el sobrepago confirmado), y llenar un campo vacío de un registro que creó
- * el sistema es una edición.
- */
-export function esAlta(filas: readonly Pick<FilaCambio, "tabla" | "campo" | "valorAnterior">[]): boolean {
-  return filas.some((fila) => fila.tabla in IDENTIDAD_DE_ALTA
-    && fila.campo === IDENTIDAD_DE_ALTA[fila.tabla as TablaDeshacible] && fila.valorAnterior === null);
-}
 
 function clasificarGrupo(filas: readonly FilaCambio[], razonDinamica: string | null): ClasificacionDeGrupo {
   if (esAlta(filas)) return { tipo: "creacion" };

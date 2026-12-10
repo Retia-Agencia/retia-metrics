@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
-import { crearDealAMano, dealAbiertoDe, DealYaAbierto, ETAPA_DE_ENTRADA, leadDeLaAlta, parecidosDeLaAlta, type ActorDeAlta, type DealCreado, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
+import { dealAbiertoDe } from "@/lib/deals/deal-abierto";
+import { crearDealAMano, DealYaAbierto, ETAPA_DE_ENTRADA, leadDeLaAlta, parecidosDeLaAlta, type ActorDeAlta, type DealCreado, type EntradaDealAMano } from "@/lib/deals/crear-a-mano";
 import type { Db } from "@/lib/db/tipos";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { avisoParaVistaPrevia } from "@/lib/leads/parecidos";
