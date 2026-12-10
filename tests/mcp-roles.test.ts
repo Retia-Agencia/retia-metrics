@@ -142,7 +142,7 @@ describe("MCP por rol y alcance", () => {
     // Un creador de otro programa no filtra a «todo» en silencio: falla, y sus opciones no lo nombran.
     const ajeno = ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "Creadora B", pagina: 1 });
     await expect(ajeno).rejects.toMatchObject({ status: 422, message: expect.stringMatching(/Opciones: Creadora A: \S+\.$/) });
-    const porNombre = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "creadora a", tipo: "reel de prueba", pagina: 1 });
+    const porNombre = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "creadóra a", tipo: "reel de prueba", pagina: 1 });
     expect(porNombre.estructurado.total).toBe(1);
   });
 

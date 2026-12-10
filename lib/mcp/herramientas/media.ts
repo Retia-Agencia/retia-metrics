@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { trabajaContenido } from "@/lib/auth/roles";
+import { sinTildes } from "@/lib/busqueda-sin-tildes";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota, num } from "@/lib/format";
 import { enlaceDeMedia } from "@/lib/mcp/enlaces";
@@ -29,8 +30,8 @@ const entradaMedia = z.object({
 
 /** El id de una opción pedida por nombre o id. La pantalla ignora un valor que no existe; aquí falla: sería «todo» sin explicación. */
 function exigirOpcion(campo: string, pedido: string, opciones: { id: string; nombre: string }[]): string {
-  const buscado = pedido.trim().toLowerCase();
-  const halladas = opciones.filter((opcion) => opcion.id === buscado || opcion.nombre.trim().toLowerCase() === buscado);
+  const buscado = sinTildes(pedido.trim());
+  const halladas = opciones.filter((opcion) => opcion.id === buscado || sinTildes(opcion.nombre.trim()) === buscado);
   if (halladas.length === 1) return halladas[0].id;
   const lista = (halladas.length ? halladas : opciones).map((opcion) => `${opcion.nombre}: ${opcion.id}`).join("; ") || "ninguna";
   throw new ErrorDeApp(halladas.length ? `Hay más de un ${campo} «${pedido}»; pide el id. Opciones: ${lista}.` : `${campo} «${pedido}» no existe en este programa. Opciones: ${lista}.`, 422);
