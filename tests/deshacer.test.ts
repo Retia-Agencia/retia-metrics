@@ -949,6 +949,14 @@ describe("deshacer una anulación", () => {
       await recuperar({ dealId, registroId: duplicadoId });
       return { dealId, registroId };
     }],
+    ["un abono que se registró en reemplazo de otro, cuando ese otro ya volvió", async () => {
+      const { dealId, abonoIds: [reemplazadoId], pagar } = await venta(["700"]);
+      await anularAbono(db, actor(autor), { abonoId: reemplazadoId });
+      const registroId = await pagar("700", "2026-11-04");
+      await anularAbono(db, actor(autor), { abonoId: registroId });
+      await recuperar({ dealId, registroId: reemplazadoId });
+      return { dealId, registroId };
+    }],
     ["un abono desde A futuro, donde el deal no recibe pagos", async () => {
       const { dealId, abonoIds: [registroId] } = await venta();
       await anularAbono(db, actor(autor), { abonoId: registroId });

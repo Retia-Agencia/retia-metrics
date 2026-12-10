@@ -78,10 +78,11 @@ Otro registro ocupó su lugar, además del deal abierto, la cita por venir y el 
 
 - **El mismo pago ya está.** Otro abono vigente del deal, registrado o recuperado después de esta anulación, tiene el mismo
   monto, moneda y fecha. Si la fecha es otra no se rechaza, porque las cuotas iguales son normales: se avisa antes de confirmar,
-  con su monto y su fecha. También se rechaza si un abono registrado después ya ocupó el saldo de la línea. Uno recuperado no
-  cuenta para eso: lo que se pagó de más antes de anular tiene que poder volver completo.
+  con su monto y su fecha. También se rechaza si un abono registrado después ya ocupó el saldo de la línea. Uno recuperado
+  cuenta para eso solo si los dos nunca estuvieron vigentes a la vez, porque entonces uno reemplazó al otro: lo que se pagó de
+  más antes de anular tiene que poder volver completo.
 - **El mismo SKU ya está.** Otra línea vigente llegó a ese SKU después de esta anulación: se creó, se recuperó o pasó a él
-  (ADR 0157). Dos líneas del mismo SKU que ya convivían pueden volver a convivir.
+  (ADR 0157). Si convivían dos y solo se anuló una, esa vuelve. Si se anularon las dos, vuelve una y la otra se asigna de nuevo.
 - **El deal es una cortesía** y volvería algún abono: una cortesía no lleva pagos.
 
 Se avisa antes de confirmar, sin rechazar, si la línea del abono pasó a otro SKU mientras estaba anulado (ADR 0157), si lo que

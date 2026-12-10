@@ -11,7 +11,7 @@ import { fecha, fechaHoraEnBogota, monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
 import type { ReservasDeCitas } from "./anulacion";
-import { esRecuperacion, queVuelven, type AbonoDelDeal, type EventosDelDeal, type Grupo } from "./grupos";
+import { esAnulacion, esRecuperacion, queVuelven, type AbonoDelDeal, type EventosDelDeal, type Grupo } from "./grupos";
 
 /** ¿Otro registro ocupó el lugar de lo que se quiere recuperar? Si volviera, contaría dos veces. */
 
@@ -22,6 +22,14 @@ const seRegistroDespues = (grupo: Grupo, abono: AbonoDelDeal) => abono.createdAt
 /** ¿Este registro volvió a estar vigente después de esta anulación? */
 const volvioDespues = (eventos: EventosDelDeal, grupo: Grupo, registroId: string) =>
   eventos.grupos.some((otro) => otro[0].registroId === registroId && otro[0].detectadoEn > grupo[0].detectadoEn && esRecuperacion(otro));
+
+/** ¿Contaron los dos a la vez alguna vez? Si el más viejo ya estaba anulado cuando se registró el otro, uno reemplazó al otro. */
+function convivieron(eventos: EventosDelDeal, a: AbonoDelDeal, b: AbonoDelDeal): boolean {
+  const [viejo, nuevo] = a.createdAt < b.createdAt ? [a, b] : [b, a];
+  const anterior = eventos.grupos.find((otro) =>
+    otro[0].registroId === viejo.id && otro[0].detectadoEn < nuevo.createdAt && (esAnulacion(otro) || esRecuperacion(otro)));
+  return !anterior || esRecuperacion(anterior);
+}
 
 /** Los abonos que entraron o volvieron después, del mismo monto que uno que volvería. Con la misma fecha es el mismo pago; con otra puede ser una cuota igual. */
 export function abonosIguales(eventos: EventosDelDeal, grupo: Grupo): { otro: AbonoDelDeal; mismaFecha: boolean }[] {
@@ -45,7 +53,7 @@ export function loQueTomoSuLugar(eventos: EventosDelDeal, grupo: Grupo): string 
   const otraLinea = eventos.lineas.find((otra) =>
     otra.anuladoEn == null && lineas.some((linea) => linea.skuId === otra.skuId) && llegoDespues(otra));
   if (otraLinea) {
-    return `El deal ya tiene otra línea vigente del mismo SKU (${otraLinea.codigoSku}, ${monto(Number(otraLinea.valorVendidoUsd), "USD")}): anula esa primero si la que vale es esta.`;
+    return `El deal ya tiene otra línea vigente del mismo SKU (${otraLinea.codigoSku}, ${monto(Number(otraLinea.valorVendidoUsd), "USD")}): anula esa primero si la que vale es esta. Si son dos cupos, asigna el SKU otra vez.`;
   }
   if (deal.cortesia && queVuelven(eventos.abonos, eventos, grupo).length > 0) {
     return "El deal es una cortesía y una cortesía no lleva pagos: deshaz primero la cortesía si este pago cuenta.";
@@ -90,10 +98,14 @@ export async function exigirLugarDeLasLlamadas(tx: Db, deal: EventosDelDeal["dea
   }
 }
 
-/** El saldo que el abono dejó libre ya lo tomó otro REGISTRADO después. Uno recuperado no cuenta: ese sobrepago ya existía antes de anular. */
+/**
+ * El saldo que el abono dejó libre ya lo tomó otro posterior. Uno recuperado solo cuenta si nunca convivieron: si ya
+ * contaban los dos, ese sobrepago existía antes de anular y tiene que poder volver.
+ */
 export async function exigirSaldoLibre(tx: Db, eventos: EventosDelDeal, grupo: Grupo): Promise<void> {
   for (const abono of queVuelven(eventos.abonos, eventos, grupo)) {
-    const posterior = eventos.abonos.find((otro) => otro.anuladoEn == null && otro.lineaId === abono.lineaId && seRegistroDespues(grupo, otro));
+    const posterior = eventos.abonos.find((otro) => otro.anuladoEn == null && otro.lineaId === abono.lineaId
+      && (seRegistroDespues(grupo, otro) || (volvioDespues(eventos, grupo, otro.id) && !convivieron(eventos, otro, abono))));
     if (!posterior) continue;
     const saldo = (await saldosDeLineas(tx, [eventos.deal.id])).get(abono.lineaId)?.saldo;
     if (saldo != null && Number(abono.monto) > saldo) {
