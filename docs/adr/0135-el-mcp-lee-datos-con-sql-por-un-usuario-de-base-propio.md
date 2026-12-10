@@ -1,8 +1,19 @@
 # 0135 — El MCP lee datos con SQL de solo lectura, por un usuario de base propio y un alcance que fija el servidor
 
 - **Estado:** aceptado · 18-nov-2026 (Mani: decisiones del 18-nov sobre el ticket 407, y aprobación del cambio de diseño tras el hallazgo de abajo).
-- **Amplía:** ADR 0119 (el MCP del CRM) y ADR 0129 (puerta total con reglas de orientación). **Confirma:** ADR 0043 y 0048 (el programa es frontera), ADR 0115 N1 (un concepto, una definición), ADR 0026 y 0038 (lo anulado no cuenta), ADR 0025 (el developer no se restringe).
-- **Ticket:** 407, fase 1.
+- **Amplía:** ADR 0119 (el MCP del CRM). **Confirma:** ADR 0043 y 0048 (el programa es frontera), ADR 0115 N1 (un concepto, una definición), ADR 0026 y 0038 (lo anulado no cuenta), ADR 0025 (el developer no se restringe).
+- **Ticket:** 407, fase 1. La enmienda del 10-dic, en el 542.
+
+## Enmienda del 10-dic: se lee todo menos los secretos, y todos los roles
+
+Decisión de Mani en el grill del ticket 538. Manda sobre los puntos 4, 5, 6 y 7 de abajo en lo que los contradiga.
+
+- **Todas las tablas.** Una vista por tabla, además de las nueve de hechos, generada desde el registro por columna. Las siete
+  columnas secretas no están en ninguna vista, tampoco para el developer.
+- **Todos los roles, cada uno en lo suyo.** El alcance suma persona y rol: gerencia en sus programas; el closer en sus deals, citas,
+  abonos y personas; customer success en estudiantes y cartera; Media en lo suyo. Pauta sigue sin ver los nombres del equipo.
+- **Los topes de filas y tiempo suben con medición.** 1.000 filas y 5 segundos eran un punto de partida.
+- **Más texto de afuera.** Las respuestas de los formularios quedan a la vista de la IA: son dato, nunca instrucción (ADR 0119).
 
 ## Contexto
 

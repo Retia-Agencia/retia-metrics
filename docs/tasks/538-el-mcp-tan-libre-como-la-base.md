@@ -1,80 +1,76 @@
 ---
 id: 538
 etapa: mcp
-serves: "ADR 0129 (el MCP es una puerta total) · ADR 0135 (SQL de solo lectura) · gerencia no depende del developer para cosas puntuales"
-depends: []
-status: todo  # 10-dic: Mani decide probar las dos alternativas y comparar; D1 a D3 se responden antes de escribir con SQL
-pedido_por: "Mani, 10-dic: «quiero que el MCP se sienta así, muy flexible como si se tuviera un token de acceso directo a la base de datos» y «tratar ambas alternativas a ver qué tal quedan»"
-usuarios: "A: todos los roles (23 usuarios activos). B: 6 gerentes; 2 usaron el MCP en los últimos 30 días"
-pantalla: "ninguna: se usa desde la IA de cada persona; cada cambio se ve en la ficha del deal y en el historial"
-medida_de_uso: "`mcp_llamadas` por herramienta y rol, y `change_log` por origen"
+serves: "ADR 0119: el MCP hace lo mismo que la pantalla, según el rol, pero rápido y en grandes cantidades"
+depends: [539, 540, 541, 542, 543, 544, 545, 546, 547]
+status: todo  # 10-dic: mapa aprobado por Mani. Se cierra con los casos de abajo
 ---
 
-# 538 · Consultar y corregir el CRM con la libertad de una conexión directa
+# 538 · El MCP tan libre como la base: el mapa y su prueba
 
-## Por qué
-El 10-dic quitar una cita duplicada tomó dos cambios por un camino alterno: el MCP no anula una cita de Calendly con deal
-(`lib/deals/llamadas.ts:79`). Con una conexión a la base era una línea. Se construyen **las dos alternativas** y se comparan.
+Las decisiones están en el [ADR 0119](../adr/0119-el-mcp-del-crm.md). Aquí quedan el orden del trabajo y la prueba final. La llave
+directa a la base se descartó.
 
-## Qué hay hoy (medido en producción el 10-dic)
+**Orden:** 539 primero, porque toca citas en muchos archivos. 540, 541 y 545 a la vez. Después 542 y 543, luego 544 y 546, y 547 por tandas. Media (548) va de último,
+tras la parrilla, y no bloquea este cierre.
 
-| | MCP | Llave directa a la base |
+## Los 46 casos
+Cubren todas las herramientas y acciones que quedan. Cada fila es una evaluación de `tests/mcp-evaluaciones.test.ts`, y el guardián
+falla si una herramienta o acción no aparece en ninguna. Los de consulta los corre además una persona de ese rol desde su IA. Los
+cambios se prueban en la base local; en producción, solo si hay algo que de verdad haya que corregir.
+
+| # | Quién | Caso |
 |---|---|---|
-| Leer | 22 consultas y SQL libre sobre 9 vistas (gerencia, pauta y developer) | las 76 tablas |
-| Escribir | 64 acciones; solo 4 se deshacen | cualquier fila |
-| Reglas del negocio | todas: viven en el código | solo llaves, únicos y checks: 0 triggers, 0 políticas |
-| Rastro | `change_log` con la persona | ninguno |
-| Secretos | no los alcanza | los lee (`sources.secreto_webhook`, `integraciones.secretos`) |
+| 1 | Gerencia | Descuento frente al precio de lista, venta por venta |
+| 2 | Gerencia | Datos raros: ganados sin abono, citas sin dueño, personas con dos deals |
+| 3 | Gerencia | Quién cambió de dueño los deals de la semana |
+| 4 | Closer | Mis citas de esta semana sin confirmar |
+| 5 | Gerencia | Ventas del mes por origen, iguales al Hub |
+| 6 | Gerencia | Cierre del mes: caja, ventas, tasas y de dónde llegaron |
+| 7 | Pauta | Qué anuncio trajo ventas y cuánto costó cada una |
+| 8 | Gerencia | Comisión de cada closer, línea por línea |
+| 9 | Closer | Mis ventas, mi comisión y qué tengo pendiente hoy |
+| 10 | Closer | De quién es esta persona y qué ha pasado con ella |
+| 11 | Customer success | Estudiantes sin onboarding y quién debe |
+| 12 | Media | Piezas de la semana con su link |
+| 13 | Gerencia | Por qué no llegó un lead |
+| 14 | Todos | Qué puedo hacer aquí |
+| 15 | Gerencia | Anular 15 citas duplicadas y cancelar sus reservas en Calendly |
+| 16 | Closer | Corregir nombre, cédula, teléfono y correo de una persona |
+| 17 | Gerencia | Recuperar un abono, una línea y un deal anulados por error |
+| 18 | Gerencia | Corregir la comisión de una venta y el setter de una cita |
+| 19 | Closer | Poner fecha de seguimiento a 50 deals |
+| 20 | Closer | Cambiar el resultado de una cita y la etapa de su deal |
+| 21 | Gerencia | Cambiar SKU, valor y líneas de una venta |
+| 22 | Gerencia | Separar dos personas que quedaron unidas, y confirmar otra |
+| 23 | Gerencia | Reasignar 100 deals de un closer que falta |
+| 24 | Closer | Persona nueva con su deal, su cita y su primer abono |
+| 25 | Closer | Las citas del día: confirmar, show, fallida, reagendar y completar |
+| 26 | Closer | Después de la cita: nota, contacto y siguiente paso |
+| 27 | Closer | Reclamar una lista de deals sin dueño |
+| 28 | Gerencia | Vaciar el Inbox: citas sueltas y compras sin dueño |
+| 29 | Customer success | Marcar el onboarding de un grupo |
+| 30 | Gerencia | Marcar una cortesía y quitarla |
+| 31 | Gerencia | Abrir un ciclo: SKU, objetivos, umbrales y plan de inversión |
+| 32 | Pauta | Fijar un objetivo de pauta; uno de ventas se rechaza |
+| 33 | Gerencia | Catálogos y recursos: agregar, reemplazar y borrar lo no usado |
+| 34 | Gerencia | Crear un programa con sus fuentes |
+| 35 | Gerencia | Plataformas, enlaces de pago y reportes de WhatsApp, de a uno |
+| 36 | Gerencia | Meta y Calendly sin tocar credenciales |
+| 37 | Media | Crear las piezas de la semana desde una lista |
+| 38 | Closer | Ver o cambiar el deal, la caja o la comisión de otro closer |
+| 39 | Gerente limitado | Ver o cambiar un programa que no es suyo |
+| 40 | Developer | Leer un secreto, por SQL o en una respuesta |
+| 41 | Gerencia | Crear un usuario o cambiar un rol |
+| 42 | Gerencia | Un formulario trae una orden escrita: la IA la muestra como dato |
+| 43 | Gerencia | Una fila del lote cambió entre la vista previa y el sí |
+| 44 | Gerencia | Se confirma dos veces, o se corta a la mitad |
+| 45 | Gerencia | Deshacer un lote entero de 100 |
+| 46 | Todos | Un nombre mal escrito responde con las opciones, nunca vacío |
 
-Gerencia, 30 días: 1.455 llamadas, 89 de SQL libre, 9 cambios. Fallan `consultar_hechos` (27 de 117) y `consultar_metrica` (15 de 80).
-
-## Paso 1 · Base común: un registro por columna
-Cada columna de las 76 tablas se clasifica una vez: **libre**, **con regla** (etapa, dueño, SKU, abonos, vigencia, resultado de una
-cita: dice qué acción usar) o **secreta**. De ahí salen los permisos en la base, los errores del MCP y el glosario del skill, sin
-copiar reglas entre A y B. El rastro de toda escritura por SQL lo pone un trigger, para que no dependa de la IA.
-
-## Paso 2 · Alternativa A: SQL dentro del MCP, para todos los roles
-1. **Sin más límite que el rol:** cada persona lee y escribe todo lo que su rol alcanza en la app (un closer, lo suyo). El alcance
-   lo impone la base por fila, como en el ADR 0135. Amplía ese ADR, que hoy deja por fuera a closer y customer success.
-2. **Escribir:** una sentencia por vez en una transacción. Muestra las filas antes y después; al confirmar aplica solo si nada cambió.
-3. **Cubre todo:** se revisan las 22 consultas, las 64 acciones y las 69 funciones que `lib/mcp/cobertura.ts` deja fuera. Por defecto
-   se abren. Quedan fuera las 19 de identidad y credenciales (usuarios, roles, tokens, suplantación); las otras 50 se abren o dicen
-   qué lo impide, como subir un archivo.
-
-| Ya encontrado | Qué no deja | Veredicto |
-|---|---|---|
-| `anular_llamada` | anular una cita de Calendly con deal (ADR 0117) | abrir para duplicadas; la huella evita que el webhook la recree |
-| `anular_deal`, `anular_abono`, `anular_llamada` | deshacer la anulación | abrir (D2) |
-| `consultar_datos` | leer SKU, líneas, cohortes, objetivos, historial de etapas y `change_log` | abrir |
-| `consultar_hechos`, `consultar_metrica` | responder a la primera | corregir sus errores antes de agregar nada |
-| Enlaces de pago y configuración del programa (22) | cambiarlos desde la IA (decisión del 532) | abrir, con vista previa |
-
-## Paso 3 · Alternativa B: llave propia y skill, para gerencia
-1. **Llave:** un usuario de base por gerente, con vencimiento, sin migraciones ni secretos, que se apaga al desactivar a la persona.
-   Vive en un archivo de su computador; el skill la usa sin imprimirla. Pide una excepción nombrada en `restricciones.md#secretos`.
-2. **Skill:** dónde está la llave, cómo se estructura la base, glosario y definiciones de métricas, convenciones (correo, Bogotá,
-   moneda, anular en vez de borrar), el ciclo mostrar, confirmar y ejecutar, y cuándo acudir al developer.
-3. **Riesgo que se prueba:** aquí las reglas las pone el skill, no la base. Anular un abono por SQL deja el deal en Ganado y el Hub
-   sigue contando la venta (la recalcula `anularAbono`). El skill manda esas columnas a la acción del MCP; se mide si la IA lo cumple.
-4. **Primero en `retia_local`** con el developer; después dos gerentes en producción.
-
-## Paso 4 · La regla que mantiene todo al día
-«Un cambio que agrega o modifica una capacidad, tabla, columna o regla actualiza el MCP y el skill en el mismo PR.» Entra a `AGENTS.md`
-junto con su guardián. Hoy `tests/mcp-cobertura-guardian.test.ts` ya falla con una función de la app sin clasificar; se extiende a
-columnas sin clasificar y a un skill distinto del registro. Lo que cambia en el CRM (programas, SKU, motivos) se lee en vivo.
-
-## Paso 5 · Comparar con los mismos diez casos reales
-Cinco consultas y cinco correcciones, con dos gerentes. Se mide: casos resueltos sin el developer, cifras que no cuadran con el Hub,
-datos que quedan inconsistentes, tiempo por caso y cambios sin rastro. Gana una, o quedan las dos con su uso escrito.
-
-## Decisiones antes de escribir con SQL
-- **D1.** ¿Se pueden borrar filas? Recomendado: no; se anula (ADR 0026).
-- **D2.** ¿Se puede deshacer una anulación? Recomendado: sí, con motivo y rastro. Hoy nadie puede, ni en la app.
-- **D3.** ¿La llave de gerencia lee secretos? Recomendado: no; no sirven para consultar ni corregir datos.
+**Pasa si** sale sin ayuda del developer, la consulta tarda menos de 5 segundos, el lote menos de un minuto, la cifra cuadra con la
+app y todo cambio deja rastro.
 
 ## Done cuando
-- [ ] D1 a D3 respondidas, en un ADR que enmiende el 0042, el 0129 y el 0135.
-- [ ] Registro por columna, y la tabla del paso 2 completa con un veredicto por herramienta.
-- [ ] Contra Postgres real, A y B no migran, no leen secretos y dejan rastro; A tampoco sale de su rol ni toca columnas con regla.
-- [ ] La regla del paso 4 está en `AGENTS.md` y su guardián falla con una columna sin clasificar.
-- [ ] Los diez casos corridos en A y en B, con el resultado aquí y la decisión de Mani.
+- [ ] Los casos en verde en el CI, y ninguna herramienta o acción sin caso (los de Media, con el 548).
+- [ ] Dos gerentes, un closer, customer success y pauta corrieron los suyos; resultado, llamadas y tiempo quedan aquí.

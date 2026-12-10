@@ -60,9 +60,13 @@ Sin esa reja, un deal en Ganado sin abono se contaría como venta sin un peso, s
 
 **5. Un deshacer no se deshace, y queda registrado.** Cada deshacer escribe una fila en `reversiones` (quién, cuándo,
 qué evento, motivo opcional) y marca con su id las filas de `change_log` y `deal_etapa_historial` que escribió. Esas
-filas no muestran "Deshacer"; el evento deshecho muestra "Deshecho" con quién y por qué. Una anulación tampoco se
-revierte. La base garantiza que un evento se deshace una sola vez (índice único). Lo que siempre se puede es volver a
+filas no muestran "Deshacer"; el evento deshecho muestra "Deshecho" con quién y por qué. La base garantiza que un evento se deshace una sola vez (índice único). Lo que siempre se puede es volver a
 hacer la acción normal, o volver a corregir la etapa.
+
+**5b. Una anulación sí se deshace** (enmienda, 10-dic-2026, Mani; se construye en el ticket 545). Vuelve exactamente lo que esa
+anulación tocó, con sus citas o abonos, y se recalculan etapa y saldo. Si otro registro ocupó su lugar, se rechaza y dice cuál.
+Un lote del MCP se deshace completo con una llamada. La reserva cancelada en Calendly no vuelve (ADR 0096, punto 6b): la cita
+se recupera con el aviso de que hay que agendar otra. Antes no se podía y obligaba a registrar de nuevo, sin la historia.
 
 **6. Quién.** Quien hizo la acción, el dueño del deal o quien administra (`esAdministrador`, que incluye al developer).
 Para el onboarding, además, quien puede marcarlo (`puedeMarcarOnboarding`). Lo decide UNA función de

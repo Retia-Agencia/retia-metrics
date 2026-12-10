@@ -31,7 +31,17 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 526 | [Cero consultas repetidas, y cada pantalla lo más rápida posible](./526-cero-duplicacion-y-todo-rapido.md) |
 | 528 | [Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo](./528-mcp-lecturas-sin-fuerza-bruta.md) |
 | 533 | [Deals carga por columna y monta solo lo visible](./533-deals-carga-por-columna.md) |
-| 538 | [Consultar y corregir el CRM con la libertad de una conexión directa](./538-el-mcp-tan-libre-como-la-base.md) |
+| 538 | [El MCP tan libre como la base: el mapa y su prueba](./538-el-mcp-tan-libre-como-la-base.md) |
+| 539 | [Un solo ADR y un solo documento del MCP](./539-un-solo-documento-del-mcp.md) |
+| 540 | [Cada columna tiene su clase, y un guardián que no deja ninguna suelta](./540-registro-por-columna.md) |
+| 541 | [Las consultas que más fallan responden a la primera](./541-errores-que-frenan-a-la-ia.md) |
+| 542 | [Leer todo con SQL, cada rol en lo suyo](./542-leer-todo-cada-rol-en-lo-suyo.md) |
+| 543 | [Lotes para cualquier acción, y deshacer el lote entero](./543-lotes-para-cualquier-accion.md) |
+| 544 | [`editar_registro`: una acción para las 72 columnas directas](./544-editar-registro.md) |
+| 545 | [Deshacer una anulación](./545-deshacer-una-anulacion.md) |
+| 546 | [Persona, comisión, setter y cita duplicada](./546-correcciones-que-hoy-no-hace-nadie.md) |
+| 547 | [La configuración del programa por el MCP](./547-configuracion-por-el-mcp.md) |
+| 548 | [Media por el MCP, en lote](./548-media-por-el-mcp.md) |
 | 443 | [El navegador recibe solo lo que la pantalla usa](./443-peso-del-cliente.md) |
 | 444 | [Lo que casi no cambia se lee de caché, con dueño e invalidación](./444-cache-de-lo-que-casi-no-cambia.md) |
 

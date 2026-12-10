@@ -13,6 +13,15 @@ Código por PR con CI verde; solo docs, directo a main. Ningún test corre en lo
 Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescribe este handoff.
 ```
 
+Para el frente del MCP:
+
+```
+/implement el MCP tan libre como la base. Lee AGENTS.md, docs/agents/handoff.md, el ticket 538 y el ADR 0119. Mani aprobó el mapa y
+las decisiones el 10-dic: no las reabras. Empieza por el 539 solo, porque borra cinco ADR y toca sus citas en muchos archivos. Con el 539
+en main, sigue con 540, 541 y 545 a la vez, cada uno en su rama.
+Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
+```
+
 ## Contexto que no está en el código
 
 - **Mani sale de Retia.** La entrega es a más tardar la segunda semana de enero de 2027.
@@ -45,8 +54,8 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | S-12 y luego el paso 14. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive) |
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
-| Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 33 abiertos; el estado está en cada archivo |
-| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) | Se prueban las dos alternativas: SQL en el MCP para todos los roles, y llave propia con skill para gerencia. Empieza por el registro por columna; D1 a D3 antes de escribir |
+| Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 43 abiertos; el estado está en cada archivo |
+| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic; no hay código todavía. Orden: 539; luego 540, 541 y 545 a la vez; luego 542 y 543; después 544, 546 y 547. Se cierra con los 46 casos del 538 |
 
 ## Con fecha
 

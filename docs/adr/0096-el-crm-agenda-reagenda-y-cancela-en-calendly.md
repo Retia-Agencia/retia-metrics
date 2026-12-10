@@ -57,6 +57,10 @@ Medido el 19-oct (solo lectura, API con el token de cada programa):
    usuarios).
 6. **"En cualquier momento" sale de agendar, no de mover.** Como el CRM reserva una cita nueva en vez de mover la
    vieja, no importa si la vieja ya pasó, se canceló o fue no-show: un deal con Re-agenda se agenda igual.
+6b. **Anular una cita también cancela su reserva** (enmienda, 10-dic-2026, Mani; se construye en el ticket 546). Vale en la app y
+   por el MCP, para una cita suelta, un lote y las citas de un deal que se anula. La pregunta viene respondida que sí y quien
+   anula puede decir que no: queda anulada en el CRM y la reserva sigue viva. Solo aplica a una cita futura. Se anula primero y
+   se cancela después, como en el punto 5: si Calendly falla, la anulación queda y el deal muestra el aviso con «reintentar».
 7. **Alcance:** agendar, reagendar y cancelar. El no-show sigue siendo solo del CRM (nadie decide con el no-show de
    Calendly). Las acciones mantienen las rejas de hoy (`dealAbiertoDelActor`, `trabajaLeads`).
 

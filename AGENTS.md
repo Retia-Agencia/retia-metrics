@@ -26,6 +26,7 @@ Uso restringido: no hay ninguna vista publica y no existe el auto-registro.
 | [feedback-loops.md](docs/agents/feedback-loops.md) | Antes de escribir código o tests y al verificar un cambio. |
 | [convenciones.md](docs/agents/convenciones.md) | Antes de escribir código, comentarios, un ADR, un ticket o docs. |
 | [tests.md](docs/agents/tests.md) | Antes de crear, cambiar o borrar un test. |
+| [mcp.md](docs/mcp.md) | Antes de tocar `lib/mcp/` o de agregar a la app una función, tabla o columna: el MCP se actualiza en el mismo PR. |
 
 ## Restricciones no-negociables
 
