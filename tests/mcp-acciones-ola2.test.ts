@@ -365,6 +365,13 @@ describe("acciones MCP ola 2", () => {
     expect((await db.select().from(changeLog).where(eq(changeLog.registroId, caso.callId))).every((x) => x.origen === "mcp")).toBe(true);
   });
 
+  // Falla si una acción mueve el deal de etapa y la persona lo aprueba sin leerlo: su resumen solo habla de la llamada.
+  it("marcar_show dice a qué etapa pasa el deal", async () => {
+    const dealId = await nuevoDeal("agendado");
+    const previa = await preparar("marcar_show", { deal_id: dealId, llamada_id: await nuevaLlamada(dealId) });
+    expect(previa.texto_para_la_persona).toContain("etapa Agendado → Atendido");
+  });
+
   it("link enviado, acuerdo de pago y comprobante tardío confirman con rastro mcp y sin tocar etapa ni caja", async () => {
     const dealId = await nuevoDeal("atendido");
     const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, plataformaId, registradoPorUserId: closerId });
@@ -403,6 +410,7 @@ describe("acciones MCP ola 2", () => {
   });
 
   // Falla si un pago que ya está en el deal se prepara otra vez como si fuera nuevo: la persona dice que sí y la caja lo cuenta doble.
+  // También si una transferencia repartida en dos líneas, que es normal, recibe la orden de no confirmar.
   it("registrar_abono avisa si el deal ya tiene un abono igual o con el mismo comprobante, sin impedirlo", async () => {
     const pago = { deal_id: await nuevoDeal("compromiso_verbal"), fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId, comprobante_url: "https://example.test/pago" };
     await aplicar("registrar_abono", pago);
@@ -410,7 +418,8 @@ describe("acciones MCP ola 2", () => {
     const igual = await preparar("registrar_abono", { ...pago, ...otroComprobante });
     expect(igual.filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
     expect(igual.texto_para_la_persona).toContain("El deal ya tiene el abono de USD 25,00 del 13 nov 2026.");
-    expect((await preparar("registrar_abono", { ...pago, monto: "30" })).texto_para_la_persona).toContain("con este mismo comprobante");
+    expect(igual.texto_para_la_persona).not.toContain("está bien confirmar");
+    expect((await preparar("registrar_abono", { ...pago, monto: "30" })).texto_para_la_persona).toMatch(/con este mismo comprobante\. .*está bien confirmar/);
     expect((await preparar("registrar_abono", { ...pago, ...otroComprobante, monto: "30" })).texto_para_la_persona).not.toContain("El deal ya tiene");
   });
 
@@ -772,18 +781,40 @@ describe("acciones MCP ola 2", () => {
     expect(previa.texto_para_la_persona).toContain("se cancela la cita del 13 nov 2099");
   });
 
-  // Falla si colgar una llamada le cambia el dueño al deal sin decirlo, o si la respuesta no trae con qué deshacerlo.
-  it("asignar_llamada_suelta dice quién queda de dueño y el evento que devuelve la vuelve a dejar suelta", async () => {
+  // Falla si colgar una llamada le cambia el dueño al deal sin decirlo, si calla qué SKU vende, o si la respuesta no trae con qué deshacerlo.
+  it("asignar_llamada_suelta dice quién queda de dueño y qué SKU vende, y el evento que devuelve la vuelve a dejar suelta", async () => {
     const dealId = await nuevoDeal("contactado", programId, null);
+    await lineaConCupoDePrueba(db, dealId);
     const [suelta] = await db.insert(calls).values({
       programId, closerUserId: closerId, calendlyHostEmail: "ola2@calendly.co", emailLead: "suelta@retia.co", origen: "calendly",
       resultado: "agendada", fechaAgenda: new Date("2099-11-14T15:00:00Z"), huellaFila: "calendly:SIN-DUENO",
     }).returning();
     const previa = await preparar("asignar_llamada_suelta", { deal_id: dealId, llamada_id: suelta.id });
-    expect(previa.texto_para_la_persona).toContain("dueño: sin dueño → Closer ola 2");
+    expect(previa.texto_para_la_persona).toContain("dueño: sin dueño → Closer ola 2; SKU: ola_2_programa_virtual_o2 por USD 1.000,00");
     const eventoId = evento(await confirmar(previa.id as string));
     expect((await deshacer(dealId, eventoId!)).filas).toEqual([expect.objectContaining({ estado: "aplicada" })]);
     expect((await db.select().from(calls).where(eq(calls.id, suelta.id)))[0].dealId).toBeNull();
+  });
+
+  // Falla si la persona no sabe que el dueño anterior queda de setter, o si cree que deshacer se lo quita.
+  it("asignar_llamada_suelta nombra al setter que deja en la llamada y avisa que deshacer no lo quita", async () => {
+    const dealId = await nuevoDeal("contactado", programId, otroCloserId);
+    await db.insert(dealActividades).values({ dealId, tipo: "contacto", canal: "whatsapp", userId: otroCloserId });
+    const [suelta] = await db.insert(calls).values({
+      programId, closerUserId: closerId, calendlyHostEmail: "ola2@calendly.co", emailLead: "setter@retia.co", origen: "calendly",
+      resultado: "agendada", fechaAgenda: new Date("2099-11-14T15:00:00Z"), huellaFila: "calendly:CON-SETTER",
+    }).returning();
+    const [{ id: userId }] = await db.insert(users).values({ email: "admin-ola2@retia.co", nombre: "Admin", rol: "developer" }).returning();
+    const { valor: deAdmin } = await emitirTokenPersonal(db, { userId, actorId: userId, nombre: "Admin", scope: "escritura" });
+    const pedir = async (name: string, argumentos: Record<string, unknown>) => contenido(await post("tools/call", { name, arguments: argumentos }, deAdmin))!;
+
+    const previa = await pedir("preparar_accion", { programa: "ola-2", accion: "asignar_llamada_suelta", argumentos: { deal_id: dealId, llamada_id: suelta.id } });
+    expect(previa.texto_para_la_persona).toContain("setter de la llamada: Otro closer");
+    expect(previa.texto_para_la_persona).toContain("Otro closer sigue como setter de la llamada");
+    const evento_id = evento(await pedir("confirmar_cambio", { id: previa.id }));
+    const vuelta = await pedir("preparar_accion", { programa: "ola-2", accion: "deshacer_evento", argumentos: { deal_id: dealId, evento_id } });
+    await pedir("confirmar_cambio", { id: vuelta.id });
+    expect((await db.select().from(calls).where(eq(calls.id, suelta.id)))[0]).toMatchObject({ dealId: null, setterUserId: otroCloserId });
   });
 
   // Falla si con un deal propio y el id de una llamada o un abono de otro, la vista previa rechaza pero muestra lo ajeno.

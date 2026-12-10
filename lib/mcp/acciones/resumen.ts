@@ -46,6 +46,9 @@ export function elAbono(abono: { monto: string; moneda: string; fecha: string } 
   return abono ? `el abono de ${monto(Number(abono.monto), abono.moneda)} del ${fecha(abono.fecha)}` : "el abono";
 }
 
+/** "del abono de USD 100,00 del 15 dic 2026": `elAbono` con su preposición. */
+export const delAbono = (abono: Parameters<typeof elAbono>[0]) => `d${elAbono(abono)}`;
+
 /** "USD 500,00 → USD 0,00": el saldo del deal antes y después, cada uno con su moneda; "sin calcular" si no hay valor vendido o hay abonos en otra moneda. */
 export function cambioDeSaldo(
   antes: { saldo: number | null; moneda: string | null } | null | undefined,

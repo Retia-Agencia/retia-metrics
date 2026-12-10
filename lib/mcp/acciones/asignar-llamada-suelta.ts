@@ -11,6 +11,7 @@ import {
   huellaDeAccionLlamadaSuelta,
 } from "@/lib/deals/estado-para-accion";
 import { huellaDeAccionLineas } from "@/lib/deals/lineas-para-accion";
+import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import { ensayar } from "./ensayo";
 import { antesYDespues, laLlamada, unir } from "./resumen";
 import { citasQueSeCancelan, duenoYSkusDelDeal } from "./suelta-comun";
@@ -70,6 +71,9 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
     const suelta = prueba.ok ? llamada : null;
     const citasACancelar = prueba.ok ? prueba.resultado.resultado.citasACancelar : [];
     const tocaCalendly = citasACancelar.length > 0;
+    // Quien trabajaba el deal antes que la host queda acreditado en la llamada, y deshacer la asignación no se lo quita.
+    const setterId = prueba.ok && prueba.resultado.llamada?.setterUserId !== llamada?.setterUserId ? prueba.resultado.llamada?.setterUserId : null;
+    const setter = setterId ? (await nombresDeUsuariosYCohortes(db, [setterId], [])).usuarios.get(setterId) ?? "Sin nombre" : null;
     return {
       antes: deal ? {
         etapa: deal.etapa,
@@ -91,9 +95,10 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
           `colgar ${laLlamada(suelta?.fechaAgenda)} de este deal`,
           prueba.ok && `dueño: ${antesYDespues(vendia.dueno, prueba.resultado.vende.dueno)}`,
           prueba.ok && `SKU: ${antesYDespues(vendia.skus, prueba.resultado.vende.skus)}`,
+          setter && `setter de la llamada: ${setter}`,
           await citasQueSeCancelan(db, citasACancelar),
         ]),
-        aviso: "Si la llamada no era de este deal, se puede deshacer y vuelve a quedar suelta; el dueño, el SKU y la etapa que hayan cambiado se corrigen aparte.",
+        aviso: `Si la llamada no era de este deal, se puede deshacer y vuelve a quedar suelta; el dueño, el SKU y la etapa que hayan cambiado se corrigen aparte${setter ? `, y ${setter} sigue como setter de la llamada` : ""}.`,
       },
       efectoExterno: tocaCalendly,
       ...(tocaCalendly ? { aviso: AVISO_CALENDLY } : {}),

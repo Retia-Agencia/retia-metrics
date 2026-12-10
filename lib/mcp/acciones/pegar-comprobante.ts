@@ -10,7 +10,7 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
-import { elAbono, entreComillas, unir } from "./resumen";
+import { delAbono, entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
@@ -80,7 +80,7 @@ export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([
-          `${abono && tieneComprobante(abono) ? "reemplazar" : "pegar"} el comprobante de ${elAbono(abono)} por ${objetivo.comprobanteUrl}`,
+          `${abono && tieneComprobante(abono) ? "reemplazar" : "pegar"} el comprobante ${delAbono(abono)} por ${objetivo.comprobanteUrl}`,
           objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`,
           prueba.ok && prueba.resultado.repetidoDe && `con el comprobante repetido confirmado: ya está en el deal de ${prueba.resultado.repetidoDe}`,
         ], ", "),

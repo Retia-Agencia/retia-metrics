@@ -58,15 +58,16 @@ export async function exigirComprobanteSinRepetir(tx: Db, entrada: {
  */
 export async function abonoIgualEnElDeal(db: Db, entrada: { dealId: string; fecha: string; monto: string; moneda: string; url: string }) {
   const mismoComprobante = sql<boolean>`coalesce(trim(${abonos.comprobanteUrl}) = ${entrada.url}, false)`;
+  const mismoPago = sql<boolean>`${and(eq(abonos.monto, entrada.monto), eq(abonos.moneda, entrada.moneda), eq(abonos.fecha, entrada.fecha))}`;
   const [igual] = await db
-    .select({ monto: abonos.monto, moneda: abonos.moneda, fecha: abonos.fecha, mismoComprobante })
+    .select({ monto: abonos.monto, moneda: abonos.moneda, fecha: abonos.fecha, mismoComprobante, mismoPago })
     .from(abonos)
     .where(and(
       eq(abonos.dealId, entrada.dealId),
       vigente(abonos),
-      or(and(eq(abonos.monto, entrada.monto), eq(abonos.moneda, entrada.moneda), eq(abonos.fecha, entrada.fecha)), mismoComprobante),
+      or(mismoPago, mismoComprobante),
     ))
-    .orderBy(desc(mismoComprobante), desc(abonos.createdAt))
+    .orderBy(desc(mismoPago), desc(mismoComprobante), desc(abonos.createdAt))
     .limit(1);
   return igual ?? null;
 }

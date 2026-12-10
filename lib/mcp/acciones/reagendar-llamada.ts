@@ -123,4 +123,5 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
   creados: (hecha): CreadoMcp[] => [{ tipo: "llamada", id: hecha.llamadaId }],
   seDeshace: false,
   efectoExterno: true,
+  reservaEnCalendly: (objetivo) => (objetivo as Objetivo).modo === "calendly",
 };

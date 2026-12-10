@@ -15,6 +15,7 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
+import { anotarFila, anotarFilaSinResultado } from "@/lib/mcp/vistas-previas";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { moverEtapaMcp } from "@/lib/mcp/acciones/mover-etapa";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -319,6 +320,25 @@ describe("acciones MCP", () => {
     await tomadaHace(2 * 60_000);
     expect(contenido(await confirmar(id))!.filas).toEqual([expect.objectContaining({ estado: "rechazada", razon: "No se aplicó: prepárala de nuevo." })]);
     expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa).toBe("contactado");
+  });
+
+  // Falla si una conexión cortada durante el COMMIT deja «no se aplicó» encima de una fila que sí quedó: la IA prepararía otra vez el pago.
+  it("«no se aplicó» solo se anota en una fila que no tiene resultado", async () => {
+    const id = contenido(await preparar(await nuevoDeal()))!.id as string;
+    const [quedo, noQuedo] = [crypto.randomUUID(), crypto.randomUUID()];
+    await anotarFilaSinResultado(db, id, { objetivo_id: noQuedo, estado: "rechazada" });
+    await anotarFila(db, id, { objetivo_id: quedo, estado: "aplicada" });
+    await anotarFilaSinResultado(db, id, { objetivo_id: quedo, estado: "rechazada" });
+    const [{ resultado }] = await db.select().from(mcpVistasPrevias).where(eq(mcpVistasPrevias.id, id));
+    expect(resultado).toEqual([{ objetivo_id: noQuedo, estado: "rechazada" }, { objetivo_id: quedo, estado: "aplicada" }]);
+  });
+
+  // Falla si un lote acepta dos veces el mismo deal: el resultado va por deal, y el segundo taparía que el primero sí se movió.
+  it("rechaza un lote con el mismo deal repetido y dice qué hacer", async () => {
+    const dealId = await nuevoDeal();
+    const movimientos = [{ deal_id: dealId, a: "calificado" }, { deal_id: dealId.toUpperCase(), a: "calificado" }];
+    const respuesta = await post("tools/call", { name: "preparar_accion", arguments: { programa: "accion-a", accion: "mover_etapa", argumentos: { movimientos } } }, tokenEscritura.valor);
+    expect(texto(respuesta)).toContain("Cada deal va una sola vez por llamada");
   });
 
   // Falla si el comentario que la persona aprobó se pierde, o si la vista previa acepta sin texto un motivo que lo exige.

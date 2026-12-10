@@ -104,7 +104,9 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
           etapa && `etapa ${etapa}`,
         ]),
         ...(igual ? {
-          aviso: `El deal ya tiene ${elAbono(igual)}${igual.mismoComprobante ? " con este mismo comprobante" : ""}. Si es el mismo pago, no confirmes: contaría dos veces.`,
+          aviso: `El deal ya tiene ${elAbono(igual)}${igual.mismoComprobante ? " con este mismo comprobante" : ""}. ${igual.mismoPago
+            ? "Si es el mismo pago, no confirmes: contaría dos veces."
+            : "Si es una sola transferencia repartida en varios abonos, está bien confirmar; si ese abono ya la cubre completa, no confirmes: contaría dos veces."}`,
         } : {}),
       },
     };

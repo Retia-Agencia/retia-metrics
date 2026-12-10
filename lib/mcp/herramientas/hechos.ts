@@ -79,7 +79,8 @@ async function resolverFiltros(
       const todas = resueltos.some((filtro) => filtro.id === null);
       if (todas && valores.length > 1) throw new ErrorDeApp("todas no se combina con otras cohortes", 422, "cohorte_todas");
       if (!todas) filtros.cohorte = [...resueltos.flatMap((filtro) => filtro.id!.split(",")), ...(valores.includes(null) ? [null] : [])];
-      cohortePedida = todas ? TODAS_LAS_COHORTES : resueltos.map((filtro) => filtro.id).join(",") || undefined;
+      // «Sin cohorte» no tiene fechas propias: mira toda la vida del programa, también si va junto con una cohorte.
+      cohortePedida = todas || valores.includes(null) ? TODAS_LAS_COHORTES : resueltos.map((filtro) => filtro.id).join(",") || undefined;
       aplicados.push(...resueltos);
       if (valores.includes(null)) aplicados.push({ campo: "cohorte", id: null, nombre: "Sin cohorte", origen: "pedido" });
     } else {

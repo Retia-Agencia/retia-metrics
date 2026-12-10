@@ -10,12 +10,12 @@ import { MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
-import { anotarFila, guardarVistaPrevia, leerVistaPreviaConfirmada, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
+import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
 import { cambioDeEtapa, unir } from "@/lib/mcp/acciones/resumen";
-import type { AplicacionAccionMcp, UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
+import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp, UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
 
 const claveAccion = z.enum(CLAVES_DE_ACCION);
 const entradaPreparar = z.object({
@@ -249,7 +249,11 @@ function filaSinAplicar(objetivoId: string, estado: "rechazada" | "en_curso", ra
   return { objetivo_id: objetivoId, estado, razon, evento_id: null, aviso: null, creados: [] };
 }
 
-const noSeAplico = (objetivoId: string) => filaSinAplicar(objetivoId, "rechazada", "No se aplicó: prepárala de nuevo.");
+function noSeAplico(accion: Pick<AccionMcp, "reservaEnCalendly">, objetivo: ObjetivoAccionMcp): z.output<typeof filaResultado> {
+  return filaSinAplicar(objetivo.id, "rechazada", accion.reservaEnCalendly?.(objetivo)
+    ? "El CRM no alcanzó a registrarla, pero la cita pudo quedar reservada en Calendly. Revisa primero si existe, en la ficha del deal o en Calendly, y prepárala de nuevo solo si no está."
+    : "No se aplicó: prepárala de nuevo.");
+}
 
 /** Por objetivo, la última anotación de cada fila. */
 function resultadosGuardados(resultado: unknown): Map<string, z.output<typeof filaResultado>> {
@@ -258,15 +262,6 @@ function resultadosGuardados(resultado: unknown): Map<string, z.output<typeof fi
     return valida.success ? [valida.data] : [];
   });
   return new Map(filas.map((fila) => [fila.objetivo_id, fila]));
-}
-
-/** Un error a mitad del lote deja escrito qué filas no se aplicaron, para que repetir la confirmación lo diga de una vez. */
-async function anotarLoQueNoSeAplico(contexto: ContextoMcp, id: string, objetivos: readonly { id: string }[]): Promise<void> {
-  const guardada = await leerVistaPreviaConfirmada(contexto.db, { id, tokenId: contexto.tokenId });
-  const guardados = resultadosGuardados(guardada?.resultado);
-  for (const objetivo of objetivos) {
-    if (!guardados.has(objetivo.id)) await anotarFila(contexto.db, id, noSeAplico(objetivo.id));
-  }
 }
 
 function respuestaDeConfirmacion(
@@ -330,7 +325,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
       const sigueEnCurso = Date.now() - (guardada.confirmadaEn?.getTime() ?? 0) < ESPERA_DE_LA_PRIMERA_CONFIRMACION_MS;
       const filas = objetivos.map((objetivo) => guardados.get(objetivo.id) ?? (sigueEnCurso
         ? filaSinAplicar(objetivo.id, "en_curso", "La primera confirmación todavía no termina: repite esta misma en unos segundos; no prepares otra.")
-        : noSeAplico(objetivo.id)));
+        : noSeAplico(accion, objetivo)));
       return respuestaDeConfirmacion(guardada.id, filas, vistas);
     }
     const filas: z.output<typeof filaResultado>[] = [];
@@ -382,8 +377,14 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         }
         filas.push(fila);
       } catch (error) {
-        // Si la base tampoco deja anotar, el margen de la primera confirmación lo resuelve solo.
-        if (!esRechazo(error)) await anotarLoQueNoSeAplico(contexto, guardada.id, objetivos).catch(() => undefined);
+        if (!esRechazo(error)) {
+          try {
+            // Deja escrito qué filas no se aplicaron, para que repetir la confirmación lo diga de una vez.
+            for (const pendiente of objetivos) await anotarFilaSinResultado(contexto.db, guardada.id, noSeAplico(accion, pendiente));
+          } catch {
+            // Si la base tampoco deja anotar, el margen de la primera confirmación lo resuelve solo.
+          }
+        }
         const falla = mensajeDeError(error);
         const reservada = error instanceof ReservaSinRegistrar;
         const fila = {
@@ -394,7 +395,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
           aviso: reservada ? falla.mensaje : null,
           creados: [],
         };
-        await anotarFila(contexto.db, guardada.id, fila);
+        await anotarFilaSinResultado(contexto.db, guardada.id, fila);
         filas.push(fila);
       }
     }

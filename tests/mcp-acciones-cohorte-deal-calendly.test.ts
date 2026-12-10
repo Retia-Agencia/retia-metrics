@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { calls, changeLog, dealActividades, dealLineas, deals, leads, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
+import { calls, changeLog, dealActividades, dealLineas, deals, leads, mcpVistasPrevias, miembrosPrograma, motivos, programs, users } from "@/lib/db/schema";
 import { huellaDeCita } from "@/lib/calendly/huella";
 import { avisandoReservaSinRegistrar, ReservaSinRegistrar, reservarParaDeal } from "@/lib/deals/agendar-llamada";
 import { fechaHoraEnBogota } from "@/lib/format";
@@ -200,6 +200,17 @@ describe("agendar y reagendar por el MCP", () => {
     expect(calendly.reservarCita.mock.calls[0][1]).toMatchObject({ startTime: INSTANTE });
     const [llamada] = await db.select().from(calls).where(eq(calls.dealId, deal.id));
     expect(llamada).toMatchObject({ resultado: "agendada", origen: "calendly", calendlyHostEmail: "closer@calendly.co" });
+  });
+
+  // Falla si, cuando el proceso murió entre la reserva y el COMMIT, repetir la confirmación manda a prepararla de nuevo sin más: quedarían dos citas.
+  it("una confirmación cortada pide revisar si la cita existe antes de agendar otra, solo si iba a reservar", async () => {
+    for (const [hora, pideRevisar] of [[{ modo: "calendly", dia: DIA, hora: HORA }, true], [manual, false]] as const) {
+      const { previa } = await preparar("agendar_llamada", { deal_id: (await nuevoDeal(programaA)).id, ...hora });
+      await db.update(mcpVistasPrevias).set({ confirmadaEn: new Date(Date.now() - 2 * 60_000) }).where(eq(mcpVistasPrevias.id, previa.id));
+      const [fila] = (await confirmar(previa.id)).filas;
+      expect(fila.estado).toBe("rechazada");
+      expect(/Calendly/.test(fila.razon ?? ""), hora.modo).toBe(pideRevisar);
+    }
   });
 
   it("una hora que Calendly ya no tiene libre no se puede aplicar", async () => {

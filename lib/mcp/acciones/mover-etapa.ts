@@ -31,7 +31,10 @@ const movimiento = z.object({
 }).strict();
 
 export const argumentosMoverEtapa = z.object({
-  movimientos: z.array(movimiento).min(1).max(50, "Máximo 50 por llamada: divídelo en tandas."),
+  movimientos: z.array(movimiento).min(1).max(50, "Máximo 50 por llamada: divídelo en tandas.")
+    // La huella y el resultado van por deal: el segundo movimiento taparía al primero.
+    .refine((lista) => new Set(lista.map((mov) => mov.deal_id.toLowerCase())).size === lista.length,
+      "Cada deal va una sola vez por llamada: deja solo el movimiento que quieres y, si son dos pasos, prepara el segundo después de confirmar el primero."),
 }).strict();
 
 interface ObjetivoMover extends ObjetivoAccionMcp {

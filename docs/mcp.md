@@ -177,7 +177,8 @@ se revisan a mano.
     guarda en la MISMA transacción que la fila. **Ante una respuesta perdida se repite la misma confirmación**, que devuelve lo
     guardado sin aplicar nada otra vez; preparar otra sí puede duplicar, porque su huella se toma después del primer cambio. Una fila
     sin resultado dice `en_curso` mientras la primera confirmación puede seguir viva (90 s; la ruta se corta a los 60) y «no se
-    aplicó» después. `registrar_abono` avisa además si el deal ya tiene un abono igual o con el mismo comprobante.
+    aplicó» después; si la acción reserva en Calendly (`reservaEnCalendly`), pide revisar antes si la cita existe.
+    `registrar_abono` avisa además si el deal ya tiene un abono igual o con el mismo comprobante.
     `mcp_vistas_previas.argumentos` guarda los argumentos completos, notas de texto libre incluidas, y se purga 7 días después de
     vencer la vista previa (`DIAS_VISTA_PREVIA_MCP` en `lib/retencion/retencion.ts`).
 
