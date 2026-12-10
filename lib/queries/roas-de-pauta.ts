@@ -708,19 +708,24 @@ export function filtrarEnviosDePauta(envios: readonly FilaPorEnvioPauta[], nivel
   return envios.filter((e) => nivel === "campana" ? e.campanaId === id : nivel === "conjunto" ? e.conjuntoId === id : e.anuncioId === id);
 }
 
+/** Los renglones de un nivel de la jerarquía, o `null` en los que son uno solo (total y sin anuncio). */
+export function renglonesRoasDeVista(vista: VistaRoasDePauta, nivel: NivelPauta): RenglonRoas[] | null {
+  switch (nivel) {
+    case "total":
+    case "sin_anuncio": return null;
+    case "cuenta_meta": return vista.cuentas;
+    case "campana": return vista.campanas;
+    case "conjunto": return vista.conjuntos;
+    case "anuncio": return vista.anuncios;
+    case "anuncio_sin_identificar": return vista.anunciosSinIdentificar;
+    case "canal": return vista.canales;
+    default: { const exhaustivo: never = nivel; return exhaustivo; }
+  }
+}
+
 /** Resuelve exactamente una fila de la jerarquía visible de ROAS. */
 export function renglonRoasDeVista(vista: VistaRoasDePauta, nivel: NivelPauta, id?: string): RenglonRoas | null {
   if (nivel === "total") return id === undefined ? vista.total : null;
   if (nivel === "sin_anuncio") return id === undefined ? vista.sinAnuncio : null;
-  if (!id) return null;
-  if (nivel === "campana") return vista.campanas.find((fila) => fila.id === id) ?? null;
-  if (nivel === "conjunto") return vista.conjuntos.find((fila) => fila.id === id) ?? null;
-  if (nivel === "anuncio") return vista.anuncios.find((fila) => fila.id === id) ?? null;
-  if (nivel === "anuncio_sin_identificar") {
-    return vista.anunciosSinIdentificar.find((fila) => fila.id === id) ?? null;
-  }
-  if (nivel === "canal") return vista.canales.find((fila) => fila.id === id) ?? null;
-  if (nivel === "cuenta_meta") return vista.cuentas.find((fila) => fila.id === id) ?? null;
-  const exhaustivo: never = nivel;
-  return exhaustivo;
+  return renglonesRoasDeVista(vista, nivel)?.find((fila) => fila.id === id) ?? null;
 }

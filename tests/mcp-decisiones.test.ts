@@ -381,6 +381,23 @@ describe("pauta_roas", () => {
     expect(salida.texto).toContain("USD 300,00");
   });
 
+  it("un nivel sin id lista sus filas con el id que abre cada una (9-dic: pedía un id que nada entregaba)", async () => {
+    await envio(programaA, fuenteA, "desglose-roas@retia.test", "ad-a");
+    const pedir = (extra: object) => ejecutarHerramienta(pautaRoasMcp, contexto(paidId, "paid_trafficker"), {
+      programa: "decision-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, nivel: "anuncio", ...extra,
+    });
+    const directa = await cargarRoasDePauta(db, programaA, RANGO, HOY);
+    const lista = await pedir({});
+    expect(pautaRoasMcp.salida.safeParse(lista.estructurado).success).toBe(true);
+    expect(lista.estructurado).toMatchObject({ nivel: "total", envios: directa.total.registros, desglose: {
+      nivel: "anuncio", total: 1, hay_otra_pagina: false,
+      filas: [{ identificador: "ad-a", nombre: "Anuncio A", pertenece_a: "Conjunto A", envios: 1, gasto_usd: directa.anuncios[0]!.gastoUsd }],
+    } });
+    const detalle = await pedir({ id: "ad-a" });
+    expect(detalle.estructurado).toMatchObject({ nivel: "anuncio", identificador: "ad-a", nombre: "Anuncio A", desglose: null });
+    await expect(pedir({ id: "no-existe" })).rejects.toMatchObject({ status: 404 });
+  });
+
   it("nivel canal: gasto y ROAS no disponibles (null con motivo) aunque haya gasto real; nunca 0", async () => {
     await envio(programaA, fuenteA, "canal-roas@retia.test", "ad-a");
     const directa = await cargarRoasDePauta(db, programaA, RANGO, HOY);
