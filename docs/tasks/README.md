@@ -32,7 +32,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 528 | [Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo](./528-mcp-lecturas-sin-fuerza-bruta.md) |
 | 533 | [Deals carga por columna y monta solo lo visible](./533-deals-carga-por-columna.md) |
 | 538 | [El MCP tan libre como la base: el mapa y su prueba](./538-el-mcp-tan-libre-como-la-base.md) |
-| 539 | [Un solo ADR y un solo documento del MCP](./539-un-solo-documento-del-mcp.md) |
 | 540 | [Cada columna tiene su clase, y un guardián que no deja ninguna suelta](./540-registro-por-columna.md) |
 | 541 | [Las consultas que más fallan responden a la primera](./541-errores-que-frenan-a-la-ia.md) |
 | 542 | [Leer todo con SQL, cada rol en lo suyo](./542-leer-todo-cada-rol-en-lo-suyo.md) |

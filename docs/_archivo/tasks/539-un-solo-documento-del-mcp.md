@@ -3,7 +3,7 @@ id: 539
 etapa: mcp
 serves: "ADR 0119: las reglas del MCP se leen en un solo ADR y un solo documento"
 depends: []
-status: todo  # 10-dic: mapa aprobado por Mani
+status: done  # 10-dic: PR #299 mergeado
 ---
 
 # 539 · Un solo ADR y un solo documento del MCP
@@ -24,6 +24,6 @@ Las reglas del MCP estaban en seis ADR que se enmendaban entre sí, y `docs/mcp.
 7. Cada ticket del 540 al 548 actualiza `docs/mcp.md` en su propio PR.
 
 ## Done cuando
-- [ ] `rg "ADR (0129|0134|0144|0150|0152)" lib app tests docs --glob '!docs/_archivo/**'` no devuelve nada.
-- [ ] `tests/adr-de-las-filas.test.ts` y `tests/mcp-contrato.test.ts` en verde.
-- [ ] Desde `AGENTS.md` se llega a `docs/mcp.md` en un clic.
+- [x] `rg "ADR (0129|0134|0144|0150|0152)" lib app tests docs --glob '!docs/_archivo/**'` no devuelve nada (solo se nombraba en este ticket).
+- [x] `tests/adr-de-las-filas.test.ts` y `tests/mcp-contrato.test.ts` en verde (CI del PR #299).
+- [x] Desde `AGENTS.md` se llega a `docs/mcp.md` en un clic (tabla «Lee antes de actuar»).
