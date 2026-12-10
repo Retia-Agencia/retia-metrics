@@ -7,6 +7,7 @@ import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import type { Db } from "@/lib/db/tipos";
 import { congelarComisionDeLineas } from "@/lib/deals/comision-de-linea";
 import { exigirSinOtroDealAbierto, ocupaElCupo } from "@/lib/deals/deal-abierto";
+import { llamadaYaPudoOcurrir } from "@/lib/deals/estado-de-llamada";
 import { recalcularEtapaTrasAnularAbono } from "@/lib/deals/etapa-por-abonos";
 import { aceptaAbono, esEtapaVendida, NOMBRE_DE_ETAPA, type EtapaDeal } from "@/lib/deals/etapas";
 import { estadoDePagoPorLineas, recalcularDealPorLineas, type Actor } from "@/lib/deals/lineas";
@@ -16,7 +17,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { fecha, fechaHoraEnBogota, monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { esAlta, type AbonoDelDeal, type EventosDelDeal, type FilaCambio } from "./grupos";
+import { esAlta, esCambioDeSku, type AbonoDelDeal, type EventosDelDeal, type FilaCambio } from "./grupos";
 import type { TablaDeshacible } from "./registro";
 
 /**
@@ -136,6 +137,29 @@ function loQueTomoSuLugar(eventos: EventosDelDeal, grupo: Grupo): string | null 
   return null;
 }
 
+/** Las líneas de los abonos que vuelven que, después de la anulación, pasaron a otro SKU. */
+function lineasConOtroSku(eventos: EventosDelDeal, grupo: Grupo): { antes: string; ahora: string }[] {
+  const vuelven = queVuelven(eventos.abonos, eventos, grupo);
+  return eventos.lineas.filter((linea) => vuelven.some((abono) => abono.lineaId === linea.id)).flatMap((linea) => {
+    // Los eventos van del más reciente al más antiguo: el último es el primer cambio, y trae el SKU que el abono pagaba.
+    const skuPagado = eventos.grupos.flat()
+      .findLast((fila) => esCambioDeSku(fila) && fila.registroId === linea.id && fila.detectadoEn > grupo[0].detectadoEn)?.valorAnterior;
+    return skuPagado && skuPagado !== linea.skuId
+      ? [{ antes: eventos.skusAnteriores.get(skuPagado) ?? "otro SKU", ahora: linea.codigoSku }]
+      : [];
+  });
+}
+
+/** Las líneas que quedarían con más abonado que su valor vendido. Con otra moneda no se puede saber: el valor está en USD. */
+function lineasPagadasDeMas(eventos: EventosDelDeal, grupo: Grupo): { codigoSku: string; exceso: number }[] {
+  const vuelven = queVuelven(eventos.abonos, eventos, grupo);
+  return eventos.lineas.filter((linea) => vuelven.some((abono) => abono.lineaId === linea.id)).flatMap((linea) => {
+    const pagos = eventos.abonos.filter((abono) => abono.lineaId === linea.id && (abono.anuladoEn == null || vuelven.includes(abono)));
+    const exceso = Math.round((pagos.reduce((total, abono) => total + Number(abono.monto), 0) - Number(linea.valorVendidoUsd)) * 100) / 100;
+    return exceso > 0 && pagos.every((abono) => abono.moneda === "USD") ? [{ codigoSku: linea.codigoSku, exceso }] : [];
+  });
+}
+
 interface AlcanceDeAnulacion {
   llamadas: number;
   abonos: number;
@@ -148,6 +172,8 @@ export interface LoQueDiceUnaAnulacion {
   noVuelven: AlcanceDeAnulacion;
   /** Abonos del mismo monto y otra fecha que entraron después: se puede recuperar, pero la persona lo sabe antes. */
   parecidos: AbonoNombrado[];
+  otroSku: ReturnType<typeof lineasConOtroSku>;
+  pagadasDeMas: ReturnType<typeof lineasPagadasDeMas>;
 }
 
 export function alcanceDeAnulacion(eventos: EventosDelDeal, grupo: Grupo): LoQueDiceUnaAnulacion {
@@ -166,6 +192,8 @@ export function alcanceDeAnulacion(eventos: EventosDelDeal, grupo: Grupo): LoQue
         && mismaEscritura(otro[0], grupo[0]) && sigueEnPie(eventos, otro))
       : []),
     parecidos: abonosIguales(eventos, grupo).filter(({ mismaFecha }) => !mismaFecha).map(({ otro }) => otro),
+    otroSku: lineasConOtroSku(eventos, grupo),
+    pagadasDeMas: lineasPagadasDeMas(eventos, grupo),
   };
 }
 
@@ -175,14 +203,18 @@ function nombrarAlcance({ llamadas, abonos: pagos }: AlcanceDeAnulacion): string
   return [contar(llamadas, "llamada", "llamadas"), contar(pagos, "abono", "abonos")].filter(Boolean).join(" y ") || null;
 }
 
-/** Lo que se lee antes de confirmar: qué más vuelve con el registro, qué no y qué abono podría ser el mismo pago. */
-export function avisosDeAlcance({ vuelven, noVuelven, parecidos }: LoQueDiceUnaAnulacion): string[] {
+/** Lo que se lee antes de confirmar: qué más vuelve con el registro, qué no y qué conviene revisar del dinero que vuelve. */
+export function avisosDeAlcance({ vuelven, noVuelven, parecidos, otroSku, pagadasDeMas }: LoQueDiceUnaAnulacion): string[] {
   const [conEl, aparte] = [nombrarAlcance(vuelven), nombrarAlcance(noVuelven)];
   return [
     ...(conEl ? [`También vuelve lo que se anuló con él: ${conEl}.`] : []),
     ...(aparte ? [`No vuelve lo que se anuló al mismo tiempo: ${aparte}. Esta anulación es de antes de que el CRM guardara qué iba junto: deshaz cada una aparte.`] : []),
     ...new Set(parecidos.map((abono) =>
       `Después de esta anulación entró otro abono del mismo monto (${nombrarAbono(abono)}): revisa que no sea el mismo pago, porque contarían los dos.`)),
+    ...otroSku.map(({ antes, ahora }) =>
+      `Después de esta anulación el deal pasó de ${antes} a ${ahora}: el abono vuelve pagando ${ahora}, con su precio y su comisión. Revisa que sea lo que la persona compró.`),
+    ...pagadasDeMas.map(({ codigoSku, exceso }) =>
+      `${codigoSku} quedaría pagado de más por ${monto(exceso, "USD")}: sus abonos sumarían más que su valor vendido.`),
   ];
 }
 
@@ -202,13 +234,16 @@ const nombrarCita = (llamada: Pick<Llamada, "fechaAgenda">) =>
 async function exigirLugarDeLasLlamadas(tx: Db, dealId: string, vuelven: readonly Llamada[], reservas: ReservasDeCitas): Promise<void> {
   if (vuelven.length === 0) return;
   const vivas = await tx.select().from(calls).where(and(eq(calls.dealId, dealId), vigente(calls)));
+  const ahora = new Date();
+  // Una cita que ya pasó no ocupa el lugar de otra, aunque nadie le haya puesto resultado.
+  const porVenir = (llamada: Llamada) => llamada.resultado === "agendada" && !llamadaYaPudoOcurrir(llamada.fechaAgenda, ahora);
   const conCredito = vivas.find((llamada) => llamada.setterUserId);
   if (conCredito && vuelven.some((llamada) => llamada.setterUserId)) {
-    throw new ErrorDeApp(`El crédito de setteo del deal ya lo tiene ${nombrarCita(conCredito)}: anula esa primero si la que vale es esta.`, 409);
+    throw new ErrorDeApp(`El crédito de setteo del deal ya lo tiene ${nombrarCita(conCredito)}.`, 409);
   }
-  const agendada = vivas.find((llamada) => llamada.resultado === "agendada");
-  if (agendada && vuelven.some((llamada) => llamada.resultado === "agendada" && reservas.get(llamada.id) !== "cancelada")) {
-    throw new ErrorDeApp(`El deal ya tiene agendada ${nombrarCita(agendada)}: anótale su resultado primero si la que vale es esta.`, 409);
+  const agendada = vivas.find(porVenir);
+  if (agendada && vuelven.some((llamada) => porVenir(llamada) && reservas.get(llamada.id) !== "cancelada")) {
+    throw new ErrorDeApp(`El deal ya tiene agendada ${nombrarCita(agendada)}: márcala como cancelada primero si la que vale es esta.`, 409);
   }
 }
 

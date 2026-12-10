@@ -56,7 +56,12 @@ export interface EventosDelDeal {
   abonos: readonly AbonoDelDeal[];
   grupos: readonly FilaCambio[][];
   reversiones: ReadonlyMap<string, typeof reversiones.$inferSelect>;
+  /** Por id, el código de cada SKU que una línea tuvo antes del que tiene hoy. */
+  skusAnteriores: ReadonlyMap<string, string>;
 }
+
+/** Los cambios de SKU de una línea que siguió siendo la misma (`pasarAlSkuQueVende`): «Cambiar SKU» crea otra. */
+export const esCambioDeSku = (fila: FilaCambio) => fila.tabla === "deal_lineas" && fila.campo === "skuId" && fila.valorAnterior !== null;
 
 /** La única lectura de la que salen lo que se ofrece deshacer y lo que se deshace. `bloquear` toma el deal antes de leer lo demás. */
 export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { bloquear?: true } = {}): Promise<EventosDelDeal | null> {
@@ -78,8 +83,18 @@ export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { blo
   const filas = await db.select().from(changeLog)
     .where(inArray(changeLog.registroId, [...registros.keys()])).orderBy(desc(changeLog.detectadoEn));
   const grupos = agrupar(filas);
-  const deshechos = grupos.length > 0
-    ? await db.select().from(reversiones).where(and(eq(reversiones.eventoTipo, "cambio"), inArray(reversiones.eventoId, grupos.map(idDelGrupo))))
-    : [];
-  return { deal, registros, lineas, abonos: pagos, grupos, reversiones: new Map(deshechos.map((fila) => [fila.eventoId!, fila])) };
+  const idsDeSkusAnteriores = filas.filter(esCambioDeSku).map((fila) => fila.valorAnterior!);
+  const [deshechos, skusAnteriores] = await Promise.all([
+    grupos.length > 0
+      ? db.select().from(reversiones).where(and(eq(reversiones.eventoTipo, "cambio"), inArray(reversiones.eventoId, grupos.map(idDelGrupo))))
+      : [],
+    idsDeSkusAnteriores.length > 0
+      ? db.select({ id: skus.id, codigo: skus.codigo }).from(skus).where(inArray(skus.id, idsDeSkusAnteriores))
+      : [],
+  ]);
+  return {
+    deal, registros, lineas, abonos: pagos, grupos,
+    reversiones: new Map(deshechos.map((fila) => [fila.eventoId!, fila])),
+    skusAnteriores: new Map(skusAnteriores.map((sku) => [sku.id, sku.codigo])),
+  };
 }
