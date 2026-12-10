@@ -19,6 +19,7 @@ import {
 } from "./evento-webhook";
 import { moverEtapa, MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { ETAPAS_DE_SETTEO, NOMBRE_DE_PENDIENTE, unaCitaMueveAAgendado } from "@/lib/deals/etapas";
+import { pasarAlSkuQueVende } from "@/lib/deals/lineas";
 import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { normalizarEmail } from "@/lib/ingesta/identidad";
@@ -353,7 +354,7 @@ async function crearLlamada(db: Db, valores: Record<string, unknown>, correo: st
 
 /**
  * Lo que una llamada nueva le hace al deal: el dueño pasa a la host registrada (con nota si
- * habia otro) y, si `unaCitaMueveAAgendado` lo dice, el motor lo lleva a Agendado. Lo usan el registro
+ * habia otro), el SKU que ya cerró ventas pasa al que vende (ADR 0155) y, si `unaCitaMueveAAgendado` lo dice, el motor lo lleva a Agendado. Lo usan el registro
  * automatico y la asignacion a mano de una suelta.
  */
 export async function efectoSobreElDeal(
@@ -376,6 +377,10 @@ export async function efectoSobreElDeal(
     origen: opciones.origen,
   });
   const duenoAnterior = await darDealAlHost(tx, dealId, callIdNueva, deal.ownerUserId, host, etiqueta ?? dealId, opciones);
+  // El regreso es el día en que entró la cita, no hoy: una cita vieja que se cuelga o se repara tarde no cambia el SKU.
+  const [{ reservada }] = await tx.select({ reservada: calls.createdAt }).from(calls)
+    .where(and(eq(calls.id, callIdNueva), incluyendoAnulados(calls)));
+  await pasarAlSkuQueVende(tx, { dealId, regreso: reservada, etiqueta: etiqueta ?? dealId, origen: opciones.origen });
 
   if (!unaCitaMueveAAgendado(deal.etapa, deal.pendiente)) {
     return { movioAAgendado: false, duenoAnterior, citasACancelar };

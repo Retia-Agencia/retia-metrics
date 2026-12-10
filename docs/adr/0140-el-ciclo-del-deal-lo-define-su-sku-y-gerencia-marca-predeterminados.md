@@ -2,6 +2,7 @@
 
 - **Estado:** aceptada · 20-nov-2026 (Mani, después del audit `docs/norte-del-sku.html`).
 - **Enmendado por:** ADR 0151 (8-dic-2026): la meta de cupos, la ventana y el inicio de clases pasan al SKU; el no solape es entre ciclos distintos.
+- **Enmendado por:** ADR 0155 (10-dic-2026): el deal abierto de un lead que vuelve sí cambia de SKU si el suyo ya cerró ventas.
 - **Resuelve:** D-0, D-2 y D-3 del Norte del SKU, en la variante "más barata" que el Norte deja como alternativa
   (pertenencia por SKU ya; la ventana de fechas se queda para ritmo y proyección).
 - **Enmienda:** ADR 0139 punto 3 y ADR 0137 punto 12 en lo que toca a cómo nace el ciclo de un deal abierto: ya no sale

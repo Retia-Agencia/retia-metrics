@@ -2,14 +2,14 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
 import {
-  abonos, dealEtapaHistorial, dealLineas, deals, leads, plataformasPago,
+  abonos, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, plataformasPago,
   programs, skus, sources, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearLineaSinClasificar } from "@/lib/deals/lineas";
 import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
 import { anularLinea, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
-import { asignarLinea, editarValorDeLinea } from "@/lib/deals/lineas";
+import { asignarLinea, editarValorDeLinea, pasarAlSkuQueVende } from "@/lib/deals/lineas";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { tableroKanban } from "@/lib/queries/kanban";
 import { cajaRecaudada, dineroDelRango, ventasDelRangoConValor, ventasPorCohorte } from "@/lib/queries/dashboard";
@@ -398,6 +398,70 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
       actorId: closerId, etiqueta: correo,
     }))).rejects.toMatchObject({ status: 422, message: "La línea ya tiene ese SKU." });
     expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toEqual(antes);
+  });
+
+  describe("el lead vuelve cuando su SKU ya cerró ventas (ADR 0155)", () => {
+    const enDiciembre = new Date("2026-12-05T15:00:00.000Z");
+    const volver = (dealId: string, regreso = enDiciembre) => pasarAlSkuQueVende(db, { dealId, regreso, etiqueta: "vuelve@lineas.test" });
+    const skusDelDeal = async (dealId: string) => (await db.select().from(dealLineas)
+      .where(and(eq(dealLineas.dealId, dealId), vigente(dealLineas)))).map((linea) => linea.skuId);
+    /** La propuesta que deja el sistema al nacer el deal, antes de que el SKU cierre. */
+    const propuesta = (deal: typeof deals.$inferSelect, skuId: string) => db.transaction((tx) => asignarLinea(tx as Db, {
+      deal, skuId, actorId: null, etiqueta: "sistema",
+    }));
+
+    beforeEach(async () => {
+      await db.update(skus).set({ fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30" }).where(inArray(skus.id, [virtual1, unoAUno1]));
+      await db.update(skus).set({ fechaInicioVentas: "2026-12-01", fechaCierreVentas: "2026-12-31", predeterminado: true }).where(eq(skus.id, virtual2));
+    });
+
+    // Falla si el deal se queda en la cohorte cerrada (el Hub filtrado por la activa pierde su cita), si conserva el precio
+    // viejo, o si el segundo aviso del mismo regreso repite la nota. El cierre es inclusivo y del día de Bogotá.
+    it("pasa la propuesta al SKU predeterminado con su precio y su ciclo, una sola vez", async () => {
+      const { deal } = await crearDeal("registrado");
+      const linea = await propuesta(deal, virtual1);
+
+      expect(await volver(deal.id, new Date("2026-12-01T04:30:00.000Z"))).toBe(false);
+      expect(await skusDelDeal(deal.id)).toEqual([virtual1]);
+
+      expect(await volver(deal.id)).toBe(true);
+      expect(await volver(deal.id)).toBe(false);
+      expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toMatchObject([
+        { id: linea.id, skuId: virtual2, precioListaUsd: "120.00", valorVendidoUsd: "120.00" },
+      ]);
+      expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].cohortId).toBe(cohort2Id);
+      expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, deal.id))).toMatchObject([{ tipo: "nota", userId: null }]);
+    });
+
+    // Falla si el sistema mueve dinero de cohorte, pisa lo que decidió una persona o mete un adicional en el programa.
+    it("no toca un deal con abonos, el SKU cerrado que eligió una persona, un adicional sin equivalente ni un precio pactado", async () => {
+      const conAbono = (await crearDeal()).deal;
+      await pago(conAbono.id, "40", (await propuesta(conAbono, virtual1)).id);
+      const unoAUno = (await crearDeal("registrado")).deal;
+      await propuesta(unoAUno, unoAUno1);
+      const elegido = (await crearDeal("registrado")).deal;
+      vi.setSystemTime(new Date("2026-12-03T17:00:00.000Z"));
+      await db.transaction((tx) => asignarLinea(tx as Db, { deal: elegido, skuId: virtual1, asignadaEn: new Date(), ...contexto() }));
+
+      for (const [deal, sku] of [[conAbono, virtual1], [unoAUno, unoAUno1], [elegido, virtual1]] as const) {
+        expect(await volver(deal.id)).toBe(false);
+        expect(await skusDelDeal(deal.id)).toEqual([sku]);
+      }
+
+      const pactado = (await crearDeal("registrado")).deal;
+      const linea = await propuesta(pactado, virtual1);
+      await db.transaction((tx) => editarValorDeLinea(tx as Db, { deal: pactado, lineaId: linea.id, valorVendidoUsd: 80, ...contexto() }));
+      await volver(pactado.id);
+      expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0]).toMatchObject({ skuId: virtual2, valorVendidoUsd: "80.00" });
+    });
+
+    // Falla si, con el predeterminado sin actualizar, el sistema asigna otro SKU cerrado.
+    it("si el predeterminado también cerró ventas, el deal conserva su SKU", async () => {
+      const { deal } = await crearDeal("registrado");
+      await propuesta(deal, virtual1);
+      expect(await volver(deal.id, new Date("2027-01-15T15:00:00.000Z"))).toBe(false);
+      expect(await skusDelDeal(deal.id)).toEqual([virtual1]);
+    });
   });
 
   it("el filtro Kanban incluye un deal en cada ciclo de sus líneas vigentes", async () => {

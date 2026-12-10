@@ -7,6 +7,7 @@ import { crearConRastro } from "@/lib/crm/rastro";
 import { abrirDeal, moverEtapa, MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { setterPorDefectoDelPrograma } from "@/lib/deals/setter-por-defecto";
 import { NOMBRE_DE_ETAPA, transicion, unaCitaMueveAAgendado, type EtapaDeal, type PendienteDeal } from "@/lib/deals/etapas";
+import { pasarAlSkuQueVende } from "@/lib/deals/lineas";
 import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { closerHost } from "@/lib/calendly/emparejar-llamada";
@@ -522,14 +523,22 @@ async function aplicarReglaDeDealSinAdoptar(
   return { leadId: lead.id, accion, nota, citasACancelar: [] };
 }
 
-/** Aplica la regla y, después de la adopción exacta por UUID, rescata las sueltas por correo. */
+/**
+ * Aplica la regla y, después de la adopción exacta por UUID, rescata las sueltas por correo. `completadoEn` es la fecha de
+ * un envío COMPLETO: con ella, el deal que ya existía deja el SKU que cerró ventas (ADR 0155). Un parcial no es un registro.
+ */
 export async function aplicarReglaDeDeal(
   db: Db,
   lead: { id: string; programId: string; emailNormalizado: string; hechos: HechosDeEntrada },
   cita?: ResultadoCita,
   envioDeOrigen: string | null = null,
+  completadoEn: Date | null = null,
 ): Promise<ResultadoReglaDeDeal> {
   const resultado = await aplicarReglaDeDealSinAdoptar(db, lead, cita, envioDeOrigen);
   await adoptarSueltasPorCorreo(db, lead.programId, lead.id);
+  if (completadoEn && resultado.accion.tipo !== "abrir") {
+    const deal = await dealAbiertoDelLead(db, lead.id, lead.programId);
+    if (deal) await pasarAlSkuQueVende(db, { dealId: deal.id, regreso: completadoEn, etiqueta: lead.emailNormalizado });
+  }
   return resultado;
 }
