@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { and, eq } from "drizzle-orm";
-import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, plataformasPago, programs, reversiones, skus, users } from "@/lib/db/schema";
+import { and, eq, ne } from "drizzle-orm";
+import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, notificacionesCalendly, plataformasPago, programs, reversiones, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -19,7 +19,7 @@ import { deshacerEvento, eventosDeshacibles, type EventoDeshacible } from "@/lib
 import type { ReservasDeCitas } from "@/lib/deshacer/anulacion";
 import { reservasDeLoQueVuelve } from "@/lib/deshacer/reservas";
 import { ErrorDeApp } from "@/lib/errors";
-import { fecha, monto } from "@/lib/format";
+import { fecha, fechaHoraEnBogota, monto } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { REGISTRO } from "@/lib/deshacer/registro";
@@ -28,8 +28,8 @@ import { cambiarDuenoDeal } from "@/lib/deals/cambiar-dueno";
 import { cajaRecaudada, ventasConDiaEn } from "@/lib/queries/dashboard";
 import { fichaDeDeal } from "@/lib/queries/ficha-deal";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
-import { anularLlamada, marcarFallida } from "@/lib/deals/llamadas";
-import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { anularLlamada, marcarFallida, reagendarLlamada } from "@/lib/deals/llamadas";
+import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
 
@@ -592,13 +592,15 @@ describe("deshacer una anulación", () => {
 
   const plataforma = async () => (await db.insert(plataformasPago).values({ nombre: "Plataforma de la venta" }).returning())[0].id;
 
+  const COMPROBANTE = "https://drive.google.com/venta";
+
   async function venta(montos: string[] = ["300"]) {
     const dealId = await deal();
     await db.update(deals).set({ etapa: "atendido", valorVendidoUsd: "1000" }).where(eq(deals.id, dealId));
     const linea = await lineaConCupoDePrueba(db, dealId);
     const plataformaId = await plataforma();
     const pagar = async (valor: string, dia = "2026-11-03") => (await registrarAbono(db, actor(autor), {
-      dealId, fecha: dia, monto: valor, plataformaId, comprobanteUrl: "https://drive.google.com/venta",
+      dealId, fecha: dia, monto: valor, plataformaId, comprobanteUrl: COMPROBANTE, confirmarSobrepago: true,
     })).abonoId;
     const abonoIds: string[] = [];
     for (const valor of montos) abonoIds.push(await pagar(valor));
@@ -622,7 +624,16 @@ describe("deshacer una anulación", () => {
     return (await enTransaccion((tx) => asignarLineaYRecalcular(tx, { deal: fila, skuId, actorId: autor, etiqueta: "Lead" }))).id;
   };
 
+  /** El lead vuelve cuando los demás SKUs ya cerraron ventas: la propuesta sin pagar del deal pasa a `nuevo`. Devuelve el anterior. */
+  async function elLeadVuelve(dealId: string, nuevo: typeof skus.$inferSelect) {
+    const [anterior] = await db.update(skus).set({ fechaCierreVentas: "2098-12-31" }).where(ne(skus.id, nuevo.id)).returning();
+    await db.update(skus).set({ predeterminado: true }).where(eq(skus.id, nuevo.id));
+    await pasarAlSkuQueVende(db, { dealId, regreso: new Date("2099-01-05T15:00:00Z"), etiqueta: "Lead" });
+    return anterior;
+  }
+
   const YA_PASO = "2025-01-10T15:00:00Z";
+  const POR_VENIR = new Date("2099-01-10T15:00:00Z");
 
   /** Dos citas sin marcar que conviven: una que ya pasó y otra por venir. */
   async function dosCitas() {
@@ -630,7 +641,7 @@ describe("deshacer una anulación", () => {
     return {
       dealId,
       vencida: await llamada(dealId, autor, { fechaAgenda: new Date(YA_PASO) }),
-      porVenir: await llamada(dealId, autor, { fechaAgenda: new Date("2099-01-10T15:00:00Z") }),
+      porVenir: await llamada(dealId, autor, { fechaAgenda: POR_VENIR }),
     };
   }
 
@@ -645,6 +656,12 @@ describe("deshacer una anulación", () => {
   const recuperar = async (pedido: Pedido, reservas?: ReservasDeCitas) => deshacerEvento(
     db, pedido.quien ?? actor(autor), { dealId: pedido.dealId, evento: { tipo: "cambio", changeLogId: (await anulacionDe(pedido)).id } }, { reservas },
   );
+
+  /** Lo que la ficha dice antes de confirmar de las anulaciones del deal. */
+  const avisosAntes = async (dealId: string) => (await fichaDeDeal(db, programId, dealId, false, actor(autor)))!.log
+    .flatMap((fila) => fila.tipo === "cambio" && fila.gesto === "anulacion" ? fila.deshacer?.avisos ?? [] : []);
+
+  const movimientos = (dealId: string) => db.select().from(dealEtapaHistorial).where(eq(dealEtapaHistorial.dealId, dealId));
 
   const ANULABLES: [string, () => Promise<Anulable>][] = [
     ["el abono que abrió la venta", async () => {
@@ -692,6 +709,13 @@ describe("deshacer una anulación", () => {
       const registroId = await asignarSku(dealId, (await otroSku()).id);
       return { dealId, registroId, anular: () => anularSuLinea(dealId, registroId) };
     }],
+    ["una línea que ya convivía con otra del mismo SKU", async () => {
+      const { dealId } = await venta(["1000"]);
+      const sku = await otroSku();
+      await asignarSku(dealId, sku.id);
+      const registroId = await asignarSku(dealId, sku.id);
+      return { dealId, registroId, anular: () => anularSuLinea(dealId, registroId) };
+    }],
     ["la línea de una cortesía", async () => {
       const { dealId, lineaId: registroId } = await venta([]);
       await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
@@ -731,15 +755,64 @@ describe("deshacer una anulación", () => {
 
   // Falla si recuperar deja otra etapa, saldo, comisión, fecha límite, Ventas o Entró a caja, o si olvida algo que cayó con el
   // registro: el Hub contaría una venta de menos (o de más) por un error que la persona creyó corregido. También si una cita
-  // vencida no se puede recuperar porque hay otra por venir, o al revés.
+  // vencida no se puede recuperar porque hay otra por venir, o al revés, y si un movimiento de etapa que escribió no dice que
+  // salió de un deshacer.
   it.each(ANULABLES)("anular y recuperar %s deja todo como estaba", async (_nombre, crear) => {
     const { anular, ...pedido } = await crear();
     const antes = await loQueCuenta(pedido.dealId);
     await anular();
     expect(await loQueCuenta(pedido.dealId)).not.toEqual(antes);
     expect((await anulacionDe(pedido)).puedeDeshacer).toBe(true);
+    const previos = (await movimientos(pedido.dealId)).map((fila) => fila.id);
     await recuperar(pedido);
     expect(await loQueCuenta(pedido.dealId)).toEqual(antes);
+    expect((await movimientos(pedido.dealId)).filter((fila) => !previos.includes(fila.id) && fila.reversionId == null)).toEqual([]);
+  });
+
+  // Falla si un sobrepago que ya existía antes de anular se lee como que otro pago ocupó el lugar, y el segundo no vuelve.
+  it("un deal pagado de más vuelve con todos sus abonos, uno por uno", async () => {
+    const { dealId, abonoIds } = await venta(["600", "500"]);
+    const antes = await loQueCuenta(dealId);
+    for (const abonoId of abonoIds) await anularAbono(db, actor(autor), { abonoId });
+    await anularDeal(db, actor(autor), { dealId });
+    for (const registroId of [dealId, ...abonoIds]) await recuperar({ dealId, registroId });
+    expect(await loQueCuenta(dealId)).toEqual(antes);
+  });
+
+  // Falla si una cita vuelve contando para el closer que ya no tiene el deal, o si la que hospeda otra persona cambia de manos
+  // sin que el deal haya cambiado de dueño.
+  it.each([
+    ["el deal cambió de manos: su cita vuelve para el dueño de hoy", () => dueno, () => dueno],
+    ["el deal sigue con su dueño: la cita vuelve para quien la hospeda", () => autor, () => ajeno],
+  ])("%s", async (_nombre, duenoDeHoy, closerEsperado) => {
+    const dealId = await deal();
+    const registroId = await llamada(dealId, autor, { closerUserId: ajeno, fechaAgenda: POR_VENIR });
+    await anularLlamada(db, actor(autor), { callId: registroId });
+    await cambiarDuenoDeal(db, { dealId, ownerActual: autor, ownerNuevo: duenoDeHoy(), actorId: gerente, etiqueta: "Lead" });
+    await recuperar({ dealId, registroId, quien: actor(gerente, "gerente") });
+    expect((await db.select().from(calls).where(eq(calls.id, registroId)))[0].closerUserId).toBe(closerEsperado());
+  });
+
+  // Falla si el rechazo aconseja un paso que esa etapa no permite o que deja el deal en Re-agenda: la persona no tendría cómo
+  // quedarse con la cita que vale.
+  it.each<["ganado_parcial" | "ganado_completo", string, (viva: string, pedido: Pedido) => Promise<unknown>]>([
+    ["ganado_parcial", "reagenda", (callId) => reagendarLlamada(db, actor(autor), { callId, fechaAgenda: POR_VENIR })],
+    ["ganado_completo", "cancelada", async (callId, pedido) => {
+      await marcarFallida(db, actor(autor), { callId, resultado: "cancelada" });
+      await recuperar(pedido);
+    }],
+  ])("en %s, con otra cita por venir, lo que aconseja el rechazo deja la hora que vale", async (etapa, consejo, seguirlo) => {
+    const dealId = await deal();
+    await db.update(deals).set({ etapa }).where(eq(deals.id, dealId));
+    const pedido = { dealId, registroId: await llamada(dealId, autor, { fechaAgenda: POR_VENIR }) };
+    await anularLlamada(db, actor(autor), { callId: pedido.registroId });
+    const viva = await llamada(dealId, autor, { fechaAgenda: new Date("2099-02-10T15:00:00Z") });
+    expect(await error(recuperar(pedido))).toMatchObject({ status: 409, message: expect.stringContaining(consejo) });
+    await seguirlo(viva, pedido);
+    const agendadas = await db.select({ hora: calls.fechaAgenda }).from(calls)
+      .where(and(eq(calls.dealId, dealId), eq(calls.resultado, "agendada"), vigente(calls)));
+    expect(agendadas).toEqual([{ hora: POR_VENIR }]);
+    expect(await filaDeDeal(dealId)).toMatchObject({ etapa, pendiente: null });
   });
 
   // Falla si lo recuperado no se puede volver a anular (su alta ya gastó su reversión), si un closer ajeno recupera lo que
@@ -812,10 +885,8 @@ describe("deshacer una anulación", () => {
     ["que el deal pasó a otro SKU porque el lead volvió", async () => {
       const { dealId, abonoIds: [registroId] } = await venta();
       await anularAbono(db, actor(autor), { abonoId: registroId });
-      const [anterior] = await db.update(skus).set({ fechaCierreVentas: "2098-12-31" }).where(eq(skus.programId, programId)).returning();
       const nuevo = await otroSku();
-      await db.update(skus).set({ predeterminado: true }).where(eq(skus.id, nuevo.id));
-      await pasarAlSkuQueVende(db, { dealId, regreso: new Date("2099-01-05T15:00:00Z"), etiqueta: "Lead" });
+      const anterior = await elLeadVuelve(dealId, nuevo);
       return { dealId, registroId, aviso: `de ${anterior.codigo} a ${nuevo.codigo}` };
     }],
     ["que su línea quedaría pagada de más porque bajó de valor", async () => {
@@ -831,11 +902,26 @@ describe("deshacer una anulación", () => {
   // confirmar, o si alguno de esos casos, que son legítimos, impide recuperar.
   it.each(AVISADOS)("de un abono avisa antes %s, y no impide recuperar", async (_nombre, crear) => {
     const { aviso, ...pedido } = await crear();
-    const avisos = (await fichaDeDeal(db, programId, pedido.dealId, false, actor(autor)))!.log
-      .flatMap((fila) => fila.tipo === "cambio" && fila.gesto === "anulacion" ? fila.deshacer?.avisos ?? [] : []);
-    expect(avisos).toEqual([expect.stringContaining(aviso)]);
+    expect(await avisosAntes(pedido.dealId)).toEqual([expect.stringContaining(aviso)]);
     await recuperar(pedido);
     expect((await loQueCuenta(pedido.dealId)).vigentes.abonos).toContain(pedido.registroId);
+  });
+
+  // Falla si un pago que se pasó al deal correcto vuelve a contar en el equivocado sin que nadie lo lea ni quede escrito.
+  it("un abono cuyo comprobante ya está en el deal de otra persona lo avisa antes y después, vuelve y deja rastro", async () => {
+    const { dealId, abonoIds: [registroId] } = await venta();
+    await anularAbono(db, actor(autor), { abonoId: registroId });
+    const [otraPersona] = await db.insert(leads).values({
+      fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "otra@correo.co", nombre: "Otra Persona",
+    }).returning();
+    const [elCorrecto] = await db.insert(deals).values({ leadId: otraPersona.id, programId, ownerUserId: dueno, etapa: "atendido" }).returning();
+    await abonoDePrueba(db, { dealId: elCorrecto.id, programId, fecha: "2026-11-03", monto: "300", moneda: "USD", comprobanteUrl: COMPROBANTE });
+    const nombraALaOtra = [expect.stringContaining("Otra Persona")];
+    expect(await avisosAntes(dealId)).toEqual(nombraALaOtra);
+    expect(await recuperar({ dealId, registroId })).toEqual(nombraALaOtra);
+    expect((await loQueCuenta(dealId)).vigentes.abonos).toEqual([registroId]);
+    const rastro = await db.select().from(changeLog).where(and(eq(changeLog.registroId, registroId), eq(changeLog.campo, "comprobante_repetido")));
+    expect(rastro.map((fila) => fila.valorNuevo)).toEqual(nombraALaOtra);
   });
 
   const OCUPADOS: [string, () => Promise<Pedido & { dealQueOcupa?: string }>][] = [
@@ -889,6 +975,15 @@ describe("deshacer una anulación", () => {
       const registroId = await asignarSku(dealId, sku.id);
       await anularSuLinea(dealId, registroId);
       await asignarSku(dealId, sku.id);
+      return { dealId, registroId };
+    }],
+    ["una línea cuando la otra del deal pasó a su SKU", async () => {
+      const dealId = await deal();
+      await lineaConCupoDePrueba(db, dealId);
+      const sku = await otroSku();
+      const registroId = await asignarSku(dealId, sku.id);
+      await anularSuLinea(dealId, registroId);
+      await elLeadVuelve(dealId, sku);
       return { dealId, registroId };
     }],
     ["un abono cuando el deal ya es una cortesía", async () => {
@@ -953,7 +1048,7 @@ describe("deshacer una anulación", () => {
     const despues = await loQueCuenta(dealId);
     for (const registroId of [lineaId, abonoId]) {
       const anulacion = await anulacionDe({ dealId, registroId });
-      expect(anulacion).toMatchObject({ puedeDeshacer: false, anulacion: { razon: expect.any(String) } });
+      expect(anulacion).toMatchObject({ puedeDeshacer: false, razon: expect.any(String) });
       expect((await error(recuperar({ dealId, registroId }))).status).toBe(409);
     }
     expect(await loQueCuenta(dealId)).toEqual(despues);
@@ -968,11 +1063,13 @@ describe("deshacer una anulación", () => {
   };
 
   // Falla si una cita cuya reserva se canceló mientras estaba anulada vuelve como agendada, aunque su hora ya haya pasado: el
-  // deal diría que la persona no llegó, cuando avisó. Sin respuesta de Calendly vuelve como estaba, con aviso.
-  it.each<[string, FetchLike, { resultado: string; pendiente: string | null; avisos: number }]>([
-    ["cancelada", invitado("canceled"), { resultado: "cancelada", pendiente: "reagenda", avisos: 1 }],
-    ["en pie", invitado("active"), { resultado: "agendada", pendiente: null, avisos: 0 }],
-    ["sin respuesta de Calendly", async () => { throw new Error("Calendly no responde"); }, { resultado: "agendada", pendiente: null, avisos: 1 }],
+  // deal diría que la persona no llegó, cuando avisó. Sin respuesta de Calendly vuelve como estaba, con aviso. También si pide
+  // agendar otra y levanta la alerta cuando el deal ya tiene una por venir.
+  it.each<[string, FetchLike, { resultado: string; pendiente: string | null; avisos: number; novedades: number; otra?: Date }]>([
+    ["cancelada", invitado("canceled"), { resultado: "cancelada", pendiente: "reagenda", avisos: 1, novedades: 1 }],
+    ["cancelada y otra cita por venir", invitado("canceled"), { resultado: "cancelada", pendiente: null, avisos: 1, novedades: 0, otra: POR_VENIR }],
+    ["en pie", invitado("active"), { resultado: "agendada", pendiente: null, avisos: 0, novedades: 0 }],
+    ["sin respuesta de Calendly", async () => { throw new Error("Calendly no responde"); }, { resultado: "agendada", pendiente: null, avisos: 1, novedades: 0 }],
   ])("una cita con su reserva %s vuelve en el estado que corresponde", async (_nombre, fetch, esperado) => {
     await sembrarIntegracion(db, programId, "calendly", { token: "token", claveFirma: "clave" });
     const dealId = await deal();
@@ -980,11 +1077,14 @@ describe("deshacer una anulación", () => {
     const callId = await llamada(dealId, null, {
       origen: "calendly", emailLead: "lead@correo.co", fechaAgenda: new Date(YA_PASO), huellaFila: huellaDeCita("INVITADO"),
     });
+    if (esperado.otra) await llamada(dealId, autor, { fechaAgenda: esperado.otra });
     await anularDeal(db, actor(autor), { dealId });
     const pedido = { dealId, registroId: dealId };
     const reservas = await reservasDeLoQueVuelve(db, { dealId, evento: { tipo: "cambio", changeLogId: (await anulacionDe(pedido)).id } }, { fetch });
     const avisos = await recuperar(pedido, reservas);
     expect(avisos).toHaveLength(esperado.avisos);
+    expect(avisos.join()).toContain(esperado.otra ? fechaHoraEnBogota(esperado.otra) : "");
+    expect(await db.select().from(notificacionesCalendly)).toHaveLength(esperado.novedades);
     expect((await db.select().from(calls).where(eq(calls.id, callId)))[0]).toMatchObject({ resultado: esperado.resultado, anuladoEn: null });
     expect((await filaDeDeal(dealId)).pendiente).toBe(esperado.pendiente);
   });
