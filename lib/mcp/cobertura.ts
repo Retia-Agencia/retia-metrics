@@ -1,6 +1,10 @@
 import type { Rol } from "@/lib/auth/roles";
+import { ETAPAS_EN_ORDEN } from "@/lib/deals/etapas";
+import { ESCALONES } from "@/lib/escalones";
 import type { ACCIONES } from "@/lib/mcp/acciones";
 import { fichaDe, type ClaveRegistrada } from "@/lib/metricas/registro";
+import { BUCKETS_DE_ANTIGUEDAD } from "@/lib/queries/embudo-con-filas";
+import { PASOS_DE_CONVERSION } from "@/lib/queries/embudo-etapas";
 import type { ClavePautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 import { capacidadParaMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import type { ClaveDeConcepto } from "@/lib/vocabulario-metricas";
@@ -271,7 +275,7 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
 } as const satisfies Partial<Record<ClaveDeConcepto, RazonSinLista>>;
 
 /**
- * Solo baja cuando un concepto obtiene una lista consultable propia.
+ * Solo baja cuando un concepto obtiene una lista consultable propia, o pasa a pendiente porque ninguna herramienta da su cifra.
  * 17-nov (411): 49 → 52 porque `dias_cita_a_pago`, `perdidos_por_motivo` y `ticket_perdido` pasaron de «Pendiente en el MCP»
  * a «Cifra de resumen_del_hub» (sin filas propias). El total de excepciones no creció (49 + 3 = 52); los pendientes bajaron de 3 a 0.
  * 18-nov (auditoría D-2): 52 → 54 por dos conceptos NUEVOS, `vendido_cohorte` y `ventas_cohorte`, el numerador del ROAS que la
@@ -282,14 +286,12 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
  * 8-dic (417): 51 → 53 por dos conceptos NUEVOS de la tabla de Pauta, `inversion_planeada` y `diferencia_plan` (dinero
  * que Pauta planea, sin personas): salen en el bloque `pauta` de resumen_del_hub, la misma lectura que la pantalla.
  */
-export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 52;
+export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 51;
 
 /** Conceptos cuya cifra ninguna herramienta devuelve. Solo baja cuando uno entra al MCP. */
-export const TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP = 2;
+export const TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP = 1;
 
-const filaDePauta = (clave: ClavePautaSemanal) => `pauta[clave=${clave}].valor`;
-
-/** Ruta estable de cada concepto que resumen_del_hub ya devuelve en su salida estructurada. */
+/** Ruta estable de cada concepto que resumen_del_hub ya devuelve; `pauta` es la fila cuya clave es la del concepto. */
 export const CIFRAS_EN_EL_RESUMEN = {
   cupos_vendidos: "cifras.ventas.valor",
   citas_del_dia: "cifras.citas.valor",
@@ -315,29 +317,33 @@ export const CIFRAS_EN_EL_RESUMEN = {
   descuento_promedio: "cifras_derivadas.descuento.promedio_usd",
   descuento_promedio_porcentaje: "cifras_derivadas.descuento.promedio_porcentaje",
   dias_cita_a_pago: "dias_cita_a_pago",
-  perdidos_por_motivo: "perdidos[].deals",
-  ticket_perdido: "perdidos[].ticket_perdido_usd",
+  perdidos_por_motivo: "perdidos",
+  ticket_perdido: "perdidos",
   presupuesto: "proyeccion.presupuesto.valor",
   agendas_dia: "proyeccion.agendas_dia.valor",
   agendas_req: "proyeccion.agendas_req.valor",
   inversion_req: "proyeccion.inversion_req.valor",
   roas_proy: "proyeccion.roas_proy.valor",
-  inversion: filaDePauta("inversion"),
-  inversion_planeada: filaDePauta("inversion_planeada"),
-  diferencia_plan: filaDePauta("diferencia_plan"),
-  costo_agenda_crm: filaDePauta("costo_agenda_crm"),
-  cac: filaDePauta("cac"),
-  costo_agenda_meta: filaDePauta("costo_agenda_meta"),
-  agendas_meta: filaDePauta("agendas_meta"),
-  roas: filaDePauta("roas"),
-  profit: filaDePauta("profit"),
-  vendido_cohorte: filaDePauta("vendido_cohorte"),
-  cpm: filaDePauta("cpm"),
-  ctr: filaDePauta("ctr"),
-  llegada_landing: filaDePauta("llegada_landing"),
-  conversion_landing: filaDePauta("conversion_landing"),
-  frecuencia: filaDePauta("frecuencia"),
+  inversion: "pauta",
+  inversion_planeada: "pauta",
+  diferencia_plan: "pauta",
+  costo_agenda_crm: "pauta",
+  cac: "pauta",
+  costo_agenda_meta: "pauta",
+  agendas_meta: "pauta",
+  roas: "pauta",
+  profit: "pauta",
+  vendido_cohorte: "pauta",
+  cpm: "pauta",
+  ctr: "pauta",
+  llegada_landing: "pauta",
+  conversion_landing: "pauta",
+  frecuencia: "pauta",
 } as const satisfies Partial<Record<ClaveDeConcepto, string>>;
+
+type ConceptoEnLaTablaDePauta = { [C in keyof typeof CIFRAS_EN_EL_RESUMEN]: (typeof CIFRAS_EN_EL_RESUMEN)[C] extends "pauta" ? C : never }[keyof typeof CIFRAS_EN_EL_RESUMEN];
+
+const filaDePauta = (clave: ClavePautaSemanal) => `pauta[clave=${clave}].valor`;
 
 type ViaSinLista = "consultar_hechos" | "consultar_metrica" | "pauta_roas" | "resumen_del_hub" | "pendiente";
 
@@ -386,14 +392,19 @@ const PEDIDOS_PROPIOS: Partial<Record<ClaveRegistrada, Partial<PedidoDeConcepto>
   cupos_vendidos: { argumentos: [{ periodo: "hoy" }] },
   citas_del_dia: { argumentos: [{ periodo: "hoy" }] },
   citas_canceladas: { argumentos: [{ metrica: "canceladas", periodo: "hoy" }] },
-  llevamos: { nota: "Es de la cohorte activa; lo del mes en curso, en norte.metas_del_mes.vendidos." },
+  llevamos: { nota: "Es de la cohorte activa; lo del mes en curso, en norte.metas_del_mes.vendidos, y lo de otro periodo es Ventas de ese periodo." },
   dias_cita_a_pago: { nota: "Son dos medianas: pago_rapido y pago_despues." },
-  ticket_perdido: { nota: "Viene por motivo: el total es la suma." },
+  perdidos_por_motivo: { nota: "Viene una fila por motivo, con sus `deals`." },
+  ticket_perdido: { nota: "Viene por motivo en `ticket_perdido_usd`: el total es la suma." },
   registros: { nota: "Con `tipo` llegan los completos o los parciales aparte." },
-  ventas_por_escalon: { nota: "Escoge el `escalon`: sin él llega el conjunto entero." },
-  conversion_por_etapa: { nota: "etapa_paso, etapa_siguen y etapa_perdidos piden escoger la `etapa`." },
-  deals_abiertos: { nota: "Pide escoger la `etapa`: la cifra es de cada una." },
-  deals_sin_dueno: { nota: "Pide escoger la `antiguedad`: la cifra es de cada tramo de días." },
+  ventas_por_escalon: { argumentos: ESCALONES.map((escalon) => ({ metrica: "escalera" as const, escalon })), nota: "Una consulta por escalón." },
+  conversion_por_etapa: {
+    argumentos: [{ metrica: "etapa_entraron" }, ...PASOS_DE_CONVERSION.map((etapa) => ({ metrica: "etapa_paso" as const, etapa }))],
+    nota: "Una consulta por paso; los que siguen en él o se perdieron ahí salen igual con etapa_siguen y etapa_perdidos.",
+  },
+  deals_abiertos: { argumentos: ETAPAS_EN_ORDEN.map((etapa) => ({ metrica: "etapa_abiertos" as const, etapa })), nota: "Una consulta por etapa; las cerradas dan cero." },
+  deals_sin_dueno: { argumentos: BUCKETS_DE_ANTIGUEDAD.map((antiguedad) => ({ metrica: "etapa_sin_dueno" as const, antiguedad })), nota: "Una consulta por tramo de días sin actividad." },
+  // La lista cuenta deals; la cifra son días, y ninguna herramienta los devuelve.
   tiempo_en_etapa: { herramienta: null },
   escalera_sin_resultado: { argumentos: [{ metrica: "escalera", escalon: "cita_sin_resultado" }], campo: "resumen.total" },
   cupos_con_caja: {
@@ -405,7 +416,7 @@ const PEDIDOS_PROPIOS: Partial<Record<ClaveRegistrada, Partial<PedidoDeConcepto>
   ventas_sin_anuncio: {
     argumentos: [{ nivel: "sin_anuncio" }, { nivel: "anuncio_sin_identificar" }],
     campo: "ventas, y en la segunda consulta desglose.filas[].ventas",
-    nota: "Es la suma de las dos; en la segunda, `ventas` es el total de pauta.",
+    nota: "Es la suma de las dos, la segunda en todas sus páginas; ahí `ventas` es el total de pauta.",
   },
 };
 
@@ -417,7 +428,8 @@ export function comoSePide(clave: ClaveRegistrada): PedidoDeConcepto {
   if (via === "pendiente" || propio?.herramienta === null) {
     return { herramienta: null, argumentos: [], nota: "Todavía solo está disponible en la app; el MCP aún no devuelve esa cifra." };
   }
-  const campo = listas.length > 0 ? "resumen.total" : (CIFRAS_EN_EL_RESUMEN as Partial<Record<ClaveRegistrada, string>>)[clave];
+  const enElResumen = (CIFRAS_EN_EL_RESUMEN as Partial<Record<ClaveRegistrada, string>>)[clave];
+  const campo = listas.length > 0 ? "resumen.total" : enElResumen === "pauta" ? filaDePauta(clave as ConceptoEnLaTablaDePauta) : enElResumen;
   return { herramienta: via, argumentos: listas.map((metrica) => ({ metrica })), ...(campo ? { campo } : {}), ...propio };
 }
 

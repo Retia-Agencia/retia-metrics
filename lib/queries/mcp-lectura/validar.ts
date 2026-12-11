@@ -130,7 +130,7 @@ export function validarSoloSelect(texto: string, vistasConocidas: readonly strin
     return rechazo("sql_varias_consultas", "Solo se permite una consulta por llamada: quita el «;» del medio y envía un solo SELECT.");
   }
   for (const { texto: palabra, esNombre } of palabras) {
-    // INTO es la única orden que puede ir pegada a un nombre, y ese nombre puede llamarse «as».
+    // INTO nunca se exime: tras una columna o un alias que se llamen «as», SELECT … INTO crearía una tabla.
     if (PALABRAS_DE_ESCRITURA.has(palabra) && (!esNombre || palabra === "into")) {
       return rechazo("sql_escritura", `No se permite «${palabra.toUpperCase()}»: esta herramienta solo lee. Si es el nombre de una columna, escríbelo entre comillas dobles; para cambiar datos usa preparar_accion.`);
     }
