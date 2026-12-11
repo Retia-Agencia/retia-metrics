@@ -211,6 +211,9 @@ describe("consultar_hechos", () => {
     expect(accion.acciones.map((fila) => fila.clave)).toEqual(["registrar_abono"]);
     expect(accion.acciones[0]).toHaveProperty("argumentos");
     expect(accion.consultas).toEqual([]);
+    for (const nombre of ["preparar_accion", "confirmar_cambio"]) {
+      expect((await pedir({ herramienta: nombre })).consultas.map((fila) => fila.nombre)).toEqual([nombre]);
+    }
     expect(await pedir({ tabla: "deals" })).toMatchObject({ consultas: [], acciones: [] });
     const indice = await pedir({});
     expect(new Set(indice.consultas.flatMap(Object.keys))).toEqual(new Set(["nombre", "titulo"]));
