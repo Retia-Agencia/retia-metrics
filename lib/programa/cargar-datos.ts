@@ -10,7 +10,7 @@ import { cierreDeVentasDelPrograma } from "@/lib/catalogo/cierres-de-ventas-what
 import { umbralesDelPrograma } from "@/lib/catalogo/umbrales";
 import type { Db } from "@/lib/db/tipos";
 import { estadoDeIntegraciones } from "@/lib/integraciones";
-import { resumenMetaCapi } from "@/lib/meta-capi/resumen";
+import { RESUMEN_META_CAPI_VACIO, resumenMetaCapi } from "@/lib/meta-capi/resumen";
 import { hechosDeConfiguracion } from "@/lib/programas/hechos";
 import { pasosDeConfiguracion, seccionDeLaFicha } from "@/lib/programas/configuracion";
 import { fichaDelPrograma, fuentesDelProgramaParaAdmin } from "@/lib/queries/ficha-programa";
@@ -58,7 +58,7 @@ export async function cargarDatosDePrograma(db: Db, entrada: {
     : [[], []];
   const cargarIntegraciones = seccion === "integraciones" || enRecorrido;
   const estadosIntegraciones = cargarIntegraciones ? await estadoDeIntegraciones(db, programa.id) : [];
-  const resumenCapi = cargarIntegraciones ? await resumenMetaCapi(db, programa.id) : { enviado: 0, fallido: 0, vencido: 0, omitido: 0, enviadosConFbc: 0, enviadosTotal: 0 };
+  const resumenCapi = cargarIntegraciones ? await resumenMetaCapi(db, programa.id) : RESUMEN_META_CAPI_VACIO;
   const metaConectada = estadosIntegraciones.find((estado) => estado.tipo === "meta")?.configurada ?? false;
   const cargarDisponibles = entrada.cargarCuentasDisponibles ?? cuentasDisponibles;
   const [cuentasMeta, consultaMeta] = cargarIntegraciones

@@ -63,3 +63,29 @@ Lo que se averiguó en la documentación de Meta (19-oct):
   agrega `Schedule` (agendó) y un evento de Atendido, también una vez por deal.
 - Para generar el token hace falta acceso en cada portafolio cliente; sin él, ese programa no puede encenderse.
 - `utm_id` y la atribución del CRM no cambian: siguen siendo la vista propia de Retia, al lado de la de Meta.
+
+## Enmienda 10-dic-2026 (Mani, auditoría de la conexión con Meta, ticket 294)
+
+Se comparó lo que sale con lo que pide la documentación de Meta (`server-event`, `customer-information-parameters`,
+`fbp-and-fbc`, `deduplicate-pixel-and-server-events`) y con lo que Meta dice recibir (`dataset_quality`). Las ventas salen
+completas y una sola vez. Cambia esto:
+
+1. **Segundo evento: `Atendido`.** La primera vez que un deal entra a Atendido sale un evento personalizado `Atendido`, sin
+   valor, con la misma identidad de la persona, el mismo `event_id` (el deal) y la misma bandeja. La pauta hoy optimiza por
+   agendas, y Meta no sabía cuáles de esas personas asistieron. Reglas del punto 3: ni cortesías, ni anulados, ni programas
+   apagados. Usa el mismo interruptor del programa.
+2. **La agenda no se manda desde el CRM.** El evento por el que optimizan las campañas (`invitee_meeting_scheduled`) ya le
+   llega a Meta desde Calendly, por el navegador y por el servidor, y deduplicado. Mandarlo también desde el CRM contaría dos
+   veces la misma agenda: Meta solo descarta la repetida si comparten nombre y `event_id`, y el de Calendly no lo conocemos.
+   Eso dañaría el costo por agenda.
+3. **`event_time` es cuando pasó, no cuando se registró** (enmienda el punto 2). En la venta, el día del primer abono; en
+   Atendido, la hora de la llamada. Así lo pide Meta, y con la hora del registro una venta anotada tarde queda fuera de la
+   ventana del anuncio. Si el hecho tiene más de 6 días sale con la hora del registro, como antes: Meta rechaza lo que pasa
+   de 7 días, y se deja uno para reintentar.
+4. **`fbc` es el clic más reciente de la persona en el programa** (enmienda el punto 5), no solo el del envío que abrió el
+   deal. Meta pide el más reciente, y el envío de origen a veces llega sin clic cuando otro sí lo trae.
+5. **El país** sale cuando el teléfono es un celular colombiano. Con otro indicativo no se manda: no se adivina.
+6. **Un evento que falló se reintenta solo.** Meta rechaza el lote entero por uno malo, y reintentar el mismo lote junto
+   arrastraba a los buenos hasta que vencían.
+7. **Alarma `eventos_a_meta_atascados`** en las alertas de salud: avisa cuando un programa tiene eventos que fallaron tres
+   veces, vencieron o llevan más de una hora sin salir (el cron parado). Antes un token revocado solo se notaba abriendo la pantalla de Integraciones.

@@ -256,7 +256,7 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
   con `git log --format='%h %ci'`.
 - **`/api/health` no prueba nada de la base:** devuelve un JSON constante. Que las consultas corran solo
   lo prueba una sesión real abriendo una pantalla que consulte.
-- **El envío de ventas a Meta no está en `vercel.json`:** lo dispara la base con `pg_cron` cada 5 minutos (job
+- **El envío de ventas y asistencias a Meta no está en `vercel.json`:** lo dispara la base con `pg_cron` cada 5 minutos (job
   `enviar-meta-capi`, llama a `/api/cron/meta-capi` con el secreto en Vault; ADR 0097). Se revisa con
   `select jobname, schedule, active from cron.job`. Qué hace Pauta con esos eventos es de Pauta; aquí se responde por que salgan.
 - Si una migración no es aditiva, hay una ventana en que código y esquema no se entienden: migrar y

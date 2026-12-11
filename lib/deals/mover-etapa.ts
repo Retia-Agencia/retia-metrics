@@ -49,7 +49,7 @@ import {
 } from "./requisitos";
 import { congelarValorVendido } from "./valor-vendido";
 import { camposDeDueno, reclamarAlMoverPorE1 } from "./cambiar-dueno";
-import { encolarVenta } from "@/lib/meta-capi/disparo";
+import { encolarAtendido, encolarVenta } from "@/lib/meta-capi/disparo";
 import { encolarAvisoDeEstudiante } from "@/lib/avisos-cs/encolar";
 import { asignarLinea, asignarLineasPredeterminadas, asegurarLineaConCupo } from "./lineas";
 import { congelarComisionDeLineas } from "./comision-de-linea";
@@ -191,12 +191,12 @@ export function resolverTransicion(
   return { transicion: transicion(de, de), pendienteA: null };
 }
 
-/** Una venta de antes de que existieran los avisos no tiene fila que frene el suyo: lo dice el historial. */
-async function yaFueVenta(tx: Db, dealId: string): Promise<boolean> {
+/** Un deal de antes de que existieran los avisos no tiene fila que frene el suyo: lo dice el historial. */
+async function yaPasoPor(tx: Db, dealId: string, etapas: readonly EtapaDeal[]): Promise<boolean> {
   const [previo] = await tx.select({ id: dealEtapaHistorial.id }).from(dealEtapaHistorial)
     .where(and(
       eq(dealEtapaHistorial.dealId, dealId),
-      or(inArray(dealEtapaHistorial.a, ETAPAS_VENDIDAS), inArray(dealEtapaHistorial.de, ETAPAS_VENDIDAS)),
+      or(inArray(dealEtapaHistorial.a, [...etapas]), inArray(dealEtapaHistorial.de, [...etapas])),
     )).limit(1);
   return previo != null;
 }
@@ -320,9 +320,13 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
       });
     }
     // Antes de escribir este movimiento en el historial, que contaría como la venta anterior.
-    if (esEtapaVendida(mov.a) && !esEtapaVendida(de) && !(await yaFueVenta(tx, deal.id))) {
+    if (esEtapaVendida(mov.a) && !esEtapaVendida(de) && !(await yaPasoPor(tx, deal.id, ETAPAS_VENDIDAS))) {
       await encolarVenta(tx, escritas[0]);
       await encolarAvisoDeEstudiante(tx, { programId: deal.programId, dealId: deal.id });
+    }
+    // E14 (Atendido sobre si misma) y los regresos a Atendido no son la primera asistencia.
+    if (mov.a === "atendido" && de !== "atendido" && !(await yaPasoPor(tx, deal.id, ["atendido"]))) {
+      await encolarAtendido(tx, escritas[0]);
     }
 
     await insertarHistorial(tx, {

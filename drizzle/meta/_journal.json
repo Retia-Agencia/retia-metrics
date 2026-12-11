@@ -1296,6 +1296,13 @@
       "when": 1796931996195,
       "tag": "0184_deshacer_anulacion_545",
       "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1796944565827,
+      "tag": "0185_evento_meta_atendido_294",
+      "breakpoints": true
     }
   ]
 }

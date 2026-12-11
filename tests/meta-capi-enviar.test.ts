@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { deals, eventosMeta, integraciones, leads, programs, users } from "@/lib/db/schema";
+import { deals, eventosMeta, integraciones, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { enviarEventosPendientes } from "@/lib/meta-capi/enviar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -17,7 +17,7 @@ beforeAll(async () => ({ db, vaciar, cerrar } = await crearBaseReutilizable()));
 beforeEach(async () => { await vaciar(); });
 afterAll(async () => cerrar());
 
-async function evento(input: { token?: string; dataset?: string; eventTime?: Date; anulado?: boolean; programId?: string } = {}) {
+async function evento(input: { token?: string; dataset?: string; eventTime?: Date; anulado?: boolean; programId?: string; intentos?: number; tipo?: "purchase" | "atendido" } = {}) {
   secuencia += 1;
   let programId = input.programId;
   if (!programId) {
@@ -39,8 +39,8 @@ async function evento(input: { token?: string; dataset?: string; eventTime?: Dat
     ...(anulador ? { anuladoEn: ahora, anuladoPor: anulador.id, motivoAnulacion: "Registrado sobre el lead equivocado" } : {}),
   }).returning();
   const [fila] = await db.insert(eventosMeta).values({
-    programId, dealId: deal.id, evento: "purchase", eventId: deal.id,
-    eventTime: input.eventTime ?? new Date(ahora.getTime() - 60_000), valor: "1000",
+    programId, dealId: deal.id, evento: input.tipo ?? "purchase", eventId: deal.id,
+    eventTime: input.eventTime ?? new Date(ahora.getTime() - 60_000), valor: "1000", intentos: input.intentos ?? 0,
   }).returning();
   return fila;
 }
@@ -57,6 +57,8 @@ describe("envío de la outbox de Meta", () => {
     await enviarEventosPendientes(db, f as typeof fetch, ahora);
     expect(f).toHaveBeenCalledTimes(2);
     for (const [url, opciones] of f.mock.calls) {
+      // Falla si el fetch no lleva limite de tiempo: un Meta colgado traba el cron entero.
+      expect(opciones?.signal).toBeInstanceOf(AbortSignal);
       const body = JSON.parse(String(opciones?.body)) as { access_token: string };
       expect(body.access_token).toBe(String(url).includes("/101/events") ? "token-a" : "token-b");
     }
@@ -84,5 +86,55 @@ describe("envío de la outbox de Meta", () => {
     expect(f).not.toHaveBeenCalled();
     expect((await db.select().from(eventosMeta)).map((fila) => [fila.estado, fila.razon]))
       .toEqual(expect.arrayContaining([["vencido", null], ["omitido", "anulado"]]));
+  });
+});
+
+type Cuerpo = { data: { event_name: string; custom_data?: unknown; user_data: { fbc?: string } }[] };
+const cuerpoDe = (llamada: unknown[]) => JSON.parse(String((llamada[1] as RequestInit).body)) as Cuerpo;
+
+describe("qué se manda en cada evento", () => {
+  async function envio(fila: Awaited<ReturnType<typeof evento>>, token: string, respuestas: Record<string, string>, fecha: Date) {
+    const [deal] = await db.select().from(deals).where(eq(deals.id, fila.dealId));
+    let [fuente] = await db.select().from(sources).where(eq(sources.programId, fila.programId));
+    fuente ??= (await db.insert(sources).values({ programId: fila.programId, nombre: "F", tipo: "webhook", proveedor: "typeform", activo: true }).returning())[0];
+    await db.insert(submissions).values({
+      sourceId: fuente.id, leadId: deal.leadId, token, createdAt: fecha,
+      respuestas,
+    });
+  }
+
+  // Falla si se manda el clic MAS VIEJO (como antes), uno posterior al evento, o la macro sin expandir.
+  it("usa el clic más reciente anterior al evento e ignora macros", async () => {
+    const fila = await evento();
+    const creadoEn = new Date("2026-10-20T14:59:00Z");
+    await db.update(eventosMeta).set({ createdAt: creadoEn }).where(eq(eventosMeta.id, fila.id));
+    const dia = (n: number) => new Date(`2026-10-${10 + n}T12:00:00Z`);
+    await envio(fila, "a", { fbclid: "viejo" }, dia(1));
+    await envio(fila, "b", { fbclid: "reciente" }, dia(3));
+    await envio(fila, "c", { fbclid: "{{click_id}}" }, dia(5));
+    await envio(fila, "d", { fbclid: "posterior" }, new Date("2026-10-20T14:59:30Z"));
+    const f = vi.fn(async () => Response.json({})) as unknown as typeof fetch & { mock: { calls: unknown[][] } };
+    await enviarEventosPendientes(db, f, ahora);
+    expect(cuerpoDe(f.mock.calls[0]).data[0].user_data.fbc).toBe(`fb.1.${dia(3).getTime()}.reciente`);
+  });
+
+  // Falla si el evento sale siempre como Purchase (con valor) aunque la fila sea Atendido.
+  it("manda Atendido con su nombre y sin custom_data", async () => {
+    await evento({ tipo: "atendido" });
+    const f = vi.fn(async () => Response.json({})) as unknown as typeof fetch & { mock: { calls: unknown[][] } };
+    await enviarEventosPendientes(db, f, ahora);
+    const [evt] = cuerpoDe(f.mock.calls[0]).data;
+    expect(evt.event_name).toBe("Atendido");
+    expect(evt).not.toHaveProperty("custom_data");
+  });
+
+  // Falla si un evento que ya fallo viaja en el lote de los demas: Meta rechaza el lote entero y los buenos nunca salen.
+  it("el evento que ya fallo se manda solo y los nuevos juntos", async () => {
+    const primero = await evento({ intentos: 1 });
+    await evento({ programId: primero.programId });
+    await evento({ programId: primero.programId });
+    const f = vi.fn(async () => Response.json({})) as unknown as typeof fetch & { mock: { calls: unknown[][] } };
+    await enviarEventosPendientes(db, f, ahora);
+    expect(f.mock.calls.map((llamada) => cuerpoDe(llamada).data.length).sort()).toEqual([1, 2]);
   });
 });

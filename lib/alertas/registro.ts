@@ -4,6 +4,7 @@ import { saludDeFuentes, type SaludDeFuenteConDatos } from "@/lib/queries/salud-
 import type { Db } from "@/lib/db/tipos";
 import { comprasPasarela, programs } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
+import { eventosAtascadosPorPrograma, type EventosAtascadosDelPrograma } from "@/lib/meta-capi/atascados";
 import {
   descuadresRecientesDePauta,
   TOLERANCIA_CUADRE,
@@ -18,6 +19,7 @@ export type TipoDeAlerta =
   | "host_de_calendly_sin_closer"
   | "pauta_descuadrada"
   | "pagos_sin_emparejar"
+  | "eventos_a_meta_atascados"
   | "sin_envios_global";
 
 export interface ContextoDeAlertas {
@@ -25,6 +27,7 @@ export interface ContextoDeAlertas {
   hostsSinCloser: HostDeCalendlySinCloser[];
   descuadres?: DescuadreDePauta[];
   pagosSinEmparejar?: { programId: string; programaNombre: string; cantidad: number }[];
+  eventosAtascados?: EventosAtascadosDelPrograma[];
 }
 
 type DefinicionDeAlerta = {
@@ -143,6 +146,13 @@ export const REGISTRO_DE_ALERTAS = {
       texto: `🔴 ${fila.programaNombre}: ${num(fila.cantidad)} ${fila.cantidad === 1 ? "pago" : "pagos"} de Hotmart sin emparejar con un lead. Revisar en el Inbox › Pagos sin emparejar.`,
     })),
   },
+  eventos_a_meta_atascados: {
+    severidad: "critica",
+    evaluar: ({ eventosAtascados = [] }) => eventosAtascados.map((fila) => ({
+      clave: `eventos_a_meta_atascados:${fila.programId}`,
+      texto: `🔴 ${fila.programaNombre}: ${num(fila.cantidad)} ${fila.cantidad === 1 ? "evento no le ha llegado" : "eventos no le han llegado"} a Meta${fila.ultimoError ? ` (último error: ${fila.ultimoError})` : ""}. Revisar en Programa › Integraciones › Meta CAPI.`,
+    })),
+  },
   sin_envios_global: {
     severidad: "critica",
     evaluar: ({ fuentes }, ahora) => {
@@ -167,15 +177,16 @@ export const REGISTRO_DE_ALERTAS = {
 export const TIPOS_DE_ALERTA = Object.keys(REGISTRO_DE_ALERTAS) as [TipoDeAlerta, ...TipoDeAlerta[]];
 
 export async function alertasActivas(db: Db, ahora: Date) {
-  const [fuentes, hostsSinCloser, descuadres, pagosSinEmparejar] = await Promise.all([
+  const [fuentes, hostsSinCloser, descuadres, pagosSinEmparejar, eventosAtascados] = await Promise.all([
     saludDeFuentes(db, ahora),
     hostsDeCalendlySinCloser(db),
     descuadresRecientesDePauta(db, ahora),
     db.select({ programId: comprasPasarela.programId, programaNombre: programs.nombre, cantidad: sql<number>`count(*)::int` })
       .from(comprasPasarela).innerJoin(programs, eq(programs.id, comprasPasarela.programId))
       .where(eq(comprasPasarela.estado, "sin_emparejar")).groupBy(comprasPasarela.programId, programs.nombre),
+    eventosAtascadosPorPrograma(db, ahora),
   ]);
-  return alertasDelContexto({ fuentes, hostsSinCloser, descuadres, pagosSinEmparejar }, ahora);
+  return alertasDelContexto({ fuentes, hostsSinCloser, descuadres, pagosSinEmparejar, eventosAtascados }, ahora);
 }
 
 /** Las alertas de un contexto ya calculado: quien ya tiene sus consultas no las recalcula. */
