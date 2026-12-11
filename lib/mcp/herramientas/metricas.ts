@@ -9,7 +9,7 @@ import {
   proyectarListaSegunRol,
   TAMANO_PAGINA,
 } from "@/lib/queries/metricas-con-filas";
-import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, tipoDeLista } from "@/lib/queries/filtros-de-lista";
+import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, porQueNoHayLista, tipoDeLista } from "@/lib/queries/filtros-de-lista";
 import { resolverCohorte, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { nombreDeEtapa, vistaDeLista } from "@/lib/queries/vista-metrica";
@@ -206,9 +206,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     const capacidad = capacidadParaMetrica({ metrica: entrada.metrica, tieneOrigen });
     // El programa ya se validó como visible: decir que no existe mandaba a la persona a revisar el programa, no la métrica.
     if (!capacidad(contexto.rol)) throw new ErrorDeApp("Esa métrica del programa no está disponible para tu rol.", 403, "metrica_por_rol");
-    if (!combinacionDeFiltrosValida(entrada, { esAdmin: esAdministrador(contexto.rol) })) {
-      throw new ErrorDeApp("No existe esa lista", 404, "lista");
-    }
+    const quien = { esAdmin: esAdministrador(contexto.rol) };
+    if (!combinacionDeFiltrosValida(entrada, quien)) throw new ErrorDeApp(porQueNoHayLista(entrada, quien), 404, "lista");
     const busqueda = busquedaDePeriodoMcp(entrada);
     // Sin cohorte pedida son todas, y «Desde el inicio» arranca donde arranca en el Hub sin filtro (`elegirCohorteDelHub`):
     // el mismo periodo da la misma cifra en la pantalla, en `resumen_del_hub` y aquí (ADR 0155).

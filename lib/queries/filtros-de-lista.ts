@@ -112,6 +112,44 @@ export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }:
     && (pide === "antiguedad") === (antiguedad !== undefined);
 }
 
+type ClaveDeFiltro = keyof typeof camposDeFiltrosDeLista;
+const CLAVES_DE_FILTRO = Object.keys(camposDeFiltrosDeLista) as ClaveDeFiltro[];
+
+/** Los juegos mínimos de filtros con los que la lista de una métrica existe. */
+function juegosMinimos(metrica: FiltrosDeLista["metrica"]): Partial<FiltrosDeLista>[] {
+  if (metrica === "pauta_meta") return [{ nivel: "total", paso: "venta" }, { nivel: "campana", id: "x", paso: "venta" }];
+  const pide = esMetricaDeEmbudo(metrica) ? SUBCONJUNTO_DEL_EMBUDO[metrica] : null;
+  return [pide ? { [pide]: valoresDe(pide)[0] } : {}];
+}
+
+function valoresDe(clave: ClaveDeFiltro): readonly string[] {
+  const campo: z.ZodType = camposDeFiltrosDeLista[clave].unwrap();
+  return campo instanceof z.ZodEnum ? campo.options as string[] : ["x"];
+}
+
+/** Por qué una combinación no tiene lista y qué filtros sí caben: prueba variantes contra `combinacionDeFiltrosValida`, sin repetir su regla. */
+export function porQueNoHayLista(filtros: FiltrosDeLista, quien: { esAdmin: boolean }): string {
+  const { metrica } = filtros;
+  const juegos = juegosMinimos(metrica);
+  const vale = (variante: Partial<FiltrosDeLista>) => combinacionDeFiltrosValida({ metrica, ...variante }, quien);
+  const cabe = (clave: ClaveDeFiltro, valor: string) => juegos.some((juego) => vale({ ...juego, [clave]: valor }));
+  const admitidos = CLAVES_DE_FILTRO.filter((clave) => valoresDe(clave).some((valor) => cabe(clave, valor)));
+  const dados = CLAVES_DE_FILTRO.filter((clave) => filtros[clave] !== undefined);
+  const sobran = dados.filter((clave) => !cabe(clave, filtros[clave]!));
+  const faltan = CLAVES_DE_FILTRO.filter((clave) => filtros[clave] === undefined && juegos.every((juego) => clave in juego));
+  const alQuitar = dados.filter((clave) => vale({ ...filtros, [clave]: undefined }));
+  const alAgregar = CLAVES_DE_FILTRO.filter((clave) => filtros[clave] === undefined && valoresDe(clave).some((valor) => vale({ ...filtros, [clave]: valor })));
+  const motivos = [
+    ...sobran.map((clave) => `no admite ${clave}${admitidos.includes(clave) ? ` ${filtros[clave]}` : ""}`),
+    ...faltan.map((clave) => `necesita ${clave}`),
+  ];
+  if (motivos.length === 0) {
+    motivos.push(alAgregar.length > 0 ? `con esos filtros necesita ${alAgregar.join(" o ")}`
+      : alQuitar.length > 1 ? `no admite juntos ${alQuitar.join(" y ")}` : `con esos filtros no admite ${alQuitar.join()}`);
+  }
+  return `La lista de ${metrica} ${motivos.join(", ")}. Filtros que admite, además del periodo y la cohorte: ${admitidos.join(", ")}.`;
+}
+
 export function normalizarFiltrosDeOrigen<T extends Pick<FiltrosDeLista, "source" | "medium" | "canal" | "campaign">>(filtros: T) {
   return {
     source: filtros.source === "__null__" ? null : filtros.source,

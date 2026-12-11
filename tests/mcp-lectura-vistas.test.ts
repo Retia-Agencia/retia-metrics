@@ -17,7 +17,11 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
-import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
+import { ejecutarHerramienta, HERRAMIENTAS } from "@/lib/mcp/herramientas";
+import { comoLoPide, comoSePide } from "@/lib/mcp/cobertura";
+import { consultarMetricaMcp } from "@/lib/mcp/herramientas/metricas";
+import { REGISTRO, type ClaveRegistrada } from "@/lib/metricas/registro";
+import { combinacionDeFiltrosValida, type FiltrosDeLista } from "@/lib/queries/filtros-de-lista";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -385,8 +389,23 @@ describe("consultar_datos (herramienta)", () => {
     ["set_config", "select set_config('role', 'postgres', true)", /set_config/],
     ["varias sentencias", "select 1; select 2", /una consulta por llamada/],
     ["tablas de la app", "select * from public.deals", /public/],
+    ["una orden que no empieza leyendo", "show server_version", /SHOW/],
+    ["una escritura dentro de un WITH", "with x as (insert into mcp_lectura.deals select 1 returning 1) select * from x", /INSERT/],
+    ["una escritura en un WITH materializado", "with x as materialized (delete from mcp_lectura.deals returning 1) select * from x", /DELETE/],
+    ["SELECT INTO tras un alias", "select 1 as show into copia", /INTO/],
+    ["SELECT INTO tras un alias llamado as", "select 1. as as into copia", /INTO/],
+    ["SELECT INTO tras una columna llamada as", "select d . as into copia from mcp_lectura.deals d", /INTO/],
+    ["SELECT INTO tras un alias de espacio duro", "select 1 as \u00a0 into copia", /INTO/],
+    ["FOR UPDATE", "select 1 as set from mcp_lectura.deals for update", /UPDATE/],
+    ["otra sentencia tras un alias", "select 1 as set; set role postgres", /una consulta por llamada/],
+    ["una función prohibida como alias", "select 1 as set_config", /set_config/],
   ])("rechaza %s con un mensaje útil", async (_nombre, consulta, mensaje) => {
     await expect(ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: consulta }))).rejects.toThrow(mensaje);
+  });
+
+  it("una orden puede ser el nombre de una columna, después de AS o entre comillas", async () => {
+    expect(await leer('select count(*) as show, 1 as call, 2 as /* aparte */ set, 3 as "comment" from mcp_lectura.citas where false order by "show"'))
+      .toEqual([{ show: 0, call: 1, set: 2, comment: 3 }]);
   });
 
   it("un comentario al final no rompe el tope de filas ni deja pasar una segunda sentencia", async () => {
@@ -400,16 +419,57 @@ describe("consultar_datos (herramienta)", () => {
 describe("definiciones_de_metricas", () => {
   const contexto = (): ContextoMcp => ({ db, session: { user: { id: gerenteId, rol: "gerente" } } as Session, rol: "gerente", tokenId: "t", escritura: false, conexionDeLectura: conexion() });
 
-  it("describe cada vista con todas sus columnas y las métricas del Hub que salen de ella", async () => {
-    const { estructurado } = await ejecutarHerramienta(definicionesDeMetricasMcp, contexto(), definicionesDeMetricasMcp.entrada.parse({}));
+  interface Metrica { clave: string; consultar_con: string | null; argumentos?: Record<string, unknown>[]; campo?: string }
+  interface Vista { nombre: string; columnas?: unknown[]; metricas_del_hub: Metrica[] }
+  const describir = async (pedido: Record<string, unknown>) => {
+    const { estructurado } = await ejecutarHerramienta(definicionesDeMetricasMcp, contexto(), definicionesDeMetricasMcp.entrada.parse(pedido));
     expect(definicionesDeMetricasMcp.salida.safeParse(estructurado).success).toBe(true);
-    const vistas = estructurado.vistas as Array<{ nombre: string; columnas: unknown[]; metricas_del_hub: Array<{ clave: string; consultar_con: string }> }>;
-    expect(vistas.map((v) => v.nombre)).toEqual([...VISTAS_DE_LECTURA]);
-    const ventas = vistas.find((v) => v.nombre === "ventas")!;
+    return estructurado.vistas as Vista[];
+  };
+
+  it("sin vista entrega el índice, y con una vista sus columnas", async () => {
+    const indice = await describir({});
+    expect(indice.map((v) => v.nombre)).toEqual([...VISTAS_DE_LECTURA]);
+    expect(indice.every((v) => v.columnas === undefined)).toBe(true);
+    expect(indice.find((v) => v.nombre === "ventas")!.metricas_del_hub.map((m) => m.clave)).toContain("ventas");
+    const [ventas] = await describir({ vista: "ventas" });
     expect(ventas.columnas).toHaveLength(Object.keys(CATALOGO_DE_VISTAS.ventas.columnas).length);
-    expect(ventas.metricas_del_hub.map((m) => m.clave)).toContain("ventas");
-    expect(ventas.metricas_del_hub.every((m) => m.consultar_con === "consultar_metrica")).toBe(true);
-    expect(estructurado.consultar_datos_disponible).toBe(true);
+  });
+
+  // Falla si una métrica manda a una herramienta que no la responde, con argumentos que esa herramienta rechaza o que no abren
+  // lista, o a una cifra distinta de la del Hub: el total de la lista de citas no es Confirmadas.
+  it("cada métrica dice la herramienta que da su cifra del Hub, con argumentos que esa herramienta acepta", async () => {
+    for (const clave of Object.keys(REGISTRO) as ClaveRegistrada[]) {
+      const { herramienta: nombre, argumentos, nota } = comoSePide(clave);
+      if (nombre === null) {
+        expect(nota, clave).toBeTruthy();
+        continue;
+      }
+      const herramienta = HERRAMIENTAS.find((candidata) => candidata.nombre === nombre);
+      expect(herramienta, clave).toBeDefined();
+      for (const juego of argumentos.length > 0 ? argumentos : [{}]) {
+        const pedido = herramienta!.entrada.safeParse({ programa: "programa", periodo: "hoy", ...juego });
+        expect(pedido.success, `${clave}: ${JSON.stringify(juego)}`).toBe(true);
+        if (nombre === consultarMetricaMcp.nombre) {
+          expect(combinacionDeFiltrosValida(pedido.data as FiltrosDeLista, { esAdmin: true }), `${clave}: ${JSON.stringify(juego)}`).toBe(true);
+        }
+      }
+    }
+    const metricas = (await Promise.all(VISTAS_DE_LECTURA.map((vista) => describir({ vista })))).flatMap((vistas) => vistas[0].metricas_del_hub);
+    expect(metricas.find((m) => m.clave === "citas_confirmadas"))
+      .toMatchObject({ consultar_con: "resumen_del_hub", argumentos: [], campo: "cifras.citas_confirmadas.valor" });
+    expect(metricas.find((m) => m.clave === "recaudado")).toMatchObject({ consultar_con: "resumen_del_hub", campo: "cifras.recaudado.valor" });
+  });
+
+  // Falla si la ruta manda a alguien a una herramienta o lista que su rol no abre: el closer no tiene resumen_del_hub y pauta no
+  // abre la lista de no asistió.
+  it("la ruta de una métrica solo nombra lo que el rol de quien pregunta puede pedir", () => {
+    const quien = (rol: ContextoMcp["rol"]) => {
+      const contextoDelRol = { ...contexto(), rol, session: { user: { id: closerId, rol, operaComoCloser: false } } as Session };
+      return { rol, herramientas: new Set(HERRAMIENTAS.filter((herramienta) => herramienta.puede(contextoDelRol)).map((herramienta) => herramienta.nombre)) };
+    };
+    expect(comoLoPide("ventas", quien("closer"))).toMatchObject({ herramienta: "mis_cifras", campo: "cifras.ventas.valor" });
+    expect(comoLoPide("no_asistio", quien("paid_trafficker")).herramienta).toBeNull();
   });
 
   it("filtra por vista y dice si consultar_datos no está habilitada", async () => {

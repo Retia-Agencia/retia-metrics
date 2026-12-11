@@ -72,11 +72,11 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | Herramienta | Título | Cuándo usarla | Roles |
 |---|---|---|---|
 | `programas_visibles` | Programas visibles | Para saber qué programas puede consultar la persona y obtener su slug | todos |
-| `capacidades` | Capacidades | Para descubrir las consultas y, con detalle esquema, sus filtros, dimensiones y medidas; con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
+| `capacidades` | Capacidades | Para descubrir las consultas y las acciones: sin argumentos, el índice. Devuelve solo lo pedido: con `herramienta` o `accion` y detalle esquema, sus argumentos, dimensiones y medidas; con `concepto`, qué mide una métrica y con qué herramienta, argumentos y campo la pide tu rol (un closer, en `mis_cifras`); con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
 | `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial (Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje), más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones | gerente, paid trafficker |
 | `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas | gerente, paid trafficker, closer (según la métrica) |
 | `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo | gerente, paid trafficker (sin trabajo por closer) |
-| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: qué vistas y columnas existen, qué cuenta cada una, con qué fecha, y qué métricas oficiales del Hub salen de ellas | gerente, paid trafficker, developer (`puedeConsultarDatos`) |
+| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: sin argumentos, el índice de vistas y de las métricas oficiales del Hub que salen de ellas; con `vista`, sus columnas y, por métrica, la fórmula y con qué herramienta, argumentos y campo se pide | gerente, paid trafficker, developer (`puedeConsultarDatos`) |
 | `consultar_datos` | Consultar datos | Para explorar con un SELECT sobre las vistas de `mcp_lectura` cuando ninguna otra herramienta responde; nunca para una métrica registrada del Hub | gerente, paid trafficker, developer, y solo si `DATABASE_URL_MCP_LECTURA` está configurada |
 | `buscar` | Buscar en el CRM | Para encontrar una persona, sus deals, llamadas y último traspaso, con una sección por programa | gerente, closer |
 | `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono | gerente, closer |
@@ -263,12 +263,15 @@ Los tests corren en el CI.
   `ACCIONES_SIN_PAR_EN_LA_APP` con su razón.
 - `tests/mcp-cobertura-conceptos.test.ts`: cada concepto del registro de métricas abre su lista por `consultar_metrica` o declara por
   dónde se consulta. Si dice «Cifra de resumen_del_hub», `CIFRAS_EN_EL_RESUMEN` apunta a su ruta y el test comprueba que exista.
+- `tests/mcp-lectura-vistas.test.ts` (definiciones): `comoSePide` manda cada concepto a una herramienta que acepta sus argumentos y,
+  en `consultar_metrica`, a filtros que abren lista. Una tasa, un monto o un corte se piden al resumen: el total de una lista cuenta filas.
 - `tests/consultas-por-herramienta-mcp.test.ts`: cuántas consultas a la base hace cada lectura. El tope es exacto: si una herramienta
   gana o pierde una, el número se cambia en el mismo commit, con su razón.
 
 ## 7. Deuda conocida
 
 - Falta medir con `EXPLAIN` las herramientas de operación a diez veces el volumen actual.
+- Dos cifras del Hub no salen por el MCP: el embudo del formulario (personas por paso) y los días en la etapa. `comoSePide` lo dice.
 - `consultar_metrica` usa `closer` como código opaco, un concepto distinto del dueño del deal que filtran las demás. Es candidato a
   renombrarse.
 - Cada hecho se define una vez en SQL, en el esquema `crm_definicion`, y las vistas de `mcp_lectura` solo lo envuelven con el alcance.

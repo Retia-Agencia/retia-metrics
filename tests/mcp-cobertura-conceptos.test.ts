@@ -6,6 +6,7 @@ import {
   CIFRAS_EN_EL_RESUMEN,
   CONCEPTOS_SIN_LISTA_EN_EL_MCP,
   TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP,
+  comoSePide,
   TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP,
   viaDeConceptoSinLista,
 } from "@/lib/mcp/cobertura";
@@ -57,6 +58,7 @@ describe("cobertura de conceptos del MCP", () => {
     expect(pendientes).toHaveLength(TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP);
   });
 
+  // Falla si un campo de salida del resumen cambia de nombre y una ruta de concepto sigue apuntando al viejo.
   it("cada cifra registrada de resumen_del_hub apunta a una ruta real de su esquema", () => {
     const declaradas = Object.entries(CONCEPTOS_SIN_LISTA_EN_EL_MCP)
       .filter(([, razon]) => razon.startsWith("Cifra de resumen_del_hub:"))
@@ -70,12 +72,18 @@ describe("cobertura de conceptos del MCP", () => {
       }
       return actual;
     };
+    // `campo[]` y `campo[clave=x]` entran a los elementos de una lista.
     const existe = (ruta: string) => {
       let actual: z.ZodType = salidaDeResumen;
       for (const segmento of ruta.split(".")) {
+        const [, nombre, lista] = /^(\w+)(\[(?:clave=\w+)?\])?$/.exec(segmento) ?? [];
         actual = desenvolver(actual);
-        if (!(actual instanceof z.ZodObject) || !(segmento in actual.shape)) return false;
-        actual = actual.shape[segmento] as unknown as z.ZodType;
+        if (!nombre || !(actual instanceof z.ZodObject) || !(nombre in actual.shape)) return false;
+        actual = desenvolver(actual.shape[nombre] as unknown as z.ZodType);
+        if (lista) {
+          if (!(actual instanceof z.ZodArray)) return false;
+          actual = actual.element as unknown as z.ZodType;
+        }
       }
       return true;
     };
@@ -83,6 +91,10 @@ describe("cobertura de conceptos del MCP", () => {
       expect(CONCEPTOS_SIN_LISTA_EN_EL_MCP[concepto as keyof typeof CONCEPTOS_SIN_LISTA_EN_EL_MCP], concepto)
         .toMatch(/^Cifra de resumen_del_hub:/);
       expect(existe(ruta), `${concepto}: ${ruta}`).toBe(true);
+    }
+    for (const concepto of Object.keys(REGISTRO) as ClaveRegistrada[]) {
+      const { herramienta, campo } = comoSePide(concepto);
+      if (herramienta === "resumen_del_hub") expect(campo && existe(campo), `${concepto}: ${campo}`).toBe(true);
     }
   });
 
