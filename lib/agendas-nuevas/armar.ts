@@ -47,6 +47,7 @@ export async function agendasNuevas(
         db.select({ uno: sql`1` }).from(anterior).where(and(
           eq(anterior.dealId, calls.dealId),
           ne(anterior.id, calls.id),
+          vigente(calls),
           vigente(anterior),
           lt(anterior.createdAt, calls.createdAt),
         )),
@@ -66,7 +67,7 @@ export async function agendasNuevas(
       gt(calls.fechaAgenda, ahora),
       eq(programs.activo, true),
       gte(calls.createdAt, desde),
-      gte(reservaDeLlamada, desde),
+      gte(reservaDeLlamada, sql.param(desde, calls.createdAt)),
       sql`not exists (
         select 1 from ${changeLog}
         where ${changeLog.tabla} = 'calls' and ${changeLog.registroId} = ${calls.id}

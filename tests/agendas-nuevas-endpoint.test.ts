@@ -99,7 +99,7 @@ describe("aviso de agenda nueva", () => {
     const fresca = await agenda({ minutos: 5 });
     await agenda({ minutos: 45 });
     await agenda({ resultado: "cancelada" });
-    await agenda({ anuladoEn: haceMinutos(1) });
+    await agenda({ anuladoEn: haceMinutos(1), anuladoPor: ana });
     await agenda({ fechaAgenda: haceMinutos(10) });
     // Entró hace 5 minutos pero Calendly la reservó hace dos horas: es un relleno tardío, no una reserva de ahora.
     await agenda({ raw: { reservadaEn: new Date(AHORA.getTime() - 2 * 3_600_000).toISOString() } });
