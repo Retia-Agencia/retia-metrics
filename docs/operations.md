@@ -158,7 +158,7 @@ El cierre diario de las 9 p. m. sale de `textoDeCierre`; cada aviso nuevo que qu
 
 ### 3.3 Aviso de agenda nueva (ticket 553)
 
-Cuando alguien agenda por Calendly en cualquier programa, Juanito publica un aviso en un solo grupo para que un closer
+Cuando alguien agenda por Calendly en cualquier programa, Juanito manda un aviso a un solo destino para que un closer
 llame mientras la persona está caliente.
 
 1. **Qué manda:** Juanito consulta `POST /api/agendas-nuevas` cada minuto (secreto `SEMAFORO_SECRETO`) y envía cada
