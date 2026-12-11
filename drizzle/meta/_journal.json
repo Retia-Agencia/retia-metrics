@@ -1296,13 +1296,6 @@
       "when": 1796931996195,
       "tag": "0184_deshacer_anulacion_545",
       "breakpoints": true
-    },
-    {
-      "idx": 185,
-      "version": "7",
-      "when": 1796940255344,
-      "tag": "0185_area_revisa_el_medio_primero_550",
-      "breakpoints": true
     }
   ]
 }
