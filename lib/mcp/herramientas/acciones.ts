@@ -255,6 +255,10 @@ function noSeAplico(accion: Pick<AccionMcp, "reservaEnCalendly">, objetivo: Obje
     : "No se aplicó: prepárala de nuevo.");
 }
 
+function rechazadaPorLaVista(objetivoId: string, vista: VistaGuardada | undefined): z.output<typeof filaResultado> {
+  return filaSinAplicar(objetivoId, "rechazada", vista?.razon ?? "La vista previa rechazó esta fila.");
+}
+
 /** Por objetivo, la última anotación de cada fila. */
 function resultadosGuardados(resultado: unknown): Map<string, z.output<typeof filaResultado>> {
   const filas = (Array.isArray(resultado) ? resultado : []).flatMap((fila) => {
@@ -332,7 +336,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
     for (const objetivo of objetivos) {
       const vista = vistas.get(objetivo.id);
       if (!vista?.se_puede_aplicar) {
-        const fila = { objetivo_id: objetivo.id, estado: "rechazada" as const, razon: vista?.razon ?? "La vista previa rechazó esta fila.", evento_id: null, aviso: null, creados: [] };
+        const fila = rechazadaPorLaVista(objetivo.id, vista);
         await anotarFila(contexto.db, guardada.id, fila);
         filas.push(fila);
         continue;
@@ -380,7 +384,12 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         if (!esRechazo(error)) {
           try {
             // Deja escrito qué filas no se aplicaron, para que repetir la confirmación lo diga de una vez.
-            for (const pendiente of objetivos) await anotarFilaSinResultado(contexto.db, guardada.id, noSeAplico(accion, pendiente));
+            for (const pendiente of objetivos) {
+              const vistaPendiente = vistas.get(pendiente.id);
+              await anotarFilaSinResultado(contexto.db, guardada.id, vistaPendiente?.se_puede_aplicar
+                ? noSeAplico(accion, pendiente)
+                : rechazadaPorLaVista(pendiente.id, vistaPendiente));
+            }
           } catch {
             // Si la base tampoco deja anotar, el margen de la primera confirmación lo resuelve solo.
           }
