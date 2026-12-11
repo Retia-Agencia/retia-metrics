@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { alertasActivas, REGISTRO_DE_ALERTAS } from "@/lib/alertas/registro";
-import { calls, programs, sobresCrudos, sources, submissions, users } from "@/lib/db/schema";
+import { calls, deals, eventosMeta, leads, programs, sobresCrudos, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { SaludDeFuenteConDatos } from "@/lib/queries/salud-fuentes";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 
 const AHORA = new Date("2026-11-13T10:00:00-05:00");
 const hace = (horas: number) => new Date(AHORA.getTime() - horas * 3_600_000);
@@ -277,5 +278,38 @@ describe("registro de alertas tecnicas", () => {
       `host_de_calendly_sin_closer:${programId}:host@calendly.co`,
       `host_de_calendly_sin_closer:${segundoPrograma.id}:host@calendly.co`,
     ].sort());
+  });
+
+  // Falla si un evento que Meta no va a recibir (fallido de forma repetida o vencido esta semana) no avisa, o si avisa por
+  // lo que no es problema (pocos intentos, enviado, vencido de hace semanas): sin la alerta las conversiones se pierden en silencio.
+  it("avisa de los eventos atascados con Meta y no de los demás", async () => {
+    const casos = [
+      { estado: "fallido", intentos: 3, ultimoError: "token vencido", updatedAt: hace(2) },
+      { estado: "vencido", intentos: 5, ultimoError: "otro error", updatedAt: hace(1) },
+      { estado: "fallido", intentos: 2, ultimoError: "no cuenta", updatedAt: hace(1) },
+      { estado: "enviado", intentos: 4, ultimoError: null, updatedAt: hace(1) },
+      { estado: "vencido", intentos: 1, ultimoError: "viejo", updatedAt: hace(24 * 8) },
+      { estado: "pendiente", intentos: 0, ultimoError: null, createdAt: hace(2), updatedAt: hace(2) },
+      { estado: "pendiente", intentos: 0, ultimoError: null, createdAt: hace(0.5), updatedAt: hace(0.5) },
+    ] as const;
+    for (const [i, caso] of casos.entries()) {
+      const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: `atascado-${i}@retia.test` }).returning();
+      const [deal] = await db.insert(deals).values({ programId, leadId: lead.id }).returning();
+      await db.insert(eventosMeta).values({ programId, dealId: deal.id, evento: "purchase", eventId: deal.id, eventTime: hace(24), ...caso });
+    }
+    const alertas = (await alertasActivas(db, AHORA)).filter((alerta) => alerta.tipo === "eventos_a_meta_atascados");
+    expect(alertas).toEqual([{
+      clave: `eventos_a_meta_atascados:${programId}`,
+      tipo: "eventos_a_meta_atascados",
+      severidad: "critica",
+      texto: "🔴 Programa Alertas: 3 eventos no le han llegado a Meta (último error: otro error). Revisar en Programa › Integraciones › Meta CAPI.",
+    }]);
+  });
+
+  it("el texto de eventos atascados va en singular y sin error cuando no hay", () => {
+    expect(REGISTRO_DE_ALERTAS.eventos_a_meta_atascados.evaluar({
+      fuentes: [], hostsSinCloser: [],
+      eventosAtascados: [{ programId: "p", programaNombre: "Programa Alertas", cantidad: 1, ultimoError: null }],
+    })[0].texto).toBe("🔴 Programa Alertas: 1 evento no le ha llegado a Meta. Revisar en Programa › Integraciones › Meta CAPI.");
   });
 });

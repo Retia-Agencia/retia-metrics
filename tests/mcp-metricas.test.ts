@@ -271,7 +271,7 @@ describe("herramientas MCP de métricas", () => {
       periodo: "hoy",
       pago: "completo",
       pagina: 1,
-    })).rejects.toMatchObject({ status: 404, message: "No existe esa lista" });
+    })).rejects.toMatchObject({ status: 404, message: expect.stringContaining("no admite pago") });
   });
 
   it("una llamada forjada de un closer a otro programa no confirma que exista", async () => {

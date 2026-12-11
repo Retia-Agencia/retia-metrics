@@ -1,11 +1,12 @@
-import { and, eq, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import { calls, deals, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { editarConRastro } from "@/lib/crm/rastro";
-import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
+import { agendadaSql, estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { vigente } from "@/lib/queries/vigente";
 import { ORIGEN_DE_SUELTA_ASIGNABLE } from "./suelta";
+import { titularAnteriorDeCuenta } from "./cuentas";
 import { closerHost } from "./emparejar-llamada";
 import { closersConCalendly, darDealAlHost } from "./colgar-llamada";
 
@@ -133,6 +134,9 @@ export async function rellenarCloserDeLlamadas(
  *    dueño de la membresia, con rastro (reusa el escritor comun).
  *  - Si ademas la cita sigue agendada y cuelga de un deal ABIERTO, el deal pasa a la host como
  *    si la cita acabara de entrar: `darDealAlHost` deja al dueño anterior como setter.
+ *  - Si la cuenta era de otro closer, sus citas FUTURAS sin resultado también pasan, con su deal:
+ *    las va a tomar quien ahora tiene la cuenta. Las pasadas y las que alguien reasignó a mano a un
+ *    tercero no se tocan.
  *
  * Siempre acotada por `programId` (los programas no se cruzan) y toda lectura de `calls` y
  * `deals` pasa por `vigente(...)`.
@@ -142,6 +146,7 @@ export async function asignarLlamadasDelHost(
   datos: { programId: string; correo: string; userId: string; actorId: string },
 ): Promise<void> {
   const correo = datos.correo.toLowerCase();
+  const anterior = await titularAnteriorDeCuenta(tx, datos.programId, correo);
   const filas = await tx
     .select({
       callId: calls.id,
@@ -155,7 +160,12 @@ export async function asignarLlamadasDelHost(
       and(
         eq(calls.programId, datos.programId),
         eq(calls.origen, ORIGEN_DE_SUELTA_ASIGNABLE),
-        isNull(calls.closerUserId),
+        anterior === null || anterior === datos.userId
+          ? isNull(calls.closerUserId)
+          : or(
+              isNull(calls.closerUserId),
+              and(eq(calls.closerUserId, anterior), agendadaSql(), gt(calls.fechaAgenda, new Date())),
+            ),
         eq(sql`lower(${calls.calendlyHostEmail})`, correo),
         vigente(calls),
       ),

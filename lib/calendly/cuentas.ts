@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
-import { miembrosPrograma, miembrosProgramaCalendlyExtra } from "@/lib/db/schema";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { changeLog, miembrosPrograma, miembrosProgramaCalendlyExtra } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { BASE, coleccionCompleta, ErrorDeCalendly, organizacionDelToken, type FetchLike } from "./cita";
 import { tokensCalendly } from "@/lib/integraciones";
@@ -130,4 +130,23 @@ export async function membresiaActivaConCuenta(db: Db, membresiaId: string): Pro
     .from(miembrosPrograma)
     .where(and(eq(miembrosPrograma.id, membresiaId), eq(miembrosPrograma.activo, true)));
   return m ?? null;
+}
+
+/** Quién fue el último en soltar esta cuenta en el programa, según el rastro, o `null` si nadie la tuvo. */
+export async function titularAnteriorDeCuenta(db: Db, programId: string, correo: string): Promise<string | null> {
+  const [fila] = await db
+    .select({ userId: miembrosPrograma.userId })
+    .from(changeLog)
+    .innerJoin(miembrosPrograma, eq(miembrosPrograma.id, changeLog.registroId))
+    .where(
+      and(
+        eq(changeLog.tabla, "miembros_programa"),
+        inArray(changeLog.campo, ["calendlyEmail", "calendlyEmailAdicional"]),
+        eq(sql`lower(${changeLog.valorAnterior})`, correo),
+        eq(miembrosPrograma.programId, programId),
+      ),
+    )
+    .orderBy(desc(changeLog.detectadoEn))
+    .limit(1);
+  return fila?.userId ?? null;
 }

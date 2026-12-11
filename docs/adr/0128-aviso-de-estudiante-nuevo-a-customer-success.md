@@ -9,7 +9,7 @@ CS de cada programa se enteraba de un estudiante nuevo revisando el CRM a diario
 
 ## Decisión
 
-1. **Disparo:** `moverEtapa` escribe una fila de `avisos_estudiante_nuevo` en la misma transacción en que el deal entra a una etapa vendida, igual que `eventos_meta`. Una por deal, por el índice único: "primera vez" lo garantiza la base, no el código.
+1. **Disparo:** `moverEtapa` escribe una fila de `avisos_estudiante_nuevo` en la misma transacción en que el deal entra a una etapa vendida, igual que `eventos_meta`. Una por deal, por el índice único. Solo la primera vez: si el historial del deal ya tiene una etapa vendida no se escribe ninguna de las dos, porque las ventas anteriores a estos avisos no tienen una fila que los frene.
 2. **Destinatarios al leer, no al escribir:** los números de `usuarios_whatsapp` de usuarios `customer_success` activos con membresía activa del programa del deal. Un CS puede tener varios números; un número es de una sola persona (índice único). Ventana de 48 h: un CS nuevo no recibe avisos viejos.
 3. **Entrega:** Juanito consulta `POST /api/semaforo/estudiantes-nuevos` con el secreto del semáforo y confirma lo entregado en `.../confirmar`. Lo no confirmado reaparece, así que una caída de Juanito no pierde avisos. Los avisos sin ningún destinatario se cuentan en `sinDestinatario`, nunca se descartan.
 4. **Opt-in (convención de Juanito):** Juanito nunca inicia una conversación. Solo manda a números que ya le escribieron; el CRM le entrega la lista `telefonosCs` para que reconozca ese primer mensaje. Sin opt-in no manda ni confirma.

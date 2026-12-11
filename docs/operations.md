@@ -156,6 +156,18 @@ El cierre diario de las 9 p. m. sale de `textoDeCierre`; cada aviso nuevo que qu
    sin ese opt-in no envía ni confirma, y el aviso queda pendiente durante 48 horas.
 4. Para dejar de recibirlos, quita el número en Ajustes › Usuarios o desactiva la membresía correspondiente.
 
+### 3.3 Aviso de agenda nueva (ticket 553)
+
+Cuando alguien agenda por Calendly en cualquier programa, Juanito manda un aviso a un solo destino para que un closer
+llame mientras la persona está caliente.
+
+1. **Qué manda:** Juanito consulta `POST /api/agendas-nuevas` cada minuto (secreto `SEMAFORO_SECRETO`) y envía cada
+   `texto` (nombre, celular, cita, closer y enlace al deal) al destino, deduplicando por `llamadaId`. Solo avisa
+   reservas de los últimos 30 minutos; una reagenda sale con el título «Reagendó». No avisa lo que una persona agenda
+   desde el CRM.
+2. **Destino:** `RETIA_AGENDAS_DESTINO` en el `.env` de Juanito en el VPS. El CRM no lo guarda ni tiene pantalla.
+3. **Apagarlo:** vaciar `RETIA_AGENDAS_DESTINO` y `docker compose up -d`; sin destino, Juanito no consulta.
+
 ## 4. La base de datos
 
 **Reglas** (las completas en `AGENTS.md`, convenciones):
@@ -256,7 +268,7 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
   con `git log --format='%h %ci'`.
 - **`/api/health` no prueba nada de la base:** devuelve un JSON constante. Que las consultas corran solo
   lo prueba una sesión real abriendo una pantalla que consulte.
-- **El envío de ventas a Meta no está en `vercel.json`:** lo dispara la base con `pg_cron` cada 5 minutos (job
+- **El envío de ventas y asistencias a Meta no está en `vercel.json`:** lo dispara la base con `pg_cron` cada 5 minutos (job
   `enviar-meta-capi`, llama a `/api/cron/meta-capi` con el secreto en Vault; ADR 0097). Se revisa con
   `select jobname, schedule, active from cron.job`. Qué hace Pauta con esos eventos es de Pauta; aquí se responde por que salgan.
 - Si una migración no es aditiva, hay una ventana en que código y esquema no se entienden: migrar y

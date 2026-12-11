@@ -3,7 +3,7 @@ id: 545
 etapa: mcp
 serves: "ADR 0117 punto 5: una anulación se deshace, en la app y por el MCP"
 depends: []
-status: todo  # 10-dic: mapa aprobado por Mani
+status: done  # 10-dic: PR #302 mergeado, migración 0184 aplicada
 ---
 
 # 545 · Deshacer una anulación
@@ -27,8 +27,9 @@ historia. Con lotes, un error anula muchos de una vez.
    ofrece agendar otra.
 
 ## Done cuando
-- [ ] Anular y recuperar deja etapa, saldo, ventas y entró a caja iguales que antes, para abono, línea, cita, actividad y deal.
-- [ ] Un deal con una cita anulada desde antes vuelve sin revivir esa cita.
-- [ ] Recuperar con otro deal abierto responde 409 y enlaza ese deal.
-- [ ] El historial muestra la anulación y quién la deshizo.
-- [ ] Recuperar una cita cuya reserva se canceló no la muestra como agendada.
+- [x] Anular y recuperar deja etapa, saldo, ventas y entró a caja iguales que antes, para abono, línea, cita, actividad y deal
+  (`ANULABLES` en `tests/deshacer.test.ts`; abono y deal, también en pantalla con la base local).
+- [x] Un deal con una cita anulada desde antes vuelve sin revivir esa cita.
+- [x] Recuperar con otro deal abierto responde 409 y enlaza ese deal.
+- [x] El historial muestra la anulación y quién la deshizo.
+- [x] Recuperar una cita cuya reserva se canceló no la muestra como agendada, tampoco si su fecha ya pasó.

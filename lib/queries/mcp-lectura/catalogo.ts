@@ -263,5 +263,5 @@ export const REGLAS_DE_LECTURA = [
   "Toda tasa o cifra de citas dice su universo: todas las áreas o Paid (`universo_paid`).",
   "Cada vista ya excluye lo anulado; no hace falta filtrarlo.",
   "No mezcles programas en una misma cifra: filtra o agrupa por `programa`.",
-  "Si la pregunta es una métrica registrada del Hub, respóndela con consultar_metrica; consultar_datos es para explorar y no es una cifra del Hub.",
+  "Si la pregunta es una métrica registrada del Hub, respóndela con la herramienta de su `consultar_con`; consultar_datos es para explorar y no es una cifra del Hub.",
 ] as const;

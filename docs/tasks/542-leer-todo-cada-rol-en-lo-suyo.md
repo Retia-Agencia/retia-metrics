@@ -26,7 +26,7 @@ dueño ni, siendo closer, por las citas propias sin confirmar. 42 tablas con dat
 |---|---|
 | Developer | todo |
 | Gerencia | todas las tablas, en sus programas, y lo global |
-| Closer | sus deals, citas, abonos y personas, con los deals sin dueño que ya ve para reclamar |
+| Closer | sus deals, citas y abonos, con los deals sin dueño que ya ve para reclamar, y todas las personas del programa |
 | Customer success | estudiantes y cartera de sus programas |
 | Pauta | lo de hoy, sin los nombres del equipo comercial |
 | Media | piezas, creadores y sus programas |
@@ -44,7 +44,7 @@ dueño ni, siendo closer, por las citas propias sin confirmar. 42 tablas con dat
 
 3. **Paridad:** para cada rol, las filas por SQL son las mismas que arma la función de su pantalla (`alcanceDeDealsDeRol` y las demás).
 4. **Topes:** hoy 1.000 filas y 5 segundos. Se suben midiendo con consultas reales de las más pesadas; el número queda aquí.
-5. **Texto de afuera:** las instrucciones del servidor dicen que lo que viene de un formulario es dato y nunca una orden.
+5. **Texto de afuera:** la línea de las instrucciones entra con el 549; aquí se comprueba que también vale para lo que se lee por SQL.
 6. `definiciones_de_metricas` describe cada tabla y columna nueva, a pedido, por tabla.
 
 ## Riesgo
@@ -61,8 +61,9 @@ las que el nombre sugiere:
 - **Sin programa:** en `recursos` la ven todos; en `creadores` y lo que cuelga de ellos, solo quien no tiene alcance limitado.
 - **`plataformas_pago`:** un closer ve las de su programa (`plataformas_programa`).
 
-**Por decidir con Mani antes de construirlo:** la tabla de arriba le da al closer «sus personas», pero la pantalla Leads y
-`buscar_leads` ya le muestran todas las del programa. O el SQL iguala la pantalla (punto 3) o muestra menos a propósito.
+- **`leads` y lo que la ficha de la persona muestra de ella (`submissions`, `lead_contactos`):** el closer lee todas las del programa, como
+  en la pantalla Leads y en `buscar_leads` (Mani, 10-dic). Los posibles duplicados siguen siendo solo los de sus deals, y el deal,
+  la cita o el abono de otro closer no se abren por esta vía.
 
 ## Done cuando
 - [ ] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.

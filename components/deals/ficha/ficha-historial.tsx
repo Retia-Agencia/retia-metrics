@@ -6,18 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { fechaHoraEnBogota } from "@/lib/format";
 import type { EtapaDeal } from "@/lib/deals/etapas";
+import { accionDelCambio, prefijoDeDeshacer } from "@/lib/deshacer/legible";
 import type { FichaDeEvento } from "@/lib/queries/ficha-deal";
 import type { TonoEtapa } from "../etapa-tono";
 import { Vacio } from "./campos";
 import { DialogoDeshacer, type CambioParaDeshacer, type EventoParaDeshacer } from "./dialogo-deshacer";
-
-/** El objeto y su accion con la concordancia del espanol ("Llamada creada", no "Llamada creado"). */
-const ACCION_DE_OBJETO: Record<string, Record<"creado" | "editado", string>> = {
-  deals: { creado: "Deal creado", editado: "Deal editado" },
-  calls: { creado: "Llamada creada", editado: "Llamada editada" },
-  abonos: { creado: "Abono creado", editado: "Abono editado" },
-  deal_actividades: { creado: "Actividad creada", editado: "Actividad editada" },
-};
 
 /**
  * El log del deal une los movimientos de etapa y su bitacora operativa, del mas reciente
@@ -74,10 +67,10 @@ export function FichaHistorial({
                 ) : (
                   <div className="min-w-0">
                     <p className="break-words font-medium">
-                      {evento.esDeshacer && !evento.gesto ? "Deshacer: " : null}
+                      {prefijoDeDeshacer(evento)}
                       {evento.titulo ?? (
                         <>
-                          {ACCION_DE_OBJETO[evento.tabla]?.[evento.accion] ?? `${evento.tabla} ${evento.accion}`}
+                          {accionDelCambio(evento)}
                           {evento.accion === "editado" ? ` · ${evento.campos.map((campo) => campo.etiqueta ?? campo.campo).join(", ")}` : null}
                         </>
                       )}
@@ -110,7 +103,7 @@ export function FichaHistorial({
                     {evento.deshecho.motivo ? ` · ${evento.deshecho.motivo}` : null}
                   </span>
                 ) : null}
-                {evento.deshacer?.razon ? <span className="text-xs text-muted-foreground">{evento.deshacer.razon}</span> : null}
+                {evento.deshacer?.razon && evento.tipo === "cambio" && evento.gesto === "anulacion" ? <span className="text-xs text-muted-foreground">{evento.deshacer.razon}</span> : null}
                 {evento.deshacer?.puede ? (
                   <Button
                     type="button"

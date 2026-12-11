@@ -107,7 +107,7 @@ function enTransaccion<T>(db: Db, fn: (tx: Db) => Promise<T>): Promise<T> {
 }
 
 /** Cuándo reservó el lead: lo que dijo Calendly o, si la cita no lo trae, el día en que entró al CRM. */
-const reservaDeLlamada = sql`coalesce((${calls.raw}->>'reservadaEn')::timestamptz, ${calls.createdAt})`
+export const reservaDeLlamada = sql`coalesce((${calls.raw}->>'reservadaEn')::timestamptz, ${calls.createdAt})`
   .mapWith(calls.createdAt);
 
 /** La huella de una cita en `calls.huella_fila`: la usan este modulo y el 052, y nadie la arma a mano. */

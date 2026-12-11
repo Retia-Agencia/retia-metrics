@@ -36,10 +36,13 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 542 | [Leer todo con SQL, cada rol en lo suyo](./542-leer-todo-cada-rol-en-lo-suyo.md) |
 | 543 | [Lotes para cualquier acción, y deshacer el lote entero](./543-lotes-para-cualquier-accion.md) |
 | 544 | [`editar_registro`: una acción para las 72 columnas directas](./544-editar-registro.md) |
-| 545 | [Deshacer una anulación](./545-deshacer-una-anulacion.md) |
 | 546 | [Persona, comisión, setter y cita duplicada](./546-correcciones-que-hoy-no-hace-nadie.md) |
 | 547 | [La configuración del programa por el MCP](./547-configuracion-por-el-mcp.md) |
 | 548 | [Media por el MCP, en lote](./548-media-por-el-mcp.md) |
+| 549 | [Lo que la IA pierde o calla](./549-lo-que-la-ia-pierde-o-calla.md) |
+| 550 | [El MCP, más rápido y más liviano](./550-mcp-mas-rapido-y-liviano.md) |
+| 551 | [Lo que la pantalla hace y el MCP no](./551-lo-que-la-pantalla-hace-y-el-mcp-no.md) |
+| 552 | [Cabos sueltos de la auditoría](./552-cabos-sueltos-de-la-auditoria.md) |
 | 443 | [El navegador recibe solo lo que la pantalla usa](./443-peso-del-cliente.md) |
 | 444 | [Lo que casi no cambia se lee de caché, con dueño e invalidación](./444-cache-de-lo-que-casi-no-cambia.md) |
 
@@ -47,6 +50,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 
 | # | Ticket |
 |---|---|
+| 553 | [Juanito avisa cada agenda nueva para llamar de inmediato](./553-aviso-de-agenda-nueva.md) |
 | 509 | [Juanito manda a las 7:30 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) |
 | 343 | [La confirmación de la llamada llega desde Juanito](./343-confirmacion-desde-juanito.md) |
 | 346 | [Juanito entrega los avisos y reenvía las confirmaciones](./346-juanito-entrega-los-avisos.md) |

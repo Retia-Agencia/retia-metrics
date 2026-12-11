@@ -8,9 +8,10 @@ import { pegarGrainMcp } from "@/lib/mcp/acciones/pegar-grain";
 import { tablaClasificada } from "@/lib/crm/columnas";
 import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
-import { registrarAbono } from "@/lib/deals/abonos";
+import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
 import { marcarFallida } from "@/lib/deals/llamadas";
 import { camposDeCobroDeDeal } from "@/lib/deals/estado-para-accion";
+import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -398,15 +399,35 @@ describe("acciones MCP ola 2", () => {
   });
 
   // Falla si confirmar un abono o su deshacer se lee a ciegas: el monto, la fecha, la plataforma y los avisos que salen del CRM por la venta
-  // tienen que estar en el texto, y deshacer nunca dice «Sin etapa».
-  it("la vista previa de un abono dice monto, fecha, plataforma y a quién se avisa, y la de deshacer dice lo que queda", async () => {
+  // tienen que estar en el texto; deshacer dice qué pago es y en qué etapa queda el deal, y lo que ya no se puede deshacer dice por qué.
+  it("la vista previa de un abono dice monto, fecha, plataforma y a quién se avisa, y la de deshacer dice qué pago es y cómo queda el deal", async () => {
     const dealId = await nuevoDeal("compromiso_verbal");
     const previa = await preparar("registrar_abono", { deal_id: dealId, fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId, comprobante_url: "https://example.test/ticket" });
     for (const dato of ["USD 25,00", "13 nov 2026", "Wompi ola 2", "Customer Success", "Meta"]) expect(previa.texto_para_la_persona).toContain(dato);
     const resultado = await confirmar(previa.id as string);
-    const deshecha = await preparar("deshacer_evento", { deal_id: dealId, evento_id: evento(resultado)! });
-    expect(deshecha.texto_para_la_persona).not.toContain("Sin etapa");
-    expect(deshecha.texto_para_la_persona).toContain("anular el registro que creó ese evento");
+    const elAlta = { deal_id: dealId, evento_id: evento(resultado)! };
+    const deshacerla = await preparar("deshacer_evento", elAlta);
+    const etapas = `${NOMBRE_DE_ETAPA.ganado_parcial} → ${NOMBRE_DE_ETAPA.compromiso_verbal}`;
+    for (const dato of ["USD 25,00", "13 nov 2026", etapas]) expect(deshacerla.texto_para_la_persona).toContain(dato);
+    await confirmar(deshacerla.id as string);
+    expect((await preparar("deshacer_evento", elAlta)).filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.any(String) })]);
+  });
+
+  // Falla si lo que alguien anuló en la app no se puede deshacer hablando: la ficha tiene que decir qué pasó, quién y con qué id.
+  it("una anulación hecha en la app sale en la bitácora de la ficha, y con ese id se deshace", async () => {
+    const dealId = await nuevoDeal("ganado_parcial");
+    const [abono] = await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", plataformaId, registradoPorUserId: closerId });
+    await anularAbono(db, { userId: closerId, rol: "closer", operaComoCloser: false }, { abonoId: abono.id });
+    const enLaBitacora = async () => {
+      const { ficha } = contenido(await post("tools/call", { name: "ficha_de_deal", arguments: { programa: "ola-2", id: dealId } }))! as {
+        ficha: { bitacora: { eventos: { evento_id: string; que: string }[] } };
+      };
+      return ficha.bitacora.eventos.find((fila) => fila.que.includes("USD 25,00 del 13 nov 2026"))!;
+    };
+    const anulacion = await enLaBitacora();
+    expect(anulacion).toMatchObject({ por: "Closer ola 2", se_puede_deshacer: true, razon: null });
+    await aplicar("deshacer_evento", { deal_id: dealId, evento_id: anulacion.evento_id });
+    expect(await db.select().from(abonos).where(and(eq(abonos.id, abono.id), vigente(abonos)))).toHaveLength(1);
   });
 
   // Falla si un pago que ya está en el deal se prepara otra vez como si fuera nuevo: la persona dice que sí y la caja lo cuenta doble.
