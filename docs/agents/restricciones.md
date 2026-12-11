@@ -228,8 +228,8 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   responde `{ texto: null }` y Juanito calla (28-oct).
   **Tercera excepcion: `POST /api/semaforo/estudiantes-nuevos` y su `/confirmar`** (ticket 408): Juanito usa el
   mismo secreto para leer durante 48 h los avisos pendientes por numero de Customer Success y confirmar cada par.
-  Es el unico endpoint de maquina que lleva datos personales: solo dentro del `texto` ya armado y en los telefonos
-  de CS declarados por su contrato `.strict()`; sin secreto responde 401 sin cuerpo.
+  Lleva datos personales: solo dentro del `texto` ya armado y en los telefonos de CS declarados por su contrato
+  `.strict()`; sin secreto responde 401 sin cuerpo.
   **`POST /api/pendientes/avisos` y su `/confirmar`** (ticket 428): Juanito usa el mismo secreto para pedir y
   confirmar los avisos personales de registros pendientes de cada closer y de quien opera como closer (ADR 0154); el texto ya armado solo lleva el nombre
   completo de sus propios leads, sin correos ni telefonos, y sin secreto responde 401 sin cuerpo.
@@ -237,6 +237,11 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   sábado y domingo) para el grupo de ventas de cada programa con la configuración encendida. Es de solo lectura (el CRM no
   guarda estado de envío) y el texto lleva solo conteos y el nombre del closer, ningún dato de leads; sin secreto responde
   401 sin cuerpo.
+  **`POST /api/agendas-nuevas`** (ticket 553): con el mismo secreto, Juanito lo consulta cada minuto y recibe, por cada
+  agenda de Calendly de los últimos 30 minutos en cualquier programa, `{ llamadaId, texto }` para que un closer llame
+  mientras la persona está caliente. Es de solo lectura (el CRM no guarda estado de envío; Juanito deduplica por
+  `llamadaId`) y lleva datos personales (nombre y celular) solo dentro del `texto` ya armado; sin secreto responde 401
+  sin cuerpo.
   **`POST /api/salud/alertas`** (ADR 0130, ticket 425) lo consulta Juanito con `x-alertas-secreto` y devuelve alertas tecnicas sin datos personales; **`POST /api/salud/cierre`** usa el mismo secreto y devuelve el cierre diario, también sin datos personales.
   **El MCP del CRM** (ADR 0119): `/api/mcp` y sus endpoints de OAuth.
   Sin token, 401 sin cuerpo; con token, la persona dueña del token con su rol y su alcance, revalidados en cada

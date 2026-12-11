@@ -1,10 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { abonos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { vigente } from "@/lib/queries/vigente";
 import type { EtapaDeal } from "./etapas";
-import { estadoDePagoPorLineas, recalcularDealPorLineas, type FilaDeal } from "./lineas";
+import { estadoDePagoPorLineas, recalcularDealPorLineas, type Actor, type FilaDeal } from "./lineas";
 import { etapaALaQueVuelve, moverEtapa } from "./mover-etapa";
 
 // Encima de mover-etapa y de lineas: devolver la etapa tras anular un abono necesita las dos y ninguna puede importarlo.
@@ -13,7 +12,7 @@ import { etapaALaQueVuelve, moverEtapa } from "./mover-etapa";
 export async function recalcularEtapaTrasAnularAbono(
   tx: Db,
   deal: FilaDeal,
-  origen: OrigenOperativo = "app",
+  { origen = "app", reversionId }: Pick<Actor, "origen" | "reversionId"> = {},
 ): Promise<EtapaDeal> {
   if (deal.anuladoEn || deal.etapa === "cierre_perdido") return deal.etapa;
   const [conteo] = await tx.select({ total: sql<number>`count(*)::int` }).from(abonos)
@@ -26,19 +25,19 @@ export async function recalcularEtapaTrasAnularAbono(
   let etapa: EtapaDeal = deal.etapa;
   if (destino === null) {
     if (etapa === "ganado_completo") {
-      await moverEtapa(tx, { dealId: deal.id, a: "ganado_parcial", actor: sistema, origen });
+      await moverEtapa(tx, { dealId: deal.id, a: "ganado_parcial", actor: sistema, origen, reversionId });
       etapa = "ganado_parcial";
     }
     if (etapa === "ganado_parcial") {
       const previa = await etapaALaQueVuelve(tx, deal.id);
-      await moverEtapa(tx, { dealId: deal.id, a: previa, actor: sistema, origen });
+      await moverEtapa(tx, { dealId: deal.id, a: previa, actor: sistema, origen, reversionId });
       etapa = previa;
     }
-    await recalcularDealPorLineas(tx, deal.id, { actorId: null, etiqueta: deal.id, origen });
+    await recalcularDealPorLineas(tx, deal.id, { actorId: null, etiqueta: deal.id, origen, reversionId });
     return etapa;
   }
   if (etapa !== destino) {
-    await moverEtapa(tx, { dealId: deal.id, a: destino, actor: sistema, origen });
+    await moverEtapa(tx, { dealId: deal.id, a: destino, actor: sistema, origen, reversionId });
     etapa = destino;
   }
   return etapa;

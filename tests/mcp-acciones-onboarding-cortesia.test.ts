@@ -84,12 +84,12 @@ async function post(params: Record<string, unknown>, quien: string) {
 const contenido = (r: Record<string, unknown>) => (r.result as { structuredContent?: Record<string, unknown> } | undefined)?.structuredContent;
 const textoDe = (r: Record<string, unknown>) => ((r.result as { content?: { text: string }[] } | undefined)?.content?.[0]?.text) ?? JSON.stringify(r);
 
-async function preparar(quien: string, accion: string, dealId: string, programa = "onboarding-mcp") {
-  return contenido(await post({ name: "preparar_accion", arguments: { programa, accion, argumentos: { deal_id: dealId } } }, quien))!;
+async function preparar(quien: string, accion: string, dealId: string, extra: Record<string, unknown> = {}) {
+  return contenido(await post({ name: "preparar_accion", arguments: { programa: "onboarding-mcp", accion, argumentos: { deal_id: dealId, ...extra } } }, quien))!;
 }
 
-async function aplicar(quien: string, accion: string, dealId: string) {
-  const previa = await preparar(quien, accion, dealId);
+async function aplicar(quien: string, accion: string, dealId: string, extra: Record<string, unknown> = {}) {
+  const previa = await preparar(quien, accion, dealId, extra);
   expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
   return contenido(await post({ name: "confirmar_cambio", arguments: { id: previa.id } }, quien))!;
 }
@@ -125,7 +125,8 @@ describe("onboarding y cortesía por MCP", () => {
     expect((await leerDeal(estudiante.id)).onboardedAt).toBeNull();
   });
 
-  it("marcar_cortesia es solo de quien administra: gerencia la aplica y el closer no la ve", async () => {
+  // Falla si un closer marca cortesías, o si la acción no devuelve el evento que la deshace: el deal quedaría vendido en cero sin salida desde el asistente.
+  it("marcar_cortesia es solo de quien administra: gerencia la aplica y la deshace, y el closer no la ve", async () => {
     const [cohorte] = await insertarCiclosDePrueba(db, {
       programId, codigo: "C1", metaCupos: 10, fechaInicioClases: "2027-01-01", fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31",
     });
@@ -133,9 +134,11 @@ describe("onboarding y cortesía por MCP", () => {
 
     expect(textoDe(await post({ name: "preparar_accion", arguments: { programa: "onboarding-mcp", accion: "marcar_cortesia", argumentos: { deal_id: deal.id } } }, "closerA")))
       .toContain("No puedes usar esa acción");
-    await aplicar("gerente", "marcar_cortesia", deal.id);
+    const { filas: [{ evento_id }] } = await aplicar("gerente", "marcar_cortesia", deal.id) as { filas: { evento_id: string }[] };
     expect(await leerDeal(deal.id)).toMatchObject({ cortesia: true, etapa: "ganado_completo" });
     const filas = await db.select().from(changeLog).where(and(eq(changeLog.registroId, deal.id), eq(changeLog.campo, "cortesia")));
     expect(filas.map((fila) => fila.origen)).toEqual(["mcp"]);
+    await aplicar("gerente", "deshacer_evento", deal.id, { evento_id });
+    expect(await leerDeal(deal.id)).toMatchObject({ cortesia: false, etapa: "atendido" });
   });
 });

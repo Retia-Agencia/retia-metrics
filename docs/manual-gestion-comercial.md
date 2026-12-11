@@ -476,9 +476,10 @@ Todas se calculan al leer: nada se guarda ni la apaga un clic (ADR 0024).
 - Anular un deal anula sus llamadas; si tiene abonos vigentes, primero se anula cada abono. Anular un abono **no**
   anula el deal, pero el motor recalcula la etapa (A1, A2).
 - **Deshacer una anulación** devuelve el registro con lo que cayó con él, y la etapa y el saldo quedan como estaban. Si
-  otro ya ocupó su lugar (el lead tiene otro deal abierto, el pago se registró otra vez con la misma fecha, el deal ya tiene otra
-  línea de ese SKU o es una cortesía), se rechaza y dice cuál. Solo se avisa, antes de
-  confirmar, si hay un pago del mismo monto con otra fecha, si el deal pasó a otro SKU o si quedaría pagado de más.
+  otro ya ocupó su lugar (el lead tiene otro deal abierto, el pago se registró otra vez con la misma fecha, después entró otra
+  línea de ese SKU o el deal es una cortesía), se rechaza y dice cuál. Solo se avisa, antes de
+  confirmar, si hay un pago del mismo monto con otra fecha, si el deal pasó a otro SKU, si quedaría pagado de más o si el
+  comprobante ya está en el deal de otra persona.
 - Un deal anulado **libera el cupo**: se puede crear el correcto sobre el mismo lead (índice de un deal
   abierto por lead y programa, que excluye los anulados).
 - Lo raro que viene de las hojas **no se anula**: de la hoja sí pasó. Queda visible como rareza (ADR 0038,

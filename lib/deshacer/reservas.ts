@@ -5,9 +5,9 @@ import { uuidDeHuella } from "@/lib/calendly/huella";
 import { calls } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
-import { esAnulacion, gruposQueVuelven, pideRevisarSuReserva, razonParaNoRecuperar, type EstadoDeReserva, type ReservasDeCitas } from "./anulacion";
+import { pideRevisarSuReserva, razonParaNoRecuperar, type EstadoDeReserva, type ReservasDeCitas } from "./anulacion";
 import type { EntradaDeshacerEvento } from "./deshacer";
-import { leerEventosDelDeal } from "./grupos";
+import { esAnulacion, gruposQueVuelven, leerEventosDelDeal } from "./grupos";
 
 async function estadoDeLaReserva(db: Db, llamada: typeof calls.$inferSelect, fetch?: FetchLike): Promise<EstadoDeReserva> {
   try {

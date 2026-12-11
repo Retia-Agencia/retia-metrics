@@ -263,15 +263,6 @@ export const REGISTRO = {
 
 export type TablaDeshacible = keyof typeof REGISTRO;
 
-/** Cómo se le dice a cada registro, con la concordancia de «anulado» y «recuperado». */
-export const NOMBRE_DE_REGISTRO: Readonly<Record<TablaDeshacible, { nombre: string; genero: "o" | "a" }>> = {
-  deals: { nombre: "Deal", genero: "o" },
-  deal_lineas: { nombre: "Línea", genero: "a" },
-  calls: { nombre: "Llamada", genero: "a" },
-  abonos: { nombre: "Abono", genero: "o" },
-  deal_actividades: { nombre: "Actividad", genero: "a" },
-};
-
 /** Columna obligatoria que se escribe al crear el registro y nunca se edita: el grupo que la trae es su alta. */
 export const IDENTIDAD_DE_ALTA = {
   deals: "leadId",

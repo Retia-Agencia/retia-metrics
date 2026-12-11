@@ -81,7 +81,7 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | `buscar` | Buscar en el CRM | Para encontrar una persona, sus deals, llamadas y último traspaso, con una sección por programa | gerente, closer |
 | `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono | gerente, closer |
 | `ficha_de_lead` | Ficha de una persona | Para consultar el detalle de una persona ya identificada (incluye su cédula normalizada) | gerente, closer, customer success (proyección reducida) |
-| `ficha_de_deal` | Ficha de un deal | Para consultar la historia operativa de un deal ya identificado (la persona trae su cédula normalizada) | gerente, closer |
+| `ficha_de_deal` | Ficha de un deal | Para consultar la historia operativa de un deal ya identificado (la persona trae su cédula normalizada). Su `bitacora` trae los 30 eventos más recientes del Historial que esa persona ve en la app, con el `evento_id` que pide `deshacer_evento`, si se puede deshacer y por qué no | gerente, closer |
 | `tablero_de_deals` | Tablero de deals | Para ver o filtrar el pipeline comercial completo, paginado | gerente, closer |
 | `opciones_de_filtros` | Opciones de filtros | Para descubrir los valores permitidos por el rol; pauta no recibe dueños ni dimensiones por closer | gerente, closer, paid trafficker |
 | `bandeja` | Bandeja de pendientes | Para ver el trabajo operativo pendiente del día; pagina por sección (`seccion` y `pagina`, 50 por página; sin sección, 10 filas de cada una y los totales) | gerente, closer |
@@ -105,6 +105,9 @@ Lo que sorprende al mantenerlas:
   `lib/deals/agendar-llamada.ts`).
 - **Los demás efectos externos corren después del commit de su fila** (`diferido`): cancelar en Calendly y leer la grabación en
   Grain. Si la fila falla, no salen. Si falla la cancelación, la escritura no se revierte: la fila trae un aviso y el deal, una nota.
+- **`deshacer_evento` deshace también lo que se hizo en la app.** El `evento_id` sale de la `bitacora` de `ficha_de_deal` o de lo
+  que devolvió `confirmar_cambio`. La vista previa ensaya el cambio completo y lo revierte: dice la etapa y el saldo que quedan, y
+  si no se puede, la misma razón que daría al confirmar.
 - **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se

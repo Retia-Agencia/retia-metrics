@@ -648,7 +648,7 @@ export async function anularAbono(
       if (deal.anuladoEn || deal.etapa === "cierre_perdido") {
         return { etapa: deal.etapa, movioElDeal: false };
       }
-      const etapa = await recalcularEtapaTrasAnularAbono(tx, deal, contexto.origen ?? "app");
+      const etapa = await recalcularEtapaTrasAnularAbono(tx, deal, contexto);
       return { etapa, movioElDeal: etapa !== deal.etapa };
     });
   });

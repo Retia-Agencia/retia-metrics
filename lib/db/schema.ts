@@ -2405,10 +2405,11 @@ export const comprasPasarela = pgTable("compras_pasarela", {
 
 /**
  * Que evento del CRM le llega a Meta por la API de Conversiones (ADR 0097, ticket 281). Es un
- * TIPO: el codigo decide con el cuando se dispara y que payload arma. Hoy solo `purchase`; el 283
- * agrega los suyos.
+ * TIPO: el codigo decide con el cuando se dispara y que payload arma. `purchase` es la venta y
+ * `atendido` la primera vez que el deal entra a Atendido (ticket 294, evento propio que Meta
+ * usa para optimizar por asistencia a la llamada).
  */
-export const eventoMetaEnum = pgEnum("evento_meta", ["purchase"]);
+export const eventoMetaEnum = pgEnum("evento_meta", ["purchase", "atendido"]);
 
 /**
  * Donde va una fila de la bandeja de salida hacia Meta (ADR 0097 punto 6). `fallido` se reintenta
@@ -2420,7 +2421,8 @@ export const estadoEventoMetaEnum = pgEnum("estado_evento_meta", ["pendiente", "
 /**
  * La bandeja de salida hacia la API de Conversiones de Meta (ADR 0097, ticket 281). La fila la
  * escribe `moverEtapa` en la misma transaccion en que el deal entra por primera vez a una etapa
- * vendida; la manda el cron de `lib/meta-capi/`. Una sola por deal y evento, por el indice unico.
+ * vendida (`purchase`) o a Atendido (`atendido`); la manda el cron de `lib/meta-capi/`. Una sola
+ * por deal y evento, por el indice unico.
  * "Anulado despues del envio" no se guarda: se deriva de `deals.anulado_en > enviado_en`.
  */
 export const eventosMeta = pgTable(

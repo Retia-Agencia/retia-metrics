@@ -165,7 +165,14 @@ export function FilaMembresia({
   const [agregando, setAgregando] = useState(false);
   const [eventos, setEventos] = useState<TipoDeEventoCalendly[]>([]);
   const [evento, setEvento] = useState(membresia.calendlyEventType ?? "");
+  const [eventoDelServidor, setEventoDelServidor] = useState(membresia.calendlyEventType);
   const [errorEvento, setErrorEvento] = useState<string | null>(null);
+
+  // Cambiar la cuenta suelta el evento y puede asignar otro en el servidor: el selector lo sigue.
+  if (membresia.calendlyEventType !== eventoDelServidor) {
+    setEventoDelServidor(membresia.calendlyEventType);
+    setEvento(membresia.calendlyEventType ?? "");
+  }
 
   useEffect(() => {
     if (!guardada) return;

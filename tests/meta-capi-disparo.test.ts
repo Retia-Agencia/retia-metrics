@@ -1,8 +1,12 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { deals, eventosMeta, integraciones, leads, programs, users } from "@/lib/db/schema";
+import { avisosEstudianteNuevo, calls, dealEtapaHistorial, deals, eventosMeta, integraciones, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { marcarShow } from "@/lib/deals/llamadas";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
+import { momentoDelEvento } from "@/lib/meta-capi/disparo";
+import { fechaDeInstanteEnBogota, medianocheDeBogota } from "@/lib/format";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -17,7 +21,7 @@ beforeAll(async () => ({ db, vaciar, cerrar } = await crearBaseReutilizable()));
 beforeEach(async () => { await vaciar(); });
 afterAll(async () => cerrar());
 
-async function nuevo(input: { encendido: boolean; cortesia?: boolean }) {
+async function nuevo(input: { encendido: boolean; cortesia?: boolean; valor?: string | null; etapa?: "contactado" | "agendado" }) {
   secuencia += 1;
   const [programa] = await db.insert(programs).values({
     ...PROGRAMA_DE_PRUEBA, slug: `capi-${secuencia}`, nombre: `CAPI ${secuencia}`,
@@ -35,10 +39,10 @@ async function nuevo(input: { encendido: boolean; cortesia?: boolean }) {
   const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa.id, emailNormalizado: `p${secuencia}@retia.co` }).returning();
   const [deal] = await db.insert(deals).values({
     programId: programa.id, leadId: lead.id, cortesia: input.cortesia ?? false,
-    valorVendidoUsd: "1000", etapa: "contactado", ownerUserId: dueno.id,
+    valorVendidoUsd: input.valor === undefined ? "1000" : input.valor, etapa: input.etapa ?? "contactado", ownerUserId: dueno.id,
     cohortId: cohorte.id, fechaLimitePago: "2026-11-20",
   }).returning();
-  return deal;
+  return { ...deal, duenoId: dueno.id };
 }
 
 async function abonarYAvanzar(deal: typeof deals.$inferSelect, monto: string, a: "ganado_parcial" | "ganado_completo") {
@@ -61,6 +65,20 @@ describe("disparo de Purchase", () => {
     expect(filas.map((fila) => fila.eventId)).toEqual(expect.arrayContaining([parcial.id, completo.id]));
   });
 
+  // Falla si una venta de antes de que existieran los avisos, que no tiene fila que frene el suyo, se anuncia como nueva al
+  // completarse o al volver a Ganado.
+  it.each([
+    ["pasa de Abonado a Completo", []],
+    ["vuelve a Ganado después de salir", [{ de: "contactado", a: "ganado_parcial" }, { de: "ganado_parcial", a: "contactado" }]],
+  ] as const)("una venta vieja que %s no se anuncia otra vez", async (_caso, historial) => {
+    const deal = await nuevo({ encendido: true });
+    if (historial.length > 0) await db.insert(dealEtapaHistorial).values(historial.map((fila) => ({ dealId: deal.id, ...fila })));
+    else await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, deal.id));
+    await abonarYAvanzar(deal, "1000", "ganado_completo");
+    expect(await db.select().from(eventosMeta)).toHaveLength(0);
+    expect(await db.select().from(avisosEstudianteNuevo)).toHaveLength(0);
+  });
+
   it.each([
     [{ encendido: true, cortesia: true }, "cortesia"],
     [{ encendido: false }, "programa_apagado"],
@@ -68,5 +86,74 @@ describe("disparo de Purchase", () => {
     const deal = await nuevo(input);
     await abonarYAvanzar(deal, "1000", "ganado_completo");
     expect((await db.select().from(eventosMeta))[0]).toMatchObject({ estado: "omitido", razon });
+  });
+});
+
+const DIA = 24 * 60 * 60 * 1000;
+
+describe("momento real del evento", () => {
+  const ahora = new Date("2026-10-20T15:00:00Z");
+  // Falla si Meta recibe un evento del futuro, sin fecha o de mas de 7 dias (lo rechaza y el reintento se pierde).
+  it.each([
+    ["sin dato", null, ahora],
+    ["en el futuro", new Date(ahora.getTime() + 1000), ahora],
+    ["de hace mas de 6 dias", new Date(ahora.getTime() - 6 * DIA - 1000), ahora],
+    ["de hace 6 dias exactos", new Date(ahora.getTime() - 6 * DIA), new Date(ahora.getTime() - 6 * DIA)],
+    ["de ayer", new Date(ahora.getTime() - DIA), new Date(ahora.getTime() - DIA)],
+  ])("%s", (_caso, ocurrioEn, esperado) => {
+    expect(momentoDelEvento(ocurrioEn, ahora)).toEqual(esperado);
+  });
+});
+
+async function llamadaAgendada(deal: Awaited<ReturnType<typeof nuevo>>, fechaAgenda: Date) {
+  const [llamada] = await db.insert(calls).values({
+    dealId: deal.id, programId: deal.programId, closerUserId: deal.duenoId, fechaAgenda, resultado: "agendada",
+  }).returning();
+  return llamada;
+}
+const comoDueno = (deal: Awaited<ReturnType<typeof nuevo>>) => ({ userId: deal.duenoId, rol: "closer" as const, operaComoCloser: false });
+
+describe("disparo de Atendido y fecha real", () => {
+  // Falla si Meta recibe la fecha en que el closer registro la llamada y no la de la llamada, o si Atendido se manda
+  // como una venta (con valor) o mas de una vez por deal.
+  it("la primera asistencia deja un solo evento, con la fecha de la llamada y sin valor", async () => {
+    const deal = await nuevo({ encendido: true, etapa: "agendado" });
+    const fecha = new Date(Date.now() - 2 * DIA);
+    const llamada = await llamadaAgendada(deal, fecha);
+    await marcarShow(db, comoDueno(deal), { callId: llamada.id });
+    const filas = await db.select().from(eventosMeta);
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ evento: "atendido", estado: "pendiente", valor: null, eventId: deal.id });
+    expect(filas[0].eventTime).toEqual(fecha);
+  });
+
+  // Falla si un deal que ya habia sido Atendido (el historial lo dice) se anuncia de nuevo al volver a Atendido.
+  it("un deal que ya paso por Atendido no se anuncia otra vez", async () => {
+    const deal = await nuevo({ encendido: true, etapa: "agendado" });
+    await db.insert(dealEtapaHistorial).values({ dealId: deal.id, de: "agendado", a: "atendido" });
+    await marcarShow(db, comoDueno(deal), { callId: (await llamadaAgendada(deal, new Date(Date.now() - DIA))).id });
+    expect(await db.select().from(eventosMeta)).toHaveLength(0);
+  });
+
+  // Falla si una cortesia o un programa apagado mandan Atendido, o si un deal sin valor lo pierde (el valor es solo de la venta).
+  it.each([
+    [{ encendido: true, cortesia: true }, "omitido", "cortesia"],
+    [{ encendido: false }, "omitido", "programa_apagado"],
+    [{ encendido: true, valor: null }, "pendiente", null],
+  ] as const)("Atendido con %j queda %s", async (input, estado, razon) => {
+    const deal = await nuevo({ ...input, etapa: "agendado" });
+    await marcarShow(db, comoDueno(deal), { callId: (await llamadaAgendada(deal, new Date(Date.now() - DIA))).id });
+    expect((await db.select().from(eventosMeta))[0]).toMatchObject({ evento: "atendido", estado, razon });
+  });
+
+  // Falla si el Purchase se fecha el dia en que el closer lo registro y no el del primer abono (Meta optimiza con la fecha equivocada).
+  it("el Purchase toma como fecha el final del dia del primer abono", async () => {
+    const deal = await nuevo({ encendido: true });
+    const dia = fechaDeInstanteEnBogota(new Date(Date.now() - 2 * DIA));
+    await abonoDePrueba(db, { dealId: deal.id, programId: deal.programId, fecha: dia, monto: "400" });
+    await abonoDePrueba(db, { dealId: deal.id, programId: deal.programId, fecha: fechaDeInstanteEnBogota(new Date(Date.now() - DIA)), monto: "600" });
+    await moverEtapa(db, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" } });
+    const [fila] = await db.select().from(eventosMeta);
+    expect(fila.eventTime).toEqual(new Date(medianocheDeBogota(dia).getTime() + DIA - 1000));
   });
 });

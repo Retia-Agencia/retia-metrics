@@ -23,7 +23,7 @@ export async function actualizarVentaTrasCambiarLineas(tx: Db, dealId: string, a
     .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
   if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
   await congelarComisionDeLineas(tx, dealId, actor);
-  await recalcularEtapaTrasAnularAbono(tx, deal, actor.origen ?? "app");
+  await recalcularEtapaTrasAnularAbono(tx, deal, actor);
   return true;
 }
 
@@ -146,7 +146,7 @@ async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId
     linea.id, { anuladaEn: new Date(), anuladaPor: entrada.actorId },
   );
   await recalcularDealPorLineas(tx, entrada.deal.id, entrada);
-  await recalcularEtapaTrasAnularAbono(tx, entrada.deal, entrada.origen ?? "app");
+  await recalcularEtapaTrasAnularAbono(tx, entrada.deal, entrada);
 }
 
 export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {

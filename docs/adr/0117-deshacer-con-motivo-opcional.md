@@ -57,7 +57,8 @@ cualquier etapa, en cualquier momento, también desde un botón "Corregir etapa"
 excepciones, porque ahí la etapa es la consecuencia de un hecho y no una opinión: no se corrige **hacia** Ganado
 Parcial, Ganado Completo ni Cierre Perdido, y no se corrige **desde** una etapa ganada. Entrar o salir de ganado lo
 deciden los abonos y la cortesía (anular el abono o quitar la cortesía); perder exige motivo de negocio (ADR 0038).
-Sin esa reja, un deal en Ganado sin abono se contaría como venta sin un peso, sin error visible.
+Sin esa reja, un deal en Ganado sin abono se contaría como venta sin un peso, sin error visible. Por lo mismo, un movimiento
+solo ofrece «Deshacer» si el deal puede volver hoy a la etapa de donde salió; si no, queda «Corregir etapa».
 
 **5. Un deshacer no se deshace, y queda registrado.** Cada deshacer escribe una fila en `reversiones` (quién, cuándo,
 qué evento, motivo opcional) y marca con su id las filas de `change_log` y `deal_etapa_historial` que escribió. Esas
@@ -77,12 +78,20 @@ Otro registro ocupó su lugar, además del deal abierto, la cita por venir y el 
 
 - **El mismo pago ya está.** Otro abono vigente del deal, registrado o recuperado después de esta anulación, tiene el mismo
   monto, moneda y fecha. Si la fecha es otra no se rechaza, porque las cuotas iguales son normales: se avisa antes de confirmar,
-  con su monto y su fecha. También se rechaza si otro abono posterior ya ocupó el saldo de la línea.
-- **El mismo SKU ya está.** El deal tiene otra línea vigente de ese SKU.
+  con su monto y su fecha. También se rechaza si un abono registrado después ya ocupó el saldo de la línea. Uno recuperado
+  cuenta para eso solo si los dos nunca estuvieron vigentes a la vez, porque entonces uno reemplazó al otro: lo que se pagó de
+  más antes de anular tiene que poder volver completo.
+- **El mismo SKU ya está.** Otra línea vigente llegó a ese SKU después de esta anulación: se creó, se recuperó o pasó a él
+  (ADR 0157). Si convivían dos y solo se anuló una, esa vuelve. Si se anularon las dos, vuelve una y la otra se asigna de nuevo.
 - **El deal es una cortesía** y volvería algún abono: una cortesía no lleva pagos.
 
-Se avisa antes de confirmar, sin rechazar, si la línea del abono pasó a otro SKU mientras estaba anulado (ADR 0157) o si lo que
-vuelve la dejaría pagada de más: un sobrepago que ya existía tiene que poder volver.
+Se avisa antes de confirmar, sin rechazar, si la línea del abono pasó a otro SKU mientras estaba anulado (ADR 0157), si lo que
+vuelve la dejaría pagada de más, o si su comprobante ya está en el deal de otra persona: suele ser un pago que se registró en
+quien no era y se pasó a quien sí. Si igual se recupera, el comprobante repetido queda en el rastro.
+
+Lo que vuelve es del deal de hoy. Si el deal cambió de dueño después de la anulación, sus citas sin resultado vuelven para el
+dueño de hoy; si no cambió, cada cita vuelve para quien la hospeda. Si la reserva de una cita se canceló en Calendly mientras
+estaba anulada, vuelve como cancelada; solo pide agendar otra cuando el deal no tiene ya una cita por venir.
 
 Anular y recuperar el único abono mueve la fecha de cierre del deal (el filtro «Cierre», `cerradosEn`) al día en que se recuperó:
 ese día volvió a entrar a Ganado. La fecha de la venta no cambia, porque es la del primer pago (ADR 0136).
