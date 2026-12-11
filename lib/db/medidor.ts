@@ -39,6 +39,7 @@ const estadoDeMedicionDeRender = cache<ObtenerEstadoDeMedicion>(() => ({
 export const SEGMENTOS_DE_RUTA = new Set([
   ".well-known",
   "admin",
+  "agendas-nuevas",
   "ajustes",
   "alertas",
   "api",

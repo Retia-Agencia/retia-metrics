@@ -50,6 +50,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 
 | # | Ticket |
 |---|---|
+| 553 | [Juanito avisa cada agenda nueva para llamar de inmediato](./553-aviso-de-agenda-nueva.md) |
 | 509 | [Juanito manda a las 7:30 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) |
 | 343 | [La confirmación de la llamada llega desde Juanito](./343-confirmacion-desde-juanito.md) |
 | 346 | [Juanito entrega los avisos y reenvía las confirmaciones](./346-juanito-entrega-los-avisos.md) |
