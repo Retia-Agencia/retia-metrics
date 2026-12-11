@@ -24,6 +24,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { administraCatalogosEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
 import { sinCreados, type CreadoMcp } from "./creados";
+import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
@@ -47,8 +48,7 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 const CATALOGOS = REGISTRO_CATALOGOS.filter((catalogo) => !catalogo.vinculadoAProgramas).map((catalogo) => catalogo.slug);
 
 const baseArgumentos = {
-  programa_id: z.string().uuid("Programa inválido.")
-    .describe("Programa desde el que se pide el cambio; debe ser el mismo programa de la petición. Los catálogos son globales: este dato no cambia qué se escribe."),
+  programa_id: programaDelPedido,
   catalogo: z.enum(CATALOGOS as [string, ...string[]])
     .describe(`Catálogo que se modifica: ${CATALOGOS.join(", ")}.`),
 };
@@ -134,7 +134,6 @@ export const agregarValorDeCatalogoMcp: AccionMcp<typeof argumentosAgregar, Awai
   cuandoUsarla: "Cuando administración agrega un valor nuevo a un catálogo global (hoy los motivos): su nombre y, si el catálogo las tiene, sus propiedades. No puede repetir un valor que ya existe en la misma lista. Devuelve el id del valor creado. Para cambiar uno existente usa renombrar_valor_de_catalogo o cambiar_propiedad_de_valor_de_catalogo.",
   argumentos: argumentosAgregar,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     catalogo: CATALOGOS[0],
     nombre: "Nombre del valor",
   },
@@ -186,7 +185,6 @@ export const renombrarValorDeCatalogoMcp: AccionMcp<typeof argumentosRenombrar, 
   cuandoUsarla: "Cuando administración cambia el nombre de un valor de un catálogo global (hoy los motivos). Se pide por el nombre actual o el id; el nuevo no puede repetir otro de la misma lista. Las propiedades y los registros que ya lo usan no cambian.",
   argumentos: argumentosRenombrar,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     catalogo: CATALOGOS[0],
     valor: "Nombre actual",
     nombre_nuevo: "Nombre nuevo",
@@ -252,7 +250,6 @@ export const cambiarPropiedadDeValorDeCatalogoMcp: AccionMcp<typeof argumentosPr
   cuandoUsarla: "Cuando administración cambia una propiedad de sí o no de un valor de un catálogo global (por ejemplo, que un motivo pida o no un texto al usarlo). Se pide por el nombre del valor o su id y por la propiedad. El resto de la fila no cambia.",
   argumentos: argumentosPropiedad,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     catalogo: CATALOGOS[0],
     valor: "Nombre del valor",
     propiedad: "Nombre de la propiedad",
@@ -306,7 +303,6 @@ function accionSobreValor(opciones: {
     cuandoUsarla: opciones.cuandoUsarla,
     argumentos: argumentosDeValor,
     ejemplo: {
-      programa_id: "00000000-0000-4000-8000-000000000000",
       catalogo: CATALOGOS[0],
       valor: "Nombre del valor",
     },

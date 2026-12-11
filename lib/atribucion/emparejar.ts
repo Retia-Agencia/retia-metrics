@@ -53,6 +53,30 @@ function valorAtribuible(valor: string | null): string | null {
   return limpio === "" ? null : limpio;
 }
 
+function indexar(arbol: ArbolDePauta) {
+  return {
+    anuncios: new Map(arbol.anuncios.map((anuncio) => [anuncio.id, anuncio])),
+    conjuntos: new Map(arbol.conjuntos.map((conjunto) => [conjunto.id, conjunto])),
+    campanas: new Map(arbol.campanas.map((campana) => [campana.id, campana])),
+    campanasPorNombre: Map.groupBy(arbol.campanas, ({ nombre }) => nombre.trim().toLowerCase()),
+  };
+}
+
+const indices = new WeakMap<ArbolDePauta, ReturnType<typeof indexar>>();
+
+/** Uno por árbol: buscar en las listas por cada envío cuesta envíos por anuncios. */
+function indiceDe(arbol: ArbolDePauta) {
+  const armado = indices.get(arbol);
+  if (armado) return armado;
+  const indice = indexar(arbol);
+  indices.set(arbol, indice);
+  return indice;
+}
+
+export function anuncioDelArbol(arbol: ArbolDePauta, id: string) {
+  return indiceDe(arbol).anuncios.get(id);
+}
+
 /** Empareja un envio de forma pura, estable y sin depender de catalogos. */
 export function emparejar(utms: UtmsDelEnvio, arbol: ArbolDePauta, piezas?: PiezasDelPrograma): Traza {
   const macros = CAMPOS_UTM.filter((campo) => esMacro(utms[campo]));
@@ -63,19 +87,20 @@ export function emparejar(utms: UtmsDelEnvio, arbol: ArbolDePauta, piezas?: Piez
   const ids = [utms.idsMeta.adId, utms.id, utms.idsMeta.adsetId, utms.idsMeta.campaignId]
     .map(valorAtribuible)
     .filter((id): id is string => id !== null);
+  const indice = indiceDe(arbol);
   const hallazgos: Hallazgo[] = [];
   ids.forEach((id, orden) => {
-    const anuncio = arbol.anuncios.find((candidato) => candidato.id === id);
+    const anuncio = indice.anuncios.get(id);
     if (anuncio) {
       hallazgos.push({ nivel: 3, orden, anuncio });
       return;
     }
-    const conjunto = arbol.conjuntos.find((candidato) => candidato.id === id);
+    const conjunto = indice.conjuntos.get(id);
     if (conjunto) {
       hallazgos.push({ nivel: 2, orden, conjunto });
       return;
     }
-    const campana = arbol.campanas.find((candidata) => candidata.id === id);
+    const campana = indice.campanas.get(id);
     if (campana) hallazgos.push({ nivel: 1, orden, campana });
   });
   const hallado = hallazgos.sort((a, b) => b.nivel - a.nivel || a.orden - b.orden)[0];
@@ -105,8 +130,7 @@ export function emparejar(utms: UtmsDelEnvio, arbol: ArbolDePauta, piezas?: Piez
         : null;
   const campaign = valorAtribuible(utms.campaign);
   if (campana === null && esMeta && campaign !== null) {
-    const coincidencias = arbol.campanas
-      .filter((candidata) => candidata.nombre.trim().toLowerCase() === campaign.toLowerCase());
+    const coincidencias = indice.campanasPorNombre.get(campaign.toLowerCase()) ?? [];
     if (coincidencias.length === 1) campana = { tipo: "meta", campanaId: coincidencias[0].id };
     if (coincidencias.length > 1) avisos.push("campana_ambigua");
   } else if (campana === null && origen.regla !== "sin_utm" && campaign !== null) {

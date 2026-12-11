@@ -51,7 +51,7 @@ async function ejecutar(
   }, { origen: "mcp" });
   return {
     deal: await estadoParaAccionDeal(db, objetivo.id),
-    llamada: await estadoParaAccionLlamada(db, objetivo.llamadaId),
+    llamada: await estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId),
   };
 }
 
@@ -78,7 +78,7 @@ export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
     const objetivo = base as Objetivo;
     const [deal, llamada] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      estadoParaAccionLlamada(db, objetivo.llamadaId),
+      estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId),
     ]);
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
     const cuando = instanteDeBogota(objetivo.dia, objetivo.hora);

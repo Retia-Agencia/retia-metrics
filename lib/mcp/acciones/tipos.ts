@@ -83,4 +83,6 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   eventoDeshacer?(nuevos: EventoDeshacible[], objetivo: ObjetivoAccionMcp): EventoDeshacible | undefined;
   seDeshace: boolean;
   efectoExterno: boolean;
+  /** Aplicarla reserva en Calendly antes del commit: si se corta en medio, la cita puede existir sin estar en el CRM. */
+  reservaEnCalendly?(objetivo: ObjetivoAccionMcp): boolean;
 }

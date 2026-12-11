@@ -14,45 +14,59 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import type { Db } from "@/lib/db/tipos";
+import { anotarFila, anotarFilaSinResultado } from "@/lib/mcp/vistas-previas";
 
 const url = process.env.DATABASE_URL_PRUEBA_POSTGRES;
 // PGlite serializa las transacciones y no prueba la exclusion entre conexiones.
 // Sin un Postgres local explicito se omite; el servicio del CI lo ejecuta siempre.
 const conPostgres = url ? describe : describe.skip;
 
+/**
+ * Una base desechable con las migraciones reales y un pool de una conexión por nombre. Las migraciones nombran public: una base
+ * desechable las aplica sin reescribirlas ni tocar las tablas de la base indicada en la URL. El usuario local necesita CREATEDB.
+ */
+async function enBaseDesechable(
+  prefijo: string,
+  cuerpo: (base: { admin: Pool; nombreBase: string; conectar: (nombre: string) => Pool }) => Promise<void>,
+): Promise<void> {
+  validarUrlLocal(url!);
+  const nombreBase = `${prefijo}_${randomUUID().replaceAll("-", "")}`;
+  const urlDePrueba = new URL(url!);
+  urlDePrueba.pathname = `/${nombreBase}`;
+  validarUrlLocal(urlDePrueba.toString());
+  const admin = new Pool({ connectionString: url!, max: 1 });
+  const clientes: Pool[] = [];
+  let creada = false;
+  try {
+    await admin.query(`create database "${nombreBase}"`);
+    creada = true;
+    const conectar = (nombre: string) => {
+      const cliente = new Pool({ connectionString: urlDePrueba.toString(), max: 1, application_name: nombre, statement_timeout: 15_000 });
+      clientes.push(cliente);
+      return cliente;
+    };
+    await migrate(drizzle(conectar(`${prefijo}_migrar`), { schema }), { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
+    await cuerpo({ admin, nombreBase, conectar });
+  } finally {
+    try {
+      await Promise.all(clientes.map((cliente) => cliente.end()));
+    } finally {
+      try {
+        if (creada) await admin.query(`drop database "${nombreBase}"`);
+      } finally {
+        await admin.end();
+      }
+    }
+  }
+}
+
 conPostgres("registrarAbono: concurrencia contra Postgres real", () => {
   it("dos conexiones abonan 600 sobre un saldo de 600: solo una entra y la otra se rechaza", async () => {
-    validarUrlLocal(url!);
-    const nombreBase = `prueba_abonos_${randomUUID().replaceAll("-", "")}`;
-    const urlDePrueba = new URL(url!);
-    urlDePrueba.pathname = `/${nombreBase}`;
-    validarUrlLocal(urlDePrueba.toString());
-    const admin = new Pool({ connectionString: url!, max: 1 });
-    const clientes: Pool[] = [];
-    let creada = false;
-
-    try {
-      // Las migraciones nombran public: una base desechable las aplica sin reescribirlas
-      // ni tocar las tablas de la base indicada en la URL. El usuario local necesita CREATEDB.
-      await admin.query(`create database "${nombreBase}"`);
-      creada = true;
-      const conectar = (nombre: string) => {
-        const cliente = new Pool({
-          connectionString: urlDePrueba.toString(),
-          max: 1,
-          application_name: nombre,
-          statement_timeout: 15_000,
-        });
-        clientes.push(cliente);
-        return cliente;
-      };
+    await enBaseDesechable("prueba_abonos", async ({ admin, nombreBase, conectar }) => {
       const control = conectar("prueba_abonos_control");
-      const cliente1 = conectar("prueba_abonos_1");
-      const cliente2 = conectar("prueba_abonos_2");
       const db = drizzle(control, { schema });
-      const db1 = drizzle(cliente1, { schema });
-      const db2 = drizzle(cliente2, { schema });
-      await migrate(db, { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
+      const db1 = drizzle(conectar("prueba_abonos_1"), { schema });
+      const db2 = drizzle(conectar("prueba_abonos_2"), { schema });
 
       const [programa] = await db.insert(schema.programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "prueba", nombre: "Prueba" }).returning();
       const [closer] = await db.insert(schema.users).values({ email: "closer@prueba.local", rol: "closer", closerId: "Prueba" }).returning();
@@ -111,16 +125,48 @@ conPostgres("registrarAbono: concurrencia contra Postgres real", () => {
       expect(saldo.saldo).toBeGreaterThanOrEqual(0);
       const [final] = await db.select().from(schema.deals).where(and(eq(schema.deals.id, deal.id), vigente(schema.deals)));
       expect(final.etapa).toBe("ganado_completo");
-    } finally {
-      try {
-        await Promise.all(clientes.map((cliente) => cliente.end()));
-      } finally {
-        try {
-          if (creada) await admin.query(`drop database "${nombreBase}"`);
-        } finally {
-          await admin.end();
-        }
-      }
-    }
+    });
+  }, 60_000);
+});
+
+conPostgres("mcp_vistas_previas: anotar contra Postgres real", () => {
+  // Falla si anotarFilaSinResultado lee primero y escribe después: con el COMMIT de la fila aplicada en vuelo no la ve, anota «no se
+  // aplicó» encima, la IA prepara otra vez tras una respuesta perdida y el pago entra dos veces.
+  it("«no se aplicó» espera el COMMIT de la fila aplicada y no la tapa", async () => {
+    await enBaseDesechable("prueba_vistas", async ({ admin, nombreBase, conectar }) => {
+      const db = drizzle(conectar("prueba_vistas_control"), { schema });
+      const dbA = drizzle(conectar("prueba_vistas_a"), { schema });
+      const dbB = drizzle(conectar("prueba_vistas_b"), { schema });
+      const [programa] = await db.insert(schema.programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "prueba", nombre: "Prueba" }).returning();
+      const [usuario] = await db.insert(schema.users).values({ email: "closer@prueba.local", rol: "closer", closerId: "Prueba" }).returning();
+      const venceEn = new Date(Date.now() + 10 * 60_000);
+      const [token] = await db.insert(schema.mcpTokens).values({ userId: usuario.id, nombre: "Prueba", hash: randomUUID(), venceEn }).returning();
+      const [vista] = await db.insert(schema.mcpVistasPrevias).values({
+        tokenId: token.id, userId: usuario.id, programId: programa.id, accion: "registrar_abono", argumentos: {}, huellas: [], vistaPrevia: [], venceEn,
+      }).returning();
+      const objetivo = randomUUID();
+
+      let anotacion: Promise<void> | undefined;
+      await dbA.transaction(async (tx) => {
+        await anotarFila(tx as unknown as Db, vista.id, { objetivo_id: objetivo, estado: "aplicada" });
+        anotacion = anotarFilaSinResultado(dbB as unknown as Db, vista.id, { objetivo_id: objetivo, estado: "rechazada" });
+        const limite = Date.now() + 5_000;
+        let esperando = 0;
+        do {
+          const { rows: [fila] } = await admin.query<{ cantidad: number }>(`
+            select count(*)::int as cantidad from pg_stat_activity
+            where datname = $1 and application_name = 'prueba_vistas_b' and wait_event_type = 'Lock'
+          `, [nombreBase]);
+          esperando = fila.cantidad;
+          if (esperando === 1) break;
+          await new Promise((resolver) => setTimeout(resolver, 25));
+        } while (Date.now() < limite);
+        expect(esperando, "la anotación de B espera el bloqueo de la fila que A escribió").toBe(1);
+      });
+      await anotacion;
+
+      const [{ resultado }] = await db.select().from(schema.mcpVistasPrevias).where(eq(schema.mcpVistasPrevias.id, vista.id));
+      expect(resultado).toEqual([{ objetivo_id: objetivo, estado: "aplicada" }]);
+    });
   }, 60_000);
 });

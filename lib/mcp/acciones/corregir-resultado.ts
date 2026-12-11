@@ -69,12 +69,12 @@ export const corregirResultadoMcp: AccionMcp<typeof argumentos> = {
     const objetivo = base as Objetivo;
     const [deal, llamada, nombres] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      estadoParaAccionLlamada(db, objetivo.llamadaId),
+      estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId),
       nombresDeCatalogosParaAccion(db, objetivo.id, { motivos: [objetivo.motivoReagendaId] }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await ejecutar(tx, actor, objetivo),
-      llamada: await estadoParaAccionLlamada(tx, objetivo.llamadaId),
+      llamada: await estadoParaAccionLlamada(tx, objetivo.id, objetivo.llamadaId),
     }));
     return {
       antes: deal && llamada

@@ -4,17 +4,18 @@ import { FILAS_DE_TABLA, NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/co
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
 import type { Herramienta } from "./tipos";
 import { ACCIONES, accionPorClave } from "@/lib/mcp/acciones";
-import { COBERTURA_MCP, viaDeConceptoSinLista } from "@/lib/mcp/cobertura";
+import { COBERTURA_MCP, comoLoPide, listasAbiertas, type PedidoDeConcepto } from "@/lib/mcp/cobertura";
 import { explicacionDe } from "@/lib/metricas/explicacion";
 import { REGISTRO, type ClaveRegistrada } from "@/lib/metricas/registro";
 
 const conceptos = Object.keys(REGISTRO) as [ClaveRegistrada, ...ClaveRegistrada[]];
 
 const entrada = z.object({
-  detalle: z.enum(["nombre", "resumen", "esquema"]).default("resumen"),
-  herramienta: z.string().min(1).max(100).optional(),
-  accion: z.string().min(1).max(100).optional(),
-  concepto: z.enum(conceptos).optional(),
+  detalle: z.enum(["nombre", "resumen", "esquema"]).optional()
+    .describe("Cuánto contar: nombre es el índice, resumen agrega cuándo usar cada una y esquema agrega sus argumentos, de una sola herramienta o acción a la vez. Sin pedirlo, llega el índice, o el resumen de lo que pediste."),
+  herramienta: z.string().min(1).max(100).optional().describe("Nombre de una consulta del índice, para recibir solo esa."),
+  accion: z.string().min(1).max(100).optional().describe("Clave de una acción del índice, para recibir solo esa."),
+  concepto: z.enum(conceptos).optional().describe("Clave de una métrica del Hub, para saber qué mide y con qué herramienta se pide."),
   tabla: z.enum(NOMBRES_DE_TABLA).optional().describe("Nombre de una tabla del CRM, para ver de quién es cada fila y qué es cada una de sus columnas."),
 }).strict();
 
@@ -35,15 +36,15 @@ const consulta = z.object({
 }).strict().describe("Consulta que la persona actual puede usar.");
 
 const salida = z.object({
-  consultas: z.array(consulta).describe("Herramientas de lectura disponibles para el rol actual."),
+  consultas: z.array(consulta).describe("Herramientas de lectura disponibles para el rol actual; si pediste algo puntual, solo eso."),
   acciones: z.array(z.object({
     clave: z.string().describe("Nombre estable de la acción."),
     titulo: z.string().describe("Título legible de la acción."),
-    cuando_usarla: z.string().describe("Situación en la que conviene preparar esta acción."),
-    se_deshace: z.boolean().describe("Si una aplicación exitosa devuelve un evento para revertirla."),
+    cuando_usarla: z.string().optional().describe("Situación en la que conviene preparar esta acción."),
+    se_deshace: z.boolean().optional().describe("Si una aplicación exitosa devuelve un evento para revertirla."),
     argumentos: z.record(z.string(), z.unknown()).optional().describe("Esquema JSON de los argumentos aceptados."),
     ejemplo: z.record(z.string(), z.unknown()).optional().describe("Ejemplo válido de argumentos."),
-  }).strict()).describe("Acciones disponibles para el rol y la conexión actuales."),
+  }).strict()).describe("Acciones disponibles para el rol y la conexión actuales; si pediste algo puntual, solo eso."),
   todavia_solo_en_la_app: z.array(z.object({
     grupo: z.enum(["operacion", "configuracion"]).describe("Tipo de capacidad pendiente."),
     capacidad: z.string().describe("Acción expresada en palabras de negocio."),
@@ -60,7 +61,7 @@ const salida = z.object({
       nombre: z.string().describe("Nombre de la variable."),
       explicacion: z.string().describe("Significado de la variable."),
     }).strict()).describe("Variables que intervienen en la fórmula."),
-    via: z.array(z.string()).min(1).describe("Listas de consultar_metrica que abren el concepto, o herramienta de consulta equivalente."),
+    via: z.array(z.string()).describe("Listas de consultar_metrica que abren sus filas con tu rol; si no hay, la herramienta que devuelve la cifra. Vacío si nada de lo tuyo lo abre."),
   }).strict().optional().describe("Definición canónica del concepto pedido."),
   tabla: z.object({
     nombre: z.string().describe("Nombre de la tabla en la base."),
@@ -69,7 +70,7 @@ const salida = z.object({
     columnas: z.array(z.object({
       nombre: z.string().describe("Nombre de la columna en la base."),
       clase: z.enum(["directa", "accion", "fija", "secreta", "sin_uso"])
-        .describe("Qué es la columna: directa se corrige sin reglas propias, y mientras no exista la acción genérica la cambia alguna de la lista de acciones disponibles o la app; acción se cambia solo con las acciones que se listan; fija no se cambia; secreta nunca se muestra; sin uso es de una tabla que nadie usa todavía."),
+        .describe("Qué es la columna: directa se corrige sin reglas propias, y mientras no exista la acción genérica la cambia la app o alguna de las acciones que salen al pedir capacidades sin argumentos; acción se cambia solo con las acciones que se listan; fija no se cambia; secreta nunca se muestra; sin uso es de una tabla que nadie usa todavía."),
       acciones: z.array(z.string()).optional().describe("Acciones que hoy cambian la columna. Pueden ser alternativas o pasos en orden: para corregir la fecha, el monto o la moneda de un pago primero se anula el abono y luego se registra uno nuevo."),
       ticket: z.number().optional().describe("Número del ticket que construirá la acción que todavía no existe."),
       razon: z.string().optional().describe("Por qué la columna es como es, cuando hace falta decirlo."),
@@ -90,14 +91,21 @@ function resumirTabla(tabla: NonNullable<ReturnType<typeof tablaClasificada>>): 
   const conAccion = tabla.columnas.filter((c) => c.clase === "accion").map((c) => `${c.nombre} (${c.acciones?.join(" o ") ?? "acción todavía en construcción"})`);
   const directas = tabla.columnas.filter((c) => c.clase === "directa").length;
   const cambios = conAccion.length > 0 ? `Se cambian con una acción: ${conAccion.join(", ")}.` : "Ninguna columna se cambia con una acción hoy.";
-  const aparte = directas > 0 ? ` Otras ${directas} se corrigen sin reglas propias: hoy, con alguna de las acciones disponibles o en la app.` : "";
+  const aparte = directas > 0 ? ` Otras ${directas} se corrigen sin reglas propias: hoy, en la app o con alguna acción; pide capacidades sin argumentos para ver cuáles.` : "";
   return `Las filas de ${tabla.nombre} son ${DUENOS_DE_FILA[tabla.filas]}. ${cambios}${aparte}`;
+}
+
+const NO_DISPONIBLE = "Lo que pediste no está entre lo disponible para ti: pide capacidades sin argumentos para ver el índice.";
+
+function dondeSePide({ herramienta, argumentos, campo, nota }: PedidoDeConcepto): string {
+  const con = argumentos.length > 0 ? ` con ${argumentos.map((juego) => JSON.stringify(juego)).join(" y ")}` : "";
+  return [...(herramienta ? [`Se pide a ${herramienta}${con}${campo ? `, en ${campo}` : ""}.`] : []), ...(nota ? [nota] : [])].join(" ");
 }
 
 export const capacidadesMcp: Herramienta<typeof entrada> = {
   nombre: "capacidades",
   titulo: "Capacidades",
-  descripcion: "Úsala cuando necesites descubrir qué consultas puede hacer el rol actual, conocer el esquema, dimensiones, medidas y filtros de una herramienta antes de llamarla, o saber qué acción cambia un dato (con `tabla`, la clase de cada columna). No consulta datos del negocio ni ejecuta acciones.",
+  descripcion: "Úsala cuando necesites descubrir qué consultas y acciones tiene el rol actual, conocer el esquema, dimensiones, medidas y filtros de una antes de llamarla, o saber qué acción cambia un dato (con `tabla`, la clase de cada columna). Sin argumentos devuelve el índice; con `herramienta`, `accion`, `concepto` o `tabla` devuelve solo eso. No consulta datos del negocio ni ejecuta acciones.",
   entrada,
   salida,
   puede: () => true,
@@ -105,13 +113,17 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
   async ejecutar(contexto, pedido) {
     // Importación diferida: index registra esta herramienta y una importación estática crearía un ciclo.
     const { herramientasPara } = await import("./index");
-    const disponibles = herramientasPara(contexto).filter((herramienta) =>
-      !["preparar_accion", "confirmar_cambio"].includes(herramienta.nombre)
-      && (!pedido.herramienta || herramienta.nombre === pedido.herramienta));
+    const unaSola = Boolean(pedido.herramienta || pedido.accion);
+    const puntual = unaSola || Boolean(pedido.concepto || pedido.tabla);
+    const detalle = pedido.detalle === "esquema" && !unaSola ? "nombre" : pedido.detalle ?? (puntual ? "resumen" : "nombre");
+    const permitidasPorRol = herramientasPara(contexto);
+    const disponibles = permitidasPorRol.filter((herramienta) => puntual
+      ? herramienta.nombre === pedido.herramienta
+      : !["preparar_accion", "confirmar_cambio"].includes(herramienta.nombre));
     const consultas = disponibles.map((herramienta) => {
-      const base: Record<string, unknown> = { nombre: herramienta.nombre };
-      if (pedido.detalle !== "nombre") Object.assign(base, { titulo: herramienta.titulo, descripcion: herramienta.descripcion });
-      if (pedido.detalle === "esquema") {
+      const base: Record<string, unknown> = { nombre: herramienta.nombre, titulo: herramienta.titulo };
+      if (detalle !== "nombre") base.descripcion = herramienta.descripcion;
+      if (detalle === "esquema") {
         base.entrada = z.toJSONSchema(herramienta.entrada, { io: "input", unrepresentable: "any" });
         if (herramienta.nombre === "consultar_hechos") {
           const veEquipo = veEquipoComercial(contexto.rol);
@@ -129,26 +141,28 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
       return base;
     });
     const seleccionada = pedido.accion ? accionPorClave(pedido.accion) : undefined;
-    const acciones = contexto.escritura
-      ? ACCIONES.filter((accion) => accion.puede(contexto) && (!pedido.accion || accion === seleccionada)).map((accion) => ({
-          clave: accion.clave,
-          titulo: accion.titulo,
-          cuando_usarla: accion.cuandoUsarla,
-          se_deshace: accion.seDeshace,
-          ...(pedido.detalle === "esquema" ? {
-            argumentos: z.toJSONSchema(accion.argumentos, { io: "input", unrepresentable: "any" }) as Record<string, unknown>,
-            ejemplo: accion.ejemplo as Record<string, unknown>,
-          } : {}),
-        }))
+    const permitidas = contexto.escritura
+      ? ACCIONES.filter((accion) => accion.puede(contexto) && (puntual ? accion === seleccionada : true))
       : [];
+    const acciones = permitidas.map((accion) => ({
+      clave: accion.clave,
+      titulo: accion.titulo,
+      ...(detalle === "nombre" ? {} : { cuando_usarla: accion.cuandoUsarla, se_deshace: accion.seDeshace }),
+      ...(detalle === "esquema" ? {
+        argumentos: z.toJSONSchema(accion.argumentos, { io: "input", unrepresentable: "any" }) as Record<string, unknown>,
+        ejemplo: accion.ejemplo as Record<string, unknown>,
+      } : {}),
+    }));
     const todaviaSoloEnLaApp = Object.values(COBERTURA_MCP)
       .filter((fila) => fila.clase === "pendiente")
       .map((fila) => ({ grupo: fila.grupo, capacidad: fila.capacidad }));
+    const quien = { rol: contexto.rol, herramientas: new Set(permitidasPorRol.map((herramienta) => herramienta.nombre)) };
+    const ruta = pedido.concepto ? comoLoPide(pedido.concepto, quien) : undefined;
     const concepto = pedido.concepto
       ? (() => {
           const explicacion = explicacionDe(pedido.concepto);
-          const listas = REGISTRO[pedido.concepto].listas;
-          const via: string[] = listas.length > 0 ? [...listas] : [viaDeConceptoSinLista(pedido.concepto)];
+          const listas = listasAbiertas(pedido.concepto, quien);
+          const via: string[] = listas.length > 0 ? listas : ruta?.herramienta ? [ruta.herramienta] : [];
           return {
             nombre: explicacion.rotulo,
             que: explicacion.que,
@@ -159,10 +173,24 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
         })()
       : undefined;
     const tabla = pedido.tabla ? tablaClasificada(pedido.tabla) : undefined;
-    const resumenDeTabla = tabla ? ` ${resumirTabla(tabla)}` : "";
-    const conceptoPendiente = concepto?.via.includes("pendiente") ?? false;
+    const texto = [
+      ...(puntual ? [] : [
+        `${consultas.length} consultas y ${acciones.length} acciones disponibles para ti.`,
+        "Para ver solo una, con sus argumentos, pide `herramienta` o `accion` con detalle esquema; con detalle resumen llega cuándo usar cada una.",
+        "Con `concepto` ves qué mide una métrica y dónde se pide; con `tabla`, qué es cada columna y qué la cambia.",
+      ]),
+      ...(pedido.herramienta ? disponibles.length > 0
+        ? disponibles.map((herramienta) => `${herramienta.titulo} (${herramienta.nombre}): ${herramienta.descripcion}`)
+        : [NO_DISPONIBLE] : []),
+      ...(pedido.accion ? permitidas.length > 0
+        ? permitidas.map((accion) => `${accion.titulo} (${accion.clave}): ${accion.cuandoUsarla} ${accion.seDeshace ? "Se puede deshacer." : "No se puede deshacer."}`)
+        : [NO_DISPONIBLE] : []),
+      ...(concepto && ruta ? [`${concepto.nombre}: ${concepto.que} ${dondeSePide(ruta)}`] : []),
+      ...(tabla ? [resumirTabla(tabla)] : []),
+      ...(!puntual && todaviaSoloEnLaApp.length > 0 ? [`${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.`] : []),
+    ].join(" ");
     return {
-      texto: `${consultas.length} consultas y ${acciones.length} acciones disponibles. ${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.${conceptoPendiente ? ` ${concepto?.nombre} todavía solo está disponible en la app; el MCP aún no devuelve esa cifra.` : ""}${resumenDeTabla}`,
+      texto,
       estructurado: {
         consultas,
         acciones,

@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { abonos, calls, dealEtapaHistorial, dealLineas, deals, leads, motivos, plataformasPago, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { saldosDeDeals } from "@/lib/queries/saldo";
+import { agendadaSql } from "./resultados-de-llamada";
 
 export interface EstadoParaAccionDeal {
   id: string;
@@ -14,6 +15,7 @@ export interface EstadoParaAccionDeal {
   pendiente: typeof deals.$inferSelect.pendiente;
   ownerUserId: string | null;
   cohortId: string | null;
+  motivoId: string | null;
   anuladoEn: Date | null;
   ultimoMovimientoId: string | null;
   nombreLead: string | null;
@@ -31,6 +33,7 @@ export async function estadoParaAccionDeal(
     pendiente: deals.pendiente,
     ownerUserId: deals.ownerUserId,
     cohortId: deals.cohortId,
+    motivoId: deals.motivoId,
     anuladoEn: deals.anuladoEn,
     nombreLead: leads.nombre,
   }).from(deals).innerJoin(leads, eq(leads.id, deals.leadId))
@@ -53,6 +56,7 @@ export async function huellaDeAccionDeal(db: Db, dealId: string, opciones: { blo
     pendiente: estado.pendiente,
     ownerUserId: estado.ownerUserId,
     cohortId: estado.cohortId,
+    motivoId: estado.motivoId,
     anuladoEn: estado.anuladoEn,
     ultimoMovimientoId: estado.ultimoMovimientoId,
   });
@@ -95,30 +99,32 @@ export async function huellaDeAccionDealConCamposDeCobro(
   return createHash("sha256").update(`${base}\u0000${textoDeBitacora(campos) ?? "null"}`).digest("hex");
 }
 
-export async function estadoParaAccionLlamada(db: Db, callId: string, opciones: { bloquear?: true } = {}) {
+/** La llamada, solo si es de ese deal (`null`: solo si está suelta): una vista previa no muestra nada de otro deal. */
+export async function estadoParaAccionLlamada(db: Db, dealId: string | null, callId: string, opciones: { bloquear?: true } = {}) {
   const consulta = db.select({
     id: calls.id, dealId: calls.dealId, resultado: calls.resultado, linkGrain: calls.linkGrain,
     fechaAgenda: calls.fechaAgenda, confirmacion: calls.confirmacion, confirmacionEn: calls.confirmacionEn,
-    anuladoEn: calls.anuladoEn,
-  }).from(calls).where(and(eq(calls.id, callId), incluyendoAnulados(calls)));
+    setterUserId: calls.setterUserId, anuladoEn: calls.anuladoEn,
+  }).from(calls).where(and(eq(calls.id, callId), dealId === null ? isNull(calls.dealId) : eq(calls.dealId, dealId), incluyendoAnulados(calls)));
   const [fila] = opciones.bloquear ? await consulta.for("update", { of: calls }) : await consulta;
   return fila ?? null;
 }
 
-export async function estadoParaAccionAbono(db: Db, abonoId: string, opciones: { bloquear?: true } = {}) {
+/** El abono, solo si es de ese deal (misma razón que la llamada). */
+export async function estadoParaAccionAbono(db: Db, dealId: string, abonoId: string, opciones: { bloquear?: true } = {}) {
   const consulta = db.select({
-    id: abonos.id, dealId: abonos.dealId, monto: abonos.monto,
+    id: abonos.id, dealId: abonos.dealId, monto: abonos.monto, moneda: abonos.moneda, fecha: abonos.fecha,
     plataformaId: abonos.plataformaId, anuladoEn: abonos.anuladoEn,
     comprobanteUrl: abonos.comprobanteUrl, comprobanteArchivoId: abonos.comprobanteArchivoId,
-  }).from(abonos).where(and(eq(abonos.id, abonoId), incluyendoAnulados(abonos)));
+  }).from(abonos).where(and(eq(abonos.id, abonoId), eq(abonos.dealId, dealId), incluyendoAnulados(abonos)));
   const [fila] = opciones.bloquear ? await consulta.for("update", { of: abonos }) : await consulta;
   return fila ?? null;
 }
 
 export async function huellaDeAccionLlamada(db: Db, dealId: string, callId: string, opciones: { bloquear?: true } = {}): Promise<string | null> {
   const deal = await huellaDeAccionDeal(db, dealId, opciones);
-  const llamada = await estadoParaAccionLlamada(db, callId, opciones);
-  if (!deal || !llamada || llamada.dealId !== dealId) return null;
+  const llamada = await estadoParaAccionLlamada(db, dealId, callId, opciones);
+  if (!deal || !llamada) return null;
   return createHash("sha256").update(`${deal}\u0000${textoDeBitacora(llamada) ?? "null"}`).digest("hex");
 }
 
@@ -129,15 +135,19 @@ export async function huellaDeAccionLlamadaSuelta(
   opciones: { bloquear?: true } = {},
 ): Promise<string | null> {
   const deal = await huellaDeAccionDeal(db, dealId, opciones);
-  const llamada = await estadoParaAccionLlamada(db, callId, opciones);
-  if (!deal || !llamada || llamada.dealId !== null) return null;
-  return createHash("sha256").update(`${deal}\u0000${textoDeBitacora(llamada) ?? "null"}`).digest("hex");
+  const llamada = await estadoParaAccionLlamada(db, null, callId, opciones);
+  if (!deal || !llamada) return null;
+  // Colgarla cancela las citas pendientes del deal: una nueva o movida de fecha invalida la vista previa.
+  const consulta = db.select({ id: calls.id, fechaAgenda: calls.fechaAgenda }).from(calls)
+    .where(and(eq(calls.dealId, dealId), agendadaSql(), vigente(calls))).orderBy(asc(calls.id));
+  const citas = opciones.bloquear ? await consulta.for("update", { of: calls }) : await consulta;
+  return huellaDeEstado({ deal, llamada, citas });
 }
 
 export async function huellaDeAccionAbono(db: Db, dealId: string, abonoId: string, opciones: { bloquear?: true } = {}): Promise<string | null> {
   const deal = await huellaDeAccionAbonos(db, dealId, opciones);
-  const abono = await estadoParaAccionAbono(db, abonoId, opciones);
-  if (!deal || !abono || abono.dealId !== dealId) return null;
+  const abono = await estadoParaAccionAbono(db, dealId, abonoId, opciones);
+  if (!deal || !abono) return null;
   return createHash("sha256").update(`${deal}\u0000${textoDeBitacora(abono) ?? "null"}`).digest("hex");
 }
 

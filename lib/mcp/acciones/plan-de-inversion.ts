@@ -13,6 +13,7 @@ import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
+import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
@@ -27,7 +28,6 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
  * nombra uno solo). La moneda nunca se escribe: es la de la cuenta.
  */
 
-const idDePrograma = z.string().uuid("Programa inválido.").describe("Programa al que pertenece la cuenta de Meta.");
 const cuenta = z.string().trim().min(1, "Di cuál es la cuenta de Meta.").max(120, "Máximo 120 caracteres.")
   .describe("Cuenta de Meta del programa, por su nombre o su id. Si el nombre no existe, el error lista las cuentas del programa.");
 
@@ -41,7 +41,7 @@ async function ubicarPrograma(db: Db, objetivo: ObjetivoAccionMcp) {
 // ───────────────────────────────────────────── guardar
 
 const argumentosGuardar = z.object({
-  programa_id: idDePrograma,
+  programa_id: programaDelPedido,
   cuenta,
   desde: z.iso.date("La fecha de inicio no es válida.").describe("Primer día del tramo (AAAA-MM-DD, día de Bogotá)."),
   hasta: z.iso.date("La fecha final no es válida.").describe("Último día del tramo (AAAA-MM-DD), igual o posterior a `desde`."),
@@ -79,7 +79,6 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
   cuandoUsarla: "Cuando quien maneja pauta crea un tramo del plan de inversión diario de una cuenta de Meta (fechas y monto por día) o cambia uno existente, y no hay un tramo igual ya cargado. Para cambiar un tramo se da un día que hoy cubre (tramo_del_dia); sin él se crea uno nuevo, que no puede cruzarse con otro activo de la misma cuenta. La moneda es la de la cuenta. Es dato del CRM: no cambia nada en Meta. Para quitar un tramo usa desactivar_tramo_de_plan.",
   argumentos: argumentosGuardar,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     cuenta: "Nombre de la cuenta",
     desde: "2026-12-01",
     hasta: "2026-12-31",
@@ -121,7 +120,7 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
 // ───────────────────────────────────────────── desactivar
 
 const argumentosDesactivar = z.object({
-  programa_id: idDePrograma,
+  programa_id: programaDelPedido,
   cuenta,
   tramo_del_dia: z.iso.date("El día del tramo no es válido.")
     .describe("Un día que el tramo cubre hoy (AAAA-MM-DD): los tramos activos de una cuenta no se cruzan, así que un día nombra uno solo."),
@@ -145,7 +144,6 @@ export const desactivarTramoDePlanMcp: AccionMcp<typeof argumentosDesactivar, Aw
   cuandoUsarla: "Cuando quien maneja pauta retira un tramo del plan de inversión diario de una cuenta de Meta: deja de contar en la tabla de Pauta, pero no se borra (queda su rastro). Se pide por la cuenta y un día que el tramo cubre. Para cambiar fechas o monto usa guardar_tramo_de_plan.",
   argumentos: argumentosDesactivar,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     cuenta: "Nombre de la cuenta",
     tramo_del_dia: "2026-12-15",
   },

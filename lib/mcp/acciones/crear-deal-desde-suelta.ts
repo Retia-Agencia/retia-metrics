@@ -12,7 +12,7 @@ import { avisoParaVistaPrevia, type Parecido } from "@/lib/leads/parecidos";
 import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
-import { huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
+import { duenoYSkusDelDeal, huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
 import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const AVISO_CALENDLY = "También cancelará la cita en Calendly, y deshacer no la restaura.";
@@ -68,7 +68,7 @@ export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos, { dealId: str
     const antes = await ubicarSuelta(db, objetivo.id);
     const prueba = await ensayar(db, async (tx) => {
       const resultado = await escribir(tx, actor, objetivo as Entrada);
-      return { resultado, deal: await estadoParaAccionDeal(tx, resultado.dealId) };
+      return { resultado, deal: await estadoParaAccionDeal(tx, resultado.dealId), vende: await duenoYSkusDelDeal(tx, resultado.dealId) };
     });
     const tocaCalendly = prueba.ok && prueba.resultado.resultado.citasACancelar.length > 0;
     const datosDeLaPersona = unir([(objetivo as Entrada).nombre && `nombre ${(objetivo as Entrada).nombre}`, (objetivo as Entrada).telefono && `teléfono ${(objetivo as Entrada).telefono}`], ", ");
@@ -78,16 +78,21 @@ export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos, { dealId: str
         etapa: prueba.resultado.deal?.etapa,
         pendiente: prueba.resultado.deal?.pendiente,
         persona_nueva: prueba.resultado.resultado.leadCreado,
+        ...prueba.resultado.vende,
       } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: prueba.ok
-          ? `${prueba.resultado.resultado.leadCreado ? "crear la persona y " : "usar la persona que ya existe con ese correo y "}abrir su deal en ${prueba.resultado.deal ? NOMBRE_DE_ETAPA[prueba.resultado.deal.etapa] : "su etapa de entrada"} con esta llamada colgada${datosDeLaPersona ? ` (${datosDeLaPersona})` : ""}`
+          ? unir([
+              `${prueba.resultado.resultado.leadCreado ? "crear la persona y " : "usar la persona que ya existe con ese correo y "}abrir su deal en ${prueba.resultado.deal ? NOMBRE_DE_ETAPA[prueba.resultado.deal.etapa] : "su etapa de entrada"} con esta llamada colgada${datosDeLaPersona ? ` (${datosDeLaPersona})` : ""}`,
+              `dueño: ${prueba.resultado.vende.dueno}`,
+              `SKU: ${prueba.resultado.vende.skus}`,
+            ])
           : `crear la persona y su deal desde la llamada suelta${datosDeLaPersona ? ` (${datosDeLaPersona})` : ""}`,
         aviso: unir([
           avisoParaVistaPrevia(prueba.ok ? prueba.resultado.resultado.parecidos : []),
-          "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
+          "No se deshace en un paso; si quedó mal, en la ficha del deal se deshace la asignación de la llamada, que vuelve a quedar suelta, y después se anula el deal.",
         ], " "),
       },
       efectoExterno: tocaCalendly,

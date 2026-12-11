@@ -40,7 +40,7 @@ async function ejecutar(
     { callId: objetivo.llamadaId, motivo: objetivo.motivo },
     { origen: "mcp" },
   );
-  return estadoParaAccionLlamada(db, objetivo.llamadaId);
+  return estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId);
 }
 
 export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
@@ -63,7 +63,7 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
     const objetivo = base as Objetivo;
     const [deal, llamada] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      estadoParaAccionLlamada(db, objetivo.llamadaId),
+      estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       llamada: await ejecutar(tx, actor, objetivo),

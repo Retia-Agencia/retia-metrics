@@ -43,9 +43,20 @@ export async function leerVistaPreviaConfirmada(db: Db, entrada: { id: string; t
   return fila ?? null;
 }
 
+const resultadoGuardado = sql`coalesce(${mcpVistasPrevias.resultado}, '[]'::jsonb)`;
+
+/** Agrega el resultado de una fila; si ya tenía uno, este lo reemplaza al leerlo. */
 export async function anotarFila(db: Db, id: string, fila: unknown): Promise<void> {
-  const lote = JSON.stringify([fila]);
-  await db.update(mcpVistasPrevias).set({
-    resultado: sql`coalesce(${mcpVistasPrevias.resultado}, '[]'::jsonb) || ${lote}::jsonb`,
-  }).where(eq(mcpVistasPrevias.id, id));
+  await db.update(mcpVistasPrevias).set({ resultado: sql`${resultadoGuardado} || ${JSON.stringify([fila])}::jsonb` })
+    .where(eq(mcpVistasPrevias.id, id));
+}
+
+/**
+ * Agrega el resultado solo si la fila no tiene uno. La condición va en el UPDATE: si el «aplicada» de esa fila está a mitad
+ * de su COMMIT, Postgres espera y la vuelve a revisar; una lectura aparte no lo vería y taparía un cambio que sí quedó.
+ */
+export async function anotarFilaSinResultado(db: Db, id: string, fila: { objetivo_id: string; estado: string }): Promise<void> {
+  const deEstaFila = JSON.stringify([{ objetivo_id: fila.objetivo_id }]);
+  await db.update(mcpVistasPrevias).set({ resultado: sql`${resultadoGuardado} || ${JSON.stringify([fila])}::jsonb` })
+    .where(and(eq(mcpVistasPrevias.id, id), sql`not ${resultadoGuardado} @> ${deEstaFila}::jsonb`));
 }

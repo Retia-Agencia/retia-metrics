@@ -8,7 +8,8 @@ import { PENDIENTES } from "./etapas";
 import { exigirDealVisible } from "./alcance";
 import { esquemaProximoContacto } from "./proximo-contacto";
 import { esquemaDescuentoUsdOpcional } from "./valor-vendido";
-import { moverEtapa, revisarMovimiento, type Actor, type RevisionDeMovimiento } from "./mover-etapa";
+import { moverConHecho } from "./mover-con-hecho";
+import { revisarMovimiento, type Actor, type RevisionDeMovimiento } from "./mover-etapa";
 
 /** Los datos que una flecha puede pedir, compartidos por la pantalla y el MCP. */
 const esquemaDatos = z.object({
@@ -61,16 +62,7 @@ export async function moverDealComo(
     }, opciones);
     return;
   }
-  await moverEtapa(db, {
-    dealId: mov.dealId,
-    a: mov.a,
-    pendiente: mov.pendiente,
-    actor,
-    motivoId: mov.motivoId ?? null,
-    correccion: mov.correccion,
-    datos: mov.datos,
-    origen: opciones.origen,
-  });
+  await moverConHecho(db, actor, mov, opciones);
 }
 
 export async function revisarMovimientoComo(

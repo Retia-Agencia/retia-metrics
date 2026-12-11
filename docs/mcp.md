@@ -72,11 +72,11 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | Herramienta | Título | Cuándo usarla | Roles |
 |---|---|---|---|
 | `programas_visibles` | Programas visibles | Para saber qué programas puede consultar la persona y obtener su slug | todos |
-| `capacidades` | Capacidades | Para descubrir las consultas y, con detalle esquema, sus filtros, dimensiones y medidas; con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
+| `capacidades` | Capacidades | Para descubrir las consultas y las acciones: sin argumentos, el índice. Devuelve solo lo pedido: con `herramienta` o `accion` y detalle esquema, sus argumentos, dimensiones y medidas; con `concepto`, qué mide una métrica y con qué herramienta, argumentos y campo la pide tu rol (un closer, en `mis_cifras`); con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
 | `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial (Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje), más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones | gerente, paid trafficker |
 | `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas | gerente, paid trafficker, closer (según la métrica) |
 | `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo | gerente, paid trafficker (sin trabajo por closer) |
-| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: qué vistas y columnas existen, qué cuenta cada una, con qué fecha, y qué métricas oficiales del Hub salen de ellas | gerente, paid trafficker, developer (`puedeConsultarDatos`) |
+| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: sin argumentos, el índice de vistas y de las métricas oficiales del Hub que salen de ellas; con `vista`, sus columnas y, por métrica, la fórmula y con qué herramienta, argumentos y campo se pide | gerente, paid trafficker, developer (`puedeConsultarDatos`) |
 | `consultar_datos` | Consultar datos | Para explorar con un SELECT sobre las vistas de `mcp_lectura` cuando ninguna otra herramienta responde; nunca para una métrica registrada del Hub | gerente, paid trafficker, developer, y solo si `DATABASE_URL_MCP_LECTURA` está configurada |
 | `buscar` | Buscar en el CRM | Para encontrar una persona, sus deals, llamadas y último traspaso, con una sección por programa | gerente, closer |
 | `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono | gerente, closer |
@@ -94,7 +94,7 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | `comision_por_linea` | Comisión por línea | Para auditar la comisión de cada closer línea por línea (SKU, ciclo, valor vendido en USD, %, comisión y abonos propios) y ver qué líneas pagan sin un abono propio; la misma lectura que Hub › Dinero › Comisión por closer | gerente, developer (`auditaComision`) |
 | `contenido_de_media` | Contenido de media | Para ver las piezas de contenido de un programa con su estado y link, y los creadores con sus links fijos: la pantalla Media, solo lectura | media, gerente, developer (`trabajaContenido`) |
 | `preparar_accion` | Preparar una acción | Para revisar antes y después, permisos y requisitos sin cambiar el negocio | quien tenga scope de escritura; la acción decide el rol |
-| `confirmar_cambio` | Confirmar un cambio | Para aplicar una vista previa vigente una sola vez, solo tras el sí explícito | quien tenga scope de escritura y no esté suplantando |
+| `confirmar_cambio` | Confirmar un cambio | Para aplicar una vista previa vigente una sola vez, solo tras el sí explícito; si se pierde la respuesta, se repite igual | quien tenga scope de escritura y no esté suplantando |
 
 **Las acciones no se listan aquí.** `capacidades` las entrega según el rol, con cuándo usarlas, sus argumentos, un ejemplo y si se
 deshacen (`se_deshace`); salen del registro `ACCIONES`. Qué hace cada una está en su archivo de `lib/mcp/acciones/`.
@@ -177,9 +177,13 @@ se revisan a mano.
 19. **No hay passthrough de tokens.** El servidor solo acepta tokens emitidos para él (`retia_mcp_…`) y nunca reenvía el del cliente a
     otro servicio. *(MCP, "Security Best Practices".)*
 20. **Las escrituras entran por `preparar_accion` + `confirmar_cambio`** (ADR 0119, puntos 9 y 10). El resultado de cada fila se
-    guarda en la MISMA transacción que la fila: una fila con resultado se aplicó y una sin resultado no. Confirmar de nuevo devuelve
-    lo guardado y no vuelve a aplicar nada. **Riesgo aceptado:** si ese reintento llega mientras la primera confirmación todavía aplica
-    filas, dice «no se aplicó» de las que aún no terminan; preparar de nuevo no duplica nada, porque su huella ya cambió.
+    guarda en la MISMA transacción que la fila. **Ante una respuesta perdida se repite la misma confirmación**, que devuelve lo
+    guardado sin aplicar nada otra vez; preparar otra sí puede duplicar, porque su huella se toma después del primer cambio. Una fila
+    sin resultado dice `en_curso` mientras la primera confirmación puede seguir viva (90 s; la ruta se corta a los 60) y «no se
+    aplicó» después; si la acción reserva en Calendly (`reservaEnCalendly`), pide revisar antes si la cita existe. Una falla de la
+    base anota «no se aplicó» con `anotarFilaSinResultado`, cuya condición va en el mismo UPDATE: espera el COMMIT en vuelo y nunca
+    tapa una fila aplicada.
+    `registrar_abono` avisa además si el deal ya tiene un abono igual o con el mismo comprobante.
     `mcp_vistas_previas.argumentos` guarda los argumentos completos, notas de texto libre incluidas, y se purga 7 días después de
     vencer la vista previa (`DIAS_VISTA_PREVIA_MCP` en `lib/retencion/retencion.ts`).
 
@@ -214,12 +218,15 @@ Lo que los guardianes exigen y se olvida:
    `sinCreados` si solo edita, mueve o anula. La función de `lib/` devuelve el id (si no lo devolvía, se le agrega) y un tipo
    nuevo de registro se agrega a `TIPOS_DE_CREADO`.
    `detalle.resumen` nombra cada valor que se guarda, con nombres y no ids: es lo que la persona lee en
-   `texto_para_la_persona` antes de confirmar.
+   `texto_para_la_persona` antes de confirmar. El cambio de etapa y el aviso de venta los agrega el centro si `antes` y `despues`
+   traen `etapa`; lo demás que la acción hace de paso (reclama el deal, abre otro, cancela una cita) lo dice ella.
+   Una llamada o un abono se lee con `estadoParaAccionLlamada` o `estadoParaAccionAbono`, que no devuelven los de otro deal.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero. Si ninguna lectura del MCP lista el id del objetivo, se pide por lo que la persona ve: un
    objetivo por cohorte, métrica y área; un recurso por su título.
 3. El programa: `puerta` solo se declara (`"alcance"` o `"ficha"`) si la función de `lib/` ya exige ese alcance; si no, se queda la
-   operativa, que es la de por defecto (ADR 0119 punto 7).
+   operativa, que es la de por defecto (ADR 0119 punto 7). Si la función pide el id del programa, el argumento es
+   `programa_id: programaDelPedido`: el centro lo llena y el ejemplo no lo trae, porque ninguna herramienta devuelve ese id.
 4. El deal: la visibilidad la revisa el centro (ADR 0119 punto 8) y la acción no la repite. Es visibilidad, no permiso de trabajo: un
    deal sin dueño se ve para poder reclamarlo, y quién puede trabajarlo lo decide la función de `lib/deals`. `ejemplo` usa
    `00000000-0000-4000-8000-000000000000` como `deal_id`: lo exige `tests/mcp-acciones-alcance.test.ts`, que prueba toda acción de
@@ -263,12 +270,15 @@ Los tests corren en el CI.
   `ACCIONES_SIN_PAR_EN_LA_APP` con su razón.
 - `tests/mcp-cobertura-conceptos.test.ts`: cada concepto del registro de métricas abre su lista por `consultar_metrica` o declara por
   dónde se consulta. Si dice «Cifra de resumen_del_hub», `CIFRAS_EN_EL_RESUMEN` apunta a su ruta y el test comprueba que exista.
+- `tests/mcp-lectura-vistas.test.ts` (definiciones): `comoSePide` manda cada concepto a una herramienta que acepta sus argumentos y,
+  en `consultar_metrica`, a filtros que abren lista. Una tasa, un monto o un corte se piden al resumen: el total de una lista cuenta filas.
 - `tests/consultas-por-herramienta-mcp.test.ts`: cuántas consultas a la base hace cada lectura. El tope es exacto: si una herramienta
   gana o pierde una, el número se cambia en el mismo commit, con su razón.
 
 ## 7. Deuda conocida
 
 - Falta medir con `EXPLAIN` las herramientas de operación a diez veces el volumen actual.
+- Dos cifras del Hub no salen por el MCP: el embudo del formulario (personas por paso) y los días en la etapa. `comoSePide` lo dice.
 - `consultar_metrica` usa `closer` como código opaco, un concepto distinto del dueño del deal que filtran las demás. Es candidato a
   renombrarse.
 - Cada hecho se define una vez en SQL, en el esquema `crm_definicion`, y las vistas de `mcp_lectura` solo lo envuelven con el alcance.
