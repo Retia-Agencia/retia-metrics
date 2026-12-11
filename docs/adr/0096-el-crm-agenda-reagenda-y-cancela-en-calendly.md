@@ -41,6 +41,9 @@ Medido el 19-oct (solo lectura, API con el token de cada programa):
 3. **El evento personal vive en la membresía** (`miembros_programa`, el par closer × programa, donde ya está su correo
    de Calendly). Se escoge de un selector que lista por API los eventos de ese closer en el Calendly del programa;
    nadie pega URIs. Sin evento configurado, el CRM no deja agendar fuera de setteo y dice qué falta.
+3b. **El evento personal es de la cuenta, no de la persona.** Cambiar o quitar la cuenta de Calendly de una membresía suelta
+   su evento, y sacar a alguien del programa suelta su cuenta y su evento. Cuando otra membresía toma la cuenta, las citas futuras sin resultado del titular anterior pasan a ella con
+   su deal; las pasadas y las reasignadas a mano a un tercero no se tocan.
 4. **Solo horas disponibles.** El diálogo muestra los huecos del evento que toca (`event_type_available_times`) y el
    closer escoge uno. Si quiere otra hora, abre disponibilidad en su Calendly.
 5. **Calendly manda el orden, y no hay cola:**

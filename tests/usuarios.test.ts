@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { changeLog, miembrosPrograma, programs, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { changeLog, miembrosPrograma, miembrosProgramaCalendlyExtra, programs, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import {
@@ -194,6 +194,28 @@ describe("editar usuario", () => {
     const b = membresias.find((m) => m.programId === programaBId)!;
     expect(a.activo).toBe(false);
     expect(b.activo).toBe(true);
+  });
+
+  it("sacar a alguien del programa suelta sus cuentas de Calendly y su evento, con rastro", async () => {
+    const creado = await crearUsuario(db, actorGerente(), { ...closerValido, programas: [programaAId] });
+    const [{ id: membresiaId }] = await membresiasDe(creado.id);
+    const EVENTO = "https://api.calendly.com/event_types/PERSONAL";
+    await db.update(miembrosPrograma)
+      .set({ calendlyEmail: "equipo@calendly.co", calendlyEventType: EVENTO })
+      .where(eq(miembrosPrograma.id, membresiaId));
+    await db.insert(miembrosProgramaCalendlyExtra).values({ membresiaId, programId: programaAId, email: "extra@calendly.co" });
+
+    await editarUsuario(db, actorGerente(), creado.id, { ...closerValido, programas: [programaBId] });
+
+    const salida = (await membresiasDe(creado.id)).find((m) => m.id === membresiaId)!;
+    expect(salida).toMatchObject({ activo: false, calendlyEmail: null, calendlyEventType: null });
+    expect(await db.select().from(miembrosProgramaCalendlyExtra)).toHaveLength(0);
+    const rastros = await db.select().from(changeLog).where(eq(changeLog.registroId, membresiaId));
+    expect(Object.fromEntries(rastros.filter((r) => r.valorNuevo === null).map((r) => [r.campo, r.valorAnterior]))).toEqual({
+      calendlyEmail: "equipo@calendly.co",
+      calendlyEventType: EVENTO,
+      calendlyEmailAdicional: "extra@calendly.co",
+    });
   });
 
   it("reactiva una membresia existente en vez de duplicarla", async () => {
