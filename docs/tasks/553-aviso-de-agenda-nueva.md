@@ -1,7 +1,7 @@
 ---
 id: 553
 etapa: avisos
-serves: "pedido de Alejo Carvajal en el grupo de closers, 10-dic-2026"
+serves: "pedido de Alejo en el grupo de closers, 10-dic-2026"
 depends: [509]
 status: en curso
 ---
