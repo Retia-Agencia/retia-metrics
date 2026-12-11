@@ -3,7 +3,7 @@ id: 553
 etapa: avisos
 serves: "pedido de Alejo en el grupo de closers, 10-dic-2026"
 depends: [509]
-status: en curso
+status: en main  # 11-dic: PR #304 en producción y Juanito desplegado; falta la medida de uso del 10-ene-2027
 ---
 
 # 553 · Juanito avisa cada agenda nueva para llamar de inmediato
@@ -39,7 +39,8 @@ al instante y conoce todas las fechas, así que es la fuente más rápida y comp
 
 ## Done cuando
 
-- [ ] `tests/agendas-nuevas-endpoint.test.ts` pasa en el CI (401 sin secreto, avisa la agenda fresca y calla los demás casos, título de reagenda, llamada suelta).
-- [ ] El endpoint está en `docs/agents/restricciones.md#nada-publico`, `docs/agents/contratos.md` y `docs/operations.md` §3.3.
-- [ ] Juanito consulta el endpoint y publica en su destino (otro repo).
-- [ ] Uso medido a los 30 días en producción (`restricciones.md#uso-medido`): cuántos avisos salieron y cuántos closers llamaron en los primeros minutos; si nadie los usa, se retira o se justifica por escrito.
+- [x] `tests/agendas-nuevas-endpoint.test.ts` pasa en el CI (401 sin secreto, avisa la agenda fresca y calla los demás casos, título de reagenda, llamada suelta). CI del PR #304 en verde, 11-dic.
+- [x] El endpoint está en `docs/agents/restricciones.md#nada-publico`, `docs/agents/contratos.md` y `docs/operations.md` §3.3.
+- [x] Juanito consulta el endpoint cada minuto en producción y recibe 200 (11-dic). Su destino es un closer, por el hilo que ya tenía abierto con Juanito.
+- [ ] Primer aviso real entregado. El 11-dic a las 10:18 no había entrado ninguna agenda desde que se prendió. Se ve en la base de Juanito: `wa_outbound` con `tag = 'agenda-nueva'`.
+- [ ] Uso medido a los 30 días, el 10-ene-2027 (`restricciones.md#uso-medido`): cuántos avisos salieron y cuántos closers llamaron en los primeros minutos; si nadie los usa, se retira o se justifica por escrito.
