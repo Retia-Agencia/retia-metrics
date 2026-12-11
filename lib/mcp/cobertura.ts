@@ -285,8 +285,6 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
  * 8-dic (386): 52 → 51 porque `ventas_cohorte` abre su lista (`pauta_meta`, nivel total, paso venta).
  * 8-dic (417): 51 → 53 por dos conceptos NUEVOS de la tabla de Pauta, `inversion_planeada` y `diferencia_plan` (dinero
  * que Pauta planea, sin personas): salen en el bloque `pauta` de resumen_del_hub, la misma lectura que la pantalla.
- * 10-dic (550): 53 → 51 porque `embudo` pasó a pendiente (ninguna herramienta cuenta personas por paso del formulario) y el
- * tope se ajusta a los 51 conceptos con vía.
  */
 export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 51;
 
