@@ -279,15 +279,47 @@ async function sincronizarMembresias(
     }
   }
 
+  const salientes = existentes.filter((m) => m.activo && !elegidos.has(m.programId)).map((m) => m.id);
+  const adicionales = salientes.length === 0
+    ? []
+    : await db.select().from(miembrosProgramaCalendlyExtra).where(inArray(miembrosProgramaCalendlyExtra.membresiaId, salientes));
+
   // Desactivacion de las que ya no estan elegidas (nunca se borran).
   for (const actual of existentes) {
     if (!elegidos.has(actual.programId) && actual.activo) {
       escrituras.push((tx) =>
         tx
           .update(miembrosPrograma)
-          .set({ activo: false, setterPorDefecto: false })
+          .set({ activo: false, setterPorDefecto: false, calendlyEmail: null, calendlyEventType: null })
           .where(eq(miembrosPrograma.id, actual.id)),
       );
+      // Una membresía inactiva no se puede editar: lo que no suelte aquí queda ocupado para siempre.
+      const deEsta = adicionales.filter((a) => a.membresiaId === actual.id);
+      if (deEsta.length > 0) {
+        escrituras.push((tx) =>
+          tx.delete(miembrosProgramaCalendlyExtra).where(eq(miembrosProgramaCalendlyExtra.membresiaId, actual.id)),
+        );
+      }
+      const soltado = [
+        { campo: "calendlyEmail", valorAnterior: actual.calendlyEmail },
+        { campo: "calendlyEventType", valorAnterior: actual.calendlyEventType },
+        ...deEsta.map((a) => ({ campo: "calendlyEmailAdicional", valorAnterior: a.email })),
+      ];
+      for (const { campo, valorAnterior } of soltado) {
+        if (valorAnterior === null) continue;
+        escrituras.push((tx) =>
+          tx.insert(changeLog).values({
+            tabla: "miembros_programa",
+            registroId: actual.id,
+            etiqueta,
+            campo,
+            valorAnterior,
+            valorNuevo: null,
+            origen: "app" as const,
+            userId: actorId,
+          }),
+        );
+      }
       escrituras.push((tx) =>
         tx.insert(changeLog).values({
           tabla: "miembros_programa",
@@ -942,6 +974,7 @@ export async function asignarCalendlyDeMembresia(
         userId: miembrosPrograma.userId,
         activo: miembrosPrograma.activo,
         actual: miembrosPrograma.calendlyEmail,
+        evento: miembrosPrograma.calendlyEventType,
         programId: miembrosPrograma.programId,
         email: users.email,
         rol: users.rol,
@@ -968,7 +1001,20 @@ export async function asignarCalendlyDeMembresia(
     try {
       await db.transaction(
         async (tx) => {
-          await tx.update(miembrosPrograma).set({ calendlyEmail }).where(eq(miembrosPrograma.id, membresiaId));
+          // El evento personal es de la cuenta que se va: si se quedara, nadie más podría escogerlo.
+          await tx.update(miembrosPrograma).set({ calendlyEmail, calendlyEventType: null }).where(eq(miembrosPrograma.id, membresiaId));
+          if (m.evento !== null) {
+            await tx.insert(changeLog).values({
+              tabla: "miembros_programa",
+              registroId: membresiaId,
+              etiqueta: m.email,
+              campo: "calendlyEventType",
+              valorAnterior: m.evento,
+              valorNuevo: null,
+              origen: "app" as const,
+              userId: actorId,
+            });
+          }
           await tx.insert(changeLog).values({
             tabla: "miembros_programa",
             registroId: membresiaId,
@@ -980,7 +1026,8 @@ export async function asignarCalendlyDeMembresia(
             userId: actorId,
           });
           // Al vincular una cuenta, las citas que esa host ya hospedaba se le atribuyen y los
-          // deals abiertos con cita a futuro pasan a ella, en la MISMA transaccion (ADR 0049).
+          // deals abiertos con cita a futuro pasan a ella, en la MISMA transaccion (ADR 0049),
+          // tambien los que tenia el titular anterior de la cuenta.
           if (calendlyEmail !== null) {
             await asignarLlamadasDelHost(tx, {
               programId: m.programId,

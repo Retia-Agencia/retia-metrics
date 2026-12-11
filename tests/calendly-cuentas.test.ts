@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, miembrosPrograma, miembrosProgramaCalendlyExtra, programs, users } from "@/lib/db/schema";
+import { calls, changeLog, deals, leads, miembrosPrograma, miembrosProgramaCalendlyExtra, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cuentasDeCalendly, cuentasPorPrograma } from "@/lib/calendly/cuentas";
 import { ErrorDeCalendly } from "@/lib/calendly/cita";
@@ -9,6 +9,7 @@ import { closersConCalendly } from "@/lib/calendly/colgar-llamada";
 import { closerHost } from "@/lib/calendly/emparejar-llamada";
 import { AuthorizationError } from "@/lib/auth/roles";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
 
@@ -205,6 +206,41 @@ describe("vincular la cuenta de una membresia", () => {
     expect(fetch).not.toHaveBeenCalled();
     const [m] = await db.select().from(miembrosPrograma).where(eq(miembrosPrograma.id, membresiaMaru));
     expect(m.calendlyEmail).toBeNull();
+  });
+
+  it("traspasar la cuenta suelta el evento del titular anterior y pasa solo sus citas futuras, con su deal", async () => {
+    const fetch = calendly(ORGANIZACION);
+    const EVENTO = "https://api.calendly.com/event_types/PERSONAL";
+    await asignarCalendlyDeMembresia(db, admin, { membresiaId: membresiaMaru, calendlyEmail: "maru@calendly.co" }, { fetch });
+    await db.update(miembrosPrograma).set({ calendlyEventType: EVENTO }).where(eq(miembrosPrograma.id, membresiaMaru));
+    const [tercera] = await db.insert(users).values({ email: "dana@retiagrowth.com", rol: "closer" }).returning();
+    const SEMANA = 7 * 24 * 60 * 60 * 1000;
+    const cita = async (correo: string, closer: string, desfase: number) => {
+      const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: correo }).returning();
+      const [deal] = await db.insert(deals).values({ leadId: lead.id, programId, etapa: "agendado", ownerUserId: closer }).returning();
+      const [call] = await db.insert(calls).values({
+        programId, dealId: deal.id, origen: "calendly", calendlyHostEmail: "maru@calendly.co",
+        emailLead: correo, fechaAgenda: new Date(Date.now() + desfase), closerUserId: closer,
+      }).returning();
+      return async () => [
+        (await db.select().from(calls).where(eq(calls.id, call.id)))[0].closerUserId,
+        (await db.select().from(deals).where(eq(deals.id, deal.id)))[0].ownerUserId,
+      ];
+    };
+    const futura = await cita("futura@correo.co", maru, SEMANA);
+    const pasada = await cita("pasada@correo.co", maru, -SEMANA);
+    const reasignadaAMano = await cita("a-mano@correo.co", tercera.id, SEMANA);
+
+    await asignarCalendlyDeMembresia(db, admin, { membresiaId: membresiaMaru, calendlyEmail: null }, { fetch });
+    await asignarCalendlyDeMembresia(db, admin, { membresiaId: membresiaAndrea, calendlyEmail: "maru@calendly.co" }, { fetch });
+
+    expect((await db.select().from(miembrosPrograma).where(eq(miembrosPrograma.id, membresiaMaru)))[0].calendlyEventType).toBeNull();
+    const rastros = await db.select().from(changeLog)
+      .where(and(eq(changeLog.registroId, membresiaMaru), eq(changeLog.campo, "calendlyEventType")));
+    expect(rastros.map((r) => [r.valorAnterior, r.valorNuevo, r.userId])).toEqual([[EVENTO, null, admin]]);
+    expect(await futura()).toEqual([andrea, andrea]);
+    expect(await pasada()).toEqual([maru, maru]);
+    expect(await reasignadaAMano()).toEqual([tercera.id, tercera.id]);
   });
 
   it("un token rechazado sale como 502 y no escribe", async () => {
