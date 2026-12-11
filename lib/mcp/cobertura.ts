@@ -285,6 +285,8 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
  * 8-dic (386): 52 → 51 porque `ventas_cohorte` abre su lista (`pauta_meta`, nivel total, paso venta).
  * 8-dic (417): 51 → 53 por dos conceptos NUEVOS de la tabla de Pauta, `inversion_planeada` y `diferencia_plan` (dinero
  * que Pauta planea, sin personas): salen en el bloque `pauta` de resumen_del_hub, la misma lectura que la pantalla.
+ * 10-dic (550): 53 → 51 porque `embudo` pasó a pendiente (ninguna herramienta cuenta personas por paso del formulario) y el
+ * tope se ajusta a los 51 conceptos con vía.
  */
 export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 51;
 
@@ -411,7 +413,10 @@ const PEDIDOS_PROPIOS: Partial<Record<ClaveRegistrada, Partial<PedidoDeConcepto>
     argumentos: [{ hecho: "abono", tamano_de_pagina: 200 }], campo: "filas[].id_del_deal",
     nota: "Cuenta cada deal una sola vez, en todas las páginas: `total` cuenta abonos.",
   },
-  registros_sin_utm: { argumentos: [{ hecho: "envio", filtros: { area: ["sin_utm"], tipo: ["completo"] } }], campo: "total" },
+  registros_sin_utm: {
+    argumentos: [{ hecho: "envio", filtros: { area: ["sin_utm"], tipo: ["completo"] } }], campo: "total",
+    nota: "Puede quedar por debajo del Hub: aquí un envío sin fuente ni medio cuyo id es de un anuncio de la pauta cuenta como Paid, y el Hub lo cuenta sin origen.",
+  },
   envios_sin_id: { campo: "precision_del_origen", nota: "Es la suma de hasta_campana_o_conjunto y solo_pauta." },
   ventas_sin_anuncio: {
     argumentos: [{ nivel: "sin_anuncio" }, { nivel: "anuncio_sin_identificar" }],

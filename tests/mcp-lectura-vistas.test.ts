@@ -18,7 +18,7 @@ import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { ejecutarHerramienta, HERRAMIENTAS } from "@/lib/mcp/herramientas";
-import { comoSePide } from "@/lib/mcp/cobertura";
+import { comoLoPide, comoSePide } from "@/lib/mcp/cobertura";
 import { consultarMetricaMcp } from "@/lib/mcp/herramientas/metricas";
 import { REGISTRO, type ClaveRegistrada } from "@/lib/metricas/registro";
 import { combinacionDeFiltrosValida, type FiltrosDeLista } from "@/lib/queries/filtros-de-lista";
@@ -459,6 +459,17 @@ describe("definiciones_de_metricas", () => {
     expect(metricas.find((m) => m.clave === "citas_confirmadas"))
       .toMatchObject({ consultar_con: "resumen_del_hub", argumentos: [], campo: "cifras.citas_confirmadas.valor" });
     expect(metricas.find((m) => m.clave === "recaudado")).toMatchObject({ consultar_con: "resumen_del_hub", campo: "cifras.recaudado.valor" });
+  });
+
+  // Falla si la ruta manda a alguien a una herramienta o lista que su rol no abre: el closer no tiene resumen_del_hub y pauta no
+  // abre la lista de no asistió.
+  it("la ruta de una métrica solo nombra lo que el rol de quien pregunta puede pedir", () => {
+    const quien = (rol: ContextoMcp["rol"]) => {
+      const contextoDelRol = { ...contexto(), rol, session: { user: { id: closerId, rol, operaComoCloser: false } } as Session };
+      return { rol, herramientas: new Set(HERRAMIENTAS.filter((herramienta) => herramienta.puede(contextoDelRol)).map((herramienta) => herramienta.nombre)) };
+    };
+    expect(comoLoPide("ventas", quien("closer"))).toMatchObject({ herramienta: "mis_cifras", campo: "cifras.ventas.valor" });
+    expect(comoLoPide("no_asistio", quien("paid_trafficker")).herramienta).toBeNull();
   });
 
   it("filtra por vista y dice si consultar_datos no está habilitada", async () => {
