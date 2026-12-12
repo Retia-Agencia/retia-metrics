@@ -4,7 +4,8 @@
       "Bash(npx drizzle-kit generate:*)",
       "Bash(npx drizzle-kit migrate:*)",
       "Bash(npm run db:generate:*)",
-      "Bash(npm run db:migrate:*)"
+      "Bash(npm run db:migrate:*)",
+      "Bash(gh pr merge:*)"
     ],
     "deny": [
       "Bash(rm -rf:*)",
