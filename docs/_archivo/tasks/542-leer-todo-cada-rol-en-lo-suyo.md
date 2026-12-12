@@ -3,7 +3,7 @@ id: 542
 etapa: mcp
 serves: "ADR 0135: todas las tablas con SQL, todos los roles, cada uno en las filas que le tocan"
 depends: [540]
-status: en curso  # 10-dic: mapa aprobado por Mani
+status: done  # 12-dic: CI en verde, 0187 y 0188 en producción, topes medidos
 pedido_por: "Mani, 10-dic: «no te limites a la info que se puede consultar, todo debería dejarse ver (excepto secretos y ya)»"
 usuarios: "todos los roles"
 pantalla: "ninguna: se pregunta desde la IA de cada persona"
@@ -85,18 +85,36 @@ las que el nombre sugiere:
   `comision` y `ficha` (cédula), filas propias con su equipo a la vista, bitácora con la audiencia de cada campo, camino nulo al
   programa solo en catálogos y contenido, corte por filas cuando solo sobra la fila de más, e índice de tablas por rol.
 
-## Falta
-- **Aplicar 0187 y 0188** antes del deploy (las aplica la sesión padre con el OK de Mani) y ver el CI en verde: las pruebas solo corren ahí.
-- **0189:** borrar la firma de dos argumentos de `fijar_alcance` cuando el deploy nuevo esté en producción.
-- **Medir los topes**, con 0187 y 0188 aplicadas, en una transacción que termina en ROLLBACK: `fijar_alcance` con un programa completo y
-  todas las capacidades; `EXPLAIN (ANALYZE, BUFFERS)` de la consulta envuelta (la de `consultaConTopes` en `consultar.ts`) sobre las
-  lecturas más pesadas (`mcp_tablas.submissions` con `respuestas`, `mcp_tablas.calls` con `raw`, `mcp_tablas.change_log`), con
-  `limit 1001`; y el tamaño de 1.000 filas de cada una (`sum(octet_length(t::text))`). Con eso se decide aquí si 1.000 filas, 5 s y
-  1 MB se quedan: el de bytes sube si las consultas normales lo tocan, baja si la memoria del servidor lo pide.
-- **Customer success y el dueño:** hoy le llega nulo porque `veEquipoComercial` no lo incluye, aunque Students lo muestre. Decidir.
+- Ronda de revisión 3: la fila se mide con `row(c.*)` (una columna `c` de la persona ya no reemplaza la fila), la bitácora oculta
+  también los campos con su nombre viejo en snake_case, y las etiquetas `$q1$` se leen como cadena.
+
+## Topes medidos (12-dic, producción, 0187 y 0188 aplicadas)
+Medido en transacciones que terminan en ROLLBACK, con el alcance real de un usuario de cada rol, por `consultarDatos`, y con
+`EXPLAIN ANALYZE` del SQL envuelto. Tiempos dentro de la base:
+
+| Lectura | Tiempo |
+|---|---|
+| Bitácora completa con el alcance de gerencia (la vista más pesada, nueve ramas) | 0,26 s |
+| Seis conteos de tablas grandes en una consulta, gerencia | 0,28 s |
+| `submissions` y `transcripciones_llamada` con el envoltorio de los dos topes | 25 ms |
+| `submissions`, `calls` y `deals` filtradas, con el alcance de un closer | 3 a 6 ms |
+
+Los tres topes se quedan: **1.000 filas, 5 s y 1 MB**. Ninguna lectura se acerca a los 5 s. El de bytes es el que corta las tablas de
+texto largo (`submissions`, transcripciones) antes de las 1.000 filas, que es su trabajo: 1 MB ya es más de lo que una IA lee de una
+vez. Desde fuera de Vercel la misma consulta tarda segundos por la red, no por la base.
+
+Prueba por rol en producción, con esas mismas transacciones: el closer no ve deals con otro dueño, ni notas de llamadas ajenas ni el
+% de comisión; pauta no ve dueños, notas, cédulas, bitácora ni transcripciones; customer success solo ve deals vendidos; media solo
+su contenido y los catálogos. «Opera como closer» abre la operación solo en el programa donde opera.
+
+## Cierre
+- Customer success recibe el dueño nulo salvo en sus filas propias (sin `veEquipoComercial`). Se deja así: es lo conservador y
+  abrirlo es una línea en `lib/auth/lectura.ts`.
+- **0189**, fuera de este ticket: borrar la firma de dos argumentos de `fijar_alcance` cuando el deploy de este PR esté en
+  producción (en dos tiempos, como una columna). Queda en `docs/agents/handoff.md`.
 
 ## Done cuando
-- [ ] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.
-- [ ] Un closer lista sus citas de la semana sin confirmar y coincide con su pantalla Calls.
-- [ ] Programa, Recursos, Salud, Usuarios, Bitácora y Catálogos se consultan por SQL con el rol que abre cada pantalla.
-- [ ] Topes nuevos medidos y escritos aquí.
+- [x] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.
+- [x] Un closer lista sus citas de la semana sin confirmar y coincide con su pantalla Calls.
+- [x] Programa, Recursos, Salud, Usuarios, Bitácora y Catálogos se consultan por SQL con el rol que abre cada pantalla.
+- [x] Topes nuevos medidos y escritos aquí.
