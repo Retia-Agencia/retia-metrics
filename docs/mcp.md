@@ -301,7 +301,7 @@ consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──�
    BEGIN
    select mcp_lectura.fijar_alcance(programas_visibles, persona, capacidades, pares por programa)   ← SECURITY DEFINER, una vez
    set local transaction_read_only = on ; set local statement_timeout = 5000
-   with _mcp_consulta as (<sql del agente>) … select … limit tope+1    ← los topes van en el SELECT exterior; solo lo que cabe en 1 MB
+   with _mcp_consulta as (<sql del agente>) … select … limit tope+1    ← los topes van en el SELECT exterior; solo lo que cabe en 200 KB
    ROLLBACK                                                           ← el alcance tampoco queda
 ```
 
@@ -322,7 +322,7 @@ consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──�
   en ese programa. `change_log` esconde el valor de un campo con la audiencia de su columna en su tabla.
 - **Índice por rol:** `definiciones_de_metricas` sin argumentos lista solo las tablas de las que el rol lee alguna fila
   (`tablasQueLee`, de las mismas ramas que filtran las vistas).
-- **Topes:** 1.000 filas, 5 segundos y 1 MB. La base corta por bytes antes de que las filas lleguen a Node; la respuesta trae
+- **Topes:** 1.000 filas, 5 segundos y 200 KB (lo que la IA lee de una vez). La base corta por bytes antes de que las filas lleguen a Node; la respuesta trae
   `truncado` y `truncado_por` (`filas` o `bytes`). La validación rechaza un paréntesis sin pareja (`sql_parentesis`).
 - **Tabla o columna nueva:** clasificarla en `lib/crm/columnas.ts` (el typecheck lo exige), correr `npm run mcp:tablas`, crear una
   migración con `npx drizzle-kit generate --custom` y pegar la salida. `tests/mcp-lectura-tablas.test.ts` falla si la base no coincide.

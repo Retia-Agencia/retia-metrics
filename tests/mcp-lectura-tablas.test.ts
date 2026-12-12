@@ -412,18 +412,6 @@ describe("cada rol lee las filas de su pantalla", () => {
       [id.logNota]: "Nota del closer", [id.logResultado]: "realizada", [id.logNotaPropia]: "Nota propia", [id.logLegado]: "closer-de-antes",
     });
   });
-
-  // Falla si el código vivo, que todavía llama a la firma de dos argumentos, deja de leer lo de antes o pasa a leer más.
-  it("la firma vieja de fijar_alcance lee lo de pauta con el equipo y nada de gerencia", async () => {
-    const r = await conexion().transaccion(async (consultar) => {
-      await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::boolean)", [[id.A], true]);
-      return consultar(`select array(select id_del_deal::text from mcp_lectura.deals order by 1),
-        (select count(*) from mcp_tablas.users)::int, (select count(*) from mcp_tablas.change_log)::int,
-        (select count(*) from mcp_tablas.deals where owner_user_id is not null)::int`);
-    });
-    const dePauta = await leer(perfil("paid", "paid_trafficker"), "select id_del_deal::text as id from mcp_lectura.deals order by 1");
-    expect(r.filas).toEqual([[dePauta.map((f) => f.id), 0, 0, 4]]);
-  });
 });
 
 describe("paridad con las pantallas", () => {

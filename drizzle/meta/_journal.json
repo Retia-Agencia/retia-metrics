@@ -1324,6 +1324,13 @@
       "when": 1797112272600,
       "tag": "0188_mcp_tablas_542",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1797117628545,
+      "tag": "0189_quitar_firma_vieja_de_fijar_alcance_542",
+      "breakpoints": true
     }
   ]
 }

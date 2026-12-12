@@ -40,16 +40,15 @@ Cómo se construyó (ticket 542, migraciones 0187 y 0188):
 - **Comprobantes por su abono.** `archivos` se lee solo a través del abono que lo cita y con la regla de su deal sin el tablero:
   gerencia todos, el closer los de sus deals y los sin dueño, customer success los de sus students; pauta ninguno.
 - **Tope de bytes en la base.** La consulta del agente es el primer CTE y el SELECT exterior aplica los dos topes: la base lee a lo
-  sumo `tope + 1` filas, suma el tamaño de cada una y devuelve solo las que caben en 1 MB (`BYTES_MAXIMOS`, junto a
+  sumo `tope + 1` filas, suma el tamaño de cada una y devuelve solo las que caben en 200 KB (`BYTES_MAXIMOS`, junto a
   `FILAS_MAXIMAS`). La validación rechaza paréntesis sin pareja, pero el envoltorio no depende de ella. La respuesta dice qué tope la
   cortó (`truncado_por`: `filas` o `bytes`). Una sola fila de `raw` o `respuestas` ya no llega entera a Node.
 - **Vigencia:** `mcp_tablas` trae lo anulado con su `anulado_en`; las reglas de lectura piden filtrarlo. Las vistas de hechos siguen
   excluyéndolo.
 - **Customer success no ve al equipo comercial** (`veEquipoComercial`): las columnas de dueño le llegan nulas aunque Students muestre
   al dueño. Se dejó así por prudencia; abrirlo es sumar `ve_equipo` a su rol en `capacidadesDeLectura`.
-- **Transición:** la firma de dos argumentos queda como envoltura (tablero, personas, pauta, `lee_programa` y `ve_equipo` si se
-  pidió) para el código que sigue vivo durante el deploy. Se borra en la migración siguiente, cuando el deploy nuevo esté en
-  producción.
+- **Transición:** la firma de dos argumentos quedó como envoltura mientras el código viejo seguía vivo y se borró en la
+  0189, con el deploy nuevo en producción.
 - **Frontera de confianza.** `fijar_alcance` confía en quien la llama: no verifica que la persona y las capacidades sean ciertas.
   La credencial de lectura vive solo en el servidor (Vercel y `.env.local`), y quien la tenga lee lo que lee un developer, nunca las
   columnas secretas ni las cuatro tablas de `lectura: "nadie"` (tokens y OAuth), que no tienen vista. Se acepta: es la misma
