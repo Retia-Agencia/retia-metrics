@@ -6,13 +6,14 @@ import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
+import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp } from "./tipos";
 
 /** Cuántos deals se nombran en la vista previa; el total siempre se dice completo. */
 const MAXIMO_NOMBRADOS = 50;
 
 const argumentos = z.object({
-  programa_id: z.string().uuid("Programa inválido."),
+  programa_id: programaDelPedido,
 }).strict();
 
 export const reclamarTodosPorSettearMcp: AccionMcp<typeof argumentos> = {
@@ -20,7 +21,7 @@ export const reclamarTodosPorSettearMcp: AccionMcp<typeof argumentos> = {
   titulo: "Reclamar todos los pendientes de contacto",
   cuandoUsarla: "Cuando quien trabaja leads va a tomar de una vez todos los deals sin dueño que están en Por settear del programa. Para tomar uno solo, reclamar_deal.",
   argumentos,
-  ejemplo: { programa_id: "00000000-0000-4000-8000-000000000000" },
+  ejemplo: {},
   puede: (contexto) => abreOperacionMcp(contexto),
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id }],

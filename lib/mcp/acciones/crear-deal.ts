@@ -10,11 +10,12 @@ import { leerLeadParaAsignarCompra } from "@/lib/pagos/compra-para-accion";
 import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
 import { huellaDeEstado } from "@/lib/db/huella";
+import { programaDelPedido } from "./programa-del-pedido";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
-  programa_id: z.string().uuid("Programa inválido."),
+  programa_id: programaDelPedido,
   persona: z.discriminatedUnion("tipo", [
     z.object({ tipo: z.literal("existente"), lead_id: z.string().uuid("Lead inválido.") }).strict(),
     z.object({
@@ -53,7 +54,6 @@ export const crearDealMcp: AccionMcp<typeof argumentos, DealCreado> = {
   cuandoUsarla: "Cuando hay que abrir a mano un deal en En gestión para una persona del programa (la elegida por su lead_id, o una nueva por correo; si el correo ya existe se usa esa persona, sin duplicarla). Si la persona ya tiene un deal abierto, la vista previa dice de quién es y no se crea otro. Si se parece a alguien del programa o ya tuvo un deal, la vista previa lo avisa: muéstraselo completo a la persona antes de su sí.",
   argumentos,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     persona: { tipo: "nueva", correo: "ana@ejemplo.com", nombre: "Ana Pérez" },
   },
   puede: (contexto) => abreOperacionMcp(contexto),

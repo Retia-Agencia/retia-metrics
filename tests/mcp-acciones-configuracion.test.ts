@@ -194,6 +194,18 @@ describe("acciones MCP de objetivos y umbrales", () => {
     expect(rastro.every((c) => c.origen === "mcp" && c.registroId === fila.id)).toBe(true);
   });
 
+  // Falla si cambiar solo la meta borra el amarillo que el objetivo ya tenía, o si quitarlo no se lee antes de confirmar.
+  it("guardar la meta sin amarillo conserva el que había, y con null lo quita y lo dice", async () => {
+    await aplicar("guardar_objetivo", costoPorAgenda(20000));
+    const soloMeta = { cohorte_id: cohorteId, metrica: "costo_por_agenda", meta: 15000 };
+    await aplicar("guardar_objetivo", soloMeta);
+    expect((await db.select().from(objetivos))[0]).toMatchObject({ meta: "15000.00", aceptable: "25000.00" });
+    const sinAmarillo = { ...soloMeta, aceptable: null };
+    expect(texto(await preparar("guardar_objetivo", sinAmarillo))).toContain("se quita el amarillo");
+    await aplicar("guardar_objetivo", sinAmarillo);
+    expect((await db.select().from(objetivos))[0].aceptable).toBeNull();
+  });
+
   // Falla si la búsqueda usa el área cruda: en una métrica sin área, `paid` es el total y no un objetivo distinto.
   it("una métrica sin área se busca por su total aunque se pida un área", async () => {
     await aplicar("guardar_objetivo", costoPorAgenda(20000));

@@ -293,6 +293,15 @@ describe("moverConHecho", () => {
     expect(fila).toEqual({ etapa: "atendido", pendiente: "reagenda" });
   });
 
+  // Falla si repetir el pendiente con otra fecha responde que sí y no la guarda: el seguimiento sale el día viejo.
+  it("cambiar solo la fecha de un seguimiento la guarda", async () => {
+    const deal = await nuevoDeal("atendido");
+    for (const fechaSeguimiento of ["2099-01-10", "2099-01-20"]) {
+      await moverConHecho(db, actor(), { dealId: deal.id, a: "atendido", pendiente: "seguimiento", datos: { fechaSeguimiento } });
+      expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({ pendiente: "seguimiento", fechaSeguimiento });
+    }
+  });
+
   // Ticket 228: "Lo estoy trabajando" mueve Potencial/Registrado a En gestión por E1 (ahora
   // `ambos`), con un comentario obligatorio que se escribe como nota antes de mover. Esa nota
   // cuenta como la actividad que E1 exige.

@@ -7,6 +7,7 @@ import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
+import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
@@ -19,7 +20,7 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
  */
 
 const argumentos = z.object({
-  programa_id: z.string().uuid("Programa inválido.").describe("Programa al que pertenece el umbral."),
+  programa_id: programaDelPedido,
   metrica: z.enum(METRICAS_CON_UMBRAL).describe("Métrica vigilada: meta_mes (Meta del mes) o meta_cohorte (Meta de la cohorte)."),
   aceptable_porcentaje: z.number().describe("Cumplimiento mínimo aceptable, de 1 a 100: 80 es el 80 % de la meta. La alerta sale cuando queda por debajo."),
   dias_seguidos: z.number().int("Los días son un número entero.").describe("Días hábiles seguidos bajo el aceptable que disparan la alerta, de 1 a 30."),
@@ -48,7 +49,6 @@ export const guardarUmbralMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<t
   cuandoUsarla: "Cuando administración fija o cambia cuándo avisa la alerta por persistencia de un programa: el cumplimiento mínimo aceptable de la meta del mes o de la cohorte y cuántos días hábiles seguidos por debajo la disparan. Si el programa ya tiene umbral de esa métrica lo cambia; si no, lo crea.",
   argumentos,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     metrica: "meta_mes",
     aceptable_porcentaje: 80,
     dias_seguidos: 5,

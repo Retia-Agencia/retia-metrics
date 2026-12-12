@@ -101,6 +101,22 @@ describe("consultar_hechos", () => {
     await expect(pedir("Nadie")).rejects.toThrow(/en Hechos A.*Opciones/);
   });
 
+  // Falla si el periodo se calcula antes que el filtro: con una cohorte pasada, «Desde el inicio» arranca en la activa y la respuesta sale vacía.
+  // «Sin cohorte» no tiene inicio propio: arrancar en la activa, o en la cohorte que lo acompaña, deja por fuera las filas viejas.
+  it("desde el inicio arranca en la cohorte del filtro", async () => {
+    const [{ id: programId }] = await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, "hechos-b"));
+    await insertarCiclosDePrueba(db, [
+      { programId, codigo: "H-0", fechaInicioVentas: "2026-09-01", fechaCierreVentas: "2026-10-31" },
+      { programId, codigo: "H-1", fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30" },
+    ]);
+    const desde = async (filtros?: { cohorte: (string | null)[] }) => {
+      const pedido = consultarHechosMcp.entrada.parse({ programa: "hechos-b", hecho: "venta", periodo: "desde_el_inicio", filtros });
+      return ((await ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), pedido)).estructurado.periodo as { desde: string }).desde;
+    };
+    expect([await desde(), await desde({ cohorte: ["H-0"] })]).toEqual(["2026-11-01", "2026-09-01"]);
+    expect([await desde({ cohorte: [null] }), await desde({ cohorte: ["H-1", null] })]).toEqual(["2026-09-01", "2026-09-01"]);
+  });
+
   it("conserva sin dueño y sin cohorte, y rechaza todas junto con otra cohorte", async () => {
     const programId = (await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, slug)))[0].id;
     const [sinAsignar] = await db.insert(leads).values({
@@ -130,6 +146,13 @@ describe("consultar_hechos", () => {
     expect(sinCohorte.total).toBe(1);
     expect(sinCohorte.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "cohorte", id: null, nombre: "Sin cohorte" }));
     await expect(pedir({ cohorte: ["todas", null] })).rejects.toMatchObject({ status: 422, message: "todas no se combina con otras cohortes" });
+  });
+
+  // Falla si el rechazo no dice con qué sí se agrupa, o si nombra las dimensiones del equipo a quien puede no verlas.
+  it("una dimensión que no existe se rechaza con las que sí sirven, sin las del equipo", () => {
+    const { error } = consultarHechosMcp.entrada.safeParse({ programa: slug, hecho: "abono", ...periodo, agrupar_por: ["hora"] });
+    expect(error?.issues[0].message).toMatch(/^hora no existe para abono\. Opciones: .*\bmoneda\b/);
+    expect(error?.issues[0].message).not.toMatch(/dueno|registrado_por/);
   });
 
   it("respeta frontera y permisos comerciales", async () => {

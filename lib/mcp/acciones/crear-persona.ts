@@ -8,11 +8,12 @@ import { trabajaLeadsEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
 import { huellaDeEstado } from "@/lib/db/huella";
+import { programaDelPedido } from "./programa-del-pedido";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 const argumentos = z.object({
-  programa_id: z.string().uuid("Programa inválido."),
+  programa_id: programaDelPedido,
   correo: z.string().trim().max(320, "El correo es demasiado largo."),
   nombre: z.string().trim().max(120, "Máximo 120 caracteres.").optional(),
   telefono: z.string().trim().max(40, "Máximo 40 caracteres.").optional(),
@@ -40,7 +41,7 @@ export const crearPersonaMcp: AccionMcp<typeof argumentos, ResultadoAltaManual> 
   titulo: "Crear persona",
   cuandoUsarla: "Cuando quien trabaja leads recibe a alguien que no pasó por el formulario (WhatsApp, masivos) y hay que darlo de alta en el programa. Solo crea la persona; el deal se abre con crear_deal. Si el correo ya existe en el programa no duplica: dice cuál es. Si se parece a alguien del programa, la vista previa lo avisa: muéstraselo completo a la persona antes de su sí.",
   argumentos,
-  ejemplo: { programa_id: "00000000-0000-4000-8000-000000000000", correo: "ana@ejemplo.com", nombre: "Ana Pérez" },
+  ejemplo: { correo: "ana@ejemplo.com", nombre: "Ana Pérez" },
   puede: trabajaLeadsEnMcp,
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id, correo: entrada.correo, nombre: entrada.nombre, telefono: entrada.telefono }],

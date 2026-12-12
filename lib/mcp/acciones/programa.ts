@@ -17,6 +17,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { nombresDeUsuariosYCohortes, resolverDueno } from "@/lib/queries/resolver-filtros";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
+import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
@@ -27,8 +28,6 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
  * inactivo. Ninguna abre filas, así que declaran `sinCreados`.
  */
 
-const idDePrograma = z.string().uuid("Programa inválido.").describe("Programa al que pertenece el cambio.");
-
 // ───────────────────────────────────────────── editar programa
 
 /**
@@ -36,7 +35,7 @@ const idDePrograma = z.string().uuid("Programa inválido.").describe("Programa a
  * cambia) y parcial: lo que no viene conserva su valor actual. `.strict()` rechaza un `slug` que alguien fuerce.
  */
 const argumentosEditar = z.object({
-  programa_id: idDePrograma,
+  programa_id: programaDelPedido,
   nombre: esquemaPrograma.shape.nombre.optional(),
   web_url: esquemaPrograma.shape.webUrl.optional(),
   calendly_url: esquemaPrograma.shape.calendlyUrl.optional(),
@@ -80,7 +79,6 @@ export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<Retur
   cuandoUsarla: "Cuando administración cambia el nombre de un programa o sus parámetros: página web, enlace de Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido o meta de leads por día. Solo se pasa lo que cambia; lo demás se conserva. El slug (la dirección del programa) nunca se cambia desde el MCP.",
   argumentos: argumentosEditar,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     dias_sin_actividad: 5,
   },
   puede: (contexto) => configuraPrograma(contexto.rol),
@@ -127,7 +125,7 @@ export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<Retur
 // ───────────────────────────────────────────── setter por defecto
 
 const argumentosSetter = z.object({
-  programa_id: idDePrograma,
+  programa_id: programaDelPedido,
   persona: z.string().trim().min(1, "Di quién es la persona (nombre o id), o null para quitar al setter por defecto.").nullable()
     .describe("Nombre o id de la persona que recibe por defecto los deals nuevos del programa, o null para quitar al actual. Debe trabajar leads y tener membresía activa en el programa."),
 }).strict();
@@ -156,7 +154,6 @@ export const marcarSetterPorDefectoMcp: AccionMcp<typeof argumentosSetter, Await
   cuandoUsarla: "Cuando administración elige quién recibe por defecto los deals nuevos de un programa, o lo quita. La persona se dice por nombre o id, debe trabajar leads y tener membresía activa en el programa; el anterior deja de serlo.",
   argumentos: argumentosSetter,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     persona: "Nombre de la persona",
   },
   puede: (contexto) => configuraPrograma(contexto.rol),

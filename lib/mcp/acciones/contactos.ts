@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import type { Db } from "@/lib/db/tipos";
+import { dealAbiertoDe } from "@/lib/deals/deal-abierto";
+import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { leerContactoParaAccion, idsDeEnviosDeLaPersona } from "@/lib/ingesta/contacto-para-accion";
 import { confirmarCorreo, EnvioConDealVigenteError, separarCorreo } from "@/lib/ingesta/separar";
@@ -79,7 +81,7 @@ export const confirmarContactoMcp: AccionMcp<typeof argumentos> = {
 export const separarContactoMcp: AccionMcp<typeof argumentos> = {
   clave: "separar_contacto",
   titulo: "Separar contacto",
-  cuandoUsarla: "Cuando un correo que entró por teléfono quedó marcado como posible duplicado y son dos personas distintas (una familia, un número de trabajo): el correo pasa a una persona nueva del mismo programa, con los envíos que lo traen. Si algún envío ya abrió un deal vigente, se bloquea y dice cuál.",
+  cuandoUsarla: "Cuando un correo que entró por teléfono quedó marcado como posible duplicado y son dos personas distintas (una familia, un número de trabajo): el correo pasa a una persona nueva del mismo programa, con los envíos que lo traen y su propio deal. Si algún envío ya abrió un deal vigente, se bloquea y dice cuál.",
   argumentos,
   ejemplo: { contacto_id: "00000000-0000-4000-8000-000000000000" },
   puede: (contexto) => abreOperacionMcp(contexto),
@@ -90,15 +92,17 @@ export const separarContactoMcp: AccionMcp<typeof argumentos> = {
     const ubicado = await ubicarContacto(db, objetivo.id);
     const prueba = await ensayar(db, async (tx) => {
       try {
-        return { bloqueadoPor: null, separado: await separarCorreo(tx, actorDeContacto(actor), { contactoId: objetivo.id }, { origen: "mcp" }) };
+        const separado = await separarCorreo(tx, actorDeContacto(actor), { contactoId: objetivo.id }, { origen: "mcp" });
+        return { bloqueadoPor: null, separado, deal: ubicado && await dealAbiertoDe(tx, separado.leadNuevoId, ubicado.programId) };
       } catch (error) {
         // El mensaje ya dice la etapa; el id del deal que bloquea va en el detalle para abrirlo.
-        if (error instanceof EnvioConDealVigenteError) return { bloqueadoPor: { dealId: error.dealId, mensaje: error.message }, separado: null };
+        if (error instanceof EnvioConDealVigenteError) return { bloqueadoPor: { dealId: error.dealId, mensaje: error.message }, separado: null, deal: null };
         throw error;
       }
     });
     const bloqueo = prueba.ok ? prueba.resultado.bloqueadoPor : null;
     const separado = prueba.ok ? prueba.resultado.separado : null;
+    const deal = prueba.ok ? prueba.resultado.deal : null;
     return {
       antes: ubicado?.antes ?? null,
       despues: separado ? { persona_nueva: true, envios_movidos: separado.enviosMovidos } : null,
@@ -106,7 +110,7 @@ export const separarContactoMcp: AccionMcp<typeof argumentos> = {
       razon: !prueba.ok ? prueba.razon : bloqueo ? bloqueo.mensaje : null,
       detalle: {
         resumen: separado
-          ? `separar ${ubicado?.antes.valor ?? "el contacto"} en una persona nueva y mover ${separado.enviosMovidos} envío(s)`
+          ? `separar ${ubicado?.antes.valor ?? "el contacto"} en una persona nueva, mover ${separado.enviosMovidos} envío(s)${deal ? ` y abrirle un deal sin dueño en ${NOMBRE_DE_ETAPA[deal.etapa]}` : ""}`
           : `separar ${ubicado?.antes.valor ?? "el contacto"} en una persona nueva`,
         ...(bloqueo ? { deal_que_bloquea_id: bloqueo.dealId } : {}),
       },

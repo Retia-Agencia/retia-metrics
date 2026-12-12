@@ -20,6 +20,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
+import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 
 /**
@@ -33,7 +34,6 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
  * activo del programa (el índice único de la base garantiza que nombra uno solo).
  */
 
-const idDePrograma = z.string().uuid("Programa inválido.").describe("Programa al que pertenece el recurso.");
 const titulo = esquemaRecurso.shape.titulo.describe("Título del recurso tal como lo muestra la pantalla de Recursos (máximo 120 caracteres).");
 const url = esquemaUrlHttps.max(2000, "Máximo 2000 caracteres.");
 
@@ -55,7 +55,7 @@ async function recursoPedido(db: Db, programId: string, tituloPedido: string, bl
 // ───────────────────────────────────────────── crear
 
 const argumentosCrear = z.object({
-  programa_id: idDePrograma,
+  programa_id: programaDelPedido,
   titulo,
   url: url.describe("Enlace del recurso. Solo https://; se guarda el enlace, nunca el archivo."),
 }).strict();
@@ -74,7 +74,6 @@ export const crearRecursoMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnTy
   cuandoUsarla: "Cuando alguien del equipo agrega un enlace útil al programa (brochure, página, guion, formulario, Drive). Solo https; no puede repetir el título de otro recurso activo del programa. Para cambiar el enlace de uno que ya existe usa reemplazar_recurso.",
   argumentos: argumentosCrear,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     titulo: "Guion de la llamada",
     url: "https://ejemplo.com/guion",
   },
@@ -105,7 +104,7 @@ export const crearRecursoMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnTy
 // ───────────────────────────────────────────── reemplazar
 
 const argumentosReemplazar = z.object({
-  programa_id: idDePrograma,
+  programa_id: programaDelPedido,
   titulo: titulo.describe("Título del recurso activo cuyo enlace se reemplaza."),
   nueva_url: url.describe("El enlace nuevo. Solo https://; el anterior queda en el historial."),
 }).strict();
@@ -125,7 +124,6 @@ export const reemplazarRecursoMcp: AccionMcp<typeof argumentosReemplazar, Awaite
   cuandoUsarla: "Cuando cambia el enlace de un recurso del programa (el brochure se actualizó, el formulario se movió). Se pide por el título del recurso activo. Conserva el historial: el enlace anterior queda como versión anterior y el recurso nuevo pasa a ser el vigente.",
   argumentos: argumentosReemplazar,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     titulo: "Guion de la llamada",
     nueva_url: "https://ejemplo.com/guion-v2",
   },
@@ -155,7 +153,7 @@ export const reemplazarRecursoMcp: AccionMcp<typeof argumentosReemplazar, Awaite
 // ───────────────────────────────────────────── desactivar y borrar
 
 const argumentosPorTitulo = z.object({
-  programa_id: idDePrograma,
+  programa_id: programaDelPedido,
   titulo: titulo.describe("Título del recurso activo del programa."),
 }).strict();
 
@@ -174,7 +172,6 @@ export const desactivarRecursoMcp: AccionMcp<typeof argumentosPorTitulo, Awaited
   cuandoUsarla: "Cuando un recurso del programa ya no debe salir en la pantalla de Recursos pero conviene conservarlo (queda en el historial). Se pide por el título del recurso activo. Si se creó por error y nunca se usó, usa borrar_recurso.",
   argumentos: argumentosPorTitulo,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     titulo: "Guion de la llamada",
   },
   puede: (contexto) => abreOperacionMcp(contexto),
@@ -216,7 +213,6 @@ export const borrarRecursoMcp: AccionMcp<typeof argumentosPorTitulo, Awaited<Ret
   cuandoUsarla: "Cuando un recurso se creó por error y nunca tuvo versiones anteriores ni posteriores: se borra de verdad y no se puede recuperar (queda solo en el historial de cambios). Si tiene historial no se borra y hay que usar desactivar_recurso. Se pide por el título del recurso activo.",
   argumentos: argumentosPorTitulo,
   ejemplo: {
-    programa_id: "00000000-0000-4000-8000-000000000000",
     titulo: "Guion de la llamada",
   },
   puede: (contexto) => abreOperacionMcp(contexto),

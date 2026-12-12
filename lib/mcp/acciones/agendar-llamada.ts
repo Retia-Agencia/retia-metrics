@@ -103,4 +103,5 @@ export const agendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string
   creados: (hecha): CreadoMcp[] => [{ tipo: "llamada", id: hecha.llamadaId }],
   seDeshace: false,
   efectoExterno: true,
+  reservaEnCalendly: (objetivo) => (objetivo as Objetivo).modo === "calendly",
 };

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { abonoIgualEnElDeal } from "@/lib/abonos/comprobante-repetido";
 import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
 import { registrarAbono, type AbonoRegistrado } from "@/lib/deals/abonos";
 import { exigirDealVisible } from "@/lib/deals/alcance";
@@ -10,7 +11,7 @@ import {
 import { fecha, monto } from "@/lib/format";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
-import { cambioDeEtapa, cambioDeSaldo, entreComillas, unir } from "./resumen";
+import { cambioDeEtapa, cambioDeSaldo, elAbono, unir } from "./resumen";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -21,7 +22,6 @@ const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida."),
   monto: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Monto inválido.").max(30),
-  nota: z.string().trim().max(500).optional(),
   linea_id: z.string().uuid("Línea inválida.").optional(),
   plataforma_id: z.string().uuid("Plataforma inválida."),
   confirmar_sobrepago: z.boolean().optional(),
@@ -44,7 +44,6 @@ async function ejecutar(
     fecha: objetivo.datos.fecha,
     monto: objetivo.datos.monto,
     moneda: "USD",
-    nota: objetivo.datos.nota,
     lineaId: objetivo.datos.linea_id,
     plataformaId: objetivo.datos.plataforma_id,
     confirmarSobrepago: objetivo.datos.confirmar_sobrepago,
@@ -71,10 +70,11 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
     const { datos } = objetivo;
-    const [deal, saldo, nombres] = await Promise.all([
+    const [deal, saldo, nombres, igual] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
       saldosDeDeals(db, [objetivo.id]).then((mapa) => mapa.get(objetivo.id) ?? null),
       nombresDeCatalogosParaAccion(db, objetivo.id, { plataformas: [datos.plataforma_id], lineas: [datos.linea_id] }),
+      abonoIgualEnElDeal(db, { dealId: objetivo.id, fecha: datos.fecha, monto: datos.monto, moneda: "USD", url: datos.comprobante_url }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await ejecutar(tx, actor, objetivo),
@@ -96,7 +96,6 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
             `registrar un abono de ${monto(Number(datos.monto), "USD")} del ${fecha(datos.fecha)}`,
             nombres.plataformas.get(datos.plataforma_id) && `por ${nombres.plataformas.get(datos.plataforma_id)}`,
             datos.linea_id && nombres.lineas.get(datos.linea_id) && `en la línea ${nombres.lineas.get(datos.linea_id)}`,
-            datos.nota && `nota ${entreComillas(datos.nota)}`,
             `comprobante ${datos.comprobante_url}`,
             datos.confirmar_sobrepago && "con el sobrepago confirmado",
             prueba.ok && prueba.resultado.resultado.repetidoDe && `con el comprobante repetido confirmado: ya está en el deal de ${prueba.resultado.resultado.repetidoDe}`,
@@ -104,6 +103,11 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
           prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
           etapa && `etapa ${etapa}`,
         ]),
+        ...(igual ? {
+          aviso: `El deal ya tiene ${elAbono(igual)}${igual.mismoComprobante ? " con este mismo comprobante" : ""}. ${igual.mismoPago
+            ? "Si es el mismo pago, no confirmes: contaría dos veces."
+            : "Si es una sola transferencia repartida en varios abonos, está bien confirmar; si ese abono ya la cubre completa, no confirmes: contaría dos veces."}`,
+        } : {}),
       },
     };
   },

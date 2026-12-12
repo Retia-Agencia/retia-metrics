@@ -5,7 +5,7 @@ import { ANOTACION_GUARDADA, resumenDelCambio } from "@/lib/deals/resumen-del-ca
 import { fecha } from "@/lib/format";
 import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
-import { entreComillas, unir } from "./resumen";
+import { entreComillas, reclamaElDeal, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -47,7 +47,10 @@ export const anotarMcp: AccionMcp<typeof argumentos, AnotacionHecha> = {
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
     const antes = await estadoParaAccionDeal(db, objetivo.id);
-    const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
+    const prueba = await ensayar(db, async (tx) => ({
+      ...await ejecutar(tx, actor, objetivo),
+      deal: await estadoParaAccionDeal(tx, objetivo.id),
+    }));
     return {
       antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente } : null,
       despues: prueba.ok
@@ -59,6 +62,7 @@ export const anotarMcp: AccionMcp<typeof argumentos, AnotacionHecha> = {
         resumen: unir([
           `anotar ${entreComillas(objetivo.comentario)}${objetivo.proximoContacto ? `, próximo contacto ${fecha(objetivo.proximoContacto)}` : ""}`,
           ...(prueba.ok ? resumenDelCambio(prueba.resultado.cambio).filter((linea) => linea !== ANOTACION_GUARDADA).map((linea) => linea.replace(/\.$/, "")) : []),
+          prueba.ok && reclamaElDeal(antes, prueba.resultado.deal),
         ]),
       },
     };
