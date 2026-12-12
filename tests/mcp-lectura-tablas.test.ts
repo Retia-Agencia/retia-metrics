@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { alcanceDeDealsDeRol, dealVisiblePara } from "@/lib/auth/alcance-deals";
 import { CAPACIDADES_DE_LECTURA } from "@/lib/auth/lectura";
@@ -7,8 +7,8 @@ import type { Rol } from "@/lib/auth/roles";
 import { listarUsuarios } from "@/lib/catalogo/usuarios";
 import { TABLAS_CLASIFICADAS } from "@/lib/crm/columnas";
 import {
-  calls, changeLog, creadores, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma, programs, recursos, users,
-  usuariosProgramasAlcance,
+  abonos, archivos, calls, changeLog, creadores, dealActividades, deals, leadContactos, leads, miembrosPrograma, plataformasPago,
+  plataformasPrograma, programs, recursos, sources, submissions, tiposPieza, transcripcionesLlamada, users, usuariosProgramasAlcance,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { creadoresVisibles } from "@/lib/media/piezas";
@@ -16,7 +16,8 @@ import { estudiantesDe } from "@/lib/queries/estudiantes";
 import { llamadasSueltasDelPrograma } from "@/lib/queries/inbox";
 import { llamadasDelPrograma } from "@/lib/queries/llamadas";
 import { consultarDatos } from "@/lib/queries/mcp-lectura/consultar";
-import { sqlDeLasVistasDeTablas } from "@/lib/queries/mcp-lectura/tablas";
+import { describirTabla, sqlDeLasVistasDeTablas } from "@/lib/queries/mcp-lectura/tablas";
+import { sqlDeLasVistasDeHechos } from "@/lib/queries/mcp-lectura/vistas-de-hechos";
 import { recursosVigentes } from "@/lib/queries/recursos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
@@ -77,7 +78,7 @@ beforeAll(async () => {
     llamada({ dealId: dX.id, closerUserId: id.closerX, fechaAgenda: semana("10") }),
     llamada({ dealId: dY.id, closerUserId: id.closerX, fechaAgenda: semana("11"), confirmacion: "confirmada", confirmacionEn: semana("09") }),
     llamada({ dealId: dY.id, closerUserId: id.closerY, fechaAgenda: semana("12") }),
-    llamada({ dealId: dSin.id, fechaAgenda: semana("12") }),
+    llamada({ dealId: dSin.id, fechaAgenda: semana("12"), notas: "Nota del closer" }),
     llamada({ origen: "calendly", fechaAgenda: semana("13") }),
     llamada({ origen: "sheets" }),
     llamada({ programId: id.B, dealId: dB.id, closerUserId: id.closerB }),
@@ -88,6 +89,38 @@ beforeAll(async () => {
     { programId: id.A, dealId: dV.id, fecha: "2026-11-08", monto: "10", moneda: "USD", registradoPorUserId: id.closerY },
   ]);
   Object.assign(id, { aX: aX.id, aV: aV.id });
+  const [arX, arV, arSuelto] = await db.insert(archivos).values([
+    { programId: id.A, ruta: "tablas/x.pdf", tipoMime: "application/pdf", bytes: 1, subidoPorUserId: id.closerX },
+    { programId: id.A, ruta: "tablas/v.pdf", tipoMime: "application/pdf", bytes: 1, subidoPorUserId: id.closerY },
+    { programId: id.A, ruta: "tablas/suelto.pdf", tipoMime: "application/pdf", bytes: 1, subidoPorUserId: id.closerX },
+  ]).returning();
+  Object.assign(id, { arX: arX.id, arV: arV.id, arSuelto: arSuelto.id });
+  await db.update(abonos).set({ comprobanteArchivoId: arX.id }).where(eq(abonos.id, aX.id));
+  await db.update(abonos).set({ comprobanteArchivoId: arV.id }).where(eq(abonos.id, aV.id));
+  const [tX, tY, tSuelta] = await db.insert(transcripcionesLlamada).values([cX, cY, cSuelta].map((c) => ({
+    callId: c.id, linkLeido: "https://tablas.test/grabacion", crudo: "Transcripción de prueba", leidoEn: semana("14"),
+  }))).returning();
+  Object.assign(id, { tX: tX.id, tY: tY.id, tSuelta: tSuelta.id });
+  const [acX, acY] = await db.insert(dealActividades).values([
+    { dealId: dX.id, tipo: "nota", userId: id.closerX, nota: "Actividad de X" },
+    { dealId: dY.id, tipo: "nota", userId: id.closerY, nota: "Actividad de Y" },
+  ]).returning();
+  Object.assign(id, { acX: acX.id, acY: acY.id });
+  const [fuenteA, fuenteB] = await db.insert(sources).values([
+    { programId: id.A, nombre: "Formulario A" }, { programId: id.B, nombre: "Formulario B" },
+  ]).returning();
+  const [sX, sB] = await db.insert(submissions).values([
+    { sourceId: fuenteA.id, leadId: lX.id, token: "envio-x", respuestas: { pregunta: "respuesta de la persona" } },
+    { sourceId: fuenteB.id, leadId: lB.id, token: "envio-b" },
+  ]).returning();
+  Object.assign(id, { sX: sX.id, sB: sB.id });
+  const [ctX, ctB] = await db.insert(leadContactos).values([
+    { leadId: lX.id, programId: id.A, tipo: "telefono", valor: "+570000000001" },
+    { leadId: lB.id, programId: id.B, tipo: "telefono", valor: "+570000000002" },
+  ]).returning();
+  Object.assign(id, { ctX: ctX.id, ctB: ctB.id });
+  const [tp] = await db.insert(tiposPieza).values({ nombre: "Tipo de prueba" }).returning();
+  id.tp = tp.id;
   const [logX, logY, logUsuario] = await db.insert(changeLog).values([
     { tabla: "deals", registroId: dX.id, campo: "prueba" },
     { tabla: "deals", registroId: dY.id, campo: "prueba" },
@@ -100,12 +133,13 @@ beforeAll(async () => {
     { nombre: "Creador B", slug: "creador-b", programId: id.B },
   ]).returning();
   Object.assign(id, { crA: crA.id, crSin: crSin.id, crB: crB.id });
-  const [rA, rSin, rB] = await db.insert(recursos).values([
+  const [rA, rSin, rB, rViejo] = await db.insert(recursos).values([
     { programId: id.A, titulo: "Recurso A", url: "https://tablas.test/a" },
     { titulo: "Recurso global", url: "https://tablas.test/global" },
     { programId: id.B, titulo: "Recurso B", url: "https://tablas.test/b" },
+    { programId: id.A, titulo: "Recurso reemplazado", url: "https://tablas.test/viejo", vigente: false },
   ]).returning();
-  Object.assign(id, { rA: rA.id, rSin: rSin.id, rB: rB.id });
+  Object.assign(id, { rA: rA.id, rSin: rSin.id, rB: rB.id, rViejo: rViejo.id });
   const [pA, pB] = await db.insert(plataformasPago).values([{ nombre: "Pasarela A de prueba" }, { nombre: "Pasarela B de prueba" }]).returning();
   await db.insert(plataformasPrograma).values([{ plataformaId: pA.id, programId: id.A }, { plataformaId: pB.id, programId: id.B }]);
   Object.assign(id, { pA: pA.id, pB: pB.id });
@@ -137,22 +171,32 @@ const BITACORA = ["logX", "logY", "logUsuario"];
 const PERSONAS = ["lX", "lY", "lSin", "lV", "lB"];
 const EQUIPO = ["dev", "gerente", "gerenteLim", "closerX", "closerY", "closerB", "cs", "paid", "media", "mediaLim"];
 const CREADORES = ["crA", "crSin", "crB"];
-const RECURSOS = ["rA", "rSin", "rB"];
+const RECURSOS = ["rA", "rSin", "rB", "rViejo"];
+const COMPROBANTES = ["arX", "arV", "arSuelto"];
+const TRANSCRIPCIONES = ["tX", "tY", "tSuelta"];
+const ACTIVIDADES = ["acX", "acY"];
+const ENVIOS = ["sX", "sB"];
+const CONTACTOS = ["ctX", "ctB"];
+const TIPOS = ["tp"];
 const PLATAFORMAS = ["pA", "pB"];
 const ordenadas = (claves: string[]) => [...claves].sort();
 
 describe("las vistas de mcp_tablas", () => {
-  // Falla si la migración no es lo que genera el registro: una tabla o columna nueva sin regenerar, o un filtro editado a mano.
-  it("son exactamente las que genera el registro", async () => {
-    const definiciones = async (esquema: string) => (await db.execute(sql`
+  // Falla si la migración no es lo que generan el registro y las funciones de filtro: una tabla o columna nueva sin
+  // regenerar, o un filtro (de tabla o de hecho) editado a mano.
+  it.each([
+    ["mcp_tablas", () => sqlDeLasVistasDeTablas("esperado")],
+    ["mcp_lectura", () => sqlDeLasVistasDeHechos("esperado")],
+  ] as const)("%s es exactamente lo que se genera", async (esquema, generar) => {
+    const definiciones = async (nombre: string) => (await db.execute(sql`
       select c.relname as vista, pg_get_viewdef(c.oid) as cuerpo, c.reloptions::text as opciones
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = ${esquema} and c.relkind = 'v' order by c.relname`)).rows;
-    await cliente().exec(`create schema mcp_tablas_esperado;\n${sqlDeLasVistasDeTablas("mcp_tablas_esperado").join("\n")}`);
+      where n.nspname = ${nombre} and c.relkind = 'v' order by c.relname`)).rows;
+    await cliente().exec(`create schema esperado;\n${generar().join("\n")}`);
     try {
-      expect(await definiciones("mcp_tablas")).toEqual(await definiciones("mcp_tablas_esperado"));
+      expect(await definiciones(esquema)).toEqual(await definiciones("esperado"));
     } finally {
-      await cliente().exec("drop schema mcp_tablas_esperado cascade");
+      await cliente().exec("drop schema esperado cascade");
     }
   });
 
@@ -183,12 +227,19 @@ describe("cada rol lee las filas de su pantalla", () => {
     ["closer", () => perfil("closerX", "closer"), {
       "mcp_tablas.deals": ["dSin", "dX"], "mcp_tablas.calls": ["cSin", "cSuelta", "cX", "cYconX"], "mcp_tablas.abonos": ["aX"],
       "mcp_tablas.change_log": ["logX"], "mcp_tablas.leads": ["lSin", "lV", "lX", "lY"], "mcp_tablas.users": [], "mcp_tablas.creadores": [],
-      "mcp_tablas.recursos": ["rA", "rSin"], "mcp_tablas.plataformas_pago": ["pA"],
+      "mcp_tablas.recursos": ["rA", "rSin", "rViejo"], "mcp_tablas.plataformas_pago": ["pA"], "mcp_tablas.archivos": ["arX"],
+      "mcp_tablas.transcripciones_llamada": ["tX"], "mcp_tablas.deal_actividades": ["acX"], "mcp_tablas.submissions": ["sX"],
+      "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": [],
+    }],
+    ["otro closer", () => perfil("closerY", "closer"), {
+      "mcp_tablas.archivos": ["arV"], "mcp_tablas.transcripciones_llamada": ["tY"], "mcp_tablas.deal_actividades": ["acY"],
     }],
     ["gerente", () => perfil("gerente", "gerente"), {
       "mcp_tablas.deals": ["dSin", "dV", "dX", "dY"], "mcp_tablas.calls": ["cHoja", "cSin", "cSuelta", "cX", "cY", "cYconX"],
       "mcp_tablas.abonos": ["aV", "aX"], "mcp_tablas.change_log": ["logX", "logY"], "mcp_tablas.users": ordenadas(EQUIPO),
-      "mcp_tablas.creadores": ["crA", "crSin"], "mcp_tablas.plataformas_pago": ["pA", "pB"],
+      "mcp_tablas.creadores": ["crA", "crSin"], "mcp_tablas.plataformas_pago": ["pA", "pB"], "mcp_tablas.archivos": ["arV", "arX"],
+      "mcp_tablas.transcripciones_llamada": ["tSuelta", "tX", "tY"], "mcp_tablas.deal_actividades": ["acX", "acY"],
+      "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": ["tp"],
     }],
     ["developer", () => perfil("dev", "developer"), {
       "mcp_tablas.change_log": ["logUsuario", "logX", "logY"], "mcp_tablas.users": ordenadas(EQUIPO),
@@ -196,20 +247,29 @@ describe("cada rol lee las filas de su pantalla", () => {
     ["customer success", () => perfil("cs", "customer_success"), {
       "mcp_tablas.deals": ["dV", "dX"], "mcp_tablas.calls": [], "mcp_tablas.abonos": ["aV", "aX"], "mcp_tablas.change_log": [],
       "mcp_tablas.leads": ["lSin", "lV", "lX", "lY"], "mcp_tablas.users": [], "mcp_tablas.plataformas_pago": ["pA"],
+      "mcp_tablas.archivos": ["arV", "arX"], "mcp_tablas.transcripciones_llamada": [], "mcp_tablas.deal_actividades": [],
+      "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"],
     }],
     ["pauta", () => perfil("paid", "paid_trafficker"), {
       "mcp_tablas.deals": ["dSin", "dV", "dX", "dY"], "mcp_tablas.calls": ["cHoja", "cSin", "cSuelta", "cX", "cY", "cYconX"],
       "mcp_tablas.change_log": [], "mcp_tablas.users": [], "mcp_tablas.creadores": [], "mcp_tablas.plataformas_pago": ["pA"],
+      "mcp_tablas.archivos": [], "mcp_tablas.transcripciones_llamada": [], "mcp_tablas.deal_actividades": [],
+      "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": [],
     }],
     ["media", () => perfil("media", "media"), {
       "mcp_tablas.deals": [], "mcp_tablas.calls": [], "mcp_tablas.leads": [], "mcp_tablas.creadores": ["crA", "crSin"],
+      "mcp_tablas.archivos": [], "mcp_tablas.submissions": [], "mcp_tablas.tipos_pieza": ["tp"],
     }],
-    ["media con alcance limitado", () => perfil("mediaLim", "media", { alcanceLimitado: true }), { "mcp_tablas.creadores": ["crA"] }],
+    ["media con alcance limitado", () => perfil("mediaLim", "media", { alcanceLimitado: true }), {
+      "mcp_tablas.creadores": ["crA"], "mcp_tablas.tipos_pieza": ["tp"],
+    }],
   ] as const)("%s", async (_rol, quien, esperado) => {
     const claves: Record<string, string[]> = {
       "mcp_tablas.deals": DEALS, "mcp_tablas.calls": LLAMADAS, "mcp_tablas.abonos": ABONOS, "mcp_tablas.change_log": BITACORA,
       "mcp_tablas.leads": PERSONAS, "mcp_tablas.users": EQUIPO, "mcp_tablas.creadores": CREADORES, "mcp_tablas.recursos": RECURSOS,
-      "mcp_tablas.plataformas_pago": PLATAFORMAS,
+      "mcp_tablas.plataformas_pago": PLATAFORMAS, "mcp_tablas.archivos": COMPROBANTES, "mcp_tablas.transcripciones_llamada": TRANSCRIPCIONES,
+      "mcp_tablas.deal_actividades": ACTIVIDADES, "mcp_tablas.submissions": ENVIOS, "mcp_tablas.lead_contactos": CONTACTOS,
+      "mcp_tablas.tipos_pieza": TIPOS,
     };
     for (const [vista, ids] of Object.entries(esperado)) {
       expect(await visibles(quien(), vista, claves[vista]), vista).toEqual(ids);
@@ -234,6 +294,36 @@ describe("cada rol lee las filas de su pantalla", () => {
         expect(lee, `${clave} en ${vista}`).toEqual(permitidas === "igual" ? deGerencia : deGerencia.filter((c) => permitidas.includes(c)));
       }
     }
+  });
+
+  // Falla si pauta o customer success leen lo que escribió el equipo comercial (notas, transcripciones), si pierden lo que la
+  // persona respondió en el formulario, o si un closer lee lo que solo muestra la ficha del programa (comisión, plantilla).
+  it("cada columna llega a quien la muestra su pantalla", async () => {
+    const pauta = perfil("paid", "paid_trafficker");
+    const gerente = perfil("gerente", "gerente");
+    const closer = perfil("closerX", "closer");
+    const nota = `select notas from mcp_tablas.calls where id = '${id.cSin}'`;
+    expect(await leer(pauta, nota)).toEqual([{ notas: null }]);
+    expect(await leer(gerente, nota)).toEqual([{ notas: "Nota del closer" }]);
+    const [envio] = await leer(pauta, `select respuestas from mcp_tablas.submissions where id = '${id.sX}'`);
+    expect(envio.respuestas).not.toBeNull();
+    const [transcripcion] = await leer(gerente, `select crudo from mcp_tablas.transcripciones_llamada where id = '${id.tX}'`);
+    expect(transcripcion.crudo).toBe("Transcripción de prueba");
+    const sku = "select nombre, precio_lista_usd, comision_porcentaje from mcp_tablas.skus";
+    const deCloser = await leer(closer, sku);
+    expect(deCloser.length).toBeGreaterThan(0);
+    expect(deCloser.every((f) => f.nombre !== null && f.precio_lista_usd !== null && f.comision_porcentaje === null)).toBe(true);
+    expect((await leer(gerente, sku)).some((f) => f.comision_porcentaje !== null)).toBe(true);
+    const plantilla = `select plantilla_lead is not null as tiene from mcp_tablas.programs where id = '${id.A}'`;
+    expect(await leer(closer, plantilla)).toEqual([{ tiene: false }]);
+    expect(await leer(gerente, plantilla)).toEqual([{ tiene: true }]);
+    expect(await leer(pauta, plantilla)).toEqual([{ tiene: true }]);
+  });
+
+  // Falla si una tabla nombrada entre comillas dobles no cuenta como usada (la respuesta no diría su vigencia).
+  it("una tabla entre comillas cuenta como usada", async () => {
+    const r = await consultarDatos(conexion(), { sql: 'select count(*) from "mcp_tablas"."deals"', programaIds: [id.A], ...lectorDePrueba("gerente") });
+    expect(r.tablas).toEqual(["deals"]);
   });
 
   // Falla si pauta ve quién del equipo comercial es dueño, closer o registró algo en una tabla.
@@ -304,7 +394,10 @@ describe("paridad con las pantallas", () => {
   it("creadores y recursos como en Media y Recursos", async () => {
     const media = (await creadoresVisibles({ id: id.mediaLim, rol: "media" }, db)).map((c) => CREADORES.find((k) => id[k] === c.id)).filter(Boolean);
     expect(await visibles(perfil("mediaLim", "media", { alcanceLimitado: true }), "mcp_tablas.creadores", CREADORES)).toEqual(ordenadas(media as string[]));
+    // La vista trae también lo que ya no está vigente (y lo declara); lo vigente es lo que muestra Recursos.
     const enRecursos = (await recursosVigentes({ programIds: [id.A] }, db)).map((r) => RECURSOS.find((k) => id[k] === r.id)).filter(Boolean);
-    expect(await visibles(perfil("closerX", "closer"), "mcp_tablas.recursos", RECURSOS)).toEqual(ordenadas(enRecursos as string[]));
+    expect(await visibles(perfil("closerX", "closer"), "mcp_tablas.recursos", RECURSOS, "id", "where vigente and activo"))
+      .toEqual(ordenadas(enRecursos as string[]));
+    expect(describirTabla("recursos").vigencia).toMatch(/`vigente` y `activo`/);
   });
 });

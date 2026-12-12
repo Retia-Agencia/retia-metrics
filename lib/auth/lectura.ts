@@ -1,7 +1,7 @@
 import { alcanceDeDealsDeRol } from "./alcance-deals";
 import {
   abreFichaDeLead, abreOperacion, administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta,
-  marcaOnboardingDelPrograma, trabajaContenido, veEquipoComercial, veLeadsDePauta, veTableroDelPrograma, type Rol,
+  leePrograma, marcaOnboardingDelPrograma, trabajaContenido, veEquipoComercial, veLeadsDePauta, veTableroDelPrograma, type Rol,
 } from "./roles";
 
 /**
@@ -11,7 +11,7 @@ import {
  */
 export const CAPACIDADES_DE_LECTURA = [
   "acceso_total", "ve_equipo", "deals_todos", "tablero", "deals_propios", "estudiantes", "personas", "administra",
-  "usuarios_global", "usuarios_limitado", "pauta", "contenido", "sin_limite",
+  "usuarios_global", "usuarios_limitado", "pauta", "contenido", "sin_limite", "lee_programa",
 ] as const;
 export type CapacidadDeLectura = (typeof CAPACIDADES_DE_LECTURA)[number];
 
@@ -40,6 +40,7 @@ export function capacidadesDeLectura(sujeto: SujetoDeLectura): CapacidadDeLectur
     pauta: manejaPauta(rol),
     contenido: trabajaContenido(rol),
     sin_limite: !alcanceLimitado,
+    lee_programa: leePrograma(rol),
   };
   return CAPACIDADES_DE_LECTURA.filter((capacidad) => tiene[capacidad]);
 }

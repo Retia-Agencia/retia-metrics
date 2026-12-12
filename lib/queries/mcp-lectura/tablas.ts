@@ -2,7 +2,8 @@ import { getTableConfig, PgTable, type PgColumn } from "drizzle-orm/pg-core";
 import * as esquema from "@/lib/db/schema";
 import { ROLES, esAccesoTotal } from "@/lib/auth/roles";
 import { ORIGEN_DE_SUELTA_ASIGNABLE } from "@/lib/calendly/suelta";
-import { TABLAS_CLASIFICADAS, type LecturaDeTabla } from "@/lib/crm/columnas";
+import type { CapacidadDeLectura } from "@/lib/auth/lectura";
+import { LECTURAS_COMPARTIDAS, TABLAS_CLASIFICADAS, type Audiencia, type LecturaDeTabla } from "@/lib/crm/columnas";
 import { ETAPAS_VENDIDAS } from "@/lib/deals/etapas";
 import type { TipoDeColumna } from "./catalogo";
 
@@ -32,80 +33,113 @@ function config(nombre: string) {
 
 const tieneColumna = (nombre: string, columna: string) => config(nombre).columns.some((c) => c.name === columna);
 
-/** Columnas que nombran a alguien del equipo sin ser una llave a `users`. */
-const EQUIPO_SIN_LLAVE: Readonly<Record<string, readonly string[]>> = { abonos: ["closer_id"], calls: ["calendly_host_email"] };
-
-/** Quien no ve al equipo comercial (pauta) lee estas reglas con esas columnas nulas. */
-const LECTURAS_CON_EQUIPO_OCULTO: ReadonlySet<Lectura> = new Set([
-  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "catalogo", "plataforma", "change_log",
-]);
-
-function columnasDelEquipo(nombre: string): Set<string> {
-  const llaves = config(nombre).foreignKeys.flatMap((llave) => {
+/** Las llaves a `users`: en una tabla compartida, el registro debe declararlas del equipo (lo comprueba `vistaDe`). */
+function llavesAUsuarios(nombre: string): Set<string> {
+  return new Set(config(nombre).foreignKeys.flatMap((llave) => {
     const referencia = llave.reference();
     return referencia.columns.length === 1 && getTableConfig(referencia.foreignTable).name === "users" ? [referencia.columns[0].name] : [];
-  });
-  return new Set([...llaves, ...(EQUIPO_SIN_LLAVE[nombre] ?? [])]);
+  }));
 }
+
+const COMPARTIDAS: ReadonlySet<LecturaDeTabla> = new Set(LECTURAS_COMPARTIDAS);
 
 /** Por dónde llega el programa a una tabla sin `program_id`, en el orden en que se prueba. */
 const PADRES = [
-  { columna: "source_id", join: "LEFT JOIN public.sources so ON so.id = t.source_id", programa: "so.program_id" },
-  { columna: "cuenta_id", join: "LEFT JOIN public.cuentas_publicitarias cu ON cu.id = t.cuenta_id", programa: "cu.program_id" },
-  { columna: "cohort_id", join: "LEFT JOIN public.cohorts co ON co.id = t.cohort_id", programa: "co.program_id" },
-  { columna: "creador_id", join: "LEFT JOIN public.creadores cr ON cr.id = t.creador_id", programa: "cr.program_id" },
-  {
-    columna: "tematica_id",
-    join: "LEFT JOIN public.tematicas te ON te.id = t.tematica_id\nLEFT JOIN public.creadores cr ON cr.id = te.creador_id",
-    programa: "cr.program_id",
-  },
-  {
-    columna: "coleccion_id",
-    join: "LEFT JOIN public.colecciones col ON col.id = t.coleccion_id\nLEFT JOIN public.creadores cr ON cr.id = col.creador_id",
-    programa: "cr.program_id",
-  },
+  { columna: "source_id", tabla: "sources", alias: "so", saltos: [] },
+  { columna: "cuenta_id", tabla: "cuentas_publicitarias", alias: "cu", saltos: [] },
+  { columna: "cohort_id", tabla: "cohorts", alias: "co", saltos: [] },
+  { columna: "creador_id", tabla: "creadores", alias: "cr", saltos: [] },
+  { columna: "tematica_id", tabla: "tematicas", alias: "te", saltos: [{ columna: "creador_id", tabla: "creadores", alias: "cr" }] },
+  { columna: "coleccion_id", tabla: "colecciones", alias: "col", saltos: [{ columna: "creador_id", tabla: "creadores", alias: "cr" }] },
 ] as const;
 
 interface Origen {
   joins: string[];
   /** Expresión con el programa de la fila; nula si la tabla no tiene programa (lee la fila ancla del alcance). */
   programa: string | null;
+  /** La expresión puede ser nula: solo entonces se cruza con `coalesce` (sin él, el índice del programa sirve). */
+  nulable: boolean;
 }
 
+const obligatoria = (tabla: string, columna: string) => config(tabla).columns.find((c) => c.name === columna)?.notNull === true;
+
 function caminoAlPrograma(tabla: Tabla): Origen {
-  if (tabla.nombre === "programs") return { joins: [], programa: "t.id" };
-  if (tieneColumna(tabla.nombre, "program_id")) return { joins: [], programa: "t.program_id" };
+  if (tabla.nombre === "programs") return { joins: [], programa: "t.id", nulable: false };
+  if (tieneColumna(tabla.nombre, "program_id")) return { joins: [], programa: "t.program_id", nulable: !obligatoria(tabla.nombre, "program_id") };
   const padre = PADRES.find((candidato) => tieneColumna(tabla.nombre, candidato.columna));
-  if (padre) return { joins: [padre.join], programa: padre.programa };
+  if (padre) {
+    // Un camino de llaves obligatorias hasta un programa obligatorio va con JOIN y sin coalesce; si no, LEFT JOIN.
+    const eslabones = [{ desde: "t", tablaDesde: tabla.nombre, columna: padre.columna, tabla: padre.tabla, alias: padre.alias as string }];
+    for (const salto of padre.saltos) {
+      const previo = eslabones[eslabones.length - 1];
+      eslabones.push({ desde: previo.alias, tablaDesde: previo.tabla, columna: salto.columna, tabla: salto.tabla, alias: salto.alias });
+    }
+    const ultimo = eslabones[eslabones.length - 1];
+    const firme = eslabones.every((e) => obligatoria(e.tablaDesde, e.columna)) && obligatoria(ultimo.tabla, "program_id");
+    return {
+      joins: eslabones.map((e) => `${firme ? "JOIN" : "LEFT JOIN"} public.${e.tabla} ${e.alias} ON ${e.alias}.id = ${e.desde}.${e.columna}`),
+      programa: `${ultimo.alias}.program_id`,
+      nulable: !firme,
+    };
+  }
   if (tabla.lectura !== "contenido" && ["programa", "dueno", "propia"].includes(tabla.filas)) {
     throw new Error(`${tabla.nombre}: sus filas son de un programa pero no hay camino a él; agrégalo a PADRES.`);
   }
-  return { joins: [], programa: null };
+  return { joins: [], programa: null, nulable: false };
 }
 
 const lista = (valores: readonly string[]) => valores.map((valor) => `'${valor}'`).join(", ");
 
-/** Las filas de un deal que ve la persona: `alcanceDeDealsDeRol`/`dealVisiblePara`, más los students de `estudiantesDe`. */
-function filtroDeDeal(d: string, conCartera: boolean): string {
+/** Cómo se nombra, en la consulta de una vista, el deal de la fila. */
+export interface DealDeLaFila {
+  dueno: string;
+  /** Verdadero si el deal está vigente. */
+  vigente: string;
+  /** La etapa, como texto. */
+  etapa: string;
+}
+
+/**
+ * Las filas de un deal que ve la persona: todos si `alcanceDeDealsDeRol` es «todos»; los propios y los sin dueño
+ * (`dealVisiblePara`); con `tablero`, los del tablero del programa; con `estudiantes`, los students de `estudiantesDe`.
+ */
+export function filtroDeDeal(d: DealDeLaFila, o: { tablero: boolean; estudiantes: boolean }): string {
   const ramas = [
     "al.deals_todos",
-    ...(conCartera ? ["al.tablero"] : []),
-    `(al.deals_propios AND (${d}.owner_user_id = al.persona OR ${d}.owner_user_id IS NULL))`,
-    ...(conCartera ? [`(al.estudiantes AND ${d}.anulado_en IS NULL AND ${d}.etapa::text IN (${lista(ETAPAS_VENDIDAS)}))`] : []),
+    ...(o.tablero ? ["al.tablero"] : []),
+    `(al.deals_propios AND (${d.dueno} = al.persona OR ${d.dueno} IS NULL))`,
+    ...(o.estudiantes ? [`(al.estudiantes AND ${d.vigente} AND ${d.etapa} IN (${lista(ETAPAS_VENDIDAS)}))`] : []),
   ];
   return `(${ramas.join(" OR ")})`;
 }
 
-/** `llamadaVisiblePara`, más las de un deal sin dueño (su ficha se abre para reclamarlo) y las sueltas del Inbox. */
-function filtroDeLlamada(c: string, conTablero: boolean): string {
-  const propias = [
-    "d.owner_user_id = al.persona",
-    `${c}.closer_user_id = al.persona`,
-    "(d.id IS NOT NULL AND d.owner_user_id IS NULL)",
-    `(${c}.deal_id IS NULL AND ${c}.origen = '${ORIGEN_DE_SUELTA_ASIGNABLE}')`,
-  ];
-  return `(${["al.deals_todos", ...(conTablero ? ["al.tablero"] : []), `(al.deals_propios AND (${propias.join(" OR ")}))`].join(" OR ")})`;
+/** Cómo se nombran, en la consulta de una vista, la llamada de la fila y su deal. */
+export interface LlamadaDeLaFila {
+  dueno: string;
+  closer: string;
+  /** Verdadero si la llamada cuelga de un deal. */
+  conDeal: string;
+  /** La llamada: su `deal_id` y su `origen`. */
+  llamada: string;
 }
+
+/**
+ * `llamadaVisiblePara`, más las de un deal sin dueño (su ficha se abre para reclamarlo); con `sueltas`, las sueltas que el
+ * Inbox muestra a todo closer del programa (`sueltaPorAsignar`). Lo que cuelga de una llamada (su transcripción) no las
+ * incluye: ninguna pantalla abre lo de la cita suelta de otro.
+ */
+export function filtroDeLlamada(c: LlamadaDeLaFila, o: { tablero: boolean; sueltas: boolean }): string {
+  const propias = [
+    `${c.dueno} = al.persona`,
+    `${c.closer} = al.persona`,
+    `(${c.conDeal} AND ${c.dueno} IS NULL)`,
+    ...(o.sueltas ? [`(${c.llamada}.deal_id IS NULL AND ${c.llamada}.origen = '${ORIGEN_DE_SUELTA_ASIGNABLE}')`] : []),
+  ];
+  return `(${["al.deals_todos", ...(o.tablero ? ["al.tablero"] : []), `(al.deals_propios AND (${propias.join(" OR ")}))`].join(" OR ")})`;
+}
+
+const DEAL_DE_TABLA: DealDeLaFila = { dueno: "d.owner_user_id", vigente: "d.anulado_en IS NULL", etapa: "d.etapa::text" };
+const llamadaDeTabla = (c: string): LlamadaDeLaFila => ({ dueno: "d.owner_user_id", closer: `${c}.closer_user_id`, conDeal: "d.id IS NOT NULL", llamada: c });
 
 /** `listarUsuarios`: quien administra con alcance limitado ve a quien tiene todos sus programas dentro, nunca al de acceso total. */
 function filtroDeEquipo(u: string): string {
@@ -118,33 +152,47 @@ function filtroDeEquipo(u: string): string {
 }
 
 /** Las tablas con `deal_id` que una entrada de la bitácora puede nombrar: la entrada es del deal de esa fila. */
-function dealDeLaBitacora(): string {
-  const conDeal = TABLAS_CLASIFICADAS.filter((tabla) =>
-    tabla.nombre !== "deals" && ["deal", "deal_operativo", "llamada"].includes(tabla.lectura) && tieneColumna(tabla.nombre, "deal_id"));
-  const casos = conDeal.map((tabla) => `WHEN '${tabla.nombre}' THEN (SELECT x.deal_id FROM public.${tabla.nombre} x WHERE x.id = t.registro_id)`);
-  return `CASE t.tabla WHEN 'deals' THEN t.registro_id ${casos.join(" ")} END`;
+function tablasConDealEnLaBitacora(): string[] {
+  return TABLAS_CLASIFICADAS.filter((tabla) =>
+    tabla.nombre !== "deals" && ["deal", "deal_operativo", "llamada"].includes(tabla.lectura) && tieneColumna(tabla.nombre, "deal_id"))
+    .map((tabla) => tabla.nombre);
 }
 
-function armar(tabla: Tabla & { lectura: Lectura }): { joins: string[]; programa: string | null; filtro: string } {
+interface Rama { joins: string[]; programa: string | null; nulable: boolean; filtro: string }
+
+function armar(tabla: Tabla & { lectura: Lectura }): Rama {
   switch (tabla.lectura) {
     case "deal":
     case "deal_operativo": {
       const esDeals = tabla.nombre === "deals";
       if (!esDeals && !tieneColumna(tabla.nombre, "deal_id")) throw new Error(`${tabla.nombre}: la lectura ${tabla.lectura} necesita deal_id.`);
-      const d = esDeals ? "t" : "d";
+      const conCartera = tabla.lectura === "deal";
       return {
         joins: esDeals ? [] : ["JOIN public.deals d ON d.id = t.deal_id"],
-        programa: `${d}.program_id`,
-        filtro: filtroDeDeal(d, tabla.lectura === "deal"),
+        programa: esDeals ? "t.program_id" : "d.program_id",
+        nulable: false,
+        filtro: filtroDeDeal(esDeals ? { dueno: "t.owner_user_id", vigente: "t.anulado_en IS NULL", etapa: "t.etapa::text" } : DEAL_DE_TABLA,
+          { tablero: conCartera, estudiantes: conCartera }),
       };
     }
     case "llamada":
-      return { joins: ["LEFT JOIN public.deals d ON d.id = t.deal_id"], programa: "t.program_id", filtro: filtroDeLlamada("t", true) };
+      return {
+        joins: ["LEFT JOIN public.deals d ON d.id = t.deal_id"], programa: "t.program_id", nulable: false,
+        filtro: filtroDeLlamada(llamadaDeTabla("t"), { tablero: true, sueltas: true }),
+      };
     case "llamada_operativa":
       return {
         joins: ["JOIN public.calls c ON c.id = t.call_id", "LEFT JOIN public.deals d ON d.id = c.deal_id"],
         programa: "c.program_id",
-        filtro: filtroDeLlamada("c", false),
+        nulable: false,
+        filtro: filtroDeLlamada(llamadaDeTabla("c"), { tablero: false, sueltas: false }),
+      };
+    case "comprobante":
+      // El comprobante se abre desde el abono que lo cita: quien abre ese deal (sin el tablero de pauta).
+      return {
+        joins: [], programa: "t.program_id", nulable: !obligatoria(tabla.nombre, "program_id"),
+        filtro: `EXISTS (SELECT 1 FROM public.abonos ab JOIN public.deals d ON d.id = ab.deal_id
+  WHERE ab.comprobante_archivo_id = t.id AND ${filtroDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: true })})`,
       };
     case "propia":
       return { ...caminoAlPrograma(tabla), filtro: "(al.deals_todos OR t.user_id = al.persona)" };
@@ -156,15 +204,12 @@ function armar(tabla: Tabla & { lectura: Lectura }): { joins: string[]; programa
       return {
         joins: [],
         programa: null,
+        nulable: false,
         filtro: `(al.administra OR EXISTS (SELECT 1 FROM public.plataformas_programa pp
   JOIN mcp_lectura.alcance a2 ON a2.txid = txid_current() AND a2.programa_id = pp.program_id WHERE pp.plataforma_id = t.id))`,
       };
     case "change_log":
-      return {
-        joins: [`LEFT JOIN public.deals d ON d.id = ${dealDeLaBitacora()}`],
-        programa: "d.program_id",
-        filtro: `((d.id IS NULL AND al.acceso_total) OR (d.id IS NOT NULL AND ${filtroDeDeal("d", false)}))`,
-      };
+      throw new Error("change_log se arma por ramas (vistaDeLaBitacora).");
     case "gerencia":
       return { ...caminoAlPrograma(tabla), filtro: "al.administra" };
     case "pauta":
@@ -174,16 +219,20 @@ function armar(tabla: Tabla & { lectura: Lectura }): { joins: string[]; programa
       return {
         joins: esUsers ? [] : ["JOIN public.users u ON u.id = t.user_id"],
         programa: null,
+        nulable: false,
         filtro: filtroDeEquipo(esUsers ? "t" : "u"),
       };
     }
     case "contenido": {
+      // Un catálogo global de media (tipos de pieza) lo lee todo media; lo demás sin programa, solo sin alcance limitado
+      // (`creadoresVisibles`).
+      if (tabla.filas === "global") return { joins: [], programa: null, nulable: false, filtro: "al.contenido" };
       const camino = caminoAlPrograma(tabla);
       const fueraDePrograma = camino.programa ? `(${camino.programa} IS NOT NULL OR al.sin_limite)` : "al.sin_limite";
       return { ...camino, filtro: `(al.contenido AND ${fueraDePrograma})` };
     }
     case "developer":
-      return { joins: [], programa: null, filtro: "al.acceso_total" };
+      return { joins: [], programa: null, nulable: false, filtro: "al.acceso_total" };
   }
 }
 
@@ -196,20 +245,73 @@ function columnasVisibles(tabla: Tabla) {
   return tabla.columnas.filter((columna) => columna.clase !== "secreta");
 }
 
-function vistaDe(tabla: Tabla & { lectura: Lectura }, esquemaDestino: string): string {
-  const { joins, programa, filtro } = armar(tabla);
-  const equipo = LECTURAS_CON_EQUIPO_OCULTO.has(tabla.lectura) ? columnasDelEquipo(tabla.nombre) : new Set<string>();
-  const columnas = columnasVisibles(tabla).map(({ nombre }) =>
-    equipo.has(nombre) ? `CASE WHEN al.ve_equipo THEN t."${nombre}" END AS "${nombre}"` : `t."${nombre}"`);
-  const delPrograma = programa ? `coalesce(${programa}, ${NULO})` : NULO;
-  return [
-    `CREATE VIEW ${esquemaDestino}.${tabla.nombre} WITH (security_barrier = true) AS`,
-    `SELECT ${columnas.join(", ")}`,
-    `FROM public.${tabla.nombre} t`,
-    ...joins,
-    `JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = ${delPrograma}`,
-    `WHERE ${filtro};`,
+const CAPACIDAD_DE_AUDIENCIA: Record<Exclude<Audiencia, "todos">, CapacidadDeLectura> = { equipo: "ve_equipo", programa: "lee_programa" };
+
+/** La audiencia que aplica la vista: solo las tablas compartidas ocultan columnas. */
+function audienciaDe(tabla: Tabla, columna: Tabla["columnas"][number]): Audiencia {
+  return COMPARTIDAS.has(tabla.lectura) ? columna.audiencia : "todos";
+}
+
+function columnasDeLaVista(tabla: Tabla): string {
+  if (COMPARTIDAS.has(tabla.lectura)) {
+    const sinDeclarar = [...llavesAUsuarios(tabla.nombre)].filter((llave) =>
+      tabla.columnas.find((columna) => columna.nombre === llave)?.audiencia === "todos");
+    if (sinDeclarar.length > 0) throw new Error(`${tabla.nombre}: ${sinDeclarar.join(", ")} nombra al equipo; decláralo en AUDIENCIA de lib/crm/columnas.ts.`);
+  }
+  return columnasVisibles(tabla).map((columna) => {
+    const audiencia = audienciaDe(tabla, columna);
+    return audiencia === "todos"
+      ? `t."${columna.nombre}"`
+      : `CASE WHEN al.${CAPACIDAD_DE_AUDIENCIA[audiencia]} THEN t."${columna.nombre}" END AS "${columna.nombre}"`;
+  }).join(", ");
+}
+
+const cruceConElAlcance = (programa: string | null, nulable: boolean) =>
+  `JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = ${programa ? (nulable ? `coalesce(${programa}, ${NULO})` : programa) : NULO}`;
+
+/**
+ * La bitácora por ramas: cada tabla con deal cruza con su deal con un JOIN simple, y lo que no es de un deal (ni la
+ * fila que nombra cuelga de uno) lo lee solo quien tiene acceso total, como la pantalla Bitácora.
+ */
+function cuerpoDeLaBitacora(tabla: Tabla): string[] {
+  const columnas = columnasDeLaVista(tabla);
+  const operativo = filtroDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: false });
+  const conDeal = tablasConDealEnLaBitacora();
+  const ramas = [
+    { tabla: "deals", joins: ["JOIN public.deals d ON d.id = t.registro_id"] },
+    ...conDeal.map((nombre) => ({ tabla: nombre, joins: [`JOIN public.${nombre} x ON x.id = t.registro_id`, "JOIN public.deals d ON d.id = x.deal_id"] })),
+  ].map((rama) => [
+    `SELECT ${columnas}`,
+    "FROM public.change_log t",
+    ...rama.joins,
+    cruceConElAlcance("d.program_id", false),
+    `WHERE t.tabla = '${rama.tabla}' AND ${operativo}`,
+  ].join("\n"));
+  const dealNombrado = `CASE t.tabla WHEN 'deals' THEN t.registro_id ${conDeal.map((nombre) =>
+    `WHEN '${nombre}' THEN (SELECT x.deal_id FROM public.${nombre} x WHERE x.id = t.registro_id)`).join(" ")} END`;
+  const sinDeal = [
+    `SELECT ${columnas}`,
+    "FROM public.change_log t",
+    cruceConElAlcance(null, false),
+    `WHERE al.acceso_total AND NOT EXISTS (SELECT 1 FROM public.deals d WHERE d.id = ${dealNombrado})`,
   ].join("\n");
+  return [[...ramas, sinDeal].join("\nUNION ALL\n")];
+}
+
+function vistaDe(tabla: Tabla & { lectura: Lectura }, esquemaDestino: string): string {
+  const cuerpo = tabla.lectura === "change_log"
+    ? cuerpoDeLaBitacora(tabla)
+    : (() => {
+      const { joins, programa, nulable, filtro } = armar(tabla);
+      return [
+        `SELECT ${columnasDeLaVista(tabla)}`,
+        `FROM public.${tabla.nombre} t`,
+        ...joins,
+        cruceConElAlcance(programa, nulable),
+        `WHERE ${filtro}`,
+      ];
+    })();
+  return [`CREATE VIEW ${esquemaDestino}.${tabla.nombre} WITH (security_barrier = true) AS`, ...cuerpo].join("\n") + ";";
 }
 
 /** Un CREATE VIEW por tabla leída, en `esquemaDestino` (el test los crea en otro esquema para compararlos). */
@@ -217,20 +319,27 @@ export function sqlDeLasVistasDeTablas(esquemaDestino = "mcp_tablas"): string[] 
   return TABLAS_CLASIFICADAS.filter(esLeida).map((tabla) => vistaDe(tabla, esquemaDestino));
 }
 
+/** Las tablas cuya vista filtra por programa (las demás son globales y leen la fila ancla). */
+export function tablasConPrograma(): string[] {
+  return TABLAS_CLASIFICADAS.filter(esLeida).filter((tabla) =>
+    tabla.lectura === "change_log" || armar(tabla).programa !== null).map((tabla) => tabla.nombre);
+}
+
 const LECTURA_EN_PALABRAS: Record<Lectura, string> = {
   deal: "Los deals que ves en Deals (todos si administras; los tuyos y los sin dueño si eres closer), los de tu tablero y, en Customer Success, los students vendidos.",
   deal_operativo: "Lo de los deals que abres en su ficha: todos si administras; los tuyos y los sin dueño si eres closer.",
   llamada: "Las citas que ves en Calls: todas si administras o ves el tablero; las de tus deals, las tuyas como closer, las de deals sin dueño y las sueltas del Inbox.",
-  llamada_operativa: "Lo de las citas que abres: todas si administras; las de tus deals, las tuyas como closer, las de deals sin dueño y las sueltas.",
+  llamada_operativa: "Lo de las citas que abres: todas si administras; las de tus deals, las tuyas como closer y las de deals sin dueño.",
   propia: "Las tuyas; todas si administras.",
   persona: "Todas las personas de tus programas, como la pantalla Leads.",
+  comprobante: "Los comprobantes de los abonos de los deals que abres (todos si administras; los tuyos y los sin dueño si eres closer; los students en Customer Success).",
   catalogo: "Las de tus programas; las que no tienen programa, todos.",
   plataforma: "Todas si administras; si no, las de tus programas.",
   change_log: "Los cambios de los deals que abres; los que no son de un deal, solo desarrollo.",
   gerencia: "Solo gerencia y desarrollo, en sus programas.",
   equipo: "Como Usuarios: todo si administras sin límite; con alcance limitado, quien tiene todos sus programas dentro del tuyo.",
   pauta: "Gerencia, pauta y desarrollo, en sus programas.",
-  contenido: "Gerencia, media y desarrollo, en sus programas; lo que no tiene programa, solo sin alcance limitado.",
+  contenido: "Gerencia, media y desarrollo, en sus programas; lo que no tiene programa, solo sin alcance limitado, salvo los catálogos de media, que lee todo media.",
   developer: "Solo desarrollo.",
 };
 
@@ -243,24 +352,32 @@ function tipoDe(columna: PgColumn): TipoDeColumna {
 }
 
 const ANULACION = ["anulado_en", "anulada_en"];
+/** Lo que deja de estar vigente sin anularse: el catálogo dice que la vista también lo trae. */
+const VIGENCIA = ["vigente", "activo"];
+
+function vigenciaDe(nombre: string): string {
+  const anulacion = ANULACION.find((columna) => tieneColumna(nombre, columna));
+  const marcas = VIGENCIA.filter((columna) => tieneColumna(nombre, columna));
+  const partes = [
+    anulacion ? `Trae también lo anulado: filtra \`${anulacion} is null\` para lo vigente.` : null,
+    marcas.length > 0 ? `Trae también lo que no está vigente: filtra ${marcas.map((marca) => `\`${marca}\``).join(" y ")} para lo que muestra la app.` : null,
+  ].filter(Boolean);
+  return partes.length > 0 ? partes.join(" ") : "La tabla no tiene anulación ni vigencia: cada fila está vigente.";
+}
 
 /** Lo que `definiciones_de_metricas` dice de una tabla: sale del registro y del schema, sin texto escrito a mano. */
 export function describirTabla(nombre: string) {
   const tabla = TABLAS_CLASIFICADAS.find((candidata) => candidata.nombre === nombre);
   if (!tabla || !esLeida(tabla)) throw new Error(`${nombre} no tiene vista de lectura.`);
   const definicion = config(nombre);
-  const equipo = LECTURAS_CON_EQUIPO_OCULTO.has(tabla.lectura) ? columnasDelEquipo(nombre) : new Set<string>();
   const destinos = new Map(definicion.foreignKeys.flatMap((llave) => {
     const referencia = llave.reference();
     return referencia.columns.map((columna) => [columna.name, getTableConfig(referencia.foreignTable).name] as const);
   }));
-  const anulacion = ANULACION.find((columna) => tieneColumna(nombre, columna));
   return {
     nombre,
     lee: LECTURA_EN_PALABRAS[tabla.lectura],
-    vigencia: anulacion
-      ? `Trae también lo anulado: filtra \`${anulacion} is null\` para lo vigente.`
-      : "La tabla no tiene anulación: cada fila está vigente.",
+    vigencia: vigenciaDe(nombre),
     columnas: columnasVisibles(tabla).map((columna) => {
       const partes = [
         columna.clase === "directa" ? "Se edita en la app." : null,
@@ -268,7 +385,8 @@ export function describirTabla(nombre: string) {
         columna.clase === "fija" ? `${columna.razon}.` : null,
         columna.clase === "sin_uso" ? "Sin uso todavía." : null,
         destinos.has(columna.nombre) ? `Une con ${destinos.get(columna.nombre)}.` : null,
-        equipo.has(columna.nombre) ? "Nula si no ves al equipo comercial." : null,
+        audienciaDe(tabla, columna) === "equipo" ? "Nula si no ves al equipo comercial." : null,
+        audienciaDe(tabla, columna) === "programa" ? "Nula si no lees la ficha del programa." : null,
       ];
       const drizzle = definicion.columns.find((c) => c.name === columna.nombre)!;
       return { nombre: columna.nombre, tipo: tipoDe(drizzle), descripcion: partes.filter(Boolean).join(" ") };

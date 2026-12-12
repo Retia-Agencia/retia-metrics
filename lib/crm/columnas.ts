@@ -20,10 +20,28 @@ type FilasDeTabla = (typeof FILAS_DE_TABLA)[number];
  * la vista la genera `lib/queries/mcp-lectura/tablas.ts`; `nadie` no tiene vista.
  */
 export const LECTURAS_DE_TABLA = [
-  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "catalogo", "plataforma", "change_log",
-  "gerencia", "equipo", "pauta", "contenido", "developer", "nadie",
+  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
+  "change_log", "gerencia", "equipo", "pauta", "contenido", "developer", "nadie",
 ] as const;
 export type LecturaDeTabla = (typeof LECTURAS_DE_TABLA)[number];
+
+/**
+ * Las reglas que lee alguien sin ver al equipo comercial (pauta, customer success) o sin leer la ficha del programa
+ * (closer, customer success, media). Sus tablas declaran en `AUDIENCIA` quién lee cada columna.
+ */
+export const LECTURAS_COMPARTIDAS = [
+  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
+  "change_log",
+] as const satisfies readonly LecturaDeTabla[];
+type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
+
+/**
+ * Quién lee una columna de una tabla compartida. `equipo`: quién la escribió o qué dijo alguien del equipo comercial (dueño,
+ * closer, notas, transcripciones, comprobantes); nula si no `veEquipoComercial`. `programa`: solo la muestra la ficha del
+ * programa; nula si no `leePrograma`. `todos`: la ve todo el que lee la fila.
+ */
+export const AUDIENCIAS = ["todos", "equipo", "programa"] as const;
+export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
 type TicketDeAccion = 544 | 546 | 547 | 548;
@@ -194,7 +212,7 @@ const COLUMNAS = {
   },
   archivos: {
     filas: "programa",
-    lectura: "persona",
+    lectura: "comprobante",
     columnas: {
       id: fija(RAZON.registro), programId: fija(RAZON.registro), ruta: fija(RAZON.registro), tipoMime: fija(RAZON.registro),
       bytes: fija(RAZON.registro), sha256: fija(RAZON.registro), estado: fija(RAZON.registro), subidoPorUserId: fija(RAZON.registro),
@@ -399,7 +417,7 @@ const COLUMNAS = {
   },
   tiposPieza: {
     filas: "global",
-    lectura: "gerencia",
+    lectura: "contenido",
     columnas: {
       id: fija(RAZON.identidad), nombre: DIRECTA, activo: DIRECTA, createdAt: fija(RAZON.automatica),
     },
@@ -798,6 +816,131 @@ const COLUMNAS = {
   },
 } satisfies Clasificacion;
 
+type ClaveCompartida = {
+  [K in keyof typeof COLUMNAS]: (typeof COLUMNAS)[K]["lectura"] extends LecturaCompartida ? K : never;
+}[keyof typeof COLUMNAS];
+
+const TODOS = "todos" satisfies Audiencia;
+const EQUIPO = "equipo" satisfies Audiencia;
+const PROGRAMA = "programa" satisfies Audiencia;
+
+/**
+ * Quién lee cada columna de las tablas compartidas, por tipo: una columna o una tabla compartida nueva no compila sin su
+ * audiencia. Lo que pauta no ve sigue su proyección de listas (ADR 0138: persona y etapa, sin closer ni lo que escribió el
+ * equipo); lo que solo muestra la ficha del programa (comisión, cupos, Calendly, plantillas, umbrales) no lo ven closer,
+ * customer success ni media. Lo que el closer usa al trabajar queda a la vista: el selector de SKU (nombre, código, precio),
+ * los enlaces de pago que envía, Recursos y los motivos que elige.
+ */
+const AUDIENCIA: {
+  [T in ClaveCompartida]: { [C in keyof TablasDelEsquema[T]["$inferSelect"] & string]: Audiencia };
+} = {
+  deals: {
+    id: TODOS, leadId: TODOS, programId: TODOS, cohortId: TODOS, ownerUserId: EQUIPO, ventaDirectaEn: TODOS,
+    ownerNovedadEn: TODOS, handoffEn: TODOS, etapa: TODOS, pendiente: TODOS, acuerdoPago: EQUIPO, fechaLimitePago: TODOS,
+    fechaSeguimiento: TODOS, motivoId: TODOS, submissionOrigenId: TODOS, onboardedAt: TODOS, valorVendidoUsd: TODOS,
+    cortesia: TODOS, creadoPor: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
+    // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
+    huellaMigracion: TODOS,
+    createdAt: TODOS, updatedAt: TODOS,
+  },
+  calls: {
+    id: TODOS, dealId: TODOS, programId: TODOS, closerUserId: EQUIPO, setterUserId: EQUIPO, linkCalendly: EQUIPO,
+    linkGrain: EQUIPO, calendlyHostEmail: EQUIPO, emailLead: TODOS, fechaAgenda: TODOS, fechaLlamada: TODOS, resultado: TODOS,
+    confirmacion: TODOS, confirmacionEn: TODOS, fechaSeguimiento: TODOS, motivoId: TODOS, notas: EQUIPO, origen: TODOS,
+    huellaFila: TODOS, raw: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
+  },
+  abonos: {
+    id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, plataformaId: TODOS,
+    enlacePagoId: TODOS, comprobanteUrl: EQUIPO, comprobanteArchivoId: EQUIPO, registradoPorUserId: EQUIPO, closerId: EQUIPO,
+    origen: TODOS, referenciaExterna: TODOS, nota: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
+    // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
+    huellaMigracion: TODOS,
+    createdAt: TODOS,
+  },
+  submissions: {
+    id: TODOS, leadId: TODOS, sourceId: TODOS, token: TODOS, esParcial: TODOS, fechaEnvio: TODOS, utmSource: TODOS,
+    utmMedium: TODOS, utmCampaign: TODOS, nombre: TODOS, utmId: TODOS, utmTerm: TODOS, utmContent: TODOS, calificacion: TODOS,
+    puntaje: TODOS, leadQuality: TODOS, leadValue: TODOS, respuestas: TODOS, calendlyInvitadoUuid: TODOS, respuestasUtm: TODOS,
+    createdAt: TODOS,
+  },
+  leads: {
+    id: TODOS, programId: TODOS, emailNormalizado: TODOS, nombre: TODOS, telefono: TODOS, cedula: TODOS,
+    fechaPrimeraAplicacion: TODOS, fechaUltimaAplicacion: TODOS, numAplicaciones: TODOS, entrada: TODOS, calificacion: TODOS,
+    puntaje: TODOS, leadQuality: TODOS, leadValue: TODOS,
+    // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
+    traidoPorUserId: EQUIPO,
+    createdAt: TODOS, updatedAt: TODOS,
+  },
+  archivos: {
+    id: TODOS, programId: TODOS, ruta: TODOS, tipoMime: TODOS, bytes: TODOS, sha256: TODOS, estado: TODOS,
+    subidoPorUserId: EQUIPO, createdAt: TODOS, confirmadoEn: TODOS, driveFileId: TODOS, respaldadoEn: TODOS,
+  },
+  dealActividades: {
+    id: TODOS, dealId: TODOS, tipo: TODOS, canal: TODOS, userId: EQUIPO, fecha: TODOS, nota: EQUIPO, proximoContacto: TODOS,
+    pendientePuesto: TODOS, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
+  },
+  dealEtapaHistorial: {
+    id: TODOS, dealId: TODOS, de: TODOS, a: TODOS, pendienteDe: TODOS, pendienteA: TODOS, userId: EQUIPO, motivoId: TODOS,
+    reversionId: TODOS, origen: TODOS, fecha: TODOS,
+  },
+  dealLineas: {
+    id: TODOS, dealId: TODOS, programId: TODOS, skuId: TODOS, precioListaUsd: TODOS, valorVendidoUsd: TODOS,
+    comisionPorcentaje: PROGRAMA, asignadaPor: EQUIPO, asignadaEn: TODOS, anuladaEn: TODOS, anuladaPor: EQUIPO,
+  },
+  leadContactos: {
+    id: TODOS, leadId: TODOS, programId: TODOS, tipo: TODOS, valor: TODOS, submissionId: TODOS, esPrincipal: TODOS,
+    confirmado: TODOS, createdAt: TODOS,
+  },
+  notificacionesCalendly: {
+    id: TODOS, userId: EQUIPO, programId: TODOS, dealId: TODOS, callId: TODOS, tipo: TODOS, claveEvento: TODOS, leidaEn: TODOS,
+    createdAt: TODOS,
+  },
+  transcripcionesLlamada: {
+    id: TODOS, callId: TODOS, linkLeido: EQUIPO, crudo: EQUIPO, leidoEn: TODOS, error: EQUIPO, intentos: TODOS,
+    ultimoIntentoEn: TODOS, createdAt: TODOS,
+  },
+  cuotasPactadas: {
+    id: TODOS, dealId: TODOS, numero: TODOS, monto: TODOS, moneda: TODOS, fechaPactada: TODOS, abonoId: TODOS, createdAt: TODOS,
+  },
+  skus: {
+    id: TODOS, programId: TODOS, nombre: TODOS, slug: TODOS, cohortId: TODOS, codigo: TODOS, precioListaUsd: TODOS,
+    cuentaComoCupo: PROGRAMA, predeterminado: TODOS, comisionPorcentaje: PROGRAMA, fechaInicioVentas: PROGRAMA,
+    fechaCierreVentas: PROGRAMA, fechaInicioClases: PROGRAMA, metaCupos: PROGRAMA, activo: TODOS, createdAt: TODOS,
+    updatedAt: TODOS,
+  },
+  programs: {
+    id: TODOS, slug: TODOS, nombre: TODOS, cortePagoRapidoDias: PROGRAMA, webUrl: PROGRAMA, calendlyUrl: PROGRAMA,
+    calendlyEventType: PROGRAMA, calendlyOrgCompartida: PROGRAMA, muestraMinimaConversion: PROGRAMA, diasParaMadurar: PROGRAMA,
+    plantillaLead: PROGRAMA, diasSinActividad: PROGRAMA, activo: TODOS, metaLeadsDia: PROGRAMA,
+  },
+  enlacesPago: {
+    id: TODOS, programId: TODOS, plataformaId: TODOS, nombre: TODOS, monto: TODOS, moneda: TODOS, url: TODOS, vigente: TODOS,
+    reemplazaA: TODOS, skuId: TODOS, activo: TODOS, createdAt: TODOS,
+  },
+  recursos: {
+    id: TODOS, programId: TODOS, titulo: TODOS, url: TODOS, vigente: TODOS, reemplazaA: TODOS, activo: TODOS, createdAt: TODOS,
+  },
+  cohorts: {
+    id: TODOS, programId: TODOS, codigo: TODOS, fechaInicioVentas: PROGRAMA, fechaCierreVentas: PROGRAMA, notas: PROGRAMA,
+  },
+  motivos: {
+    id: TODOS, nombre: TODOS, tipo: TODOS, pideTexto: TODOS, activo: TODOS, createdAt: TODOS,
+  },
+  plataformasPago: {
+    id: TODOS, nombre: TODOS, activo: TODOS, createdAt: TODOS,
+  },
+  plataformasPrograma: {
+    id: TODOS, plataformaId: TODOS, programId: TODOS, createdAt: TODOS,
+  },
+  changeLog: {
+    id: TODOS, tabla: TODOS, registroId: TODOS, etiqueta: TODOS, campo: TODOS, valorAnterior: TODOS, valorNuevo: TODOS,
+    detectadoEn: TODOS, origen: TODOS, userId: EQUIPO, reversionId: TODOS, operacionId: TODOS,
+  },
+  reversiones: {
+    id: TODOS, dealId: TODOS, eventoTipo: TODOS, eventoId: TODOS, motivo: EQUIPO, userId: EQUIPO, fecha: TODOS,
+  },
+};
+
 interface TablaClasificada {
   /** Nombre de la tabla en la base. */
   nombre: string;
@@ -810,6 +953,7 @@ interface TablaClasificada {
     acciones?: readonly string[];
     ticket?: TicketDeAccion;
     razon?: string;
+    audiencia: Audiencia;
   }[];
 }
 
@@ -827,6 +971,7 @@ export const TABLAS_CLASIFICADAS: readonly TablaClasificada[] = Object.entries(C
       ...("acciones" in valor ? { acciones: valor.acciones } : {}),
       ...("ticket" in valor ? { ticket: valor.ticket } : {}),
       ...("razon" in valor && valor.razon ? { razon: valor.razon } : {}),
+      audiencia: (AUDIENCIA as Partial<Record<string, Record<string, Audiencia>>>)[clave]?.[columna] ?? TODOS,
     })),
   };
 });

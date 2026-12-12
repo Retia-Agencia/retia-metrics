@@ -151,7 +151,8 @@ export function validarSoloSelect(texto: string, conocidas: readonly string[]): 
   const sinCadenas = sinFinal.replace(/'(?:[^']|'')*'/g, " ");
   const usadas = conocidas.filter((nombre) => {
     const [esquema, vista] = nombre.split(".");
-    return new RegExp(`(?:^|[^A-Za-z0-9_])${esquema}\\s*\\.\\s*${vista}(?![A-Za-z0-9_])`, "i").test(sinCadenas);
+    // Con o sin comillas dobles: `mcp_tablas.deals` y `"mcp_tablas"."deals"` nombran lo mismo.
+    return new RegExp(`(?:^|[^A-Za-z0-9_"])"?${esquema}"?\\s*\\.\\s*"?${vista}"?(?![A-Za-z0-9_])`, "i").test(sinCadenas);
   });
   return { ok: true, sql: sinFinal, usadas };
 }

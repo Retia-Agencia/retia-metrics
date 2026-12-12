@@ -1,5 +1,6 @@
--- ADR 0135: una vista por tabla del registro, generada por `npm run mcp:tablas` (lib/queries/mcp-lectura/tablas.ts).
--- Va después de la 0187, que crea las capacidades del alcance que estas vistas leen. No se edita a mano: se regenera.
+-- ADR 0135: las vistas de hechos y una vista por tabla del registro, generadas por `npm run mcp:tablas`
+-- (lib/queries/mcp-lectura/tablas.ts y vistas-de-hechos.ts). Va después de la 0187, que crea las capacidades del alcance que
+-- estas vistas leen. No se edita a mano: se regenera.
 SET lock_timeout = '5s';--> statement-breakpoint
 DROP SCHEMA IF EXISTS mcp_tablas CASCADE;--> statement-breakpoint
 CREATE SCHEMA mcp_tablas;--> statement-breakpoint
@@ -15,120 +16,167 @@ BEGIN
   END LOOP;
 END $$;--> statement-breakpoint
 GRANT USAGE ON SCHEMA mcp_tablas TO mcp_lectura_login;--> statement-breakpoint
+CREATE OR REPLACE VIEW mcp_lectura.programas WITH (security_barrier = true) AS
+SELECT p.id AS programa_id, p.slug AS programa, d.p.nombre
+FROM public.programs p
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = p.id;--> statement-breakpoint
+CREATE OR REPLACE VIEW mcp_lectura.envios WITH (security_barrier = true) AS
+SELECT d.id_del_envio, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.area, d.canal, d.cuenta, d.tipo, d.campana, d.fuente_id, d.utm_source, d.utm_medium, d.utm_content, d.utm_term, d.categoria, d.id_del_lead, d.correo, d.nombre, d.es_primer_envio_del_correo
+FROM crm_definicion.envios d
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
+WHERE al.personas;--> statement-breakpoint
+CREATE OR REPLACE VIEW mcp_lectura.leads WITH (security_barrier = true) AS
+SELECT d.id_del_lead, d.programa_id, d.programa, d.correo, d.nombre, d.telefono, d.entrada, d.cuenta_como_lead, d.dia_primera_aplicacion, d.dia_de_entrada, d.num_aplicaciones, d.calificacion, d.puntaje, d.lead_quality, d.lead_value, CASE WHEN al.ve_equipo THEN d.traido_por END AS traido_por
+FROM crm_definicion.leads d
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
+WHERE al.personas;--> statement-breakpoint
+CREATE OR REPLACE VIEW mcp_lectura.gasto WITH (security_barrier = true) AS
+SELECT d.id_del_gasto, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.moneda, d.monto, d.objeto_de_pauta, d.cuenta_meta, d.id_meta, d.objeto_nombre, d.nivel, d.impresiones, d.alcance, d.clics_enlace, d.vistas_landing, d.registros_meta, d.agendas_meta
+FROM crm_definicion.gasto d
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
+WHERE al.pauta;--> statement-breakpoint
+CREATE OR REPLACE VIEW mcp_lectura.deals WITH (security_barrier = true) AS
+SELECT d.id_del_deal, d.id_del_lead, d.programa_id, d.programa, d.etapa, d.pendiente, d.etapa_vendida, d.cortesia, d.dia_de_creacion, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.valor_vendido_usd, d.fecha_limite_pago, d.correo, d.nombre, d.telefono
+FROM crm_definicion.deals d
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
+WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.dueno = al.persona OR d.dueno IS NULL)) OR (al.estudiantes AND TRUE AND d.etapa::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
+CREATE OR REPLACE VIEW mcp_lectura.ventas WITH (security_barrier = true) AS
+SELECT d.id_del_deal, d.id_del_lead, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.area, d.canal, d.cuenta, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa, d.valor_vendido_usd, d.dia_de_venta, d.dia_de_etapa, d.correo, d.nombre
+FROM crm_definicion.ventas d
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
+WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.dueno = al.persona OR d.dueno IS NULL)) OR (al.estudiantes AND TRUE AND d.etapa::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
+CREATE OR REPLACE VIEW mcp_lectura.abonos WITH (security_barrier = true) AS
+SELECT d.id_del_abono, d.id_del_deal, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.moneda, d.monto, d.plataforma, CASE WHEN al.ve_equipo THEN d.registrado_por END AS registrado_por, CASE WHEN al.ve_equipo THEN d.registrado_por_nombre END AS registrado_por_nombre, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa_del_deal, d.deal_vigente, d.correo, d.nombre
+FROM crm_definicion.abonos d
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
+WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.dueno = al.persona OR d.dueno IS NULL)) OR (al.estudiantes AND d.deal_vigente AND d.etapa_del_deal::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
+CREATE OR REPLACE VIEW mcp_lectura.agendas WITH (security_barrier = true) AS
+SELECT d.id_de_la_llamada, d.id_del_deal, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.hora, d.hora_minuto, d.area, d.canal, d.cuenta, d.utm_source, d.utm_medium, d.categoria, d.tiene_envio, d.universo_paid, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa, d.resultado, d.correo, d.nombre
+FROM crm_definicion.agendas d
+JOIN public.calls c ON c.id = d.id_de_la_llamada
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
+WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.dueno = al.persona OR c.closer_user_id = al.persona OR (d.id_del_deal IS NOT NULL AND d.dueno IS NULL) OR (c.deal_id IS NULL AND c.origen = 'calendly'))));--> statement-breakpoint
+CREATE OR REPLACE VIEW mcp_lectura.citas WITH (security_barrier = true) AS
+SELECT d.id_de_la_llamada, d.id_del_deal, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.area, d.canal, d.cuenta, d.universo_paid, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa, d.resultado, d.ocurrio, d.correo, d.nombre, d.confirmacion, d.confirmada_antes_de_la_hora, d.cuenta_en_citas, d.tipo
+FROM crm_definicion.citas d
+JOIN public.calls c ON c.id = d.id_de_la_llamada
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
+WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.dueno = al.persona OR c.closer_user_id = al.persona OR (d.id_del_deal IS NOT NULL AND d.dueno IS NULL) OR (c.deal_id IS NULL AND c.origen = 'calendly'))));--> statement-breakpoint
 CREATE VIEW mcp_tablas.compras_pasarela WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."integracion_id", t."sobre_id", t."proveedor", t."transaccion", t."evento", t."estado", t."motivo_revision", t."codigo_oferta", t."enlace_pago_id", t."sku_id", t."cohort_id", t."monto", t."moneda", t."correo", t."telefono", t."nombre", t."lead_id", t."emparejada_por", t."nota_sistema", t."asignada_por_user_id", t."aprobada_en", t."created_at", t."updated_at"
 FROM public.compras_pasarela t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.administra;--> statement-breakpoint
 CREATE VIEW mcp_tablas.deals WITH (security_barrier = true) AS
-SELECT t."id", t."lead_id", t."program_id", t."cohort_id", CASE WHEN al.ve_equipo THEN t."owner_user_id" END AS "owner_user_id", t."venta_directa_en", t."owner_novedad_en", t."handoff_en", t."etapa", t."pendiente", t."acuerdo_pago", t."fecha_limite_pago", t."fecha_seguimiento", t."motivo_id", t."submission_origen_id", t."onboarded_at", t."valor_vendido_usd", t."cortesia", CASE WHEN al.ve_equipo THEN t."creado_por" END AS "creado_por", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", t."motivo_anulacion", t."huella_migracion", t."created_at", t."updated_at"
+SELECT t."id", t."lead_id", t."program_id", t."cohort_id", CASE WHEN al.ve_equipo THEN t."owner_user_id" END AS "owner_user_id", t."venta_directa_en", t."owner_novedad_en", t."handoff_en", t."etapa", t."pendiente", CASE WHEN al.ve_equipo THEN t."acuerdo_pago" END AS "acuerdo_pago", t."fecha_limite_pago", t."fecha_seguimiento", t."motivo_id", t."submission_origen_id", t."onboarded_at", t."valor_vendido_usd", t."cortesia", CASE WHEN al.ve_equipo THEN t."creado_por" END AS "creado_por", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", CASE WHEN al.ve_equipo THEN t."motivo_anulacion" END AS "motivo_anulacion", t."huella_migracion", t."created_at", t."updated_at"
 FROM public.deals t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (t.owner_user_id = al.persona OR t.owner_user_id IS NULL)) OR (al.estudiantes AND t.anulado_en IS NULL AND t.etapa::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
 CREATE VIEW mcp_tablas.calls WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."program_id", CASE WHEN al.ve_equipo THEN t."setter_user_id" END AS "setter_user_id", CASE WHEN al.ve_equipo THEN t."closer_user_id" END AS "closer_user_id", t."link_calendly", t."link_grain", CASE WHEN al.ve_equipo THEN t."calendly_host_email" END AS "calendly_host_email", t."email_lead", t."fecha_agenda", t."fecha_llamada", t."resultado", t."confirmacion", t."confirmacion_en", t."fecha_seguimiento", t."motivo_id", t."notas", t."origen", t."huella_fila", t."raw", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", t."motivo_anulacion", t."created_at"
+SELECT t."id", t."deal_id", t."program_id", CASE WHEN al.ve_equipo THEN t."setter_user_id" END AS "setter_user_id", CASE WHEN al.ve_equipo THEN t."closer_user_id" END AS "closer_user_id", CASE WHEN al.ve_equipo THEN t."link_calendly" END AS "link_calendly", CASE WHEN al.ve_equipo THEN t."link_grain" END AS "link_grain", CASE WHEN al.ve_equipo THEN t."calendly_host_email" END AS "calendly_host_email", t."email_lead", t."fecha_agenda", t."fecha_llamada", t."resultado", t."confirmacion", t."confirmacion_en", t."fecha_seguimiento", t."motivo_id", CASE WHEN al.ve_equipo THEN t."notas" END AS "notas", t."origen", t."huella_fila", CASE WHEN al.ve_equipo THEN t."raw" END AS "raw", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", CASE WHEN al.ve_equipo THEN t."motivo_anulacion" END AS "motivo_anulacion", t."created_at"
 FROM public.calls t
 LEFT JOIN public.deals d ON d.id = t.deal_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.owner_user_id = al.persona OR t.closer_user_id = al.persona OR (d.id IS NOT NULL AND d.owner_user_id IS NULL) OR (t.deal_id IS NULL AND t.origen = 'calendly'))));--> statement-breakpoint
 CREATE VIEW mcp_tablas.abonos WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."linea_id", t."program_id", t."fecha", t."monto", t."moneda", t."plataforma_id", t."enlace_pago_id", t."comprobante_url", t."comprobante_archivo_id", CASE WHEN al.ve_equipo THEN t."registrado_por_user_id" END AS "registrado_por_user_id", CASE WHEN al.ve_equipo THEN t."closer_id" END AS "closer_id", t."origen", t."referencia_externa", t."nota", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", t."motivo_anulacion", t."huella_migracion", t."created_at"
+SELECT t."id", t."deal_id", t."linea_id", t."program_id", t."fecha", t."monto", t."moneda", t."plataforma_id", t."enlace_pago_id", CASE WHEN al.ve_equipo THEN t."comprobante_url" END AS "comprobante_url", CASE WHEN al.ve_equipo THEN t."comprobante_archivo_id" END AS "comprobante_archivo_id", CASE WHEN al.ve_equipo THEN t."registrado_por_user_id" END AS "registrado_por_user_id", CASE WHEN al.ve_equipo THEN t."closer_id" END AS "closer_id", t."origen", t."referencia_externa", CASE WHEN al.ve_equipo THEN t."nota" END AS "nota", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", CASE WHEN al.ve_equipo THEN t."motivo_anulacion" END AS "motivo_anulacion", t."huella_migracion", t."created_at"
 FROM public.abonos t
 JOIN public.deals d ON d.id = t.deal_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(d.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)) OR (al.estudiantes AND d.anulado_en IS NULL AND d.etapa::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
 CREATE VIEW mcp_tablas.submissions WITH (security_barrier = true) AS
 SELECT t."id", t."lead_id", t."source_id", t."token", t."es_parcial", t."fecha_envio", t."utm_source", t."utm_medium", t."utm_campaign", t."nombre", t."utm_id", t."utm_term", t."utm_content", t."calificacion", t."puntaje", t."lead_quality", t."lead_value", t."respuestas", t."calendly_invitado_uuid", t."respuestas_utm", t."created_at"
 FROM public.submissions t
-LEFT JOIN public.sources so ON so.id = t.source_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(so.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN public.sources so ON so.id = t.source_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = so.program_id
 WHERE al.personas;--> statement-breakpoint
 CREATE VIEW mcp_tablas.leads WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."email_normalizado", t."nombre", t."telefono", t."cedula", t."fecha_primera_aplicacion", t."fecha_ultima_aplicacion", t."num_aplicaciones", t."entrada", t."calificacion", t."puntaje", t."lead_quality", t."lead_value", CASE WHEN al.ve_equipo THEN t."traido_por_user_id" END AS "traido_por_user_id", t."created_at", t."updated_at"
 FROM public.leads t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.personas;--> statement-breakpoint
 CREATE VIEW mcp_tablas.archivos WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."ruta", t."tipo_mime", t."bytes", t."sha256", t."estado", CASE WHEN al.ve_equipo THEN t."subido_por_user_id" END AS "subido_por_user_id", t."created_at", t."confirmado_en", t."drive_file_id", t."respaldado_en"
 FROM public.archivos t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
-WHERE al.personas;--> statement-breakpoint
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
+WHERE EXISTS (SELECT 1 FROM public.abonos ab JOIN public.deals d ON d.id = ab.deal_id
+  WHERE ab.comprobante_archivo_id = t.id AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)) OR (al.estudiantes AND d.anulado_en IS NULL AND d.etapa::text IN ('ganado_parcial', 'ganado_completo'))));--> statement-breakpoint
 CREATE VIEW mcp_tablas.deal_actividades WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."tipo", t."canal", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."fecha", t."nota", t."proximo_contacto", t."pendiente_puesto", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", t."motivo_anulacion"
+SELECT t."id", t."deal_id", t."tipo", t."canal", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."fecha", CASE WHEN al.ve_equipo THEN t."nota" END AS "nota", t."proximo_contacto", t."pendiente_puesto", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", CASE WHEN al.ve_equipo THEN t."motivo_anulacion" END AS "motivo_anulacion"
 FROM public.deal_actividades t
 JOIN public.deals d ON d.id = t.deal_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(d.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)));--> statement-breakpoint
 CREATE VIEW mcp_tablas.deal_etapa_historial WITH (security_barrier = true) AS
 SELECT t."id", t."deal_id", t."de", t."a", t."pendiente_de", t."pendiente_a", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."motivo_id", t."reversion_id", t."origen", t."fecha"
 FROM public.deal_etapa_historial t
 JOIN public.deals d ON d.id = t.deal_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(d.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)));--> statement-breakpoint
 CREATE VIEW mcp_tablas.deal_lineas WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."program_id", t."sku_id", t."precio_lista_usd", t."valor_vendido_usd", t."comision_porcentaje", CASE WHEN al.ve_equipo THEN t."asignada_por" END AS "asignada_por", t."asignada_en", t."anulada_en", CASE WHEN al.ve_equipo THEN t."anulada_por" END AS "anulada_por"
+SELECT t."id", t."deal_id", t."program_id", t."sku_id", t."precio_lista_usd", t."valor_vendido_usd", CASE WHEN al.lee_programa THEN t."comision_porcentaje" END AS "comision_porcentaje", CASE WHEN al.ve_equipo THEN t."asignada_por" END AS "asignada_por", t."asignada_en", t."anulada_en", CASE WHEN al.ve_equipo THEN t."anulada_por" END AS "anulada_por"
 FROM public.deal_lineas t
 JOIN public.deals d ON d.id = t.deal_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(d.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)) OR (al.estudiantes AND d.anulado_en IS NULL AND d.etapa::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
 CREATE VIEW mcp_tablas.lead_contactos WITH (security_barrier = true) AS
 SELECT t."id", t."lead_id", t."program_id", t."tipo", t."valor", t."submission_id", t."es_principal", t."confirmado", t."created_at"
 FROM public.lead_contactos t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.personas;--> statement-breakpoint
 CREATE VIEW mcp_tablas.notificaciones_calendly WITH (security_barrier = true) AS
 SELECT t."id", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."program_id", t."deal_id", t."call_id", t."tipo", t."clave_evento", t."leida_en", t."created_at"
 FROM public.notificaciones_calendly t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE (al.deals_todos OR t.user_id = al.persona);--> statement-breakpoint
 CREATE VIEW mcp_tablas.transcripciones_llamada WITH (security_barrier = true) AS
-SELECT t."id", t."call_id", t."link_leido", t."crudo", t."leido_en", t."error", t."intentos", t."ultimo_intento_en", t."created_at"
+SELECT t."id", t."call_id", CASE WHEN al.ve_equipo THEN t."link_leido" END AS "link_leido", CASE WHEN al.ve_equipo THEN t."crudo" END AS "crudo", t."leido_en", CASE WHEN al.ve_equipo THEN t."error" END AS "error", t."intentos", t."ultimo_intento_en", t."created_at"
 FROM public.transcripciones_llamada t
 JOIN public.calls c ON c.id = t.call_id
 LEFT JOIN public.deals d ON d.id = c.deal_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(c.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
-WHERE (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR c.closer_user_id = al.persona OR (d.id IS NOT NULL AND d.owner_user_id IS NULL) OR (c.deal_id IS NULL AND c.origen = 'calendly'))));--> statement-breakpoint
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = c.program_id
+WHERE (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR c.closer_user_id = al.persona OR (d.id IS NOT NULL AND d.owner_user_id IS NULL))));--> statement-breakpoint
 CREATE VIEW mcp_tablas.cuotas_pactadas WITH (security_barrier = true) AS
 SELECT t."id", t."deal_id", t."numero", t."monto", t."moneda", t."fecha_pactada", t."abono_id", t."created_at"
 FROM public.cuotas_pactadas t
 JOIN public.deals d ON d.id = t.deal_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(d.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)) OR (al.estudiantes AND d.anulado_en IS NULL AND d.etapa::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
 CREATE VIEW mcp_tablas.sources WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."nombre", t."tipo", t."sheet_id", t."tab", t."rango", t."mapeo_columnas", t."tz_fechas", t."estado", t."proveedor", t."umbral_sin_respuesta_horas", t."umbral_muerta_horas", t."url_publica", t."principal", t."ultima_sync", t."activo", t."orden"
 FROM public.sources t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.administra;--> statement-breakpoint
 CREATE VIEW mcp_tablas.skus WITH (security_barrier = true) AS
-SELECT t."id", t."program_id", t."nombre", t."slug", t."cohort_id", t."codigo", t."precio_lista_usd", t."cuenta_como_cupo", t."predeterminado", t."comision_porcentaje", t."fecha_inicio_ventas", t."fecha_cierre_ventas", t."fecha_inicio_clases", t."meta_cupos", t."activo", t."created_at", t."updated_at"
+SELECT t."id", t."program_id", t."nombre", t."slug", t."cohort_id", t."codigo", t."precio_lista_usd", CASE WHEN al.lee_programa THEN t."cuenta_como_cupo" END AS "cuenta_como_cupo", t."predeterminado", CASE WHEN al.lee_programa THEN t."comision_porcentaje" END AS "comision_porcentaje", CASE WHEN al.lee_programa THEN t."fecha_inicio_ventas" END AS "fecha_inicio_ventas", CASE WHEN al.lee_programa THEN t."fecha_cierre_ventas" END AS "fecha_cierre_ventas", CASE WHEN al.lee_programa THEN t."fecha_inicio_clases" END AS "fecha_inicio_clases", CASE WHEN al.lee_programa THEN t."meta_cupos" END AS "meta_cupos", t."activo", t."created_at", t."updated_at"
 FROM public.skus t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE true;--> statement-breakpoint
 CREATE VIEW mcp_tablas.programs WITH (security_barrier = true) AS
-SELECT t."id", t."slug", t."nombre", t."corte_pago_rapido_dias", t."web_url", t."calendly_url", t."calendly_event_type", t."calendly_org_compartida", t."muestra_minima_conversion", t."dias_para_madurar", t."plantilla_lead", t."dias_sin_actividad", t."activo", t."meta_leads_dia"
+SELECT t."id", t."slug", t."nombre", CASE WHEN al.lee_programa THEN t."corte_pago_rapido_dias" END AS "corte_pago_rapido_dias", CASE WHEN al.lee_programa THEN t."web_url" END AS "web_url", CASE WHEN al.lee_programa THEN t."calendly_url" END AS "calendly_url", CASE WHEN al.lee_programa THEN t."calendly_event_type" END AS "calendly_event_type", CASE WHEN al.lee_programa THEN t."calendly_org_compartida" END AS "calendly_org_compartida", CASE WHEN al.lee_programa THEN t."muestra_minima_conversion" END AS "muestra_minima_conversion", CASE WHEN al.lee_programa THEN t."dias_para_madurar" END AS "dias_para_madurar", CASE WHEN al.lee_programa THEN t."plantilla_lead" END AS "plantilla_lead", CASE WHEN al.lee_programa THEN t."dias_sin_actividad" END AS "dias_sin_actividad", t."activo", CASE WHEN al.lee_programa THEN t."meta_leads_dia" END AS "meta_leads_dia"
 FROM public.programs t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.id
 WHERE true;--> statement-breakpoint
 CREATE VIEW mcp_tablas.enlaces_pago WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."plataforma_id", t."nombre", t."monto", t."moneda", t."url", t."vigente", t."reemplaza_a", t."sku_id", t."activo", t."created_at"
 FROM public.enlaces_pago t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE true;--> statement-breakpoint
 CREATE VIEW mcp_tablas.integraciones WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."tipo", t."config", t."probada_en", t."actualizada_por_user_id", t."created_at", t."updated_at"
 FROM public.integraciones t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.administra;--> statement-breakpoint
 CREATE VIEW mcp_tablas.objetivos WITH (security_barrier = true) AS
 SELECT t."id", t."cohort_id", t."area", t."metrica", t."meta", t."aceptable", t."moneda", t."activo", t."created_at"
 FROM public.objetivos t
-LEFT JOIN public.cohorts co ON co.id = t.cohort_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(co.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN public.cohorts co ON co.id = t.cohort_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = co.program_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.plan_inversion WITH (security_barrier = true) AS
 SELECT t."id", t."cuenta_id", t."program_id", t."desde", t."hasta", t."monto_diario", t."moneda", t."activo", t."created_at"
 FROM public.plan_inversion t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.recursos WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."titulo", t."url", t."vigente", t."reemplaza_a", t."activo", t."created_at"
@@ -138,17 +186,17 @@ WHERE true;--> statement-breakpoint
 CREATE VIEW mcp_tablas.reportes_whatsapp WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."activo", t."horas", t."hora_cierre", t."metricas", t."destino", t."created_at"
 FROM public.reportes_whatsapp t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.administra;--> statement-breakpoint
 CREATE VIEW mcp_tablas.umbrales_alerta WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."metrica", t."aceptable", t."dias_seguidos", t."activo", t."created_at"
 FROM public.umbrales_alerta t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.cohorts WITH (security_barrier = true) AS
-SELECT t."id", t."program_id", t."codigo", t."fecha_inicio_ventas", t."fecha_cierre_ventas", t."notas"
+SELECT t."id", t."program_id", t."codigo", CASE WHEN al.lee_programa THEN t."fecha_inicio_ventas" END AS "fecha_inicio_ventas", CASE WHEN al.lee_programa THEN t."fecha_cierre_ventas" END AS "fecha_cierre_ventas", CASE WHEN al.lee_programa THEN t."notas" END AS "notas"
 FROM public.cohorts t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE true;--> statement-breakpoint
 CREATE VIEW mcp_tablas.motivos WITH (security_barrier = true) AS
 SELECT t."id", t."nombre", t."tipo", t."pide_texto", t."activo", t."created_at"
@@ -158,7 +206,7 @@ WHERE true;--> statement-breakpoint
 CREATE VIEW mcp_tablas.cierres_de_ventas_whatsapp WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."activo", t."destino", t."created_at"
 FROM public.cierres_de_ventas_whatsapp t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.administra;--> statement-breakpoint
 CREATE VIEW mcp_tablas.plataformas_pago WITH (security_barrier = true) AS
 SELECT t."id", t."nombre", t."activo", t."created_at"
@@ -169,13 +217,13 @@ WHERE (al.administra OR EXISTS (SELECT 1 FROM public.plataformas_programa pp
 CREATE VIEW mcp_tablas.plataformas_programa WITH (security_barrier = true) AS
 SELECT t."id", t."plataforma_id", t."program_id", t."created_at"
 FROM public.plataformas_programa t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE true;--> statement-breakpoint
 CREATE VIEW mcp_tablas.tipos_pieza WITH (security_barrier = true) AS
 SELECT t."id", t."nombre", t."activo", t."created_at"
 FROM public.tipos_pieza t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = '00000000-0000-0000-0000-000000000000'::uuid
-WHERE al.administra;--> statement-breakpoint
+WHERE al.contenido;--> statement-breakpoint
 CREATE VIEW mcp_tablas.eventos_meta WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."deal_id", t."evento", t."estado", t."razon", t."event_id", t."event_time", t."valor", t."moneda", t."intentos", t."proximo_intento_en", t."ultimo_error", t."enviado_en", t."llevo_fbc", t."created_at", t."updated_at"
 FROM public.eventos_meta t
@@ -184,27 +232,27 @@ WHERE al.acceso_total;--> statement-breakpoint
 CREATE VIEW mcp_tablas.gasto_pauta WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."fecha", t."monto", t."moneda", t."agendas_meta", t."registros_meta", t."impresiones", t."alcance", t."clics_enlace", t."vistas_landing", t."origen", t."pauta_objeto_id", t."area", t."created_at", t."actualizado_en"
 FROM public.gasto_pauta t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.pauta_objetos WITH (security_barrier = true) AS
 SELECT t."id", t."cuenta_id", t."program_id", t."id_meta", t."nivel", t."padre_id_meta", t."nombre", t."estado", t."objetivo", t."proposito", t."evento_optimizacion", t."formato", t."url_tags", t."actualizado_en"
 FROM public.pauta_objetos t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.proyecciones_roas WITH (security_barrier = true) AS
 SELECT t."id", t."program_id", t."dia", t."desde", t."hasta", t."gasto_usd", t."vendido_usd", t."roas_a_hoy", t."roas_proyectado", t."motivo", t."citas_pendientes", t."ultima_cita_en", t."supuestos", t."creada_en"
 FROM public.proyecciones_roas t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.cuentas_publicitarias WITH (security_barrier = true) AS
 SELECT t."id", t."id_meta", t."program_id", t."nombre", t."moneda", t."zona_horaria", t."activo", t."sincronizada_ok_en", t."error_de_sincronizacion_en", t."error_de_sincronizacion", t."created_at"
 FROM public.cuentas_publicitarias t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.fotos_pauta WITH (security_barrier = true) AS
 SELECT t."id", t."tomada_en", t."fecha", t."program_id", t."campana_id", t."gasto", t."moneda", t."agendas_meta", t."registros_meta"
 FROM public.fotos_pauta t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.pauta_sincronizaciones WITH (security_barrier = true) AS
 SELECT t."id", t."inicio", t."fin", t."estado", t."disparada_por", t."desde", t."hasta", t."filas", t."error"
@@ -214,8 +262,8 @@ WHERE al.acceso_total;--> statement-breakpoint
 CREATE VIEW mcp_tablas.cuadres_pauta WITH (security_barrier = true) AS
 SELECT t."id", t."cuenta_id", t."fecha", t."gasto_meta", t."gasto_crm", t."revisado_en"
 FROM public.cuadres_pauta t
-LEFT JOIN public.cuentas_publicitarias cu ON cu.id = t.cuenta_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(cu.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN public.cuentas_publicitarias cu ON cu.id = t.cuenta_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = cu.program_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.tasas_cambio WITH (security_barrier = true) AS
 SELECT t."id", t."vigente_desde", t."vigente_hasta", t."pesos_por_dolar", t."fuente", t."leida_en"
@@ -225,7 +273,7 @@ WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.miembros_programa WITH (security_barrier = true) AS
 SELECT t."id", t."user_id", t."program_id", t."activo", t."calendly_email", t."calendly_event_type", t."setter_por_defecto", t."created_at"
 FROM public.miembros_programa t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.administra;--> statement-breakpoint
 CREATE VIEW mcp_tablas.users WITH (security_barrier = true) AS
 SELECT t."id", t."email", t."nombre", t."rol", t."closer_id", t."opera_como_closer", t."activo", t."created_at"
@@ -240,7 +288,7 @@ WHERE (al.usuarios_global OR (al.usuarios_limitado AND t.rol::text <> ALL (ARRAY
 CREATE VIEW mcp_tablas.miembros_programa_calendly_extra WITH (security_barrier = true) AS
 SELECT t."id", t."membresia_id", t."program_id", t."email", t."created_at"
 FROM public.miembros_programa_calendly_extra t
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.administra;--> statement-breakpoint
 CREATE VIEW mcp_tablas.usuarios_whatsapp WITH (security_barrier = true) AS
 SELECT t."id", t."user_id", t."telefono", t."created_at"
@@ -277,14 +325,68 @@ WHERE (al.contenido AND (t.program_id IS NOT NULL OR al.sin_limite));--> stateme
 CREATE VIEW mcp_tablas.change_log WITH (security_barrier = true) AS
 SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
 FROM public.change_log t
-LEFT JOIN public.deals d ON d.id = CASE t.tabla WHEN 'deals' THEN t.registro_id WHEN 'calls' THEN (SELECT x.deal_id FROM public.calls x WHERE x.id = t.registro_id) WHEN 'abonos' THEN (SELECT x.deal_id FROM public.abonos x WHERE x.id = t.registro_id) WHEN 'deal_actividades' THEN (SELECT x.deal_id FROM public.deal_actividades x WHERE x.id = t.registro_id) WHEN 'deal_etapa_historial' THEN (SELECT x.deal_id FROM public.deal_etapa_historial x WHERE x.id = t.registro_id) WHEN 'deal_lineas' THEN (SELECT x.deal_id FROM public.deal_lineas x WHERE x.id = t.registro_id) WHEN 'cuotas_pactadas' THEN (SELECT x.deal_id FROM public.cuotas_pactadas x WHERE x.id = t.registro_id) WHEN 'reversiones' THEN (SELECT x.deal_id FROM public.reversiones x WHERE x.id = t.registro_id) END
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(d.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
-WHERE ((d.id IS NULL AND al.acceso_total) OR (d.id IS NOT NULL AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))));--> statement-breakpoint
+JOIN public.deals d ON d.id = t.registro_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
+WHERE t.tabla = 'deals' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
+UNION ALL
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+FROM public.change_log t
+JOIN public.calls x ON x.id = t.registro_id
+JOIN public.deals d ON d.id = x.deal_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
+WHERE t.tabla = 'calls' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
+UNION ALL
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+FROM public.change_log t
+JOIN public.abonos x ON x.id = t.registro_id
+JOIN public.deals d ON d.id = x.deal_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
+WHERE t.tabla = 'abonos' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
+UNION ALL
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+FROM public.change_log t
+JOIN public.deal_actividades x ON x.id = t.registro_id
+JOIN public.deals d ON d.id = x.deal_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
+WHERE t.tabla = 'deal_actividades' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
+UNION ALL
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+FROM public.change_log t
+JOIN public.deal_etapa_historial x ON x.id = t.registro_id
+JOIN public.deals d ON d.id = x.deal_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
+WHERE t.tabla = 'deal_etapa_historial' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
+UNION ALL
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+FROM public.change_log t
+JOIN public.deal_lineas x ON x.id = t.registro_id
+JOIN public.deals d ON d.id = x.deal_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
+WHERE t.tabla = 'deal_lineas' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
+UNION ALL
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+FROM public.change_log t
+JOIN public.cuotas_pactadas x ON x.id = t.registro_id
+JOIN public.deals d ON d.id = x.deal_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
+WHERE t.tabla = 'cuotas_pactadas' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
+UNION ALL
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+FROM public.change_log t
+JOIN public.reversiones x ON x.id = t.registro_id
+JOIN public.deals d ON d.id = x.deal_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
+WHERE t.tabla = 'reversiones' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
+UNION ALL
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+FROM public.change_log t
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = '00000000-0000-0000-0000-000000000000'::uuid
+WHERE al.acceso_total AND NOT EXISTS (SELECT 1 FROM public.deals d WHERE d.id = CASE t.tabla WHEN 'deals' THEN t.registro_id WHEN 'calls' THEN (SELECT x.deal_id FROM public.calls x WHERE x.id = t.registro_id) WHEN 'abonos' THEN (SELECT x.deal_id FROM public.abonos x WHERE x.id = t.registro_id) WHEN 'deal_actividades' THEN (SELECT x.deal_id FROM public.deal_actividades x WHERE x.id = t.registro_id) WHEN 'deal_etapa_historial' THEN (SELECT x.deal_id FROM public.deal_etapa_historial x WHERE x.id = t.registro_id) WHEN 'deal_lineas' THEN (SELECT x.deal_id FROM public.deal_lineas x WHERE x.id = t.registro_id) WHEN 'cuotas_pactadas' THEN (SELECT x.deal_id FROM public.cuotas_pactadas x WHERE x.id = t.registro_id) WHEN 'reversiones' THEN (SELECT x.deal_id FROM public.reversiones x WHERE x.id = t.registro_id) END);--> statement-breakpoint
 CREATE VIEW mcp_tablas.reversiones WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."evento_tipo", t."evento_id", t."motivo", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."fecha"
+SELECT t."id", t."deal_id", t."evento_tipo", t."evento_id", CASE WHEN al.ve_equipo THEN t."motivo" END AS "motivo", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."fecha"
 FROM public.reversiones t
 JOIN public.deals d ON d.id = t.deal_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(d.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)));--> statement-breakpoint
 CREATE VIEW mcp_tablas.mcp_llamadas WITH (security_barrier = true) AS
 SELECT t."id", t."token_id", t."user_id", t."user_id_vista", t."herramienta", t."program_id", t."resultado", t."codigo_error", t."duracion_ms", t."bytes_respuesta", t."consultas", t."cliente", t."creado_en"
@@ -347,7 +449,7 @@ CREATE VIEW mcp_tablas.transcripciones WITH (security_barrier = true) AS
 SELECT t."id", t."red", t."external_id", t."url", t."estado", t."guion", t."idioma", t."error", t."origen", t."modo", t."cobertura_seg", t."duracion_seg", t."tanda_id", t."created_at", t."procesada_en"
 FROM public.transcripciones t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = '00000000-0000-0000-0000-000000000000'::uuid
-WHERE (al.contenido AND al.sin_limite);--> statement-breakpoint
+WHERE al.contenido;--> statement-breakpoint
 CREATE VIEW mcp_tablas.descartes WITH (security_barrier = true) AS
 SELECT t."id", t."tematica_id", t."external_id", t."titulo", t."guion", t."referente", t."url_referente", t."relevancia_score", t."relevancia_razon", t."miniatura_url", t."veredicto", t."origen", t."created_at"
 FROM public.descartes t
@@ -365,7 +467,7 @@ CREATE VIEW mcp_tablas.videos_referentes WITH (security_barrier = true) AS
 SELECT t."id", t."red", t."external_id", t."titulo", t."referente", t."miniatura_url", t."vistas", t."me_gusta", t."seguidores", t."duracion_seg", t."fuente", t."traido_en"
 FROM public.videos_referentes t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = '00000000-0000-0000-0000-000000000000'::uuid
-WHERE (al.contenido AND al.sin_limite);--> statement-breakpoint
+WHERE al.contenido;--> statement-breakpoint
 CREATE VIEW mcp_tablas.referentes_sugeridos WITH (security_barrier = true) AS
 SELECT t."id", t."handle", t."red", t."afinidad", t."razon", t."seguidores", t."bio", t."url", t."semillas", t."estado", t."created_at"
 FROM public.referentes_sugeridos t
@@ -399,12 +501,12 @@ CREATE VIEW mcp_tablas.videos_grabados WITH (security_barrier = true) AS
 SELECT t."id", t."red", t."external_id", t."url", t."grabado_en"
 FROM public.videos_grabados t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = '00000000-0000-0000-0000-000000000000'::uuid
-WHERE (al.contenido AND al.sin_limite);--> statement-breakpoint
+WHERE al.contenido;--> statement-breakpoint
 CREATE VIEW mcp_tablas.tandas WITH (security_barrier = true) AS
 SELECT t."id", t."titulo", t."created_at"
 FROM public.tandas t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = '00000000-0000-0000-0000-000000000000'::uuid
-WHERE (al.contenido AND al.sin_limite);--> statement-breakpoint
+WHERE al.contenido;--> statement-breakpoint
 CREATE VIEW mcp_tablas.referentes_sugeridos_tematicas WITH (security_barrier = true) AS
 SELECT t."sugerido_id", t."tematica_id"
 FROM public.referentes_sugeridos_tematicas t
