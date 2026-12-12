@@ -184,6 +184,7 @@ async function casoDeAbono(
       deal_id: dealId,
       abono_id: abono.id,
       plataforma_id: otraPlataformaId,
+      motivo: "Plataforma equivocada",
     } : {
       deal_id: dealId,
       abono_id: abono.id,

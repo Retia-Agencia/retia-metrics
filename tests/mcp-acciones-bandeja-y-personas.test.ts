@@ -298,7 +298,11 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     const lead = await nuevoLead();
     await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId: closerA, etapa: "registrado" });
     const [fuente] = await db.insert(sources).values({ programId, nombre: "Formulario" }).returning();
-    const [envio] = await db.insert(submissions).values({ leadId: lead.id, sourceId: fuente.id, token: crypto.randomUUID(), fechaEnvio: FECHA_LEAD_DE_PRUEBA }).returning();
+    // Dos envíos: el de la persona y el que trajo el otro correo. Separar mueve solo el segundo y la persona conserva su fecha.
+    const [, envio] = await db.insert(submissions).values([
+      { leadId: lead.id, sourceId: fuente.id, token: crypto.randomUUID(), fechaEnvio: FECHA_LEAD_DE_PRUEBA },
+      { leadId: lead.id, sourceId: fuente.id, token: crypto.randomUUID(), fechaEnvio: FECHA_LEAD_DE_PRUEBA },
+    ]).returning();
     const contacto = (await db.insert(leadContactos).values({
       leadId: lead.id, programId, tipo: "correo", valor: `otro-${crypto.randomUUID()}@retia.test`, submissionId: envio.id, esPrincipal: false, confirmado: false,
     }).returning())[0];
