@@ -517,6 +517,20 @@ describe("definiciones_de_metricas", () => {
     expect(comoLoPide("no_asistio", quien("paid_trafficker")).herramienta).toBeNull();
   });
 
+  // Falla si el índice ofrece a alguien una tabla de la que su rol nunca lee una fila.
+  it("el índice lista solo las tablas que el rol lee", async () => {
+    const tablasDe = async (userId: string, rol: ContextoMcp["rol"]) => {
+      const delRol = { ...contexto(), rol, session: { user: { id: userId, rol, operaComoCloser: false, alcanceLimitado: false } } as Session };
+      const { estructurado } = await ejecutarHerramienta(definicionesDeMetricasMcp, delRol, definicionesDeMetricasMcp.entrada.parse({}));
+      return (estructurado.tablas as Array<{ nombre: string }>).map((tabla) => tabla.nombre);
+    };
+    expect(await tablasDe(gerenteId, "gerente")).toEqual(expect.arrayContaining(["users", "deals", "deal_actividades"]));
+    const dePauta = await tablasDe(paidId, "paid_trafficker");
+    expect(dePauta).toEqual(expect.arrayContaining(["deals", "leads"]));
+    expect(dePauta).not.toContain("users");
+    expect(dePauta).not.toContain("deal_actividades");
+  });
+
   it("filtra por vista y dice si consultar_datos no está habilitada", async () => {
     const sinLectura = { ...contexto(), conexionDeLectura: null };
     const r = await ejecutarHerramienta(definicionesDeMetricasMcp, sinLectura, definicionesDeMetricasMcp.entrada.parse({ vista: "abonos" }));

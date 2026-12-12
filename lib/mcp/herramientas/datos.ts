@@ -15,7 +15,7 @@ import {
   type VistaDeLectura,
 } from "@/lib/queries/mcp-lectura/catalogo";
 import { BYTES_MAXIMOS, consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO } from "@/lib/queries/mcp-lectura/consultar";
-import { describirTabla, TABLAS_DE_LECTURA } from "@/lib/queries/mcp-lectura/tablas";
+import { describirTabla, TABLAS_DE_LECTURA, tablasQueLee } from "@/lib/queries/mcp-lectura/tablas";
 import { nombreDeConcepto } from "@/lib/vocabulario-metricas";
 import { campoPrograma, DESCRIPCION_DEL_PROGRAMA, programaVisible } from "./programa";
 import type { ContextoMcp, Herramienta } from "./tipos";
@@ -158,7 +158,7 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
     });
     const tablas = pedido.tabla
       ? [describirTabla(pedido.tabla)]
-      : pedido.vista ? [] : TABLAS_DE_LECTURA.map((tabla) => ({ nombre: tabla, lee: describirTabla(tabla).lee }));
+      : pedido.vista ? [] : tablasQueLee(await lectorDeLaSesion(contexto)).map((tabla) => ({ nombre: tabla, lee: describirTabla(tabla).lee }));
     const disponible = Boolean(contexto.conexionDeLectura);
     return {
       texto: [
@@ -166,7 +166,7 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
           ? `La vista ${pedido.vista}, con sus columnas y sus métricas.`
           : pedido.tabla
             ? `La tabla ${pedido.tabla} (mcp_tablas.${pedido.tabla}), con quién lee qué filas y sus columnas.`
-            : `${vistas.length} vistas y ${tablas.length} tablas, en índice: pide \`vista\` o \`tabla\` para ver sus columnas.`,
+            : `${vistas.length} vistas y las ${tablas.length} tablas de las que tu rol lee filas, en índice: pide \`vista\` o \`tabla\` para ver sus columnas.`,
         ...(disponible ? [] : ["consultar_datos no está habilitada en este servidor: falta su conexión de lectura."]),
         "La cifra oficial de una métrica la da la herramienta de su `consultar_con`.",
       ].join(" "),

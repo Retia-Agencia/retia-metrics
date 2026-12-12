@@ -2,7 +2,7 @@ import { getTableConfig, PgTable, type PgColumn } from "drizzle-orm/pg-core";
 import * as esquema from "@/lib/db/schema";
 import { ROLES, esAccesoTotal } from "@/lib/auth/roles";
 import { ORIGEN_DE_SUELTA_ASIGNABLE } from "@/lib/calendly/suelta";
-import type { CapacidadDeLectura } from "@/lib/auth/lectura";
+import type { CapacidadDeLectura, CapacidadesDeLectura } from "@/lib/auth/lectura";
 import { LECTURAS_COMPARTIDAS, TABLAS_CLASIFICADAS, type Audiencia, type LecturaDeTabla } from "@/lib/crm/columnas";
 import { ETAPAS_VENDIDAS } from "@/lib/deals/etapas";
 import type { TipoDeColumna } from "./catalogo";
@@ -90,6 +90,16 @@ function caminoAlPrograma(tabla: Tabla): Origen {
 
 const lista = (valores: readonly string[]) => valores.map((valor) => `'${valor}'`).join(", ");
 
+/** Una rama de un filtro: la capacidad que la abre y lo que además exige la fila. */
+interface Puerta { capacidad: CapacidadDeLectura; y?: string }
+
+const sqlDePuertas = (puertas: readonly Puerta[]) =>
+  `(${puertas.map(({ capacidad, y }) => (y ? `(al.${capacidad} AND ${y})` : `al.${capacidad}`)).join(" OR ")})`;
+
+/** Quién lee alguna fila de una tabla: quien tenga alguna de esas capacidades, o todos (sus filas propias, un catálogo). */
+type Lectores = readonly CapacidadDeLectura[] | "todos";
+const capacidadesDe = (puertas: readonly Puerta[]): CapacidadDeLectura[] => puertas.map((puerta) => puerta.capacidad);
+
 /** Cómo se nombra, en la consulta de una vista, el deal de la fila. */
 export interface DealDeLaFila {
   dueno: string;
@@ -104,13 +114,16 @@ export interface DealDeLaFila {
  * (`dealVisiblePara`); con `tablero`, los del tablero del programa; con `estudiantes`, los students de `estudiantesDe`.
  */
 export function filtroDeDeal(d: DealDeLaFila, o: { tablero: boolean; estudiantes: boolean }): string {
-  const ramas = [
-    "al.deals_todos",
-    ...(o.tablero ? ["al.tablero"] : []),
-    `(al.deals_propios AND (${d.dueno} = al.persona OR ${d.dueno} IS NULL))`,
-    ...(o.estudiantes ? [`(al.estudiantes AND ${d.vigente} AND ${d.etapa} IN (${lista(ETAPAS_VENDIDAS)}))`] : []),
+  return sqlDePuertas(puertasDeDeal(d, o));
+}
+
+function puertasDeDeal(d: DealDeLaFila, o: { tablero: boolean; estudiantes: boolean }): Puerta[] {
+  return [
+    { capacidad: "deals_todos" },
+    ...(o.tablero ? [{ capacidad: "tablero" } as const] : []),
+    { capacidad: "deals_propios", y: `(${d.dueno} = al.persona OR ${d.dueno} IS NULL)` },
+    ...(o.estudiantes ? [{ capacidad: "estudiantes", y: `${d.vigente} AND ${d.etapa} IN (${lista(ETAPAS_VENDIDAS)})` } as const] : []),
   ];
-  return `(${ramas.join(" OR ")})`;
 }
 
 /** Cómo se nombran, en la consulta de una vista, la llamada de la fila y su deal. */
@@ -129,15 +142,25 @@ export interface LlamadaDeLaFila {
  * incluye: ninguna pantalla abre lo de la cita suelta de otro.
  */
 export function filtroDeLlamada(c: LlamadaDeLaFila, o: { tablero: boolean; sueltas: boolean }): string {
+  return sqlDePuertas(puertasDeLlamada(c, o));
+}
+
+function puertasDeLlamada(c: LlamadaDeLaFila, o: { tablero: boolean; sueltas: boolean }): Puerta[] {
   const propias = [
     `${c.dueno} = al.persona`,
     `${c.closer} = al.persona`,
     `(${c.conDeal} AND ${c.dueno} IS NULL)`,
     ...(o.sueltas ? [`(${c.llamada}.deal_id IS NULL AND ${c.llamada}.origen = '${ORIGEN_DE_SUELTA_ASIGNABLE}')`] : []),
   ];
-  return `(${["al.deals_todos", ...(o.tablero ? ["al.tablero"] : []), `(al.deals_propios AND (${propias.join(" OR ")}))`].join(" OR ")})`;
+  return [
+    { capacidad: "deals_todos" },
+    ...(o.tablero ? [{ capacidad: "tablero" } as const] : []),
+    { capacidad: "deals_propios", y: `(${propias.join(" OR ")})` },
+  ];
 }
 
+/** Lo que se abre desde la ficha del deal: sin el tablero de pauta ni la cartera de Students. */
+const OPERACION = { tablero: false, estudiantes: false };
 const DEAL_DE_TABLA: DealDeLaFila = { dueno: "d.owner_user_id", vigente: "d.anulado_en IS NULL", etapa: "d.etapa::text" };
 const llamadaDeTabla = (c: string): LlamadaDeLaFila => ({ dueno: "d.owner_user_id", closer: `${c}.closer_user_id`, conDeal: "d.id IS NOT NULL", llamada: c });
 
@@ -166,9 +189,12 @@ interface Rama {
   programa: string | null;
   nulable: boolean;
   filtro: string;
+  lectores: Lectores;
   /** Verdadero si la fila es de quien lee (su deal, su cita): ahí ve lo del equipo aunque no vea al equipo comercial. */
   propia: string | null;
 }
+
+const soloCon = (capacidad: CapacidadDeLectura) => ({ filtro: `al.${capacidad}`, lectores: [capacidad] });
 
 function armar(tabla: Tabla & { lectura: Lectura }): Rama {
   switch (tabla.lectura) {
@@ -183,6 +209,7 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         programa: esDeals ? "t.program_id" : "d.program_id",
         nulable: false,
         filtro: filtroDeDeal(deal, { tablero: conCartera, estudiantes: conCartera }),
+        lectores: capacidadesDe(puertasDeDeal(deal, { tablero: conCartera, estudiantes: conCartera })),
         propia: `${deal.dueno} = al.persona`,
       };
     }
@@ -190,6 +217,7 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
       return {
         joins: ["LEFT JOIN public.deals d ON d.id = t.deal_id"], programa: "t.program_id", nulable: false,
         filtro: filtroDeLlamada(llamadaDeTabla("t"), { tablero: true, sueltas: true }),
+        lectores: capacidadesDe(puertasDeLlamada(llamadaDeTabla("t"), { tablero: true, sueltas: true })),
         propia: llamadaPropia(llamadaDeTabla("t")),
       };
     case "llamada_operativa":
@@ -198,6 +226,7 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         programa: "c.program_id",
         nulable: false,
         filtro: filtroDeLlamada(llamadaDeTabla("c"), { tablero: false, sueltas: false }),
+        lectores: capacidadesDe(puertasDeLlamada(llamadaDeTabla("c"), { tablero: false, sueltas: false })),
         propia: llamadaPropia(llamadaDeTabla("c")),
       };
     case "comprobante":
@@ -206,14 +235,15 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         joins: [], programa: "t.program_id", nulable: !obligatoria(tabla.nombre, "program_id"),
         filtro: `EXISTS (SELECT 1 FROM public.abonos ab JOIN public.deals d ON d.id = ab.deal_id
   WHERE ab.comprobante_archivo_id = t.id AND ${filtroDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: true })})`,
+        lectores: capacidadesDe(puertasDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: true })),
         propia: null,
       };
     case "propia":
-      return { ...caminoAlPrograma(tabla), filtro: "(al.deals_todos OR t.user_id = al.persona)", propia: "t.user_id = al.persona" };
+      return { ...caminoAlPrograma(tabla), filtro: "(al.deals_todos OR t.user_id = al.persona)", lectores: "todos", propia: "t.user_id = al.persona" };
     case "persona":
-      return { ...caminoAlPrograma(tabla), filtro: "al.personas", propia: null };
+      return { ...caminoAlPrograma(tabla), ...soloCon("personas"), propia: null };
     case "catalogo":
-      return { ...caminoAlPrograma(tabla), filtro: "true", propia: null };
+      return { ...caminoAlPrograma(tabla), filtro: "true", lectores: "todos", propia: null };
     case "plataforma":
       return {
         joins: [],
@@ -221,14 +251,15 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         nulable: false,
         filtro: `(al.administra OR EXISTS (SELECT 1 FROM public.plataformas_programa pp
   JOIN mcp_lectura.alcance a2 ON a2.txid = txid_current() AND a2.programa_id = pp.program_id WHERE pp.plataforma_id = t.id))`,
+        lectores: "todos",
         propia: null,
       };
     case "change_log":
       throw new Error("change_log se arma por ramas (vistaDeLaBitacora).");
     case "gerencia":
-      return { ...caminoAlPrograma(tabla), filtro: "al.administra", propia: null };
+      return { ...caminoAlPrograma(tabla), ...soloCon("administra"), propia: null };
     case "pauta":
-      return { ...caminoAlPrograma(tabla), filtro: "al.pauta", propia: null };
+      return { ...caminoAlPrograma(tabla), ...soloCon("pauta"), propia: null };
     case "equipo": {
       const esUsers = tabla.nombre === "users";
       return {
@@ -236,19 +267,20 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         programa: null,
         nulable: false,
         filtro: filtroDeEquipo(esUsers ? "t" : "u"),
+        lectores: ["usuarios_global", "usuarios_limitado"],
         propia: null,
       };
     }
     case "contenido": {
       // Un catálogo global de media (tipos de pieza) lo lee todo media; lo demás sin programa, solo sin alcance limitado
       // (`creadoresVisibles`).
-      if (tabla.filas === "global") return { joins: [], programa: null, nulable: false, filtro: "al.contenido", propia: null };
+      if (tabla.filas === "global") return { joins: [], programa: null, nulable: false, ...soloCon("contenido"), propia: null };
       const camino = caminoAlPrograma(tabla);
       const fueraDePrograma = camino.programa ? `(${camino.programa} IS NOT NULL OR al.sin_limite)` : "al.sin_limite";
-      return { ...camino, filtro: `(al.contenido AND ${fueraDePrograma})`, propia: null };
+      return { ...camino, filtro: `(al.contenido AND ${fueraDePrograma})`, lectores: ["contenido"], propia: null };
     }
     case "developer":
-      return { joins: [], programa: null, nulable: false, filtro: "al.acceso_total", propia: null };
+      return { joins: [], programa: null, nulable: false, ...soloCon("acceso_total"), propia: null };
   }
 }
 
@@ -327,7 +359,7 @@ const cruceConElAlcance = (programa: string | null, nulable: boolean) =>
  * fila que nombra cuelga de uno) lo lee solo quien tiene acceso total, como la pantalla Bitácora.
  */
 function cuerpoDeLaBitacora(tabla: Tabla): string[] {
-  const operativo = filtroDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: false });
+  const operativo = filtroDeDeal(DEAL_DE_TABLA, OPERACION);
   const propia = `${DEAL_DE_TABLA.dueno} = al.persona`;
   const conDeal = tablasConDealEnLaBitacora();
   const registrada = (nombre: string) => TABLAS_CLASIFICADAS.find((candidata) => candidata.nombre === nombre)!;
@@ -385,6 +417,24 @@ export function sqlDeLasVistasDeTablas(esquemaDestino = "mcp_tablas"): string[] 
 export function tablasConPrograma(): string[] {
   return TABLAS_CLASIFICADAS.filter(esLeida).filter((tabla) =>
     tabla.lectura === "change_log" || armar(tabla).programa !== null).map((tabla) => tabla.nombre);
+}
+
+/**
+ * Las tablas de las que quien lee puede ver alguna fila, con las mismas ramas que filtran sus vistas: el índice de
+ * `definiciones_de_metricas` no ofrece una tabla que siempre llegaría vacía.
+ */
+export function tablasQueLee({ capacidades, soloEn }: CapacidadesDeLectura): string[] {
+  const tiene = new Set<CapacidadDeLectura>([
+    ...capacidades,
+    ...(Object.entries(soloEn) as [CapacidadDeLectura, readonly string[] | undefined][])
+      .filter(([, programas]) => (programas ?? []).length > 0).map(([capacidad]) => capacidad),
+  ]);
+  return TABLAS_CLASIFICADAS.filter(esLeida).filter((tabla) => {
+    const lectores: Lectores = tabla.lectura === "change_log"
+      ? [...capacidadesDe(puertasDeDeal(DEAL_DE_TABLA, OPERACION)), "acceso_total"]
+      : armar(tabla).lectores;
+    return lectores === "todos" || lectores.some((capacidad) => tiene.has(capacidad));
+  }).map((tabla) => tabla.nombre);
 }
 
 const LECTURA_EN_PALABRAS: Record<Lectura, string> = {
