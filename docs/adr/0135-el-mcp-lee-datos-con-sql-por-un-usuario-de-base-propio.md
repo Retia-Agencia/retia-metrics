@@ -25,14 +25,33 @@ Cómo se construyó (ticket 542, migraciones 0187 y 0188):
   por tipo). `lib/queries/mcp-lectura/tablas.ts` genera el SQL y la descripción que da `definiciones_de_metricas`; la migración se
   rehace entera con `npm run mcp:tablas` (borra y recrea el esquema) y un test compara la base con lo que genera el registro.
 - **Los filtros van en línea**, sin funciones: dentro de una vista, una función corre con los privilegios de quien consulta.
-- **Las vistas de hechos también filtran por capacidad.** Un closer ya no lee los deals, citas ni abonos de otro closer por
-  `mcp_lectura`.
+- **Las vistas de hechos también filtran por capacidad**, con los mismos filtros que las de tabla: `vistas-de-hechos.ts` las genera
+  de `filtroDeDeal` y `filtroDeLlamada` (etapas vendidas de la lista central) y el mismo test compara la base con lo generado. Un
+  closer ya no lee los deals, citas ni abonos de otro closer por `mcp_lectura`.
+- **Cada columna, a quien su pantalla la muestra.** En las tablas que leen pauta, customer success, closer o media, el registro
+  declara por tipo la audiencia de cada columna (`AUDIENCIA`, `lib/crm/columnas.ts`): `equipo` (quién la escribió o qué dijo el
+  equipo comercial: dueño, closer, notas, `raw` de Calendly, transcripciones, comprobantes) llega nula sin `veEquipoComercial`, como
+  la proyección de listas para pauta (ADR 0138); `programa` (comisión, cupos, Calendly, plantilla, umbrales) llega nula sin
+  `leePrograma`. Lo que el closer usa al trabajar (SKU, precio, enlaces de pago, Recursos, motivos) y lo que la persona respondió
+  en el formulario quedan a la vista. Una llave a `users` sin declarar rompe el generador.
+- **Comprobantes por su abono.** `archivos` se lee solo a través del abono que lo cita y con la regla de su deal sin el tablero:
+  gerencia todos, el closer los de sus deals y los sin dueño, customer success los de sus students; pauta ninguno.
+- **Tope de bytes en la base.** La consulta del agente se envuelve para que la base lea a lo sumo `tope + 1` filas, sume el tamaño
+  de cada una y devuelva solo las que caben en 1 MB (`BYTES_MAXIMOS`, junto a `FILAS_MAXIMAS`). La respuesta dice qué tope la
+  cortó (`truncado_por`: `filas` o `bytes`). Una sola fila de `raw` o `respuestas` ya no llega entera a Node.
 - **Vigencia:** `mcp_tablas` trae lo anulado con su `anulado_en`; las reglas de lectura piden filtrarlo. Las vistas de hechos siguen
   excluyéndolo.
 - **Customer success no ve al equipo comercial** (`veEquipoComercial`): las columnas de dueño le llegan nulas aunque Students muestre
   al dueño. Se dejó así por prudencia; abrirlo es sumar `ve_equipo` a su rol en `capacidadesDeLectura`.
-- **Transición:** la firma de dos argumentos queda como envoltura (tablero, personas, pauta y `ve_equipo` si se pidió) para el código
-  que sigue vivo durante el deploy. Se borra en la migración siguiente, cuando el deploy nuevo esté en producción.
+- **Transición:** la firma de dos argumentos queda como envoltura (tablero, personas, pauta, `lee_programa` y `ve_equipo` si se
+  pidió) para el código que sigue vivo durante el deploy. Se borra en la migración siguiente, cuando el deploy nuevo esté en
+  producción.
+- **Frontera de confianza.** `fijar_alcance` confía en quien la llama: no verifica que la persona y las capacidades sean ciertas.
+  La credencial de lectura vive solo en el servidor (Vercel y `.env.local`), y quien la tenga lee lo que lee un developer, nunca las
+  columnas secretas ni las cuatro tablas de `lectura: "nadie"` (tokens y OAuth), que no tienen vista. Se acepta: es la misma
+  frontera que la credencial de la app, que ya lee y escribe todo. Se consideró que el servidor firmara el alcance y la función lo
+  verificara; no se adoptó porque la llave de firma viviría en el mismo servidor que la credencial, así que quien roba una roba la
+  otra y la firma no agrega una barrera, solo una pieza más que mantener.
 
 ## Contexto
 

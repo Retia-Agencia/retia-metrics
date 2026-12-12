@@ -301,7 +301,7 @@ consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──�
    BEGIN
    select mcp_lectura.fijar_alcance(programas_visibles, persona, capacidades)   ← SECURITY DEFINER, una sola vez por transacción
    set local transaction_read_only = on ; set local statement_timeout = 5000
-   select * from (<sql del agente>) limit tope+1
+   select … from (select * from (<sql del agente>) limit tope+1)       ← y solo las filas que caben en 1 MB (BYTES_MAXIMOS)
    ROLLBACK                                                           ← el alcance tampoco queda
 ```
 
@@ -312,7 +312,12 @@ consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──�
   `lib/crm/columnas.ts` y el SQL lo genera `lib/queries/mcp-lectura/tablas.ts`: sin columnas secretas, con el equipo comercial nulo
   para quien no lo ve, y sin las tablas de `lectura: "nadie"` (tokens y OAuth). Trae lo anulado con su `anulado_en`.
 - **Capacidades** (`capacidadesDeLectura`, `lib/auth/lectura.ts`): el servidor las deriva del rol, «Opera como closer» y el alcance
-  limitado, y la base las guarda en `mcp_lectura.alcance`. Las vistas de hechos también filtran con ellas.
+  limitado, y la base las guarda en `mcp_lectura.alcance`. Las vistas de hechos también filtran con ellas: las genera
+  `lib/queries/mcp-lectura/vistas-de-hechos.ts` con los mismos filtros que las de tabla.
+- **Columnas por audiencia** (`AUDIENCIA` en `lib/crm/columnas.ts`, exhaustiva por tipo en las tablas compartidas): lo del equipo
+  comercial llega nulo a quien no `veEquipoComercial`; lo que solo muestra la ficha del programa, a quien no `leePrograma`.
+- **Topes:** 1.000 filas, 5 segundos y 1 MB. La base corta por bytes antes de que las filas lleguen a Node; la respuesta trae
+  `truncado` y `truncado_por` (`filas` o `bytes`).
 - **Tabla o columna nueva:** clasificarla en `lib/crm/columnas.ts` (el typecheck lo exige), correr `npm run mcp:tablas`, crear una
   migración con `npx drizzle-kit generate --custom` y pegar la salida. `tests/mcp-lectura-tablas.test.ts` falla si la base no coincide.
   Un `DROP COLUMN` de una tabla leída va en una migración que primero borra `mcp_tablas` y al final pega la salida nueva; si no,

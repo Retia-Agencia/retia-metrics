@@ -75,18 +75,21 @@ las que el nombre sugiere:
   pauta sin equipo, firma vieja, paridad con Calls, Deals, Students, Usuarios, Media y Recursos) y una prueba nueva en
   `tests/mcp-lectura-postgres.test.ts` (cada vista con el login real, sin filas de otro programa).
 
+- Ronda de revisión 1: audiencia por columna en el registro (equipo y programa, con la capacidad `lee_programa`), comprobantes
+  solo por su abono, tope de bytes en la base (1 MB, `truncado_por`), vistas de hechos generadas de los mismos filtros (y
+  comparadas en el test), sin `coalesce` donde el programa es obligatorio, bitácora por ramas `UNION ALL`, transcripciones sin la
+  rama de sueltas, `tipos_pieza` para media, vigencia declarada, nombres entre comillas reconocidos, 0187 idempotente, y la prueba
+  de Postgres real que siembra B en 36 tablas y nombra las que no (`SIN_SIEMBRA`).
+
 ## Falta
 - **Aplicar 0187 y 0188** antes del deploy (las aplica la sesión padre con el OK de Mani) y ver el CI en verde: las pruebas solo corren ahí.
 - **0189:** borrar la firma de dos argumentos de `fijar_alcance` cuando el deploy nuevo esté en producción.
 - **Medir los topes**, con 0187 y 0188 aplicadas, en una transacción que termina en ROLLBACK: `fijar_alcance` con un programa completo y
-  todas las capacidades; `EXPLAIN (ANALYZE, BUFFERS)` de las lecturas más pesadas (`mcp_tablas.submissions` con `respuestas`,
-  `mcp_tablas.calls` con `raw`, `mcp_tablas.change_log`) con `limit 1001`; y los bytes de 1.000 filas de cada una
-  (`sum(pg_column_size(t.*))`). Si alguna pasa de 5 s o de unos megas, se decide el tope aquí.
-- **Abierto: tope de bytes.** Hoy solo hay tope de filas y de tiempo; 1.000 filas con `raw` o `respuestas` pueden pesar varios megas.
-  Propuesta: cortar la respuesta por bytes (por ejemplo 1 MB) además de las filas, y decirlo en `truncado`.
+  todas las capacidades; `EXPLAIN (ANALYZE, BUFFERS)` de la consulta envuelta (la de `consultaConTopes` en `consultar.ts`) sobre las
+  lecturas más pesadas (`mcp_tablas.submissions` con `respuestas`, `mcp_tablas.calls` con `raw`, `mcp_tablas.change_log`), con
+  `limit 1001`; y el tamaño de 1.000 filas de cada una (`sum(octet_length(t::text))`). Con eso se decide aquí si 1.000 filas, 5 s y
+  1 MB se quedan: el de bytes sube si las consultas normales lo tocan, baja si la memoria del servidor lo pide.
 - **Customer success y el dueño:** hoy le llega nulo porque `veEquipoComercial` no lo incluye, aunque Students lo muestre. Decidir.
-- **`archivos` en pauta:** pauta lee los metadatos de `archivos` con la capacidad `personas` (`veLeadsDePauta`), aunque la ruta del
-  archivo usa `abreFichaDeLead`. Decidir si se cierra.
 
 ## Done cuando
 - [ ] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.
