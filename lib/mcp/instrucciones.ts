@@ -25,7 +25,7 @@ Qué herramienta usar, sin explorar las demás:
 - Auditar la comisión de los closers, solo gerencia: Comisión por línea (comision_por_linea).
 - Una métrica en detalle, sus filas, o filtrada por origen, closer, etapa o pauta: Consultar una métrica (consultar_metrica).
 - Cualquier conteo o lista de envíos, agendas, citas, ventas, abonos o gasto, por dimensiones: Consultar hechos (consultar_hechos).
-- Explorar con SQL (solo gerencia y pauta): primero Definiciones de métricas (definiciones_de_metricas), por vista; luego Consultar datos (consultar_datos) con un SELECT. Una métrica del Hub se responde con la herramienta que ahí dice, nunca con consultar_datos, que no da cifras del Hub.
+- Explorar con SQL lo que tu rol ve: primero Definiciones de métricas (definiciones_de_metricas), por vista o tabla; luego Consultar datos (consultar_datos) con un SELECT. Una métrica del Hub se responde con la herramienta que ahí dice, nunca con consultar_datos, que no da cifras del Hub.
 - Los filtros de dueño y cohorte aceptan nombre o id; si un error ofrece opciones, corrige y repite. Las respuestas dicen qué filtros traen por defecto y cómo quitarlos.
 - Filtrar la pantalla Leads: Buscar personas (buscar_leads). Por nombre, correo, teléfono o cédula: Buscar en el CRM (buscar); luego Ficha de una persona (ficha_de_lead).
 - Un deal concreto: Ficha de un deal (ficha_de_deal). Los deals por etapa: Tablero de deals (tablero_de_deals). Pendientes del día: Bandeja de pendientes (bandeja).

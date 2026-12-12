@@ -118,9 +118,10 @@ describe("MCP por rol y alcance", () => {
     }
   });
 
-  it("Media solo recibe sus programas, sus capacidades y su contenido", () => {
+  it("Media solo recibe sus programas, sus capacidades, sus definiciones de SQL y su contenido", () => {
     const actor = actores.find((item) => item.rol === "media")!;
-    expect(herramientasPara(contexto(actor)).map((tool) => tool.nombre)).toEqual(["programas_visibles", "capacidades", "contenido_de_media"]);
+    expect(herramientasPara(contexto(actor)).map((tool) => tool.nombre))
+      .toEqual(["programas_visibles", "capacidades", "definiciones_de_metricas", "contenido_de_media"]);
   });
 
   // Falla si la herramienta pierde el filtro de programa: quien no tiene alcance limitado ve creadores de todos los programas.

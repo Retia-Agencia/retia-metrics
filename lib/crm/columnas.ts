@@ -15,6 +15,37 @@ import { REGISTRO as REGLAS_DE_DESHACER, type ReglaDeCampo, type TablaDeshacible
 export const FILAS_DE_TABLA = ["programa", "equipo", "dueno", "propia", "global", "developer"] as const;
 type FilasDeTabla = (typeof FILAS_DE_TABLA)[number];
 
+/**
+ * Qué filas de la tabla lee cada persona por SQL (`mcp_tablas`, ADR 0135). Cada regla copia la función de su pantalla y
+ * la vista la genera `lib/queries/mcp-lectura/tablas.ts`; `nadie` no tiene vista.
+ */
+export const LECTURAS_DE_TABLA = [
+  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
+  "change_log", "gerencia", "equipo", "pauta", "contenido", "developer", "nadie",
+] as const;
+export type LecturaDeTabla = (typeof LECTURAS_DE_TABLA)[number];
+
+/**
+ * Las reglas que lee alguien sin ver al equipo comercial (pauta, customer success) o sin leer la ficha del programa
+ * (closer, customer success, media). Sus tablas declaran en `AUDIENCIA` quién lee cada columna.
+ */
+export const LECTURAS_COMPARTIDAS = [
+  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
+  "change_log",
+] as const satisfies readonly LecturaDeTabla[];
+type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
+
+/**
+ * Quién lee una columna de una tabla compartida. `equipo`: quién la escribió o qué dijo alguien del equipo comercial (dueño,
+ * closer, notas, transcripciones, comprobantes); nula si no `veEquipoComercial`, salvo en las filas propias (su deal, su
+ * cita). `programa`: solo la muestra la ficha del programa; nula si no `leePrograma`. `comision`: la ficha del programa la
+ * muestra solo a quien ve al equipo comercial (`muestraComision`); nula si no tiene las dos. `ficha`: solo la muestra la
+ * ficha del lead o del deal (el documento de identidad); nula si no `abreFichaDeLead` en ese programa. `todos`: la ve todo
+ * el que lee la fila.
+ */
+export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha"] as const;
+export type Audiencia = (typeof AUDIENCIAS)[number];
+
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
 type TicketDeAccion = 544 | 546 | 547 | 548;
 
@@ -34,6 +65,7 @@ type TablasDelEsquema = {
 type Clasificacion = {
   [T in keyof TablasDelEsquema]: {
     filas: FilasDeTabla;
+    lectura: LecturaDeTabla;
     columnas: {
       [C in keyof TablasDelEsquema[T]["$inferSelect"] & string]: ColumnaClasificada;
     };
@@ -70,6 +102,7 @@ const RAZON = {
 const COLUMNAS = {
   comprasPasarela: {
     filas: "programa",
+    lectura: "gerencia",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.deAfuera), integracionId: fija(RAZON.deAfuera), sobreId: fija(RAZON.deAfuera),
       proveedor: fija(RAZON.deAfuera), transaccion: fija(RAZON.deAfuera), evento: fija(RAZON.deAfuera), estado: fija(RAZON.deAfuera),
@@ -82,6 +115,7 @@ const COLUMNAS = {
   },
   deals: {
     filas: "dueno",
+    lectura: "deal",
     columnas: {
       id: deshacer("deals", "id"), leadId: deshacer("deals", "leadId"), programId: deshacer("deals", "programId"),
       cohortId: deshacer("deals", "cohortId"),
@@ -113,6 +147,7 @@ const COLUMNAS = {
   },
   calls: {
     filas: "dueno",
+    lectura: "llamada",
     columnas: {
       id: deshacer("calls", "id"), dealId: accion("asignar_llamada_suelta", "crear_deal_desde_suelta", "deshacer_evento"),
       programId: deshacer("calls", "programId"), setterUserId: porHacer(546),
@@ -138,6 +173,7 @@ const COLUMNAS = {
   },
   abonos: {
     filas: "dueno",
+    lectura: "deal",
     columnas: {
       id: deshacer("abonos", "id"), dealId: deshacer("abonos", "dealId"), lineaId: accion("registrar_abono", "cambiar_sku"),
       programId: deshacer("abonos", "programId"), fecha: accion("anular_abono", "registrar_abono"),
@@ -154,6 +190,7 @@ const COLUMNAS = {
   },
   submissions: {
     filas: "dueno",
+    lectura: "persona",
     columnas: {
       id: fija(RAZON.identidad), leadId: accion("separar_contacto"), sourceId: fija(RAZON.deAfuera), token: fija(RAZON.identidad),
       esParcial: fija(RAZON.deAfuera), fechaEnvio: fija(RAZON.deAfuera), utmSource: fija(RAZON.deAfuera), utmMedium: fija(RAZON.deAfuera),
@@ -165,6 +202,7 @@ const COLUMNAS = {
   },
   leads: {
     filas: "dueno",
+    lectura: "persona",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), emailNormalizado: porHacer(546), nombre: porHacer(544), telefono: porHacer(546),
       cedula: DIRECTA, fechaPrimeraAplicacion: fija(RAZON.calculada), fechaUltimaAplicacion: fija(RAZON.calculada),
@@ -177,6 +215,7 @@ const COLUMNAS = {
   },
   archivos: {
     filas: "programa",
+    lectura: "comprobante",
     columnas: {
       id: fija(RAZON.registro), programId: fija(RAZON.registro), ruta: fija(RAZON.registro), tipoMime: fija(RAZON.registro),
       bytes: fija(RAZON.registro), sha256: fija(RAZON.registro), estado: fija(RAZON.registro), subidoPorUserId: fija(RAZON.registro),
@@ -186,6 +225,7 @@ const COLUMNAS = {
   },
   dealActividades: {
     filas: "dueno",
+    lectura: "deal_operativo",
     columnas: {
       id: deshacer("deal_actividades", "id"), dealId: deshacer("deal_actividades", "dealId"), tipo: DIRECTA, canal: DIRECTA,
       userId: deshacer("deal_actividades", "userId"), fecha: DIRECTA, nota: DIRECTA, proximoContacto: DIRECTA,
@@ -195,6 +235,7 @@ const COLUMNAS = {
   },
   dealEtapaHistorial: {
     filas: "dueno",
+    lectura: "deal_operativo",
     columnas: {
       id: fija(RAZON.registro), dealId: fija(RAZON.registro), de: fija(RAZON.registro), a: fija(RAZON.registro),
       pendienteDe: fija(RAZON.registro), pendienteA: fija(RAZON.registro), userId: fija(RAZON.registro), motivoId: fija(RAZON.registro),
@@ -203,6 +244,7 @@ const COLUMNAS = {
   },
   dealLineas: {
     filas: "dueno",
+    lectura: "deal",
     columnas: {
       id: deshacer("deal_lineas", "id"), dealId: deshacer("deal_lineas", "dealId"), programId: deshacer("deal_lineas", "programId"),
       skuId: accion("cambiar_sku", "asignar_sku", "asignar_llamada_suelta"), precioListaUsd: deshacer("deal_lineas", "precioListaUsd"),
@@ -215,6 +257,7 @@ const COLUMNAS = {
   },
   leadContactos: {
     filas: "dueno",
+    lectura: "persona",
     columnas: {
       id: fija(RAZON.identidad), leadId: accion("separar_contacto"), programId: fija(RAZON.une), tipo: fija(RAZON.identidad),
       valor: fija(RAZON.identidad), submissionId: fija(RAZON.une), esPrincipal: accion("separar_contacto"),
@@ -223,6 +266,7 @@ const COLUMNAS = {
   },
   notificacionesCalendly: {
     filas: "propia",
+    lectura: "propia",
     columnas: {
       id: fija(RAZON.registro), userId: fija(RAZON.registro), programId: fija(RAZON.registro), dealId: fija(RAZON.registro),
       callId: fija(RAZON.registro), tipo: fija(RAZON.registro), claveEvento: fija(RAZON.registro), leidaEn: DIRECTA,
@@ -231,6 +275,7 @@ const COLUMNAS = {
   },
   transcripcionesLlamada: {
     filas: "dueno",
+    lectura: "llamada_operativa",
     columnas: {
       id: fija(RAZON.identidad), callId: fija(RAZON.deAfuera), linkLeido: fija(RAZON.deAfuera), crudo: fija(RAZON.deAfuera),
       leidoEn: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), intentos: fija(RAZON.deAfuera), ultimoIntentoEn: fija(RAZON.deAfuera),
@@ -239,6 +284,7 @@ const COLUMNAS = {
   },
   cuotasPactadas: {
     filas: "dueno",
+    lectura: "deal",
     columnas: {
       id: SIN_USO, dealId: SIN_USO, numero: SIN_USO, monto: SIN_USO, moneda: SIN_USO, fechaPactada: SIN_USO, abonoId: SIN_USO,
       createdAt: SIN_USO,
@@ -246,6 +292,7 @@ const COLUMNAS = {
   },
   sources: {
     filas: "programa",
+    lectura: "gerencia",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), nombre: DIRECTA, tipo: fija(RAZON.identidad), sheetId: fija(RAZON.identidad),
       tab: fija(RAZON.identidad), rango: fija(RAZON.identidad), mapeoColumnas: porHacer(547), tzFechas: porHacer(547),
@@ -256,6 +303,7 @@ const COLUMNAS = {
   },
   skus: {
     filas: "programa",
+    lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), nombre: DIRECTA, slug: fija(RAZON.identidad), cohortId: fija(RAZON.une),
       codigo: fija(RAZON.identidad), precioListaUsd: DIRECTA, cuentaComoCupo: accion("editar_sku"), predeterminado: accion("editar_sku"),
@@ -266,6 +314,7 @@ const COLUMNAS = {
   },
   programs: {
     filas: "programa",
+    lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), slug: fija(RAZON.identidad), nombre: DIRECTA, cortePagoRapidoDias: DIRECTA, webUrl: DIRECTA,
       calendlyUrl: DIRECTA, calendlyEventType: porHacer(547), calendlyOrgCompartida: porHacer(547), muestraMinimaConversion: DIRECTA,
@@ -274,6 +323,7 @@ const COLUMNAS = {
   },
   enlacesPago: {
     filas: "programa",
+    lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), plataformaId: porHacer(547), nombre: DIRECTA, monto: porHacer(547),
       moneda: porHacer(547), url: porHacer(547), vigente: porHacer(547), reemplazaA: fija(RAZON.identidad), skuId: DIRECTA,
@@ -282,6 +332,7 @@ const COLUMNAS = {
   },
   integraciones: {
     filas: "programa",
+    lectura: "gerencia",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), tipo: fija(RAZON.identidad), secretos: SECRETA, config: porHacer(547),
       probadaEn: fija(RAZON.automatica), actualizadaPorUserId: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
@@ -290,6 +341,7 @@ const COLUMNAS = {
   },
   objetivos: {
     filas: "programa",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), cohortId: fija(RAZON.une), area: accion("guardar_objetivo"), metrica: accion("guardar_objetivo"),
       meta: DIRECTA, aceptable: DIRECTA, moneda: accion("guardar_objetivo"),
@@ -298,6 +350,7 @@ const COLUMNAS = {
   },
   planInversion: {
     filas: "programa",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), cuentaId: accion("guardar_tramo_de_plan"), programId: fija(RAZON.une),
       desde: accion("guardar_tramo_de_plan"), hasta: accion("guardar_tramo_de_plan"), montoDiario: DIRECTA,
@@ -306,6 +359,7 @@ const COLUMNAS = {
   },
   recursos: {
     filas: "programa",
+    lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), titulo: DIRECTA, url: accion("reemplazar_recurso"),
       vigente: accion("reemplazar_recurso"), reemplazaA: fija(RAZON.identidad), activo: DIRECTA, createdAt: fija(RAZON.automatica),
@@ -313,6 +367,7 @@ const COLUMNAS = {
   },
   reportesWhatsapp: {
     filas: "programa",
+    lectura: "gerencia",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), activo: DIRECTA, horas: DIRECTA, horaCierre: DIRECTA, metricas: DIRECTA,
       destino: porHacer(547), createdAt: fija(RAZON.automatica),
@@ -320,6 +375,7 @@ const COLUMNAS = {
   },
   umbralesAlerta: {
     filas: "programa",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), metrica: accion("guardar_umbral"), aceptable: DIRECTA, diasSeguidos: DIRECTA,
       activo: DIRECTA, createdAt: fija(RAZON.automatica),
@@ -327,6 +383,7 @@ const COLUMNAS = {
   },
   cohorts: {
     filas: "programa",
+    lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), codigo: accion("crear_sku"), fechaInicioVentas: accion("editar_sku"),
       fechaCierreVentas: accion("editar_sku"), notas: DIRECTA,
@@ -334,6 +391,7 @@ const COLUMNAS = {
   },
   motivos: {
     filas: "global",
+    lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), nombre: DIRECTA, tipo: accion("agregar_valor_de_catalogo"), pideTexto: DIRECTA, activo: DIRECTA,
       createdAt: fija(RAZON.automatica),
@@ -341,30 +399,35 @@ const COLUMNAS = {
   },
   cierresDeVentasWhatsapp: {
     filas: "programa",
+    lectura: "gerencia",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), activo: DIRECTA, destino: porHacer(547), createdAt: fija(RAZON.automatica),
     },
   },
   plataformasPago: {
     filas: "global",
+    lectura: "plataforma",
     columnas: {
       id: fija(RAZON.identidad), nombre: DIRECTA, activo: DIRECTA, createdAt: fija(RAZON.automatica),
     },
   },
   plataformasPrograma: {
     filas: "programa",
+    lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), plataformaId: porHacer(547), programId: porHacer(547), createdAt: fija(RAZON.automatica),
     },
   },
   tiposPieza: {
     filas: "global",
+    lectura: "contenido",
     columnas: {
       id: fija(RAZON.identidad), nombre: DIRECTA, activo: DIRECTA, createdAt: fija(RAZON.automatica),
     },
   },
   eventosMeta: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.registro), programId: fija(RAZON.registro), dealId: fija(RAZON.registro), evento: fija(RAZON.registro),
       estado: fija(RAZON.registro), razon: fija(RAZON.registro), eventId: fija(RAZON.registro), eventTime: fija(RAZON.registro),
@@ -375,6 +438,7 @@ const COLUMNAS = {
   },
   gastoPauta: {
     filas: "programa",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.deAfuera), fecha: fija(RAZON.deAfuera), monto: fija(RAZON.deAfuera),
       moneda: fija(RAZON.deAfuera), agendasMeta: fija(RAZON.deAfuera), registrosMeta: fija(RAZON.deAfuera),
@@ -385,6 +449,7 @@ const COLUMNAS = {
   },
   pautaObjetos: {
     filas: "programa",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), cuentaId: fija(RAZON.deAfuera), programId: fija(RAZON.deAfuera), idMeta: fija(RAZON.identidad),
       nivel: fija(RAZON.deAfuera), padreIdMeta: fija(RAZON.deAfuera), nombre: fija(RAZON.deAfuera), estado: fija(RAZON.deAfuera),
@@ -394,6 +459,7 @@ const COLUMNAS = {
   },
   proyeccionesRoas: {
     filas: "programa",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.calculada), dia: fija(RAZON.calculada), desde: fija(RAZON.calculada),
       hasta: fija(RAZON.calculada), gastoUsd: fija(RAZON.calculada), vendidoUsd: fija(RAZON.calculada), roasAHoy: fija(RAZON.calculada),
@@ -403,6 +469,7 @@ const COLUMNAS = {
   },
   cuentasPublicitarias: {
     filas: "programa",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), idMeta: fija(RAZON.identidad), programId: porHacer(547), nombre: fija(RAZON.deAfuera),
       moneda: fija(RAZON.deAfuera), zonaHoraria: fija(RAZON.deAfuera), activo: porHacer(547), sincronizadaOkEn: fija(RAZON.deAfuera),
@@ -411,6 +478,7 @@ const COLUMNAS = {
   },
   fotosPauta: {
     filas: "programa",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), tomadaEn: fija(RAZON.deAfuera), fecha: fija(RAZON.deAfuera), programId: fija(RAZON.deAfuera),
       campanaId: fija(RAZON.deAfuera), gasto: fija(RAZON.deAfuera), moneda: fija(RAZON.deAfuera), agendasMeta: fija(RAZON.deAfuera),
@@ -419,6 +487,7 @@ const COLUMNAS = {
   },
   pautaSincronizaciones: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.registro), inicio: fija(RAZON.registro), fin: fija(RAZON.registro), estado: fija(RAZON.registro),
       disparadaPor: fija(RAZON.registro), desde: fija(RAZON.registro), hasta: fija(RAZON.registro), filas: fija(RAZON.registro),
@@ -427,6 +496,7 @@ const COLUMNAS = {
   },
   cuadresPauta: {
     filas: "programa",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), cuentaId: fija(RAZON.calculada), fecha: fija(RAZON.calculada), gastoMeta: fija(RAZON.calculada),
       gastoCrm: fija(RAZON.calculada), revisadoEn: fija(RAZON.calculada),
@@ -434,6 +504,7 @@ const COLUMNAS = {
   },
   tasasCambio: {
     filas: "global",
+    lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), vigenteDesde: fija(RAZON.deAfuera), vigenteHasta: fija(RAZON.deAfuera),
       pesosPorDolar: fija(RAZON.deAfuera), fuente: fija(RAZON.deAfuera), leidaEn: fija(RAZON.deAfuera),
@@ -442,6 +513,7 @@ const COLUMNAS = {
   // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
   miembrosPrograma: {
     filas: "programa",
+    lectura: "gerencia",
     columnas: {
       id: fija(RAZON.identidad), userId: fija(RAZON.une), programId: fija(RAZON.une), activo: fija(RAZON.acceso),
       calendlyEmail: porHacer(547), calendlyEventType: porHacer(547), setterPorDefecto: accion("marcar_setter_por_defecto"),
@@ -450,6 +522,7 @@ const COLUMNAS = {
   },
   users: {
     filas: "equipo",
+    lectura: "equipo",
     columnas: {
       id: fija(RAZON.identidad), email: fija(RAZON.acceso), nombre: fija(RAZON.acceso), rol: fija(RAZON.acceso),
       closerId: fija(RAZON.une), operaComoCloser: fija(RAZON.acceso), activo: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
@@ -457,6 +530,7 @@ const COLUMNAS = {
   },
   miembrosProgramaCalendlyExtra: {
     filas: "programa",
+    lectura: "gerencia",
     columnas: {
       id: fija(RAZON.identidad), membresiaId: fija(RAZON.une), programId: fija(RAZON.une), email: porHacer(547),
       createdAt: fija(RAZON.automatica),
@@ -464,18 +538,21 @@ const COLUMNAS = {
   },
   usuariosWhatsapp: {
     filas: "equipo",
+    lectura: "equipo",
     columnas: {
       id: fija(RAZON.identidad), userId: fija(RAZON.une), telefono: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
     },
   },
   usuariosProgramasAlcance: {
     filas: "equipo",
+    lectura: "equipo",
     columnas: {
       userId: fija(RAZON.acceso), programId: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
     },
   },
   piezas: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: fija(RAZON.identidad), programId: porHacer(548), creadorId: porHacer(548), tipoId: porHacer(548), nombre: DIRECTA,
       red: porHacer(548), cta: DIRECTA, fechaPublicacion: DIRECTA, permanente: porHacer(548), codigo: fija(RAZON.identidad),
@@ -485,6 +562,7 @@ const COLUMNAS = {
   },
   creadores: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: fija(RAZON.identidad), nombre: DIRECTA, slug: fija(RAZON.identidad), cuentas: DIRECTA, programId: porHacer(548),
       activo: DIRECTA, createdAt: fija(RAZON.automatica),
@@ -492,6 +570,7 @@ const COLUMNAS = {
   },
   changeLog: {
     filas: "dueno",
+    lectura: "change_log",
     columnas: {
       id: fija(RAZON.registro), tabla: fija(RAZON.registro), registroId: fija(RAZON.registro), etiqueta: fija(RAZON.registro),
       campo: fija(RAZON.registro), valorAnterior: fija(RAZON.registro), valorNuevo: fija(RAZON.registro),
@@ -501,6 +580,7 @@ const COLUMNAS = {
   },
   reversiones: {
     filas: "dueno",
+    lectura: "deal_operativo",
     columnas: {
       id: fija(RAZON.registro), dealId: fija(RAZON.registro), eventoTipo: fija(RAZON.registro), eventoId: fija(RAZON.registro),
       motivo: fija(RAZON.registro), userId: fija(RAZON.registro), fecha: fija(RAZON.registro),
@@ -508,6 +588,7 @@ const COLUMNAS = {
   },
   mcpLlamadas: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.registro), tokenId: fija(RAZON.registro), userId: fija(RAZON.registro), userIdVista: fija(RAZON.registro),
       herramienta: fija(RAZON.registro), programId: fija(RAZON.registro), resultado: fija(RAZON.registro),
@@ -517,6 +598,7 @@ const COLUMNAS = {
   },
   mcpVistasPrevias: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.registro), tokenId: fija(RAZON.registro), userId: fija(RAZON.registro), programId: fija(RAZON.registro),
       accion: fija(RAZON.registro), argumentos: fija(RAZON.registro), huellas: fija(RAZON.registro), vistaPrevia: fija(RAZON.registro),
@@ -525,6 +607,7 @@ const COLUMNAS = {
   },
   rarezasMigracion: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.registro), programId: fija(RAZON.registro), huella: fija(RAZON.registro), tipo: fija(RAZON.registro),
       detalle: fija(RAZON.registro), leadId: fija(RAZON.registro), dealId: fija(RAZON.registro), abonoId: fija(RAZON.registro),
@@ -533,6 +616,7 @@ const COLUMNAS = {
   },
   entregasWebhook: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.registro), programId: fija(RAZON.registro), sourceId: fija(RAZON.registro), sobreId: fija(RAZON.registro),
       leadId: fija(RAZON.registro), codigoHttp: fija(RAZON.registro), motivo: fija(RAZON.registro), recibidoEn: fija(RAZON.registro),
@@ -540,6 +624,7 @@ const COLUMNAS = {
   },
   sobresCrudos: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.identidad), sourceId: fija(RAZON.deAfuera), programId: fija(RAZON.deAfuera), origen: fija(RAZON.identidad),
       cuerpo: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), recibidoEn: fija(RAZON.deAfuera), reprocesadoEn: fija(RAZON.deAfuera),
@@ -547,6 +632,7 @@ const COLUMNAS = {
   },
   avisosPendientesCloserEnvios: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.registro), userId: fija(RAZON.registro), dia: fija(RAZON.registro), ventana: fija(RAZON.registro),
       telefono: fija(RAZON.registro), enviadoEn: fija(RAZON.registro),
@@ -554,6 +640,7 @@ const COLUMNAS = {
   },
   trasladoCockpit: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.identidad), tabla: fija(RAZON.identidad), filaId: fija(RAZON.une), refCockpit: fija(RAZON.identidad),
       createdAt: fija(RAZON.identidad),
@@ -561,18 +648,21 @@ const COLUMNAS = {
   },
   avisosEstudianteNuevo: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.registro), programId: fija(RAZON.registro), dealId: fija(RAZON.registro), creadoEn: fija(RAZON.registro),
     },
   },
   avisosEstudianteNuevoEnvios: {
     filas: "developer",
+    lectura: "developer",
     columnas: {
       id: fija(RAZON.registro), avisoId: fija(RAZON.registro), telefono: fija(RAZON.registro), enviadoEn: fija(RAZON.registro),
     },
   },
   mcpTokens: {
     filas: "developer",
+    lectura: "nadie",
     columnas: {
       id: fija(RAZON.credencial), userId: fija(RAZON.credencial), nombre: fija(RAZON.credencial), hash: SECRETA,
       scope: fija(RAZON.credencial), tipo: fija(RAZON.credencial), creadoEn: fija(RAZON.credencial), ultimoUsoEn: fija(RAZON.credencial),
@@ -583,6 +673,7 @@ const COLUMNAS = {
   },
   oauthCodigos: {
     filas: "developer",
+    lectura: "nadie",
     columnas: {
       id: fija(RAZON.credencial), hash: SECRETA, userId: fija(RAZON.credencial), clientId: fija(RAZON.credencial),
       redirectUri: fija(RAZON.credencial), codeChallenge: SECRETA, scope: fija(RAZON.credencial), resource: fija(RAZON.credencial),
@@ -591,6 +682,7 @@ const COLUMNAS = {
   },
   oauthClientes: {
     filas: "developer",
+    lectura: "nadie",
     columnas: {
       id: fija(RAZON.credencial), clientId: fija(RAZON.credencial), nombre: fija(RAZON.credencial), redirectUris: fija(RAZON.credencial),
       obtenidoEn: fija(RAZON.credencial), bloqueadoEn: fija(RAZON.credencial),
@@ -598,12 +690,14 @@ const COLUMNAS = {
   },
   oauthRefrescosRotados: {
     filas: "developer",
+    lectura: "nadie",
     columnas: {
       hash: SECRETA, tokenId: fija(RAZON.credencial), rotadoEn: fija(RAZON.credencial), venceEn: fija(RAZON.credencial),
     },
   },
   candidatos: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, creadorId: SIN_USO, tematicaId: SIN_USO, externalId: SIN_USO, titulo: SIN_USO, guion: SIN_USO, idioma: SIN_USO,
       miniaturaUrl: SIN_USO, referente: SIN_USO, urlReferente: SIN_USO, vistas: SIN_USO, meGusta: SIN_USO, seguidores: SIN_USO,
@@ -615,6 +709,7 @@ const COLUMNAS = {
   },
   calificaciones: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, creadorId: SIN_USO, tematicaId: SIN_USO, externalId: SIN_USO, titulo: SIN_USO, guion: SIN_USO, resultado: SIN_USO,
       calificacion: SIN_USO, referente: SIN_USO, urlReferente: SIN_USO, idioma: SIN_USO, vistas: SIN_USO, meGusta: SIN_USO,
@@ -624,6 +719,7 @@ const COLUMNAS = {
   },
   transcripciones: {
     filas: "global",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, red: SIN_USO, externalId: SIN_USO, url: SIN_USO, estado: SIN_USO, guion: SIN_USO, idioma: SIN_USO, error: SIN_USO,
       origen: SIN_USO, modo: SIN_USO, coberturaSeg: SIN_USO, duracionSeg: SIN_USO, tandaId: SIN_USO, createdAt: SIN_USO,
@@ -632,6 +728,7 @@ const COLUMNAS = {
   },
   descartes: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, tematicaId: SIN_USO, externalId: SIN_USO, titulo: SIN_USO, guion: SIN_USO, referente: SIN_USO, urlReferente: SIN_USO,
       relevanciaScore: SIN_USO, relevanciaRazon: SIN_USO, miniaturaUrl: SIN_USO, veredicto: SIN_USO, origen: SIN_USO, createdAt: SIN_USO,
@@ -639,6 +736,7 @@ const COLUMNAS = {
   },
   tematicas: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, creadorId: SIN_USO, nombre: SIN_USO, descripcion: SIN_USO, criteriosRelevancia: SIN_USO, criteriosAprendidos: SIN_USO,
       advertenciaCriterios: SIN_USO, redes: SIN_USO, metaEntrega: SIN_USO, perfilLimpieza: SIN_USO, activo: SIN_USO, createdAt: SIN_USO,
@@ -647,6 +745,7 @@ const COLUMNAS = {
   },
   videosReferentes: {
     filas: "global",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, red: SIN_USO, externalId: SIN_USO, titulo: SIN_USO, referente: SIN_USO, miniaturaUrl: SIN_USO, vistas: SIN_USO,
       meGusta: SIN_USO, seguidores: SIN_USO, duracionSeg: SIN_USO, fuente: SIN_USO, traidoEn: SIN_USO,
@@ -654,6 +753,7 @@ const COLUMNAS = {
   },
   referentesSugeridos: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, handle: SIN_USO, red: SIN_USO, afinidad: SIN_USO, razon: SIN_USO, seguidores: SIN_USO, bio: SIN_USO, url: SIN_USO,
       semillas: SIN_USO, estado: SIN_USO, createdAt: SIN_USO,
@@ -661,6 +761,7 @@ const COLUMNAS = {
   },
   guionesLimpios: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, red: SIN_USO, externalId: SIN_USO, creadorId: SIN_USO, texto: SIN_USO, modelo: SIN_USO,
       criteriosHash: SIN_USO,
@@ -669,59 +770,197 @@ const COLUMNAS = {
   },
   referentes: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, handle: SIN_USO, red: SIN_USO, notas: SIN_USO, activo: SIN_USO, createdAt: SIN_USO, updatedAt: SIN_USO,
     },
   },
   colecciones: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, creadorId: SIN_USO, nombre: SIN_USO, activo: SIN_USO, createdAt: SIN_USO, updatedAt: SIN_USO,
     },
   },
   coleccionesVideos: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       coleccionId: SIN_USO, red: SIN_USO, externalId: SIN_USO, url: SIN_USO, agregadoEn: SIN_USO,
     },
   },
   videosGrabados: {
     filas: "global",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, red: SIN_USO, externalId: SIN_USO, url: SIN_USO, grabadoEn: SIN_USO,
     },
   },
   tandas: {
     filas: "global",
+    lectura: "contenido",
     columnas: {
       id: SIN_USO, titulo: SIN_USO, createdAt: SIN_USO,
     },
   },
   referentesSugeridosTematicas: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       sugeridoId: SIN_USO, tematicaId: SIN_USO,
     },
   },
   referentesTematicas: {
     filas: "programa",
+    lectura: "contenido",
     columnas: {
       referenteId: SIN_USO, tematicaId: SIN_USO,
     },
   },
 } satisfies Clasificacion;
 
+type ClaveCompartida = {
+  [K in keyof typeof COLUMNAS]: (typeof COLUMNAS)[K]["lectura"] extends LecturaCompartida ? K : never;
+}[keyof typeof COLUMNAS];
+
+const TODOS = "todos" satisfies Audiencia;
+const EQUIPO = "equipo" satisfies Audiencia;
+const PROGRAMA = "programa" satisfies Audiencia;
+const COMISION = "comision" satisfies Audiencia;
+const FICHA = "ficha" satisfies Audiencia;
+
+/**
+ * Quién lee cada columna de las tablas compartidas, por tipo: una columna o una tabla compartida nueva no compila sin su
+ * audiencia. Lo que pauta no ve sigue su proyección de listas (ADR 0138: persona y etapa, sin closer ni lo que escribió el
+ * equipo); lo que solo muestra la ficha del programa (cupos, Calendly, plantillas, umbrales) no lo ven closer, customer
+ * success ni media, y la comisión tampoco pauta. La cédula solo la ven quienes abren la ficha del lead. Lo que el closer usa al trabajar queda a la vista: el selector de SKU (nombre, código, precio),
+ * los enlaces de pago que envía, Recursos y los motivos que elige.
+ */
+const AUDIENCIA: {
+  [T in ClaveCompartida]: { [C in keyof TablasDelEsquema[T]["$inferSelect"] & string]: Audiencia };
+} = {
+  deals: {
+    id: TODOS, leadId: TODOS, programId: TODOS, cohortId: TODOS, ownerUserId: EQUIPO, ventaDirectaEn: TODOS,
+    ownerNovedadEn: TODOS, handoffEn: TODOS, etapa: TODOS, pendiente: TODOS, acuerdoPago: EQUIPO, fechaLimitePago: TODOS,
+    fechaSeguimiento: TODOS, motivoId: TODOS, submissionOrigenId: TODOS, onboardedAt: TODOS, valorVendidoUsd: TODOS,
+    cortesia: TODOS, creadoPor: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
+    // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
+    huellaMigracion: TODOS,
+    createdAt: TODOS, updatedAt: TODOS,
+  },
+  calls: {
+    id: TODOS, dealId: TODOS, programId: TODOS, closerUserId: EQUIPO, setterUserId: EQUIPO, linkCalendly: EQUIPO,
+    linkGrain: EQUIPO, calendlyHostEmail: EQUIPO, emailLead: TODOS, fechaAgenda: TODOS, fechaLlamada: TODOS, resultado: TODOS,
+    confirmacion: TODOS, confirmacionEn: TODOS, fechaSeguimiento: TODOS, motivoId: TODOS, notas: EQUIPO, origen: TODOS,
+    huellaFila: TODOS, raw: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
+  },
+  abonos: {
+    id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, plataformaId: TODOS,
+    enlacePagoId: TODOS, comprobanteUrl: EQUIPO, comprobanteArchivoId: EQUIPO, registradoPorUserId: EQUIPO, closerId: EQUIPO,
+    origen: TODOS, referenciaExterna: TODOS, nota: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
+    // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
+    huellaMigracion: TODOS,
+    createdAt: TODOS,
+  },
+  submissions: {
+    id: TODOS, leadId: TODOS, sourceId: TODOS, token: TODOS, esParcial: TODOS, fechaEnvio: TODOS, utmSource: TODOS,
+    utmMedium: TODOS, utmCampaign: TODOS, nombre: TODOS, utmId: TODOS, utmTerm: TODOS, utmContent: TODOS, calificacion: TODOS,
+    puntaje: TODOS, leadQuality: TODOS, leadValue: TODOS, respuestas: TODOS, calendlyInvitadoUuid: TODOS, respuestasUtm: TODOS,
+    createdAt: TODOS,
+  },
+  leads: {
+    id: TODOS, programId: TODOS, emailNormalizado: TODOS, nombre: TODOS, telefono: TODOS, cedula: FICHA,
+    fechaPrimeraAplicacion: TODOS, fechaUltimaAplicacion: TODOS, numAplicaciones: TODOS, entrada: TODOS, calificacion: TODOS,
+    puntaje: TODOS, leadQuality: TODOS, leadValue: TODOS,
+    // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
+    traidoPorUserId: EQUIPO,
+    createdAt: TODOS, updatedAt: TODOS,
+  },
+  archivos: {
+    id: TODOS, programId: TODOS, ruta: TODOS, tipoMime: TODOS, bytes: TODOS, sha256: TODOS, estado: TODOS,
+    subidoPorUserId: EQUIPO, createdAt: TODOS, confirmadoEn: TODOS, driveFileId: TODOS, respaldadoEn: TODOS,
+  },
+  dealActividades: {
+    id: TODOS, dealId: TODOS, tipo: TODOS, canal: TODOS, userId: EQUIPO, fecha: TODOS, nota: EQUIPO, proximoContacto: TODOS,
+    pendientePuesto: TODOS, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
+  },
+  dealEtapaHistorial: {
+    id: TODOS, dealId: TODOS, de: TODOS, a: TODOS, pendienteDe: TODOS, pendienteA: TODOS, userId: EQUIPO, motivoId: TODOS,
+    reversionId: TODOS, origen: TODOS, fecha: TODOS,
+  },
+  dealLineas: {
+    id: TODOS, dealId: TODOS, programId: TODOS, skuId: TODOS, precioListaUsd: TODOS, valorVendidoUsd: TODOS,
+    comisionPorcentaje: COMISION, asignadaPor: EQUIPO, asignadaEn: TODOS, anuladaEn: TODOS, anuladaPor: EQUIPO,
+  },
+  leadContactos: {
+    id: TODOS, leadId: TODOS, programId: TODOS, tipo: TODOS, valor: TODOS, submissionId: TODOS, esPrincipal: TODOS,
+    confirmado: TODOS, createdAt: TODOS,
+  },
+  notificacionesCalendly: {
+    id: TODOS, userId: EQUIPO, programId: TODOS, dealId: TODOS, callId: TODOS, tipo: TODOS, claveEvento: TODOS, leidaEn: TODOS,
+    createdAt: TODOS,
+  },
+  transcripcionesLlamada: {
+    id: TODOS, callId: TODOS, linkLeido: EQUIPO, crudo: EQUIPO, leidoEn: TODOS, error: EQUIPO, intentos: TODOS,
+    ultimoIntentoEn: TODOS, createdAt: TODOS,
+  },
+  cuotasPactadas: {
+    id: TODOS, dealId: TODOS, numero: TODOS, monto: TODOS, moneda: TODOS, fechaPactada: TODOS, abonoId: TODOS, createdAt: TODOS,
+  },
+  skus: {
+    id: TODOS, programId: TODOS, nombre: TODOS, slug: TODOS, cohortId: TODOS, codigo: TODOS, precioListaUsd: TODOS,
+    cuentaComoCupo: PROGRAMA, predeterminado: TODOS, comisionPorcentaje: COMISION, fechaInicioVentas: PROGRAMA,
+    fechaCierreVentas: PROGRAMA, fechaInicioClases: PROGRAMA, metaCupos: PROGRAMA, activo: TODOS, createdAt: TODOS,
+    updatedAt: TODOS,
+  },
+  programs: {
+    id: TODOS, slug: TODOS, nombre: TODOS, cortePagoRapidoDias: PROGRAMA, webUrl: PROGRAMA, calendlyUrl: PROGRAMA,
+    calendlyEventType: PROGRAMA, calendlyOrgCompartida: PROGRAMA, muestraMinimaConversion: PROGRAMA, diasParaMadurar: PROGRAMA,
+    plantillaLead: PROGRAMA, diasSinActividad: PROGRAMA, activo: TODOS, metaLeadsDia: PROGRAMA,
+  },
+  enlacesPago: {
+    id: TODOS, programId: TODOS, plataformaId: TODOS, nombre: TODOS, monto: TODOS, moneda: TODOS, url: TODOS, vigente: TODOS,
+    reemplazaA: TODOS, skuId: TODOS, activo: TODOS, createdAt: TODOS,
+  },
+  recursos: {
+    id: TODOS, programId: TODOS, titulo: TODOS, url: TODOS, vigente: TODOS, reemplazaA: TODOS, activo: TODOS, createdAt: TODOS,
+  },
+  cohorts: {
+    id: TODOS, programId: TODOS, codigo: TODOS, fechaInicioVentas: PROGRAMA, fechaCierreVentas: PROGRAMA, notas: PROGRAMA,
+  },
+  motivos: {
+    id: TODOS, nombre: TODOS, tipo: TODOS, pideTexto: TODOS, activo: TODOS, createdAt: TODOS,
+  },
+  plataformasPago: {
+    id: TODOS, nombre: TODOS, activo: TODOS, createdAt: TODOS,
+  },
+  plataformasPrograma: {
+    id: TODOS, plataformaId: TODOS, programId: TODOS, createdAt: TODOS,
+  },
+  changeLog: {
+    id: TODOS, tabla: TODOS, registroId: TODOS, etiqueta: TODOS, campo: TODOS, valorAnterior: TODOS, valorNuevo: TODOS,
+    detectadoEn: TODOS, origen: TODOS, userId: EQUIPO, reversionId: TODOS, operacionId: TODOS,
+  },
+  reversiones: {
+    id: TODOS, dealId: TODOS, eventoTipo: TODOS, eventoId: TODOS, motivo: EQUIPO, userId: EQUIPO, fecha: TODOS,
+  },
+};
+
 interface TablaClasificada {
   /** Nombre de la tabla en la base. */
   nombre: string;
   filas: FilasDeTabla;
+  lectura: LecturaDeTabla;
   columnas: readonly {
     /** Nombre de la columna en la base. */
     nombre: string;
+    /** Nombre en el schema de Drizzle: el que guarda `change_log.campo`. */
+    campo: string;
     clase: ColumnaClasificada["clase"];
     acciones?: readonly string[];
     ticket?: TicketDeAccion;
     razon?: string;
+    audiencia: Audiencia;
   }[];
 }
 
@@ -732,12 +971,15 @@ export const TABLAS_CLASIFICADAS: readonly TablaClasificada[] = Object.entries(C
   return {
     nombre,
     filas: tabla.filas,
+    lectura: tabla.lectura,
     columnas: Object.entries(tabla.columnas as Record<string, ColumnaClasificada>).map(([columna, valor]) => ({
       nombre: columnasDeDrizzle[columna].name,
+      campo: columna,
       clase: valor.clase,
       ...("acciones" in valor ? { acciones: valor.acciones } : {}),
       ...("ticket" in valor ? { ticket: valor.ticket } : {}),
       ...("razon" in valor && valor.razon ? { razon: valor.razon } : {}),
+      audiencia: (AUDIENCIA as Partial<Record<string, Record<string, Audiencia>>>)[clave]?.[columna] ?? TODOS,
     })),
   };
 });

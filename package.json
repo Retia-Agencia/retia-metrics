@@ -25,6 +25,7 @@
     "comparar": "tsx scripts/comparar-pestanas.ts",
     "seed:datos": "tsx scripts/seed-datos.ts",
     "docs:metricas": "tsx scripts/generar-diccionario-metricas.ts",
+    "mcp:tablas": "tsx scripts/mcp-tablas.ts",
     "usuarios": "tsx scripts/usuarios.ts",
     "cargar-motivos": "tsx scripts/cargar-motivos.ts",
     "cargar-plantillas-lead": "tsx scripts/cargar-plantillas-lead.ts",

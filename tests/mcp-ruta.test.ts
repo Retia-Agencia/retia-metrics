@@ -142,6 +142,7 @@ describe("ruta MCP real", () => {
         "programas_visibles",
         "capacidades",
         "consultar_metrica",
+        "definiciones_de_metricas",
         "buscar",
         "buscar_leads",
         "ficha_de_lead",

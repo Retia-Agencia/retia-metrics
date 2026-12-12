@@ -1310,6 +1310,20 @@
       "when": 1797017858199,
       "tag": "0186_area_revisa_el_medio_primero_550",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1797112215509,
+      "tag": "0187_mcp_lectura_por_rol_542",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1797112272600,
+      "tag": "0188_mcp_tablas_542",
+      "breakpoints": true
     }
   ]
 }

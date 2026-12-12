@@ -3,7 +3,7 @@ id: 542
 etapa: mcp
 serves: "ADR 0135: todas las tablas con SQL, todos los roles, cada uno en las filas que le tocan"
 depends: [540]
-status: todo  # 10-dic: mapa aprobado por Mani
+status: done  # 12-dic: CI en verde, 0187 y 0188 en producción, topes medidos
 pedido_por: "Mani, 10-dic: «no te limites a la info que se puede consultar, todo debería dejarse ver (excepto secretos y ya)»"
 usuarios: "todos los roles"
 pantalla: "ninguna: se pregunta desde la IA de cada persona"
@@ -65,8 +65,56 @@ las que el nombre sugiere:
   en la pantalla Leads y en `buscar_leads` (Mani, 10-dic). Los posibles duplicados siguen siendo solo los de sus deals, y el deal,
   la cita o el abono de otro closer no se abren por esta vía.
 
+## Hecho
+- Capacidades de lectura derivadas de las funciones de rol (`lib/auth/lectura.ts`); `fijar_alcance` de cinco argumentos (0187). Las
+  vistas de hechos filtran con ellas.
+- Regla `lectura` por tabla en `lib/crm/columnas.ts`; 72 vistas en `mcp_tablas` generadas por `lib/queries/mcp-lectura/tablas.ts` (0188,
+  `npm run mcp:tablas`). `consultar_datos` y `definiciones_de_metricas` abiertas a todo rol, con la descripción de cada tabla.
+- Pauta lee lo de hoy (tablero, personas y pauta), ahora también por tabla, sin el equipo. Paridad del closer con Deals y Calls.
+- Tests: `tests/mcp-lectura-tablas.test.ts` (PGlite: base igual al generador, sin secretos, capacidades, matriz por rol, hechos por rol,
+  pauta sin equipo, firma vieja, paridad con Calls, Deals, Students, Usuarios, Media y Recursos) y una prueba nueva en
+  `tests/mcp-lectura-postgres.test.ts` (cada vista con el login real, sin filas de otro programa).
+
+- Ronda de revisión 1: audiencia por columna en el registro (equipo y programa, con la capacidad `lee_programa`), comprobantes
+  solo por su abono, tope de bytes en la base (1 MB, `truncado_por`), vistas de hechos generadas de los mismos filtros (y
+  comparadas en el test), sin `coalesce` donde el programa es obligatorio, bitácora por ramas `UNION ALL`, transcripciones sin la
+  rama de sueltas, `tipos_pieza` para media, vigencia declarada, nombres entre comillas reconocidos, 0187 idempotente, y la prueba
+  de Postgres real que siembra B en 36 tablas y nombra las que no (`SIN_SIEMBRA`).
+- Ronda de revisión 2: la vista `programas` aplica (alias doble), los topes van en el SELECT exterior y la validación cuenta
+  paréntesis, «Opera como closer» abre la operación solo donde opera (capacidades por programa en `fijar_alcance`), audiencias
+  `comision` y `ficha` (cédula), filas propias con su equipo a la vista, bitácora con la audiencia de cada campo, camino nulo al
+  programa solo en catálogos y contenido, corte por filas cuando solo sobra la fila de más, e índice de tablas por rol.
+
+- Ronda de revisión 3: la fila se mide con `row(c.*)` (una columna `c` de la persona ya no reemplaza la fila), la bitácora oculta
+  también los campos con su nombre viejo en snake_case, y las etiquetas `$q1$` se leen como cadena.
+
+## Topes medidos (12-dic, producción, 0187 y 0188 aplicadas)
+Medido en transacciones que terminan en ROLLBACK, con el alcance real de un usuario de cada rol, por `consultarDatos`, y con
+`EXPLAIN ANALYZE` del SQL envuelto. Tiempos dentro de la base:
+
+| Lectura | Tiempo |
+|---|---|
+| Bitácora completa con el alcance de gerencia (la vista más pesada, nueve ramas) | 0,26 s |
+| Seis conteos de tablas grandes en una consulta, gerencia | 0,28 s |
+| `submissions` y `transcripciones_llamada` con el envoltorio de los dos topes | 25 ms |
+| `submissions`, `calls` y `deals` filtradas, con el alcance de un closer | 3 a 6 ms |
+
+Los tres topes se quedan: **1.000 filas, 5 s y 1 MB**. Ninguna lectura se acerca a los 5 s. El de bytes es el que corta las tablas de
+texto largo (`submissions`, transcripciones) antes de las 1.000 filas, que es su trabajo: 1 MB ya es más de lo que una IA lee de una
+vez. Desde fuera de Vercel la misma consulta tarda segundos por la red, no por la base.
+
+Prueba por rol en producción, con esas mismas transacciones: el closer no ve deals con otro dueño, ni notas de llamadas ajenas ni el
+% de comisión; pauta no ve dueños, notas, cédulas, bitácora ni transcripciones; customer success solo ve deals vendidos; media solo
+su contenido y los catálogos. «Opera como closer» abre la operación solo en el programa donde opera.
+
+## Cierre
+- Customer success recibe el dueño nulo salvo en sus filas propias (sin `veEquipoComercial`). Se deja así: es lo conservador y
+  abrirlo es una línea en `lib/auth/lectura.ts`.
+- **0189**, fuera de este ticket: borrar la firma de dos argumentos de `fijar_alcance` cuando el deploy de este PR esté en
+  producción (en dos tiempos, como una columna). Queda en `docs/agents/handoff.md`.
+
 ## Done cuando
-- [ ] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.
-- [ ] Un closer lista sus citas de la semana sin confirmar y coincide con su pantalla Calls.
-- [ ] Programa, Recursos, Salud, Usuarios, Bitácora y Catálogos se consultan por SQL con el rol que abre cada pantalla.
-- [ ] Topes nuevos medidos y escritos aquí.
+- [x] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.
+- [x] Un closer lista sus citas de la semana sin confirmar y coincide con su pantalla Calls.
+- [x] Programa, Recursos, Salud, Usuarios, Bitácora y Catálogos se consultan por SQL con el rol que abre cada pantalla.
+- [x] Topes nuevos medidos y escritos aquí.

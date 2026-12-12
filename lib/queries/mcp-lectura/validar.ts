@@ -25,7 +25,7 @@ const FUNCIONES_PROHIBIDAS = new Set([
 const ESQUEMAS_AJENOS = new Set(["public", "pg_catalog", "information_schema", "auth", "storage", "extensions", "pg_temp"]);
 
 export type ResultadoDeValidacion =
-  | { ok: true; sql: string; vistas: string[] }
+  | { ok: true; sql: string; usadas: string[] }
   | { ok: false; mensaje: string; causa: string };
 
 /** `causa` es la clave estable de la regla que falló: la bitácora guarda esa y nunca el mensaje, que repite el SQL de la persona. */
@@ -40,6 +40,11 @@ interface Recorrido {
   limpio: string;
   /** Falló el cierre de una cadena, un comentario o un bloque. */
   abierto: string | null;
+  /**
+   * Un `)` sin su `(` o un `(` sin su `)`, fuera de cadenas, comillas, comentarios y bloques `$$`. La consulta va dentro
+   * del envoltorio de los topes: un paréntesis de más la sacaría de él.
+   */
+  parentesis: "sobra" | "falta" | null;
 }
 
 function recorrer(texto: string): Recorrido {
@@ -47,6 +52,7 @@ function recorrer(texto: string): Recorrido {
   let finDelAs = -1;
   let limpio = "";
   let puntoYComa = -1;
+  let profundidad = 0;
   let i = 0;
   const n = texto.length;
   const esInicioDePalabra = (c: string) => /[A-Za-z_]/.test(c);
@@ -67,7 +73,7 @@ function recorrer(texto: string): Recorrido {
         else if (texto[i] === "*" && texto[i + 1] === "/") { nivel--; i += 2; }
         else i++;
       }
-      if (nivel > 0) return { palabras, puntoYComa, limpio, abierto: "un comentario /* sin cerrar" };
+      if (nivel > 0) return { palabras, puntoYComa, limpio, abierto: "un comentario /* sin cerrar", parentesis: null };
       limpio += " ";
       continue;
     }
@@ -87,21 +93,23 @@ function recorrer(texto: string): Recorrido {
         }
         i++;
       }
-      if (!cerrada) return { palabras, puntoYComa, limpio, abierto: c === "'" ? "una cadena sin cerrar" : "un identificador entre comillas sin cerrar" };
+      if (!cerrada) return { palabras, puntoYComa, limpio, abierto: c === "'" ? "una cadena sin cerrar" : "un identificador entre comillas sin cerrar", parentesis: null };
       limpio += texto.slice(inicio, i);
       continue;
     }
     if (c === "$") {
-      const etiqueta = /^\$[A-Za-z_]*\$/.exec(texto.slice(i));
+      const etiqueta = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(texto.slice(i));
       if (etiqueta) {
         const fin = texto.indexOf(etiqueta[0], i + etiqueta[0].length);
-        if (fin === -1) return { palabras, puntoYComa, limpio, abierto: "un bloque $$ sin cerrar" };
+        if (fin === -1) return { palabras, puntoYComa, limpio, abierto: "un bloque $$ sin cerrar", parentesis: null };
         limpio += texto.slice(i, fin + etiqueta[0].length);
         i = fin + etiqueta[0].length;
         continue;
       }
     }
     if (c === ";" && puntoYComa === -1) puntoYComa = limpio.length;
+    if (c === "(") profundidad++;
+    if (c === ")" && --profundidad < 0) return { palabras, puntoYComa, limpio, abierto: null, parentesis: "sobra" };
     if (esInicioDePalabra(c)) {
       let j = i + 1;
       while (j < n && esParteDePalabra(texto[j])) j++;
@@ -116,15 +124,23 @@ function recorrer(texto: string): Recorrido {
     limpio += c;
     i++;
   }
-  return { palabras, puntoYComa, limpio, abierto: null };
+  return { palabras, puntoYComa, limpio, abierto: null, parentesis: profundidad > 0 ? "falta" : null };
 }
 
-/** Acepta un solo SELECT (o WITH … SELECT, VALUES, TABLE) y devuelve el texto sin `;` final. */
-export function validarSoloSelect(texto: string, vistasConocidas: readonly string[]): ResultadoDeValidacion {
+/**
+ * Acepta un solo SELECT (o WITH … SELECT, VALUES, TABLE) y devuelve el texto sin `;` final y cuáles de `conocidas`
+ * (nombres con su esquema, como `mcp_tablas.deals`) nombra.
+ */
+export function validarSoloSelect(texto: string, conocidas: readonly string[]): ResultadoDeValidacion {
   const entrada = texto.trim();
   if (!entrada) return rechazo("sql_vacio", "Escribe una consulta SELECT.");
-  const { palabras, puntoYComa, limpio, abierto } = recorrer(entrada);
+  const { palabras, puntoYComa, limpio, abierto, parentesis } = recorrer(entrada);
   if (abierto) return rechazo("sql_sin_cerrar", `La consulta tiene ${abierto}.`);
+  if (parentesis) {
+    return rechazo("sql_parentesis", parentesis === "sobra"
+      ? "La consulta cierra un paréntesis que no abrió: revisa los «)»."
+      : "La consulta abre un paréntesis que no cierra: revisa los «(».");
+  }
   const sinFinal = limpio.replace(/[\s;]+$/u, "");
   if (puntoYComa !== -1 && puntoYComa < sinFinal.length) {
     return rechazo("sql_varias_consultas", "Solo se permite una consulta por llamada: quita el «;» del medio y envía un solo SELECT.");
@@ -138,13 +154,18 @@ export function validarSoloSelect(texto: string, vistasConocidas: readonly strin
       return rechazo("sql_funcion_prohibida", `No se permite usar «${palabra}»: la herramienta fija sola el alcance y no permite leer ajustes ni archivos.`);
     }
     if (ESQUEMAS_AJENOS.has(palabra)) {
-      return rechazo("sql_esquema_ajeno", `Solo existen las vistas del esquema mcp_lectura (no «${palabra}»). Llama definiciones_de_metricas para ver sus columnas.`);
+      return rechazo("sql_esquema_ajeno", `Solo existen las vistas de los esquemas mcp_lectura y mcp_tablas (no «${palabra}»). Llama definiciones_de_metricas para ver sus columnas.`);
     }
   }
   const primera = palabras[0]?.texto;
   if (!primera || !INICIOS_VALIDOS.has(primera)) {
     return rechazo("sql_no_es_select", "Solo se permite leer: la consulta debe empezar con SELECT (o WITH … SELECT). Para cambiar datos usa preparar_accion.");
   }
-  const vistas = vistasConocidas.filter((vista) => new RegExp(`(?:^|[^A-Za-z0-9_])(?:mcp_lectura\\s*\\.\\s*)?${vista}(?![A-Za-z0-9_])`, "i").test(sinFinal.replace(/'(?:[^']|'')*'/g, " ")));
-  return { ok: true, sql: sinFinal, vistas };
+  const sinCadenas = sinFinal.replace(/'(?:[^']|'')*'/g, " ");
+  const usadas = conocidas.filter((nombre) => {
+    const [esquema, vista] = nombre.split(".");
+    // Con o sin comillas dobles: `mcp_tablas.deals` y `"mcp_tablas"."deals"` nombran lo mismo.
+    return new RegExp(`(?:^|[^A-Za-z0-9_"])"?${esquema}"?\\s*\\.\\s*"?${vista}"?(?![A-Za-z0-9_])`, "i").test(sinCadenas);
+  });
+  return { ok: true, sql: sinFinal, usadas };
 }

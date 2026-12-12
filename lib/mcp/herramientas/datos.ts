@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { programasVisibles } from "@/lib/auth/alcance";
-import { puedeConsultarDatos, veEquipoComercial } from "@/lib/auth/roles";
+import { capacidadesDeLectura } from "@/lib/auth/lectura";
+import { operativosEntre } from "@/lib/auth/operacion";
+import { puedeConsultarDatos } from "@/lib/auth/roles";
 import { comoLoPide } from "@/lib/mcp/cobertura";
 import { salidaDeConsultarDatos, salidaDeDefiniciones } from "@/lib/mcp/salidas/datos";
 import { fichaDe, REGISTRO, type AnclaDeFecha, type ClaveRegistrada } from "@/lib/metricas/registro";
@@ -12,13 +14,14 @@ import {
   type TipoDeColumna,
   type VistaDeLectura,
 } from "@/lib/queries/mcp-lectura/catalogo";
-import { consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO } from "@/lib/queries/mcp-lectura/consultar";
+import { BYTES_MAXIMOS, consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO } from "@/lib/queries/mcp-lectura/consultar";
+import { describirTabla, TABLAS_DE_LECTURA, tablasQueLee } from "@/lib/queries/mcp-lectura/tablas";
 import { nombreDeConcepto } from "@/lib/vocabulario-metricas";
 import { campoPrograma, DESCRIPCION_DEL_PROGRAMA, programaVisible } from "./programa";
-import type { Herramienta } from "./tipos";
+import type { ContextoMcp, Herramienta } from "./tipos";
 
 const entradaDatos = z.object({
-  sql: z.string().min(1).max(8_000).describe("Un solo SELECT sobre las vistas del esquema mcp_lectura."),
+  sql: z.string().min(1).max(8_000).describe("Un solo SELECT sobre las vistas de los esquemas mcp_lectura y mcp_tablas."),
   programa: campoPrograma.optional().describe(`${DESCRIPCION_DEL_PROGRAMA} Acota la consulta a ese programa; sin él, ves todos los que te tocan.`),
   limite: z.number().int().min(1).max(FILAS_MAXIMAS).default(FILAS_POR_DEFECTO).describe("Tope de filas devueltas."),
 }).strict();
@@ -45,13 +48,29 @@ const ANCLAS_EN_PALABRAS = {
   sin_fecha: "no se ubica en un periodo",
 } as const satisfies Record<AnclaDeFecha, string>;
 
+/** Quién lee y dónde: los programas que ve, los que opera y sus capacidades, como en la app. */
+async function lectorDeLaSesion(contexto: ContextoMcp, programa?: string) {
+  const visibles = programa
+    ? [await programaVisible(contexto, programa)]
+    : await programasVisibles(contexto.session.user.id, contexto.rol, contexto.db);
+  const { user } = contexto.session;
+  const actor = { userId: user.id, rol: contexto.rol, operaComoCloser: user.operaComoCloser };
+  const operados = await operativosEntre(contexto.db, actor, visibles);
+  return {
+    programaIds: visibles.map((visible) => visible.id),
+    persona: user.id,
+    ...capacidadesDeLectura({ ...actor, alcanceLimitado: user.alcanceLimitado ?? false, operaEn: operados.map((operado) => operado.id) }),
+  };
+}
+
 export const consultarDatosMcp: Herramienta<typeof entradaDatos> = {
   nombre: "consultar_datos",
   titulo: "Consultar datos",
   descripcion:
     "Úsala cuando ninguna otra herramienta responda la pregunta y necesites explorar los datos con un SELECT (cruces, listas largas, hipótesis). " +
     "Si la pregunta es una métrica registrada del Hub (ventas, citas, caja, tasas), usa consultar_metrica o resumen_del_hub: esas son las cifras oficiales. " +
-    "Lee solo las vistas de mcp_lectura que describe definiciones_de_metricas, devuelve filas con tope y dice cómo se calculó; el resultado no es una cifra del Hub.",
+    "Lee solo las vistas de mcp_lectura (hechos con su definición) y mcp_tablas (cada tabla tal cual) que describe definiciones_de_metricas, " +
+    "en las filas que tu rol ve en la app; devuelve filas con tope y dice cómo se calculó; el resultado no es una cifra del Hub.",
   entrada: entradaDatos,
   salida: salidaDeConsultarDatos,
   puede: (contexto) => puedeConsultarDatos(contexto.rol) && Boolean(contexto.conexionDeLectura),
@@ -59,31 +78,30 @@ export const consultarDatosMcp: Herramienta<typeof entradaDatos> = {
   async ejecutar(contexto, pedido) {
     const conexion = contexto.conexionDeLectura;
     if (!conexion) throw new Error("consultar_datos se ejecutó sin conexión de lectura.");
-    const visibles = pedido.programa
-      ? [await programaVisible(contexto, pedido.programa)]
-      : await programasVisibles(contexto.session.user.id, contexto.rol, contexto.db);
-    const resultado = await consultarDatos(conexion, {
-      sql: pedido.sql,
-      programaIds: visibles.map((programa) => programa.id),
-      veEquipo: veEquipoComercial(contexto.rol),
-      limite: pedido.limite,
-    });
-    const comoSeCalculo = resultado.vistas.length === 0
-      ? "Consulta exploratoria sobre las vistas de lectura."
-      : resultado.vistas.map((vista) => {
+    const resultado = await consultarDatos(conexion, { ...(await lectorDeLaSesion(contexto, pedido.programa)), sql: pedido.sql, limite: pedido.limite });
+    const partes = [
+      ...resultado.vistas.map((vista) => {
         const { cuenta, fecha } = CATALOGO_DE_VISTAS[vista];
         return `${vista}: ${cuenta} Se ubica por: ${fecha}`;
-      }).join(" ");
+      }),
+      ...resultado.tablas.map((tabla) => `tabla ${tabla}: sus filas tal cual. ${describirTabla(tabla).vigencia}`),
+    ];
+    const comoSeCalculo = partes.length === 0 ? "Consulta exploratoria sobre las vistas de lectura." : partes.join(" ");
     const relacionadas = [...new Map(resultado.vistas.flatMap(metricasDeLaVista).map((m) => [m.clave, { clave: m.clave, nombre: m.nombre }])).values()];
-    const texto = `${resultado.filas.length} filas${resultado.truncado ? ` (hay más: tope de ${resultado.limite})` : ""}. ${comoSeCalculo} No es una cifra del Hub.`;
+    const corte = resultado.truncadoPor === "filas"
+      ? ` (hay más: tope de ${resultado.limite} filas)`
+      : resultado.truncadoPor === "bytes" ? ` (hay más: tope de ${BYTES_MAXIMOS / 1_000_000} MB; pide menos columnas o menos filas)` : "";
+    const texto = `${resultado.filas.length} filas${corte}. ${comoSeCalculo} No es una cifra del Hub.`;
     return {
       texto,
       estructurado: {
         columnas: resultado.columnas,
         filas: resultado.filas,
         truncado: resultado.truncado,
+        truncado_por: resultado.truncadoPor,
         limite: resultado.limite,
         vistas_usadas: resultado.vistas,
+        tablas_usadas: resultado.tablas,
         como_se_calculo: comoSeCalculo,
         es_cifra_del_hub: false,
         metricas_del_hub_relacionadas: relacionadas,
@@ -93,15 +111,16 @@ export const consultarDatosMcp: Herramienta<typeof entradaDatos> = {
 };
 
 const entradaDefiniciones = z.object({
-  vista: z.enum(VISTAS_DE_LECTURA).optional().describe("Una vista concreta, con sus columnas y la fórmula de sus métricas; sin ella llega el índice de todas."),
+  vista: z.enum(VISTAS_DE_LECTURA).optional().describe("Una vista de hechos, con sus columnas y la fórmula de sus métricas; sin ella ni tabla llega el índice de todas."),
+  tabla: z.enum(TABLAS_DE_LECTURA).optional().describe("Una tabla de mcp_tablas, con quién lee qué filas y sus columnas."),
 }).strict();
 
 export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> = {
   nombre: "definiciones_de_metricas",
   titulo: "Definiciones de métricas",
   descripcion:
-    "Úsala cuando vayas a usar consultar_datos y necesites saber qué vistas y columnas existen, qué cuenta cada una y con qué fecha, y qué métricas oficiales del Hub salen de ellas. " +
-    "Sin argumentos devuelve el índice de vistas y métricas; con `vista`, sus columnas y cómo se pide cada métrica. No consulta datos del negocio.",
+    "Úsala cuando vayas a usar consultar_datos y necesites saber qué vistas y tablas existen, qué cuenta cada una y con qué fecha, y qué métricas oficiales del Hub salen de ellas. " +
+    "Sin argumentos devuelve el índice de vistas, métricas y tablas; con `vista`, sus columnas y cómo se pide cada métrica; con `tabla`, sus columnas. No consulta datos del negocio.",
   entrada: entradaDefiniciones,
   salida: salidaDeDefiniciones,
   puede: (contexto) => puedeConsultarDatos(contexto.rol),
@@ -110,7 +129,7 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
     // Importación diferida: index registra esta herramienta y una importación estática crearía un ciclo.
     const { herramientasPara } = await import("./index");
     const quien = { rol: contexto.rol, herramientas: new Set(herramientasPara(contexto).map((herramienta) => herramienta.nombre)) };
-    const nombres = pedido.vista ? [pedido.vista] : [...VISTAS_DE_LECTURA];
+    const nombres = pedido.vista ? [pedido.vista] : pedido.tabla ? [] : [...VISTAS_DE_LECTURA];
     const vistas = nombres.map((nombre) => {
       const definicion = CATALOGO_DE_VISTAS[nombre];
       const base = { nombre, fila: definicion.fila, cuenta: definicion.cuenta, fecha: definicion.fecha, vigencia: definicion.vigencia };
@@ -137,16 +156,21 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
         })),
       };
     });
+    const tablas = pedido.tabla
+      ? [describirTabla(pedido.tabla)]
+      : pedido.vista ? [] : tablasQueLee(await lectorDeLaSesion(contexto)).map((tabla) => ({ nombre: tabla, lee: describirTabla(tabla).lee }));
     const disponible = Boolean(contexto.conexionDeLectura);
     return {
       texto: [
         pedido.vista
           ? `La vista ${pedido.vista}, con sus columnas y sus métricas.`
-          : `${vistas.length} vistas, en índice: pide \`vista\` para ver las columnas de una y cómo se pide cada una de sus métricas.`,
+          : pedido.tabla
+            ? `La tabla ${pedido.tabla} (mcp_tablas.${pedido.tabla}), con quién lee qué filas y sus columnas.`
+            : `${vistas.length} vistas y las ${tablas.length} tablas de las que tu rol lee filas, en índice: pide \`vista\` o \`tabla\` para ver sus columnas.`,
         ...(disponible ? [] : ["consultar_datos no está habilitada en este servidor: falta su conexión de lectura."]),
         "La cifra oficial de una métrica la da la herramienta de su `consultar_con`.",
       ].join(" "),
-      estructurado: { consultar_datos_disponible: disponible, reglas: [...REGLAS_DE_LECTURA], vistas },
+      estructurado: { consultar_datos_disponible: disponible, reglas: [...REGLAS_DE_LECTURA], vistas, tablas },
     };
   },
 };

@@ -7,14 +7,16 @@ import {
   submissions, users, usuariosProgramasAlcance,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { ROLES } from "@/lib/auth/roles";
 import { areaSql, canalSql, cuentaSql } from "@/lib/atribucion/canal-sql";
 import { codigoDeFallaDeApp } from "@/lib/mcp/bitacora";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { consultarDatosMcp, definicionesDeMetricasMcp } from "@/lib/mcp/herramientas/datos";
 import { CATALOGO_DE_VISTAS, VISTAS_DE_LECTURA, type VistaDeLectura } from "@/lib/queries/mcp-lectura/catalogo";
-import { consultarDatos, ejecutarAcotado } from "@/lib/queries/mcp-lectura/consultar";
+import { BYTES_MAXIMOS, consultarDatos, ejecutarAcotado } from "@/lib/queries/mcp-lectura/consultar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
+import { lectorDePrueba } from "./helpers/lector-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { ejecutarHerramienta, HERRAMIENTAS } from "@/lib/mcp/herramientas";
@@ -138,7 +140,7 @@ async function leer(consulta: string, opciones: { programas?: string[]; veEquipo
   return (await consultarDatos(conexion(), {
     sql: consulta,
     programaIds: opciones.programas ?? [programaA],
-    veEquipo: opciones.veEquipo ?? true,
+    ...lectorDePrueba(opciones.veEquipo === false ? "paid_trafficker" : "gerente"),
     limite: opciones.limite ?? 1000,
   })).filas;
 }
@@ -301,7 +303,7 @@ describe("alcance", () => {
 });
 
 describe("la base rechaza lo que la validación previa no vio", () => {
-  const acotado = (texto: string, limite = 10) => ejecutarAcotado(conexion(), { sql: texto, programaIds: [programaA], veEquipo: true, limite });
+  const acotado = (texto: string, limite = 10) => ejecutarAcotado(conexion(), { sql: texto, programaIds: [programaA], ...lectorDePrueba("gerente"), limite });
 
   it("sin acceso a las tablas de la app ni a la de alcance", async () => {
     await expect(acotado("select * from public.deals")).rejects.toMatchObject({ code: "42501" });
@@ -316,9 +318,23 @@ describe("la base rechaza lo que la validación previa no vio", () => {
   });
 
   it("el alcance no se puede fijar dos veces ni forjar desde el SQL del agente", async () => {
-    await expect(acotado(`select mcp_lectura.fijar_alcance(array['${programaB}']::uuid[], true)`)).rejects.toMatchObject({ code: "42501" });
+    await expect(acotado(`select mcp_lectura.fijar_alcance(array['${programaB}']::uuid[], null, array['acceso_total'])`)).rejects.toMatchObject({ code: "42501" });
     const pedido = acotado(`select count(*) from mcp_lectura.deals where programa = 'lectura-b'`);
     expect((await pedido).filas).toEqual([[0]]);
+  });
+
+  // Falla si un «)» de más saca la consulta del envoltorio y escapa del tope de filas o del de bytes.
+  it("un paréntesis de más no saca la consulta de los topes", async () => {
+    const escapes = [
+      "select * from mcp_tablas.calls) as q) as c window w as (partition by c.id)), basura as (select * from (select * from (select 1",
+      "select g from generate_series(1, 50) g) as q) as c window w as (partition by c.g)), basura as (select * from (select * from (select 1",
+      "select g from generate_series(1, 50) g), otra as (select 1",
+      "select g from generate_series(1, 50) g) select g from generate_series(1, 50) g --",
+    ];
+    for (const texto of escapes) {
+      const resultado = await acotado(texto, 1).catch((error: unknown) => error);
+      if (!(resultado instanceof Error)) expect((resultado as { filas: unknown[] }).filas.length, texto).toBeLessThanOrEqual(2);
+    }
   });
 });
 
@@ -333,7 +349,7 @@ describe("la causa de un rechazo de consultar_datos", () => {
       ["select (select unnest(array[1, 2])) as marca_sql", "sql_21000"],
     ];
     for (const [consulta, causa] of casos) {
-      const error = await consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], veEquipo: true }).catch((e: unknown) => e);
+      const error = await consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], ...lectorDePrueba("gerente") }).catch((e: unknown) => e);
       expect(error).toMatchObject({ causa });
       const { status, causa: guardada } = error as { status: number; causa?: string };
       expect(codigoDeFallaDeApp(status, guardada)).toBe(`APP_${status}:${causa}`);
@@ -348,15 +364,11 @@ describe("consultar_datos (herramienta)", () => {
     db, session: sesion(userId, rol), rol, tokenId: crypto.randomUUID(), escritura: false, conexionDeLectura: conLectura ? conexion() : null,
   });
 
-  it("solo gerente, paid trafficker y developer la ven, y solo con conexión de lectura", () => {
-    expect(consultarDatosMcp.puede(contexto(gerenteId, "gerente"))).toBe(true);
-    expect(consultarDatosMcp.puede(contexto(paidId, "paid_trafficker"))).toBe(true);
-    expect(consultarDatosMcp.puede(contexto(gerenteId, "developer"))).toBe(true);
-    expect(consultarDatosMcp.puede(contexto(closerId, "closer"))).toBe(false);
-    expect(consultarDatosMcp.puede(contexto(closerId, "customer_success"))).toBe(false);
+  it("todo rol la ve, y solo con conexión de lectura", () => {
+    for (const rol of ROLES) expect(consultarDatosMcp.puede(contexto(closerId, rol)), rol).toBe(true);
     expect(consultarDatosMcp.puede(contexto(gerenteId, "gerente", false))).toBe(false);
     expect(definicionesDeMetricasMcp.puede(contexto(gerenteId, "gerente", false))).toBe(true);
-    expect(definicionesDeMetricasMcp.puede(contexto(closerId, "closer"))).toBe(false);
+    expect(consultarDatosMcp.puede(contexto(closerId, null))).toBe(false);
   });
 
   it("devuelve filas, columnas, la fórmula en palabras y dice que no es una cifra del Hub", async () => {
@@ -380,8 +392,23 @@ describe("consultar_datos (herramienta)", () => {
 
   it("el tope de filas marca truncado", async () => {
     const r = await ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: "select id_del_envio from mcp_lectura.envios", limite: 2 }));
-    expect(r.estructurado).toMatchObject({ truncado: true, limite: 2 });
+    expect(r.estructurado).toMatchObject({ truncado: true, truncado_por: "filas", limite: 2 });
     expect(r.estructurado.filas).toHaveLength(2);
+  });
+
+  // Falla si una fila enorme (raw, respuestas, repeat) llega entera a Node, o si el tope de bytes corta lo que cabe.
+  it("el tope de bytes lo pone la base: lo que no cabe no llega y la respuesta dice por qué", async () => {
+    const pedir = (consulta: string) => consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], ...lectorDePrueba("gerente") });
+    const grande = await pedir(`select repeat('x', ${BYTES_MAXIMOS + 1}) as grande`);
+    expect(grande).toMatchObject({ filas: [], truncado: true, truncadoPor: "bytes" });
+    expect(grande.columnas.map((c) => c.nombre)).toEqual(["grande"]);
+    const parcial = await pedir(`select g, repeat('x', ${Math.floor(BYTES_MAXIMOS * 0.3)}) as relleno from generate_series(1, 10) g order by g`);
+    expect(parcial.filas.map((f) => f.g)).toEqual([1, 2, 3]);
+    expect(parcial.truncadoPor).toBe("bytes");
+    const chica = await pedir("select 'x' as chica");
+    expect(chica).toMatchObject({ filas: [{ chica: "x" }], truncado: false, truncadoPor: null });
+    const vacia = await pedir("select 1 as n where false");
+    expect(vacia).toMatchObject({ filas: [], truncado: false, truncadoPor: null });
   });
 
   it.each([
@@ -399,6 +426,10 @@ describe("consultar_datos (herramienta)", () => {
     ["FOR UPDATE", "select 1 as set from mcp_lectura.deals for update", /UPDATE/],
     ["otra sentencia tras un alias", "select 1 as set; set role postgres", /una consulta por llamada/],
     ["una función prohibida como alias", "select 1 as set_config", /set_config/],
+    ["un paréntesis de más que escapa del envoltorio",
+      "select * from mcp_tablas.calls) as q) as c window w as (partition by c.id)), basura as (select * from (select * from (select 1", /paréntesis/],
+    ["un paréntesis de más", "select 1)", /paréntesis que no abrió/],
+    ["un paréntesis sin cerrar", "select (1", /paréntesis que no cierra/],
   ])("rechaza %s con un mensaje útil", async (_nombre, consulta, mensaje) => {
     await expect(ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: consulta }))).rejects.toThrow(mensaje);
   });
@@ -413,6 +444,36 @@ describe("consultar_datos (herramienta)", () => {
     expect(ok).toEqual([{ a: 1 }]);
     await expect(leer("select 1 /* ; */ ; select 2")).rejects.toThrow(/una consulta por llamada/);
     expect(await leer("select ';' as texto")).toEqual([{ texto: ";" }]);
+  });
+
+  it("un paréntesis en una cadena, entre comillas, en un comentario o en un bloque $$ no cuenta", async () => {
+    expect(await leer('select \')\' as a, 1 as ")", $$($$ as b /* ) */ -- )\n')).toEqual([{ a: ")", ")": 1, b: "(" }]);
+  });
+
+  // Falla si una columna de la persona con el nombre de la fila o de una columna del envoltorio cambia lo que mide el tope de bytes.
+  it("ningún nombre de columna de la persona cambia el tope de bytes", async () => {
+    const pedir = (alias: string) => consultarDatos(conexion(), {
+      sql: `select repeat('x', ${BYTES_MAXIMOS + 1}) as grande, 1 as "${alias}"`, programaIds: [programaA], ...lectorDePrueba("gerente"),
+    });
+    expect(await pedir("c")).toMatchObject({ filas: [], truncadoPor: "bytes" });
+    for (const alias of ["_mcp_bytes", "_mcp_cortado", "_mcp_fila"]) {
+      const resultado = await pedir(alias).catch((error: unknown) => error);
+      if (!(resultado instanceof Error)) expect(resultado, alias).toMatchObject({ filas: [], truncadoPor: "bytes" });
+    }
+  });
+
+  it("un bloque $etiqueta$ con dígitos es una cadena", async () => {
+    expect(await leer("select $q1$)$q1$ as a, $q1$($q1$ as b")).toEqual([{ a: ")", b: "(" }]);
+  });
+
+  // Falla si la respuesta dice «bytes» cuando las `limite` filas cupieron y solo la de sobra pasó del tope.
+  it("la fila de sobra que no cabe es un corte por filas", async () => {
+    const r = await consultarDatos(conexion(), {
+      sql: `select g, case when g = 3 then repeat('x', ${BYTES_MAXIMOS}) else '' end as r from generate_series(1, 3) g order by g`,
+      programaIds: [programaA], ...lectorDePrueba("gerente"), limite: 2,
+    });
+    expect(r.filas.map((f) => f.g)).toEqual([1, 2]);
+    expect(r).toMatchObject({ truncado: true, truncadoPor: "filas" });
   });
 });
 
@@ -470,6 +531,20 @@ describe("definiciones_de_metricas", () => {
     };
     expect(comoLoPide("ventas", quien("closer"))).toMatchObject({ herramienta: "mis_cifras", campo: "cifras.ventas.valor" });
     expect(comoLoPide("no_asistio", quien("paid_trafficker")).herramienta).toBeNull();
+  });
+
+  // Falla si el índice ofrece a alguien una tabla de la que su rol nunca lee una fila.
+  it("el índice lista solo las tablas que el rol lee", async () => {
+    const tablasDe = async (userId: string, rol: ContextoMcp["rol"]) => {
+      const delRol = { ...contexto(), rol, session: { user: { id: userId, rol, operaComoCloser: false, alcanceLimitado: false } } as Session };
+      const { estructurado } = await ejecutarHerramienta(definicionesDeMetricasMcp, delRol, definicionesDeMetricasMcp.entrada.parse({}));
+      return (estructurado.tablas as Array<{ nombre: string }>).map((tabla) => tabla.nombre);
+    };
+    expect(await tablasDe(gerenteId, "gerente")).toEqual(expect.arrayContaining(["users", "deals", "deal_actividades"]));
+    const dePauta = await tablasDe(paidId, "paid_trafficker");
+    expect(dePauta).toEqual(expect.arrayContaining(["deals", "leads"]));
+    expect(dePauta).not.toContain("users");
+    expect(dePauta).not.toContain("deal_actividades");
   });
 
   it("filtra por vista y dice si consultar_datos no está habilitada", async () => {

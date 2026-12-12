@@ -33,7 +33,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 533 | [Deals carga por columna y monta solo lo visible](./533-deals-carga-por-columna.md) |
 | 538 | [El MCP tan libre como la base: el mapa y su prueba](./538-el-mcp-tan-libre-como-la-base.md) |
 | 541 | [Las consultas que más fallan responden a la primera](./541-errores-que-frenan-a-la-ia.md) |
-| 542 | [Leer todo con SQL, cada rol en lo suyo](./542-leer-todo-cada-rol-en-lo-suyo.md) |
 | 543 | [Lotes para cualquier acción, y deshacer el lote entero](./543-lotes-para-cualquier-accion.md) |
 | 544 | [`editar_registro`: una acción para las 72 columnas directas](./544-editar-registro.md) |
 | 546 | [Persona, comisión, setter y cita duplicada](./546-correcciones-que-hoy-no-hace-nadie.md) |
