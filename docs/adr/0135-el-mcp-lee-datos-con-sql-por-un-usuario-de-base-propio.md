@@ -17,8 +17,10 @@ Decisión de Mani en el grill del ticket 538. Manda sobre los puntos 4, 5, 6 y 7
 
 Cómo se construyó (ticket 542, migraciones 0187 y 0188):
 
-- **Capacidades, no roles, en la base.** `fijar_alcance(programas uuid[], persona uuid, capacidades text[])` guarda la persona y un
-  booleano por capacidad en `mcp_lectura.alcance`. Las capacidades (`CAPACIDADES_DE_LECTURA`, `lib/auth/lectura.ts`) salen cada una
+- **Capacidades, no roles, en la base.** `fijar_alcance(programas, persona, capacidades, solo_capacidad, solo_programa)` guarda la
+  persona y un booleano por capacidad y por programa en `mcp_lectura.alcance`. Las que una función central decide por programa
+  (`deals_propios`, `ficha_de_lead`, `personas`) llegan como pares capacidad y programa: quien opera solo por «Opera como closer»
+  las tiene donde opera (`operativosEntre`), no en todo su alcance. Las capacidades (`CAPACIDADES_DE_LECTURA`, `lib/auth/lectura.ts`) salen cada una
   de una función central de `lib/auth/roles.ts` o `lib/auth/alcance-deals.ts`; ninguna vista compara roles. Una capacidad desconocida
   se rechaza (22023) y un test exige que la tabla tenga exactamente esas columnas.
 - **Esquema propio `mcp_tablas`**, una vista `security_barrier` por tabla con la regla `lectura` de `lib/crm/columnas.ts` (obligatoria
@@ -31,13 +33,15 @@ Cómo se construyó (ticket 542, migraciones 0187 y 0188):
 - **Cada columna, a quien su pantalla la muestra.** En las tablas que leen pauta, customer success, closer o media, el registro
   declara por tipo la audiencia de cada columna (`AUDIENCIA`, `lib/crm/columnas.ts`): `equipo` (quién la escribió o qué dijo el
   equipo comercial: dueño, closer, notas, `raw` de Calendly, transcripciones, comprobantes) llega nula sin `veEquipoComercial`, como
-  la proyección de listas para pauta (ADR 0138); `programa` (comisión, cupos, Calendly, plantilla, umbrales) llega nula sin
-  `leePrograma`. Lo que el closer usa al trabajar (SKU, precio, enlaces de pago, Recursos, motivos) y lo que la persona respondió
+  la proyección de listas para pauta (ADR 0138), salvo en las filas propias (su deal, su cita); `programa` (cupos, Calendly,
+  plantilla, umbrales) llega nula sin `leePrograma`; `comision` pide además ver al equipo (`muestraComision`); `ficha` (la cédula)
+  llega nula sin `abreFichaDeLead` en ese programa. La bitácora esconde el valor de un campo con la audiencia de su columna. Lo que el closer usa al trabajar (SKU, precio, enlaces de pago, Recursos, motivos) y lo que la persona respondió
   en el formulario quedan a la vista. Una llave a `users` sin declarar rompe el generador.
 - **Comprobantes por su abono.** `archivos` se lee solo a través del abono que lo cita y con la regla de su deal sin el tablero:
   gerencia todos, el closer los de sus deals y los sin dueño, customer success los de sus students; pauta ninguno.
-- **Tope de bytes en la base.** La consulta del agente se envuelve para que la base lea a lo sumo `tope + 1` filas, sume el tamaño
-  de cada una y devuelva solo las que caben en 1 MB (`BYTES_MAXIMOS`, junto a `FILAS_MAXIMAS`). La respuesta dice qué tope la
+- **Tope de bytes en la base.** La consulta del agente es el primer CTE y el SELECT exterior aplica los dos topes: la base lee a lo
+  sumo `tope + 1` filas, suma el tamaño de cada una y devuelve solo las que caben en 1 MB (`BYTES_MAXIMOS`, junto a
+  `FILAS_MAXIMAS`). La validación rechaza paréntesis sin pareja, pero el envoltorio no depende de ella. La respuesta dice qué tope la
   cortó (`truncado_por`: `filas` o `bytes`). Una sola fila de `raw` o `respuestas` ya no llega entera a Node.
 - **Vigencia:** `mcp_tablas` trae lo anulado con su `anulado_en`; las reglas de lectura piden filtrarlo. Las vistas de hechos siguen
   excluyéndolo.

@@ -66,7 +66,7 @@ las que el nombre sugiere:
   la cita o el abono de otro closer no se abren por esta vía.
 
 ## Hecho
-- Capacidades de lectura derivadas de las funciones de rol (`lib/auth/lectura.ts`); `fijar_alcance` de tres argumentos (0187). Las
+- Capacidades de lectura derivadas de las funciones de rol (`lib/auth/lectura.ts`); `fijar_alcance` de cinco argumentos (0187). Las
   vistas de hechos filtran con ellas.
 - Regla `lectura` por tabla en `lib/crm/columnas.ts`; 72 vistas en `mcp_tablas` generadas por `lib/queries/mcp-lectura/tablas.ts` (0188,
   `npm run mcp:tablas`). `consultar_datos` y `definiciones_de_metricas` abiertas a todo rol, con la descripción de cada tabla.
@@ -80,6 +80,10 @@ las que el nombre sugiere:
   comparadas en el test), sin `coalesce` donde el programa es obligatorio, bitácora por ramas `UNION ALL`, transcripciones sin la
   rama de sueltas, `tipos_pieza` para media, vigencia declarada, nombres entre comillas reconocidos, 0187 idempotente, y la prueba
   de Postgres real que siembra B en 36 tablas y nombra las que no (`SIN_SIEMBRA`).
+- Ronda de revisión 2: la vista `programas` aplica (alias doble), los topes van en el SELECT exterior y la validación cuenta
+  paréntesis, «Opera como closer» abre la operación solo donde opera (capacidades por programa en `fijar_alcance`), audiencias
+  `comision` y `ficha` (cédula), filas propias con su equipo a la vista, bitácora con la audiencia de cada campo, camino nulo al
+  programa solo en catálogos y contenido, corte por filas cuando solo sobra la fila de más, e índice de tablas por rol.
 
 ## Falta
 - **Aplicar 0187 y 0188** antes del deploy (las aplica la sesión padre con el OK de Mani) y ver el CI en verde: las pruebas solo corren ahí.
