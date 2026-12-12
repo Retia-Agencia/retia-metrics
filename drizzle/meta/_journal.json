@@ -1303,6 +1303,13 @@
       "when": 1796944565827,
       "tag": "0185_evento_meta_atendido_294",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1797017858199,
+      "tag": "0186_area_revisa_el_medio_primero_550",
+      "breakpoints": true
     }
   ]
 }

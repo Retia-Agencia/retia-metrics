@@ -21,7 +21,7 @@ deals, las llamadas, los pagos y la plata cobrada, con las métricas calculándo
 
 ## Requisitos
 
-- Node 20 o superior. El gestor de paquetes es **npm**.
+- Node 24. El gestor de paquetes es **npm**.
 - Una base PostgreSQL en [Supabase](https://supabase.com) (ADR 0047).
 - Credenciales de Google OAuth.
 

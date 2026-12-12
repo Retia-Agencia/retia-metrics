@@ -1,5 +1,12 @@
+import type { Rol } from "@/lib/auth/roles";
+import { ETAPAS_EN_ORDEN } from "@/lib/deals/etapas";
+import { ESCALONES } from "@/lib/escalones";
 import type { ACCIONES } from "@/lib/mcp/acciones";
-import type { ClaveRegistrada } from "@/lib/metricas/registro";
+import { fichaDe, type ClaveRegistrada } from "@/lib/metricas/registro";
+import { BUCKETS_DE_ANTIGUEDAD } from "@/lib/queries/embudo-con-filas";
+import { PASOS_DE_CONVERSION } from "@/lib/queries/embudo-etapas";
+import type { ClavePautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
+import { capacidadParaMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import type { ClaveDeConcepto } from "@/lib/vocabulario-metricas";
 
 type ClaveDeAccionMcp = (typeof ACCIONES)[number]["clave"];
@@ -207,18 +214,18 @@ export const ACCIONES_SIN_PAR_EN_LA_APP = {
 export const TOPE_DE_PENDIENTES_DEL_MCP = 0;
 
 type RazonSinLista =
-  | `Se pide por consultar_hechos: ${string}`
+  | `Se pide por ${"consultar_hechos" | "consultar_metrica" | "pauta_roas"}: ${string}`
   | `Cifra de resumen_del_hub: ${string}`
   | `Pendiente en el MCP: ${string}`;
 
 /** Conceptos que no abren filas propias, con la ruta de consulta que conserva su definición canónica. */
 export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
-  cupos_vendidos: "Se pide por consultar_hechos: son las ventas del día agrupadas por fecha.",
+  cupos_vendidos: "Cifra de resumen_del_hub: son las ventas de hoy.",
   llevamos: "Cifra de resumen_del_hub: es el acumulado del periodo, no otro conjunto de filas.",
   recaudado: "Cifra de resumen_del_hub: acompaña a las ventas elegidas y no tiene filas distintas.",
   por_cobrar: "Cifra de resumen_del_hub: es vendido menos recaudado para las mismas ventas.",
   comision: "Cifra de resumen_del_hub: es un porcentaje sobre lo vendido, no una población aparte.",
-  citas_del_dia: "Se pide por consultar_hechos: son las citas agrupadas por el día de la cita.",
+  citas_del_dia: "Cifra de resumen_del_hub: son las citas de hoy.",
   show_sin_confirmar: "Cifra de resumen_del_hub: es una tasa del grupo de citas y comparte sus filas.",
   cita_a_venta: "Cifra de resumen_del_hub: es una tasa del grupo de citas y comparte sus filas.",
   meta: "Cifra de resumen_del_hub: es el objetivo declarado de la cohorte, no filas operativas.",
@@ -235,7 +242,7 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   proyeccion: "Cifra de resumen_del_hub: proyecta el cierre a partir del ritmo medido.",
   leads_que_hacen_falta: "Cifra de resumen_del_hub: deriva la necesidad diaria de las tasas y el objetivo.",
   cupos_con_caja: "Se pide por consultar_hechos: son ventas relacionadas con sus abonos vigentes.",
-  escalera_sin_resultado: "Se pide por consultar_hechos: es una marca de los deals de la escalera.",
+  escalera_sin_resultado: "Se pide por consultar_metrica: es una marca de los deals de la escalera, que se abre con su propio filtro.",
   descuento_promedio: "Cifra de resumen_del_hub: promedia el descuento de las ventas, sin filas propias.",
   descuento_promedio_porcentaje: "Cifra de resumen_del_hub: expresa el mismo descuento como porcentaje.",
   dias_cita_a_pago: "Cifra de resumen_del_hub: devuelve las medianas de pago rápido y pago después de la escalera de Comercial.",
@@ -246,11 +253,11 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   agendas_req: "Cifra de resumen_del_hub: deriva las agendas necesarias del objetivo y las tasas.",
   inversion_req: "Cifra de resumen_del_hub: deriva la inversión diaria de agendas y costo por agenda.",
   roas_proy: "Cifra de resumen_del_hub: proyecta el ROAS cuando terminen las citas pendientes.",
-  envios_sin_id: "Se pide por consultar_hechos: son envíos de pauta sin anuncio identificado.",
+  envios_sin_id: "Se pide por pauta_roas: son los envíos de pauta cuyo origen no llega hasta el anuncio.",
   registros_sin_utm: "Se pide por consultar_hechos: son envíos agrupables por la categoría sin origen.",
-  ventas_sin_anuncio: "Se pide por consultar_hechos: son ventas atribuibles a envíos sin anuncio identificado.",
-  embudo: "Se pide por consultar_hechos: cuenta envíos por el paso alcanzado en el formulario.",
-  inversion: "Se pide por consultar_hechos: es gasto de pauta agrupado por periodo.",
+  ventas_sin_anuncio: "Se pide por pauta_roas: son las ventas de los niveles que no tienen anuncio identificado.",
+  embudo: "Pendiente en el MCP: ninguna herramienta cuenta las personas por paso del formulario.",
+  inversion: "Cifra de resumen_del_hub: suma el gasto de todas las cuentas de Meta, sin personas que listar.",
   inversion_planeada: "Cifra de resumen_del_hub: suma el plan diario que Pauta cargó por cuenta, sin personas que listar.",
   diferencia_plan: "Cifra de resumen_del_hub: resta la inversión planeada a la inversión real del mismo periodo.",
   costo_agenda_crm: "Cifra de resumen_del_hub: divide inversión entre agendas del CRM.",
@@ -268,7 +275,7 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
 } as const satisfies Partial<Record<ClaveDeConcepto, RazonSinLista>>;
 
 /**
- * Solo baja cuando un concepto obtiene una lista consultable propia.
+ * Solo baja cuando un concepto obtiene una lista consultable propia, o pasa a pendiente porque ninguna herramienta da su cifra.
  * 17-nov (411): 49 → 52 porque `dias_cita_a_pago`, `perdidos_por_motivo` y `ticket_perdido` pasaron de «Pendiente en el MCP»
  * a «Cifra de resumen_del_hub» (sin filas propias). El total de excepciones no creció (49 + 3 = 52); los pendientes bajaron de 3 a 0.
  * 18-nov (auditoría D-2): 52 → 54 por dos conceptos NUEVOS, `vendido_cohorte` y `ventas_cohorte`, el numerador del ROAS que la
@@ -279,42 +286,45 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
  * 8-dic (417): 51 → 53 por dos conceptos NUEVOS de la tabla de Pauta, `inversion_planeada` y `diferencia_plan` (dinero
  * que Pauta planea, sin personas): salen en el bloque `pauta` de resumen_del_hub, la misma lectura que la pantalla.
  */
-export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 53;
+export const TOPE_DE_CONCEPTOS_SIN_LISTA_DEL_MCP = 51;
 
-/** Solo baja cuando un concepto pendiente entra al MCP. */
-export const TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP = 0;
+/** Conceptos cuya cifra ninguna herramienta devuelve. Solo baja cuando uno entra al MCP. */
+export const TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP = 1;
 
-/** Ruta estable de cada concepto que resumen_del_hub ya devuelve en su salida estructurada. */
+/** Ruta estable de cada concepto que resumen_del_hub ya devuelve; `pauta` es la fila cuya clave es la del concepto. */
 export const CIFRAS_EN_EL_RESUMEN = {
+  cupos_vendidos: "cifras.ventas.valor",
+  citas_del_dia: "cifras.citas.valor",
   llevamos: "norte.cohorte.vendidos",
-  recaudado: "cifras.recaudado",
-  por_cobrar: "cifras.por_cobrar",
+  recaudado: "cifras.recaudado.valor",
+  por_cobrar: "cifras.por_cobrar.valor",
   comision: "cifras_derivadas.comision.total_usd",
-  cita_a_venta: "tasas.cita_a_venta",
-  show_sin_confirmar: "tasas.show_sin_confirmar",
+  cita_a_venta: "tasas.cita_a_venta.valor",
+  show_sin_confirmar: "tasas.show_sin_confirmar.valor",
   meta: "norte.cohorte.meta",
   objetivo_cohorte: "norte.cohorte.meta",
   objetivo_de_leads: "cifras_derivadas.leads.objetivo_por_dia",
-  dias_del_ritmo: "proyeccion.dias_del_ritmo",
-  citas_minimas: "proyeccion.citas_minimas",
+  dias_del_ritmo: "proyeccion.dias_del_ritmo.valor",
+  citas_minimas: "proyeccion.citas_minimas.valor",
   objetivo_mes: "norte.metas_del_mes.meta_cupos",
   objetivo_semana: "norte.metas_del_mes.objetivo_semana",
   esperado_a_hoy: "norte.cohorte.ventana.esperado",
   faltan: "norte.cohorte.faltan",
   por_dia_habil: "norte.metas_del_mes.por_dia_habil",
   objetivo_del_dia: "norte.cohorte.ventana.meta_dinamica",
-  proyeccion: "proyeccion.ventas",
-  leads_que_hacen_falta: "proyeccion.leads_que_hacen_falta",
+  proyeccion: "proyeccion.ventas.valor",
+  leads_que_hacen_falta: "proyeccion.leads_que_hacen_falta.valor",
   descuento_promedio: "cifras_derivadas.descuento.promedio_usd",
   descuento_promedio_porcentaje: "cifras_derivadas.descuento.promedio_porcentaje",
   dias_cita_a_pago: "dias_cita_a_pago",
   perdidos_por_motivo: "perdidos",
   ticket_perdido: "perdidos",
-  presupuesto: "proyeccion.presupuesto",
-  agendas_dia: "proyeccion.agendas_dia",
-  agendas_req: "proyeccion.agendas_req",
-  inversion_req: "proyeccion.inversion_req",
-  roas_proy: "proyeccion.roas_proy",
+  presupuesto: "proyeccion.presupuesto.valor",
+  agendas_dia: "proyeccion.agendas_dia.valor",
+  agendas_req: "proyeccion.agendas_req.valor",
+  inversion_req: "proyeccion.inversion_req.valor",
+  roas_proy: "proyeccion.roas_proy.valor",
+  inversion: "pauta",
   inversion_planeada: "pauta",
   diferencia_plan: "pauta",
   costo_agenda_crm: "pauta",
@@ -331,13 +341,139 @@ export const CIFRAS_EN_EL_RESUMEN = {
   frecuencia: "pauta",
 } as const satisfies Partial<Record<ClaveDeConcepto, string>>;
 
-export function viaDeConceptoSinLista(clave: ClaveRegistrada): "consultar_hechos" | "resumen_del_hub" | "pendiente" {
+type ConceptoEnLaTablaDePauta = { [C in keyof typeof CIFRAS_EN_EL_RESUMEN]: (typeof CIFRAS_EN_EL_RESUMEN)[C] extends "pauta" ? C : never }[keyof typeof CIFRAS_EN_EL_RESUMEN];
+
+const filaDePauta = (clave: ClavePautaSemanal) => `pauta[clave=${clave}].valor`;
+
+type ViaSinLista = "consultar_hechos" | "consultar_metrica" | "pauta_roas" | "resumen_del_hub" | "pendiente";
+
+export function viaDeConceptoSinLista(clave: ClaveRegistrada): ViaSinLista {
   const razon = (CONCEPTOS_SIN_LISTA_EN_EL_MCP as Partial<Record<ClaveRegistrada, RazonSinLista>>)[clave];
   if (!razon) throw new Error(`El concepto ${clave} no tiene vía de consulta registrada.`);
   if (razon.startsWith("Pendiente en el MCP")) return "pendiente";
-  return razon.startsWith("Se pide por consultar_hechos")
-    ? "consultar_hechos"
-    : "resumen_del_hub";
+  const pedida = /^Se pide por (\w+):/.exec(razon)?.[1] as ViaSinLista | undefined;
+  return pedida ?? "resumen_del_hub";
+}
+
+export interface PedidoDeConcepto {
+  /** Nula si ninguna herramienta devuelve la cifra a quien pregunta; `nota` dice por qué. */
+  herramienta: string | null;
+  /** Un juego de argumentos por consulta, además del programa y el periodo. */
+  argumentos: { metrica?: Metrica; [argumento: string]: unknown }[];
+  /** Dónde viene la cifra dentro de la respuesta. */
+  campo?: string;
+  /** Lo que hay que saber para leer la cifra bien: el filtro que falta escoger, qué se suma o de qué área es. */
+  nota?: string;
+}
+
+const delResumen = (campo: string, nota?: string): PedidoDeConcepto => ({ herramienta: "resumen_del_hub", argumentos: [], campo, ...(nota ? { nota } : {}) });
+const deTodasLasAreas = (clave: ClavePautaSemanal) => `Es de todas las áreas; solo lo de pauta, en ${filaDePauta(clave)}.`;
+
+/**
+ * Lo que la ficha del concepto no dice de su pedido. Un concepto con lista va aquí al resumen cuando su cifra oficial es la del
+ * resumen: el total de la lista cuenta sus filas, que en una tasa, en un monto o en un corte no es la cifra.
+ */
+const PEDIDOS_PROPIOS: Partial<Record<ClaveRegistrada, Partial<PedidoDeConcepto>>> = {
+  agendadas: delResumen(filaDePauta("agendas"), "Es solo lo de pauta; lo de todas las áreas, en consultar_metrica con agendas_creadas."),
+  citas: delResumen("cifras.citas.valor"),
+  citas_confirmadas: delResumen("cifras.citas_confirmadas.valor"),
+  shows: delResumen("cifras.shows.valor"),
+  asistencia: delResumen("tasas.asistencia.valor"),
+  cierre_de_ventas: delResumen("tasas.cierre_de_ventas.valor", "Es de todas las áreas."),
+  show_por_cita: delResumen("tasas.show_por_cita.valor", deTodasLasAreas("show_por_cita")),
+  ventas_sobre_llamadas: delResumen("tasas.ventas_sobre_llamadas.valor", deTodasLasAreas("ventas_sobre_llamadas")),
+  ventas_sobre_citas: delResumen("tasas.ventas_sobre_citas.valor", deTodasLasAreas("ventas_sobre_citas")),
+  ventas: delResumen("cifras.ventas.valor", deTodasLasAreas("ventas")),
+  skus_vendidos: delResumen("cifras.skus_vendidos.valor"),
+  vendido: delResumen("cifras.vendido.valor", deTodasLasAreas("facturacion")),
+  entro_a_caja: delResumen("entro_a_caja[].total", "Viene un total por moneda, sin convertir."),
+  leads: delResumen("cifras_derivadas.leads.total"),
+  ventas_cohorte: delResumen(filaDePauta("ventas_cohorte")),
+  cupos_vendidos: { argumentos: [{ periodo: "hoy" }] },
+  citas_del_dia: { argumentos: [{ periodo: "hoy" }] },
+  citas_canceladas: { argumentos: [{ metrica: "canceladas", periodo: "hoy" }] },
+  llevamos: { nota: "Es de la cohorte activa; lo del mes en curso, en norte.metas_del_mes.vendidos, y lo de otro periodo es Ventas de ese periodo." },
+  dias_cita_a_pago: { nota: "Son dos medianas: pago_rapido y pago_despues." },
+  perdidos_por_motivo: { nota: "Viene una fila por motivo, con sus `deals`." },
+  ticket_perdido: { nota: "Viene por motivo en `ticket_perdido_usd`: el total es la suma." },
+  registros: { nota: "Con `tipo` llegan los completos o los parciales aparte." },
+  ventas_por_escalon: { argumentos: ESCALONES.map((escalon) => ({ metrica: "escalera" as const, escalon })), nota: "Una consulta por escalón." },
+  conversion_por_etapa: {
+    argumentos: [{ metrica: "etapa_entraron" }, ...PASOS_DE_CONVERSION.map((etapa) => ({ metrica: "etapa_paso" as const, etapa }))],
+    nota: "Una consulta por paso; los que siguen en él o se perdieron ahí salen igual con etapa_siguen y etapa_perdidos.",
+  },
+  deals_abiertos: { argumentos: ETAPAS_EN_ORDEN.map((etapa) => ({ metrica: "etapa_abiertos" as const, etapa })), nota: "Una consulta por etapa; las cerradas dan cero." },
+  deals_sin_dueno: { argumentos: BUCKETS_DE_ANTIGUEDAD.map((antiguedad) => ({ metrica: "etapa_sin_dueno" as const, antiguedad })), nota: "Una consulta por tramo de días sin actividad." },
+  // La lista cuenta deals; la cifra son días, y ninguna herramienta los devuelve.
+  tiempo_en_etapa: { herramienta: null },
+  escalera_sin_resultado: { argumentos: [{ metrica: "escalera", escalon: "cita_sin_resultado" }], campo: "resumen.total" },
+  cupos_con_caja: {
+    argumentos: [{ hecho: "abono", tamano_de_pagina: 200 }], campo: "filas[].id_del_deal",
+    nota: "Cuenta cada deal una sola vez, en todas las páginas: `total` cuenta abonos.",
+  },
+  registros_sin_utm: {
+    argumentos: [{ hecho: "envio", filtros: { area: ["sin_utm"], tipo: ["completo"] } }], campo: "total",
+    nota: "Puede quedar por debajo del Hub: aquí un envío sin fuente ni medio cuyo id es de un anuncio de la pauta cuenta como Paid, y el Hub lo cuenta sin origen.",
+  },
+  envios_sin_id: { campo: "precision_del_origen", nota: "Es la suma de hasta_campana_o_conjunto y solo_pauta." },
+  ventas_sin_anuncio: {
+    argumentos: [{ nivel: "sin_anuncio" }, { nivel: "anuncio_sin_identificar" }],
+    campo: "ventas, y en la segunda consulta desglose.filas[].ventas",
+    nota: "Es la suma de las dos, la segunda en todas sus páginas; ahí `ventas` es el total de pauta.",
+  },
+};
+
+/** Con qué herramienta, argumentos y campo se obtiene la cifra oficial de un concepto, sin mirar quién la pide. */
+export function comoSePide(clave: ClaveRegistrada): PedidoDeConcepto {
+  const { listas } = fichaDe(clave);
+  const via = listas.length > 0 ? "consultar_metrica" : viaDeConceptoSinLista(clave);
+  const propio = PEDIDOS_PROPIOS[clave];
+  if (via === "pendiente" || propio?.herramienta === null) {
+    return { herramienta: null, argumentos: [], nota: "Todavía solo está disponible en la app; el MCP aún no devuelve esa cifra." };
+  }
+  const enElResumen = (CIFRAS_EN_EL_RESUMEN as Partial<Record<ClaveRegistrada, string>>)[clave];
+  const campo = listas.length > 0 ? "resumen.total" : enElResumen === "pauta" ? filaDePauta(clave as ConceptoEnLaTablaDePauta) : enElResumen;
+  return { herramienta: via, argumentos: listas.map((metrica) => ({ metrica })), ...(campo ? { campo } : {}), ...propio };
+}
+
+/** Los conceptos que mis_cifras devuelve a cada persona sobre su propio trabajo. */
+const CIFRAS_PROPIAS: Partial<Record<ClaveRegistrada, string>> = {
+  citas: "cifras.citas_agendadas.valor",
+  shows: "cifras.citas_realizadas.valor",
+  no_asistio: "cifras.no_shows.valor",
+  ventas: "cifras.ventas.valor",
+  citas_pendientes: "cifras.pendientes_de_resultado.valor",
+  entro_a_caja: "cifras.caja_recaudada[].total",
+  comision: "cifras.comision.total",
+  asistencia: "cifras.tasas.asistencia.valor",
+  show_sin_confirmar: "cifras.tasas.asistencia_sin_confirmar.valor",
+  cierre_de_ventas: "cifras.tasas.cierre_de_ventas.valor",
+};
+
+interface QuienPide {
+  rol: Rol | null;
+  /** Nombres de las herramientas que su conexión tiene. */
+  herramientas: ReadonlySet<string>;
+}
+
+const abreLista = (metrica: Metrica, { rol, herramientas }: QuienPide) =>
+  herramientas.has("consultar_metrica") && capacidadParaMetrica({ metrica, tieneOrigen: false })(rol);
+
+/** Las listas de consultar_metrica que abren las filas del concepto a quien pregunta. */
+export function listasAbiertas(clave: ClaveRegistrada, quien: QuienPide): Metrica[] {
+  return fichaDe(clave).listas.filter((metrica) => abreLista(metrica, quien));
+}
+
+/** `comoSePide` para quien pregunta: solo nombra una vía que su rol puede seguir, y si no la hay, la de sus propias cifras. */
+export function comoLoPide(clave: ClaveRegistrada, quien: QuienPide): PedidoDeConcepto {
+  const pedido = comoSePide(clave);
+  if (pedido.herramienta === null) return pedido;
+  if (quien.herramientas.has(pedido.herramienta) && pedido.argumentos.every(({ metrica }) => !metrica || abreLista(metrica, quien))) return pedido;
+  const propia = CIFRAS_PROPIAS[clave];
+  if (propia && quien.herramientas.has("mis_cifras")) {
+    return { herramienta: "mis_cifras", argumentos: [], campo: propia, nota: "Es solo lo tuyo, no lo de todo el programa." };
+  }
+  return { herramienta: null, argumentos: [], nota: "No está disponible con tu rol." };
 }
 
 type FichaAuditable = { listas: readonly string[] };

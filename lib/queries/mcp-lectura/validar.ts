@@ -32,7 +32,8 @@ export type ResultadoDeValidacion =
 const rechazo = (causa: string, mensaje: string): ResultadoDeValidacion => ({ ok: false, mensaje, causa });
 
 interface Recorrido {
-  palabras: string[];
+  /** `esNombre`: va justo después de `AS`, así que es un alias y no una orden. */
+  palabras: { texto: string; esNombre: boolean }[];
   /** Posición (en el texto limpio) del primer `;`, o -1. */
   puntoYComa: number;
   /** Texto sin comentarios, con cadenas e identificadores entre comillas intactos. */
@@ -42,7 +43,8 @@ interface Recorrido {
 }
 
 function recorrer(texto: string): Recorrido {
-  const palabras: string[] = [];
+  const palabras: Recorrido["palabras"] = [];
+  let finDelAs = -1;
   let limpio = "";
   let puntoYComa = -1;
   let i = 0;
@@ -103,8 +105,11 @@ function recorrer(texto: string): Recorrido {
     if (esInicioDePalabra(c)) {
       let j = i + 1;
       while (j < n && esParteDePalabra(texto[j])) j++;
-      palabras.push(texto.slice(i, j).toLowerCase());
+      const palabra = texto.slice(i, j).toLowerCase();
+      const esNombre = finDelAs !== -1 && limpio.slice(finDelAs).trim() === "";
+      palabras.push({ texto: palabra, esNombre });
       limpio += texto.slice(i, j);
+      finDelAs = palabra === "as" ? limpio.length : -1;
       i = j;
       continue;
     }
@@ -124,9 +129,10 @@ export function validarSoloSelect(texto: string, vistasConocidas: readonly strin
   if (puntoYComa !== -1 && puntoYComa < sinFinal.length) {
     return rechazo("sql_varias_consultas", "Solo se permite una consulta por llamada: quita el «;» del medio y envía un solo SELECT.");
   }
-  for (const palabra of palabras) {
-    if (PALABRAS_DE_ESCRITURA.has(palabra)) {
-      return rechazo("sql_escritura", `No se permite «${palabra.toUpperCase()}»: esta herramienta solo lee. Para cambiar datos usa preparar_accion.`);
+  for (const { texto: palabra, esNombre } of palabras) {
+    // INTO nunca se exime: tras una columna o un alias que se llamen «as», SELECT … INTO crearía una tabla.
+    if (PALABRAS_DE_ESCRITURA.has(palabra) && (!esNombre || palabra === "into")) {
+      return rechazo("sql_escritura", `No se permite «${palabra.toUpperCase()}»: esta herramienta solo lee. Si es el nombre de una columna, escríbelo entre comillas dobles; para cambiar datos usa preparar_accion.`);
     }
     if (FUNCIONES_PROHIBIDAS.has(palabra)) {
       return rechazo("sql_funcion_prohibida", `No se permite usar «${palabra}»: la herramienta fija sola el alcance y no permite leer ajustes ni archivos.`);
@@ -135,7 +141,7 @@ export function validarSoloSelect(texto: string, vistasConocidas: readonly strin
       return rechazo("sql_esquema_ajeno", `Solo existen las vistas del esquema mcp_lectura (no «${palabra}»). Llama definiciones_de_metricas para ver sus columnas.`);
     }
   }
-  const primera = palabras[0];
+  const primera = palabras[0]?.texto;
   if (!primera || !INICIOS_VALIDOS.has(primera)) {
     return rechazo("sql_no_es_select", "Solo se permite leer: la consulta debe empezar con SELECT (o WITH … SELECT). Para cambiar datos usa preparar_accion.");
   }

@@ -73,14 +73,17 @@ function plataformaSql(source: SQL<string | null>) {
   end`;
 }
 
-/** Área calculada solo con source/medium, con las mismas prioridades que `resolverCanal`. */
+/**
+ * Área calculada solo con source/medium, con las mismas prioridades que `resolverCanal`. El medio pago va antes que el árbol: dan
+ * la misma área y buscar en el árbol cuesta una lectura por envío.
+ */
 export function areaSql(columnas: ColumnasCanalSql, idEnArbol?: SQL<boolean>) {
   const source = normalizarSql(columnas.source);
   const medium = normalizarSql(columnas.medium);
   const mediosPagos = sql.raw(MEDIOS_PAGOS.map((medio) => `'${medio}'`).join(", "));
   return sql<string>`case
-    ${idEnArbol ? sql`when ${idEnArbol} then 'paid'` : sql``}
     when ${medium} in (${mediosPagos}) then 'paid'
+    ${idEnArbol ? sql`when ${idEnArbol} then 'paid'` : sql``}
     when ${medium} = 'referido' then 'referidos'
     when ${source} is not null or ${medium} is not null then 'organico'
     else 'sin_utm'
@@ -88,7 +91,7 @@ export function areaSql(columnas: ColumnasCanalSql, idEnArbol?: SQL<boolean>) {
 }
 
 /**
- * Un id presente en el árbol del mismo programa es el primer paso de la regla de área.
+ * Un id presente en el árbol del mismo programa hace Paid al envío, sea cual sea su medio.
  * Gemela de `utmsDelEnvio` + `emparejar`: `utm_id` cae a `respuestas` como allá (envíos
  * anteriores a la 0048). Las llaves de `respuestas` van exactas en minúscula, que es como
  * las declaran los Typeform; la versión de TypeScript además tolera mayúsculas.
