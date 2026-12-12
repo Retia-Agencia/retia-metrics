@@ -353,11 +353,18 @@ function cuerpoDeLaBitacora(tabla: Tabla): string[] {
   return [[...ramas, sinDeal].join("\nUNION ALL\n")];
 }
 
+/** Las lecturas cuyas filas sin programa son de todos los programas: un recurso global, un creador sin programa. */
+const SIN_PROGRAMA_A_LA_VISTA: ReadonlySet<LecturaDeTabla> = new Set(["catalogo", "contenido"]);
+
 function vistaDe(tabla: Tabla & { lectura: Lectura }, esquemaDestino: string): string {
   const cuerpo = tabla.lectura === "change_log"
     ? cuerpoDeLaBitacora(tabla)
     : (() => {
       const { joins, programa, nulable, filtro, propia } = armar(tabla);
+      // Una fila sin programa la lee todo el alcance (cae en la fila ancla): solo un catálogo o contenido sin programa lo es.
+      if (nulable && !SIN_PROGRAMA_A_LA_VISTA.has(tabla.lectura)) {
+        throw new Error(`${tabla.nombre}: su camino al programa puede ser nulo y la lectura ${tabla.lectura} no admite filas sin programa.`);
+      }
       return [
         `SELECT ${columnasDeLaVista(tabla, propia)}`,
         `FROM public.${tabla.nombre} t`,
