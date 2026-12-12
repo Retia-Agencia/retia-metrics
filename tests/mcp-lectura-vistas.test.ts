@@ -450,6 +450,22 @@ describe("consultar_datos (herramienta)", () => {
     expect(await leer('select \')\' as a, 1 as ")", $$($$ as b /* ) */ -- )\n')).toEqual([{ a: ")", ")": 1, b: "(" }]);
   });
 
+  // Falla si una columna de la persona con el nombre de la fila o de una columna del envoltorio cambia lo que mide el tope de bytes.
+  it("ningún nombre de columna de la persona cambia el tope de bytes", async () => {
+    const pedir = (alias: string) => consultarDatos(conexion(), {
+      sql: `select repeat('x', ${BYTES_MAXIMOS + 1}) as grande, 1 as "${alias}"`, programaIds: [programaA], ...lectorDePrueba("gerente"),
+    });
+    expect(await pedir("c")).toMatchObject({ filas: [], truncadoPor: "bytes" });
+    for (const alias of ["_mcp_bytes", "_mcp_cortado", "_mcp_fila"]) {
+      const resultado = await pedir(alias).catch((error: unknown) => error);
+      if (!(resultado instanceof Error)) expect(resultado, alias).toMatchObject({ filas: [], truncadoPor: "bytes" });
+    }
+  });
+
+  it("un bloque $etiqueta$ con dígitos es una cadena", async () => {
+    expect(await leer("select $q1$)$q1$ as a, $q1$($q1$ as b")).toEqual([{ a: ")", b: "(" }]);
+  });
+
   // Falla si la respuesta dice «bytes» cuando las `limite` filas cupieron y solo la de sobra pasó del tope.
   it("la fila de sobra que no cabe es un corte por filas", async () => {
     const r = await consultarDatos(conexion(), {

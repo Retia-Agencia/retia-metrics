@@ -82,11 +82,13 @@ function traducir(error: unknown): never {
  * devuelve solo las que caben en `bytes`; lo que no cabe nunca llega a Node. La fila de `_mcp_cortado` sale siempre (con
  * las columnas nulas si ninguna fila cupo o la consulta no trajo nada), así que el corte por bytes no se confunde con
  * un resultado vacío. La consulta de la persona es solo el primer CTE: el tope de filas y el de bytes los aplica el SELECT
- * exterior, que ningún texto suyo puede reemplazar (un CTE con el mismo nombre o una sentencia de más fallan). El salto
- * de línea antes del paréntesis es a propósito: un comentario `--` final no se come el cierre.
+ * exterior, que ningún texto suyo puede reemplazar (un CTE con el mismo nombre o una sentencia de más fallan). La fila se
+ * mide con `row(c.*)`: `c` a secas nombraría una columna `c` de la persona. Si la persona devuelve columnas llamadas
+ * `_mcp_bytes`, `_mcp_fila` o `_mcp_cortado`, la referencia queda ambigua y la base rechaza la consulta: nunca cambia el tope.
+ * El salto de línea antes del paréntesis es a propósito: un comentario `--` final no se come el cierre.
  */
 const consultaConTopes = (sql: string) => `with _mcp_consulta as (\n${sql}\n), _mcp_acotada as materialized (
-  select c.*, sum(octet_length(c::text)) over w as _mcp_bytes, row_number() over w as _mcp_fila
+  select c.*, sum(octet_length(row(c.*)::text)) over w as _mcp_bytes, row_number() over w as _mcp_fila
   from (select * from _mcp_consulta limit $1) as c
   window w as (rows between unbounded preceding and current row)
 )

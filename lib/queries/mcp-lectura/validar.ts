@@ -98,7 +98,7 @@ function recorrer(texto: string): Recorrido {
       continue;
     }
     if (c === "$") {
-      const etiqueta = /^\$[A-Za-z_]*\$/.exec(texto.slice(i));
+      const etiqueta = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(texto.slice(i));
       if (etiqueta) {
         const fin = texto.indexOf(etiqueta[0], i + etiqueta[0].length);
         if (fin === -1) return { palabras, puntoYComa, limpio, abierto: "un bloque $$ sin cerrar", parentesis: null };
