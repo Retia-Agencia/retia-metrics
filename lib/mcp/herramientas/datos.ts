@@ -13,7 +13,7 @@ import {
   type TipoDeColumna,
   type VistaDeLectura,
 } from "@/lib/queries/mcp-lectura/catalogo";
-import { consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO } from "@/lib/queries/mcp-lectura/consultar";
+import { BYTES_MAXIMOS, consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO } from "@/lib/queries/mcp-lectura/consultar";
 import { describirTabla, TABLAS_DE_LECTURA } from "@/lib/queries/mcp-lectura/tablas";
 import { nombreDeConcepto } from "@/lib/vocabulario-metricas";
 import { campoPrograma, DESCRIPCION_DEL_PROGRAMA, programaVisible } from "./programa";
@@ -82,13 +82,17 @@ export const consultarDatosMcp: Herramienta<typeof entradaDatos> = {
     ];
     const comoSeCalculo = partes.length === 0 ? "Consulta exploratoria sobre las vistas de lectura." : partes.join(" ");
     const relacionadas = [...new Map(resultado.vistas.flatMap(metricasDeLaVista).map((m) => [m.clave, { clave: m.clave, nombre: m.nombre }])).values()];
-    const texto = `${resultado.filas.length} filas${resultado.truncado ? ` (hay más: tope de ${resultado.limite})` : ""}. ${comoSeCalculo} No es una cifra del Hub.`;
+    const corte = resultado.truncadoPor === "filas"
+      ? ` (hay más: tope de ${resultado.limite} filas)`
+      : resultado.truncadoPor === "bytes" ? ` (hay más: tope de ${BYTES_MAXIMOS / 1_000_000} MB; pide menos columnas o menos filas)` : "";
+    const texto = `${resultado.filas.length} filas${corte}. ${comoSeCalculo} No es una cifra del Hub.`;
     return {
       texto,
       estructurado: {
         columnas: resultado.columnas,
         filas: resultado.filas,
         truncado: resultado.truncado,
+        truncado_por: resultado.truncadoPor,
         limite: resultado.limite,
         vistas_usadas: resultado.vistas,
         tablas_usadas: resultado.tablas,

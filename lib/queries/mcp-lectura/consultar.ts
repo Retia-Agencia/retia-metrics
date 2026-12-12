@@ -7,6 +7,11 @@ import { validarSoloSelect } from "@/lib/queries/mcp-lectura/validar";
 
 export const FILAS_POR_DEFECTO = 200;
 export const FILAS_MAXIMAS = 1_000;
+/** Lo que la base devuelve como máximo, medido en el texto de cada fila: una sola fila puede pesar megas (`raw`, `respuestas`). */
+export const BYTES_MAXIMOS = 1_000_000;
+
+/** Por qué una respuesta trae menos filas que la consulta: el tope de filas o el de bytes. */
+export type Corte = "filas" | "bytes";
 
 type Valor = string | number | boolean | null;
 
@@ -20,6 +25,8 @@ export interface ResultadoDeDatos {
   columnas: ColumnaDevuelta[];
   filas: Record<string, Valor>[];
   truncado: boolean;
+  /** Qué tope cortó la respuesta; nulo si llegó entera. */
+  truncadoPor: Corte | null;
   limite: number;
   vistas: VistaDeLectura[];
   tablas: string[];
@@ -72,22 +79,44 @@ function traducir(error: unknown): never {
 }
 
 /**
+ * Los dos topes en una sola consulta: la base lee a lo sumo `limite + 1` filas, suma el tamaño de cada una en orden y
+ * devuelve solo las que caben en `bytes`; lo que no cabe nunca llega a Node. La fila de `_mcp_cortado` sale siempre (con
+ * las columnas nulas si ninguna fila cupo o la consulta no trajo nada), así que el corte por bytes no se confunde con
+ * un resultado vacío. El salto de línea antes del paréntesis es a propósito: un comentario `--` final no se come el cierre.
+ */
+const consultaConTopes = (sql: string) => `with acotada as materialized (
+  select c.*, sum(octet_length(c::text)) over w as _mcp_bytes, row_number() over w as _mcp_fila
+  from (select * from (\n${sql}\n) as consulta limit $1) as c
+  window w as (rows between unbounded preceding and current row)
+)
+select m._mcp_cortado, c.*
+from (select coalesce(max(_mcp_bytes) > $2, false) as _mcp_cortado from acotada) as m
+left join acotada c on c._mcp_bytes <= $2
+order by c._mcp_fila`;
+
+/**
  * La parte que acota la base (ADR 0135), separada de la validación para poder probarla con SQL hostil: primero fija
  * el alcance (`fijar_alcance`, que solo puede llamarse una vez por transacción), después baja a solo lectura, pone el
- * tope de tiempo y envuelve la consulta con un tope de filas. Siempre termina en ROLLBACK.
+ * tope de tiempo y envuelve la consulta con los topes de filas y de bytes. Siempre termina en ROLLBACK.
  * Quien la llama es responsable de haber validado el texto; la base es la barrera aunque no lo haya hecho.
  */
 export async function ejecutarAcotado(
   conexion: ConexionDeLectura,
-  pedido: AlcanceDeLectura & { sql: string; limite: number },
-): Promise<ResultadoDeConsulta> {
-  return conexion.transaccion(async (consultar) => {
+  pedido: AlcanceDeLectura & { sql: string; limite: number; bytes?: number },
+): Promise<ResultadoDeConsulta & { cortadoPorBytes: boolean }> {
+  const crudo = await conexion.transaccion(async (consultar) => {
     await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::uuid, $3::text[])", [[...pedido.programaIds], pedido.persona, [...pedido.capacidades]]);
     await consultar("set local transaction_read_only = on");
     await consultar(`set local statement_timeout = ${TOPE_DE_LA_CONSULTA_MS}`);
-    // El salto de línea antes del paréntesis es a propósito: un comentario `--` final del agente no se come el cierre.
-    return consultar(`select * from (\n${pedido.sql}\n) as consulta limit $1`, [pedido.limite + 1]);
+    return consultar(consultaConTopes(pedido.sql), [pedido.limite + 1, pedido.bytes ?? BYTES_MAXIMOS]);
   });
+  // Columnas: `_mcp_cortado`, las de la consulta, `_mcp_bytes` y `_mcp_fila`; una fila sin `_mcp_fila` es la del aviso.
+  const fila = crudo.campos.length - 1;
+  return {
+    campos: crudo.campos.slice(1, -2),
+    filas: crudo.filas.filter((valores) => valores[fila] !== null).map((valores) => valores.slice(1, -2)),
+    cortadoPorBytes: crudo.filas[0]?.[0] === true,
+  };
 }
 
 /** Valida y ejecuta UN select del agente. */
@@ -101,13 +130,14 @@ export async function consultarDatos(
   try {
     const resultado = await ejecutarAcotado(conexion, { ...pedido, sql: validacion.sql, limite });
     const nombres = nombresUnicos(resultado.campos.map((campo) => campo.nombre));
-    const truncado = resultado.filas.length > limite;
+    const truncadoPor: Corte | null = resultado.filas.length > limite ? "filas" : resultado.cortadoPorBytes ? "bytes" : null;
     const filas = resultado.filas.slice(0, limite).map((fila) =>
       Object.fromEntries(nombres.map((nombre, i) => [nombre, serializar(fila[i])])));
     return {
       columnas: resultado.campos.map((campo, i) => ({ nombre: nombres[i], tipo: TIPOS[campo.tipo] ?? "otro" })),
       filas,
-      truncado,
+      truncado: truncadoPor !== null,
+      truncadoPor,
       limite,
       vistas: validacion.usadas.filter((nombre) => nombre.startsWith("mcp_lectura.")).map((nombre) => nombre.slice("mcp_lectura.".length) as VistaDeLectura),
       tablas: validacion.usadas.filter((nombre) => nombre.startsWith("mcp_tablas.")).map((nombre) => nombre.slice("mcp_tablas.".length)),

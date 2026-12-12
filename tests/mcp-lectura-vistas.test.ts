@@ -13,7 +13,7 @@ import { codigoDeFallaDeApp } from "@/lib/mcp/bitacora";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { consultarDatosMcp, definicionesDeMetricasMcp } from "@/lib/mcp/herramientas/datos";
 import { CATALOGO_DE_VISTAS, VISTAS_DE_LECTURA, type VistaDeLectura } from "@/lib/queries/mcp-lectura/catalogo";
-import { consultarDatos, ejecutarAcotado } from "@/lib/queries/mcp-lectura/consultar";
+import { BYTES_MAXIMOS, consultarDatos, ejecutarAcotado } from "@/lib/queries/mcp-lectura/consultar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
 import { lectorDePrueba } from "./helpers/lector-de-prueba";
@@ -378,8 +378,23 @@ describe("consultar_datos (herramienta)", () => {
 
   it("el tope de filas marca truncado", async () => {
     const r = await ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: "select id_del_envio from mcp_lectura.envios", limite: 2 }));
-    expect(r.estructurado).toMatchObject({ truncado: true, limite: 2 });
+    expect(r.estructurado).toMatchObject({ truncado: true, truncado_por: "filas", limite: 2 });
     expect(r.estructurado.filas).toHaveLength(2);
+  });
+
+  // Falla si una fila enorme (raw, respuestas, repeat) llega entera a Node, o si el tope de bytes corta lo que cabe.
+  it("el tope de bytes lo pone la base: lo que no cabe no llega y la respuesta dice por qué", async () => {
+    const pedir = (consulta: string) => consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], ...lectorDePrueba("gerente") });
+    const grande = await pedir(`select repeat('x', ${BYTES_MAXIMOS + 1}) as grande`);
+    expect(grande).toMatchObject({ filas: [], truncado: true, truncadoPor: "bytes" });
+    expect(grande.columnas.map((c) => c.nombre)).toEqual(["grande"]);
+    const parcial = await pedir(`select g, repeat('x', ${Math.floor(BYTES_MAXIMOS * 0.3)}) as relleno from generate_series(1, 10) g order by g`);
+    expect(parcial.filas.map((f) => f.g)).toEqual([1, 2, 3]);
+    expect(parcial.truncadoPor).toBe("bytes");
+    const chica = await pedir("select 'x' as chica");
+    expect(chica).toMatchObject({ filas: [{ chica: "x" }], truncado: false, truncadoPor: null });
+    const vacia = await pedir("select 1 as n where false");
+    expect(vacia).toMatchObject({ filas: [], truncado: false, truncadoPor: null });
   });
 
   it.each([
