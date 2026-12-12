@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, notificacionesCalendly, plataformasPago, programs, reversiones, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -961,10 +961,14 @@ describe("deshacer una anulación", () => {
       const { dealId, abonoIds: [registroId] } = await venta();
       await anularAbono(db, actor(autor), { abonoId: registroId });
       // PGlite mide en milisegundos: cuando la venta y la anulación caían en el mismo, la etapa al anular salía de la venta.
-      const [anulacion] = await db.select({ detectadoEn: changeLog.detectadoEn }).from(changeLog)
-        .where(and(eq(changeLog.registroId, registroId), eq(changeLog.campo, "anuladoEn")));
-      await db.update(dealEtapaHistorial).set({ fecha: anulacion.detectadoEn })
-        .where(and(eq(dealEtapaHistorial.dealId, dealId), eq(dealEtapaHistorial.a, "ganado_parcial")));
+      // El empate se fuerza reescribiendo filas, y cada reescritura cambia su xid: la venta va primero y la anulación
+      // después, para que el orden de escritura siga siendo el real.
+      const delAbono = eq(changeLog.registroId, registroId);
+      const delDeal = eq(dealEtapaHistorial.dealId, dealId);
+      await db.update(dealEtapaHistorial).set({ fecha: sql`(${db.select({ d: changeLog.detectadoEn }).from(changeLog).where(and(delAbono, eq(changeLog.campo, "anuladoEn")))})` })
+        .where(and(delDeal, eq(dealEtapaHistorial.a, "ganado_parcial")));
+      await db.update(changeLog).set({ etiqueta: sql`${changeLog.etiqueta}` }).where(delAbono);
+      await db.update(dealEtapaHistorial).set({ de: "ganado_parcial" }).where(and(delDeal, eq(dealEtapaHistorial.de, "ganado_parcial")));
       const [motivo] = await db.insert(motivos).values({ nombre: "Viaje próximo", tipo: "a_futuro" }).returning();
       await moverEtapa(db, { dealId, a: "a_futuro", actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
       return { dealId, registroId };

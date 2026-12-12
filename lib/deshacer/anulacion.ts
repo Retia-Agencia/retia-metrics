@@ -157,14 +157,18 @@ export const pideRevisarSuReserva = (llamada: Llamada) =>
 
 /**
  * La etapa que tenía el deal cuando se anuló: de donde salió el primer movimiento desde entonces o, si no se ha movido, la de hoy.
- * El movimiento que escribió la misma anulación va primero, por transacción (`xmin`, las dos tablas solo reciben inserts) y
- * no por hora: si el reloj no separa la venta de su anulación, la venta empata con `detectado_en` y su `de` no es una venta.
+ * «Desde entonces» es por orden de escritura y no por hora: si el reloj no separa la venta de su anulación (PGlite mide en
+ * milisegundos), la venta empata con `detectado_en` y su `de` no es una venta. El orden lo da el xid que escribió cada fila
+ * (`xmin`; las dos tablas solo reciben inserts), comparado con `age` para sobrevivir a la vuelta del contador. Una fila
+ * congelada por el vacuum pierde su xid (`xmin` = 2): entonces decide la hora, que en Postgres va en microsegundos.
  */
 async function etapaAlAnular(tx: Db, deal: EventosDelDeal["deal"], grupo: Grupo): Promise<EtapaDeal> {
+  const [h, c] = [sql`${dealEtapaHistorial}.xmin`, sql`${changeLog}.xmin`];
   const [movimiento] = await tx.select({ de: dealEtapaHistorial.de }).from(dealEtapaHistorial)
     .innerJoin(changeLog, eq(changeLog.id, grupo[0].id))
-    .where(and(eq(dealEtapaHistorial.dealId, deal.id), gte(dealEtapaHistorial.fecha, changeLog.detectadoEn)))
-    .orderBy(desc(sql`${dealEtapaHistorial}.xmin = ${changeLog}.xmin`), asc(dealEtapaHistorial.fecha), asc(dealEtapaHistorial.id)).limit(1);
+    .where(and(eq(dealEtapaHistorial.dealId, deal.id), sql`case when ${h} = '2'::xid or ${c} = '2'::xid
+      then ${gte(dealEtapaHistorial.fecha, changeLog.detectadoEn)} else age(${h}) <= age(${c}) end`))
+    .orderBy(desc(sql`age(${h})`), asc(dealEtapaHistorial.fecha), asc(dealEtapaHistorial.id)).limit(1);
   return movimiento?.de ?? deal.etapa;
 }
 
