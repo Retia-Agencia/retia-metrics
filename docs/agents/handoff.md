@@ -17,8 +17,8 @@ Para el frente del MCP:
 
 ```
 /implement el MCP tan libre como la base. Lee AGENTS.md, docs/agents/handoff.md, el ticket 538 y el ADR 0119. Mani aprobó el mapa y
-las decisiones el 10-dic: no las reabras. 539, 540, 541 y 545 están en main. Siguen 550 y luego 549:
-están en ramas locales, y lo que falta está al final de cada ticket. Después, 542 y 543.
+las decisiones el 10-dic: no las reabras. 539, 540, 541, 545 y 550 están en main; el 549 está en el PR #307 (con Auto-fix).
+Siguen 542 y 543, cada uno en su rama desde main.
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
 
@@ -54,14 +54,15 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | S-12 y luego el paso 14. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive) |
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
-| Tickets | [`docs/tasks/README.md`](../tasks/README.md) | 44 abiertos; el estado está en cada archivo |
-| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic. El 539 está en main (PR #299). El 541 también (PR #300) y sigue abierto por sus dos mediciones. El 540 está en main (PR #301) y el 545 también (PR #302). En curso: 549 y 550, que salieron de la auditoría del 10-dic; luego 542 y 543; después 544, 546, 547, 551 y 552. Se cierra con los 46 casos del 538 |
+| Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
+| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic. El 539 está en main (PR #299). El 541 también (PR #300) y sigue abierto por sus dos mediciones. El 540 está en main (PR #301), el 545 también (PR #302) y el 550 también (PR #306, 12-dic), abierto solo por su medición. El 549 está cerrado en su PR #307, que falta mergear. Siguen 542 y 543; después 544, 546, 547, 551 y 552. Se cierra con los 46 casos del 538 |
 
 ## Con fecha
 
 | Cuándo | Qué | Fuente |
 |---|---|---|
 | Pendiente | Medir 24 h de consultas idénticas en producción desde `fb0d9c60` y arrancar la fase 2 | ticket 526 |
+| Tras el deploy de #306 | `duracion_ms` de `resumen_del_hub` y `pauta_roas` en `mcp_llamadas`; con eso se cierra el 550 | ticket 550 |
 | 16-dic | p95 de `resumen_del_hub` en producción (tarea programada `medir-p95-528`) | ticket 528 |
 | 17-dic | Leer las causas de una semana en `mcp_llamadas.codigo_error` y corregir las tres primeras de cada herramienta | ticket 541, paso 2 |
 | 19-dic | Fecha límite del levantamiento de media; si no ocurrió, se vuelve a decidir el cockpit | ticket 336, decisión 2 |
@@ -86,6 +87,8 @@ Salen de las entradas del 8 y 9-dic; antes de arreglar uno, reproducirlo.
 - Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Borrar una columna va en dos tiempos:
   primero el código vivo en producción, después el `DROP`.
 - La sesión padre mergea solo con el CI verde **del último commit** del PR.
+- Si main ya usó el número de una migración de la rama, se renumera a la siguiente libre (journal y snapshot) antes de mergear;
+  si ya corrió en producción con el número viejo, tiene que ser idempotente, porque vuelve a correr con el nuevo (pasó con la 0186).
 - Codex revisa los cambios no triviales en segundo plano y nunca bloquea.
 - Después de un cambio de esquema en el MCP, los clientes abiertos se reconectan una vez (`docs/mcp.md` §5).
 - El índice de la auditoría, este archivo y `docs/tasks/README.md` los escribe una sola sesión a la vez.
