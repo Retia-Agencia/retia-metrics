@@ -84,6 +84,22 @@ conPostgres("mcp_lectura contra Postgres real: el agente no escapa de su rol ni 
     expect(ambos.filas.map((f) => f.programa)).toEqual(["pg-a", "pg-b"]);
   });
 
+  // Falla si una vista llama algo que el rol de lectura no puede ejecutar (en PGlite todo corre como superusuario) o si una deja ver otro programa.
+  it("cada vista de lectura responde con el login de lectura y solo con filas de su alcance", async () => {
+    const { rows: vistas } = await pooladmin.query<{ vista: string; programa: string | null }>(`
+      select c.table_schema || '.' || c.table_name as vista,
+        max(case when c.column_name in ('program_id', 'programa_id') then c.column_name end) as programa
+      from information_schema.columns c join information_schema.views v on v.table_schema = c.table_schema and v.table_name = c.table_name
+      where c.table_schema in ('mcp_lectura', 'mcp_tablas') group by 1 order by 1`);
+    expect(vistas.length).toBeGreaterThan(70);
+    const dueno = lectorDePrueba("developer", { alcanceLimitado: true });
+    for (const { vista, programa } of vistas) {
+      const fuera = programa ? `count(*) filter (where ${programa} = '${programaB}')` : "0";
+      const r = await consultarDatos(conexion, { sql: `select ${fuera} as fuera from ${vista}`, programaIds: [programaA], ...dueno });
+      expect(r.filas, vista).toEqual([{ fuera: 0 }]);
+    }
+  });
+
   it("el usuario de la sesión ES el rol de lectura: no hay a dónde subir", async () => {
     const r = await acotado("select current_user, session_user");
     expect(r.filas).toEqual([["mcp_lectura_login", "mcp_lectura_login"]]);
