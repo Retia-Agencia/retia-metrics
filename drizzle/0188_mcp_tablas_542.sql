@@ -17,7 +17,7 @@ BEGIN
 END $$;--> statement-breakpoint
 GRANT USAGE ON SCHEMA mcp_tablas TO mcp_lectura_login;--> statement-breakpoint
 CREATE OR REPLACE VIEW mcp_lectura.programas WITH (security_barrier = true) AS
-SELECT p.id AS programa_id, p.slug AS programa, d.p.nombre
+SELECT p.id AS programa_id, p.slug AS programa, p.nombre
 FROM public.programs p
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = p.id;--> statement-breakpoint
 CREATE OR REPLACE VIEW mcp_lectura.envios WITH (security_barrier = true) AS

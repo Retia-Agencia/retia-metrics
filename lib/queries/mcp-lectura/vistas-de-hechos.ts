@@ -92,9 +92,14 @@ const VISTAS: readonly VistaDeHecho[] = [
   },
 ];
 
+const NOMBRE_SUELTO = /^[a-z_]+$/;
+
 function vistaDeHecho(vista: VistaDeHecho, esquemaDestino: string): string {
-  const columnas = vista.columnas.map((columna) =>
-    vista.equipo?.includes(columna) ? `CASE WHEN al.ve_equipo THEN d.${columna} END AS ${columna}` : columna.includes(" ") ? columna : `d.${columna}`);
+  // Solo un nombre suelto es una columna de la definición (`d.`); lo que ya trae su tabla o su alias va tal cual.
+  const columnas = vista.columnas.map((columna) => {
+    if (!NOMBRE_SUELTO.test(columna)) return columna;
+    return vista.equipo?.includes(columna) ? `CASE WHEN al.ve_equipo THEN d.${columna} END AS ${columna}` : `d.${columna}`;
+  });
   const programa = vista.nombre === "programas" ? "p.id" : "d.programa_id";
   return [
     `CREATE OR REPLACE VIEW ${esquemaDestino}.${vista.nombre} WITH (security_barrier = true) AS`,
