@@ -7,8 +7,11 @@ import { validarSoloSelect } from "@/lib/queries/mcp-lectura/validar";
 
 export const FILAS_POR_DEFECTO = 200;
 export const FILAS_MAXIMAS = 1_000;
-/** Lo que la base devuelve como máximo, medido en el texto de cada fila: una sola fila puede pesar megas (`raw`, `respuestas`). */
-export const BYTES_MAXIMOS = 1_000_000;
+/**
+ * Lo que la base devuelve como máximo, medido en el texto de cada fila: una sola fila puede pesar megas (`raw`, `respuestas`).
+ * 200 KB es lo que la IA alcanza a leer de una sola respuesta.
+ */
+export const BYTES_MAXIMOS = 200_000;
 
 /** Por qué una respuesta trae menos filas que la consulta: el tope de filas o el de bytes. */
 export type Corte = "filas" | "bytes";

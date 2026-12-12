@@ -90,7 +90,7 @@ export const consultarDatosMcp: Herramienta<typeof entradaDatos> = {
     const relacionadas = [...new Map(resultado.vistas.flatMap(metricasDeLaVista).map((m) => [m.clave, { clave: m.clave, nombre: m.nombre }])).values()];
     const corte = resultado.truncadoPor === "filas"
       ? ` (hay más: tope de ${resultado.limite} filas)`
-      : resultado.truncadoPor === "bytes" ? ` (hay más: tope de ${BYTES_MAXIMOS / 1_000_000} MB; pide menos columnas o menos filas)` : "";
+      : resultado.truncadoPor === "bytes" ? ` (hay más: tope de ${BYTES_MAXIMOS / 1_000} KB; pide menos columnas o menos filas)` : "";
     const texto = `${resultado.filas.length} filas${corte}. ${comoSeCalculo} No es una cifra del Hub.`;
     return {
       texto,
