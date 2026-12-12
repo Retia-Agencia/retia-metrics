@@ -1,4 +1,4 @@
-import type { VistaDeLectura } from "./catalogo";
+import { CATALOGO_DE_VISTAS, type VistaDeLectura } from "./catalogo";
 import { condicionDeAudiencia, filtroDeDeal, filtroDeLlamada, llamadaPropia, type DealDeLaFila, type LlamadaDeLaFila } from "./tablas";
 
 /**
@@ -9,8 +9,11 @@ import { condicionDeAudiencia, filtroDeDeal, filtroDeLlamada, llamadaPropia, typ
 
 interface VistaDeHecho {
   nombre: VistaDeLectura;
-  /** Columnas en orden; las de `equipo` llegan nulas a quien no ve al equipo comercial, salvo en sus filas (`propia`). */
-  columnas: readonly string[];
+  /**
+   * Las columnas salen del catálogo, en su orden (la única copia de sus nombres); cada una es la de la definición (`d.`)
+   * salvo que `expresiones` diga otra. Las de `equipo` llegan nulas a quien no ve al equipo comercial, salvo en sus filas.
+   */
+  expresiones?: Readonly<Record<string, string>>;
   equipo?: readonly string[];
   propia?: string;
   desde: string;
@@ -27,33 +30,25 @@ const DEAL_PROPIO = `${DEAL_DEL_HECHO.dueno} = al.persona`;
 const LLAMADA_PROPIA = llamadaPropia(LLAMADA_DEL_HECHO);
 
 const VISTAS: readonly VistaDeHecho[] = [
-  { nombre: "programas", columnas: ["p.id AS programa_id", "p.slug AS programa", "p.nombre"], desde: "FROM public.programs p", filtro: null },
+  { nombre: "programas", expresiones: { programa_id: "p.id", programa: "p.slug", nombre: "p.nombre" }, desde: "FROM public.programs p", filtro: null },
   {
     nombre: "envios",
-    columnas: ["id_del_envio", "programa_id", "programa", "dia", "semana", "mes", "area", "canal", "cuenta", "tipo", "campana", "fuente_id",
-      "utm_source", "utm_medium", "utm_content", "utm_term", "categoria", "id_del_lead", "correo", "nombre", "es_primer_envio_del_correo"],
     desde: DE_LA_DEFINICION("envios"),
     filtro: "al.personas",
   },
   {
     nombre: "leads",
-    columnas: ["id_del_lead", "programa_id", "programa", "correo", "nombre", "telefono", "entrada", "cuenta_como_lead",
-      "dia_primera_aplicacion", "dia_de_entrada", "num_aplicaciones", "calificacion", "puntaje", "lead_quality", "lead_value", "traido_por"],
     equipo: ["traido_por"],
     desde: DE_LA_DEFINICION("leads"),
     filtro: "al.personas",
   },
   {
     nombre: "gasto",
-    columnas: ["id_del_gasto", "programa_id", "programa", "dia", "semana", "mes", "moneda", "monto", "objeto_de_pauta", "cuenta_meta",
-      "id_meta", "objeto_nombre", "nivel", "impresiones", "alcance", "clics_enlace", "vistas_landing", "registros_meta", "agendas_meta"],
     desde: DE_LA_DEFINICION("gasto"),
     filtro: "al.pauta",
   },
   {
     nombre: "deals",
-    columnas: ["id_del_deal", "id_del_lead", "programa_id", "programa", "etapa", "pendiente", "etapa_vendida", "cortesia", "dia_de_creacion",
-      "dueno", "dueno_nombre", "cohorte_id", "cohorte", "valor_vendido_usd", "fecha_limite_pago", "correo", "nombre", "telefono"],
     equipo: DUENO,
     propia: DEAL_PROPIO,
     desde: DE_LA_DEFINICION("deals"),
@@ -61,8 +56,6 @@ const VISTAS: readonly VistaDeHecho[] = [
   },
   {
     nombre: "ventas",
-    columnas: ["id_del_deal", "id_del_lead", "programa_id", "programa", "dia", "semana", "mes", "area", "canal", "cuenta", "dueno",
-      "dueno_nombre", "cohorte_id", "cohorte", "etapa", "valor_vendido_usd", "dia_de_venta", "dia_de_etapa", "correo", "nombre"],
     equipo: DUENO,
     propia: DEAL_PROPIO,
     desde: DE_LA_DEFINICION("ventas"),
@@ -70,9 +63,6 @@ const VISTAS: readonly VistaDeHecho[] = [
   },
   {
     nombre: "abonos",
-    columnas: ["id_del_abono", "id_del_deal", "programa_id", "programa", "dia", "semana", "mes", "moneda", "monto", "plataforma",
-      "registrado_por", "registrado_por_nombre", "dueno", "dueno_nombre", "cohorte_id", "cohorte", "etapa_del_deal", "deal_vigente",
-      "correo", "nombre"],
     equipo: ["registrado_por", "registrado_por_nombre", ...DUENO],
     propia: DEAL_PROPIO,
     desde: DE_LA_DEFINICION("abonos"),
@@ -80,9 +70,6 @@ const VISTAS: readonly VistaDeHecho[] = [
   },
   {
     nombre: "agendas",
-    columnas: ["id_de_la_llamada", "id_del_deal", "programa_id", "programa", "dia", "semana", "mes", "hora", "hora_minuto", "area", "canal",
-      "cuenta", "utm_source", "utm_medium", "categoria", "tiene_envio", "universo_paid", "dueno", "dueno_nombre", "cohorte_id", "cohorte",
-      "etapa", "resultado", "correo", "nombre"],
     equipo: DUENO,
     propia: LLAMADA_PROPIA,
     desde: DE_LA_DEFINICION("agendas", true),
@@ -90,9 +77,6 @@ const VISTAS: readonly VistaDeHecho[] = [
   },
   {
     nombre: "citas",
-    columnas: ["id_de_la_llamada", "id_del_deal", "programa_id", "programa", "dia", "semana", "mes", "area", "canal", "cuenta",
-      "universo_paid", "dueno", "dueno_nombre", "cohorte_id", "cohorte", "etapa", "resultado", "ocurrio", "correo", "nombre",
-      "confirmacion", "confirmada_antes_de_la_hora", "cuenta_en_citas", "tipo"],
     equipo: DUENO,
     propia: LLAMADA_PROPIA,
     desde: DE_LA_DEFINICION("citas", true),
@@ -100,15 +84,12 @@ const VISTAS: readonly VistaDeHecho[] = [
   },
 ];
 
-const NOMBRE_SUELTO = /^[a-z_]+$/;
-
 function vistaDeHecho(vista: VistaDeHecho, esquemaDestino: string): string {
-  // Solo un nombre suelto es una columna de la definición (`d.`); lo que ya trae su tabla o su alias va tal cual.
-  const columnas = vista.columnas.map((columna) => {
-    if (!NOMBRE_SUELTO.test(columna)) return columna;
+  const columnas = Object.keys(CATALOGO_DE_VISTAS[vista.nombre].columnas).map((columna) => {
+    const valor = vista.expresiones?.[columna] ?? `d.${columna}`;
     return vista.equipo?.includes(columna)
-      ? `CASE WHEN ${condicionDeAudiencia("equipo", vista.propia ?? null)} THEN d.${columna} END AS ${columna}`
-      : `d.${columna}`;
+      ? `CASE WHEN ${condicionDeAudiencia("equipo", vista.propia ?? null)} THEN ${valor} END AS ${columna}`
+      : `${valor} AS ${columna}`;
   });
   const programa = vista.nombre === "programas" ? "p.id" : "d.programa_id";
   return [
