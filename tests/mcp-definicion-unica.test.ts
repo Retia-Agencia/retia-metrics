@@ -13,6 +13,7 @@ import * as gastoHecho from "@/lib/queries/hechos/gasto";
 import * as ventaHecho from "@/lib/queries/hechos/venta";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
+import { lectorDePrueba } from "./helpers/lector-de-prueba";
 import { sembrarLectura } from "./helpers/siembra-de-lectura";
 
 /**
@@ -60,7 +61,7 @@ async function vistaDelMcp(hecho: string, veEquipo: boolean): Promise<Fila[]> {
   return (await consultarDatos(conexionDeLecturaPglite(db), {
     sql: `select * from mcp_lectura.${hecho}`,
     programaIds: [programaA, programaB],
-    veEquipo,
+    ...lectorDePrueba(veEquipo ? "gerente" : "paid_trafficker"),
     limite: 1000,
   })).filas as Fila[];
 }

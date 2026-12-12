@@ -308,12 +308,11 @@ export function veLeadsDePauta(rol: Rol | undefined | null): boolean {
 }
 
 /**
- * Quien puede leer los datos con SQL de solo lectura por el MCP (`consultar_datos`, ADR 0135): gerencia y pauta, y el
- * developer por ser el acceso total. Closer y customer success siguen con las herramientas fijas de operación.
- * La base impone además el alcance por programa y oculta el trabajo del equipo a quien no lo ve (`veEquipoComercial`).
+ * Quien puede leer los datos con SQL de solo lectura por el MCP (`consultar_datos`, ADR 0135): todo rol. Qué filas y
+ * columnas ve cada uno lo impone la base con `capacidadesDeLectura` (`lib/auth/lectura.ts`).
  */
 export function puedeConsultarDatos(rol: Rol | undefined | null): boolean {
-  return manejaPauta(rol);
+  return esRolValido(rol);
 }
 
 /**

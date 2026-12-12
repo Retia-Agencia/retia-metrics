@@ -256,12 +256,13 @@ export const VISTA_POR_ANCLA = {
 
 /** Las reglas que acompañan a toda consulta (las lee el agente en `definiciones_de_metricas`). */
 export const REGLAS_DE_LECTURA = [
-  "Solo un SELECT por llamada, sobre las vistas del esquema mcp_lectura. La base rechaza todo lo demás.",
+  "Solo un SELECT por llamada, sobre las vistas de mcp_lectura (hechos) y mcp_tablas (cada tabla). La base rechaza todo lo demás.",
   "Todas las fechas (`dia`, `semana`, `mes`) son días de Bogotá.",
   "Cada monto trae su moneda: agrupa o filtra por `moneda`, nunca sumes USD con COP.",
   "Para contar personas distintas usa `correo` (por ejemplo count(distinct correo)), no filas.",
   "Toda tasa o cifra de citas dice su universo: todas las áreas o Paid (`universo_paid`).",
-  "Cada vista ya excluye lo anulado; no hace falta filtrarlo.",
+  "Cada vista de mcp_lectura ya excluye lo anulado. Las de mcp_tablas lo traen: filtra su `anulado_en` (o `anulada_en`).",
+  "Las fechas con hora de mcp_tablas son instantes: pásalas al día de Bogotá antes de agrupar por día.",
   "No mezcles programas en una misma cifra: filtra o agrupa por `programa`.",
   "Si la pregunta es una métrica registrada del Hub, respóndela con la herramienta de su `consultar_con`; consultar_datos es para explorar y no es una cifra del Hub.",
 ] as const;

@@ -9,6 +9,10 @@ import { conexionDeUnPoolDePrueba, cadenaDeLecturaValida, type ConexionDeLectura
 import { consultarDatos, ejecutarAcotado } from "@/lib/queries/mcp-lectura/consultar";
 import { validarUrlLocal } from "../scripts/db-local-url";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { lectorDePrueba } from "./helpers/lector-de-prueba";
+
+const GERENCIA = lectorDePrueba("gerente");
+const FIJAR = "select mcp_lectura.fijar_alcance($1::uuid[], $2::uuid, $3::text[])";
 
 const url = process.env.DATABASE_URL_PRUEBA_POSTGRES;
 // El escape por `SET ROLE` solo existe con un usuario de sesión real: PGlite corre como superusuario y no lo prueba.
@@ -71,12 +75,12 @@ conPostgres("mcp_lectura contra Postgres real: el agente no escapa de su rol ni 
   });
 
   const acotado = (texto: string, programaIds: string[] = [programaA], limite = 10) =>
-    ejecutarAcotado(conexion, { sql: texto, programaIds, veEquipo: true, limite });
+    ejecutarAcotado(conexion, { sql: texto, programaIds, ...GERENCIA, limite });
 
   it("lee las vistas de su alcance y nada más", async () => {
-    const r = await consultarDatos(conexion, { sql: "select programa, count(*) as n from mcp_lectura.deals group by programa", programaIds: [programaA], veEquipo: true });
+    const r = await consultarDatos(conexion, { sql: "select programa, count(*) as n from mcp_lectura.deals group by programa", programaIds: [programaA], ...GERENCIA });
     expect(r.filas).toEqual([{ programa: "pg-a", n: 1 }]);
-    const ambos = await consultarDatos(conexion, { sql: "select programa from mcp_lectura.deals order by programa", programaIds: [programaA, programaB], veEquipo: false });
+    const ambos = await consultarDatos(conexion, { sql: "select programa from mcp_lectura.deals order by programa", programaIds: [programaA, programaB], ...lectorDePrueba("paid_trafficker") });
     expect(ambos.filas.map((f) => f.programa)).toEqual(["pg-a", "pg-b"]);
   });
 
@@ -93,7 +97,7 @@ conPostgres("mcp_lectura contra Postgres real: el agente no escapa de su rol ni 
 
   it("SET ROLE y RESET ROLE no suben de privilegio ni con el control completo de la transacción", async () => {
     const dentro = async (sentencia: string) => conexion.transaccion(async (consultar) => {
-      await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::boolean)", [[programaA], true]);
+      await consultar(FIJAR, [[programaA], GERENCIA.persona, GERENCIA.capacidades]);
       await consultar(sentencia);
       return consultar("select current_user");
     });
@@ -104,10 +108,10 @@ conPostgres("mcp_lectura contra Postgres real: el agente no escapa de su rol ni 
   });
 
   it("fijar_alcance no se puede llamar otra vez, ni antes de bajar a solo lectura ni después", async () => {
-    await expect(acotado(`select mcp_lectura.fijar_alcance(array['${programaB}']::uuid[], true)`)).rejects.toMatchObject({ code: "42501" });
+    await expect(acotado(`select mcp_lectura.fijar_alcance(array['${programaB}']::uuid[], null, array['acceso_total'])`)).rejects.toMatchObject({ code: "42501" });
     await expect(conexion.transaccion(async (consultar) => {
-      await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::boolean)", [[programaA], true]);
-      await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::boolean)", [[programaB], true]);
+      await consultar(FIJAR, [[programaA], GERENCIA.persona, GERENCIA.capacidades]);
+      await consultar(FIJAR, [[programaB], GERENCIA.persona, GERENCIA.capacidades]);
     })).rejects.toMatchObject({ code: "42501" });
     // Sin alcance fijado, las vistas no devuelven nada (el agente no puede llegar a las vistas sin pasar por fijar_alcance).
     const vacio = await conexion.transaccion((consultar) => consultar("select count(*)::int from mcp_lectura.deals"));
@@ -127,7 +131,7 @@ conPostgres("mcp_lectura contra Postgres real: el agente no escapa de su rol ni 
     await expect(acotado("with x as (insert into mcp_lectura.alcance values (1, gen_random_uuid(), true) returning 1) select * from x")).rejects.toBeTruthy();
     await expect(acotado("select set_config('transaction_read_only', 'off', true)")).rejects.toMatchObject({ code: expect.stringMatching(/^2500[16]$/) });
     await expect(conexion.transaccion(async (consultar) => {
-      await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::boolean)", [[programaA], true]);
+      await consultar(FIJAR, [[programaA], GERENCIA.persona, GERENCIA.capacidades]);
       await consultar("set local transaction_read_only = on");
       await consultar("create table z (a int)");
     })).rejects.toMatchObject({ code: expect.stringMatching(/^(25006|42501)$/) });
@@ -146,8 +150,8 @@ conPostgres("mcp_lectura contra Postgres real: el agente no escapa de su rol ni 
 
   it("el alcance no sobrevive a la transacción ni se mezcla entre dos concurrentes", async () => {
     const [ra, rb] = await Promise.all([
-      consultarDatos(conexion, { sql: "select programa, pg_sleep(0.3) is not null as ok from mcp_lectura.deals", programaIds: [programaA], veEquipo: true }),
-      consultarDatos(conexion, { sql: "select programa, pg_sleep(0.3) is not null as ok from mcp_lectura.deals", programaIds: [programaB], veEquipo: true }),
+      consultarDatos(conexion, { sql: "select programa, pg_sleep(0.3) is not null as ok from mcp_lectura.deals", programaIds: [programaA], ...GERENCIA }),
+      consultarDatos(conexion, { sql: "select programa, pg_sleep(0.3) is not null as ok from mcp_lectura.deals", programaIds: [programaB], ...GERENCIA }),
     ]);
     expect(ra.filas.map((f) => f.programa)).toEqual(["pg-a"]);
     expect(rb.filas.map((f) => f.programa)).toEqual(["pg-b"]);

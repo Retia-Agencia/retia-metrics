@@ -1,0 +1,17 @@
+import { randomUUID } from "node:crypto";
+import { capacidadesDeLectura, type CapacidadDeLectura } from "@/lib/auth/lectura";
+import type { Rol } from "@/lib/auth/roles";
+
+/** Quién lee en `consultar_datos`: las capacidades salen de la función de la app, como en la herramienta. */
+export function lectorDePrueba(
+  rol: Rol,
+  opciones: { persona?: string; operaComoCloser?: boolean; alcanceLimitado?: boolean } = {},
+): { persona: string; capacidades: CapacidadDeLectura[] } {
+  const persona = opciones.persona ?? randomUUID();
+  return {
+    persona,
+    capacidades: capacidadesDeLectura({
+      userId: persona, rol, operaComoCloser: opciones.operaComoCloser ?? false, alcanceLimitado: opciones.alcanceLimitado ?? false,
+    }),
+  };
+}

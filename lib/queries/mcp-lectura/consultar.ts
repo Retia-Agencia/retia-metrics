@@ -1,6 +1,8 @@
+import type { CapacidadDeLectura } from "@/lib/auth/lectura";
 import { ErrorDeApp } from "@/lib/errors";
 import { TOPE_DE_LA_CONSULTA_MS, type ConexionDeLectura, type ResultadoDeConsulta } from "@/lib/db/mcp-lectura";
 import { VISTAS_DE_LECTURA, type VistaDeLectura } from "@/lib/queries/mcp-lectura/catalogo";
+import { TABLAS_DE_LECTURA } from "@/lib/queries/mcp-lectura/tablas";
 import { validarSoloSelect } from "@/lib/queries/mcp-lectura/validar";
 
 export const FILAS_POR_DEFECTO = 200;
@@ -20,7 +22,17 @@ export interface ResultadoDeDatos {
   truncado: boolean;
   limite: number;
   vistas: VistaDeLectura[];
+  tablas: string[];
 }
+
+/** Quién lee: lo fija la base antes de correr el SELECT. */
+export interface AlcanceDeLectura {
+  programaIds: readonly string[];
+  persona: string;
+  capacidades: readonly CapacidadDeLectura[];
+}
+
+const CONOCIDAS = [...VISTAS_DE_LECTURA.map((vista) => `mcp_lectura.${vista}`), ...TABLAS_DE_LECTURA.map((tabla) => `mcp_tablas.${tabla}`)];
 
 const TIPOS: Record<number, ColumnaDevuelta["tipo"]> = {
   16: "si_no", 20: "numero", 21: "numero", 23: "numero", 700: "numero", 701: "numero", 1700: "numero",
@@ -53,7 +65,7 @@ function traducir(error: unknown): never {
   if (codigo === "57014") throw new ErrorDeApp(`La consulta pasó de ${TOPE_DE_LA_CONSULTA_MS / 1000} segundos y se canceló: acótala por programa, mes o día.`, 422, "sql_57014");
   if (codigo === "25006") throw new ErrorDeApp("Solo se permite leer.", 403, "sql_25006");
   if (codigo === "42501") {
-    throw new ErrorDeApp("Esa consulta toca algo fuera de las vistas de lectura. Solo puedes leer las vistas de mcp_lectura (definiciones_de_metricas las describe).", 403, "sql_42501");
+    throw new ErrorDeApp("Esa consulta toca algo fuera de las vistas de lectura. Solo puedes leer las vistas de mcp_lectura y mcp_tablas (definiciones_de_metricas las describe).", 403, "sql_42501");
   }
   if (codigo && ["42", "22", "21", "0A", "54"].some((clase) => codigo.startsWith(clase))) throw new ErrorDeApp(`La consulta no es válida: ${mensaje}`, 422, `sql_${codigo}`);
   throw error;
@@ -67,10 +79,10 @@ function traducir(error: unknown): never {
  */
 export async function ejecutarAcotado(
   conexion: ConexionDeLectura,
-  pedido: { sql: string; programaIds: readonly string[]; veEquipo: boolean; limite: number },
+  pedido: AlcanceDeLectura & { sql: string; limite: number },
 ): Promise<ResultadoDeConsulta> {
   return conexion.transaccion(async (consultar) => {
-    await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::boolean)", [[...pedido.programaIds], pedido.veEquipo]);
+    await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::uuid, $3::text[])", [[...pedido.programaIds], pedido.persona, [...pedido.capacidades]]);
     await consultar("set local transaction_read_only = on");
     await consultar(`set local statement_timeout = ${TOPE_DE_LA_CONSULTA_MS}`);
     // El salto de línea antes del paréntesis es a propósito: un comentario `--` final del agente no se come el cierre.
@@ -81,9 +93,9 @@ export async function ejecutarAcotado(
 /** Valida y ejecuta UN select del agente. */
 export async function consultarDatos(
   conexion: ConexionDeLectura,
-  pedido: { sql: string; programaIds: readonly string[]; veEquipo: boolean; limite?: number },
+  pedido: AlcanceDeLectura & { sql: string; limite?: number },
 ): Promise<ResultadoDeDatos> {
-  const validacion = validarSoloSelect(pedido.sql, VISTAS_DE_LECTURA);
+  const validacion = validarSoloSelect(pedido.sql, CONOCIDAS);
   if (!validacion.ok) throw new ErrorDeApp(validacion.mensaje, 422, validacion.causa);
   const limite = Math.min(Math.max(pedido.limite ?? FILAS_POR_DEFECTO, 1), FILAS_MAXIMAS);
   try {
@@ -97,7 +109,8 @@ export async function consultarDatos(
       filas,
       truncado,
       limite,
-      vistas: validacion.vistas as VistaDeLectura[],
+      vistas: validacion.usadas.filter((nombre) => nombre.startsWith("mcp_lectura.")).map((nombre) => nombre.slice("mcp_lectura.".length) as VistaDeLectura),
+      tablas: validacion.usadas.filter((nombre) => nombre.startsWith("mcp_tablas.")).map((nombre) => nombre.slice("mcp_tablas.".length)),
     };
   } catch (error) {
     return traducir(error);

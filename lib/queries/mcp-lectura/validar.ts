@@ -25,7 +25,7 @@ const FUNCIONES_PROHIBIDAS = new Set([
 const ESQUEMAS_AJENOS = new Set(["public", "pg_catalog", "information_schema", "auth", "storage", "extensions", "pg_temp"]);
 
 export type ResultadoDeValidacion =
-  | { ok: true; sql: string; vistas: string[] }
+  | { ok: true; sql: string; usadas: string[] }
   | { ok: false; mensaje: string; causa: string };
 
 /** `causa` es la clave estable de la regla que falló: la bitácora guarda esa y nunca el mensaje, que repite el SQL de la persona. */
@@ -119,8 +119,11 @@ function recorrer(texto: string): Recorrido {
   return { palabras, puntoYComa, limpio, abierto: null };
 }
 
-/** Acepta un solo SELECT (o WITH … SELECT, VALUES, TABLE) y devuelve el texto sin `;` final. */
-export function validarSoloSelect(texto: string, vistasConocidas: readonly string[]): ResultadoDeValidacion {
+/**
+ * Acepta un solo SELECT (o WITH … SELECT, VALUES, TABLE) y devuelve el texto sin `;` final y cuáles de `conocidas`
+ * (nombres con su esquema, como `mcp_tablas.deals`) nombra.
+ */
+export function validarSoloSelect(texto: string, conocidas: readonly string[]): ResultadoDeValidacion {
   const entrada = texto.trim();
   if (!entrada) return rechazo("sql_vacio", "Escribe una consulta SELECT.");
   const { palabras, puntoYComa, limpio, abierto } = recorrer(entrada);
@@ -138,13 +141,17 @@ export function validarSoloSelect(texto: string, vistasConocidas: readonly strin
       return rechazo("sql_funcion_prohibida", `No se permite usar «${palabra}»: la herramienta fija sola el alcance y no permite leer ajustes ni archivos.`);
     }
     if (ESQUEMAS_AJENOS.has(palabra)) {
-      return rechazo("sql_esquema_ajeno", `Solo existen las vistas del esquema mcp_lectura (no «${palabra}»). Llama definiciones_de_metricas para ver sus columnas.`);
+      return rechazo("sql_esquema_ajeno", `Solo existen las vistas de los esquemas mcp_lectura y mcp_tablas (no «${palabra}»). Llama definiciones_de_metricas para ver sus columnas.`);
     }
   }
   const primera = palabras[0]?.texto;
   if (!primera || !INICIOS_VALIDOS.has(primera)) {
     return rechazo("sql_no_es_select", "Solo se permite leer: la consulta debe empezar con SELECT (o WITH … SELECT). Para cambiar datos usa preparar_accion.");
   }
-  const vistas = vistasConocidas.filter((vista) => new RegExp(`(?:^|[^A-Za-z0-9_])(?:mcp_lectura\\s*\\.\\s*)?${vista}(?![A-Za-z0-9_])`, "i").test(sinFinal.replace(/'(?:[^']|'')*'/g, " ")));
-  return { ok: true, sql: sinFinal, vistas };
+  const sinCadenas = sinFinal.replace(/'(?:[^']|'')*'/g, " ");
+  const usadas = conocidas.filter((nombre) => {
+    const [esquema, vista] = nombre.split(".");
+    return new RegExp(`(?:^|[^A-Za-z0-9_])${esquema}\\s*\\.\\s*${vista}(?![A-Za-z0-9_])`, "i").test(sinCadenas);
+  });
+  return { ok: true, sql: sinFinal, usadas };
 }

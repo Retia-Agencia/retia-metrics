@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VISTAS_DE_LECTURA } from "@/lib/queries/mcp-lectura/catalogo";
+import { TABLAS_DE_LECTURA } from "@/lib/queries/mcp-lectura/tablas";
 
 const valor = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
@@ -11,7 +12,8 @@ export const salidaDeConsultarDatos = z.object({
   filas: z.array(z.record(z.string(), valor).describe("Una fila, por nombre de columna.")).describe("Filas devueltas, hasta el tope."),
   truncado: z.boolean().describe("Verdadero si había más filas que el tope: agrega filtros o agrupa antes de concluir nada."),
   limite: z.number().int().describe("Tope de filas aplicado a esta llamada."),
-  vistas_usadas: z.array(z.enum(VISTAS_DE_LECTURA)).describe("Vistas de lectura que usa la consulta."),
+  vistas_usadas: z.array(z.enum(VISTAS_DE_LECTURA)).describe("Vistas de hechos (mcp_lectura) que usa la consulta."),
+  tablas_usadas: z.array(z.enum(TABLAS_DE_LECTURA)).describe("Tablas (mcp_tablas) que usa la consulta."),
   como_se_calculo: z.string().describe("Qué cuenta cada vista usada y con qué fecha, en palabras de negocio."),
   es_cifra_del_hub: z.literal(false).describe("Siempre falso: esta consulta es exploratoria y no es una cifra oficial del Hub."),
   metricas_del_hub_relacionadas: z.array(z.object({
@@ -51,5 +53,15 @@ export const salidaDeDefiniciones = z.object({
       monedas: z.array(z.string()).optional().describe("Monedas en que se expresa; vacío si no es dinero."),
       cobertura: z.string().optional().describe("Cómo dice la métrica lo que no pudo calcular."),
     }).strict()).describe("Métricas registradas del Hub que salen de esta vista: su definición es la oficial."),
-  }).strict()).describe("Vistas descritas."),
+  }).strict()).describe("Vistas de hechos descritas."),
+  tablas: z.array(z.object({
+    nombre: z.string().describe("Nombre de la tabla, dentro del esquema mcp_tablas."),
+    lee: z.string().describe("Qué filas de la tabla ve cada rol."),
+    vigencia: z.string().optional().describe("Si trae lo anulado y cómo quitarlo."),
+    columnas: z.array(z.object({
+      nombre: z.string().describe("Nombre de la columna."),
+      tipo: z.enum(["texto", "fecha", "numero", "si_no", "id"]).describe("Tipo de la columna."),
+      descripcion: z.string().describe("Cómo cambia, con qué tabla une y si se oculta."),
+    }).strict()).optional().describe("Columnas de la tabla; llegan al pedir una tabla."),
+  }).strict()).describe("Tablas descritas: en índice sin argumentos, completa con `tabla`."),
 }).strict();

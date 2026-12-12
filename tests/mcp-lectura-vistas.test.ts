@@ -7,6 +7,7 @@ import {
   submissions, users, usuariosProgramasAlcance,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { ROLES } from "@/lib/auth/roles";
 import { areaSql, canalSql, cuentaSql } from "@/lib/atribucion/canal-sql";
 import { codigoDeFallaDeApp } from "@/lib/mcp/bitacora";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
@@ -15,6 +16,7 @@ import { CATALOGO_DE_VISTAS, VISTAS_DE_LECTURA, type VistaDeLectura } from "@/li
 import { consultarDatos, ejecutarAcotado } from "@/lib/queries/mcp-lectura/consultar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
+import { lectorDePrueba } from "./helpers/lector-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { ejecutarHerramienta, HERRAMIENTAS } from "@/lib/mcp/herramientas";
@@ -138,7 +140,7 @@ async function leer(consulta: string, opciones: { programas?: string[]; veEquipo
   return (await consultarDatos(conexion(), {
     sql: consulta,
     programaIds: opciones.programas ?? [programaA],
-    veEquipo: opciones.veEquipo ?? true,
+    ...lectorDePrueba(opciones.veEquipo === false ? "paid_trafficker" : "gerente"),
     limite: opciones.limite ?? 1000,
   })).filas;
 }
@@ -301,7 +303,7 @@ describe("alcance", () => {
 });
 
 describe("la base rechaza lo que la validación previa no vio", () => {
-  const acotado = (texto: string, limite = 10) => ejecutarAcotado(conexion(), { sql: texto, programaIds: [programaA], veEquipo: true, limite });
+  const acotado = (texto: string, limite = 10) => ejecutarAcotado(conexion(), { sql: texto, programaIds: [programaA], ...lectorDePrueba("gerente"), limite });
 
   it("sin acceso a las tablas de la app ni a la de alcance", async () => {
     await expect(acotado("select * from public.deals")).rejects.toMatchObject({ code: "42501" });
@@ -316,7 +318,7 @@ describe("la base rechaza lo que la validación previa no vio", () => {
   });
 
   it("el alcance no se puede fijar dos veces ni forjar desde el SQL del agente", async () => {
-    await expect(acotado(`select mcp_lectura.fijar_alcance(array['${programaB}']::uuid[], true)`)).rejects.toMatchObject({ code: "42501" });
+    await expect(acotado(`select mcp_lectura.fijar_alcance(array['${programaB}']::uuid[], null, array['acceso_total'])`)).rejects.toMatchObject({ code: "42501" });
     const pedido = acotado(`select count(*) from mcp_lectura.deals where programa = 'lectura-b'`);
     expect((await pedido).filas).toEqual([[0]]);
   });
@@ -333,7 +335,7 @@ describe("la causa de un rechazo de consultar_datos", () => {
       ["select (select unnest(array[1, 2])) as marca_sql", "sql_21000"],
     ];
     for (const [consulta, causa] of casos) {
-      const error = await consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], veEquipo: true }).catch((e: unknown) => e);
+      const error = await consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], ...lectorDePrueba("gerente") }).catch((e: unknown) => e);
       expect(error).toMatchObject({ causa });
       const { status, causa: guardada } = error as { status: number; causa?: string };
       expect(codigoDeFallaDeApp(status, guardada)).toBe(`APP_${status}:${causa}`);
@@ -348,15 +350,11 @@ describe("consultar_datos (herramienta)", () => {
     db, session: sesion(userId, rol), rol, tokenId: crypto.randomUUID(), escritura: false, conexionDeLectura: conLectura ? conexion() : null,
   });
 
-  it("solo gerente, paid trafficker y developer la ven, y solo con conexión de lectura", () => {
-    expect(consultarDatosMcp.puede(contexto(gerenteId, "gerente"))).toBe(true);
-    expect(consultarDatosMcp.puede(contexto(paidId, "paid_trafficker"))).toBe(true);
-    expect(consultarDatosMcp.puede(contexto(gerenteId, "developer"))).toBe(true);
-    expect(consultarDatosMcp.puede(contexto(closerId, "closer"))).toBe(false);
-    expect(consultarDatosMcp.puede(contexto(closerId, "customer_success"))).toBe(false);
+  it("todo rol la ve, y solo con conexión de lectura", () => {
+    for (const rol of ROLES) expect(consultarDatosMcp.puede(contexto(closerId, rol)), rol).toBe(true);
     expect(consultarDatosMcp.puede(contexto(gerenteId, "gerente", false))).toBe(false);
     expect(definicionesDeMetricasMcp.puede(contexto(gerenteId, "gerente", false))).toBe(true);
-    expect(definicionesDeMetricasMcp.puede(contexto(closerId, "closer"))).toBe(false);
+    expect(consultarDatosMcp.puede(contexto(closerId, null))).toBe(false);
   });
 
   it("devuelve filas, columnas, la fórmula en palabras y dice que no es una cifra del Hub", async () => {
