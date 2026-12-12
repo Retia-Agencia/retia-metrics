@@ -22,7 +22,7 @@ const VENTANA_MS = 30 * 60 * 1000;
 
 export async function agendasNuevas(
   db: Db,
-  e: { origen: string; ahora?: Date },
+  e: { origen: string; ahora?: Date; closerId?: string },
 ): Promise<RespuestaAgendasNuevas> {
   const ahora = e.ahora ?? new Date();
   const desde = new Date(ahora.getTime() - VENTANA_MS);
@@ -68,6 +68,8 @@ export async function agendasNuevas(
       eq(programs.activo, true),
       gte(calls.createdAt, desde),
       gte(reservaDeLlamada, sql.param(desde, calls.createdAt)),
+      // El closer de la llamada es el mismo del texto: el de la llamada y, si no tiene, el dueño del deal.
+      e.closerId ? sql`coalesce(${calls.closerUserId}, ${deals.ownerUserId}) = ${e.closerId}` : undefined,
       sql`not exists (
         select 1 from ${changeLog}
         where ${changeLog.tabla} = 'calls' and ${changeLog.registroId} = ${calls.id}
