@@ -37,10 +37,13 @@ type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
 
 /**
  * Quién lee una columna de una tabla compartida. `equipo`: quién la escribió o qué dijo alguien del equipo comercial (dueño,
- * closer, notas, transcripciones, comprobantes); nula si no `veEquipoComercial`. `programa`: solo la muestra la ficha del
- * programa; nula si no `leePrograma`. `todos`: la ve todo el que lee la fila.
+ * closer, notas, transcripciones, comprobantes); nula si no `veEquipoComercial`, salvo en las filas propias (su deal, su
+ * cita). `programa`: solo la muestra la ficha del programa; nula si no `leePrograma`. `comision`: la ficha del programa la
+ * muestra solo a quien ve al equipo comercial (`muestraComision`); nula si no tiene las dos. `ficha`: solo la muestra la
+ * ficha del lead o del deal (el documento de identidad); nula si no `abreFichaDeLead` en ese programa. `todos`: la ve todo
+ * el que lee la fila.
  */
-export const AUDIENCIAS = ["todos", "equipo", "programa"] as const;
+export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha"] as const;
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
@@ -823,12 +826,14 @@ type ClaveCompartida = {
 const TODOS = "todos" satisfies Audiencia;
 const EQUIPO = "equipo" satisfies Audiencia;
 const PROGRAMA = "programa" satisfies Audiencia;
+const COMISION = "comision" satisfies Audiencia;
+const FICHA = "ficha" satisfies Audiencia;
 
 /**
  * Quién lee cada columna de las tablas compartidas, por tipo: una columna o una tabla compartida nueva no compila sin su
  * audiencia. Lo que pauta no ve sigue su proyección de listas (ADR 0138: persona y etapa, sin closer ni lo que escribió el
- * equipo); lo que solo muestra la ficha del programa (comisión, cupos, Calendly, plantillas, umbrales) no lo ven closer,
- * customer success ni media. Lo que el closer usa al trabajar queda a la vista: el selector de SKU (nombre, código, precio),
+ * equipo); lo que solo muestra la ficha del programa (cupos, Calendly, plantillas, umbrales) no lo ven closer, customer
+ * success ni media, y la comisión tampoco pauta. La cédula solo la ven quienes abren la ficha del lead. Lo que el closer usa al trabajar queda a la vista: el selector de SKU (nombre, código, precio),
  * los enlaces de pago que envía, Recursos y los motivos que elige.
  */
 const AUDIENCIA: {
@@ -864,7 +869,7 @@ const AUDIENCIA: {
     createdAt: TODOS,
   },
   leads: {
-    id: TODOS, programId: TODOS, emailNormalizado: TODOS, nombre: TODOS, telefono: TODOS, cedula: TODOS,
+    id: TODOS, programId: TODOS, emailNormalizado: TODOS, nombre: TODOS, telefono: TODOS, cedula: FICHA,
     fechaPrimeraAplicacion: TODOS, fechaUltimaAplicacion: TODOS, numAplicaciones: TODOS, entrada: TODOS, calificacion: TODOS,
     puntaje: TODOS, leadQuality: TODOS, leadValue: TODOS,
     // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
@@ -885,7 +890,7 @@ const AUDIENCIA: {
   },
   dealLineas: {
     id: TODOS, dealId: TODOS, programId: TODOS, skuId: TODOS, precioListaUsd: TODOS, valorVendidoUsd: TODOS,
-    comisionPorcentaje: PROGRAMA, asignadaPor: EQUIPO, asignadaEn: TODOS, anuladaEn: TODOS, anuladaPor: EQUIPO,
+    comisionPorcentaje: COMISION, asignadaPor: EQUIPO, asignadaEn: TODOS, anuladaEn: TODOS, anuladaPor: EQUIPO,
   },
   leadContactos: {
     id: TODOS, leadId: TODOS, programId: TODOS, tipo: TODOS, valor: TODOS, submissionId: TODOS, esPrincipal: TODOS,
@@ -904,7 +909,7 @@ const AUDIENCIA: {
   },
   skus: {
     id: TODOS, programId: TODOS, nombre: TODOS, slug: TODOS, cohortId: TODOS, codigo: TODOS, precioListaUsd: TODOS,
-    cuentaComoCupo: PROGRAMA, predeterminado: TODOS, comisionPorcentaje: PROGRAMA, fechaInicioVentas: PROGRAMA,
+    cuentaComoCupo: PROGRAMA, predeterminado: TODOS, comisionPorcentaje: COMISION, fechaInicioVentas: PROGRAMA,
     fechaCierreVentas: PROGRAMA, fechaInicioClases: PROGRAMA, metaCupos: PROGRAMA, activo: TODOS, createdAt: TODOS,
     updatedAt: TODOS,
   },
@@ -949,6 +954,8 @@ interface TablaClasificada {
   columnas: readonly {
     /** Nombre de la columna en la base. */
     nombre: string;
+    /** Nombre en el schema de Drizzle: el que guarda `change_log.campo`. */
+    campo: string;
     clase: ColumnaClasificada["clase"];
     acciones?: readonly string[];
     ticket?: TicketDeAccion;
@@ -967,6 +974,7 @@ export const TABLAS_CLASIFICADAS: readonly TablaClasificada[] = Object.entries(C
     lectura: tabla.lectura,
     columnas: Object.entries(tabla.columnas as Record<string, ColumnaClasificada>).map(([columna, valor]) => ({
       nombre: columnasDeDrizzle[columna].name,
+      campo: columna,
       clase: valor.clase,
       ...("acciones" in valor ? { acciones: valor.acciones } : {}),
       ...("ticket" in valor ? { ticket: valor.ticket } : {}),

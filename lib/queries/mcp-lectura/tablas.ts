@@ -141,6 +141,9 @@ export function filtroDeLlamada(c: LlamadaDeLaFila, o: { tablero: boolean; suelt
 const DEAL_DE_TABLA: DealDeLaFila = { dueno: "d.owner_user_id", vigente: "d.anulado_en IS NULL", etapa: "d.etapa::text" };
 const llamadaDeTabla = (c: string): LlamadaDeLaFila => ({ dueno: "d.owner_user_id", closer: `${c}.closer_user_id`, conDeal: "d.id IS NOT NULL", llamada: c });
 
+/** La cita es de quien lee si es dueño de su deal o su closer. */
+export const llamadaPropia = (c: Pick<LlamadaDeLaFila, "dueno" | "closer">) => `(${c.dueno} = al.persona OR ${c.closer} = al.persona)`;
+
 /** `listarUsuarios`: quien administra con alcance limitado ve a quien tiene todos sus programas dentro, nunca al de acceso total. */
 function filtroDeEquipo(u: string): string {
   const programas = `SELECT m.program_id FROM public.miembros_programa m WHERE m.user_id = ${u}.id AND m.activo
@@ -158,7 +161,14 @@ function tablasConDealEnLaBitacora(): string[] {
     .map((tabla) => tabla.nombre);
 }
 
-interface Rama { joins: string[]; programa: string | null; nulable: boolean; filtro: string }
+interface Rama {
+  joins: string[];
+  programa: string | null;
+  nulable: boolean;
+  filtro: string;
+  /** Verdadero si la fila es de quien lee (su deal, su cita): ahí ve lo del equipo aunque no vea al equipo comercial. */
+  propia: string | null;
+}
 
 function armar(tabla: Tabla & { lectura: Lectura }): Rama {
   switch (tabla.lectura) {
@@ -167,18 +177,20 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
       const esDeals = tabla.nombre === "deals";
       if (!esDeals && !tieneColumna(tabla.nombre, "deal_id")) throw new Error(`${tabla.nombre}: la lectura ${tabla.lectura} necesita deal_id.`);
       const conCartera = tabla.lectura === "deal";
+      const deal: DealDeLaFila = esDeals ? { dueno: "t.owner_user_id", vigente: "t.anulado_en IS NULL", etapa: "t.etapa::text" } : DEAL_DE_TABLA;
       return {
         joins: esDeals ? [] : ["JOIN public.deals d ON d.id = t.deal_id"],
         programa: esDeals ? "t.program_id" : "d.program_id",
         nulable: false,
-        filtro: filtroDeDeal(esDeals ? { dueno: "t.owner_user_id", vigente: "t.anulado_en IS NULL", etapa: "t.etapa::text" } : DEAL_DE_TABLA,
-          { tablero: conCartera, estudiantes: conCartera }),
+        filtro: filtroDeDeal(deal, { tablero: conCartera, estudiantes: conCartera }),
+        propia: `${deal.dueno} = al.persona`,
       };
     }
     case "llamada":
       return {
         joins: ["LEFT JOIN public.deals d ON d.id = t.deal_id"], programa: "t.program_id", nulable: false,
         filtro: filtroDeLlamada(llamadaDeTabla("t"), { tablero: true, sueltas: true }),
+        propia: llamadaPropia(llamadaDeTabla("t")),
       };
     case "llamada_operativa":
       return {
@@ -186,6 +198,7 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         programa: "c.program_id",
         nulable: false,
         filtro: filtroDeLlamada(llamadaDeTabla("c"), { tablero: false, sueltas: false }),
+        propia: llamadaPropia(llamadaDeTabla("c")),
       };
     case "comprobante":
       // El comprobante se abre desde el abono que lo cita: quien abre ese deal (sin el tablero de pauta).
@@ -193,13 +206,14 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         joins: [], programa: "t.program_id", nulable: !obligatoria(tabla.nombre, "program_id"),
         filtro: `EXISTS (SELECT 1 FROM public.abonos ab JOIN public.deals d ON d.id = ab.deal_id
   WHERE ab.comprobante_archivo_id = t.id AND ${filtroDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: true })})`,
+        propia: null,
       };
     case "propia":
-      return { ...caminoAlPrograma(tabla), filtro: "(al.deals_todos OR t.user_id = al.persona)" };
+      return { ...caminoAlPrograma(tabla), filtro: "(al.deals_todos OR t.user_id = al.persona)", propia: "t.user_id = al.persona" };
     case "persona":
-      return { ...caminoAlPrograma(tabla), filtro: "al.personas" };
+      return { ...caminoAlPrograma(tabla), filtro: "al.personas", propia: null };
     case "catalogo":
-      return { ...caminoAlPrograma(tabla), filtro: "true" };
+      return { ...caminoAlPrograma(tabla), filtro: "true", propia: null };
     case "plataforma":
       return {
         joins: [],
@@ -207,13 +221,14 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         nulable: false,
         filtro: `(al.administra OR EXISTS (SELECT 1 FROM public.plataformas_programa pp
   JOIN mcp_lectura.alcance a2 ON a2.txid = txid_current() AND a2.programa_id = pp.program_id WHERE pp.plataforma_id = t.id))`,
+        propia: null,
       };
     case "change_log":
       throw new Error("change_log se arma por ramas (vistaDeLaBitacora).");
     case "gerencia":
-      return { ...caminoAlPrograma(tabla), filtro: "al.administra" };
+      return { ...caminoAlPrograma(tabla), filtro: "al.administra", propia: null };
     case "pauta":
-      return { ...caminoAlPrograma(tabla), filtro: "al.pauta" };
+      return { ...caminoAlPrograma(tabla), filtro: "al.pauta", propia: null };
     case "equipo": {
       const esUsers = tabla.nombre === "users";
       return {
@@ -221,18 +236,19 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         programa: null,
         nulable: false,
         filtro: filtroDeEquipo(esUsers ? "t" : "u"),
+        propia: null,
       };
     }
     case "contenido": {
       // Un catálogo global de media (tipos de pieza) lo lee todo media; lo demás sin programa, solo sin alcance limitado
       // (`creadoresVisibles`).
-      if (tabla.filas === "global") return { joins: [], programa: null, nulable: false, filtro: "al.contenido" };
+      if (tabla.filas === "global") return { joins: [], programa: null, nulable: false, filtro: "al.contenido", propia: null };
       const camino = caminoAlPrograma(tabla);
       const fueraDePrograma = camino.programa ? `(${camino.programa} IS NOT NULL OR al.sin_limite)` : "al.sin_limite";
-      return { ...camino, filtro: `(al.contenido AND ${fueraDePrograma})` };
+      return { ...camino, filtro: `(al.contenido AND ${fueraDePrograma})`, propia: null };
     }
     case "developer":
-      return { joins: [], programa: null, nulable: false, filtro: "al.acceso_total" };
+      return { joins: [], programa: null, nulable: false, filtro: "al.acceso_total", propia: null };
   }
 }
 
@@ -245,24 +261,61 @@ function columnasVisibles(tabla: Tabla) {
   return tabla.columnas.filter((columna) => columna.clase !== "secreta");
 }
 
-const CAPACIDAD_DE_AUDIENCIA: Record<Exclude<Audiencia, "todos">, CapacidadDeLectura> = { equipo: "ve_equipo", programa: "lee_programa" };
+/**
+ * Cuándo ve una columna quien lee su fila, según su audiencia (`lib/crm/columnas.ts`). `propia` es la condición de que la
+ * fila sea suya: ahí ve lo del equipo comercial aunque no lo vea en general (su deal, su cita, lo que él escribió).
+ */
+export function condicionDeAudiencia(audiencia: Exclude<Audiencia, "todos">, propia: string | null): string {
+  const al = (capacidad: CapacidadDeLectura) => `al.${capacidad}`;
+  switch (audiencia) {
+    case "equipo":
+      return propia ? `(${al("ve_equipo")} OR ${propia})` : al("ve_equipo");
+    case "programa":
+      return al("lee_programa");
+    case "comision":
+      return `(${al("ve_equipo")} AND ${al("lee_programa")})`;
+    case "ficha":
+      return al("ficha_de_lead");
+  }
+}
 
 /** La audiencia que aplica la vista: solo las tablas compartidas ocultan columnas. */
 function audienciaDe(tabla: Tabla, columna: Tabla["columnas"][number]): Audiencia {
   return COMPARTIDAS.has(tabla.lectura) ? columna.audiencia : "todos";
 }
 
-function columnasDeLaVista(tabla: Tabla): string {
+const BITACORA_VALORES = ["valor_anterior", "valor_nuevo"];
+
+/**
+ * Un valor de la bitácora de `registrada` repite su columna: llega solo a quien la ve en esa tabla. Los campos se nombran
+ * como los guarda `change_log.campo` (el nombre del schema de Drizzle); una columna secreta nunca llega.
+ */
+function valorDeLaBitacora(registrada: Tabla, columna: string, propia: string | null): string {
+  const ocultas = registrada.columnas.flatMap((c) => {
+    if (c.clase === "secreta") return [{ campo: c.campo, condicion: "false" }];
+    const audiencia = audienciaDe(registrada, c);
+    return audiencia === "todos" ? [] : [{ campo: c.campo, condicion: condicionDeAudiencia(audiencia, propia) }];
+  });
+  if (ocultas.length === 0) return `t."${columna}"`;
+  const porCondicion = new Map<string, string[]>();
+  for (const { campo, condicion } of ocultas) porCondicion.set(condicion, [...(porCondicion.get(condicion) ?? []), campo]);
+  const casos = [...porCondicion].map(([condicion, campos]) =>
+    `WHEN t.campo IN (${lista(campos)}) THEN (CASE WHEN ${condicion} THEN t."${columna}" END)`);
+  return `CASE ${casos.join(" ")} ELSE t."${columna}" END AS "${columna}"`;
+}
+
+function columnasDeLaVista(tabla: Tabla, propia: string | null, registrada?: Tabla): string {
   if (COMPARTIDAS.has(tabla.lectura)) {
     const sinDeclarar = [...llavesAUsuarios(tabla.nombre)].filter((llave) =>
       tabla.columnas.find((columna) => columna.nombre === llave)?.audiencia === "todos");
     if (sinDeclarar.length > 0) throw new Error(`${tabla.nombre}: ${sinDeclarar.join(", ")} nombra al equipo; decláralo en AUDIENCIA de lib/crm/columnas.ts.`);
   }
   return columnasVisibles(tabla).map((columna) => {
+    if (registrada && BITACORA_VALORES.includes(columna.nombre)) return valorDeLaBitacora(registrada, columna.nombre, propia);
     const audiencia = audienciaDe(tabla, columna);
     return audiencia === "todos"
       ? `t."${columna.nombre}"`
-      : `CASE WHEN al.${CAPACIDAD_DE_AUDIENCIA[audiencia]} THEN t."${columna.nombre}" END AS "${columna.nombre}"`;
+      : `CASE WHEN ${condicionDeAudiencia(audiencia, propia)} THEN t."${columna.nombre}" END AS "${columna.nombre}"`;
   }).join(", ");
 }
 
@@ -274,14 +327,15 @@ const cruceConElAlcance = (programa: string | null, nulable: boolean) =>
  * fila que nombra cuelga de uno) lo lee solo quien tiene acceso total, como la pantalla Bitácora.
  */
 function cuerpoDeLaBitacora(tabla: Tabla): string[] {
-  const columnas = columnasDeLaVista(tabla);
   const operativo = filtroDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: false });
+  const propia = `${DEAL_DE_TABLA.dueno} = al.persona`;
   const conDeal = tablasConDealEnLaBitacora();
+  const registrada = (nombre: string) => TABLAS_CLASIFICADAS.find((candidata) => candidata.nombre === nombre)!;
   const ramas = [
     { tabla: "deals", joins: ["JOIN public.deals d ON d.id = t.registro_id"] },
     ...conDeal.map((nombre) => ({ tabla: nombre, joins: [`JOIN public.${nombre} x ON x.id = t.registro_id`, "JOIN public.deals d ON d.id = x.deal_id"] })),
   ].map((rama) => [
-    `SELECT ${columnas}`,
+    `SELECT ${columnasDeLaVista(tabla, propia, registrada(rama.tabla))}`,
     "FROM public.change_log t",
     ...rama.joins,
     cruceConElAlcance("d.program_id", false),
@@ -289,8 +343,9 @@ function cuerpoDeLaBitacora(tabla: Tabla): string[] {
   ].join("\n"));
   const dealNombrado = `CASE t.tabla WHEN 'deals' THEN t.registro_id ${conDeal.map((nombre) =>
     `WHEN '${nombre}' THEN (SELECT x.deal_id FROM public.${nombre} x WHERE x.id = t.registro_id)`).join(" ")} END`;
+  // Solo el developer, que tiene todas las capacidades: lee las columnas como son.
   const sinDeal = [
-    `SELECT ${columnas}`,
+    `SELECT ${columnasDeLaVista(tabla, null)}`,
     "FROM public.change_log t",
     cruceConElAlcance(null, false),
     `WHERE al.acceso_total AND NOT EXISTS (SELECT 1 FROM public.deals d WHERE d.id = ${dealNombrado})`,
@@ -302,9 +357,9 @@ function vistaDe(tabla: Tabla & { lectura: Lectura }, esquemaDestino: string): s
   const cuerpo = tabla.lectura === "change_log"
     ? cuerpoDeLaBitacora(tabla)
     : (() => {
-      const { joins, programa, nulable, filtro } = armar(tabla);
+      const { joins, programa, nulable, filtro, propia } = armar(tabla);
       return [
-        `SELECT ${columnasDeLaVista(tabla)}`,
+        `SELECT ${columnasDeLaVista(tabla, propia)}`,
         `FROM public.${tabla.nombre} t`,
         ...joins,
         cruceConElAlcance(programa, nulable),
@@ -343,6 +398,13 @@ const LECTURA_EN_PALABRAS: Record<Lectura, string> = {
   developer: "Solo desarrollo.",
 };
 
+const AUDIENCIA_EN_PALABRAS: Record<Exclude<Audiencia, "todos">, string> = {
+  equipo: "Nula si no ves al equipo comercial, salvo en tus propios deals y citas.",
+  programa: "Nula si no lees la ficha del programa.",
+  comision: "Nula si no ves al equipo comercial en la ficha del programa.",
+  ficha: "Nula si no abres la ficha del lead en ese programa.",
+};
+
 function tipoDe(columna: PgColumn): TipoDeColumna {
   if (columna.columnType === "PgUUID") return "id";
   if (/Timestamp|Date/.test(columna.columnType)) return "fecha";
@@ -379,14 +441,16 @@ export function describirTabla(nombre: string) {
     lee: LECTURA_EN_PALABRAS[tabla.lectura],
     vigencia: vigenciaDe(nombre),
     columnas: columnasVisibles(tabla).map((columna) => {
+      const audiencia = audienciaDe(tabla, columna);
       const partes = [
         columna.clase === "directa" ? "Se edita en la app." : null,
         columna.clase === "accion" ? (columna.acciones ? `Cambia con: ${columna.acciones.join(", ")}.` : "Su acción está por construirse.") : null,
         columna.clase === "fija" ? `${columna.razon}.` : null,
         columna.clase === "sin_uso" ? "Sin uso todavía." : null,
         destinos.has(columna.nombre) ? `Une con ${destinos.get(columna.nombre)}.` : null,
-        audienciaDe(tabla, columna) === "equipo" ? "Nula si no ves al equipo comercial." : null,
-        audienciaDe(tabla, columna) === "programa" ? "Nula si no lees la ficha del programa." : null,
+        audiencia === "todos" ? null : AUDIENCIA_EN_PALABRAS[audiencia],
+        tabla.lectura === "change_log" && BITACORA_VALORES.includes(columna.nombre)
+          ? "Nulo si el campo que cambió es una columna que no ves en su tabla." : null,
       ];
       const drizzle = definicion.columns.find((c) => c.name === columna.nombre)!;
       return { nombre: columna.nombre, tipo: tipoDe(drizzle), descripcion: partes.filter(Boolean).join(" ") };

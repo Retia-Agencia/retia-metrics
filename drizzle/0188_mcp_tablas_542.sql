@@ -36,28 +36,28 @@ FROM crm_definicion.gasto d
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
 WHERE al.pauta;--> statement-breakpoint
 CREATE OR REPLACE VIEW mcp_lectura.deals WITH (security_barrier = true) AS
-SELECT d.id_del_deal, d.id_del_lead, d.programa_id, d.programa, d.etapa, d.pendiente, d.etapa_vendida, d.cortesia, d.dia_de_creacion, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.valor_vendido_usd, d.fecha_limite_pago, d.correo, d.nombre, d.telefono
+SELECT d.id_del_deal, d.id_del_lead, d.programa_id, d.programa, d.etapa, d.pendiente, d.etapa_vendida, d.cortesia, d.dia_de_creacion, CASE WHEN (al.ve_equipo OR d.dueno = al.persona) THEN d.dueno END AS dueno, CASE WHEN (al.ve_equipo OR d.dueno = al.persona) THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.valor_vendido_usd, d.fecha_limite_pago, d.correo, d.nombre, d.telefono
 FROM crm_definicion.deals d
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.dueno = al.persona OR d.dueno IS NULL)) OR (al.estudiantes AND TRUE AND d.etapa::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
 CREATE OR REPLACE VIEW mcp_lectura.ventas WITH (security_barrier = true) AS
-SELECT d.id_del_deal, d.id_del_lead, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.area, d.canal, d.cuenta, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa, d.valor_vendido_usd, d.dia_de_venta, d.dia_de_etapa, d.correo, d.nombre
+SELECT d.id_del_deal, d.id_del_lead, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.area, d.canal, d.cuenta, CASE WHEN (al.ve_equipo OR d.dueno = al.persona) THEN d.dueno END AS dueno, CASE WHEN (al.ve_equipo OR d.dueno = al.persona) THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa, d.valor_vendido_usd, d.dia_de_venta, d.dia_de_etapa, d.correo, d.nombre
 FROM crm_definicion.ventas d
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.dueno = al.persona OR d.dueno IS NULL)) OR (al.estudiantes AND TRUE AND d.etapa::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
 CREATE OR REPLACE VIEW mcp_lectura.abonos WITH (security_barrier = true) AS
-SELECT d.id_del_abono, d.id_del_deal, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.moneda, d.monto, d.plataforma, CASE WHEN al.ve_equipo THEN d.registrado_por END AS registrado_por, CASE WHEN al.ve_equipo THEN d.registrado_por_nombre END AS registrado_por_nombre, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa_del_deal, d.deal_vigente, d.correo, d.nombre
+SELECT d.id_del_abono, d.id_del_deal, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.moneda, d.monto, d.plataforma, CASE WHEN (al.ve_equipo OR d.dueno = al.persona) THEN d.registrado_por END AS registrado_por, CASE WHEN (al.ve_equipo OR d.dueno = al.persona) THEN d.registrado_por_nombre END AS registrado_por_nombre, CASE WHEN (al.ve_equipo OR d.dueno = al.persona) THEN d.dueno END AS dueno, CASE WHEN (al.ve_equipo OR d.dueno = al.persona) THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa_del_deal, d.deal_vigente, d.correo, d.nombre
 FROM crm_definicion.abonos d
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.dueno = al.persona OR d.dueno IS NULL)) OR (al.estudiantes AND d.deal_vigente AND d.etapa_del_deal::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
 CREATE OR REPLACE VIEW mcp_lectura.agendas WITH (security_barrier = true) AS
-SELECT d.id_de_la_llamada, d.id_del_deal, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.hora, d.hora_minuto, d.area, d.canal, d.cuenta, d.utm_source, d.utm_medium, d.categoria, d.tiene_envio, d.universo_paid, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa, d.resultado, d.correo, d.nombre
+SELECT d.id_de_la_llamada, d.id_del_deal, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.hora, d.hora_minuto, d.area, d.canal, d.cuenta, d.utm_source, d.utm_medium, d.categoria, d.tiene_envio, d.universo_paid, CASE WHEN (al.ve_equipo OR (d.dueno = al.persona OR c.closer_user_id = al.persona)) THEN d.dueno END AS dueno, CASE WHEN (al.ve_equipo OR (d.dueno = al.persona OR c.closer_user_id = al.persona)) THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa, d.resultado, d.correo, d.nombre
 FROM crm_definicion.agendas d
 JOIN public.calls c ON c.id = d.id_de_la_llamada
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.dueno = al.persona OR c.closer_user_id = al.persona OR (d.id_del_deal IS NOT NULL AND d.dueno IS NULL) OR (c.deal_id IS NULL AND c.origen = 'calendly'))));--> statement-breakpoint
 CREATE OR REPLACE VIEW mcp_lectura.citas WITH (security_barrier = true) AS
-SELECT d.id_de_la_llamada, d.id_del_deal, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.area, d.canal, d.cuenta, d.universo_paid, CASE WHEN al.ve_equipo THEN d.dueno END AS dueno, CASE WHEN al.ve_equipo THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa, d.resultado, d.ocurrio, d.correo, d.nombre, d.confirmacion, d.confirmada_antes_de_la_hora, d.cuenta_en_citas, d.tipo
+SELECT d.id_de_la_llamada, d.id_del_deal, d.programa_id, d.programa, d.dia, d.semana, d.mes, d.area, d.canal, d.cuenta, d.universo_paid, CASE WHEN (al.ve_equipo OR (d.dueno = al.persona OR c.closer_user_id = al.persona)) THEN d.dueno END AS dueno, CASE WHEN (al.ve_equipo OR (d.dueno = al.persona OR c.closer_user_id = al.persona)) THEN d.dueno_nombre END AS dueno_nombre, d.cohorte_id, d.cohorte, d.etapa, d.resultado, d.ocurrio, d.correo, d.nombre, d.confirmacion, d.confirmada_antes_de_la_hora, d.cuenta_en_citas, d.tipo
 FROM crm_definicion.citas d
 JOIN public.calls c ON c.id = d.id_de_la_llamada
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.programa_id
@@ -68,18 +68,18 @@ FROM public.compras_pasarela t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.administra;--> statement-breakpoint
 CREATE VIEW mcp_tablas.deals WITH (security_barrier = true) AS
-SELECT t."id", t."lead_id", t."program_id", t."cohort_id", CASE WHEN al.ve_equipo THEN t."owner_user_id" END AS "owner_user_id", t."venta_directa_en", t."owner_novedad_en", t."handoff_en", t."etapa", t."pendiente", CASE WHEN al.ve_equipo THEN t."acuerdo_pago" END AS "acuerdo_pago", t."fecha_limite_pago", t."fecha_seguimiento", t."motivo_id", t."submission_origen_id", t."onboarded_at", t."valor_vendido_usd", t."cortesia", CASE WHEN al.ve_equipo THEN t."creado_por" END AS "creado_por", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", CASE WHEN al.ve_equipo THEN t."motivo_anulacion" END AS "motivo_anulacion", t."huella_migracion", t."created_at", t."updated_at"
+SELECT t."id", t."lead_id", t."program_id", t."cohort_id", CASE WHEN (al.ve_equipo OR t.owner_user_id = al.persona) THEN t."owner_user_id" END AS "owner_user_id", t."venta_directa_en", t."owner_novedad_en", t."handoff_en", t."etapa", t."pendiente", CASE WHEN (al.ve_equipo OR t.owner_user_id = al.persona) THEN t."acuerdo_pago" END AS "acuerdo_pago", t."fecha_limite_pago", t."fecha_seguimiento", t."motivo_id", t."submission_origen_id", t."onboarded_at", t."valor_vendido_usd", t."cortesia", CASE WHEN (al.ve_equipo OR t.owner_user_id = al.persona) THEN t."creado_por" END AS "creado_por", t."anulado_en", CASE WHEN (al.ve_equipo OR t.owner_user_id = al.persona) THEN t."anulado_por" END AS "anulado_por", CASE WHEN (al.ve_equipo OR t.owner_user_id = al.persona) THEN t."motivo_anulacion" END AS "motivo_anulacion", t."huella_migracion", t."created_at", t."updated_at"
 FROM public.deals t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (t.owner_user_id = al.persona OR t.owner_user_id IS NULL)) OR (al.estudiantes AND t.anulado_en IS NULL AND t.etapa::text IN ('ganado_parcial', 'ganado_completo')));--> statement-breakpoint
 CREATE VIEW mcp_tablas.calls WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."program_id", CASE WHEN al.ve_equipo THEN t."setter_user_id" END AS "setter_user_id", CASE WHEN al.ve_equipo THEN t."closer_user_id" END AS "closer_user_id", CASE WHEN al.ve_equipo THEN t."link_calendly" END AS "link_calendly", CASE WHEN al.ve_equipo THEN t."link_grain" END AS "link_grain", CASE WHEN al.ve_equipo THEN t."calendly_host_email" END AS "calendly_host_email", t."email_lead", t."fecha_agenda", t."fecha_llamada", t."resultado", t."confirmacion", t."confirmacion_en", t."fecha_seguimiento", t."motivo_id", CASE WHEN al.ve_equipo THEN t."notas" END AS "notas", t."origen", t."huella_fila", CASE WHEN al.ve_equipo THEN t."raw" END AS "raw", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", CASE WHEN al.ve_equipo THEN t."motivo_anulacion" END AS "motivo_anulacion", t."created_at"
+SELECT t."id", t."deal_id", t."program_id", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR t.closer_user_id = al.persona)) THEN t."setter_user_id" END AS "setter_user_id", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR t.closer_user_id = al.persona)) THEN t."closer_user_id" END AS "closer_user_id", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR t.closer_user_id = al.persona)) THEN t."link_calendly" END AS "link_calendly", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR t.closer_user_id = al.persona)) THEN t."link_grain" END AS "link_grain", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR t.closer_user_id = al.persona)) THEN t."calendly_host_email" END AS "calendly_host_email", t."email_lead", t."fecha_agenda", t."fecha_llamada", t."resultado", t."confirmacion", t."confirmacion_en", t."fecha_seguimiento", t."motivo_id", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR t.closer_user_id = al.persona)) THEN t."notas" END AS "notas", t."origen", t."huella_fila", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR t.closer_user_id = al.persona)) THEN t."raw" END AS "raw", t."anulado_en", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR t.closer_user_id = al.persona)) THEN t."anulado_por" END AS "anulado_por", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR t.closer_user_id = al.persona)) THEN t."motivo_anulacion" END AS "motivo_anulacion", t."created_at"
 FROM public.calls t
 LEFT JOIN public.deals d ON d.id = t.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE (al.deals_todos OR al.tablero OR (al.deals_propios AND (d.owner_user_id = al.persona OR t.closer_user_id = al.persona OR (d.id IS NOT NULL AND d.owner_user_id IS NULL) OR (t.deal_id IS NULL AND t.origen = 'calendly'))));--> statement-breakpoint
 CREATE VIEW mcp_tablas.abonos WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."linea_id", t."program_id", t."fecha", t."monto", t."moneda", t."plataforma_id", t."enlace_pago_id", CASE WHEN al.ve_equipo THEN t."comprobante_url" END AS "comprobante_url", CASE WHEN al.ve_equipo THEN t."comprobante_archivo_id" END AS "comprobante_archivo_id", CASE WHEN al.ve_equipo THEN t."registrado_por_user_id" END AS "registrado_por_user_id", CASE WHEN al.ve_equipo THEN t."closer_id" END AS "closer_id", t."origen", t."referencia_externa", CASE WHEN al.ve_equipo THEN t."nota" END AS "nota", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", CASE WHEN al.ve_equipo THEN t."motivo_anulacion" END AS "motivo_anulacion", t."huella_migracion", t."created_at"
+SELECT t."id", t."deal_id", t."linea_id", t."program_id", t."fecha", t."monto", t."moneda", t."plataforma_id", t."enlace_pago_id", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."comprobante_url" END AS "comprobante_url", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."comprobante_archivo_id" END AS "comprobante_archivo_id", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."registrado_por_user_id" END AS "registrado_por_user_id", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."closer_id" END AS "closer_id", t."origen", t."referencia_externa", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."nota" END AS "nota", t."anulado_en", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."anulado_por" END AS "anulado_por", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."motivo_anulacion" END AS "motivo_anulacion", t."huella_migracion", t."created_at"
 FROM public.abonos t
 JOIN public.deals d ON d.id = t.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
@@ -91,7 +91,7 @@ JOIN public.sources so ON so.id = t.source_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = so.program_id
 WHERE al.personas;--> statement-breakpoint
 CREATE VIEW mcp_tablas.leads WITH (security_barrier = true) AS
-SELECT t."id", t."program_id", t."email_normalizado", t."nombre", t."telefono", t."cedula", t."fecha_primera_aplicacion", t."fecha_ultima_aplicacion", t."num_aplicaciones", t."entrada", t."calificacion", t."puntaje", t."lead_quality", t."lead_value", CASE WHEN al.ve_equipo THEN t."traido_por_user_id" END AS "traido_por_user_id", t."created_at", t."updated_at"
+SELECT t."id", t."program_id", t."email_normalizado", t."nombre", t."telefono", CASE WHEN al.ficha_de_lead THEN t."cedula" END AS "cedula", t."fecha_primera_aplicacion", t."fecha_ultima_aplicacion", t."num_aplicaciones", t."entrada", t."calificacion", t."puntaje", t."lead_quality", t."lead_value", CASE WHEN al.ve_equipo THEN t."traido_por_user_id" END AS "traido_por_user_id", t."created_at", t."updated_at"
 FROM public.leads t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.personas;--> statement-breakpoint
@@ -102,19 +102,19 @@ JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.p
 WHERE EXISTS (SELECT 1 FROM public.abonos ab JOIN public.deals d ON d.id = ab.deal_id
   WHERE ab.comprobante_archivo_id = t.id AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)) OR (al.estudiantes AND d.anulado_en IS NULL AND d.etapa::text IN ('ganado_parcial', 'ganado_completo'))));--> statement-breakpoint
 CREATE VIEW mcp_tablas.deal_actividades WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."tipo", t."canal", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."fecha", CASE WHEN al.ve_equipo THEN t."nota" END AS "nota", t."proximo_contacto", t."pendiente_puesto", t."anulado_en", CASE WHEN al.ve_equipo THEN t."anulado_por" END AS "anulado_por", CASE WHEN al.ve_equipo THEN t."motivo_anulacion" END AS "motivo_anulacion"
+SELECT t."id", t."deal_id", t."tipo", t."canal", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."fecha", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."nota" END AS "nota", t."proximo_contacto", t."pendiente_puesto", t."anulado_en", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."anulado_por" END AS "anulado_por", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."motivo_anulacion" END AS "motivo_anulacion"
 FROM public.deal_actividades t
 JOIN public.deals d ON d.id = t.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)));--> statement-breakpoint
 CREATE VIEW mcp_tablas.deal_etapa_historial WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."de", t."a", t."pendiente_de", t."pendiente_a", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."motivo_id", t."reversion_id", t."origen", t."fecha"
+SELECT t."id", t."deal_id", t."de", t."a", t."pendiente_de", t."pendiente_a", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."motivo_id", t."reversion_id", t."origen", t."fecha"
 FROM public.deal_etapa_historial t
 JOIN public.deals d ON d.id = t.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)));--> statement-breakpoint
 CREATE VIEW mcp_tablas.deal_lineas WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."program_id", t."sku_id", t."precio_lista_usd", t."valor_vendido_usd", CASE WHEN al.lee_programa THEN t."comision_porcentaje" END AS "comision_porcentaje", CASE WHEN al.ve_equipo THEN t."asignada_por" END AS "asignada_por", t."asignada_en", t."anulada_en", CASE WHEN al.ve_equipo THEN t."anulada_por" END AS "anulada_por"
+SELECT t."id", t."deal_id", t."program_id", t."sku_id", t."precio_lista_usd", t."valor_vendido_usd", CASE WHEN (al.ve_equipo AND al.lee_programa) THEN t."comision_porcentaje" END AS "comision_porcentaje", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."asignada_por" END AS "asignada_por", t."asignada_en", t."anulada_en", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."anulada_por" END AS "anulada_por"
 FROM public.deal_lineas t
 JOIN public.deals d ON d.id = t.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
@@ -125,12 +125,12 @@ FROM public.lead_contactos t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.personas;--> statement-breakpoint
 CREATE VIEW mcp_tablas.notificaciones_calendly WITH (security_barrier = true) AS
-SELECT t."id", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."program_id", t."deal_id", t."call_id", t."tipo", t."clave_evento", t."leida_en", t."created_at"
+SELECT t."id", CASE WHEN (al.ve_equipo OR t.user_id = al.persona) THEN t."user_id" END AS "user_id", t."program_id", t."deal_id", t."call_id", t."tipo", t."clave_evento", t."leida_en", t."created_at"
 FROM public.notificaciones_calendly t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE (al.deals_todos OR t.user_id = al.persona);--> statement-breakpoint
 CREATE VIEW mcp_tablas.transcripciones_llamada WITH (security_barrier = true) AS
-SELECT t."id", t."call_id", CASE WHEN al.ve_equipo THEN t."link_leido" END AS "link_leido", CASE WHEN al.ve_equipo THEN t."crudo" END AS "crudo", t."leido_en", CASE WHEN al.ve_equipo THEN t."error" END AS "error", t."intentos", t."ultimo_intento_en", t."created_at"
+SELECT t."id", t."call_id", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR c.closer_user_id = al.persona)) THEN t."link_leido" END AS "link_leido", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR c.closer_user_id = al.persona)) THEN t."crudo" END AS "crudo", t."leido_en", CASE WHEN (al.ve_equipo OR (d.owner_user_id = al.persona OR c.closer_user_id = al.persona)) THEN t."error" END AS "error", t."intentos", t."ultimo_intento_en", t."created_at"
 FROM public.transcripciones_llamada t
 JOIN public.calls c ON c.id = t.call_id
 LEFT JOIN public.deals d ON d.id = c.deal_id
@@ -148,7 +148,7 @@ FROM public.sources t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE al.administra;--> statement-breakpoint
 CREATE VIEW mcp_tablas.skus WITH (security_barrier = true) AS
-SELECT t."id", t."program_id", t."nombre", t."slug", t."cohort_id", t."codigo", t."precio_lista_usd", CASE WHEN al.lee_programa THEN t."cuenta_como_cupo" END AS "cuenta_como_cupo", t."predeterminado", CASE WHEN al.lee_programa THEN t."comision_porcentaje" END AS "comision_porcentaje", CASE WHEN al.lee_programa THEN t."fecha_inicio_ventas" END AS "fecha_inicio_ventas", CASE WHEN al.lee_programa THEN t."fecha_cierre_ventas" END AS "fecha_cierre_ventas", CASE WHEN al.lee_programa THEN t."fecha_inicio_clases" END AS "fecha_inicio_clases", CASE WHEN al.lee_programa THEN t."meta_cupos" END AS "meta_cupos", t."activo", t."created_at", t."updated_at"
+SELECT t."id", t."program_id", t."nombre", t."slug", t."cohort_id", t."codigo", t."precio_lista_usd", CASE WHEN al.lee_programa THEN t."cuenta_como_cupo" END AS "cuenta_como_cupo", t."predeterminado", CASE WHEN (al.ve_equipo AND al.lee_programa) THEN t."comision_porcentaje" END AS "comision_porcentaje", CASE WHEN al.lee_programa THEN t."fecha_inicio_ventas" END AS "fecha_inicio_ventas", CASE WHEN al.lee_programa THEN t."fecha_cierre_ventas" END AS "fecha_cierre_ventas", CASE WHEN al.lee_programa THEN t."fecha_inicio_clases" END AS "fecha_inicio_clases", CASE WHEN al.lee_programa THEN t."meta_cupos" END AS "meta_cupos", t."activo", t."created_at", t."updated_at"
 FROM public.skus t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE true;--> statement-breakpoint
@@ -323,55 +323,55 @@ FROM public.creadores t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
 WHERE (al.contenido AND (t.program_id IS NOT NULL OR al.sin_limite));--> statement-breakpoint
 CREATE VIEW mcp_tablas.change_log WITH (security_barrier = true) AS
-SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", CASE WHEN t.campo IN ('ownerUserId', 'acuerdoPago', 'creadoPor', 'anuladoPor', 'motivoAnulacion') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_anterior" END) ELSE t."valor_anterior" END AS "valor_anterior", CASE WHEN t.campo IN ('ownerUserId', 'acuerdoPago', 'creadoPor', 'anuladoPor', 'motivoAnulacion') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_nuevo" END) ELSE t."valor_nuevo" END AS "valor_nuevo", t."detectado_en", t."origen", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
 FROM public.change_log t
 JOIN public.deals d ON d.id = t.registro_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE t.tabla = 'deals' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
 UNION ALL
-SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", CASE WHEN t.campo IN ('setterUserId', 'closerUserId', 'linkCalendly', 'linkGrain', 'calendlyHostEmail', 'notas', 'raw', 'anuladoPor', 'motivoAnulacion') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_anterior" END) ELSE t."valor_anterior" END AS "valor_anterior", CASE WHEN t.campo IN ('setterUserId', 'closerUserId', 'linkCalendly', 'linkGrain', 'calendlyHostEmail', 'notas', 'raw', 'anuladoPor', 'motivoAnulacion') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_nuevo" END) ELSE t."valor_nuevo" END AS "valor_nuevo", t."detectado_en", t."origen", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
 FROM public.change_log t
 JOIN public.calls x ON x.id = t.registro_id
 JOIN public.deals d ON d.id = x.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE t.tabla = 'calls' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
 UNION ALL
-SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", CASE WHEN t.campo IN ('comprobanteUrl', 'comprobanteArchivoId', 'registradoPorUserId', 'closerId', 'nota', 'anuladoPor', 'motivoAnulacion') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_anterior" END) ELSE t."valor_anterior" END AS "valor_anterior", CASE WHEN t.campo IN ('comprobanteUrl', 'comprobanteArchivoId', 'registradoPorUserId', 'closerId', 'nota', 'anuladoPor', 'motivoAnulacion') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_nuevo" END) ELSE t."valor_nuevo" END AS "valor_nuevo", t."detectado_en", t."origen", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
 FROM public.change_log t
 JOIN public.abonos x ON x.id = t.registro_id
 JOIN public.deals d ON d.id = x.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE t.tabla = 'abonos' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
 UNION ALL
-SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", CASE WHEN t.campo IN ('userId', 'nota', 'anuladoPor', 'motivoAnulacion') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_anterior" END) ELSE t."valor_anterior" END AS "valor_anterior", CASE WHEN t.campo IN ('userId', 'nota', 'anuladoPor', 'motivoAnulacion') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_nuevo" END) ELSE t."valor_nuevo" END AS "valor_nuevo", t."detectado_en", t."origen", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
 FROM public.change_log t
 JOIN public.deal_actividades x ON x.id = t.registro_id
 JOIN public.deals d ON d.id = x.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE t.tabla = 'deal_actividades' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
 UNION ALL
-SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", CASE WHEN t.campo IN ('userId') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_anterior" END) ELSE t."valor_anterior" END AS "valor_anterior", CASE WHEN t.campo IN ('userId') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_nuevo" END) ELSE t."valor_nuevo" END AS "valor_nuevo", t."detectado_en", t."origen", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
 FROM public.change_log t
 JOIN public.deal_etapa_historial x ON x.id = t.registro_id
 JOIN public.deals d ON d.id = x.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE t.tabla = 'deal_etapa_historial' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
 UNION ALL
-SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", CASE WHEN t.campo IN ('comisionPorcentaje') THEN (CASE WHEN (al.ve_equipo AND al.lee_programa) THEN t."valor_anterior" END) WHEN t.campo IN ('asignadaPor', 'anuladaPor') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_anterior" END) ELSE t."valor_anterior" END AS "valor_anterior", CASE WHEN t.campo IN ('comisionPorcentaje') THEN (CASE WHEN (al.ve_equipo AND al.lee_programa) THEN t."valor_nuevo" END) WHEN t.campo IN ('asignadaPor', 'anuladaPor') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_nuevo" END) ELSE t."valor_nuevo" END AS "valor_nuevo", t."detectado_en", t."origen", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
 FROM public.change_log t
 JOIN public.deal_lineas x ON x.id = t.registro_id
 JOIN public.deals d ON d.id = x.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE t.tabla = 'deal_lineas' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
 UNION ALL
-SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
 FROM public.change_log t
 JOIN public.cuotas_pactadas x ON x.id = t.registro_id
 JOIN public.deals d ON d.id = x.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id
 WHERE t.tabla = 'cuotas_pactadas' AND (al.deals_todos OR (al.deals_propios AND (d.owner_user_id = al.persona OR d.owner_user_id IS NULL)))
 UNION ALL
-SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", t."valor_anterior", t."valor_nuevo", t."detectado_en", t."origen", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
+SELECT t."id", t."tabla", t."registro_id", t."etiqueta", t."campo", CASE WHEN t.campo IN ('motivo', 'userId') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_anterior" END) ELSE t."valor_anterior" END AS "valor_anterior", CASE WHEN t.campo IN ('motivo', 'userId') THEN (CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."valor_nuevo" END) ELSE t."valor_nuevo" END AS "valor_nuevo", t."detectado_en", t."origen", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."reversion_id", t."operacion_id"
 FROM public.change_log t
 JOIN public.reversiones x ON x.id = t.registro_id
 JOIN public.deals d ON d.id = x.deal_id
@@ -383,7 +383,7 @@ FROM public.change_log t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = '00000000-0000-0000-0000-000000000000'::uuid
 WHERE al.acceso_total AND NOT EXISTS (SELECT 1 FROM public.deals d WHERE d.id = CASE t.tabla WHEN 'deals' THEN t.registro_id WHEN 'calls' THEN (SELECT x.deal_id FROM public.calls x WHERE x.id = t.registro_id) WHEN 'abonos' THEN (SELECT x.deal_id FROM public.abonos x WHERE x.id = t.registro_id) WHEN 'deal_actividades' THEN (SELECT x.deal_id FROM public.deal_actividades x WHERE x.id = t.registro_id) WHEN 'deal_etapa_historial' THEN (SELECT x.deal_id FROM public.deal_etapa_historial x WHERE x.id = t.registro_id) WHEN 'deal_lineas' THEN (SELECT x.deal_id FROM public.deal_lineas x WHERE x.id = t.registro_id) WHEN 'cuotas_pactadas' THEN (SELECT x.deal_id FROM public.cuotas_pactadas x WHERE x.id = t.registro_id) WHEN 'reversiones' THEN (SELECT x.deal_id FROM public.reversiones x WHERE x.id = t.registro_id) END);--> statement-breakpoint
 CREATE VIEW mcp_tablas.reversiones WITH (security_barrier = true) AS
-SELECT t."id", t."deal_id", t."evento_tipo", t."evento_id", CASE WHEN al.ve_equipo THEN t."motivo" END AS "motivo", CASE WHEN al.ve_equipo THEN t."user_id" END AS "user_id", t."fecha"
+SELECT t."id", t."deal_id", t."evento_tipo", t."evento_id", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."motivo" END AS "motivo", CASE WHEN (al.ve_equipo OR d.owner_user_id = al.persona) THEN t."user_id" END AS "user_id", t."fecha"
 FROM public.reversiones t
 JOIN public.deals d ON d.id = t.deal_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = d.program_id

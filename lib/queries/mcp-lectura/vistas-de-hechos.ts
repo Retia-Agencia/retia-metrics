@@ -1,5 +1,5 @@
 import type { VistaDeLectura } from "./catalogo";
-import { filtroDeDeal, filtroDeLlamada, type DealDeLaFila, type LlamadaDeLaFila } from "./tablas";
+import { condicionDeAudiencia, filtroDeDeal, filtroDeLlamada, llamadaPropia, type DealDeLaFila, type LlamadaDeLaFila } from "./tablas";
 
 /**
  * Las nueve vistas de hechos de `mcp_lectura` (ADR 0135): la definición de `crm_definicion` con el alcance de quien lee.
@@ -9,9 +9,10 @@ import { filtroDeDeal, filtroDeLlamada, type DealDeLaFila, type LlamadaDeLaFila 
 
 interface VistaDeHecho {
   nombre: VistaDeLectura;
-  /** Columnas en orden; las de `equipo` llegan nulas a quien no ve al equipo comercial. */
+  /** Columnas en orden; las de `equipo` llegan nulas a quien no ve al equipo comercial, salvo en sus filas (`propia`). */
   columnas: readonly string[];
   equipo?: readonly string[];
+  propia?: string;
   desde: string;
   filtro: string | null;
 }
@@ -22,6 +23,8 @@ const DE_LA_DEFINICION = (hecho: string, conLlamada = false) =>
   `FROM crm_definicion.${hecho} d${conLlamada ? "\nJOIN public.calls c ON c.id = d.id_de_la_llamada" : ""}`;
 const CARTERA = { tablero: true, estudiantes: true };
 const DUENO = ["dueno", "dueno_nombre"];
+const DEAL_PROPIO = `${DEAL_DEL_HECHO.dueno} = al.persona`;
+const LLAMADA_PROPIA = llamadaPropia(LLAMADA_DEL_HECHO);
 
 const VISTAS: readonly VistaDeHecho[] = [
   { nombre: "programas", columnas: ["p.id AS programa_id", "p.slug AS programa", "p.nombre"], desde: "FROM public.programs p", filtro: null },
@@ -52,6 +55,7 @@ const VISTAS: readonly VistaDeHecho[] = [
     columnas: ["id_del_deal", "id_del_lead", "programa_id", "programa", "etapa", "pendiente", "etapa_vendida", "cortesia", "dia_de_creacion",
       "dueno", "dueno_nombre", "cohorte_id", "cohorte", "valor_vendido_usd", "fecha_limite_pago", "correo", "nombre", "telefono"],
     equipo: DUENO,
+    propia: DEAL_PROPIO,
     desde: DE_LA_DEFINICION("deals"),
     filtro: filtroDeDeal(DEAL_DEL_HECHO, CARTERA),
   },
@@ -60,6 +64,7 @@ const VISTAS: readonly VistaDeHecho[] = [
     columnas: ["id_del_deal", "id_del_lead", "programa_id", "programa", "dia", "semana", "mes", "area", "canal", "cuenta", "dueno",
       "dueno_nombre", "cohorte_id", "cohorte", "etapa", "valor_vendido_usd", "dia_de_venta", "dia_de_etapa", "correo", "nombre"],
     equipo: DUENO,
+    propia: DEAL_PROPIO,
     desde: DE_LA_DEFINICION("ventas"),
     filtro: filtroDeDeal(DEAL_DEL_HECHO, CARTERA),
   },
@@ -69,6 +74,7 @@ const VISTAS: readonly VistaDeHecho[] = [
       "registrado_por", "registrado_por_nombre", "dueno", "dueno_nombre", "cohorte_id", "cohorte", "etapa_del_deal", "deal_vigente",
       "correo", "nombre"],
     equipo: ["registrado_por", "registrado_por_nombre", ...DUENO],
+    propia: DEAL_PROPIO,
     desde: DE_LA_DEFINICION("abonos"),
     filtro: filtroDeDeal({ dueno: "d.dueno", vigente: "d.deal_vigente", etapa: "d.etapa_del_deal::text" }, CARTERA),
   },
@@ -78,6 +84,7 @@ const VISTAS: readonly VistaDeHecho[] = [
       "cuenta", "utm_source", "utm_medium", "categoria", "tiene_envio", "universo_paid", "dueno", "dueno_nombre", "cohorte_id", "cohorte",
       "etapa", "resultado", "correo", "nombre"],
     equipo: DUENO,
+    propia: LLAMADA_PROPIA,
     desde: DE_LA_DEFINICION("agendas", true),
     filtro: filtroDeLlamada(LLAMADA_DEL_HECHO, { tablero: true, sueltas: true }),
   },
@@ -87,6 +94,7 @@ const VISTAS: readonly VistaDeHecho[] = [
       "universo_paid", "dueno", "dueno_nombre", "cohorte_id", "cohorte", "etapa", "resultado", "ocurrio", "correo", "nombre",
       "confirmacion", "confirmada_antes_de_la_hora", "cuenta_en_citas", "tipo"],
     equipo: DUENO,
+    propia: LLAMADA_PROPIA,
     desde: DE_LA_DEFINICION("citas", true),
     filtro: filtroDeLlamada(LLAMADA_DEL_HECHO, { tablero: true, sueltas: true }),
   },
@@ -98,7 +106,9 @@ function vistaDeHecho(vista: VistaDeHecho, esquemaDestino: string): string {
   // Solo un nombre suelto es una columna de la definición (`d.`); lo que ya trae su tabla o su alias va tal cual.
   const columnas = vista.columnas.map((columna) => {
     if (!NOMBRE_SUELTO.test(columna)) return columna;
-    return vista.equipo?.includes(columna) ? `CASE WHEN al.ve_equipo THEN d.${columna} END AS ${columna}` : `d.${columna}`;
+    return vista.equipo?.includes(columna)
+      ? `CASE WHEN ${condicionDeAudiencia("equipo", vista.propia ?? null)} THEN d.${columna} END AS ${columna}`
+      : `d.${columna}`;
   });
   const programa = vista.nombre === "programas" ? "p.id" : "d.programa_id";
   return [

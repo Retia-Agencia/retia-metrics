@@ -44,6 +44,7 @@ beforeAll(async () => {
     ["dev", "developer", null], ["gerente", "gerente", null], ["gerenteLim", "gerente", null], ["closerX", "closer", "Closer X"],
     ["closerY", "closer", "Closer Y"], ["closerB", "closer", "Closer B"], ["cs", "customer_success", null],
     ["paid", "paid_trafficker", null], ["media", "media", null], ["mediaLim", "media", null],
+    ["paidCloser", "paid_trafficker", null],
   ];
   const insertados = await db.insert(users).values(personas.map(([clave, rol, closerId]) => ({
     email: `${clave.toLowerCase()}@tablas.test`, nombre: clave, rol, closerId,
@@ -56,7 +57,7 @@ beforeAll(async () => {
   await db.insert(usuariosProgramasAlcance).values([{ userId: id.gerenteLim, programId: id.A }, { userId: id.mediaLim, programId: id.A }]);
 
   const [lX, lY, lSin, lV, lB] = await db.insert(leads).values([
-    { programId: id.A, emailNormalizado: "x@tablas.test", nombre: "Persona X", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
+    { programId: id.A, emailNormalizado: "x@tablas.test", nombre: "Persona X", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, cedula: "DOC-PRUEBA-X" },
     { programId: id.A, emailNormalizado: "y@tablas.test", nombre: "Persona Y", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
     { programId: id.A, emailNormalizado: "sin@tablas.test", nombre: "Persona sin dueño", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
     { programId: id.A, emailNormalizado: "v@tablas.test", nombre: "Persona vendida", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
@@ -105,6 +106,13 @@ beforeAll(async () => {
     { programId: id.B, emailNormalizado: "sin-b@tablas.test", nombre: "Persona B sin dueño", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
   ).returning();
   const [dSinB] = await db.insert(deals).values({ programId: id.B, leadId: lSinB.id, etapa: "agendado" }).returning();
+  // Un deal y su cita de quien opera como closer sin ver al equipo comercial (paid trafficker con la capacidad).
+  const [lP] = await db.insert(leads).values(
+    { programId: id.A, emailNormalizado: "p@tablas.test", nombre: "Persona de pauta", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
+  ).returning();
+  const [dP] = await db.insert(deals).values({ programId: id.A, leadId: lP.id, ownerUserId: id.paidCloser, etapa: "agendado" }).returning();
+  const [cP] = await db.insert(calls).values(llamada({ dealId: dP.id, closerUserId: id.paidCloser, notas: "Nota propia" })).returning();
+  Object.assign(id, { dP: dP.id, cP: cP.id });
   const [acX, acY, acSin, acSinB] = await db.insert(dealActividades).values([
     { dealId: dX.id, tipo: "nota", userId: id.closerX, nota: "Actividad de X" },
     { dealId: dY.id, tipo: "nota", userId: id.closerY, nota: "Actividad de Y" },
@@ -127,12 +135,15 @@ beforeAll(async () => {
   Object.assign(id, { ctX: ctX.id, ctB: ctB.id });
   const [tp] = await db.insert(tiposPieza).values({ nombre: "Tipo de prueba" }).returning();
   id.tp = tp.id;
-  const [logX, logY, logUsuario] = await db.insert(changeLog).values([
+  const [logX, logY, logUsuario, logNota, logResultado, logNotaPropia] = await db.insert(changeLog).values([
     { tabla: "deals", registroId: dX.id, campo: "prueba" },
     { tabla: "deals", registroId: dY.id, campo: "prueba" },
     { tabla: "users", registroId: id.closerX, campo: "prueba" },
+    { tabla: "calls", registroId: cSin.id, campo: "notas", valorNuevo: "Nota del closer" },
+    { tabla: "calls", registroId: cSin.id, campo: "resultado", valorNuevo: "realizada" },
+    { tabla: "calls", registroId: id.cP, campo: "notas", valorNuevo: "Nota propia" },
   ]).returning();
-  Object.assign(id, { logX: logX.id, logY: logY.id, logUsuario: logUsuario.id });
+  Object.assign(id, { logX: logX.id, logY: logY.id, logUsuario: logUsuario.id, logNota: logNota.id, logResultado: logResultado.id, logNotaPropia: logNotaPropia.id });
   const [crA, crSin, crB] = await db.insert(creadores).values([
     { nombre: "Creador A", slug: "creador-a", programId: id.A },
     { nombre: "Creador sin programa", slug: "creador-sin" },
@@ -179,7 +190,7 @@ const LLAMADAS = ["cX", "cYconX", "cY", "cSin", "cSuelta", "cHoja", "cB"];
 const ABONOS = ["aX", "aV"];
 const BITACORA = ["logX", "logY", "logUsuario"];
 const PERSONAS = ["lX", "lY", "lSin", "lV", "lB"];
-const EQUIPO = ["dev", "gerente", "gerenteLim", "closerX", "closerY", "closerB", "cs", "paid", "media", "mediaLim"];
+const EQUIPO = ["dev", "gerente", "gerenteLim", "closerX", "closerY", "closerB", "cs", "paid", "media", "mediaLim", "paidCloser"];
 const CREADORES = ["crA", "crSin", "crB"];
 const RECURSOS = ["rA", "rSin", "rB", "rViejo"];
 const COMPROBANTES = ["arX", "arV", "arSuelto"];
@@ -356,6 +367,47 @@ describe("cada rol lee las filas de su pantalla", () => {
     expect(await visibles(operaEnAmbos, "mcp_tablas.deal_actividades", claves)).toEqual(["acSin", "acSinB"]);
   });
 
+  // Falla si pauta lee la comisión, que la ficha del programa solo muestra a quien ve al equipo comercial.
+  it("la comisión llega solo a quien ve al equipo en la ficha del programa", async () => {
+    const sku = "select comision_porcentaje from mcp_tablas.skus";
+    const dePauta = await leer(perfil("paid", "paid_trafficker"), sku);
+    expect(dePauta.length).toBeGreaterThan(0);
+    expect(dePauta.every((f) => f.comision_porcentaje === null)).toBe(true);
+    expect((await leer(perfil("gerente", "gerente"), sku)).some((f) => f.comision_porcentaje !== null)).toBe(true);
+  });
+
+  // Falla si alguien que no abre la ficha del lead en ese programa lee su documento de identidad.
+  it("la cédula llega solo a quien abre la ficha del lead", async () => {
+    const cedula = `select cedula from mcp_tablas.leads where id = '${id.lX}'`;
+    expect(await leer(perfil("paid", "paid_trafficker"), cedula)).toEqual([{ cedula: null }]);
+    expect(await leer(perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.B] }), cedula)).toEqual([{ cedula: null }]);
+    for (const quien of [perfil("gerente", "gerente"), perfil("closerX", "closer"), perfil("cs", "customer_success"),
+      perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A] })]) {
+      expect(await leer(quien, cedula)).toEqual([{ cedula: "DOC-PRUEBA-X" }]);
+    }
+  });
+
+  // Falla si quien opera como closer sin ver al equipo no distingue sus deals y citas de los sin dueño, o si ve el dueño ajeno.
+  it("quien opera como closer sin ver al equipo ve el dueño y el closer de lo suyo", async () => {
+    const paidCloser = perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A] });
+    const duenos = await leer(paidCloser, `select id, owner_user_id from mcp_tablas.deals where id in ('${id.dP}', '${id.dX}') order by owner_user_id`);
+    expect(duenos).toEqual(expect.arrayContaining([{ id: id.dP, owner_user_id: id.paidCloser }, { id: id.dX, owner_user_id: null }]));
+    expect(await leer(paidCloser, `select closer_user_id, notas from mcp_tablas.calls where id = '${id.cP}'`))
+      .toEqual([{ closer_user_id: id.paidCloser, notas: "Nota propia" }]);
+    expect(await leer(paidCloser, `select dueno from mcp_lectura.deals where id_del_deal = '${id.dP}'`)).toEqual([{ dueno: id.paidCloser }]);
+    expect(await leer(paidCloser, `select dueno from mcp_lectura.deals where id_del_deal = '${id.dX}'`)).toEqual([{ dueno: null }]);
+  });
+
+  // Falla si la bitácora repite el valor de una columna que quien lee no ve en su tabla, o esconde uno que sí ve.
+  it("la bitácora esconde el valor de un campo que quien lee no ve", async () => {
+    const valores = `select id, valor_nuevo from mcp_tablas.change_log where id in ('${id.logNota}', '${id.logResultado}', '${id.logNotaPropia}')`;
+    const porId = (filas: Awaited<ReturnType<typeof leer>>) => Object.fromEntries(filas.map((f) => [String(f.id), f.valor_nuevo]));
+    const dePauta = porId(await leer(perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A] }), valores));
+    expect(dePauta).toEqual({ [id.logNota]: null, [id.logResultado]: "realizada", [id.logNotaPropia]: "Nota propia" });
+    const deGerencia = porId(await leer(perfil("gerente", "gerente"), valores));
+    expect(deGerencia).toEqual({ [id.logNota]: "Nota del closer", [id.logResultado]: "realizada", [id.logNotaPropia]: "Nota propia" });
+  });
+
   // Falla si el código vivo, que todavía llama a la firma de dos argumentos, deja de leer lo de antes o pasa a leer más.
   it("la firma vieja de fijar_alcance lee lo de pauta con el equipo y nada de gerencia", async () => {
     const r = await conexion().transaccion(async (consultar) => {
@@ -365,7 +417,7 @@ describe("cada rol lee las filas de su pantalla", () => {
         (select count(*) from mcp_tablas.deals where owner_user_id is not null)::int`);
     });
     const dePauta = await leer(perfil("paid", "paid_trafficker"), "select id_del_deal::text as id from mcp_lectura.deals order by 1");
-    expect(r.filas).toEqual([[dePauta.map((f) => f.id), 0, 0, 3]]);
+    expect(r.filas).toEqual([[dePauta.map((f) => f.id), 0, 0, 4]]);
   });
 });
 
