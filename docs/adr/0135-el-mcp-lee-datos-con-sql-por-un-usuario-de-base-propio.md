@@ -15,6 +15,25 @@ Decisión de Mani en el grill del ticket 538. Manda sobre los puntos 4, 5, 6 y 7
 - **Los topes de filas y tiempo suben con medición.** 1.000 filas y 5 segundos eran un punto de partida.
 - **Más texto de afuera.** Las respuestas de los formularios quedan a la vista de la IA: son dato, nunca instrucción (ADR 0119).
 
+Cómo se construyó (ticket 542, migraciones 0187 y 0188):
+
+- **Capacidades, no roles, en la base.** `fijar_alcance(programas uuid[], persona uuid, capacidades text[])` guarda la persona y un
+  booleano por capacidad en `mcp_lectura.alcance`. Las capacidades (`CAPACIDADES_DE_LECTURA`, `lib/auth/lectura.ts`) salen cada una
+  de una función central de `lib/auth/roles.ts` o `lib/auth/alcance-deals.ts`; ninguna vista compara roles. Una capacidad desconocida
+  se rechaza (22023) y un test exige que la tabla tenga exactamente esas columnas.
+- **Esquema propio `mcp_tablas`**, una vista `security_barrier` por tabla con la regla `lectura` de `lib/crm/columnas.ts` (obligatoria
+  por tipo). `lib/queries/mcp-lectura/tablas.ts` genera el SQL y la descripción que da `definiciones_de_metricas`; la migración se
+  rehace entera con `npm run mcp:tablas` (borra y recrea el esquema) y un test compara la base con lo que genera el registro.
+- **Los filtros van en línea**, sin funciones: dentro de una vista, una función corre con los privilegios de quien consulta.
+- **Las vistas de hechos también filtran por capacidad.** Un closer ya no lee los deals, citas ni abonos de otro closer por
+  `mcp_lectura`.
+- **Vigencia:** `mcp_tablas` trae lo anulado con su `anulado_en`; las reglas de lectura piden filtrarlo. Las vistas de hechos siguen
+  excluyéndolo.
+- **Customer success no ve al equipo comercial** (`veEquipoComercial`): las columnas de dueño le llegan nulas aunque Students muestre
+  al dueño. Se dejó así por prudencia; abrirlo es sumar `ve_equipo` a su rol en `capacidadesDeLectura`.
+- **Transición:** la firma de dos argumentos queda como envoltura (tablero, personas, pauta y `ve_equipo` si se pidió) para el código
+  que sigue vivo durante el deploy. Se borra en la migración siguiente, cuando el deploy nuevo esté en producción.
+
 ## Contexto
 
 Gerencia y pauta hacen preguntas que ninguna herramienta fija responde, y una herramienta por pregunta no escala. El pedido del 8-nov: acceso a la base más libre pero controlado, con las definiciones de las métricas a la mano y la fórmula en cada respuesta. Decisiones del 18-nov: `consultar_datos` solo para gerente, paid trafficker y developer (closer y customer success siguen con las herramientas fijas); las vistas de `mcp_lectura` serán la ÚNICA fuente de cada hecho (fase 1: vistas y tests de paridad contra `lib/queries`; fase 2: `lib/queries/hechos` lee esas vistas); nombres, correos y teléfonos no se censuran, los protege el rol y el alcance (8-nov).

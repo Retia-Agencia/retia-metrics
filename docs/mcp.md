@@ -76,8 +76,8 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial (Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje), más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones | gerente, paid trafficker |
 | `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas | gerente, paid trafficker, closer (según la métrica) |
 | `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo | gerente, paid trafficker (sin trabajo por closer) |
-| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: sin argumentos, el índice de vistas y de las métricas oficiales del Hub que salen de ellas; con `vista`, sus columnas y, por métrica, la fórmula y con qué herramienta, argumentos y campo se pide | gerente, paid trafficker, developer (`puedeConsultarDatos`) |
-| `consultar_datos` | Consultar datos | Para explorar con un SELECT sobre las vistas de `mcp_lectura` cuando ninguna otra herramienta responde; nunca para una métrica registrada del Hub | gerente, paid trafficker, developer, y solo si `DATABASE_URL_MCP_LECTURA` está configurada |
+| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: sin argumentos, el índice de vistas, de tablas y de las métricas oficiales del Hub que salen de ellas; con `vista`, sus columnas y, por métrica, la fórmula y con qué herramienta, argumentos y campo se pide; con `tabla`, qué filas lee tu rol, su vigencia y cada columna | todos (`puedeConsultarDatos`) |
+| `consultar_datos` | Consultar datos | Para explorar con un SELECT sobre las vistas de hechos (`mcp_lectura`) y las de cada tabla (`mcp_tablas`) cuando ninguna otra herramienta responde, en las filas que el rol ve en sus pantallas; nunca para una métrica registrada del Hub | todos, y solo si `DATABASE_URL_MCP_LECTURA` está configurada |
 | `buscar` | Buscar en el CRM | Para encontrar una persona, sus deals, llamadas y último traspaso, con una sección por programa | gerente, closer |
 | `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono | gerente, closer |
 | `ficha_de_lead` | Ficha de una persona | Para consultar el detalle de una persona ya identificada (incluye su cédula normalizada) | gerente, closer, customer success (proyección reducida) |
@@ -293,13 +293,13 @@ gráfica hecha (MCP Apps, SEP-1865) se descartó con el ticket 387.
 
 ## 9. Datos con SQL de solo lectura
 
-`consultar_datos` deja a gerencia, pauta y developer explorar la base con un SELECT, sin una herramienta por pregunta. La barrera es
+`consultar_datos` deja a cada rol explorar la base con un SELECT, sin una herramienta por pregunta, en las filas de sus pantallas. La barrera es
 la base, no la herramienta, y el diseño está en el [ADR 0135](./adr/0135-el-mcp-lee-datos-con-sql-por-un-usuario-de-base-propio.md):
 
 ```
 consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──► pool propio (DATABASE_URL_MCP_LECTURA, usuario mcp_lectura_login)
    BEGIN
-   select mcp_lectura.fijar_alcance(programas_visibles, ve_equipo)   ← SECURITY DEFINER, una sola vez por transacción
+   select mcp_lectura.fijar_alcance(programas_visibles, persona, capacidades)   ← SECURITY DEFINER, una sola vez por transacción
    set local transaction_read_only = on ; set local statement_timeout = 5000
    select * from (<sql del agente>) limit tope+1
    ROLLBACK                                                           ← el alcance tampoco queda
@@ -308,6 +308,15 @@ consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──�
 - **Vistas** (`CATALOGO_DE_VISTAS`): `programas`, `envios`, `agendas`, `citas`, `ventas`, `abonos`, `gasto`, `leads`, `deals`. Día de
   Bogotá, moneda explícita y vigencia aplicada. El catálogo es la única copia del texto que ve el agente:
   `tests/mcp-lectura-vistas.test.ts` lo compara con las columnas reales, y cada vista con su módulo de `lib/queries/hechos`.
+- **Una vista por tabla** en el esquema `mcp_tablas`, con el nombre de la tabla. La regla de cada una es el campo `lectura` de
+  `lib/crm/columnas.ts` y el SQL lo genera `lib/queries/mcp-lectura/tablas.ts`: sin columnas secretas, con el equipo comercial nulo
+  para quien no lo ve, y sin las tablas de `lectura: "nadie"` (tokens y OAuth). Trae lo anulado con su `anulado_en`.
+- **Capacidades** (`capacidadesDeLectura`, `lib/auth/lectura.ts`): el servidor las deriva del rol, «Opera como closer» y el alcance
+  limitado, y la base las guarda en `mcp_lectura.alcance`. Las vistas de hechos también filtran con ellas.
+- **Tabla o columna nueva:** clasificarla en `lib/crm/columnas.ts` (el typecheck lo exige), correr `npm run mcp:tablas`, crear una
+  migración con `npx drizzle-kit generate --custom` y pegar la salida. `tests/mcp-lectura-tablas.test.ts` falla si la base no coincide.
+  Un `DROP COLUMN` de una tabla leída va en una migración que primero borra `mcp_tablas` y al final pega la salida nueva; si no,
+  Postgres lo rechaza por las vistas que dependen de la columna.
 - **Sin la variable no hay herramienta:** `consultar_datos` no se registra y `definiciones_de_metricas` dice que falta; nunca cae a la
   conexión de la app. Un usuario de cadena distinto de `mcp_lectura_login` también la apaga.
 - **Operación:** el rol se crea `NOLOGIN` sin contraseña en la migración 0152; LOGIN, contraseña y la variable en Vercel los fija una

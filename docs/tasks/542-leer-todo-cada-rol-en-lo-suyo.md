@@ -3,7 +3,7 @@ id: 542
 etapa: mcp
 serves: "ADR 0135: todas las tablas con SQL, todos los roles, cada uno en las filas que le tocan"
 depends: [540]
-status: todo  # 10-dic: mapa aprobado por Mani
+status: en curso  # 10-dic: mapa aprobado por Mani
 pedido_por: "Mani, 10-dic: «no te limites a la info que se puede consultar, todo debería dejarse ver (excepto secretos y ya)»"
 usuarios: "todos los roles"
 pantalla: "ninguna: se pregunta desde la IA de cada persona"
@@ -64,6 +64,29 @@ las que el nombre sugiere:
 - **`leads` y lo que la ficha de la persona muestra de ella (`submissions`, `lead_contactos`):** el closer lee todas las del programa, como
   en la pantalla Leads y en `buscar_leads` (Mani, 10-dic). Los posibles duplicados siguen siendo solo los de sus deals, y el deal,
   la cita o el abono de otro closer no se abren por esta vía.
+
+## Hecho
+- Capacidades de lectura derivadas de las funciones de rol (`lib/auth/lectura.ts`); `fijar_alcance` de tres argumentos (0187). Las
+  vistas de hechos filtran con ellas.
+- Regla `lectura` por tabla en `lib/crm/columnas.ts`; 72 vistas en `mcp_tablas` generadas por `lib/queries/mcp-lectura/tablas.ts` (0188,
+  `npm run mcp:tablas`). `consultar_datos` y `definiciones_de_metricas` abiertas a todo rol, con la descripción de cada tabla.
+- Pauta lee lo de hoy (tablero, personas y pauta), ahora también por tabla, sin el equipo. Paridad del closer con Deals y Calls.
+- Tests: `tests/mcp-lectura-tablas.test.ts` (PGlite: base igual al generador, sin secretos, capacidades, matriz por rol, hechos por rol,
+  pauta sin equipo, firma vieja, paridad con Calls, Deals, Students, Usuarios, Media y Recursos) y una prueba nueva en
+  `tests/mcp-lectura-postgres.test.ts` (cada vista con el login real, sin filas de otro programa).
+
+## Falta
+- **Aplicar 0187 y 0188** antes del deploy (las aplica la sesión padre con el OK de Mani) y ver el CI en verde: las pruebas solo corren ahí.
+- **0189:** borrar la firma de dos argumentos de `fijar_alcance` cuando el deploy nuevo esté en producción.
+- **Medir los topes**, con 0187 y 0188 aplicadas, en una transacción que termina en ROLLBACK: `fijar_alcance` con un programa completo y
+  todas las capacidades; `EXPLAIN (ANALYZE, BUFFERS)` de las lecturas más pesadas (`mcp_tablas.submissions` con `respuestas`,
+  `mcp_tablas.calls` con `raw`, `mcp_tablas.change_log`) con `limit 1001`; y los bytes de 1.000 filas de cada una
+  (`sum(pg_column_size(t.*))`). Si alguna pasa de 5 s o de unos megas, se decide el tope aquí.
+- **Abierto: tope de bytes.** Hoy solo hay tope de filas y de tiempo; 1.000 filas con `raw` o `respuestas` pueden pesar varios megas.
+  Propuesta: cortar la respuesta por bytes (por ejemplo 1 MB) además de las filas, y decirlo en `truncado`.
+- **Customer success y el dueño:** hoy le llega nulo porque `veEquipoComercial` no lo incluye, aunque Students lo muestre. Decidir.
+- **`archivos` en pauta:** pauta lee los metadatos de `archivos` con la capacidad `personas` (`veLeadsDePauta`), aunque la ruta del
+  archivo usa `abreFichaDeLead`. Decidir si se cierra.
 
 ## Done cuando
 - [ ] Contra Postgres real, con cada rol y cada vista: cero filas ajenas, cero columnas secretas y los escapes del ADR 0135 cerrados.
