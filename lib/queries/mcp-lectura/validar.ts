@@ -40,6 +40,11 @@ interface Recorrido {
   limpio: string;
   /** Falló el cierre de una cadena, un comentario o un bloque. */
   abierto: string | null;
+  /**
+   * Un `)` sin su `(` o un `(` sin su `)`, fuera de cadenas, comillas, comentarios y bloques `$$`. La consulta va dentro
+   * del envoltorio de los topes: un paréntesis de más la sacaría de él.
+   */
+  parentesis: "sobra" | "falta" | null;
 }
 
 function recorrer(texto: string): Recorrido {
@@ -47,6 +52,7 @@ function recorrer(texto: string): Recorrido {
   let finDelAs = -1;
   let limpio = "";
   let puntoYComa = -1;
+  let profundidad = 0;
   let i = 0;
   const n = texto.length;
   const esInicioDePalabra = (c: string) => /[A-Za-z_]/.test(c);
@@ -67,7 +73,7 @@ function recorrer(texto: string): Recorrido {
         else if (texto[i] === "*" && texto[i + 1] === "/") { nivel--; i += 2; }
         else i++;
       }
-      if (nivel > 0) return { palabras, puntoYComa, limpio, abierto: "un comentario /* sin cerrar" };
+      if (nivel > 0) return { palabras, puntoYComa, limpio, abierto: "un comentario /* sin cerrar", parentesis: null };
       limpio += " ";
       continue;
     }
@@ -87,7 +93,7 @@ function recorrer(texto: string): Recorrido {
         }
         i++;
       }
-      if (!cerrada) return { palabras, puntoYComa, limpio, abierto: c === "'" ? "una cadena sin cerrar" : "un identificador entre comillas sin cerrar" };
+      if (!cerrada) return { palabras, puntoYComa, limpio, abierto: c === "'" ? "una cadena sin cerrar" : "un identificador entre comillas sin cerrar", parentesis: null };
       limpio += texto.slice(inicio, i);
       continue;
     }
@@ -95,13 +101,15 @@ function recorrer(texto: string): Recorrido {
       const etiqueta = /^\$[A-Za-z_]*\$/.exec(texto.slice(i));
       if (etiqueta) {
         const fin = texto.indexOf(etiqueta[0], i + etiqueta[0].length);
-        if (fin === -1) return { palabras, puntoYComa, limpio, abierto: "un bloque $$ sin cerrar" };
+        if (fin === -1) return { palabras, puntoYComa, limpio, abierto: "un bloque $$ sin cerrar", parentesis: null };
         limpio += texto.slice(i, fin + etiqueta[0].length);
         i = fin + etiqueta[0].length;
         continue;
       }
     }
     if (c === ";" && puntoYComa === -1) puntoYComa = limpio.length;
+    if (c === "(") profundidad++;
+    if (c === ")" && --profundidad < 0) return { palabras, puntoYComa, limpio, abierto: null, parentesis: "sobra" };
     if (esInicioDePalabra(c)) {
       let j = i + 1;
       while (j < n && esParteDePalabra(texto[j])) j++;
@@ -116,7 +124,7 @@ function recorrer(texto: string): Recorrido {
     limpio += c;
     i++;
   }
-  return { palabras, puntoYComa, limpio, abierto: null };
+  return { palabras, puntoYComa, limpio, abierto: null, parentesis: profundidad > 0 ? "falta" : null };
 }
 
 /**
@@ -126,8 +134,13 @@ function recorrer(texto: string): Recorrido {
 export function validarSoloSelect(texto: string, conocidas: readonly string[]): ResultadoDeValidacion {
   const entrada = texto.trim();
   if (!entrada) return rechazo("sql_vacio", "Escribe una consulta SELECT.");
-  const { palabras, puntoYComa, limpio, abierto } = recorrer(entrada);
+  const { palabras, puntoYComa, limpio, abierto, parentesis } = recorrer(entrada);
   if (abierto) return rechazo("sql_sin_cerrar", `La consulta tiene ${abierto}.`);
+  if (parentesis) {
+    return rechazo("sql_parentesis", parentesis === "sobra"
+      ? "La consulta cierra un paréntesis que no abrió: revisa los «)»."
+      : "La consulta abre un paréntesis que no cierra: revisa los «(».");
+  }
   const sinFinal = limpio.replace(/[\s;]+$/u, "");
   if (puntoYComa !== -1 && puntoYComa < sinFinal.length) {
     return rechazo("sql_varias_consultas", "Solo se permite una consulta por llamada: quita el «;» del medio y envía un solo SELECT.");

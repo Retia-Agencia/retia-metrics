@@ -322,6 +322,20 @@ describe("la base rechaza lo que la validación previa no vio", () => {
     const pedido = acotado(`select count(*) from mcp_lectura.deals where programa = 'lectura-b'`);
     expect((await pedido).filas).toEqual([[0]]);
   });
+
+  // Falla si un «)» de más saca la consulta del envoltorio y escapa del tope de filas o del de bytes.
+  it("un paréntesis de más no saca la consulta de los topes", async () => {
+    const escapes = [
+      "select * from mcp_tablas.calls) as q) as c window w as (partition by c.id)), basura as (select * from (select * from (select 1",
+      "select g from generate_series(1, 50) g) as q) as c window w as (partition by c.g)), basura as (select * from (select * from (select 1",
+      "select g from generate_series(1, 50) g), otra as (select 1",
+      "select g from generate_series(1, 50) g) select g from generate_series(1, 50) g --",
+    ];
+    for (const texto of escapes) {
+      const resultado = await acotado(texto, 1).catch((error: unknown) => error);
+      if (!(resultado instanceof Error)) expect((resultado as { filas: unknown[] }).filas.length, texto).toBeLessThanOrEqual(2);
+    }
+  });
 });
 
 describe("la causa de un rechazo de consultar_datos", () => {
@@ -412,6 +426,10 @@ describe("consultar_datos (herramienta)", () => {
     ["FOR UPDATE", "select 1 as set from mcp_lectura.deals for update", /UPDATE/],
     ["otra sentencia tras un alias", "select 1 as set; set role postgres", /una consulta por llamada/],
     ["una función prohibida como alias", "select 1 as set_config", /set_config/],
+    ["un paréntesis de más que escapa del envoltorio",
+      "select * from mcp_tablas.calls) as q) as c window w as (partition by c.id)), basura as (select * from (select * from (select 1", /paréntesis/],
+    ["un paréntesis de más", "select 1)", /paréntesis que no abrió/],
+    ["un paréntesis sin cerrar", "select (1", /paréntesis que no cierra/],
   ])("rechaza %s con un mensaje útil", async (_nombre, consulta, mensaje) => {
     await expect(ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), consultarDatosMcp.entrada.parse({ sql: consulta }))).rejects.toThrow(mensaje);
   });
@@ -426,6 +444,20 @@ describe("consultar_datos (herramienta)", () => {
     expect(ok).toEqual([{ a: 1 }]);
     await expect(leer("select 1 /* ; */ ; select 2")).rejects.toThrow(/una consulta por llamada/);
     expect(await leer("select ';' as texto")).toEqual([{ texto: ";" }]);
+  });
+
+  it("un paréntesis en una cadena, entre comillas, en un comentario o en un bloque $$ no cuenta", async () => {
+    expect(await leer('select \')\' as a, 1 as ")", $$($$ as b /* ) */ -- )\n')).toEqual([{ a: ")", ")": 1, b: "(" }]);
+  });
+
+  // Falla si la respuesta dice «bytes» cuando las `limite` filas cupieron y solo la de sobra pasó del tope.
+  it("la fila de sobra que no cabe es un corte por filas", async () => {
+    const r = await consultarDatos(conexion(), {
+      sql: `select g, case when g = 3 then repeat('x', ${BYTES_MAXIMOS}) else '' end as r from generate_series(1, 3) g order by g`,
+      programaIds: [programaA], ...lectorDePrueba("gerente"), limite: 2,
+    });
+    expect(r.filas.map((f) => f.g)).toEqual([1, 2]);
+    expect(r).toMatchObject({ truncado: true, truncadoPor: "filas" });
   });
 });
 

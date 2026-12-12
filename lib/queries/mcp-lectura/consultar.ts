@@ -82,17 +82,20 @@ function traducir(error: unknown): never {
  * Los dos topes en una sola consulta: la base lee a lo sumo `limite + 1` filas, suma el tamaño de cada una en orden y
  * devuelve solo las que caben en `bytes`; lo que no cabe nunca llega a Node. La fila de `_mcp_cortado` sale siempre (con
  * las columnas nulas si ninguna fila cupo o la consulta no trajo nada), así que el corte por bytes no se confunde con
- * un resultado vacío. El salto de línea antes del paréntesis es a propósito: un comentario `--` final no se come el cierre.
+ * un resultado vacío. La consulta de la persona es solo el primer CTE: el tope de filas y el de bytes los aplica el SELECT
+ * exterior, que ningún texto suyo puede reemplazar (un CTE con el mismo nombre o una sentencia de más fallan). El salto
+ * de línea antes del paréntesis es a propósito: un comentario `--` final no se come el cierre.
  */
-const consultaConTopes = (sql: string) => `with acotada as materialized (
+const consultaConTopes = (sql: string) => `with _mcp_consulta as (\n${sql}\n), _mcp_acotada as materialized (
   select c.*, sum(octet_length(c::text)) over w as _mcp_bytes, row_number() over w as _mcp_fila
-  from (select * from (\n${sql}\n) as consulta limit $1) as c
+  from (select * from _mcp_consulta limit $1) as c
   window w as (rows between unbounded preceding and current row)
 )
 select m._mcp_cortado, c.*
-from (select coalesce(max(_mcp_bytes) > $2, false) as _mcp_cortado from acotada) as m
-left join acotada c on c._mcp_bytes <= $2
-order by c._mcp_fila`;
+from (select coalesce(max(_mcp_bytes) > $2, false) as _mcp_cortado from _mcp_acotada) as m
+left join _mcp_acotada c on c._mcp_bytes <= $2
+order by c._mcp_fila
+limit $1`;
 
 /**
  * La parte que acota la base (ADR 0135), separada de la validación para poder probarla con SQL hostil: primero fija
@@ -130,7 +133,9 @@ export async function consultarDatos(
   try {
     const resultado = await ejecutarAcotado(conexion, { ...pedido, sql: validacion.sql, limite });
     const nombres = nombresUnicos(resultado.campos.map((campo) => campo.nombre));
-    const truncadoPor: Corte | null = resultado.filas.length > limite ? "filas" : resultado.cortadoPorBytes ? "bytes" : null;
+    // Si las `limite` filas cupieron y solo la de sobra pasó del tope de bytes, lo que cortó fue el de filas.
+    const porFilas = resultado.filas.length > limite || (resultado.cortadoPorBytes && resultado.filas.length === limite);
+    const truncadoPor: Corte | null = porFilas ? "filas" : resultado.cortadoPorBytes ? "bytes" : null;
     const filas = resultado.filas.slice(0, limite).map((fila) =>
       Object.fromEntries(nombres.map((nombre, i) => [nombre, serializar(fila[i])])));
     return {
