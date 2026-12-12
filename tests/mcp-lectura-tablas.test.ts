@@ -21,6 +21,7 @@ import { recursosVigentes } from "@/lib/queries/recursos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { conexionDeLecturaPglite } from "./helpers/conexion-de-lectura-pglite";
+import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { lectorDePrueba } from "./helpers/lector-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
@@ -54,11 +55,11 @@ beforeAll(async () => {
   await db.insert(usuariosProgramasAlcance).values([{ userId: id.gerenteLim, programId: id.A }, { userId: id.mediaLim, programId: id.A }]);
 
   const [lX, lY, lSin, lV, lB] = await db.insert(leads).values([
-    { programId: id.A, emailNormalizado: "x@tablas.test", nombre: "Persona X" },
-    { programId: id.A, emailNormalizado: "y@tablas.test", nombre: "Persona Y" },
-    { programId: id.A, emailNormalizado: "sin@tablas.test", nombre: "Persona sin dueño" },
-    { programId: id.A, emailNormalizado: "v@tablas.test", nombre: "Persona vendida" },
-    { programId: id.B, emailNormalizado: "b@tablas.test", nombre: "Persona B" },
+    { programId: id.A, emailNormalizado: "x@tablas.test", nombre: "Persona X", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
+    { programId: id.A, emailNormalizado: "y@tablas.test", nombre: "Persona Y", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
+    { programId: id.A, emailNormalizado: "sin@tablas.test", nombre: "Persona sin dueño", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
+    { programId: id.A, emailNormalizado: "v@tablas.test", nombre: "Persona vendida", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
+    { programId: id.B, emailNormalizado: "b@tablas.test", nombre: "Persona B", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
   ]).returning();
   Object.assign(id, { lX: lX.id, lY: lY.id, lSin: lSin.id, lV: lV.id, lB: lB.id });
   const [dX, dY, dSin, dV, dB] = await db.insert(deals).values([

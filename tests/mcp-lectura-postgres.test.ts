@@ -94,7 +94,8 @@ conPostgres("mcp_lectura contra Postgres real: el agente no escapa de su rol ni 
     expect(vistas.length).toBeGreaterThan(70);
     const dueno = lectorDePrueba("developer", { alcanceLimitado: true });
     for (const { vista, programa } of vistas) {
-      const fuera = programa ? `count(*) filter (where ${programa} = '${programaB}')` : "0";
+      // Siempre un agregado: devuelve una fila aunque la vista esté vacía, y una vista que falla lanza.
+      const fuera = programa ? `count(*) filter (where ${programa} = '${programaB}')` : "count(*) filter (where false)";
       const r = await consultarDatos(conexion, { sql: `select ${fuera} as fuera from ${vista}`, programaIds: [programaA], ...dueno });
       expect(r.filas, vista).toEqual([{ fuera: 0 }]);
     }
