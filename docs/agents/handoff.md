@@ -17,7 +17,7 @@ Para el frente del MCP:
 
 ```
 /implement el MCP tan libre como la base. Lee AGENTS.md, docs/agents/handoff.md, el ticket 538 y el ADR 0119. Mani aprobó el mapa y
-las decisiones el 10-dic: no las reabras. 539, 540, 541, 545 y 550 están en main; el 549 está en el PR #307 (con Auto-fix).
+las decisiones el 10-dic: no las reabras. 539, 540, 541, 545, 549 y 550 están en main.
 Siguen 542 y 543, cada uno en su rama desde main.
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
@@ -55,7 +55,7 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
-| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic. El 539 está en main (PR #299). El 541 también (PR #300) y sigue abierto por sus dos mediciones. El 540 está en main (PR #301), el 545 también (PR #302) y el 550 también (PR #306, 12-dic), abierto solo por su medición. El 549 está cerrado en su PR #307, que falta mergear. Siguen 542 y 543; después 544, 546, 547, 551 y 552. Se cierra con los 46 casos del 538 |
+| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic. El 539 está en main (PR #299). El 541 también (PR #300) y sigue abierto por sus dos mediciones. El 540 está en main (PR #301), el 545 también (PR #302) y el 550 también (PR #306, 12-dic), abierto solo por su medición. El 549 también (PR #307, 12-dic), cerrado. Siguen 542 y 543; después 544, 546, 547, 551 y 552. Se cierra con los 46 casos del 538 |
 
 ## Con fecha
 
