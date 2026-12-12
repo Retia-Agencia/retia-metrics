@@ -164,7 +164,7 @@ llame mientras la persona está caliente.
 1. **Qué manda:** Juanito consulta `POST /api/agendas-nuevas` cada minuto (secreto `SEMAFORO_SECRETO`) y envía cada
    `texto` (nombre, celular, cita, closer y enlace al deal) al destino, deduplicando por `llamadaId`. Solo avisa
    reservas de los últimos 30 minutos; una reagenda sale con el título «Reagendó». No avisa lo que una persona agenda
-   desde el CRM.
+   desde el CRM. Si Juanito manda `{ closerId }`, solo recibe las llamadas de ese closer.
 2. **Destino:** `RETIA_AGENDAS_DESTINO` en el `.env` de Juanito en el VPS. El CRM no lo guarda ni tiene pantalla.
 3. **Apagarlo:** vaciar `RETIA_AGENDAS_DESTINO` y `docker compose up -d`; sin destino, Juanito no consulta.
 

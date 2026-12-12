@@ -238,7 +238,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   guarda estado de envío) y el texto lleva solo conteos y el nombre del closer, ningún dato de leads; sin secreto responde
   401 sin cuerpo.
   **`POST /api/agendas-nuevas`** (ticket 553): con el mismo secreto, Juanito lo consulta cada minuto y recibe, por cada
-  agenda de Calendly de los últimos 30 minutos en cualquier programa, `{ llamadaId, texto }` para que un closer llame
+  agenda de Calendly de los últimos 30 minutos en cualquier programa (o solo las de un closer si el pedido lleva `closerId`), `{ llamadaId, texto }` para que un closer llame
   mientras la persona está caliente. Es de solo lectura (el CRM no guarda estado de envío; Juanito deduplica por
   `llamadaId`) y lleva datos personales (nombre y celular) solo dentro del `texto` ya armado; sin secreto responde 401
   sin cuerpo.

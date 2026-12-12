@@ -11,13 +11,13 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   if (!secretoDeSemaforoValido(request)) return new Response(null, { status: 401 });
   try {
-    await normalizando(async () => {
+    const pedido = await normalizando(async () => {
       const cuerpo = await request.text();
       // Un cuerpo vacío es `{}`; un JSON roto llega a zod como null y responde 400.
       const json: unknown = cuerpo.trim() === "" ? {} : (() => { try { return JSON.parse(cuerpo); } catch { return null; } })();
       return esquemaPedirAgendasNuevas.parse(json);
     });
-    const respuesta = await agendasNuevas(db, { origen: new URL(request.url).origin });
+    const respuesta = await agendasNuevas(db, { origen: new URL(request.url).origin, closerId: pedido.closerId });
     return Response.json(esquemaRespuestaAgendasNuevas.parse(respuesta));
   } catch (error) {
     return respuestaDeError(error);

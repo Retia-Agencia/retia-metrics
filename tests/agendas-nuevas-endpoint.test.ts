@@ -63,6 +63,14 @@ async function dealDeAna(): Promise<string> {
   return d.id;
 }
 
+async function dealDeBeto(beto: string): Promise<string> {
+  const [lead] = await db.insert(leads).values({
+    fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: `lead-${++secuencia}@retia.test`, nombre: "Diego Prueba",
+  }).returning();
+  const [d] = await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId: beto, etapa: "agendado" }).returning();
+  return d.id;
+}
+
 /** Una cita de Calendly que entró hace `minutos`, por defecto con deal y para dentro de dos horas. */
 async function agenda(
   opciones: Partial<typeof calls.$inferInsert> & { minutos?: number; sinDeal?: boolean } = {},
@@ -80,15 +88,28 @@ async function agenda(
   return llamada.id;
 }
 
-function pedir(conSecreto = true): Promise<Response> {
+function pedir(conSecreto = true, cuerpo: object = {}): Promise<Response> {
   return POST(new Request("https://crm.retia.test/api/agendas-nuevas", {
     method: "POST",
     headers: { ...(conSecreto ? { "x-semaforo-secreto": SECRETO } : {}), "content-type": "application/json" },
-    body: "{}",
+    body: JSON.stringify(cuerpo),
   }));
 }
 
 describe("aviso de agenda nueva", () => {
+  it("con closerId solo avisa las llamadas de ese closer, por la llamada o por el dueño del deal (falla si un closer recibe las llamadas de otro)", async () => {
+    const [{ id: beto }] = await db.insert(users).values({ email: "beto@retia.test", nombre: "Beto Rojas", rol: "closer", closerId: "Beto" }).returning();
+    const porLlamada = await agenda({ closerUserId: beto });
+    const porDeal = await agenda({ dealId: await dealDeBeto(beto) });
+    await agenda();
+    await agenda({ sinDeal: true });
+
+    const { avisos } = await (await pedir(true, { closerId: beto })).json();
+    expect(avisos.map((a: { llamadaId: string }) => a.llamadaId).sort()).toEqual([porLlamada, porDeal].sort());
+    expect((await (await pedir()).json()).avisos).toHaveLength(4);
+    expect((await pedir(true, { closerId: "no-es-uuid" })).status).toBe(400);
+  });
+
   it("sin el secreto responde 401 sin cuerpo (falla si el endpoint queda abierto: nombre y celular sin sesión)", async () => {
     const respuesta = await pedir(false);
     expect(respuesta.status).toBe(401);
