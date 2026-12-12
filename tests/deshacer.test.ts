@@ -957,9 +957,14 @@ describe("deshacer una anulación", () => {
       await recuperar({ dealId, registroId: reemplazadoId });
       return { dealId, registroId };
     }],
-    ["un abono desde A futuro, donde el deal no recibe pagos", async () => {
+    ["un abono desde A futuro, donde el deal no recibe pagos, aunque el reloj no separe la venta de su anulación", async () => {
       const { dealId, abonoIds: [registroId] } = await venta();
       await anularAbono(db, actor(autor), { abonoId: registroId });
+      // PGlite mide en milisegundos: cuando la venta y la anulación caían en el mismo, la etapa al anular salía de la venta.
+      const [anulacion] = await db.select({ detectadoEn: changeLog.detectadoEn }).from(changeLog)
+        .where(and(eq(changeLog.registroId, registroId), eq(changeLog.campo, "anuladoEn")));
+      await db.update(dealEtapaHistorial).set({ fecha: anulacion.detectadoEn })
+        .where(and(eq(dealEtapaHistorial.dealId, dealId), eq(dealEtapaHistorial.a, "ganado_parcial")));
       const [motivo] = await db.insert(motivos).values({ nombre: "Viaje próximo", tipo: "a_futuro" }).returning();
       await moverEtapa(db, { dealId, a: "a_futuro", actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
       return { dealId, registroId };
