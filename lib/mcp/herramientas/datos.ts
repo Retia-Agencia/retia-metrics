@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { capacidadesDeLectura } from "@/lib/auth/lectura";
+import { operativosEntre } from "@/lib/auth/operacion";
 import { puedeConsultarDatos } from "@/lib/auth/roles";
 import { comoLoPide } from "@/lib/mcp/cobertura";
 import { salidaDeConsultarDatos, salidaDeDefiniciones } from "@/lib/mcp/salidas/datos";
@@ -17,7 +18,7 @@ import { BYTES_MAXIMOS, consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO } from 
 import { describirTabla, TABLAS_DE_LECTURA } from "@/lib/queries/mcp-lectura/tablas";
 import { nombreDeConcepto } from "@/lib/vocabulario-metricas";
 import { campoPrograma, DESCRIPCION_DEL_PROGRAMA, programaVisible } from "./programa";
-import type { Herramienta } from "./tipos";
+import type { ContextoMcp, Herramienta } from "./tipos";
 
 const entradaDatos = z.object({
   sql: z.string().min(1).max(8_000).describe("Un solo SELECT sobre las vistas de los esquemas mcp_lectura y mcp_tablas."),
@@ -47,6 +48,21 @@ const ANCLAS_EN_PALABRAS = {
   sin_fecha: "no se ubica en un periodo",
 } as const satisfies Record<AnclaDeFecha, string>;
 
+/** Quién lee y dónde: los programas que ve, los que opera y sus capacidades, como en la app. */
+async function lectorDeLaSesion(contexto: ContextoMcp, programa?: string) {
+  const visibles = programa
+    ? [await programaVisible(contexto, programa)]
+    : await programasVisibles(contexto.session.user.id, contexto.rol, contexto.db);
+  const { user } = contexto.session;
+  const actor = { userId: user.id, rol: contexto.rol, operaComoCloser: user.operaComoCloser };
+  const operados = await operativosEntre(contexto.db, actor, visibles);
+  return {
+    programaIds: visibles.map((visible) => visible.id),
+    persona: user.id,
+    ...capacidadesDeLectura({ ...actor, alcanceLimitado: user.alcanceLimitado ?? false, operaEn: operados.map((operado) => operado.id) }),
+  };
+}
+
 export const consultarDatosMcp: Herramienta<typeof entradaDatos> = {
   nombre: "consultar_datos",
   titulo: "Consultar datos",
@@ -62,17 +78,7 @@ export const consultarDatosMcp: Herramienta<typeof entradaDatos> = {
   async ejecutar(contexto, pedido) {
     const conexion = contexto.conexionDeLectura;
     if (!conexion) throw new Error("consultar_datos se ejecutó sin conexión de lectura.");
-    const visibles = pedido.programa
-      ? [await programaVisible(contexto, pedido.programa)]
-      : await programasVisibles(contexto.session.user.id, contexto.rol, contexto.db);
-    const { user } = contexto.session;
-    const resultado = await consultarDatos(conexion, {
-      sql: pedido.sql,
-      programaIds: visibles.map((programa) => programa.id),
-      persona: user.id,
-      capacidades: capacidadesDeLectura({ userId: user.id, rol: contexto.rol, operaComoCloser: user.operaComoCloser, alcanceLimitado: user.alcanceLimitado ?? false }),
-      limite: pedido.limite,
-    });
+    const resultado = await consultarDatos(conexion, { ...(await lectorDeLaSesion(contexto, pedido.programa)), sql: pedido.sql, limite: pedido.limite });
     const partes = [
       ...resultado.vistas.map((vista) => {
         const { cuenta, fecha } = CATALOGO_DE_VISTAS[vista];

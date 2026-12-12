@@ -1,4 +1,4 @@
-import type { CapacidadDeLectura } from "@/lib/auth/lectura";
+import type { CapacidadesDeLectura } from "@/lib/auth/lectura";
 import { ErrorDeApp } from "@/lib/errors";
 import { TOPE_DE_LA_CONSULTA_MS, type ConexionDeLectura, type ResultadoDeConsulta } from "@/lib/db/mcp-lectura";
 import { VISTAS_DE_LECTURA, type VistaDeLectura } from "@/lib/queries/mcp-lectura/catalogo";
@@ -33,10 +33,9 @@ export interface ResultadoDeDatos {
 }
 
 /** Quién lee: lo fija la base antes de correr el SELECT. */
-export interface AlcanceDeLectura {
+export interface AlcanceDeLectura extends CapacidadesDeLectura {
   programaIds: readonly string[];
   persona: string;
-  capacidades: readonly CapacidadDeLectura[];
 }
 
 const CONOCIDAS = [...VISTAS_DE_LECTURA.map((vista) => `mcp_lectura.${vista}`), ...TABLAS_DE_LECTURA.map((tabla) => `mcp_tablas.${tabla}`)];
@@ -108,7 +107,10 @@ export async function ejecutarAcotado(
   pedido: AlcanceDeLectura & { sql: string; limite: number; bytes?: number },
 ): Promise<ResultadoDeConsulta & { cortadoPorBytes: boolean }> {
   const crudo = await conexion.transaccion(async (consultar) => {
-    await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::uuid, $3::text[])", [[...pedido.programaIds], pedido.persona, [...pedido.capacidades]]);
+    const soloEn = Object.entries(pedido.soloEn).flatMap(([capacidad, programas]) => (programas ?? []).map((programa) => [capacidad, programa]));
+    await consultar("select mcp_lectura.fijar_alcance($1::uuid[], $2::uuid, $3::text[], $4::text[], $5::uuid[])", [
+      [...pedido.programaIds], pedido.persona, [...pedido.capacidades], soloEn.map(([capacidad]) => capacidad), soloEn.map(([, programa]) => programa),
+    ]);
     await consultar("set local transaction_read_only = on");
     await consultar(`set local statement_timeout = ${TOPE_DE_LA_CONSULTA_MS}`);
     return consultar(consultaConTopes(pedido.sql), [pedido.limite + 1, pedido.bytes ?? BYTES_MAXIMOS]);

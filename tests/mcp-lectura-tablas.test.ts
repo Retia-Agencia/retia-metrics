@@ -101,11 +101,17 @@ beforeAll(async () => {
     callId: c.id, linkLeido: "https://tablas.test/grabacion", crudo: "Transcripción de prueba", leidoEn: semana("14"),
   }))).returning();
   Object.assign(id, { tX: tX.id, tY: tY.id, tSuelta: tSuelta.id });
-  const [acX, acY] = await db.insert(dealActividades).values([
+  const [lSinB] = await db.insert(leads).values(
+    { programId: id.B, emailNormalizado: "sin-b@tablas.test", nombre: "Persona B sin dueño", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA },
+  ).returning();
+  const [dSinB] = await db.insert(deals).values({ programId: id.B, leadId: lSinB.id, etapa: "agendado" }).returning();
+  const [acX, acY, acSin, acSinB] = await db.insert(dealActividades).values([
     { dealId: dX.id, tipo: "nota", userId: id.closerX, nota: "Actividad de X" },
     { dealId: dY.id, tipo: "nota", userId: id.closerY, nota: "Actividad de Y" },
+    { dealId: dSin.id, tipo: "nota", userId: id.gerente, nota: "Actividad sin dueño" },
+    { dealId: dSinB.id, tipo: "nota", userId: id.gerente, nota: "Actividad sin dueño en B" },
   ]).returning();
-  Object.assign(id, { acX: acX.id, acY: acY.id });
+  Object.assign(id, { acX: acX.id, acY: acY.id, acSin: acSin.id, acSinB: acSinB.id });
   const [fuenteA, fuenteB] = await db.insert(sources).values([
     { programId: id.A, nombre: "Formulario A" }, { programId: id.B, nombre: "Formulario B" },
   ]).returning();
@@ -149,12 +155,16 @@ afterAll(async () => cerrar());
 const conexion = () => conexionDeLecturaPglite(db);
 const cliente = () => (db as Db & { $client: PGlite }).$client;
 
-interface Perfil { programas: string[]; persona: string; capacidades: ReturnType<typeof lectorDePrueba>["capacidades"] }
-const perfil = (clave: string, rol: Rol, opciones: { alcanceLimitado?: boolean } = {}): Perfil =>
-  ({ programas: [id.A], ...lectorDePrueba(rol, { persona: id[clave], ...opciones }) });
+type Perfil = ReturnType<typeof lectorDePrueba> & { programas: string[] };
+const perfil = (
+  clave: string,
+  rol: Rol,
+  opciones: { alcanceLimitado?: boolean; operaComoCloser?: boolean; operaEn?: string[]; programas?: string[] } = {},
+): Perfil => ({ programas: opciones.programas ?? [id.A], ...lectorDePrueba(rol, { persona: id[clave], ...opciones }) });
 
 async function leer(quien: Perfil, consulta: string) {
-  return (await consultarDatos(conexion(), { sql: consulta, programaIds: quien.programas, persona: quien.persona, capacidades: quien.capacidades, limite: 1000 })).filas;
+  const { programas, ...lector } = quien;
+  return (await consultarDatos(conexion(), { ...lector, sql: consulta, programaIds: programas, limite: 1000 })).filas;
 }
 
 /** Los ids de la siembra que `quien` ve en `vista`; lo que las migraciones o los helpers siembran aparte no cuenta. */
@@ -335,6 +345,15 @@ describe("cada rol lee las filas de su pantalla", () => {
     expect(filas).toEqual([{ duenos: 0, closers: 0, registradores: 0 }]);
     const [gerencia] = await leer(perfil("gerente", "gerente"), `select owner_user_id from mcp_tablas.deals where id = '${id.dX}'`);
     expect(gerencia.owner_user_id).toBe(id.closerX);
+  });
+
+  // Falla si quien opera solo por «Opera como closer» lee la operación de un programa de su alcance donde no opera.
+  it("«Opera como closer» abre la operación solo donde opera", async () => {
+    const claves = [...ACTIVIDADES, "acSin", "acSinB"];
+    const operaEnA = perfil("paid", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A], programas: [id.A, id.B] });
+    expect(await visibles(operaEnA, "mcp_tablas.deal_actividades", claves)).toEqual(["acSin"]);
+    const operaEnAmbos = perfil("paid", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A, id.B], programas: [id.A, id.B] });
+    expect(await visibles(operaEnAmbos, "mcp_tablas.deal_actividades", claves)).toEqual(["acSin", "acSinB"]);
   });
 
   // Falla si el código vivo, que todavía llama a la firma de dos argumentos, deja de leer lo de antes o pasa a leer más.
