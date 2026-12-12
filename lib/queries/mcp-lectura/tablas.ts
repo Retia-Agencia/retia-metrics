@@ -319,14 +319,15 @@ function audienciaDe(tabla: Tabla, columna: Tabla["columnas"][number]): Audienci
 const BITACORA_VALORES = ["valor_anterior", "valor_nuevo"];
 
 /**
- * Un valor de la bitácora de `registrada` repite su columna: llega solo a quien la ve en esa tabla. Los campos se nombran
- * como los guarda `change_log.campo` (el nombre del schema de Drizzle); una columna secreta nunca llega.
+ * Un valor de la bitácora de `registrada` repite su columna: llega solo a quien la ve en esa tabla. `change_log.campo` guarda
+ * el nombre del schema de Drizzle y, en las filas viejas, el de la base: se ocultan los dos. Una columna secreta nunca llega.
  */
 function valorDeLaBitacora(registrada: Tabla, columna: string, propia: string | null): string {
   const ocultas = registrada.columnas.flatMap((c) => {
-    if (c.clase === "secreta") return [{ campo: c.campo, condicion: "false" }];
+    const campos = [...new Set([c.campo, c.nombre])];
+    if (c.clase === "secreta") return campos.map((campo) => ({ campo, condicion: "false" }));
     const audiencia = audienciaDe(registrada, c);
-    return audiencia === "todos" ? [] : [{ campo: c.campo, condicion: condicionDeAudiencia(audiencia, propia) }];
+    return audiencia === "todos" ? [] : campos.map((campo) => ({ campo, condicion: condicionDeAudiencia(audiencia, propia) }));
   });
   if (ocultas.length === 0) return `t."${columna}"`;
   const porCondicion = new Map<string, string[]>();

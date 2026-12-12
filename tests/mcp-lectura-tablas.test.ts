@@ -135,15 +135,16 @@ beforeAll(async () => {
   Object.assign(id, { ctX: ctX.id, ctB: ctB.id });
   const [tp] = await db.insert(tiposPieza).values({ nombre: "Tipo de prueba" }).returning();
   id.tp = tp.id;
-  const [logX, logY, logUsuario, logNota, logResultado, logNotaPropia] = await db.insert(changeLog).values([
+  const [logX, logY, logUsuario, logNota, logResultado, logNotaPropia, logLegado] = await db.insert(changeLog).values([
     { tabla: "deals", registroId: dX.id, campo: "prueba" },
     { tabla: "deals", registroId: dY.id, campo: "prueba" },
     { tabla: "users", registroId: id.closerX, campo: "prueba" },
     { tabla: "calls", registroId: cSin.id, campo: "notas", valorNuevo: "Nota del closer" },
     { tabla: "calls", registroId: cSin.id, campo: "resultado", valorNuevo: "realizada" },
     { tabla: "calls", registroId: id.cP, campo: "notas", valorNuevo: "Nota propia" },
+    { tabla: "calls", registroId: cSin.id, campo: "closer_user_id", valorNuevo: "closer-de-antes" },
   ]).returning();
-  Object.assign(id, { logX: logX.id, logY: logY.id, logUsuario: logUsuario.id, logNota: logNota.id, logResultado: logResultado.id, logNotaPropia: logNotaPropia.id });
+  Object.assign(id, { logX: logX.id, logY: logY.id, logUsuario: logUsuario.id, logNota: logNota.id, logResultado: logResultado.id, logNotaPropia: logNotaPropia.id, logLegado: logLegado.id });
   const [crA, crSin, crB] = await db.insert(creadores).values([
     { nombre: "Creador A", slug: "creador-a", programId: id.A },
     { nombre: "Creador sin programa", slug: "creador-sin" },
@@ -400,12 +401,16 @@ describe("cada rol lee las filas de su pantalla", () => {
 
   // Falla si la bitácora repite el valor de una columna que quien lee no ve en su tabla, o esconde uno que sí ve.
   it("la bitácora esconde el valor de un campo que quien lee no ve", async () => {
-    const valores = `select id, valor_nuevo from mcp_tablas.change_log where id in ('${id.logNota}', '${id.logResultado}', '${id.logNotaPropia}')`;
+    const valores = `select id, valor_nuevo from mcp_tablas.change_log
+      where id in ('${id.logNota}', '${id.logResultado}', '${id.logNotaPropia}', '${id.logLegado}')`;
     const porId = (filas: Awaited<ReturnType<typeof leer>>) => Object.fromEntries(filas.map((f) => [String(f.id), f.valor_nuevo]));
     const dePauta = porId(await leer(perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A] }), valores));
-    expect(dePauta).toEqual({ [id.logNota]: null, [id.logResultado]: "realizada", [id.logNotaPropia]: "Nota propia" });
+    // `logLegado` nombra el campo en snake_case, como las filas viejas de la bitácora.
+    expect(dePauta).toEqual({ [id.logNota]: null, [id.logResultado]: "realizada", [id.logNotaPropia]: "Nota propia", [id.logLegado]: null });
     const deGerencia = porId(await leer(perfil("gerente", "gerente"), valores));
-    expect(deGerencia).toEqual({ [id.logNota]: "Nota del closer", [id.logResultado]: "realizada", [id.logNotaPropia]: "Nota propia" });
+    expect(deGerencia).toEqual({
+      [id.logNota]: "Nota del closer", [id.logResultado]: "realizada", [id.logNotaPropia]: "Nota propia", [id.logLegado]: "closer-de-antes",
+    });
   });
 
   // Falla si el código vivo, que todavía llama a la firma de dos argumentos, deja de leer lo de antes o pasa a leer más.
