@@ -67,7 +67,7 @@ export class ErrorDeCalendly extends Error {
 /** La firma de `fetch` que este modulo usa (subconjunto de la global). */
 export type FetchLike = (
   url: string,
-  init?: { method?: string; headers?: Record<string, string>; body?: string },
+  init?: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal },
 ) => Promise<{
   ok: boolean;
   status: number;

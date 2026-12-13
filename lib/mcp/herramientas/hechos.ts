@@ -9,7 +9,7 @@ import { UNIVERSO_DE_ENVIO_CONSULTABLE } from "@/lib/queries/hechos/registro";
 import { salidaDeConsultaDeHechos } from "@/lib/mcp/salidas/hechos";
 import { DIMENSIONES_DEL_EQUIPO_COMERCIAL, dimensionesVisibles, HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
-import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, resolverNombreDeSku, resolverSku, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
@@ -73,9 +73,12 @@ async function resolverFiltros(
     if (!valores) continue;
     if ((FILTROS_DE_SKU as readonly string[]).includes(dimension)) {
       const nombre = dimension as (typeof FILTROS_DE_SKU)[number];
-      const limpios = valores.filter((valor): valor is string => valor !== null);
-      filtrosDeSku[CAMPO_MULTIPLE_DE_FILTRO_DE_SKU[nombre]] = limpios;
-      aplicados.push(...limpios.map((valor) => ({ campo: nombre, id: valor, nombre: valor, origen: "pedido" as const })));
+      // Un SKU que no existe en el programa falla con sus opciones: filtrar a cero daría una cifra falsa (ADR 0119 punto 16).
+      const resolver = nombre === "sku" ? resolverSku : resolverNombreDeSku;
+      const resueltos = await Promise.all(valores.filter((valor): valor is string => valor !== null)
+        .map((valor) => resolver(contexto.db, programa.id, programa.nombre, valor)));
+      filtrosDeSku[CAMPO_MULTIPLE_DE_FILTRO_DE_SKU[nombre]] = resueltos.map((filtro) => filtro.id!);
+      aplicados.push(...resueltos.map((filtro) => ({ ...filtro, campo: nombre })));
     } else if (dimension === "dueno") {
       const resueltos = await Promise.all(valores.filter((v): v is string => v !== null).map((valor) => resolverDueno(contexto.db, programa.id, programa.nombre, valor)));
       filtros.dueno = [...resueltos.map((filtro) => filtro.id), ...(valores.includes(null) ? [null] : [])];
