@@ -110,6 +110,7 @@ Lo que sorprende al mantenerlas:
   si no se puede, la misma razón que daría al confirmar.
 - **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
+- **`anular_linea` y `quitar_linea` sobre una cortesía le quitan la marca y la sacan de Completo; deshacer esa anulación la devuelve si el deal no se perdió ni pasó a A futuro mientras tanto, y `cambiar_sku` se rechaza en una cortesía** (`lib/deals/cambios-de-linea.ts`, ADR 0117).
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se
   adjunta el archivo y se revisa antes de mover el deal. La regla de la app no cambia.
 
