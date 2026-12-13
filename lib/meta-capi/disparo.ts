@@ -62,7 +62,7 @@ async function ultimaAsistenciaDelDeal(tx: Db, dealId: string): Promise<Date | n
   return fila?.cuando ? new Date(fila.cuando) : null;
 }
 
-async function encolar(tx: Db, evento: EventoMeta, deal: DealEncolable): Promise<void> {
+async function filaDelEvento(tx: Db, evento: EventoMeta, deal: DealEncolable) {
   const credenciales = await credencialesMetaCapi(tx, deal.programId);
   const valor = evento === "purchase" ? deal.valorVendidoUsd : null;
   const inicial = estadoInicial({
@@ -75,18 +75,33 @@ async function encolar(tx: Db, evento: EventoMeta, deal: DealEncolable): Promise
   const ocurrioEn = evento === "purchase"
     ? await primerAbonoDelDeal(tx, deal.id)
     : await ultimaAsistenciaDelDeal(tx, deal.id);
+  return { eventTime: momentoDelEvento(ocurrioEn, ahora), valor, estado: inicial.estado, razon: inicial.razon };
+}
+
+async function encolar(tx: Db, evento: EventoMeta, deal: DealEncolable): Promise<void> {
   await tx.insert(eventosMeta).values({
     programId: deal.programId,
     dealId: deal.id,
     evento,
     eventId: deal.id,
-    eventTime: momentoDelEvento(ocurrioEn, ahora),
-    valor,
-    estado: inicial.estado,
-    razon: inicial.razon,
+    ...(await filaDelEvento(tx, evento, deal)),
   }).onConflictDoNothing({ target: [eventosMeta.dealId, eventosMeta.evento] });
 }
 
-/** Único escritor de eventos_meta: se llaman dentro de la transacción de moverEtapa. */
+/** Únicos que crean filas de eventos_meta: se llaman dentro de la transacción de moverEtapa. */
 export const encolarVenta = (tx: Db, deal: DealEncolable) => encolar(tx, "purchase", deal);
 export const encolarAtendido = (tx: Db, deal: DealEncolable) => encolar(tx, "atendido", deal);
+
+/**
+ * Un Purchase omitido por una cortesía que después se quitó: la cortesía no fue venta, así que la primera venta real
+ * del deal es esta y se evalúa de nuevo. Nunca crea fila: un deal sin ella es una venta de antes de la bandeja.
+ */
+export async function reencolarVentaOmitidaPorCortesia(tx: Db, deal: DealEncolable): Promise<void> {
+  await tx.update(eventosMeta).set({ ...(await filaDelEvento(tx, "purchase", deal)), updatedAt: new Date() })
+    .where(and(
+      eq(eventosMeta.dealId, deal.id),
+      eq(eventosMeta.evento, "purchase"),
+      eq(eventosMeta.estado, "omitido"),
+      eq(eventosMeta.razon, "cortesia"),
+    ));
+}
