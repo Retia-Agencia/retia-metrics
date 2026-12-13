@@ -10,18 +10,26 @@ import { MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
-import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
+import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, resultadosPorFila, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
+import { CORTE_DE_LA_CONFIRMACION_MS, exigirLote, filaInvalida, filasDeLaSeleccion, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
 import { cambioDeEtapa, unir } from "@/lib/mcp/acciones/resumen";
-import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp, UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
+import { TOPE_DE_LOTE_POR_ACCION, type AccionMcp, type AplicacionAccionMcp, type ObjetivoAccionMcp, type UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
 
 const claveAccion = z.enum(CLAVES_DE_ACCION);
+const argumentosDeAccion = z.record(z.string(), z.unknown());
 const entradaPreparar = z.object({
   programa: campoPrograma,
   accion: claveAccion,
-  argumentos: z.record(z.string(), z.unknown()),
+  argumentos: argumentosDeAccion.optional().describe("Los argumentos de un solo objetivo, con el esquema de la acción."),
+  lote: z.array(argumentosDeAccion).min(1).optional()
+    .describe(`Varios objetivos de la misma acción: una lista de argumentos, uno por fila, hasta ${TOPE_DE_LOTE_POR_ACCION}. Cada registro va una sola vez.`),
+  seleccion: z.object({
+    sql: z.string().min(1).max(8_000).describe("Un SELECT como el de consultar_datos. Cada columna es un argumento de la acción: SELECT id AS deal_id FROM ..."),
+    argumentos: argumentosDeAccion.default({}).describe("Los argumentos comunes a todas las filas; una columna del SELECT con el mismo nombre los reemplaza."),
+  }).strict().optional().describe("Las filas que escoge un SELECT, cada una con los argumentos comunes."),
 }).strict();
 const entradaConfirmar = z.object({ id: z.string().uuid("Vista previa inválida.") }).strict();
 
@@ -41,6 +49,7 @@ const salidaPreparar = z.object({
   vence_en: z.string().datetime().describe("Instante hasta el que puede confirmarse la vista previa."),
   accion: z.string().describe("Clave estable de la acción revisada."),
   filas: z.array(filaVista).describe("Resultado de la revisión por deal."),
+  invalidas: z.array(filaInvalida).optional().describe("Solo en un lote: las filas cuyos argumentos no sirven; no se revisaron ni se aplicarán."),
   como_confirmar: z.string().describe("Instrucción para confirmar después del sí explícito."),
   texto_para_la_persona: z.string().describe("Resumen legible que debe mostrarse antes de confirmar."),
 }).strict();
@@ -60,6 +69,7 @@ const filaResultado = z.object({
 const salidaConfirmar = z.object({
   id: z.string().uuid().describe("Identificador consumido de la vista previa."),
   filas: z.array(filaResultado).describe("Resultado independiente de cada fila del lote."),
+  invalidas: z.array(filaInvalida).optional().describe("Solo en un lote: las filas cuyos argumentos no servían; no se aplicaron."),
   como_deshacer: z.string().nullable().describe("Instrucción para revertir las filas que lo permiten."),
 }).strict();
 
@@ -78,7 +88,7 @@ function accionesPermitidas(contexto: ContextoMcp) {
   return ACCIONES.filter((accion) => accion.puede(contexto));
 }
 
-function errorDeArgumentos(error: ZodError, accion: (typeof ACCIONES)[number]): ErrorDeApp {
+function errorDeArgumentos(error: ZodError, accion: AccionMcp): ErrorDeApp {
   const primera = error.issues[0];
   const campo = primera?.path.join(".") || "argumentos";
   const esperado = JSON.stringify(z.toJSONSchema(accion.argumentos, { io: "input", unrepresentable: "any" }));
@@ -127,6 +137,9 @@ function textoDeFila(fila: { nombre: string; antes: Record<string, unknown> | nu
   return unir([fila.nombre, unir([resumen, etapa && !resumen?.includes(etapa) && `etapa ${etapa}`])], ": ");
 }
 
+/** Lo que cambia en una fila, sin el nombre: lo que agrupa los cambios de un lote. */
+const cambioDeFila = (fila: Parameters<typeof textoDeFila>[0]) => textoDeFila({ ...fila, nombre: "" });
+
 /** Quedar vendido encola los dos avisos en el motor de etapas, una sola vez por deal. */
 function avisoDeVenta(fila: { antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; se_puede_aplicar: boolean }): string {
   const { etapa: antes } = fila.antes ?? {};
@@ -134,6 +147,70 @@ function avisoDeVenta(fila: { antes: Record<string, unknown> | null; despues: Re
   return fila.se_puede_aplicar && typeof antes === "string" && !esEtapaVendida(antes) && typeof despues === "string" && esEtapaVendida(despues)
     ? " La primera vez que un deal queda vendido se avisa a Customer Success y la compra se reporta a Meta, salvo una cortesía o un programa con ese reporte apagado."
     : "";
+}
+
+function avisosDeFila(fila: z.output<typeof filaVista>): string[] {
+  return [avisoDeVenta(fila).trim(), fila.aviso, typeof fila.detalle?.aviso === "string" ? fila.detalle.aviso : null]
+    .filter((aviso): aviso is string => Boolean(aviso));
+}
+
+/** Una fila del lote sin su posición: el primer problema y su campo, sin repetir el esquema en cada fila. */
+function razonDeArgumentos(error: ZodError): string {
+  const primera = error.issues[0];
+  const campo = primera?.path.join(".");
+  return unir([primera?.message ?? "Argumentos inválidos.", campo && `campo ${campo}`], " ");
+}
+
+interface Objetivos {
+  /** Lo que se guarda en la vista previa: los argumentos de un objetivo, o el lote con sus filas inválidas. */
+  guardar: unknown;
+  objetivos: ObjetivoAccionMcp[];
+  /** Nulo si no es un lote. */
+  invalidas: FilaInvalida[] | null;
+}
+
+/**
+ * Las filas de un lote: cada una con el esquema de la acción. Una inválida queda anotada con su razón y las demás siguen,
+ * salvo que ninguna sirva. Un registro repetido se rechaza aquí: aplicar la primera fila cambia la huella de la segunda.
+ */
+function objetivosDelLote(accion: AccionMcp, crudas: Record<string, unknown>[], analizar: (crudo: Record<string, unknown>) => ReturnType<AccionMcp["argumentos"]["safeParse"]>, tope: number): Objetivos {
+  const validas: unknown[] = [];
+  const invalidas: FilaInvalida[] = [];
+  const objetivos: ObjetivoAccionMcp[] = [];
+  const filaDe = new Map<string, number>();
+  let primerError: ZodError | null = null;
+  crudas.forEach((cruda, i) => {
+    const fila = i + 1;
+    const analisis = analizar(cruda);
+    if (!analisis.success) {
+      primerError ??= analisis.error;
+      invalidas.push({ fila, razon: razonDeArgumentos(analisis.error) });
+      return;
+    }
+    let propios: ObjetivoAccionMcp[];
+    try {
+      propios = accion.objetivos(analisis.data);
+    } catch (error) {
+      invalidas.push({ fila, razon: mensajeDeError(error).mensaje });
+      return;
+    }
+    for (const objetivo of propios) {
+      const anterior = filaDe.get(objetivo.id.toLowerCase());
+      if (anterior !== undefined) {
+        throw new ErrorDeApp(
+          `Las filas ${anterior} y ${fila} del lote son del mismo registro: cada uno va una sola vez por lote, porque aplicar la primera cambia lo que la vista previa revisó de la segunda. Junta esos cambios en una fila o prepáralos en otro lote.`,
+          400,
+          "lote_repetido",
+        );
+      }
+      filaDe.set(objetivo.id.toLowerCase(), fila);
+    }
+    validas.push(analisis.data);
+    objetivos.push(...propios);
+  });
+  if (validas.length === 0) throw primerError ? errorDeArgumentos(primerError, accion) : new ErrorDeApp(invalidas[0].razon, 400, "argumentos");
+  exigirLote({ tope }, objetivos.length);
+  return { guardar: { lote: validas, invalidas }, objetivos, invalidas };
 }
 
 function avisoDe(aplicacion: unknown): string | null {
@@ -150,7 +227,11 @@ function diferidoDe(aplicacion: unknown): AplicacionAccionMcp["diferido"] {
 export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
   nombre: "preparar_accion",
   titulo: "Preparar una acción",
-  descripcion: "Úsala cuando una persona pida cambiar algo. Revisa permisos y requisitos, muestra el antes y el después y guarda una vista previa por diez minutos; no modifica datos del negocio.",
+  descripcion: "Úsala cuando una persona pida cambiar algo. Revisa permisos y requisitos, muestra el antes y el después y guarda una vista previa por diez minutos; no modifica datos del negocio. " +
+    "Un objetivo va en argumentos. Varios de la misma acción van en una sola llamada: en lote, una lista de argumentos " +
+    "(lote: [{ \"deal_id\": \"…\" }, { \"deal_id\": \"…\" }]), o en seleccion, un SELECT como el de consultar_datos cuyas columnas son argumentos, " +
+    "más los argumentos comunes (seleccion: { \"sql\": \"SELECT id AS deal_id FROM … WHERE …\", \"argumentos\": { \"id_del_usuario\": \"…\" } }). " +
+    `Hasta ${TOPE_DE_LOTE_POR_ACCION} filas, cada registro una sola vez; una fila inválida se informa y las demás siguen. Si la acción no va en lote, el error dice por qué.`,
   entrada: entradaPreparar,
   salida: salidaPreparar,
   puede: (contexto) => contexto.escritura,
@@ -162,6 +243,11 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     if (!accion.puede(contexto)) {
       throw new ErrorDeApp(`No puedes usar esa acción. Acciones disponibles: ${permitidas.map((a) => a.clave).join(", ") || "ninguna"}.`, 403, "accion_por_rol");
     }
+    const modos = [pedido.argumentos, pedido.lote, pedido.seleccion].filter((modo) => modo !== undefined).length;
+    if (modos !== 1) {
+      throw new ErrorDeApp("Manda exactamente uno: argumentos (un objetivo), lote (una lista de argumentos) o seleccion (un SELECT y los argumentos comunes).", 400, "argumentos");
+    }
+    const tope = pedido.argumentos === undefined ? exigirLote(accion.lote, pedido.lote?.length ?? 0) : null;
     // El programa OPERATIVO (ADR 0149), el mismo resolvedor de las acciones de la app: con la
     // capacidad sola, además, membresía activa. Las acciones de administrar pasan igual (el
     // administrador opera todo programa que ve, sin consulta extra).
@@ -170,13 +256,27 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
       : accion.puerta === "alcance"
         ? await programaVisible(contexto, pedido.programa)
         : await programaOperativoMcp(contexto, pedido.programa);
-    const analisis = accion.argumentos.safeParse("programa_id" in accion.argumentos.shape
-      ? { programa_id: visible.id, ...pedido.argumentos }
-      : pedido.argumentos);
-    if (!analisis.success) throw errorDeArgumentos(analisis.error, accion as (typeof ACCIONES)[number]);
+    const analizar = (crudo: Record<string, unknown>) => accion.argumentos.safeParse("programa_id" in accion.argumentos.shape
+      ? { programa_id: visible.id, ...crudo }
+      : crudo);
+    let lote: Objetivos;
+    if (pedido.argumentos) {
+      const analisis = analizar(pedido.argumentos);
+      if (!analisis.success) throw errorDeArgumentos(analisis.error, accion);
+      const desplegado = await accion.desplegar?.(contexto.db, analisis.data, { tokenId: contexto.tokenId, programId: visible.id }) ?? null;
+      lote = desplegado
+        ? objetivosDelLote(accion, desplegado, analizar, exigirLote(accion.lote, desplegado.length))
+        : { guardar: analisis.data, objetivos: accion.objetivos(analisis.data), invalidas: null };
+    } else if (pedido.lote) {
+      lote = objetivosDelLote(accion, pedido.lote, analizar, tope!);
+    } else {
+      const { sql, argumentos: comunes } = pedido.seleccion!;
+      const filas = await filasDeLaSeleccion(contexto, pedido.programa, sql, tope!);
+      lote = objetivosDelLote(accion, filas.map((fila) => ({ ...comunes, ...fila })), analizar, tope!);
+    }
+    const { objetivos, invalidas } = lote;
     const actor = actorDe(contexto);
     const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
-    const objetivos = accion.objetivos(analisis.data);
     const filas: z.output<typeof filaVista>[] = [];
     const huellas = [];
     for (const objetivo of objetivos) {
@@ -213,16 +313,19 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
       userId: contexto.session.user.id,
       programId: visible.id,
       accion: accion.clave,
-      argumentos: analisis.data,
+      argumentos: lote.guardar,
       huellas,
       vistaPrevia: filas,
     });
-    const texto = filas.map((fila) => `${textoDeFila(fila)}: ${fila.se_puede_aplicar ? "se puede aplicar" : `no se podrá aplicar: ${fila.razon}`}${avisoDeVenta(fila)}${fila.aviso ? ` ${fila.aviso}` : ""}${typeof fila.detalle?.aviso === "string" ? ` ${fila.detalle.aviso}` : ""}`).join("\n");
+    const texto = invalidas
+      ? textoDeLote({ filas, invalidas, listaTodas: "listaTodas" in accion.lote && accion.lote.listaTodas === true, describir: textoDeFila, cambio: cambioDeFila, avisos: avisosDeFila })
+      : filas.map((fila) => `${textoDeFila(fila)}: ${fila.se_puede_aplicar ? "se puede aplicar" : `no se podrá aplicar: ${fila.razon}`}${avisoDeVenta(fila)}${fila.aviso ? ` ${fila.aviso}` : ""}${typeof fila.detalle?.aviso === "string" ? ` ${fila.detalle.aviso}` : ""}`).join("\n");
     const estructurado = {
       id: guardada.id,
       vence_en: guardada.venceEn.toISOString(),
       accion: accion.clave,
       filas,
+      ...(invalidas ? { invalidas } : {}),
       como_confirmar: "Confirma esta vista previa después del sí explícito de la persona.",
       texto_para_la_persona: texto,
     };
@@ -259,41 +362,39 @@ function rechazadaPorLaVista(objetivoId: string, vista: VistaGuardada | undefine
   return filaSinAplicar(objetivoId, "rechazada", vista?.razon ?? "La vista previa rechazó esta fila.");
 }
 
-/** Por objetivo, la última anotación de cada fila. */
-function resultadosGuardados(resultado: unknown): Map<string, z.output<typeof filaResultado>> {
-  const filas = (Array.isArray(resultado) ? resultado : []).flatMap((fila) => {
-    const valida = filaResultado.safeParse(fila);
-    return valida.success ? [valida.data] : [];
-  });
-  return new Map(filas.map((fila) => [fila.objetivo_id, fila]));
-}
-
 function respuestaDeConfirmacion(
   id: string,
   filas: z.output<typeof filaResultado>[],
   vistas: Map<string, VistaGuardada>,
+  invalidas: FilaInvalida[] | null,
 ) {
-  const comoDeshacer = filas.some((fila) => fila.evento_id)
-    ? "Para deshacer una fila aplicada, prepara la acción deshacer_evento con su deal_id y evento_id."
-    : null;
-  const estructurado = { id, filas, como_deshacer: comoDeshacer };
-  const texto = filas.map((fila) => {
-    const vista = vistas.get(fila.objetivo_id) ?? { nombre: "Sin nombre", antes: null, despues: null };
-    return `${textoDeFila(vista)}: ${fila.estado.replace("_", " ")}${fila.razon ? `: ${fila.razon}` : ""}${fila.creados.length ? `; creó ${fila.creados.map((creado) => `${creado.tipo} ${creado.id}`).join(", ")}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}${fila.aviso ? ` ${fila.aviso}` : ""}`;
-  }).join("\n");
+  const comoDeshacer = !filas.some((fila) => fila.evento_id)
+    ? null
+    : invalidas
+      ? `Para deshacer todo el lote, prepara la acción deshacer_evento con vista_previa_id ${id}; para una sola fila, con su deal_id y evento_id.`
+      : "Para deshacer una fila aplicada, prepara la acción deshacer_evento con su deal_id y evento_id.";
+  const estructurado = { id, filas, ...(invalidas ? { invalidas } : {}), como_deshacer: comoDeshacer };
+  const texto = [
+    ...filas.map((fila) => {
+      const vista = vistas.get(fila.objetivo_id) ?? { nombre: "Sin nombre", antes: null, despues: null };
+      return `${textoDeFila(vista)}: ${fila.estado.replace("_", " ")}${fila.razon ? `: ${fila.razon}` : ""}${fila.creados.length ? `; creó ${fila.creados.map((creado) => `${creado.tipo} ${creado.id}`).join(", ")}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}${fila.aviso ? ` ${fila.aviso}` : ""}`;
+    }),
+    ...(invalidas ?? []).map((fila) => `Fila ${fila.fila} del lote: no se aplicó, sus argumentos no servían: ${fila.razon}`),
+  ].join("\n");
   return { texto, estructurado };
 }
 
 export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
   nombre: "confirmar_cambio",
   titulo: "Confirmar un cambio",
-  descripcion: "Úsala cuando la persona ya dio su sí explícito a una vista previa vigente. Aplica cada fila una sola vez y explica cuáles se rechazaron y cómo deshacer las aplicadas. Si la respuesta no llega, repite la misma confirmación: devuelve lo que quedó, sin aplicar dos veces; no prepares otra.",
+  descripcion: "Úsala cuando la persona ya dio su sí explícito a una vista previa vigente. Aplica cada fila una sola vez y explica cuáles se rechazaron y cómo deshacer las aplicadas. Si la respuesta no llega, repite la misma confirmación: devuelve lo que quedó, sin aplicar dos veces; no prepares otra. Un lote para a los 50 segundos y dice qué filas quedaron sin aplicar: esas se preparan de nuevo.",
   entrada: entradaConfirmar,
   salida: salidaConfirmar,
   puede: (contexto) => contexto.escritura,
   soloLectura: false,
   destructiva: true,
   async ejecutar(contexto, pedido) {
+    const inicio = Date.now();
     let guardada;
     let esReintento = false;
     try {
@@ -318,22 +419,35 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
     }
     const accion = accionPorClave(guardada.accion);
     if (!accion || !accion.puede(contexto)) throw new ErrorDeApp("Ya no puedes usar esa acción.", 403, "accion_por_rol");
-    const argumentos = accion.argumentos.parse(guardada.argumentos);
-    const objetivos = accion.objetivos(argumentos);
+    const lote = leerLoteGuardado(guardada.argumentos);
+    const invalidas = lote?.invalidas ?? null;
+    const objetivos = (lote ? lote.lote : [guardada.argumentos]).flatMap((argumentos) => accion.objetivos(accion.argumentos.parse(argumentos)));
     const huellas = new Map((guardada.huellas as HuellaGuardada[]).map((fila) => [fila.objetivo_id, fila.huella]));
     const vistas = new Map((guardada.vistaPrevia as VistaGuardada[]).map((fila) => [fila.objetivo_id, fila]));
     const actor = actorDe(contexto);
     const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     if (esReintento) {
-      const guardados = resultadosGuardados(guardada.resultado);
+      const guardados = resultadosPorFila(guardada.resultado, filaResultado);
       const sigueEnCurso = Date.now() - (guardada.confirmadaEn?.getTime() ?? 0) < ESPERA_DE_LA_PRIMERA_CONFIRMACION_MS;
       const filas = objetivos.map((objetivo) => guardados.get(objetivo.id) ?? (sigueEnCurso
         ? filaSinAplicar(objetivo.id, "en_curso", "La primera confirmación todavía no termina: repite esta misma en unos segundos; no prepares otra.")
         : noSeAplico(accion, objetivo)));
-      return respuestaDeConfirmacion(guardada.id, filas, vistas);
+      return respuestaDeConfirmacion(guardada.id, filas, vistas, invalidas);
     }
     const filas: z.output<typeof filaResultado>[] = [];
-    for (const objetivo of objetivos) {
+    for (const [i, objetivo] of objetivos.entries()) {
+      if (Date.now() - inicio >= CORTE_DE_LA_CONFIRMACION_MS) {
+        // Quedan anotadas: repetir la confirmación las informa y ninguna se aplica después.
+        for (const pendiente of objetivos.slice(i)) {
+          const vistaPendiente = vistas.get(pendiente.id);
+          const fila = vistaPendiente?.se_puede_aplicar
+            ? filaSinAplicar(pendiente.id, "rechazada", `No alcanzó a aplicarse: la confirmación para a los ${CORTE_DE_LA_CONFIRMACION_MS / 1000} segundos. Prepara de nuevo solo las filas que quedaron.`)
+            : rechazadaPorLaVista(pendiente.id, vistaPendiente);
+          await anotarFilaSinResultado(contexto.db, guardada.id, fila);
+          filas.push(fila);
+        }
+        break;
+      }
       const vista = vistas.get(objetivo.id);
       if (!vista?.se_puede_aplicar) {
         const fila = rechazadaPorLaVista(objetivo.id, vista);
@@ -408,6 +522,6 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         filas.push(fila);
       }
     }
-    return respuestaDeConfirmacion(guardada.id, filas, vistas);
+    return respuestaDeConfirmacion(guardada.id, filas, vistas, invalidas);
   },
 };

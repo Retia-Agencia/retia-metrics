@@ -9,6 +9,7 @@ import { sinCreados } from "./creados";
 import { entreComillas, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
+import { EN_LOTE } from "./tipos";
 
 /**
  * Los datos comerciales que la ficha deja editar, con los MISMOS validadores de `esquemaEditarDeal`
@@ -99,5 +100,6 @@ export const editarDealMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };

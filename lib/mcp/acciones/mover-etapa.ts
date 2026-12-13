@@ -12,6 +12,7 @@ import { ensayar } from "./ensayo";
 import { cambioDeEtapa, entreComillas, reclamaElDeal, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
+import { EN_LOTE } from "./tipos";
 
 const datos = z.object({
   descuento_usd: esquemaDescuentoUsdOpcional,
@@ -113,5 +114,6 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "deal_etapa_historial"),
   creados: sinCreados,
   seDeshace: true,
+  lote: EN_LOTE,
   efectoExterno: false,
 };

@@ -23,6 +23,7 @@ import { editaObjetivosEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
 import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { EN_LOTE } from "./tipos";
 
 /**
  * Acciones de objetivos del programa del MCP (ticket 386, configuración, tanda 1). Llaman las MISMAS funciones que la
@@ -139,6 +140,7 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
   // Solo lo que se crea: editar uno existente no abre fila (el objetivo se vuelve a pedir por cohorte, métrica y área).
   creados: (hecho): CreadoMcp[] => (hecho.creado ? [{ tipo: "objetivo", id: hecho.objetivo.id }] : []),
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };
 
@@ -194,6 +196,7 @@ export const quitarObjetivoMcp: AccionMcp<typeof argumentosQuitar, Awaited<Retur
   aplicar: (db, actor, objetivo) => ejecutarQuitar(db, actor, objetivo as ObjetivoQuitar),
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };
 
@@ -253,5 +256,6 @@ export const copiarObjetivosMcp: AccionMcp<typeof argumentosCopiar, Awaited<Retu
   aplicar: (db, actor, objetivo) => ejecutarCopiar(db, actor, objetivo as ObjetivoCopiar),
   creados: (copiados): CreadoMcp[] => copiados.map((fila) => ({ tipo: "objetivo", id: fila.id })),
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };

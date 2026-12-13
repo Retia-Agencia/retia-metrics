@@ -1,4 +1,5 @@
 import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import type { z } from "zod";
 import { mcpVistasPrevias } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -59,4 +60,13 @@ export async function anotarFilaSinResultado(db: Db, id: string, fila: { objetiv
   const deEstaFila = JSON.stringify([{ objetivo_id: fila.objetivo_id }]);
   await db.update(mcpVistasPrevias).set({ resultado: sql`${resultadoGuardado} || ${JSON.stringify([fila])}::jsonb` })
     .where(and(eq(mcpVistasPrevias.id, id), sql`not ${resultadoGuardado} @> ${deEstaFila}::jsonb`));
+}
+
+/** Por objetivo, la última anotación de cada fila, en el orden en que se anotó la primera: el orden en que se aplicaron. */
+export function resultadosPorFila<T extends { objetivo_id: string }>(resultado: unknown, fila: z.ZodType<T>): Map<string, T> {
+  const filas = (Array.isArray(resultado) ? resultado : []).flatMap((cruda) => {
+    const valida = fila.safeParse(cruda);
+    return valida.success ? [valida.data] : [];
+  });
+  return new Map(filas.map((valida) => [valida.objetivo_id, valida]));
 }

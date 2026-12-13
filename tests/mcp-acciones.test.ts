@@ -18,6 +18,9 @@ import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { anotarFila, anotarFilaSinResultado } from "@/lib/mcp/vistas-previas";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { moverEtapaMcp } from "@/lib/mcp/acciones/mover-etapa";
+import { ACCIONES } from "@/lib/mcp/acciones";
+import { prepararAccionMcp } from "@/lib/mcp/herramientas/acciones";
+import type { ContextoMcp } from "@/lib/mcp/herramientas/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -124,6 +127,14 @@ async function preparar(
     },
   }, token);
 }
+
+async function prepararLote(dealIds: string[]) {
+  const lote = dealIds.map((deal_id) => ({ movimientos: [{ deal_id, a: "calificado" }] }));
+  return post("tools/call", { name: "preparar_accion", arguments: { programa: "accion-a", accion: "mover_etapa", lote } }, tokenEscritura.valor);
+}
+
+type FilaConfirmada = { objetivo_id: string; estado: string; razon: string | null };
+const etapaDe = async (dealId: string) => (await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa;
 
 async function confirmar(id: string, token = tokenEscritura.valor, extra: Record<string, unknown> = {}) {
   return post("tools/call", { name: "confirmar_cambio", arguments: { id, ...extra } }, token);
@@ -339,6 +350,92 @@ describe("acciones MCP", () => {
     const movimientos = [{ deal_id: dealId, a: "calificado" }, { deal_id: dealId.toUpperCase(), a: "calificado" }];
     const respuesta = await post("tools/call", { name: "preparar_accion", arguments: { programa: "accion-a", accion: "mover_etapa", argumentos: { movimientos } } }, tokenEscritura.valor);
     expect(texto(respuesta)).toContain("Cada deal va una sola vez por llamada");
+  });
+
+  // Falla si una fila inválida, o una que cambió entre la vista previa y el sí (caso 43), tumba el lote o se aplica igual.
+  it("un lote aplica las filas buenas y dice cuál no servía y cuál cambió desde la vista previa", async () => {
+    const [uno, cambia, tres] = await Promise.all([nuevoDeal(), nuevoDeal(), nuevoDeal()]);
+    const previa = contenido(await prepararLote([uno, "no-es-un-deal", cambia, tres]))!;
+    expect(previa.invalidas).toEqual([expect.objectContaining({ fila: 2 })]);
+    await moverEtapa(db, { dealId: cambia, a: "calificado", actor: { tipo: "usuario", userId: closerId, rol: "closer", operaComoCloser: false } });
+
+    const resultado = contenido(await confirmar(previa.id as string))!;
+    expect((resultado.filas as FilaConfirmada[]).map((fila) => [fila.objetivo_id, fila.estado, fila.razon])).toEqual([
+      [uno, "aplicada", null],
+      [cambia, "rechazada", "El deal cambió desde la vista previa."],
+      [tres, "aplicada", null],
+    ]);
+    expect(resultado.invalidas).toEqual([expect.objectContaining({ fila: 2 })]);
+    expect(await db.select().from(dealEtapaHistorial).where(eq(dealEtapaHistorial.dealId, cambia))).toHaveLength(1);
+  });
+
+  // Falla si el mismo deal entra dos veces a un lote: aplicar la primera fila cambia la huella de la segunda, que se rechazaría al confirmar.
+  it("rechaza al preparar un lote con el mismo deal en dos filas", async () => {
+    const dealId = await nuevoDeal();
+    expect(texto(await prepararLote([dealId, dealId.toUpperCase()]))).toContain("cada uno va una sola vez por lote");
+    expect(await db.select().from(mcpVistasPrevias)).toHaveLength(0);
+  });
+
+  // Falla si el corte de los 50 s (caso 44) pierde qué filas no se aplicaron, o si repetir la confirmación las aplica después.
+  it("un lote para a los 50 segundos, dice qué filas quedaron y repetir la confirmación no aplica nada más", async () => {
+    const ids = await Promise.all([nuevoDeal(), nuevoDeal(), nuevoDeal()]);
+    const id = contenido(await prepararLote(ids))!.id as string;
+    const ahoraReal = Date.now.bind(Date);
+    let adelanto = 0;
+    const reloj = vi.spyOn(Date, "now").mockImplementation(() => ahoraReal() + adelanto);
+    const original = moverEtapaMcp.aplicar;
+    const aplicar = vi.spyOn(moverEtapaMcp, "aplicar").mockImplementation(async (...argumentos) => {
+      const aplicado = await original(...argumentos);
+      adelanto = 51_000;
+      return aplicado;
+    });
+    let primera;
+    try {
+      primera = contenido(await confirmar(id))!;
+    } finally {
+      aplicar.mockRestore();
+      reloj.mockRestore();
+    }
+    expect((primera.filas as FilaConfirmada[]).map((fila) => fila.estado)).toEqual(["aplicada", "rechazada", "rechazada"]);
+    expect((primera.filas as FilaConfirmada[])[2].razon).toContain("50 segundos");
+
+    expect(contenido(await confirmar(id))).toEqual(primera);
+    expect(await Promise.all(ids.map(etapaDe))).toEqual(["calificado", "contactado", "contactado"]);
+  });
+
+  // Falla si deshacer un lote por su vista previa (caso 45) deja filas sin deshacer o las deshace en otro orden que el inverso.
+  it("deshacer con el id de la vista previa deshace cada fila aplicada del lote, de la última a la primera", async () => {
+    const ids = await Promise.all([nuevoDeal(), nuevoDeal(), nuevoDeal()]);
+    const lote = contenido(await prepararLote(ids))!;
+    await confirmar(lote.id as string);
+
+    const deshacer = contenido(await post("tools/call", {
+      name: "preparar_accion",
+      arguments: { programa: "accion-a", accion: "deshacer_evento", argumentos: { vista_previa_id: lote.id } },
+    }, tokenEscritura.valor))!;
+    expect((deshacer.filas as { objetivo_id: string; se_puede_aplicar: boolean }[]).map((fila) => [fila.objetivo_id, fila.se_puede_aplicar]))
+      .toEqual([...ids].reverse().map((dealId) => [dealId, true]));
+    const resultado = contenido(await confirmar(deshacer.id as string))!;
+    expect((resultado.filas as FilaConfirmada[]).map((fila) => fila.objetivo_id)).toEqual([...ids].reverse());
+    expect((resultado.filas as FilaConfirmada[]).every((fila) => fila.estado === "aplicada")).toBe(true);
+    expect(await Promise.all(ids.map(etapaDe))).toEqual(["contactado", "contactado", "contactado"]);
+  });
+
+  // Falla si una acción que va de a una (agendar, reagendar, las del programa) acepta un lote, o si una que sí va pasa de su tope.
+  it("cada acción acepta un lote hasta su tope o dice por qué va de a una", async () => {
+    const contexto = {
+      db,
+      session: { user: { id: developerId, operaComoCloser: false, alcanceLimitado: false } },
+      rol: "developer",
+      tokenId: crypto.randomUUID(),
+      escritura: true,
+    } as unknown as ContextoMcp;
+    for (const accion of ACCIONES) {
+      const filas = "no" in accion.lote ? 1 : accion.lote.tope + 1;
+      const esperado = "no" in accion.lote ? accion.lote.no : `Máximo ${accion.lote.tope} filas por lote`;
+      const lote = Array.from({ length: filas }, () => ({}));
+      await expect(prepararAccionMcp.ejecutar(contexto, { programa: "accion-a", accion: accion.clave, lote }), accion.clave).rejects.toThrow(esperado);
+    }
   });
 
   // Falla si el comentario que la persona aprobó se pierde, o si la vista previa acepta sin texto un motivo que lo exige.

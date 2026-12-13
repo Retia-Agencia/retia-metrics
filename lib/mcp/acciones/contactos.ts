@@ -10,6 +10,7 @@ import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
+import { EN_LOTE } from "./tipos";
 
 /**
  * Confirmar o separar el contacto de una persona (ticket 386, tanda O2). Las dos parejas de server actions de la app
@@ -75,6 +76,7 @@ export const confirmarContactoMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db: Db, actor, objetivo) => confirmarCorreo(db, actorDeContacto(actor), { contactoId: objetivo.id }, { origen: "mcp" }),
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };
 
@@ -120,5 +122,6 @@ export const separarContactoMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db: Db, actor, objetivo) => separarCorreo(db, actorDeContacto(actor), { contactoId: objetivo.id }, { origen: "mcp" }),
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };

@@ -11,6 +11,7 @@ import { fechaHoraEnBogota } from "@/lib/format";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { EN_LOTE } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -52,5 +53,6 @@ export const marcarLinkEnviadoMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo),
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };

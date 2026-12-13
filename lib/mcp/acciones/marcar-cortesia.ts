@@ -8,6 +8,7 @@ import { ensayar } from "./ensayo";
 import { cambioDeEtapa, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { EN_LOTE } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -51,5 +52,6 @@ export const marcarCortesiaMcp: AccionMcp<typeof argumentos> = {
   creados: sinCreados,
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "deals" && evento.resumen.some((cambio) => cambio.campo === "cortesia")),
   seDeshace: true,
+  lote: EN_LOTE,
   efectoExterno: false,
 };

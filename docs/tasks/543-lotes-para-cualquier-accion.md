@@ -33,4 +33,4 @@ Dos filas del mismo deal en un lote: aplicar la primera cambia la huella de la s
 ## Done cuando
 - [ ] Reasignar 100 deals toma dos llamadas y menos de 60 segundos, medido en la base local con el tamaño de producción.
 - [ ] Un lote con una fila inválida aplica las demás y dice cuál falló; deshacerlo deja todo como estaba.
-- [ ] El recorrido de `ACCIONES` prueba que cada acción acepta lote o dice por qué no.
+- [x] El recorrido de `ACCIONES` prueba que cada acción acepta lote o dice por qué no.

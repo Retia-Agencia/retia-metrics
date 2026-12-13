@@ -6,6 +6,7 @@ import { huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
 import { sinCreados } from "./creados";
 import { entreComillas } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { EN_LOTE } from "./tipos";
 
 const argumentos = z.object({
   llamada_id: z.string().uuid("Llamada inválida."),
@@ -53,5 +54,6 @@ export const descartarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => escribir(db, actor, objetivo as Entrada),
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };
