@@ -789,16 +789,20 @@ describe("deshacer una anulación", () => {
     await db.update(skus).set({ comisionPorcentaje: "25" }).where(eq(skus.id, skuId));
     await recuperar({ dealId, registroId: abonoId });
     expect(await comision()).toEqual(vendida);
+  });
 
-    // Con dos pagos el % lo suelta la anulación del segundo: recuperar primero el otro también devuelve el de la venta.
-    const dos = await venta(["300", "200"]);
-    const vendidaDos = (await loQueCuenta(dos.dealId)).comision;
-    for (const pago of dos.abonoIds) {
-      await deshacerEvento(db, actor(autor), { dealId: dos.dealId, evento: { tipo: "cambio", changeLogId: await evento("abonos", pago, "dealId") } });
+  // Falla si, con dos pagos deshechos, recuperar primero el más antiguo (su anulación no soltó el %: el deal seguía vendido)
+  // congela el % de hoy del SKU en vez del que soltó la anulación del segundo.
+  it("con dos pagos deshechos, recuperar primero el más antiguo devuelve el % de la venta", async () => {
+    const { dealId, lineaId, abonoIds } = await venta(["300", "200"]);
+    const vendida = (await loQueCuenta(dealId)).comision;
+    for (const pago of abonoIds) {
+      await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: await evento("abonos", pago, "dealId") } });
     }
+    const [{ skuId }] = await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId));
     await db.update(skus).set({ comisionPorcentaje: "30" }).where(eq(skus.id, skuId));
-    await recuperar({ dealId: dos.dealId, registroId: dos.abonoIds[0] });
-    expect((await loQueCuenta(dos.dealId)).comision).toEqual(vendidaDos);
+    await recuperar({ dealId, registroId: abonoIds[0] });
+    expect((await loQueCuenta(dealId)).comision).toEqual(vendida);
   });
 
   // Falla si un sobrepago que ya existía antes de anular se lee como que otro pago ocupó el lugar, y el segundo no vuelve.
