@@ -124,14 +124,18 @@ Lo que sorprende al mantenerlas:
   - Tope: 100 filas por acción (`TOPE_DE_LOTE_POR_ACCION`); pasarse responde «divídelo en tandas». Toda acción declara `lote`:
     su tope, o por qué va de a una (agendar y reagendar, que escogen la hora de cada cita, y las que tienen al programa como
     objetivo). El recorrido de `ACCIONES` en `tests/mcp-acciones.test.ts` lo vigila.
+  - Preparar para a los 45 s (`CORTE_DE_LA_PREPARACION_MS`) sin guardar nada: el error dice la tanda que cabe, el 80 % de las filas
+    que alcanzó a revisar.
   - La vista previa de un lote resume: cuántas se aplican, cuántas no y por qué, los cambios agrupados, los avisos y las primeras 20
     filas; una anulación o un deshacer (`listaTodas`) nombra todas. `filas` va completo en la salida estructurada.
   - `confirmar_cambio` sigue con una transacción por fila y para a los 50 s (`CORTE_DE_LA_CONFIRMACION_MS`): las filas que
     quedaron se anotan como no aplicadas, repetir la confirmación las informa y ninguna se aplica después.
   - `deshacer_evento` con solo `vista_previa_id` deshace las filas aplicadas de esa vista previa, de la última a la primera, cada una
     en su transacción y con su propia vista previa. Solo las de la misma persona, por cualquier conexión
-    (`leerVistaPreviaConfirmadaDelUsuario`), y del mismo programa; confirmar sigue exigiendo el mismo token. La fila cuyo registro
-    tiene un cambio posterior del mismo campo (o un movimiento de etapa posterior) se informa con qué y cuándo, y no se aplica.
+    (`leerVistaPreviaConfirmadaDelUsuario`), y del mismo programa; confirmar sigue exigiendo el mismo token. Cada fila se ensaya y,
+    en la misma transacción, `exigirSinCambioPosterior` mira todo registro y campo que la reversión escribió (las citas que vuelven
+    con el dueño incluidas) y, si el evento es un movimiento, la etapa: si otra operación lo cambió después del evento, la fila se
+    informa con qué y cuándo, y no se aplica. Los campos que el sistema escribe de paso no cuentan.
     Las vistas previas se purgan 7 días después de vencer. `capacidades` dice de cada acción si va en lote y hasta cuántas filas.
   - Con el lote, el reclamo por CSV y la confirmación masiva de citas quedan cubiertos por `reclamar_deal` y `marcar_confirmacion`.
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se

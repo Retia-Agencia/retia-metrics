@@ -15,6 +15,18 @@ import type { ContextoMcp } from "@/lib/mcp/herramientas/tipos";
 const FILAS_A_LA_VISTA = 20;
 /** La ruta del MCP se corta a los 60 s (`maxDuration`): a los 50 se para, con margen para la fila en curso y la respuesta. */
 export const CORTE_DE_LA_CONFIRMACION_MS = 50_000;
+/** Preparar para antes: tras revisar le queda guardar la vista previa, y una fila pesada (un ensayo) puede tomar varios segundos. */
+export const CORTE_DE_LA_PREPARACION_MS = 45_000;
+
+/**
+ * Preparar no guarda nada a medias: si el lote no alcanza a revisarse, falla con la tanda que sí cabe. Las revisadas tardaron
+ * el corte entero, así que la tanda es el 80 % de ellas, para el margen que dejan la latencia y la fila más lenta.
+ */
+export function exigirTiempoDePreparacion(inicio: number, revisadas: number): void {
+  if (revisadas === 0 || Date.now() - inicio < CORTE_DE_LA_PREPARACION_MS) return;
+  const tanda = Math.max(1, Math.floor(revisadas * 0.8));
+  throw new ErrorDeApp(`El lote es muy grande para revisarlo de una vez: divídelo en tandas de ${tanda} filas y prepara cada una aparte.`, 400, "lote_lento");
+}
 
 export const filaInvalida = z.object({
   fila: z.number().int().positive().describe("Posición de la fila en el lote o en la selección, desde 1."),
@@ -62,34 +74,41 @@ export function exigirColumnas(argumentos: z.ZodObject, columnas: readonly strin
   );
 }
 
-/** Los campos de `antes` y `despues` de las acciones que el Historial no nombra. */
-const ETIQUETA_DE_LA_ACCION: Readonly<Record<string, string>> = { confirmacion: "Confirmación de la cita", anulado: "Anulado" };
+/** Los campos de `antes` y `despues` de las acciones que el Historial no nombra, con lo que dice la fila cuando están vacíos. */
+const CAMPO_DE_LA_ACCION: Readonly<Record<string, { etiqueta: string; vacio: string }>> = {
+  confirmacion: { etiqueta: "Confirmación de la cita", vacio: "sin confirmar" },
+  anulado: { etiqueta: "Anulado", vacio: "no" },
+  pendiente: { etiqueta: "Pendiente", vacio: "sin pendiente" },
+};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INSTANTE = /^\d{4}-\d{2}-\d{2}T/;
 
-function valorEnPalabras(valor: unknown): string {
-  if (valor == null) return "vacío";
+function valorEnPalabras(campo: string, valor: unknown): string {
+  if (valor == null) return CAMPO_DE_LA_ACCION[campo]?.vacio ?? "sin valor";
   if (typeof valor === "boolean") return valor ? "sí" : "no";
   return String(valor);
 }
 
 /**
- * Lo que agrupa los cambios de un lote: los campos que cambian, antes → después, sin los datos propios de cada fila (la
- * fecha de su cita). Si un valor es un id, un instante o un objeto, que dirían algo distinto en cada fila o nada a la
- * persona, agrupa por `respaldo`, el resumen de la acción.
+ * Lo que agrupa los cambios de un lote: los campos que cambian, antes → después, sin los datos propios de cada fila. De un
+ * monto (número) solo dice que cambia: cada fila tiene el suyo, y su línea ya lo dice con su moneda. Si queda un id, un instante o un
+ * objeto, que dirían algo distinto en cada fila o nada a la persona, agrupa por `respaldo`, el resumen de la acción.
  */
 export function cambioAgrupable(fila: { antes: Record<string, unknown> | null; despues: Record<string, unknown> | null }, respaldo: string): string {
   const despues = fila.despues ?? {};
-  const campos = Object.keys(despues).filter((campo) => JSON.stringify(fila.antes?.[campo] ?? null) !== JSON.stringify(despues[campo] ?? null));
-  const valores = campos.flatMap((campo) => [fila.antes?.[campo], despues[campo]]);
+  const antesDe = (campo: string) => fila.antes?.[campo] ?? null;
+  const campos = Object.keys(despues).filter((campo) => JSON.stringify(antesDe(campo)) !== JSON.stringify(despues[campo] ?? null));
+  const esMonto = (campo: string) => typeof antesDe(campo) === "number" || typeof despues[campo] === "number";
+  const valores = campos.filter((campo) => !esMonto(campo)).flatMap((campo) => [antesDe(campo), despues[campo]]);
   const deLaFila = (valor: unknown) => (typeof valor === "object" && valor !== null) || (typeof valor === "string" && (UUID.test(valor) || INSTANTE.test(valor)));
   if (campos.length === 0 || valores.some(deLaFila)) return respaldo;
   return campos.map((campo) => {
-    const etiqueta = ETIQUETA_CAMPO[campo] ?? ETIQUETA_DE_LA_ACCION[campo] ?? campo.replaceAll("_", " ");
-    const antes = fila.antes?.[campo];
+    const etiqueta = ETIQUETA_CAMPO[campo] ?? CAMPO_DE_LA_ACCION[campo]?.etiqueta ?? campo.replaceAll("_", " ");
+    const antes = antesDe(campo);
+    if (esMonto(campo)) return `${etiqueta}: cambia`;
     return campo === "etapa" && typeof antes === "string" && typeof despues[campo] === "string"
       ? `${etiqueta}: ${cambioDeEtapa(antes, despues[campo])}`
-      : `${etiqueta}: ${valorEnPalabras(antes)} → ${valorEnPalabras(despues[campo])}`;
+      : `${etiqueta}: ${valorEnPalabras(campo, antes)} → ${valorEnPalabras(campo, despues[campo])}`;
   }).join("; ");
 }
 

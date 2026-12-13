@@ -11,7 +11,7 @@ import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, resultadosPorFila, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
-import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, exigirColumnas, exigirLote, filaInvalida, filasDeLaSeleccion, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
+import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, exigirColumnas, exigirTiempoDePreparacion, exigirLote, filaInvalida, filasDeLaSeleccion, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
@@ -237,6 +237,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
   puede: (contexto) => contexto.escritura,
   soloLectura: true,
   async ejecutar(contexto, pedido) {
+    const inicio = Date.now();
     const accion = accionPorClave(pedido.accion);
     if (!accion) throw new ErrorDeApp("No existe esa acción.", 404, "accion");
     const permitidas = accionesPermitidas(contexto);
@@ -280,7 +281,8 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const filas: z.output<typeof filaVista>[] = [];
     const huellas = [];
-    for (const objetivo of objetivos) {
+    for (const [i, objetivo] of objetivos.entries()) {
+      exigirTiempoDePreparacion(inicio, i);
       const estado = accion.ubicar
         ? await accion.ubicar(contexto.db, objetivo, actor)
         : await ubicacionVisibleDeDeal(contexto.db, alcance, objetivo.id);

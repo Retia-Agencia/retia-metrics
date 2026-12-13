@@ -1,9 +1,10 @@
 import { z } from "zod";
 import type { Db } from "@/lib/db/tipos";
 import { avisosDeAlcance, type ReservasDeCitas } from "@/lib/deshacer/anulacion";
+import { leerEventosDelDeal, type FilaCambio } from "@/lib/deshacer/grupos";
 import { entradaDeEventoDeshacible, eventosDeshacibles, type EventoDeshacible } from "@/lib/deshacer/deshacer";
 import { cambiosLegibles, ETIQUETA_CAMPO, idsPorNombrar, NOMBRE_DE_REGISTRO, type NombresDeLosIds } from "@/lib/deshacer/legible";
-import type { TablaDeshacible } from "@/lib/deshacer/registro";
+import { REGISTRO, type ReglaDeCampo, type TablaDeshacible } from "@/lib/deshacer/registro";
 import { reservasDeLoQueVuelve } from "@/lib/deshacer/reservas";
 import { abreDealPorId } from "@/lib/deals/alcance";
 import { OtroDealAbierto } from "@/lib/deals/deal-abierto";
@@ -29,7 +30,7 @@ export const argumentosDeshacerEvento = z.object({
     .describe("Deshace todas las filas aplicadas de esa vista previa confirmada, en orden inverso. Va sin deal_id ni evento_id."),
   motivo: z.string().trim().max(500).optional(),
   solo_si_no_cambio: z.literal(true).optional()
-    .describe("Lo pone deshacer un lote: si el registro cambió después del evento, la fila se informa y no se aplica."),
+    .describe("Lo pone deshacer un lote: si algo que la reversión escribe cambió después del evento, la fila se informa y no se aplica."),
 }).strict().refine(
   (argumentos) => argumentos.vista_previa_id ? !argumentos.deal_id && !argumentos.evento_id : Boolean(argumentos.deal_id && argumentos.evento_id),
   { message: "Pide deal_id con evento_id para un evento, o solo vista_previa_id para un lote entero." },
@@ -59,23 +60,63 @@ interface ObjetivoDeshacer extends ObjetivoAccionMcp {
   soloSiNoCambio?: true;
 }
 
-/** El cambio más reciente, posterior al evento, del mismo registro y de alguno de sus campos (o de etapa, si es de etapa). */
-function cambioPosterior(todos: readonly EventoDeshacible[], evento: EventoDeshacible): EventoDeshacible | undefined {
-  const campos = new Set(evento.resumen.map((cambio) => cambio.campo));
-  return todos.find((otro) => otro.id !== evento.id && otro.fecha > evento.fecha && otro.tabla === evento.tabla
-    && otro.registroId === evento.registroId && otro.resumen.some((cambio) => campos.has(cambio.campo)));
-}
-
-/** En un lote, una fila que cambió después no se fuerza: revisar y aplicar la rechazan con la misma razón. */
-async function eventoDelObjetivo(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoDeshacer): Promise<EventoDeshacible | null> {
+/** El evento pedido y, para un lote, lo que el deal tenía antes de deshacerlo: con eso se ve qué cambió después. */
+async function eventoDelObjetivo(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoDeshacer): Promise<{ evento: EventoDeshacible; antes: AntesDeDeshacer | null } | null> {
   const todos = await eventosDeshacibles(db, actor, objetivo.id);
   const evento = todos.find((candidato) => candidato.id === objetivo.eventoId);
   if (!evento) return null;
-  const posterior = objetivo.soloSiNoCambio && evento.puedeDeshacer ? cambioPosterior(todos, evento) : undefined;
-  if (!posterior) return evento;
-  const campo = posterior.resumen.find((cambio) => evento.resumen.some((propio) => propio.campo === cambio.campo))?.campo ?? "";
-  const que = ETIQUETA_CAMPO[campo] ?? campo;
-  return { ...evento, puedeDeshacer: false, razon: `Cambió después del lote (${que}, ${fechaHoraEnBogota(posterior.fecha)}); deshazla a mano desde la ficha si aún quieres.` };
+  return { evento, antes: objetivo.soloSiNoCambio ? { todos, bitacora: await bitacoraDelDeal(db, objetivo.id) } : null };
+}
+
+interface AntesDeDeshacer {
+  todos: readonly EventoDeshacible[];
+  bitacora: readonly FilaCambio[];
+}
+
+const bitacoraDelDeal = async (db: Db, dealId: string) => (await leerEventosDelDeal(db, dealId))?.grupos.flat() ?? [];
+
+/** Un campo que el sistema escribe de paso (la novedad del dueño, la cohorte) no es algo que la persona cambió. */
+function esDePaso(tabla: string, campo: string): boolean {
+  const regla: ReglaDeCampo | undefined = (REGISTRO as Record<string, Record<string, ReglaDeCampo>>)[tabla]?.[campo];
+  return regla != null && "omitirEnGrupo" in regla;
+}
+
+/** El campo con su nombre del Historial; si es de otro registro que la reversión también escribe, cuál («Dueño», «una llamada»). */
+function queCambio(evento: EventoDeshacible, tabla: string, campo: string): string {
+  const etiqueta = ETIQUETA_CAMPO[campo];
+  const registro = NOMBRE_DE_REGISTRO[tabla as TablaDeshacible];
+  if (tabla === evento.tabla || !registro) return etiqueta ?? "otro dato del registro";
+  const cual = `${registro.genero === "a" ? "una" : "un"} ${registro.nombre.toLowerCase()}`;
+  return etiqueta ? `${etiqueta} de ${cual}` : cual;
+}
+
+const claveDeCampo = (fila: Pick<FilaCambio, "tabla" | "registroId" | "campo">) => `${fila.tabla}\u0000${fila.registroId}\u0000${fila.campo}`;
+
+/**
+ * En un lote, deshacer no pisa lo que otra operación cambió después del evento. Corre en la transacción que ya ejecutó la
+ * reversión (ensayo o aplicación): lo nuevo en la bitácora del deal es lo que ella escribió, así que se mira cada registro y
+ * campo que de verdad escribe (las citas que vuelven con el dueño incluidas), no solo los del evento. Las filas de la
+ * operación original comparten su `detectado_en` (el inicio de su transacción) y no cuentan.
+ * La etapa solo se mira si el evento es un movimiento: ahí la reversión devuelve la etapa de antes; en lo demás el motor la
+ * recalcula con los hechos de hoy, que ya incluyen lo posterior. El movimiento que se deshace es el último que escribió su
+ * operación, así que un movimiento posterior a él es de otra.
+ */
+async function exigirSinCambioPosterior(tx: Db, dealId: string, evento: EventoDeshacible, antes: AntesDeDeshacer): Promise<void> {
+  const vistas = new Set(antes.bitacora.map((fila) => fila.id));
+  const escritas = new Set((await bitacoraDelDeal(tx, dealId))
+    .filter((fila) => !vistas.has(fila.id) && !esDePaso(fila.tabla, fila.campo))
+    .map(claveDeCampo));
+  const posteriores = [
+    ...antes.bitacora.filter((fila) => fila.detectadoEn > evento.fecha && escritas.has(claveDeCampo(fila)))
+      .map((fila) => ({ que: queCambio(evento, fila.tabla, fila.campo), fecha: fila.detectadoEn })),
+    ...(evento.tabla === "deal_etapa_historial"
+      ? antes.todos.filter((otro) => otro.tabla === "deal_etapa_historial" && otro.fecha > evento.fecha).map((otro) => ({ que: ETIQUETA_CAMPO.etapa, fecha: otro.fecha }))
+      : []),
+  ];
+  const ultimo = posteriores.sort((a, b) => b.fecha.getTime() - a.fecha.getTime())[0];
+  if (ultimo) {
+    throw new ErrorDeApp(`Cambió después del lote (${ultimo.que}, ${fechaHoraEnBogota(ultimo.fecha)}); deshazla a mano desde la ficha si aún quieres.`, 409, "cambio_posterior");
+  }
 }
 
 const ejecutar = (db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoDeshacer, evento: EventoDeshacible, opciones: { origen: "mcp"; reservas?: ReservasDeCitas }) =>
@@ -126,7 +167,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
   async revisar(db, actor, objetivoBase) {
     const objetivo = objetivoBase as ObjetivoDeshacer;
     const estado = await estadoParaAccionDeal(db, objetivo.id);
-    const evento = await eventoDelObjetivo(db, actor, objetivo);
+    const { evento, antes } = await eventoDelObjetivo(db, actor, objetivo) ?? {};
     const motivo = objetivo.motivo && `motivo: ${entreComillas(objetivo.motivo)}`;
     if (!estado || !evento) {
       return { antes: null, despues: null, sePuedeAplicar: false, razon: NO_EXISTE, detalle: { resumen: unir(["deshacer un evento del deal", motivo]) } };
@@ -139,6 +180,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
       ? await ensayar(db, async (tx) => {
           try {
             const avisos = await ejecutar(tx, actor, objetivo, evento, { origen: "mcp", reservas });
+            if (antes) await exigirSinCambioPosterior(tx, objetivo.id, evento, antes);
             return { conflicto: null, hecho: { avisos, deal: await estadoParaAccionDeal(tx, objetivo.id), saldo: await saldoDelDeal(tx) } };
           } catch (error) {
             if (error instanceof OtroDealAbierto) return { conflicto: error, hecho: null };
@@ -172,10 +214,12 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
   leerReservas: (db, objetivo) => reservasDeLoQueVuelve(db, pedidoDeCambio(objetivo as ObjetivoDeshacer)),
   async aplicar(db, actor, objetivoBase, opciones) {
     const objetivo = objetivoBase as ObjetivoDeshacer;
-    const evento = await eventoDelObjetivo(db, actor, objetivo);
+    const { evento, antes } = await eventoDelObjetivo(db, actor, objetivo) ?? {};
     if (!evento) throw new ErrorDeApp(NO_EXISTE, 404);
     if (evento.razon) throw new ErrorDeApp(evento.razon, 409);
-    return { avisos: await ejecutar(db, actor, objetivo, evento, opciones) };
+    const avisos = await ejecutar(db, actor, objetivo, evento, opciones);
+    if (antes) await exigirSinCambioPosterior(db, objetivo.id, evento, antes);
+    return { avisos };
   },
   creados: sinCreados,
   seDeshace: false,
