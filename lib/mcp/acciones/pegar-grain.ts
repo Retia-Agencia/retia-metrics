@@ -18,7 +18,7 @@ import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   llamada_id: z.string().uuid("Llamada inválida."),
-  link_grain: esquemaUrlHttps("El link de la grabación no es una URL válida.").max(2000),
+  link_grain: esquemaUrlHttps("El link de la grabación no es una URL válida."),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {

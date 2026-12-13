@@ -6,7 +6,10 @@ const PELIGROSOS = ["javascript:alert(1)", "data:text/html,<script>alert(1)</scr
 
 describe("esquemaUrlHttps", () => {
   it("rechaza todo esquema que no sea https y acepta https", () => {
-    for (const enlace of [...PELIGROSOS, "http://ejemplo.com/x"]) {
+    // Mayúsculas, controles al inicio o dentro del esquema, sin esquema, otro esquema, credenciales y una URL desmedida.
+    const otros = ["JavaScript:alert(1)", "\u0000javascript:alert(1)", "java\nscript:alert(1)", "vbscript:msgbox(1)", "//evil.com",
+      "\u0000https://ejemplo.com", "https://ejemplo.com@otro.com", `https://ejemplo.com/${"a".repeat(2000)}`];
+    for (const enlace of [...PELIGROSOS, ...otros, "http://ejemplo.com/x"]) {
       expect(esquemaUrlHttps().safeParse(enlace).success, enlace).toBe(false);
     }
     expect(esquemaUrlHttps().parse(" https://meet.example.com/cita ")).toBe("https://meet.example.com/cita");
