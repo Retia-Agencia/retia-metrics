@@ -87,6 +87,7 @@ export async function moverConHecho(
           actorUserId: actor.userId,
           dealId: inicial.id,
           etiqueta: emailLead,
+          origen,
         })
       : entrada.motivoId;
     if (entrada.motivoLibre && !tipoDeMotivo) {

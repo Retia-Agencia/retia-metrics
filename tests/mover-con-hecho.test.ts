@@ -85,6 +85,7 @@ describe("moverConHecho", () => {
       actorUserId: closerId,
       dealId: deal.id,
       etiqueta: "lead@retia.co",
+      origen: "app",
     });
     expect(reutilizado).toBe(activo.id);
 
@@ -94,6 +95,7 @@ describe("moverConHecho", () => {
       actorUserId: closerId,
       dealId: deal.id,
       etiqueta: "lead@retia.co",
+      origen: "app",
     });
     expect(reactivado).toBe(inactivo.id);
     expect((await db.select({ activo: motivos.activo }).from(motivos).where(eq(motivos.id, inactivo.id)))[0].activo).toBe(true);
@@ -104,6 +106,7 @@ describe("moverConHecho", () => {
       actorUserId: closerId,
       dealId: deal.id,
       etiqueta: "lead@retia.co",
+      origen: "app",
     });
     expect((await db.select().from(motivos).where(eq(motivos.id, creado)))[0]).toMatchObject({
       nombre: "Espera un ascenso",
@@ -117,6 +120,7 @@ describe("moverConHecho", () => {
       actorUserId: closerId,
       dealId: deal.id,
       etiqueta: "lead@retia.co",
+      origen: "app",
     });
     expect((await db.select().from(motivos).where(eq(motivos.id, otro)))[0]).toMatchObject({
       nombre: "Otro",
