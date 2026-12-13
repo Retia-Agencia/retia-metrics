@@ -52,9 +52,9 @@ export type LoteDeAccionMcp = { tope: number; listaTodas?: true } | { no: string
 
 export const EN_LOTE: LoteDeAccionMcp = { tope: TOPE_DE_LOTE_POR_ACCION };
 export const EN_LOTE_NOMBRANDO_CADA_FILA: LoteDeAccionMcp = { tope: TOPE_DE_LOTE_POR_ACCION, listaTodas: true };
-/** El objetivo de estas acciones es el programa de la llamada: dos filas de un lote serían siempre el mismo objetivo. */
+/** Su objetivo es el programa de la llamada: dos filas de un lote serían siempre el mismo registro. */
 export const SIN_LOTE_POR_PROGRAMA: LoteDeAccionMcp = {
-  no: "Su objetivo es el programa: cada fila del lote sería el mismo objetivo, y el resultado va por objetivo. Va de a una.",
+  no: "Cambia o crea algo del programa: va de a una vez por llamada.",
 };
 
 /** `R` es lo que devuelve `aplicar`: `creados` lo lee tipado, sin casts. */
@@ -88,7 +88,7 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
    * Una sola llamada que nombra un lote guardado (deshacer una vista previa entera): devuelve los argumentos de cada fila,
    * que `preparar_accion` revisa como un lote. Nulo si la llamada es de un solo objetivo.
    */
-  desplegar?(db: Db, argumentos: z.output<E>, quien: { tokenId: string; programId: string }): Promise<Record<string, unknown>[] | null>;
+  desplegar?(db: Db, argumentos: z.output<E>, quien: { userId: string; programId: string }): Promise<Record<string, unknown>[] | null>;
   revisar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp): Promise<RevisionAccionMcp>;
   huella(db: Db, objetivo: ObjetivoAccionMcp, opciones?: { bloquear?: true }): Promise<string | null>;
   /** Lo que hay que preguntarle a Calendly para aplicar, leído ANTES de la transacción: adentro no hay red. Llega en `opciones.reservas`. */

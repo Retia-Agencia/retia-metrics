@@ -421,6 +421,28 @@ describe("acciones MCP", () => {
     expect(await Promise.all(ids.map(etapaDe))).toEqual(["contactado", "contactado", "contactado"]);
   });
 
+  // Falla si deshacer un lote revierte una fila que cambió después: pisaría sin aviso el cambio posterior (decisión 4 del 543).
+  it("deshacer un lote no revierte la fila que cambió después y dice por qué; las demás sí", async () => {
+    const [tercero] = await db.insert(users).values({ email: "accion-tercero@r.co", nombre: "Tercero", rol: "closer", closerId: "Tercero" }).returning();
+    await db.insert(miembrosPrograma).values({ userId: tercero.id, programId: programaA });
+    const token = (await emitirTokenPersonal(db, { userId: developerId, actorId: developerId, nombre: "Dev", scope: "escritura" })).valor;
+    const preparar = async (argumentos: Record<string, unknown>) =>
+      contenido(await post("tools/call", { name: "preparar_accion", arguments: { programa: "accion-a", ...argumentos } }, token))!;
+    const [cambia, queda] = await Promise.all([nuevoDeal(), nuevoDeal()]);
+    const lote = await preparar({ accion: "reasignar_deal", lote: [cambia, queda].map((deal_id) => ({ deal_id, id_del_usuario: otroCloserId })) });
+    await confirmar(lote.id as string, token);
+    const suelto = await preparar({ accion: "reasignar_deal", argumentos: { deal_id: cambia, id_del_usuario: tercero.id } });
+    await confirmar(suelto.id as string, token);
+
+    const deshacer = await preparar({ accion: "deshacer_evento", argumentos: { vista_previa_id: lote.id } });
+    const filas = deshacer.filas as { objetivo_id: string; se_puede_aplicar: boolean; razon: string | null }[];
+    expect(filas.find((fila) => fila.objetivo_id === cambia)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Cambió después del lote") });
+    expect(filas.find((fila) => fila.objetivo_id === queda)).toMatchObject({ se_puede_aplicar: true });
+    await confirmar(deshacer.id as string, token);
+    const dueno = async (dealId: string) => (await db.select().from(deals).where(eq(deals.id, dealId)))[0].ownerUserId;
+    expect([await dueno(cambia), await dueno(queda)]).toEqual([tercero.id, closerId]);
+  });
+
   // Falla si una acción que va de a una (agendar, reagendar, las del programa) acepta un lote, o si una que sí va pasa de su tope.
   it("cada acción acepta un lote hasta su tope o dice por qué va de a una", async () => {
     const contexto = {

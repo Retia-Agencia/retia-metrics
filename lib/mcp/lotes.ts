@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { cambioDeEtapa } from "@/lib/mcp/acciones/resumen";
+import { ETIQUETA_CAMPO } from "@/lib/deshacer/legible";
 import { ErrorDeApp } from "@/lib/errors";
 import type { LoteDeAccionMcp } from "@/lib/mcp/acciones/tipos";
 import { consultarDatosMcp } from "@/lib/mcp/herramientas/datos";
@@ -30,6 +32,65 @@ type LoteGuardado = z.output<typeof loteGuardado>;
 export function leerLoteGuardado(argumentos: unknown): LoteGuardado | null {
   const lote = loteGuardado.safeParse(argumentos);
   return lote.success ? lote.data : null;
+}
+
+/** Lo que `capacidades` dice de cada acción, para que la IA sepa si puede mandarla en lote. */
+export function loteEnPalabras(lote: LoteDeAccionMcp): string {
+  return "no" in lote ? `No va en lote: ${lote.no}` : `En lote: hasta ${lote.tope} filas.`;
+}
+
+/**
+ * Las columnas de una selección contra los argumentos de la acción, antes de revisar fila por fila: sin esto, cada fila
+ * fallaría con «campo deal_id» sin decir que la columna se llamaba `id`.
+ */
+export function exigirColumnas(argumentos: z.ZodObject, columnas: readonly string[], comunes: readonly string[]): void {
+  const forma = argumentos.shape as Record<string, z.ZodType>;
+  const sobran = columnas.filter((columna) => !(columna in forma));
+  const obligatorios = Object.keys(forma).filter((clave) => clave !== "programa_id" && !forma[clave].safeParse(undefined).success);
+  const faltan = obligatorios.filter((clave) => !columnas.includes(clave) && !comunes.includes(clave));
+  if (sobran.length === 0 && faltan.length === 0) return;
+  const opcionales = Object.keys(forma).filter((clave) => clave !== "programa_id" && !obligatorios.includes(clave));
+  throw new ErrorDeApp(
+    [
+      `El SELECT devolvió las columnas ${columnas.join(", ") || "(ninguna)"}.`,
+      sobran.length ? `Sobran: ${sobran.join(", ")}.` : null,
+      faltan.length ? `Faltan: ${faltan.join(", ")}.` : null,
+      `Cada columna se llama como un argumento de la acción, por ejemplo SELECT id AS deal_id. La acción recibe ${obligatorios.join(", ") || "nada obligatorio"}${opcionales.length ? ` (opcionales: ${opcionales.join(", ")})` : ""}; lo que vale igual para todas las filas va en los argumentos comunes.`,
+    ].filter(Boolean).join(" "),
+    400,
+    "seleccion_columnas",
+  );
+}
+
+/** Los campos de `antes` y `despues` de las acciones que el Historial no nombra. */
+const ETIQUETA_DE_LA_ACCION: Readonly<Record<string, string>> = { confirmacion: "Confirmación de la cita", anulado: "Anulado" };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const INSTANTE = /^\d{4}-\d{2}-\d{2}T/;
+
+function valorEnPalabras(valor: unknown): string {
+  if (valor == null) return "vacío";
+  if (typeof valor === "boolean") return valor ? "sí" : "no";
+  return String(valor);
+}
+
+/**
+ * Lo que agrupa los cambios de un lote: los campos que cambian, antes → después, sin los datos propios de cada fila (la
+ * fecha de su cita). Si un valor es un id, un instante o un objeto, que dirían algo distinto en cada fila o nada a la
+ * persona, agrupa por `respaldo`, el resumen de la acción.
+ */
+export function cambioAgrupable(fila: { antes: Record<string, unknown> | null; despues: Record<string, unknown> | null }, respaldo: string): string {
+  const despues = fila.despues ?? {};
+  const campos = Object.keys(despues).filter((campo) => JSON.stringify(fila.antes?.[campo] ?? null) !== JSON.stringify(despues[campo] ?? null));
+  const valores = campos.flatMap((campo) => [fila.antes?.[campo], despues[campo]]);
+  const deLaFila = (valor: unknown) => (typeof valor === "object" && valor !== null) || (typeof valor === "string" && (UUID.test(valor) || INSTANTE.test(valor)));
+  if (campos.length === 0 || valores.some(deLaFila)) return respaldo;
+  return campos.map((campo) => {
+    const etiqueta = ETIQUETA_CAMPO[campo] ?? ETIQUETA_DE_LA_ACCION[campo] ?? campo.replaceAll("_", " ");
+    const antes = fila.antes?.[campo];
+    return campo === "etapa" && typeof antes === "string" && typeof despues[campo] === "string"
+      ? `${etiqueta}: ${cambioDeEtapa(antes, despues[campo])}`
+      : `${etiqueta}: ${valorEnPalabras(antes)} → ${valorEnPalabras(despues[campo])}`;
+  }).join("; ");
 }
 
 /** El tope de la acción para `filas`; falla si va de a una o si se pasa. */

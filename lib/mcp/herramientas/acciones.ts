@@ -11,7 +11,7 @@ import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, resultadosPorFila, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
-import { CORTE_DE_LA_CONFIRMACION_MS, exigirLote, filaInvalida, filasDeLaSeleccion, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
+import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, exigirColumnas, exigirLote, filaInvalida, filasDeLaSeleccion, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
@@ -138,7 +138,7 @@ function textoDeFila(fila: { nombre: string; antes: Record<string, unknown> | nu
 }
 
 /** Lo que cambia en una fila, sin el nombre: lo que agrupa los cambios de un lote. */
-const cambioDeFila = (fila: Parameters<typeof textoDeFila>[0]) => textoDeFila({ ...fila, nombre: "" });
+const cambioDeFila = (fila: Parameters<typeof textoDeFila>[0]) => cambioAgrupable(fila, textoDeFila({ ...fila, nombre: "" }));
 
 /** Quedar vendido encola los dos avisos en el motor de etapas, una sola vez por deal. */
 function avisoDeVenta(fila: { antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; se_puede_aplicar: boolean }): string {
@@ -263,7 +263,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     if (pedido.argumentos) {
       const analisis = analizar(pedido.argumentos);
       if (!analisis.success) throw errorDeArgumentos(analisis.error, accion);
-      const desplegado = await accion.desplegar?.(contexto.db, analisis.data, { tokenId: contexto.tokenId, programId: visible.id }) ?? null;
+      const desplegado = await accion.desplegar?.(contexto.db, analisis.data, { userId: contexto.session.user.id, programId: visible.id }) ?? null;
       lote = desplegado
         ? objetivosDelLote(accion, desplegado, analizar, exigirLote(accion.lote, desplegado.length))
         : { guardar: analisis.data, objetivos: accion.objetivos(analisis.data), invalidas: null };
@@ -272,6 +272,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     } else {
       const { sql, argumentos: comunes } = pedido.seleccion!;
       const filas = await filasDeLaSeleccion(contexto, pedido.programa, sql, tope!);
+      exigirColumnas(accion.argumentos, Object.keys(filas[0]), Object.keys(comunes));
       lote = objetivosDelLote(accion, filas.map((fila) => ({ ...comunes, ...fila })), analizar, tope!);
     }
     const { objetivos, invalidas } = lote;

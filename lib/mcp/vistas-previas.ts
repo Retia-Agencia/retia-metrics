@@ -44,6 +44,16 @@ export async function leerVistaPreviaConfirmada(db: Db, entrada: { id: string; t
   return fila ?? null;
 }
 
+/** Para deshacer un lote: la persona puede haber reconectado su IA, así que basta con que sea suya, por cualquier conexión. */
+export async function leerVistaPreviaConfirmadaDelUsuario(db: Db, entrada: { id: string; userId: string }) {
+  const [fila] = await db.select().from(mcpVistasPrevias).where(and(
+    eq(mcpVistasPrevias.id, entrada.id),
+    eq(mcpVistasPrevias.userId, entrada.userId),
+    isNotNull(mcpVistasPrevias.confirmadaEn),
+  ));
+  return fila ?? null;
+}
+
 const resultadoGuardado = sql`coalesce(${mcpVistasPrevias.resultado}, '[]'::jsonb)`;
 
 /** Agrega el resultado de una fila; si ya tenía uno, este lo reemplaza al leerlo. */

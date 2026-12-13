@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Db } from "@/lib/db/tipos";
 import { avisosDeAlcance, type ReservasDeCitas } from "@/lib/deshacer/anulacion";
 import { entradaDeEventoDeshacible, eventosDeshacibles, type EventoDeshacible } from "@/lib/deshacer/deshacer";
-import { cambiosLegibles, idsPorNombrar, NOMBRE_DE_REGISTRO, type NombresDeLosIds } from "@/lib/deshacer/legible";
+import { cambiosLegibles, ETIQUETA_CAMPO, idsPorNombrar, NOMBRE_DE_REGISTRO, type NombresDeLosIds } from "@/lib/deshacer/legible";
 import type { TablaDeshacible } from "@/lib/deshacer/registro";
 import { reservasDeLoQueVuelve } from "@/lib/deshacer/reservas";
 import { abreDealPorId } from "@/lib/deals/alcance";
@@ -18,7 +18,8 @@ import { ensayar } from "./ensayo";
 import { cambioDeEtapa, cambioDeSaldo, entreComillas, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { leerVistaPreviaConfirmada, resultadosPorFila } from "@/lib/mcp/vistas-previas";
+import { leerVistaPreviaConfirmadaDelUsuario, resultadosPorFila } from "@/lib/mcp/vistas-previas";
+import { fechaHoraEnBogota } from "@/lib/format";
 import { EN_LOTE_NOMBRANDO_CADA_FILA } from "./tipos";
 
 export const argumentosDeshacerEvento = z.object({
@@ -27,6 +28,8 @@ export const argumentosDeshacerEvento = z.object({
   vista_previa_id: z.string().uuid("Vista previa inválida.").optional()
     .describe("Deshace todas las filas aplicadas de esa vista previa confirmada, en orden inverso. Va sin deal_id ni evento_id."),
   motivo: z.string().trim().max(500).optional(),
+  solo_si_no_cambio: z.literal(true).optional()
+    .describe("Lo pone deshacer un lote: si el registro cambió después del evento, la fila se informa y no se aplica."),
 }).strict().refine(
   (argumentos) => argumentos.vista_previa_id ? !argumentos.deal_id && !argumentos.evento_id : Boolean(argumentos.deal_id && argumentos.evento_id),
   { message: "Pide deal_id con evento_id para un evento, o solo vista_previa_id para un lote entero." },
@@ -35,11 +38,11 @@ export const argumentosDeshacerEvento = z.object({
 const filaAplicada = z.object({ objetivo_id: z.string().uuid(), estado: z.string(), evento_id: z.string().uuid().nullable() });
 
 /** Las filas aplicadas de una vista previa que dejaron un evento, de la última a la primera: deshacer va en orden inverso. */
-async function loteDeLaVistaPrevia(db: Db, vistaPreviaId: string, quien: { tokenId: string; programId: string }, motivo?: string) {
-  const vista = await leerVistaPreviaConfirmada(db, { id: vistaPreviaId, tokenId: quien.tokenId });
+async function loteDeLaVistaPrevia(db: Db, vistaPreviaId: string, quien: { userId: string; programId: string }, motivo?: string) {
+  const vista = await leerVistaPreviaConfirmadaDelUsuario(db, { id: vistaPreviaId, userId: quien.userId });
   if (!vista || vista.programId !== quien.programId) {
     throw new ErrorDeApp(
-      "No existe esa vista previa confirmada en esta conexión y este programa. Las vistas previas se borran 7 días después de vencer: deshaz cada fila con su deal_id y evento_id, que salen de la bitácora de la ficha del deal.",
+      "No existe una vista previa confirmada tuya con ese id en este programa. Las vistas previas se borran 7 días después de vencer: deshaz cada fila con su deal_id y evento_id, que salen de la bitácora de la ficha del deal.",
       404,
       "vista_previa_ausente",
     );
@@ -47,16 +50,32 @@ async function loteDeLaVistaPrevia(db: Db, vistaPreviaId: string, quien: { token
   const conEvento = [...resultadosPorFila(vista.resultado, filaAplicada).values()]
     .filter((fila) => fila.estado === "aplicada" && fila.evento_id != null);
   if (conEvento.length === 0) throw new ErrorDeApp("Esa vista previa no tiene filas aplicadas que se puedan deshacer.", 409, "vista_previa_sin_eventos");
-  return conEvento.reverse().map((fila) => ({ deal_id: fila.objetivo_id, evento_id: fila.evento_id, ...(motivo ? { motivo } : {}) }));
+  return conEvento.reverse().map((fila) => ({ deal_id: fila.objetivo_id, evento_id: fila.evento_id, solo_si_no_cambio: true, ...(motivo ? { motivo } : {}) }));
 }
 
 interface ObjetivoDeshacer extends ObjetivoAccionMcp {
   eventoId: string;
   motivo?: string;
+  soloSiNoCambio?: true;
 }
 
-async function eventoDelObjetivo(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoDeshacer) {
-  return (await eventosDeshacibles(db, actor, objetivo.id)).find((evento) => evento.id === objetivo.eventoId) ?? null;
+/** El cambio más reciente, posterior al evento, del mismo registro y de alguno de sus campos (o de etapa, si es de etapa). */
+function cambioPosterior(todos: readonly EventoDeshacible[], evento: EventoDeshacible): EventoDeshacible | undefined {
+  const campos = new Set(evento.resumen.map((cambio) => cambio.campo));
+  return todos.find((otro) => otro.id !== evento.id && otro.fecha > evento.fecha && otro.tabla === evento.tabla
+    && otro.registroId === evento.registroId && otro.resumen.some((cambio) => campos.has(cambio.campo)));
+}
+
+/** En un lote, una fila que cambió después no se fuerza: revisar y aplicar la rechazan con la misma razón. */
+async function eventoDelObjetivo(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoDeshacer): Promise<EventoDeshacible | null> {
+  const todos = await eventosDeshacibles(db, actor, objetivo.id);
+  const evento = todos.find((candidato) => candidato.id === objetivo.eventoId);
+  if (!evento) return null;
+  const posterior = objetivo.soloSiNoCambio && evento.puedeDeshacer ? cambioPosterior(todos, evento) : undefined;
+  if (!posterior) return evento;
+  const campo = posterior.resumen.find((cambio) => evento.resumen.some((propio) => propio.campo === cambio.campo))?.campo ?? "";
+  const que = ETIQUETA_CAMPO[campo] ?? campo;
+  return { ...evento, puedeDeshacer: false, razon: `Cambió después del lote (${que}, ${fechaHoraEnBogota(posterior.fecha)}); deshazla a mano desde la ficha si aún quieres.` };
 }
 
 const ejecutar = (db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoDeshacer, evento: EventoDeshacible, opciones: { origen: "mcp"; reservas?: ReservasDeCitas }) =>
@@ -100,7 +119,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   objetivos: (argumentos) => {
     if (!argumentos.deal_id || !argumentos.evento_id) throw new ErrorDeApp("vista_previa_id va sola, no dentro de un lote.", 400, "argumentos.vista_previa_id");
-    return [{ id: argumentos.deal_id, eventoId: argumentos.evento_id, motivo: argumentos.motivo }];
+    return [{ id: argumentos.deal_id, eventoId: argumentos.evento_id, motivo: argumentos.motivo, soloSiNoCambio: argumentos.solo_si_no_cambio }];
   },
   desplegar: (db, argumentos, quien) =>
     argumentos.vista_previa_id ? loteDeLaVistaPrevia(db, argumentos.vista_previa_id, quien, argumentos.motivo) : Promise.resolve(null),

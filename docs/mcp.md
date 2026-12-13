@@ -129,8 +129,10 @@ Lo que sorprende al mantenerlas:
   - `confirmar_cambio` sigue con una transacción por fila y para a los 50 s (`CORTE_DE_LA_CONFIRMACION_MS`): las filas que
     quedaron se anotan como no aplicadas, repetir la confirmación las informa y ninguna se aplica después.
   - `deshacer_evento` con solo `vista_previa_id` deshace las filas aplicadas de esa vista previa, de la última a la primera, cada una
-    en su transacción y con su propia vista previa. Solo las del mismo token (`leerVistaPreviaConfirmada`) y el mismo programa;
-    la fila que cambió después se informa con su razón. Las vistas previas se purgan 7 días después de vencer.
+    en su transacción y con su propia vista previa. Solo las de la misma persona, por cualquier conexión
+    (`leerVistaPreviaConfirmadaDelUsuario`), y del mismo programa; confirmar sigue exigiendo el mismo token. La fila cuyo registro
+    tiene un cambio posterior del mismo campo (o un movimiento de etapa posterior) se informa con qué y cuándo, y no se aplica.
+    Las vistas previas se purgan 7 días después de vencer. `capacidades` dice de cada acción si va en lote y hasta cuántas filas.
   - Con el lote, el reclamo por CSV y la confirmación masiva de citas quedan cubiertos por `reclamar_deal` y `marcar_confirmacion`.
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se
   adjunta el archivo y se revisa antes de mover el deal. La regla de la app no cambia.
