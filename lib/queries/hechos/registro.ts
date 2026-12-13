@@ -71,6 +71,12 @@ const definiciones = {
 type DimensionConsultable = typeof definiciones[keyof typeof definiciones]["dimensiones"][number];
 
 /** Dimensiones que describen el trabajo individual del equipo comercial. */
+/**
+ * Las dimensiones cuyos valores salen de los datos (no de un enum del código): un valor pedido se busca entre los que
+ * existen, porque uno mal escrito filtraría a cero sin aviso. Dueño, cohorte y SKU tienen su propio resolvedor.
+ */
+export const DIMENSIONES_DE_VALOR_ABIERTO = ["canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "categoria", "plataforma", "objeto_de_pauta", "cuenta_meta"] as const satisfies readonly DimensionConsultable[];
+
 export const DIMENSIONES_DEL_EQUIPO_COMERCIAL = ["dueno", "registrado_por"] as const satisfies readonly DimensionConsultable[];
 
 /** Las dimensiones de un hecho que puede usar quien ve (o no) el trabajo del equipo comercial. */

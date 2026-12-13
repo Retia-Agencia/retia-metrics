@@ -101,6 +101,12 @@ describe("consultar_hechos", () => {
     await expect(pedir("Nadie")).rejects.toThrow(/en Hechos A.*Opciones/);
   });
 
+  // Atrapa: un canal mal escrito filtraba a cero filas sin aviso (554, hallazgo 9).
+  it("un canal que no existe en el programa falla con sus opciones", async () => {
+    await expect(ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "envio", ...periodo, filtros: { canal: ["no-existe"] } })))
+      .rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
+  });
+
   // Falla si el periodo se calcula antes que el filtro: con una cohorte pasada, «Desde el inicio» arranca en la activa y la respuesta sale vacía.
   // «Sin cohorte» no tiene inicio propio: arrancar en la activa, o en la cohorte que lo acompaña, deja por fuera las filas viejas.
   it("desde el inicio arranca en la cohorte del filtro", async () => {

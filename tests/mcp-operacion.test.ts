@@ -252,6 +252,15 @@ describe("herramientas MCP de operación", () => {
     expect(opcionesDeFiltrosMcp.salida.safeParse(opciones.estructurado).success).toBe(true);
   });
 
+  // Atrapa: un canal, SKU o valor que no existe vaciaba el tablero sin aviso (554, hallazgo 9).
+  it("tablero_de_deals rechaza un canal, SKU o valor que no existe con las opciones de su selector", async () => {
+    const ctx = contexto(gerenteId, "gerente");
+    for (const campo of ["canal", "sku", "nombre_sku", "valor"] as const) {
+      await expect(ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", [campo]: "no-existe" })))
+        .rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
+    }
+  });
+
   it("opciones de filtros proyecta dimensiones comerciales por rol", async () => {
     const pedir = (userId: string, rol: ContextoMcp["rol"], de: "tablero" | "hechos") =>
       ejecutarHerramienta(opcionesDeFiltrosMcp, contexto(userId, rol), opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a", de }));

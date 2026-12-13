@@ -240,6 +240,13 @@ describe("agendar y reagendar por el MCP", () => {
     calendly.horasDisponibles.mockClear();
 
     expect((await post({ name: "horas_disponibles", arguments: { id_del_deal: ajeno.id, desde: DIA } }, tokenCloser)).result?.isError).toBe(true);
+    // El deal de otro closer del mismo programa responde como uno que no existe, sin leer Calendly: su error nombraba al dueño.
+    const [otroCloser] = await db.insert(users).values({ email: "o3-otro-closer@retia.co", nombre: "Otro Closer O3", rol: "closer", closerId: "Otro Closer O3" }).returning();
+    const deOtro = await nuevoDeal(programaA, { ownerUserId: otroCloser.id });
+    const respuesta = await post({ name: "horas_disponibles", arguments: { id_del_deal: deOtro.id, desde: DIA } }, tokenCloser);
+    expect(respuesta.result?.isError).toBe(true);
+    expect(JSON.stringify(respuesta.result)).toContain("No existe el deal.");
+    expect(JSON.stringify(respuesta.result)).not.toContain("Otro Closer O3");
     // Al gerente la herramienta ni se le registra: el servidor responde error de protocolo, sin resultado.
     expect((await post({ name: "horas_disponibles", arguments: { id_del_deal: deal.id, desde: DIA } }, tokenGerente)).result?.structuredContent).toBeUndefined();
     expect(calendly.horasDisponibles).not.toHaveBeenCalled();

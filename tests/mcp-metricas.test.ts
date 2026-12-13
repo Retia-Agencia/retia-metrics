@@ -246,6 +246,17 @@ describe("herramientas MCP de métricas", () => {
     await expect(pedir({ sku: "00000000-0000-4000-8000-000000000000" })).rejects.toMatchObject({ status: 422 });
   });
 
+  // Atrapa: el closer solo entraba como código de 64 caracteres y un canal mal escrito respondía cero (554, hallazgos 9 y 10).
+  it("consultar_metrica acepta el closer por nombre y rechaza un closer o un canal que no existen con sus opciones", async () => {
+    const pedir = (metrica: "cierres" | "registros", filtro: object) => ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
+      programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, ...filtro,
+    });
+    const total = (salida: { estructurado: unknown }) => (salida.estructurado as { resumen: { total: number } }).resumen.total;
+    expect(total(await pedir("cierres", { closer: "ana" }))).toBe(total(await pedir("cierres", {})));
+    await expect(pedir("cierres", { closer: "Nadie" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
+    await expect(pedir("registros", { canal: "no-existe" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
+  });
+
   // Atrapa: el MCP no podía filtrar por cohorte; respondía todas sin decirlo, mientras el Hub filtraba (512).
   it("consultar_metrica filtra por la cohorte pedida y, sin pedirla, declara que son todas", async () => {
     await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C9", metaCupos: 5 });

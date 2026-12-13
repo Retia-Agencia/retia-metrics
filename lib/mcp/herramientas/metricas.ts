@@ -10,7 +10,7 @@ import {
   TAMANO_PAGINA,
 } from "@/lib/queries/metricas-con-filas";
 import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, porQueNoHayLista, tipoDeLista } from "@/lib/queries/filtros-de-lista";
-import { resolverCloserDelHub, resolverCohorte, resolverNombreDeSku, resolverSku, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { resolverCloserDelHub, resolverCohorte, resolverNombreDeSku, resolverSku, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { camposMcpDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
@@ -220,7 +220,15 @@ const entradaMetrica = z.object({
   cohorte: z.string().min(1).max(2_000).optional()
     .describe("Nombre o id de una o varias cohortes separadas por coma, o «todas». Sin pedirla tampoco filtra; la diferencia es que con «todas» el periodo `desde_el_inicio` es la historia completa del programa."),
   ...camposDeFiltrosDeLista,
+  closer: z.string().min(1).max(300).optional()
+    .describe("Nombre del closer, entre los responsables de esta métrica en el periodo, o el código opaco de su desglose por responsable."),
 }).strict();
+
+/** El código opaco de closer que viaja en el enlace de la lista (`codigoDeCloser`); cualquier otro texto es un nombre. */
+const CODIGO_DE_CLOSER = /^[a-f0-9]{64}$/;
+
+/** Los filtros de origen de la lista y la dimensión de envíos de la que salen sus valores. */
+const ORIGEN_EN_ENVIOS = { canal: "canal", source: "utm_source", medium: "utm_medium", campaign: "campana" } as const;
 
 export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
   nombre: "consultar_metrica",
@@ -229,7 +237,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     "Úsala cuando necesites explicar una métrica del Hub, filtrarla o abrir sus filas. Devuelve su total, desgloses por responsable, etapa y antigüedad, y hasta 50 filas de la página pedida. " +
     "Programa y periodo son obligatorios; las fechas son días de Bogotá. La cohorte acepta nombre o id, una o varias separadas por coma (C3, C4); sin pedirla son todas. Admite los mismos filtros semánticos de las listas del Hub: origen " +
     "(fuente, medio, categoría, área, canal y campaña), escalera de conversión y jerarquía de pauta; cada filtro solo existe para las métricas donde tiene sentido. " +
-    "El filtro closer acepta solo el código opaco que devuelve el CRM. " +
+    "El filtro closer acepta el nombre del closer o el código de su desglose; un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
     "Los montos siempre incluyen moneda, — significa que no se puede calcular y la respuesta indica si existe una página siguiente. No mezcla programas ni modifica datos.",
   entrada: entradaMetrica,
   salida: salidaDeConsultaDeMetrica,
@@ -254,13 +262,23 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       entrada.nombre_del_sku ? resolverNombreDeSku(contexto.db, programa.id, programa.nombre, entrada.nombre_del_sku) : null,
       entrada.sku ? resolverSku(contexto.db, programa.id, programa.nombre, entrada.sku) : null,
     ]);
-    const { source, medium, canal, campaign } = normalizarFiltrosDeOrigen(entrada);
+    // Un valor de origen que no existe en el programa falla con sus opciones, como el SKU; «__null__» (sin valor) pasa tal cual.
+    const origen = normalizarFiltrosDeOrigen(entrada);
+    const resolverOrigen = async (filtro: keyof typeof ORIGEN_EN_ENVIOS) => {
+      const valor = origen[filtro];
+      if (typeof valor !== "string") return valor;
+      const [resuelto] = await resolverValoresDeHecho(contexto.db, "envio", programa.id, programa.nombre, ORIGEN_EN_ENVIOS[filtro], [valor], filtro);
+      return resuelto.id ?? undefined;
+    };
+    const [source, medium, canal, campaign] = await Promise.all([resolverOrigen("source"), resolverOrigen("medium"), resolverOrigen("canal"), resolverOrigen("campaign")]);
+    const closerEsCodigo = entrada.closer !== undefined && CODIGO_DE_CLOSER.test(entrada.closer);
     const vista = await vistaDeLista({
       programId: programa.id,
       metrica: entrada.metrica,
       busqueda,
       hoy: hoyEnBogota(),
-      codigoCloser: entrada.closer,
+      codigoCloser: closerEsCodigo ? entrada.closer : undefined,
+      nombreDeCloser: closerEsCodigo ? undefined : entrada.closer,
       cohorteId: entrada.cohorte ? filtroDeCohorte.id ?? TODAS_LAS_COHORTES : undefined,
       moneda: entrada.moneda,
       nombreDeSku: filtroDeNombreDeSku?.id ?? undefined,
