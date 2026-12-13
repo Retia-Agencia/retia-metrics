@@ -97,6 +97,24 @@ function resumirTabla(tabla: NonNullable<ReturnType<typeof tablaClasificada>>): 
   return `Las filas de ${tabla.nombre} son ${DUENOS_DE_FILA[tabla.filas]}. ${cambios}${aparte}`;
 }
 
+/**
+ * Lo que la salida declara de una tabla. El registro de columnas trae además llaves internas (`campo` de Drizzle, `lectura`,
+ * `audiencia` de las vistas de SQL) que la salida estricta rechazaría con un error interno.
+ */
+function tablaParaLaIa(tabla: NonNullable<ReturnType<typeof tablaClasificada>>) {
+  return {
+    nombre: tabla.nombre,
+    filas: tabla.filas,
+    columnas: tabla.columnas.map(({ nombre, clase, acciones, ticket, razon }) => ({
+      nombre,
+      clase,
+      ...(acciones ? { acciones: [...acciones] } : {}),
+      ...(ticket !== undefined ? { ticket } : {}),
+      ...(razon ? { razon } : {}),
+    })),
+  };
+}
+
 const NO_DISPONIBLE = "Lo que pediste no está entre lo disponible para ti: pide capacidades sin argumentos para ver el índice.";
 
 function dondeSePide({ herramienta, argumentos, campo, nota }: PedidoDeConcepto): string {
@@ -198,7 +216,7 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
         acciones,
         todavia_solo_en_la_app: todaviaSoloEnLaApp,
         ...(concepto ? { concepto } : {}),
-        ...(tabla ? { tabla } : {}),
+        ...(tabla ? { tabla: tablaParaLaIa(tabla) } : {}),
       },
     };
   },
