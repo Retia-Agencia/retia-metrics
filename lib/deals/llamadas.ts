@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { exigirTextoDelMotivo } from "@/lib/deals/motivo-con-texto";
 import { calls, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -256,7 +257,7 @@ const vacioAUndefined = (valor: unknown) =>
   typeof valor === "string" && valor.trim() === "" ? undefined : valor;
 export const esquemaCompletar = z.object({
   callId: z.string().uuid("Llamada inválida."),
-  dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD."),
+  dia: esquemaDiaDeCalendario,
   hora: z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM."),
   linkCalendly: z.preprocess(
     vacioAUndefined,

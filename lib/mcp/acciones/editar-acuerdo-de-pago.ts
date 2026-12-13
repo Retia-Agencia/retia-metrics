@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { exigirDealVisible } from "@/lib/deals/alcance";
 import {
@@ -16,7 +17,7 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   acuerdo_pago: z.string().max(500, "El acuerdo es muy largo.").optional(),
-  fecha_limite_pago: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.").nullable().optional(),
+  fecha_limite_pago: esquemaDiaDeCalendario.nullable().optional(),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {

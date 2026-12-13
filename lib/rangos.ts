@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Rango } from "@/lib/queries/dashboard";
 import { aIso, aUtc, lunesDe, sumarDias } from "@/lib/dias-habiles";
 
@@ -46,3 +47,8 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 export function esFecha(valor: string | undefined): valor is string {
   return valor !== undefined && FECHA.test(valor) && !Number.isNaN(aUtc(valor)) && aIso(aUtc(valor)) === valor;
 }
+
+/** El día de calendario que llega por un borde: `new Date` corre el 30 de febrero al 2 de marzo y la base lo rechaza con un error interno. */
+export const esquemaDiaDeCalendario = z.string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.")
+  .refine(esFecha, "Esa fecha no existe en el calendario.");

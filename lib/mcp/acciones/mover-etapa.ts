@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { etapaDealEnum } from "@/lib/db/schema";
 import { NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, PENDIENTES } from "@/lib/deals/etapas";
 import { estadoParaAccionDeal, huellaDeAccionDeal, nombresDeCatalogosParaAccion } from "@/lib/deals/estado-para-accion";
@@ -16,7 +17,7 @@ import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 const datos = z.object({
   descuento_usd: esquemaDescuentoUsdOpcional,
-  fecha_limite_pago: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida.").nullable().optional(),
+  fecha_limite_pago: esquemaDiaDeCalendario.nullable().optional(),
   acuerdo_pago: z.string().trim().max(500).nullable().optional(),
   fecha_seguimiento: esquemaProximoContacto,
 }).strict().optional();

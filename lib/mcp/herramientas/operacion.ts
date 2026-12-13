@@ -21,6 +21,7 @@ import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor } from "@/lib/queries/operacion";
 import { lineasVisiblesDelDeal } from "@/lib/queries/lineas-de-deal";
 import { campoPrograma, programaOperativoMcp, programaOperativoOVisible, programasOperativosMcp } from "./programa";
+import { revisarFechasDeFiltroMcp } from "./periodo";
 import { abreOperacionMcp, type Herramienta } from "./tipos";
 
 const programa = campoPrograma;
@@ -111,6 +112,7 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
+    revisarFechasDeFiltroMcp(entrada.a_desde, entrada.a_hasta);
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const { filtro, filtroDeFecha } = filtrosDeLeads(entrada, entrada.pagina - 1);
     const resultado = await leadsDelPrograma(contexto.db, visible.id, { ...filtro, porPagina: TAMANO_PAGINA });
@@ -223,6 +225,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
+    revisarFechasDeFiltroMcp(entrada.a_desde, entrada.a_hasta);
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const camposInvalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_TARJETA as readonly string[]).includes(campo)) ?? [];
     if (camposInvalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${camposInvalidos.join(", ")}. Válidos: ${CAMPOS_DE_TARJETA.join(", ")}`, 422, "campos");

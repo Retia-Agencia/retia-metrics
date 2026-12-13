@@ -3,6 +3,7 @@ import { veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota, num } from "@/lib/format";
 import { parsearPeriodoUrl } from "@/lib/periodo";
+import { esFecha } from "@/lib/rangos";
 import { ROTULO_DE_UNIVERSO_DE_ENVIO } from "@/lib/queries/hechos/envio";
 import { UNIVERSO_DE_ENVIO_CONSULTABLE } from "@/lib/queries/hechos/registro";
 import { salidaDeConsultaDeHechos } from "@/lib/mcp/salidas/hechos";
@@ -17,6 +18,8 @@ import { CAMPO_MULTIPLE_DE_FILTRO_DE_SKU, FILTROS_DE_SKU, type FiltrosDeSkuMulti
 
 const hechos = Object.keys(HECHOS_CONSULTABLES) as [HechoConsultable, ...HechoConsultable[]];
 const dimensiones = [...new Set(Object.values(HECHOS_CONSULTABLES).flatMap((hecho) => hecho.dimensiones))] as [string, ...string[]];
+// Su valor es un día de calendario (`mes` es el día 1 y `semana` el lunes): una fecha inexistente llegaba al SQL.
+const DIMENSIONES_DE_FECHA = ["dia", "semana", "mes"] as const;
 const valorDeFiltro = z.union([z.string().max(200), z.null()]);
 
 const entrada = z.object({
@@ -35,6 +38,10 @@ const entrada = z.object({
   const noExiste = (dimension: string) => `${dimension} no existe para ${valor.hecho}. Opciones: ${dimensionesVisibles(HECHOS_CONSULTABLES[valor.hecho].dimensiones, false).join(", ")}.`;
   for (const dimension of valor.agrupar_por ?? []) if (!validas.has(dimension as never)) contexto.addIssue({ code: "custom", path: ["agrupar_por"], message: noExiste(dimension) });
   for (const dimension of Object.keys(valor.filtros ?? {})) if (!validas.has(dimension as never)) contexto.addIssue({ code: "custom", path: ["filtros", dimension], message: noExiste(dimension) });
+  for (const dimension of DIMENSIONES_DE_FECHA) {
+    const mala = valor.filtros?.[dimension]?.find((dia) => dia !== null && !esFecha(dia));
+    if (mala !== undefined) contexto.addIssue({ code: "custom", path: ["filtros", dimension], message: `«${mala}» no es una fecha que exista. Usa AAAA-MM-DD de Bogotá.` });
+  }
 });
 
 const nombresCanonicos: Record<string, string> = {
