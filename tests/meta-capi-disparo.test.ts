@@ -89,11 +89,14 @@ describe("disparo de Purchase", () => {
   });
 
   // Falla si una cortesía marcada por error deja su Purchase omitido para siempre y la venta real de después nunca le
-  // llega a Meta (ticket 552, punto 4).
+  // llega a Meta, o si sale buscando el clic solo hasta el día de la cortesía (ticket 552, punto 4).
   it("la venta real de un deal al que se le quitó la cortesía vuelve a la bandeja", async () => {
     const deal = await nuevo({ encendido: true, cortesia: true, valor: "0" });
     await moverEtapa(db, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" } });
-    expect((await db.select().from(eventosMeta))[0]).toMatchObject({ estado: "omitido", razon: "cortesia" });
+    const [omitida] = await db.select().from(eventosMeta);
+    expect(omitida).toMatchObject({ estado: "omitido", razon: "cortesia" });
+    // El clic se busca hasta que se encoló el evento: con la fecha de la cortesía se perdería el de la venta real.
+    await db.update(eventosMeta).set({ createdAt: new Date("2026-10-01T15:00:00Z") }).where(eq(eventosMeta.id, omitida.id));
     await db.update(deals).set({ cortesia: false, valorVendidoUsd: "1000", etapa: "contactado" }).where(eq(deals.id, deal.id));
 
     await abonarYAvanzar({ ...deal, cortesia: false, valorVendidoUsd: "1000" }, "300", "ganado_parcial");
@@ -101,6 +104,7 @@ describe("disparo de Purchase", () => {
     const filas = await db.select().from(eventosMeta);
     expect(filas).toHaveLength(1);
     expect(filas[0]).toMatchObject({ evento: "purchase", estado: "pendiente", razon: null, valor: "1000.00" });
+    expect(filas[0].createdAt.getTime()).toBeGreaterThan(new Date("2026-10-01T15:00:00Z").getTime());
   });
 });
 

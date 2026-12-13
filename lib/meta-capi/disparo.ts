@@ -95,9 +95,10 @@ export const encolarAtendido = (tx: Db, deal: DealEncolable) => encolar(tx, "ate
 /**
  * Un Purchase omitido por una cortesía que después se quitó: la cortesía no fue venta, así que la primera venta real
  * del deal es esta y se evalúa de nuevo. Nunca crea fila: un deal sin ella es una venta de antes de la bandeja.
+ * La fila toma la fecha de la venta real: el clic de Meta se busca hasta ella, no hasta la cortesía.
  */
 export async function reencolarVentaOmitidaPorCortesia(tx: Db, deal: DealEncolable): Promise<void> {
-  await tx.update(eventosMeta).set({ ...(await filaDelEvento(tx, "purchase", deal)), updatedAt: new Date() })
+  await tx.update(eventosMeta).set({ ...(await filaDelEvento(tx, "purchase", deal)), createdAt: new Date(), updatedAt: new Date() })
     .where(and(
       eq(eventosMeta.dealId, deal.id),
       eq(eventosMeta.evento, "purchase"),
