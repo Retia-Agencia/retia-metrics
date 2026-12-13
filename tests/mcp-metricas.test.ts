@@ -191,6 +191,32 @@ describe("herramientas MCP de métricas", () => {
     expect(proyeccion.roas_proy).toMatchObject({ valor: roas.valor, razon: roas.motivo });
   });
 
+  // Atrapa: el MCP no podía filtrar el resumen por closer ni cohorte como la barra del Hub (551), ni negar closer a quien no ve al equipo.
+  it("resumen_del_hub filtra por closer y cohorte como la vista del Hub y niega el closer a un paid trafficker", async () => {
+    const [ciclo] = await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C9", metaCupos: 5 });
+    const periodo = { preset: "custom" as const, a: RANGO, comparaciones: [] };
+    const directa = async (extra: object) => {
+      const entrada = { programId: programaA, hoy: HOY, periodo, preset: "custom", ...extra };
+      return armarVistaDelDashboard(entrada, db, await resolverContextoDeVista(entrada, db));
+    };
+    const pedir = (extra: object) => ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), {
+      programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, ...extra,
+    });
+    const ventas = (salida: { estructurado: unknown }) => (salida.estructurado as { cifras: { ventas: { valor: number } } }).cifras.ventas.valor;
+
+    const delCloser = await pedir({ closer: closerId });
+    expect(ventas(delCloser)).toBe((await directa({ claveCloser: closerId })).embudo.cierres);
+    expect(delCloser.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "closer", id: closerId, origen: "pedido" }));
+
+    const deLaCohorte = await pedir({ cohorte: "C9" });
+    expect(ventas(deLaCohorte)).toBe((await directa({ filtroDeCohorte: { parametro: ciclo.id } })).embudo.cierres);
+    expect(resumenDelHubMcp.salida.safeParse(deLaCohorte.estructurado).success).toBe(true);
+
+    await expect(ejecutarHerramienta(resumenDelHubMcp, contexto(paidId, "paid_trafficker"), {
+      programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, closer: closerId,
+    })).rejects.toMatchObject({ status: 403 });
+  });
+
   it("resumen_del_hub conserva su gate y oculta un programa ajeno", async () => {
     expect(resumenDelHubMcp.puede(contexto(closerId, "closer"))).toBe(false);
     await expect(ejecutarHerramienta(resumenDelHubMcp, contexto(closerId, "closer"), {
@@ -209,6 +235,15 @@ describe("herramientas MCP de métricas", () => {
     expect(resumen.total).toBe(pagina.subtotal.cantidad);
     expect(consultarMetricaMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:contratadoUsd|embudo|cierres|dinero)"\s*:/);
+  });
+
+  // Atrapa: un SKU mal escrito o de otro programa filtraba a cero y la IA leía una cifra falsa (551, ADR 0119 punto 16).
+  it("consultar_metrica rechaza un SKU que no existe en el programa en vez de responder cero", async () => {
+    const pedir = (filtro: object) => ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
+      programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, ...filtro,
+    });
+    await expect(pedir({ nombre_del_sku: "no-existe" })).rejects.toMatchObject({ status: 422 });
+    await expect(pedir({ sku: "00000000-0000-4000-8000-000000000000" })).rejects.toMatchObject({ status: 422 });
   });
 
   // Atrapa: el MCP no podía filtrar por cohorte; respondía todas sin decirlo, mientras el Hub filtraba (512).

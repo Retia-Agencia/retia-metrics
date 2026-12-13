@@ -37,6 +37,13 @@ export const salidaDeResumen = z.object({
   programa,
   enlace: z.string().url().describe("Enlace al Hub del programa para verificar las cifras."),
   periodo,
+  filtros_aplicados: z.array(z.object({
+    campo: z.enum(["cohorte", "closer", "nombre_del_sku"]).describe("Filtro aplicado: cohorte, closer o nombre del SKU."),
+    id: z.string().nullable().describe("Id de la cohorte (null = todas), id del closer o nombre del SKU."),
+    nombre: z.string().describe("Valor del filtro tal como se aplicó."),
+    origen: z.enum(["pedido", "por_defecto"]).describe("Si lo pidió quien consulta o es el valor por defecto (solo la cohorte: todas)."),
+    como_quitarlo: z.string().optional().describe("Cómo cambiar un valor por defecto."),
+  }).strict()).describe("Filtros de la barra del Hub aplicados a todas las cifras, incluida la cohorte por defecto."),
   cifras: z.object({
     ventas: campoDeMetrica("ventas", { unidad: "cupos", monedas: [] }),
     skus_vendidos: campoDeMetrica("skus_vendidos", { unidad: "cupos", monedas: [] }),
@@ -199,7 +206,7 @@ type ExtrasDeResumen = {
 };
 
 /** Traduce las vistas canónicas del Hub a un contrato de negocio sin repetir ninguna proyección. */
-export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, extras: ExtrasDeResumen, programaVisible: ProgramaDeResumen, enlace: string) {
+export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, extras: ExtrasDeResumen, programaVisible: ProgramaDeResumen, enlace: string, filtrosAplicados: z.infer<typeof salidaDeResumen>["filtros_aplicados"]) {
   const grupo = vista.embudo.grupo;
   const dias = (escalon: "pago_rapido" | "pago_despues") => extras.escalera.principal.celdas[escalon].diasMedianos;
   const { planeacion, cumplimiento, roasProyectado } = extras;
@@ -213,6 +220,7 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
     programa: programaVisible,
     enlace,
     periodo: { desde: vista.periodo.a.desde, hasta: vista.periodo.a.hasta },
+    filtros_aplicados: filtrosAplicados,
     cifras: {
       ventas: { valor: elDia.ventas.valor, unidad: "cupos" as const },
       skus_vendidos: { valor: vista.dinero.lineas, unidad: "cupos" as const },
