@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { esAdministrador, type Rol } from "@/lib/auth/roles";
 import { abonos, cohorts, dealActividades, dealLineas, deals, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
@@ -124,8 +125,14 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
   return { linea: nueva, fechaLimiteAjustada };
 }
 
-/** Anula una línea (y sus abonos) y reajusta la fecha límite al inicio de clases que queda. */
-export async function anularLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
+/**
+ * Anula una línea (y sus abonos) y reajusta la fecha límite al inicio de clases que queda. En una cortesía le quita la marca,
+ * y eso es de quien administra (`esAdministrador`, igual que `marcarCortesia`): sin `rol`, una cortesía se rechaza.
+ */
+export async function anularLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string; rol?: Rol } & Actor) {
+  if (entrada.deal.cortesia && !esAdministrador(entrada.rol)) {
+    throw new ErrorDeApp("Es una cortesía: anular o quitar su línea le quita la marca, y eso es de quien administra.", 403);
+  }
   const operacion = { ...entrada, operacionId: crypto.randomUUID(), quitaCortesia: true };
   await anularLineaSinReajuste(tx, operacion);
   await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, operacion);
@@ -168,7 +175,7 @@ async function anularLineaSinReajuste(tx: Db, entrada: {
   await recalcularEtapaTrasAnularAbono(tx, entrada.deal, entrada);
 }
 
-export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
+export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string; rol?: Rol } & Actor) {
   await lineaVigente(tx, entrada.deal.id, entrada.lineaId); // bloquea el deal: un abono en curso se ve antes de decidir
   const saldo = (await saldosDeLineas(tx, [entrada.deal.id])).get(entrada.lineaId);
   if (saldo && saldo.abonosVigentes > 0) {

@@ -186,10 +186,10 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
   const cortesia = deal.cortesia || quitoLaCortesia(eventos, grupo);
   await recalcularDealPorLineas(tx, deal.id, actor);
   await reajustarFechaLimiteAlInicio(tx, deal.id, actor);
-  // El dinero no mueve un deal perdido ni uno en A futuro (ADR 0143), ni uno que no era una venta cuando se anuló y sigue
-  // sin serlo. Una cortesía que se perdió mientras tanto vuelve sin la marca: con ella quedaría fuera de Completo.
+  // El dinero no mueve un deal perdido, ni uno que no era una venta cuando se anuló y sigue sin serlo. Una cortesía que se
+  // perdió o pasó a A futuro mientras tanto vuelve sin la marca: con ella quedaría fuera de Completo.
   const eraVenta = esEtapaVendida(etapaAnterior);
-  if (deal.etapa === "cierre_perdido" || deal.etapa === "a_futuro" || (!eraVenta && !esEtapaVendida(deal.etapa))) return;
+  if (deal.etapa === "cierre_perdido" || (!eraVenta && !esEtapaVendida(deal.etapa))) return;
 
   const hayAbonos = [...(await saldosDeLineas(tx, [deal.id])).values()].some((linea) => linea.abonosVigentes > 0);
   if (hayAbonos) {
@@ -205,7 +205,7 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
     await recalcularEtapaTrasAnularAbono(tx, deal, actor);
     // Una línea que no estaba vendida cuando se anuló puede volver a un deal que ya lo está.
     if (!eraVenta) await congelarComisionDeLineas(tx, deal.id, actor);
-  } else if (cortesia && eraVenta && !esEtapaVendida(deal.etapa)) {
+  } else if (cortesia && eraVenta && !esEtapaVendida(deal.etapa) && deal.etapa !== "a_futuro") {
     // El saldo no reconoce una cortesía: vuelve con la marca de `marcarCortesia` (valor cero) a la única etapa que tiene.
     if (!deal.cortesia) {
       await editarConRastro({ ...actor, db: tx, tabla: deals, nombreTabla: "deals" }, deal.id, { cortesia: true, valorVendidoUsd: "0" });

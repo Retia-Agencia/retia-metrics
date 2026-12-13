@@ -171,12 +171,12 @@ export const quitarLineaMcp = accionDeLinea({
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
-  aviso: "Si fue un error, se puede deshacer: la línea vuelve al deal. En una cortesía, quitar la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si el deal no se perdió ni pasó a A futuro mientras tanto.",
+  aviso: "Si fue un error, se puede deshacer: la línea vuelve al deal. En una cortesía, solo quien administra puede hacerlo: quitar la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si el deal no se perdió ni pasó a A futuro mientras tanto.",
   seDeshace: true,
   describir: (objetivo, nombres) => `quitar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""}, que no tiene abonos`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
-    return quitarLinea(db, { deal, lineaId: objetivo.lineaId as string, actorId: actor.userId, etiqueta, origen: "mcp" });
+    return quitarLinea(db, { deal, lineaId: objetivo.lineaId as string, rol: actor.rol, actorId: actor.userId, etiqueta, origen: "mcp" });
   },
 });
 
@@ -188,12 +188,12 @@ export const anularLineaMcp = accionDeLinea({
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
-  aviso: "Si fue un error, se puede deshacer: la línea vuelve con los abonos que se anulan ahora, y la etapa y el saldo se recalculan. En una cortesía, anular la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si el deal no se perdió ni pasó a A futuro mientras tanto.",
+  aviso: "Si fue un error, se puede deshacer: la línea vuelve con los abonos que se anulan ahora, y la etapa y el saldo se recalculan. En una cortesía, solo quien administra puede hacerlo: anular la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si el deal no se perdió ni pasó a A futuro mientras tanto.",
   seDeshace: true,
   describir: (objetivo, nombres) => `anular la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""} y sus abonos`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
-    return anularLinea(db, { deal, lineaId: objetivo.lineaId as string, actorId: actor.userId, etiqueta, origen: "mcp" });
+    return anularLinea(db, { deal, lineaId: objetivo.lineaId as string, rol: actor.rol, actorId: actor.userId, etiqueta, origen: "mcp" });
   },
 });
 

@@ -403,12 +403,30 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     await marcarCortesia(db, { userId: gerente.id, rol: "gerente" }, { dealId: deal.id });
     const cortesia = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
 
-    await db.transaction((tx) => anularLinea(tx as Db, { deal: cortesia, lineaId: linea.id, ...contexto() }));
+    await db.transaction((tx) => anularLinea(tx as Db, { deal: cortesia, lineaId: linea.id, rol: "gerente", actorId: gerente.id, etiqueta: "lineas@test.local" }));
 
     const anulada = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
     expect(anulada).toMatchObject({ cortesia: false, etapa: "compromiso_verbal" });
     const otra = await asignar(anulada, virtual2, 120);
     expect((await pago(deal.id, "20", otra.id)).etapa).toBe("ganado_parcial");
+  });
+
+  // Falla si un closer, dueño del deal, le quita la marca de cortesía anulando o quitando su línea: la marca es de quien
+  // administra (`esAdministrador`, igual que marcarla), en la app y en el MCP (ticket 552, segunda revisión; ADR 0117).
+  it("un closer no anula ni quita la línea de una cortesía, y la marca sigue", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 100);
+    const [gerente] = await db.insert(users).values({ email: "gerente-cortesia-closer@retia.test", rol: "gerente" }).returning();
+    await marcarCortesia(db, { userId: gerente.id, rol: "gerente" }, { dealId: deal.id });
+    const cortesia = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    for (const quitar of [anularLinea, quitarLinea]) {
+      await expect(db.transaction((tx) => quitar(tx as Db, { deal: cortesia, lineaId: linea.id, rol: "closer", ...contexto() })))
+        .rejects.toMatchObject({ status: 403 });
+    }
+
+    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({ cortesia: true, etapa: "ganado_completo" });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].anuladaEn).toBeNull();
   });
 
   // Falla si cambiar el SKU de una cortesía, o reemplazar su línea, le quita la marca en silencio y sin camino de vuelta:

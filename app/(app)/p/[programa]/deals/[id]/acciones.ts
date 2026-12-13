@@ -243,7 +243,7 @@ export async function quitarLineaAccion(entrada: { dealId: string; lineaId: stri
     const datos = esquemaLinea.parse(entrada);
     const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
     await (db as unknown as Transaccion).transaction((tx) =>
-      quitarLinea(tx, { deal, lineaId: datos.lineaId, actorId: ctx.actor.userId, etiqueta }));
+      quitarLinea(tx, { deal, lineaId: datos.lineaId, rol: ctx.actor.rol, actorId: ctx.actor.userId, etiqueta }));
     return {};
   });
 }
@@ -253,7 +253,7 @@ export async function anularLineaAccion(entrada: { dealId: string; lineaId: stri
     const datos = esquemaLinea.parse(entrada);
     const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
     await (db as unknown as Transaccion).transaction((tx) =>
-      anularLinea(tx, { deal, lineaId: datos.lineaId, actorId: ctx.actor.userId, etiqueta }));
+      anularLinea(tx, { deal, lineaId: datos.lineaId, rol: ctx.actor.rol, actorId: ctx.actor.userId, etiqueta }));
     return {};
   });
 }

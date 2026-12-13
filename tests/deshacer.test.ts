@@ -612,9 +612,9 @@ describe("deshacer una anulación", () => {
     { dealId, programId, origen: "crm", resultado: "agendada", closerUserId: autor, ...valores },
   );
 
-  const anularSuLinea = async (dealId: string, lineaId: string) => {
+  const anularSuLinea = async (dealId: string, lineaId: string, quien = actor(autor)) => {
     const fila = await filaDeDeal(dealId);
-    return enTransaccion((tx) => anularLinea(tx, { deal: fila, lineaId, actorId: autor, etiqueta: "Lead" }));
+    return enTransaccion((tx) => anularLinea(tx, { deal: fila, lineaId, rol: quien.rol, actorId: quien.userId, etiqueta: "Lead" }));
   };
 
   const otroSku = async () => skuVirtualDePrueba(db, (await insertarCiclosDePrueba(db, { programId, codigo: "C9" }))[0].id);
@@ -1006,10 +1006,10 @@ describe("deshacer una anulación", () => {
     ["la línea de una cortesía cuando el deal, ya sin la marca, recibió un pago", async () => {
       const { dealId, lineaId: registroId } = await venta([]);
       await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
-      await anularSuLinea(dealId, registroId);
+      await anularSuLinea(dealId, registroId, actor(gerente, "gerente"));
       const otra = await asignarSku(dealId, (await otroSku()).id);
       await registrarAbono(db, actor(autor), {
-        dealId, lineaId: otra, fecha: "2026-11-03", monto: "300", plataformaId: await plataforma(), comprobanteUrl: COMPROBANTE,
+        dealId, lineaId: otra, fecha: "2026-11-03", monto: "300", plataformaId: (await db.select().from(plataformasPago))[0].id, comprobanteUrl: COMPROBANTE,
       });
       return { dealId, registroId };
     }],
@@ -1068,15 +1068,31 @@ describe("deshacer una anulación", () => {
   it.each(["perdida", "a_futuro"] as const)("la línea de una cortesía vuelve sin la marca si el deal pasó por %s", async (tipo) => {
     const { dealId, lineaId: registroId } = await venta([]);
     await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
-    await anularSuLinea(dealId, registroId);
+    await anularSuLinea(dealId, registroId, actor(gerente, "gerente"));
     const [motivo] = await db.insert(motivos).values({ nombre: `Motivo ${tipo}`, tipo }).returning();
     const destino = tipo === "perdida" ? "cierre_perdido" : "a_futuro";
     await moverEtapa(db, { dealId, a: destino, actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
 
-    await recuperar({ dealId, registroId });
+    await recuperar({ dealId, registroId, quien: actor(gerente, "gerente") });
 
     expect(await filaDeDeal(dealId)).toMatchObject({ etapa: destino, cortesia: false });
     expect((await loQueCuenta(dealId)).vigentes.lineas).toHaveLength(1);
+  });
+
+  // Falla si un closer, dueño del deal, le devuelve la marca de cortesía recuperando la línea que gerencia anuló: poner o
+  // quitar la marca es de quien administra, en la app y en el MCP (ticket 552, segunda revisión; ADR 0117).
+  it("solo quien administra recupera la línea de una cortesía, y con ella la marca", async () => {
+    const { dealId, lineaId: registroId } = await venta([]);
+    await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
+    await anularSuLinea(dealId, registroId, actor(gerente, "gerente"));
+    const antes = await loQueCuenta(dealId);
+
+    expect((await anulacionDe({ dealId, registroId })).puedeDeshacer).toBe(false);
+    await expect(recuperar({ dealId, registroId })).rejects.toMatchObject({ status: 403 });
+    expect(await loQueCuenta(dealId)).toEqual(antes);
+
+    await recuperar({ dealId, registroId, quien: actor(gerente, "gerente") });
+    expect(await filaDeDeal(dealId)).toMatchObject({ cortesia: true, etapa: "ganado_completo" });
   });
 
   // Falla si una anulación vieja, sin marca de operación, revive por la hora algo que pudo anular otra acción o calla que eso
