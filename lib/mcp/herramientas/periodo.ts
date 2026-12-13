@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { diasEntre } from "@/lib/dias-habiles";
 import { ErrorDeApp } from "@/lib/errors";
 import { atajosDePeriodo, esquemaDeMes, type AtajoDePeriodo } from "@/lib/periodo";
+import { esFecha } from "@/lib/rangos";
 
 const PERIODOS_MCP = [
   ...(Object.keys(atajosDePeriodo) as AtajoDePeriodo[]),
@@ -21,6 +23,31 @@ export const camposDePeriodoMcp = {
   desde: fechaBogota.optional(),
   hasta: fechaBogota.optional(),
 };
+
+/**
+ * Diez años. El Hub dibuja un punto por día: medido en local, `resumen_del_hub` tarda ~0,4 s con 11 años, ~4 s con 100 y
+ * más de 40 s con 1.100 (1900 a 2999, que termina en error interno). El negocio tiene pocos años de datos.
+ */
+export const MAXIMO_DE_DIAS_DE_UN_RANGO_MCP = 3660;
+
+/** La pantalla vuelve a Hoy con un aviso cuando la fecha no existe; el MCP no inventa un periodo: falla con la causa. */
+export function revisarRangoDeFechasMcp(desde: string, hasta: string): void {
+  for (const [campo, valor] of [["desde", desde], ["hasta", hasta]] as const) {
+    if (!esFecha(valor)) throw new ErrorDeApp(`${campo} (${valor}) no es una fecha que exista. Usa AAAA-MM-DD de Bogotá.`, 422, "fecha_imposible");
+  }
+  if (desde > hasta) throw new ErrorDeApp(`desde (${desde}) es posterior a hasta (${hasta}).`, 422, "rango_invertido");
+  const dias = diasEntre(desde, hasta) + 1;
+  if (dias > MAXIMO_DE_DIAS_DE_UN_RANGO_MCP) {
+    throw new ErrorDeApp(`El rango tiene ${dias} días y el máximo es ${MAXIMO_DE_DIAS_DE_UN_RANGO_MCP} (10 años). Pide un rango más corto.`, 422, "rango_muy_largo");
+  }
+}
+
+/** Los filtros `a_desde` y `a_hasta` de Leads y del tablero: van juntos y se revisan igual que un periodo custom. */
+export function revisarFechasDeFiltroMcp(desde: string | undefined, hasta: string | undefined): void {
+  if (desde === undefined && hasta === undefined) return;
+  if (!desde || !hasta) throw new ErrorDeApp("a_desde y a_hasta van juntos.", 422, "periodo_custom_sin_fechas");
+  revisarRangoDeFechasMcp(desde, hasta);
+}
 
 export interface EntradaDePeriodoMcp {
   /** Un atajo, `custom` (con desde y hasta) o un mes concreto `AAAA-MM`. */
@@ -43,6 +70,7 @@ export function busquedaDePeriodoMcp(entrada: EntradaDePeriodoMcp) {
   if (entrada.periodo !== "custom" && (entrada.desde || entrada.hasta)) {
     throw new ErrorDeApp("Desde y hasta solo se usan con el periodo custom.", 400, "periodo_fechas_sin_custom");
   }
+  if (entrada.periodo === "custom") revisarRangoDeFechasMcp(entrada.desde!, entrada.hasta!);
   return {
     periodo: entrada.periodo,
     ...(entrada.desde ? { a_desde: entrada.desde } : {}),
