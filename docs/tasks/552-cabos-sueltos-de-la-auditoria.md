@@ -3,7 +3,7 @@ id: 552
 etapa: mcp
 serves: "ADR 0119: operar el CRM sin que una falla ajena lo trabe ni deje datos a medias"
 depends: [545, 549, 550]
-status: en-pr  # 13-dic: los 15 puntos en PR #312 (1, 2), #313 (5, 6, 8, 13, 14) y #314 (3, 4, 7, 9, 10, 11, 12, 15); cierra al mergear los tres
+status: en curso  # 13-dic: los 15 puntos en PR #312 (1, 2), #313 (5, 6, 8, 13, 14) y #314 (3, 4, 7, 9, 10, 11, 12, 15); cierra al mergear los tres
 pedido_por: "Mani, 10-dic: el MCP debe ser rápido y confiable"
 usuarios: "closers y gerencia"
 pantalla: "ninguna nueva"
