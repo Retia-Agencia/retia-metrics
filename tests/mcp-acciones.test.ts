@@ -206,6 +206,30 @@ describe("acciones MCP", () => {
     expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].pendiente).toBeNull();
   });
 
+  // Falla si la corrección por MCP sigue las flechas en vez de ir libre, pierde el origen mcp, o promete un deshacer que la regla rechaza.
+  it("mover_etapa con correccion lleva el deal a una etapa fuera de las flechas, con origen mcp y sin evento de deshacer", async () => {
+    const dealId = await nuevoDeal();
+    const previa = contenido(await preparar(dealId, tokenEscritura.valor, "accion-a", { a: "registrado", correccion: true, comentario_motivo: "Se capturó mal" }))!;
+    expect(previa.texto_para_la_persona).toContain("corrección");
+    const resultado = contenido(await confirmar(previa.id as string))!;
+    expect(resultado.filas).toEqual([expect.objectContaining({ estado: "aplicada", evento_id: null })]);
+    expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa).toBe("registrado");
+    const [fila] = await db.select().from(dealEtapaHistorial).where(eq(dealEtapaHistorial.dealId, dealId));
+    expect(fila.origen).toBe("mcp");
+  });
+
+  // Falla si escribir un motivo nuevo por MCP no lo crea en el catálogo o deja el deal sin cerrar con ese motivo.
+  it("mover_etapa con motivo_libre crea el motivo y cierra el deal con él", async () => {
+    const dealId = await nuevoDeal();
+    const previa = contenido(await preparar(dealId, tokenEscritura.valor, "accion-a", { a: "cierre_perdido", motivo_libre: { texto: "Se fue con otra academia", guardar_como_opcion: true } }))!;
+    expect(previa.texto_para_la_persona).toContain("opción del catálogo");
+    await confirmar(previa.id as string);
+    const [creado] = await db.select().from(motivos).where(eq(motivos.nombre, "Se fue con otra academia"));
+    expect(creado.tipo).toBe("perdida");
+    const [fila] = await db.select().from(dealEtapaHistorial).where(eq(dealEtapaHistorial.dealId, dealId));
+    expect(fila.motivoId).toBe(creado.id);
+  });
+
   it("el historial de etapas guarda el origen de cada movimiento y ninguna fila nueva queda nula", async () => {
     const dealId = await nuevoDeal();
     const actor = { tipo: "usuario" as const, userId: closerId, rol: "closer" as const, operaComoCloser: false };

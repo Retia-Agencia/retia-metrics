@@ -73,17 +73,17 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 |---|---|---|---|
 | `programas_visibles` | Programas visibles | Para saber qué programas puede consultar la persona y obtener su slug | todos |
 | `capacidades` | Capacidades | Para descubrir las consultas y las acciones: sin argumentos, el índice. Devuelve solo lo pedido: con `herramienta` o `accion` y detalle esquema, sus argumentos, dimensiones y medidas; con `concepto`, qué mide una métrica y con qué herramienta, argumentos y campo la pide tu rol (un closer, en `mis_cifras`); con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
-| `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial (Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje), más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones | gerente, paid trafficker |
+| `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial (Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje), más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones. Filtra como la barra del Hub: cohorte, closer (solo quien ve al equipo; entre los closers del selector del periodo) y nombre del SKU, y los declara en `filtros_aplicados`. No filtra por origen, porque el Hub tampoco: eso va por `consultar_metrica` o `consultar_hechos` | gerente, paid trafficker |
 | `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas | gerente, paid trafficker, closer (según la métrica) |
 | `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo | gerente, paid trafficker (sin trabajo por closer) |
 | `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: sin argumentos, el índice de vistas, de tablas y de las métricas oficiales del Hub que salen de ellas; con `vista`, sus columnas y, por métrica, la fórmula y con qué herramienta, argumentos y campo se pide; con `tabla`, qué filas lee tu rol, su vigencia y cada columna | todos (`puedeConsultarDatos`) |
 | `consultar_datos` | Consultar datos | Para explorar con un SELECT sobre las vistas de hechos (`mcp_lectura`) y las de cada tabla (`mcp_tablas`) cuando ninguna otra herramienta responde, en las filas que el rol ve en sus pantallas; nunca para una métrica registrada del Hub | todos, y solo si `DATABASE_URL_MCP_LECTURA` está configurada |
 | `buscar` | Buscar en el CRM | Para encontrar una persona, sus deals, llamadas y último traspaso, con una sección por programa | gerente, closer |
-| `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono | gerente, closer |
+| `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono, o listar sin texto la base del programa con los filtros de Leads, como la pantalla | gerente, closer |
 | `ficha_de_lead` | Ficha de una persona | Para consultar el detalle de una persona ya identificada (incluye su cédula normalizada) | gerente, closer, customer success (proyección reducida) |
 | `ficha_de_deal` | Ficha de un deal | Para consultar la historia operativa de un deal ya identificado (la persona trae su cédula normalizada). Su `bitacora` trae los 30 eventos más recientes del Historial que esa persona ve en la app, con el `evento_id` que pide `deshacer_evento`, si se puede deshacer y por qué no | gerente, closer |
 | `tablero_de_deals` | Tablero de deals | Para ver o filtrar el pipeline comercial completo, paginado | gerente, closer |
-| `opciones_de_filtros` | Opciones de filtros | Para descubrir los valores permitidos por el rol; pauta no recibe dueños ni dimensiones por closer | gerente, closer, paid trafficker |
+| `opciones_de_filtros` | Opciones de filtros | Para descubrir los valores permitidos por el rol; con `de: tablero` también da los ids de motivos, plataformas y SKU que piden las acciones. Pauta no recibe dueños ni dimensiones por closer | gerente, closer, paid trafficker |
 | `bandeja` | Bandeja de pendientes | Para ver el trabajo operativo pendiente del día; pagina por sección (`seccion` y `pagina`, 50 por página; sin sección, 10 filas de cada una y los totales) | gerente, closer |
 | `cartera_vencida` | Cartera vencida | Para saber quién tiene saldos vencidos, paginado | gerente, closer, customer success |
 | `students` | Students | Para listar los estudiantes de un programa (una fila por línea vendida, con el id del deal) con los filtros de la pantalla Students: ciclo, SKU, onboarding hecho o pendiente, búsqueda y orden; montos en USD, paginado | gerente, closer, customer success (`veStudents`) |
@@ -110,6 +110,7 @@ Lo que sorprende al mantenerlas:
   si no se puede, la misma razón que daría al confirmar.
 - **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
+<<<<<<< HEAD
 - **Toda acción con lote lo recibe en `preparar_accion`, sin reescribirse** (ADR 0119 puntos 10, 12 y 13). Exactamente uno de:
   `argumentos` (un objetivo), `lote` (una lista de argumentos) o `seleccion` (un SELECT y los argumentos comunes). Ejemplos:
   `{ "accion": "reclamar_deal", "lote": [{ "deal_id": "…" }, { "deal_id": "…" }] }` y
@@ -138,6 +139,13 @@ Lo que sorprende al mantenerlas:
     informa con qué y cuándo, y no se aplica. Los campos que el sistema escribe de paso no cuentan.
     Las vistas previas se purgan 7 días después de vencer. `capacidades` dice de cada acción si va en lote y hasta cuántas filas.
   - Con el lote, el reclamo por CSV y la confirmación masiva de citas quedan cubiertos por `reclamar_deal` y `marcar_confirmacion`.
+=======
+- **Un SKU que no existe en el programa falla con sus opciones** en `resumen_del_hub`, `consultar_metrica` y `consultar_hechos`
+  (`resolverNombreDeSku` y `resolverSku` en `lib/queries/resolver-filtros.ts`): filtrar a cero daría una cifra falsa.
+- **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
+  `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
+  `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.
+>>>>>>> origin/main
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se
   adjunta el archivo y se revisa antes de mover el deal. La regla de la app no cambia.
 

@@ -5,6 +5,7 @@ import { cohorts, miembrosPrograma, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { duenosConDealsDelPrograma, type OpcionCatalogo } from "@/lib/queries/kanban";
+import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 
 export interface FiltroAplicado {
   campo: string;
@@ -45,6 +46,45 @@ async function duenosPosiblesDelPrograma(db: Db, programId: string): Promise<Opc
 export async function resolverDueno(db: Db, programId: string, programaNombre: string, valor: string): Promise<FiltroAplicado> {
   const elegido = resolverCatalogo(valor, await duenosPosiblesDelPrograma(db, programId), "dueño", programaNombre, "dueno");
   return { campo: "dueno", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
+}
+
+/**
+ * El closer del filtro del Hub, entre las opciones de SU selector (`closersConCuenta` del periodo): las mismas que ve la
+ * pantalla. La etiqueta del selector es la identidad de closer; si no casa, se prueba el nombre de la persona, siempre
+ * dentro de esas opciones.
+ */
+export async function resolverCloserDelHub(db: Db, programId: string, programaNombre: string, valor: string, opciones: readonly { id: string; label: string }[]): Promise<FiltroAplicado> {
+  const porEtiqueta = opciones.map((o) => ({ id: o.id, nombre: o.label }));
+  const ids = new Set(opciones.map((o) => o.id));
+  let elegido: OpcionCatalogo;
+  try {
+    elegido = resolverCatalogo(valor, porEtiqueta, "closer con actividad en el periodo", programaNombre, "closer");
+  } catch (error) {
+    const porNombre = (await duenosPosiblesDelPrograma(db, programId)).filter((o) => ids.has(o.id));
+    try {
+      elegido = resolverCatalogo(valor, porNombre, "closer con actividad en el periodo", programaNombre, "closer");
+    } catch {
+      throw error;
+    }
+  }
+  return { campo: "closer", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
+}
+
+/** El nombre del SKU (su slug, como `?sku_nombre=` del Hub) por slug o nombre; uno que no existe falla con las opciones. */
+export async function resolverNombreDeSku(db: Db, programId: string, programaNombre: string, valor: string): Promise<FiltroAplicado> {
+  const { nombres } = await opcionesDeFiltrosDeSku(db, programId);
+  const porSlug = nombres.find((n) => n.slug === valor.trim());
+  const elegido = porSlug
+    ? { id: porSlug.slug, nombre: porSlug.nombre }
+    : resolverCatalogo(valor, nombres.map((n) => ({ id: n.slug, nombre: n.nombre })), "SKU", programaNombre, "nombre_del_sku");
+  return { campo: "nombre_del_sku", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
+}
+
+/** Un SKU puntual por id o código; uno de otro programa o inexistente falla con las opciones, nunca filtra a cero. */
+export async function resolverSku(db: Db, programId: string, programaNombre: string, valor: string): Promise<FiltroAplicado> {
+  const { skus } = await opcionesDeFiltrosDeSku(db, programId);
+  const elegido = resolverCatalogo(valor, skus.map((s) => ({ id: s.id, nombre: s.codigo })), "SKU", programaNombre, "sku");
+  return { campo: "sku", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
 }
 
 /** Una o varias cohortes por nombre o id, separadas por coma. El `id` es el valor de `?cohorte=` que pide ese filtro. */
