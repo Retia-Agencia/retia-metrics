@@ -158,6 +158,16 @@ export async function closersConCalendly(db: Db, programId: string): Promise<Clo
  * abiertos y vigentes. El correo que es la llave del lead cuenta como confirmado.
  */
 export async function candidatosPorCorreo(db: Db, programId: string, correo: string): Promise<LeadCandidato[]> {
+  return candidatosPorCorreos(db, programId, [correo]);
+}
+
+/**
+ * Lo mismo que `candidatosPorCorreo` para varios correos en tres consultas, sin importar cuántos sean. Devuelve la unión
+ * de los candidatos: quien empareja filtra por el correo de cada cita.
+ */
+export async function candidatosPorCorreos(db: Db, programId: string, correosPedidos: readonly string[]): Promise<LeadCandidato[]> {
+  const pedidos = [...new Set(correosPedidos)];
+  if (pedidos.length === 0) return [];
   const contactos = await db
     .select({ leadId: leadContactos.leadId, valor: leadContactos.valor, confirmado: leadContactos.confirmado })
     .from(leadContactos)
@@ -165,13 +175,13 @@ export async function candidatosPorCorreo(db: Db, programId: string, correo: str
       and(
         eq(leadContactos.programId, programId),
         eq(leadContactos.tipo, "correo"),
-        eq(leadContactos.valor, correo),
+        inArray(leadContactos.valor, pedidos),
       ),
     );
   const porLlave = await db
     .select({ leadId: leads.id, valor: leads.emailNormalizado })
     .from(leads)
-    .where(and(eq(leads.programId, programId), eq(leads.emailNormalizado, correo)));
+    .where(and(eq(leads.programId, programId), inArray(leads.emailNormalizado, pedidos)));
 
   const correos = new Map<string, { valor: string; confirmado: boolean }[]>();
   for (const c of contactos) correos.set(c.leadId, [...(correos.get(c.leadId) ?? []), c]);
