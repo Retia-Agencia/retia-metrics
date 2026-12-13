@@ -80,6 +80,13 @@ export async function resolverNombreDeSku(db: Db, programId: string, programaNom
   return { campo: "nombre_del_sku", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
 }
 
+/** Un SKU puntual por id o código; uno de otro programa o inexistente falla con las opciones, nunca filtra a cero. */
+export async function resolverSku(db: Db, programId: string, programaNombre: string, valor: string): Promise<FiltroAplicado> {
+  const { skus } = await opcionesDeFiltrosDeSku(db, programId);
+  const elegido = resolverCatalogo(valor, skus.map((s) => ({ id: s.id, nombre: s.codigo })), "SKU", programaNombre, "sku");
+  return { campo: "sku", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
+}
+
 /** Una o varias cohortes por nombre o id, separadas por coma. El `id` es el valor de `?cohorte=` que pide ese filtro. */
 export async function resolverCohorte(db: Db, programId: string, programaNombre: string, valor: string): Promise<FiltroAplicado> {
   const valores = valor.split(",").map((v) => v.trim()).filter(Boolean);

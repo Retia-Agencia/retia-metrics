@@ -110,6 +110,8 @@ Lo que sorprende al mantenerlas:
   si no se puede, la misma razón que daría al confirmar.
 - **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
+- **Un SKU que no existe en el programa falla con sus opciones** en `resumen_del_hub`, `consultar_metrica` y `consultar_hechos`
+  (`resolverNombreDeSku` y `resolverSku` en `lib/queries/resolver-filtros.ts`): filtrar a cero daría una cifra falsa.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.

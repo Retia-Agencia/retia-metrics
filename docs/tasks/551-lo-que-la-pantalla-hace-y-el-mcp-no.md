@@ -37,5 +37,9 @@ La auditoría comparó las acciones de la app con las del MCP. Esto queda por fu
    no resuelve falla con las opciones. **Origen no entra:** la barra del Hub no filtra el resumen por origen (ADR 0119 punto 4); por
    origen se pide `consultar_metrica` o `consultar_hechos`.
 5. `opciones_de_filtros` dice que con `de: tablero` da los ids de motivos, plataformas y SKU; ya los daba.
+6. Mismo hueco en `consultar_metrica` y `consultar_hechos`: un nombre de SKU o un id de SKU que no existe en el programa (también
+   uno de otro programa) filtraba a cero. Ahora falla con las opciones (ADR 0119 punto 16). Un código de closer desconocido en
+   `consultar_metrica` decía «No existe ese programa»; ahora dice que el código no existe. Los filtros de origen (source, medium,
+   canal, campaña) siguen sin validarse: son valores abiertos que salen de los desgloses y validarlos pide un catálogo por dimensión.
 
 Probado con llamadas reales contra una base local sembrada; el detalle está en el PR.

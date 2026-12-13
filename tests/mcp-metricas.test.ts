@@ -237,6 +237,15 @@ describe("herramientas MCP de métricas", () => {
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:contratadoUsd|embudo|cierres|dinero)"\s*:/);
   });
 
+  // Atrapa: un SKU mal escrito o de otro programa filtraba a cero y la IA leía una cifra falsa (551, ADR 0119 punto 16).
+  it("consultar_metrica rechaza un SKU que no existe en el programa en vez de responder cero", async () => {
+    const pedir = (filtro: object) => ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
+      programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, ...filtro,
+    });
+    await expect(pedir({ nombre_del_sku: "no-existe" })).rejects.toMatchObject({ status: 422 });
+    await expect(pedir({ sku: "00000000-0000-4000-8000-000000000000" })).rejects.toMatchObject({ status: 422 });
+  });
+
   // Atrapa: el MCP no podía filtrar por cohorte; respondía todas sin decirlo, mientras el Hub filtraba (512).
   it("consultar_metrica filtra por la cohorte pedida y, sin pedirla, declara que son todas", async () => {
     await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C9", metaCupos: 5 });

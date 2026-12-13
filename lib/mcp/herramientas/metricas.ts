@@ -10,7 +10,7 @@ import {
   TAMANO_PAGINA,
 } from "@/lib/queries/metricas-con-filas";
 import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, porQueNoHayLista, tipoDeLista } from "@/lib/queries/filtros-de-lista";
-import { resolverCloserDelHub, resolverCohorte, resolverNombreDeSku, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { resolverCloserDelHub, resolverCohorte, resolverNombreDeSku, resolverSku, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { camposMcpDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
@@ -249,6 +249,11 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     const filtroDeCohorte: FiltroAplicado = entrada.cohorte
       ? await resolverCohorte(contexto.db, programa.id, programa.nombre, entrada.cohorte)
       : { campo: "cohorte", id: null, nombre: "Todas", origen: "por_defecto" };
+    // Un SKU que no existe en el programa falla con sus opciones: filtrar a cero daría una cifra falsa (ADR 0119 punto 16).
+    const [filtroDeNombreDeSku, filtroDeSku] = await Promise.all([
+      entrada.nombre_del_sku ? resolverNombreDeSku(contexto.db, programa.id, programa.nombre, entrada.nombre_del_sku) : null,
+      entrada.sku ? resolverSku(contexto.db, programa.id, programa.nombre, entrada.sku) : null,
+    ]);
     const { source, medium, canal, campaign } = normalizarFiltrosDeOrigen(entrada);
     const vista = await vistaDeLista({
       programId: programa.id,
@@ -258,8 +263,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       codigoCloser: entrada.closer,
       cohorteId: entrada.cohorte ? filtroDeCohorte.id ?? TODAS_LAS_COHORTES : undefined,
       moneda: entrada.moneda,
-      nombreDeSku: entrada.nombre_del_sku,
-      skuId: entrada.sku,
+      nombreDeSku: filtroDeNombreDeSku?.id ?? undefined,
+      skuId: filtroDeSku?.id ?? undefined,
       origenDeal: entrada.origen,
       tipoDeCita: entrada.tipo_de_cita,
       confirmacion: entrada.confirmacion,
@@ -284,7 +289,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       paso: entrada.paso,
       pagina: entrada.pagina,
     }, contexto.db);
-    if (!vista) throw new ErrorDeApp("No existe ese programa", 404, "vista_sin_programa");
+    // `vistaDeLista` solo devuelve null con un código de closer que no existe en el programa.
+    if (!vista) throw new ErrorDeApp("Ese código de closer no existe en el programa: usa el que devuelve el desglose por responsable de esta métrica, sin closer.", 422, "closer");
     const lista = proyectarListaSegunRol(vista.lista, { rol: contexto.rol, metrica: entrada.metrica, esListaDePauta, esListaDeOrigen });
     const desgloses = desglosesDelResumen(lista.grupos, nombreDeEtapa);
     const haySiguiente = entrada.pagina * TAMANO_PAGINA < lista.subtotal.cantidad;
@@ -349,8 +355,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
             campo: "cohorte" as const, id: filtroDeCohorte.id, nombre: filtroDeCohorte.nombre, origen: filtroDeCohorte.origen,
             ...(filtroDeCohorte.origen === "por_defecto" ? { como_quitarlo: "Pide cohorte con su nombre (por ejemplo C4, o C3, C4 para varias)." } : {}),
           },
-          ...(entrada.nombre_del_sku ? [{ campo: "nombre_del_sku" as const, id: entrada.nombre_del_sku, nombre: entrada.nombre_del_sku, origen: "pedido" as const }] : []),
-          ...(entrada.sku ? [{ campo: "sku" as const, id: entrada.sku, nombre: entrada.sku, origen: "pedido" as const }] : []),
+          ...(filtroDeNombreDeSku ? [{ ...filtroDeNombreDeSku, campo: "nombre_del_sku" as const, origen: "pedido" as const }] : []),
+          ...(filtroDeSku ? [{ ...filtroDeSku, campo: "sku" as const, origen: "pedido" as const }] : []),
         ],
         resumen: {
           disponible: lista.disponible,
