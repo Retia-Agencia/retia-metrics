@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { exigirLlamadaVisible } from "@/lib/deals/alcance";
 import {
   estadoParaAccionDeal,
@@ -18,7 +19,7 @@ import { EN_LOTE } from "./tipos";
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   llamada_id: z.string().uuid("Llamada inválida."),
-  dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD."),
+  dia: esquemaDiaDeCalendario,
   hora: z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM."),
   link_calendly: z.string().url("El link de la reunión no es una URL válida.").optional(),
 }).strict();

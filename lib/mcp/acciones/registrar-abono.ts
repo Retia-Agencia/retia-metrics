@@ -2,6 +2,7 @@ import { z } from "zod";
 import { abonoIgualEnElDeal } from "@/lib/abonos/comprobante-repetido";
 import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
 import { registrarAbono, type AbonoRegistrado } from "@/lib/deals/abonos";
+import { esquemaDiaDeAgenda } from "@/lib/deals/agendar-llamada";
 import { exigirDealVisible } from "@/lib/deals/alcance";
 import {
   estadoParaAccionDeal,
@@ -21,7 +22,7 @@ export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono 
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
-  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida."),
+  fecha: esquemaDiaDeAgenda,
   monto: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Monto inválido.").max(30),
   linea_id: z.string().uuid("Línea inválida.").optional(),
   plataforma_id: z.string().uuid("Plataforma inválida."),

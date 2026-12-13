@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { abonos, cohorts, type deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -30,7 +31,7 @@ export const esquemaVentaDeLaPasarela = z.object({
     .pipe(z.number().positive("El monto debe ser mayor que cero.")),
   moneda: z.enum(["USD", "COP"]),
   plataformaId: z.string().uuid("Plataforma inválida."),
-  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe tener formato YYYY-MM-DD."),
+  fecha: esquemaDiaDeCalendario,
   origen: z.literal("hotmart"),
   referenciaExterna: z.string().trim().min(1, "La referencia externa es obligatoria."),
 });

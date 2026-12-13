@@ -46,12 +46,15 @@ const closer = z.object({
   comision: usd(descripcionDeMetrica("comision")),
   ventas_sin_comision: z.number().int().describe("Ventas que no suman comisión porque alguna de sus líneas vendidas no tiene porcentaje."),
   lineas_sin_abono_propio: z.number().int().describe("Líneas vendidas sin un abono propio que cuelgan del abono de otra línea de su deal: las que gerencia debe revisar."),
-  deals: z.array(deal).describe("Las ventas del periodo del closer, cada una con sus líneas."),
+  deals: z.array(deal).describe("Las ventas del periodo del closer que caen en esta página, cada una con sus líneas; pueden ser menos que todas las suyas."),
 }).strict().describe("La comisión de un closer y las líneas que la sostienen.");
 
 export const salidaDeComisionPorLinea = z.object({
   programa,
   enlace: z.string().url().describe("Enlace al Hub del programa, pestaña Dinero."),
   periodo,
-  closers: z.array(closer).describe("Un elemento por closer con ventas en el periodo; la suma de cada uno es la misma comisión que ve el closer en Mi espacio."),
+  total_de_ventas: z.number().int().describe("Ventas del periodo de todos los closers, sin paginar."),
+  pagina: z.number().int().describe("Página devuelta, desde 1."),
+  hay_otra_pagina: z.boolean().describe("Verdadero si quedan ventas para la página siguiente."),
+  closers: z.array(closer).describe("Un elemento por closer con ventas en el periodo; la suma de cada uno es la misma comisión que ve el closer en Mi espacio, aunque su lista de ventas llegue cortada por la página."),
 }).strict();

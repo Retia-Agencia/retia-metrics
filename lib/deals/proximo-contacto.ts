@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esFecha } from "@/lib/rangos";
 import { diaHabilSiguiente } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 import type { PendienteDeal } from "@/lib/deals/etapas";
@@ -11,6 +12,7 @@ export const esquemaProximoContacto = z
   .string()
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.")
+  .refine((valor) => esFecha(valor), "Esa fecha no existe en el calendario.")
   .nullable()
   .optional()
   .refine((valor) => valor == null || valor > hoyEnBogota(), {

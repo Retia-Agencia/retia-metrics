@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { esFecha } from "@/lib/rangos";
 import { cohorts, deals } from "@/lib/db/schema";
 import { inicioClasesDelCicloSql, inicioClasesDelDealSql } from "@/lib/cohortes/del-sku";
 import type { Db } from "@/lib/db/tipos";
@@ -131,6 +132,7 @@ const esquemaAcuerdoDePago = z.object({
     .string()
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.")
+    .refine(esFecha, "Esa fecha no existe en el calendario.")
     .nullable()
     .optional(),
 });

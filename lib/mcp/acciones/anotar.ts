@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { anotar, esquemaAnotar, type AnotacionHecha } from "@/lib/deals/anotar";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { ANOTACION_GUARDADA, resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
@@ -13,7 +14,7 @@ import { EN_LOTE } from "./tipos";
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   comentario: z.string().trim().min(1, "Escribe un comentario.").max(4000, "El comentario es muy largo."),
-  proximo_contacto: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.").optional(),
+  proximo_contacto: esquemaDiaDeCalendario.optional(),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {

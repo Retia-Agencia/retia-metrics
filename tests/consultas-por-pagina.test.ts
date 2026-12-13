@@ -578,3 +578,39 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
     expect(medida.costo.identicas).toBe(0);
   });
 });
+
+// Falla si la bandeja vuelve a preguntar por cada llamada suelta (552: tres consultas por llamada para decir por qué sigue suelta).
+// El escenario base no siembra sueltas y la bandeja salta toda su rama sin ellas, así que el tope de la página no las ve.
+describe("consultas por pagina: llamadas sueltas en la bandeja", () => {
+  it("el costo de la bandeja no crece con las llamadas sueltas", async () => {
+    const sembrado = await prepararEscenario(1);
+    let sembradas = 0;
+    const sembrarSueltas = async (cantidad: number) => {
+      await base.db.insert(calls).values(Array.from({ length: cantidad }, () => {
+        sembradas += 1;
+        return {
+          programId: sembrado.programas[0]!.id,
+          dealId: null,
+          fechaAgenda: new Date(`2026-11-0${(sembradas % 9) + 1}T10:00:00-05:00`),
+          resultado: "agendada" as const,
+          origen: "calendly",
+          emailLead: `suelta-${sembradas}@paginas.test`,
+        };
+      }));
+    };
+    const medirBandeja = async () => {
+      abrirSolicitud();
+      const medida = await medir("bandeja-con-sueltas", () => cargarDatosDeInbox(base.db, { session: sesionCloser(sembrado), programId: sembrado.programas[0]!.id, rol: "closer" }));
+      return { sueltas: medida.valor.bandeja?.inbox.llamadasSueltas.length, consultas: medida.costo.consultas, identicas: medida.costo.identicas };
+    };
+
+    await sembrarSueltas(1);
+    const conUna = await medirBandeja();
+    await sembrarSueltas(3);
+    const conCuatro = await medirBandeja();
+
+    expect([conUna.sueltas, conCuatro.sueltas]).toEqual([1, 4]);
+    expect(conCuatro.consultas, `${conUna.consultas} con 1 suelta, ${conCuatro.consultas} con 4`).toBe(conUna.consultas);
+    expect(conCuatro.identicas).toBe(0);
+  });
+});

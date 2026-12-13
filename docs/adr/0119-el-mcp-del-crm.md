@@ -26,6 +26,8 @@ una cita duplicada, pidió dos rodeos. Además, las reglas estaban repartidas en
      se consultan, pero se cambian solo en la app. La IA lee texto que escribe cualquiera en un formulario, y ese texto
      podría pedirle que dé un acceso.
    - *Archivos:* se suben y se descargan en la app.
+   - *Recursos de todos los programas* (los globales, sin programa): se crean y se editan solo en la app. Son de la
+     administración global; el MCP solo cambia los recursos de un programa (`lib/mcp/acciones/recursos.ts`).
    - *Correcciones que la app todavía no tiene* y el MCP sí: correo y teléfono de una persona, comisión de una línea,
      setter de una cita y cita de Calendly duplicada (ticket 546).
 4. **El MCP no inventa reglas de negocio.** Lo que la app no permite tampoco entra aquí, salvo la lista anterior. Por eso un
