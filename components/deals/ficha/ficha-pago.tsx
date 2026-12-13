@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { AYUDA_ENLACE_COMPROBANTE, ControlPlataforma, FormularioAbono, conAvisoDeRepetido, datosInicialesDeAbono, faltaComprobante } from "../formulario-abono";
 import { SubirArchivo } from "@/components/archivos/subir-archivo";
 import { DialogoDeshacer } from "./dialogo-deshacer";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
  * El dinero y el pago del deal (ticket 074): precio, abonado y saldo, el acuerdo de pago,
@@ -224,7 +225,7 @@ export function FichaPago({
                   {a.plataformaNombre ? <span className="text-xs text-muted-foreground">· {a.plataformaNombre}</span> : null}
                   {!a.plataformaId && !anulada ? <Badge variant="alerta">Sin plataforma</Badge> : null}
                   {a.comprobanteUrl ? (
-                    <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={a.comprobanteUrl} target="_blank" rel="noreferrer">
+                    <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(a.comprobanteUrl)} target="_blank" rel="noreferrer">
                       Comprobante
                     </a>
                   ) : null}
@@ -420,7 +421,7 @@ function AccionesEnlacePago({ url }: { url: string }) {
         Copiar
       </Button>
       <a
-        href={url}
+        href={hrefSeguro(url)}
         target="_blank"
         rel="noopener noreferrer"
         className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}

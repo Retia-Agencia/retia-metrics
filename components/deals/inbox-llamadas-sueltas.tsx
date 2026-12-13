@@ -18,6 +18,7 @@ import {
   descartarLlamadaSueltaAccion,
 } from "@/app/(app)/p/[programa]/inbox/acciones";
 import { Campo, claseInput, DialogoForm, Vacio } from "@/components/deals/ficha/campos";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
  * Sección 3 del Inbox (ticket 071, ADR 0049, decisión K2): "Llamadas sueltas" del programa
@@ -113,7 +114,7 @@ function FilaSuelta({
         {fila.linkCalendly ? (
           <a
             className="text-xs text-marca-texto underline-offset-2 hover:underline"
-            href={fila.linkCalendly}
+            href={hrefSeguro(fila.linkCalendly)}
             target="_blank"
             rel="noreferrer"
           >

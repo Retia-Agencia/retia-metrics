@@ -4,6 +4,7 @@ import { recursos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
+import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { administraGlobal } from "@/lib/auth/roles";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { moldeDeCatalogo, type FilaCatalogo, type ResultadoBorrado } from "./molde";
@@ -32,22 +33,12 @@ import { exigirAccesoAlPrograma, type ActorConAcceso } from "./acceso-programa";
 /** id: uuid o error de validacion (400). */
 const esquemaId = z.string().uuid("El identificador no es válido.");
 
-/**
- * URL de un recurso o enlace de pago: obligatoria y SOLO https:// (ADR 0017). Se
- * reusa en `enlaces-pago.ts`. Un http:// se rechaza con mensaje claro.
- */
-export const esquemaUrlHttps = z
-  .string()
-  .trim()
-  .url("Debe ser una URL válida.")
-  .refine((v) => v.startsWith("https://"), "La URL debe empezar por https://.");
-
 /** El unico esquema zod de un recurso. */
 export const esquemaRecurso = z.object({
   // Nulo = recurso global. `undefined` tambien se admite como global.
   programId: z.string().uuid("Programa inválido.").nullable().optional().default(null),
   titulo: z.string().trim().min(1, "El título es obligatorio.").max(120, "Máximo 120 caracteres."),
-  url: esquemaUrlHttps,
+  url: esquemaUrlHttps(),
 });
 
 /** Entrada de un recurso (lo que el llamador escribe). */
@@ -209,7 +200,7 @@ export async function reemplazarRecurso(
 ): Promise<RecursoVista> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
-    const url = esquemaUrlHttps.parse(nuevaUrl);
+    const url = esquemaUrlHttps().parse(nuevaUrl);
     const actual = await leerRecurso(db, objetivoId);
     if (!actual) throw new ErrorDeApp("No existe un recurso con ese id.", 404);
     await exigirAccesoAlRecurso(db, actor, actual.programId);

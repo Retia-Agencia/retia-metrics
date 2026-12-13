@@ -18,6 +18,7 @@ import { normalizando } from "@/lib/errors-zod";
 import { abonoVigenteConDeal, adjuntarComprobante, registrarAbono, pegarComprobante, cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
 import { ComprobanteRepetidoError } from "@/lib/abonos/comprobante-repetido";
 import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
+import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { almacenDeArchivos, confirmarArchivo, pedirSubida, verificarArchivo } from "@/lib/archivos";
 import { MAX_BYTES, TIPOS_PERMITIDOS } from "@/lib/archivos/reglas";
 import { puedeTrabajarDeal } from "@/lib/deals/permiso";
@@ -286,7 +287,7 @@ const esquemaHecho = z.discriminatedUnion("tipo", [
     callId: id("Llamada inválida.").optional(),
     dia: textoOpcional(dia),
     hora: textoOpcional(hora),
-    linkGrain: textoOpcional(z.string().url("El link de Grain debe ser una URL válida.")),
+    linkGrain: textoOpcional(esquemaUrlHttps("El link de Grain debe ser una URL válida.")),
   }).superRefine((hecho, ctx) => {
     if (!hecho.callId && (!hecho.dia || !hecho.hora)) {
       ctx.addIssue({ code: "custom", message: "Pon la fecha y la hora de la llamada." });

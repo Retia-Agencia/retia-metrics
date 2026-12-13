@@ -112,6 +112,9 @@ Lo que sorprende al mantenerlas:
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se
   adjunta el archivo y se revisa antes de mover el deal. La regla de la app no cambia.
+- **Todo enlace que se guarda y se pinta (`link_reunion`, `link_grain`, `comprobante_url`, recursos, enlaces de pago) entra solo
+  con `https://`**, con el mismo esquema que la app (`esquemaUrlHttps` de `lib/enlaces/guardados.ts`). Uno ya guardado con otro esquema se
+  muestra sin `href` (`hrefSeguro`). `link_grain` no exige el dominio de Grain: el ticket 058 decidió no rechazar otras grabadoras.
 
 ## 4. Contrato de herramientas (qué se exige y de dónde sale)
 

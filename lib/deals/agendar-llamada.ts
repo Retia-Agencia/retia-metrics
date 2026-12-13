@@ -8,7 +8,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
-import { instante } from "./llamadas";
+import { esquemaLinkDeReunion, instante } from "./llamadas";
 import { dejarNotaDelSistema } from "./nota-del-sistema";
 
 /**
@@ -22,8 +22,6 @@ import { dejarNotaDelSistema } from "./nota-del-sistema";
 
 export const esquemaDiaDeAgenda = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.");
 export const esquemaHoraDeAgenda = z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM.");
-
-export const esquemaLinkDeReunion = z.string().url("El link de la reunión no es una URL válida.");
 
 export const esquemaHoraElegida = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("calendly"), fecha: z.date({ message: "La fecha de la cita no es válida." }) }),

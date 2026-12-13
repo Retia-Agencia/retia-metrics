@@ -5,6 +5,7 @@ import { calls, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
+import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { fechaHoraEnBogota, instanteDeBogota } from "@/lib/format";
 import { trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
@@ -101,6 +102,8 @@ function exigirQueLaLlamadaYaPudoOcurrir(fechaAgenda: Date | null, ahora: Date):
   if (mensaje != null) throw new ErrorDeApp(mensaje, 409);
 }
 
+export const esquemaLinkDeReunion = esquemaUrlHttps("El link de la reunión no es una URL válida.");
+
 /**
  * Datos de una llamada nativa que se agrega a un deal. La fecha de agenda es un
  * INSTANTE (`timestamptz`), no un día de calendario: quien la arma la construye en
@@ -109,10 +112,7 @@ function exigirQueLaLlamadaYaPudoOcurrir(fechaAgenda: Date | null, ahora: Date):
 const esquemaAgregarLlamada = z.object({
   dealId: z.string().uuid("El deal no es válido."),
   fechaAgenda: z.date({ message: "Falta la fecha de la cita." }),
-  linkCalendly: z
-    .string()
-    .url("El link de la reunión no es una URL válida.")
-    .optional(),
+  linkCalendly: esquemaLinkDeReunion.optional(),
   notas: z.string().trim().min(1).optional(),
 });
 
@@ -244,10 +244,7 @@ export async function agregarLlamadaSinCalendly(
 const esquemaCompletarAgendada = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   fechaAgenda: z.date({ message: "Falta la fecha de la cita." }),
-  linkCalendly: z
-    .string()
-    .url("El link de la reunión no es una URL válida.")
-    .optional(),
+  linkCalendly: esquemaLinkDeReunion.optional(),
 });
 
 export type DatosCompletarAgendada = z.input<typeof esquemaCompletarAgendada>;
@@ -260,7 +257,7 @@ export const esquemaCompletar = z.object({
   hora: z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM."),
   linkCalendly: z.preprocess(
     vacioAUndefined,
-    z.string().url("El link de la reunión no es una URL válida.").optional(),
+    esquemaLinkDeReunion.optional(),
   ),
 });
 export type EntradaCompletarAgendada = z.input<typeof esquemaCompletar>;
@@ -326,13 +323,13 @@ export async function completarAgendada(
  * Datos para pegar el link de Grain a una llamada (ticket 058). El link es lo único
  * que teclea el closer: el `show`, la fecha y el movimiento a Atendido salen de él.
  *
- * El link se valida SOLO como URL razonable: el ticket dice explícito que NO se
+ * El link se valida SOLO como URL https: el ticket dice explícito que NO se
  * comprueba que sea de Grain de verdad, porque una reja que rechace un link válido de
  * otra herramienta cuesta más de lo que protege.
  */
 const esquemaPegarGrain = z.object({
   callId: z.string().uuid("La llamada no es válida."),
-  linkGrain: z.string().url("El link de la grabación no es una URL válida."),
+  linkGrain: esquemaUrlHttps("El link de la grabación no es una URL válida."),
 });
 
 export type DatosPegarGrain = z.input<typeof esquemaPegarGrain>;
@@ -664,10 +661,7 @@ const esquemaReagendar = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   fechaAgenda: z.date({ message: "Falta la fecha de la cita." }),
   motivoId: z.string().uuid("El motivo no es válido.").optional(),
-  linkCalendly: z
-    .string()
-    .url("El link de la reunión no es una URL válida.")
-    .optional(),
+  linkCalendly: esquemaLinkDeReunion.optional(),
   notas: z.string().trim().min(1).optional(),
 });
 

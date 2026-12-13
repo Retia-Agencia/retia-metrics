@@ -44,3 +44,10 @@ cubren el 543, el 551 y el 552 no se repite aquí. El 1 se reprodujo también en
 ## Done cuando
 - [ ] Cada hallazgo corregido con un test que falla sin él y la misma llamada repetida en la base local, o descartado aquí con su razón.
 - [ ] El barrido completo se repite sobre main con todo mergeado y no deja ningún error interno ni ningún 0 silencioso.
+
+## Cerrado en `554c-enlaces-seguros` (hallazgos 7 y 8)
+- **7.** Todo enlace que se guarda y se pinta entra solo con `https://` por un esquema único (`esquemaUrlHttps` de
+  `lib/enlaces/guardados.ts`), en la app y en el MCP; uno ya guardado con otro esquema se pinta sin `href` (`hrefSeguro`).
+  En producción (13-dic) casi ninguno está fuera de http/https y ninguno es `http:`.
+- **8.** Descartado: el ticket 058 decidió no exigir el dominio de Grain, y producción lo confirma (cerca de la mitad de los links de
+  grabación son de Fathom, Granola o Google Docs). Se exige https, no el dominio.

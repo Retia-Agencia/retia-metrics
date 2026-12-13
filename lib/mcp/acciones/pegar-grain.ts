@@ -7,6 +7,7 @@ import {
 } from "@/lib/deals/estado-para-accion";
 import { pegarGrain } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
+import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { programarLecturaDeGrain } from "@/lib/grain/despues";
 import { ensayar } from "./ensayo";
 import { laLlamada } from "./resumen";
@@ -17,7 +18,7 @@ import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   llamada_id: z.string().uuid("Llamada inválida."),
-  link_grain: z.string().url().max(2000),
+  link_grain: esquemaUrlHttps("El link de la grabación no es una URL válida.").max(2000),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {
