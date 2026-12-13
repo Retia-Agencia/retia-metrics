@@ -718,8 +718,9 @@ describe("deshacer una anulación", () => {
     }],
     ["la línea de una cortesía", async () => {
       const { dealId, lineaId: registroId } = await venta([]);
-      await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
-      return { dealId, registroId, anular: () => anularSuLinea(dealId, registroId) };
+      const quien = actor(gerente, "gerente");
+      await marcarCortesia(db, quien, { dealId });
+      return { dealId, registroId, quien, anular: () => anularSuLinea(dealId, registroId, quien) };
     }],
     ["una cita deshaciendo su alta", async () => {
       const { dealId, callId: registroId } = await dealConCita();
