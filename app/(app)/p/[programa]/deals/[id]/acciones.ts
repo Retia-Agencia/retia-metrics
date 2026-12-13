@@ -25,6 +25,7 @@ import { dealPorId } from "@/lib/deals/leer-deal";
 import { esquemaActividad, registrarActividad, type EntradaActividad } from "@/lib/deals/actividades";
 import { anotar, esquemaAnotar, type DatosAnotar, type AnotacionHecha } from "@/lib/deals/anotar";
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
+import { esquemaMotivoLibre, exigirUnSoloMotivo } from "@/lib/deals/resolver-motivo-libre";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { anularAbonoComo, anularDealComo } from "@/lib/deals/anular";
 import { abreDealPorId, exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
@@ -312,20 +313,13 @@ const esquemaMoverConHechoAccion = z.object({
   a: z.enum(etapaDealEnum.enumValues),
   pendiente: z.enum(PENDIENTES).nullable().optional(),
   motivoId: id("Motivo inválido.").nullable().optional(),
-  motivoLibre: z.object({
-    texto: z.string().trim().min(1, "Escribe el motivo.").max(80, "El motivo no puede superar 80 caracteres."),
-    guardarComoOpcion: z.boolean(),
-  }).optional(),
+  motivoLibre: esquemaMotivoLibre.optional(),
   comentarioMotivo: z.string().trim().max(4000, "El comentario es muy largo.").optional(),
   // El comentario de "Lo estoy trabajando" (ticket 228): se guarda como nota antes de mover.
   comentario: z.string().trim().max(4000, "El comentario es muy largo.").optional(),
   datos: esquemaDatosMovimiento,
   hecho: esquemaHecho.optional(),
-}).superRefine((datos, ctx) => {
-  if (datos.motivoId && datos.motivoLibre) {
-    ctx.addIssue({ code: "custom", path: ["motivoLibre"], message: "Elige un motivo o escribe uno, no ambos." });
-  }
-});
+}).superRefine(exigirUnSoloMotivo);
 
 export type EntradaMoverConHecho = z.input<typeof esquemaMoverConHechoAccion>;
 

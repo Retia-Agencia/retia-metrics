@@ -10,7 +10,9 @@ import {
   TAMANO_PAGINA,
 } from "@/lib/queries/metricas-con-filas";
 import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, porQueNoHayLista, tipoDeLista } from "@/lib/queries/filtros-de-lista";
-import { resolverCohorte, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { resolverCloserDelHub, resolverCohorte, resolverNombreDeSku, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { camposMcpDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
+import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { nombreDeEtapa, vistaDeLista } from "@/lib/queries/vista-metrica";
 import type { Herramienta } from "./tipos";
@@ -115,7 +117,16 @@ function siguientesPasosDeMetrica(
   return pasos;
 }
 
-const entradaResumen = z.object({ programa: campoPrograma, ...camposDePeriodoMcp }).strict();
+const entradaResumen = z.object({
+  programa: campoPrograma,
+  ...camposDePeriodoMcp,
+  cohorte: z.string().min(1).max(2_000).optional()
+    .describe("Nombre o id de una o varias cohortes separadas por coma, o «todas». Como el filtro de cohorte del Hub; sin pedirla tampoco filtra."),
+  closer: z.string().min(1).max(300).optional()
+    .describe("Nombre o id del closer, como el filtro de closer del Hub. Solo gerencia (quien ve al equipo comercial)."),
+  nombre_del_sku: camposMcpDeFiltrosDeSku.nombre_del_sku
+    .describe("Nombre del SKU, como el filtro de SKU del Hub y de consultar_metrica; las opciones salen de opciones_de_filtros (de hechos)."),
+}).strict();
 
 export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
   nombre: "resumen_del_hub",
@@ -123,7 +134,8 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
   descripcion:
     `Úsala cuando necesites las cifras principales del Hub de un programa para un periodo. Devuelve ${nombreCorto("ventas").toLocaleLowerCase()}, ${nombreCorto("vendido").toLocaleLowerCase()}, recaudado, por cobrar, dinero que entró a caja, ${nombreCorto("citas").toLocaleLowerCase()}, ${nombreCorto("shows").toLocaleLowerCase()} y tasas con cobertura. También devuelve la columna Total de Pauta, pérdidas por motivo con ticket perdido en USD, medianas de días hábiles de cita a pago y las proyecciones de Planeación, Cumplimiento y ROAS. ` +
     "Las fechas son días de Bogotá (AAAA-MM-DD), cada monto conserva su moneda y toda tasa informa su cobertura; " +
-    "— significa que no se puede calcular. No mezcla programas ni devuelve filas individuales.",
+    "— significa que no se puede calcular. Admite los filtros de la barra del Hub: cohorte, closer (solo gerencia) y SKU; sin ellos es el programa completo. Los declara en filtros_aplicados. " +
+    "El Hub no filtra este resumen por origen: para una cifra por origen (fuente, medio, campaña, canal) pide consultar_metrica o consultar_hechos. No mezcla programas ni devuelve filas individuales.",
   entrada: entradaResumen,
   salida: salidaDeResumen,
   puede: (contexto) => veTableroDelPrograma(contexto.rol),
@@ -132,14 +144,35 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
     const programa = await programaVisible(contexto, entrada.programa);
     const hoy = hoyEnBogota();
     const enlace = enlaceDeSeccionHub(programa.slug, "comercial");
+    // Como la barra del Hub: closer solo para quien ve al equipo (nunca se filtra en silencio), cohorte y SKU por nombre.
+    if (entrada.closer && !veEquipoComercial(contexto.rol)) {
+      throw new ErrorDeApp("Filtrar por closer solo está disponible para quien ve al equipo comercial (gerencia).", 403, "closer_por_rol");
+    }
+    const filtroDeCohorte: FiltroAplicado = entrada.cohorte
+      ? await resolverCohorte(contexto.db, programa.id, programa.nombre, entrada.cohorte)
+      : { campo: "cohorte", id: null, nombre: "Todas", origen: "por_defecto", como_quitarlo: "Pide cohorte con su nombre (por ejemplo C4, o C3, C4 para varias)." };
+    const filtroDeSku = entrada.nombre_del_sku ? await resolverNombreDeSku(contexto.db, programa.id, programa.nombre, entrada.nombre_del_sku) : null;
+    const entradaBase: EntradaDeVista = {
+      programId: programa.id, hoy, ahora: new Date(),
+      periodo: parsearPeriodoUrl(busquedaDePeriodoMcp(entrada)), preset: presetDePeriodoMcp(entrada),
+      // Sin cohorte pedida no se manda el filtro: el camino es el de siempre y la cifra no cambia (ADR 0155).
+      ...(entrada.cohorte ? { filtroDeCohorte: { parametro: filtroDeCohorte.id ?? TODAS_LAS_COHORTES } } : {}),
+      ...(filtroDeSku ? { filtrosDeSku: { nombreDeSku: filtroDeSku.id } } : {}),
+    };
+    // El closer se elige entre las opciones del selector del Hub para ese periodo; solo cuesta lecturas si se pide.
+    const filtroDeCloser = entrada.closer
+      ? await resolverCloserDelHub(contexto.db, programa.id, programa.nombre, entrada.closer, await (await resolverContextoDeVista(entradaBase, contexto.db)).closers())
+      : null;
+    const filtrosAplicados = [
+      { ...filtroDeCohorte, campo: "cohorte" as const },
+      ...(filtroDeCloser ? [{ ...filtroDeCloser, campo: "closer" as const }] : []),
+      ...(filtroDeSku ? [{ ...filtroDeSku, campo: "nombre_del_sku" as const }] : []),
+    ];
     const { vista, elDia, ...extras } = await resumenDelPrograma(contexto.db, {
       programa,
       rol: contexto.rol,
       hoy,
-      entradaDeVista: {
-        programId: programa.id, hoy, ahora: new Date(),
-        periodo: parsearPeriodoUrl(busquedaDePeriodoMcp(entrada)), preset: presetDePeriodoMcp(entrada),
-      },
+      entradaDeVista: { ...entradaBase, ...(filtroDeCloser ? { claveCloser: filtroDeCloser.id } : {}) },
       origen: enlace,
     });
     const { conteosDeCitas, conteosDeVentas } = extras;
@@ -148,6 +181,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
     const lineas = [
       `Programa: ${programa.nombre}`,
       `Periodo: ${vista.periodo.a.desde} a ${vista.periodo.a.hasta} (Bogotá)`,
+      ...(filtrosAplicados.some((f) => f.origen === "pedido") ? [`Filtros: ${filtrosAplicados.filter((f) => f.origen === "pedido").map((f) => `${f.campo} ${f.nombre}`).join(" · ")}`] : []),
       `${nombreLargo("ventas")}: ${num(elDia.ventas.valor ?? 0)}`,
       `${nombreCorto("vendido")}: ${monto(vista.dinero.vendido, "USD")}`,
       `${nombreCorto("entro_a_caja")}: ${caja.join(", ")}`,
@@ -172,6 +206,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
         extras,
         { nombre: programa.nombre, slug: programa.slug },
         enlace,
+        filtrosAplicados,
       ),
     };
   },
