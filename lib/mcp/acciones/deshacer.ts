@@ -3,7 +3,7 @@ import type { Db } from "@/lib/db/tipos";
 import { avisosDeAlcance, type ReservasDeCitas } from "@/lib/deshacer/anulacion";
 import { leerEventosDelDeal, type FilaCambio } from "@/lib/deshacer/grupos";
 import { entradaDeEventoDeshacible, eventosDeshacibles, type EventoDeshacible } from "@/lib/deshacer/deshacer";
-import { cambiosLegibles, ETIQUETA_CAMPO, idsPorNombrar, NOMBRE_DE_REGISTRO, type NombresDeLosIds } from "@/lib/deshacer/legible";
+import { cambiosLegibles, ETIQUETA_AL_DESHACER, ETIQUETA_CAMPO, idsPorNombrar, NOMBRE_DE_REGISTRO, type NombresDeLosIds } from "@/lib/deshacer/legible";
 import { REGISTRO, type ReglaDeCampo, type TablaDeshacible } from "@/lib/deshacer/registro";
 import { reservasDeLoQueVuelve } from "@/lib/deshacer/reservas";
 import { abreDealPorId } from "@/lib/deals/alcance";
@@ -81,9 +81,9 @@ function esDePaso(tabla: string, campo: string): boolean {
   return regla != null && "omitirEnGrupo" in regla;
 }
 
-/** El campo con su nombre del Historial; si es de otro registro que la reversión también escribe, cuál («Dueño», «una llamada»). */
+/** El campo con su nombre del Historial; si es de otro registro que la reversión también escribe, cuál («Dueño», «Closer de una llamada»). */
 function queCambio(evento: EventoDeshacible, tabla: string, campo: string): string {
-  const etiqueta = ETIQUETA_CAMPO[campo];
+  const etiqueta = ETIQUETA_AL_DESHACER[campo];
   const registro = NOMBRE_DE_REGISTRO[tabla as TablaDeshacible];
   if (tabla === evento.tabla || !registro) return etiqueta ?? "otro dato del registro";
   const cual = `${registro.genero === "a" ? "una" : "un"} ${registro.nombre.toLowerCase()}`;

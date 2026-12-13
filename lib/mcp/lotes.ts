@@ -171,7 +171,7 @@ export function textoDeLote<F extends FilaDeLote>(entrada: {
   const avisos = [...new Set(aplicables.flatMap(entrada.avisos))];
   const aLaVista = listaTodas ? filas : filas.slice(0, FILAS_A_LA_VISTA);
   const lineas = [
-    `Lote de ${filasEnPalabras(filas.length + invalidas.length)}: ${aplicables.length} se pueden aplicar y ${rechazadas.length + invalidas.length} no.`,
+    `Lote de ${filasEnPalabras(filas.length + invalidas.length)}: ${aplicables.length} ${aplicables.length === 1 ? "se puede" : "se pueden"} aplicar y ${rechazadas.length + invalidas.length} no.`,
     ...(aplicables.length ? ["Cambios:", ...agrupar(aplicables, cambio).map(([texto, n]) => `- ${texto} (${filasEnPalabras(n)})`)] : []),
     ...(rechazadas.length ? ["No se podrán aplicar:", ...agrupar(rechazadas, (fila) => fila.razon ?? "sin razón").map(([razon, n]) => `- ${razon} (${filasEnPalabras(n)})`)] : []),
     ...(invalidas.length ? ["Filas con argumentos que no sirven:", ...invalidas.map((fila) => `- fila ${fila.fila}: ${fila.razon}`)] : []),

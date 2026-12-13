@@ -43,7 +43,7 @@ const salida = z.object({
     titulo: z.string().describe("Título legible de la acción."),
     cuando_usarla: z.string().optional().describe("Situación en la que conviene preparar esta acción."),
     se_deshace: z.boolean().optional().describe("Si una aplicación exitosa devuelve un evento para revertirla."),
-    en_lote: z.string().optional().describe("Si preparar_accion la acepta con varias filas a la vez y hasta cuántas, o por qué va de a una."),
+    en_lote: z.string().optional().describe("Si la acción se prepara con varias filas a la vez y hasta cuántas, o por qué va de a una."),
     argumentos: z.record(z.string(), z.unknown()).optional().describe("Esquema JSON de los argumentos aceptados."),
     ejemplo: z.record(z.string(), z.unknown()).optional().describe("Ejemplo válido de argumentos."),
   }).strict()).describe("Acciones disponibles para el rol y la conexión actuales; si pediste algo puntual, solo eso."),

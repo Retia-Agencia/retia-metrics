@@ -35,7 +35,7 @@ export const ETIQUETA_CAMPO: Readonly<Record<string, string>> = {
 };
 
 /** También se deshacen, así que al hacerlo se nombran; en el Historial serían ruido. */
-const ETIQUETA_AL_DESHACER: Readonly<Record<string, string>> = {
+export const ETIQUETA_AL_DESHACER: Readonly<Record<string, string>> = {
   ...ETIQUETA_CAMPO, closerUserId: "Closer", confirmacion: "Confirmación de la cita", handoffEn: "Link enviado", onboardedAt: "Onboarding",
   comprobanteArchivoId: "Comprobante", enlacePagoId: "Enlace de pago",
 };

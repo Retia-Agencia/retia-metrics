@@ -139,11 +139,12 @@ async function prepararLote(dealIds: string[]) {
 type FilaConfirmada = { objetivo_id: string; estado: string; razon: string | null };
 const etapaDe = async (dealId: string) => (await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa;
 
-const contextoDeDeveloper = () => ({
+/** Con un token real: la vista previa que guarda apunta a él. */
+const contextoDeDeveloper = async () => ({
   db,
   session: { user: { id: developerId, operaComoCloser: false, alcanceLimitado: false } },
   rol: "developer",
-  tokenId: crypto.randomUUID(),
+  tokenId: (await emitirTokenPersonal(db, { userId: developerId, actorId: developerId, nombre: "Developer", scope: "escritura" })).id,
   escritura: true,
 } as unknown as ContextoMcp);
 
@@ -483,7 +484,7 @@ describe("acciones MCP", () => {
     const deshacer = await preparar({ accion: "deshacer_evento", argumentos: { vista_previa_id: lote.id } });
     const filas = deshacer.filas as { objetivo_id: string; se_puede_aplicar: boolean; razon: string | null }[];
     expect(filas.find((fila) => fila.objetivo_id === cambia)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Cambió después del lote (Dueño") });
-    expect(filas.find((fila) => fila.objetivo_id === conCita)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Cambió después del lote (una llamada") });
+    expect(filas.find((fila) => fila.objetivo_id === conCita)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Cambió después del lote (Closer de una llamada") });
     expect(filas.find((fila) => fila.objetivo_id === queda)).toMatchObject({ se_puede_aplicar: true });
     await confirmar(deshacer.id as string, token);
     const dueno = async (dealId: string) => (await db.select().from(deals).where(eq(deals.id, dealId)))[0].ownerUserId;
@@ -493,7 +494,7 @@ describe("acciones MCP", () => {
 
   // Falla si una acción que va de a una (agendar, reagendar, las del programa) acepta un lote, o si una que sí va pasa de su tope.
   it("cada acción acepta un lote hasta su tope o dice por qué va de a una", async () => {
-    const contexto = contextoDeDeveloper();
+    const contexto = await contextoDeDeveloper();
     for (const accion of ACCIONES) {
       const filas = "no" in accion.lote ? 1 : accion.lote.tope + 1;
       const esperado = "no" in accion.lote ? accion.lote.no : `Máximo ${accion.lote.tope} filas por lote`;
@@ -507,7 +508,7 @@ describe("acciones MCP", () => {
     const dealId = await nuevoDeal();
     const puede = vi.spyOn(consultarDatosMcp, "puede").mockReturnValue(true);
     const filas = vi.spyOn(consultarDatosMcp, "ejecutar").mockResolvedValue({ texto: "", estructurado: { filas: [{ deal_id: dealId, id_del_usuario: otroCloserId }] } } as never);
-    const contexto = contextoDeDeveloper();
+    const contexto = await contextoDeDeveloper();
     try {
       const seleccion = { sql: "SELECT …", argumentos: { id_del_usuario: closerId } };
       const { estructurado } = await prepararAccionMcp.ejecutar(contexto, { programa: "accion-a", accion: "reasignar_deal", seleccion });
