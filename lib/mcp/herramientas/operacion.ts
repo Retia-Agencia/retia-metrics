@@ -13,7 +13,7 @@ import { camposDeFiltrosKanban, opcionesDeTablero, paginaDelTablero, parsearFilt
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { buscarEnPrograma } from "@/lib/queries/busqueda-global";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
-import { resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { resolverCatalogo, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
 import { leadsDelPrograma } from "@/lib/queries/leads";
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
@@ -241,6 +241,24 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
       const filtro = await resolverCohorte(contexto.db, visible.id, visible.nombre, entrada.cohorte);
       parametros.cohorte = filtro.id ?? "todas";
       filtrosAplicados.push(filtro);
+    }
+    // SKU, canal, calidad y valor se buscan entre las opciones de los selectores de la pantalla: uno que no existe falla con
+    // ellas en vez de vaciar el tablero (ADR 0119 punto 16). Solo cuesta la lectura si se pide alguno.
+    const porSelector = (["sku", "nombre_sku", "canal", "calidad", "valor"] as const).filter((campo) => entrada[campo] !== undefined);
+    if (porSelector.length > 0) {
+      const opciones = await opcionesDeTablero(contexto.db, visible.id);
+      const delSelector = {
+        sku: opciones.skus,
+        nombre_sku: opciones.nombresDeSku.map((n) => ({ id: n.slug, nombre: n.nombre })),
+        canal: opciones.canales.map((c) => ({ id: c.clave, nombre: c.clave })),
+        calidad: [...new Set(opciones.leadQualities)].map((v) => ({ id: v, nombre: v })),
+        valor: [...new Set(opciones.leadValues)].map((v) => ({ id: v, nombre: v })),
+      };
+      for (const campo of porSelector) {
+        const elegido = resolverCatalogo(entrada[campo]!, delSelector[campo], campo, visible.nombre, campo);
+        parametros[campo] = elegido.id;
+        filtrosAplicados.push({ campo, id: elegido.id, nombre: elegido.nombre, origen: "pedido" });
+      }
     }
     const filtros = { ...parsearFiltros(parametros), vista: vistaDelTablero(parametros) };
     const inicio = (entrada.pagina - 1) * entrada.tamano_de_pagina;

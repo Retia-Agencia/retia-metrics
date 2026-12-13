@@ -105,7 +105,7 @@ function esMetricaDeGrupo(metrica: Metrica): metrica is MetricaDeGrupo {
 }
 
 /** Las métricas que no se atribuyen a un closer: con closer no hay cifra ("—"), nunca el programa entero. */
-const METRICAS_SIN_CLOSER: readonly Metrica[] = [
+export const METRICAS_SIN_CLOSER: readonly Metrica[] = [
   "leads", "deals_creados", "deals_que_agendaron", "deals_desde_completo", "deals_desde_parcial",
   "completos_que_agendaron", "parciales_que_agendaron", "agendas_creadas", "registros",
   "embudo_comercial_creados", "embudo_comercial_agendaron", "embudo_comercial_shows", "embudo_comercial_compraron",
