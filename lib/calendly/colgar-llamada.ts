@@ -226,6 +226,9 @@ export async function registrarLlamadaDeCalendly(
         );
       }
       if (existente?.dealId) {
+        // Un deal anulado ya no recibe efectos: la cita sigue siendo la misma y el aviso se da por recibido.
+        const [dealVigente] = await tx.select({ id: deals.id }).from(deals).where(and(eq(deals.id, existente.dealId), vigente(deals)));
+        if (!dealVigente) return { tipo: "repetida", callId: previa };
         const closers = await closersConCalendly(tx, programId);
         const host = closerHost(cita.correoHost, closers);
         await efectoSobreElDeal(tx, existente.dealId, previa, host, existente.emailLead, cita.inicio);

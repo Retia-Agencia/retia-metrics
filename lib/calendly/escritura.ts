@@ -66,17 +66,36 @@ export async function eventosDelUsuario(
 
 type Json = Record<string, unknown>;
 
-function fetchDisponible(fetchImpl?: FetchLike): FetchLike {
+const TIEMPO_MAXIMO_CALENDLY_MS = 10_000;
+// Más largo que el resto: si Calendly acepta la reserva y el cliente ya abortó, la cita existe sin pasar por `alAceptar`.
+const TIEMPO_MAXIMO_RESERVA_MS = 25_000;
+
+function errorDeVencimiento(error: unknown): ErrorDeApp | null {
+  return error instanceof Error && error.name === "TimeoutError"
+    ? new ErrorDeApp("Calendly no respondió a tiempo. Si era una reserva, revisa en Calendly si quedó hecha antes de reintentar.", 504)
+    : null;
+}
+
+/** Cada llamada lleva tope: la reserva corre dentro de una transacción y un Calendly colgado la dejaría abierta. */
+function fetchDisponible(fetchImpl?: FetchLike, tiempoMaximoMs = TIEMPO_MAXIMO_CALENDLY_MS): FetchLike {
   const elegido = fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
   if (!elegido) throw new ErrorDeApp("No hay implementación de fetch disponible.", 502);
-  return elegido;
+  return async (url, init) => {
+    try {
+      return await elegido(url, { ...init, signal: AbortSignal.timeout(tiempoMaximoMs) });
+    } catch (error) {
+      throw errorDeVencimiento(error) ?? error;
+    }
+  };
 }
 
 async function jsonDeCalendly(res: Awaited<ReturnType<FetchLike>>): Promise<Json> {
   let cuerpo: unknown;
   try {
     cuerpo = await res.json();
-  } catch {
+  } catch (error) {
+    const vencimiento = errorDeVencimiento(error);
+    if (vencimiento) throw vencimiento;
     cuerpo = null;
   }
   if (!res.ok) {
@@ -240,7 +259,7 @@ export async function reservarCita(
   fetchImpl?: FetchLike,
 ): Promise<CitaReservada> {
   const fetcher = fetchDisponible(fetchImpl);
-  const respuesta = await fetcher(`${BASE}/invitees`, {
+  const respuesta = await fetchDisponible(fetchImpl, TIEMPO_MAXIMO_RESERVA_MS)(`${BASE}/invitees`, {
     method: "POST",
     headers: headers(token),
     body: JSON.stringify({
