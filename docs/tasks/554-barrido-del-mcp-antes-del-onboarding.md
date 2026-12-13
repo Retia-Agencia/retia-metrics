@@ -44,3 +44,5 @@ cubren el 543, el 551 y el 552 no se repite aquí. El 1 se reprodujo también en
 ## Done cuando
 - [ ] Cada hallazgo corregido con un test que falla sin él y la misma llamada repetida en la base local, o descartado aquí con su razón.
 - [ ] El barrido completo se repite sobre main con todo mergeado y no deja ningún error interno ni ningún 0 silencioso.
+
+Cerrado en #319 (13-dic): hallazgos 9, 10, 11 y 12 del grupo D, cada uno con su test y la llamada repetida en la base local (en el PR).
