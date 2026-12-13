@@ -127,6 +127,17 @@ describe("herramientas MCP de operación", () => {
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:leadQuality|leadValue|fechaUltimaAplicacion|numAplicaciones|tieneDeal|soloParciales|correosSinConfirmar|haySiguiente|canal)"\s*:/);
   });
 
+  // Atrapa: `q` era obligatorio y el MCP no podía listar la base como la pantalla Leads (551).
+  it("buscar_leads sin texto lista la base del programa con los demás filtros, también a un closer", async () => {
+    const entrada = { programa: "operacion-a", deal: "con" as const, pagina: 1 };
+    const directo = await leadsDelPrograma(db, programaA, { ...filtrosDeLeads(entrada, 0).filtro, porPagina: 50 });
+    const salida = await ejecutarHerramienta(buscarLeadsMcp, contexto(closerId, "closer"), buscarLeadsMcp.entrada.parse(entrada));
+    const filas = salida.estructurado.filas as { id_de_la_persona: string }[];
+    expect(filas.length).toBeGreaterThan(0);
+    expect(filas.map((fila) => fila.id_de_la_persona)).toEqual(directo.filas.map((fila) => fila.id));
+    expect(salida.texto).toContain("leads encontrados");
+  });
+
   it("un closer no puede forjar un programa fuera de sus membresías", async () => {
     await expect(ejecutarHerramienta(buscarLeadsMcp, contexto(closerId, "closer"), {
       programa: "operacion-b", q: "ana", pagina: 1,

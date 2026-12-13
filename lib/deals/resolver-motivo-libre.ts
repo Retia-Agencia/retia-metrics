@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import { motivos as catalogoDeMotivos } from "@/lib/catalogo/motivos";
 import { crearConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { dealActividades, motivos } from "@/lib/db/schema";
@@ -6,9 +7,23 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import type { TipoMotivo } from "./etapas";
 
-export interface MotivoLibre {
-  texto: string;
-  guardarComoOpcion: boolean;
+export const TOPE_MOTIVO_LIBRE = 80;
+
+/** El motivo escrito al mover un deal: lo valida igual la pantalla y el MCP. */
+export const esquemaMotivoLibre = z.object({
+  texto: z.string().trim().min(1, "Escribe el motivo.").max(TOPE_MOTIVO_LIBRE, `El motivo no puede superar ${TOPE_MOTIVO_LIBRE} caracteres.`),
+  guardarComoOpcion: z.boolean(),
+});
+
+export type MotivoLibre = z.infer<typeof esquemaMotivoLibre>;
+
+export const MENSAJE_MOTIVO_DOBLE = "Elige un motivo o escribe uno, no ambos.";
+
+/** Para el `superRefine` de quien recibe `motivoId` y `motivoLibre` a la vez; `campo` es como se llama ahí el motivo escrito. */
+export function exigirUnSoloMotivo(datos: { motivoId?: string | null; motivoLibre?: unknown }, ctx: z.RefinementCtx, campo = "motivoLibre"): void {
+  if (datos.motivoId && datos.motivoLibre) {
+    ctx.addIssue({ code: "custom", path: [campo], message: MENSAJE_MOTIVO_DOBLE });
+  }
 }
 
 interface EntradaResolverMotivoLibre {
@@ -31,7 +46,7 @@ export async function resolverMotivoLibre(
 ): Promise<string> {
   const texto = entrada.motivoLibre.texto.trim();
   if (!texto) throw new ErrorDeApp("Escribe el motivo.", 422);
-  if (texto.length > 80) throw new ErrorDeApp("El motivo no puede superar 80 caracteres.", 422);
+  if (texto.length > TOPE_MOTIVO_LIBRE) throw new ErrorDeApp(`El motivo no puede superar ${TOPE_MOTIVO_LIBRE} caracteres.`, 422);
 
   const nombre = entrada.motivoLibre.guardarComoOpcion ? texto : "Otro";
   const [existente] = await db

@@ -204,6 +204,23 @@ describe("API de escritura", () => {
     expect(rechazada).not.toHaveBeenCalled();
   });
 
+  it("pone un tope de espera a cada llamada y lo vuelve un error claro", async () => {
+    // Falla si no se manda `signal` (Calendly colgado deja la transacción abierta hasta un minuto) o si el
+    // vencimiento sale como un error crudo en vez de uno de la app.
+    const datos = {
+      eventTypeUri: "https://api.calendly.com/event_types/E",
+      startTime: new Date("2026-10-20T14:00:00Z"),
+      invitado: { nombre: "Ana", correo: "ana@correo.co" },
+      conLocation: false,
+      tracking: { codigoDeTracking: null },
+    };
+    const colgado = vi.fn().mockRejectedValue(new DOMException("timeout", "TimeoutError"));
+    await expect(reservarCita("token", datos, colgado)).rejects.toMatchObject({ status: 504 });
+    const senal = (colgado.mock.calls[0][1] as { signal?: AbortSignal }).signal;
+    expect(senal).toBeInstanceOf(AbortSignal);
+    expect(senal?.aborted).toBe(false);
+  });
+
   it.each([
     [403, "Event is already canceled", "ya_cancelada"],
     [400, "Event in the past", "pasada"],

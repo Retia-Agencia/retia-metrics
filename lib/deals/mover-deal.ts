@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { etapaDealEnum } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -9,12 +10,13 @@ import { exigirDealVisible } from "./alcance";
 import { esquemaProximoContacto } from "./proximo-contacto";
 import { esquemaDescuentoUsdOpcional } from "./valor-vendido";
 import { moverConHecho } from "./mover-con-hecho";
+import { esquemaMotivoLibre } from "./resolver-motivo-libre";
 import { revisarMovimiento, type Actor, type RevisionDeMovimiento } from "./mover-etapa";
 
 /** Los datos que una flecha puede pedir, compartidos por la pantalla y el MCP. */
 const esquemaDatos = z.object({
   descuentoUsd: esquemaDescuentoUsdOpcional,
-  fechaLimitePago: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida.").nullable().optional(),
+  fechaLimitePago: esquemaDiaDeCalendario.nullable().optional(),
   acuerdoPago: z.string().trim().max(500).nullable().optional(),
   fechaSeguimiento: esquemaProximoContacto,
 }).optional();
@@ -24,6 +26,7 @@ export const esquemaMover = z.object({
   a: z.enum(etapaDealEnum.enumValues),
   pendiente: z.enum(PENDIENTES).nullable().optional(),
   motivoId: z.string().uuid().nullable().optional(),
+  motivoLibre: esquemaMotivoLibre.optional(),
   comentarioMotivo: z.string().trim().max(4000, "El comentario es muy largo.").optional(),
   correccion: z.boolean().optional(),
   datos: esquemaDatos,

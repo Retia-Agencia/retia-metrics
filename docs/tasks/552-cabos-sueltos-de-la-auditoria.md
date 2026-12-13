@@ -3,7 +3,7 @@ id: 552
 etapa: mcp
 serves: "ADR 0119: operar el CRM sin que una falla ajena lo trabe ni deje datos a medias"
 depends: [545, 549, 550]
-status: todo  # 10-dic: sale de la auditoría que pidió Mani
+status: en curso  # 13-dic: los 15 puntos en PR #312 (1, 2), #313 (5, 6, 8, 13, 14) y #314 (3, 4, 7, 9, 10, 11, 12, 15); cierra al mergear los tres
 pedido_por: "Mani, 10-dic: el MCP debe ser rápido y confiable"
 usuarios: "closers y gerencia"
 pantalla: "ninguna nueva"
@@ -43,4 +43,18 @@ Casos poco frecuentes o que hoy pesan poco. Cada uno es independiente.
 - Reclamar una venta directa caída: hoy nada escribe `venta_directa_en`. Se decide al conectar la pasarela (ADR 0133, D5).
 
 ## Done cuando
-- [ ] Cada punto corregido tiene un test que falla sin él, o dice por qué no lo necesita.
+- [x] Cada punto corregido tiene un test que falla sin él, o dice por qué no lo necesita. Sin test, con su porqué en el PR: 7 (PGlite
+  devuelve los empates en orden de inserción: el test pasaría sin el arreglo), 8 (solo docs), 13 (lo guardan el typecheck de
+  `lib/crm/columnas.ts` y `tests/columnas-clasificadas.test.ts`) y 15 (borrar el campo lo guarda el typecheck).
+
+## Decisiones al implementar (13-dic)
+- **10:** anular o quitar la línea de una cortesía le quita la marca en la misma operación (ADR 0117); recuperarla la devuelve solo si
+  el deal vuelve a Completo. Cambiar el SKU de una cortesía, o reemplazar su línea, responde 409: primero se deshace la cortesía.
+- **3:** separar con el deal anulado sigue permitido; recuperar ese deal se rechaza si su envío de origen ya abrió otro deal vigente
+  (un envío abre un solo deal).
+- **4:** una venta anulada antes del envío a Meta vuelve a la fila si se recupera dentro de la ventana de 7 días de Meta.
+- **9:** el dinero no mueve un deal en A futuro (ADR 0143); al recuperar, A futuro se trata como Cierre perdido.
+
+## Queda abierto
+- Calendly reenvía la cita de una llamada **anulada** cuyo deal sigue vigente: hoy vuelve a correr los efectos sobre el deal
+  (reemplaza citas, reasigna dueño, puede mover a Agendado). Fuera de este ticket; falta decidir si se ignora como el deal anulado.
