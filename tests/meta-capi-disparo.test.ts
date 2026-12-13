@@ -87,6 +87,21 @@ describe("disparo de Purchase", () => {
     await abonarYAvanzar(deal, "1000", "ganado_completo");
     expect((await db.select().from(eventosMeta))[0]).toMatchObject({ estado: "omitido", razon });
   });
+
+  // Falla si una cortesía marcada por error deja su Purchase omitido para siempre y la venta real de después nunca le
+  // llega a Meta (ticket 552, punto 4).
+  it("la venta real de un deal al que se le quitó la cortesía vuelve a la bandeja", async () => {
+    const deal = await nuevo({ encendido: true, cortesia: true, valor: "0" });
+    await moverEtapa(db, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" } });
+    expect((await db.select().from(eventosMeta))[0]).toMatchObject({ estado: "omitido", razon: "cortesia" });
+    await db.update(deals).set({ cortesia: false, valorVendidoUsd: "1000", etapa: "contactado" }).where(eq(deals.id, deal.id));
+
+    await abonarYAvanzar({ ...deal, cortesia: false, valorVendidoUsd: "1000" }, "300", "ganado_parcial");
+
+    const filas = await db.select().from(eventosMeta);
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ evento: "purchase", estado: "pendiente", razon: null, valor: "1000.00" });
+  });
 });
 
 const DIA = 24 * 60 * 60 * 1000;

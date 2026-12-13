@@ -293,7 +293,7 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
   });
 
   // Falla si un closer que no es dueño del deal abierto puede decidir un posible duplicado, si confirmar deja el rastro sin mcp, o si separar
-  // abre un deal nuevo sin decirlo.
+  // abre un deal nuevo sin decirlo o no devuelve los ids de la persona y el deal que crea (sin ellos la IA no encadena el paso siguiente).
   it.each(["confirmar_contacto", "separar_contacto"])("%s solo lo decide el dueño del deal abierto o quien administra", async (accion) => {
     const lead = await nuevoLead();
     await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId: closerA, etapa: "registrado" });
@@ -311,7 +311,13 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     expect(ajena.fila.razon).toContain("dueño del deal");
     const previa = await preparar(accion, { contacto_id: contacto.id }, tokens.closerA);
     expect(previa.fila.se_puede_aplicar).toBe(true);
-    if (accion === "separar_contacto") expect(previa.paraLaPersona).toContain("abrirle un deal sin dueño");
+    if (accion === "separar_contacto") {
+      expect(previa.paraLaPersona).toContain("abrirle un deal sin dueño");
+      const aplicada = await confirmar(previa.id, tokens.closerA);
+      const [nueva] = await db.select().from(leads).where(eq(leads.emailNormalizado, contacto.valor));
+      const [dealNuevo] = await db.select().from(deals).where(eq(deals.leadId, nueva.id));
+      expect(aplicada.creados).toEqual([{ tipo: "persona", id: nueva.id }, { tipo: "deal", id: dealNuevo.id }]);
+    }
     if (accion === "confirmar_contacto") {
       expect((await confirmar(previa.id, tokens.closerA)).estado).toBe("aplicada");
       expect((await db.select().from(leadContactos).where(eq(leadContactos.id, contacto.id)))[0].confirmado).toBe(true);

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import {
+  calls,
   changeLog,
   dealActividades,
   dealEtapaHistorial,
@@ -17,6 +18,7 @@ import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { anotarFila, anotarFilaSinResultado } from "@/lib/mcp/vistas-previas";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
+import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { moverEtapaMcp } from "@/lib/mcp/acciones/mover-etapa";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -196,6 +198,31 @@ describe("acciones MCP", () => {
     const cambios = await db.select().from(changeLog).where(eq(changeLog.registroId, dealId));
     expect(cambios.length).toBeGreaterThan(0);
     expect(cambios.some((fila) => fila.origen === "mcp")).toBe(true);
+  });
+
+  // Falla si el reclamo que hace E1 o la llamada que E8 da por atendida firman «app» cuando el movimiento vino del MCP:
+  // el rastro miente sobre la puerta (ticket 552, punto 11).
+  it("el reclamo de E1 y la llamada que E8 da por atendida llevan el origen del movimiento", async () => {
+    const actor = { userId: closerId, rol: "closer" as const, operaComoCloser: false };
+    const [persona] = await db.insert(leads).values({
+      programId: programaA, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: `${crypto.randomUUID()}@r.co`,
+    }).returning();
+    const [sinDueno] = await db.insert(deals).values({ leadId: persona.id, programId: programaA, ownerUserId: null, etapa: "registrado" }).returning();
+    await moverConHecho(db, actor, { dealId: sinDueno.id, a: "en_gestion", comentario: "Le escribí." }, { origen: "mcp" });
+    const reclamo = (await db.select().from(changeLog).where(eq(changeLog.registroId, sinDueno.id)))
+      .filter((fila) => fila.campo === "ownerUserId");
+    expect(reclamo.map((fila) => fila.origen)).toEqual(["mcp"]);
+
+    const conCita = await nuevoDeal();
+    await db.update(deals).set({ etapa: "agendado" }).where(eq(deals.id, conCita));
+    const [cita] = await db.insert(calls).values({
+      dealId: conCita, programId: programaA, closerUserId: closerId, resultado: "agendada", origen: "app",
+      fechaAgenda: new Date(Date.now() - 60 * 60 * 1000),
+    }).returning();
+    await moverEtapa(db, { dealId: conCita, a: "atendido", actor: { tipo: "usuario", ...actor }, origen: "mcp" });
+    const atendida = await db.select().from(changeLog).where(eq(changeLog.registroId, cita.id));
+    expect(atendida.length).toBeGreaterThan(0);
+    expect(atendida.every((fila) => fila.origen === "mcp")).toBe(true);
   });
 
   it("oculta un deal de otro programa y al confirmar no lo mueve; un programa ajeno es 404", async () => {
