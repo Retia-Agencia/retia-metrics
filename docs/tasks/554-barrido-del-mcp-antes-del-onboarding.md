@@ -45,6 +45,8 @@ cubren el 543, el 551 y el 552 no se repite aquí. El 1 se reprodujo también en
 - [ ] Cada hallazgo corregido con un test que falla sin él y la misma llamada repetida en la base local, o descartado aquí con su razón.
 - [ ] El barrido completo se repite sobre main con todo mergeado y no deja ningún error interno ni ningún 0 silencioso.
 
+Cerrado en `554b-fechas-del-mcp` (hallazgos 2 a 6): `busquedaDePeriodoMcp` (`lib/mcp/herramientas/periodo.ts`) rechaza fecha inexistente, rango invertido y más de 3660 días (el Hub tarda ~0,4 s con 11 años y más de 40 s con 1.100); Leads y el tablero revisan `a_desde`/`a_hasta` igual; `filtros.dia/semana/mes` de `consultar_hechos`, `registrar_abono` y `agendar_llamada` usan un día que existe. Una fecha futura de abono se acepta, igual que la ficha. La URL de las pantallas sigue cayendo a Hoy con aviso.
+
 **Cerrado en `554e-deshacer-venta` (13):** cuando el deal deja de ser una venta (sin abonos vigentes y fuera de ganado), el % de
 comisión de sus líneas vuelve a vacío, y recuperar esa anulación devuelve el % que tenía, no el de hoy del SKU. El aviso a
 Customer Success de una venta deshecha no se entrega mientras el deal no vuelva a ser venta. Queda fuera, en `lib/meta-capi/`: el

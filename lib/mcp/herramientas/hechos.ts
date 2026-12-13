@@ -3,12 +3,13 @@ import { veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota, num } from "@/lib/format";
 import { parsearPeriodoUrl } from "@/lib/periodo";
+import { esFecha } from "@/lib/rangos";
 import { ROTULO_DE_UNIVERSO_DE_ENVIO } from "@/lib/queries/hechos/envio";
 import { UNIVERSO_DE_ENVIO_CONSULTABLE } from "@/lib/queries/hechos/registro";
 import { salidaDeConsultaDeHechos } from "@/lib/mcp/salidas/hechos";
 import { DIMENSIONES_DEL_EQUIPO_COMERCIAL, dimensionesVisibles, HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
-import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, resolverNombreDeSku, resolverSku, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
@@ -17,6 +18,8 @@ import { CAMPO_MULTIPLE_DE_FILTRO_DE_SKU, FILTROS_DE_SKU, type FiltrosDeSkuMulti
 
 const hechos = Object.keys(HECHOS_CONSULTABLES) as [HechoConsultable, ...HechoConsultable[]];
 const dimensiones = [...new Set(Object.values(HECHOS_CONSULTABLES).flatMap((hecho) => hecho.dimensiones))] as [string, ...string[]];
+// Su valor es un día de calendario (`mes` es el día 1 y `semana` el lunes): una fecha inexistente llegaba al SQL.
+const DIMENSIONES_DE_FECHA = ["dia", "semana", "mes"] as const;
 const valorDeFiltro = z.union([z.string().max(200), z.null()]);
 
 const entrada = z.object({
@@ -35,6 +38,10 @@ const entrada = z.object({
   const noExiste = (dimension: string) => `${dimension} no existe para ${valor.hecho}. Opciones: ${dimensionesVisibles(HECHOS_CONSULTABLES[valor.hecho].dimensiones, false).join(", ")}.`;
   for (const dimension of valor.agrupar_por ?? []) if (!validas.has(dimension as never)) contexto.addIssue({ code: "custom", path: ["agrupar_por"], message: noExiste(dimension) });
   for (const dimension of Object.keys(valor.filtros ?? {})) if (!validas.has(dimension as never)) contexto.addIssue({ code: "custom", path: ["filtros", dimension], message: noExiste(dimension) });
+  for (const dimension of DIMENSIONES_DE_FECHA) {
+    const mala = valor.filtros?.[dimension]?.find((dia) => dia !== null && !esFecha(dia));
+    if (mala !== undefined) contexto.addIssue({ code: "custom", path: ["filtros", dimension], message: `«${mala}» no es una fecha que exista. Usa AAAA-MM-DD de Bogotá.` });
+  }
 });
 
 const nombresCanonicos: Record<string, string> = {
@@ -66,9 +73,12 @@ async function resolverFiltros(
     if (!valores) continue;
     if ((FILTROS_DE_SKU as readonly string[]).includes(dimension)) {
       const nombre = dimension as (typeof FILTROS_DE_SKU)[number];
-      const limpios = valores.filter((valor): valor is string => valor !== null);
-      filtrosDeSku[CAMPO_MULTIPLE_DE_FILTRO_DE_SKU[nombre]] = limpios;
-      aplicados.push(...limpios.map((valor) => ({ campo: nombre, id: valor, nombre: valor, origen: "pedido" as const })));
+      // Un SKU que no existe en el programa falla con sus opciones: filtrar a cero daría una cifra falsa (ADR 0119 punto 16).
+      const resolver = nombre === "sku" ? resolverSku : resolverNombreDeSku;
+      const resueltos = await Promise.all(valores.filter((valor): valor is string => valor !== null)
+        .map((valor) => resolver(contexto.db, programa.id, programa.nombre, valor)));
+      filtrosDeSku[CAMPO_MULTIPLE_DE_FILTRO_DE_SKU[nombre]] = resueltos.map((filtro) => filtro.id!);
+      aplicados.push(...resueltos.map((filtro) => ({ ...filtro, campo: nombre })));
     } else if (dimension === "dueno") {
       const resueltos = await Promise.all(valores.filter((v): v is string => v !== null).map((valor) => resolverDueno(contexto.db, programa.id, programa.nombre, valor)));
       filtros.dueno = [...resueltos.map((filtro) => filtro.id), ...(valores.includes(null) ? [null] : [])];
@@ -119,7 +129,7 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
     const rango = periodoPedido.periodo.a;
     const agrupado = (pedido.agrupar_por?.length ?? 0) > 0;
     const ordenables = new Set<string>([...(agrupado ? definicion.dimensiones : definicion.camposDeLista), ...definicion.medidas]);
-    if (pedido.orden && !ordenables.has(pedido.orden.campo)) throw new ErrorDeApp(`No puedes ordenar por "${pedido.orden.campo}". Opciones: ${[...ordenables].join(", ")}`, 422, "orden");
+    if (pedido.orden && !ordenables.has(pedido.orden.campo)) throw new ErrorDeApp(`No puedes ordenar por "${pedido.orden.campo}". Opciones: ${dimensionesVisibles([...ordenables], veEquipo).join(", ")}`, 422, "orden");
     // Agrupado, una dimensión solo existe si se agrupa por ella: ordenar por otra rompía la consulta (528). La moneda del
     // dinero se agrupa siempre (abono y gasto la agregan solos).
     if (agrupado && pedido.orden && pedido.orden.campo !== "moneda" && (definicion.dimensiones as readonly string[]).includes(pedido.orden.campo)
@@ -127,7 +137,7 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
       throw new ErrorDeApp(`Para ordenar por ${pedido.orden.campo}, agrupa por ${pedido.orden.campo}.`, 422, "orden_sin_agrupar");
     }
     const validos = new Set<string>(agrupado ? [...definicion.dimensiones, ...definicion.medidas] : definicion.camposDeLista);
-    for (const campo of pedido.campos ?? []) if (!validos.has(campo)) throw new ErrorDeApp(`No existe el campo "${campo}". Opciones: ${[...validos].join(", ")}`, 422, "campos");
+    for (const campo of pedido.campos ?? []) if (!validos.has(campo)) throw new ErrorDeApp(`No existe el campo "${campo}". Opciones: ${dimensionesVisibles([...validos], veEquipo).join(", ")}`, 422, "campos");
     const opciones = { programId: programa.id, rango, filtros, filtrosDeSku, orden: pedido.orden, pagina: { numero: pedido.pagina, tamano: pedido.tamano_de_pagina } };
     const modulo = definicion.modulo;
     let filasCrudas: Record<string, unknown>[];
