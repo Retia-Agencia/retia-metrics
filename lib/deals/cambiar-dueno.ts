@@ -128,6 +128,7 @@ export async function reclamarAlMoverPorE1(
     ownerUserId: string | null;
     actor: { userId: string; rol: Rol; operaComoCloser: boolean };
     etiqueta: string;
+    origen: OrigenOperativo;
   },
 ): Promise<void> {
   if (entrada.idFlecha !== "E1" || entrada.ownerUserId != null || !trabajaLeads(entrada.actor)) return;
@@ -137,5 +138,6 @@ export async function reclamarAlMoverPorE1(
     ownerNuevo: entrada.actor.userId,
     actorId: entrada.actor.userId,
     etiqueta: entrada.etiqueta,
+    origen: entrada.origen,
   });
 }

@@ -254,7 +254,7 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
     const dealActualizado = await escribirDatos(tx, deal, mov);
 
     if (t.id === "E8" && mov.actor.tipo === "usuario") {
-      await darPorAtendida(tx, dealActualizado, mov.actor.userId);
+      await darPorAtendida(tx, dealActualizado, mov.actor.userId, mov.origen ?? "app");
     }
 
     const hechos = await leerHechos(tx, dealActualizado, mov.motivoId ?? null, t.tipoDeMotivo);
@@ -858,7 +858,7 @@ const HECHOS_VACIOS: HechosDelDeal = {
   motivoId: null,
 };
 
-async function darPorAtendida(tx: Db, deal: FilaDeal, actorUserId: string): Promise<void> {
+async function darPorAtendida(tx: Db, deal: FilaDeal, actorUserId: string, origen: OrigenOperativo): Promise<void> {
   const [call] = await tx
     .select()
     .from(calls)
@@ -883,6 +883,7 @@ async function darPorAtendida(tx: Db, deal: FilaDeal, actorUserId: string): Prom
       nombreTabla: "calls",
       actorId: actorUserId,
       etiqueta: call.emailLead ?? call.id,
+      origen,
     },
     call.id,
     {
@@ -1090,6 +1091,7 @@ export async function revisarMovimiento(
           ownerUserId: deal.ownerUserId,
           actor: mov.actor,
           etiqueta: mov.dealId,
+          origen: mov.origen ?? "app",
         });
       }
       await moverEtapa(tx, { ...mov, a });
