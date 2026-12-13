@@ -20,7 +20,7 @@ import { citaSinCloserConHost, explicarSuelta, sueltaPorAsignar, type Explicacio
 import { puedeColgarSuelta } from "@/lib/calendly/suelta";
 import { normalizarEmail } from "@/lib/ingesta/identidad";
 import { closerHost, emparejarLlamada, type CloserDelPrograma } from "@/lib/calendly/emparejar-llamada";
-import { candidatosPorCorreo, closersConCalendly } from "@/lib/calendly/colgar-llamada";
+import { candidatosPorCorreos, closersConCalendly } from "@/lib/calendly/colgar-llamada";
 import { HORAS_PARA_ALERTAR_CITA_SUELTA } from "@/lib/calendly/reconciliar";
 import type { Rol } from "@/lib/auth/roles";
 import { porMarcarPorCloser as porMarcarPorCloserDe } from "@/lib/deals/resultados-de-llamada";
@@ -457,14 +457,12 @@ export async function llamadasSueltasDelPrograma(
   }
   filas.sort((a, b) => (a.fechaAgenda?.getTime() ?? 0) - (b.fechaAgenda?.getTime() ?? 0));
   // El motivo lo da el MISMO emparejador del webhook, con los datos de hoy (no se guarda: envejecería).
-  const motivos = await Promise.all(
-    filas.map(async (f) => {
-      const correo = normalizarEmail(f.emailLead);
-      const candidatos = correo ? await candidatosPorCorreo(db, programId, correo) : [];
-      const r = emparejarLlamada({ correoInvitado: f.emailLead, correoHost: f.host }, candidatos, closers);
-      return r.tipo === "suelta" ? r.motivo : null;
-    }),
-  );
+  const correos = filas.map((f) => normalizarEmail(f.emailLead));
+  const candidatos = await candidatosPorCorreos(db, programId, correos.filter((c): c is string => c !== null));
+  const motivos = filas.map((f, i) => {
+    const r = emparejarLlamada({ correoInvitado: f.emailLead, correoHost: f.host }, correos[i] ? candidatos : [], closers);
+    return r.tipo === "suelta" ? r.motivo : null;
+  });
   return filas.map((f, i) => {
     const sugeridas = sugerenciasDeSuelta(f.raw, abiertos, telefonosPorLead);
     const nombreInvitado = typeof (f.raw as { nombre?: unknown } | null)?.nombre === "string" ? ((f.raw as { nombre: string }).nombre.trim() || null) : null;

@@ -13,12 +13,13 @@ Código por PR con CI verde; solo docs, directo a main. Ningún test corre en lo
 Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescribe este handoff.
 ```
 
-Para el frente del MCP:
+Para el frente del MCP (onboarding de los empleados al MCP; meta: edge cases probados, sin huecos de lógica ni de eficiencia):
 
 ```
-/implement el MCP tan libre como la base. Lee AGENTS.md, docs/agents/handoff.md, el ticket 538 y el ADR 0119. Mani aprobó el mapa y
-las decisiones el 10-dic: no las reabras. 539, 540, 541, 542, 545, 549 y 550 están en main.
-Sigue el 543, en su rama desde main.
+/implement cerrar el MCP para el onboarding. Lee AGENTS.md, docs/agents/handoff.md (fila "MCP"), el ticket 554 y el ADR 0119.
+No reabras decisiones ya tomadas. Primero los PR abiertos de la fila MCP, en el orden que dice; cada uno con CI verde en su
+último commit antes de mergear, y los que tocan dinero o seguridad con un revisor nuevo antes. Después el grupo F del 554,
+el barrido completo otra vez sobre main y los tickets 544, 546 y 547. Todo cambio se prueba con llamadas reales al MCP local.
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
 
@@ -55,7 +56,7 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
-| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Mapa aprobado por Mani el 10-dic. El 539 está en main (PR #299). El 541 también (PR #300) y sigue abierto por sus dos mediciones. El 540 está en main (PR #301), el 545 también (PR #302) y el 550 también (PR #306, 12-dic), abierto solo por su medición. El 549 también (PR #307, 12-dic), cerrado. El 542 también (PR #309, 12-dic), cerrado, con 0187 a 0189 aplicadas y el tope de bytes en 200 KB. Sigue el 543; después 544, 546, 547, 551 y 552. Se cierra con los 46 casos del 538 |
+| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md), [554](../tasks/554-barrido-del-mcp-antes-del-onboarding.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | En main (13-dic): 551 (#315), 552 Calendly (#312) y MCP y docs (#313), y fechas imposibles del 554-B (#317). Abiertos, en este orden (al 13-dic ninguno en verde y todos salvo #320 en conflicto con main): **#320** lotes del 543 (borrador: CI rojo en dos tests nuevos de `tests/mcp-acciones.test.ts`: el de `seleccion` inserta una vista previa con un `token_id` que no existe en `mcp_tokens`, y el de token de lectura ve `preparar_accion`; después, ronda 2 de revisión con un revisor nuevo; trae el hallazgo 1 del 554); **#319** filtros del 554-D (su `tests/students-descargar-route.test.ts` falla por un `vi.mock` que usa una variable antes de crearla; sin revisión); **#318** enlaces y XSS del 554-C (borrador, falta revisor de seguridad); **#314** deals y abonos del 552 (conflicto con main y un *Must fix*: un closer puede quitar y devolver la marca de cortesía); **#316** comisión al deshacer venta del 554-E (borrador: choca con `tests/comision.test.ts` «salir de venta y volver» y con el guardián N1 de `venta-una-definicion`, hay que decidir el diseño). Pendientes del 554: grupo F (14-16) y `lib/meta-capi/enviar.ts` (purchase de venta deshecha). Bug visto en el 543: deshacer agendado → atendido deja la llamada Realizada. Después 544, 546 y 547 |
 
 ## Con fecha
 
@@ -71,6 +72,13 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 | Diciembre | Mani apaga a mano las pestañas de gestión de las hojas | ticket 082 |
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
 | Enero | Entrega del CRM | |
+
+## Banco de pruebas local del MCP
+
+Postgres local en Docker (`retia-metrics-db-local`, puerto 54329), base `retia_local` migrada a main. Por rama: clonar la base
+(`CREATE DATABASE x TEMPLATE retia_local`), un worktree con `node_modules` copiado con `cp -cR` y un `.env.local` solo local (nunca
+el del repo, que tiene secretos reales). Tokens del MCP por usuario sembrado: crear una fila en `mcp_tokens` con el hash del token.
+`mcp_lectura_login` necesita `ALTER ROLE ... LOGIN PASSWORD` local para `consultar_datos`.
 
 ## Sueltos sin ticket
 

@@ -149,7 +149,8 @@ const COLUMNAS = {
     filas: "dueno",
     lectura: "llamada",
     columnas: {
-      id: deshacer("calls", "id"), dealId: accion("asignar_llamada_suelta", "crear_deal_desde_suelta", "deshacer_evento"),
+      id: deshacer("calls", "id"),
+      dealId: accion("asignar_llamada_suelta", "crear_deal_desde_suelta", "agendar_llamada", "reagendar_llamada", "deshacer_evento"),
       programId: deshacer("calls", "programId"), setterUserId: porHacer(546),
       closerUserId: accion(
         "completar_agendada", "reasignar_deal", "agendar_llamada", "reagendar_llamada", "asignar_llamada_suelta",
@@ -247,8 +248,8 @@ const COLUMNAS = {
     lectura: "deal",
     columnas: {
       id: deshacer("deal_lineas", "id"), dealId: deshacer("deal_lineas", "dealId"), programId: deshacer("deal_lineas", "programId"),
-      skuId: accion("cambiar_sku", "asignar_sku", "asignar_llamada_suelta"), precioListaUsd: deshacer("deal_lineas", "precioListaUsd"),
-      valorVendidoUsd: accion("editar_valor_linea", "asignar_sku", "editar_deal", "mover_etapa", "asignar_llamada_suelta"),
+      skuId: accion("cambiar_sku", "asignar_sku", "asignar_llamada_suelta", "registrar_abono"), precioListaUsd: deshacer("deal_lineas", "precioListaUsd"),
+      valorVendidoUsd: accion("editar_valor_linea", "asignar_sku", "editar_deal", "mover_etapa", "asignar_llamada_suelta", "registrar_abono"),
       comisionPorcentaje: porHacer(546),
       asignadaPor: deshacer("deal_lineas", "asignadaPor"), asignadaEn: deshacer("deal_lineas", "asignadaEn"),
       anuladaEn: accion("anular_linea", "quitar_linea", "cambiar_sku", "deshacer_evento"),

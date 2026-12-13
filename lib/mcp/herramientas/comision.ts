@@ -6,6 +6,7 @@ import { enlaceDeDeal, enlaceDeSeccionHub } from "@/lib/mcp/enlaces";
 import { salidaDeComisionPorLinea } from "@/lib/mcp/salidas/comision";
 import { parsearPeriodoUrl } from "@/lib/periodo";
 import { comisionDeCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
+import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
@@ -14,9 +15,24 @@ import type { Herramienta } from "./tipos";
 const entrada = z.object({
   programa: campoPrograma,
   ...camposDePeriodoMcp,
+  pagina: z.number().int().min(1).max(1_000_000).default(1).describe("Página pedida, desde 1. Pagina las ventas (deals) del periodo; la comisión de cada closer siempre suma todas sus ventas."),
 }).strict();
 
 const usd = (valor: number | null) => ({ valor, moneda: "USD" as const, legible: valor === null ? "—" : monto(valor, "USD") });
+
+/**
+ * Corta las ventas de todos los closers, en el orden en que salen, a la página pedida. Los totales de cada closer
+ * se calculan antes, sobre todas sus ventas; aquí solo se recorta `deals`.
+ */
+export function cortarVentasPorPagina<T extends { deals: readonly unknown[] }>(closers: readonly T[], pagina: number, tamano: number): T[] {
+  const inicio = (pagina - 1) * tamano;
+  let antes = 0;
+  return closers.map((closer) => {
+    const desde = antes;
+    antes += closer.deals.length;
+    return { ...closer, deals: closer.deals.slice(Math.max(0, inicio - desde), Math.max(0, inicio + tamano - desde)) };
+  });
+}
 
 /**
  * Comisión por línea: la misma lectura que Hub › Dinero › Comisión por closer (`lineasDeComisionPorCloser`), con
@@ -30,7 +46,7 @@ export const comisionPorLineaMcp: Herramienta<typeof entrada> = {
     "Úsala cuando gerencia quiera auditar la comisión de los closers de un programa en un periodo: cuánto suma cada closer y " +
     "qué línea de cada venta la sostiene (SKU, ciclo, valor vendido en USD, porcentaje, comisión y abonos propios). " +
     "Marca las líneas que pagan comisión sin un abono propio porque su deal ya tiene otro abono: ahí se cuela un SKU olvidado " +
-    "o que nunca se vendió. La suma de cada closer es la misma de Mi espacio. No cambia nada ni mezcla programas.",
+    "o que nunca se vendió. La suma de cada closer es la misma de Mi espacio. Las ventas vienen paginadas, hasta 50 por página. No cambia nada ni mezcla programas.",
   entrada,
   salida: salidaDeComisionPorLinea,
   puede: (contexto) => auditaComision(contexto.rol),
@@ -44,10 +60,15 @@ export const comisionPorLineaMcp: Herramienta<typeof entrada> = {
     const rango = vista.periodo.a;
     const closers = await lineasDeComisionPorCloser({ programId: programa.id, rango, cohorteId: vista.filtroDeCohorte.cohorteId }, contexto.db);
     const enlace = enlaceDeSeccionHub(programa.slug, "dinero");
-    const estructurado = {
+    const totalDeVentas = closers.reduce((total, closer) => total + closer.deals.length, 0);
+    const haySiguiente = pedido.pagina * TAMANO_PAGINA < totalDeVentas;
+    const completo = {
       programa: { nombre: programa.nombre, slug: programa.slug },
       enlace,
       periodo: { desde: rango.desde, hasta: rango.hasta },
+      total_de_ventas: totalDeVentas,
+      pagina: pedido.pagina,
+      hay_otra_pagina: haySiguiente,
       closers: closers.map((closer) => {
         const suma = comisionDeCloser(closer);
         return {
@@ -75,12 +96,14 @@ export const comisionPorLineaMcp: Herramienta<typeof entrada> = {
         };
       }),
     };
+    const estructurado = { ...completo, closers: cortarVentasPorPagina(completo.closers, pedido.pagina, TAMANO_PAGINA) };
     const resumen = estructurado.closers.map((closer) =>
       `${closer.closer ?? "Sin dueño"}: ${closer.comision.legible} · ventas sin comisión calculada: ${num(closer.ventas_sin_comision)} · líneas sin abono propio: ${num(closer.lineas_sin_abono_propio)}`);
     return {
       texto: [
         `Programa: ${programa.nombre}`,
         `Periodo: ${rango.desde} a ${rango.hasta} (Bogotá)`,
+        `${num(totalDeVentas)} ventas; página ${num(pedido.pagina)} de hasta ${num(TAMANO_PAGINA)}. ${haySiguiente ? `Hay otra página; pide pagina ${pedido.pagina + 1}.` : "No hay otra página."} La comisión de cada closer suma todas sus ventas.`,
         ...(resumen.length ? resumen : ["Sin ventas en el periodo."]),
         enlace,
       ].join("\n"),
