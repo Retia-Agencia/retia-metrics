@@ -171,6 +171,20 @@ describe("consultar_hechos", () => {
     }
   });
 
+  // Falla si un orden o unos campos que no existen le listan a pauta «dueno» o «registrado_por» entre las opciones (552).
+  it("el rechazo de un orden o unos campos mal escritos lista solo lo que el rol puede usar", async () => {
+    const pedir = (rol: ContextoMcp["rol"], userId: string, extra: Record<string, unknown>) => ejecutarHerramienta(consultarHechosMcp,
+      contexto(userId, rol), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "abono", ...periodo, ...extra }));
+    const malEscritos = [{ orden: { campo: "zzz", sentido: "asc" } }, { campos: ["zzz"] }];
+    for (const extra of malEscritos) {
+      const deGerencia = await pedir("gerente", gerenteId, extra).catch((error: Error) => error.message);
+      expect(deGerencia).toMatch(/\bdueno\b.*\bregistrado_por\b|\bregistrado_por\b.*\bdueno\b/);
+      const dePauta = await pedir("paid_trafficker", paidId, extra).catch((error: Error) => error.message);
+      expect(dePauta).toMatch(/Opciones: .*\bmoneda\b/);
+      expect(dePauta).not.toMatch(/\bdueno\b|\bregistrado_por\b/);
+    }
+  });
+
   it("la proyección de paid trafficker quita siempre las dimensiones del equipo", async () => {
     const pedidos = [
       { programa: slug, hecho: "abono" as const, ...periodo },

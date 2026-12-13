@@ -129,7 +129,7 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
     const rango = periodoPedido.periodo.a;
     const agrupado = (pedido.agrupar_por?.length ?? 0) > 0;
     const ordenables = new Set<string>([...(agrupado ? definicion.dimensiones : definicion.camposDeLista), ...definicion.medidas]);
-    if (pedido.orden && !ordenables.has(pedido.orden.campo)) throw new ErrorDeApp(`No puedes ordenar por "${pedido.orden.campo}". Opciones: ${[...ordenables].join(", ")}`, 422, "orden");
+    if (pedido.orden && !ordenables.has(pedido.orden.campo)) throw new ErrorDeApp(`No puedes ordenar por "${pedido.orden.campo}". Opciones: ${dimensionesVisibles([...ordenables], veEquipo).join(", ")}`, 422, "orden");
     // Agrupado, una dimensión solo existe si se agrupa por ella: ordenar por otra rompía la consulta (528). La moneda del
     // dinero se agrupa siempre (abono y gasto la agregan solos).
     if (agrupado && pedido.orden && pedido.orden.campo !== "moneda" && (definicion.dimensiones as readonly string[]).includes(pedido.orden.campo)
@@ -137,7 +137,7 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
       throw new ErrorDeApp(`Para ordenar por ${pedido.orden.campo}, agrupa por ${pedido.orden.campo}.`, 422, "orden_sin_agrupar");
     }
     const validos = new Set<string>(agrupado ? [...definicion.dimensiones, ...definicion.medidas] : definicion.camposDeLista);
-    for (const campo of pedido.campos ?? []) if (!validos.has(campo)) throw new ErrorDeApp(`No existe el campo "${campo}". Opciones: ${[...validos].join(", ")}`, 422, "campos");
+    for (const campo of pedido.campos ?? []) if (!validos.has(campo)) throw new ErrorDeApp(`No existe el campo "${campo}". Opciones: ${dimensionesVisibles([...validos], veEquipo).join(", ")}`, 422, "campos");
     const opciones = { programId: programa.id, rango, filtros, filtrosDeSku, orden: pedido.orden, pagina: { numero: pedido.pagina, tamano: pedido.tamano_de_pagina } };
     const modulo = definicion.modulo;
     let filasCrudas: Record<string, unknown>[];
