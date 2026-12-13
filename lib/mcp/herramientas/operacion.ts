@@ -104,21 +104,23 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
   nombre: "buscar_leads",
   titulo: "Buscar personas",
   descripcion:
-    "Úsala cuando necesites encontrar a una persona dentro de un programa por nombre, correo, teléfono o cédula. Aplica los mismos filtros de Leads: deal, calidad, abandono, duplicado, fecha y orden. " +
-    "El texto requiere al menos dos caracteres y no se guarda en la bitácora. Devuelve hasta 50 filas y dice si hay otra página; cada fila incluye el enlace a la ficha.",
+    "Úsala cuando necesites encontrar a una persona dentro de un programa por nombre, correo, teléfono o cédula, o listar la base del programa como la pantalla Leads. Aplica los mismos filtros de Leads: deal, calidad, abandono, duplicado, fecha y orden. " +
+    "Sin texto lista la base con los demás filtros (por ejemplo, los leads de esta semana sin deal). El texto, cuando viene, requiere al menos dos caracteres y no se guarda en la bitácora. Devuelve hasta 50 filas y dice si hay otra página; cada fila incluye el enlace a la ficha.",
   entrada: entradaBuscar,
   salida: salidaDeBuscarLeads,
   puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const visible = await programaOperativoMcp(contexto, entrada.programa);
-    const { filtro } = filtrosDeLeads(entrada, entrada.pagina - 1);
+    const { filtro, filtroDeFecha } = filtrosDeLeads(entrada, entrada.pagina - 1);
     const resultado = await leadsDelPrograma(contexto.db, visible.id, { ...filtro, porPagina: TAMANO_PAGINA });
     const haySiguiente = entrada.pagina * TAMANO_PAGINA < resultado.total;
     const estructurado = aSalidaDeBuscarLeads(resultado, { nombre: visible.nombre, slug: visible.slug }, entrada.pagina, haySiguiente, (id) => enlaceDeLead(visible.slug, id));
     return {
       texto: [
         `${num(resultado.total)} leads encontrados.`,
+        // El aviso que la pantalla muestra cuando el periodo pedido no aplica a una lista y cae a otro.
+        ...(filtroDeFecha?.periodo.aviso ? [`Aviso: ${filtroDeFecha.periodo.aviso}`] : []),
         `Página ${num(entrada.pagina)}: ${num(resultado.filas.length)} filas. ${haySiguiente ? `Hay otra página; pide pagina ${entrada.pagina + 1}.` : "No hay otra página."}`,
         ...estructurado.filas.map((fila) => `- ${fila.nombre ?? fila.email} · ${fila.email} · ${fila.enlace_de_la_persona}`),
       ].join("\n"),
@@ -260,7 +262,7 @@ const salidaOpciones = z.object({ programa: z.object({ nombre: z.string().descri
 export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
   nombre: "opciones_de_filtros",
   titulo: "Opciones de filtros",
-  descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos. No consulta resultados ni modifica datos.",
+  descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos. Con de tablero también da los ids de motivos, plataformas y SKU que piden las acciones (motivo_id, plataforma_id, sku_id). No consulta resultados ni modifica datos.",
   entrada: entradaOpciones,
   salida: salidaOpciones,
   puede: (contexto) => abreOperacionMcp(contexto) || veTableroDelPrograma(contexto.rol),
