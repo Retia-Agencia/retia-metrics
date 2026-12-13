@@ -14,6 +14,7 @@ import type { OpcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
 import { marcarConfirmacionMasivaAccion } from "@/app/(app)/p/[programa]/calls/acciones";
 import { useAccion } from "@/components/deals/ficha/uso-accion";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
  * Las llamadas del programa (ticket 074; segunda pasada, ticket 176): la fila abre el
@@ -169,8 +170,8 @@ function FilaLlamada({
           </span>
           </button>
           <div className="relative z-10 flex flex-wrap gap-x-4 text-xs">
-            {llamada.linkCalendly ? <a className="text-marca-texto underline-offset-2 hover:underline" href={llamada.linkCalendly} target="_blank" rel="noreferrer">Cita en Calendly</a> : null}
-            {llamada.linkGrain ? <a className="text-marca-texto underline-offset-2 hover:underline" href={llamada.linkGrain} target="_blank" rel="noreferrer">Grabación</a> : null}
+            {llamada.linkCalendly ? <a className="text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(llamada.linkCalendly)} target="_blank" rel="noreferrer">Cita en Calendly</a> : null}
+            {llamada.linkGrain ? <a className="text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(llamada.linkGrain)} target="_blank" rel="noreferrer">Grabación</a> : null}
           </div>
           {llamada.notas ? <p className="whitespace-pre-wrap text-sm text-muted-foreground">{llamada.notas}</p> : null}
         </div>

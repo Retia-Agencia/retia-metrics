@@ -29,6 +29,7 @@ import type { ExplicacionDeSuelta } from "@/lib/calendly/suelta";
 import type { DetalleDeLlamada as Detalle } from "@/lib/queries/detalle-llamada";
 import type { OpcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { AccionesDeLlamada } from "@/components/deals/ficha/acciones-de-llamada";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 export function DetalleDeLlamada({
   programaSlug,
@@ -194,12 +195,12 @@ function Contenido({ detalle, esActiva, explicacionDeSuelta }: {
 
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         {detalle.linkCalendly ? (
-          <a className="text-marca-texto underline-offset-2 hover:underline" href={detalle.linkCalendly} target="_blank" rel="noreferrer">
+          <a className="text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(detalle.linkCalendly)} target="_blank" rel="noreferrer">
             {etiquetaDelEnlace(detalle.linkCalendly)}
           </a>
         ) : null}
         {detalle.linkGrain ? (
-          <a className="text-marca-texto underline-offset-2 hover:underline" href={detalle.linkGrain} target="_blank" rel="noreferrer">Grain</a>
+          <a className="text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(detalle.linkGrain)} target="_blank" rel="noreferrer">Grain</a>
         ) : null}
       </div>
 

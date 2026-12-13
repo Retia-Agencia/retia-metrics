@@ -20,6 +20,7 @@ import { esCitaManual, etiquetaDelEnlace } from "@/lib/deals/estado-de-llamada";
 import { TONO_DE_PENDIENTE } from "./etapa-tono";
 import type { TarjetaDeal } from "@/lib/queries/kanban";
 import { PREGUNTA_DE_ETAPA, respuestasDe, sinRespuestasDeAbono, type Respuesta } from "./pregunta-de-etapa";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
  * Una tarjeta de deal en el Kanban (ticket 069). Muestra el lead, el dueño, el
@@ -165,7 +166,7 @@ export function TarjetaDealCard({
           {llamada.linkCalendly ? (
             <a
               className="relative z-10 text-marca-texto underline-offset-2 hover:underline"
-              href={llamada.linkCalendly}
+              href={hrefSeguro(llamada.linkCalendly)}
               target="_blank"
               rel="noreferrer"
             >
