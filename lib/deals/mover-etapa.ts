@@ -311,7 +311,7 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
     if (escritas.length === 0) {
       throw new ErrorDeApp("El deal cambió de etapa mientras tanto. Vuelve a cargarlo.", 409);
     }
-    if ((ETAPAS_VENDIDAS as readonly EtapaDeal[]).includes(mov.a)) {
+    if (esEtapaVendida(mov.a) || esEtapaVendida(de)) {
       await congelarComisionDeLineas(tx, deal.id, {
         actorId: mov.actor.tipo === "usuario" ? mov.actor.userId : null,
         etiqueta: deal.id,

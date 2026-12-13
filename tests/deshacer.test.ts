@@ -22,6 +22,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { fecha, fechaHoraEnBogota, monto } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
 import { saldosDeDeals } from "@/lib/queries/saldo";
+import { comisionesDeDeals } from "@/lib/queries/comision";
 import { REGISTRO } from "@/lib/deshacer/registro";
 import { leerHechos, moverEtapa } from "@/lib/deals/mover-etapa";
 import { cambiarDuenoDeal } from "@/lib/deals/cambiar-dueno";
@@ -578,6 +579,7 @@ describe("deshacer una anulación", () => {
     return {
       etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn,
       saldo: (await saldosDeDeals(db, [dealId])).get(dealId),
+      comision: (await comisionesDeDeals(db, [dealId])).get(dealId),
       ventas: await ventasConDiaEn(db, RANGO),
       entroACaja: await cajaRecaudada({ programId, rango: RANGO }, db),
       vigentes: {
@@ -767,6 +769,26 @@ describe("deshacer una anulación", () => {
     await recuperar(pedido);
     expect(await loQueCuenta(pedido.dealId)).toEqual(antes);
     expect((await movimientos(pedido.dealId)).filter((fila) => !previos.includes(fila.id) && fila.reversionId == null)).toEqual([]);
+  });
+
+  // Falla si deshacer el pago que abrió la venta deja congelado el % de comisión (el pago real siguiente cobraría el % de
+  // otro día), o si recuperar esa anulación congela el % de hoy del SKU en vez del de la venta y cambia la comisión del closer.
+  it("deshacer el pago que abrió la venta suelta el % de comisión y recuperarlo devuelve el de la venta", async () => {
+    const { dealId, lineaId, pagar } = await venta([]);
+    const comision = async () => {
+      const { vigentes, comision: total } = await loQueCuenta(dealId);
+      return { lineas: vigentes.lineas, total };
+    };
+    const antes = await comision();
+    const abonoId = await pagar("300");
+    const vendida = await comision();
+    await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: await evento("abonos", abonoId, "dealId") } });
+    expect(await comision()).toEqual(antes);
+
+    const [{ skuId }] = await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId));
+    await db.update(skus).set({ comisionPorcentaje: "25" }).where(eq(skus.id, skuId));
+    await recuperar({ dealId, registroId: abonoId });
+    expect(await comision()).toEqual(vendida);
   });
 
   // Falla si un sobrepago que ya existía antes de anular se lee como que otro pago ocupó el lugar, y el segundo no vuelve.

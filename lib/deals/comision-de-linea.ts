@@ -4,6 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { esEtapaVendida } from "./etapas";
 import { esLineaVendida } from "./linea-vendida";
 
 export interface ActorDeComisionDeLinea {
@@ -13,7 +14,10 @@ export interface ActorDeComisionDeLinea {
   reversionId?: string;
 }
 
-/** Congela en cada línea vendida el porcentaje vigente de su SKU. */
+/**
+ * Congela en cada línea vendida el porcentaje vigente de su SKU. Si el deal dejó de ser una venta (sin abonos vigentes y
+ * fuera de una etapa vendida), lo suelta: esa venta no existió y el pago real siguiente congela el % de ese día.
+ */
 export async function congelarComisionDeLineas(
   tx: Db,
   dealId: string,
@@ -38,7 +42,16 @@ export async function congelarComisionDeLineas(
     .orderBy(asc(dealLineas.asignadaEn), asc(dealLineas.id));
 
   const abonosVigentesDelDeal = filas.reduce((total, fila) => total + Number(fila.abonosVigentes), 0);
+  const dejoDeSerVenta = abonosVigentesDelDeal === 0 && !esEtapaVendida(deal.etapa);
+  const rastro = {
+    db: tx, tabla: dealLineas, nombreTabla: "deal_lineas" as const, actorId: actor.actorId,
+    etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId,
+  };
   for (const fila of filas) {
+    if (dejoDeSerVenta) {
+      if (fila.congelado !== null) await editarConRastro(rastro, fila.lineaId, { comisionPorcentaje: null });
+      continue;
+    }
     if (fila.congelado !== null || fila.porcentajeDelSku === null || !esLineaVendida({
       etapa: deal.etapa,
       cortesia: deal.cortesia,
@@ -46,13 +59,6 @@ export async function congelarComisionDeLineas(
       abonosVigentes: Number(fila.abonosVigentes),
       abonosVigentesDelDeal,
     })) continue;
-    await editarConRastro(
-      {
-        db: tx, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: actor.actorId,
-        etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId,
-      },
-      fila.lineaId,
-      { comisionPorcentaje: fila.porcentajeDelSku },
-    );
+    await editarConRastro(rastro, fila.lineaId, { comisionPorcentaje: fila.porcentajeDelSku });
   }
 }

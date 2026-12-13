@@ -3,7 +3,7 @@ import { dejarRastroDeRepetido } from "@/lib/abonos/comprobante-repetido";
 import { aplicarEventoDeCalendly } from "@/lib/calendly/eventos-de-cita";
 import { uuidDeHuella } from "@/lib/calendly/huella";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
-import { calls, changeLog, dealEtapaHistorial, deals } from "@/lib/db/schema";
+import { calls, changeLog, dealEtapaHistorial, dealLineas, deals } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { congelarComisionDeLineas } from "@/lib/deals/comision-de-linea";
 import { pasarCitasPendientes } from "@/lib/deals/cambiar-dueno";
@@ -198,6 +198,11 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
     }
     if (deal.etapa === "ganado_completo" && (await estadoDePagoPorLineas(tx, deal.id)).destino === "ganado_parcial") {
       await exigirSinOtroDealAbierto(tx, deal, "esto lo devolvería a Ganado Pago Parcial y quedarían dos abiertos.");
+    }
+    // El % que la anulación soltó vuelve con su venta, antes de que el movimiento de etapa congele el % de hoy del SKU.
+    for (const soltado of eventos.grupos.flat().filter((fila) => fila.tabla === "deal_lineas" && fila.campo === "comisionPorcentaje"
+      && fila.valorNuevo === null && fila.detectadoEn.getTime() === grupo[0].detectadoEn.getTime())) {
+      await editarConRastro({ ...actor, db: tx, tabla: dealLineas, nombreTabla: "deal_lineas" }, soltado.registroId!, { comisionPorcentaje: soltado.valorAnterior });
     }
     await recalcularEtapaTrasAnularAbono(tx, deal, actor);
     // Una línea que no estaba vendida cuando se anuló puede volver a un deal que ya lo está.

@@ -13,6 +13,7 @@ import {
   usuariosWhatsapp,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { ETAPAS_VENDIDAS } from "@/lib/deals/etapas";
 import { rutaDePrograma } from "@/lib/nav";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
@@ -76,7 +77,8 @@ export async function estudiantesNuevosPendientes(
       .innerJoin(leads, eq(leads.id, deals.leadId))
       .innerJoin(programs, eq(programs.id, avisosEstudianteNuevo.programId))
       .leftJoin(cohorts, and(eq(cohorts.id, deals.cohortId), eq(cohorts.programId, deals.programId)))
-      .where(and(gte(avisosEstudianteNuevo.creadoEn, desde), vigente(deals)))
+      // Una venta deshecha deja su aviso escrito (uno por deal, para siempre): mientras no sea venta, no se entrega.
+      .where(and(gte(avisosEstudianteNuevo.creadoEn, desde), vigente(deals), inArray(deals.etapa, ETAPAS_VENDIDAS)))
       .orderBy(asc(avisosEstudianteNuevo.creadoEn), asc(avisosEstudianteNuevo.id)),
     destinatariosElegibles(db),
   ]);
