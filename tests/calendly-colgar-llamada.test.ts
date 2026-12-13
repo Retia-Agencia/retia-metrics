@@ -286,6 +286,15 @@ describe("registrarLlamadaDeCalendly: colgada", () => {
     expect(segunda).toEqual({ tipo: "repetida", callId: (primera as { callId: string }).callId });
     expect(await db.select().from(calls)).toHaveLength(1);
   });
+
+  it("Calendly reenvía una cita ya colgada de un deal anulado: no falla y no toca el deal", async () => {
+    // Falla si el reenvío lanza al buscar el deal vigente: Calendly reintenta el webhook sin parar.
+    const c = cita();
+    const primera = await registrarLlamadaDeCalendly(db, programId, c);
+    await db.update(deals).set({ anuladoEn: new Date(), anuladoPor: gerente, motivoAnulacion: "error" });
+    const segunda = await registrarLlamadaDeCalendly(db, programId, c);
+    expect(segunda).toEqual({ tipo: "repetida", callId: (primera as { callId: string }).callId });
+  });
 });
 
 describe("registrarLlamadaDeCalendly: suelta", () => {
