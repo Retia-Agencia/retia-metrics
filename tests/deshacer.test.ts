@@ -1063,6 +1063,22 @@ describe("deshacer una anulación", () => {
     expect(await db.select().from(reversiones)).toEqual(deshechos);
   });
 
+  // Falla si recuperar la línea de una cortesía devuelve la marca a un deal que se perdió o pasó a A futuro mientras tanto
+  // (quedaría fuera de Completo con la marca, el bug del punto 10), o si responde con el 422 crudo del motor (ticket 552).
+  it.each(["perdida", "a_futuro"] as const)("la línea de una cortesía vuelve sin la marca si el deal pasó por %s", async (tipo) => {
+    const { dealId, lineaId: registroId } = await venta([]);
+    await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
+    await anularSuLinea(dealId, registroId);
+    const [motivo] = await db.insert(motivos).values({ nombre: `Motivo ${tipo}`, tipo }).returning();
+    const destino = tipo === "perdida" ? "cierre_perdido" : "a_futuro";
+    await moverEtapa(db, { dealId, a: destino, actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
+
+    await recuperar({ dealId, registroId });
+
+    expect(await filaDeDeal(dealId)).toMatchObject({ etapa: destino, cortesia: false });
+    expect((await loQueCuenta(dealId)).vigentes.lineas).toHaveLength(1);
+  });
+
   // Falla si una anulación vieja, sin marca de operación, revive por la hora algo que pudo anular otra acción o calla que eso
   // queda por fuera, o si un registro sin alta en la bitácora no se puede recuperar.
   it("una anulación vieja devuelve solo lo pedido y dice qué falta", async () => {
