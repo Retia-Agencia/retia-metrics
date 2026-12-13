@@ -110,7 +110,6 @@ Lo que sorprende al mantenerlas:
   si no se puede, la misma razón que daría al confirmar.
 - **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
-<<<<<<< HEAD
 - **Toda acción con lote lo recibe en `preparar_accion`, sin reescribirse** (ADR 0119 puntos 10, 12 y 13). Exactamente uno de:
   `argumentos` (un objetivo), `lote` (una lista de argumentos) o `seleccion` (un SELECT y los argumentos comunes). Ejemplos:
   `{ "accion": "reclamar_deal", "lote": [{ "deal_id": "…" }, { "deal_id": "…" }] }` y
@@ -139,13 +138,11 @@ Lo que sorprende al mantenerlas:
     informa con qué y cuándo, y no se aplica. Los campos que el sistema escribe de paso no cuentan.
     Las vistas previas se purgan 7 días después de vencer. `capacidades` dice de cada acción si va en lote y hasta cuántas filas.
   - Con el lote, el reclamo por CSV y la confirmación masiva de citas quedan cubiertos por `reclamar_deal` y `marcar_confirmacion`.
-=======
 - **Un SKU que no existe en el programa falla con sus opciones** en `resumen_del_hub`, `consultar_metrica` y `consultar_hechos`
   (`resolverNombreDeSku` y `resolverSku` en `lib/queries/resolver-filtros.ts`): filtrar a cero daría una cifra falsa.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.
->>>>>>> origin/main
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se
   adjunta el archivo y se revisa antes de mover el deal. La regla de la app no cambia.
 
