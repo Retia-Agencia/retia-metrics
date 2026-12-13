@@ -20,7 +20,8 @@ import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, quitoLaCortesia, sigueEnPie, tablaDe, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
 import {
-  abonosIguales, citaPorVenirDelDeal, comprobantesRepetidos, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono, nombrarCita,
+  abonosIguales, citaPorVenirDelDeal, comprobantesRepetidos, exigirEnvioDeOrigenLibre, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono,
+  nombrarCita,
   type AbonoNombrado, type ComprobanteRepetido,
 } from "./lugar-ocupado";
 
@@ -263,6 +264,7 @@ export async function recuperarAnulacion(
   if (tabla === "deals" && ocupaElCupo(deal.etapa)) {
     await exigirSinOtroDealAbierto(tx, deal, "si este vuelve, quedarían dos abiertos.");
   }
+  if (tabla === "deals") await exigirEnvioDeOrigenLibre(tx, deal);
   await exigirSaldoLibre(tx, eventos, grupo);
   await exigirLugarDeLasLlamadas(tx, deal, llamadas, reservas);
   const repetidos = await comprobantesRepetidos(tx, eventos, grupo);

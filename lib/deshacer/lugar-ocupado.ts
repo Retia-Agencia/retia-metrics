@@ -1,10 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { exigirComprobanteSinRepetir } from "@/lib/abonos/comprobante-repetido";
-import { calls } from "@/lib/db/schema";
+import { calls, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ocupaElCupo } from "@/lib/deals/deal-abierto";
 import { llamadaYaPudoOcurrir } from "@/lib/deals/estado-de-llamada";
-import { aceptaAbono, type EtapaDeal } from "@/lib/deals/etapas";
+import { aceptaAbono, NOMBRE_DE_ETAPA, type EtapaDeal } from "@/lib/deals/etapas";
 import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { ErrorDeApp } from "@/lib/errors";
 import { fecha, fechaHoraEnBogota, monto } from "@/lib/format";
@@ -86,6 +86,23 @@ export const citaPorVenirDelDeal = async (tx: Db, dealId: string, reservas: Rese
 function comoLiberarLaCita(etapa: EtapaDeal): string {
   if (ocupaElCupo(etapa)) return " Si la hora que vale es la de esta, reagenda esa.";
   return etapa === "ganado_completo" ? " Si la que vale es esta, marca esa como cancelada primero." : "";
+}
+
+/** Conflicto que las pantallas convierten en un enlace al deal que tiene el envío. */
+export class EnvioDeOrigenOcupado extends ErrorDeApp {
+  constructor(readonly dealId: string, quien: string, etapa: EtapaDeal) {
+    super(`El envío que abrió este deal ya es el origen de otro deal vigente (de ${quien}, en ${NOMBRE_DE_ETAPA[etapa]}): un envío abre un solo deal. Anula ese deal primero si el que vale es este.`, 409);
+  }
+}
+
+/** Un envío abre un solo deal vigente: si mientras este estaba anulado su envío pasó a otro (al separar un correo), no vuelve. */
+export async function exigirEnvioDeOrigenLibre(tx: Db, deal: EventosDelDeal["deal"]): Promise<void> {
+  if (!deal.submissionOrigenId) return;
+  const [otro] = await tx.select({ id: deals.id, etapa: deals.etapa, nombre: leads.nombre, correo: leads.emailNormalizado })
+    .from(deals).innerJoin(leads, eq(leads.id, deals.leadId))
+    .where(and(eq(deals.submissionOrigenId, deal.submissionOrigenId), ne(deals.id, deal.id), vigente(deals)))
+    .limit(1);
+  if (otro) throw new EnvioDeOrigenOcupado(otro.id, otro.nombre ?? otro.correo, otro.etapa);
 }
 
 export async function exigirLugarDeLasLlamadas(tx: Db, deal: EventosDelDeal["deal"], vuelven: readonly Llamada[], reservas: ReservasDeCitas): Promise<void> {
