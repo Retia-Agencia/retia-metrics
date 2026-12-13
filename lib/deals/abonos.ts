@@ -21,7 +21,7 @@ import { marcarListo, type ArchivoVerificado } from "@/lib/archivos";
 import { exigirSinOtroDealAbierto } from "./deal-abierto";
 import { recalcularEtapaTrasAnularAbono } from "./etapa-por-abonos";
 import { asegurarLineaConCupo, estadoDePagoPorLineas, lineasConCupoVigentes, lineaVigente, recalcularDealPorLineas } from "./lineas";
-import { congelarComisionDeLineas } from "./comision-de-linea";
+import { congelarComisionDeLineas, soltarComisionDeLineas } from "./comision-de-linea";
 
 /**
  * Registrar y anular un abono, y los movimientos que el SISTEMA hace por el dinero
@@ -649,6 +649,9 @@ export async function anularAbono(
         return { etapa: deal.etapa, movioElDeal: false };
       }
       const etapa = await recalcularEtapaTrasAnularAbono(tx, deal, contexto);
+      await soltarComisionDeLineas(tx, deal.id, {
+        actorId: actor.userId, etiqueta: emailLead, origen: contexto.origen, reversionId: contexto.reversionId,
+      });
       return { etapa, movioElDeal: etapa !== deal.etapa };
     });
   });

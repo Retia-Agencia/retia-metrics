@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { abonos, dealLineas, deals, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
@@ -14,10 +14,7 @@ export interface ActorDeComisionDeLinea {
   reversionId?: string;
 }
 
-/**
- * Congela en cada línea vendida el porcentaje vigente de su SKU. Si el deal dejó de ser una venta (sin abonos vigentes y
- * fuera de una etapa vendida), lo suelta: esa venta no existió y el pago real siguiente congela el % de ese día.
- */
+/** Congela en cada línea vendida el porcentaje vigente de su SKU. */
 export async function congelarComisionDeLineas(
   tx: Db,
   dealId: string,
@@ -42,16 +39,7 @@ export async function congelarComisionDeLineas(
     .orderBy(asc(dealLineas.asignadaEn), asc(dealLineas.id));
 
   const abonosVigentesDelDeal = filas.reduce((total, fila) => total + Number(fila.abonosVigentes), 0);
-  const dejoDeSerVenta = abonosVigentesDelDeal === 0 && !esEtapaVendida(deal.etapa);
-  const rastro = {
-    db: tx, tabla: dealLineas, nombreTabla: "deal_lineas" as const, actorId: actor.actorId,
-    etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId,
-  };
   for (const fila of filas) {
-    if (dejoDeSerVenta) {
-      if (fila.congelado !== null) await editarConRastro(rastro, fila.lineaId, { comisionPorcentaje: null });
-      continue;
-    }
     if (fila.congelado !== null || fila.porcentajeDelSku === null || !esLineaVendida({
       etapa: deal.etapa,
       cortesia: deal.cortesia,
@@ -59,6 +47,38 @@ export async function congelarComisionDeLineas(
       abonosVigentes: Number(fila.abonosVigentes),
       abonosVigentesDelDeal,
     })) continue;
-    await editarConRastro(rastro, fila.lineaId, { comisionPorcentaje: fila.porcentajeDelSku });
+    await editarConRastro(
+      {
+        db: tx, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: actor.actorId,
+        etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId,
+      },
+      fila.lineaId,
+      { comisionPorcentaje: fila.porcentajeDelSku },
+    );
+  }
+}
+
+/**
+ * Suelta el % congelado cuando anular un abono deja al deal sin venta (sin abonos vigentes y fuera de Abonado o Completo):
+ * esa venta no existió y el pago real siguiente congela el % de ese día. Solo lo llama la anulación del abono: un deal que
+ * sale de la venta por un movimiento de etapa y vuelve conserva su % (ADR 0137, enmienda del 20-nov).
+ */
+export async function soltarComisionDeLineas(tx: Db, dealId: string, actor: ActorDeComisionDeLinea): Promise<void> {
+  const [deal] = await tx.select({ etapa: deals.etapa }).from(deals).where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
+  if (!deal || esEtapaVendida(deal.etapa)) return;
+  const [pagos] = await tx.select({ total: sql<number>`count(*)::int` }).from(abonos).where(and(eq(abonos.dealId, dealId), vigente(abonos)));
+  if (Number(pagos?.total ?? 0) > 0) return;
+  const congeladas = await tx.select({ id: dealLineas.id }).from(dealLineas)
+    .where(and(eq(dealLineas.dealId, dealId), vigente(dealLineas), isNotNull(dealLineas.comisionPorcentaje)))
+    .orderBy(asc(dealLineas.asignadaEn), asc(dealLineas.id));
+  for (const { id } of congeladas) {
+    await editarConRastro(
+      {
+        db: tx, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: actor.actorId,
+        etiqueta: actor.etiqueta, origen: actor.origen ?? "app", reversionId: actor.reversionId,
+      },
+      id,
+      { comisionPorcentaje: null },
+    );
   }
 }

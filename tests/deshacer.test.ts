@@ -789,6 +789,16 @@ describe("deshacer una anulación", () => {
     await db.update(skus).set({ comisionPorcentaje: "25" }).where(eq(skus.id, skuId));
     await recuperar({ dealId, registroId: abonoId });
     expect(await comision()).toEqual(vendida);
+
+    // Con dos pagos el % lo suelta la anulación del segundo: recuperar primero el otro también devuelve el de la venta.
+    const dos = await venta(["300", "200"]);
+    const vendidaDos = (await loQueCuenta(dos.dealId)).comision;
+    for (const pago of dos.abonoIds) {
+      await deshacerEvento(db, actor(autor), { dealId: dos.dealId, evento: { tipo: "cambio", changeLogId: await evento("abonos", pago, "dealId") } });
+    }
+    await db.update(skus).set({ comisionPorcentaje: "30" }).where(eq(skus.id, skuId));
+    await recuperar({ dealId: dos.dealId, registroId: dos.abonoIds[0] });
+    expect((await loQueCuenta(dos.dealId)).comision).toEqual(vendidaDos);
   });
 
   // Falla si un sobrepago que ya existía antes de anular se lee como que otro pago ocupó el lugar, y el segundo no vuelve.

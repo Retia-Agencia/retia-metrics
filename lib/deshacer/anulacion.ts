@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { dejarRastroDeRepetido } from "@/lib/abonos/comprobante-repetido";
 import { aplicarEventoDeCalendly } from "@/lib/calendly/eventos-de-cita";
 import { uuidDeHuella } from "@/lib/calendly/huella";
@@ -17,7 +17,7 @@ import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { ErrorDeApp } from "@/lib/errors";
 import { monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
-import { incluyendoAnulados } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, sigueEnPie, tablaDe, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
 import {
   abonosIguales, citaPorVenirDelDeal, comprobantesRepetidos, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono, nombrarCita,
@@ -171,6 +171,26 @@ async function etapaAlAnular(tx: Db, deal: EventosDelDeal["deal"], grupo: Grupo)
   return movimiento?.de ?? deal.etapa;
 }
 
+/**
+ * El % que soltó la anulación que dejó al deal sin venta (`soltarComisionDeLineas`) vuelve con ella, antes de que el movimiento
+ * de etapa congele el % de hoy del SKU. Esa anulación puede ser otra posterior a esta (dos abonos anulados y se recupera
+ * primero el más antiguo): cuenta la primera vez que se soltó desde esta anulación. Una línea que ya tiene % no se pisa.
+ */
+async function devolverComisionSoltada(tx: Db, eventos: EventosDelDeal, grupo: Grupo, actor: Actor & { origen: OrigenOperativo }): Promise<void> {
+  const soltados = new Map<string, string>();
+  // Los eventos van del más reciente al más antiguo: el último que se escribe es el primero que se soltó.
+  for (const fila of eventos.grupos.flat()) {
+    if (fila.tabla === "deal_lineas" && fila.campo === "comisionPorcentaje" && fila.valorNuevo === null
+      && fila.valorAnterior !== null && fila.detectadoEn >= grupo[0].detectadoEn) soltados.set(fila.registroId!, fila.valorAnterior);
+  }
+  if (soltados.size === 0) return;
+  const vacias = await tx.select({ id: dealLineas.id }).from(dealLineas)
+    .where(and(inArray(dealLineas.id, [...soltados.keys()]), isNull(dealLineas.comisionPorcentaje), vigente(dealLineas)));
+  for (const { id } of vacias) {
+    await editarConRastro({ ...actor, db: tx, tabla: dealLineas, nombreTabla: "deal_lineas" }, id, { comisionPorcentaje: soltados.get(id)! });
+  }
+}
+
 /** Con la línea o el abono otra vez vigentes: valor vendido, cohorte, fecha límite y etapa, con las funciones que usó la anulación. */
 async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, actor: Actor & { origen: OrigenOperativo }): Promise<void> {
   const { deal } = eventos;
@@ -199,11 +219,7 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
     if (deal.etapa === "ganado_completo" && (await estadoDePagoPorLineas(tx, deal.id)).destino === "ganado_parcial") {
       await exigirSinOtroDealAbierto(tx, deal, "esto lo devolvería a Ganado Pago Parcial y quedarían dos abiertos.");
     }
-    // El % que la anulación soltó vuelve con su venta, antes de que el movimiento de etapa congele el % de hoy del SKU.
-    for (const soltado of eventos.grupos.flat().filter((fila) => fila.tabla === "deal_lineas" && fila.campo === "comisionPorcentaje"
-      && fila.valorNuevo === null && fila.detectadoEn.getTime() === grupo[0].detectadoEn.getTime())) {
-      await editarConRastro({ ...actor, db: tx, tabla: dealLineas, nombreTabla: "deal_lineas" }, soltado.registroId!, { comisionPorcentaje: soltado.valorAnterior });
-    }
+    await devolverComisionSoltada(tx, eventos, grupo, actor);
     await recalcularEtapaTrasAnularAbono(tx, deal, actor);
     // Una línea que no estaba vendida cuando se anuló puede volver a un deal que ya lo está.
     if (!eraVenta) await congelarComisionDeLineas(tx, deal.id, actor);
