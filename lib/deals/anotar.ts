@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { trabajaLeads } from "@/lib/auth/roles";
 import { crearConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { calls, dealActividades, deals } from "@/lib/db/schema";
@@ -15,7 +16,7 @@ import { moverEtapa } from "./mover-etapa";
 import { puedeTrabajarDeal, type ActorDeDeal } from "./permiso";
 import type { CambioHecho } from "./resumen-del-cambio";
 
-const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.");
+const dia = esquemaDiaDeCalendario;
 const comentario = z.string().trim().max(4000, "El comentario es muy largo.").optional();
 
 export const esquemaAnotar = z.object({

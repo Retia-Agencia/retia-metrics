@@ -31,11 +31,11 @@ export const camposDePeriodoMcp = {
 export const MAXIMO_DE_DIAS_DE_UN_RANGO_MCP = 3660;
 
 /** La pantalla vuelve a Hoy con un aviso cuando la fecha no existe; el MCP no inventa un periodo: falla con la causa. */
-export function revisarRangoDeFechasMcp(desde: string, hasta: string): void {
-  for (const [campo, valor] of [["desde", desde], ["hasta", hasta]] as const) {
+export function revisarRangoDeFechasMcp(desde: string, hasta: string, campos: readonly [string, string] = ["desde", "hasta"]): void {
+  for (const [campo, valor] of [[campos[0], desde], [campos[1], hasta]] as const) {
     if (!esFecha(valor)) throw new ErrorDeApp(`${campo} (${valor}) no es una fecha que exista. Usa AAAA-MM-DD de Bogotá.`, 422, "fecha_imposible");
   }
-  if (desde > hasta) throw new ErrorDeApp(`desde (${desde}) es posterior a hasta (${hasta}).`, 422, "rango_invertido");
+  if (desde > hasta) throw new ErrorDeApp(`${campos[0]} (${desde}) es posterior a ${campos[1]} (${hasta}).`, 422, "rango_invertido");
   const dias = diasEntre(desde, hasta) + 1;
   if (dias > MAXIMO_DE_DIAS_DE_UN_RANGO_MCP) {
     throw new ErrorDeApp(`El rango tiene ${dias} días y el máximo es ${MAXIMO_DE_DIAS_DE_UN_RANGO_MCP} (10 años). Pide un rango más corto.`, 422, "rango_muy_largo");
@@ -46,7 +46,7 @@ export function revisarRangoDeFechasMcp(desde: string, hasta: string): void {
 export function revisarFechasDeFiltroMcp(desde: string | undefined, hasta: string | undefined): void {
   if (desde === undefined && hasta === undefined) return;
   if (!desde || !hasta) throw new ErrorDeApp("a_desde y a_hasta van juntos.", 422, "periodo_custom_sin_fechas");
-  revisarRangoDeFechasMcp(desde, hasta);
+  revisarRangoDeFechasMcp(desde, hasta, ["a_desde", "a_hasta"]);
 }
 
 export interface EntradaDePeriodoMcp {

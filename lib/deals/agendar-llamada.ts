@@ -7,7 +7,7 @@ import { calls, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
-import { esFecha } from "@/lib/rangos";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { vigente } from "@/lib/queries/vigente";
 import { instante } from "./llamadas";
 import { dejarNotaDelSistema } from "./nota-del-sistema";
@@ -21,10 +21,7 @@ import { dejarNotaDelSistema } from "./nota-del-sistema";
  * - `manual`: la cita se agendó fuera de Calendly; el CRM solo guarda día, hora y link.
  */
 
-/** Un día que existe: `new Date` corre el 30 de febrero al 2 de marzo, y la base lo rechaza con un error interno. */
-export const esquemaDiaDeAgenda = z.string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser YYYY-MM-DD.")
-  .refine(esFecha, "Esa fecha no existe en el calendario.");
+export const esquemaDiaDeAgenda = esquemaDiaDeCalendario;
 export const esquemaHoraDeAgenda = z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM.");
 
 export const esquemaLinkDeReunion = z.string().url("El link de la reunión no es una URL válida.");

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ErrorDeApp } from "@/lib/errors";
+import { esquemaCompletar } from "@/lib/deals/llamadas";
+import { anotarMcp } from "@/lib/mcp/acciones/anotar";
+import { completarAgendadaMcp } from "@/lib/mcp/acciones/completar-agendada";
+import { editarAcuerdoDePagoMcp } from "@/lib/mcp/acciones/editar-acuerdo-de-pago";
+import { moverEtapaMcp } from "@/lib/mcp/acciones/mover-etapa";
 import { registrarAbonoMcp } from "@/lib/mcp/acciones/registrar-abono";
 import { camposDeHora } from "@/lib/mcp/acciones/agenda";
 import { consultarHechosMcp } from "@/lib/mcp/herramientas/hechos";
@@ -37,6 +42,10 @@ describe("fechas imposibles del MCP fallan con su causa (554)", () => {
     expect(causaDe(() => revisarFechasDeFiltroMcp("2026-02-30", "2026-03-05"))).toBe("fecha_imposible");
     expect(causaDe(() => revisarFechasDeFiltroMcp("2026-05-01", "2026-04-01"))).toBe("rango_invertido");
     expect(causaDe(() => revisarFechasDeFiltroMcp("2026-05-01", undefined))).toBe("periodo_custom_sin_fechas");
+    expect(causaDe(() => revisarFechasDeFiltroMcp(undefined, "2026-05-01"))).toBe("periodo_custom_sin_fechas");
+    // El mensaje nombra el campo que la persona escribió.
+    expect(() => revisarFechasDeFiltroMcp("2026-02-30", "2026-03-05")).toThrow("a_desde (2026-02-30)");
+    expect(() => revisarFechasDeFiltroMcp("2026-05-01", "2026-04-01")).toThrow("a_desde (2026-05-01) es posterior a a_hasta");
     expect(causaDe(() => revisarFechasDeFiltroMcp(undefined, undefined))).toBe("no_fallo");
   });
 
@@ -54,6 +63,17 @@ describe("fechas imposibles del MCP fallan con su causa (554)", () => {
     const base = { ...registrarAbonoMcp.ejemplo };
     expect(registrarAbonoMcp.argumentos.safeParse({ ...base, fecha: "2026-02-30" }).success).toBe(false);
     expect(registrarAbonoMcp.argumentos.safeParse({ ...base, fecha: "2999-01-01" }).success).toBe(true);
+  });
+
+  // Falla si otra acción vuelve a aceptar un día inexistente (completar_agendada lo corría a marzo; el acuerdo de pago daba error interno).
+  it("las demás acciones con un día rechazan uno que no existe", () => {
+    const malo = "2026-02-30";
+    expect(completarAgendadaMcp.argumentos.safeParse({ ...completarAgendadaMcp.ejemplo, dia: malo }).success).toBe(false);
+    expect(editarAcuerdoDePagoMcp.argumentos.safeParse({ deal_id: "11111111-1111-4111-8111-111111111111", fecha_limite_pago: malo }).success).toBe(false);
+    expect(anotarMcp.argumentos.safeParse({ deal_id: "11111111-1111-4111-8111-111111111111", comentario: "x", proximo_contacto: malo }).success).toBe(false);
+    expect(moverEtapaMcp.argumentos.safeParse({ movimientos: [{ deal_id: "11111111-1111-4111-8111-111111111111", a: "ganado_parcial", datos: { fecha_limite_pago: malo } }] }).success).toBe(false);
+    expect(esquemaCompletar.safeParse({ callId: "11111111-1111-4111-8111-111111111111", dia: malo, hora: "10:00" }).success).toBe(false);
+    expect(esquemaCompletar.safeParse({ callId: "11111111-1111-4111-8111-111111111111", dia: "2026-02-28", hora: "10:00" }).success).toBe(true);
   });
 
   // Falla si agendar_llamada vuelve a correr un 30 de febrero al 2 de marzo.

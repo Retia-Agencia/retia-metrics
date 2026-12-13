@@ -49,7 +49,7 @@ por cada tools/call:
 | `lib/mcp/instrucciones.ts`, `lib/mcp/prompts.ts` | Qué herramienta usar para qué y cómo responder en lenguaje de negocio; los análisis habituales como prompts MCP. |
 | `lib/mcp/herramientas/tipos.ts`, `index.ts` | El contrato TypeScript de una herramienta y **el registro exhaustivo** `HERRAMIENTAS`: la que no está ahí no existe. |
 | `lib/mcp/herramientas/*.ts`, `lib/mcp/salidas/*.ts` | Las herramientas por familia, adaptadores delgados, y el esquema de lo que devuelve cada una. |
-| `lib/mcp/herramientas/{programa,periodo}.ts`, `lib/mcp/enlaces.ts` | Piezas compartidas: resolver un programa con la puerta de su pantalla, el periodo (atajo, `custom` con desde y hasta, o un mes `AAAA-MM`; una fecha que no existe, un rango invertido o uno de más de 3660 días (10 años) falla con su causa en vez de volverse «hoy») y los enlaces al CRM. |
+| `lib/mcp/herramientas/{programa,periodo}.ts`, `lib/mcp/enlaces.ts` | Piezas compartidas: resolver un programa con la puerta de su pantalla, el periodo (atajo, `custom` con desde y hasta, o un mes `AAAA-MM`; una fecha que no existe, un rango invertido o uno de más de 3660 días (10 años) falla con su causa en vez de volverse «hoy»; `a_desde` y `a_hasta` de `buscar_leads` y `tablero_de_deals` se revisan igual y van siempre juntos, aunque el periodo no sea `custom`) y los enlaces al CRM. |
 | `lib/mcp/acciones/tipos.ts`, `index.ts` | El contrato de una acción de escritura y **el registro** `ACCIONES`. Un archivo por acción o familia. |
 | `lib/mcp/cobertura.ts` | Qué server action de la app está en el MCP, por cuál acción, y cuál queda fuera con su razón (§6). |
 | `lib/mcp/vocabulario.ts` | Vocabulario canónico de identificadores y alias de entrada. |

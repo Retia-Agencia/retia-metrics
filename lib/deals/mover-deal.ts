@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { etapaDealEnum } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -14,7 +15,7 @@ import { revisarMovimiento, type Actor, type RevisionDeMovimiento } from "./move
 /** Los datos que una flecha puede pedir, compartidos por la pantalla y el MCP. */
 const esquemaDatos = z.object({
   descuentoUsd: esquemaDescuentoUsdOpcional,
-  fechaLimitePago: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida.").nullable().optional(),
+  fechaLimitePago: esquemaDiaDeCalendario.nullable().optional(),
   acuerdoPago: z.string().trim().max(500).nullable().optional(),
   fechaSeguimiento: esquemaProximoContacto,
 }).optional();
