@@ -18,7 +18,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
-import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, sigueEnPie, tablaDe, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
+import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, quitoLaCortesia, sigueEnPie, tablaDe, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
 import {
   abonosIguales, citaPorVenirDelDeal, comprobantesRepetidos, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono, nombrarCita,
   type AbonoNombrado, type ComprobanteRepetido,
@@ -182,6 +182,11 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
       await editarConRastro({ ...actor, db: tx, tabla: deals, nombreTabla: "deals" }, deal.id, { fechaLimitePago: bajada.valorAnterior });
     }
   }
+  // La cortesía vuelve como la marca `marcarCortesia`: con valor cero.
+  const cortesia = deal.cortesia || quitoLaCortesia(eventos, grupo);
+  if (cortesia && !deal.cortesia) {
+    await editarConRastro({ ...actor, db: tx, tabla: deals, nombreTabla: "deals" }, deal.id, { cortesia: true, valorVendidoUsd: "0" });
+  }
   await recalcularDealPorLineas(tx, deal.id, actor);
   await reajustarFechaLimiteAlInicio(tx, deal.id, actor);
   // El dinero no mueve un deal perdido, ni uno que no era una venta cuando se anuló y sigue sin serlo.
@@ -202,7 +207,7 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
     await recalcularEtapaTrasAnularAbono(tx, deal, actor);
     // Una línea que no estaba vendida cuando se anuló puede volver a un deal que ya lo está.
     if (!eraVenta) await congelarComisionDeLineas(tx, deal.id, actor);
-  } else if (deal.cortesia && eraVenta && !esEtapaVendida(deal.etapa)) {
+  } else if (cortesia && eraVenta && !esEtapaVendida(deal.etapa)) {
     // El saldo no reconoce una cortesía: vuelve a la única etapa que tiene.
     await moverEtapa(tx, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" }, origen: actor.origen, reversionId: actor.reversionId });
   }

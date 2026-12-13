@@ -145,6 +145,16 @@ async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId
     },
     linea.id, { anuladaEn: new Date(), anuladaPor: entrada.actorId },
   );
+  // ADR 0117: sacar una cortesía de Completo es quitarle la marca; con ella puesta no recibiría ningún abono. Recuperar la línea la devuelve.
+  if (entrada.deal.cortesia) {
+    await editarConRastro(
+      {
+        db: tx, tabla: deals, nombreTabla: "deals", actorId: entrada.actorId,
+        etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", operacionId: entrada.operacionId, reversionId: entrada.reversionId,
+      },
+      entrada.deal.id, { cortesia: false },
+    );
+  }
   await recalcularDealPorLineas(tx, entrada.deal.id, entrada);
   await recalcularEtapaTrasAnularAbono(tx, entrada.deal, entrada);
 }

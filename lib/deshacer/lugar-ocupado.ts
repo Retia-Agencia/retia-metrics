@@ -11,7 +11,7 @@ import { fecha, fechaHoraEnBogota, monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
 import type { ReservasDeCitas } from "./anulacion";
-import { esAnulacion, esRecuperacion, queVuelven, type AbonoDelDeal, type EventosDelDeal, type Grupo } from "./grupos";
+import { esAnulacion, esRecuperacion, queVuelven, quitoLaCortesia, type AbonoDelDeal, type EventosDelDeal, type Grupo } from "./grupos";
 
 /** ¿Otro registro ocupó el lugar de lo que se quiere recuperar? Si volviera, contaría dos veces. */
 
@@ -57,6 +57,9 @@ export function loQueTomoSuLugar(eventos: EventosDelDeal, grupo: Grupo): string 
   }
   if (deal.cortesia && queVuelven(eventos.abonos, eventos, grupo).length > 0) {
     return "El deal es una cortesía y una cortesía no lleva pagos: deshaz primero la cortesía si este pago cuenta.";
+  }
+  if (quitoLaCortesia(eventos, grupo) && !deal.cortesia && eventos.abonos.some((abono) => abono.anuladoEn == null)) {
+    return "Al anular esta línea el deal dejó de ser cortesía y después recibió pagos: una cortesía no lleva pagos. Anula esos pagos primero si la cortesía vale.";
   }
   const repetido = abonosIguales(eventos, grupo).find(({ mismaFecha }) => mismaFecha);
   if (repetido) {

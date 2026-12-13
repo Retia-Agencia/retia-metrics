@@ -390,7 +390,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
 
     const anulada = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
     expect(anulada).toMatchObject({ cortesia: false, etapa: "compromiso_verbal" });
-    const otra = await asignar(anulada, unoAUno1, 50);
+    const otra = await asignar(anulada, virtual2, 120);
     expect((await pago(deal.id, "20", otra.id)).etapa).toBe("ganado_parcial");
   });
 

@@ -130,6 +130,11 @@ export function esRecuperacion(filas: Parameters<typeof filaDeLaMarca>[0]): bool
   return marca != null && marca.valorAnterior !== null && marca.valorNuevo === null;
 }
 
+/** ¿Esa anulación le quitó la marca de cortesía al deal? Anular la línea de una cortesía la saca de Completo (ADR 0117). */
+export const quitoLaCortesia = (eventos: EventosDelDeal, grupo: Grupo): boolean => grupo[0].operacionId != null
+  && eventos.grupos.flat().some((fila) => fila.operacionId === grupo[0].operacionId
+    && fila.tabla === "deals" && fila.campo === "cortesia" && fila.valorAnterior === "true");
+
 /** La anulación es la que el registro tiene hoy: no la recuperaron ni la reemplazó otra posterior. */
 export function sigueEnPie(eventos: EventosDelDeal, grupo: Grupo): boolean {
   const registro = eventos.registros.get(grupo[0].registroId ?? "");
