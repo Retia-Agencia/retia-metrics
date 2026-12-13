@@ -1024,8 +1024,8 @@ describe("deshacer una anulación", () => {
       // Separar el correo mudó el envío a otra persona y le abrió su propio deal.
       const [otraPersona] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "separada@correo.co" }).returning();
       await db.update(submissions).set({ leadId: otraPersona.id }).where(eq(submissions.id, envio.id));
-      const [conElEnvio] = await db.insert(deals).values({ leadId: otraPersona.id, programId, etapa: "registrado", submissionOrigenId: envio.id }).returning();
-      return { dealId, registroId: dealId, dealQueOcupa: conElEnvio.id };
+      await db.insert(deals).values({ leadId: otraPersona.id, programId, etapa: "registrado", submissionOrigenId: envio.id });
+      return { dealId, registroId: dealId };
     }],
     ["un abono cuando el deal ya es una cortesía", async () => {
       const { dealId, abonoIds: [registroId] } = await venta();

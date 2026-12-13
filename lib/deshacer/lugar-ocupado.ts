@@ -88,21 +88,19 @@ function comoLiberarLaCita(etapa: EtapaDeal): string {
   return etapa === "ganado_completo" ? " Si la que vale es esta, marca esa como cancelada primero." : "";
 }
 
-/** Conflicto que las pantallas convierten en un enlace al deal que tiene el envío. */
-export class EnvioDeOrigenOcupado extends ErrorDeApp {
-  constructor(readonly dealId: string, quien: string, etapa: EtapaDeal) {
-    super(`El envío que abrió este deal ya es el origen de otro deal vigente (de ${quien}, en ${NOMBRE_DE_ETAPA[etapa]}): un envío abre un solo deal. Anula ese deal primero si el que vale es este.`, 409);
-  }
-}
-
 /** Un envío abre un solo deal vigente: si mientras este estaba anulado su envío pasó a otro (al separar un correo), no vuelve. */
 export async function exigirEnvioDeOrigenLibre(tx: Db, deal: EventosDelDeal["deal"]): Promise<void> {
   if (!deal.submissionOrigenId) return;
-  const [otro] = await tx.select({ id: deals.id, etapa: deals.etapa, nombre: leads.nombre, correo: leads.emailNormalizado })
+  const [otro] = await tx.select({ etapa: deals.etapa, nombre: leads.nombre, correo: leads.emailNormalizado })
     .from(deals).innerJoin(leads, eq(leads.id, deals.leadId))
     .where(and(eq(deals.submissionOrigenId, deal.submissionOrigenId), ne(deals.id, deal.id), vigente(deals)))
     .limit(1);
-  if (otro) throw new EnvioDeOrigenOcupado(otro.id, otro.nombre ?? otro.correo, otro.etapa);
+  if (otro) {
+    throw new ErrorDeApp(
+      `El envío que abrió este deal ya es el origen de otro deal vigente (el deal de ${otro.nombre ?? otro.correo}, en ${NOMBRE_DE_ETAPA[otro.etapa]}): un envío abre un solo deal. Anula ese deal primero si el que vale es este.`,
+      409,
+    );
+  }
 }
 
 export async function exigirLugarDeLasLlamadas(tx: Db, deal: EventosDelDeal["deal"], vuelven: readonly Llamada[], reservas: ReservasDeCitas): Promise<void> {
