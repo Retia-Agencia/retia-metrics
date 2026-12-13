@@ -31,5 +31,5 @@ export async function abonosDelLead(db: Db, programId: string, leadId: string): 
     .from(abonos)
     .innerJoin(deals, eq(deals.id, abonos.dealId))
     .where(and(eq(abonos.programId, programId), eq(deals.programId, programId), eq(deals.leadId, leadId), vigente(abonos), vigente(deals)))
-    .orderBy(desc(abonos.fecha), desc(abonos.createdAt));
+    .orderBy(desc(abonos.fecha), desc(abonos.createdAt), desc(abonos.id));
 }
