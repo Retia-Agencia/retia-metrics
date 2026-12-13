@@ -255,6 +255,8 @@ describe("herramientas MCP de métricas", () => {
     expect(total(await pedir("cierres", { closer: "ana" }))).toBe(total(await pedir("cierres", {})));
     await expect(pedir("cierres", { closer: "Nadie" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
     await expect(pedir("registros", { canal: "no-existe" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
+    // Una métrica sin closer devolvía una lista vacía con «—» en vez de decir que el filtro no aplica.
+    await expect(pedir("registros", { closer: "ana" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("no se atribuye a un closer") });
   });
 
   // Atrapa: el MCP no podía filtrar por cohorte; respondía todas sin decirlo, mientras el Hub filtraba (512).

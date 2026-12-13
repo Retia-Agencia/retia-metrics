@@ -7,6 +7,7 @@ import {
   capacidadParaMetrica,
   desglosesDelResumen,
   proyectarListaSegunRol,
+  METRICAS_SIN_CLOSER,
   TAMANO_PAGINA,
 } from "@/lib/queries/metricas-con-filas";
 import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, porQueNoHayLista, tipoDeLista } from "@/lib/queries/filtros-de-lista";
@@ -237,7 +238,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     "Úsala cuando necesites explicar una métrica del Hub, filtrarla o abrir sus filas. Devuelve su total, desgloses por responsable, etapa y antigüedad, y hasta 50 filas de la página pedida. " +
     "Programa y periodo son obligatorios; las fechas son días de Bogotá. La cohorte acepta nombre o id, una o varias separadas por coma (C3, C4); sin pedirla son todas. Admite los mismos filtros semánticos de las listas del Hub: origen " +
     "(fuente, medio, categoría, área, canal y campaña), escalera de conversión y jerarquía de pauta; cada filtro solo existe para las métricas donde tiene sentido. " +
-    "El filtro closer acepta el nombre del closer o el código de su desglose; un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
+    "El filtro closer acepta el nombre del closer o el código de su desglose, y falla en las métricas que no se atribuyen a un closer (registros, leads, deals creados, agendas creadas y los embudos de deals); un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
     "Los montos siempre incluyen moneda, — significa que no se puede calcular y la respuesta indica si existe una página siguiente. No mezcla programas ni modifica datos.",
   entrada: entradaMetrica,
   salida: salidaDeConsultaDeMetrica,
@@ -251,6 +252,10 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     if (!capacidad(contexto.rol)) throw new ErrorDeApp("Esa métrica del programa no está disponible para tu rol.", 403, "metrica_por_rol");
     const quien = { esAdmin: esAdministrador(contexto.rol) };
     if (!combinacionDeFiltrosValida(entrada, quien)) throw new ErrorDeApp(porQueNoHayLista(entrada, quien), 404, "lista");
+    // Sin atribución a un closer la lista saldría vacía y con «—»: parecería que ese closer no tiene nada.
+    if (entrada.closer !== undefined && METRICAS_SIN_CLOSER.includes(entrada.metrica)) {
+      throw new ErrorDeApp(`${entrada.metrica} no se atribuye a un closer; quita el filtro de closer. Con closer sí funcionan, por ejemplo: cierres, agendas, shows, caja y contratado.`, 422, "closer");
+    }
     const busqueda = busquedaDePeriodoMcp(entrada);
     // Sin cohorte pedida son todas, y «Desde el inicio» arranca donde arranca en el Hub sin filtro (`elegirCohorteDelHub`):
     // el mismo periodo da la misma cifra en la pantalla, en `resumen_del_hub` y aquí (ADR 0155).
