@@ -9,6 +9,7 @@ import type { Db } from "@/lib/db/tipos";
 import { crearLineaSinClasificar } from "@/lib/deals/lineas";
 import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
 import { anularLinea, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
+import { marcarCortesia } from "@/lib/deals/cortesia";
 import { asignarLinea, asignarLineasPredeterminadas, editarValorDeLinea, pasarAlSkuQueVende } from "@/lib/deals/lineas";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { tableroKanban } from "@/lib/queries/kanban";
@@ -374,6 +375,23 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const rango = { desde: "2026-01-01", hasta: "2026-12-31" };
     expect(await cajaRecaudada({ programId, rango }, db)).toEqual([{ moneda: "USD", total: 0 }]);
     expect((await dineroDelRango({ programId, rango }, db)).recaudado).toBe(0);
+  });
+
+  // Falla si anular la línea de una cortesía la saca de Completo pero le deja la marca: el deal queda fuera de toda venta
+  // y rechaza cualquier abono, también con otro SKU (ticket 552, punto 10; ADR 0117: salir de Completo es quitar la cortesía).
+  it("anular la línea de una cortesía le quita la marca y el deal vuelve a recibir pagos con otro SKU", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 100);
+    const [gerente] = await db.insert(users).values({ email: "gerente-lineas@retia.test", rol: "gerente" }).returning();
+    await marcarCortesia(db, { userId: gerente.id, rol: "gerente" }, { dealId: deal.id });
+    const cortesia = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    await db.transaction((tx) => anularLinea(tx as Db, { deal: cortesia, lineaId: linea.id, ...contexto() }));
+
+    const anulada = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+    expect(anulada).toMatchObject({ cortesia: false, etapa: "compromiso_verbal" });
+    const otra = await asignar(anulada, unoAUno1, 50);
+    expect((await pago(deal.id, "20", otra.id)).etapa).toBe("ganado_parcial");
   });
 
   it("cambiar SKU exige motivo antes de escribir", async () => {

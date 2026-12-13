@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq, ne, sql } from "drizzle-orm";
-import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, notificacionesCalendly, plataformasPago, programs, reversiones, skus, users } from "@/lib/db/schema";
+import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, notificacionesCalendly, plataformasPago, programs, reversiones, skus, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -573,10 +573,10 @@ describe("deshacer una anulación", () => {
 
   /** Lo que el Hub y la ficha cuentan de este deal, y qué registros suyos están vigentes. */
   async function loQueCuenta(dealId: string) {
-    const { etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn } = await filaDeDeal(dealId);
+    const { etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn, cortesia } = await filaDeDeal(dealId);
     const ids = (filas: { id: string }[]) => filas.map((fila) => fila.id).sort();
     return {
-      etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn,
+      etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn, cortesia,
       saldo: (await saldosDeDeals(db, [dealId])).get(dealId),
       ventas: await ventasConDiaEn(db, RANGO),
       entroACaja: await cajaRecaudada({ programId, rango: RANGO }, db),
@@ -1003,6 +1003,30 @@ describe("deshacer una anulación", () => {
       await elLeadVuelve(dealId, sku);
       return { dealId, registroId };
     }],
+    ["la línea de una cortesía cuando el deal, ya sin la marca, recibió un pago", async () => {
+      const { dealId, lineaId: registroId } = await venta([]);
+      await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
+      await anularSuLinea(dealId, registroId);
+      const otra = await asignarSku(dealId, (await otroSku()).id);
+      await registrarAbono(db, actor(autor), {
+        dealId, lineaId: otra, fecha: "2026-11-03", monto: "300", plataformaId: await plataforma(), comprobanteUrl: COMPROBANTE,
+      });
+      return { dealId, registroId };
+    }],
+    ["un deal cuando su envío de origen ya abrió otro deal vigente", async () => {
+      const [fuente] = await db.insert(sources).values({ programId, nombre: "Formulario" }).returning();
+      const [envio] = await db.insert(submissions).values({
+        leadId, sourceId: fuente.id, token: crypto.randomUUID(), fechaEnvio: new Date("2026-11-01T15:00:00Z"),
+      }).returning();
+      const dealId = await deal();
+      await db.update(deals).set({ submissionOrigenId: envio.id }).where(eq(deals.id, dealId));
+      await anularDeal(db, actor(autor), { dealId });
+      // Separar el correo mudó el envío a otra persona y le abrió su propio deal.
+      const [otraPersona] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "separada@correo.co" }).returning();
+      await db.update(submissions).set({ leadId: otraPersona.id }).where(eq(submissions.id, envio.id));
+      const [conElEnvio] = await db.insert(deals).values({ leadId: otraPersona.id, programId, etapa: "registrado", submissionOrigenId: envio.id }).returning();
+      return { dealId, registroId: dealId, dealQueOcupa: conElEnvio.id };
+    }],
     ["un abono cuando el deal ya es una cortesía", async () => {
       const { dealId, abonoIds: [registroId] } = await venta();
       await anularAbono(db, actor(autor), { abonoId: registroId });
@@ -1025,8 +1049,8 @@ describe("deshacer una anulación", () => {
     }],
   ];
 
-  // Falla si recuperar duplica lo que ya tomó su lugar (dos deals abiertos, el mismo pago o el mismo SKU dos veces, un pago en
-  // una cortesía), si un pago vuelve a contar en una etapa que no los recibe, o si responde con el error crudo del índice
+  // Falla si recuperar duplica lo que ya tomó su lugar (dos deals abiertos, dos deals vigentes con el mismo envío de origen,
+  // el mismo pago o el mismo SKU dos veces, un pago en una cortesía), si un pago vuelve a contar en una etapa que no los recibe, o si responde con el error crudo del índice
   // único en vez de decir quién lo ocupa.
   it.each(OCUPADOS)("no recupera %s y no escribe nada", async (_nombre, crear) => {
     const { dealQueOcupa, ...pedido } = await crear();

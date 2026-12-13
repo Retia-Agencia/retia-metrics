@@ -200,9 +200,9 @@ describe("acciones MCP", () => {
     expect(cambios.some((fila) => fila.origen === "mcp")).toBe(true);
   });
 
-  // Falla si el reclamo que hace E1 o la llamada que E8 da por atendida firman «app» cuando el movimiento vino del MCP:
-  // el rastro miente sobre la puerta (ticket 552, punto 11).
-  it("el reclamo de E1 y la llamada que E8 da por atendida llevan el origen del movimiento", async () => {
+  // Falla si el reclamo que hace E1, la llamada que E8 da por atendida o el motivo libre (su opción y su nota) firman «app»
+  // cuando el movimiento vino del MCP: el rastro miente sobre la puerta (ticket 552, punto 11).
+  it("el reclamo de E1, la llamada que E8 da por atendida y el motivo libre llevan el origen del movimiento", async () => {
     const actor = { userId: closerId, rol: "closer" as const, operaComoCloser: false };
     const [persona] = await db.insert(leads).values({
       programId: programaA, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: `${crypto.randomUUID()}@r.co`,
@@ -223,6 +223,15 @@ describe("acciones MCP", () => {
     const atendida = await db.select().from(changeLog).where(eq(changeLog.registroId, cita.id));
     expect(atendida.length).toBeGreaterThan(0);
     expect(atendida.every((fila) => fila.origen === "mcp")).toBe(true);
+
+    // El motivo escrito al mover crea su opción y su nota con el mismo origen.
+    const aFuturo = await nuevoDeal();
+    await moverConHecho(db, actor, {
+      dealId: aFuturo, a: "a_futuro", motivoLibre: { texto: "Espera la prima de diciembre", guardarComoOpcion: false },
+    }, { origen: "mcp" });
+    const delMotivo = (await db.select().from(changeLog)).filter((fila) => fila.tabla === "motivos" || fila.tabla === "deal_actividades");
+    expect(delMotivo.length).toBeGreaterThan(0);
+    expect(delMotivo.every((fila) => fila.origen === "mcp")).toBe(true);
   });
 
   it("oculta un deal de otro programa y al confirmar no lo mueve; un programa ajeno es 404", async () => {
