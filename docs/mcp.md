@@ -93,7 +93,7 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | `mis_cifras` | Mis cifras | Para que quien trabaja leads vea sus propias cifras del periodo (las de Mi espacio › Métricas) | quien trabaja leads (closer, y gerente/developer) |
 | `comision_por_linea` | Comisión por línea | Para auditar la comisión de cada closer línea por línea (SKU, ciclo, valor vendido en USD, %, comisión y abonos propios) y ver qué líneas pagan sin un abono propio; la misma lectura que Hub › Dinero › Comisión por closer. Pagina las ventas (`pagina`, 50 por página, con `total_de_ventas` y `hay_otra_pagina`); la comisión de cada closer siempre suma todas sus ventas | gerente, developer (`auditaComision`) |
 | `contenido_de_media` | Contenido de media | Para ver las piezas de contenido de un programa con su estado y link, y los creadores con sus links fijos: la pantalla Media, solo lectura | media, gerente, developer (`trabajaContenido`) |
-| `preparar_accion` | Preparar una acción | Para revisar antes y después, permisos y requisitos sin cambiar el negocio | quien tenga scope de escritura; la acción decide el rol |
+| `preparar_accion` | Preparar una acción | Para revisar antes y después, permisos y requisitos sin cambiar el negocio; un objetivo en `argumentos`, varios en `lote` o `seleccion` | quien tenga scope de escritura; la acción decide el rol |
 | `confirmar_cambio` | Confirmar un cambio | Para aplicar una vista previa vigente una sola vez, solo tras el sí explícito; si se pierde la respuesta, se repite igual | quien tenga scope de escritura y no esté suplantando |
 
 **Las acciones no se listan aquí.** `capacidades` las entrega según el rol, con cuándo usarlas, sus argumentos, un ejemplo y si se
@@ -110,6 +110,38 @@ Lo que sorprende al mantenerlas:
   si no se puede, la misma razón que daría al confirmar.
 - **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
+- **Toda acción con lote lo recibe en `preparar_accion`, sin reescribirse** (ADR 0119 puntos 10, 12 y 13). Exactamente uno de:
+  `argumentos` (un objetivo), `lote` (una lista de argumentos) o `seleccion` (un SELECT y los argumentos comunes). Ejemplos:
+  `{ "accion": "reclamar_deal", "lote": [{ "deal_id": "…" }, { "deal_id": "…" }] }` y
+  `{ "accion": "reasignar_deal", "seleccion": { "sql": "SELECT id AS deal_id FROM mcp_tablas.deals WHERE …", "argumentos": { "id_del_usuario": "…" } } }`.
+  - La selección corre por `consultar_datos` (`filasDeLaSeleccion` en `lib/mcp/lotes.ts`): su validación, la conexión de solo
+    lectura y lo que el rol ve del programa de la acción. Cada columna se pone sobre los argumentos comunes, así que su nombre es
+    un argumento (`SELECT id AS deal_id`); una columna que la acción no tiene falla con el esquema esperado. Un argumento objeto
+    o lista llega como texto JSON y se lee antes del esquema (`leerColumnasJson`): `mover_etapa` va con
+    `SELECT json_build_array(json_build_object('deal_id', id, 'a', 'calificado')) AS movimientos`. Si no es JSON, la fila queda inválida.
+  - Cada fila se valida con el esquema de la acción: la inválida queda en `invalidas` con su posición y razón, y las demás
+    siguen, salvo que ninguna sirva. Un registro repetido se rechaza al preparar: aplicar la primera fila cambia la huella de la
+    segunda. Una acción cuya huella cubre más que su objetivo lo declara con `llaveDeRepetido` al ubicarlo: dos contactos de la
+    misma persona no van en un lote de `separar_contacto`, que mueve los envíos de esa persona. Un objetivo de la cohorte es su cohorte, métrica y área (`idDeObjetivo`), con su propia huella: varias métricas
+    de la misma cohorte van en un lote. El lote se guarda como `{ lote, invalidas }` en `mcp_vistas_previas.argumentos`, y confirmar deriva de ahí los mismos
+    objetivos; un objetivo solo se guarda como siempre.
+  - Tope: 100 filas por acción (`TOPE_DE_LOTE_POR_ACCION`); pasarse responde «divídelo en tandas». Toda acción declara `lote`:
+    su tope, o por qué va de a una (agendar y reagendar, que escogen la hora de cada cita, y las que tienen al programa como
+    objetivo). El recorrido de `ACCIONES` en `tests/mcp-acciones.test.ts` lo vigila.
+  - Preparar para a los 45 s (`CORTE_DE_LA_PREPARACION_MS`) sin guardar nada: el error dice la tanda que cabe, el 80 % de las filas
+    que alcanzó a revisar.
+  - La vista previa de un lote resume: cuántas se aplican, cuántas no y por qué, los cambios agrupados, los avisos y las primeras 20
+    filas; lo que anula, descarta o borra, y el deshacer (`listaTodas`), nombra todas. `filas` va completo en la salida estructurada.
+  - `confirmar_cambio` sigue con una transacción por fila y para a los 50 s (`CORTE_DE_LA_CONFIRMACION_MS`): las filas que
+    quedaron se anotan como no aplicadas, repetir la confirmación las informa y ninguna se aplica después.
+  - `deshacer_evento` con solo `vista_previa_id` deshace las filas aplicadas de esa vista previa, de la última a la primera, cada una
+    en su transacción y con su propia vista previa. Solo las de la misma persona, por cualquier conexión
+    (`leerVistaPreviaConfirmadaDelUsuario`), y del mismo programa; confirmar sigue exigiendo el mismo token. Cada fila se ensaya y,
+    en la misma transacción, `exigirSinCambioPosterior` mira todo registro y campo que la reversión escribió (las citas que vuelven
+    con el dueño incluidas) y, si el evento es un movimiento, la etapa: si otra operación lo cambió después del evento, la fila se
+    informa con qué y cuándo, y no se aplica. Los campos que el sistema escribe de paso no cuentan.
+    Las vistas previas se purgan 7 días después de vencer. `capacidades` dice de cada acción si va en lote y hasta cuántas filas.
+  - Con el lote, el reclamo por CSV y la confirmación masiva de citas quedan cubiertos por `reclamar_deal` y `marcar_confirmacion`.
 - **`anular_linea` y `quitar_linea` sobre una cortesía le quitan la marca y la sacan de Completo; deshacer esa anulación la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea, y `cambiar_sku` se rechaza en una cortesía** (`lib/deals/cambios-de-linea.ts`, ADR 0117).
   Quitar o devolver la marca así es de quien administra (`esAdministrador`, como `marcar_cortesia`): a un closer se le rechaza con 403.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en

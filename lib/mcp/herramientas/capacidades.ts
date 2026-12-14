@@ -4,6 +4,7 @@ import { FILAS_DE_TABLA, NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/co
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
 import type { Herramienta } from "./tipos";
 import { ACCIONES, accionPorClave } from "@/lib/mcp/acciones";
+import { loteEnPalabras } from "@/lib/mcp/lotes";
 import { COBERTURA_MCP, comoLoPide, listasAbiertas, type PedidoDeConcepto } from "@/lib/mcp/cobertura";
 import { explicacionDe } from "@/lib/metricas/explicacion";
 import { REGISTRO, type ClaveRegistrada } from "@/lib/metricas/registro";
@@ -42,6 +43,7 @@ const salida = z.object({
     titulo: z.string().describe("Título legible de la acción."),
     cuando_usarla: z.string().optional().describe("Situación en la que conviene preparar esta acción."),
     se_deshace: z.boolean().optional().describe("Si una aplicación exitosa devuelve un evento para revertirla."),
+    en_lote: z.string().optional().describe("Si la acción se prepara con varias filas a la vez y hasta cuántas, o por qué va de a una."),
     argumentos: z.record(z.string(), z.unknown()).optional().describe("Esquema JSON de los argumentos aceptados."),
     ejemplo: z.record(z.string(), z.unknown()).optional().describe("Ejemplo válido de argumentos."),
   }).strict()).describe("Acciones disponibles para el rol y la conexión actuales; si pediste algo puntual, solo eso."),
@@ -93,6 +95,24 @@ function resumirTabla(tabla: NonNullable<ReturnType<typeof tablaClasificada>>): 
   const cambios = conAccion.length > 0 ? `Se cambian con una acción: ${conAccion.join(", ")}.` : "Ninguna columna se cambia con una acción hoy.";
   const aparte = directas > 0 ? ` Otras ${directas} se corrigen sin reglas propias: hoy, en la app o con alguna acción; pide capacidades sin argumentos para ver cuáles.` : "";
   return `Las filas de ${tabla.nombre} son ${DUENOS_DE_FILA[tabla.filas]}. ${cambios}${aparte}`;
+}
+
+/**
+ * Lo que la salida declara de una tabla. El registro de columnas trae además llaves internas (`campo` de Drizzle, `lectura`,
+ * `audiencia` de las vistas de SQL) que la salida estricta rechazaría con un error interno.
+ */
+function tablaParaLaIa(tabla: NonNullable<ReturnType<typeof tablaClasificada>>) {
+  return {
+    nombre: tabla.nombre,
+    filas: tabla.filas,
+    columnas: tabla.columnas.map(({ nombre, clase, acciones, ticket, razon }) => ({
+      nombre,
+      clase,
+      ...(acciones ? { acciones: [...acciones] } : {}),
+      ...(ticket !== undefined ? { ticket } : {}),
+      ...(razon ? { razon } : {}),
+    })),
+  };
 }
 
 const NO_DISPONIBLE = "Lo que pediste no está entre lo disponible para ti: pide capacidades sin argumentos para ver el índice.";
@@ -147,7 +167,7 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
     const acciones = permitidas.map((accion) => ({
       clave: accion.clave,
       titulo: accion.titulo,
-      ...(detalle === "nombre" ? {} : { cuando_usarla: accion.cuandoUsarla, se_deshace: accion.seDeshace }),
+      ...(detalle === "nombre" ? {} : { cuando_usarla: accion.cuandoUsarla, se_deshace: accion.seDeshace, en_lote: loteEnPalabras(accion.lote) }),
       ...(detalle === "esquema" ? {
         argumentos: z.toJSONSchema(accion.argumentos, { io: "input", unrepresentable: "any" }) as Record<string, unknown>,
         ejemplo: accion.ejemplo as Record<string, unknown>,
@@ -183,7 +203,7 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
         ? disponibles.map((herramienta) => `${herramienta.titulo} (${herramienta.nombre}): ${herramienta.descripcion}`)
         : [NO_DISPONIBLE] : []),
       ...(pedido.accion ? permitidas.length > 0
-        ? permitidas.map((accion) => `${accion.titulo} (${accion.clave}): ${accion.cuandoUsarla} ${accion.seDeshace ? "Se puede deshacer." : "No se puede deshacer."}`)
+        ? permitidas.map((accion) => `${accion.titulo} (${accion.clave}): ${accion.cuandoUsarla} ${accion.seDeshace ? "Se puede deshacer." : "No se puede deshacer."} ${loteEnPalabras(accion.lote)}`)
         : [NO_DISPONIBLE] : []),
       ...(concepto && ruta ? [`${concepto.nombre}: ${concepto.que} ${dondeSePide(ruta)}`] : []),
       ...(tabla ? [resumirTabla(tabla)] : []),
@@ -196,7 +216,7 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
         acciones,
         todavia_solo_en_la_app: todaviaSoloEnLaApp,
         ...(concepto ? { concepto } : {}),
-        ...(tabla ? { tabla } : {}),
+        ...(tabla ? { tabla: tablaParaLaIa(tabla) } : {}),
       },
     };
   },

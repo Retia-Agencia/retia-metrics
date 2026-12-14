@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { HERRAMIENTAS } from "@/lib/mcp/herramientas";
+import { HERRAMIENTAS, type ContextoMcp } from "@/lib/mcp/herramientas";
+import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
+import { NOMBRES_DE_TABLA } from "@/lib/crm/columnas";
 import { INSTRUCCIONES_MCP } from "@/lib/mcp/instrucciones";
 import { IDENTIFICADORES_MCP } from "@/lib/mcp/vocabulario";
 
@@ -75,6 +77,21 @@ describe("contrato de herramientas del MCP", () => {
       "preparar_accion",
       "confirmar_cambio",
     ]);
+  });
+
+  // Falla si el registro de columnas suma una llave que capacidades entrega sin estar en su salida: el servidor responde
+  // «Error interno» para toda tabla y todo rol (pasó con `campo` y `audiencia`).
+  it("capacidades con tabla cumple su salida declarada en cada tabla del registro", async () => {
+    const contexto = {
+      session: { user: { id: "00000000-0000-4000-8000-000000000000", operaComoCloser: false, alcanceLimitado: false } },
+      rol: "gerente",
+      tokenId: "00000000-0000-4000-8000-000000000001",
+      escritura: false,
+    } as unknown as ContextoMcp;
+    for (const tabla of NOMBRES_DE_TABLA) {
+      const { estructurado } = await capacidadesMcp.ejecutar(contexto, { tabla });
+      expect(capacidadesMcp.salida.safeParse(estructurado).error?.issues ?? [], tabla).toEqual([]);
+    }
   });
 
   it("usa un vocabulario único para identificadores de entrada y salida", () => {

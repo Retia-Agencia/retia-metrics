@@ -33,6 +33,11 @@ export interface UbicacionDeObjetivoMcp {
   nombre: string | null;
   antes: Record<string, unknown> | null;
   ownerUserId?: string | null;
+  /**
+   * Lo que aplicar cambia además del objetivo y su huella cubre: dos objetivos de un lote con la misma llave se rechazan al
+   * preparar, porque aplicar el primero cambia la huella del segundo (separar dos contactos de la misma persona).
+   */
+  llaveDeRepetido?: string;
 }
 
 export interface AplicacionAccionMcp {
@@ -40,6 +45,22 @@ export interface AplicacionAccionMcp {
   avisos?: string[];
   diferido?: (db: Db) => Promise<{ pendiente: boolean }>;
 }
+
+/** Cada fila va en su transacción y la ruta del MCP se corta a los 60 s: más de 100 no alcanzan (ADR 0119 punto 12). */
+export const TOPE_DE_LOTE_POR_ACCION = 100;
+
+/**
+ * Si `preparar_accion` la acepta con `lote` o `seleccion`: con su tope de filas, o por qué va de a una. `listaTodas`: la
+ * vista previa del lote nombra cada fila en vez de resumirlas: lo que anula, descarta o borra, y el deshacer.
+ */
+export type LoteDeAccionMcp = { tope: number; listaTodas?: true } | { no: string };
+
+export const EN_LOTE: LoteDeAccionMcp = { tope: TOPE_DE_LOTE_POR_ACCION };
+export const EN_LOTE_NOMBRANDO_CADA_FILA: LoteDeAccionMcp = { tope: TOPE_DE_LOTE_POR_ACCION, listaTodas: true };
+/** Su objetivo es el programa de la llamada: dos filas de un lote serían siempre el mismo registro. */
+export const SIN_LOTE_POR_PROGRAMA: LoteDeAccionMcp = {
+  no: "Cambia o crea algo del programa: va de a una vez por llamada.",
+};
 
 /** `R` es lo que devuelve `aplicar`: `creados` lo lee tipado, sin casts. */
 export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
@@ -66,6 +87,13 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   /** Razón cuando el objetivo no existe o es de otro programa; por defecto habla de un deal. */
   objetivoAusente?: string;
   objetivos(argumentos: z.output<E>): ObjetivoAccionMcp[];
+  /** Obligatorio en toda acción, para que ninguna olvide contestar si va en lote. */
+  lote: LoteDeAccionMcp;
+  /**
+   * Una sola llamada que nombra un lote guardado (deshacer una vista previa entera): devuelve los argumentos de cada fila,
+   * que `preparar_accion` revisa como un lote. Nulo si la llamada es de un solo objetivo.
+   */
+  desplegar?(db: Db, argumentos: z.output<E>, quien: { userId: string; programId: string }): Promise<Record<string, unknown>[] | null>;
   revisar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp): Promise<RevisionAccionMcp>;
   huella(db: Db, objetivo: ObjetivoAccionMcp, opciones?: { bloquear?: true }): Promise<string | null>;
   /** Lo que hay que preguntarle a Calendly para aplicar, leído ANTES de la transacción: adentro no hay red. Llega en `opciones.reservas`. */

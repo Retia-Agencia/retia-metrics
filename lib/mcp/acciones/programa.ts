@@ -19,6 +19,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { SIN_LOTE_POR_PROGRAMA } from "./tipos";
 
 /**
  * Acciones del programa en la pestaña Programa. Llaman las MISMAS funciones que la
@@ -119,6 +120,7 @@ export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<Retur
   aplicar: (db, actor, objetivo) => ejecutarEditar(db, actor, objetivo as ObjetivoEditar),
   creados: sinCreados,
   seDeshace: false,
+  lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
 
@@ -191,5 +193,6 @@ export const marcarSetterPorDefectoMcp: AccionMcp<typeof argumentosSetter, Await
   aplicar: (db, actor, objetivo) => ejecutarSetter(db, actor, objetivo as ObjetivoSetter),
   creados: sinCreados,
   seDeshace: false,
+  lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };

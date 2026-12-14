@@ -8,6 +8,7 @@ import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp } from "./tipos";
+import { SIN_LOTE_POR_PROGRAMA } from "./tipos";
 
 /** Cuántos deals se nombran en la vista previa; el total siempre se dice completo. */
 const MAXIMO_NOMBRADOS = 50;
@@ -58,5 +59,6 @@ export const reclamarTodosPorSettearMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => reclamarDealsPorSettear(db, actor, objetivo.id, { origen: "mcp" }),
   creados: sinCreados,
   seDeshace: false,
+  lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };

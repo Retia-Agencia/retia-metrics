@@ -9,6 +9,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { SIN_LOTE_POR_PROGRAMA } from "./tipos";
 
 /**
  * Guardar un umbral de alerta por persistencia (ticket 386, configuración, tanda 1). Llama la MISMA función que la sección
@@ -92,5 +93,6 @@ export const guardarUmbralMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<t
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as ObjetivoUmbral),
   creados: sinCreados,
   seDeshace: false,
+  lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };

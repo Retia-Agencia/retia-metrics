@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { esAdministrador } from "@/lib/auth/roles";
 import {
@@ -8,8 +9,8 @@ import {
   guardarObjetivo,
 } from "@/lib/catalogo/objetivos";
 import {
-  huellaDeCohorteParaObjetivos,
   huellaDeCopiaDeObjetivos,
+  huellaDeObjetivoParaAccion,
   leerCohorteParaAccion,
   leerObjetivoPorClaveParaAccion,
   resumenDeObjetivo,
@@ -23,6 +24,7 @@ import { editaObjetivosEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
 import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { EN_LOTE, EN_LOTE_NOMBRANDO_CADA_FILA } from "./tipos";
 
 /**
  * Acciones de objetivos del programa del MCP (ticket 386, configuración, tanda 1). Llaman las MISMAS funciones que la
@@ -34,7 +36,9 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
  * métricas de pauta: esa mitad la decide `lib/catalogo/objetivos.ts` en cada fila); copiar, `esAdministrador`.
  *
  * Un objetivo se pide por lo que lo identifica ante una persona (cohorte, métrica y área), no por un id: ninguna lectura
- * del MCP lista ids de objetivos y el índice único de la tabla ya garantiza que esa clave nombra una sola fila.
+ * del MCP lista ids de objetivos y el índice único de la tabla ya garantiza que esa clave nombra una sola fila. El
+ * objetivo de guardar y quitar es esa clave (`idDeObjetivo`), con su propia huella: un lote de varias métricas de la misma
+ * cohorte no se toma como un registro repetido.
  */
 
 type Actor = ActorDeMovimiento;
@@ -51,6 +55,17 @@ const clave = {
 const claveDe = (datos: { cohorte_id: string; metrica: z.output<z.ZodObject<typeof clave>>["metrica"]; area: z.output<z.ZodObject<typeof clave>>["area"] }) =>
   ({ cohortId: datos.cohorte_id, metrica: datos.metrica, area: areaCanonicaDeObjetivo(datos.metrica, datos.area) });
 
+/**
+ * El id opaco del objetivo en `preparar_accion`: la clave cohorte, métrica y área canónica como UUID (versión 8, la de uso
+ * propio), porque crear no tiene fila todavía. Dos filas de un lote con la misma clave son el mismo objetivo.
+ */
+function idDeObjetivo(datos: Parameters<typeof claveDe>[0]): string {
+  const { cohortId, metrica, area } = claveDe(datos);
+  const hex = createHash("sha256").update(`objetivo:${cohortId.toLowerCase()}:${metrica}:${area ?? "total"}`).digest("hex");
+  const variante = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${variante}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const actorDeLib = (actor: Actor) => ({ id: actor.userId, rol: actor.rol });
 
 async function cohorteDelPrograma(db: Db, cohortId: string, programId?: string) {
@@ -59,8 +74,8 @@ async function cohorteDelPrograma(db: Db, cohortId: string, programId?: string) 
   return cohorte;
 }
 
-async function ubicarCohorte(db: Db, objetivo: ObjetivoAccionMcp) {
-  const cohorte = await leerCohorteParaAccion(db, objetivo.id);
+async function ubicarCohorte(db: Db, cohortId: string) {
+  const cohorte = await leerCohorteParaAccion(db, cohortId);
   return cohorte ? { programId: cohorte.programId, nombre: `Cohorte ${cohorte.codigo}`, antes: null } : null;
 }
 
@@ -106,8 +121,8 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
   // La pestaña Programa abre el programa con `programaDeLaFichaPorSlug` (también inactivos para quien administra), no por la operación.
   puerta: "ficha",
   objetivoAusente: "No existe esa cohorte en este programa.",
-  objetivos: (entrada) => [{ id: entrada.cohorte_id, datos: entrada }],
-  ubicar: (db, objetivo) => ubicarCohorte(db, objetivo),
+  objetivos: (entrada) => [{ id: idDeObjetivo(entrada), datos: entrada }],
+  ubicar: (db, objetivo) => ubicarCohorte(db, (objetivo as ObjetivoGuardar | ObjetivoQuitar).datos.cohorte_id),
   async revisar(db, actor, base) {
     const objetivo = base as ObjetivoGuardar;
     const { datos } = objetivo;
@@ -134,11 +149,12 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
       },
     };
   },
-  huella: (db, objetivo, opciones) => huellaDeCohorteParaObjetivos(db, objetivo.id, opciones?.bloquear),
+  huella: (db, objetivo, opciones) => huellaDeObjetivoParaAccion(db, claveDe((objetivo as ObjetivoGuardar | ObjetivoQuitar).datos), opciones?.bloquear),
   aplicar: (db, actor, objetivo) => ejecutarGuardar(db, actor, objetivo as ObjetivoGuardar),
   // Solo lo que se crea: editar uno existente no abre fila (el objetivo se vuelve a pedir por cohorte, métrica y área).
   creados: (hecho): CreadoMcp[] => (hecho.creado ? [{ tipo: "objetivo", id: hecho.objetivo.id }] : []),
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };
 
@@ -170,8 +186,8 @@ export const quitarObjetivoMcp: AccionMcp<typeof argumentosQuitar, Awaited<Retur
   // La pestaña Programa abre el programa con `programaDeLaFichaPorSlug` (también inactivos para quien administra), no por la operación.
   puerta: "ficha",
   objetivoAusente: "No existe esa cohorte en este programa.",
-  objetivos: (entrada) => [{ id: entrada.cohorte_id, datos: entrada }],
-  ubicar: (db, objetivo) => ubicarCohorte(db, objetivo),
+  objetivos: (entrada) => [{ id: idDeObjetivo(entrada), datos: entrada }],
+  ubicar: (db, objetivo) => ubicarCohorte(db, (objetivo as ObjetivoGuardar | ObjetivoQuitar).datos.cohorte_id),
   async revisar(db, actor, base) {
     const objetivo = base as ObjetivoQuitar;
     const { datos } = objetivo;
@@ -190,10 +206,11 @@ export const quitarObjetivoMcp: AccionMcp<typeof argumentosQuitar, Awaited<Retur
       },
     };
   },
-  huella: (db, objetivo, opciones) => huellaDeCohorteParaObjetivos(db, objetivo.id, opciones?.bloquear),
+  huella: (db, objetivo, opciones) => huellaDeObjetivoParaAccion(db, claveDe((objetivo as ObjetivoGuardar | ObjetivoQuitar).datos), opciones?.bloquear),
   aplicar: (db, actor, objetivo) => ejecutarQuitar(db, actor, objetivo as ObjetivoQuitar),
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   efectoExterno: false,
 };
 
@@ -228,7 +245,7 @@ export const copiarObjetivosMcp: AccionMcp<typeof argumentosCopiar, Awaited<Retu
   puerta: "ficha", // `copiarObjetivos` exige el programa en alcance.
   objetivoAusente: "No existe esa cohorte en este programa.",
   objetivos: (entrada) => [{ id: entrada.hacia_cohorte_id, desdeCohorteId: entrada.desde_cohorte_id }],
-  ubicar: (db, objetivo) => ubicarCohorte(db, objetivo),
+  ubicar: (db, objetivo) => ubicarCohorte(db, objetivo.id),
   async revisar(db, actor, base) {
     const objetivo = base as ObjetivoCopiar;
     const prueba = await ensayar(db, (tx) => ejecutarCopiar(tx, actor, objetivo));
@@ -253,5 +270,6 @@ export const copiarObjetivosMcp: AccionMcp<typeof argumentosCopiar, Awaited<Retu
   aplicar: (db, actor, objetivo) => ejecutarCopiar(db, actor, objetivo as ObjetivoCopiar),
   creados: (copiados): CreadoMcp[] => copiados.map((fila) => ({ tipo: "objetivo", id: fila.id })),
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };

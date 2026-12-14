@@ -14,6 +14,7 @@ import { laLlamada } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
+import { EN_LOTE } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -109,5 +110,6 @@ export const pegarGrainMcp: AccionMcp<typeof argumentos> = {
   },
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: true,
 };

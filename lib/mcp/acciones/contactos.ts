@@ -10,6 +10,7 @@ import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
+import { EN_LOTE } from "./tipos";
 
 /**
  * Confirmar o separar el contacto de una persona (ticket 386, tanda O2). Las dos parejas de server actions de la app
@@ -28,11 +29,13 @@ function actorDeContacto(actor: ActorDeMovimiento) {
 
 const OBJETIVO_AUSENTE = "No existe ese contacto.";
 
-async function ubicarContacto(db: Db, contactoId: string) {
+/** `porPersona`: separar mueve los envíos de la persona, que la huella de cada contacto suyo cubre. */
+async function ubicarContacto(db: Db, contactoId: string, porPersona = false) {
   const contacto = await leerContactoParaAccion(db, contactoId);
   return contacto
     ? {
       programId: contacto.programId,
+      ...(porPersona ? { llaveDeRepetido: contacto.leadId } : {}),
       nombre: contacto.nombre ?? contacto.correoPrincipal,
       antes: { tipo: contacto.tipo, valor: contacto.valor, confirmado: contacto.confirmado, correo_principal: contacto.correoPrincipal },
     }
@@ -75,6 +78,7 @@ export const confirmarContactoMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db: Db, actor, objetivo) => confirmarCorreo(db, actorDeContacto(actor), { contactoId: objetivo.id }, { origen: "mcp" }),
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };
 
@@ -87,7 +91,7 @@ export const separarContactoMcp: AccionMcp<typeof argumentos, CorreoSeparado> = 
   puede: (contexto) => abreOperacionMcp(contexto),
   objetivoAusente: OBJETIVO_AUSENTE,
   objetivos: (entrada) => [{ id: entrada.contacto_id }],
-  ubicar: (db, objetivo) => ubicarContacto(db, objetivo.id),
+  ubicar: (db, objetivo) => ubicarContacto(db, objetivo.id, true),
   async revisar(db, actor, objetivo) {
     const ubicado = await ubicarContacto(db, objetivo.id);
     const prueba = await ensayar(db, async (tx) => {
@@ -120,5 +124,6 @@ export const separarContactoMcp: AccionMcp<typeof argumentos, CorreoSeparado> = 
   aplicar: (db: Db, actor, objetivo) => separarCorreo(db, actorDeContacto(actor), { contactoId: objetivo.id }, { origen: "mcp" }),
   creados: (separado) => [{ tipo: "persona", id: separado.leadNuevoId }, { tipo: "deal", id: separado.dealNuevoId }],
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };

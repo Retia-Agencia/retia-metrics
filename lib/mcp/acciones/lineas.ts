@@ -14,6 +14,7 @@ import { ensayar } from "./ensayo";
 import { entreComillas, unir } from "./resumen";
 import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { EN_LOTE, EN_LOTE_NOMBRANDO_CADA_FILA } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 /**
@@ -50,6 +51,7 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
   aviso?: string;
   /** La ejecución anula la línea sin más: su evento se puede deshacer. */
   seDeshace?: true;
+  lote: AccionMcp<E, R>["lote"];
 }): AccionMcp<E, R> {
   return {
     clave: definicion.clave,
@@ -90,6 +92,7 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
     creados: definicion.creados,
     eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "deal_lineas" && evento.anulacion != null),
     seDeshace: definicion.seDeshace ?? false,
+    lote: definicion.lote,
     efectoExterno: false,
   };
 }
@@ -114,6 +117,7 @@ export const asignarSkuMcp = accionDeLinea<typeof argumentosAsignar, Awaited<Ret
   cuandoUsarla: "Cuando un deal debe llevar un SKU más. Sin valor vendido se usa el precio de lista del SKU. El SKU tiene que estar activo y ser del programa del deal.",
   argumentos: argumentosAsignar,
   ejemplo: { deal_id: EJEMPLO_DEAL, sku_id: EJEMPLO_LINEA, valor_vendido_usd: 797 },
+  lote: EN_LOTE,
   objetivos: (entrada) => [{ id: entrada.deal_id, skuId: entrada.sku_id, valor: entrada.valor_vendido_usd }],
   creados: (linea): CreadoMcp[] => [{ tipo: "linea", id: linea.id }],
   describir: (objetivo, nombres) => `asignar el SKU ${nombres.sku(objetivo.skuId) ?? "elegido"} al deal ${objetivo.valor != null ? `con valor vendido ${dinero(objetivo.valor)}` : "al precio de lista"}`,
@@ -143,6 +147,7 @@ export const editarValorLineaMcp = accionDeLinea({
   cuandoUsarla: "Cuando el valor vendido de un SKU del deal se pactó distinto al precio de lista. No sirve con una línea anulada.",
   argumentos: argumentosEditarValor,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, valor_vendido_usd: 697 },
+  lote: EN_LOTE,
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, valor: entrada.valor_vendido_usd }],
   creados: sinCreados,
   describir: (objetivo, nombres) => `cambiar el valor vendido de la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}: ${nombres.valorDeLinea(objetivo.lineaId) ?? "sin valor"} → ${dinero(objetivo.valor)}`,
@@ -169,6 +174,7 @@ export const quitarLineaMcp = accionDeLinea({
   cuandoUsarla: "Cuando un SKU se asignó por error a un deal y todavía no tiene abonos. Con abonos se usa anular_linea.",
   argumentos: argumentosLinea,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
+  lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
   aviso: "Si fue un error, se puede deshacer: la línea vuelve al deal. En una cortesía, solo quien administra puede hacerlo: quitar la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea.",
@@ -186,6 +192,7 @@ export const anularLineaMcp = accionDeLinea({
   cuandoUsarla: "Cuando la línea de un deal que ya tiene abonos debe dejar de contar. Anula también sus abonos y recalcula el valor vendido y la etapa del deal. Si la persona sí pagó y solo cambia de SKU o de cohorte, usa cambiar SKU.",
   argumentos: argumentosLinea,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
+  lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
   aviso: "Si fue un error, se puede deshacer: la línea vuelve con los abonos que se anulan ahora, y la etapa y el saldo se recalculan. En una cortesía, solo quien administra puede hacerlo: anular la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea.",
@@ -214,6 +221,7 @@ export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<Ret
   argumentos: argumentosCambiar,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, sku_id: EJEMPLO_LINEA, motivo: "Pasa a la cohorte siguiente.", abonos: "pasar" },
   creados: (cambio): CreadoMcp[] => [{ tipo: "linea", id: cambio.linea.id }],
+  lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, skuId: entrada.sku_id, motivo: entrada.motivo, abonos: entrada.abonos }],
   aviso: "Este cambio no se deshace: para volver atrás, se cambia otra vez al SKU anterior.",
   describir: (objetivo, nombres) => unir([
