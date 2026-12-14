@@ -3,7 +3,7 @@ id: 558
 etapa: mcp
 serves: "Restricciones «Deal central» y «Caja y ventas separadas»: una escritura válida no deja la base en un estado que ninguna pantalla produciría"
 depends: [561, 562]
-status: todo  # 14-dic: sale del barrido del MCP contra producción (docs/auditoria-2026-12-14-mcp/); los puntos 1, 3 y 4 esperan las decisiones 8, 7 y 9 del 561
+status: done  # 14-dic: #331 (c6fda795), repetido en producción; siguen tres seguimientos al final
 pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "closers, gerencia y quien administra catálogos, desde la app y desde Claude"
 pantalla: "ninguna nueva; las reglas viven en lib/ y protegen también a la app"
@@ -48,6 +48,15 @@ vende a valor 0, una venta sin cobro es cortesía; 8, el abono acepta la fecha q
    Arreglo: tope de 100 en toda métrica en porcentaje, como ya tiene `guardar_umbral`.
 
 ## Done cuando
-- [ ] Cada punto tiene un test en la función de `lib/` (no en el MCP) que falla sin el arreglo.
-- [ ] Revisión adversarial de Codex sobre el PR (toca dinero) y la pantalla de cada función cambiada abierta tras el deploy.
-- [ ] Repetir en producción las vistas previas del barrido: ninguna sale aplicable sin aviso.
+- [x] Cada punto tiene un test en la función de `lib/` (no en el MCP) que falla sin el arreglo: `tests/lineas-del-deal`, `llamadas-del-deal`,
+      `mover-etapa`, `programas-admin`, `objetivos` y `recolgar-abonos` (#331, CI verde en 7e3c7219).
+- [x] Revisión adversarial de Codex sobre el PR: tres huecos (nombre repetido al crear, carrera al asignar, precio 0 heredado), los tres
+      cerrados en el PR, más dos rondas de revisión. La ficha de SKUs con su confirmación nueva no se abrió en el navegador (sin sesión):
+      la regla vive en `editarValorDeLinea`, que la pantalla y el MCP comparten, y se repitió por el MCP.
+- [x] Repetir en producción las vistas previas del barrido (14-dic, deploy de c6fda795): los puntos 2 a 7 se rechazan con su motivo en
+      español y los flujos normales (abono, SKU nuevo, subir valor, mismo nombre) siguen aplicables. El punto 1 no se hace (decisión 8).
+
+## Seguimientos (fuera de este ticket)
+- Índice único parcial en `deal_lineas` (deal y SKU vigente, salvo `sin_clasificar`) como red de la decisión 7: necesita migración.
+- Índice único sobre el nombre de programa sin mayúsculas: hoy dos altas simultáneas con el mismo nombre pasarían; necesita migración.
+- «Cambiar SKU» hacia una línea ya vigente rechaza un sobrepago en vez de dejar confirmarlo: falta `confirmar_sobrepago` en lib, pantalla y MCP.

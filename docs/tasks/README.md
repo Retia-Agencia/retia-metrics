@@ -43,7 +43,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 552 | [Cabos sueltos de la auditoría](./552-cabos-sueltos-de-la-auditoria.md) |
 | 555 | [Los huecos que dejó la prueba de las guías de onboarding](./555-huecos-del-mcp-del-onboarding.md) |
 | 557 | [Cifras del Hub y de pauta que no cuadran o se malinterpretan](./557-cifras-del-hub-que-se-malinterpretan.md) |
-| 558 | [Escrituras que pueden dejar datos incoherentes](./558-escrituras-que-dejan-datos-incoherentes.md) |
 | 559 | [Textos del MCP: vistas previas, errores e índice](./559-textos-del-mcp.md) |
 | 560 | [Lecturas del MCP que no responden la pregunta](./560-lecturas-del-mcp.md) |
 | 561 | [Decisiones de producto que salieron del barrido del MCP](./561-decisiones-de-producto-del-mcp.md) |
