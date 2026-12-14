@@ -1338,6 +1338,13 @@
       "when": 1797268730297,
       "tag": "0190_abonos_comision_soltada",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1797269496985,
+      "tag": "0191_mcp_tablas_comision_soltada",
+      "breakpoints": true
     }
   ]
 }
