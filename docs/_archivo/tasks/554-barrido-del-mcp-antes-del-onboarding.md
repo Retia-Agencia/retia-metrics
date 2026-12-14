@@ -3,7 +3,7 @@ id: 554
 etapa: mcp
 serves: "ADR 0119 puntos 1, 3 y 16: que el equipo de Retia pueda usar el MCP sin cifras falsas ni errores sin explicación"
 depends: []
-status: doing  # 13-dic: barrido con llamadas reales en la base local
+status: done  # 14-dic: los 16 hallazgos cerrados o descartados; barrido repetido sobre main
 pedido_por: "Mani, 13-dic: «dejar el MCP con edge cases tested y nada de huecos de lógica ni errores en eficiencia, ready para hacer onboard a los empleados de retia»"
 usuarios: "todos los roles que se conectan por IA"
 pantalla: "ninguna nueva"
@@ -42,8 +42,8 @@ cubren el 543, el 551 y el 552 no se repite aquí. El 1 se reprodujo también en
 - Respuestas grandes (`change_log` con 1000 filas, 360 KB): ya las corta el tope de bytes del 542.
 
 ## Done cuando
-- [ ] Cada hallazgo corregido con un test que falla sin él y la misma llamada repetida en la base local, o descartado aquí con su razón.
-- [ ] El barrido completo se repite sobre main con todo mergeado y no deja ningún error interno ni ningún 0 silencioso.
+- [x] Cada hallazgo corregido con un test que falla sin él y la misma llamada repetida en la base local, o descartado aquí con su razón.
+- [x] El barrido completo se repite sobre main con todo mergeado y no deja ningún error interno ni ningún 0 silencioso.
 
 Cerrado en #319 (13-dic): hallazgos 9, 10, 11 y 12 del grupo D, cada uno con su test y la llamada repetida en la base local (en el PR).
 
@@ -81,3 +81,18 @@ Cerrado en #325.
 - **15 (Mani, «Marcar re-agenda»).** Anular la cita de un Agendado que lo deja sin ninguna en pie le pone Re-agenda por el
   sistema (PR1), y el deal cae en «Re-agenda sin fecha» de la bandeja; deshacer la anulación la quita. Con otra cita en pie
   no cambia nada.
+
+## Barrido final sobre main (14-dic, `88b1f109`)
+- **1.** `capacidades` con `tabla` responde para gerente, closer y Pauta.
+- **13.** Cerrado en #316: el % que suelta anular el abono que abrió la venta se guarda en ese abono (`abonos.comision_soltada`,
+  migraciones 0190 y 0191, aplicadas en producción el 14-dic) y recuperarlo devuelve exactamente ese %, sin inferirlo del
+  `change_log`. Recuperar una línea no devuelve el % de otra.
+- Todas las consultas, con cada rol (dev, gerente, dos closers, Pauta, Media, CS): ningún error interno, la más lenta 2,2 s.
+  Los errores restantes son negaciones por rol o falta de configuración local (Calendly).
+- Escrituras: vista previa, confirmación idempotente, vista previa de otra persona rechazada, lote de 3 con `seleccion` y su
+  deshacer entero, anular la única cita (Re-agenda y «Re-agenda sin fecha») y deshacerla. SQL que escribe, dos sentencias y el
+  esquema `public` se rechazan con su razón; sin token, 401.
+- Quedan, menores y sin ticket: la vista previa de mover a Cierre perdido no avisa que no se podrá deshacer (la confirmación sí
+  lo dice al no dar evento); la de anular la única cita no avisa que el deal queda en Re-agenda; Media recibe `preparar_accion`
+  sin ninguna acción disponible.
+

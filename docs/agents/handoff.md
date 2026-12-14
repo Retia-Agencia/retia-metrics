@@ -16,10 +16,9 @@ Commits con archivos nombrados. Al cerrar, marca el paso en el índice y reescri
 Para el frente del MCP (onboarding de los empleados al MCP; meta: edge cases probados, sin huecos de lógica ni de eficiencia):
 
 ```
-/implement cerrar el MCP para el onboarding. Lee AGENTS.md, docs/agents/handoff.md (fila "MCP"), el ticket 554 y el ADR 0119.
-No reabras decisiones ya tomadas. Primero los PR abiertos de la fila MCP, en el orden que dice; cada uno con CI verde en su
-último commit antes de mergear, y los que tocan dinero o seguridad con un revisor nuevo antes. Después el grupo F del 554,
-el barrido completo otra vez sobre main y los tickets 544, 546 y 547. Todo cambio se prueba con llamadas reales al MCP local.
+/implement los tickets 544, 546 y 547 del MCP. Lee AGENTS.md, docs/agents/handoff.md (fila "MCP") y el ADR 0119. El
+barrido del 554 está cerrado (docs/_archivo/tasks/554-…): no lo repitas. Cada PR con CI verde en su último commit antes de
+mergear, y los que tocan dinero o permisos con un revisor nuevo antes. Todo cambio se prueba con llamadas reales al MCP local.
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
 
@@ -56,7 +55,7 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
-| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md), [554](../tasks/554-barrido-del-mcp-antes-del-onboarding.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | En main (13-dic): #315, #312, #313, #317, **#319** (filtros 554-D) y **#318** (enlaces y XSS 554-C). #319 y #318 entraron con CI verde y probados en vivo, **pero su revisión se cortó a mitad: revisarlos en main** (ver «Revisar lo que entró sin revisión»). Abiertos, los tres en conflicto con main y con CI verde en su último commit: **#314** (552 deals y abonos, Must fix de cortesía ya arreglado, revisión cortada), **#316** (554-E comisión, diseño corregido: el % se suelta solo al anular o deshacer el abono que abrió la venta, revisión cortada; choca con #314 en `lib/deals/abonos.ts` y `lib/deshacer/anulacion.ts`) y **#320** (543 lotes, con Must fix abiertos de la ronda 2, abajo). Pendientes del 554: grupo F (14-16) y `lib/meta-capi/enviar.ts` (purchase de venta deshecha). Después 544, 546 y 547 |
+| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md), [554 cerrado](../_archivo/tasks/554-barrido-del-mcp-antes-del-onboarding.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Listo para el onboarding (14-dic): #314, #316, #320, #325 y #327 en main con revisión y CI verde; 0190 y 0191 aplicadas en producción. El barrido final sobre `88b1f109` no dejó errores internos con ningún rol. Siguen 544, 546 y 547. El 543 está en main pero su archivo sigue `todo`: falta medir 100 deals en menos de 60 s y el lote con una fila inválida antes de cerrarlo. El 552 quedó a medias (#314 cerró los puntos 3, 4, 7, 9, 10, 11, 12 y 15) |
 
 ## Con fecha
 
@@ -73,15 +72,11 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
 | Enero | Entrega del CRM | |
 
-## Revisar lo que entró sin revisión y lo abierto (13-dic)
+## Vistos al probar el MCP, sin ticket (14-dic)
 
-Mani pidió mergear lo que estuviera verde y cerrar; las revisiones se detuvieron antes de reportar.
-
-- **#319 (en main):** revisar que ningún filtro siga dando 0 en silencio, que la lista de opciones de un error no muestre a una closer lo que no ve en la app, y que no haya consultas de más. Visto en vivo: `consultar_metrica` con `closer` en `caja` y el nombre «maria» es ambiguo entre el usuario y la clave histórica.
-- **#318 (en main):** revisión de seguridad pendiente: rutas de pintado que no pasen por `hrefSeguro` (`window.open`, exportes CSV/Excel con `=`, mensajes de WhatsApp o correo con el enlace) y escrituras que no pasen por `esquemaUrlHttps` (el webhook de Calendly no pasa; se cubre al pintar). Fuera de alcance, sin tocar: `programs.web_url`, `calendly_url` y `memberships.calendly_event_type` aceptan cualquier esquema.
-- **#320, Must fix de la ronda 2 (sin arreglar):** (1) `seleccion` no puede alimentar acciones con argumentos anidados (`mover_etapa`): `serializar` de `lib/queries/mcp-lectura/consultar.ts` devuelve arrays como texto; parsear con `JSON.parse` las llaves que el esquema declara objeto o array. (2) `quitar_linea` y `descartar_llamada_suelta` anulan y van con `EN_LOTE` en vez de `EN_LOTE_NOMBRANDO_CADA_FILA`. Should fix: `guardar_objetivo`/`quitar_objetivo` rechazan como repetido un lote de varias métricas de la misma cohorte; `cuandoUsarla` de deshacer dice «por esta conexión» y no es así; `CAMPO_DE_LA_ACCION` repite `ETIQUETA_AL_DESHACER`. El worktree `543-lotes` tiene cambios a medias de ese arreglo, sin commitear: revisarlos o descartarlos. Después, ronda 3 de revisión (la última).
-- **#314 y #316:** traer main, CI verde y revisión con un revisor nuevo (dinero y permisos). En #316, el test viejo «salir de venta y volver» (`tests/comision.test.ts`) pasa porque escribe `anulado_en` directo; decidir si se reescribe por la ruta real.
-- **Fuera de alcance, vistos al probar:** reasignar un deal a la misma dueña cuenta como aplicable; deshacer agendado → atendido deja la llamada Realizada; volver a anular un abono anulado dice «Esto ya se deshizo»; la línea de una cortesía conserva su valor con el deal en 0.
+- Reasignar un deal a la misma dueña cuenta como aplicable; volver a anular un abono anulado dice «Esto ya se deshizo»; la línea de una cortesía conserva su valor con el deal en 0.
+- Deshacer `marcar_show` devuelve la llamada a agendada pero el deal sigue en Atendido (el sistema movió la etapa).
+- La vista previa de mover a Cierre perdido no avisa que no se podrá deshacer; la de anular la única cita no avisa que el deal queda en Re-agenda; Media recibe `preparar_accion` sin ninguna acción.
 
 ## Banco de pruebas local del MCP
 

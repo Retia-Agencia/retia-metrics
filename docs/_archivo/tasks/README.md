@@ -781,6 +781,7 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [x] | 535 | [Código muerto y textos del modelo viejo de cohortes](./535-codigo-muerto-tras-skus.md) | 534 | done · 9-dic · PR #267 · archivos, acciones y campos sin lector; textos que piden crear o activar una cohorte |
 | [x] | 536 | [El esquema publicado del MCP solo describe; el servidor valida](./536-esquema-publicado-tolerante.md) | 529 | done · 9-dic · PR #269 · sin required, enum ni restricciones; todo tipo admite null |
 | [x] | 537 | [Abrir el deal marca vistas sus novedades de Calendly](./537-novedad-calendly-vista-al-abrir.md) | 201, 222, 223 | done · 9-dic · PR #268 · el número sin ver de Mi espacio no bajaba desde el 222 |
+| [x] | 554 | [Barrido del MCP antes del onboarding](./554-barrido-del-mcp-antes-del-onboarding.md) | — | done · 14-dic · #317, #318, #319, #325, #316 (0190 y 0191 aplicadas en producción) y #327; barrido final sobre main sin errores internos |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)
 
