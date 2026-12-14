@@ -5,6 +5,7 @@ import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { hoyEnBogota } from "@/lib/format";
 import {
   abonos,
+  dealActividades,
   dealLineas,
   dealEtapaHistorial,
   deals,
@@ -139,6 +140,7 @@ describe("porcentaje del SKU congelado en la línea", () => {
 
     await moverEtapa(db, { dealId: vendido.id, a: "cierre_perdido", actor: comoCloser, motivoId: await motivo("perdida") });
     await moverEtapa(db, { dealId: vendido.id, a: "en_gestion", actor: comoCloser, motivoId: await motivo("recuperacion") });
+    await db.insert(dealActividades).values({ dealId: vendido.id, tipo: "contacto", canal: "WhatsApp", userId: closer, nota: "Contestó" });
     await moverEtapa(db, { dealId: vendido.id, a: "calificado", actor: comoCloser });
     await moverEtapa(db, { dealId: vendido.id, a: "ganado_parcial", actor: sistema });
 
