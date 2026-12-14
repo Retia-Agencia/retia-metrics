@@ -2,7 +2,7 @@
 id: 560
 etapa: mcp
 serves: "ADR 0119 punto 1: cada rol resuelve su pregunta del día con una llamada, sin abrir ficha por ficha ni escribir SQL"
-depends: [561]
+depends: [561, 562]
 status: todo  # 14-dic: sale del barrido del MCP contra producción (docs/auditoria-2026-12-14-mcp/); espera las decisiones 1 a 5 del 561
 pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "closers, customer success, gerencia y pauta"
@@ -13,7 +13,7 @@ medida_de_uso: "`mcp_llamadas`: ficha_de_deal tras tablero_de_deals del mismo us
 # 560 · Lecturas del MCP que no responden la pregunta
 
 Las lecturas devuelven datos correctos pero no la respuesta: falta un campo, un filtro, un total o un cruce, y la IA rodea con
-muchas llamadas o con SQL. Confirma los puntos 1 a 5, 11 y 14 del 555. Va en dos PR que no se cruzan: operación (A) y análisis
+muchas llamadas o con SQL. Confirma los puntos 1, 2, 3, 5, 11 y 14 del 555. Va en dos PR que no se cruzan: operación (A) y análisis
 (B). Reproducciones en [`02-hallazgos.md`](../auditoria-2026-12-14-mcp/02-hallazgos.md).
 
 ## A · Operación (`lib/queries/kanban.ts`, `inbox.ts`, `lib/mcp/herramientas/operacion.ts`, `students.ts`)
@@ -21,8 +21,8 @@ muchas llamadas o con SQL. Confirma los puntos 1 a 5, 11 y 14 del 555. Va en dos
    y la próxima llamada en la tarjeta, y `orden: seguimiento`. Agregar también `dueno: sin_dueno` (H-OPE-4).
 2. **Totales de la página** (H-OPE-8). `potencial` y `recaudado` por columna suman solo la página: calcular total y potencial por
    columna antes de paginar.
-3. **Filtros que no se declaran o no actúan** (H-OPE-5, H-CLO-3, H-CLO-2). `tag`, `fecha`, `periodo`, `vista` y `q` no salen en
-   `filtros_aplicados`. El dueño ajeno de un closer se declara «pedido» y no actúa, y `orden` sin `sentido` se ignora.
+3. **`orden` sin `sentido` se ignora** en el tablero (H-CLO-2): aplicar el sentido por defecto de cada campo. Que
+   `filtros_aplicados` declare todo filtro es el 562 punto 5.
 4. **Bandeja** (H-OPE-11, H-CLO-5). `estancado` llena «atención», el orden es alfabético y una sección vacía cuesta como la bandeja
    entera. Agregar `motivo` y `antiguedad_maxima`, ordenar por días sin actividad y paginar en SQL por sección. Renombrar «perdidos»,
    que son formularios abandonados. Se mide con el guardián de consultas.
@@ -45,8 +45,8 @@ muchas llamadas o con SQL. Confirma los puntos 1 a 5, 11 y 14 del 555. Va en dos
     dice que en la pauta de Retia el anuncio va en `utm_term`.
 14. **`mis_cifras`** (555 #1, H-MET-12, H-CLO-13, H-CLO-11). `comparacion` es siempre null por `periodo.ts:78`: calcularla o quitarla.
     Las tasas cuentan personas y las cifras citas: decir la unidad de cada base.
-15. **Tamaño de página** (555 #4, H-MET-13, H-ROL-9). `tamano_de_pagina` con el rango de `consultar_hechos` en `consultar_metrica`,
-    `students`, `buscar_leads` y `bandeja`. El tope de 200 KB de `consultar_datos` se mide sobre la respuesta final (H-HEC-7).
+15. **El tope de `consultar_datos` no cuenta el sobre** (H-HEC-7): medirlo sobre la respuesta final. El tamaño de página de todas
+    las listas (555 #4) es el 562 punto 4.
 
 ## Done cuando
 - [ ] Un test por punto en la consulta compartida o en la salida.

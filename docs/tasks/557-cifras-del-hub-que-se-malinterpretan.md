@@ -2,7 +2,7 @@
 id: 557
 etapa: mcp
 serves: "ADR 0115 N3 a N5: cada cifra dice qué cuenta, sobre qué universo y con qué filtros; dos cifras con el mismo nombre miden lo mismo"
-depends: [556]  # y no en paralelo con la parte B del 560: los dos tocan la salida de pauta_roas
+depends: [556, 562]  # y no en paralelo con la parte B del 560: los dos tocan la salida de pauta_roas
 status: todo  # 14-dic: sale del barrido del MCP contra producción (docs/auditoria-2026-12-14-mcp/)
 pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "gerencia y pauta"

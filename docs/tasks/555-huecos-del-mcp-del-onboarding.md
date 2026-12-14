@@ -3,7 +3,7 @@ id: 555
 etapa: mcp
 serves: "ADR 0119 puntos 1 y 16: que cada rol responda sus preguntas de todos los días por el MCP sin rodeos ni cifras que se malinterpreten"
 depends: []
-status: todo  # 14-dic: el barrido confirmó 1 a 12, 14 y 15 (su código pasó a 556-561) y descartó 13; queda lo de datos y las guías
+status: todo  # 14-dic: el barrido confirmó 1 a 12, 14 y 15 (su código pasó a 556-562) y descartó 13; queda lo de datos y las guías
 pedido_por: "Mani, 14-dic: «Los huecos encontrados anótalos para atacarlos»"
 usuarios: "gerencia, closers, pauta y customer success que usan las guías de docs/manuales/claude-*.md"
 pantalla: "ninguna nueva"
@@ -24,7 +24,7 @@ ticket. Aquí queda lo que no es código. Sin cifras ni nombres: el repo es púb
 | 1 | `mis_cifras` devuelve `comparacion: null` siempre | Confirmado: `periodo.ts:78` fija `comparar: "no"` → 560 #14 |
 | 2 | `students` no trae la fecha del primer pago ni ordena por ella | Confirmado → 560 #5 |
 | 3 | `consultar_hechos` no agrupa agendas por `campana` | Confirmado, tampoco ventas ni citas → 560 #10 |
-| 4 | `consultar_metrica` rechaza `tamano_de_pagina` | Confirmado, también en `students`, `buscar_leads` y `bandeja` → 560 #15 |
+| 4 | `consultar_metrica` rechaza `tamano_de_pagina` | Confirmado, también en `students`, `buscar_leads` y `bandeja` → 562 #4 |
 | 5 | `tablero_de_deals` sin fecha del próximo contacto y con la primera página de una sola etapa | Confirmado: no existe filtro por etapa → 560 #1 |
 | 6 | `norte` y `proyeccion` de la cohorte activa con cualquier periodo | Confirmado, y con otra cohorte el bloque mezcla las dos → 557 #1 |
 | 7 | Leads que hacen falta frente al objetivo de leads por día | Son preguntas distintas y la salida no lo explica → 557 #3; el objetivo es un dato sin configurar (fila 20) |
@@ -59,6 +59,6 @@ ticket. Aquí queda lo que no es código. Sin cifras ni nombres: el repo es púb
 - [x] Cada hallazgo de 1 a 15 está confirmado con su reproducción, o descartado aquí con su razón. *(Barrido del 14-dic:
       [`02-hallazgos.md`](../auditoria-2026-12-14-mcp/02-hallazgos.md).)*
 - [x] Cada hallazgo confirmado del código está corregido con un test que falla sin el arreglo, o tiene ticket propio si es grande.
-      *(Todos tienen ticket: 557, 560 y 561.)*
+      *(Todos tienen ticket: 557, 560, 561 y 562.)*
 - [ ] Los hallazgos 16 a 28 tienen dueño y fecha fuera del código, y la guía de Media se escribe cuando haya piezas.
 - [ ] Las guías de `docs/manuales/claude-*.md` dejan de rodear lo que se arregló.

@@ -52,4 +52,4 @@ Recomendación (sin decidir):
 
 ## Done cuando
 - [ ] Las diez respuestas están aquí con fecha y quién decidió, y `docs/mcp.md` §3 refleja las de rol.
-- [ ] Cada respuesta que cambia código está copiada como punto del 558 o del 560 (la 6 en el 556 y la 10 en el 559).
+- [ ] Cada respuesta que cambia código está copiada como punto del 558 o del 560 (la 6 en el 556 y la 10 en el 562).
