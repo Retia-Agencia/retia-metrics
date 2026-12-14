@@ -648,7 +648,7 @@ export async function anularAbono(
         return { etapa: deal.etapa, movioElDeal: false };
       }
       const etapa = await recalcularEtapaTrasAnularAbono(tx, deal, contexto);
-      await soltarComisionDeLineas(tx, deal.id, {
+      await soltarComisionDeLineas(tx, deal.id, { abonoId: abono.id, operacionId }, {
         actorId: actor.userId, etiqueta: emailLead, origen: contexto.origen, reversionId: contexto.reversionId,
       });
       return { etapa, movioElDeal: etapa !== deal.etapa };

@@ -1331,6 +1331,13 @@
       "when": 1797117628545,
       "tag": "0189_quitar_firma_vieja_de_fijar_alcance_542",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1797268730297,
+      "tag": "0190_abonos_comision_soltada",
+      "breakpoints": true
     }
   ]
 }

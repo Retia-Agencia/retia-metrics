@@ -892,6 +892,45 @@ describe("deshacer una anulación", () => {
     expect((await loQueCuenta(dealId)).comision).toEqual(vendida);
   });
 
+  /** Una venta de un pago con dos líneas: la segunda entra ya vendida y congela su % al asignarse. */
+  async function ventaDeDosLineas() {
+    const { dealId, lineaId, abonoIds: [abonoId] } = await venta(["100"]);
+    const sku = await otroSku();
+    await db.update(skus).set({ comisionPorcentaje: "20" }).where(eq(skus.id, sku.id));
+    const segunda = await asignarSku(dealId, sku.id);
+    const porcentaje = async (id: string) =>
+      (await db.select({ comision: dealLineas.comisionPorcentaje }).from(dealLineas).where(eq(dealLineas.id, id)))[0].comision;
+    return { dealId, lineaId, segunda, skuId: sku.id, abonoId, porcentaje };
+  }
+
+  // Falla si recuperar una línea le devuelve a otra línea el % que soltó la anulación de un pago: el deal sigue sin pagos y
+  // ese % no es de ninguna venta.
+  it("recuperar una línea no le devuelve a otra el % que soltó un pago anulado", async () => {
+    const { dealId, lineaId, segunda, abonoId, porcentaje } = await ventaDeDosLineas();
+    await anularSuLinea(dealId, segunda);
+    await anularAbono(db, actor(autor), { abonoId });
+
+    await recuperar({ dealId, registroId: segunda });
+
+    expect(await porcentaje(lineaId)).toBeNull();
+  });
+
+  // Falla si la línea que vuelve a un deal con pagos congela el % de hoy de su SKU en vez del que le soltó la anulación del
+  // pago, que ya volvió.
+  it("una línea que vuelve a un deal con pagos toma el % que le soltó el pago anulado", async () => {
+    const { dealId, segunda, skuId, abonoId, porcentaje } = await ventaDeDosLineas();
+    const vendida = await porcentaje(segunda);
+    await anularAbono(db, actor(autor), { abonoId });
+    await anularSuLinea(dealId, segunda);
+    await recuperar({ dealId, registroId: abonoId });
+    await db.update(skus).set({ comisionPorcentaje: "12" }).where(eq(skus.id, skuId));
+
+    await recuperar({ dealId, registroId: segunda });
+
+    expect(vendida).toBe("20.00");
+    expect(await porcentaje(segunda)).toBe(vendida);
+  });
+
   // Falla si un sobrepago que ya existía antes de anular se lee como que otro pago ocupó el lugar, y el segundo no vuelve.
   it("un deal pagado de más vuelve con todos sus abonos, uno por uno", async () => {
     const { dealId, abonoIds } = await venta(["600", "500"]);
