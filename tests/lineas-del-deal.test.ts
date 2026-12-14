@@ -8,7 +8,8 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import { crearLineaSinClasificar } from "@/lib/deals/lineas";
 import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
-import { anularLinea, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
+import { anularLinea, asignarLineaYRecalcular, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
+import { marcarCortesia } from "@/lib/deals/cortesia";
 import { asignarLinea, asignarLineasPredeterminadas, editarValorDeLinea, pasarAlSkuQueVende } from "@/lib/deals/lineas";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { tableroKanban } from "@/lib/queries/kanban";
@@ -391,6 +392,61 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const rango = { desde: "2026-01-01", hasta: "2026-12-31" };
     expect(await cajaRecaudada({ programId, rango }, db)).toEqual([{ moneda: "USD", total: 0 }]);
     expect((await dineroDelRango({ programId, rango }, db)).recaudado).toBe(0);
+  });
+
+  // Falla si anular la línea de una cortesía la saca de Completo pero le deja la marca: el deal queda fuera de toda venta
+  // y rechaza cualquier abono, también con otro SKU (ticket 552, punto 10; ADR 0117: salir de Completo es quitar la cortesía).
+  it("anular la línea de una cortesía le quita la marca y el deal vuelve a recibir pagos con otro SKU", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 100);
+    const [gerente] = await db.insert(users).values({ email: "gerente-lineas@retia.test", rol: "gerente" }).returning();
+    await marcarCortesia(db, { userId: gerente.id, rol: "gerente" }, { dealId: deal.id });
+    const cortesia = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    await db.transaction((tx) => anularLinea(tx as Db, { deal: cortesia, lineaId: linea.id, rol: "gerente", actorId: gerente.id, etiqueta: "lineas@test.local" }));
+
+    const anulada = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+    expect(anulada).toMatchObject({ cortesia: false, etapa: "compromiso_verbal" });
+    const otra = await asignar(anulada, virtual2, 120);
+    expect((await pago(deal.id, "20", otra.id)).etapa).toBe("ganado_parcial");
+  });
+
+  // Falla si un closer, dueño del deal, le quita la marca de cortesía anulando o quitando su línea: la marca es de quien
+  // administra (`esAdministrador`, igual que marcarla), en la app y en el MCP (ticket 552, segunda revisión; ADR 0117).
+  it("un closer no anula ni quita la línea de una cortesía, y la marca sigue", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 100);
+    const [gerente] = await db.insert(users).values({ email: "gerente-cortesia-closer@retia.test", rol: "gerente" }).returning();
+    await marcarCortesia(db, { userId: gerente.id, rol: "gerente" }, { dealId: deal.id });
+    const cortesia = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    for (const quitar of [anularLinea, quitarLinea]) {
+      await expect(db.transaction((tx) => quitar(tx as Db, { deal: cortesia, lineaId: linea.id, rol: "closer", ...contexto() })))
+        .rejects.toMatchObject({ status: 403 });
+    }
+
+    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({ cortesia: true, etapa: "ganado_completo" });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].anuladaEn).toBeNull();
+  });
+
+  // Falla si cambiar el SKU de una cortesía, o reemplazar su línea, le quita la marca en silencio y sin camino de vuelta:
+  // eso se hace deshaciendo la cortesía (ticket 552, punto 10).
+  it("cambiar el SKU de una cortesía o reemplazar su línea se rechaza y la marca sigue", async () => {
+    const { deal, correo } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 100);
+    const [gerente] = await db.insert(users).values({ email: "gerente-sku@retia.test", rol: "gerente" }).returning();
+    await marcarCortesia(db, { userId: gerente.id, rol: "gerente" }, { dealId: deal.id });
+    const cortesia = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    await expect(db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal: cortesia, lineaId: linea.id, skuId: virtual2, motivo: "Otro ciclo", abonos: "pasar", actorId: closerId, etiqueta: correo,
+    }))).rejects.toMatchObject({ status: 409 });
+    await expect(db.transaction((tx) => asignarLineaYRecalcular(tx as Db, {
+      deal: cortesia, skuId: virtual2, reemplazaLineaId: linea.id, ...contexto(),
+    }))).rejects.toMatchObject({ status: 409 });
+
+    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({ cortesia: true, etapa: "ganado_completo" });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].anuladaEn).toBeNull();
   });
 
   it("cambiar SKU exige motivo antes de escribir", async () => {

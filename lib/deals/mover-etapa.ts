@@ -49,7 +49,7 @@ import {
 } from "./requisitos";
 import { congelarValorVendido } from "./valor-vendido";
 import { camposDeDueno, reclamarAlMoverPorE1 } from "./cambiar-dueno";
-import { encolarAtendido, encolarVenta } from "@/lib/meta-capi/disparo";
+import { encolarAtendido, encolarVenta, reencolarVentaOmitidaPorCortesia } from "@/lib/meta-capi/disparo";
 import { encolarAvisoDeEstudiante } from "@/lib/avisos-cs/encolar";
 import { asignarLinea, asignarLineasPredeterminadas, asegurarLineaConCupo } from "./lineas";
 import { congelarComisionDeLineas } from "./comision-de-linea";
@@ -254,7 +254,7 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
     const dealActualizado = await escribirDatos(tx, deal, mov);
 
     if (t.id === "E8" && mov.actor.tipo === "usuario") {
-      await darPorAtendida(tx, dealActualizado, mov.actor.userId);
+      await darPorAtendida(tx, dealActualizado, mov.actor.userId, mov.origen ?? "app");
     }
 
     const hechos = await leerHechos(tx, dealActualizado, mov.motivoId ?? null, t.tipoDeMotivo);
@@ -320,9 +320,13 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
       });
     }
     // Antes de escribir este movimiento en el historial, que contaría como la venta anterior.
-    if (esEtapaVendida(mov.a) && !esEtapaVendida(de) && !(await yaPasoPor(tx, deal.id, ETAPAS_VENDIDAS))) {
-      await encolarVenta(tx, escritas[0]);
-      await encolarAvisoDeEstudiante(tx, { programId: deal.programId, dealId: deal.id });
+    if (esEtapaVendida(mov.a) && !esEtapaVendida(de)) {
+      if (!(await yaPasoPor(tx, deal.id, ETAPAS_VENDIDAS))) {
+        await encolarVenta(tx, escritas[0]);
+        await encolarAvisoDeEstudiante(tx, { programId: deal.programId, dealId: deal.id });
+      } else if (!escritas[0].cortesia) {
+        await reencolarVentaOmitidaPorCortesia(tx, escritas[0]);
+      }
     }
     // E14 (Atendido sobre si misma) y los regresos a Atendido no son la primera asistencia.
     if (mov.a === "atendido" && de !== "atendido" && !(await yaPasoPor(tx, deal.id, ["atendido"]))) {
@@ -854,7 +858,7 @@ const HECHOS_VACIOS: HechosDelDeal = {
   motivoId: null,
 };
 
-async function darPorAtendida(tx: Db, deal: FilaDeal, actorUserId: string): Promise<void> {
+async function darPorAtendida(tx: Db, deal: FilaDeal, actorUserId: string, origen: OrigenOperativo): Promise<void> {
   const [call] = await tx
     .select()
     .from(calls)
@@ -879,6 +883,7 @@ async function darPorAtendida(tx: Db, deal: FilaDeal, actorUserId: string): Prom
       nombreTabla: "calls",
       actorId: actorUserId,
       etiqueta: call.emailLead ?? call.id,
+      origen,
     },
     call.id,
     {
@@ -1086,6 +1091,7 @@ export async function revisarMovimiento(
           ownerUserId: deal.ownerUserId,
           actor: mov.actor,
           etiqueta: mov.dealId,
+          origen: mov.origen ?? "app",
         });
       }
       await moverEtapa(tx, { ...mov, a });

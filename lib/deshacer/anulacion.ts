@@ -18,9 +18,10 @@ import { ErrorDeApp } from "@/lib/errors";
 import { monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
-import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, sigueEnPie, tablaDe, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
+import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, quitoLaCortesia, sigueEnPie, tablaDe, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
 import {
-  abonosIguales, citaPorVenirDelDeal, comprobantesRepetidos, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono, nombrarCita,
+  abonosIguales, citaPorVenirDelDeal, comprobantesRepetidos, exigirEnvioDeOrigenLibre, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono,
+  nombrarCita,
   type AbonoNombrado, type ComprobanteRepetido,
 } from "./lugar-ocupado";
 
@@ -182,9 +183,11 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
       await editarConRastro({ ...actor, db: tx, tabla: deals, nombreTabla: "deals" }, deal.id, { fechaLimitePago: bajada.valorAnterior });
     }
   }
+  const cortesia = deal.cortesia || quitoLaCortesia(eventos, grupo);
   await recalcularDealPorLineas(tx, deal.id, actor);
   await reajustarFechaLimiteAlInicio(tx, deal.id, actor);
-  // El dinero no mueve un deal perdido, ni uno que no era una venta cuando se anuló y sigue sin serlo.
+  // El dinero no mueve un deal perdido, ni uno que no era una venta cuando se anuló y sigue sin serlo. Una cortesía que se
+  // perdió o pasó a A futuro mientras tanto vuelve sin la marca: con ella quedaría fuera de Completo.
   const eraVenta = esEtapaVendida(etapaAnterior);
   if (deal.etapa === "cierre_perdido" || (!eraVenta && !esEtapaVendida(deal.etapa))) return;
 
@@ -202,8 +205,11 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
     await recalcularEtapaTrasAnularAbono(tx, deal, actor);
     // Una línea que no estaba vendida cuando se anuló puede volver a un deal que ya lo está.
     if (!eraVenta) await congelarComisionDeLineas(tx, deal.id, actor);
-  } else if (deal.cortesia && eraVenta && !esEtapaVendida(deal.etapa)) {
-    // El saldo no reconoce una cortesía: vuelve a la única etapa que tiene.
+  } else if (cortesia && eraVenta && !esEtapaVendida(deal.etapa) && deal.etapa !== "a_futuro") {
+    // El saldo no reconoce una cortesía: vuelve con la marca de `marcarCortesia` (valor cero) a la única etapa que tiene.
+    if (!deal.cortesia) {
+      await editarConRastro({ ...actor, db: tx, tabla: deals, nombreTabla: "deals" }, deal.id, { cortesia: true, valorVendidoUsd: "0" });
+    }
     await moverEtapa(tx, { dealId: deal.id, a: "ganado_completo", actor: { tipo: "sistema" }, origen: actor.origen, reversionId: actor.reversionId });
   }
   await recalcularDealPorLineas(tx, deal.id, actor);
@@ -258,6 +264,7 @@ export async function recuperarAnulacion(
   if (tabla === "deals" && ocupaElCupo(deal.etapa)) {
     await exigirSinOtroDealAbierto(tx, deal, "si este vuelve, quedarían dos abiertos.");
   }
+  if (tabla === "deals") await exigirEnvioDeOrigenLibre(tx, deal);
   await exigirSaldoLibre(tx, eventos, grupo);
   await exigirLugarDeLasLlamadas(tx, deal, llamadas, reservas);
   const repetidos = await comprobantesRepetidos(tx, eventos, grupo);

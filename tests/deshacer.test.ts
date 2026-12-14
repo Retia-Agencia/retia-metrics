@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq, ne, sql } from "drizzle-orm";
-import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, notificacionesCalendly, plataformasPago, programs, reversiones, skus, users } from "@/lib/db/schema";
+import { abonos, archivos, calls, changeLog, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, motivos, notificacionesCalendly, plataformasPago, programs, reversiones, skus, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -573,10 +573,10 @@ describe("deshacer una anulación", () => {
 
   /** Lo que el Hub y la ficha cuentan de este deal, y qué registros suyos están vigentes. */
   async function loQueCuenta(dealId: string) {
-    const { etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn } = await filaDeDeal(dealId);
+    const { etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn, cortesia } = await filaDeDeal(dealId);
     const ids = (filas: { id: string }[]) => filas.map((fila) => fila.id).sort();
     return {
-      etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn,
+      etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn, cortesia,
       saldo: (await saldosDeDeals(db, [dealId])).get(dealId),
       ventas: await ventasConDiaEn(db, RANGO),
       entroACaja: await cajaRecaudada({ programId, rango: RANGO }, db),
@@ -612,9 +612,9 @@ describe("deshacer una anulación", () => {
     { dealId, programId, origen: "crm", resultado: "agendada", closerUserId: autor, ...valores },
   );
 
-  const anularSuLinea = async (dealId: string, lineaId: string) => {
+  const anularSuLinea = async (dealId: string, lineaId: string, quien = actor(autor)) => {
     const fila = await filaDeDeal(dealId);
-    return enTransaccion((tx) => anularLinea(tx, { deal: fila, lineaId, actorId: autor, etiqueta: "Lead" }));
+    return enTransaccion((tx) => anularLinea(tx, { deal: fila, lineaId, rol: quien.rol, actorId: quien.userId, etiqueta: "Lead" }));
   };
 
   const otroSku = async () => skuVirtualDePrueba(db, (await insertarCiclosDePrueba(db, { programId, codigo: "C9" }))[0].id);
@@ -718,8 +718,9 @@ describe("deshacer una anulación", () => {
     }],
     ["la línea de una cortesía", async () => {
       const { dealId, lineaId: registroId } = await venta([]);
-      await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
-      return { dealId, registroId, anular: () => anularSuLinea(dealId, registroId) };
+      const quien = actor(gerente, "gerente");
+      await marcarCortesia(db, quien, { dealId });
+      return { dealId, registroId, quien, anular: () => anularSuLinea(dealId, registroId, quien) };
     }],
     ["una cita deshaciendo su alta", async () => {
       const { dealId, callId: registroId } = await dealConCita();
@@ -750,6 +751,16 @@ describe("deshacer una anulación", () => {
     ["un deal con su cita", async () => {
       const { dealId } = await dealConCita();
       return { dealId, registroId: dealId, anular: () => anularDealComo(db, actor(gerente, "gerente"), { dealId }, { origen: "app" }) };
+    }],
+    ["un deal perdido cuyo envío de origen comparte otro deal abierto del mismo lead, como deja la migración", async () => {
+      const [fuente] = await db.insert(sources).values({ programId, nombre: "Formulario" }).returning();
+      const [envio] = await db.insert(submissions).values({
+        leadId, sourceId: fuente.id, token: crypto.randomUUID(), fechaEnvio: new Date("2026-11-01T15:00:00Z"),
+      }).returning();
+      const dealId = await deal();
+      await db.update(deals).set({ etapa: "cierre_perdido", submissionOrigenId: envio.id }).where(eq(deals.id, dealId));
+      await db.update(deals).set({ submissionOrigenId: envio.id }).where(eq(deals.id, await deal()));
+      return { dealId, registroId: dealId, anular: () => anularDeal(db, actor(autor), { dealId }) };
     }],
   ];
 
@@ -1003,6 +1014,37 @@ describe("deshacer una anulación", () => {
       await elLeadVuelve(dealId, sku);
       return { dealId, registroId };
     }],
+    ["la línea de una cortesía cuando el deal, ya sin la marca, recibió un pago", async () => {
+      const { dealId, lineaId: registroId } = await venta([]);
+      await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
+      await anularSuLinea(dealId, registroId, actor(gerente, "gerente"));
+      const otra = await asignarSku(dealId, (await otroSku()).id);
+      await registrarAbono(db, actor(autor), {
+        dealId, lineaId: otra, fecha: "2026-11-03", monto: "300", plataformaId: (await db.select().from(plataformasPago))[0].id, comprobanteUrl: COMPROBANTE,
+      });
+      return { dealId, registroId };
+    }],
+    ["la línea de una cortesía cuando el deal, ya sin la marca, recibió otra línea", async () => {
+      const { dealId, lineaId: registroId } = await venta([]);
+      await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
+      await anularSuLinea(dealId, registroId, actor(gerente, "gerente"));
+      await asignarSku(dealId, (await otroSku()).id);
+      return { dealId, registroId, quien: actor(gerente, "gerente") };
+    }],
+    ["un deal cuando su envío de origen ya abrió otro deal vigente", async () => {
+      const [fuente] = await db.insert(sources).values({ programId, nombre: "Formulario" }).returning();
+      const [envio] = await db.insert(submissions).values({
+        leadId, sourceId: fuente.id, token: crypto.randomUUID(), fechaEnvio: new Date("2026-11-01T15:00:00Z"),
+      }).returning();
+      const dealId = await deal();
+      await db.update(deals).set({ submissionOrigenId: envio.id }).where(eq(deals.id, dealId));
+      await anularDeal(db, actor(autor), { dealId });
+      // Separar el correo mudó el envío a otra persona y le abrió su propio deal.
+      const [otraPersona] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "separada@correo.co" }).returning();
+      await db.update(submissions).set({ leadId: otraPersona.id }).where(eq(submissions.id, envio.id));
+      await db.insert(deals).values({ leadId: otraPersona.id, programId, etapa: "registrado", submissionOrigenId: envio.id });
+      return { dealId, registroId: dealId };
+    }],
     ["un abono cuando el deal ya es una cortesía", async () => {
       const { dealId, abonoIds: [registroId] } = await venta();
       await anularAbono(db, actor(autor), { abonoId: registroId });
@@ -1025,8 +1067,8 @@ describe("deshacer una anulación", () => {
     }],
   ];
 
-  // Falla si recuperar duplica lo que ya tomó su lugar (dos deals abiertos, el mismo pago o el mismo SKU dos veces, un pago en
-  // una cortesía), si un pago vuelve a contar en una etapa que no los recibe, o si responde con el error crudo del índice
+  // Falla si recuperar duplica lo que ya tomó su lugar (dos deals abiertos, dos deals vigentes con el mismo envío de origen,
+  // el mismo pago o el mismo SKU dos veces, un pago o un SKU que entró después en una cortesía), si un pago vuelve a contar en una etapa que no los recibe, o si responde con el error crudo del índice
   // único en vez de decir quién lo ocupa.
   it.each(OCUPADOS)("no recupera %s y no escribe nada", async (_nombre, crear) => {
     const { dealQueOcupa, ...pedido } = await crear();
@@ -1037,6 +1079,38 @@ describe("deshacer una anulación", () => {
     expect(e).toMatchObject({ status: 409, ...(dealQueOcupa ? { dealId: dealQueOcupa } : {}) });
     expect(await loQueCuenta(pedido.dealId)).toEqual(antes);
     expect(await db.select().from(reversiones)).toEqual(deshechos);
+  });
+
+  // Falla si recuperar la línea de una cortesía devuelve la marca a un deal que se perdió o pasó a A futuro mientras tanto
+  // (quedaría fuera de Completo con la marca, el bug del punto 10), o si responde con el 422 crudo del motor (ticket 552).
+  it.each(["perdida", "a_futuro"] as const)("la línea de una cortesía vuelve sin la marca si el deal pasó por %s", async (tipo) => {
+    const { dealId, lineaId: registroId } = await venta([]);
+    await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
+    await anularSuLinea(dealId, registroId, actor(gerente, "gerente"));
+    const [motivo] = await db.insert(motivos).values({ nombre: `Motivo ${tipo}`, tipo }).returning();
+    const destino = tipo === "perdida" ? "cierre_perdido" : "a_futuro";
+    await moverEtapa(db, { dealId, a: destino, actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
+
+    await recuperar({ dealId, registroId, quien: actor(gerente, "gerente") });
+
+    expect(await filaDeDeal(dealId)).toMatchObject({ etapa: destino, cortesia: false });
+    expect((await loQueCuenta(dealId)).vigentes.lineas).toHaveLength(1);
+  });
+
+  // Falla si un closer, dueño del deal, le devuelve la marca de cortesía recuperando la línea que gerencia anuló: poner o
+  // quitar la marca es de quien administra, en la app y en el MCP (ticket 552, segunda revisión; ADR 0117).
+  it("solo quien administra recupera la línea de una cortesía, y con ella la marca", async () => {
+    const { dealId, lineaId: registroId } = await venta([]);
+    await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
+    await anularSuLinea(dealId, registroId, actor(gerente, "gerente"));
+    const antes = await loQueCuenta(dealId);
+
+    expect((await anulacionDe({ dealId, registroId })).puedeDeshacer).toBe(false);
+    await expect(recuperar({ dealId, registroId })).rejects.toMatchObject({ status: 403 });
+    expect(await loQueCuenta(dealId)).toEqual(antes);
+
+    await recuperar({ dealId, registroId, quien: actor(gerente, "gerente") });
+    expect(await filaDeDeal(dealId)).toMatchObject({ cortesia: true, etapa: "ganado_completo" });
   });
 
   // Falla si una anulación vieja, sin marca de operación, revive por la hora algo que pudo anular otra acción o calla que eso

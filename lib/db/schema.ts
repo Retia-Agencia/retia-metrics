@@ -2413,8 +2413,10 @@ export const eventoMetaEnum = pgEnum("evento_meta", ["purchase", "atendido"]);
 
 /**
  * Donde va una fila de la bandeja de salida hacia Meta (ADR 0097 punto 6). `fallido` se reintenta
- * con espera creciente; `vencido` es terminal (pasaron los 7 dias que Meta acepta); `omitido` es
- * terminal y dice por que en `razon` (cortesia, sin valor, programa apagado, deal anulado).
+ * con espera creciente; `vencido` es terminal (pasaron los 7 dias que Meta acepta); `omitido` dice por
+ * que en `razon` (cortesia, sin valor, programa apagado, deal anulado) y es terminal salvo dos casos: un
+ * deal anulado que se recupera dentro de la ventana sale en la corrida siguiente, y un Purchase omitido
+ * por una cortesia que se quito se evalua de nuevo cuando el deal vuelve a ser venta.
  */
 export const estadoEventoMetaEnum = pgEnum("estado_evento_meta", ["pendiente", "enviado", "fallido", "vencido", "omitido"]);
 

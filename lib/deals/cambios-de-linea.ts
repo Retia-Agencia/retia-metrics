@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { esAdministrador, type Rol } from "@/lib/auth/roles";
 import { abonos, cohorts, dealActividades, dealLineas, deals, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
@@ -27,6 +28,11 @@ export async function actualizarVentaTrasCambiarLineas(tx: Db, dealId: string, a
   return true;
 }
 
+// ADR 0117: la cortesía vale para el SKU que se regaló. Cambiarlo es deshacer la cortesía primero, no quitarle la marca de paso.
+function exigirQueNoSeaCortesia(deal: FilaDeal) {
+  if (deal.cortesia) throw new ErrorDeApp("Es una cortesía: deshaz la cortesía primero si cambia el SKU.", 409);
+}
+
 const esquemaCambiarSkuDeLinea = z.object({
   lineaId: z.string().uuid("La línea no es válida."),
   skuId: z.string().uuid("El SKU no es válido."),
@@ -42,6 +48,7 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
   motivo: string;
   abonos: "pasar" | "descartar";
 } & Actor) {
+  exigirQueNoSeaCortesia(entrada.deal);
   const validacion = esquemaCambiarSkuDeLinea.safeParse(entrada);
   if (!validacion.success) {
     throw new ErrorDeApp(validacion.error.issues[0]?.message ?? "El cambio de SKU no es válido.", 422);
@@ -118,14 +125,22 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
   return { linea: nueva, fechaLimiteAjustada };
 }
 
-/** Anula una línea (y sus abonos) y reajusta la fecha límite al inicio de clases que queda. */
-export async function anularLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
-  const operacion = { ...entrada, operacionId: crypto.randomUUID() };
+/**
+ * Anula una línea (y sus abonos) y reajusta la fecha límite al inicio de clases que queda. En una cortesía le quita la marca,
+ * y eso es de quien administra (`esAdministrador`, igual que `marcarCortesia`): sin `rol`, una cortesía se rechaza.
+ */
+export async function anularLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string; rol?: Rol } & Actor) {
+  if (entrada.deal.cortesia && !esAdministrador(entrada.rol)) {
+    throw new ErrorDeApp("Es una cortesía: anular o quitar su línea le quita la marca, y eso es de quien administra.", 403);
+  }
+  const operacion = { ...entrada, operacionId: crypto.randomUUID(), quitaCortesia: true };
   await anularLineaSinReajuste(tx, operacion);
   await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, operacion);
 }
 
-async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId: string; operacionId: string } & Actor) {
+async function anularLineaSinReajuste(tx: Db, entrada: {
+  deal: FilaDeal; lineaId: string; operacionId: string; quitaCortesia?: boolean;
+} & Actor) {
   if (!entrada.actorId) throw new Error("Anular una línea exige un actor.");
   const linea = await lineaVigente(tx, entrada.deal.id, entrada.lineaId);
   // ADR 0137 §10 (enmienda 6-dic, ticket 510): anular la línea anula sus abonos, como anular un deal (ADR 0026).
@@ -145,11 +160,22 @@ async function anularLineaSinReajuste(tx: Db, entrada: { deal: FilaDeal; lineaId
     },
     linea.id, { anuladaEn: new Date(), anuladaPor: entrada.actorId },
   );
+  // ADR 0117: anular o quitar la línea de una cortesía la saca de Completo y le quita la marca; con ella puesta no
+  // recibiría ningún abono. Recuperar la línea la devuelve. Cambiar el SKU no llega aquí con una cortesía: se rechaza antes.
+  if (entrada.quitaCortesia && entrada.deal.cortesia) {
+    await editarConRastro(
+      {
+        db: tx, tabla: deals, nombreTabla: "deals", actorId: entrada.actorId,
+        etiqueta: entrada.etiqueta, origen: entrada.origen ?? "app", operacionId: entrada.operacionId, reversionId: entrada.reversionId,
+      },
+      entrada.deal.id, { cortesia: false },
+    );
+  }
   await recalcularDealPorLineas(tx, entrada.deal.id, entrada);
   await recalcularEtapaTrasAnularAbono(tx, entrada.deal, entrada);
 }
 
-export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string } & Actor) {
+export async function quitarLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: string; rol?: Rol } & Actor) {
   await lineaVigente(tx, entrada.deal.id, entrada.lineaId); // bloquea el deal: un abono en curso se ve antes de decidir
   const saldo = (await saldosDeLineas(tx, [entrada.deal.id])).get(entrada.lineaId);
   if (saldo && saldo.abonosVigentes > 0) {
@@ -170,6 +196,7 @@ export async function asignarLineaYRecalcular(tx: Db, entrada: {
   reemplazaLineaId?: string;
 } & Actor) {
   const { reemplazaLineaId, ...alta } = entrada;
+  if (reemplazaLineaId) exigirQueNoSeaCortesia(entrada.deal);
   const actor: Actor = { actorId: entrada.actorId, etiqueta: entrada.etiqueta, origen: entrada.origen, reversionId: entrada.reversionId };
   const linea = await asignarLinea(tx, alta);
   if (reemplazaLineaId) {
