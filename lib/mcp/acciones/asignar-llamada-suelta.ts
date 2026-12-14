@@ -18,7 +18,7 @@ import { citasQueSeCancelan, duenoYSkusDelDeal } from "./suelta-comun";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, llaveDelCampo } from "./tipos";
 
 const AVISO_CALENDLY = "También cancelará la cita en Calendly, y deshacer no la restaura.";
 
@@ -126,6 +126,8 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
     evento.registroId === (objetivo as Objetivo).llamadaId && evento.resumen.some((cambio) => cambio.campo === "dealId")
   ),
   seDeshace: true,
+  llaveDeRepetido: llaveDelCampo("la llamada", "llamadaId"),
   lote: EN_LOTE,
   efectoExterno: true,
+  queHaceAfuera: "Después de guardar, cancela en Calendly las citas del deal que esta llamada reemplaza; deshacer no las restaura.",
 };

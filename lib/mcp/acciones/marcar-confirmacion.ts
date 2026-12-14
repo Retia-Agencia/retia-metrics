@@ -12,8 +12,8 @@ import { ensayar } from "./ensayo";
 import { laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, llaveDelCampo } from "./tipos";
+import { trabajaLeadsEnMcp } from "./capacidad";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -52,7 +52,7 @@ export const marcarConfirmacionMcp: AccionMcp<typeof argumentos> = {
     llamada_id: "00000000-0000-4000-8000-000000000001",
     confirmacion: "confirmada",
   },
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: trabajaLeadsEnMcp,
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     llamadaId: entrada.llamada_id,
@@ -92,6 +92,7 @@ export const marcarConfirmacionMcp: AccionMcp<typeof argumentos> = {
   ),
   creados: sinCreados,
   seDeshace: true,
+  llaveDeRepetido: llaveDelCampo("la llamada", "llamadaId"),
   lote: EN_LOTE,
   efectoExterno: false,
 };

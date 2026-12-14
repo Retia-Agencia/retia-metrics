@@ -14,7 +14,7 @@ import { ensayar } from "./ensayo";
 import { cambioDeEtapa, entreComillas, reclamaElDeal, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, LLAVE_DEL_DEAL } from "./tipos";
 
 const datos = z.object({
   descuento_usd: esquemaDescuentoUsdOpcional,
@@ -139,7 +139,10 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
           datos?.fecha_seguimiento !== undefined && (datos.fecha_seguimiento ? `seguimiento el ${fecha(datos.fecha_seguimiento)}` : "sin fecha de seguimiento"),
         ]),
         ...(sinVuelta ? { aviso: `Este movimiento no se podrá deshacer: desde ${NOMBRE_DE_ETAPA[destino]} el deal no vuelve a ${NOMBRE_DE_ETAPA[sinVuelta]}.` } : {}),
-        requisitos: revision.requisitos.map((requisito) => ({ ...requisito, cumple: requisito.cumple || prueba.ok })),
+        // El mensaje dice lo que falta: solo va en el requisito que no se cumple.
+        requisitos: revision.requisitos.map(({ mensaje, ...requisito }) => requisito.cumple || prueba.ok
+          ? { ...requisito, cumple: true }
+          : { ...requisito, mensaje, cumple: false }),
       },
     };
   },
@@ -151,6 +154,7 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
     : nuevos.find((evento) => evento.tabla === "deal_etapa_historial"),
   creados: sinCreados,
   seDeshace: true,
+  llaveDeRepetido: LLAVE_DEL_DEAL,
   lote: EN_LOTE,
   efectoExterno: false,
 };

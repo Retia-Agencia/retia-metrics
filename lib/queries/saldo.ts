@@ -152,32 +152,44 @@ export async function saldosDeDeals(
       cortesiaDeDeals(db, dealIds),
       saldosDeLineas(db, dealIds),
     ]);
-    const resultado = new Map<string, SaldoDeDeal>();
-    for (const deal of filasDeal) {
-      // La cortesía conserva el contrato histórico de valor cero aunque no tenga
-      // una línea vendida: cero es un valor conocido, no ausencia de valor.
-      if (deal.cortesia) {
-        resultado.set(deal.id, {
-          precio: 0, moneda: "USD", abonado: 0, abonosVigentes: 0,
-          saldo: 0, sinSaldoPorque: null,
-        });
-        continue;
-      }
-      const vendidas = [...saldos.values()].filter((linea) =>
-        linea.dealId === deal.id && linea.vendida && (ciclos.length === 0 || ciclos.includes(linea.cicloId)));
-      const precio = vendidas.length === 0 ? null : vendidas.reduce((total, linea) => total + linea.precio, 0);
-      const monedaDistinta = vendidas.some((linea) => linea.sinSaldoPorque === "moneda_distinta");
-      const abonado = monedaDistinta ? 0 : vendidas.reduce((total, linea) => total + linea.abonado, 0);
-      const abonosVigentes = vendidas.reduce((total, linea) => total + linea.abonosVigentes, 0);
-      const sinSaldoPorque = precio == null ? "sin_valor_vendido" : monedaDistinta ? "moneda_distinta" : null;
-      resultado.set(deal.id, {
-        precio, moneda: "USD", abonado, abonosVigentes,
-        saldo: sinSaldoPorque ? null : Math.round((precio! - abonado) * 100) / 100,
-        sinSaldoPorque,
-      });
-    }
-    return resultado;
+    return saldosDesdeLineas(filasDeal, saldos, ciclos);
   });
+}
+
+/**
+ * `saldosDeDeals` sobre lo ya leído (la cortesía de cada deal y `saldosDeLineas`): para quien también necesita las líneas para
+ * otra cifra del mismo deal, como la comisión, sin leerlas dos veces.
+ */
+export function saldosDesdeLineas(
+  filasDeal: readonly { id: string; cortesia: boolean }[],
+  saldos: ReadonlyMap<string, SaldoDeLinea>,
+  ciclos: readonly string[] = [],
+): Map<string, SaldoDeDeal> {
+  const resultado = new Map<string, SaldoDeDeal>();
+  for (const deal of filasDeal) {
+    // La cortesía conserva el contrato histórico de valor cero aunque no tenga
+    // una línea vendida: cero es un valor conocido, no ausencia de valor.
+    if (deal.cortesia) {
+      resultado.set(deal.id, {
+        precio: 0, moneda: "USD", abonado: 0, abonosVigentes: 0,
+        saldo: 0, sinSaldoPorque: null,
+      });
+      continue;
+    }
+    const vendidas = [...saldos.values()].filter((linea) =>
+      linea.dealId === deal.id && linea.vendida && (ciclos.length === 0 || ciclos.includes(linea.cicloId)));
+    const precio = vendidas.length === 0 ? null : vendidas.reduce((total, linea) => total + linea.precio, 0);
+    const monedaDistinta = vendidas.some((linea) => linea.sinSaldoPorque === "moneda_distinta");
+    const abonado = monedaDistinta ? 0 : vendidas.reduce((total, linea) => total + linea.abonado, 0);
+    const abonosVigentes = vendidas.reduce((total, linea) => total + linea.abonosVigentes, 0);
+    const sinSaldoPorque = precio == null ? "sin_valor_vendido" : monedaDistinta ? "moneda_distinta" : null;
+    resultado.set(deal.id, {
+      precio, moneda: "USD", abonado, abonosVigentes,
+      saldo: sinSaldoPorque ? null : Math.round((precio! - abonado) * 100) / 100,
+      sinSaldoPorque,
+    });
+  }
+  return resultado;
 }
 
 /** Saldo de cada línea vigente de los deals elegidos, incluidas las propuestas. */

@@ -12,8 +12,8 @@ import { ensayar } from "./ensayo";
 import { delAbono, entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, llaveDelCampo } from "./tipos";
+import { trabajaLeadsEnMcp } from "./capacidad";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -56,7 +56,7 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
     plataforma_id: "00000000-0000-4000-8000-000000000002",
     motivo: "La plataforma se registró incorrectamente.",
   },
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: trabajaLeadsEnMcp,
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     abonoId: entrada.abono_id,
@@ -105,6 +105,7 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelCampo("el abono", "abonoId"),
   lote: EN_LOTE,
   efectoExterno: false,
 };

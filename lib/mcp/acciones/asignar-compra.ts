@@ -7,7 +7,7 @@ import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, llaveDelObjetivo } from "./tipos";
 
 const argumentos = z.object({
   compra_id: z.string().uuid("Compra inválida."),
@@ -79,6 +79,7 @@ export const asignarCompraMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => escribir(db, { userId: actor.userId, rol: actor.rol }, objetivo as Entrada),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("la compra"),
   lote: EN_LOTE,
   efectoExterno: false,
 };

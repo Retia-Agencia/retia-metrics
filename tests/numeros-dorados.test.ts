@@ -197,19 +197,19 @@ describe("MCP contra Hub, con el escalon conteo y despues claves", () => {
     expect(salida.cifras.recaudado.valor).toBe(pagina.dinero.recaudado);
     expect(salida.cifras.por_cobrar.valor).toBe(pagina.dinero.porCobrar);
 
-    const cierres = await ejecutarHerramienta(consultarMetricaMcp, contexto(), { ...entrada, metrica: "cierres", pagina: 1 });
+    const cierres = await ejecutarHerramienta(consultarMetricaMcp, contexto(), { ...entrada, metrica: "cierres", pagina: 1, tamano_de_pagina: 50 });
     const filas = cierres.estructurado.filas as Array<{ enlace: string | null }>;
     expect((cierres.estructurado.resumen as { total: number }).total).toBe(pagina.embudo.cierres);
     compararConteoYClaves(filas.map((f) => s.claveDe(f.enlace!.split("/").pop()!)), VENTAS[p][per]);
 
     // falla si una lista de ventas vuelve a presentar lo vendido como lo que entró a caja, en el total o por responsable.
     expect((cierres.estructurado.resumen as { entro_a_caja: unknown }).entro_a_caja).toEqual([]);
-    const vendido = await ejecutarHerramienta(consultarMetricaMcp, contexto(), { ...entrada, metrica: "contratado", pagina: 1 });
+    const vendido = await ejecutarHerramienta(consultarMetricaMcp, contexto(), { ...entrada, metrica: "contratado", pagina: 1, tamano_de_pagina: 50 });
     const porResponsable = (vendido.estructurado.desgloses as { por_responsable: Array<{ entro_a_caja: unknown[]; vendido: { valor: number } }> }).por_responsable;
     expect(porResponsable.flatMap((r) => r.entro_a_caja)).toEqual([]);
     expect(porResponsable.reduce((suma, r) => suma + r.vendido.valor, 0)).toBeCloseTo(pagina.dinero.vendido, 2);
 
-    const caja = await ejecutarHerramienta(consultarMetricaMcp, contexto(), { ...entrada, metrica: "caja", pagina: 1 });
+    const caja = await ejecutarHerramienta(consultarMetricaMcp, contexto(), { ...entrada, metrica: "caja", pagina: 1, tamano_de_pagina: 50 });
     expect((caja.estructurado.resumen as { entro_a_caja: unknown }).entro_a_caja).toEqual(pagina.caja);
   });
 });

@@ -6,7 +6,7 @@ import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Rango } from "@/lib/queries/dashboard";
 import { lineaDelFiltro, type FiltroDeLineaVendida } from "@/lib/queries/filtros-de-sku";
 import { claveDeFiltroDeDeals, filtroCierres, type FiltroDeDeals } from "@/lib/queries/metricas-filtros";
-import { saldosDeLineas } from "@/lib/queries/saldo";
+import { saldosDeLineas, type SaldoDeLinea } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
 
 /** Comisión de una línea: valor vendido por el porcentaje congelado, redondeada a centavos. */
@@ -26,7 +26,14 @@ export async function comisionesDeDeals(
   db: Db, dealIds: readonly string[], filtro: FiltroDeLineaVendida = {},
 ): Promise<Map<string, number | null>> {
   if (dealIds.length === 0) return new Map();
-  const lineas = [...(await saldosDeLineas(db, dealIds)).values()].filter((linea) => linea.vendida && lineaDelFiltro(linea, filtro));
+  return comisionesDesdeLineas(dealIds, await saldosDeLineas(db, dealIds), filtro);
+}
+
+/** `comisionesDeDeals` sobre las líneas ya leídas con `saldosDeLineas`, para no leerlas dos veces. */
+export function comisionesDesdeLineas(
+  dealIds: readonly string[], saldos: ReadonlyMap<string, SaldoDeLinea>, filtro: FiltroDeLineaVendida = {},
+): Map<string, number | null> {
+  const lineas = [...saldos.values()].filter((linea) => linea.vendida && lineaDelFiltro(linea, filtro));
   return new Map([...new Set(dealIds)].map((dealId) => {
     const vendidas = lineas.filter((linea) => linea.dealId === dealId);
     if (vendidas.some((linea) => linea.comisionPorcentaje === null)) return [dealId, null];

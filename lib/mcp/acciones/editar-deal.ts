@@ -1,15 +1,15 @@
 import { z } from "zod";
 import { editarDeal, esquemaEditarDeal } from "@/lib/deals/editar-deal";
 import { estadoParaAccionDeal, nombresDeCatalogosParaAccion } from "@/lib/deals/estado-para-accion";
-import { monto } from "@/lib/format";
 import { lineaConCupoVigente } from "@/lib/deals/lineas";
 import { huellaDeAccionLineas } from "@/lib/deals/lineas-para-accion";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
-import { entreComillas, unir } from "./resumen";
+import { dineroEnUsd, entreComillas, unir } from "./resumen";
+import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, LLAVE_DEL_DEAL } from "./tipos";
 
 /**
  * Los datos comerciales que la ficha deja editar, con los MISMOS validadores de `esquemaEditarDeal`
@@ -69,20 +69,20 @@ export const editarDealMcp: AccionMcp<typeof argumentos> = {
   }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
-    const [antes, descuentoAntes, nombres] = await Promise.all([
+    const [antes, descuentoAntes, dinero, nombres] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
       descuentoDeLaVenta(db, objetivo.id),
+      dineroDelDeal(db, objetivo.id),
       nombresDeCatalogosParaAccion(db, objetivo.id, { motivos: [objetivo.motivoId] }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       ...(await ejecutar(tx, actor, objetivo)),
       descuento: await descuentoDeLaVenta(tx, objetivo.id),
+      dinero: await dineroDelDeal(tx, objetivo.id),
     }));
     const sinCambios = prueba.ok && !prueba.resultado.hubo;
-    const descuentoCambia = objetivo.descuentoUsd !== undefined && objetivo.descuentoUsd !== descuentoAntes;
     const resumen = sinCambios ? "editar el deal: sin cambios" : unir([
       "editar el deal",
-      descuentoCambia && `descuento: ${descuentoAntes == null ? "sin descuento registrado" : monto(descuentoAntes, "USD")} → ${monto(objetivo.descuentoUsd as number, "USD")}`,
       objetivo.motivoCambioVenta && `motivo del cambio: ${entreComillas(objetivo.motivoCambioVenta)}`,
       objetivo.motivoId && nombres.motivos.get(objetivo.motivoId) && `motivo: ${nombres.motivos.get(objetivo.motivoId)}`,
     ], ", ");
@@ -91,6 +91,11 @@ export const editarDealMcp: AccionMcp<typeof argumentos> = {
       despues: prueba.ok
         ? { etapa: prueba.resultado.deal?.etapa ?? null, descuento_usd: prueba.resultado.descuento }
         : null,
+      // El descuento, el saldo y la comisión que cambian los nombra el centro, cada uno con su moneda.
+      dinero: {
+        descuento: { antes: dineroEnUsd(descuentoAntes), despues: dineroEnUsd(prueba.ok ? prueba.resultado.descuento : null) },
+        ...cambioDeDineroDelDeal(dinero, prueba.ok ? prueba.resultado.dinero : null),
+      },
       sePuedeAplicar: prueba.ok && !sinCambios,
       razon: prueba.ok ? (sinCambios ? "No hay nada que cambiar: los datos ya son esos." : null) : prueba.razon,
       detalle: { resumen },
@@ -100,6 +105,7 @@ export const editarDealMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: LLAVE_DEL_DEAL,
   lote: EN_LOTE,
   efectoExterno: false,
 };

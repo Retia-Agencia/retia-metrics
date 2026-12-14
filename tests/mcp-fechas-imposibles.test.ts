@@ -8,9 +8,11 @@ import { moverEtapaMcp } from "@/lib/mcp/acciones/mover-etapa";
 import { registrarAbonoMcp } from "@/lib/mcp/acciones/registrar-abono";
 import { camposDeHora } from "@/lib/mcp/acciones/agenda";
 import { consultarHechosMcp } from "@/lib/mcp/herramientas/hechos";
-import { busquedaDePeriodoMcp, MAXIMO_DE_DIAS_DE_UN_RANGO_MCP, revisarFechasDeFiltroMcp } from "@/lib/mcp/herramientas/periodo";
+import { MAXIMO_DE_DIAS_DE_UN_RANGO_MCP, revisarPeriodoMcp } from "@/lib/mcp/herramientas/periodo";
 
 const custom = (desde: string, hasta: string) => ({ periodo: "custom", desde, hasta });
+const revisar = (entrada: Record<string, unknown>) => revisarPeriodoMcp(entrada, ["desde", "hasta"]);
+const revisarFiltro = (a_desde: string | undefined, a_hasta: string | undefined) => revisarPeriodoMcp({ a_desde, a_hasta }, ["a_desde", "a_hasta"]);
 const causaDe = (f: () => unknown) => {
   try { f(); } catch (error) { return error instanceof ErrorDeApp ? error.causa : "no_es_ErrorDeApp"; }
   return "no_fallo";
@@ -19,34 +21,33 @@ const causaDe = (f: () => unknown) => {
 describe("fechas imposibles del MCP fallan con su causa (554)", () => {
   // Falla si una fecha imposible vuelve a caer a «hoy» y responde ceros como si fueran el periodo pedido.
   it.each(["2026-02-30", "2026-13-01", "0000-01-01"])("un periodo custom con %s se rechaza", (malo) => {
-    expect(causaDe(() => busquedaDePeriodoMcp(custom(malo, "2026-03-05")))).toBe("fecha_imposible");
-    expect(causaDe(() => busquedaDePeriodoMcp(custom("2026-03-01", malo)))).toBe("fecha_imposible");
+    expect(causaDe(() => revisar(custom(malo, "2026-03-05")))).toBe("fecha_imposible");
+    expect(causaDe(() => revisar(custom("2026-03-01", malo)))).toBe("fecha_imposible");
   });
 
   // Falla si un rango invertido se acepta y la consulta devuelve ceros en vez de decir que está al revés.
   it("un rango invertido se rechaza", () => {
-    expect(causaDe(() => busquedaDePeriodoMcp(custom("2026-05-01", "2026-04-01")))).toBe("rango_invertido");
+    expect(causaDe(() => revisar(custom("2026-05-01", "2026-04-01")))).toBe("rango_invertido");
   });
 
   // Falla si desaparece el tope: 1900 a 2999 tardaba más de 40 s en el Hub y terminaba en error interno.
   it("un rango más largo que el tope se rechaza y uno justo en el tope pasa", () => {
-    expect(causaDe(() => busquedaDePeriodoMcp(custom("1900-01-01", "2999-12-31")))).toBe("rango_muy_largo");
+    expect(causaDe(() => revisar(custom("1900-01-01", "2999-12-31")))).toBe("rango_muy_largo");
     expect(MAXIMO_DE_DIAS_DE_UN_RANGO_MCP).toBe(3660);
-    expect(busquedaDePeriodoMcp(custom("2017-01-01", "2026-12-13"))).toMatchObject({ a_desde: "2017-01-01", a_hasta: "2026-12-13" });
-    expect(causaDe(() => busquedaDePeriodoMcp(custom("2016-12-13", "2026-12-13")))).toBe("no_fallo");
-    expect(causaDe(() => busquedaDePeriodoMcp(custom("2016-01-01", "2026-12-13")))).toBe("rango_muy_largo");
+    expect(causaDe(() => revisar(custom("2016-12-13", "2026-12-13")))).toBe("no_fallo");
+    expect(causaDe(() => revisar(custom("2016-01-01", "2026-12-13")))).toBe("rango_muy_largo");
   });
 
   // Falla si los filtros a_desde/a_hasta de Leads y del tablero vuelven a caer a «hoy» en silencio.
   it("los filtros a_desde y a_hasta se revisan igual y van juntos", () => {
-    expect(causaDe(() => revisarFechasDeFiltroMcp("2026-02-30", "2026-03-05"))).toBe("fecha_imposible");
-    expect(causaDe(() => revisarFechasDeFiltroMcp("2026-05-01", "2026-04-01"))).toBe("rango_invertido");
-    expect(causaDe(() => revisarFechasDeFiltroMcp("2026-05-01", undefined))).toBe("periodo_custom_sin_fechas");
-    expect(causaDe(() => revisarFechasDeFiltroMcp(undefined, "2026-05-01"))).toBe("periodo_custom_sin_fechas");
+    expect(causaDe(() => revisarFiltro("2026-02-30", "2026-03-05"))).toBe("fecha_imposible");
+    expect(causaDe(() => revisarFiltro("2026-05-01", "2026-04-01"))).toBe("rango_invertido");
+    expect(causaDe(() => revisarFiltro("2026-05-01", undefined))).toBe("periodo_custom_sin_fechas");
+    expect(causaDe(() => revisarFiltro(undefined, "2026-05-01"))).toBe("periodo_custom_sin_fechas");
     // El mensaje nombra el campo que la persona escribió.
-    expect(() => revisarFechasDeFiltroMcp("2026-02-30", "2026-03-05")).toThrow("a_desde (2026-02-30)");
-    expect(() => revisarFechasDeFiltroMcp("2026-05-01", "2026-04-01")).toThrow("a_desde (2026-05-01) es posterior a a_hasta");
-    expect(causaDe(() => revisarFechasDeFiltroMcp(undefined, undefined))).toBe("no_fallo");
+    expect(() => revisarFiltro("2026-02-30", "2026-03-05")).toThrow("a_desde (2026-02-30)");
+    expect(() => revisarFiltro("2026-05-01", "2026-04-01")).toThrow("a_desde (2026-05-01) es posterior a a_hasta");
+    expect(causaDe(() => revisarFiltro(undefined, undefined))).toBe("no_fallo");
   });
 
   // Falla si un día imposible en filtros llega al SQL y responde «Error interno».

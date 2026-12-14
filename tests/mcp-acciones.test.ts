@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import {
   calls,
   changeLog,
@@ -447,7 +448,7 @@ describe("acciones MCP", () => {
   // Falla si el mismo deal entra dos veces a un lote: aplicar la primera fila cambia la huella de la segunda, que se rechazaría al confirmar.
   it("rechaza al preparar un lote con el mismo deal en dos filas", async () => {
     const dealId = await nuevoDeal();
-    expect(texto(await prepararLote([dealId, dealId.toUpperCase()]))).toContain("cada uno va una sola vez por lote");
+    expect(texto(await prepararLote([dealId, dealId.toUpperCase()]))).toContain("Cada uno va una sola vez por lote");
     expect(await db.select().from(mcpVistasPrevias)).toHaveLength(0);
   });
 
@@ -624,6 +625,18 @@ describe("acciones MCP", () => {
     expect(contenido(await confirmar(id))!.filas).toEqual([expect.objectContaining({ estado: "rechazada", razon: "El deal cambió desde la vista previa." })]);
   });
 
+  // Falla si un ZodError lanzado dentro de una acción vuelve a responder «Error interno.» o deja la bitácora sin el campo que falló.
+  it("un ZodError dentro de revisar responde en español y queda como entrada inválida", async () => {
+    const dealId = await nuevoDeal();
+    const espia = vi.spyOn(moverEtapaMcp, "revisar").mockImplementationOnce(async () => z.object({ motivo_id: z.string() }).parse({}) as never);
+    const respuesta = texto(await preparar(dealId));
+    espia.mockRestore();
+    expect(respuesta).not.toBe("Error interno.");
+    expect(respuesta).toContain("motivo_id");
+    const [fila] = await db.select().from(mcpLlamadas).where(and(eq(mcpLlamadas.tokenId, tokenEscritura.id), eq(mcpLlamadas.herramienta, "preparar_accion")));
+    expect(fila.codigoError).toMatch(/^ENTRADA_INVALIDA:/);
+  });
+
   it("rechaza una huella cambiada por la app", async () => {
     const dealId = await nuevoDeal();
     const id = contenido(await preparar(dealId))!.id as string;
@@ -672,14 +685,25 @@ describe("acciones MCP", () => {
         accion: "mover_etapa",
         argumentos: { movimientos: [{ deal_id: dealId, a: "calificado" }] },
       },
-    }, token.valor))).toContain("No puedes usar esta herramienta");
+    }, token.valor))).toContain("mientras usas Ver como");
     expect(texto(await confirmar(preparada.id as string, token.valor, { vista: `usuario:${closerId}` }))).toMatch(/403|permiso|herramienta/i);
 
     const [paid] = await db.insert(users).values({ email: "vista-paid@r.co", nombre: "Paid", rol: "paid_trafficker" }).returning();
-    expect(texto(await post("tools/call", {
+    // Falla si la negación por rol, con «Ver como», habla de quien pregunta en vez de la persona vista o deja de listar lo
+    // que el rol de esa persona sí tiene (las acciones, aunque «Ver como» no escriba).
+    const sinBuscar = texto(await post("tools/call", {
       name: "buscar",
       arguments: { vista: `usuario:${paid.id}`, texto: "Ana" },
-    }, token.valor))).toContain("No puedes usar esta herramienta");
+    }, token.valor));
+    expect(sinBuscar).toContain("La persona que estás viendo no puede usar esta herramienta con su rol: buscar.");
+    expect(sinBuscar).toContain("pauta_roas");
+    const sinReasignar = texto(await post("tools/call", {
+      name: "capacidades",
+      arguments: { vista: `usuario:${closerId}`, accion: "reasignar_deal" },
+    }, token.valor));
+    expect(sinReasignar).toContain("La persona que estás viendo no puede usar esa acción con su rol: reasignar_deal. Acciones de su rol:");
+    expect(sinReasignar).toContain("mover_etapa");
+    expect(sinReasignar).not.toContain("ninguna");
     expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa).toBe("contactado");
     const denegadas = (await db.select().from(mcpLlamadas).where(eq(mcpLlamadas.tokenId, token.id)))
       .filter((fila) => fila.resultado === "denegado");

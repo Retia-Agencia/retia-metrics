@@ -12,6 +12,7 @@ import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
 import { lineasDeStudents } from "@/lib/students/lineas-de-students";
 import { campoPrograma, programaVisible } from "./programa";
+import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
 import type { Herramienta } from "./tipos";
 
 const entradaStudents = z.object({
@@ -22,16 +23,17 @@ const entradaStudents = z.object({
   onboarding: z.enum(ONBOARDING_STUDENTS).optional().describe("si: onboarding hecho. no: onboarding pendiente. Sin valor trae ambos."),
   q: z.string().max(200).optional().describe("Texto para buscar por nombre, correo, teléfono o cédula, como el buscador de la pantalla."),
   orden: z.enum(VALORES_ORDEN_STUDENTS).optional().describe("Orden de la lista; por defecto, por correo de la A a la Z."),
-  pagina: z.number().int().min(1).max(1_000_000).default(1).describe("Página pedida, desde 1."),
+  pagina: campoDePagina,
+  tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA),
 }).strict();
 
-export const studentsMcp: Herramienta<typeof entradaStudents> = {
+export const studentsMcp: Herramienta<typeof entradaStudents, typeof salidaDeStudents> = {
   nombre: "students",
   titulo: "Students",
   descripcion:
     "Úsala cuando necesites la lista de estudiantes de un programa: quién ya pagó (Abonado o Completo), si su onboarding está hecho o pendiente, su SKU, ciclo, saldo y vencimiento. " +
     "Es la pantalla Students con los mismos filtros (ciclo, SKU, onboarding, búsqueda y orden) y trae el id del deal de cada estudiante para actuar sobre él. " +
-    "Una fila por línea vendida, hasta 50 por página; los montos van siempre en USD. Para quién tiene saldos vencidos usa cartera_vencida. No modifica nada.",
+    "Una fila por línea vendida, 50 por página (tamano_de_pagina cambia cuántas); los montos van siempre en USD. Para quién tiene saldos vencidos usa cartera_vencida. No modifica nada.",
   entrada: entradaStudents,
   salida: salidaDeStudents,
   puede: (contexto) => veStudents(contexto.rol),
@@ -53,9 +55,8 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
     // el techo es el de Students (cientos de estudiantes). Si crece 10x, paginar en SQL dentro de cargarDatosDeStudents.
     const lineas = lineasDeStudents(datos.filas, datos.pagos, datos.filtro);
     const numeroPagina = entrada.pagina;
-    const inicio = (numeroPagina - 1) * TAMANO_PAGINA;
-    const pagina = lineas.slice(inicio, inicio + TAMANO_PAGINA);
-    const haySiguiente = inicio + TAMANO_PAGINA < lineas.length;
+    const { inicio, haySiguiente } = cortarPagina(numeroPagina, entrada.tamano_de_pagina, lineas.length);
+    const pagina = lineas.slice(inicio, inicio + entrada.tamano_de_pagina);
     // El enlace al deal, solo del deal que esta persona puede abrir (como la pantalla, ADR 0154).
     const actor = { userId: contexto.session.user.id, rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser };
     const usd = (valor: number) => ({ valor, moneda: "USD" as const, legible: monto(valor, "USD") });

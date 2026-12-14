@@ -1,6 +1,7 @@
 import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { NOMBRE_DE_ETAPA, type EtapaDeal } from "@/lib/deals/etapas";
 import { fecha, fechaHoraEnBogota, monto, saldoEnUnaFrase } from "@/lib/format";
+import { CONCEPTOS_DE_DINERO, type ConceptoDeDineroMcp, type DineroDeLaRevisionMcp, type DineroMcp } from "./tipos";
 
 /**
  * Las frases que varias acciones repiten en `detalle.resumen` (lo que la persona lee antes de confirmar). Solo nombres y
@@ -49,12 +50,52 @@ export function elAbono(abono: { monto: string; moneda: string; fecha: string } 
 /** "del abono de USD 100,00 del 15 dic 2026": `elAbono` con su preposición. */
 export const delAbono = (abono: Parameters<typeof elAbono>[0]) => `d${elAbono(abono)}`;
 
-/** "USD 500,00 → USD 0,00": el saldo del deal antes y después, cada uno con su moneda; "sin calcular" si no hay valor vendido o hay abonos en otra moneda. */
-export function cambioDeSaldo(
-  antes: { saldo: number | null; moneda: string | null } | null | undefined,
-  despues: { saldo: number | null; moneda: string | null } | null | undefined,
-): string {
-  const frase = (saldo: { saldo: number | null; moneda: string | null } | null | undefined) =>
-    saldoEnUnaFrase(saldo?.saldo ?? null, saldo?.moneda ?? "USD") ?? "sin calcular";
-  return `saldo: ${frase(antes)} → ${frase(despues)}`;
+/** El saldo de `saldosDeDeals` como dinero de la vista previa; null («sin calcular») sin valor vendido o con abonos en otra moneda. */
+export function dineroDelSaldo(saldo: { saldo: number | null; moneda: string | null } | null | undefined): DineroMcp | null {
+  return saldo?.saldo == null ? null : { valor: saldo.saldo, moneda: saldo.moneda ?? "USD" };
+}
+
+/** Un monto en USD guardado como texto o número (`valor_vendido_usd`); null si no hay. */
+export const dineroEnUsd = (valor: string | number | null | undefined): DineroMcp | null =>
+  valor == null ? null : { valor: Number(valor), moneda: "USD" };
+
+const legible = (concepto: ConceptoDeDineroMcp, dinero: DineroMcp | null) => dinero
+  ? { ...dinero, legible: concepto === "saldo" ? saldoEnUnaFrase(dinero.valor, dinero.moneda)! : monto(dinero.valor, dinero.moneda) }
+  : null;
+
+/**
+ * El dinero que cambia una fila, como lo publica `preparar_accion` (`dinero` de la fila), en el orden de `CONCEPTOS_DE_DINERO`.
+ * Solo lo que cambia: un saldo que sigue igual no se nombra.
+ */
+export function cambiosDeDinero(dinero: DineroDeLaRevisionMcp | undefined) {
+  return (Object.keys(CONCEPTOS_DE_DINERO) as ConceptoDeDineroMcp[]).flatMap((concepto) => {
+    const cambio = dinero?.[concepto];
+    if (!cambio) return [];
+    const antes = legible(concepto, cambio.antes);
+    const despues = legible(concepto, cambio.despues);
+    return antes?.legible === despues?.legible ? [] : [{ concepto, nombre: CONCEPTOS_DE_DINERO[concepto], antes, despues }];
+  });
+}
+
+/** "saldo: USD 500,00 → USD 0,00", con "sin calcular" donde no hay monto. */
+export const fraseDeDinero = (cambio: { nombre: string; antes: { legible: string } | null; despues: { legible: string } | null }) =>
+  `${cambio.nombre}: ${cambio.antes?.legible ?? "sin calcular"} → ${cambio.despues?.legible ?? "sin calcular"}`;
+
+/** Lo que en `antes` o `despues` es un monto sin unidad en el nombre: debe ir en `dinero` o llevar al lado `moneda`. */
+const MONTOS_SIN_UNIDAD = ["saldo", "comision", "valor_vendido", "descuento", "monto", "precio"];
+
+/**
+ * Los montos de `antes` o `despues` que no dicen su moneda: ni van en `dinero` con ese concepto, ni
+ * traen `moneda` al lado, ni la llevan en el nombre (`valor_vendido_usd`). `preparar_accion` falla si encuentra uno.
+ */
+export function montosSinMoneda(revision: { antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; dinero?: DineroDeLaRevisionMcp }): string[] {
+  const sinMoneda = new Set<string>();
+  for (const estado of [revision.antes, revision.despues]) {
+    for (const [clave, valor] of Object.entries(estado ?? {})) {
+      // `moneda` al lado declara la unidad aunque venga nula (una compra sin moneda registrada).
+      if (valor == null || !MONTOS_SIN_UNIDAD.includes(clave) || "moneda" in (estado ?? {})) continue;
+      if (!(clave in (revision.dinero ?? {}))) sinMoneda.add(clave);
+    }
+  }
+  return [...sinMoneda];
 }

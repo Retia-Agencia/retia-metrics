@@ -495,6 +495,8 @@ export interface EntradaDeLista {
   idMeta?: string;
   paso?: PasoPauta;
   pagina: number;
+  /** Filas por página; sin él, las de la pantalla (`TAMANO_PAGINA`). */
+  tamanoDePagina?: number;
   /** El instante que decide qué cita ya pasó y la antigüedad sin dueño; por defecto, ahora. */
   ahora?: Date;
 }
@@ -544,7 +546,7 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
     if (claveCloser === null) return null;
     closerAplicado = { campo: "closer", id: claveCloser, nombre: nombre ?? "Sin nombre", origen: "pedido" };
   }
-  const [lista] = await listaDeMetrica(metrica, { ...filtros, claveCloser }, pagina, db);
+  const [lista] = await listaDeMetrica(metrica, { ...filtros, claveCloser }, pagina, db, entrada.tamanoDePagina);
   return { lista, periodo, claveCloser, closerAplicado, soloCupo };
 }
 

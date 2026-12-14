@@ -10,13 +10,13 @@ import {
   nombresDeCatalogosParaAccion,
 } from "@/lib/deals/estado-para-accion";
 import { fecha, monto } from "@/lib/format";
-import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
-import { cambioDeEtapa, cambioDeSaldo, elAbono, unir } from "./resumen";
+import { cambioDeEtapa, elAbono, unir } from "./resumen";
+import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, LLAVE_DEL_DEAL, llaveDeComprobante } from "./tipos";
+import { trabajaLeadsEnMcp } from "./capacidad";
 
 export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono se registra a mano en la app, donde se adjunta el archivo y se revisa antes de mover el deal. Un enlace temporal, como los copiados de WhatsApp o Kapso, se rechaza porque vence.";
 
@@ -67,29 +67,30 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
     plataforma_id: "00000000-0000-4000-8000-000000000001",
     comprobante_url: "https://example.com/comprobante",
   },
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: trabajaLeadsEnMcp,
   objetivos: (entrada) => [{ id: entrada.deal_id, datos: entrada }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
     const { datos } = objetivo;
-    const [deal, saldo, nombres, igual] = await Promise.all([
+    const [deal, dinero, nombres, igual] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
-      saldosDeDeals(db, [objetivo.id]).then((mapa) => mapa.get(objetivo.id) ?? null),
+      dineroDelDeal(db, objetivo.id),
       nombresDeCatalogosParaAccion(db, objetivo.id, { plataformas: [datos.plataforma_id], lineas: [datos.linea_id] }),
       abonoIgualEnElDeal(db, { dealId: objetivo.id, fecha: datos.fecha, monto: datos.monto, moneda: "USD", url: datos.comprobante_url }),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await ejecutar(tx, actor, objetivo),
-      saldo: (await saldosDeDeals(tx, [objetivo.id])).get(objetivo.id) ?? null,
+      dinero: await dineroDelDeal(tx, objetivo.id),
     }));
     const etapa = prueba.ok && deal ? cambioDeEtapa(deal.etapa, prueba.resultado.resultado.etapa) : null;
     return {
       antes: deal
-        ? { etapa: deal.etapa, pendiente: deal.pendiente, saldo: saldo?.saldo ?? null }
+        ? { etapa: deal.etapa, pendiente: deal.pendiente, saldo: dinero.saldo?.saldo ?? null }
         : null,
       despues: prueba.ok
-        ? { etapa: prueba.resultado.resultado.etapa, saldo: prueba.resultado.saldo?.saldo ?? null }
+        ? { etapa: prueba.resultado.resultado.etapa, saldo: prueba.resultado.dinero.saldo?.saldo ?? null }
         : null,
+      dinero: cambioDeDineroDelDeal(dinero, prueba.ok ? prueba.resultado.dinero : null),
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
@@ -102,7 +103,6 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
             datos.confirmar_sobrepago && "con el sobrepago confirmado",
             prueba.ok && prueba.resultado.resultado.repetidoDe && `con el comprobante repetido confirmado: ya está en el deal de ${prueba.resultado.resultado.repetidoDe}`,
           ], ", "),
-          prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
           etapa && `etapa ${etapa}`,
         ]),
         ...(igual ? {
@@ -118,6 +118,10 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
   creados: (registrado): CreadoMcp[] => [{ tipo: "abono", id: registrado.abonoId }],
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "abonos" && evento.esCreacion),
   seDeshace: true,
+  // Con el comprobante repetido confirmado solo queda el deal, que el lote ya no repite.
+  llaveDeRepetido: (objetivo) => (objetivo as Objetivo).datos.confirmar_comprobante_repetido
+    ? LLAVE_DEL_DEAL(objetivo)
+    : [llaveDeComprobante((objetivo as Objetivo).datos.comprobante_url)],
   lote: EN_LOTE,
   efectoExterno: false,
 };

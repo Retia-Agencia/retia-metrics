@@ -22,7 +22,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA } from "./tipos";
+import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
 
 /**
  * Recursos del programa (ticket 532): los enlaces del equipo (brochure, guion, formulario). Llaman las MISMAS funciones que
@@ -99,6 +99,7 @@ export const crearRecursoMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnTy
   // El recurso se vuelve a pedir por su título, no por un id: ninguna otra acción ni lectura recibe el suyo.
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
@@ -149,6 +150,7 @@ export const reemplazarRecursoMcp: AccionMcp<typeof argumentosReemplazar, Awaite
   aplicar: (db, actor, objetivo) => ejecutarReemplazar(db, actor, objetivo as ObjetivoReemplazar),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
@@ -197,6 +199,7 @@ export const desactivarRecursoMcp: AccionMcp<typeof argumentosPorTitulo, Awaited
   aplicar: (db, actor, objetivo) => ejecutarDesactivar(db, actor, objetivo as ObjetivoPorTitulo),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
@@ -240,6 +243,7 @@ export const borrarRecursoMcp: AccionMcp<typeof argumentosPorTitulo, Awaited<Ret
   aplicar: (db, actor, objetivo) => ejecutarBorrar(db, actor, objetivo as ObjetivoPorTitulo),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };

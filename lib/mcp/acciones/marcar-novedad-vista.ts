@@ -6,7 +6,7 @@ import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, llaveDelObjetivo } from "./tipos";
 
 /**
  * Marcar una novedad de Calendly como vista (ticket 386, tanda O2). En la app son dos server actions sobre la MISMA
@@ -66,6 +66,7 @@ export const marcarNovedadVistaMcp: AccionMcp<typeof argumentos> = {
   },
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("la novedad"),
   lote: EN_LOTE,
   efectoExterno: false,
 };

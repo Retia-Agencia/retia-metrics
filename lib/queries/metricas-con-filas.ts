@@ -113,6 +113,8 @@ export const METRICAS_SIN_CLOSER: readonly Metrica[] = [
 /** Las métricas que son una foto de hoy: el periodo no las acota (las banderas del 191). */
 export const METRICAS_FOTO_DE_HOY: readonly Metrica[] = ["atendidos_sin_valor", "atendidos_sin_grain", "perdidos_con_pagos"];
 export const TAMANO_PAGINA = 50;
+/** Una página de filas: su número (desde 1) y cuántas trae; la pantalla usa `TAMANO_PAGINA`. */
+export interface PaginaDeMetrica { numero: number; tamano: number }
 
 function dependeDelReloj(metrica: Metrica): boolean {
   return metrica === "citas_debidas"
@@ -808,7 +810,7 @@ async function leerMetricaDeGrupo(
   metrica: MetricaDeGrupo,
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
-  pagina: number | null,
+  pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   const grupo = await grupoDeCitas(db, {
@@ -863,7 +865,7 @@ function filaDeDeal(
 async function leerMetricaNoAgendaron(
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
-  pagina: number | null,
+  pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   const todos = await noAgendaronDelFormulario(db, { programId: alcance.programId, rango: alcance.rango });
@@ -915,7 +917,7 @@ function coincideConOrigen(envio: EnvioDeOrigen | null, f: FiltrosDeMetrica): bo
 async function leerMetricaDeEscalera(
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
-  pagina: number | null,
+  pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   const miembros = await miembrosDeLaEscalera(alcance, filtros, db);
@@ -969,7 +971,7 @@ async function leerMetricaDeEmbudo(
   metrica: MetricaDeEmbudo,
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
-  pagina: number | null,
+  pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   const embudo = await leerEmbudoConMiembros(db, alcance, filtros.ahora);
@@ -989,7 +991,7 @@ async function leerMetricaDelEmbudoComercial(
   metrica: MetricaDelEmbudoComercial,
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
-  pagina: number | null,
+  pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   const pasos = await cargarEmbudoComercial(
@@ -1026,9 +1028,9 @@ async function leerMetricaDelEmbudoComercial(
  * Una página de filas ya ordenadas, o (`pagina === null`) el resumen agrupado por closer, etapa
  * y antigüedad, igual que el `GROUP BY` de las métricas SQL.
  */
-function paginarOAgrupar(filas: FilaDeMetrica[], pagina: number | null): FilaDeMetrica[] {
+function paginarOAgrupar(filas: FilaDeMetrica[], pagina: PaginaDeMetrica | null): FilaDeMetrica[] {
   if (pagina !== null) {
-    return filas.slice((pagina - 1) * TAMANO_PAGINA, pagina * TAMANO_PAGINA);
+    return filas.slice((pagina.numero - 1) * pagina.tamano, pagina.numero * pagina.tamano);
   }
   const grupos = new Map<string, FilaDeMetrica>();
   for (const fila of filas) {
@@ -1050,7 +1052,7 @@ async function leerMetrica(
   metrica: Metrica,
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
-  pagina: number | null,
+  pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   if (dependeDelReloj(metrica) && filtros.ahora === undefined) {
@@ -1075,7 +1077,7 @@ async function leerMetricaSinMemoria(
   metrica: Metrica,
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
-  pagina: number | null,
+  pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   if (metrica === "pauta_meta") return leerMetricaDePauta(alcance, filtros, pagina, db);
@@ -1112,8 +1114,8 @@ async function leerMetricaSinMemoria(
 
   return consulta
     .orderBy(asc(fuente.fecha), asc(fuente.id))
-    .limit(TAMANO_PAGINA)
-    .offset((pagina - 1) * TAMANO_PAGINA);
+    .limit(pagina.tamano)
+    .offset((pagina.numero - 1) * pagina.tamano);
 }
 
 async function lineasVendidasDeLaLista(
@@ -1131,7 +1133,7 @@ async function leerLineasVendidas(
   metrica: "skus_vendidos" | "contratado",
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
-  pagina: number | null,
+  pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   const lineas = await lineasVendidasDeLaLista(alcance, filtros, db);
@@ -1157,7 +1159,7 @@ async function leerLineasVendidas(
 async function leerMetricaDePauta(
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
-  pagina: number | null,
+  pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   if (!filtros.nivel || !filtros.paso) return [];
@@ -1331,14 +1333,16 @@ export function resumenDeDeals(
   };
 }
 
-/** El total incluye todas las páginas; las filas solo la página pedida, de tama?o fijo. */
+/** El total incluye todas las páginas; las filas solo la página pedida, de `tamano` filas (la pantalla, `TAMANO_PAGINA`). */
 export async function listaDeMetrica(
   metrica: Metrica,
   filtros: FiltrosDeMetrica,
   pagina = 1,
   db: Db = dbDeLaApp,
+  tamano = TAMANO_PAGINA,
 ): Promise<ListaDeMetrica[]> {
   if (!Number.isSafeInteger(pagina) || pagina < 1 || pagina > 1_000_000) throw new Error("Página inválida");
+  if (!Number.isSafeInteger(tamano) || tamano < 1) throw new Error("Tamaño de página inválido");
   const secciones = await resumenDeMetrica(metrica, filtros, db);
   return Promise.all(secciones.map(async (seccion) => ({
     ...seccion,
@@ -1346,7 +1350,7 @@ export async function listaDeMetrica(
     filas: await conDineroPorVenta(
       metrica,
       filtros,
-      await leerMetrica(metrica, { ...filtros, programId: seccion.programId }, filtros, pagina, db),
+      await leerMetrica(metrica, { ...filtros, programId: seccion.programId }, filtros, { numero: pagina, tamano }, db),
       db,
     ),
   })));

@@ -18,7 +18,7 @@ import { unir } from "./resumen";
 import { sinCreados, type CreadoMcp } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { EN_LOTE, SIN_LOTE_POR_PROGRAMA } from "./tipos";
+import { EN_LOTE, SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
 
 /**
  * Acciones de SKU del MCP (ticket 386). Llaman las MISMAS funciones que la pestaña Programa
@@ -176,6 +176,7 @@ export const crearSkuMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<t
     ...(hecho.herencia ? [{ tipo: "cohorte" as const, id: hecho.sku.cohortId }] : []),
   ],
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
@@ -273,6 +274,7 @@ export const editarSkuMcp: AccionMcp<typeof argumentosEditar> = {
   aplicar: (db, actor, objetivo) => ejecutarEditar(db, actor, objetivo as ObjetivoEditar),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el SKU"),
   lote: EN_LOTE,
   efectoExterno: false,
 };
@@ -321,6 +323,7 @@ function accionDeActivo(
     aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo),
     creados: sinCreados,
     seDeshace: false,
+    llaveDeRepetido: llaveDelObjetivo("el SKU"),
     lote: EN_LOTE,
     efectoExterno: false,
   };

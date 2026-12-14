@@ -13,7 +13,7 @@ import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE_NOMBRANDO_CADA_FILA } from "./tipos";
+import { EN_LOTE_NOMBRANDO_CADA_FILA, llaveDelCampo } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -106,6 +106,7 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
   creados: sinCreados,
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "calls" && evento.anulacion != null),
   seDeshace: true,
+  llaveDeRepetido: llaveDelCampo("la llamada", "llamadaId"),
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   efectoExterno: false,
 };

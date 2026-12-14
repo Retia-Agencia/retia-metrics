@@ -49,10 +49,11 @@ por cada tools/call:
 | `lib/mcp/instrucciones.ts`, `lib/mcp/prompts.ts` | Qué herramienta usar para qué y cómo responder en lenguaje de negocio; los análisis habituales como prompts MCP. |
 | `lib/mcp/herramientas/tipos.ts`, `index.ts` | El contrato TypeScript de una herramienta y **el registro exhaustivo** `HERRAMIENTAS`: la que no está ahí no existe. |
 | `lib/mcp/herramientas/*.ts`, `lib/mcp/salidas/*.ts` | Las herramientas por familia, adaptadores delgados, y el esquema de lo que devuelve cada una. |
-| `lib/mcp/herramientas/{programa,periodo}.ts`, `lib/mcp/enlaces.ts` | Piezas compartidas: resolver un programa con la puerta de su pantalla, el periodo (atajo, `custom` con desde y hasta, o un mes `AAAA-MM`; una fecha que no existe, un rango invertido o uno de más de 3660 días (10 años) falla con su causa en vez de volverse «hoy»; `a_desde` y `a_hasta` de `buscar_leads` y `tablero_de_deals` se revisan igual y van siempre juntos, aunque el periodo no sea `custom`) y los enlaces al CRM. |
+| `lib/mcp/herramientas/{programa,periodo,paginacion}.ts`, `lib/mcp/salidas/filtros-aplicados.ts`, `lib/mcp/enlaces.ts` | Piezas compartidas: resolver un programa con la puerta de su pantalla; el periodo (atajo, `custom` con sus dos fechas, o un mes `AAAA-MM`), que `ejecutarHerramienta` revisa con `revisarPeriodoMcp` antes de toda herramienta que tenga `periodo` (las cifras usan `desde`/`hasta`; `buscar_leads` y `tablero_de_deals`, `a_desde`/`a_hasta`): `custom` sin las dos fechas, fechas con otro periodo, una fecha que no existe, un rango invertido o uno de más de 3660 días (10 años) falla con su causa en vez de volverse «hoy»; en los filtros de lista, las dos fechas sin periodo valen como un `custom`; la paginación (`campoDePagina`, `campoDeTamanoDePagina`, `cortarPagina`); `filtros_aplicados` (forma y derivación); y los enlaces al CRM. |
 | `lib/mcp/acciones/tipos.ts`, `index.ts` | El contrato de una acción de escritura y **el registro** `ACCIONES`. Un archivo por acción o familia. |
 | `lib/mcp/cobertura.ts` | Qué server action de la app está en el MCP, por cuál acción, y cuál queda fuera con su razón (§6). |
 | `lib/mcp/vocabulario.ts` | Vocabulario canónico de identificadores y alias de entrada. |
+| `lib/mcp/entrada-invalida.ts` | Cómo responde una entrada que no cumple su esquema, de herramienta o de acción (`analizarEntrada`): en español, con el campo, el formato y un ejemplo, sin el esquema entero (§4 regla 12). |
 | `lib/mcp/esquema-publicado.ts` | El esquema de salida que ve el cliente, más laxo que el que valida el servidor (§5). |
 | `lib/queries/hechos/registro.ts`, `lib/queries/resolver-filtros.ts` | Hechos consultables y resolución de nombres o ids antes de consultar. |
 | `lib/queries/mcp-lectura/**`, `lib/db/mcp-lectura.ts` | El SELECT libre: catálogo de vistas, validación, transacción acotada y pool propio (§9). |
@@ -70,29 +71,39 @@ developer pasa toda guarda (ADR 0025), y en las de operación (`abreOperacionMcp
 `tools/list` depende de la credencial, no de una vista por llamada; con «Ver como», `capacidades` devuelve `acciones: []` y el
 servidor vuelve a validar cada herramienta contra el rol efectivo.
 
+**Las negaciones dicen por qué y qué sí hay** (`negacionDeHerramienta` en `lib/mcp/herramientas/index.ts`, `negacionDeAccion` en
+`herramientas/acciones.ts`). Si el rol no tiene la herramienta o la acción, el error lo dice y lista las que sí tiene, sacadas del
+registro filtrado por `puede` (`negacionPorRol`; con «Ver como» habla de la persona vista y lista lo que tiene su rol, aunque esa
+vista no escriba). Si el rol sí la tiene pero la llamada no escribe, el error dice la causa (`negacionSinEscritura`):
+«Ver como» a una persona (`usuario:<id>`) es solo lectura, o la conexión es de lectura. La vista de rol (`vista: "closer"`) conserva
+la escritura con la identidad del developer, a propósito: así se prueban las acciones de otro rol (decisión 10 del 561, ADR 0119
+punto 6). En `mcp_llamadas` esa llamada queda como del developer: `user_id_vista` solo se llena con «Ver como» a una persona y
+queda vacío en una vista de rol. `capacidades` con `herramienta` o `accion` que el rol no tiene responde ese mismo error, no
+listas vacías.
+
 | Herramienta | Título | Cuándo usarla | Roles |
 |---|---|---|---|
 | `programas_visibles` | Programas visibles | Para saber qué programas puede consultar la persona y obtener su slug | todos |
-| `capacidades` | Capacidades | Para descubrir las consultas y las acciones: sin argumentos, el índice. Devuelve solo lo pedido: con `herramienta` o `accion` y detalle esquema, sus argumentos, dimensiones y medidas; con `concepto`, qué mide una métrica y con qué herramienta, argumentos y campo la pide tu rol (un closer, en `mis_cifras`); con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
+| `capacidades` | Capacidades | Para descubrir las consultas y las acciones: sin argumentos, el índice. Devuelve solo lo pedido: con `herramienta` o `accion` y detalle esquema, sus argumentos, dimensiones y medidas (una que el rol no tiene falla con las que sí tiene); con `concepto`, qué mide una métrica y con qué herramienta, argumentos y campo la pide tu rol (un closer, en `mis_cifras`); con `tabla`, de quién es cada fila de esa tabla, la clase de cada columna y qué acción la cambia | todos |
 | `resumen_del_hub` | Resumen del Hub | Para responder con las seis cifras de Comercial (Citas, Llamadas realizadas, Ventas, % de show, Ventas sobre llamadas y Ventas sobre citas, con las partes de cada porcentaje), más dinero, pauta (columna Total), pérdidas por motivo, cita a pago, norte de la cohorte y proyecciones. Las tasas `show_por_cita`, `ventas_sobre_llamadas` y `ventas_sobre_citas` traen `cobertura_detalle {estado, razon}` (la forma de la fila de Pauta): `parcial` con «N sin resultado», o `sin_dato` con el motivo cuando el valor es null. Pauta ve la comisión total del programa en `cifras_derivadas.comision` (decisión 6 del 561, 14-dic); la auditoría por línea, `comision_por_linea`, sigue solo para gerencia y developer. Filtra como la barra del Hub: cohorte, closer (solo quien ve al equipo; entre los closers del selector del periodo) y nombre del SKU, y los declara en `filtros_aplicados`. No filtra por origen, porque el Hub tampoco: eso va por `consultar_metrica` o `consultar_hechos` | gerente, paid trafficker |
-| `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas | gerente, paid trafficker, closer (según la métrica) |
-| `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo; un `orden`, `campos`, filtro o agrupación que no existe se rechaza listando solo las opciones que el rol puede usar | gerente, paid trafficker (sin trabajo por closer) |
-| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: sin argumentos, el índice de vistas, de tablas y de las métricas oficiales del Hub que salen de ellas; con `vista`, sus columnas y, por métrica, la fórmula y con qué herramienta, argumentos y campo se pide; con `tabla`, qué filas lee tu rol, su vigencia y cada columna | todos (`puedeConsultarDatos`) |
+| `consultar_metrica` | Consultar una métrica | Para explicar una métrica, filtrarla o abrir sus desgloses y filas. Una métrica que el rol no abre (`capacidadParaMetrica`) falla con las que sí abre y, a quien trabaja leads, nombra `mis_cifras` | gerente, paid trafficker, closer (según la métrica) |
+| `consultar_hechos` | Consultar hechos | Para listar o agrupar envíos, agendas, citas, ventas, abonos y gasto nativo; un `orden`, `campos`, filtro o agrupación que no existe se rechaza listando solo las opciones que el rol puede usar; pedir el trabajo por closer sin verlo se rechaza con las dimensiones que sí sirven | gerente, paid trafficker (sin trabajo por closer) |
+| `definiciones_de_metricas` | Definiciones de métricas | Antes de `consultar_datos`: sin argumentos, el índice de vistas, de tablas y de las métricas oficiales del Hub que salen de ellas; con `vista`, sus columnas y, por métrica, la fórmula y con qué herramienta, argumentos y campo se pide; con `tabla`, qué filas lee tu rol, su vigencia y cada columna. Una métrica que ninguna herramienta del rol responde no se ofrece, y una vista solo se ofrece si el rol lee alguna de sus filas (`vistasQueLee`, con el mismo acceso que filtra la vista, como `tablasQueLee`); pedir otra falla con las que sí lee | todos (`puedeConsultarDatos`) |
 | `consultar_datos` | Consultar datos | Para explorar con un SELECT sobre las vistas de hechos (`mcp_lectura`) y las de cada tabla (`mcp_tablas`) cuando ninguna otra herramienta responde, en las filas que el rol ve en sus pantallas; nunca para una métrica registrada del Hub | todos, y solo si `DATABASE_URL_MCP_LECTURA` está configurada |
 | `buscar` | Buscar en el CRM | Para encontrar una persona, sus deals, llamadas y último traspaso, con una sección por programa | gerente, closer |
-| `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono, o listar sin texto la base del programa con los filtros de Leads, como la pantalla | gerente, closer |
+| `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono, o listar sin texto la base del programa con los filtros de Leads, como la pantalla. Declara en `filtros_aplicados` cada filtro que recorta el total, la fecha con su periodo incluida | gerente, closer |
 | `ficha_de_lead` | Ficha de una persona | Para consultar el detalle de una persona ya identificada (incluye su cédula normalizada) | gerente, closer, customer success (proyección reducida) |
 | `ficha_de_deal` | Ficha de un deal | Para consultar la historia operativa de un deal ya identificado (la persona trae su cédula normalizada). Su `bitacora` trae los 30 eventos más recientes del Historial que esa persona ve en la app, con el `evento_id` que pide `deshacer_evento`, si se puede deshacer y por qué no | gerente, closer |
-| `tablero_de_deals` | Tablero de deals | Para ver o filtrar el pipeline comercial completo, paginado; cada tarjeta trae el código de su cohorte, como la ficha | gerente, closer |
-| `opciones_de_filtros` | Opciones de filtros | Para descubrir los valores permitidos por el rol; con `de: tablero` también da los ids de motivos, plataformas y SKU que piden las acciones. Pauta no recibe dueños ni dimensiones por closer | gerente, closer, paid trafficker |
-| `bandeja` | Bandeja de pendientes | Para ver el trabajo operativo pendiente del día; pagina por sección (`seccion` y `pagina`, 50 por página; sin sección, 10 filas de cada una y los totales) | gerente, closer |
+| `tablero_de_deals` | Tablero de deals | Para ver o filtrar el pipeline comercial completo, paginado; cada tarjeta trae el código de su cohorte, como la ficha. `filtros_aplicados` declara búsqueda, tag, vista, antigüedad, SKU, cohorte, dueño y la fecha con su periodo; el dueño de otra persona pedido por un closer sale `acotado_al_alcance`, porque el closer solo ve los suyos | gerente, closer |
+| `opciones_de_filtros` | Opciones de filtros | Para descubrir los valores permitidos por el rol; con `de: tablero` también da los ids de motivos, plataformas y SKU que piden las acciones. Pauta no recibe dueños ni dimensiones por closer. Cada familia es de su herramienta y se niega con la misma puerta: `de: tablero` (con motivos y plataformas) exige `tablero_de_deals`, `de: leads` exige `buscar_leads`, y `de: hechos` es de todos. Sin `de`, la primera familia que el rol puede usar: tablero si tiene `tablero_de_deals`, si no hechos | gerente, closer, paid trafficker |
+| `bandeja` | Bandeja de pendientes | Para ver el trabajo operativo pendiente del día; pagina por sección (`seccion` y `pagina`, 50 por página o `tamano_de_pagina`; sin sección, 10 filas de cada una y los totales) | gerente, closer |
 | `cartera_vencida` | Cartera vencida | Para saber quién tiene saldos vencidos, paginado | gerente, closer, customer success |
 | `students` | Students | Para listar los estudiantes de un programa (una fila por línea vendida, con el id del deal) con los filtros de la pantalla Students: ciclo, SKU, onboarding hecho o pendiente, búsqueda y orden; montos en USD, paginado | gerente, closer, customer success (`veStudents`) |
 | `horas_disponibles` | Horas disponibles | Para ver las horas libres de Calendly para agendar la llamada de un deal (la agenda del closer dueño o el round robin), hasta siete días en hora de Bogotá, antes de `agendar_llamada` o `reagendar_llamada`; no reserva nada | quien trabaja leads (`trabajaLeads`: closer, y gerente/developer que operan como closer) |
 | `pauta_roas` | ROAS de pauta | Para evaluar pauta en total o listar campañas, conjuntos, anuncios, canales o cuentas con su ROAS (sin `id` lista el nivel, por gasto o por ROAS) | gerente, paid trafficker |
 | `origen_del_programa` | Origen del programa | Para entender de dónde llegaron los registros | gerente, paid trafficker |
 | `mis_cifras` | Mis cifras | Para que quien trabaja leads vea sus propias cifras del periodo (las de Mi espacio › Métricas) | quien trabaja leads (closer, y gerente/developer) |
-| `comision_por_linea` | Comisión por línea | Para auditar la comisión de cada closer línea por línea (SKU, ciclo, valor vendido en USD, %, comisión y abonos propios) y ver qué líneas pagan sin un abono propio; la misma lectura que Hub › Dinero › Comisión por closer. Pagina las ventas (`pagina`, 50 por página, con `total_de_ventas` y `hay_otra_pagina`); la comisión de cada closer siempre suma todas sus ventas | gerente, developer (`auditaComision`) |
+| `comision_por_linea` | Comisión por línea | Para auditar la comisión de cada closer línea por línea (SKU, ciclo, valor vendido en USD, %, comisión y abonos propios) y ver qué líneas pagan sin un abono propio; la misma lectura que Hub › Dinero › Comisión por closer. Pagina las ventas (`pagina`, 50 por página o `tamano_de_pagina`, con `total_de_ventas` y `hay_otra_pagina`); la comisión de cada closer siempre suma todas sus ventas | gerente, developer (`auditaComision`) |
 | `contenido_de_media` | Contenido de media | Para ver las piezas de contenido de un programa con su estado y link, y los creadores con sus links fijos: la pantalla Media, solo lectura | media, gerente, developer (`trabajaContenido`) |
 | `preparar_accion` | Preparar una acción | Para revisar antes y después, permisos y requisitos sin cambiar el negocio; un objetivo en `argumentos`, varios en `lote` o `seleccion` | quien tenga scope de escritura; la acción decide el rol |
 | `confirmar_cambio` | Confirmar un cambio | Para aplicar una vista previa vigente una sola vez, solo tras el sí explícito; si se pierde la respuesta, se repite igual | quien tenga scope de escritura y no esté suplantando |
@@ -117,6 +128,11 @@ Lo que sorprende al mantenerlas:
   misma regla que usa el deshacer (`puedeVolverALaEtapa`, `lib/deals/etapas.ts`).
 - **`preparar_accion` y `confirmar_cambio` solo llegan al rol que tiene alguna acción** (Media no las recibe): `puede` usa el mismo
   filtro de acciones que el error «Acciones disponibles».
+- **Una acción no se ofrece a un rol que su función de `lib/` siempre rechaza.** Registrar plata, reclamar y marcar llamadas exigen
+  `trabajaLeads` en `lib/deals` (`registrarAbono`, `cambiarPlataformaDeAbono`, `reclamarDeal`, `reclamarDealsPorSettear` y las de
+  `lib/deals/llamadas.ts`), así que `registrar_abono`, `cambiar_plataforma_de_abono`, `reclamar_deal`, `reclamar_todos_por_settear`,
+  `completar_agendada`, `pegar_grain`, `marcar_confirmacion`, `corregir_resultado`, `marcar_show` y `marcar_fallida` declaran
+  `puede: trabajaLeadsEnMcp`: el gerente que no opera como closer no las ve, como en la pantalla.
 - **Una anulación que no se puede aplicar no ofrece deshacerla**: el aviso de deshacer de `anular_deal`, `anular_abono` y
   `anular_llamada` sale solo si el ensayo pasó.
 - **`crear_persona` y `crear_deal` con persona nueva siguen la regla de teléfono de la ingesta**, la misma del alta a mano de la
@@ -197,7 +213,11 @@ se revisan a mano.
 
 **Identidad y permisos**
 1. 🔒 **Cada herramienta declara `puede(contexto)` con una función de `lib/auth/roles.ts`.** Nunca `rol === "..."` ni
-   `session.user.rol`. Si ninguna función encaja, la pregunta nueva se agrega en `roles.ts`. *(ADR 0025.)*
+   `session.user.rol`. Si ninguna función encaja, la pregunta nueva se agrega en `roles.ts`. *(ADR 0025.)* 🔒 Lo que se ofrece
+   sale de esa misma puerta: `capacidades`, los prompts, `opciones_de_filtros` y `definiciones_de_metricas` solo ofrecen lo que el
+   rol puede usar (las vistas, con el acceso que las filtra), y una acción declara el `puede` de la función de `lib/` que aplica (si esa función siempre rechaza al rol, la
+   acción no aparece). Un prompt declara sus `herramientas` y las `metricas` de `consultar_metrica` que su encargo abre, y se
+   publica solo a quien tiene ambas (`promptsPara` en `lib/mcp/prompts.ts`).
 2. **Una herramienta no inventa una proyección por rol: reutiliza la de la pantalla** y la prueba contra ella. *(ADR 0115 N1/N2.)*
 3. **El programa es una frontera.** Todo acceso pasa por los resolvedores de `lib/mcp/herramientas/programa.ts`; un programa ajeno
    responde «No existe ese programa», igual que uno inexistente. *(ADR 0119 punto 7.)* Todo parámetro `programa` acepta el slug o
@@ -214,23 +234,36 @@ se revisan a mano.
 6. 🔒 **Esquema zod `.strict()`**, parámetros con nombres del vocabulario único de `lib/mcp/vocabulario.ts`, y **toda cadena con tope
    de longitud** (`max`). Los alias de entrada se normalizan al nombre canónico antes de validar; `id` solo se acepta donde la
    herramienta declara a qué identificador equivale. *(Spec MCP, "Security Considerations".)*
-7. **Listas largas se paginan**, con `total`, si hay otra página y un tope por defecto, sobre la función de su pantalla (ADR 0119
-   punto 15). `cartera_vencida`, `students` y `bandeja` arman la lista en memoria porque así lo hace su pantalla; el techo de las
+7. 🔒 **Listas largas se paginan**, con `total`, si hay otra página y un tope por defecto, sobre la función de su pantalla (ADR 0119
+   punto 15). Toda herramienta con `pagina` acepta `tamano_de_pagina` de 1 a 200 (`campoDeTamanoDePagina` de `paginacion.ts`) y
+   conserva su tamaño por defecto; `total` se cuenta antes de paginar, así que una página más allá de la última sigue diciendo
+   cuántos hay. `cartera_vencida`, `students` y `bandeja` arman la lista en memoria porque así lo hace su pantalla; el techo de las
    dos últimas está en sus comentarios `ponytail:` (`students.ts` y `operacion.ts`).
 8. **Pocas herramientas de alto alcance:** `buscar` resuelve la búsqueda global y `consultar_hechos` las listas y conteos base; no se
    envuelve cada consulta en una herramienta nueva. *(Anthropic, "Writing tools for agents".)*
 
 **Salida**
 9. Toda respuesta trae **texto legible para una persona de negocio** y `structuredContent` con el dato. Cada monto lleva su moneda;
-   "—" significa que no se puede calcular; toda tasa trae su cobertura. *(ADR 0115 N3/N5.)* Una salida que rompe su propio esquema responde «Error interno.» y guarda `INTERNO:salida_invalida:<ruta del campo>` en `mcp_llamadas.codigo_error`, sin valores. `codigo_del_responsable` de `consultar_metrica` es null para quien no ve al closer (pauta).
+   "—" significa que no se puede calcular; toda tasa trae su cobertura. *(ADR 0115 N3/N5.)* `estructurado` se tipa desde el esquema
+   de salida (`Herramienta<E, S>` devuelve `z.input<S>`): un null donde el esquema no lo admite no compila. Una salida que rompe su propio esquema responde «Error interno.» y guarda `INTERNO:salida_invalida:<ruta del campo>` en `mcp_llamadas.codigo_error`, sin valores. `codigo_del_responsable` de `consultar_metrica` es null para quien no ve al closer (pauta).
 10. **No se devuelve la vista interna de una pantalla tal cual.** Cada herramienta traduce la consulta canónica a un objeto con
     nombres de negocio, con una descripción por campo. Las claves de cifras salen de `lib/vocabulario-metricas.ts`, y unidad y monedas
     de `lib/metricas/registro.ts`. Las etapas salen como `{clave, nombre}` y el dinero como `{valor, moneda, legible}`.
     *(ADR 0115 N4/N8.)*
 11. **Cada entidad enlaza al CRM** (`lib/mcp/enlaces.ts`), para que el modelo cite y la persona verifique.
 12. **Errores accionables.** Un error de negocio se devuelve como `isError: true` con un mensaje que dice qué corregir; un filtro que
-    no resuelve falla con sus opciones, y **todo filtro por defecto se declara en la respuesta** (`filtros_aplicados`). Un error
+    no resuelve falla con sus opciones, y **todo filtro por defecto se declara en la respuesta** (`filtros_aplicados`). 🔒 Esa
+    lista se deriva de la entrada ya resuelta con `filtrosAplicadosDe` y la forma compartida `filtroAplicado`, nunca a mano: entra
+    todo argumento que recorta el total (los que solo eligen qué consultar o cómo mostrarlo están en `ARGUMENTOS_QUE_NO_FILTRAN`).
+    `origen` es `pedido`, `por_defecto` (con `como_quitarlo`) o `acotado_al_alcance`, cuando el alcance del rol manda sobre lo
+    pedido. Un error
     interno responde "Error interno." sin detalle (🔒 `mcp-ruta`). *(ADR 0119 punto 16; spec MCP, "Error Handling".)*
+    🔒 **Una entrada que no cumple el esquema responde en español** (`analizarEntrada`): el campo, qué espera y un ejemplo (el
+    de la acción si trae ese campo), nunca el texto de zod ni el esquema entero. Un campo con mensaje propio lo conserva y suma, si
+    es corto, el fragmento del esquema de ese campo. Pasa por ahí la validación del SDK (`auditarRechazosDeEntrada`), la del
+    servidor y los argumentos de cada acción, también los de cada fila de un lote. Un ZodError que lanza una acción por dentro
+    (un `.parse` en `revisar` o `aplicar`) sale en el mismo español (`mensajeDeErrorDeZod`) y no como «Error interno.». Una negación por rol lista lo que el rol sí
+    tiene (§3).
 
 **Descubrimiento (que el modelo escoja bien y rápido)**
 13. 🔒 **Nombre en `snake_case` ASCII, único, de 1 a 64 caracteres**, con la forma `verbo_o_sustantivo` consistente con las demás.
@@ -249,7 +282,8 @@ se revisan a mano.
     (`auditarRechazosDeEntrada` en `lib/mcp/servidor.ts`, porque el SDK valida antes del handler): queda `error` con
     `ENTRADA_INVALIDA:<campos que fallaron>`, sin valores. **Toda falla de la app guarda su causa** en `codigo_error` como
     `APP_<estado>:<causa>`, con la causa escrita como literal en el código y nunca armada con lo que escribió la persona. `sin_causa`
-    es una falla que aún no la declara. Los accesos OAuth duran una hora, el refresh 90 días, los tokens personales
+    es una falla que aún no la declara. Las negaciones tienen la suya: `herramienta_por_rol`, `accion_por_rol`, `en_ver_como`,
+    `conexion_de_lectura`, `opciones_por_rol` y `vista_por_rol`. Los accesos OAuth duran una hora, el refresh 90 días, los tokens personales
     un año y `mcp_llamadas` conserva 90 días.
 19. **No hay passthrough de tokens.** El servidor solo acepta tokens emitidos para él (`retia_mcp_…`) y nunca reenvía el del cliente a
     otro servicio. *(MCP, "Security Best Practices".)*
@@ -266,6 +300,51 @@ se revisan a mano.
 
 ## 5. Recetas
 
+Esta es la guía única para agregar una herramienta o una acción. Lo que toda pieza necesita vive una vez en el centro del MCP
+(ticket 562): una pieza nueva lo **hereda** sin escribirlo y solo **declara** lo que es suyo. Si algo de la lista de abajo se
+escribe a mano dentro de una herramienta o acción, va al centro.
+
+**Lo que hereda sin escribirlo**
+- **Errores en español.** Toda entrada pasa por `analizarEntrada` (`lib/mcp/entrada-invalida.ts`): nombra el campo, qué espera y un
+  ejemplo (el `ejemplo` de la acción si trae ese campo), nunca el texto de zod. Vale para herramientas, argumentos de acción y cada
+  fila de un lote.
+- **Negaciones con lo que sí hay.** `negacionDeHerramienta` (`herramientas/index.ts`) y `negacionDeAccion` (`herramientas/acciones.ts`)
+  dicen si falta el rol o si es «Ver como», y listan lo que el rol sí tiene, sacado del registro filtrado por `puede`.
+- **Visibilidad de una sola puerta.** `capacidades`, los prompts, `opciones_de_filtros` y `definiciones_de_metricas` ofrecen solo lo
+  que pasa el `puede` de la pieza: la misma función que la ejecuta.
+- **Periodo.** Una herramienta de cifras extiende su esquema con `camposDePeriodoMcp` (`periodo`, `desde`, `hasta`); una lista, con
+  `camposDeFiltroDeFechaMcp` (`a_desde`, `a_hasta`), ambos de `herramientas/periodo.ts`. `ejecutarHerramienta` corre
+  `revisarPeriodoMcp` antes de toda herramienta que tenga `periodo`: atajos, `AAAA-MM` y `custom` con sus dos fechas obligatorias.
+  La herramienta nunca valida el periodo por su cuenta.
+- **Paginación.** Una lista usa `campoDePagina`, `campoDeTamanoDePagina(<su tamaño por defecto>)` y `cortarPagina`
+  (`herramientas/paginacion.ts`), y cuenta `total` antes de paginar.
+- **`filtros_aplicados`.** El esquema usa `salidaDeFiltrosAplicados(...)` y `ejecutar` lo arma con
+  `filtrosAplicadosDe(entrada, resueltos, { periodoAparte })` (`salidas/filtros-aplicados.ts`), nunca a mano. `periodoAparte: true`
+  cuando la salida trae su propio `periodo`; un argumento que no filtra va en `ARGUMENTOS_QUE_NO_FILTRAN`; un filtro que el alcance
+  reemplaza sale `acotado_al_alcance`.
+- **Salida tipada.** La herramienta se declara `Herramienta<typeof entrada, typeof salida>`: una salida que rompe su esquema (un null
+  donde no lo admite) es error de typecheck, no «Error interno.» en producción.
+- **Acciones: lote, llave y vista previa.** `preparar_accion` revisa cada fila, rechaza un lote donde dos filas repiten una llave
+  de `llaveDeRepetido` (con las filas y lo que repiten), nombra el cambio de etapa, el aviso de venta y el **dinero** que cambia
+  (`dinero` de la revisión: valor vendido, descuento, saldo y comisión, cada uno con su moneda, en el texto y en `dinero` de la
+  fila), y pone al lado de `efecto_externo` el campo `que_hace_afuera`. Un monto sin unidad en `antes` o `despues` (`saldo`,
+  `comision`, `monto`...) sin `dinero` ni `moneda` al lado hace fallar la vista previa: el test dueño de la acción lo atrapa.
+
+**Lo que declara cada pieza**
+- **Su permiso:** el mismo de la función de `lib/` que llama. Si esa función exige `trabajaLeads`, la acción usa `trabajaLeadsEnMcp`;
+  si exige operación, `abreOperacionMcp`. Una acción con un `puede` más ancho que su función aparece en `capacidades` y luego falla.
+- **Su consulta, compartida con la pantalla:** sale de `lib/queries/` (o `lib/deals/` para escribir) y la pantalla usa la misma.
+- **Su `ejemplo`, realista y sin datos reales:** aparece en los mensajes de error. Ids de la forma `00000000-0000-4000-8000-…`,
+  enlaces `https://example.com/…`, nada de nombres, correos o cifras de producción.
+- **Una acción, además:** `llaveDeRepetido` (el registro que cambia, con `LLAVE_DEL_DEAL`, `llaveDelObjetivo`, `llaveDelCampo` o `llaveDeComprobante` de
+  `acciones/tipos.ts`, más lo que no se repite entre filas, como el comprobante de `registrar_abono` o la llamada de
+  `asignar_llamada_suelta`; el objetivo repetido ya lo rechaza el lote, así que el deal solo va si es la única llave); `lote`; `creados`; `efectoExterno` y, si es verdadero, `queHaceAfuera` (y `queHaceAfuera` en la
+  revisión si la fila dice algo más concreto); `dinero` en la revisión si toca valor, saldo o comisión (`dineroDelDeal` y
+  `cambioDeDineroDelDeal` de `acciones/dinero-del-deal.ts` leen saldo y comisión con las funciones del Hub).
+- **Un prompt** declara sus `herramientas` y las `metricas` de `consultar_metrica` que su encargo abre.
+
+`tests/mcp-guardian.test.ts` recorre `HERRAMIENTAS` y `ACCIONES` y falla si una pieza nueva no hereda o no declara lo de arriba.
+
 **Agregar una server action a la app:** clasifícala en `lib/mcp/cobertura.ts` como expuesta, pendiente, fuera o lectura. El guardián
 falla si falta la fila o si el registro conserva una función que ya no existe. Como el tope de pendientes es 0, una capacidad nueva
 entra en el mismo PR, expuesta o «fuera» con su razón (ADR 0119 punto 1).
@@ -275,7 +354,8 @@ entra en el mismo PR, expuesta o «fuera» con su razón (ADR 0119 punto 1).
 2. Define la herramienta en el archivo de su familia (`herramientas/*.ts`) con la forma de `tipos.ts`.
 3. Regístrala en `HERRAMIENTAS` (`herramientas/index.ts`).
 4. Agrégala a `INSTRUCCIONES_MCP` y a la tabla de §3.
-5. Tests en el archivo de su familia: permiso por rol, programa ajeno, paridad con la pantalla, entrada inválida.
+5. Tests en el archivo de su familia: permiso por rol, programa ajeno, paridad con la pantalla. La entrada inválida ya la cubre el
+   guardián.
 
 Lo que los guardianes exigen y se olvida:
 - **Cada campo de la salida lleva `.describe()`** en palabras de negocio, también los anidados (`mcp-contrato`).
@@ -295,8 +375,9 @@ Lo que los guardianes exigen y se olvida:
    `sinCreados` si solo edita, mueve o anula. La función de `lib/` devuelve el id (si no lo devolvía, se le agrega) y un tipo
    nuevo de registro se agrega a `TIPOS_DE_CREADO`.
    `detalle.resumen` nombra cada valor que se guarda, con nombres y no ids: es lo que la persona lee en
-   `texto_para_la_persona` antes de confirmar. El cambio de etapa y el aviso de venta los agrega el centro si `antes` y `despues`
-   traen `etapa`; lo demás que la acción hace de paso (reclama el deal, abre otro, cancela una cita) lo dice ella.
+   `texto_para_la_persona` antes de confirmar. El cambio de etapa, el aviso de venta y el dinero los agrega el centro (si `antes` y
+   `despues` traen `etapa`, y lo que venga en `dinero`); lo demás que la acción hace de paso (reclama el deal, abre otro, cancela
+   una cita) lo dice ella. Un requisito que se cumple no repite su mensaje de falla.
    Una llamada o un abono se lee con `estadoParaAccionLlamada` o `estadoParaAccionAbono`, que no devuelven los de otro deal.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero. Si ninguna lectura del MCP lista el id del objetivo, se pide por lo que la persona ve: un
@@ -335,11 +416,22 @@ hay dos esquemas: el servidor valida el original, `.strict()`, antes de responde
 
 Los tests corren en el CI.
 - `tests/mcp-guardian.test.ts`: cada herramienta declara permiso, entrada estricta y anotaciones, y nada de `lib/mcp` lee la request de
-  Next. «Sin SQL fuera de los cuatro archivos con tabla propia» y «sin roles a mano» los hace cumplir ESLint (`eslint.config.mjs`,
+  Next. Toda acción declara su llave de repetido y un lote que la repite se rechaza (también la llamada suelta y el comprobante
+  entre filas), toda acción con efecto externo dice qué hace afuera, y todo monto de `antes` o `despues` lleva su moneda. Recorre el registro: toda herramienta y toda acción responde una entrada inválida en español y sin el esquema, y para cada
+  rol (con y sin «Opera como closer») lo que `capacidades` ofrece pasa la puerta que lo ejecuta, `consultar_metrica` abre al menos
+  una lista, todo prompt publicado nombra solo herramientas y listas que el rol abre, y `opciones_de_filtros` niega la familia de
+  una herramienta que el rol no tiene. También que lo heredado del centro se cumple en todas: un periodo `custom` sin fechas falla
+  igual y todas aceptan `AAAA-MM`, toda herramienta que pagina acepta `tamano_de_pagina` de 1 a 200, y toda `filtros_aplicados`
+  usa la forma compartida, sale de `filtrosAplicadosDe` y no deja fuera un argumento que filtra. `tests/kanban-paginado.test.ts`
+  comprueba que el tablero cuenta su total también en una página vacía. `tests/mcp-lectura-vistas.test.ts` cubre el mismo guardián para las vistas de
+  `definiciones_de_metricas`: cada vista del índice se puede pedir, y la que el rol no lee no aparece. «Sin SQL fuera de los cuatro archivos con tabla propia» y «sin roles a mano» los hace cumplir ESLint (`eslint.config.mjs`,
   reglas sobre `lib/mcp/**`).
 - `tests/mcp-contrato.test.ts`: nombres válidos y únicos, descripción de cada herramienta y de cada campo de salida, toda herramienta en
   las instrucciones y en este documento, y toda cadena de entrada con tope.
 - `tests/columnas-clasificadas.test.ts`: cada columna con acción nombra una acción de `ACCIONES` o un ticket abierto, y las secretas son las siete del ticket. Las columnas no secretas con `secret`, `hash` o `token` en el nombre son una lista escrita con su razón. Que ninguna columna quede sin clase lo hace cumplir el typecheck.
+- `tests/mcp-rechazos.test.ts`: un rechazo del esquema queda en la bitácora y la persona lo recibe en español, no con el texto del SDK.
+  `tests/mcp-acciones.test.ts` distingue la negación por rol (lista lo que sí hay) de la de «Ver como», y
+  `tests/mcp-acciones-bandeja-y-personas.test.ts` que el gerente sin «Opera como closer» no ve las acciones que exigen `trabajaLeads`.
 - `tests/mcp-ruta.test.ts`: la ruta real de punta a punta, con peticiones forjadas (token falso, revocado, inactivo, rol sin permiso,
   programa ajeno, vista ajena, entradas desmedidas, tope).
 - `tests/mcp-cobertura-guardian.test.ts`: cada server action está clasificada en `lib/mcp/cobertura.ts`, ninguna fila quedó obsoleta y

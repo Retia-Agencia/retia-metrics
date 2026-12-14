@@ -495,6 +495,10 @@ describe("definiciones_de_metricas", () => {
     expect(indice.find((v) => v.nombre === "ventas")!.metricas_del_hub.map((m) => m.clave)).toContain("ventas");
     const [ventas] = await describir({ vista: "ventas" });
     expect(ventas.columnas).toHaveLength(Object.keys(CATALOGO_DE_VISTAS.ventas.columnas).length);
+    // Falla si pedir una vista junto con una tabla deja de entregar las dos.
+    const ambas = await ejecutarHerramienta(definicionesDeMetricasMcp, contexto(), definicionesDeMetricasMcp.entrada.parse({ vista: "abonos", tabla: "deals" }));
+    expect((ambas.estructurado.vistas as Vista[]).map((vista) => vista.nombre)).toEqual(["abonos"]);
+    expect((ambas.estructurado.tablas as Array<{ nombre: string }>).map((tabla) => tabla.nombre)).toEqual(["deals"]);
   });
 
   // Falla si una métrica manda a una herramienta que no la responde, con argumentos que esa herramienta rechaza o que no abren
@@ -545,6 +549,35 @@ describe("definiciones_de_metricas", () => {
     expect(dePauta).toEqual(expect.arrayContaining(["deals", "leads"]));
     expect(dePauta).not.toContain("users");
     expect(dePauta).not.toContain("deal_actividades");
+  });
+
+  // Falla si el índice ofrece a un rol una vista de la que nunca lee una fila (gasto al closer), o si pedir una vista que el
+  // índice le ofrece le responde que no la lee.
+  it("el índice lista solo las vistas que el rol lee, y cada una se puede pedir", async () => {
+    const delRol = (userId: string, rol: ContextoMcp["rol"]) =>
+      ({ ...contexto(), rol, session: { user: { id: userId, rol, operaComoCloser: false, alcanceLimitado: false } } as Session });
+    const pedir = (ctx: ContextoMcp, pedido: Record<string, unknown>) =>
+      ejecutarHerramienta(definicionesDeMetricasMcp, ctx, definicionesDeMetricasMcp.entrada.parse(pedido));
+    for (const [userId, rol] of [[gerenteId, "gerente"], [closerId, "closer"], [paidId, "paid_trafficker"], [closerId, "customer_success"]] as const) {
+      const ctx = delRol(userId, rol);
+      const indice = ((await pedir(ctx, {})).estructurado.vistas as Vista[]).map((vista) => vista.nombre);
+      for (const vista of indice) await expect(pedir(ctx, { vista }), `${rol}: ${vista}`).resolves.toBeTruthy();
+      if (rol === "gerente") expect(indice).toEqual([...VISTAS_DE_LECTURA]);
+      if (rol === "closer") expect(indice).not.toContain("gasto");
+    }
+    await expect(pedir(delRol(closerId, "closer"), { vista: "gasto" }))
+      .rejects.toMatchObject({ status: 403, causa: "vista_por_rol", message: expect.stringContaining("Vistas que lees:") });
+  });
+
+  // Falla si el índice vuelve a ofrecer a un rol métricas que ninguna de sus herramientas responde (customer success no pide ninguna).
+  it("el índice lista solo las métricas que el rol puede pedir", async () => {
+    const metricasDe = async (userId: string, rol: ContextoMcp["rol"]) => {
+      const delRol = { ...contexto(), rol, session: { user: { id: userId, rol, operaComoCloser: false, alcanceLimitado: false } } as Session };
+      const { estructurado } = await ejecutarHerramienta(definicionesDeMetricasMcp, delRol, definicionesDeMetricasMcp.entrada.parse({}));
+      return (estructurado.vistas as Vista[]).flatMap((vista) => vista.metricas_del_hub);
+    };
+    expect((await metricasDe(gerenteId, "gerente")).map((m) => m.clave)).toContain("ventas");
+    expect((await metricasDe(closerId, "customer_success")).map((m) => m.clave)).not.toContain("ventas");
   });
 
   it("filtra por vista y dice si consultar_datos no está habilitada", async () => {

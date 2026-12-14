@@ -7,6 +7,7 @@ import type { EventoDeshacible } from "@/lib/deshacer/deshacer";
 import type { SujetoDeAccionMcp } from "@/lib/mcp/herramientas/tipos";
 import type { PuertaDelPrograma } from "@/lib/deals/alcance";
 import type { CreadoMcp } from "./creados";
+import { identidadDeComprobante } from "@/lib/abonos/comprobante-repetido";
 
 export interface ObjetivoAccionMcp {
   id: string;
@@ -23,9 +24,56 @@ export interface RevisionAccionMcp {
    * `revisar` también cuando no se puede aplicar: una frase que nombra cada valor que se guardará, así nadie confirma a ciegas.
    */
   detalle: { resumen: string; aviso?: string; [clave: string]: unknown };
+  /**
+   * El dinero que la fila cambia, cada monto con su moneda: el centro lo nombra en el texto y en `dinero` de la fila, como
+   * hace con la etapa. Todo monto sin unidad en `antes` o `despues` (`saldo`, `comision`...) va aquí, o la vista previa falla;
+   * también si la fila no se puede aplicar (`despues: null`), y entonces el centro no lo nombra.
+   */
+  dinero?: DineroDeLaRevisionMcp;
   efectoExterno?: boolean;
+  /** Qué hace afuera esta fila, si difiere de `queHaceAfuera` de la acción (cancela la cita de una fecha concreta). */
+  queHaceAfuera?: string;
   aviso?: string;
 }
+
+export interface DineroMcp {
+  valor: number;
+  moneda: string;
+}
+
+/** Cómo lee la persona cada concepto de dinero de una vista previa, en el orden en que se nombran. */
+export const CONCEPTOS_DE_DINERO = {
+  valor_vendido: "valor vendido",
+  descuento: "descuento",
+  saldo: "saldo",
+  comision: "comisión",
+} as const;
+export type ConceptoDeDineroMcp = keyof typeof CONCEPTOS_DE_DINERO;
+/** `null` es «sin calcular» (sin valor vendido, o abonos en otra moneda), nunca cero. */
+export type DineroDeLaRevisionMcp = Partial<Record<ConceptoDeDineroMcp, { antes: DineroMcp | null; despues: DineroMcp | null }>>;
+
+/**
+ * Lo que una fila de un lote cambia y otra fila no puede repetir: el registro que cambia y lo que no se repite
+ * entre filas, como un comprobante. `nombre` es cómo lo lee la persona («la llamada»).
+ */
+export interface LlaveDeRepetidoMcp {
+  nombre: string;
+  valor: string;
+}
+
+/** Un id sin mayúsculas ni espacios de borde: el mismo id escrito distinto es la misma llave. */
+export const llave = (nombre: string, valor: unknown): LlaveDeRepetidoMcp => ({ nombre, valor: String(valor).trim().toLowerCase() });
+/** Un comprobante por su identidad (`identidadDeComprobante`): dos rutas que solo difieren en mayúsculas son dos comprobantes. */
+export const llaveDeComprobante = (url: string): LlaveDeRepetidoMcp => ({ nombre: "el comprobante", valor: identidadDeComprobante(url) });
+/** El registro que cambia es el objetivo mismo (un deal, un SKU, un programa). */
+export const llaveDelObjetivo = (nombre: string) => (objetivo: ObjetivoAccionMcp): LlaveDeRepetidoMcp[] => [llave(nombre, objetivo.id)];
+export const LLAVE_DEL_DEAL = llaveDelObjetivo("el deal");
+/**
+ * El registro del deal que la fila cambia (una llamada, un abono), leído del campo del objetivo. El deal no va: el lote ya
+ * rechaza un objetivo repetido.
+ */
+export const llaveDelCampo = (nombre: string, campo: string) => (objetivo: ObjetivoAccionMcp): LlaveDeRepetidoMcp[] =>
+  [llave(nombre, objetivo[campo])];
 
 /** Dónde vive el objetivo de una acción que no es un deal (un SKU, un programa): lo que preparar_accion necesita para ubicarlo. */
 export interface UbicacionDeObjetivoMcp {
@@ -33,11 +81,8 @@ export interface UbicacionDeObjetivoMcp {
   nombre: string | null;
   antes: Record<string, unknown> | null;
   ownerUserId?: string | null;
-  /**
-   * Lo que aplicar cambia además del objetivo y su huella cubre: dos objetivos de un lote con la misma llave se rechazan al
-   * preparar, porque aplicar el primero cambia la huella del segundo (separar dos contactos de la misma persona).
-   */
-  llaveDeRepetido?: string;
+  /** La persona del objetivo, cuando aplicar la cambia entera (separar un contacto mueve los envíos de la persona). */
+  personaId?: string;
 }
 
 export interface AplicacionAccionMcp {
@@ -90,6 +135,12 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   /** Obligatorio en toda acción, para que ninguna olvide contestar si va en lote. */
   lote: LoteDeAccionMcp;
   /**
+   * Obligatorio en toda acción: el registro que cambia y lo que no se repite entre filas. Dos filas de un lote con la misma llave
+   * se rechazan al preparar, porque aplicar la primera cambia lo que la vista previa revisó de la segunda.
+   * Recibe la ubicación del objetivo para lo que solo se sabe en la base (la persona de un contacto).
+   */
+  llaveDeRepetido(objetivo: ObjetivoAccionMcp, ubicacion: UbicacionDeObjetivoMcp): readonly LlaveDeRepetidoMcp[];
+  /**
    * Una sola llamada que nombra un lote guardado (deshacer una vista previa entera): devuelve los argumentos de cada fila,
    * que `preparar_accion` revisa como un lote. Nulo si la llamada es de un solo objetivo.
    */
@@ -111,6 +162,8 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   eventoDeshacer?(nuevos: EventoDeshacible[], objetivo: ObjetivoAccionMcp): EventoDeshacible | undefined;
   seDeshace: boolean;
   efectoExterno: boolean;
+  /** Obligatorio si `efectoExterno`: qué hace afuera del CRM, en una frase para la persona (`que_hace_afuera` de la fila). */
+  queHaceAfuera?: string;
   /** Aplicarla reserva en Calendly antes del commit: si se corta en medio, la cita puede existir sin estar en el CRM. */
   reservaEnCalendly?(objetivo: ObjetivoAccionMcp): boolean;
 }

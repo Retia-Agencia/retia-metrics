@@ -11,17 +11,27 @@ const PERIODOS_MCP = [
 
 const fechaBogota = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Usa una fecha AAAA-MM-DD de Bogotá.");
 
+/** El periodo de toda herramienta: un atajo, `custom` con sus dos fechas o un mes AAAA-MM. */
+const campoDePeriodoMcp = z.union([z.enum(PERIODOS_MCP), esquemaDeMes]);
+
 export const camposDePeriodoMcp = {
   // La regla es la de la pantalla (377, `elegirCohorteDelHub`): «Desde el inicio» arranca en lo primero de la cohorte
   // elegida y, sin elegir, de la activa. Se dice aquí, en el campo que comparten todas las herramientas, para que nadie
   // lo lea como la historia completa del programa.
-  periodo: z.union([z.enum(PERIODOS_MCP), esquemaDeMes]).describe(
+  periodo: campoDePeriodoMcp.describe(
     "Un atajo, `custom` (con desde y hasta) o un mes AAAA-MM. `desde_el_inicio` empieza en lo primero que pasó en la "
       + "cohorte del filtro o, sin filtro, en la cohorte activa del programa: no es toda la historia. Para toda la "
       + "historia usa `custom` desde la fecha más antigua.",
   ),
   desde: fechaBogota.optional(),
   hasta: fechaBogota.optional(),
+};
+
+/** El filtro de fecha de Leads y del tablero: el mismo periodo, con las fechas que usa la URL de su pantalla. */
+export const camposDeFiltroDeFechaMcp = {
+  periodo: campoDePeriodoMcp.optional().describe("Un atajo, `custom` (con a_desde y a_hasta) o un mes AAAA-MM. Sin él, a_desde y a_hasta juntos son un periodo custom."),
+  a_desde: fechaBogota.optional(),
+  a_hasta: fechaBogota.optional(),
 };
 
 /**
@@ -42,11 +52,31 @@ export function revisarRangoDeFechasMcp(desde: string, hasta: string, campos: re
   }
 }
 
-/** Los filtros `a_desde` y `a_hasta` de Leads y del tablero: van juntos y se revisan igual que un periodo custom. */
-export function revisarFechasDeFiltroMcp(desde: string | undefined, hasta: string | undefined): void {
-  if (desde === undefined && hasta === undefined) return;
-  if (!desde || !hasta) throw new ErrorDeApp("a_desde y a_hasta van juntos.", 422, "periodo_custom_sin_fechas");
-  revisarRangoDeFechasMcp(desde, hasta, ["a_desde", "a_hasta"]);
+/** Los nombres de las dos fechas de un periodo `custom`: `desde`/`hasta` en las cifras, `a_desde`/`a_hasta` en los filtros de las listas. */
+export type FechasDelPeriodo = readonly [string, string];
+
+/** Las fechas que usa una entrada con periodo, o null si la herramienta no tiene periodo. */
+export function fechasDelPeriodo(forma: Record<string, unknown>): FechasDelPeriodo | null {
+  if (!("periodo" in forma)) return null;
+  return "a_desde" in forma ? ["a_desde", "a_hasta"] : ["desde", "hasta"];
+}
+
+/**
+ * La única revisión del periodo pedido; `ejecutarHerramienta` la corre antes de toda herramienta con periodo, así que ninguna
+ * la puede olvidar. Las fechas van con `custom` y solo con él (sin periodo, en los filtros, las dos juntas son un custom).
+ */
+export function revisarPeriodoMcp(entrada: Record<string, unknown>, [campoDesde, campoHasta]: FechasDelPeriodo): void {
+  const periodo = entrada.periodo as string | undefined;
+  const desde = entrada[campoDesde] as string | undefined;
+  const hasta = entrada[campoHasta] as string | undefined;
+  if (periodo === "custom" && (!desde || !hasta)) {
+    throw new ErrorDeApp(`Un periodo custom necesita ${campoDesde} y ${campoHasta}.`, 400, "periodo_custom_sin_fechas");
+  }
+  if (periodo !== undefined && periodo !== "custom" && (desde || hasta)) {
+    throw new ErrorDeApp(`${campoDesde} y ${campoHasta} solo se usan con el periodo custom.`, 400, "periodo_fechas_sin_custom");
+  }
+  if (!desde !== !hasta) throw new ErrorDeApp(`${campoDesde} y ${campoHasta} van juntos.`, 400, "periodo_custom_sin_fechas");
+  if (desde && hasta) revisarRangoDeFechasMcp(desde, hasta, [campoDesde, campoHasta]);
 }
 
 export interface EntradaDePeriodoMcp {
@@ -63,14 +93,8 @@ export function presetDePeriodoMcp(entrada: EntradaDePeriodoMcp): AtajoDePeriodo
     : "custom";
 }
 
+/** El periodo ya revisado (`revisarPeriodoMcp`) en la forma de la URL del Hub. */
 export function busquedaDePeriodoMcp(entrada: EntradaDePeriodoMcp) {
-  if (entrada.periodo === "custom" && (!entrada.desde || !entrada.hasta)) {
-    throw new ErrorDeApp("Un periodo custom necesita desde y hasta.", 400, "periodo_custom_sin_fechas");
-  }
-  if (entrada.periodo !== "custom" && (entrada.desde || entrada.hasta)) {
-    throw new ErrorDeApp("Desde y hasta solo se usan con el periodo custom.", 400, "periodo_fechas_sin_custom");
-  }
-  if (entrada.periodo === "custom") revisarRangoDeFechasMcp(entrada.desde!, entrada.hasta!);
   return {
     periodo: entrada.periodo,
     ...(entrada.desde ? { a_desde: entrada.desde } : {}),

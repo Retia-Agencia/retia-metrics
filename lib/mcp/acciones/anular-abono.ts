@@ -7,13 +7,13 @@ import {
   huellaDeAccionAbono,
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
-import { saldosDeDeals } from "@/lib/queries/saldo";
 import { ensayar } from "./ensayo";
-import { cambioDeEtapa, cambioDeSaldo, elAbono, entreComillas, unir } from "./resumen";
+import { cambioDeEtapa, elAbono, entreComillas, unir } from "./resumen";
+import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE_NOMBRANDO_CADA_FILA } from "./tipos";
+import { EN_LOTE_NOMBRANDO_CADA_FILA, llaveDelCampo } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -44,7 +44,7 @@ async function ejecutar(
   return {
     resultado,
     abono: await estadoParaAccionAbono(db, objetivo.id, objetivo.abonoId),
-    saldo: (await saldosDeDeals(db, [objetivo.id])).get(objetivo.id) ?? null,
+    dinero: await dineroDelDeal(db, objetivo.id),
   };
 }
 
@@ -66,10 +66,10 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
   }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
-    const [deal, abono, saldo] = await Promise.all([
+    const [deal, abono, dinero] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
       estadoParaAccionAbono(db, objetivo.id, objetivo.abonoId),
-      saldosDeDeals(db, [objetivo.id]).then((mapa) => mapa.get(objetivo.id) ?? null),
+      dineroDelDeal(db, objetivo.id),
     ]);
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
     const etapa = prueba.ok && deal ? cambioDeEtapa(deal.etapa, prueba.resultado.resultado.etapa) : null;
@@ -77,21 +77,21 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
       antes: deal && abono ? {
         etapa: deal.etapa,
         pendiente: deal.pendiente,
-        saldo: saldo?.saldo ?? null,
+        saldo: dinero.saldo?.saldo ?? null,
         anulado: abono.anuladoEn != null,
       } : null,
       despues: prueba.ok ? {
         etapa: prueba.resultado.resultado.etapa,
-        saldo: prueba.resultado.saldo?.saldo ?? null,
+        saldo: prueba.resultado.dinero.saldo?.saldo ?? null,
         anulado: prueba.resultado.abono?.anuladoEn != null,
       } : null,
+      dinero: cambioDeDineroDelDeal(dinero, prueba.ok ? prueba.resultado.dinero : null),
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([
           `anular ${elAbono(abono)}`,
           `motivo: ${entreComillas(objetivo.motivo)}`,
-          prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
           etapa && `etapa ${etapa}`,
         ]),
         ...(prueba.ok ? { aviso: "Si fue un error, se puede deshacer: el abono vuelve y la etapa y el saldo se recalculan." } : {}),
@@ -108,6 +108,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
   creados: sinCreados,
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "abonos" && evento.anulacion != null),
   seDeshace: true,
+  llaveDeRepetido: llaveDelCampo("el abono", "abonoId"),
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   efectoExterno: false,
 };

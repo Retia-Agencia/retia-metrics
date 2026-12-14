@@ -8,7 +8,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, llaveDelObjetivo } from "./tipos";
 
 /**
  * Notas de una cohorte. Llama la MISMA función que la pestaña Programa (`editarCohorte` en
@@ -72,6 +72,7 @@ export const editarNotasDeCohorteMcp: AccionMcp<typeof argumentos, Awaited<Retur
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as ObjetivoNotas),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("la cohorte"),
   lote: EN_LOTE,
   efectoExterno: false,
 };

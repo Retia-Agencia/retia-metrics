@@ -117,13 +117,18 @@ function contexto(userId: string, rol: ContextoMcp["rol"]): ContextoMcp {
 
 describe("herramientas MCP de operación", () => {
   it("buscar_leads conserva filtros y paginación de la función de la página", async () => {
-    const entrada = { programa: "operacion-a", q: "ana", deal: "con" as const, pagina: 1 };
+    const entrada = { programa: "operacion-a", tamano_de_pagina: 50, q: "ana", deal: "con" as const, pagina: 1 };
     const directo = await leadsDelPrograma(db, programaA, { ...filtrosDeLeads(entrada, 0).filtro, porPagina: 50 });
     const salida = await ejecutarHerramienta(buscarLeadsMcp, contexto(gerenteId, "gerente"), entrada);
     const filas = salida.estructurado.filas as { id_de_la_persona: string; enlace_de_la_persona: string }[];
     expect(filas.map((fila) => fila.id_de_la_persona)).toEqual(directo.filas.map((fila) => fila.id));
     expect(filas[0]?.enlace_de_la_persona).toMatch(`/p/operacion-a/leads/${leadId}`);
     expect(buscarLeadsMcp.salida.safeParse(salida.estructurado).success).toBe(true);
+    // Falla si buscar_leads vuelve a responder sin declarar los filtros que recortan su total.
+    expect(salida.estructurado.filtros_aplicados).toEqual([
+      { campo: "q", id: "ana", nombre: "ana", origen: "pedido" },
+      { campo: "deal", id: "con", nombre: "con", origen: "pedido" },
+    ]);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:leadQuality|leadValue|fechaUltimaAplicacion|numAplicaciones|tieneDeal|soloParciales|correosSinConfirmar|haySiguiente|canal)"\s*:/);
   });
 
@@ -140,7 +145,7 @@ describe("herramientas MCP de operación", () => {
 
   it("un closer no puede forjar un programa fuera de sus membresías", async () => {
     await expect(ejecutarHerramienta(buscarLeadsMcp, contexto(closerId, "closer"), {
-      programa: "operacion-b", q: "ana", pagina: 1,
+      programa: "operacion-b", tamano_de_pagina: 50, q: "ana", pagina: 1,
     })).rejects.toThrow("No existe ese programa");
   });
 
@@ -206,8 +211,15 @@ describe("herramientas MCP de operación", () => {
     expect(tablero.total).toBe(directo.tablero.total);
     expect(salida.estructurado).toMatchObject({ pagina: 1, hay_otra_pagina: false });
     expect(salida.estructurado).not.toHaveProperty("opciones");
-    expect(salida.estructurado.filtros_aplicados).toEqual([]);
+    // Falla si un filtro que recorta el total (búsqueda, vista) vuelve a faltar en filtros_aplicados.
+    expect(salida.estructurado.filtros_aplicados).toEqual([
+      { campo: "q", id: "ana", nombre: "ana", origen: "pedido" },
+      { campo: "vista", id: "todo", nombre: "todo", origen: "pedido" },
+    ]);
     expect(tablero.columnas.flatMap((c) => c.tarjetas).map((t) => t.id_del_deal)).toEqual([dealId]);
+    // Falla si el dueño de otro closer se declara «pedido» cuando el alcance del closer lo reemplaza por sus propios deals.
+    const ajeno = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: otroCloserId }));
+    expect(ajeno.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "dueno", id: otroCloserId, origen: "acotado_al_alcance" }));
     expect(tableroDeDealsMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|ownerUserId|leadQuality|leadValue|enlaceLead)"\s*:/);
   });
@@ -264,21 +276,21 @@ describe("herramientas MCP de operación", () => {
   it("opciones de filtros proyecta dimensiones comerciales por rol", async () => {
     const pedir = (userId: string, rol: ContextoMcp["rol"], de: "tablero" | "hechos") =>
       ejecutarHerramienta(opcionesDeFiltrosMcp, contexto(userId, rol), opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a", de }));
-    for (const de of ["tablero", "hechos"] as const) {
-      const paid = (await pedir(paidId, "paid_trafficker", de)).estructurado.opciones as Record<string, unknown>;
-      expect(paid).not.toHaveProperty("duenos");
-      const gerente = (await pedir(gerenteId, "gerente", de)).estructurado.opciones as Record<string, unknown>;
-      expect(gerente).toHaveProperty("duenos");
-      if (de === "hechos") {
-        const hechosPaid = paid.hechos as Record<string, { dimensiones: string[] }>;
-        const hechosGerente = gerente.hechos as Record<string, { dimensiones: string[] }>;
-        for (const hecho of Object.values(hechosPaid)) {
-          expect(hecho.dimensiones).not.toContain("dueno");
-          expect(hecho.dimensiones).not.toContain("registrado_por");
-        }
-        expect(hechosGerente.abono.dimensiones).toEqual(expect.arrayContaining(["dueno", "registrado_por"]));
-      }
+    // Falla si pauta vuelve a recibir las opciones del tablero, una herramienta que su rol no tiene, o si pedirlas sin `de`
+    // le falla en vez de darle hechos.
+    await expect(pedir(paidId, "paid_trafficker", "tablero")).rejects.toMatchObject({ status: 403, causa: "opciones_por_rol" });
+    const sinFamilia = await ejecutarHerramienta(opcionesDeFiltrosMcp, contexto(paidId, "paid_trafficker"), opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a" }));
+    expect(sinFamilia.estructurado.de).toBe("hechos");
+    expect((await pedir(gerenteId, "gerente", "tablero")).estructurado.opciones).toHaveProperty("duenos");
+    const paid = (await pedir(paidId, "paid_trafficker", "hechos")).estructurado.opciones as Record<string, unknown>;
+    expect(paid).not.toHaveProperty("duenos");
+    const gerente = (await pedir(gerenteId, "gerente", "hechos")).estructurado.opciones as Record<string, unknown>;
+    expect(gerente).toHaveProperty("duenos");
+    for (const hecho of Object.values(paid.hechos as Record<string, { dimensiones: string[] }>)) {
+      expect(hecho.dimensiones).not.toContain("dueno");
+      expect(hecho.dimensiones).not.toContain("registrado_por");
     }
+    expect((gerente.hechos as Record<string, { dimensiones: string[] }>).abono.dimensiones).toEqual(expect.arrayContaining(["dueno", "registrado_por"]));
   });
 
   it("un dueño ambiguo falla con ambos ids y declara el dueño pedido", async () => {

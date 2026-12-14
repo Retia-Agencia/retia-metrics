@@ -13,6 +13,20 @@ export class ComprobanteRepetidoError extends ErrorDeApp {
 }
 
 /**
+ * Qué hace a dos enlaces el mismo comprobante: protocolo y dominio no distinguen mayúsculas; ruta, consulta y fragmento sí
+ * (dos archivos cuya ruta solo cambia en mayúsculas son distintos). Un texto que no es URL se compara tal cual, sin bordes.
+ */
+export function identidadDeComprobante(url: string): string {
+  const texto = url.trim();
+  try {
+    const { protocol, host, pathname, search, hash } = new URL(texto);
+    return `${protocol}//${host}${pathname}${search}${hash}`;
+  } catch {
+    return texto;
+  }
+}
+
+/**
  * Rechaza un comprobante que ya está en otro deal del MISMO programa, salvo que venga confirmado; entonces devuelve de
  * quién es, para el rastro. En el mismo deal es normal: un pago repartido en varias líneas.
  * shortcut: avisa pero no garantiza (dos registros simultáneos no se ven), la garantía va en la base si pasa a ser prohibición.

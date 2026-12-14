@@ -23,11 +23,12 @@ import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp, type EntradaDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
+import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
 import type { ContextoMcp, Herramienta } from "./tipos";
 import { nombreCorto, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 
 const programa = campoPrograma;
-const pagina = z.number().int().min(1).max(1_000_000).default(1);
+const pagina = campoDePagina;
 
 async function programaVisibleConCapacidad(
   contexto: ContextoMcp,
@@ -45,14 +46,15 @@ const entradaCartera = z.object({
   q: z.string().max(200).optional(),
   orden: z.enum(VALORES_ORDEN_STUDENTS).optional(),
   pagina: pagina.optional(),
+  tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA),
 }).strict();
 
-export const carteraVencidaMcp: Herramienta<typeof entradaCartera> = {
+export const carteraVencidaMcp: Herramienta<typeof entradaCartera, typeof salidaDeCarteraVencida> = {
   nombre: "cartera_vencida",
   titulo: "Cartera vencida",
   descripcion:
     "Úsala cuando necesites saber quién tiene saldos vencidos en un programa. Devuelve la cartera vencida que muestra Students, con sus mismos filtros de cohorte, onboarding, búsqueda y orden. " +
-    "La fecha de corte es hoy en Bogotá; cada saldo conserva su moneda y cada fila enlaza al deal y a la persona. Devuelve hasta 50 filas por página.",
+    "La fecha de corte es hoy en Bogotá; cada saldo conserva su moneda y cada fila enlaza al deal y a la persona. Devuelve 50 filas por página (tamano_de_pagina cambia cuántas).",
   entrada: entradaCartera,
   salida: salidaDeCarteraVencida,
   puede: (contexto) => veStudents(contexto.rol),
@@ -77,9 +79,8 @@ export const carteraVencidaMcp: Herramienta<typeof entradaCartera> = {
       .filter((fila) => orden.has(fila.dealId))
       .sort((a, b) => orden.get(a.dealId)! - orden.get(b.dealId)!);
     const numeroPagina = entrada.pagina ?? 1;
-    const inicio = (numeroPagina - 1) * TAMANO_PAGINA;
-    const filas = vencidos.slice(inicio, inicio + TAMANO_PAGINA);
-    const haySiguiente = inicio + TAMANO_PAGINA < vencidos.length;
+    const { inicio, haySiguiente } = cortarPagina(numeroPagina, entrada.tamano_de_pagina, vencidos.length);
+    const filas = vencidos.slice(inicio, inicio + entrada.tamano_de_pagina);
     const estructurado = { ...aSalidaDeCarteraVencida(
       { ...cartera, vencidos: filas }, { nombre: visible.nombre, slug: visible.slug }, hoy,
       { cohorte: parametroDeCohortes(resueltos.filtro.cicloId) ?? "todas", onboarding: resueltos.filtro.onboarded, busqueda: entrada.q ?? null, orden: resueltos.orden },
@@ -103,6 +104,7 @@ const entradaRoas = z.object({
   id: z.string().min(1).max(200).optional().describe("Identificador de una fila, tomado del desglose de ese nivel. Sin él, se listan todas."),
   orden: z.enum(ORDENES_DE_ROAS).optional().describe("Orden del desglose, de mayor a menor; por defecto, gasto."),
   pagina: pagina.optional(),
+  tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA),
 }).strict();
 
 async function rangoDelHub(contexto: ContextoMcp, programId: string, entrada: EntradaDePeriodoMcp) {
@@ -113,11 +115,11 @@ async function rangoDelHub(contexto: ContextoMcp, programId: string, entrada: En
   return { hoy, periodo: resuelto.periodo, rango: resuelto.seleccion.rango };
 }
 
-export const pautaRoasMcp: Herramienta<typeof entradaRoas> = {
+export const pautaRoasMcp: Herramienta<typeof entradaRoas, typeof salidaDePautaRoas> = {
   nombre: "pauta_roas",
   titulo: "ROAS de pauta",
   descripcion:
-    "Úsala cuando necesites evaluar el rendimiento de pauta: el ROAS del periodo en la misma jerarquía del Hub. Con nivel campana, conjunto, anuncio, canal o cuenta_meta lista todas las filas de ese nivel, hasta 50 por página, ordenadas por gasto o por roas; con un id trae el detalle de una sola. " +
+    "Úsala cuando necesites evaluar el rendimiento de pauta: el ROAS del periodo en la misma jerarquía del Hub. Con nivel campana, conjunto, anuncio, canal o cuenta_meta lista todas las filas de ese nivel, 50 por página (tamano_de_pagina cambia cuántas), ordenadas por gasto o por roas; con un id trae el detalle de una sola. " +
     "Las fechas son días de Bogotá. Vendido y gasto están en USD; la cobertura siempre acompaña al ROAS, parcial se declara y — significa que no se puede calcular.",
   entrada: entradaRoas,
   salida: salidaDePautaRoas,
@@ -130,7 +132,7 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas> = {
     const nivel = entrada.nivel ?? NIVEL_PAUTA_POR_DEFECTO;
     const renglones = entrada.id === undefined ? renglonesRoasDeVista(vista, nivel) : null;
     const desglose = renglones && aDesgloseDeRoas({
-      vista, renglones, nivel, orden: entrada.orden ?? "gasto", pagina: entrada.pagina ?? 1, tamano: TAMANO_PAGINA,
+      vista, renglones, nivel, orden: entrada.orden ?? "gasto", pagina: entrada.pagina ?? 1, tamano: entrada.tamano_de_pagina,
     });
     const fila = desglose ? vista.total : renglonRoasDeVista(vista, nivel, entrada.id);
     if (!fila) throw new ErrorDeApp("Ese identificador no tiene datos en el periodo. Pide el nivel sin id para ver los que hay.", 404, "id");
@@ -157,7 +159,7 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas> = {
 
 const entradaOrigen = z.object({ programa, ...camposDePeriodoMcp }).strict();
 
-export const origenDelProgramaMcp: Herramienta<typeof entradaOrigen> = {
+export const origenDelProgramaMcp: Herramienta<typeof entradaOrigen, typeof salidaDeOrigenDelPrograma> = {
   nombre: "origen_del_programa",
   titulo: "Origen del programa",
   descripcion:

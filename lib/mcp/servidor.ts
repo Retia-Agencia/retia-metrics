@@ -1,9 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { ZodError, z } from "zod";
+import { z, ZodError } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
 import { codigoDeEntradaInvalida, codigoDeFallaDeApp, codigoDeSalidaInvalida, registrarLlamada, SalidaInvalidaMcp, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
+import { analizarEntrada, mensajeDeErrorDeZod } from "./entrada-invalida";
 import { esquemaPublicado } from "./esquema-publicado";
-import { ejecutarHerramienta, herramientasPara } from "./herramientas";
+import { ejecutarHerramienta, herramientasPara, negacionDeHerramienta } from "./herramientas";
 import { registrarPrompts } from "./prompts";
 import type { ContextoMcp, Herramienta, AnotacionDeLlamada } from "./herramientas/tipos";
 import { sesionDeToken } from "./sesion";
@@ -34,6 +35,13 @@ async function anotarLlamada(db: Db, entrada: EntradaDeLlamada): Promise<void> {
   }
 }
 
+/** Una entrada que no cumple el esquema: el mensaje ya está en español y el error de zod queda para la bitácora. */
+class EntradaInvalidaMcp extends Error {
+  constructor(mensaje: string, readonly error: ZodError) {
+    super(mensaje);
+  }
+}
+
 function respuestaDeFalla(error: unknown): {
   mensaje: string;
   resultado: "error" | "denegado";
@@ -48,12 +56,13 @@ function respuestaDeFalla(error: unknown): {
       codigo: codigoDeFallaDeApp(error.status, error.causa),
     };
   }
+  if (error instanceof EntradaInvalidaMcp) {
+    return { mensaje: error.message, resultado: "error", codigo: codigoDeEntradaInvalida(error.error) };
+  }
+  // Un `.parse` dentro de una acción (revisar o aplicar) no es una falla interna: dice qué dato no sirve.
   if (error instanceof ZodError) {
-    return {
-      mensaje: error.issues[0]?.message ?? "Petición inválida.",
-      resultado: "error",
-      codigo: codigoDeEntradaInvalida(error),
-    };
+    console.error("[mcp: ZodError dentro de una herramienta]", error);
+    return { mensaje: mensajeDeErrorDeZod(error), resultado: "error", codigo: codigoDeEntradaInvalida(error) };
   }
   console.error("[mcp: error no controlado]", error);
   return { mensaje: "Error interno.", resultado: "error", codigo: error instanceof SalidaInvalidaMcp ? error.codigo : "INTERNO" };
@@ -136,10 +145,10 @@ function registrarUna<E extends z.ZodObject>(
           escritura: sesion.escritura,
           anotacion,
         };
-        if (!herramienta.puede(contexto)) {
-          throw new ErrorDeApp("No puedes usar esta herramienta con esta conexión o mientras usas Ver como.", 403, "herramienta_no_permitida");
-        }
-        const entrada = herramienta.entrada.parse(propios);
+        if (!herramienta.puede(contexto)) throw negacionDeHerramienta(herramienta.nombre, contexto);
+        const analisis = analizarEntrada(herramienta.entrada, propios);
+        if (!analisis.success) throw new EntradaInvalidaMcp(analisis.mensaje, analisis.error);
+        const entrada = analisis.data;
         const salida = await ejecutarHerramienta(herramienta, contexto, entrada);
         let estructurado = salida.estructurado;
         const validada = herramienta.salida.safeParse(estructurado);
@@ -186,7 +195,8 @@ function registrarUna<E extends z.ZodObject>(
 /**
  * El SDK valida la entrada contra el esquema ANTES de llamar al handler, así que un rechazo (un
  * `periodo: "octubre"`) nunca llegaba a `mcp_llamadas` (ticket 400). Se envuelve ese paso: si falla,
- * se anota quién, qué herramienta y qué campos, y el error original sigue su camino sin cambios.
+ * se anota quién, qué herramienta y qué campos, y la persona recibe el mensaje en español de
+ * `analizarEntrada` en vez del texto en inglés del SDK.
  * ponytail: `validateToolInput` es un método del SDK sin contrato público; si una versión nueva lo
  * mueve, `tests/mcp-rechazos.test.ts` falla (la fila no aparece) y se cambia por el gancho que traiga.
  */
@@ -213,7 +223,7 @@ function auditarRechazosDeEntrada(
     } catch (error) {
       const herramienta = porNombre.get(nombre);
       if (herramienta) {
-        const analisis = esquemaDeEntrada(herramienta).safeParse(args ?? {});
+        const analisis = analizarEntrada(esquemaDeEntrada(herramienta), args ?? {});
         try {
           await registrarLlamada(contexto.db, {
             tokenId: contexto.tokenId,
@@ -229,6 +239,7 @@ function auditarRechazosDeEntrada(
         } catch (falloDeBitacora) {
           console.error("[mcp: no se pudo anotar el rechazo]", falloDeBitacora);
         }
+        if (!analisis.success) throw new Error(analisis.mensaje);
       }
       throw error;
     }
@@ -245,5 +256,5 @@ export function registrarHerramientas(server: McpServer, contexto: ContextoMcp):
   for (const herramienta of herramientas) {
     registrarUna(server, herramienta, contexto);
   }
-  registrarPrompts(server, new Set(herramientas.map((herramienta) => herramienta.nombre)));
+  registrarPrompts(server, { rol: contexto.rol, herramientas: new Set(herramientas.map((herramienta) => herramienta.nombre)) });
 }

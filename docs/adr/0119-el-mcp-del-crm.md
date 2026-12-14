@@ -1,7 +1,8 @@
 # 0119: El MCP hace lo mismo que la pantalla, según el rol, pero rápido y en grandes cantidades
 
 - **Estado:** aceptado · 6-nov-2026 · **Reescrito:** 10-dic-2026 (Mani, grill del ticket 538). Lo nuevo se construye en los
-  tickets 539 a 548; hasta que cada uno cierre, lo que hace hoy lo dice el código.
+  tickets 539 a 548; hasta que cada uno cierre, lo que hace hoy lo dice el código. **Enmendado:** 14-dic-2026 (Mani,
+  decisión 10 del ticket 561): la vista de rol conserva la escritura (punto 6).
 - **Reemplaza:** 0129 (puerta total), 0134 (cesión de un deal), 0144 (reja central), 0150 (puerta de la pantalla) y 0152
   (listas paginadas). Salen del repo con el ticket 539; su historia queda en git.
 - **Se lee con:** ADR 0135 (cómo lee con SQL), ADR 0117 (deshacer), ADR 0042 (rastro) y `docs/mcp.md` (cómo se mantiene).
@@ -38,7 +39,9 @@ una cita duplicada, pidió dos rodeos. Además, las reglas estaban repartidas en
    arma el actor y llama a `lib/`. No escribe SQL propio ni repite un predicado.
 6. **Cada persona entra como ella misma.** El token es de un usuario; rol y alcance se leen de la base en cada llamada. El
    permiso es rol ∩ scope (`lectura` o `escritura`). El servidor de autorización es el CRM, con Google, PKCE y CIMD. «Ver
-   como» solo lee.
+   como» a una persona (`usuario:<id>`) solo lee. La vista de rol (`vista: "closer"`) sí escribe, con la identidad del
+   developer y a propósito: así se prueban las acciones de otro rol. En la bitácora queda como del developer:
+   `user_id_vista` solo se llena con «Ver como» a una persona.
 7. **El programa es frontera:** uno ajeno responde que no existe. La puerta del programa es la de la pantalla dueña del dato
    (`operacion`, `alcance` o `ficha`) y se declara mirando la función de `lib/` que ya la exige.
 8. **El alcance del deal se revisa en el centro,** al preparar y otra vez al confirmar con la fila bloqueada. Un deal ajeno

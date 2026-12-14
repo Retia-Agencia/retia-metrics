@@ -221,7 +221,7 @@ describe("herramientas MCP de métricas", () => {
   // Falla si la proyección de pauta (sin closer) vuelve a romper la salida de la lista: el servidor responde «Error interno.».
   it("consultar_metrica como paid trafficker devuelve las listas con filas sin closer y cumple su esquema", async () => {
     const pedir = (metrica: string) => ejecutarHerramienta(consultarMetricaMcp, contexto(paidId, "paid_trafficker"), {
-      programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
+      programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50,
     } as never);
     const registros = await pedir("registros");
     expect((registros.estructurado.filas as unknown[]).length).toBeGreaterThan(0);
@@ -275,7 +275,7 @@ describe("herramientas MCP de métricas", () => {
   it("consultar_metrica conserva el número de la función de página", async () => {
     const [pagina] = await resumenDeMetrica("cierres", { programId: programaA, rango: RANGO, hoy: HOY }, db);
     const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
-      programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
+      programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50,
     });
     const resumen = salida.estructurado.resumen as { total: number };
 
@@ -288,7 +288,7 @@ describe("herramientas MCP de métricas", () => {
   // Atrapa: un SKU mal escrito o de otro programa filtraba a cero y la IA leía una cifra falsa (551, ADR 0119 punto 16).
   it("consultar_metrica rechaza un SKU que no existe en el programa en vez de responder cero", async () => {
     const pedir = (filtro: object) => ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
-      programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, ...filtro,
+      programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50, ...filtro,
     });
     await expect(pedir({ nombre_del_sku: "no-existe" })).rejects.toMatchObject({ status: 422 });
     await expect(pedir({ sku: "00000000-0000-4000-8000-000000000000" })).rejects.toMatchObject({ status: 422 });
@@ -297,7 +297,7 @@ describe("herramientas MCP de métricas", () => {
   // Atrapa: el closer solo entraba como código de 64 caracteres y un canal mal escrito respondía cero (554, hallazgos 9 y 10).
   it("consultar_metrica acepta el closer por nombre y rechaza un closer o un canal que no existen con sus opciones", async () => {
     const pedir = (metrica: "cierres" | "registros", filtro: object) => ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
-      programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, ...filtro,
+      programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50, ...filtro,
     });
     const total = (salida: { estructurado: unknown }) => (salida.estructurado as { resumen: { total: number } }).resumen.total;
     expect(total(await pedir("cierres", { closer: "ana" }))).toBe(total(await pedir("cierres", {})));
@@ -316,7 +316,7 @@ describe("herramientas MCP de métricas", () => {
   // Atrapa: una coincidencia parcial (closer «an» → Ana, fuente «face» → facebook) se aplicaba sin decir a qué se resolvió (554, revisión de #319).
   it("consultar_metrica nombra en filtros_aplicados a qué se resolvió un closer o un origen parcial", async () => {
     const pedir = (metrica: "cierres" | "registros", filtro: object) => ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
-      programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, ...filtro,
+      programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50, ...filtro,
     });
     const porCloser = (await pedir("cierres", { closer: "an" })).estructurado;
     expect(porCloser.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "closer", id: closerId, nombre: "Ana", origen: "pedido" }));
@@ -329,7 +329,7 @@ describe("herramientas MCP de métricas", () => {
   it("consultar_metrica filtra por la cohorte pedida y, sin pedirla, declara que son todas", async () => {
     await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C9", metaCupos: 5 });
     const pedir = (cohorte?: string) => ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
-      programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
+      programa: "programa-a", metrica: "cierres", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50,
       ...(cohorte ? { cohorte } : {}),
     });
     const [conCohorte, sinCohorte] = [await pedir("C9"), await pedir()];
@@ -346,7 +346,7 @@ describe("herramientas MCP de métricas", () => {
     await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C9", metaCupos: 5, fechaInicioVentas: "2026-11-06", fechaCierreVentas: "2099-12-31" });
     const ventas = async (cohorte?: string) => {
       const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
-        programa: "programa-a", metrica: "cierres", periodo: "desde_el_inicio", pagina: 1, ...(cohorte ? { cohorte } : {}),
+        programa: "programa-a", metrica: "cierres", periodo: "desde_el_inicio", pagina: 1, tamano_de_pagina: 50, ...(cohorte ? { cohorte } : {}),
       });
       return (salida.estructurado.resumen as { total: number }).total;
     };
@@ -371,7 +371,7 @@ describe("herramientas MCP de métricas", () => {
       desde: RANGO.desde,
       hasta: RANGO.hasta,
       source: "facebook",
-      pagina: 1,
+      pagina: 1, tamano_de_pagina: 50,
     });
     const resumen = salida.estructurado.resumen as { total: number };
 
@@ -384,25 +384,27 @@ describe("herramientas MCP de métricas", () => {
       metrica: "caja",
       periodo: "hoy",
       pago: "completo",
-      pagina: 1,
+      pagina: 1, tamano_de_pagina: 50,
     })).rejects.toMatchObject({ status: 404, message: expect.stringContaining("no admite pago") });
   });
 
   it("una llamada forjada de un closer a otro programa no confirma que exista", async () => {
     await expect(ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {
-      programa: "programa-b", metrica: "no_agendaron", periodo: "hoy", pagina: 1,
+      programa: "programa-b", metrica: "no_agendaron", periodo: "hoy", pagina: 1, tamano_de_pagina: 50,
     })).rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
   });
 
-  it("a quien ve el programa pero no la métrica se le dice que es la métrica, no que el programa no existe", async () => {
-    await expect(ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {
-      programa: "programa-a", metrica: "caja", periodo: "hoy", pagina: 1,
-    })).rejects.toMatchObject({ status: 403, message: "Esa métrica del programa no está disponible para tu rol." });
+  // Falla si el rechazo de una métrica deja de decir cuáles abre el rol y, al closer, dónde están sus propias cifras.
+  it("a quien ve el programa pero no la métrica se le dice que es la métrica y cuáles sí abre", async () => {
+    const rechazo = ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {
+      programa: "programa-a", metrica: "caja", periodo: "hoy", pagina: 1, tamano_de_pagina: 50,
+    });
+    await expect(rechazo).rejects.toMatchObject({ status: 403, message: expect.stringMatching(/^Esa métrica del programa no está disponible para tu rol\. Con tu rol abres: no_agendaron\. .*mis_cifras/) });
   });
 
   it("paid trafficker no recibe closers, deals ni montos", async () => {
     const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(paidId, "paid_trafficker"), {
-      programa: "programa-a", metrica: "agendas_creadas", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
+      programa: "programa-a", metrica: "agendas_creadas", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50,
     });
     const filas = salida.estructurado.filas as Array<{ responsable: unknown; valor: unknown }>;
 

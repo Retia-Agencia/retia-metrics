@@ -209,7 +209,7 @@ describe("cartera_vencida", () => {
     await dealVencido({ programId: programaB, correo: "otro@retia.test" });
     const directa = await carteraVencida(db, programaA, HOY, cohorteA);
     const salida = await ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), {
-      programa: "decision-a",
+      programa: "decision-a", tamano_de_pagina: 50,
       cohorte: cohorteA,
     });
     const filas = salida.estructurado.filas as Array<{ id_del_deal: string; saldo: { moneda: string; legible: string } }>;
@@ -224,9 +224,9 @@ describe("cartera_vencida", () => {
 
   it("acepta la cohorte por nombre, y una que no existe falla con sus opciones en vez de traer toda la cartera", async () => {
     const vencido = await dealVencido({ correo: "cartera-por-nombre@retia.test" });
-    const porNombre = await ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", cohorte: "a1" });
+    const porNombre = await ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, cohorte: "a1" });
     expect((porNombre.estructurado.filas as Array<{ id_del_deal: string }>).map((fila) => fila.id_del_deal)).toEqual([vencido.id]);
-    await expect(ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", cohorte: "zzz" }))
+    await expect(ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, cohorte: "zzz" }))
       .rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones: A1") });
   });
 
@@ -258,7 +258,7 @@ describe("cartera_vencida", () => {
       carteraVencida(db, programaA, hoyEnBogota(), resueltos.filtro.cicloId),
     ]);
     const salida = await ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), {
-      programa: "decision-a",
+      programa: "decision-a", tamano_de_pagina: 50,
       cohorte: cohorteA,
       orden: "saldo:desc",
     });
@@ -287,9 +287,9 @@ describe("cartera_vencida", () => {
   });
 
   it("un closer no puede forjar un programa sin membresía y un rol sin capacidad ve el mismo 404", async () => {
-    await expect(ejecutarHerramienta(carteraVencidaMcp, contexto(closerId, "closer"), { programa: "decision-b" }))
+    await expect(ejecutarHerramienta(carteraVencidaMcp, contexto(closerId, "closer"), { programa: "decision-b", tamano_de_pagina: 50 }))
       .rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
-    await expect(ejecutarHerramienta(carteraVencidaMcp, contexto(paidId, "paid_trafficker"), { programa: "decision-a" }))
+    await expect(ejecutarHerramienta(carteraVencidaMcp, contexto(paidId, "paid_trafficker"), { programa: "decision-a", tamano_de_pagina: 50 }))
       .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
   });
 });
@@ -303,26 +303,26 @@ describe("students", () => {
 
     const pantalla = await cargarDatosDeStudents(db, { programId: programaA, busqueda: {} });
     const esperadas = lineasDeStudents(pantalla.filas, pantalla.pagos, pantalla.filtro).map((fila) => fila.student.dealId);
-    const todos = await ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", pagina: 1 });
+    const todos = await ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, pagina: 1 });
     const filas = todos.estructurado.filas as Array<{ id_del_deal: string; onboarding: { hecho: boolean; fecha: string | null } }>;
     expect(filas.map((fila) => fila.id_del_deal)).toEqual(esperadas);
     expect(filas.find((fila) => fila.id_del_deal === hecho.id)?.onboarding).toEqual({ hecho: true, fecha: "2026-11-02" });
     expect(studentsMcp.salida.safeParse(todos.estructurado).success).toBe(true);
 
-    const soloPendientes = await ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", onboarding: "no", pagina: 1 });
+    const soloPendientes = await ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, onboarding: "no", pagina: 1 });
     expect((soloPendientes.estructurado.filas as Array<{ id_del_deal: string }>).map((fila) => fila.id_del_deal)).toEqual([pendiente.id]);
 
-    await expect(ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", cohorte: crypto.randomUUID(), pagina: 1 }))
+    await expect(ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, cohorte: crypto.randomUUID(), pagina: 1 }))
       .rejects.toMatchObject({ status: 422 });
   });
 
   it("acepta cohorte y SKU por nombre, como dicen las instrucciones; un SKU que no existe falla con sus opciones", async () => {
     const vencido = await dealVencido({ correo: "students-por-nombre@retia.test" });
-    const ids = async (filtro: Record<string, string>) => ((await ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", pagina: 1, ...filtro }))
+    const ids = async (filtro: Record<string, string>) => ((await ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, pagina: 1, ...filtro }))
       .estructurado.filas as Array<{ id_del_deal: string }>).map((fila) => fila.id_del_deal);
     expect(await ids({ cohorte: "A1" })).toEqual([vencido.id]);
     expect(await ids({ nombre_sku: "programa virtual" })).toEqual([vencido.id]);
-    await expect(ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", nombre_sku: "zzz", pagina: 1 }))
+    await expect(ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, nombre_sku: "zzz", pagina: 1 }))
       .rejects.toMatchObject({ status: 422, message: expect.stringContaining("Programa virtual") });
   });
 
@@ -331,7 +331,7 @@ describe("students", () => {
     const [cs] = await db.insert(users).values({ email: "cs-decision@retia.test", rol: "customer_success" }).returning();
     await db.insert(miembrosPrograma).values({ userId: cs.id, programId: programaA });
 
-    const salida = await ejecutarHerramienta(studentsMcp, contexto(cs.id, "customer_success"), { programa: "decision-a", pagina: 1 });
+    const salida = await ejecutarHerramienta(studentsMcp, contexto(cs.id, "customer_success"), { programa: "decision-a", tamano_de_pagina: 50, pagina: 1 });
     const filas = salida.estructurado.filas as Array<{ enlace_del_deal: string | null; enlace_de_la_persona: string }>;
     expect(filas).toHaveLength(1);
     expect(filas[0].enlace_del_deal).toBeNull();
@@ -339,15 +339,15 @@ describe("students", () => {
     // Con «Opera como closer» suma el enlace solo de lo que puede abrir: el deal es de otro dueño (ADR 0154).
     const conMarca = contexto(cs.id, "customer_success");
     conMarca.session.user.operaComoCloser = true;
-    const enlaces = async () => ((await ejecutarHerramienta(studentsMcp, conMarca, { programa: "decision-a", pagina: 1 }))
+    const enlaces = async () => ((await ejecutarHerramienta(studentsMcp, conMarca, { programa: "decision-a", tamano_de_pagina: 50, pagina: 1 }))
       .estructurado.filas as typeof filas).map((fila) => fila.enlace_del_deal !== null);
     expect(await enlaces()).toEqual([false]);
     await db.update(deals).set({ ownerUserId: cs.id }).where(eq(deals.programId, programaA));
     expect(await enlaces()).toEqual([true]);
     expect(studentsMcp.puede(contexto(paidId, "paid_trafficker"))).toBe(false);
-    await expect(ejecutarHerramienta(studentsMcp, contexto(paidId, "paid_trafficker"), { programa: "decision-a", pagina: 1 }))
+    await expect(ejecutarHerramienta(studentsMcp, contexto(paidId, "paid_trafficker"), { programa: "decision-a", tamano_de_pagina: 50, pagina: 1 }))
       .rejects.toMatchObject({ status: 404, message: "No existe ese programa" });
-    await expect(ejecutarHerramienta(studentsMcp, contexto(closerId, "closer"), { programa: "decision-b", pagina: 1 }))
+    await expect(ejecutarHerramienta(studentsMcp, contexto(closerId, "closer"), { programa: "decision-b", tamano_de_pagina: 50, pagina: 1 }))
       .rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
   });
 });
@@ -382,7 +382,7 @@ describe("pauta_roas", () => {
 
     const directa = await cargarRoasDePauta(db, programaA, RANGO, HOY);
     const salida = await ejecutarHerramienta(pautaRoasMcp, contexto(paidId, "paid_trafficker"), {
-      programa: "decision-a",
+      programa: "decision-a", tamano_de_pagina: 50,
       periodo: "custom",
       desde: RANGO.desde,
       hasta: RANGO.hasta,
@@ -402,7 +402,7 @@ describe("pauta_roas", () => {
   it("un nivel sin id lista sus filas con el id que abre cada una (9-dic: pedía un id que nada entregaba)", async () => {
     await envio(programaA, fuenteA, "desglose-roas@retia.test", "ad-a");
     const pedir = (extra: object) => ejecutarHerramienta(pautaRoasMcp, contexto(paidId, "paid_trafficker"), {
-      programa: "decision-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, nivel: "anuncio", ...extra,
+      programa: "decision-a", tamano_de_pagina: 50, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, nivel: "anuncio", ...extra,
     });
     const directa = await cargarRoasDePauta(db, programaA, RANGO, HOY);
     const lista = await pedir({});
@@ -422,7 +422,7 @@ describe("pauta_roas", () => {
     expect(directa.total.gastoUsd).toBeGreaterThan(0);
     const canal = directa.canales[0]!;
     const salida = await ejecutarHerramienta(pautaRoasMcp, contexto(paidId, "paid_trafficker"), {
-      programa: "decision-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, nivel: "canal", id: canal.id!,
+      programa: "decision-a", tamano_de_pagina: 50, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, nivel: "canal", id: canal.id!,
     });
     const roas = salida.estructurado.roas as { valor: number | null; motivo: string | null; estado: string };
     expect(salida.estructurado.gasto).toBeNull();
@@ -448,7 +448,7 @@ describe("pauta_roas", () => {
       fechaAgenda: new Date(Date.now() + 5 * 86_400_000), createdAt: new Date("2026-11-03T09:00:00-05:00") });
     const directa = await cargarRoasDePauta(db, programaA, RANGO, HOY);
     const salida = await ejecutarHerramienta(pautaRoasMcp, contexto(paidId, "paid_trafficker"), {
-      programa: "decision-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, nivel: "total",
+      programa: "decision-a", tamano_de_pagina: 50, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, nivel: "total",
     });
     const roas = salida.estructurado.roas as { valor: number | null; estado: string; agendas_pendientes: number };
     expect(directa.agendasPendientes).toBe(1);
@@ -463,7 +463,7 @@ describe("pauta_roas", () => {
 
   it("una llamada forjada por un closer falla como programa desconocido", async () => {
     await expect(ejecutarHerramienta(pautaRoasMcp, contexto(closerId, "closer"), {
-      programa: "decision-a",
+      programa: "decision-a", tamano_de_pagina: 50,
       periodo: "hoy",
       nivel: "total",
     })).rejects.toMatchObject({ status: 404, message: "No existe ese programa" });

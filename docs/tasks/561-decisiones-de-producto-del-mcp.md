@@ -63,7 +63,7 @@ Recomendación (sin decidir):
 | 7 | Un deal no tiene dos líneas vigentes del mismo SKU: se rechaza. Lo que se pague de más es sobrepago. | 558 punto 3 |
 | 8 | El abono acepta la fecha que elija quien lo registra, también futura: se queda como hoy, sin regla nueva. | Nadie: el 558 punto 1 sale |
 | 9 | No se vende a valor 0: una venta sin cobro es cortesía (`marcar_cortesia`). Una sola regla para `asignar_sku` y `editar_valor_linea`. | 558 punto 4 |
-| 10 | La vista de rol (`vista: "closer"`) conserva la escritura con la identidad del developer, a propósito: es como se prueban las acciones de otro rol. La bitácora guarda el rol de la vista. | 562 punto 2 |
+| 10 | La vista de rol escribe con la identidad del developer, a propósito. No se guarda el rol de la vista en la bitácora: `user_id_vista` solo lo llena «Ver como» a una persona (Mani, 14-dic: «da igual», sin migración). | 562 punto 2 |
 
 ## Done cuando
 - [ ] Las diez respuestas están aquí con fecha y quién decidió, y `docs/mcp.md` §3 refleja las de rol.

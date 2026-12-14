@@ -17,8 +17,8 @@ import { ensayar } from "./ensayo";
 import { nombreDeResultado, cambioDeResultado, laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, llaveDelCampo } from "./tipos";
+import { trabajaLeadsEnMcp } from "./capacidad";
 
 const AVISO_CALENDLY = "También cancelará la cita en Calendly, y deshacer no la restaura.";
 
@@ -61,7 +61,7 @@ export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
     llamada_id: "00000000-0000-4000-8000-000000000001",
     resultado: "no_show",
   },
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: trabajaLeadsEnMcp,
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     llamadaId: entrada.llamada_id,
@@ -123,6 +123,8 @@ export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
   },
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelCampo("la llamada", "llamadaId"),
   lote: EN_LOTE,
   efectoExterno: true,
+  queHaceAfuera: "Si la llamada se cancela, cancela también la cita en Calendly después de guardar; deshacer no la restaura.",
 };

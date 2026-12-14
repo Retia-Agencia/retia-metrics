@@ -13,15 +13,15 @@ import { huellaDeAccionLineas } from "@/lib/deals/lineas-para-accion";
 import { deshacerEventoComo, type ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
 import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
-import { saldosDeDeals } from "@/lib/queries/saldo";
 import { sinCreados } from "./creados";
 import { ensayar } from "./ensayo";
-import { cambioDeEtapa, cambioDeSaldo, entreComillas, unir } from "./resumen";
+import { cambioDeEtapa, entreComillas, unir } from "./resumen";
+import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { leerVistaPreviaConfirmadaDelUsuario, resultadosPorFila } from "@/lib/mcp/vistas-previas";
 import { fechaHoraEnBogota } from "@/lib/format";
-import { EN_LOTE_NOMBRANDO_CADA_FILA } from "./tipos";
+import { EN_LOTE_NOMBRANDO_CADA_FILA, llaveDelCampo } from "./tipos";
 
 export const argumentosDeshacerEvento = z.object({
   deal_id: z.string().uuid("Deal inválido.").optional(),
@@ -172,8 +172,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
     if (!estado || !evento) {
       return { antes: null, despues: null, sePuedeAplicar: false, razon: NO_EXISTE, detalle: { resumen: unir(["deshacer un evento del deal", motivo]) } };
     }
-    const saldoDelDeal = async (conexion: Db) => (await saldosDeDeals(conexion, [objetivo.id])).get(objetivo.id) ?? null;
-    const saldo = await saldoDelDeal(db);
+    const dinero = await dineroDelDeal(db, objetivo.id);
     const cambios = cambiosLegibles(evento, { etapaDeHoy: estado.etapa, nombres: await nombresDelEvento(db, objetivo.id, evento) });
     const reservas = evento.anulacion && evento.puedeDeshacer ? await reservasDeLoQueVuelve(db, pedidoDeCambio(objetivo)) : undefined;
     const prueba = evento.puedeDeshacer
@@ -181,7 +180,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
           try {
             const avisos = await ejecutar(tx, actor, objetivo, evento, { origen: "mcp", reservas });
             if (antes) await exigirSinCambioPosterior(tx, objetivo.id, evento, antes);
-            return { conflicto: null, hecho: { avisos, deal: await estadoParaAccionDeal(tx, objetivo.id), saldo: await saldoDelDeal(tx) } };
+            return { conflicto: null, hecho: { avisos, deal: await estadoParaAccionDeal(tx, objetivo.id), dinero: await dineroDelDeal(tx, objetivo.id) } };
           } catch (error) {
             if (error instanceof OtroDealAbierto) return { conflicto: error, hecho: null };
             throw error;
@@ -192,15 +191,15 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
     const abreElOtro = conflicto != null && await abreDealPorId(db, actor, conflicto.dealId);
     const avisos = [...new Set([...(evento.anulacion ? avisosDeAlcance(evento.anulacion) : []), ...(hecho?.avisos ?? [])])];
     return {
-      antes: { etapa: estado.etapa, pendiente: estado.pendiente, saldo: saldo?.saldo ?? null },
-      despues: hecho ? { etapa: hecho.deal?.etapa, pendiente: hecho.deal?.pendiente, saldo: hecho.saldo?.saldo ?? null } : null,
+      antes: { etapa: estado.etapa, pendiente: estado.pendiente, saldo: dinero.saldo?.saldo ?? null },
+      despues: hecho ? { etapa: hecho.deal?.etapa, pendiente: hecho.deal?.pendiente, saldo: hecho.dinero.saldo?.saldo ?? null } : null,
+      dinero: cambioDeDineroDelDeal(dinero, hecho?.dinero ?? null),
       sePuedeAplicar: hecho != null,
       razon: prueba.ok ? conflicto?.message ?? null : prueba.razon,
       detalle: {
         resumen: unir([
           queSeDeshace(evento, cambios),
           hecho && estado.etapa !== hecho.deal?.etapa && `etapa ${cambioDeEtapa(estado.etapa, hecho.deal?.etapa)}`,
-          hecho && saldo?.saldo !== hecho.saldo?.saldo && cambioDeSaldo(saldo, hecho.saldo),
           motivo,
         ]),
         cambios,
@@ -223,6 +222,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
   },
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelCampo("el evento", "eventoId"),
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   efectoExterno: false,
 };
