@@ -723,4 +723,29 @@ describe("reglas de escritura de líneas (558)", () => {
     expect((await db.select().from(abonos).where(eq(abonos.id, cobro.abonoId)))[0]).toMatchObject({ lineaId: propia.id, anuladoEn: null });
     expect((await db.select().from(dealLineas).where(eq(dealLineas.id, comodin.id)))[0].anuladaEn).not.toBeNull();
   });
+
+  // Falla si pasar abonos sin clasificar a una línea que ya está casi pagada deja un sobrepago sin avisar.
+  it("reclasificar a una línea existente rechaza si los abonos pasados dejarían un sobrepago", async () => {
+    const { deal, correo } = await crearDeal();
+    const propia = await asignar(deal, virtual1, 90);
+    await pago(deal.id, "80", propia.id);
+    const comodin = await lineaSinClasificar(deal, 40);
+    await pago(deal.id, "40", comodin.id);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    await expect(db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal: actual, lineaId: comodin.id, skuId: virtual1, motivo: "Era el programa",
+      abonos: "pasar", actorId: closerId, etiqueta: correo,
+    }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining("sobrepago de USD 30") });
+  });
+
+  // Falla si un SKU predeterminado con precio 0 tumba el alta del deal en vez de quedar como propuesta.
+  it("una propuesta por defecto con precio 0 no se rechaza", async () => {
+    const { deal } = await crearDeal();
+    const [gratis] = await db.insert(skus).values({
+      programId, nombre: "Gratis", slug: "gratis", cohortId, codigo: "lineas_376_gratis_c1", precioListaUsd: "0",
+    }).returning();
+    const linea = await db.transaction((tx) => asignarLinea(tx as Db, { deal, skuId: gratis.id, porDefecto: true, ...contexto() }));
+    expect(linea.valorVendidoUsd).toBe("0.00");
+  });
 });

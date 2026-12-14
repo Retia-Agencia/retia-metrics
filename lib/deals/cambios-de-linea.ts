@@ -6,6 +6,7 @@ import type { Db } from "@/lib/db/tipos";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { saldosDeLineas } from "@/lib/queries/saldo";
+import { usd } from "@/lib/format";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { anularAbonoVigente } from "./abonos";
 import { congelarComisionDeLineas } from "./comision-de-linea";
@@ -70,6 +71,18 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
       eq(dealLineas.dealId, entrada.deal.id), eq(dealLineas.skuId, datos.skuId), vigente(dealLineas),
     )).limit(1)
     : [];
+  if (existente && datos.abonos === "pasar") {
+    const movidos = await tx.select({ monto: abonos.monto }).from(abonos)
+      .where(and(eq(abonos.lineaId, vieja.id), vigente(abonos)));
+    const total = movidos.reduce((suma, fila) => suma + Number(fila.monto), 0);
+    const saldo = (await saldosDeLineas(tx, [entrada.deal.id])).get(existente.id)?.saldo ?? null;
+    if (saldo !== null && total > saldo) {
+      throw new ErrorDeApp(
+        `Pasar estos abonos (${usd(total)}) a esa línea dejaría un sobrepago de ${usd(Math.round((total - saldo) * 100) / 100)}: revisa el valor vendido de esa línea o descarta los abonos.`,
+        422,
+      );
+    }
+  }
   const nueva = existente ?? await insertarLinea(tx, { ...entrada, skuId: datos.skuId });
   const [destino] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo })
     .from(skus)

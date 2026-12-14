@@ -147,7 +147,9 @@ export async function insertarLinea(tx: Db, entrada: EntradaAsignar) {
   const valor = entrada.valorVendidoUsd ?? Number(sku.precioListaUsd);
   // «Sin clasificar» es el comodín del cobro de pasarela, que nunca se rechaza: puede repetirse y heredar precio 0.
   const comodin = sku.slug === "sin_clasificar";
-  if (!comodin || entrada.valorVendidoUsd !== undefined) exigirValorDeVenta(valor);
+  // Una propuesta por defecto (ADR 0137) no es una venta: rechazarla deshace el alta del deal y pierde al lead.
+  const esPropuesta = entrada.porDefecto === true || (comodin && entrada.valorVendidoUsd === undefined);
+  if (!esPropuesta) exigirValorDeVenta(valor);
   else if (!Number.isFinite(valor) || valor < 0) throw new ErrorDeApp("El valor vendido de la línea no es válido.", 422);
   if (!comodin) {
     // Sin este bloqueo, dos asignaciones a la vez pasan la revisión y duplican la línea.
