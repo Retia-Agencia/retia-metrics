@@ -151,7 +151,7 @@ const NO_EXISTE = "No existe ese evento en el deal.";
 export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
   clave: "deshacer_evento",
   titulo: "Deshacer un evento",
-  cuandoUsarla: "Cuando una persona quiere revertir algo que pasó en un deal, en la app o por el asistente: un movimiento de etapa, un cambio, un alta o una anulación (el registro vuelve con lo que se anuló con él). evento_id sale de la bitácora de ficha_de_deal, que dice cuáles se pueden deshacer, o de lo que devolvió confirmar_cambio. Para deshacer un lote entero que confirmaste por esta conexión, manda solo vista_previa_id (el id de su vista previa): cada fila aplicada se revisa y se deshace en orden inverso, y la que cambió después se informa sin forzarla.",
+  cuandoUsarla: "Cuando una persona quiere revertir algo que pasó en un deal, en la app o por el asistente: un movimiento de etapa, un cambio, un alta o una anulación (el registro vuelve con lo que se anuló con él). evento_id sale de la bitácora de ficha_de_deal, que dice cuáles se pueden deshacer, o de lo que devolvió confirmar_cambio. Para deshacer un lote entero que confirmaste, manda solo vista_previa_id (el id de su vista previa): cada fila aplicada se revisa y se deshace en orden inverso, y la que cambió después se informa sin forzarla.",
   argumentos: argumentosDeshacerEvento,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",

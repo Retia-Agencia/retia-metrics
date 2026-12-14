@@ -524,6 +524,24 @@ describe("acciones MCP", () => {
     }
   });
 
+  // Falla si la columna JSON de una selección llega como texto al esquema («expected array, received string»): mover_etapa
+  // no podría ir por selección. Un texto que no es JSON queda en invalidas y las demás filas siguen.
+  it("una selección con columna JSON alimenta mover_etapa, y la que no es JSON queda inválida con su razón", async () => {
+    const dealId = await nuevoDeal();
+    const movimientos = JSON.stringify([{ deal_id: dealId, a: "calificado" }]);
+    const puede = vi.spyOn(consultarDatosMcp, "puede").mockReturnValue(true);
+    const filas = vi.spyOn(consultarDatosMcp, "ejecutar").mockResolvedValue({ texto: "", estructurado: { filas: [{ movimientos }, { movimientos: "no es json" }] } } as never);
+    try {
+      const { estructurado } = await prepararAccionMcp.ejecutar(await contextoDeDeveloper(), { programa: "accion-a", accion: "mover_etapa", seleccion: { sql: "SELECT …", argumentos: {} } });
+      const previa = estructurado as { filas: { objetivo_id: string; se_puede_aplicar: boolean }[]; invalidas: { fila: number; razon: string }[] };
+      expect(previa.filas).toEqual([expect.objectContaining({ objetivo_id: dealId, se_puede_aplicar: true })]);
+      expect(previa.invalidas).toEqual([{ fila: 2, razon: expect.stringContaining("json_build_array(json_build_object('deal_id', …, 'a', …)) AS movimientos") }]);
+    } finally {
+      puede.mockRestore();
+      filas.mockRestore();
+    }
+  });
+
   // Falla si el comentario que la persona aprobó se pierde, o si la vista previa acepta sin texto un motivo que lo exige.
   it("perder un deal guarda el comentario como nota, y el motivo que pide texto lo exige desde la vista previa", async () => {
     const dealId = await nuevoDeal();

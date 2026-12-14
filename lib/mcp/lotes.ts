@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cambioDeEtapa } from "@/lib/mcp/acciones/resumen";
-import { ETIQUETA_CAMPO } from "@/lib/deshacer/legible";
+import { ETIQUETA_AL_DESHACER } from "@/lib/deshacer/legible";
 import { ErrorDeApp } from "@/lib/errors";
 import type { LoteDeAccionMcp } from "@/lib/mcp/acciones/tipos";
 import { consultarDatosMcp } from "@/lib/mcp/herramientas/datos";
@@ -51,6 +51,35 @@ export function loteEnPalabras(lote: LoteDeAccionMcp): string {
   return "no" in lote ? `No va en lote: ${lote.no}` : `En lote: hasta ${lote.tope} filas.`;
 }
 
+type DefDeZod = { type: string; innerType?: z.ZodType; in?: z.ZodType; element?: z.ZodType };
+
+/**
+ * El objeto o la lista que espera un argumento, sin opcional, nulable, valor por defecto ni transformación; nulo si espera
+ * otra cosa. Un objeto o una lista llegan del SELECT como texto JSON.
+ */
+function esquemaJson(esquema: z.ZodType): { forma: "objeto" | "lista"; esquema: z.ZodType } | null {
+  const def = esquema.def as DefDeZod;
+  if (def.type === "array") return { forma: "lista", esquema };
+  if (def.type === "object" || def.type === "record") return { forma: "objeto", esquema };
+  const interno = def.innerType ?? def.in;
+  return interno ? esquemaJson(interno) : null;
+}
+
+const obligatoriosDe = (forma: Record<string, z.ZodType>) =>
+  Object.keys(forma).filter((clave) => clave !== "programa_id" && !forma[clave].safeParse(undefined).success);
+
+/** Cómo se arma en SQL la columna de un argumento objeto o lista, con sus llaves obligatorias: `json_build_object('deal_id', …)`. */
+function comoArmarColumna(clave: string, esquema: z.ZodType): string | null {
+  const json = esquemaJson(esquema);
+  if (!json) return null;
+  const elemento = json.forma === "lista" ? (json.esquema.def as DefDeZod).element : json.esquema;
+  const llaves = elemento instanceof z.ZodObject ? obligatoriosDe(elemento.shape as Record<string, z.ZodType>) : [];
+  const objeto = `json_build_object(${llaves.map((llave) => `'${llave}', …`).join(", ") || "…"})`;
+  return json.forma === "lista"
+    ? `${clave} es una lista: SELECT json_build_array(${objeto}) AS ${clave}`
+    : `${clave} es un objeto: SELECT ${objeto} AS ${clave}`;
+}
+
 /**
  * Las columnas de una selección contra los argumentos de la acción, antes de revisar fila por fila: sin esto, cada fila
  * fallaría con «campo deal_id» sin decir que la columna se llamaba `id`.
@@ -58,33 +87,52 @@ export function loteEnPalabras(lote: LoteDeAccionMcp): string {
 export function exigirColumnas(argumentos: z.ZodObject, columnas: readonly string[], comunes: readonly string[]): void {
   const forma = argumentos.shape as Record<string, z.ZodType>;
   const sobran = columnas.filter((columna) => !(columna in forma));
-  const obligatorios = Object.keys(forma).filter((clave) => clave !== "programa_id" && !forma[clave].safeParse(undefined).success);
+  const obligatorios = obligatoriosDe(forma);
   const faltan = obligatorios.filter((clave) => !columnas.includes(clave) && !comunes.includes(clave));
   if (sobran.length === 0 && faltan.length === 0) return;
   const opcionales = Object.keys(forma).filter((clave) => clave !== "programa_id" && !obligatorios.includes(clave));
+  const comoArmar = faltan.map((clave) => comoArmarColumna(clave, forma[clave])).filter(Boolean);
   throw new ErrorDeApp(
     [
       `El SELECT devolvió las columnas ${columnas.join(", ") || "(ninguna)"}.`,
       sobran.length ? `Sobran: ${sobran.join(", ")}.` : null,
       faltan.length ? `Faltan: ${faltan.join(", ")}.` : null,
       `Cada columna se llama como un argumento de la acción, por ejemplo SELECT id AS deal_id. La acción recibe ${obligatorios.join(", ") || "nada obligatorio"}${opcionales.length ? ` (opcionales: ${opcionales.join(", ")})` : ""}; lo que vale igual para todas las filas va en los argumentos comunes.`,
+      comoArmar.length ? `${comoArmar.join(". ")}.` : null,
     ].filter(Boolean).join(" "),
     400,
     "seleccion_columnas",
   );
 }
 
-/** Los campos de `antes` y `despues` de las acciones que el Historial no nombra, con lo que dice la fila cuando están vacíos. */
-const CAMPO_DE_LA_ACCION: Readonly<Record<string, { etiqueta: string; vacio: string }>> = {
-  confirmacion: { etiqueta: "Confirmación de la cita", vacio: "sin confirmar" },
-  anulado: { etiqueta: "Anulado", vacio: "no" },
-  pendiente: { etiqueta: "Pendiente", vacio: "sin pendiente" },
-};
+/**
+ * Una fila de la selección con sus columnas objeto o lista ya leídas: `consultar_datos` las devuelve como texto JSON. Solo
+ * se leen las columnas del SELECT cuyo argumento es objeto o lista; un texto que no es JSON deja la fila inválida con su razón.
+ */
+export function leerColumnasJson(argumentos: z.ZodObject, fila: Record<string, unknown>): { fila: Record<string, unknown> } | { error: z.ZodError } {
+  const forma = argumentos.shape as Record<string, z.ZodType>;
+  const leida = { ...fila };
+  for (const [clave, valor] of Object.entries(fila)) {
+    if (typeof valor !== "string" || !(clave in forma) || !esquemaJson(forma[clave])) continue;
+    try {
+      leida[clave] = JSON.parse(valor);
+    } catch {
+      const como = comoArmarColumna(clave, forma[clave]);
+      return { error: new z.ZodError([{ code: "custom", path: [clave], input: valor, message: `La columna ${clave} no es JSON. ${como}.` }]) };
+    }
+  }
+  return { fila: leida };
+}
+
+/** Las etiquetas del Historial y del deshacer, más los campos de `antes` y `despues` que solo dicen las acciones. */
+const ETIQUETA_EN_EL_LOTE: Readonly<Record<string, string>> = { ...ETIQUETA_AL_DESHACER, anulado: "Anulado", anulada: "Anulada", pendiente: "Pendiente" };
+/** Lo que dice la fila cuando uno de esos campos está vacío. */
+const VACIO_EN_EL_LOTE: Readonly<Record<string, string>> = { confirmacion: "sin confirmar", anulado: "no", anulada: "no", pendiente: "sin pendiente" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INSTANTE = /^\d{4}-\d{2}-\d{2}T/;
 
 function valorEnPalabras(campo: string, valor: unknown): string {
-  if (valor == null) return CAMPO_DE_LA_ACCION[campo]?.vacio ?? "sin valor";
+  if (valor == null) return VACIO_EN_EL_LOTE[campo] ?? "sin valor";
   if (typeof valor === "boolean") return valor ? "sí" : "no";
   return String(valor);
 }
@@ -103,7 +151,7 @@ export function cambioAgrupable(fila: { antes: Record<string, unknown> | null; d
   const deLaFila = (valor: unknown) => (typeof valor === "object" && valor !== null) || (typeof valor === "string" && (UUID.test(valor) || INSTANTE.test(valor)));
   if (campos.length === 0 || valores.some(deLaFila)) return respaldo;
   return campos.map((campo) => {
-    const etiqueta = ETIQUETA_CAMPO[campo] ?? CAMPO_DE_LA_ACCION[campo]?.etiqueta ?? campo.replaceAll("_", " ");
+    const etiqueta = ETIQUETA_EN_EL_LOTE[campo] ?? campo.replaceAll("_", " ");
     const antes = antesDe(campo);
     if (esMonto(campo)) return `${etiqueta}: cambia`;
     return campo === "etapa" && typeof antes === "string" && typeof despues[campo] === "string"

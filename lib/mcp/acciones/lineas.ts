@@ -174,7 +174,7 @@ export const quitarLineaMcp = accionDeLinea({
   cuandoUsarla: "Cuando un SKU se asignó por error a un deal y todavía no tiene abonos. Con abonos se usa anular_linea.",
   argumentos: argumentosLinea,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA },
-  lote: EN_LOTE,
+  lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
   aviso: "Si fue un error, se puede deshacer: la línea vuelve al deal.",
@@ -221,7 +221,7 @@ export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<Ret
   argumentos: argumentosCambiar,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, sku_id: EJEMPLO_LINEA, motivo: "Pasa a la cohorte siguiente.", abonos: "pasar" },
   creados: (cambio): CreadoMcp[] => [{ tipo: "linea", id: cambio.linea.id }],
-  lote: EN_LOTE,
+  lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, skuId: entrada.sku_id, motivo: entrada.motivo, abonos: entrada.abonos }],
   aviso: "Este cambio no se deshace: para volver atrás, se cambia otra vez al SKU anterior.",
   describir: (objetivo, nombres) => unir([

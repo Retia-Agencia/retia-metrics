@@ -116,10 +116,13 @@ Lo que sorprende al mantenerlas:
   `{ "accion": "reasignar_deal", "seleccion": { "sql": "SELECT id AS deal_id FROM mcp_tablas.deals WHERE …", "argumentos": { "id_del_usuario": "…" } } }`.
   - La selección corre por `consultar_datos` (`filasDeLaSeleccion` en `lib/mcp/lotes.ts`): su validación, la conexión de solo
     lectura y lo que el rol ve del programa de la acción. Cada columna se pone sobre los argumentos comunes, así que su nombre es
-    un argumento (`SELECT id AS deal_id`); una columna que la acción no tiene falla con el esquema esperado.
+    un argumento (`SELECT id AS deal_id`); una columna que la acción no tiene falla con el esquema esperado. Un argumento objeto
+    o lista llega como texto JSON y se lee antes del esquema (`leerColumnasJson`): `mover_etapa` va con
+    `SELECT json_build_array(json_build_object('deal_id', id, 'a', 'calificado')) AS movimientos`. Si no es JSON, la fila queda inválida.
   - Cada fila se valida con el esquema de la acción: la inválida queda en `invalidas` con su posición y razón, y las demás
     siguen, salvo que ninguna sirva. Un registro repetido se rechaza al preparar: aplicar la primera fila cambia la huella de la
-    segunda. El lote se guarda como `{ lote, invalidas }` en `mcp_vistas_previas.argumentos`, y confirmar deriva de ahí los mismos
+    segunda. Un objetivo de la cohorte es su cohorte, métrica y área (`idDeObjetivo`), con su propia huella: varias métricas
+    de la misma cohorte van en un lote. El lote se guarda como `{ lote, invalidas }` en `mcp_vistas_previas.argumentos`, y confirmar deriva de ahí los mismos
     objetivos; un objetivo solo se guarda como siempre.
   - Tope: 100 filas por acción (`TOPE_DE_LOTE_POR_ACCION`); pasarse responde «divídelo en tandas». Toda acción declara `lote`:
     su tope, o por qué va de a una (agendar y reagendar, que escogen la hora de cada cita, y las que tienen al programa como
@@ -127,7 +130,7 @@ Lo que sorprende al mantenerlas:
   - Preparar para a los 45 s (`CORTE_DE_LA_PREPARACION_MS`) sin guardar nada: el error dice la tanda que cabe, el 80 % de las filas
     que alcanzó a revisar.
   - La vista previa de un lote resume: cuántas se aplican, cuántas no y por qué, los cambios agrupados, los avisos y las primeras 20
-    filas; una anulación o un deshacer (`listaTodas`) nombra todas. `filas` va completo en la salida estructurada.
+    filas; lo que anula, descarta o borra, y el deshacer (`listaTodas`), nombra todas. `filas` va completo en la salida estructurada.
   - `confirmar_cambio` sigue con una transacción por fila y para a los 50 s (`CORTE_DE_LA_CONFIRMACION_MS`): las filas que
     quedaron se anotan como no aplicadas, repetir la confirmación las informa y ninguna se aplica después.
   - `deshacer_evento` con solo `vista_previa_id` deshace las filas aplicadas de esa vista previa, de la última a la primera, cada una

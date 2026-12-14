@@ -65,16 +65,19 @@ export function resumenDeObjetivo(fila: FilaObjetivo) {
   };
 }
 
-/** Crear no tiene objetivo previo: la huella es la cohorte y los objetivos que ya tiene (un alta concurrente la cambia). */
-export async function huellaDeCohorteParaObjetivos(db: Db, cohortId: string, bloquear?: true): Promise<string | null> {
-  // Sin la meta de cupos: ya no la validan los objetivos (el objetivo `cupos` salió, ADR 0151 punto 6).
-  const consulta = db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.id, cohortId));
+/**
+ * La huella de un objetivo: su cohorte y la fila de esa cohorte, métrica y área, o su ausencia (un alta concurrente la
+ * cambia). Solo esa fila: un lote de varias métricas de la misma cohorte no se rechaza porque aplicar una cambió otra.
+ */
+export async function huellaDeObjetivoParaAccion(
+  db: Db,
+  clave: { cohortId: string; metrica: MetricaObjetivo; area: string | null },
+  bloquear?: true,
+): Promise<string | null> {
+  const consulta = db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.id, clave.cohortId));
   const [cohorte] = bloquear ? await consulta.for("update") : await consulta;
   if (!cohorte) return null;
-  // Con bloqueo también las filas que alimentan la huella: una edición concurrente no puede colarse entre la huella y aplicar.
-  const consultaFilas = db.select().from(objetivos).where(eq(objetivos.cohortId, cohortId));
-  const filas = bloquear ? await consultaFilas.for("update") : await consultaFilas;
-  return huellaDeEstado({ cohorte, objetivos: filas.sort((a, b) => a.id.localeCompare(b.id)) });
+  return huellaDeEstado({ cohorte, objetivo: await leerObjetivoPorClaveParaAccion(db, clave, bloquear === true) });
 }
 
 /** Copiar mira las dos cohortes: la de origen (lo que se copia) y la de destino (que debe seguir vacía). */

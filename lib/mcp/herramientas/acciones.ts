@@ -11,7 +11,7 @@ import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, resultadosPorFila, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
-import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, exigirColumnas, exigirTiempoDePreparacion, exigirLote, filaInvalida, filasDeLaSeleccion, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
+import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, exigirColumnas, exigirTiempoDePreparacion, exigirLote, filaInvalida, filasDeLaSeleccion, leerColumnasJson, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { ContextoMcp, Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
@@ -274,7 +274,11 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
       const { sql, argumentos: comunes } = pedido.seleccion!;
       const filas = await filasDeLaSeleccion(contexto, pedido.programa, sql, tope!);
       exigirColumnas(accion.argumentos, Object.keys(filas[0]), Object.keys(comunes));
-      lote = objetivosDelLote(accion, filas.map((fila) => ({ ...comunes, ...fila })), analizar, tope!);
+      // Las columnas objeto o lista llegan como texto JSON (`consultar_datos`): se leen antes del esquema, sin tocar los comunes.
+      lote = objetivosDelLote(accion, filas, (fila) => {
+        const leida = leerColumnasJson(accion.argumentos, fila);
+        return "error" in leida ? { success: false, error: leida.error } as ReturnType<typeof analizar> : analizar({ ...comunes, ...leida.fila });
+      }, tope!);
     }
     const { objetivos, invalidas } = lote;
     const actor = actorDe(contexto);
