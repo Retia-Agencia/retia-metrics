@@ -41,6 +41,14 @@ const MOTIVO_SIN_CITAS = "Sin citas en el periodo";
 // ---------------------------------------------------------------------------------------------------------------
 // El día: las seis cifras del Excel, con el mismo valor para pantalla y MCP.
 
+/** Qué tan completa está una tasa del día: la misma forma `{estado, razon}` que la celda de Pauta; `razon` dice por qué falta o es parcial. */
+export interface CoberturaDeTasa {
+  /** Proporción de lo necesario que sí está cubierto; null cuando no hay base. */
+  cobertura: number | null;
+  estado: "ok" | "parcial" | "sin_dato";
+  razon: string | null;
+}
+
 export interface CifrasDelDia {
   citas: CifraDeMetrica;
   /** La línea «Confirmadas» del panel de Citas (421): de esas mismas citas, las que el closer marcó confirmadas. */
@@ -54,6 +62,11 @@ export interface CifrasDelDia {
     showPorCita: readonly [number, number];
     ventasSobreLlamadas: readonly [number, number];
     ventasSobreCitas: readonly [number, number];
+  };
+  coberturas: {
+    showPorCita: CoberturaDeTasa;
+    ventasSobreLlamadas: CoberturaDeTasa;
+    ventasSobreCitas: CoberturaDeTasa;
   };
 }
 
@@ -81,6 +94,18 @@ export function cifrasDelDia(e: EntradaDeCifrasDelDia): CifrasDelDia {
   });
   const listaDeCitas = listaDe(e.detalles?.agendas, e.evidencia?.agendas, { nombre: "citas", articulo: "las" });
   const sinCitas = e.embudo.agendas === 0;
+  const { citasQueYaDebianOcurrir: debidas, sinMarcar } = e.showPorCita;
+  const razonEnCurso = "El periodo sigue en curso: faltan citas por ocurrir.";
+  const coberturaDe = (valor: number | null, motivoSinDato: string, cobertura: number | null, razonParcial: string | null): CoberturaDeTasa => {
+    if (valor === null) return { cobertura: null, estado: "sin_dato", razon: motivoSinDato };
+    const razon = razonParcial ?? (enCurso ? razonEnCurso : null);
+    return { cobertura, estado: razon ? "parcial" : "ok", razon };
+  };
+  const coberturaDeResultados = debidas === 0 ? null : (debidas - sinMarcar) / debidas;
+  const razonSinResultado = sinMarcar > 0 ? `${num(sinMarcar)} sin resultado` : null;
+  const motivoSinShow = debidas === 0
+    ? "Sin citas que ya debían ocurrir o ya ocurrieron en el periodo" : "Todas las citas debidas siguen sin resultado";
+  const motivoSinLlamadas = debidas > 0 && sinMarcar === debidas ? "Todas las citas debidas siguen sin resultado" : "Sin llamadas realizadas en el periodo";
   return {
     citas: armarCifra({
       concepto: "citas", explicacion: e.explicaciones.citas, valor: e.embudo.agendas, lista: listaDeCitas, ...comun,
@@ -110,7 +135,7 @@ export function cifrasDelDia(e: EntradaDeCifrasDelDia): CifrasDelDia {
       concepto: "show_por_cita", explicacion: e.explicaciones.show_por_cita,
       valor: e.showPorCita.porcentaje,
       motivo: e.showPorCita.porcentaje === null
-        ? e.showPorCita.citasQueYaDebianOcurrir === 0 ? "Sin citas que ya debían ocurrir o ya ocurrieron en el periodo" : "Todas las citas debidas siguen sin resultado"
+        ? motivoSinShow
         : undefined,
       parcial: e.showPorCita.porcentaje !== null && e.showPorCita.sinMarcar > 0
         ? `${num(e.showPorCita.sinMarcar)} sin resultado`
@@ -120,8 +145,7 @@ export function cifrasDelDia(e: EntradaDeCifrasDelDia): CifrasDelDia {
     }),
     ventasSobreLlamadas: armarCifra({
       concepto: "ventas_sobre_llamadas", explicacion: e.explicaciones.ventas_sobre_llamadas,
-      ...razon(partesLlamadas, e.showPorCita.citasQueYaDebianOcurrir > 0 && e.showPorCita.sinMarcar === e.showPorCita.citasQueYaDebianOcurrir
-        ? "Todas las citas debidas siguen sin resultado" : "Sin llamadas realizadas en el periodo"),
+      ...razon(partesLlamadas, motivoSinLlamadas),
       // El denominador (llamadas realizadas) depende del resultado de la cita: con citas sin marcar la tasa es parcial, como show por cita.
       parcial: partesLlamadas[1] > 0 && e.showPorCita.sinMarcar > 0 ? `${num(e.showPorCita.sinMarcar)} sin resultado` : undefined,
       partes: partesLlamadas, linea: lineaDeBase(partesLlamadas, partesLlamadas[1] === 0 ? null : partesLlamadas[0] / partesLlamadas[1]),
@@ -129,10 +153,15 @@ export function cifrasDelDia(e: EntradaDeCifrasDelDia): CifrasDelDia {
     }),
     ventasSobreCitas: armarCifra({
       concepto: "ventas_sobre_citas", explicacion: e.explicaciones.ventas_sobre_citas,
-      ...razon(partesCitas, "Sin citas en el periodo"), partes: partesCitas, linea: lineaDeBase(partesCitas, partesCitas[1] === 0 ? null : partesCitas[0] / partesCitas[1]),
+      ...razon(partesCitas, MOTIVO_SIN_CITAS), partes: partesCitas, linea: lineaDeBase(partesCitas, partesCitas[1] === 0 ? null : partesCitas[0] / partesCitas[1]),
       lista: listaDe(e.detalles?.cierres, e.evidencia?.cierres, { nombre: "ventas", articulo: "las", parte: "arriba" }), ...comun,
     }),
     partes: { showPorCita: partesShow, ventasSobreLlamadas: partesLlamadas, ventasSobreCitas: partesCitas },
+    coberturas: {
+      showPorCita: coberturaDe(e.showPorCita.porcentaje, motivoSinShow, coberturaDeResultados, razonSinResultado),
+      ventasSobreLlamadas: coberturaDe(partesLlamadas[1] === 0 ? null : partesLlamadas[0] / partesLlamadas[1], motivoSinLlamadas, coberturaDeResultados, partesLlamadas[1] > 0 ? razonSinResultado : null),
+      ventasSobreCitas: coberturaDe(partesCitas[1] === 0 ? null : partesCitas[0] / partesCitas[1], MOTIVO_SIN_CITAS, 1, null),
+    },
   };
 }
 

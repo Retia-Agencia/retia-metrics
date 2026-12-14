@@ -148,6 +148,16 @@ describe("API de escritura", () => {
     expect(horas.map((h) => h.toISOString())).toEqual(["2026-10-20T14:00:00.000Z"]);
   });
 
+  // falla si el rechazo de parámetros de Calendly vuelve a subir en inglés, sin decir qué revisar ni dónde.
+  it("traduce el rechazo de parámetros de Calendly a qué revisar", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(json(400, { title: "Invalid Argument", message: "The supplied parameters are invalid." }));
+    const desde = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const error = await horasDisponibles("token", "evento", desde, new Date(desde.getTime() + 60_000), fetchImpl).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ErrorDeApp);
+    expect((error as ErrorDeApp).message).not.toContain("supplied parameters");
+    expect((error as ErrorDeApp).message).toContain("round robin");
+  });
+
   it("pide horas desde el futuro y en menos de 7 días, como exige Calendly", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(json(200, { collection: [] }));
     const antes = Date.now();

@@ -7,7 +7,7 @@ import type { ProyeccionDeCohorte } from "@/lib/queries/proyeccion";
 import type { CumplimientoDeCohorteLeido } from "@/lib/metas/cumplimiento-de-cohorte";
 import type { DesglosePorSku } from "@/lib/metas/desglose-por-sku";
 import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
-import type { CifrasDelDia } from "@/lib/hub/cifras-de-comercial";
+import type { CifrasDelDia, CoberturaDeTasa } from "@/lib/hub/cifras-de-comercial";
 import { campoDeMetrica, campoDeTasa, campoPorMoneda, descripcionDeMetrica } from "./campos";
 import { NOMBRE_DE_TIPO_DE_CIERRE, type TipoDeCierre } from "@/lib/deals/tipo-de-cita";
 import type { ConteosPorTipoDeCierre, ConteosPorTipoDeCita } from "@/lib/queries/tipo-de-cita";
@@ -22,6 +22,10 @@ const periodo = z.object({
 }).strict().describe("Periodo de las cifras, en días de Bogotá.");
 const numeroNulo = (descripcion: string) => z.number().nullable().describe(`${descripcion}; null significa que no se puede calcular.`);
 const partesDeTasa = z.tuple([z.number(), z.number()]).describe("Partes de la tasa en orden: numerador y denominador.");
+const coberturaDeTasaDelDia = z.object({
+  estado: z.enum(["ok", "parcial", "sin_dato"]).describe("ok: completa; parcial: faltan resultados o el periodo sigue; sin_dato: no se puede calcular."),
+  razon: z.string().nullable().describe("Por qué es parcial o no se puede calcular; null cuando es ok."),
+}).strict().describe("Cobertura de la tasa con la misma forma que la de Pauta: estado y razón.");
 const celdaDePauta = z.object({
   clave: z.string().describe("Clave canónica devuelta por la tabla semanal de Pauta."),
   nombre: z.string().describe("Nombre legible de la fila de Pauta."),
@@ -67,9 +71,9 @@ export const salidaDeResumen = z.object({
     cierre_de_ventas: campoDeTasa("cierre_de_ventas"),
     cita_a_venta: campoDeTasa("cita_a_venta"),
     show_sin_confirmar: campoDeTasa("show_sin_confirmar"),
-    show_por_cita: campoDeTasa("show_por_cita").extend({ partes: partesDeTasa }).describe(descripcionDeMetrica("show_por_cita")),
-    ventas_sobre_llamadas: campoDeTasa("ventas_sobre_llamadas").extend({ partes: partesDeTasa }).describe(descripcionDeMetrica("ventas_sobre_llamadas")),
-    ventas_sobre_citas: campoDeTasa("ventas_sobre_citas").extend({ partes: partesDeTasa }).describe(descripcionDeMetrica("ventas_sobre_citas")),
+    show_por_cita: campoDeTasa("show_por_cita").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia }).describe(descripcionDeMetrica("show_por_cita")),
+    ventas_sobre_llamadas: campoDeTasa("ventas_sobre_llamadas").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia }).describe(descripcionDeMetrica("ventas_sobre_llamadas")),
+    ventas_sobre_citas: campoDeTasa("ventas_sobre_citas").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia }).describe(descripcionDeMetrica("ventas_sobre_citas")),
   }).strict().describe("Tasas del periodo con su cobertura."),
   pauta: z.array(celdaDePauta).describe("Columna Total de cada fila que devuelve la tabla semanal de Pauta para el mismo periodo y cohorte."),
   perdidos: z.array(z.object({
@@ -205,6 +209,10 @@ type ExtrasDeResumen = {
   desglose: DesglosePorSku | null;
 };
 
+function tasaDelDia(valor: number | null, { cobertura, estado, razon }: CoberturaDeTasa, partes: readonly [number, number]) {
+  return { valor, cobertura, parcial: estado === "parcial", partes: [partes[0], partes[1]] as [number, number], cobertura_detalle: { estado, razon } };
+}
+
 /** Traduce las vistas canónicas del Hub a un contrato de negocio sin repetir ninguna proyección. */
 export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, extras: ExtrasDeResumen, programaVisible: ProgramaDeResumen, enlace: string, filtrosAplicados: z.infer<typeof salidaDeResumen>["filtros_aplicados"]) {
   const grupo = vista.embudo.grupo;
@@ -244,9 +252,9 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
       cierre_de_ventas: { valor: vista.embudo.razonCierre.valor, cobertura: grupo.cobertura, parcial: grupo.parcial },
       cita_a_venta: { valor: vista.embudo.agendaAVenta, cobertura: grupo.cobertura, parcial: grupo.parcial },
       show_sin_confirmar: { valor: vista.embudo.razonShowSinConfirmar.valor, cobertura: grupo.cobertura, parcial: grupo.parcial },
-      show_por_cita: { valor: elDia.showPorCita.valor, cobertura: 1, parcial: elDia.showPorCita.etiquetas.includes("Parcial"), partes: elDia.partes.showPorCita },
-      ventas_sobre_llamadas: { valor: elDia.ventasSobreLlamadas.valor, cobertura: 1, parcial: elDia.ventasSobreLlamadas.etiquetas.includes("Parcial"), partes: elDia.partes.ventasSobreLlamadas },
-      ventas_sobre_citas: { valor: elDia.ventasSobreCitas.valor, cobertura: 1, parcial: false, partes: elDia.partes.ventasSobreCitas },
+      show_por_cita: tasaDelDia(elDia.showPorCita.valor, elDia.coberturas.showPorCita, elDia.partes.showPorCita),
+      ventas_sobre_llamadas: tasaDelDia(elDia.ventasSobreLlamadas.valor, elDia.coberturas.ventasSobreLlamadas, elDia.partes.ventasSobreLlamadas),
+      ventas_sobre_citas: tasaDelDia(elDia.ventasSobreCitas.valor, elDia.coberturas.ventasSobreCitas, elDia.partes.ventasSobreCitas),
     },
     pauta: extras.pauta.map(({ clave, nombre, unidad, celdas }) => ({ clave, nombre, unidad, valor: celdas.total.valor, cobertura: celdas.total.cobertura })),
     perdidos: vista.embudoEtapas.motivosDePerdida.map((fila) => ({ motivo: fila.motivo, deals: fila.deals, ticket_perdido_usd: fila.ticketPerdidoUsd, deals_sin_ticket: fila.dealsSinTicket })),

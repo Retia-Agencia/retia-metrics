@@ -207,6 +207,15 @@ describe("acciones MCP de SKUs", () => {
     expect(await db.select().from(cohorts).where(and(eq(cohorts.programId, programId), eq(cohorts.codigo, "C2")))).toHaveLength(1);
   });
 
+  // Falla si el MCP vuelve a aceptar un día que no existe y deja que la base lo rechace con «Error interno.».
+  it("un día que no existe en la ventana se rechaza con su campo en español, sin tocar la base", async () => {
+    const base = { programa_id: programId, nombre: "Nueva", cohorte: 2, precio_lista_usd: "400", comision_porcentaje: 10, cuenta_como_cupo: true };
+    const respuesta = await preparar("crear_sku", { ...base, ventana: { inicio_ventas: "2027-02-01", cierre_ventas: "2027-02-30", meta_cupos: 50 } });
+    const resultado = respuesta.result as { isError: boolean; content: { text: string }[] };
+    expect(resultado.isError).toBe(true);
+    expect(resultado.content[0].text).toContain("día que exista");
+  });
+
   it("el programa es frontera: un SKU o un programa de otro programa se rechaza", async () => {
     const antes = await db.select().from(skus).orderBy(skus.codigo);
     expect(await filaDePrevia("editar_sku", { sku_id: skuAjenoId, precio_lista_usd: "1" })).toMatchObject({

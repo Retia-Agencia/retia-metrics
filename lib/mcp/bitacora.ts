@@ -60,6 +60,26 @@ export function codigoDeEntradaInvalida(error: ZodError): string {
 }
 
 /**
+ * El código con que queda una salida que no cumple su esquema: `INTERNO:salida_invalida:` y la ruta de los
+ * campos que fallaron, con los índices de lista como `[]` para que 50 filas malas sean una sola causa. Nunca el valor.
+ */
+export function codigoDeSalidaInvalida(error: ZodError): string {
+  const rutas = new Set<string>();
+  for (const issue of error.issues) {
+    const ruta = issue.path.reduce<string>((acumulada, parte) => (typeof parte === "number" ? `${acumulada}[]` : acumulada ? `${acumulada}.${String(parte)}` : String(parte)), "");
+    rutas.add(ruta || "salida");
+  }
+  return `INTERNO:salida_invalida:${[...rutas].sort().join(",")}`.slice(0, 200);
+}
+
+/** La salida de una herramienta rompió su propio esquema: es una falla interna, y su causa viaja hasta la bitácora. */
+export class SalidaInvalidaMcp extends Error {
+  constructor(herramienta: string, readonly codigo: string) {
+    super(`La salida de ${herramienta} no cumple su contrato.`);
+  }
+}
+
+/**
  * El código con que queda una falla de la app en la bitácora: `APP_<estado>:<causa>`. La causa es la clave que el código
  * puso en el error (nunca un texto de la persona); se normaliza por si una clave trae mayúsculas, y una falla sin causa
  * queda como `sin_causa` para poder contarlas y completarlas.

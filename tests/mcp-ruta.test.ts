@@ -15,7 +15,7 @@ import { ETAPAS } from "@/lib/deals/etapas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
-const estado = vi.hoisted(() => ({ db: null as Db | null, fallarProgramas: false }));
+const estado = vi.hoisted(() => ({ db: null as Db | null, fallarProgramas: false, programaSinNombre: false }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
 vi.mock("@/lib/auth/alcance", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/auth/alcance")>();
@@ -23,6 +23,7 @@ vi.mock("@/lib/auth/alcance", async (importOriginal) => {
     ...real,
     programasVisibles: (...args: Parameters<typeof real.programasVisibles>) => {
       if (estado.fallarProgramas) throw new Error("secreto-del-driver-no-debe-salir");
+      if (estado.programaSinNombre) return [{ nombre: 42, slug: "valor-que-no-debe-guardarse" }] as unknown as Awaited<ReturnType<typeof real.programasVisibles>>;
       return real.programasVisibles(...args);
     },
   };
@@ -48,6 +49,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await vaciar();
   estado.fallarProgramas = false;
+  estado.programaSinNombre = false;
   const [a, b] = await db.insert(programs).values([
     { ...PROGRAMA_DE_PRUEBA, slug: "visible-a", nombre: "Visible A" },
     { ...PROGRAMA_DE_PRUEBA, slug: "ajeno-b", nombre: "Ajeno B" },
@@ -311,6 +313,15 @@ describe("ruta MCP real", () => {
     const resultado = respuesta.result as { isError: boolean; content: { text: string }[] };
     expect(resultado.content[0].text).toBe("Error interno.");
     expect(JSON.stringify(respuesta)).not.toContain("secreto-del-driver-no-debe-salir");
+  });
+
+  // falla si una salida que rompe su esquema vuelve a quedar solo como INTERNO, sin decir qué campo falló.
+  it("una salida que no cumple su esquema guarda la ruta del campo, sin su valor, en la bitácora", async () => {
+    estado.programaSinNombre = true;
+    const respuesta = await llamar(tokenCloser.valor);
+    expect((respuesta.result as { content: { text: string }[] }).content[0].text).toBe("Error interno.");
+    const [fila] = await db.select().from(mcpLlamadas).where(eq(mcpLlamadas.tokenId, tokenCloser.id));
+    expect(fila.codigoError).toBe("INTERNO:salida_invalida:programas[].nombre");
   });
 
   it("petición forjada: un closer pide un deal de un programa ajeno y queda denegado y auditado", async () => {

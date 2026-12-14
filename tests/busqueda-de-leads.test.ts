@@ -96,6 +96,14 @@ describe("leadsQueCasan (búsqueda centralizada de leads)", () => {
     expect(casan).toEqual(new Set([id]));
   });
 
+  // falla si un correo o nombre con 4+ dígitos vuelve a traer a quien tenga esos dígitos en el teléfono.
+  it("un texto con letras o @ no busca por teléfono aunque traiga 4 o más dígitos", async () => {
+    await crearLead({ email: "ines@correo.co", nombre: "Inés", telefono: "+57 300 123 4567" });
+    const dueno = await crearLead({ email: "juan1234@correo.co", nombre: "Juan" });
+    expect(await leadsQueCasan(db, programId, "juan1234@correo.co")).toEqual(new Set([dueno]));
+    expect(await leadsQueCasan(db, programId, "ana 1234")).toEqual(new Set());
+  });
+
   it("casa por un contacto teléfono del lead", async () => {
     const id = await crearLead({ email: "hugo@correo.co", nombre: "Hugo" });
     await db.insert(leadContactos).values({
