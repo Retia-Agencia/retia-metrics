@@ -31,7 +31,7 @@ const fila = z.object({
   cita_en: z.string().nullable().describe("Instante de la cita en formato ISO, o null cuando la fila no es una cita."),
   resultado: z.string().nullable().describe("Resultado legible de la cita, cuando aplica."),
   responsable: z.string().nullable().describe("Nombre del responsable visible para el rol actual."),
-  codigo_del_responsable: z.string().describe("Código opaco que puede usarse en el filtro closer de otra consulta."),
+  codigo_del_responsable: z.string().nullable().describe("Código opaco que puede usarse en el filtro closer de otra consulta; null cuando el rol no ve al responsable (pauta)."),
   etapa: z.string().nullable().describe("Etapa de negocio del deal, cuando aplica."),
   dias_sin_actividad: z.number().describe("Días transcurridos desde la actividad que rige esta fila."),
   rango_de_antiguedad: z.string().describe("Rango legible de días sin actividad."),

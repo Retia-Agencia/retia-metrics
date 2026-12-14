@@ -205,6 +205,15 @@ describe("esquema del SKU: la meta de cupos va con el cupo (ADR 0151 punto 1)", 
 
     expect(esquemaSku.safeParse(entrada({ cuentaComoCupo: false, metaCupos: null, fechaInicioVentas: null, fechaCierreVentas: null })).success).toBe(true);
   });
+
+  // Falla si un día que no existe (2027-02-30) vuelve a pasar el esquema: la base lo rechaza y la persona ve «Error interno.».
+  it("rechaza un día que no existe en el calendario y acepta el bisiesto", () => {
+    const inexistente = esquemaSku.safeParse(entrada({ fechaCierreVentas: "2027-02-30" }));
+    expect(inexistente.success).toBe(false);
+    expect(inexistente.error?.issues[0]).toMatchObject({ path: ["fechaCierreVentas"], message: expect.stringContaining("día que exista") });
+    expect(esquemaSku.safeParse(entrada({ fechaCierreVentas: "2027-02-29" })).success).toBe(false);
+    expect(esquemaSku.safeParse(entrada({ fechaCierreVentas: "2028-02-29", fechaInicioVentas: "2028-01-10" })).success).toBe(true);
+  });
 });
 
 describe("el periodo del ciclo sale de sus SKUs (ADR 0151): sincronizarCiclo es su único escritor", () => {

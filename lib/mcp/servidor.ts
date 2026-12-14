@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { ZodError, z } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
-import { codigoDeEntradaInvalida, codigoDeFallaDeApp, registrarLlamada, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
+import { codigoDeEntradaInvalida, codigoDeFallaDeApp, codigoDeSalidaInvalida, registrarLlamada, SalidaInvalidaMcp, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
 import { esquemaPublicado } from "./esquema-publicado";
 import { ejecutarHerramienta, herramientasPara } from "./herramientas";
 import { registrarPrompts } from "./prompts";
@@ -56,7 +56,7 @@ function respuestaDeFalla(error: unknown): {
     };
   }
   console.error("[mcp: error no controlado]", error);
-  return { mensaje: "Error interno.", resultado: "error", codigo: "INTERNO" };
+  return { mensaje: "Error interno.", resultado: "error", codigo: error instanceof SalidaInvalidaMcp ? error.codigo : "INTERNO" };
 }
 
 /** El esquema que el servidor valida y publica: el de la herramienta más `vista`, sin claves extra. */
@@ -145,7 +145,7 @@ function registrarUna<E extends z.ZodObject>(
         const validada = herramienta.salida.safeParse(estructurado);
         if (!validada.success) {
           console.error(`[mcp: salida inválida de ${herramienta.nombre}]`, validada.error);
-          throw new Error(`La salida de ${herramienta.nombre} no cumple su contrato.`);
+          throw new SalidaInvalidaMcp(herramienta.nombre, codigoDeSalidaInvalida(validada.error));
         }
         estructurado = validada.data;
         respuesta = {

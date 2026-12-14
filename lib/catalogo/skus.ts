@@ -17,10 +17,14 @@ const esquemaId = z.string().uuid("El identificador no es válido.");
 const monto = (etiqueta: string) =>
   z.string().trim().regex(/^\d+(\.\d{1,2})?$/, `${etiqueta} debe ser un monto (por ejemplo 797 o 797.00).`);
 
-/** Fecha ISO opcional; vacía ("") o ausente es nula. El esquema es completo: quien edita manda lo que conserva. */
+/** Un día que existe en el calendario (AAAA-MM-DD). Lo comparten la pantalla, el esquema del SKU y el MCP. */
+const esDiaReal = (valor: string) => z.iso.date().safeParse(valor).success;
+const mensajeDeFecha = (etiqueta: string) => `${etiqueta} debe ser un día que exista, con formato AAAA-MM-DD.`;
+export const fechaDeCalendario = (etiqueta: string) => z.string().trim().refine(esDiaReal, mensajeDeFecha(etiqueta));
+
+/** Fecha opcional; vacía ("") o ausente es nula. El esquema es completo: quien edita manda lo que conserva. */
 const fechaOpcional = (etiqueta: string) =>
-  z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, `${etiqueta} debe tener formato AAAA-MM-DD.`)
-    .or(z.literal(""))
+  z.string().trim().refine((valor) => valor === "" || esDiaReal(valor), mensajeDeFecha(etiqueta))
     .nullable()
     .optional()
     .transform((valor) => (valor === undefined || valor === "" ? null : valor));

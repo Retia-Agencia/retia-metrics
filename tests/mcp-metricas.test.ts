@@ -18,6 +18,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { ejecutarHerramienta } from "@/lib/mcp/herramientas";
+import { ErrorDeApp } from "@/lib/errors";
 
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -215,6 +216,38 @@ describe("herramientas MCP de métricas", () => {
     await expect(ejecutarHerramienta(resumenDelHubMcp, contexto(paidId, "paid_trafficker"), {
       programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, closer: closerId,
     })).rejects.toMatchObject({ status: 403 });
+  });
+
+  // Falla si la proyección de pauta (sin closer) vuelve a romper la salida de la lista: el servidor responde «Error interno.».
+  it("consultar_metrica como paid trafficker devuelve las listas con filas sin closer y cumple su esquema", async () => {
+    const pedir = (metrica: string) => ejecutarHerramienta(consultarMetricaMcp, contexto(paidId, "paid_trafficker"), {
+      programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
+    } as never);
+    const registros = await pedir("registros");
+    expect((registros.estructurado.filas as unknown[]).length).toBeGreaterThan(0);
+    for (const metrica of ["registros", "embudo_comercial_creados", "agendas_creadas", "pauta_meta"]) {
+      const salida = await pedir(metrica).catch((error: unknown) => {
+        if (error instanceof ErrorDeApp) return null;
+        throw error;
+      });
+      if (salida) expect(consultarMetricaMcp.salida.safeParse(salida.estructurado).success, metrica).toBe(true);
+    }
+  });
+
+  // Falla si una tasa con citas sin resultado vuelve a salir con cobertura 1 y sin razón, o un valor null sin motivo.
+  it("resumen_del_hub dice la cobertura y la razón de las tasas del día cuando hay citas sin resultado", async () => {
+    const pedir = (extra: object = {}) => ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), {
+      programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, ...extra,
+    });
+    type Tasa = { valor: number | null; cobertura: number | null; parcial: boolean; cobertura_detalle: { estado: string; razon: string | null } };
+    const tasas = (await pedir()).estructurado.tasas as unknown as Record<string, Tasa>;
+    const detalle = tasas.show_por_cita;
+    // La única cita del periodo ya pasó y nadie marcó su resultado: no hay show que calcular, y el motivo lo dice.
+    expect(detalle.valor).toBeNull();
+    expect(detalle.cobertura_detalle).toEqual({ estado: "sin_dato", razon: expect.stringContaining("sin resultado") });
+    expect(detalle.cobertura).not.toBe(1);
+    expect(tasas.ventas_sobre_llamadas.cobertura_detalle.estado).toBe("sin_dato");
+    expect(tasas.ventas_sobre_citas.cobertura_detalle.razon === null || tasas.ventas_sobre_citas.valor !== null).toBe(true);
   });
 
   it("resumen_del_hub conserva su gate y oculta un programa ajeno", async () => {

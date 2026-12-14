@@ -89,7 +89,8 @@ function fetchDisponible(fetchImpl?: FetchLike, tiempoMaximoMs = TIEMPO_MAXIMO_C
   };
 }
 
-async function jsonDeCalendly(res: Awaited<ReturnType<FetchLike>>): Promise<Json> {
+/** `aviso400`: qué decir en español cuando Calendly rechaza los parámetros (400) en vez de subir su texto en inglés; la reserva no lo pasa porque su 400 es «hora ocupada». */
+async function jsonDeCalendly(res: Awaited<ReturnType<FetchLike>>, aviso400?: string): Promise<Json> {
   let cuerpo: unknown;
   try {
     cuerpo = await res.json();
@@ -99,6 +100,7 @@ async function jsonDeCalendly(res: Awaited<ReturnType<FetchLike>>): Promise<Json
     cuerpo = null;
   }
   if (!res.ok) {
+    if (res.status === 400 && aviso400) throw new ErrorDeApp(aviso400, 422);
     const mensaje = typeof cuerpo === "object" && cuerpo !== null && typeof (cuerpo as Json).message === "string"
       ? (cuerpo as Json).message as string
       : `Calendly respondió ${res.status}.`;
@@ -135,7 +137,10 @@ export async function horasDisponibles(
   const fin = new Date(Math.min(hasta.getTime(), inicio.getTime() + 7 * 24 * 60 * MINUTO - MINUTO));
   if (fin <= inicio) return [];
   const url = `${BASE}/event_type_available_times?event_type=${encodeURIComponent(eventTypeUri)}&start_time=${encodeURIComponent(inicio.toISOString())}&end_time=${encodeURIComponent(fin.toISOString())}`;
-  const cuerpo = await jsonDeCalendly(await fetcher(url, { method: "GET", headers: headers(token) }));
+  const cuerpo = await jsonDeCalendly(
+    await fetcher(url, { method: "GET", headers: headers(token) }),
+    "Calendly no aceptó la consulta de horas. Revisa en Calendly que el evento configurado para este programa (el round robin, en Programa > Calendly) exista, esté activo y sea de la misma cuenta que el token del programa.",
+  );
   if (!Array.isArray(cuerpo.collection)) throw new ErrorDeApp("Calendly no devolvió las horas disponibles.", 502);
   return cuerpo.collection.flatMap((fila) => {
     if (typeof fila !== "object" || fila === null) return [];

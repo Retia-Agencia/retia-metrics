@@ -10,6 +10,9 @@ import type { Db } from "@/lib/db/tipos";
  */
 export const MINIMO_TEXTO_BUSQUEDA = 2;
 
+/** Un texto con letras o `@` (un correo, un nombre con año) no es un teléfono: sus dígitos no deben traer a quien los tenga en el número. */
+const ESCRITO_COMO_TELEFONO = /^[\d\s+()-]+$/;
+
 /**
  * Los ids de los leads de UN programa cuyo nombre, correo normalizado, un contacto correo
  * o un teléfono (`leads.telefono` o un contacto teléfono, por dígitos) casan con el texto.
@@ -22,8 +25,8 @@ export const MINIMO_TEXTO_BUSQUEDA = 2;
  * - Devuelve `null` cuando el texto es más corto que `MINIMO_TEXTO_BUSQUEDA`: eso significa
  *   "no hay búsqueda, no filtres", distinto de un `Set` vacío ("nadie casa").
  *
- * El texto casa sin importar tildes (`casaSinTildes`); el teléfono, por dígitos y solo con
- * 4 o más. La cédula (ticket 517) casa con el texto normalizado igual que se guarda
+ * El texto casa sin importar tildes (`casaSinTildes`); el teléfono, por dígitos, solo con
+ * 4 o más y solo si el texto se escribe como número (dígitos, espacios, `+`, `(`, `)`, `-`). La cédula casa con el texto normalizado igual que se guarda
  * (`normalizarCedula`: "1.020.304.050" encuentra "1020304050"), solo con 4 o más caracteres y
  * al menos un dígito, para que un nombre corto no la confunda con un pasaporte.
  */
@@ -38,7 +41,7 @@ export async function leadsQueCasan(
   const digitos = termino.replace(/[^0-9]/g, "");
   const patronTelefono = `%${digitos}%`;
   const coincidenciaTelefono =
-    digitos.length >= 4
+    digitos.length >= 4 && ESCRITO_COMO_TELEFONO.test(termino)
       ? or(
           sql`regexp_replace(${leads.telefono}, '[^0-9]', '', 'g') like ${patronTelefono}`,
           and(
