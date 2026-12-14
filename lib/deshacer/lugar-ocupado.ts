@@ -58,8 +58,15 @@ export function loQueTomoSuLugar(eventos: EventosDelDeal, grupo: Grupo): string 
   if (deal.cortesia && queVuelven(eventos.abonos, eventos, grupo).length > 0) {
     return "El deal es una cortesía y una cortesía no lleva pagos: deshaz primero la cortesía si este pago cuenta.";
   }
-  if (quitoLaCortesia(eventos, grupo) && !deal.cortesia && eventos.abonos.some((abono) => abono.anuladoEn == null)) {
-    return "Al anular esta línea el deal dejó de ser cortesía y después recibió pagos: una cortesía no lleva pagos. Anula esos pagos primero si la cortesía vale.";
+  if (quitoLaCortesia(eventos, grupo) && !deal.cortesia) {
+    if (eventos.abonos.some((abono) => abono.anuladoEn == null)) {
+      return "Al anular esta línea el deal dejó de ser cortesía y después recibió pagos: una cortesía no lleva pagos. Anula esos pagos primero si la cortesía vale.";
+    }
+    // ADR 0117: la cortesía es del SKU regalado; devolverle la marca con otra línea vigente regalaría también esa.
+    const agregada = eventos.lineas.find((otra) => otra.anuladoEn == null && !lineas.some((linea) => linea.id === otra.id));
+    if (agregada) {
+      return `Al anular esta línea el deal dejó de ser cortesía y después recibió otra línea (${agregada.codigoSku}, ${monto(Number(agregada.valorVendidoUsd), "USD")}): la cortesía vale solo para el SKU regalado. Anula primero la línea que entró después si la cortesía vale.`;
+    }
   }
   const repetido = abonosIguales(eventos, grupo).find(({ mismaFecha }) => mismaFecha);
   if (repetido) {
@@ -88,16 +95,19 @@ function comoLiberarLaCita(etapa: EtapaDeal): string {
   return etapa === "ganado_completo" ? " Si la que vale es esta, marca esa como cancelada primero." : "";
 }
 
-/** Un envío abre un solo deal vigente: si mientras este estaba anulado su envío pasó a otro (al separar un correo), no vuelve. */
+/** Un envío abre un solo deal vigente de otra persona: si mientras este estaba anulado su envío pasó a otra (al separar un correo), no vuelve. */
 export async function exigirEnvioDeOrigenLibre(tx: Db, deal: EventosDelDeal["deal"]): Promise<void> {
   if (!deal.submissionOrigenId) return;
   const [otro] = await tx.select({ etapa: deals.etapa, nombre: leads.nombre, correo: leads.emailNormalizado })
     .from(deals).innerJoin(leads, eq(leads.id, deals.leadId))
-    .where(and(eq(deals.submissionOrigenId, deal.submissionOrigenId), ne(deals.id, deal.id), vigente(deals)))
+    // Los deals del mismo lead pueden compartir envío (migración, `rellenar-origen`); entre ellos decide `exigirSinOtroDealAbierto`.
+    .where(and(
+      eq(deals.submissionOrigenId, deal.submissionOrigenId), ne(deals.id, deal.id), ne(deals.leadId, deal.leadId), vigente(deals),
+    ))
     .limit(1);
   if (otro) {
     throw new ErrorDeApp(
-      `El envío que abrió este deal ya es el origen de otro deal vigente (el deal de ${otro.nombre ?? otro.correo}, en ${NOMBRE_DE_ETAPA[otro.etapa]}): un envío abre un solo deal. Anula ese deal primero si el que vale es este.`,
+      `El envío que abrió este deal ya es el origen de otro deal vigente (el deal de ${otro.correo ?? otro.nombre}, en ${NOMBRE_DE_ETAPA[otro.etapa]}): un envío abre un solo deal. Anula ese deal primero si el que vale es este.`,
       409,
     );
   }

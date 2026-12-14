@@ -110,7 +110,7 @@ Lo que sorprende al mantenerlas:
   si no se puede, la misma razón que daría al confirmar.
 - **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
-- **`anular_linea` y `quitar_linea` sobre una cortesía le quitan la marca y la sacan de Completo; deshacer esa anulación la devuelve si el deal no se perdió ni pasó a A futuro mientras tanto, y `cambiar_sku` se rechaza en una cortesía** (`lib/deals/cambios-de-linea.ts`, ADR 0117).
+- **`anular_linea` y `quitar_linea` sobre una cortesía le quitan la marca y la sacan de Completo; deshacer esa anulación la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea, y `cambiar_sku` se rechaza en una cortesía** (`lib/deals/cambios-de-linea.ts`, ADR 0117).
   Quitar o devolver la marca así es de quien administra (`esAdministrador`, como `marcar_cortesia`): a un closer se le rechaza con 403.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
   todas las herramientas que los reciben (`students` y `cartera_vencida` incluidas), canal, calidad y valor en `tablero_de_deals`

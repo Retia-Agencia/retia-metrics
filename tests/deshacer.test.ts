@@ -752,6 +752,16 @@ describe("deshacer una anulación", () => {
       const { dealId } = await dealConCita();
       return { dealId, registroId: dealId, anular: () => anularDealComo(db, actor(gerente, "gerente"), { dealId }, { origen: "app" }) };
     }],
+    ["un deal perdido cuyo envío de origen comparte otro deal abierto del mismo lead, como deja la migración", async () => {
+      const [fuente] = await db.insert(sources).values({ programId, nombre: "Formulario" }).returning();
+      const [envio] = await db.insert(submissions).values({
+        leadId, sourceId: fuente.id, token: crypto.randomUUID(), fechaEnvio: new Date("2026-11-01T15:00:00Z"),
+      }).returning();
+      const dealId = await deal();
+      await db.update(deals).set({ etapa: "cierre_perdido", submissionOrigenId: envio.id }).where(eq(deals.id, dealId));
+      await db.update(deals).set({ submissionOrigenId: envio.id }).where(eq(deals.id, await deal()));
+      return { dealId, registroId: dealId, anular: () => anularDeal(db, actor(autor), { dealId }) };
+    }],
   ];
 
   // Falla si recuperar deja otra etapa, saldo, comisión, fecha límite, Ventas o Entró a caja, o si olvida algo que cayó con el
@@ -1014,6 +1024,13 @@ describe("deshacer una anulación", () => {
       });
       return { dealId, registroId };
     }],
+    ["la línea de una cortesía cuando el deal, ya sin la marca, recibió otra línea", async () => {
+      const { dealId, lineaId: registroId } = await venta([]);
+      await marcarCortesia(db, actor(gerente, "gerente"), { dealId });
+      await anularSuLinea(dealId, registroId, actor(gerente, "gerente"));
+      await asignarSku(dealId, (await otroSku()).id);
+      return { dealId, registroId, quien: actor(gerente, "gerente") };
+    }],
     ["un deal cuando su envío de origen ya abrió otro deal vigente", async () => {
       const [fuente] = await db.insert(sources).values({ programId, nombre: "Formulario" }).returning();
       const [envio] = await db.insert(submissions).values({
@@ -1051,7 +1068,7 @@ describe("deshacer una anulación", () => {
   ];
 
   // Falla si recuperar duplica lo que ya tomó su lugar (dos deals abiertos, dos deals vigentes con el mismo envío de origen,
-  // el mismo pago o el mismo SKU dos veces, un pago en una cortesía), si un pago vuelve a contar en una etapa que no los recibe, o si responde con el error crudo del índice
+  // el mismo pago o el mismo SKU dos veces, un pago o un SKU que entró después en una cortesía), si un pago vuelve a contar en una etapa que no los recibe, o si responde con el error crudo del índice
   // único en vez de decir quién lo ocupa.
   it.each(OCUPADOS)("no recupera %s y no escribe nada", async (_nombre, crear) => {
     const { dealQueOcupa, ...pedido } = await crear();
