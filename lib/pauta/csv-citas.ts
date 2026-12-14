@@ -10,5 +10,6 @@ export function csvDeCitasPauta(vista: VistaRoasDePauta): string {
     fechaHoraEnBogota(cita.fecha), cita.resultado, envio.campanaNombre ?? "Sin campaña de Meta",
     envio.conjuntoNombre ?? "Sin conjunto identificado", envio.anuncioNombre ?? "Anuncio sin identificar", envio.canal,
   ]));
-  return `\uFEFF${[COLUMNAS_CSV_CITAS_PAUTA, ...filas].map((fila) => fila.map(celdaCsv).join(",")).join("\r\n")}\r\n`;
+  const datos = filas.map((fila) => fila.map(celdaCsv).join(","));
+  return `\uFEFF${[COLUMNAS_CSV_CITAS_PAUTA.join(","), ...datos].join("\r\n")}\r\n`;
 }
