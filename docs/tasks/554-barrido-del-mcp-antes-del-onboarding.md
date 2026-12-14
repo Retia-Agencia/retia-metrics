@@ -63,4 +63,4 @@ Cerrado en `554b-fechas-del-mcp` (hallazgos 2 a 6): `busquedaDePeriodoMcp` (`lib
   una coincidencia parcial; `cartera_vencida` y `students` arman la cohorte con `cohorteParaStudents`.
 - **Enlaces (#318):** la URL pública de una fuente usa `esquemaUrlHttps`; los CSV de Pauta neutralizan fórmulas con `celdaCsv`.
 
-Cerrado en #<n>.
+Cerrado en #325.
