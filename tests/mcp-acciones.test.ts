@@ -448,7 +448,7 @@ describe("acciones MCP", () => {
   // Falla si el mismo deal entra dos veces a un lote: aplicar la primera fila cambia la huella de la segunda, que se rechazaría al confirmar.
   it("rechaza al preparar un lote con el mismo deal en dos filas", async () => {
     const dealId = await nuevoDeal();
-    expect(texto(await prepararLote([dealId, dealId.toUpperCase()]))).toContain("cada uno va una sola vez por lote");
+    expect(texto(await prepararLote([dealId, dealId.toUpperCase()]))).toContain("Cada uno va una sola vez por lote");
     expect(await db.select().from(mcpVistasPrevias)).toHaveLength(0);
   });
 

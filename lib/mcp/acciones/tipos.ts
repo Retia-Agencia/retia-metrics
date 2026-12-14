@@ -7,6 +7,7 @@ import type { EventoDeshacible } from "@/lib/deshacer/deshacer";
 import type { SujetoDeAccionMcp } from "@/lib/mcp/herramientas/tipos";
 import type { PuertaDelPrograma } from "@/lib/deals/alcance";
 import type { CreadoMcp } from "./creados";
+import { identidadDeComprobante } from "@/lib/abonos/comprobante-repetido";
 
 export interface ObjetivoAccionMcp {
   id: string;
@@ -60,14 +61,19 @@ export interface LlaveDeRepetidoMcp {
   valor: string;
 }
 
-/** Sin mayúsculas ni espacios de borde: el mismo id o enlace escrito distinto es la misma llave. */
+/** Un id sin mayúsculas ni espacios de borde: el mismo id escrito distinto es la misma llave. */
 export const llave = (nombre: string, valor: unknown): LlaveDeRepetidoMcp => ({ nombre, valor: String(valor).trim().toLowerCase() });
+/** Un comprobante por su identidad (`identidadDeComprobante`): dos rutas que solo difieren en mayúsculas son dos comprobantes. */
+export const llaveDeComprobante = (url: string): LlaveDeRepetidoMcp => ({ nombre: "el comprobante", valor: identidadDeComprobante(url) });
 /** El registro que cambia es el objetivo mismo (un deal, un SKU, un programa). */
 export const llaveDelObjetivo = (nombre: string) => (objetivo: ObjetivoAccionMcp): LlaveDeRepetidoMcp[] => [llave(nombre, objetivo.id)];
 export const LLAVE_DEL_DEAL = llaveDelObjetivo("el deal");
-/** El deal y el registro suyo que la fila cambia (una llamada, un abono), leído del campo del objetivo. */
-export const llaveDelDealY = (nombre: string, campo: string) => (objetivo: ObjetivoAccionMcp): LlaveDeRepetidoMcp[] =>
-  [llave("el deal", objetivo.id), llave(nombre, objetivo[campo])];
+/**
+ * El registro del deal que la fila cambia (una llamada, un abono), leído del campo del objetivo. El deal no va: el lote ya
+ * rechaza un objetivo repetido.
+ */
+export const llaveDelCampo = (nombre: string, campo: string) => (objetivo: ObjetivoAccionMcp): LlaveDeRepetidoMcp[] =>
+  [llave(nombre, objetivo[campo])];
 
 /** Dónde vive el objetivo de una acción que no es un deal (un SKU, un programa): lo que preparar_accion necesita para ubicarlo. */
 export interface UbicacionDeObjetivoMcp {

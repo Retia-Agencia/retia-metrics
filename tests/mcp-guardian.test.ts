@@ -187,6 +187,10 @@ describe("toda acción declara qué no se repite en un lote, qué hace afuera y 
     expect(dosFilas(asignar, {}, otroDeal)).toThrow(/repiten la llamada/);
     expect(dosFilas(registrar, {}, otroDeal)).toThrow(/repiten el comprobante/);
     expect(dosFilas(registrar, { confirmar_comprobante_repetido: true }, { ...otroDeal, confirmar_comprobante_repetido: true })).not.toThrow();
+    // Falla si el comprobante pierde la distinción de mayúsculas en la ruta (dos archivos distintos chocarían) o si el dominio la gana.
+    const comprobante = (url: string) => ({ ...otroDeal, comprobante_url: url });
+    expect(dosFilas(registrar, { comprobante_url: "https://example.com/recibos/a.pdf" }, comprobante("https://EXAMPLE.com/recibos/a.pdf"))).toThrow(/repiten el comprobante/);
+    expect(dosFilas(registrar, { comprobante_url: "https://example.com/recibos/a.pdf" }, comprobante("https://example.com/recibos/A.pdf"))).not.toThrow();
   });
 
   // Falla si una acción con efecto fuera del CRM no dice cuál (H-ACD-15, H-ACD-20): la persona confirmaría sin saberlo.

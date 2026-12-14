@@ -13,7 +13,7 @@ import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE_NOMBRANDO_CADA_FILA, llaveDelDealY } from "./tipos";
+import { EN_LOTE_NOMBRANDO_CADA_FILA, llaveDelCampo } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -108,7 +108,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
   creados: sinCreados,
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "abonos" && evento.anulacion != null),
   seDeshace: true,
-  llaveDeRepetido: llaveDelDealY("el abono", "abonoId"),
+  llaveDeRepetido: llaveDelCampo("el abono", "abonoId"),
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   efectoExterno: false,
 };

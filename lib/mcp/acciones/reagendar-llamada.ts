@@ -13,7 +13,7 @@ import type { CreadoMcp } from "./creados";
 import { ensayar } from "./ensayo";
 import { laLlamada } from "./resumen";
 import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { llaveDelDealY } from "./tipos";
+import { llaveDelCampo } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -123,7 +123,7 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
   },
   creados: (hecha): CreadoMcp[] => [{ tipo: "llamada", id: hecha.llamadaId }],
   seDeshace: false,
-  llaveDeRepetido: llaveDelDealY("la llamada", "llamadaId"),
+  llaveDeRepetido: llaveDelCampo("la llamada", "llamadaId"),
   lote: { no: "Cada cita se escoge de a una: reserva una hora en Calendly con el lead, mirando las horas libres de ese deal." },
   efectoExterno: true,
   queHaceAfuera: "En modo Calendly reserva la cita nueva en Calendly; después de guardar, cancela en Calendly la cita anterior.",

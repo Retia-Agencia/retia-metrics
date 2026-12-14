@@ -331,9 +331,9 @@ escribe a mano dentro de una herramienta o acción, va al centro.
 - **Su consulta, compartida con la pantalla:** sale de `lib/queries/` (o `lib/deals/` para escribir) y la pantalla usa la misma.
 - **Su `ejemplo`, realista y sin datos reales:** aparece en los mensajes de error. Ids de la forma `00000000-0000-4000-8000-…`,
   enlaces `https://example.com/…`, nada de nombres, correos o cifras de producción.
-- **Una acción, además:** `llaveDeRepetido` (el registro que cambia, con `LLAVE_DEL_DEAL`, `llaveDelDealY` o `llaveDelObjetivo` de
+- **Una acción, además:** `llaveDeRepetido` (el registro que cambia, con `LLAVE_DEL_DEAL`, `llaveDelObjetivo`, `llaveDelCampo` o `llaveDeComprobante` de
   `acciones/tipos.ts`, más lo que no se repite entre filas, como el comprobante de `registrar_abono` o la llamada de
-  `asignar_llamada_suelta`); `lote`; `creados`; `efectoExterno` y, si es verdadero, `queHaceAfuera` (y `queHaceAfuera` en la
+  `asignar_llamada_suelta`; el objetivo repetido ya lo rechaza el lote, así que el deal solo va si es la única llave); `lote`; `creados`; `efectoExterno` y, si es verdadero, `queHaceAfuera` (y `queHaceAfuera` en la
   revisión si la fila dice algo más concreto); `dinero` en la revisión si toca valor, saldo o comisión (`dineroDelDeal` y
   `cambioDeDineroDelDeal` de `acciones/dinero-del-deal.ts` leen saldo y comisión con las funciones del Hub).
 - **Un prompt** declara sus `herramientas` y las `metricas` de `consultar_metrica` que su encargo abre.

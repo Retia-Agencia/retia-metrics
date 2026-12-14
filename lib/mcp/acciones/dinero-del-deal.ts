@@ -1,6 +1,6 @@
 import type { Db } from "@/lib/db/tipos";
-import { comisionesDeDeals } from "@/lib/queries/comision";
-import { saldosDeDeals } from "@/lib/queries/saldo";
+import { comisionesDesdeLineas } from "@/lib/queries/comision";
+import { cortesiaDeDeals, saldosDeLineas, saldosDesdeLineas } from "@/lib/queries/saldo";
 import { dineroDelSaldo, dineroEnUsd } from "./resumen";
 import type { DineroDeLaRevisionMcp } from "./tipos";
 
@@ -10,11 +10,12 @@ import type { DineroDeLaRevisionMcp } from "./tipos";
  * el precio de las líneas de las que sale.
  */
 export async function dineroDelDeal(db: Db, dealId: string) {
-  const [saldo, comision] = await Promise.all([
-    saldosDeDeals(db, [dealId]).then((mapa) => mapa.get(dealId) ?? null),
-    comisionesDeDeals(db, [dealId]).then((mapa) => mapa.get(dealId) ?? null),
-  ]);
-  return { saldo, comision };
+  // Las líneas se leen una vez: dentro del ensayo (`tx`) no hay memoria de llamada que evite la segunda lectura.
+  const [cortesias, lineas] = await Promise.all([cortesiaDeDeals(db, [dealId]), saldosDeLineas(db, [dealId])]);
+  return {
+    saldo: saldosDesdeLineas(cortesias, lineas).get(dealId) ?? null,
+    comision: comisionesDesdeLineas([dealId], lineas).get(dealId) ?? null,
+  };
 }
 
 type DineroDelDeal = Awaited<ReturnType<typeof dineroDelDeal>>;

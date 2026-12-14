@@ -21,7 +21,7 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { leerVistaPreviaConfirmadaDelUsuario, resultadosPorFila } from "@/lib/mcp/vistas-previas";
 import { fechaHoraEnBogota } from "@/lib/format";
-import { EN_LOTE_NOMBRANDO_CADA_FILA, llaveDelDealY } from "./tipos";
+import { EN_LOTE_NOMBRANDO_CADA_FILA, llaveDelCampo } from "./tipos";
 
 export const argumentosDeshacerEvento = z.object({
   deal_id: z.string().uuid("Deal inválido.").optional(),
@@ -222,7 +222,7 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
   },
   creados: sinCreados,
   seDeshace: false,
-  llaveDeRepetido: llaveDelDealY("el evento", "eventoId"),
+  llaveDeRepetido: llaveDelCampo("el evento", "eventoId"),
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   efectoExterno: false,
 };

@@ -98,7 +98,7 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
     creados: definicion.creados,
     eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "deal_lineas" && evento.anulacion != null),
     seDeshace: definicion.seDeshace ?? false,
-    llaveDeRepetido: (objetivo) => [llave("el deal", objetivo.id), ...(objetivo.lineaId ? [llave("la línea", objetivo.lineaId)] : [])],
+    llaveDeRepetido: (objetivo) => (objetivo.lineaId ? [llave("la línea", objetivo.lineaId)] : [llave("el deal", objetivo.id)]),
     lote: definicion.lote,
     efectoExterno: false,
   };

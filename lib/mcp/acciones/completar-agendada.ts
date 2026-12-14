@@ -13,7 +13,7 @@ import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { EN_LOTE, llaveDelDealY } from "./tipos";
+import { EN_LOTE, llaveDelCampo } from "./tipos";
 import { trabajaLeadsEnMcp } from "./capacidad";
 
 const argumentos = z.object({
@@ -113,7 +113,7 @@ export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: sinCreados,
   seDeshace: false,
-  llaveDeRepetido: llaveDelDealY("la llamada", "llamadaId"),
+  llaveDeRepetido: llaveDelCampo("la llamada", "llamadaId"),
   lote: EN_LOTE,
   efectoExterno: false,
 };

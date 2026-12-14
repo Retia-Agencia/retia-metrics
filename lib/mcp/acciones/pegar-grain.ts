@@ -13,7 +13,7 @@ import { ensayar } from "./ensayo";
 import { laLlamada } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { EN_LOTE, llaveDelDealY } from "./tipos";
+import { EN_LOTE, llaveDelCampo } from "./tipos";
 import { trabajaLeadsEnMcp } from "./capacidad";
 
 const argumentos = z.object({
@@ -110,7 +110,7 @@ export const pegarGrainMcp: AccionMcp<typeof argumentos> = {
   },
   creados: sinCreados,
   seDeshace: false,
-  llaveDeRepetido: llaveDelDealY("la llamada", "llamadaId"),
+  llaveDeRepetido: llaveDelCampo("la llamada", "llamadaId"),
   lote: EN_LOTE,
   efectoExterno: true,
   queHaceAfuera: "Después de guardar, programa la lectura de la grabación en Grain.",
