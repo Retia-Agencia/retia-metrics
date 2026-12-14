@@ -29,11 +29,13 @@ function actorDeContacto(actor: ActorDeMovimiento) {
 
 const OBJETIVO_AUSENTE = "No existe ese contacto.";
 
-async function ubicarContacto(db: Db, contactoId: string) {
+/** `porPersona`: separar mueve los envíos de la persona, que la huella de cada contacto suyo cubre. */
+async function ubicarContacto(db: Db, contactoId: string, porPersona = false) {
   const contacto = await leerContactoParaAccion(db, contactoId);
   return contacto
     ? {
       programId: contacto.programId,
+      ...(porPersona ? { llaveDeRepetido: contacto.leadId } : {}),
       nombre: contacto.nombre ?? contacto.correoPrincipal,
       antes: { tipo: contacto.tipo, valor: contacto.valor, confirmado: contacto.confirmado, correo_principal: contacto.correoPrincipal },
     }
@@ -89,7 +91,7 @@ export const separarContactoMcp: AccionMcp<typeof argumentos, CorreoSeparado> = 
   puede: (contexto) => abreOperacionMcp(contexto),
   objetivoAusente: OBJETIVO_AUSENTE,
   objetivos: (entrada) => [{ id: entrada.contacto_id }],
-  ubicar: (db, objetivo) => ubicarContacto(db, objetivo.id),
+  ubicar: (db, objetivo) => ubicarContacto(db, objetivo.id, true),
   async revisar(db, actor, objetivo) {
     const ubicado = await ubicarContacto(db, objetivo.id);
     const prueba = await ensayar(db, async (tx) => {

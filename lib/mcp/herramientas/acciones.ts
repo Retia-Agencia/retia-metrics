@@ -167,6 +167,16 @@ interface Objetivos {
   objetivos: ObjetivoAccionMcp[];
   /** Nulo si no es un lote. */
   invalidas: FilaInvalida[] | null;
+  /** La fila del lote de cada objetivo, por id en minúsculas; sin lote, su posición. */
+  filaDe?: ReadonlyMap<string, number>;
+}
+
+function errorDeLoteRepetido(anterior: number, fila: number): ErrorDeApp {
+  return new ErrorDeApp(
+    `Las filas ${anterior} y ${fila} del lote son del mismo registro: cada uno va una sola vez por lote, porque aplicar la primera cambia lo que la vista previa revisó de la segunda. Junta esos cambios en una fila o prepáralos en otro lote.`,
+    400,
+    "lote_repetido",
+  );
 }
 
 /**
@@ -196,13 +206,7 @@ function objetivosDelLote(accion: AccionMcp, crudas: Record<string, unknown>[], 
     }
     for (const objetivo of propios) {
       const anterior = filaDe.get(objetivo.id.toLowerCase());
-      if (anterior !== undefined) {
-        throw new ErrorDeApp(
-          `Las filas ${anterior} y ${fila} del lote son del mismo registro: cada uno va una sola vez por lote, porque aplicar la primera cambia lo que la vista previa revisó de la segunda. Junta esos cambios en una fila o prepáralos en otro lote.`,
-          400,
-          "lote_repetido",
-        );
-      }
+      if (anterior !== undefined) throw errorDeLoteRepetido(anterior, fila);
       filaDe.set(objetivo.id.toLowerCase(), fila);
     }
     validas.push(analisis.data);
@@ -210,7 +214,7 @@ function objetivosDelLote(accion: AccionMcp, crudas: Record<string, unknown>[], 
   });
   if (validas.length === 0) throw primerError ? errorDeArgumentos(primerError, accion) : new ErrorDeApp(invalidas[0].razon, 400, "argumentos");
   exigirLote({ tope }, objetivos.length);
-  return { guardar: { lote: validas, invalidas }, objetivos, invalidas };
+  return { guardar: { lote: validas, invalidas }, objetivos, invalidas, filaDe };
 }
 
 function avisoDe(aplicacion: unknown): string | null {
@@ -280,11 +284,12 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
         return "error" in leida ? { success: false, error: leida.error } as ReturnType<typeof analizar> : analizar({ ...comunes, ...leida.fila });
       }, tope!);
     }
-    const { objetivos, invalidas } = lote;
+    const { objetivos, invalidas, filaDe } = lote;
     const actor = actorDe(contexto);
     const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const filas: z.output<typeof filaVista>[] = [];
     const huellas = [];
+    const filaDeLaLlave = new Map<string, number>();
     for (const [i, objetivo] of objetivos.entries()) {
       exigirTiempoDePreparacion(inicio, i);
       const estado = accion.ubicar
@@ -294,6 +299,12 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
         filas.push({ objetivo_id: objetivo.id, nombre: "Sin nombre", antes: null, despues: null, se_puede_aplicar: false, razon: accion.objetivoAusente ?? "No existe ese deal", efecto_externo: accion.efectoExterno });
         huellas.push({ objetivo_id: objetivo.id, huella: null });
         continue;
+      }
+      if (estado.llaveDeRepetido) {
+        const fila = filaDe?.get(objetivo.id.toLowerCase()) ?? i + 1;
+        const anterior = filaDeLaLlave.get(estado.llaveDeRepetido);
+        if (anterior !== undefined) throw errorDeLoteRepetido(anterior, fila);
+        filaDeLaLlave.set(estado.llaveDeRepetido, fila);
       }
       // Antes de revisar: un cambio entre las dos lecturas rechaza la confirmación en vez de aprobarse sin que nadie lo viera.
       huellas.push({ objetivo_id: objetivo.id, huella: await accion.huella(contexto.db, objetivo) });
@@ -442,6 +453,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
       return respuestaDeConfirmacion(guardada.id, filas, vistas, invalidas);
     }
     const filas: z.output<typeof filaResultado>[] = [];
+    let pendientesAnotadas = false;
     for (const [i, objetivo] of objetivos.entries()) {
       if (Date.now() - inicio >= CORTE_DE_LA_CONFIRMACION_MS) {
         // Quedan anotadas: repetir la confirmación las informa y ninguna se aplica después.
@@ -502,10 +514,12 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         }
         filas.push(fila);
       } catch (error) {
-        if (!esRechazo(error)) {
+        if (!esRechazo(error) && !pendientesAnotadas) {
+          pendientesAnotadas = true;
           try {
-            // Deja escrito qué filas no se aplicaron, para que repetir la confirmación lo diga de una vez.
-            for (const pendiente of objetivos) {
+            // Deja escrito qué filas no se aplicaron, para que repetir la confirmación lo diga de una vez. Una sola vez: cada
+            // fila es un UPDATE, y la que sí se aplique después lo anota encima.
+            for (const pendiente of objetivos.slice(i + 1)) {
               const vistaPendiente = vistas.get(pendiente.id);
               await anotarFilaSinResultado(contexto.db, guardada.id, vistaPendiente?.se_puede_aplicar
                 ? noSeAplico(accion, pendiente)

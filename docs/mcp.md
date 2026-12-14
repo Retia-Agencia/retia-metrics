@@ -121,7 +121,8 @@ Lo que sorprende al mantenerlas:
     `SELECT json_build_array(json_build_object('deal_id', id, 'a', 'calificado')) AS movimientos`. Si no es JSON, la fila queda inválida.
   - Cada fila se valida con el esquema de la acción: la inválida queda en `invalidas` con su posición y razón, y las demás
     siguen, salvo que ninguna sirva. Un registro repetido se rechaza al preparar: aplicar la primera fila cambia la huella de la
-    segunda. Un objetivo de la cohorte es su cohorte, métrica y área (`idDeObjetivo`), con su propia huella: varias métricas
+    segunda. Una acción cuya huella cubre más que su objetivo lo declara con `llaveDeRepetido` al ubicarlo: dos contactos de la
+    misma persona no van en un lote de `separar_contacto`, que mueve los envíos de esa persona. Un objetivo de la cohorte es su cohorte, métrica y área (`idDeObjetivo`), con su propia huella: varias métricas
     de la misma cohorte van en un lote. El lote se guarda como `{ lote, invalidas }` en `mcp_vistas_previas.argumentos`, y confirmar deriva de ahí los mismos
     objetivos; un objetivo solo se guarda como siempre.
   - Tope: 100 filas por acción (`TOPE_DE_LOTE_POR_ACCION`); pasarse responde «divídelo en tandas». Toda acción declara `lote`:

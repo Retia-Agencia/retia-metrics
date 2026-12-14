@@ -33,6 +33,11 @@ export interface UbicacionDeObjetivoMcp {
   nombre: string | null;
   antes: Record<string, unknown> | null;
   ownerUserId?: string | null;
+  /**
+   * Lo que aplicar cambia además del objetivo y su huella cubre: dos objetivos de un lote con la misma llave se rechazan al
+   * preparar, porque aplicar el primero cambia la huella del segundo (separar dos contactos de la misma persona).
+   */
+  llaveDeRepetido?: string;
 }
 
 export interface AplicacionAccionMcp {
