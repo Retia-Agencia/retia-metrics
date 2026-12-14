@@ -202,6 +202,8 @@ describe("valores de catálogo", () => {
   it("administración agrega, renombra, cambia una propiedad, desactiva, reactiva y borra un motivo, con rastro mcp", async () => {
     expect(await claves(tokens.closer)).not.toContain("agregar_valor_de_catalogo");
     const propios = (nombre: string) => db.select().from(motivos).where(eq(motivos.nombre, nombre));
+    // Falla si la vista previa presenta el valor nuevo como del programa desde el que se pide: es de todos (554, hallazgo 16).
+    expect(texto(await preparar("agregar_valor_de_catalogo", motivo({ nombre: "Prueba presupuesto" })))).not.toContain("Cobertura A");
     const alta = await aplicar("agregar_valor_de_catalogo", motivo({ nombre: "Prueba presupuesto", propiedades: { "Pide texto": true, tipo: "reagenda" } }));
     const [fila] = await propios("Prueba presupuesto");
     expect(fila).toMatchObject({ tipo: "reagenda", pideTexto: true, activo: true });

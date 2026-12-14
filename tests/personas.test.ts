@@ -127,6 +127,17 @@ describe("crearPersonaManual", () => {
     expect(todos.filter((l) => !conContacto.has(l.id))).toEqual([]);
   });
 
+  // Falla si el alta a mano (pantalla y MCP) guarda un teléfono que la ingesta descartaría («abc»), o si guarda el
+  // texto tal cual en vez de los dígitos con que la ingesta guarda y compara (ticket 554, hallazgo 14).
+  it("el teléfono sigue la regla de la ingesta: sin 7 dígitos no se crea y uno extranjero se guarda en dígitos", async () => {
+    await expect(crearPersonaManual(db, actorAna(), { programId: programaA, correo: "abc@correo.co", telefono: "abc" }))
+      .rejects.toThrow(ErrorDeApp);
+    expect(await db.select().from(leads).where(eq(leads.emailNormalizado, "abc@correo.co"))).toEqual([]);
+
+    const { persona } = await crearPersonaManual(db, actorAna(), { programId: programaA, correo: "extranjero@correo.co", telefono: "+1 (415) 555-0123" });
+    expect(persona.telefono).toBe("14155550123");
+  });
+
   it("repetir el mismo correo (con mayusculas y espacios) no duplica: devuelve la existente y no agrega change_log", async () => {
     const { persona: primera, creada: primeraCreada } = await crearPersonaManual(
       db,

@@ -94,7 +94,7 @@ export const anularAbonoMcp: AccionMcp<typeof argumentos> = {
           prueba.ok && cambioDeSaldo(saldo, prueba.resultado.saldo),
           etapa && `etapa ${etapa}`,
         ]),
-        aviso: "Si fue un error, se puede deshacer: el abono vuelve y la etapa y el saldo se recalculan.",
+        ...(prueba.ok ? { aviso: "Si fue un error, se puede deshacer: el abono vuelve y la etapa y el saldo se recalculan." } : {}),
       },
     };
   },

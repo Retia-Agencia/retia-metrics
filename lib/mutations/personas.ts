@@ -7,6 +7,7 @@ import { normalizando } from "@/lib/errors-zod";
 import { esViolacionUnica } from "@/lib/db/errores";
 import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { insertarContactosDeAlta } from "@/lib/ingesta/contactos-de-alta";
+import { DIGITOS_MINIMOS_TELEFONO, normalizarTelefono } from "@/lib/ingesta/envio";
 import { esquemaParecidosVistos, exigirParecidosVistos, rastroDeParecidos, type Parecido } from "@/lib/leads/parecidos";
 import type { Rol } from "@/lib/auth/roles";
 import { trabajaLeads } from "@/lib/auth/roles";
@@ -54,7 +55,14 @@ const esquemaPersonaManual = z.object({
   programId: z.string().uuid("Programa inválido."),
   correo: z.string().trim().toLowerCase().email("Correo inválido."),
   nombre: z.string().trim().max(120, "Máximo 120 caracteres.").optional(),
-  telefono: z.string().trim().max(40, "Máximo 40 caracteres.").optional(),
+  // La regla de la ingesta: se guarda en dígitos, y menos de 7 no es un teléfono («abc», «0»).
+  telefono: z.string().trim().max(40, "Máximo 40 caracteres.").optional().transform((valor, ctx) => {
+    if (!valor) return undefined;
+    const digitos = normalizarTelefono(valor);
+    if (digitos) return digitos;
+    ctx.addIssue({ code: "custom", message: `Teléfono inválido: necesita al menos ${DIGITOS_MINIMOS_TELEFONO} dígitos.` });
+    return z.NEVER;
+  }),
   parecidosVistos: esquemaParecidosVistos,
 });
 

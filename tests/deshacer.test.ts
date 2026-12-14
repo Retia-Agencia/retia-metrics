@@ -467,6 +467,25 @@ describe("deshacer cambios", () => {
     expect((await db.select({ pendiente: deals.pendiente }).from(deals).where(eq(deals.id, dealId)))[0].pendiente).toBeNull();
   });
 
+  // Falla si deshacer Agendado → Atendido devuelve la etapa y deja la llamada Realizada (554): el deal en Agendado con su
+  // cita dada por hecha, que la bandeja ya no pide marcar. La marca queda deshecha una sola vez.
+  it("deshacer Agendado → Atendido deja la llamada como estaba antes del movimiento", async () => {
+    const { dealId, callId } = await dealConCita();
+    await db.update(calls).set({ fechaAgenda: new Date("2026-09-15T15:00:00Z") }).where(eq(calls.id, callId));
+    await moverEtapa(db, { dealId, a: "atendido", actor: { tipo: "usuario", ...actor(autor) } });
+    const [movimiento] = await db.select({ id: dealEtapaHistorial.id }).from(dealEtapaHistorial)
+      .where(and(eq(dealEtapaHistorial.dealId, dealId), eq(dealEtapaHistorial.a, "atendido")));
+    const pedido = { dealId, evento: { tipo: "etapa" as const, id: movimiento.id, a: "agendado" as const } };
+
+    expect(await deshacerEvento(db, actor(autor), pedido)).toHaveLength(1);
+
+    expect((await db.select({ resultado: calls.resultado, fechaLlamada: calls.fechaLlamada }).from(calls).where(eq(calls.id, callId)))[0])
+      .toEqual({ resultado: "agendada", fechaLlamada: null });
+    const deshechos = (await eventosDeshacibles(db, actor(autor), dealId)).filter((evento) => evento.deshecho);
+    expect(deshechos.map((evento) => [evento.tabla, evento.puedeDeshacer]).sort()).toEqual([["calls", false], ["deal_etapa_historial", false]]);
+    expect((await error(deshacerEvento(db, actor(autor), pedido))).status).toBe(409);
+  });
+
   it("con dos no shows, deshacer uno conserva Re-agenda", async () => {
     const { dealId, callId } = await dealConCita();
     await marcarFallida(db, actor(autor), { callId, resultado: "no_show" });

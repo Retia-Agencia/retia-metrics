@@ -17,7 +17,7 @@ beforeAll(async () => ({ db, vaciar, cerrar } = await crearBaseReutilizable()));
 beforeEach(async () => { await vaciar(); });
 afterAll(async () => cerrar());
 
-async function evento(input: { token?: string; dataset?: string; eventTime?: Date; anulado?: boolean; programId?: string; intentos?: number; tipo?: "purchase" | "atendido" } = {}) {
+async function evento(input: { token?: string; dataset?: string; eventTime?: Date; anulado?: boolean; programId?: string; intentos?: number; tipo?: "purchase" | "atendido"; etapa?: "ganado_parcial" | "atendido" } = {}) {
   secuencia += 1;
   let programId = input.programId;
   if (!programId) {
@@ -34,8 +34,11 @@ async function evento(input: { token?: string; dataset?: string; eventTime?: Dat
   const anulador = input.anulado
     ? (await db.insert(users).values({ email: `anula-${secuencia}@retia.co`, rol: "gerente" }).returning())[0]
     : null;
+  // Un Purchase sale de una venta: el deal está en Abonado salvo que el caso diga otra cosa, y una venta tiene dueño.
+  const [dueno] = await db.insert(users).values({ email: `dueno-${secuencia}@retia.co`, rol: "closer" }).returning();
   const [deal] = await db.insert(deals).values({
-    programId, leadId: lead.id, valorVendidoUsd: "1000",
+    programId, leadId: lead.id, valorVendidoUsd: "1000", ownerUserId: dueno.id,
+    etapa: input.etapa ?? ((input.tipo ?? "purchase") === "purchase" ? "ganado_parcial" : "atendido"),
     ...(anulador ? { anuladoEn: ahora, anuladoPor: anulador.id, motivoAnulacion: "Registrado sobre el lead equivocado" } : {}),
   }).returning();
   const [fila] = await db.insert(eventosMeta).values({
@@ -105,9 +108,25 @@ describe("envío de la outbox de Meta", () => {
     expect(estados.get(aTiempo.id)).toEqual(["enviado", null]);
     expect(estados.get(tarde.id)).toEqual(["omitido", "anulado"]);
   });
+
+  // Falla si se manda a Meta la compra de una venta que se deshizo anulando su pago (el deal volvió a Atendido), o si al
+  // volver a ser venta dentro de la ventana nunca sale (554; ADR 0097 punto 3, decidir al enviar).
+  it("una compra cuya venta se deshizo se omite, y sale si el deal vuelve a ser venta a tiempo", async () => {
+    const deshecha = await evento({ etapa: "atendido" });
+    const real = await evento({ programId: deshecha.programId });
+    const f = vi.fn(async () => Response.json({})) as unknown as typeof fetch & { mock: { calls: unknown[][] } };
+    await enviarEventosPendientes(db, f, ahora);
+    expect(f.mock.calls.flatMap((llamada) => cuerpoDe(llamada).data.map((dato) => dato.event_id))).toEqual([real.dealId]);
+    const estados = async () => new Map((await db.select().from(eventosMeta)).map((fila) => [fila.id, [fila.estado, fila.razon]]));
+    expect((await estados()).get(deshecha.id)).toEqual(["omitido", "venta_deshecha"]);
+
+    await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, deshecha.dealId));
+    await enviarEventosPendientes(db, f, ahora);
+    expect((await estados()).get(deshecha.id)).toEqual(["enviado", null]);
+  });
 });
 
-type Cuerpo = { data: { event_name: string; custom_data?: unknown; user_data: { fbc?: string } }[] };
+type Cuerpo = { data: { event_name: string; event_id: string; custom_data?: unknown; user_data: { fbc?: string } }[] };
 const cuerpoDe = (llamada: unknown[]) => JSON.parse(String((llamada[1] as RequestInit).body)) as Cuerpo;
 
 describe("qué se manda en cada evento", () => {

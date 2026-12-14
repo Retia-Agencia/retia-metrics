@@ -1,8 +1,8 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import { calls, changeLog, dealEtapaHistorial, deals, motivos, reversiones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { destinosDeCorreccion, type PendienteDeal } from "@/lib/deals/etapas";
+import { destinosDeCorreccion, transicion, type PendienteDeal } from "@/lib/deals/etapas";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { normalizando } from "@/lib/errors-zod";
@@ -263,13 +263,46 @@ async function deshacerCambio(
   return [];
 }
 
+/**
+ * Una persona que mueve Agendado → Atendido (E8) marca en la misma transacción la llamada como realizada (`darPorAtendida`
+ * de `mover-etapa.ts`); deshacer el movimiento la deja como estaba. Esa marca es el grupo que la misma persona escribió en
+ * una llamada del deal después del movimiento anterior: el historial guarda la hora del reloj y la bitácora la de la
+ * transacción, así que no comparten fecha. Se deshace con su propia reversión, para que la bitácora la dé por deshecha.
+ */
+async function devolverLlamadaDadaPorAtendida(
+  tx: Db,
+  actor: ActorDeDeal,
+  eventos: EventosDelDeal,
+  historia: typeof dealEtapaHistorial.$inferSelect,
+  opciones: { motivo: string | null; origen: OrigenOperativo },
+): Promise<string[]> {
+  if (historia.de == null || transicion(historia.de, historia.a)?.id !== "E8") return [];
+  const [anterior] = await tx.select({ fecha: dealEtapaHistorial.fecha }).from(dealEtapaHistorial)
+    .where(and(eq(dealEtapaHistorial.dealId, historia.dealId), lt(dealEtapaHistorial.fecha, historia.fecha)))
+    .orderBy(desc(dealEtapaHistorial.fecha)).limit(1);
+  const marca = eventos.grupos.find(([primera, ...resto]) => primera.tabla === "calls" && primera.userId === historia.userId
+    && primera.detectadoEn <= historia.fecha && (!anterior || primera.detectadoEn >= anterior.fecha)
+    && [primera, ...resto].some((fila) => fila.campo === "resultado" && fila.valorNuevo === "show")
+    && [primera, ...resto].every((fila) => fila.reversionId == null && (fila.campo === "resultado" || fila.campo === "fechaLlamada")));
+  if (!marca || eventos.reversiones.has(idDelGrupo(marca))) return [];
+  const reversionId = crypto.randomUUID();
+  await insertarReversion(tx, { id: reversionId, dealId: historia.dealId, eventoTipo: "cambio", eventoId: idDelGrupo(marca), motivo: opciones.motivo, userId: actor.userId });
+  const contexto: ContextoDeRestauracion = { motivo: opciones.motivo, filas: marca as FilaDeGrupo[], esCortesia: false, origen: opciones.origen };
+  for (const fila of marca) {
+    const regla = (REGISTRO.calls as Record<string, ReglaDeCampo>)[fila.campo];
+    if ("restaurar" in regla) await regla.restaurar(tx, actor, fila.registroId!, fila.valorAnterior, reversionId, contexto);
+  }
+  return ["La llamada que ese movimiento marcó como realizada vuelve a como estaba."];
+}
+
 async function deshacerEtapa(
   tx: Db,
   actor: ActorDeDeal,
   entrada: z.output<typeof esquemaDeshacerEvento> & { evento: { tipo: "etapa"; id: string | null; a: typeof deals.$inferSelect.etapa } },
-  deal: typeof deals.$inferSelect,
+  eventos: EventosDelDeal,
   opciones: { origen: OrigenOperativo },
-): Promise<void> {
+): Promise<string[]> {
+  const { deal } = eventos;
   let historia: typeof dealEtapaHistorial.$inferSelect | undefined;
   if (entrada.evento.id) {
     const [fila] = await tx.select({ historia: dealEtapaHistorial, tipoMotivo: motivos.tipo })
@@ -294,6 +327,7 @@ async function deshacerEtapa(
     pendiente: historia?.de === entrada.evento.a ? (historia.pendienteDe as PendienteDeal | null) : null,
     origen: opciones.origen,
   });
+  return historia ? devolverLlamadaDadaPorAtendida(tx, actor, eventos, historia, { motivo: entrada.motivo?.trim() || null, origen: opciones.origen }) : [];
 }
 
 /** Deshace un evento del deal. Devuelve los avisos que la persona debe leer después (una reserva de Calendly que ya no está). */
@@ -313,8 +347,7 @@ export async function deshacerEvento(
         return deshacerCambio(tx, actor, { ...entrada, evento: entrada.evento }, eventos, { origen, reservas: opciones.reservas ?? new Map() });
       }
       if (eventos.deal.anuladoEn) throw new ErrorDeApp(DEAL_ANULADO, 409);
-      await deshacerEtapa(tx, actor, { ...entrada, evento: entrada.evento }, eventos.deal, { origen });
-      return [];
+      return deshacerEtapa(tx, actor, { ...entrada, evento: entrada.evento }, eventos, { origen });
     });
   });
 }

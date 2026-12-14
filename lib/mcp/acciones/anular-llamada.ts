@@ -90,7 +90,7 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
           `anular ${laLlamada(llamada?.fechaAgenda)}${llamada ? ` (resultado actual: ${ETIQUETA_DE_RESULTADO[llamada.resultado]})` : ""}`,
           `motivo: ${entreComillas(objetivo.motivo)}`,
         ]),
-        aviso: "Si fue un error, se puede deshacer: la llamada vuelve al deal.",
+        ...(prueba.ok ? { aviso: "Si fue un error, se puede deshacer: la llamada vuelve al deal." } : {}),
       },
     };
   },

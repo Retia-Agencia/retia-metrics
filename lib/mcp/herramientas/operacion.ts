@@ -13,7 +13,7 @@ import { camposDeFiltrosKanban, opcionesDeTablero, paginaDelTablero, parsearFilt
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { buscarEnPrograma } from "@/lib/queries/busqueda-global";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
-import { resolverCatalogo, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { nombresDeUsuariosYCohortes, resolverCatalogo, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
 import { leadsDelPrograma } from "@/lib/queries/leads";
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
@@ -264,7 +264,9 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
     const inicio = (entrada.pagina - 1) * entrada.tamano_de_pagina;
     const resultado = await paginaDelTablero(contexto.db, visible.id, alcance, filtros, { limite: entrada.tamano_de_pagina, offset: inicio });
     const haySiguiente = inicio + entrada.tamano_de_pagina < resultado.total;
-    const base = aSalidaDeTablero(resultado.tablero, filtros, filtrosAplicados, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, entrada.detalle);
+    const ciclos = [...new Set(resultado.tablero.columnas.flatMap((columna) => columna.tarjetas.flatMap((tarjeta) => tarjeta.cohortId ? [tarjeta.cohortId] : [])))];
+    const { cohortes } = await nombresDeUsuariosYCohortes(contexto.db, [], ciclos);
+    const base = aSalidaDeTablero(resultado.tablero, filtros, filtrosAplicados, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, cohortes, entrada.detalle);
     base.tablero.total = resultado.total;
     if (entrada.campos) {
       const permitidos = new Set(entrada.campos);

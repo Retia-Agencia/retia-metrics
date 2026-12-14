@@ -62,7 +62,7 @@ export const anularDealMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: unir([`anular el deal${antes ? ` (etapa actual: ${NOMBRE_DE_ETAPA[antes.etapa]})` : ""}`, `motivo: ${entreComillas(objetivo.motivo)}`]),
-        aviso: "Si fue un error, se puede deshacer: el deal vuelve con las llamadas que se anulan ahora.",
+        ...(prueba.ok ? { aviso: "Si fue un error, se puede deshacer: el deal vuelve con las llamadas que se anulan ahora." } : {}),
       },
     };
   },
