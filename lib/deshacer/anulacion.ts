@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { dejarRastroDeRepetido } from "@/lib/abonos/comprobante-repetido";
 import { aplicarEventoDeCalendly } from "@/lib/calendly/eventos-de-cita";
 import { uuidDeHuella } from "@/lib/calendly/huella";
@@ -18,7 +18,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, quitoLaCortesia, sigueEnPie, tablaDe, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
+import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, quitoLaCortesia, sigueEnPie, tablaDe, type AbonoDelDeal, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
 import {
   abonosIguales, citaPorVenirDelDeal, comprobantesRepetidos, exigirEnvioDeOrigenLibre, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono,
   nombrarCita,
@@ -173,22 +173,39 @@ async function etapaAlAnular(tx: Db, deal: EventosDelDeal["deal"], grupo: Grupo)
 }
 
 /**
- * El % que soltó la anulación que dejó al deal sin venta (`soltarComisionDeLineas`) vuelve con ella, antes de que el movimiento
- * de etapa congele el % de hoy del SKU. Esa anulación puede ser otra posterior a esta (dos abonos anulados y se recupera
- * primero el más antiguo): cuenta la primera vez que se soltó desde esta anulación. Una línea que ya tiene % no se pisa.
+ * El % que soltó la anulación que dejó al deal sin venta (`soltarComisionDeLineas`) vuelve con ella. Esa anulación puede ser
+ * otra posterior a esta (dos abonos anulados y se recupera primero el más antiguo): cuenta la primera vez que se soltó desde
+ * esta anulación. La línea vacía lo recibe. La que el abono que entró mientras tanto volvió a congelar lo recibe solo si lo
+ * que vuelve reabre la venta antes que ese abono: el abono que abre la venta fija el %. Una línea que pasó a otro SKU después
+ * de soltarlo (`pasarAlSkuQueVende`) vuelve pagando el SKU nuevo y no recibe el % del anterior.
  */
 async function devolverComisionSoltada(tx: Db, eventos: EventosDelDeal, grupo: Grupo, actor: Actor & { origen: OrigenOperativo }): Promise<void> {
-  const soltados = new Map<string, string>();
+  const filas = eventos.grupos.flat();
+  const soltados = new Map<string, { porcentaje: string; en: Date }>();
   // Los eventos van del más reciente al más antiguo: el último que se escribe es el primero que se soltó.
-  for (const fila of eventos.grupos.flat()) {
+  for (const fila of filas) {
     if (fila.tabla === "deal_lineas" && fila.campo === "comisionPorcentaje" && fila.valorNuevo === null
-      && fila.valorAnterior !== null && fila.detectadoEn >= grupo[0].detectadoEn) soltados.set(fila.registroId!, fila.valorAnterior);
+      && fila.valorAnterior !== null && fila.detectadoEn >= grupo[0].detectadoEn) soltados.set(fila.registroId!, { porcentaje: fila.valorAnterior, en: fila.detectadoEn });
+  }
+  const despues = (fila: FilaCambio, lineaId: string) => fila.registroId === lineaId && fila.detectadoEn > soltados.get(lineaId)!.en;
+  for (const lineaId of soltados.keys()) {
+    if (filas.some((fila) => despues(fila, lineaId) && esCambioDeSku(fila))) soltados.delete(lineaId);
   }
   if (soltados.size === 0) return;
-  const vacias = await tx.select({ id: dealLineas.id }).from(dealLineas)
-    .where(and(inArray(dealLineas.id, [...soltados.keys()]), isNull(dealLineas.comisionPorcentaje), vigente(dealLineas)));
-  for (const { id } of vacias) {
-    await editarConRastro({ ...actor, db: tx, tabla: dealLineas, nombreTabla: "deal_lineas" }, id, { comisionPorcentaje: soltados.get(id)! });
+
+  const antes = (a: AbonoDelDeal, b: AbonoDelDeal) => a.fecha < b.fecha || (a.fecha === b.fecha && a.createdAt < b.createdAt);
+  const vuelven = queVuelven(eventos.abonos, eventos, grupo);
+  const vigentes = eventos.abonos.filter((abono) => abono.anuladoEn == null && !vuelven.includes(abono));
+  const reabreLaVenta = vuelven.some((abono) => vigentes.every((otro) => antes(abono, otro)));
+  const recongelada = (lineaId: string) => filas.some((fila) => despues(fila, lineaId) && fila.tabla === "deal_lineas"
+    && fila.campo === "comisionPorcentaje" && fila.valorAnterior === null && fila.valorNuevo !== null);
+
+  const lineas = await tx.select({ id: dealLineas.id, porcentaje: dealLineas.comisionPorcentaje }).from(dealLineas)
+    .where(and(inArray(dealLineas.id, [...soltados.keys()]), vigente(dealLineas)));
+  for (const { id, porcentaje } of lineas) {
+    const soltado = soltados.get(id)!.porcentaje;
+    if (porcentaje === soltado || (porcentaje !== null && !(reabreLaVenta && recongelada(id)))) continue;
+    await editarConRastro({ ...actor, db: tx, tabla: dealLineas, nombreTabla: "deal_lineas" }, id, { comisionPorcentaje: soltado });
   }
 }
 
@@ -205,6 +222,9 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
   }
   const cortesia = deal.cortesia || quitoLaCortesia(eventos, grupo);
   await recalcularDealPorLineas(tx, deal.id, actor);
+  // Antes de la salida temprana: un deal que se perdió o salió de la venta mientras tanto conserva el % de su venta, y la
+  // siguiente no congela el de ese día.
+  await devolverComisionSoltada(tx, eventos, grupo, actor);
   await reajustarFechaLimiteAlInicio(tx, deal.id, actor);
   // El dinero no mueve un deal perdido, ni uno que no era una venta cuando se anuló y sigue sin serlo. Una cortesía que se
   // perdió o pasó a A futuro mientras tanto vuelve sin la marca: con ella quedaría fuera de Completo.
@@ -222,7 +242,6 @@ async function recalcularVenta(tx: Db, eventos: EventosDelDeal, grupo: Grupo, ac
     if (deal.etapa === "ganado_completo" && (await estadoDePagoPorLineas(tx, deal.id)).destino === "ganado_parcial") {
       await exigirSinOtroDealAbierto(tx, deal, "esto lo devolvería a Ganado Pago Parcial y quedarían dos abiertos.");
     }
-    await devolverComisionSoltada(tx, eventos, grupo, actor);
     await recalcularEtapaTrasAnularAbono(tx, deal, actor);
     // Una línea que no estaba vendida cuando se anuló puede volver a un deal que ya lo está.
     if (!eraVenta) await congelarComisionDeLineas(tx, deal.id, actor);

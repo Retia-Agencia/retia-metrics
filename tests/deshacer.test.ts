@@ -822,6 +822,55 @@ describe("deshacer una anulación", () => {
     expect((await loQueCuenta(dealId)).comision).toEqual(vendida);
   });
 
+  // Falla si recuperar el pago de una venta deshecha no devuelve su % cuando el deal se perdió mientras tanto: la línea queda
+  // vacía y la venta siguiente congela el % de ese día.
+  it("recuperar el pago de una venta que se perdió mientras tanto devuelve el % de la venta", async () => {
+    const { dealId, lineaId, abonoIds: [registroId] } = await venta();
+    const vendida = (await loQueCuenta(dealId)).vigentes.lineas;
+    await anularAbono(db, actor(autor), { abonoId: registroId });
+    const [motivo] = await db.insert(motivos).values({ nombre: "No le alcanza", tipo: "perdida" }).returning();
+    await moverEtapa(db, { dealId, a: "cierre_perdido", actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
+    const [{ skuId }] = await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId));
+    await db.update(skus).set({ comisionPorcentaje: "25" }).where(eq(skus.id, skuId));
+
+    await recuperar({ dealId, registroId });
+
+    expect((await loQueCuenta(dealId)).vigentes.lineas).toEqual(vendida);
+  });
+
+  // Falla si la línea que pasó a otro SKU mientras la venta estaba deshecha recupera el % del SKU anterior: el aviso dice
+  // que vuelve pagando el SKU nuevo, con su precio y su comisión.
+  it("recuperar el pago de una línea que pasó a otro SKU le congela el % del SKU nuevo", async () => {
+    const { dealId, lineaId, abonoIds: [registroId] } = await venta();
+    await anularAbono(db, actor(autor), { abonoId: registroId });
+    const nuevo = await otroSku();
+    await db.update(skus).set({ comisionPorcentaje: "40" }).where(eq(skus.id, nuevo.id));
+    await elLeadVuelve(dealId, nuevo);
+
+    await recuperar({ dealId, registroId });
+
+    expect((await db.select({ skuId: dealLineas.skuId, comision: dealLineas.comisionPorcentaje }).from(dealLineas)
+      .where(eq(dealLineas.id, lineaId)))[0]).toEqual({ skuId: nuevo.id, comision: "40.00" });
+  });
+
+  // Falla si, con la venta deshecha y un pago posterior que la reabrió con el % de ese día, recuperar los pagos originales
+  // deja ese %: la venta vuelve a abrirse en su fecha original y el pago que la abre fija el %.
+  it("recuperar los pagos que abrieron la venta antes de un pago posterior devuelve su %", async () => {
+    const { dealId, lineaId, abonoIds, pagar } = await venta(["100", "150"]);
+    const vendida = (await loQueCuenta(dealId)).comision;
+    for (const pago of abonoIds) {
+      await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: await evento("abonos", pago, "dealId") } });
+    }
+    const [{ skuId }] = await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId));
+    await db.update(skus).set({ comisionPorcentaje: "30" }).where(eq(skus.id, skuId));
+    await pagar("60", "2026-11-10");
+    expect((await loQueCuenta(dealId)).comision).not.toEqual(vendida);
+
+    for (const registroId of abonoIds) await recuperar({ dealId, registroId });
+
+    expect((await loQueCuenta(dealId)).comision).toEqual(vendida);
+  });
+
   // Falla si un sobrepago que ya existía antes de anular se lee como que otro pago ocupó el lugar, y el segundo no vuelve.
   it("un deal pagado de más vuelve con todos sus abonos, uno por uno", async () => {
     const { dealId, abonoIds } = await venta(["600", "500"]);
