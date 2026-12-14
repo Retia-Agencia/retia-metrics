@@ -853,6 +853,27 @@ describe("deshacer una anulación", () => {
       .where(eq(dealLineas.id, lineaId)))[0]).toEqual({ skuId: nuevo.id, comision: "40.00" });
   });
 
+  // Falla si el % que `pasarAlSkuQueVende` vacía al cambiar el SKU se lee como soltado y recuperar le devuelve a la línea el
+  // % del SKU anterior. Pasa cuando la línea aún tenía el % congelado al volver el lead (un pago anulado en A futuro).
+  it("recuperar un pago anulado en A futuro, con la línea ya en otro SKU, no le devuelve el % del anterior", async () => {
+    const { dealId, lineaId, abonoIds: [registroId] } = await venta();
+    const comoAutor = { tipo: "usuario", ...actor(autor) } as const;
+    const motivo = async (tipo: "a_futuro" | "recuperacion") =>
+      (await db.insert(motivos).values({ nombre: `Motivo ${tipo}`, tipo }).returning())[0].id;
+    await moverEtapa(db, { dealId, a: "a_futuro", actor: comoAutor, motivoId: await motivo("a_futuro") });
+    await anularAbono(db, actor(autor), { abonoId: registroId });
+    const nuevo = await otroSku();
+    await db.update(skus).set({ comisionPorcentaje: "40" }).where(eq(skus.id, nuevo.id));
+    await elLeadVuelve(dealId, nuevo);
+    await moverEtapa(db, { dealId, a: "en_gestion", actor: comoAutor, motivoId: await motivo("recuperacion") });
+
+    await recuperar({ dealId, registroId });
+
+    // Fuera de la venta la línea no tiene %: la próxima venta congela el del SKU nuevo.
+    expect((await db.select({ skuId: dealLineas.skuId, comision: dealLineas.comisionPorcentaje }).from(dealLineas)
+      .where(eq(dealLineas.id, lineaId)))[0]).toEqual({ skuId: nuevo.id, comision: null });
+  });
+
   // Falla si, con la venta deshecha y un pago posterior que la reabrió con el % de ese día, recuperar los pagos originales
   // deja ese %: la venta vuelve a abrirse en su fecha original y el pago que la abre fija el %.
   it("recuperar los pagos que abrieron la venta antes de un pago posterior devuelve su %", async () => {

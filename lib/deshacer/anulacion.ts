@@ -182,10 +182,15 @@ async function etapaAlAnular(tx: Db, deal: EventosDelDeal["deal"], grupo: Grupo)
 async function devolverComisionSoltada(tx: Db, eventos: EventosDelDeal, grupo: Grupo, actor: Actor & { origen: OrigenOperativo }): Promise<void> {
   const filas = eventos.grupos.flat();
   const soltados = new Map<string, { porcentaje: string; en: Date }>();
+  // `pasarAlSkuQueVende` vacía el % en la misma escritura que cambia el SKU: eso no es soltarlo, es que el SKU ya es otro.
+  const vaciadoPorCambioDeSku = (fila: FilaCambio) => filas.some((otra) => otra.registroId === fila.registroId
+    && esCambioDeSku(otra) && mismaEscritura(otra, fila));
   // Los eventos van del más reciente al más antiguo: el último que se escribe es el primero que se soltó.
   for (const fila of filas) {
     if (fila.tabla === "deal_lineas" && fila.campo === "comisionPorcentaje" && fila.valorNuevo === null
-      && fila.valorAnterior !== null && fila.detectadoEn >= grupo[0].detectadoEn) soltados.set(fila.registroId!, { porcentaje: fila.valorAnterior, en: fila.detectadoEn });
+      && fila.valorAnterior !== null && fila.detectadoEn >= grupo[0].detectadoEn && !vaciadoPorCambioDeSku(fila)) {
+      soltados.set(fila.registroId!, { porcentaje: fila.valorAnterior, en: fila.detectadoEn });
+    }
   }
   const despues = (fila: FilaCambio, lineaId: string) => fila.registroId === lineaId && fila.detectadoEn > soltados.get(lineaId)!.en;
   for (const lineaId of soltados.keys()) {
