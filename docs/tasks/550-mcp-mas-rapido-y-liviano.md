@@ -3,7 +3,7 @@ id: 550
 etapa: mcp
 serves: "ADR 0119: respuestas que una IA alcanza a leer, sin espera"
 depends: [545]
-status: doing  # 10-dic: sale de la auditoría que pidió Mani
+status: doing  # 14-dic: medida tomada en el barrido del MCP; el ROAS no mejora y suma los puntos 8 a 10
 pedido_por: "Mani, 10-dic: el MCP debe ser rápido y confiable"
 usuarios: "todos los que consultan por el MCP, y quien abre el Hub"
 pantalla: "el Hub y Media usan las mismas funciones"
@@ -40,6 +40,23 @@ medida en producción.
 - `registros_sin_utm` por el MCP puede dar menos que la tarjeta «Sin origen» del Hub: un envío sin source ni medium cuyo id es de un
   anuncio cuenta como Paid aquí. La definición lo dice en su nota.
 
-Falta: tras el deploy, medir `duracion_ms` de `resumen_del_hub` y `pauta_roas` en `mcp_llamadas`, antes y después. Si el resumen sigue
-lento, la siguiente mejora es una migración que escriba la regla del área dentro de las vistas `crm_definicion.agendas` y `envios`,
-probada con el rol `mcp_lectura_login`.
+## Medida (14-dic, en el barrido del MCP)
+`mcp_llamadas` con resultado ok, 21 días antes del merge del 12-dic frente a lo que va después (antes del barrido):
+
+| Herramienta | Mediana | p95 | Consultas promedio |
+|---|---|---|---|
+| `resumen_del_hub` | 1,05 s → 1,09 s | 5,3 s → 1,5 s | 205 → 89 |
+| `pauta_roas` | 124 ms → 388 ms | 572 ms → 664 ms | 29 → 26 |
+
+Después del merge solo hay una docena de llamadas por herramienta: la muestra es corta. En el barrido (unas 1.000 llamadas del
+developer, con filtros variados) el resumen dio 529 ms de mediana y hasta 100 consultas, y `pauta_roas` 218 ms. Lectura: el
+resumen bajó a menos de la mitad de consultas y se le cayó la cola lenta, pero la mediana no se movió. El ROAS no se ve más
+rápido. Antes de seguir, repetir la medida con dos semanas de uso real.
+
+Lo que el barrido encontró y este ticket no cubría (reproducciones en `docs/auditoria-2026-12-14-mcp/02-hallazgos.md`):
+8. **`reclamar_todos_por_settear` ensaya deal por deal** (H-ACD-3). Unos cientos de deals tomaron 10,9 s y 2.724 consultas, y el corte
+   es de 45 s. Vista previa con una consulta agregada; el ensayo fila a fila, solo al confirmar.
+9. **El guardián mide el resumen sin filtros** (H-MET-26, `tests/consultas-por-herramienta-mcp.test.ts:149-152`). Con cohorte, SKU y
+   closer llega a 100 consultas: agregar ese caso con su tope medido.
+10. **Medir antes de tocar** `ficha_de_deal` (unas 70 consultas, mediana de 1,35 s), `mis_cifras` (unas 43) y `origen_del_programa`
+    (1,2 s con 15 consultas). Agregarlas al guardián si no están. La bandeja va en el 560 punto 4.
