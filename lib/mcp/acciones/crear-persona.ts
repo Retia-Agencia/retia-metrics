@@ -11,7 +11,7 @@ import { huellaDeEstado } from "@/lib/db/huella";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA } from "./tipos";
+import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
 
 const argumentos = z.object({
   programa_id: programaDelPedido,
@@ -90,6 +90,7 @@ export const crearPersonaMcp: AccionMcp<typeof argumentos, ResultadoAltaManual> 
   },
   creados: (resultado): CreadoMcp[] => [{ tipo: "persona", id: resultado.persona.id }],
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };

@@ -14,7 +14,7 @@ import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
 import { duenoYSkusDelDeal, huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
 import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, llaveDelObjetivo } from "./tipos";
 
 const AVISO_CALENDLY = "También cancelará la cita en Calendly, y deshacer no la restaura.";
 
@@ -119,6 +119,8 @@ export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos, { dealId: str
     ...(hecho.leadCreado ? [{ tipo: "persona" as const, id: hecho.leadId }] : []),
   ],
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("la llamada"),
   lote: EN_LOTE,
   efectoExterno: true,
+  queHaceAfuera: "Después de guardar, cancela en Calendly las citas que esta llamada reemplaza; deshacer no las restaura.",
 };

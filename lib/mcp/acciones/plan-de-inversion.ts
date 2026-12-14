@@ -15,7 +15,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA } from "./tipos";
+import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
 
 /**
  * Tramos del plan de inversión diario de Meta. Llaman las MISMAS funciones que Programa › Ventas
@@ -115,6 +115,7 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
   // El tramo se vuelve a pedir por cuenta y día, no por id: ninguna otra acción ni lectura recibe el suyo.
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
@@ -175,6 +176,7 @@ export const desactivarTramoDePlanMcp: AccionMcp<typeof argumentosDesactivar, Aw
   aplicar: (db, actor, objetivo) => ejecutarDesactivar(db, actor, objetivo as ObjetivoDesactivar),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };

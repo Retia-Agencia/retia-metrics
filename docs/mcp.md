@@ -288,6 +288,45 @@ se revisan a mano.
 
 ## 5. Recetas
 
+Esta es la guía única para agregar una herramienta o una acción. Lo que toda pieza necesita vive una vez en el centro del MCP
+(ticket 562): una pieza nueva lo **hereda** sin escribirlo y solo **declara** lo que es suyo. Si algo de la lista de abajo se
+escribe a mano dentro de una herramienta o acción, va al centro.
+
+**Lo que hereda sin escribirlo**
+- **Errores en español.** Toda entrada pasa por `analizarEntrada` (`lib/mcp/entrada-invalida.ts`): nombra el campo, qué espera y un
+  ejemplo (el `ejemplo` de la acción si trae ese campo), nunca el texto de zod. Vale para herramientas, argumentos de acción y cada
+  fila de un lote.
+- **Negaciones con lo que sí hay.** `negacionDeHerramienta` (`herramientas/index.ts`) y `negacionDeAccion` (`herramientas/acciones.ts`)
+  dicen si falta el rol o si es «Ver como», y listan lo que el rol sí tiene, sacado del registro filtrado por `puede`.
+- **Visibilidad de una sola puerta.** `capacidades`, los prompts, `opciones_de_filtros` y `definiciones_de_metricas` ofrecen solo lo
+  que pasa el `puede` de la pieza: la misma función que la ejecuta.
+- **Periodo.** Una lectura con periodo usa los campos y el parser de `herramientas/periodo.ts` (`camposDePeriodoMcp`,
+  `busquedaDePeriodoMcp`): atajos, `AAAA-MM` y `custom` con sus dos fechas obligatorias.
+- **Paginación.** Una lista acepta `tamano_de_pagina` con el rango común y cuenta `total` antes de paginar.
+- **`filtros_aplicados`** se deriva de la entrada ya resuelta, con los filtros por defecto y los que pone el alcance.
+- **Salida tipada.** El handler devuelve `z.infer` del esquema de salida: un null donde el esquema no lo admite es error de
+  typecheck, no «Error interno.» en producción.
+- **Acciones: lote, llave y vista previa.** `preparar_accion` revisa cada fila, rechaza un lote donde dos filas repiten una llave
+  de `llaveDeRepetido` (con las filas y lo que repiten), nombra el cambio de etapa, el aviso de venta y el **dinero** que cambia
+  (`dinero` de la revisión: valor vendido, descuento, saldo y comisión, cada uno con su moneda, en el texto y en `dinero` de la
+  fila), y pone al lado de `efecto_externo` el campo `que_hace_afuera`. Un monto sin unidad en `antes` o `despues` (`saldo`,
+  `comision`, `monto`...) sin `dinero` ni `moneda` al lado hace fallar la vista previa: el test dueño de la acción lo atrapa.
+
+**Lo que declara cada pieza**
+- **Su permiso:** el mismo de la función de `lib/` que llama. Si esa función exige `trabajaLeads`, la acción usa `trabajaLeadsEnMcp`;
+  si exige operación, `abreOperacionMcp`. Una acción con un `puede` más ancho que su función aparece en `capacidades` y luego falla.
+- **Su consulta, compartida con la pantalla:** sale de `lib/queries/` (o `lib/deals/` para escribir) y la pantalla usa la misma.
+- **Su `ejemplo`, realista y sin datos reales:** aparece en los mensajes de error. Ids de la forma `00000000-0000-4000-8000-…`,
+  enlaces `https://example.com/…`, nada de nombres, correos o cifras de producción.
+- **Una acción, además:** `llaveDeRepetido` (el registro que cambia, con `LLAVE_DEL_DEAL`, `llaveDelDealY` o `llaveDelObjetivo` de
+  `acciones/tipos.ts`, más lo que no se repite entre filas, como el comprobante de `registrar_abono` o la llamada de
+  `asignar_llamada_suelta`); `lote`; `creados`; `efectoExterno` y, si es verdadero, `queHaceAfuera` (y `queHaceAfuera` en la
+  revisión si la fila dice algo más concreto); `dinero` en la revisión si toca valor, saldo o comisión (`dineroDelDeal` y
+  `cambioDeDineroDelDeal` de `acciones/dinero-del-deal.ts` leen saldo y comisión con las funciones del Hub).
+- **Un prompt** declara sus `herramientas` y las `metricas` de `consultar_metrica` que su encargo abre.
+
+`tests/mcp-guardian.test.ts` recorre `HERRAMIENTAS` y `ACCIONES` y falla si una pieza nueva no hereda o no declara lo de arriba.
+
 **Agregar una server action a la app:** clasifícala en `lib/mcp/cobertura.ts` como expuesta, pendiente, fuera o lectura. El guardián
 falla si falta la fila o si el registro conserva una función que ya no existe. Como el tope de pendientes es 0, una capacidad nueva
 entra en el mismo PR, expuesta o «fuera» con su razón (ADR 0119 punto 1).
@@ -297,7 +336,8 @@ entra en el mismo PR, expuesta o «fuera» con su razón (ADR 0119 punto 1).
 2. Define la herramienta en el archivo de su familia (`herramientas/*.ts`) con la forma de `tipos.ts`.
 3. Regístrala en `HERRAMIENTAS` (`herramientas/index.ts`).
 4. Agrégala a `INSTRUCCIONES_MCP` y a la tabla de §3.
-5. Tests en el archivo de su familia: permiso por rol, programa ajeno, paridad con la pantalla, entrada inválida.
+5. Tests en el archivo de su familia: permiso por rol, programa ajeno, paridad con la pantalla. La entrada inválida ya la cubre el
+   guardián.
 
 Lo que los guardianes exigen y se olvida:
 - **Cada campo de la salida lleva `.describe()`** en palabras de negocio, también los anidados (`mcp-contrato`).
@@ -317,8 +357,9 @@ Lo que los guardianes exigen y se olvida:
    `sinCreados` si solo edita, mueve o anula. La función de `lib/` devuelve el id (si no lo devolvía, se le agrega) y un tipo
    nuevo de registro se agrega a `TIPOS_DE_CREADO`.
    `detalle.resumen` nombra cada valor que se guarda, con nombres y no ids: es lo que la persona lee en
-   `texto_para_la_persona` antes de confirmar. El cambio de etapa y el aviso de venta los agrega el centro si `antes` y `despues`
-   traen `etapa`; lo demás que la acción hace de paso (reclama el deal, abre otro, cancela una cita) lo dice ella.
+   `texto_para_la_persona` antes de confirmar. El cambio de etapa, el aviso de venta y el dinero los agrega el centro (si `antes` y
+   `despues` traen `etapa`, y lo que venga en `dinero`); lo demás que la acción hace de paso (reclama el deal, abre otro, cancela
+   una cita) lo dice ella. Un requisito que se cumple no repite su mensaje de falla.
    Una llamada o un abono se lee con `estadoParaAccionLlamada` o `estadoParaAccionAbono`, que no devuelven los de otro deal.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero. Si ninguna lectura del MCP lista el id del objetivo, se pide por lo que la persona ve: un
@@ -357,7 +398,8 @@ hay dos esquemas: el servidor valida el original, `.strict()`, antes de responde
 
 Los tests corren en el CI.
 - `tests/mcp-guardian.test.ts`: cada herramienta declara permiso, entrada estricta y anotaciones, y nada de `lib/mcp` lee la request de
-  Next. Recorre el registro: toda herramienta y toda acción responde una entrada inválida en español y sin el esquema, y para cada
+  Next. Toda acción declara su llave de repetido y un lote que la repite se rechaza (también la llamada suelta y el comprobante
+  entre filas), toda acción con efecto externo dice qué hace afuera, y todo monto de `antes` o `despues` lleva su moneda. Recorre el registro: toda herramienta y toda acción responde una entrada inválida en español y sin el esquema, y para cada
   rol (con y sin «Opera como closer») lo que `capacidades` ofrece pasa la puerta que lo ejecuta, `consultar_metrica` abre al menos
   una lista, todo prompt publicado nombra solo herramientas y listas que el rol abre, y `opciones_de_filtros` niega la familia de
   una herramienta que el rol no tiene. `tests/mcp-lectura-vistas.test.ts` cubre el mismo guardián para las vistas de

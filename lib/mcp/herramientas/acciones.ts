@@ -11,13 +11,13 @@ import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, resultadosPorFila, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
-import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, exigirColumnas, exigirTiempoDePreparacion, exigirLote, filaInvalida, filasDeLaSeleccion, leerColumnasJson, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
+import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, errorDeLoteRepetido, exigirColumnas, exigirLlavesSinRepetir, exigirTiempoDePreparacion, exigirLote, filaInvalida, filasDeLaSeleccion, leerColumnasJson, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { analizarEntrada, type AnalisisDeEntrada } from "@/lib/mcp/entrada-invalida";
 import { negacionPorRol, negacionSinEscritura, type ContextoMcp, type Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
-import { cambioDeEtapa, unir } from "@/lib/mcp/acciones/resumen";
-import { TOPE_DE_LOTE_POR_ACCION, type AccionMcp, type AplicacionAccionMcp, type ObjetivoAccionMcp, type UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
+import { cambioDeEtapa, cambiosDeDinero, fraseDeDinero, montosSinMoneda, unir } from "@/lib/mcp/acciones/resumen";
+import { CONCEPTOS_DE_DINERO, TOPE_DE_LOTE_POR_ACCION, type AccionMcp, type AplicacionAccionMcp, type ObjetivoAccionMcp, type UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
 
 const claveAccion = z.enum(CLAVES_DE_ACCION);
 const argumentosDeAccion = z.record(z.string(), z.unknown());
@@ -34,6 +34,17 @@ const entradaPreparar = z.object({
 }).strict();
 const entradaConfirmar = z.object({ id: z.string().uuid("Vista previa inválida.") }).strict();
 
+const montoDeLaVista = z.object({
+  valor: z.number().describe("El monto."),
+  moneda: z.string().describe("Su moneda, por ejemplo USD."),
+  legible: z.string().describe("El monto como lo lee una persona, con su moneda."),
+}).strict();
+const cambioDeDinero = z.object({
+  concepto: z.enum(Object.keys(CONCEPTOS_DE_DINERO) as [keyof typeof CONCEPTOS_DE_DINERO, ...(keyof typeof CONCEPTOS_DE_DINERO)[]]).describe("Qué dinero cambia: valor_vendido, descuento, saldo o comision."),
+  nombre: z.string().describe("El concepto como lo lee una persona."),
+  antes: montoDeLaVista.nullable().describe("El monto antes; null si no se puede calcular (no es cero)."),
+  despues: montoDeLaVista.nullable().describe("El monto después; null si no se puede calcular (no es cero)."),
+}).strict();
 const filaVista = z.object({
   objetivo_id: z.string().uuid().describe("Identificador opaco del deal revisado."),
   nombre: z.string().describe("Nombre de la persona del deal, o Sin nombre."),
@@ -42,6 +53,8 @@ const filaVista = z.object({
   se_puede_aplicar: z.boolean().describe("Si esta fila cumple hoy permisos y requisitos."),
   razon: z.string().nullable().describe("Motivo legible por el que la fila no se podrá aplicar."),
   efecto_externo: z.boolean().describe("Si la acción contactará un servicio fuera del CRM."),
+  que_hace_afuera: z.string().optional().describe("Solo si efecto_externo: qué hará fuera del CRM (reservar o cancelar una cita en Calendly, programar la lectura de Grain)."),
+  dinero: z.array(cambioDeDinero).optional().describe("El dinero que cambia esta fila, cada monto con su moneda; solo lo que cambia."),
   aviso: z.string().optional().describe("Advertencia adicional de la vista previa."),
   detalle: z.record(z.string(), z.unknown()).optional().describe("Requisitos y explicación adicional de la revisión."),
 }).strict();
@@ -139,12 +152,19 @@ async function ubicacionVisibleDeDeal(
 }
 
 /** Lo que la persona lee antes de confirmar: el resumen de la acción y, si el resumen no lo dice ya, el cambio de etapa. */
-function textoDeFila(fila: { nombre: string; antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; detalle?: Record<string, unknown> }): string {
+function textoDeFila(fila: {
+  nombre: string;
+  antes: Record<string, unknown> | null;
+  despues: Record<string, unknown> | null;
+  detalle?: Record<string, unknown>;
+  dinero?: z.output<typeof cambioDeDinero>[];
+}): string {
   const resumen = typeof fila.detalle?.resumen === "string" ? fila.detalle.resumen : null;
   const { etapa: antes } = fila.antes ?? {};
   const { etapa: despues } = fila.despues ?? {};
   const etapa = typeof antes === "string" && typeof despues === "string" && antes !== despues ? cambioDeEtapa(antes, despues) : null;
-  return unir([fila.nombre, unir([resumen, etapa && !resumen?.includes(etapa) && `etapa ${etapa}`])], ": ");
+  const dinero = (fila.dinero ?? []).map(fraseDeDinero).filter((frase) => !resumen?.includes(frase));
+  return unir([fila.nombre, unir([resumen, ...dinero, etapa && !resumen?.includes(etapa) && `etapa ${etapa}`])], ": ");
 }
 
 /** Lo que cambia en una fila, sin el nombre: lo que agrupa los cambios de un lote. */
@@ -172,14 +192,6 @@ interface Objetivos {
   invalidas: FilaInvalida[] | null;
   /** La fila del lote de cada objetivo, por id en minúsculas; sin lote, su posición. */
   filaDe?: ReadonlyMap<string, number>;
-}
-
-function errorDeLoteRepetido(anterior: number, fila: number): ErrorDeApp {
-  return new ErrorDeApp(
-    `Las filas ${anterior} y ${fila} del lote son del mismo registro: cada uno va una sola vez por lote, porque aplicar la primera cambia lo que la vista previa revisó de la segunda. Junta esos cambios en una fila o prepáralos en otro lote.`,
-    400,
-    "lote_repetido",
-  );
 }
 
 /**
@@ -300,16 +312,18 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
         huellas.push({ objetivo_id: objetivo.id, huella: null });
         continue;
       }
-      if (estado.llaveDeRepetido) {
-        const fila = filaDe?.get(objetivo.id.toLowerCase()) ?? i + 1;
-        const anterior = filaDeLaLlave.get(estado.llaveDeRepetido);
-        if (anterior !== undefined) throw errorDeLoteRepetido(anterior, fila);
-        filaDeLaLlave.set(estado.llaveDeRepetido, fila);
-      }
+      exigirLlavesSinRepetir(filaDeLaLlave, accion.llaveDeRepetido(objetivo, estado), filaDe?.get(objetivo.id.toLowerCase()) ?? i + 1);
       // Antes de revisar: un cambio entre las dos lecturas rechaza la confirmación en vez de aprobarse sin que nadie lo viera.
       huellas.push({ objetivo_id: objetivo.id, huella: await accion.huella(contexto.db, objetivo) });
       try {
         const revision = await accion.revisar(contexto.db, actor, objetivo);
+        // Un monto sin moneda es un error de la acción, no de la persona: responde «Error interno.» y lo atrapa el test dueño.
+        const sinMoneda = montosSinMoneda(revision);
+        if (sinMoneda.length > 0) throw new Error(`${accion.clave}: montos sin moneda en antes o después: ${sinMoneda.join(", ")}`);
+        const efectoExterno = revision.efectoExterno ?? accion.efectoExterno;
+        const queHaceAfuera = efectoExterno ? revision.queHaceAfuera ?? accion.queHaceAfuera : undefined;
+        // Una fila que no se aplicará no cambia dinero: solo se nombra el de las que sí.
+        const dinero = revision.sePuedeAplicar ? cambiosDeDinero(revision.dinero) : [];
         filas.push({
           objetivo_id: objetivo.id,
           nombre: estado.nombre ?? "Sin nombre",
@@ -317,7 +331,9 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
           despues: revision.despues,
           se_puede_aplicar: revision.sePuedeAplicar,
           razon: revision.razon,
-          efecto_externo: revision.efectoExterno ?? accion.efectoExterno,
+          efecto_externo: efectoExterno,
+          ...(queHaceAfuera ? { que_hace_afuera: queHaceAfuera } : {}),
+          ...(dinero.length > 0 ? { dinero } : {}),
           ...(revision.aviso ? { aviso: revision.aviso } : {}),
           ...(revision.detalle ? { detalle: revision.detalle } : {}),
         });
@@ -361,6 +377,7 @@ type VistaGuardada = {
   razon: string | null;
   aviso?: string;
   detalle?: Record<string, unknown>;
+  dinero?: z.output<typeof cambioDeDinero>[];
 };
 
 /** La ruta del MCP se corta a los 60 s (`maxDuration`); pasado este margen, una fila sin resultado ya no se va a aplicar. */

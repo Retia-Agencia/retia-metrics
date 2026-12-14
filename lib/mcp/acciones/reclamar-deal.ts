@@ -5,7 +5,7 @@ import { reclamarDeal } from "@/lib/deals/reclamar";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, LLAVE_DEL_DEAL } from "./tipos";
 import { trabajaLeadsEnMcp } from "./capacidad";
 
 const argumentos = z.object({
@@ -50,6 +50,7 @@ export const reclamarDealMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo.id),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: LLAVE_DEL_DEAL,
   lote: EN_LOTE,
   efectoExterno: false,
 };

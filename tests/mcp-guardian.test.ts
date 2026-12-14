@@ -4,7 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Session } from "next-auth";
 import { ROLES, type Rol } from "@/lib/auth/roles";
-import { ACCIONES } from "@/lib/mcp/acciones";
+import { ACCIONES, type AccionMcp } from "@/lib/mcp/acciones";
+import { cambiosDeDinero, montosSinMoneda } from "@/lib/mcp/acciones/resumen";
+import { exigirLlavesSinRepetir } from "@/lib/mcp/lotes";
 import { listasQueAbre } from "@/lib/mcp/cobertura";
 import { analizarEntrada, mensajeDeErrorDeZod } from "@/lib/mcp/entrada-invalida";
 import { HERRAMIENTAS, type ContextoMcp } from "@/lib/mcp/herramientas";
@@ -144,5 +146,64 @@ describe("lo que el MCP ofrece a un rol, el rol lo puede usar", () => {
     const pauta = contextoDe("paid_trafficker", false);
     await expect(capacidadesMcp.ejecutar(pauta, capacidadesMcp.entrada.parse({ herramienta: "buscar" })))
       .rejects.toMatchObject({ status: 403, message: expect.stringMatching(/^No puedes usar esta herramienta con tu rol: buscar\. Herramientas disponibles: .*pauta_roas/) });
+  });
+});
+
+const ID_DE_PROGRAMA = "00000000-0000-4000-8000-0000000000a1";
+const UBICACION = { programId: ID_DE_PROGRAMA, nombre: null, antes: null, personaId: "00000000-0000-4000-8000-0000000000a2" };
+
+/** El primer objetivo del ejemplo de la acción, con el programa que el centro llena (`programaDelPedido`). */
+function objetivoDelEjemplo(accion: (typeof ACCIONES)[number], cambios: Record<string, unknown> = {}) {
+  const ejemplo = { ...("programa_id" in accion.argumentos.shape ? { programa_id: ID_DE_PROGRAMA } : {}), ...accion.ejemplo, ...cambios };
+  return (accion as AccionMcp).objetivos(ejemplo as never)[0];
+}
+
+/** Las llaves de dos filas, como las revisa `preparar_accion`: la segunda lanza si repite una de la primera. */
+function dosFilas(accion: (typeof ACCIONES)[number], primera: Record<string, unknown>, segunda: Record<string, unknown>) {
+  const vistas = new Map<string, number>();
+  exigirLlavesSinRepetir(vistas, (accion as AccionMcp).llaveDeRepetido(objetivoDelEjemplo(accion, primera), UBICACION), 1);
+  return () => exigirLlavesSinRepetir(vistas, (accion as AccionMcp).llaveDeRepetido(objetivoDelEjemplo(accion, segunda), UBICACION), 2);
+}
+
+describe("toda acción declara qué no se repite en un lote, qué hace afuera y el dinero con su moneda", () => {
+  // Falla si una acción devuelve una llave vacía (un lote con el mismo registro dos veces se aprobaría entero) o si el centro
+  // deja de rechazar la llave repetida.
+  it("cada acción del registro nombra el registro que cambia, y un lote que lo repite se rechaza", () => {
+    for (const accion of ACCIONES) {
+      const llaves = (accion as AccionMcp).llaveDeRepetido(objetivoDelEjemplo(accion), UBICACION);
+      expect(llaves.length, accion.clave).toBeGreaterThan(0);
+      expect(dosFilas(accion, {}, {}), accion.clave).toThrow(/Las filas 1 y 2 del lote son del mismo registro/);
+    }
+  });
+
+  // Falla si vuelve H-ACD-2 (la misma llamada suelta colgada de dos deals en un lote) o H-ACM-4 (el mismo comprobante en dos
+  // abonos de un lote), o si el comprobante repetido confirmado a propósito deja de pasar.
+  it("lo que no es el objetivo tampoco se repite: la llamada suelta y el comprobante", () => {
+    const [registrar, asignar] = ["registrar_abono", "asignar_llamada_suelta"].map((clave) => ACCIONES.find((accion) => accion.clave === clave)!);
+    const otroDeal = { deal_id: "00000000-0000-4000-8000-0000000000b1" };
+    expect(dosFilas(asignar, {}, otroDeal)).toThrow(/repiten la llamada/);
+    expect(dosFilas(registrar, {}, otroDeal)).toThrow(/repiten el comprobante/);
+    expect(dosFilas(registrar, { confirmar_comprobante_repetido: true }, { ...otroDeal, confirmar_comprobante_repetido: true })).not.toThrow();
+  });
+
+  // Falla si una acción con efecto fuera del CRM no dice cuál (H-ACD-15, H-ACD-20): la persona confirmaría sin saberlo.
+  it("toda acción con efecto externo dice qué hace afuera", () => {
+    for (const accion of ACCIONES) {
+      if (accion.efectoExterno) expect((accion as AccionMcp).queHaceAfuera?.trim(), accion.clave).toBeTruthy();
+    }
+  });
+
+  // Falla si un monto sin unidad (saldo, comisión) vuelve a salir en antes o después sin su moneda (H-ACM-16), o si preparar_accion
+  // deja de rechazarlo.
+  it("todo monto de antes o después lleva su moneda, y el centro lo nombra con ella", () => {
+    expect(montosSinMoneda({ antes: { saldo: 500 }, despues: { saldo: 0 } })).toEqual(["saldo"]);
+    expect(montosSinMoneda({ antes: { monto: "5", moneda: "COP", valor_vendido_usd: "797.00" }, despues: null })).toEqual([]);
+    const dinero = { saldo: { antes: { valor: 500, moneda: "USD" }, despues: { valor: 0, moneda: "USD" } }, comision: { antes: { valor: 10, moneda: "USD" }, despues: { valor: 10, moneda: "USD" } } };
+    expect(montosSinMoneda({ antes: { saldo: 500 }, despues: { saldo: 0 }, dinero })).toEqual([]);
+    const cambios = cambiosDeDinero(dinero);
+    expect(cambios.map((cambio) => cambio.concepto)).toEqual(["saldo"]);
+    expect(cambios[0].despues).toMatchObject({ valor: 0, moneda: "USD", legible: expect.stringContaining("0") });
+    const fuente = fs.readFileSync(path.join(RAIZ, "lib", "mcp", "herramientas", "acciones.ts"), "utf8");
+    expect(fuente).toContain("montosSinMoneda(revision)");
   });
 });

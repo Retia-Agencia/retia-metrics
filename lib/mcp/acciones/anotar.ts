@@ -9,7 +9,7 @@ import { ensayar } from "./ensayo";
 import { entreComillas, reclamaElDeal, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, LLAVE_DEL_DEAL } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -73,6 +73,7 @@ export const anotarMcp: AccionMcp<typeof argumentos, AnotacionHecha> = {
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: (hecha): CreadoMcp[] => hecha.actividadId ? [{ tipo: "actividad", id: hecha.actividadId }] : [],
   seDeshace: false,
+  llaveDeRepetido: LLAVE_DEL_DEAL,
   lote: EN_LOTE,
   efectoExterno: false,
 };

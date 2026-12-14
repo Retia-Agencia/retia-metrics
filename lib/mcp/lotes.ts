@@ -2,7 +2,7 @@ import { z } from "zod";
 import { cambioDeEtapa } from "@/lib/mcp/acciones/resumen";
 import { ETIQUETA_AL_DESHACER } from "@/lib/deshacer/legible";
 import { ErrorDeApp } from "@/lib/errors";
-import type { LoteDeAccionMcp } from "@/lib/mcp/acciones/tipos";
+import type { LlaveDeRepetidoMcp, LoteDeAccionMcp } from "@/lib/mcp/acciones/tipos";
 import { consultarDatosMcp } from "@/lib/mcp/herramientas/datos";
 import type { ContextoMcp } from "@/lib/mcp/herramientas/tipos";
 
@@ -26,6 +26,28 @@ export function exigirTiempoDePreparacion(inicio: number, revisadas: number): vo
   if (revisadas === 0 || Date.now() - inicio < CORTE_DE_LA_PREPARACION_MS) return;
   const tanda = Math.max(1, Math.floor(revisadas * 0.8));
   throw new ErrorDeApp(`El lote es muy grande para revisarlo de una vez: divídelo en tandas de ${tanda} filas y prepara cada una aparte.`, 400, "lote_lento");
+}
+
+/** Dos filas de un lote que cambian lo mismo: `que` dice qué repiten («la llamada») si no es el objetivo mismo. */
+export function errorDeLoteRepetido(anterior: number, fila: number, que?: string): ErrorDeApp {
+  return new ErrorDeApp(
+    `Las filas ${anterior} y ${fila} del lote son del mismo registro${que ? `: repiten ${que}` : ""}. Cada uno va una sola vez por lote, porque aplicar la primera cambia lo que la vista previa revisó de la segunda. Junta esos cambios en una fila o prepáralos en otro lote.`,
+    400,
+    "lote_repetido",
+  );
+}
+
+/**
+ * Anota las llaves de una fila (`llaveDeRepetido` de la acción) y rechaza el lote si otra fila ya trajo una: `vistas` guarda, por
+ * llave, la fila que la trajo primero. Una fila repite consigo misma sin falla (el deal y su llamada son dos llaves distintas).
+ */
+export function exigirLlavesSinRepetir(vistas: Map<string, number>, llaves: readonly LlaveDeRepetidoMcp[], fila: number): void {
+  for (const { nombre, valor } of llaves) {
+    const clave = `${nombre}\u0000${valor}`;
+    const anterior = vistas.get(clave);
+    if (anterior !== undefined && anterior !== fila) throw errorDeLoteRepetido(anterior, fila, nombre);
+    vistas.set(clave, fila);
+  }
 }
 
 export const filaInvalida = z.object({

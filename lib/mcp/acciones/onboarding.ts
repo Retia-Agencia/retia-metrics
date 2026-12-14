@@ -13,7 +13,7 @@ import { fechaHoraEnBogota } from "@/lib/format";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp, UbicacionDeObjetivoMcp } from "./tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, LLAVE_DEL_DEAL } from "./tipos";
 
 /**
  * Onboarding de un estudiante. El customer success lo marca sin ser dueño del deal, así que estas dos
@@ -95,6 +95,7 @@ function accionDeOnboarding(config: {
     aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo),
     creados: sinCreados,
     seDeshace: false,
+    llaveDeRepetido: LLAVE_DEL_DEAL,
     lote: EN_LOTE,
     efectoExterno: false,
   };

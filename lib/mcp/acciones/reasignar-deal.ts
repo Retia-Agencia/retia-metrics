@@ -9,7 +9,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, LLAVE_DEL_DEAL } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -90,6 +90,7 @@ export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
   ),
   creados: sinCreados,
   seDeshace: true,
+  llaveDeRepetido: LLAVE_DEL_DEAL,
   lote: EN_LOTE,
   efectoExterno: false,
 };

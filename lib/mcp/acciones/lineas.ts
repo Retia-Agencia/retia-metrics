@@ -11,10 +11,11 @@ import {
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
-import { entreComillas, unir } from "./resumen";
+import { dineroEnUsd, entreComillas, unir } from "./resumen";
+import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
 import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { EN_LOTE, EN_LOTE_NOMBRANDO_CADA_FILA } from "./tipos";
+import { EN_LOTE, EN_LOTE_NOMBRANDO_CADA_FILA, llave } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 
 /**
@@ -62,19 +63,24 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
     puede: (contexto) => abreOperacionMcp(contexto),
     objetivos: definicion.objetivos,
     async revisar(db, actor, objetivo) {
-      const [deal, antes, catalogos] = await Promise.all([
+      const [deal, antes, dineroAntes, catalogos] = await Promise.all([
         estadoParaAccionDeal(db, objetivo.id),
         estadoDeLineas(db, objetivo.id),
+        dineroDelDeal(db, objetivo.id),
         nombresDeCatalogosParaAccion(db, objetivo.id, { skus: [objetivo.skuId as string | undefined], lineas: [objetivo.lineaId as string | undefined] }),
       ]);
       const lineaDeAntes = (id: unknown) => antes?.lineas.find((linea) => linea.id === id);
       const prueba = await ensayar(db, async (tx) => {
         await definicion.ejecutar(tx, actor, objetivo);
-        return estadoDeLineas(tx, objetivo.id);
+        return { lineas: await estadoDeLineas(tx, objetivo.id), dinero: await dineroDelDeal(tx, objetivo.id) };
       });
       return {
         antes: deal && antes ? { ...antes, pendiente: deal.pendiente } : null,
-        despues: prueba.ok ? prueba.resultado : null,
+        despues: prueba.ok ? prueba.resultado.lineas : null,
+        dinero: {
+          valor_vendido: { antes: dineroEnUsd(antes?.valor_vendido_usd), despues: dineroEnUsd(prueba.ok ? prueba.resultado.lineas?.valor_vendido_usd : null) },
+          ...cambioDeDineroDelDeal(dineroAntes, prueba.ok ? prueba.resultado.dinero : null),
+        },
         sePuedeAplicar: prueba.ok,
         razon: prueba.ok ? null : prueba.razon,
         detalle: {
@@ -92,6 +98,7 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
     creados: definicion.creados,
     eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "deal_lineas" && evento.anulacion != null),
     seDeshace: definicion.seDeshace ?? false,
+    llaveDeRepetido: (objetivo) => [llave("el deal", objetivo.id), ...(objetivo.lineaId ? [llave("la línea", objetivo.lineaId)] : [])],
     lote: definicion.lote,
     efectoExterno: false,
   };

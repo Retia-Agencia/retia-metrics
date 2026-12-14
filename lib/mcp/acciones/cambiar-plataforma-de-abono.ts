@@ -12,7 +12,7 @@ import { ensayar } from "./ensayo";
 import { delAbono, entreComillas, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { EN_LOTE } from "./tipos";
+import { EN_LOTE, llaveDelDealY } from "./tipos";
 import { trabajaLeadsEnMcp } from "./capacidad";
 
 const argumentos = z.object({
@@ -105,6 +105,7 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelDealY("el abono", "abonoId"),
   lote: EN_LOTE,
   efectoExterno: false,
 };

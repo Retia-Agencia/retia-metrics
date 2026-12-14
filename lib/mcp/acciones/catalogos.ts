@@ -26,7 +26,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados, type CreadoMcp } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA } from "./tipos";
+import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
 
 /**
  * Valores de los catálogos globales: agregar, renombrar, cambiar una propiedad, desactivar, reactivar y borrar
@@ -161,6 +161,7 @@ export const agregarValorDeCatalogoMcp: AccionMcp<typeof argumentosAgregar, Awai
   aplicar: (db, actor, objetivo) => ejecutarAgregar(db, actor, objetivo as ObjetivoAgregar),
   creados: (fila): CreadoMcp[] => [{ tipo: "valor_de_catalogo", id: fila.id }],
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
@@ -213,6 +214,7 @@ export const renombrarValorDeCatalogoMcp: AccionMcp<typeof argumentosRenombrar, 
   aplicar: (db, actor, objetivo) => ejecutarRenombrar(db, actor, objetivo as ObjetivoRenombrar),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
@@ -280,6 +282,7 @@ export const cambiarPropiedadDeValorDeCatalogoMcp: AccionMcp<typeof argumentosPr
   aplicar: (db, actor, objetivo) => ejecutarPropiedad(db, actor, objetivo as ObjetivoPropiedad),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
@@ -333,6 +336,7 @@ function accionSobreValor(opciones: {
     aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as ObjetivoCatalogo),
     creados: sinCreados,
     seDeshace: false,
+    llaveDeRepetido: llaveDelObjetivo("el programa"),
     lote: SIN_LOTE_POR_PROGRAMA,
     efectoExterno: false,
   };

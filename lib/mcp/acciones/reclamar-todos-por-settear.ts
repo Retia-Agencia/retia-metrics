@@ -7,7 +7,7 @@ import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA } from "./tipos";
+import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
 import { trabajaLeadsEnMcp } from "./capacidad";
 
 /** Cuántos deals se nombran en la vista previa; el total siempre se dice completo. */
@@ -59,6 +59,7 @@ export const reclamarTodosPorSettearMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => reclamarDealsPorSettear(db, actor, objetivo.id, { origen: "mcp" }),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
 };
