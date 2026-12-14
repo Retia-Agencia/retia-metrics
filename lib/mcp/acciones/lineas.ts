@@ -145,7 +145,7 @@ const argumentosEditarValor = z.object({
 export const editarValorLineaMcp = accionDeLinea({
   clave: "editar_valor_linea",
   titulo: "Editar el valor vendido de una línea",
-  cuandoUsarla: "Cuando el valor vendido de un SKU del deal se pactó distinto al precio de lista. No sirve con una línea anulada. El valor tiene que ser mayor que cero: una venta sin cobro es una cortesía (marcar_cortesia). Si el valor queda por debajo de lo ya abonado deja un sobrepago: la vista previa lo nombra y confirmar_sobrepago: true lo acepta.",
+  cuandoUsarla: "Cuando el valor vendido de un SKU del deal se pactó distinto al precio de lista. No sirve con una línea anulada. El valor tiene que ser mayor que cero: una venta sin cobro es una cortesía: usa marcar_cortesia. Si el valor queda por debajo de lo ya abonado deja un sobrepago: la vista previa lo nombra y confirmar_sobrepago: true lo acepta.",
   argumentos: argumentosEditarValor,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, valor_vendido_usd: 697 },
   lote: EN_LOTE,

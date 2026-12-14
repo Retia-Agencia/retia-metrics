@@ -179,6 +179,16 @@ export async function programaPorId(db: Db, id: string): Promise<ProgramaVistaCa
   });
 }
 
+/** Las herramientas aceptan el programa por nombre: dos con el mismo nombre lo vuelven ambiguo. */
+async function exigirNombreLibre(db: Db, nombre: string, exceptoId?: string) {
+  const [repetido] = await db.select({ id: programs.id }).from(programs)
+    .where(and(
+      sql`lower(${programs.nombre}) = lower(${nombre})`,
+      exceptoId ? ne(programs.id, exceptoId) : undefined,
+    )).limit(1);
+  if (repetido) throw new ErrorDeApp("Ya existe otro programa con ese nombre.", 409);
+}
+
 /**
  * Crea un programa. La entrada se valida con el esquema compartido.
  *
@@ -194,6 +204,7 @@ export async function crearPrograma(
 ): Promise<ProgramaVistaCatalogo> {
   return normalizando(async () => {
     const datos = esquemaPrograma.parse(input);
+    await exigirNombreLibre(db, datos.nombre);
     const id = crypto.randomUUID();
     try {
       await ejecutarJuntas(db, (tx) => [
@@ -245,10 +256,7 @@ export async function editarPrograma(
         400,
       );
     }
-    // Las herramientas aceptan el programa por nombre: dos con el mismo nombre lo vuelven ambiguo.
-    const [repetido] = await db.select({ id: programs.id }).from(programs)
-      .where(and(ne(programs.id, objetivoId), sql`lower(${programs.nombre}) = lower(${datos.nombre})`)).limit(1);
-    if (repetido) throw new ErrorDeApp("Ya existe otro programa con ese nombre.", 409);
+    await exigirNombreLibre(db, datos.nombre, objetivoId);
     // Editar un programa ACTIVO que hoy no tiene fuente principal (dos de produccion
     // estaban asi el 6-oct) no se rompe: la reja solo aplica al ACTIVAR, no a editar los
     // datos de una fila que ya estaba activa.

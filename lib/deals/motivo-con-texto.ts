@@ -15,18 +15,13 @@ export async function mensajeDeMotivoFueraDeLista(db: Db, tipo: TipoMotivo): Pro
   return `El motivo no existe, está inactivo o pertenece a otra lista. Motivos válidos: ${lista}.`;
 }
 
-async function motivoDeLaLista(db: Db, motivoId: string, tipo: TipoMotivo) {
+export async function motivoDeLaLista(db: Db, motivoId: string, tipo: TipoMotivo) {
   const [motivo] = await db
     .select({ pideTexto: motivos.pideTexto })
     .from(motivos)
     .where(and(eq(motivos.id, motivoId), eq(motivos.tipo, tipo), eq(motivos.activo, true)));
   if (!motivo) throw new ErrorDeApp(await mensajeDeMotivoFueraDeLista(db, tipo), 422);
   return motivo;
-}
-
-/** El motivo tiene que existir, estar activo y ser de la lista que el movimiento pide. */
-export async function exigirMotivoDeLaLista(db: Db, motivoId: string, tipo: TipoMotivo): Promise<void> {
-  await motivoDeLaLista(db, motivoId, tipo);
 }
 
 /**

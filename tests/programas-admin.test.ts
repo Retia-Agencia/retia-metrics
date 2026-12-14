@@ -220,7 +220,7 @@ describe("la reja de activación (ADR 0057 y 0068)", () => {
   });
 
   it("la principal de OTRO programa no cuenta", async () => {
-    const otro = await crearPrograma(db, gerenteId, { ...programaValido, slug: "otro" });
+    const otro = await crearPrograma(db, gerenteId, { ...programaValido, nombre: "Otro programa", slug: "otro" });
     await darFuentePrincipal(db, gerenteId, otro.id);
     const creado = await crearPrograma(db, gerenteId, programaValido);
     await conectarCalendlyCompleto(db, gerenteId, creado.id, "tok");
@@ -353,6 +353,16 @@ describe("editar programa", () => {
     expect((error as ErrorDeApp).status).toBe(409);
     const [enBase] = await db.select().from(programs).where(eq(programs.id, otro.id));
     expect(enBase.nombre).toBe("Otro programa");
+  });
+
+  // Falla si crear acepta el nombre de un programa existente, aunque cambien las mayúsculas.
+  it("crear con un nombre ya usado, sin distinguir mayúsculas, es 409 y no crea la fila", async () => {
+    await crearPrograma(db, gerenteId, programaValido);
+    const error = await crearPrograma(db, gerenteId, {
+      ...programaValido, nombre: programaValido.nombre.toUpperCase(), slug: "otro-slug",
+    }).catch((e) => e);
+    expect((error as ErrorDeApp).status).toBe(409);
+    expect(await db.select().from(programs).where(eq(programs.slug, "otro-slug"))).toHaveLength(0);
   });
 
   it("un id que no es uuid es un 400", async () => {

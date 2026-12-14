@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { esquemaDiaDeCalendario } from "@/lib/rangos";
-import { exigirMotivoDeLaLista, exigirTextoDelMotivo } from "@/lib/deals/motivo-con-texto";
+import { motivoDeLaLista, exigirTextoDelMotivo } from "@/lib/deals/motivo-con-texto";
 import { calls, deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -925,7 +925,7 @@ export async function marcarFallidaSinCalendly(
 
     const escrito = await (db as unknown as Transaccion).transaction(async (db) => {
       const { call, deal } = await llamadaVigenteDeDealCompletable(db, callId, actor);
-      if (motivoId) await exigirMotivoDeLaLista(db, motivoId, "reagenda");
+      if (motivoId) await motivoDeLaLista(db, motivoId, "reagenda");
 
       // El resultado se escribe ANTES de mover: `llamada_fallida` mira la última llamada
       // vigente del deal, así que el motor tiene que verlo ya escrito. Ambos van en la

@@ -42,7 +42,7 @@ async function skuConCupoDeCohorte(tx: Db, programId: string, cohortId: string) 
 function exigirValorDeVenta(valor: number) {
   if (!Number.isFinite(valor) || valor < 0) throw new ErrorDeApp("El valor vendido de la línea no es válido.", 422);
   if (valor === 0) {
-    throw new ErrorDeApp("Una venta no puede valer cero. Si no se cobra, márcala como cortesía (marcar_cortesia).", 422);
+    throw new ErrorDeApp("Una venta no puede valer cero. Si no se cobra, márcala como cortesía con «Marcar como cortesía».", 422);
   }
 }
 
@@ -145,10 +145,14 @@ export async function insertarLinea(tx: Db, entrada: EntradaAsignar) {
   ));
   if (!sku) throw new ErrorDeApp("El SKU no existe, está inactivo o pertenece a otro programa.", 409);
   const valor = entrada.valorVendidoUsd ?? Number(sku.precioListaUsd);
-  if (entrada.valorVendidoUsd !== undefined) exigirValorDeVenta(valor);
+  // «Sin clasificar» es el comodín del cobro de pasarela, que nunca se rechaza: puede repetirse y heredar precio 0.
+  const comodin = sku.slug === "sin_clasificar";
+  if (!comodin || entrada.valorVendidoUsd !== undefined) exigirValorDeVenta(valor);
   else if (!Number.isFinite(valor) || valor < 0) throw new ErrorDeApp("El valor vendido de la línea no es válido.", 422);
-  // «Sin clasificar» es el comodín del cobro de pasarela, que nunca se rechaza: puede repetirse.
-  if (sku.slug !== "sin_clasificar") {
+  if (!comodin) {
+    // Sin este bloqueo, dos asignaciones a la vez pasan la revisión y duplican la línea.
+    await tx.select({ id: deals.id }).from(deals)
+      .where(and(eq(deals.id, entrada.deal.id), incluyendoAnulados(deals))).for("no key update");
     const [repetida] = await tx.select({ id: dealLineas.id }).from(dealLineas)
       .where(and(eq(dealLineas.dealId, entrada.deal.id), eq(dealLineas.skuId, sku.id), vigente(dealLineas))).limit(1);
     if (repetida) {

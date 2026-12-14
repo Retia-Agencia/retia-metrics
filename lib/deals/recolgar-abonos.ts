@@ -66,8 +66,10 @@ export async function recolgarAbonos(db: Db, opciones: OpcionesDeRecolgado = {})
   const actorId = opciones.actorId;
   await (db as unknown as Transaccion).transaction(async (tx) => {
     const tocados = new Set<string>();
+    // Dos abonos sin clasificar del mismo deal van a la misma línea: asignar el SKU dos veces lo rechaza la regla del mismo SKU.
+    const destinoPorDeal = new Map<string, string>();
     for (const movimiento of plan.filter((fila) => fila.mover)) {
-      let destinoId = movimiento.a;
+      let destinoId = movimiento.a ?? destinoPorDeal.get(movimiento.deal) ?? null;
       if (!destinoId) {
         const origen = candidatos.find((fila) => fila.abonoId === movimiento.abono)!;
         const sku = skuDestino.find((fila) => fila.programId === origen.programId);
@@ -77,6 +79,7 @@ export async function recolgarAbonos(db: Db, opciones: OpcionesDeRecolgado = {})
           deal, skuId: sku.id, actorId, etiqueta: sku.codigo,
         })).id;
         movimiento.a = destinoId;
+        destinoPorDeal.set(movimiento.deal, destinoId);
       }
       await editarConRastro(
         { db: tx, tabla: abonos, nombreTabla: "abonos", actorId, etiqueta: movimiento.abono, origen: "app" },

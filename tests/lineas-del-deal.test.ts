@@ -689,10 +689,38 @@ describe("reglas de escritura de líneas (558)", () => {
   // Falla si una venta a valor 0 entra por asignar o por editar: sin cobro es cortesía.
   it("el valor cero se rechaza al asignar y al editar, y apunta a la cortesía", async () => {
     const { deal } = await crearDeal();
-    await expect(asignar(deal, virtual1, 0)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("marcar_cortesia") });
+    await expect(asignar(deal, virtual1, 0)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("cortesía") });
     const linea = await asignar(deal, virtual1, 90);
     await expect(db.transaction((tx) => editarValorDeLinea(tx as Db, {
       deal, lineaId: linea.id, valorVendidoUsd: 0, ...contexto(),
-    }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining("marcar_cortesia") });
+    }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining("cortesía") });
+  });
+
+  // Falla si un SKU con precio de lista 0 vende a valor 0 al asignarlo sin valor.
+  it("asignar sin valor un SKU con precio 0 se rechaza y apunta a la cortesía", async () => {
+    const { deal } = await crearDeal();
+    const [gratis] = await db.insert(skus).values({
+      programId, nombre: "Gratis", slug: "gratis", cohortId, codigo: "lineas_376_gratis_c1", precioListaUsd: "0",
+    }).returning();
+    await expect(asignar(deal, gratis.id)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("cortesía") });
+  });
+
+  // Falla si reclasificar un cobro «Sin clasificar» a un SKU que el deal ya tiene da el error del SKU repetido
+  // en vez de pasar los abonos a esa línea.
+  it("reclasificar una línea sin clasificar a un SKU ya vigente pasa los abonos a esa línea", async () => {
+    const { deal, correo } = await crearDeal();
+    const propia = await asignar(deal, virtual1, 90);
+    const comodin = await lineaSinClasificar(deal, 40);
+    const cobro = await pago(deal.id, "40", comodin.id);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    const { linea } = await db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal: actual, lineaId: comodin.id, skuId: virtual1, motivo: "Era el programa",
+      abonos: "pasar", actorId: closerId, etiqueta: correo,
+    }));
+
+    expect(linea.id).toBe(propia.id);
+    expect((await db.select().from(abonos).where(eq(abonos.id, cobro.abonoId)))[0]).toMatchObject({ lineaId: propia.id, anuladoEn: null });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, comodin.id)))[0].anuladaEn).not.toBeNull();
   });
 });

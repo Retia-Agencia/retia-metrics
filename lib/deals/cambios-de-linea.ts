@@ -56,7 +56,7 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
   const datos = validacion.data;
   const vieja = await lineaVigente(tx, entrada.deal.id, datos.lineaId);
   if (datos.skuId === vieja.skuId) throw new ErrorDeApp("La línea ya tiene ese SKU.", 422);
-  const [origen] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo })
+  const [origen] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo, slug: skus.slug })
     .from(skus)
     .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
     .where(eq(skus.id, vieja.skuId));
@@ -64,7 +64,13 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
 
   // Sin reajuste intermedio: con la vieja y la nueva vigentes a la vez, el tope sería el inicio más temprano de
   // las dos y podría bajar una fecha que el SKU nuevo sí admite. Se reajusta una vez, al final.
-  const nueva = await insertarLinea(tx, { ...entrada, skuId: datos.skuId });
+  // Reclasificar un cobro «Sin clasificar» a un SKU que el deal ya tiene: los abonos pasan a esa línea, sin crear otra.
+  const [existente] = origen.slug === "sin_clasificar"
+    ? await tx.select().from(dealLineas).where(and(
+      eq(dealLineas.dealId, entrada.deal.id), eq(dealLineas.skuId, datos.skuId), vigente(dealLineas),
+    )).limit(1)
+    : [];
+  const nueva = existente ?? await insertarLinea(tx, { ...entrada, skuId: datos.skuId });
   const [destino] = await tx.select({ codigo: skus.codigo, ciclo: cohorts.codigo })
     .from(skus)
     .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
