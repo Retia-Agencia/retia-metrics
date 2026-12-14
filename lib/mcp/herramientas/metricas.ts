@@ -20,6 +20,7 @@ import type { Herramienta } from "./tipos";
 import { campoPrograma, programaVisible } from "./programa";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeSeccionHub } from "@/lib/mcp/enlaces";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
+import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
 import { nombreCorto, nombreLargo, TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
 import { aSalidaDeResumen, salidaDeResumen } from "@/lib/mcp/salidas/resumen";
 import { salidaDeConsultaDeMetrica } from "@/lib/mcp/salidas/metrica";
@@ -219,7 +220,8 @@ const entradaMetrica = z.object({
   programa: campoPrograma,
   metrica: z.enum(METRICAS_DE_LISTA),
   ...camposDePeriodoMcp,
-  pagina: z.number().int().min(1).max(1_000_000).default(1),
+  pagina: campoDePagina,
+  tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA),
   cohorte: z.string().min(1).max(2_000).optional()
     .describe("Nombre o id de una o varias cohortes separadas por coma, o «todas». Sin pedirla tampoco filtra; la diferencia es que con «todas» el periodo `desde_el_inicio` es la historia completa del programa."),
   ...camposDeFiltrosDeLista,
@@ -237,7 +239,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
   nombre: "consultar_metrica",
   titulo: "Consultar una métrica",
   descripcion:
-    "Úsala cuando necesites explicar una métrica del Hub, filtrarla o abrir sus filas. Devuelve su total, desgloses por responsable, etapa y antigüedad, y hasta 50 filas de la página pedida. " +
+    "Úsala cuando necesites explicar una métrica del Hub, filtrarla o abrir sus filas. Devuelve su total, desgloses por responsable, etapa y antigüedad, y 50 filas por página (tamano_de_pagina cambia cuántas). " +
     "Programa y periodo son obligatorios; las fechas son días de Bogotá. La cohorte acepta nombre o id, una o varias separadas por coma (C3, C4); sin pedirla son todas. Admite los mismos filtros semánticos de las listas del Hub: origen " +
     "(fuente, medio, categoría, área, canal y campaña), escalera de conversión y jerarquía de pauta; cada filtro solo existe para las métricas donde tiene sentido. " +
     "El filtro closer acepta el nombre del closer o el código de su desglose, y falla en las métricas que no se atribuyen a un closer (registros, leads, deals creados, agendas creadas y los embudos de deals); un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
@@ -324,12 +326,13 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       idMeta: entrada.id,
       paso: entrada.paso,
       pagina: entrada.pagina,
+      tamanoDePagina: entrada.tamano_de_pagina,
     }, contexto.db);
     // `vistaDeLista` solo devuelve null con un código de closer que no existe en el programa.
     if (!vista) throw new ErrorDeApp("Ese código de closer no existe en el programa: usa el que devuelve el desglose por responsable de esta métrica, sin closer.", 422, "closer");
     const lista = proyectarListaSegunRol(vista.lista, { rol: contexto.rol, metrica: entrada.metrica, esListaDePauta, esListaDeOrigen });
     const desgloses = desglosesDelResumen(lista.grupos, nombreDeEtapa);
-    const haySiguiente = entrada.pagina * TAMANO_PAGINA < lista.subtotal.cantidad;
+    const { haySiguiente } = cortarPagina(entrada.pagina, entrada.tamano_de_pagina, lista.subtotal.cantidad);
     const montosDeLaLista = lista.subtotal.caja.map((valor) => monto(valor.total, valor.moneda));
     const filas = lista.filas.map((fila) => {
       const enlace = fila.dealId

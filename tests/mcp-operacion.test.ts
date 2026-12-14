@@ -117,7 +117,7 @@ function contexto(userId: string, rol: ContextoMcp["rol"]): ContextoMcp {
 
 describe("herramientas MCP de operación", () => {
   it("buscar_leads conserva filtros y paginación de la función de la página", async () => {
-    const entrada = { programa: "operacion-a", q: "ana", deal: "con" as const, pagina: 1 };
+    const entrada = { programa: "operacion-a", tamano_de_pagina: 50, q: "ana", deal: "con" as const, pagina: 1 };
     const directo = await leadsDelPrograma(db, programaA, { ...filtrosDeLeads(entrada, 0).filtro, porPagina: 50 });
     const salida = await ejecutarHerramienta(buscarLeadsMcp, contexto(gerenteId, "gerente"), entrada);
     const filas = salida.estructurado.filas as { id_de_la_persona: string; enlace_de_la_persona: string }[];
@@ -140,7 +140,7 @@ describe("herramientas MCP de operación", () => {
 
   it("un closer no puede forjar un programa fuera de sus membresías", async () => {
     await expect(ejecutarHerramienta(buscarLeadsMcp, contexto(closerId, "closer"), {
-      programa: "operacion-b", q: "ana", pagina: 1,
+      programa: "operacion-b", tamano_de_pagina: 50, q: "ana", pagina: 1,
     })).rejects.toThrow("No existe ese programa");
   });
 

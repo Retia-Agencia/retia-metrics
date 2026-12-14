@@ -14,7 +14,8 @@ import { SIN_PROGRAMA, pestanaValida } from "@/lib/media/pestanas";
 
 type Busqueda = Record<string, string | undefined>;
 
-export async function cargarDatosDeMedia(db: Db, entrada: { userId: string; rol: Rol; pedido: Busqueda; hoy: string }) {
+/** `porPagina` lo pide `contenido_de_media` del MCP; la pantalla usa el de la lista (`PIEZAS_POR_PAGINA`). */
+export async function cargarDatosDeMedia(db: Db, entrada: { userId: string; rol: Rol; pedido: Busqueda; hoy: string; porPagina?: number }) {
   const actor = { id: entrada.userId, rol: entrada.rol };
   const tab = pestanaValida(entrada.pedido.tab);
   const visibles = await programasVisibles(entrada.userId, entrada.rol, db);
@@ -46,7 +47,7 @@ export async function cargarDatosDeMedia(db: Db, entrada: { userId: string; rol:
     return nuevo;
   }
   const filtro = filtroDePiezasDesdeUrl(entrada.pedido);
-  const { filas, total, paginas, pagina } = await piezasDeMedia(db, lista.map((creador) => creador.id), filtro, entrada.hoy, Number.parseInt(entrada.pedido.pagina ?? "1", 10) || 1);
+  const { filas, total, paginas, pagina } = await piezasDeMedia(db, lista.map((creador) => creador.id), filtro, entrada.hoy, Number.parseInt(entrada.pedido.pagina ?? "1", 10) || 1, entrada.porPagina);
   const creadorDe = new Map(lista.map((creador) => [creador.id, creador]));
   const vistas: PiezaVista[] = await Promise.all(filas.map(async (pieza) => {
     const creador = creadorDe.get(pieza.creadorId);

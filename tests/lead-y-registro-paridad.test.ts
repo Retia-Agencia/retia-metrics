@@ -50,7 +50,7 @@ describe("lead: el Hub y el MCP cuentan lo mismo", () => {
     expect(vista.leads.leads).toBe(esperado);
 
     const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(), {
-      programa: slug, metrica: "leads", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1,
+      programa: slug, metrica: "leads", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50,
     });
     expect((salida.estructurado.resumen as { total: number }).total).toBe(esperado);
   });

@@ -144,17 +144,17 @@ describe("MCP por rol y alcance", () => {
       tipoId: tipo.id, red: "instagram", permanente: true,
     })));
     const gerente = actores.find((item) => item.rol === "gerente" && !item.limitado)!;
-    const { estructurado } = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", pagina: 1 });
+    const { estructurado } = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", pagina: 1, tamano_de_pagina: 15 });
     const salida = contenidoDeMediaMcp.salida.parse(estructurado) as { piezas: Array<{ nombre: string }>; creadores: Array<{ nombre: string }> };
     expect(salida.piezas.map((pieza) => pieza.nombre)).toEqual(["Pieza Creadora A"]);
     expect(salida.creadores.map((creador) => creador.nombre)).toEqual(["Creadora A"]);
     // Un creador de otro programa no filtra a «todo» en silencio: falla, y sus opciones no lo nombran.
-    const ajeno = ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "Creadora B", pagina: 1 });
+    const ajeno = ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "Creadora B", pagina: 1, tamano_de_pagina: 15 });
     await expect(ajeno).rejects.toMatchObject({ status: 422, message: expect.stringMatching(/Opciones: Creadora A: \S+\.$/) });
-    const porNombre = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "creadóra a", tipo: "reel de prueba", pagina: 1 });
+    const porNombre = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "creadóra a", tipo: "reel de prueba", pagina: 1, tamano_de_pagina: 15 });
     expect(porNombre.estructurado.total).toBe(1);
     // Una página pasada del final no devuelve la página 1 con otro número: vuelve vacía y dice cuál es la última.
-    const pasada = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", pagina: 99 });
+    const pasada = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", pagina: 99, tamano_de_pagina: 15 });
     expect(pasada.estructurado).toMatchObject({ pagina: 99, piezas: [], hay_otra_pagina: false });
     expect(pasada.texto).toContain("No hay página 99");
   });

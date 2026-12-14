@@ -82,6 +82,7 @@ export async function piezasDeMedia(
   filtro: FiltroDePiezas,
   hoy: string,
   pagina: number,
+  porPagina: number = PIEZAS_POR_PAGINA,
 ) {
   if (creadorIds.length === 0) return { filas: [], total: 0, paginas: 1, pagina: 1 };
   // El predicado de vigencia va en CADA cadena, no izado: el guardian del ADR 0026 lee cadena por cadena.
@@ -98,7 +99,7 @@ export async function piezasDeMedia(
     .innerJoin(creadores, eq(creadores.id, piezas.creadorId))
     .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
     .where(and(vigente(piezas), ...condiciones));
-  const paginas = Math.max(1, Math.ceil(total / PIEZAS_POR_PAGINA));
+  const paginas = Math.max(1, Math.ceil(total / porPagina));
   const actual = Math.min(Math.max(1, pagina), paginas);
   const filas = await db
     .select({ pieza: piezas })
@@ -107,7 +108,7 @@ export async function piezasDeMedia(
     .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
     .where(and(vigente(piezas), ...condiciones))
     .orderBy(...ordenSql(filtro.orden))
-    .limit(PIEZAS_POR_PAGINA)
-    .offset((actual - 1) * PIEZAS_POR_PAGINA);
+    .limit(porPagina)
+    .offset((actual - 1) * porPagina);
   return { filas: filas.map((f) => f.pieza), total, paginas, pagina: actual };
 }

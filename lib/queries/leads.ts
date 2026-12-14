@@ -48,6 +48,8 @@ export interface FiltroLeads {
 }
 
 export const LEADS_POR_PAGINA = 100;
+/** El tope de `porPagina`: la pantalla usa `LEADS_POR_PAGINA`; `buscar_leads` del MCP pide hasta 200. */
+const MAXIMO_DE_LEADS_POR_PAGINA = 200;
 export const ORDENES_DE_LEADS = ["actividad", "creado", "nombre"] as const;
 export const SENTIDOS_DE_ORDEN_DE_LEADS = ["asc", "desc"] as const;
 type OrdenDeLeads = (typeof ORDENES_DE_LEADS)[number];
@@ -163,7 +165,7 @@ export async function leadsDelPrograma(
 
   const [{ total }] = await db.select({ total: count() }).from(leads).where(donde);
   const pagina = Math.max(0, filtro.pagina ?? 0);
-  const porPagina = Math.max(1, Math.min(LEADS_POR_PAGINA, filtro.porPagina ?? LEADS_POR_PAGINA));
+  const porPagina = Math.max(1, Math.min(MAXIMO_DE_LEADS_POR_PAGINA, filtro.porPagina ?? LEADS_POR_PAGINA));
   const orden = filtro.orden ?? { campo: "actividad", sentido: "desc" };
   const columnaDeOrden = orden.campo === "actividad"
     ? fechaDeActividad
