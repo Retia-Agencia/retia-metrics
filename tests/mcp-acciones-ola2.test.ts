@@ -583,7 +583,6 @@ describe("acciones MCP ola 2", () => {
         fecha: "2026-11-13",
         monto: "1",
         moneda: "USD",
-        nota: "Abono concurrente desde la app",
         plataformaId,
         comprobanteUrl: "https://example.test/app",
       }, { origen: "app" });

@@ -560,6 +560,20 @@ describe("anularAbono: la etapa se recalcula", () => {
     const r = await anularAbono(db, { userId: gerente, rol: "gerente", operaComoCloser: false }, { abonoId: a.id, motivo: "Devuelto" });
     expect(r).toMatchObject({ etapa: "cierre_perdido", movioElDeal: false });
   });
+
+  // Falla si anular un abono de un deal en A futuro o perdido, con otro abono vigente, intenta devolverlo a Ganado
+  // Pago Parcial: no hay flecha desde ahí y la anulación responde 422 (ticket 552, punto 9).
+  it.each(["a_futuro", "cierre_perdido"] as const)("en %s con otro abono vigente, anular no mueve la etapa", async (etapa) => {
+    const dealId = await nuevoDeal("atendido");
+    const a1 = await registrarAbono(db, comoCloser(), abono(dealId, "300"));
+    await registrarAbono(db, comoCloser(), abono(dealId, "200"));
+    await db.update(deals).set({ etapa }).where(eq(deals.id, dealId));
+
+    const r = await anularAbono(db, comoCloser(), { abonoId: a1.abonoId, motivo: "Error de tecleo" });
+
+    expect(r).toMatchObject({ etapa, movioElDeal: false });
+    expect((await saldosDeDeals(db, [dealId])).get(dealId)).toMatchObject({ abonado: 200 });
+  });
 });
 
 describe("comprobante posterior", () => {

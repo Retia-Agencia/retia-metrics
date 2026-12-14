@@ -436,7 +436,7 @@ export async function historiaDeDeals(
 
   const [llamadasFilas, abonosFilas, historialFilas] = await Promise.all([
     db.select().from(calls).where(and(inArray(calls.dealId, idsValidos), eq(calls.programId, programId), incluyendoAnulados(calls))),
-    db.select().from(abonos).where(and(inArray(abonos.dealId, idsValidos), eq(abonos.programId, programId), incluyendoAnulados(abonos))).orderBy(desc(abonos.fecha), desc(abonos.createdAt)),
+    db.select().from(abonos).where(and(inArray(abonos.dealId, idsValidos), eq(abonos.programId, programId), incluyendoAnulados(abonos))).orderBy(desc(abonos.fecha), desc(abonos.createdAt), desc(abonos.id)),
     // origen explícito: la ficha y ficha_de_deal dicen por qué puerta entró el movimiento
     db.select({
       ...getTableColumns(dealEtapaHistorial),

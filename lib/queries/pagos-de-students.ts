@@ -109,7 +109,7 @@ export async function pagosDeStudents(
           incluyendoAnulados(abonos),
         ),
       )
-      .orderBy(desc(abonos.fecha), desc(abonos.createdAt)),
+      .orderBy(desc(abonos.fecha), desc(abonos.createdAt), desc(abonos.id)),
   ]);
 
   const idsDePlataformas = abonosFilas.flatMap((a) => (a.plataformaId ? [a.plataformaId] : []));

@@ -116,6 +116,7 @@ function traeElCorreo(respuestas: unknown, correo: string): boolean {
 
 export interface CorreoSeparado {
   leadNuevoId: string;
+  dealNuevoId: string;
   enviosMovidos: number;
 }
 
@@ -205,7 +206,7 @@ export async function separarCorreo(
       ]);
 
       await recalcularResumen(tx, [lead.id, leadNuevoId], new Set([leadNuevoId]), actor.id);
-      await abrirDeal(tx, {
+      const dealNuevoId = await abrirDeal(tx, {
         leadId: leadNuevoId,
         programId: contacto.programId,
         etapa: etapaDeEntrada(hechosDeEntradaDelEnvio(envioDeOrigen)),
@@ -213,7 +214,7 @@ export async function separarCorreo(
         submissionOrigenId,
         origen,
       });
-      return { leadNuevoId, enviosMovidos: aMover.length };
+      return { leadNuevoId, dealNuevoId, enviosMovidos: aMover.length };
     });
   });
 }

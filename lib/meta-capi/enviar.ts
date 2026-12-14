@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { deals, eventosMeta, leads, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { credencialesMetaCapi } from "@/lib/integraciones";
 import { columnasUtmDelEnvio, utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
-import { incluyendoAnulados } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { payloadDelEvento } from "./payload";
 
 const HORA = 60 * 60 * 1000;
@@ -35,7 +35,12 @@ async function pendientes(db: Db, ahora: Date) {
     .innerJoin(leads, eq(leads.id, deals.leadId))
     .where(and(
       incluyendoAnulados(deals),
-      inArray(eventosMeta.estado, ["pendiente", "fallido"]),
+      or(
+        inArray(eventosMeta.estado, ["pendiente", "fallido"]),
+        // ADR 0097 punto 3 decide al enviar: un deal anulado que se recuperó mientras Meta aún acepta el evento sí sale.
+        and(eq(eventosMeta.estado, "omitido"), eq(eventosMeta.razon, "anulado"), vigente(deals),
+          gte(eventosMeta.eventTime, new Date(ahora.getTime() - LIMITE_META))),
+      ),
       or(isNull(eventosMeta.proximoIntentoEn), lte(eventosMeta.proximoIntentoEn, ahora)),
     ))
     .orderBy(asc(eventosMeta.eventTime));
@@ -150,7 +155,7 @@ export async function enviarEventosPendientes(db: Db, f: typeof fetch, ahora: Da
       }
       if (respuesta?.ok) {
         await db.update(eventosMeta).set({
-          estado: "enviado", enviadoEn: ahora, proximoIntentoEn: null, ultimoError: null, updatedAt: ahora,
+          estado: "enviado", razon: null, enviadoEn: ahora, proximoIntentoEn: null, ultimoError: null, updatedAt: ahora,
         }).where(inArray(eventosMeta.id, lote.map((fila) => fila.evento.id)));
         for (const fila of lote) {
           await db.update(eventosMeta).set({ llevoFbc: Boolean(fila.fbc) }).where(eq(eventosMeta.id, fila.evento.id));
@@ -164,6 +169,7 @@ export async function enviarEventosPendientes(db: Db, f: typeof fetch, ahora: Da
           const demora = Math.min(6 * HORA, 5 * 60 * 1000 * 2 ** (intentos - 1));
           await db.update(eventosMeta).set({
             estado: "fallido",
+            razon: null,
             intentos,
             ultimoError: error,
             proximoIntentoEn: new Date(ahora.getTime() + demora),

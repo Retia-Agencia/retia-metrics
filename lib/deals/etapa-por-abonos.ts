@@ -14,7 +14,8 @@ export async function recalcularEtapaTrasAnularAbono(
   deal: FilaDeal,
   { origen = "app", reversionId }: Pick<Actor, "origen" | "reversionId"> = {},
 ): Promise<EtapaDeal> {
-  if (deal.anuladoEn || deal.etapa === "cierre_perdido") return deal.etapa;
+  // Sin flecha de dinero desde Cierre perdido ni A futuro: vuelven al embudo solo por recuperación con motivo (ADR 0143).
+  if (deal.anuladoEn || deal.etapa === "cierre_perdido" || deal.etapa === "a_futuro") return deal.etapa;
   const [conteo] = await tx.select({ total: sql<number>`count(*)::int` }).from(abonos)
     .where(and(eq(abonos.dealId, deal.id), vigente(abonos)));
   // La venta sin abono de D15 no debe ocultar A1 al anular el último pago.

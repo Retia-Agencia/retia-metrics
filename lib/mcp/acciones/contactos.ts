@@ -5,7 +5,7 @@ import { dealAbiertoDe } from "@/lib/deals/deal-abierto";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { leerContactoParaAccion, idsDeEnviosDeLaPersona } from "@/lib/ingesta/contacto-para-accion";
-import { confirmarCorreo, EnvioConDealVigenteError, separarCorreo } from "@/lib/ingesta/separar";
+import { confirmarCorreo, EnvioConDealVigenteError, separarCorreo, type CorreoSeparado } from "@/lib/ingesta/separar";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
@@ -80,7 +80,7 @@ export const confirmarContactoMcp: AccionMcp<typeof argumentos> = {
   efectoExterno: false,
 };
 
-export const separarContactoMcp: AccionMcp<typeof argumentos> = {
+export const separarContactoMcp: AccionMcp<typeof argumentos, CorreoSeparado> = {
   clave: "separar_contacto",
   titulo: "Separar contacto",
   cuandoUsarla: "Cuando un correo que entró por teléfono quedó marcado como posible duplicado y son dos personas distintas (una familia, un número de trabajo): el correo pasa a una persona nueva del mismo programa, con los envíos que lo traen y su propio deal. Si algún envío ya abrió un deal vigente, se bloquea y dice cuál.",
@@ -120,7 +120,7 @@ export const separarContactoMcp: AccionMcp<typeof argumentos> = {
   },
   huella: (db, objetivo, opciones) => huellaDeContacto(db, objetivo.id, opciones?.bloquear),
   aplicar: (db: Db, actor, objetivo) => separarCorreo(db, actorDeContacto(actor), { contactoId: objetivo.id }, { origen: "mcp" }),
-  creados: sinCreados,
+  creados: (separado) => [{ tipo: "persona", id: separado.leadNuevoId }, { tipo: "deal", id: separado.dealNuevoId }],
   seDeshace: false,
   lote: EN_LOTE,
   efectoExterno: false,

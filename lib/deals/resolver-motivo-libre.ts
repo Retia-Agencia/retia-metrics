@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { motivos as catalogoDeMotivos } from "@/lib/catalogo/motivos";
-import { crearConRastro } from "@/lib/crm/rastro";
+import { crearConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { dealActividades, motivos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -32,6 +32,7 @@ interface EntradaResolverMotivoLibre {
   actorUserId: string;
   dealId: string;
   etiqueta: string | null;
+  origen: OrigenOperativo;
 }
 
 /**
@@ -60,16 +61,16 @@ export async function resolverMotivoLibre(
       nombre,
       tipo: entrada.tipo,
       pideTexto: !entrada.motivoLibre.guardarComoOpcion,
-    });
+    }, entrada.origen);
     motivoId = creado.id;
   } else {
-    if (!existente.activo) await catalogo.reactivar(entrada.actorUserId, existente.id);
+    if (!existente.activo) await catalogo.reactivar(entrada.actorUserId, existente.id, entrada.origen);
     if (!entrada.motivoLibre.guardarComoOpcion && !existente.pideTexto) {
       await catalogo.editar(entrada.actorUserId, existente.id, {
         nombre: existente.nombre,
         tipo: existente.tipo,
         pideTexto: true,
-      });
+      }, entrada.origen);
     }
   }
 
@@ -81,6 +82,7 @@ export async function resolverMotivoLibre(
         nombreTabla: "deal_actividades",
         actorId: entrada.actorUserId,
         etiqueta: entrada.etiqueta ?? entrada.dealId,
+        origen: entrada.origen,
       },
       {
         dealId: entrada.dealId,
