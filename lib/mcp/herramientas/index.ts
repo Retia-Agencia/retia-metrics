@@ -12,6 +12,7 @@ import { comisionPorLineaMcp } from "./comision";
 import { studentsMcp } from "./students";
 import { horasDisponiblesMcp } from "./agenda";
 import { contenidoDeMediaMcp } from "./media";
+import { fechasDelPeriodo, revisarPeriodoMcp } from "./periodo";
 import type { z } from "zod";
 import { conMemoriaDeLlamada } from "@/lib/db/por-solicitud";
 import { ErrorDeApp } from "@/lib/errors";
@@ -48,13 +49,15 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
  * La única forma de correr una herramienta: la usa el servidor (`registrarUna`) y la usan los tests, así la paridad se prueba
  * por el mismo camino de producción. Una herramienta de solo lectura lee cada pregunta una vez por llamada, como la pantalla
  * por render (528): el MCP corre en un route handler, donde `cache` de React no recuerda. Las que escriben leen siempre
- * directo.
+ * directo. Toda herramienta con periodo lo recibe ya revisado (`revisarPeriodoMcp`).
  */
-export function ejecutarHerramienta<E extends z.ZodObject>(
+export async function ejecutarHerramienta<E extends z.ZodObject>(
   herramienta: Herramienta<E>,
   contexto: ContextoMcp,
   entrada: z.output<E>,
 ): Promise<ResultadoDeHerramienta> {
+  const fechas = fechasDelPeriodo(herramienta.entrada.shape);
+  if (fechas) revisarPeriodoMcp(entrada as Record<string, unknown>, fechas);
   if (!herramienta.soloLectura) return herramienta.ejecutar(contexto, entrada);
   return conMemoriaDeLlamada(contexto.db, () => herramienta.ejecutar(contexto, entrada));
 }

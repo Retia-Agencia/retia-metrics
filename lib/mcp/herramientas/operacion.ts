@@ -21,7 +21,7 @@ import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor } from "@/lib/queries/operacion";
 import { lineasVisiblesDelDeal } from "@/lib/queries/lineas-de-deal";
 import { campoPrograma, programaOperativoMcp, programaOperativoOVisible, programasOperativosMcp } from "./programa";
-import { revisarFechasDeFiltroMcp } from "./periodo";
+import { camposDeFiltroDeFechaMcp } from "./periodo";
 import { abreOperacionMcp, type Herramienta } from "./tipos";
 
 const programa = campoPrograma;
@@ -99,7 +99,7 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda> = {
   },
 };
 
-const entradaBuscar = z.object({ programa, ...camposDeFiltrosDeLeads, pagina }).strict();
+const entradaBuscar = z.object({ programa, ...camposDeFiltrosDeLeads, ...camposDeFiltroDeFechaMcp, pagina }).strict();
 
 export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
   nombre: "buscar_leads",
@@ -112,7 +112,6 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    revisarFechasDeFiltroMcp(entrada.a_desde, entrada.a_hasta);
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const { filtro, filtroDeFecha } = filtrosDeLeads(entrada, entrada.pagina - 1);
     const resultado = await leadsDelPrograma(contexto.db, visible.id, { ...filtro, porPagina: TAMANO_PAGINA });
@@ -200,6 +199,7 @@ const camposDeFiltrosSinCloser = Object.fromEntries(
 const entradaTablero = conAlias(z.object({
   programa,
   ...camposDeFiltrosSinCloser,
+  ...camposDeFiltroDeFechaMcp,
   dueno: z.string().max(300).optional(),
   pagina,
   tamano_de_pagina: z.number().int().min(1).max(100).default(50),
@@ -225,7 +225,6 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    revisarFechasDeFiltroMcp(entrada.a_desde, entrada.a_hasta);
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const camposInvalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_TARJETA as readonly string[]).includes(campo)) ?? [];
     if (camposInvalidos.length > 0) throw new ErrorDeApp(`Campos desconocidos: ${camposInvalidos.join(", ")}. Válidos: ${CAMPOS_DE_TARJETA.join(", ")}`, 422, "campos");
