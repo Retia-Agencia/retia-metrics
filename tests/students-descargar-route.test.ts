@@ -8,10 +8,9 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
-const auth = vi.fn();
+const { auth, programaVisiblePorSlug } = vi.hoisted(() => ({ auth: vi.fn(), programaVisiblePorSlug: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-const programaVisiblePorSlug = vi.fn();
 vi.mock("@/lib/auth/alcance", () => ({ programaVisiblePorSlug }));
 
 let db: Db;

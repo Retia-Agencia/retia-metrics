@@ -49,11 +49,12 @@ Casos poco frecuentes o que hoy pesan poco. Cada uno es independiente.
 
 ## Decisiones al implementar (13-dic)
 - **10:** anular o quitar la línea de una cortesía le quita la marca en la misma operación (ADR 0117); recuperarla la devuelve solo si
-  el deal vuelve a Completo. Cambiar el SKU de una cortesía, o reemplazar su línea, responde 409: primero se deshace la cortesía.
+  el deal vuelve a Completo. Las dos cosas son de quien administra (`esAdministrador`, como marcarla): a un closer se le rechaza con 403. Cambiar el SKU de una cortesía, o reemplazar su línea, responde 409: primero se deshace la cortesía.
 - **3:** separar con el deal anulado sigue permitido; recuperar ese deal se rechaza si su envío de origen ya abrió otro deal vigente
   (un envío abre un solo deal).
 - **4:** una venta anulada antes del envío a Meta vuelve a la fila si se recupera dentro de la ventana de 7 días de Meta.
-- **9:** el dinero no mueve un deal en A futuro (ADR 0143); al recuperar, A futuro se trata como Cierre perdido.
+- **9:** anular un abono no mueve un deal en A futuro (ADR 0143). Recuperar un abono hacia A futuro sigue rechazado (ticket 545: ahí el
+  deal no recibe pagos); solo una cortesía que pasó a A futuro vuelve sin la marca y sin moverse.
 
 ## Queda abierto
 - Calendly reenvía la cita de una llamada **anulada** cuyo deal sigue vigente: hoy vuelve a correr los efectos sobre el deal

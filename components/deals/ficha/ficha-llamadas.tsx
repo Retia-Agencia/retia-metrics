@@ -26,6 +26,7 @@ import { horaElegidaCompleta, SelectorDeHora, type HoraElegida } from "@/compone
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import type { PendienteDeal } from "@/lib/deals/etapas";
 import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
  * Las llamadas del deal (ticket 074, ADR 0037, ADR 0015; segunda pasada, ticket 176):
@@ -100,8 +101,8 @@ export function FichaLlamadas({
           <span className="ml-auto text-xs text-muted-foreground">{c.closerNombre ?? "Sin closer"}</span>
         </button>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-          {c.linkCalendly ? <a className="text-marca-texto underline-offset-2 hover:underline" href={c.linkCalendly} target="_blank" rel="noreferrer">{etiquetaDelEnlace(c.linkCalendly)}</a> : null}
-          {c.linkGrain ? <a className="text-marca-texto underline-offset-2 hover:underline" href={c.linkGrain} target="_blank" rel="noreferrer">Grain</a> : null}
+          {c.linkCalendly ? <a className="text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(c.linkCalendly)} target="_blank" rel="noreferrer">{etiquetaDelEnlace(c.linkCalendly)}</a> : null}
+          {c.linkGrain ? <a className="text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(c.linkGrain)} target="_blank" rel="noreferrer">Grain</a> : null}
         </div>
         {c.notas ? <p className="whitespace-pre-wrap text-muted-foreground">{c.notas}</p> : null}
         {anulada ? <p className="text-xs text-muted-foreground"><Badge variant="neutro">Anulada</Badge> {c.anuladoPorNombre ?? ""} · {c.motivoAnulacion}</p> : null}

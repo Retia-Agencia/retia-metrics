@@ -17,7 +17,7 @@ import { anularLlamada, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
 import { REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { restaurarPendienteAlDeshacerLlamadaFallida } from "./reagenda";
-import { agrupar, esAlta, esAnulacion, idDelGrupo, leerEventosDelDeal, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
+import { agrupar, esAlta, esAnulacion, idDelGrupo, leerEventosDelDeal, quitoLaCortesia, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
 import { alcanceDeAnulacion, razonParaNoRecuperar, recuperarAnulacion, type LoQueDiceUnaAnulacion, type ReservasDeCitas } from "./anulacion";
 import { nombrarAbono } from "./lugar-ocupado";
 import { anularLinea } from "@/lib/deals/cambios-de-linea";
@@ -132,7 +132,8 @@ function rechazoDelCambio(actor: ActorDeDeal, eventos: EventosDelDeal, grupo: Gr
     const razon = razonParaNoRecuperar(eventos, grupo);
     if (razon) return new ErrorDeApp(razon, 409);
   }
-  if (grupo.some((fila) => fila.campo === "cortesia") && !esAdministrador(actor.rol)) {
+  // Recuperar la línea cuya anulación le quitó la marca de cortesía se la devuelve (ADR 0117): también es de quien administra.
+  if ((grupo.some((fila) => fila.campo === "cortesia") || (!clasificacion && quitoLaCortesia(eventos, grupo))) && !esAdministrador(actor.rol)) {
     return new ErrorDeApp("Solo quien administra puede deshacer una cortesía.", 403);
   }
   return puedeDeshacer(actor, { autorId: primera.userId, ownerUserId: deal.ownerUserId, campo: primera.campo })
@@ -217,7 +218,7 @@ async function deshacerCambio(
     else if (tabla === "deals") await anularDeal(tx, actor, { dealId: registroId, motivo: entrada.motivo }, { ...contexto, permisoValidado: true });
     else if (tabla === "calls") await anularLlamada(tx, actor, { callId: registroId, motivo: entrada.motivo }, { ...contexto, permisoValidado: true });
     else if (tabla === "deal_lineas") await anularLinea(tx, {
-      ...contexto, deal, lineaId: registroId, actorId: actor.userId, etiqueta: evento.etiqueta ?? registroId,
+      ...contexto, deal, lineaId: registroId, rol: actor.rol, actorId: actor.userId, etiqueta: evento.etiqueta ?? registroId,
     });
     else await anularActividad(tx, actor, { actividadId: registroId, motivo: entrada.motivo }, { ...contexto, permisoValidado: true });
     return [];

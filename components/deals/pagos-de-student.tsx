@@ -9,6 +9,7 @@ import {
   copDeAbono, convertirUsdACop, resumenMonetarioDeLinea, tasaDeVenta,
   totalesMonetariosDeStudents, type CifraConvertida, type VistaMonedaStudents,
 } from "@/lib/students/moneda";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 export function PagosDeStudentCelda({ nombre, pagos, slug, lineaId, vista }: {
   nombre: string; pagos: PagosDeStudent; slug: string; lineaId?: string; vista: VistaMonedaStudents;
@@ -89,7 +90,7 @@ export function PagosDeStudentCelda({ nombre, pagos, slug, lineaId, vista }: {
                           </div>
                           {abono.nota ? <p className="text-xs">Nota: {abono.nota}</p> : null}
                           {abono.comprobanteArchivoId ? <Comprobante href={`/p/${slug}/archivos/${abono.comprobanteArchivoId}`} linea={linea} />
-                            : abono.comprobanteUrl ? <Comprobante href={abono.comprobanteUrl} linea={linea} />
+                            : abono.comprobanteUrl ? <Comprobante href={hrefSeguro(abono.comprobanteUrl)} linea={linea} />
                               : <Badge variant="alerta">Sin comprobante</Badge>}
                           {anulado ? <p className="text-xs">Anulado el {fechaHoraEnBogota(abono.anuladoEn!)}{abono.anuladoPorNombre ? ` por ${abono.anuladoPorNombre}` : ""}{abono.motivoAnulacion ? `. Motivo: ${abono.motivoAnulacion}` : ""}</p> : null}
                         </li>;
@@ -126,7 +127,7 @@ export function PagosDeStudentCelda({ nombre, pagos, slug, lineaId, vista }: {
   );
 }
 
-function Comprobante({ href, linea }: { href: string; linea: PagosDeStudent["lineas"][number] }) {
+function Comprobante({ href, linea }: { href: string | undefined; linea: PagosDeStudent["lineas"][number] }) {
   return <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={href} target="_blank" rel="noreferrer">Ver comprobante · {linea.skuNombre} {linea.cicloCodigo}</a>;
 }
 

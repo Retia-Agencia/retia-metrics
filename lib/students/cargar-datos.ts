@@ -2,6 +2,7 @@ import type { Db } from "@/lib/db/tipos";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
 import { lineaVendidaCasaFiltro, resolverFiltroStudents, studentsDelPrograma } from "@/lib/queries/estudiantes";
 import { pagosDeStudents } from "@/lib/queries/pagos-de-students";
+import { elegirCohortes, resolverCatalogo } from "@/lib/queries/resolver-filtros";
 import { opcionesDeSkuYCiclo } from "@/lib/queries/opciones-de-sku";
 import { hoyEnBogota } from "@/lib/format";
 import { tasasDelRango, trmDeHoy } from "@/lib/trm/consultar";
@@ -9,19 +10,36 @@ import { tasasDelRango, trmDeHoy } from "@/lib/trm/consultar";
 type Busqueda = Record<string, string | string[] | undefined>;
 const uno = (valor: string | string[] | undefined) => Array.isArray(valor) ? valor[0] : valor;
 
-export async function cargarDatosDeStudents(db: Db, entrada: { programId: string; busqueda: Busqueda }) {
+/**
+ * La pantalla ignora en silencio un filtro que no reconoce. Con `resolverPara` (el nombre del programa, desde el MCP)
+ * cohorte, SKU y nombre del SKU se aceptan por nombre o id y uno que no existe falla con sus opciones (ADR 0119 punto 16).
+ */
+export async function cargarDatosDeStudents(db: Db, entrada: { programId: string; busqueda: Busqueda; resolverPara?: string }) {
   const vistaCop = uno(entrada.busqueda.moneda) === "cop";
   const trmDeCadaPago = vistaCop && uno(entrada.busqueda.trm) === "pago";
   const opcionesSku = await opcionesDeSkuYCiclo(db, entrada.programId, hoyEnBogota());
   const ciclos = [...new Map(opcionesSku.map((opcion) => [opcion.cicloId, { id: opcion.cicloId, codigo: opcion.cicloCodigo }])).values()];
   const leadsCasan = await leadsQueCasan(db, entrada.programId, uno(entrada.busqueda.q) ?? "");
+  const pedido = { cohorte: uno(entrada.busqueda.cohorte), nombreSku: uno(entrada.busqueda.nombre_sku), sku: uno(entrada.busqueda.sku) };
+  if (entrada.resolverPara !== undefined) {
+    const programa = entrada.resolverPara;
+    if (pedido.cohorte !== undefined) pedido.cohorte = elegirCohortes(pedido.cohorte, ciclos.map((c) => ({ id: c.id, nombre: c.codigo })), programa).id ?? "todas";
+    if (pedido.sku !== undefined) {
+      const skus = opcionesSku.flatMap((o) => o.id && o.codigo ? [{ id: o.id, nombre: o.codigo }] : []);
+      pedido.sku = resolverCatalogo(pedido.sku, skus, "SKU", programa, "sku").id;
+    }
+    if (pedido.nombreSku !== undefined) {
+      const nombres = [...new Map(opcionesSku.flatMap((o) => o.slug && o.nombre ? [[o.slug, { id: o.slug, nombre: o.nombre }] as const] : [])).values()];
+      pedido.nombreSku = resolverCatalogo(pedido.nombreSku, nombres, "SKU", programa, "nombre_sku").id;
+    }
+  }
   const resuelto = resolverFiltroStudents({
     cohortes: ciclos,
     opcionesSku,
-    cohorte: uno(entrada.busqueda.cohorte),
+    cohorte: pedido.cohorte,
     ciclo: uno(entrada.busqueda.ciclo),
-    nombreSku: uno(entrada.busqueda.nombre_sku),
-    sku: uno(entrada.busqueda.sku),
+    nombreSku: pedido.nombreSku,
+    sku: pedido.sku,
     onboarding: uno(entrada.busqueda.onboarding),
     orden: uno(entrada.busqueda.orden),
     leadsCasan,

@@ -36,6 +36,19 @@ export async function exigirDealVisible(db: Db, actor: ActorDeOperacion, dealId:
 }
 
 /**
+ * El deal existe, es de un programa que el actor opera y su ficha le abre (un closer, solo los suyos): si no, el 404 de
+ * siempre, que no dice de quién es. Una sola lectura.
+ */
+export async function exigirDealQueAbre(db: Db, actor: ActorDeOperacion, dealId: string): Promise<{ programId: string }> {
+  const [fila] = await db.select({ programId: deals.programId, ownerUserId: deals.ownerUserId }).from(deals)
+    .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
+  await exigirPrograma(db, actor, fila?.programId, "operacion");
+  // El mismo error que un deal que no existe: distinguirlos revelaría qué deals existen.
+  if (!abreFichaDeDeal(actor, fila!)) throw new ErrorDeApp("No existe el deal.", 404);
+  return { programId: fila!.programId };
+}
+
+/**
  * ¿La ficha de este deal le abre a esta persona? Para ofrecer el enlace al deal que bloquea una acción
  * (ADR 0154). El programa ya lo exigió la acción: aquí solo se mira el dueño.
  */

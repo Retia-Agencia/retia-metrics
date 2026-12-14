@@ -1,5 +1,6 @@
 import { listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte } from "@/lib/queries/filtros-de-lista";
 import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
+import { resolverCatalogo } from "@/lib/queries/resolver-filtros";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { createHash } from "node:crypto";
 import { parsearPeriodoUrl, resolverPeriodo, type PeriodoResuelto } from "@/lib/periodo";
@@ -457,6 +458,8 @@ export interface EntradaDeLista {
   busqueda: Record<string, unknown>;
   hoy: string;
   codigoCloser?: string;
+  /** El closer por su nombre, entre los responsables de la métrica (el MCP); uno que no está falla con las opciones. */
+  nombreDeCloser?: string;
   moneda?: string;
   cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
@@ -514,7 +517,11 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
     ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programId), entrada.busqueda.corte, entrada.busqueda.corte_id) : null;
   const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, ...(soloCupo ? { soloCupo } : {}), origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date() };
   let claveCloser: string | null = null;
-  if (codigoCloser) {
+  if (entrada.nombreDeCloser) {
+    const [sinFiltro] = await resumenDeMetrica(metrica, filtros, db);
+    const responsables = [...new Map(sinFiltro.grupos.map((g) => [g.claveCloser, { id: g.claveCloser, nombre: g.closer ?? "Sin closer" }])).values()];
+    claveCloser = resolverCatalogo(entrada.nombreDeCloser, responsables, "closer", "esta métrica y periodo", "closer").id;
+  } else if (codigoCloser) {
     const [sinFiltro] = await resumenDeMetrica(metrica, filtros, db);
     claveCloser = sinFiltro.grupos.map((g) => g.claveCloser).find((c) => codigoDeCloser(c) === codigoCloser) ?? null;
     // El comparativo junta bajo el `users.id` las filas históricas sin FK que traen el texto de

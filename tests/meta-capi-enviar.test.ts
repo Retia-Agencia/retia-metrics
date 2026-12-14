@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { deals, eventosMeta, integraciones, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { enviarEventosPendientes } from "@/lib/meta-capi/enviar";
@@ -86,6 +86,24 @@ describe("envío de la outbox de Meta", () => {
     expect(f).not.toHaveBeenCalled();
     expect((await db.select().from(eventosMeta)).map((fila) => [fila.estado, fila.razon]))
       .toEqual(expect.arrayContaining([["vencido", null], ["omitido", "anulado"]]));
+  });
+
+  // Falla si una venta anulada antes del envío y recuperada a tiempo nunca le llega a Meta, o si una recuperada
+  // después de la ventana de siete días se manda o se marca vencida (ticket 552, punto 4; ADR 0097 puntos 3 y 6).
+  it("un deal anulado que se recupera dentro de la ventana sale en la corrida siguiente", async () => {
+    const aTiempo = await evento({ anulado: true });
+    const tarde = await evento({ anulado: true, eventTime: new Date(ahora.getTime() - 7 * 24 * 60 * 60_000) });
+    const f = vi.fn(async () => Response.json({})) as typeof fetch;
+    await enviarEventosPendientes(db, f, ahora);
+    await db.update(deals).set({ anuladoEn: null, anuladoPor: null, motivoAnulacion: null })
+      .where(inArray(deals.id, [aTiempo.dealId, tarde.dealId]));
+
+    await enviarEventosPendientes(db, f, ahora);
+
+    expect(f).toHaveBeenCalledTimes(1);
+    const estados = new Map((await db.select().from(eventosMeta)).map((fila) => [fila.id, [fila.estado, fila.razon]]));
+    expect(estados.get(aTiempo.id)).toEqual(["enviado", null]);
+    expect(estados.get(tarde.id)).toEqual(["omitido", "anulado"]);
   });
 });
 

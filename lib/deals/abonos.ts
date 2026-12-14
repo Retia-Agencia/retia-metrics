@@ -65,8 +65,6 @@ const esquemaRegistrarAbono = esquemaAbono.omit({ programId: true }).extend({
 });
 export type DatosRegistrarAbono = z.input<typeof esquemaRegistrarAbono> & {
   archivo?: ArchivoVerificado;
-  /** Compatibilidad de llamadores externos; el escritor lo ignora. */
-  nota?: string;
 };
 
 export interface AbonoRegistrado {

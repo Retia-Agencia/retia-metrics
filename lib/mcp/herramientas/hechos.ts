@@ -7,9 +7,9 @@ import { esFecha } from "@/lib/rangos";
 import { ROTULO_DE_UNIVERSO_DE_ENVIO } from "@/lib/queries/hechos/envio";
 import { UNIVERSO_DE_ENVIO_CONSULTABLE } from "@/lib/queries/hechos/registro";
 import { salidaDeConsultaDeHechos } from "@/lib/mcp/salidas/hechos";
-import { DIMENSIONES_DEL_EQUIPO_COMERCIAL, dimensionesVisibles, HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
+import { DIMENSIONES_DE_VALOR_ABIERTO, DIMENSIONES_DEL_EQUIPO_COMERCIAL, dimensionesVisibles, HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
-import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, resolverNombreDeSku, resolverSku, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, resolverNombreDeSku, resolverSku, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
@@ -63,6 +63,7 @@ function canonizarFila(fila: Record<string, unknown>): Record<string, string | n
 async function resolverFiltros(
   contexto: Parameters<typeof consultarHechosMcp.ejecutar>[0],
   programa: { id: string; nombre: string },
+  hecho: HechoConsultable,
   pedidos: Partial<Record<string, (string | null)[]>> | undefined,
 ) {
   const filtros: Record<string, readonly (string | null)[]> = {};
@@ -93,6 +94,11 @@ async function resolverFiltros(
       cohortePedida = todas || valores.includes(null) ? TODAS_LAS_COHORTES : resueltos.map((filtro) => filtro.id).join(",") || undefined;
       aplicados.push(...resueltos);
       if (valores.includes(null)) aplicados.push({ campo: "cohorte", id: null, nombre: "Sin cohorte", origen: "pedido" });
+    } else if ((DIMENSIONES_DE_VALOR_ABIERTO as readonly string[]).includes(dimension)) {
+      // Un canal, campaña o fuente que no existe falla con sus opciones: filtrar a cero daría una cifra falsa (ADR 0119 punto 16).
+      const resueltos = await resolverValoresDeHecho(contexto.db, hecho, programa.id, programa.nombre, dimension, valores.filter((v): v is string => v !== null));
+      filtros[dimension] = [...resueltos.map((filtro) => filtro.id), ...(valores.includes(null) ? [null] : [])];
+      aplicados.push(...resueltos, ...valores.filter((valor) => valor === null).map(() => ({ campo: dimension, id: null, nombre: "Sin valor", origen: "pedido" as const })));
     } else {
       filtros[dimension] = valores;
       aplicados.push(...valores.map((valor) => ({ campo: dimension, id: valor, nombre: valor ?? "Sin valor", origen: "pedido" as const })));
@@ -105,7 +111,7 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
   nombre: "consultar_hechos",
   titulo: "Consultar hechos",
   descripcion:
-    "Úsala cuando necesites listar o agrupar los hechos base del CRM: envíos, agendas, citas, ventas, abonos o gasto de pauta. Pagina en la base y conserva la moneda nativa; el gasto convertido a USD pertenece a ROAS de pauta. Los filtros de dueño y cohorte aceptan nombre o identificador.",
+    "Úsala cuando necesites listar o agrupar los hechos base del CRM: envíos, agendas, citas, ventas, abonos o gasto de pauta. Pagina en la base y conserva la moneda nativa; el gasto convertido a USD pertenece a ROAS de pauta. Los filtros de dueño y cohorte aceptan nombre o identificador; un valor de filtro que no existe en el programa (canal, campaña, SKU…) falla con sus opciones.",
   entrada,
   salida: salidaDeConsultaDeHechos,
   puede: (contexto) => veTableroDelPrograma(contexto.rol),
@@ -118,7 +124,7 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
     if (DIMENSIONES_DEL_EQUIPO_COMERCIAL.some((dimension) => dimensionesPedidas.has(dimension)) && !veEquipo) {
       throw new ErrorDeApp("Tu rol no ve el trabajo por closer", 403, "dimension_de_equipo");
     }
-    const { filtros, filtrosDeSku, aplicados, cohortePedida } = await resolverFiltros(contexto, programa, pedido.filtros);
+    const { filtros, filtrosDeSku, aplicados, cohortePedida } = await resolverFiltros(contexto, programa, pedido.hecho, pedido.filtros);
     const periodoPedido = await resolverContextoDeVista({
       programId: programa.id,
       hoy: hoyEnBogota(),
