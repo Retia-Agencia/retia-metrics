@@ -6,6 +6,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import type { AccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
+import { EN_LOTE } from "./tipos";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -49,5 +50,6 @@ export const reclamarDealMcp: AccionMcp<typeof argumentos> = {
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo.id),
   creados: sinCreados,
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: false,
 };

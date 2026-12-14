@@ -20,6 +20,11 @@ import { anotarFila, anotarFilaSinResultado } from "@/lib/mcp/vistas-previas";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { moverEtapaMcp } from "@/lib/mcp/acciones/mover-etapa";
+import { ACCIONES } from "@/lib/mcp/acciones";
+import { prepararAccionMcp } from "@/lib/mcp/herramientas/acciones";
+import type { ContextoMcp } from "@/lib/mcp/herramientas/tipos";
+import { consultarDatosMcp } from "@/lib/mcp/herramientas/datos";
+import { editarConRastro } from "@/lib/crm/rastro";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -126,6 +131,23 @@ async function preparar(
     },
   }, token);
 }
+
+async function prepararLote(dealIds: string[]) {
+  const lote = dealIds.map((deal_id) => ({ movimientos: [{ deal_id, a: "calificado" }] }));
+  return post("tools/call", { name: "preparar_accion", arguments: { programa: "accion-a", accion: "mover_etapa", lote } }, tokenEscritura.valor);
+}
+
+type FilaConfirmada = { objetivo_id: string; estado: string; razon: string | null };
+const etapaDe = async (dealId: string) => (await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa;
+
+/** Con un token real: la vista previa que guarda apunta a él. */
+const contextoDeDeveloper = async () => ({
+  db,
+  session: { user: { id: developerId, operaComoCloser: false, alcanceLimitado: false } },
+  rol: "developer",
+  tokenId: (await emitirTokenPersonal(db, { userId: developerId, actorId: developerId, nombre: "Developer", scope: "escritura" })).id,
+  escritura: true,
+} as unknown as ContextoMcp);
 
 async function confirmar(id: string, token = tokenEscritura.valor, extra: Record<string, unknown> = {}) {
   return post("tools/call", { name: "confirmar_cambio", arguments: { id, ...extra } }, token);
@@ -399,6 +421,160 @@ describe("acciones MCP", () => {
     const movimientos = [{ deal_id: dealId, a: "calificado" }, { deal_id: dealId.toUpperCase(), a: "calificado" }];
     const respuesta = await post("tools/call", { name: "preparar_accion", arguments: { programa: "accion-a", accion: "mover_etapa", argumentos: { movimientos } } }, tokenEscritura.valor);
     expect(texto(respuesta)).toContain("Cada deal va una sola vez por llamada");
+  });
+
+  // Falla si una fila inválida, o una que cambió entre la vista previa y el sí (caso 43), tumba el lote o se aplica igual.
+  it("un lote aplica las filas buenas y dice cuál no servía y cuál cambió desde la vista previa", async () => {
+    const [uno, cambia, tres] = await Promise.all([nuevoDeal(), nuevoDeal(), nuevoDeal()]);
+    const previa = contenido(await prepararLote([uno, "no-es-un-deal", cambia, tres]))!;
+    expect(previa.invalidas).toEqual([expect.objectContaining({ fila: 2 })]);
+    await moverEtapa(db, { dealId: cambia, a: "calificado", actor: { tipo: "usuario", userId: closerId, rol: "closer", operaComoCloser: false } });
+
+    const resultado = contenido(await confirmar(previa.id as string))!;
+    expect((resultado.filas as FilaConfirmada[]).map((fila) => [fila.objetivo_id, fila.estado, fila.razon])).toEqual([
+      [uno, "aplicada", null],
+      [cambia, "rechazada", "El deal cambió desde la vista previa."],
+      [tres, "aplicada", null],
+    ]);
+    expect(resultado.invalidas).toEqual([expect.objectContaining({ fila: 2 })]);
+    expect(await db.select().from(dealEtapaHistorial).where(eq(dealEtapaHistorial.dealId, cambia))).toHaveLength(1);
+  });
+
+  // Falla si el mismo deal entra dos veces a un lote: aplicar la primera fila cambia la huella de la segunda, que se rechazaría al confirmar.
+  it("rechaza al preparar un lote con el mismo deal en dos filas", async () => {
+    const dealId = await nuevoDeal();
+    expect(texto(await prepararLote([dealId, dealId.toUpperCase()]))).toContain("cada uno va una sola vez por lote");
+    expect(await db.select().from(mcpVistasPrevias)).toHaveLength(0);
+  });
+
+  // Falla si el corte de los 50 s (caso 44) pierde qué filas no se aplicaron, o si repetir la confirmación las aplica después.
+  it("un lote para a los 50 segundos, dice qué filas quedaron y repetir la confirmación no aplica nada más", async () => {
+    const ids = await Promise.all([nuevoDeal(), nuevoDeal(), nuevoDeal()]);
+    const id = contenido(await prepararLote(ids))!.id as string;
+    const ahoraReal = Date.now.bind(Date);
+    let adelanto = 0;
+    const reloj = vi.spyOn(Date, "now").mockImplementation(() => ahoraReal() + adelanto);
+    const original = moverEtapaMcp.aplicar;
+    const aplicar = vi.spyOn(moverEtapaMcp, "aplicar").mockImplementation(async (...argumentos) => {
+      const aplicado = await original(...argumentos);
+      adelanto = 51_000;
+      return aplicado;
+    });
+    let primera;
+    try {
+      primera = contenido(await confirmar(id))!;
+    } finally {
+      aplicar.mockRestore();
+      reloj.mockRestore();
+    }
+    expect((primera.filas as FilaConfirmada[]).map((fila) => fila.estado)).toEqual(["aplicada", "rechazada", "rechazada"]);
+    expect((primera.filas as FilaConfirmada[])[2].razon).toContain("50 segundos");
+
+    expect(contenido(await confirmar(id))).toEqual(primera);
+    expect(await Promise.all(ids.map(etapaDe))).toEqual(["calificado", "contactado", "contactado"]);
+  });
+
+  // Falla si deshacer un lote por su vista previa (caso 45) deja filas sin deshacer o las deshace en otro orden que el inverso.
+  it("deshacer con el id de la vista previa deshace cada fila aplicada del lote, de la última a la primera", async () => {
+    const ids = await Promise.all([nuevoDeal(), nuevoDeal(), nuevoDeal()]);
+    const lote = contenido(await prepararLote(ids))!;
+    await confirmar(lote.id as string);
+
+    const deshacer = contenido(await post("tools/call", {
+      name: "preparar_accion",
+      arguments: { programa: "accion-a", accion: "deshacer_evento", argumentos: { vista_previa_id: lote.id } },
+    }, tokenEscritura.valor))!;
+    expect((deshacer.filas as { objetivo_id: string; se_puede_aplicar: boolean }[]).map((fila) => [fila.objetivo_id, fila.se_puede_aplicar]))
+      .toEqual([...ids].reverse().map((dealId) => [dealId, true]));
+    const resultado = contenido(await confirmar(deshacer.id as string))!;
+    expect((resultado.filas as FilaConfirmada[]).map((fila) => fila.objetivo_id)).toEqual([...ids].reverse());
+    expect((resultado.filas as FilaConfirmada[]).every((fila) => fila.estado === "aplicada")).toBe(true);
+    expect(await Promise.all(ids.map(etapaDe))).toEqual(["contactado", "contactado", "contactado"]);
+
+    const otro = await emitirTokenPersonal(db, { userId: otroCloserId, actorId: otroCloserId, nombre: "Otro", scope: "escritura" });
+    expect(texto(await post("tools/call", {
+      name: "preparar_accion",
+      arguments: { programa: "accion-a", accion: "deshacer_evento", argumentos: { vista_previa_id: lote.id } },
+    }, otro.valor))).toContain("No existe una vista previa confirmada tuya");
+  });
+
+  // Falla si deshacer un lote revierte una fila que cambió después: pisaría sin aviso el cambio posterior (decisión 4 del 543),
+  // sea del campo del evento o de otro registro que la reversión escribe (la cita que vuelve con el dueño).
+  it("deshacer un lote no revierte la fila que cambió después, ni la de una cita reasignada después; las demás sí", async () => {
+    const [tercero] = await db.insert(users).values({ email: "accion-tercero@r.co", nombre: "Tercero", rol: "closer", closerId: "Tercero" }).returning();
+    await db.insert(miembrosPrograma).values({ userId: tercero.id, programId: programaA });
+    const token = (await emitirTokenPersonal(db, { userId: developerId, actorId: developerId, nombre: "Dev", scope: "escritura" })).valor;
+    const preparar = async (argumentos: Record<string, unknown>) =>
+      contenido(await post("tools/call", { name: "preparar_accion", arguments: { programa: "accion-a", ...argumentos } }, token))!;
+    const [cambia, conCita, queda] = await Promise.all([nuevoDeal(), nuevoDeal(), nuevoDeal()]);
+    const [cita] = await db.insert(calls).values({
+      programId: programaA, dealId: conCita, closerUserId: closerId, resultado: "agendada", origen: "crm", emailLead: "cita@r.co",
+    }).returning();
+    const lote = await preparar({ accion: "reasignar_deal", lote: [cambia, conCita, queda].map((deal_id) => ({ deal_id, id_del_usuario: otroCloserId })) });
+    await confirmar(lote.id as string, token);
+    const suelto = await preparar({ accion: "reasignar_deal", argumentos: { deal_id: cambia, id_del_usuario: tercero.id } });
+    await confirmar(suelto.id as string, token);
+    await editarConRastro({ db, tabla: calls, nombreTabla: "calls", actorId: developerId, etiqueta: "cita", origen: "app" }, cita.id, { closerUserId: tercero.id });
+
+    const deshacer = await preparar({ accion: "deshacer_evento", argumentos: { vista_previa_id: lote.id } });
+    const filas = deshacer.filas as { objetivo_id: string; se_puede_aplicar: boolean; razon: string | null }[];
+    expect(filas.find((fila) => fila.objetivo_id === cambia)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Cambió después del lote (Dueño") });
+    expect(filas.find((fila) => fila.objetivo_id === conCita)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Cambió después del lote (Closer de una llamada") });
+    expect(filas.find((fila) => fila.objetivo_id === queda)).toMatchObject({ se_puede_aplicar: true });
+    await confirmar(deshacer.id as string, token);
+    const dueno = async (dealId: string) => (await db.select().from(deals).where(eq(deals.id, dealId)))[0].ownerUserId;
+    expect(await Promise.all([cambia, conCita, queda].map(dueno))).toEqual([tercero.id, otroCloserId, closerId]);
+    expect((await db.select().from(calls).where(eq(calls.id, cita.id)))[0].closerUserId).toBe(tercero.id);
+  });
+
+  // Falla si una acción que va de a una (agendar, reagendar, las del programa) acepta un lote, o si una que sí va pasa de su tope.
+  it("cada acción acepta un lote hasta su tope o dice por qué va de a una", async () => {
+    const contexto = await contextoDeDeveloper();
+    for (const accion of ACCIONES) {
+      const filas = "no" in accion.lote ? 1 : accion.lote.tope + 1;
+      const esperado = "no" in accion.lote ? accion.lote.no : `Máximo ${accion.lote.tope} filas por lote`;
+      const lote = Array.from({ length: filas }, () => ({}));
+      await expect(prepararAccionMcp.ejecutar(contexto, { programa: "accion-a", accion: accion.clave, lote }), accion.clave).rejects.toThrow(esperado);
+    }
+  });
+
+  // Falla si en una selección el argumento común pisa la columna del SELECT, o si una columna que no calza pasa sin explicar qué falta.
+  it("en una selección cada columna pisa el argumento común, y columnas que no calzan dicen cuáles sobran y faltan", async () => {
+    const dealId = await nuevoDeal();
+    const puede = vi.spyOn(consultarDatosMcp, "puede").mockReturnValue(true);
+    const filas = vi.spyOn(consultarDatosMcp, "ejecutar").mockResolvedValue({ texto: "", estructurado: { filas: [{ deal_id: dealId, id_del_usuario: otroCloserId }] } } as never);
+    const contexto = await contextoDeDeveloper();
+    try {
+      const seleccion = { sql: "SELECT …", argumentos: { id_del_usuario: closerId } };
+      const { estructurado } = await prepararAccionMcp.ejecutar(contexto, { programa: "accion-a", accion: "reasignar_deal", seleccion });
+      const [guardada] = await db.select().from(mcpVistasPrevias).where(eq(mcpVistasPrevias.id, (estructurado as { id: string }).id));
+      expect((guardada.argumentos as { lote: Record<string, unknown>[] }).lote).toEqual([{ deal_id: dealId, id_del_usuario: otroCloserId }]);
+
+      filas.mockResolvedValue({ texto: "", estructurado: { filas: [{ id: dealId }] } } as never);
+      await expect(prepararAccionMcp.ejecutar(contexto, { programa: "accion-a", accion: "reasignar_deal", seleccion: { sql: "SELECT …", argumentos: {} } }))
+        .rejects.toThrow(/Sobran: id\. Faltan: deal_id, id_del_usuario\./);
+    } finally {
+      puede.mockRestore();
+      filas.mockRestore();
+    }
+  });
+
+  // Falla si la columna JSON de una selección llega como texto al esquema («expected array, received string»): mover_etapa
+  // no podría ir por selección. Un texto que no es JSON queda en invalidas y las demás filas siguen.
+  it("una selección con columna JSON alimenta mover_etapa, y la que no es JSON queda inválida con su razón", async () => {
+    const dealId = await nuevoDeal();
+    const movimientos = JSON.stringify([{ deal_id: dealId, a: "calificado" }]);
+    const puede = vi.spyOn(consultarDatosMcp, "puede").mockReturnValue(true);
+    const filas = vi.spyOn(consultarDatosMcp, "ejecutar").mockResolvedValue({ texto: "", estructurado: { filas: [{ movimientos }, { movimientos: "no es json" }] } } as never);
+    try {
+      const { estructurado } = await prepararAccionMcp.ejecutar(await contextoDeDeveloper(), { programa: "accion-a", accion: "mover_etapa", seleccion: { sql: "SELECT …", argumentos: {} } });
+      const previa = estructurado as { filas: { objetivo_id: string; se_puede_aplicar: boolean }[]; invalidas: { fila: number; razon: string }[] };
+      expect(previa.filas).toEqual([expect.objectContaining({ objetivo_id: dealId, se_puede_aplicar: true })]);
+      expect(previa.invalidas).toEqual([{ fila: 2, razon: expect.stringContaining("json_build_array(json_build_object('deal_id', …, 'a', …)) AS movimientos") }]);
+    } finally {
+      puede.mockRestore();
+      filas.mockRestore();
+    }
   });
 
   // Falla si el comentario que la persona aprobó se pierde, o si la vista previa acepta sin texto un motivo que lo exige.

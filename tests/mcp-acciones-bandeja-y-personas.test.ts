@@ -325,6 +325,21 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     }
   });
 
+  // Falla si un lote separa dos contactos de la misma persona: la vista previa diría que los dos se aplican y, al confirmar,
+  // el primero mueve los envíos y el segundo se rechaza por la huella. Confirmar dos de la misma persona sí va en un lote.
+  it("un lote con dos contactos de la misma persona se rechaza al preparar separar, no confirmar", async () => {
+    const lead = await nuevoLead();
+    await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId: closerA, etapa: "registrado" });
+    const contactos = await db.insert(leadContactos).values([1, 2].map(() => ({
+      leadId: lead.id, programId, tipo: "correo" as const, valor: `otro-${crypto.randomUUID()}@retia.test`, esPrincipal: false, confirmado: false,
+    }))).returning();
+    const lote = contactos.map((contacto) => ({ contacto_id: contacto.id }));
+    const separar = await post({ name: "preparar_accion", arguments: { programa: "bandeja-a", accion: "separar_contacto", lote } }, tokens.closerA);
+    expect(texto(separar)).toContain("Las filas 1 y 2 del lote son del mismo registro");
+    const confirmarLote = await post({ name: "preparar_accion", arguments: { programa: "bandeja-a", accion: "confirmar_contacto", lote } }, tokens.closerA);
+    expect((contenido(confirmarLote)!.filas as { se_puede_aplicar: boolean }[]).map((fila) => fila.se_puede_aplicar)).toEqual([true, true]);
+  });
+
   // Falla si un closer puede marcar como vista la novedad de otro, o si marcarla no deja la fila como leída.
   it("marcar_novedad_vista solo marca las novedades propias", async () => {
     const deal = await nuevoDeal(closerA);

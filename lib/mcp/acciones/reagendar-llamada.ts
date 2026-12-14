@@ -122,6 +122,7 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
   },
   creados: (hecha): CreadoMcp[] => [{ tipo: "llamada", id: hecha.llamadaId }],
   seDeshace: false,
+  lote: { no: "Cada cita se escoge de a una: reserva una hora en Calendly con el lead, mirando las horas libres de ese deal." },
   efectoExterno: true,
   reservaEnCalendly: (objetivo) => (objetivo as Objetivo).modo === "calendly",
 };

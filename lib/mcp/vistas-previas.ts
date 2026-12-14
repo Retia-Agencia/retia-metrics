@@ -1,4 +1,5 @@
 import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import type { z } from "zod";
 import { mcpVistasPrevias } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -43,6 +44,16 @@ export async function leerVistaPreviaConfirmada(db: Db, entrada: { id: string; t
   return fila ?? null;
 }
 
+/** Para deshacer un lote: la persona puede haber reconectado su IA, así que basta con que sea suya, por cualquier conexión. */
+export async function leerVistaPreviaConfirmadaDelUsuario(db: Db, entrada: { id: string; userId: string }) {
+  const [fila] = await db.select().from(mcpVistasPrevias).where(and(
+    eq(mcpVistasPrevias.id, entrada.id),
+    eq(mcpVistasPrevias.userId, entrada.userId),
+    isNotNull(mcpVistasPrevias.confirmadaEn),
+  ));
+  return fila ?? null;
+}
+
 const resultadoGuardado = sql`coalesce(${mcpVistasPrevias.resultado}, '[]'::jsonb)`;
 
 /** Agrega el resultado de una fila; si ya tenía uno, este lo reemplaza al leerlo. */
@@ -59,4 +70,13 @@ export async function anotarFilaSinResultado(db: Db, id: string, fila: { objetiv
   const deEstaFila = JSON.stringify([{ objetivo_id: fila.objetivo_id }]);
   await db.update(mcpVistasPrevias).set({ resultado: sql`${resultadoGuardado} || ${JSON.stringify([fila])}::jsonb` })
     .where(and(eq(mcpVistasPrevias.id, id), sql`not ${resultadoGuardado} @> ${deEstaFila}::jsonb`));
+}
+
+/** Por objetivo, la última anotación de cada fila, en el orden en que se anotó la primera: el orden en que se aplicaron. */
+export function resultadosPorFila<T extends { objetivo_id: string }>(resultado: unknown, fila: z.ZodType<T>): Map<string, T> {
+  const filas = (Array.isArray(resultado) ? resultado : []).flatMap((cruda) => {
+    const valida = fila.safeParse(cruda);
+    return valida.success ? [valida.data] : [];
+  });
+  return new Map(filas.map((valida) => [valida.objetivo_id, valida]));
 }

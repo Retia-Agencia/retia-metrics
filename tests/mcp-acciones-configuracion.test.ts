@@ -228,6 +228,20 @@ describe("acciones MCP de objetivos y umbrales", () => {
     expect(await filaDePrevia("quitar_objetivo", clave)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("No hay un objetivo") });
   });
 
+  // Falla si un lote de varias métricas de la misma cohorte se toma como un registro repetido, o si aplicar la primera
+  // cambia la huella de la segunda y la deja sin aplicar.
+  it("un lote guarda y quita varias métricas de la misma cohorte", async () => {
+    const lote = [costoPorAgenda(20000), { cohorte_id: cohorteId, metrica: "roas", area: "paid", meta: 4 }];
+    const guardar = contenido(await post({ name: "preparar_accion", arguments: { programa: "config-a", accion: "guardar_objetivo", lote } }, tokens.gerente))!;
+    expect((contenido(await confirmar(guardar.id as string))!.filas as Fila[]).map((fila) => fila.estado)).toEqual(["aplicada", "aplicada"]);
+    expect(await db.select().from(objetivos).where(eq(objetivos.cohortId, cohorteId))).toHaveLength(2);
+
+    const porClave = [{ cohorte_id: cohorteId, metrica: "costo_por_agenda" }, { cohorte_id: cohorteId, metrica: "roas", area: "paid" }];
+    const quitar = contenido(await post({ name: "preparar_accion", arguments: { programa: "config-a", accion: "quitar_objetivo", lote: porClave } }, tokens.gerente))!;
+    expect((contenido(await confirmar(quitar.id as string))!.filas as Fila[]).map((fila) => fila.estado)).toEqual(["aplicada", "aplicada"]);
+    expect(await db.select().from(objetivos).where(eq(objetivos.cohortId, cohorteId))).toHaveLength(0);
+  });
+
   // Falla si copiar deja pasar una cohorte de otro programa (el programa es frontera) o no devuelve los ids de lo que copió.
   it("copiar lista lo que copiaría, devuelve los ids creados y no cruza programas", async () => {
     await aplicar("guardar_objetivo", costoPorAgenda(20000));
@@ -275,12 +289,14 @@ describe("acciones MCP de objetivos y umbrales", () => {
     expect(await db.select().from(umbralesAlerta).where(and(eq(umbralesAlerta.programId, otroProgramId)))).toHaveLength(0);
   });
 
-  it("confirmar falla si los objetivos de la cohorte cambiaron desde la vista previa", async () => {
+  // Falla si un alta concurrente del mismo objetivo se tapa al confirmar. La huella es por objetivo: otra métrica de la
+  // cohorte no frena la confirmación (eso lo cubre el lote de varias métricas).
+  it("confirmar falla si el mismo objetivo se creó desde la vista previa", async () => {
     const previa = contenido(await preparar("guardar_objetivo", costoPorAgenda(20000)))!;
-    await db.insert(objetivos).values({ cohortId: cohorteId, metrica: "agendas", meta: "100", area: null });
+    await db.insert(objetivos).values({ cohortId: cohorteId, metrica: "costo_por_agenda", meta: "100", area: null, moneda: "COP" });
     const confirmada = contenido(await confirmar(previa.id as string))!;
     expect((confirmada.filas as Fila[])[0].estado).toBe("rechazada");
-    expect(await db.select().from(objetivos).where(eq(objetivos.metrica, "costo_por_agenda"))).toHaveLength(0);
+    expect((await db.select().from(objetivos).where(eq(objetivos.metrica, "costo_por_agenda"))).map((fila) => Number(fila.meta))).toEqual([100]);
   });
 });
 

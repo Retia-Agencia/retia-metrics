@@ -14,6 +14,7 @@ import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
 import { duenoYSkusDelDeal, huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
 import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
+import { EN_LOTE } from "./tipos";
 
 const AVISO_CALENDLY = "También cancelará la cita en Calendly, y deshacer no la restaura.";
 
@@ -118,5 +119,6 @@ export const crearDealDesdeSueltaMcp: AccionMcp<typeof argumentos, { dealId: str
     ...(hecho.leadCreado ? [{ tipo: "persona" as const, id: hecho.leadId }] : []),
   ],
   seDeshace: false,
+  lote: EN_LOTE,
   efectoExterno: true,
 };

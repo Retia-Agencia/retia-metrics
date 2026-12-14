@@ -16,6 +16,7 @@ import { cambioDeEtapa, cambioDeSaldo, elAbono, unir } from "./resumen";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
+import { EN_LOTE } from "./tipos";
 
 export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono se registra a mano en la app, donde se adjunta el archivo y se revisa antes de mover el deal. Un enlace temporal, como los copiados de WhatsApp o Kapso, se rechaza porque vence.";
 
@@ -117,5 +118,6 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
   creados: (registrado): CreadoMcp[] => [{ tipo: "abono", id: registrado.abonoId }],
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "abonos" && evento.esCreacion),
   seDeshace: true,
+  lote: EN_LOTE,
   efectoExterno: false,
 };
