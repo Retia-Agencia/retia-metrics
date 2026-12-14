@@ -12,6 +12,7 @@ import { creadoresVisibles, tiposDePieza } from "@/lib/media/piezas";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
 import type { PiezaVista } from "@/lib/media/tipos-de-vista";
 import { campoPrograma, programaVisible } from "./programa";
+import { campoDePagina, campoDeTamanoDePagina } from "./paginacion";
 import type { Herramienta } from "./tipos";
 
 const ORDENES = ORDENES_DE_PIEZAS.map((orden) => orden.value) as [OrdenDePiezas, ...OrdenDePiezas[]];
@@ -25,7 +26,8 @@ const entradaMedia = z.object({
   // 80: el tope del buscador de la pantalla; más largo se cortaría en silencio.
   q: z.string().max(80).optional().describe("Texto para buscar por nombre de pieza, creador o tipo, como el buscador de la pantalla."),
   orden: z.enum(ORDENES).optional().describe("Orden de las piezas; por defecto, las creadas más recientemente primero."),
-  pagina: z.number().int().min(1).max(1_000_000).default(1).describe("Página pedida, desde 1."),
+  pagina: campoDePagina,
+  tamano_de_pagina: campoDeTamanoDePagina(PIEZAS_POR_PAGINA),
 }).strict();
 
 /** El id de una opción pedida por nombre o id. La pantalla ignora un valor que no existe; aquí falla: sería «todo» sin explicación. */
@@ -42,12 +44,12 @@ function linkDeSalida(link: PiezaVista["link"]) {
 }
 
 /** La pantalla Media en modo lectura: mismo cargador, mismos filtros y mismo alcance. Media no escribe por MCP (`cobertura.ts`). */
-export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia> = {
+export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia, typeof salidaDeMedia> = {
   nombre: "contenido_de_media",
   titulo: "Contenido de media",
   descripcion:
     "Úsala cuando necesites las piezas de contenido de un programa (programadas, atrasadas, publicadas o siempre visibles), su link de seguimiento, o los creadores y sus links fijos. " +
-    `Es la pantalla Media con sus mismos filtros, ${PIEZAS_POR_PAGINA} piezas por página. No trae leads, ventas ni resultados de cada pieza, ni los creadores sin programa. No modifica nada.`,
+    `Es la pantalla Media con sus mismos filtros, ${PIEZAS_POR_PAGINA} piezas por página (tamano_de_pagina cambia cuántas). No trae leads, ventas ni resultados de cada pieza, ni los creadores sin programa. No modifica nada.`,
   entrada: entradaMedia,
   salida: salidaDeMedia,
   puede: (contexto) => trabajaContenido(contexto.rol),
@@ -64,6 +66,7 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia> = {
       rol,
       pedido: { programa: visible.id, estado: entrada.estado, red: entrada.red, creador, tipo, q: entrada.q, orden: entrada.orden, pagina: String(entrada.pagina) },
       hoy: hoyEnBogota(),
+      porPagina: entrada.tamano_de_pagina,
     });
     // La pantalla lleva una página pasada del final a la última; aquí sería devolver otras piezas con el número pedido.
     const pasadaDelFinal = entrada.pagina > datos.paginas;

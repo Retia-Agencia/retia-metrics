@@ -5,7 +5,7 @@ import type { Herramienta } from "./tipos";
 
 const entrada = z.object({}).strict();
 
-export const programasVisiblesMcp: Herramienta<typeof entrada> = {
+export const programasVisiblesMcp: Herramienta<typeof entrada, typeof salidaDeProgramasVisibles> = {
   nombre: "programas_visibles",
   titulo: "Programas visibles",
   descripcion:

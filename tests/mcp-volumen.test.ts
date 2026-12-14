@@ -133,14 +133,14 @@ describe.skipIf(!medir)("herramientas MCP a 10x del volumen actual", () => {
 
   it("mantiene cada ejecución por debajo del tope de humo de PGlite", async () => {
     const casos: Array<{ nombre: string; ejecutar: () => Promise<unknown> }> = [
-      { nombre: "buscar_leads", ejecutar: () => ejecutarHerramienta(buscarLeadsMcp, contexto(), { programa: "mcp-volumen-a", q: "", pagina: 1 }) },
+      { nombre: "buscar_leads", ejecutar: () => ejecutarHerramienta(buscarLeadsMcp, contexto(), { programa: "mcp-volumen-a", tamano_de_pagina: 50, q: "", pagina: 1 }) },
       { nombre: "tablero_de_deals", ejecutar: () => ejecutarHerramienta(tableroDeDealsMcp, contexto(), tableroDeDealsMcp.entrada.parse({ programa: "mcp-volumen-a" })) },
       { nombre: "bandeja", ejecutar: () => ejecutarHerramienta(bandejaMcp, contexto(), bandejaMcp.entrada.parse({ programa: "mcp-volumen-a" })) },
-      { nombre: "cartera_vencida", ejecutar: () => ejecutarHerramienta(carteraVencidaMcp, contexto(), { programa: "mcp-volumen-a" }) },
+      { nombre: "cartera_vencida", ejecutar: () => ejecutarHerramienta(carteraVencidaMcp, contexto(), { programa: "mcp-volumen-a", tamano_de_pagina: 50 }) },
       { nombre: "ficha_de_lead", ejecutar: () => ejecutarHerramienta(fichaDeLeadMcp, contexto(), fichaDeLeadMcp.entrada.parse({ programa: "mcp-volumen-a", id: leadId })) },
       { nombre: "ficha_de_deal", ejecutar: () => ejecutarHerramienta(fichaDeDealMcp, contexto(), { programa: "mcp-volumen-a", id: dealId }) },
       { nombre: "origen_del_programa", ejecutar: () => ejecutarHerramienta(origenDelProgramaMcp, contexto(), { programa: "mcp-volumen-a", periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30" }) },
-      { nombre: "pauta_roas", ejecutar: () => ejecutarHerramienta(pautaRoasMcp, contexto(), { programa: "mcp-volumen-a", periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30", nivel: "total" }) },
+      { nombre: "pauta_roas", ejecutar: () => ejecutarHerramienta(pautaRoasMcp, contexto(), { programa: "mcp-volumen-a", tamano_de_pagina: 50, periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30", nivel: "total" }) },
       { nombre: "resumen_del_hub", ejecutar: () => ejecutarHerramienta(resumenDelHubMcp, contexto(), { programa: "mcp-volumen-a", periodo: "custom", desde: "2026-09-01", hasta: "2026-09-30" }) },
     ];
     const mediciones: Array<{ nombre: string; ms: number }> = [];
@@ -163,7 +163,7 @@ describe.skipIf(!medir)("herramientas MCP a 10x del volumen actual", () => {
     expect(tarjetas.columnas.flatMap((columna) => columna.tarjetas).length).toBeLessThanOrEqual(50);
     expect(tablero.estructurado).toMatchObject({ pagina: 1, hay_otra_pagina: true });
 
-    const cartera = await ejecutarHerramienta(carteraVencidaMcp, contexto(), { programa: "mcp-volumen-a", pagina: 1 });
+    const cartera = await ejecutarHerramienta(carteraVencidaMcp, contexto(), { programa: "mcp-volumen-a", tamano_de_pagina: 50, pagina: 1 });
     expect((cartera.estructurado.filas as unknown[]).length).toBeLessThanOrEqual(50);
     expect(cartera.estructurado).toMatchObject({ pagina: 1, hay_otra_pagina: true });
   }, 120_000);

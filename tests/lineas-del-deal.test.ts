@@ -304,7 +304,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const { estructurado } = await ejecutarHerramienta(comisionPorLineaMcp, {
       db, tokenId: "test", escritura: false, rol: "gerente",
       session: { expires: "2099-01-01T00:00:00.000Z", user: { id: gerente.id, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
-    }, { programa: "lineas-376", periodo: "este_mes", pagina: 1 });
+    }, { programa: "lineas-376", tamano_de_pagina: 50, periodo: "este_mes", pagina: 1 });
     const salida = comisionPorLineaMcp.salida.parse(estructurado) as {
       closers: Array<{ comision: { valor: number }; ventas_sin_comision: number; lineas_sin_abono_propio: number }>;
     };
@@ -317,7 +317,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
 
     // Falla si la herramienta no pagina las ventas (552), o si cortar la página cambia lo que suma cada closer.
     const sesion = { db, tokenId: "test", escritura: false, rol: "gerente" as const, session: { expires: "2099-01-01T00:00:00.000Z", user: { id: gerente.id, rol: "gerente" as const, operaComoCloser: false, closerId: null, alcanceLimitado: false } } };
-    const segunda = comisionPorLineaMcp.salida.parse((await ejecutarHerramienta(comisionPorLineaMcp, sesion, { programa: "lineas-376", periodo: "este_mes", pagina: 2 })).estructurado) as typeof salida & { total_de_ventas: number; pagina: number; hay_otra_pagina: boolean };
+    const segunda = comisionPorLineaMcp.salida.parse((await ejecutarHerramienta(comisionPorLineaMcp, sesion, { programa: "lineas-376", tamano_de_pagina: 50, periodo: "este_mes", pagina: 2 })).estructurado) as typeof salida & { total_de_ventas: number; pagina: number; hay_otra_pagina: boolean };
     expect(segunda).toMatchObject({ total_de_ventas: 2, pagina: 2, hay_otra_pagina: false });
     expect(segunda.closers).toEqual([expect.objectContaining({ comision: expect.objectContaining({ valor: suma.comisionUsd }), ventas_sin_comision: suma.ventasSinComision, deals: [] })]);
   });

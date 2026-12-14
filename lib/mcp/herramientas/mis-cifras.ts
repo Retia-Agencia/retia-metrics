@@ -43,7 +43,7 @@ function cifras(valor: CifrasDePeriodo) {
   };
 }
 
-export const misCifrasMcp: Herramienta<typeof entrada> = {
+export const misCifrasMcp: Herramienta<typeof entrada, typeof salidaDeMisCifras> = {
   nombre: "mis_cifras",
   titulo: "Mis cifras",
   descripcion: "Úsala cuando un closer pregunte por sus propias cifras del periodo (ventas, caja, citas, comisión). Son las mismas de su pantalla Mi espacio > Métricas.",

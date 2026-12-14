@@ -9,7 +9,10 @@ import { cambiosDeDinero, montosSinMoneda } from "@/lib/mcp/acciones/resumen";
 import { exigirLlavesSinRepetir } from "@/lib/mcp/lotes";
 import { listasQueAbre } from "@/lib/mcp/cobertura";
 import { analizarEntrada, mensajeDeErrorDeZod } from "@/lib/mcp/entrada-invalida";
-import { HERRAMIENTAS, type ContextoMcp } from "@/lib/mcp/herramientas";
+import { ejecutarHerramienta, HERRAMIENTAS, type ContextoMcp } from "@/lib/mcp/herramientas";
+import { TAMANO_MAXIMO_DE_PAGINA_MCP } from "@/lib/mcp/herramientas/paginacion";
+import { fechasDelPeriodo } from "@/lib/mcp/herramientas/periodo";
+import { ARGUMENTOS_DEL_PERIODO_DE_CIFRAS, ARGUMENTOS_QUE_NO_FILTRAN, filtroAplicado, filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
 import { opcionesDeFiltrosMcp } from "@/lib/mcp/herramientas/operacion";
 import { promptsPara } from "@/lib/mcp/prompts";
@@ -205,5 +208,55 @@ describe("toda acción declara qué no se repite en un lote, qué hace afuera y 
     expect(cambios[0].despues).toMatchObject({ valor: 0, moneda: "USD", legible: expect.stringContaining("0") });
     const fuente = fs.readFileSync(path.join(RAIZ, "lib", "mcp", "herramientas", "acciones.ts"), "utf8");
     expect(fuente).toContain("montosSinMoneda(revision)");
+  });
+});
+
+describe("lo que toda herramienta hereda del centro (562)", () => {
+  // Falla si una herramienta con periodo vuelve a volver «hoy» o vacío un custom sin fechas (tablero_de_deals, buscar_leads), o
+  // a rechazar el mes AAAA-MM que acepta el resto.
+  it("periodo custom sin fechas falla igual en toda herramienta con periodo, y todas aceptan un mes", async () => {
+    const conPeriodo = HERRAMIENTAS.filter((herramienta) => fechasDelPeriodo(herramienta.entrada.shape));
+    expect(conPeriodo.map((herramienta) => herramienta.nombre)).toEqual(expect.arrayContaining(["resumen_del_hub", "tablero_de_deals", "buscar_leads"]));
+    for (const herramienta of conPeriodo) {
+      const [desde, hasta] = fechasDelPeriodo(herramienta.entrada.shape)!;
+      await expect(ejecutarHerramienta(herramienta, contextoDe("developer", false), { periodo: "custom" } as never), herramienta.nombre)
+        .rejects.toMatchObject({ status: 400, causa: "periodo_custom_sin_fechas", message: `Un periodo custom necesita ${desde} y ${hasta}.` });
+      for (const periodo of ["custom", "2026-10"]) expect(herramienta.entrada.shape.periodo.safeParse(periodo).success, `${herramienta.nombre} ${periodo}`).toBe(true);
+    }
+  });
+
+  // Falla si una herramienta que pagina nace sin tamano_de_pagina, o con otro tope (consultar_metrica y students tenían 50 fijas).
+  it("toda herramienta que pagina acepta tamano_de_pagina de 1 al tope común", () => {
+    const paginan = HERRAMIENTAS.filter((herramienta) => "pagina" in herramienta.entrada.shape);
+    expect(paginan.map((herramienta) => herramienta.nombre)).toEqual(expect.arrayContaining(["consultar_metrica", "students", "buscar_leads", "tablero_de_deals", "cartera_vencida"]));
+    for (const herramienta of paginan) {
+      const tamano = (herramienta.entrada.shape as Record<string, { safeParse(valor: unknown): { success: boolean } } | undefined>).tamano_de_pagina;
+      expect(tamano, herramienta.nombre).toBeDefined();
+      for (const valor of [1, TAMANO_MAXIMO_DE_PAGINA_MCP]) expect(tamano!.safeParse(valor).success, `${herramienta.nombre} ${valor}`).toBe(true);
+      for (const valor of [0, TAMANO_MAXIMO_DE_PAGINA_MCP + 1]) expect(tamano!.safeParse(valor).success, `${herramienta.nombre} ${valor}`).toBe(false);
+    }
+  });
+
+  // Falla si una herramienta arma filtros_aplicados a mano o con otra forma, o si un argumento que recorta el total queda fuera
+  // de la lista
+  // (en una lista, Leads o el tablero, la fecha y su periodo también filtran).
+  it("toda herramienta con filtros_aplicados usa la forma compartida y declara cada argumento que filtra", () => {
+    const conFiltros = HERRAMIENTAS.filter((herramienta) => "filtros_aplicados" in herramienta.salida.shape);
+    expect(conFiltros.map((herramienta) => herramienta.nombre)).toEqual(expect.arrayContaining(["tablero_de_deals", "buscar_leads", "consultar_metrica"]));
+    for (const herramienta of conFiltros) {
+      expect((herramienta.salida.shape.filtros_aplicados as unknown as { element: unknown }).element, herramienta.nombre).toBe(filtroAplicado);
+      expect(herramienta.ejecutar.toString(), `${herramienta.nombre} arma la lista a mano`).toContain("filtrosAplicadosDe");
+      const periodoAparte = "periodo" in herramienta.salida.shape;
+      const noFiltran = new Set<string>([...ARGUMENTOS_QUE_NO_FILTRAN, ...(periodoAparte ? ARGUMENTOS_DEL_PERIODO_DE_CIFRAS : [])]);
+      const muestra = Object.fromEntries(Object.keys(herramienta.entrada.shape).map((campo) => [campo, "x"]));
+      const declarados = new Set(filtrosAplicadosDe(muestra, [], { periodoAparte }).map((filtro) => filtro.campo));
+      for (const campo of Object.keys(muestra).filter((campo) => !noFiltran.has(campo))) {
+        expect(declarados.has(campo), `${herramienta.nombre}: ${campo}`).toBe(true);
+      }
+    }
+    for (const nombre of ["tablero_de_deals", "buscar_leads"]) {
+      const herramienta = conFiltros.find((candidata) => candidata.nombre === nombre)!;
+      expect("periodo" in herramienta.salida.shape, nombre).toBe(false);
+    }
   });
 });

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { METRICAS_DE_LISTA } from "@/lib/queries/filtros-de-lista";
 import { campoDeMetrica, campoPorMoneda, descripcionDeMetrica } from "./campos";
+import { salidaDeFiltrosAplicados } from "./filtros-aplicados";
 
 const programa = z.object({
   nombre: z.string().describe("Nombre legible del programa."),
@@ -69,13 +70,7 @@ export const salidaDeConsultaDeMetrica = z.object({
   programa,
   metrica: z.enum(METRICAS_DE_LISTA).describe("Clave canónica o identificador de la métrica aceptado por la consulta."),
   periodo,
-  filtros_aplicados: z.array(z.object({
-    campo: z.enum(["cohorte", "nombre_del_sku", "sku", "closer", "canal", "source", "medium", "campaign"]).describe("Filtro aplicado: la cohorte, un filtro de SKU, el closer o un filtro de origen."),
-    id: z.string().nullable().describe("Id de la cohorte (null = todas), slug del nombre del SKU, código del SKU, id del closer o el valor exacto de origen."),
-    nombre: z.string().describe("Valor del filtro tal como se aplicó: a lo que se resolvió el texto pedido (una coincidencia parcial dice aquí el valor completo)."),
-    origen: z.enum(["pedido", "por_defecto"]).describe("Si lo pidió quien consulta o es el valor por defecto (solo la cohorte: todas)."),
-    como_quitarlo: z.string().optional().describe("Cómo cambiar un valor por defecto."),
-  }).strict()).describe("Cohorte, SKU, closer y origen aplicados a la misma población del Hub."),
+  filtros_aplicados: salidaDeFiltrosAplicados("Cohorte, SKU, closer, origen y cada filtro de la lista aplicados a la misma población del Hub, incluida la cohorte por defecto."),
   resumen: z.object({
     disponible: z.boolean().describe("Indica si la métrica se puede calcular con los datos disponibles."),
     total: z.number().describe("Cantidad total de filas que cumplen la métrica y los filtros."),

@@ -90,6 +90,9 @@ describe("página SQL del tablero", () => {
       recibidos.push(...pagina.ids);
     }
     expect(recibidos).toEqual(esperados);
+    // Falla si el total vuelve a salir de las filas de la página: pasada la última, el tablero del MCP decía total 0.
+    const pasada = await paginaDelTablero(db, programId, alcance, filtros, { limite: 2, offset: esperados.length + 10 }, HOY, AHORA);
+    expect(pasada).toMatchObject({ ids: [], total: esperados.length });
   }
 
   it("mantiene paridad para la matriz de filtros, órdenes, vistas y alcance", async () => {

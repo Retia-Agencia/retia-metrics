@@ -121,7 +121,7 @@ function dondeSePide({ herramienta, argumentos, campo, nota }: PedidoDeConcepto)
   return [...(herramienta ? [`Se pide a ${herramienta}${con}${campo ? `, en ${campo}` : ""}.`] : []), ...(nota ? [nota] : [])].join(" ");
 }
 
-export const capacidadesMcp: Herramienta<typeof entrada> = {
+export const capacidadesMcp: Herramienta<typeof entrada, typeof salida> = {
   nombre: "capacidades",
   titulo: "Capacidades",
   descripcion: "Úsala cuando necesites descubrir qué consultas y acciones tiene el rol actual, conocer el esquema, dimensiones, medidas y filtros de una antes de llamarla, o saber qué acción cambia un dato (con `tabla`, la clase de cada columna). Sin argumentos devuelve el índice; con `herramienta`, `accion`, `concepto` o `tabla` devuelve solo eso. No consulta datos del negocio ni ejecuta acciones.",
@@ -144,7 +144,7 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
       ? herramienta.nombre === pedido.herramienta
       : !["preparar_accion", "confirmar_cambio"].includes(herramienta.nombre));
     const consultas = disponibles.map((herramienta) => {
-      const base: Record<string, unknown> = { nombre: herramienta.nombre, titulo: herramienta.titulo };
+      const base: z.input<typeof consulta> = { nombre: herramienta.nombre, titulo: herramienta.titulo };
       if (detalle !== "nombre") base.descripcion = herramienta.descripcion;
       if (detalle === "esquema") {
         base.entrada = z.toJSONSchema(herramienta.entrada, { io: "input", unrepresentable: "any" });
@@ -154,9 +154,9 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
             const dimensiones = dimensionesVisibles(hecho.dimensiones, veEquipo);
             return [nombre, {
               dimensiones,
-              medidas: hecho.medidas,
+              medidas: [...hecho.medidas],
               filtros: dimensiones,
-              ...(hecho.valoresDeDimensiones ? { valores: hecho.valoresDeDimensiones } : {}),
+              ...(hecho.valoresDeDimensiones ? { valores: Object.fromEntries(Object.entries(hecho.valoresDeDimensiones).map(([dimension, valores]) => [dimension, [...valores]])) } : {}),
             }];
           }));
         }
@@ -190,8 +190,8 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
           return {
             nombre: explicacion.rotulo,
             que: explicacion.que,
-            formula: explicacion.formula,
-            variables: explicacion.variables,
+            formula: { ...explicacion.formula, terminos: [...explicacion.formula.terminos] },
+            variables: [...explicacion.variables],
             via,
           };
         })()

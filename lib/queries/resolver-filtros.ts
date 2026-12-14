@@ -13,7 +13,8 @@ export interface FiltroAplicado {
   campo: string;
   id: string | null;
   nombre: string;
-  origen: "pedido" | "por_defecto";
+  /** `acotado_al_alcance`: se pidió, pero el alcance del rol manda (un closer pidiendo el dueño de otro). */
+  origen: "pedido" | "por_defecto" | "acotado_al_alcance";
   como_quitarlo?: string;
 }
 

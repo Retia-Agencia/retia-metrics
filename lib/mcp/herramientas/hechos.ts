@@ -11,6 +11,8 @@ import { DIMENSIONES_DE_VALOR_ABIERTO, DIMENSIONES_DEL_EQUIPO_COMERCIAL, dimensi
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDuenos, resolverNombreDeSku, resolverSku, resolverValoresCerrados, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
+import { filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
+import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
@@ -30,8 +32,8 @@ const entrada = z.object({
   filtros: z.partialRecord(z.enum(dimensiones), z.array(valorDeFiltro).max(50)).optional(),
   orden: z.object({ campo: z.string().min(1).max(100), sentido: z.enum(["asc", "desc"]) }).strict().optional(),
   campos: z.array(z.string().min(1).max(100)).max(50).optional(),
-  pagina: z.number().int().min(1).max(1_000_000).default(1),
-  tamano_de_pagina: z.number().int().min(1).max(200).default(50),
+  pagina: campoDePagina,
+  tamano_de_pagina: campoDeTamanoDePagina(50),
 }).strict().superRefine((valor, contexto) => {
   const validas = new Set(HECHOS_CONSULTABLES[valor.hecho].dimensiones);
   // Aquí no se sabe el rol: solo se ofrecen las que ve cualquiera.
@@ -111,7 +113,7 @@ async function resolverFiltros(
   return { filtros, filtrosDeSku, aplicados, cohortePedida };
 }
 
-export const consultarHechosMcp: Herramienta<typeof entrada> = {
+export const consultarHechosMcp: Herramienta<typeof entrada, typeof salidaDeConsultaDeHechos> = {
   nombre: "consultar_hechos",
   titulo: "Consultar hechos",
   descripcion:
@@ -183,8 +185,8 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
       (veEquipo || !esDelEquipoComercial(clave))
       && (campos.includes(clave) || campos.some((campo) => clave === `${campo}_nombre`)),
     )));
-    const hayOtra = pedido.pagina * pedido.tamano_de_pagina < total;
-    const estructurado = { programa: { nombre: programa.nombre, slug: programa.slug }, hecho: pedido.hecho, universo: pedido.hecho === "envio" ? ROTULO_DE_UNIVERSO_DE_ENVIO[UNIVERSO_DE_ENVIO_CONSULTABLE] : null, periodo: rango, filtros_aplicados: aplicados, agrupado, filas, total, pagina: pedido.pagina, tamano_de_pagina: pedido.tamano_de_pagina, hay_otra_pagina: hayOtra };
+    const { haySiguiente: hayOtra } = cortarPagina(pedido.pagina, pedido.tamano_de_pagina, total);
+    const estructurado = { programa: { nombre: programa.nombre, slug: programa.slug }, hecho: pedido.hecho, universo: pedido.hecho === "envio" ? ROTULO_DE_UNIVERSO_DE_ENVIO[UNIVERSO_DE_ENVIO_CONSULTABLE] : null, periodo: rango, filtros_aplicados: filtrosAplicadosDe(pedido, aplicados, { periodoAparte: true }), agrupado, filas, total, pagina: pedido.pagina, tamano_de_pagina: pedido.tamano_de_pagina, hay_otra_pagina: hayOtra };
     return { texto: `${num(filas.length)} ${agrupado ? "grupos" : "filas"} de ${num(total)}. ${hayOtra ? `Hay otra página; pide pagina ${pedido.pagina + 1}.` : "No hay otra página."}${pedido.hecho === "envio" ? ` Envíos: ${ROTULO_DE_UNIVERSO_DE_ENVIO[UNIVERSO_DE_ENVIO_CONSULTABLE]}; agrupa por tipo para separarlos.` : ""}`, estructurado };
   },
 };

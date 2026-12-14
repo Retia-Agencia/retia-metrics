@@ -885,7 +885,9 @@ export async function paginaDelTablero(
 ): Promise<PaginaDelTablero> {
   const filas = await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero" }, pagina, hoy, ahora);
   const ids = filas.map((fila) => fila.id);
-  const total = filas[0]?.total ?? 0;
+  // El total viaja en cada fila (`count(*) over()`): pasada la última página no hay filas y se cuenta aparte, para no decir 0.
+  const total = filas[0]?.total
+    ?? (pagina.offset > 0 ? (await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero" }, { limite: 1, offset: 0 }, hoy, ahora))[0]?.total ?? 0 : 0);
   const tablero = await tableroKanban(db, programId, alcance, filtros, hoy, ahora, { soloDeals: ids });
   return { ids, total, tablero };
 }
