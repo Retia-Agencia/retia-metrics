@@ -65,7 +65,9 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia> = {
       pedido: { programa: visible.id, estado: entrada.estado, red: entrada.red, creador, tipo, q: entrada.q, orden: entrada.orden, pagina: String(entrada.pagina) },
       hoy: hoyEnBogota(),
     });
-    const piezas = datos.vistas.map((pieza) => ({
+    // La pantalla lleva una página pasada del final a la última; aquí sería devolver otras piezas con el número pedido.
+    const pasadaDelFinal = entrada.pagina > datos.paginas;
+    const piezas = (pasadaDelFinal ? [] : datos.vistas).map((pieza) => ({
       nombre: pieza.nombre,
       creador: pieza.creador,
       tipo: pieza.tipo,
@@ -82,15 +84,17 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia> = {
     }));
     return {
       texto: [
-        `${num(datos.total)} piezas y ${num(creadores.length)} creadores en ${visible.nombre}. Página ${num(datos.pagina)} de ${num(datos.paginas)}.`,
+        pasadaDelFinal
+          ? `${num(datos.total)} piezas y ${num(creadores.length)} creadores en ${visible.nombre}. No hay página ${num(entrada.pagina)}: la última es la ${num(datos.paginas)}.`
+          : `${num(datos.total)} piezas y ${num(creadores.length)} creadores en ${visible.nombre}. Página ${num(datos.pagina)} de ${num(datos.paginas)}.`,
         ...piezas.map((pieza) => `- ${pieza.nombre} · ${pieza.creador} · ${pieza.tipo} · ${pieza.red ?? "sin red"} · ${pieza.estado}${pieza.fecha_de_publicacion ? ` (${pieza.fecha_de_publicacion})` : ""} · ${pieza.link.url ?? pieza.link.motivo}`),
         ...creadores.map((creador) => `- Creador: ${creador.nombre}${creador.activo ? "" : " (inactivo)"} · ${num(creador.links_fijos.length)} links fijos`),
       ].join("\n"),
       estructurado: {
         programa: { nombre: visible.nombre, slug: visible.slug },
         total: datos.total,
-        pagina: datos.pagina,
-        hay_otra_pagina: datos.pagina < datos.paginas,
+        pagina: entrada.pagina,
+        hay_otra_pagina: entrada.pagina < datos.paginas,
         piezas,
         creadores,
         enlace: enlaceDeMedia(visible.id),

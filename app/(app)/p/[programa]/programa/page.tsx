@@ -46,6 +46,7 @@ import { cohorteAnterior } from "@/lib/objetivos/cohorte-anterior";
 import { IntegracionesDelPrograma } from "@/components/integraciones/integraciones-del-programa";
 import { RecorridoDeConfiguracion } from "./recorrido-de-configuracion";
 import { cargarDatosDePrograma } from "@/lib/programa/cargar-datos";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 export const dynamic = "force-dynamic";
 
@@ -364,7 +365,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                     </p>
                     {programa.formulario ? (
                       <a
-                        href={programa.formulario.url}
+                        href={hrefSeguro(programa.formulario.url)}
                         target="_blank"
                         rel="noreferrer"
                         className={`${ENLACE} break-all`}

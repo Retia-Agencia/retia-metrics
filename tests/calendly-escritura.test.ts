@@ -96,7 +96,7 @@ describe("eventoParaAgendar", () => {
     await db.update(miembrosPrograma).set({ calendlyEventType: null }).where(eq(miembrosPrograma.id, membresiaId));
     const error = await eventoParaAgendar(db, dealId).catch((e) => e);
     expect(error).toBeInstanceOf(ErrorDeApp);
-    expect(error).toMatchObject({ status: 422, message: "Nico no tiene su evento de Calendly configurado en este programa." });
+    expect(error).toMatchObject({ status: 422, message: "Nico no tiene su evento de Calendly configurado en este programa. Se elige en Mi espacio > Info > Cuentas de Calendly por programa." });
   });
 });
 

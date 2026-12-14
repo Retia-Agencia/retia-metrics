@@ -2,7 +2,7 @@ import { z } from "zod";
 import { trabajaLeads } from "@/lib/auth/roles";
 import type { ActorDeOperacion } from "@/lib/auth/operacion";
 import { esquemaDiaDeAgenda, horasLibresDelDeal } from "@/lib/deals/agendar-llamada";
-import { exigirDealVisible } from "@/lib/deals/alcance";
+import { exigirDealQueAbre } from "@/lib/deals/alcance";
 import { instante } from "@/lib/deals/llamadas";
 import { sumarDias } from "@/lib/dias-habiles";
 import { ErrorDeApp } from "@/lib/errors";
@@ -43,8 +43,9 @@ export const horasDisponiblesMcp: Herramienta<typeof entradaHorasDisponibles> = 
     if (hasta < desde) throw new ErrorDeApp("hasta no puede ser anterior a desde.", 422, "hasta_antes_de_desde");
     if (hasta > sumarDias(desde, DIAS_DE_MAS)) throw new ErrorDeApp(`Calendly entrega máximo siete días por consulta: hasta debe ser ${sumarDias(desde, DIAS_DE_MAS)} o antes.`, 422, "hasta_pasa_del_tope");
 
-    // El mismo alcance que la acción de la ficha: un deal de otro closer o de otro programa responde 404 como uno que no existe.
-    await exigirDealVisible(contexto.db, actorDe(contexto), entrada.id_del_deal);
+    // El mismo alcance que la ficha: un deal de otro closer o de otro programa responde 404 como uno que no existe, antes de
+    // leer Calendly (su error nombraba al dueño del deal).
+    await exigirDealQueAbre(contexto.db, actorDe(contexto), entrada.id_del_deal);
     const libres = await horasLibresDelDeal(contexto.db, entrada.id_del_deal, instante(desde, "00:00"), new Date(instante(hasta, "00:00").getTime() + DIA_EN_MS));
     const horas = libres.horas.map((fecha) => ({
       dia: fechaDeInstanteEnBogota(fecha),

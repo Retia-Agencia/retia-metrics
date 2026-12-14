@@ -18,7 +18,7 @@ import { EN_LOTE } from "./tipos";
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   abono_id: z.string().uuid("Abono inválido."),
-  comprobante_url: esquemaEnlaceComprobante().max(2000),
+  comprobante_url: esquemaEnlaceComprobante(),
   motivo: z.string().max(500).optional(),
   confirmar_comprobante_repetido: z.boolean().optional(),
 }).strict();

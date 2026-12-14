@@ -138,13 +138,23 @@ Lo que sorprende al mantenerlas:
     informa con qué y cuándo, y no se aplica. Los campos que el sistema escribe de paso no cuentan.
     Las vistas previas se purgan 7 días después de vencer. `capacidades` dice de cada acción si va en lote y hasta cuántas filas.
   - Con el lote, el reclamo por CSV y la confirmación masiva de citas quedan cubiertos por `reclamar_deal` y `marcar_confirmacion`.
-- **Un SKU que no existe en el programa falla con sus opciones** en `resumen_del_hub`, `consultar_metrica` y `consultar_hechos`
-  (`resolverNombreDeSku` y `resolverSku` en `lib/queries/resolver-filtros.ts`): filtrar a cero daría una cifra falsa.
+- **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
+  todas las herramientas que los reciben (`students` y `cartera_vencida` incluidas), canal, calidad y valor en `tablero_de_deals`
+  (las opciones de sus selectores), canal, fuente, medio y campaña en `consultar_metrica`, y las dimensiones de valor abierto de
+  `consultar_hechos` (`DIMENSIONES_DE_VALOR_ABIERTO`, buscadas en toda la historia del programa). Todo pasa por
+  `resolverCatalogo` en `lib/queries/resolver-filtros.ts`: acepta id, nombre exacto sin tildes o una parte única del nombre.
+- **`consultar_metrica` acepta el closer por nombre** (entre los responsables de esa métrica y periodo) o por el código de su
+  desglose; el código es el que viaja en el enlace de la lista del Hub.
+- **Un deal que la persona no abre responde igual que uno que no existe**, también en `horas_disponibles`, antes de leer Calendly
+  (`exigirDealQueAbre`). Una página pasada del final en `contenido_de_media` vuelve vacía con la última página, no la 1.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se
   adjunta el archivo y se revisa antes de mover el deal. La regla de la app no cambia.
+- **Todo enlace que se guarda y se pinta (`link_reunion`, `link_calendly`, `link_grain`, `comprobante_url`, recursos, enlaces de pago)
+  entra solo con `https://`**, con el mismo esquema que la app (`esquemaUrlHttps` de `lib/enlaces/guardados.ts`): hasta 2000
+  caracteres, sin caracteres de control y sin usuario ni clave. Uno ya guardado con otro esquema se muestra sin `href` (`hrefSeguro`). `link_grain` no exige el dominio de Grain: el ticket 058 decidió no rechazar otras grabadoras.
 
 ## 4. Contrato de herramientas (qué se exige y de dónde sale)
 
@@ -312,8 +322,8 @@ Los tests corren en el CI.
 
 - Falta medir con `EXPLAIN` las herramientas de operación a diez veces el volumen actual.
 - Dos cifras del Hub no salen por el MCP: el embudo del formulario (personas por paso) y los días en la etapa. `comoSePide` lo dice.
-- `consultar_metrica` usa `closer` como código opaco, un concepto distinto del dueño del deal que filtran las demás. Es candidato a
-  renombrarse.
+- `consultar_metrica` usa `closer` como identidad de closer (nombre o código), un concepto distinto del dueño del deal que filtran las
+  demás. Es candidato a renombrarse.
 - Cada hecho se define una vez en SQL, en el esquema `crm_definicion`, y las vistas de `mcp_lectura` solo lo envuelven con el alcance.
   La app ya lee esa definición en `agenda.ts` y `cita.ts` de `lib/queries/hechos/`; envíos, ventas, abonos y gasto conservan su predicado
   en TypeScript, porque lo comparten otras consultas. Mientras tanto, `tests/mcp-definicion-unica.test.ts` comprueba que definición,

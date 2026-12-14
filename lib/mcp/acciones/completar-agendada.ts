@@ -6,7 +6,7 @@ import {
   estadoParaAccionLlamada,
   huellaDeAccionLlamada,
 } from "@/lib/deals/estado-para-accion";
-import { completarAgendada, esquemaCompletar, instante } from "@/lib/deals/llamadas";
+import { completarAgendada, esquemaCompletar, esquemaLinkDeReunion, instante } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota, instanteDeBogota } from "@/lib/format";
 import { ensayar } from "./ensayo";
@@ -21,7 +21,7 @@ const argumentos = z.object({
   llamada_id: z.string().uuid("Llamada inválida."),
   dia: esquemaDiaDeCalendario,
   hora: z.string().regex(/^\d{2}:\d{2}$/, "La hora debe ser HH:MM."),
-  link_calendly: z.string().url("El link de la reunión no es una URL válida.").optional(),
+  link_calendly: esquemaLinkDeReunion.optional(),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {

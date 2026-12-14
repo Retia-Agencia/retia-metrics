@@ -4,9 +4,9 @@ import { enlacesPago, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
+import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { asociarPrograma } from "./plataformas";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
-import { esquemaUrlHttps } from "./recursos";
 import { reemplazarVersionado, type FilaVersionada } from "./versionar";
 import { exigirAccesoAlPrograma, type ActorConAcceso } from "./acceso-programa";
 import { MONEDAS } from "@/lib/monedas";
@@ -48,7 +48,7 @@ export const esquemaEnlacePago = z.object({
     .regex(/^\d+(\.\d{1,2})?$/, "El monto debe ser un número (por ejemplo 797 o 797.00).")
     .refine((v) => Number(v) > 0, "El monto debe ser mayor que cero."),
   moneda: z.enum(MONEDAS).default("USD"),
-  url: esquemaUrlHttps,
+  url: esquemaUrlHttps(),
   /**
    * El SKU que vende el enlace (ADR 0151 punto 7). Ausente no lo toca al editar; nulo lo quita. Debe ser del mismo
    * programa: lo revisa `exigirSkuDelPrograma` con un mensaje claro, y lo garantiza la FK compuesta de la base.
@@ -180,7 +180,7 @@ export async function reemplazarEnlacePago(
 ): Promise<EnlacePagoVista> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
-    const url = esquemaUrlHttps.parse(nuevaUrl);
+    const url = esquemaUrlHttps().parse(nuevaUrl);
     const actual = await leerEnlace(db, objetivoId);
     if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
     await exigirAcceso(db, actor, actual.programId);

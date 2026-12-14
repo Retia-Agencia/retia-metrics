@@ -16,9 +16,9 @@ import type { Herramienta } from "./tipos";
 
 const entradaStudents = z.object({
   programa: campoPrograma,
-  cohorte: z.string().min(1).max(400).optional().describe("Una o varias cohortes separadas por coma, por su identificador opaco, o «todas». Con varias salen los estudiantes con una línea vendida en alguna. Una cohorte que no existe falla con sus opciones."),
-  nombre_sku: z.string().min(1).max(100).optional().describe("Nombre del SKU, por su identificador de texto: junta todos los ciclos de ese SKU."),
-  sku: z.string().min(1).max(100).optional().describe("Identificador opaco de un SKU de un ciclo concreto."),
+  cohorte: z.string().min(1).max(400).optional().describe("Una o varias cohortes separadas por coma, por nombre (C3) o id, o «todas». Con varias salen los estudiantes con una línea vendida en alguna. Una cohorte que no existe falla con sus opciones."),
+  nombre_sku: z.string().min(1).max(100).optional().describe("Nombre del SKU, por nombre o su identificador de texto: junta todos los ciclos de ese SKU. Uno que no existe falla con sus opciones."),
+  sku: z.string().min(1).max(100).optional().describe("SKU de un ciclo concreto, por su código o id. Uno que no existe falla con sus opciones."),
   onboarding: z.enum(ONBOARDING_STUDENTS).optional().describe("si: onboarding hecho. no: onboarding pendiente. Sin valor trae ambos."),
   q: z.string().max(200).optional().describe("Texto para buscar por nombre, correo, teléfono o cédula, como el buscador de la pantalla."),
   orden: z.enum(VALORES_ORDEN_STUDENTS).optional().describe("Orden de la lista; por defecto, por correo de la A a la Z."),
@@ -46,14 +46,9 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
         cohorte: entrada.cohorte, nombre_sku: entrada.nombre_sku, sku: entrada.sku,
         onboarding: entrada.onboarding, q: entrada.q, orden: entrada.orden,
       },
+      // Cohorte y SKU por nombre o id; uno que no existe falla con sus opciones en vez de traer «todo» o «cero filas».
+      resolverPara: visible.nombre,
     });
-    // La pantalla ignora en silencio un valor que no existe; una herramienta no: sería «todo» o «cero filas» sin explicación.
-    for (const id of entrada.cohorte === "todas" ? [] : entrada.cohorte?.split(",") ?? []) {
-      exigirOpcion("cohorte", id, null, datos.ciclos.some((c) => c.id === id) ? id : null, datos.ciclos.map((c) => `${c.codigo}: ${c.id}`));
-    }
-    exigirOpcion("sku", entrada.sku, null, datos.filtro.skuId, datos.opcionesSku.flatMap((o) => o.id && o.codigo ? [`${o.codigo}: ${o.id}`] : []));
-    exigirOpcion("nombre_sku", entrada.nombre_sku, null, datos.filtro.nombreSku, [...new Set(datos.opcionesSku.flatMap((o) => o.slug ? [o.slug] : []))]);
-
     // ponytail: la lista completa se arma en memoria y se corta por página, igual que la pantalla y que cartera_vencida;
     // el techo es el de Students (cientos de estudiantes). Si crece 10x, paginar en SQL dentro de cargarDatosDeStudents.
     const lineas = lineasDeStudents(datos.filas, datos.pagos, datos.filtro);
@@ -112,7 +107,3 @@ export const studentsMcp: Herramienta<typeof entradaStudents> = {
   },
 };
 
-function exigirOpcion(campo: string, pedido: string | undefined, valorTodos: string | null, resuelto: string | null, opciones: string[]) {
-  if (pedido === undefined || pedido === valorTodos || resuelto !== null) return;
-  throw new ErrorDeApp(`${campo} «${pedido}» no existe en este programa. Opciones: ${opciones.length ? opciones.join("; ") : "ninguna"}.`, 422, campo);
-}

@@ -9,6 +9,7 @@ import type { FilaLlamada } from "@/lib/queries/inbox";
 import type { OpcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { Vacio } from "@/components/deals/ficha/campos";
 import { ConfirmacionDeCita } from "@/components/deals/ficha/acciones-de-llamada";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
  * Sección 1 del Inbox (ticket 071; segunda pasada, ticket 176): "Llamadas que ya pasaron sin
@@ -91,7 +92,7 @@ function FilaDeHoy({ fila, puedeRegistrar, onAbrir }: { fila: FilaLlamada; puede
       {fila.linkCalendly ? (
         <a
           className="relative z-10 text-xs text-marca-texto underline-offset-2 hover:underline"
-          href={fila.linkCalendly}
+          href={hrefSeguro(fila.linkCalendly)}
           target="_blank"
           rel="noreferrer"
         >

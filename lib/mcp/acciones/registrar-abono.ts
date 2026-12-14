@@ -28,7 +28,7 @@ const argumentos = z.object({
   plataforma_id: z.string().uuid("Plataforma inválida."),
   confirmar_sobrepago: z.boolean().optional(),
   confirmar_comprobante_repetido: z.boolean().optional(),
-  comprobante_url: esquemaEnlaceComprobante(MENSAJE_COMPROBANTE_MCP).max(2000),
+  comprobante_url: esquemaEnlaceComprobante(MENSAJE_COMPROBANTE_MCP),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {
