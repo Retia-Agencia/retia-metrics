@@ -9,9 +9,9 @@ import { anularAbono, pegarComprobante, registrarAbono } from "@/lib/deals/abono
 import { anularAbonoComo, anularDealComo, anularLlamadaComo } from "@/lib/deals/anular";
 import { anularActividad } from "@/lib/deals/actividades";
 import { anularDeal } from "@/lib/deals/anular-deal";
-import { anularLinea, asignarLineaYRecalcular, cambiarSkuDeLinea } from "@/lib/deals/cambios-de-linea";
+import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLineaYRecalcular, cambiarSkuDeLinea } from "@/lib/deals/cambios-de-linea";
 import { marcarCortesia } from "@/lib/deals/cortesia";
-import { editarValorDeLinea, pasarAlSkuQueVende } from "@/lib/deals/lineas";
+import { editarValorDeLinea, pasarAlSkuQueVende, recalcularDealPorLineas } from "@/lib/deals/lineas";
 import { registrarVentaDeLaPasarela } from "@/lib/deals/venta-de-la-pasarela";
 import { huellaDeCita } from "@/lib/calendly/huella";
 import type { FetchLike } from "@/lib/calendly/cita";
@@ -756,7 +756,16 @@ describe("deshacer una anulación", () => {
       const { dealId } = await venta(["1000"]);
       const sku = await otroSku();
       await asignarSku(dealId, sku.id);
-      const registroId = await asignarSku(dealId, sku.id);
+      // Dato antiguo: hoy `insertarLinea` rechaza el mismo SKU dos veces, pero estas dos ya convivían.
+      const [repetida] = await db.insert(dealLineas).values({
+        dealId, programId: sku.programId, skuId: sku.id, precioListaUsd: sku.precioListaUsd, valorVendidoUsd: sku.precioListaUsd,
+      }).returning();
+      const registroId = repetida.id;
+      const rastro = { actorId: autor, etiqueta: "Lead" };
+      await enTransaccion(async (tx) => {
+        await recalcularDealPorLineas(tx, dealId, rastro);
+        await actualizarVentaTrasCambiarLineas(tx, dealId, rastro);
+      });
       return { dealId, registroId, anular: () => anularSuLinea(dealId, registroId) };
     }],
     ["la línea de una cortesía", async () => {

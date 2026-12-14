@@ -53,6 +53,18 @@ const esquemaEntradaObjetivo = z
         message: MENSAJE_CUPOS_ES_DEL_SKU,
       });
     }
+    // Un porcentaje no pasa de 100, como el aceptable de un umbral (`umbrales.ts`).
+    if (definicion.unidad === "porcentaje") {
+      for (const campo of ["meta", "aceptable"] as const) {
+        if (datos[campo] !== null && Number(datos[campo]) > 100) {
+          ctx.addIssue({
+            code: "custom",
+            path: [campo],
+            message: `${campo === "meta" ? "La meta" : "El aceptable"} de ${definicion.nombre} es un porcentaje: va de 0 a 100 %.`,
+          });
+        }
+      }
+    }
     if (datos.aceptable !== null) {
       const meta = Number(datos.meta);
       const aceptable = Number(datos.aceptable);

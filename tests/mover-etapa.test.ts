@@ -500,6 +500,8 @@ describe("el motivo", () => {
     const reagenda = await dealEnLeadNuevo("atendido", "p2@correo.co");
     e = await rechazo(moverEtapa(db, { dealId: reagenda, a: "atendido", pendiente: "reagenda", actor: comoCloser(), motivoId: motivoActivo }));
     expect(e.faltantes.map((f) => f.codigo)).toEqual(["motivo"]);
+    // Falla si el requisito sigue diciendo «Falta el motivo.» cuando el motivo existe pero es de otra lista.
+    expect(e.faltantes[0].mensaje).toContain("Motivos válidos: Cita fallida");
     await moverEtapa(db, { dealId: reagenda, a: "atendido", pendiente: "reagenda", actor: comoCloser(), motivoId: motivoReagenda });
     expect((await db.select().from(deals).where(eq(deals.id, reagenda)))[0].pendiente).toBe("reagenda");
 

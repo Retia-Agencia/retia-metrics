@@ -154,7 +154,10 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const ultimo = await pago(deal.id, "50", unoAUno.id);
     expect(ultimo.etapa).toBe("ganado_completo");
 
-    const propuesta = await asignar((await db.select().from(deals).where(eq(deals.id, deal.id)))[0], unoAUno1, 25);
+    const [otroUnoAUno] = await db.insert(skus).values({
+      programId, nombre: "Otro uno a uno", slug: "otro_uno_a_uno", cohortId, codigo: "lineas_376_otro_uno_a_uno_c1", precioListaUsd: "50",
+    }).returning();
+    const propuesta = await asignar((await db.select().from(deals).where(eq(deals.id, deal.id)))[0], otroUnoAUno.id, 25);
     expect(propuesta.id).toBeTruthy();
     expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].etapa).toBe("ganado_completo");
 
@@ -654,5 +657,98 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(abonosPorCiclo.map((fila) => [fila.cohorte, fila.monto]).sort()).toEqual([[cohortId, 30], [cohort2Id, 40]].sort());
     const abonosDeC2 = await hechoAbono.agrupar<"cohorte">(db, { programId, rango: alcance.rango, agruparPor: [], filtros: { cohorte: [cohort2Id] } });
     expect(abonosDeC2.map((fila) => fila.monto)).toEqual([40]);
+  });
+});
+
+describe("reglas de escritura de líneas (558)", () => {
+  // Falla si bajar el valor por debajo de lo abonado crea un sobrepago sin confirmarlo, o si la confirmación no lo deja pasar.
+  it("editar el valor por debajo de lo abonado exige confirmar el sobrepago y nombra el exceso", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 100);
+    await pago(deal.id, "100", linea.id);
+    const editar = (confirmarSobrepago?: boolean) => db.transaction((tx) => editarValorDeLinea(tx as Db, {
+      deal, lineaId: linea.id, valorVendidoUsd: 60, confirmarSobrepago, ...contexto(),
+    }));
+
+    await expect(editar()).rejects.toMatchObject({ status: 422, message: expect.stringContaining("sobrepago de USD 40") });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].valorVendidoUsd).toBe("100.00");
+
+    await editar(true);
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].valorVendidoUsd).toBe("60.00");
+  });
+
+  // Falla si el valor vendido de un SKU se duplica al asignar el mismo SKU otra vez.
+  it("no se asigna un SKU que el deal ya tiene vigente, pero uno anulado sí se puede volver a asignar", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 90);
+
+    await expect(asignar(deal, virtual1)).rejects.toMatchObject({ status: 409, message: expect.stringContaining("sobrepago") });
+    expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toHaveLength(1);
+
+    await db.transaction((tx) => quitarLinea(tx as Db, { deal, lineaId: linea.id, ...contexto() }));
+    await asignar(deal, virtual1);
+  });
+
+  // Falla si una venta a valor 0 entra por asignar o por editar: sin cobro es cortesía.
+  it("el valor cero se rechaza al asignar y al editar, y apunta a la cortesía", async () => {
+    const { deal } = await crearDeal();
+    await expect(asignar(deal, virtual1, 0)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("cortesía") });
+    const linea = await asignar(deal, virtual1, 90);
+    await expect(db.transaction((tx) => editarValorDeLinea(tx as Db, {
+      deal, lineaId: linea.id, valorVendidoUsd: 0, ...contexto(),
+    }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining("cortesía") });
+  });
+
+  // Falla si un SKU con precio de lista 0 vende a valor 0 al asignarlo sin valor.
+  it("asignar sin valor un SKU con precio 0 se rechaza y apunta a la cortesía", async () => {
+    const { deal } = await crearDeal();
+    const [gratis] = await db.insert(skus).values({
+      programId, nombre: "Gratis", slug: "gratis", cohortId, codigo: "lineas_376_gratis_c1", precioListaUsd: "0",
+    }).returning();
+    await expect(asignar(deal, gratis.id)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("cortesía") });
+  });
+
+  // Falla si reclasificar un cobro «Sin clasificar» a un SKU que el deal ya tiene da el error del SKU repetido
+  // en vez de pasar los abonos a esa línea.
+  it("reclasificar una línea sin clasificar a un SKU ya vigente pasa los abonos a esa línea", async () => {
+    const { deal, correo } = await crearDeal();
+    const propia = await asignar(deal, virtual1, 90);
+    const comodin = await lineaSinClasificar(deal, 40);
+    const cobro = await pago(deal.id, "40", comodin.id);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    const { linea } = await db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal: actual, lineaId: comodin.id, skuId: virtual1, motivo: "Era el programa",
+      abonos: "pasar", actorId: closerId, etiqueta: correo,
+    }));
+
+    expect(linea.id).toBe(propia.id);
+    expect((await db.select().from(abonos).where(eq(abonos.id, cobro.abonoId)))[0]).toMatchObject({ lineaId: propia.id, anuladoEn: null });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, comodin.id)))[0].anuladaEn).not.toBeNull();
+  });
+
+  // Falla si pasar abonos sin clasificar a una línea que ya está casi pagada deja un sobrepago sin avisar.
+  it("reclasificar a una línea existente rechaza si los abonos pasados dejarían un sobrepago", async () => {
+    const { deal, correo } = await crearDeal();
+    const propia = await asignar(deal, virtual1, 90);
+    await pago(deal.id, "80", propia.id);
+    const comodin = await lineaSinClasificar(deal, 40);
+    await pago(deal.id, "40", comodin.id);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    await expect(db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal: actual, lineaId: comodin.id, skuId: virtual1, motivo: "Era el programa",
+      abonos: "pasar", actorId: closerId, etiqueta: correo,
+    }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining("sobrepago de USD 30") });
+  });
+
+  // Falla si un SKU predeterminado con precio 0 tumba el alta del deal en vez de quedar como propuesta.
+  it("una propuesta por defecto con precio 0 no se rechaza", async () => {
+    const { deal } = await crearDeal();
+    const [gratis] = await db.insert(skus).values({
+      programId, nombre: "Gratis", slug: "gratis", cohortId, codigo: "lineas_376_gratis_c1", precioListaUsd: "0",
+    }).returning();
+    const linea = await db.transaction((tx) => asignarLinea(tx as Db, { deal, skuId: gratis.id, porDefecto: true, ...contexto() }));
+    expect(linea.valorVendidoUsd).toBe("0.00");
   });
 });

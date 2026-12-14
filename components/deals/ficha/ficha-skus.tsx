@@ -64,7 +64,11 @@ export function FichaSkus({ dealId, lineas, skus, puedeTrabajar, rutaCatalogoSku
             <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => {
               const valor = window.prompt("Valor vendido USD", String(linea.valorVendidoUsd));
               if (valor == null || !Number.isFinite(Number(valor))) return;
-              void ejecutar(() => editarValorLineaAccion({ dealId, lineaId: linea.id, valorVendidoUsd: Number(valor) }), "Valor actualizado");
+              const nuevo = Number(valor);
+              // Bajar el valor por debajo de lo recaudado deja un sobrepago: se confirma, como al registrar un abono.
+              const sobrepago = nuevo < linea.recaudadoUsd && nuevo < linea.valorVendidoUsd;
+              if (sobrepago && !window.confirm(`El nuevo valor (${usd(nuevo)}) queda por debajo de lo recaudado (${usd(linea.recaudadoUsd)}): deja un sobrepago de ${usd(linea.recaudadoUsd - nuevo)}. ¿Confirmas el sobrepago?`)) return;
+              void ejecutar(() => editarValorLineaAccion({ dealId, lineaId: linea.id, valorVendidoUsd: nuevo, confirmarSobrepago: sobrepago }), "Valor actualizado");
             }}>Editar valor</Button>
             <Button size="xs" variant="ghost" disabled={pendiente} onClick={() => {
               // ADR 0137 §10 (6-dic): anular la línea anula sus abonos; si solo cambia el SKU o la cohorte, va «Cambiar SKU».

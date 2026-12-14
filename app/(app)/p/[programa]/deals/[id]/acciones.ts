@@ -226,13 +226,13 @@ export async function cambiarSkuDeLineaAccion(entrada: {
   });
 }
 
-export async function editarValorLineaAccion(entrada: { dealId: string; lineaId: string; valorVendidoUsd: number }): Promise<ResultadoFicha> {
+export async function editarValorLineaAccion(entrada: { dealId: string; lineaId: string; valorVendidoUsd: number; confirmarSobrepago?: boolean }): Promise<ResultadoFicha> {
   return correr(async (ctx) => {
-    const datos = esquemaLinea.extend({ valorVendidoUsd: z.number().nonnegative() }).parse(entrada);
+    const datos = esquemaLinea.extend({ valorVendidoUsd: z.number().nonnegative(), confirmarSobrepago: z.boolean().optional() }).parse(entrada);
     const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
     const actor = { actorId: ctx.actor.userId, etiqueta };
     await (db as unknown as Transaccion).transaction(async (tx) => {
-      await editarValorDeLinea(tx, { deal, lineaId: datos.lineaId, valorVendidoUsd: datos.valorVendidoUsd, ...actor });
+      await editarValorDeLinea(tx, { deal, lineaId: datos.lineaId, valorVendidoUsd: datos.valorVendidoUsd, confirmarSobrepago: datos.confirmarSobrepago, ...actor });
       await actualizarVentaTrasCambiarLineas(tx, deal.id, actor);
     });
     return {};

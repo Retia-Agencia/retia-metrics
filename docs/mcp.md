@@ -158,6 +158,11 @@ Lo que sorprende al mantenerlas:
   - Con el lote, el reclamo por CSV y la confirmación masiva de citas quedan cubiertos por `reclamar_deal` y `marcar_confirmacion`.
 - **`anular_linea` y `quitar_linea` sobre una cortesía le quitan la marca y la sacan de Completo; deshacer esa anulación la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea, y `cambiar_sku` se rechaza en una cortesía** (`lib/deals/cambios-de-linea.ts`, ADR 0117).
   Quitar o devolver la marca así es de quien administra (`esAdministrador`, como `marcar_cortesia`): a un closer se le rechaza con 403.
+- **Reglas de escritura de las líneas (`lib/deals/lineas.ts`, también de la ficha):** `asignar_sku` (y `cambiar_sku`) rechaza un SKU que el deal ya
+  tiene vigente: el pago extra se registra como sobrepago de esa línea. `asignar_sku` y `editar_valor_linea` rechazan el valor 0: una venta sin
+  cobro es `marcar_cortesia`. `editar_valor_linea` con un valor por debajo de lo ya abonado pide `confirmar_sobrepago: true` y la razón nombra el
+  exceso en USD. `marcar_fallida` y `mover_etapa` validan el motivo contra la lista que pide la flecha y la razón lista los motivos válidos.
+  `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
   todas las herramientas que los reciben (`students` y `cartera_vencida` incluidas), canal, calidad y valor en `tablero_de_deals`
   (las opciones de sus selectores), canal, fuente, medio y campaña en `consultar_metrica`, y las dimensiones de valor abierto de
