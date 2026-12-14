@@ -1126,19 +1126,6 @@ export async function duenosConDealsDelPrograma(db: Db, programId: string): Prom
   })).sort((a, b) => a.nombre.localeCompare(b.nombre));
 }
 
-/** Las calidades y valores de lead que tienen los deals vigentes del programa: las opciones de esos dos filtros. */
-export async function etiquetasDeLeadsDelPrograma(db: Db, programId: string): Promise<{ leadQualities: string[]; leadValues: string[] }> {
-  const filas = await db
-    .selectDistinct({ leadQuality: leads.leadQuality, leadValue: leads.leadValue })
-    .from(deals)
-    .innerJoin(leads, eq(leads.id, deals.leadId))
-    .where(and(eq(deals.programId, programId), vigente(deals)));
-  return {
-    leadQualities: filas.map((f) => f.leadQuality).filter((v): v is string => v !== null).sort(),
-    leadValues: filas.map((f) => f.leadValue).filter((v): v is string => v !== null).sort(),
-  };
-}
-
 /**
  * Las opciones del programa para poblar los selectores del Kanban: los duenos que
  * tienen algun deal, las cohortes con deals, los canales presentes, y los catalogos
@@ -1156,7 +1143,7 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
     activa,
     cicloFilas,
     canalFilas,
-    etiquetas,
+    etiquetasFilas,
     motivoFilas,
     plataformasDelProg,
   ] = await Promise.all([
@@ -1170,7 +1157,11 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
       .from(deals)
       .innerJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
       .where(and(eq(deals.programId, programId), vigente(deals))),
-    etiquetasDeLeadsDelPrograma(db, programId),
+    db
+      .selectDistinct({ leadQuality: leads.leadQuality, leadValue: leads.leadValue })
+      .from(deals)
+      .innerJoin(leads, eq(leads.id, deals.leadId))
+      .where(and(eq(deals.programId, programId), vigente(deals))),
     // Los motivos son un catalogo GLOBAL (no por programa): la flecha decide la lista por
     // su tipo, y el dialogo la filtra en el cliente.
     db
@@ -1198,7 +1189,8 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
     .filter((c) => c.utmSource && c.utmMedium)
     .map((c) => ({ clave: `${c.utmSource}|${c.utmMedium}`, utmSource: c.utmSource!, utmMedium: c.utmMedium! }))
     .sort((a, b) => a.clave.localeCompare(b.clave));
-  const { leadQualities, leadValues } = etiquetas;
+  const leadQualities = etiquetasFilas.map((f) => f.leadQuality).filter((v): v is string => v !== null).sort();
+  const leadValues = etiquetasFilas.map((f) => f.leadValue).filter((v): v is string => v !== null).sort();
   const listaMotivos = motivoFilas.sort((a, b) => a.nombre.localeCompare(b.nombre));
   const inicioDeLaCohorteActiva = activa?.fechaInicioClases ?? null;
   const plataformas = plataformasDelProg.map((p) => ({ id: p.id, nombre: String(p.nombre) }));

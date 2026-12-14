@@ -9,7 +9,7 @@ import { UNIVERSO_DE_ENVIO_CONSULTABLE } from "@/lib/queries/hechos/registro";
 import { salidaDeConsultaDeHechos } from "@/lib/mcp/salidas/hechos";
 import { DIMENSIONES_DE_VALOR_ABIERTO, DIMENSIONES_DEL_EQUIPO_COMERCIAL, dimensionesVisibles, HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
-import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDueno, resolverNombreDeSku, resolverSku, resolverValoresCerrados, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDuenos, resolverNombreDeSku, resolverSku, resolverValoresCerrados, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
@@ -82,7 +82,7 @@ async function resolverFiltros(
       aplicados.push(...resueltos.map((filtro) => ({ ...filtro, campo: nombre })));
     } else if (dimension === "dueno" || dimension === "registrado_por") {
       // `registrado_por` es una columna uuid: un nombre sin resolver rompía la consulta con un error interno.
-      const resueltos = await Promise.all(valores.filter((v): v is string => v !== null).map((valor) => resolverDueno(contexto.db, programa.id, programa.nombre, valor, dimension)));
+      const resueltos = await resolverDuenos(contexto.db, programa.id, programa.nombre, valores.filter((v): v is string => v !== null), dimension);
       filtros[dimension] = [...resueltos.map((filtro) => filtro.id), ...(valores.includes(null) ? [null] : [])];
       aplicados.push(...resueltos);
       if (valores.includes(null)) aplicados.push({ campo: dimension, id: null, nombre: dimension === "dueno" ? "Sin dueño" : "Sin registrador", origen: "pedido" });

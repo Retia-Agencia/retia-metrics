@@ -162,7 +162,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
     };
     // El closer se elige entre las opciones del selector del Hub para ese periodo; solo cuesta lecturas si se pide.
     const filtroDeCloser = entrada.closer
-      ? await resolverCloserDelHub(contexto.db, programa.id, programa.nombre, entrada.closer, await (await resolverContextoDeVista(entradaBase, contexto.db)).closers())
+      ? await resolverCloserDelHub(contexto.db, programa.id, programa.nombre, entrada.closer, await (await resolverContextoDeVista(entradaBase, contexto.db)).closers(), veTableroDelPrograma(contexto.rol))
       : null;
     const filtrosAplicados = [
       { ...filtroDeCohorte, campo: "cohorte" as const },
@@ -287,6 +287,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       codigoCloser: closerEsCodigo ? entrada.closer : undefined,
       nombreDeCloser: closerEsCodigo ? undefined : entrada.closer,
       nombreDelPrograma: programa.nombre,
+      verOpcionesDeCloser: veTableroDelPrograma(contexto.rol),
       cohorteId: entrada.cohorte ? filtroDeCohorte.id ?? TODAS_LAS_COHORTES : undefined,
       moneda: entrada.moneda,
       nombreDeSku: filtroDeNombreDeSku?.id ?? undefined,

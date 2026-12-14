@@ -462,6 +462,8 @@ export interface EntradaDeLista {
   nombreDeCloser?: string;
   /** El programa que nombran los errores de filtro (el MCP). */
   nombreDelPrograma?: string;
+  /** Si quien pide ve el selector de closer del Hub: sin él, un closer que no casa falla sin listar opciones. Por omisión no. */
+  verOpcionesDeCloser?: boolean;
   moneda?: string;
   cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
@@ -522,7 +524,7 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
   let closerAplicado: FiltroAplicado | null = null;
   if (entrada.nombreDeCloser) {
     // Como `resumen_del_hub`: un closer del selector sin filas en el periodo responde 0, no «no existe».
-    closerAplicado = await resolverCloserDelHub(db, programId, entrada.nombreDelPrograma ?? "este programa", entrada.nombreDeCloser, await closersConCuenta({ programId, rango: periodo.a }, db));
+    closerAplicado = await resolverCloserDelHub(db, programId, entrada.nombreDelPrograma ?? "este programa", entrada.nombreDeCloser, await closersConCuenta({ programId, rango: periodo.a }, db), entrada.verOpcionesDeCloser === true);
     claveCloser = closerAplicado.id;
   } else if (codigoCloser) {
     const [sinFiltro] = await resumenDeMetrica(metrica, filtros, db);

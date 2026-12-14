@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { sinTildes } from "@/lib/busqueda-sin-tildes";
-import { abonos, cohorts, cuentasPublicitarias, miembrosPrograma, pautaObjetos, plataformasPago, users } from "@/lib/db/schema";
+import { abonos, cohorts, cuentasPublicitarias, gastoPauta, miembrosPrograma, pautaObjetos, plataformasPago, users } from "@/lib/db/schema";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -21,6 +21,16 @@ export interface FiltroAplicado {
  * Un valor por id exacto, nombre exacto sin tildes o parte única del nombre; ambiguo o inexistente falla con las
  * opciones (ADR 0119 punto 16). `campo` es el nombre del filtro: es la causa que queda en la bitácora cuando no se resuelve.
  */
+const TOPE_DE_OPCIONES_EN_ERROR = 30;
+
+/** Los nombres sin repetir y hasta un tope, con «y N más»: un catálogo de miles de objetos no cabe en un mensaje de error. */
+function nombresParaElError(nombres: readonly string[]): string {
+  const unicos = [...new Set(nombres)];
+  if (unicos.length === 0) return "ninguna";
+  const vistos = unicos.slice(0, TOPE_DE_OPCIONES_EN_ERROR).join(", ");
+  return unicos.length > TOPE_DE_OPCIONES_EN_ERROR ? `${vistos} y ${unicos.length - TOPE_DE_OPCIONES_EN_ERROR} más (usa el id si el nombre se repite)` : vistos;
+}
+
 export function resolverCatalogo(valor: string, opciones: readonly OpcionCatalogo[], tipo: string, programa: string, campo: string): OpcionCatalogo {
   const porId = opciones.find((opcion) => opcion.id === valor);
   if (porId) return porId;
@@ -29,9 +39,9 @@ export function resolverCatalogo(valor: string, opciones: readonly OpcionCatalog
   const candidatos = exactos.length > 0 ? exactos : opciones.filter((opcion) => sinTildes(opcion.nombre).includes(buscado));
   if (candidatos.length === 1) return candidatos[0];
   if (candidatos.length > 1) {
-    throw new ErrorDeApp(`"${valor}" es ambiguo: ${candidatos.map((c) => `${c.nombre} (${c.id})`).join(", ")}. Usa el id.`, 422, `${campo}_ambiguo`);
+    throw new ErrorDeApp(`"${valor}" es ambiguo: ${candidatos.slice(0, 10).map((c) => `${c.nombre} (${c.id})`).join(", ")}${candidatos.length > 10 ? ` y ${candidatos.length - 10} más` : ""}. Usa el id.`, 422, `${campo}_ambiguo`);
   }
-  throw new ErrorDeApp(`${tipo} "${valor}" no existe en ${programa}. Opciones: ${opciones.length > 0 ? opciones.map((o) => o.nombre).join(", ") : "ninguna"}.`, 422, campo);
+  throw new ErrorDeApp(`${tipo} "${valor}" no existe en ${programa}. Opciones: ${nombresParaElError(opciones.map((o) => o.nombre))}.`, 422, campo);
 }
 
 async function duenosPosiblesDelPrograma(db: Db, programId: string): Promise<OpcionCatalogo[]> {
@@ -57,22 +67,47 @@ async function registradoresDeAbonos(db: Db, programId: string): Promise<OpcionC
   return filas.map((fila) => ({ id: fila.id, nombre: fila.nombre ?? "Sin nombre" }));
 }
 
-/** Una persona por nombre o id entre las del programa; `registrado_por` suma a quienes registraron un abono. */
-export async function resolverDueno(db: Db, programId: string, programaNombre: string, valor: string, campo: "dueno" | "registrado_por" = "dueno"): Promise<FiltroAplicado> {
+/** Las personas entre las que se elige un dueño; `registrado_por` suma a quienes registraron un abono. Una lectura por dimensión. */
+async function opcionesDeDueno(db: Db, programId: string, campo: "dueno" | "registrado_por"): Promise<OpcionCatalogo[]> {
   const posibles = await duenosPosiblesDelPrograma(db, programId);
-  const opciones = campo === "dueno"
+  return campo === "dueno"
     ? posibles
     : [...new Map([...posibles, ...await registradoresDeAbonos(db, programId)].map((o) => [o.id, o])).values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+
+function elegirDueno(valor: string, opciones: readonly OpcionCatalogo[], programaNombre: string, campo: "dueno" | "registrado_por"): FiltroAplicado {
   const elegido = resolverCatalogo(valor, opciones, campo === "dueno" ? "dueño" : "quien registró", programaNombre, campo);
   return { campo, id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
+}
+
+/** Una persona por nombre o id entre las del programa. */
+export async function resolverDueno(db: Db, programId: string, programaNombre: string, valor: string, campo: "dueno" | "registrado_por" = "dueno"): Promise<FiltroAplicado> {
+  return elegirDueno(valor, await opcionesDeDueno(db, programId, campo), programaNombre, campo);
+}
+
+/** Varias personas contra UNA lectura de las opciones: el costo no crece con el número de valores. */
+export async function resolverDuenos(db: Db, programId: string, programaNombre: string, valores: readonly string[], campo: "dueno" | "registrado_por" = "dueno"): Promise<FiltroAplicado[]> {
+  if (valores.length === 0) return [];
+  const opciones = await opcionesDeDueno(db, programId, campo);
+  return valores.map((valor) => elegirDueno(valor, opciones, programaNombre, campo));
 }
 
 /**
  * El closer del filtro del Hub, entre las opciones de SU selector (`closersConCuenta` del periodo): las mismas que ve la
  * pantalla. La etiqueta del selector es la identidad de closer; si no casa, se prueba el nombre de la persona, siempre
- * dentro de esas opciones.
+ * dentro de esas opciones. Quien no ve ese selector en la app (`verOpciones` false) recibe el error sin la lista: ni los
+ * nombres de las opciones ni los de los candidatos ambiguos.
  */
-export async function resolverCloserDelHub(db: Db, programId: string, programaNombre: string, valor: string, opciones: readonly { id: string; label: string }[]): Promise<FiltroAplicado> {
+export async function resolverCloserDelHub(db: Db, programId: string, programaNombre: string, valor: string, opciones: readonly { id: string; label: string }[], verOpciones: boolean): Promise<FiltroAplicado> {
+  try {
+    return await elegirCloserDelHub(db, programId, programaNombre, valor, opciones);
+  } catch (error) {
+    if (verOpciones || !(error instanceof ErrorDeApp)) throw error;
+    throw new ErrorDeApp(`closer "${valor}" no existe en ${programaNombre} o no se distingue; escribe su nombre completo.`, 422, "closer");
+  }
+}
+
+async function elegirCloserDelHub(db: Db, programId: string, programaNombre: string, valor: string, opciones: readonly { id: string; label: string }[]): Promise<FiltroAplicado> {
   const porEtiqueta = opciones.map((o) => ({ id: o.id, nombre: o.label }));
   const ids = new Set(opciones.map((o) => o.id));
   let elegido: OpcionCatalogo;
@@ -145,7 +180,10 @@ const OPCIONES_POR_ID: Record<string, LectorDeOpciones> = {
     ]);
     return [...new Map([...delPrograma.map((p) => ({ id: p.id, nombre: String(p.nombre) })), ...delasAbonos].map((o) => [o.id, o])).values()];
   },
-  objeto_de_pauta: async (db, programId) => await db.select({ id: pautaObjetos.id, nombre: pautaObjetos.nombre }).from(pautaObjetos).where(eq(pautaObjetos.programId, programId)),
+  // Solo los objetos con gasto: son los únicos a los que el filtro puede llegar. El catálogo entero (campañas, conjuntos y
+  // anuncios sincronizados) es miles de nombres que nunca darían una fila.
+  objeto_de_pauta: async (db, programId) => await db.selectDistinct({ id: pautaObjetos.id, nombre: pautaObjetos.nombre })
+    .from(gastoPauta).innerJoin(pautaObjetos, eq(pautaObjetos.id, gastoPauta.pautaObjetoId)).where(eq(pautaObjetos.programId, programId)),
   cuenta_meta: async (db, programId) => await db.select({ id: cuentasPublicitarias.id, nombre: cuentasPublicitarias.nombre }).from(cuentasPublicitarias).where(eq(cuentasPublicitarias.programId, programId)),
 };
 
