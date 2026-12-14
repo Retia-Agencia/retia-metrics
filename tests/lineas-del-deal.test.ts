@@ -154,7 +154,10 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const ultimo = await pago(deal.id, "50", unoAUno.id);
     expect(ultimo.etapa).toBe("ganado_completo");
 
-    const propuesta = await asignar((await db.select().from(deals).where(eq(deals.id, deal.id)))[0], unoAUno1, 25);
+    const [otroUnoAUno] = await db.insert(skus).values({
+      programId, nombre: "Otro uno a uno", slug: "otro_uno_a_uno", cohortId, codigo: "lineas_376_otro_uno_a_uno_c1", precioListaUsd: "50",
+    }).returning();
+    const propuesta = await asignar((await db.select().from(deals).where(eq(deals.id, deal.id)))[0], otroUnoAUno.id, 25);
     expect(propuesta.id).toBeTruthy();
     expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].etapa).toBe("ganado_completo");
 
