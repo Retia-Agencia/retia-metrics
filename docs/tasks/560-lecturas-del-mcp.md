@@ -33,7 +33,9 @@ muchas llamadas o con SQL. Confirma los puntos 1, 2, 3, 5, 11 y 14 del 555. Va e
 8. **Opciones repetidas** (H-OPE-9, H-OPE-10, H-CLO-12, H-ROL-6, H-HEC-10). `new Set` en `kanban.ts:1192`, una sola fuente de dueños
    para opciones y errores, y quitarle al trafficker motivos y plataformas que no usa.
 9. **Lo que decida el 561** en sus puntos 1 a 5: `no_agendaron` para el closer, el deal ajeno en `ficha_de_lead` y el enmascarado de
-   dueño, comprobantes y contacto por SQL.
+   dueño, comprobantes y contacto por SQL. **Decidido (Mani, 14-dic):** `no_agendaron` acotado al alcance del closer; el deal ajeno
+   se nombra con su dueño, sin enlace ni detalle, igual en `buscar`, `buscar_leads` y `ficha_de_lead`; customer success ve el dueño
+   y los comprobantes también por SQL; pauta ve el contacto por SQL (solo se documenta). Detalle en el 561.
 
 ## B · Análisis (`mcp_lectura`, `consultar_hechos`, `pauta_roas`, `mis_cifras`, `consultar_metrica`)
 10. **Agendas y ventas por campaña** (555 #3, H-HEC-1). `campana` (y conjunto y anuncio si el envío los trae) en las vistas `agendas` y

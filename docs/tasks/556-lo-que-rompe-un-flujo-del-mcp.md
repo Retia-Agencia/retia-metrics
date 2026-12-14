@@ -41,6 +41,7 @@ de abajo, con un test que falla sin el arreglo. La reproducción completa de cad
    pasa `auditaComision` (la misma puerta que usa `lib/hub-programa/cargar-datos.ts:221`), y quitar el concepto `comision` de
    `capacidades` para ese rol.
    Si la decisión 6 del 561 dice que pauta sí la ve, este punto se cambia por documentarlo en `docs/mcp.md` §3.
+   **Decidido (Mani, 14-dic, 561 #6): pauta sí la ve.** El punto queda en documentarlo en `docs/mcp.md` §3.
 6. **Fecha que no existe en un SKU (H-ACC-1).** `crear_sku` o `editar_sku` con `cierre_ventas: "2027-02-30"` responde «Error
    interno.»; con `2026-02-30` la vista previa la acepta. `fechaOpcional` solo valida el formato (`lib/catalogo/skus.ts:21`). Sirve
    también a la app. Arreglo: validar la fecha de calendario como `guardar_tramo_de_plan`.
