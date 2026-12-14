@@ -28,9 +28,8 @@ suma a ellos.
    de envío: es de solo lectura; Juanito deduplica.
 3. **El texto:** por closer del programa con actividad en el día, Citas, Llamadas realizadas y Ventas, con las mismas
    funciones que las tarjetas de Comercial (`lib/hub/cifras-de-comercial.ts`, 501 y 503), filtradas por ese closer y ese día
-   de Bogotá. Si Realizadas es parcial (citas pasadas sin resultado), la línea lo dice. Un día sin actividad en todo el
-   programa no produce bloque; un programa sin bloques no produce mensaje. El lunes trae sábado y domingo, un bloque por
-   día, en un solo mensaje. Título «Cierre de ventas · <programa>», sin línea de cierre (Mani, 7-dic): cada closer confirma o corrige respondiendo en el grupo. Solo conteos y nombres de
+   de Bogotá. Si Realizadas es parcial (citas pasadas sin resultado), la línea lo dice. Ver la nota del 14-dic abajo: el día hábil sale siempre
+   («Sin actividad»), el fin de semana solo con actividad, y el lunes revisa viernes, sábado y domingo en un solo mensaje. Título «Cierre de ventas · <programa>», sin línea de cierre (Mani, 7-dic): cada closer confirma o corrige respondiendo en el grupo. Solo conteos y nombres de
    closer: ningún dato personal de leads.
 4. **Juanito** (su repo, OK de Mani el 7-dic): cron `30 7 * * *` Bogotá (`CIERRE_VENTAS_CRON`), pide el endpoint y entrega
    cada `texto` a su `destino`. Deduplica por `programa:día` en su SQLite para no repetir si reinicia. URL derivada de la del
@@ -68,6 +67,12 @@ miembros). Se cargan desde la UI una vez desplegado.
 - **Migración:** 0169 aplicada (verificado 7-dic: la tabla `cierres_de_ventas_whatsapp` existe en producción, `pg_tables`, solo lectura).
 
 - **8-dic (auditoría del tracker):** el lado del CRM está en main (#162, 409b7c11, mergeado el 7-dic) y la tabla `cierres_de_ventas_whatsapp` tiene 2 filas activas en producción (consulta de solo lectura, 8-dic: los grupos de Tactical y Comunicarte ya están cargados). No hay en este repo evidencia de que Juanito ya tenga el cron de las 7:30 (el CRM no guarda estado de envío ni lo menciona el handoff): sin fuente verificada. Falta el lado de Juanito (Mani) y la semana de confirmaciones (Alejo).
+
+- **14-dic (Mani):** el lunes 14 no salió nada porque el fin de semana no tuvo llamadas y un programa sin actividad no
+  producía mensaje. Juanito pide todos los días (`30 7 * * *`), así que el viernes salía el sábado y el sábado salía dos
+  veces (domingo, y lunes junto al domingo). Desde ahora: el cierre sale solo en días hábiles; el lunes revisa viernes,
+  sábado y domingo; el día hábil sale siempre, con «Sin actividad» si no hubo nada, y sábado o domingo solo si tuvieron
+  actividad; el texto nombra los días revisados. Lo decide el CRM (`diasDelCierre`); Juanito no cambia.
 
 ## Done cuando
 

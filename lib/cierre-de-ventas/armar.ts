@@ -8,13 +8,13 @@ import type { RespuestaCierreDeVentas } from "./contrato";
 import { diasDelCierre, textoDelCierre, type BloqueDelDia, type LineaDeCloser } from "./texto";
 
 /**
- * El cierre de ventas de la mañana (ticket 509): por programa con configuración activa, por cada día reportado,
- * las cifras de cada closer con actividad.
+ * El cierre de ventas de la mañana (ticket 509): en día hábil, un envío por programa con configuración activa, aunque
+ * no haya actividad, con las cifras de cada closer en cada día revisado (`diasDelCierre`).
  *
  * Definición única: Citas, Llamadas realizadas y Ventas son las de la tarjeta «El día» de Comercial
  * (`cifrasDelDia` sobre `embudoDelRango` y `showPorCitaDelRango`), con el alcance que arma el Hub al filtrar por
  * ese closer y ese día: sin cohorte ni SKU. Nada se recalcula aquí. El CRM no guarda estado de envío: Juanito
- * deduplica por `programa:día`.
+ * deduplica por `slug:días`.
  */
 
 const SIN_CLOSER = "Sin closer";
@@ -63,19 +63,20 @@ export async function cierreDeVentas(
 ): Promise<RespuestaCierreDeVentas> {
   const dias = diasDelCierre(e.hoy);
   const envios: RespuestaCierreDeVentas["envios"] = [];
+  if (dias.length === 0) return { envios };
+  const revisados = dias.map(({ dia }) => dia);
   for (const configuracion of await cierresDeVentasActivos(db)) {
     const bloques: BloqueDelDia[] = [];
-    for (const dia of dias) {
+    for (const { dia, siempre } of dias) {
       const closers = await lineasDelDia(db, { ...configuracion, dia, hoy: e.hoy, ahora: e.ahora });
-      if (closers.length > 0) bloques.push({ dia, closers });
+      if (siempre || closers.length > 0) bloques.push({ dia, closers });
     }
-    if (bloques.length === 0) continue;
     envios.push({
       programa: configuracion.programa,
       slug: configuracion.slug,
       destino: configuracion.destino,
-      dias: bloques.map((bloque) => bloque.dia),
-      texto: textoDelCierre(configuracion.programa, bloques),
+      dias: revisados,
+      texto: textoDelCierre(configuracion.programa, revisados, bloques),
     });
   }
   return { envios };

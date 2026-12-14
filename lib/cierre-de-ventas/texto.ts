@@ -1,4 +1,4 @@
-import { diaDeLaSemana, sumarDias } from "@/lib/dias-habiles";
+import { diaDeLaSemana, esDiaHabil, sumarDias } from "@/lib/dias-habiles";
 import { fecha, num } from "@/lib/format";
 
 /**
@@ -22,9 +22,25 @@ export interface BloqueDelDia {
   closers: LineaDeCloser[];
 }
 
-/** Los días que reporta el cierre pedido en `hoy`: el anterior; el lunes, sábado y domingo (en ese orden). */
-export function diasDelCierre(hoy: string): string[] {
-  return diaDeLaSemana(hoy) === 1 ? [sumarDias(hoy, -2), sumarDias(hoy, -1)] : [sumarDias(hoy, -1)];
+/** Un día que revisa el cierre. El hábil sale siempre (con «Sin actividad» si no hubo nada); el fin de semana, solo con actividad. */
+export interface DiaDelCierre {
+  dia: string;
+  siempre: boolean;
+}
+
+/**
+ * Los días que revisa el cierre pedido en `hoy`, en orden: del día hábil anterior hasta ayer. El cierre sale solo en días
+ * hábiles (Mani, 14-dic), así que sábado y domingo no revisan nada y el lunes revisa viernes, sábado y domingo. Juanito
+ * lo pide todos los días; esta regla es la que decide.
+ */
+export function diasDelCierre(hoy: string): DiaDelCierre[] {
+  if (!esDiaHabil(hoy)) return [];
+  const dias: DiaDelCierre[] = [];
+  for (let dia = sumarDias(hoy, -1); ; dia = sumarDias(dia, -1)) {
+    const habil = esDiaHabil(dia);
+    dias.unshift({ dia, siempre: habil });
+    if (habil) return dias;
+  }
 }
 
 const DIAS_DE_LA_SEMANA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"] as const;
@@ -37,10 +53,21 @@ function linea(l: LineaDeCloser): string {
   return `• ${l.closer}: ${plural(l.citas, "cita", "citas")} · ${realizadas} · ${plural(l.ventas, "venta", "ventas")}`;
 }
 
-export function textoDelCierre(programa: string, bloques: readonly BloqueDelDia[]): string {
-  const partes = [`*Cierre de ventas · ${programa}*`];
+const nombreDelDia = (dia: string) => `${DIAS_DE_LA_SEMANA[diaDeLaSemana(dia)]} ${fecha(dia)}`;
+
+function enumerar(partes: readonly string[]): string {
+  return partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`;
+}
+
+/** `revisados` son todos los días que miró el cierre; `bloques`, los que se muestran (un bloque sin closers dice «Sin actividad»). */
+export function textoDelCierre(programa: string, revisados: readonly string[], bloques: readonly BloqueDelDia[]): string {
+  const rotulo = revisados.length === 1 ? "Día revisado" : "Días revisados";
+  const partes = [
+    `*Cierre de ventas · ${programa}*\n_${rotulo}: ${enumerar(revisados.map((dia) => nombreDelDia(dia).toLowerCase()))}_`,
+  ];
   for (const bloque of bloques) {
-    partes.push(`*${DIAS_DE_LA_SEMANA[diaDeLaSemana(bloque.dia)]} ${fecha(bloque.dia)}*\n${bloque.closers.map(linea).join("\n")}`);
+    const cuerpo = bloque.closers.length > 0 ? bloque.closers.map(linea).join("\n") : "Sin actividad";
+    partes.push(`*${nombreDelDia(bloque.dia)}*\n${cuerpo}`);
   }
   return partes.join("\n\n");
 }

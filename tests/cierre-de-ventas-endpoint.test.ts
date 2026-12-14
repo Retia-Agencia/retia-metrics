@@ -144,8 +144,8 @@ describe("cierre de ventas por WhatsApp", () => {
     expect(await respuesta.text()).toBe("");
   });
 
-  it("el lunes manda sábado y domingo y cada línea cuadra con Comercial › El día por closer y día (falla si el cierre recalcula aparte, se salta el fin de semana o calla que Realizadas es parcial)", async () => {
-    await cita(ana, bogota("2026-12-04", "10:00"), "show"); // viernes: no es del lunes
+  it("el lunes revisa viernes, sábado y domingo y cada línea cuadra con Comercial › El día por closer y día (falla si el cierre recalcula aparte, se salta el viernes o el fin de semana, o calla que Realizadas es parcial)", async () => {
+    await cita(ana, bogota("2026-12-04", "10:00"), "show"); // viernes
     await cita(ana, bogota("2026-12-05", "09:00"), "show");
     await cita(ana, bogota("2026-12-05", "10:00"), "agendada"); // pasó sin resultado: Realizadas es parcial
     await cita(ana, bogota("2026-12-05", "11:00"), "cancelada");
@@ -155,28 +155,39 @@ describe("cierre de ventas por WhatsApp", () => {
     const respuesta = await pedir({});
     expect(respuesta.status).toBe(200);
     const { envios } = await respuesta.json();
-    // Comunicarte está activo y sin actividad: no aparece.
-    expect(envios).toHaveLength(1);
-    expect(envios[0]).toMatchObject({ programa: "Tactical Investor", slug: "tactical", destino: GRUPO, dias: ["2026-12-05", "2026-12-06"] });
+    const tactical = envios.find((envio: { slug: string }) => envio.slug === "tactical");
+    expect(tactical).toMatchObject({ programa: "Tactical Investor", destino: GRUPO, dias: ["2026-12-04", "2026-12-05", "2026-12-06"] });
+    expect(tactical.texto).toContain("_Días revisados: viernes 4 dic 2026, sábado 5 dic 2026 y domingo 6 dic 2026_");
 
-    const bloques = lineasDelTexto(envios[0].texto);
-    expect([...bloques.keys()]).toEqual(["5", "6"]);
+    const bloques = lineasDelTexto(tactical.texto);
+    expect([...bloques.keys()]).toEqual(["4", "5", "6"]);
     expect([...bloques.get("5")!.keys()]).toEqual(["Ana", "Bea"]);
     expect([...bloques.get("6")!.keys()]).toEqual(["Ana"]);
-    for (const [dia, closers] of [["2026-12-05", { Ana: ana, Bea: bea }], ["2026-12-06", { Ana: ana }]] as const) {
+    for (const [dia, closers] of [["2026-12-04", { Ana: ana }], ["2026-12-05", { Ana: ana, Bea: bea }], ["2026-12-06", { Ana: ana }]] as const) {
       for (const [nombre, id] of Object.entries(closers)) {
         expect(bloques.get(dia.slice(-1))!.get(nombre), `${nombre} el ${dia}`).toEqual(await delHub(dia, id));
       }
     }
     expect(bloques.get("5")!.get("Ana")!.sinResultado).toBeGreaterThan(0);
-    expect(envios[0].texto).not.toContain("@retia.test");
+    expect(tactical.texto).not.toContain("@retia.test");
   });
 
-  it("un día sin actividad no produce envío, y un pedido sin cuerpo usa el día de Bogotá (falla si manda un mensaje vacío)", async () => {
+  it("sin actividad manda «Sin actividad» con los días revisados, omite el fin de semana vacío y no manda nada sábado ni domingo (falla si el grupo se queda sin mensaje un día hábil o recibe uno el fin de semana)", async () => {
     await cita(ana, bogota("2026-12-05", "09:00"), "show"); // el sábado no es del martes
     vi.setSystemTime(bogota("2026-12-08", "07:30"));
-    expect(await (await pedir(undefined)).json()).toEqual({ envios: [] });
-    expect(await (await pedir({ hoy: "2026-12-08" })).json()).toEqual({ envios: [] });
+    const { envios } = await (await pedir(undefined)).json();
+    expect(envios.map((envio: { slug: string }) => envio.slug)).toEqual(["comunicarte", "tactical"]);
+    expect(envios[1]).toMatchObject({ dias: ["2026-12-07"] });
+    expect(envios[1].texto).toBe("*Cierre de ventas · Tactical Investor*\n_Día revisado: lunes 7 dic 2026_\n\n*Lunes 7 dic 2026*\nSin actividad");
+
+    // Lunes 7 en Comunicarte, que no tuvo nada: el viernes sale vacío y el fin de semana sin actividad no aparece.
+    const lunes = (await (await pedir({ hoy: "2026-12-07" })).json()).envios[0];
+    expect(lunes).toMatchObject({ slug: "comunicarte", dias: ["2026-12-04", "2026-12-05", "2026-12-06"] });
+    expect(lunes.texto).toContain("*Viernes 4 dic 2026*\nSin actividad");
+    expect(lunes.texto).not.toContain("*Sábado");
+
+    expect(await (await pedir({ hoy: "2026-12-05" })).json()).toEqual({ envios: [] });
+    expect(await (await pedir({ hoy: "2026-12-06" })).json()).toEqual({ envios: [] });
   });
 
   it("solo quien administra guarda la configuración, y guardar dos veces edita la misma fila (falla si un closer cambia el grupo o se duplica el programa)", async () => {
