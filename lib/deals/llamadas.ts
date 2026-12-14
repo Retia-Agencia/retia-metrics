@@ -762,6 +762,10 @@ export async function reagendarLlamadaSinCalendly(
     const escrito = await (db as unknown as Transaccion).transaction(async (db) => {
       // La cita vieja y su deal, con las mismas rejas que las demás mutaciones de llamada.
       const { call: vieja, deal } = await llamadaVigenteDeDealAbierto(db, callId, actor);
+      if (vieja.resultado === "reagendada") {
+        // Pasa cuando la cita ya se movió en Calendly: el webhook la cerró y creó la nueva mientras la ficha seguía abierta.
+        throw new ErrorDeApp("Esta cita ya quedó reagendada, por ejemplo desde Calendly. Recarga la página: la cita nueva ya está en el deal.", 409);
+      }
       if (vieja.resultado !== "agendada") {
         throw new ErrorDeApp("Solo se reagenda una llamada agendada.", 409);
       }

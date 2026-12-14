@@ -383,7 +383,7 @@ export async function eventoParaAgendar(
   const token = await tokenDeCalendlyDelPrograma(db, fila.programId);
   if (!ETAPAS_DE_SETTEO.includes(fila.etapa)) {
     const dueno = fila.ownerNombre ?? fila.ownerEmail ?? "El dueño";
-    if (!fila.eventTypeUri) throw new ErrorDeApp(`${dueno} no tiene su evento de Calendly configurado en este programa.`, 422);
+    if (!fila.eventTypeUri) throw new ErrorDeApp(`${dueno} no tiene su evento de Calendly configurado en este programa. Se elige en Mi espacio > Info > Cuentas de Calendly por programa.`, 422);
     return { token, eventTypeUri: fila.eventTypeUri, conLocation: true, tracking: { codigoDeTracking: null }, etiqueta: `Agenda de ${dueno}` };
   }
   // El round robin se resuelve al configurarlo (ADR 0098, ticket 289) y se guarda en
