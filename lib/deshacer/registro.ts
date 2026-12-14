@@ -218,7 +218,7 @@ const registroAbonos = {
   registradoPorUserId: identidad, closerId: sistema, origen: identidad, referenciaExterna: identidad,
   nota: restaurar(abonos, "abonos", "nota"),
   anuladoEn: anulacion, anuladoPor: anulacion, motivoAnulacion: anulacion,
-  huellaMigracion: sistema, createdAt: identidad,
+  huellaMigracion: sistema, comisionSoltada: sistema, createdAt: identidad,
 } satisfies Record<keyof typeof abonos.$inferSelect, ReglaDeCampo>;
 
 const registroLineas = {

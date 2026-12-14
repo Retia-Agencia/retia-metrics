@@ -187,6 +187,7 @@ const COLUMNAS = {
       motivoAnulacion: accion("anular_abono", "cambiar_sku", "anular_linea", "deshacer_evento"),
       // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
       huellaMigracion: deshacer("abonos", "huellaMigracion"), createdAt: deshacer("abonos", "createdAt"),
+      comisionSoltada: fija(RAZON.calculada),
     },
   },
   submissions: {
@@ -862,6 +863,7 @@ const AUDIENCIA: {
     // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
     huellaMigracion: TODOS,
     createdAt: TODOS,
+    comisionSoltada: COMISION,
   },
   submissions: {
     id: TODOS, leadId: TODOS, sourceId: TODOS, token: TODOS, esParcial: TODOS, fechaEnvio: TODOS, utmSource: TODOS,

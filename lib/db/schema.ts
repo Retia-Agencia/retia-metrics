@@ -1530,6 +1530,8 @@ export const archivos = pgTable(
  * `origen` distingue los abonos migrados de Sheets ('sheets') de los
  * nativos de la app ('app', ADR 0010).
  */
+export type ComisionSoltada = Record<string, { pct: string; skuId: string }>;
+
 export const abonos = pgTable(
   "abonos",
   {
@@ -1567,6 +1569,11 @@ export const abonos = pgTable(
     motivoAnulacion: text("motivo_anulacion"),
     /** La fila de la hoja de la que salio un abono historico (ADR 0059). Ver `deals.huellaMigracion`. */
     huellaMigracion: text("huella_migracion"),
+    /**
+     * El % de comision que solto anular este abono (`soltarComisionDeLineas`), por linea y con el SKU que tenia: recuperar
+     * la anulacion lo devuelve si la linea sigue en ese SKU. Nulo si anularlo no dejo al deal sin venta.
+     */
+    comisionSoltada: jsonb("comision_soltada").$type<ComisionSoltada>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
