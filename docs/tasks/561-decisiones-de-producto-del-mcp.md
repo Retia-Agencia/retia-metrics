@@ -61,7 +61,7 @@ Recomendación (sin decidir):
 | 5 | Pauta ve teléfono, correo y nombre de leads y compradores por SQL. Se documenta; no se enmascara. | 560 punto 9 (solo documentar) |
 | 6 | Pauta ve la comisión total del programa en `resumen_del_hub`. La auditoría por línea (`comision_por_linea`) sigue solo de gerencia. | 556 punto 5 (documentar en `docs/mcp.md` §3) |
 | 7 | Un deal no tiene dos líneas vigentes del mismo SKU: se rechaza. Lo que se pague de más es sobrepago. | 558 punto 3 |
-| 8 | Abono: Mani propone tomar siempre la fecha de hoy, sin preguntarla. Pendiente de confirmar si un pago de un día anterior registrado tarde también entra con la fecha de hoy (mueve la venta de día, ADR 0013 y 0136). | 558 punto 1 |
+| 8 | El abono acepta la fecha que elija quien lo registra, también futura: se queda como hoy, sin regla nueva. | Nadie: el 558 punto 1 sale |
 | 9 | No se vende a valor 0: una venta sin cobro es cortesía (`marcar_cortesia`). Una sola regla para `asignar_sku` y `editar_valor_linea`. | 558 punto 4 |
 | 10 | La vista de rol (`vista: "closer"`) conserva la escritura con la identidad del developer, a propósito: es como se prueban las acciones de otro rol. La bitácora guarda el rol de la vista. | 562 punto 2 |
 

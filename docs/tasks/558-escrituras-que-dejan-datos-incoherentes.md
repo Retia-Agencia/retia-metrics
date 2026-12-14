@@ -21,10 +21,10 @@ de efecto colateral: cada PR abre la pantalla que usa la función que cambió y 
 Los lotes que se contradicen (la misma llamada en dos deals, el mismo comprobante en dos filas) los resuelve el 562 punto 7.
 
 **Decisiones del 561 (Mani, 14-dic):** 7, no se permiten dos líneas vigentes del mismo SKU (se rechaza en `insertarLinea`); 9, no se
-vende a valor 0, una venta sin cobro es cortesía; 8, el abono toma la fecha de hoy (alcance exacto en el 561 #8).
+vende a valor 0, una venta sin cobro es cortesía; 8, el abono acepta la fecha que se elija, también futura: el punto 1 no se hace.
 
 **Dinero**
-1. **Abono con fecha futura** (H-ACM-2). `registrar_abono` con una fecha del año siguiente sale aplicable. El esquema solo valida
+1. ~~**Abono con fecha futura** (H-ACM-2).~~ No se hace (561 #8, Mani, 14-dic): la fecha la elige quien registra. `registrar_abono` con una fecha del año siguiente sale aplicable. El esquema solo valida
    que el día exista (`registrar-abono.ts:25`) y `registrarAbono` (`lib/deals/abonos.ts:278`) no compara con hoy. Arreglo según la
    decisión 8 del 561, en `registrarAbono`.
 2. **Bajar el valor por debajo de lo abonado** (H-ACM-3). `editar_valor_linea` con un valor menor que lo ya abonado mueve el deal
