@@ -14,7 +14,7 @@ import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPrevia
 import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, exigirColumnas, exigirTiempoDePreparacion, exigirLote, filaInvalida, filasDeLaSeleccion, leerColumnasJson, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { analizarEntrada, type AnalisisDeEntrada } from "@/lib/mcp/entrada-invalida";
-import { negacionSinEscritura, type ContextoMcp, type Herramienta } from "./tipos";
+import { negacionPorRol, negacionSinEscritura, type ContextoMcp, type Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
 import { cambioDeEtapa, unir } from "@/lib/mcp/acciones/resumen";
 import { TOPE_DE_LOTE_POR_ACCION, type AccionMcp, type AplicacionAccionMcp, type ObjetivoAccionMcp, type UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
@@ -106,8 +106,8 @@ function errorDeArgumentos(analisis: ArgumentosInvalidos): ErrorDeApp {
 export function negacionDeAccion(clave: string, contexto: ContextoMcp): ErrorDeApp {
   const accion = accionPorClave(clave);
   if (accion?.puede(contexto) && !contexto.escritura) return negacionSinEscritura(contexto, `la acción ${clave}`);
-  const disponibles = contexto.escritura ? accionesPermitidas(contexto).map((permitida) => permitida.clave) : [];
-  return new ErrorDeApp(`No puedes usar esa acción con tu rol: ${clave}. Acciones disponibles: ${disponibles.join(", ") || "ninguna"}.`, 403, "accion_por_rol");
+  const disponibles = accionesPermitidas({ ...contexto, escritura: true }).map((permitida) => permitida.clave);
+  return negacionPorRol(contexto, { articulo: "esa acción", nombre: clave, plural: "Acciones" }, disponibles, "accion_por_rol");
 }
 
 const esRechazo = (error: unknown): error is MovimientoRechazado | ErrorDeApp => error instanceof MovimientoRechazado || error instanceof ErrorDeApp;

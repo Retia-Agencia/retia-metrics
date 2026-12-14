@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { trabajaLeads } from "@/lib/auth/roles";
+import { trabajaLeadsEnMcp } from "./capacidad";
 import { cancelarCitaEnCalendly, esCitaActivaParaCancelar } from "@/lib/calendly/una-cita-activa";
 import { citaElegida, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
 import { exigirLlamadaVisible } from "@/lib/deals/alcance";
@@ -43,7 +43,7 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
     hora: "10:00",
     link_reunion: "https://meet.example.com/cita",
   },
-  puede: (contexto) => trabajaLeads({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }),
+  puede: trabajaLeadsEnMcp,
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     llamadaId: entrada.llamada_id,

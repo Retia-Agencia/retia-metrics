@@ -2,7 +2,7 @@ import { programasVisiblesMcp } from "./programas";
 import { consultarMetricaMcp, resumenDelHubMcp } from "./metricas";
 import { bandejaMcp, buscarLeadsMcp, buscarMcp, fichaDeDealMcp, fichaDeLeadMcp, opcionesDeFiltrosMcp, tableroDeDealsMcp } from "./operacion";
 import { carteraVencidaMcp, origenDelProgramaMcp, pautaRoasMcp } from "./decisiones";
-import { negacionSinEscritura, type ContextoMcp, type Herramienta, type ResultadoDeHerramienta } from "./tipos";
+import { negacionPorRol, negacionSinEscritura, type ContextoMcp, type Herramienta, type ResultadoDeHerramienta } from "./tipos";
 import { capacidadesMcp } from "./capacidades";
 import { consultarHechosMcp } from "./hechos";
 import { consultarDatosMcp, definicionesDeMetricasMcp } from "./datos";
@@ -73,12 +73,9 @@ export function negacionDeHerramienta(nombre: string, contexto: ContextoMcp): Er
   if (herramienta && !contexto.escritura && herramienta.puede({ ...contexto, escritura: true })) {
     return negacionSinEscritura(contexto, `la herramienta ${nombre}`);
   }
-  const disponibles = herramientasPara(contexto).map((candidata) => candidata.nombre);
-  return new ErrorDeApp(
-    `No puedes usar esta herramienta con tu rol: ${nombre}. Herramientas disponibles: ${disponibles.join(", ") || "ninguna"}.`,
-    403,
-    "herramienta_por_rol",
-  );
+  // Lo que el rol tiene, aunque esta llamada no escriba: la causa de no escribir ya la dijo la rama de arriba.
+  const disponibles = herramientasPara({ ...contexto, escritura: true }).map((candidata) => candidata.nombre);
+  return negacionPorRol(contexto, { articulo: "esta herramienta", nombre, plural: "Herramientas" }, disponibles, "herramienta_por_rol");
 }
 
 export type { ContextoMcp, Herramienta } from "./tipos";

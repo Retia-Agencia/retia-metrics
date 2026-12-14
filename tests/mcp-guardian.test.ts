@@ -6,7 +6,7 @@ import type { Session } from "next-auth";
 import { ROLES, type Rol } from "@/lib/auth/roles";
 import { ACCIONES } from "@/lib/mcp/acciones";
 import { listasQueAbre } from "@/lib/mcp/cobertura";
-import { analizarEntrada } from "@/lib/mcp/entrada-invalida";
+import { analizarEntrada, mensajeDeErrorDeZod } from "@/lib/mcp/entrada-invalida";
 import { HERRAMIENTAS, type ContextoMcp } from "@/lib/mcp/herramientas";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
 import { opcionesDeFiltrosMcp } from "@/lib/mcp/herramientas/operacion";
@@ -76,6 +76,9 @@ describe("una entrada inválida responde en español y sin el esquema", () => {
         expect(analisis.mensaje, etiqueta).not.toMatch(ZOD_EN_INGLES);
         expect(analisis.mensaje, etiqueta).not.toMatch(/"properties"|"\$schema"/);
         expect(analisis.mensaje.length, etiqueta).toBeLessThan(2_000);
+        // Falla si un ZodError lanzado dentro de una acción (un `.parse` en revisar o aplicar) vuelve a salir en inglés.
+        const lanzado = esquema.safeParse(entrada);
+        if (!lanzado.success) expect(mensajeDeErrorDeZod(lanzado.error), etiqueta).not.toMatch(ZOD_EN_INGLES);
       }
     }
   });

@@ -1,8 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { z, type ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
 import { codigoDeEntradaInvalida, codigoDeFallaDeApp, codigoDeSalidaInvalida, registrarLlamada, SalidaInvalidaMcp, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
-import { analizarEntrada } from "./entrada-invalida";
+import { analizarEntrada, mensajeDeErrorDeZod } from "./entrada-invalida";
 import { esquemaPublicado } from "./esquema-publicado";
 import { ejecutarHerramienta, herramientasPara, negacionDeHerramienta } from "./herramientas";
 import { registrarPrompts } from "./prompts";
@@ -58,6 +58,10 @@ function respuestaDeFalla(error: unknown): {
   }
   if (error instanceof EntradaInvalidaMcp) {
     return { mensaje: error.message, resultado: "error", codigo: codigoDeEntradaInvalida(error.error) };
+  }
+  // Un `.parse` dentro de una acción (revisar o aplicar) no es una falla interna: dice qué dato no sirve.
+  if (error instanceof ZodError) {
+    return { mensaje: mensajeDeErrorDeZod(error), resultado: "error", codigo: codigoDeEntradaInvalida(error) };
   }
   console.error("[mcp: error no controlado]", error);
   return { mensaje: "Error interno.", resultado: "error", codigo: error instanceof SalidaInvalidaMcp ? error.codigo : "INTERNO" };

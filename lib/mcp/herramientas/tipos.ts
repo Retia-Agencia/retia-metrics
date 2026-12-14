@@ -50,6 +50,22 @@ export function negacionSinEscritura(contexto: Pick<ContextoMcp, "session">, que
     : new ErrorDeApp(`No puedes usar ${que} con esta conexión: es de solo lectura. Conecta Claude con permiso de escritura para hacer cambios.`, 403, "conexion_de_lectura");
 }
 
+/**
+ * Negación por rol con lo que el rol sí tiene. Con «Ver como» el rol es el de la persona vista, así que se habla de ella y no
+ * de quien pregunta.
+ */
+export function negacionPorRol(
+  contexto: Pick<ContextoMcp, "session">,
+  que: { articulo: string; nombre: string; plural: string },
+  disponibles: readonly string[],
+  causa: string,
+): ErrorDeApp {
+  const lista = disponibles.join(", ") || "ninguna";
+  return new ErrorDeApp(contexto.session.user.suplantadoPor
+    ? `La persona que estás viendo no puede usar ${que.articulo} con su rol: ${que.nombre}. ${que.plural} de su rol: ${lista}.`
+    : `No puedes usar ${que.articulo} con tu rol: ${que.nombre}. ${que.plural} disponibles: ${lista}.`, 403, causa);
+}
+
 export interface ResultadoDeHerramienta {
   texto: string;
   estructurado: Record<string, unknown>;

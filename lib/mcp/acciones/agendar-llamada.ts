@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { trabajaLeads } from "@/lib/auth/roles";
+import { trabajaLeadsEnMcp } from "./capacidad";
 import { cancelarCitasReemplazadas } from "@/lib/calendly/una-cita-activa";
 import { citaElegida, exigirSinCitaAgendada, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
 import { exigirDealVisible } from "@/lib/deals/alcance";
@@ -35,7 +35,7 @@ export const agendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string
   },
   // Registrar una llamada es trabajar el lead (`agregarLlamada`): closer, developer o cualquier rol (menos media) que
   // opera como closer (ADR 0149). Es la misma pregunta que decide el botón en la ficha (`puedeRegistrar`).
-  puede: (contexto) => trabajaLeads({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }),
+  puede: trabajaLeadsEnMcp,
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     modo: entrada.modo,

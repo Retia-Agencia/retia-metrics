@@ -495,6 +495,10 @@ describe("definiciones_de_metricas", () => {
     expect(indice.find((v) => v.nombre === "ventas")!.metricas_del_hub.map((m) => m.clave)).toContain("ventas");
     const [ventas] = await describir({ vista: "ventas" });
     expect(ventas.columnas).toHaveLength(Object.keys(CATALOGO_DE_VISTAS.ventas.columnas).length);
+    // Falla si pedir una vista junto con una tabla deja de entregar las dos.
+    const ambas = await ejecutarHerramienta(definicionesDeMetricasMcp, contexto(), definicionesDeMetricasMcp.entrada.parse({ vista: "abonos", tabla: "deals" }));
+    expect((ambas.estructurado.vistas as Vista[]).map((vista) => vista.nombre)).toEqual(["abonos"]);
+    expect((ambas.estructurado.tablas as Array<{ nombre: string }>).map((tabla) => tabla.nombre)).toEqual(["deals"]);
   });
 
   // Falla si una métrica manda a una herramienta que no la responde, con argumentos que esa herramienta rechaza o que no abren

@@ -676,14 +676,21 @@ describe("acciones MCP", () => {
     expect(texto(await confirmar(preparada.id as string, token.valor, { vista: `usuario:${closerId}` }))).toMatch(/403|permiso|herramienta/i);
 
     const [paid] = await db.insert(users).values({ email: "vista-paid@r.co", nombre: "Paid", rol: "paid_trafficker" }).returning();
-    // Falla si la negación por rol vuelve a hablar de «Ver como» o deja de listar lo que el rol sí tiene.
+    // Falla si la negación por rol, con «Ver como», habla de quien pregunta en vez de la persona vista o deja de listar lo
+    // que el rol de esa persona sí tiene (las acciones, aunque «Ver como» no escriba).
     const sinBuscar = texto(await post("tools/call", {
       name: "buscar",
       arguments: { vista: `usuario:${paid.id}`, texto: "Ana" },
     }, token.valor));
-    expect(sinBuscar).toContain("No puedes usar esta herramienta con tu rol: buscar.");
+    expect(sinBuscar).toContain("La persona que estás viendo no puede usar esta herramienta con su rol: buscar.");
     expect(sinBuscar).toContain("pauta_roas");
-    expect(sinBuscar).not.toContain("Ver como");
+    const sinReasignar = texto(await post("tools/call", {
+      name: "capacidades",
+      arguments: { vista: `usuario:${closerId}`, accion: "reasignar_deal" },
+    }, token.valor));
+    expect(sinReasignar).toContain("La persona que estás viendo no puede usar esa acción con su rol: reasignar_deal. Acciones de su rol:");
+    expect(sinReasignar).toContain("mover_etapa");
+    expect(sinReasignar).not.toContain("ninguna");
     expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].etapa).toBe("contactado");
     const denegadas = (await db.select().from(mcpLlamadas).where(eq(mcpLlamadas.tokenId, token.id)))
       .filter((fila) => fila.resultado === "denegado");

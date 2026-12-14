@@ -131,12 +131,12 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
     // Importación diferida: index registra esta herramienta y una importación estática crearía un ciclo.
     const { herramientasPara } = await import("./index");
     const quien = { rol: contexto.rol, herramientas: new Set(herramientasPara(contexto).map((herramienta) => herramienta.nombre)) };
-    const lector = pedido.tabla ? null : await lectorDeLaSesion(contexto);
+    const lector = pedido.tabla && !pedido.vista ? null : await lectorDeLaSesion(contexto);
     const leidas = lector ? vistasQueLee(lector) : [];
     if (pedido.vista && !leidas.includes(pedido.vista)) {
       throw new ErrorDeApp(`Tu rol no lee ninguna fila de la vista ${pedido.vista}. Vistas que lees: ${leidas.join(", ") || "ninguna"}.`, 403, "vista_por_rol");
     }
-    const nombres = pedido.vista ? [pedido.vista] : leidas;
+    const nombres = pedido.vista ? [pedido.vista] : pedido.tabla ? [] : leidas;
     const vistas = nombres.map((nombre) => {
       const definicion = CATALOGO_DE_VISTAS[nombre];
       const base = { nombre, fila: definicion.fila, cuenta: definicion.cuenta, fecha: definicion.fecha, vigencia: definicion.vigencia };

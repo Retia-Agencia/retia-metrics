@@ -73,7 +73,8 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 
 **Las negaciones dicen por qué y qué sí hay** (`negacionDeHerramienta` en `lib/mcp/herramientas/index.ts`, `negacionDeAccion` en
 `herramientas/acciones.ts`). Si el rol no tiene la herramienta o la acción, el error lo dice y lista las que sí tiene, sacadas del
-registro filtrado por `puede`. Si el rol sí la tiene pero la llamada no escribe, el error dice la causa (`negacionSinEscritura`):
+registro filtrado por `puede` (`negacionPorRol`; con «Ver como» habla de la persona vista y lista lo que tiene su rol, aunque esa
+vista no escriba). Si el rol sí la tiene pero la llamada no escribe, el error dice la causa (`negacionSinEscritura`):
 «Ver como» a una persona (`usuario:<id>`) es solo lectura, o la conexión es de lectura. La vista de rol (`vista: "closer"`) conserva
 la escritura con la identidad del developer, a propósito: así se prueban las acciones de otro rol (decisión 10 del 561, ADR 0119
 punto 6). En `mcp_llamadas` esa llamada queda como del developer: `user_id_vista` solo se llena con «Ver como» a una persona y
@@ -248,7 +249,8 @@ se revisan a mano.
     🔒 **Una entrada que no cumple el esquema responde en español** (`analizarEntrada`): el campo, qué espera y un ejemplo (el
     de la acción si trae ese campo), nunca el texto de zod ni el esquema entero. Un campo con mensaje propio lo conserva y suma, si
     es corto, el fragmento del esquema de ese campo. Pasa por ahí la validación del SDK (`auditarRechazosDeEntrada`), la del
-    servidor y los argumentos de cada acción, también los de cada fila de un lote. Una negación por rol lista lo que el rol sí
+    servidor y los argumentos de cada acción, también los de cada fila de un lote. Un ZodError que lanza una acción por dentro
+    (un `.parse` en `revisar` o `aplicar`) sale en el mismo español (`mensajeDeErrorDeZod`) y no como «Error interno.». Una negación por rol lista lo que el rol sí
     tiene (§3).
 
 **Descubrimiento (que el modelo escoja bien y rápido)**

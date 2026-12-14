@@ -158,3 +158,22 @@ export function analizarEntrada<S extends z.ZodType>(
   if (mas > 0) mensaje += ` Hay ${plural(mas, "problema más", "problemas más")}; corrige este y vuelve a intentar.`;
   return { success: false, error: analisis.error, mensaje };
 }
+
+/** El texto en inglés que zod pone cuando el esquema no trae mensaje propio (su locale por defecto). */
+const MENSAJE_DE_ZOD = /^(Invalid|Too (small|big)|Unrecognized|Expected|Required)\b/;
+
+/**
+ * Un ZodError que ya ocurrió (un `.parse` dentro de una acción) en el mismo español que `analizarEntrada`. Sus problemas ya
+ * no traen el valor que llegó, así que un tipo equivocado dice solo qué espera.
+ */
+export function mensajeDeErrorDeZod(error: z.ZodError): string {
+  const [primero] = error.issues;
+  if (!primero) return "La entrada no es válida.";
+  const ruta = primero.path.map(String).join(".") || "entrada";
+  if (!MENSAJE_DE_ZOD.test(primero.message)) return `${primero.message.replace(/\.?$/, ".")} (campo «${ruta}»)`;
+  if (primero.code === "unrecognized_keys") return enEspanol(primero as z.core.$ZodRawIssue);
+  const frase = primero.code === "invalid_type"
+    ? `espera ${TIPOS[primero.expected] ?? primero.expected}.`
+    : enEspanol(primero as z.core.$ZodRawIssue);
+  return `El campo «${ruta}» ${frase}`;
+}
