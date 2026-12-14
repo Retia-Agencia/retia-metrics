@@ -55,9 +55,9 @@ de abajo, con un test que falla sin el arreglo. La reproducción completa de cad
       por la decisión 6 del 561 (pauta sí ve la comisión total).
 - [x] El punto 1 se repite en producción como paid trafficker y devuelve las filas sin closer (14-dic: registros,
       embudo_comercial_creados, agendas_creadas y pauta_meta responden con `codigo_del_responsable: null`).
-- [ ] El punto 3: el round robin del programa responde horas. **Pasa al 555 #28:** el evento configurado en el programa está
-      inactivo en Calendly (GET de solo lectura, 14-dic); lo reactiva quien administra Calendly. [x] Un error de Calendly llega en
-      español con qué revisar (repetido en producción el 14-dic).
+- [x] El punto 3: un error de Calendly llega en español con qué revisar (repetido en producción el 14-dic). Que el round robin
+      responda horas no es código y pasa al 555 #28: el evento configurado en el programa está inactivo en Calendly (GET de solo
+      lectura, 14-dic); lo reactiva quien administra Calendly.
 - [x] El punto 7 deja la ruta del campo en `mcp_llamadas` (test en `tests/mcp-ruta.test.ts`). Otras excepciones no previstas
       siguen como `INTERNO`; el ticket pedía solo la salida inválida.
 - [x] `docs/manuales/claude-pauta.md` no rodeaba el punto 1: sin cambio.
