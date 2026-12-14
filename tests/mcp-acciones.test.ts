@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import {
   calls,
   changeLog,
@@ -622,6 +623,18 @@ describe("acciones MCP", () => {
     const id = contenido(await preparar(dealId))!.id as string;
     espia.mockRestore();
     expect(contenido(await confirmar(id))!.filas).toEqual([expect.objectContaining({ estado: "rechazada", razon: "El deal cambió desde la vista previa." })]);
+  });
+
+  // Falla si un ZodError lanzado dentro de una acción vuelve a responder «Error interno.» o deja la bitácora sin el campo que falló.
+  it("un ZodError dentro de revisar responde en español y queda como entrada inválida", async () => {
+    const dealId = await nuevoDeal();
+    const espia = vi.spyOn(moverEtapaMcp, "revisar").mockImplementationOnce(async () => z.object({ motivo_id: z.string() }).parse({}) as never);
+    const respuesta = texto(await preparar(dealId));
+    espia.mockRestore();
+    expect(respuesta).not.toBe("Error interno.");
+    expect(respuesta).toContain("motivo_id");
+    const [fila] = await db.select().from(mcpLlamadas).where(and(eq(mcpLlamadas.tokenId, tokenEscritura.id), eq(mcpLlamadas.herramienta, "preparar_accion")));
+    expect(fila.codigoError).toMatch(/^ENTRADA_INVALIDA:/);
   });
 
   it("rechaza una huella cambiada por la app", async () => {

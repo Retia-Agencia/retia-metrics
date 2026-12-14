@@ -61,6 +61,7 @@ function respuestaDeFalla(error: unknown): {
   }
   // Un `.parse` dentro de una acción (revisar o aplicar) no es una falla interna: dice qué dato no sirve.
   if (error instanceof ZodError) {
+    console.error("[mcp: ZodError dentro de una herramienta]", error);
     return { mensaje: mensajeDeErrorDeZod(error), resultado: "error", codigo: codigoDeEntradaInvalida(error) };
   }
   console.error("[mcp: error no controlado]", error);
