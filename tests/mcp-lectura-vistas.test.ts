@@ -547,6 +547,24 @@ describe("definiciones_de_metricas", () => {
     expect(dePauta).not.toContain("deal_actividades");
   });
 
+  // Falla si el índice ofrece a un rol una vista de la que nunca lee una fila (gasto al closer), o si pedir una vista que el
+  // índice le ofrece le responde que no la lee.
+  it("el índice lista solo las vistas que el rol lee, y cada una se puede pedir", async () => {
+    const delRol = (userId: string, rol: ContextoMcp["rol"]) =>
+      ({ ...contexto(), rol, session: { user: { id: userId, rol, operaComoCloser: false, alcanceLimitado: false } } as Session });
+    const pedir = (ctx: ContextoMcp, pedido: Record<string, unknown>) =>
+      ejecutarHerramienta(definicionesDeMetricasMcp, ctx, definicionesDeMetricasMcp.entrada.parse(pedido));
+    for (const [userId, rol] of [[gerenteId, "gerente"], [closerId, "closer"], [paidId, "paid_trafficker"], [closerId, "customer_success"]] as const) {
+      const ctx = delRol(userId, rol);
+      const indice = ((await pedir(ctx, {})).estructurado.vistas as Vista[]).map((vista) => vista.nombre);
+      for (const vista of indice) await expect(pedir(ctx, { vista }), `${rol}: ${vista}`).resolves.toBeTruthy();
+      if (rol === "gerente") expect(indice).toEqual([...VISTAS_DE_LECTURA]);
+      if (rol === "closer") expect(indice).not.toContain("gasto");
+    }
+    await expect(pedir(delRol(closerId, "closer"), { vista: "gasto" }))
+      .rejects.toMatchObject({ status: 403, causa: "vista_por_rol", message: expect.stringContaining("Vistas que lees:") });
+  });
+
   // Falla si el índice vuelve a ofrecer a un rol métricas que ninguna de sus herramientas responde (customer success no pide ninguna).
   it("el índice lista solo las métricas que el rol puede pedir", async () => {
     const metricasDe = async (userId: string, rol: ContextoMcp["rol"]) => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ErrorDeApp } from "@/lib/errors";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { capacidadesDeLectura } from "@/lib/auth/lectura";
 import { operativosEntre } from "@/lib/auth/operacion";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/queries/mcp-lectura/catalogo";
 import { BYTES_MAXIMOS, consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO } from "@/lib/queries/mcp-lectura/consultar";
 import { describirTabla, TABLAS_DE_LECTURA, tablasQueLee } from "@/lib/queries/mcp-lectura/tablas";
+import { vistasQueLee } from "@/lib/queries/mcp-lectura/vistas-de-hechos";
 import { nombreDeConcepto } from "@/lib/vocabulario-metricas";
 import { campoPrograma, DESCRIPCION_DEL_PROGRAMA, programaVisible } from "./programa";
 import type { ContextoMcp, Herramienta } from "./tipos";
@@ -129,7 +131,12 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
     // Importación diferida: index registra esta herramienta y una importación estática crearía un ciclo.
     const { herramientasPara } = await import("./index");
     const quien = { rol: contexto.rol, herramientas: new Set(herramientasPara(contexto).map((herramienta) => herramienta.nombre)) };
-    const nombres = pedido.vista ? [pedido.vista] : pedido.tabla ? [] : [...VISTAS_DE_LECTURA];
+    const lector = pedido.tabla ? null : await lectorDeLaSesion(contexto);
+    const leidas = lector ? vistasQueLee(lector) : [];
+    if (pedido.vista && !leidas.includes(pedido.vista)) {
+      throw new ErrorDeApp(`Tu rol no lee ninguna fila de la vista ${pedido.vista}. Vistas que lees: ${leidas.join(", ") || "ninguna"}.`, 403, "vista_por_rol");
+    }
+    const nombres = pedido.vista ? [pedido.vista] : leidas;
     const vistas = nombres.map((nombre) => {
       const definicion = CATALOGO_DE_VISTAS[nombre];
       const base = { nombre, fila: definicion.fila, cuenta: definicion.cuenta, fecha: definicion.fecha, vigencia: definicion.vigencia };
@@ -161,7 +168,7 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
     });
     const tablas = pedido.tabla
       ? [describirTabla(pedido.tabla)]
-      : pedido.vista ? [] : tablasQueLee(await lectorDeLaSesion(contexto)).map((tabla) => ({ nombre: tabla, lee: describirTabla(tabla).lee }));
+      : pedido.vista || !lector ? [] : tablasQueLee(lector).map((tabla) => ({ nombre: tabla, lee: describirTabla(tabla).lee }));
     const disponible = Boolean(contexto.conexionDeLectura);
     return {
       texto: [

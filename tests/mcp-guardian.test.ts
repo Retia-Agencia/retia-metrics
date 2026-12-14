@@ -9,6 +9,7 @@ import { listasQueAbre } from "@/lib/mcp/cobertura";
 import { analizarEntrada } from "@/lib/mcp/entrada-invalida";
 import { HERRAMIENTAS, type ContextoMcp } from "@/lib/mcp/herramientas";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
+import { opcionesDeFiltrosMcp } from "@/lib/mcp/herramientas/operacion";
 import { promptsPara } from "@/lib/mcp/prompts";
 import { capacidadParaMetrica } from "@/lib/queries/metricas-con-filas";
 
@@ -121,6 +122,18 @@ describe("lo que el MCP ofrece a un rol, el rol lo puede usar", () => {
     const pauta = contextoDe("paid_trafficker", false);
     const dePauta = promptsPara({ rol: "paid_trafficker", herramientas: new Set(HERRAMIENTAS.filter((h) => h.puede(pauta)).map((h) => h.nombre)) });
     expect(dePauta.map((prompt) => prompt.nombre)).not.toContain("cierre_de_mes");
+  });
+
+  // Falla si opciones_de_filtros entrega los filtros del tablero o de Leads a un rol sin tablero_de_deals o buscar_leads.
+  it("opciones_de_filtros niega la familia de una herramienta que el rol no tiene", async () => {
+    for (const { rol, opera, contexto } of SUJETOS) {
+      if (!opcionesDeFiltrosMcp.puede(contexto)) continue;
+      for (const [de, duena] of [["tablero", "tablero_de_deals"], ["leads", "buscar_leads"]] as const) {
+        if (HERRAMIENTAS.find((herramienta) => herramienta.nombre === duena)!.puede(contexto)) continue;
+        await expect(opcionesDeFiltrosMcp.ejecutar(contexto, opcionesDeFiltrosMcp.entrada.parse({ programa: "x", de })), `${rol}${opera ? " que opera como closer" : ""}: ${de}`)
+          .rejects.toMatchObject({ status: 403, causa: "opciones_por_rol" });
+      }
+    }
   });
 
   // Falla si capacidades vuelve a contestar con listas vacías lo que el rol no tiene, en vez de decir qué sí tiene.

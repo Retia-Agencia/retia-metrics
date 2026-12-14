@@ -264,21 +264,18 @@ describe("herramientas MCP de operación", () => {
   it("opciones de filtros proyecta dimensiones comerciales por rol", async () => {
     const pedir = (userId: string, rol: ContextoMcp["rol"], de: "tablero" | "hechos") =>
       ejecutarHerramienta(opcionesDeFiltrosMcp, contexto(userId, rol), opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a", de }));
-    for (const de of ["tablero", "hechos"] as const) {
-      const paid = (await pedir(paidId, "paid_trafficker", de)).estructurado.opciones as Record<string, unknown>;
-      expect(paid).not.toHaveProperty("duenos");
-      const gerente = (await pedir(gerenteId, "gerente", de)).estructurado.opciones as Record<string, unknown>;
-      expect(gerente).toHaveProperty("duenos");
-      if (de === "hechos") {
-        const hechosPaid = paid.hechos as Record<string, { dimensiones: string[] }>;
-        const hechosGerente = gerente.hechos as Record<string, { dimensiones: string[] }>;
-        for (const hecho of Object.values(hechosPaid)) {
-          expect(hecho.dimensiones).not.toContain("dueno");
-          expect(hecho.dimensiones).not.toContain("registrado_por");
-        }
-        expect(hechosGerente.abono.dimensiones).toEqual(expect.arrayContaining(["dueno", "registrado_por"]));
-      }
+    // Falla si pauta vuelve a recibir las opciones del tablero, una herramienta que su rol no tiene.
+    await expect(pedir(paidId, "paid_trafficker", "tablero")).rejects.toMatchObject({ status: 403, causa: "opciones_por_rol" });
+    expect((await pedir(gerenteId, "gerente", "tablero")).estructurado.opciones).toHaveProperty("duenos");
+    const paid = (await pedir(paidId, "paid_trafficker", "hechos")).estructurado.opciones as Record<string, unknown>;
+    expect(paid).not.toHaveProperty("duenos");
+    const gerente = (await pedir(gerenteId, "gerente", "hechos")).estructurado.opciones as Record<string, unknown>;
+    expect(gerente).toHaveProperty("duenos");
+    for (const hecho of Object.values(paid.hechos as Record<string, { dimensiones: string[] }>)) {
+      expect(hecho.dimensiones).not.toContain("dueno");
+      expect(hecho.dimensiones).not.toContain("registrado_por");
     }
+    expect((gerente.hechos as Record<string, { dimensiones: string[] }>).abono.dimensiones).toEqual(expect.arrayContaining(["dueno", "registrado_por"]));
   });
 
   it("un dueño ambiguo falla con ambos ids y declara el dueño pedido", async () => {

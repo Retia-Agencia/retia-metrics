@@ -40,7 +40,8 @@ una cita duplicada, pidió dos rodeos. Además, las reglas estaban repartidas en
 6. **Cada persona entra como ella misma.** El token es de un usuario; rol y alcance se leen de la base en cada llamada. El
    permiso es rol ∩ scope (`lectura` o `escritura`). El servidor de autorización es el CRM, con Google, PKCE y CIMD. «Ver
    como» a una persona (`usuario:<id>`) solo lee. La vista de rol (`vista: "closer"`) sí escribe, con la identidad del
-   developer y a propósito: así se prueban las acciones de otro rol. Por eso la bitácora guarda el rol de la vista.
+   developer y a propósito: así se prueban las acciones de otro rol. En la bitácora queda como del developer:
+   `user_id_vista` solo se llena con «Ver como» a una persona.
 7. **El programa es frontera:** uno ajeno responde que no existe. La puerta del programa es la de la pantalla dueña del dato
    (`operacion`, `alcance` o `ficha`) y se declara mirando la función de `lib/` que ya la exige.
 8. **El alcance del deal se revisa en el centro,** al preparar y otra vez al confirmar con la fila bloqueada. Un deal ajeno

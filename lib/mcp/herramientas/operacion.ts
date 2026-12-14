@@ -285,26 +285,26 @@ const salidaOpciones = z.object({ programa: z.object({ nombre: z.string().descri
 export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
   nombre: "opciones_de_filtros",
   titulo: "Opciones de filtros",
-  descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos. Con de tablero también da los ids de motivos, plataformas y SKU que piden las acciones (motivo_id, plataforma_id, sku_id). No consulta resultados ni modifica datos.",
+  descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos; cada familia es de quien tiene su herramienta (tablero_de_deals, buscar_leads), y hechos es de todos. Con de tablero también da los ids de motivos, plataformas y SKU que piden las acciones (motivo_id, plataforma_id, sku_id). No consulta resultados ni modifica datos.",
   entrada: entradaOpciones,
   salida: salidaOpciones,
   puede: (contexto) => abreOperacionMcp(contexto) || veTableroDelPrograma(contexto.rol),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
+    // Cada familia de opciones es la de una herramienta: quien no la tiene no recibe sus filtros.
+    const duena = { tablero: tableroDeDealsMcp, leads: buscarLeadsMcp, hechos: null }[entrada.de];
+    if (duena && !duena.puede(contexto)) {
+      throw new ErrorDeApp(`Las opciones de ${entrada.de} son los filtros de ${duena.nombre}, que tu rol no tiene. Pide de: hechos.`, 403, "opciones_por_rol");
+    }
     const visible = await programaOperativoOVisible(contexto, entrada.programa);
     const veEquipo = veEquipoComercial(contexto.rol);
     const opcionesSku = await opcionesDeFiltrosDeSku(contexto.db, visible.id);
     let opciones: Record<string, unknown>;
     if (entrada.de === "tablero") {
       const [tablero, activa] = await Promise.all([opcionesDeTablero(contexto.db, visible.id), cohorteActiva(visible.id, contexto.db)]);
-      const { owners, motivos, plataformas, ...resto } = tablero;
-      // Motivos y plataformas son ids de acciones de operación: solo para quien puede prepararlas.
-      const operativas = abreOperacionMcp(contexto) ? { motivos, plataformas } : {};
-      opciones = { ...resto, ...operativas, ...(veEquipo ? { duenos: owners } : {}), cohorte_activa: activa ? { id: activa.id, codigo: activa.codigo } : null };
+      const { owners, ...resto } = tablero;
+      opciones = { ...resto, ...(veEquipo ? { duenos: owners } : {}), cohorte_activa: activa ? { id: activa.id, codigo: activa.codigo } : null };
     } else if (entrada.de === "leads") {
-      if (!buscarLeadsMcp.puede(contexto)) {
-        throw new ErrorDeApp(`Las opciones de leads son los filtros de ${buscarLeadsMcp.nombre}, que tu rol no tiene. Pide de: hechos o de: tablero.`, 403, "opciones_por_rol");
-      }
       opciones = Object.fromEntries(Object.entries(camposDeFiltrosDeLeads).map(([nombre, esquema]) => [nombre, z.toJSONSchema(esquema, { unrepresentable: "any" })]));
     } else {
       const tablero = await opcionesDeTablero(contexto.db, visible.id);

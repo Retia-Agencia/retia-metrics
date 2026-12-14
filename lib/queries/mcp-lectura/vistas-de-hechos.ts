@@ -1,5 +1,6 @@
-import { CATALOGO_DE_VISTAS, type VistaDeLectura } from "./catalogo";
-import { condicionDeAudiencia, filtroDeDeal, filtroDeLlamada, llamadaPropia, type DealDeLaFila, type LlamadaDeLaFila } from "./tablas";
+import type { CapacidadDeLectura, CapacidadesDeLectura } from "@/lib/auth/lectura";
+import { CATALOGO_DE_VISTAS, VISTAS_DE_LECTURA, type VistaDeLectura } from "./catalogo";
+import { accesoDeDeal, accesoDeLlamada, condicionDeAudiencia, leeAlguna, llamadaPropia, type Acceso, type DealDeLaFila, type LlamadaDeLaFila } from "./tablas";
 
 /**
  * Las nueve vistas de hechos de `mcp_lectura` (ADR 0135): la definición de `crm_definicion` con el alcance de quien lee.
@@ -17,9 +18,11 @@ interface VistaDeHecho {
   equipo?: readonly string[];
   propia?: string;
   desde: string;
-  filtro: string | null;
+  /** Nulo: toda fila del alcance. */
+  acceso: Acceso | null;
 }
 
+const POR = (capacidad: CapacidadDeLectura): Acceso => ({ filtro: `al.${capacidad}`, lectores: [capacidad] });
 const DEAL_DEL_HECHO: DealDeLaFila = { dueno: "d.dueno", vigente: "TRUE", etapa: "d.etapa::text" };
 const LLAMADA_DEL_HECHO: LlamadaDeLaFila = { dueno: "d.dueno", closer: "c.closer_user_id", conDeal: "d.id_del_deal IS NOT NULL", llamada: "c" };
 const DE_LA_DEFINICION = (hecho: string, conLlamada = false) =>
@@ -30,57 +33,57 @@ const DEAL_PROPIO = `${DEAL_DEL_HECHO.dueno} = al.persona`;
 const LLAMADA_PROPIA = llamadaPropia(LLAMADA_DEL_HECHO);
 
 const VISTAS: readonly VistaDeHecho[] = [
-  { nombre: "programas", expresiones: { programa_id: "p.id", programa: "p.slug", nombre: "p.nombre" }, desde: "FROM public.programs p", filtro: null },
+  { nombre: "programas", expresiones: { programa_id: "p.id", programa: "p.slug", nombre: "p.nombre" }, desde: "FROM public.programs p", acceso: null },
   {
     nombre: "envios",
     desde: DE_LA_DEFINICION("envios"),
-    filtro: "al.personas",
+    acceso: POR("personas"),
   },
   {
     nombre: "leads",
     equipo: ["traido_por"],
     desde: DE_LA_DEFINICION("leads"),
-    filtro: "al.personas",
+    acceso: POR("personas"),
   },
   {
     nombre: "gasto",
     desde: DE_LA_DEFINICION("gasto"),
-    filtro: "al.pauta",
+    acceso: POR("pauta"),
   },
   {
     nombre: "deals",
     equipo: DUENO,
     propia: DEAL_PROPIO,
     desde: DE_LA_DEFINICION("deals"),
-    filtro: filtroDeDeal(DEAL_DEL_HECHO, CARTERA),
+    acceso: accesoDeDeal(DEAL_DEL_HECHO, CARTERA),
   },
   {
     nombre: "ventas",
     equipo: DUENO,
     propia: DEAL_PROPIO,
     desde: DE_LA_DEFINICION("ventas"),
-    filtro: filtroDeDeal(DEAL_DEL_HECHO, CARTERA),
+    acceso: accesoDeDeal(DEAL_DEL_HECHO, CARTERA),
   },
   {
     nombre: "abonos",
     equipo: ["registrado_por", "registrado_por_nombre", ...DUENO],
     propia: DEAL_PROPIO,
     desde: DE_LA_DEFINICION("abonos"),
-    filtro: filtroDeDeal({ dueno: "d.dueno", vigente: "d.deal_vigente", etapa: "d.etapa_del_deal::text" }, CARTERA),
+    acceso: accesoDeDeal({ dueno: "d.dueno", vigente: "d.deal_vigente", etapa: "d.etapa_del_deal::text" }, CARTERA),
   },
   {
     nombre: "agendas",
     equipo: DUENO,
     propia: LLAMADA_PROPIA,
     desde: DE_LA_DEFINICION("agendas", true),
-    filtro: filtroDeLlamada(LLAMADA_DEL_HECHO, { tablero: true, sueltas: true }),
+    acceso: accesoDeLlamada(LLAMADA_DEL_HECHO, { tablero: true, sueltas: true }),
   },
   {
     nombre: "citas",
     equipo: DUENO,
     propia: LLAMADA_PROPIA,
     desde: DE_LA_DEFINICION("citas", true),
-    filtro: filtroDeLlamada(LLAMADA_DEL_HECHO, { tablero: true, sueltas: true }),
+    acceso: accesoDeLlamada(LLAMADA_DEL_HECHO, { tablero: true, sueltas: true }),
   },
 ];
 
@@ -97,11 +100,17 @@ function vistaDeHecho(vista: VistaDeHecho, esquemaDestino: string): string {
     `SELECT ${columnas.join(", ")}`,
     vista.desde,
     `JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = ${programa}`,
-    ...(vista.filtro ? [`WHERE ${vista.filtro}`] : []),
+    ...(vista.acceso ? [`WHERE ${vista.acceso.filtro}`] : []),
   ].join("\n") + ";";
 }
 
 /** Un CREATE OR REPLACE VIEW por hecho, en `esquemaDestino` (el test los crea en otro esquema para compararlos). */
 export function sqlDeLasVistasDeHechos(esquemaDestino = "mcp_lectura"): string[] {
   return VISTAS.map((vista) => vistaDeHecho(vista, esquemaDestino));
+}
+
+/** Las vistas de las que quien lee puede ver alguna fila, con el mismo acceso que las filtra (como `tablasQueLee`). */
+export function vistasQueLee(quien: CapacidadesDeLectura): VistaDeLectura[] {
+  const leidas = new Set(VISTAS.filter((vista) => !vista.acceso || leeAlguna(vista.acceso.lectores, quien)).map((vista) => vista.nombre));
+  return VISTAS_DE_LECTURA.filter((vista) => leidas.has(vista));
 }

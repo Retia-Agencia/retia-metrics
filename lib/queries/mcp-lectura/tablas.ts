@@ -98,6 +98,16 @@ const sqlDePuertas = (puertas: readonly Puerta[]) =>
 
 /** Quién lee alguna fila de una tabla: quien tenga alguna de esas capacidades, o todos (sus filas propias, un catálogo). */
 type Lectores = readonly CapacidadDeLectura[] | "todos";
+
+/** El filtro de una vista y quién lee alguna fila con él; salen de las mismas puertas para que no discrepen. */
+export interface Acceso { filtro: string; lectores: Lectores }
+const accesoDe = (puertas: readonly Puerta[]): Acceso => ({ filtro: sqlDePuertas(puertas), lectores: capacidadesDe(puertas) });
+
+/** Si quien lee tiene alguna de las capacidades que abren filas, en todo su alcance o en alguno de sus programas. */
+export function leeAlguna(lectores: Lectores, { capacidades, soloEn }: CapacidadesDeLectura): boolean {
+  if (lectores === "todos") return true;
+  return lectores.some((capacidad) => capacidades.includes(capacidad) || (soloEn[capacidad] ?? []).length > 0);
+}
 const capacidadesDe = (puertas: readonly Puerta[]): CapacidadDeLectura[] => puertas.map((puerta) => puerta.capacidad);
 
 /** Cómo se nombra, en la consulta de una vista, el deal de la fila. */
@@ -116,6 +126,8 @@ export interface DealDeLaFila {
 export function filtroDeDeal(d: DealDeLaFila, o: { tablero: boolean; estudiantes: boolean }): string {
   return sqlDePuertas(puertasDeDeal(d, o));
 }
+
+export const accesoDeDeal = (d: DealDeLaFila, o: { tablero: boolean; estudiantes: boolean }): Acceso => accesoDe(puertasDeDeal(d, o));
 
 function puertasDeDeal(d: DealDeLaFila, o: { tablero: boolean; estudiantes: boolean }): Puerta[] {
   return [
@@ -144,6 +156,8 @@ export interface LlamadaDeLaFila {
 export function filtroDeLlamada(c: LlamadaDeLaFila, o: { tablero: boolean; sueltas: boolean }): string {
   return sqlDePuertas(puertasDeLlamada(c, o));
 }
+
+export const accesoDeLlamada = (c: LlamadaDeLaFila, o: { tablero: boolean; sueltas: boolean }): Acceso => accesoDe(puertasDeLlamada(c, o));
 
 function puertasDeLlamada(c: LlamadaDeLaFila, o: { tablero: boolean; sueltas: boolean }): Puerta[] {
   const propias = [
@@ -424,17 +438,12 @@ export function tablasConPrograma(): string[] {
  * Las tablas de las que quien lee puede ver alguna fila, con las mismas ramas que filtran sus vistas: el índice de
  * `definiciones_de_metricas` no ofrece una tabla que siempre llegaría vacía.
  */
-export function tablasQueLee({ capacidades, soloEn }: CapacidadesDeLectura): string[] {
-  const tiene = new Set<CapacidadDeLectura>([
-    ...capacidades,
-    ...(Object.entries(soloEn) as [CapacidadDeLectura, readonly string[] | undefined][])
-      .filter(([, programas]) => (programas ?? []).length > 0).map(([capacidad]) => capacidad),
-  ]);
+export function tablasQueLee(quien: CapacidadesDeLectura): string[] {
   return TABLAS_CLASIFICADAS.filter(esLeida).filter((tabla) => {
     const lectores: Lectores = tabla.lectura === "change_log"
       ? [...capacidadesDe(puertasDeDeal(DEAL_DE_TABLA, OPERACION)), "acceso_total"]
       : armar(tabla).lectores;
-    return lectores === "todos" || lectores.some((capacidad) => tiene.has(capacidad));
+    return leeAlguna(lectores, quien);
   }).map((tabla) => tabla.nombre);
 }
 
