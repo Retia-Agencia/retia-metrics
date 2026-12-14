@@ -53,7 +53,7 @@ ticket. Aquí queda lo que no es código. Sin cifras ni nombres: el repo es púb
 | 25 | Casi nadie marca citas confirmadas, así que `show_sin_confirmar` repite la asistencia (H-MET-22): usar la marca o retirar la tasa | gerencia |
 | 26 | Datos de prueba en producción: leads `.test`, un canal de prueba y una cohorte con fechas lejanas sin deals (H-OPE-17, H-MET-28) | developer |
 | 27 | Gasto de WhatsApp sin envíos ni agendas atribuidos carga el ROAS (H-HEC-14) | pauta |
-| 28 | La agenda de Calendly de un programa rechaza la consulta de horas: revisar su configuración (el error en español es el 556 #3) | developer |
+| 28 | La agenda de Calendly de un programa rechaza la consulta de horas: el round robin configurado en el programa (`programs.calendly_event_type`) está inactivo en Calendly (14-dic). Reactivarlo o apuntar el programa a uno activo (el error en español es el 556 #3) | quien administra Calendly |
 
 ## Done cuando
 - [x] Cada hallazgo de 1 a 15 está confirmado con su reproducción, o descartado aquí con su razón. *(Barrido del 14-dic:

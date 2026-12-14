@@ -782,6 +782,7 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [x] | 536 | [El esquema publicado del MCP solo describe; el servidor valida](./536-esquema-publicado-tolerante.md) | 529 | done · 9-dic · PR #269 · sin required, enum ni restricciones; todo tipo admite null |
 | [x] | 537 | [Abrir el deal marca vistas sus novedades de Calendly](./537-novedad-calendly-vista-al-abrir.md) | 201, 222, 223 | done · 9-dic · PR #268 · el número sin ver de Mi espacio no bajaba desde el 222 |
 | [x] | 554 | [Barrido del MCP antes del onboarding](./554-barrido-del-mcp-antes-del-onboarding.md) | — | done · 14-dic · #317, #318, #319, #325, #316 (0190 y 0191 aplicadas en producción) y #327; barrido final sobre main sin errores internos |
+| [x] | 556 | [Lo que hoy rompe un flujo o da una cifra equivocada](./556-lo-que-rompe-un-flujo-del-mcp.md) | — | done · 14-dic · #329 (`74066701`), repetido en producción; Calendly del punto 3 en el 555 #28 |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)
 

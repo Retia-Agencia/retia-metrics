@@ -3,7 +3,7 @@ id: 556
 etapa: mcp
 serves: "ADR 0119 puntos 7 y 16, ADR 0115 N3: ninguna respuesta del MCP falla, mezcla personas ni presenta como completa una cifra parcial"
 depends: []
-status: todo  # 14-dic: lo más grave del barrido del MCP contra producción (docs/auditoria-2026-12-14-mcp/)
+status: done  # 14-dic: #329 (74066701), repetido en producción; la configuración de Calendly del punto 3 sigue en el 555 #28
 pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "pauta, gerencia, closers y customer success (las guías de docs/manuales/claude-*.md)"
 pantalla: "ninguna nueva; los puntos 2, 3 y 4 también arreglan la app"
@@ -50,8 +50,14 @@ de abajo, con un test que falla sin el arreglo. La reproducción completa de cad
    `INTERNO:salida_invalida:<ruta del campo>` (sin valores), siguiendo el contrato del 541.
 
 ## Done cuando
-- [ ] Los puntos 1, 2, 4, 5 y 6 tienen su test, que falla sin el arreglo, y el CI pasa.
-- [ ] El punto 1 se repite en producción como paid trafficker y devuelve las filas sin closer.
-- [ ] El punto 3: el round robin del programa responde horas, y un error de Calendly llega en español con qué revisar.
-- [ ] El punto 7 deja la ruta del campo en `mcp_llamadas` (lo comprueba un test de `tests/mcp-ruta.test.ts`).
-- [ ] `docs/manuales/claude-pauta.md` deja de rodear el punto 1 si lo hacía.
+- [x] Los puntos 1, 2, 4, 5 y 6 tienen su test, que falla sin el arreglo, y el CI pasa. #329: `tests/mcp-metricas.test.ts`,
+      `tests/busqueda-de-leads.test.ts`, `tests/catalogo-skus.test.ts`, `tests/mcp-acciones-skus.test.ts`. El punto 5 quedó en docs
+      por la decisión 6 del 561 (pauta sí ve la comisión total).
+- [x] El punto 1 se repite en producción como paid trafficker y devuelve las filas sin closer (14-dic: registros,
+      embudo_comercial_creados, agendas_creadas y pauta_meta responden con `codigo_del_responsable: null`).
+- [ ] El punto 3: el round robin del programa responde horas. **Pasa al 555 #28:** el evento configurado en el programa está
+      inactivo en Calendly (GET de solo lectura, 14-dic); lo reactiva quien administra Calendly. [x] Un error de Calendly llega en
+      español con qué revisar (repetido en producción el 14-dic).
+- [x] El punto 7 deja la ruta del campo en `mcp_llamadas` (test en `tests/mcp-ruta.test.ts`). Otras excepciones no previstas
+      siguen como `INTERNO`; el ticket pedía solo la salida inválida.
+- [x] `docs/manuales/claude-pauta.md` no rodeaba el punto 1: sin cambio.
