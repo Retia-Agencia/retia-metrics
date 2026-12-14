@@ -124,6 +124,14 @@ describe("MCP por rol y alcance", () => {
       .toEqual(["programas_visibles", "capacidades", "definiciones_de_metricas", "contenido_de_media"]);
   });
 
+  // Falla si un rol sin ninguna acción recibe preparar_accion y confirmar_cambio: la primera respondería «Acciones disponibles: ninguna».
+  it("las herramientas de escribir solo llegan a quien tiene alguna acción", () => {
+    const nombresConEscritura = (rol: string) => herramientasPara({ ...contexto(actores.find((item) => item.rol === rol)!), escritura: true }).map((tool) => tool.nombre);
+    expect(nombresConEscritura("media")).not.toContain("preparar_accion");
+    expect(nombresConEscritura("media")).not.toContain("confirmar_cambio");
+    expect(nombresConEscritura("gerente")).toEqual(expect.arrayContaining(["preparar_accion", "confirmar_cambio"]));
+  });
+
   // Falla si la herramienta pierde el filtro de programa: quien no tiene alcance limitado ve creadores de todos los programas.
   it("contenido_de_media trae solo los creadores y piezas del programa pedido", async () => {
     const [deA, deB] = await db.insert(creadores).values([

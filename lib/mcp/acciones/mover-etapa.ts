@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { etapaDealEnum } from "@/lib/db/schema";
-import { NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, PENDIENTES } from "@/lib/deals/etapas";
+import { NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, PENDIENTES, puedeVolverALaEtapa } from "@/lib/deals/etapas";
 import { estadoParaAccionDeal, huellaDeAccionDeal, nombresDeCatalogosParaAccion } from "@/lib/deals/estado-para-accion";
 import { esquemaMover, moverDealComo, revisarMovimientoComo, type EntradaMover } from "@/lib/deals/mover-deal";
 import { TOPE_MOTIVO_LIBRE, exigirUnSoloMotivo } from "@/lib/deals/resolver-motivo-libre";
@@ -114,6 +114,7 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
     const pendiente = antes ? resolverTransicion(antes.etapa, antes.pendiente, mov.a, mov.pendiente ?? null).pendienteA : null;
     const destino = revision.destinoRetro ?? mov.a;
     const { datos, motivo_libre: libre } = mov;
+    const sinVuelta = prueba.ok && !mov.correccion && antes && !puedeVolverALaEtapa(destino, antes.etapa) ? antes.etapa : null;
     return {
       antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente } : null,
       despues: { etapa: destino, pendiente },
@@ -137,6 +138,7 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
           datos?.acuerdo_pago !== undefined && (datos.acuerdo_pago ? `acuerdo de pago: ${entreComillas(datos.acuerdo_pago)}` : "sin acuerdo de pago"),
           datos?.fecha_seguimiento !== undefined && (datos.fecha_seguimiento ? `seguimiento el ${fecha(datos.fecha_seguimiento)}` : "sin fecha de seguimiento"),
         ]),
+        ...(sinVuelta ? { aviso: `Este movimiento no se podrá deshacer: desde ${NOMBRE_DE_ETAPA[destino]} el deal no vuelve a ${NOMBRE_DE_ETAPA[sinVuelta]}.` } : {}),
         requisitos: revision.requisitos.map((requisito) => ({ ...requisito, cumple: requisito.cumple || prueba.ok })),
       },
     };

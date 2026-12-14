@@ -225,6 +225,10 @@ describe("acciones MCP", () => {
     const dealId = await nuevoDeal();
     const previa = contenido(await preparar(dealId, tokenEscritura.valor, "accion-a", { a: "cierre_perdido", motivo_libre: { texto: "Se fue con otra academia", guardar_como_opcion: true } }))!;
     expect(previa.texto_para_la_persona).toContain("opción del catálogo");
+    // Falla si la vista previa calla que Cierre perdido no vuelve a la etapa de antes: el sí se daría creyendo que hay deshacer.
+    expect(previa.texto_para_la_persona).toContain("no se podrá deshacer");
+    const reversible = contenido(await preparar(await nuevoDeal()))!;
+    expect(reversible.texto_para_la_persona).not.toContain("no se podrá deshacer");
     await confirmar(previa.id as string);
     const [creado] = await db.select().from(motivos).where(eq(motivos.nombre, "Se fue con otra academia"));
     expect(creado.tipo).toBe("perdida");

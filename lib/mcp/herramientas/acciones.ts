@@ -238,7 +238,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     `Hasta ${TOPE_DE_LOTE_POR_ACCION} filas, cada registro una sola vez; una fila inválida se informa y las demás siguen. Si la acción no va en lote, el error dice por qué.`,
   entrada: entradaPreparar,
   salida: salidaPreparar,
-  puede: (contexto) => contexto.escritura,
+  puede: (contexto) => contexto.escritura && accionesPermitidas(contexto).length > 0,
   soloLectura: true,
   async ejecutar(contexto, pedido) {
     const inicio = Date.now();
@@ -408,7 +408,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
   descripcion: "Úsala cuando la persona ya dio su sí explícito a una vista previa vigente. Aplica cada fila una sola vez y explica cuáles se rechazaron y cómo deshacer las aplicadas. Si la respuesta no llega, repite la misma confirmación: devuelve lo que quedó, sin aplicar dos veces; no prepares otra. Un lote para a los 50 segundos y dice qué filas quedaron sin aplicar: esas se preparan de nuevo.",
   entrada: entradaConfirmar,
   salida: salidaConfirmar,
-  puede: (contexto) => contexto.escritura,
+  puede: (contexto) => contexto.escritura && accionesPermitidas(contexto).length > 0,
   soloLectura: false,
   destructiva: true,
   async ejecutar(contexto, pedido) {

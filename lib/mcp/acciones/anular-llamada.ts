@@ -70,6 +70,8 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
       llamada: await ejecutar(tx, actor, objetivo),
       deal: await estadoParaAccionDeal(tx, objetivo.id),
     }));
+    // Lo dice el efecto real del ensayo, no una copia de la regla de `reagendaSiQuedoSinCita`.
+    const quedaEnReagenda = prueba.ok && deal?.pendiente !== "reagenda" && prueba.resultado.deal?.pendiente === "reagenda";
     return {
       antes: deal && llamada ? {
         etapa: deal.etapa,
@@ -90,7 +92,7 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
           `anular ${laLlamada(llamada?.fechaAgenda)}${llamada ? ` (resultado actual: ${ETIQUETA_DE_RESULTADO[llamada.resultado]})` : ""}`,
           `motivo: ${entreComillas(objetivo.motivo)}`,
         ]),
-        ...(prueba.ok ? { aviso: "Si fue un error, se puede deshacer: la llamada vuelve al deal." } : {}),
+        ...(prueba.ok ? { aviso: `${quedaEnReagenda ? "Era la única cita del deal: pasa a Re-agenda y aparece en «Re-agenda sin fecha» de la bandeja. " : ""}Si fue un error, se puede deshacer: la llamada vuelve al deal.` } : {}),
       },
     };
   },
