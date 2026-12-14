@@ -25,7 +25,7 @@ function actorDe(contexto: ContextoMcp): ActorDeOperacion {
   return { userId: contexto.session.user.id, rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser };
 }
 
-export const horasDisponiblesMcp: Herramienta<typeof entradaHorasDisponibles> = {
+export const horasDisponiblesMcp: Herramienta<typeof entradaHorasDisponibles, typeof salidaDeHorasDisponibles> = {
   nombre: "horas_disponibles",
   titulo: "Horas disponibles",
   descripcion:

@@ -231,7 +231,7 @@ function diferidoDe(aplicacion: unknown): AplicacionAccionMcp["diferido"] {
   return typeof diferido === "function" ? diferido : undefined;
 }
 
-export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
+export const prepararAccionMcp: Herramienta<typeof entradaPreparar, typeof salidaPreparar> = {
   nombre: "preparar_accion",
   titulo: "Preparar una acción",
   descripcion: "Úsala cuando una persona pida cambiar algo. Revisa permisos y requisitos, muestra el antes y el después y guarda una vista previa por diez minutos; no modifica datos del negocio. " +
@@ -402,7 +402,7 @@ function respuestaDeConfirmacion(
   return { texto, estructurado };
 }
 
-export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
+export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof salidaConfirmar> = {
   nombre: "confirmar_cambio",
   titulo: "Confirmar un cambio",
   descripcion: "Úsala cuando la persona ya dio su sí explícito a una vista previa vigente. Aplica cada fila una sola vez y explica cuáles se rechazaron y cómo deshacer las aplicadas. Si la respuesta no llega, repite la misma confirmación: devuelve lo que quedó, sin aplicar dos veces; no prepares otra. Un lote para a los 50 segundos y dice qué filas quedaron sin aplicar: esas se preparan de nuevo.",

@@ -65,7 +65,7 @@ async function lectorDeLaSesion(contexto: ContextoMcp, programa?: string) {
   };
 }
 
-export const consultarDatosMcp: Herramienta<typeof entradaDatos> = {
+export const consultarDatosMcp: Herramienta<typeof entradaDatos, typeof salidaDeConsultarDatos> = {
   nombre: "consultar_datos",
   titulo: "Consultar datos",
   descripcion:
@@ -117,7 +117,7 @@ const entradaDefiniciones = z.object({
   tabla: z.enum(TABLAS_DE_LECTURA).optional().describe("Una tabla de mcp_tablas, con quién lee qué filas y sus columnas."),
 }).strict();
 
-export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> = {
+export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones, typeof salidaDeDefiniciones> = {
   nombre: "definiciones_de_metricas",
   titulo: "Definiciones de métricas",
   descripcion:

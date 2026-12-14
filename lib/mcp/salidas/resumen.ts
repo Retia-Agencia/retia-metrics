@@ -115,7 +115,7 @@ export const salidaDeResumen = z.object({
       rotulo: z.string().describe("Aviso de que estas metas son del MES EN CURSO, aunque el periodo pedido sea otro (D-8)."),
       mes_en_curso: z.string().describe("El mes al que pertenecen estas metas, AAAA-MM en Bogotá."),
       meta_cupos: z.number().describe("Objetivo de cupos del mes."),
-      meta_usd: z.number().describe("Objetivo monetario del mes, en USD."),
+      meta_usd: z.number().nullable().describe("Objetivo monetario del mes, en USD; null si la cohorte no tiene precio."),
       vendidos: z.number().describe("Ventas acumuladas del mes."),
       esperado: z.number().describe("Ventas esperadas a hoy para el mes."),
       deuda: z.number().describe("Cupos de atraso frente a lo esperado del mes."),

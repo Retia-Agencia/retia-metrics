@@ -49,7 +49,7 @@ const entradaCartera = z.object({
   tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA),
 }).strict();
 
-export const carteraVencidaMcp: Herramienta<typeof entradaCartera> = {
+export const carteraVencidaMcp: Herramienta<typeof entradaCartera, typeof salidaDeCarteraVencida> = {
   nombre: "cartera_vencida",
   titulo: "Cartera vencida",
   descripcion:
@@ -115,7 +115,7 @@ async function rangoDelHub(contexto: ContextoMcp, programId: string, entrada: En
   return { hoy, periodo: resuelto.periodo, rango: resuelto.seleccion.rango };
 }
 
-export const pautaRoasMcp: Herramienta<typeof entradaRoas> = {
+export const pautaRoasMcp: Herramienta<typeof entradaRoas, typeof salidaDePautaRoas> = {
   nombre: "pauta_roas",
   titulo: "ROAS de pauta",
   descripcion:
@@ -159,7 +159,7 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas> = {
 
 const entradaOrigen = z.object({ programa, ...camposDePeriodoMcp }).strict();
 
-export const origenDelProgramaMcp: Herramienta<typeof entradaOrigen> = {
+export const origenDelProgramaMcp: Herramienta<typeof entradaOrigen, typeof salidaDeOrigenDelPrograma> = {
   nombre: "origen_del_programa",
   titulo: "Origen del programa",
   descripcion:

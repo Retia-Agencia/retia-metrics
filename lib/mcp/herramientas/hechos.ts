@@ -113,7 +113,7 @@ async function resolverFiltros(
   return { filtros, filtrosDeSku, aplicados, cohortePedida };
 }
 
-export const consultarHechosMcp: Herramienta<typeof entrada> = {
+export const consultarHechosMcp: Herramienta<typeof entrada, typeof salidaDeConsultaDeHechos> = {
   nombre: "consultar_hechos",
   titulo: "Consultar hechos",
   descripcion:

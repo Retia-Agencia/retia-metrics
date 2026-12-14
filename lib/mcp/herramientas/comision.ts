@@ -41,7 +41,7 @@ export function cortarVentasPorPagina<T extends { deals: readonly unknown[] }>(c
  * el periodo y la cohorte resueltos como el Hub. Solo quien audita la comisión; el rol es el de la conexión
  * (`contexto.rol`), nunca el de una vista con cookies (ADR 0119 punto 8).
  */
-export const comisionPorLineaMcp: Herramienta<typeof entrada> = {
+export const comisionPorLineaMcp: Herramienta<typeof entrada, typeof salidaDeComisionPorLinea> = {
   nombre: "comision_por_linea",
   titulo: "Comisión por línea",
   descripcion:

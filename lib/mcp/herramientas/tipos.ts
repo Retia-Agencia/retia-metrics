@@ -66,19 +66,20 @@ export function negacionPorRol(
     : `No puedes usar ${que.articulo} con tu rol: ${que.nombre}. ${que.plural} disponibles: ${lista}.`, 403, causa);
 }
 
-export interface ResultadoDeHerramienta {
+/** `estructurado` se tipa desde el esquema de salida: lo que el esquema no admite (un null donde no va) no compila. */
+export interface ResultadoDeHerramienta<S extends z.ZodObject = z.ZodObject> {
   texto: string;
-  estructurado: Record<string, unknown>;
+  estructurado: z.input<S>;
 }
 
-export interface Herramienta<E extends z.ZodObject = z.ZodObject> {
+export interface Herramienta<E extends z.ZodObject = z.ZodObject, S extends z.ZodObject = z.ZodObject> {
   nombre: string;
   titulo: string;
   descripcion: string;
   entrada: E;
-  salida: z.ZodObject;
+  salida: S;
   puede(contexto: ContextoMcp): boolean;
   soloLectura: boolean;
   destructiva?: boolean;
-  ejecutar(contexto: ContextoMcp, entrada: z.output<E>): Promise<ResultadoDeHerramienta>;
+  ejecutar(contexto: ContextoMcp, entrada: z.output<E>): Promise<ResultadoDeHerramienta<S>>;
 }

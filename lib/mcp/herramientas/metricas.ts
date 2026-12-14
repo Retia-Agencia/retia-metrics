@@ -133,7 +133,7 @@ const entradaResumen = z.object({
     .describe("Nombre del SKU, como el filtro de SKU del Hub y de consultar_metrica; las opciones salen de opciones_de_filtros (de hechos)."),
 }).strict();
 
-export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
+export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaDeResumen> = {
   nombre: "resumen_del_hub",
   titulo: "Resumen del Hub",
   descripcion:
@@ -236,7 +236,7 @@ const CODIGO_DE_CLOSER = /^[a-f0-9]{64}$/;
 /** Los filtros de origen de la lista y la dimensión de envíos de la que salen sus valores. */
 const ORIGEN_EN_ENVIOS = { canal: "canal", source: "utm_source", medium: "utm_medium", campaign: "campana" } as const;
 
-export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
+export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof salidaDeConsultaDeMetrica> = {
   nombre: "consultar_metrica",
   titulo: "Consultar una métrica",
   descripcion:

@@ -44,7 +44,7 @@ function linkDeSalida(link: PiezaVista["link"]) {
 }
 
 /** La pantalla Media en modo lectura: mismo cargador, mismos filtros y mismo alcance. Media no escribe por MCP (`cobertura.ts`). */
-export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia> = {
+export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia, typeof salidaDeMedia> = {
   nombre: "contenido_de_media",
   titulo: "Contenido de media",
   descripcion:

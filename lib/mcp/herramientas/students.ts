@@ -27,7 +27,7 @@ const entradaStudents = z.object({
   tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA),
 }).strict();
 
-export const studentsMcp: Herramienta<typeof entradaStudents> = {
+export const studentsMcp: Herramienta<typeof entradaStudents, typeof salidaDeStudents> = {
   nombre: "students",
   titulo: "Students",
   descripcion:

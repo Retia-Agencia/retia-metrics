@@ -40,7 +40,7 @@ const entradaBusqueda = z.object({
   campos: z.array(z.string().min(1).max(100)).max(CAMPOS_DE_BUSQUEDA.length).optional(),
 }).strict();
 
-export const buscarMcp: Herramienta<typeof entradaBusqueda> = {
+export const buscarMcp: Herramienta<typeof entradaBusqueda, typeof salidaDeBuscar> = {
   nombre: "buscar",
   titulo: "Buscar en el CRM",
   descripcion: "Úsala cuando necesites saber de quién es una persona, encontrar sus deals y llamadas o verificar un traspaso, incluso sin conocer el programa. Devuelve una sección independiente por programa y nunca suma programas.",
@@ -103,7 +103,7 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda> = {
 
 const entradaBuscar = z.object({ programa, ...camposDeFiltrosDeLeads, ...camposDeFiltroDeFechaMcp, pagina, tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA) }).strict();
 
-export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
+export const buscarLeadsMcp: Herramienta<typeof entradaBuscar, typeof salidaDeBuscarLeads> = {
   nombre: "buscar_leads",
   titulo: "Buscar personas",
   descripcion:
@@ -142,7 +142,7 @@ const entradaFichaDeDeal = conAlias(
   { id: "id_del_deal" },
 ).refine((entrada) => entrada.id_del_deal !== undefined, { message: "Falta id_del_deal." });
 
-export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead> = {
+export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead, typeof salidaDeFichaDeLead> = {
   nombre: "ficha_de_lead",
   titulo: "Ficha de una persona",
   descripcion:
@@ -169,7 +169,7 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead> = {
   },
 };
 
-export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal> = {
+export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal, typeof salidaDeFichaDeDeal> = {
   nombre: "ficha_de_deal",
   titulo: "Ficha de un deal",
   descripcion:
@@ -217,7 +217,7 @@ function parametrosDeTablero(entrada: z.output<typeof entradaTablero>): Record<s
     .map(([clave, valor]) => [clave, String(valor)]));
 }
 
-export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
+export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salidaDeTablero> = {
   nombre: "tablero_de_deals",
   titulo: "Tablero de deals",
   descripcion:
@@ -286,7 +286,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
 
 const entradaOpciones = z.object({ programa, de: z.enum(["tablero", "leads", "hechos"]).optional().describe("Familia de filtros. Sin ella, tablero si tu rol tiene tablero_de_deals; si no, hechos.") }).strict();
 const salidaOpciones = z.object({ programa: z.object({ nombre: z.string().describe("Nombre legible del programa."), slug: z.string().describe("Identificador opaco del programa.") }).strict().describe("Programa consultado."), de: z.enum(["tablero", "leads", "hechos"]).describe("Familia de filtros consultada."), opciones: z.record(z.string(), z.unknown()).describe("Valores y contratos disponibles para filtrar.") }).strict().describe("Opciones de filtros de un programa.");
-export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
+export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof salidaOpciones> = {
   nombre: "opciones_de_filtros",
   titulo: "Opciones de filtros",
   descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos; cada familia es de quien tiene su herramienta (tablero_de_deals, buscar_leads), y hechos es de todos. Con de tablero también da los ids de motivos, plataformas y SKU que piden las acciones (motivo_id, plataforma_id, sku_id). No consulta resultados ni modifica datos.",
@@ -335,7 +335,7 @@ const entradaBandeja = z.object({
   tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA),
 }).strict();
 
-export const bandejaMcp: Herramienta<typeof entradaBandeja> = {
+export const bandejaMcp: Herramienta<typeof entradaBandeja, typeof salidaDeBandeja> = {
   nombre: "bandeja",
   titulo: "Bandeja de pendientes",
   descripcion:
