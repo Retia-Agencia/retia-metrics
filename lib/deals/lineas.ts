@@ -3,7 +3,7 @@ import { abonos, changeLog, cohorts, dealLineas, deals, programs, skus } from "@
 import type { Db } from "@/lib/db/tipos";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
-import { fechaDeInstanteEnBogota } from "@/lib/format";
+import { fechaDeInstanteEnBogota, usd } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { ETAPAS_VENDIDAS, type EtapaDeal } from "./etapas";
@@ -36,6 +36,14 @@ async function skuConCupoDeCohorte(tx: Db, programId: string, cohortId: string) 
     );
   }
   return filas[0].sku;
+}
+
+/** Una venta sin cobro es una cortesía (ADR 0071): el valor vendido de una línea es un número mayor que cero. */
+function exigirValorDeVenta(valor: number) {
+  if (!Number.isFinite(valor) || valor < 0) throw new ErrorDeApp("El valor vendido de la línea no es válido.", 422);
+  if (valor === 0) {
+    throw new ErrorDeApp("Una venta no puede valer cero. Si no se cobra, márcala como cortesía (marcar_cortesia).", 422);
+  }
 }
 
 /** La línea que se va a tocar. Bloquea primero el deal, como los abonos: sin ese orden, dos escrituras se traban. */
@@ -137,7 +145,19 @@ export async function insertarLinea(tx: Db, entrada: EntradaAsignar) {
   ));
   if (!sku) throw new ErrorDeApp("El SKU no existe, está inactivo o pertenece a otro programa.", 409);
   const valor = entrada.valorVendidoUsd ?? Number(sku.precioListaUsd);
-  if (!Number.isFinite(valor) || valor < 0) throw new ErrorDeApp("El valor vendido de la línea no es válido.", 422);
+  if (entrada.valorVendidoUsd !== undefined) exigirValorDeVenta(valor);
+  else if (!Number.isFinite(valor) || valor < 0) throw new ErrorDeApp("El valor vendido de la línea no es válido.", 422);
+  // «Sin clasificar» es el comodín del cobro de pasarela, que nunca se rechaza: puede repetirse.
+  if (sku.slug !== "sin_clasificar") {
+    const [repetida] = await tx.select({ id: dealLineas.id }).from(dealLineas)
+      .where(and(eq(dealLineas.dealId, entrada.deal.id), eq(dealLineas.skuId, sku.id), vigente(dealLineas))).limit(1);
+    if (repetida) {
+      throw new ErrorDeApp(
+        "El deal ya tiene una línea vigente de ese SKU. Si la persona pagó de más, registra el pago extra como sobrepago de esa línea.",
+        409,
+      );
+    }
+  }
   const id = await crearConRastro(
     {
       db: tx, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: entrada.actorId,
@@ -302,11 +322,17 @@ export async function crearLineaSinClasificar(tx: Db, entrada: {
 }
 
 export async function editarValorDeLinea(tx: Db, entrada: {
-  deal: FilaDeal; lineaId: string; valorVendidoUsd: number;
+  deal: FilaDeal; lineaId: string; valorVendidoUsd: number; confirmarSobrepago?: boolean;
 } & Actor) {
   const linea = await lineaVigente(tx, entrada.deal.id, entrada.lineaId);
-  if (!Number.isFinite(entrada.valorVendidoUsd) || entrada.valorVendidoUsd < 0) {
-    throw new ErrorDeApp("El valor vendido de la línea no es válido.", 422);
+  exigirValorDeVenta(entrada.valorVendidoUsd);
+  const abonado = (await saldosDeLineas(tx, [entrada.deal.id])).get(linea.id)?.abonado ?? 0;
+  if (entrada.valorVendidoUsd < abonado && entrada.valorVendidoUsd < Number(linea.valorVendidoUsd) && !entrada.confirmarSobrepago) {
+    const exceso = Math.round((abonado - entrada.valorVendidoUsd) * 100) / 100;
+    throw new ErrorDeApp(
+      `El nuevo valor (${usd(entrada.valorVendidoUsd)}) queda por debajo de lo ya abonado (${usd(abonado)}): deja un sobrepago de ${usd(exceso)}. Si el pago entró así, confírmalo como sobrepago.`,
+      422,
+    );
   }
   await editarConRastro(
     {

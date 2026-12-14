@@ -6,13 +6,14 @@ import {
   dealEtapaHistorial,
   deals,
   leads,
+  motivos,
   programs,
   users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { ErrorDeApp } from "@/lib/errors";
-import { agregarLlamada, completarAgendada, marcarShow, reagendarLlamada } from "@/lib/deals/llamadas";
+import { agregarLlamada, completarAgendada, marcarFallidaSinCalendly, marcarShow, reagendarLlamada } from "@/lib/deals/llamadas";
 import { llamadaYaPudoOcurrir } from "@/lib/deals/estado-de-llamada";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -522,3 +523,19 @@ describe("reagendarLlamada: cierra la cita vieja y crea la nueva (ticket 177)", 
 
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+
+describe("marcarFallidaSinCalendly: el motivo es de la lista de re-agenda", () => {
+  // Falla si un motivo de pérdida se acepta al marcar la llamada fallida y queda en el historial como motivo de re-agenda.
+  it("un motivo de otra lista se rechaza nombrando los motivos válidos y no escribe el resultado", async () => {
+    const [perdida] = await db.insert(motivos).values({ nombre: "No contesta", tipo: "perdida" }).returning();
+    await db.insert(motivos).values({ nombre: "Cita fallida", tipo: "reagenda" });
+    const dealId = await nuevoDeal("agendado");
+    const { callId } = await agregarLlamada(db, comoCloser(), { dealId, fechaAgenda: haceUnaHora() });
+
+    const err = await capturar(marcarFallidaSinCalendly(db, comoCloser(), { callId, resultado: "no_show", motivoId: perdida.id }));
+
+    expect(err.status).toBe(422);
+    expect(err.message).toContain("Motivos válidos: Cita fallida");
+    expect((await db.select().from(calls).where(eq(calls.id, callId)))[0].resultado).not.toBe("no_show");
+  });
+});

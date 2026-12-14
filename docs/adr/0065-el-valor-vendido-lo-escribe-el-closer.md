@@ -25,7 +25,8 @@ precio.
 1. **Valor vendido.** Cada deal lleva `valor_vendido_usd`, **siempre en USD**. En la base es `null` mientras
    nadie lo escribe; en la pantalla el campo arranca en **0** para obligar a cambiarlo (lo que pidió Dani).
    `null` es "sin escribir", nunca un precio: así un cupo vendido de verdad a 0 (una cortesía, QD-9) sigue
-   siendo posible sin confundirse con un olvido.
+   siendo posible sin confundirse con un olvido. **Enmienda del 14-dic-2026 (decisión 9 del ticket 561):** el 0 vive
+   en el deal de la cortesía (`marcarCortesia`); el valor vendido de una línea no puede ser 0.
 2. **Es obligatorio al entrar a venta.** `moverEtapa()` exige `valor_vendido_usd > 0` en toda flecha a
    **Abonado o Completo**, como exige hoy el área declarada. Los deals históricos quedan exentos en el motor
    (ADR 0059).

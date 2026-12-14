@@ -52,6 +52,8 @@ los workflows cierran deals por tiempo; aquí el deal nace sin dueño y nada se 
 10. **La cortesía es un deal con 100% de descuento y una marca** (QM-12). El motor acepta valor vendido 0
     **solo** con esa marca. Es Student igual que cualquiera (deal en ganado), pero no cuenta en ventas,
     ni en la tasa de cierre, ni en la comisión, y se ve aparte.
+    **Enmienda del 14-dic-2026 (Mani, decisión 9 del ticket 561):** el valor 0 es de la cortesía y nada más. Una línea
+    no se asigna ni se edita a valor 0; una venta sin cobro se marca como cortesía.
 
 ## Consecuencias
 

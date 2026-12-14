@@ -54,6 +54,7 @@ import { encolarAvisoDeEstudiante } from "@/lib/avisos-cs/encolar";
 import { asignarLinea, asignarLineasPredeterminadas, asegurarLineaConCupo } from "./lineas";
 import { congelarComisionDeLineas } from "./comision-de-linea";
 import { porQueAunNoOcurrio } from "./estado-de-llamada";
+import { mensajeDeMotivoFueraDeLista } from "./motivo-con-texto";
 
 /**
  * `moverEtapa()`: el UNICO camino para cambiar `deals.etapa` (ADR 0037 punto 4,
@@ -258,6 +259,10 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
     }
 
     const hechos = await leerHechos(tx, dealActualizado, mov.motivoId ?? null, t.tipoDeMotivo);
+    if (mov.motivoId && t.tipoDeMotivo && hechos.motivoId == null) {
+      const mensaje = await mensajeDeMotivoFueraDeLista(tx, t.tipoDeMotivo);
+      throw new MovimientoRechazado(mensaje, [{ codigo: "motivo", mensaje }]);
+    }
     // Al anular el último abono, D15 deja cero líneas vendidas. A2 sigue siendo el
     // primer paso histórico de la reversión A2 → A1, aunque ya no exista saldo.
     const faltantes = t.id === "A2" && hechos.abonosVigentes === 0

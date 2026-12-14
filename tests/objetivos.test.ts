@@ -157,6 +157,14 @@ describe("objetivos de la cohorte", () => {
     });
   });
 
+  // Falla si una conversión de 150 % se guarda: un porcentaje no pasa de 100, igual que el aceptable de un umbral.
+  it("rechaza una métrica en porcentaje por encima de 100 al crear y al editar", async () => {
+    await expect(crearObjetivo(db, actor(), conversion("paid", 150))).rejects.toMatchObject({ status: 400 });
+    const creado = await crearObjetivo(db, actor(), conversion("paid", 30));
+    await expect(editarObjetivo(db, actor(), creado.id, conversion("paid", 150))).rejects.toMatchObject({ status: 400 });
+    expect((await db.select().from(objetivos).where(eq(objetivos.id, creado.id)))[0].meta).toBe("30.00");
+  });
+
   // Bug que caza: si el escritor vuelve a aceptar `cupos`, una meta de cupos por objetivo compite con la de los SKUs
   // (ADR 0151 punto 6) y la pantalla mostraría dos metas para la misma cifra. Se rechaza al crear y al editar.
   it("rechaza el objetivo cupos: la meta de cupos es de cada SKU", async () => {

@@ -656,3 +656,43 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(abonosDeC2.map((fila) => fila.monto)).toEqual([40]);
   });
 });
+
+describe("reglas de escritura de líneas (558)", () => {
+  // Falla si bajar el valor por debajo de lo abonado crea un sobrepago sin confirmarlo, o si la confirmación no lo deja pasar.
+  it("editar el valor por debajo de lo abonado exige confirmar el sobrepago y nombra el exceso", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 100);
+    await pago(deal.id, "100", linea.id);
+    const editar = (confirmarSobrepago?: boolean) => db.transaction((tx) => editarValorDeLinea(tx as Db, {
+      deal, lineaId: linea.id, valorVendidoUsd: 60, confirmarSobrepago, ...contexto(),
+    }));
+
+    await expect(editar()).rejects.toMatchObject({ status: 422, message: expect.stringContaining("sobrepago de USD 40") });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].valorVendidoUsd).toBe("100.00");
+
+    await editar(true);
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.id, linea.id)))[0].valorVendidoUsd).toBe("60.00");
+  });
+
+  // Falla si el valor vendido de un SKU se duplica al asignar el mismo SKU otra vez.
+  it("no se asigna un SKU que el deal ya tiene vigente, pero uno anulado sí se puede volver a asignar", async () => {
+    const { deal } = await crearDeal();
+    const linea = await asignar(deal, virtual1, 90);
+
+    await expect(asignar(deal, virtual1)).rejects.toMatchObject({ status: 409, message: expect.stringContaining("sobrepago") });
+    expect(await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).toHaveLength(1);
+
+    await db.transaction((tx) => quitarLinea(tx as Db, { deal, lineaId: linea.id, ...contexto() }));
+    await asignar(deal, virtual1);
+  });
+
+  // Falla si una venta a valor 0 entra por asignar o por editar: sin cobro es cortesía.
+  it("el valor cero se rechaza al asignar y al editar, y apunta a la cortesía", async () => {
+    const { deal } = await crearDeal();
+    await expect(asignar(deal, virtual1, 0)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("marcar_cortesia") });
+    const linea = await asignar(deal, virtual1, 90);
+    await expect(db.transaction((tx) => editarValorDeLinea(tx as Db, {
+      deal, lineaId: linea.id, valorVendidoUsd: 0, ...contexto(),
+    }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining("marcar_cortesia") });
+  });
+});

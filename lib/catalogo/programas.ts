@@ -1,4 +1,4 @@
-import { eq, getTableColumns } from "drizzle-orm";
+import { and, eq, getTableColumns, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db as dbDeLaApp } from "@/lib/db";
 import { changeLog, programs } from "@/lib/db/schema";
@@ -245,6 +245,10 @@ export async function editarPrograma(
         400,
       );
     }
+    // Las herramientas aceptan el programa por nombre: dos con el mismo nombre lo vuelven ambiguo.
+    const [repetido] = await db.select({ id: programs.id }).from(programs)
+      .where(and(ne(programs.id, objetivoId), sql`lower(${programs.nombre}) = lower(${datos.nombre})`)).limit(1);
+    if (repetido) throw new ErrorDeApp("Ya existe otro programa con ese nombre.", 409);
     // Editar un programa ACTIVO que hoy no tiene fuente principal (dos de produccion
     // estaban asi el 6-oct) no se rompe: la reja solo aplica al ACTIVAR, no a editar los
     // datos de una fila que ya estaba activa.

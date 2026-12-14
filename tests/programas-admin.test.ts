@@ -342,6 +342,19 @@ describe("editar programa", () => {
     );
   });
 
+  // Falla si dos programas pueden llamarse igual: las herramientas del MCP aceptan el programa por nombre y se vuelve ambiguo.
+  it("editar con el nombre de otro programa, sin distinguir mayúsculas, es 409 y no cambia el nombre", async () => {
+    await crearPrograma(db, gerenteId, programaValido);
+    const otro = await crearPrograma(db, gerenteId, { ...programaValido, nombre: "Otro programa", slug: "otro-programa" });
+    const error = await editarPrograma(db, gerenteId, otro.id, {
+      ...programaValido, nombre: programaValido.nombre.toUpperCase(), slug: "otro-programa",
+    }).catch((e) => e);
+    expect(error).toBeInstanceOf(ErrorDeApp);
+    expect((error as ErrorDeApp).status).toBe(409);
+    const [enBase] = await db.select().from(programs).where(eq(programs.id, otro.id));
+    expect(enBase.nombre).toBe("Otro programa");
+  });
+
   it("un id que no es uuid es un 400", async () => {
     const error = await editarPrograma(db, gerenteId, "no-es-uuid", programaValido).catch((e) => e);
     expect(error).toBeInstanceOf(ErrorDeApp);

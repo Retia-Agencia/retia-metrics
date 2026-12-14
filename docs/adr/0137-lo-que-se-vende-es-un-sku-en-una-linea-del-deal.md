@@ -59,6 +59,10 @@ demás (cohorte, precio, producto) se lea del SKU.
    enmienda este punto y no el modelo.
 10. **Permisos del closer sobre un deal suyo:** asigna SKUs activos del programa del deal, edita el valor vendido y
     quita una línea mientras no tenga abonos. Una línea con abonos solo se anula (ADR 0026). Todo con rastro.
+    **Enmienda del 14-dic-2026 (Mani, decisión 7 del ticket 561):** un deal no tiene dos líneas vigentes del mismo SKU:
+    `insertarLinea` lo rechaza. Si la persona pagó de más, el pago extra se registra como sobrepago de la línea que ya
+    existe (ADR 0117 y 0157 ya contemplaban «el mismo SKU ya está»). Una línea anulada no cuenta; «Sin clasificar» queda
+    fuera porque el cobro de pasarela nunca se rechaza.
     **Enmienda del 6-dic-2026 (Mani, ticket 510):** anular una línea anula sus abonos vigentes, como anular un deal
     anula los suyos (ADR 0026), con motivo «Se anuló su línea». Antes el abono quedaba colgado de la línea anulada:
     fuera de Recaudado y Por cobrar pero dentro de Entró a caja (4 abonos, USD 1.574, en Comunicarte el 3-dic). Si la
