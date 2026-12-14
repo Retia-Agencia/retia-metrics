@@ -49,6 +49,13 @@ Cerrado en #319 (13-dic): hallazgos 9, 10, 11 y 12 del grupo D, cada uno con su 
 
 Cerrado en `554b-fechas-del-mcp` (hallazgos 2 a 6): `busquedaDePeriodoMcp` (`lib/mcp/herramientas/periodo.ts`) rechaza fecha inexistente, rango invertido y más de 3660 días (el Hub tarda ~0,4 s con 11 años y más de 40 s con 1.100); Leads y el tablero revisan `a_desde`/`a_hasta` igual; `filtros.dia/semana/mes` de `consultar_hechos`, `registrar_abono` y `agendar_llamada` usan un día que existe. Una fecha futura de abono se acepta, igual que la ficha. La URL de las pantallas sigue cayendo a Hoy con aviso.
 
+**Cerrado en `554e-deshacer-venta` (13):** anular o deshacer el abono que deja al deal sin venta (sin abonos vigentes y fuera
+de ganado) devuelve a vacío el % de comisión de sus líneas (`soltarComisionDeLineas`, solo desde `anularAbono`); un deal que
+sale de la venta por un movimiento de etapa y vuelve conserva el suyo (ADR 0137, enmienda del 20-nov). Recuperar la anulación
+devuelve el % que soltó la primera anulación que lo dejó sin venta, aunque se recupere antes otro abono, y no el de hoy del SKU.
+El aviso a Customer Success de una venta deshecha no se entrega mientras el deal no vuelva a ser venta. Queda fuera, en
+`lib/meta-capi/`: el envío a Meta solo omite un deal anulado, así que una compra pendiente de una venta deshecha se enviaría.
+
 ## Cerrado en `554c-enlaces-seguros` (hallazgos 7 y 8)
 - **7.** Todo enlace que se guarda y se pinta entra solo con `https://` por un esquema único (`esquemaUrlHttps` de
   `lib/enlaces/guardados.ts`), en la app y en el MCP; uno ya guardado con otro esquema se pinta sin `href` (`hrefSeguro`).

@@ -5,10 +5,12 @@ import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { hoyEnBogota } from "@/lib/format";
 import {
   abonos,
+  dealActividades,
   dealLineas,
   dealEtapaHistorial,
   deals,
   leads,
+  motivos,
   programs,
   skus,
   users,
@@ -127,23 +129,23 @@ describe("porcentaje del SKU congelado en la línea", () => {
     expect((await vista()).comparativo[0]).toMatchObject({ cierres: 2, comisionUsd: 167.1, ventasSinComision: 0 });
   });
 
-  it("salir de venta y volver no pisa el porcentaje congelado", async () => {
+  // Falla si un movimiento de etapa suelta o recongela el % (ADR 0137, enmienda del 20-nov): solo anular el abono que deja al
+  // deal sin venta lo suelta. La venta sale y vuelve por el motor con su abono vigente todo el tiempo.
+  it("salir de venta y volver por movimientos de etapa no pisa el porcentaje congelado", async () => {
     const vendido = await vender("10.04");
     await db.update(skus).set({ comisionPorcentaje: "6.67" }).where(eq(skus.programId, programId));
-    await db
-      .update(abonos)
-      .set({ anuladoEn: new Date(), anuladoPor: gerente, motivoAnulacion: "corrección" })
-      .where(eq(abonos.dealId, vendido.id));
-    await moverEtapa(db, { dealId: vendido.id, a: "atendido", actor: sistema });
-    await abonoDePrueba(db, {
-        dealId: vendido.id,
-        programId,
-        fecha: HOY,
-        monto: "500",
-        comprobanteUrl: "https://drive.google.com/abono-nuevo",
-      });
+    const comoCloser = { tipo: "usuario", userId: closer, rol: "closer", operaComoCloser: false } as const;
+    const motivo = async (tipo: "perdida" | "recuperacion") =>
+      (await db.insert(motivos).values({ nombre: `Motivo ${tipo}`, tipo }).returning())[0].id;
+
+    await moverEtapa(db, { dealId: vendido.id, a: "cierre_perdido", actor: comoCloser, motivoId: await motivo("perdida") });
+    await moverEtapa(db, { dealId: vendido.id, a: "en_gestion", actor: comoCloser, motivoId: await motivo("recuperacion") });
+    await db.insert(dealActividades).values({ dealId: vendido.id, tipo: "contacto", canal: "WhatsApp", userId: closer, nota: "Contestó" });
+    await moverEtapa(db, { dealId: vendido.id, a: "calificado", actor: comoCloser });
     await moverEtapa(db, { dealId: vendido.id, a: "ganado_parcial", actor: sistema });
 
+    const [{ etapa }] = await db.select({ etapa: deals.etapa }).from(deals).where(eq(deals.id, vendido.id));
+    expect(etapa).toBe("ganado_parcial");
     expect((await lineaDelDeal(vendido.id)).comisionPorcentaje).toBe("10.04");
   });
 

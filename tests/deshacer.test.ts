@@ -22,6 +22,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { fecha, fechaHoraEnBogota, monto } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
 import { saldosDeDeals } from "@/lib/queries/saldo";
+import { comisionesDeDeals } from "@/lib/queries/comision";
 import { REGISTRO } from "@/lib/deshacer/registro";
 import { leerHechos, moverEtapa } from "@/lib/deals/mover-etapa";
 import { cambiarDuenoDeal } from "@/lib/deals/cambiar-dueno";
@@ -613,6 +614,7 @@ describe("deshacer una anulación", () => {
     return {
       etapa, pendiente, cohortId, valorVendidoUsd, fechaLimitePago, anuladoEn, cortesia,
       saldo: (await saldosDeDeals(db, [dealId])).get(dealId),
+      comision: (await comisionesDeDeals(db, [dealId])).get(dealId),
       ventas: await ventasConDiaEn(db, RANGO),
       entroACaja: await cajaRecaudada({ programId, rango: RANGO }, db),
       vigentes: {
@@ -724,6 +726,12 @@ describe("deshacer una anulación", () => {
       await moverEtapa(db, { dealId, a: "cierre_perdido", actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
       return { dealId, registroId, anular: () => anularAbono(db, actor(autor), { abonoId: registroId }) };
     }],
+    ["el único abono de un deal en A futuro, con su % de comisión", async () => {
+      const { dealId, abonoIds: [registroId] } = await venta();
+      const [motivo] = await db.insert(motivos).values({ nombre: "Viaja después", tipo: "a_futuro" }).returning();
+      await moverEtapa(db, { dealId, a: "a_futuro", actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
+      return { dealId, registroId, anular: () => anularAbono(db, actor(autor), { abonoId: registroId }) };
+    }],
     ["una línea con su abono, que además bajó la fecha límite de pago", async () => {
       const [ciclo] = await insertarCiclosDePrueba(db, { programId, codigo: "C1", fechaInicioClases: "2026-12-15" });
       await db.insert(skus).values({
@@ -813,6 +821,149 @@ describe("deshacer una anulación", () => {
     await recuperar(pedido);
     expect(await loQueCuenta(pedido.dealId)).toEqual(antes);
     expect((await movimientos(pedido.dealId)).filter((fila) => !previos.includes(fila.id) && fila.reversionId == null)).toEqual([]);
+  });
+
+  // Falla si deshacer el pago que abrió la venta deja congelado el % de comisión (el pago real siguiente cobraría el % de
+  // otro día), o si recuperar esa anulación congela el % de hoy del SKU en vez del de la venta y cambia la comisión del closer.
+  it("deshacer el pago que abrió la venta suelta el % de comisión y recuperarlo devuelve el de la venta", async () => {
+    const { dealId, lineaId, pagar } = await venta([]);
+    const comision = async () => {
+      const { vigentes, comision: total } = await loQueCuenta(dealId);
+      return { lineas: vigentes.lineas, total };
+    };
+    const antes = await comision();
+    const abonoId = await pagar("300");
+    const vendida = await comision();
+    await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: await evento("abonos", abonoId, "dealId") } });
+    expect(await comision()).toEqual(antes);
+
+    const [{ skuId }] = await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId));
+    await db.update(skus).set({ comisionPorcentaje: "25" }).where(eq(skus.id, skuId));
+    await recuperar({ dealId, registroId: abonoId });
+    expect(await comision()).toEqual(vendida);
+  });
+
+  // Falla si, con dos pagos deshechos, recuperar primero el más antiguo (su anulación no soltó el %: el deal seguía vendido)
+  // congela el % de hoy del SKU en vez del que soltó la anulación del segundo.
+  it("con dos pagos deshechos, recuperar primero el más antiguo devuelve el % de la venta", async () => {
+    const { dealId, lineaId, abonoIds } = await venta(["300", "200"]);
+    const vendida = (await loQueCuenta(dealId)).comision;
+    for (const pago of abonoIds) {
+      await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: await evento("abonos", pago, "dealId") } });
+    }
+    const [{ skuId }] = await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId));
+    await db.update(skus).set({ comisionPorcentaje: "30" }).where(eq(skus.id, skuId));
+    await recuperar({ dealId, registroId: abonoIds[0] });
+    expect((await loQueCuenta(dealId)).comision).toEqual(vendida);
+  });
+
+  // Falla si recuperar el pago de una venta deshecha no devuelve su % cuando el deal se perdió mientras tanto: la línea queda
+  // vacía y la venta siguiente congela el % de ese día.
+  it("recuperar el pago de una venta que se perdió mientras tanto devuelve el % de la venta", async () => {
+    const { dealId, lineaId, abonoIds: [registroId] } = await venta();
+    const vendida = (await loQueCuenta(dealId)).vigentes.lineas;
+    await anularAbono(db, actor(autor), { abonoId: registroId });
+    const [motivo] = await db.insert(motivos).values({ nombre: "No le alcanza", tipo: "perdida" }).returning();
+    await moverEtapa(db, { dealId, a: "cierre_perdido", actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
+    const [{ skuId }] = await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId));
+    await db.update(skus).set({ comisionPorcentaje: "25" }).where(eq(skus.id, skuId));
+
+    await recuperar({ dealId, registroId });
+
+    expect((await loQueCuenta(dealId)).vigentes.lineas).toEqual(vendida);
+  });
+
+  // Falla si la línea que pasó a otro SKU mientras la venta estaba deshecha recupera el % del SKU anterior: el aviso dice
+  // que vuelve pagando el SKU nuevo, con su precio y su comisión.
+  it("recuperar el pago de una línea que pasó a otro SKU le congela el % del SKU nuevo", async () => {
+    const { dealId, lineaId, abonoIds: [registroId] } = await venta();
+    await anularAbono(db, actor(autor), { abonoId: registroId });
+    const nuevo = await otroSku();
+    await db.update(skus).set({ comisionPorcentaje: "40" }).where(eq(skus.id, nuevo.id));
+    await elLeadVuelve(dealId, nuevo);
+
+    await recuperar({ dealId, registroId });
+
+    expect((await db.select({ skuId: dealLineas.skuId, comision: dealLineas.comisionPorcentaje }).from(dealLineas)
+      .where(eq(dealLineas.id, lineaId)))[0]).toEqual({ skuId: nuevo.id, comision: "40.00" });
+  });
+
+  // Falla si el % que `pasarAlSkuQueVende` vacía al cambiar el SKU se lee como soltado y recuperar le devuelve a la línea el
+  // % del SKU anterior. Pasa cuando la línea aún tenía el % congelado al volver el lead (un pago anulado en A futuro).
+  it("recuperar un pago anulado en A futuro, con la línea ya en otro SKU, no le devuelve el % del anterior", async () => {
+    const { dealId, lineaId, abonoIds: [registroId] } = await venta();
+    const comoAutor = { tipo: "usuario", ...actor(autor) } as const;
+    const motivo = async (tipo: "a_futuro" | "recuperacion") =>
+      (await db.insert(motivos).values({ nombre: `Motivo ${tipo}`, tipo }).returning())[0].id;
+    await moverEtapa(db, { dealId, a: "a_futuro", actor: comoAutor, motivoId: await motivo("a_futuro") });
+    await anularAbono(db, actor(autor), { abonoId: registroId });
+    const nuevo = await otroSku();
+    await db.update(skus).set({ comisionPorcentaje: "40" }).where(eq(skus.id, nuevo.id));
+    await elLeadVuelve(dealId, nuevo);
+    await moverEtapa(db, { dealId, a: "en_gestion", actor: comoAutor, motivoId: await motivo("recuperacion") });
+
+    await recuperar({ dealId, registroId });
+
+    // Fuera de la venta la línea no tiene %: la próxima venta congela el del SKU nuevo.
+    expect((await db.select({ skuId: dealLineas.skuId, comision: dealLineas.comisionPorcentaje }).from(dealLineas)
+      .where(eq(dealLineas.id, lineaId)))[0]).toEqual({ skuId: nuevo.id, comision: null });
+  });
+
+  // Falla si, con la venta deshecha y un pago posterior que la reabrió con el % de ese día, recuperar los pagos originales
+  // deja ese %: la venta vuelve a abrirse en su fecha original y el pago que la abre fija el %.
+  it("recuperar los pagos que abrieron la venta antes de un pago posterior devuelve su %", async () => {
+    const { dealId, lineaId, abonoIds, pagar } = await venta(["100", "150"]);
+    const vendida = (await loQueCuenta(dealId)).comision;
+    for (const pago of abonoIds) {
+      await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "cambio", changeLogId: await evento("abonos", pago, "dealId") } });
+    }
+    const [{ skuId }] = await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId));
+    await db.update(skus).set({ comisionPorcentaje: "30" }).where(eq(skus.id, skuId));
+    await pagar("60", "2026-11-10");
+    expect((await loQueCuenta(dealId)).comision).not.toEqual(vendida);
+
+    for (const registroId of abonoIds) await recuperar({ dealId, registroId });
+
+    expect((await loQueCuenta(dealId)).comision).toEqual(vendida);
+  });
+
+  /** Una venta de un pago con dos líneas: la segunda entra ya vendida y congela su % al asignarse. */
+  async function ventaDeDosLineas() {
+    const { dealId, lineaId, abonoIds: [abonoId] } = await venta(["100"]);
+    const sku = await otroSku();
+    await db.update(skus).set({ comisionPorcentaje: "20" }).where(eq(skus.id, sku.id));
+    const segunda = await asignarSku(dealId, sku.id);
+    const porcentaje = async (id: string) =>
+      (await db.select({ comision: dealLineas.comisionPorcentaje }).from(dealLineas).where(eq(dealLineas.id, id)))[0].comision;
+    return { dealId, lineaId, segunda, skuId: sku.id, abonoId, porcentaje };
+  }
+
+  // Falla si recuperar una línea le devuelve a otra línea el % que soltó la anulación de un pago: el deal sigue sin pagos y
+  // ese % no es de ninguna venta.
+  it("recuperar una línea no le devuelve a otra el % que soltó un pago anulado", async () => {
+    const { dealId, lineaId, segunda, abonoId, porcentaje } = await ventaDeDosLineas();
+    await anularSuLinea(dealId, segunda);
+    await anularAbono(db, actor(autor), { abonoId });
+
+    await recuperar({ dealId, registroId: segunda });
+
+    expect(await porcentaje(lineaId)).toBeNull();
+  });
+
+  // Falla si la línea que vuelve a un deal con pagos congela el % de hoy de su SKU en vez del que le soltó la anulación del
+  // pago, que ya volvió.
+  it("una línea que vuelve a un deal con pagos toma el % que le soltó el pago anulado", async () => {
+    const { dealId, segunda, skuId, abonoId, porcentaje } = await ventaDeDosLineas();
+    const vendida = await porcentaje(segunda);
+    await anularAbono(db, actor(autor), { abonoId });
+    await anularSuLinea(dealId, segunda);
+    await recuperar({ dealId, registroId: abonoId });
+    await db.update(skus).set({ comisionPorcentaje: "12" }).where(eq(skus.id, skuId));
+
+    await recuperar({ dealId, registroId: segunda });
+
+    expect(vendida).toBe("20.00");
+    expect(await porcentaje(segunda)).toBe(vendida);
   });
 
   // Falla si un sobrepago que ya existía antes de anular se lee como que otro pago ocupó el lugar, y el segundo no vuelve.

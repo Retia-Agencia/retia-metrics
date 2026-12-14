@@ -144,11 +144,17 @@ describe("avisos de estudiante nuevo", () => {
     expect(respuesta.entregas[0].texto).toContain(`/p/programa-a/deals/${dealId}`);
   });
 
-  it("excluye anulados, cuenta avisos sin destinatario y omite los de más de 48 horas", async () => {
+  // Falla si Customer Success recibe «estudiante nuevo» de una venta que se deshizo antes de entregar el aviso.
+  it("excluye anulados y ventas deshechas, cuenta avisos sin destinatario y omite los de más de 48 horas", async () => {
     const anulado = await crearDeal();
     await abonar(anulado, "500");
     await moverEtapa(db, { dealId: anulado, a: "ganado_parcial", actor: sistema });
     await db.update(deals).set({ anuladoEn: new Date(), anuladoPor: gerente, motivoAnulacion: "duplicado" }).where(eq(deals.id, anulado));
+
+    const deshecha = await crearDeal();
+    await abonar(deshecha, "500");
+    await moverEtapa(db, { dealId: deshecha, a: "ganado_parcial", actor: sistema });
+    await db.update(deals).set({ etapa: "atendido" }).where(eq(deals.id, deshecha));
 
     const sinDestino = await crearDeal(programaB, false);
     await abonoDePrueba(db, { dealId: sinDestino, programId: programaB, fecha: hoyEnBogota(), monto: "1000", moneda: "USD", comprobanteUrl: "https://example.test/b" });

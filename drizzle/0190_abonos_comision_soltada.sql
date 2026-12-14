@@ -1,0 +1,1 @@
+ALTER TABLE "abonos" ADD COLUMN "comision_soltada" jsonb;
