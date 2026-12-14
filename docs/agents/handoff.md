@@ -76,7 +76,6 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 
 - Reasignar un deal a la misma dueña cuenta como aplicable; volver a anular un abono anulado dice «Esto ya se deshizo»; la línea de una cortesía conserva su valor con el deal en 0.
 - Deshacer `marcar_show` devuelve la llamada a agendada pero el deal sigue en Atendido (el sistema movió la etapa).
-- La vista previa de mover a Cierre perdido no avisa que no se podrá deshacer; la de anular la única cita no avisa que el deal queda en Re-agenda; Media recibe `preparar_accion` sin ninguna acción.
 
 ## Banco de pruebas local del MCP
 

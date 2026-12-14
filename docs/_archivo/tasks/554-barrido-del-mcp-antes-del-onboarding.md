@@ -92,7 +92,5 @@ Cerrado en #325.
 - Escrituras: vista previa, confirmación idempotente, vista previa de otra persona rechazada, lote de 3 con `seleccion` y su
   deshacer entero, anular la única cita (Re-agenda y «Re-agenda sin fecha») y deshacerla. SQL que escribe, dos sentencias y el
   esquema `public` se rechazan con su razón; sin token, 401.
-- Quedan, menores y sin ticket: la vista previa de mover a Cierre perdido no avisa que no se podrá deshacer (la confirmación sí
-  lo dice al no dar evento); la de anular la única cita no avisa que el deal queda en Re-agenda; Media recibe `preparar_accion`
-  sin ninguna acción disponible.
-
+- Los tres avisos menores que quedaban (Cierre perdido sin deshacer, Re-agenda al anular la única cita, Media sin
+  herramientas de escribir) se cerraron en #328.
