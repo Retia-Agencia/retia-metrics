@@ -642,8 +642,9 @@ export async function anularAbono(
         actorId: actor.userId, etiqueta: emailLead, origen: contexto.origen, operacionId,
       });
 
-      // Un deal anulado o perdido no se mueve por dinero: la anulacion queda escrita y ya.
-      if (deal.anuladoEn || deal.etapa === "cierre_perdido") {
+      // Un deal anulado, perdido o en A futuro no se mueve por dinero (ADR 0143): la anulación queda escrita y su % sigue
+      // congelado, porque recuperarla tampoco lo mueve ni devuelve el % (`recalcularVenta`).
+      if (deal.anuladoEn || deal.etapa === "cierre_perdido" || deal.etapa === "a_futuro") {
         return { etapa: deal.etapa, movioElDeal: false };
       }
       const etapa = await recalcularEtapaTrasAnularAbono(tx, deal, contexto);

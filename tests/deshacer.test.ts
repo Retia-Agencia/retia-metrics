@@ -691,6 +691,12 @@ describe("deshacer una anulación", () => {
       await moverEtapa(db, { dealId, a: "cierre_perdido", actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
       return { dealId, registroId, anular: () => anularAbono(db, actor(autor), { abonoId: registroId }) };
     }],
+    ["el único abono de un deal en A futuro, con su % de comisión", async () => {
+      const { dealId, abonoIds: [registroId] } = await venta();
+      const [motivo] = await db.insert(motivos).values({ nombre: "Viaja después", tipo: "a_futuro" }).returning();
+      await moverEtapa(db, { dealId, a: "a_futuro", actor: { tipo: "usuario", ...actor(autor) }, motivoId: motivo.id });
+      return { dealId, registroId, anular: () => anularAbono(db, actor(autor), { abonoId: registroId }) };
+    }],
     ["una línea con su abono, que además bajó la fecha límite de pago", async () => {
       const [ciclo] = await insertarCiclosDePrueba(db, { programId, codigo: "C1", fechaInicioClases: "2026-12-15" });
       await db.insert(skus).values({
