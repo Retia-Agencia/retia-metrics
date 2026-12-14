@@ -4,12 +4,11 @@ import {
   esquemaDiaDeAgenda,
   esquemaHoraDeAgenda,
   esquemaHoraElegida,
-  esquemaLinkDeReunion,
   invitadoDelDeal,
   resolverHoraElegida,
   type HoraElegida,
 } from "@/lib/deals/agendar-llamada";
-import { instante } from "@/lib/deals/llamadas";
+import { esquemaLinkDeReunion, instante } from "@/lib/deals/llamadas";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { fechaHoraEnBogota, instanteDeBogota } from "@/lib/format";

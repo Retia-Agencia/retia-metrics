@@ -28,6 +28,7 @@ export type {
   ProgramaOpcion,
   RecursoUI,
 } from "@/components/resources/types";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
  * Pantalla de recursos (ticket 023, ADR 0017; enmienda del ticket 171): lista los
@@ -287,7 +288,7 @@ function AccionesEnlace({ url }: { url: string }) {
       {/* La UI de base-ui no acepta `asChild` aqui; un ancla estilizada con
           `buttonVariants` abre en pestaña nueva sin recrear el boton. */}
       <a
-        href={url}
+        href={hrefSeguro(url)}
         target="_blank"
         rel="noopener noreferrer"
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
@@ -372,7 +373,7 @@ function RecursoItem({
           </span>
           {/* La URL corta en vez de estirar el layout en el telefono. */}
           <a
-            href={recurso.url}
+            href={hrefSeguro(recurso.url)}
             target="_blank"
             rel="noopener noreferrer"
             className="block break-all text-xs text-muted-foreground underline-offset-2 hover:underline"
@@ -437,7 +438,7 @@ function RecursoItem({
           {recurso.historial.map((v) => (
             <li key={v.id}>
               <a
-                href={v.url}
+                href={hrefSeguro(v.url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block break-all text-xs text-muted-foreground underline-offset-2 hover:underline"
@@ -469,7 +470,7 @@ function EnlaceItem({ enlace }: { enlace: EnlaceUI }) {
             ) : null}
           </span>
           <a
-            href={enlace.url}
+            href={hrefSeguro(enlace.url)}
             target="_blank"
             rel="noopener noreferrer"
             className="block break-all text-xs text-muted-foreground underline-offset-2 hover:underline"

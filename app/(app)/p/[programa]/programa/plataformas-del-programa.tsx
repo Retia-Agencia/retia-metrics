@@ -26,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { monto as formatoMonto } from "@/lib/format";
 import { MONEDAS } from "@/lib/monedas";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 type Plataforma = { id: string; nombre: string };
 
@@ -400,7 +401,7 @@ function AccionesEnlace({ url }: { url: string }) {
       {/* base-ui no acepta `asChild`; un ancla estilizada con `buttonVariants` abre en
           pestaña nueva sin recrear el boton. */}
       <a
-        href={url}
+        href={hrefSeguro(url)}
         target="_blank"
         rel="noopener noreferrer"
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
@@ -453,7 +454,7 @@ function EnlaceItem({
             <span className="block text-xs text-muted-foreground">SKU: {etiquetaDeSku(sku)}{sku.activo ? "" : " (inactivo)"}</span>
           ) : null}
           <a
-            href={enlace.url}
+            href={hrefSeguro(enlace.url)}
             target="_blank"
             rel="noopener noreferrer"
             className="block break-all text-xs text-muted-foreground underline-offset-2 hover:underline"

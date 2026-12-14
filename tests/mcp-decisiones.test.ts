@@ -222,6 +222,14 @@ describe("cartera_vencida", () => {
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|ownerUserId|nombreLead|emailLead|fechaLimite|fechaPropia|diasDeAtraso|acuerdoPago|enlaceLead|fechaDeCorte)"\s*:/);
   });
 
+  it("acepta la cohorte por nombre, y una que no existe falla con sus opciones en vez de traer toda la cartera", async () => {
+    const vencido = await dealVencido({ correo: "cartera-por-nombre@retia.test" });
+    const porNombre = await ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", cohorte: "a1" });
+    expect((porNombre.estructurado.filas as Array<{ id_del_deal: string }>).map((fila) => fila.id_del_deal)).toEqual([vencido.id]);
+    await expect(ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", cohorte: "zzz" }))
+      .rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones: A1") });
+  });
+
   it("compone la pertenencia y el orden de Students con los saldos y vencimientos de cartera", async () => {
     const [otraCohorte] = await insertarCiclosDePrueba(db, {
       programId: programaA,
@@ -306,6 +314,16 @@ describe("students", () => {
 
     await expect(ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", cohorte: crypto.randomUUID(), pagina: 1 }))
       .rejects.toMatchObject({ status: 422 });
+  });
+
+  it("acepta cohorte y SKU por nombre, como dicen las instrucciones; un SKU que no existe falla con sus opciones", async () => {
+    const vencido = await dealVencido({ correo: "students-por-nombre@retia.test" });
+    const ids = async (filtro: Record<string, string>) => ((await ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", pagina: 1, ...filtro }))
+      .estructurado.filas as Array<{ id_del_deal: string }>).map((fila) => fila.id_del_deal);
+    expect(await ids({ cohorte: "A1" })).toEqual([vencido.id]);
+    expect(await ids({ nombre_sku: "programa virtual" })).toEqual([vencido.id]);
+    await expect(ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", nombre_sku: "zzz", pagina: 1 }))
+      .rejects.toMatchObject({ status: 422, message: expect.stringContaining("Programa virtual") });
   });
 
   it("Customer Success con membresía la ve sin el enlace al deal; paid trafficker y un programa ajeno responden el mismo 404", async () => {

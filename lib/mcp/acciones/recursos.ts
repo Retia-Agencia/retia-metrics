@@ -5,8 +5,8 @@ import {
   desactivarRecurso,
   esquemaRecurso,
   reemplazarRecurso,
-  esquemaUrlHttps,
 } from "@/lib/catalogo/recursos";
+import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import {
   huellaDeProgramaParaCrearRecurso,
@@ -35,7 +35,7 @@ import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
  */
 
 const titulo = esquemaRecurso.shape.titulo.describe("Título del recurso tal como lo muestra la pantalla de Recursos (máximo 120 caracteres).");
-const url = esquemaUrlHttps.max(2000, "Máximo 2000 caracteres.");
+const url = esquemaUrlHttps();
 
 const actorDeLib = (actor: ActorDeMovimiento) => ({ id: actor.userId, rol: actor.rol, alcanceLimitado: actor.alcanceLimitado ?? false });
 const opciones = { origen: "mcp" } as const;

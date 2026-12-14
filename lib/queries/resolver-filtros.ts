@@ -6,6 +6,8 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { duenosConDealsDelPrograma, type OpcionCatalogo } from "@/lib/queries/kanban";
 import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
+import { hoyEnBogota } from "@/lib/format";
+import { HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
 
 export interface FiltroAplicado {
   campo: string;
@@ -15,8 +17,11 @@ export interface FiltroAplicado {
   como_quitarlo?: string;
 }
 
-/** `campo` es el nombre del filtro: es la causa que queda en la bitácora cuando no se resuelve. */
-function resolverCatalogo(valor: string, opciones: readonly OpcionCatalogo[], tipo: string, programa: string, campo: string): OpcionCatalogo {
+/**
+ * Un valor por id exacto, nombre exacto sin tildes o parte única del nombre; ambiguo o inexistente falla con las
+ * opciones (ADR 0119 punto 16). `campo` es el nombre del filtro: es la causa que queda en la bitácora cuando no se resuelve.
+ */
+export function resolverCatalogo(valor: string, opciones: readonly OpcionCatalogo[], tipo: string, programa: string, campo: string): OpcionCatalogo {
   const porId = opciones.find((opcion) => opcion.id === valor);
   if (porId) return porId;
   const buscado = sinTildes(valor.trim());
@@ -26,7 +31,7 @@ function resolverCatalogo(valor: string, opciones: readonly OpcionCatalogo[], ti
   if (candidatos.length > 1) {
     throw new ErrorDeApp(`"${valor}" es ambiguo: ${candidatos.map((c) => `${c.nombre} (${c.id})`).join(", ")}. Usa el id.`, 422, `${campo}_ambiguo`);
   }
-  throw new ErrorDeApp(`No hay ningún ${tipo} "${valor}" en ${programa}. Opciones: ${opciones.map((o) => o.nombre).join(", ")}`, 422, campo);
+  throw new ErrorDeApp(`${tipo} "${valor}" no existe en ${programa}. Opciones: ${opciones.length > 0 ? opciones.map((o) => o.nombre).join(", ") : "ninguna"}.`, 422, campo);
 }
 
 async function duenosPosiblesDelPrograma(db: Db, programId: string): Promise<OpcionCatalogo[]> {
@@ -89,11 +94,42 @@ export async function resolverSku(db: Db, programId: string, programaNombre: str
 
 /** Una o varias cohortes por nombre o id, separadas por coma. El `id` es el valor de `?cohorte=` que pide ese filtro. */
 export async function resolverCohorte(db: Db, programId: string, programaNombre: string, valor: string): Promise<FiltroAplicado> {
+  const filas = await db.select({ id: cohorts.id, nombre: cohorts.codigo }).from(cohorts).where(eq(cohorts.programId, programId));
+  return elegirCohortes(valor, filas, programaNombre);
+}
+
+/** Las cohortes pedidas entre unas opciones ya cargadas (por nombre o id, separadas por coma); «todas» deja `id` en null. */
+export function elegirCohortes(valor: string, opciones: readonly OpcionCatalogo[], programaNombre: string): FiltroAplicado {
   const valores = valor.split(",").map((v) => v.trim()).filter(Boolean);
   if (valores.some((v) => sinTildes(v) === "todas")) return { campo: "cohorte", id: null, nombre: "Todas", origen: "pedido" };
-  const filas = await db.select({ id: cohorts.id, nombre: cohorts.codigo }).from(cohorts).where(eq(cohorts.programId, programId));
-  const elegidas = (valores.length > 0 ? valores : [valor]).map((v) => resolverCatalogo(v, filas, "cohorte", programaNombre, "cohorte"));
+  const elegidas = (valores.length > 0 ? valores : [valor]).map((v) => resolverCatalogo(v, opciones, "cohorte", programaNombre, "cohorte"));
   return { campo: "cohorte", id: elegidas.map((e) => e.id).join(","), nombre: elegidas.map((e) => e.nombre).join(" + "), origen: "pedido" };
+}
+
+/** Desde cuándo se buscan los valores que existen: toda la historia, no el periodo (un canal sin envíos este mes sí existe). */
+const TODA_LA_HISTORIA = "0001-01-01";
+const TOPE_DE_VALORES = 1_000;
+
+/**
+ * Los valores abiertos de un hecho (canal, campaña, fuente…) por su texto o parte única de él, entre los que el programa
+ * tiene en toda su historia: uno que no existe falla con las opciones en vez de filtrar a cero. Una lectura por dimensión.
+ * `campo` es el nombre con que la herramienta pide el filtro, si no es el de la dimensión.
+ */
+export async function resolverValoresDeHecho(
+  db: Db, hecho: HechoConsultable, programId: string, programaNombre: string, dimension: string, valores: readonly string[],
+  campo = dimension,
+): Promise<FiltroAplicado[]> {
+  const filas = await HECHOS_CONSULTABLES[hecho].modulo.agrupar(db, {
+    programId,
+    rango: { desde: TODA_LA_HISTORIA, hasta: hoyEnBogota() },
+    agruparPor: [dimension],
+    pagina: { numero: 1, tamano: TOPE_DE_VALORES },
+  });
+  const opciones = filas.flatMap((fila) => typeof fila[dimension] === "string" ? [{ id: fila[dimension] as string, nombre: fila[dimension] as string }] : []);
+  return valores.map((valor) => {
+    const elegido = resolverCatalogo(valor, opciones, campo, programaNombre, campo);
+    return { campo, id: elegido.id, nombre: elegido.nombre, origen: "pedido" as const };
+  });
 }
 
 export async function nombresDeUsuariosYCohortes(db: Db, userIds: readonly string[], cohorteIds: readonly string[]) {

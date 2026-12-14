@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { manejaPauta, veStudents, veTableroDelPrograma } from "@/lib/auth/roles";
 import { listarCohortes } from "@/lib/catalogo/cohortes";
+import { elegirCohortes } from "@/lib/queries/resolver-filtros";
 import { estadoDeCobertura } from "@/lib/cobertura";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota, monto, num, pct } from "@/lib/format";
@@ -39,7 +40,7 @@ async function programaVisibleConCapacidad(
 
 const entradaCartera = z.object({
   programa,
-  cohorte: z.string().min(1).max(400).optional().describe("Una o varias cohortes separadas por coma, por su identificador opaco, o «todas»; como el filtro de la pantalla Students."),
+  cohorte: z.string().min(1).max(400).optional().describe("Una o varias cohortes separadas por coma, por nombre (C3) o id, o «todas»; como el filtro de la pantalla Students. Una que no existe falla con sus opciones."),
   onboarding: z.enum(ONBOARDING_STUDENTS).optional(),
   q: z.string().max(200).optional(),
   orden: z.enum(VALORES_ORDEN_STUDENTS).optional(),
@@ -62,7 +63,10 @@ export const carteraVencidaMcp: Herramienta<typeof entradaCartera> = {
       listarCohortes(contexto.db, visible.id),
       leadsQueCasan(contexto.db, visible.id, entrada.q ?? ""),
     ]);
-    const resueltos = resolverFiltroStudents({ ...entrada, cohortes, leadsCasan });
+    // La cohorte por nombre o id; una que no existe falla con sus opciones en vez de traer toda la cartera (ADR 0119 punto 16).
+    const cohorte = entrada.cohorte === undefined ? undefined
+      : elegirCohortes(entrada.cohorte, cohortes.map((c) => ({ id: c.id, nombre: c.codigo })), visible.nombre).id ?? "todas";
+    const resueltos = resolverFiltroStudents({ ...entrada, cohorte, cohortes, leadsCasan });
     const hoy = hoyEnBogota();
     const [students, cartera] = await Promise.all([
       studentsDelPrograma(contexto.db, visible.id, resueltos.filtro, hoy),

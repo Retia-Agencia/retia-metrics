@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 
 /** Parámetros con que cada almacén firma un enlace temporal; basta con que un grupo esté completo. */
 const FIRMAS_TEMPORALES: readonly (readonly string[])[] = [
@@ -27,7 +27,5 @@ export function enlaceVence(enlace: string): boolean {
 
 /** El enlace de un comprobante que entra, igual para la app y el MCP. Uno vencido que ya estaba guardado no pasa por aquí. */
 export const esquemaEnlaceComprobante = (mensajeSiFalta?: string) =>
-  z.string({ error: mensajeSiFalta })
-    .trim()
-    .url("El comprobante debe ser una URL válida.")
+  esquemaUrlHttps("El comprobante debe ser una URL válida.", mensajeSiFalta)
     .refine((enlace) => !enlaceVence(enlace), "Ese enlace vence y el comprobante se perdería. Descarga la imagen y súbela como archivo.");
