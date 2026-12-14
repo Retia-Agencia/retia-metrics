@@ -280,7 +280,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
   },
 };
 
-const entradaOpciones = z.object({ programa, de: z.enum(["tablero", "leads", "hechos"]).default("tablero") }).strict();
+const entradaOpciones = z.object({ programa, de: z.enum(["tablero", "leads", "hechos"]).optional().describe("Familia de filtros. Sin ella, tablero si tu rol tiene tablero_de_deals; si no, hechos.") }).strict();
 const salidaOpciones = z.object({ programa: z.object({ nombre: z.string().describe("Nombre legible del programa."), slug: z.string().describe("Identificador opaco del programa.") }).strict().describe("Programa consultado."), de: z.enum(["tablero", "leads", "hechos"]).describe("Familia de filtros consultada."), opciones: z.record(z.string(), z.unknown()).describe("Valores y contratos disponibles para filtrar.") }).strict().describe("Opciones de filtros de un programa.");
 export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
   nombre: "opciones_de_filtros",
@@ -291,20 +291,21 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
   puede: (contexto) => abreOperacionMcp(contexto) || veTableroDelPrograma(contexto.rol),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
+    const de = entrada.de ?? (tableroDeDealsMcp.puede(contexto) ? "tablero" : "hechos");
     // Cada familia de opciones es la de una herramienta: quien no la tiene no recibe sus filtros.
-    const duena = { tablero: tableroDeDealsMcp, leads: buscarLeadsMcp, hechos: null }[entrada.de];
+    const duena = { tablero: tableroDeDealsMcp, leads: buscarLeadsMcp, hechos: null }[de];
     if (duena && !duena.puede(contexto)) {
-      throw new ErrorDeApp(`Las opciones de ${entrada.de} son los filtros de ${duena.nombre}, que tu rol no tiene. Pide de: hechos.`, 403, "opciones_por_rol");
+      throw new ErrorDeApp(`Las opciones de ${de} son los filtros de ${duena.nombre}, que tu rol no tiene. Pide de: hechos.`, 403, "opciones_por_rol");
     }
     const visible = await programaOperativoOVisible(contexto, entrada.programa);
     const veEquipo = veEquipoComercial(contexto.rol);
     const opcionesSku = await opcionesDeFiltrosDeSku(contexto.db, visible.id);
     let opciones: Record<string, unknown>;
-    if (entrada.de === "tablero") {
+    if (de === "tablero") {
       const [tablero, activa] = await Promise.all([opcionesDeTablero(contexto.db, visible.id), cohorteActiva(visible.id, contexto.db)]);
       const { owners, ...resto } = tablero;
       opciones = { ...resto, ...(veEquipo ? { duenos: owners } : {}), cohorte_activa: activa ? { id: activa.id, codigo: activa.codigo } : null };
-    } else if (entrada.de === "leads") {
+    } else if (de === "leads") {
       opciones = Object.fromEntries(Object.entries(camposDeFiltrosDeLeads).map(([nombre, esquema]) => [nombre, z.toJSONSchema(esquema, { unrepresentable: "any" })]));
     } else {
       const tablero = await opcionesDeTablero(contexto.db, visible.id);
@@ -319,7 +320,7 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
         skus: opcionesSku.skus.map(({ id, codigo }) => ({ id, codigo })),
       };
     }
-    return { texto: `Opciones de ${entrada.de} para ${visible.nombre}.`, estructurado: { programa: { nombre: visible.nombre, slug: visible.slug }, de: entrada.de, opciones } };
+    return { texto: `Opciones de ${de} para ${visible.nombre}.`, estructurado: { programa: { nombre: visible.nombre, slug: visible.slug }, de, opciones } };
   },
 };
 

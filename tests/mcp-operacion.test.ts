@@ -264,8 +264,11 @@ describe("herramientas MCP de operación", () => {
   it("opciones de filtros proyecta dimensiones comerciales por rol", async () => {
     const pedir = (userId: string, rol: ContextoMcp["rol"], de: "tablero" | "hechos") =>
       ejecutarHerramienta(opcionesDeFiltrosMcp, contexto(userId, rol), opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a", de }));
-    // Falla si pauta vuelve a recibir las opciones del tablero, una herramienta que su rol no tiene.
+    // Falla si pauta vuelve a recibir las opciones del tablero, una herramienta que su rol no tiene, o si pedirlas sin `de`
+    // le falla en vez de darle hechos.
     await expect(pedir(paidId, "paid_trafficker", "tablero")).rejects.toMatchObject({ status: 403, causa: "opciones_por_rol" });
+    const sinFamilia = await ejecutarHerramienta(opcionesDeFiltrosMcp, contexto(paidId, "paid_trafficker"), opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a" }));
+    expect(sinFamilia.estructurado.de).toBe("hechos");
     expect((await pedir(gerenteId, "gerente", "tablero")).estructurado.opciones).toHaveProperty("duenos");
     const paid = (await pedir(paidId, "paid_trafficker", "hechos")).estructurado.opciones as Record<string, unknown>;
     expect(paid).not.toHaveProperty("duenos");
