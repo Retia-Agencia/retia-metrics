@@ -53,3 +53,30 @@ export async function restaurarPendienteAlDeshacerLlamadaFallida(
     { pendiente: cambioDePendiente?.anterior ?? null },
   );
 }
+
+/**
+ * Deshacer la anulación de una llamada quita la Re-agenda que esa misma anulación le puso al Agendado que dejó sin cita
+ * (`reagendaSiQuedoSinCita` de `lib/deals/llamadas.ts`): el pendiente vuelve al de antes. Se reconoce porque es el último
+ * cambio del pendiente y comparte la transacción de la anulación; si algo lo cambió después, queda como está.
+ */
+export async function quitarReagendaDeLaAnulacion(
+  tx: Db,
+  actorId: string,
+  deal: Pick<typeof deals.$inferSelect, "id" | "pendiente">,
+  anulacion: Pick<typeof changeLog.$inferSelect, "detectadoEn">,
+  reversionId: string,
+  origen: OrigenOperativo,
+): Promise<void> {
+  if (deal.pendiente !== "reagenda") return;
+  const [ultimo] = await tx.select({ anterior: changeLog.valorAnterior, nuevo: changeLog.valorNuevo, detectadoEn: changeLog.detectadoEn })
+    .from(changeLog)
+    .where(and(eq(changeLog.tabla, "deals"), eq(changeLog.registroId, deal.id), eq(changeLog.campo, "pendiente")))
+    .orderBy(desc(changeLog.detectadoEn), desc(changeLog.id))
+    .limit(1);
+  if (ultimo?.nuevo !== "reagenda" || ultimo.detectadoEn.getTime() !== anulacion.detectadoEn.getTime()) return;
+  await editarConRastro(
+    { db: tx, tabla: deals, nombreTabla: "deals", actorId, etiqueta: deal.id, origen, reversionId, desdeDeshacerReagenda: true },
+    deal.id,
+    { pendiente: ultimo.anterior },
+  );
+}

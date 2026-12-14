@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { exigirTextoDelMotivo } from "@/lib/deals/motivo-con-texto";
@@ -23,7 +23,7 @@ import {
   type CancelacionDeCita,
   type CitaACancelar,
 } from "@/lib/calendly/una-cita-activa";
-import { moverEtapa, RESULTADOS_FALLIDOS } from "./mover-etapa";
+import { hechosDeLlamadas, moverEtapa, RESULTADOS_FALLIDOS } from "./mover-etapa";
 import { puedeTrabajarDeal } from "./permiso";
 import { transicion, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
 import { ETIQUETA_DE_RESULTADO, porQueAunNoOcurrio } from "./estado-de-llamada";
@@ -89,7 +89,23 @@ export async function anularLlamada(
       llamada.id,
       { anuladoEn: new Date(), anuladoPor: actor.userId, motivoAnulacion: datos.motivo?.trim() || null },
     );
+    await reagendaSiQuedoSinCita(tx, deal, contexto.origen ?? "app");
   }));
+}
+
+/**
+ * Un Agendado que se queda sin cita en pie porque se anuló la suya necesita otra: el sistema le pone Re-agenda (PR1), igual
+ * que a una llamada fallida, y la bandeja lo muestra en «Re-agenda sin fecha» (Mani, ticket 554 hallazgo 15). Deshacer la
+ * anulación lo quita (`quitarReagendaDeLaAnulacion`). Si le queda otra cita, o ya tiene un pendiente, no cambia nada.
+ */
+async function reagendaSiQuedoSinCita(tx: Db, deal: typeof deals.$inferSelect, origen: OrigenOperativo): Promise<void> {
+  if (deal.etapa !== "agendado" || deal.pendiente != null || deal.anuladoEn != null) return;
+  const llamadas = await tx.select({ resultado: calls.resultado, fechaAgenda: calls.fechaAgenda }).from(calls)
+    .where(and(eq(calls.dealId, deal.id), vigente(calls)))
+    .orderBy(desc(calls.createdAt));
+  const hechos = hechosDeLlamadas(llamadas);
+  if (hechos.tieneLlamadaConFecha || !hechos.llamadaFallida) return;
+  await moverEtapa(tx, { dealId: deal.id, a: "agendado", pendiente: "reagenda", actor: { tipo: "sistema" }, origen });
 }
 
 /** `unaCitaMueveAAgendado` es la única regla para el efecto de una cita nueva. */

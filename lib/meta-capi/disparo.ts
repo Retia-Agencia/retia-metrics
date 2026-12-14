@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { abonos, calls, eventosMeta } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ocurrioSql } from "@/lib/deals/resultados-de-llamada";
@@ -93,16 +93,29 @@ export const encolarVenta = (tx: Db, deal: DealEncolable) => encolar(tx, "purcha
 export const encolarAtendido = (tx: Db, deal: DealEncolable) => encolar(tx, "atendido", deal);
 
 /**
- * Un Purchase omitido por una cortesía que después se quitó: la cortesía no fue venta, así que la primera venta real
- * del deal es esta y se evalúa de nuevo. Nunca crea fila: un deal sin ella es una venta de antes de la bandeja.
- * La fila toma la fecha de la venta real: el clic de Meta se busca hasta ella, no hasta la cortesía.
+ * Razones de omisión que dejan de valer cuando el deal vuelve a la etapa: una cortesía que se quitó no fue venta, y una venta
+ * o una asistencia que se deshizo no ocurrió (lo decide `enviarEventosPendientes` al enviar), así que la entrada de ahora es
+ * la primera real y se evalúa de nuevo.
  */
-export async function reencolarVentaOmitidaPorCortesia(tx: Db, deal: DealEncolable): Promise<void> {
-  await tx.update(eventosMeta).set({ ...(await filaDelEvento(tx, "purchase", deal)), createdAt: new Date(), updatedAt: new Date() })
+const OMISIONES_QUE_SE_REEVALUAN: Record<EventoMeta, string[]> = {
+  purchase: ["cortesia", "venta_deshecha"],
+  atendido: ["atendido_deshecho"],
+};
+
+/**
+ * Nunca crea fila: un deal sin ella es una venta o una asistencia de antes de la bandeja. La fila toma la fecha y el valor de
+ * ahora y vuelve a encolarse (`createdAt`): el clic de Meta se busca hasta la entrada real, no hasta la que se deshizo, y
+ * Meta no aceptaría la fecha vieja pasados 7 días.
+ */
+async function reencolarOmitido(tx: Db, evento: EventoMeta, deal: DealEncolable): Promise<void> {
+  await tx.update(eventosMeta).set({ ...(await filaDelEvento(tx, evento, deal)), createdAt: new Date(), updatedAt: new Date() })
     .where(and(
       eq(eventosMeta.dealId, deal.id),
-      eq(eventosMeta.evento, "purchase"),
+      eq(eventosMeta.evento, evento),
       eq(eventosMeta.estado, "omitido"),
-      eq(eventosMeta.razon, "cortesia"),
+      inArray(eventosMeta.razon, OMISIONES_QUE_SE_REEVALUAN[evento]),
     ));
 }
+
+export const reencolarVentaOmitida = (tx: Db, deal: DealEncolable) => reencolarOmitido(tx, "purchase", deal);
+export const reencolarAtendidoOmitido = (tx: Db, deal: DealEncolable) => reencolarOmitido(tx, "atendido", deal);

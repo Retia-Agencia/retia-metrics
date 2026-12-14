@@ -80,9 +80,11 @@ function ubicarValor(programaId: (objetivo: ObjetivoCatalogo) => string) {
   };
 }
 
-async function programaDe(db: Db, programId: string) {
-  const programa = await leerProgramaParaAccion(db, programId);
-  return programa ? { programId: programa.id, nombre: programa.nombre, antes: null } : null;
+/** La fila lleva el nombre del valor nuevo, no el del programa: el valor es de todos los programas. */
+async function ubicarValorNuevo(db: Db, base: ObjetivoAccionMcp) {
+  const objetivo = base as ObjetivoAgregar;
+  const programa = await leerProgramaParaAccion(db, objetivo.id);
+  return programa ? { programId: programa.id, nombre: objetivo.nombre, antes: null } : null;
 }
 
 // ───────────────────────────────────────────── agregar
@@ -141,7 +143,7 @@ export const agregarValorDeCatalogoMcp: AccionMcp<typeof argumentosAgregar, Awai
   puede: administraCatalogosEnMcp,
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id, catalogo: entrada.catalogo, nombre: entrada.nombre, propiedades: entrada.propiedades ?? {} }],
-  ubicar: (db, objetivo) => programaDe(db, objetivo.id),
+  ubicar: ubicarValorNuevo,
   async revisar(db, actor, base) {
     const objetivo = base as ObjetivoAgregar;
     const prueba = await ensayar(db, (tx) => ejecutarAgregar(tx, actor, objetivo));
@@ -151,7 +153,7 @@ export const agregarValorDeCatalogoMcp: AccionMcp<typeof argumentosAgregar, Awai
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        resumen: `agregar «${objetivo.nombre}» al catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}${Object.keys(objetivo.propiedades).length ? ` con ${Object.entries(objetivo.propiedades).map(([campo, dato]) => `${campo}: ${typeof dato === "boolean" ? (dato ? "sí" : "no") : dato}`).join(", ")}` : ""}`,
+        resumen: `agregar «${objetivo.nombre}» al catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}, que comparten todos los programas${Object.keys(objetivo.propiedades).length ? `, con ${Object.entries(objetivo.propiedades).map(([campo, dato]) => `${campo}: ${typeof dato === "boolean" ? (dato ? "sí" : "no") : dato}`).join(", ")}` : ""}`,
       },
     };
   },

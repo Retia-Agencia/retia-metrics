@@ -498,6 +498,15 @@ describe("acciones MCP ola 2", () => {
     expect((await db.select().from(changeLog).where(eq(changeLog.registroId, id))).every((x) => x.origen === "mcp")).toBe(true);
   });
 
+  // Falla si la vista previa de una anulación que no se va a aplicar le ofrece a la persona deshacerla (554, hallazgo 16).
+  it("una anulación que no se puede aplicar no ofrece deshacerla", async () => {
+    const dealId = await nuevoDeal();
+    await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-13", monto: "25", moneda: "USD", lineaSinClasificar: true, nota: "Mentoría", plataformaId, registradoPorUserId: closerId });
+    const previa = await preparar("anular_deal", { deal_id: dealId, motivo: "Duplicado" });
+    expect((previa.filas as { se_puede_aplicar: boolean }[])[0].se_puede_aplicar).toBe(false);
+    expect(previa.texto_para_la_persona).not.toContain("se puede deshacer");
+  });
+
   it("registrar_abono rechaza sobrepago, plataforma inactiva y comprobante ausente", async () => {
     const dealId = await nuevoDeal("compromiso_verbal");
     await db.update(deals).set({ valorVendidoUsd: "100" }).where(eq(deals.id, dealId));

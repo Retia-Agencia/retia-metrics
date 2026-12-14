@@ -145,7 +145,7 @@ export type ResultadoEnvio =
  * centinelas de AGENTS.md aplicada al telefono: unir leads por un "0" juntaria a
  * desconocidos sin un solo error.
  */
-const DIGITOS_MINIMOS_TELEFONO = 7;
+export const DIGITOS_MINIMOS_TELEFONO = 7;
 
 /** Solo digitos (ticket 050: se guarda y se compara en digitos, sin inventar formato). */
 export function normalizarTelefono(v: unknown): string | null {

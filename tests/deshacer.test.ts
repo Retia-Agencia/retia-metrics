@@ -29,7 +29,7 @@ import { cambiarDuenoDeal } from "@/lib/deals/cambiar-dueno";
 import { cajaRecaudada, ventasConDiaEn } from "@/lib/queries/dashboard";
 import { fichaDeDeal } from "@/lib/queries/ficha-deal";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
-import { anularLlamada, marcarFallida, reagendarLlamada } from "@/lib/deals/llamadas";
+import { anularLlamada, corregirResultado, marcarFallida, reagendarLlamada } from "@/lib/deals/llamadas";
 import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
@@ -466,6 +466,41 @@ describe("deshacer cambios", () => {
 
     expect((await db.select({ resultado: calls.resultado }).from(calls).where(eq(calls.id, callId)))[0].resultado).toBe("agendada");
     expect((await db.select({ pendiente: deals.pendiente }).from(deals).where(eq(deals.id, dealId)))[0].pendiente).toBeNull();
+  });
+
+  // Falla si deshacer Agendado → Atendido devuelve la etapa y deja la llamada Realizada (554): el deal en Agendado con su
+  // cita dada por hecha, que la bandeja ya no pide marcar. La marca queda deshecha una sola vez.
+  it("deshacer Agendado → Atendido deja la llamada como estaba antes del movimiento", async () => {
+    const { dealId, callId } = await dealConCita();
+    await db.update(calls).set({ fechaAgenda: new Date("2026-09-15T15:00:00Z") }).where(eq(calls.id, callId));
+    await moverEtapa(db, { dealId, a: "atendido", actor: { tipo: "usuario", ...actor(autor) } });
+    const [movimiento] = await db.select({ id: dealEtapaHistorial.id }).from(dealEtapaHistorial)
+      .where(and(eq(dealEtapaHistorial.dealId, dealId), eq(dealEtapaHistorial.a, "atendido")));
+    const pedido = { dealId, evento: { tipo: "etapa" as const, id: movimiento.id, a: "agendado" as const } };
+
+    expect(await deshacerEvento(db, actor(autor), pedido)).toHaveLength(1);
+
+    expect((await db.select({ resultado: calls.resultado, fechaLlamada: calls.fechaLlamada }).from(calls).where(eq(calls.id, callId)))[0])
+      .toEqual({ resultado: "agendada", fechaLlamada: null });
+    const deshechos = (await eventosDeshacibles(db, actor(autor), dealId)).filter((evento) => evento.deshecho);
+    expect(deshechos.map((evento) => [evento.tabla, evento.puedeDeshacer]).sort()).toEqual([["calls", false], ["deal_etapa_historial", false]]);
+    expect((await error(deshacerEvento(db, actor(autor), pedido))).status).toBe(409);
+  });
+
+  // Falla si deshacer Agendado → Atendido pisa lo que se corrigió después en la llamada (un no show) y lo pierde (554).
+  it("deshacer Agendado → Atendido no pisa un resultado corregido después", async () => {
+    const { dealId, callId } = await dealConCita();
+    await db.update(calls).set({ fechaAgenda: new Date("2026-09-15T15:00:00Z") }).where(eq(calls.id, callId));
+    await moverEtapa(db, { dealId, a: "atendido", actor: { tipo: "usuario", ...actor(autor) } });
+    const [movimiento] = await db.select({ id: dealEtapaHistorial.id }).from(dealEtapaHistorial)
+      .where(and(eq(dealEtapaHistorial.dealId, dealId), eq(dealEtapaHistorial.a, "atendido")));
+    const [motivo] = await db.insert(motivos).values({ nombre: "No asistió", tipo: "reagenda" }).returning();
+    await corregirResultado(db, actor(autor), { callId, resultado: "no_show", motivo: "No se conectó", motivoReagendaId: motivo.id });
+
+    const avisos = await deshacerEvento(db, actor(autor), { dealId, evento: { tipo: "etapa", id: movimiento.id, a: "agendado" } });
+
+    expect(avisos).toEqual(["La llamada cambió después de ese movimiento: queda como está."]);
+    expect((await db.select({ resultado: calls.resultado }).from(calls).where(eq(calls.id, callId)))[0].resultado).toBe("no_show");
   });
 
   it("con dos no shows, deshacer uno conserva Re-agenda", async () => {
@@ -1004,6 +1039,20 @@ describe("deshacer una anulación", () => {
     await anularDealComo(db, actor(gerente, "gerente"), { dealId }, { origen: "app" });
     await recuperar({ dealId, registroId: dealId });
     expect((await loQueCuenta(dealId)).vigentes.llamadas).toEqual([vigenteId]);
+  });
+
+  // Falla si un Agendado que se queda sin cita porque se anuló la suya no cae en «Re-agenda sin fecha» de la bandeja, si se
+  // le pone cuando aún le queda otra cita, o si deshacer la anulación le deja la Re-agenda (554, hallazgo 15, Mani).
+  it("anular la única cita de un Agendado le pone Re-agenda; con otra cita no, y deshacer la anulación la quita", async () => {
+    const { dealId, callId } = await dealConCita();
+    const otra = await llamada(dealId, autor, { fechaAgenda: POR_VENIR });
+    await anularLlamada(db, actor(autor), { callId });
+    expect((await filaDeDeal(dealId)).pendiente).toBeNull();
+
+    await anularLlamada(db, actor(autor), { callId: otra });
+    expect((await filaDeDeal(dealId)).pendiente).toBe("reagenda");
+    await recuperar({ dealId, registroId: otra });
+    expect(await filaDeDeal(dealId)).toMatchObject({ etapa: "agendado", pendiente: null });
   });
 
   // Falla si un abono vuelve a contar colgado de un deal o de una línea que siguen anulados.

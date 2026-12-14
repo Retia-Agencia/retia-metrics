@@ -306,6 +306,9 @@ describe("herramientas MCP de operación", () => {
     const ciclo = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", cohorte: otra.id }));
     expect(predeterminado.estructurado.tablero).toEqual(todas.estructurado.tablero);
     expect(ciclo.estructurado.tablero).toMatchObject({ total: 1 });
+    // Falla si la tarjeta vuelve a decir la cohorte con su uuid en vez del código que muestra la ficha (554, hallazgo 16).
+    const tarjetas = (ciclo.estructurado.tablero as { columnas: { tarjetas: { cohorte?: string | null }[] }[] }).columnas.flatMap((columna) => columna.tarjetas);
+    expect(tarjetas.map((tarjeta) => tarjeta.cohorte)).toEqual(["A0"]);
     expect((predeterminado.estructurado.tablero as { total: number }).total).toBeGreaterThan(1);
   });
 

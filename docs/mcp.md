@@ -82,7 +82,7 @@ servidor vuelve a validar cada herramienta contra el rol efectivo.
 | `buscar_leads` | Buscar personas | Para encontrar una persona por nombre, correo o teléfono, o listar sin texto la base del programa con los filtros de Leads, como la pantalla | gerente, closer |
 | `ficha_de_lead` | Ficha de una persona | Para consultar el detalle de una persona ya identificada (incluye su cédula normalizada) | gerente, closer, customer success (proyección reducida) |
 | `ficha_de_deal` | Ficha de un deal | Para consultar la historia operativa de un deal ya identificado (la persona trae su cédula normalizada). Su `bitacora` trae los 30 eventos más recientes del Historial que esa persona ve en la app, con el `evento_id` que pide `deshacer_evento`, si se puede deshacer y por qué no | gerente, closer |
-| `tablero_de_deals` | Tablero de deals | Para ver o filtrar el pipeline comercial completo, paginado | gerente, closer |
+| `tablero_de_deals` | Tablero de deals | Para ver o filtrar el pipeline comercial completo, paginado; cada tarjeta trae el código de su cohorte, como la ficha | gerente, closer |
 | `opciones_de_filtros` | Opciones de filtros | Para descubrir los valores permitidos por el rol; con `de: tablero` también da los ids de motivos, plataformas y SKU que piden las acciones. Pauta no recibe dueños ni dimensiones por closer | gerente, closer, paid trafficker |
 | `bandeja` | Bandeja de pendientes | Para ver el trabajo operativo pendiente del día; pagina por sección (`seccion` y `pagina`, 50 por página; sin sección, 10 filas de cada una y los totales) | gerente, closer |
 | `cartera_vencida` | Cartera vencida | Para saber quién tiene saldos vencidos, paginado | gerente, closer, customer success |
@@ -107,7 +107,16 @@ Lo que sorprende al mantenerlas:
   Grain. Si la fila falla, no salen. Si falla la cancelación, la escritura no se revierte: la fila trae un aviso y el deal, una nota.
 - **`deshacer_evento` deshace también lo que se hizo en la app.** El `evento_id` sale de la `bitacora` de `ficha_de_deal` o de lo
   que devolvió `confirmar_cambio`. La vista previa ensaya el cambio completo y lo revierte: dice la etapa y el saldo que quedan, y
-  si no se puede, la misma razón que daría al confirmar.
+  si no se puede, la misma razón que daría al confirmar. Deshacer Agendado → Atendido devuelve también la llamada que el
+  movimiento marcó como realizada (`devolverLlamadaDadaPorAtendida` en `lib/deshacer/deshacer.ts`), con su propia reversión,
+  si la llamada no cambió después; si cambió, queda como está y la fila lo avisa.
+- **`anular_llamada` de la única cita de un Agendado le pone Re-agenda** (el sistema, PR1), y el deal cae en «Re-agenda sin
+  fecha» de la bandeja; con otra cita en pie no cambia nada. Deshacer la anulación quita esa Re-agenda (`lib/deshacer/reagenda.ts`).
+- **Una anulación que no se puede aplicar no ofrece deshacerla**: el aviso de deshacer de `anular_deal`, `anular_abono` y
+  `anular_llamada` sale solo si el ensayo pasó.
+- **`crear_persona` y `crear_deal` con persona nueva siguen la regla de teléfono de la ingesta**, la misma del alta a mano de la
+  app (`crearPersonaManual`): se guarda en dígitos y menos de 7 dígitos se rechaza (`DIGITOS_MINIMOS_TELEFONO`).
+- **`agregar_valor_de_catalogo` en un catálogo global (Motivos) no nombra un programa**: el resumen dice que lo comparten todos.
 - **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
 - **Toda acción con lote lo recibe en `preparar_accion`, sin reescribirse** (ADR 0119 puntos 10, 12 y 13). Exactamente uno de:

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
-import { deals, eventosMeta, integraciones, leads, programs, sources, submissions, users } from "@/lib/db/schema";
+import { calls, deals, eventosMeta, integraciones, leads, programs, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { enviarEventosPendientes } from "@/lib/meta-capi/enviar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -17,7 +17,7 @@ beforeAll(async () => ({ db, vaciar, cerrar } = await crearBaseReutilizable()));
 beforeEach(async () => { await vaciar(); });
 afterAll(async () => cerrar());
 
-async function evento(input: { token?: string; dataset?: string; eventTime?: Date; anulado?: boolean; programId?: string; intentos?: number; tipo?: "purchase" | "atendido" } = {}) {
+async function evento(input: { token?: string; dataset?: string; eventTime?: Date; anulado?: boolean; programId?: string; intentos?: number; tipo?: "purchase" | "atendido"; etapa?: "ganado_parcial" | "atendido" | "agendado"; asistio?: boolean } = {}) {
   secuencia += 1;
   let programId = input.programId;
   if (!programId) {
@@ -34,10 +34,17 @@ async function evento(input: { token?: string; dataset?: string; eventTime?: Dat
   const anulador = input.anulado
     ? (await db.insert(users).values({ email: `anula-${secuencia}@retia.co`, rol: "gerente" }).returning())[0]
     : null;
+  // Un Purchase sale de una venta: el deal está en Abonado salvo que el caso diga otra cosa, y una venta tiene dueño.
+  const [dueno] = await db.insert(users).values({ email: `dueno-${secuencia}@retia.co`, rol: "closer" }).returning();
   const [deal] = await db.insert(deals).values({
-    programId, leadId: lead.id, valorVendidoUsd: "1000",
+    programId, leadId: lead.id, valorVendidoUsd: "1000", ownerUserId: dueno.id,
+    etapa: input.etapa ?? ((input.tipo ?? "purchase") === "purchase" ? "ganado_parcial" : "atendido"),
     ...(anulador ? { anuladoEn: ahora, anuladoPor: anulador.id, motivoAnulacion: "Registrado sobre el lead equivocado" } : {}),
   }).returning();
+  // Un Atendido sale de una llamada que ocurrió, salvo que el caso diga otra cosa.
+  if (input.tipo === "atendido") {
+    await db.insert(calls).values({ dealId: deal.id, programId, fechaAgenda: ahora, resultado: input.asistio === false ? "agendada" : "show" });
+  }
   const [fila] = await db.insert(eventosMeta).values({
     programId, dealId: deal.id, evento: input.tipo ?? "purchase", eventId: deal.id,
     eventTime: input.eventTime ?? new Date(ahora.getTime() - 60_000), valor: "1000", intentos: input.intentos ?? 0,
@@ -105,9 +112,23 @@ describe("envío de la outbox de Meta", () => {
     expect(estados.get(aTiempo.id)).toEqual(["enviado", null]);
     expect(estados.get(tarde.id)).toEqual(["omitido", "anulado"]);
   });
+
+  // Falla si se manda a Meta la compra de una venta que se deshizo anulando su pago (el deal volvió a Atendido), o la
+  // asistencia de un Agendado → Atendido deshecho (la llamada volvió a agendada); 554, ADR 0097 punto 3, decidir al enviar.
+  it("una venta o una asistencia deshecha se omite y la real sale", async () => {
+    const ventaDeshecha = await evento({ etapa: "atendido" });
+    const venta = await evento({ programId: ventaDeshecha.programId });
+    const asistenciaDeshecha = await evento({ programId: ventaDeshecha.programId, tipo: "atendido", etapa: "agendado", asistio: false });
+    const f = vi.fn(async () => Response.json({})) as unknown as typeof fetch & { mock: { calls: unknown[][] } };
+    await enviarEventosPendientes(db, f, ahora);
+    expect(f.mock.calls.flatMap((llamada) => cuerpoDe(llamada).data.map((dato) => dato.event_id))).toEqual([venta.dealId]);
+    const estados = new Map((await db.select().from(eventosMeta)).map((fila) => [fila.id, [fila.estado, fila.razon]]));
+    expect(estados.get(ventaDeshecha.id)).toEqual(["omitido", "venta_deshecha"]);
+    expect(estados.get(asistenciaDeshecha.id)).toEqual(["omitido", "atendido_deshecho"]);
+  });
 });
 
-type Cuerpo = { data: { event_name: string; custom_data?: unknown; user_data: { fbc?: string } }[] };
+type Cuerpo = { data: { event_name: string; event_id: string; custom_data?: unknown; user_data: { fbc?: string } }[] };
 const cuerpoDe = (llamada: unknown[]) => JSON.parse(String((llamada[1] as RequestInit).body)) as Cuerpo;
 
 describe("qué se manda en cada evento", () => {
