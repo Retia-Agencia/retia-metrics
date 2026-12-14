@@ -1,9 +1,9 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { avisosEstudianteNuevo, calls, dealEtapaHistorial, deals, eventosMeta, integraciones, leads, programs, users } from "@/lib/db/schema";
+import { avisosEstudianteNuevo, calls, dealEtapaHistorial, deals, eventosMeta, integraciones, leads, motivos, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { marcarShow } from "@/lib/deals/llamadas";
+import { corregirResultado, marcarShow } from "@/lib/deals/llamadas";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { momentoDelEvento } from "@/lib/meta-capi/disparo";
 import { fechaDeInstanteEnBogota, medianocheDeBogota } from "@/lib/format";
@@ -182,6 +182,21 @@ describe("disparo de Atendido y fecha real", () => {
       estado: "omitido", razon: "atendido_deshecho", createdAt: vieja,
     });
     await marcarShow(db, comoDueno(deal), { callId: (await llamadaAgendada(deal, new Date(Date.now() - DIA))).id });
+    expect((await db.select().from(eventosMeta))[0]).toMatchObject({ evento: "atendido", estado: "pendiente", razon: null });
+  });
+
+  // Falla si la asistencia que vuelve por E14 (Atendido con Re-agenda, el no show se corrige a show) deja el Atendido omitido
+  // para siempre (554).
+  it("la asistencia que vuelve sobre Atendido reencola el evento omitido", async () => {
+    const deal = await nuevo({ encendido: true, etapa: "agendado" });
+    const llamada = await llamadaAgendada(deal, new Date(Date.now() - DIA));
+    await marcarShow(db, comoDueno(deal), { callId: llamada.id });
+    const [motivo] = await db.insert(motivos).values({ nombre: "No asistió", tipo: "reagenda" }).returning();
+    await corregirResultado(db, comoDueno(deal), { callId: llamada.id, resultado: "no_show", motivo: "No se conectó", motivoReagendaId: motivo.id });
+    await db.update(eventosMeta).set({ estado: "omitido", razon: "atendido_deshecho" });
+
+    await corregirResultado(db, comoDueno(deal), { callId: llamada.id, resultado: "show", motivo: "Sí se conectó" });
+
     expect((await db.select().from(eventosMeta))[0]).toMatchObject({ evento: "atendido", estado: "pendiente", razon: null });
   });
 

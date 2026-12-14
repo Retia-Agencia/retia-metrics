@@ -328,9 +328,10 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
         await reencolarVentaOmitida(tx, escritas[0]);
       }
     }
-    // E14 (Atendido sobre si misma) y los regresos a Atendido no son la primera asistencia, salvo que la anterior se deshiciera.
-    if (mov.a === "atendido" && de !== "atendido") {
-      if (!(await yaPasoPor(tx, deal.id, ["atendido"]))) await encolarAtendido(tx, escritas[0]);
+    // E14 (Atendido sobre si misma) y los regresos a Atendido no son la primera asistencia, salvo que la anterior se deshiciera:
+    // la asistencia también vuelve por E14, al corregir a show un no show sobre Atendido.
+    if (mov.a === "atendido") {
+      if (de !== "atendido" && !(await yaPasoPor(tx, deal.id, ["atendido"]))) await encolarAtendido(tx, escritas[0]);
       else await reencolarAtendidoOmitido(tx, escritas[0]);
     }
 
