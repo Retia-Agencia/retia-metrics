@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { esAdministrador } from "@/lib/auth/roles";
 import { exigirAccesoAlPrograma } from "@/lib/catalogo/acceso-programa";
-import { crearSku, desactivarSku, editarSku, fechaDeCalendario, reactivarSku, type EntradaSku } from "@/lib/catalogo/skus";
+import { crearSku, desactivarSku, editarSku, fechaDeCalendario, fechaDeCalendarioOVacia, reactivarSku, type EntradaSku } from "@/lib/catalogo/skus";
 import {
   huellaDeProgramaParaCrearSku,
   huellaDeSku,
@@ -91,7 +91,7 @@ const argumentosCrear = z.object({
     inicio_ventas: fechaDeCalendario("El inicio de ventas"),
     cierre_ventas: fechaDeCalendario("El cierre de ventas"),
     meta_cupos: z.number().int().optional(),
-    inicio_clases: fechaDeCalendario("El inicio de clases").optional(),
+    inicio_clases: fechaDeCalendarioOVacia("El inicio de clases").optional(),
   }).strict().optional().describe(
     "La ventana de ventas del SKU (AAAA-MM-DD), su inicio de clases y, si cuenta como cupo, su meta de cupos (ADR 0151). Obligatoria con cupo; sin cupo es opcional y no lleva meta.",
   ),
@@ -189,9 +189,9 @@ const argumentosEditar = z.object({
   comision_porcentaje: comision.optional(),
   cuenta_como_cupo: z.boolean().optional(),
   predeterminado: z.boolean().optional(),
-  inicio_ventas: fechaDeCalendario("El inicio de ventas").optional(),
-  cierre_ventas: fechaDeCalendario("El cierre de ventas").optional(),
-  inicio_clases: fechaDeCalendario("El inicio de clases").optional(),
+  inicio_ventas: fechaDeCalendarioOVacia("El inicio de ventas").optional(),
+  cierre_ventas: fechaDeCalendarioOVacia("El cierre de ventas").optional(),
+  inicio_clases: fechaDeCalendarioOVacia("El inicio de clases").optional(),
   meta_cupos: z.number().int().optional(),
 }).strict().refine(
   (datos) => Object.keys(datos).some((clave) => clave !== "sku_id"),

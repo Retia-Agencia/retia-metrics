@@ -22,9 +22,13 @@ const esDiaReal = (valor: string) => z.iso.date().safeParse(valor).success;
 const mensajeDeFecha = (etiqueta: string) => `${etiqueta} debe ser un día que exista, con formato AAAA-MM-DD.`;
 export const fechaDeCalendario = (etiqueta: string) => z.string().trim().refine(esDiaReal, mensajeDeFecha(etiqueta));
 
+/** Día de calendario que también acepta "" (vaciar la fecha); lo usan la pantalla y el MCP al editar. */
+export const fechaDeCalendarioOVacia = (etiqueta: string) =>
+  z.string().trim().refine((valor) => valor === "" || esDiaReal(valor), mensajeDeFecha(etiqueta));
+
 /** Fecha opcional; vacía ("") o ausente es nula. El esquema es completo: quien edita manda lo que conserva. */
 const fechaOpcional = (etiqueta: string) =>
-  z.string().trim().refine((valor) => valor === "" || esDiaReal(valor), mensajeDeFecha(etiqueta))
+  fechaDeCalendarioOVacia(etiqueta)
     .nullable()
     .optional()
     .transform((valor) => (valor === undefined || valor === "" ? null : valor));

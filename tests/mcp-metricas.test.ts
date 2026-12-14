@@ -247,7 +247,22 @@ describe("herramientas MCP de métricas", () => {
     expect(detalle.cobertura_detalle).toEqual({ estado: "sin_dato", razon: expect.stringContaining("sin resultado") });
     expect(detalle.cobertura).not.toBe(1);
     expect(tasas.ventas_sobre_llamadas.cobertura_detalle.estado).toBe("sin_dato");
-    expect(tasas.ventas_sobre_citas.cobertura_detalle.razon === null || tasas.ventas_sobre_citas.valor !== null).toBe(true);
+  });
+
+  // Falla si una tasa calculable con una cita sin resultado sale completa: debe ser parcial, con la mitad cubierta.
+  it("resumen_del_hub marca parcial el show cuando una de dos citas pasadas no tiene resultado", async () => {
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "con-show@retia.test" }).returning();
+    const [deal] = await db.insert(deals).values({ programId: programaA, leadId: lead.id, ownerUserId: closerId, etapa: "calificado" }).returning();
+    await db.insert(calls).values({
+      programId: programaA, dealId: deal.id, closerUserId: closerId, resultado: "show",
+      fechaAgenda: new Date("2026-11-06T14:00:00-05:00"), createdAt: new Date("2026-11-05T09:00:00-05:00"),
+    });
+    const salida = await ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), {
+      programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
+    });
+    const tasa = (salida.estructurado.tasas as unknown as Record<string, { valor: number | null; cobertura: number | null; parcial: boolean; cobertura_detalle: { estado: string; razon: string | null } }>).show_por_cita;
+    expect(tasa).toMatchObject({ valor: 0.5, cobertura: 0.5, parcial: true });
+    expect(tasa.cobertura_detalle).toEqual({ estado: "parcial", razon: expect.stringContaining("sin resultado") });
   });
 
   it("resumen_del_hub conserva su gate y oculta un programa ajeno", async () => {
