@@ -124,6 +124,11 @@ describe("herramientas MCP de operación", () => {
     expect(filas.map((fila) => fila.id_de_la_persona)).toEqual(directo.filas.map((fila) => fila.id));
     expect(filas[0]?.enlace_de_la_persona).toMatch(`/p/operacion-a/leads/${leadId}`);
     expect(buscarLeadsMcp.salida.safeParse(salida.estructurado).success).toBe(true);
+    // Falla si buscar_leads vuelve a responder sin declarar los filtros que recortan su total.
+    expect(salida.estructurado.filtros_aplicados).toEqual([
+      { campo: "q", id: "ana", nombre: "ana", origen: "pedido" },
+      { campo: "deal", id: "con", nombre: "con", origen: "pedido" },
+    ]);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:leadQuality|leadValue|fechaUltimaAplicacion|numAplicaciones|tieneDeal|soloParciales|correosSinConfirmar|haySiguiente|canal)"\s*:/);
   });
 
@@ -206,8 +211,15 @@ describe("herramientas MCP de operación", () => {
     expect(tablero.total).toBe(directo.tablero.total);
     expect(salida.estructurado).toMatchObject({ pagina: 1, hay_otra_pagina: false });
     expect(salida.estructurado).not.toHaveProperty("opciones");
-    expect(salida.estructurado.filtros_aplicados).toEqual([]);
+    // Falla si un filtro que recorta el total (búsqueda, vista) vuelve a faltar en filtros_aplicados.
+    expect(salida.estructurado.filtros_aplicados).toEqual([
+      { campo: "q", id: "ana", nombre: "ana", origen: "pedido" },
+      { campo: "vista", id: "todo", nombre: "todo", origen: "pedido" },
+    ]);
     expect(tablero.columnas.flatMap((c) => c.tarjetas).map((t) => t.id_del_deal)).toEqual([dealId]);
+    // Falla si el dueño de otro closer se declara «pedido» cuando el alcance del closer lo reemplaza por sus propios deals.
+    const ajeno = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: otroCloserId }));
+    expect(ajeno.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "dueno", id: otroCloserId, origen: "acotado_al_alcance" }));
     expect(tableroDeDealsMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|ownerUserId|leadQuality|leadValue|enlaceLead)"\s*:/);
   });

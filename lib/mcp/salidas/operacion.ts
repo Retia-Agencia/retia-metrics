@@ -8,6 +8,7 @@ import type { LineaDeDealVisible } from "@/lib/queries/lineas-de-deal";
 import type { FiltrosKanban, TableroKanban, TarjetaDeal } from "@/lib/queries/kanban";
 import type { FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { parametroDeCohortes } from "@/lib/queries/cohorte-del-hub";
+import { salidaDeFiltrosAplicados } from "./filtros-aplicados";
 import type { bandejaParaActor } from "@/lib/queries/operacion";
 import type { FilaLead } from "@/lib/queries/leads";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
@@ -36,6 +37,7 @@ export const salidaDeBuscarLeads = z.object({
   total: z.number().int().describe("Cantidad total de personas que cumplen la búsqueda y los filtros."),
   pagina: z.number().int().describe("Número de la página devuelta."),
   hay_otra_pagina: z.boolean().describe("Indica si se puede pedir la página siguiente."),
+  filtros_aplicados: salidaDeFiltrosAplicados("Filtros que recortan el total: búsqueda, deal, calidad, abandono, duplicado y la fecha con su periodo."),
   filas: z.array(fila).describe("Personas incluidas en esta página."),
 }).strict();
 
@@ -277,7 +279,7 @@ export const salidaDeTablero = z.object({ programa,
   pagina: z.number().int().describe("Página devuelta."),
   hay_otra_pagina: z.boolean().describe("Indica si quedan tarjetas en otra página."),
   filtros: z.object({ busqueda: z.string().optional().describe("Texto de búsqueda aplicado."), dueno: z.string().nullable().optional().describe("Dueño aplicado."), cohorte: z.string().nullable().optional().describe("Cohorte aplicada."), canal: z.string().nullable().optional().describe("Canal aplicado."), antiguedad_minima: z.number().nullable().optional().describe("Antigüedad mínima aplicada."), calidad: z.string().nullable().optional().describe("Calidad aplicada."), valor: z.string().nullable().optional().describe("Valor aplicado."), vista: z.string().describe("Vista del tablero."), orden: z.object({ campo: z.string().describe("Campo de orden."), sentido: z.string().describe("Sentido de orden.") }).strict().describe("Orden aplicado.") }).strict().describe("Filtros resueltos del tablero."),
-  filtros_aplicados: z.array(z.object({ campo: z.string().describe("Filtro aplicado."), id: z.string().nullable().describe("Identificador resuelto, cuando aplica."), nombre: z.string().describe("Valor legible resuelto."), origen: z.enum(["pedido", "por_defecto"]).describe("Origen del filtro."), como_quitarlo: z.string().optional().describe("Instrucción para quitar un valor predeterminado.") }).strict().describe("Filtro resuelto.")).describe("Filtros resueltos, incluidos los predeterminados."),
+  filtros_aplicados: salidaDeFiltrosAplicados("Filtros resueltos que recortan el tablero, incluidos los predeterminados y los acotados al alcance del rol."),
   tablero: z.object({ columnas: z.array(z.object({ clave: z.string().describe("Clave estable de la columna."), nombre: z.string().describe("Nombre de negocio de la columna."), tarjetas: z.array(tarjeta).describe("Tarjetas de la columna."), potencial: dinero.describe("Potencial total en USD."), recaudado: dinero.nullable().describe("Recaudado total de la columna en USD, o null si no aplica.") }).strict()).describe("Columnas del tablero."), total: z.number().int().describe("Cantidad total de deals visibles.") }).strict().describe("Tablero de deals."),
 }).strict();
 
@@ -333,12 +335,14 @@ export function aSalidaDeBuscarLeads(
   pagina: number,
   hayOtraPagina: boolean,
   enlaceDePersona: (id: string) => string,
+  filtrosAplicados: FiltroAplicado[],
 ) {
   return {
     programa: programaVisible,
     total: resultado.total,
     pagina,
     hay_otra_pagina: hayOtraPagina,
+    filtros_aplicados: filtrosAplicados,
     filas: resultado.filas.map((fila) => ({
       id_de_la_persona: fila.id,
       nombre: fila.nombre,

@@ -6,6 +6,7 @@ import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeTab } from "@/lib/mcp/enlaces";
 import { conAlias } from "@/lib/mcp/vocabulario";
+import { filtroDeFechaAplicado, filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
 import { aSalidaDeBandeja, aSalidaDeBuscarLeads, paginarSalidaDeBandeja, SECCIONES_DE_BANDEJA, FILAS_DE_VISTA_GENERAL_DE_BANDEJA, aSalidaDeFichaDeDeal, aSalidaDeFichaDeLead, aSalidaDeTablero, salidaDeBandeja, salidaDeBuscar, salidaDeBuscarLeads, salidaDeFichaDeDeal, salidaDeFichaDeLead, salidaDeTablero } from "@/lib/mcp/salidas/operacion";
 import { camposDeFiltrosDeLeads, filtrosDeLeads } from "@/lib/queries/filtros-de-leads";
 import { alertasDelDeal } from "@/lib/queries/ficha-deal";
@@ -117,7 +118,7 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar> = {
     const { filtro, filtroDeFecha } = filtrosDeLeads(entrada, entrada.pagina - 1);
     const resultado = await leadsDelPrograma(contexto.db, visible.id, { ...filtro, porPagina: entrada.tamano_de_pagina });
     const { haySiguiente } = cortarPagina(entrada.pagina, entrada.tamano_de_pagina, resultado.total);
-    const estructurado = aSalidaDeBuscarLeads(resultado, { nombre: visible.nombre, slug: visible.slug }, entrada.pagina, haySiguiente, (id) => enlaceDeLead(visible.slug, id));
+    const estructurado = aSalidaDeBuscarLeads(resultado, { nombre: visible.nombre, slug: visible.slug }, entrada.pagina, haySiguiente, (id) => enlaceDeLead(visible.slug, id), filtrosAplicadosDe(entrada, filtroDeFechaAplicado(filtroDeFecha, entrada.fecha)));
     return {
       texto: [
         `${num(resultado.total)} leads encontrados.`,
@@ -235,7 +236,10 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
     if (entrada.dueno) {
       const filtro = await resolverDueno(contexto.db, visible.id, visible.nombre, entrada.dueno);
       parametros.closer = filtro.id ?? undefined;
-      filtrosAplicados.push(filtro);
+      // El alcance del rol manda: el dueño de otra persona no amplía lo que un closer ve.
+      filtrosAplicados.push(alcance.tipo === "dueno" && filtro.id !== alcance.userId
+        ? { ...filtro, origen: "acotado_al_alcance", como_quitarlo: "Tu rol solo ve tus propios deals: el tablero muestra los tuyos, no los de esa persona." }
+        : filtro);
     }
     if (entrada.cohorte) {
       const filtro = await resolverCohorte(contexto.db, visible.id, visible.nombre, entrada.cohorte);
@@ -266,7 +270,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero> = {
     const { haySiguiente } = cortarPagina(entrada.pagina, entrada.tamano_de_pagina, resultado.total);
     const ciclos = [...new Set(resultado.tablero.columnas.flatMap((columna) => columna.tarjetas.flatMap((tarjeta) => tarjeta.cohortId ? [tarjeta.cohortId] : [])))];
     const { cohortes } = await nombresDeUsuariosYCohortes(contexto.db, [], ciclos);
-    const base = aSalidaDeTablero(resultado.tablero, filtros, filtrosAplicados, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, cohortes, entrada.detalle);
+    const base = aSalidaDeTablero(resultado.tablero, filtros, filtrosAplicadosDe(entrada, [...filtrosAplicados, ...filtroDeFechaAplicado(filtros.fecha, entrada.fecha)]), { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, cohortes, entrada.detalle);
     base.tablero.total = resultado.total;
     if (entrada.campos) {
       const permitidos = new Set(entrada.campos);

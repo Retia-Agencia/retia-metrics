@@ -23,6 +23,7 @@ import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./
 import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
 import { nombreCorto, nombreLargo, TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
 import { aSalidaDeResumen, salidaDeResumen } from "@/lib/mcp/salidas/resumen";
+import { filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
 import { salidaDeConsultaDeMetrica } from "@/lib/mcp/salidas/metrica";
 import { textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
 import { diasEntre, sumarDias } from "@/lib/dias-habiles";
@@ -167,11 +168,11 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
     const filtroDeCloser = entrada.closer
       ? await resolverCloserDelHub(contexto.db, programa.id, programa.nombre, entrada.closer, await (await resolverContextoDeVista(entradaBase, contexto.db)).closers(), veTableroDelPrograma(contexto.rol))
       : null;
-    const filtrosAplicados = [
-      { ...filtroDeCohorte, campo: "cohorte" as const },
-      ...(filtroDeCloser ? [{ ...filtroDeCloser, campo: "closer" as const }] : []),
-      ...(filtroDeSku ? [{ ...filtroDeSku, campo: "nombre_del_sku" as const }] : []),
-    ];
+    const filtrosAplicados = filtrosAplicadosDe(entrada, [
+      { ...filtroDeCohorte, campo: "cohorte" },
+      ...(filtroDeCloser ? [{ ...filtroDeCloser, campo: "closer" }] : []),
+      ...(filtroDeSku ? [{ ...filtroDeSku, campo: "nombre_del_sku" }] : []),
+    ], { periodoAparte: true });
     const { vista, elDia, ...extras } = await resumenDelPrograma(contexto.db, {
       programa,
       rol: contexto.rol,
@@ -389,16 +390,16 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
         programa: { nombre: programa.nombre, slug: programa.slug },
         metrica: entrada.metrica,
         periodo: { desde: vista.periodo.a.desde, hasta: vista.periodo.a.hasta },
-        filtros_aplicados: [
+        filtros_aplicados: filtrosAplicadosDe(entrada, [
           {
-            campo: "cohorte" as const, id: filtroDeCohorte.id, nombre: filtroDeCohorte.nombre, origen: filtroDeCohorte.origen,
+            campo: "cohorte", id: filtroDeCohorte.id, nombre: filtroDeCohorte.nombre, origen: filtroDeCohorte.origen,
             ...(filtroDeCohorte.origen === "por_defecto" ? { como_quitarlo: "Pide cohorte con su nombre (por ejemplo C4, o C3, C4 para varias)." } : {}),
           },
-          ...(filtroDeNombreDeSku ? [{ ...filtroDeNombreDeSku, campo: "nombre_del_sku" as const, origen: "pedido" as const }] : []),
-          ...(filtroDeSku ? [{ ...filtroDeSku, campo: "sku" as const, origen: "pedido" as const }] : []),
+          ...(filtroDeNombreDeSku ? [{ ...filtroDeNombreDeSku, campo: "nombre_del_sku", origen: "pedido" as const }] : []),
+          ...(filtroDeSku ? [{ ...filtroDeSku, campo: "sku", origen: "pedido" as const }] : []),
           ...(vista.closerAplicado ? [vista.closerAplicado] : []),
           ...filtrosDeOrigen,
-        ],
+        ], { periodoAparte: true }),
         resumen: {
           disponible: lista.disponible,
           total: lista.subtotal.cantidad,

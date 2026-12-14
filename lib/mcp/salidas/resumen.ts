@@ -9,6 +9,7 @@ import type { DesglosePorSku } from "@/lib/metas/desglose-por-sku";
 import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import type { CifrasDelDia, CoberturaDeTasa } from "@/lib/hub/cifras-de-comercial";
 import { campoDeMetrica, campoDeTasa, campoPorMoneda, descripcionDeMetrica } from "./campos";
+import { salidaDeFiltrosAplicados } from "./filtros-aplicados";
 import { NOMBRE_DE_TIPO_DE_CIERRE, type TipoDeCierre } from "@/lib/deals/tipo-de-cita";
 import type { ConteosPorTipoDeCierre, ConteosPorTipoDeCita } from "@/lib/queries/tipo-de-cita";
 
@@ -41,13 +42,7 @@ export const salidaDeResumen = z.object({
   programa,
   enlace: z.string().url().describe("Enlace al Hub del programa para verificar las cifras."),
   periodo,
-  filtros_aplicados: z.array(z.object({
-    campo: z.enum(["cohorte", "closer", "nombre_del_sku"]).describe("Filtro aplicado: cohorte, closer o nombre del SKU."),
-    id: z.string().nullable().describe("Id de la cohorte (null = todas), id del closer o nombre del SKU."),
-    nombre: z.string().describe("Valor del filtro tal como se aplicó."),
-    origen: z.enum(["pedido", "por_defecto"]).describe("Si lo pidió quien consulta o es el valor por defecto (solo la cohorte: todas)."),
-    como_quitarlo: z.string().optional().describe("Cómo cambiar un valor por defecto."),
-  }).strict()).describe("Filtros de la barra del Hub aplicados a todas las cifras, incluida la cohorte por defecto."),
+  filtros_aplicados: salidaDeFiltrosAplicados("Filtros de la barra del Hub aplicados a todas las cifras, incluida la cohorte por defecto."),
   cifras: z.object({
     ventas: campoDeMetrica("ventas", { unidad: "cupos", monedas: [] }),
     skus_vendidos: campoDeMetrica("skus_vendidos", { unidad: "cupos", monedas: [] }),
