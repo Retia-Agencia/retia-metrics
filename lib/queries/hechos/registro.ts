@@ -14,6 +14,9 @@ import type { Db } from "@/lib/db/tipos";
 import type { ConsultaAgrupada, ConsultaDeLista, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
 import { FILTROS_DE_SKU } from "@/lib/queries/filtros-de-sku";
 import { VALORES_DE_TIPO_DE_CITA } from "@/lib/queries/hechos/cita";
+import { AREAS, NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
+import { ETAPAS, NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
+import { MONEDAS_GUARDADAS } from "@/lib/monedas";
 
 export type HechoConsultable = "envio" | "agenda" | "cita" | "venta" | "abono" | "gasto";
 
@@ -36,11 +39,22 @@ const dimensionesVenta = [...listaExacta<DimensionVenta>()(["dia", "semana", "me
 const dimensionesAbono = [...listaExacta<DimensionAbono>()(["dia", "semana", "mes", "moneda", "plataforma", "registrado_por", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
 const dimensionesGasto = listaExacta<DimensionGasto>()(["dia", "semana", "mes", "moneda", "objeto_de_pauta", "cuenta_meta"] as const);
 
+type ValorDeDimension = { valor: string; etiqueta: string };
+
+const SI_NO: ValorDeDimension[] = [{ valor: "si", etiqueta: "Sí" }, { valor: "no", etiqueta: "No" }];
+const AREAS_DE_ORIGEN: ValorDeDimension[] = AREAS.map((area) => ({ valor: area, etiqueta: NOMBRE_DE_AREA[area] }));
+// Un deal sin envío de origen no tiene UTM que clasificar: las vistas de agenda, cita y venta lo dicen con este valor.
+const AREAS_CON_DEAL_SIN_ENVIO: ValorDeDimension[] = [...AREAS_DE_ORIGEN, { valor: "sin_envio_origen", etiqueta: "Sin envío de origen" }];
+const ETAPAS_DEL_DEAL: ValorDeDimension[] = ETAPAS.map((etapa) => ({ valor: etapa, etiqueta: NOMBRE_DE_ETAPA[etapa] }));
+const HORAS_DEL_DIA: ValorDeDimension[] = Array.from({ length: 24 }, (_, hora) => String(hora).padStart(2, "0")).map((hora) => ({ valor: hora, etiqueta: `${hora}:00` }));
+const MONEDAS_DEL_DINERO: ValorDeDimension[] = MONEDAS_GUARDADAS.map((moneda) => ({ valor: moneda, etiqueta: moneda }));
+
 interface DefinicionDeHecho {
   dimensiones: readonly string[];
   medidas: readonly string[];
   camposDeLista: readonly string[];
-  valoresDeDimensiones?: Readonly<Record<string, ReadonlyArray<{ valor: string; etiqueta: string }>>>;
+  /** Las dimensiones de enum cerrado y sus valores en el código: un valor pedido fuera de ellos falla con la lista, nunca filtra a cero. */
+  valoresDeDimensiones?: Readonly<Record<string, ReadonlyArray<ValorDeDimension>>>;
   modulo: {
     listar(db: Db, opciones: ConsultaDeLista<string, string>): Promise<ListaPaginada<Record<string, unknown>>>;
     agrupar(db: Db, opciones: ConsultaAgrupada<string, string>): Promise<Record<string, unknown>[]>;
@@ -54,18 +68,48 @@ type DefinicionFuente = Omit<DefinicionDeHecho, "modulo"> & {
 };
 
 const definiciones = {
-  envio: { dimensiones: dimensionesEnvio, medidas: ["envios"] as const satisfies readonly MedidaEnvio[], camposDeLista: ["id_del_envio", ...dimensionesEnvio], modulo: envioConsultable },
-  agenda: { dimensiones: dimensionesAgenda, medidas: ["agendas"] as const satisfies readonly MedidaAgenda[], camposDeLista: ["id_de_la_llamada", "id_del_deal", "hora_minuto", ...dimensionesAgenda], modulo: agenda },
+  envio: {
+    dimensiones: dimensionesEnvio,
+    medidas: ["envios"] as const satisfies readonly MedidaEnvio[],
+    camposDeLista: ["id_del_envio", ...dimensionesEnvio],
+    valoresDeDimensiones: { tipo: [{ valor: "completo", etiqueta: "Completo" }, { valor: "parcial", etiqueta: "Parcial" }], area: AREAS_DE_ORIGEN },
+    modulo: envioConsultable,
+  },
+  agenda: {
+    dimensiones: dimensionesAgenda,
+    medidas: ["agendas"] as const satisfies readonly MedidaAgenda[],
+    camposDeLista: ["id_de_la_llamada", "id_del_deal", "hora_minuto", ...dimensionesAgenda],
+    valoresDeDimensiones: { area: AREAS_CON_DEAL_SIN_ENVIO, hora: HORAS_DEL_DIA, tiene_envio: SI_NO, etapa: ETAPAS_DEL_DEAL },
+    modulo: agenda,
+  },
   cita: {
     dimensiones: dimensionesCita,
     medidas: ["citas", "shows"] as const satisfies readonly MedidaCita[],
     camposDeLista: ["id_de_la_llamada", "id_del_deal", ...dimensionesCita],
-    valoresDeDimensiones: { tipo: VALORES_DE_TIPO_DE_CITA },
+    valoresDeDimensiones: { tipo: VALORES_DE_TIPO_DE_CITA, area: AREAS_CON_DEAL_SIN_ENVIO, ocurrio: SI_NO, etapa: ETAPAS_DEL_DEAL },
     modulo: cita,
   },
-  venta: { dimensiones: dimensionesVenta, medidas: ["ventas"] as const satisfies readonly MedidaVenta[], camposDeLista: ["id_del_deal", ...dimensionesVenta], modulo: venta },
-  abono: { dimensiones: dimensionesAbono, medidas: ["abonos", "monto"] as const satisfies readonly MedidaAbono[], camposDeLista: ["id_del_abono", "id_del_deal", "monto", ...dimensionesAbono], modulo: abono },
-  gasto: { dimensiones: dimensionesGasto, medidas: ["monto"] as const satisfies readonly MedidaGasto[], camposDeLista: ["monto", ...dimensionesGasto], modulo: gasto },
+  venta: {
+    dimensiones: dimensionesVenta,
+    medidas: ["ventas"] as const satisfies readonly MedidaVenta[],
+    camposDeLista: ["id_del_deal", ...dimensionesVenta],
+    valoresDeDimensiones: { area: AREAS_CON_DEAL_SIN_ENVIO },
+    modulo: venta,
+  },
+  abono: {
+    dimensiones: dimensionesAbono,
+    medidas: ["abonos", "monto"] as const satisfies readonly MedidaAbono[],
+    camposDeLista: ["id_del_abono", "id_del_deal", "monto", ...dimensionesAbono],
+    valoresDeDimensiones: { moneda: MONEDAS_DEL_DINERO },
+    modulo: abono,
+  },
+  gasto: {
+    dimensiones: dimensionesGasto,
+    medidas: ["monto"] as const satisfies readonly MedidaGasto[],
+    camposDeLista: ["monto", ...dimensionesGasto],
+    valoresDeDimensiones: { moneda: MONEDAS_DEL_DINERO },
+    modulo: gasto,
+  },
 } as const satisfies Record<HechoConsultable, DefinicionFuente>;
 
 type DimensionConsultable = typeof definiciones[keyof typeof definiciones]["dimensiones"][number];

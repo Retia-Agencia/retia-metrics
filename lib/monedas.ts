@@ -16,3 +16,6 @@
  * sabiendo escribir. Filas viejas en COP siguen legibles: la columna es texto.
  */
 export const MONEDAS = ["USD"] as const;
+
+/** Las que acepta el check de la base en abonos y gasto: filas viejas en COP siguen legibles aunque ya no se creen. */
+export const MONEDAS_GUARDADAS = ["COP", "USD"] as const;

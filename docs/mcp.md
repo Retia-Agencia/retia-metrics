@@ -115,8 +115,14 @@ Lo que sorprende al mantenerlas:
   (las opciones de sus selectores), canal, fuente, medio y campaña en `consultar_metrica`, y las dimensiones de valor abierto de
   `consultar_hechos` (`DIMENSIONES_DE_VALOR_ABIERTO`, buscadas en toda la historia del programa). Todo pasa por
   `resolverCatalogo` en `lib/queries/resolver-filtros.ts`: acepta id, nombre exacto sin tildes o una parte única del nombre.
-- **`consultar_metrica` acepta el closer por nombre** (entre los responsables de esa métrica y periodo) o por el código de su
-  desglose; el código es el que viaja en el enlace de la lista del Hub.
+  `plataforma`, `objeto_de_pauta` y `cuenta_meta` se piden por su nombre (el id también) y el error ofrece nombres, no uuids.
+  Las dimensiones de enum cerrado de `consultar_hechos` (`area`, `tipo`, `etapa`, `hora`, `tiene_envio`, `ocurrio`, `moneda`) se
+  validan contra `valoresDeDimensiones` de `lib/queries/hechos/registro.ts`, la lista del código y no los datos: una etapa válida
+  sin filas responde 0 y una que no existe falla con la lista. `registrado_por` pasa por la misma resolución que `dueno`.
+- **`consultar_metrica` acepta el closer por nombre** (entre las opciones del selector de closer del Hub para ese periodo, como
+  `resumen_del_hub`: un closer sin filas responde 0, no «no existe») o por el código de su desglose; el código es el que viaja en el
+  enlace de la lista del Hub. `filtros_aplicados` dice a qué se resolvió el closer y cada filtro de origen, también una coincidencia
+  parcial («car» → el closer completo).
 - **Un deal que la persona no abre responde igual que uno que no existe**, también en `horas_disponibles`, antes de leer Calendly
   (`exigirDealQueAbre`). Una página pasada del final en `contenido_de_media` vuelve vacía con la última página, no la 1.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por

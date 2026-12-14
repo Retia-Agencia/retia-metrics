@@ -290,6 +290,14 @@ describe("umbrales de silencio (ticket 107)", () => {
     expect(editada.umbralMuertaHoras).toBe(72);
   });
 
+  // Atrapa: la URL pública pasaba con usuario y clave (`https://typeform.com@otro.com`) y se pintaba como enlace de confianza.
+  it("la URL pública pide https sin credenciales", async () => {
+    await expect(crearFuente(db, actorGerente(), { ...entradaBase(), urlPublica: "https://typeform.com@otro.com/x" })).rejects.toMatchObject({ status: 400 });
+    await expect(crearFuente(db, actorGerente(), { ...entradaBase(), urlPublica: "http://form.typeform.com/to/x" })).rejects.toMatchObject({ status: 400 });
+    const f = await crearFuente(db, actorGerente(), { ...entradaBase(), urlPublica: "https://form.typeform.com/to/x" });
+    expect(f.urlPublica).toBe("https://form.typeform.com/to/x");
+  });
+
   it("muerta antes que sin respuestas se rechaza con 400, sin tocar la fila", async () => {
     const f = await crearFuente(db, actorGerente(), entradaBase());
     await expect(

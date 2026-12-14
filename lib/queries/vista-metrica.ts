@@ -1,6 +1,6 @@
 import { listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte } from "@/lib/queries/filtros-de-lista";
 import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
-import { resolverCatalogo } from "@/lib/queries/resolver-filtros";
+import { resolverCloserDelHub, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { createHash } from "node:crypto";
 import { parsearPeriodoUrl, resolverPeriodo, type PeriodoResuelto } from "@/lib/periodo";
@@ -27,7 +27,7 @@ import {
 } from "@/lib/queries/embudo-con-filas";
 import { PASOS_DE_CONVERSION } from "@/lib/queries/embudo-etapas";
 import { grupoDeCitas, miembrosDe, pendientesDe } from "@/lib/queries/tasas-del-grupo";
-import { cajaConMonedaDelPrograma } from "@/lib/queries/dashboard";
+import { cajaConMonedaDelPrograma, closersConCuenta } from "@/lib/queries/dashboard";
 import { db as dbDeLaApp } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -458,8 +458,10 @@ export interface EntradaDeLista {
   busqueda: Record<string, unknown>;
   hoy: string;
   codigoCloser?: string;
-  /** El closer por su nombre, entre los responsables de la métrica (el MCP); uno que no está falla con las opciones. */
+  /** El closer por su nombre, entre las opciones del selector del Hub para el periodo (el MCP); uno que no está falla con ellas. */
   nombreDeCloser?: string;
+  /** El programa que nombran los errores de filtro (el MCP). */
+  nombreDelPrograma?: string;
   moneda?: string;
   cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
@@ -517,25 +519,31 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
     ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programId), entrada.busqueda.corte, entrada.busqueda.corte_id) : null;
   const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, ...(soloCupo ? { soloCupo } : {}), origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date() };
   let claveCloser: string | null = null;
+  let closerAplicado: FiltroAplicado | null = null;
   if (entrada.nombreDeCloser) {
-    const [sinFiltro] = await resumenDeMetrica(metrica, filtros, db);
-    const responsables = [...new Map(sinFiltro.grupos.map((g) => [g.claveCloser, { id: g.claveCloser, nombre: g.closer ?? "Sin closer" }])).values()];
-    claveCloser = resolverCatalogo(entrada.nombreDeCloser, responsables, "closer", "esta métrica y periodo", "closer").id;
+    // Como `resumen_del_hub`: un closer del selector sin filas en el periodo responde 0, no «no existe».
+    closerAplicado = await resolverCloserDelHub(db, programId, entrada.nombreDelPrograma ?? "este programa", entrada.nombreDeCloser, await closersConCuenta({ programId, rango: periodo.a }, db));
+    claveCloser = closerAplicado.id;
   } else if (codigoCloser) {
     const [sinFiltro] = await resumenDeMetrica(metrica, filtros, db);
-    claveCloser = sinFiltro.grupos.map((g) => g.claveCloser).find((c) => codigoDeCloser(c) === codigoCloser) ?? null;
+    const delGrupo = sinFiltro.grupos.find((g) => codigoDeCloser(g.claveCloser) === codigoCloser);
+    claveCloser = delGrupo?.claveCloser ?? null;
+    let nombre = delGrupo?.closer ?? null;
     // El comparativo junta bajo el `users.id` las filas históricas sin FK que traen el texto de
     // esa cuenta (ticket 188); si TODAS sus filas son así, la clave no aparece en los grupos de la
     // lista y se busca entre las cuentas. Filtrar por una cuenta nunca trae filas de otro programa.
     if (claveCloser === null) {
-      const cuentas = await db.select({ id: users.id }).from(users);
-      claveCloser = cuentas.map((u) => u.id).find((id) => codigoDeCloser(id) === codigoCloser) ?? null;
+      const cuentas = await db.select({ id: users.id, nombre: users.nombre }).from(users);
+      const cuenta = cuentas.find((u) => codigoDeCloser(u.id) === codigoCloser);
+      claveCloser = cuenta?.id ?? null;
+      nombre = cuenta?.nombre ?? null;
     }
     // Un código desconocido nunca ensancha el alcance al programa entero.
     if (claveCloser === null) return null;
+    closerAplicado = { campo: "closer", id: claveCloser, nombre: nombre ?? "Sin nombre", origen: "pedido" };
   }
   const [lista] = await listaDeMetrica(metrica, { ...filtros, claveCloser }, pagina, db);
-  return { lista, periodo, claveCloser, soloCupo };
+  return { lista, periodo, claveCloser, closerAplicado, soloCupo };
 }
 
 function esDetalleDeCifra(valor: unknown): valor is DetalleDeCifra {

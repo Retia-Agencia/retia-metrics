@@ -246,6 +246,32 @@ describe("embudoDelFormulario", () => {
     expect(listaDespues.filas.map((fila) => fila.dealId)).toEqual([vigenteTrasAnulado.id]);
   });
 
+  // Atrapa: No agendaron ignoraba el filtro de closer y devolvía el total del programa (554, revisión de #319).
+  it("No agendaron con un closer trae solo los deals de ese closer", async () => {
+    const [ana, beto] = await db.insert(users).values([
+      { email: "ana@prueba.test", rol: "closer", closerId: "Ana" },
+      { email: "beto@prueba.test", rol: "closer", closerId: "Beto" },
+    ]).returning();
+    const [otroLead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "b@c.co", nombre: "B" }).returning();
+    const [deDeAna, deDeBeto] = await db.insert(deals).values([
+      { programId, leadId, ownerUserId: ana.id, etapa: "calificado" },
+      { programId, leadId: otroLead.id, ownerUserId: beto.id, etapa: "calificado" },
+    ]).returning();
+    await db.insert(submissions).values([
+      envio("de-ana", "2026-09-10T15:00:00Z", { leadQuality: "High" }),
+      { ...envio("de-beto", "2026-09-10T16:00:00Z", { leadQuality: "High" }), leadId: otroLead.id },
+    ]);
+
+    const ids = async (claveCloser?: string) => {
+      const [lista] = await listaDeMetrica("no_agendaron", { programId, rango: RANGO, hoy: "2026-09-30", ...(claveCloser ? { claveCloser } : {}) }, 1, db);
+      return lista.filas.map((fila) => fila.dealId).sort();
+    };
+    expect(await ids()).toEqual([deDeAna.id, deDeBeto.id].sort());
+    expect(await ids(ana.id)).toEqual([deDeAna.id]);
+    expect(await ids(beto.id)).toEqual([deDeBeto.id]);
+    expect(await ids("00000000-0000-4000-8000-000000000000")).toEqual([]);
+  });
+
   it("No agendaron cuenta personas y muestra el deal abierto, en cualquier orden de inserción", async () => {
     const [closer] = await db.insert(users).values({ email: "closer@prueba.test", rol: "closer", closerId: "Ana" }).returning();
     const [soloPerdido] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "p@c.co", nombre: "P" }).returning();

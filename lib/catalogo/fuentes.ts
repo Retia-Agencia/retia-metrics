@@ -5,6 +5,7 @@ import { changeLog, programs, sobresCrudos, sources, submissions } from "@/lib/d
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
+import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
 import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 import { probarMapeoDeFuente, type ResultadoPrueba } from "@/lib/sheets/probar-fuente";
@@ -63,15 +64,10 @@ const TIPOS_HOJA = ["google_sheet", "upload"] as const;
  * aqui porque es la fuente de verdad de esa decision. No necesita migracion:
  * `mapeo_columnas` ya es jsonb.
  */
-/** La URL publica de un formulario (ADR 0068): https, o vacia para quitarla. */
+/** La URL publica de un formulario (ADR 0068): https sin credenciales, o vacia para quitarla. */
 const esquemaUrlPublica = z.preprocess(
   (v) => (typeof v === "string" && v.trim() === "" ? null : v),
-  z
-    .string()
-    .trim()
-    .url("La URL del formulario no es válida.")
-    .refine((v) => v.startsWith("https://"), "La URL del formulario tiene que empezar con https://.")
-    .nullable(),
+  esquemaUrlHttps("La URL del formulario no es válida.").nullable(),
 );
 
 const esquemaMapeo: z.ZodType<MapeoColumnas> = z.record(

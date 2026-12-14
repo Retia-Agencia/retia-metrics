@@ -55,3 +55,12 @@ Cerrado en `554b-fechas-del-mcp` (hallazgos 2 a 6): `busquedaDePeriodoMcp` (`lib
   En producción (13-dic) casi ninguno está fuera de http/https y ninguno es `http:`.
 - **8.** Descartado: el ticket 058 decidió no exigir el dominio de Grain, y producción lo confirma (cerca de la mitad de los links de
   grabación son de Fathom, Granola o Google Docs). Se exige https, no el dominio.
+
+## Cerrado en la revisión de #319 y #318
+- **Filtros (#319):** `no_agendaron` filtra por closer; el closer por nombre se resuelve como `resumen_del_hub` (un closer del
+  programa sin filas responde 0); `registrado_por` por nombre; los enums cerrados de `consultar_hechos` se validan contra la
+  lista del código; `plataforma`, `objeto_de_pauta` y `cuenta_meta` se piden por nombre; `filtros_aplicados` dice a qué se resolvió
+  una coincidencia parcial; `cartera_vencida` y `students` arman la cohorte con `cohorteParaStudents`.
+- **Enlaces (#318):** la URL pública de una fuente usa `esquemaUrlHttps`; los CSV de Pauta neutralizan fórmulas con `celdaCsv`.
+
+Cerrado en #<n>.

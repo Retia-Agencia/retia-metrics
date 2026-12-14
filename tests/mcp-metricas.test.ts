@@ -253,10 +253,28 @@ describe("herramientas MCP de métricas", () => {
     });
     const total = (salida: { estructurado: unknown }) => (salida.estructurado as { resumen: { total: number } }).resumen.total;
     expect(total(await pedir("cierres", { closer: "ana" }))).toBe(total(await pedir("cierres", {})));
+    // Un closer del programa sin filas en el periodo responde 0 (como resumen_del_hub), no «no existe»; y el filtro sí recorta.
+    const [beto] = await db.insert(users).values({ email: "beto-metricas@retia.test", rol: "closer", closerId: "Beto" }).returning();
+    const [leadDeBeto] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "beto@retia.test" }).returning();
+    await db.insert(deals).values({ programId: programaA, leadId: leadDeBeto.id, ownerUserId: beto.id, etapa: "calificado" });
+    expect(total(await pedir("cierres", { closer: "beto" }))).toBe(0);
+    expect(total(await pedir("cierres", { closer: "ana" }))).toBe(1);
     await expect(pedir("cierres", { closer: "Nadie" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
     await expect(pedir("registros", { canal: "no-existe" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
     // Una métrica sin closer devolvía una lista vacía con «—» en vez de decir que el filtro no aplica.
     await expect(pedir("registros", { closer: "ana" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("no se atribuye a un closer") });
+  });
+
+  // Atrapa: una coincidencia parcial (closer «an» → Ana, fuente «face» → facebook) se aplicaba sin decir a qué se resolvió (554, revisión de #319).
+  it("consultar_metrica nombra en filtros_aplicados a qué se resolvió un closer o un origen parcial", async () => {
+    const pedir = (metrica: "cierres" | "registros", filtro: object) => ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
+      programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, ...filtro,
+    });
+    const porCloser = (await pedir("cierres", { closer: "an" })).estructurado;
+    expect(porCloser.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "closer", id: closerId, nombre: "Ana", origen: "pedido" }));
+    const porFuente = (await pedir("registros", { source: "face" })).estructurado;
+    expect(porFuente.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "source", id: "facebook", nombre: "facebook", origen: "pedido" }));
+    expect(consultarMetricaMcp.salida.safeParse(porCloser).success && consultarMetricaMcp.salida.safeParse(porFuente).success).toBe(true);
   });
 
   // Atrapa: el MCP no podía filtrar por cohorte; respondía todas sin decirlo, mientras el Hub filtraba (512).
