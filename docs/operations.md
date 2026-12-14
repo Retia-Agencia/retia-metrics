@@ -299,8 +299,9 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
   (`preparar_accion` → `confirmar_cambio`). La lista de herramientas por rol está en `docs/mcp.md` §3. Cada herramienta
   responde lo que la pantalla correspondiente le mostraría a esa persona: mismo rol, mismo alcance de programas, mismas
   cifras. Cada persona entra con Google y la IA recibe únicamente lo que ese rol ya ve y cambia. El scope de escritura
-  se concede a quien tiene al menos una acción (`escribeEnMcp`, 386). Guía para los equipos, una pestaña por rol:
-  https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc
+  se concede a quien tiene al menos una acción (`escribeEnMcp`, 386). Onboarding: cada persona adjunta su guía de
+  `docs/manuales/claude-<rol>.md` a un chat nuevo de Claude, que la conecta y la entrena con sus datos. Guía de
+  consulta anterior, una pestaña por rol: https://claude.ai/artifact/GAvva9cxXTMrAsPGFqm5Jc
 - **Tras cambiar la salida de una herramienta:** solo cambiarle el tipo a un campo obliga a desconectar y volver a conectar; lo
   demás no rompe a los clientes ya conectados (`docs/mcp.md` §5).
 - **Claude Team/Enterprise:** el Owner entra a **Organization settings › Connectors › Add custom connector**, usa

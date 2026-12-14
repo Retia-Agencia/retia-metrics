@@ -61,6 +61,7 @@ por cada tools/call:
 | `lib/queries/*` | Las consultas y reglas que las pantallas **y** las herramientas comparten. El MCP no define ninguna métrica. |
 | `lib/db/schema.ts` (`mcpTokens`, `mcpLlamadas`, `mcpVistasPrevias`, `oauth*`) | Las tablas propias del MCP. |
 | `tests/mcp-*.test.ts`, `tests/oauth-*.test.ts` | Las pruebas, con los guardianes de §6. |
+| `docs/manuales/claude-*.md` | Las guías de inicio por rol que la persona adjunta a Claude. Nombran herramientas por su título: si una cambia de título o de propósito, o un rol gana o pierde una capacidad, su guía se revisa en el mismo PR. |
 
 ## 3. Las herramientas y quién las ve
 
