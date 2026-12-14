@@ -3,6 +3,7 @@ import { veEquipoComercial } from "@/lib/auth/roles";
 import { FILAS_DE_TABLA, NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/columnas";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
 import type { Herramienta } from "./tipos";
+import { negacionDeAccion } from "./acciones";
 import { ACCIONES, accionPorClave } from "@/lib/mcp/acciones";
 import { loteEnPalabras } from "@/lib/mcp/lotes";
 import { COBERTURA_MCP, comoLoPide, listasAbiertas, type PedidoDeConcepto } from "@/lib/mcp/cobertura";
@@ -115,8 +116,6 @@ function tablaParaLaIa(tabla: NonNullable<ReturnType<typeof tablaClasificada>>) 
   };
 }
 
-const NO_DISPONIBLE = "Lo que pediste no está entre lo disponible para ti: pide capacidades sin argumentos para ver el índice.";
-
 function dondeSePide({ herramienta, argumentos, campo, nota }: PedidoDeConcepto): string {
   const con = argumentos.length > 0 ? ` con ${argumentos.map((juego) => JSON.stringify(juego)).join(" y ")}` : "";
   return [...(herramienta ? [`Se pide a ${herramienta}${con}${campo ? `, en ${campo}` : ""}.`] : []), ...(nota ? [nota] : [])].join(" ");
@@ -132,11 +131,15 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
   soloLectura: true,
   async ejecutar(contexto, pedido) {
     // Importación diferida: index registra esta herramienta y una importación estática crearía un ciclo.
-    const { herramientasPara } = await import("./index");
+    const { herramientasPara, negacionDeHerramienta } = await import("./index");
     const unaSola = Boolean(pedido.herramienta || pedido.accion);
     const puntual = unaSola || Boolean(pedido.concepto || pedido.tabla);
     const detalle = pedido.detalle === "esquema" && !unaSola ? "nombre" : pedido.detalle ?? (puntual ? "resumen" : "nombre");
     const permitidasPorRol = herramientasPara(contexto);
+    // Lo que el rol no tiene no vuelve vacío: el error dice por qué y qué sí hay, igual que al llamarlo.
+    if (pedido.herramienta && !permitidasPorRol.some((herramienta) => herramienta.nombre === pedido.herramienta)) {
+      throw negacionDeHerramienta(pedido.herramienta, contexto);
+    }
     const disponibles = permitidasPorRol.filter((herramienta) => puntual
       ? herramienta.nombre === pedido.herramienta
       : !["preparar_accion", "confirmar_cambio"].includes(herramienta.nombre));
@@ -161,6 +164,7 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
       return base;
     });
     const seleccionada = pedido.accion ? accionPorClave(pedido.accion) : undefined;
+    if (pedido.accion && !(contexto.escritura && seleccionada?.puede(contexto))) throw negacionDeAccion(pedido.accion, contexto);
     const permitidas = contexto.escritura
       ? ACCIONES.filter((accion) => accion.puede(contexto) && (puntual ? accion === seleccionada : true))
       : [];
@@ -199,12 +203,8 @@ export const capacidadesMcp: Herramienta<typeof entrada> = {
         "Para ver solo una, con sus argumentos, pide `herramienta` o `accion` con detalle esquema; con detalle resumen llega cuándo usar cada una.",
         "Con `concepto` ves qué mide una métrica y dónde se pide; con `tabla`, qué es cada columna y qué la cambia.",
       ]),
-      ...(pedido.herramienta ? disponibles.length > 0
-        ? disponibles.map((herramienta) => `${herramienta.titulo} (${herramienta.nombre}): ${herramienta.descripcion}`)
-        : [NO_DISPONIBLE] : []),
-      ...(pedido.accion ? permitidas.length > 0
-        ? permitidas.map((accion) => `${accion.titulo} (${accion.clave}): ${accion.cuandoUsarla} ${accion.seDeshace ? "Se puede deshacer." : "No se puede deshacer."} ${loteEnPalabras(accion.lote)}`)
-        : [NO_DISPONIBLE] : []),
+      ...(pedido.herramienta ? disponibles.map((herramienta) => `${herramienta.titulo} (${herramienta.nombre}): ${herramienta.descripcion}`) : []),
+      ...(pedido.accion ? permitidas.map((accion) => `${accion.titulo} (${accion.clave}): ${accion.cuandoUsarla} ${accion.seDeshace ? "Se puede deshacer." : "No se puede deshacer."} ${loteEnPalabras(accion.lote)}`) : []),
       ...(concepto && ruta ? [`${concepto.nombre}: ${concepto.que} ${dondeSePide(ruta)}`] : []),
       ...(tabla ? [resumirTabla(tabla)] : []),
       ...(!puntual && todaviaSoloEnLaApp.length > 0 ? [`${todaviaSoloEnLaApp.length} capacidades todavía solo en la app.`] : []),

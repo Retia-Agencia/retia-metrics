@@ -297,9 +297,14 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones> = {
     let opciones: Record<string, unknown>;
     if (entrada.de === "tablero") {
       const [tablero, activa] = await Promise.all([opcionesDeTablero(contexto.db, visible.id), cohorteActiva(visible.id, contexto.db)]);
-      const { owners, ...resto } = tablero;
-      opciones = { ...resto, ...(veEquipo ? { duenos: owners } : {}), cohorte_activa: activa ? { id: activa.id, codigo: activa.codigo } : null };
+      const { owners, motivos, plataformas, ...resto } = tablero;
+      // Motivos y plataformas son ids de acciones de operación: solo para quien puede prepararlas.
+      const operativas = abreOperacionMcp(contexto) ? { motivos, plataformas } : {};
+      opciones = { ...resto, ...operativas, ...(veEquipo ? { duenos: owners } : {}), cohorte_activa: activa ? { id: activa.id, codigo: activa.codigo } : null };
     } else if (entrada.de === "leads") {
+      if (!buscarLeadsMcp.puede(contexto)) {
+        throw new ErrorDeApp(`Las opciones de leads son los filtros de ${buscarLeadsMcp.nombre}, que tu rol no tiene. Pide de: hechos o de: tablero.`, 403, "opciones_por_rol");
+      }
       opciones = Object.fromEntries(Object.entries(camposDeFiltrosDeLeads).map(([nombre, esquema]) => [nombre, z.toJSONSchema(esquema, { unrepresentable: "any" })]));
     } else {
       const tablero = await opcionesDeTablero(contexto.db, visible.id);

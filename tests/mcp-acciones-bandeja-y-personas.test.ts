@@ -120,17 +120,21 @@ async function nuevaSuelta(programa = programId, host = "a@calendly.co") {
 
 describe("acciones MCP de bandeja, personas y contactos", () => {
   // Falla si una capacidad se pregunta con un rol escrito a mano: el gerente sin operaComoCloser no trabaja leads, y asignar compras es de administración.
+  // También si se ofrece al gerente una acción cuya función de lib/ siempre lo rechaza porque exige trabajaLeads (registrar plata, reclamar, marcar llamadas).
   it("cada rol descubre solo las acciones que su pantalla le permite", async () => {
     const closer = await acciones(tokens.closerA);
     const gerente = await acciones(tokens.gerente);
-    const deLeads = ["crear_persona", "marcar_novedad_vista"];
+    const deLeads = [
+      "crear_persona", "marcar_novedad_vista", "registrar_abono", "cambiar_plataforma_de_abono", "reclamar_deal", "reclamar_todos_por_settear",
+      "completar_agendada", "pegar_grain", "marcar_confirmacion", "corregir_resultado", "marcar_show", "marcar_fallida",
+    ];
     for (const clave of deLeads) {
       expect(closer, clave).toContain(clave);
       expect(gerente, clave).not.toContain(clave);
     }
     expect(closer).not.toContain("asignar_compra");
     expect(gerente).toContain("asignar_compra");
-    for (const clave of ["reclamar_todos_por_settear", "crear_deal", "descartar_llamada_suelta", "crear_deal_desde_suelta", "confirmar_contacto", "separar_contacto"]) {
+    for (const clave of ["crear_deal", "descartar_llamada_suelta", "crear_deal_desde_suelta", "confirmar_contacto", "separar_contacto"]) {
       expect(closer, clave).toContain(clave);
       expect(gerente, clave).toContain(clave);
     }

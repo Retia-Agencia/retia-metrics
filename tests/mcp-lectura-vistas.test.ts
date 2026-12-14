@@ -547,6 +547,17 @@ describe("definiciones_de_metricas", () => {
     expect(dePauta).not.toContain("deal_actividades");
   });
 
+  // Falla si el índice vuelve a ofrecer a un rol métricas que ninguna de sus herramientas responde (customer success no pide ninguna).
+  it("el índice lista solo las métricas que el rol puede pedir", async () => {
+    const metricasDe = async (userId: string, rol: ContextoMcp["rol"]) => {
+      const delRol = { ...contexto(), rol, session: { user: { id: userId, rol, operaComoCloser: false, alcanceLimitado: false } } as Session };
+      const { estructurado } = await ejecutarHerramienta(definicionesDeMetricasMcp, delRol, definicionesDeMetricasMcp.entrada.parse({}));
+      return (estructurado.vistas as Vista[]).flatMap((vista) => vista.metricas_del_hub);
+    };
+    expect((await metricasDe(gerenteId, "gerente")).map((m) => m.clave)).toContain("ventas");
+    expect((await metricasDe(closerId, "customer_success")).map((m) => m.clave)).not.toContain("ventas");
+  });
+
   it("filtra por vista y dice si consultar_datos no está habilitada", async () => {
     const sinLectura = { ...contexto(), conexionDeLectura: null };
     const r = await ejecutarHerramienta(definicionesDeMetricasMcp, sinLectura, definicionesDeMetricasMcp.entrada.parse({ vista: "abonos" }));

@@ -126,7 +126,7 @@ export const consultarHechosMcp: Herramienta<typeof entrada> = {
     const dimensionesPedidas = new Set([...(pedido.agrupar_por ?? []), ...Object.keys(pedido.filtros ?? {}), pedido.orden?.campo, ...(pedido.campos ?? [])].filter(Boolean));
     const veEquipo = veEquipoComercial(contexto.rol);
     if (DIMENSIONES_DEL_EQUIPO_COMERCIAL.some((dimension) => dimensionesPedidas.has(dimension)) && !veEquipo) {
-      throw new ErrorDeApp("Tu rol no ve el trabajo por closer", 403, "dimension_de_equipo");
+      throw new ErrorDeApp(`Tu rol no ve el trabajo por closer. Con ${pedido.hecho} puedes agrupar y filtrar por: ${dimensionesVisibles(definicion.dimensiones, veEquipo).join(", ")}.`, 403, "dimension_de_equipo");
     }
     const { filtros, filtrosDeSku, aplicados, cohortePedida } = await resolverFiltros(contexto, programa, pedido.hecho, pedido.filtros);
     const periodoPedido = await resolverContextoDeVista({

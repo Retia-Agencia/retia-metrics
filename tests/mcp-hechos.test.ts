@@ -209,7 +209,7 @@ describe("consultar_hechos", () => {
       await expect(ejecutarHerramienta(consultarHechosMcp, 
         contexto(paidId, "paid_trafficker"),
         consultarHechosMcp.entrada.parse({ programa: slug, hecho: "abono", ...periodo, campos: [campo] }),
-      )).rejects.toMatchObject({ status: 403, message: "Tu rol no ve el trabajo por closer" });
+      )).rejects.toMatchObject({ status: 403, message: expect.stringContaining("Tu rol no ve el trabajo por closer") });
     }
   });
 
@@ -286,8 +286,8 @@ describe("consultar_hechos", () => {
     expect(consulta.consultas.map((fila) => fila.nombre)).toEqual(["bandeja"]);
     expect(consulta.consultas[0]).toHaveProperty("entrada");
     expect(consulta.acciones).toEqual([]);
-    const accion = await pedir({ accion: "registrar_abono", detalle: "esquema" });
-    expect(accion.acciones.map((fila) => fila.clave)).toEqual(["registrar_abono"]);
+    const accion = await pedir({ accion: "reasignar_deal", detalle: "esquema" });
+    expect(accion.acciones.map((fila) => fila.clave)).toEqual(["reasignar_deal"]);
     expect(accion.acciones[0]).toHaveProperty("argumentos");
     expect(accion.consultas).toEqual([]);
     for (const nombre of ["preparar_accion", "confirmar_cambio"]) {

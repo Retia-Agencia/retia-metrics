@@ -3,7 +3,7 @@ import { programasVisibles } from "@/lib/auth/alcance";
 import { capacidadesDeLectura } from "@/lib/auth/lectura";
 import { operativosEntre } from "@/lib/auth/operacion";
 import { puedeConsultarDatos } from "@/lib/auth/roles";
-import { comoLoPide } from "@/lib/mcp/cobertura";
+import { comoLoPide, comoSePide } from "@/lib/mcp/cobertura";
 import { salidaDeConsultarDatos, salidaDeDefiniciones } from "@/lib/mcp/salidas/datos";
 import { fichaDe, REGISTRO, type AnclaDeFecha, type ClaveRegistrada } from "@/lib/metricas/registro";
 import {
@@ -133,7 +133,10 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones> 
     const vistas = nombres.map((nombre) => {
       const definicion = CATALOGO_DE_VISTAS[nombre];
       const base = { nombre, fila: definicion.fila, cuenta: definicion.cuenta, fecha: definicion.fecha, vigencia: definicion.vigencia };
-      const metricas = metricasDeLaVista(nombre).map((metrica) => ({ ...metrica, pedido: comoLoPide(metrica.clave, quien) }));
+      // Una métrica que se pide por alguna vía, pero no por ninguna del rol, no se ofrece: tampoco la podría pedir.
+      const metricas = metricasDeLaVista(nombre)
+        .map((metrica) => ({ ...metrica, pedido: comoLoPide(metrica.clave, quien) }))
+        .filter((metrica) => metrica.pedido.herramienta !== null || comoSePide(metrica.clave).herramienta === null);
       if (!pedido.vista) {
         return { ...base, metricas_del_hub: metricas.map(({ clave, nombre: rotulo, pedido: { herramienta } }) => ({ clave, nombre: rotulo, consultar_con: herramienta })) };
       }

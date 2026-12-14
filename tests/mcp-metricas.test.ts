@@ -394,10 +394,12 @@ describe("herramientas MCP de métricas", () => {
     })).rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
   });
 
-  it("a quien ve el programa pero no la métrica se le dice que es la métrica, no que el programa no existe", async () => {
-    await expect(ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {
+  // Falla si el rechazo de una métrica deja de decir cuáles abre el rol y, al closer, dónde están sus propias cifras.
+  it("a quien ve el programa pero no la métrica se le dice que es la métrica y cuáles sí abre", async () => {
+    const rechazo = ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {
       programa: "programa-a", metrica: "caja", periodo: "hoy", pagina: 1,
-    })).rejects.toMatchObject({ status: 403, message: "Esa métrica del programa no está disponible para tu rol." });
+    });
+    await expect(rechazo).rejects.toMatchObject({ status: 403, message: expect.stringMatching(/^Esa métrica del programa no está disponible para tu rol\. Con tu rol abres: no_agendaron\. .*mis_cifras/) });
   });
 
   it("paid trafficker no recibe closers, deals ni montos", async () => {

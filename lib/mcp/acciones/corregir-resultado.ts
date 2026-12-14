@@ -12,8 +12,8 @@ import { ensayar } from "./ensayo";
 import { cambioDeResultado, entreComillas, laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { EN_LOTE } from "./tipos";
+import { trabajaLeadsEnMcp } from "./capacidad";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -58,7 +58,7 @@ export const corregirResultadoMcp: AccionMcp<typeof argumentos> = {
     resultado: "no_show",
     motivo: "Se registró por error",
   },
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: trabajaLeadsEnMcp,
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     llamadaId: entrada.llamada_id,

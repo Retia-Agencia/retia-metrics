@@ -27,6 +27,8 @@ import { textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
 import { diasEntre, sumarDias } from "@/lib/dias-habiles";
 import type { HechoConsultable } from "@/lib/queries/hechos/registro";
 import { consultarHechosMcp } from "./hechos";
+import { misCifrasMcp } from "./mis-cifras";
+import { listasQueAbre } from "@/lib/mcp/cobertura";
 import type { CLAVES_DE_SIGUIENTE_PASO } from "@/lib/mcp/salidas/metrica";
 import { resumenDelPrograma } from "@/lib/hub-programa/resumen-del-programa";
 import { NOMBRE_DE_TIPO_DE_CIERRE, type TipoDeCierre } from "@/lib/deals/tipo-de-cita";
@@ -249,7 +251,14 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     const { tieneOrigen, esListaDePauta, esListaDeOrigen } = tipoDeLista(entrada);
     const capacidad = capacidadParaMetrica({ metrica: entrada.metrica, tieneOrigen });
     // El programa ya se validó como visible: decir que no existe mandaba a la persona a revisar el programa, no la métrica.
-    if (!capacidad(contexto.rol)) throw new ErrorDeApp("Esa métrica del programa no está disponible para tu rol.", 403, "metrica_por_rol");
+    if (!capacidad(contexto.rol)) {
+      const abiertas = listasQueAbre({ rol: contexto.rol, herramientas: new Set([consultarMetricaMcp.nombre]) });
+      throw new ErrorDeApp([
+        "Esa métrica del programa no está disponible para tu rol.",
+        abiertas.length > 0 ? `Con tu rol abres: ${abiertas.join(", ")}.` : "Con tu rol no abres ninguna lista.",
+        misCifrasMcp.puede(contexto) ? "Tus propias cifras del periodo están en mis_cifras." : null,
+      ].filter(Boolean).join(" "), 403, "metrica_por_rol");
+    }
     const quien = { esAdmin: esAdministrador(contexto.rol) };
     if (!combinacionDeFiltrosValida(entrada, quien)) throw new ErrorDeApp(porQueNoHayLista(entrada, quien), 404, "lista");
     // Sin atribución a un closer la lista saldría vacía y con «—»: parecería que ese closer no tiene nada.

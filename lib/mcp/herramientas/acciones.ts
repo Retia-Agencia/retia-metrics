@@ -1,4 +1,4 @@
-import { z, ZodError } from "zod";
+import { z } from "zod";
 import { ACCIONES, accionPorClave, CLAVES_DE_ACCION } from "@/lib/mcp/acciones";
 import { TIPOS_DE_CREADO } from "@/lib/mcp/acciones/creados";
 import { avisandoReservaSinRegistrar, ReservaSinRegistrar } from "@/lib/deals/agendar-llamada";
@@ -13,7 +13,8 @@ import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/a
 import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, resultadosPorFila, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
 import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, exigirColumnas, exigirTiempoDePreparacion, exigirLote, filaInvalida, filasDeLaSeleccion, leerColumnasJson, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
-import type { ContextoMcp, Herramienta } from "./tipos";
+import { analizarEntrada, type AnalisisDeEntrada } from "@/lib/mcp/entrada-invalida";
+import { negacionSinEscritura, type ContextoMcp, type Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
 import { cambioDeEtapa, unir } from "@/lib/mcp/acciones/resumen";
 import { TOPE_DE_LOTE_POR_ACCION, type AccionMcp, type AplicacionAccionMcp, type ObjetivoAccionMcp, type UbicacionDeObjetivoMcp } from "@/lib/mcp/acciones/tipos";
@@ -88,16 +89,25 @@ function accionesPermitidas(contexto: ContextoMcp) {
   return ACCIONES.filter((accion) => accion.puede(contexto));
 }
 
-function errorDeArgumentos(error: ZodError, accion: AccionMcp): ErrorDeApp {
-  const primera = error.issues[0];
-  const campo = primera?.path.join(".") || "argumentos";
-  const esperado = JSON.stringify(z.toJSONSchema(accion.argumentos, { io: "input", unrepresentable: "any" }));
-  const mensaje = primera?.message
-    ? `${primera.message} (campo ${campo}). Esquema esperado: ${esperado}`
-    : `El campo ${campo} no es válido. Esquema esperado: ${esperado}`;
+type AnalisisDeArgumentos = AnalisisDeEntrada<z.output<AccionMcp["argumentos"]>>;
+type ArgumentosInvalidos = Extract<AnalisisDeArgumentos, { success: false }>;
+
+function errorDeArgumentos(analisis: ArgumentosInvalidos): ErrorDeApp {
+  const primera = analisis.error.issues[0];
   // El primer tramo de la ruta es un campo del esquema; los siguientes pueden ser llaves libres de un record.
   const raiz = typeof primera?.path[0] === "string" && primera.code !== "unrecognized_keys" ? `.${primera.path[0]}` : "";
-  return new ErrorDeApp(mensaje, 400, `argumentos${raiz}`);
+  return new ErrorDeApp(analisis.mensaje, 400, `argumentos${raiz}`);
+}
+
+/**
+ * Por qué esta llamada no puede usar una acción, y cuáles sí tiene: si el rol la tiene pero la llamada no escribe, lo dice
+ * `negacionSinEscritura`; si no, lista las acciones del rol, derivadas de su `puede`. La usan `preparar_accion` y `capacidades`.
+ */
+export function negacionDeAccion(clave: string, contexto: ContextoMcp): ErrorDeApp {
+  const accion = accionPorClave(clave);
+  if (accion?.puede(contexto) && !contexto.escritura) return negacionSinEscritura(contexto, `la acción ${clave}`);
+  const disponibles = contexto.escritura ? accionesPermitidas(contexto).map((permitida) => permitida.clave) : [];
+  return new ErrorDeApp(`No puedes usar esa acción con tu rol: ${clave}. Acciones disponibles: ${disponibles.join(", ") || "ninguna"}.`, 403, "accion_por_rol");
 }
 
 const esRechazo = (error: unknown): error is MovimientoRechazado | ErrorDeApp => error instanceof MovimientoRechazado || error instanceof ErrorDeApp;
@@ -154,13 +164,6 @@ function avisosDeFila(fila: z.output<typeof filaVista>): string[] {
     .filter((aviso): aviso is string => Boolean(aviso));
 }
 
-/** Una fila del lote sin su posición: el primer problema y su campo, sin repetir el esquema en cada fila. */
-function razonDeArgumentos(error: ZodError): string {
-  const primera = error.issues[0];
-  const campo = primera?.path.join(".");
-  return unir([primera?.message ?? "Argumentos inválidos.", campo && `campo ${campo}`], " ");
-}
-
 interface Objetivos {
   /** Lo que se guarda en la vista previa: los argumentos de un objetivo, o el lote con sus filas inválidas. */
   guardar: unknown;
@@ -183,18 +186,18 @@ function errorDeLoteRepetido(anterior: number, fila: number): ErrorDeApp {
  * Las filas de un lote: cada una con el esquema de la acción. Una inválida queda anotada con su razón y las demás siguen,
  * salvo que ninguna sirva. Un registro repetido se rechaza aquí: aplicar la primera fila cambia la huella de la segunda.
  */
-function objetivosDelLote(accion: AccionMcp, crudas: Record<string, unknown>[], analizar: (crudo: Record<string, unknown>) => ReturnType<AccionMcp["argumentos"]["safeParse"]>, tope: number): Objetivos {
+function objetivosDelLote(accion: AccionMcp, crudas: Record<string, unknown>[], analizar: (crudo: Record<string, unknown>) => AnalisisDeArgumentos, tope: number): Objetivos {
   const validas: unknown[] = [];
   const invalidas: FilaInvalida[] = [];
   const objetivos: ObjetivoAccionMcp[] = [];
   const filaDe = new Map<string, number>();
-  let primerError: ZodError | null = null;
+  let primerError: ArgumentosInvalidos | null = null;
   crudas.forEach((cruda, i) => {
     const fila = i + 1;
     const analisis = analizar(cruda);
     if (!analisis.success) {
-      primerError ??= analisis.error;
-      invalidas.push({ fila, razon: razonDeArgumentos(analisis.error) });
+      primerError ??= analisis;
+      invalidas.push({ fila, razon: analisis.mensaje });
       return;
     }
     let propios: ObjetivoAccionMcp[];
@@ -212,7 +215,7 @@ function objetivosDelLote(accion: AccionMcp, crudas: Record<string, unknown>[], 
     validas.push(analisis.data);
     objetivos.push(...propios);
   });
-  if (validas.length === 0) throw primerError ? errorDeArgumentos(primerError, accion) : new ErrorDeApp(invalidas[0].razon, 400, "argumentos");
+  if (validas.length === 0) throw primerError ? errorDeArgumentos(primerError) : new ErrorDeApp(invalidas[0].razon, 400, "argumentos");
   exigirLote({ tope }, objetivos.length);
   return { guardar: { lote: validas, invalidas }, objetivos, invalidas, filaDe };
 }
@@ -244,10 +247,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
     const inicio = Date.now();
     const accion = accionPorClave(pedido.accion);
     if (!accion) throw new ErrorDeApp("No existe esa acción.", 404, "accion");
-    const permitidas = accionesPermitidas(contexto);
-    if (!accion.puede(contexto)) {
-      throw new ErrorDeApp(`No puedes usar esa acción. Acciones disponibles: ${permitidas.map((a) => a.clave).join(", ") || "ninguna"}.`, 403, "accion_por_rol");
-    }
+    if (!accion.puede(contexto)) throw negacionDeAccion(pedido.accion, contexto);
     const modos = [pedido.argumentos, pedido.lote, pedido.seleccion].filter((modo) => modo !== undefined).length;
     if (modos !== 1) {
       throw new ErrorDeApp("Manda exactamente uno: argumentos (un objetivo), lote (una lista de argumentos) o seleccion (un SELECT y los argumentos comunes).", 400, "argumentos");
@@ -261,13 +261,13 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
       : accion.puerta === "alcance"
         ? await programaVisible(contexto, pedido.programa)
         : await programaOperativoMcp(contexto, pedido.programa);
-    const analizar = (crudo: Record<string, unknown>) => accion.argumentos.safeParse("programa_id" in accion.argumentos.shape
+    const analizar = (crudo: Record<string, unknown>) => analizarEntrada(accion.argumentos, "programa_id" in accion.argumentos.shape
       ? { programa_id: visible.id, ...crudo }
-      : crudo);
+      : crudo, accion.ejemplo);
     let lote: Objetivos;
     if (pedido.argumentos) {
       const analisis = analizar(pedido.argumentos);
-      if (!analisis.success) throw errorDeArgumentos(analisis.error, accion);
+      if (!analisis.success) throw errorDeArgumentos(analisis);
       const desplegado = await accion.desplegar?.(contexto.db, analisis.data, { userId: contexto.session.user.id, programId: visible.id }) ?? null;
       lote = desplegado
         ? objetivosDelLote(accion, desplegado, analizar, exigirLote(accion.lote, desplegado.length))
@@ -281,7 +281,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar> = {
       // Las columnas objeto o lista llegan como texto JSON (`consultar_datos`): se leen antes del esquema, sin tocar los comunes.
       lote = objetivosDelLote(accion, filas, (fila) => {
         const leida = leerColumnasJson(accion.argumentos, fila);
-        return "error" in leida ? { success: false, error: leida.error } as ReturnType<typeof analizar> : analizar({ ...comunes, ...leida.fila });
+        return "error" in leida ? { success: false, error: leida.error, mensaje: leida.error.issues[0].message } : analizar({ ...comunes, ...leida.fila });
       }, tope!);
     }
     const { objetivos, invalidas, filaDe } = lote;

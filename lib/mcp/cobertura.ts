@@ -6,6 +6,7 @@ import { fichaDe, type ClaveRegistrada } from "@/lib/metricas/registro";
 import { BUCKETS_DE_ANTIGUEDAD } from "@/lib/queries/embudo-con-filas";
 import { PASOS_DE_CONVERSION } from "@/lib/queries/embudo-etapas";
 import type { ClavePautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
+import { METRICAS_DE_LISTA } from "@/lib/queries/filtros-de-lista";
 import { capacidadParaMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import type { ClaveDeConcepto } from "@/lib/vocabulario-metricas";
 
@@ -451,14 +452,20 @@ const CIFRAS_PROPIAS: Partial<Record<ClaveRegistrada, string>> = {
   cierre_de_ventas: "cifras.tasas.cierre_de_ventas.valor",
 };
 
-interface QuienPide {
+export interface QuienPide {
   rol: Rol | null;
   /** Nombres de las herramientas que su conexión tiene. */
   herramientas: ReadonlySet<string>;
 }
 
-const abreLista = (metrica: Metrica, { rol, herramientas }: QuienPide) =>
+/** ¿Quien pide abre esta lista por `consultar_metrica`? La misma reja de la lista del Hub (`capacidadParaMetrica`). */
+export const abreLista = (metrica: Metrica, { rol, herramientas }: QuienPide) =>
   herramientas.has("consultar_metrica") && capacidadParaMetrica({ metrica, tieneOrigen: false })(rol);
+
+/** Todas las listas que quien pide abre por `consultar_metrica`: lo que ofrece el rechazo de una métrica que no abre. */
+export function listasQueAbre(quien: QuienPide): Metrica[] {
+  return METRICAS_DE_LISTA.filter((metrica) => abreLista(metrica, quien));
+}
 
 /** Las listas de consultar_metrica que abren las filas del concepto a quien pregunta. */
 export function listasAbiertas(clave: ClaveRegistrada, quien: QuienPide): Metrica[] {

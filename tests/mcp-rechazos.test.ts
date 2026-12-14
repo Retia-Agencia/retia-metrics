@@ -54,7 +54,12 @@ const filas = () => db.select().from(mcpLlamadas).where(eq(mcpLlamadas.tokenId, 
 describe("rechazos de validación del MCP quedan en la bitácora", () => {
   it("periodo \"octubre\" (forjado): el esquema lo rechaza y deja una fila con quién, qué tool y qué campo", async () => {
     const respuesta = await llamar("resumen_del_hub", { programa: "visible-a", periodo: "octubre" });
-    expect(JSON.stringify(respuesta)).toMatch(/validation|inválid|invalid/i);
+    // Falla si el rechazo del esquema vuelve a salir con el texto en inglés del SDK en vez del mensaje en español.
+    expect(respuesta.result?.isError).toBe(true);
+    const texto = respuesta.result?.content[0].text ?? "";
+    expect(texto).toContain("«periodo»");
+    expect(texto).toContain("AAAA-MM");
+    expect(texto).not.toMatch(/Input validation error|Invalid|expected/);
     const registro = await filas();
     expect(registro).toHaveLength(1);
     expect(registro[0]).toMatchObject({

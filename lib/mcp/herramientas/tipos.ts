@@ -3,6 +3,7 @@ import type { z } from "zod";
 import { abreOperacion, type Rol } from "@/lib/auth/roles";
 import type { ConexionDeLectura } from "@/lib/db/mcp-lectura";
 import type { Db } from "@/lib/db/tipos";
+import { ErrorDeApp } from "@/lib/errors";
 
 /** Lo que una llamada deja anotado en `mcp_llamadas` además de su resultado: el programa que resolvió (ticket 529). */
 export interface AnotacionDeLlamada {
@@ -37,6 +38,16 @@ export type SujetoDeAccionMcp = Pick<ContextoMcp, "rol"> & { session: { user: Pi
  */
 export function abreOperacionMcp(contexto: SujetoDeAccionMcp): boolean {
   return abreOperacion({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser });
+}
+
+/**
+ * La negación de algo que el rol sí tiene pero que escribe, cuando la llamada no puede escribir: suplantando con «Ver como»
+ * (siempre solo lectura) o con una conexión de lectura. La vista de rol (`vista: "closer"`) conserva la escritura.
+ */
+export function negacionSinEscritura(contexto: Pick<ContextoMcp, "session">, que: string): ErrorDeApp {
+  return contexto.session.user.suplantadoPor
+    ? new ErrorDeApp(`No puedes usar ${que} mientras usas Ver como: ver como otra persona es solo lectura. Quita vista para hacerlo con tu identidad.`, 403, "en_ver_como")
+    : new ErrorDeApp(`No puedes usar ${que} con esta conexión: es de solo lectura. Conecta Claude con permiso de escritura para hacer cambios.`, 403, "conexion_de_lectura");
 }
 
 export interface ResultadoDeHerramienta {

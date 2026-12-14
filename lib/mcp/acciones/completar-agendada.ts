@@ -13,8 +13,8 @@ import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { EN_LOTE } from "./tipos";
+import { trabajaLeadsEnMcp } from "./capacidad";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
@@ -68,7 +68,7 @@ export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
     dia: "2026-12-02",
     hora: "10:00",
   },
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: trabajaLeadsEnMcp,
   objetivos: (entrada) => [{
     id: entrada.deal_id,
     llamadaId: entrada.llamada_id,

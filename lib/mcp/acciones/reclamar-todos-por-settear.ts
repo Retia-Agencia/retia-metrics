@@ -2,13 +2,13 @@ import { z } from "zod";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import { dealsPorSettearSinDueno, reclamarDealsPorSettear } from "@/lib/deals/reclamar";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
-import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { ensayar } from "./ensayo";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp } from "./tipos";
 import { SIN_LOTE_POR_PROGRAMA } from "./tipos";
+import { trabajaLeadsEnMcp } from "./capacidad";
 
 /** Cuántos deals se nombran en la vista previa; el total siempre se dice completo. */
 const MAXIMO_NOMBRADOS = 50;
@@ -23,7 +23,7 @@ export const reclamarTodosPorSettearMcp: AccionMcp<typeof argumentos> = {
   cuandoUsarla: "Cuando quien trabaja leads va a tomar de una vez todos los deals sin dueño que están en Por settear del programa. Para tomar uno solo, reclamar_deal.",
   argumentos,
   ejemplo: {},
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: trabajaLeadsEnMcp,
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id }],
   async ubicar(db, objetivo) {

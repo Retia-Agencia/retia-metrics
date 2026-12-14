@@ -15,8 +15,8 @@ import { ensayar } from "./ensayo";
 import { cambioDeEtapa, cambioDeSaldo, elAbono, unir } from "./resumen";
 import type { CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { EN_LOTE } from "./tipos";
+import { trabajaLeadsEnMcp } from "./capacidad";
 
 export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono se registra a mano en la app, donde se adjunta el archivo y se revisa antes de mover el deal. Un enlace temporal, como los copiados de WhatsApp o Kapso, se rechaza porque vence.";
 
@@ -67,7 +67,7 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
     plataforma_id: "00000000-0000-4000-8000-000000000001",
     comprobante_url: "https://example.com/comprobante",
   },
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: trabajaLeadsEnMcp,
   objetivos: (entrada) => [{ id: entrada.deal_id, datos: entrada }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;

@@ -2,7 +2,7 @@ import { programasVisiblesMcp } from "./programas";
 import { consultarMetricaMcp, resumenDelHubMcp } from "./metricas";
 import { bandejaMcp, buscarLeadsMcp, buscarMcp, fichaDeDealMcp, fichaDeLeadMcp, opcionesDeFiltrosMcp, tableroDeDealsMcp } from "./operacion";
 import { carteraVencidaMcp, origenDelProgramaMcp, pautaRoasMcp } from "./decisiones";
-import type { ContextoMcp, Herramienta, ResultadoDeHerramienta } from "./tipos";
+import { negacionSinEscritura, type ContextoMcp, type Herramienta, type ResultadoDeHerramienta } from "./tipos";
 import { capacidadesMcp } from "./capacidades";
 import { consultarHechosMcp } from "./hechos";
 import { consultarDatosMcp, definicionesDeMetricasMcp } from "./datos";
@@ -14,6 +14,7 @@ import { horasDisponiblesMcp } from "./agenda";
 import { contenidoDeMediaMcp } from "./media";
 import type { z } from "zod";
 import { conMemoriaDeLlamada } from "@/lib/db/por-solicitud";
+import { ErrorDeApp } from "@/lib/errors";
 
 /** Registro exhaustivo: una herramienta que no aparece aquí no existe para el MCP. */
 export const HERRAMIENTAS: readonly Herramienta[] = [
@@ -60,6 +61,24 @@ export function ejecutarHerramienta<E extends z.ZodObject>(
 
 export function herramientasPara(contexto: ContextoMcp): readonly Herramienta[] {
   return HERRAMIENTAS.filter((herramienta) => herramienta.puede(contexto));
+}
+
+/**
+ * Por qué esta llamada no puede usar una herramienta, y qué sí tiene. Si el rol la tiene pero la llamada no escribe, lo dice
+ * `negacionSinEscritura`; si no, lista las herramientas del rol, derivadas de su `puede` y no de un texto por herramienta.
+ * La usan el servidor al rechazar y `capacidades` al pedir una que no está.
+ */
+export function negacionDeHerramienta(nombre: string, contexto: ContextoMcp): ErrorDeApp {
+  const herramienta = HERRAMIENTAS.find((candidata) => candidata.nombre === nombre);
+  if (herramienta && !contexto.escritura && herramienta.puede({ ...contexto, escritura: true })) {
+    return negacionSinEscritura(contexto, `la herramienta ${nombre}`);
+  }
+  const disponibles = herramientasPara(contexto).map((candidata) => candidata.nombre);
+  return new ErrorDeApp(
+    `No puedes usar esta herramienta con tu rol: ${nombre}. Herramientas disponibles: ${disponibles.join(", ") || "ninguna"}.`,
+    403,
+    "herramienta_por_rol",
+  );
 }
 
 export type { ContextoMcp, Herramienta } from "./tipos";

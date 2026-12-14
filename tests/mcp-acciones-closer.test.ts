@@ -187,7 +187,7 @@ describe("mis cifras", () => {
       name: "mis_cifras",
       arguments: { programa: "acciones-closer", periodo: "este_mes", closer_user_id: otroCloserId },
     });
-    expect(texto(ajeno)).toContain("Unrecognized key");
+    expect(texto(ajeno)).toContain("«closer_user_id» no existe");
   });
 
   // Falla si `comision_por_linea` (527) deja pasar al closer: con una entrada válida, el rechazo solo puede venir del rol.
