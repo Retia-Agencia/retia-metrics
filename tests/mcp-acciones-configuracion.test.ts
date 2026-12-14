@@ -289,12 +289,14 @@ describe("acciones MCP de objetivos y umbrales", () => {
     expect(await db.select().from(umbralesAlerta).where(and(eq(umbralesAlerta.programId, otroProgramId)))).toHaveLength(0);
   });
 
-  it("confirmar falla si los objetivos de la cohorte cambiaron desde la vista previa", async () => {
+  // Falla si un alta concurrente del mismo objetivo se tapa al confirmar. La huella es por objetivo: otra métrica de la
+  // cohorte no frena la confirmación (eso lo cubre el lote de varias métricas).
+  it("confirmar falla si el mismo objetivo se creó desde la vista previa", async () => {
     const previa = contenido(await preparar("guardar_objetivo", costoPorAgenda(20000)))!;
-    await db.insert(objetivos).values({ cohortId: cohorteId, metrica: "agendas", meta: "100", area: null });
+    await db.insert(objetivos).values({ cohortId: cohorteId, metrica: "costo_por_agenda", meta: "100", area: null });
     const confirmada = contenido(await confirmar(previa.id as string))!;
     expect((confirmada.filas as Fila[])[0].estado).toBe("rechazada");
-    expect(await db.select().from(objetivos).where(eq(objetivos.metrica, "costo_por_agenda"))).toHaveLength(0);
+    expect((await db.select().from(objetivos).where(eq(objetivos.metrica, "costo_por_agenda"))).map((fila) => Number(fila.meta))).toEqual([100]);
   });
 });
 

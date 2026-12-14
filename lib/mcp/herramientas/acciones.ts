@@ -453,7 +453,6 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
       return respuestaDeConfirmacion(guardada.id, filas, vistas, invalidas);
     }
     const filas: z.output<typeof filaResultado>[] = [];
-    let pendientesAnotadas = false;
     for (const [i, objetivo] of objetivos.entries()) {
       if (Date.now() - inicio >= CORTE_DE_LA_CONFIRMACION_MS) {
         // Quedan anotadas: repetir la confirmación las informa y ninguna se aplica después.
@@ -514,12 +513,11 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar> = {
         }
         filas.push(fila);
       } catch (error) {
-        if (!esRechazo(error) && !pendientesAnotadas) {
-          pendientesAnotadas = true;
+        if (!esRechazo(error)) {
           try {
-            // Deja escrito qué filas no se aplicaron, para que repetir la confirmación lo diga de una vez. Una sola vez: cada
-            // fila es un UPDATE, y la que sí se aplique después lo anota encima.
-            for (const pendiente of objetivos.slice(i + 1)) {
+            // Deja escrito qué filas no se aplicaron, para que repetir la confirmación lo diga de una vez: `mensajeDeError`
+            // relanza el error, así que esto corre una sola vez y solo desde la fila que falló (las anteriores ya tienen resultado).
+            for (const pendiente of objetivos.slice(i)) {
               const vistaPendiente = vistas.get(pendiente.id);
               await anotarFilaSinResultado(contexto.db, guardada.id, vistaPendiente?.se_puede_aplicar
                 ? noSeAplico(accion, pendiente)
