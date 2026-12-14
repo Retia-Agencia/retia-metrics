@@ -111,7 +111,11 @@ Lo que sorprende al mantenerlas:
   movimiento marcó como realizada (`devolverLlamadaDadaPorAtendida` en `lib/deshacer/deshacer.ts`), con su propia reversión,
   si la llamada no cambió después; si cambió, queda como está y la fila lo avisa.
 - **`anular_llamada` de la única cita de un Agendado le pone Re-agenda** (el sistema, PR1), y el deal cae en «Re-agenda sin
-  fecha» de la bandeja; con otra cita en pie no cambia nada. Deshacer la anulación quita esa Re-agenda (`lib/deshacer/reagenda.ts`).
+  fecha» de la bandeja; con otra cita en pie no cambia nada. Deshacer la anulación quita esa Re-agenda (`lib/deshacer/reagenda.ts`). La vista previa lo avisa antes de confirmar.
+- **La vista previa de `mover_etapa` avisa cuando el movimiento no se podrá deshacer** (por ejemplo Agendado → Cierre perdido): la
+  misma regla que usa el deshacer (`puedeVolverALaEtapa`, `lib/deals/etapas.ts`).
+- **`preparar_accion` y `confirmar_cambio` solo llegan al rol que tiene alguna acción** (Media no las recibe): `puede` usa el mismo
+  filtro de acciones que el error «Acciones disponibles».
 - **Una anulación que no se puede aplicar no ofrece deshacerla**: el aviso de deshacer de `anular_deal`, `anular_abono` y
   `anular_llamada` sale solo si el ensayo pasó.
 - **`crear_persona` y `crear_deal` con persona nueva siguen la regla de teléfono de la ingesta**, la misma del alta a mano de la

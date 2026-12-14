@@ -118,6 +118,11 @@ export function destinosDeCorreccion(etapaActual: EtapaDeal): EtapaDeal[] {
     && etapa !== "a_futuro");
 }
 
+/** Deshacer un movimiento es volver a la etapa de antes: solo se puede si esa etapa es un destino libre desde la de hoy. */
+export function puedeVolverALaEtapa(etapaDeHoy: EtapaDeal, etapaDeAntes: EtapaDeal | null): boolean {
+  return etapaDeAntes != null && destinosDeCorreccion(etapaDeHoy).includes(etapaDeAntes);
+}
+
 type FilaEtapa = readonly [string, EtapaDeal | readonly EtapaDeal[], EtapaDeal | readonly EtapaDeal[], QuienMueve,
   { motivo?: TipoMotivo; soloConPendiente?: boolean }?];
 type FilaPendiente = readonly [string, EtapaDeal | readonly EtapaDeal[], PendienteDeal, QuienMueve, TipoMotivo?];

@@ -476,6 +476,18 @@ describe("acciones MCP ola 2", () => {
     expect(rastro.map((fila) => fila.origen)).toEqual(["mcp"]);
   });
 
+  // Falla si anular la única cita de un Agendado deja caer el deal en Re-agenda sin decirlo antes de confirmar, o avisa con otra cita en pie.
+  it("anular_llamada avisa que el deal pasa a Re-agenda solo si era su única cita", async () => {
+    const unica = await nuevoDeal("agendado");
+    const citaUnica = await nuevaLlamada(unica);
+    const aviso = await preparar("anular_llamada", { deal_id: unica, llamada_id: citaUnica, motivo: "Error" });
+    expect(aviso.texto_para_la_persona).toContain("Re-agenda sin fecha");
+    const conOtra = await nuevoDeal("agendado");
+    const [primera] = [await nuevaLlamada(conOtra), await nuevaLlamada(conOtra)];
+    const sinAviso = await preparar("anular_llamada", { deal_id: conOtra, llamada_id: primera, motivo: "Error" });
+    expect(sinAviso.texto_para_la_persona).not.toContain("Re-agenda");
+  });
+
   // Falla si una anulación hecha por el asistente no devuelve su evento, o si deshacer ese evento no recupera el registro.
   it.each(["anular_deal", "anular_abono", "anular_llamada"] as const)("%s guarda motivo y origen mcp, y el evento que devuelve la deshace", async (accion) => {
     const dealId = await nuevoDeal();

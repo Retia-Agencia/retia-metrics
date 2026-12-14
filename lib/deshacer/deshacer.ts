@@ -2,7 +2,7 @@ import { and, desc, eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import { calls, changeLog, dealEtapaHistorial, deals, motivos, reversiones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { destinosDeCorreccion, transicion, type PendienteDeal } from "@/lib/deals/etapas";
+import { puedeVolverALaEtapa, transicion, type PendienteDeal } from "@/lib/deals/etapas";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { normalizando } from "@/lib/errors-zod";
@@ -150,7 +150,7 @@ function rechazoDelMovimiento(actor: ActorDeDeal, deal: EventosDelDeal["deal"], 
   if (historia.reversionId != null || tipoMotivo === "correccion") return new ErrorDeApp(UN_DESHACER_NO_SE_DESHACE, 409);
   if (yaDeshecho) return new ErrorDeApp(YA_SE_DESHIZO, 409);
   if (deal.anuladoEn) return new ErrorDeApp(DEAL_ANULADO, 409);
-  if (historia.de == null || !destinosDeCorreccion(deal.etapa).includes(historia.de)) {
+  if (!puedeVolverALaEtapa(deal.etapa, historia.de)) {
     return new ErrorDeApp("Desde su etapa de hoy, el deal no puede volver a la que tenía antes de este movimiento.", 409);
   }
   return puedeDeshacer(actor, { autorId: historia.userId, ownerUserId: deal.ownerUserId }) ? null : new ErrorDeApp(MENSAJE_SIN_PERMISO, 403);
