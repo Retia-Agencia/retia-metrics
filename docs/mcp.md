@@ -108,7 +108,10 @@ Lo que sorprende al mantenerlas:
 - **`deshacer_evento` deshace también lo que se hizo en la app.** El `evento_id` sale de la `bitacora` de `ficha_de_deal` o de lo
   que devolvió `confirmar_cambio`. La vista previa ensaya el cambio completo y lo revierte: dice la etapa y el saldo que quedan, y
   si no se puede, la misma razón que daría al confirmar. Deshacer Agendado → Atendido devuelve también la llamada que el
-  movimiento marcó como realizada (`devolverLlamadaDadaPorAtendida` en `lib/deshacer/deshacer.ts`), con su propia reversión.
+  movimiento marcó como realizada (`devolverLlamadaDadaPorAtendida` en `lib/deshacer/deshacer.ts`), con su propia reversión,
+  si la llamada no cambió después; si cambió, queda como está y la fila lo avisa.
+- **`anular_llamada` de la única cita de un Agendado le pone Re-agenda** (el sistema, PR1), y el deal cae en «Re-agenda sin
+  fecha» de la bandeja; con otra cita en pie no cambia nada. Deshacer la anulación quita esa Re-agenda (`lib/deshacer/reagenda.ts`).
 - **Una anulación que no se puede aplicar no ofrece deshacerla**: el aviso de deshacer de `anular_deal`, `anular_abono` y
   `anular_llamada` sale solo si el ensayo pasó.
 - **`crear_persona` y `crear_deal` con persona nueva siguen la regla de teléfono de la ingesta**, la misma del alta a mano de la

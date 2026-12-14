@@ -65,12 +65,12 @@ Cerrado en `554b-fechas-del-mcp` (hallazgos 2 a 6): `busquedaDePeriodoMcp` (`lib
 
 Cerrado en #325.
 
-## Cerrado en #327 (grupo F, hallazgos 14 y 16)
+## Cerrado en #327 (grupo F, hallazgos 14, 15 y 16)
 - **14.** El alta a mano, en la app y en el MCP, usa la regla de teléfono de la ingesta: menos de 7 dígitos se rechaza y se guarda en dígitos.
 - **16.** Una anulación no aplicable ya no ofrece deshacerse; un motivo global no se presenta como del programa; el tablero da el código de la cohorte.
-- Además: el Purchase de una venta que se deshizo antes del envío se omite (`venta_deshecha`) y sale si vuelve a ser venta a tiempo;
-  deshacer Agendado → Atendido devuelve la llamada que el movimiento marcó como realizada.
-- **15 queda abierto, es decisión de negocio.** Hoy el deal sigue en Agendado, la ficha y el tablero dicen que le falta una llamada
-  con fecha, y la bandeja solo lo muestra cuando se estanca. Opciones: (a) un motivo nuevo en la bandeja con la regla de requisitos
-  que ya existe (Agendado sin `llamada_con_fecha`); (b) que anular la única cita deje el pendiente Re-agenda y caiga en el grupo de
-  re-agenda sin fecha; (c) que anular la única cita devuelva el deal a su etapa anterior (anular corrige captura); (d) dejarlo así.
+- Además: el Purchase de una venta deshecha antes del envío se omite (`venta_deshecha`), igual el Atendido de una asistencia
+  deshecha (`atendido_deshecho`), y se encolan otra vez con la fecha nueva si el deal vuelve a esa etapa; deshacer
+  Agendado → Atendido devuelve la llamada que el movimiento marcó como realizada, si no cambió después.
+- **15 (Mani, «Marcar re-agenda»).** Anular la cita de un Agendado que lo deja sin ninguna en pie le pone Re-agenda por el
+  sistema (PR1), y el deal cae en «Re-agenda sin fecha» de la bandeja; deshacer la anulación la quita. Con otra cita en pie
+  no cambia nada.

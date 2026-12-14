@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
-import { deals, eventosMeta, leads, sources, submissions } from "@/lib/db/schema";
+import { calls, deals, eventosMeta, leads, sources, submissions } from "@/lib/db/schema";
+import { ocurrioSql } from "@/lib/deals/resultados-de-llamada";
 import type { Db } from "@/lib/db/tipos";
 import { credencialesMetaCapi } from "@/lib/integraciones";
 import { columnasUtmDelEnvio, utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
@@ -25,6 +26,9 @@ async function pendientes(db: Db, ahora: Date) {
     valor: eventosMeta.valor,
     anuladoEn: deals.anuladoEn,
     esVenta: sql<boolean>`${etapaVendida()}`,
+    // La asistencia sigue en pie si el deal conserva una llamada que ocurrió: deshacer Agendado → Atendido o corregir el
+    // resultado la quita (la misma regla que fecha el evento en `disparo.ts`).
+    asistio: sql<boolean>`exists (select 1 from ${calls} where ${calls.dealId} = ${deals.id} and ${ocurrioSql()} and ${vigente(calls)})`,
     submissionOrigenId: deals.submissionOrigenId,
     lead: {
       id: leads.id,
@@ -39,10 +43,10 @@ async function pendientes(db: Db, ahora: Date) {
       incluyendoAnulados(deals),
       or(
         inArray(eventosMeta.estado, ["pendiente", "fallido"]),
-        // ADR 0097 punto 3 decide al enviar: un deal anulado que se recuperó, o una venta deshecha que volvió a ser venta,
-        // mientras Meta aún acepta el evento sí sale.
-        and(eq(eventosMeta.estado, "omitido"), vigente(deals), gte(eventosMeta.eventTime, new Date(ahora.getTime() - LIMITE_META)),
-          or(eq(eventosMeta.razon, "anulado"), and(eq(eventosMeta.razon, "venta_deshecha"), etapaVendida()))),
+        // ADR 0097 punto 3 decide al enviar: un deal anulado que se recuperó mientras Meta aún acepta el evento sí sale. Una venta
+        // o una asistencia deshecha no vuelve por aquí: la reencola `moverEtapa` con la fecha de la entrada nueva.
+        and(eq(eventosMeta.estado, "omitido"), eq(eventosMeta.razon, "anulado"), vigente(deals),
+          gte(eventosMeta.eventTime, new Date(ahora.getTime() - LIMITE_META))),
       ),
       or(isNull(eventosMeta.proximoIntentoEn), lte(eventosMeta.proximoIntentoEn, ahora)),
     ))
@@ -101,9 +105,10 @@ export async function enviarEventosPendientes(db: Db, f: typeof fetch, ahora: Da
       await db.update(eventosMeta).set({ estado: "omitido", razon: "anulado", updatedAt: ahora })
         .where(eq(eventosMeta.id, evento.id));
       omitidos += 1;
-    } else if (evento.evento === "purchase" && !evento.esVenta) {
-      // Anular el pago devolvió el deal a Atendido o Compromiso verbal: hoy no es una venta.
-      await db.update(eventosMeta).set({ estado: "omitido", razon: "venta_deshecha", updatedAt: ahora })
+    } else if (evento.evento === "purchase" ? !evento.esVenta : !evento.asistio) {
+      // Anular el pago devolvió el deal a Atendido o Compromiso verbal, o se deshizo la asistencia: hoy no ocurrió.
+      const razon = evento.evento === "purchase" ? "venta_deshecha" : "atendido_deshecho";
+      await db.update(eventosMeta).set({ estado: "omitido", razon, updatedAt: ahora })
         .where(eq(eventosMeta.id, evento.id));
       omitidos += 1;
     } else if (ahora.getTime() - evento.eventTime.getTime() > LIMITE_META) {

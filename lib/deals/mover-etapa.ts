@@ -49,7 +49,7 @@ import {
 } from "./requisitos";
 import { congelarValorVendido } from "./valor-vendido";
 import { camposDeDueno, reclamarAlMoverPorE1 } from "./cambiar-dueno";
-import { encolarAtendido, encolarVenta, reencolarVentaOmitidaPorCortesia } from "@/lib/meta-capi/disparo";
+import { encolarAtendido, encolarVenta, reencolarAtendidoOmitido, reencolarVentaOmitida } from "@/lib/meta-capi/disparo";
 import { encolarAvisoDeEstudiante } from "@/lib/avisos-cs/encolar";
 import { asignarLinea, asignarLineasPredeterminadas, asegurarLineaConCupo } from "./lineas";
 import { congelarComisionDeLineas } from "./comision-de-linea";
@@ -325,12 +325,13 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
         await encolarVenta(tx, escritas[0]);
         await encolarAvisoDeEstudiante(tx, { programId: deal.programId, dealId: deal.id });
       } else if (!escritas[0].cortesia) {
-        await reencolarVentaOmitidaPorCortesia(tx, escritas[0]);
+        await reencolarVentaOmitida(tx, escritas[0]);
       }
     }
-    // E14 (Atendido sobre si misma) y los regresos a Atendido no son la primera asistencia.
-    if (mov.a === "atendido" && de !== "atendido" && !(await yaPasoPor(tx, deal.id, ["atendido"]))) {
-      await encolarAtendido(tx, escritas[0]);
+    // E14 (Atendido sobre si misma) y los regresos a Atendido no son la primera asistencia, salvo que la anterior se deshiciera.
+    if (mov.a === "atendido" && de !== "atendido") {
+      if (!(await yaPasoPor(tx, deal.id, ["atendido"]))) await encolarAtendido(tx, escritas[0]);
+      else await reencolarAtendidoOmitido(tx, escritas[0]);
     }
 
     await insertarHistorial(tx, {
@@ -921,7 +922,8 @@ export function hechosDeLlamadas(llamadas: readonly { resultado: string; fechaAg
   return {
     tieneLlamadaConFecha: llamadas.some((l) => l.resultado === "agendada" && l.fechaAgenda != null),
     llamadaSucedio: ultima != null && ocurrio(ultima.resultado),
-    llamadaFallida: ultima != null && (RESULTADOS_FALLIDOS as readonly string[]).includes(ultima.resultado),
+    // Sin llamada en pie (se anularon) tampoco hay cita que vaya a ocurrir: Re-agenda (PR1) vale igual (554, hallazgo 15).
+    llamadaFallida: ultima == null || (RESULTADOS_FALLIDOS as readonly string[]).includes(ultima.resultado),
   };
 }
 

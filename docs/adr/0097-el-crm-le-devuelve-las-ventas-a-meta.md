@@ -38,7 +38,10 @@ Lo que se averiguó en la documentación de Meta (19-oct):
    `valor_vendido_usd` (el ticket completo, que se congela en el primer abono) y `currency` es `USD`. `action_source`
    es `system_generated` porque lo emite el CRM y no la web.
 3. **No se manda:** una cortesía (valor 0; le enseñaría a Meta a buscar a quien no paga), un deal anulado antes del
-   envío, ni nada de un programa sin el interruptor encendido.
+   envío, ni nada de un programa sin el interruptor encendido. Tampoco una venta o una asistencia que se deshizo antes
+   del envío (ticket 554): el Purchase de un deal que ya no está vendido queda omitido con razón `venta_deshecha`, y el
+   Atendido de un deal sin llamada que ocurrió, con `atendido_deshecho`. Si el deal vuelve a esa etapa, la fila se
+   encola otra vez con la fecha nueva (`reencolarVentaOmitida`, `reencolarAtendidoOmitido`).
 4. **Se mandan todas las ventas del programa**, cualquiera que sea su área. Filtrar a "solo Paid" con la regla de canal
    del CRM le escondería a Meta ventas de gente que vio el anuncio y llegó por otro lado; la atribución es de Meta.
    Cada programa manda a su dataset y nunca a otro.

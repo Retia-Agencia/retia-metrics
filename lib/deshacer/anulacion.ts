@@ -18,6 +18,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { monto } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
+import { quitarReagendaDeLaAnulacion } from "./reagenda";
 import { esAlta, esAnulacion, esCambioDeSku, gruposQueVuelven, MARCAS, queVuelven, quitoLaCortesia, sigueEnPie, tablaDe, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
 import {
   abonosIguales, citaPorVenirDelDeal, comprobantesRepetidos, exigirEnvioDeOrigenLibre, exigirLugarDeLasLlamadas, exigirSaldoLibre, loQueTomoSuLugar, nombrarAbono,
@@ -277,6 +278,7 @@ export async function recuperarAnulacion(
       marca.sinMarca,
     );
   }
+  if (tabla === "calls") await quitarReagendaDeLaAnulacion(tx, actorId, deal, grupo[0], reversionId, origen);
   if (tabla === "abonos" || tabla === "deal_lineas") {
     await recalcularVenta(tx, eventos, grupo, { actorId, etiqueta: grupo[0].etiqueta ?? deal.id, reversionId, origen });
   }

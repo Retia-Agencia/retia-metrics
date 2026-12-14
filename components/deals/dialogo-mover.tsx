@@ -584,7 +584,7 @@ const NOMBRE_DE_REQUISITO: Record<CodigoRequisito, string> = {
   contacto: "Tiene un contacto registrado",
   llamada_con_fecha: "Tiene una llamada con fecha",
   llamada_sucedio: "La llamada sucedió",
-  llamada_fallida: `La llamada quedó como «${ETIQUETA_DE_RESULTADO.no_show}» o «${ETIQUETA_DE_RESULTADO.cancelada}»`,
+  llamada_fallida: `La llamada quedó como «${ETIQUETA_DE_RESULTADO.no_show}» o «${ETIQUETA_DE_RESULTADO.cancelada}», o se anuló`,
   valor_vendido: "Tiene valor vendido",
   fecha_limite_pago: "Tiene fecha límite de pago",
   fecha_seguimiento: "Tiene próximo contacto",

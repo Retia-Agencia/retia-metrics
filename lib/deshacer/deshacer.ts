@@ -6,7 +6,8 @@ import { destinosDeCorreccion, transicion, type PendienteDeal } from "@/lib/deal
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { normalizando } from "@/lib/errors-zod";
-import { incluyendoAnulados } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import { puedeDeshacer, puedeTrabajarDeal, type ActorDeDeal } from "@/lib/deals/permiso";
 import { esAdministrador } from "@/lib/auth/roles";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
@@ -267,7 +268,8 @@ async function deshacerCambio(
  * Una persona que mueve Agendado → Atendido (E8) marca en la misma transacción la llamada como realizada (`darPorAtendida`
  * de `mover-etapa.ts`); deshacer el movimiento la deja como estaba. Esa marca es el grupo que la misma persona escribió en
  * una llamada del deal después del movimiento anterior: el historial guarda la hora del reloj y la bitácora la de la
- * transacción, así que no comparten fecha. Se deshace con su propia reversión, para que la bitácora la dé por deshecha.
+ * transacción, así que no comparten fecha. Se deshace con su propia reversión, para que la bitácora la dé por deshecha, y
+ * solo si la llamada conserva lo que el movimiento le puso.
  */
 async function devolverLlamadaDadaPorAtendida(
   tx: Db,
@@ -285,6 +287,11 @@ async function devolverLlamadaDadaPorAtendida(
     && [primera, ...resto].some((fila) => fila.campo === "resultado" && fila.valorNuevo === "show")
     && [primera, ...resto].every((fila) => fila.reversionId == null && (fila.campo === "resultado" || fila.campo === "fechaLlamada")));
   if (!marca || eventos.reversiones.has(idDelGrupo(marca))) return [];
+  // Lo que otra operación escribió después en la llamada (un no show corregido, una anulación) no se pisa.
+  const [llamada] = await tx.select().from(calls).where(and(eq(calls.id, marca[0].registroId!), vigente(calls)));
+  if (!llamada || marca.some((fila) => textoDeBitacora(llamada[fila.campo as "resultado" | "fechaLlamada"]) !== fila.valorNuevo)) {
+    return ["La llamada cambió después de ese movimiento: queda como está."];
+  }
   const reversionId = crypto.randomUUID();
   await insertarReversion(tx, { id: reversionId, dealId: historia.dealId, eventoTipo: "cambio", eventoId: idDelGrupo(marca), motivo: opciones.motivo, userId: actor.userId });
   const contexto: ContextoDeRestauracion = { motivo: opciones.motivo, filas: marca as FilaDeGrupo[], esCortesia: false, origen: opciones.origen };

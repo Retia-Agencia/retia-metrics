@@ -106,6 +106,24 @@ describe("disparo de Purchase", () => {
     expect(filas[0]).toMatchObject({ evento: "purchase", estado: "pendiente", razon: null, valor: "1000.00" });
     expect(filas[0].createdAt.getTime()).toBeGreaterThan(new Date("2026-10-01T15:00:00Z").getTime());
   });
+
+  // Falla si una venta deshecha (su Purchase quedó omitido al enviar) y vendida de verdad más de 7 días después nunca le llega
+  // a Meta: el historial frena encolar otra fila y la vieja tiene una fecha que Meta ya no acepta (554).
+  it("la venta real de un deal cuya venta se deshizo vuelve a la bandeja con la fecha nueva", async () => {
+    const deal = await nuevo({ encendido: true });
+    await abonarYAvanzar(deal, "300", "ganado_parcial");
+    const vieja = new Date(Date.now() - 9 * DIA);
+    await db.update(eventosMeta).set({ estado: "omitido", razon: "venta_deshecha", eventTime: vieja, createdAt: vieja });
+    await db.update(deals).set({ etapa: "atendido" }).where(eq(deals.id, deal.id));
+
+    await moverEtapa(db, { dealId: deal.id, a: "ganado_parcial", actor: { tipo: "sistema" } });
+
+    const filas = await db.select().from(eventosMeta);
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ evento: "purchase", estado: "pendiente", razon: null });
+    expect(filas[0].eventTime.getTime()).toBeGreaterThan(vieja.getTime());
+    expect(filas[0].createdAt.getTime()).toBeGreaterThan(vieja.getTime());
+  });
 });
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -152,6 +170,19 @@ describe("disparo de Atendido y fecha real", () => {
     await db.insert(dealEtapaHistorial).values({ dealId: deal.id, de: "agendado", a: "atendido" });
     await marcarShow(db, comoDueno(deal), { callId: (await llamadaAgendada(deal, new Date(Date.now() - DIA))).id });
     expect(await db.select().from(eventosMeta)).toHaveLength(0);
+  });
+
+  // Falla si la asistencia real de un deal cuyo Atendido se deshizo (omitido al enviar) nunca le llega a Meta (554).
+  it("la asistencia real después de una deshecha vuelve a la bandeja", async () => {
+    const deal = await nuevo({ encendido: true, etapa: "agendado" });
+    await db.insert(dealEtapaHistorial).values({ dealId: deal.id, de: "agendado", a: "atendido" });
+    const vieja = new Date(Date.now() - 9 * DIA);
+    await db.insert(eventosMeta).values({
+      programId: deal.programId, dealId: deal.id, evento: "atendido", eventId: deal.id, eventTime: vieja,
+      estado: "omitido", razon: "atendido_deshecho", createdAt: vieja,
+    });
+    await marcarShow(db, comoDueno(deal), { callId: (await llamadaAgendada(deal, new Date(Date.now() - DIA))).id });
+    expect((await db.select().from(eventosMeta))[0]).toMatchObject({ evento: "atendido", estado: "pendiente", razon: null });
   });
 
   // Falla si una cortesia o un programa apagado mandan Atendido, o si un deal sin valor lo pierde (el valor es solo de la venta).
