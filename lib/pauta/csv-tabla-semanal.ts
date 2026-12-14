@@ -1,10 +1,9 @@
+import { celdaCsv } from "@/lib/deals/csv-deals";
 import { cop, fechaCorta, num, pct, usd } from "@/lib/format";
 import type { CeldaPautaSemanal, FilaPautaSemanal, UnidadPautaSemanal, VistaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 
-const escapar = (valor: unknown) => {
-  const texto = String(valor ?? "");
-  return /[",\n\r]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
-};
+// Solo el rótulo trae texto de fuera (el nombre de una cuenta): las cifras salen de números y un negativo no es una fórmula.
+const escapar = (valor: string) => /[",\n\r]/.test(valor) ? `"${valor.replaceAll('"', '""')}"` : valor;
 
 export function etiquetaDeSemana(semana: { desde: string; hasta: string }): string {
   return semana.desde === semana.hasta
@@ -36,5 +35,6 @@ export function csvDePautaSemanal(vista: VistaPautaSemanal): string {
       textoDeCeldaSemanal(fila.celdas.total, fila),
       ...fila.celdas.porColumna.map((celda) => textoDeCeldaSemanal(celda, fila)),
     ]);
-  return `\uFEFF${[encabezado, ...filas].map((fila) => fila.map(escapar).join(",")).join("\r\n")}\r\n`;
+  const linea = ([rotulo, ...cifras]: string[]) => [celdaCsv(rotulo), ...cifras.map(escapar)].join(",");
+  return `\uFEFF${[encabezado, ...filas].map(linea).join("\r\n")}\r\n`;
 }

@@ -2,7 +2,7 @@ import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Session } from "next-auth";
-import { calls, cohorts, dealEtapaHistorial, dealLineas, deals, gastoPauta, leads, miembrosPrograma, programs, skus, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { calls, cohorts, cuentasPublicitarias, dealEtapaHistorial, dealLineas, deals, gastoPauta, leads, miembrosPrograma, pautaObjetos, programs, skus, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
 import { consultarHechosMcp } from "@/lib/mcp/herramientas/hechos";
@@ -105,6 +105,42 @@ describe("consultar_hechos", () => {
   it("un canal que no existe en el programa falla con sus opciones", async () => {
     await expect(ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "envio", ...periodo, filtros: { canal: ["no-existe"] } })))
       .rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
+  });
+
+  // Atrapa: registrado_por por nombre rompía con un error interno de uuid, y un enum mal escrito (etapa, hora, moneda…) filtraba
+  // a cero sin aviso; una etapa válida sin filas tiene que seguir respondiendo 0 (554, revisión de #319).
+  it("registrado_por acepta el nombre y los enums cerrados se validan contra la lista del código, no contra los datos", async () => {
+    const pedir = (hecho: "abono" | "agenda" | "cita" | "envio", filtros: Record<string, (string | null)[]>) =>
+      ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho, ...periodo, filtros }));
+    const total = async (...args: Parameters<typeof pedir>) => (await pedir(...args)).estructurado.total;
+    expect(await total("abono", { registrado_por: ["Nicolas"] })).toBe(await total("abono", { registrado_por: [closerId] }));
+    expect(await total("abono", { registrado_por: ["Nicolas"] })).toBe(2);
+    await expect(pedir("abono", { registrado_por: ["Nadie"] })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
+    expect(await total("abono", { moneda: ["cop"] })).toBe(1);
+    expect(await total("agenda", { etapa: ["calificado"] })).toBe(0);
+    const invalidos: Array<[Parameters<typeof pedir>[0], string, string]> = [
+      ["abono", "moneda", "EUR"], ["agenda", "etapa", "no_existe"], ["agenda", "hora", "25"], ["agenda", "tiene_envio", "quizas"],
+      ["cita", "ocurrio", "tal_vez"], ["cita", "tipo", "no_existe"], ["envio", "area", "no_existe"], ["envio", "tipo", "no_existe"],
+    ];
+    for (const [hecho, dimension, valor] of invalidos) {
+      await expect(pedir(hecho, { [dimension]: [valor] }), `${hecho}.${dimension}`).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
+    }
+  });
+
+  // Atrapa: la cuenta y el objeto de pauta solo se aceptaban por uuid y el error ofrecía uuids (554, revisión de #319).
+  it("cuenta_meta y objeto_de_pauta se piden por nombre y el error ofrece nombres", async () => {
+    const [{ id: programId }] = await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, "hechos-b"));
+    const [cuenta] = await db.insert(cuentasPublicitarias).values({ programId, idMeta: "cuenta-hechos", nombre: "Cuenta Hechos", moneda: "COP", zonaHoraria: "America/Bogota" }).returning();
+    const [objeto] = await db.insert(pautaObjetos).values({ cuentaId: cuenta.id, programId, idMeta: "camp-hechos", nivel: "campana", nombre: "Campaña Hechos", estado: "ACTIVE" }).returning();
+    await db.insert(gastoPauta).values({ programId, fecha: "2026-11-05", monto: "100000", moneda: "COP", origen: "manual", pautaObjetoId: objeto.id });
+    const pedir = (filtros: Record<string, string[]>) =>
+      ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: "hechos-b", hecho: "gasto", ...periodo, filtros }));
+    const total = async (filtros: Record<string, string[]>) => (await pedir(filtros)).estructurado.total;
+    expect(await total({ cuenta_meta: ["Cuenta Hechos"] })).toBe(await total({ cuenta_meta: [cuenta.id] }));
+    expect(await total({ objeto_de_pauta: ["Campaña Hechos"] })).toBe(1);
+    const error = await pedir({ objeto_de_pauta: ["no-existe"] }).catch((e: Error) => e);
+    expect(error).toMatchObject({ status: 422, message: expect.stringContaining("Campaña Hechos") });
+    expect((error as Error).message).not.toContain(objeto.id);
   });
 
   // Falla si el periodo se calcula antes que el filtro: con una cohorte pasada, «Desde el inicio» arranca en la activa y la respuesta sale vacía.

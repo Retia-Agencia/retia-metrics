@@ -866,7 +866,8 @@ async function leerMetricaNoAgendaron(
   pagina: number | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
-  const miembros = await noAgendaronDelFormulario(db, { programId: alcance.programId, rango: alcance.rango });
+  const todos = await noAgendaronDelFormulario(db, { programId: alcance.programId, rango: alcance.rango });
+  const miembros = filtros.claveCloser ? todos.filter((miembro) => miembro.claveCloser === filtros.claveCloser) : todos;
   const filas = miembros.map((miembro): FilaDeMetrica => ({
     id: miembro.id,
     dealId: miembro.dealId,

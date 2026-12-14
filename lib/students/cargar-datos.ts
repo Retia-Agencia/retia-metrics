@@ -2,7 +2,7 @@ import type { Db } from "@/lib/db/tipos";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
 import { lineaVendidaCasaFiltro, resolverFiltroStudents, studentsDelPrograma } from "@/lib/queries/estudiantes";
 import { pagosDeStudents } from "@/lib/queries/pagos-de-students";
-import { elegirCohortes, resolverCatalogo } from "@/lib/queries/resolver-filtros";
+import { cohorteParaStudents, resolverCatalogo } from "@/lib/queries/resolver-filtros";
 import { opcionesDeSkuYCiclo } from "@/lib/queries/opciones-de-sku";
 import { hoyEnBogota } from "@/lib/format";
 import { tasasDelRango, trmDeHoy } from "@/lib/trm/consultar";
@@ -23,7 +23,7 @@ export async function cargarDatosDeStudents(db: Db, entrada: { programId: string
   const pedido = { cohorte: uno(entrada.busqueda.cohorte), nombreSku: uno(entrada.busqueda.nombre_sku), sku: uno(entrada.busqueda.sku) };
   if (entrada.resolverPara !== undefined) {
     const programa = entrada.resolverPara;
-    if (pedido.cohorte !== undefined) pedido.cohorte = elegirCohortes(pedido.cohorte, ciclos.map((c) => ({ id: c.id, nombre: c.codigo })), programa).id ?? "todas";
+    if (pedido.cohorte !== undefined) pedido.cohorte = cohorteParaStudents(pedido.cohorte, ciclos, programa);
     if (pedido.sku !== undefined) {
       const skus = opcionesSku.flatMap((o) => o.id && o.codigo ? [{ id: o.id, nombre: o.codigo }] : []);
       pedido.sku = resolverCatalogo(pedido.sku, skus, "SKU", programa, "sku").id;

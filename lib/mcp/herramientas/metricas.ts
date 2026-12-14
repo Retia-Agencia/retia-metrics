@@ -162,7 +162,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen> = {
     };
     // El closer se elige entre las opciones del selector del Hub para ese periodo; solo cuesta lecturas si se pide.
     const filtroDeCloser = entrada.closer
-      ? await resolverCloserDelHub(contexto.db, programa.id, programa.nombre, entrada.closer, await (await resolverContextoDeVista(entradaBase, contexto.db)).closers())
+      ? await resolverCloserDelHub(contexto.db, programa.id, programa.nombre, entrada.closer, await (await resolverContextoDeVista(entradaBase, contexto.db)).closers(), veTableroDelPrograma(contexto.rol))
       : null;
     const filtrosAplicados = [
       { ...filtroDeCohorte, campo: "cohorte" as const },
@@ -271,11 +271,13 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
     const origen = normalizarFiltrosDeOrigen(entrada);
     const resolverOrigen = async (filtro: keyof typeof ORIGEN_EN_ENVIOS) => {
       const valor = origen[filtro];
-      if (typeof valor !== "string") return valor;
+      if (typeof valor !== "string") return { valor, aplicado: null };
       const [resuelto] = await resolverValoresDeHecho(contexto.db, "envio", programa.id, programa.nombre, ORIGEN_EN_ENVIOS[filtro], [valor], filtro);
-      return resuelto.id ?? undefined;
+      return { valor: resuelto.id ?? undefined, aplicado: resuelto };
     };
-    const [source, medium, canal, campaign] = await Promise.all([resolverOrigen("source"), resolverOrigen("medium"), resolverOrigen("canal"), resolverOrigen("campaign")]);
+    const delOrigen = await Promise.all([resolverOrigen("source"), resolverOrigen("medium"), resolverOrigen("canal"), resolverOrigen("campaign")]);
+    const [source, medium, canal, campaign] = delOrigen.map((resuelto) => resuelto.valor);
+    const filtrosDeOrigen = delOrigen.flatMap((resuelto) => resuelto.aplicado ?? []);
     const closerEsCodigo = entrada.closer !== undefined && CODIGO_DE_CLOSER.test(entrada.closer);
     const vista = await vistaDeLista({
       programId: programa.id,
@@ -284,6 +286,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
       hoy: hoyEnBogota(),
       codigoCloser: closerEsCodigo ? entrada.closer : undefined,
       nombreDeCloser: closerEsCodigo ? undefined : entrada.closer,
+      nombreDelPrograma: programa.nombre,
+      verOpcionesDeCloser: veTableroDelPrograma(contexto.rol),
       cohorteId: entrada.cohorte ? filtroDeCohorte.id ?? TODAS_LAS_COHORTES : undefined,
       moneda: entrada.moneda,
       nombreDeSku: filtroDeNombreDeSku?.id ?? undefined,
@@ -380,6 +384,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica> = {
           },
           ...(filtroDeNombreDeSku ? [{ ...filtroDeNombreDeSku, campo: "nombre_del_sku" as const, origen: "pedido" as const }] : []),
           ...(filtroDeSku ? [{ ...filtroDeSku, campo: "sku" as const, origen: "pedido" as const }] : []),
+          ...(vista.closerAplicado ? [vista.closerAplicado] : []),
+          ...filtrosDeOrigen,
         ],
         resumen: {
           disponible: lista.disponible,

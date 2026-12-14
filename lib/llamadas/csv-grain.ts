@@ -1,3 +1,5 @@
+import { celdaCsv } from "@/lib/deals/csv-deals";
+
 export interface FilaCsvGrain {
   fechaLlamada: string | null;
   fechaAgendada: string | null;
@@ -23,12 +25,6 @@ const ENCABEZADOS = [
   "Link Grain",
   "Link CRM",
 ] as const;
-
-function celdaCsv(valor: string | null): string {
-  let texto = valor ?? "";
-  if (/^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
-  return `"${texto.replaceAll('"', '""')}"`;
-}
 
 /** CSV para Excel: UTF-8 con BOM, CRLF y todas las celdas citadas. */
 export function csvDeGrain(filas: readonly FilaCsvGrain[]): string {

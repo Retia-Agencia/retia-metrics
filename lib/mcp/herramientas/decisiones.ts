@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { manejaPauta, veStudents, veTableroDelPrograma } from "@/lib/auth/roles";
 import { listarCohortes } from "@/lib/catalogo/cohortes";
-import { elegirCohortes } from "@/lib/queries/resolver-filtros";
+import { cohorteParaStudents } from "@/lib/queries/resolver-filtros";
 import { estadoDeCobertura } from "@/lib/cobertura";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota, monto, num, pct } from "@/lib/format";
@@ -65,7 +65,7 @@ export const carteraVencidaMcp: Herramienta<typeof entradaCartera> = {
     ]);
     // La cohorte por nombre o id; una que no existe falla con sus opciones en vez de traer toda la cartera (ADR 0119 punto 16).
     const cohorte = entrada.cohorte === undefined ? undefined
-      : elegirCohortes(entrada.cohorte, cohortes.map((c) => ({ id: c.id, nombre: c.codigo })), visible.nombre).id ?? "todas";
+      : cohorteParaStudents(entrada.cohorte, cohortes, visible.nombre);
     const resueltos = resolverFiltroStudents({ ...entrada, cohorte, cohortes, leadsCasan });
     const hoy = hoyEnBogota();
     const [students, cartera] = await Promise.all([
