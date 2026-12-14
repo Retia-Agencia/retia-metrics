@@ -293,7 +293,7 @@ describe("acciones MCP de objetivos y umbrales", () => {
   // cohorte no frena la confirmación (eso lo cubre el lote de varias métricas).
   it("confirmar falla si el mismo objetivo se creó desde la vista previa", async () => {
     const previa = contenido(await preparar("guardar_objetivo", costoPorAgenda(20000)))!;
-    await db.insert(objetivos).values({ cohortId: cohorteId, metrica: "costo_por_agenda", meta: "100", area: null });
+    await db.insert(objetivos).values({ cohortId: cohorteId, metrica: "costo_por_agenda", meta: "100", area: null, moneda: "COP" });
     const confirmada = contenido(await confirmar(previa.id as string))!;
     expect((confirmada.filas as Fila[])[0].estado).toBe("rechazada");
     expect((await db.select().from(objetivos).where(eq(objetivos.metrica, "costo_por_agenda"))).map((fila) => Number(fila.meta))).toEqual([100]);
