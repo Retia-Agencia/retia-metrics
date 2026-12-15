@@ -46,9 +46,10 @@ Google: los pasos 4 y 5 son de la persona. Si algo no responde, pasa a la versi�
 2. Pulsa **«+ Add»** («+ Agregar») y elige **«Add custom connector»** («Agregar conector personalizado»).
 3. Pega la dirección del CRM y pulsa **«Continue»**. En el nombre puedes poner **Retia CRM**. En el método de inicio
    de sesión deja lo que Claude detectó (OAuth) y pulsa **«Add»**.
-4. En la lista de conectores, busca **Retia CRM** y pulsa **«Connect»**. Entra con **tu cuenta de Google de Retia**,
-   la misma con la que entras al CRM.
-5. El CRM te muestra una pantalla de permiso. Debe decir **«Lectura y escritura»**. Pulsa **«Permitir»**.
+4. En la lista de conectores, busca **Retia CRM** y pulsa **«Connect»**. Entra con **la misma cuenta de
+   Google con la que entras al CRM**, sea de Retia o personal.
+5. El CRM te muestra una pantalla de permiso con tu nombre y tu rol. Debe decir **«Podrá consultar y proponer cambios
+   que tú confirmas»**. Pulsa **«Permitir»**.
 6. Vuelve a este chat. En el botón **«+»** de abajo a la izquierda, entra a **Conectores** y activa **Retia CRM**.
 
 Luego consulta «Programas visibles» para comprobar. Si en este chat todavía no aparecen las herramientas, pídele que
@@ -60,10 +61,14 @@ pasa por su clic, además de su sí.
 
 Si algo falla:
 
+- **No aparece «Add custom connector»:** su Claude es de una organización, y ahí el conector lo agrega primero el dueño
+  de la organización. Cuando esté, la persona lo busca en la misma página y sigue en el paso 4.
+- **Claude no le deja agregar otro conector:** el plan gratis permite un solo conector personalizado. Tiene que quitar el
+  que ya tiene o usar un plan pago.
 - **La ventana de Google no abre:** el navegador la bloqueó como ventana emergente. Que la permita y repita el paso 4.
 - **Google dice que la cuenta no tiene acceso:** está usando otra cuenta, o su usuario no está activo en el CRM. Que
-  pruebe con la cuenta de Retia; si sigue igual, gerencia lo activa en Ajustes › Usuarios.
-- **La pantalla de permiso dice solo «Lectura»:** puede consultar, pero no marcar onboardings. Que lo reporte a quien
+  pruebe con la cuenta con la que entra al CRM; si sigue igual, gerencia lo activa en Ajustes › Usuarios.
+- **La pantalla de permiso dice «Solo podrá consultar lo que tú ya ves en el CRM»:** puede consultar, pero no marcar onboardings. Que lo reporte a quien
   administra el CRM.
 
 ## Paso 2 · Qué es y qué gana (3 minutos)
