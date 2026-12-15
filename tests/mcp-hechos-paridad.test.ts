@@ -224,8 +224,8 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
 
 describe("siguientes_pasos de consultar_metrica", () => {
   it("el periodo anterior tiene la misma duracion y termina el dia antes", () => {
-    expect(periodoAnteriorDe("2026-11-01", "2026-11-30")).toEqual({ desde: "2026-10-02", hasta: "2026-10-31" });
-    expect(periodoAnteriorDe("2026-11-10", "2026-11-10")).toEqual({ desde: "2026-11-09", hasta: "2026-11-09" });
+    expect(periodoAnteriorDe("2026-11-01", "2026-11-30")).toEqual({ desde: "2026-10-01", hasta: "2026-10-31", mesCompleto: true });
+    expect(periodoAnteriorDe("2026-11-10", "2026-11-10")).toEqual({ desde: "2026-11-09", hasta: "2026-11-09", mesCompleto: false });
   });
 
   it("ofrece comparar, abrir por canal y el enlace al Hub, con argumentos que la herramienta acepta", async () => {

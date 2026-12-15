@@ -22,11 +22,13 @@ import { enlaceDeDeal, enlaceDeLead, enlaceDeSeccionHub } from "@/lib/mcp/enlace
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
 import { nombreCorto, nombreLargo, TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
-import { aSalidaDeResumen, salidaDeResumen } from "@/lib/mcp/salidas/resumen";
+import { aSalidaDeResumen, filtrosPorBloqueDelResumen, salidaDeResumen } from "@/lib/mcp/salidas/resumen";
 import { filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
 import { salidaDeConsultaDeMetrica } from "@/lib/mcp/salidas/metrica";
 import { textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
 import { diasEntre, sumarDias } from "@/lib/dias-habiles";
+import { criterioDeCloserDeLista } from "@/lib/metricas/registro";
+import { TEXTO_DE_CRITERIO_DE_CLOSER } from "@/lib/mcp/salidas/campos";
 import type { HechoConsultable } from "@/lib/queries/hechos/registro";
 import { consultarHechosMcp } from "./hechos";
 import { misCifrasMcp } from "./mis-cifras";
@@ -65,10 +67,17 @@ const DESGLOSE_DE_ORIGEN: Partial<Record<(typeof METRICAS_DE_LISTA)[number], {
   registros: { hecho: "envio", dimension: "campana", texto: "Abrir los registros por campaña" },
 };
 
-/** El periodo inmediatamente anterior, de la misma duracion, en dias de Bogota (AAAA-MM-DD). */
-export function periodoAnteriorDe(desde: string, hasta: string): { desde: string; hasta: string } {
+/**
+ * El periodo inmediatamente anterior, en dias de Bogota (AAAA-MM-DD). Un mes completo compara con el mes anterior entero
+ * (557, H-MET-16: con la misma duracion en dias saltaba el dia 1); cualquier otro rango, con uno de la misma duracion.
+ */
+export function periodoAnteriorDe(desde: string, hasta: string): { desde: string; hasta: string; mesCompleto: boolean } {
+  const finDelAnterior = sumarDias(desde, -1);
+  if (desde.endsWith("-01") && desde.slice(0, 7) === hasta.slice(0, 7) && sumarDias(hasta, 1).endsWith("-01")) {
+    return { desde: `${finDelAnterior.slice(0, 7)}-01`, hasta: finDelAnterior, mesCompleto: true };
+  }
   const dias = diasEntre(desde, hasta) + 1;
-  return { desde: sumarDias(desde, -dias), hasta: sumarDias(desde, -1) };
+  return { desde: sumarDias(desde, -dias), hasta: finDelAnterior, mesCompleto: false };
 }
 
 /** Los pasos proactivos de una consulta (407, ADR 0135): solo los que la herramienta destino permite a este rol. */
@@ -86,7 +95,7 @@ function siguientesPasosDeMetrica(
   const anterior = periodoAnteriorDe(vista.desde, vista.hasta);
   pasos.push({
     clave: "comparar_periodo_anterior",
-    texto: `Comparar con el periodo anterior (${anterior.desde} a ${anterior.hasta}, misma duración)`,
+    texto: `Comparar con el periodo anterior (${anterior.desde} a ${anterior.hasta}, ${anterior.mesCompleto ? "el mes anterior completo" : "misma duración"})`,
     herramienta: "consultar_metrica",
     argumentos: { ...filtros, periodo: "custom", desde: anterior.desde, hasta: anterior.hasta, pagina: 1 },
     enlace: null,
@@ -140,7 +149,8 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaD
     `Úsala cuando necesites las cifras principales del Hub de un programa para un periodo. Devuelve ${nombreCorto("ventas").toLocaleLowerCase()}, ${nombreCorto("vendido").toLocaleLowerCase()}, recaudado, por cobrar, dinero que entró a caja, ${nombreCorto("citas").toLocaleLowerCase()}, ${nombreCorto("shows").toLocaleLowerCase()} y tasas con cobertura. También devuelve la columna Total de Pauta, pérdidas por motivo con ticket perdido en USD, medianas de días hábiles de cita a pago y las proyecciones de Planeación, Cumplimiento y ROAS. ` +
     "Las fechas son días de Bogotá (AAAA-MM-DD), cada monto conserva su moneda y toda tasa informa su cobertura; " +
     "— significa que no se puede calcular. Admite los filtros de la barra del Hub: cohorte, closer (solo gerencia) y SKU; sin ellos es el programa completo. Los declara en filtros_aplicados. " +
-    "El Hub no filtra este resumen por origen: para una cifra por origen (fuente, medio, campaña, canal) pide consultar_metrica o consultar_hechos. No mezcla programas ni devuelve filas individuales.",
+    "Pauta, pérdidas, norte, la proyección y los leads no responden a todos los filtros: cada filtro lo dice en no_aplica_a, y el bloque proyeccion es de la cohorte activa (rotulo). " +
+    "El Hub no filtra este resumen por origen: las ventas por canal se piden con consultar_hechos (hecho venta agrupado por canal); consultar_metrica filtra por origen solo las listas que lo admiten y responde con cuáles. No mezcla programas ni devuelve filas individuales.",
   entrada: entradaResumen,
   salida: salidaDeResumen,
   puede: (contexto) => veTableroDelPrograma(contexto.rol),
@@ -168,11 +178,11 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaD
     const filtroDeCloser = entrada.closer
       ? await resolverCloserDelHub(contexto.db, programa.id, programa.nombre, entrada.closer, await (await resolverContextoDeVista(entradaBase, contexto.db)).closers(), veTableroDelPrograma(contexto.rol))
       : null;
-    const filtrosAplicados = filtrosAplicadosDe(entrada, [
+    const filtrosAplicados = filtrosPorBloqueDelResumen(filtrosAplicadosDe(entrada, [
       { ...filtroDeCohorte, campo: "cohorte" },
       ...(filtroDeCloser ? [{ ...filtroDeCloser, campo: "closer" }] : []),
       ...(filtroDeSku ? [{ ...filtroDeSku, campo: "nombre_del_sku" }] : []),
-    ], { periodoAparte: true });
+    ], { periodoAparte: true }));
     const { vista, elDia, ...extras } = await resumenDelPrograma(contexto.db, {
       programa,
       rol: contexto.rol,
@@ -229,6 +239,12 @@ const entradaMetrica = z.object({
   closer: z.string().min(1).max(300).optional()
     .describe("Nombre del closer, entre los responsables de esta métrica en el periodo, o el código opaco de su desglose por responsable."),
 }).strict();
+
+/** El filtro de closer con el criterio con que la métrica se atribuye a un closer (557, H-MET-10). */
+function conCriterioDeCloser(filtro: FiltroAplicado, metrica: (typeof METRICAS_DE_LISTA)[number]): FiltroAplicado {
+  const criterio = criterioDeCloserDeLista(metrica);
+  return criterio ? { ...filtro, criterio_de_closer: `Atribución: ${TEXTO_DE_CRITERIO_DE_CLOSER[criterio]}.` } : filtro;
+}
 
 /** El código opaco de closer que viaja en el enlace de la lista (`codigoDeCloser`); cualquier otro texto es un nombre. */
 const CODIGO_DE_CLOSER = /^[a-f0-9]{64}$/;
@@ -397,7 +413,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
           },
           ...(filtroDeNombreDeSku ? [{ ...filtroDeNombreDeSku, campo: "nombre_del_sku", origen: "pedido" as const }] : []),
           ...(filtroDeSku ? [{ ...filtroDeSku, campo: "sku", origen: "pedido" as const }] : []),
-          ...(vista.closerAplicado ? [vista.closerAplicado] : []),
+          ...(vista.closerAplicado ? [conCriterioDeCloser(vista.closerAplicado, entrada.metrica)] : []),
           ...filtrosDeOrigen,
         ], { periodoAparte: true }),
         resumen: {
@@ -407,6 +423,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
           vendido: dinero ? cifraUsd(dinero.vendido) : null,
           recaudado: dinero ? cifraUsd(dinero.recaudado) : null,
           por_cobrar: dinero ? cifraUsd(dinero.porCobrar) : null,
+          sobrepago: dinero ? cifraUsd(dinero.sobrepago) : null,
         },
         desgloses: {
           por_responsable: desgloses.porCloser.map(linea),

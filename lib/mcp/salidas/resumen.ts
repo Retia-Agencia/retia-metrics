@@ -4,11 +4,13 @@ import type { VistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import type { FilaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
 import type { VistaDeEscalera } from "@/lib/queries/vista-escalera";
 import type { ProyeccionDeCohorte } from "@/lib/queries/proyeccion";
+import { notaDeTasaSobreCien } from "@/lib/queries/hechos/pauta-semanal";
+import type { FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import type { CumplimientoDeCohorteLeido } from "@/lib/metas/cumplimiento-de-cohorte";
 import type { DesglosePorSku } from "@/lib/metas/desglose-por-sku";
 import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import type { CifrasDelDia, CoberturaDeTasa } from "@/lib/hub/cifras-de-comercial";
-import { campoDeMetrica, campoDeTasa, campoPorMoneda, descripcionDeMetrica } from "./campos";
+import { campoDeMetrica, campoDeTasa, campoPorMoneda, campoSobrepago, criterioDeCloserDeCifras, descripcionDeMetrica } from "./campos";
 import { salidaDeFiltrosAplicados } from "./filtros-aplicados";
 import { NOMBRE_DE_TIPO_DE_CIERRE, type TipoDeCierre } from "@/lib/deals/tipo-de-cita";
 import type { ConteosPorTipoDeCierre, ConteosPorTipoDeCita } from "@/lib/queries/tipo-de-cita";
@@ -29,26 +31,31 @@ const coberturaDeTasaDelDia = z.object({
 }).strict().describe("Cobertura de la tasa con la misma forma que la de Pauta: estado y razón.");
 const celdaDePauta = z.object({
   clave: z.string().describe("Clave canónica devuelta por la tabla semanal de Pauta."),
-  nombre: z.string().describe("Nombre legible de la fila de Pauta."),
+  nombre: z.string().describe("Nombre legible de la fila de Pauta, con el prefijo «Paid ·»: no es la cifra del mismo nombre del bloque principal."),
   unidad: z.enum(["COP", "USD", "conteo", "razon", "porcentaje"]).describe("Unidad original de la fila, sin conversiones."),
   valor: numeroNulo("Valor de la columna Total para el periodo"),
   cobertura: z.object({
     estado: z.enum(["ok", "parcial", "sin_dato"]).describe("Estado de cobertura calculado por Pauta."),
     razon: z.string().nullable().describe("Razón de cobertura parcial o ausencia de dato; null cuando no aplica."),
   }).strict().describe("Cobertura de la cifra según la tabla semanal de Pauta."),
+  partes: z.tuple([z.number().nullable(), z.number().nullable()]).nullable().describe("Numerador y denominador de una tasa de Pauta; null en las filas que no son tasa."),
+  nota: z.string().nullable().describe("Aclaración de la celda que no es falta de datos (por ejemplo, por qué una tasa pasa de 100 %); null si no hay."),
 }).strict().describe("Fila Total de la tabla semanal de Pauta.");
+const notaDeTasa = z.string().nullable().describe("Por qué la tasa pasa de 100 % cuando pasa (las ventas cuentan por su fecha y pueden venir de llamadas o citas de periodos anteriores); null si no.");
+const rotulo = (descripcion: string) => z.string().describe(descripcion);
 
 export const salidaDeResumen = z.object({
   programa,
   enlace: z.string().url().describe("Enlace al Hub del programa para verificar las cifras."),
   periodo,
-  filtros_aplicados: salidaDeFiltrosAplicados("Filtros de la barra del Hub aplicados a todas las cifras, incluida la cohorte por defecto."),
+  filtros_aplicados: salidaDeFiltrosAplicados("Filtros de la barra del Hub, incluida la cohorte por defecto. Cada filtro dice en no_aplica_a los bloques que no alcanza; el de closer dice además a quién se atribuye cada cifra."),
   cifras: z.object({
     ventas: campoDeMetrica("ventas", { unidad: "cupos", monedas: [] }),
     skus_vendidos: campoDeMetrica("skus_vendidos", { unidad: "cupos", monedas: [] }),
     vendido: campoDeMetrica("vendido", { unidad: "dinero", monedas: ["usd"] }),
     recaudado: campoDeMetrica("recaudado", { unidad: "dinero", monedas: ["usd"] }),
     por_cobrar: campoDeMetrica("por_cobrar", { unidad: "dinero", monedas: ["usd"] }),
+    sobrepago: campoSobrepago,
     citas: campoDeMetrica("citas", { unidad: "citas", monedas: [] }),
     citas_confirmadas: campoDeMetrica("citas_confirmadas", { unidad: "citas", monedas: [] }),
     shows: campoDeMetrica("shows", { unidad: "citas", monedas: [] }),
@@ -67,10 +74,10 @@ export const salidaDeResumen = z.object({
     cita_a_venta: campoDeTasa("cita_a_venta"),
     show_sin_confirmar: campoDeTasa("show_sin_confirmar"),
     show_por_cita: campoDeTasa("show_por_cita").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia }).describe(descripcionDeMetrica("show_por_cita")),
-    ventas_sobre_llamadas: campoDeTasa("ventas_sobre_llamadas").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia }).describe(descripcionDeMetrica("ventas_sobre_llamadas")),
-    ventas_sobre_citas: campoDeTasa("ventas_sobre_citas").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia }).describe(descripcionDeMetrica("ventas_sobre_citas")),
+    ventas_sobre_llamadas: campoDeTasa("ventas_sobre_llamadas").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia, nota: notaDeTasa }).describe(descripcionDeMetrica("ventas_sobre_llamadas")),
+    ventas_sobre_citas: campoDeTasa("ventas_sobre_citas").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia, nota: notaDeTasa }).describe(descripcionDeMetrica("ventas_sobre_citas")),
   }).strict().describe("Tasas del periodo con su cobertura."),
-  pauta: z.array(celdaDePauta).describe("Columna Total de cada fila que devuelve la tabla semanal de Pauta para el mismo periodo y cohorte."),
+  pauta: z.array(celdaDePauta).describe("Columna Total de la tabla semanal de Pauta para el mismo periodo y cohorte: cuenta SOLO lo que llegó por Paid, así que sus Ventas, Facturación, % de show y tasas no son las del bloque principal aunque se llamen igual. No aplica closer ni SKU."),
   perdidos: z.array(z.object({
     motivo: z.string().describe("Motivo vigente de cierre perdido."),
     deals: z.number().int().describe("Deals perdidos con este motivo."),
@@ -137,9 +144,20 @@ export const salidaDeResumen = z.object({
       total: numeroNulo("Personas deduplicadas por correo en el periodo"),
       objetivo_por_dia: numeroNulo("Objetivo declarado de leads por día"),
       objetivo_del_rango: numeroNulo("Objetivo de leads para el rango"),
+      razon: z.string().nullable().describe("Por qué el total es null; null cuando hay total."),
     }).strict().describe("Leads y sus objetivos ya calculados por la vista del Hub."),
   }).strict().describe("Cifras ya derivadas por VistaDelDashboard; el MCP no repite sus fórmulas."),
   proyeccion: z.object({
+    rotulo: rotulo("Aviso de que este bloque (salvo roas_proy) es de la cohorte activa a hoy, no del periodo ni de la cohorte, el closer o el SKU pedidos."),
+    cohorte: z.string().nullable().describe("Código de la cohorte activa de la que salen las proyecciones; null si no hay cohorte activa con fechas de venta."),
+    conversion: z.object({
+      origen: z.enum(["objetivo_cohorte", "cohorte_anterior", "cohorte_en_curso", "sin_conversion"]).describe("De dónde sale la conversión: el objetivo agenda a venta declarado en la cohorte, la medición de la cohorte anterior o la de la cohorte en curso, o ninguna."),
+      cohorte: z.string().nullable().describe("Cohorte de la que se midió la conversión; null con objetivo declarado o sin conversión."),
+      objetivo_agenda_a_venta: numeroNulo("Objetivo agenda a venta declarado; cuando existe, manda sobre las tasas medidas"),
+      show: numeroNulo("% de show medido que usa la proyección"),
+      cierre: numeroNulo("% de cierre medido que usa la proyección"),
+      agendas_por_registro: numeroNulo("Agendas por cada lead que entró en la ventana del ritmo"),
+    }).strict().describe("Supuestos de leads_que_hacen_falta: ventas requeridas ÷ conversión = agendas requeridas, ÷ agendas por registro = leads. No es el objetivo de leads del programa (cifras_derivadas.leads.objetivo_por_dia), que es una meta declarada."),
     dias_del_ritmo: z.object({
       valor: z.number().int().describe("Días hábiles escogidos para medir el ritmo."),
       unidad: z.literal("dias_habiles").describe("Unidad de la ventana de ritmo."),
@@ -185,6 +203,7 @@ export const salidaDeResumen = z.object({
       valor: numeroNulo("ROAS proyectado al terminar las citas pendientes"),
       razon: z.string().nullable().describe("Razón cuando el ROAS proyectado no se puede calcular."),
       unidad: z.literal("veces").describe("Unidad del ROAS proyectado."),
+      rotulo: rotulo("Aviso de que, a diferencia del resto del bloque, este valor sí sigue el periodo y la cohorte pedidos (no el closer ni el SKU)."),
     }).strict().describe("ROAS proyectado calculado por la vista de Pauta."),
   }).strict().describe("Proyecciones y ritmos devueltos por los mismos módulos que usa el Hub."),
 }).strict();
@@ -230,6 +249,7 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
       vendido: { valor: vista.dinero.vendido, unidad: "dinero" as const, moneda: "USD" as const },
       recaudado: { valor: vista.dinero.recaudado, unidad: "dinero" as const, moneda: "USD" as const },
       por_cobrar: { valor: vista.dinero.porCobrar, unidad: "dinero" as const, moneda: "USD" as const },
+      sobrepago: { valor: vista.dinero.sobrepago, unidad: "dinero" as const, moneda: "USD" as const },
       citas: { valor: elDia.citas.valor, unidad: "citas" as const },
       citas_confirmadas: { valor: elDia.confirmadas.valor, unidad: "citas" as const },
       shows: { valor: vista.embudo.llamadasConShow, unidad: "citas" as const },
@@ -248,10 +268,13 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
       cita_a_venta: { valor: vista.embudo.agendaAVenta, cobertura: grupo.cobertura, parcial: grupo.parcial },
       show_sin_confirmar: { valor: vista.embudo.razonShowSinConfirmar.valor, cobertura: grupo.cobertura, parcial: grupo.parcial },
       show_por_cita: tasaDelDia(elDia.showPorCita.valor, elDia.coberturas.showPorCita, elDia.partes.showPorCita),
-      ventas_sobre_llamadas: tasaDelDia(elDia.ventasSobreLlamadas.valor, elDia.coberturas.ventasSobreLlamadas, elDia.partes.ventasSobreLlamadas),
-      ventas_sobre_citas: tasaDelDia(elDia.ventasSobreCitas.valor, elDia.coberturas.ventasSobreCitas, elDia.partes.ventasSobreCitas),
+      ventas_sobre_llamadas: { ...tasaDelDia(elDia.ventasSobreLlamadas.valor, elDia.coberturas.ventasSobreLlamadas, elDia.partes.ventasSobreLlamadas), nota: notaDeTasaSobreCien(elDia.ventasSobreLlamadas.valor, "llamadas") },
+      ventas_sobre_citas: { ...tasaDelDia(elDia.ventasSobreCitas.valor, elDia.coberturas.ventasSobreCitas, elDia.partes.ventasSobreCitas), nota: notaDeTasaSobreCien(elDia.ventasSobreCitas.valor, "citas") },
     },
-    pauta: extras.pauta.map(({ clave, nombre, unidad, celdas }) => ({ clave, nombre, unidad, valor: celdas.total.valor, cobertura: celdas.total.cobertura })),
+    pauta: extras.pauta.map(({ clave, nombre, unidad, celdas: { total } }) => ({
+      clave, nombre: `Paid · ${nombre}`, unidad, valor: total.valor, cobertura: total.cobertura,
+      partes: total.partes ? [total.partes[0], total.partes[1]] as [number | null, number | null] : null, nota: total.nota ?? null,
+    })),
     perdidos: vista.embudoEtapas.motivosDePerdida.map((fila) => ({ motivo: fila.motivo, deals: fila.deals, ticket_perdido_usd: fila.ticketPerdidoUsd, deals_sin_ticket: fila.dealsSinTicket })),
     dias_cita_a_pago: { pago_rapido: dias("pago_rapido"), pago_despues: dias("pago_despues"), unidad: "dias_habiles" as const },
     norte: {
@@ -287,9 +310,22 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
     cifras_derivadas: {
       comision: { total_usd: vista.comision.totalUsd, ventas_sin_comision: vista.comision.ventasSinComision },
       descuento: { promedio_usd: vista.descuento.promedioUsd, promedio_porcentaje: vista.descuento.promedioPct, ventas: vista.descuento.ventas },
-      leads: { total: vista.leads.leads, objetivo_por_dia: vista.leads.metaLeadsDia, objetivo_del_rango: vista.leads.metaDelRango },
+      leads: {
+        total: vista.leads.leads, objetivo_por_dia: vista.leads.metaLeadsDia, objetivo_del_rango: vista.leads.metaDelRango,
+        razon: vista.leads.leads !== null ? null : vista.claveCloser ? "Los leads no se atribuyen a un closer: quita el filtro de closer para verlos." : "No se puede calcular.",
+      },
     },
     proyeccion: {
+      rotulo: "De la cohorte activa a hoy, no del periodo ni de los filtros pedidos (salvo roas_proy).",
+      cohorte: planeacion.cohorte?.codigo ?? null,
+      conversion: {
+        origen: planeacion.supuestos.conversion.origen,
+        cohorte: planeacion.supuestos.conversion.cohorteCodigo,
+        objetivo_agenda_a_venta: planeacion.supuestos.conversion.objetivoAgendaAVenta,
+        show: planeacion.supuestos.conversion.razonShow.valor,
+        cierre: planeacion.supuestos.conversion.razonCierre.valor,
+        agendas_por_registro: planeacion.supuestos.agendasPorRegistro,
+      },
       dias_del_ritmo: { valor: planeacion.supuestos.ventanaDiasHabiles, unidad: "dias_habiles" as const },
       citas_minimas: { valor: planeacion.supuestos.muestraMinima, unidad: "personas" as const },
       ventas: { ...planeacion.proyeccion, unidad: "cupos" as const },
@@ -323,7 +359,35 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
         unidad: "dinero_por_dia_habil" as const,
         moneda: "COP" as const,
       },
-      roas_proy: { valor: roasProyectado.valor, razon: roasProyectado.motivo, unidad: "veces" as const },
+      roas_proy: { valor: roasProyectado.valor, razon: roasProyectado.motivo, unidad: "veces" as const, rotulo: "Del periodo y la cohorte pedidos, como la tabla de Pauta." },
     },
   };
+}
+
+/** Los bloques de la proyección que responden de la cohorte activa (todo el bloque salvo roas_proy). */
+const PROYECCION_DE_LA_COHORTE_ACTIVA = ["proyeccion.ventas", "proyeccion.leads_que_hacen_falta", "proyeccion.presupuesto", "proyeccion.agendas_dia", "proyeccion.agendas_req", "proyeccion.inversion_req"];
+
+/**
+ * Los bloques del resumen que cada filtro de la barra no alcanza (557, H-MET-4): Pauta y su ROAS no reciben closer ni SKU;
+ * Norte y la proyección son de la cohorte activa; las pérdidas son del equipo (ADR 0023) y los leads no tienen closer.
+ */
+export const BLOQUES_QUE_NO_FILTRA: Readonly<Record<"cohorte" | "closer" | "nombre_del_sku", readonly string[]>> = {
+  cohorte: ["norte", ...PROYECCION_DE_LA_COHORTE_ACTIVA],
+  closer: ["pauta", "perdidos", "norte", "cifras_derivadas.leads", "proyeccion"],
+  nombre_del_sku: ["pauta", "norte", "proyeccion"],
+};
+
+/** Las cifras del resumen filtrables por closer, de las que sale su criterio de atribución. */
+const CIFRAS_CON_CLOSER = ["citas", "shows", "ventas", "vendido", "recaudado", "por_cobrar", "entro_a_caja", "comision"] as const;
+
+/** `filtros_aplicados` del resumen con los bloques que cada filtro restringido no alcanza y el criterio del closer. */
+export function filtrosPorBloqueDelResumen(filtros: readonly FiltroAplicado[]): FiltroAplicado[] {
+  return filtros.map((filtro) => {
+    const bloques = filtro.id === null ? undefined : BLOQUES_QUE_NO_FILTRA[filtro.campo as keyof typeof BLOQUES_QUE_NO_FILTRA];
+    return {
+      ...filtro,
+      ...(bloques ? { no_aplica_a: [...bloques] } : {}),
+      ...(filtro.campo === "closer" && filtro.id !== null ? { criterio_de_closer: criterioDeCloserDeCifras(CIFRAS_CON_CLOSER) } : {}),
+    };
+  });
 }

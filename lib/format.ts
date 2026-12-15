@@ -249,6 +249,14 @@ export function medianocheDeBogota(dia: string): Date {
   return new Date(`${dia}T00:00:00-05:00`);
 }
 
+/**
+ * El ultimo segundo de un dia de calendario en Bogota (23:59:59): el reloj de la tabla de Pauta y de `pauta_roas`, para que
+ * una cita de hoy que aun no llega cuente igual en las dos (557, H-HEC-5). No valida.
+ */
+export function cierreDelDiaDeBogota(dia: string): Date {
+  return new Date(`${dia}T23:59:59-05:00`);
+}
+
 /** El instante del mediodia de un dia de calendario en Bogota: el ancla que no cruza de dia por un desfase de horas. */
 export function mediodiaDeBogota(dia: string): Date {
   return new Date(`${dia}T12:00:00-05:00`);

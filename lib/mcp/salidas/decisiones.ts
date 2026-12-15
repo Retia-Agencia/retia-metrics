@@ -121,8 +121,8 @@ export const salidaDePautaRoas = z.object({
   agendadas: z.number().int().describe(descripcionDeMetrica("agendadas")),
   realizadas: z.number().int().describe(descripcionDeMetrica("shows")),
   no_asistio: z.number().int().describe(descripcionDeMetrica("no_asistio")),
-  ventas: z.number().int().describe(descripcionDeMetrica("ventas")),
-  vendido: dinero(descripcionDeMetrica("vendido")),
+  ventas: z.number().int().describe("Ventas de la cohorte de registro: personas cuyo envío de pauta fue del periodo y que compraron. No son las Ventas del Hub (por fecha de venta); ver conciliacion."),
+  vendido: dinero("Vendido de la cohorte de registro, en USD: lo vendido a esas mismas personas. No es el Vendido del Hub."),
   gasto: dinero("Gasto de pauta convertido a USD para el periodo.").nullable().describe("Gasto en USD, o null cuando no está disponible (por canal: Meta da el gasto por anuncio); null nunca es 0."),
   roas,
   precision_del_origen: z.object({
@@ -130,6 +130,11 @@ export const salidaDePautaRoas = z.object({
     hasta_campana_o_conjunto: z.number().int().describe("Envíos atribuidos a campaña o conjunto, pero no a un anuncio."),
     solo_pauta: z.number().int().describe("Envíos identificados como pauta sin campaña."),
   }).strict().describe("Precisión con la que se pudo atribuir el origen de los envíos."),
+  conciliacion: z.object({
+    ventas_del_periodo_por_fecha: z.number().int().describe("Ventas del periodo por su fecha de venta, como Ventas del Hub (todos los orígenes)."),
+    atribuidas_por_cohorte_en_el_periodo: z.number().int().describe("De esas, las que el ROAS también atribuye a un envío de pauta de su cohorte de registro."),
+    sin_envio_de_pauta_o_de_otro_periodo: z.number().int().describe("La diferencia: ventas sin envío de pauta de origen o cuyo registro fue de otro periodo."),
+  }).strict().describe("Por qué las ventas del ROAS no son las del Hub, para el total del programa en el periodo."),
   desglose: desgloseDeRoas.nullable().describe("Las filas del nivel pedido sin id; null cuando se pidió una sola fila. Con desglose, las cifras de arriba son el total de pauta."),
   enlace: z.string().url().describe("Enlace a Pauta en el Hub del programa."),
 }).strict();
@@ -175,6 +180,11 @@ export function aSalidaDePautaRoas(args: {
       hasta_campana_o_conjunto: args.vista.cobertura.soloCampanaOConjunto,
       solo_pauta: args.vista.cobertura.sinCampana,
     },
+    conciliacion: {
+      ventas_del_periodo_por_fecha: args.vista.reconciliacion.ventasDelPeriodoPorFecha,
+      atribuidas_por_cohorte_en_el_periodo: args.vista.reconciliacion.atribuidasPorCohorteEnPeriodo,
+      sin_envio_de_pauta_o_de_otro_periodo: args.vista.reconciliacion.sinEnvioDePautaODeOtroPeriodo,
+    },
     desglose: args.desglose,
     enlace: args.enlace,
   };
@@ -188,7 +198,7 @@ export const salidaDeOrigenDelPrograma = z.object({
     nombre: z.string().describe("Nombre legible del origen."),
     envios: z.number().int().describe("Cantidad de envíos de este origen."),
     agendadas: z.number().int().describe(descripcionDeMetrica("agendadas")),
-    porcentaje_del_total: z.number().nullable().describe("Proporción de todos los envíos, o null cuando no aplica."),
+    porcentaje_del_total: z.number().nullable().describe("Proporción de todos los envíos del periodo; null solo si el periodo no tiene envíos."),
     porcentaje_de_agendadas: z.number().nullable().describe(`Proporción de envíos de este origen que agendaron cita, o null cuando no se puede calcular.`),
   }).strict().describe("Resumen de un origen visible en el Hub.")).describe("Orígenes del periodo."),
   precision_de_pauta: z.array(z.object({

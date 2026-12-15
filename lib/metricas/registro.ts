@@ -89,7 +89,7 @@ type TablaConVigencia = "deals" | "deal_lineas" | "abonos" | "calls" | "deal_act
  */
 type CoberturaDeMetrica = "no_aplica" | "exclusiones_contadas_aparte" | "razon_con_cobertura";
 
-type CriterioDeCloser =
+export type CriterioDeCloser =
   | "quien_tomo_la_llamada"
   | "dueno_del_deal"
   | "quien_registro_el_abono";
@@ -1734,4 +1734,13 @@ export function fichaDe(clave: ClaveRegistrada): FichaDeMetrica {
 
 export function estaRegistrada(clave: ClaveDeConcepto): clave is ClaveRegistrada {
   return Object.prototype.hasOwnProperty.call(REGISTRO, clave);
+}
+
+/**
+ * El criterio de closer de una lista de `consultar_metrica` (557): el de la primera ficha que abre esa lista y se atribuye a
+ * un closer. Null si ninguna ficha de la lista se atribuye a un closer.
+ */
+export function criterioDeCloserDeLista(lista: Metrica): CriterioDeCloser | null {
+  const fichas: readonly FichaDeMetrica[] = Object.values(REGISTRO);
+  return fichas.find((ficha) => ficha.criterioDeCloser !== undefined && ficha.listas.includes(lista))?.criterioDeCloser ?? null;
 }

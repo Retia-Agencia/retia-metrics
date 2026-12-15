@@ -3,7 +3,7 @@ import type { FiltroAplicado } from "@/lib/queries/resolver-filtros";
 
 /**
  * `filtros_aplicados` de toda herramienta: una forma y una derivación. La lista sale de la entrada ya validada, así que un
- * filtro nuevo aparece sin escribirlo en la salida. Cada elemento es un objeto para que el 557 le sume a qué bloque aplica.
+ * filtro nuevo aparece sin escribirlo en la salida. Una salida con bloques que el filtro no alcanza lo dice en `no_aplica_a`.
  */
 export const filtroAplicado = z.object({
   campo: z.string().describe("Argumento de la entrada que filtró, con el nombre con que se pide."),
@@ -13,6 +13,8 @@ export const filtroAplicado = z.object({
     "pedido: lo pidió quien consulta. por_defecto: se aplicó sin pedirlo. acotado_al_alcance: se pidió, pero el rol solo ve lo suyo y el filtro no amplía ese alcance.",
   ),
   como_quitarlo: z.string().optional().describe("Cómo cambiar un valor por defecto, o por qué quedó acotado."),
+  no_aplica_a: z.array(z.string()).optional().describe("Bloques de la salida que este filtro NO restringe: responden del programa completo (o de la cohorte que diga su rótulo). Ausente, el filtro llega a toda cifra."),
+  criterio_de_closer: z.string().optional().describe("Solo en el filtro de closer: a quién se le atribuye cada cifra (quien tomó la llamada, el dueño del deal o quien registró el abono)."),
 }).strict().describe("Filtro que realmente llegó a la consulta.");
 
 export function salidaDeFiltrosAplicados(descripcion: string) {

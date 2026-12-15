@@ -4,7 +4,7 @@ import { listarCohortes } from "@/lib/catalogo/cohortes";
 import { cohorteParaStudents } from "@/lib/queries/resolver-filtros";
 import { estadoDeCobertura } from "@/lib/cobertura";
 import { ErrorDeApp } from "@/lib/errors";
-import { hoyEnBogota, monto, num, pct } from "@/lib/format";
+import { cierreDelDiaDeBogota, hoyEnBogota, monto, num, pct } from "@/lib/format";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeSeccionHub } from "@/lib/mcp/enlaces";
 import { aDesgloseDeRoas, ORDENES_DE_ROAS, aSalidaDeCarteraVencida, aSalidaDeOrigenDelPrograma, aSalidaDePautaRoas, salidaDeCarteraVencida, salidaDeOrigenDelPrograma, salidaDePautaRoas } from "@/lib/mcp/salidas/decisiones";
 import { parsearPeriodoUrl } from "@/lib/periodo";
@@ -120,7 +120,8 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas, typeof salidaDePautaR
   titulo: "ROAS de pauta",
   descripcion:
     "Úsala cuando necesites evaluar el rendimiento de pauta: el ROAS del periodo en la misma jerarquía del Hub. Con nivel campana, conjunto, anuncio, canal o cuenta_meta lista todas las filas de ese nivel, 50 por página (tamano_de_pagina cambia cuántas), ordenadas por gasto o por roas; con un id trae el detalle de una sola. " +
-    "Las fechas son días de Bogotá. Vendido y gasto están en USD; la cobertura siempre acompaña al ROAS, parcial se declara y — significa que no se puede calcular.",
+    "Las fechas son días de Bogotá. Envíos, agendadas, ventas y vendido son de la cohorte de registro (los envíos de pauta del periodo y lo que esas personas hicieron después), no las ventas del periodo por su fecha del Hub; la conciliación entre las dos viene aparte. " +
+    "Vendido y gasto están en USD; la cobertura siempre acompaña al ROAS, parcial se declara y — significa que no se puede calcular. Las citas de hoy cuentan hasta el cierre del día, como el Hub.",
   entrada: entradaRoas,
   salida: salidaDePautaRoas,
   puede: (contexto) => manejaPauta(contexto.rol),
@@ -128,7 +129,8 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas, typeof salidaDePautaR
   async ejecutar(contexto, entrada) {
     const visible = await programaVisibleConCapacidad(contexto, entrada.programa, manejaPauta);
     const periodo = await rangoDelHub(contexto, visible.id, entrada);
-    const vista = await cargarRoasDePauta(contexto.db, visible.id, periodo.rango, periodo.hoy);
+    // El mismo reloj que la tabla de Pauta del Hub (557, H-HEC-5): con la hora real difería en las citas que quedan del día.
+    const vista = await cargarRoasDePauta(contexto.db, visible.id, periodo.rango, periodo.hoy, cierreDelDiaDeBogota(periodo.hoy));
     const nivel = entrada.nivel ?? NIVEL_PAUTA_POR_DEFECTO;
     const renglones = entrada.id === undefined ? renglonesRoasDeVista(vista, nivel) : null;
     const desglose = renglones && aDesgloseDeRoas({
@@ -145,7 +147,7 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas, typeof salidaDePautaR
         `${fila.nombre} · ${periodo.rango.desde} a ${periodo.rango.hasta} (Bogotá)`,
         `${VOCABULARIO_PAUTA_SEMANAL.roas}: ${roas} · cobertura ${num(fila.roas.base)} de ${num(fila.roas.base + fila.roas.faltan)}${fila.roas.motivo ? ` · ${fila.roas.motivo}` : ""}`,
         `${nombreCorto("vendido")}: ${monto(fila.valorVendidoUsd, "USD")} · ${VOCABULARIO_PAUTA_SEMANAL.gasto.toLocaleLowerCase()}: ${fila.gastoUsd === null ? "—" : monto(fila.gastoUsd, "USD")}`,
-        `${VOCABULARIO_PAUTA_SEMANAL.envios}: ${num(fila.registros)} · ${nombreCorto("agendadas").toLocaleLowerCase()}: ${num(fila.agendas)} · ${nombreCorto("shows").toLocaleLowerCase()}: ${num(fila.shows)} · ${nombreCorto("ventas").toLocaleLowerCase()}: ${num(fila.ventas)}`,
+        `De la cohorte de registro · ${VOCABULARIO_PAUTA_SEMANAL.envios}: ${num(fila.registros)} · ${nombreCorto("agendadas").toLocaleLowerCase()}: ${num(fila.agendas)} · ${nombreCorto("shows").toLocaleLowerCase()}: ${num(fila.shows)} · ${nombreCorto("ventas").toLocaleLowerCase()}: ${num(fila.ventas)}`,
         ...(desglose ? [
           `Desglose: ${num(desglose.total)} filas, por ${desglose.orden}. Página ${num(desglose.pagina)}. ${desglose.hay_otra_pagina ? `Hay otra página; pide pagina ${desglose.pagina + 1}.` : "No hay otra página."}`,
           ...desglose.filas.map((f) => `- ${f.nombre} · ${VOCABULARIO_PAUTA_SEMANAL.roas}: ${f.roas === null ? "—" : num(f.roas, 2)}${f.estado === "parcial" ? " (parcial)" : ""} · ${nombreCorto("vendido").toLocaleLowerCase()}: ${monto(f.vendido_usd, "USD")} · ${VOCABULARIO_PAUTA_SEMANAL.gasto.toLocaleLowerCase()}: ${f.gasto_usd === null ? "—" : monto(f.gasto_usd, "USD")} · ${num(f.agendadas)} ${nombreCorto("agendadas").toLocaleLowerCase()} · ${num(f.ventas)} ${nombreCorto("ventas").toLocaleLowerCase()}`),
@@ -185,7 +187,7 @@ export const origenDelProgramaMcp: Herramienta<typeof entradaOrigen, typeof sali
     return {
       texto: [
         `Origen · ${periodo.rango.desde} a ${periodo.rango.hasta} (Bogotá) · ${num(vista.totalEnvios)} envíos.`,
-        ...canales.map((fila) => `- ${fila.nombre}: ${num(fila.registros)}${fila.porcentajeDelTotal === null ? "" : ` (${porcentaje(fila.porcentajeDelTotal)})`} · ${num(fila.agendas)} ${nombreCorto("agendadas").toLocaleLowerCase()} (${porcentaje(fila.porcentajeAgenda)})`),
+        ...canales.map((fila) => `- ${fila.nombre}: ${num(fila.registros)} (${porcentaje(fila.porcentajeDelTotal)}) · ${num(fila.agendas)} ${nombreCorto("agendadas").toLocaleLowerCase()} (${porcentaje(fila.porcentajeAgenda)})`),
         enlace,
       ].join("\n"),
       estructurado: aSalidaDeOrigenDelPrograma({ programa: { nombre: visible.nombre, slug: visible.slug }, periodo: periodo.rango, vista, canales, precision, enlace }),

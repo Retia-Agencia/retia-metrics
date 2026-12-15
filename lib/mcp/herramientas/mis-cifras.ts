@@ -5,6 +5,7 @@ import { enlaceDeMisMetricas } from "@/lib/mcp/enlaces";
 import { cargarDatosDeMetricas } from "@/lib/mi-espacio/datos-metricas";
 import type { CifrasDePeriodo } from "@/lib/queries/mi-espacio-metricas";
 import { salidaDeMisCifras } from "@/lib/mcp/salidas/mis-cifras";
+import { criterioDeCloserDeCifras } from "@/lib/mcp/salidas/campos";
 import { nombreLargo } from "@/lib/vocabulario-metricas";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
@@ -31,7 +32,7 @@ function cifras(valor: CifrasDePeriodo) {
     citas_realizadas: { valor: valor.shows, unidad: "citas" as const },
     no_shows: { valor: valor.noShows, unidad: "citas" as const },
     ventas: { valor: valor.cierres, unidad: "ventas" as const },
-    pendientes_de_resultado: { valor: valor.pendientesDeResultado, unidad: "citas" as const },
+    pendientes_de_resultado: { valor: valor.pendientesDeResultado, unidad: "personas" as const },
     caja_recaudada: valor.caja,
     comision: { total: valor.comisionUsd, moneda: "USD" as const },
     tasas: {
@@ -66,6 +67,7 @@ export const misCifrasMcp: Herramienta<typeof entrada, typeof salidaDeMisCifras>
     });
     const estructurado = {
       programa: { nombre: programa.nombre, slug: programa.slug },
+      criterio_de_closer: criterioDeCloserDeCifras(["citas", "shows", "no_asistio", "ventas", "entro_a_caja", "comision"]),
       enlace,
       periodo: { desde: vista.periodo.a.desde, hasta: vista.periodo.a.hasta },
       cifras: cifras(vista.a),

@@ -179,7 +179,9 @@ describe("mis cifras", () => {
     }))!;
     expect(respuesta).toMatchObject({
       programa: { slug: "acciones-closer" },
-      cifras: { ventas: { valor: 0, unidad: "ventas" }, comision: { moneda: "USD" } },
+      cifras: { ventas: { valor: 0, unidad: "ventas" }, comision: { moneda: "USD" }, pendientes_de_resultado: { unidad: "personas" } },
+      // Falla si mis_cifras no dice a quién atribuye cada cifra: citas y realizadas no son del mismo criterio que ventas (557, H-MET-10).
+      criterio_de_closer: expect.stringContaining("quien tomó la llamada"),
     });
     expect(respuesta.enlace).toContain("/mi-espacio?tab=metricas");
 

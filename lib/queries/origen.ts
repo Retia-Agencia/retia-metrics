@@ -91,7 +91,8 @@ export function resumenDeOrigen(vista: VistaOrigen) {
     nombre: nombreDeCanalOrigen(fila),
     registros: fila.envios,
     agendas: fila.agendas,
-    porcentajeDelTotal: fila.categoria === null ? null : proporcionDeOrigen(fila.envios, vista.totalEnvios),
+    // Todo canal tiene su parte del total (557, H-HEC-4): con origen real quedaba en null.
+    porcentajeDelTotal: proporcionDeOrigen(fila.envios, vista.totalEnvios),
     porcentajeAgenda: proporcionDeOrigen(fila.agendas, fila.envios),
   }));
 }

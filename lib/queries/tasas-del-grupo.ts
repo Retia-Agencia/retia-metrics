@@ -136,8 +136,9 @@ function tasasDe(miembros: readonly MiembroDelGrupo[], sinMarcar = 0): TasasDelG
     cobertura: dividir(miembros.length, universo),
     parcial: dividir(sinMarcar, universo) !== null && sinMarcar / universo > UMBRAL_SIN_MARCAR,
     agendaAVenta: dividir(vendidos, miembros.length),
+    // Sin citas con resultado pero con citas pasadas sin marcar, el motivo es ese (557, H-MET-11): «sin citas» era falso.
     razonShow: miembros.length === 0
-      ? razonVacia("Sin citas en el periodo")
+      ? sinMarcar > 0 ? razon(0, 0, cobertura(0)) : razonVacia("Sin citas en el periodo")
       : razon(conShow, miembros.length, cobertura(miembros.length)),
     razonShowSinConfirmar: sinConfirmar.length === 0
       ? razonVacia("Sin citas sin confirmar en el periodo")
