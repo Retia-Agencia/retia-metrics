@@ -370,6 +370,20 @@ export async function resolverRoundRobin(
   return uri;
 }
 
+/**
+ * Por qué no se puede agendar en la agenda del dueño y qué hacer: la ficha del deal y el MCP muestran este mismo texto.
+ * La cuenta va antes que el evento porque la pantalla solo deja elegir el evento con la cuenta vinculada.
+ */
+function faltaEventoPersonal(fila: { ownerUserId: string | null; dueno: string; programa: string; membresiaId: string | null; calendlyEmail: string | null }): ErrorDeApp {
+  if (!fila.ownerUserId) return new ErrorDeApp("El deal no tiene dueño, así que no hay agenda de Calendly donde reservar. Asígnale un dueño y vuelve a intentarlo.", 422);
+  const aMano = "Mientras tanto, agenda la cita por fuera y regístrala a mano con el link de la reunión.";
+  if (!fila.membresiaId) return new ErrorDeApp(`${fila.dueno} no está en el equipo de ${fila.programa}, así que no tiene agenda de Calendly ahí. Gerencia agrega personas en Programa › Equipo. ${aMano}`, 422);
+  const [falta, pasos] = fila.calendlyEmail
+    ? [`A ${fila.dueno} le falta elegir su evento personal de Calendly`, "elige el evento personal (no el de postulación)"]
+    : [`${fila.dueno} no tiene su cuenta de Calendly vinculada`, "elige la cuenta y luego el evento personal (no el de postulación)"];
+  return new ErrorDeApp(`${falta} en ${fila.programa}. En Mi espacio › Info › Cuentas de Calendly por programa, ${pasos}; gerencia también puede hacerlo en Programa › Equipo. ${aMano}`, 422);
+}
+
 export async function eventoParaAgendar(
   db: Db,
   dealId: string,
@@ -378,8 +392,12 @@ export async function eventoParaAgendar(
     .select({
       etapa: deals.etapa,
       programId: deals.programId,
+      programa: programs.nombre,
+      ownerUserId: deals.ownerUserId,
       ownerNombre: users.nombre,
       ownerEmail: users.email,
+      membresiaId: miembrosPrograma.id,
+      calendlyEmail: miembrosPrograma.calendlyEmail,
       eventTypeUri: miembrosPrograma.calendlyEventType,
       roundRobinUri: programs.calendlyEventType,
     })
@@ -392,11 +410,11 @@ export async function eventoParaAgendar(
   const token = await tokenDeCalendlyDelPrograma(db, fila.programId);
   if (!ETAPAS_DE_SETTEO.includes(fila.etapa)) {
     const dueno = fila.ownerNombre ?? fila.ownerEmail ?? "El dueño";
-    if (!fila.eventTypeUri) throw new ErrorDeApp(`${dueno} no tiene su evento de Calendly configurado en este programa. Se elige en Mi espacio > Info > Cuentas de Calendly por programa.`, 422);
+    if (!fila.eventTypeUri) throw faltaEventoPersonal({ ...fila, dueno });
     return { token, eventTypeUri: fila.eventTypeUri, conLocation: true, tracking: { codigoDeTracking: null }, etiqueta: `Agenda de ${dueno}` };
   }
   // El round robin se resuelve al configurarlo (ADR 0098, ticket 289) y se guarda en
   // `programs.calendly_event_type`: ya no se busca por la API en cada reserva.
-  if (!fila.roundRobinUri) throw new ErrorDeApp("El programa no tiene configurado su evento round robin de Calendly.", 422);
+  if (!fila.roundRobinUri) throw new ErrorDeApp(`Este deal se agenda con el round robin de Calendly y ${fila.programa} no lo tiene configurado. Gerencia lo configura en Programa › Integraciones. Mientras tanto, agenda la cita por fuera y regístrala a mano con el link de la reunión.`, 422);
   return { token, eventTypeUri: fila.roundRobinUri, conLocation: false, tracking: { codigoDeTracking: codigoDeDeal(dealId) }, etiqueta: "Round robin del programa: Calendly asigna el closer" };
 }

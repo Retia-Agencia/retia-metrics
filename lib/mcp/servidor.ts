@@ -2,14 +2,14 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z, ZodError } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
 import { codigoDeEntradaInvalida, codigoDeFallaDeApp, codigoDeSalidaInvalida, registrarLlamada, SalidaInvalidaMcp, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
-import { analizarEntrada, MENSAJE_DE_DESBORDE, mensajeDeErrorDeZod } from "./entrada-invalida";
+import { analizarEntrada, MENSAJE_DE_CHOQUE, MENSAJE_DE_DESBORDE, mensajeDeErrorDeZod } from "./entrada-invalida";
 import { esquemaPublicado } from "./esquema-publicado";
 import { ejecutarHerramienta, herramientasPara, negacionDeHerramienta } from "./herramientas";
 import { registrarPrompts } from "./prompts";
 import type { ContextoMcp, Herramienta, AnotacionDeLlamada } from "./herramientas/tipos";
 import { sesionDeToken } from "./sesion";
 import { esVistaValida, PREFIJO_SUPLANTACION } from "@/lib/auth/vista";
-import { esDesbordeNumerico } from "@/lib/db/errores";
+import { esChoqueDeCambios, esDesbordeNumerico } from "@/lib/db/errores";
 import { conContadorDeConsultas } from "@/lib/db/medidor";
 import type { Db } from "@/lib/db/tipos";
 
@@ -43,7 +43,14 @@ class EntradaInvalidaMcp extends Error {
   }
 }
 
-function respuestaDeFalla(error: unknown): {
+/** Una falla que nadie previó: el detalle va al log, y la persona sabe si algo cambió y qué hacer. */
+function mensajeDeFallaInterna(soloLectura: boolean): string {
+  return soloLectura
+    ? "Error interno del CRM; no se cambió nada. Vuelve a intentar y, si se repite, avisa a quien administra el CRM con lo que pediste y la hora."
+    : "Error interno del CRM; puede que una parte sí se haya aplicado. Repite esta misma confirmación para saber cómo quedó cada fila (no se aplica dos veces); no prepares otra antes. Si se repite, avisa a quien administra el CRM.";
+}
+
+function respuestaDeFalla(error: unknown, soloLectura: boolean): {
   mensaje: string;
   resultado: "error" | "denegado";
   codigo: string;
@@ -66,8 +73,9 @@ function respuestaDeFalla(error: unknown): {
     return { mensaje: mensajeDeErrorDeZod(error), resultado: "error", codigo: codigoDeEntradaInvalida(error) };
   }
   if (esDesbordeNumerico(error)) return { mensaje: MENSAJE_DE_DESBORDE, resultado: "error", codigo: "DESBORDE_NUMERICO" };
+  if (esChoqueDeCambios(error)) return { mensaje: MENSAJE_DE_CHOQUE, resultado: "error", codigo: "CHOQUE_DE_CAMBIOS" };
   console.error("[mcp: error no controlado]", error);
-  return { mensaje: "Error interno.", resultado: "error", codigo: error instanceof SalidaInvalidaMcp ? error.codigo : "INTERNO" };
+  return { mensaje: mensajeDeFallaInterna(soloLectura), resultado: "error", codigo: error instanceof SalidaInvalidaMcp ? error.codigo : "INTERNO" };
 }
 
 /** El esquema que el servidor valida y publica: el de la herramienta más `vista`, sin claves extra. */
@@ -164,7 +172,7 @@ function registrarUna<E extends z.ZodObject>(
           structuredContent: estructurado,
         };
       } catch (error) {
-        const falla = respuestaDeFalla(error);
+        const falla = respuestaDeFalla(error, herramienta.soloLectura);
         resultado = falla.resultado;
         codigoError = falla.codigo;
         respuesta = {

@@ -63,6 +63,14 @@ export function esDesbordeNumerico(error: unknown): boolean {
   return esCodigoPostgres(error, "22003");
 }
 
+/**
+ * Dos transacciones a la vez sobre las mismas filas (SQLSTATE `40P01` deadlock, `40001` serializacion, `55P03` bloqueo
+ * no disponible). La base deshace entera la que pierde: no quedo nada aplicado y repetirla suele funcionar.
+ */
+export function esChoqueDeCambios(error: unknown): boolean {
+  return ["40P01", "40001", "55P03"].some((codigo) => esCodigoPostgres(error, codigo));
+}
+
 /** Violacion de una restriccion EXCLUDE (SQLSTATE `23P01`). */
 export function esViolacionExclusion(error: unknown): boolean {
   return esCodigoPostgres(error, "23P01");

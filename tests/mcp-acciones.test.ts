@@ -379,7 +379,7 @@ describe("acciones MCP", () => {
       return original(...argumentos);
     });
     try {
-      expect(texto(await confirmar(previa.id as string))).toContain("Error interno");
+      expect(texto(await confirmar(previa.id as string))).toMatch(/Error interno.*Repite esta misma confirmación/);
     } finally {
       espia.mockRestore();
     }
@@ -396,6 +396,27 @@ describe("acciones MCP", () => {
       expect.objectContaining({ objetivo_id: ids[2], estado: "rechazada", razon: "No se aplicó: prepárala de nuevo." }),
     ]);
     expect(await db.select().from(dealEtapaHistorial)).toHaveLength(1);
+  });
+
+  // Falla si dos cambios a la vez sobre el mismo deal (40P01) vuelven a responder «Error interno», o si el choque de una fila frena las demás.
+  it("un choque con otro cambio dice que esa fila no se aplicó y sigue con las demás", async () => {
+    const ids = await Promise.all([nuevoDeal(), nuevoDeal()]);
+    const previa = contenido(await post("tools/call", {
+      name: "preparar_accion",
+      arguments: { programa: "accion-a", accion: "mover_etapa", argumentos: { movimientos: ids.map((deal_id) => ({ deal_id, a: "calificado" })) } },
+    }, tokenEscritura.valor))!;
+    const espia = vi.spyOn(moverEtapaMcp, "aplicar").mockRejectedValueOnce(new Error("Failed query", { cause: Object.assign(new Error("deadlock detected"), { code: "40P01" }) }));
+    const esperado = [
+      expect.objectContaining({ objetivo_id: ids[0], estado: "rechazada", razon: expect.stringContaining("Otro cambio estaba usando estos mismos datos") }),
+      expect.objectContaining({ objetivo_id: ids[1], estado: "aplicada" }),
+    ];
+    try {
+      expect(contenido(await confirmar(previa.id as string))!.filas).toEqual(esperado);
+    } finally {
+      espia.mockRestore();
+    }
+    // La repetición informa lo mismo: la fila que chocó no se guardó como si fuera una falla interna.
+    expect(contenido(await confirmar(previa.id as string))!.filas).toEqual(esperado);
   });
 
   // Falla si repetir la confirmación mientras la primera aplica dice «no se aplicó»: la IA prepara otra y el pago entra dos veces.
@@ -632,7 +653,7 @@ describe("acciones MCP", () => {
     const espia = vi.spyOn(moverEtapaMcp, "revisar").mockImplementationOnce(async () => z.object({ motivo_id: z.string() }).parse({}) as never);
     const respuesta = texto(await preparar(dealId));
     espia.mockRestore();
-    expect(respuesta).not.toBe("Error interno.");
+    expect(respuesta).not.toContain("Error interno");
     expect(respuesta).toContain("motivo_id");
     const [fila] = await db.select().from(mcpLlamadas).where(and(eq(mcpLlamadas.tokenId, tokenEscritura.id), eq(mcpLlamadas.herramienta, "preparar_accion")));
     expect(fila.codigoError).toMatch(/^ENTRADA_INVALIDA:/);

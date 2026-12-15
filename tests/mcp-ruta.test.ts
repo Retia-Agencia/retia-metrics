@@ -312,7 +312,7 @@ describe("ruta MCP real", () => {
     estado.fallarProgramas = true;
     const respuesta = await llamar(tokenCloser.valor);
     const resultado = respuesta.result as { isError: boolean; content: { text: string }[] };
-    expect(resultado.content[0].text).toBe("Error interno.");
+    expect(resultado.content[0].text).toMatch(/^Error interno del CRM; no se cambió nada\. Vuelve a intentar/);
     expect(JSON.stringify(respuesta)).not.toContain("secreto-del-driver-no-debe-salir");
   });
 
@@ -320,7 +320,7 @@ describe("ruta MCP real", () => {
   it("una salida que no cumple su esquema guarda la ruta del campo, sin su valor, en la bitácora", async () => {
     estado.programaSinNombre = true;
     const respuesta = await llamar(tokenCloser.valor);
-    expect((respuesta.result as { content: { text: string }[] }).content[0].text).toBe("Error interno.");
+    expect((respuesta.result as { content: { text: string }[] }).content[0].text).toContain("Error interno");
     const [fila] = await db.select().from(mcpLlamadas).where(eq(mcpLlamadas.tokenId, tokenCloser.id));
     expect(fila.codigoError).toBe("INTERNO:salida_invalida:programas[].nombre");
   });
