@@ -256,7 +256,7 @@ const VISTA_ROAS_VACIA = {
     ventasDespues: 0, ventasSinLlamada: 0, valorVendidoUsd: 0, sinValorVendido: 0, gastoUsd: 0, roas: { valor: null, base: 0, faltan: 0, motivo: null },
     desdeDias: null, hastaDias: null },
   cobertura: { anuncio: 0, soloCampanaOConjunto: 0, sinCampana: 0 },
-  reconciliacion: { ventasDelPeriodoPorFecha: 0, atribuidasPorCohorteEnPeriodo: 0, sinEnvioDePautaODeOtroPeriodo: 0 },
+  reconciliacion: { ventasDelPeriodoPorFecha: 0, atribuidasPorCohorteEnPeriodo: 0, sinEnvioDePautaODeOtroPeriodo: 0, deLaCohorteVendidasDespuesDelPeriodo: 0 },
   agendasPendientes: 0, citasSinMarcar: 0,
   ventanaCierreDias: null, ventasParaMadurez: 0, trmEtiqueta: null, diasSinTrm: [],
   coberturaGasto: { primerDia: null, ultimoDia: null, diasSinFila: [] }, rango: { desde: "2026-09-01", hasta: "2026-09-30" },

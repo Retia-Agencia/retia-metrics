@@ -122,7 +122,7 @@ function notasDelRoasTotal(vista: VistaRoasDePauta): Array<readonly [string, str
   if (total.sinValorVendido > 0) notas.push(["Ventas sin valor vendido", `${num(total.sinValorVendido)}: cuentan como venta pero suman 0 al valor vendido.`]);
   const r = vista.reconciliacion;
   if (r.sinEnvioDePautaODeOtroPeriodo > 0) {
-    notas.push(["Contra Comercial", `En el periodo se cerraron ${num(r.ventasDelPeriodoPorFecha)} ventas; aquí cuentan ${num(r.atribuidasPorCohorteEnPeriodo)} de registros de pauta de este periodo. Las otras ${num(r.sinEnvioDePautaODeOtroPeriodo)} no vienen de pauta o se registraron en otro periodo.`]);
+    notas.push(["Contra Comercial", `En el periodo se cerraron ${num(r.ventasDelPeriodoPorFecha)} ventas; aquí cuentan ${num(r.atribuidasPorCohorteEnPeriodo)} de registros de pauta de este periodo. Las otras ${num(r.sinEnvioDePautaODeOtroPeriodo)} no vienen de pauta o se registraron en otro periodo.${r.deLaCohorteVendidasDespuesDelPeriodo > 0 ? ` Las ventas de la cohorte suman además ${num(r.deLaCohorteVendidasDespuesDelPeriodo)} vendidas después del periodo.` : ""}`]);
   }
   return notas;
 }

@@ -97,6 +97,8 @@ export interface VistaRoasDePauta {
     ventasDelPeriodoPorFecha: number;
     atribuidasPorCohorteEnPeriodo: number;
     sinEnvioDePautaODeOtroPeriodo: number;
+    /** Ventas de la cohorte (las del total) con fecha de venta después del periodo: con las atribuidas suman `total.ventas`. */
+    deLaCohorteVendidasDespuesDelPeriodo: number;
   };
   /**
    * Las citas de la cohorte del periodo que todavía no ocurrieron (agendadas y por venir): el ROAS puede
@@ -690,6 +692,7 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
       ventasDelPeriodoPorFecha: ventasDelPeriodoPorFecha.size,
       atribuidasPorCohorteEnPeriodo: atribuidasEnPeriodo,
       sinEnvioDePautaODeOtroPeriodo: Math.max(0, ventasDelPeriodoPorFecha.size - atribuidasEnPeriodo),
+      deLaCohorteVendidasDespuesDelPeriodo: total.ventas - atribuidasEnPeriodo,
     };
     // Las citas de la cohorte todavía por ocurrir (agendadas, su hora aún no llega, de deals abiertos sin venta):
     // el ROAS puede subir cuando se resuelvan (AJUSTE 3-nov). No es un no show ni un dato que falta.

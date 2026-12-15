@@ -397,7 +397,11 @@ describe("pauta_roas", () => {
       ventas_del_periodo_por_fecha: directa.reconciliacion.ventasDelPeriodoPorFecha,
       atribuidas_por_cohorte_en_el_periodo: directa.reconciliacion.atribuidasPorCohorteEnPeriodo,
       sin_envio_de_pauta_o_de_otro_periodo: directa.reconciliacion.sinEnvioDePautaODeOtroPeriodo,
+      de_la_cohorte_vendidas_despues_del_periodo: directa.reconciliacion.deLaCohorteVendidasDespuesDelPeriodo,
     });
+    // Falla si las atribuidas en el periodo más las vendidas después no suman las ventas de la cohorte (557, conciliación).
+    const conciliacion = salida.estructurado.conciliacion as { atribuidas_por_cohorte_en_el_periodo: number; de_la_cohorte_vendidas_despues_del_periodo: number };
+    expect(conciliacion.atribuidas_por_cohorte_en_el_periodo + conciliacion.de_la_cohorte_vendidas_despues_del_periodo).toBe(salida.estructurado.ventas);
     expect(roas).toMatchObject({ valor: null, estado: "no_calculable", faltan: 1 });
     expect(pautaRoasMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:registros|agendas|shows|noShows|contratadoUsd|gastoUsd|cobertura)"\s*:/);
