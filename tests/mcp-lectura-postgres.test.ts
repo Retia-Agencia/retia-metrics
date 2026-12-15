@@ -44,6 +44,7 @@ async function sembrarProgramaB(db: NodePgDatabase<typeof schema>, programaB: st
   const fuente = await fila(db.insert(schema.sources).values({ programId: programaB, nombre: "Fuente B" }).returning());
   await fila(db.insert(schema.submissions).values({ sourceId: fuente.id, leadId: deal.leadId, token: "envio-b" }).returning());
   await fila(db.insert(schema.leadContactos).values({ leadId: deal.leadId, programId: programaB, tipo: "telefono", valor: "+570000000009" }).returning());
+  await fila(db.insert(schema.leadAnexos).values({ leadId: deal.leadId, programId: programaB, nota: "nota", creadoPor: closer }).returning());
   await fila(db.insert(schema.dealActividades).values({ dealId: deal.id, tipo: "nota", userId: closer, nota: "nota" }).returning());
   await fila(db.insert(schema.dealEtapaHistorial).values({ dealId: deal.id, a: "agendado" }).returning());
   await fila(db.insert(schema.reversiones).values({ dealId: deal.id, eventoTipo: "etapa", userId: closer }).returning());

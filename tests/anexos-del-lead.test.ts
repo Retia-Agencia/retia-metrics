@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { archivoDelPrograma } from "@/lib/archivos";
-import { abonos, archivos, changeLog, deals, leadAnexos, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { archivos, changeLog, deals, leadAnexos, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { agregarArchivo, agregarNota, nombreDeAnexo, pedirSubidaDeAnexo, quitarAnexo } from "@/lib/leads/anexos";
 import { anexosDelLead } from "@/lib/queries/anexos-del-lead";
 import { AlmacenEnMemoria } from "./helpers/almacen-en-memoria";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
@@ -127,7 +128,7 @@ describe("anexos de la persona", () => {
     await expect(quitarAnexo(db, como(closerDueno, "closer"), { anexoId: archivo })).rejects.toMatchObject({ status: 404 });
     // Bug: si ese mismo archivo es el comprobante de un abono, quitar el anexo dejaba el comprobante sin abrir.
     const [deal] = await db.select({ id: deals.id }).from(deals).where(eq(deals.leadId, leadId));
-    await db.insert(abonos).values({ dealId: deal.id, programId, fecha: "2026-11-03", monto: "50", moneda: "USD", comprobanteArchivoId: archivoId });
+    await abonoDePrueba(db, { dealId: deal.id, programId, fecha: "2026-11-03", monto: "50", moneda: "USD", comprobanteArchivoId: archivoId });
     expect(await archivoDelPrograma(db, archivoId, programId)).toBe(true);
 
     const quitado = await db.select().from(leadAnexos).where(eq(leadAnexos.id, archivo));
