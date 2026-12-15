@@ -1,7 +1,10 @@
+import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { calls, dealEtapaHistorial, deals, motivos as tablaMotivos, tipoMotivoEnum } from "@/lib/db/schema";
+import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
 import { moldeDeCatalogo } from "./molde";
+import { TIPOS_DE_MOTIVO_EXIGIDOS, NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
 import { ErrorDeApp } from "@/lib/errors";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 
@@ -23,6 +26,16 @@ export const esquemaMotivo = z.object({
   tipo: z.enum(tipoMotivoEnum.enumValues).default("perdida"),
   pideTexto: z.boolean().default(false),
 });
+
+/** Las listas que se ofrecen al crear un motivo (`correccion` ya no se crea) y su nombre en pantalla. */
+export const LISTAS_DE_MOTIVO = ["perdida", "reagenda", "retroceso", "recuperacion", "a_futuro"] as const;
+export const NOMBRE_DE_LISTA_DE_MOTIVO: Readonly<Record<(typeof LISTAS_DE_MOTIVO)[number], string>> = {
+  perdida: "Pérdida",
+  reagenda: NOMBRE_DE_PENDIENTE.reagenda,
+  retroceso: "Retroceso",
+  recuperacion: "Recuperación",
+  a_futuro: "A futuro",
+};
 
 /** Entrada validada para crear o editar un motivo (con `tipo` opcional: default `perdida`). */
 export type EntradaMotivo = z.input<typeof esquemaMotivo>;
@@ -49,8 +62,32 @@ export function motivos(db?: Db) {
     },
     db,
   );
+  /** Retirar el único motivo activo de una lista que una flecha exige dejaría esa etapa sin poder alcanzarse. */
+  async function exigirOtroActivoDeSuLista(id: string) {
+    const fila = await catalogo.leer(id);
+    if (!fila?.activo || !TIPOS_DE_MOTIVO_EXIGIDOS.has(fila.tipo as never)) return;
+    const [otro] = await (db ?? dbDeLaApp)
+      .select({ id: tablaMotivos.id })
+      .from(tablaMotivos)
+      .where(and(eq(tablaMotivos.tipo, fila.tipo as never), eq(tablaMotivos.activo, true), ne(tablaMotivos.id, id)))
+      .limit(1);
+    if (otro) return;
+    const lista = NOMBRE_DE_LISTA_DE_MOTIVO[fila.tipo as keyof typeof NOMBRE_DE_LISTA_DE_MOTIVO] ?? String(fila.tipo);
+    throw new ErrorDeApp(
+      `Es el único motivo activo de la lista «${lista}»: sin él nadie puede mover un deal a esa etapa. Crea otro de la misma lista antes de retirarlo.`,
+      409,
+    );
+  }
   return {
     ...catalogo,
+    desactivar: async (userId: string, id: string, origen?: OrigenOperativo) => {
+      await exigirOtroActivoDeSuLista(id);
+      return catalogo.desactivar(userId, id, origen);
+    },
+    borrarSiNoSeUso: async (userId: string, id: string, origen?: OrigenOperativo) => {
+      await exigirOtroActivoDeSuLista(id);
+      return catalogo.borrarSiNoSeUso(userId, id, origen);
+    },
     crear: async (userId: string, input: EntradaMotivo, origen?: OrigenOperativo) => {
       if (input.tipo === "correccion") {
         throw new ErrorDeApp("Los motivos de corrección ya no se crean; escribe el motivo al deshacer.", 400);

@@ -1,9 +1,8 @@
 import type { ZodType } from "zod";
 import type { Db } from "@/lib/db/tipos";
-import { NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
 import type { Catalogo } from "./molde";
 import { esquemaPlataformaPago, plataformasDePago } from "./plataformas";
-import { esquemaMotivo, motivos } from "./motivos";
+import { esquemaMotivo, LISTAS_DE_MOTIVO, motivos, NOMBRE_DE_LISTA_DE_MOTIVO } from "./motivos";
 
 /**
  * Registro de catalogos de la pantalla `/ajustes/catalogos` (ticket 013, ADR 0012).
@@ -62,11 +61,7 @@ export const REGISTRO_CATALOGOS: readonly DefinicionCatalogo[] = [
       campo: "tipo",
       etiqueta: "Lista",
       opciones: [
-        { valor: "perdida", etiqueta: "Pérdida" },
-        { valor: "reagenda", etiqueta: NOMBRE_DE_PENDIENTE.reagenda },
-        { valor: "retroceso", etiqueta: "Retroceso" },
-        { valor: "recuperacion", etiqueta: "Recuperación" },
-        { valor: "a_futuro", etiqueta: "A futuro" },
+        ...LISTAS_DE_MOTIVO.map((valor) => ({ valor, etiqueta: NOMBRE_DE_LISTA_DE_MOTIVO[valor] })),
       ],
     }],
     esquema: esquemaMotivo,

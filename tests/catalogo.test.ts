@@ -359,8 +359,22 @@ describe("motivos declara quien lo usa (ADR 0026 punto 6)", () => {
     expect(await cat.borrarSiNoSeUso(userId, m.id)).toEqual({ borrado: false, referencias: 1 });
   });
 
+  it("fails if deactivating or deleting the last active motivo of a list a stage arrow requires succeeds (a_futuro unreachable)", async () => {
+    const cat = motivos(db);
+    const unico = await cat.crear(userId, { nombre: "Solo de la lista", tipo: "a_futuro" });
+    const rechazo = await cat.desactivar(userId, unico.id).catch((e) => e);
+    expect(rechazo).toBeInstanceOf(ErrorDeApp);
+    expect((rechazo as ErrorDeApp).status).toBe(409);
+    expect((rechazo as ErrorDeApp).message).toContain("A futuro");
+    expect(await cat.borrarSiNoSeUso(userId, unico.id).catch((e) => e)).toBeInstanceOf(ErrorDeApp);
+
+    await cat.crear(userId, { nombre: "Segundo de la lista", tipo: "a_futuro" });
+    expect((await cat.desactivar(userId, unico.id)).activo).toBe(false);
+  });
+
   it("uno sin usar si se borra", async () => {
     const cat = motivos(db);
+    await cat.crear(userId, { nombre: "Otro de su lista", tipo: "reagenda" });
     const m = await cat.crear(userId, { nombre: "Motivo libre", tipo: "reagenda" });
     expect(await cat.borrarSiNoSeUso(userId, m.id)).toEqual({ borrado: true });
   });

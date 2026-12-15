@@ -130,7 +130,7 @@ Lo que sorprende al mantenerlas:
   lista aplicado; `anular_linea` y `cambiar_sku` dan la cantidad y la suma (con moneda) de los abonos vigentes de la línea, y
   `cambiar_sku` el valor de la línea frente al precio de lista del SKU nuevo; `mover_etapa` a Cierre perdido con abonos dice cuánto
   se cobró y que cuenta en «Cierre perdido con pagos»; `desactivar_sku` y `desactivar_valor_de_catalogo` dicen cuántos registros
-  lo usan; `descartar_llamada_suelta` avisa que una cita futura sigue viva en Calendly. `cambiar_plataforma_de_abono` trae también el
+  lo usan, y `desactivar_valor_de_catalogo` o `borrar_valor_de_catalogo` de un motivo rechazan en la vista previa si es el único activo de una lista que una flecha exige; `descartar_llamada_suelta` avisa que una cita futura sigue viva en Calendly. `cambiar_plataforma_de_abono` trae también el
   nombre de la plataforma en `antes` y `despues`. `capacidades` publica `como_revertir` en las acciones de configuración que no se
   deshacen con un evento, y una selección con un SELECT mal escrito responde en español (columna que no existe, valor inválido),
   nunca con el error crudo de la base.
