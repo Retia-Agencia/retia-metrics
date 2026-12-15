@@ -9,7 +9,7 @@ import { UNIVERSO_DE_ENVIO_CONSULTABLE } from "@/lib/queries/hechos/registro";
 import { salidaDeConsultaDeHechos } from "@/lib/mcp/salidas/hechos";
 import { DIMENSIONES_DE_VALOR_ABIERTO, DIMENSIONES_DEL_EQUIPO_COMERCIAL, dimensionesVisibles, HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
-import { nombresDeUsuariosYCohortes, resolverCohorte, resolverDuenos, resolverNombreDeSku, resolverSku, resolverValoresCerrados, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { DIMENSIONES_POR_ID, nombresDeUsuariosYCohortes, opcionesDeDimensionesPorId, resolverCohorte, resolverDuenos, resolverNombreDeSku, resolverSku, resolverValoresCerrados, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
 import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
@@ -167,9 +167,18 @@ export const consultarHechosMcp: Herramienta<typeof entrada, typeof salidaDeCons
     const canonicas = filasCrudas.map(canonizarFila);
     const userIds = canonicas.flatMap((fila) => [fila.dueno, fila.registrado_por]).filter((id): id is string => typeof id === "string");
     const cohorteIds = canonicas.map((fila) => fila.cohorte).filter((id): id is string => typeof id === "string");
-    const nombres = await nombresDeUsuariosYCohortes(contexto.db, userIds, cohorteIds);
+    const porIdPresentes = DIMENSIONES_POR_ID.filter((dimension) => canonicas.some((fila) => typeof fila[dimension] === "string"));
+    const [nombres, opcionesPorId] = await Promise.all([
+      nombresDeUsuariosYCohortes(contexto.db, userIds, cohorteIds),
+      opcionesDeDimensionesPorId(contexto.db, programa.id, porIdPresentes),
+    ]);
+    const nombresPorId = porIdPresentes.map((dimension) => [dimension, new Map((opcionesPorId[dimension] ?? []).map((o) => [o.id, o.nombre]))] as const);
     const enriquecidas = canonicas.map((fila) => ({
       ...fila,
+      ...Object.fromEntries(nombresPorId.flatMap(([dimension, nombrePorId]) => {
+        const id = fila[dimension];
+        return typeof id === "string" ? [[`${dimension}_nombre`, nombrePorId.get(id) ?? "Sin nombre"]] : [];
+      })),
       ...(typeof fila.dueno === "string" ? { dueno_nombre: nombres.usuarios.get(fila.dueno) ?? "Sin nombre" } : {}),
       ...(typeof fila.registrado_por === "string" ? { registrado_por_nombre: nombres.usuarios.get(fila.registrado_por) ?? "Sin nombre" } : {}),
       ...(typeof fila.cohorte === "string" ? { cohorte_nombre: nombres.cohortes.get(fila.cohorte) ?? "Sin código" } : {}),

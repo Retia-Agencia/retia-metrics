@@ -53,6 +53,22 @@ const DUENO = {
   dueno_nombre: c("texto", "Nombre del dueño del deal. Nulo para quien no ve el trabajo del equipo comercial."),
 } as const;
 
+/** El dueño en las vistas que abren los students: Students se lo muestra a customer success. */
+const DUENO_DE_CARTERA = {
+  dueno: c("id", "Quién es dueño del deal. Nulo para quien no ve el trabajo del equipo comercial, salvo customer success en los students."),
+  dueno_nombre: c("texto", "Nombre del dueño del deal. Nulo para quien no ve el trabajo del equipo comercial, salvo customer success en los students."),
+} as const;
+
+/**
+ * La campaña, el conjunto y el anuncio del envío que abrió el deal, tal como llegaron. En la pauta de Retia `utm_content`
+ * lleva el conjunto y `utm_term` el anuncio: por eso se llaman como el UTM y no como el nivel.
+ */
+const PAUTA_DEL_ENVIO_DE_ORIGEN = {
+  campana: c("texto", "Campaña UTM del envío que abrió el deal, tal como llegó; nula si no hay envío de origen."),
+  utm_content: c("texto", "UTM content del envío que abrió el deal, tal como llegó. En la pauta de Retia lleva el conjunto."),
+  utm_term: c("texto", "UTM term del envío que abrió el deal, tal como llegó. En la pauta de Retia lleva el anuncio."),
+} as const;
+
 const COHORTE = {
   cohorte_id: c("id", "Identificador de la cohorte principal del deal (derivada de su primera línea de cupo). Un deal con SKUs de varios ciclos pertenece a todos ellos: para cifras por cohorte usa consultar_metrica o consultar_hechos, no este campo."),
   cohorte: c("texto", "Código de la cohorte principal del deal (ver cohorte_id)."),
@@ -84,12 +100,14 @@ export const CATALOGO_DE_VISTAS = {
       fuente_id: c("id", "Fuente (formulario) por la que llegó."),
       utm_source: c("texto", "UTM source tal como llegó."),
       utm_medium: c("texto", "UTM medium tal como llegó."),
-      utm_content: c("texto", "UTM content tal como llegó."),
-      utm_term: c("texto", "UTM term tal como llegó."),
+      utm_content: c("texto", "UTM content tal como llegó. En la pauta de Retia lleva el conjunto."),
+      utm_term: c("texto", "UTM term tal como llegó. En la pauta de Retia lleva el anuncio."),
       categoria: c("texto", "macro (UTM sin expandir), sin_utm o con_utm."),
       id_del_lead: c("id", "Identificador de la persona."),
       ...PERSONA,
       es_primer_envio_del_correo: c("si_no", "Verdadero en el primer envío completo de cada correo en el programa. Cuenta solo estos para contar personas distintas."),
+      utm_id: c("texto", "UTM id tal como llegó: en la pauta de Meta, el id del anuncio (o del conjunto o la campaña). Se compara con `id_meta` de gasto."),
+      enviado_en: c("fecha", "Instante del envío (si no trae fecha, el de su llegada al CRM). Es un instante: pásalo al día de Bogotá antes de agrupar."),
     },
   },
   agendas: {
@@ -113,6 +131,7 @@ export const CATALOGO_DE_VISTAS = {
       etapa: c("texto", "Etapa actual del deal."),
       resultado: c("texto", "Resultado de la llamada (agendada, show, no_show…)."),
       ...PERSONA,
+      ...PAUTA_DEL_ENVIO_DE_ORIGEN,
     },
   },
   citas: {
@@ -144,12 +163,13 @@ export const CATALOGO_DE_VISTAS = {
     columnas: {
       id_del_deal: c("id", "Identificador del deal vendido."),
       id_del_lead: c("id", "Identificador de la persona."),
-      ...PROGRAMA, ...FECHAS, ...ORIGEN, ...DUENO, ...COHORTE,
+      ...PROGRAMA, ...FECHAS, ...ORIGEN, ...DUENO_DE_CARTERA, ...COHORTE,
       etapa: c("texto", "Etapa actual: ganado_parcial (Abonado) o ganado_completo (Completo)."),
       valor_vendido_usd: c("numero", "Valor vendido del deal, en dólares (USD)."),
       dia_de_venta: c("fecha", "Día de la venta: el del primer pago (abono vigente más antiguo); sin abono, el día de la etapa. Es el mismo valor de `dia`."),
       dia_de_etapa: c("fecha", "Día de la primera entrada del deal a Abonado o Completo, en Bogotá."),
       ...PERSONA,
+      ...PAUTA_DEL_ENVIO_DE_ORIGEN,
     },
   },
   abonos: {
@@ -166,7 +186,7 @@ export const CATALOGO_DE_VISTAS = {
       plataforma: c("id", "Plataforma de pago."),
       registrado_por: c("id", "Quién registró el abono. Nulo para quien no ve el trabajo del equipo comercial."),
       registrado_por_nombre: c("texto", "Nombre de quien registró el abono. Nulo para quien no ve el trabajo del equipo comercial."),
-      ...DUENO, ...COHORTE,
+      ...DUENO_DE_CARTERA, ...COHORTE,
       etapa_del_deal: c("texto", "Etapa actual del deal."),
       deal_vigente: c("si_no", "Falso si el deal fue anulado después."),
       ...PERSONA,
@@ -230,7 +250,7 @@ export const CATALOGO_DE_VISTAS = {
       etapa_vendida: c("si_no", "Verdadero si la etapa es Abonado o Completo."),
       cortesia: c("si_no", "Verdadero si es una cortesía (no es venta)."),
       dia_de_creacion: c("fecha", "Día de creación, en Bogotá."),
-      ...DUENO, ...COHORTE,
+      ...DUENO_DE_CARTERA, ...COHORTE,
       valor_vendido_usd: c("numero", "Valor vendido, en dólares (USD)."),
       fecha_limite_pago: c("fecha", "Fecha límite de pago acordada."),
       ...PERSONA,

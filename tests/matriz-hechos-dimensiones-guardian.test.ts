@@ -22,7 +22,7 @@ const RAIZ = process.cwd();
 /** Dimensiones conformes: una definición con un módulo (`hechos/fechas.ts`, `hechos/origen.ts`, ...). */
 const DIMENSIONES = [
   "dia", "semana", "mes", "hora", "tipo",
-  "area", "canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "categoria", "tiene_envio",
+  "area", "canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "conjunto", "anuncio", "categoria", "tiene_envio",
   "dueno", "cohorte", "etapa", "ocurrio",
   "moneda", "plataforma", "registrado_por", "objeto_de_pauta", "cuenta_meta",
 ] as const;
@@ -37,8 +37,8 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
   Envio: {
     tipo: "si",
     dia: "si", semana: "si", mes: "si", hora: SOLO_DIA,
-    area: "si", canal: "si", cuenta: "si", campana: "si", fuente: "si", utm_source: "si", utm_medium: "si", categoria: "si",
-    tiene_envio: "no:todo envío es un envío",
+    area: "si", canal: "si", cuenta: "si", campana: "si", fuente: "si", utm_source: "si", utm_medium: "si", conjunto: "si", anuncio: "si",
+    categoria: "si", tiene_envio: "no:todo envío es un envío",
     dueno: DEL_DEAL, cohorte: DEL_DEAL, etapa: DEL_DEAL,
     ocurrio: "no:solo las citas ocurren",
     moneda: "no:el envío no es un hecho de dinero",
@@ -50,7 +50,8 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
   Agenda: {
     tipo: "no:solo el envío tiene parcialidad (429)",
     dia: "si", semana: "si", mes: "si", hora: "si",
-    area: "si", canal: "si", cuenta: "si", campana: "aun", fuente: "aun", utm_source: "si", utm_medium: "si", categoria: "si", tiene_envio: "si",
+    area: "si", canal: "si", cuenta: "si", campana: "si", fuente: "aun", utm_source: "si", utm_medium: "si", conjunto: "si", anuncio: "si",
+    categoria: "si", tiene_envio: "si",
     dueno: "si", cohorte: "si", etapa: "si",
     ocurrio: "no:la agenda es la cita creada, no la ocurrida",
     moneda: "no:la agenda no es un hecho de dinero",
@@ -62,7 +63,8 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
   Cita: {
     tipo: "si",
     dia: "si", semana: "si", mes: "si", hora: "aun",
-    area: "si", canal: "si", cuenta: "si", campana: "aun", fuente: "aun", utm_source: "aun", utm_medium: "aun", categoria: "aun", tiene_envio: "aun",
+    area: "si", canal: "si", cuenta: "si", campana: "aun", fuente: "aun", utm_source: "aun", utm_medium: "aun", conjunto: "aun", anuncio: "aun",
+    categoria: "aun", tiene_envio: "aun",
     dueno: "si", cohorte: "si", etapa: "si",
     ocurrio: "si",
     moneda: "no:la cita no es un hecho de dinero",
@@ -74,7 +76,8 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
   Venta: {
     tipo: "no:solo el envío tiene parcialidad (429)",
     dia: "si", semana: "si", mes: "si", hora: SOLO_DIA,
-    area: "si", canal: "si", cuenta: "si", campana: "aun", fuente: "aun", utm_source: "aun", utm_medium: "aun", categoria: "aun", tiene_envio: "aun",
+    area: "si", canal: "si", cuenta: "si", campana: "si", fuente: "aun", utm_source: "aun", utm_medium: "aun", conjunto: "si", anuncio: "si",
+    categoria: "aun", tiene_envio: "aun",
     dueno: "si", cohorte: "si", etapa: "no:una venta ya es Abonado o Completo; la etapa no la separa",
     ocurrio: "no:solo las citas ocurren",
     moneda: "no:este hecho cuenta ventas; no mide su valor",
@@ -93,6 +96,8 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     fuente: "no:el abono mide caja, no el origen del lead",
     utm_source: "no:el abono mide caja, no el origen del lead",
     utm_medium: "no:el abono mide caja, no el origen del lead",
+    conjunto: "no:el abono mide caja, no el origen del lead",
+    anuncio: "no:el abono mide caja, no el origen del lead",
     categoria: "no:el abono mide caja, no la categoría del envío",
     tiene_envio: "no:el abono mide caja, no la existencia de un envío",
     dueno: "si", cohorte: "si",
@@ -112,6 +117,8 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     fuente: "no:el gasto no proviene de una fuente de leads",
     utm_source: "no:el gasto no lleva atributos del envío",
     utm_medium: "no:el gasto no lleva atributos del envío",
+    conjunto: "no:el gasto no lleva atributos del envío",
+    anuncio: "no:el gasto no lleva atributos del envío",
     categoria: "no:el gasto no lleva categoría del envío",
     tiene_envio: "no:el gasto existe aunque no haya envíos",
     dueno: "no:el gasto es de la pauta, no de un deal",
@@ -186,7 +193,7 @@ describe("guardián: matriz hechos × dimensiones conformes (§7.2)", () => {
   });
 
   it("no marca lo bueno: lo que el código y la matriz comparten no sobra ni falta", () => {
-    const fuente = 'export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte";';
+    const fuente = 'export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "conjunto" | "anuncio" | "dueno" | "cohorte";';
     const celdas = MATRIZ.Venta;
     const si = Object.entries(celdas).filter(([, c]) => c === "si").map(([d]) => d).sort();
     expect(dimensionesDelCodigo(fuente, "Venta")?.sort()).toEqual(si);

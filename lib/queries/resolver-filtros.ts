@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { sinTildes } from "@/lib/busqueda-sin-tildes";
-import { abonos, cohorts, cuentasPublicitarias, gastoPauta, miembrosPrograma, pautaObjetos, plataformasPago, users } from "@/lib/db/schema";
+import { abonos, cohorts, cuentasPublicitarias, gastoPauta, miembrosPrograma, pautaObjetos, plataformasPago, sources, users } from "@/lib/db/schema";
+import { textoDeLaPautaDelPrograma, UTM_DE_LA_PAUTA, type DimensionDeLaPauta } from "@/lib/atribucion/utm-del-envio";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -175,7 +176,8 @@ const TOPE_DE_VALORES = 1_000;
 type LectorDeOpciones = (db: Db, programId: string) => Promise<OpcionCatalogo[]>;
 
 /** Las dimensiones cuyo valor en la fila es un id: se piden por el nombre que ve la pantalla, no por un uuid. */
-const OPCIONES_POR_ID: Record<string, LectorDeOpciones> = {
+const OPCIONES_POR_ID = {
+  fuente: async (db, programId) => await db.select({ id: sources.id, nombre: sources.nombre }).from(sources).where(eq(sources.programId, programId)),
   // Las del programa más las de sus abonos: una plataforma ya desvinculada o inactiva sigue en abonos viejos y se puede filtrar.
   plataforma: async (db, programId) => {
     const [delPrograma, delasAbonos] = await Promise.all([
@@ -190,10 +192,19 @@ const OPCIONES_POR_ID: Record<string, LectorDeOpciones> = {
   objeto_de_pauta: async (db, programId) => await db.selectDistinct({ id: pautaObjetos.id, nombre: pautaObjetos.nombre })
     .from(gastoPauta).innerJoin(pautaObjetos, eq(pautaObjetos.id, gastoPauta.pautaObjetoId)).where(eq(pautaObjetos.programId, programId)),
   cuenta_meta: async (db, programId) => await db.select({ id: cuentasPublicitarias.id, nombre: cuentasPublicitarias.nombre }).from(cuentasPublicitarias).where(eq(cuentasPublicitarias.programId, programId)),
-};
+} satisfies Record<string, LectorDeOpciones>;
+
+export type DimensionPorId = keyof typeof OPCIONES_POR_ID;
+export const DIMENSIONES_POR_ID = Object.keys(OPCIONES_POR_ID) as DimensionPorId[];
+
+/** Los nombres de las dimensiones por id que se piden: el mismo catálogo con que se resuelve su filtro. Una lectura por dimensión. */
+export async function opcionesDeDimensionesPorId(db: Db, programId: string, dimensiones: readonly DimensionPorId[]): Promise<Partial<Record<DimensionPorId, OpcionCatalogo[]>>> {
+  const leidas = await Promise.all(dimensiones.map(async (dimension) => [dimension, await OPCIONES_POR_ID[dimension](db, programId)] as const));
+  return Object.fromEntries(leidas);
+}
 
 async function opcionesDeValorAbierto(db: Db, hecho: HechoConsultable, programId: string, dimension: string): Promise<OpcionCatalogo[]> {
-  const porId = OPCIONES_POR_ID[dimension];
+  const porId = (OPCIONES_POR_ID as Record<string, LectorDeOpciones>)[dimension];
   if (porId) return porId(db, programId);
   const filas = await HECHOS_CONSULTABLES[hecho].modulo.agrupar(db, {
     programId,
@@ -213,8 +224,17 @@ export async function resolverValoresDeHecho(
   db: Db, hecho: HechoConsultable, programId: string, programaNombre: string, dimension: string, valores: readonly string[],
   campo = dimension,
 ): Promise<FiltroAplicado[]> {
+  // Los textos de la pauta son miles (más que el tope de la lista de opciones): se buscan directo antes de listar.
+  const directos = dimension in UTM_DE_LA_PAUTA
+    ? await Promise.all(valores.map((valor) => textoDeLaPautaDelPrograma(db, programId, dimension as DimensionDeLaPauta, valor.trim())))
+    : valores.map(() => null);
+  if (directos.every((encontrado) => encontrado !== null)) {
+    return directos.map((encontrado) => ({ campo, id: encontrado!, nombre: encontrado!, origen: "pedido" as const }));
+  }
   const opciones = await opcionesDeValorAbierto(db, hecho, programId, dimension);
-  return valores.map((valor) => {
+  return valores.map((valor, i) => {
+    const directo = directos[i];
+    if (directo !== null) return { campo, id: directo, nombre: directo, origen: "pedido" as const };
     const elegido = resolverCatalogo(valor, opciones, campo, programaNombre, campo);
     return { campo, id: elegido.id, nombre: elegido.nombre, origen: "pedido" as const };
   });

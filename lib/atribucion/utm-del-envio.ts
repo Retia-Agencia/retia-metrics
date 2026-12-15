@@ -1,4 +1,6 @@
-import { submissions } from "@/lib/db/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { sources, submissions } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
 
 export type CampoUtm = "source" | "medium" | "campaign" | "content" | "term" | "id";
 
@@ -108,4 +110,30 @@ export function utmsDelEnvio(fila: {
       campaignId: leer("campaign_id"),
     },
   };
+}
+
+/**
+ * La pauta de Retia lleva la campaña en utm_campaign, el conjunto en utm_content y el anuncio en utm_term. Es la única
+ * lectura de esos textos como dimensiones de hechos (consultar_hechos agrupa y filtra por ellos); los toma tal como llegaron,
+ * sin quitar macros, igual que las vistas de lectura.
+ */
+export const UTM_DE_LA_PAUTA = {
+  campana: submissions.utmCampaign,
+  conjunto: submissions.utmContent,
+  anuncio: submissions.utmTerm,
+} as const;
+export type DimensionDeLaPauta = keyof typeof UTM_DE_LA_PAUTA;
+
+/**
+ * Un texto de la pauta tal como lo guarda algún envío del programa: exacto, o sin mayúsculas si solo uno coincide (dos que
+ * difieren solo en mayúsculas son ambiguos). Busca directo, sin listar: un programa con pauta tiene miles de anuncios.
+ */
+export async function textoDeLaPautaDelPrograma(db: Db, programId: string, dimension: DimensionDeLaPauta, valor: string): Promise<string | null> {
+  const columna = UTM_DE_LA_PAUTA[dimension];
+  const buscar = (condicion: ReturnType<typeof eq>) => db.selectDistinct({ valor: columna }).from(submissions)
+    .innerJoin(sources, eq(sources.id, submissions.sourceId))
+    .where(and(eq(sources.programId, programId), condicion)).limit(2);
+  if ((await buscar(eq(columna, valor))).length > 0) return valor;
+  const parecidos = await buscar(eq(sql`lower(${columna})`, valor.toLowerCase()));
+  return parecidos.length === 1 ? parecidos[0].valor : null;
 }

@@ -15,7 +15,7 @@ import {
   type TipoDeColumna,
   type VistaDeLectura,
 } from "@/lib/queries/mcp-lectura/catalogo";
-import { BYTES_MAXIMOS, consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO } from "@/lib/queries/mcp-lectura/consultar";
+import { BYTES_MAXIMOS, consultarDatos, FILAS_MAXIMAS, FILAS_POR_DEFECTO, type Corte } from "@/lib/queries/mcp-lectura/consultar";
 import { describirTabla, TABLAS_DE_LECTURA, tablasQueLee } from "@/lib/queries/mcp-lectura/tablas";
 import { vistasQueLee } from "@/lib/queries/mcp-lectura/vistas-de-hechos";
 import { nombreDeConcepto } from "@/lib/vocabulario-metricas";
@@ -90,27 +90,57 @@ export const consultarDatosMcp: Herramienta<typeof entradaDatos, typeof salidaDe
     ];
     const comoSeCalculo = partes.length === 0 ? "Consulta exploratoria sobre las vistas de lectura." : partes.join(" ");
     const relacionadas = [...new Map(resultado.vistas.flatMap(metricasDeLaVista).map((m) => [m.clave, { clave: m.clave, nombre: m.nombre }])).values()];
-    const corte = resultado.truncadoPor === "filas"
-      ? ` (hay más: tope de ${resultado.limite} filas)`
-      : resultado.truncadoPor === "bytes" ? ` (hay más: tope de ${BYTES_MAXIMOS / 1_000} KB; pide menos columnas o menos filas)` : "";
-    const texto = `${resultado.filas.length} filas${corte}. ${comoSeCalculo} No es una cifra del Hub.`;
-    return {
-      texto,
-      estructurado: {
-        columnas: resultado.columnas,
-        filas: resultado.filas,
-        truncado: resultado.truncado,
-        truncado_por: resultado.truncadoPor,
-        limite: resultado.limite,
-        vistas_usadas: resultado.vistas,
-        tablas_usadas: resultado.tablas,
-        como_se_calculo: comoSeCalculo,
-        es_cifra_del_hub: false,
-        metricas_del_hub_relacionadas: relacionadas,
-      },
+    const respuestaCon = (cuantas: number) => {
+      const truncadoPor: Corte | null = cuantas < resultado.filas.length ? "bytes" : resultado.truncadoPor;
+      const corte = truncadoPor === "filas"
+        ? ` (hay más: tope de ${resultado.limite} filas)`
+        : truncadoPor === "bytes" ? ` (hay más: tope de ${BYTES_MAXIMOS / 1_000} KB; pide menos columnas o menos filas)` : "";
+      return {
+        texto: `${cuantas} filas${corte}. ${comoSeCalculo} No es una cifra del Hub.`,
+        estructurado: {
+          columnas: resultado.columnas,
+          filas: resultado.filas.slice(0, cuantas),
+          truncado: truncadoPor !== null,
+          truncado_por: truncadoPor,
+          limite: resultado.limite,
+          vistas_usadas: resultado.vistas,
+          tablas_usadas: resultado.tablas,
+          como_se_calculo: comoSeCalculo,
+          es_cifra_del_hub: false as const,
+          metricas_del_hub_relacionadas: relacionadas,
+        },
+      };
     };
+    return respuestaDentroDelTope(resultado.filas.length, respuestaCon);
   },
 };
+
+/**
+ * Lo que el transporte suma alrededor del resultado y aquí no se ve: `{"jsonrpc":"2.0","id":…,"result":…}`, unos 50 bytes más
+ * el id que eligió el cliente. Un KB lo cubre con holgura sin quitar filas que importen.
+ */
+const BYTES_DEL_SOBRE_JSON_RPC = 1_024;
+
+/**
+ * La base corta por el texto de cada fila, pero la respuesta repite el nombre de cada columna en cada fila y suma el sobre:
+ * puede pasar del tope que el cliente lee. Se mide la respuesta final (texto y estructurado, como la envía el servidor, más el
+ * margen del sobre JSON-RPC) y se quedan las filas que caben, buscando el corte por bisección.
+ */
+function respuestaDentroDelTope<R extends { texto: string; estructurado: unknown }>(filas: number, respuestaCon: (cuantas: number) => R): R {
+  const cabe = (cuantas: number) => {
+    const { texto, estructurado } = respuestaCon(cuantas);
+    return Buffer.byteLength(JSON.stringify({ content: [{ type: "text", text: texto }], structuredContent: estructurado }), "utf8") <= BYTES_MAXIMOS - BYTES_DEL_SOBRE_JSON_RPC;
+  };
+  if (cabe(filas)) return respuestaCon(filas);
+  let dentro = 0;
+  let fuera = filas;
+  while (fuera - dentro > 1) {
+    const medio = Math.floor((dentro + fuera) / 2);
+    if (cabe(medio)) dentro = medio;
+    else fuera = medio;
+  }
+  return respuestaCon(dentro);
+}
 
 const entradaDefiniciones = z.object({
   vista: z.enum(VISTAS_DE_LECTURA).optional().describe("Una vista de hechos, con sus columnas y la fórmula de sus métricas; sin ella ni tabla llega el índice de todas."),
