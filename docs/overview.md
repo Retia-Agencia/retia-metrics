@@ -258,7 +258,7 @@ Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manu
 - **Nada es público.** Sin sesión no se ve ni una cifra, y ningún dato personal va en una URL.
 - **Retención: para siempre** (Mani, 19-sep). No se borra ni el lead ni sus respuestas.
 - **No se guarda** ningún dato de tarjeta, cuenta bancaria ni instrumento de pago (solo monto y
-  plataforma), ni la cédula. Marco regulatorio revisado con el equipo el 19-sep: sin obligaciones
+  plataforma). De la persona sí se guardan la cédula y los documentos que entrega, como el RUT. Marco regulatorio revisado con el equipo el 19-sep: sin obligaciones
   extra, porque los datos los entregaron los leads y los pagos no guardan datos delicados.
 
 ## 7. Qué mide

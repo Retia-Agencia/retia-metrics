@@ -105,6 +105,7 @@ vi.mock("@/lib/deals/duenos", async (importOriginal) => ({
 // base en los tests se mockean las queries para que las guardas y el 404 sean lo unico
 // bajo prueba.
 vi.mock("@/lib/queries/abonos-del-lead", () => ({ abonosDelLead: async () => [] }));
+vi.mock("@/lib/queries/anexos-del-lead", () => ({ anexosDelLead: async () => [] }));
 
 const fichaDeLead = vi.fn();
 vi.mock("@/lib/queries/ficha-lead", async (importOriginal) => ({

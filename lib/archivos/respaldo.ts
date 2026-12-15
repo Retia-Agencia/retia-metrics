@@ -3,7 +3,7 @@ import { and, eq, lt } from "drizzle-orm";
 import type { Almacen } from "@/lib/archivos/almacen";
 import type { Espejo } from "@/lib/archivos/espejo";
 import { extensionDeTipo, TIPOS_PERMITIDOS, type TipoPermitido } from "@/lib/archivos/reglas";
-import { abonos, archivos, cohorts, deals, leads, programs } from "@/lib/db/schema";
+import { abonos, archivos, cohorts, deals, leadAnexos, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { fechaDeInstanteEnBogota, monto } from "@/lib/format";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
@@ -51,7 +51,7 @@ export async function respaldarComprobantes(
   ahora: Date,
 ): Promise<ResumenRespaldo> {
   const limitePendientes = new Date(ahora.getTime() - UN_DIA_MS);
-  const [filasArchivos, filasAbonos, filasDeals, filasLeads, filasCohortes, filasProgramas] =
+  const [filasArchivos, filasAbonos, filasDeals, filasLeads, filasCohortes, filasProgramas, filasAnexos] =
     await Promise.all([
       db.select().from(archivos),
       db.select().from(abonos).where(incluyendoAnulados(abonos)),
@@ -59,6 +59,7 @@ export async function respaldarComprobantes(
       db.select().from(leads),
       db.select().from(cohorts),
       db.select().from(programs),
+      db.select().from(leadAnexos).where(incluyendoAnulados(leadAnexos)),
     ]);
 
   const resumen: ResumenRespaldo = {
@@ -72,6 +73,11 @@ export async function respaldarComprobantes(
     filasAbonos
       .filter((abono) => abono.comprobanteArchivoId)
       .map((abono) => [abono.comprobanteArchivoId as string, abono]),
+  );
+  const anexoPorArchivo = new Map(
+    filasAnexos
+      .filter((anexo) => anexo.archivoId)
+      .map((anexo) => [anexo.archivoId as string, anexo]),
   );
   const dealPorId = new Map(filasDeals.map((deal) => [deal.id, deal]));
   const leadPorId = new Map(filasLeads.map((lead) => [lead.id, lead]));
@@ -112,6 +118,16 @@ export async function respaldarComprobantes(
             `${prefijo}${abono.fecha} ${persona} ${abono.moneda} ` +
               `${valorSinMoneda(abono.monto, abono.moneda)} (${archivo.id.slice(0, 6)}).` +
               extensionPara(archivo.tipoMime),
+          );
+        } else if (anexoPorArchivo.has(archivo.id)) {
+          const anexo = anexoPorArchivo.get(archivo.id)!;
+          carpetaFinal = await asegurarCarpeta("Archivos de personas", carpetaPrograma);
+          const persona = leadPorId.get(anexo.leadId)?.nombre || "Sin nombre";
+          const prefijo = anexo.anuladoEn ? "QUITADO " : "";
+          const original = (anexo.nombreArchivo ?? "Archivo").replace(/\.[^.]+$/, "");
+          nombre = nombreSeguro(
+            `${prefijo}${fechaDeInstanteEnBogota(anexo.createdAt)} ${persona} ${original} ` +
+              `(${archivo.id.slice(0, 6)}).${extensionPara(archivo.tipoMime)}`,
           );
         } else {
           carpetaFinal = await asegurarCarpeta("Sin abono", carpetaPrograma);

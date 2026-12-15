@@ -4,6 +4,10 @@
 - **Enmienda:** ADR 0017 punto 3 (el comprobante puede ser una foto). Lo concreta; **los recursos y los enlaces de
   pago siguen siendo links** (puntos 1 y 2 del 0017, sin cambios).
 
+- **Extensión, 15-dic-2026 (569):** la persona también tiene archivos. `lead_anexos` es la tabla puente que prevé el punto 1:
+  cada fila es una nota o un archivo, con FK reales y del mismo programa que la persona. Los agrega quien escribe la cédula, los ve
+  quien abre la ficha del lead, y uno quitado deja de abrirse. En el espejo de Drive van a «Archivos de personas».
+
 ## Contexto
 
 Michael pidió subir la foto del comprobante en vez de pegar un link de Drive (A-146). El 0017 ya había dicho "Supabase

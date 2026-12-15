@@ -24,6 +24,12 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 159 | [`closer_id` se retira: quién cobró y quién vendió son FK a `users`](./159-closer-id-se-retira.md) |
 | 410 | [Abonos en COP: la conversión a USD se congela al registrar](./410-abonos-en-cop-conversion-congelada.md) |
 
+## Personas
+
+| # | Ticket |
+|---|---|
+| 569 | [Archivos y notas de la persona: el RUT se guarda en el CRM](./569-archivos-y-notas-de-la-persona.md) |
+
 ## Rendimiento y MCP
 
 | # | Ticket |

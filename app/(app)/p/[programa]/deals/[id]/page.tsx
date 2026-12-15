@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { aceptaAbono, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { mapaDeTransiciones } from "@/lib/deals/mapa-transiciones";
 import { puedeDecidirDuplicado, puedeRegistrarAbono, puedeTrabajarDeal } from "@/lib/deals/permiso";
-import { puedeFijarCedulaDelLead } from "@/lib/leads/fijar-cedula";
+import { puedeEscribirEnElLead } from "@/lib/leads/escribir-en-la-persona";
 import { nombreDelDeal } from "@/lib/deals/nombre";
 import { PageShell } from "@/components/page-shell";
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
@@ -21,6 +21,7 @@ import { FichaPago } from "@/components/deals/ficha/ficha-pago";
 import { FichaOrigen } from "@/components/deals/ficha/ficha-origen";
 import { FichaPerfil } from "@/components/deals/ficha/ficha-perfil";
 import { FichaLead } from "@/components/deals/ficha/ficha-lead";
+import { ArchivosYNotas } from "@/components/leads/archivos-y-notas";
 import { FichaAlertas } from "@/components/deals/ficha/ficha-alertas";
 import { FichaCierre } from "@/components/deals/ficha/ficha-cierre";
 import { FichaSkus } from "@/components/deals/ficha/ficha-skus";
@@ -63,7 +64,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
 
   const datos = await cargarDatosDeFichaDeDeal(db, { programId: programa.id, dealId: id, session, rol });
   if (!datos) notFound();
-  const { resultado: { ficha, actor }, opciones, alertas, hechosDeEscalera, lineas, skusActivos } = datos;
+  const { resultado: { ficha, actor }, opciones, alertas, hechosDeEscalera, lineas, skusActivos, anexos } = datos;
   // Una vista suplantada no consume la señal de la persona real. Para el dueño normal,
   // abrir esta ficha es exactamente el gesto que marca el Deal como visto.
   const real = await requireSesionReal();
@@ -93,7 +94,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
   const puedeTrabajar = !ficha.anulado && puedeTrabajarDeal(actor, { ownerUserId: ficha.owner?.id ?? null });
   // La cédula es de la persona, no del deal: la proyección usa este deal (el servidor mira todos los de la persona).
   // Un deal anulado no cuenta como deal del lead (el servidor solo mira los vigentes), así que no habilita.
-  const puedeEscribirCedula = puedeFijarCedulaDelLead(actor, ficha.anulado ? [] : [{ ownerUserId: ficha.owner?.id ?? null }], true);
+  const puedeEscribir = puedeEscribirEnElLead(actor, ficha.anulado ? [] : [{ ownerUserId: ficha.owner?.id ?? null }], true);
   // Un deal SIN dueño lo puede tomar un closer desde la ficha (ticket 229, A-138): el servidor
   // ya reclama solo en los tres gestos que lo toman (contacto, "Lo estoy trabajando" y Anotar),
   // así que la Transición los ofrece con un aviso. No ensancha `puedeTrabajar`: Acciones,
@@ -156,8 +157,9 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
             <FichaLead
               ficha={ficha}
               rutaDelLead={enlaceConVuelta(`/p/${programa.slug}/leads/${ficha.lead.id}`, origenDeEstaFicha)}
-              puedeEscribirCedula={puedeEscribirCedula}
+              puedeEscribir={puedeEscribir}
             />
+            <ArchivosYNotas leadId={ficha.lead.id} slug={programa.slug} anexos={anexos} puedeEscribir={puedeEscribir} />
             <FichaOrigen ficha={ficha} />
             {ubicacionDeCierre ? (
               <FichaCierre

@@ -11,7 +11,7 @@ export function crearAlmacenSupabase(urlBase: string, clave: string): Almacen {
     if (!respuesta.ok) {
       console.error("[almacen] respondio con estado", respuesta.status);
       throw new ErrorDeApp(
-        "El almacén de archivos no responde ahora. Pega el link del comprobante en su lugar.",
+        "El almacén de archivos no responde ahora. Si es un comprobante, pega el link en su lugar.",
         503,
       );
     }

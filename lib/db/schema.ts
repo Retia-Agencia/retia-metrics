@@ -1507,8 +1507,49 @@ export const archivos = pgTable(
     respaldadoEn: timestamp("respaldado_en", { withTimezone: true }),
   },
   (t) => [
+    // ADR 0125: destino de la FK compuesta (archivo_id, program_id) de `lead_anexos`.
+    unique("archivos_id_programa_uq").on(t.id, t.programId),
     uniqueIndex("archivos_ruta_idx").on(t.ruta),
     index("archivos_estado_created_at_idx").on(t.estado, t.createdAt),
+  ],
+);
+
+/**
+ * Lo que el equipo guarda en una persona: cada fila es UNA nota o UN archivo (el RUT, por ejemplo),
+ * sin tope de cantidad. No se edita ni se borra: se quita (`anulado_en`) y se agrega de nuevo.
+ */
+export const leadAnexos = pgTable(
+  "lead_anexos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    leadId: uuid("lead_id").notNull(),
+    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
+    nota: text("nota"),
+    archivoId: uuid("archivo_id"),
+    /** El nombre con que la persona lo subió; en el almacén el archivo solo lleva su id opaco. */
+    nombreArchivo: text("nombre_archivo"),
+    creadoPor: uuid("creado_por").notNull().references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    anuladoEn: timestamp("anulado_en", { withTimezone: true }),
+    anuladoPor: uuid("anulado_por").references(() => users.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    foreignKey({
+      name: "lead_anexos_lead_programa_fk",
+      columns: [t.leadId, t.programId],
+      foreignColumns: [leads.id, leads.programId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "lead_anexos_archivo_programa_fk",
+      columns: [t.archivoId, t.programId],
+      foreignColumns: [archivos.id, archivos.programId],
+    }).onDelete("restrict"),
+    uniqueIndex("lead_anexos_archivo_idx").on(t.archivoId).where(sql`${t.archivoId} is not null`),
+    index("lead_anexos_lead_idx").on(t.leadId, t.createdAt),
+    check("lead_anexos_nota_o_archivo_chk", sql`num_nonnulls(${t.nota}, ${t.archivoId}) = 1`),
+    check("lead_anexos_nota_chk", sql`${t.nota} is null or length(trim(${t.nota})) > 0`),
+    check("lead_anexos_nombre_chk", sql`(${t.archivoId} is null) = (${t.nombreArchivo} is null)`),
+    check("lead_anexos_anulacion_chk", sql`(${t.anuladoEn} is null) = (${t.anuladoPor} is null)`),
   ],
 );
 

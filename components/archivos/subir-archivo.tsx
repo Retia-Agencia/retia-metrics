@@ -15,11 +15,25 @@ export function SubirArchivo({
   pedirSubida,
   alSubir,
   alFallarSubida,
+  varios = false,
+  conCamara = true,
+  textoDelBoton = "Elegir archivo",
+  textoDeExito = () => "Comprobante guardado.",
+  ayuda = "Imagen o PDF, máximo 5 MB.",
 }: {
   pedirSubida(meta: { tipoMime: TipoPermitido; bytes: number }): Promise<ResultadoDeSubida>;
-  alSubir(archivoId: string): void | Promise<void>;
+  /** Recibe el id del archivo y el nombre del archivo ya preparado (una imagen sale como .jpg). */
+  alSubir(archivoId: string, nombre: string): void | Promise<void>;
   /** El almacén no recibió el archivo. No se llama si el archivo no sirve (tipo, tamaño) ni si falla `alSubir`. */
   alFallarSubida?(): void;
+  /** Varios archivos a la vez, uno tras otro: el que falla dice su nombre y no detiene a los demás. */
+  varios?: boolean;
+  /** `capture` abre la cámara en el teléfono y no deja elegir un PDF: solo el comprobante lo quiere. */
+  conCamara?: boolean;
+  textoDelBoton?: string;
+  /** Recibe cuántos archivos se guardaron. */
+  textoDeExito?(guardados: number): string;
+  ayuda?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [estado, setEstado] = useState<"listo" | "preparando" | "subiendo" | "confirmando">("listo");
@@ -39,21 +53,37 @@ export function SubirArchivo({
     return solicitud.archivoId;
   }
 
-  async function seleccionar(archivo: File | undefined) {
-    if (!archivo) return;
-    try {
-      setEstado("preparando");
-      const preparado = await comprimirComprobante(archivo);
-      const archivoId = await subir(preparado).catch((error: unknown) => {
-        alFallarSubida?.();
-        throw error;
-      });
+  async function subirUno(archivo: File) {
+    setEstado("preparando");
+    const preparado = await comprimirComprobante(archivo);
+    const archivoId = await subir(preparado).catch((error: unknown) => {
+      alFallarSubida?.();
+      throw error;
+    });
 
-      setEstado("confirmando");
-      await alSubir(archivoId);
-      toast.success("Comprobante guardado.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo subir el comprobante.");
+    setEstado("confirmando");
+    await alSubir(archivoId, preparado.name);
+  }
+
+  async function seleccionar(archivos: File[]) {
+    if (archivos.length === 0) return;
+    let guardados = 0;
+    const fallos: string[] = [];
+    try {
+      for (const archivo of archivos) {
+        try {
+          await subirUno(archivo);
+          guardados++;
+        } catch (error) {
+          const motivo = error instanceof Error ? error.message : "No se pudo subir el archivo.";
+          fallos.push(varios ? `${archivo.name}: ${motivo}` : motivo);
+        }
+      }
+      if (guardados > 0) toast.success(textoDeExito(guardados));
+      // Un solo aviso, después del éxito: los avisos se apilan y solo el último queda a la vista.
+      if (fallos.length > 0) {
+        toast.error(<span className="whitespace-pre-line">{fallos.join("\n")}</span>, varios ? { duration: 10000 } : undefined);
+      }
     } finally {
       setEstado("listo");
       if (input.current) input.current.value = "";
@@ -66,7 +96,7 @@ export function SubirArchivo({
       ? "Subiendo…"
       : estado === "confirmando"
         ? "Confirmando…"
-        : "Elegir archivo";
+        : textoDelBoton;
 
   return (
     <div className="space-y-2">
@@ -75,14 +105,15 @@ export function SubirArchivo({
         className="sr-only"
         type="file"
         accept="image/*,application/pdf"
-        capture="environment"
+        multiple={varios}
+        {...(conCamara ? { capture: "environment" as const } : {})}
         disabled={ocupado}
-        onChange={(evento) => void seleccionar(evento.target.files?.[0])}
+        onChange={(evento) => void seleccionar(Array.from(evento.target.files ?? []))}
       />
       <Button type="button" onClick={() => input.current?.click()} disabled={ocupado}>
         {texto}
       </Button>
-      <p className="text-xs text-muted-foreground">Imagen o PDF, máximo 5 MB.</p>
+      <p className="text-xs text-muted-foreground">{ayuda}</p>
     </div>
   );
 }

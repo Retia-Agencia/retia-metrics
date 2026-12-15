@@ -168,6 +168,10 @@ const COBERTURA_DECLARADA = {
   "app/(app)/p/[programa]/leads/acciones.ts#confirmarCorreoAccion": { clase: "expuesta", accion: "confirmar_contacto" },
   "app/(app)/p/[programa]/leads/acciones.ts#separarCorreoAccion": { clase: "expuesta", accion: "separar_contacto" },
   "app/(app)/p/[programa]/leads/acciones.ts#fijarCedulaAccion": { clase: "fuera", razon: "Decidido en el ticket 517: la cédula no tiene acción MCP por ahora." },
+  "app/(app)/p/[programa]/leads/acciones.ts#pedirSubidaDeAnexoAccion": { clase: "fuera", razon: "Prepara la subida de un ARCHIVO de la persona; el MCP no sube archivos (ticket 569)." },
+  "app/(app)/p/[programa]/leads/acciones.ts#agregarArchivoAccion": { clase: "fuera", razon: "Agrega un archivo que solo se sube desde la app; el MCP no sube archivos y solo los lee en la ficha de la persona (ticket 569)." },
+  "app/(app)/p/[programa]/leads/acciones.ts#agregarNotaAccion": { clase: "fuera", razon: "Las notas y archivos de la persona se agregan y se quitan en la app; el asistente solo los lee en la ficha de la persona (ticket 569)." },
+  "app/(app)/p/[programa]/leads/acciones.ts#quitarAnexoAccion": { clase: "fuera", razon: "Las notas y archivos de la persona se agregan y se quitan en la app; el asistente solo los lee en la ficha de la persona (ticket 569)." },
 
   "app/(app)/ajustes/salud/acciones.ts#reprocesarSobreAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
   "app/(app)/ajustes/salud/acciones.ts#cargarMasEntregasAccion": { clase: "lectura", herramienta: null, razon: "El historial técnico de entregas todavía solo se consulta en la app." },
