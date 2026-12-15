@@ -8,6 +8,7 @@ import {
   estadoDeLineasParaAccion as estadoDeLineas,
   huellaDeAccionLineas as huellaDeLineas,
   abonosVigentesParaAccion,
+  lineaEsSinClasificarParaAccion,
   preciosDeListaParaAccion,
 } from "@/lib/deals/lineas-para-accion";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
@@ -71,13 +72,14 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
     puede: (contexto) => abreOperacionMcp(contexto),
     objetivos: definicion.objetivos,
     async revisar(db, actor, objetivo) {
-      const [deal, antes, dineroAntes, catalogos, precios, abonosDeLinea] = await Promise.all([
+      const [deal, antes, dineroAntes, catalogos, precios, abonosDeLinea, desdeSinClasificar] = await Promise.all([
         estadoParaAccionDeal(db, objetivo.id),
         estadoDeLineas(db, objetivo.id),
         dineroDelDeal(db, objetivo.id),
         nombresDeCatalogosParaAccion(db, objetivo.id, { skus: [objetivo.skuId as string | undefined], lineas: [objetivo.lineaId as string | undefined] }),
         preciosDeListaParaAccion(db, objetivo.id, [objetivo.skuId as string | undefined].filter((id): id is string => !!id)),
-        objetivo.lineaId ? abonosVigentesParaAccion(db, { lineaId: objetivo.lineaId as string }) : { cantidad: 0, porMoneda: [] },
+        objetivo.lineaId ? abonosVigentesParaAccion(db, { dealId: objetivo.id, lineaId: objetivo.lineaId as string }) : { cantidad: 0, porMoneda: [] },
+        objetivo.lineaId ? lineaEsSinClasificarParaAccion(db, objetivo.id, objetivo.lineaId as string) : false,
       ]);
       const lineaDeAntes = (id: unknown) => antes?.lineas.find((linea) => linea.id === id);
       const prueba = await ensayar(db, async (tx) => {
@@ -101,6 +103,7 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
             precioDeLista: (id) => dinero(precios.get(id as string)),
             valorDeLineaExistenteDelSku: (id) => {
               const codigo = catalogos.skus.get(id as string);
+              if (!desdeSinClasificar) return undefined;
               return dinero(antes?.lineas.find((linea) => linea.sku === codigo && linea.id !== objetivo.lineaId)?.valor_vendido_usd);
             },
             abonosDeLinea: fraseDeAbonos(abonosDeLinea),

@@ -10,7 +10,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { programarLecturaDeGrain } from "@/lib/grain/despues";
 import { ensayar } from "./ensayo";
-import { laLlamada, unir } from "./resumen";
+import { cambioDeEtapa, laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { EN_LOTE, llaveDelCampo } from "./tipos";
@@ -71,6 +71,8 @@ export const pegarGrainMcp: AccionMcp<typeof argumentos> = {
       resultado: await ejecutar(tx, actor, objetivo),
       llamada: await estadoParaAccionLlamada(tx, objetivo.id, objetivo.llamadaId),
     }));
+    const etapaDespues = prueba.ok ? prueba.resultado.resultado.etapa : null;
+    const movimiento = deal && etapaDespues && etapaDespues !== deal.etapa ? cambioDeEtapa(deal.etapa, etapaDespues) : null;
     return {
       antes: deal && llamada ? {
         etapa: deal.etapa,
@@ -89,7 +91,7 @@ export const pegarGrainMcp: AccionMcp<typeof argumentos> = {
         resumen: `guardar el link de Grain de ${laLlamada(llamada?.fechaAgenda)}: ${objetivo.linkGrain}`,
         aviso: unir([
           llamada?.linkGrain && `Reemplaza el link de Grain que ya tiene la llamada (${llamada.linkGrain}).`,
-          llamada?.resultado === "agendada" && "La llamada está agendada: guardar la grabación también la marca como realizada (show) y mueve el deal a Atendido; si el deal no puede moverse, se rechaza por eso y no por el link.",
+          llamada?.resultado === "agendada" && (movimiento ? `La llamada está agendada: guardar la grabación también la marca como realizada (show) y mueve el deal de ${movimiento}.` : "La llamada está agendada: guardar la grabación también la marca como realizada (show); el deal no cambia de etapa."),
           "Después de guardar, programa en Grain la lectura de la grabación: eso no se puede retirar.",
           "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
         ], " "),

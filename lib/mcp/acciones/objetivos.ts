@@ -7,6 +7,7 @@ import {
   borrarObjetivo,
   copiarObjetivos,
   guardarObjetivo,
+  MENSAJE_CUPOS_ES_DEL_SKU,
 } from "@/lib/catalogo/objetivos";
 import {
   huellaDeCopiaDeObjetivos,
@@ -46,7 +47,7 @@ const ORIGEN = { origen: "mcp" } as const;
 
 const clave = {
   cohorte_id: z.string().uuid("Cohorte inválida.").describe("Cohorte (ciclo) a la que pertenece el objetivo."),
-  metrica: z.enum(METRICAS_OBJETIVO).exclude(["cupos"]).describe("Métrica del objetivo: costo_por_agenda, roas, conversion_agenda_venta, agendas, inversion o costo_por_venta. La meta de cupos no es un objetivo: es de cada SKU con cupo."),
+  metrica: z.enum(METRICAS_OBJETIVO, { error: (issue) => (issue.input === "cupos" ? MENSAJE_CUPOS_ES_DEL_SKU : undefined) }).exclude(["cupos"]).describe("Métrica del objetivo: costo_por_agenda, roas, conversion_agenda_venta, agendas, inversion o costo_por_venta. La meta de cupos no es un objetivo: es de cada SKU con cupo."),
   area: z.enum(AREAS_DE_OBJETIVO).nullable().default(null)
     .describe("Área del objetivo: paid, organico o referidos. Sin área (null) es el objetivo total; solo las métricas que admiten área la usan."),
 };

@@ -66,13 +66,21 @@ export async function preciosDeListaParaAccion(db: Db, dealId: string, skuIds: r
   return new Map(filas.map((fila) => [fila.id, fila.precio]));
 }
 
-/** Los abonos vigentes de una línea (`lineaId`) o de todo el deal: cuántos son y cuánto suman por moneda. */
-export async function abonosVigentesParaAccion(db: Db, donde: { lineaId: string } | { dealId: string }): Promise<{ cantidad: number; porMoneda: { moneda: string; total: number }[] }> {
-  const filtro = "lineaId" in donde ? eq(abonos.lineaId, donde.lineaId) : eq(abonos.dealId, donde.dealId);
+/** Los abonos vigentes de una línea (`lineaId`, que debe ser del deal) o de todo el deal: cuántos son y cuánto suman por moneda. */
+export async function abonosVigentesParaAccion(db: Db, donde: { dealId: string; lineaId?: string }): Promise<{ cantidad: number; porMoneda: { moneda: string; total: number }[] }> {
+  // Siempre por el deal: una línea de otro deal no cuenta sus abonos aquí, antes de que el alcance rechace.
+  const filtro = donde.lineaId ? and(eq(abonos.dealId, donde.dealId), eq(abonos.lineaId, donde.lineaId)) : eq(abonos.dealId, donde.dealId);
   const filas = await db.select({ monto: abonos.monto, moneda: abonos.moneda }).from(abonos).where(and(filtro, vigente(abonos)));
   const porMoneda = new Map<string, number>();
   for (const fila of filas) porMoneda.set(fila.moneda, (porMoneda.get(fila.moneda) ?? 0) + Number(fila.monto));
   return { cantidad: filas.length, porMoneda: [...porMoneda].map(([moneda, total]) => ({ moneda, total })) };
+}
+
+/** ¿La línea del deal es de un SKU «Sin clasificar»? Solo esas se funden con una línea que el deal ya tiene del SKU nuevo (`cambiarSkuDeLinea`). */
+export async function lineaEsSinClasificarParaAccion(db: Db, dealId: string, lineaId: string): Promise<boolean> {
+  const [fila] = await db.select({ slug: skus.slug }).from(dealLineas).innerJoin(skus, eq(skus.id, dealLineas.skuId))
+    .where(and(eq(dealLineas.id, lineaId), eq(dealLineas.dealId, dealId)));
+  return fila?.slug === "sin_clasificar";
 }
 
 export async function huellaDeAccionLineas(db: Db, dealId: string, opciones?: { bloquear?: true }): Promise<string | null> {

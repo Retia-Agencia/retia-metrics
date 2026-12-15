@@ -451,7 +451,8 @@ describe("textos de las vistas previas de SKUs y líneas (ticket 559)", () => {
   it("anotar con próximo contacto en una etapa no permitida nombra las etapas permitidas", async () => {
     const { dealId } = await dealConLineaPagada();
     const fila = await filaDePrevia("anotar", { deal_id: dealId, comentario: "Nota 559", proximo_contacto: "2099-01-01" }, tokens.closer);
-    if (!fila.se_puede_aplicar) expect(fila.razon).toMatch(/no está permitido desde la etapa actual.*Solo se puede en:/);
+    expect(fila.se_puede_aplicar).toBe(false);
+    expect(fila.razon).toMatch(/no está permitido desde la etapa actual.*Solo se puede en:/);
   });
 
   // Falla si anular un abono ya anulado responde «Esto ya se deshizo» en vez de decir que el abono ya está anulado.
@@ -461,5 +462,13 @@ describe("textos de las vistas previas de SKUs y líneas (ticket 559)", () => {
     await aplicar("anular_abono", { deal_id: dealId, abono_id: abono.id, motivo: "Error de captura." }, tokens.closer);
     const fila = await filaDePrevia("anular_abono", { deal_id: dealId, abono_id: abono.id, motivo: "Otra vez." }, tokens.closer);
     expect(fila.razon).toContain("ya está anulado");
+  });
+
+  // Falla si el conteo de abonos de la vista previa mira la línea pedida sin mirar que sea del deal: un closer vería los abonos de otro deal.
+  it("anular_linea con una línea de otro deal no muestra sus abonos", async () => {
+    const { linea } = await dealConLineaPagada();
+    const propio = await nuevoDeal();
+    const { resumen } = await resumenDe("anular_linea", { deal_id: propio, linea_id: linea.id });
+    expect(resumen).not.toContain("abono por");
   });
 });

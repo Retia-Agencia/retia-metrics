@@ -292,9 +292,7 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
     },
 
     /** Cuántas filas referencian este valor (activas o anuladas): la misma cuenta que decide si se borra. */
-    async contarReferencias(id) {
-      return contarReferencias(id);
-    },
+    contarReferencias,
 
     async borrarSiNoSeUso(userId, id, origen = "app") {
       const actual = await leerFila(id);

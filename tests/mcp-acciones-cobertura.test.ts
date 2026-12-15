@@ -315,6 +315,18 @@ describe("textos de las vistas previas de configuración y catálogos (559)", ()
     expect(((await filaDePrevia("desactivar_valor_de_catalogo", motivo({ valor: "Motivo 559" }))) as unknown as { aviso: string }).aviso).toContain("Lo usa 1 registro");
   });
 
+  // Falla si dar la lista por su etiqueta («Lista») sigue avisando que queda en Pérdida.
+  it("agregar un motivo con la lista elegida por su etiqueta no avisa del tipo por defecto", async () => {
+    const fila = await filaDePrevia("agregar_valor_de_catalogo", motivo({ nombre: "Motivo 559b", propiedades: { Lista: "reagenda" } }));
+    expect(detalle(fila).aviso ?? "").not.toContain("«Pérdida»");
+  });
+
+  // Falla si pedir la métrica retirada cupos pierde la guía de que la meta es del SKU.
+  it("guardar_objetivo con la métrica cupos dice que la meta es de cada SKU", async () => {
+    const respuesta = texto(await preparar("guardar_objetivo", { cohorte_id: crypto.randomUUID(), metrica: "cupos", meta: 5 }));
+    expect(respuesta).toContain("La meta de cupos es de cada SKU");
+  });
+
   // Falla si un título de recurso inexistente vuelve a responder sin los títulos que sí existen.
   it("un recurso inexistente lista los títulos activos del programa", async () => {
     await aplicar("crear_recurso", { programa_id: programId, titulo: "Guion 559", url: "https://ejemplo.com/g" }, tokens.closer);

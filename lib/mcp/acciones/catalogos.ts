@@ -134,6 +134,15 @@ function propiedadesDeLaFila(catalogo: string, pedidas: Record<string, boolean |
   return resultado;
 }
 
+/** Las propiedades pedidas con su nombre de campo (una etiqueta como «Lista» es `tipo`); vacío si alguna no vale (el ensayo dice por qué). */
+function propiedadesNormalizadas(objetivo: ObjetivoAgregar): Record<string, boolean | string> {
+  try {
+    return propiedadesDeLaFila(objetivo.catalogo, objetivo.propiedades);
+  } catch {
+    return {};
+  }
+}
+
 async function ejecutarAgregar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAgregar) {
   await exigirAdministracionGlobal(db, actorDeLib(actor));
   const propiedades = propiedadesDeLaFila(objetivo.catalogo, objetivo.propiedades);
@@ -162,7 +171,7 @@ export const agregarValorDeCatalogoMcp: AccionMcp<typeof argumentosAgregar, Awai
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        ...(objetivo.catalogo === "motivos" && !("tipo" in objetivo.propiedades) ? { aviso: "Sin la lista (tipo) elegida, el motivo queda en «Pérdida»: decide cómo cuenta en Pérdidas por motivo y no se cambia después." } : {}),
+        ...(objetivo.catalogo === "motivos" && !("tipo" in propiedadesNormalizadas(objetivo)) ? { aviso: "Sin la lista (tipo) elegida, el motivo queda en «Pérdida»: decide cómo cuenta en Pérdidas por motivo y no se cambia después." } : {}),
         resumen: `agregar «${objetivo.nombre}» al catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}, que comparten todos los programas${Object.keys(objetivo.propiedades).length ? `, con ${Object.entries(objetivo.propiedades).map(([campo, dato]) => `${campo}: ${typeof dato === "boolean" ? (dato ? "sí" : "no") : dato}`).join(", ")}` : ""}`,
       },
     };
