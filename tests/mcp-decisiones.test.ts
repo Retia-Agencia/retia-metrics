@@ -24,7 +24,7 @@ import { studentsMcp } from "@/lib/mcp/herramientas/students";
 import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
 import { lineasDeStudents } from "@/lib/students/lineas-de-students";
 import { carteraVencida } from "@/lib/queries/cartera";
-import { hoyEnBogota } from "@/lib/format";
+import { cierreDelDiaDeBogota, hoyEnBogota } from "@/lib/format";
 import { resolverFiltroStudents, studentsDelPrograma } from "@/lib/queries/estudiantes";
 import { origenDelPrograma, resumenDeOrigen } from "@/lib/queries/origen";
 import { estadoDeCobertura } from "@/lib/cobertura";
@@ -392,6 +392,12 @@ describe("pauta_roas", () => {
 
     expect(salida.estructurado.envios).toBe(directa.total.registros);
     expect(salida.estructurado.ventas).toBe(directa.total.ventas);
+    // Falla si pauta_roas no devuelve la conciliación con las ventas del Hub que ya calcula la vista (557, H-HEC-6).
+    expect(salida.estructurado.conciliacion).toEqual({
+      ventas_del_periodo_por_fecha: directa.reconciliacion.ventasDelPeriodoPorFecha,
+      atribuidas_por_cohorte_en_el_periodo: directa.reconciliacion.atribuidasPorCohorteEnPeriodo,
+      sin_envio_de_pauta_o_de_otro_periodo: directa.reconciliacion.sinEnvioDePautaODeOtroPeriodo,
+    });
     expect(roas).toMatchObject({ valor: null, estado: "no_calculable", faltan: 1 });
     expect(pautaRoasMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:registros|agendas|shows|noShows|contratadoUsd|gastoUsd|cobertura)"\s*:/);
@@ -461,6 +467,24 @@ describe("pauta_roas", () => {
     expect(salida.texto).toContain("parcial: 1 agenda pendiente");
   });
 
+  it("falla si pauta_roas cuenta pendiente una cita de hoy que la tabla de Pauta ya da por ocurrida (557, H-HEC-5)", async () => {
+    const abierto = await envio(programaA, fuenteA, "reloj-roas@retia.test", "ad-a");
+    const [dealAbierto] = await db.insert(deals).values({ programId: programaA, leadId: abierto.persona.id, submissionOrigenId: abierto.fila.id,
+      ownerUserId: closerId, etapa: "agendado" }).returning();
+    // Hoy a las 23:59:58: con la hora real sigue por venir; con el reloj del Hub (cierre del día) ya pasó.
+    const hoy = hoyEnBogota();
+    await db.insert(calls).values({ programId: programaA, dealId: dealAbierto.id, resultado: "agendada",
+      fechaAgenda: new Date(cierreDelDiaDeBogota(hoy).getTime() - 1_000), createdAt: new Date("2026-11-03T09:00:00-05:00") });
+    const conHoraReal = await cargarRoasDePauta(db, programaA, RANGO, hoy);
+    const conCierreDelDia = await cargarRoasDePauta(db, programaA, RANGO, hoy, cierreDelDiaDeBogota(hoy));
+    const salida = await ejecutarHerramienta(pautaRoasMcp, contexto(paidId, "paid_trafficker"), {
+      programa: "decision-a", tamano_de_pagina: 50, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, nivel: "total",
+    });
+    expect(conHoraReal.agendasPendientes).toBe(1);
+    expect((salida.estructurado.roas as { agendas_pendientes: number }).agendas_pendientes).toBe(conCierreDelDia.agendasPendientes);
+    expect(conCierreDelDia.agendasPendientes).toBe(0);
+  });
+
   it("una llamada forjada por un closer falla como programa desconocido", async () => {
     await expect(ejecutarHerramienta(pautaRoasMcp, contexto(closerId, "closer"), {
       programa: "decision-a", tamano_de_pagina: 50,
@@ -493,6 +517,9 @@ describe("origen_del_programa", () => {
       porcentaje_de_agendadas: fila.porcentajeAgenda,
     })));
     expect(sinUtm).toMatchObject({ envios: 1, porcentaje_del_total: 0.5 });
+    // Falla si un canal con origen real (aquí el de pauta) deja su parte del total en null (557, H-HEC-4).
+    expect(canales.length).toBeGreaterThan(1);
+    expect(canales.filter((fila) => fila.envios > 0 && fila.porcentaje_del_total === null)).toEqual([]);
     expect(origenDelProgramaMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:clave|registros|agendas|porcentajeDelTotal|porcentajeAgenda|totalRegistros|contenidoNoReconocido|precision)"\s*:/);
     expect(salida.texto).toContain("Sin UTM: 1 (50,0%)");

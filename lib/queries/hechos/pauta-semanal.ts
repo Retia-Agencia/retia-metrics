@@ -1,5 +1,5 @@
 import { ROTULO_COSTO_HISTORICO_NO_DISPONIBLE } from "@/lib/pauta/corte-de-pauta";
-import { instanteDeBogota } from "@/lib/format";
+import { cierreDelDiaDeBogota } from "@/lib/format";
 import { objetoPerteneceAlCorte, type CortePauta } from "@/lib/queries/atribucion-de-pauta";
 import { idsDeDealsDelCorte } from "@/lib/queries/deals-del-corte-de-pauta";
 import { objetosParaAtribucionDePauta } from "@/lib/queries/objetos-para-atribucion";
@@ -160,8 +160,13 @@ const conPartes = (c: CeldaPautaSemanal, partes: readonly [number | null, number
  */
 const NOTA_TASA_SOBRE_CIEN = (referencia: "llamadas" | "citas") =>
   `Incluye ventas de ${referencia} de periodos anteriores: la venta cuenta en el periodo del pago, no en el de la ${referencia === "llamadas" ? "llamada" : "cita"}.`;
-export const conNotaSobreCien = (c: CeldaPautaSemanal, referencia: "llamadas" | "citas"): CeldaPautaSemanal =>
-  c.valor !== null && c.valor > 1 ? { ...c, nota: NOTA_TASA_SOBRE_CIEN(referencia) } : c;
+/** La nota de una tasa de ventas sobre llamadas o citas que pasa de 100 %; null si no pasa. La comparten Pauta y el resumen del MCP. */
+export const notaDeTasaSobreCien = (valor: number | null, referencia: "llamadas" | "citas"): string | null =>
+  valor !== null && valor > 1 ? NOTA_TASA_SOBRE_CIEN(referencia) : null;
+export const conNotaSobreCien = (c: CeldaPautaSemanal, referencia: "llamadas" | "citas"): CeldaPautaSemanal => {
+  const nota = notaDeTasaSobreCien(c.valor, referencia);
+  return nota ? { ...c, nota } : c;
+};
 const sinDato = (razon: string): CeldaPautaSemanal => celda(null, { estado: "sin_dato", razon });
 
 function coberturaDeColumnas(filas: number, presentes: number, sinDatoMeta = true): CoberturaPautaSemanal {
@@ -663,7 +668,7 @@ async function planDe(db: Db, args: EntradaPautaSemanal): Promise<Plan> {
   const paso = args.paso ?? "semana";
   const columnas = columnasDelPaso(args.rango, paso, args.hoy);
   // El mismo instante con y sin corte: una cita madura igual en las dos lecturas.
-  const ahora = new Date(instanteDeBogota(args.hoy, "23:59")!.getTime() + 59_000);
+  const ahora = cierreDelDiaDeBogota(args.hoy);
   return { args, paso, columnas, rangos: [args.rango, ...columnas], ahora, corte: await leerCorte(db, args, ahora) };
 }
 

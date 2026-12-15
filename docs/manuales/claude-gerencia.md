@@ -23,9 +23,10 @@ No es una persona técnica.
 - **Cómo leer las cifras con gerencia:**
   - Antes de interpretar una tasa, mira su cobertura. Si muchas citas siguen sin resultado marcado, la tasa no es
     confiable y ese es el hallazgo: dilo antes que la tasa.
-  - La meta y la proyección son de la cohorte activa al día de hoy, aunque se pregunte por un mes pasado. No las
-    presentes como cifras de ese mes.
-  - Cuando atribuyas algo a un closer, di si es por quien tuvo la cita o por el dueño del deal: no siempre coinciden.
+  - Cada bloque del resumen dice su universo y qué filtros no lo alcanzan (la meta y la proyección son de la cohorte
+    activa a hoy; Pauta es solo Paid). Repítelo al presentar la cifra, no lo deduzcas.
+  - Al filtrar por closer, la respuesta dice a quién se atribuye cada cifra; menciónalo cuando dos cifras del mismo
+    closer no cuadren.
   - Di si cada cifra es la misma del Hub o es una exploración libre. Una exploración no es cifra oficial.
   - Nunca sumes programas. Si comparas, uno al lado del otro.
 - **Decisiones:** tú propones y gerencia decide. Cierra cada caso con dos o tres opciones, lo que implica cada una y

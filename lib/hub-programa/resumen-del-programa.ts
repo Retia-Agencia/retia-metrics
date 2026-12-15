@@ -115,7 +115,6 @@ export async function resumenDelPrograma(
   const ahora = entradaDeVista.ahora ?? new Date();
   const contextoDeVista = await resolverContextoDeVista(entradaDeVista, db);
   const vista = proyectarDashboardSegunRol(await armarVistaDelDashboard(entradaDeVista, db, contextoDeVista), rol);
-  const cohorteDePauta = contextoDeVista.filtroDeCohorte.elegida?.id ?? null;
   const [pauta, escalera, planeacion, cumplimiento, { proyeccion: roasProyectado }, comercial, desglose] = await Promise.all([
     cargarPautaSemanal(db, {
       programId: programa.id,
@@ -128,7 +127,8 @@ export async function resumenDelPrograma(
     }),
     escaleraDeLaVista(db, { programa, vista, hoy, origen, conEquipo: veEquipoComercial(rol) }),
     leerProyeccion({ programId: programa.id, hoy, ahora, ventanaDiasHabiles: ventanaRitmoDeUrl(undefined) }, db),
-    leerCumplimientoDeCohorte(programa.id, cohorteDePauta, hoy, db),
+    // Anclado a la cohorte activa, como Planeación (557, H-MET-3): mezclar la pedida con la activa daba un bloque incoherente.
+    leerCumplimientoDeCohorte(programa.id, null, hoy, db),
     roasConProyeccion(db, { programId: programa.id, rango: vista.periodo.a, hoy, ahora, cohorteId: cohorteDeLaPauta(contextoDeVista), corte: null }),
     lecturasComercialesDelPeriodo(db, { programId: programa.id, vista, ahora }),
     // El desglose de la cohorte activa de `norte.cohorte`, de la misma lectura que la tarjeta del Hub.

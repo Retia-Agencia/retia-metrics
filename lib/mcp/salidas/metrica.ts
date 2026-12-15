@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { METRICAS_DE_LISTA } from "@/lib/queries/filtros-de-lista";
-import { campoDeMetrica, campoPorMoneda, descripcionDeMetrica } from "./campos";
+import { campoDeMetrica, campoPorMoneda, campoSobrepago, descripcionDeMetrica } from "./campos";
 import { salidaDeFiltrosAplicados } from "./filtros-aplicados";
 
 const programa = z.object({
@@ -79,6 +79,7 @@ export const salidaDeConsultaDeMetrica = z.object({
     vendido: campoDeMetrica("vendido", { unidad: "dinero", monedas: ["usd"] }).nullable().describe(descripcionDeMetrica("vendido")),
     recaudado: campoDeMetrica("recaudado", { unidad: "dinero", monedas: ["usd"] }).nullable().describe(descripcionDeMetrica("recaudado")),
     por_cobrar: campoDeMetrica("por_cobrar", { unidad: "dinero", monedas: ["usd"] }).nullable().describe(descripcionDeMetrica("por_cobrar")),
+    sobrepago: campoSobrepago.nullable().describe("Lo recaudado por encima de lo vendido; con él, Vendido = Recaudado + Por cobrar − Sobrepago. Null en las listas sin dinero de ventas."),
   }).strict().describe("Resumen de la métrica antes de paginar sus filas."),
   desgloses: z.object({
     por_responsable: z.array(lineaDeDesglose).describe("Totales agrupados por responsable."),

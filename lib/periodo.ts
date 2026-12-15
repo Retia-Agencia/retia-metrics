@@ -313,7 +313,8 @@ export function parsearPeriodoUrl(url: Record<string, unknown>, opciones: Opcion
   };
 }
 
-function mesAnterior(desde: string): Rango {
+/** El mes completo anterior al mes de `desde`. */
+export function mesAnterior(desde: string): Rango {
   const hasta = sumarDias(`${desde.slice(0, 7)}-01`, -1);
   return {
     desde: `${hasta.slice(0, 7)}-01`,

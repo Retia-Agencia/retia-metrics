@@ -11,7 +11,7 @@ const rango = z.object({
   hasta: z.string().describe("Último día incluido, en Bogotá, con formato AAAA-MM-DD."),
 }).strict().describe("Periodo de las cifras, en días de Bogotá.");
 
-const conteo = (unidad: "citas" | "ventas") => z.object({
+const conteo = (unidad: "citas" | "ventas" | "personas") => z.object({
   valor: z.number().int().describe(`Cantidad de ${unidad} del periodo.`),
   unidad: z.literal(unidad).describe("Unidad en la que se expresa la cantidad."),
 }).strict().describe(`Conteo de ${unidad} del periodo.`);
@@ -29,7 +29,7 @@ const cifras = z.object({
   citas_realizadas: conteo("citas"),
   no_shows: conteo("citas"),
   ventas: conteo("ventas"),
-  pendientes_de_resultado: conteo("citas"),
+  pendientes_de_resultado: conteo("personas").describe("Personas con su cita pasada sin resultado: cuenta cada persona una vez, no cada cita."),
   caja_recaudada: z.array(z.object({
     total: z.number().describe("Total que entró a caja en esta moneda."),
     moneda: z.string().min(3).max(3).describe("Moneda del total, sin convertir."),
@@ -48,6 +48,7 @@ const cifras = z.object({
 
 export const salidaDeMisCifras = z.object({
   programa,
+  criterio_de_closer: z.string().describe("A quién se le atribuye cada cifra: citas y realizadas a quien tomó la llamada, ventas y comisión al dueño del deal, caja a quien registró el abono. Por eso un closer puede tener citas y ventas sin realizadas."),
   enlace: z.string().url().describe("Enlace a Mi espacio > Métricas."),
   periodo: rango,
   cifras,

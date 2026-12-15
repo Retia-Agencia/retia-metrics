@@ -146,10 +146,10 @@ afterAll(async () => {
  * SKU 7 + uno por SKU). Ficha, tablero y cifras propias entraron ya medidas, sin cambio de código: el tope fija su costo de hoy.
  */
 const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; entrada: (sembrado: Sembrado) => Record<string, unknown> }> = {
-  resumen_del_hub: { herramienta: "resumen_del_hub", tope: 80, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
+  resumen_del_hub: { herramienta: "resumen_del_hub", tope: 79, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
   // Desde marzo: 37 semanas de pauta semanal en una lectura, no una por semana.
-  "resumen_del_hub desde marzo": { herramienta: "resumen_del_hub", tope: 84, entrada: ({ slug }) => ({ programa: slug, periodo: "custom", desde: "2026-03-01", hasta: HOY }) },
-  "resumen_del_hub como closer": { herramienta: "resumen_del_hub", tope: 79, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
+  "resumen_del_hub desde marzo": { herramienta: "resumen_del_hub", tope: 83, entrada: ({ slug }) => ({ programa: slug, periodo: "custom", desde: "2026-03-01", hasta: HOY }) },
+  "resumen_del_hub como closer": { herramienta: "resumen_del_hub", tope: 78, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
   students: { herramienta: "students", tope: 13, entrada: ({ slug }) => ({ programa: slug }) },
   cartera_vencida: { herramienta: "cartera_vencida", tope: 9, entrada: ({ slug }) => ({ programa: slug }) },
   bandeja: { herramienta: "bandeja", tope: 23, entrada: ({ slug }) => ({ programa: slug }) },

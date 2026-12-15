@@ -127,6 +127,7 @@ function tasasDe(miembros: readonly MiembroDelGrupo[], sinMarcar = 0): TasasDelG
   const universo = miembros.length + sinMarcar;
   const motivo = sinMarcar > 0 ? `${sinMarcar} de ${universo} personas tienen su cita pasada sin resultado` : null;
   const cobertura = (base: number) => ({ base, faltan: sinMarcar, motivo, calculable: true });
+  const soloSinMarcar = miembros.length === 0 && sinMarcar > 0;
   return {
     deals: miembros.length,
     conShow,
@@ -136,11 +137,12 @@ function tasasDe(miembros: readonly MiembroDelGrupo[], sinMarcar = 0): TasasDelG
     cobertura: dividir(miembros.length, universo),
     parcial: dividir(sinMarcar, universo) !== null && sinMarcar / universo > UMBRAL_SIN_MARCAR,
     agendaAVenta: dividir(vendidos, miembros.length),
+    // Sin citas con resultado pero con citas pasadas sin marcar, el motivo es ese (557, H-MET-11): «sin citas» era falso.
     razonShow: miembros.length === 0
-      ? razonVacia("Sin citas en el periodo")
+      ? soloSinMarcar ? razon(0, 0, cobertura(0)) : razonVacia("Sin citas en el periodo")
       : razon(conShow, miembros.length, cobertura(miembros.length)),
     razonShowSinConfirmar: sinConfirmar.length === 0
-      ? razonVacia("Sin citas sin confirmar en el periodo")
+      ? soloSinMarcar ? razon(0, 0, cobertura(0)) : razonVacia("Sin citas sin confirmar en el periodo")
       : razon(showsSinConfirmar, sinConfirmar.length, cobertura(miembros.length)),
     razonCierre: conShow === 0
       ? razonVacia("Sin shows en el periodo")

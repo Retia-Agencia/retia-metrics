@@ -16,6 +16,10 @@ export interface FiltroAplicado {
   /** `acotado_al_alcance`: se pidió, pero el alcance del rol manda (un closer pidiendo el dueño de otro). */
   origen: "pedido" | "por_defecto" | "acotado_al_alcance";
   como_quitarlo?: string;
+  /** Bloques de la salida que este filtro no restringe (557); ausente, el filtro llega a toda cifra. */
+  no_aplica_a?: string[];
+  /** Con qué relación se atribuye la cifra al closer filtrado (557, `criterioDeCloser` del registro). */
+  criterio_de_closer?: string;
 }
 
 /**

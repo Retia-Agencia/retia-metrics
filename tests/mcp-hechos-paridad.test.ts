@@ -224,8 +224,8 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
 
 describe("siguientes_pasos de consultar_metrica", () => {
   it("el periodo anterior tiene la misma duracion y termina el dia antes", () => {
-    expect(periodoAnteriorDe("2026-11-01", "2026-11-30")).toEqual({ desde: "2026-10-02", hasta: "2026-10-31" });
-    expect(periodoAnteriorDe("2026-11-10", "2026-11-10")).toEqual({ desde: "2026-11-09", hasta: "2026-11-09" });
+    expect(periodoAnteriorDe("2026-11-01", "2026-11-30")).toEqual({ desde: "2026-10-01", hasta: "2026-10-31", mesCompleto: true });
+    expect(periodoAnteriorDe("2026-11-10", "2026-11-10")).toEqual({ desde: "2026-11-09", hasta: "2026-11-09", mesCompleto: false });
   });
 
   it("ofrece comparar, abrir por canal y el enlace al Hub, con argumentos que la herramienta acepta", async () => {
@@ -234,7 +234,8 @@ describe("siguientes_pasos de consultar_metrica", () => {
     const pasos = salida.estructurado.siguientes_pasos as Array<{ clave: string; herramienta: string | null; argumentos: Record<string, unknown>; enlace: string | null }>;
     expect(pasos.map((paso) => paso.clave)).toEqual(["comparar_periodo_anterior", "desglosar_por_origen", "abrir_en_el_hub"]);
     const comparar = pasos[0];
-    expect(comparar.argumentos).toMatchObject({ metrica: "cierres", desde: "2026-10-02", hasta: "2026-10-31", periodo: "custom" });
+    // Falla si comparar noviembre completo propone octubre sin su día 1 (557, H-MET-16).
+    expect(comparar.argumentos).toMatchObject({ metrica: "cierres", desde: "2026-10-01", hasta: "2026-10-31", periodo: "custom" });
     expect(consultarMetricaMcp.entrada.safeParse(comparar.argumentos).success).toBe(true);
     const desglose = pasos[1];
     expect(consultarHechosMcp.entrada.safeParse(desglose.argumentos).success).toBe(true);

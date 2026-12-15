@@ -1191,8 +1191,9 @@ export async function opcionesDeTablero(db: Db, programId: string): Promise<Opci
     .filter((c) => c.utmSource && c.utmMedium)
     .map((c) => ({ clave: `${c.utmSource}|${c.utmMedium}`, utmSource: c.utmSource!, utmMedium: c.utmMedium! }))
     .sort((a, b) => a.clave.localeCompare(b.clave));
-  const leadQualities = etiquetasFilas.map((f) => f.leadQuality).filter((v): v is string => v !== null).sort();
-  const leadValues = etiquetasFilas.map((f) => f.leadValue).filter((v): v is string => v !== null).sort();
+  // El distinct es por par (calidad, valor): cada lista se deduplica sola (557, H-MET-25).
+  const leadQualities = [...new Set(etiquetasFilas.map((f) => f.leadQuality).filter((v): v is string => v !== null))].sort();
+  const leadValues = [...new Set(etiquetasFilas.map((f) => f.leadValue).filter((v): v is string => v !== null))].sort();
   const listaMotivos = motivoFilas.sort((a, b) => a.nombre.localeCompare(b.nombre));
   const inicioDeLaCohorteActiva = activa?.fechaInicioClases ?? null;
   const plataformas = plataformasDelProg.map((p) => ({ id: p.id, nombre: String(p.nombre) }));

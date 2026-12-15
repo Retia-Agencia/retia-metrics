@@ -261,6 +261,9 @@ describe("herramientas MCP de operación", () => {
     const opciones = await ejecutarHerramienta(opcionesDeFiltrosMcp, ctx, opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a" }));
     expect(opciones.estructurado.opciones).toMatchObject({ duenos: expect.arrayContaining([expect.objectContaining({ id: closerId, nombre: "Closer" })]), cohorte_activa: expect.objectContaining({ codigo: "A1" }) });
     expect(opciones.estructurado.opciones).not.toHaveProperty("owners");
+    // Falla si el inicio de clases vuelve suelto y en camelCase, donde se leía como inicio de la venta (557, H-MET-25).
+    expect(opciones.estructurado.opciones).not.toHaveProperty("inicioDeLaCohorteActiva");
+    expect(opciones.estructurado.opciones).toMatchObject({ cohorte_activa: expect.objectContaining({ inicio_de_clases: expect.anything() }) });
     expect(opcionesDeFiltrosMcp.salida.safeParse(opciones.estructurado).success).toBe(true);
   });
 

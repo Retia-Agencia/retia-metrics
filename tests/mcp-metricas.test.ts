@@ -123,13 +123,17 @@ describe("herramientas MCP de métricas", () => {
       programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
     });
     const estructurado = salida.estructurado as {
-      cifras: { ventas: { valor: number }; vendido: { valor: number } };
+      cifras: { ventas: { valor: number }; vendido: { valor: number }; recaudado: { valor: number }; por_cobrar: { valor: number }; sobrepago: { valor: number } };
       tasas: { asistencia: { valor: number | null }; cita_a_venta: { valor: number | null } };
     };
 
     expect(pagina.embudo.cierres).toBe(1);
     expect(estructurado.cifras.ventas.valor).toBe(pagina.embudo.cierres);
     expect(estructurado.cifras.vendido.valor).toBe(pagina.dinero.vendido);
+    // Falla si el sobrepago no se expone: sin él, Vendido no cuadra con Recaudado + Por cobrar (557, H-MET-7).
+    const { vendido, recaudado, por_cobrar: porCobrar, sobrepago } = estructurado.cifras;
+    expect(sobrepago.valor).toBe(pagina.dinero.sobrepago);
+    expect(recaudado.valor + porCobrar.valor - sobrepago.valor).toBeCloseTo(vendido.valor);
     expect(estructurado.tasas.asistencia.valor).toBe(pagina.embudo.razonShow.valor);
     expect(estructurado.tasas.cita_a_venta.valor).toBe(pagina.embudo.agendaAVenta);
     expect(resumenDelHubMcp.salida.safeParse(salida.estructurado).success).toBe(true);
@@ -153,7 +157,10 @@ describe("herramientas MCP de métricas", () => {
       perdidos: Array<{ motivo: string; deals: number; ticket_perdido_usd: number; deals_sin_ticket: number }>;
       dias_cita_a_pago: { pago_rapido: number | null; pago_despues: number | null };
     };
-    expect(mcp.pauta).toEqual(pauta.filas.map(({ clave, nombre, unidad, celdas }) => ({ clave, nombre, unidad, valor: celdas.total.valor, cobertura: celdas.total.cobertura })));
+    // Falla si la pauta pierde su nota y sus partes, o si sus filas no dicen que son solo Paid (557, H-MET-5 y H-MET-6).
+    expect(mcp.pauta).toEqual(pauta.filas.map(({ clave, nombre, unidad, celdas: { total } }) => ({
+      clave, nombre: `Paid · ${nombre}`, unidad, valor: total.valor, cobertura: total.cobertura, partes: total.partes ?? null, nota: total.nota ?? null,
+    })));
     expect(mcp.perdidos).toEqual(pagina.embudoEtapas.motivosDePerdida.map((fila) => ({ motivo: fila.motivo, deals: fila.deals, ticket_perdido_usd: fila.ticketPerdidoUsd, deals_sin_ticket: fila.dealsSinTicket })));
     expect(mcp.dias_cita_a_pago).toMatchObject({
       pago_rapido: escalera.principal.celdas.pago_rapido.diasMedianos,
@@ -168,13 +175,9 @@ describe("herramientas MCP de métricas", () => {
     const hoy = hoyEnBogota();
     const ahora = new Date();
     const ventana = ventanaRitmoDeUrl(undefined);
-    const contextoVista = await resolverContextoDeVista({
-      programId: programaA, hoy, periodo: { preset: "custom" as const, a: RANGO, comparaciones: [] }, preset: "custom",
-    }, db);
-    const cohorteId = contextoVista.filtroDeCohorte.elegida?.id ?? null;
     const [planeacion, cumplimiento, roas, salida] = await Promise.all([
       leerProyeccion({ programId: programaA, hoy, ahora, ventanaDiasHabiles: ventana }, db),
-      leerCumplimientoDeCohorte(programaA, cohorteId, hoy, db),
+      leerCumplimientoDeCohorte(programaA, null, hoy, db),
       calcularProyeccionDeRoas(db, { programId: programaA, rango: RANGO, hoy, ahora }),
       ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), {
         programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
@@ -190,6 +193,15 @@ describe("herramientas MCP de métricas", () => {
     expect(proyeccion.agendas_req.valor).toBe(cumplimiento.requeridos?.agendasDia.valor ?? null);
     expect(proyeccion.inversion_req).toMatchObject({ valor: cumplimiento.requeridos?.inversionDiaMeta ?? null, moneda: "COP" });
     expect(proyeccion.roas_proy).toMatchObject({ valor: roas.valor, razon: roas.motivo });
+    // Falla si la salida no dice de dónde sale la conversión de leads_que_hacen_falta (557, H-MET-9).
+    expect(proyeccion.conversion).toEqual({
+      origen: planeacion.supuestos.conversion.origen,
+      cohorte: planeacion.supuestos.conversion.cohorteCodigo,
+      objetivo_agenda_a_venta: planeacion.supuestos.conversion.objetivoAgendaAVenta,
+      show: planeacion.supuestos.conversion.razonShow.valor,
+      cierre: planeacion.supuestos.conversion.razonCierre.valor,
+      agendas_por_registro: planeacion.supuestos.agendasPorRegistro,
+    });
   });
 
   // Atrapa: el MCP no podía filtrar el resumen por closer ni cohorte como la barra del Hub (551), ni negar closer a quien no ve al equipo.
@@ -207,11 +219,22 @@ describe("herramientas MCP de métricas", () => {
 
     const delCloser = await pedir({ closer: closerId });
     expect(ventas(delCloser)).toBe((await directa({ claveCloser: closerId })).embudo.cierres);
-    expect(delCloser.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "closer", id: closerId, origen: "pedido" }));
+    // Falla si el filtro de closer dice llegar a bloques que no alcanza o calla su criterio (557, H-MET-4 y H-MET-10).
+    expect(delCloser.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({
+      campo: "closer", id: closerId, origen: "pedido",
+      no_aplica_a: expect.arrayContaining(["pauta", "perdidos", "norte", "proyeccion", "cifras_derivadas.leads"]),
+      criterio_de_closer: expect.stringContaining("el dueño del deal"),
+    }));
+    expect((delCloser.estructurado.cifras_derivadas as { leads: { total: number | null; razon: string | null } }).leads).toMatchObject({ total: null, razon: expect.stringContaining("closer") });
 
     const deLaCohorte = await pedir({ cohorte: "C9" });
     expect(ventas(deLaCohorte)).toBe((await directa({ filtroDeCohorte: { parametro: ciclo.id } })).embudo.cierres);
     expect(resumenDelHubMcp.salida.safeParse(deLaCohorte.estructurado).success).toBe(true);
+    // Falla si Cumplimiento vuelve a leer la cohorte pedida mientras Planeación lee la activa (557, H-MET-3): aquí no hay activa.
+    const proyeccionDeLaCohorte = (deLaCohorte.estructurado as { proyeccion: { cohorte: string | null; agendas_req: { razon: string | null } } }).proyeccion;
+    expect(proyeccionDeLaCohorte.cohorte).toBeNull();
+    expect(proyeccionDeLaCohorte.agendas_req.razon).toBe("No hay una cohorte abierta para calcular el ritmo requerido.");
+    expect(deLaCohorte.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "cohorte", no_aplica_a: expect.arrayContaining(["norte"]) }));
 
     await expect(ejecutarHerramienta(resumenDelHubMcp, contexto(paidId, "paid_trafficker"), {
       programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, closer: closerId,
@@ -272,6 +295,20 @@ describe("herramientas MCP de métricas", () => {
     })).rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
   });
 
+  it("falla si una tasa de ventas sobre citas que pasa de 100 % llega sin la nota que la explica (557, H-MET-5)", async () => {
+    // Una segunda venta sin cita en el periodo: dos ventas sobre una cita.
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "sin-cita@retia.test" }).returning();
+    const [deal] = await db.insert(deals).values({ programId: programaA, leadId: lead.id, ownerUserId: closerId, etapa: "ganado_parcial", valorVendidoUsd: "797" }).returning();
+    await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date("2026-11-05T11:00:00-05:00") });
+    const salida = await ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), {
+      programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
+    });
+    const tasas = (salida.estructurado as { tasas: Record<"ventas_sobre_citas" | "ventas_sobre_llamadas", { valor: number | null; nota: string | null }> }).tasas;
+    expect(tasas.ventas_sobre_citas.valor).toBeGreaterThan(1);
+    expect(tasas.ventas_sobre_citas.nota).toContain("periodos anteriores");
+    expect(tasas.ventas_sobre_llamadas.nota).toBeNull();
+  });
+
   it("consultar_metrica conserva el número de la función de página", async () => {
     const [pagina] = await resumenDeMetrica("cierres", { programId: programaA, rango: RANGO, hoy: HOY }, db);
     const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
@@ -319,7 +356,10 @@ describe("herramientas MCP de métricas", () => {
       programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50, ...filtro,
     });
     const porCloser = (await pedir("cierres", { closer: "an" })).estructurado;
-    expect(porCloser.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "closer", id: closerId, nombre: "Ana", origen: "pedido" }));
+    // Falla si el filtro de closer calla con qué criterio se le atribuye la métrica (557, H-MET-10): cierres va por dueño del deal.
+    expect(porCloser.filtros_aplicados).toContainEqual(expect.objectContaining({
+      campo: "closer", id: closerId, nombre: "Ana", origen: "pedido", criterio_de_closer: "Atribución: el dueño del deal.",
+    }));
     const porFuente = (await pedir("registros", { source: "face" })).estructurado;
     expect(porFuente.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "source", id: "facebook", nombre: "facebook", origen: "pedido" }));
     expect(consultarMetricaMcp.salida.safeParse(porCloser).success && consultarMetricaMcp.salida.safeParse(porFuente).success).toBe(true);

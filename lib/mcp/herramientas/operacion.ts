@@ -290,7 +290,7 @@ const salidaOpciones = z.object({ programa: z.object({ nombre: z.string().descri
 export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof salidaOpciones> = {
   nombre: "opciones_de_filtros",
   titulo: "Opciones de filtros",
-  descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos; cada familia es de quien tiene su herramienta (tablero_de_deals, buscar_leads), y cada una exige la herramienta de su familia. Con de tablero también da los ids de motivos, plataformas y SKU que piden las acciones (motivo_id, plataforma_id, sku_id). No consulta resultados ni modifica datos.",
+  descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos; cada familia es de quien tiene su herramienta (tablero_de_deals, buscar_leads), y cada una exige la herramienta de su familia. Con de tablero también da los ids de motivos, plataformas y SKU que piden las acciones (motivo_id, plataforma_id, sku_id), y la cohorte activa con su inicio de clases (no el de ventas: es la fecha límite que sugiere el tablero). No consulta resultados ni modifica datos.",
   entrada: entradaOpciones,
   salida: salidaOpciones,
   puede: (contexto) => abreOperacionMcp(contexto) || veTableroDelPrograma(contexto.rol),
@@ -310,8 +310,12 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof sa
     let opciones: Record<string, unknown>;
     if (de === "tablero") {
       const [tablero, activa] = await Promise.all([opcionesDeTablero(contexto.db, visible.id), cohorteActiva(visible.id, contexto.db)]);
-      const { owners, ...resto } = tablero;
-      opciones = { ...resto, ...(veEquipo ? { duenos: owners } : {}), cohorte_activa: activa ? { id: activa.id, codigo: activa.codigo } : null };
+      // El inicio de clases va con su cohorte y en snake_case (557, H-MET-25): suelto parecía el inicio de la venta.
+      const { owners, inicioDeLaCohorteActiva, ...resto } = tablero;
+      opciones = {
+        ...resto, ...(veEquipo ? { duenos: owners } : {}),
+        cohorte_activa: activa ? { id: activa.id, codigo: activa.codigo, inicio_de_clases: inicioDeLaCohorteActiva } : null,
+      };
     } else if (de === "leads") {
       opciones = Object.fromEntries(Object.entries(camposDeFiltrosDeLeads).map(([nombre, esquema]) => [nombre, z.toJSONSchema(esquema, { unrepresentable: "any" })]));
     } else {

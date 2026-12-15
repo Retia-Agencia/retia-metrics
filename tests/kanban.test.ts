@@ -13,6 +13,7 @@ import {
   submissions,
   users,
 } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/tipos";
 import { COLUMNAS_DE_VISTA, ETAPAS, ETAPAS_DE_SETTEO, type EtapaDeal } from "@/lib/deals/etapas";
 import { opcionesDeTablero, paginaDelTablero, parsearFiltros, tableroKanban, vistaDelTablero } from "@/lib/queries/kanban";
@@ -166,6 +167,18 @@ async function deal(o: OpcDeal): Promise<string> {
 
 describe("tableroKanban", () => {
   beforeEach(sembrarBase);
+  it("falla si las opciones de calidad o valor repiten un valor porque el distinct es por par (557, H-MET-25)", async () => {
+    const pares = [["High", "Low"], ["High", "High"], ["Low", "High"]] as const;
+    for (const [leadQuality, leadValue] of pares) {
+      const id = await deal({ etapa: "contactado" });
+      const [{ leadId }] = await db.select({ leadId: deals.leadId }).from(deals).where(eq(deals.id, id));
+      await db.update(leads).set({ leadQuality, leadValue }).where(eq(leads.id, leadId));
+    }
+    const opciones = await opcionesDeTablero(db, programId);
+    expect(opciones.leadQualities).toEqual(["High", "Low"]);
+    expect(opciones.leadValues).toEqual(["High", "Low"]);
+  });
+
   it("las doce etapas salen siempre, en el orden del recorrido, aunque esten vacias", async () => {
     const t = await tableroKanban(db, programId, { tipo: "todos" }, {}, HOY);
     const orden = t.columnas.map((c) => c.clave);
