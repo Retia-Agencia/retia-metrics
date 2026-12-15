@@ -12,6 +12,8 @@ import { anularAbono, registrarAbono } from "@/lib/deals/abonos";
 import { marcarFallida } from "@/lib/deals/llamadas";
 import { camposDeCobroDeDeal } from "@/lib/deals/estado-para-accion";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
+import { moverEtapaMcp } from "@/lib/mcp/acciones/mover-etapa";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -75,6 +77,11 @@ async function nuevoDeal(
   const [lead] = await db.insert(leads).values({ programId: programa, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: `${crypto.randomUUID()}@retia.co` }).returning();
   const [deal] = await db.insert(deals).values({ leadId: lead.id, programId: programa, ownerUserId, cohortId: programa === programId ? cohorteId : null, etapa, valorVendidoUsd: "1000" }).returning();
   return deal.id;
+}
+
+async function correoDeLead(dealId: string) {
+  const [fila] = await db.select({ correo: leads.emailNormalizado }).from(deals).innerJoin(leads, eq(leads.id, deals.leadId)).where(eq(deals.id, dealId));
+  return fila.correo;
 }
 
 async function nuevaLlamada(dealId: string, resultado: typeof calls.$inferInsert.resultado = "agendada") {
@@ -812,11 +819,12 @@ describe("acciones MCP ola 2", () => {
     await db.update(miembrosPrograma).set({ calendlyEmail: "host@calendly.co" })
       .where(eq(miembrosPrograma.userId, closerId));
     const dealId = await nuevoDeal("contactado");
+    const correoDelLead = await correoDeLead(dealId);
     const crearSuelta = async (huella: string) => (await db.insert(calls).values({
       programId,
       closerUserId: closerId,
       calendlyHostEmail: "host@calendly.co",
-      emailLead: `${huella}@retia.co`,
+      emailLead: correoDelLead,
       origen: "calendly",
       resultado: "agendada",
       fechaAgenda: new Date("2099-11-14T15:00:00Z"),
@@ -964,4 +972,83 @@ describe("acciones MCP ola 2", () => {
       expect(fetchCalendly).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("avisos de la vista previa de acciones MCP", () => {
+  // Falla si registrar_abono, que deja el deal vendido y avisa a Customer Success y a Meta, vuelve a declarar efecto_externo false.
+  // También si un abono sobre un deal que ya estaba vendido promete esos avisos otra vez.
+  it("el abono que deja el deal vendido por primera vez declara su efecto afuera; el siguiente no", async () => {
+    const dealId = await nuevoDeal("compromiso_verbal");
+    const pago = { deal_id: dealId, fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId, comprobante_url: "https://example.test/primer-pago" };
+    const primera = (await preparar("registrar_abono", pago)).filas as { efecto_externo: boolean; que_hace_afuera?: string }[];
+    expect(primera[0].efecto_externo).toBe(true);
+    expect(primera[0].que_hace_afuera).toContain("Customer Success");
+    await aplicar("registrar_abono", pago);
+    const segunda = (await preparar("registrar_abono", { ...pago, monto: "5", comprobante_url: "https://example.test/segundo-pago" })).filas as { efecto_externo: boolean; que_hace_afuera?: string }[];
+    expect(segunda[0].efecto_externo).toBe(false);
+    expect(segunda[0].que_hace_afuera).toBeUndefined();
+  });
+
+  // Falla si colgar una cita de otro correo vuelve a salir sin aviso: la pantalla muestra los dos correos y quien cuelga decide.
+  it("asignar_llamada_suelta avisa cuando el correo de la llamada no es el del lead del deal", async () => {
+    await db.update(miembrosPrograma).set({ calendlyEmail: "host@calendly.co" }).where(eq(miembrosPrograma.userId, closerId));
+    const dealId = await nuevoDeal("contactado");
+    const suelta = async (emailLead: string, huella: string) => (await db.insert(calls).values({
+      programId, closerUserId: closerId, calendlyHostEmail: "host@calendly.co", emailLead, origen: "calendly", resultado: "agendada",
+      fechaAgenda: new Date("2099-11-14T15:00:00Z"), huellaFila: `calendly:${huella}`,
+    }).returning())[0];
+    const ajena = await suelta("otra-persona@retia.co", "AJENA");
+    const filaAjena = ((await preparar("asignar_llamada_suelta", { deal_id: dealId, llamada_id: ajena.id })).filas as { se_puede_aplicar: boolean; aviso?: string }[])[0];
+    expect(filaAjena.se_puede_aplicar).toBe(true);
+    expect(filaAjena.aviso).toContain("otra-persona@retia.co");
+    expect(filaAjena.aviso).toContain(await correoDeLead(dealId));
+    const propia = await suelta(await correoDeLead(dealId), "PROPIA");
+    expect(((await preparar("asignar_llamada_suelta", { deal_id: dealId, llamada_id: propia.id })).filas as { aviso?: string }[])[0].aviso).toBeUndefined();
+  });
+
+  // Falla si pasar a Atendido una cita cancelada vuelve a decir solo «queda como Realizada»: reemplaza el resultado y quien confirma debe saberlo.
+  it("mover_etapa a Atendido avisa que reemplaza el resultado de una llamada cancelada o no show", async () => {
+    const dealId = await nuevoDeal("agendado");
+    await nuevaLlamada(dealId, "cancelada");
+    const fila = ((await preparar("mover_etapa", { movimientos: [{ deal_id: dealId, a: "atendido" }] })).filas as { se_puede_aplicar: boolean; detalle: { aviso?: string } }[])[0];
+    expect(fila.se_puede_aplicar).toBe(true);
+    expect(fila.detalle.aviso).toContain(ETIQUETA_DE_RESULTADO.cancelada);
+    const otro = await nuevoDeal("agendado");
+    await nuevaLlamada(otro, "agendada");
+    const sinPisar = ((await preparar("mover_etapa", { movimientos: [{ deal_id: otro, a: "atendido" }] })).filas as { detalle: { aviso?: string } }[])[0];
+    expect(sinPisar.detalle.aviso ?? "").not.toContain("reemplaza");
+  });
+
+  // Falla si el comprobante repetido le dice a un closer el nombre de la persona de un deal que no es suyo (decisión 2 del 561: solo que existe, su etapa y su dueño).
+  it("el comprobante repetido en el deal de otro closer no nombra al lead, y en uno propio sí", async () => {
+    const crear = async (dueno: string, nombre: string, comprobante: string) => {
+      const dealId = await nuevoDeal("ganado_parcial", programId, dueno);
+      const [{ leadId }] = await db.select({ leadId: deals.leadId }).from(deals).where(eq(deals.id, dealId));
+      await db.update(leads).set({ nombre }).where(eq(leads.id, leadId));
+      await abonoDePrueba(db, { dealId, programId, fecha: "2026-11-01", monto: "10", moneda: "USD", plataformaId, registradoPorUserId: dueno, comprobanteUrl: comprobante });
+      return dealId;
+    };
+    await crear(otroCloserId, "Persona Ajena", "https://example.test/repetido-ajeno");
+    await crear(closerId, "Persona Propia", "https://example.test/repetido-propio");
+    const mio = await nuevoDeal("compromiso_verbal");
+    const pago = { deal_id: mio, fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId };
+    const ajeno = ((await preparar("registrar_abono", { ...pago, comprobante_url: "https://example.test/repetido-ajeno" })).filas as { se_puede_aplicar: boolean; razon: string }[])[0];
+    expect(ajeno.se_puede_aplicar).toBe(false);
+    expect(ajeno.razon).toContain("Otro closer");
+    expect(ajeno.razon).not.toContain("Persona Ajena");
+    expect(((await preparar("registrar_abono", { ...pago, comprobante_url: "https://example.test/repetido-propio" })).filas as { razon: string }[])[0].razon).toContain("Persona Propia");
+  });
+
+  // Falla si un número que la base no guarda (22003) vuelve a responder «Error interno.» en la fila de la vista previa.
+  it("un desborde numérico de la base se dice en español en la fila", async () => {
+    const dealId = await nuevoDeal("contactado");
+    const espia = vi.spyOn(moverEtapaMcp, "revisar").mockRejectedValueOnce(Object.assign(new Error("numeric field overflow"), { code: "22003" }));
+    try {
+      const fila = ((await preparar("mover_etapa", { movimientos: [{ deal_id: dealId, a: "calificado" }] })).filas as { se_puede_aplicar: boolean; razon: string }[])[0];
+      expect(fila.se_puede_aplicar).toBe(false);
+      expect(fila.razon).toContain("demasiado grande");
+    } finally {
+      espia.mockRestore();
+    }
+  });
 });

@@ -2,6 +2,7 @@ import { and, asc, desc, eq, min } from "drizzle-orm";
 import { z } from "zod";
 import { changeLog, cohorts, programs, skus, users } from "@/lib/db/schema";
 import { esViolacionUnica } from "@/lib/db/errores";
+import { TOPE_VALOR_DE_LINEA_USD } from "@/lib/db/limites-de-dinero";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import { normalizando as normalizandoZod } from "@/lib/errors-zod";
@@ -15,7 +16,8 @@ export { codigoDeSku } from "./codigo-de-sku";
 const esquemaId = z.string().uuid("El identificador no es válido.");
 
 const monto = (etiqueta: string) =>
-  z.string().trim().regex(/^\d+(\.\d{1,2})?$/, `${etiqueta} debe ser un monto (por ejemplo 797 o 797.00).`);
+  z.string().trim().regex(/^\d+(\.\d{1,2})?$/, `${etiqueta} debe ser un monto (por ejemplo 797 o 797.00).`)
+    .refine((texto) => Number(texto) <= TOPE_VALOR_DE_LINEA_USD, `${etiqueta} no puede pasar de USD ${TOPE_VALOR_DE_LINEA_USD.toFixed(2)}.`);
 
 /** Un día que existe en el calendario (AAAA-MM-DD). Lo comparten la pantalla, el esquema del SKU y el MCP. */
 const esDiaReal = (valor: string) => z.iso.date().safeParse(valor).success;

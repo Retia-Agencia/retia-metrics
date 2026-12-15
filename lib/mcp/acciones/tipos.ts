@@ -107,7 +107,12 @@ export const TOPE_DE_LOTE_POR_ACCION = 100;
  * Si `preparar_accion` la acepta con `lote` o `seleccion`: con su tope de filas, o por qué va de a una. `listaTodas`: la
  * vista previa del lote nombra cada fila en vez de resumirlas: lo que anula, descarta o borra, y el deshacer.
  */
-export type LoteDeAccionMcp = { tope: number; listaTodas?: true } | { no: string };
+export type LoteDeAccionMcp = {
+  tope: number;
+  listaTodas?: true;
+  /** Cómo es una fila del lote cuando no es un objetivo plano (los argumentos son una lista): `capacidades` lo dice junto al tope. */
+  forma?: string;
+} | { no: string };
 
 export const EN_LOTE: LoteDeAccionMcp = { tope: TOPE_DE_LOTE_POR_ACCION };
 export const EN_LOTE_NOMBRANDO_CADA_FILA: LoteDeAccionMcp = { tope: TOPE_DE_LOTE_POR_ACCION, listaTodas: true };

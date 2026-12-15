@@ -266,6 +266,7 @@ export async function registrarAbono(
         url: entrada.comprobanteUrl,
         sha256: archivo?.sha256,
         confirmado: entrada.confirmarComprobanteRepetido,
+        actor,
       });
 
       const abonoId = await crearConRastro(
@@ -371,6 +372,7 @@ export async function pegarComprobante(
         dealId: deal.id,
         url: entrada.comprobanteUrl,
         confirmado: entrada.confirmarComprobanteRepetido,
+        actor,
       });
       const editado = await editarConRastro(
         { db: tx, tabla: abonos, nombreTabla: "abonos", actorId: actor.userId, etiqueta: emailLead, origen: opciones.origen ?? "app" },

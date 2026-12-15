@@ -2,13 +2,14 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z, ZodError } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
 import { codigoDeEntradaInvalida, codigoDeFallaDeApp, codigoDeSalidaInvalida, registrarLlamada, SalidaInvalidaMcp, segundosDeEspera, type EntradaDeLlamada } from "./bitacora";
-import { analizarEntrada, mensajeDeErrorDeZod } from "./entrada-invalida";
+import { analizarEntrada, MENSAJE_DE_DESBORDE, mensajeDeErrorDeZod } from "./entrada-invalida";
 import { esquemaPublicado } from "./esquema-publicado";
 import { ejecutarHerramienta, herramientasPara, negacionDeHerramienta } from "./herramientas";
 import { registrarPrompts } from "./prompts";
 import type { ContextoMcp, Herramienta, AnotacionDeLlamada } from "./herramientas/tipos";
 import { sesionDeToken } from "./sesion";
 import { esVistaValida, PREFIJO_SUPLANTACION } from "@/lib/auth/vista";
+import { esDesbordeNumerico } from "@/lib/db/errores";
 import { conContadorDeConsultas } from "@/lib/db/medidor";
 import type { Db } from "@/lib/db/tipos";
 
@@ -64,6 +65,7 @@ function respuestaDeFalla(error: unknown): {
     console.error("[mcp: ZodError dentro de una herramienta]", error);
     return { mensaje: mensajeDeErrorDeZod(error), resultado: "error", codigo: codigoDeEntradaInvalida(error) };
   }
+  if (esDesbordeNumerico(error)) return { mensaje: MENSAJE_DE_DESBORDE, resultado: "error", codigo: "DESBORDE_NUMERICO" };
   console.error("[mcp: error no controlado]", error);
   return { mensaje: "Error interno.", resultado: "error", codigo: error instanceof SalidaInvalidaMcp ? error.codigo : "INTERNO" };
 }

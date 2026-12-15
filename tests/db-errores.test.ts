@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esViolacionCheck, esViolacionForanea, esViolacionUnica, nombreDeConstraint } from "@/lib/db/errores";
+import { esDesbordeNumerico, esViolacionCheck, esViolacionForanea, esViolacionUnica, nombreDeConstraint } from "@/lib/db/errores";
 
 /**
  * Los detectores de codigo SQLSTATE (`lib/db/errores.ts`) caminan la cadena de `cause`
@@ -49,5 +49,13 @@ describe("nombreDeConstraint", () => {
     expect(nombreDeConstraint({ constraint_name: "cohorts_definida_si_no_es_futura" })).toBe(
       "cohorts_definida_si_no_es_futura",
     );
+  });
+});
+
+// Falla si un número que no cabe en su columna (22003) vuelve a salir como falla interna: el MCP lo traduce solo si este detector lo reconoce.
+describe("esDesbordeNumerico (SQLSTATE 22003)", () => {
+  it("lo reconoce anidado en cause y no lo confunde con otro código", () => {
+    expect(esDesbordeNumerico({ cause: { code: "22003" } })).toBe(true);
+    expect(esDesbordeNumerico({ code: "23505" })).toBe(false);
   });
 });

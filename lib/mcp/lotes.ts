@@ -70,7 +70,7 @@ export function leerLoteGuardado(argumentos: unknown): LoteGuardado | null {
 
 /** Lo que `capacidades` dice de cada acción, para que la IA sepa si puede mandarla en lote. */
 export function loteEnPalabras(lote: LoteDeAccionMcp): string {
-  return "no" in lote ? `No va en lote: ${lote.no}` : `En lote: hasta ${lote.tope} filas.`;
+  return "no" in lote ? `No va en lote: ${lote.no}` : `En lote: hasta ${lote.tope} filas.${lote.forma ? ` ${lote.forma}` : ""}`;
 }
 
 type DefDeZod = { type: string; innerType?: z.ZodType; in?: z.ZodType; element?: z.ZodType };
