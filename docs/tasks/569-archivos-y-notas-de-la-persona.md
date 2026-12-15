@@ -30,4 +30,5 @@ tenía notas propias (las que existen son del deal, la llamada o el abono).
 
 - [x] Customer Success sube un RUT en PDF y una nota, los ve con su nombre y los abre; un closer ajeno no puede agregar.
 - [x] Varios archivos de una vez; uno que no sirve dice cuál es y no frena a los demás.
-- [ ] Migraciones 0193 y 0194 aplicadas en producción y una subida real hecha por Juanjo.
+- [x] Migraciones 0193 y 0194 aplicadas en producción (15-dic).
+- [ ] Una subida real hecha por Juanjo, y su copia en Drive al día siguiente.
