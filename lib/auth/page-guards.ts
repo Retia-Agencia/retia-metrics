@@ -97,7 +97,7 @@ export async function paginaConRol(...permitidos: Rol[]): Promise<Session> {
 }
 
 /**
- * Las pantallas de trabajar leads (Inbox, Leads, Deals y su ficha, Calls, Recursos; ADR 0149): entra
+ * Las pantallas de trabajar leads (Inbox, Deals y su ficha, Calls, Recursos; ADR 0149): entra
  * quien `abreOperacion` contra el ROL DE VISTA, no una lista de roles. Así un customer success con
  * «Opera como closer» abre la operación sin dejar de ser customer success. Quien no la abre va a
  * donde sí puede estar, igual que con `paginaConRol`. El programa se decide aparte, con
@@ -130,9 +130,9 @@ export async function programaDeOperacion(
 }
 
 /**
- * La ficha del lead (ADR 0149): entra quien `abreFichaDeLead`, es decir, quien abre la operación
- * (por rol o por «Opera como closer») y el customer success por su rol, en su vista básica desde
- * Students. Quien no, va a donde sí puede estar, igual que `paginaDeOperacion`.
+ * La lista Leads y la ficha del lead (ADR 0149): entra quien `abreFichaDeLead`, es decir, quien abre la operación
+ * (por rol o por «Opera como closer») y el customer success por su rol, en su vista básica.
+ * Quien no, va a donde sí puede estar, igual que `paginaDeOperacion`.
  */
 export async function paginaDeFichaDeLead(): Promise<Session> {
   const session = await paginaConSesion();

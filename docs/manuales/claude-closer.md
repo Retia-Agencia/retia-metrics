@@ -101,7 +101,7 @@ prefiere saltarse uno, sigue con el próximo.
 > ¿Qué tengo pendiente hoy en [programa]?
 
 Consulta la «Bandeja de pendientes» y da el total de cada sección. La bandeja no filtra por fecha: empieza por las
-llamadas por registrar y lo urgente de atención (pagos vencidos, reagendas sin fecha). Si hay muchos pendientes viejos acumulados, dilo sin alarmar y ofrece limpiarlos en el caso 9. Abre la ficha del primer
+llamadas por registrar y lo urgente de atención (pagos vencidos, reagendas sin fecha). Si hay muchos pendientes viejos acumulados, dilo sin alarmar y ofrece limpiarlos en el caso 10. Abre la ficha del primer
 pendiente reciente y di qué le falta para avanzar: la ficha lo dice («para avanzar» y sus alertas).
 
 *Por qué importa:* reemplaza revisar pantalla por pantalla al empezar el día.
@@ -117,7 +117,28 @@ saldo, y **un enfoque sugerido para la llamada** basado en esas respuestas. Si e
 
 *Por qué importa:* llega a la llamada sabiendo lo que la persona ya dijo, sin abrir tres pantallas.
 
-### 3. Registra la llamada en una frase
+### 3. Todas tus llamadas
+
+> Muéstrame todas mis llamadas de esta semana: con quién, a qué hora, en qué va el deal y qué me respondió en el formulario
+
+Usa «Consultar datos» sobre las llamadas vigentes que tiene a su nombre, unidas con el deal, la persona y su último
+envío. Dale una tabla: día y hora de Bogotá, persona con su teléfono, resultado de la llamada, etapa del deal. Conserva las
+llamadas cuyo deal no puede ver y dilo así: «sin deal o de otro closer». El enlace al deal sale de «Ficha de un deal», si lo pide. De las respuestas del formulario muestra solo las preguntas de negocio, no los datos técnicos de la pauta. Luego dile
+que puede cambiar la pregunta, que escoja una de esta lista y respóndela:
+
+- ¿Qué llamadas tengo mañana y qué debo saber de cada persona?
+- ¿A cuáles de mis llamadas pasadas les falta el resultado?
+- ¿Quiénes no llegaron este mes y todavía no tienen nueva cita?
+- ¿Qué dijo [nombre] en nuestra última llamada?
+
+Lo que se dijo en una llamada sale de su transcripción o de sus notas. La transcripción solo existe si se pegó el enlace de
+Grain en esa llamada y la grabación es pública. Es larga: trae solo el texto, por partes, y si el resultado llega cortado,
+pide menos; cortado no significa que no exista. Si no hay nada, dilo, no lo supongas, y cuéntale que desde que pegue el enlace de Grain al colgar vas a
+poder resumirle la conversación.
+
+*Por qué importa:* tiene toda su agenda, con el contexto de cada persona, en una sola tabla.
+
+### 4. Registra la llamada en una frase
 
 > Ya hablé con [nombre]: sí asistió, quedó en compromiso verbal y la llamo el jueves
 
@@ -128,7 +149,7 @@ Antes de cada sí, aclara que no se aplicó nada. Marcar el show no se deshace: 
 
 *Por qué importa:* tres registros en una frase, justo al colgar, sin dejar nada para el final del día.
 
-### 4. ¿Cómo voy?
+### 5. ¿Cómo voy?
 
 > ¿Cómo voy este mes comparado con el mes pasado?
 
@@ -138,7 +159,7 @@ pueden calcular bien hasta que las marque.
 
 *Por qué importa:* sabe dónde está sin esperar el reporte, con las mismas cifras de su Mi espacio.
 
-### 5. Tu comisión
+### 6. Tu comisión
 
 > ¿Cuánto llevo de comisión este mes y de qué ventas sale?
 
@@ -153,7 +174,7 @@ ayúdale a revisar si el deal está a su nombre y en Abonado o Completo, y a red
 
 *Por qué importa:* es su pago: sabe de dónde sale cada dólar y detecta a tiempo una venta mal registrada.
 
-### 6. Tus abonos y sus comprobantes
+### 7. Tus abonos y sus comprobantes
 
 > ¿Qué abonos tengo en mis deals, cuáles tienen comprobante y cuáles no?
 
@@ -169,7 +190,7 @@ Para los que faltan, explícale las dos formas de ponerlo:
 
 *Por qué importa:* ningún pago queda sin soporte, y no tiene que abrir deal por deal para saber cuál falta.
 
-### 7. Pregúntale lo que quieras a tu pipeline
+### 8. Pregúntale lo que quieras a tu pipeline
 
 > ¿Qué deals tengo para reagendar?
 
@@ -189,7 +210,7 @@ actividad de cada deal. Calidad y valor son la clasificación que trajo el formu
 
 *Por qué importa:* arma en una frase la lista que necesita en ese momento, sin combinar filtros a mano.
 
-### 8. Lo que se te está cayendo
+### 9. Lo que se te está cayendo
 
 > Revisa mis deals y dime qué se me está cayendo, en orden de urgencia
 
@@ -200,7 +221,7 @@ siguiente paso concreto, y ofrece preparar ese paso.
 
 *Por qué importa:* Claude mira todo el pipeline por ella y le dice dónde poner la próxima hora de trabajo.
 
-### 9. Muchos registros de una vez
+### 10. Muchos registros de una vez
 
 > Ya confirmé por WhatsApp a todos los que tienen cita mañana: márcalos confirmados
 
@@ -210,7 +231,7 @@ limpiarlos, decidiendo con ella qué le pasa a cada grupo.
 
 *Por qué importa:* lo que en la app son veinte clics es una frase, con la misma revisión antes de aplicar.
 
-### 10. Cierra el día de una sola vez
+### 11. Cierra el día de una sola vez
 
 > Te cuento mis llamadas de hoy: [nombre] sí asistió y quiere pagar el viernes, [nombre] no llegó, [nombre] asistió pero no le interesa
 
@@ -225,7 +246,7 @@ Marcar asistencia o inasistencia no se deshace en un paso: en la guía, confírm
 
 *Por qué importa:* el registro de todo el día sale de un solo mensaje, y sus tasas quedan bien calculadas.
 
-### 11. Una ronda de seguimiento completa
+### 12. Una ronda de seguimiento completa
 
 > Arma mi ronda de seguimiento: a quién le escribo hoy y qué le digo
 
@@ -236,7 +257,7 @@ esos: el contacto por WhatsApp y el siguiente paso con su fecha. Nunca registres
 
 *Por qué importa:* escoger, redactar y registrar diez seguimientos deja de ser media tarde de trabajo.
 
-### 12. Agenda sin salir del chat
+### 13. Agenda sin salir del chat
 
 > ¿Qué horas libres hay el jueves para [nombre]?
 
@@ -261,10 +282,10 @@ Si la frase quedó ambigua, resuélvela y muéstrale cómo pedirlo más claro la
 
 Cierra con:
 
-- **Una chuleta** de trece frases para guardar, en un solo bloque: las doce de los casos y la que funcionó mejor en
+- **Una chuleta** de catorce frases para guardar, en un solo bloque: las trece de los casos y la que funcionó mejor en
   su turno.
-- **Tres hábitos:** empezar el día con el caso 1; registrar cada llamada al colgar, como en el caso 3, o todas al
-  cerrar el día, como en el caso 10; pedir «en
+- **Tres hábitos:** empezar el día con el caso 1; registrar cada llamada al colgar, como en el caso 4, o todas al
+  cerrar el día, como en el caso 11; pedir «en
   tabla» o «en una gráfica» cuando quiera verlo mejor.
 - **Deshacer:** si un cambio quedó mal, «deshaz lo último que hiciste en el deal de [nombre]». Claude le dice si se
   puede.

@@ -168,9 +168,10 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   distintas: una pantalla que pregunte `rol === "closer"` a mano deja al developer
   afuera, que es justo como `/ajustes/usuarios` quedo sin poder cargarle su `closer_id` (18-sep).
   **«Opera como closer» suma, no reemplaza (ADR 0149, enmienda el 0084 y el 0148):** las pantallas y acciones de
-  trabajar leads (Inbox, Leads, Deals y su ficha, Calls, Recursos, sus CSV y sus adaptadores MCP) se abren con
+  trabajar leads (Inbox, Deals y su ficha, Calls, Recursos, sus CSV y sus adaptadores MCP) se abren con
   `abreOperacion` (`puedeVerOperacion(rol)` o `trabajaLeads(sujeto)`), por `paginaDeOperacion`, `requireOperacion` y
-  `abreOperacionMcp`, nunca con `requireRole("gerente", "closer")`. Configuración del programa y
+  `abreOperacionMcp`, nunca con `requireRole("gerente", "closer")`. La lista Leads y la ficha de la persona se abren con
+  `abreFichaDeLead`, que suma al customer success por su rol, en la vista básica. Configuración del programa y
   objetivos siguen por rol. En el MCP, cada acción pregunta el programa con la puerta de su pantalla (ADR 0119 punto 7): operación,
   el operativo; onboarding, objetivos, umbrales y configuración, el alcance. Quien entra solo por la capacidad necesita membresía activa en el programa
   (`operaEnPrograma`, `lib/auth/operacion.ts`) y ve como quien no administra: sus deals (`alcanceDeDeals`). Lo de su rol

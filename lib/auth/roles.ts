@@ -249,7 +249,7 @@ export function puedeVerFichaDeLead(rol: Rol | undefined | null): boolean {
 /**
  * **¿Abre la ficha del lead?** (ADR 0149): quien abre la operación (por rol o por «Opera como
  * closer») o quien la ve por su rol (`puedeVerFichaDeLead`: el customer success, en su vista
- * básica). Qué ve adentro lo decide `veSoloLoBasicoDelLead`; en qué programa, `programaDeFichaDeLead`.
+ * básica). Es también la puerta de la lista Leads y de `buscar_leads`. Qué ve adentro lo decide `veSoloLoBasicoDelLead`; en qué programa, `programaDeFichaDeLead`.
  */
 export function abreFichaDeLead(sujeto: SujetoDeCapacidad): boolean {
   return abreOperacion(sujeto) || puedeVerFichaDeLead(sujeto.rol);

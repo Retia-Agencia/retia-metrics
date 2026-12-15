@@ -138,22 +138,25 @@ export interface FichaDeLead {
   compras: CompraDeLaFicha[];
 }
 
+/** La respuesta que es un enlace (la cita de Calendly) no se muestra en la vista básica del lead: ni en la ficha ni en la lista. */
+export function ocultarEnlace(texto: string): string {
+  return /^https?:\/\//i.test(texto.trim()) ? "Enlace oculto" : texto;
+}
+
 /** Oculta enlaces guardados como respuestas antes de entregar la ficha a una vista básica. */
 export function fichaSinDetalleDeCitas(ficha: FichaDeLead): FichaDeLead {
-  const ocultarEnlace = (valor: ValorDeCampo): ValorDeCampo =>
-    valor.tipo === "valor" && /^https?:\/\//i.test(valor.texto.trim())
-      ? { tipo: "valor", texto: "Enlace oculto" }
-      : valor;
+  const sinEnlace = (valor: ValorDeCampo): ValorDeCampo =>
+    valor.tipo === "valor" ? { tipo: "valor", texto: ocultarEnlace(valor.texto) } : valor;
 
   return {
     ...ficha,
     envios: ficha.envios.map((envio) => ({
       ...envio,
-      campos: envio.campos.map((campo) => ({ ...campo, valor: ocultarEnlace(campo.valor) })),
+      campos: envio.campos.map((campo) => ({ ...campo, valor: sinEnlace(campo.valor) })),
       cambios: envio.cambios?.map((cambio) => ({
         ...cambio,
-        antes: ocultarEnlace(cambio.antes),
-        despues: ocultarEnlace(cambio.despues),
+        antes: sinEnlace(cambio.antes),
+        despues: sinEnlace(cambio.despues),
       })) ?? null,
     })),
   };

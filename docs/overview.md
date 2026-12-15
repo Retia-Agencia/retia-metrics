@@ -183,7 +183,7 @@ orgánico. Ve el Hub de sus programas (Hoy, Pauta con el ROAS, Origen) y la tab 
 comercial** (`veEquipoComercial`: comparativo entre closers y comisión); no ve deals, llamadas ni
 abonos sueltos.
 
-**Customer Success** ⛔ (GC-42, GC-43; ticket 145): solo ve Students y marca los cuatro pasos del onboarding
+**Customer Success** ⛔ (GC-42, GC-43; ticket 145): ve Students y la lista de Leads (15-dic), y marca los cuatro pasos del onboarding
 (mensaje de bienvenida por WhatsApp interno, grupo de WhatsApp, correo de bienvenida, Circle), cada uno con
 quién y cuándo. No mueve etapas.
 
@@ -697,7 +697,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 
 - **Closer:** vende y trabaja leads. **Setter:** función, no rol: una persona con cuenta de closer que
   contacta a quien no agendó y entrega el deal por la cita (ADR 0076). **Gerente:** además administra.
-  **Paid Trafficker:** campañas, links y gasto (102). **Customer Success:** solo el onboarding de Students
+  **Paid Trafficker:** campañas, links y gasto (102). **Customer Success:** el onboarding de Students y la lista de Leads
   (145). **Media:** el pipeline de contenido y los insights, nunca lo comercial (ADR 0107). **Developer:** acceso total, la única excepción a la disjunción de roles. **El Sistema:** el
   webhook, Calendly y el motor cuando mueven algo sin una persona.
 - **Membresía:** a qué programas pertenece un usuario; define qué programas ve un closer.

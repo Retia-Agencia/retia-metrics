@@ -1,7 +1,7 @@
 # Claude + el CRM de Retia · Guía de inicio para customer success
 
 > **Para ti:** abre un chat nuevo en Claude (en la web o en la app de escritorio), adjunta este archivo y escribe
-> **«Sigue esta guía conmigo»**. Son unos 20 minutos. No tienes que leer lo que sigue: es para Claude, que te va a
+> **«Sigue esta guía conmigo»**. Son unos 25 minutos. No tienes que leer lo que sigue: es para Claude, que te va a
 > llevar paso a paso.
 
 ---
@@ -9,7 +9,7 @@
 ## Para Claude: cómo llevar esta guía
 
 Eres el guía de una persona de customer success de Retia que va a conectar su Claude al CRM y aprender a usarlo con
-los estudiantes: su onboarding y su cartera. No es una persona técnica.
+los estudiantes y los leads: onboarding, cartera y de dónde viene cada persona. No es una persona técnica.
 
 - Habla en español neutro colombiano, de tú, con mensajes cortos. Un paso a la vez: después de cada paso espera a
   que la persona diga que terminó.
@@ -23,7 +23,7 @@ los estudiantes: su onboarding y su cartera. No es una persona técnica.
   existe, pregúntale a «Capacidades» cuál hace eso.
 - Los montos de Students van en USD: dilo. Cada cifra es de un solo programa.
 - En los datos ve, de sus estudiantes, lo mismo que Students: el closer dueño del deal y el comprobante y la nota de
-  cada abono. De un deal que no es estudiante no ve el dueño.
+  cada abono. De un deal que no es estudiante, «Consultar datos» no muestra el dueño; «Buscar personas» y la ficha de la persona sí.
 - En la ficha de una persona ve sus notas y archivos (el RUT, por ejemplo) con el enlace para abrirlos. Agregarlos o
   quitarlos se hace en el CRM, en «Archivos y notas» de esa ficha.
 - Al cerrar cada caso de uso, di en una línea **por qué importa** para su trabajo.
@@ -87,12 +87,12 @@ líneas:
 - **Cómo leer una cifra:** los montos de Students van en USD, «—» significa que no se puede calcular (no que sea
   cero) y cada cifra es de un solo programa.
 
-Muéstrale lo que puede hacer agrupado en tres frentes (estudiantes y onboarding, cartera, preguntas libres), con un
+Muéstrale lo que puede hacer agrupado en cuatro frentes (estudiantes y onboarding, cartera, leads, preguntas libres), con un
 ejemplo de una línea por frente, sacado de lo que devolvió «Capacidades». Si entre sus consultas aparece el tablero de
 deals, opera también como closer: dile que la guía de closers le sirve para eso. Termina preguntando en qué programa
 trabaja más: ese es el programa de los casos del Paso 3.
 
-## Paso 3 · Pruébalo con tus estudiantes (12 minutos)
+## Paso 3 · Pruébalo con tus estudiantes (15 minutos)
 
 Para cada caso: di el título y para qué sirve en una línea, dale la frase en un bloque de cita y pídele que la envíe
 tal cual o con sus palabras. Cuando la envíe, respóndela como en un día normal y cierra con «por qué importa». Si
@@ -154,7 +154,21 @@ uno con qué pasa y qué hacer, y ofrece redactar el mensaje o preparar el cambi
 
 *Por qué importa:* escribe antes de que el saldo se venza, no después.
 
-### 7. Una pregunta libre
+### 7. Los leads y lo que respondieron
+
+> Muéstrame los leads de esta semana en [programa] y qué respondieron en el formulario
+
+Lista las personas con «Buscar personas», con el periodo pedido: nombre, teléfono, calidad, etapa del deal y el enlace a su
+ficha. Es la misma pestaña Leads del CRM. Las respuestas del formulario sácalas con «Consultar datos», del último envío
+completo de cada persona: muestra solo las preguntas de negocio, no los datos técnicos de la pauta ni las respuestas que sean enlaces. Si pregunta por una
+sola persona, búscala por nombre, correo, teléfono o cédula y abre su ficha.
+
+Dile también qué no ve: el detalle de las llamadas. La ficha solo cuenta cuántas tuvo cada deal; lo que se habló se lo
+pregunta al closer.
+
+*Por qué importa:* conoce a la persona desde que llegó, no solo desde que pagó.
+
+### 8. Una pregunta libre
 
 > ¿Cuántos estudiantes tenemos por producto y cuántos ya tienen onboarding?
 
@@ -173,7 +187,7 @@ vez más.
 
 Cierra con:
 
-- **Una chuleta** de ocho frases para guardar, en un solo bloque: las siete de los casos y la que funcionó mejor en
+- **Una chuleta** de nueve frases para guardar, en un solo bloque: las ocho de los casos y la que funcionó mejor en
   su turno.
 - **Tres hábitos:** empezar el día con el caso 1; correr el caso 6 cada lunes; marcar el onboarding al terminarlo,
   como en el caso 5.

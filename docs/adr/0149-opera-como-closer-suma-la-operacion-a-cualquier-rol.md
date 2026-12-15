@@ -50,6 +50,10 @@ entraba, `puedeMarcarOnboarding` le quitaba el onboarding general.
    por su rol, en la vista básica que sigue decidiendo `veSoloLoBasicoDelLead`). Su programa es
    `programaDeFichaDeLead`: operativo para quien opera, alcance para quien entra por rol. Lo usan la página
    (`paginaDeFichaDeLead`), `fijarCedulaAccion` (`requireFichaDeLead`) y `ficha_de_lead` del MCP.
+   **Enmienda del 15-dic (Mani: «Customer Success debería poder ver la pestaña de Leads también»):** la lista Leads y
+   `buscar_leads` se abren con la misma pregunta, `abreFichaDeLead`. El CS ya abría la ficha de cualquier persona de sus
+   programas; le faltaba la lista para llegar a ella. La ve en la vista básica: sin la sección «Posibles duplicados», donde
+   confirma o separa quien trabaja el deal (la marca en la persona sí la ve, igual que en la ficha), y sin los enlaces de citas que llegan como respuesta. Deals, Calls e Inbox siguen cerrados.
 
 ## Consecuencias
 
