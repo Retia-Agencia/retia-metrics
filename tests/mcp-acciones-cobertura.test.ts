@@ -221,6 +221,8 @@ describe("valores de catálogo", () => {
     await aplicar("renombrar_valor_de_catalogo", motivo({ valor: "prueba PRESUPUESTO", nombre_nuevo: "Prueba sin dinero" }));
     await aplicar("cambiar_propiedad_de_valor_de_catalogo", motivo({ valor: fila.id, propiedad: "pideTexto", nuevo_valor: false }));
     expect((await propios("Prueba sin dinero"))[0]).toMatchObject({ id: fila.id, pideTexto: false });
+    // Otro de su lista: sin él, retirarlo dejaría «Reagendar» sin motivo y la regla lo rechaza.
+    await db.insert(motivos).values({ nombre: "Prueba hermano", tipo: "reagenda" });
     await aplicar("desactivar_valor_de_catalogo", motivo({ valor: "Prueba sin dinero" }));
     expect((await propios("Prueba sin dinero"))[0].activo).toBe(false);
     await aplicar("reactivar_valor_de_catalogo", motivo({ valor: "Prueba sin dinero" }));

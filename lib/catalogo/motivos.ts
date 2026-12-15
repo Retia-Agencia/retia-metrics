@@ -1,7 +1,5 @@
-import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { calls, dealEtapaHistorial, deals, motivos as tablaMotivos, tipoMotivoEnum } from "@/lib/db/schema";
-import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
 import { moldeDeCatalogo } from "./molde";
 import { TIPOS_DE_MOTIVO_EXIGIDOS, NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
@@ -66,11 +64,7 @@ export function motivos(db?: Db) {
   async function exigirOtroActivoDeSuLista(id: string) {
     const fila = await catalogo.leer(id);
     if (!fila?.activo || !TIPOS_DE_MOTIVO_EXIGIDOS.has(fila.tipo as never)) return;
-    const [otro] = await (db ?? dbDeLaApp)
-      .select({ id: tablaMotivos.id })
-      .from(tablaMotivos)
-      .where(and(eq(tablaMotivos.tipo, fila.tipo as never), eq(tablaMotivos.activo, true), ne(tablaMotivos.id, id)))
-      .limit(1);
+    const otro = (await catalogo.listar({ soloActivos: true })).some((m) => m.id !== id && m.tipo === fila.tipo);
     if (otro) return;
     const lista = NOMBRE_DE_LISTA_DE_MOTIVO[fila.tipo as keyof typeof NOMBRE_DE_LISTA_DE_MOTIVO] ?? String(fila.tipo);
     throw new ErrorDeApp(
