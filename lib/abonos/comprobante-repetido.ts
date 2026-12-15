@@ -2,6 +2,9 @@ import { and, asc, desc, eq, ne, or, sql } from "drizzle-orm";
 import { abonos, archivos, changeLog, deals, leads, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
+import { alcanceDeDealsDeRol, dealVisiblePara } from "@/lib/auth/alcance-deals";
+import type { Rol } from "@/lib/auth/roles";
+import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
 
@@ -37,6 +40,11 @@ export async function exigirComprobanteSinRepetir(tx: Db, entrada: {
   url?: string;
   sha256?: string | null;
   confirmado: boolean;
+  /**
+   * Quien lo pregunta. Con él, el otro deal solo se nombra si cae en su alcance (`dealVisiblePara`); si no, se dice que existe,
+   * en qué etapa está y de quién es, sin el nombre de la persona (decisión 2 del 561). Sin él (el sistema), se nombra completo.
+   */
+  actor?: { userId: string; rol: Rol | null };
 }): Promise<string | null> {
   const mismoComprobante = or(
     entrada.url ? eq(sql`trim(${abonos.comprobanteUrl})`, entrada.url) : undefined,
@@ -44,7 +52,7 @@ export async function exigirComprobanteSinRepetir(tx: Db, entrada: {
   );
   if (!mismoComprobante) return null;
   const [otro] = await tx
-    .select({ lead: leads.nombre, correo: leads.emailNormalizado, dueno: users.nombre, correoDelDueno: users.email })
+    .select({ lead: leads.nombre, correo: leads.emailNormalizado, dueno: users.nombre, correoDelDueno: users.email, duenoId: deals.ownerUserId, etapa: deals.etapa })
     .from(abonos)
     .innerJoin(deals, eq(deals.id, abonos.dealId))
     .innerJoin(leads, eq(leads.id, deals.leadId))
@@ -61,7 +69,10 @@ export async function exigirComprobanteSinRepetir(tx: Db, entrada: {
     .limit(1);
   if (!otro) return null;
   const dueno = otro.dueno ?? otro.correoDelDueno;
-  const deQuien = `${otro.lead?.trim() || otro.correo}${dueno ? ` (dueño: ${dueno})` : ""}`;
+  const visible = !entrada.actor || dealVisiblePara(alcanceDeDealsDeRol(entrada.actor.rol, entrada.actor.userId), otro.duenoId);
+  const deQuien = visible
+    ? `${otro.lead?.trim() || otro.correo}${dueno ? ` (dueño: ${dueno})` : ""}`
+    : `otra persona (${dueno ? `dueño: ${dueno}, ` : ""}etapa: ${NOMBRE_DE_ETAPA[otro.etapa]})`;
   if (!entrada.confirmado) throw new ComprobanteRepetidoError(deQuien);
   return deQuien;
 }

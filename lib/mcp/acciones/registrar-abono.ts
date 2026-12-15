@@ -9,7 +9,8 @@ import {
   huellaDeAccionAbonos,
   nombresDeCatalogosParaAccion,
 } from "@/lib/deals/estado-para-accion";
-import { fecha, monto } from "@/lib/format";
+import { fecha, monto, usd } from "@/lib/format";
+import { TOPE_ABONO_USD } from "@/lib/db/limites-de-dinero";
 import { ensayar } from "./ensayo";
 import { cambioDeEtapa, elAbono, unir } from "./resumen";
 import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
@@ -23,7 +24,8 @@ export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   fecha: esquemaDiaDeAgenda,
-  monto: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Monto inválido: escribe un número positivo en USD, con punto y hasta dos decimales (por ejemplo 500.00).").max(30),
+  monto: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Monto inválido: escribe un número positivo en USD, con punto y hasta dos decimales (por ejemplo 500.00).").max(30)
+    .refine((texto) => Number(texto) <= TOPE_ABONO_USD, `El monto no puede pasar de ${usd(TOPE_ABONO_USD)}.`),
   linea_id: z.string().uuid("Línea inválida.").optional(),
   plataforma_id: z.string().uuid("Plataforma inválida."),
   confirmar_sobrepago: z.boolean().optional(),

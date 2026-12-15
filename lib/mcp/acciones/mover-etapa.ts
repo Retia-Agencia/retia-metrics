@@ -7,7 +7,9 @@ import { esquemaMover, moverDealComo, revisarMovimientoComo, type EntradaMover }
 import { TOPE_MOTIVO_LIBRE, exigirUnSoloMotivo } from "@/lib/deals/resolver-motivo-libre";
 import { esquemaDescuentoUsdOpcional } from "@/lib/deals/valor-vendido";
 import { esquemaProximoContacto } from "@/lib/deals/proximo-contacto";
-import { resolverTransicion } from "@/lib/deals/mover-etapa";
+import { llamadaQueSeDaPorAtendida, resolverTransicion } from "@/lib/deals/mover-etapa";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
+import { noOcurrio, ocurrio } from "@/lib/deals/resultados-de-llamada";
 import { fecha, monto } from "@/lib/format";
 import { sinCreados } from "./creados";
 import { ensayar } from "./ensayo";
@@ -120,6 +122,9 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
     const { datos, motivo_libre: libre } = mov;
     // Perder un deal con dinero cobrado: el dinero sigue en caja y el deal cuenta en «Cierre perdido con pagos».
     const cobrado = destino === "cierre_perdido" && antes?.etapa !== "cierre_perdido" ? fraseDeAbonos([...(await saldosDeLineas(db, [objetivo.id])).values()]) : null;
+    // Atendido da por ocurrida la llamada más reciente: si figuraba cancelada, no show o reagendada, el sí reemplaza ese resultado (la pantalla lo hace igual).
+    const llamadaDelAtendido = prueba.ok && mov.a === "atendido" && antes?.etapa === "agendado" ? await llamadaQueSeDaPorAtendida(db, objetivo.id) : null;
+    const resultadoQueSePisa = llamadaDelAtendido && noOcurrio(llamadaDelAtendido.resultado) ? llamadaDelAtendido.resultado : null;
     const sinVuelta = prueba.ok && !mov.correccion && antes && !puedeVolverALaEtapa(destino, antes.etapa) ? antes.etapa : null;
     return {
       antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente } : null,
@@ -138,13 +143,14 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
             : `motivo «Otro» con la nota ${entreComillas(libre.texto)}`),
           mov.comentario_motivo && `${mov.correccion ? "motivo de la corrección" : "comentario"}: ${entreComillas(mov.comentario_motivo)}`,
           prueba.ok && reclamaElDeal(antes, prueba.resultado),
-          prueba.ok && mov.a === "atendido" && antes?.etapa === "agendado" && "la llamada queda como Realizada",
+          llamadaDelAtendido && !ocurrio(llamadaDelAtendido.resultado) && "la llamada queda como Realizada",
           datos?.descuento_usd != null && `descuento: ${monto(Number(datos.descuento_usd), "USD")}`,
           datos?.fecha_limite_pago !== undefined && (datos.fecha_limite_pago ? `fecha límite de pago: ${fecha(datos.fecha_limite_pago)}` : "sin fecha límite de pago"),
           datos?.acuerdo_pago !== undefined && (datos.acuerdo_pago ? `acuerdo de pago: ${entreComillas(datos.acuerdo_pago)}` : "sin acuerdo de pago"),
           datos?.fecha_seguimiento !== undefined && (datos.fecha_seguimiento ? `seguimiento el ${fecha(datos.fecha_seguimiento)}` : "sin fecha de seguimiento"),
         ]),
-        ...(cobrado || sinVuelta ? { aviso: unir([
+        ...(cobrado || sinVuelta || resultadoQueSePisa ? { aviso: unir([
+          resultadoQueSePisa && `La llamada figura como «${ETIQUETA_DE_RESULTADO[resultadoQueSePisa as keyof typeof ETIQUETA_DE_RESULTADO] ?? resultadoQueSePisa}»: pasar a Atendido la deja como realizada (show) y reemplaza ese resultado. Si la cita no ocurrió, no confirmes.`,
           cobrado && `El deal ya tiene ${cobrado}: pasa a Cierre perdido con pagos y ese dinero sigue contando en caja.`,
           sinVuelta && `Este movimiento no se podrá deshacer: desde ${NOMBRE_DE_ETAPA[destino]} el deal no vuelve a ${NOMBRE_DE_ETAPA[sinVuelta]}.`,
         ], " ") } : {}),
@@ -164,6 +170,9 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
   creados: sinCreados,
   seDeshace: true,
   llaveDeRepetido: LLAVE_DEL_DEAL,
-  lote: { tope: MOVIMIENTOS_POR_LLAMADA },
+  lote: {
+    tope: MOVIMIENTOS_POR_LLAMADA,
+    forma: `Cada fila lleva su lista: lote [{ "movimientos": [{ "deal_id": "…", "a": "…" }] }] (hasta ${MOVIMIENTOS_POR_LLAMADA} movimientos por fila); en seleccion, una columna movimientos con esa lista.`,
+  },
   efectoExterno: false,
 };

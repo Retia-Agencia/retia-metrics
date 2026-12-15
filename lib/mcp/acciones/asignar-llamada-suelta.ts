@@ -3,6 +3,7 @@ import {
   asignarLlamadaSueltaSinCalendly,
 } from "@/lib/calendly/colgar-llamada";
 import { cancelarCitasReemplazadas } from "@/lib/calendly/una-cita-activa";
+import { avisoDeCorreoDistinto, leerSueltaParaAccion } from "@/lib/calendly/suelta-para-accion";
 import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 import {
@@ -73,6 +74,8 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
     const citasACancelar = prueba.ok ? prueba.resultado.resultado.citasACancelar : [];
     const tocaCalendly = citasACancelar.length > 0;
     // Quien trabajaba el deal antes que la host queda acreditado en la llamada, y deshacer la asignación no se lo quita.
+    const delCorreo = prueba.ok ? await leerSueltaParaAccion(db, objetivo.llamadaId) : null;
+    const correoDistinto = delCorreo ? await avisoDeCorreoDistinto(db, objetivo.id, delCorreo.programId, delCorreo.emailLead) : null;
     const setterId = prueba.ok && prueba.resultado.llamada?.setterUserId !== llamada?.setterUserId ? prueba.resultado.llamada?.setterUserId : null;
     const setter = setterId ? (await nombresDeUsuariosYCohortes(db, [setterId], [])).usuarios.get(setterId) ?? "Sin nombre" : null;
     return {
@@ -102,7 +105,7 @@ export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
         aviso: `Si la llamada no era de este deal, se puede deshacer y vuelve a quedar suelta; el dueño, el SKU y la etapa que hayan cambiado se corrigen aparte${setter ? `, y ${setter} sigue como setter de la llamada` : ""}.`,
       },
       efectoExterno: tocaCalendly,
-      ...(tocaCalendly ? { aviso: AVISO_CALENDLY } : {}),
+      ...(tocaCalendly || correoDistinto ? { aviso: unir([correoDistinto, tocaCalendly && AVISO_CALENDLY], " ") } : {}),
     };
   },
   async huella(db, objetivo, opciones) {

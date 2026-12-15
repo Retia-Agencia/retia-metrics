@@ -309,7 +309,8 @@ se revisan a mano.
     aplicó» después; si la acción reserva en Calendly (`reservaEnCalendly`), pide revisar antes si la cita existe. Una falla de la
     base anota «no se aplicó» con `anotarFilaSinResultado`, cuya condición va en el mismo UPDATE: espera el COMMIT en vuelo y nunca
     tapa una fila aplicada.
-    `registrar_abono` avisa además si el deal ya tiene un abono igual o con el mismo comprobante.
+    `registrar_abono` avisa además si el deal ya tiene un abono igual o con el mismo comprobante; si ese comprobante está en el deal
+    de otro closer, la razón dice que existe, su etapa y su dueño, sin el nombre de la persona (decisión 2 del 561).
     `mcp_vistas_previas.argumentos` guarda los argumentos completos, notas de texto libre incluidas, y se purga 7 días después de
     vencer la vista previa (`DIAS_VISTA_PREVIA_MCP` en `lib/retencion/retencion.ts`).
 
@@ -344,7 +345,10 @@ escribe a mano dentro de una herramienta o acción, va al centro.
 - **Acciones: lote, llave y vista previa.** `preparar_accion` revisa cada fila, rechaza un lote donde dos filas repiten una llave
   de `llaveDeRepetido` (con las filas y lo que repiten), nombra el cambio de etapa, el aviso de venta y el **dinero** que cambia
   (`dinero` de la revisión: valor vendido, descuento, saldo y comisión, cada uno con su moneda, en el texto y en `dinero` de la
-  fila), y pone al lado de `efecto_externo` el campo `que_hace_afuera`. Un monto sin unidad en `antes` o `despues` (`saldo`,
+  fila), y pone al lado de `efecto_externo` el campo `que_hace_afuera`. Toda fila que deja el deal vendido por primera vez
+  (`esPrimeraVenta`, la misma pregunta de `moverEtapa`) declara `efecto_externo` con el aviso a Customer Success y el reporte a Meta,
+  la haga la acción que la haga. Una entrada con varios campos mal los nombra todos en un solo error, un monto más grande que su
+  columna se rechaza al validar (`lib/db/limites-de-dinero.ts`) y un desborde numérico de la base responde en español, no «Error interno.». Un monto sin unidad en `antes` o `despues` (`saldo`,
   `comision`, `monto`...) sin `dinero` ni `moneda` al lado hace fallar la vista previa: el test dueño de la acción lo atrapa.
 
 **Lo que declara cada pieza**

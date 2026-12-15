@@ -6,6 +6,9 @@ import { z } from "zod";
  * (zod lo antepone a este mapa) y recibe, si cabe, el fragmento del esquema de ese campo como formato.
  */
 
+/** Lo que la base rechaza por tamaño (un monto o número que no cabe en su columna): es un valor de la persona, no una falla interna. */
+export const MENSAJE_DE_DESBORDE = "Un monto o número de la entrada es demasiado grande para guardarse. Revisa los valores y vuelve a intentar.";
+
 const TOPE_DE_OPCIONES = 30;
 const TOPE_DEL_FRAGMENTO = 300;
 
@@ -166,8 +169,16 @@ export function analizarEntrada<S extends z.ZodType>(
   }
   const raiz = primero.path[0];
   if (ejemplo && typeof raiz === "string" && raiz in ejemplo) mensaje += ` Ejemplo: "${raiz}": ${JSON.stringify(ejemplo[raiz])}.`;
-  const mas = analisis.error.issues.length - 1;
-  if (mas > 0) mensaje += ` Hay ${plural(mas, "problema más", "problemas más")}; corrige este y vuelve a intentar.`;
+  const demas = analisis.error.issues.slice(1);
+  if (demas.length > 0) {
+    // Todos a la vez: quien llama corrige la entrada completa en un solo intento, no de a un campo por vuelta.
+    const lista = demas.map((issue) => {
+      const donde = issue.path.map(String).join(".") || "entrada";
+      if (issue.code === "unrecognized_keys") return issue.message.replace(/\.$/, "");
+      return propios.has(issue.message) ? `«${donde}» ${issue.message.replace(/\.$/, "")}` : `«${donde}»: ${issue.message.replace(/\.$/, "")}`;
+    });
+    mensaje += ` ${demas.length === 1 ? "También falla" : `También fallan ${demas.length} campos`}: ${lista.join("; ")}.`;
+  }
   return { success: false, error: analisis.error, mensaje };
 }
 

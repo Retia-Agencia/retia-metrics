@@ -58,6 +58,11 @@ export function esViolacionUnica(error: unknown): boolean {
   return esCodigoPostgres(error, "23505");
 }
 
+/** Un numero que no cabe en su columna (SQLSTATE `22003`, numeric_value_out_of_range). */
+export function esDesbordeNumerico(error: unknown): boolean {
+  return esCodigoPostgres(error, "22003");
+}
+
 /** Violacion de una restriccion EXCLUDE (SQLSTATE `23P01`). */
 export function esViolacionExclusion(error: unknown): boolean {
   return esCodigoPostgres(error, "23P01");

@@ -202,6 +202,17 @@ async function yaPasoPor(tx: Db, dealId: string, etapas: readonly EtapaDeal[]): 
   return previo != null;
 }
 
+/** El movimiento lleva el deal de una etapa que no es venta a una que sí lo es. */
+export const entraEnVenta = (de: EtapaDeal, a: EtapaDeal): boolean => esEtapaVendida(a) && !esEtapaVendida(de);
+
+/**
+ * La primera vez que el deal queda vendido: lo único que encola el aviso a Customer Success y el reporte de la compra a Meta.
+ * `moverEtapa` y la vista previa del MCP preguntan esto mismo, así lo que se anuncia afuera es lo que se hace.
+ */
+export async function esPrimeraVenta(tx: Db, dealId: string, de: EtapaDeal, a: EtapaDeal): Promise<boolean> {
+  return entraEnVenta(de, a) && !(await yaPasoPor(tx, dealId, ETAPAS_VENDIDAS));
+}
+
 export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHecho> {
   return (db as unknown as Transaccion).transaction(async (tx) => {
     const [deal] = await tx
@@ -330,8 +341,8 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
       });
     }
     // Antes de escribir este movimiento en el historial, que contaría como la venta anterior.
-    if (esEtapaVendida(mov.a) && !esEtapaVendida(de)) {
-      if (!(await yaPasoPor(tx, deal.id, ETAPAS_VENDIDAS))) {
+    if (entraEnVenta(de, mov.a)) {
+      if (await esPrimeraVenta(tx, deal.id, de, mov.a)) {
         await encolarVenta(tx, escritas[0]);
         await encolarAvisoDeEstudiante(tx, { programId: deal.programId, dealId: deal.id });
       } else if (!escritas[0].cortesia) {
@@ -870,13 +881,19 @@ const HECHOS_VACIOS: HechosDelDeal = {
   motivoId: null,
 };
 
-async function darPorAtendida(tx: Db, deal: FilaDeal, actorUserId: string, origen: OrigenOperativo): Promise<void> {
+/** La llamada que Atendido da por ocurrida: la más reciente y vigente del deal. La vista previa del MCP pregunta por la misma. */
+export async function llamadaQueSeDaPorAtendida(tx: Db, dealId: string) {
   const [call] = await tx
     .select()
     .from(calls)
-    .where(and(eq(calls.dealId, deal.id), vigente(calls)))
+    .where(and(eq(calls.dealId, dealId), vigente(calls)))
     .orderBy(desc(calls.createdAt))
     .limit(1);
+  return call;
+}
+
+async function darPorAtendida(tx: Db, deal: FilaDeal, actorUserId: string, origen: OrigenOperativo): Promise<void> {
+  const call = await llamadaQueSeDaPorAtendida(tx, deal.id);
 
   const fechaAgenda = call?.fechaAgenda ?? null;
   const mensaje = porQueAunNoOcurrio(fechaAgenda, new Date());

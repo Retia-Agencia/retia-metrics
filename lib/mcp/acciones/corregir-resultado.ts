@@ -7,6 +7,7 @@ import {
   nombresDeCatalogosParaAccion,
 } from "@/lib/deals/estado-para-accion";
 import { corregirResultado, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
+import { MENSAJES } from "@/lib/deals/requisitos";
 import { ErrorDeApp } from "@/lib/errors";
 import { ensayar } from "./ensayo";
 import { cambioDeResultado, entreComillas, laLlamada, unir } from "./resumen";
@@ -20,7 +21,8 @@ const argumentos = z.object({
   llamada_id: z.string().uuid("Llamada inválida."),
   resultado: z.enum(RESULTADOS_CORREGIBLES),
   motivo: z.string().trim().min(3).max(500),
-  motivo_reagenda_id: z.string().uuid().optional(),
+  motivo_reagenda_id: z.string().uuid().optional()
+    .describe("Obligatorio al cambiar un show a no_show o cancelada con el deal en Atendido: el motivo de la reagenda. Sus ids salen de opciones_de_filtros (con de: tablero, que trae los ids de motivos)."),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {
@@ -85,7 +87,8 @@ export const corregirResultadoMcp: AccionMcp<typeof argumentos> = {
         ? { etapa: prueba.resultado.resultado.etapa, resultado: prueba.resultado.llamada?.resultado }
         : null,
       sePuedeAplicar: prueba.ok,
-      razon: prueba.ok ? null : prueba.razon,
+      // El requisito de la pantalla pide el motivo con un menú; aquí se pide su id y se dice de dónde sale.
+      razon: prueba.ok ? null : prueba.razon === MENSAJES.motivo ? `${MENSAJES.motivo} Manda motivo_reagenda_id con el id del motivo de la reagenda; los ids salen de opciones_de_filtros (con de: tablero, que trae los ids de motivos) o de capacidades.` : prueba.razon,
       detalle: {
         resumen: unir([
           `corregir el resultado de ${laLlamada(llamada?.fechaAgenda)}`,

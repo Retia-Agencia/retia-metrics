@@ -7,15 +7,16 @@ import { avisandoReservaSinRegistrar, ReservaSinRegistrar } from "@/lib/deals/ag
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
 import { eventosDeshacibles } from "@/lib/deshacer/deshacer";
 import { ErrorDeApp } from "@/lib/errors";
-import { esEtapaVendida } from "@/lib/deals/etapas";
-import { MovimientoRechazado } from "@/lib/deals/mover-etapa";
+import type { EtapaDeal } from "@/lib/deals/etapas";
+import { esPrimeraVenta, MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { programaDeLaFichaPorId, programaEnAlcance } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, resultadosPorFila, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
 import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, errorDeLoteRepetido, exigirColumnas, exigirLlavesSinRepetir, exigirTiempoDePreparacion, exigirLote, filaInvalida, filasDeLaSeleccion, leerColumnasJson, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
-import { analizarEntrada, type AnalisisDeEntrada } from "@/lib/mcp/entrada-invalida";
+import { analizarEntrada, MENSAJE_DE_DESBORDE, type AnalisisDeEntrada } from "@/lib/mcp/entrada-invalida";
+import { esDesbordeNumerico } from "@/lib/db/errores";
 import { negacionPorRol, negacionSinEscritura, type ContextoMcp, type Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
 import { cambioDeEtapa, cambiosDeDinero, fraseDeDinero, montosSinMoneda, unir } from "@/lib/mcp/acciones/resumen";
@@ -129,6 +130,8 @@ const esRechazo = (error: unknown): error is MovimientoRechazado | ErrorDeApp =>
 
 function mensajeDeError(error: unknown): { mensaje: string; status: number } {
   if (esRechazo(error)) return { mensaje: error.message, status: error.status };
+  // Lo que la base rechaza por su tamaño es un valor de la persona, no una falla interna.
+  if (esDesbordeNumerico(error)) return { mensaje: MENSAJE_DE_DESBORDE, status: 400 };
   throw error;
 }
 
@@ -172,13 +175,12 @@ function textoDeFila(fila: {
 /** Lo que cambia en una fila, sin el nombre: lo que agrupa los cambios de un lote. */
 const cambioDeFila = (fila: Parameters<typeof textoDeFila>[0]) => cambioAgrupable(fila, textoDeFila({ ...fila, nombre: "" }));
 
-/** Quedar vendido encola los dos avisos en el motor de etapas, una sola vez por deal. */
-function avisoDeVenta(fila: { antes: Record<string, unknown> | null; despues: Record<string, unknown> | null; se_puede_aplicar: boolean }): string {
-  const { etapa: antes } = fila.antes ?? {};
-  const { etapa: despues } = fila.despues ?? {};
-  return fila.se_puede_aplicar && typeof antes === "string" && !esEtapaVendida(antes) && typeof despues === "string" && esEtapaVendida(despues)
-    ? " La primera vez que un deal queda vendido se avisa a Customer Success y la compra se reporta a Meta, salvo una cortesía o un programa con ese reporte apagado."
-    : "";
+/** Lo que hace afuera la primera venta de un deal: la única definición del texto, en el aviso y en `que_hace_afuera`. */
+const QUE_HACE_AFUERA_DE_LA_VENTA = "La primera vez que un deal queda vendido se avisa a Customer Success y la compra se reporta a Meta, salvo una cortesía o un programa con ese reporte apagado.";
+
+/** El aviso de una fila que deja el deal vendido por primera vez: sale de `que_hace_afuera`, que la fila trae de `esPrimeraVenta`. */
+function avisoDeVenta(fila: { se_puede_aplicar: boolean; que_hace_afuera?: string }): string {
+  return fila.se_puede_aplicar && fila.que_hace_afuera?.includes(QUE_HACE_AFUERA_DE_LA_VENTA) ? ` ${QUE_HACE_AFUERA_DE_LA_VENTA}` : "";
 }
 
 /** Los avisos van después de un punto: pegados al estado se leían como parte de la frase. */
@@ -329,8 +331,16 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar, typeof salid
         // Un monto sin moneda es un error de la acción, no de la persona: responde «Error interno.» y lo atrapa el test dueño.
         const sinMoneda = montosSinMoneda(revision);
         if (sinMoneda.length > 0) throw new Error(`${accion.clave}: montos sin moneda en antes o después: ${sinMoneda.join(", ")}`);
-        const efectoExterno = revision.efectoExterno ?? accion.efectoExterno;
-        const queHaceAfuera = efectoExterno ? revision.queHaceAfuera ?? accion.queHaceAfuera : undefined;
+        // La primera venta del deal avisa a Customer Success y a Meta, la haga la acción que la haga: lo dice el mismo `esPrimeraVenta` del motor.
+        const { etapa: etapaAntes } = revision.antes ?? {};
+        const { etapa: etapaDespues } = revision.despues ?? {};
+        const primeraVenta = revision.sePuedeAplicar && typeof etapaAntes === "string" && typeof etapaDespues === "string"
+          && await esPrimeraVenta(contexto.db, objetivo.id, etapaAntes as EtapaDeal, etapaDespues as EtapaDeal);
+        const propio = revision.efectoExterno ?? accion.efectoExterno;
+        const efectoExterno = propio || primeraVenta;
+        const queHaceAfuera = efectoExterno
+          ? unir([propio ? revision.queHaceAfuera ?? accion.queHaceAfuera : undefined, primeraVenta && QUE_HACE_AFUERA_DE_LA_VENTA], " ")
+          : undefined;
         // Una fila que no se aplicará no cambia dinero: solo se nombra el de las que sí.
         const dinero = revision.sePuedeAplicar ? cambiosDeDinero(revision.dinero) : [];
         filas.push({

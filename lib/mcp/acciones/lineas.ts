@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { estadoParaAccionDeal, nombresDeCatalogosParaAccion } from "@/lib/deals/estado-para-accion";
-import { monto } from "@/lib/format";
+import { monto, usd } from "@/lib/format";
+import { TOPE_VALOR_DE_LINEA_USD } from "@/lib/db/limites-de-dinero";
 import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLineaYRecalcular, cambiarSkuDeLinea, quitarLinea } from "@/lib/deals/cambios-de-linea";
 import { editarValorDeLinea } from "@/lib/deals/lineas";
 import {
@@ -126,7 +127,8 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
 
 const dealId = z.string().uuid("Deal inválido.");
 const lineaId = z.string().uuid("Línea inválida.");
-const valor = z.number().nonnegative("El valor vendido no puede ser negativo.");
+const valor = z.number().nonnegative("El valor vendido no puede ser negativo.")
+  .max(TOPE_VALOR_DE_LINEA_USD, `El valor vendido no puede pasar de ${usd(TOPE_VALOR_DE_LINEA_USD)}.`);
 const EJEMPLO_DEAL = "00000000-0000-4000-8000-000000000000";
 const EJEMPLO_LINEA = "00000000-0000-4000-8000-000000000001";
 
