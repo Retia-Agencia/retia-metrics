@@ -195,6 +195,11 @@ export const TRANSICIONES_PENDIENTE: readonly TransicionPendiente[] = FILAS_PEND
   })),
 );
 
+/** Las listas de motivos que alguna flecha exige: sin un motivo activo de cada una, esa flecha no se puede usar. */
+export const TIPOS_DE_MOTIVO_EXIGIDOS: ReadonlySet<TipoMotivo> = new Set(
+  [...TRANSICIONES, ...TRANSICIONES_PENDIENTE].flatMap((t) => t.tipoDeMotivo ?? []),
+);
+
 const claveEtapa = (de: EtapaDeal, a: EtapaDeal) => `${de}>${a}`;
 const clavePendiente = (etapa: EtapaDeal, pone: PendienteDeal | null) => `${etapa}>${pone ?? "null"}`;
 const INDICE_ETAPA = new Map<string, Transicion>();
