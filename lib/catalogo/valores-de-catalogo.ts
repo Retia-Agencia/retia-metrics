@@ -119,6 +119,12 @@ export async function reactivarItemComo(
   return normalizando(() => def.fabrica(db).reactivar(userId, idValido(id), origen));
 }
 
+/** Cuántos registros usan el valor (activos o anulados), sin tocarlo: lo que la vista previa de desactivar dice. */
+export async function contarReferenciasDeItem(db: Db, slug: string, id: string): Promise<number> {
+  const def = definicionDeCatalogo(slug);
+  return normalizando(() => def.fabrica(db).contarReferencias(idValido(id)));
+}
+
 /** Borra SOLO si nadie lo uso (ADR 0026 punto 6): el molde cuenta las referencias y responde `borrado` o el conteo. */
 export async function borrarItemSiNoSeUsoComo(
   db: Db,

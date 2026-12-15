@@ -11,6 +11,7 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
+import { monto } from "@/lib/format";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
@@ -106,7 +107,7 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
       detalle: {
         resumen: despues
           ? `${antes ? "cambiar" : "crear"} el tramo del plan de ${despues.cuenta}: ${despues.desde} al ${despues.hasta}, ${despues.monto_diario} por día${antes ? ` (antes ${antes.desde} al ${antes.hasta}, ${antes.monto_diario})` : ""}`
-          : `guardar un tramo del plan de inversión de ${datos.cuenta}: ${datos.desde} al ${datos.hasta}, ${datos.monto_diario} por día`,
+          : `guardar un tramo del plan de inversión de ${datos.cuenta}: ${datos.desde} al ${datos.hasta}, ${laCuenta ? monto(datos.monto_diario, laCuenta.moneda) : `${datos.monto_diario} (moneda de la cuenta)`} por día`,
       },
     };
   },

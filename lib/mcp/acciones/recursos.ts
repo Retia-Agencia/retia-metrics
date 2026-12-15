@@ -22,7 +22,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
+import { SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos";
 
 /**
  * Recursos del programa (ticket 532): los enlaces del equipo (brochure, guion, formulario). Llaman las MISMAS funciones que
@@ -100,7 +100,7 @@ export const crearRecursoMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnTy
   creados: sinCreados,
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };
 
@@ -151,7 +151,7 @@ export const reemplazarRecursoMcp: AccionMcp<typeof argumentosReemplazar, Awaite
   creados: sinCreados,
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };
 
@@ -200,7 +200,7 @@ export const desactivarRecursoMcp: AccionMcp<typeof argumentosPorTitulo, Awaited
   creados: sinCreados,
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };
 
@@ -244,6 +244,6 @@ export const borrarRecursoMcp: AccionMcp<typeof argumentosPorTitulo, Awaited<Ret
   creados: sinCreados,
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };

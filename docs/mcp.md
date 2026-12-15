@@ -126,6 +126,12 @@ Lo que sorprende al mantenerlas:
   fecha» de la bandeja; con otra cita en pie no cambia nada. Deshacer la anulación quita esa Re-agenda (`lib/deshacer/reagenda.ts`). La vista previa lo avisa antes de confirmar.
 - **La vista previa de `mover_etapa` avisa cuando el movimiento no se podrá deshacer** (por ejemplo Agendado → Cierre perdido): la
   misma regla que usa el deshacer (`puedeVolverALaEtapa`, `lib/deals/etapas.ts`).
+- **Las vistas previas de líneas y cierre nombran el dinero propio de la acción (ticket 559).** `asignar_sku` sin valor dice el precio de
+  lista aplicado; `anular_linea` y `cambiar_sku` dan la cantidad y la suma (con moneda) de los abonos vigentes de la línea, y
+  `cambiar_sku` el valor de la línea frente al precio de lista del SKU nuevo; `mover_etapa` a Cierre perdido con abonos dice cuánto
+  se cobró y que cuenta en «Cierre perdido con pagos»; `desactivar_sku` y `desactivar_valor_de_catalogo` dicen cuántos registros
+  lo usan; `descartar_llamada_suelta` avisa que una cita futura sigue viva en Calendly. `cambiar_plataforma_de_abono` trae también el
+  nombre de la plataforma en `antes` y `despues`.
 - **`preparar_accion` y `confirmar_cambio` solo llegan al rol que tiene alguna acción** (Media no las recibe): `puede` usa el mismo
   filtro de acciones que el error «Acciones disponibles».
 - **Una acción no se ofrece a un rol que su función de `lib/` siempre rechaza.** Registrar plata, reclamar y marcar llamadas exigen

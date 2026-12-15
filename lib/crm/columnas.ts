@@ -355,7 +355,7 @@ const COLUMNAS = {
     lectura: "pauta",
     columnas: {
       id: fija(RAZON.identidad), cuentaId: accion("guardar_tramo_de_plan"), programId: fija(RAZON.une),
-      desde: accion("guardar_tramo_de_plan"), hasta: accion("guardar_tramo_de_plan"), montoDiario: DIRECTA,
+      desde: accion("guardar_tramo_de_plan"), hasta: accion("guardar_tramo_de_plan"), montoDiario: accion("guardar_tramo_de_plan"),
       moneda: accion("guardar_tramo_de_plan"), activo: accion("desactivar_tramo_de_plan"), createdAt: fija(RAZON.automatica),
     },
   },
@@ -363,8 +363,8 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "catalogo",
     columnas: {
-      id: fija(RAZON.identidad), programId: fija(RAZON.une), titulo: DIRECTA, url: accion("reemplazar_recurso"),
-      vigente: accion("reemplazar_recurso"), reemplazaA: fija(RAZON.identidad), activo: DIRECTA, createdAt: fija(RAZON.automatica),
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), titulo: accion("crear_recurso"), url: accion("reemplazar_recurso"),
+      vigente: accion("reemplazar_recurso"), reemplazaA: fija(RAZON.identidad), activo: accion("desactivar_recurso", "borrar_recurso"), createdAt: fija(RAZON.automatica),
     },
   },
   reportesWhatsapp: {

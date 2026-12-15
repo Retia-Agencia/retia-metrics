@@ -78,7 +78,8 @@ export async function anularLlamada(
     const [llamada] = await tx.select().from(calls)
       .where(and(eq(calls.id, datos.callId), incluyendoAnulados(calls)));
     if (!llamada) throw new ErrorDeApp("No existe la llamada.", 404);
-    if (llamada.origen !== "crm" || llamada.dealId == null) throw new ErrorDeApp("Esta llamada no se anula por este camino.", 409);
+    if (llamada.origen !== "crm") throw new ErrorDeApp("Esta llamada viene de Calendly y no se anula desde aquí: se cancela la cita en Calendly o, si no se hizo, se marca como fallida.", 409);
+    if (llamada.dealId == null) throw new ErrorDeApp("Esta llamada no tiene deal: no se anula por este camino.", 409);
     const [deal] = await tx.select().from(deals)
       .where(and(eq(deals.id, llamada.dealId), incluyendoAnulados(deals)));
     if (!deal) throw new ErrorDeApp("No existe el deal.", 404);

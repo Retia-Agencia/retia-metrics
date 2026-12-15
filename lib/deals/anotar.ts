@@ -10,7 +10,7 @@ import { exigirTextoDelMotivo } from "@/lib/deals/motivo-con-texto";
 import { normalizando } from "@/lib/errors-zod";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { cambiarDuenoDeal } from "./cambiar-dueno";
-import { pendientesParaAnotar, type EtapaDeal, type PendienteDeal } from "./etapas";
+import { ETAPAS, NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE, pendientesParaAnotar, type EtapaDeal, type PendienteDeal } from "./etapas";
 import { dealBloqueadoConLead } from "./leer-deal";
 import { moverEtapa } from "./mover-etapa";
 import { puedeTrabajarDeal, type ActorDeDeal } from "./permiso";
@@ -97,7 +97,11 @@ export async function anotar(
           ? "reagenda"
           : null;
       if (opcionSolicitada && !pendientesParaAnotar(original.etapa).includes(opcionSolicitada)) {
-        throw new ErrorDeApp("Ese próximo paso no está permitido desde la etapa actual.", 409);
+        const permitidas = ETAPAS.filter((etapa) => pendientesParaAnotar(etapa).includes(opcionSolicitada)).map((etapa) => NOMBRE_DE_ETAPA[etapa]);
+        throw new ErrorDeApp(
+          `${NOMBRE_DE_PENDIENTE[opcionSolicitada]} no se puede dejar al anotar desde ${NOMBRE_DE_ETAPA[original.etapa]}.${permitidas.length ? ` Solo se puede en: ${permitidas.join(", ")}.` : ""} Para otra etapa, mueve el deal con su fecha de seguimiento.`,
+          409,
+        );
       }
       if (datos.reagenda) {
         await exigirTextoDelMotivo(tx, datos.reagenda.motivoId, "reagenda", datos.comentario);

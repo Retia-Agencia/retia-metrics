@@ -70,14 +70,14 @@ export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
       detalle: {
         resumen: unir([
           "reasignar el deal",
-          `dueño: ${dueno(antes?.ownerUserId ?? null)?.nombre ?? "sin dueño"} → ${dueno(objetivo.ownerUserId)?.nombre ?? "la persona elegida"}`,
+          `dueño: ${dueno(antes?.ownerUserId ?? null)?.nombre ?? "sin dueño"} → ${nombres.usuarios.get(objetivo.ownerUserId) ?? "una persona que no aparece en el CRM"}`,
         ], ", "),
         llamada_pendiente: llamadaPendiente ? {
           id: llamadaPendiente.id,
           cita_en: llamadaPendiente.fechaAgenda?.toISOString() ?? null,
           closer_actual: llamadaPendiente.closerNombre,
         } : null,
-        ...(llamadaPendiente?.closerNombre ? {
+        ...(antes?.ownerUserId === objetivo.ownerUserId ? { aviso: "Esa persona ya es la dueña del deal: no cambia nada." } : llamadaPendiente?.closerNombre ? {
           aviso: "La cita pendiente pasa también al nuevo dueño. Si el lead reagenda en el Calendly de otro closer, el deal vuelve a ese closer.",
         } : {}),
       },

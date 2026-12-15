@@ -3,6 +3,7 @@ import { esAdministrador } from "@/lib/auth/roles";
 import { exigirAccesoAlPrograma } from "@/lib/catalogo/acceso-programa";
 import { crearSku, desactivarSku, editarSku, fechaDeCalendario, fechaDeCalendarioOVacia, reactivarSku, type EntradaSku } from "@/lib/catalogo/skus";
 import {
+  contarLineasVigentesDeSku,
   huellaDeProgramaParaCrearSku,
   huellaDeSku,
   leerProgramaParaAccion,
@@ -283,6 +284,18 @@ export const editarSkuMcp: AccionMcp<typeof argumentosEditar> = {
 
 const argumentosActivo = z.object({ sku_id: idDeSku }).strict();
 
+/** Lo que desactivar un SKU deja: si es el predeterminado, si cuenta cupo y cuántas líneas de deals lo llevan (las conservan). */
+async function avisoDeDesactivar(db: Db, sku: { id: string; predeterminado: boolean; cuentaComoCupo: boolean }) {
+  const lineas = await contarLineasVigentesDeSku(db, sku.id);
+  const aviso = unir([
+    sku.predeterminado && "Es el SKU predeterminado del programa.",
+    sku.cuentaComoCupo && "Cuenta como cupo de su cohorte.",
+    lineas ? `${lineas === 1 ? "1 línea de un deal lo lleva" : `${lineas} líneas de deals lo llevan`} y lo conserva${lineas === 1 ? "" : "n"}.` : null,
+    "Deja de ofrecerse al asignar o cambiar de SKU.",
+  ], " ");
+  return { aviso };
+}
+
 function accionDeActivo(
   clave: string,
   titulo: string,
@@ -316,7 +329,10 @@ function accionDeActivo(
         despues: prueba.ok ? resumenDeSku(prueba.resultado) : null,
         sePuedeAplicar: prueba.ok,
         razon: prueba.ok ? null : prueba.razon,
-        detalle: { resumen: `${activar ? "reactivar" : "desactivar"} el SKU ${actual?.sku.codigo ?? "elegido"}` },
+        detalle: {
+          resumen: `${activar ? "reactivar" : "desactivar"} el SKU ${actual?.sku.codigo ?? "elegido"}`,
+          ...(!activar && actual ? await avisoDeDesactivar(db, actual.sku) : {}),
+        },
       };
     },
     huella: (db, objetivo, opciones) => huellaDeSku(db, objetivo.id, opciones?.bloquear),

@@ -99,3 +99,10 @@ export function montosSinMoneda(revision: { antes: Record<string, unknown> | nul
   }
   return [...sinMoneda];
 }
+
+/** «2 abonos por USD 300,00» (una suma por moneda si hay varias); null si no hay abonos vigentes. */
+export function fraseDeAbonos(abonos: { cantidad: number; porMoneda: { moneda: string; total: number }[] }): string | null {
+  if (!abonos.cantidad) return null;
+  const suma = abonos.porMoneda.map(({ moneda, total }) => monto(total, moneda)).join(" + ");
+  return `${abonos.cantidad} ${abonos.cantidad === 1 ? "abono" : "abonos"} por ${suma}`;
+}

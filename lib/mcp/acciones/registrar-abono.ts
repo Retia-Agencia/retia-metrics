@@ -23,7 +23,7 @@ export const MENSAJE_COMPROBANTE_MCP = "Sin el enlace del comprobante, el abono 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   fecha: esquemaDiaDeAgenda,
-  monto: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Monto inválido.").max(30),
+  monto: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Monto inválido: escribe un número positivo en USD, con punto y hasta dos decimales (por ejemplo 500.00).").max(30),
   linea_id: z.string().uuid("Línea inválida.").optional(),
   plataforma_id: z.string().uuid("Plataforma inválida."),
   confirmar_sobrepago: z.boolean().optional(),
@@ -57,7 +57,7 @@ async function ejecutar(
 export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = {
   clave: "registrar_abono",
   titulo: "Registrar abono",
-  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. confirmar_comprobante_repetido: true lo registra aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. ${MENSAJE_COMPROBANTE_MCP}`,
+  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. El monto es siempre en USD: no hay otra moneda. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. confirmar_comprobante_repetido: true lo registra aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. ${MENSAJE_COMPROBANTE_MCP}`,
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",

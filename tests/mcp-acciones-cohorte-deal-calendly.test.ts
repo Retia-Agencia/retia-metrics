@@ -183,7 +183,7 @@ describe("agendar y reagendar por el MCP", () => {
     expect(calendly.reservarCita).not.toHaveBeenCalled();
 
     const segunda = await preparar("agendar_llamada", { deal_id: deal.id, ...manual });
-    expect(segunda.previa.filas[0]).toMatchObject({ se_puede_aplicar: false, razon: "El deal ya tiene una cita agendada." });
+    expect(segunda.previa.filas[0]).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("El deal ya tiene una cita agendada") });
   });
 
   it("la vista previa de Calendly no reserva nada y confirmar reserva una sola vez", async () => {

@@ -1,5 +1,5 @@
-import { and, asc, eq } from "drizzle-orm";
-import { dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { abonos, dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
 import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -54,6 +54,22 @@ export async function estadoDeLineasParaAccion(db: Db, dealId: string) {
     valor_vendido_usd: deal.valorVendidoUsd,
     lineas: lineas.map((linea) => ({ id: linea.id, sku: linea.sku, valor_vendido_usd: linea.valorVendidoUsd })),
   };
+}
+
+/** El precio de lista de cada SKU pedido, por id: lo que una línea nueva sin valor vendido recibe (`lib/deals/lineas.ts`). */
+export async function preciosDeListaParaAccion(db: Db, skuIds: readonly string[]): Promise<Map<string, string>> {
+  if (!skuIds.length) return new Map();
+  const filas = await db.select({ id: skus.id, precio: skus.precioListaUsd }).from(skus).where(inArray(skus.id, [...skuIds]));
+  return new Map(filas.map((fila) => [fila.id, fila.precio]));
+}
+
+/** Los abonos vigentes de una línea (`lineaId`) o de todo el deal: cuántos son y cuánto suman por moneda. */
+export async function abonosVigentesParaAccion(db: Db, donde: { lineaId: string } | { dealId: string }): Promise<{ cantidad: number; porMoneda: { moneda: string; total: number }[] }> {
+  const filtro = "lineaId" in donde ? eq(abonos.lineaId, donde.lineaId) : eq(abonos.dealId, donde.dealId);
+  const filas = await db.select({ monto: abonos.monto, moneda: abonos.moneda }).from(abonos).where(and(filtro, vigente(abonos)));
+  const porMoneda = new Map<string, number>();
+  for (const fila of filas) porMoneda.set(fila.moneda, (porMoneda.get(fila.moneda) ?? 0) + Number(fila.monto));
+  return { cantidad: filas.length, porMoneda: [...porMoneda].map(([moneda, total]) => ({ moneda, total })) };
 }
 
 export async function huellaDeAccionLineas(db: Db, dealId: string, opciones?: { bloquear?: true }): Promise<string | null> {

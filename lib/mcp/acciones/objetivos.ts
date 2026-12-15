@@ -46,7 +46,7 @@ const ORIGEN = { origen: "mcp" } as const;
 
 const clave = {
   cohorte_id: z.string().uuid("Cohorte inválida.").describe("Cohorte (ciclo) a la que pertenece el objetivo."),
-  metrica: z.enum(METRICAS_OBJETIVO).describe("Métrica del objetivo: costo_por_agenda, roas, conversion_agenda_venta, agendas, inversion o costo_por_venta. La meta de cupos no es un objetivo: es de cada SKU con cupo."),
+  metrica: z.enum(METRICAS_OBJETIVO).exclude(["cupos"]).describe("Métrica del objetivo: costo_por_agenda, roas, conversion_agenda_venta, agendas, inversion o costo_por_venta. La meta de cupos no es un objetivo: es de cada SKU con cupo."),
   area: z.enum(AREAS_DE_OBJETIVO).nullable().default(null)
     .describe("Área del objetivo: paid, organico o referidos. Sin área (null) es el objetivo total; solo las métricas que admiten área la usan."),
 };
@@ -252,15 +252,16 @@ export const copiarObjetivosMcp: AccionMcp<typeof argumentosCopiar, Awaited<Retu
     const objetivo = base as ObjetivoCopiar;
     const prueba = await ensayar(db, (tx) => ejecutarCopiar(tx, actor, objetivo));
     const copiados = prueba.ok ? prueba.resultado.map((fila) => resumenDeObjetivo(fila)) : null;
-    const hacia = await leerCohorteParaAccion(db, objetivo.id);
-    const desde = await leerCohorteParaAccion(db, objetivo.desdeCohorteId);
+    // Mismo cerco que `ejecutarCopiar`: el código de una cohorte de otro programa no se nombra.
+    const hacia = await cohorteDelPrograma(db, objetivo.id).catch(() => null);
+    const desde = hacia ? await cohorteDelPrograma(db, objetivo.desdeCohorteId, hacia.programId).catch(() => null) : null;
     return {
       antes: null,
       despues: copiados ? { objetivos_que_se_crean: copiados } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        resumen: `copiar ${copiados?.length ?? 0} objetivos de la cohorte ${desde?.codigo ?? ""} a la cohorte ${hacia?.codigo ?? ""}`,
+        resumen: `copiar ${copiados?.length ?? 0} objetivos de ${desde ? `la cohorte ${desde.codigo}` : "una cohorte que no es de este programa"} a ${hacia ? `la cohorte ${hacia.codigo}` : "la cohorte pedida"}`,
       },
     };
   },

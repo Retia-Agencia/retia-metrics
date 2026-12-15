@@ -4,7 +4,8 @@ import { descartarLlamadaSuelta } from "@/lib/calendly/colgar-llamada";
 import { ensayar } from "./ensayo";
 import { huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
 import { sinCreados } from "./creados";
-import { entreComillas } from "./resumen";
+import { fechaHoraEnBogota } from "@/lib/format";
+import { entreComillas, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { EN_LOTE_NOMBRANDO_CADA_FILA, llaveDelObjetivo } from "./tipos";
 
@@ -39,6 +40,8 @@ export const descartarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
   async revisar(db, actor, objetivo) {
     const antes = await ubicarSuelta(db, objetivo.id);
     const prueba = await ensayar(db, (tx) => escribir(tx, actor, objetivo as Entrada));
+    const fechaAgenda = typeof antes?.antes?.fecha_agenda === "string" ? new Date(antes.antes.fecha_agenda) : null;
+    const citaFutura = fechaAgenda && fechaAgenda > new Date() ? fechaAgenda : null;
     return {
       antes: antes?.antes ?? null,
       despues: prueba.ok ? { anulada: true, motivo: (objetivo as Entrada).motivo ?? null } : null,
@@ -46,7 +49,10 @@ export const descartarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: `descartar la llamada suelta${(objetivo as Entrada).motivo ? `, motivo ${entreComillas((objetivo as Entrada).motivo as string)}` : ""} (queda anulada, no se borra)`,
-        aviso: "Una llamada suelta descartada no se recupera.",
+        aviso: unir([
+          "Una llamada suelta descartada no se recupera.",
+          citaFutura && `La cita del ${fechaHoraEnBogota(citaFutura)} no se cancela en Calendly: seguirá viva allá y el lead puede presentarse. Cancélala en Calendly si no va a ocurrir.`,
+        ], " "),
       },
     };
   },

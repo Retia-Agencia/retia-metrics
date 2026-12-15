@@ -7,11 +7,13 @@ import {
   dealEditableParaLineas as dealEditable,
   estadoDeLineasParaAccion as estadoDeLineas,
   huellaDeAccionLineas as huellaDeLineas,
+  abonosVigentesParaAccion,
+  preciosDeListaParaAccion,
 } from "@/lib/deals/lineas-para-accion";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
-import { dineroEnUsd, entreComillas, unir } from "./resumen";
+import { dineroEnUsd, entreComillas, fraseDeAbonos, unir } from "./resumen";
 import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
 import { sinCreados, type CreadoMcp } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
@@ -32,6 +34,10 @@ interface NombresDeLinea {
   sku: (id: unknown) => string | undefined;
   linea: (id: unknown) => string | undefined;
   valorDeLinea: (id: unknown) => string | undefined;
+  /** El precio de lista del SKU, con USD. */
+  precioDeLista: (id: unknown) => string | undefined;
+  /** Los abonos vigentes de la línea en una frase con su moneda («2 abonos por USD 300,00»), o null si no tiene. */
+  abonosDeLinea: string | null;
 }
 
 const dinero = (valor: unknown) => (valor == null ? undefined : monto(Number(valor), "USD"));
@@ -63,11 +69,13 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
     puede: (contexto) => abreOperacionMcp(contexto),
     objetivos: definicion.objetivos,
     async revisar(db, actor, objetivo) {
-      const [deal, antes, dineroAntes, catalogos] = await Promise.all([
+      const [deal, antes, dineroAntes, catalogos, precios, abonosDeLinea] = await Promise.all([
         estadoParaAccionDeal(db, objetivo.id),
         estadoDeLineas(db, objetivo.id),
         dineroDelDeal(db, objetivo.id),
         nombresDeCatalogosParaAccion(db, objetivo.id, { skus: [objetivo.skuId as string | undefined], lineas: [objetivo.lineaId as string | undefined] }),
+        preciosDeListaParaAccion(db, [objetivo.skuId as string | undefined].filter((id): id is string => !!id)),
+        objetivo.lineaId ? abonosVigentesParaAccion(db, { lineaId: objetivo.lineaId as string }) : { cantidad: 0, porMoneda: [] },
       ]);
       const lineaDeAntes = (id: unknown) => antes?.lineas.find((linea) => linea.id === id);
       const prueba = await ensayar(db, async (tx) => {
@@ -88,6 +96,8 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
             sku: (id) => catalogos.skus.get(id as string),
             linea: (id) => catalogos.lineas.get(id as string),
             valorDeLinea: (id) => dinero(lineaDeAntes(id)?.valor_vendido_usd),
+            precioDeLista: (id) => dinero(precios.get(id as string)),
+            abonosDeLinea: fraseDeAbonos(abonosDeLinea),
           }),
           ...(definicion.aviso ? { aviso: definicion.aviso } : {}),
         },
@@ -127,7 +137,7 @@ export const asignarSkuMcp = accionDeLinea<typeof argumentosAsignar, Awaited<Ret
   lote: EN_LOTE,
   objetivos: (entrada) => [{ id: entrada.deal_id, skuId: entrada.sku_id, valor: entrada.valor_vendido_usd }],
   creados: (linea): CreadoMcp[] => [{ tipo: "linea", id: linea.id }],
-  describir: (objetivo, nombres) => `asignar el SKU ${nombres.sku(objetivo.skuId) ?? "elegido"} al deal ${objetivo.valor != null ? `con valor vendido ${dinero(objetivo.valor)}` : "al precio de lista"}`,
+  describir: (objetivo, nombres) => `asignar el SKU ${nombres.sku(objetivo.skuId) ?? "elegido"} al deal ${objetivo.valor != null ? `con valor vendido ${dinero(objetivo.valor)}` : `al precio de lista${nombres.precioDeLista(objetivo.skuId) ? ` (${nombres.precioDeLista(objetivo.skuId)})` : ""}`}`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     const rastro = { actorId: actor.userId, etiqueta, origen: "mcp" as const };
@@ -206,7 +216,7 @@ export const anularLineaMcp = accionDeLinea({
   creados: sinCreados,
   aviso: "Si fue un error, se puede deshacer: la línea vuelve con los abonos que se anulan ahora, y la etapa y el saldo se recalculan. En una cortesía, solo quien administra puede hacerlo: anular la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea.",
   seDeshace: true,
-  describir: (objetivo, nombres) => `anular la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""} y sus abonos`,
+  describir: (objetivo, nombres) => `anular la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""}${nombres.abonosDeLinea ? ` y sus abonos (${nombres.abonosDeLinea})` : ""}`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     return anularLinea(db, { deal, lineaId: objetivo.lineaId as string, rol: actor.rol, actorId: actor.userId, etiqueta, origen: "mcp" });
@@ -235,7 +245,8 @@ export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<Ret
   aviso: "Este cambio no se deshace: para volver atrás, se cambia otra vez al SKU anterior.",
   describir: (objetivo, nombres) => unir([
     `cambiar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"} al SKU ${nombres.sku(objetivo.skuId) ?? "elegido"}`,
-    `abonos: ${objetivo.abonos === "pasar" ? "pasan a la línea nueva" : "se anulan"}`,
+    `valor vendido de la línea: ${nombres.valorDeLinea(objetivo.lineaId) ?? "sin valor"} → ${nombres.precioDeLista(objetivo.skuId) ?? "el precio de lista del SKU nuevo"} (precio de lista)`,
+    `abonos${nombres.abonosDeLinea ? ` (${nombres.abonosDeLinea})` : ""}: ${objetivo.abonos === "pasar" ? "pasan a la línea nueva" : "se anulan"}`,
     `motivo: ${entreComillas(objetivo.motivo as string)}`,
   ], ", "),
   async ejecutar(db, actor, objetivo) {

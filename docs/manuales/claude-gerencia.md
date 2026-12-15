@@ -82,8 +82,8 @@ líneas:
 - **Qué gana:** preguntas que en la app toman varias pantallas y un Excel (¿llegamos a la meta?, ¿qué closer o qué
   campaña explica la caída?, ¿cuánta plata está en la mesa?) se responden en una frase, con la cifra, cómo se
   calculó y qué decisión habilita. Y puede poner a prueba una intuición con los datos antes de decidir.
-- **Cómo funciona un cambio:** primero una vista previa con el antes y el después; nada pasa sin su sí; si el cambio
-  se puede deshacer, Claude se lo dice. Todo queda en el historial con su nombre.
+- **Cómo funciona un cambio:** primero una vista previa con el antes y el después, con el dinero y su moneda (saldo,
+  abonos que arrastra, precio de lista); nada pasa sin su sí; si el cambio se puede deshacer, Claude se lo dice. Todo queda en el historial con su nombre.
 - **Cómo leer una cifra:** cada monto con su moneda, «—» significa que no se puede calcular (no que sea cero), cada
   cifra es de un solo programa, y Claude dice si es una cifra del Hub o una exploración.
 

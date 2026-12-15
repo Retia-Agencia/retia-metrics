@@ -30,6 +30,10 @@ const argumentos = z.object({
 
 type Actor = ActorDeMovimiento;
 
+/** «80% de cumplimiento, 5 días hábiles seguidos» (como `resumenDeUmbral`): cada número con su etiqueta y unidad, también en un rechazo. */
+const fraseDeUmbral = (aceptable: number, dias: number, activo: boolean) =>
+  `${aceptable}% de cumplimiento, ${dias} ${dias === 1 ? "día hábil seguido" : "días hábiles seguidos"}${activo ? "" : ", apagado"}`;
+
 interface ObjetivoUmbral extends ObjetivoAccionMcp {
   datos: z.output<typeof argumentos>;
 }
@@ -85,7 +89,7 @@ export const guardarUmbralMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<t
       detalle: {
         resumen: despues
           ? `${antes ? "cambiar" : "crear"} el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}: ${antes ? (cambios.join("; ") || "sin cambios") : `${despues.aceptable}, ${despues.dias_seguidos}${despues.activo ? "" : ", apagado"}`}`
-          : `guardar el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}: ${datos.aceptable_porcentaje}, ${datos.dias_seguidos}${datos.activo ? "" : ", apagado"}`,
+          : `guardar el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}: ${fraseDeUmbral(datos.aceptable_porcentaje, datos.dias_seguidos, datos.activo)}`,
       },
     };
   },
