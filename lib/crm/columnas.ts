@@ -226,6 +226,15 @@ const COLUMNAS = {
       respaldadoEn: fija(RAZON.registro),
     },
   },
+  leadAnexos: {
+    filas: "programa",
+    lectura: "persona",
+    columnas: {
+      id: fija(RAZON.registro), leadId: fija(RAZON.registro), programId: fija(RAZON.registro), nota: fija(RAZON.registro),
+      archivoId: fija(RAZON.alSubir), nombreArchivo: fija(RAZON.alSubir), creadoPor: fija(RAZON.autoria),
+      createdAt: fija(RAZON.automatica), anuladoEn: fija(RAZON.registro), anuladoPor: fija(RAZON.autoria),
+    },
+  },
   dealActividades: {
     filas: "dueno",
     lectura: "deal_operativo",
@@ -884,6 +893,10 @@ const AUDIENCIA: {
   archivos: {
     id: TODOS, programId: TODOS, ruta: TODOS, tipoMime: TODOS, bytes: TODOS, sha256: TODOS, estado: TODOS,
     subidoPorUserId: EQUIPO, createdAt: TODOS, confirmadoEn: TODOS, driveFileId: TODOS, respaldadoEn: TODOS,
+  },
+  leadAnexos: {
+    id: TODOS, leadId: TODOS, programId: TODOS, nota: FICHA, archivoId: FICHA, nombreArchivo: FICHA, creadoPor: FICHA,
+    createdAt: TODOS, anuladoEn: TODOS, anuladoPor: FICHA,
   },
   dealActividades: {
     id: TODOS, dealId: TODOS, tipo: TODOS, canal: TODOS, userId: EQUIPO, fecha: TODOS, nota: EQUIPO, proximoContacto: TODOS,
