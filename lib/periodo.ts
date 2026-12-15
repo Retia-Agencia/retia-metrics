@@ -513,19 +513,22 @@ export interface FiltroDeFecha<C extends string> {
  * parámetros muestra todo, no "Hoy". `hoy` viene de `hoyEnBogota()`.
  *
  * Las listas no tienen ventana de cohorte: un atajo de cohorte cae a Hoy con su aviso, igual
- * que una URL inválida. Los avisos que hablan de B se callan, porque aquí no hay B.
+ * que una URL inválida. "Desde el inicio" arranca en `inicio` cuando quien llama lo trae
+ * (`inicioDeDesdeElInicio`, la regla del Hub); sin él también cae a Hoy con su aviso.
+ * Los avisos que hablan de B se callan, porque aquí no hay B.
  */
 export function filtroDeFechaDeLaUrl<C extends string>(
   url: Record<string, unknown>,
   campos: readonly C[],
   hoy: string,
+  inicio: string | null = null,
 ): FiltroDeFecha<C> | null {
   const pedido = url.fecha;
   const conPeriodo = ["periodo", "a_desde", "a_hasta", "rango"].some((clave) => url[clave] !== undefined);
   const campo = typeof pedido === "string" && (campos as readonly string[]).includes(pedido) ? pedido : conPeriodo ? campos[0] : null;
   if (campo === null || campo === undefined) return null;
   const entrada = parsearPeriodoUrl(url);
-  const periodo = resolverPeriodo({ ...entrada, comparaciones: [] }, { hoy });
+  const periodo = resolverPeriodo({ ...entrada, comparaciones: [] }, { hoy, inicio });
   const cayoAHoy = periodo.preset !== entrada.preset;
   const atajoDeCohorte = url.periodo === "cohorte_actual" || url.periodo === "cohorte_anterior" || url.rango === "cohorte";
   const avisoDeCohorte = atajoDeCohorte && cayoAHoy ? "Una lista no tiene cohorte: se muestra Hoy." : undefined;
