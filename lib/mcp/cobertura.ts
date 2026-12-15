@@ -432,7 +432,9 @@ const PEDIDOS_PROPIOS: Partial<Record<ClaveRegistrada, Partial<PedidoDeConcepto>
  * así que la ficha no dice «de pauta» salvo cuando la cifra sale de pauta_roas.
  */
 export function explicacionEnElMcp(clave: ClaveRegistrada, herramienta: string | null | undefined) {
-  return explicacionDe(clave, herramienta === "pauta_roas" ? {} : { universo: "todas" });
+  // La moneda solo fija la unidad de la ficha, no su texto: una métrica de varias monedas (Entró a caja) se explica igual en todas.
+  const moneda = fichaDe(clave).monedas[0];
+  return explicacionDe(clave, { ...(herramienta === "pauta_roas" ? {} : { universo: "todas" as const }), ...(moneda ? { moneda } : {}) });
 }
 
 export function comoSePide(clave: ClaveRegistrada): PedidoDeConcepto {
