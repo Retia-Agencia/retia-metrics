@@ -71,7 +71,7 @@ describe("una entrada inválida responde en español y sin el esquema", () => {
   it("en toda herramienta y toda acción del registro", () => {
     // Falla si un campo unión (periodo: atajos o mes AAAA-MM) vuelve a pegar su esquema JSON (anyOf, pattern) tras el mensaje.
     const unionInvalida = analizarEntrada(consultarMetricaMcp.entrada, { metrica: "ventas", programa: "x", periodo: "2026-13" });
-    if (!unionInvalida.success) expect(unionInvalida.mensaje).not.toMatch(/anyOf|pattern|\{"|"enum"/);
+    if (!unionInvalida.success) expect(unionInvalida.mensaje).not.toMatch(/anyOf|oneOf|allOf|"pattern"|"type":|"enum"/);
 
     const casos = [
       ...HERRAMIENTAS.map((herramienta) => ({ nombre: herramienta.nombre, esquema: herramienta.entrada, ejemplo: undefined })),
@@ -84,7 +84,7 @@ describe("una entrada inválida responde en español y sin el esquema", () => {
         if (analisis.success) continue;
         const etiqueta = `${nombre} ${JSON.stringify(entrada)}: ${analisis.mensaje}`;
         expect(analisis.mensaje, etiqueta).not.toMatch(ZOD_EN_INGLES);
-        expect(analisis.mensaje, etiqueta).not.toMatch(/"properties"|"\$schema"|anyOf|pattern|\{"/);
+        expect(analisis.mensaje, etiqueta).not.toMatch(/"properties"|"\$schema"|anyOf|oneOf|allOf|"pattern"|"type":/);
         expect(analisis.mensaje.length, etiqueta).toBeLessThan(2_000);
         // Falla si un ZodError lanzado dentro de una acción (un `.parse` en revisar o aplicar) vuelve a salir en inglés.
         const lanzado = esquema.safeParse(entrada);

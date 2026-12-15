@@ -1088,6 +1088,7 @@ export async function revisarMovimiento(
 
   let faltan: RequisitoFaltante[] = [];
   let bloqueo: string | null = null;
+  let previoALosRequisitos = false;
   try {
     await (db as unknown as Transaccion).transaction(async (tx) => {
       // Igual que `moverConHecho`: E1 reclama el deal sin dueño antes de mover (ticket 229).
@@ -1111,16 +1112,26 @@ export async function revisarMovimiento(
       // Un rechazo sin faltantes de la flecha (403, 409, sin flecha) no se arregla
       // llenando campos: se dice tal cual.
       if (faltan.length === 0 || faltan.every((f) => !codigos.includes(f.codigo))) bloqueo = e.message;
+      // Solo el 403/409 (actor, dueño) corta antes de medir los requisitos; los demás bloqueos ya los pasaron.
+      previoALosRequisitos = faltan.length === 0 && (e.status === 403 || e.status === 409);
     } else if (!(e instanceof EnsayoDeshecho)) {
       throw e;
     }
   }
 
-  // Un rechazo previo a los requisitos (el actor no puede tomar la flecha, flecha no permitida) corta el motor antes de
-  // medirlos: sin esto todos saldrían «cumple» aunque falten (ej. saldo_en_cero con saldo pendiente). Se miden contra el
-  // estado actual, que es el que verá quien lea el bloqueo.
-  if (bloqueo && faltan.length === 0 && t) {
-    faltan = queLeFaltaTransicion(t, await leerHechos(db, deal, mov.motivoId ?? null, t.tipoDeMotivo ?? null));
+  // Un rechazo previo (actor o dueño) corta el motor antes de medir los requisitos: sin esto todos saldrían «cumple» aunque
+  // falten (ej. saldo_en_cero con saldo pendiente). Se miden contra el estado actual más los datos tecleados, en un ensayo
+  // que se deshace.
+  if (bloqueo && previoALosRequisitos && t) {
+    try {
+      await (db as unknown as Transaccion).transaction(async (tx) => {
+        const conDatos = await escribirDatos(tx, deal, { ...mov, a });
+        faltan = queLeFaltaTransicion(t, await leerHechos(tx, conDatos, mov.motivoId ?? null, t.tipoDeMotivo ?? null));
+        throw new EnsayoDeshecho();
+      });
+    } catch (e) {
+      if (!(e instanceof EnsayoDeshecho)) throw e;
+    }
   }
   const requisitos = codigos.map((codigo) => {
     const falta = faltan.find((f) => f.codigo === codigo);
