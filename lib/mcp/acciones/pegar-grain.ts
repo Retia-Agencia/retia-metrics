@@ -6,6 +6,7 @@ import {
   huellaDeAccionLlamada,
 } from "@/lib/deals/estado-para-accion";
 import { pegarGrain } from "@/lib/deals/llamadas";
+import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { ErrorDeApp } from "@/lib/errors";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { programarLecturaDeGrain } from "@/lib/grain/despues";
@@ -91,7 +92,7 @@ export const pegarGrainMcp: AccionMcp<typeof argumentos> = {
         resumen: `guardar el link de Grain de ${laLlamada(llamada?.fechaAgenda)}: ${objetivo.linkGrain}`,
         aviso: unir([
           llamada?.linkGrain && `Reemplaza el link de Grain que ya tiene la llamada (${llamada.linkGrain}).`,
-          llamada?.resultado === "agendada" && (movimiento ? `La llamada está agendada: guardar la grabación también la marca como realizada (show) y mueve el deal de ${movimiento}.` : "La llamada está agendada: guardar la grabación también la marca como realizada (show); el deal no cambia de etapa."),
+          llamada != null && estaAgendada(llamada.resultado) && (movimiento ? `La llamada está agendada: guardar la grabación también la marca como realizada (show) y mueve el deal de ${movimiento}.` : "La llamada está agendada: guardar la grabación también la marca como realizada (show); el deal no cambia de etapa."),
           "Después de guardar, programa en Grain la lectura de la grabación: eso no se puede retirar.",
           "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
         ], " "),
