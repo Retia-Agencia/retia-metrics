@@ -98,7 +98,7 @@ export async function separarCorreoAccion(entrada: { contactoId: string }): Prom
 /**
  * Escribe o borra la cédula de una persona (ticket 517). La guarda es la misma de la ficha del lead
  * (`requireFichaDeLead`, ADR 0149: quien abre la operación o la ve por su rol); el programa y QUIÉN
- * puede sobre ESTA persona los decide `fijarCedula` (`programaDeFichaDeLead` y `fijaCedula`):
+ * puede sobre ESTA persona los decide `fijarCedula` (`programaDeFichaDeLead` y `escribeEnLaPersona`):
  * esconder el campo no es seguridad. El actor sale de la sesión, nunca del input; solo viaja el id de la persona y el texto.
  */
 export async function fijarCedulaAccion(

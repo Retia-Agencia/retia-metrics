@@ -44,7 +44,7 @@ function dia(instante: Date | null): string | null {
   return instante ? fecha(fechaDeInstanteEnBogota(instante)) : null;
 }
 
-export function FichaLeadCabecera({ ficha, puedeEscribirCedula }: { ficha: FichaDeLead; puedeEscribirCedula: boolean }) {
+export function FichaLeadCabecera({ ficha, puedeEscribir }: { ficha: FichaDeLead; puedeEscribir: boolean }) {
   return (
     <Card>
       <CardContent className="space-y-4">
@@ -60,7 +60,7 @@ export function FichaLeadCabecera({ ficha, puedeEscribirCedula }: { ficha: Ficha
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
           <Dato etiqueta="Correo">{ficha.email}</Dato>
           <Dato etiqueta="Teléfono">{ficha.telefono}</Dato>
-          <CampoCedula leadId={ficha.id} cedula={ficha.cedula} puedeEditar={puedeEscribirCedula} />
+          <CampoCedula leadId={ficha.id} cedula={ficha.cedula} puedeEditar={puedeEscribir} />
           <Dato etiqueta="Aplicaciones">
             <span className="cifra">{num(ficha.numAplicaciones)}</span>
           </Dato>

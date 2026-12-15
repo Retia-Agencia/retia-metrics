@@ -3,7 +3,7 @@ import { idsDeProgramasVisibles } from "@/lib/auth/alcance";
 import type { Db } from "@/lib/db/tipos";
 import { abonosDelLead } from "@/lib/queries/abonos-del-lead";
 import { fichaDeLeadParaActor } from "@/lib/queries/operacion";
-import { puedeFijarCedulaDelLead } from "@/lib/leads/fijar-cedula";
+import { puedeEscribirEnElLead } from "@/lib/leads/escribir-en-la-persona";
 import { otrosProgramasDelCorreo } from "@/lib/queries/otros-programas-del-correo";
 
 export async function cargarDatosDeFichaDeLead(db: Db, entrada: { programId: string; leadId: string; userId: string; rol: Rol; operaComoCloser: boolean }) {
@@ -14,14 +14,14 @@ export async function cargarDatosDeFichaDeLead(db: Db, entrada: { programId: str
     idsDeProgramasVisibles(entrada.userId, entrada.rol, db),
     abonosDelLead(db, entrada.programId, resultado.ficha.id),
   ]);
-  // Proyección de la capacidad `fijaCedula` sin consultas nuevas: los dueños salen de los deals que la ficha
+  // Proyección de la capacidad `escribeEnLaPersona` sin consultas nuevas: los dueños salen de los deals que la ficha
   // ya leyó y el alcance de `visibles` (para el customer success, su membresía). La reja real es `fijarCedula`.
   const actor = { userId: entrada.userId, rol: entrada.rol, operaComoCloser: entrada.operaComoCloser };
-  const puedeEscribirCedula = puedeFijarCedulaDelLead(
+  const puedeEscribir = puedeEscribirEnElLead(
     actor,
     resultado.duenosVigentes,
     visibles.has(entrada.programId),
   );
   const abonos = abonosDeTodos.filter((abono) => !resultado.dealsAjenos.has(abono.dealId));
-  return { resultado, otros, visibles, abonos, puedeEscribirCedula, dealsQueAbre: resultado.dealsQueAbre, dealsDeOtros: resultado.dealsDeOtros };
+  return { resultado, otros, visibles, abonos, puedeEscribir, dealsQueAbre: resultado.dealsQueAbre, dealsDeOtros: resultado.dealsDeOtros };
 }

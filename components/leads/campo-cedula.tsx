@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 /**
  * El campo "Cédula" de la persona (ticket 517), editable en el sitio, para las dos fichas (la del deal y la
  * del lead). Va dentro de un `<dl>`, como `Dato`. `puedeEditar` es PROYECCIÓN de la capacidad
- * `fijaCedula`: la reja de verdad es `fijarCedula` en el servidor, que rechaza igual una petición
+ * `escribeEnLaPersona`: la reja de verdad es `fijarCedula` en el servidor, que rechaza igual una petición
  * forjada. Quien no puede escribir ve el valor (o "—") sin botón. Vacío al guardar = borrar. Tras
  * escribir hace `router.refresh()`: `revalidatePath` no refresca la pantalla que acaba de escribir.
  */
