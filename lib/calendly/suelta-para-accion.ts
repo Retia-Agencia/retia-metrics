@@ -38,7 +38,7 @@ export async function avisoDeCorreoDistinto(db: Db, dealId: string, programId: s
   const correo = normalizarEmail(correoDeLaLlamada);
   if (!correo) return null;
   const [deal] = await db.select({ leadId: deals.leadId, correoDelLead: leads.emailNormalizado }).from(deals)
-    .innerJoin(leads, eq(leads.id, deals.leadId)).where(eq(deals.id, dealId));
+    .innerJoin(leads, eq(leads.id, deals.leadId)).where(and(eq(deals.id, dealId), vigente(deals)));
   if (!deal) return null;
   const candidatos = await candidatosPorCorreo(db, programId, correo);
   if (candidatos.some((candidato) => candidato.leadId === deal.leadId)) return null;
