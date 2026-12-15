@@ -9,8 +9,7 @@ import { capacidadesDeLectura } from "@/lib/auth/lectura";
 import { negacionDeAccion } from "./acciones";
 import { ACCIONES, accionPorClave } from "@/lib/mcp/acciones";
 import { loteEnPalabras } from "@/lib/mcp/lotes";
-import { COBERTURA_MCP, comoLoPide, listasAbiertas, type PedidoDeConcepto } from "@/lib/mcp/cobertura";
-import { explicacionDe } from "@/lib/metricas/explicacion";
+import { COBERTURA_MCP, comoLoPide, explicacionEnElMcp, listasAbiertas, type PedidoDeConcepto } from "@/lib/mcp/cobertura";
 import { REGISTRO, type ClaveRegistrada } from "@/lib/metricas/registro";
 
 const conceptos = Object.keys(REGISTRO) as [ClaveRegistrada, ...ClaveRegistrada[]];
@@ -188,8 +187,7 @@ export const capacidadesMcp: Herramienta<typeof entrada, typeof salida> = {
     const ruta = pedido.concepto ? comoLoPide(pedido.concepto, quien) : undefined;
     const concepto = pedido.concepto
       ? (() => {
-          // Fuera de la tabla de Pauta, el Hub cuenta todas las áreas: la ficha no dice «de pauta» ahí.
-          const explicacion = explicacionDe(pedido.concepto, ruta?.herramienta === "pauta_roas" ? {} : { universo: "todas" });
+          const explicacion = explicacionEnElMcp(pedido.concepto, ruta?.herramienta);
           const listas = listasAbiertas(pedido.concepto, quien);
           const via: string[] = listas.length > 0 ? listas : ruta?.herramienta ? [ruta.herramienta] : [];
           return {
