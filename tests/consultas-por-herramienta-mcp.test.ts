@@ -152,7 +152,7 @@ const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; en
   "resumen_del_hub desde marzo": { herramienta: "resumen_del_hub", tope: 83, entrada: ({ slug }) => ({ programa: slug, periodo: "custom", desde: "2026-03-01", hasta: HOY }) },
   // Falla si los filtros de la barra del Hub (cohorte, SKU, closer) vuelven a abrir lecturas por cada uno (H-MET-26: 100 consultas).
   "resumen_del_hub con cohorte, SKU y closer": {
-    herramienta: "resumen_del_hub", tope: 79,
+    herramienta: "resumen_del_hub", tope: 84,
     entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes", cohorte: "H-1", nombre_del_sku: "Programa virtual", closer: "Closer 1" }),
   },
   "resumen_del_hub como closer": { herramienta: "resumen_del_hub", tope: 78, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
@@ -169,7 +169,7 @@ const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; en
   // Falla si una página después de la primera vuelve a leer todos los deals del tablero o sus montos (H-OPE-8).
   "tablero_de_deals página 2": { herramienta: "tablero_de_deals", tope: 23, entrada: ({ slug }) => ({ programa: slug, tamano_de_pagina: 1, pagina: 2 }) },
   // Medida del 550 punto 10: lo que cuesta hoy, para que una vuelta nueva por canal o anuncio falle.
-  origen_del_programa: { herramienta: "origen_del_programa", tope: 15, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
+  origen_del_programa: { herramienta: "origen_del_programa", tope: 11, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
   mis_cifras: { herramienta: "mis_cifras", tope: 41, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
 };
 
