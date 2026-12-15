@@ -138,6 +138,8 @@ describe("ticket 167: el closer se identifica por users.id", () => {
     );
     expect(miEspacio.a).toMatchObject({ agendas: 1, shows: 1, cierres: 1, caja: [{ moneda: "USD", total: 250 }] });
     expect(miEspacio.a.comisionUsd).toBe(100); // 1000 * 10%
+    // Falla si la lista que abre la comisión no es la de las ventas que la suman.
+    expect(miEspacio.ventasDeLaComision).toEqual([expect.objectContaining({ dealId: deal.id, comisionUsd: 100 })]);
   });
 
   it("(b) un closer CON closer_id y un abono historico sin FK cuenta igual que antes", async () => {

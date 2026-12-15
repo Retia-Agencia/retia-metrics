@@ -156,6 +156,7 @@ describe("ruta MCP real", () => {
         "students",
         "horas_disponibles",
         "mis_cifras",
+        "comision_por_linea",
       ]);
     expect(herramientas.every((herramienta) => herramienta.outputSchema !== undefined)).toBe(true);
     const respuesta = await llamar(tokenCloser.valor);

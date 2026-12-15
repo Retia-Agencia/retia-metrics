@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { auditaComision } from "@/lib/auth/roles";
+import { auditaComision, trabajaLeads } from "@/lib/auth/roles";
 import { hoyEnBogota, monto, num } from "@/lib/format";
 import { lineasSinAbonoPropio } from "@/lib/hub/cifras-de-comision";
-import { enlaceDeDeal, enlaceDeSeccionHub } from "@/lib/mcp/enlaces";
+import { enlaceDeDeal, enlaceDeMisMetricas, enlaceDeSeccionHub } from "@/lib/mcp/enlaces";
 import { salidaDeComisionPorLinea } from "@/lib/mcp/salidas/comision";
 import { parsearPeriodoUrl } from "@/lib/periodo";
 import { comisionDeCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
@@ -38,20 +38,23 @@ export function cortarVentasPorPagina<T extends { deals: readonly unknown[] }>(c
 
 /**
  * Comisión por línea: la misma lectura que Hub › Dinero › Comisión por closer (`lineasDeComisionPorCloser`), con
- * el periodo y la cohorte resueltos como el Hub. Solo quien audita la comisión; el rol es el de la conexión
- * (`contexto.rol`), nunca el de una vista con cookies (ADR 0119 punto 8).
+ * el periodo y la cohorte resueltos como el Hub. Quien audita la comisión ve a todos los closers; quien trabaja leads,
+ * solo la suya, por su id. El rol es el de la conexión (`contexto.rol`), nunca el de una vista con cookies (ADR 0119 punto 8).
  */
 export const comisionPorLineaMcp: Herramienta<typeof entrada, typeof salidaDeComisionPorLinea> = {
   nombre: "comision_por_linea",
   titulo: "Comisión por línea",
   descripcion:
-    "Úsala cuando gerencia quiera auditar la comisión de los closers de un programa en un periodo: cuánto suma cada closer y " +
-    "qué línea de cada venta la sostiene (SKU, ciclo, valor vendido en USD, porcentaje, comisión y abonos propios). " +
+    "Úsala cuando un closer pregunte de dónde sale su comisión o qué SKUs vendió, o cuando gerencia quiera auditar la de todos, en un programa y un periodo. " +
+    "Un closer recibe solo sus propias ventas; gerencia, las de cada closer. Da cuánto suma y qué línea de cada venta la sostiene (SKU, ciclo, valor vendido en USD, porcentaje, comisión y abonos propios). " +
     "Marca las líneas que pagan comisión sin un abono propio porque su deal ya tiene otro abono: ahí se cuela un SKU olvidado " +
     "o que nunca se vendió. La suma de cada closer es la misma de Mi espacio. Las ventas vienen paginadas, hasta 50 por página. No cambia nada ni mezcla programas.",
   entrada,
   salida: salidaDeComisionPorLinea,
-  puede: (contexto) => auditaComision(contexto.rol),
+  puede: (contexto) => auditaComision(contexto.rol) || trabajaLeads({
+    rol: contexto.rol,
+    operaComoCloser: contexto.session.user.operaComoCloser,
+  }),
   soloLectura: true,
   async ejecutar(contexto, pedido) {
     const programa = await programaVisible(contexto, pedido.programa);
@@ -60,8 +63,10 @@ export const comisionPorLineaMcp: Herramienta<typeof entrada, typeof salidaDeCom
       programId: programa.id, hoy, periodo: parsearPeriodoUrl(busquedaDePeriodoMcp(pedido)), preset: presetDePeriodoMcp(pedido),
     }, contexto.db);
     const rango = vista.periodo.a;
-    const closers = await lineasDeComisionPorCloser({ programId: programa.id, rango, cohorteId: vista.filtroDeCohorte.cohorteId }, contexto.db);
-    const enlace = enlaceDeSeccionHub(programa.slug, "dinero");
+    const audita = auditaComision(contexto.rol);
+    const todos = await lineasDeComisionPorCloser({ programId: programa.id, rango, cohorteId: vista.filtroDeCohorte.cohorteId }, contexto.db);
+    const closers = audita ? todos : todos.filter((closer) => closer.userId === contexto.session.user.id);
+    const enlace = audita ? enlaceDeSeccionHub(programa.slug, "dinero") : enlaceDeMisMetricas();
     const totalDeVentas = closers.reduce((total, closer) => total + closer.deals.length, 0);
     const { haySiguiente } = cortarPagina(pedido.pagina, pedido.tamano_de_pagina, totalDeVentas);
     const completo = {

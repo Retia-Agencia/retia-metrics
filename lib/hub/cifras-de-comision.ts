@@ -30,6 +30,12 @@ export function lineasSinAbonoPropio(deals: readonly DealDeComision[]): number {
   return deals.reduce((total, deal) => total + deal.lineas.filter((linea) => linea.sinAbonoPropio).length, 0);
 }
 
+/** Por qué la lista puede mostrar líneas con comisión que el total no suma: una línea sin % deja fuera a toda su venta. */
+export function notasDeVentasSinComision(ventas: number): Array<readonly [string, string]> {
+  if (ventas === 0) return [];
+  return [["Ventas sin comisión calculada", `${num(ventas)} ${ventas === 1 ? "venta no suma" : "ventas no suman"}: alguna de sus líneas vendidas no tenía % de comisión en su SKU.`]];
+}
+
 export function cifrasDeComisionPorCloser({ closers, explicacion, contexto }: {
   closers: readonly AuditoriaDeComisionDeCloser[];
   explicacion: ExplicacionDeConcepto;
@@ -38,10 +44,7 @@ export function cifrasDeComisionPorCloser({ closers, explicacion, contexto }: {
   return closers.map((closer) => {
     const nombre = closer.closerId ?? "Sin dueño";
     const sinAbono = lineasSinAbonoPropio(closer.deals);
-    const notas: Array<readonly [string, string]> = [];
-    if (closer.ventasSinComision > 0) {
-      notas.push(["Ventas sin comisión calculada", `${num(closer.ventasSinComision)} ${closer.ventasSinComision === 1 ? "venta no suma" : "ventas no suman"}: alguna de sus líneas vendidas no tenía % de comisión en su SKU.`]);
-    }
+    const notas = notasDeVentasSinComision(closer.ventasSinComision);
     if (sinAbono > 0) {
       notas.push(["A revisar", `${num(sinAbono)} ${sinAbono === 1 ? "línea vendida no tiene" : "líneas vendidas no tienen"} un abono propio: cuentan porque su deal ya tiene otro abono. Revisa que ese SKU sí se haya vendido.`]);
     }
