@@ -456,10 +456,12 @@ export function dealsDelUniversoDelTablero(
 export function parsearFiltros(
   busquedaCruda: Record<string, string | string[] | undefined>,
   hoy: string = hoyEnBogota(),
+  /** El día en que arranca "Desde el inicio" (`inicioDeDesdeElInicio`); sin él ese atajo cae a Hoy. */
+  inicio: string | null = null,
 ): FiltrosKanban {
   // Los enlaces viejos (`owner`, `leadQuality`, `leadValue`) siguen funcionando (ticket 360).
   const busqueda = conNombresVigentes(busquedaCruda);
-  const fecha = filtroDeFechaDeLaUrl(busqueda, CAMPOS_DE_FECHA_DE_DEAL, hoy);
+  const fecha = filtroDeFechaDeLaUrl(busqueda, CAMPOS_DE_FECHA_DE_DEAL, hoy, inicio);
   const texto = (v: string | string[] | undefined): string | undefined =>
     typeof v === "string" && v !== "" ? v : undefined;
   const antiguedadCruda = texto(busqueda.antiguedad);

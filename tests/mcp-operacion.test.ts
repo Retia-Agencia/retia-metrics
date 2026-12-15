@@ -143,6 +143,16 @@ describe("herramientas MCP de operación", () => {
     expect(salida.texto).toContain("leads encontrados");
   });
 
+  // Falla si una lista resuelve «Desde el inicio» sin la cohorte: caía a Hoy y buscar_leads respondía 0 personas.
+  it("buscar_leads y tablero_de_deals resuelven desde_el_inicio con la cohorte activa, como el Hub", async () => {
+    const hoy = hoyEnBogota();
+    const fecha = { campo: "fecha", nombre: expect.stringMatching(new RegExp(`, 2026-10-01 a ${hoy}$`)) };
+    const leadsSalida = await ejecutarHerramienta(buscarLeadsMcp, contexto(gerenteId, "gerente"), buscarLeadsMcp.entrada.parse({ programa: "operacion-a", periodo: "desde_el_inicio" }));
+    expect(leadsSalida.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining(fecha));
+    const tablero = await ejecutarHerramienta(tableroDeDealsMcp, contexto(gerenteId, "gerente"), tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", periodo: "desde_el_inicio" }));
+    expect(tablero.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining(fecha));
+  });
+
   it("un closer no puede forjar un programa fuera de sus membresías", async () => {
     await expect(ejecutarHerramienta(buscarLeadsMcp, contexto(closerId, "closer"), {
       programa: "operacion-b", tamano_de_pagina: 50, q: "ana", pagina: 1,

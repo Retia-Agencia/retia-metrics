@@ -38,6 +38,8 @@ export function filtrosDeLeads(
   entrada: Record<string, unknown>,
   pagina: number,
   hoy: string = hoyEnBogota(),
+  /** El día en que arranca "Desde el inicio" (`inicioDeDesdeElInicio`); sin él ese atajo cae a Hoy. */
+  inicio: string | null = null,
 ): { filtro: FiltroLeads; filtroDeFecha: FiltroDeFecha<CampoDeFechaDeLead> | null } {
   const deal = uno(entrada.deal);
   const calidadCruda = uno(entrada.calidad);
@@ -48,7 +50,7 @@ export function filtrosDeLeads(
     && SENTIDOS_DE_ORDEN_DE_LEADS.includes(sentido as (typeof SENTIDOS_DE_ORDEN_DE_LEADS)[number])
     ? { campo: campo as (typeof ORDENES_DE_LEADS)[number], sentido: sentido as (typeof SENTIDOS_DE_ORDEN_DE_LEADS)[number] }
     : { campo: "actividad", sentido: "desc" } as const;
-  const filtroDeFecha = filtroDeFechaDeLaUrl(entrada, CAMPOS_DE_FECHA_DE_LEAD, hoy);
+  const filtroDeFecha = filtroDeFechaDeLaUrl(entrada, CAMPOS_DE_FECHA_DE_LEAD, hoy, inicio);
   return {
     filtro: {
       q: uno(entrada.q) ?? "",

@@ -215,3 +215,19 @@ export async function contextoDelFiltro(
   ]);
   return armarContextoDelFiltro({ cohortes, delPrograma, ventas, deLaVidaDelPrograma });
 }
+
+/**
+ * El día en que arranca "Desde el inicio" en una lista (Leads, tablero): la regla del Hub, con la cohorte que pida
+ * el filtro de la lista o, sin pedirla, la activa (`elegirCohorteDelHub` y `contextoDelFiltro`). Solo lee la base
+ * cuando se pidió ese atajo; con otro periodo es `null` y la lista no cambia.
+ */
+export async function inicioDeDesdeElInicio(
+  db: Db,
+  programId: string,
+  url: { periodo?: unknown; cohorte?: unknown },
+  hoy: string,
+): Promise<string | null> {
+  if (url.periodo !== "desde_el_inicio") return null;
+  const { cohortes } = await cohorteDelHub(db, programId, { parametro: typeof url.cohorte === "string" ? url.cohorte : undefined });
+  return (await contextoDelFiltro(db, programId, cohortes, hoy)).inicio;
+}

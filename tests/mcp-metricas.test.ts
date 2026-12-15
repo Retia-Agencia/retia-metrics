@@ -124,7 +124,7 @@ describe("herramientas MCP de métricas", () => {
     });
     const estructurado = salida.estructurado as {
       cifras: { ventas: { valor: number }; vendido: { valor: number }; recaudado: { valor: number }; por_cobrar: { valor: number }; sobrepago: { valor: number } };
-      tasas: { asistencia: { valor: number | null }; cita_a_venta: { valor: number | null } };
+      tasas: { asistencia: { valor: number | null; base: number }; cita_a_venta: { valor: number | null; base: number } };
     };
 
     expect(pagina.embudo.cierres).toBe(1);
@@ -136,6 +136,9 @@ describe("herramientas MCP de métricas", () => {
     expect(recaudado.valor + porCobrar.valor - sobrepago.valor).toBeCloseTo(vendido.valor);
     expect(estructurado.tasas.asistencia.valor).toBe(pagina.embudo.razonShow.valor);
     expect(estructurado.tasas.cita_a_venta.valor).toBe(pagina.embudo.agendaAVenta);
+    // Falla si la tasa del grupo vuelve sin su base: un 0 % de una cita cancelada se leía como «sin citas».
+    expect(estructurado.tasas.asistencia.base).toBe(pagina.embudo.razonShow.base);
+    expect(estructurado.tasas.cita_a_venta.base).toBe(pagina.embudo.grupo.razonAgendaAVenta.base);
     expect(resumenDelHubMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(Object.keys(salida.estructurado)).not.toContain("vista");
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:contratadoUsd|embudo|cierres|dinero)"\s*:/);

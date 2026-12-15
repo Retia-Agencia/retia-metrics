@@ -2,7 +2,7 @@ import { z } from "zod";
 import { abreFichaDeLead, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { ErrorDeApp } from "@/lib/errors";
-import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
+import { fechaDeInstanteEnBogota, hoyEnBogota, monto, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeTab } from "@/lib/mcp/enlaces";
 import { conAlias } from "@/lib/mcp/vocabulario";
@@ -12,6 +12,7 @@ import { camposDeFiltrosDeLeads, filtrosDeLeads } from "@/lib/queries/filtros-de
 import { alertasDelDeal } from "@/lib/queries/ficha-deal";
 import { camposDeFiltrosKanban, opcionesDeTablero, paginaDelTablero, parsearFiltros, vistaDelTablero } from "@/lib/queries/kanban";
 import { cohorteActiva } from "@/lib/queries/cohortes";
+import { inicioDeDesdeElInicio } from "@/lib/queries/cohorte-del-hub";
 import { buscarEnPrograma } from "@/lib/queries/busqueda-global";
 import { consultarHechosMcp } from "./hechos";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
@@ -121,7 +122,8 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar, typeof salidaDeBu
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const visible = await programaOperativoMcp(contexto, entrada.programa);
-    const { filtro, filtroDeFecha } = filtrosDeLeads(entrada, entrada.pagina - 1);
+    const hoy = hoyEnBogota();
+    const { filtro, filtroDeFecha } = filtrosDeLeads(entrada, entrada.pagina - 1, hoy, await inicioDeDesdeElInicio(contexto.db, visible.id, entrada, hoy));
     const resultado = await leadsDelPrograma(contexto.db, visible.id, { ...filtro, porPagina: entrada.tamano_de_pagina });
     const { haySiguiente } = cortarPagina(entrada.pagina, entrada.tamano_de_pagina, resultado.total);
     const estructurado = aSalidaDeBuscarLeads(resultado, { nombre: visible.nombre, slug: visible.slug }, entrada.pagina, haySiguiente, (id) => enlaceDeLead(visible.slug, id), filtrosAplicadosDe(entrada, filtroDeFechaAplicado(filtroDeFecha, entrada.fecha)));
@@ -274,12 +276,13 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
       }
     }
     const vista = vistaDelTablero(parametros);
+    const hoy = hoyEnBogota();
     if (entrada.etapa && !COLUMNAS_DE_VISTA[vista].includes(entrada.etapa)) {
       throw new ErrorDeApp(`La vista ${vista} no tiene la etapa ${entrada.etapa}. Sus columnas: ${COLUMNAS_DE_VISTA[vista].join(", ")}.`, 422, "etapa");
     }
     if (entrada.etapa) filtrosAplicados.push({ campo: "etapa", id: entrada.etapa, nombre: nombreDeEtapa(entrada.etapa), origen: "pedido" });
     const filtros = {
-      ...parsearFiltros(parametros),
+      ...parsearFiltros(parametros, hoy, await inicioDeDesdeElInicio(contexto.db, visible.id, parametros, hoy)),
       vista,
       ...(entrada.dueno === SIN_DUENO ? { sinDueno: true } : {}),
       ...(entrada.etapa ? { etapa: entrada.etapa } : {}),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RazonConCobertura } from "@/lib/cobertura";
 import { cajaConMonedaDelPrograma } from "@/lib/queries/dashboard";
 import type { VistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import type { FilaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
@@ -43,6 +44,12 @@ const celdaDePauta = z.object({
 }).strict().describe("Fila Total de la tabla semanal de Pauta.");
 const notaDeTasa = z.string().nullable().describe("Por qué la tasa pasa de 100 % cuando pasa (las ventas cuentan por su fecha y pueden venir de llamadas o citas de periodos anteriores); null si no.");
 const rotulo = (descripcion: string) => z.string().describe(descripcion);
+/** Una tasa del grupo de citas con su base, como en `mis_cifras`: sin ella, «0 % de 1 persona» se lee como «sin citas». */
+const campoDeTasaDelGrupo = (clave: Parameters<typeof campoDeTasa>[0]) => campoDeTasa(clave).extend({
+  base: z.number().int().describe("Casos con dato que sostienen la razón; 0 con valor null es una base vacía."),
+  unidad_de_la_base: z.literal("deals").describe("La base cuenta deals con cita ocurrida y con resultado en el periodo (en el cierre, los que tuvieron show), no citas. Una cita cancelada entra en ella (ADR 0079) aunque no cuente en citas: por eso la base puede ser 1 con citas en 0."),
+  motivo: z.string().nullable().describe("Razón por la que no se puede calcular o por la que es parcial; null si no hay nada que aclarar."),
+}).describe(descripcionDeMetrica(clave));
 
 export const salidaDeResumen = z.object({
   programa,
@@ -69,10 +76,10 @@ export const salidaDeResumen = z.object({
     ventas: z.number().int().describe("Ventas cuya última cita ocurrida hasta el día de venta fue de este tipo."),
   }).strict()).describe("La misma tabla de tipos de cita de Comercial; Citas y Ventas suman sus cifras principales."),
   tasas: z.object({
-    asistencia: campoDeTasa("asistencia"),
-    cierre_de_ventas: campoDeTasa("cierre_de_ventas"),
-    cita_a_venta: campoDeTasa("cita_a_venta"),
-    show_sin_confirmar: campoDeTasa("show_sin_confirmar"),
+    asistencia: campoDeTasaDelGrupo("asistencia"),
+    cierre_de_ventas: campoDeTasaDelGrupo("cierre_de_ventas"),
+    cita_a_venta: campoDeTasaDelGrupo("cita_a_venta"),
+    show_sin_confirmar: campoDeTasaDelGrupo("show_sin_confirmar"),
     show_por_cita: campoDeTasa("show_por_cita").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia }).describe(descripcionDeMetrica("show_por_cita")),
     ventas_sobre_llamadas: campoDeTasa("ventas_sobre_llamadas").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia, nota: notaDeTasa }).describe(descripcionDeMetrica("ventas_sobre_llamadas")),
     ventas_sobre_citas: campoDeTasa("ventas_sobre_citas").extend({ partes: partesDeTasa, cobertura_detalle: coberturaDeTasaDelDia, nota: notaDeTasa }).describe(descripcionDeMetrica("ventas_sobre_citas")),
@@ -223,6 +230,10 @@ type ExtrasDeResumen = {
   desglose: DesglosePorSku | null;
 };
 
+function baseDeLaRazon({ base, motivo }: RazonConCobertura) {
+  return { base, unidad_de_la_base: "deals" as const, motivo };
+}
+
 function tasaDelDia(valor: number | null, { cobertura, estado, razon }: CoberturaDeTasa, partes: readonly [number, number]) {
   return { valor, cobertura, parcial: estado === "parcial", partes: [partes[0], partes[1]] as [number, number], cobertura_detalle: { estado, razon } };
 }
@@ -263,10 +274,10 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
       ventas: extras.conteosDeVentas[tipo],
     })),
     tasas: {
-      asistencia: { valor: vista.embudo.razonShow.valor, cobertura: grupo.cobertura, parcial: grupo.parcial },
-      cierre_de_ventas: { valor: vista.embudo.razonCierre.valor, cobertura: grupo.cobertura, parcial: grupo.parcial },
-      cita_a_venta: { valor: vista.embudo.agendaAVenta, cobertura: grupo.cobertura, parcial: grupo.parcial },
-      show_sin_confirmar: { valor: vista.embudo.razonShowSinConfirmar.valor, cobertura: grupo.cobertura, parcial: grupo.parcial },
+      asistencia: { valor: vista.embudo.razonShow.valor, cobertura: grupo.cobertura, parcial: grupo.parcial, ...baseDeLaRazon(vista.embudo.razonShow) },
+      cierre_de_ventas: { valor: vista.embudo.razonCierre.valor, cobertura: grupo.cobertura, parcial: grupo.parcial, ...baseDeLaRazon(vista.embudo.razonCierre) },
+      cita_a_venta: { valor: vista.embudo.agendaAVenta, cobertura: grupo.cobertura, parcial: grupo.parcial, ...baseDeLaRazon(grupo.razonAgendaAVenta) },
+      show_sin_confirmar: { valor: vista.embudo.razonShowSinConfirmar.valor, cobertura: grupo.cobertura, parcial: grupo.parcial, ...baseDeLaRazon(vista.embudo.razonShowSinConfirmar) },
       show_por_cita: tasaDelDia(elDia.showPorCita.valor, elDia.coberturas.showPorCita, elDia.partes.showPorCita),
       ventas_sobre_llamadas: { ...tasaDelDia(elDia.ventasSobreLlamadas.valor, elDia.coberturas.ventasSobreLlamadas, elDia.partes.ventasSobreLlamadas), nota: notaDeTasaSobreCien(elDia.ventasSobreLlamadas.valor, "llamadas") },
       ventas_sobre_citas: { ...tasaDelDia(elDia.ventasSobreCitas.valor, elDia.coberturas.ventasSobreCitas, elDia.partes.ventasSobreCitas), nota: notaDeTasaSobreCien(elDia.ventasSobreCitas.valor, "citas") },
