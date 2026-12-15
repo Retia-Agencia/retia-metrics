@@ -1,5 +1,5 @@
 import { date, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { COLUMNAS_DE_LA_PAUTA_EN_VISTAS } from "@/lib/atribucion/utm-del-envio";
+import { COLUMNAS_DE_LA_PAUTA_EN_VISTAS } from "@/lib/atribucion/columnas-de-la-pauta";
 
 /**
  * Las DEFINICIONES de hecho (407 fase 2, decisión de Mani del 21-nov, migración 0160): una vista SQL por hecho en el esquema

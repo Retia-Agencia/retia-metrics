@@ -124,9 +124,6 @@ export const UTM_DE_LA_PAUTA = {
 } as const;
 export type DimensionDeLaPauta = keyof typeof UTM_DE_LA_PAUTA;
 
-/** Las columnas de las vistas `crm_definicion.agendas` y `ventas` que copian el conjunto y el anuncio del envío de origen. */
-export const COLUMNAS_DE_LA_PAUTA_EN_VISTAS = { conjunto: "utm_content", anuncio: "utm_term" } as const;
-
 /**
  * Un texto de la pauta tal como lo guarda algún envío del programa: exacto, o sin mayúsculas si solo uno coincide (dos que
  * difieren solo en mayúsculas son ambiguos). Busca directo, sin listar: un programa con pauta tiene miles de anuncios.
