@@ -141,6 +141,8 @@ Lo que sorprende al mantenerlas:
   `lib/deals/llamadas.ts`), así que `registrar_abono`, `cambiar_plataforma_de_abono`, `reclamar_deal`, `reclamar_todos_por_settear`,
   `completar_agendada`, `pegar_grain`, `marcar_confirmacion`, `corregir_resultado`, `marcar_show` y `marcar_fallida` declaran
   `puede: trabajaLeadsEnMcp`: el gerente que no opera como closer no las ve, como en la pantalla.
+- **La vista previa de `reclamar_todos_por_settear` no ensaya deal por deal**: pregunta la reja (`exigirQuePuedeReclamarTodos`) y cuenta los candidatos de
+  `dealsPorSettearSinDueno` con las mismas consultas sin importar cuántos sean; `saltados` es 0 hasta que una carrera lo cambie al confirmar.
 - **Una anulación que no se puede aplicar no ofrece deshacerla**: el aviso de deshacer de `anular_deal`, `anular_abono` y
   `anular_llamada` sale solo si el ensayo pasó.
 - **`crear_persona` y `crear_deal` con persona nueva siguen la regla de teléfono de la ingesta**, la misma del alta a mano de la
