@@ -54,6 +54,9 @@ ticket. Aquí queda lo que no es código. Sin cifras ni nombres: el repo es púb
 | 26 | Datos de prueba en producción: leads `.test`, un canal de prueba y una cohorte con fechas lejanas sin deals (H-OPE-17, H-MET-28) | developer |
 | 27 | Gasto de WhatsApp sin envíos ni agendas atribuidos carga el ROAS (H-HEC-14) | pauta |
 | 28 | La agenda de Calendly de un programa rechaza la consulta de horas: el round robin configurado en el programa (`programs.calendly_event_type`) está inactivo en Calendly (14-dic). Reactivarlo o apuntar el programa a uno activo (el error en español es el 556 #3) | quien administra Calendly |
+| 29 | La conexión de Calendly de un closer de un programa tiene el token inválido: `horas_disponibles`, agendar y reagendar fallan en sus deals (re-barrido del 14-dic). El mensaje dice «del programa» aunque el fallo es de ese closer | ese closer, con quien administra Calendly |
+| 30 | Un comprobante guardado como enlace `blob:` de WhatsApp Web, que no abre fuera del navegador de quien lo pegó (re-barrido del 14-dic): se suma a la fila 23 | closers |
+| 31 | Más datos de prueba en el programa más chico (leads «test»), un correo de contacto con dominio mal escrito y nombres con doble espacio (re-barrido del 14-dic): se suma a la fila 26 | developer |
 
 ## Done cuando
 - [x] Cada hallazgo de 1 a 15 está confirmado con su reproducción, o descartado aquí con su razón. *(Barrido del 14-dic:
