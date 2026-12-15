@@ -15,8 +15,8 @@ import { alcanceDeDealsDeRol, dealVisiblePara, type AlcanceDeals } from "@/lib/a
 import { anotarFila, anotarFilaSinResultado, guardarVistaPrevia, leerVistaPreviaConfirmada, resultadosPorFila, tomarVistaPrevia } from "@/lib/mcp/vistas-previas";
 import { cambioAgrupable, CORTE_DE_LA_CONFIRMACION_MS, errorDeLoteRepetido, exigirColumnas, exigirLlavesSinRepetir, exigirTiempoDePreparacion, exigirLote, filaInvalida, filasDeLaSeleccion, leerColumnasJson, leerLoteGuardado, textoDeLote, type FilaInvalida } from "@/lib/mcp/lotes";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
-import { analizarEntrada, MENSAJE_DE_DESBORDE, type AnalisisDeEntrada } from "@/lib/mcp/entrada-invalida";
-import { esDesbordeNumerico } from "@/lib/db/errores";
+import { analizarEntrada, MENSAJE_DE_CHOQUE, MENSAJE_DE_DESBORDE, type AnalisisDeEntrada } from "@/lib/mcp/entrada-invalida";
+import { esChoqueDeCambios, esDesbordeNumerico } from "@/lib/db/errores";
 import { negacionPorRol, negacionSinEscritura, type ContextoMcp, type Herramienta } from "./tipos";
 import { campoPrograma, programaDeLaFichaMcp, programaOperativoMcp, programaVisible } from "./programa";
 import { cambioDeEtapa, cambiosDeDinero, fraseDeDinero, montosSinMoneda, unir } from "@/lib/mcp/acciones/resumen";
@@ -128,11 +128,19 @@ export function negacionDeAccion(clave: string, contexto: ContextoMcp): ErrorDeA
 
 const esRechazo = (error: unknown): error is MovimientoRechazado | ErrorDeApp => error instanceof MovimientoRechazado || error instanceof ErrorDeApp;
 
-function mensajeDeError(error: unknown): { mensaje: string; status: number } {
+/** La falla que se le puede explicar a la persona; null si es interna. */
+function fallaExplicable(error: unknown): { mensaje: string; status: number } | null {
   if (esRechazo(error)) return { mensaje: error.message, status: error.status };
   // Lo que la base rechaza por su tamaño es un valor de la persona, no una falla interna.
   if (esDesbordeNumerico(error)) return { mensaje: MENSAJE_DE_DESBORDE, status: 400 };
-  throw error;
+  if (esChoqueDeCambios(error)) return { mensaje: MENSAJE_DE_CHOQUE, status: 409 };
+  return null;
+}
+
+function mensajeDeError(error: unknown): { mensaje: string; status: number } {
+  const falla = fallaExplicable(error);
+  if (!falla) throw error;
+  return falla;
 }
 
 async function ubicacionDeDeal(
@@ -549,7 +557,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof sal
         }
         filas.push(fila);
       } catch (error) {
-        if (!esRechazo(error)) {
+        if (!fallaExplicable(error)) {
           try {
             // Deja escrito qué filas no se aplicaron, para que repetir la confirmación lo diga de una vez: `mensajeDeError`
             // relanza el error, así que esto corre una sola vez y solo desde la fila que falló (las anteriores ya tienen resultado).

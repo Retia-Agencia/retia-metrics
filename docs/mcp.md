@@ -272,7 +272,9 @@ se revisan a mano.
     todo argumento que recorta el total (los que solo eligen qué consultar o cómo mostrarlo están en `ARGUMENTOS_QUE_NO_FILTRAN`).
     `origen` es `pedido`, `por_defecto` (con `como_quitarlo`) o `acotado_al_alcance`, cuando el alcance del rol manda sobre lo
     pedido. Un error
-    interno responde "Error interno." sin detalle (🔒 `mcp-ruta`). *(ADR 0119 punto 16; spec MCP, "Error Handling".)*
+    interno no muestra su detalle, pero dice si algo pudo cambiar y qué hacer: en una consulta o vista previa, que no se cambió
+    nada; en una confirmación, que se repita la misma (🔒 `mcp-ruta`). Dos cambios a la vez sobre las mismas filas (deadlock)
+    no son falla interna: dicen que ese no se aplicó y que se prepare de nuevo (`esChoqueDeCambios`, 🔒 `mcp-acciones`). *(ADR 0119 punto 16; spec MCP, "Error Handling".)*
     🔒 **Una entrada que no cumple el esquema responde en español** (`analizarEntrada`): el campo, qué espera y un ejemplo (el
     de la acción si trae ese campo), nunca el texto de zod ni el esquema entero. Un campo con mensaje propio lo conserva y suma, si
     es corto, el fragmento del esquema de ese campo. Pasa por ahí la validación del SDK (`auditarRechazosDeEntrada`), la del

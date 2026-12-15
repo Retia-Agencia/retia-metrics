@@ -9,6 +9,9 @@ import { z } from "zod";
 /** Lo que la base rechaza por tamaño (un monto o número que no cabe en su columna): es un valor de la persona, no una falla interna. */
 export const MENSAJE_DE_DESBORDE = "Un monto o número de la entrada es demasiado grande para guardarse. Revisa los valores y vuelve a intentar.";
 
+/** Otra transacción ganó las mismas filas (`esChoqueDeCambios`): la que perdió se deshizo entera. */
+export const MENSAJE_DE_CHOQUE = "Otro cambio estaba usando estos mismos datos en ese momento y este no se aplicó. Espera unos segundos y prepáralo de nuevo.";
+
 const TOPE_DE_OPCIONES = 30;
 const TOPE_DEL_FRAGMENTO = 300;
 
