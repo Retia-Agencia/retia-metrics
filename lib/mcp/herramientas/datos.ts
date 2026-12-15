@@ -116,14 +116,20 @@ export const consultarDatosMcp: Herramienta<typeof entradaDatos, typeof salidaDe
 };
 
 /**
+ * Lo que el transporte suma alrededor del resultado y aquí no se ve: `{"jsonrpc":"2.0","id":…,"result":…}`, unos 50 bytes más
+ * el id que eligió el cliente. Un KB lo cubre con holgura sin quitar filas que importen.
+ */
+const BYTES_DEL_SOBRE_JSON_RPC = 1_024;
+
+/**
  * La base corta por el texto de cada fila, pero la respuesta repite el nombre de cada columna en cada fila y suma el sobre:
- * puede pasar del tope que el cliente lee. Se mide la respuesta final (texto y estructurado, como la envía el servidor) y se
- * quedan las filas que caben, buscando el corte por bisección.
+ * puede pasar del tope que el cliente lee. Se mide la respuesta final (texto y estructurado, como la envía el servidor, más el
+ * margen del sobre JSON-RPC) y se quedan las filas que caben, buscando el corte por bisección.
  */
 function respuestaDentroDelTope<R extends { texto: string; estructurado: unknown }>(filas: number, respuestaCon: (cuantas: number) => R): R {
   const cabe = (cuantas: number) => {
     const { texto, estructurado } = respuestaCon(cuantas);
-    return Buffer.byteLength(JSON.stringify({ content: [{ type: "text", text: texto }], structuredContent: estructurado }), "utf8") <= BYTES_MAXIMOS;
+    return Buffer.byteLength(JSON.stringify({ content: [{ type: "text", text: texto }], structuredContent: estructurado }), "utf8") <= BYTES_MAXIMOS - BYTES_DEL_SOBRE_JSON_RPC;
   };
   if (cabe(filas)) return respuestaCon(filas);
   let dentro = 0;

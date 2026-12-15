@@ -256,6 +256,22 @@ describe("consultar_hechos", () => {
     expect((await agrupar("envio", ["fuente"])).estructurado.filas).toContainEqual(expect.objectContaining({ fuente_nombre: "Formulario" }));
   });
 
+  // Falla si un anuncio real queda rechazado como «no existe» porque el programa tiene más anuncios que el tope de la lista de
+  // opciones (1.000): el texto libre del envío se busca directo, también sin mayúsculas.
+  it("un utm_term más allá del tope de opciones se acepta", async () => {
+    const [{ id: programId }] = await db.select({ id: programs.id }).from(programs).where(eq(programs.slug, "hechos-b"));
+    const [fuente] = await db.insert(sources).values({ programId, nombre: "Formulario B" }).returning();
+    const [lead] = await db.insert(leads).values({ programId, emailNormalizado: "anuncios@retia.test", nombre: "Anuncios", fechaPrimeraAplicacion: new Date("2026-11-01T12:00:00-05:00") }).returning();
+    const anuncios = Array.from({ length: 1_001 }, (_, i) => `Anuncio ${String(i).padStart(4, "0")}`);
+    await db.insert(submissions).values(anuncios.map((anuncio, i) => ({ leadId: lead.id, sourceId: fuente.id, token: `anuncio-${i}`,
+      fechaEnvio: new Date("2026-11-05T10:00:00-05:00"), utmSource: "instagram", utmMedium: "paid_social", utmTerm: anuncio })));
+    const total = async (utmTerm: string[]) => (await ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"),
+      consultarHechosMcp.entrada.parse({ programa: "hechos-b", hecho: "envio", ...periodo, filtros: { utm_term: utmTerm } }))).estructurado.total;
+    // La lista de opciones va en orden ascendente: «Anuncio 1000» es el que queda fuera del tope.
+    expect(await total(["Anuncio 1000"])).toBe(1);
+    expect(await total(["anuncio 1000"])).toBe(1);
+  });
+
   it("gerencia recibe dueño y quién registró con sus nombres", async () => {
     const salida = await ejecutarHerramienta(consultarHechosMcp, 
       contexto(gerenteId, "gerente"),

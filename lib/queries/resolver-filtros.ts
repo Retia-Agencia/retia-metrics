@@ -1,6 +1,6 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { sinTildes } from "@/lib/busqueda-sin-tildes";
-import { abonos, cohorts, cuentasPublicitarias, gastoPauta, miembrosPrograma, pautaObjetos, plataformasPago, sources, users } from "@/lib/db/schema";
+import { abonos, cohorts, cuentasPublicitarias, gastoPauta, miembrosPrograma, pautaObjetos, plataformasPago, sources, submissions, users } from "@/lib/db/schema";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -215,6 +215,29 @@ async function opcionesDeValorAbierto(db: Db, hecho: HechoConsultable, programId
 }
 
 /**
+ * Los UTM de texto libre del envío: un programa con pauta tiene miles de anuncios y conjuntos, más que el tope de la lista de
+ * opciones, así que el valor pedido se busca directo entre los envíos del programa (exacto y luego sin mayúsculas) antes de
+ * listar. Agendas y ventas leen el mismo texto del envío de origen.
+ */
+const UTM_DE_TEXTO_LIBRE = {
+  campana: submissions.utmCampaign,
+  utm_content: submissions.utmContent,
+  utm_term: submissions.utmTerm,
+} as const;
+
+async function utmDelPrograma(db: Db, programId: string, dimension: keyof typeof UTM_DE_TEXTO_LIBRE, valor: string): Promise<string | null> {
+  const columna = UTM_DE_TEXTO_LIBRE[dimension];
+  const buscar = (condicion: ReturnType<typeof eq>) => db.selectDistinct({ valor: columna }).from(submissions)
+    .innerJoin(sources, eq(sources.id, submissions.sourceId))
+    .where(and(eq(sources.programId, programId), condicion)).limit(2);
+  const exacto = await buscar(eq(columna, valor));
+  if (exacto.length > 0) return valor;
+  // Sin mayúsculas solo si hay uno: dos textos que difieren solo en mayúsculas son ambiguos y caen a la lista con opciones.
+  const parecidos = await buscar(eq(sql`lower(${columna})`, valor.toLowerCase()));
+  return parecidos.length === 1 ? parecidos[0].valor : null;
+}
+
+/**
  * Los valores abiertos de un hecho (canal, campaña, fuente…) por su texto o parte única de él, entre los que el programa
  * tiene en toda su historia: uno que no existe falla con las opciones en vez de filtrar a cero. Una lectura por dimensión.
  * `campo` es el nombre con que la herramienta pide el filtro, si no es el de la dimensión.
@@ -223,8 +246,16 @@ export async function resolverValoresDeHecho(
   db: Db, hecho: HechoConsultable, programId: string, programaNombre: string, dimension: string, valores: readonly string[],
   campo = dimension,
 ): Promise<FiltroAplicado[]> {
+  const directos = dimension in UTM_DE_TEXTO_LIBRE
+    ? await Promise.all(valores.map((valor) => utmDelPrograma(db, programId, dimension as keyof typeof UTM_DE_TEXTO_LIBRE, valor.trim())))
+    : valores.map(() => null);
+  if (directos.every((encontrado) => encontrado !== null)) {
+    return directos.map((encontrado) => ({ campo, id: encontrado!, nombre: encontrado!, origen: "pedido" as const }));
+  }
   const opciones = await opcionesDeValorAbierto(db, hecho, programId, dimension);
-  return valores.map((valor) => {
+  return valores.map((valor, i) => {
+    const directo = directos[i];
+    if (directo !== null) return { campo, id: directo, nombre: directo, origen: "pedido" as const };
     const elegido = resolverCatalogo(valor, opciones, campo, programaNombre, campo);
     return { campo, id: elegido.id, nombre: elegido.nombre, origen: "pedido" as const };
   });

@@ -424,7 +424,7 @@ describe("consultar_datos (herramienta)", () => {
     expect(vacia).toMatchObject({ filas: [], truncado: false, truncadoPor: null });
   });
 
-  // Falla si la respuesta que recibe el cliente (nombres de columna repetidos en cada fila más el sobre) pasa del tope que lee.
+  // Falla si la respuesta que recibe el cliente (nombres de columna repetidos en cada fila, más el sobre JSON-RPC) pasa del tope que lee.
   it("el tope de bytes se mide sobre la respuesta final, no solo sobre el texto de las filas", async () => {
     const columna = "una_columna_con_un_nombre_largo_que_se_repite_en_cada_fila";
     const pedido = consultarDatosMcp.entrada.parse({ sql: `select g as ${columna}, repeat('x', 140) as ${columna}_relleno from generate_series(1, 1000) g order by g`, limite: 1000 });
@@ -433,7 +433,8 @@ describe("consultar_datos (herramienta)", () => {
     expect(filas.length).toBeGreaterThan(0);
     expect(filas.length).toBeLessThan(1000);
     expect(estructurado).toMatchObject({ truncado: true, truncado_por: "bytes" });
-    expect(Buffer.byteLength(JSON.stringify({ content: [{ type: "text", text: texto }], structuredContent: estructurado }), "utf8")).toBeLessThanOrEqual(BYTES_MAXIMOS);
+    const enviada = { jsonrpc: "2.0", id: crypto.randomUUID(), result: { content: [{ type: "text", text: texto }], structuredContent: estructurado } };
+    expect(Buffer.byteLength(JSON.stringify(enviada), "utf8")).toBeLessThanOrEqual(BYTES_MAXIMOS);
   });
 
   it.each([
