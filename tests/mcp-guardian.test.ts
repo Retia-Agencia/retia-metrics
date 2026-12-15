@@ -14,6 +14,7 @@ import { TAMANO_MAXIMO_DE_PAGINA_MCP } from "@/lib/mcp/herramientas/paginacion";
 import { fechasDelPeriodo } from "@/lib/mcp/herramientas/periodo";
 import { ARGUMENTOS_DEL_PERIODO_DE_CIFRAS, ARGUMENTOS_QUE_NO_FILTRAN, filtroAplicado, filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
+import { consultarMetricaMcp } from "@/lib/mcp/herramientas/metricas";
 import { opcionesDeFiltrosMcp } from "@/lib/mcp/herramientas/operacion";
 import { promptsPara } from "@/lib/mcp/prompts";
 import { capacidadParaMetrica } from "@/lib/queries/metricas-con-filas";
@@ -68,6 +69,10 @@ const ZOD_EN_INGLES = /\b(Invalid|expected|received|Too small|Too big|Unrecogniz
 describe("una entrada inválida responde en español y sin el esquema", () => {
   // Falla si el mapa de errores deja de aplicarse (vuelve el texto de zod en inglés) o si el mensaje vuelve a pegar el esquema JSON entero.
   it("en toda herramienta y toda acción del registro", () => {
+    // Falla si un campo unión (periodo: atajos o mes AAAA-MM) vuelve a pegar su esquema JSON (anyOf, pattern) tras el mensaje.
+    const unionInvalida = analizarEntrada(consultarMetricaMcp.entrada, { metrica: "ventas", programa: "x", periodo: "2026-13" });
+    if (!unionInvalida.success) expect(unionInvalida.mensaje).not.toMatch(/anyOf|pattern|\{"|"enum"/);
+
     const casos = [
       ...HERRAMIENTAS.map((herramienta) => ({ nombre: herramienta.nombre, esquema: herramienta.entrada, ejemplo: undefined })),
       ...ACCIONES.map((accion) => ({ nombre: accion.clave, esquema: accion.argumentos, ejemplo: accion.ejemplo as Record<string, unknown> })),
@@ -79,7 +84,7 @@ describe("una entrada inválida responde en español y sin el esquema", () => {
         if (analisis.success) continue;
         const etiqueta = `${nombre} ${JSON.stringify(entrada)}: ${analisis.mensaje}`;
         expect(analisis.mensaje, etiqueta).not.toMatch(ZOD_EN_INGLES);
-        expect(analisis.mensaje, etiqueta).not.toMatch(/"properties"|"\$schema"/);
+        expect(analisis.mensaje, etiqueta).not.toMatch(/"properties"|"\$schema"|anyOf|pattern|\{"/);
         expect(analisis.mensaje.length, etiqueta).toBeLessThan(2_000);
         // Falla si un ZodError lanzado dentro de una acción (un `.parse` en revisar o aplicar) vuelve a salir en inglés.
         const lanzado = esquema.safeParse(entrada);
@@ -132,11 +137,11 @@ describe("lo que el MCP ofrece a un rol, el rol lo puede usar", () => {
     expect(dePauta.map((prompt) => prompt.nombre)).not.toContain("cierre_de_mes");
   });
 
-  // Falla si opciones_de_filtros entrega los filtros del tablero o de Leads a un rol sin tablero_de_deals o buscar_leads.
+  // Falla si opciones_de_filtros entrega los filtros del tablero, de Leads o de hechos a un rol sin tablero_de_deals, buscar_leads o consultar_hechos.
   it("opciones_de_filtros niega la familia de una herramienta que el rol no tiene", async () => {
     for (const { rol, opera, contexto } of SUJETOS) {
       if (!opcionesDeFiltrosMcp.puede(contexto)) continue;
-      for (const [de, duena] of [["tablero", "tablero_de_deals"], ["leads", "buscar_leads"]] as const) {
+      for (const [de, duena] of [["tablero", "tablero_de_deals"], ["leads", "buscar_leads"], ["hechos", "consultar_hechos"]] as const) {
         if (HERRAMIENTAS.find((herramienta) => herramienta.nombre === duena)!.puede(contexto)) continue;
         await expect(opcionesDeFiltrosMcp.ejecutar(contexto, opcionesDeFiltrosMcp.entrada.parse({ programa: "x", de })), `${rol}${opera ? " que opera como closer" : ""}: ${de}`)
           .rejects.toMatchObject({ status: 403, causa: "opciones_por_rol" });

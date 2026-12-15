@@ -101,6 +101,10 @@ async function jsonDeCalendly(res: Awaited<ReturnType<FetchLike>>, aviso400?: st
   }
   if (!res.ok) {
     if (res.status === 400 && aviso400) throw new ErrorDeApp(aviso400, 422);
+    // Sin permiso: el texto de Calendly viene en inglés y no dice quién lo arregla.
+    if (res.status === 401 || res.status === 403) {
+      throw new ErrorDeApp("La conexión de Calendly de este programa no tiene permiso para ese evento o usuario. Quien administra Calendly debe revisar la conexión.", 502);
+    }
     const mensaje = typeof cuerpo === "object" && cuerpo !== null && typeof (cuerpo as Json).message === "string"
       ? (cuerpo as Json).message as string
       : `Calendly respondió ${res.status}.`;

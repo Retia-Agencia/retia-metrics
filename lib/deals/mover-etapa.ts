@@ -1064,7 +1064,7 @@ export async function revisarMovimiento(
   mov: Omit<Movimiento, "a"> & { a: EtapaDeal | "retroceso" },
 ): Promise<RevisionDeMovimiento> {
   const [deal] = await db
-    .select({ etapa: deals.etapa, pendiente: deals.pendiente, ownerUserId: deals.ownerUserId })
+    .select()
     .from(deals)
     .where(and(eq(deals.id, mov.dealId), incluyendoAnulados(deals)));
   if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
@@ -1116,6 +1116,12 @@ export async function revisarMovimiento(
     }
   }
 
+  // Un rechazo previo a los requisitos (el actor no puede tomar la flecha, flecha no permitida) corta el motor antes de
+  // medirlos: sin esto todos saldrían «cumple» aunque falten (ej. saldo_en_cero con saldo pendiente). Se miden contra el
+  // estado actual, que es el que verá quien lea el bloqueo.
+  if (bloqueo && faltan.length === 0 && t) {
+    faltan = queLeFaltaTransicion(t, await leerHechos(db, deal, mov.motivoId ?? null, t.tipoDeMotivo ?? null));
+  }
   const requisitos = codigos.map((codigo) => {
     const falta = faltan.find((f) => f.codigo === codigo);
     return {
