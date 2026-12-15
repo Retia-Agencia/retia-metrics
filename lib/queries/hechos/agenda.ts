@@ -31,7 +31,7 @@ import { alias } from "drizzle-orm/pg-core";
 /** El ciclo al que se abre cada fila al agrupar por cohorte (525 fase 1, `agrupacionPorCiclo`). */
 const cicloDelHecho = alias(cohorts, "ciclo_de_la_agenda");
 
-export type DimensionAgenda = "dia" | "semana" | "mes" | "hora" | "area" | "canal" | "cuenta" | "campana" | "utm_source" | "utm_medium" | "utm_content" | "utm_term" | "categoria" | "tiene_envio" | "dueno" | "cohorte" | "etapa";
+export type DimensionAgenda = "dia" | "semana" | "mes" | "hora" | "area" | "canal" | "cuenta" | "campana" | "utm_source" | "utm_medium" | "conjunto" | "anuncio" | "categoria" | "tiene_envio" | "dueno" | "cohorte" | "etapa";
 export type MedidaAgenda = "agendas";
 
 /**
@@ -51,8 +51,8 @@ const dimensiones = {
   campana: definicionAgendas.campana,
   utm_source: definicionAgendas.utmSource,
   utm_medium: definicionAgendas.utmMedium,
-  utm_content: definicionAgendas.utmContent,
-  utm_term: definicionAgendas.utmTerm,
+  conjunto: definicionAgendas.conjunto,
+  anuncio: definicionAgendas.anuncio,
   categoria: definicionAgendas.categoria,
   tiene_envio: definicionAgendas.tieneEnvio,
   dueno: definicionAgendas.dueno,

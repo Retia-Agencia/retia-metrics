@@ -1,5 +1,6 @@
 import { and, asc, between, eq, or, sql } from "drizzle-orm";
 import { cohorts, deals, submissions } from "@/lib/db/schema";
+import { UTM_DE_LA_PAUTA } from "@/lib/atribucion/utm-del-envio";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ventasConDiaEn } from "@/lib/queries/metricas-filtros";
@@ -25,7 +26,7 @@ import { alias } from "drizzle-orm/pg-core";
 /** El ciclo al que se abre cada fila al agrupar por cohorte (525 fase 1, `agrupacionPorCiclo`). */
 const cicloDelHecho = alias(cohorts, "ciclo_de_la_venta");
 
-export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "utm_content" | "utm_term" | "dueno" | "cohorte";
+export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "conjunto" | "anuncio" | "dueno" | "cohorte";
 export type MedidaVenta = "ventas";
 
 /**
@@ -45,9 +46,7 @@ function fuente(db: Db, rango: { desde: string; hasta: string }) {
       submissions.utmMedium,
       deals.programId,
     ),
-    campana: submissions.utmCampaign,
-    utm_content: submissions.utmContent,
-    utm_term: submissions.utmTerm,
+    ...UTM_DE_LA_PAUTA,
     dueno: deals.ownerUserId,
     cohorte: deals.cohortId,
   } as const;

@@ -1,7 +1,7 @@
 import { and, between, eq, or, sql } from "drizzle-orm";
 import { areaSql, canalSql, categoriaUtmSql, columnasIdMetaDelEnvio, cuentaSql, idEnArbolSql } from "@/lib/atribucion/canal-sql";
 import { sources, submissions } from "@/lib/db/schema";
-import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
+import { columnasUtmDelEnvio, UTM_DE_LA_PAUTA } from "@/lib/atribucion/utm-del-envio";
 import type { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
@@ -24,7 +24,7 @@ import type {
 import { anclaEnvio, dimensionesDeFecha } from "@/lib/queries/hechos/fechas";
 import { fechaAnclaEnvio } from "@/lib/queries/metricas-filtros";
 
-export type DimensionEnvio = "tipo" | "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "fuente" | "utm_source" | "utm_medium" | "utm_content" | "utm_term" | "categoria";
+export type DimensionEnvio = "tipo" | "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "fuente" | "utm_source" | "utm_medium" | "conjunto" | "anuncio" | "categoria";
 export type MedidaEnvio = "envios";
 
 /**
@@ -71,8 +71,8 @@ const dimensiones = {
   fuente: submissions.sourceId,
   utm_source: submissions.utmSource,
   utm_medium: submissions.utmMedium,
-  utm_content: submissions.utmContent,
-  utm_term: submissions.utmTerm,
+  conjunto: UTM_DE_LA_PAUTA.conjunto,
+  anuncio: UTM_DE_LA_PAUTA.anuncio,
   categoria: categoriaUtmSql(),
 } as const;
 
