@@ -78,7 +78,7 @@ describe("eventoParaAgendar", () => {
   it("rechaza setteo sin round robin guardado", async () => {
     const error = await eventoParaAgendar(db, dealId).catch((e) => e);
     expect(error).toBeInstanceOf(ErrorDeApp);
-    expect(error).toMatchObject({ status: 422, message: "El programa no tiene configurado su evento round robin de Calendly." });
+    expect(error).toMatchObject({ status: 422, message: expect.stringContaining("Programa › Integraciones") });
   });
 
   it("usa el evento personal del dueño fuera de setteo", async () => {
@@ -91,12 +91,17 @@ describe("eventoParaAgendar", () => {
     });
   });
 
-  it("rechaza un dueño sin evento personal", async () => {
+  // Falla si quien intenta agendar recibe un paso que no puede dar: el evento no se puede elegir sin cuenta, y sin dueño o
+  // fuera del equipo no hay nada que elegir en Mi espacio.
+  it.each([
+    ["sin evento personal", async () => { await db.update(miembrosPrograma).set({ calendlyEventType: null }).where(eq(miembrosPrograma.id, membresiaId)); }, /^A Nico le falta elegir su evento personal .*Mi espacio › Info.*elige el evento personal.*regístrala a mano/],
+    ["sin cuenta vinculada", async () => { await db.update(miembrosPrograma).set({ calendlyEventType: null, calendlyEmail: null }).where(eq(miembrosPrograma.id, membresiaId)); }, /^Nico no tiene su cuenta .*elige la cuenta y luego el evento personal/],
+    ["fuera del equipo", async () => { await db.update(miembrosPrograma).set({ activo: false }).where(eq(miembrosPrograma.id, membresiaId)); }, /^Nico no está en el equipo de P 280.*Programa › Equipo/],
+    ["sin dueño", async () => { await db.update(deals).set({ ownerUserId: null }).where(eq(deals.id, dealId)); }, /^El deal no tiene dueño/],
+  ])("%s dice qué falta y qué hacer", async (_caso, preparar, mensaje) => {
     await db.update(deals).set({ etapa: "agendado" }).where(eq(deals.id, dealId));
-    await db.update(miembrosPrograma).set({ calendlyEventType: null }).where(eq(miembrosPrograma.id, membresiaId));
-    const error = await eventoParaAgendar(db, dealId).catch((e) => e);
-    expect(error).toBeInstanceOf(ErrorDeApp);
-    expect(error).toMatchObject({ status: 422, message: "Nico no tiene su evento de Calendly configurado en este programa. Se elige en Mi espacio > Info > Cuentas de Calendly por programa." });
+    await preparar();
+    await expect(eventoParaAgendar(db, dealId)).rejects.toMatchObject({ status: 422, message: expect.stringMatching(mensaje) });
   });
 });
 
