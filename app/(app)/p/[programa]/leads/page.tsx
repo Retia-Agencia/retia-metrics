@@ -1,9 +1,9 @@
 import { Enlace } from "@/components/enlace";
 import { notFound } from "next/navigation";
 import { LayoutList, Table2 } from "lucide-react";
-import { paginaDeOperacion, programaDeOperacion } from "@/lib/auth/page-guards";
+import { paginaDeFichaDeLead, programaDeFichaDeLeadPorSlug } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, esRolValido } from "@/lib/auth/roles";
+import { esAdministrador, esRolValido, veSoloLoBasicoDelLead } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import {
   CALIDADES_DE_LEAD,
@@ -59,25 +59,27 @@ const CAMPOS = [
  * fechas) y la lista de posibles duplicados con confirmar o separar.
  *
  * Los filtros, la vista y la búsqueda viajan en la URL. `q` es la única excepción de dato
- * personal permitida en un query string (ADR 0116). El alcance es el de Deals (ADR 0048).
+ * personal permitida en un query string (ADR 0116). La abre quien abre la ficha de la persona (`abreFichaDeLead`): el
+ * customer success por su rol, sin los posibles duplicados, que decide quien trabaja el deal.
  */
 export default async function LeadsDelProgramaPage({ params, searchParams }: Props) {
-  const session = await paginaDeOperacion();
+  const session = await paginaDeFichaDeLead();
   const { programa: slug } = await params;
   const rol = await rolDeVista(session);
-  const programa = await programaDeOperacion(session, rol, slug);
+  const programa = await programaDeFichaDeLeadPorSlug(session, rol, slug);
   if (!esRolValido(rol)) notFound();
 
   const q = await searchParams;
   const pagina = Math.max(0, Number.parseInt(uno(q.pagina) ?? "0", 10) || 0);
   const paginaDup = Math.max(0, Number.parseInt(uno(q.pdup) ?? "0", 10) || 0);
   const vista = uno(q.vista) === "tabla" ? "tabla" : "tarjetas";
-  const seccion = uno(q.seccion) === "duplicados" ? "duplicados" : "leads";
+  const basico = veSoloLoBasicoDelLead({ rol, operaComoCloser: session.user.operaComoCloser });
+  const seccion = !basico && uno(q.seccion) === "duplicados" ? "duplicados" : "leads";
   // El closer ve solo los duplicados de SUS deals (186); quien administra, los del programa.
   const administra = esAdministrador(rol);
   const { filtro, filtroDeFecha, total, filas, duplicados, preguntasFormulario, respuestasPorLead } = await cargarDatosDeLeads(db, {
     programId: programa.id, busqueda: q, pagina, paginaDuplicados: paginaDup,
-    duenoUserId: administra ? undefined : session.user.id,
+    duenoUserId: administra ? undefined : session.user.id, ocultarEnlaces: basico,
   });
 
   const paginas = Math.max(1, Math.ceil(total / LEADS_POR_PAGINA));
@@ -209,13 +211,13 @@ export default async function LeadsDelProgramaPage({ params, searchParams }: Pro
                 descripcion: "Todas las personas que llegaron por el formulario o se crearon a mano.",
                 href: urlCon({ seccion: null, pagina: null, pdup: null }),
               },
-              {
+              ...(basico ? [] : [{
                 id: "duplicados",
                 etiqueta: "Posibles duplicados",
                 total: duplicados.total,
                 descripcion: "Personas que podrían ser la misma. Confirma si lo son o sepáralas.",
                 href: urlCon({ seccion: "duplicados", pagina: null, pdup: null }),
-              },
+              }]),
             ],
           }]}
         />

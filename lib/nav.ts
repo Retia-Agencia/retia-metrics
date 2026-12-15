@@ -187,8 +187,8 @@ export function navParaRol(
     ];
   }
 
-  // El customer success (ticket 145) ve Students y su Mi espacio para administrar conexiones.
-  // No ve otras tabs, Recursos ni Ajustes. Con «Opera como closer» (ADR 0149) cae a la rama
+  // El customer success (ticket 145) ve Students, Leads (la lista de las fichas que ya abre) y su Mi espacio
+  // para administrar conexiones. No ve otras tabs, Recursos ni Ajustes. Con «Opera como closer» (ADR 0149) cae a la rama
   // general: las tabs de trabajar leads (Inbox, Leads, Deals, Calls, Recursos) más Students y Mi
   // espacio; sin Hub, Programa ni Ajustes, que piden otras capacidades. Se
   // pregunta por capacidad —`marcaOnboarding` sin administrar ni trabajar leads ni manejar
@@ -196,7 +196,8 @@ export function navParaRol(
   if (marcaOnboarding(rol) && !esAdministrador(rol) && !trabajaLeads(sujeto) && !manejaPauta(rol)) {
     return [
       { href: "/mi-espacio", etiqueta: "Mi espacio", icono: "miespacio", roles: ["customer_success"] },
-      ...(programa?.activo ? [{ href: rutaDePrograma(programa.slug, "students"), etiqueta: "Students", icono: "students", roles: ["customer_success"] } satisfies ItemNav] : []),
+      ...(programa?.activo ? [{ href: rutaDePrograma(programa.slug, "students"), etiqueta: "Students", icono: "students", roles: ["customer_success"] } satisfies ItemNav,
+        { href: rutaDePrograma(programa.slug, "leads"), etiqueta: "Leads", icono: "leads", roles: ["customer_success"] } satisfies ItemNav] : []),
     ];
   }
 
@@ -351,7 +352,7 @@ export function rutaInicial(sujeto: SujetoDeCapacidad, primerPrograma: string | 
   // Por capacidad, nunca por el literal del rol (ADR 0025).
   if (manejaPauta(rol) && !esAdministrador(rol)) return "/mi-espacio";
   // El customer success (ticket 145) aterriza en los Students de su primer programa visible:
-  // es la única pantalla que ve. Por capacidad —`marcaOnboarding` sin administrar, trabajar
+  // es su pantalla de trabajo. Por capacidad —`marcaOnboarding` sin administrar, trabajar
   // leads ni manejar pauta—, nunca por el literal del rol (ADR 0025). Sin un programa visible
   // va a Mi espacio, que para ese rol muestra el mensaje de "pídele a gerencia que te agregue
   // a un programa" (A-04 del customer success): un destino dentro de la app, no el login.

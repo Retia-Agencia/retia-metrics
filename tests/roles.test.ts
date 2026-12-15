@@ -447,9 +447,9 @@ describe("navegacion por rol", () => {
     expect(rutaInicial(sujeto("paid_trafficker"), null)).toBe("/mi-espacio");
   });
 
-  it("customer success ve Students y Mi espacio para sus conexiones, sin otras tabs ni Ajustes", () => {
+  it("customer success ve Students, Leads y Mi espacio, sin otras tabs ni Ajustes", () => {
     const rutas = rutasDe("customer_success");
-    expect(rutas).toEqual(["/mi-espacio", `/p/${SLUG}/students`]);
+    expect(rutas).toEqual(["/mi-espacio", `/p/${SLUG}/students`, `/p/${SLUG}/leads`]);
     expect(rutas).not.toContain("/ajustes");
     expect(rutas).not.toContain(`/p/${SLUG}/recursos`);
     expect(rutas).not.toContain(`/p/${SLUG}/hub`);

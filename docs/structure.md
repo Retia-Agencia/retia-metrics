@@ -464,9 +464,10 @@ Products se retiró con el 134 (el precio es de la cohorte). Personas salió con
 | Inbox | lo suyo + sin dueño de sus programas | todo el programa | · | · | todo |
 | Hub de un programa | · (la ruta responde 404; ticket 224, ADR 0082) | todos | sus programas, menos el trabajo del equipo comercial (`veEquipoComercial`, ADR 0052) | · | todo |
 | Hub "todos los programas" | · (404; ADR 0082, enmienda del 30-oct) | todos | · | · | todo |
-| Leads, Calls | sus programas | todos | · | · | todo |
+| Leads | sus programas | todos | · | sus programas, sin la sección «Posibles duplicados» | todo |
+| Calls | sus programas | todos | · | · | todo |
 | Deals | **solo sus deals** (ADR 0075) | todos | · | · | todo |
-| Students | sus programas | todos | · | solo esta tab, marca el onboarding (145) | todo |
+| Students | sus programas | todos | · | sus programas, marca el onboarding (145) | todo |
 | Campañas | "Mi link" (086) | todo | árbol, embudo, links de orgánico, conexión con Meta | · | todo |
 | Programa | lectura de los suyos | edita | · | · | todo |
 | Recursos | lee y crea en sus programas | edita | · | · | todo |

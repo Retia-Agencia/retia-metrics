@@ -79,7 +79,7 @@ export function esVistaValida(valor: unknown): valor is Vista {
  *   - `gerente` → `gerente`: guarda y proyeccion de gerente.
  *   - `closer` → `closer`: guarda y proyeccion de closer.
  *   - `paid_trafficker` → `paid_trafficker`: Mi espacio con Canales y Ajustes (179).
- *   - `customer_success` → `customer_success`: solo los Students de sus programas (145).
+ *   - `customer_success` → `customer_success`: los Students y los Leads de sus programas (145).
  *   - `media` → `media`: la vista de contenido (ADR 0107).
  *
  * El literal `"developer"` NO se escribe en ningun `requireRole` ni `paginaConRol`

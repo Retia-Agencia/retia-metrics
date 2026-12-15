@@ -120,10 +120,11 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar, typeof salidaDeBu
     "Sin texto lista la base con los demás filtros (por ejemplo, los leads de esta semana sin deal). El texto, cuando viene, requiere al menos dos caracteres y no se guarda en la bitácora. Devuelve 50 filas por página (tamano_de_pagina cambia cuántas) y dice si hay otra página; cada fila incluye el enlace a la ficha.",
   entrada: entradaBuscar,
   salida: salidaDeBuscarLeads,
-  puede: (contexto) => abreOperacionMcp(contexto),
+  // La puerta de la pantalla Leads: quien abre la ficha de la persona, abre la lista.
+  puede: (contexto) => abreFichaDeLead({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    const visible = await programaOperativoMcp(contexto, entrada.programa);
+    const visible = await programaOperativoOVisible(contexto, entrada.programa);
     const hoy = hoyEnBogota();
     const { filtro, filtroDeFecha } = filtrosDeLeads(entrada, entrada.pagina - 1, hoy, await inicioDeDesdeElInicio(contexto.db, visible.id, entrada, hoy));
     const resultado = await leadsDelPrograma(contexto.db, visible.id, { ...filtro, porPagina: entrada.tamano_de_pagina });
@@ -311,7 +312,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
   },
 };
 
-const entradaOpciones = z.object({ programa, de: z.enum(["tablero", "leads", "hechos"]).optional().describe("Familia de filtros. Sin ella, tablero si tu rol tiene tablero_de_deals; si no, hechos.") }).strict();
+const entradaOpciones = z.object({ programa, de: z.enum(["tablero", "leads", "hechos"]).optional().describe("Familia de filtros. Sin ella, tablero si tu rol tiene tablero_de_deals; si no, hechos; si no, leads.") }).strict();
 const salidaOpciones = z.object({ programa: z.object({ nombre: z.string().describe("Nombre legible del programa."), slug: z.string().describe("Identificador opaco del programa.") }).strict().describe("Programa consultado."), de: z.enum(["tablero", "leads", "hechos"]).describe("Familia de filtros consultada."), opciones: z.record(z.string(), z.unknown()).describe("Valores y contratos disponibles para filtrar.") }).strict().describe("Opciones de filtros de un programa.");
 export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof salidaOpciones> = {
   nombre: "opciones_de_filtros",
@@ -319,7 +320,7 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof sa
   descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos; cada familia es de quien tiene su herramienta (tablero_de_deals, buscar_leads), y cada una exige la herramienta de su familia. Con de tablero también da los ids de motivos, plataformas y SKU que piden las acciones (motivo_id, plataforma_id, sku_id), y la cohorte activa con su inicio de clases (no el de ventas: es la fecha límite que sugiere el tablero). No consulta resultados ni modifica datos.",
   entrada: entradaOpciones,
   salida: salidaOpciones,
-  puede: (contexto) => abreOperacionMcp(contexto) || veTableroDelPrograma(contexto.rol),
+  puede: (contexto) => buscarLeadsMcp.puede(contexto) || veTableroDelPrograma(contexto.rol),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     // Cada familia de opciones es la de una herramienta: quien no la tiene no recibe sus filtros.

@@ -11,6 +11,25 @@ function textoDelArbol(nodo: unknown): string {
   return textoDelArbol((nodo as { props?: { children?: unknown } }).props?.children);
 }
 
+/** Busca en el árbol que devuelve la página el primer elemento cuyo tipo se llama así. */
+function buscarElemento(nodo: unknown, nombre: string): { props: Record<string, unknown> } | null {
+  if (Array.isArray(nodo)) {
+    for (const hijo of nodo) {
+      const hallado = buscarElemento(hijo, nombre);
+      if (hallado) return hallado;
+    }
+    return null;
+  }
+  if (typeof nodo !== "object" || nodo === null || !("props" in nodo)) return null;
+  const elemento = nodo as { type?: { name?: string }; props: Record<string, unknown> };
+  if (elemento.type?.name === nombre) return elemento;
+  for (const valor of Object.values(elemento.props)) {
+    const hallado = buscarElemento(valor, nombre);
+    if (hallado) return hallado;
+  }
+  return null;
+}
+
 /**
  * B-10: los route handlers ya tenian cobertura de permisos, pero ninguna PAGINA la
  * tenia, y `paginaConRol` es lo unico que protege las rutas de administracion.
@@ -1509,6 +1528,34 @@ describe("la tab Leads /p/[programa]/leads (ticket 170)", () => {
     expect(leadsDelPrograma).not.toHaveBeenCalled();
   });
 
+  // Falla si la lista vuelve a pedir la operación (customer success rebotaba), si le ofrece decidir duplicados, aun con la URL
+  // forjada, o si le muestra el enlace de la cita que su ficha ya le oculta.
+  it("customer success la abre sin duplicados ni enlaces de citas, y sin membresía es 404", async () => {
+    auth.mockResolvedValue(sesionCustomerSuccess);
+    programaVisiblePorSlug.mockResolvedValue({ id: "p-1", slug: "programa-a", nombre: "Programa A" });
+    const enlace = "https://calendly.com/reunion/invitees/abc";
+    const { respuestasDelUltimoEnvio } = await import("@/lib/queries/leads");
+    const listaPara = async (sesion: unknown) => {
+      auth.mockResolvedValue(sesion);
+      vi.mocked(respuestasDelUltimoEnvio).mockResolvedValueOnce(new Map([["3f8a1c2e-0000-4000-8000-000000000001", { "Tu cita": enlace }]]));
+      const arbol = await abrir();
+      return { lista: JSON.stringify(buscarElemento(arbol, "ListaLeads")?.props), pestanas: JSON.stringify(buscarElemento(arbol, "Pestanas")?.props) };
+    };
+    const gerente = await listaPara(sesionGerente);
+    expect(gerente.lista).toContain(enlace);
+    expect(gerente.pestanas).toContain("Posibles duplicados");
+    const cs = await listaPara(sesionCustomerSuccess);
+    expect(cs.lista).toContain("ana@correo.co");
+    expect(cs.lista).not.toContain(enlace);
+    expect(cs.pestanas).not.toContain("Posibles duplicados");
+    expect(buscarElemento(await abrir({ seccion: "duplicados" }), "ListaLeads")).not.toBeNull();
+
+    programaVisiblePorSlug.mockResolvedValue(null);
+    leadsDelPrograma.mockClear();
+    await expect(abrir()).rejects.toBeInstanceOf(NoEncontrado);
+    expect(leadsDelPrograma).not.toHaveBeenCalled();
+  });
+
   it.each<Record<string, string>>([{}, { vista: "tabla" }, { vista: "inventada" }])("pinta tarjetas o tabla sin romperse (%o)", async (busqueda) => {
     auth.mockResolvedValue(sesionGerente);
     programaVisiblePorSlug.mockResolvedValue({ id: "p-1", slug: "programa-a", nombre: "Programa A" });
@@ -1691,32 +1738,13 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
   const SLUG = "programa-a";
   const BETO = "6f1c2a9e-3b4d-4c5e-8f70-1a2b3c4d5e6f";
 
-  /** Busca en el árbol que devuelve la página el primer elemento cuyo tipo se llama así. */
-  function buscar(nodo: unknown, nombre: string): { props: Record<string, unknown> } | null {
-    if (Array.isArray(nodo)) {
-      for (const hijo of nodo) {
-        const hallado = buscar(hijo, nombre);
-        if (hallado) return hallado;
-      }
-      return null;
-    }
-    if (typeof nodo !== "object" || nodo === null || !("props" in nodo)) return null;
-    const elemento = nodo as { type?: { name?: string }; props: Record<string, unknown> };
-    if (elemento.type?.name === nombre) return elemento;
-    for (const valor of Object.values(elemento.props)) {
-      const hallado = buscar(valor, nombre);
-      if (hallado) return hallado;
-    }
-    return null;
-  }
-
   async function renderizar(busqueda: Record<string, string>) {
     const { default: pagina } = await import(/* @vite-ignore */ RUTA_PROGRAMA) as {
       default: (props: { params: Promise<{ programa: string }>; searchParams: Promise<Record<string, string>> }) => Promise<unknown>;
     };
     const arbol = await pagina({ params: Promise.resolve({ programa: SLUG }), searchParams: Promise.resolve(busqueda) });
     // El cuerpo del Hub llega por streaming (detrás de <Suspense>): aquí se ejecuta como lo haría React.
-    const cuerpo = buscar(arbol, "CuerpoDelHub") as { type: (props: unknown) => Promise<unknown>; props: unknown } | null;
+    const cuerpo = buscarElemento(arbol, "CuerpoDelHub") as { type: (props: unknown) => Promise<unknown>; props: unknown } | null;
     return cuerpo ? [arbol, await cuerpo.type(cuerpo.props)] : arbol;
   }
 
@@ -1743,7 +1771,7 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     detallesDeOperacion.mockResolvedValueOnce({ comparativo: { "u-ana": { cierres: detalleConLista() } }, embudo: {} } as never);
     auth.mockResolvedValue(sesionPaidTrafficker);
     const arbol = await renderizar({ seccion: "comercial" });
-    const seccion = buscar(arbol, "DashboardPrograma");
+    const seccion = buscarElemento(arbol, "DashboardPrograma");
     expect(seccion?.props).toMatchObject({ seccion: "operacion", veEquipo: false });
     const cierres = (seccion?.props.detallesOperacion as ConComparativo).comparativo["u-ana"].cierres;
     expect(cierres.href).toBe("");
@@ -1755,16 +1783,16 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     auth.mockResolvedValue(sesionPaidTrafficker);
     lineasDeComisionPorCloser.mockClear();
     const arbol = await renderizar({ seccion: "dinero" });
-    expect(buscar(arbol, "DashboardPrograma")?.props).toMatchObject({ seccion: "dinero", veEquipo: false });
+    expect(buscarElemento(arbol, "DashboardPrograma")?.props).toMatchObject({ seccion: "dinero", veEquipo: false });
     // Falla si la comisión por línea (527) se lee para pauta: esconder la tarjeta no basta, el dato no sale del servidor.
     expect(lineasDeComisionPorCloser).not.toHaveBeenCalled();
-    expect(buscar(arbol, "ComisionPorCloser")).toBeNull();
+    expect(buscarElemento(arbol, "ComisionPorCloser")).toBeNull();
   });
 
   it.each(["comercial", "dinero"])("al gerente, %s le llega con equipo y con sus listas", async (pestana) => {
     detallesDeOperacion.mockResolvedValueOnce({ comparativo: { "u-ana": { cierres: detalleConLista() } }, embudo: {}, semanas: [], proximas: [] } as never);
     auth.mockResolvedValue(sesionGerente);
-    const seccion = buscar(await renderizar({ seccion: pestana }), "DashboardPrograma");
+    const seccion = buscarElemento(await renderizar({ seccion: pestana }), "DashboardPrograma");
     expect(seccion?.props.veEquipo).toBe(true);
     if (pestana === "comercial") {
       expect((seccion?.props.detallesOperacion as ConComparativo).comparativo["u-ana"].cierres.href).toBe(detalleConLista().href);
@@ -1790,7 +1818,7 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     } as never));
 
     const comercial = await renderizar({ seccion: "comercial", rango: "semana" });
-    const props = buscar(comercial, "DashboardPrograma")?.props;
+    const props = buscarElemento(comercial, "DashboardPrograma")?.props;
     const hrefs = Object.values(props?.detalles as Record<string, { href: string }>).map((detalle) => detalle.href);
     expect(hrefs).not.toHaveLength(0);
     for (const href of hrefs.filter((href) => href.includes("/hub/lista"))) {
@@ -1798,10 +1826,10 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     }
     expect(props?.origen).toBe(origen);
 
-    const dinero = buscar(await renderizar({ seccion: "dinero", rango: "semana" }), "DashboardPrograma");
+    const dinero = buscarElemento(await renderizar({ seccion: "dinero", rango: "semana" }), "DashboardPrograma");
     expect(dinero?.props.origen).toBe(`/p/${SLUG}/hub?seccion=dinero&rango=semana`);
 
-    const seccionPauta = buscar(await renderizar({ seccion: "pauta", rango: "semana" }), "SeccionPauta");
+    const seccionPauta = buscarElemento(await renderizar({ seccion: "pauta", rango: "semana" }), "SeccionPauta");
     expect(seccionPauta?.props.origen).toBe(`/p/${SLUG}/hub?seccion=pauta&rango=semana`);
   });
 
@@ -1835,7 +1863,7 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     const busqueda = { seccion: "objetivos", mes: "2026-10" };
     auth.mockResolvedValue(sesionGerente);
     // El atajo vive en el bloque «¿Vamos a llegar?» que Hoy trae en las secciones 4 y 5 (373).
-    const configurarDe = async () => (buscar(await renderizar(busqueda), "Objetivos")?.props.norte as { props: { children: { props: { configurar: unknown } } } }).props.children.props.configurar;
+    const configurarDe = async () => (buscarElemento(await renderizar(busqueda), "Objetivos")?.props.norte as { props: { children: { props: { configurar: unknown } } } }).props.children.props.configurar;
     const delGerente = await configurarDe() as {
       hrefBase: string;
       origen: string;
@@ -1887,13 +1915,13 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
 });
 
 /**
- * El customer success (ticket 145) ve SOLO los Students de los programas donde tiene
- * membresía, y su única acción es el onboarding. Aquí se prueba por el componente real: entra
+ * El customer success (ticket 145) ve los Students y los Leads de los programas donde tiene
+ * membresía, y en Students su única acción es el onboarding. Aquí se prueba por el componente real: entra
  * a Students y las demás tabs/páginas lo rechazan aunque forje la URL. La reja de verdad del
  * onboarding (quién marca) vive en `lib/deals/estudiante.ts` y se prueba en
  * `tests/estudiante-del-deal.test.ts`.
  */
-describe("el customer success solo entra a Students (ticket 145)", () => {
+describe("el customer success entra a Students y Leads, y a nada más de la operación (ticket 145)", () => {
   const SLUG = "programa-a";
   const PROGRAMA = { id: "p-1", slug: SLUG, nombre: "Programa A" };
 
@@ -1932,7 +1960,7 @@ describe("el customer success solo entra a Students (ticket 145)", () => {
 
   it.each([
     ["Deals", "@/app/(app)/p/[programa]/deals/page"],
-    ["Leads", "@/app/(app)/p/[programa]/leads/page"],
+    ["Calls", "@/app/(app)/p/[programa]/calls/page"],
     ["Inbox", "@/app/(app)/p/[programa]/inbox/page"],
   ])("una tab %s forjada lo redirige fuera (no la ve)", async (_nombre, ruta) => {
     auth.mockResolvedValue(sesionCustomerSuccess);

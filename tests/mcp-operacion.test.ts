@@ -206,6 +206,16 @@ describe("herramientas MCP de operación", () => {
     expect(directo!.ficha.deals.find((deal) => deal.id === dealId)!.llamadas).toEqual(expect.any(Number));
   });
 
+  // Falla si customer success abre la lista Leads en la app y Claude se la niega, o si sus opciones de filtros no son las de Leads.
+  it("customer success lista los leads de su programa y recibe los filtros de Leads", async () => {
+    const ctx = contexto(csId, "customer_success");
+    expect(buscarLeadsMcp.puede(ctx)).toBe(true);
+    const salida = await ejecutarHerramienta(buscarLeadsMcp, ctx, buscarLeadsMcp.entrada.parse({ programa: "operacion-a" }));
+    expect((salida.estructurado.filas as { id_de_la_persona: string }[]).map((fila) => fila.id_de_la_persona)).toContain(leadId);
+    const opciones = await ejecutarHerramienta(opcionesDeFiltrosMcp, ctx, opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a" }));
+    expect(opciones.estructurado.de).toBe("leads");
+  });
+
   it("ficha_de_lead aplica la misma proyección básica de Customer Success", async () => {
     const ctx = contexto(csId, "customer_success");
     const directo = await fichaDeLeadParaActor(db, programaA, leadId, { userId: csId, rol: "customer_success", operaComoCloser: false });
