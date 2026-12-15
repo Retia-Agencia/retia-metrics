@@ -61,7 +61,7 @@ describe("almacén Supabase REST", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const promesa = crearAlmacenSupabase(BASE, CLAVE).leer(RUTA);
     await expect(promesa).rejects.toBeInstanceOf(ErrorDeApp);
-    await expect(promesa).rejects.toMatchObject({ status: 503, message: expect.stringContaining("Pega el link del comprobante") });
+    await expect(promesa).rejects.toMatchObject({ status: 503, message: expect.stringContaining("pega el link en su lugar") });
     await expect(promesa).rejects.not.toThrow(CLAVE);
     expect(log).toHaveBeenCalledWith("[almacen] respondio con estado", 402);
     expect(JSON.stringify(log.mock.calls)).not.toContain(CLAVE);

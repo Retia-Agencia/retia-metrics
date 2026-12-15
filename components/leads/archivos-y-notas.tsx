@@ -6,14 +6,13 @@ import { toast } from "sonner";
 import { agregarArchivoAccion, agregarNotaAccion, pedirSubidaDeAnexoAccion, quitarAnexoAccion } from "@/app/(app)/p/[programa]/leads/acciones";
 import { SubirArchivo } from "@/components/archivos/subir-archivo";
 import { claseTextarea, Vacio } from "@/components/deals/ficha/campos";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fechaHoraEnBogota, num } from "@/lib/format";
 import type { AnexoDelLead } from "@/lib/queries/anexos-del-lead";
 
 /**
- * Lo que el equipo guarda en una persona (ticket 569): notas y archivos (el RUT, por ejemplo), con quién
+ * Lo que el equipo guarda en una persona: notas y archivos (el RUT, por ejemplo), con quién
  * los agregó y cuándo. La lista la ve quien abre la ficha; agregar y quitar es `puedeEscribir`, PROYECCIÓN
  * de la capacidad `escribeEnLaPersona`: la reja de verdad son las acciones del servidor. Tras cada
  * escritura hace `router.refresh()`, que la pantalla que acaba de escribir no recibe sola.
@@ -106,19 +105,20 @@ export function ArchivosYNotas({ leadId, slug, anexos, puedeEscribir }: {
         <ul className="divide-y border-t">
           {anexos.map((anexo) => (
             <li key={anexo.id} className="space-y-1 px-4 py-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="neutro">{anexo.archivoId ? "Archivo" : "Nota"}</Badge>
-                {anexo.archivoId ? (
-                  <a
-                    className="min-w-0 break-all text-marca-texto underline-offset-2 hover:underline"
-                    href={`/p/${slug}/archivos/${anexo.archivoId}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {anexo.nombreArchivo}
-                  </a>
-                ) : null}
-                <span className="ml-auto text-xs text-muted-foreground">
+              {anexo.archivoId ? (
+                <a
+                  className="block w-fit max-w-full break-words text-marca-texto underline-offset-2 hover:underline"
+                  href={`/p/${slug}/archivos/${anexo.archivoId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {anexo.nombreArchivo}
+                </a>
+              ) : (
+                <p className="whitespace-pre-wrap break-words">{anexo.nota}</p>
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <span className="min-w-0 break-words text-xs text-muted-foreground">
                   {anexo.autor} · {fechaHoraEnBogota(anexo.creadoEn)}
                 </span>
                 {puedeEscribir ? (
@@ -134,7 +134,6 @@ export function ArchivosYNotas({ leadId, slug, anexos, puedeEscribir }: {
                   </Button>
                 ) : null}
               </div>
-              {anexo.nota ? <p className="whitespace-pre-wrap break-words">{anexo.nota}</p> : null}
             </li>
           ))}
         </ul>

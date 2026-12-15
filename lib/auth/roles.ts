@@ -374,7 +374,7 @@ export function marcaOnboardingDelPrograma(rol: Rol | undefined | null): boolean
 }
 
 /**
- * Quien puede escribir en una persona (su cédula, sus notas y archivos; ticket 517): quien administra (gerente y developer), quien
+ * Quien puede escribir en una persona (su cédula, sus notas y archivos): quien administra (gerente y developer), quien
  * trabaja un deal del lead (el closer dueño, o quien opera como closer) y quien marca el onboarding de
  * todo el programa (el customer success, aunque además opere como closer, ADR 0149) con membresía activa.
  * Recibe los hechos ya resueltos para seguir puro: `puedeTrabajarDeal` vive en `lib/deals/permiso.ts` y

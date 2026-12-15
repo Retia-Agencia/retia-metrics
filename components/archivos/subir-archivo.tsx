@@ -68,6 +68,7 @@ export function SubirArchivo({
   async function seleccionar(archivos: File[]) {
     if (archivos.length === 0) return;
     let guardados = 0;
+    const fallos: string[] = [];
     try {
       for (const archivo of archivos) {
         try {
@@ -75,10 +76,14 @@ export function SubirArchivo({
           guardados++;
         } catch (error) {
           const motivo = error instanceof Error ? error.message : "No se pudo subir el archivo.";
-          toast.error(varios ? `${archivo.name}: ${motivo}` : motivo);
+          fallos.push(varios ? `${archivo.name}: ${motivo}` : motivo);
         }
       }
       if (guardados > 0) toast.success(textoDeExito(guardados));
+      // Un solo aviso, después del éxito: los avisos se apilan y solo el último queda a la vista.
+      if (fallos.length > 0) {
+        toast.error(<span className="whitespace-pre-line">{fallos.join("\n")}</span>, varios ? { duration: 10000 } : undefined);
+      }
     } finally {
       setEstado("listo");
       if (input.current) input.current.value = "";

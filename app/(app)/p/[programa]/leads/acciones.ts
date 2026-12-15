@@ -102,7 +102,7 @@ export async function separarCorreoAccion(entrada: { contactoId: string }): Prom
 type ResultadoEnLaPersona<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 /**
- * La guarda común de lo que se escribe en una persona (ticket 517 y 569): la misma de la ficha del lead
+ * La guarda común de lo que se escribe en una persona: la misma de la ficha del lead
  * (`requireFichaDeLead`, ADR 0149: quien abre la operación o la ve por su rol). El programa y QUIÉN puede
  * sobre ESTA persona los decide `bloquearLeadParaEscribir` (`programaDeFichaDeLead` y `escribeEnLaPersona`):
  * esconder el control no es seguridad. El actor sale de la sesión, nunca del input.
@@ -122,7 +122,7 @@ async function escribiendoEnLaPersona<T extends object>(
   }
 }
 
-/** Escribe o borra la cédula de una persona (ticket 517). Solo viaja el id de la persona y el texto. */
+/** Escribe o borra la cédula de una persona. Solo viaja el id de la persona y el texto. */
 export async function fijarCedulaAccion(
   entrada: { leadId: string; cedula: string },
 ): Promise<{ ok: true; cedula: string | null } | { ok: false; error: string }> {

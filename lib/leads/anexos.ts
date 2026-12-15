@@ -12,7 +12,7 @@ import { bloquearLeadParaEscribir, type ActorEnLaPersona, type Transaccion } fro
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 
 /**
- * Las notas y los archivos de una persona (ticket 569): cada fila de `lead_anexos` es UNA nota o UN
+ * Las notas y los archivos de una persona: cada fila de `lead_anexos` es UNA nota o UN
  * archivo. Quien puede escribir es quien puede escribir la cédula (`bloquearLeadParaEscribir`). Nada
  * se edita ni se borra: se quita (`anulado_en`) y la fila queda con su autor y su rastro. El actor
  * sale de la sesión, nunca del input.
