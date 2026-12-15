@@ -114,7 +114,33 @@ verlo en una tabla o una gráfica, y el mismo pulso de otro programa al lado.
 
 *Decisión que habilita:* en qué frente poner la atención del equipo esta semana.
 
-### 2. ¿Llegamos a la meta?
+### 2. Las métricas, tal cual
+
+> Dame las métricas de [programa] de este mes, solo los datos
+
+Consulta el «Resumen del Hub» y entrega una tabla por bloque, sin análisis ni recomendaciones: ventas y dinero (ventas,
+vendido, recaudado, por cobrar, entró a caja), citas (citas, realizadas, asistencia, cierre) y pauta (inversión, agendadas,
+costo por agenda, costo por venta, ROAS). Al lado de cada tasa va su cobertura. Cuéntale que puede pedir lo mismo de otro
+mes, de un closer o de una cohorte, y qué significa cualquiera de esas métricas. Si pide varios programas, una tabla por
+programa, sin sumarlos.
+
+*Decisión que habilita:* tener las cifras a la mano para una reunión o un reporte, sin abrir el Hub.
+
+### 3. ¿Llegamos a la meta?
+
+Antes de darle la frase, explícale qué es la meta, porque puede que no la haya usado:
+
+- **Qué es:** cuántos cupos quiere vender gerencia en la cohorte. La fija gerencia en cada SKU que cuenta como cupo, junto
+  con las fechas de inicio y cierre de ventas. La de la cohorte es la suma de sus SKUs.
+- **Para qué sirve:** con la meta y las fechas, el CRM calcula cuántos cupos faltan, cuántos tocan por día hábil, la parte de
+  la meta que le corresponde al mes y si el ritmo actual alcanza.
+- **Qué cuenta:** ventas (deals en Abonado o Completo), no plata recaudada.
+
+Luego muéstrale la meta y las fechas que tiene hoy la cohorte activa y pregúntale: «¿Esta es la meta que ustedes
+quieren?». Que haya un número no significa que gerencia lo haya decidido. Si no hay meta o no es la correcta, se cambia en
+la app (la pantalla del programa, pestaña Ventas, en «SKUs y cohortes») o aquí: prepara el cambio del SKU y muéstrale la vista previa. No
+sigas con el caso hasta que confirme la meta o diga que siga con la actual; en ese caso, aclara que la respuesta depende de
+una meta sin confirmar.
 
 > ¿Vamos a llegar a la meta de la cohorte? ¿Qué tendría que pasar?
 
@@ -125,19 +151,21 @@ una en números.
 
 *Decisión que habilita:* si se mueve la pauta, el equipo o nada, con la brecha ya cuantificada.
 
-### 3. ¿Dónde se pierde la venta?
+### 4. ¿Dónde se pierde la venta?
 
 > ¿Dónde estamos perdiendo ventas este mes? Compárame los closers
 
-Primero la cobertura: cuántas citas del periodo siguen sin resultado marcado, por closer. Si son muchas, ese es el
-hallazgo: las tasas no son confiables hasta que se registren, y la decisión es que se registren. Luego, con lo que
+Primero la cobertura: cuántas citas del periodo ya pasaron y siguen sin resultado marcado, por closer. Si son muchas, ese
+es el hallazgo: no se puede saber dónde se pierde la venta ni comparar closers hasta que se registren, y la decisión es que
+se registren. Los motivos de pérdida solo cubren los deals que alguien cerró como perdidos: di cuántos son frente a las citas
+del periodo antes de sacar una conclusión. Luego, con lo que
 sí está marcado: citas, shows y ventas por closer, y los motivos de pérdida. Distingue si el problema es asistencia
 (no llegan a la llamada) o cierre (llegan y no compran), y di si la atribución es por quien tuvo la cita o por el
 dueño del deal.
 
 *Decisión que habilita:* confirmar citas, acompañar llamadas o exigir el registro, según dónde esté la fuga.
 
-### 4. ¿Qué campaña merece la plata?
+### 5. ¿Qué campaña merece la plata?
 
 > ¿Qué campañas de [programa] están trayendo ventas y cuáles solo gastan?
 
@@ -147,7 +175,7 @@ dilo. Si los nombres de campaña del formulario no coinciden con los de Meta, di
 
 *Decisión que habilita:* qué presupuesto mover, para conversarlo con pauta con la cifra en la mano.
 
-### 5. Plata en la mesa
+### 6. Plata en la mesa
 
 > ¿Cuánta plata tenemos por cobrar y quién debe más?
 
@@ -157,7 +185,7 @@ preparar el acuerdo de pago o la nota de seguimiento de los tres primeros.
 
 *Decisión que habilita:* a quién se llama hoy y quién hace la llamada.
 
-### 6. Audita la comisión
+### 7. Audita la comisión
 
 > Audita la comisión de los closers de [programa] del mes pasado
 
@@ -167,7 +195,7 @@ dilo así: también es un resultado.
 
 *Decisión que habilita:* pagar la comisión con la auditoría hecha, sin revisar venta por venta.
 
-### 7. Lo que no te deja ver claro
+### 8. Lo que no te deja ver claro
 
 > ¿Qué datos están incompletos y no me dejan ver bien el negocio?
 
@@ -178,12 +206,21 @@ que sí puede hacer gerencia (por ejemplo, reasignar los deals sin dueño).
 
 *Decisión que habilita:* qué corregir primero para que las cifras de la próxima semana sean confiables.
 
-### 8. Pon a prueba una intuición
+### 9. Pon a prueba una intuición
 
 > ¿Los leads que agendan el mismo día que se registran compran más que los que agendan después?
 
-Es una pregunta que ninguna cifra del Hub responde: explora los datos. Explica el método en una línea (qué se cruzó,
-con qué fecha), muestra el resultado por grupo y aclara que no es una cifra del Hub. Si no hay diferencia, dilo: eso
+Es una pregunta que ninguna cifra del Hub responde: explora los datos, un programa a la vez. Para cada deal con cita,
+compara el día en que se creó (el del registro) con el día en que se reservó su primera cita, y mira qué parte de cada grupo
+compró. Tres cuidados:
+
+- Usa solo registros desde el 9 de octubre de 2026. El 8 de octubre se cargaron muchas citas de una vez y quedaron con esa
+  fecha de reserva, así que gente que pudo agendar el mismo día aparece como si hubiera agendado después.
+- Deja por fuera los registros del último mes: muchos todavía no han tenido tiempo de comprar.
+- Di cuántas personas y cuántas ventas hay en cada grupo. Con pocas ventas en uno de los dos, no hay conclusión.
+
+Explica el método en una línea, muestra el resultado por grupo y aclara que no es una cifra del Hub, que las ventas sin cita
+registrada quedan por fuera y que una diferencia no prueba que agendar rápido sea la causa. Si no hay diferencia, dilo: eso
 también descarta una decisión.
 
 *Decisión que habilita:* invertir en velocidad de contacto solo si los datos lo justifican.
@@ -198,7 +235,7 @@ vez (programa, periodo, qué comparar). Repite una vez más.
 
 Cierra con:
 
-- **Una chuleta** de nueve frases para guardar, en un solo bloque: las ocho de los casos y la que funcionó mejor en
+- **Una chuleta** de diez frases para guardar, en un solo bloque: las nueve de los casos y la que funcionó mejor en
   su turno.
 - **Tres hábitos:** el pulso del mes cada lunes; antes de leer una tasa, preguntar cuántas citas faltan por marcar;
   pedir «en una gráfica» o «lado a lado con [otro programa]» cuando quiera comparar.
