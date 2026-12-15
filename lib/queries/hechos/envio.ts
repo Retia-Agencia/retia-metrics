@@ -24,7 +24,7 @@ import type {
 import { anclaEnvio, dimensionesDeFecha } from "@/lib/queries/hechos/fechas";
 import { fechaAnclaEnvio } from "@/lib/queries/metricas-filtros";
 
-export type DimensionEnvio = "tipo" | "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "fuente" | "utm_source" | "utm_medium" | "categoria";
+export type DimensionEnvio = "tipo" | "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "fuente" | "utm_source" | "utm_medium" | "utm_content" | "utm_term" | "categoria";
 export type MedidaEnvio = "envios";
 
 /**
@@ -71,6 +71,8 @@ const dimensiones = {
   fuente: submissions.sourceId,
   utm_source: submissions.utmSource,
   utm_medium: submissions.utmMedium,
+  utm_content: submissions.utmContent,
+  utm_term: submissions.utmTerm,
   categoria: categoriaUtmSql(),
 } as const;
 

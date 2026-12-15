@@ -486,7 +486,8 @@ consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──�
 ```
 
 - **Vistas** (`CATALOGO_DE_VISTAS`): `programas`, `envios`, `agendas`, `citas`, `ventas`, `abonos`, `gasto`, `leads`, `deals`. Día de
-  Bogotá, moneda explícita y vigencia aplicada. El catálogo es la única copia del texto que ve el agente:
+  Bogotá, moneda explícita y vigencia aplicada. `agendas` y `ventas` llevan la campaña, el `utm_content` (conjunto) y el `utm_term`
+  (anuncio) del envío de origen, y `envios` su `utm_id` y su `enviado_en`: una columna nueva de vista va al final (CREATE OR REPLACE). El catálogo es la única copia del texto que ve el agente:
   `tests/mcp-lectura-vistas.test.ts` lo compara con las columnas reales, y cada vista con su módulo de `lib/queries/hechos`.
 - **Una vista por tabla** en el esquema `mcp_tablas`, con el nombre de la tabla. La regla de cada una es el campo `lectura` de
   `lib/crm/columnas.ts` y el SQL lo genera `lib/queries/mcp-lectura/tablas.ts`: sin columnas secretas, con el equipo comercial nulo
@@ -497,14 +498,16 @@ consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──�
   developer y de equipo no dependen del programa: el argumento `programa` no las acota. Las vistas de hechos también filtran con ellas: las genera
   `lib/queries/mcp-lectura/vistas-de-hechos.ts` con los mismos filtros que las de tabla.
 - **Columnas por audiencia** (`AUDIENCIA` en `lib/crm/columnas.ts`, exhaustiva por tipo en las tablas compartidas): lo del equipo
-  comercial llega nulo a quien no `veEquipoComercial`, salvo en sus propios deals y citas; lo que solo muestra la ficha del programa,
+  comercial llega nulo a quien no `veEquipoComercial`, salvo en sus propios deals y citas; la audiencia `cartera` (el dueño del deal,
+  el comprobante y la nota del abono) llega además a customer success en sus students, como en Students; lo que solo muestra la ficha del programa,
   a quien no `leePrograma`; la comisión, a quien no tiene las dos (`muestraComision`); la cédula, a quien no abre la ficha del lead
   en ese programa. `change_log` esconde el valor de un campo con la audiencia de su columna en su tabla.
 - **Contacto para pauta (decisión 5 del 561):** paid trafficker lee por SQL el nombre, el correo y el teléfono de los leads de sus
   programas; solo la cédula le llega nula. Es a propósito (cruza audiencias y campañas por contacto) y no se enmascara.
 - **Índice por rol:** `definiciones_de_metricas` sin argumentos lista solo las tablas de las que el rol lee alguna fila
   (`tablasQueLee`, de las mismas ramas que filtran las vistas).
-- **Topes:** 1.000 filas, 5 segundos y 200 KB (lo que la IA lee de una vez). La base corta por bytes antes de que las filas lleguen a Node; la respuesta trae
+- **Topes:** 1.000 filas, 5 segundos y 200 KB (lo que la IA lee de una vez). La base corta por bytes antes de que las filas lleguen a Node, y
+  la herramienta vuelve a medir la respuesta final (nombres de columna en cada fila y el sobre) y quita filas hasta que cabe; la respuesta trae
   `truncado` y `truncado_por` (`filas` o `bytes`). La validación rechaza un paréntesis sin pareja (`sql_parentesis`).
 - **Tabla o columna nueva:** clasificarla en `lib/crm/columnas.ts` (el typecheck lo exige), correr `npm run mcp:tablas`, crear una
   migración con `npx drizzle-kit generate --custom` y pegar la salida. `tests/mcp-lectura-tablas.test.ts` falla si la base no coincide.

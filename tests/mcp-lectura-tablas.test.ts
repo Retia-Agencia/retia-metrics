@@ -447,6 +447,18 @@ describe("paridad con las pantallas", () => {
     expect(await visibles(perfil("cs", "customer_success"), "mcp_tablas.deals", DEALS, "id", "where anulado_en is null")).toEqual(ordenadas(students));
   });
 
+  // Falla si customer success no ve por SQL el dueño de un student ni su comprobante (Students se los muestra), o si los ve
+  // pauta, que no ve al equipo comercial.
+  it("customer success ve el dueño y el comprobante de sus students, como en Students", async () => {
+    const cs = perfil("cs", "customer_success");
+    expect(await leer(cs, `select owner_user_id from mcp_tablas.deals where id = '${id.dX}'`)).toEqual([{ owner_user_id: id.closerX }]);
+    expect(await leer(cs, `select comprobante_archivo_id from mcp_tablas.abonos where id = '${id.aX}'`)).toEqual([{ comprobante_archivo_id: id.arX }]);
+    expect(await leer(cs, `select dueno from mcp_lectura.ventas where id_del_deal = '${id.dX}'`)).toEqual([{ dueno: id.closerX }]);
+    expect(await leer(cs, `select dueno from mcp_lectura.abonos where id_del_abono = '${id.aX}'`)).toEqual([{ dueno: id.closerX }]);
+    const pauta = perfil("paid", "paid_trafficker");
+    expect(await leer(pauta, `select owner_user_id from mcp_tablas.deals where id = '${id.dX}'`)).toEqual([{ owner_user_id: null }]);
+  });
+
   // Falla si un gerente limitado ve por SQL a alguien que Usuarios le esconde (un developer, alguien de otro programa) o al revés.
   it("un gerente con alcance limitado ve a quien le muestra Usuarios", async () => {
     const pantalla = (await listarUsuarios(db, { id: id.gerenteLim, rol: "gerente" })).map((u) => EQUIPO.find((c) => id[c] === u.id)!);

@@ -192,6 +192,16 @@ describe("mis cifras", () => {
     expect(texto(ajeno)).toContain("«closer_user_id» no existe");
   });
 
+  // Falla si mis_cifras nunca compara (la salida prometía una comparación que siempre llegaba nula) o compara sin pedirlo.
+  it("compara con el periodo anterior solo cuando se pide", async () => {
+    const pedir = async (extra: Record<string, string>) => contenido(await post({
+      name: "mis_cifras",
+      arguments: { programa: "acciones-closer", periodo: "custom", desde: "2026-11-02", hasta: "2026-11-06", ...extra },
+    }))!;
+    expect((await pedir({})).comparacion).toBeNull();
+    expect((await pedir({ comparar: "anterior" })).comparacion).toMatchObject({ cifras: { ventas: { unidad: "ventas" } } });
+  });
+
   // Falla si `comision_por_linea` (527) deja pasar al closer: con una entrada válida, el rechazo solo puede venir del rol.
   it("no expone comision_por_linea al closer aunque la pida con una entrada válida", async () => {
     const respuesta = await post({

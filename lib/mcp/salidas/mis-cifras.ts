@@ -19,6 +19,7 @@ const conteo = (unidad: "citas" | "ventas" | "personas") => z.object({
 const tasa = z.object({
   valor: z.number().nullable().describe("Proporción entre 0 y 1; null significa que no se puede calcular."),
   base: z.number().int().describe("Casos con dato que sostienen la razón."),
+  unidad_de_la_base: z.literal("deals").describe("La base cuenta deals con cita ocurrida en el periodo (en el cierre, los que tuvieron show), no citas: por eso no cuadra con citas_agendadas, citas_realizadas ni ventas."),
   faltan: z.number().int().describe("Casos sin el dato necesario."),
   motivo: z.string().nullable().describe("Razón por la que no se puede calcular; null cuando sí se calcula."),
   agendas_pendientes: z.number().int().optional().describe("Citas todavía sin resultado que pueden cambiar la razón."),
@@ -55,5 +56,5 @@ export const salidaDeMisCifras = z.object({
   comparacion: z.object({
     periodo: rango,
     cifras,
-  }).strict().nullable().describe("Cifras del periodo comparado; null cuando no se pidió comparación."),
+  }).strict().nullable().describe("Cifras del mismo tramo del periodo anterior; null cuando no se pidió comparar o no hay días hábiles comparables."),
 }).strict();

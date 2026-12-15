@@ -32,10 +32,10 @@ const envioConsultable = {
   listar: (db: Db, o: Parameters<typeof envio.listar>[1] extends infer T ? Omit<T & object, "universo"> : never) => envio.listar(db, { ...(o as object), universo: UNIVERSO_DE_ENVIO_CONSULTABLE } as Parameters<typeof envio.listar>[1]),
 };
 
-const dimensionesEnvio = listaExacta<DimensionEnvio>()(["tipo", "dia", "semana", "mes", "area", "canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "categoria"] as const);
-const dimensionesAgenda = [...listaExacta<DimensionAgenda>()(["dia", "semana", "mes", "hora", "area", "canal", "cuenta", "utm_source", "utm_medium", "categoria", "tiene_envio", "dueno", "cohorte", "etapa"] as const), ...FILTROS_DE_SKU];
+const dimensionesEnvio = listaExacta<DimensionEnvio>()(["tipo", "dia", "semana", "mes", "area", "canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "utm_content", "utm_term", "categoria"] as const);
+const dimensionesAgenda = [...listaExacta<DimensionAgenda>()(["dia", "semana", "mes", "hora", "area", "canal", "cuenta", "campana", "utm_source", "utm_medium", "utm_content", "utm_term", "categoria", "tiene_envio", "dueno", "cohorte", "etapa"] as const), ...FILTROS_DE_SKU];
 const dimensionesCita = [...listaExacta<DimensionCita>()(["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte", "etapa", "ocurrio", "tipo"] as const), ...FILTROS_DE_SKU];
-const dimensionesVenta = [...listaExacta<DimensionVenta>()(["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
+const dimensionesVenta = [...listaExacta<DimensionVenta>()(["dia", "semana", "mes", "area", "canal", "cuenta", "campana", "utm_content", "utm_term", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
 const dimensionesAbono = [...listaExacta<DimensionAbono>()(["dia", "semana", "mes", "moneda", "plataforma", "registrado_por", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
 const dimensionesGasto = listaExacta<DimensionGasto>()(["dia", "semana", "mes", "moneda", "objeto_de_pauta", "cuenta_meta"] as const);
 
@@ -118,7 +118,7 @@ type DimensionConsultable = typeof definiciones[keyof typeof definiciones]["dime
  * Las dimensiones cuyos valores salen de los datos (no de un enum del código): un valor pedido se busca entre los que
  * existen, porque uno mal escrito filtraría a cero sin aviso. Dueño, cohorte y SKU tienen su propio resolvedor.
  */
-export const DIMENSIONES_DE_VALOR_ABIERTO = ["canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "categoria", "plataforma", "objeto_de_pauta", "cuenta_meta"] as const satisfies readonly DimensionConsultable[];
+export const DIMENSIONES_DE_VALOR_ABIERTO = ["canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "utm_content", "utm_term", "categoria", "plataforma", "objeto_de_pauta", "cuenta_meta"] as const satisfies readonly DimensionConsultable[];
 
 /** Dimensiones que describen el trabajo individual del equipo comercial. */
 export const DIMENSIONES_DEL_EQUIPO_COMERCIAL = ["dueno", "registrado_por"] as const satisfies readonly DimensionConsultable[];

@@ -25,7 +25,7 @@ import { alias } from "drizzle-orm/pg-core";
 /** El ciclo al que se abre cada fila al agrupar por cohorte (525 fase 1, `agrupacionPorCiclo`). */
 const cicloDelHecho = alias(cohorts, "ciclo_de_la_venta");
 
-export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte";
+export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "utm_content" | "utm_term" | "dueno" | "cohorte";
 export type MedidaVenta = "ventas";
 
 /**
@@ -45,6 +45,9 @@ function fuente(db: Db, rango: { desde: string; hasta: string }) {
       submissions.utmMedium,
       deals.programId,
     ),
+    campana: submissions.utmCampaign,
+    utm_content: submissions.utmContent,
+    utm_term: submissions.utmTerm,
     dueno: deals.ownerUserId,
     cohorte: deals.cohortId,
   } as const;

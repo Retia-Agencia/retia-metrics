@@ -203,6 +203,19 @@ describe("la vista aplica las reglas de negocio (la paridad con lib/queries la p
     expect(dia(filas.find((f) => f.id_del_envio === ids.s5)!.dia)).toBe("2026-11-09");
   });
 
+  // Falla si envios pierde el utm_id (el anuncio que se cruza con gasto) o la hora del envío, o si agendas y ventas no dicen
+  // de qué campaña, conjunto y anuncio vino el lead: sin ellas una venta no se ata a su anuncio por SQL.
+  it("envios, agendas y ventas llevan el anuncio de origen", async () => {
+    const [envio] = await leer(`select utm_id, enviado_en from mcp_lectura.envios where id_del_envio = '${ids.s4}'`);
+    expect(envio.utm_id).toBe("999");
+    expect(new Date(envio.enviado_en as string).toISOString()).toBe("2026-11-09T15:00:00.000Z");
+    await db.update(submissions).set({ utmCampaign: "Campaña X", utmContent: "Conjunto X", utmTerm: "Anuncio X" }).where(sql`id = ${ids.s1}`);
+    const origen = { campana: "Campaña X", utm_content: "Conjunto X", utm_term: "Anuncio X" };
+    expect(await leer(`select campana, utm_content, utm_term from mcp_lectura.ventas where id_del_deal = '${ids.d1}'`)).toEqual([origen]);
+    expect(await leer(`select campana, utm_content, utm_term from mcp_lectura.agendas where id_de_la_llamada = '${ids.c1}'`)).toEqual([origen]);
+    await db.update(submissions).set({ utmCampaign: null, utmContent: null, utmTerm: null }).where(sql`id = ${ids.s1}`);
+  });
+
   it("envios: dos envíos de un mismo correo cuentan una sola persona", async () => {
     const filas = await leer("select correo, count(*) as envios, count(*) filter (where es_primer_envio_del_correo) as personas from mcp_lectura.envios group by correo order by correo");
     expect(filas.find((f) => f.correo === "ana@retia.test")).toMatchObject({ envios: 2, personas: 1 });
@@ -409,6 +422,18 @@ describe("consultar_datos (herramienta)", () => {
     expect(chica).toMatchObject({ filas: [{ chica: "x" }], truncado: false, truncadoPor: null });
     const vacia = await pedir("select 1 as n where false");
     expect(vacia).toMatchObject({ filas: [], truncado: false, truncadoPor: null });
+  });
+
+  // Falla si la respuesta que recibe el cliente (nombres de columna repetidos en cada fila más el sobre) pasa del tope que lee.
+  it("el tope de bytes se mide sobre la respuesta final, no solo sobre el texto de las filas", async () => {
+    const columna = "una_columna_con_un_nombre_largo_que_se_repite_en_cada_fila";
+    const pedido = consultarDatosMcp.entrada.parse({ sql: `select g as ${columna}, repeat('x', 140) as ${columna}_relleno from generate_series(1, 1000) g order by g`, limite: 1000 });
+    const { texto, estructurado } = await ejecutarHerramienta(consultarDatosMcp, contexto(gerenteId, "gerente"), pedido);
+    const filas = estructurado.filas as unknown[];
+    expect(filas.length).toBeGreaterThan(0);
+    expect(filas.length).toBeLessThan(1000);
+    expect(estructurado).toMatchObject({ truncado: true, truncado_por: "bytes" });
+    expect(Buffer.byteLength(JSON.stringify({ content: [{ type: "text", text: texto }], structuredContent: estructurado }), "utf8")).toBeLessThanOrEqual(BYTES_MAXIMOS);
   });
 
   it.each([

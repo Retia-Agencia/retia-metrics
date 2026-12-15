@@ -15,7 +15,7 @@ import { cohorteActiva } from "@/lib/queries/cohortes";
 import { buscarEnPrograma } from "@/lib/queries/busqueda-global";
 import { consultarHechosMcp } from "./hechos";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
-import { duenosPosiblesDelPrograma, nombresDeUsuariosYCohortes, resolverCatalogo, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { DIMENSIONES_POR_ID, duenosPosiblesDelPrograma, nombresDeUsuariosYCohortes, opcionesDeDimensionesPorId, resolverCatalogo, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
 import { COLUMNAS_DE_VISTA, ETAPAS, type EtapaDeal } from "@/lib/deals/etapas";
 import { MOTIVOS_DE_ATENCION } from "@/lib/queries/inbox";
@@ -350,6 +350,8 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof sa
         cohortes: tablero.ciclos,
         nombres_del_sku: opcionesSku.nombres,
         skus: opcionesSku.skus.map(({ id, codigo }) => ({ id, codigo })),
+        // Fuente, plataforma, objeto de pauta y cuenta de Meta: id y nombre, para quien agrupa o filtra hechos (consultar_hechos).
+        ...(veTableroDelPrograma(contexto.rol) ? { valores_por_id: await opcionesDeDimensionesPorId(contexto.db, visible.id, DIMENSIONES_POR_ID) } : {}),
       };
     }
     return { texto: `Opciones de ${de} para ${visible.nombre}.`, estructurado: { programa: { nombre: visible.nombre, slug: visible.slug }, de, opciones } };

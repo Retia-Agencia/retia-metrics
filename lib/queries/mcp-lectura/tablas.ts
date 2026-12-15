@@ -119,6 +119,9 @@ export interface DealDeLaFila {
   etapa: string;
 }
 
+/** La fila es de un student: la misma condición que abre la cartera de Students (`puertasDeDeal`). */
+export const dealDeStudent = (d: DealDeLaFila) => `${d.vigente} AND ${d.etapa} IN (${lista(ETAPAS_VENDIDAS)})`;
+
 /**
  * Las filas de un deal que ve la persona: todos si `alcanceDeDealsDeRol` es «todos»; los propios y los sin dueño
  * (`dealVisiblePara`); con `tablero`, los del tablero del programa; con `estudiantes`, los students de `estudiantesDe`.
@@ -134,7 +137,7 @@ function puertasDeDeal(d: DealDeLaFila, o: { tablero: boolean; estudiantes: bool
     { capacidad: "deals_todos" },
     ...(o.tablero ? [{ capacidad: "tablero" } as const] : []),
     { capacidad: "deals_propios", y: `(${d.dueno} = al.persona OR ${d.dueno} IS NULL)` },
-    ...(o.estudiantes ? [{ capacidad: "estudiantes", y: `${d.vigente} AND ${d.etapa} IN (${lista(ETAPAS_VENDIDAS)})` } as const] : []),
+    ...(o.estudiantes ? [{ capacidad: "estudiantes", y: dealDeStudent(d) } as const] : []),
   ];
 }
 
@@ -206,6 +209,8 @@ interface Rama {
   lectores: Lectores;
   /** Verdadero si la fila es de quien lee (su deal, su cita): ahí ve lo del equipo aunque no vea al equipo comercial. */
   propia: string | null;
+  /** Verdadero si la fila es de un student (`estudiantesDe`): ahí customer success ve lo de `cartera`. Nulo si la lectura no abre Students. */
+  estudiante?: string | null;
 }
 
 const soloCon = (capacidad: CapacidadDeLectura) => ({ filtro: `al.${capacidad}`, lectores: [capacidad] });
@@ -219,6 +224,7 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
       const conCartera = tabla.lectura === "deal";
       const deal: DealDeLaFila = esDeals ? { dueno: "t.owner_user_id", vigente: "t.anulado_en IS NULL", etapa: "t.etapa::text" } : DEAL_DE_TABLA;
       return {
+        estudiante: conCartera ? dealDeStudent(deal) : null,
         joins: esDeals ? [] : ["JOIN public.deals d ON d.id = t.deal_id"],
         programa: esDeals ? "t.program_id" : "d.program_id",
         nulable: false,
@@ -310,12 +316,17 @@ function columnasVisibles(tabla: Tabla) {
 /**
  * Cuándo ve una columna quien lee su fila, según su audiencia (`lib/crm/columnas.ts`). `propia` es la condición de que la
  * fila sea suya: ahí ve lo del equipo comercial aunque no lo vea en general (su deal, su cita, lo que él escribió).
+ * `estudiante` es la de que la fila sea de un student: ahí customer success ve lo de `cartera`, como en Students.
  */
-export function condicionDeAudiencia(audiencia: Exclude<Audiencia, "todos">, propia: string | null): string {
+export function condicionDeAudiencia(audiencia: Exclude<Audiencia, "todos">, propia: string | null, estudiante: string | null = null): string {
   const al = (capacidad: CapacidadDeLectura) => `al.${capacidad}`;
   switch (audiencia) {
     case "equipo":
       return propia ? `(${al("ve_equipo")} OR ${propia})` : al("ve_equipo");
+    case "cartera": {
+      const equipo = condicionDeAudiencia("equipo", propia);
+      return estudiante ? `(${equipo} OR (${al("estudiantes")} AND ${estudiante}))` : equipo;
+    }
     case "programa":
       return al("lee_programa");
     case "comision":
@@ -351,7 +362,8 @@ function valorDeLaBitacora(registrada: Tabla, columna: string, propia: string | 
   return `CASE ${casos.join(" ")} ELSE t."${columna}" END AS "${columna}"`;
 }
 
-function columnasDeLaVista(tabla: Tabla, propia: string | null, registrada?: Tabla): string {
+function columnasDeLaVista(tabla: Tabla, propia: string | null, fila: { registrada?: Tabla; estudiante?: string | null } = {}): string {
+  const { registrada, estudiante = null } = fila;
   if (COMPARTIDAS.has(tabla.lectura)) {
     const sinDeclarar = [...llavesAUsuarios(tabla.nombre)].filter((llave) =>
       tabla.columnas.find((columna) => columna.nombre === llave)?.audiencia === "todos");
@@ -362,7 +374,7 @@ function columnasDeLaVista(tabla: Tabla, propia: string | null, registrada?: Tab
     const audiencia = audienciaDe(tabla, columna);
     return audiencia === "todos"
       ? `t."${columna.nombre}"`
-      : `CASE WHEN ${condicionDeAudiencia(audiencia, propia)} THEN t."${columna.nombre}" END AS "${columna.nombre}"`;
+      : `CASE WHEN ${condicionDeAudiencia(audiencia, propia, estudiante)} THEN t."${columna.nombre}" END AS "${columna.nombre}"`;
   }).join(", ");
 }
 
@@ -382,7 +394,7 @@ function cuerpoDeLaBitacora(tabla: Tabla): string[] {
     { tabla: "deals", joins: ["JOIN public.deals d ON d.id = t.registro_id"] },
     ...conDeal.map((nombre) => ({ tabla: nombre, joins: [`JOIN public.${nombre} x ON x.id = t.registro_id`, "JOIN public.deals d ON d.id = x.deal_id"] })),
   ].map((rama) => [
-    `SELECT ${columnasDeLaVista(tabla, propia, registrada(rama.tabla))}`,
+    `SELECT ${columnasDeLaVista(tabla, propia, { registrada: registrada(rama.tabla) })}`,
     "FROM public.change_log t",
     ...rama.joins,
     cruceConElAlcance("d.program_id", false),
@@ -407,13 +419,13 @@ function vistaDe(tabla: Tabla & { lectura: Lectura }, esquemaDestino: string): s
   const cuerpo = tabla.lectura === "change_log"
     ? cuerpoDeLaBitacora(tabla)
     : (() => {
-      const { joins, programa, nulable, filtro, propia } = armar(tabla);
+      const { joins, programa, nulable, filtro, propia, estudiante } = armar(tabla);
       // Una fila sin programa la lee todo el alcance (cae en la fila ancla): solo un catálogo o contenido sin programa lo es.
       if (nulable && !SIN_PROGRAMA_A_LA_VISTA.has(tabla.lectura)) {
         throw new Error(`${tabla.nombre}: su camino al programa puede ser nulo y la lectura ${tabla.lectura} no admite filas sin programa.`);
       }
       return [
-        `SELECT ${columnasDeLaVista(tabla, propia)}`,
+        `SELECT ${columnasDeLaVista(tabla, propia, { estudiante })}`,
         `FROM public.${tabla.nombre} t`,
         ...joins,
         cruceConElAlcance(programa, nulable),
@@ -467,6 +479,7 @@ const LECTURA_EN_PALABRAS: Record<Lectura, string> = {
 
 const AUDIENCIA_EN_PALABRAS: Record<Exclude<Audiencia, "todos">, string> = {
   equipo: "Nula si no ves al equipo comercial, salvo en tus propios deals y citas.",
+  cartera: "Nula si no ves al equipo comercial, salvo en tus propios deals y, en Customer Success, en los students.",
   programa: "Nula si no lees la ficha del programa.",
   comision: "Nula si no ves al equipo comercial en la ficha del programa.",
   ficha: "Nula si no abres la ficha del lead en ese programa.",

@@ -36,6 +36,9 @@ export const definicionAgendas = crm.view("agendas", {
   etapa: text("etapa"),
   resultado: text("resultado").notNull(),
   creadaEn: timestamp("creada_en", { withTimezone: true, mode: "date" }).notNull(),
+  campana: text("campana"),
+  utmContent: text("utm_content"),
+  utmTerm: text("utm_term"),
 }).existing();
 
 export const definicionCitas = crm.view("citas", {
