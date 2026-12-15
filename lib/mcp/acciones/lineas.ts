@@ -7,13 +7,13 @@ import {
   dealEditableParaLineas as dealEditable,
   estadoDeLineasParaAccion as estadoDeLineas,
   huellaDeAccionLineas as huellaDeLineas,
-  abonosVigentesParaAccion,
   lineaEsSinClasificarParaAccion,
   preciosDeListaParaAccion,
 } from "@/lib/deals/lineas-para-accion";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import type { Db } from "@/lib/db/tipos";
 import { ensayar } from "./ensayo";
+import { saldosDeLineas } from "@/lib/queries/saldo";
 import { dineroEnUsd, entreComillas, fraseDeAbonos, unir } from "./resumen";
 import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
 import { sinCreados, type CreadoMcp } from "./creados";
@@ -72,13 +72,13 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
     puede: (contexto) => abreOperacionMcp(contexto),
     objetivos: definicion.objetivos,
     async revisar(db, actor, objetivo) {
-      const [deal, antes, dineroAntes, catalogos, precios, abonosDeLinea, desdeSinClasificar] = await Promise.all([
+      const [deal, antes, dineroAntes, catalogos, precios, saldosDelDeal, desdeSinClasificar] = await Promise.all([
         estadoParaAccionDeal(db, objetivo.id),
         estadoDeLineas(db, objetivo.id),
         dineroDelDeal(db, objetivo.id),
         nombresDeCatalogosParaAccion(db, objetivo.id, { skus: [objetivo.skuId as string | undefined], lineas: [objetivo.lineaId as string | undefined] }),
         preciosDeListaParaAccion(db, objetivo.id, [objetivo.skuId as string | undefined].filter((id): id is string => !!id)),
-        objetivo.lineaId ? abonosVigentesParaAccion(db, { dealId: objetivo.id, lineaId: objetivo.lineaId as string }) : { cantidad: 0, porMoneda: [] },
+        saldosDeLineas(db, [objetivo.id]),
         objetivo.lineaId ? lineaEsSinClasificarParaAccion(db, objetivo.id, objetivo.lineaId as string) : false,
       ]);
       const lineaDeAntes = (id: unknown) => antes?.lineas.find((linea) => linea.id === id);
@@ -106,7 +106,7 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
               if (!desdeSinClasificar) return undefined;
               return dinero(antes?.lineas.find((linea) => linea.sku === codigo && linea.id !== objetivo.lineaId)?.valor_vendido_usd);
             },
-            abonosDeLinea: fraseDeAbonos(abonosDeLinea),
+            abonosDeLinea: fraseDeAbonos([...saldosDelDeal.values()].filter((linea) => linea.lineaId === objetivo.lineaId)),
           }),
           ...(definicion.aviso ? { aviso: definicion.aviso } : {}),
         },

@@ -411,6 +411,14 @@ describe("textos de las vistas previas de SKUs y líneas (ticket 559)", () => {
     expect(fila.detalle.aviso).toContain("1 línea de un deal lo lleva");
   });
 
+  // Falla si desactivar_sku cuenta las líneas de un deal anulado.
+  it("desactivar_sku no cuenta las líneas de deals anulados", async () => {
+    const { dealId } = await dealConLineaPagada();
+    await db.update(deals).set({ anuladoEn: new Date(), anuladoPor: closerId }).where(eq(deals.id, dealId));
+    const fila = (await filaDePrevia("desactivar_sku", { sku_id: skuBaseId })) as unknown as { detalle: { aviso?: string } };
+    expect(fila.detalle.aviso ?? "").not.toContain("línea");
+  });
+
   // Falla si quitar_linea con abonos vuelve a resumir «que no tiene abonos» al rechazarla.
   it("quitar_linea con abonos no afirma que no tiene abonos", async () => {
     const { dealId, linea } = await dealConLineaPagada();

@@ -100,9 +100,12 @@ export function montosSinMoneda(revision: { antes: Record<string, unknown> | nul
   return [...sinMoneda];
 }
 
-/** «2 abonos por USD 300,00» (una suma por moneda si hay varias); null si no hay abonos vigentes. */
-export function fraseDeAbonos(abonos: { cantidad: number; porMoneda: { moneda: string; total: number }[] }): string | null {
-  if (!abonos.cantidad) return null;
-  const suma = abonos.porMoneda.map(({ moneda, total }) => monto(total, moneda)).join(" + ");
-  return `${abonos.cantidad} ${abonos.cantidad === 1 ? "abono" : "abonos"} por ${suma}`;
+/** «2 abonos por USD 300,00» a partir del saldo de las líneas (`saldosDeLineas`, la definición única de abonos vigentes); null si no hay. */
+export function fraseDeAbonos(lineas: readonly { abonado: number; abonosVigentes: number; sinSaldoPorque: string | null }[]): string | null {
+  const cantidad = lineas.reduce((total, linea) => total + linea.abonosVigentes, 0);
+  if (!cantidad) return null;
+  const nombre = `${cantidad} ${cantidad === 1 ? "abono" : "abonos"}`;
+  // Un abono en otra moneda no se suma con USD: se dice, no se convierte.
+  if (lineas.some((linea) => linea.sinSaldoPorque === "moneda_distinta")) return `${nombre} (alguno en otra moneda: sin suma)`;
+  return `${nombre} por ${monto(lineas.reduce((total, linea) => total + linea.abonado, 0), "USD")}`;
 }

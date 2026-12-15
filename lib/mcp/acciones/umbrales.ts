@@ -110,7 +110,7 @@ export const guardarUmbralMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<t
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as ObjetivoUmbral),
   creados: sinCreados,
   seDeshace: false,
-  comoRevertir: "Se vuelve a guardar el umbral con los valores anteriores (la vista previa los muestra en «antes»).",
+  comoRevertir: "Se vuelve a guardar el umbral con los valores anteriores (la vista previa los muestra en «antes»). Si era nuevo («antes» vacío), se apaga guardándolo de nuevo con activo en falso.",
   llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,

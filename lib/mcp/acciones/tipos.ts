@@ -107,9 +107,9 @@ export const SIN_LOTE_POR_PROGRAMA: LoteDeAccionMcp = {
   no: "Cambia o crea algo del programa: va de a una vez por llamada.",
 };
 
-/** Los valores de un catálogo o los recursos: cada cambio se pide y se confirma por separado para que su efecto sobre lo ya registrado se lea una vez. */
+/** Los valores de un catálogo o los recursos: cada cambio se pide y se confirma por separado. */
 export const SIN_LOTE_POR_VALOR: LoteDeAccionMcp = {
-  no: "Cada valor se cambia de a uno por llamada: así la vista previa dice a cuántos registros alcanza ese cambio antes de confirmarlo.",
+  no: "Cada valor o recurso se cambia de a uno por llamada, para que cada cambio se confirme por separado.",
 };
 
 /** `R` es lo que devuelve `aplicar`: `creados` lo lee tipado, sin casts. */

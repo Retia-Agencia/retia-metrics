@@ -499,6 +499,15 @@ describe("acciones MCP ola 2", () => {
     expect(fila.razon).toContain("fallida");
   });
 
+  // Falla si pegar Grain sobre una llamada no_show no avisa que la deja como realizada y reemplaza ese resultado.
+  it("pegar_grain avisa cuando la llamada figura como no show", async () => {
+    const dealId = await nuevoDeal();
+    const callId = await nuevaLlamada(dealId, "no_show");
+    const previa = await preparar("pegar_grain", { deal_id: dealId, llamada_id: callId, link_grain: "https://grain.com/share/noshow" });
+    const [fila] = previa.filas as { detalle: { aviso: string } }[];
+    expect(fila.detalle.aviso).toContain("la deja como realizada (show) y reemplaza ese resultado");
+  });
+
   // Falla si una anulación hecha por el asistente no devuelve su evento, o si deshacer ese evento no recupera el registro.
   it.each(["anular_deal", "anular_abono", "anular_llamada"] as const)("%s guarda motivo y origen mcp, y el evento que devuelve la deshace", async (accion) => {
     const dealId = await nuevoDeal();

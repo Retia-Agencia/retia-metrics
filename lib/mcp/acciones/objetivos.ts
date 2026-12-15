@@ -155,7 +155,7 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
   // Solo lo que se crea: editar uno existente no abre fila (el objetivo se vuelve a pedir por cohorte, métrica y área).
   creados: (hecho): CreadoMcp[] => (hecho.creado ? [{ tipo: "objetivo", id: hecho.objetivo.id }] : []),
   seDeshace: false,
-  comoRevertir: "Se vuelve a guardar el objetivo con el valor anterior (la vista previa lo muestra en «antes»).",
+  comoRevertir: "Se vuelve a guardar el objetivo con el valor anterior (la vista previa lo muestra en «antes»). Si no existía («antes» vacío), se quita con quitar_objetivo.",
   llaveDeRepetido: llaveDelObjetivo("el objetivo"),
   lote: EN_LOTE,
   efectoExterno: false,

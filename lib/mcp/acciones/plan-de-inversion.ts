@@ -116,7 +116,7 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
   // El tramo se vuelve a pedir por cuenta y día, no por id: ninguna otra acción ni lectura recibe el suyo.
   creados: sinCreados,
   seDeshace: false,
-  comoRevertir: "Se vuelve a guardar el tramo con las fechas y el monto anteriores (la vista previa los muestra en «antes»).",
+  comoRevertir: "Se vuelve a guardar el tramo con las fechas y el monto anteriores (la vista previa los muestra en «antes»). Si era nuevo («antes» vacío), se quita con desactivar_tramo_de_plan.",
   llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,

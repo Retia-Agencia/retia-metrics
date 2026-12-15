@@ -11,7 +11,7 @@ import { resolverTransicion } from "@/lib/deals/mover-etapa";
 import { fecha, monto } from "@/lib/format";
 import { sinCreados } from "./creados";
 import { ensayar } from "./ensayo";
-import { abonosVigentesParaAccion } from "@/lib/deals/lineas-para-accion";
+import { saldosDeLineas } from "@/lib/queries/saldo";
 import { cambioDeEtapa, entreComillas, fraseDeAbonos, reclamaElDeal, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -116,7 +116,7 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
     const destino = revision.destinoRetro ?? mov.a;
     const { datos, motivo_libre: libre } = mov;
     // Perder un deal con dinero cobrado: el dinero sigue en caja y el deal cuenta en «Cierre perdido con pagos».
-    const cobrado = destino === "cierre_perdido" && antes?.etapa !== "cierre_perdido" ? fraseDeAbonos(await abonosVigentesParaAccion(db, { dealId: objetivo.id })) : null;
+    const cobrado = destino === "cierre_perdido" && antes?.etapa !== "cierre_perdido" ? fraseDeAbonos([...(await saldosDeLineas(db, [objetivo.id])).values()]) : null;
     const sinVuelta = prueba.ok && !mov.correccion && antes && !puedeVolverALaEtapa(destino, antes.etapa) ? antes.etapa : null;
     return {
       antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente } : null,
