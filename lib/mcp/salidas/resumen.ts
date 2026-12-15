@@ -156,7 +156,7 @@ export const salidaDeResumen = z.object({
       objetivo_agenda_a_venta: numeroNulo("Objetivo agenda a venta declarado; cuando existe, manda sobre las tasas medidas"),
       show: numeroNulo("% de show medido que usa la proyección"),
       cierre: numeroNulo("% de cierre medido que usa la proyección"),
-      agendas_por_registro: numeroNulo("Agendas por cada lead que entró en la ventana del ritmo"),
+      agendas_por_registro: numeroNulo("Agendadas por cada lead que entró en la ventana del ritmo"),
     }).strict().describe("Supuestos de leads_que_hacen_falta: ventas requeridas ÷ conversión = agendas requeridas, ÷ agendas por registro = leads. No es el objetivo de leads del programa (cifras_derivadas.leads.objetivo_por_dia), que es una meta declarada."),
     dias_del_ritmo: z.object({
       valor: z.number().int().describe("Días hábiles escogidos para medir el ritmo."),

@@ -234,7 +234,8 @@ describe("siguientes_pasos de consultar_metrica", () => {
     const pasos = salida.estructurado.siguientes_pasos as Array<{ clave: string; herramienta: string | null; argumentos: Record<string, unknown>; enlace: string | null }>;
     expect(pasos.map((paso) => paso.clave)).toEqual(["comparar_periodo_anterior", "desglosar_por_origen", "abrir_en_el_hub"]);
     const comparar = pasos[0];
-    expect(comparar.argumentos).toMatchObject({ metrica: "cierres", desde: "2026-10-02", hasta: "2026-10-31", periodo: "custom" });
+    // Falla si comparar noviembre completo propone octubre sin su día 1 (557, H-MET-16).
+    expect(comparar.argumentos).toMatchObject({ metrica: "cierres", desde: "2026-10-01", hasta: "2026-10-31", periodo: "custom" });
     expect(consultarMetricaMcp.entrada.safeParse(comparar.argumentos).success).toBe(true);
     const desglose = pasos[1];
     expect(consultarHechosMcp.entrada.safeParse(desglose.argumentos).success).toBe(true);
