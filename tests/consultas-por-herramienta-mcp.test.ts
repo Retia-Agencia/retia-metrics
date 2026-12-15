@@ -34,6 +34,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { reclamarTodosPorSettearMcp } from "@/lib/mcp/acciones/reclamar-todos-por-settear";
 
 const HOY = "2026-11-15";
 
@@ -149,6 +150,11 @@ const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; en
   resumen_del_hub: { herramienta: "resumen_del_hub", tope: 79, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
   // Desde marzo: 37 semanas de pauta semanal en una lectura, no una por semana.
   "resumen_del_hub desde marzo": { herramienta: "resumen_del_hub", tope: 83, entrada: ({ slug }) => ({ programa: slug, periodo: "custom", desde: "2026-03-01", hasta: HOY }) },
+  // Falla si los filtros de la barra del Hub (cohorte, SKU, closer) vuelven a abrir lecturas por cada uno (H-MET-26: 100 consultas).
+  "resumen_del_hub con cohorte, SKU y closer": {
+    herramienta: "resumen_del_hub", tope: 79,
+    entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes", cohorte: "H-1", nombre_del_sku: "Programa virtual", closer: "Closer 1" }),
+  },
   "resumen_del_hub como closer": { herramienta: "resumen_del_hub", tope: 78, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
   students: { herramienta: "students", tope: 13, entrada: ({ slug }) => ({ programa: slug }) },
   cartera_vencida: { herramienta: "cartera_vencida", tope: 9, entrada: ({ slug }) => ({ programa: slug }) },
@@ -162,6 +168,8 @@ const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; en
   "tablero_de_deals página 1 de una tarjeta": { herramienta: "tablero_de_deals", tope: 23, entrada: ({ slug }) => ({ programa: slug, tamano_de_pagina: 1 }) },
   // Falla si una página después de la primera vuelve a leer todos los deals del tablero o sus montos (H-OPE-8).
   "tablero_de_deals página 2": { herramienta: "tablero_de_deals", tope: 23, entrada: ({ slug }) => ({ programa: slug, tamano_de_pagina: 1, pagina: 2 }) },
+  // Medida del 550 punto 10: lo que cuesta hoy, para que una vuelta nueva por canal o anuncio falle.
+  origen_del_programa: { herramienta: "origen_del_programa", tope: 15, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
   mis_cifras: { herramienta: "mis_cifras", tope: 41, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
 };
 
@@ -194,5 +202,33 @@ describe("consultas por herramienta del MCP", () => {
     const { tope } = PEDIDOS[nombre]!;
     expect(con4.consultas, `pasa su tope de ${tope}`).toBeLessThanOrEqual(tope);
     expect(con4.consultas, `tope holgado: baja el tope de ${nombre} a ${con4.consultas}`).toBe(tope);
+  });
+});
+
+/**
+ * 550 punto 8: la vista previa de `reclamar_todos_por_settear` ensayaba el reclamo deal por deal (unos cientos de deals: 10,9 s y
+ * 2.724 consultas). Falla si su costo vuelve a crecer con la cantidad de deals sin dueño en Por settear.
+ */
+describe("vista previa de reclamar_todos_por_settear", () => {
+  async function consultasConDeals(cantidad: number) {
+    await base.vaciar();
+    const sembrado = await sembrar(base.db, 2);
+    const [programa] = await base.db.select({ id: programs.id }).from(programs);
+    const personas = await base.db.insert(leads).values(Array.from({ length: cantidad }, (_, i) => ({
+      programId: programa!.id, emailNormalizado: `sin-dueno-${cantidad}-${i}@retia.test`, nombre: `Sin dueño ${i}`,
+      fechaPrimeraAplicacion: new Date("2026-11-10T12:00:00-05:00"),
+    }))).returning();
+    await base.db.insert(deals).values(personas.map((persona) => ({ programId: programa!.id, leadId: persona.id, etapa: "registrado" as const })));
+    const actor = { tipo: "usuario" as const, userId: sembrado.closerId, rol: "closer" as const, operaComoCloser: false };
+    const { valor: revision, costo } = await medir("/mcp/reclamar_todos_por_settear", async () =>
+      reclamarTodosPorSettearMcp.revisar(base.db, actor, { id: programa!.id }));
+    return { costo: costo.consultas, revision };
+  }
+
+  it("cuesta lo mismo con 3 que con 30 deals y cuenta todos como reclamables", async () => {
+    const pocos = await consultasConDeals(3);
+    const muchos = await consultasConDeals(30);
+    expect(muchos.costo, "la vista previa vuelve a recorrer deal por deal").toBe(pocos.costo);
+    expect(muchos.revision).toMatchObject({ sePuedeAplicar: true, antes: { sin_dueno: 30 }, despues: { reclamados: 30, saltados: 0 }, razon: null });
   });
 });

@@ -117,6 +117,20 @@ export async function dealsPorSettearSinDueno(
   return opciones.bloquear ? consulta.for("update", { of: deals }) : consulta;
 }
 
+/**
+ * La reja de reclamar todos, un solo lugar para aplicar y para la vista previa del MCP: quien trabaja leads y es dueño posible
+ * del programa. Un deal de `dealsPorSettearSinDueno` ya cumple la regla de cada fila de `reclamarDeal` (vigente y sin dueño), así
+ * que contar esa lista da lo que se reclamaría; solo una carrera (otro lo toma entre la vista previa y el sí) lo salta.
+ */
+export async function exigirQuePuedeReclamarTodos(db: Db, actor: ActorDeDeal, programId: string): Promise<void> {
+  if (!trabajaLeads(actor)) {
+    throw new ErrorDeApp("Reclamar un deal es de quien trabaja leads, no de quien administra.", 403);
+  }
+  if (!(await esDuenoPosible(db, programId, actor.userId))) {
+    throw new ErrorDeApp("Para reclamar deals tienes que tener membresía activa en su programa.", 403);
+  }
+}
+
 /** Reclama, de forma atómica, todos los deals que hoy aparecen en Por settear. */
 export async function reclamarDealsPorSettear(
   db: Db,
@@ -124,12 +138,7 @@ export async function reclamarDealsPorSettear(
   programId: string,
   opciones: { origen?: OrigenOperativo } = {},
 ): Promise<{ reclamados: number; saltados: number }> {
-  if (!trabajaLeads(actor)) {
-    throw new ErrorDeApp("Reclamar un deal es de quien trabaja leads, no de quien administra.", 403);
-  }
-  if (!(await esDuenoPosible(db, programId, actor.userId))) {
-    throw new ErrorDeApp("Para reclamar deals tienes que tener membresía activa en su programa.", 403);
-  }
+  await exigirQuePuedeReclamarTodos(db, actor, programId);
 
   return (db as unknown as Transaccion).transaction(async (tx) => {
     const filas = await dealsPorSettearSinDueno(tx, programId);

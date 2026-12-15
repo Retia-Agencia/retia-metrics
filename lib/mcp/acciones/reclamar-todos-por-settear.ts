@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
-import { dealsPorSettearSinDueno, reclamarDealsPorSettear } from "@/lib/deals/reclamar";
+import { dealsPorSettearSinDueno, exigirQuePuedeReclamarTodos, reclamarDealsPorSettear } from "@/lib/deals/reclamar";
 import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
-import { ensayar } from "./ensayo";
+import { ErrorDeApp } from "@/lib/errors";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
@@ -31,14 +31,18 @@ export const reclamarTodosPorSettearMcp: AccionMcp<typeof argumentos> = {
     return programa ? { programId: programa.id, nombre: programa.nombre, antes: null } : null;
   },
   async revisar(db, actor, objetivo) {
+    // Sin ensayo fila a fila: la reja una vez y la lista ya es la regla de cada fila. El reclamo por deal ocurre solo al confirmar.
+    const rechazo = await exigirQuePuedeReclamarTodos(db, actor, objetivo.id).then(() => null, (error: unknown) => {
+      if (error instanceof ErrorDeApp) return error.message;
+      throw error;
+    });
     const candidatos = await dealsPorSettearSinDueno(db, objetivo.id);
-    const prueba = await ensayar(db, (tx) => reclamarDealsPorSettear(tx, actor, objetivo.id));
-    const sePuedeAplicar = prueba.ok && candidatos.length > 0;
+    const sePuedeAplicar = rechazo === null && candidatos.length > 0;
     return {
       antes: { sin_dueno: candidatos.length },
-      despues: prueba.ok ? { reclamados: prueba.resultado.reclamados, saltados: prueba.resultado.saltados } : null,
+      despues: rechazo === null ? { reclamados: candidatos.length, saltados: 0 } : null,
       sePuedeAplicar,
-      razon: !prueba.ok ? prueba.razon : candidatos.length === 0 ? "No hay deals sin dueño en Por settear." : null,
+      razon: rechazo ?? (candidatos.length === 0 ? "No hay deals sin dueño en Por settear." : null),
       detalle: {
         resumen: `reclamar ${candidatos.length} deals sin dueño de Por settear`,
         total: candidatos.length,
