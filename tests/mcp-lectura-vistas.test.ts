@@ -371,6 +371,20 @@ describe("la causa de un rechazo de consultar_datos", () => {
   });
 });
 
+describe("el error de una columna o un valor inválido de consultar_datos", () => {
+  // Falla si vuelve el texto crudo de Postgres en inglés, o si el mensaje pierde la columna o el camino a definiciones_de_metricas.
+  it.each([
+    ["select marca_columna from mcp_lectura.ventas", "sql_42703", /«marca_columna»/],
+    ["select 'abc'::int as marca", "sql_22P02", /no admite/],
+  ])("sale en español para %s", async (consulta, causa, esperado) => {
+    const error = await consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], ...lectorDePrueba("gerente") }).catch((e: unknown) => e) as { message: string; causa?: string };
+    expect(error.causa).toBe(causa);
+    expect(error.message).toMatch(esperado);
+    expect(error.message).toContain("definiciones_de_metricas");
+    expect(error.message).not.toMatch(/does not exist|invalid input|La consulta no es válida/);
+  });
+});
+
 describe("consultar_datos (herramienta)", () => {
   const sesion = (userId: string, rol: ContextoMcp["rol"]) => ({ user: { id: userId, email: `${rol}@retia.test`, name: rol, rol, operaComoCloser: false, closerId: null, alcanceLimitado: false } } as Session);
   const contexto = (userId: string, rol: ContextoMcp["rol"], conLectura = true): ContextoMcp => ({

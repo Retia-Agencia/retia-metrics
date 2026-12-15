@@ -22,6 +22,7 @@ import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { moverEtapaMcp } from "@/lib/mcp/acciones/mover-etapa";
 import { ACCIONES } from "@/lib/mcp/acciones";
+import { loteEnPalabras } from "@/lib/mcp/lotes";
 import { prepararAccionMcp } from "@/lib/mcp/herramientas/acciones";
 import type { ContextoMcp } from "@/lib/mcp/herramientas/tipos";
 import { consultarDatosMcp } from "@/lib/mcp/herramientas/datos";
@@ -715,5 +716,14 @@ describe("acciones MCP", () => {
     await db.insert(miembrosPrograma).values({ userId: usuario.id, programId: programaA });
     const token = await emitirTokenPersonal(db, { userId: usuario.id, actorId: usuario.id, nombre: rol, scope: "escritura" });
     expect(texto(await preparar(await nuevoDeal(), token.valor))).toContain("No puedes usar esa acción");
+  });
+});
+
+describe("tope de movimientos de mover_etapa", () => {
+  // Falla si en_lote o cuando_usarla dicen un tope distinto al del esquema (maxItems).
+  it("el esquema, cuando_usarla y en_lote dicen el mismo número", () => {
+    const tope = (z.toJSONSchema(moverEtapaMcp.argumentos, { io: "input", unrepresentable: "any" }) as unknown as { properties: { movimientos: { maxItems: number } } }).properties.movimientos.maxItems;
+    expect(loteEnPalabras(moverEtapaMcp.lote)).toContain(String(tope));
+    expect(moverEtapaMcp.cuandoUsarla).toContain(`hasta ${tope} movimientos`);
   });
 });

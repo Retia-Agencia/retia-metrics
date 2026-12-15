@@ -76,6 +76,13 @@ function traducir(error: unknown): never {
   if (codigo === "42501") {
     throw new ErrorDeApp("Esa consulta toca algo fuera de las vistas de lectura. Solo puedes leer las vistas de mcp_lectura y mcp_tablas (definiciones_de_metricas las describe).", 403, "sql_42501");
   }
+  if (codigo === "42703") {
+    const columna = /column "([^"]+)"/.exec(mensaje)?.[1];
+    throw new ErrorDeApp(`La consulta usa ${columna ? `la columna «${columna}»` : "una columna"} que no existe. Mira las columnas de cada vista con definiciones_de_metricas.`, 422, "sql_42703");
+  }
+  if (codigo === "22P02") {
+    throw new ErrorDeApp("La consulta compara una columna con un valor que no admite (por ejemplo una etapa que no existe). Mira las columnas y sus valores válidos con definiciones_de_metricas, y los de cada filtro con opciones_de_filtros.", 422, "sql_22P02");
+  }
   if (codigo && ["42", "22", "21", "0A", "54"].some((clase) => codigo.startsWith(clase))) throw new ErrorDeApp(`La consulta no es válida: ${mensaje}`, 422, `sql_${codigo}`);
   throw error;
 }
