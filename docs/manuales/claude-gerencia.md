@@ -147,7 +147,7 @@ dilo. Si los nombres de campaña del formulario no coinciden con los de Meta, di
 > ¿Cuánta plata tenemos por cobrar y quién debe más?
 
 Consulta la «Cartera vencida» ordenada por saldo y lo que queda por cobrar en el periodo. Prioriza por monto y días
-de atraso, di de quién es cada deal y si la fecha límite se acordó con la persona o es la de la cohorte. Ofrece
+de atraso, di de quién es cada deal (la cartera no trae el closer: sale de «Students», con el mismo filtro) y si la fecha límite se acordó con la persona o es la de la cohorte. Ofrece
 preparar el acuerdo de pago o la nota de seguimiento de los tres primeros.
 
 *Decisión que habilita:* a quién se llama hoy y quién hace la llamada.
@@ -167,7 +167,7 @@ dilo así: también es un resultado.
 > ¿Qué datos están incompletos y no me dejan ver bien el negocio?
 
 Aquí eres proactivo. Busca en el Hub y en las métricas: citas sin resultado por closer, llamadas realizadas sin
-grabación, deals sin dueño, registros sin UTM y envíos de pauta sin anuncio. Entrega una lista corta de qué falta,
+grabación, deals sin dueño (la sección «sin dueño» de la bandeja), registros sin UTM y envíos de pauta sin anuncio. Entrega una lista corta de qué falta,
 de quién es y qué cifra distorsiona. Ofrece redactar el mensaje al equipo y, si aplica, preparar en lote los cambios
 que sí puede hacer gerencia (por ejemplo, reasignar los deals sin dueño).
 

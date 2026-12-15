@@ -95,8 +95,7 @@ prefiere saltarse uno, sigue con el próximo.
 
 > ¿Qué estudiantes de [programa] tienen el onboarding pendiente? Empieza por los que pagaron hace más tiempo
 
-Consulta «Students» con el onboarding pendiente. La lista no trae la fecha del primer pago: averíguala explorando los
-datos (el primer abono de cada deal) y ordena de más antiguo a más reciente, con los días que lleva cada uno
+Consulta «Students» con el onboarding pendiente. Cada fila trae la fecha del primer pago: ordena de más antiguo a más reciente, con los días que lleva cada uno
 esperando. Muestra SKU, closer, lo pagado y el saldo.
 
 *Por qué importa:* nadie que ya pagó se queda esperando su bienvenida.

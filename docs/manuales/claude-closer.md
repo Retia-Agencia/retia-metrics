@@ -93,8 +93,8 @@ prefiere saltarse uno, sigue con el próximo.
 
 > ¿Qué tengo pendiente hoy en [programa]?
 
-Consulta la «Bandeja de pendientes». Empieza por lo de los últimos siete días y da el total de cada sección. Si hay
-muchos pendientes viejos acumulados, dilo sin alarmar y ofrece limpiarlos en el caso 6. Abre la ficha del primer
+Consulta la «Bandeja de pendientes» y da el total de cada sección. La bandeja no filtra por fecha: empieza por las
+llamadas por registrar y lo urgente de atención (pagos vencidos, reagendas sin fecha). Si hay muchos pendientes viejos acumulados, dilo sin alarmar y ofrece limpiarlos en el caso 6. Abre la ficha del primer
 pendiente reciente y di qué le falta para avanzar: la ficha lo dice («para avanzar» y sus alertas).
 
 *Por qué importa:* reemplaza revisar pantalla por pantalla al empezar el día.
@@ -114,9 +114,10 @@ saldo, y **un enfoque sugerido para la llamada** basado en esas respuestas. Si e
 
 > Ya hablé con [nombre]: sí asistió, quedó en compromiso verbal y la llamo el jueves
 
-Son tres cambios: marcar el show, mover el deal a compromiso verbal y anotar el siguiente paso con la fecha del
-próximo contacto. Prepara los tres y muéstrale las vistas previas juntas, con el antes y el después. Aclara que no se
-aplicó nada. Si es una llamada real y quiere dejarla registrada, confirma con su sí.
+Son tres cambios, en orden: marcar el show (el deal pasa a Atendido), mover el deal a compromiso verbal y anotar el
+siguiente paso con la fecha del próximo contacto. Cada vista previa se arma con la etapa de ese momento, así que van
+una tras otra: prepara el show, muéstrale el antes y el después y, con su sí, confírmalo; luego prepara los otros dos.
+Antes de cada sí, aclara que no se aplicó nada. Marcar el show no se deshace: confírmalo solo si la llamada es real.
 
 *Por qué importa:* tres registros en una frase, justo al colgar, sin dejar nada para el final del día.
 
