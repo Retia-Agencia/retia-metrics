@@ -250,7 +250,7 @@ describe("valores de catálogo", () => {
 
   // Falla si el ejemplo del esquema, copiado tal cual, se ofrece como un alta aplicable (crearía un valor basura).
   it("el ejemplo del esquema de agregar_valor_de_catalogo no se acepta como datos", async () => {
-    const capacidades = contenido(await post({ name: "capacidades", arguments: { accion: "agregar_valor_de_catalogo" } }, tokens.gerente))!;
+    const capacidades = contenido(await post({ name: "capacidades", arguments: { accion: "agregar_valor_de_catalogo", detalle: "esquema" } }, tokens.gerente))!;
     const ejemplo = (capacidades.acciones as { clave: string; ejemplo: Record<string, unknown> }[]).find((accion) => accion.clave === "agregar_valor_de_catalogo")!.ejemplo;
     expect(texto(await preparar("agregar_valor_de_catalogo", { programa_id: programId, ...ejemplo }))).toContain("de ejemplo");
     expect(await db.select().from(motivos).where(eq(motivos.nombre, "(ejemplo) Nombre del valor"))).toHaveLength(0);

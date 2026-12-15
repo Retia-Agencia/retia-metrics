@@ -188,7 +188,8 @@ export const capacidadesMcp: Herramienta<typeof entrada, typeof salida> = {
     const ruta = pedido.concepto ? comoLoPide(pedido.concepto, quien) : undefined;
     const concepto = pedido.concepto
       ? (() => {
-          const explicacion = explicacionDe(pedido.concepto);
+          // Fuera de la tabla de Pauta, el Hub cuenta todas las áreas: la ficha no dice «de pauta» ahí.
+          const explicacion = explicacionDe(pedido.concepto, ruta?.herramienta === "pauta_roas" ? {} : { universo: "todas" });
           const listas = listasAbiertas(pedido.concepto, quien);
           const via: string[] = listas.length > 0 ? listas : ruta?.herramienta ? [ruta.herramienta] : [];
           return {

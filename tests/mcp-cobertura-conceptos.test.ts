@@ -127,8 +127,10 @@ describe("cobertura de conceptos del MCP", () => {
     const pedido = capacidadesMcp.entrada.parse({ concepto: "ventas" });
     const respuesta = await ejecutarHerramienta(capacidadesMcp, contexto, pedido);
     const concepto = respuesta.estructurado.concepto as { que: string; formula: unknown };
-    expect(concepto.que).toEqual(explicacionDe("ventas").que);
-    expect(concepto.formula).toEqual(explicacionDe("ventas").formula);
+    expect(concepto.que).toEqual(explicacionDe("ventas", { universo: "todas" }).que);
+    expect(concepto.formula).toEqual(explicacionDe("ventas", { universo: "todas" }).formula);
+    // Falla si el Hub, que cuenta todas las áreas, vuelve a explicar Ventas como «de pauta».
+    expect(concepto.que).not.toMatch(/de pauta/i);
   });
 
   it("capacidades dirige ticket_perdido al resumen del Hub", async () => {
