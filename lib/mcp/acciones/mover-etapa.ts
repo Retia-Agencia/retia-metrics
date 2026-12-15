@@ -15,7 +15,7 @@ import { saldosDeLineas } from "@/lib/queries/saldo";
 import { cambioDeEtapa, entreComillas, fraseDeAbonos, reclamaElDeal, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
-import { EN_LOTE, LLAVE_DEL_DEAL } from "./tipos";
+import { LLAVE_DEL_DEAL } from "./tipos";
 
 const datos = z.object({
   descuento_usd: esquemaDescuentoUsdOpcional,
@@ -58,8 +58,11 @@ const movimiento = z.object({
   }
 });
 
+/** Cuántos movimientos admite una llamada: el esquema, `cuando_usarla` y `en_lote` salen de aquí. */
+const MOVIMIENTOS_POR_LLAMADA = 50;
+
 export const argumentosMoverEtapa = z.object({
-  movimientos: z.array(movimiento).min(1).max(50, "Máximo 50 por llamada: divídelo en tandas.")
+  movimientos: z.array(movimiento).min(1).max(MOVIMIENTOS_POR_LLAMADA, `Máximo ${MOVIMIENTOS_POR_LLAMADA} por llamada: divídelo en tandas.`)
     // La huella y el resultado van por deal: el segundo movimiento taparía al primero.
     .refine((lista) => new Set(lista.map((mov) => mov.deal_id.toLowerCase())).size === lista.length,
       "Cada deal va una sola vez por llamada: deja solo el movimiento que quieres y, si son dos pasos, prepara el segundo después de confirmar el primero."),
@@ -94,7 +97,7 @@ function ejecutar(db: Parameters<typeof moverDealComo>[0], actor: Parameters<typ
 export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
   clave: "mover_etapa",
   titulo: "Mover de etapa",
-  cuandoUsarla: "Cuando una persona quiere cambiar uno o varios deals de etapa: hasta 50 movimientos por llamada, cada uno dentro de la lista `movimientos` con su deal_id y su destino `a`. En la ruta normal estas etapas salen del hecho que las prueba, no de pedirlas aquí: Contactado, de registrar un contacto (registrar_actividad); Agendado, de agendar la llamada (agendar_llamada); Atendido, de la llamada realizada (marcar_show o pegar_grain); Ganado, del pago (registrar_abono).",
+  cuandoUsarla: `Cuando una persona quiere cambiar uno o varios deals de etapa: hasta ${MOVIMIENTOS_POR_LLAMADA} movimientos por llamada, cada uno dentro de la lista \`movimientos\` con su deal_id y su destino \`a\`. En la ruta normal estas etapas salen del hecho que las prueba, no de pedirlas aquí: Contactado, de registrar un contacto (registrar_actividad); Agendado, de agendar la llamada (agendar_llamada); Atendido, de la llamada realizada (marcar_show o pegar_grain); Ganado, del pago (registrar_abono).`,
   argumentos: argumentosMoverEtapa,
   ejemplo: { movimientos: [{ deal_id: "00000000-0000-4000-8000-000000000000", a: "calificado" }] },
   puede: (contexto) => abreOperacionMcp(contexto),
@@ -161,6 +164,6 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
   creados: sinCreados,
   seDeshace: true,
   llaveDeRepetido: LLAVE_DEL_DEAL,
-  lote: EN_LOTE,
+  lote: { tope: MOVIMIENTOS_POR_LLAMADA },
   efectoExterno: false,
 };
