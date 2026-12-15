@@ -338,12 +338,13 @@ function accionSobreValor(opciones: {
       const objetivo = base as ObjetivoCatalogo;
       const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
       const actual = await resolverValorDeCatalogoParaAccion(db, objetivo.catalogo, objetivo.valor ?? "").catch(() => null);
+      const avisoDeUsos = unir([opciones.aviso, opciones.cuentaUsos && await fraseDeUsos(db, objetivo.catalogo, actual?.id)], " ");
       return {
         antes: actual ? resumenDeValorDeCatalogo(objetivo.catalogo, actual) : null,
         despues: prueba.ok ? opciones.despues(prueba.resultado, objetivo.catalogo) : null,
         sePuedeAplicar: prueba.ok,
         razon: prueba.ok ? null : prueba.razon,
-        ...(opciones.aviso || opciones.cuentaUsos ? { aviso: unir([opciones.aviso, opciones.cuentaUsos && await fraseDeUsos(db, objetivo.catalogo, actual?.id)], " ") } : {}),
+        ...(avisoDeUsos ? { aviso: avisoDeUsos } : {}),
         detalle: { resumen: `${opciones.verbo} «${actual?.nombre ?? objetivo.valor}» del catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
       };
     },

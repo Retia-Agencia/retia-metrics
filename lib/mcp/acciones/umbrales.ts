@@ -30,6 +30,13 @@ const argumentos = z.object({
 
 type Actor = ActorDeMovimiento;
 
+/** Las razones del esquema y, si la ensayo dio otra distinta (permisos, programa), también esa. */
+function razonCompleta(datos: z.output<typeof argumentos>, razonDelEnsayo: string): string {
+  const delEsquema = todasLasRazones(datos);
+  if (!delEsquema) return razonDelEnsayo;
+  return delEsquema.includes(razonDelEnsayo) ? delEsquema : `${delEsquema} ${razonDelEnsayo}`;
+}
+
 /** Todo lo que está mal en el pedido, no solo la primera razón: así se corrige de una vez. Null si el esquema lo acepta. */
 function todasLasRazones(datos: z.output<typeof argumentos>): string | null {
   const resultado = esquemaUmbral.safeParse({ programId: datos.programa_id, metrica: datos.metrica, aceptable: datos.aceptable_porcentaje, diasSeguidos: datos.dias_seguidos });
@@ -91,7 +98,7 @@ export const guardarUmbralMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<t
       antes,
       despues,
       sePuedeAplicar: prueba.ok,
-      razon: prueba.ok ? null : todasLasRazones(datos) ?? prueba.razon,
+      razon: prueba.ok ? null : razonCompleta(datos, prueba.razon),
       detalle: {
         resumen: despues
           ? `${antes ? "cambiar" : "crear"} el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}: ${antes ? (cambios.join("; ") || "sin cambios") : `${despues.aceptable}, ${despues.dias_seguidos}${despues.activo ? "" : ", apagado"}`}`

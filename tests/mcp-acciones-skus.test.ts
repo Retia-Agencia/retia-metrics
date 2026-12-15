@@ -451,7 +451,7 @@ describe("textos de las vistas previas de SKUs y líneas (ticket 559)", () => {
   it("anotar con próximo contacto en una etapa no permitida nombra las etapas permitidas", async () => {
     const { dealId } = await dealConLineaPagada();
     const fila = await filaDePrevia("anotar", { deal_id: dealId, comentario: "Nota 559", proximo_contacto: "2099-01-01" }, tokens.closer);
-    if (!fila.se_puede_aplicar) expect(fila.razon).toMatch(/no se puede dejar al anotar desde .*Solo se puede en:/);
+    if (!fila.se_puede_aplicar) expect(fila.razon).toMatch(/no está permitido desde la etapa actual.*Solo se puede en:/);
   });
 
   // Falla si anular un abono ya anulado responde «Esto ya se deshizo» en vez de decir que el abono ya está anulado.

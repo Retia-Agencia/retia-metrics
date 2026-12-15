@@ -36,6 +36,8 @@ interface NombresDeLinea {
   valorDeLinea: (id: unknown) => string | undefined;
   /** El precio de lista del SKU, con USD. */
   precioDeLista: (id: unknown) => string | undefined;
+  /** El valor de la línea vigente que el deal ya tiene de ese SKU (otra distinta de la pedida), si la hay. */
+  valorDeLineaExistenteDelSku: (skuId: unknown) => string | undefined;
   /** Los abonos vigentes de la línea en una frase con su moneda («2 abonos por USD 300,00»), o null si no tiene. */
   abonosDeLinea: string | null;
 }
@@ -97,6 +99,10 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
             linea: (id) => catalogos.lineas.get(id as string),
             valorDeLinea: (id) => dinero(lineaDeAntes(id)?.valor_vendido_usd),
             precioDeLista: (id) => dinero(precios.get(id as string)),
+            valorDeLineaExistenteDelSku: (id) => {
+              const codigo = catalogos.skus.get(id as string);
+              return dinero(antes?.lineas.find((linea) => linea.sku === codigo && linea.id !== objetivo.lineaId)?.valor_vendido_usd);
+            },
             abonosDeLinea: fraseDeAbonos(abonosDeLinea),
           }),
           ...(definicion.aviso ? { aviso: definicion.aviso } : {}),
@@ -245,7 +251,9 @@ export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<Ret
   aviso: "Este cambio no se deshace: para volver atrás, se cambia otra vez al SKU anterior.",
   describir: (objetivo, nombres) => unir([
     `cambiar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"} al SKU ${nombres.sku(objetivo.skuId) ?? "elegido"}`,
-    `valor vendido de la línea: ${nombres.valorDeLinea(objetivo.lineaId) ?? "sin valor"} → ${nombres.precioDeLista(objetivo.skuId) ?? "el precio de lista del SKU nuevo"} (precio de lista)`,
+    nombres.valorDeLineaExistenteDelSku(objetivo.skuId)
+      ? `el deal ya tiene una línea de ese SKU: conserva su valor vendido (${nombres.valorDeLineaExistenteDelSku(objetivo.skuId)}) y no se crea otra`
+      : `valor vendido de la línea: ${nombres.valorDeLinea(objetivo.lineaId) ?? "sin valor"} → ${nombres.precioDeLista(objetivo.skuId) ?? "el precio de lista del SKU nuevo"} (precio de lista)`,
     `abonos${nombres.abonosDeLinea ? ` (${nombres.abonosDeLinea})` : ""}: ${objetivo.abonos === "pasar" ? "pasan a la línea nueva" : "se anulan"}`,
     `motivo: ${entreComillas(objetivo.motivo as string)}`,
   ], ", "),

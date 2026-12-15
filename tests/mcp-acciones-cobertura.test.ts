@@ -192,6 +192,13 @@ describe("plan de inversión diario", () => {
     expect(previa.razon).not.toContain("Cuenta Ajena.");
     expect(await db.select().from(planInversion)).toHaveLength(0);
   });
+
+  // Falla si un tramo rechazado vuelve a resumirse sin la moneda de la cuenta.
+  it("un tramo rechazado dice su monto con la moneda de la cuenta", async () => {
+    const fila = (await filaDePrevia("guardar_tramo_de_plan", { programa_id: programId, cuenta: "cuenta principal", desde: "2026-12-01", hasta: "2026-12-15", monto_diario: 100000, tramo_del_dia: "2030-01-01" }, tokens.paid)) as unknown as { se_puede_aplicar: boolean; detalle: { resumen: string } };
+    expect(fila.se_puede_aplicar).toBe(false);
+    expect(fila.detalle.resumen).toMatch(/COP.*100\.000/);
+  });
 });
 
 describe("valores de catálogo", () => {
@@ -298,13 +305,6 @@ describe("textos de las vistas previas de configuración y catálogos (559)", ()
   const detalle = (fila: Fila) => (fila as unknown as { detalle: { resumen: string; aviso?: string } }).detalle;
   const motivo = (extra: Record<string, unknown>) => ({ programa_id: programId, catalogo: "motivos", ...extra });
 
-  // Falla si un tramo rechazado vuelve a resumirse sin la moneda de la cuenta.
-  it("un tramo rechazado dice su monto con la moneda de la cuenta", async () => {
-    const fila = await filaDePrevia("guardar_tramo_de_plan", { programa_id: programId, cuenta: "cuenta principal", desde: "2026-12-01", hasta: "2026-12-15", monto_diario: 100000, tramo_del_dia: "2030-01-01" }, tokens.paid);
-    expect(fila.se_puede_aplicar).toBe(false);
-    expect(detalle(fila).resumen).toMatch(/COP.*100\.000/);
-  });
-
   // Falla si agregar un motivo sin lista no avisa que queda en Pérdida, o si desactivar uno en uso no cuenta los registros.
   it("agregar un motivo avisa del tipo por defecto y desactivar cuenta los registros que lo usan", async () => {
     expect(detalle(await filaDePrevia("agregar_valor_de_catalogo", motivo({ nombre: "Motivo 559" }))).aviso).toContain("«Pérdida»");
@@ -312,7 +312,7 @@ describe("textos de las vistas previas de configuración y catálogos (559)", ()
     const [fila] = await db.select().from(motivos).where(eq(motivos.nombre, "Motivo 559"));
     const lead = (await db.insert(leads).values({ programId, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: "motivo559@retia.test" }).returning())[0];
     await db.insert(deals).values({ programId, leadId: lead.id, etapa: "contactado", motivoId: fila.id });
-    expect(detalle(await filaDePrevia("desactivar_valor_de_catalogo", motivo({ valor: "Motivo 559" }))).aviso).toContain("Lo usa 1 registro");
+    expect(((await filaDePrevia("desactivar_valor_de_catalogo", motivo({ valor: "Motivo 559" }))) as unknown as { aviso: string }).aviso).toContain("Lo usa 1 registro");
   });
 
   // Falla si un título de recurso inexistente vuelve a responder sin los títulos que sí existen.

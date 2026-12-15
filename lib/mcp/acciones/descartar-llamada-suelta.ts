@@ -4,6 +4,7 @@ import { descartarLlamadaSuelta } from "@/lib/calendly/colgar-llamada";
 import { ensayar } from "./ensayo";
 import { huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
 import { sinCreados } from "./creados";
+import { llamadaYaPudoOcurrir } from "@/lib/deals/estado-de-llamada";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { entreComillas, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
@@ -41,7 +42,7 @@ export const descartarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
     const antes = await ubicarSuelta(db, objetivo.id);
     const prueba = await ensayar(db, (tx) => escribir(tx, actor, objetivo as Entrada));
     const fechaAgenda = typeof antes?.antes?.fecha_agenda === "string" ? new Date(antes.antes.fecha_agenda) : null;
-    const citaFutura = fechaAgenda && fechaAgenda > new Date() ? fechaAgenda : null;
+    const citaFutura = fechaAgenda && !llamadaYaPudoOcurrir(fechaAgenda, new Date()) ? fechaAgenda : null;
     return {
       antes: antes?.antes ?? null,
       despues: prueba.ok ? { anulada: true, motivo: (objetivo as Entrada).motivo ?? null } : null,

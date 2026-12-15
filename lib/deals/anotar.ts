@@ -99,7 +99,7 @@ export async function anotar(
       if (opcionSolicitada && !pendientesParaAnotar(original.etapa).includes(opcionSolicitada)) {
         const permitidas = ETAPAS.filter((etapa) => pendientesParaAnotar(etapa).includes(opcionSolicitada)).map((etapa) => NOMBRE_DE_ETAPA[etapa]);
         throw new ErrorDeApp(
-          `${NOMBRE_DE_PENDIENTE[opcionSolicitada]} no se puede dejar al anotar desde ${NOMBRE_DE_ETAPA[original.etapa]}.${permitidas.length ? ` Solo se puede en: ${permitidas.join(", ")}.` : ""} Para otra etapa, mueve el deal con su fecha de seguimiento.`,
+          `Ese próximo paso (${NOMBRE_DE_PENDIENTE[opcionSolicitada]}) no está permitido desde la etapa actual (${NOMBRE_DE_ETAPA[original.etapa]}).${permitidas.length ? ` Solo se puede en: ${permitidas.join(", ")}.` : ""} Para otra etapa, mueve el deal con su fecha de seguimiento.`,
           409,
         );
       }

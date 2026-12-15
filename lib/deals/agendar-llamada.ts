@@ -9,6 +9,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { vigente } from "@/lib/queries/vigente";
+import { llamadaYaPudoOcurrir } from "./estado-de-llamada";
 import { esquemaLinkDeReunion, instante } from "./llamadas";
 import { dejarNotaDelSistema } from "./nota-del-sistema";
 
@@ -196,7 +197,7 @@ export async function exigirSinCitaAgendada(db: Db, dealId: string): Promise<voi
     .select({ id: calls.id, fechaAgenda: calls.fechaAgenda })
     .from(calls)
     .where(and(eq(calls.dealId, dealId), eq(calls.resultado, "agendada"), vigente(calls)));
-  if (activa?.fechaAgenda && activa.fechaAgenda < new Date()) {
+  if (activa?.fechaAgenda && llamadaYaPudoOcurrir(activa.fechaAgenda, new Date())) {
     throw new ErrorDeApp(`El deal ya tiene una cita agendada (del ${fechaHoraEnBogota(activa.fechaAgenda)}) que ya pasó sin resultado: márcala (realizada, no show o fallida) o reagéndala antes de agendar otra.`, 409);
   }
   if (activa) throw new ErrorDeApp("El deal ya tiene una cita agendada.", 409);
