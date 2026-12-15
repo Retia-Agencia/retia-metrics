@@ -38,7 +38,7 @@ const celdaDePauta = z.object({
     estado: z.enum(["ok", "parcial", "sin_dato"]).describe("Estado de cobertura calculado por Pauta."),
     razon: z.string().nullable().describe("Razón de cobertura parcial o ausencia de dato; null cuando no aplica."),
   }).strict().describe("Cobertura de la cifra según la tabla semanal de Pauta."),
-  partes: z.tuple([z.number().nullable(), z.number().nullable()]).nullable().describe("Numerador y denominador de una tasa de Pauta; null en las filas que no son tasa."),
+  partes: z.tuple([z.number().nullable(), z.number().nullable()]).readonly().nullable().describe("Numerador y denominador de una tasa de Pauta; null en las filas que no son tasa."),
   nota: z.string().nullable().describe("Aclaración de la celda que no es falta de datos (por ejemplo, por qué una tasa pasa de 100 %); null si no hay."),
 }).strict().describe("Fila Total de la tabla semanal de Pauta.");
 const notaDeTasa = z.string().nullable().describe("Por qué la tasa pasa de 100 % cuando pasa (las ventas cuentan por su fecha y pueden venir de llamadas o citas de periodos anteriores); null si no.");
@@ -273,7 +273,7 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
     },
     pauta: extras.pauta.map(({ clave, nombre, unidad, celdas: { total } }) => ({
       clave, nombre: `Paid · ${nombre}`, unidad, valor: total.valor, cobertura: total.cobertura,
-      partes: total.partes ? [total.partes[0], total.partes[1]] as [number | null, number | null] : null, nota: total.nota ?? null,
+      partes: total.partes ?? null, nota: total.nota ?? null,
     })),
     perdidos: vista.embudoEtapas.motivosDePerdida.map((fila) => ({ motivo: fila.motivo, deals: fila.deals, ticket_perdido_usd: fila.ticketPerdidoUsd, deals_sin_ticket: fila.dealsSinTicket })),
     dias_cita_a_pago: { pago_rapido: dias("pago_rapido"), pago_despues: dias("pago_despues"), unidad: "dias_habiles" as const },
@@ -312,7 +312,7 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
       descuento: { promedio_usd: vista.descuento.promedioUsd, promedio_porcentaje: vista.descuento.promedioPct, ventas: vista.descuento.ventas },
       leads: {
         total: vista.leads.leads, objetivo_por_dia: vista.leads.metaLeadsDia, objetivo_del_rango: vista.leads.metaDelRango,
-        razon: vista.leads.leads !== null ? null : vista.claveCloser ? "Los leads no se atribuyen a un closer: quita el filtro de closer para verlos." : "No se puede calcular.",
+        razon: vista.leads.leads === null ? "Los leads no se atribuyen a un closer: quita el filtro de closer para verlos." : null,
       },
     },
     proyeccion: {

@@ -280,14 +280,16 @@ describe("ticket 187: la cuenta pura", () => {
     expect(grupo.porCloser.get("u1")).toMatchObject({ sinMarcar: 1, cobertura: 2 / 3, parcial: true });
   });
 
-  it("falla si la asistencia dice «Sin citas en el periodo» cuando solo hay citas pasadas sin resultado (557, H-MET-11)", () => {
+  it("falla si la asistencia (con o sin confirmar) dice «Sin citas…» cuando solo hay citas pasadas sin resultado (557, H-MET-11)", () => {
     const grupo = calcularTasasDelGrupo({
       citas: [base({ callId: "p1", dealId: "pendiente", resultado: "agendada" })],
       rango: S1,
       hoy: HOY,
       ahora: AHORA,
     });
-    expect(grupo.tasas.razonShow).toEqual({ valor: null, base: 0, faltan: 1, motivo: "1 de 1 personas tienen su cita pasada sin resultado" });
+    const soloSinMarcar = { valor: null, base: 0, faltan: 1, motivo: "1 de 1 personas tienen su cita pasada sin resultado" };
+    expect(grupo.tasas.razonShow).toEqual(soloSinMarcar);
+    expect(grupo.tasas.razonShowSinConfirmar).toEqual(soloSinMarcar);
   });
 
   it("aún madurando cuando el rango terminó hace menos de 30 días", () => {

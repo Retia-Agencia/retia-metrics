@@ -444,7 +444,6 @@ const CIFRAS_PROPIAS: Partial<Record<ClaveRegistrada, string>> = {
   shows: "cifras.citas_realizadas.valor",
   no_asistio: "cifras.no_shows.valor",
   ventas: "cifras.ventas.valor",
-  citas_pendientes: "cifras.pendientes_de_resultado.valor",
   entro_a_caja: "cifras.caja_recaudada[].total",
   comision: "cifras.comision.total",
   asistencia: "cifras.tasas.asistencia.valor",

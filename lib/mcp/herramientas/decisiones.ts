@@ -121,7 +121,7 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas, typeof salidaDePautaR
   descripcion:
     "Úsala cuando necesites evaluar el rendimiento de pauta: el ROAS del periodo en la misma jerarquía del Hub. Con nivel campana, conjunto, anuncio, canal o cuenta_meta lista todas las filas de ese nivel, 50 por página (tamano_de_pagina cambia cuántas), ordenadas por gasto o por roas; con un id trae el detalle de una sola. " +
     "Las fechas son días de Bogotá. Envíos, agendadas, ventas y vendido son de la cohorte de registro (los envíos de pauta del periodo y lo que esas personas hicieron después), no las ventas del periodo por su fecha del Hub; la conciliación entre las dos viene aparte. " +
-    "Vendido y gasto están en USD; la cobertura siempre acompaña al ROAS, parcial se declara y — significa que no se puede calcular. Las citas de hoy cuentan hasta el cierre del día, como el Hub.",
+    "Vendido y gasto están en USD; la cobertura siempre acompaña al ROAS, parcial se declara y — significa que no se puede calcular. Las citas de hoy cuentan hasta el cierre del día, como la tabla semanal de Pauta.",
   entrada: entradaRoas,
   salida: salidaDePautaRoas,
   puede: (contexto) => manejaPauta(contexto.rol),

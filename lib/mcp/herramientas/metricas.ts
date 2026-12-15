@@ -2,7 +2,7 @@ import { z } from "zod";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota, monto, num, pct } from "@/lib/format";
-import { parsearPeriodoUrl } from "@/lib/periodo";
+import { mesAnterior, parsearPeriodoUrl } from "@/lib/periodo";
 import {
   capacidadParaMetrica,
   desglosesDelResumen,
@@ -26,7 +26,7 @@ import { aSalidaDeResumen, filtrosPorBloqueDelResumen, salidaDeResumen } from "@
 import { filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
 import { salidaDeConsultaDeMetrica } from "@/lib/mcp/salidas/metrica";
 import { textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
-import { diasEntre, sumarDias } from "@/lib/dias-habiles";
+import { diasEntre, sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
 import { criterioDeCloserDeLista } from "@/lib/metricas/registro";
 import { TEXTO_DE_CRITERIO_DE_CLOSER } from "@/lib/mcp/salidas/campos";
 import type { HechoConsultable } from "@/lib/queries/hechos/registro";
@@ -72,12 +72,9 @@ const DESGLOSE_DE_ORIGEN: Partial<Record<(typeof METRICAS_DE_LISTA)[number], {
  * (557, H-MET-16: con la misma duracion en dias saltaba el dia 1); cualquier otro rango, con uno de la misma duracion.
  */
 export function periodoAnteriorDe(desde: string, hasta: string): { desde: string; hasta: string; mesCompleto: boolean } {
-  const finDelAnterior = sumarDias(desde, -1);
-  if (desde.endsWith("-01") && desde.slice(0, 7) === hasta.slice(0, 7) && sumarDias(hasta, 1).endsWith("-01")) {
-    return { desde: `${finDelAnterior.slice(0, 7)}-01`, hasta: finDelAnterior, mesCompleto: true };
-  }
+  if (desde.endsWith("-01") && hasta === ultimoDiaDelMes(desde)) return { ...mesAnterior(desde), mesCompleto: true };
   const dias = diasEntre(desde, hasta) + 1;
-  return { desde: sumarDias(desde, -dias), hasta: finDelAnterior, mesCompleto: false };
+  return { desde: sumarDias(desde, -dias), hasta: sumarDias(desde, -1), mesCompleto: false };
 }
 
 /** Los pasos proactivos de una consulta (407, ADR 0135): solo los que la herramienta destino permite a este rol. */

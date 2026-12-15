@@ -295,6 +295,20 @@ describe("herramientas MCP de métricas", () => {
     })).rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
   });
 
+  it("falla si una tasa de ventas sobre citas que pasa de 100 % llega sin la nota que la explica (557, H-MET-5)", async () => {
+    // Una segunda venta sin cita en el periodo: dos ventas sobre una cita.
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "sin-cita@retia.test" }).returning();
+    const [deal] = await db.insert(deals).values({ programId: programaA, leadId: lead.id, ownerUserId: closerId, etapa: "ganado_parcial", valorVendidoUsd: "797" }).returning();
+    await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date("2026-11-05T11:00:00-05:00") });
+    const salida = await ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), {
+      programa: "programa-a", periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta,
+    });
+    const tasas = (salida.estructurado as { tasas: Record<"ventas_sobre_citas" | "ventas_sobre_llamadas", { valor: number | null; nota: string | null }> }).tasas;
+    expect(tasas.ventas_sobre_citas.valor).toBeGreaterThan(1);
+    expect(tasas.ventas_sobre_citas.nota).toContain("periodos anteriores");
+    expect(tasas.ventas_sobre_llamadas.nota).toBeNull();
+  });
+
   it("consultar_metrica conserva el número de la función de página", async () => {
     const [pagina] = await resumenDeMetrica("cierres", { programId: programaA, rango: RANGO, hoy: HOY }, db);
     const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(gerenteId, "gerente"), {
@@ -342,7 +356,10 @@ describe("herramientas MCP de métricas", () => {
       programa: "programa-a", metrica, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, pagina: 1, tamano_de_pagina: 50, ...filtro,
     });
     const porCloser = (await pedir("cierres", { closer: "an" })).estructurado;
-    expect(porCloser.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "closer", id: closerId, nombre: "Ana", origen: "pedido" }));
+    // Falla si el filtro de closer calla con qué criterio se le atribuye la métrica (557, H-MET-10): cierres va por dueño del deal.
+    expect(porCloser.filtros_aplicados).toContainEqual(expect.objectContaining({
+      campo: "closer", id: closerId, nombre: "Ana", origen: "pedido", criterio_de_closer: "Atribución: el dueño del deal.",
+    }));
     const porFuente = (await pedir("registros", { source: "face" })).estructurado;
     expect(porFuente.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "source", id: "facebook", nombre: "facebook", origen: "pedido" }));
     expect(consultarMetricaMcp.salida.safeParse(porCloser).success && consultarMetricaMcp.salida.safeParse(porFuente).success).toBe(true);
