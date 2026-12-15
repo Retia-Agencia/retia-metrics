@@ -57,7 +57,7 @@ ticket. Aquí queda lo que no es código. Sin cifras ni nombres: el repo es púb
 | 29 | La conexión de Calendly de un closer de un programa tiene el token inválido: `horas_disponibles`, agendar y reagendar fallan en sus deals (re-barrido del 14-dic). El mensaje dice «del programa» aunque el fallo es de ese closer | ese closer, con quien administra Calendly |
 | 30 | Un comprobante guardado como enlace `blob:` de WhatsApp Web, que no abre fuera del navegador de quien lo pegó (re-barrido del 14-dic): se suma a la fila 23 | closers |
 | 31 | Más datos de prueba en el programa más chico (leads «test»), un correo de contacto con dominio mal escrito y nombres con doble espacio (re-barrido del 14-dic): se suma a la fila 26 | developer |
-| 32 | El catálogo de motivos no tiene ninguno activo del tipo que pide «A futuro» (`lib/deals/etapas.ts:153`), así que nadie puede mover un deal a esa etapa, ni en la app ni por el MCP (prueba de escritura del 14-dic): crear al menos uno con «agregar valor de catálogo» | gerencia |
+| 32 | El catálogo de motivos no tiene ninguno activo del tipo que pide «A futuro» (`lib/deals/etapas.ts:153`), así que nadie puede mover un deal a esa etapa, ni en la app ni por el MCP (prueba de escritura del 14-dic): **resuelta el 14-dic:** se crearon dos motivos de esa lista por el catálogo y el PR 345 impide retirar el último activo de una lista que una flecha exige | gerencia |
 
 ## Done cuando
 - [x] Cada hallazgo de 1 a 15 está confirmado con su reproducción, o descartado aquí con su razón. *(Barrido del 14-dic:
