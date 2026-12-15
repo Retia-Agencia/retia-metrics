@@ -43,6 +43,10 @@ La tabla completa vive en `AGENTS.md` (Restricciones y Contratos); esto es su í
 - [ ] **Plantillas `sql`.** Sin subconsultas correlacionadas ni tablas interpoladas; un `Date` nunca va en `sql`, va por `gte` / `lt` / `eq`.
 - [ ] **Sistema de diseño Tinta** (`docs/structure.md` §9) y `docs/anotaciones.md` si toca una pantalla: ningún color, sombra ni radio a mano; cifras en `cifra`.
 
+**MCP**
+
+- [ ] **El MCP sigue diciendo lo mismo que la app.** Si cambió una funcionalidad, acción, regla, permiso, pantalla o columna: se actualizó la herramienta o acción, su descripción, `docs/mcp.md` y la guía del rol (`docs/manuales/claude-*.md`), o aquí dice por qué no hacía falta.
+
 ## Cómo se probó
 
 - [ ] CI verde en el último commit (typecheck, lint, build y tests; los tests no corren en local)
