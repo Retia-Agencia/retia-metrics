@@ -19,7 +19,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
+import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
 
 /**
  * Acciones del programa en la pestaña Programa. Llaman las MISMAS funciones que la
@@ -147,6 +147,9 @@ async function resolverPersona(db: Db, programId: string, valor: string | null):
 
 async function ejecutarSetter(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoSetter) {
   const userId = await resolverPersona(db, objetivo.id, objetivo.persona);
+  if (userId === await setterPorDefectoDelPrograma(db, objetivo.id)) {
+    throw new ErrorDeApp(userId ? "Esa persona ya es el setter por defecto: no cambia nada." : "El programa no tiene setter por defecto: no cambia nada.", 409);
+  }
   await marcarSetterPorDefecto(db, { userId: actor.userId, rol: actor.rol }, { programId: objetivo.id, userId }, { origen: "mcp" });
   return { setterId: await setterPorDefectoDelPrograma(db, objetivo.id) };
 }
@@ -157,7 +160,7 @@ export const marcarSetterPorDefectoMcp: AccionMcp<typeof argumentosSetter, Await
   cuandoUsarla: "Cuando administración elige quién recibe por defecto los deals nuevos de un programa, o lo quita. La persona se dice por nombre o id, debe trabajar leads y tener membresía activa en el programa; el anterior deja de serlo.",
   argumentos: argumentosSetter,
   ejemplo: {
-    persona: "Nombre de la persona",
+    persona: `${MARCA_DE_EJEMPLO} Nombre de la persona`,
   },
   puede: (contexto) => configuraPrograma(contexto.rol),
   puerta: "ficha", // `marcarSetterPorDefectoAccion` exige el acceso al programa, igual que la pestaña Programa.
@@ -184,9 +187,7 @@ export const marcarSetterPorDefectoMcp: AccionMcp<typeof argumentosSetter, Await
       detalle: {
         resumen: !despues
           ? `elegir el setter por defecto: ${objetivo.persona ?? "ninguno"}`
-          : prueba.ok && marcadoAntes === prueba.resultado.setterId
-            ? "sin cambios"
-            : `setter por defecto: ${antes.setter_por_defecto?.nombre ?? "ninguno"} → ${despues.setter_por_defecto?.nombre ?? "ninguno"}`,
+          : `setter por defecto: ${antes.setter_por_defecto?.nombre ?? "ninguno"} → ${despues.setter_por_defecto?.nombre ?? "ninguno"}`,
       },
     };
   },

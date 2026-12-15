@@ -376,6 +376,7 @@ describe("el error de una columna o un valor inválido de consultar_datos", () =
   it.each([
     ["select marca_columna from mcp_lectura.ventas", "sql_42703", /«marca_columna»/],
     ["select 'abc'::int as marca", "sql_22P02", /no admite/],
+    ["select 1 from nada", "sql_42P01", /«nada»/],
   ])("sale en español para %s", async (consulta, causa, esperado) => {
     const error = await consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], ...lectorDePrueba("gerente") }).catch((e: unknown) => e) as { message: string; causa?: string };
     expect(error.causa).toBe(causa);

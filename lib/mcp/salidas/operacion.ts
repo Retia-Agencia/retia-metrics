@@ -139,6 +139,7 @@ const envioDePersona = z.object({
 export const salidaDeFichaDeLead = z.object({
   programa,
   basico: z.boolean().describe("Indica que Customer Success recibe la proyección básica de la ficha."),
+  detalle_solicitado_no_disponible: z.boolean().describe("Verdadero cuando se pidió detalle completa y la proyección básica no la incluye (los campos y cambios de cada envío); la respuesta es la compacta."),
   ficha: z.object({
     id_de_la_persona: z.string().describe("Identificador opaco de la persona."),
     nombre: z.string().nullable().describe("Nombre de la persona, cuando está disponible."),
@@ -167,7 +168,7 @@ export function aSalidaDeFichaDeLead(resultado: { ficha: FichaDeLead; basico: bo
   const f = resultado.ficha;
   const detalleVisible = resultado.basico ? "compacta" : detalle;
   const valor = (v: FichaDeLead["envios"][number]["campos"][number]["valor"]) => ({ estado: v.tipo, texto: v.tipo === "valor" ? v.texto : null });
-  return { programa: programaVisible, basico: resultado.basico, ficha: {
+  return { programa: programaVisible, basico: resultado.basico, detalle_solicitado_no_disponible: resultado.basico && detalle === "completa", ficha: {
     id_de_la_persona: f.id, nombre: f.nombre, email: f.email, telefono: f.telefono, cedula: f.cedula,
     entrada: f.entrada, calidad: f.leadQuality, valor: f.leadValue,
     cantidad_de_envios: f.numAplicaciones,

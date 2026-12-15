@@ -44,6 +44,10 @@ async function escribir(
   if (llamada.dealId !== objetivo.id) {
     throw new ErrorDeApp("No existe esa llamada en el deal.", 404);
   }
+  const actual = await estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId);
+  if (actual?.resultado === objetivo.resultado) {
+    throw new ErrorDeApp(`La llamada ya está como ${nombreDeResultado(objetivo.resultado)}: no cambia nada.`, 409);
+  }
   return marcarFallidaSinCalendly(db, actor, {
     callId: objetivo.llamadaId,
     resultado: objetivo.resultado,

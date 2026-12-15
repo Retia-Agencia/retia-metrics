@@ -27,7 +27,9 @@ interface ObjetivoNotas extends ObjetivoAccionMcp {
   notas: string | null;
 }
 
-function ejecutar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoNotas) {
+async function ejecutar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoNotas) {
+  const actual = await leerNotasDeCohorteParaAccion(db, objetivo.id);
+  if (actual && actual.notas === objetivo.notas) throw new ErrorDeApp("La cohorte ya tiene esas notas: no cambia nada.", 409);
   return editarCohorte(db, actor.userId, objetivo.id, { notas: objetivo.notas }, "mcp");
 }
 
@@ -62,9 +64,7 @@ export const editarNotasDeCohorteMcp: AccionMcp<typeof argumentos, Awaited<Retur
       detalle: {
         resumen: !despues
           ? `cambiar las notas de la cohorte ${actual.codigo}: ${actual.notas ?? "sin notas"} → ${objetivo.notas ?? "sin notas"}`
-          : actual.notas === despues.notas
-            ? `notas de la cohorte ${actual.codigo}: sin cambios`
-            : `notas de la cohorte ${actual.codigo}: ${actual.notas ?? "sin notas"} → ${despues.notas ?? "sin notas"}`,
+          : `notas de la cohorte ${actual.codigo}: ${actual.notas ?? "sin notas"} → ${despues.notas ?? "sin notas"}`,
       },
     };
   },

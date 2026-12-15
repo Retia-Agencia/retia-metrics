@@ -157,7 +157,7 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
   seDeshace: false,
   comoRevertir: "Se vuelve a guardar el objetivo con el valor anterior (la vista previa lo muestra en «antes»). Si no existía («antes» vacío), se quita con quitar_objetivo.",
   llaveDeRepetido: llaveDelObjetivo("el objetivo"),
-  lote: EN_LOTE,
+  lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   efectoExterno: false,
 };
 

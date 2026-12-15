@@ -139,8 +139,15 @@ export function porQueNoHayLista(filtros: FiltrosDeLista, quien: { esAdmin: bool
   const faltan = CLAVES_DE_FILTRO.filter((clave) => filtros[clave] === undefined && juegos.every((juego) => clave in juego));
   const alQuitar = dados.filter((clave) => vale({ ...filtros, [clave]: undefined }));
   const alAgregar = CLAVES_DE_FILTRO.filter((clave) => filtros[clave] === undefined && valoresDe(clave).some((valor) => vale({ ...filtros, [clave]: valor })));
+  // Las listas donde la etapa sí cabe: sin ellas, «no admite etapa» no dice a dónde ir.
+  const listasQueLoAdmiten = (clave: ClaveDeFiltro) => {
+    if (clave !== "etapa") return "";
+    const listas = METRICAS_DE_LISTA.filter((otra) => otra !== metrica
+      && juegosMinimos(otra).some((juego) => combinacionDeFiltrosValida({ ...juego, metrica: otra, [clave]: filtros[clave] }, quien)));
+    return listas.length > 0 && listas.length <= 8 ? ` (la admiten: ${listas.join(", ")})` : "";
+  };
   const motivos = [
-    ...sobran.map((clave) => `no admite ${clave}${admitidos.includes(clave) ? ` ${filtros[clave]}` : ""}`),
+    ...sobran.map((clave) => `no admite ${clave}${admitidos.includes(clave) ? ` ${filtros[clave]}` : ""}${listasQueLoAdmiten(clave)}`),
     ...faltan.map((clave) => `necesita ${clave}`),
   ];
   if (motivos.length === 0) {

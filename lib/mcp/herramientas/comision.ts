@@ -10,7 +10,7 @@ import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
-import { campoDeTamanoDePagina, cortarPagina } from "./paginacion";
+import { campoDeTamanoDePagina, cortarPagina, fraseDeSiguientePagina } from "./paginacion";
 import type { Herramienta } from "./tipos";
 
 const entrada = z.object({
@@ -105,7 +105,7 @@ export const comisionPorLineaMcp: Herramienta<typeof entrada, typeof salidaDeCom
       texto: [
         `Programa: ${programa.nombre}`,
         `Periodo: ${rango.desde} a ${rango.hasta} (Bogotá)`,
-        `${num(totalDeVentas)} ventas; página ${num(pedido.pagina)} de hasta ${num(pedido.tamano_de_pagina)}. ${haySiguiente ? `Hay otra página; pide pagina ${pedido.pagina + 1}.` : "No hay otra página."} La comisión de cada closer suma todas sus ventas.`,
+        `${num(totalDeVentas)} ventas; página ${num(pedido.pagina)} de hasta ${num(pedido.tamano_de_pagina)}. ${fraseDeSiguientePagina(pedido.pagina, pedido.tamano_de_pagina, totalDeVentas)} La comisión de cada closer suma todas sus ventas.`,
         ...(resumen.length ? resumen : ["Sin ventas en el periodo."]),
         enlace,
       ].join("\n"),

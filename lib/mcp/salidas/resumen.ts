@@ -66,7 +66,8 @@ export const salidaDeResumen = z.object({
     citas: campoDeMetrica("citas", { unidad: "citas", monedas: [] }),
     citas_confirmadas: campoDeMetrica("citas_confirmadas", { unidad: "citas", monedas: [] }),
     shows: campoDeMetrica("shows", { unidad: "citas", monedas: [] }),
-    realizadas: campoDeMetrica("shows", { unidad: "citas", monedas: [] }),
+    realizadas: campoDeMetrica("shows", { unidad: "citas", monedas: [] })
+      .describe("Mismo valor que `shows` (Llamadas realizadas), con el nombre de la tasa «% de show»; se conserva por compatibilidad: usa `shows`."),
   }).strict().describe("Cifras principales del periodo, nombradas con el vocabulario del negocio."),
   entro_a_caja: z.array(campoPorMoneda("entro_a_caja", { unidad: "dinero", monedas: ["usd", "cop"] })).describe("Totales que entraron a caja en el periodo, separados por moneda."),
   por_tipo_de_cita: z.array(z.object({

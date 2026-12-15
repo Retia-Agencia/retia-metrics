@@ -21,7 +21,7 @@ import type { Herramienta } from "./tipos";
 import { campoPrograma, programaVisible } from "./programa";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeSeccionHub } from "@/lib/mcp/enlaces";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
-import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
+import { campoDePagina, campoDeTamanoDePagina, cortarPagina, fraseDeSiguientePagina } from "./paginacion";
 import { nombreCorto, nombreLargo, TITULOS_DE_LISTA } from "@/lib/vocabulario-metricas";
 import { aSalidaDeResumen, filtrosPorBloqueDelResumen, salidaDeResumen } from "@/lib/mcp/salidas/resumen";
 import { filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
@@ -30,7 +30,7 @@ import { textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
 import { diasEntre, sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
 import { criterioDeCloserDeLista } from "@/lib/metricas/registro";
 import { TEXTO_DE_CRITERIO_DE_CLOSER } from "@/lib/mcp/salidas/campos";
-import type { HechoConsultable } from "@/lib/queries/hechos/registro";
+import { HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
 import { consultarHechosMcp } from "./hechos";
 import { misCifrasMcp } from "./mis-cifras";
 import { listasQueAbre } from "@/lib/mcp/cobertura";
@@ -67,6 +67,20 @@ const DESGLOSE_DE_ORIGEN: Partial<Record<(typeof METRICAS_DE_LISTA)[number], {
   caja: { hecho: "abono", dimension: "plataforma", texto: "Abrir lo que entró a caja por plataforma de pago" },
   registros: { hecho: "envio", dimension: "campana", texto: "Abrir los registros por campaña" },
 };
+
+/** Qué filtro de `consultar_metrica` es qué dimensión de `consultar_hechos` (el closer es el dueño del deal). */
+const DIMENSION_DE_FILTRO_DE_METRICA = { closer: "dueno", canal: "canal", source: "utm_source", medium: "utm_medium", campaign: "campana" } as const;
+
+/** Los filtros de la métrica que el hecho del desglose también tiene como dimensión: el paso abre lo mismo que se miraba. */
+function filtrosDelDesglose(entrada: z.infer<typeof entradaMetrica>, hecho: HechoConsultable, base: Record<string, string[]> = {}): Record<string, string[]> {
+  const dimensiones = HECHOS_CONSULTABLES[hecho].dimensiones as readonly string[];
+  const copiados = (Object.entries(DIMENSION_DE_FILTRO_DE_METRICA) as Array<[keyof typeof DIMENSION_DE_FILTRO_DE_METRICA, string]>)
+    .flatMap(([filtro, dimension]) => {
+      const valor = (entrada as Record<string, unknown>)[filtro];
+      return typeof valor === "string" && valor !== "__null__" && dimensiones.includes(dimension) ? [[dimension, [valor]] as [string, string[]]] : [];
+    });
+  return { ...Object.fromEntries(copiados), ...base };
+}
 
 /**
  * El periodo inmediatamente anterior, en dias de Bogota (AAAA-MM-DD). Un mes completo compara con el mes anterior entero
@@ -111,7 +125,9 @@ function siguientesPasosDeMetrica(
         desde: vista.desde,
         hasta: vista.hasta,
         agrupar_por: [desglose.dimension],
-        ...(desglose.filtros ? { filtros: desglose.filtros } : {}),
+        ...(Object.keys(filtrosDelDesglose(entrada, desglose.hecho, desglose.filtros)).length > 0
+          ? { filtros: filtrosDelDesglose(entrada, desglose.hecho, desglose.filtros) }
+          : {}),
       },
       enlace: null,
     });
@@ -206,6 +222,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaD
       `% de show: ${elDia.showPorCita.valor === null ? "—" : pct(elDia.showPorCita.valor)} · ${num(elDia.partes.showPorCita[0])} de ${num(elDia.partes.showPorCita[1])}${elDia.showPorCita.etiquetas.includes("Parcial") ? " · parcial" : ""}`,
       `${nombreCorto("ventas_sobre_llamadas")}: ${elDia.ventasSobreLlamadas.valor === null ? "—" : pct(elDia.ventasSobreLlamadas.valor)} · ${num(elDia.partes.ventasSobreLlamadas[0])} de ${num(elDia.partes.ventasSobreLlamadas[1])}${elDia.ventasSobreLlamadas.etiquetas.includes("Parcial") ? " · parcial" : ""}`,
       `${nombreCorto("ventas_sobre_citas")}: ${elDia.ventasSobreCitas.valor === null ? "—" : pct(elDia.ventasSobreCitas.valor)} · ${num(elDia.partes.ventasSobreCitas[0])} de ${num(elDia.partes.ventasSobreCitas[1])}`,
+      ...(vista.periodo.a.desde > hoy ? [`Aviso: el periodo empieza después de hoy (${hoy}): los ceros son porque aún no pasa nada, no porque falten datos.`] : []),
       tasaLegible(nombreCorto("asistencia"), vista.embudo.razonShow, grupo.cobertura, grupo.parcial),
       tasaLegible(nombreCorto("cierre_de_ventas"), vista.embudo.razonCierre, grupo.cobertura, grupo.parcial),
       `${nombreCorto("cita_a_venta")}: ${vista.embudo.agendaAVenta === null ? "—" : pct(vista.embudo.agendaAVenta)} · cobertura ${grupo.cobertura === null ? "—" : pct(grupo.cobertura)}${grupo.parcial ? " (parcial)" : ""}`,
@@ -235,7 +252,7 @@ const entradaMetrica = z.object({
     .describe("Nombre o id de una o varias cohortes separadas por coma, o «todas». Sin pedirla tampoco filtra; la diferencia es que con «todas» el periodo `desde_el_inicio` es la historia completa del programa."),
   ...camposDeFiltrosDeLista,
   closer: z.string().min(1).max(300).optional()
-    .describe("Nombre del closer, entre los responsables de esta métrica en el periodo, o el código opaco de su desglose por responsable."),
+    .describe("Nombre del closer, entre los responsables de esta métrica en el periodo, o el `codigo_del_responsable` de una fila de esta métrica (el desglose por responsable solo trae nombres)."),
 }).strict();
 
 /** El filtro de closer con el criterio con que la métrica se atribuye a un closer (557, H-MET-10). */
@@ -257,7 +274,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
     "Úsala cuando necesites explicar una métrica del Hub, filtrarla o abrir sus filas. Devuelve su total, desgloses por responsable, etapa y antigüedad, y 50 filas por página (tamano_de_pagina cambia cuántas). " +
     "Programa y periodo son obligatorios; las fechas son días de Bogotá. La cohorte acepta nombre o id, una o varias separadas por coma (C3, C4); sin pedirla son todas. Admite los mismos filtros semánticos de las listas del Hub: origen " +
     "(fuente, medio, categoría, área, canal y campaña), escalera de conversión y jerarquía de pauta; cada filtro solo existe para las métricas donde tiene sentido. " +
-    "El filtro closer acepta el nombre del closer o el código de su desglose, y falla en las métricas que no se atribuyen a un closer (registros, leads, deals creados, agendas creadas y los embudos de deals); un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
+    "El filtro closer acepta el nombre del closer o el código de una fila (`codigo_del_responsable`), y falla en las métricas que no se atribuyen a un closer (registros, leads, deals creados, agendas creadas y los embudos de deals); un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
     "Los montos siempre incluyen moneda, — significa que no se puede calcular y la respuesta indica si existe una página siguiente. No mezcla programas ni modifica datos.",
   entrada: entradaMetrica,
   salida: salidaDeConsultaDeMetrica,
@@ -388,7 +405,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
       `${TITULOS_DE_LISTA[entrada.metrica]}: ${lista.disponible ? num(lista.subtotal.cantidad) : "—"}`,
       ...(montosDeLaLista.length ? [`${nombreCorto(entrada.metrica === "caja" ? "entro_a_caja" : "vendido")}: ${montosDeLaLista.join(", ")}`] : []),
       `Periodo: ${vista.periodo.a.desde} a ${vista.periodo.a.hasta} (Bogotá)`,
-      `Página ${num(entrada.pagina)}: ${num(lista.filas.length)} filas. ${haySiguiente ? `Hay otra página; pide pagina ${entrada.pagina + 1}.` : "No hay otra página."}`,
+      `Página ${num(entrada.pagina)}: ${num(lista.filas.length)} filas. ${fraseDeSiguientePagina(entrada.pagina, entrada.tamano_de_pagina, lista.subtotal.cantidad)}`,
     ].join("\n");
     const dinero = lista.dinero;
     const cifraUsd = (valor: number) => ({ valor, unidad: "dinero" as const, moneda: "USD" as const });
@@ -430,7 +447,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
           sobrepago: dinero ? cifraUsd(dinero.sobrepago) : null,
         },
         desgloses: {
-          por_responsable: desgloses.porCloser.map(linea),
+          // Una métrica que no se atribuye a un closer tampoco se desglosa por él: el filtro de closer la rechaza.
+          por_responsable: METRICAS_SIN_CLOSER.includes(entrada.metrica) ? [] : desgloses.porCloser.map(linea),
           por_etapa: desgloses.porEtapa.map(linea),
           por_antiguedad: desgloses.porAntiguedad.map(linea),
         },

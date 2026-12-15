@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { abreFichaDeLead, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
+import { DEAL_AUSENTE } from "@/lib/deals/alcance";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaDeInstanteEnBogota, hoyEnBogota, monto, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
@@ -27,7 +28,7 @@ import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor } from "@/li
 import { lineasVisiblesDelDeal } from "@/lib/queries/lineas-de-deal";
 import { campoPrograma, programaOperativoMcp, programaOperativoOVisible, programasOperativosMcp } from "./programa";
 import { camposDeFiltroDeFechaMcp } from "./periodo";
-import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
+import { campoDePagina, campoDeTamanoDePagina, cortarPagina, fraseDeSiguientePagina } from "./paginacion";
 import { abreOperacionMcp, type Herramienta } from "./tipos";
 
 const programa = campoPrograma;
@@ -132,7 +133,7 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar, typeof salidaDeBu
         `${num(resultado.total)} leads encontrados.`,
         // El aviso que la pantalla muestra cuando el periodo pedido no aplica a una lista y cae a otro.
         ...(filtroDeFecha?.periodo.aviso ? [`Aviso: ${filtroDeFecha.periodo.aviso}`] : []),
-        `Página ${num(entrada.pagina)}: ${num(resultado.filas.length)} filas. ${haySiguiente ? `Hay otra página; pide pagina ${entrada.pagina + 1}.` : "No hay otra página."}`,
+        `Página ${num(entrada.pagina)}: ${num(resultado.filas.length)} filas. ${fraseDeSiguientePagina(entrada.pagina, entrada.tamano_de_pagina, resultado.total)}`,
         ...estructurado.filas.map((fila) => `- ${fila.nombre ?? fila.email} · ${fila.email} · ${fila.enlace_de_la_persona}`),
       ].join("\n"),
       estructurado,
@@ -187,7 +188,7 @@ export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal, typeof salid
   async ejecutar(contexto, entrada) {
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const resultado = await fichaDeDealVisible(contexto.db, visible.id, entrada.id_del_deal!, contexto.session, contexto.rol);
-    if (!resultado) throw new ErrorDeApp("No existe ese deal", 404, "deal");
+    if (!resultado) throw new ErrorDeApp(DEAL_AUSENTE, 404, "deal");
     const [alertas, lineas] = await Promise.all([
       alertasDelDeal(contexto.db, visible.id, resultado.ficha.dealId),
       lineasVisiblesDelDeal(contexto.db, resultado.ficha.dealId),
@@ -248,8 +249,10 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
       const filtro = await resolverDueno(contexto.db, visible.id, visible.nombre, entrada.dueno);
       parametros.closer = filtro.id ?? undefined;
       // El alcance del rol manda: el dueño de otra persona no amplía lo que un closer ve.
-      filtrosAplicados.push(alcance.tipo === "dueno" && filtro.id !== alcance.userId
-        ? { ...filtro, origen: "acotado_al_alcance", como_quitarlo: "Tu rol solo ve tus propios deals: el tablero muestra los tuyos, no los de esa persona." }
+      const acotado = alcance.tipo === "dueno" && filtro.id !== alcance.userId;
+      if (acotado) parametros.closer = alcance.userId;
+      filtrosAplicados.push(acotado
+        ? { ...filtro, id: alcance.userId, nombre: "Tú", origen: "acotado_al_alcance", como_quitarlo: "Tu rol solo ve tus propios deals: el tablero muestra los tuyos, no los de esa persona." }
         : filtro);
     }
     if (entrada.cohorte) {
@@ -300,7 +303,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
     }
     const estructurado = { ...base, pagina: entrada.pagina, hay_otra_pagina: haySiguiente };
     return {
-      texto: `${num(resultado.total)} deals en el tablero. Página ${num(entrada.pagina)}: ${num(resultado.ids.length)} tarjetas. ${haySiguiente ? `Hay otra página; pide pagina ${entrada.pagina + 1}.` : "No hay otra página."}${resultado.totalesDeColumna ? "" : " El potencial y el recaudado de cada columna vienen en la página 1."}\n${enlaceDeTab(visible.slug, "deals")}`,
+      texto: `${num(resultado.total)} deals en el tablero. Página ${num(entrada.pagina)}: ${num(resultado.ids.length)} tarjetas. ${fraseDeSiguientePagina(entrada.pagina, entrada.tamano_de_pagina, resultado.total)}${resultado.totalesDeColumna ? "" : " El potencial y el recaudado de cada columna vienen en la página 1."}\n${enlaceDeTab(visible.slug, "deals")}`,
       estructurado,
     };
   },
@@ -341,7 +344,10 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof sa
         cohorte_activa: activa ? { id: activa.id, codigo: activa.codigo, inicio_de_clases: inicioDeLaCohorteActiva } : null,
       };
     } else if (de === "leads") {
-      opciones = Object.fromEntries(Object.entries(camposDeFiltrosDeLeads).map(([nombre, esquema]) => [nombre, z.toJSONSchema(esquema, { unrepresentable: "any" })]));
+      opciones = Object.fromEntries(Object.entries(camposDeFiltrosDeLeads).map(([nombre, esquema]) => {
+        const { enum: valores, type, format } = z.toJSONSchema(esquema, { unrepresentable: "any" }) as { enum?: unknown[]; type?: string; format?: string };
+        return [nombre, valores ? { valores } : type === "boolean" ? { valores: [true, false] } : { texto_libre: true, formato: format ?? type ?? null }];
+      }));
     } else {
       const [tablero, duenos] = await Promise.all([opcionesDeTablero(contexto.db, visible.id), veEquipo ? duenosPosiblesDelPrograma(contexto.db, visible.id) : null]);
       opciones = {

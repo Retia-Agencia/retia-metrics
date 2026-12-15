@@ -233,6 +233,7 @@ describe("acciones MCP de objetivos y umbrales", () => {
   it("un lote guarda y quita varias métricas de la misma cohorte", async () => {
     const lote = [costoPorAgenda(20000), { cohorte_id: cohorteId, metrica: "roas", area: "paid", meta: 4 }];
     const guardar = contenido(await post({ name: "preparar_accion", arguments: { programa: "config-a", accion: "guardar_objetivo", lote } }, tokens.gerente))!;
+    expect(guardar.texto_para_la_persona).toContain("Todas las filas:");
     expect((contenido(await confirmar(guardar.id as string))!.filas as Fila[]).map((fila) => fila.estado)).toEqual(["aplicada", "aplicada"]);
     expect(await db.select().from(objetivos).where(eq(objetivos.cohortId, cohorteId))).toHaveLength(2);
 
@@ -240,6 +241,12 @@ describe("acciones MCP de objetivos y umbrales", () => {
     const quitar = contenido(await post({ name: "preparar_accion", arguments: { programa: "config-a", accion: "quitar_objetivo", lote: porClave } }, tokens.gerente))!;
     expect((contenido(await confirmar(quitar.id as string))!.filas as Fila[]).map((fila) => fila.estado)).toEqual(["aplicada", "aplicada"]);
     expect(await db.select().from(objetivos).where(eq(objetivos.cohortId, cohorteId))).toHaveLength(0);
+  });
+
+  // Falla si copiar de una cohorte a sí misma se explica como «el destino ya tiene objetivos».
+  it("copiar objetivos con origen y destino iguales dice que son la misma cohorte", async () => {
+    expect(await filaDePrevia("copiar_objetivos", { desde_cohorte_id: cohorteId, hacia_cohorte_id: cohorteId }))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("misma cohorte") });
   });
 
   // Falla si copiar deja pasar una cohorte de otro programa (el programa es frontera) o no devuelve los ids de lo que copió.
@@ -397,6 +404,8 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     const hecho = await aplicar("marcar_setter_por_defecto", { programa_id: programId, persona: "Closer" });
     expect(hecho.creados).toEqual([]);
     expect(await db.select().from(miembrosPrograma).where(eq(miembrosPrograma.setterPorDefecto, true))).toMatchObject([{ userId: closer.id, programId }]);
+    expect(await filaDePrevia("marcar_setter_por_defecto", { programa_id: programId, persona: "Closer" }))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
 
     await aplicar("marcar_setter_por_defecto", { programa_id: programId, persona: null });
     expect(await db.select().from(miembrosPrograma).where(eq(miembrosPrograma.setterPorDefecto, true))).toHaveLength(0);

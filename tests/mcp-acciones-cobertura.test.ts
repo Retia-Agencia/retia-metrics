@@ -133,6 +133,8 @@ describe("notas de cohorte", () => {
     expect(previa).toMatchObject({ se_puede_aplicar: true, antes: { notas: null }, despues: { notas: "Priorizar seguimiento" } });
     await aplicar("editar_notas_de_cohorte", { cohorte_id: cohorteId, notas: "Priorizar seguimiento" });
     expect((await db.select().from(cohorts).where(eq(cohorts.id, cohorteId)))[0].notas).toBe("Priorizar seguimiento");
+    expect(await filaDePrevia("editar_notas_de_cohorte", { cohorte_id: cohorteId, notas: "Priorizar seguimiento" }))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
     const rastro = await rastroDe("cohorts");
     expect(rastro.length).toBeGreaterThan(0);
     expect(rastro.every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
@@ -223,6 +225,9 @@ describe("valores de catálogo", () => {
     expect((await propios("Prueba sin dinero"))[0].activo).toBe(false);
     await aplicar("reactivar_valor_de_catalogo", motivo({ valor: "Prueba sin dinero" }));
     expect((await propios("Prueba sin dinero"))[0].activo).toBe(true);
+    // Falla si reactivar un valor que ya está activo se ofrece como aplicable.
+    expect(await filaDePrevia("reactivar_valor_de_catalogo", motivo({ valor: "Prueba sin dinero" })))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("ya está activo") });
 
     // El mismo nombre en otra lista: no se elige uno por el usuario, el error trae las opciones con su id.
     await db.insert(motivos).values({ nombre: "Prueba sin dinero", tipo: "perdida" });
@@ -241,6 +246,14 @@ describe("valores de catálogo", () => {
     const rastro = await db.select().from(changeLog).where(and(eq(changeLog.tabla, "motivos"), eq(changeLog.registroId, fila.id)));
     expect(rastro.length).toBeGreaterThan(5);
     expect(rastro.every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
+  });
+
+  // Falla si el ejemplo del esquema, copiado tal cual, se ofrece como un alta aplicable (crearía un valor basura).
+  it("el ejemplo del esquema de agregar_valor_de_catalogo no se acepta como datos", async () => {
+    const capacidades = contenido(await post({ name: "capacidades", arguments: { accion: "agregar_valor_de_catalogo", detalle: "esquema" } }, tokens.gerente))!;
+    const ejemplo = (capacidades.acciones as { clave: string; ejemplo: Record<string, unknown> }[]).find((accion) => accion.clave === "agregar_valor_de_catalogo")!.ejemplo;
+    expect(texto(await preparar("agregar_valor_de_catalogo", { programa_id: programId, ...ejemplo }))).toContain("de ejemplo");
+    expect(await db.select().from(motivos).where(eq(motivos.nombre, "(ejemplo) Nombre del valor"))).toHaveLength(0);
   });
 
   // Falla si una propiedad inventada se descarta en silencio, o si una plataforma de pago (dinero, fuera del MCP) entra por el catálogo genérico.

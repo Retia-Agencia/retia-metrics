@@ -16,7 +16,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
+import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
 
 /**
  * Tramos del plan de inversión diario de Meta. Llaman las MISMAS funciones que Programa › Ventas
@@ -81,7 +81,7 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
   cuandoUsarla: "Cuando quien maneja pauta crea un tramo del plan de inversión diario de una cuenta de Meta (fechas y monto por día) o cambia uno existente, y no hay un tramo igual ya cargado. Para cambiar un tramo se da un día que hoy cubre (tramo_del_dia); sin él se crea uno nuevo, que no puede cruzarse con otro activo de la misma cuenta. La moneda es la de la cuenta. Es dato del CRM: no cambia nada en Meta. Para quitar un tramo usa desactivar_tramo_de_plan.",
   argumentos: argumentosGuardar,
   ejemplo: {
-    cuenta: "Nombre de la cuenta",
+    cuenta: `${MARCA_DE_EJEMPLO} Nombre de la cuenta`,
     desde: "2026-12-01",
     hasta: "2026-12-31",
     monto_diario: 150000,

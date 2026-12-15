@@ -33,10 +33,11 @@ export const reclamarDealMcp: AccionMcp<typeof argumentos> = {
     const antes = await estadoParaAccionDeal(db, objetivo.id);
     const { usuarios } = await nombresDeUsuariosYCohortes(db, [actor.userId, antes?.ownerUserId].filter((id): id is string => id != null), []);
     const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo.id));
+    const dueno = (id: string | null) => id == null ? null : { id, nombre: usuarios.get(id) ?? "Sin nombre" };
     return {
-      antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente, ownerUserId: antes.ownerUserId } : null,
+      antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente, dueno: dueno(antes.ownerUserId) } : null,
       despues: prueba.ok && prueba.resultado
-        ? { etapa: prueba.resultado.etapa, pendiente: prueba.resultado.pendiente, ownerUserId: prueba.resultado.ownerUserId }
+        ? { etapa: prueba.resultado.etapa, pendiente: prueba.resultado.pendiente, dueno: dueno(prueba.resultado.ownerUserId) }
         : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,

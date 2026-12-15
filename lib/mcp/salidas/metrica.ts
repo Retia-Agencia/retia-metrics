@@ -82,7 +82,7 @@ export const salidaDeConsultaDeMetrica = z.object({
     sobrepago: campoSobrepago.nullable().describe("Lo recaudado por encima de lo vendido; con él, Vendido = Recaudado + Por cobrar − Sobrepago. Null en las listas sin dinero de ventas."),
   }).strict().describe("Resumen de la métrica antes de paginar sus filas."),
   desgloses: z.object({
-    por_responsable: z.array(lineaDeDesglose).describe("Totales agrupados por responsable."),
+    por_responsable: z.array(lineaDeDesglose).describe("Totales agrupados por responsable; vacío en las métricas que no se atribuyen a un closer (las mismas que rechazan el filtro closer)."),
     por_etapa: z.array(lineaDeDesglose).describe("Totales agrupados por etapa de negocio."),
     por_antiguedad: z.array(lineaDeDesglose).describe("Totales agrupados por rango de antigüedad."),
   }).strict().describe("Desgloses del mismo total; no son filas adicionales."),

@@ -1,8 +1,11 @@
 import { z } from "zod";
+import { ErrorDeApp } from "@/lib/errors";
 import { veEquipoComercial } from "@/lib/auth/roles";
-import { FILAS_DE_TABLA, NOMBRES_DE_TABLA, tablaClasificada } from "@/lib/crm/columnas";
+import { FILAS_DE_TABLA, tablaClasificada } from "@/lib/crm/columnas";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
+import { TABLAS_DE_LECTURA, tablasQueLee } from "@/lib/queries/mcp-lectura/tablas";
 import type { Herramienta } from "./tipos";
+import { capacidadesDeLectura } from "@/lib/auth/lectura";
 import { negacionDeAccion } from "./acciones";
 import { ACCIONES, accionPorClave } from "@/lib/mcp/acciones";
 import { loteEnPalabras } from "@/lib/mcp/lotes";
@@ -18,7 +21,7 @@ const entrada = z.object({
   herramienta: z.string().min(1).max(100).optional().describe("Nombre de una consulta del índice, para recibir solo esa."),
   accion: z.string().min(1).max(100).optional().describe("Clave de una acción del índice, para recibir solo esa."),
   concepto: z.enum(conceptos).optional().describe("Clave de una métrica del Hub, para saber qué mide y con qué herramienta se pide."),
-  tabla: z.enum(NOMBRES_DE_TABLA).optional().describe("Nombre de una tabla del CRM, para ver de quién es cada fila y qué es cada una de sus columnas."),
+  tabla: z.enum(TABLAS_DE_LECTURA).optional().describe("Nombre de una tabla del CRM, para ver de quién es cada fila y qué es cada una de sus columnas."),
 }).strict();
 
 const consulta = z.object({
@@ -185,7 +188,8 @@ export const capacidadesMcp: Herramienta<typeof entrada, typeof salida> = {
     const ruta = pedido.concepto ? comoLoPide(pedido.concepto, quien) : undefined;
     const concepto = pedido.concepto
       ? (() => {
-          const explicacion = explicacionDe(pedido.concepto);
+          // Fuera de la tabla de Pauta, el Hub cuenta todas las áreas: la ficha no dice «de pauta» ahí.
+          const explicacion = explicacionDe(pedido.concepto, ruta?.herramienta === "pauta_roas" ? {} : { universo: "todas" });
           const listas = listasAbiertas(pedido.concepto, quien);
           const via: string[] = listas.length > 0 ? listas : ruta?.herramienta ? [ruta.herramienta] : [];
           return {
@@ -197,6 +201,13 @@ export const capacidadesMcp: Herramienta<typeof entrada, typeof salida> = {
           };
         })()
       : undefined;
+    // Como definiciones_de_metricas: una tabla que el rol no lee no se describe (credenciales y tablas de otro rol).
+    // «Alguna fila en algún programa»: quien opera como closer cuenta con un programa operado, sin leerlos de la base.
+    const { user } = contexto.session;
+    const lector = capacidadesDeLectura({ userId: user.id, rol: contexto.rol, operaComoCloser: user.operaComoCloser, alcanceLimitado: user.alcanceLimitado ?? false, operaEn: user.operaComoCloser ? ["*"] : [] });
+    if (pedido.tabla && !tablasQueLee(lector).includes(pedido.tabla)) {
+      throw new ErrorDeApp(`No existe la tabla «${pedido.tabla}» para tu rol.`, 404, "tabla");
+    }
     const tabla = pedido.tabla ? tablaClasificada(pedido.tabla) : undefined;
     const texto = [
       ...(puntual ? [] : [

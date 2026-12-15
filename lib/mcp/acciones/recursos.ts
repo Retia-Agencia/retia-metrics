@@ -23,7 +23,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos";
+import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos";
 
 /**
  * Recursos del programa (ticket 532): los enlaces del equipo (brochure, guion, formulario). Llaman las MISMAS funciones que
@@ -79,7 +79,7 @@ export const crearRecursoMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnTy
   cuandoUsarla: "Cuando alguien del equipo agrega un enlace útil al programa (brochure, página, guion, formulario, Drive). Solo https; no puede repetir el título de otro recurso activo del programa. Para cambiar el enlace de uno que ya existe usa reemplazar_recurso.",
   argumentos: argumentosCrear,
   ejemplo: {
-    titulo: "Guion de la llamada",
+    titulo: `${MARCA_DE_EJEMPLO} Guion de la llamada`,
     url: "https://ejemplo.com/guion",
   },
   puede: (contexto) => abreOperacionMcp(contexto),

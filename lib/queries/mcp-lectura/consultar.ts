@@ -80,6 +80,10 @@ function traducir(error: unknown): never {
     const columna = /column "([^"]+)"/.exec(mensaje)?.[1];
     throw new ErrorDeApp(`La consulta usa ${columna ? `la columna «${columna}»` : "una columna"} que no existe. Mira las columnas de cada vista con definiciones_de_metricas.`, 422, "sql_42703");
   }
+  if (codigo === "42P01") {
+    const relacion = /relation "([^"]+)"/.exec(mensaje)?.[1];
+    throw new ErrorDeApp(`La consulta usa ${relacion ? `la vista o tabla «${relacion}»` : "una vista o tabla"} que no existe. Las que puedes leer están en definiciones_de_metricas (vistas de mcp_lectura y tablas de mcp_tablas).`, 422, "sql_42P01");
+  }
   if (codigo === "22P02") {
     throw new ErrorDeApp("La consulta compara una columna con un valor que no admite (por ejemplo una etapa que no existe). Mira las columnas y sus valores válidos con definiciones_de_metricas, y los de cada filtro con opciones_de_filtros.", 422, "sql_22P02");
   }

@@ -6,6 +6,7 @@ import { exigirDealQueAbre } from "@/lib/deals/alcance";
 import { instante } from "@/lib/deals/llamadas";
 import { sumarDias } from "@/lib/dias-habiles";
 import { ErrorDeApp } from "@/lib/errors";
+import { avisoDelRango } from "./periodo";
 import { fechaDeInstanteEnBogota, fechaHoraEnBogota, hoyEnBogota, horaEnBogota, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
 import { salidaDeHorasDisponibles } from "@/lib/mcp/salidas/agenda";
@@ -59,6 +60,7 @@ export const horasDisponiblesMcp: Herramienta<typeof entradaHorasDisponibles, ty
       desde,
       hasta,
       total: horas.length,
+      aviso: avisoDelRango(desde, hasta, hoyEnBogota()),
       horas,
       horario_semanal: libres.horario
         ? {
@@ -68,9 +70,12 @@ export const horasDisponiblesMcp: Herramienta<typeof entradaHorasDisponibles, ty
         : null,
     };
     return {
-      texto: horas.length === 0
-        ? `No hay horas libres del ${desde} al ${hasta} (Bogotá) en: ${libres.etiqueta}.`
-        : [`${num(horas.length)} horas libres del ${desde} al ${hasta} (hora de Bogotá) en: ${libres.etiqueta}.`, ...horas.map((h) => `- ${h.legible}`)].join("\n"),
+      texto: [
+        horas.length === 0
+          ? `No hay horas libres del ${desde} al ${hasta} (Bogotá) en: ${libres.etiqueta}.`
+          : [`${num(horas.length)} horas libres del ${desde} al ${hasta} (hora de Bogotá) en: ${libres.etiqueta}.`, ...horas.map((h) => `- ${h.legible}`)].join("\n"),
+        estructurado.aviso,
+      ].filter(Boolean).join("\n"),
       estructurado,
     };
   },

@@ -19,6 +19,7 @@ export interface EstadoParaAccionDeal {
   anuladoEn: Date | null;
   ultimoMovimientoId: string | null;
   nombreLead: string | null;
+  cortesia: boolean;
 }
 
 export async function estadoParaAccionDeal(
@@ -36,6 +37,7 @@ export async function estadoParaAccionDeal(
     motivoId: deals.motivoId,
     anuladoEn: deals.anuladoEn,
     nombreLead: leads.nombre,
+    cortesia: deals.cortesia,
   }).from(deals).innerJoin(leads, eq(leads.id, deals.leadId))
     .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
   const [deal] = opciones.bloquear

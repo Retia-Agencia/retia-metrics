@@ -289,7 +289,7 @@ describe("acciones MCP", () => {
   it("oculta un deal de otro programa y al confirmar no lo mueve; un programa ajeno es 404", async () => {
     const ajeno = await nuevoDeal(programaB);
     const previa = contenido(await preparar(ajeno))!;
-    expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: "No existe ese deal" })]);
+    expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: "No existe el deal." })]);
     await confirmar(previa.id as string);
     expect((await db.select().from(deals).where(eq(deals.id, ajeno)))[0].etapa).toBe("contactado");
     expect(texto(await preparar(ajeno, tokenEscritura.valor, "accion-b"))).toContain("No existe ese programa");

@@ -989,8 +989,6 @@ export const TABLAS_CLASIFICADAS: readonly TablaClasificada[] = Object.entries(C
   };
 });
 
-export const NOMBRES_DE_TABLA = TABLAS_CLASIFICADAS.map((tabla) => tabla.nombre) as [string, ...string[]];
-
 export function tablaClasificada(nombre: string): TablaClasificada | undefined {
   return TABLAS_CLASIFICADAS.find((tabla) => tabla.nombre === nombre);
 }
