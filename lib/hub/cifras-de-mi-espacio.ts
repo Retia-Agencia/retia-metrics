@@ -7,6 +7,7 @@
  *
  * Módulo PURO (solo importa tipos de `lib/queries/`).
  */
+import { notasDeVentasSinComision } from "@/lib/hub/cifras-de-comision";
 import { cifrasDeEntroACaja } from "@/lib/hub/cifras-de-dinero";
 import {
   comparacionCon, enCurso, filtrosDelHub, listaDeDetalle, periodoEnPalabras, type ContextoDelHub,
@@ -100,7 +101,8 @@ export function cifrasDeMiPrograma(e: {
     }),
     comision: armarCifra({
       concepto: "comision", explicacion: x.comision, valor: v.a.comisionUsd,
-      comparacion: comparacionCon(ref, v.b?.comisionUsd), ...comun,
+      comparacion: comparacionCon(ref, v.b?.comisionUsd),
+      notas: notasDeVentasSinComision(v.ventasDeLaComision.filter((venta) => venta.comisionUsd === null).length), ...comun,
     }),
   };
 }

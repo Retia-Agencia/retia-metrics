@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { calls, changeLog, dealActividades, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { calls, changeLog, dealActividades, dealEtapaHistorial, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
@@ -211,6 +211,7 @@ describe("mis cifras", () => {
     const propio = await nuevoDeal(closerId, "ganado_parcial");
     const ajeno = await nuevoDeal(otroCloserId, "ganado_parcial");
     for (const deal of [propio, ajeno]) {
+      await db.insert(dealEtapaHistorial).values({ dealId: deal.id, de: "atendido", a: "ganado_parcial" });
       await abonoDePrueba(db, { dealId: deal.id, programId, fecha: hoyEnBogota(), monto: "500", comprobanteUrl: "https://drive.google.com/abono" });
     }
     const pedido = { name: "comision_por_linea", arguments: { programa: "acciones-closer", periodo: "hoy" } };

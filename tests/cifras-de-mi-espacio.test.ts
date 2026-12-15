@@ -18,6 +18,7 @@ const cifrasA = (pendientes: number, caja: Array<{ moneda: string; total: number
 const vista = (pendientes: number, caja: Array<{ moneda: string; total: number }>) => ({
   programa: { id: "p", slug: "p", nombre: "ComunicArte" }, periodo, anteriorDisponible: false, a: cifrasA(pendientes, caja), b: null,
   detalles: { agendas: detalle(8), shows: detalle(6), noShows: detalle(2), cierres: detalle(3), grupoVendidos: detalle(6), grupoPendientes: detalle(pendientes), caja: detalle(1) },
+  ventasDeLaComision: [{ dealId: "d", persona: "Ana", comisionUsd: null, lineas: [] }],
 }) as unknown as VistaDeMisMetricas;
 
 describe("419 E-5: Mi espacio como Cifras", () => {
@@ -32,6 +33,8 @@ describe("419 E-5: Mi espacio como Cifras", () => {
     expect(c.citas.textoDelValor).toBe("8");
     expect(c.cierre.valor).toBe(0.5);
     expect(c.comision.textoDelValor).toBe("USD 120,00");
+    // Falla si el closer ve en la lista una venta sin % sin que la cifra le diga que no suma al total.
+    expect(JSON.stringify(c.comision.explicacion)).toContain("1 venta no suma");
     expect(c.sinResultado).toBeNull();
   });
 

@@ -53,7 +53,7 @@ export function LineasDeComision({ deals, slug }: { deals: readonly DealDeComisi
   return (
     <Seccion titulo="La evidencia">
       {lineas.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Sus ventas del periodo no tienen líneas vendidas.</p>
+        <p className="text-xs text-muted-foreground">{deals.length === 0 ? "Sin ventas en el periodo." : "Las ventas del periodo no tienen líneas vendidas."}</p>
       ) : (
         <ul>
           {lineas.map(({ deal, linea }) => (

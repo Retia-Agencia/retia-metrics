@@ -145,7 +145,8 @@ vendido, porcentaje y comisión, con el total al final. Es el mismo total de su 
 abre al tocar la comisión. Cierra con cuántos vendió de cada SKU.
 
 Explícale la cuenta: valor vendido por el porcentaje que tenía el SKU el día de la venta. Cuenta en el mes del primer abono,
-no en el de cada pago. «—» significa que ese SKU no tenía porcentaje y la venta todavía no suma. Si algo no le cuadra,
+no en el de cada pago. «—» significa que ese SKU no tenía porcentaje: mientras falte, la
+venta completa queda fuera del total, aunque sus otros SKUs sí muestren comisión. Si algo no le cuadra,
 ayúdale a revisar si el deal está a su nombre y en Abonado o Completo, y a redactar el mensaje para gerencia.
 
 *Por qué importa:* es su pago: sabe de dónde sale cada dólar y detecta a tiempo una venta mal registrada.
