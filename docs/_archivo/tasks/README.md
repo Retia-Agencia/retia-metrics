@@ -789,6 +789,7 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [x] | 561 | [Decisiones de producto que salieron del barrido del MCP](./561-decisiones-de-producto-del-mcp.md) | — | done · 14-dic · respondidas por Mani, ejecutadas en el 556, 558, 560 y 562 |
 | [x] | 560 | [Lecturas del MCP que no responden la pregunta](./560-lecturas-del-mcp.md) | 561, 562 | done · 14-dic · #335 (`7080d27c`) y #336 (`729ff856`, migración 0192), repetido en producción por rol |
 | [x] | 559 | [Textos del MCP: vistas previas, errores e índice](./559-textos-del-mcp.md) | 556, 562 | done · 14-dic · #334 (`7b1e86ab`) y #338 (`41b10721`), repetido en producción |
+| [x] | 550 | [El MCP, más rápido y más liviano](./550-mcp-mas-rapido-y-liviano.md) | 545 | done · 14-dic · #306 y #339 (`d963da5c`), medido en producción |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)
 

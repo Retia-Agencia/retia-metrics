@@ -43,7 +43,7 @@ Las fases, el protocolo de cada PR y el cierre están en [03-plan-de-ataque.md](
 | 3 y 4 | [560](../_archivo/tasks/560-lecturas-del-mcp.md) | Lecturas: tablero, bandeja, students, cartera, cruces con la pauta | Medio: comparte consultas con sus pantallas; una migración de vistas |
 | 4 | [557](../_archivo/tasks/557-cifras-del-hub-que-se-malinterpretan.md) | Cifras del Hub y de pauta que se malinterpretan | Medio-alto: puede cambiar una cifra que gerencia ya ve |
 | 5 | [559](../_archivo/tasks/559-textos-del-mcp.md) | Textos propios de cada acción: vistas previas, rechazos e índice | Bajo: no cambia datos ni cifras |
-| — | [550](../tasks/550-mcp-mas-rapido-y-liviano.md) | Rendimiento: la medida del 14-dic y tres costos nuevos | Bajo |
+| — | [550](../_archivo/tasks/550-mcp-mas-rapido-y-liviano.md) | Rendimiento: la medida del 14-dic y tres costos nuevos | Bajo |
 | — | [555](../tasks/555-huecos-del-mcp-del-onboarding.md) | Los 15 huecos del onboarding (confirmados o descartados) y 13 problemas de datos con dueño | Fuera del código |
 
 ## Archivos
