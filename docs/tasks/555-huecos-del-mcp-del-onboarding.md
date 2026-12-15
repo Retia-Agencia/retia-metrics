@@ -3,7 +3,7 @@ id: 555
 etapa: mcp
 serves: "ADR 0119 puntos 1 y 16: que cada rol responda sus preguntas de todos los días por el MCP sin rodeos ni cifras que se malinterpreten"
 depends: []
-status: todo  # 14-dic: el barrido confirmó 1 a 12, 14 y 15 (su código pasó a 556-562) y descartó 13; queda lo de datos y las guías
+status: en curso  # 14-dic: código y guías cerrados (556 a 565); quedan las filas de datos 16 a 31, que son de operación
 pedido_por: "Mani, 14-dic: «Los huecos encontrados anótalos para atacarlos»"
 usuarios: "gerencia, closers, pauta y customer success que usan las guías de docs/manuales/claude-*.md"
 pantalla: "ninguna nueva"
@@ -14,7 +14,7 @@ medida_de_uso: "`mcp_llamadas` por herramienta en los 10 días siguientes al onb
 
 El 14-dic, para escribir las guías de `docs/manuales/claude-*.md`, se corrieron contra producción los casos de uso de cada
 rol, suplantando a una persona activa de cada uno (`vista: usuario:<id>`). El mismo día, el barrido de todo el MCP
-([`docs/auditoria-2026-12-14-mcp/`](../auditoria-2026-12-14-mcp/00-indice.md)) confirmó o descartó cada uno y llevó el código a su
+([`docs/_archivo/auditoria-2026-12-14-mcp/`](../_archivo/auditoria-2026-12-14-mcp/00-indice.md)) confirmó o descartó cada uno y llevó el código a su
 ticket. Aquí queda lo que no es código. Sin cifras ni nombres: el repo es público.
 
 ## Hallazgos del código (todos con ticket)
@@ -60,8 +60,8 @@ ticket. Aquí queda lo que no es código. Sin cifras ni nombres: el repo es púb
 
 ## Done cuando
 - [x] Cada hallazgo de 1 a 15 está confirmado con su reproducción, o descartado aquí con su razón. *(Barrido del 14-dic:
-      [`02-hallazgos.md`](../auditoria-2026-12-14-mcp/02-hallazgos.md).)*
+      [`02-hallazgos.md`](../_archivo/auditoria-2026-12-14-mcp/02-hallazgos.md).)*
 - [x] Cada hallazgo confirmado del código está corregido con un test que falla sin el arreglo, o tiene ticket propio si es grande.
       *(Todos tienen ticket: 557, 560, 561 y 562.)*
 - [ ] Los hallazgos 16 a 28 tienen dueño y fecha fuera del código, y la guía de Media se escribe cuando haya piezas.
-- [ ] Las guías de `docs/manuales/claude-*.md` dejan de rodear lo que se arregló.
+- [x] Las guías de `docs/manuales/claude-*.md` dejan de rodear lo que se arregló. *(14-dic: ninguna rodea un fallo; copiadas a quienes hacen el onboarding.)*

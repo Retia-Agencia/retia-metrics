@@ -5,7 +5,7 @@ nuevos. Corregir un ADR, una regla o un bug de lógica del CRM está permitido, 
 que quedar fácil de extender. Al final, como plus, entran los hallazgos de «No se hace».
 
 ## Cómo arrancar
-En una sesión nueva sobre este repo: `/implement los tickets 556 a 562 según docs/auditoria-2026-12-14-mcp/03-plan-de-ataque.md`.
+En una sesión nueva sobre este repo: `/implement los tickets 556 a 562 según docs/_archivo/auditoria-2026-12-14-mcp/03-plan-de-ataque.md`.
 Antes de empezar, la sesión lee `AGENTS.md`, `docs/mcp.md` (§4 a §6) y `00-indice.md`.
 - **Un PR por ticket contra main, sin rama de plan.** Cada fase se verifica en producción antes de abrir la siguiente, y un ticket que
   rompa algo se revierte solo. Una rama de plan juntaría todo en un merge grande que no se puede verificar por partes.
@@ -16,12 +16,12 @@ Antes de empezar, la sesión lee `AGENTS.md`, `docs/mcp.md` (§4 a §6) y `00-in
 
 | Fase | Tickets | Por qué en este orden |
 |---|---|---|
-| 0 | [561](../_archivo/tasks/561-decisiones-de-producto-del-mcp.md) | Diez decisiones de Mani, unos 20 minutos. Sin ellas, una regla nueva puede bloquear un uso legítimo |
-| 1 | [556](../_archivo/tasks/556-lo-que-rompe-un-flujo-del-mcp.md), en paralelo con la fase 0 | Daña hoy. Su punto 7 (causa de los «Error interno») deja ver lo que falle después |
-| 2 | [562](../_archivo/tasks/562-cimientos-del-mcp.md) | Los cimientos: lo que toda herramienta y acción hereda. Lo que viene se apoya en ellos |
-| 3 | [558](../_archivo/tasks/558-escrituras-que-dejan-datos-incoherentes.md) y [560](../_archivo/tasks/560-lecturas-del-mcp.md) A | Archivos distintos (`lib/deals` y `lib/catalogo` frente a `kanban`, `inbox` y `students`): van en paralelo |
-| 4 | [560](../_archivo/tasks/560-lecturas-del-mcp.md) B y luego [557](../_archivo/tasks/557-cifras-del-hub-que-se-malinterpretan.md) | Los dos tocan la salida de `pauta_roas`. B lleva una migración de vistas |
-| 5 | [559](../_archivo/tasks/559-textos-del-mcp.md) | Describe lo que cambiaron los demás: si fuera antes, quedaría mintiendo |
+| 0 | [561](../tasks/561-decisiones-de-producto-del-mcp.md) | Diez decisiones de Mani, unos 20 minutos. Sin ellas, una regla nueva puede bloquear un uso legítimo |
+| 1 | [556](../tasks/556-lo-que-rompe-un-flujo-del-mcp.md), en paralelo con la fase 0 | Daña hoy. Su punto 7 (causa de los «Error interno») deja ver lo que falle después |
+| 2 | [562](../tasks/562-cimientos-del-mcp.md) | Los cimientos: lo que toda herramienta y acción hereda. Lo que viene se apoya en ellos |
+| 3 | [558](../tasks/558-escrituras-que-dejan-datos-incoherentes.md) y [560](../tasks/560-lecturas-del-mcp.md) A | Archivos distintos (`lib/deals` y `lib/catalogo` frente a `kanban`, `inbox` y `students`): van en paralelo |
+| 4 | [560](../tasks/560-lecturas-del-mcp.md) B y luego [557](../tasks/557-cifras-del-hub-que-se-malinterpretan.md) | Los dos tocan la salida de `pauta_roas`. B lleva una migración de vistas |
+| 5 | [559](../tasks/559-textos-del-mcp.md) | Describe lo que cambiaron los demás: si fuera antes, quedaría mintiendo |
 | 6 | Re-barrido y cierre | Ver abajo |
 | 7 | Plus: «No se hace» de `02-hallazgos.md` | 22 de pulido, en un solo PR de `lib/mcp`, cuando todo lo anterior esté cerrado |
 

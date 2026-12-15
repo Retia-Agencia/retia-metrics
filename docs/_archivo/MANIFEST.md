@@ -38,6 +38,7 @@ agrega su línea.
 | [`audit-hub-2026-11-10.md`](./audit-hub-2026-11-10.md) | Medición del Hub (F0 del 403) | ticket 403 y `docs/diseno-cifra-y-pauta.md` |
 | [`revision-hub-metricas-mcp-2026-11-13.md`](./revision-hub-metricas-mcp-2026-11-13.md) | Revisión del Hub, las métricas y el MCP | tickets 411, 414, 419 y 422 |
 | [`auditoria-coherencia-2026-11-18.md`](./auditoria-coherencia-2026-11-18.md) | Coherencia entre Hub, MCP y SQL | ADR 0135; ticket 407 |
+| [`auditoria-2026-12-14-mcp/`](./auditoria-2026-12-14-mcp/) | Barrido del MCP por rol y acción antes del onboarding | tickets 550 y 556 a 562 (archivados); datos pendientes en el 555 |
 | [`estudio-rendimiento-y-conexion.md`](./estudio-rendimiento-y-conexion.md) | Conexión a la base y costo por consulta | filas de conexión y costo en `contratos.md`; tickets 435 a 447. La §14 se sigue usando como método |
 | [`mcp-matriz-rol-tool.md`](./mcp-matriz-rol-tool.md) | Matriz rol por herramienta (foto de noviembre) | el registro del MCP y `docs/mcp.md` |
 

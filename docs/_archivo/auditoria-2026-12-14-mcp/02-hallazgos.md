@@ -193,7 +193,7 @@ esté cerrado (fase 7 de [03-plan-de-ataque.md](03-plan-de-ataque.md)). Cada uno
 - `pauta_roas` suma al total sus anuncios, y `origen_del_programa` coincide con `consultar_hechos` en el total de envíos.
 - Un deal que la persona no abre responde igual que uno que no existe («No existe ese deal»), también en `horas_disponibles` y entre programas: no hay fuga de existencia.
 - Un programa fuera del alcance responde con la lista de programas visibles y nada más; un gerente con alcance limitado no ve el programa excluido en ninguna herramienta.
-- `consultar_datos` rechaza varias sentencias, `pg_read_file` y los esquemas del sistema, corta lo lento con consejo de acotar y enmascara por rol: cédula, dueño, comisión y comprobante salen nulos al paid trafficker y a customer success.
+- `consultar_datos` rechaza varias sentencias, `pg_read_file` y los esquemas del sistema, corta lo lento con consejo de acotar y enmascara por rol: cédula, dueño, comisión y comprobante salen nulos al paid trafficker y a customer success. *(Desde la decisión 4 del 561, customer success sí ve el comprobante.)*
 - El closer solo ve sus propios deals en `tablero_de_deals`, `ficha_de_deal`, `horas_disponibles` y `consultar_datos`; los demás closers y programas responden «No existe».
 - Los valores de filtro inexistentes (cohorte, SKU, canal, dueño) fallan con sus opciones en vez de filtrar a cero; también resuelve nombres con tildes y mayúsculas.
 - Los periodos inválidos (fecha inexistente, rango invertido, más de 3660 días, `custom` sin `desde`) dan mensajes claros en lenguaje de negocio en `resumen_del_hub`, `consultar_hechos`, `consultar_metrica`, `mis_cifras` y `horas_disponibles`. `tablero_de_deals` y `buscar_leads` con `custom` y ninguna fecha son la excepción (H-OPE-2).

@@ -53,7 +53,7 @@ developer, con filtros variados) el resumen dio 529 ms de mediana y hasta 100 co
 resumen bajó a menos de la mitad de consultas y se le cayó la cola lenta, pero la mediana no se movió. El ROAS no se ve más
 rápido. Antes de seguir, repetir la medida con dos semanas de uso real.
 
-Lo que el barrido encontró y este ticket no cubría (reproducciones en `docs/auditoria-2026-12-14-mcp/02-hallazgos.md`):
+Lo que el barrido encontró y este ticket no cubría (reproducciones en `docs/_archivo/auditoria-2026-12-14-mcp/02-hallazgos.md`):
 8. **(Hecho en el #339.) `reclamar_todos_por_settear` ensaya deal por deal** (H-ACD-3). Unos cientos de deals tomaron 10,9 s y 2.724 consultas, y el corte
    es de 45 s. Vista previa con una consulta agregada; el ensayo fila a fila, solo al confirmar.
 9. **(Hecho en el #339, tope 84.) El guardián mide el resumen sin filtros** (H-MET-26, `tests/consultas-por-herramienta-mcp.test.ts:149-152`). Con cohorte, SKU y
