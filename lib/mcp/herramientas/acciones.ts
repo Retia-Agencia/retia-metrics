@@ -573,10 +573,12 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof sal
         }
         const falla = mensajeDeError(error);
         const reservada = error instanceof ReservaSinRegistrar;
+        // Un choque después de reservar en Calendly no deshace la cita: pide revisar antes de preparar otra.
+        const razonDelChoque = esChoqueDeCambios(error) && accion.reservaEnCalendly?.(objetivo) ? noSeAplico(accion, objetivo).razon : null;
         const fila = {
           objetivo_id: objetivo.id,
           estado: "rechazada" as const,
-          razon: reservada ? "El CRM no alcanzó a registrar la cita." : falla.mensaje,
+          razon: reservada ? "El CRM no alcanzó a registrar la cita." : razonDelChoque ?? falla.mensaje,
           evento_id: null,
           aviso: reservada ? falla.mensaje : null,
           creados: [],

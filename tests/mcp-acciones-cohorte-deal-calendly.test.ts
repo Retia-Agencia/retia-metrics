@@ -325,6 +325,15 @@ describe("una reserva de Calendly que el CRM no alcanza a registrar (ticket 530)
     expect(notas[0].nota).toContain("quedó reservada");
   });
 
+  // Falla si un choque (40P01) al reservar en Calendly dice «prepáralo de nuevo» sin más: la cita pudo quedar y se agenda doble.
+  it("un choque con otro cambio al reservar pide revisar la cita antes de preparar otra", async () => {
+    const deal = await nuevoDeal(programaA);
+    const { previa } = await preparar("agendar_llamada", { deal_id: deal.id, modo: "calendly", dia: DIA, hora: HORA });
+    calendly.reservarCita.mockRejectedValueOnce(Object.assign(new Error("deadlock detected"), { code: "40P01" }));
+    const { filas } = await confirmar(previa.id) as unknown as { filas: { estado: string; razon: string }[] };
+    expect(filas[0]).toMatchObject({ estado: "rechazada", razon: expect.stringContaining("Revisa primero si existe") });
+  });
+
   const notasDe = async (dealId: string) =>
     (await db.select().from(dealActividades).where(and(eq(dealActividades.dealId, dealId), eq(dealActividades.tipo, "nota"))))
       .map((fila) => fila.nota ?? "");
