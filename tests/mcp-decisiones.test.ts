@@ -222,6 +222,17 @@ describe("cartera_vencida", () => {
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|ownerUserId|nombreLead|emailLead|fechaLimite|fechaPropia|diasDeAtraso|acuerdoPago|enlaceLead|fechaDeCorte)"\s*:/);
   });
 
+  // Falla si el saldo vencido total vuelve a ser solo de la página, o si un closer recibe el enlace a un deal que no abre (H-OPE-14, H-CLO-8).
+  it("totaliza el saldo vencido de todas las páginas por moneda y enlaza solo los deals que quien consulta abre", async () => {
+    const propio = await dealVencido({ correo: "cartera-propia@retia.test" });
+    const ajeno = await dealVencido({ correo: "cartera-ajena@retia.test" });
+    await db.update(deals).set({ ownerUserId: gerenteId }).where(eq(deals.id, ajeno.id));
+    const salida = await ejecutarHerramienta(carteraVencidaMcp, contexto(closerId, "closer"), { programa: "decision-a", tamano_de_pagina: 1 });
+    expect(salida.estructurado).toMatchObject({ total: 2, hay_otra_pagina: true, saldo_vencido_total: [{ valor: 1200, moneda: "USD" }] });
+    const enlaces = async (pagina: number) => ((await ejecutarHerramienta(carteraVencidaMcp, contexto(closerId, "closer"), { programa: "decision-a", tamano_de_pagina: 50, pagina })).estructurado.filas as Array<{ id_del_deal: string; enlace: string | null }>);
+    expect(Object.fromEntries((await enlaces(1)).map((fila) => [fila.id_del_deal, fila.enlace]))).toEqual({ [propio.id]: expect.stringContaining(propio.id), [ajeno.id]: null });
+  });
+
   it("acepta la cohorte por nombre, y una que no existe falla con sus opciones en vez de traer toda la cartera", async () => {
     const vencido = await dealVencido({ correo: "cartera-por-nombre@retia.test" });
     const porNombre = await ejecutarHerramienta(carteraVencidaMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, cohorte: "a1" });
@@ -314,6 +325,18 @@ describe("students", () => {
 
     await expect(ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, cohorte: crypto.randomUUID(), pagina: 1 }))
       .rejects.toMatchObject({ status: 422 });
+  });
+
+  // Falla si students vuelve a no traer la fecha de pago, a no ordenar por ella, o a no decir si la fecha límite es la del deal.
+  it("trae el primer y el último pago, ordena por el primer pago y dice si la fecha límite es la del deal", async () => {
+    const reciente = await dealVencido({ correo: "pago-reciente@retia.test" });
+    const antiguo = await dealVencido({ correo: "pago-antiguo@retia.test" });
+    await abonoDePrueba(db, { programId: programaA, dealId: antiguo.id, fecha: "2026-09-01", monto: "100", moneda: "USD" });
+    const salida = await ejecutarHerramienta(studentsMcp, contexto(gerenteId, "gerente"), { programa: "decision-a", tamano_de_pagina: 50, pagina: 1, orden: "primer_pago:asc" });
+    const filas = salida.estructurado.filas as Array<{ id_del_deal: string; primer_pago: string | null; ultimo_pago: string | null; vencida: { fecha_definida_en_el_deal: boolean } | null }>;
+    expect([...new Set(filas.map((fila) => fila.id_del_deal))]).toEqual([antiguo.id, reciente.id]);
+    expect(filas.find((fila) => fila.id_del_deal === antiguo.id)).toMatchObject({ primer_pago: "2026-09-01", ultimo_pago: "2026-10-20" });
+    expect(filas.find((fila) => fila.id_del_deal === reciente.id)).toMatchObject({ primer_pago: "2026-10-20", vencida: { fecha_definida_en_el_deal: true } });
   });
 
   it("acepta cohorte y SKU por nombre, como dicen las instrucciones; un SKU que no existe falla con sus opciones", async () => {

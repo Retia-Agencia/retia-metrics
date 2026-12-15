@@ -58,9 +58,12 @@ export const salidaDeStudents = z.object({
     saldo_no_calculable_porque: z.enum(["moneda_distinta"]).nullable()
       .describe("Razón por la que el saldo es null: moneda_distinta si algún abono está en otra moneda; null si el saldo se calculó."),
     acuerdo_de_pago: z.string().nullable().describe("Acuerdo de pago registrado en el deal, cuando existe."),
-    fecha_limite_de_pago: z.string().nullable().describe("Fecha límite de pago del deal con formato AAAA-MM-DD, o null."),
+    fecha_limite_de_pago: z.string().nullable().describe("Fecha límite de pago pactada en el deal con formato AAAA-MM-DD, o null si el deal no la tiene (entonces vence con el inicio de clases: mira vencida.fecha_limite)."),
+    primer_pago: z.string().nullable().describe("Fecha del primer abono vigente del deal (AAAA-MM-DD, Bogotá), o null sin abonos."),
+    ultimo_pago: z.string().nullable().describe("Fecha del último abono vigente del deal (AAAA-MM-DD, Bogotá), o null sin abonos."),
     vencida: z.object({
       fecha_limite: z.string().describe("Fecha límite contra la que venció, con formato AAAA-MM-DD."),
+      fecha_definida_en_el_deal: z.boolean().describe("Verdadero si la fecha es la pactada en el deal; falso si es el inicio de clases de sus SKUs o de la cohorte activa."),
       dias_de_atraso: z.number().int().describe("Días calendario transcurridos desde la fecha límite."),
     }).strict().nullable().describe("Presente solo si el deal está en cartera vencida a hoy (Bogotá)."),
     enlace_del_deal: z.string().url().nullable().describe("Enlace al deal en el CRM; null si la persona no puede abrir ese deal (Customer Success, o un closer con el deal de otro dueño)."),

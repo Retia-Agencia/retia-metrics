@@ -49,7 +49,7 @@ export function resolverCatalogo(valor: string, opciones: readonly OpcionCatalog
   throw new ErrorDeApp(`${tipo} "${valor}" no existe en ${programa}. Opciones: ${nombresParaElError(opciones.map((o) => o.nombre))}.`, 422, campo);
 }
 
-async function duenosPosiblesDelPrograma(db: Db, programId: string): Promise<OpcionCatalogo[]> {
+export async function duenosPosiblesDelPrograma(db: Db, programId: string): Promise<OpcionCatalogo[]> {
   const [miembros, conDeals] = await Promise.all([
     db.selectDistinct({ id: users.id, nombre: users.nombre })
       .from(miembrosPrograma)

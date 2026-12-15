@@ -32,6 +32,7 @@ export const salidaDeCarteraVencida = z.object({
     orden: z.enum(VALORES_ORDEN_STUDENTS).describe("Orden aplicado a las filas."),
   }).strict().describe("Filtros resueltos con los mismos criterios de Students."),
   total: z.number().int().describe("Cantidad de deals en cartera vencida que cumplen los filtros."),
+  saldo_vencido_total: z.array(dinero("Saldo vencido sumado en una moneda.")).describe("Saldo vencido de todas las páginas, una suma por moneda y sin convertir; un saldo sin moneda no entra a ninguna."),
   pagina: z.number().int().describe("Página devuelta."),
   hay_otra_pagina: z.boolean().describe("Indica si quedan filas en otra página."),
   filas: z.array(z.object({
@@ -44,12 +45,13 @@ export const salidaDeCarteraVencida = z.object({
     fecha_definida_en_el_deal: z.boolean().describe("Indica si la fecha límite fue definida en el deal y no heredada de la cohorte."),
     dias_de_atraso: z.number().int().describe("Días calendario transcurridos desde la fecha límite."),
     acuerdo_de_pago: z.string().nullable().describe("Acuerdo de pago registrado, cuando existe."),
-    enlace: z.string().url().describe("Enlace al deal en el CRM."),
+    enlace: z.string().url().nullable().describe("Enlace al deal en el CRM; null si quien consulta no puede abrir ese deal (el de otro closer), como en Students."),
     enlace_de_la_persona: z.string().url().describe("Enlace a la ficha de la persona en el CRM."),
   }).strict().describe("Deal con saldo vencido.")).describe("Deals de la cartera vencida."),
 }).strict();
 
 type ProgramaVisible = { nombre: string; slug: string };
+const redondear = (valor: number) => Math.round(valor * 100) / 100;
 type FiltrosCartera = { cohorte: string; onboarding: (typeof ONBOARDING_STUDENTS)[number] | null; busqueda: string | null; orden: (typeof VALORES_ORDEN_STUDENTS)[number] };
 
 export function aSalidaDeCarteraVencida(
@@ -57,9 +59,13 @@ export function aSalidaDeCarteraVencida(
   programaVisible: ProgramaVisible,
   fechaDeCorte: string,
   filtros: FiltrosCartera,
-  enlaces: { deal: (id: string) => string; persona: (id: string) => string },
+  enlaces: { deal: (fila: CarteraVencida["vencidos"][number]) => string | null; persona: (id: string) => string },
   dineroLegible: (valor: number, moneda: string) => string,
+  todos: CarteraVencida["vencidos"] = cartera.vencidos,
 ) {
+  const porMoneda = new Map<string, number>();
+  for (const fila of todos) if (fila.moneda !== null) porMoneda.set(fila.moneda, (porMoneda.get(fila.moneda) ?? 0) + fila.saldo);
+  const saldoVencidoTotal = [...porMoneda].map(([moneda, valor]) => ({ valor: redondear(valor), moneda, legible: dineroLegible(redondear(valor), moneda) }));
   const filas = cartera.vencidos.map((fila) => ({
     id_del_deal: fila.dealId,
     id_de_la_persona: fila.leadId,
@@ -70,10 +76,10 @@ export function aSalidaDeCarteraVencida(
     fecha_definida_en_el_deal: fila.fechaPropia,
     dias_de_atraso: fila.diasDeAtraso,
     acuerdo_de_pago: fila.acuerdoPago,
-    enlace: enlaces.deal(fila.dealId),
+    enlace: enlaces.deal(fila),
     enlace_de_la_persona: enlaces.persona(fila.leadId),
   }));
-  return { programa: programaVisible, fecha_de_corte: fechaDeCorte, filtros, total: filas.length, filas };
+  return { programa: programaVisible, fecha_de_corte: fechaDeCorte, filtros, total: todos.length, saldo_vencido_total: saldoVencidoTotal, filas };
 }
 
 const roas = z.object({

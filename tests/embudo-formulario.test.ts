@@ -272,6 +272,27 @@ describe("embudoDelFormulario", () => {
     expect(await ids("00000000-0000-4000-8000-000000000000")).toEqual([]);
   });
 
+  // Falla si un closer vuelve a ver en No agendaron los deals de otro closer (decisión 1 del 561): el alcance de quien pide
+  // acota la lista y su total, en la pantalla y en el MCP.
+  it("No agendaron con el alcance de un closer trae solo los deals que ese closer abre", async () => {
+    const [ana, beto] = await db.insert(users).values([
+      { email: "ana-alcance@prueba.test", rol: "closer", closerId: "Ana" },
+      { email: "beto-alcance@prueba.test", rol: "closer", closerId: "Beto" },
+    ]).returning();
+    const [otroLead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "alcance@c.co", nombre: "B" }).returning();
+    const [deDeAna] = await db.insert(deals).values([
+      { programId, leadId, ownerUserId: ana.id, etapa: "calificado" },
+      { programId, leadId: otroLead.id, ownerUserId: beto.id, etapa: "calificado" },
+    ]).returning();
+    await db.insert(submissions).values([
+      envio("alcance-ana", "2026-09-10T15:00:00Z", { leadQuality: "High" }),
+      { ...envio("alcance-beto", "2026-09-10T16:00:00Z", { leadQuality: "High" }), leadId: otroLead.id },
+    ]);
+    const [lista] = await listaDeMetrica("no_agendaron", { programId, rango: RANGO, hoy: "2026-09-30", alcanceDelRol: { tipo: "dueno", userId: ana.id } }, 1, db);
+    expect(lista.filas.map((fila) => fila.dealId)).toEqual([deDeAna.id]);
+    expect(lista.subtotal.cantidad).toBe(1);
+  });
+
   it("No agendaron cuenta personas y muestra el deal abierto, en cualquier orden de inserción", async () => {
     const [closer] = await db.insert(users).values({ email: "closer@prueba.test", rol: "closer", closerId: "Ana" }).returning();
     const [soloPerdido] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: "p@c.co", nombre: "P" }).returning();

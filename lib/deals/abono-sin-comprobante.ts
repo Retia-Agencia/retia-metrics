@@ -3,6 +3,11 @@ import { abonos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
 
+/** Gemela en memoria de la condición de abajo: un abono tiene soporte si tiene enlace o archivo. */
+export function abonoTieneComprobante(abono: { comprobanteUrl: string | null; comprobanteArchivoId: string | null }): boolean {
+  return abono.comprobanteUrl != null || abono.comprobanteArchivoId != null;
+}
+
 /** Sin soporte = sin enlace ni archivo. `vigente(abonos)` va en cada consulta: el guardián de vigencia lo exige ahí (ADR 0026). */
 function condicionAbonoSinComprobante(dealIds: readonly string[]) {
   return and(

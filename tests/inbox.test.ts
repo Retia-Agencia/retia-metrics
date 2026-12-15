@@ -396,6 +396,17 @@ describe("inboxDelPrograma — atención: estancado (e), en días hábiles", () 
     expect(m.get(dealId)).toBe("estancado");
   });
 
+  // Falla si atención vuelve al orden alfabético dentro de estancado en vez de poner primero lo más viejo (H-OPE-11).
+  it("dentro de estancado va primero el deal con más días hábiles sin actividad, sin importar el correo", async () => {
+    const reciente = await crearDeal({ etapa: "contactado", createdAt: enBogota("2026-09-21") });
+    const viejo = await crearDeal({ etapa: "contactado", createdAt: enBogota("2026-09-01") });
+    await db.update(leads).set({ emailNormalizado: "a-reciente@retia.test" }).where(eq(leads.id, reciente.leadId));
+    await db.update(leads).set({ emailNormalizado: "z-viejo@retia.test" }).where(eq(leads.id, viejo.leadId));
+    const inbox = await inboxDelPrograma(db, programId, { ownerUserId: closer }, HOY);
+    const estancados = inbox.atencion.filter((f) => f.motivo === "estancado");
+    expect(estancados.map((f) => f.dealId)).toEqual([viejo.dealId, reciente.dealId]);
+  });
+
   it("un abono o un movimiento de etapa cuentan como actividad y sacan del estancamiento", async () => {
     const { dealId } = await crearDeal({ etapa: "ganado_parcial", createdAt: enBogota("2026-09-01"), fechaLimitePago: null });
     await abonoDePrueba(db, { dealId, programId, fecha: "2026-09-25", monto: "100", moneda: "USD" });

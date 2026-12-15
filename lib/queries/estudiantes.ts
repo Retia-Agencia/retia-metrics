@@ -1,5 +1,5 @@
-import { and, eq, inArray } from "drizzle-orm";
-import { cohorts, dealLineas, deals, leads, skus, users } from "@/lib/db/schema";
+import { and, eq, inArray, max, min } from "drizzle-orm";
+import { abonos, cohorts, dealLineas, deals, leads, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { etapaVendida } from "@/lib/queries/metricas-filtros";
@@ -8,7 +8,7 @@ import { carteraVencida } from "@/lib/queries/cartera";
 import { cohortesDelFiltro, filtroDeCohortes, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 import { lineaDelFiltro } from "@/lib/queries/filtros-de-sku";
 import { saldosDeDeals, type SaldoDeDeal } from "@/lib/queries/saldo";
-import { vigente } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 
 /**
  * Los estudiantes de un programa: **una consulta sobre `etapa`, no una tabla ni una columna**
@@ -37,6 +37,9 @@ export interface Estudiante {
   onboardedAt: Date | null;
   acuerdoPago: string | null;
   fechaLimitePago: string | null;
+  /** Fecha (`YYYY-MM-DD`) del primer y del último abono vigente del deal; `null` sin abonos. */
+  primerPago: string | null;
+  ultimoPago: string | null;
 }
 
 export interface FiltroSkuStudents {
@@ -68,6 +71,12 @@ export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSku
         filtro.skuId ? eq(skus.id, filtro.skuId) : undefined,
       ))
     : null;
+  // Las fechas de pago en la misma lectura, agregadas por deal (una ida a la base, no una por estudiante).
+  const pagos = db.select({ dealId: abonos.dealId, primer: min(abonos.fecha).as("primer"), ultimo: max(abonos.fecha).as("ultimo") })
+    .from(abonos)
+    .where(and(eq(abonos.programId, programId), vigente(abonos)))
+    .groupBy(abonos.dealId)
+    .as("pagos_del_estudiante");
   return db
     .select({
       dealId: deals.id,
@@ -84,16 +93,20 @@ export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSku
       onboardedAt: deals.onboardedAt,
       acuerdoPago: deals.acuerdoPago,
       fechaLimitePago: deals.fechaLimitePago,
+      primerPago: pagos.primer,
+      ultimoPago: pagos.ultimo,
     })
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
     .leftJoin(cohorts, eq(cohorts.id, deals.cohortId))
     .leftJoin(users, eq(users.id, deals.ownerUserId))
+    .leftJoin(pagos, eq(pagos.dealId, deals.id))
     .where(
       and(
         eq(deals.programId, programId),
         etapaVendida(),
         vigente(deals),
+        incluyendoAnulados(pagos),
         dealsConLinea ? inArray(deals.id, dealsConLinea) : undefined,
       ),
     )
@@ -104,7 +117,7 @@ export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSku
 export interface FilaStudents extends Estudiante {
   saldo: SaldoDeDeal | null;
   /** Solo si está en cartera vencida (`carteraVencida`, ADR 0053): la fecha contra la que venció y cuánto. */
-  vencido: { fechaLimite: string; diasDeAtraso: number } | null;
+  vencido: { fechaLimite: string; fechaPropia: boolean; diasDeAtraso: number } | null;
 }
 
 export interface FiltroStudents {
@@ -135,6 +148,9 @@ export const ORDENES_STUDENTS = [
   { value: "nombre:desc", label: "Nombre: Z → A" },
   { value: "saldo:desc", label: "Saldo: mayor primero" },
   { value: "saldo:asc", label: "Saldo: menor primero" },
+  { value: "primer_pago:asc", label: "Primer pago: más antiguo primero" },
+  { value: "primer_pago:desc", label: "Primer pago: más reciente primero" },
+  { value: "ultimo_pago:desc", label: "Último pago: más reciente primero" },
 ] as const;
 
 export type OrdenStudents = (typeof ORDENES_STUDENTS)[number]["value"];
@@ -210,7 +226,7 @@ export async function studentsDelPrograma(
     saldosDeDeals(db, filas.map((f) => f.dealId)),
     carteraVencida(db, programId, hoy),
   ]);
-  const vencidos = new Map(cartera.vencidos.map((v) => [v.dealId, { fechaLimite: v.fechaLimite, diasDeAtraso: v.diasDeAtraso }]));
+  const vencidos = new Map(cartera.vencidos.map((v) => [v.dealId, { fechaLimite: v.fechaLimite, fechaPropia: v.fechaPropia, diasDeAtraso: v.diasDeAtraso }]));
   const conSaldo: FilaStudents[] = filas.map((f) => ({
     ...f,
     saldo: saldos.get(f.dealId) ?? null,
@@ -239,5 +255,19 @@ function ordenarStudents(filas: FilaStudents[], orden: OrdenStudents): FilaStude
       return copia.sort((a, b) => (saldo(b) ?? -Infinity) - (saldo(a) ?? -Infinity));
     case "saldo:asc":
       return copia.sort((a, b) => (saldo(a) ?? Infinity) - (saldo(b) ?? Infinity));
+    // Sin abonos va al final en los dos sentidos.
+    case "primer_pago:asc":
+      return copia.sort((a, b) => porFecha(a.primerPago, b.primerPago, 1));
+    case "primer_pago:desc":
+      return copia.sort((a, b) => porFecha(a.primerPago, b.primerPago, -1));
+    case "ultimo_pago:desc":
+      return copia.sort((a, b) => porFecha(a.ultimoPago, b.ultimoPago, -1));
   }
+}
+
+function porFecha(a: string | null, b: string | null, sentido: 1 | -1): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a < b ? -sentido : sentido;
 }

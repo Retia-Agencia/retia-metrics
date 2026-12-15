@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fecha, fechaDeInstanteEnBogota, fechaHoraEnBogota, monto, num } from "@/lib/format";
 import type { AbonoDelLead } from "@/lib/queries/abonos-del-lead";
 import { NOMBRE_DE_ETAPA, NOMBRE_DE_PENDIENTE } from "@/lib/deals/etapas";
-import type { DealDeLaFicha, EnvioDeLaFicha, FichaDeLead, ValorDeCampo } from "@/lib/queries/ficha-lead";
+import type { DealDeLaFicha, DealDeOtroCloser, EnvioDeLaFicha, FichaDeLead, ValorDeCampo } from "@/lib/queries/ficha-lead";
 import type { LeadEnOtroPrograma } from "@/lib/queries/otros-programas-del-correo";
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
 import { TONO_DE_ETAPA, TONO_DE_PENDIENTE } from "@/components/deals/etapa-tono";
@@ -151,18 +151,19 @@ function FilaDeal({ deal, slug, origen, abreFicha }: { deal: DealDeLaFicha; slug
   );
 }
 
-export function FichaLeadDeals({ ficha, slug, origen, dealsQueAbre }: { ficha: FichaDeLead; slug: string; origen: string; dealsQueAbre: ReadonlySet<string> }) {
+export function FichaLeadDeals({ ficha, slug, origen, dealsQueAbre, dealsDeOtros }: { ficha: FichaDeLead; slug: string; origen: string; dealsQueAbre: ReadonlySet<string>; dealsDeOtros: readonly DealDeOtroCloser[] }) {
   const abiertos = ficha.deals.filter((d) => !d.anulado && !d.cerrado);
   const otros = ficha.deals.filter((d) => d.anulado || d.cerrado);
+  const cantidad = ficha.deals.length + dealsDeOtros.length;
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">
-          Deals · <span className="cifra">{num(ficha.deals.length)}</span>
+          Deals · <span className="cifra">{num(cantidad)}</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {ficha.deals.length === 0 ? (
+        {cantidad === 0 ? (
           <Vacio>Este lead no tiene deals. Un deal se abre con cada envío del formulario, o desde Deals con “Nuevo deal”.</Vacio>
         ) : (
           <>
@@ -184,6 +185,19 @@ export function FichaLeadDeals({ ficha, slug, origen, dealsQueAbre }: { ficha: F
                 <ul className="divide-y divide-border">
                   {otros.map((d) => (
                     <FilaDeal key={d.id} deal={d} slug={slug} origen={origen} abreFicha={dealsQueAbre.has(d.id)} />
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {dealsDeOtros.length > 0 ? (
+              <section className="space-y-2">
+                <h3 className="text-xs font-medium text-muted-foreground">De otro closer</h3>
+                <ul className="divide-y divide-border">
+                  {dealsDeOtros.map((d, indice) => (
+                    <li key={indice} className="flex flex-wrap items-start justify-between gap-2 p-3 text-sm">
+                      <p className="font-medium">{d.dueno ?? "Closer sin nombre"}</p>
+                      <Badge variant={TONO_DE_ETAPA[d.etapa]}>{NOMBRE_DE_ETAPA[d.etapa]}</Badge>
+                    </li>
                   ))}
                 </ul>
               </section>

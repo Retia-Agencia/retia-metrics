@@ -1,4 +1,3 @@
-import { abreFichaDeDeal } from "@/lib/auth/alcance-deals";
 import type { Rol } from "@/lib/auth/roles";
 import { idsDeProgramasVisibles } from "@/lib/auth/alcance";
 import type { Db } from "@/lib/db/tipos";
@@ -8,9 +7,9 @@ import { puedeFijarCedulaDelLead } from "@/lib/leads/fijar-cedula";
 import { otrosProgramasDelCorreo } from "@/lib/queries/otros-programas-del-correo";
 
 export async function cargarDatosDeFichaDeLead(db: Db, entrada: { programId: string; leadId: string; userId: string; rol: Rol; operaComoCloser: boolean }) {
-  const resultado = await fichaDeLeadParaActor(db, entrada.programId, entrada.leadId, { rol: entrada.rol, operaComoCloser: entrada.operaComoCloser });
+  const resultado = await fichaDeLeadParaActor(db, entrada.programId, entrada.leadId, { userId: entrada.userId, rol: entrada.rol, operaComoCloser: entrada.operaComoCloser });
   if (!resultado) return null;
-  const [otros, visibles, abonos] = await Promise.all([
+  const [otros, visibles, abonosDeTodos] = await Promise.all([
     otrosProgramasDelCorreo(db, resultado.ficha.email, entrada.programId),
     idsDeProgramasVisibles(entrada.userId, entrada.rol, db),
     abonosDelLead(db, entrada.programId, resultado.ficha.id),
@@ -20,10 +19,9 @@ export async function cargarDatosDeFichaDeLead(db: Db, entrada: { programId: str
   const actor = { userId: entrada.userId, rol: entrada.rol, operaComoCloser: entrada.operaComoCloser };
   const puedeEscribirCedula = puedeFijarCedulaDelLead(
     actor,
-    resultado.ficha.deals.filter((deal) => !deal.anulado).map((deal) => ({ ownerUserId: deal.ownerId })),
+    resultado.duenosVigentes,
     visibles.has(entrada.programId),
   );
-  // Los deals que esta persona puede abrir: los demás se muestran sin enlace (ADR 0154).
-  const dealsQueAbre = new Set(resultado.ficha.deals.filter((deal) => abreFichaDeDeal(actor, { ownerUserId: deal.ownerId })).map((deal) => deal.id));
-  return { resultado, otros, visibles, abonos, puedeEscribirCedula, dealsQueAbre };
+  const abonos = abonosDeTodos.filter((abono) => !resultado.dealsAjenos.has(abono.dealId));
+  return { resultado, otros, visibles, abonos, puedeEscribirCedula, dealsQueAbre: resultado.dealsQueAbre, dealsDeOtros: resultado.dealsDeOtros };
 }

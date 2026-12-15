@@ -31,7 +31,7 @@ describe("386: paginarSalidaDeBandeja corta la bandeja del MCP (antes devolvía 
     const segunda = paginarSalidaDeBandeja(completa, "atencion", 2, TAMANO_PAGINA, VISTA);
     expect(segunda.atencion).toEqual(completa.atencion.slice(TAMANO_PAGINA));
     expect(segunda.paginacion).toMatchObject({ seccion: "atencion", pagina: 2, totales: { atencion: TAMANO_PAGINA + 1 }, hay_siguiente: { atencion: false } });
-    expect(segunda.perdidos).toEqual([]);
+    expect(segunda.formularios_abandonados).toEqual([]);
   });
 
   it("una página fuera de rango devuelve lista vacía, sin siguiente y con los totales correctos", () => {

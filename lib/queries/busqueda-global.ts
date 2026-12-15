@@ -8,6 +8,7 @@ import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
 import { llamadaSinDealAnulado } from "@/lib/queries/llamada-sin-deal-anulado";
 import { ultimaActividadPorDeal } from "@/lib/queries/ultima-actividad";
 import { vigente } from "@/lib/queries/vigente";
+import type { DealDeOtroCloser } from "@/lib/queries/ficha-lead";
 
 export interface PaginaDeBusqueda {
   limite: number;
@@ -29,6 +30,8 @@ export interface PersonaEncontrada {
     ultimo_cambio_de_dueno: CambioDeDueno | null;
     llamadas: Array<{ id_de_la_llamada: string; resultado: string; fecha_de_agenda: Date | null; closer: string | null }>;
   }>;
+  /** Los deals de otro closer: solo su etapa y su dueño, sin id ni detalle (decisión 2 del 561, como `fichaDeLeadParaActor`). */
+  dealsDeOtros: DealDeOtroCloser[];
 }
 
 /** Búsqueda de personas dentro de una sola frontera de programa. */
@@ -106,6 +109,8 @@ export async function buscarEnPrograma(
           closer: llamada.closer,
         })),
       })),
+      dealsDeOtros: filasDeDeals.filter((deal) => deal.leadId === persona.id && !dealVisiblePara(alcance, deal.ownerUserId))
+        .map((deal): DealDeOtroCloser => ({ etapa: deal.etapa, dueno: deal.ownerNombre })),
     })),
   };
 }

@@ -69,7 +69,9 @@ líneas:
 
 - **Qué es:** el CRM al otro lado del chat. Le pregunta en español y responde con sus datos reales, o hace el
   registro por ella después de mostrarle qué va a cambiar. Ve y cambia exactamente lo mismo que en la app con su rol:
-  sus deals y los que no tienen dueño, no los de otro closer.
+  sus deals y los que no tienen dueño, no los de otro closer. Si una persona ya tiene un deal con otro closer, Claude
+  le dice en qué etapa va y de quién es, sin abrirlo. Students y la cartera vencida muestran a todos los estudiantes,
+  como en la app, pero solo enlazan los deals suyos.
 - **Qué gana:** prepararse para una llamada en segundos, registrar lo que pasó en una frase en vez de varias
   pantallas, y que Claude le avise qué se le está quedando atrás antes de que se pierda la venta.
 - **Cómo funciona un cambio:** primero una vista previa con el antes y el después, con el dinero y su moneda (saldo,

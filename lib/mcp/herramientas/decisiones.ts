@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { manejaPauta, veStudents, veTableroDelPrograma } from "@/lib/auth/roles";
+import { abreFichaDeDeal } from "@/lib/auth/alcance-deals";
 import { listarCohortes } from "@/lib/catalogo/cohortes";
 import { cohorteParaStudents } from "@/lib/queries/resolver-filtros";
 import { estadoDeCobertura } from "@/lib/cobertura";
@@ -81,16 +82,20 @@ export const carteraVencidaMcp: Herramienta<typeof entradaCartera, typeof salida
     const numeroPagina = entrada.pagina ?? 1;
     const { inicio, haySiguiente } = cortarPagina(numeroPagina, entrada.tamano_de_pagina, vencidos.length);
     const filas = vencidos.slice(inicio, inicio + entrada.tamano_de_pagina);
+    const actor = { userId: contexto.session.user.id, rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser };
     const estructurado = { ...aSalidaDeCarteraVencida(
       { ...cartera, vencidos: filas }, { nombre: visible.nombre, slug: visible.slug }, hoy,
       { cohorte: parametroDeCohortes(resueltos.filtro.cicloId) ?? "todas", onboarding: resueltos.filtro.onboarded, busqueda: entrada.q ?? null, orden: resueltos.orden },
-      { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) },
+      // El enlace, solo del deal que esta persona puede abrir (como Students, ADR 0154).
+      { deal: (fila) => abreFichaDeDeal(actor, { ownerUserId: fila.ownerUserId }) ? enlaceDeDeal(visible.slug, fila.dealId) : null, persona: (id) => enlaceDeLead(visible.slug, id) },
       monto,
-    ), total: vencidos.length, pagina: numeroPagina, hay_otra_pagina: haySiguiente };
+      vencidos,
+    ), pagina: numeroPagina, hay_otra_pagina: haySiguiente };
     return {
       texto: [
         `${num(vencidos.length)} en cartera vencida al ${hoy} (Bogotá). Página ${num(numeroPagina)}: ${num(filas.length)} filas. ${haySiguiente ? `Hay otra página; pide pagina ${numeroPagina + 1}.` : "No hay otra página."}`,
-        ...estructurado.filas.map((fila) => `- ${fila.nombre ?? fila.email} · ${fila.saldo?.legible ?? "—"} · ${num(fila.dias_de_atraso)} días · ${fila.enlace}`),
+        ...(estructurado.saldo_vencido_total.length > 0 ? [`Saldo vencido total: ${estructurado.saldo_vencido_total.map((saldo) => saldo.legible).join(" · ")}.`] : []),
+        ...estructurado.filas.map((fila) => `- ${fila.nombre ?? fila.email} · ${fila.saldo?.legible ?? "—"} · ${num(fila.dias_de_atraso)} días · ${fila.enlace ?? fila.enlace_de_la_persona}`),
       ].join("\n"),
       estructurado,
     };

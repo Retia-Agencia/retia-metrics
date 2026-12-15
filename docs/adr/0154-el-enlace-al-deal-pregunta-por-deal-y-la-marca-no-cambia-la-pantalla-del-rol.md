@@ -34,6 +34,10 @@ abrir comprobantes como paid trafficker y crear personas desde el MCP.
    comprobantes (`requireFichaDeLead`) y `crear_persona` del MCP (`trabajaLeadsEnMcp`).
    Los comprobantes **no** se limitan por dueño: la ficha de la persona los muestra a quien la abre en su programa, y
    Customer Success los revisa para todos sus students. Limitarlos por dueño le quitaría algo de su rol.
+   **Enmienda del 14-dic (ticket 560, decisión 2 del 561):** eso vale para los roles que ven el programa entero (Customer
+   Success, con o sin la marca, y gerencia). Quien opera con alcance de dueño (el closer, o quien opera solo por la marca
+   sin un rol que vea el programa) ve del deal de otro closer solo su etapa y su dueño: ni llamadas, ni compras, ni abonos
+   ni comprobantes, porque revelan montos (`fichaDeLeadParaActor`, `DealDeOtroCloser`).
 5. **Los avisos de pendientes por WhatsApp les llegan también a quienes operan como closer** (Mani, 9-dic), con sus deals y en
    los programas que operan (`programasOperativos`). Antes salían solo para el rol closer. Necesitan un número en Ajustes ›
    Usuarios. El developer no los recibe: cumple `trabajaLeads` por acceso total, no porque venda.

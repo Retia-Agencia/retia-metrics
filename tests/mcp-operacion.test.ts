@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "next-auth";
-import { calls, changeLog, deals, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { archivos, calls, changeLog, deals, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { bandejaMcp, buscarLeadsMcp, buscarMcp, fichaDeDealMcp, fichaDeLeadMcp, opcionesDeFiltrosMcp, tableroDeDealsMcp } from "@/lib/mcp/herramientas/operacion";
@@ -10,7 +10,7 @@ import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor, tableroDeDe
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
-import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { sesionDeToken } from "@/lib/mcp/sesion";
 import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
@@ -153,22 +153,59 @@ describe("herramientas MCP de operación", () => {
     const enlaceDelDeal = async (userId: string) => {
       const salida = await ejecutarHerramienta(fichaDeLeadMcp, contexto(userId, "closer"), fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId }));
       expect(fichaDeLeadMcp.salida.safeParse(salida.estructurado).success).toBe(true);
-      return (salida.estructurado.ficha as { deals: { enlace: string | null }[] }).deals.map((d) => d.enlace);
+      const ficha = salida.estructurado.ficha as { deals: { enlace: string | null }[]; deals_de_otros: Record<string, unknown>[] };
+      return { enlaces: ficha.deals.map((d) => d.enlace), deOtros: ficha.deals_de_otros };
     };
-    expect(await enlaceDelDeal(closerId)).toEqual([expect.stringContaining(dealId)]);
-    expect(await enlaceDelDeal(otroCloserId)).toEqual([null]);
+    expect(await enlaceDelDeal(closerId)).toEqual({ enlaces: [expect.stringContaining(dealId)], deOtros: [] });
+    // Falla si el deal de otro closer vuelve a salir entre los deals (con enlace o sin él) en vez de en deals_de_otros, sin enlace.
+    const delOtro = await enlaceDelDeal(otroCloserId);
+    expect(delOtro.enlaces).toEqual([]);
+    expect(delOtro.deOtros).toEqual([expect.not.objectContaining({ enlace: expect.anything() })]);
+  });
+
+  // Falla si un closer vuelve a recibir el detalle del deal de otro closer (llamadas, compras) o deja de saber de quién es,
+  // o si buscar, buscar_leads y ficha_de_lead lo nombran distinto (decisión 2 del 561).
+  it("el deal de otro closer se nombra con su dueño, sin enlace ni detalle, igual en buscar, buscar_leads y ficha_de_lead", async () => {
+    const ctx = contexto(otroCloserId, "closer");
+    const ficha = (await ejecutarHerramienta(fichaDeLeadMcp, ctx, fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId }))).estructurado.ficha as { deals: unknown[]; deals_de_otros: Record<string, unknown>[]; compras: unknown[] };
+    expect(ficha.deals).toEqual([]);
+    // Falla si al deal de otro closer se le cuela cualquier campo además de etapa y dueño (id, pendiente, cohorte, envío, fechas, anulación).
+    expect(ficha.deals_de_otros).toEqual([{ etapa: { clave: "agendado", nombre: expect.any(String) }, dueno: "Closer" }]);
+    expect(ficha.compras).toEqual([]);
+    const directo = await fichaDeLeadParaActor(db, programaA, leadId, { userId: otroCloserId, rol: "closer", operaComoCloser: false });
+    expect(directo!.dealsDeOtros.map((deal) => Object.keys(deal).sort())).toEqual([["dueno", "etapa"]]);
+    expect(JSON.stringify(ficha)).not.toContain(dealId);
+    const busqueda = await ejecutarHerramienta(buscarMcp, ctx, buscarMcp.entrada.parse({ texto: "ana", programa: "operacion-a" }));
+    const persona = (busqueda.estructurado.programas as { filas: Record<string, unknown>[] }[])[0]!.filas[0]!;
+    expect(persona.deals).toEqual([]);
+    expect(persona.deals_de_otros).toEqual([{ etapa: { clave: "agendado", nombre: expect.any(String) }, dueno: "Closer" }]);
+    expect(JSON.stringify(persona)).not.toContain(dealId);
+    // Falla si pedir campos de deal esconde el deal de otro closer y la persona parece libre.
+    const conCampos = await ejecutarHerramienta(buscarMcp, ctx, buscarMcp.entrada.parse({ texto: "ana", programa: "operacion-a", campos: ["nombre", "etapa"] }));
+    expect((conCampos.estructurado.programas as { filas: Record<string, unknown>[] }[])[0]!.filas[0]!.deals_de_otros).toEqual(persona.deals_de_otros);
+    const leadsDelCloser = await ejecutarHerramienta(buscarLeadsMcp, ctx, buscarLeadsMcp.entrada.parse({ programa: "operacion-a", q: "ana" }));
+    expect((leadsDelCloser.estructurado.filas as unknown[])[0]).toMatchObject({ estado_del_deal: { clave: "agendado" }, dueno_del_deal: "Closer" });
+  });
+
+  // Falla si «Opera como closer» le quita a Customer Success las llamadas, compras o abonos del deal de un closer (ADR 0154: la marca suma).
+  it("Customer Success con «Opera como closer» conserva el detalle del deal de otro closer", async () => {
+    const directo = await fichaDeLeadParaActor(db, programaA, leadId, { userId: csId, rol: "customer_success", operaComoCloser: true });
+    expect(directo!.dealsAjenos.size).toBe(0);
+    expect(directo!.dealsDeOtros).toEqual([]);
+    expect(directo!.ficha.deals.map((deal) => deal.id)).toContain(dealId);
+    expect(directo!.ficha.deals.find((deal) => deal.id === dealId)!.llamadas).toEqual(expect.any(Number));
   });
 
   it("ficha_de_lead aplica la misma proyección básica de Customer Success", async () => {
     const ctx = contexto(csId, "customer_success");
-    const directo = await fichaDeLeadParaActor(db, programaA, leadId, { rol: "customer_success", operaComoCloser: false });
+    const directo = await fichaDeLeadParaActor(db, programaA, leadId, { userId: csId, rol: "customer_success", operaComoCloser: false });
     const salida = await ejecutarHerramienta(fichaDeLeadMcp, ctx, fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId, detalle: "completa" }));
     const ficha = salida.estructurado.ficha as { envios: Record<string, unknown>[]; deals: Record<string, unknown>[]; enlace: string };
     expect(salida.estructurado.basico).toBe(true);
     expect(ficha.envios).toHaveLength(directo!.ficha.envios.length);
     expect(JSON.stringify(ficha)).not.toContain("calendly.test/secreto");
     expect(ficha.envios.every((envio) => !("campos" in envio) && !("cambios" in envio))).toBe(true);
-    expect(ficha.deals.every((deal) => !("dueno" in deal))).toBe(true);
+    expect(ficha.deals.every((deal) => "dueno" in deal)).toBe(true);
     expect(JSON.stringify(ficha)).not.toMatch(/"closer"\s*:/);
     expect(fichaDeLeadMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|programId|leadQuality|leadValue|ownerNombre|enlaceLead)"\s*:/);
@@ -274,6 +311,9 @@ describe("herramientas MCP de operación", () => {
       await expect(ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", [campo]: "no-existe" })))
         .rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
     }
+    // Falla si una etapa fuera de la vista devuelve un tablero vacío en vez de decir qué columnas tiene la vista.
+    await expect(ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", vista: "llamada", etapa: "contactado" })))
+      .rejects.toMatchObject({ status: 422, message: expect.stringContaining("Sus columnas: agendado") });
   });
 
   it("opciones de filtros proyecta dimensiones comerciales por rol", async () => {
@@ -336,5 +376,47 @@ describe("herramientas MCP de operación", () => {
     expect(llamadas[0]?.enlace).toMatch(`/p/operacion-a/deals/${dealId}`);
     expect(bandejaMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|unclaimed|pendienteSetteo|llamadasSueltas|llamadasDeHoy|llamadasSinCloser|saldoLegible|enlaceLead)"\s*:/);
+  });
+
+  // Falla si los filtros de atención se aplican después de paginar o no recortan el total (H-OPE-11, H-CLO-5).
+  it("bandeja filtra atención por motivo y por antigüedad máxima antes de contar", async () => {
+    const ctx = contexto(gerenteId, "gerente");
+    const directo = (await bandejaParaActor(db, programaA, ctx.session, "gerente"))!.inbox.atencion;
+    const pedir = async (filtro: Record<string, unknown>) => (await ejecutarHerramienta(bandejaMcp, ctx, bandejaMcp.entrada.parse({ programa: "operacion-a", seccion: "atencion", tamano_de_pagina: 200, ...filtro }))).estructurado as { atencion: { id_del_deal: string; motivo: string }[]; paginacion: { totales: { atencion: number } } };
+    const estancados = await pedir({ motivo: ["estancado"] });
+    expect(estancados.atencion.map((fila) => fila.id_del_deal)).toEqual(directo.filter((fila) => fila.motivo === "estancado").map((fila) => fila.dealId));
+    expect(estancados.paginacion.totales.atencion).toBe(estancados.atencion.length);
+    const recientes = await pedir({ antiguedad_maxima: 1 });
+    expect(recientes.atencion.map((fila) => fila.id_del_deal)).toEqual(directo.filter((fila) => fila.diasSinActividad === null || fila.diasSinActividad <= 1).map((fila) => fila.dealId));
+  });
+
+  // Falla si la ficha vuelve a decir que un abono no tiene comprobante cuando el comprobante es un archivo subido (H-ACM-11).
+  it("ficha_de_deal dice si cada abono tiene comprobante, también cuando es un archivo subido", async () => {
+    const [persona] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "comprobante@retia.test", nombre: "Comprobante" }).returning();
+    const [conAbonos] = await db.insert(deals).values({ programId: programaA, leadId: persona.id, ownerUserId: closerId, etapa: "atendido" }).returning();
+    const [archivo] = await db.insert(archivos).values({ programId: programaA, ruta: "comprobantes/560.png", tipoMime: "image/png", bytes: 8, subidoPorUserId: closerId }).returning();
+    await abonoDePrueba(db, [
+      { dealId: conAbonos.id, programId: programaA, fecha: "2026-10-01", monto: "100", moneda: "USD", comprobanteArchivoId: archivo.id },
+      { dealId: conAbonos.id, programId: programaA, fecha: "2026-10-02", monto: "50", moneda: "USD" },
+    ]);
+    const salida = await ejecutarHerramienta(fichaDeDealMcp, contexto(closerId, "closer"), fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: conAbonos.id }));
+    const abonos = (salida.estructurado.ficha as { abonos: { fecha: string; comprobante: string | null; tiene_comprobante: boolean }[] }).abonos;
+    expect(abonos.map((abono) => [abono.fecha, abono.comprobante, abono.tiene_comprobante]).sort()).toEqual([["2026-10-01", null, true], ["2026-10-02", null, false]]);
+  });
+
+  // Falla si opciones_de_filtros vuelve a repetir calidades o valores, o a listar dueños distintos de los que acepta el filtro
+  // de dueño y nombra su error (H-OPE-9, H-OPE-10, H-HEC-10).
+  it("opciones_de_filtros da calidades sin repetir y los mismos dueños que el error del filtro", async () => {
+    const [miembro] = await db.insert(users).values({ email: "sin-deals-operacion@retia.test", nombre: "Miembro sin deals", rol: "closer", closerId: "Miembro sin deals" }).returning();
+    await db.insert(miembrosPrograma).values({ userId: miembro.id, programId: programaA });
+    const personas = await db.insert(leads).values([1, 2].map((n) => ({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: `calidad-${n}@retia.test`, leadQuality: "High", leadValue: `V${n}` }))).returning();
+    await db.insert(deals).values(personas.map((persona) => ({ programId: programaA, leadId: persona.id, etapa: "contactado" as const })));
+    const ctx = contexto(gerenteId, "gerente");
+    for (const de of ["tablero", "hechos"] as const) {
+      const opciones = (await ejecutarHerramienta(opcionesDeFiltrosMcp, ctx, opcionesDeFiltrosMcp.entrada.parse({ programa: "operacion-a", de }))).estructurado.opciones as { duenos: { nombre: string }[]; leadQualities?: string[] };
+      expect(opciones.duenos.map((d) => d.nombre)).toContain("Miembro sin deals");
+      if (de === "tablero") expect(opciones.leadQualities!.filter((v) => v === "High")).toEqual(["High"]);
+    }
+    await expect(ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: "Nadie" }))).rejects.toThrow(/Miembro sin deals/);
   });
 });
