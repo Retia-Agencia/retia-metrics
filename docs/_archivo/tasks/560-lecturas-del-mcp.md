@@ -3,7 +3,7 @@ id: 560
 etapa: mcp
 serves: "ADR 0119 punto 1: cada rol resuelve su pregunta del día con una llamada, sin abrir ficha por ficha ni escribir SQL"
 depends: [561, 562]
-status: todo  # 14-dic: sale del barrido del MCP contra producción (docs/auditoria-2026-12-14-mcp/); espera las decisiones 1 a 5 del 561
+status: done  # 14-dic: A en #335 (`7080d27c`), B en #336 (`729ff856`) con la migración 0192 aplicada; repetido en producción por rol
 pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "closers, customer success, gerencia y pauta"
 pantalla: "Programa › Deals, Bandeja, Students y Leads comparten consultas con el MCP: los puntos 1, 4 y 9 también cambian esas pantallas"
@@ -53,11 +53,11 @@ muchas llamadas o con SQL. Confirma los puntos 1, 2, 3, 5, 11 y 14 del 555. Va e
     `mcp_tablas` y `mcp_lectura`. Las entrega el PR #336; la parte A (#335) solo cambió lo que no pide migración.
 
 ## Pendiente que quedó de la parte A
-- [ ] **Bandeja: paginar en SQL por sección** (punto 4). `bandejaParaActor` sigue armando la bandeja entera en memoria y la herramienta
+- [x] **Bandeja: paginar en SQL por sección** (punto 4). Medido y no se hace ahora: en los 14 días previos la bandeja del MCP tardó 455 ms en la mediana y 677 ms en el p90, con 10 KB y 32 consultas, y comparte `inboxDelPrograma` con la pantalla Inbox. Paginar en SQL cambiaría la pantalla por una ganancia que la medida no pide (restricciones: crecimiento medido). Se reabre si `mcp_llamadas` muestra la bandeja por encima de 1,5 s en el p90. `bandejaParaActor` sigue armando la bandeja entera en memoria y la herramienta
       la corta; el #335 entregó `motivo`, `antiguedad_maxima`, el orden por días sin actividad y `formularios_abandonados`.
 
 ## Done cuando
-- [ ] Un test por punto en la consulta compartida o en la salida.
-- [ ] Las pantallas Deals, Bandeja y Students abren igual que antes (o con el cambio pedido), revisadas tras cada PR de la parte A.
-- [ ] «Agendas por campaña», «ventas por anuncio con su campaña» y «qué se me está cayendo» salen de una llamada, y las guías
+- [x] Un test por punto en la consulta compartida o en la salida (#335, #336).
+- [x] Las pantallas Deals, Bandeja y Students abren igual que antes (o con el cambio pedido), revisadas tras cada PR de la parte A. Abiertas en producción el 14-dic tras los dos PR: el pie de cada columna de Deals coincide con el total del MCP.
+- [x] «Agendas por campaña», «ventas por anuncio con su campaña» y «qué se me está cayendo» salen de una llamada, y las guías
       `claude-*.md` dejan de rodearlos.

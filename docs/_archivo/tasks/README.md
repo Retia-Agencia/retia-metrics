@@ -786,6 +786,9 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [x] | 558 | [Escrituras que pueden dejar datos incoherentes](./558-escrituras-que-dejan-datos-incoherentes.md) | 561, 562 | done · 14-dic · #331 (`c6fda795`), repetido en producción; tres seguimientos con migración o capa nueva anotados en el ticket |
 | [x] | 562 | [Cimientos del MCP: lo que toda herramienta y acción hereda](./562-cimientos-del-mcp.md) | 556 | done · 14-dic · #330 (`bc5ab3f4`) y #332 (`a9c2bb7b`), repetido en producción |
 | [x] | 557 | [Cifras del Hub y de pauta que no cuadran o se malinterpretan](./557-cifras-del-hub-que-se-malinterpretan.md) | 556, 562 | done · 14-dic · #333 (`25bb21de`) y #337 (`1d989c80`), cuadrado en producción |
+| [x] | 561 | [Decisiones de producto que salieron del barrido del MCP](./561-decisiones-de-producto-del-mcp.md) | — | done · 14-dic · respondidas por Mani, ejecutadas en el 556, 558, 560 y 562 |
+| [x] | 560 | [Lecturas del MCP que no responden la pregunta](./560-lecturas-del-mcp.md) | 561, 562 | done · 14-dic · #335 (`7080d27c`) y #336 (`729ff856`, migración 0192), repetido en producción por rol |
+| [x] | 559 | [Textos del MCP: vistas previas, errores e índice](./559-textos-del-mcp.md) | 556, 562 | done · 14-dic · #334 (`7b1e86ab`) y #338 (`41b10721`), repetido en producción |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)
 

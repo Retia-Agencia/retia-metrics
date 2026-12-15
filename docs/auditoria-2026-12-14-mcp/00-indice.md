@@ -36,13 +36,13 @@ Las fases, el protocolo de cada PR y el cierre están en [03-plan-de-ataque.md](
 
 | Fase | Ticket | Qué es | Riesgo de efecto colateral |
 |---|---|---|---|
-| 0 | [561](../tasks/561-decisiones-de-producto-del-mcp.md) | Diez decisiones de producto, sin código | Ninguno: es lo que evita los demás riesgos |
+| 0 | [561](../_archivo/tasks/561-decisiones-de-producto-del-mcp.md) | Diez decisiones de producto, sin código | Ninguno: es lo que evita los demás riesgos |
 | 1 | [556](../_archivo/tasks/556-lo-que-rompe-un-flujo-del-mcp.md) | Lo urgente: búsqueda que mezcla personas, pauta con «Error interno», Calendly de un programa, tasas nuevas presentadas como completas, comisión visible para pauta | Medio: la búsqueda la comparten 6 archivos de la app |
 | 2 | [562](../_archivo/tasks/562-cimientos-del-mcp.md) | Cimientos: errores, negaciones, periodo, paginación, filtros, llave de lote, dinero en la vista previa y visibilidad por rol, con guardianes que recorren el registro | Medio: toca el centro del MCP; lo cubren sus propios guardianes |
 | 3 | [558](../_archivo/tasks/558-escrituras-que-dejan-datos-incoherentes.md) | Reglas de escritura en `lib/` (abonos, líneas, motivos, catálogos) | El más alto: cambia lo que la app permite |
-| 3 y 4 | [560](../tasks/560-lecturas-del-mcp.md) | Lecturas: tablero, bandeja, students, cartera, cruces con la pauta | Medio: comparte consultas con sus pantallas; una migración de vistas |
+| 3 y 4 | [560](../_archivo/tasks/560-lecturas-del-mcp.md) | Lecturas: tablero, bandeja, students, cartera, cruces con la pauta | Medio: comparte consultas con sus pantallas; una migración de vistas |
 | 4 | [557](../_archivo/tasks/557-cifras-del-hub-que-se-malinterpretan.md) | Cifras del Hub y de pauta que se malinterpretan | Medio-alto: puede cambiar una cifra que gerencia ya ve |
-| 5 | [559](../tasks/559-textos-del-mcp.md) | Textos propios de cada acción: vistas previas, rechazos e índice | Bajo: no cambia datos ni cifras |
+| 5 | [559](../_archivo/tasks/559-textos-del-mcp.md) | Textos propios de cada acción: vistas previas, rechazos e índice | Bajo: no cambia datos ni cifras |
 | — | [550](../tasks/550-mcp-mas-rapido-y-liviano.md) | Rendimiento: la medida del 14-dic y tres costos nuevos | Bajo |
 | — | [555](../tasks/555-huecos-del-mcp-del-onboarding.md) | Los 15 huecos del onboarding (confirmados o descartados) y 13 problemas de datos con dueño | Fuera del código |
 

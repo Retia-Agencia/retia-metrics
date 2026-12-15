@@ -3,7 +3,7 @@ id: 561
 etapa: mcp
 serves: "Restricciones «Capacidades por rol» y «Deal central»: lo que cada rol ve y lo que el CRM permite es una decisión escrita, igual en la pantalla, en el MCP y en SQL"
 depends: []
-status: todo  # 14-dic: diez preguntas del barrido del MCP para Mani o gerencia; sin código hasta que se respondan
+status: done  # 14-dic: respondidas por Mani y ejecutadas en el 556, 558, 560 y 562
 pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "todos los roles"
 pantalla: "las respuestas pueden cambiar Leads, Students, la lista «No agendaron» del Hub y lo que acepta el registro de abonos y líneas"
@@ -66,5 +66,5 @@ Recomendación (sin decidir):
 | 10 | La vista de rol escribe con la identidad del developer, a propósito. No se guarda el rol de la vista en la bitácora: `user_id_vista` solo lo llena «Ver como» a una persona (Mani, 14-dic: «da igual», sin migración). | 562 punto 2 |
 
 ## Done cuando
-- [ ] Las diez respuestas están aquí con fecha y quién decidió, y `docs/mcp.md` §3 refleja las de rol.
-- [ ] Cada respuesta que cambia código está copiada como punto del 558 o del 560 (la 6 en el 556 y la 10 en el 562).
+- [x] Las diez respuestas están aquí con fecha y quién decidió, y `docs/mcp.md` §3 refleja las de rol.
+- [x] Cada respuesta que cambia código está copiada como punto del 558 o del 560 (la 6 en el 556 y la 10 en el 562).

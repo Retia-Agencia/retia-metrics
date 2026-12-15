@@ -3,7 +3,7 @@ id: 559
 etapa: mcp
 serves: "docs/mcp.md §4 y ADR 0119 punto 16: lo que el MCP dice en cada vista previa, rechazo e índice basta para decidir y corregir sin otra vuelta"
 depends: [557, 558, 560]
-status: todo  # 14-dic: sale del barrido del MCP contra producción (docs/auditoria-2026-12-14-mcp/); va al final porque describe lo que cambian los demás
+status: done  # 14-dic: #334 (`7b1e86ab`) y #338 (`41b10721`), repetido en producción
 pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "todos los roles con Claude conectado"
 pantalla: "ninguna; solo texto de lib/mcp (vistas previas, rechazos e índice de capacidades)"
@@ -54,5 +54,5 @@ visibilidad por rol) es el 562; esto es lo propio de cada acción, y va al final
     «cómo se revierte» en las que no se deshacen y `cuando_usarla` usa nombres de campo.
 
 ## Done cuando
-- [ ] Un test por punto en el `describir`, `revisar` o rechazo de la acción, con el texto esperado.
-- [ ] Repetir en producción las reproducciones de los puntos 1 a 9: cada respuesta nombra el efecto o qué hacer.
+- [x] Un test por punto en el `describir`, `revisar` o rechazo de la acción, con el texto esperado (#334, #338).
+- [x] Repetir en producción las reproducciones de los puntos 1 a 9: cada respuesta nombra el efecto o qué hacer. Repetidas solo con vistas previas, sin confirmar; el error de `consultar_datos` en inglés y el «hasta 100 filas» de `mover_etapa` salieron ahí y los cerró el #338.
