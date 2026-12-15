@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NOMBRE_DE_ETAPA, esEtapaVendida } from "@/lib/deals/etapas";
 import type { Db } from "@/lib/db/tipos";
 import { avisosDeAlcance, type ReservasDeCitas } from "@/lib/deshacer/anulacion";
 import { leerEventosDelDeal, type FilaCambio } from "@/lib/deshacer/grupos";
@@ -189,7 +190,11 @@ export const deshacerEventoMcp: AccionMcp<typeof argumentosDeshacerEvento> = {
       : { ok: false as const, razon: evento.razon! };
     const { conflicto, hecho } = prueba.ok ? prueba.resultado : { conflicto: null, hecho: null };
     const abreElOtro = conflicto != null && await abreDealPorId(db, actor, conflicto.dealId);
-    const avisos = [...new Set([...(evento.anulacion ? avisosDeAlcance(evento.anulacion) : []), ...(hecho?.avisos ?? [])])];
+    // Una llamada que vuelve atrás no mueve la etapa: en un deal ya vendido queda una venta con la cita otra vez pendiente.
+    const llamadaEnDealVendido = evento.tabla === "calls" && !evento.anulacion && !evento.esCreacion && esEtapaVendida(estado.etapa)
+      ? `El deal está en ${NOMBRE_DE_ETAPA[estado.etapa]}: la llamada vuelve a su estado anterior pero el deal sigue vendido, así que puede quedar una cita pendiente en un deal ganado.`
+      : null;
+    const avisos = [...new Set([...(evento.anulacion ? avisosDeAlcance(evento.anulacion) : []), ...(hecho?.avisos ?? []), ...(llamadaEnDealVendido ? [llamadaEnDealVendido] : [])])];
     return {
       antes: { etapa: estado.etapa, pendiente: estado.pendiente, saldo: dinero.saldo?.saldo ?? null },
       despues: hecho ? { etapa: hecho.deal?.etapa, pendiente: hecho.deal?.pendiente, saldo: hecho.dinero.saldo?.saldo ?? null } : null,

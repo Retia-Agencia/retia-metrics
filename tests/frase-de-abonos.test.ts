@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { fraseDeAbonos } from "@/lib/mcp/acciones/resumen";
+
+describe("fraseDeAbonos (vistas previas de anular_linea, cambiar_sku y mover_etapa)", () => {
+  // Falla si la vista previa vuelve a decir «y sus abonos» sin cuántos son ni cuánto suman con su moneda.
+  it("nombra la cantidad y la suma con su moneda, sumando las líneas", () => {
+    expect(fraseDeAbonos([{ abonado: 100, abonosVigentes: 1, sinSaldoPorque: null }])).toMatch(/^1 abono por USD/);
+    expect(fraseDeAbonos([
+      { abonado: 100, abonosVigentes: 1, sinSaldoPorque: null },
+      { abonado: 50, abonosVigentes: 2, sinSaldoPorque: null },
+    ])).toMatch(/^3 abonos por USD/);
+  });
+
+  // Falla si un abono en otra moneda se suma como USD.
+  it("un abono en otra moneda no se suma", () => {
+    expect(fraseDeAbonos([{ abonado: 0, abonosVigentes: 2, sinSaldoPorque: "moneda_distinta" }])).toBe("2 abonos (alguno en otra moneda: sin suma)");
+  });
+
+  it("sin abonos no inventa nada", () => {
+    expect(fraseDeAbonos([])).toBeNull();
+  });
+});

@@ -5,7 +5,7 @@ import { lineaConCupoVigente } from "@/lib/deals/lineas";
 import { huellaDeAccionLineas } from "@/lib/deals/lineas-para-accion";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
-import { dineroEnUsd, entreComillas, unir } from "./resumen";
+import { cambiosDeDinero, dineroEnUsd, entreComillas, fraseDeDinero, unir } from "./resumen";
 import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
@@ -85,6 +85,11 @@ export const editarDealMcp: AccionMcp<typeof argumentos> = {
       "editar el deal",
       objetivo.motivoCambioVenta && `motivo del cambio: ${entreComillas(objetivo.motivoCambioVenta)}`,
       objetivo.motivoId && nombres.motivos.get(objetivo.motivoId) && `motivo: ${nombres.motivos.get(objetivo.motivoId)}`,
+      // Lo que un descuento hace al valor vendido, al saldo y a la comisión, cada cifra con su moneda.
+      ...(prueba.ok ? cambiosDeDinero({
+        descuento: { antes: dineroEnUsd(descuentoAntes), despues: dineroEnUsd(prueba.resultado.descuento) },
+        ...cambioDeDineroDelDeal(dinero, prueba.resultado.dinero),
+      }).map(fraseDeDinero) : []),
     ], ", ");
     return {
       antes: antes ? { etapa: antes.etapa, descuento_usd: descuentoAntes } : null,

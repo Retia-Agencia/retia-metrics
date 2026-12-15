@@ -2,7 +2,7 @@ import { z } from "zod";
 import { configuraPrograma } from "@/lib/auth/roles";
 import { huellaDeUmbral, leerUmbralParaAccion, resumenDeUmbral } from "@/lib/catalogo/configuracion-para-accion";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
-import { guardarUmbral, METRICAS_CON_UMBRAL, NOMBRE_DE_METRICA_CON_UMBRAL } from "@/lib/catalogo/umbrales";
+import { esquemaUmbral, guardarUmbral, METRICAS_CON_UMBRAL, NOMBRE_DE_METRICA_CON_UMBRAL } from "@/lib/catalogo/umbrales";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ensayar } from "./ensayo";
@@ -29,6 +29,23 @@ const argumentos = z.object({
 }).strict();
 
 type Actor = ActorDeMovimiento;
+
+/** Las razones del esquema y, si la ensayo dio otra distinta (permisos, programa), también esa. */
+function razonCompleta(datos: z.output<typeof argumentos>, razonDelEnsayo: string): string {
+  const delEsquema = todasLasRazones(datos);
+  if (!delEsquema) return razonDelEnsayo;
+  return delEsquema.includes(razonDelEnsayo) ? delEsquema : `${delEsquema} ${razonDelEnsayo}`;
+}
+
+/** Todo lo que está mal en el pedido, no solo la primera razón: así se corrige de una vez. Null si el esquema lo acepta. */
+function todasLasRazones(datos: z.output<typeof argumentos>): string | null {
+  const resultado = esquemaUmbral.safeParse({ programId: datos.programa_id, metrica: datos.metrica, aceptable: datos.aceptable_porcentaje, diasSeguidos: datos.dias_seguidos });
+  return resultado.success ? null : [...new Set(resultado.error.issues.map((issue) => issue.message))].join(" ");
+}
+
+/** «80% de cumplimiento, 5 días hábiles seguidos» (como `resumenDeUmbral`): cada número con su etiqueta y unidad, también en un rechazo. */
+const fraseDeUmbral = (aceptable: number, dias: number, activo: boolean) =>
+  `${aceptable}% de cumplimiento, ${dias} ${dias === 1 ? "día hábil seguido" : "días hábiles seguidos"}${activo ? "" : ", apagado"}`;
 
 interface ObjetivoUmbral extends ObjetivoAccionMcp {
   datos: z.output<typeof argumentos>;
@@ -81,11 +98,11 @@ export const guardarUmbralMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<t
       antes,
       despues,
       sePuedeAplicar: prueba.ok,
-      razon: prueba.ok ? null : prueba.razon,
+      razon: prueba.ok ? null : razonCompleta(datos, prueba.razon),
       detalle: {
         resumen: despues
           ? `${antes ? "cambiar" : "crear"} el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}: ${antes ? (cambios.join("; ") || "sin cambios") : `${despues.aceptable}, ${despues.dias_seguidos}${despues.activo ? "" : ", apagado"}`}`
-          : `guardar el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}: ${datos.aceptable_porcentaje}, ${datos.dias_seguidos}${datos.activo ? "" : ", apagado"}`,
+          : `guardar el umbral de ${NOMBRE_DE_METRICA_CON_UMBRAL[datos.metrica]}: ${fraseDeUmbral(datos.aceptable_porcentaje, datos.dias_seguidos, datos.activo)}`,
       },
     };
   },
@@ -93,6 +110,7 @@ export const guardarUmbralMcp: AccionMcp<typeof argumentos, Awaited<ReturnType<t
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as ObjetivoUmbral),
   creados: sinCreados,
   seDeshace: false,
+  comoRevertir: "Se vuelve a guardar el umbral con los valores anteriores (la vista previa los muestra en «antes»). Si era nuevo («antes» vacío), se apaga guardándolo de nuevo con activo en falso.",
   llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,

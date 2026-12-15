@@ -1,5 +1,5 @@
-import { and, asc, eq } from "drizzle-orm";
-import { dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { abonos, dealLineas, deals, leads, programs, skus } from "@/lib/db/schema";
 import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -54,6 +54,23 @@ export async function estadoDeLineasParaAccion(db: Db, dealId: string) {
     valor_vendido_usd: deal.valorVendidoUsd,
     lineas: lineas.map((linea) => ({ id: linea.id, sku: linea.sku, valor_vendido_usd: linea.valorVendidoUsd })),
   };
+}
+
+/** El precio de lista de cada SKU pedido, por id: lo que una línea nueva sin valor vendido recibe (`lib/deals/lineas.ts`). */
+export async function preciosDeListaParaAccion(db: Db, dealId: string, skuIds: readonly string[]): Promise<Map<string, string>> {
+  if (!skuIds.length) return new Map();
+  // Solo los SKU del programa del deal: el precio de uno ajeno no se nombra.
+  const filas = await db.select({ id: skus.id, precio: skus.precioListaUsd }).from(skus)
+    .innerJoin(deals, eq(deals.programId, skus.programId))
+    .where(and(eq(deals.id, dealId), inArray(skus.id, [...skuIds]), incluyendoAnulados(deals)));
+  return new Map(filas.map((fila) => [fila.id, fila.precio]));
+}
+
+/** ¿La línea del deal es de un SKU «Sin clasificar»? Solo esas se funden con una línea que el deal ya tiene del SKU nuevo (`cambiarSkuDeLinea`). */
+export async function lineaEsSinClasificarParaAccion(db: Db, dealId: string, lineaId: string): Promise<boolean> {
+  const [fila] = await db.select({ slug: skus.slug }).from(dealLineas).innerJoin(skus, eq(skus.id, dealLineas.skuId))
+    .where(and(eq(dealLineas.id, lineaId), eq(dealLineas.dealId, dealId)));
+  return fila?.slug === "sin_clasificar";
 }
 
 export async function huellaDeAccionLineas(db: Db, dealId: string, opciones?: { bloquear?: true }): Promise<string | null> {

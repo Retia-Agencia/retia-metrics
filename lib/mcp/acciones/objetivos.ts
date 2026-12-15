@@ -7,6 +7,7 @@ import {
   borrarObjetivo,
   copiarObjetivos,
   guardarObjetivo,
+  MENSAJE_CUPOS_ES_DEL_SKU,
 } from "@/lib/catalogo/objetivos";
 import {
   huellaDeCopiaDeObjetivos,
@@ -46,7 +47,7 @@ const ORIGEN = { origen: "mcp" } as const;
 
 const clave = {
   cohorte_id: z.string().uuid("Cohorte inválida.").describe("Cohorte (ciclo) a la que pertenece el objetivo."),
-  metrica: z.enum(METRICAS_OBJETIVO).describe("Métrica del objetivo: costo_por_agenda, roas, conversion_agenda_venta, agendas, inversion o costo_por_venta. La meta de cupos no es un objetivo: es de cada SKU con cupo."),
+  metrica: z.enum(METRICAS_OBJETIVO, { error: (issue) => (issue.input === "cupos" ? MENSAJE_CUPOS_ES_DEL_SKU : undefined) }).exclude(["cupos"]).describe("Métrica del objetivo: costo_por_agenda, roas, conversion_agenda_venta, agendas, inversion o costo_por_venta. La meta de cupos no es un objetivo: es de cada SKU con cupo."),
   area: z.enum(AREAS_DE_OBJETIVO).nullable().default(null)
     .describe("Área del objetivo: paid, organico o referidos. Sin área (null) es el objetivo total; solo las métricas que admiten área la usan."),
 };
@@ -154,6 +155,7 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
   // Solo lo que se crea: editar uno existente no abre fila (el objetivo se vuelve a pedir por cohorte, métrica y área).
   creados: (hecho): CreadoMcp[] => (hecho.creado ? [{ tipo: "objetivo", id: hecho.objetivo.id }] : []),
   seDeshace: false,
+  comoRevertir: "Se vuelve a guardar el objetivo con el valor anterior (la vista previa lo muestra en «antes»). Si no existía («antes» vacío), se quita con quitar_objetivo.",
   llaveDeRepetido: llaveDelObjetivo("el objetivo"),
   lote: EN_LOTE,
   efectoExterno: false,
@@ -169,7 +171,7 @@ interface ObjetivoQuitar extends ObjetivoAccionMcp {
 
 async function ejecutarQuitar(db: Db, actor: Actor, { datos }: ObjetivoQuitar) {
   const existente = await leerObjetivoPorClaveParaAccion(db, claveDe(datos), true);
-  if (!existente) throw new ErrorDeApp("No hay un objetivo de esa métrica y área en esta cohorte.", 404);
+  if (!existente) throw new ErrorDeApp("No hay un objetivo de esa métrica y área en esta cohorte. Los objetivos que sí existen se ven con consultar_datos sobre la tabla objetivos (mcp_tablas).", 404);
   return borrarObjetivo(db, actorDeLib(actor), existente.id, ORIGEN);
 }
 
@@ -211,6 +213,7 @@ export const quitarObjetivoMcp: AccionMcp<typeof argumentosQuitar, Awaited<Retur
   aplicar: (db, actor, objetivo) => ejecutarQuitar(db, actor, objetivo as ObjetivoQuitar),
   creados: sinCreados,
   seDeshace: false,
+  comoRevertir: "Se guarda de nuevo el objetivo con el valor que tenía.",
   llaveDeRepetido: llaveDelObjetivo("el objetivo"),
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   efectoExterno: false,
@@ -252,15 +255,16 @@ export const copiarObjetivosMcp: AccionMcp<typeof argumentosCopiar, Awaited<Retu
     const objetivo = base as ObjetivoCopiar;
     const prueba = await ensayar(db, (tx) => ejecutarCopiar(tx, actor, objetivo));
     const copiados = prueba.ok ? prueba.resultado.map((fila) => resumenDeObjetivo(fila)) : null;
-    const hacia = await leerCohorteParaAccion(db, objetivo.id);
-    const desde = await leerCohorteParaAccion(db, objetivo.desdeCohorteId);
+    // Mismo cerco que `ejecutarCopiar`: el código de una cohorte de otro programa no se nombra.
+    const hacia = await cohorteDelPrograma(db, objetivo.id).catch(() => null);
+    const desde = hacia ? await cohorteDelPrograma(db, objetivo.desdeCohorteId, hacia.programId).catch(() => null) : null;
     return {
       antes: null,
       despues: copiados ? { objetivos_que_se_crean: copiados } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
-        resumen: `copiar ${copiados?.length ?? 0} objetivos de la cohorte ${desde?.codigo ?? ""} a la cohorte ${hacia?.codigo ?? ""}`,
+        resumen: `copiar ${copiados?.length ?? 0} objetivos de ${desde ? `la cohorte ${desde.codigo}` : "una cohorte que no es de este programa"} a ${hacia ? `la cohorte ${hacia.codigo}` : "la cohorte pedida"}`,
       },
     };
   },

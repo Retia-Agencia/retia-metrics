@@ -4,6 +4,7 @@ import { REGISTRO_CATALOGOS } from "@/lib/catalogo/registro";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import {
   borrarItemSiNoSeUsoComo,
+  contarReferenciasDeItem,
   crearItemComo,
   definicionDeCatalogo,
   desactivarItemComo,
@@ -23,10 +24,11 @@ import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
 import { administraCatalogosEnMcp } from "./capacidad";
 import { ensayar } from "./ensayo";
+import { unir } from "./resumen";
 import { sinCreados, type CreadoMcp } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
+import { SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos";
 
 /**
  * Valores de los catálogos globales: agregar, renombrar, cambiar una propiedad, desactivar, reactivar y borrar
@@ -102,6 +104,13 @@ interface ObjetivoAgregar extends ObjetivoCatalogo {
 }
 
 /** Cada propiedad por el nombre del campo o por su etiqueta en español; lo desconocido se rechaza diciendo qué hay. */
+/** «Lo usan 12 registros»: cuántos usan el valor, para que quien confirma sepa el alcance. Null si nadie lo usa. */
+async function fraseDeUsos(db: Db, catalogo: string, id: string | undefined): Promise<string | null> {
+  if (!id) return null;
+  const usos = await contarReferenciasDeItem(db, catalogo, id);
+  return usos ? `${usos === 1 ? "Lo usa 1 registro" : `Lo usan ${usos} registros`} (incluidos los anulados).` : null;
+}
+
 function propiedadesDeLaFila(catalogo: string, pedidas: Record<string, boolean | string>): Record<string, boolean | string> {
   const def = definicionDeCatalogo(catalogo);
   const conocidas = [...def.camposBooleanos, ...def.camposOpciones];
@@ -123,6 +132,15 @@ function propiedadesDeLaFila(catalogo: string, pedidas: Record<string, boolean |
     }
   }
   return resultado;
+}
+
+/** Las propiedades pedidas con su nombre de campo (una etiqueta como «Lista» es `tipo`); vacío si alguna no vale (el ensayo dice por qué). */
+function propiedadesNormalizadas(objetivo: ObjetivoAgregar): Record<string, boolean | string> {
+  try {
+    return propiedadesDeLaFila(objetivo.catalogo, objetivo.propiedades);
+  } catch {
+    return {};
+  }
 }
 
 async function ejecutarAgregar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAgregar) {
@@ -153,6 +171,7 @@ export const agregarValorDeCatalogoMcp: AccionMcp<typeof argumentosAgregar, Awai
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
+        ...(objetivo.catalogo === "motivos" && !("tipo" in propiedadesNormalizadas(objetivo)) ? { aviso: "Sin la lista (tipo) elegida, el motivo queda en «Pérdida»: decide cómo cuenta en Pérdidas por motivo y no se cambia después." } : {}),
         resumen: `agregar «${objetivo.nombre}» al catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}, que comparten todos los programas${Object.keys(objetivo.propiedades).length ? `, con ${Object.entries(objetivo.propiedades).map(([campo, dato]) => `${campo}: ${typeof dato === "boolean" ? (dato ? "sí" : "no") : dato}`).join(", ")}` : ""}`,
       },
     };
@@ -162,7 +181,7 @@ export const agregarValorDeCatalogoMcp: AccionMcp<typeof argumentosAgregar, Awai
   creados: (fila): CreadoMcp[] => [{ tipo: "valor_de_catalogo", id: fila.id }],
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };
 
@@ -207,7 +226,10 @@ export const renombrarValorDeCatalogoMcp: AccionMcp<typeof argumentosRenombrar, 
       despues: prueba.ok ? resumenDeValorDeCatalogo(objetivo.catalogo, prueba.resultado) : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,
-      detalle: { resumen: `renombrar «${actual?.nombre ?? objetivo.valor}» a «${objetivo.nombreNuevo}» en el catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
+      detalle: {
+        resumen: `renombrar «${actual?.nombre ?? objetivo.valor}» a «${objetivo.nombreNuevo}» en el catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}`,
+        aviso: unir([await fraseDeUsos(db, objetivo.catalogo, actual?.id), "El nombre nuevo se ve en todo lo que ya lo usa."], " "),
+      },
     };
   },
   huella: (db, objetivo, opciones) => huellaDeValorDeCatalogo(db, (objetivo as ObjetivoRenombrar).catalogo, (objetivo as ObjetivoRenombrar).valor ?? "", opciones?.bloquear),
@@ -215,7 +237,7 @@ export const renombrarValorDeCatalogoMcp: AccionMcp<typeof argumentosRenombrar, 
   creados: sinCreados,
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };
 
@@ -283,7 +305,7 @@ export const cambiarPropiedadDeValorDeCatalogoMcp: AccionMcp<typeof argumentosPr
   creados: sinCreados,
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };
 
@@ -298,6 +320,8 @@ function accionSobreValor(opciones: {
   cuandoUsarla: string;
   verbo: string;
   aviso?: string;
+  /** La vista previa nombra cuántos registros usan el valor (desactivar). */
+  cuentaUsos?: true;
   aplicar: (db: Db, actor: ActorDeMovimiento, catalogo: string, id: string) => Promise<FilaCatalogo>;
   despues: (fila: FilaCatalogo, catalogo: string) => Record<string, unknown> | null;
 }): AccionMcp<typeof argumentosDeValor, Awaited<ReturnType<typeof opciones.aplicar>>> {
@@ -323,12 +347,13 @@ function accionSobreValor(opciones: {
       const objetivo = base as ObjetivoCatalogo;
       const prueba = await ensayar(db, (tx) => ejecutar(tx, actor, objetivo));
       const actual = await resolverValorDeCatalogoParaAccion(db, objetivo.catalogo, objetivo.valor ?? "").catch(() => null);
+      const avisoDeUsos = unir([opciones.aviso, opciones.cuentaUsos && await fraseDeUsos(db, objetivo.catalogo, actual?.id)], " ");
       return {
         antes: actual ? resumenDeValorDeCatalogo(objetivo.catalogo, actual) : null,
         despues: prueba.ok ? opciones.despues(prueba.resultado, objetivo.catalogo) : null,
         sePuedeAplicar: prueba.ok,
         razon: prueba.ok ? null : prueba.razon,
-        ...(opciones.aviso ? { aviso: opciones.aviso } : {}),
+        ...(avisoDeUsos ? { aviso: avisoDeUsos } : {}),
         detalle: { resumen: `${opciones.verbo} «${actual?.nombre ?? objetivo.valor}» del catálogo ${definicionDeCatalogo(objetivo.catalogo).nombre}` },
       };
     },
@@ -336,8 +361,9 @@ function accionSobreValor(opciones: {
     aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as ObjetivoCatalogo),
     creados: sinCreados,
     seDeshace: false,
+    comoRevertir: opciones.verbo === "desactivar" ? "Se reactiva con reactivar_valor_de_catalogo." : opciones.verbo === "reactivar" ? "Se vuelve a desactivar con desactivar_valor_de_catalogo." : undefined,
     llaveDeRepetido: llaveDelObjetivo("el programa"),
-    lote: SIN_LOTE_POR_PROGRAMA,
+    lote: SIN_LOTE_POR_VALOR,
     efectoExterno: false,
   };
 }
@@ -347,6 +373,7 @@ export const desactivarValorDeCatalogoMcp = accionSobreValor({
   titulo: "Desactivar un valor de un catálogo",
   cuandoUsarla: "Cuando administración retira un valor de un catálogo global sin borrarlo (deja de ofrecerse, pero lo ya registrado lo conserva). Se pide por el nombre o el id. Se revierte con reactivar_valor_de_catalogo.",
   verbo: "desactivar",
+  cuentaUsos: true,
   aplicar: (db, actor, catalogo, id) => desactivarItemComo(db, actor.userId, catalogo, id, ORIGEN),
   despues: (fila, catalogo) => resumenDeValorDeCatalogo(catalogo, fila),
 });

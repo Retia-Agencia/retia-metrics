@@ -72,8 +72,8 @@ líneas:
   sus deals y los que no tienen dueño, no los de otro closer.
 - **Qué gana:** prepararse para una llamada en segundos, registrar lo que pasó en una frase en vez de varias
   pantallas, y que Claude le avise qué se le está quedando atrás antes de que se pierda la venta.
-- **Cómo funciona un cambio:** primero una vista previa con el antes y el después; nada pasa sin su sí; si el cambio
-  se puede deshacer, Claude se lo dice. Todo queda en el historial del deal con su nombre, igual que en la app.
+- **Cómo funciona un cambio:** primero una vista previa con el antes y el después, con el dinero y su moneda (saldo,
+  abonos que arrastra, precio de lista); nada pasa sin su sí; si el cambio se puede deshacer, Claude se lo dice. Todo queda en el historial del deal con su nombre, igual que en la app.
 - **Cómo leer una cifra:** cada monto con su moneda, «—» significa que no se puede calcular (no que sea cero) y cada
   cifra es de un solo programa.
 

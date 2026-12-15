@@ -13,6 +13,7 @@ import {
   huellaDeRecurso,
   leerRecursoPorTituloParaAccion,
   resumenDeRecurso,
+  titulosDeRecursosActivos,
 } from "@/lib/catalogo/recursos-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
@@ -22,7 +23,7 @@ import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
+import { SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos";
 
 /**
  * Recursos del programa (ticket 532): los enlaces del equipo (brochure, guion, formulario). Llaman las MISMAS funciones que
@@ -49,7 +50,10 @@ async function ubicarPrograma(db: Db, objetivo: ObjetivoAccionMcp) {
 
 async function recursoPedido(db: Db, programId: string, tituloPedido: string, bloquear = false) {
   const recurso = await leerRecursoPorTituloParaAccion(db, programId, tituloPedido, bloquear);
-  if (!recurso) throw new ErrorDeApp(AUSENTE, 404);
+  if (!recurso) {
+    const titulos = await titulosDeRecursosActivos(db, programId);
+    throw new ErrorDeApp(`${AUSENTE}${titulos.length ? ` Recursos activos: ${titulos.map((t) => `«${t}»`).join(", ")}.` : " El programa no tiene recursos activos."}`, 404);
+  }
   return recurso;
 }
 
@@ -100,7 +104,7 @@ export const crearRecursoMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnTy
   creados: sinCreados,
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };
 
@@ -151,7 +155,7 @@ export const reemplazarRecursoMcp: AccionMcp<typeof argumentosReemplazar, Awaite
   creados: sinCreados,
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };
 
@@ -199,8 +203,9 @@ export const desactivarRecursoMcp: AccionMcp<typeof argumentosPorTitulo, Awaited
   aplicar: (db, actor, objetivo) => ejecutarDesactivar(db, actor, objetivo as ObjetivoPorTitulo),
   creados: sinCreados,
   seDeshace: false,
+  comoRevertir: "Se crea de nuevo el recurso con el mismo título y enlace.",
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };
 
@@ -244,6 +249,6 @@ export const borrarRecursoMcp: AccionMcp<typeof argumentosPorTitulo, Awaited<Ret
   creados: sinCreados,
   seDeshace: false,
   llaveDeRepetido: llaveDelObjetivo("el programa"),
-  lote: SIN_LOTE_POR_PROGRAMA,
+  lote: SIN_LOTE_POR_VALOR,
   efectoExterno: false,
 };

@@ -79,7 +79,7 @@ export async function revisarReservaDeCalendly(db: Db, dealId: string, horaElegi
   if (!libres.some((libre) => libre.getTime() === fecha.getTime())) {
     const cercanas = libres.slice(0, 5).map((libre) => fechaHoraEnBogota(libre));
     throw new ErrorDeApp(
-      `Esa hora (${cuando}, hora de Bogotá) no está libre en Calendly.${cercanas.length ? ` Libres cerca: ${cercanas.join("; ")}.` : ""}`,
+      `Esa hora (${cuando}, hora de Bogotá) no está libre en Calendly.${cercanas.length ? ` Libres cerca: ${cercanas.join("; ")}.` : ""} Mira las horas libres del deal con horas_disponibles.`,
       409,
     );
   }

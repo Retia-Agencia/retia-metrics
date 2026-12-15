@@ -216,7 +216,12 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
     const de = deal.etapa;
     const pendienteDe = deal.pendiente;
     if (mov.correccion && !mov.permitirSalirDeGanado && !destinosDeCorreccionPuros(de).includes(mov.a)) {
-      throw new MovimientoRechazado("Ese destino no está permitido para corregir la etapa.", [], 409);
+      const destinos = destinosDeCorreccionPuros(de).map((etapa) => NOMBRE_DE_ETAPA[etapa]);
+      throw new MovimientoRechazado(
+        `Ese destino no está permitido para corregir la etapa desde ${NOMBRE_DE_ETAPA[de]}. ${destinos.length ? `Destinos permitidos: ${destinos.join(", ")}.` : (ETAPAS_VENDIDAS as readonly EtapaDeal[]).includes(de) ? "Un deal con venta no se corrige a otra etapa mientras tenga abonos vigentes: anúlalos primero." : "Desde esta etapa no hay destinos de corrección."}`,
+        [],
+        409,
+      );
     }
     const pendienteCorregido = mov.correccion ? (mov.pendiente ?? null) : null;
     const resuelta = mov.correccion

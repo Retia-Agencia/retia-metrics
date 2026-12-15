@@ -107,6 +107,11 @@ export const SIN_LOTE_POR_PROGRAMA: LoteDeAccionMcp = {
   no: "Cambia o crea algo del programa: va de a una vez por llamada.",
 };
 
+/** Los valores de un catálogo o los recursos: cada cambio se pide y se confirma por separado. */
+export const SIN_LOTE_POR_VALOR: LoteDeAccionMcp = {
+  no: "Cada valor o recurso se cambia de a uno por llamada, para que cada cambio se confirme por separado.",
+};
+
 /** `R` es lo que devuelve `aplicar`: `creados` lo lee tipado, sin casts. */
 export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   clave: string;
@@ -161,6 +166,8 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   creados(resultado: R, objetivo: ObjetivoAccionMcp): CreadoMcp[];
   eventoDeshacer?(nuevos: EventoDeshacible[], objetivo: ObjetivoAccionMcp): EventoDeshacible | undefined;
   seDeshace: boolean;
+  /** Cómo volver atrás cuando `seDeshace` es falso, en palabras de negocio: el índice de `capacidades` lo publica como `como_revertir`. */
+  comoRevertir?: string;
   efectoExterno: boolean;
   /** Obligatorio si `efectoExterno`: qué hace afuera del CRM, en una frase para la persona (`que_hace_afuera` de la fila). */
   queHaceAfuera?: string;

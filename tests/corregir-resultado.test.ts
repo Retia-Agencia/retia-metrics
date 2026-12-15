@@ -205,7 +205,7 @@ describe("corregirResultado", () => {
     const error = await rechaza(corregirResultado(db, actor(), {
       callId: call.id, resultado: "no_show", motivo: "No asistió", motivoReagendaId: motivoReagenda,
     }));
-    expect(error).toMatchObject({ status: 409, message: "El deal ya avanzó; corrígelo primero desde el deal." });
+    expect(error).toMatchObject({ status: 409, message: expect.stringContaining("El deal ya avanzó") });
     expect(await estado(deal.id, call.id)).toMatchObject({ call: { resultado: "show" }, historial: [], notas: [] });
   });
 

@@ -79,11 +79,13 @@ export const cambiarPlataformaDeAbonoMcp: AccionMcp<typeof argumentos> = {
         etapa: deal.etapa,
         pendiente: deal.pendiente,
         plataforma_id: abono.plataformaId,
+        plataforma: (abono.plataformaId && nombres.plataformas.get(abono.plataformaId)) || null,
       } : null,
       despues: prueba.ok ? {
         etapa: prueba.resultado.deal?.etapa,
         pendiente: prueba.resultado.deal?.pendiente,
         plataforma_id: prueba.resultado.abono?.plataformaId,
+        plataforma: (prueba.resultado.abono?.plataformaId && nombres.plataformas.get(prueba.resultado.abono.plataformaId)) || null,
       } : null,
       sePuedeAplicar: prueba.ok,
       razon: prueba.ok ? null : prueba.razon,

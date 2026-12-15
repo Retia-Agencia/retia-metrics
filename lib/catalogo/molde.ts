@@ -103,6 +103,8 @@ export interface Catalogo<Entrada extends Record<string, unknown>> {
    * caso; borrar y desactivar son dos operaciones que se nombran distinto.
    */
   borrarSiNoSeUso: (userId: string, id: string, origen?: OrigenOperativo) => Promise<ResultadoBorrado>;
+  /** Cuántas filas usan el valor, sin tocarlo: lo que las vistas previas de desactivar y borrar dicen (ADR 0026 punto 6). */
+  contarReferencias: (id: string) => Promise<number>;
 }
 
 // Como se escribe un valor en `change_log` vive en un solo modulo, `textoDeBitacora`
@@ -134,6 +136,19 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
   }
 
   const mensajeDuplicado = opciones.mensajeDuplicado ?? `Ya existe ${nombreEntidad} con ese nombre.`;
+
+  async function contarReferencias(id: string): Promise<number> {
+    // Se suman todas las dependientes declaradas, incluidas las anuladas: la FK `restrict` no distingue una fila viva de una anulada.
+    let referencias = 0;
+    for (const dep of dependientes ?? []) {
+      const filas = (await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(dep.tabla as never)
+        .where(and(eq(dep.columna, id as never), incluyendoAnulados(dep.tabla)))) as { n: number }[];
+      referencias += Number(filas[0]?.n ?? 0);
+    }
+    return referencias;
+  }
 
   return {
     leer: (id, opcionesLeer) => leerFila(id, opcionesLeer?.bloquear === true),
@@ -276,24 +291,15 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
       return (await leerFila(id))!;
     },
 
+    /** Cuántas filas referencian este valor (activas o anuladas): la misma cuenta que decide si se borra. */
+    contarReferencias,
+
     async borrarSiNoSeUso(userId, id, origen = "app") {
       const actual = await leerFila(id);
       if (!actual) throw new ErrorDeApp(`No existe ${nombreEntidad} con ese id.`, 404);
 
-      // 1) Contar referencias PRIMERO (ADR 0026 punto 6). Se suman todas las
-      // dependientes declaradas por el catalogo, incluidas las anuladas: la FK
-      // `restrict` no distingue una fila viva de una anulada, y una fila que alguna
-      // vez se uso no debe poder borrarse.
-      let referencias = 0;
-      for (const dep of dependientes ?? []) {
-        const filas = (await db
-          .select({ n: sql<number>`count(*)::int` })
-          .from(dep.tabla as never)
-          .where(and(eq(dep.columna, id as never), incluyendoAnulados(dep.tabla)))) as {
-          n: number;
-        }[];
-        referencias += Number(filas[0]?.n ?? 0);
-      }
+      // 1) Contar referencias PRIMERO (ADR 0026 punto 6): ver `contarReferencias`.
+      const referencias = await contarReferencias(id);
 
       // 2) Una o mas → NO se borra. La pantalla desactiva y explica el conteo.
       if (referencias > 0) return { borrado: false, referencias };

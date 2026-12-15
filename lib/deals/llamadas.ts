@@ -25,7 +25,7 @@ import {
 } from "@/lib/calendly/una-cita-activa";
 import { hechosDeLlamadas, moverEtapa, RESULTADOS_FALLIDOS } from "./mover-etapa";
 import { puedeTrabajarDeal } from "./permiso";
-import { transicion, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
+import { NOMBRE_DE_ETAPA, esEtapaVendida, transicion, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
 import { ETIQUETA_DE_RESULTADO, porQueAunNoOcurrio } from "./estado-de-llamada";
 
 /**
@@ -78,7 +78,8 @@ export async function anularLlamada(
     const [llamada] = await tx.select().from(calls)
       .where(and(eq(calls.id, datos.callId), incluyendoAnulados(calls)));
     if (!llamada) throw new ErrorDeApp("No existe la llamada.", 404);
-    if (llamada.origen !== "crm" || llamada.dealId == null) throw new ErrorDeApp("Esta llamada no se anula por este camino.", 409);
+    if (llamada.origen !== "crm") throw new ErrorDeApp("Esta llamada viene de Calendly y no se anula desde aquí: se cancela la cita en Calendly o, si no se hizo, se marca como fallida.", 409);
+    if (llamada.dealId == null) throw new ErrorDeApp("Esta llamada no tiene deal: no se anula por este camino.", 409);
     const [deal] = await tx.select().from(deals)
       .where(and(eq(deals.id, llamada.dealId), incluyendoAnulados(deals)));
     if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
@@ -508,7 +509,7 @@ export async function corregirResultado(
 
       const cambiaSiSucedio = call.resultado === "show" || resultado === "show";
       if (cambiaSiSucedio && ["compromiso_verbal", "ganado_parcial", "ganado_completo", "cierre_perdido"].includes(deal.etapa)) {
-        throw new ErrorDeApp("El deal ya avanzó; corrígelo primero desde el deal.", 409);
+        throw new ErrorDeApp(`El deal ya avanzó (está en ${NOMBRE_DE_ETAPA[deal.etapa]}): corrígelo primero desde el deal${esEtapaVendida(deal.etapa) ? ", anulando antes sus abonos vigentes" : ""}.`, 409);
       }
 
       await editarConRastro(

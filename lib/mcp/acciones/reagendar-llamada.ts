@@ -34,7 +34,7 @@ async function exigirLlamadaDelDeal(db: Db, actor: Parameters<typeof exigirLlama
 export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string; movioAAgendado: boolean; diferido: AplicacionAccionMcp["diferido"] }> = {
   clave: "reagendar_llamada",
   titulo: "Reagendar una llamada",
-  cuandoUsarla: "Cuando una cita agendada pasa a otra hora. Cierra la cita vieja como reagendada y crea la nueva; si la vieja estaba en Calendly, también la cancela allá. modo calendly RESERVA la nueva en Calendly (el lead recibe la invitación y la hora debe estar libre); modo manual solo registra una cita agendada fuera de Calendly, con su link. Día y hora son de Bogotá.",
+  cuandoUsarla: "Cuando una cita agendada pasa a otra hora. Cierra la cita vieja como reagendada y crea la nueva; si la vieja estaba en Calendly, también la cancela allá. Reservando en Calendly (modo calendly) se reserva la nueva (el lead recibe la invitación y la hora debe estar libre); y registrando a mano (modo manual) solo se anota una cita agendada fuera de Calendly, con su link. Día y hora son de Bogotá.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",

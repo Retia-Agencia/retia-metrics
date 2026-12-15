@@ -11,6 +11,7 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
+import { monto } from "@/lib/format";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
@@ -62,7 +63,7 @@ async function ejecutarGuardar(db: Db, actor: ActorDeMovimiento, { id, datos }: 
   let tramoId: string | undefined;
   if (datos.tramo_del_dia) {
     const tramo = await leerTramoDelDiaParaAccion(db, laCuenta.id, datos.tramo_del_dia);
-    if (!tramo) throw new ErrorDeApp("No hay un tramo activo de esa cuenta que cubra ese día.", 404);
+    if (!tramo) throw new ErrorDeApp("No hay un tramo activo de esa cuenta que cubra ese día. Los tramos que sí existen se ven con consultar_datos sobre la tabla plan_inversion (mcp_tablas).", 404);
     tramoId = tramo.id;
   }
   return guardarTramoDePlan(
@@ -106,7 +107,7 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
       detalle: {
         resumen: despues
           ? `${antes ? "cambiar" : "crear"} el tramo del plan de ${despues.cuenta}: ${despues.desde} al ${despues.hasta}, ${despues.monto_diario} por día${antes ? ` (antes ${antes.desde} al ${antes.hasta}, ${antes.monto_diario})` : ""}`
-          : `guardar un tramo del plan de inversión de ${datos.cuenta}: ${datos.desde} al ${datos.hasta}, ${datos.monto_diario} por día`,
+          : `guardar un tramo del plan de inversión de ${datos.cuenta}: ${datos.desde} al ${datos.hasta}, ${laCuenta ? monto(datos.monto_diario, laCuenta.moneda) : `${datos.monto_diario} (moneda de la cuenta)`} por día`,
       },
     };
   },
@@ -115,6 +116,7 @@ export const guardarTramoDePlanMcp: AccionMcp<typeof argumentosGuardar, Awaited<
   // El tramo se vuelve a pedir por cuenta y día, no por id: ninguna otra acción ni lectura recibe el suyo.
   creados: sinCreados,
   seDeshace: false,
+  comoRevertir: "Se vuelve a guardar el tramo con las fechas y el monto anteriores (la vista previa los muestra en «antes»). Si era nuevo («antes» vacío), se quita con desactivar_tramo_de_plan.",
   llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,
@@ -136,7 +138,7 @@ interface ObjetivoDesactivar extends ObjetivoAccionMcp {
 async function ejecutarDesactivar(db: Db, actor: ActorDeMovimiento, { id, datos }: ObjetivoDesactivar) {
   const laCuenta = await resolverCuentaDelProgramaParaAccion(db, id, datos.cuenta);
   const tramo = await leerTramoDelDiaParaAccion(db, laCuenta.id, datos.tramo_del_dia, true);
-  if (!tramo) throw new ErrorDeApp("No hay un tramo activo de esa cuenta que cubra ese día.", 404);
+  if (!tramo) throw new ErrorDeApp("No hay un tramo activo de esa cuenta que cubra ese día. Los tramos que sí existen se ven con consultar_datos sobre la tabla plan_inversion (mcp_tablas).", 404);
   await desactivarTramoDePlan(db, actorDeLib(actor), id, tramo.id, { origen: "mcp" });
   return tramo;
 }
@@ -176,6 +178,7 @@ export const desactivarTramoDePlanMcp: AccionMcp<typeof argumentosDesactivar, Aw
   aplicar: (db, actor, objetivo) => ejecutarDesactivar(db, actor, objetivo as ObjetivoDesactivar),
   creados: sinCreados,
   seDeshace: false,
+  comoRevertir: "Se guarda de nuevo un tramo con las mismas fechas y monto.",
   llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,

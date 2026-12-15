@@ -239,6 +239,13 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     expect((await rastroDe("calls", llamada.id)).every((c) => c.origen === "mcp")).toBe(true);
   });
 
+  // Falla si descartar una suelta con cita futura no avisa que la cita sigue viva en Calendly.
+  it("descartar_llamada_suelta avisa de la cita futura que sigue en Calendly", async () => {
+    const llamada = await nuevaSuelta();
+    const previa = await preparar("descartar_llamada_suelta", { llamada_id: llamada.id }, tokens.closerA);
+    expect(previa.paraLaPersona).toContain("no se cancela en Calendly");
+  });
+
   // Falla si una llamada suelta de otro programa se puede descartar o convertir en deal desde este programa.
   it("las llamadas sueltas de otro programa responden como inexistentes", async () => {
     const ajena = await nuevaSuelta(otroProgramId);

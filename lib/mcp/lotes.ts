@@ -192,6 +192,22 @@ export function exigirLote(lote: LoteDeAccionMcp, filas: number): number {
 }
 
 /**
+ * El error de un SELECT mal escrito, en palabras del negocio y nunca con el texto crudo de la base: `consultar_datos` ya lo
+ * envuelve en un `ErrorDeApp` con la causa `sql_42703` (columna que no existe) o `sql_22P02` (valor que la columna no admite).
+ * Cualquier otro error pasa tal cual.
+ */
+export function traducirErrorDeLaBase(error: unknown): unknown {
+  if (!(error instanceof ErrorDeApp)) return error;
+  if (error.causa === "sql_42703") {
+    return new ErrorDeApp("El SELECT usa una columna que no existe. Mira las columnas de cada vista con definiciones_de_metricas, o las de una tabla con capacidades (tabla: deals, por ejemplo).", 400, "seleccion_columna");
+  }
+  if (error.causa === "sql_22P02") {
+    return new ErrorDeApp("El SELECT compara una columna con un valor que no admite (por ejemplo una etapa que no existe). Los valores válidos de cada filtro salen de opciones_de_filtros, y los de una columna, de definiciones_de_metricas.", 400, "seleccion_valor");
+  }
+  return error;
+}
+
+/**
  * Las filas que escoge un SELECT, por la misma puerta de `consultar_datos`: su validación, la conexión de solo lectura y lo
  * que el rol ve en el programa de la acción. Pide una fila más que el tope para saber si se pasa.
  */
@@ -199,7 +215,9 @@ export async function filasDeLaSeleccion(contexto: ContextoMcp, programa: string
   if (!consultarDatosMcp.puede(contexto)) {
     throw new ErrorDeApp("Con esta conexión no se puede escoger filas con un SELECT: manda la lista en lote.", 403, "seleccion_sin_lectura");
   }
-  const { estructurado } = await consultarDatosMcp.ejecutar(contexto, { sql, programa, limite: tope + 1 });
+  const { estructurado } = await consultarDatosMcp.ejecutar(contexto, { sql, programa, limite: tope + 1 }).catch((error: unknown) => {
+    throw traducirErrorDeLaBase(error);
+  });
   const filas = estructurado.filas as Record<string, unknown>[];
   if (estructurado.truncado_por === "bytes") {
     throw new ErrorDeApp("La selección pesa demasiado: devuelve solo las columnas que son argumentos de la acción.", 422, "seleccion_bytes");

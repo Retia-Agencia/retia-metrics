@@ -11,7 +11,8 @@ import { resolverTransicion } from "@/lib/deals/mover-etapa";
 import { fecha, monto } from "@/lib/format";
 import { sinCreados } from "./creados";
 import { ensayar } from "./ensayo";
-import { cambioDeEtapa, entreComillas, reclamaElDeal, unir } from "./resumen";
+import { saldosDeLineas } from "@/lib/queries/saldo";
+import { cambioDeEtapa, entreComillas, fraseDeAbonos, reclamaElDeal, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { EN_LOTE, LLAVE_DEL_DEAL } from "./tipos";
@@ -93,7 +94,7 @@ function ejecutar(db: Parameters<typeof moverDealComo>[0], actor: Parameters<typ
 export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
   clave: "mover_etapa",
   titulo: "Mover de etapa",
-  cuandoUsarla: "Cuando una persona quiere cambiar uno o varios deals de etapa. En la ruta normal estas etapas salen del hecho que las prueba, no de pedirlas aquí: Contactado, de registrar un contacto (registrar_actividad); Agendado, de agendar la llamada (agendar_llamada); Atendido, de la llamada realizada (marcar_show o pegar_grain); Ganado, del pago (registrar_abono).",
+  cuandoUsarla: "Cuando una persona quiere cambiar uno o varios deals de etapa: hasta 50 movimientos por llamada, cada uno dentro de la lista `movimientos` con su deal_id y su destino `a`. En la ruta normal estas etapas salen del hecho que las prueba, no de pedirlas aquí: Contactado, de registrar un contacto (registrar_actividad); Agendado, de agendar la llamada (agendar_llamada); Atendido, de la llamada realizada (marcar_show o pegar_grain); Ganado, del pago (registrar_abono).",
   argumentos: argumentosMoverEtapa,
   ejemplo: { movimientos: [{ deal_id: "00000000-0000-4000-8000-000000000000", a: "calificado" }] },
   puede: (contexto) => abreOperacionMcp(contexto),
@@ -114,6 +115,8 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
     const pendiente = antes ? resolverTransicion(antes.etapa, antes.pendiente, mov.a, mov.pendiente ?? null).pendienteA : null;
     const destino = revision.destinoRetro ?? mov.a;
     const { datos, motivo_libre: libre } = mov;
+    // Perder un deal con dinero cobrado: el dinero sigue en caja y el deal cuenta en «Cierre perdido con pagos».
+    const cobrado = destino === "cierre_perdido" && antes?.etapa !== "cierre_perdido" ? fraseDeAbonos([...(await saldosDeLineas(db, [objetivo.id])).values()]) : null;
     const sinVuelta = prueba.ok && !mov.correccion && antes && !puedeVolverALaEtapa(destino, antes.etapa) ? antes.etapa : null;
     return {
       antes: antes ? { etapa: antes.etapa, pendiente: antes.pendiente } : null,
@@ -138,7 +141,10 @@ export const moverEtapaMcp: AccionMcp<typeof argumentosMoverEtapa> = {
           datos?.acuerdo_pago !== undefined && (datos.acuerdo_pago ? `acuerdo de pago: ${entreComillas(datos.acuerdo_pago)}` : "sin acuerdo de pago"),
           datos?.fecha_seguimiento !== undefined && (datos.fecha_seguimiento ? `seguimiento el ${fecha(datos.fecha_seguimiento)}` : "sin fecha de seguimiento"),
         ]),
-        ...(sinVuelta ? { aviso: `Este movimiento no se podrá deshacer: desde ${NOMBRE_DE_ETAPA[destino]} el deal no vuelve a ${NOMBRE_DE_ETAPA[sinVuelta]}.` } : {}),
+        ...(cobrado || sinVuelta ? { aviso: unir([
+          cobrado && `El deal ya tiene ${cobrado}: pasa a Cierre perdido con pagos y ese dinero sigue contando en caja.`,
+          sinVuelta && `Este movimiento no se podrá deshacer: desde ${NOMBRE_DE_ETAPA[destino]} el deal no vuelve a ${NOMBRE_DE_ETAPA[sinVuelta]}.`,
+        ], " ") } : {}),
         // El mensaje dice lo que falta: solo va en el requisito que no se cumple.
         requisitos: revision.requisitos.map(({ mensaje, ...requisito }) => requisito.cumple || prueba.ok
           ? { ...requisito, cumple: true }

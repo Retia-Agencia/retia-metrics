@@ -5,12 +5,14 @@ import {
   estadoParaAccionLlamada,
   huellaDeAccionLlamada,
 } from "@/lib/deals/estado-para-accion";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import { pegarGrain } from "@/lib/deals/llamadas";
+import { noOcurrio, estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { ErrorDeApp } from "@/lib/errors";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { programarLecturaDeGrain } from "@/lib/grain/despues";
 import { ensayar } from "./ensayo";
-import { laLlamada } from "./resumen";
+import { cambioDeEtapa, laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { EN_LOTE, llaveDelCampo } from "./tipos";
@@ -71,6 +73,8 @@ export const pegarGrainMcp: AccionMcp<typeof argumentos> = {
       resultado: await ejecutar(tx, actor, objetivo),
       llamada: await estadoParaAccionLlamada(tx, objetivo.id, objetivo.llamadaId),
     }));
+    const etapaDespues = prueba.ok ? prueba.resultado.resultado.etapa : null;
+    const movimiento = deal && etapaDespues && etapaDespues !== deal.etapa ? cambioDeEtapa(deal.etapa, etapaDespues) : null;
     return {
       antes: deal && llamada ? {
         etapa: deal.etapa,
@@ -87,7 +91,13 @@ export const pegarGrainMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: `guardar el link de Grain de ${laLlamada(llamada?.fechaAgenda)}: ${objetivo.linkGrain}`,
-        aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
+        aviso: unir([
+          llamada?.linkGrain && `Reemplaza el link de Grain que ya tiene la llamada (${llamada.linkGrain}).`,
+          llamada != null && estaAgendada(llamada.resultado) && (movimiento ? `La llamada está agendada: guardar la grabación también la marca como realizada (show) y mueve el deal de ${movimiento}.` : "La llamada está agendada: guardar la grabación también la marca como realizada (show); el deal no cambia de etapa."),
+          llamada != null && noOcurrio(llamada.resultado) && `La llamada figura como «${ETIQUETA_DE_RESULTADO[llamada.resultado as keyof typeof ETIQUETA_DE_RESULTADO] ?? llamada.resultado}»: guardar la grabación la deja como realizada (show) y reemplaza ese resultado.`,
+          "Después de guardar, programa en Grain la lectura de la grabación: eso no se puede retirar.",
+          "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
+        ], " "),
       },
     };
   },

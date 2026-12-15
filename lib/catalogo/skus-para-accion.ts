@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
-import { cohorts, programs, skus } from "@/lib/db/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { cohorts, dealLineas, deals, programs, skus } from "@/lib/db/schema";
+import { vigente } from "@/lib/queries/vigente";
 import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 
@@ -47,4 +48,12 @@ export async function huellaDeProgramaParaCrearSku(db: Db, programId: string, bl
   if (!programa) return null;
   const existentes = await db.select({ codigo: skus.codigo }).from(skus).where(eq(skus.programId, programId));
   return huellaDeEstado(existentes.map((fila) => fila.codigo).sort());
+}
+
+/** Cuántas líneas vigentes de deals vigentes llevan el SKU: lo que desactivarlo no deshace (las líneas lo conservan). */
+export async function contarLineasVigentesDeSku(db: Db, skuId: string): Promise<number> {
+  const [fila] = await db.select({ n: sql<number>`count(*)::int` }).from(dealLineas)
+    .innerJoin(deals, eq(deals.id, dealLineas.dealId))
+    .where(and(eq(dealLineas.skuId, skuId), vigente(dealLineas), vigente(deals)));
+  return Number(fila?.n ?? 0);
 }
