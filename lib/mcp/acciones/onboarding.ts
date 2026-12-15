@@ -27,7 +27,7 @@ const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
 }).strict();
 
-const MENSAJE_AUSENTE = "No existe ese estudiante.";
+const MENSAJE_AUSENTE = "Ese deal no está entre los estudiantes del programa: solo aparece ahí un deal con venta.";
 
 const esEstudiante = (etapa: EtapaDeal) => (ETAPAS_VENDIDAS as readonly EtapaDeal[]).includes(etapa);
 

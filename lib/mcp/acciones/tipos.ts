@@ -166,6 +166,8 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   creados(resultado: R, objetivo: ObjetivoAccionMcp): CreadoMcp[];
   eventoDeshacer?(nuevos: EventoDeshacible[], objetivo: ObjetivoAccionMcp): EventoDeshacible | undefined;
   seDeshace: boolean;
+  /** Cómo volver atrás cuando `seDeshace` es falso, en palabras de negocio: el índice de `capacidades` lo publica como `como_revertir`. */
+  comoRevertir?: string;
   efectoExterno: boolean;
   /** Obligatorio si `efectoExterno`: qué hace afuera del CRM, en una frase para la persona (`que_hace_afuera` de la fila). */
   queHaceAfuera?: string;

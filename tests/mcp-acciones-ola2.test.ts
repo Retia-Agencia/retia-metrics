@@ -488,6 +488,17 @@ describe("acciones MCP ola 2", () => {
     expect(sinAviso.texto_para_la_persona).not.toContain("Re-agenda");
   });
 
+  // Falla si anular una cita de Calendly vuelve a decir «no se anula por este camino» sin la alternativa.
+  it("anular_llamada de una cita de Calendly dice que se cancela allá o se marca fallida", async () => {
+    const dealId = await nuevoDeal("agendado");
+    const [cita] = await db.insert(calls).values({ dealId, programId, closerUserId: closerId, emailLead: `${crypto.randomUUID()}@retia.co`, origen: "calendly", resultado: "agendada", fechaAgenda: new Date("2099-11-13T15:00:00Z"), huellaFila: `calendly:${crypto.randomUUID()}` }).returning();
+    const previa = await preparar("anular_llamada", { deal_id: dealId, llamada_id: cita.id, motivo: "Error" });
+    const [fila] = previa.filas as { se_puede_aplicar: boolean; razon: string }[];
+    expect(fila.se_puede_aplicar).toBe(false);
+    expect(fila.razon).toContain("viene de Calendly");
+    expect(fila.razon).toContain("fallida");
+  });
+
   // Falla si una anulación hecha por el asistente no devuelve su evento, o si deshacer ese evento no recupera el registro.
   it.each(["anular_deal", "anular_abono", "anular_llamada"] as const)("%s guarda motivo y origen mcp, y el evento que devuelve la deshace", async (accion) => {
     const dealId = await nuevoDeal();

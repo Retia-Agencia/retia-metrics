@@ -154,6 +154,7 @@ export const guardarObjetivoMcp: AccionMcp<typeof argumentosGuardar, Awaited<Ret
   // Solo lo que se crea: editar uno existente no abre fila (el objetivo se vuelve a pedir por cohorte, métrica y área).
   creados: (hecho): CreadoMcp[] => (hecho.creado ? [{ tipo: "objetivo", id: hecho.objetivo.id }] : []),
   seDeshace: false,
+  comoRevertir: "Se vuelve a guardar el objetivo con el valor anterior (la vista previa lo muestra en «antes»).",
   llaveDeRepetido: llaveDelObjetivo("el objetivo"),
   lote: EN_LOTE,
   efectoExterno: false,
@@ -169,7 +170,7 @@ interface ObjetivoQuitar extends ObjetivoAccionMcp {
 
 async function ejecutarQuitar(db: Db, actor: Actor, { datos }: ObjetivoQuitar) {
   const existente = await leerObjetivoPorClaveParaAccion(db, claveDe(datos), true);
-  if (!existente) throw new ErrorDeApp("No hay un objetivo de esa métrica y área en esta cohorte.", 404);
+  if (!existente) throw new ErrorDeApp("No hay un objetivo de esa métrica y área en esta cohorte. Los objetivos que sí existen se ven con consultar_datos sobre la tabla objetivos (mcp_tablas).", 404);
   return borrarObjetivo(db, actorDeLib(actor), existente.id, ORIGEN);
 }
 
@@ -211,6 +212,7 @@ export const quitarObjetivoMcp: AccionMcp<typeof argumentosQuitar, Awaited<Retur
   aplicar: (db, actor, objetivo) => ejecutarQuitar(db, actor, objetivo as ObjetivoQuitar),
   creados: sinCreados,
   seDeshace: false,
+  comoRevertir: "Se guarda de nuevo el objetivo con el valor que tenía.",
   llaveDeRepetido: llaveDelObjetivo("el objetivo"),
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   efectoExterno: false,

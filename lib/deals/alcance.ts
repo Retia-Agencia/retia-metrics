@@ -31,8 +31,9 @@ async function exigirPrograma(db: Db, actor: ActorDeOperacion, programId: string
 export async function exigirDealVisible(db: Db, actor: ActorDeOperacion, dealId: string, puerta: PuertaDelPrograma = "operacion"): Promise<{ programId: string }> {
   const [fila] = await db.select({ programId: deals.programId }).from(deals)
     .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
-  await exigirPrograma(db, actor, fila?.programId, puerta);
-  return fila!;
+  if (!fila) throw new ErrorDeApp("No existe ese abono.", 404);
+  await exigirPrograma(db, actor, fila.programId, puerta);
+  return fila;
 }
 
 /**

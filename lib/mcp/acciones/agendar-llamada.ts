@@ -25,7 +25,7 @@ interface Objetivo extends ObjetivoAccionMcp, PedidoDeHora {
 export const agendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string; movioAAgendado: boolean; diferido: AplicacionAccionMcp["diferido"] }> = {
   clave: "agendar_llamada",
   titulo: "Agendar una llamada",
-  cuandoUsarla: "Cuando un deal sin cita agendada necesita su llamada. modo calendly RESERVA la cita en Calendly a nombre del lead (el lead recibe la invitación y la hora debe estar libre); modo manual solo registra una cita ya agendada fuera de Calendly, con su link. Día y hora son de Bogotá. Si ya hay una cita agendada, usa reagendar_llamada.",
+  cuandoUsarla: "Cuando un deal sin cita agendada necesita su llamada. Reservando en Calendly (modo calendly) se reserva la cita a nombre del lead (el lead recibe la invitación y la hora debe estar libre); y registrando a mano (modo manual) solo se anota una cita ya agendada fuera de Calendly, con su link. Día y hora son de Bogotá. Si ya hay una cita agendada, usa reagendar_llamada.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",

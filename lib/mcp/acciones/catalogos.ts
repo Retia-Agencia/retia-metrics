@@ -351,6 +351,7 @@ function accionSobreValor(opciones: {
     aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as ObjetivoCatalogo),
     creados: sinCreados,
     seDeshace: false,
+    comoRevertir: opciones.verbo === "desactivar" ? "Se reactiva con reactivar_valor_de_catalogo." : opciones.verbo === "reactivar" ? "Se vuelve a desactivar con desactivar_valor_de_catalogo." : undefined,
     llaveDeRepetido: llaveDelObjetivo("el programa"),
     lote: SIN_LOTE_POR_VALOR,
     efectoExterno: false,

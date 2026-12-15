@@ -192,6 +192,23 @@ export function exigirLote(lote: LoteDeAccionMcp, filas: number): number {
 }
 
 /**
+ * El error de Postgres de un SELECT mal escrito, en palabras del negocio y nunca crudo: columna que no existe (42703) o valor que
+ * la columna no admite (22P02). Cualquier otro error pasa tal cual (los de la app ya vienen en español).
+ */
+export function traducirErrorDeLaBase(error: unknown): unknown {
+  if (error instanceof ErrorDeApp) return error;
+  const codigo = (error as { code?: string; cause?: { code?: string } } | null)?.code ?? (error as { cause?: { code?: string } } | null)?.cause?.code;
+  const mensaje = error instanceof Error ? error.message : "";
+  if (codigo === "42703" || /column .* does not exist/.test(mensaje)) {
+    return new ErrorDeApp("El SELECT usa una columna que no existe. Mira las columnas de cada vista con definiciones_de_metricas, o las de una tabla con capacidades (tabla: deals, por ejemplo).", 400, "seleccion_columna");
+  }
+  if (codigo === "22P02" || /invalid input (value for enum|syntax for type)/.test(mensaje)) {
+    return new ErrorDeApp("El SELECT compara una columna con un valor que no admite (por ejemplo una etapa que no existe). Los valores válidos de cada filtro salen de opciones_de_filtros, y los de una columna, de definiciones_de_metricas.", 400, "seleccion_valor");
+  }
+  return error;
+}
+
+/**
  * Las filas que escoge un SELECT, por la misma puerta de `consultar_datos`: su validación, la conexión de solo lectura y lo
  * que el rol ve en el programa de la acción. Pide una fila más que el tope para saber si se pasa.
  */
@@ -199,7 +216,9 @@ export async function filasDeLaSeleccion(contexto: ContextoMcp, programa: string
   if (!consultarDatosMcp.puede(contexto)) {
     throw new ErrorDeApp("Con esta conexión no se puede escoger filas con un SELECT: manda la lista en lote.", 403, "seleccion_sin_lectura");
   }
-  const { estructurado } = await consultarDatosMcp.ejecutar(contexto, { sql, programa, limite: tope + 1 });
+  const { estructurado } = await consultarDatosMcp.ejecutar(contexto, { sql, programa, limite: tope + 1 }).catch((error: unknown) => {
+    throw traducirErrorDeLaBase(error);
+  });
   const filas = estructurado.filas as Record<string, unknown>[];
   if (estructurado.truncado_por === "bytes") {
     throw new ErrorDeApp("La selección pesa demasiado: devuelve solo las columnas que son argumentos de la acción.", 422, "seleccion_bytes");

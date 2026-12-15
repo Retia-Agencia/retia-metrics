@@ -44,6 +44,7 @@ const salida = z.object({
     titulo: z.string().describe("Título legible de la acción."),
     cuando_usarla: z.string().optional().describe("Situación en la que conviene preparar esta acción."),
     se_deshace: z.boolean().optional().describe("Si una aplicación exitosa devuelve un evento para revertirla."),
+    como_revertir: z.string().optional().describe("Cómo volver atrás cuando la acción no se deshace con un evento."),
     en_lote: z.string().optional().describe("Si la acción se prepara con varias filas a la vez y hasta cuántas, o por qué va de a una."),
     argumentos: z.record(z.string(), z.unknown()).optional().describe("Esquema JSON de los argumentos aceptados."),
     ejemplo: z.record(z.string(), z.unknown()).optional().describe("Ejemplo válido de argumentos."),
@@ -171,7 +172,7 @@ export const capacidadesMcp: Herramienta<typeof entrada, typeof salida> = {
     const acciones = permitidas.map((accion) => ({
       clave: accion.clave,
       titulo: accion.titulo,
-      ...(detalle === "nombre" ? {} : { cuando_usarla: accion.cuandoUsarla, se_deshace: accion.seDeshace, en_lote: loteEnPalabras(accion.lote) }),
+      ...(detalle === "nombre" ? {} : { cuando_usarla: accion.cuandoUsarla, se_deshace: accion.seDeshace, en_lote: loteEnPalabras(accion.lote), ...(accion.comoRevertir ? { como_revertir: accion.comoRevertir } : {}) }),
       ...(detalle === "esquema" ? {
         argumentos: z.toJSONSchema(accion.argumentos, { io: "input", unrepresentable: "any" }) as Record<string, unknown>,
         ejemplo: accion.ejemplo as Record<string, unknown>,

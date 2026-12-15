@@ -47,3 +47,10 @@ export async function huellaDeProgramaParaCrearRecurso(db: Db, programId: string
     .where(and(eq(recursos.programId, programId), eq(recursos.vigente, true), eq(recursos.activo, true)));
   return huellaDeEstado(existentes.map((fila) => fila.titulo).sort());
 }
+
+/** Los títulos de los recursos activos y vigentes del programa: lo que el error de «no existe» ofrece para corregir el título. */
+export async function titulosDeRecursosActivos(db: Db, programId: string): Promise<string[]> {
+  const filas = await db.select({ titulo: recursos.titulo }).from(recursos)
+    .where(and(eq(recursos.programId, programId), eq(recursos.vigente, true), eq(recursos.activo, true)));
+  return filas.map((fila) => fila.titulo).sort();
+}

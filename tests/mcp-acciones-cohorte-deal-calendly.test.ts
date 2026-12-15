@@ -186,6 +186,14 @@ describe("agendar y reagendar por el MCP", () => {
     expect(segunda.previa.filas[0]).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("El deal ya tiene una cita agendada") });
   });
 
+  // Falla si una cita vieja sin resultado bloquea con el mensaje genérico, sin decir que está vencida ni qué hacer.
+  it("una cita agendada que ya pasó sin resultado se nombra como vencida", async () => {
+    const deal = await nuevoDeal(programaA);
+    await db.insert(calls).values({ dealId: deal.id, programId: programaA, closerUserId: closerId, emailLead: "vencida@retia.co", origen: "crm", resultado: "agendada", fechaAgenda: new Date("2020-01-01T15:00:00Z") });
+    const { previa } = await preparar("agendar_llamada", { deal_id: deal.id, ...manual });
+    expect(previa.filas[0]).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("ya pasó sin resultado") });
+  });
+
   it("la vista previa de Calendly no reserva nada y confirmar reserva una sola vez", async () => {
     // Falla si preparar_accion reserva en Calendly: una vista previa nunca debe crear citas reales.
     const deal = await nuevoDeal(programaA);
@@ -219,6 +227,8 @@ describe("agendar y reagendar por el MCP", () => {
     const { previa } = await preparar("agendar_llamada", { deal_id: deal.id, modo: "calendly", dia: DIA, hora: HORA });
     expect(previa.filas[0]).toMatchObject({ se_puede_aplicar: false });
     expect(previa.filas[0].razon).toContain("no está libre en Calendly");
+    // Falla si la razón no manda a mirar las horas libres del deal.
+    expect(previa.filas[0].razon).toContain("horas_disponibles");
     expect(calendly.reservarCita).not.toHaveBeenCalled();
   });
 

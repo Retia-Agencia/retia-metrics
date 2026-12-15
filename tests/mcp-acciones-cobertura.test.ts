@@ -176,7 +176,7 @@ describe("plan de inversión diario", () => {
     expect(await db.select().from(planInversion)).toMatchObject([{ montoDiario: "80000.00" }]);
 
     expect(await filaDePrevia("desactivar_tramo_de_plan", { programa_id: programId, cuenta: "Cuenta Principal", tramo_del_dia: "2027-01-01" }, tokens.paid))
-      .toMatchObject({ se_puede_aplicar: false, razon: "No hay un tramo activo de esa cuenta que cubra ese día." });
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("No hay un tramo activo de esa cuenta que cubra ese día.") });
     await aplicar("desactivar_tramo_de_plan", { programa_id: programId, cuenta: "Cuenta Principal", tramo_del_dia: "2026-12-05" }, tokens.paid);
     expect(await db.select().from(planInversion)).toMatchObject([{ activo: false }]);
 
@@ -291,5 +291,40 @@ describe("recursos del programa", () => {
     await db.delete(miembrosPrograma);
     expect(texto(await preparar("crear_recurso", recurso(), tokens.closer))).toContain("No existe ese programa");
     expect(await db.select().from(recursos)).toHaveLength(0);
+  });
+});
+
+describe("textos de las vistas previas de configuración y catálogos (559)", () => {
+  const detalle = (fila: Fila) => (fila as unknown as { detalle: { resumen: string; aviso?: string } }).detalle;
+  const motivo = (extra: Record<string, unknown>) => ({ programa_id: programId, catalogo: "motivos", ...extra });
+
+  // Falla si un tramo rechazado vuelve a resumirse sin la moneda de la cuenta.
+  it("un tramo rechazado dice su monto con la moneda de la cuenta", async () => {
+    const fila = await filaDePrevia("guardar_tramo_de_plan", { programa_id: programId, cuenta: "cuenta principal", desde: "2026-12-01", hasta: "2026-12-15", monto_diario: 100000, tramo_del_dia: "2030-01-01" }, tokens.paid);
+    expect(fila.se_puede_aplicar).toBe(false);
+    expect(detalle(fila).resumen).toMatch(/COP.*100\.000/);
+  });
+
+  // Falla si agregar un motivo sin lista no avisa que queda en Pérdida, o si desactivar uno en uso no cuenta los registros.
+  it("agregar un motivo avisa del tipo por defecto y desactivar cuenta los registros que lo usan", async () => {
+    expect(detalle(await filaDePrevia("agregar_valor_de_catalogo", motivo({ nombre: "Motivo 559" }))).aviso).toContain("«Pérdida»");
+    await aplicar("agregar_valor_de_catalogo", motivo({ nombre: "Motivo 559" }));
+    const [fila] = await db.select().from(motivos).where(eq(motivos.nombre, "Motivo 559"));
+    const lead = (await db.insert(leads).values({ programId, fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, emailNormalizado: "motivo559@retia.test" }).returning())[0];
+    await db.insert(deals).values({ programId, leadId: lead.id, etapa: "contactado", motivoId: fila.id });
+    expect(detalle(await filaDePrevia("desactivar_valor_de_catalogo", motivo({ valor: "Motivo 559" }))).aviso).toContain("Lo usa 1 registro");
+  });
+
+  // Falla si un título de recurso inexistente vuelve a responder sin los títulos que sí existen.
+  it("un recurso inexistente lista los títulos activos del programa", async () => {
+    await aplicar("crear_recurso", { programa_id: programId, titulo: "Guion 559", url: "https://ejemplo.com/g" }, tokens.closer);
+    const fila = await filaDePrevia("desactivar_recurso", { programa_id: programId, titulo: "No existe" }, tokens.closer);
+    expect(fila.razon).toContain("«Guion 559»");
+  });
+
+  // Falla si el índice de capacidades pierde cómo volver atrás en una acción que no se deshace con un evento.
+  it("capacidades publica como_revertir de una acción de configuración", async () => {
+    const respuesta = contenido(await post({ name: "capacidades", arguments: { accion: "guardar_umbral" } }, tokens.gerente))!;
+    expect((respuesta.acciones as { como_revertir?: string }[])[0].como_revertir).toContain("vuelve a guardar");
   });
 });

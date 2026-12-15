@@ -10,7 +10,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { programarLecturaDeGrain } from "@/lib/grain/despues";
 import { ensayar } from "./ensayo";
-import { laLlamada } from "./resumen";
+import { laLlamada, unir } from "./resumen";
 import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { EN_LOTE, llaveDelCampo } from "./tipos";
@@ -87,7 +87,12 @@ export const pegarGrainMcp: AccionMcp<typeof argumentos> = {
       razon: prueba.ok ? null : prueba.razon,
       detalle: {
         resumen: `guardar el link de Grain de ${laLlamada(llamada?.fechaAgenda)}: ${objetivo.linkGrain}`,
-        aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
+        aviso: unir([
+          llamada?.linkGrain && `Reemplaza el link de Grain que ya tiene la llamada (${llamada.linkGrain}).`,
+          llamada?.resultado === "agendada" && "La llamada está agendada: guardar la grabación también la marca como realizada (show) y mueve el deal a Atendido; si el deal no puede moverse, se rechaza por eso y no por el link.",
+          "Después de guardar, programa en Grain la lectura de la grabación: eso no se puede retirar.",
+          "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
+        ], " "),
       },
     };
   },

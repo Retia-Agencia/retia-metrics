@@ -121,7 +121,7 @@ describe("onboarding y cortesía por MCP", () => {
     const ajeno = await preparar("closerB", "marcar_onboarded", estudiante.id);
     expect(ajeno.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.stringContaining("dueño") })]);
     const noEstudiante = await preparar("customerSuccess", "marcar_onboarded", sinEstudiante.id);
-    expect(noEstudiante.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: "No existe ese estudiante." })]);
+    expect(noEstudiante.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: "Ese deal no está entre los estudiantes del programa: solo aparece ahí un deal con venta." })]);
     expect((await leerDeal(estudiante.id)).onboardedAt).toBeNull();
   });
 

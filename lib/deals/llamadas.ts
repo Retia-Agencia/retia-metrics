@@ -25,7 +25,7 @@ import {
 } from "@/lib/calendly/una-cita-activa";
 import { hechosDeLlamadas, moverEtapa, RESULTADOS_FALLIDOS } from "./mover-etapa";
 import { puedeTrabajarDeal } from "./permiso";
-import { transicion, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
+import { NOMBRE_DE_ETAPA, esEtapaVendida, transicion, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
 import { ETIQUETA_DE_RESULTADO, porQueAunNoOcurrio } from "./estado-de-llamada";
 
 /**
@@ -509,7 +509,7 @@ export async function corregirResultado(
 
       const cambiaSiSucedio = call.resultado === "show" || resultado === "show";
       if (cambiaSiSucedio && ["compromiso_verbal", "ganado_parcial", "ganado_completo", "cierre_perdido"].includes(deal.etapa)) {
-        throw new ErrorDeApp("El deal ya avanzó; corrígelo primero desde el deal.", 409);
+        throw new ErrorDeApp(`El deal ya avanzó (está en ${NOMBRE_DE_ETAPA[deal.etapa]}): corrígelo primero desde el deal${esEtapaVendida(deal.etapa) ? ", anulando antes sus abonos vigentes" : ""}.`, 409);
       }
 
       await editarConRastro(

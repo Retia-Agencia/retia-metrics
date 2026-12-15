@@ -57,9 +57,12 @@ export async function estadoDeLineasParaAccion(db: Db, dealId: string) {
 }
 
 /** El precio de lista de cada SKU pedido, por id: lo que una línea nueva sin valor vendido recibe (`lib/deals/lineas.ts`). */
-export async function preciosDeListaParaAccion(db: Db, skuIds: readonly string[]): Promise<Map<string, string>> {
+export async function preciosDeListaParaAccion(db: Db, dealId: string, skuIds: readonly string[]): Promise<Map<string, string>> {
   if (!skuIds.length) return new Map();
-  const filas = await db.select({ id: skus.id, precio: skus.precioListaUsd }).from(skus).where(inArray(skus.id, [...skuIds]));
+  // Solo los SKU del programa del deal: el precio de uno ajeno no se nombra.
+  const filas = await db.select({ id: skus.id, precio: skus.precioListaUsd }).from(skus)
+    .innerJoin(deals, eq(deals.programId, skus.programId))
+    .where(and(eq(deals.id, dealId), inArray(skus.id, [...skuIds]), incluyendoAnulados(deals)));
   return new Map(filas.map((fila) => [fila.id, fila.precio]));
 }
 

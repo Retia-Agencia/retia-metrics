@@ -26,9 +26,10 @@ export async function anularDealComo(db: Db, actor: Actor, datos: { dealId: stri
 
 export async function anularAbonoComo(db: Db, actor: Actor, datos: { abonoId: string; motivo?: string | null }, opciones: Opciones): Promise<{ etapa: typeof deals.$inferSelect.etapa; movioElDeal: boolean }> {
   const visible = await exigirAbonoVisible(db, actor, datos.abonoId);
-  const [antes] = await db.select({ etapa: deals.etapa }).from(abonos).innerJoin(deals, eq(deals.id, abonos.dealId))
+  const [antes] = await db.select({ etapa: deals.etapa, anuladoEn: abonos.anuladoEn }).from(abonos).innerJoin(deals, eq(deals.id, abonos.dealId))
     .where(and(eq(abonos.id, datos.abonoId), incluyendoAnulados(abonos), incluyendoAnulados(deals)));
   if (!antes) throw new ErrorDeApp("No existe el deal.", 404);
+  if (antes.anuladoEn) throw new ErrorDeApp("Ese abono ya está anulado.", 409);
   const evento = await eventoDeCreacion(db, "abonos", datos.abonoId);
   if (!evento) return anularAbono(db, actor, { abonoId: datos.abonoId, motivo: datos.motivo ?? undefined }, opciones);
   await deshacerEvento(db, actor, {

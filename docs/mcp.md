@@ -131,7 +131,9 @@ Lo que sorprende al mantenerlas:
   `cambiar_sku` el valor de la línea frente al precio de lista del SKU nuevo; `mover_etapa` a Cierre perdido con abonos dice cuánto
   se cobró y que cuenta en «Cierre perdido con pagos»; `desactivar_sku` y `desactivar_valor_de_catalogo` dicen cuántos registros
   lo usan; `descartar_llamada_suelta` avisa que una cita futura sigue viva en Calendly. `cambiar_plataforma_de_abono` trae también el
-  nombre de la plataforma en `antes` y `despues`.
+  nombre de la plataforma en `antes` y `despues`. `capacidades` publica `como_revertir` en las acciones de configuración que no se
+  deshacen con un evento, y una selección con un SELECT mal escrito responde en español (columna que no existe, valor inválido),
+  nunca con el error crudo de la base.
 - **`preparar_accion` y `confirmar_cambio` solo llegan al rol que tiene alguna acción** (Media no las recibe): `puede` usa el mismo
   filtro de acciones que el error «Acciones disponibles».
 - **Una acción no se ofrece a un rol que su función de `lib/` siempre rechaza.** Registrar plata, reclamar y marcar llamadas exigen

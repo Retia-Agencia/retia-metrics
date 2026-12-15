@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import {
-  abonos, changeLog, cohorts, dealLineas, deals, leads, miembrosPrograma, plataformasPago, plataformasPrograma,
+  abonos, changeLog, cohorts, dealLineas, deals, leads, miembrosPrograma, motivos, plataformasPago, plataformasPrograma,
   programs, skus, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -369,3 +369,97 @@ describe("acciones MCP de líneas de un deal", () => {
   });
 });
 
+
+describe("textos de las vistas previas de SKUs y líneas (ticket 559)", () => {
+  const resumenDe = async (accion: string, argumentos: Record<string, unknown>) =>
+    ((await filaDePrevia(accion, argumentos, tokens.closer)) as unknown as { detalle: { resumen: string; aviso?: string } }).detalle;
+
+  async function dealConLineaPagada() {
+    const dealId = await nuevoDeal();
+    await aplicar("asignar_sku", { deal_id: dealId, sku_id: skuBaseId }, tokens.closer);
+    const [linea] = await lineasDe(dealId);
+    await abonoDePrueba(db, { dealId, programId, lineaId: linea.id, fecha: "2026-11-13", monto: "200", moneda: "USD", plataformaId, registradoPorUserId: closerId });
+    await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, dealId));
+    return { dealId, linea };
+  }
+
+  // Falla si asignar_sku sin valor vuelve a decir «al precio de lista» sin el precio aplicado.
+  it("asignar_sku sin valor nombra el precio de lista", async () => {
+    const dealId = await nuevoDeal();
+    expect((await resumenDe("asignar_sku", { deal_id: dealId, sku_id: skuExtraId })).resumen).toMatch(/al precio de lista \(USD.*100/);
+  });
+
+  // Falla si anular_linea de una línea con abonos vuelve a decir «y sus abonos» sin cuántos son ni cuánto suman.
+  it("anular_linea nombra la cantidad y la suma de los abonos", async () => {
+    const { dealId, linea } = await dealConLineaPagada();
+    expect((await resumenDe("anular_linea", { deal_id: dealId, linea_id: linea.id })).resumen).toMatch(/y sus abonos \(1 abono por USD.*200/);
+  });
+
+  // Falla si cambiar_sku calla los abonos que pasan o el valor nuevo frente al anterior.
+  it("cambiar_sku nombra los abonos y el valor nuevo frente al anterior", async () => {
+    const { dealId, linea } = await dealConLineaPagada();
+    const { resumen } = await resumenDe("cambiar_sku", { deal_id: dealId, linea_id: linea.id, sku_id: skuExtraId, motivo: "Pasa de SKU.", abonos: "pasar" });
+    expect(resumen).toMatch(/abonos \(1 abono por USD.*200.*\): pasan a la línea nueva/);
+    expect(resumen).toMatch(/valor vendido de la línea: USD.*797.* → USD.*100.*\(precio de lista\)/);
+  });
+
+  // Falla si desactivar un SKU con líneas y cupo no dice cuántas líneas lo llevan ni que cuenta como cupo.
+  it("desactivar_sku cuenta las líneas que lo llevan", async () => {
+    await dealConLineaPagada();
+    const fila = (await filaDePrevia("desactivar_sku", { sku_id: skuBaseId })) as unknown as { detalle: { aviso: string } };
+    expect(fila.detalle.aviso).toContain("Cuenta como cupo");
+    expect(fila.detalle.aviso).toContain("1 línea de un deal lo lleva");
+  });
+
+  // Falla si quitar_linea con abonos vuelve a resumir «que no tiene abonos» al rechazarla.
+  it("quitar_linea con abonos no afirma que no tiene abonos", async () => {
+    const { dealId, linea } = await dealConLineaPagada();
+    expect((await resumenDe("quitar_linea", { deal_id: dealId, linea_id: linea.id })).resumen).not.toContain("que no tiene abonos");
+  });
+
+  // Falla si perder un deal con abonos no avisa lo cobrado ni que cuenta en «Cierre perdido con pagos».
+  it("mover_etapa a Cierre perdido con abonos avisa lo cobrado", async () => {
+    const { dealId } = await dealConLineaPagada();
+    const [motivo] = await db.insert(motivos).values({ nombre: "Se enfrió 559", tipo: "perdida" }).returning();
+    const previa = contenido(await preparar("mover_etapa", { movimientos: [{ deal_id: dealId, a: "cierre_perdido", motivo_id: motivo.id }] }, tokens.closer))!;
+    const fila = (previa.filas as unknown as { detalle: { aviso?: string } }[])[0];
+    expect(fila.detalle.aviso).toMatch(/1 abono por USD.*200.*Cierre perdido con pagos/);
+  });
+
+  // Falla si la vista previa de cambiar la plataforma de un abono vuelve a traer solo el id de la plataforma.
+  it("cambiar_plataforma_de_abono trae el nombre de la plataforma antes y después", async () => {
+    const { dealId, linea } = await dealConLineaPagada();
+    const [abono] = await db.select().from(abonos).where(eq(abonos.lineaId, linea.id));
+    const [nueva] = await db.insert(plataformasPago).values({ nombre: "Stripe 559" }).returning();
+    await db.insert(plataformasPrograma).values({ programId, plataformaId: nueva.id });
+    await db.update(abonos).set({ plataformaId }).where(eq(abonos.id, abono.id));
+    const fila = (await filaDePrevia("cambiar_plataforma_de_abono", { deal_id: dealId, abono_id: abono.id, plataforma_id: nueva.id, motivo: "Se registró mal." }, tokens.closer)) as unknown as {
+      antes: { plataforma: string | null }; despues: { plataforma: string | null };
+    };
+    expect(fila.antes.plataforma).toBe("Wompi skus");
+    expect(fila.despues.plataforma).toBe("Stripe 559");
+  });
+
+  // Falla si corregir la etapa de un deal con venta vuelve a rechazar sin nombrar qué hacer antes.
+  it("corregir un deal ganado dice que se anulan primero los abonos", async () => {
+    const { dealId } = await dealConLineaPagada();
+    const fila = await filaDePrevia("mover_etapa", { movimientos: [{ deal_id: dealId, a: "atendido", correccion: true }] }, tokens.closer);
+    expect(fila.razon).toContain("anúlalos primero");
+  });
+
+  // Falla si anotar un próximo contacto en una etapa que no lo admite vuelve a rechazar sin decir en cuáles sí.
+  it("anotar con próximo contacto en una etapa no permitida nombra las etapas permitidas", async () => {
+    const { dealId } = await dealConLineaPagada();
+    const fila = await filaDePrevia("anotar", { deal_id: dealId, comentario: "Nota 559", proximo_contacto: "2099-01-01" }, tokens.closer);
+    if (!fila.se_puede_aplicar) expect(fila.razon).toMatch(/no se puede dejar al anotar desde .*Solo se puede en:/);
+  });
+
+  // Falla si anular un abono ya anulado responde «Esto ya se deshizo» en vez de decir que el abono ya está anulado.
+  it("anular_abono de un abono ya anulado lo dice con esas palabras", async () => {
+    const { dealId, linea } = await dealConLineaPagada();
+    const [abono] = await db.select().from(abonos).where(eq(abonos.lineaId, linea.id));
+    await aplicar("anular_abono", { deal_id: dealId, abono_id: abono.id, motivo: "Error de captura." }, tokens.closer);
+    const fila = await filaDePrevia("anular_abono", { deal_id: dealId, abono_id: abono.id, motivo: "Otra vez." }, tokens.closer);
+    expect(fila.razon).toContain("ya está anulado");
+  });
+});

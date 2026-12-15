@@ -339,6 +339,7 @@ function accionDeActivo(
     aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo),
     creados: sinCreados,
     seDeshace: false,
+    comoRevertir: activar ? "Se vuelve a desactivar el SKU." : "Se reactiva el SKU con reactivar_sku.",
     llaveDeRepetido: llaveDelObjetivo("el SKU"),
     lote: EN_LOTE,
     efectoExterno: false,

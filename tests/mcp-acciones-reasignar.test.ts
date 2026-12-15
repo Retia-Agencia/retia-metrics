@@ -235,4 +235,13 @@ describe("acción MCP reasignar_deal", () => {
     expect((await db.select({ owner: deals.ownerUserId }).from(deals).where(eq(deals.id, deal.id)))[0].owner).toBe(closerId);
     expect(await closerDe(llamada.id)).toBe(closerId);
   });
+
+  // Falla si reasignar a quien ya es dueño no lo avisa, o si un dueño imposible no ofrece los candidatos del programa.
+  it("avisa cuando el dueño es el mismo y, si el dueño no sirve, ofrece quiénes sí pueden serlo (559)", async () => {
+    const deal = await nuevoDeal();
+    const mismo = contenido(await preparar(deal.id, closerId))!.filas as { detalle: { aviso?: string } }[];
+    expect(mismo[0].detalle.aviso).toContain("ya es la dueña");
+    const imposible = contenido(await preparar(deal.id, duenoAjenoId))!.filas as { detalle: { aviso?: string } }[];
+    expect(imposible[0].detalle.aviso).toContain("Quién puede ser dueño en este programa");
+  });
 });

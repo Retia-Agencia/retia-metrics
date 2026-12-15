@@ -74,7 +74,7 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
         estadoDeLineas(db, objetivo.id),
         dineroDelDeal(db, objetivo.id),
         nombresDeCatalogosParaAccion(db, objetivo.id, { skus: [objetivo.skuId as string | undefined], lineas: [objetivo.lineaId as string | undefined] }),
-        preciosDeListaParaAccion(db, [objetivo.skuId as string | undefined].filter((id): id is string => !!id)),
+        preciosDeListaParaAccion(db, objetivo.id, [objetivo.skuId as string | undefined].filter((id): id is string => !!id)),
         objetivo.lineaId ? abonosVigentesParaAccion(db, { lineaId: objetivo.lineaId as string }) : { cantidad: 0, porMoneda: [] },
       ]);
       const lineaDeAntes = (id: unknown) => antes?.lineas.find((linea) => linea.id === id);
@@ -198,7 +198,7 @@ export const quitarLineaMcp = accionDeLinea({
   creados: sinCreados,
   aviso: "Si fue un error, se puede deshacer: la línea vuelve al deal. En una cortesía, solo quien administra puede hacerlo: quitar la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea.",
   seDeshace: true,
-  describir: (objetivo, nombres) => `quitar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""}, que no tiene abonos`,
+  describir: (objetivo, nombres) => `quitar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""}${nombres.abonosDeLinea ? `, que tiene ${nombres.abonosDeLinea}` : ", que no tiene abonos"}`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     return quitarLinea(db, { deal, lineaId: objetivo.lineaId as string, rol: actor.rol, actorId: actor.userId, etiqueta, origen: "mcp" });

@@ -258,6 +258,9 @@ describe("acciones MCP de objetivos y umbrales", () => {
     const antes = await db.select().from(objetivos);
     expect(await filaDePrevia("copiar_objetivos", { desde_cohorte_id: cohorteAjenaId, hacia_cohorte_id: cohorteNuevaId }))
       .toMatchObject({ se_puede_aplicar: false, razon: "No existe esa cohorte en este programa." });
+    // Falla si el resumen del rechazo nombra el código de una cohorte de otro programa (559, H-ACC-7).
+    const ajena = (await filaDePrevia("copiar_objetivos", { desde_cohorte_id: cohorteAjenaId, hacia_cohorte_id: cohorteNuevaId })) as unknown as { detalle: { resumen: string } };
+    expect(ajena.detalle.resumen).toContain("una cohorte que no es de este programa");
     expect(await filaDePrevia("guardar_objetivo", costoPorAgenda(1, { cohorte_id: cohorteAjenaId })))
       .toMatchObject({ se_puede_aplicar: false, razon: "No existe esa cohorte en este programa." });
     expect(await db.select().from(objetivos)).toEqual(antes);
@@ -410,5 +413,14 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     await db.update(users).set({ activo: false }).where(eq(users.id, closer.id));
     const previa = await filaDePrevia("marcar_setter_por_defecto", { programa_id: programId, persona: null });
     expect(previa).toMatchObject({ antes: { setter_por_defecto: null } });
+  });
+
+  // Falla si un umbral rechazado vuelve a resumirse con números sueltos o a dar solo la primera de varias razones (559, H-ACC-3).
+  it("un umbral rechazado se resume con etiquetas y da todas sus razones", async () => {
+    const fila = (await filaDePrevia("guardar_umbral", { programa_id: programId, metrica: "meta_mes", aceptable_porcentaje: 150, dias_seguidos: 0 })) as unknown as { razon: string; detalle: { resumen: string } };
+    expect(fila.detalle.resumen).toContain("150% de cumplimiento");
+    expect(fila.detalle.resumen).toContain("0 días hábiles seguidos");
+    expect(fila.razon).toContain("1 a 100");
+    expect(fila.razon).toContain("Entre 1 y 30");
   });
 });

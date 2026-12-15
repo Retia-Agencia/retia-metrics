@@ -5,6 +5,7 @@ import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { estadoParaAccionDeal, huellaDeAccionDeal } from "@/lib/deals/estado-para-accion";
 import { historiaDeDeals } from "@/lib/queries/ficha-deal";
 import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
+import { duenosPosibles } from "@/lib/deals/duenos";
 import { ensayar } from "./ensayo";
 import { sinCreados } from "./creados";
 import { unir } from "./resumen";
@@ -57,6 +58,7 @@ export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
     const llamadaPendiente = historia?.llamadas
       .filter((llamada) => llamada.anuladoEn == null && estaAgendada(llamada.resultado))
       .sort((a, b) => (b.fechaAgenda?.getTime() ?? 0) - (a.fechaAgenda?.getTime() ?? 0))[0] ?? null;
+    const candidatos = !prueba.ok && antes ? (await duenosPosibles(db, antes.programId)).map((d) => d.nombre) : [];
     const dueno = (id: string | null) => id == null
       ? null
       : { id, nombre: nombres.usuarios.get(id) ?? "Sin nombre" };
@@ -77,6 +79,7 @@ export const reasignarDealMcp: AccionMcp<typeof argumentos> = {
           cita_en: llamadaPendiente.fechaAgenda?.toISOString() ?? null,
           closer_actual: llamadaPendiente.closerNombre,
         } : null,
+        ...(candidatos.length ? { aviso: `Quién puede ser dueño en este programa: ${candidatos.join(", ")}. Pásale el id de uno de ellos.` } : {}),
         ...(antes?.ownerUserId === objetivo.ownerUserId ? { aviso: "Esa persona ya es la dueña del deal: no cambia nada." } : llamadaPendiente?.closerNombre ? {
           aviso: "La cita pendiente pasa también al nuevo dueño. Si el lead reagenda en el Calendly de otro closer, el deal vuelve a ese closer.",
         } : {}),
