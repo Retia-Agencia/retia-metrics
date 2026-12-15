@@ -542,6 +542,13 @@ describe("definiciones_de_metricas", () => {
     expect((ambas.estructurado.tablas as Array<{ nombre: string }>).map((tabla) => tabla.nombre)).toEqual(["deals"]);
   });
 
+  // Falla si definiciones explica Ventas «de pauta» cuando la cifra del Hub cuenta todas las áreas (capacidades ya no lo hace).
+  it("explica cada métrica con el mismo universo que capacidades", async () => {
+    const [ventas] = await describir({ vista: "ventas" });
+    const metrica = ventas.metricas_del_hub.find((m) => m.clave === "ventas") as unknown as { que: string };
+    expect(metrica.que).not.toMatch(/de personas de pauta/i);
+  });
+
   // Falla si una métrica manda a una herramienta que no la responde, con argumentos que esa herramienta rechaza o que no abren
   // lista, o a una cifra distinta de la del Hub: el total de la lista de citas no es Confirmadas.
   it("cada métrica dice la herramienta que da su cifra del Hub, con argumentos que esa herramienta acepta", async () => {

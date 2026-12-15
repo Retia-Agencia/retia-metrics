@@ -2,6 +2,7 @@ import type { Rol } from "@/lib/auth/roles";
 import { ETAPAS_EN_ORDEN } from "@/lib/deals/etapas";
 import { ESCALONES } from "@/lib/escalones";
 import type { ACCIONES } from "@/lib/mcp/acciones";
+import { explicacionDe } from "@/lib/metricas/explicacion";
 import { fichaDe, type ClaveRegistrada } from "@/lib/metricas/registro";
 import { BUCKETS_DE_ANTIGUEDAD } from "@/lib/queries/embudo-con-filas";
 import { PASOS_DE_CONVERSION } from "@/lib/queries/embudo-etapas";
@@ -426,6 +427,16 @@ const PEDIDOS_PROPIOS: Partial<Record<ClaveRegistrada, Partial<PedidoDeConcepto>
 };
 
 /** Con qué herramienta, argumentos y campo se obtiene la cifra oficial de un concepto, sin mirar quién la pide. */
+/**
+ * La ficha de un concepto tal como la explica el MCP. Fuera de la tabla de Pauta el Hub cuenta todas las áreas,
+ * así que la ficha no dice «de pauta» salvo cuando la cifra sale de pauta_roas.
+ */
+export function explicacionEnElMcp(clave: ClaveRegistrada, herramienta: string | null | undefined) {
+  // La moneda solo fija la unidad de la ficha, no su texto: una métrica de varias monedas (Entró a caja) se explica igual en todas.
+  const moneda = fichaDe(clave).monedas[0];
+  return explicacionDe(clave, { ...(herramienta === "pauta_roas" ? {} : { universo: "todas" as const }), ...(moneda ? { moneda } : {}) });
+}
+
 export function comoSePide(clave: ClaveRegistrada): PedidoDeConcepto {
   const { listas } = fichaDe(clave);
   const via = listas.length > 0 ? "consultar_metrica" : viaDeConceptoSinLista(clave);

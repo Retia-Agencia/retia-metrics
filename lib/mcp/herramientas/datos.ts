@@ -4,7 +4,7 @@ import { programasVisibles } from "@/lib/auth/alcance";
 import { capacidadesDeLectura } from "@/lib/auth/lectura";
 import { operativosEntre } from "@/lib/auth/operacion";
 import { puedeConsultarDatos } from "@/lib/auth/roles";
-import { comoLoPide, comoSePide } from "@/lib/mcp/cobertura";
+import { comoLoPide, comoSePide, explicacionEnElMcp } from "@/lib/mcp/cobertura";
 import { salidaDeConsultarDatos, salidaDeDefiniciones } from "@/lib/mcp/salidas/datos";
 import { fichaDe, REGISTRO, type AnclaDeFecha, type ClaveRegistrada } from "@/lib/metricas/registro";
 import {
@@ -181,19 +181,22 @@ export const definicionesDeMetricasMcp: Herramienta<typeof entradaDefiniciones, 
         ...base,
         columnas: Object.entries(definicion.columnas as Record<string, { tipo: TipoDeColumna; descripcion: string }>)
           .map(([columna, datos]) => ({ nombre: columna, ...datos })),
-        metricas_del_hub: metricas.map(({ clave, nombre: rotulo, ficha, pedido: { herramienta, argumentos, campo, nota } }) => ({
-          clave,
-          nombre: rotulo,
-          consultar_con: herramienta,
-          argumentos,
-          ...(campo ? { campo } : {}),
-          ...(nota ? { nota } : {}),
-          que: ficha.que,
-          formula: { forma: ficha.formula.forma, terminos: [...ficha.formula.terminos] },
-          se_ubica_por: ANCLAS_EN_PALABRAS[ficha.anclaDeFecha],
-          monedas: ficha.monedas.map((moneda) => moneda.toUpperCase()),
-          cobertura: ficha.cobertura,
-        })),
+        metricas_del_hub: metricas.map(({ clave, nombre: rotulo, ficha, pedido: { herramienta, argumentos, campo, nota } }) => {
+          const explicacion = explicacionEnElMcp(clave, herramienta);
+          return {
+            clave,
+            nombre: rotulo,
+            consultar_con: herramienta,
+            argumentos,
+            ...(campo ? { campo } : {}),
+            ...(nota ? { nota } : {}),
+            que: explicacion.que,
+            formula: { forma: explicacion.formula.forma, terminos: [...explicacion.formula.terminos] },
+            se_ubica_por: ANCLAS_EN_PALABRAS[ficha.anclaDeFecha],
+            monedas: ficha.monedas.map((moneda) => moneda.toUpperCase()),
+            cobertura: ficha.cobertura,
+          };
+        }),
       };
     });
     const tablas = pedido.tabla
