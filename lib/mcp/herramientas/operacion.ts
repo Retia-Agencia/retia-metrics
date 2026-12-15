@@ -13,6 +13,7 @@ import { alertasDelDeal } from "@/lib/queries/ficha-deal";
 import { camposDeFiltrosKanban, opcionesDeTablero, paginaDelTablero, parsearFiltros, vistaDelTablero } from "@/lib/queries/kanban";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { buscarEnPrograma } from "@/lib/queries/busqueda-global";
+import { consultarHechosMcp } from "./hechos";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
 import { nombresDeUsuariosYCohortes, resolverCatalogo, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
@@ -289,17 +290,19 @@ const salidaOpciones = z.object({ programa: z.object({ nombre: z.string().descri
 export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof salidaOpciones> = {
   nombre: "opciones_de_filtros",
   titulo: "Opciones de filtros",
-  descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos; cada familia es de quien tiene su herramienta (tablero_de_deals, buscar_leads), y hechos es de todos. Con de tablero también da los ids de motivos, plataformas y SKU que piden las acciones (motivo_id, plataforma_id, sku_id). No consulta resultados ni modifica datos.",
+  descripcion: "Úsala cuando necesites filtrar y no conozcas los valores permitidos para tu rol en el tablero, Leads o hechos; cada familia es de quien tiene su herramienta (tablero_de_deals, buscar_leads), y cada una exige la herramienta de su familia. Con de tablero también da los ids de motivos, plataformas y SKU que piden las acciones (motivo_id, plataforma_id, sku_id). No consulta resultados ni modifica datos.",
   entrada: entradaOpciones,
   salida: salidaOpciones,
   puede: (contexto) => abreOperacionMcp(contexto) || veTableroDelPrograma(contexto.rol),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
-    const de = entrada.de ?? (tableroDeDealsMcp.puede(contexto) ? "tablero" : "hechos");
     // Cada familia de opciones es la de una herramienta: quien no la tiene no recibe sus filtros.
-    const duena = { tablero: tableroDeDealsMcp, leads: buscarLeadsMcp, hechos: null }[de];
-    if (duena && !duena.puede(contexto)) {
-      throw new ErrorDeApp(`Las opciones de ${de} son los filtros de ${duena.nombre}, que tu rol no tiene. Pide de: hechos.`, 403, "opciones_por_rol");
+    const duenas = { tablero: tableroDeDealsMcp, leads: buscarLeadsMcp, hechos: consultarHechosMcp };
+    const de = entrada.de ?? (["tablero", "hechos", "leads"] as const).find((familia) => duenas[familia].puede(contexto));
+    if (!de) throw new ErrorDeApp("Tu rol no tiene ninguna herramienta con filtros que ofrecer.", 403, "opciones_por_rol");
+    if (!duenas[de].puede(contexto)) {
+      const alternativa = (["tablero", "hechos", "leads"] as const).find((familia) => duenas[familia].puede(contexto));
+      throw new ErrorDeApp(`Las opciones de ${de} son los filtros de ${duenas[de].nombre}, que tu rol no tiene.${alternativa ? ` Pide de: ${alternativa}.` : ""}`, 403, "opciones_por_rol");
     }
     const visible = await programaOperativoOVisible(contexto, entrada.programa);
     const veEquipo = veEquipoComercial(contexto.rol);

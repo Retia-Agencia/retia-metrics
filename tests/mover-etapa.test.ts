@@ -702,6 +702,14 @@ describe("revisarMovimiento: la vista previa es un ensayo del motor (ADR 0072 pu
     expect(await etapaDe(dealId)).toBe("compromiso_verbal");
   });
 
+  // Falla si un bloqueo previo a los requisitos (E13 es del sistema) vuelve a marcarlos todos «cumple» con el saldo sin pagar.
+  it("un bloqueo por actor no marca como cumplido el saldo en cero que falta", async () => {
+    const dealId = await nuevoDeal("ganado_parcial", { ownerUserId: closer });
+    const r = await revisarMovimiento(db, { dealId, a: "ganado_completo", actor: comoCloser() });
+    expect(r.bloqueo).not.toBeNull();
+    expect(r.requisitos.find((q) => q.codigo === "saldo_en_cero")?.cumple).toBe(false);
+  });
+
   it("lo que no se arregla llenando campos sale como bloqueo: sin flecha, o un deal ajeno", async () => {
     const dealId = await nuevoDeal("potencial", { ownerUserId: closer });
     expect((await revisarMovimiento(db, { dealId, a: "atendido", actor: comoCloser() })).bloqueo).toMatch(/no puede pasar/);

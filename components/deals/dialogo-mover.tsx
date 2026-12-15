@@ -289,6 +289,10 @@ export function DialogoMover({
       && destino != null && llamadaCompleta && !llamadaAunNoPuedeAtenderse
       && abonoCompleto && comentarioMotivoCompleto && motivoLibreCompleto && comentarioCompleto;
 
+  const razonDelHecho = revision
+    ? revision.bloqueo ?? revision.requisitos.filter((q) => !q.cumple && !requisitosQueEscribeElHecho.has(q.codigo)).map((q) => q.mensaje).filter(Boolean).join(" ")
+    : "";
+
   async function confirmar() {
     if (!destino) return;
     const avisoDeRepetido = await onConfirmar(datos, destino);
@@ -521,6 +525,8 @@ export function DialogoMover({
           {/* Con un hecho la lista no se muestra, pero un dato rechazado (un descuento mayor que
               el ticket) sí: sin esto el botón quedaba apagado sin decir por qué. */}
           {movimiento.hecho && errorDeRevision ? <p className="text-sm text-tono-peligro">{errorDeRevision}</p> : null}
+          {/* Con un hecho tampoco se calla lo que bloquea o falta: un botón apagado sin razón no se entiende. */}
+          {movimiento.hecho && !listo && !errorDeRevision && razonDelHecho ? <p className="text-sm text-tono-peligro">{razonDelHecho}</p> : null}
           {!movimiento.hecho && revision?.requisitos.some((q) => !q.cumple && !cubiertos.has(q.codigo) && DONDE[q.codigo]) ? (
             <Enlace precarga="nunca" href={rutaDeLaFicha} className="inline-block text-sm text-marca-texto underline-offset-2 hover:underline">
               Abrir la ficha del deal

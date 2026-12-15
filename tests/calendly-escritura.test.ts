@@ -158,6 +158,18 @@ describe("API de escritura", () => {
     expect((error as ErrorDeApp).message).toContain("round robin");
   });
 
+  // falla si un 401/403 de Calendly vuelve a subir su texto en inglés sin decir quién debe arreglar la conexión.
+  it("traduce la falta de permiso de Calendly y dice quién lo arregla", async () => {
+    for (const estado of [401, 403]) {
+      const fetchImpl = vi.fn().mockResolvedValue(json(estado, { title: "Permission Denied", message: "You do not have permission to access this resource." }));
+      const desde = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const error = await horasDisponibles("token", "evento", desde, new Date(desde.getTime() + 60_000), fetchImpl).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ErrorDeApp);
+      expect((error as ErrorDeApp).message).not.toContain("You do not have");
+      expect((error as ErrorDeApp).message).toContain("administra Calendly");
+    }
+  });
+
   it("pide horas desde el futuro y en menos de 7 días, como exige Calendly", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(json(200, { collection: [] }));
     const antes = Date.now();

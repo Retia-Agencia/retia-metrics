@@ -115,8 +115,19 @@ function fragmentoDelCampo(esquema: z.ZodType, ruta: readonly PropertyKey[]): st
   delete fragmento.$schema;
   delete fragmento.description;
   const texto = JSON.stringify(fragmento);
-  if (/"(properties|items)"/.test(texto)) return null;
+  // Una unión (anyOf) o un patrón es el esquema por dentro, no un formato que un humano lea.
+  if (/"(properties|items|anyOf|oneOf|allOf|pattern)"/.test(texto)) return null;
   return texto.length <= TOPE_DEL_FRAGMENTO && texto !== "{}" ? texto : null;
+}
+
+/** Los valores fijos de un campo unión (sus atajos), en palabras: el esquema JSON nunca sale, pero quien llamó necesita saber qué vale. */
+function valoresDeUnion(esquema: z.ZodType, ruta: readonly PropertyKey[]): string | null {
+  if (ruta.length !== 1 || !(esquema instanceof z.ZodObject)) return null;
+  let campo = (esquema.shape as Record<string, z.ZodType | undefined>)[String(ruta[0])];
+  if (campo instanceof z.ZodOptional) campo = campo.unwrap() as z.ZodType;
+  if (!(campo instanceof z.ZodUnion)) return null;
+  const fijos = (campo.options as z.ZodType[]).flatMap((rama) => (rama instanceof z.ZodEnum ? rama.options.map(String) : []));
+  return fijos.length > 0 ? ` Valores válidos: ${opciones(fijos)}, o la otra forma indicada.` : null;
 }
 
 export type AnalisisDeEntrada<T> =
@@ -151,6 +162,7 @@ export function analizarEntrada<S extends z.ZodType>(
   } else {
     const fragmento = fragmentoDelCampo(esquema, primero.path);
     mensaje = `${primero.message.replace(/\.?$/, ".")} (campo «${ruta || "entrada"}»${fragmento ? `; formato: ${fragmento}` : ""})`;
+    mensaje += valoresDeUnion(esquema, primero.path) ?? "";
   }
   const raiz = primero.path[0];
   if (ejemplo && typeof raiz === "string" && raiz in ejemplo) mensaje += ` Ejemplo: "${raiz}": ${JSON.stringify(ejemplo[raiz])}.`;
