@@ -81,7 +81,7 @@ const roas = z.object({
   base: z.number().int().describe("Ventas con valor vendido que sí cubren el cálculo."),
   faltan: z.number().int().describe("Ventas sin valor vendido que impiden completar el cálculo."),
   motivo: z.string().nullable().describe("Razón por la que el cálculo es parcial o no calculable, cuando aplica."),
-  agendas_pendientes: z.number().int().describe("Citas por venir de deals abiertos sin venta que aún pueden subir el ROAS; con alguna, el estado es parcial."),
+  agendas_pendientes: z.number().int().describe("Citas de días posteriores a hoy (Bogotá) de deals abiertos sin venta, que aún pueden subir el ROAS; con alguna, el estado es parcial. Una cita de más tarde hoy ya no es pendiente: cuenta como cita sin marcar, igual que en la tabla semanal de Pauta."),
   estado: z.enum(["completa", "parcial", "no_calculable"]).describe("Estado de cobertura del cálculo."),
   legible: z.string().describe("ROAS listo para mostrar, o — cuando no se puede calcular."),
 }).strict().describe("ROAS con su cobertura explícita.");
@@ -134,7 +134,8 @@ export const salidaDePautaRoas = z.object({
     ventas_del_periodo_por_fecha: z.number().int().describe("Ventas del periodo por su fecha de venta, como Ventas del Hub (todos los orígenes)."),
     atribuidas_por_cohorte_en_el_periodo: z.number().int().describe("De esas, las que el ROAS también atribuye a un envío de pauta de su cohorte de registro."),
     sin_envio_de_pauta_o_de_otro_periodo: z.number().int().describe("La diferencia: ventas sin envío de pauta de origen o cuyo registro fue de otro periodo."),
-  }).strict().describe("Por qué las ventas del ROAS no son las del Hub, para el total del programa en el periodo."),
+    de_la_cohorte_vendidas_despues_del_periodo: z.number().int().describe("Ventas de la cohorte de registro con fecha de venta posterior al periodo: atribuidas_por_cohorte_en_el_periodo más esta cifra dan las ventas del total de pauta."),
+  }).strict().describe("Por qué las ventas del ROAS no son las del Hub, para el total del programa en el periodo. Las ventas de la cohorte incluyen las vendidas después del periodo; las atribuidas en el periodo, solo las vendidas dentro de él."),
   desglose: desgloseDeRoas.nullable().describe("Las filas del nivel pedido sin id; null cuando se pidió una sola fila. Con desglose, las cifras de arriba son el total de pauta."),
   enlace: z.string().url().describe("Enlace a Pauta en el Hub del programa."),
 }).strict();
@@ -184,6 +185,7 @@ export function aSalidaDePautaRoas(args: {
       ventas_del_periodo_por_fecha: args.vista.reconciliacion.ventasDelPeriodoPorFecha,
       atribuidas_por_cohorte_en_el_periodo: args.vista.reconciliacion.atribuidasPorCohorteEnPeriodo,
       sin_envio_de_pauta_o_de_otro_periodo: args.vista.reconciliacion.sinEnvioDePautaODeOtroPeriodo,
+      de_la_cohorte_vendidas_despues_del_periodo: args.vista.reconciliacion.deLaCohorteVendidasDespuesDelPeriodo,
     },
     desglose: args.desglose,
     enlace: args.enlace,
